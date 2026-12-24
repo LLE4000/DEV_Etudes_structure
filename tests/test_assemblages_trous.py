@@ -25,11 +25,11 @@ zp = 60, filetage dans le plan de cisaillement, γM2 = 1,25 ; fu de la platine :
        Fb,Rd = 0,6333 × 0,2778 × 470 × 27 × 12/1,25 = 21,43 kN ; FRd = 10 × 21,43 = 214,3 kN ; η = 182,0 %, et trois
        distances sous le Tableau 3.3 (25 < 36 deux fois, 60 < 66)     (avant, avec le trou du M16 : « vérifié », 84,8 %)
 
-Mutations (19, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : le cas du trou rendu sur le mot ; 0,85
+Mutations (20, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : le cas du trou rendu sur le mot ; 0,85
 retiré ; 0,8 retiré ; un M12 au-delà de 2 mm qui reprend Fv,Rd entier ; le refus de d0 ≤ d retiré ; ``trous.diametre`` qui
 rend le d0 saisi pour tout boulon ; le menu, puis la liste, qui gardent l'ancien trou ; ``trous.reporter`` retiré de chacun
 des six moteurs ; ``condition_m12`` muette ; la raison sur Fv,Rd, puis celle sur ks, retirées ; un point dit deux fois ; la
-limite « par plan » écrite deux fois.
+limite « par plan » écrite deux fois ; la réduction de Fb,Rd oubliée par la fenêtre de calcul.
 
 Lancement : /usr/bin/python3.12 tests/test_assemblages_trous.py (depuis la racine).
 """

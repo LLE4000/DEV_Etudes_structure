@@ -429,11 +429,12 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
   la donnée : le prédimensionnement garde ses solutions.
 - **Un point se lit une fois** : le statut « à vérifier » porte la raison et sa clause (trou, compression) ; l'avis de même
   objet ne se lit que sur une attache non vérifiée, dont le statut n'a pas de raison (`sci.une_fois`).
+- **La formule écrite est celle du calcul** : en catégorie B, la fenêtre écrit `γM3,ser` au glissement (elle écrivait `γM3`).
 
 ### 10.3 Tests
 
 `tests/test_assemblages_trous.py` (B1, B2) et `tests/test_assemblages_boulons.py` (B3 à B9) ; les suites des six moteurs,
-la parité et le corrigé de référence restent verts. 47 mutations retirent chaque correction une à une : 47 vues (la liste
+la parité et le corrigé de référence restent verts. 49 mutations retirent chaque correction une à une : 49 vues (la liste
 est en tête des deux suites).
 
 Rien d'autre ne bouge : 9 137 états (défauts, exemples publiés, calculs manuels, cas figés et 1 500 tirages par attache)

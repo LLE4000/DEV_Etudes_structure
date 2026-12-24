@@ -37,12 +37,12 @@ RECALCULS DE RÉFÉRENCE (à la main ; γM0 = 1,00, γM2 = 1,25, γM3,ser = 1,10
        IPE 400 sur poteau, V = 380 kN, |MEd| = 8 : 41,80 + 8 = 49,80 kNm pour 42,62 : 116,9 %
                                                                              (avant, sans |MEd| : 97,0 et 98,1 %)
 
-Mutations (28, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : la pince de l'aile retirée de n, dans
+Mutations (29, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : la pince de l'aile retirée de n, dans
 le calcul et dans la note (platine, cornières) ; βLf retiré de l'interaction (poutre, poteau, note) ; kser retiré de la
 traction (poutre, poteau, note) ; le plafond d'une rangée retiré (deux plats, deux cornières), posé aussi au groupe S, son
 1,5 changé, oublié par la note ; |MEd| retiré de la 2e file (poutre, poteau) ; l'avis de compression, puis sa raison,
 retirés (poutre, poteau) ; le point dit deux fois ; la borne de μ, ks, kser et krot retirée ; l'avis μ > 0,5 retiré ; une
-valeur non finie, puis un d0 ≤ d, admis à la relecture.
+valeur non finie, puis un d0 ≤ d, admis à la relecture ; γM3 écrit à la place de γM3,ser en catégorie B.
 
 Lancement : /usr/bin/python3.12 tests/test_assemblages_boulons.py (depuis la racine).
 """
