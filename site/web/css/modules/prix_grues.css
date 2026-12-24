@@ -173,6 +173,7 @@
 .pg-base .pg-gn > .pg-x { position: absolute; right: 5px; top: 50%; float: none; margin: -11px 0 0; }
 /* entre le nom et la dernière colonne, qui restent visibles, il faut la place de la plus large des colonnes de prix : le nom se replie ;
    au téléphone, l'écusson d'un prix passe au-dessus de son champ */
+@container pgdetail (max-width: 520px) { .pg-base .pg-gn { min-width: 196px; } }      /* (petit portable, 1 280 px) */
 @container pgdetail (max-width: 420px) {
   .pg-base .pg-gn { min-width: 108px; }
   .pg-base .pg-c .pg-cw { flex-direction: column; align-items: flex-end; }
@@ -237,6 +238,7 @@ tr.ret { opacity: .55; }
 .pg-st.a { background: color-mix(in srgb, #c46a00 15%, transparent); color: #c46a00; }
 .pg-carte .pg-in.t { margin-top: 6px; }
 .pg-lien { color: var(--accent); font-weight: 600; text-align: left; }
+.pg-liste li > .pg-lien { vertical-align: top; }     /* (la puce devant la PREMIÈRE ligne d'un lien qui en a deux) */
 
 /* une colonne du centre ÉTROITE (le téléphone, mais aussi la tablette et un PC de 1280 px : le tableau du détail et celui du
    contrôle d'un import demandent ~620 px) : chaque poste devient une petite carte — le nom et le total en haut, le choix, la

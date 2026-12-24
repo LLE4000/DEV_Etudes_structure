@@ -766,7 +766,8 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
      menu ⋯ (.et-mi-enr). Et l'indicateur ne sort jamais de sa colonne : au pire (une pastille plus large encore, un
      écran plus étroit), son texte se termine par « … », jamais sous la pastille (verifier_site.js, « enregistrement »). */
   /* (deux mots du site qui n'y tiennent pas ensemble — « Pas encore enregistré », « Sans projet », à côté de « Données incomplètes » —
-     passent à la ligne : 26 + 2 × 14 px, la hauteur de l'en-tête) */
+     passent à la ligne : 22 + 2 × 14 px, dans les 54 px de l'en-tête sans en toucher le bord) */
+  .mtop .t:has(#fil-m[data-vide]) .nomnote { height: 22px; }
   .mtop .et-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-width: 0; min-height: 16px; line-height: 14px; }
   .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: 12px; line-height: 14px; }
   .mtop .et-l2 .et-enr-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
