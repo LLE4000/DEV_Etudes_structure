@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Fondations de grues — une pièce trop longue pour l'entredistance de ses pieux se REFUSE, avec sa phrase (audit croisé
-du 24/12/2026 ; docs/beton/FONDATIONS_GRUE.md § 12).
+du 24/12/2026 ; docs/beton/FONDATIONS_GRUE.md § 13).
 
 Avant : la semelle de 2 500 cm (borne de saisie : 3 000 cm) passait la saisie, puis le calcul tombait sur la racine d'un
 moment négatif (cellules C172 et C93) : l'écran disait « ValueError : math domain error ».

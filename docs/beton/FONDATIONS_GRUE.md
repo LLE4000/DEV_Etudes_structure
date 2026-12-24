@@ -159,7 +159,7 @@ seul dessin pour l'écran et pour la note).
 | `tests/test_fondation_grue_ouvrage.py` | le fichier « rbar.ouvrage » : pour Greenwood, c'est l'exemple de RBAR à ses écarts voulus près ; il tient les règles du format de RBAR (recopiées en contrôles, chaque contre-exemple vu) ; chaque option de conception change le fichier là où elle le dit et RIEN du calcul ; le contrôle avant export et les blocages ; des mutations du fichier et des options, toutes vues. Le passage dans le vrai lecteur de RBAR est une mesure : `docs/site/mesures/2026-11-12_fichier_rbar_lu_par_rbar.md` |
 | `tests/test_fondation_grue_contrat_rbar.py` | le document du fichier RBAR et le fichier disent la même chose : l'exemple du document est celui que le site produit, chaque paramètre exporté y est nommé, le tableau des 12 repères du plan Greenwood dit les cellules et les armatures du fichier, rien de la version 1 n'a disparu ; 14 mutations vues |
 | `tests/test_audit_fondation_grue.py` | les corrections de l'audit du 28/11/2026 (§ 10) : une section par constat, sur un cas chiffré, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; la copie nommée des règles d'état du renfort (`ecarts.etats_renfort`) redonne celles du classeur |
-| `tests/test_fondation_grue_pieces_longues.py` | une pièce trop longue pour l'entredistance de ses pieux se refuse avec sa phrase (§ 12) ; tout ce que la saisie accepte se calcule |
+| `tests/test_fondation_grue_pieces_longues.py` | une pièce trop longue pour l'entredistance de ses pieux se refuse avec sa phrase (§ 13) ; tout ce que la saisie accepte se calcule |
 | `tests/test_api_web_modules.py fondation_grue` | le contrat commun des modules du site |
 | `site/web/verifier_site.js` (`module:fondation_grue`, `formats:fondation_grue`, `note_pdf`, `exporter`) | l'écran dans le navigateur : PC, tablettes, téléphone ; la note PDF téléchargée d'un clic ; le menu « Exporter » ouvert, mesuré tel que l'œil le voit, et le fichier « rbar.ouvrage » téléchargé |
 
@@ -459,7 +459,7 @@ Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les é
 `tests/test_note_fondation_grue.py` § 2 bis (l'exemple FGE-05 : d « 832,3 », x « 0,955 », M max,éq « 943 », Ω
 « 3 777 », chacun écrit au moins deux fois et d'une seule façon). Chacun rougit quand on retire sa correction.
 
-## 12. Une pièce trop longue pour l'entredistance de ses pieux (audit croisé du 24/12/2026)
+## 13. Une pièce trop longue pour l'entredistance de ses pieux (audit croisé du 24/12/2026)
 
 **Le défaut.** La longueur de la semelle et celle de la poutre primaire se saisissent jusqu'à 3 000 cm. Au-delà d'une
 certaine longueur, le poids des porte-à-faux rend le moment en travée négatif ; la hauteur calculée (cellules C172 et
