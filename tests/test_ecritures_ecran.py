@@ -97,6 +97,8 @@ EN_ATTENTE = {
     # les écritures des notes (part E3b)
     (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
     (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",
+    **{(2, "plancher", s): "E3b, E2b — plancher/charges/methode.py et la vue « Méthode » : chaque symbole avec son indice"
+       for s in ("γQ", "fy", "γM0", "αb", "τadm,I", "u1", "fcd")},
     # les milliers des dessins (parts E2, E2b) et ceux que l'écrivain du kit et des soudures pose (part E3b : ``acier.ecriture.milliers``)
     (4, "garde_corps", "/vues"): "E2, E3b — les cotes du dessin par ``AF.saisie``, qui groupe chez E3b (« H = 1 100 »)",
     (4, "assemblages", "/vues"): "E2 — platine_beton/schemas.py : « C = 2 000,0 kN », la bande « N_Ed = 1 770 »",
@@ -296,6 +298,25 @@ def temoins() -> None:
     GC._charge = vraie
     f = [x for x in juger("garde_corps", r, RG.saisies(r["etat"]), serv, set()) if x[0] == 1]
     chk("témoin de mutation — « q_h 0,5 kN/m » rendu au panneau du garde-corps : la règle 1 le voit", any("qh" == x[1][0] for x in f), f[:3])
+
+    # les trois autres règles : la fonction corrigée de ``commun`` rendue à sa forme d'avant, sur un écran léger
+    def rendu(nom, faux, regle, module, reponses):
+        vrai = getattr(C, nom)
+        setattr(C, nom, faux)
+        try:
+            return [x for r in reponses() if isinstance(r, dict) and r.get("ok") for x in juger(module, r, RG.saisies(r.get("etat")), serv, set()) if x[0] == regle]
+        finally:
+            setattr(C, nom, vrai)
+
+    def reference(module, debut):
+        return lambda: RJ.rejouer(module, next(c for c in RJ.cas_reference().CAS[module] if c["nom"].startswith(debut))["pas"])[2] or []
+    neuve = RJ.req("corniere", {"action": "nouveau"})["etat"]
+    f = rendu("indices", lambda s, autres=(): s or "", 2, "corniere", lambda: [RJ.req("corniere", {"action": "calculer", "etat": neuve})])
+    chk("témoin de mutation — « Mmax » rendu aux lignes de calcul de la cornière, à côté de M_max : la règle 2 le voit", any("Mmax" in x[1][0] for x in f), f[:3])
+    f = rendu("dec_resultat", lambda x, nd: nd, 3, "armatures", reference("armatures", "barres, Ø20 imposé"))
+    chk("témoin de mutation — « M = 3 × 6,321 = 18,964 kg/m » rendu à la fenêtre des armatures : la règle 3 le voit", any("18,964" in x[2] for x in f), f[:3])
+    f = rendu("arguments", lambda s: s or "", 5, "soudures", reference("soudures", "C1 en ELS"))
+    chk("témoin de mutation — « max(σ⊥, 0) » rendu à la fenêtre des soudures : la règle 5 le voit", bool(f), f[:3])
 
 
 if __name__ == "__main__":
