@@ -5,10 +5,10 @@
    par tour ; un cercle n'a qu'UNE liste de sommets, pour toutes les formes qui le touchent : ``_Cercle``) ; la matière
    est recalculée par BANDES HORIZONTALES — à chaque hauteur, les intervalles de chaque forme (règle pair-impair), puis la
    règle de l'historique faite sur des intervalles (chaque pièce moins les outils qui la visent, puis la réunion) ; Simpson
-   sur chaque bande comprise entre deux sommets ou deux croisements (exact pour le polygone). Ni arc exact, ni formule de
-   Green, ni arrangement : seules les formes placées sont communes avec le calcul exact. Rejoué pour n = 64, 256 et 1 024
-   côtés par tour, l'écart au calcul exact décroît comme 1/n² (polygone inscrit) : la convergence se lit sur A, I et W, et
-   l'extrapolation de Richardson (en n⁻², rapport 4) en donne la limite.
+   sur chaque bande comprise entre deux sommets ou deux croisements (exact pour le polygone) ; les fibres, sur les droites qui
+   bordent la matière de la bande. Ni arc exact, ni formule de Green, ni arrangement : seules les formes placées sont communes
+   avec le calcul exact. Rejoué pour n = 64, 256 et 1 024 côtés par tour, l'écart au calcul exact décroît comme 1/n² (polygone
+   inscrit) : la convergence se lit sur A, I et W, et l'extrapolation de Richardson (en n⁻², rapport 4) en donne la limite.
 2. LA FORME FERMÉE quand le document décrit un cas reconnu (rdm/section_formes_fermees.py).
 Unités : mm, mm², mm⁴, mm³.
 """
@@ -18,12 +18,13 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import section_formes_fermees as FF
 from . import section_libre as SL
-from .section_formes_fermees import GRANDEURS, _ecarts
+from .section_formes_fermees import GRANDEURS, SEUIL_FERMEE, _ecarts
 
 TOURS = (64, 256, 1024)                  # côtés par tour du polygone inscrit
 # l'écart au calcul exact au-delà duquel le contrôle n'est pas tenu : au plus fin des polygones (relatif, sur A, I, W)
 SEUIL_POLYGONE = 1e-4
 TOL_SOMMET = 1e-9                        # deux points d'un cercle aussi voisins (× la taille de la section) : le même sommet
+COPEAU = 1e-9                            # une bande ou un intervalle plus mince (× la taille de la section) n'est pas de la matière
 
 
 # ================================================================================================ intervalles
@@ -135,7 +136,7 @@ def polygone_fin(modele, n_tour: int) -> Dict:
     regions: Dict[int, Tuple] = {}
     aretes = []
     evenements = set()
-    tol = TOL_SOMMET * modele.arrangement.taille
+    tol, copeau = TOL_SOMMET * modele.arrangement.taille, COPEAU * modele.arrangement.taille
     cercles = _cercles([c for inst in modele.instances for c in inst["contours"]], n_tour, tol)
     for inst in modele.instances:
         r = inst["region"]
@@ -189,14 +190,29 @@ def polygone_fin(modele, n_tour: int) -> Dict:
             res.append(_moins(a, _union(ts)) if ts else a)
         return _union(res)
 
-    def f(z, zm):
-        ivs = matiere(z, zm)
+    def f(z, ivs):
         a = sum(y1 - y0 for y0, y1 in ivs)
         qy = sum((y1 * y1 - y0 * y0) / 2.0 for y0, y1 in ivs)
         jyy = sum((y1 ** 3 - y0 ** 3) / 3.0 for y0, y1 in ivs)
-        if ivs:
-            ext[0], ext[1] = min(ext[0], ivs[0][0]), max(ext[1], ivs[-1][1])
         return (a, qy, z * a, jyy, z * z * a, z * qy)
+
+    def abscisses(z):
+        """L'abscisse, à la hauteur z, de chaque bord qui traverse la bande (toujours dans le même ordre)."""
+        return [y_bord(a, z) for r in actives for a in actives[r]] + [y_demi(q, d, z) for _, q, d in demis]
+
+    def fibres(u, zm, v, ivs):
+        """Les fibres de la bande : ses deux hauteurs, et les bouts des deux DROITES qui bordent la matière à gauche et à droite.
+        (24/12/2026) Avant, elles se lisaient sur les intervalles du bout : une pointe taillée par un outil y est un intervalle nul,
+        que l'arrondi perdait ; et le copeau d'arrondi laissé par un outil qui affleure la pièce passait pour sa face (``COPEAU``)."""
+        larges = [iv for iv in ivs if iv[1] - iv[0] > copeau]
+        if v - u <= copeau or not larges:
+            return
+        ext[2], ext[3] = min(ext[2], u), max(ext[3], v)
+        for p, m, q in zip(abscisses(u), abscisses(zm), abscisses(v)):
+            if m == larges[0][0]:
+                ext[0] = min(ext[0], p, q)
+            if m == larges[-1][1]:
+                ext[1] = max(ext[1], p, q)
 
     def croisements(za, zb):
         """Les hauteurs, dans la bande, où deux bords de formes différentes se croisent."""
@@ -229,9 +245,9 @@ def polygone_fin(modele, n_tour: int) -> Dict:
             if v <= u:
                 continue
             zm = 0.5 * (u + v)
-            f0, f1, f2 = f(u, zm), f(zm, zm), f(v, zm)
-            if f1[0] > 0.0:
-                ext[2], ext[3] = min(ext[2], u), max(ext[3], v)
+            im = matiere(zm, zm)
+            f0, f1, f2 = f(u, matiere(u, zm)), f(zm, im), f(v, matiere(v, zm))
+            fibres(u, zm, v, im)
             h = (v - u) / 6.0
             for j in range(6):
                 tot[j] += h * (f0[j] + 4.0 * f1[j] + f2[j])
@@ -262,7 +278,9 @@ def convergence(modele, exact: Dict, tours: Sequence[int] = TOURS) -> Dict:
     dernier = lignes[-1].get("ecarts") or {}
     pire = max((e for k, e in dernier.items() if e is not None and k in ("A", "Iy", "Iz", "Wel_y_haut", "Wel_y_bas",
                                                                         "Wel_z_droite", "Wel_z_gauche")), default=None)
-    decroit = all((lignes[i + 1]["ecarts"]["A"] or 0.0) <= (lignes[i]["ecarts"]["A"] or 0.0) * 1.0001 + 1e-15
+    # (24/12/2026) sous l'écart d'une forme fermée, il n'y a plus que l'arrondi, qui ne décroît pas : une section sans arc est exacte
+    # dès 64 côtés, et la note disait « NE CONVERGE PAS »
+    decroit = all((lignes[i + 1]["ecarts"]["A"] or 0.0) <= max((lignes[i]["ecarts"]["A"] or 0.0) * 1.0001, SEUIL_FERMEE)
                   for i in range(len(lignes) - 1)) if all(li.get("ecarts") for li in lignes) else False
     return {"methode": "polygone inscrit (n côtés par tour) et bandes horizontales, Simpson entre deux sommets ; rien de "
                        "commun avec le calcul exact que les formes placées",
