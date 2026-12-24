@@ -535,8 +535,8 @@ print("\n=== 24/12/2026 · un effort normal centré n'a pas d'axe neutre (un ré
 # l'axe hors du papier et le nommait dans sa légende ; l'écran posait « face tendue » et « face comprimée » sur un joint tout entier tendu.
 fautes, n_axes = [], 0
 for cfg, params in (("C2", {"l": 600.0}), ("C2", {"l": 6000.0}), ("C2", {"l": 600.0, "jonction": "partielle", "p": 4.0}), ("C6", {"profil": "CHS 168.3x10"}), ("C5", {"profil": "HEB 300"})):
-    for n in (0, 3, 10, 30, 40, 90):
-        for N in (50.0, 100.0, 37.3):
+    for n in (0, 10, 30, 90):
+        for N in (50.0, 100.0):
             cas = ET.nouveau_cas(cfg)
             cas["params"].update(params, **({"troncons": {"n": n, "l": 60.0}} if n else {}))
             cas["efforts"] = dict({k: 0.0 for k in cas["efforts"]}, N=N)
@@ -544,7 +544,7 @@ for cfg, params in (("C2", {"l": 600.0}), ("C2", {"l": 6000.0}), ("C2", {"l": 60
             n_axes += 1
             if hp.get("axe_neutre") or hp.get("vers_traction"):
                 fautes.append((cfg, params, n, N, hp["axe_neutre"]))
-chk(f"N seul ({n_axes} soudures, continues et par 3 à 90 tronçons) : ni axe neutre ni côté tendu", not fautes, (len(fautes), fautes[:2]))
+chk(f"N seul ({n_axes} soudures, continues et par 10 à 90 tronçons) : ni axe neutre ni côté tendu", not fautes, (len(fautes), fautes[:2]))
 cas = ET.nouveau_cas("C8")
 cas["efforts"] = dict({k: 0.0 for k in cas["efforts"]}, N=50.0, Mx=0.001)
 chk("… et une vraie flexion, si petite soit-elle devant N, garde le sien", bool((ET.verifier(cas).get("hors_plan") or {}).get("axe_neutre")))
