@@ -204,15 +204,19 @@ def _tour_complet(els: List[Dict]) -> bool:
     return True
 
 
+def pourtour_tube(params: Dict) -> List[Dict]:
+    """Les cordons libres soudés sur le POURTOUR d'un tube : ceux de la tuile « cercle et arcs », ou d'un tube « personnalisé »
+    (l'``id`` de chaque élément les nomme)."""
+    return [el for el in LB.elements_c8(params) if LB.est_actif(el) and str(el.get("id") or "").startswith(("pourtour", "arc ", "face ", "coin "))]
+
+
 def arcs_sur_tube(params: Dict) -> List[Dict]:
-    """(04/12/2026, l'écran « phrase ») un tube soudé sur une PARTIE de son pourtour (la tuile « cercle et arcs », ou ses cordons
-    « personnalisés » : l'``id`` de chaque élément les nomme) : la règle de C6 par tronçons (``discontinu``) — un détail à
-    vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur UNIQUE demande sa propre
-    justification (§4.12(2)). Rien pour un tube soudé tout autour (``_tour_complet`` ; §4.12(3)). Avant (audit du 23/12/2026),
-    la réserve ne se lisait que sur la tuile : « Personnaliser » la faisait tomber (SOUD-18), et les quatre coins arrondis
-    d'un tube carré soudé tout autour passaient pour des arcs (SOUD-04)."""
-    pourtour = ("pourtour", "arc ", "face ", "coin ")
-    arcs = [el for el in LB.elements_c8(params) if LB.est_actif(el) and str(el.get("id") or "").startswith(pourtour)]
+    """(04/12/2026, l'écran « phrase ») un tube soudé sur une PARTIE de son pourtour (``pourtour_tube``) : la règle de C6 par
+    tronçons (``discontinu``) — un détail à vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur
+    UNIQUE demande sa propre justification (§4.12(2)). Rien pour un tube soudé tout autour (``_tour_complet`` ; §4.12(3)). Avant
+    (audit du 23/12/2026), la réserve ne se lisait que sur la tuile : « Personnaliser » la faisait tomber (SOUD-18), et les quatre
+    coins arrondis d'un tube carré soudé tout autour passaient pour des arcs (SOUD-04)."""
+    arcs = pourtour_tube(params)
     if not arcs or _tour_complet(arcs):
         return []
     n = len(LB.passes(arcs))
