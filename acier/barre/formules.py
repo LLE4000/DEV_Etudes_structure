@@ -106,6 +106,10 @@ GABARITS_EC3_SECTION: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "e_z_p_eff2": (("hw", "Ac", "b", "tw", "At"), "hw - (Ac + 2*b*tw - At)/tw", 2),
     "e_W_pl_eff": (("Ac", "zp", "tc", "b", "tw", "hw", "At", "tt"),
                    "(Ac*(zp + tc/2) + b*tw*(zp - b/2) + b*tw*(b/2) + (hw - zp)**2*tw/2 + At*(hw - zp + tt/2))/1e3", 1),
+    # … l'axe neutre plastique dans la semelle tendue, à s_t de sa face intérieure (24/12/2026)
+    "e_s_t_eff2": (("At", "Ac", "b", "tw", "bt"), "(At - Ac - 2*b*tw)/(2*bt)", 2),
+    "e_W_pl_eff_st": (("Ac", "hw", "st", "tc", "b", "tw", "bt", "tt"),
+                      "(Ac*(hw + st + tc/2) + b*tw*(hw + st - b/2) + b*tw*(st + b/2) + bt*(st**2 + (tt - st)**2)/2)/1e3", 1),
 }
 GABARITS_EC3_BARRE: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     # flambement (EN 1993-1-1 § 6.3.1) : I en cm⁴, I_w en cm⁶, L en m, forces en kN

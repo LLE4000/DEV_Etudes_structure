@@ -8,6 +8,7 @@ d'un millimètre — le verdict ne change pas.
     /usr/bin/python3.12 tests/test_audit2_barres.py            # tout
     /usr/bin/python3.12 tests/test_audit2_barres.py tube_rond  # ces fonctions-là
 """
+import json
 import math
 import os
 import random
@@ -19,12 +20,17 @@ sys.path.insert(0, RACINE)
 
 from acier.barre import combinaisons as CO  # noqa: E402
 from acier.barre import dispositions as DI  # noqa: E402
+from acier.barre import ec3_section as ES  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
+from acier.barre import formules as FO  # noqa: E402
 from acier.barre import historique as HI  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import parametres as PA  # noqa: E402
+from acier.barre import prs as PR  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
 from acier.barre import statique as ST  # noqa: E402
+from api_web import profil as PF  # noqa: E402
+from api_web import routeur as RT  # noqa: E402
 
 OK, KO = [], []
 E_ = 210000.0
@@ -429,7 +435,76 @@ def section_au_premier_ordre():
     chk(f"{n} barres sans effort normal ni déversement : C n'a aucun effet, ni sur le taux ni sur le verdict", n > 40 and not ecarts, ecarts[:3])
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre]
+# ================================================================== un PRS à âme de classe 3, en classe 2 efficace
+def _W_pl_eff(bc, tc, hw, tw, bt, tt, eps):
+    """W_pl,eff (mm³) d'un I soudé dont l'âme garde deux bandes de 20·ε·t_w, par l'ÉQUILIBRE des aires : l'axe neutre plastique
+    cherché par dichotomie sur toute la hauteur, où qu'il tombe, puis Σ ∫|z − z_p|·dA plat par plat (aucune formule d'axe)."""
+    b = 20.0 * eps * tw
+
+    def plats(z):                                      # z depuis la face intérieure de la semelle comprimée : [(largeur, z1, z2)]
+        zc = min(z, hw)
+        bandes = [(tw, 0.0, zc)] if zc <= 2 * b else [(tw, 0.0, b), (tw, zc - b, zc)]
+        return [(bc, -tc, 0.0)] + bandes + [(tw, zc, hw), (bt, hw, hw + tt)]
+
+    def net(z):                                        # aire au-dessus de z moins aire au-dessous
+        return sum(e * ((min(z2, z) - min(z1, z)) - (max(z2, z) - max(z1, z))) for e, z1, z2 in plats(z))
+    u, v = 0.0, hw + tt
+    for _ in range(200):
+        m = 0.5 * (u + v)
+        u, v = (m, v) if net(m) < 0 else (u, m)
+    z = 0.5 * (u + v)
+    return sum(e * ((max(z2, z) - z) ** 2 - (max(z1, z) - z) ** 2 + (z - min(z1, z)) ** 2 - (z - min(z2, z)) ** 2) / 2.0 for e, z1, z2 in plats(z)), z
+
+
+def _prs(b1, t1, h, t, b2, t2, nuance="S235", **k):
+    return dict(prs={"b1": b1, "t1": t1, "hw": h, "tw": t, "b2": b2, "t2": t2, "a": 5.0, "bords": "oxycoupes", "nom": None}, nuance=nuance, **k)
+
+
+def prs_axe_dans_la_semelle():
+    """BARR-04, EN 1993-1-1 § 5.5.2(11) et § 6.2.2.4 : les bandes de 20·ε·t_w s'appuient sur l'axe neutre plastique de la section
+    efficace, où qu'il soit. PRS 200×20 / 500×8 / 400×30 S235, M_y,Ed = 300 kN·m : b = 20·1·8 = 160 mm ; A_c = 4 000, A_t = 12 000,
+    2·b·t_w = 2 560 mm² ; A_t > A_c + 2·b·t_w : l'axe est dans la semelle tendue, à s_t = (12 000 − 4 000 − 2 560)/(2·400) = 6,8 mm ;
+      W = 4 000·(500 + 6,8 + 10) + 1 280·(506,8 − 80) + 1 280·(6,8 + 80) + 400·(6,8² + 23,2²)/2 = 2 067,2 + 546,3 + 111,1 + 116,9 = 2 841,5 cm³ ;
+      M_c,Rd = 2 841,5·225/10³ = 639,3 kN·m → 46,9 % (avant : 140 cm³, 952 %)."""
+    r = MO.verifier(imposes("IPE 300", dict(My=300.0), dict(My=200.0), 5.0, 5.0, Lc=0.0, **_prs(200.0, 20.0, 500.0, 8.0, 400.0, 30.0)))
+    G = r["methodes"]["ec3"]["grandeurs"]
+    chk("PRS 200×20 / 500×8 / 400×30 S235 : W_pl,eff = 2 841,5 cm³, axe à 6,8 mm dans la semelle tendue, 46,9 % « ok » (avant : 140 cm³, 952 %)",
+        proche(G["W_y"] / 1e3, 2841.5, 1e-4) and proche(G["classe_2_efficace"]["s_t"], 6.8) and proche(lignes(r)["E-My"][0], 0.469, 1e-3)
+        and r["methodes"]["ec3"]["statut"] == "ok", (G["W_y"], G["classe_2_efficace"], lignes(r)))
+    f = [x for x in r["methodes"]["ec3"]["calcul"] if x["gabarit"] in ("e_s_t_eff2", "e_W_pl_eff_st")]
+    chk("les deux formules (s_t, W_pl,eff) redonnent le chiffre du moteur", len(f) == 2 and all(proche(FO.evaluer(x), x["resultat"], 1e-9) for x in f), f)
+    r = MO.verifier(imposes("IPE 300", dict(My=1500.0), dict(My=1000.0), 5.0, 5.0, Lc=0.0, **_prs(180.0, 30.0, 410.0, 6.0, 490.0, 25.0, "S275")))
+    chk("PRS 180×30 / 410×6 / 490×25 S275, M_y,Ed 1 500 kN·m : 209 %, « nok » (avant : W_pl,eff = −429 cm³, « ok » −1 318 %)",
+        proche(lignes(r)["E-My"][0], 2.092, 1e-3) and r["methodes"]["ec3"]["statut"] == "nok", lignes(r))
+
+    rnd, n, semelle, faux = random.Random(4), 0, 0, []
+    while n < 500:
+        d = (rnd.choice([150.0, 200.0, 250.0, 300.0]), rnd.choice([15.0, 20.0, 25.0, 30.0]), rnd.uniform(300, 1200), rnd.choice([5.0, 6.0, 8.0, 10.0, 12.0]),
+             rnd.choice([150.0, 250.0, 400.0, 500.0]), rnd.choice([15.0, 20.0, 30.0, 40.0]))
+        s = PR.section_prs(*d, a=5.0, bords="oxycoupes", nuance=rnd.choice(["S235", "S355"]))
+        G = ES.verifier({"section": s, "nuance": s["nuance"], "MyEd": 1e8, "voilement": False})["grandeurs"]
+        k = G.get("classe_2_efficace")
+        if not k:
+            continue
+        n += 1
+        semelle += k["s_t"] is not None
+        W, z = _W_pl_eff(d[0], d[1], d[2], d[3], d[4], d[5], k["eps_w"])
+        if not (G["W_y"] > 0 and proche(G["W_y"], W, 1e-6)) or (k["trou"] > 0 and not proche(k["z_p"], z, 1e-6)):
+            faux.append((d, G["W_y"], W, k["z_p"], z))
+    chk(f"500 PRS à âme de classe 3 ({semelle} dont l'axe tombe dans la semelle tendue) : W_pl,eff > 0, égal à l'équilibre plat par plat",
+        semelle > 40 and not faux, (semelle, len(faux), faux[:3]))
+
+    etat, refus = PF.nouvel_etat(), []
+    for c, v in (("modele", "continue"), ("travees/0", "5"), ("travees/1", "5"), ("prs", "prs"), ("prs/b1", "600"), ("prs/b2", "600")):
+        x = json.loads(RT.traiter(json.dumps({"module": "profil", "action": "modifier", "etat": etat, "chemin": c.split("/"), "valeur": v})))
+        if not x["ok"]:
+            refus.append((c, v, x.get("erreur")))
+        etat = x.get("etat", etat)
+    chk("par le routeur, poutre continue 5 + 5 m, un PRS parti de l'IPE 300 : b₁ = 600 est pris (avant : « math domain error »)",
+        not refus and etat["elements"][0]["prs"]["b1"] == 600.0, refus)
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle]
 
 
 def main(noms):
