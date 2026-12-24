@@ -283,17 +283,18 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, CONTRA
 
 // ------------------------------------------------------------------------------------------ juger la page
 // les fautes de chaque scène visible : [{ vue, textes (compte), fautes: [{ motif, t, … }] }]. ``juge`` : une page vide du même
-// navigateur (elle décode les photos). ``garder(nom, png)`` : reçoit la photo de chaque scène fautive. Un écran qui se redessine
+// navigateur (elle décode les photos). ``garder(scène, png, i)`` : reçoit la photo de chaque scène fautive ; avec ``tout``, celles de
+// chaque scène, une par lecture (un dessin plus haut que l'écran en demande plusieurs) — pour les regarder. Un écran qui se redessine
 // pendant qu'on le lit (une soudure, dont le dessin est refait à la taille de sa toile) est relu depuis le début.
 async function jugerPage(pg, juge, options = {}) {
   for (let essai = 0; ; essai++) {
     const { out, repere, photos } = await lire(pg, juge, options);
     if (essai < 5 && !await pg.evaluate((n) => document.querySelectorAll('[data-jd]').length === n, repere)) { await pg.waitForTimeout(300); continue; }
-    if (options.garder) for (const [sc, png] of photos) await options.garder(sc, png);
+    if (options.garder) for (const [sc, png, i] of photos) await options.garder(sc, png, i);
     return out;
   }
 }
-async function lire(pg, juge, { racine = '', details = false } = {}) {
+async function lire(pg, juge, { racine = '', details = false, tout = false } = {}) {
   await rendre(pg);
   const scenes = await pg.evaluate(relever, { racine, voisin: VOISIN }), photos_ = [];
   // (tous les textes relevés, encore là : le compte qu'on doit retrouver à la fin)
@@ -336,6 +337,7 @@ async function lire(pg, juge, { racine = '', details = false } = {}) {
       const repere = [tous[0].id, ...tous[0].o];
       const photos = { D: await photo(pg, clip, STYLES.D(), repere), V: await photo(pg, clip, STYLES.V(), repere), F: await photo(pg, clip, STYLES.F(), repere), S: {}, O: {} };
       if (!photoScene) photoScene = photos.D;
+      if (tout) photos_.push([sc, photos.D, tour - 1]);
       for (const k of ks) photos.S[k] = await photo(pg, clip, STYLES.S(k, sc.s), repere);
       for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s), repere);
       await rendre(pg);
@@ -362,7 +364,7 @@ async function lire(pg, juge, { racine = '', details = false } = {}) {
       }
     }
     for (const i of reste) fautes.push({ motif: 'non lu', t: par.get(i).t });
-    if (fautes.length && photoScene) photos_.push([sc, photoScene]);
+    if (!tout && fautes.length && photoScene) photos_.push([sc, photoScene, 0]);
     out.push({ vue: sc.vue, textes: sc.textes.length, fautes, ...(details ? { mesures: sc.textes.map((x) => ({ t: x.t, em: x.em, ...(mesures.get(x.id) || {}) })) } : {}) });
   }
   await rendre(pg);

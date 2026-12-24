@@ -6,6 +6,7 @@
 //   node site/web/verifier_site.js <base> <captures> dessins                    tous les modules, puis les bibliothèques
 //   … dessins:<module>            un module (« dessins:sol »), ou une bibliothèque (« dessins:bibliotheque-acier »)
 //   DESSINS_ETATS='-dur-|-ref-00$'   (variable d'environnement) ces états-là seulement : une passe courte, pour comparer deux sites
+//   DESSINS_PHOTOS=1                 (de même) la photo de CHAQUE dessin jugé, pour les regarder (sans elle : ceux qui ont une faute)
 //
 // Les comptes vont dans le dossier des captures : compte_dessins.jsonl (par module et par format), dessins_etats.jsonl (par état).
 //
@@ -37,6 +38,7 @@ const FENETRE_ETROITE = { width: 1240, height: 800 };
 const SECOURS = { police: 'DejaVu Sans', formats: ['pc', 'telephone'] };
 const BIBLIOTHEQUES = ['bibliotheque-beton', 'bibliotheque-acier', 'bibliotheque-autres'];
 const VIS = { visibilityProperty: true, opacityProperty: true };
+const PHOTOS = !!process.env.DESSINS_PHOTOS;
 
 // les états d'un module, joués par CPython : { etats, refus } (tests/etats_dessins_ecran.py : les états sur sa sortie, un cas
 // construit que le moteur refuse sur sa sortie d'erreur)
@@ -118,6 +120,52 @@ const montrer = (pg, { id, fenetre }) => pg.evaluate(([id, fenetre]) => {
   return document.getElementById(id).classList.contains('on');
 }, [id, fenetre]);
 
+// ---------------------------------------------------------------- les GESTES : ce qu'un dessin garde quand il se compose par feuille
+// une pièce de chaque sorte — l'attribut qui la rend cliquable — et ce que son clic fait paraître ; [ce qui ne répond pas], sur la vue ouverte
+const REPONSES = { 'data-sel': '.pc.et-sel, [data-cible].et-cible', 'data-plan-cote': 'input.sf-saisie', 'data-plan-pk': '#volets .flyout.on',
+  'data-plan-champ': '#donnees .et-vise', 'data-calcul': '#volets .flyout.on' };
+async function jouerGestes(pg, cdp, F, compte) {
+  const muets = [];
+  // le ZOOM agrandit le dessin et garde sa composition
+  const lire = () => pg.evaluate((VIS) => { const s = document.querySelector('#stage .view.on .draw > svg');
+    return s && { l: s.getBoundingClientRect().width, de: [...s.children].filter((x) => /^dx-/.test(x.getAttribute('class') || '') && x.checkVisibility(VIS)).map((x) => x.getAttribute('class')).join() }; }, VIS);
+  const zoomer = (z) => pg.evaluate((z) => document.querySelector(`#zoom [data-zoom="${z}"]`).click(), z);
+  const a = await lire();
+  if (a && await pg.$('#zoom [data-zoom="plus"]')) {
+    await zoomer('plus'); const g = await lire(); await zoomer('ajuster'); const r = await lire();
+    if (!(g.l > 1.2 * a.l && g.de === a.de && Math.abs(r.l - a.l) < 1 && r.de === a.de)) muets.push(`le zoom : ${JSON.stringify([a, g, r])}`);
+    else compte.zooms += 1;
+  }
+  for (const [sorte, reponse] of Object.entries(REPONSES)) {
+    // la pièce se touche où l'œil la voit : un point de sa boîte tombe sur elle
+    const p = await pg.evaluate(([sorte, VIS]) => {
+      const tous = [...document.querySelectorAll(`#stage .view.on .draw [${sorte}]`)].filter((e) => e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0);
+      for (const e of tous.slice(0, 12)) {
+        e.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = e.getBoundingClientRect();
+        for (let k = 0; k < 81; k += 1) {
+          const i = (k * 40) % 81, x = r.left + r.width * ((i % 9) + 0.5) / 9, y = r.top + r.height * (Math.floor(i / 9) + 0.5) / 9, z = document.elementFromPoint(x, y);
+          if (z && z.closest(`[${sorte}]`) === e) return { x, y, nom: e.getAttribute(sorte).slice(0, 60) };
+        }
+      }
+      return tous.length ? { muet: tous.length } : null;
+    }, [sorte, VIS]);
+    if (!p) continue;
+    if (p.muet) { muets.push(`${sorte} : aucune des ${p.muet} pièces ne se touche`); continue; }
+    if (F.hasTouch) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else await pg.mouse.click(p.x, p.y);
+    if (await pg.waitForSelector(reponse, { state: 'attached', timeout: 5000 }).then(() => true, () => false)) compte.clics += 1;
+    else muets.push(`${sorte} « ${p.nom} » : son clic ne répond pas`);
+    await pg.keyboard.press('Escape');
+    await pg.evaluate(() => { const z = document.querySelector('#volets .flyout.on [data-fermer]'); if (z) z.click(); const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o && o.checkVisibility()) o.click(); });
+    await pg.keyboard.press('Escape');
+    await pg.waitForTimeout(80);
+  }
+  return muets;
+}
+
 // ---------------------------------------------------------------- un module : ses états, ses vues, aux trois formats
 // changer de FORMAT sans rouvrir l'écran — la fenêtre, la densité, le doigt : ce que Playwright demande au navigateur quand il crée une
 // page de ce format (le moteur ne se charge qu'une fois par module, un état ne se calcule qu'une fois)
@@ -172,8 +220,8 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
     let n = { vues: 0, textes: 0 }, panne = avant;
     // juger ce qui est sous ``racine`` ; ``ou`` : la toile en plein écran, ou une fenêtre étroite (la taille des textes n'y est pas jugée)
     const juger = async (racine, v, ou = '') => {
-      const res = await JD.jugerPage(pg, juge, { racine,
-        garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${ou && `_${ou.replace(/\W+/g, '_')}`}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
+      const res = await JD.jugerPage(pg, juge, { racine, tout: PHOTOS && !police,
+        garder: async (sc, png, i) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${ou && `_${ou.replace(/\W+/g, '_')}`}${police ? '_secours' : ''}${i ? `_${i}` : ''}.png`), Buffer.from(png, 'base64')) });
       if (ou) for (const r of res) r.fautes = r.fautes.filter((f) => f.motif !== 'petit');
       ajouter(compte, `${module}|${format}${police ? '|secours' : ''}`, res);
       ajouter(sien, 'x', res);
@@ -216,6 +264,12 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         // (chaque vue où le moteur dessine un texte en montre un à l'écran)
         const muettes = vues.length ? x.vues.filter((v) => !vues_.has(v)) : [];
         if (muettes.length) fautes.push(`aucun dessin à l'écran : ${muettes.join(', ')}`);
+        if (!police && x === etats[0] && x.vues.length) {
+          const gestes = { clics: 0, zooms: 0 }, muets = [];
+          for (const v of siennes) { await ouvrirVue(v); for (const m of await jouerGestes(pg, cdp, F, gestes)) muets.push(`${v || 'vue'} : ${m}`); }
+          verif(`${dit} · ${x.nom} : une pièce cliquable de chaque sorte se touche où l'œil la voit et répond ; le zoom garde la composition`, !muets.length,
+            muets.length ? muets.join(' | ').slice(0, 900) : `${gestes.clics} clics, ${gestes.zooms} zooms`);
+        }
       } catch (e) { panne = String(e.message || e).slice(0, 300); }
       if (police) await mettrePolice(pg, '').catch(() => {});
     }
@@ -253,8 +307,8 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte }) 
       for (const police of polices) {
         const t = bilan[police];
         if (police) { await mettrePolice(pg, police); await pg.waitForTimeout(60); }
-        const res = await JD.jugerPage(pg, juge, { racine: '#bib-corps',
-          garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${page}_${nom.replace(/[^\w-]+/g, '_')}_${format}${police ? '_secours' : ''}_${sc.s}.png`), Buffer.from(png, 'base64')) });
+        const res = await JD.jugerPage(pg, juge, { racine: '#bib-corps', tout: PHOTOS && !police,
+          garder: async (sc, png, i) => fs.writeFileSync(path.join(OUT, `dessin_${page}_${nom.replace(/[^\w-]+/g, '_')}_${format}${police ? '_secours' : ''}_${sc.s}${i ? `_${i}` : ''}.png`), Buffer.from(png, 'base64')) });
         if (police) await mettrePolice(pg, '');
         ajouter(compte, `${page}|${format}${police ? '|secours' : ''}`, res);
         t.scenes += res.length; t.textes += res.reduce((s, x) => s + x.textes, 0);
