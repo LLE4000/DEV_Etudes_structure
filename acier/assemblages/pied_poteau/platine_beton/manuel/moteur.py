@@ -418,6 +418,9 @@ def compute(u0=None, materiau=None):
     # -------------------------------------- sources des bandes comprimées
     # faces de l'ENVELOPPE de chaque élément (vers l'extérieur), faces
     # intérieures des ailes et des parois d'un profil creux (vers le vide),
+    # les deux faces de l'âme d'un I quand toute la platine porte (24/12/2026 :
+    # elles manquaient, la part de pression que le partage leur donne n'était
+    # vérifiée nulle part ; avec la bande c, p ≤ fjd suffit par définition de c),
     # cercle extérieur et intérieur d'un rond, quatre faces d'un raidisseur ;
     # chacune avec SON appui (exclu des « autres » du partage de Voronoï)
     sources = []
@@ -447,8 +450,9 @@ def compute(u0=None, materiau=None):
             for (n_, x0, y0, x1, y1) in EL.parois(e):
                 for f in EL.faces_rect(etq + " " + n_, (x0, y0, x1, y1)):
                     mx_, my_ = 0.5 * (f["p0"][0] + f["p1"][0]), 0.5 * (f["p0"][1] + f["p1"][1])
-                    if (cx - mx_) * f["n"][0] + (cy - my_) * f["n"][1] > 1e-9:
-                        sources.append(dict(kind="face", nom=f["nom"], face=f, propre=(x0, y0, x1, y1)))
+                    if (cx - mx_) * f["n"][0] + (cy - my_) * f["n"][1] > 1e-9 or \
+                            (plein and n_ == "ame" and f["L"] == max(x1 - x0, y1 - y0)):
+                        sources.append(dict(kind="face", nom=f["nom"].replace(" ame ", " âme "), face=f, propre=(x0, y0, x1, y1)))
     for i, r in enumerate(R.raid):
         rr = EL.rect_raid(r)
         for f in EL.faces_rect(f"raidisseur {i + 1}", rr):
@@ -632,8 +636,9 @@ def compute(u0=None, materiau=None):
                      t=math.sqrt(6 * m_Ed * gM0 / R.fy_p) if R.fy_p > 0 else 0.0)
     if plein and any(e["type"] in (TYPE_I, TYPE_RHS, TYPE_CHS) for e in R.elems):
         al("plein", "Appui sur toute la platine : entre les ailes, dans le vide d'un tube et au-delà des abouts, "
-           "chaque paroi reprend en console la pression qui lui est la plus proche — approximation du côté de la "
-           "sécurité ; l'aire efficace EN 1993-1-8 est le mode de référence.", False, ["appui"], "", elems=["plate"])
+           "chaque paroi, âme comprise, reprend en console la pression qui lui est la plus proche — approximation du "
+           "côté de la sécurité ; l'aire efficace EN 1993-1-8 est le mode de référence.", False, ["appui"], "",
+           elems=["plate"])
 
     # ------------------------------------------- ÉPAISSEUR REQUISE (balayage)
     if geo_ok and R.eq_ok:
@@ -707,7 +712,7 @@ def compute(u0=None, materiau=None):
        REF_65 + " — répartition élastique", "INT", R.eq_ok, "pmax = kc·wmax ; fjd = βj·fcd·√(Ac1/Ac0)",
        f"fjd = {F(R.fjd, 1)} MPa ; kc = {F(R.k_c, 0)} N/mm³")
     ck("ncp", "Appui", "Compression N ≤ fjd·Aeff (bande c) — information", max(0.0, u.N_Ed), R.N_Rd / 1e3, "kN",
-       "EN 1993-1-8 §6.2.8.2 et §6.2.5", "EC", N_ > 0 and not plein,
+       "EN 1993-1-8 §6.2.8.2 et §6.2.5", "EC", N_ > 0,
        "Aeff = parois élargies de c, découpées par la platine", f"c = {F(R.c, 1)} mm ; Aeff = {F(S['A_bandes'] / 100, 0)} cm²")
     if R.soulevement and R.T_max > R.Ft_anc / 1e3 + 1e-9:
         al("tige_info", "Un boulon dépasse sa résistance en traction (acier), hors du verdict de la platine — à "

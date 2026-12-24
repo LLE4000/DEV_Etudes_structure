@@ -442,3 +442,24 @@ saisies le porte, la lecture suivante l'efface). Un effort laissé vide n'est pa
 
 **Contrôle.** Cinquante états au point d'application tiré au hasard : la platine équilibre le même torseur, et chaque tige porte
 le même cisaillement, avant et après la bascule, après relecture, et par le moteur seul.
+
+### 11.7 Calcul manuel, appui « Toute la platine » : la part de l'âme
+
+**Avant.** La pression se partage entre les parois (chacune reprend ce qui lui est le plus proche), mais les deux faces de l'âme
+d'un profilé en I n'étaient pas dans la liste des bandes : la part que le partage leur donne n'était vérifiée nulle part. Et
+le contrôle `N ≤ fjd·Aeff` (bande c) était éteint dans ce mode. IPE 400, platine 300 × 580 × 25, N = 1 200 kN : « Conforme »
+88,3 % sur le seul débord des ailes ; IPE 600, platine 420 × 700 × 30, C20/25, N = 2 100 kN : « Conforme » 84,3 % pour 1,17
+fois ce que l'EN 1993-1-8 admet.
+
+**Règle.** Les deux faces de l'âme de tout profilé en I, tourné ou non, portent en console la pression qui leur est la plus
+proche ; pas de coefficient de plaque (plus sévère qu'un calcul de plaque, 2,04 pour 1,34 sur l'IPE 400 : c'est une borne
+statique, du côté sûr). `N ≤ fjd·Aeff` reste calculé, en information : au-delà de 100 %, « À vérifier ». Avec la bande c rien ne
+change : une bande longue de `c` sous `p ≤ fjd` tient par définition de `c`.
+
+**Clause.** EN 1993-1-8 § 6.2.5 (platine en flexion élastique) et § 6.2.8.2.
+
+**Effet mesuré.** IPE 400 : 88,3 → 203,7 % (la bande de l'âme, console de 146 mm ; épaisseur requise 22,1 → 35,7 mm, ou la
+bande c : 44,4 %). IPE 600 : 84,3 % → refusé, et `N ≤ fjd·Aeff` à 117,3 %.
+
+**Contrôle.** Les deux états à la main ; N seul au hasard : l'écran n'accepte jamais plus que `fjd·Aeff` de la bande c ; avec
+la bande c, aucune bande ne demande plus que `p max/fjd`.

@@ -142,7 +142,8 @@ le modèle le dit, c'est voulu (tests, § 4).
 ### 2.4 Côté comprimé, bande par bande
 
 Au nu de chaque face (enveloppe de l'élément, faces intérieures des ailes et
-des parois d'un tube, quatre faces d'un raidisseur, cercle d'un rond), une
+des parois d'un tube, les deux faces de l'âme d'un I quand toute la platine
+porte, quatre faces d'un raidisseur, cercle d'un rond), une
 bande de largeur unité part en **console**, perpendiculaire à la face, et
 porte la pression `p(x, y)` de la répartition sur ce qu'elle traverse de la
 zone de contact : `m = ∫ p·t dt`. Autour d'un rond la bande est radiale et
@@ -151,13 +152,20 @@ s'élargit : `m = (1/R)·∫ p·t·(R + t) dt`.
 **Règle de partage** : chaque paroi reprend la pression qui lui est plus
 proche qu'à toute autre paroi (cellule de Voronoï). La bande s'arrête donc
 au bord de la platine ou là où un autre appui devient plus proche : entre
-deux ailes, chacune porte sa moitié en console ; près d'un raidisseur, c'est
+deux ailes, chacune porte ce qui lui est plus proche que l'autre et que
+l'âme, et l'âme porte le reste jusqu'au bord ; près d'un raidisseur, c'est
 lui qui porte ; dans le vide d'un tube, chaque côté porte jusqu'au centre.
 Cette règle est du côté de la sécurité (une bande tenue aux deux bouts porte
 moins : p·L²/12 contre p·L²/8), et elle est cohérente avec la bande c : en
 mode bande c, le moment d'une bande ne dépasse jamais `p·c²/2`, et
 l'épaisseur requise côté comprimé est celle pour laquelle la bande c porte
-N à fjd — exactement la dérivation de c dans l'EN 1993-1-8.
+N à fjd — exactement la dérivation de c dans l'EN 1993-1-8 (quand la platine
+coupe la bande des ailes, elle peut être plus petite : c'est alors le
+contrôle `N ≤ fjd·Aeff` qui le dit, « À vérifier »).
+
+**L'âme d'un I, appui « Toute la platine »** (24/12/2026, `PIED_POTEAU.md`
+§ 11.7) : ses deux faces manquaient dans la liste des bandes. Et `N ≤
+fjd·Aeff` de la bande c, en information, reste calculé dans ce mode.
 
 On échantillonne la face (41 bandes) ou le cercle (72 rayons) et on garde la
 bande la plus sollicitée — la bande d'un mètre « au point le plus comprimé »

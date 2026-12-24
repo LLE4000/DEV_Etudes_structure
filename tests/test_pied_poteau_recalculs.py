@@ -15,6 +15,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1992-4 § 7.2.1.4 ; EN 1993-1-8 § 6.2.6.12 ; EN 1992-1-1 § 4.4.1.3(4) (enrobage)
   axe          changer de mode ou rouvrir une note ne perd pas le moment N·e d'un effort posé hors de l'axe
                équilibre
+  ame          calcul manuel, appui sur toute la platine : l'âme d'un I porte la pression la plus proche d'elle
+               EN 1993-1-8 § 6.2.5, § 6.2.8.2
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -548,7 +550,70 @@ def ch_axe():
         "avant et après la bascule, après relecture, et par le moteur seul", not fautes, f"{len(fautes)} : {fautes[:1]}")
 
 
-CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe}
+# =====================================================================================================================
+def aire_I(P, bp, lp, c):
+    """Aeff d'un profilé en I (EN 1993-1-8 § 6.2.5) : les ailes et l'âme élargies de c, coupées par la platine."""
+    hi = P["h"] / 2 - P["tf"]
+    aile = min(bp, P["b"] + 2 * c) * (min(lp / 2, P["h"] / 2 + c) - max(0.0, hi - c))
+    return 2 * (aile + min(bp, P["tw"] + 2 * c) * max(0.0, hi - c))
+
+
+def ch_ame():
+    """À la main (IPE 400, platine 300 × 580 × 25 S355, N = 1 200 kN, « Toute la platine ») : p = 1 200 000/(300·580) = 6,90 MPa ; de
+    l'âme au bord, L = (300 − 8,6)/2 = 145,7 mm, mEd = p·L²/2 = 73,2 kNm/m pour mRd = 25²·345/6 = 35,9 : 2,04 (« Conforme » 88,3 %
+    sur le seul débord des ailes). IPE 600, 420 × 700 × 30, C20/25, massif 420 × 700, N = 2 100 : c = 117 mm, Aeff = 2 370 cm², NRd =
+    7,56·237 000 = 1 790 kN : 1,17 (« Conforme » 84,3 %)."""
+    print("\n=== ame : appui sur toute la platine, l'âme porte sa part de pression ===")
+    plein = dict(NU, appui=EN.APPUI_PLEIN, Mx_Ed=0, My_Ed=0, hef=400, d_h=60)
+    a = dict(plein, bp_u=300, lp_u=580, tp_u=25, ancr="M20", bc_u=1500, lc_u=1500, hc_u=1000, N_Ed=1200)
+    A = manuel(elems=[element("IPE 400")], tiges=carre(220, 500), **a)
+    B = manuel(elems=[element("IPE 400", rot=90)], tiges=carre(500, 220), **dict(a, bp_u=580, lp_u=300))
+    m = 1.2e6 / (300 * 580) * 145.7 ** 2 / 2
+    chk("IPE 400 : la bande de l'âme, console de 145,7 mm, gouverne : mEd = 73,2 kNm/m pour 35,9 — 203,7 %, refusée ; tourné d'un quart "
+        "de tour, le même taux", all(R.console["nom"].startswith("élément 1 âme") and pres(R.console["L"], 145.7, 1e-9)
+                                     and pres(R.ck["pc"].Ed, m / 1e3, 1e-4) and pres(R.ck["pc"].eta, m / (625 * 345 / 6), 1e-4)
+                                     and not R.verified for R in (A, B)) and pres(m / 1e3, 73.2, 1e-3), f"{A.console} {B.console}")
+    chk("… et l'épaisseur requise le dit : tc = √(6·mEd/fy) = 35,7 mm", pres(A.plaque["t_c"], math.sqrt(6 * m / 345), 2e-3), str(A.plaque))
+    P6 = find(DB["profils"], "IPE 600")
+    b = dict(plein, bp_u=420, lp_u=700, tp_u=30, beton="C20/25", bc_u=420, lc_u=700, hc_u=600)
+    C = manuel(elems=[element("IPE 600")], tiges=carre(320, 620), N_Ed=2100, **b)
+    fjd = 2 / 3 * 0.85 * 20 / 1.5
+    NRd = fjd * aire_I(P6, 420, 700, 30 * math.sqrt(345 / (3 * fjd))) / 1e3
+    chk("IPE 600 sur massif de la taille de la platine : N = 2 100 kN pour fjd·Aeff = 1 790 kN (bande c), contrôle gardé avec « Toute la "
+        "platine » : 117,3 % ; jamais « Conforme »", C.ck["ncp"].active and pres(C.ck["ncp"].Rd, NRd, 1e-6) and pres(NRd, 1790, 1e-3)
+        and C.ck["ncp"].ok is False and not C.verified, f"{C.ck['ncp'].Rd} / {NRd} ; {C.statut}")
+    # deux profilés sur une platine : chaque âme a ses deux faces
+    D = manuel(elems=[element("IPE 300", x=-200), element("IPE 300", x=200)], tiges=carre(700, 400), bp_u=800, lp_u=500, tp_u=30, N_Ed=500, **{
+        k: v for k, v in plein.items()})
+    chk("deux profilés en I : quatre faces d'âme", sorted(s["nom"] for s in D.sources if "âme" in s["nom"]) ==
+        [f"élément {i} âme {s}x" for i in (1, 2) for s in ("+", "−")], str([s["nom"] for s in D.sources if "âme" in s["nom"]]))
+    rnd, fautes, bande, n = random.Random(17), [], [], 0
+    with rapide():
+        for _ in range(80):
+            prof = rnd.choice(["IPE 300", "IPE 400", "IPE 600", "HEA 300", "HEB 260"])
+            P = find(DB["profils"], prof)
+            bp, lp = 10 * math.ceil(P["b"] / 10) + rnd.choice([100, 160, 200]), 10 * math.ceil(P["h"] / 10) + rnd.choice([100, 160, 200])
+            v = dict(plein, bp_u=bp, lp_u=lp, tp_u=rnd.choice([15, 20, 30, 40, 50]), beton=rnd.choice(["C20/25", "C30/37"]), bc_u=bp, lc_u=lp,
+                     hc_u=600, elems=[element(prof)], tiges=carre(bp - 90, lp - 90), ancr="M20", crit=rnd.choice([EN.CRIT_EC3, EN.CRIT_ELAS]),
+                     N_Ed=rnd.choice([0.4, 0.6, 0.8, 0.95, 1.1]) * 7 * bp * lp / 1e3)
+            R = manuel(**v)
+            NRd = R.fjd * aire_I(P, bp, lp, v["tp_u"] * math.sqrt(R.fy_p / (3 * R.fjd))) / 1e3
+            if R.verified and not R.a_verifier:
+                n += 1
+                fautes += [(prof, v, NRd)] if v["N_Ed"] > NRd * (1 + 1e-9) else []
+            # avec la bande c rien ne change : une bande longue de c sous p demande p·c²/2 = (p/fjd)·tp²·fy/6, elle tient tant que p ≤ fjd
+            w = dict(v, appui=EN.APPUI_EC3, Mx_Ed=rnd.choice([0, 0, 30]), My_Ed=rnd.choice([0, 0, 20]))
+            R = manuel(**w)
+            if R.eq_ok and (any("âme" in s["nom"] for s in R.sources) or R.ck["pc"].eta > R.pmax / R.fjd * (1 + 1e-6)):
+                bande.append((prof, w, R.console, R.pmax / R.fjd))
+    chk("N seul au hasard, « Toute la platine » : l'écran n'accepte jamais plus que fjd·Aeff de la bande c", n >= 8 and not fautes,
+        f"{n} conformes ; {fautes[:1]}")
+    chk("bande c (EN 1993-1-8), inchangée : aucune bande ne demande plus que p max/fjd, tenue par définition de c tant que p ≤ fjd", not bande,
+        f"{len(bande)} : {bande[:1]}")
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
+             "ame": ch_ame}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

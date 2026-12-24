@@ -32,8 +32,8 @@ soudé, sous tous ces boulons : sa largeur ne se compte qu'une fois.
 
 **4. Côté comprimé, bande par bande** — au nu de chaque face, une bande de largeur unité en
 console porte la pression de la répartition : mEd = ∫p·t dt ≤ tp²·fy/(6·γM0) (EN 1993-1-8 §6.2.5).
-Chaque paroi reprend la pression qui lui est plus proche qu'à toute autre (entre deux ailes,
-chacune porte sa moitié) ; on garde la bande la plus sollicitée. Autour d'un rond la bande est
+Chaque paroi reprend la pression qui lui est plus proche qu'à toute autre (entre deux ailes, les ailes
+et l'âme se la partagent) ; on garde la bande la plus sollicitée. Autour d'un rond la bande est
 radiale et s'élargit.
 
 **5. Les trous** — pression diamétrale du Tableau 3.4, boulon par boulon, dans la direction de son
@@ -52,7 +52,8 @@ l'épaisseur requise passe de 14,3 mm (plastique) à 17,4 mm (élastique) ; un f
 avant cette date, sans critère, garde le plastique.
 
 **Les deux aires d'appui** — bande c (référence, sûre) ou toute la platine (platine rigide : les
-efforts des tiges se comparent alors à ceux des logiciels d'ancrage ; moins de pression, plus de bras).
+efforts des tiges se comparent alors à ceux des logiciels d'ancrage ; moins de pression, plus de bras) ;
+N ≤ fjd·Aeff de la bande c est donné en information dans les deux cas.
 
 **Hors verdict** — les tiges (acier) et l'appui (fjd) sont donnés en information ; le béton
 d'ancrage relève du logiciel d'ancrage ou de la vérification complète ; cordons, raidisseurs
