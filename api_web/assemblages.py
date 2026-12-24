@@ -755,6 +755,12 @@ _STOP = {"max", "min", "avec", "et", "si", "sinon", "ou", "sur", "sous", "par", 
          "aucun", "aucune", "libre", "paroi", "mode", "plan", "plans", "bande", "zone", "pince", "ligne", "due", "son",
          "ne", "qu", "exact", "effet", "plus", "gauge", "tige", "tiges", "seul", "coin", "pry", "out", "objet", "bout",
          "se", "sa", "raidie", "donc",
+         # … et ceux des formules et des valeurs des sept attaches (« jeu » s'écrivait j_eu, « avant » a_vant) ; un mot
+         # coupé de plus fait rougir tests/test_assemblages_trous.py §7
+         "jeu", "avant", "que", "qui", "forme", "bloc", "lui", "elle", "long", "rive", "rives", "axe", "seule", "trous",
+         "droit", "guide", "admet", "force", "appui", "passe", "post", "place", "jusqu", "about", "bras",
+         # les différentielles (« ∫p·t dt », « ∫p dA ») et l'indice de « λ̄LT »
+         "dt", "dA", "LT",
          # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300) et « au nu de la paroi »
          "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond"}
 _JETON = re.compile(r"(?<![\w.,])([A-Za-zσητγαμ])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")

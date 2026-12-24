@@ -339,6 +339,14 @@ chk("ÉCART ASSUMÉ : rejoué sur le corrigé, le facteur suit le MOT (1 et 0,8 
 print("=== 7. L'écran et la note : la réduction s'écrit, et le calcul se refait ===")
 CAS = {"M12 à 2 mm": dict(boulon_u="M12", d0_u=14.0), "M12 au-delà": dict(boulon_u="M12", d0_u=15.0),
        "M20 dans 24": dict(d0_u=24.0), "M20 dans 24, chaînage": dict(d0_u=24.0, N_Ed=100.0)}
+
+
+def fenetres(cle, e):
+    """Les fenêtres de calcul de l'écran (HTML), pour la note ``e``."""
+    R = calcul(cle, saisies(e))
+    return A.volets(A.pour(A.CONFIGS[cle], R), R, saisies(e), e["assemblages"][0])
+
+
 for cle in SIX:
     cas = []
     for nom, v in CAS.items():
@@ -353,6 +361,15 @@ for cle in SIX:
     chk(cle + " : la limite « par plan » s'écrit une fois, avec ses 0,85 et leur raison",
         len(plan) == len(cas) and all(x.count("αv·fub/γM2") == 1 for x in plan)
         and plan[0].startswith("αv·fub/γM2·0,85 (jeu 2 mm) = 0,6 × 800/1,25 × 0,85") and "0,85" not in plan[2], plan)
+    lus = {}
+    for d0_u in (13.5, 14.0, 15.0, 16.0):
+        e = etat(cle, boulon_u="M12", d0_u=d0_u)
+        R = calcul(cle, saisies(e))
+        ecrits = [repr(DV[cle].developpement(R, c)) for c in R.checks if c.active] + [repr(DV[cle].limites(R)),
+                                                                                 re.sub(r"<[^>]+>", "", fenetres(cle, e))]
+        lus[d0_u] = {x for t in ecrits for x in re.findall(r"0,85 \(jeu ([\d,]+) mm\)", t)}
+    chk(cle + " : le jeu écrit à côté du 0,85 est celui du trou calculé, dans la note comme dans la fenêtre",
+        lus == {13.5: {"1,5"}, 14.0: {"2"}, 15.0: {"3"}, 16.0: {"4"}}, lus)
     textes = {nom: " ".join(c.vals for c in R.checks if c.active) for nom, R in cas}
     chk(cle + " : la fenêtre de calcul nomme le trou et son facteur",
         "réduction de Fv,Rd = 0,85 (trou de 14 mm, §3.6.1(5))" in textes["M12 à 2 mm"]
@@ -366,6 +383,26 @@ for cle in SIX:
     chk(cle + " : le refus se lit (titre et chiffres)",
         N.ligne_alerte(a, R) == ("Impossible — trou plus petit que le boulon", "d0 = 18 mm pour un M27 (trou normal du M27 : 30 mm)"),
         N.ligne_alerte(a, R))
+
+# un mot français n'est pas un symbole : « jeu » s'écrivait « j » indice « eu ». Tout ce que les fenêtres de calcul des sept
+# attaches mettent en indice, en minuscules, est un symbole de la méthode — un mot (ou un symbole) nouveau se range ici ou dans
+# ``assemblages._STOP``
+SYMBOLES = frozenset("""beff bp dc dh dm dn eb ew fcd fck fjd fu fub fuk fy fyb fyk gh hb hc hef hp hw kc krot ks kser leff lf nc np ns
+    ntrous qn qx qz rc tb tc tf tg tp tw wmax xg xmax ymax zb zp zt""".split())
+VARIANTES = ({}, dict(cat="B", classe="10.9", N_Ed=60.0, k_ser=0.7), dict(boulon_u="M12", d0_u=16.0, opt_blf="Oui"), dict(n1_u=1.0, n1P_u=1.0),
+             dict(fix_P="Soudée", fix_S="Soudée", N_Ed=30.0), dict(appui="Âme du poteau", N_Ed=60.0, nat_N="Tying (accidentel)"),
+             dict(d_nt=50.0, l_n=150.0, n2_u="2", n2S_u="2"))
+vus, faits = {}, set()
+for cle in A.ordre():
+    for v in VARIANTES:
+        v = {k: x for k, x in v.items() if k in A.CONFIGS[cle].E.CHAMPS}
+        if (cle, str(v)) in faits:
+            continue
+        faits.add((cle, str(v)))
+        for m in re.finditer(r"(?<![\w.,>])([a-z])<sub>([a-zà-ü]+)</sub>", fenetres(cle, etat(cle, **v))):
+            vus.setdefault(m.group(1) + m.group(2), (cle, v))
+chk(f"aucun mot français n'est coupé en symbole indicé dans les fenêtres de calcul ({len(faits)} états, {len(vus)} symboles)",
+    not set(vus) - SYMBOLES and len(set(vus) & SYMBOLES) >= 40, {k: x for k, x in vus.items() if k not in SYMBOLES} or sorted(SYMBOLES - set(vus)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

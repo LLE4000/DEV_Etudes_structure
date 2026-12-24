@@ -151,11 +151,14 @@ def mention(R, sur):
 
 def terme(R, sur):
     """Le facteur du trou dans une substitution (``Sub`` : l'écran et la note écrivent la formule du moteur) : (suite du
-    gabarit, valeurs) — « ·0,85 (jeu 2 mm) » sur Fv,Rd (``sur`` « v »), « ·0,8 (trou) » sur Fb,Rd (« b ») —, ou rien."""
+    gabarit, valeurs) — « ·0,85 (jeu 2 mm) » sur Fv,Rd (``sur`` « v » ; le jeu de CE trou, d0 − d), « ·0,8 (trou) » sur
+    Fb,Rd (« b ») —, ou rien."""
     k = R.get("k_jeu", 1) if sur == "v" else R.k_trou
     if k == 1:
         return "", {}
-    return ("*kj", {"kj": ("0,85 (jeu 2 mm)", k)}) if sur == "v" else ("*kt", {"kt": ("0,8 (trou)", k)})
+    if sur == "v":
+        return "*kj", {"kj": ("0,85 (jeu " + ES.saisie(round(R.d_0 - R.d_b, 6)) + " mm)", k)}
+    return "*kt", {"kt": ("0,8 (trou)", k)}
 
 
 def _hors_cis(R):
