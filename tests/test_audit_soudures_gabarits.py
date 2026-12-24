@@ -155,6 +155,29 @@ chk("SOUD-01 · le dessin garde ses pièces : la même bande et les mêmes lége
     bande_du_plan(C7_1) == bande_du_plan(dict(C7_1, deux_faces=True)) and len(bande_du_plan(C7_1)[1]) == 3, bande_du_plan(C7_1))
 
 
+def vieux_c7(a=4.0, en="R", autre=None):
+    """Un C7 d'une seule face « personnalisé » AVANT la correction, tel qu'une note l'a gardé : une ligne au plan moyen, N en V_x, M en M_z."""
+    els = [{"type": "segment", "nom": "pénétration face 1", "x1": 0.0, "y1": -100.0, "x2": 0.0, "y2": 100.0, "a": a, "cote": 1, "retours": True,
+            "troncons": {"n": 0, "l": 60.0}, "soudure": "bout", "face": "face 1"}] + ([autre] if autre else [])
+    c_ = cas("C8", {"elements": els, "xR": 0.0, "yR": 0.0, "zR": 0.0, "efforts_en": en, "tA": 10.0, "tB": 10.0, "produit_A": "lamine", "produit_B": "lamine",
+                    "t_min": 10.0, "gabarit": {"config": "C7", "params": dict(C7_1, nuance_A="S235", nuance_B="S235")}}, {"Vx": 40.0, "Vy": 12.0, "Mz": 0.5})
+    e_ = S.nouvel_etat()
+    e_["cas"][0] = c_
+    return c_, S.normaliser(e_)["cas"][0]
+
+
+v7, n7 = vieux_c7()
+r7a, r7b = ET.verifier(n7), verif("C7", C7_1, {"N": 40.0, "V": 12.0, "M": 0.5})
+en_g, p5, plus = vieux_c7(en="G")[1], vieux_c7(a=5.0)[1], vieux_c7(autre=dict(CF.ELEMENT_SEGMENT, nom="cordon 2", x1=30.0, x2=30.0))[1]
+e_ = S.nouvel_etat()
+e_["cas"][0] = copy.deepcopy(n7)
+chk("SOUD-01 · une note enregistrée avant la correction (C7 d'une seule face, déjà « personnalisé », 26,5 % « Conforme ») est relue avec sa bande : le taux du "
+    "gabarit à 10⁻⁹, sous la même charge ; relue deux fois : pareil ; un assemblage complété à la main n'est pas touché",
+    pres(ET.verifier(v7)["taux_max"], (50.0 + 18.75) / LIM_P) and pres(r7a["taux_max"], r7b["taux_max"]) and r7a["statut"] == ET.NOK and S.normaliser(e_)["cas"][0] == n7
+    and pres(ET.verifier(en_g)["taux_max"], r7b["taux_max"]) and pres(ET.verifier(p5)["taux_max"], verif("C7", dict(C7_1, p=5.0), {"N": 40.0, "V": 12.0, "M": 0.5})["taux_max"])
+    and plus["params"]["elements"][0]["soudure"] == "bout", (ET.verifier(v7)["taux_max"], r7a["taux_max"], r7b["taux_max"], plus["params"]["elements"][0]))
+
+
 # ====================================================================== SOUD-10 — des tronçons sur une pénétration qui traverse
 print("\n=== SOUD-10 — pénétration partielle PAR TRONÇONS qui traverse la pièce : refusée, jamais comptée continue ===")
 # Recalcul (EN 1993-1-8 §4.7.1) : une pénétration qui traverse vaut la pièce sur la longueur réellement soudée. C2 l 600, t 10,

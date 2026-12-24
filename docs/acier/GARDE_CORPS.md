@@ -136,7 +136,7 @@ restent des cas séparés. Sans remplissage (main courante seule, murale), il n'
 **Fixation sur la dalle.** La soudure du montant (ou de la console) sur la platine est un cas
 du module Soudures : tube sur platine (C6) pour un tube du catalogue, console fléchie (C3) pour
 un plat, cordons libres sur le contour (C8) pour un rond plein, un plat d'angle ou une section
-libre — avec la jonction choisie (angle, pénétration partielle, pleine : § 12) et la méthode du
+libre — avec la jonction choisie (angle, pénétration partielle, pleine : § 14) et la méthode du
 garde-corps. La platine est rigide,
 deux rangées de n chevilles à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction
 N_t : l'enveloppe max(… ; M/e_x + N_t/2), les deux rangées tirent quand l'appui se décolle), F_t = Z/n,
@@ -607,7 +607,7 @@ ci-dessous).
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
 
-## 12 · Second audit (23/12/2026) : la soudure du montant
+## 14 · Second audit du 23/12/2026 — la soudure du montant
 
 **La règle (24/12/2026).** Un rond plein, un plat d'angle et une section saisie par ses dimensions sont soudés en cordons libres
 (C8) : la jonction choisie y garde son vrai type, avec les règles des gabarits du module Soudures (`fixation._jonction_libre`).

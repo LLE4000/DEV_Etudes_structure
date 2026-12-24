@@ -107,7 +107,7 @@ def depuis_json(texte: str) -> Dict:
         if c["config"] == "C8" and "elements" not in c["params"] and "cordons" in c["params"]:
             c["params"]["elements"] = CF.elements_c8(c["params"])      # ancien fichier : segments seuls
             del c["params"]["cordons"]
-        MG.reprendre_c1(c)
+        MG.reprendre(c)
         for k, v in CF.PARAMS_DEFAUT[c["config"]].items():
             c["params"].setdefault(k, copy.deepcopy(v))
         for k, v in CF.EFFORTS_DEFAUT[c["config"]].items():
