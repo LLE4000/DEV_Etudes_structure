@@ -11,6 +11,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (tige scellée)
   levier       béton d'ancrage dans le verdict : la platine tient sans s'appuyer au-delà des tiges, T est l'effort des ancrages
                EN 1993-1-8 § 6.2.4, Tableau 6.2 ; EN 1992-4 section 6
+  massif       hef se mesure dans le béton : une tige plus longue que le massif n'est haut est refusée
+               EN 1992-4 § 7.2.1.4 ; EN 1993-1-8 § 6.2.6.12 ; EN 1992-1-1 § 4.4.1.3(4) (enrobage)
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -441,7 +443,41 @@ def ch_levier():
         "tient sans appui au-delà des tiges", n >= 80 and not fautes, f"{n} vérifiés ; {len(fautes)} en faute : {fautes[:2]}")
 
 
-CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier}
+# =====================================================================================================================
+def ch_massif():
+    """À la main (4 M24 à (±200 ; ±200), massif 2 000 × 2 000 × 200 C30/37 fissuré, N = 0, Mx = 40) : dans 200 mm de béton, avec 50
+    dessous, hef vaut au plus 150 : N⁰Rk,c = 7,7·√30·150^1,5 = 77,5 kN, Ac,N/A⁰c,N = (400 + 450)·450/450² = 1,889, NRd,c =
+    77,5·1,889/1,5 = 97,6 kN pour une traction de plus de 100 kN : le pied ne tient pas. hef = 300 y donnait 211,0 kN et
+    « Conforme »."""
+    print("\n=== massif : hef se mesure dans le béton ===")
+    dalle = dict(NU, tp_u=30, a_w=10, d_h=60, bc_u=2000, lc_u=2000, N_Ed=0, Mx_Ed=40, My_Ed=0)
+    crosse = dict(NU, typ_a=EN.TYPE_CROSSE, classe="4.6", tp_u=25, N_Ed=100, Mx_Ed=40, My_Ed=0)
+    ids = lambda R: [a.id for a in R.alerts if a.id.startswith("hef")]  # noqa: E731
+    refus = {(p, t): complet(**dict(dalle, perim=p, typ_a=t, classe="4.6", hef=300, hc_u=200))
+             for p in (EN.PERIM_TOUT, EN.PERIM_EC3) for t in (EN.TYPE_TETE, EN.TYPE_CROSSE, EN.TYPE_ETA)}
+    chk("hef = 300 dans un massif de 200 : refus nommé, dans les deux périmètres, pour les trois types de tige",
+        all("hef_hc" in R.bloquant and not R.verified and "NON VÉRIFIÉ" in R.statut for R in refus.values()),
+        str({k: (R.statut, ids(R)) for k, R in refus.items()}))
+    A, B = complet(perim=EN.PERIM_TOUT, hef=300, hc_u=200, **dalle), complet(hef=500, hc_u=200, **crosse)
+    chk("les deux états du constat (« Conforme » à 49,4 et 65,0 %) sont refusés", not A.verified and not B.verified
+        and "hef_hc" in A.bloquant and "hef_hc" in B.bloquant, f"{A.statut} ; {B.statut}")
+    C, D = complet(perim=EN.PERIM_TOUT, hef=150, hc_u=200, **dalle), complet(hef=150, hc_u=200, **crosse)
+    NRd = 7.7 * math.sqrt(30) * 150 ** 1.5 * (850 * 450 / 450 ** 2) / 1.5 / 1e3
+    chk("avec les 150 mm qui tiennent dans la dalle : cône NRd,c = 97,6 kN, dépassé (premier état) ; adhérence de la crosse "
+        "dépassée (second)", pres(C.ck["cone"].Rd, NRd, 1e-9) and pres(NRd, 97.57, 1e-3) and C.ck["cone"].ok is False
+        and not C.verified and ids(C) == [] and D.ck["pull"].ok is False, f"{C.ck['cone'].Rd} {C.ck['cone'].eta} {D.ck['pull'].eta}")
+    from beton.bibliotheque.enrobage import CONTRE_SOL
+    k1 = {c: v for c, _t, v in CONTRE_SOL}["prepare"]
+    E = {hc: complet(hef=300, hc_u=hc, **dalle) for hc in (300, 300.5, 339, 340, 600)}
+    chk("bornes : hc = hef refusé ; moins de 40 mm dessous, un avis (« Conforme, attention »), sans toucher au verdict ; 40 mm : "
+        "rien. 40 mm est k1 de la bibliothèque des enrobages",
+        [ids(E[h]) for h in (300, 300.5, 339, 340, 600)] == [["hef_hc"], ["hef_enr"], ["hef_enr"], [], []] and k1 == MC.ENROBAGE_FOND == 40
+        and E[339].verified and E[339].reserve and E[340].verified and not E[300].verified, str({h: ids(R) for h, R in E.items()}))
+    M = manuel(hef=300, hc_u=200)
+    chk("calcul manuel : le béton d'ancrage n'y est pas jugé, aucun mot", ids(M) == [])
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

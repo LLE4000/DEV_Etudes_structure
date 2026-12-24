@@ -410,3 +410,19 @@ Ajouter `Q` aux ancrages aurait aussi été juste ; la voie retenue est la plus 
 
 **Contrôle.** Pour tout pied « vérifié » à ce périmètre, `ΣT·m ≤ 2·Mpl,1` dans chaque rangée, et la platine coupée au nu du
 poteau tient sans appui au-delà des tiges.
+
+### 11.5 Une tige plus longue que le massif n'est haut
+
+**Avant.** `hc` ne servait qu'à la diffusion de `fjd` et à la rupture du bord : `hef = 300` dans une dalle de 200 donnait un
+pied « Conforme » (49,4 %), le cône et l'adhérence comptés sur une longueur qui n'existe pas.
+
+**Règle.** Vérification complète, les deux périmètres, les trois types de tige : `hef ≥ hc` est une alerte bloquante
+(`hef_hc`), `hc − hef < 40 mm` un avis (`hef_enr`, le statut dit « attention »). 40 mm : l'enrobage d'un massif coulé sur
+béton de propreté, `k1` de la bibliothèque des enrobages. L'alerte est dans le moteur : elle vaut à la saisie comme à la
+relecture d'une note. Le calcul manuel ne juge pas le béton d'ancrage : sans objet.
+
+**Clause.** EN 1992-4 § 7.2.1.4 (hef se mesure dans le béton) ; EN 1993-1-8 § 6.2.6.12 (longueur d'ancrage d'une crosse) ;
+EN 1992-1-1 § 4.4.1.3(4).
+
+**Effet mesuré.** Dalle de 200, 4 M24, Mx = 40 kNm, `hef = 300` : « Conforme » → refus nommé ; avec les 150 mm qui tiennent
+dans la dalle, le cône est dépassé. Crosse 4.6, `hef = 500`, `hc = 200` : 65,0 % « Conforme » → refus nommé.

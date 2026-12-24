@@ -79,7 +79,9 @@ comptent que la résultante `Vx, Vy`, pas le cisaillement que la torsion donne
 que l'outil ne calcule pas. « NON VÉRIFIÉ » : une vérification du périmètre
 dépasse 100 %, ou une **alerte bloquante** existe (géométrie, mortier hors
 conditions, tige dont le trou mord sur le profilé ou son cordon, crosse avec
-un acier de plus de 300 MPa).
+un acier de plus de 300 MPa, tige plus longue que le massif n'est haut :
+`hef ≥ hc`). Moins de 40 mm de béton sous la tige : un avis (enrobage d'un
+massif coulé sur béton de propreté, EN 1992-1-1 §4.4.1.3(4)).
 
 #### L'épaisseur de la platine : le moment pris
 

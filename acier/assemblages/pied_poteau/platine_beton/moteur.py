@@ -52,6 +52,8 @@ REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées des
 REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"   # (les deux modes)
 REF_924 = "EN 1992-4"
 FYB_CROSSE = 300.0        # MPa — au-delà, l'ancrage par crosse est exclu (EN 1993-1-8 §6.2.6.12(5))
+ENROBAGE_FOND = 40.0      # mm — sous un massif coulé sur béton de propreté, EN 1992-1-1 §4.4.1.3(4) : k1 de la bibliothèque des
+#                           enrobages (``beton/bibliotheque/enrobage.CONTRE_SOL``), copie liée par test_pied_poteau_recalculs
 PI = math.pi
 E = CP.E_ACIER
 
@@ -239,6 +241,16 @@ def compute(u0=None, materiau=None):
            f"platine {ES.saisie(u.bp_u, 0)} × {ES.saisie(u.lp_u, 0)} mm, massif {ES.saisie(u.bc_u, 0)} × {ES.saisie(u.lc_u, 0)} mm",
            dims=["bp", "lp", "bc", "lc"], elems=["plate", "pedestal"])
         geo_ok = False
+    # hef se mesure DANS le béton : au-delà de hc, le cône et l'adhérence étaient comptés sur une longueur qui n'existe pas
+    # (24/12/2026 : le pied restait « Conforme », sans un mot)
+    if u.hef >= u.hc_u - 1e-9:
+        al("hef_hc", "La tige traverse le massif : hef se mesure dans le béton, moins que la hauteur hc du massif.", True,
+           ["hef", "hc_u"], f"hef = {ES.saisie(u.hef, 0)} mm, hc = {ES.saisie(u.hc_u, 0)} mm", dims=["hef"],
+           elems=["anchors", "pedestal"])
+    elif u.hc_u - u.hef < ENROBAGE_FOND - 1e-9:
+        al("hef_enr", f"Béton sous la tige plus mince que l'enrobage de {F(ENROBAGE_FOND, 0)} mm d'un massif coulé sur béton "
+           "de propreté (EN 1992-1-1 §4.4.1.3(4)).", False, ["hef", "hc_u"],
+           f"hc − hef = {ES.saisie(u.hc_u - u.hef, 0)} mm < {F(ENROBAGE_FOND, 0)} mm", dims=["hef"], elems=["anchors", "pedestal"])
 
     # ------------------------------------------------- aire efficace (EC3)
     R.c = CP.c_bande(u.tp_u, R.fy_p, R.fjd, gM0)
@@ -887,7 +899,7 @@ def compute(u0=None, materiau=None):
     else:
         R.statut = ("PIED DE POTEAU VÉRIFIÉ" if R.verified else "PIED DE POTEAU NON VÉRIFIÉ") \
             + (" (EC3 — béton d'ancrage en information)" if R.perim_ec3 else "")
-    R.reserve = any(a.id in ("coin", "lat", "ancr_info", "rondelle", "tors_beton") for a in R.alerts)
+    R.reserve = any(a.id in ("coin", "lat", "ancr_info", "rondelle", "tors_beton", "hef_enr") for a in R.alerts)
     # A8 (lot de clôture) : la PORTÉE du verdict, dite une fois, selon le périmètre choisi
     R.portee = (("Périmètre EN 1993-1-8 : platine, tiges (acier), poteau, cordons et béton d'appui décident. Béton "
                  "d'ancrage (EN 1992-4 : cône, arrachement, bord, pry-out, interaction) : calculé en information, hors "

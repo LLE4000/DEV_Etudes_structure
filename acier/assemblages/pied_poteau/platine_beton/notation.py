@@ -87,6 +87,8 @@ TITRES_ALERTES = {
     "tors_beton": "Torsion : bord et pry-out du béton non vérifiés (EC2-4 §7.2.2) — à justifier",
     "appui_direct": "Appui direct : la compression passe par le contact, à contrôler à la pose",
     "massif": "Impossible — la platine déborde du massif",
+    "hef_hc": "Impossible — la tige traverse le massif (hef ≥ hc)",
+    "hef_enr": "Enrobage sous la tige inférieur à 40 mm (EC2 §4.4.1.3)",
     "files": "Plus de deux files : rangées traitées tige par tige",
     "dist_e": "Tab. 3.3 — pince des tiges au bord de la platine",
     "dedans": "Impossible — tige dans le vide du profil creux",
