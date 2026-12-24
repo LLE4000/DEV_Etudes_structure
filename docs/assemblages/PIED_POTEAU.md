@@ -557,7 +557,7 @@ deux modes ; la couronne.
 
 **Avant.** Une seule tige était essayée, celle où `T/Ft,anc + V/F2,vb,Rd` est le plus grand. Avec une torsion, ni l'interaction de
 l'EN 1993-1-8 (`T/(1,4·Ft,Rd) + V/F2,vb,Rd`) ni celle de l'EN 1992-4 (au carré) ne sont forcément les plus grandes sur cette
-tige : taux affiché trop petit dans 5 % des pieds avec torsion et traction, 1,68 fois au pire.
+tige : 91 pieds sur 700 tirés au hasard, avec torsion et traction, affichaient un taux trop petit, 2,9 fois au pire.
 
 **Règle.** Chacune des deux interactions est prise sur toutes les tiges ; pour l'EN 1992-4, `VRd,s` de chaque tige, sa propre
 traction dans `MRk,s` quand il y a un bras de levier. La note et la fenêtre de calcul nomment la tige retenue. Sans torsion c'est
@@ -565,10 +565,12 @@ la tige la plus tendue, comme avant.
 
 **Clause.** EN 1993-1-8 Tableau 3.4 ; EN 1992-4 § 7.2.3.1 (tige la plus sollicitée) et § 7.2.2.3 (bras de levier).
 
-**Effet mesuré.** 4 M30 4.6, N = 80, Mx = 57, My = 15, Vx = 100, Vy = 160, T = 15 : 99,7 % → 107,6 % (avec la raideur du § 11.2), la
-tige (200 ; −200) au lieu de la plus tendue. Avec une torsion le statut reste au mieux « À vérifier ».
+**Effet mesuré.** 4 M20 4.6 à (± 200 ; ± 300), N = −100, My = 10, Vy = 40, T = 30 : 98,2 % → 108,4 %, la tige la plus cisaillée
+(V = 27,6, T = 12,5 kN) au lieu de la plus tendue. 4 M30 4.6, N = 80, Mx = 57, My = 15, Vx = 100, Vy = 160, T = 15 : 99,7 % →
+107,6 %, avec la raideur du § 11.2. Avec une torsion le statut reste au mieux « À vérifier ».
 
-**Contrôle.** 150 pieds au hasard, avec et sans torsion : le taux est le plus grand de ceux recalculés tige par tige.
+**Contrôle.** Le premier état à la main ; 150 pieds au hasard, avec et sans torsion : le taux est le plus grand de ceux recalculés
+tige par tige.
 
 ### 11.13 Tige scellée : le pry-out par l'adhérence
 

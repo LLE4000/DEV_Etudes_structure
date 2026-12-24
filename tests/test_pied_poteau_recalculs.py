@@ -894,6 +894,17 @@ def ch_interaction():
         and pres(A.ck["tvn"].eta, max(max(x) for x in i), 1e-9) and A.ck["tvn"].eta > 1 and A.ck["tvn"].ok is False
         and pres(A.ck["tvn"].eta, t["V_ec3"] / 66.06 + t["T"] / (1.4 * 161.6), 2e-3) and "tige (200 ; −200)" in A.ck["tvn"].vals,
         f"{A.ck['tvn'].eta} {i} {A.ck['tvn'].vals}")
+    # platine soulevée, 4 M20 4.6 à (±200 ; ±300) : T = 100/4 ± 10/(4·0,2) = 37,5 et 12,5 kN ; la torsion donne 30/(4·(0,2² + 0,3²))
+    # = 57,7 kN par mètre de bras, 17,3 en x et 11,5 en y ; V = √(17,3² + (40/4 ± 11,5)²) = 27,6 et 17,4 kN ; F2,vb,Rd = 28,9 kN et
+    # 1,4·Ft,Rd = 98,8 kN. La somme T/Ft,anc + V/F2,vb,Rd désigne la tige à 37,5 kN, où l'interaction EC3 n'est que de 0,982
+    C = complet(ancr="M20", classe="4.6", tp_u=30, t_g=10, lp_u=700, w_y=600, hef=400, d_h=60, bc_u=2000, lc_u=2000, hc_u=1000, N_Ed=-100,
+                Mx_Ed=0, My_Ed=10, Vx_Ed=0, Vy_Ed=40, T_Ed=30)
+    F2, Ft14 = 0.368 * 400 * 245 / 1250, 1.4 * 0.9 * 400 * 245 / 1250
+    fort, tire = (math.hypot(30 / 0.52 * 0.3, 10 + s * 30 / 0.52 * 0.2) / F2 + (25 - s * 12.5) / Ft14 for s in (1, -1))
+    t = C.tige_ec3
+    chk("… et à la main, platine soulevée : la tige la plus cisaillée (V = 27,6, T = 12,5 kN) est à 1,084, refusée ; la plus tendue, seule "
+        "essayée avant, à 0,982", pres(fort, 1.0842, 1e-4) and pres(tire, 0.9819, 1e-4) and pres(C.ck["tvn"].eta, fort, 1e-4)
+        and pres(t["T"], 12.5, 1e-4) and pres(t["V_ec3"], 27.6, 2e-3) and not C.ck["tvn"].ok, f"{C.ck['tvn'].eta} {fort} {tire} {C.ck['tvn'].vals}")
     B = complet(ancr="M20", t_g=12, hef=400, d_h=60, tp_u=30, bc_u=1500, lc_u=1500, hc_u=1000, N_Ed=0, Mx_Ed=30, My_Ed=10, T_Ed=15, Vx_Ed=40, Vy_Ed=10)
     j = interactions(B)
     k = [n for n, x in enumerate(B.tiges) if x is B.tige_en][0]
