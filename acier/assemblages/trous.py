@@ -117,6 +117,13 @@ def portance(effort, taux, repos):
 # ---- ce que l'écran et la note en disent ------------------------------------------------------------------------------
 # l'aide du champ « Type de trou » (les six ``entrees.py``)
 AIDE = "Surdimensionné : d0 à saisir ; le jeu d0 − d fixe les réductions (EN 1993-1-8 §3.6.1 et Tableau 3.4)."
+# la règle dans l'onglet Méthode des six attaches (« {TROU} » dans leurs ``methode.py``)
+METHODE = """- **Trou des boulons** : le jeu `d0 − d` décide, jamais le mot choisi. `d0 ≤ d`
+  est refusé. Au-delà du trou normal (EN 1090-2), `Fb,Rd` × 0,8 (Tab. 3.4,
+  note 1) ; `Fv,Rd` ne vaut que pour un trou normal (§3.6.1(4)) : en catégories
+  A et B, statut « À VÉRIFIER » ; en catégories B et C, `ks ≤ 0,85`
+  (Tab. 3.6). M12 à 2 mm de jeu : `Fv,Rd` × 0,85 (§3.6.1(5)), si la portance du
+  groupe atteint son cisaillement. Un trou imposé suit le boulon choisi."""
 TITRES = {
     "d0_petit": "Impossible — trou plus petit que le boulon",
     "trou_cis": "Trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))",

@@ -255,3 +255,9 @@ Mêmes règles que la platine d'about poutre–poutre (`ECARTS_ET_CORRECTIONS.md
 βLf (L21) : même condition écrite qu'en poutre–poutre (§3.8(2), transfert uniforme). Hypothèses de la note (L19) : « cordons sur hp − 2a » ; appui dans l'âme : au chaînage « flexion hors plan (SCI P358 Check 14) », sous une traction ELU « NON vérifiée ».
 
 Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (tp = … ≤ 0,36·d·√(fub/fy) ; a = … ≥ 0,8 × pleine résistance) », en valeurs (`note_kit.phrase_articulation`, valeurs nommées par le moteur : `rec_tp`, `tp_max`, `rec_a`, `a_detail`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). Sur l'aile du poteau, le bras `n` du tronçon en T de la platine s'arrête au bout de cette aile : `n = min(e2 ; e ; 1,25·m)`, `e = (bP − p3)/2` (Tableau 6.2, Figure 6.8 ; B3) — platine sur HEM 180 : 93,4 → 116,3 %. Comme en poutre–poutre : βLf dans l'interaction (B4), traction de l'ELS au glissement de catégorie B (B5), compression `NEd < 0` « À VÉRIFIER » (B9).

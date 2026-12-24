@@ -122,7 +122,7 @@ chk("platine sur HEM 180 : n = 28 mm (le bout de l'aile), FT,Rd = FT,2 = 473,0 k
     pres(R2.nT, 28.0) and pres(R2.FT_Rd, min(f)) and pres(R2.FT_Rd, 473.03, 1e-4) and taux(R2, "ptT") == 116.3 and not R2.verified,
     (R2.nT, R2.FT_Rd, f, R2.statut))
 rng = random.Random(24122026)
-fautes, commande, larges = [], 0, 0
+fautes, commande, modes = [], 0, [0, 0, 0]
 for _ in range(400):
     b = rng.choice(["M12", "M16", "M20", "M24"])
     commun = dict(boulon_u=b, classe=rng.choice(["8.8", "10.9"]), prof_P=rng.choice(["HEM 160", "HEM 180", "HEB 200", "HEB 300", "HEA 260"]),
@@ -143,10 +143,19 @@ for _ in range(400):
         if m <= 1e-6 or attendu <= 1e-6:
             continue
         commande += aile and eP < min(e2, 1.25 * m)
-        if not pres(n, attendu):
-            fautes.append((nom, commun, n, attendu))
+        t, fy, fu, l2 = (R.t_p, R.fy_L, R.fu_L, R.leff2_T) if nom == "platine" else (R.t_C, R.fy_C, R.fu_C, R.leff_T)
+        f, gb = (fu / 1.1, 1.1) if R.tying else (fy, 1.25)                         # chaînage : fu/γMu ; ELU : fy/γM0
+        M1, M2, SFt = 0.25 * R.leff_T * t * t * f, 0.25 * l2 * t * t * f, 6 * 0.9 * R.f_ub * R.As_b / gb / 1e3
+        ew = R.d_w / 4
+        FT = list(troncon_T(M1, M2, SFt, m, attendu, ew))
+        if 2 * m * attendu - ew * (m + attendu) <= 0:
+            FT[0] = 4 * M1 / m / 1e3                                               # la méthode 1, quand la 2 dégénère
+        modes[FT.index(min(FT))] += 1
+        if not pres(n, attendu) or not pres(R.FT_Rd, min(FT)):
+            fautes.append((nom, commun, n, attendu, R.FT_Rd, FT))
 chk(f"sur 400 états de chaque attache : n = min(e2 ; pince de l'aile du poteau ; 1,25·m) sur l'aile, min(e2 ; 1,25·m) dans "
-    f"l'âme ({commande} fois, le bout de l'aile commande)", not fautes and commande >= 60, fautes[:2])
+    f"l'âme, et FT,Rd est la plus petite des trois du Tableau 6.2 avec ce n ({commande} fois, le bout de l'aile commande ; "
+    f"modes 1, 2, 3 : {modes})", not fautes and commande >= 60 and min(modes[:2]) >= 40, fautes[:2])
 fautes = []
 for tp in (8.0, 12.0, 20.0, 25.0):
     suite = [calcul("platine_about_poteau", **dict(PLAT, tp_u=tp, bp_u=bp)) for bp in (160.0, 170.0, 186.0, 200.0, 230.0, 260.0, 300.0)]

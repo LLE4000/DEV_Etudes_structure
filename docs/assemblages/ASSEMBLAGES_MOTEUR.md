@@ -992,3 +992,12 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   (calcul manuel), « AN » caché au dessin de l'équilibre d'un pied tendu, « 8×Ø22 » caché dans la vue des doubles
   cornières à quatre rangées ; à l'étape 5 : la taille finale donnée aux vues avant le placement, une légende sous la vue
   pour une étiquette sans place. Les trois autres registres sont vides.
+
+### Les boulons et leurs saisies (24/12/2026)
+
+- **Trou imposé** : changer de boulon — au menu, dans la liste ou par une solution du prédimensionnement — garde l'écart
+  de d₀ au trou normal (`assemblages.avec_boulon`, sur `trous.suivi`) ; la liste écrit le d₀ avec lequel elle calcule.
+- **Une seule porte pour les saisies** (`_lire_saisie`, à la frappe comme à la relecture d'une note) : une valeur non
+  finie, `d₀ ≤ d`, et μ, k<sub>s</sub>, k<sub>ser</sub>, k<sub>rot</sub> hors de ]0 ; 1] (`MAXI_UN`) sont refusés, le champ
+  est nommé et l'attache relue est « À corriger ».
+- Les règles de calcul et leur effet mesuré : `ECARTS_ET_CORRECTIONS.md` §10.

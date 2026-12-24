@@ -10,6 +10,8 @@ les lit ici). Elles sont celles de l'étude, `POUTRE_POTEAU.md` §8.4."""
 from .. import textes
 from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 # Les neuf limites du §8.4 ont UNE SOURCE, ``..textes`` (consolidation du
 # 02/11/2026) : les six premières et les deux dernières sont celles de la
@@ -116,13 +118,14 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   glissement §3.9 (catégories B et C). En **tying**, la force de chaînage est
   dans le plan de l'âme portée : elle **cisaille** le groupe S,
   `NEd/n ≤ 2·αv·fub·A/γMu`.
+{TROU}
 - **Cornières** : pression diamétrale des ailes A et B (Tab. 3.4, deux
-  directions et interaction quadratique) ; cisaillement brut avec le facteur
+  directions et interaction quadratique ; aile A et poteau : {UNE_RANGEE}) ; cisaillement brut avec le facteur
   **1,27** (MSB P5 §4.2.2, d'après ECCS n°126) ; net ; rupture de bloc
   §3.10.2(3) ; flexion des ailes B dans leur plan ; flexion des ailes A entre
   talon et file de boulons (bras de levier : hypothèse de la méthode) ;
   **tronçon en T** des ailes A (§6.2.4, Tab. 6.2 méthode 2 ; `leff` et `m` :
-  MSB P5 §4.3.1.1) ; traction nette et rupture de bloc en traction des
+  MSB P5 §4.3.1.1 ; `n` borné par la pince de l'aile du poteau, Figure 6.8) ; traction nette et rupture de bloc en traction des
   ailes B.
 - **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
   bloc ; traction nette (hauteur participante `hc`) et bloc en traction ;
@@ -130,7 +133,7 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   et stabilité locale (MSB P5 §4.2.4 / §4.2.5) ; grugeage COURT (deux files
   et `xN = c − (e2,b + p2) < 2·d`) : bras `max(gh + c ; gh + e2,b + p2)` et
   résistance de la section au droit de la 2ᵉ file (MSB P5 §4.2.4.2 ; SCI
-  P358, Check 5).
+  P358, Check 5) ; à la 2ᵉ file comme au bout du grugeage, `|MEd|` s'ajoute.
 - **Poteau porteur** : pression diamétrale de l'aile ou de l'âme ;
   cisaillement local brut et net de l'âme en cas (b) ; tronçon en T de l'aile
   et âme en traction transversale en cas (a), sous boulons tendus ;
@@ -181,7 +184,7 @@ du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""".replace("{NUANCES}", MT.texte_nuances()) + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 

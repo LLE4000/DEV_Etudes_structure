@@ -4,6 +4,7 @@ et ses limites — en toutes lettres."""
 from .notation import NOTATIONS
 from .entrees import PLEINE_RESISTANCE, GUIDE_PLEINE_RESISTANCE
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
 
 METHODE = """
 #### Ce que la méthode vérifie
@@ -36,8 +37,10 @@ Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design* §2
   dépassait le guide de 4 à 14 % dans quatre cas figés. βLf (§3.8) : « Non »
   par défaut, comme les exemples publiés — l'effort est introduit sur toute
   la longueur de l'attache (transfert uniforme : l'exception du §3.8(2)) ; un avis le rappelle dès que `(n1 − 1)·p1 > 15·d`
-  et l'option est dans les paramètres avancés. Glissement §3.9 (catégories
-  B et C).
+  et l'option est dans les paramètres avancés ; elle réduit aussi l'interaction
+  cisaillement + traction. Glissement §3.9 (catégories B et C) ; en catégorie B,
+  cisaillement et traction de l'ELS (× kser, §3.9.2).
+{TROU}
 - **Platine** (MSB P5 §2.2, deux plans de cisaillement, un par côté de
   l'âme) : brut `2·(hp·tp/1,27)·fy/(√3·γM0)` — le 1,27 couvre la flexion
   nominale dans son plan ; net `2·tp·(hp − n1·d0)·fu/(√3·γM2)` ; rupture de
@@ -68,11 +71,12 @@ Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design* §2
 #### Traction NEd : deux natures
 
 Une **compression** (NEd < 0) est transmise par contact de la platine sur
-l'âme porteuse, sans effet sur les boulons ni sur la platine : la méthode
-n'en tient pas compte et la nature de NEd n'apparaît que pour une traction.
+l'âme porteuse, sans effet sur les boulons ni sur la platine : la méthode ne
+la vérifie pas, le statut le dit (« À VÉRIFIER »), et la nature de NEd
+n'apparaît que pour une traction.
 
 - **ELU fondamental** : combinée avec VEd. Boulons : interaction
-  `Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1` (Tableau 3.4) ; platine : **tronçon
+  `Fv,Ed/(βLf·Fv,Rd) + Ft,Ed/(1,4·Ft,Rd) ≤ 1` (Tableau 3.4) ; platine : **tronçon
   en T** (§6.2.4, Tableau 6.2, mode 1 par la méthode 2), fy/γM0 ;
   poinçonnement ; âme portée `tw·hp·fy/γM0` ; cordons sous la résultante.
 - **Tying** (force de chaînage, situation accidentelle — MSB P5 §2.3) :
@@ -98,7 +102,8 @@ mais une raison nommée reste à justifier — **articulation** (platine plus
 épaisse que la limite de ductilité, gorge sous le détail éprouvé) ; **poutre
 grugée non maintenue** au déversement ; **effort tranchant inversé**
 (`VEd < 0` : les ruptures de bloc sont celles d'un effort descendant) ;
-**traction** : la flexion hors plan de l'âme porteuse n'est pas calculée.
+**traction** : la flexion hors plan de l'âme porteuse n'est pas calculée ;
+**compression** : transmise par contact, non vérifiée ; **trou surdimensionné**.
 L'écran, la note PDF et les propositions disent le même statut, en orange.
 
 #### Règles de détail (alertes)
@@ -142,7 +147,7 @@ Design* (ArcelorMittal / Peiner Träger / Corus, contenu CTICM et SCI) — §2
 platine d'about de hauteur partielle et §2.4 Worked Example (benchmark du
 module) ; *SCI P358, Joints in Steel Construction: Simple Joints to
 Eurocode 3* ; *ECCS n°126* ; EN 1993-1-8:2005 ; EN 1993-1-1:2005.
-""".replace("{NUANCES}", MT.texte_nuances()).replace("{PLEINE}", PLEINE_RESISTANCE).replace("{GUIDE}", GUIDE_PLEINE_RESISTANCE)
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{PLEINE}", PLEINE_RESISTANCE).replace("{GUIDE}", GUIDE_PLEINE_RESISTANCE)
 # la règle belge des nuances (materiau.py) et la gorge de pleine résistance (entrees.py) : une source chacune
 
 

@@ -3,6 +3,8 @@
 limites — en toutes lettres."""
 from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 METHODE = """
 #### Ce que la méthode vérifie
@@ -26,8 +28,9 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
 
 - **Boulons** : cisaillement Tab. 3.4 + groupe excentré (MSB P5 §3.2) ;
   glissement §3.9 (catégories B et C).
+{TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2 ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -40,7 +43,7 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
   est calculée et, au-delà de 100 %, le statut passe à « À VÉRIFIER ». Un
   plat long sur une poutre NON maintenue : « À VÉRIFIER » (le guide ne
   l'admet pas sans essais).
-- **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
+- **Âme portée** : pression diamétrale (comme le plat) ; cisaillement brut / net ; rupture de
   bloc avec `(n1 − 1)·d0` si la poutre n'est **pas** grugée, `(n1 − 0,5)·d0`
   sinon (MSB P5 §3.2.5.1) ; grugeage : flexion + cisaillement et stabilité
   locale — mêmes règles que le module doubles cornières (MSB P5 §4.2.4 /
@@ -109,7 +112,7 @@ Design* (ArcelorMittal / Peiner Träger / Corus, contenu CTICM et SCI,
 *SCI P358, Joints in Steel Construction: Simple Joints to Eurocode 3* ;
 *ECCS n°126* ; EN 1993-1-8:2005 ; EN 1993-1-1:2005 (§6.3.2.2 : χLT du plat
 long).
-""".replace("{NUANCES}", MT.texte_nuances())     # la règle belge des nuances, une source (materiau.py)
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE)     # la règle belge des nuances, une source (materiau.py)
 
 
 def _notations(texte):
