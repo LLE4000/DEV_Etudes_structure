@@ -1681,7 +1681,8 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
   M_c,Rd sont ceux de la section BRUTE ; la section nette (EN 1993-1-1 § 6.2.3(2)b, § 6.2.5(4)) est à vérifier à part, comme le
   traînage de cisaillement d'une semelle large (EN 1993-1-5 § 3). IPE 300 S355 tendu à 1 850 kN : « Conforme » 97 % ; avec
   quatre trous de 22 mm, A_net = 4 440 mm² et N_u,Rd = 1 502 kN : 123 %. Et, pour un U ou une cornière, la flexion-torsion
-  (§ 4.6).
+  (§ 4.6). Cas de référence du module : les 23 gagnent la phrase, aucun nombre ni taux ne change ; aucune note ne gagne de
+  page (deux resserrent leurs espaces d'un dixième ou deux).
 - **Le statut imprimé** est le plus défavorable des méthodes IMPRIMÉES et de l'âme ; la méthode non imprimée, quand elle
   est plus défavorable, est dite en une ligne au bloc 1 (« Eurocode 3, non imprimé : non conforme, 110 % »).
 - **PRS** : le croquis coté sous la barre, dans le même dessin du panneau (seul en efforts imposés) ; dimensions et
