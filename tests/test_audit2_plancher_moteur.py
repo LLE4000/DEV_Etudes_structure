@@ -253,7 +253,7 @@ def b02_bornes():
     charge = [a_eff("IPE 120", P) for P in (20.0, 60.0, 200.0)]
     bout, dehors, nulle = a_eff("HEB 300", 60.0, x=1.075), a_eff("HEB 300", 60.0, x=0.95), a_eff("HEB 300", 0.0)
     return (suite == sorted(suite) and suite[-1] <= 3000.0 + 1e-6 and charge == sorted(charge, reverse=True) and pres(bout, 150.0, 1e-6)
-            and "n'est pas sur le profilé" in str(dehors) and pres(nulle, 3000.0, 1e-9), (suite, charge, bout, dehors, nulle))
+            and "hors de la filière" in str(dehors) and pres(nulle, 3000.0, 1e-9), (suite, charge, bout, dehors, nulle))
 
 
 essai("BOIS-02 · bornes : la longueur étalée croît avec le profilé, décroît avec la charge, s'arrête au bout de la filière ; une charge dont "
