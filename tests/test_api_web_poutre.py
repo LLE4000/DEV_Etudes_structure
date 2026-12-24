@@ -238,7 +238,7 @@ chk("une seule disposition retenue : 2Ø16, celle de la section", [n for cur, _,
 best = next((c_["nom"] for c_ in cands if c_["ok"] and c_["possible"] and not c_["serree"]), None)
 chk("la seule section qui tient et se pose, 2Ø32, rendrait l'enrobage non conforme : aucune étoile, et sa ligne le dit",
     best == "2Ø32" and not [n for _, opt, n, _ in rows if opt]
-    and re.search(r'data-choix="2Ø32" data-prop="[^"]*rend non conforme : enrobage', s["html"]) is not None, ([n for _, opt, n, _ in rows if opt], best))
+    and re.search(r'data-choix="2Ø32" data-prop="[^"]*rend non conforme\u00a0: enrobage', s["html"]) is not None, ([n for _, opt, n, _ in rows if opt], best))
 e_large = saisir(etat, "b", "30")["etat"]
 cands_l = [c_ for c_ in MO.candidats_armatures(e_large["poutres"][0], "A", "inf") if c_["possible"]]
 avant_l = {v["cle"] for v in MO.verifier(e_large["poutres"][0])["sections"][0]["verifications"] if v["etat"] == MO.NOK}

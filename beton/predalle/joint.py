@@ -37,7 +37,8 @@ LES RÈGLES
   les moments transversaux repris par la partie coulée en œuvre) ; agréments DIBt Z-15.1-38 et Z-15.1-93 (l'épaisseur
   totale en zone de moment négatif : joints de 40 mm au moins, remplis) ;
 - la HAUTEUR : le joint est une famille de plus de h_min = h_u,min(M) + y_G — pour sa face supérieure, à tenir dans le seul
-  coulé en place, h − h_p ; la plus exigeante est retenue (la ligne « Hauteur » le dit : « famille joint X ») ;
+  coulé en place, h − h_p ; la plus exigeante est retenue (la ligne « Hauteur » le dit : « famille joint X », « joint
+  sup. X ») ;
 - le calcul de PLEINE PRÉDALLE (celui de l'écran Streamlit et de la note PDF, que leurs tests de parité comparent) est
   GARDÉ : les grandeurs du moteur des dalles ne changent pas (``h_min``, ``etat_hauteur``… restent celles de la pleine
   prédalle ; le joint a ses clés, ``h_min_joint``, ``etat_joint``…) et ``section["pleine_predalle"]`` /

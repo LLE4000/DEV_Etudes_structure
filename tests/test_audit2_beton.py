@@ -151,6 +151,10 @@ chk("BETO-01 · l'écran le dit partout : la ligne « Joint X, face supérieure 
     and "= 17,7 cm > h − hp = 14 cm" in t1.replace("\xa0", " ")
     and r1["resume"]["statut"] == "Non conforme" and r1["resume"]["gouvernant"].endswith("joint X, face supérieure")
     and "d=h − hp − yG=20 − 6 − 5,5=8,5 cm" in net(r1["volets"][r1["volets"].index('id="ck-s0-joint_sup"'):]).replace("\xa0", " "), t1[:400])
+f1 = str(essai(lambda: r1["volets"].split('id="ck-s0-hauteur"')[1].split("<tbody>")[1].split("</tbody>")[0]))
+chk("BETO-01 · la fenêtre de la hauteur : « joint sup. X » (la section n'y est pas 100 × 20 ; court, le taux tient sur une tablette) et la "
+    "limite « h − h_p = 14 cm », qui ne se coupe qu'avant son signe",
+    "<span>joint sup. X · hauteur insuffisante</span>" in f1 and '<td class="n">h\u00a0−\u00a0h<sub>p</sub> =\u00a014\u00a0cm</td>' in f1, f1[:600])
 n1 = essai(lambda: note_texte(DL, e1))
 chk("BETO-01 · la note le dit et se refait à la main : « Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm », « Au joint X : 785 mm² "
     "< section d'armature requise : 1294 mm² », « Béton coulé en place : 14 cm < hauteur minimale au joint : 17,7 cm », NON VÉRIFIÉ",

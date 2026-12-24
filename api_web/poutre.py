@@ -1690,7 +1690,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             t += " · <b>ne se pose pas (barres trop serrées)</b>"
         for mot, cles in (("rend", c["degrade"]), ("laisse", c["laisse"])):          # (BETO-05 : l'enrobage, la hauteur…)
             if cles:
-                t += f" · <b>{mot} non conforme : {', '.join(NON_CONFORMES.get(k) or COURTS[k].lower() for k in cles)}</b>"
+                t += f" · <b>{mot} non conforme{C.NBSP}: {', '.join(NON_CONFORMES.get(k) or COURTS[k].lower() for k in cles)}</b>"
         return t
     rows = [{"nom": c["nom"], "col": C.fr(c["aire"], 0), "taux": C.pct(min(c["taux"], 9.99)),
              "niveau": "r" if c["etat"] == MO.NOK or c["degrade"] or c["laisse"] else C.niveau(c["taux"]),

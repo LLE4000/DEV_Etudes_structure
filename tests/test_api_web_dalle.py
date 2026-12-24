@@ -197,7 +197,7 @@ def ligne_hauteur(s_):
     #  hauteur — ici 14 cm pour 14,6 demandés dans la section B de la prédalle, que l'écran disait conforme à 20 cm ; la
     #  limite « h − h_p » le dit)
     joint_ = f" · joint {s_['joint']['direction'].upper()}" if v_h.get("face") == "joint" else ""
-    limite = (f"h − h<sub>p</sub>{N_}={N_}{C.nb(g_['h'] - g_['h_pre'])}" if v_h.get("face") == "joint_sup" else f"h{N_}={N_}{C.nb(g_['h'])}")
+    limite = (f"h{N_}−{N_}h<sub>p</sub> ={N_}{C.nb(g_['h'] - g_['h_pre'])}" if v_h.get("face") == "joint_sup" else f"h{N_}={N_}{C.nb(g_['h'])}")
     return (f"h<sub>min</sub>{N_}={N_}{P._n(hu, 'cm')}{N_}+{N_}{P._cm(yg)}{N_}={N_}"
             f"{P._n(hm, 'cm')}{N_}cm {'≤' if hm <= v_h['limite'] else '&gt;'} {limite}{N_}cm{joint_}")
 

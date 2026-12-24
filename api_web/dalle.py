@@ -1173,8 +1173,8 @@ def couches_de(v: Dict, s: Dict) -> List[Dict]:
 
 def limite_hauteur(v: Dict) -> str:
     """Le nom de la limite de la hauteur : « h », ou — la face supérieure du joint d'une prédalle, BETO-01 — « h − h_p »,
-    le seul béton coulé en place."""
-    return "h − h<sub>p</sub>" if v.get("face") == JP.CLE_SUP else "h"
+    le seul béton coulé en place (insécable)."""
+    return f"h{C.NBSP}−{C.NBSP}h<sub>p</sub>" if v.get("face") == JP.CLE_SUP else "h"
 
 
 def _egal(a: str, b: str) -> str:
@@ -1208,7 +1208,9 @@ def _membres(v: Dict, s: Dict):
         fin = f"{N}={N}{C.fr(v['valeur'], 1)}{N}cm"
         if ecrit != C.fr(v["valeur"], 1) and val.endswith(fin):
             val = val[:-len(fin)] + f"{N}={N}{ecrit}{N}cm"
-        return val, _egal(limite_hauteur(v), f"{C.nb(v['limite'])}{N}cm"), signe
+        nom, lim = limite_hauteur(v), f"{C.nb(v['limite'])}{N}cm"
+        # (« h − h_p = 14 cm » : la colonne du téléphone le coupe avant son signe, et non au milieu de la différence)
+        return val, _egal(nom, lim) if nom == "h" else f"{nom} ={N}{lim}", signe
     if v["cle"] == "tau":
         a, b, signe = deux_membres(g["tau"], g["tau_adm"], "N/mm²", v["taux"] > 1)
         return _egal("τ", f"{a}{N}N/mm²"), _egal("τ<sub>adm,I</sub>", f"{b}{N}N/mm²"), signe
@@ -1378,8 +1380,11 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
     if k == "hauteur":
         f = f"h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ {limite_hauteur(v)}"
         sous = f"{C.nb(s['grandeurs']['b'])} × {C.nb(s['grandeurs']['h'])} cm"
-        if v.get("face") in (JP.CLE, JP.CLE_SUP):
-            sous += f" · famille joint {'sup. ' if v['face'] == JP.CLE_SUP else ''}{s['joint']['direction'].upper()}"
+        if v.get("face") == JP.CLE_SUP:
+            # (BETO-01 : la section n'y est pas b × h ; court, le taux tient dans la fenêtre d'une tablette)
+            sous = f"joint sup. {s['joint']['direction'].upper()}"
+        elif v.get("face") == JP.CLE:
+            sous += f" · famille joint {s['joint']['direction'].upper()}"
         elif v.get("face"):
             cote, dk = v["face"].split("_")
             sous += f" · famille {cote}. {dk.upper()}"
@@ -1394,7 +1399,7 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
             sous += (f" · d = {_n(s['grandeurs']['d_joint'], 'cm')} cm · couture {pose_couture(s['joint']['couture'])} · "
                      f"{C.nb(lg['cote'])} cm de chaque côté")
         elif k == JP.CLE_SUP:
-            sous += f" · d = {_n(s['grandeurs']['d_joint_sup'], 'cm')} cm"
+            sous += f" · {_egal('d', _n(s['grandeurs']['d_joint_sup'], 'cm') + C.NBSP + 'cm')}"
         elif "h_pre" in s["grandeurs"]:
             # (une prédalle — ce que faisait l'écran de l'ancien module : d, et la pose de la base inférieure)
             c0 = s["faces"][k]["couches"][0]
