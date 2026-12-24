@@ -29,7 +29,9 @@ R-beton-01 (relecture du 24/12/2026) · regarder un autre type d'élément, puis
   (47) ; largeur 200 (a = 65, a_sd = 75), 75 − 6 − 8 = 61 (47) ; son béton aussi : C25/30, XC1, sans feu, 15 + 10 = 25 (20, le C50/60
   tapé pour un voile). Sur la page, sans note : poutre b 200, Ø12, étrier 12, R 120 : 75 − 6 − 12 = 57 (51) ; plancher-dalle, 12 et
   12, REI 120 : 35 − 6 = 29 (22) ; voile à deux faces exposées, REI 180 (270/55), Ø20 : 55 − 10 = 45 (40) ; poteau de 450, R 90
-  (450/40), Ø20, étrier 8 : 40 − 10 − 8 = 22 (35, relu à 300).
+  (450/40), Ø20, étrier 8 : 40 − 10 − 8 = 22 (35, relu à 300). De même dans un élément : poteau 350, Ø20, étrier 8, R 120, formule
+  (5.7), μ_fi 0,5, l_0,fi 5 m : 30 + (120 − 41,5 − 0 − 31,5)/1,6 = 59,4 → 60, 60 − 10 − 8 = 42 mm après un détour par le tableau
+  (30 : l_0,fi relue à 3 m, a = 48) ; le voile, décoché « porteur » puis recoché : 45 (40, une seule face).
 
 R-beton-02 · le granulat réglé dans la poutre (d_g > 32 mm : c_min,b + 5 mm, tableau 4.2) arrive à la bibliothèque : d_g 40, 2Ø25 /
   étrier 8, XC1 : max(8 ; 25 − 8) + 5 + 10 = 32 mm (avant : 27, refusés par la poutre).
@@ -341,27 +343,41 @@ for _ in range(150):
         faux1.append((b, secs, pas1, r["fiche"]["valeur"], besoin))
 chk(f"R-beton-01 · {n1} parcours au hasard dans le panneau (jusqu'à sept réglages, des Ø, des nappes, des côtés, des bétons et des granulats tapés pour les autres éléments) : "
     "au retour sur la poutre, l'enrobage de SES barres, calculé à la main", not faux1, faux1[:2])
+POTEAU1 = (("feu", "R120"), ("element", "poteau"), ("b", "350"), ("methode", "formule"), ("mu_fi", "0,5"), ("l0_fi", "5"))
+VOILE1 = (("feu", "R180"), ("element", "voile"), ("e", "280"), ("faces", "2"))
+lectures1 = [suivre(de_page, *pas)["fiche"]["valeur"] for pas in (POTEAU1, (*POTEAU1, ("methode", "tableau"), ("methode", "formule")),
+             (*POTEAU1, ("methode", "tableau"), ("element", "dalle"), ("element", "poteau"), ("methode", "formule")), VOILE1, (*VOILE1, ("porteur", "0"), ("porteur", "1")))]
+chk("R-beton-01 · le même oubli dans un élément : le poteau à la formule (l_0,fi 5 m) reste à 42 mm après un détour par le tableau, une dalle vue ou non entre les deux "
+    "(avant 30, l_0,fi relue à 3 m) ; le voile à deux faces reste à 45 quand « porteur » est décoché puis recoché (40)", lectures1 == [42, 42, 42, 45, 45], lectures1)
+REFUS1 = (("feu", "R90"), ("element", "poteau"), ("methode", "formule"), ("h_grand", "2000"))
+refus1 = [suivre(de_page, *REFUS1), suivre(de_page, *REFUS1, ("methode", "formule"))]
+chk("R-beton-01 · … une saisie que la formule refuse (h = 2000 pour b = 300) ne revient pas avec elle : la formule se rouvre",
+    lambda: "refusée" in refus1[0]["message"] and lus(refus1[0], "methode") == ("tableau",) and refus1[1]["message"] is None and lus(refus1[1], "methode", "h_grand") == ("formule", None),
+    [(x["message"], lus(x, "methode", "h_grand")) for x in refus1])
 SIENS1 = {"poutre": (("phi", (12, 25)), ("phi_etrier", (6, 12)), ("b", (200, 400)), ("appuis", ("simples", "continue"))),
-          **{k: tuple(x for x in v if x[0] not in ("classe", "dg")) for k, v in TAPES.items()}}
-rnd1, perdus1, n1 = random.Random(29), [], 0
-for _ in range(60):
-    r, quitte, el = suivre(de_page), {}, "poutre"
-    for _ in range(12):
-        if rnd1.random() < 0.5:
-            cle, vals = rnd1.choice(SIENS1[el])
-            r = de_page({**r["params"], cle: rnd1.choice(vals)})
-            continue
-        quitte[el] = lus(r, *(k for k, _ in SIENS1[el]))
-        el = rnd1.choice(tuple(SIENS1))
-        r = de_page({**r["params"], "feu": rnd1.choice(("", "R90", "R120"))})
-        r = de_page({**r["params"], "element": el})
-        if el in quitte:
-            n1 += 1
-            seul = de_page({k: v for k, v in r["params"].items() if k != "memoire"})
-            if lus(r, *(k for k, _ in SIENS1[el])) != quitte[el] or seul["fiche"]["valeur"] != r["fiche"]["valeur"]:
-                perdus1.append((el, quitte[el], lus(r, *(k for k, _ in SIENS1[el]))))
-chk(f"R-beton-01 · 60 parcours sur la page, {n1} retours sur un élément déjà regardé : ses Ø, son étrier ou sa nappe, sa dimension, ses appuis, sa portée, ses faces sont ceux "
-    "qu'on y avait laissés, et la valeur est celle de l'écran", not perdus1 and n1 > 150, perdus1[:3])
+          "poteau": (("phi", (16, 32)), ("phi_etrier", (6, 12)), ("b", (300, 400)), ("expo_feu", ("un", "plusieurs")), ("mu_fi", (0.2, 0.5, 0.7)), *[("methode", ("formule", "tableau"))] * 4,
+                     ("l0_fi", (2.5, 5)), ("barres", ("4", "plus")), ("h_grand", (400, 450))),
+          "dalle": (("phi", (8, 25)), ("phi_ext", (10, 20)), ("h", (120, 300)), ("portee", ("plancher_dalle", "continue"))),
+          "voile": (("phi", (8, 25)), ("phi_ext", (10, 20)), ("e", (150, 300)), ("faces", (1, 2)), ("mu_voile", (0.35, 0.7)), *[("porteur", (False, True))] * 2)}
+rnd1, perdus1, n1, n1b = random.Random(29), [], 0, 0
+for quels, poids in ((tuple(SIENS1), 4),) * 40 + ((("poteau", "voile"), 1),) * 20:          # d'un élément à l'autre ; puis surtout DANS un poteau ou un voile
+    r, el, su = suivre(de_page), "poutre", {}                     # su : pour chaque élément, la dernière valeur de chacun de ses réglages à l'écran
+    for _ in range(16):
+        montres = [x for x in SIENS1[el] if x[0] in r["params"]]
+        cle, vals = rnd1.choice((*montres, ("feu", ("", "R90", "R120")), *[("element", quels)] * poids))
+        avant1, r = r, de_page({**r["params"], cle: rnd1.choice([v for v in vals if v != r["params"].get(cle)])})
+        vu1, el = su.get(el, {}), r["params"]["element"]
+        lu1 = {k: r["params"][k] for k, _ in SIENS1[el] if k in r["params"]}
+        n1 += cle == "element" and el in su
+        n1b += cle in ("methode", "porteur") and any(k in vu1 and k not in avant1["params"] for k in lu1)
+        seul = de_page({k: v for k, v in r["params"].items() if k != "memoire"}) if cle == "element" else r
+        if "refusée" in (r["message"] or ""):                     # (la formule ne vaut pas pour un seul côté exposé : le message le dit, le tableau est lu)
+            su[el] = lu1
+        if any(k != cle and k in su.get(el, {}) and v != su[el][k] for k, v in lu1.items()) or seul["fiche"]["valeur"] != r["fiche"]["valeur"]:
+            perdus1.append((cle, el, su.get(el), lu1))
+        su[el] = {**su.get(el, {}), **lu1}
+chk(f"R-beton-01 · 60 parcours sur la page, {n1} retours sur un élément déjà regardé et {n1b} sur une lecture quittée : ses Ø, son étrier ou sa nappe, sa dimension, ses appuis, sa portée, "
+    "ses faces, sa méthode, sa longueur au feu… sont les derniers vus à l'écran, et la valeur est celle qu'ils donnent", not perdus1 and n1 > 100 and n1b > 15, (n1, n1b, perdus1[:3]))
 chk("R-beton-01 · ce que la rubrique garde ne sort pas de la page : ni dans la fiche ; une mémoire abîmée est oubliée, sans erreur",
     lambda: "memoire" in apres1["Dalle"]["params"] and "memoire" not in apres1["Dalle"]["fiche"]["params"]
     and all(de_page({"element": "poutre", "feu": "R120", "memoire": m})["fiche"]["valeur"] == bib(element="poutre", feu="R120", classe="C30/37")["fiche"]["valeur"]

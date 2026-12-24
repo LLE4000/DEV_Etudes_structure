@@ -27,7 +27,8 @@ barre à l'adhérence, la plus fine au feu — et la phrase de la bande dit où 
 Chaque ÉLÉMENT garde les siens (relecture du 24/12/2026, R-beton-01) : ses barres, son étrier ou sa nappe, sa dimension, la
 lecture de son tableau (``PROPRES``) — dans le panneau d'une note, son béton et son granulat aussi. ``memoire`` = {"vu": l'élément
 de la dernière réponse, élément: ses paramètres} voyage avec les autres paramètres, hors de l'adresse et de la fiche : un détour
-par « Dalle » rendait à une poutre un Ø ou une largeur qui n'étaient pas les siens (47 mm au feu pour 51, sans un mot).
+par « Dalle » rendait à une poutre un Ø ou une largeur qui n'étaient pas les siens (47 mm au feu pour 51, sans un mot), un
+détour par le tableau rendait à un poteau l_0,fi = 3 m pour 5 (30 mm pour 42).
 """
 from typing import Dict, List, Optional
 
@@ -104,14 +105,15 @@ def _memoire(brut: Dict) -> Dict:
 
 
 def _au_retour(params: Optional[Dict]) -> Dict:
-    """Les paramètres à lire : ceux de la page, sauf au RETOUR sur un élément déjà regardé, qui retrouve les siens tels qu'il les
-    avait — jamais ceux de l'élément que l'on quitte, gardés pour lui (ce qu'on vient d'y taper compris : la page envoie parfois
-    les deux gestes d'un coup). À sa première visite, un élément part de ce qui est à l'écran (le Ø…)."""
+    """Les paramètres à lire : ceux de la page, et, au RETOUR sur un élément déjà regardé, les siens tels qu'il les avait — jamais
+    ceux de l'élément que l'on quitte, gardés pour lui (ce qu'on vient d'y taper compris : la page envoie parfois les deux gestes
+    d'un coup). De même, dans un élément, ceux que l'écran ne montrait plus (un poteau, de la formule au tableau et retour ; un
+    voile, porteur ou non). À sa première visite, un élément part de ce qui est à l'écran (le Ø…)."""
     brut = params if isinstance(params, dict) else {}
     m, el, siens = _memoire(brut), brut.get("element"), _siens(brut)
     vu = m.get("vu")
-    if vu in (None, el) or el not in tuple(NOMS):
-        return brut
+    if vu is None or el not in tuple(NOMS):
+        return {**brut, "memoire": m}
     m[vu] = {**m.get(vu, {}), **{k: brut[k] for k in siens if k in brut}}
     a_lire = {**{k: v for k, v in brut.items() if k not in siens}, **m[el]} if el in m else brut
     return {**a_lire, "memoire": m}
@@ -232,6 +234,7 @@ def calculer(L, moteur: Dict) -> Dict:
             L.messages.append(f"formule (5.7) refusée : {e} — le tableau 5.2a est lu")
             for k in ("h_grand", "l0_fi", "barres"):
                 L.out.pop(k, None)
+                L.brut["memoire"].get("poteau", {}).pop(k, None)      # refusés, ils ne reviennent pas avec la formule
             L.out["methode"], L.out["mu_fi"] = "tableau", col
         moteur["feu"] = f2
         return EN.calculer({**m, "feu": f2})
@@ -630,7 +633,8 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     res = calculer(L, moteur)
     p = L.out
     element = p["element"]
-    p["memoire"] = {**_memoire(L.brut), "vu": element, element: {k: p[k] for k in _siens(L.brut) if k in p}}
+    m = _memoire(L.brut)
+    p["memoire"] = {**m, "vu": element, element: {**m.get(element, {}), **{k: p[k] for k in _siens(L.brut) if k in p}}}
     f = res["feu"]
     barre = _barre(p, moteur, res, onglet, vue)
     t_dur, ex_dur = _tab_durabilite(res, p["exposition"])

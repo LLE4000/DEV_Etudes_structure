@@ -932,7 +932,9 @@ l'élément choisi : regarder une dalle faisait oublier l'étrier et la largeur 
 dalle lui restaient au retour. Le panneau recollait alors le premier étrier de la note à un Ø venu d'ailleurs, sans un mot.
 Règle : chaque élément garde les siens (`biblio_enrobages.PROPRES` : barres, étrier ou nappe, dimension, lecture de son
 tableau ; dans le panneau d'une note, son béton et son granulat), portés par le paramètre `memoire` — jamais dans l'adresse ni
-dans la fiche. À sa première visite, un élément part de ce qui est à l'écran.
+dans la fiche. À sa première visite, un élément part de ce qui est à l'écran. Même oubli, même règle dans un élément : passer un
+poteau de la formule (5.7) au tableau et revenir remettait l_0,fi à 3 m, le nombre de barres à 4 et h à b ; décocher « porteur »
+remettait un voile à une face exposée. Des valeurs que la formule refuse, elles, ne reviennent pas avec elle.
 
 | Avant le détour | au retour, avant | au retour, après |
 |---|---|---|
@@ -942,6 +944,7 @@ dans la fiche. À sa première visite, un élément part de ce qui est à l'écr
 | poutre C25/30, XC1, Ø12, étrier 8 (25 mm), « Voile », C50/60 tapé | 20 | **25** |
 | page seule : plancher-dalle, nappes 12 et 12, REI 120 (29 mm), « Voile » | 22 | **29** |
 | page seule : voile à deux faces exposées, REI 180 (45 mm), « Poutre » | 40 | **45** |
+| page seule : poteau 350, Ø20, étrier 8, R 120, formule (5.7), μ_fi 0,5, l_0,fi 5 m (42 mm), « Tableau 5.2a » | 30 | **42** |
 
 **Le granulat de la poutre (R-beton-02, relecture du 24/12/2026).** La bibliothèque calculait avec 20 mm, quel que fût le d_g réglé
 dans la poutre : au-delà de 32 mm, il manquait les 5 mm du tableau 4.2, et la poutre refusait la valeur qu'on venait d'y
