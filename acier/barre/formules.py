@@ -49,6 +49,9 @@ GABARITS_HISTORIQUE: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "sigma_My": (("C", "M", "phied", "W", "PE"), "C*M*1e3/(phied*W*PE)", 1),
     "sigma_Mz": (("C", "M", "W", "PE"), "C*M*1e3/(W*PE)", 1),
     "sigma": (("sP", "sMy", "sMz"), "sP + sMy + sMz", 1),
+    # la section la plus fléchie, sans C (24/12/2026) : deux ou trois de |P|/A, M_y/W_y, M_z/W_z (un seul : « sigma_M »)
+    "sigma_sec2": (("F1", "S1", "F2", "S2"), "F1*1e3/S1 + F2*1e3/S2", 1),
+    "sigma_sec3": (("F1", "S1", "F2", "S2", "F3", "S3"), "F1*1e3/S1 + F2*1e3/S2 + F3*1e3/S3", 1),
     "tau": (("V", "Av"), "V*1e3/Av", 1),
     "sigma_eq": (("sig", "tau"), "sqrt(sig**2 + 3*tau**2)", 1),
     "taux": (("v", "lim"), "v/lim", -1),

@@ -596,7 +596,7 @@ def verifier(barre: Dict) -> Dict:
         if sigma_sec is not None:
             parts = [x for v, x in ((P, [_t("P", abs(P) / 1e3, "kN"), _t("A", A, "mm²")]), (My, [_t("M_y", My / 1e6, "kN·m"), _t("W_y", s["Wel_y"] / 1e3, "cm³")]),
                                     (Mz, [_t("M_z", Mz / 1e6, "kN·m"), _t("W_z", (s.get("Wel_z") or 0.0) / 1e3, "cm³")])) if v]
-            calcul.append(_f("sigma_sec", "σ_sec", sum(parts, []), sigma_sec, "N/mm²", {1: "sigma_M", 2: "e_sigma2", 3: "e_sigma3"}[len(parts)]))
+            calcul.append(_f("sigma_sec", "σ_sec", sum(parts, []), sigma_sec, "N/mm²", {1: "sigma_M", 2: "sigma_sec2", 3: "sigma_sec3"}[len(parts)]))
         if cisaille:
             if Vz > 0:
                 calcul.append(_f("tau_z", "τ_z", [_t("V_z", Vz / 1e3, "kN"), _t("A_âme", aires["ame"], "mm²")], tz, "N/mm²", "tau"))
