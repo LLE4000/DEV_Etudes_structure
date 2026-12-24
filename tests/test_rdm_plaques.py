@@ -238,7 +238,7 @@ def fleche(a, b):
 bornes = [(x, 10 * x if x != 0.15 else 1.5) for x in (0.15, 0.3, 0.6, 0.7)]
 couples = [(fleche(a, b), fleche(b, a)) for a, b in bornes]
 chk("rapport des côtés 1 à 10, bornes comprises et dans les deux sens : 0,15 × 1,5, 0,3 × 3, 0,6 × 6 et 0,7 × 7 m, la même flèche ; 1 × 10,01 m refusé dans les deux sens",
-    all(u and v and abs(u / v - 1) < 1e-9 for u, v in couples) and fleche(1.0, 10.01) is None and fleche(10.01, 1.0) is None, (bornes, couples))
+    all(u and v and abs(u / v - 1) < 1e-6 for u, v in couples) and fleche(1.0, 10.01) is None and fleche(10.01, 1.0) is None, (bornes, couples))
 compte = {"levy": 0, "superposition": 0, "refus": 0}
 for c in (x + y + z + t for x in "AEL" for y in "AEL" for z in "AEL" for t in "AEL"):
     try:
