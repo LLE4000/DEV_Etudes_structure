@@ -329,6 +329,9 @@ const outilsDePage = (NOMS_TAPES) => {
         const mil = cel.slice(1, -1).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - br(cel[0]).width - br(cel[cel.length - 1]).width;
         defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), cadre: nom1(def), px: def.scrollWidth - def.clientWidth, fen: Math.round(fen), mil: mil ? Math.round(br(mil).width) : 0 });
         if (mil && fen < br(mil).width - 1) F.colonnes.push({ t: bref(mil.textContent), ou: chemin(tb), px: Math.round(br(mil).width - fen), quoi: `il défile, mais cette colonne (${Math.round(br(mil).width)} px) ne tient pas entre les deux qui restent (${Math.round(fen)} px)` });
+        // (une colonne gardée à l'écran cache ce qui passe dessous : son fond est plein, une rangée sur deux comprise)
+        const voile = [...tb.rows].slice(0, 60).flatMap((r) => [r.cells[0], r.cells[r.cells.length - 1]]).find((c) => c && vu(c) && cs(c).position === 'sticky' && alpha(cs(c).backgroundColor) < 0.99);
+        if (voile) F.colonnes.push({ t: bref(voile.textContent, 40), ou: chemin(voile), px: Math.round(br(voile).width), quoi: "gardée à l'écran, elle laisse voir ce qui passe dessous" });
         // (admis s'il le FAUT : une colonne de texte qui tient sa phrase sur une ligne pouvait se replier d'abord)
         const raide = [...tb.querySelectorAll('td, th')].find((c) => c.colSpan === 1 && net(c.textContent).length > 24 && /\p{L}{3,} .*\p{L}{3,}/u.test(net(c.textContent)) && cs(c).whiteSpace.includes('nowrap') && vu(c) && br(c).height < 40);
         if (raide) F.colonnes.push({ t: bref(raide.textContent), ou: chemin(raide), px: def.scrollWidth - def.clientWidth, quoi: 'il défile, et cette colonne de texte ne se replie pas' });
