@@ -181,6 +181,7 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   symbole garde son indice, une unité son écriture (« kN·m », « N/mm² »). Une valeur CALCULÉE n'a jamais les décimales d'une
   saisie : un résultat s'écrit avec celles de son unité (`C.dec_resultat(x, nd)` en ôte une quand la valeur est grande :
   « 18,96 kg/m », non « 18,964 ») ; le terme d'une formule garde celles qu'il faut pour refaire le calcul.
+  Un champ a UN écrivain, `C.valeur_champ(valeur, dec, entier, nd)` : `C.num` et les champs des bibliothèques l'appellent.
   `tests/test_ecritures_ecran.py` relit chaque pas des cas de référence et les bibliothèques, et rougit ; ses exceptions sont
   NOMMÉES (docs/TESTS.md).
 - **Les symboles d'un texte** : `C.phrase(t)` pose dans la page une PHRASE du moteur (une hypothèse, un avertissement, la règle

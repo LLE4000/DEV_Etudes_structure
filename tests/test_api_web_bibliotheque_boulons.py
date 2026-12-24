@@ -208,7 +208,7 @@ chk("0 et 0 saisis : deux efforts EXPLICITES — le verdict est rendu (conforme,
 for brut in ("-5", "abc", "1_0", PIEGE):
     out = M(boulon="M20", classe="8.8", Fv=brut, Ft="60")
     chk(f"F_v,Ed « {brut[:12]} » (illisible ou négatif) : en attente, le message le dit, le texte reste dans le champ (échappé)",
-        verdict(out).startswith("En attente") and "Fv" in (out["message"] or "") and out["params"]["Fv"] == brut[:BW.EFFORT_MAX_TXT]
+        verdict(out).startswith("En attente") and "« F_v,Ed » « " in (out["message"] or "") and out["params"]["Fv"] == brut[:BW.EFFORT_MAX_TXT]
         and PIEGE not in out["tableau"] and html.escape(brut[:BW.EFFORT_MAX_TXT], quote=True) in out["tableau"], (out["message"], out["params"].get("Fv")))
 refus = []
 for x in (-1.0, math.inf, math.nan):

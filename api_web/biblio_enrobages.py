@@ -67,7 +67,7 @@ def _entier(L, cle: str, defaut: int, mini: float, maxi: float) -> int:
     sens d'arrondi n'est sûr, Ø/2 et Ø_étrier se retirant de la distance à l'axe)."""
     v = L.nombre(cle, defaut, mini, maxi)
     if float(v) != int(v):
-        L.messages.append(f"« {cle} » ignoré : « {C.nb(v, 3)} » n'est pas un nombre entier de millimètres")
+        L._dit(cle, f"ignoré : « {C.saisie(v)} » n'est pas un nombre entier de millimètres")
         L.out[cle] = defaut
         return defaut
     L.out[cle] = int(v)
