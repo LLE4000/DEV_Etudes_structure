@@ -17,7 +17,7 @@ Méthode (docs/assemblages/PIED_POTEAU_ETUDE.md, docs/assemblages/PIED_POTEAU.md
    frontière convexe).
 4. COMPOSANTS : platine comprimée (bande c, contrôle élastique du débord),
    platine tendue (tronçons en T ; section au nu du poteau sous les tiges
-   de coin, ``sections_au_nu``), tiges acier (EC3 et EN 1992-4), tiges
+   de coin ou plusieurs rangées, ``sections_au_nu``), tiges acier (EC3 et EN 1992-4), tiges
    béton (EN 1992-4 : cône, arrachement ou adhérence, bord, pry-out,
    interaction), aile du poteau, cordons (méthode directionnelle), rigidité.
 
@@ -65,20 +65,24 @@ def _sens(v):
 SENS = {"x+": (0, 1), "x-": (0, -1), "y+": (1, 0), "y-": (-1, 0)}
 
 
-def sections_au_nu(tiges, dims, bp, lp, cord):
+def sections_au_nu(tiges, dims, bp, lp, cord, levier=()):
     """Les sections de la platine à vérifier au nu du poteau, côté tendu (24/12/2026) : chaque face de l'enveloppe du
     poteau au-delà de laquelle tire une tige de COIN (``geometrie.classer_tige`` : au-delà d'une face ET de son about),
-    avec TOUTES les tiges tendues au-delà d'elle et leur bras perpendiculaire (``cord``, le cordon, déduit). Une tige de
-    coin tire sur les DEUX faces de l'angle : le tronçon en T, lui, ne la compte que contre une paroi — celle qui n'est
-    pas devant elle quand elle est loin de l'angle. Une face devant laquelle toutes les tiges sont dans sa largeur garde
-    le seul tronçon en T codifié (Tableau 6.6 : la charnière droite 0,5·bp la borne déjà).
+    ou PLUSIEURS rangées, avec TOUTES les tiges tendues au-delà d'elle et leur bras perpendiculaire (``cord``, le
+    cordon, déduit). Une tige de coin tire sur les DEUX faces de l'angle : le tronçon en T, lui, ne la compte que contre
+    une paroi — celle qui n'est pas devant elle quand elle est loin de l'angle. Le Tableau 6.6 est écrit pour UNE rangée
+    au-delà de l'aile : sa charnière droite 0,5·bp prend toute la platine. Une seule rangée dans la largeur de la face
+    garde donc le seul tronçon en T ; à partir de deux, chacune prenait toute la platine pour elle.
+    ``levier`` : les rangées calculées avec effet de levier (périmètre EC3) ; l'appui de la platine au-delà des tiges y
+    soulage le nu, la section seule ne dit rien : sans tige de coin, elle ne se vérifie pas.
     Rend ``[dict(nom, n, idx, T (N), m, L, L_pl)]``, ``n`` la normale de la face."""
     h, b = dims["h"], dims["b"]
     out = []
     for nom, nx, ny, d0, L, L_pl in (("x = +b/2", 1, 0, b / 2, h, lp), ("x = −b/2", -1, 0, b / 2, h, lp),
                                      ("y = +h/2", 0, 1, h / 2, b, bp), ("y = −h/2", 0, -1, h / 2, b, bp)):
         idx = [k for k, t in enumerate(tiges) if t["T"] > 1e-9 and nx * t["x"] + ny * t["y"] - d0 > 1e-9]
-        if any(tiges[k]["classe"] == "coin" for k in idx):
+        rangees = {tiges[k].get("rangee") for k in idx}
+        if any(tiges[k]["classe"] == "coin" for k in idx) or (len(rangees) > 1 and not rangees & set(levier)):
             out.append(dict(nom=nom, n=(nx, ny), idx=idx, T=[tiges[k]["T"] * 1e3 for k in idx],
                             m=[max(1.0, nx * tiges[k]["x"] + ny * tiges[k]["y"] - d0 - cord) for k in idx], L=L, L_pl=L_pl))
     return out
@@ -588,14 +592,17 @@ def compute(u0=None, materiau=None):
 
     # platine tendue : la section au nu du poteau sous les tiges de coin (24/12/2026). Le tronçon en T d'une tige de coin
     # suppose une paroi devant elle ; loin de l'angle il n'y en a pas, et la platine n'est tenue que par sa section — avant,
-    # un pied creux « Conforme » portait plus de trois fois ce que cette section peut porter.
-    R.sections = sections_au_nu(R.tiges, dims, u.bp_u, u.lp_u, 0.8 * u.a_w * math.sqrt(2)) if geo_ok else []
+    # un pied creux « Conforme » portait plus de trois fois ce que cette section peut porter. Plusieurs rangées au-delà de la
+    # même face : la même section, comptée une fois pour toutes.
+    R.sections = sections_au_nu(R.tiges, dims, u.bp_u, u.lp_u, 0.8 * u.a_w * math.sqrt(2),
+                                {r["cle"] for r in R.rangees if r["levier"]}) if geo_ok else []
     for s in R.sections:
         r = CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], u.tp_u, R.fy_p, gM0)
         s.update(M=r["M"] / 1e6, V=r["V"] / 1e3, b=r["b"], m_max=r["m_max"], Mpl=r["Mpl"] / 1e6, t_pl=r["t"],
                  eta=r["M"] / r["Mpl"] if r["Mpl"] > 0 else 1e9)
     R.pire_section = nu = max(R.sections, key=lambda s: s["eta"]) if R.sections else None
-    ck("pts", "Platine", "Platine tendue — section au nu du poteau sous les tiges de coin : M ≤ Mpl",
+    sous = "les tiges de coin" if not nu or any(R.tiges[k]["classe"] == "coin" for k in nu["idx"]) else "plusieurs rangées"
+    ck("pts", "Platine", "Platine tendue — section au nu du poteau sous " + sous + " : M ≤ Mpl",
        nu["M"] if nu else 0.0, nu["Mpl"] if nu else None, "kNm", REF_SEC, "INT", nu is not None,
        "M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) ; toutes les tiges tendues au-delà de la face",
        f"face {nu['nom']} : ΣT = {F(nu['V'], 1)} kN, b = {F(nu['b'], 0)} mm" if nu else "", 1)
@@ -718,21 +725,35 @@ def compute(u0=None, materiau=None):
 
     # tiges : béton (EN 1992-4)
     tend = [t for t in R.tiges if t["T"] > 1e-9]
-    if tend:
-        Tt = sum(t["T"] for t in tend)
-        gx = sum(t["x"] for t in tend) / len(tend); gy = sum(t["y"] for t in tend) / len(tend)
-        ex = sum(t["T"] * t["x"] for t in tend) / Tt - gx
-        ey = sum(t["T"] * t["y"] for t in tend) / Tt - gy
-    else:
-        ex = ey = 0.0
     k1_eta = u.eta_k1 if R.eta and u.eta_k1 > 0 else None
-    cone = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in tend], [t["y"] for t in tend], u.bc_u, u.lc_u,
-                         ex, ey, gMc, k1=k1_eta)
+
+    def groupe_tendu(calcul, *entraxes):
+        """Le groupe d'ancrages tendus le plus sollicité (``composants.groupes_ancrages``) : des tiges dont les cônes se
+        touchent ; à l'entraxe critique, chaque tige est seule et porte son propre effort. Le cas courant : un seul
+        groupe, toutes les tiges tendues. Rend ``(ΣT en kN, résistance, ce qu'on en dit)``."""
+        x, y = [t["x"] for t in tend], [t["y"] for t in tend]
+        pire = None
+        for g in sorted({tuple(g) for s in entraxes for g in CP.groupes_ancrages(x, y, s)}, key=lambda g: (-len(g), g)) or [()]:
+            ts = [tend[i] for i in g]
+            ex, ey = CP.excentrement([t["T"] for t in ts], [t["x"] for t in ts], [t["y"] for t in ts])
+            r = calcul([t["x"] for t in ts], [t["y"] for t in ts], ex, ey)
+            S = R.T_tot if len(ts) == len(tend) else sum(t["T"] for t in ts)
+            eta = S * 1e3 / r["NRd"] if r["NRd"] > 0 else (1e9 if S > 0 else 0.0)
+            if pire is None or eta > pire[0] * (1.0 + 1e-9):
+                pire = (eta, S, r, ts)
+        _eta, S, r, ts = pire
+        if len(ts) == len(tend):
+            return S, r, ""
+        r["idx"] = [R.tiges.index(t) for t in ts]                       # les tiges du groupe, quand ce ne sont pas toutes les tendues
+        return S, r, "Cônes séparés, " + ("tige " if len(ts) == 1 else "tiges ") + ", ".join(
+            "(x " + ES.saisie(t["x"], 0) + ", y " + ES.saisie(t["y"], 0) + ")" for t in ts) + " = " + F(S, 1) + " kN ; "
+    T_cone, cone, dit_cone = groupe_tendu(lambda x, y, ex, ey: CP.cone_beton(u.hef, R.fck, R.fiss, x, y, u.bc_u, u.lc_u, ex, ey, gMc,
+                                                                             k1=k1_eta), 3.0 * u.hef)
     R.cone = cone
-    ck("cone", "Ancrages", "Cône de béton du groupe tendu", R.T_tot, cone["NRd"] / 1e3 if cone["actif"] else None, "kN",
+    ck("cone", "Ancrages", "Cône de béton du groupe tendu", T_cone, cone["NRd"] / 1e3 if cone["actif"] else None, "kN",
        REF_924 + " §7.2.1.4", "EC", bool(tend),
        "NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N ; N⁰Rk,c = k1·√fck·hef^1,5 ; NRd,c = NRk,c/γMc",
-       (f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
+       (dit_cone + f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
         + (", valeur de l'ETA" if k1_eta else ", valeur des fixations post-installées, prudente pour une tige "
            "coulée en place") + f") ; hef = {ES.saisie(u.hef, 0)} mm ; "
         f"Ac,N/A⁰c,N = {F(cone['Ac'] / cone['Ac0'], 2)} ; ψs = {F(cone['psi_s'], 2)} ; ψre = {F(cone['psi_re'], 2)} ; "
@@ -743,17 +764,18 @@ def compute(u0=None, materiau=None):
            "Ft,bond,Rd = π·d·hef·fbd ; fbd = 2,25·η1·η2·fctd (η1 = 0,7)", f"fbd = {F(R.fbd, 2)} MPa")
         R.pull = None
     elif R.eta:
-        ad = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in tend], [t["y"] for t in tend],
-                              u.bc_u, u.lc_u, ex, ey, gMc, u.eta_tau_ucr)
+        T_ad, ad, dit_ad = groupe_tendu(lambda x, y, ex, ey: CP.adherence_eta(R.d_a, u.hef, u.eta_tau, x, y, u.bc_u, u.lc_u, ex, ey, gMc,
+                                                                              u.eta_tau_ucr),
+                                        *[s for _par, s in CP.entraxes_np(R.d_a, u.hef, u.eta_tau, u.eta_tau_ucr)])
         R.pull = ad
-        ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", R.T_tot,
+        ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", T_ad,
            ad["NRd"] / 1e3 if ad["actif"] else None, "kN", REF_924 + " §7.2.1.6", "EC", bool(tend),
            "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; "
            + {"ucr": "scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef (béton non fissuré C20/25)",
               "3hef": "scr,Np = 3·hef (τRk,ucr non donnée)",
               "tau": "scr,Np = 7,3·d·√τRk (τRk,ucr non donnée ; tractions inégales : plus défavorable que 3·hef)"}[ad["scr_par"]]
            + " ; NRd,p = NRk,p/γMc",
-           (f"τRk = {ES.saisie(u.eta_tau, 1)} MPa" + (f", τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "")
+           (dit_ad + f"τRk = {ES.saisie(u.eta_tau, 1)} MPa" + (f", τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "")
             + f" ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
             f"Ap,N/A⁰p,N = {F(ad['Ap'] / ad['Ap0'], 2)} ; ψs = {F(ad['psi_s'], 2)} ; ψre = {F(ad['psi_re'], 2)} ; "
             f"ψec = {F(ad['psi_ec'], 2)} ; ψg = 1 ; NRk,p = {F(ad['NRk'] / 1e3, 1)} kN") if ad["actif"] else "")

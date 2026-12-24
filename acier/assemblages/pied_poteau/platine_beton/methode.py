@@ -115,7 +115,9 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà comptées avec leur bras
   perpendiculaire (cordon déduit), `b = min(platine ; L + 2·m)` (diffusion à
   45°), sans effet de levier. L'épaisseur demandée est
-  `tS = √(4·M·γM0/(b·fy))`.
+  `tS = √(4·M·γM0/(b·fy))`. **Plusieurs rangées au-delà de la même face**, sans
+  effet de levier : même vérification, la platine n'a qu'une section pour
+  toutes (EC3 §6.2.4.2 : les rangées seules, puis en groupe).
 - **Épaisseur requise** = `max(tc ; tN ; tM ; tT ; tS)`, et le verdict « tp ≥
   épaisseur requise » coïncide exactement avec les vérifications. Un repère
   manuel est donné à côté : Navier sur toute la platine (`σ = N/A ±
@@ -152,7 +154,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (§7.2.1.4, `k1 = 7,7 / 11` — valeurs indicatives des fixations
   post-installées, gardées par prudence pour une tige coulée en place —,
   `Ac,N` = la réunion des carrés de `3·hef` centrés sur les tiges tendues,
-  `ψM,N = 1`), arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
+  `ψM,N = 1` ; des tiges à `3·hef` ou plus ne font pas un groupe, chacune est
+  jugée dans son propre cône), arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
   (EC3 §6.2.6.12 sur EC2 §8.4.2, `η1 = 0,7` ; la crosse est exclue au-delà
   de `fyb = 300 MPa`, §6.2.6.12(5)),
   rupture du bord (§7.2.2.5, rangée voisine du bord, trous normaux),

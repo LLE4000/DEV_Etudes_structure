@@ -28,9 +28,9 @@ coefficients partiels.
 | Résistance, niveau 2 | `equilibre.domaine`, `capacite_direction` | bloc fjd, tiges du côté tendu à leur résistance (champ extrémal → frontière convexe), balayage de l'axe neutre | théorème statique — **modèle d'ingénieur** |
 | Platine comprimée | moteur, `pc` | moment élastique du débord sous la répartition réelle, ≤ tp²·fy/(6·γM0) | §6.2.5 (élastique par construction) |
 | Platine tendue | `composants.tstub_rangee` | longueurs efficaces par tige (convention demi-longueur des tableaux), modes 1-2-3, Lb* | §6.2.4, Tableau 6.2, 6.4, 6.6 |
-| Platine tendue, tiges de coin | moteur, `sections_au_nu` ; `composants.section_au_nu` | section au nu de chaque face au-delà de laquelle une tige de coin tire : ΣT·m ≤ 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) | équilibre ; §6.2.4 (Mpl) — modèle d'ingénieur |
+| Platine tendue, tiges de coin ou plusieurs rangées | moteur, `sections_au_nu` ; `composants.section_au_nu` | section au nu de chaque face au-delà de laquelle une tige de coin ou plusieurs rangées tirent (section 11.1) : ΣT·m ≤ 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) | équilibre ; §6.2.4 (Mpl) — modèle d'ingénieur |
 | Tiges acier | `tige_traction_EC3`, `tige_traction_EN1992_4`, `tige_cisaillement_*` | min(EC3, EN 1992-4) ; cisaillement EC3 avec frottement (Cf,d·N), EN 1992-4 sans, bras de levier si tg > d/2 ou fg < 30 | Tableau 3.4, §6.2.2 ; EN 1992-4 §7.2.1.3, §7.2.2.3 |
-| Tiges béton | `cone_beton`, `arrachement_tete`, `adherence_crosse`, `bord_beton`, `pryout` | tiges coulées en place (k1 = 7,7/11 ; k2 = 7,5/10,5 ; k9 = 1,7/2,4 ; k8) ; ψM,N = 1 | EN 1992-4 §7.2.1, §7.2.2, §7.2.3 ; EN 1993-1-8 §6.2.6.12 |
+| Tiges béton | `cone_beton`, `groupes_ancrages`, `arrachement_tete`, `adherence_crosse`, `bord_beton`, `pryout` | tiges coulées en place (k1 = 7,7/11 ; k2 = 7,5/10,5 ; k9 = 1,7/2,4 ; k8) ; ψM,N = 1 ; un groupe : des tiges dont les cônes se touchent (section 11.3) | EN 1992-4 §7.2.1, §7.2.2, §7.2.3 ; EN 1993-1-8 §6.2.6.12 |
 | Poteau | `inertie_wpl` | aile/paroi comprimée Fc,fc,Rd = Mc,Rd/(h − tf) contre l'effort de la bande | §6.2.6.7 par analogie |
 | Cordons | `cordons` | groupe « en ligne », point le plus sollicité, σ⊥ = τ⊥ = σn/√2 | §4.5.3.2 |
 | Rigidité | `rigidite` | Sj,ini = E·z²/Σ(1/ki), seuil 30 (ou 48) E·Ic/Lc | §6.3.4, §5.2.2.5 |
@@ -335,8 +335,14 @@ elle, et la platine n'est tenue que par sa section. Un pied creux « Conforme »
 `M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà de la face comptées avec leur bras perpendiculaire
 (cordon déduit), `b = min(platine ; L + 2·m)`, `L` le côté du poteau ; sans effet de levier. Une tige de coin tire sur les
 deux faces de l'angle. C'est la section au nu du calcul manuel (`PLATINE_MANUELLE.md` § 2.3) ; la vérification `pts` et
-l'épaisseur `tS` entrent dans le verdict et dans l'épaisseur requise. Une face devant laquelle toutes les tiges sont dans sa
-largeur garde le seul tronçon en T (Tableau 6.6, borné par la charnière droite `0,5·bp`) ; la ligne n'apparaît alors pas.
+l'épaisseur `tS` entrent dans le verdict et dans l'épaisseur requise. Une face devant laquelle UNE rangée tire, dans sa
+largeur, garde le seul tronçon en T (Tableau 6.6, borné par la charnière droite `0,5·bp`) ; la ligne n'apparaît alors pas.
+
+**Plusieurs rangées au-delà de la même face** (quatre rangées et plus sur une platine longue, ou deux colonnes de tiges du même
+côté). Le Tableau 6.6 est écrit pour une rangée : sa charnière droite prend toute la platine, et chaque rangée la prenait pour
+elle. La même section au nu les porte toutes : la vérification `pts` se fait aussi, sans tige de coin, dès que deux rangées
+tirent au-delà d'une face (EN 1993-1-8 § 6.2.4.2 : les rangées seules, puis en groupe). Au périmètre EC3, une rangée calculée
+avec effet de levier en dispense : la platine s'appuie au-delà des tiges et soulage le nu.
 
 **Calcul manuel, même défaut autrement.** La section au nu d'un tube ou d'un I prenait `b = t + 2·m` à l'about de CHACUNE des
 deux parois : loin de l'angle, les deux largeurs dépassaient ensemble la platine, comptée une fois et demie. Quand les
@@ -348,7 +354,8 @@ longueurs efficaces valent pour une rangée DEVANT la paroi.
 
 **Effet mesuré.** Tube 250 × 150 × 8, platine 550 × 410 × 15, 4 M20, N = 50, My = 60 : 85,8 % « Conforme » → 327,7 %, épaisseur
 requise 27,5 mm. HEB 300, platine 700 × 480 × 20, 4 M20, N = −50, My = 80 : 79,2 % « Conforme » → 172,1 %. Calcul manuel, le même
-tube, critère plastique, My = 25 : 92,7 % « vérifiée » → 124,4 %.
+tube, critère plastique, My = 25 : 92,7 % « vérifiée » → 124,4 %. HEA 200, platine 300 × 600 × 30, 12 M20 sur six rangées, périmètre
+EC3 + EC2-4, N = 100, Mx = 100 : 91,9 % « Conforme » → 118,1 %, épaisseur requise 32,6 mm.
 
 **Contrôle.** Pour tout pied « vérifié », le morceau de platine au-delà de chaque face du poteau est en équilibre.
 
@@ -387,13 +394,23 @@ de 3).
 du massif (`composants._aire_projetee`, somme exacte de rectangles). Même règle pour l'arrachement combiné d'une tige scellée
 (carrés de `scr,Np`) et pour le pry-out (toutes les tiges).
 
+**Des cônes qui ne se touchent pas.** À l'entraxe critique ou au-delà, des tiges ne font pas un groupe : la somme de leurs
+tractions ne dit rien de la plus tendue. Les tiges tendues sont donc réunies de proche en proche tant que leurs carrés se
+recouvrent (`composants.groupes_ancrages`), chaque groupe est jugé seul, sous sa propre traction et son propre excentrement, et
+le plus sollicité gouverne ; la note et l'écran nomment ses tiges. Même règle pour une tige scellée, avec `scr,Np`.
+
 **Clause.** EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (arrachement combiné), § 7.2.2.4 (pry-out).
 
 **Effet mesuré.** Pied par défaut au périmètre complet, platine 30, `hef = 200`, massif 2 500, N = −20 kN, Mx = 30, My = 40
-kNm : cône 93,3 % « Conforme » → 105,5 % « Non conforme » (raideur des tiges du § 11.2 comprise). Une rangée ou une grille
-entière ne change pas.
+kNm : cône 93,3 % « Conforme » → 105,5 % « Non conforme » (raideur des tiges du § 11.2 comprise). Platine 40, `hef = 125`
+(entraxe 400 pour `scr,N` = 375), N = 50, Mx = 30, My = 20 : 82,2 % « Conforme » → 106,5 % « Non conforme », la tige de 41,9 kN
+dans son cône de 39,3 kN. Une rangée ou une grille entière dont les cônes se touchent ne change pas.
 
-**Contrôle.** Trois tiges sur quatre à la main ; douze groupes au hasard contre un comptage maille par maille.
+**Limite.** Quand l'entraxe est juste sous `scr,N`, la formule de groupe de la norme (`ψec,N`, un facteur par axe) laisse, sur trois
+tiges tendues en équerre, la plus tendue jusqu'à 10 % au-delà de son propre cône. C'est la norme ; le moteur ne la durcit pas.
+
+**Contrôle.** Trois tiges sur quatre à la main ; douze groupes au hasard contre un comptage maille par maille ; soixante pieds à
+cônes séparés, par paires ou d'un seul tenant, le taux recompté groupe par groupe.
 
 ### 11.4 Platine mince et béton d'ancrage : pas d'effet de levier
 

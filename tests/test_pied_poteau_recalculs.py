@@ -3,11 +3,13 @@
 clause imposent, sur les états qui ont montré une erreur (contrôle indépendant du 23/12/2026) puis sur des états au hasard.
 Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du moteur.
 
-  coupe        la platine coupée au nu du poteau : le morceau au-delà n'est tenu que par sa section
+  coupe        la platine coupée au nu du poteau : le morceau au-delà n'est tenu que par sa section, une fois pour toutes les
+               rangées
                EN 1993-1-8 § 6.2.4 ; équilibre (analyse limite, m_pl = tp²·fy/(4·γM0))
   raideur      une tige est une barre : E·As/Lb (0,8 avec effet de levier), la moitié de E·k16
                EN 1993-1-8 § 6.3.4, Tableau 6.11 (k16 : une rangée de DEUX tiges) ; § 5.2.2.5
-  cone         l'aire projetée du groupe tendu est la réunion des carrés, pas le rectangle qui les entoure
+  cone         l'aire projetée du groupe tendu est la réunion des carrés, pas le rectangle qui les entoure ; des tiges à
+               l'entraxe critique ou au-delà ne font pas un groupe
                EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (tige scellée)
   levier       béton d'ancrage dans le verdict : la platine tient sans s'appuyer au-delà des tiges, T est l'effort des ancrages
                EN 1993-1-8 § 6.2.4, Tableau 6.2 ; EN 1992-4 section 6
@@ -168,6 +170,30 @@ def tirages_complet(n, graine):
         yield v
 
 
+def tirages_rangees(n, graine):
+    """Des platines longues et étroites au périmètre EC3 + EC2-4 : quatre à huit rangées, dont plusieurs au-delà du poteau, aucune tige de
+    coin ; un tube est parfois tourné d'un quart de tour."""
+    rnd = random.Random(graine)
+    while n:
+        v = dict(NU, perim=EN.PERIM_TOUT, tp_u=rnd.choice([15, 20, 25, 30, 35, 40]), ancr=rnd.choice(["M16", "M20", "M24"]), a_w=6, **LARGE)
+        tube = rnd.random() < 0.5
+        if tube:
+            h = b = rnd.choice([100, 120, 150, 200])
+            v.update(forme=EN.FORME_RHS, h_u=h, b_u=b, t_u=8)
+        else:
+            v["prof_c"] = rnd.choice(["HEA 140", "HEA 160", "HEA 200", "HEB 160", "IPE 200", "IPE 240"])
+            h, b = (find(DB["profils"], v["prof_c"])[k] for k in ("h", "b"))
+        k, w, entre = rnd.choice([4, 4, 5, 6, 6, 8]), rnd.choice([350, 400, 450, 500, 600, 700]), 10 * round(rnd.choice([0.5, 0.7]) * b / 10)
+        large, M = 10 * round((b + rnd.choice([40, 60, 100, 150])) / 10), rnd.choice([10, 20, 30, 40, 60, 80, 100])
+        v["N_Ed"] = rnd.choice([0, 0, 50, 100, -50])
+        if tube and rnd.random() < 0.4:
+            v.update(n_ax=k, n_ay=2, w_x=w, w_y=entre, bp_u=w + 100, lp_u=large, Mx_Ed=0, My_Ed=M)
+        else:
+            v.update(n_ay=k, n_ax=2, w_y=w, w_x=entre, lp_u=w + 100, bp_u=large, Mx_Ed=M, My_Ed=0)
+        n -= 1
+        yield v
+
+
 def tirages_manuel(n, graine):
     """Des platines en calcul manuel : profilé en I, tube carré ou rond, plein, quelques raidisseurs et deux éléments."""
     rnd = random.Random(graine)
@@ -231,6 +257,24 @@ def ch_coupe():
         and [k for k, _n in YCO.criteres(R)] == ["c", "N", "M", "T", "S"]
         and all(x.ck["tpq"].ok == all(x.ck[k].ok for k in ("pc", "ncp", "fc1", "pt", "pts") if x.ck[k].active)
                 for x in (R, H, A, B, E, complet(), complet(tp_u=12), complet(tp_u=10, N_Ed=0, Mx_Ed=40, My_Ed=20))))
+    # plusieurs rangées au-delà de la même aile : la platine n'a qu'une section pour toutes. À la main (HEA 200, platine 300 × 600 × 30,
+    # 12 M20 sur six rangées, wx 140, wy 500, N = 100, Mx = 100) : deux rangées tirent à 250 − 95 − 9,05 = 145,95 et 45,95 mm de l'aile,
+    # M = 27,5 kNm ; la platine entière porte 300·30²·345/4 = 23,29 kNm
+    six = dict(LARGE, prof_c="HEA 200", bp_u=300, lp_u=600, tp_u=30, ancr="M20", n_ay=6, w_x=140, w_y=500, N_Ed=100, Mx_Ed=100, My_Ed=0, **NU)
+    G = complet(perim=EN.PERIM_TOUT, **six)
+    t, c = {x["y"]: x["T"] for x in G.tiges}, G.ck["pts"]
+    M = 2 * sum(t[y] * (-y - 95 - 0.8 * 8 * S2) for y in (-250, -150)) / 1e3
+    chk("deux rangées au-delà de l'aile : chacune tient seule dans son tronçon en T, la section au nu, commune, refuse (27,5 kNm pour "
+        "23,29 : 118 %, « Conforme » avant)",
+        c.active and pres(c.Ed, M, 1e-9) and pres(M, 27.5, 2e-3) and pres(c.Rd, 300 * 900 * 345 / 4 / 1e6, 1e-12) and G.ck["pt"].ok
+        and not G.verified and G.ck["tpq"].ok is False and "plusieurs rangées" in c.label, f"{c.Ed} / {c.Rd} ; {G.statut}")
+    L = complet(perim=EN.PERIM_EC3, **six)
+    t = {x["y"]: x["T"] for x in L.tiges}
+    Q = (2 * sum(t[y] * (-y - 95 - 0.8 * 8 * S2) for y in (-250, -150)) / 1e3 - 300 * 900 * 345 / 4 / 1e6) / 0.05
+    chk("même pied au périmètre EC3, effet de levier compté : la platine s'appuie à son bord, à 50 mm des tiges — Q ramène le moment au nu à "
+        "Mpl et les tiges du bord portent T + Q/2 sous leur résistance ; la section seule n'est pas demandée, le pied reste vérifié",
+        L.verified and not L.ck["pts"].active and next(r["levier"] for r in L.rangees if r["cle"] == "y-:-250")
+        and Q > 0 and t[-250] + Q / 2 < L.Ft_anc / 1e3, f"{L.statut} {Q} {t[-250]} {L.Ft_anc}")
     # le calcul manuel : la platine ne se compte qu'une fois
     P = manuel(crit=EN.CRIT_EC3, elems=[element(type=EN.TYPE_RHS, h=250, b=150, t=8)], bp_u=550, lp_u=410, tp_u=15, ancr="M20",
                tiges=carre(470, 290), N_Ed=50, Mx_Ed=0, My_Ed=25, **LARGE, **NU)
@@ -243,6 +287,7 @@ def ch_coupe():
     # la relation générale : tout pied « vérifié » a sa platine en équilibre
     with rapide():
         for nom, calcul, coupe_, tir, mini in (("vérification complète", complet, coupe_complet, tirages_complet(170, 41), 60),
+                                               ("plusieurs rangées au-delà du poteau", complet, coupe_complet, tirages_rangees(320, 47), 30),
                                                ("calcul manuel", manuel, coupe_manuel, tirages_manuel(130, 43), 25)):
             n, fautes = 0, []
             for v in tir:
@@ -382,6 +427,28 @@ def aire_comptee(xs, ys, cote, bc, lc, pas=10.0):
     return n * pas * pas
 
 
+def taux_cone(R):
+    """Le taux du cône sans le moteur, groupe par groupe : deux tiges tendues sont du même groupe quand leurs carrés de 3·hef se
+    recouvrent, de proche en proche ; l'aire est comptée maille par maille. Le plus grand ΣT/NRd,c."""
+    u, s = R.u, 3 * R.u.hef
+    k = [(t["x"], t["y"], t["T"]) for t in R.tiges if t["T"] > 1e-9]
+    g = list(range(len(k)))
+    for _ in k:
+        for i, a in enumerate(k):
+            for j, b in enumerate(k):
+                if max(abs(a[0] - b[0]), abs(a[1] - b[1])) < s:
+                    g[i] = g[j] = min(g[i], g[j])
+    taux = []
+    for q in set(g):
+        x, y, T = zip(*[p for p, z in zip(k, g) if z == q])
+        ex, ey = (abs(sum(a * f for a, f in zip(v, T)) / sum(T) - sum(v) / len(v)) for v in (x, y))
+        bord = min(min(u.bc_u / 2 - abs(a) for a in x), min(u.lc_u / 2 - abs(b) for b in y))
+        N = (7.7 * math.sqrt(30) * u.hef ** 1.5 * aire_comptee(x, y, s, u.bc_u, u.lc_u) / s ** 2 * min(1, 0.7 + 0.3 * bord / (s / 2))
+             * min(1, 0.5 + u.hef / 200) / (1 + 2 * ex / s) / (1 + 2 * ey / s) / 1.5 / 1e3)
+        taux.append((sum(T) / N, len(T)))
+    return max(taux)
+
+
 def ch_cone():
     """À la main (quatre tiges à (±200 ; ±200), loin des bords, trois tendues) : hef = 200, carrés de 600 centrés sur les
     tiges ; les quatre couvriraient 1000² = 2,778·600² ; il manque à trois le coin de la quatrième, 400 × 400 = 0,444·600² :
@@ -421,6 +488,26 @@ def ch_cone():
         sup += [k] if c["Ac"] > seules + 1e-6 else []
     chk("douze groupes au hasard, massif étroit ou large : l'aire du moteur est celle qu'on compte maille par maille, jamais plus "
         "que la somme des cônes séparés", not faux and not sup, f"{faux[:2]} {sup[:1]}")
+    # à l'entraxe critique ou au-delà, plus de groupe : la somme ne dit rien de la tige la plus tendue
+    P = complet(perim=EN.PERIM_TOUT, tp_u=40, a_w=10, hef=125, bc_u=2500, lc_u=2500, hc_u=1000, N_Ed=50, Mx_Ed=30, My_Ed=20, **NU)
+    c, N1 = P.ck["cone"], 7.7 * math.sqrt(30) * 125 ** 1.5 / 1.5 / 1e3
+    chk("hef = 125, tiges à 400 mm pour scr,N = 375 : la tige la plus tendue, 41,9 kN, est jugée dans son propre cône, 39,3 kN — NON "
+        "VÉRIFIÉ (« Conforme » à 94,7 % en jugeant la somme des trois)",
+        pres(c.Ed, max(t["T"] for t in P.tiges), 1e-12) and pres(c.Rd, N1, 1e-9) and pres(c.eta, 1.0655, 1e-3) and not P.verified
+        and "Cônes séparés, tige (x −200, y −200) = 41,9 kN" in c.vals, f"{c.Ed} / {c.Rd} ; {P.statut}")
+    rnd, fautes, vus = random.Random(23), [], {1: 0, 2: 0, 3: 0, 4: 0}
+    with rapide():
+        for _ in range(60):
+            v = dict(NU, perim=EN.PERIM_TOUT, tp_u=30, a_w=10, d_h=60, hc_u=1000, hef=rnd.choice([100, 120, 140, 160, 200]),
+                     bc_u=rnd.choice([700, 2000]), lc_u=rnd.choice([700, 2000]), w_x=rnd.choice([300, 400]), w_y=400, N_Ed=rnd.choice([-60, -20, 0, 50]),
+                     Mx_Ed=rnd.choice([0, 10, 20, 30]), My_Ed=rnd.choice([0, 5, 10, 20]))
+            R = complet(**v)
+            if R.eq_ok and R.ck["cone"].active:
+                q, n = taux_cone(R)
+                vus[n] += 1
+                fautes += [] if pres(R.ck["cone"].eta, q, 1e-9) else [(v, R.ck["cone"].eta, q)]
+    chk("soixante pieds au hasard, cônes séparés, par paires ou d'un seul tenant : le taux du moteur est celui du groupe le plus sollicité, "
+        "recompté à part", not fautes and vus[1] >= 8 and vus[2] >= 5 and vus[3] + vus[4] >= 5, f"{vus} ; {len(fautes)} : {fautes[:1]}")
 
 
 # =====================================================================================================================
@@ -660,14 +747,11 @@ def ch_scellee():
                 continue
             n += 1
             bas += sans.pull["scr_par"] == "tau"
-            k = [t for t in sans.tiges if t["T"] > 1e-9]
-            S = sum(t["T"] for t in k)
-            e = [sum(t["T"] * t[c] for t in k) / S - sum(t[c] for t in k) / len(k) for c in ("x", "y")]
             for r in (1.0, 1.3, 1.6, 2.0, 3.0):
-                b = f(sans.d_a, w["hef"], tau, [t["x"] for t in k], [t["y"] for t in k], w["bc_u"], w["lc_u"], e[0], e[1], 1.5, r * tau)
-                if sans.pull["NRk"] > b["NRk"] * (1 + 1e-9):
-                    fautes.append((r, w, sans.pull["NRk"], b["NRk"]))
-    chk("sans τRk,ucr, le groupe ne résiste jamais plus qu'avec une valeur saisie, de 1 à 3 fois τRk — les groupes aux tractions très "
+                b = complet(eta_tau_ucr=r * tau, **w)
+                if sans.ck["pull"].eta < b.ck["pull"].eta * (1 - 1e-9):
+                    fautes.append((r, w, sans.ck["pull"].eta, b.ck["pull"].eta))
+    chk("sans τRk,ucr, le taux n'est jamais plus petit qu'avec une valeur saisie, de 1 à 3 fois τRk — les groupes aux tractions très "
         "inégales prennent la borne basse de scr,Np", n >= 60 and not fautes, f"{n}, dont {bas} à la borne basse ; {len(fautes)} : {fautes[:1]}")
     # pry-out, à la main (4 M20 à ±200, hef = 200, τRk = 5, 10 en non fissuré, loin des bords) : NRk,c = 7,7·√30·200^1,5·(1000/600)²
     # = 331,4 kN ; scr,Np = 7,3·20·√10 = 461,7, NRk,p = π·20·200·5·(861,7/461,7)² = 218,9 kN ; VRk,cp = 2·218,9 = 437,8 kN

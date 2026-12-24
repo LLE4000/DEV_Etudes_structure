@@ -249,6 +249,32 @@ def _aire_projetee(x_t, y_t, bc, lc, ccr):
                                                            lc / 2 - max(y_t))
 
 
+def groupes_ancrages(x_t, y_t, scr):
+    """Les groupes d'ancrages (EN 1992-4 §7.2.1) : des tiges dont les carrés de côté ``scr`` se touchent, de proche en
+    proche. À l'entraxe critique ou au-delà, chaque tige a son propre cône : la somme des résistances ne dit plus rien
+    d'une tige plus tendue que les autres (24/12/2026 : ``hef`` = 125, tiges à 400 mm, une tige à 106,5 % de son cône
+    passait à 94,7 %). Rend des listes d'indices croissants."""
+    reste, out = list(range(len(x_t))), []
+    while reste:
+        g, file = [], [reste.pop(0)]
+        while file:
+            i = file.pop()
+            g.append(i)
+            voisines = [j for j in reste if abs(x_t[j] - x_t[i]) < scr - 1e-9 and abs(y_t[j] - y_t[i]) < scr - 1e-9]
+            reste = [j for j in reste if j not in voisines]
+            file += voisines
+        out.append(sorted(g))
+    return out
+
+
+def excentrement(T, x_t, y_t):
+    """eN,x, eN,y : la résultante de traction d'un groupe d'ancrages par rapport à son centre (EN 1992-4 §7.2.1.4)."""
+    if not T:
+        return 0.0, 0.0
+    Tt, n = sum(T), len(T)
+    return (sum(t * x for t, x in zip(T, x_t)) / Tt - sum(x_t) / n, sum(t * y for t, y in zip(T, y_t)) / Tt - sum(y_t) / n)
+
+
 def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
     """Cône de béton du groupe TENDU — EN 1992-4 §7.2.1.4 :
     NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N, N⁰Rk,c = k1·√fck·hef^1,5.
@@ -286,6 +312,14 @@ def arrachement_tete(d, d_h, fck, fiss, g_Mc):
     return dict(NRk=NRk, NRd=NRk / g_Mc, Ah=Ah, k2=k2)
 
 
+def entraxes_np(d, hef, tau, tau_ucr=0.0):
+    """Les entraxes critiques scr,Np à essayer d'une tige scellée, ``[(d'où il vient, mm)]`` (EN 1992-4 §7.2.1.6) :
+    7,3·d·√τRk,ucr ≤ 3·hef, ou, τRk,ucr non donnée, ses deux bornes (``adherence_eta``)."""
+    maxi = 3.0 * hef
+    return [("ucr", min(7.3 * d * math.sqrt(tau_ucr), maxi))] if tau_ucr > 0 else \
+        [("3hef", maxi), ("tau", min(7.3 * d * math.sqrt(max(tau, 0.0)), maxi))]
+
+
 def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0):
     """Tige post-installée SCELLÉE : rupture combinée par arrachement et
     cône de béton — EN 1992-4 §7.2.1.6. N⁰Rk,p = π·d·hef·τRk (τRk : valeur
@@ -305,9 +339,7 @@ def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0):
     Retourne aussi la résistance d'UNE tige seule (ni bord ni groupe)."""
     N0 = math.pi * d * hef * tau
     seule = N0 / g_Mc
-    maxi = 3.0 * hef
-    bornes = [("ucr", min(7.3 * d * math.sqrt(tau_ucr), maxi))] if tau_ucr > 0 else \
-        [("3hef", maxi), ("tau", min(7.3 * d * math.sqrt(max(tau, 0.0)), maxi))]
+    bornes = entraxes_np(d, hef, tau, tau_ucr)
     if not x_t:
         return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=bornes[0][1], ccr=bornes[0][1] / 2.0, seule=seule,
                     scr_par=bornes[0][0])

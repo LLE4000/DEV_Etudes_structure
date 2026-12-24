@@ -204,15 +204,28 @@ def tvn(R, c, complet=True):
 
 
 # ============================================================================== béton d'ancrage (EN 1992-4)
-def _excentrement(R):
-    """eN,x, eN,y : la résultante de traction du groupe tendu par rapport à son centre (``moteur.compute``)."""
-    tend = [t for t in R.tiges if t["T"] > 1e-9]
-    if not tend:
-        return 0.0, 0.0
-    Tt = sum(t["T"] for t in tend)
-    gx = sum(t["x"] for t in tend) / len(tend)
-    gy = sum(t["y"] for t in tend) / len(tend)
-    return sum(t["T"] * t["x"] for t in tend) / Tt - gx, sum(t["T"] * t["y"] for t in tend) / Tt - gy
+def _groupe(R, d):
+    """Les tiges du groupe d'ancrages que ``d`` (``R.cone``, ``R.pull``) vérifie : toutes les tiges tendues ou celles du groupe le
+    plus sollicité (``idx``, ``moteur.compute``)."""
+    return [R.tiges[i] for i in d["idx"]] if d.get("idx") else [t for t in R.tiges if t["T"] > 1e-9]
+
+
+def _dit_groupe(R, d, scr):
+    """Ce que la note dit du groupe vérifié : (la phrase, l'élément, le symbole de son effort, « les carrés … centrés sur … »)."""
+    if not d.get("idx"):
+        return "Groupe des tiges tendues", "Groupe tendu", "ΣT", "réunion des carrés " + scr + " centrés sur les tiges tendues, coupés"
+    qui = ", ".join("(" + ES.saisie(t["x"], 0) + " ; " + ES.saisie(t["y"], 0) + ")" for t in _groupe(R, d))
+    if len(d["idx"]) == 1:
+        return ("Cônes séparés (entraxes d'au moins " + scr + ") : chaque tige porte seule son effort, la plus sollicitée est " + qui,
+                "Tige la plus sollicitée", "T", "carré " + scr + " centré sur la tige, coupé")
+    return ("Cônes séparés (entraxes d'au moins " + scr + ") : le groupe le plus sollicité, tiges " + qui, "Groupe le plus sollicité", "ΣT",
+            "réunion des carrés " + scr + " centrés sur ces tiges, coupés")
+
+
+def _excentrement(R, d):
+    """eN,x, eN,y : la résultante de traction du groupe vérifié par rapport à son centre (``composants.excentrement``)."""
+    ts = _groupe(R, d)
+    return CP.excentrement([t["T"] for t in ts], [t["x"] for t in ts], [t["y"] for t in ts])
 
 
 def _psi(R, d, A_sym, A0_sym, s_sym, c_sym, ccr):
@@ -224,7 +237,7 @@ def _psi(R, d, A_sym, A0_sym, s_sym, c_sym, ccr):
 
 
 def _psi_ec(R, d, s_sym):
-    ex, ey = _excentrement(R)
+    ex, ey = _excentrement(R, d)
     return Sub("ψec,N", "1/(1 + 2*abs(ex)/s)/(1 + 2*abs(ey)/s)", dict(ex=("eN,x", ex), ey=("eN,y", ey), s=(s_sym, d["scr"])),
                d["psi_ec"], "")
 
@@ -235,12 +248,12 @@ def cone(R, c):
     if not k.get("actif"):
         return D.Developpement(c.key, "Aucune tige tendue", [Texte("sans tige tendue, pas de cône")],
                                D.fin(c, "Groupe tendu", "ΣT", "NRd,c"))
+    qui, element, T, carres = _dit_groupe(R, k, "scr,N")
     lignes = [Sub("N⁰Rk,c", "k1*sqrt(fck)*h**1.5/1000", dict(k1=("k1", k["k1"]), fck=("fck", R.fck), h=("hef", u.hef)),
                   kn(k["N0"]), "kN"),
               Sub("scr,N", "3*h", dict(h=("hef", u.hef)), k["scr"], "mm"),
               Sub("ccr,N", "1.5*h", dict(h=("hef", u.hef)), k["ccr"], "mm"),
-              Texte("Ac,N = " + D.fmt(k["Ac"]) + " mm² (réunion des carrés scr,N centrés sur les tiges tendues, coupés aux "
-                    "bords du massif)")]
+              Texte("Ac,N = " + D.fmt(k["Ac"]) + " mm² (" + carres + " aux bords du massif)")]
     lignes += _psi(R, k, "Ac,N", "A⁰c,N", "scr,N", "ccr,N", k["ccr"])
     lignes.append(_psi_ec(R, k, "scr,N"))
     lignes.append(Sub("NRk,c", "N0*A/A0*ps*pre*pec", dict(N0=("N⁰Rk,c", kn(k["N0"])), A=("Ac,N", k["Ac"]),
@@ -248,9 +261,9 @@ def cone(R, c):
                                                          pre=("ψre,N", k["psi_re"]), pec=("ψec,N", k["psi_ec"])),
                       kn(k["NRk"]), "kN"))
     lignes.append(Sub("NRd,c", "N/g", dict(N=("NRk,c", kn(k["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN"))
-    ou = ("Groupe des tiges tendues, k1 " + ("de l'ETA" if (R.get("eta") and u.eta_k1 > 0) else
-                                            ("fissuré" if R.fiss else "non fissuré")) + ", ψM,N = 1 (conservatif)")
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Groupe tendu", "ΣT", "NRd,c"))
+    ou = (qui + (" ; k1 " if k.get("idx") else ", k1 ") + ("de l'ETA" if (R.get("eta") and u.eta_k1 > 0) else
+                                                          ("fissuré" if R.fiss else "non fissuré")) + ", ψM,N = 1 (conservatif)")
+    return D.Developpement(c.key, ou, lignes, D.fin(c, element, T, "NRd,c"))
 
 
 def _scr_np(R, p):
@@ -279,11 +292,11 @@ def pull(R, c):
         if not p.get("actif"):
             return D.Developpement(c.key, "Aucune tige tendue", [Texte("sans tige tendue, pas d'arrachement")],
                                    D.fin(c, "Groupe tendu", "ΣT", "NRd,p"))
+        qui, element, T, carres = _dit_groupe(R, p, "scr,Np")
         lignes = [Sub("N⁰Rk,p", "pi*d*h*t/1000", dict(d=("d", R.d_a), h=("hef", u.hef), t=("τRk", u.eta_tau)), kn(p["N0"]),
                       "kN")] + _scr_np(R, p) + [
                   Sub("ccr,Np", "s/2", dict(s=("scr,Np", p["scr"])), p["ccr"], "mm"),
-                  Texte("Ap,N = " + D.fmt(p["Ap"]) + " mm² (réunion des carrés scr,Np centrés sur les tiges tendues, coupés "
-                        "aux bords du massif)")]
+                  Texte("Ap,N = " + D.fmt(p["Ap"]) + " mm² (" + carres + " aux bords du massif)")]
         lignes += _psi(R, p, "Ap,N", "A⁰p,N", "scr,Np", "ccr,Np", p["ccr"])
         lignes.append(_psi_ec(R, p, "scr,Np"))
         lignes.append(Sub("NRk,p", "N0*A/A0*ps*pre*pec", dict(N0=("N⁰Rk,p", kn(p["N0"])), A=("Ap,N", p["Ap"]),
@@ -291,8 +304,8 @@ def pull(R, c):
                                                              pre=("ψre,N", p["psi_re"]), pec=("ψec,N", p["psi_ec"])),
                           kn(p["NRk"]), "kN"))
         lignes.append(Sub("NRd,p", "N/g", dict(N=("NRk,p", kn(p["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN"))
-        return D.Developpement(c.key, "Groupe des tiges scellées tendues : τRk de l'ETA, ψg,Np = 1 (conservatif)", lignes,
-                               D.fin(c, "Groupe tendu", "ΣT", "NRd,p"))
+        ou = (qui + " ; " if p.get("idx") else "Groupe des tiges scellées tendues : ") + "τRk de l'ETA, ψg,Np = 1 (conservatif)"
+        return D.Developpement(c.key, ou, lignes, D.fin(c, element, T, "NRd,p"))
     p = R.pull
     lignes = [Sub("Ah", "pi/4*(dh**2 - d**2)", dict(dh=("dh", u.d_h), d=("d", R.d_a)), p["Ah"], "mm²"),
               Sub("NRk,p", "k2*A*fck/1000", dict(k2=("k2", p["k2"]), A=("Ah", p["Ah"]), fck=("fck", R.fck)), kn(p["NRk"]),
