@@ -133,9 +133,16 @@ def separer(cas: Dict) -> List[Dict]:
     return [dict(un_plat(cas), nom=f"{cas.get('nom') or ''} {n}".strip(), efforts=p["efforts"]) for n, p in zip(noms, plats)]
 
 
+def sans_charge(res: Dict) -> bool:
+    """Le résultat d'un plat dont tous les efforts sont nuls (``controles.efforts_nuls``)."""
+    return any(c["cle"] == "efforts" for c in res.get("controles") or [])
+
+
 def gouvernant(resultats: List[Dict]) -> int:
-    """Le rang du résultat le plus grave (``controles.GRAVITE``, puis le plus grand taux) : celui du plat qui gouverne."""
-    return min(range(len(resultats)), key=lambda k: (CT.GRAVITE.index(resultats[k]["statut"]), -(resultats[k]["taux_max"] or 0.0)))
+    """Le rang du résultat le plus grave (``controles.GRAVITE``, puis le plus grand taux) : celui du plat qui gouverne. Un plat sans
+    charge ne gouverne pas un plat chargé (relecture du 24/12/2026 : « à vérifier », il cachait le taux de l'autre, « 0,0 % » au
+    lieu de 47,0 %)."""
+    return min(range(len(resultats)), key=lambda k: (sans_charge(resultats[k]), CT.GRAVITE.index(resultats[k]["statut"]), -(resultats[k]["taux_max"] or 0.0)))
 
 
 def verifier(cas: Dict, verifier_un: Callable[[Dict], Dict]) -> Dict:
@@ -157,6 +164,12 @@ def verifier(cas: Dict, verifier_un: Callable[[Dict], Dict]) -> Dict:
                                  "total": {"efforts": dict(base["efforts"])},
                                  "par_plat": [dict(plats[0], statut=res["statut"], taux_max=res["taux_max"])], "gouverne": plats[0]["nom"]}
         return res
+    vides = [p["nom"] for p, r in zip(plats, resultats) if r is not res and sans_charge(r) and not sans_charge(res)]
+    if vides and res["statut"] != CT.IMPOSSIBLE:
+        res["controles"] = res["controles"] + [CT.controle(CT.DONNEES, f"efforts:{n}", f"{n} : aucune charge saisie, rien n'y est vérifié", CT.MANQUANT, court=f"{n} : aucune charge")
+                                               for n in vides]
+        res["statut"] = CT.statut(res["controles"], True)
+        res["libelle"] = CT.LIBELLES[res["statut"]]
     total: Dict[str, float] = {}
     for p in plats:
         for kk, v in p["efforts"].items():
