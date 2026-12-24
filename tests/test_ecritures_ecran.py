@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """GARDE DE CLASSE « une grandeur, une écriture par écran » (lot DH, étape 5, S3 points 6 et 7 bis — décisions du bureau du
-23/12/2026 ; reliquat 61 c), et ses trois voisines.
+23/12/2026 ; reliquat 61 c), et ses quatre voisines.
 
 Elle rejoue CHAQUE pas de CHAQUE cas de référence des vingt modules et chaque rubrique des bibliothèques (une réponse = un écran :
 les données, les résultats, les vues, les dessins, les fenêtres), et rougit quand
@@ -16,7 +16,9 @@ les données, les résultats, les vues, les dessins, les fenêtres), et rougit q
    résultat REPRIS dans la formule suivante aussi (décision D4 a : la même valeur sur sa ligne et dans la suivante) ;
 4. un nombre d'au moins quatre chiffres s'y lit SANS son espace des milliers (« 0,04 × 1000 × 200 = 8 000 mm² ») : la règle de
    l'écran, ``commun.milliers``, ne doit plus rien avoir à grouper, et la lecture propre de la garde (``regle_grandeur.colles``, qui
-   n'appelle pas cette règle) ne voit aucun nombre collé dans une formule — dessins compris.
+   n'appelle pas cette règle) ne voit aucun nombre collé dans une formule — dessins compris ;
+5. les arguments d'un min() ou d'un max() s'y séparent par une VIRGULE (« max(… − 1 004, 515,29 − … ») : la virgule est décimale, le
+   séparateur est « ; », comme dans les notes (``commun.arguments`` ; ``regle_grandeur.virgules`` lit sans elle).
 
 La lecture et les règles : tests/outils_gardes/regle_grandeur.py. Les exceptions sont NOMMÉES par nature (``EXCEPTIONS``), chacune
 sert ; ce qu'une autre part de l'étape corrige en même temps est nommé dans ``EN_ATTENTE`` — la fusion la VIDE.
@@ -147,13 +149,16 @@ def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) ->
                 attendues.add((4, module, endroit))
             else:
                 out.append((4, (endroit, re.sub(r"\d", "#", ctx[-40:])), f"{nb} — {ch} : …{ctx}…"))
+        for ctx in RG.virgules(h):
+            out.append((5, (re.sub(r"\d", "#", ctx),), f"{ch} : …{ctx}…"))
     return out
 
 
 REGLES = {1: "une GRANDEUR s'écrit d'une seule façon sur son écran (mêmes décimales, même symbole, même unité)",
           2: "un SYMBOLE porte son indice partout où l'œil le lit, hors des dessins",
           3: "un RÉSULTAT ne porte pas les décimales d'une saisie (hors terme d'une formule, hors résultat repris dans la suivante)",
-          4: "un nombre d'au moins quatre chiffres a l'espace de ses milliers partout où l'œil le lit, dessins compris"}
+          4: "un nombre d'au moins quatre chiffres a l'espace de ses milliers partout où l'œil le lit, dessins compris",
+          5: "dans un min() ou un max(), les arguments se séparent par « ; » — la virgule est décimale"}
 
 
 def main(argv) -> int:
@@ -204,7 +209,7 @@ def main(argv) -> int:
 
 
 def temoins() -> None:
-    """La lecture et les quatre règles, sur des écrans d'essai : ce qu'elles voient, ce qu'elles laissent."""
+    """La lecture et les cinq règles, sur des écrans d'essai : ce qu'elles voient, ce qu'elles laissent."""
     print("\n=== Les règles, sur des écrans d'essai ===")
 
     def d(h):
@@ -254,6 +259,16 @@ def temoins() -> None:
                                                          "10/11/2026 · 11/2026 · DIN 1025/1026 · (Clapeyron, 1857) · 0,44 €/kWh (2025) · 1000×443 · EN 1993-1-1")}
     chk("règle 4 : la garde lit aussi les nombres collés d'une formule SANS la règle de l'écran (« 42,5/68438 », que cette règle prenait pour une date)",
         list(cl.values()) == [["68438"], ["1870"], ["1527"], []], cl)
+    vg = {t: len(RG.virgules(t)) for t in ("max(1 017 − 24,5 × 0,45 − 1 004, 515,29 − 24,5 × 0,05 − 369)", "min(l<sub>p</sub>, 2 × min(2 × π × 20,47 ; 4 × 20,47))",
+                                           "max(0,4 × (2 + 1), 3)", "max(R_A − P_1 ; R_B − P_2), x = 1,16 m", "x = 1,16 m (cas 1.a, appui A)", "M_max(x, y)")}
+    chk("règle 5 voit la virgule entre deux arguments d'un max, d'un min, derrière une parenthèse ; elle laisse « ; », la virgule d'une phrase, celle d'une "
+        "autre parenthèse", list(vg.values()) == [1, 1, 1, 0, 0, 0], vg)
+    from acier.note_a3 import developpement as DEV  # noqa: PLC0415
+    ar = ("max(RA − pp·a' − P1, RB − pp·b' − P2)", "min(lp, n·min(2·π·m, 4·m + 1,25·e))", "min(1 ; 2)", "3 × max(0,0153, 0,083, 0,0381)")
+    chk("règle 5 : l'écran sépare les arguments comme la note A3 (commun.arguments = note_a3.developpement._sep), et laisse une virgule hors d'un min ou d'un max",
+        [C.arguments(t) for t in ar] == [DEV._sep(t) for t in ar] == ["max(RA − pp·a' − P1 ; RB − pp·b' − P2)", "min(lp ; n·min(2·π·m ; 4·m + 1,25·e))", "min(1 ; 2)",
+                                                                      "3 × max(0,0153 ; 0,083 ; 0,0381)"]
+        and C.arguments("Mmax(x, y) = f(a, b), x = 1,16 m") == "Mmax(x, y) = f(a, b), x = 1,16 m", [C.arguments(t) for t in ar])
     # les écrivains
     chk("un champ a SES décimales, et le texte les mêmes : « 0,50 » pour 0,5 tapé (nd = 2), « 0,905 » pour 0,905",
         'value="0,50"' in C.num(["q"], 0.5, "kN/m", nd=2) and C.saisie(0.5, 2) == "0,50" and 'value="0,905"' in C.num(["q"], 0.905, "kN/m", nd=2)

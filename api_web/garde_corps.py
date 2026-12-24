@@ -527,7 +527,7 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
         simple = re.fullmatch(r"\w+/\w+", s.template or "") is not None
         if simple:
             formule = FO.morceaux(d)[0][1] if d is not None and len(FO.morceaux(d)[0]) > 1 else ""
-            f_html = f"{C.symb_math(sv)} = {C.symb_math(formule)}" if formule else C.symb_math(sv)
+            f_html = f"{C.symb_math(sv)} = {C.terme_fx(formule)}" if formule else C.symb_math(sv)
             # (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) une LIMITE que le moteur écrit
             # telle que tapée (une saisie : son terme porte ses décimales — N_Rd, V_Rd d'une cheville en Eurocode, la flèche
             # admissible en mm) s'écrit comme saisie : « ≤ 9,125 kN », « ≤ 10,25 mm » (avant « 9,1 », « 10,3 » : une limite
@@ -537,7 +537,7 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
             valeur = f"{C.ecart(vv, vl, 2 if abs(vv) < 10 else 1, 1, 3 if lim_saisie else 1)} {u}".strip()
             limite = f"{C.symb_math(sl)} = {C.saisie(vl, 0, 3 if lim_saisie else 1)} {u}".strip()      # (« 11 mm », comme sa ligne de calcul)
         else:
-            f_html = f"{C.symb_math(s.nom)} = {C.symb_math(FO.morceaux(s)[0][1])}"
+            f_html = f"{C.symb_math(s.nom)} = {C.terme_fx(FO.morceaux(s)[0][1])}"
             valeur, limite = C.fr(s.res, 2), "1,00"
         lignes.append({"nom": nom, "formule": f_html, "valeur": valeur, "limite": limite, "taux": C.pct(s.res, 1), "niveau": C.niveau(s.res), "t": s.res})
     lignes.sort(key=lambda li: -li["t"])

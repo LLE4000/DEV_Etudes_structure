@@ -254,6 +254,19 @@ def sans_milliers(h: str) -> list:
     return [(t[a:b], t[max(0, a - 40):b + 24]) for a, b in sorted(lieux)]
 
 
+# Dans un min() ou un max(), un argument se sépare par « ; » : la virgule est décimale. Quatre écrans écrivaient « max(1 017 − 24,5 ×
+# 0,45 − 1 004, 515,29 − … » (« 1 004,515 » ?), les autres et les notes « max(… ; …) » (24/12/2026). Lu sans la règle de l'écran
+# (``commun.arguments``) : une virgule suivie d'un espace DANS les parenthèses d'un min ou d'un max.
+_VIRGULE = re.compile(r"(?<!\w)(?:max|min) ?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?,\s")
+
+
+@_une_fois
+def virgules(h: str) -> list:
+    """[contexte] des arguments d'un min ou d'un max séparés par une virgule."""
+    t = aplatir(h)
+    return [t[max(0, m.start() - 12):m.end() + 24] for m in _VIRGULE.finditer(t)] if "max" in t or "min" in t else []
+
+
 # ====================================================================== une valeur CALCULÉE aux décimales d'une saisie
 _TROP = re.compile(r"(?<![\d,.\w])(\d{1,3}(?:[\u202f ]\d{3})+|\d+),(\d{3,})(?!\d|,\d)")
 _FACTEURS = (1, 10, 100, 1000, 1e4, 1e6, .1, .01, .001, 1e-4, 1e-6, .5, 2)
