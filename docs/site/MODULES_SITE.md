@@ -630,8 +630,9 @@ Trois pièces, et rien à faire dans un module :
 - **partout ailleurs, un observateur** : `site/web/js/lignes.js`, posé une fois sur la page par `js/app.js`. Il MESURE d'abord : une
   boîte dont les lignes finissent bien garde son texte à l'octet près ; pour les autres il écrit des insécables (U+00A0) là où
   la règle interdit de couper, un gluon sans largeur (U+2060) après le trait d'un mot que le navigateur coupait, une césure sans
-  largeur (U+200B) après le signe d'une formule trop longue. Il n'ajoute aucun élément, n'élargit aucune boîte, rend le texte d'origine
-  quand la largeur change et à la copie, et ne touche ni un champ, ni un dessin, ni un texte sélectionné ;
+  largeur (U+200B) après le signe d'une formule trop longue. Il n'ajoute aucun élément, n'élargit ni un tableau ni une fenêtre, relit
+  les colonnes qu'une correction a rétrécies, rend le texte d'origine quand la largeur ou la police change et à la copie, et ne touche
+  ni un champ, ni un dessin, ni un texte sélectionné ;
 - **la règle en JavaScript** : `site/web/js/coupures.js`, copie nommée de `ndc_pdf/coupures.py`, liée par `tests/test_coupures_js.py`.
   Changer la règle, c'est changer les deux, et le test le dit.
 

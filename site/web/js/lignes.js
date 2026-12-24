@@ -17,13 +17,15 @@
 //      formule coupée à son signe reçoit une césure sans largeur (U+200B) après lui ; un mot que le navigateur coupait
 //      (« 1993- » ⏎ « 1-8 ») reçoit un gluon sans largeur (U+2060) après son trait ;
 //   3. il re-mesure : si le navigateur n'a pas fait les lignes voulues, il recommence un peu plus étroit (trois fois au plus) ;
-//      s'il n'y gagne rien, il rend le texte d'origine.
-// Aucune ligne ainsi faite n'est plus large que la boîte ne l'était : une colonne, un tableau ne s'élargissent pas.
+//      s'il n'y gagne rien, il rend le texte d'origine ;
+//   4. une case corrigée peut élargir sa colonne et rétrécir les autres (le navigateur répartit) : les boîtes que ses écritures ont
+//      changées de largeur sont relues à leur tour, dans la même image.
+// Aucune ligne ainsi faite n'est plus large que la boîte ne l'était : un tableau, une fenêtre ne s'élargissent pas.
 //
-// À un changement de largeur (rotation, panneau replié, poignée, police chargée), il rend d'abord le texte d'origine, puis
-// recommence. Un texte caché (un onglet, une fenêtre de calcul, un repli) n'est lu que lorsqu'il paraît. Jamais un attribut, un
-// champ, un menu, un dessin (<svg>), un <script> ; jamais un texte en cours de SÉLECTION (il attend qu'elle se lâche) ; à la
-// COPIE, le texte choisi retrouve ses caractères d'origine : ce qu'on colle ailleurs est ce que le site a écrit.
+// À un changement de largeur (rotation, panneau replié, poignée) ou de police (celles du site arrivent parfois après le texte), il rend
+// d'abord le texte d'origine, puis recommence. Un texte caché (un onglet, une fenêtre de calcul, un repli) n'est lu que lorsqu'il
+// paraît. Jamais un attribut, un champ, un menu, un dessin (<svg>), un <script> ; jamais un texte en cours de SÉLECTION (il attend
+// qu'elle se lâche) ; à la COPIE, le texte choisi retrouve ses caractères d'origine : ce qu'on colle ailleurs est ce que le site a écrit.
 import * as C from "./coupures.js";
 
 const NBSP = "\u00a0", GLUON = "\u2060", CESURE = "\u200b";
@@ -53,7 +55,7 @@ export const bilan = () => (veilleur ? { ...veilleur.compte, boites: veilleur.bo
 // ``racine`` : le corps de la page (il survit aux écrans qui se succèdent : js/app.js n'échange que ses enfants)
 export function veillerLignes(racine) {
   if (veilleur || typeof MutationObserver !== "function" || typeof ResizeObserver !== "function") return;
-  const boites = new Map();            // un élément qui replie un texte à risque → { flux, flexible, largeur : celle où il a été lu, ops, t0, vues }
+  const boites = new Map();            // un élément qui replie un texte à risque → { flux, flexible, largeur : celle où il a été lu, ops, t0, vues, cachee }
   const dormeurs = new Set();          // des éléments cachés (display: none) : leur texte se lit quand ils paraissent
   const neufs = new Set();             // des éléments arrivés : eux et tout ce qu'ils contiennent
   const repris = new Set();            // des éléments dont le texte propre a changé (leurs boîtes intérieures, non)
@@ -67,7 +69,13 @@ export function veillerLignes(racine) {
   const saute = (e) => SAUTES.has(e.tagName) || SAUTES.has(e.localName) || e.hasAttribute("contenteditable");
   const visible = (e) => (e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0);       // (le premier n'exige pas la mise en page)
   function endormir(e) { if (!dormeurs.has(e)) { dormeurs.add(e); veille.observe(e); } }
-  function oublier(e) { if (boites.delete(e)) veille.unobserve(e); alargir.delete(e); reportees.delete(e); }
+  // une boîte partie de la page (ou cachée, ou sans rien à couper) retrouve son texte : remise plus tard, elle ne garde rien d'une autre largeur
+  function oublier(e) {
+    const b = boites.get(e);
+    if (b) { if (b.ops.length) rendre(b); boites.delete(e); veille.unobserve(e); }
+    alargir.delete(e);
+    reportees.delete(e);
+  }
 
   // Les flux à risque de ``e`` (ses suites de textes en ligne : [{ n: texte } | { a: élément atomique }]) ; ``dedans`` reçoit ses
   // boîtes intérieures ([élément, son style]). Dans une boîte flexible, chaque suite de textes est sa propre boîte (anonyme).
@@ -343,7 +351,7 @@ export function veillerLignes(racine) {
 
   // ---------------------------------------------------------------- une passe
   const choisie = () => { const s = document.getSelection(); return s && !s.isCollapsed && s.rangeCount ? s : null; };
-  function lireNeufs() {
+  function lireNeufs(s) {
     for (const d of dormeurs) if (!d.isConnected || visible(d)) { dormeurs.delete(d); veille.unobserve(d); if (d.isConnected) neufs.add(d); }
     const vues = new Set(), aFaire = [], pile = [];
     const entrer = (e) => { if (e.isConnected && racine.contains(e) && !saute(e) && !e.closest("svg")) return [e, getComputedStyle(e)]; return null; };
@@ -351,10 +359,12 @@ export function veillerLignes(racine) {
       if (vues.has(e)) return;
       vues.add(e);
       if (style.display === "none") { oublier(e); endormir(e); return; }
+      let b = boites.get(e);
+      // (déjà corrigée — une fenêtre rouverte : son texte se lit tel que le site l'a écrit, pas avec les insécables qui le tiennent)
+      if (b && b.ops.length) { if (s && s.containsNode(e, true)) { reportees.add(e); return; } rendre(b); }
       const flux = fluxDe(e, style, dedans);
       if (/^(inline|contents)$/.test(style.display)) return;           // (un élément en ligne : son texte est celui de sa boîte, relue avec « repris »)
       if (!flux.length) { oublier(e); return; }
-      let b = boites.get(e);
       if (!b) { b = { flux, flexible: false, largeur: 0, ops: [], t0: 0, vues: new Map() }; boites.set(e, b); veille.observe(e); }
       b.flux = flux;
       b.vues.clear();
@@ -403,7 +413,7 @@ export function veillerLignes(racine) {
     image = 0;
     const t0 = performance.now(), s = choisie();
     if (parties) { parties = false; for (const e of boites.keys()) if (!e.isConnected) oublier(e); }
-    let aFaire = lireNeufs();
+    let aFaire = lireNeufs(s);
     for (const e of [...alargir, ...reportees]) aFaire.push(e);
     alargir.clear();
     reportees.clear();
@@ -454,8 +464,11 @@ export function veillerLignes(racine) {
     for (const { target: e } of l) {
       const b = boites.get(e);
       if (!b) { if (dormeurs.has(e) && visible(e)) tout = true; continue; }
-      if (e.clientWidth === b.largeur || !e.clientWidth) continue;
-      if (b.largeur) bouge = true; else tout = true;
+      if (!e.clientWidth) { b.cachee = true; continue; }
+      const parue = b.cachee || !b.largeur;               // (un onglet rouvert après une rotation : tout de suite ; à la même largeur, rien à refaire)
+      b.cachee = false;
+      if (e.clientWidth === b.largeur) continue;
+      if (parue) tout = true; else bouge = true;
       alargir.add(e);
     }
     if (tout) demander();

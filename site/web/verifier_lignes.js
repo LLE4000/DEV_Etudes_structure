@@ -416,6 +416,8 @@ const outilsDePage = () => {
   async function observateur(textes, largeurs, tableaux) {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, main = document.querySelector('main') || document.body, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const L = await import(new URL('js/lignes.js', document.baseURI).href).catch(() => null), passes = () => (L && L.bilan() ? L.bilan().passes : -1);
+    // l'observateur a fini : une tournée d'images et de minuterie sans qu'il repasse (une machine chargée met ses images où elle peut)
+    const calmer = async () => { for (let p = null, k = 0; k < 40 && passes() !== p; k++) { p = passes(); await image(3); await attendre(110); await image(1); } };
     const plat = (t) => t.replace(/[\u2060\u200b]/g, '').replace(/[ \u00a0]+/g, ' ').trim();
     const hote = document.createElement('div');
     hote.style.cssText = 'position:absolute;left:0;top:0;width:900px;background:#fff;font-size:13px;line-height:1.45;color:#111';
@@ -459,25 +461,23 @@ const outilsDePage = () => {
     // --- élargie : le texte revient à l'octet près ; rendue à sa largeur : corrigée comme avant
     const corrige = a.e.textContent;
     a.e.style.width = '890px';
-    await attendre(160); await image(3);
+    await calmer();
     r.elargie = a.e.textContent === a.ecrit;
     a.e.style.width = `${a.w}px`;
-    await attendre(160); await image(3);
+    await calmer();
     r.resserree = a.e.textContent === corrige;
     // --- sous une sélection, rien ne bouge ; à la copie, le texte est celui qui a été écrit ; lâchée, la boîte est reprise
     const sel = document.getSelection(), avant = b.e.textContent;
     sel.selectAllChildren(b.e);
     b.e.style.width = '890px';
-    await attendre(160); await image(3);
+    await calmer();
     r.sousSelection = b.e.textContent === avant && sel.toString().length > 10;
-    let copie = null;
-    const ecouter = () => { copie = document.getSelection().toString(); };
-    window.addEventListener('copy', ecouter);
-    document.execCommand('copy');
-    window.removeEventListener('copy', ecouter);
-    r.copie = copie !== null && plat(copie) === plat(b.ecrit) && !/[\u2060\u200b]/.test(copie) && (copie.match(/\u00a0/g) || []).length === (b.ecrit.match(/\u00a0/g) || []).length;
+    // (l'événement de la copie, posé par le contrôle : « execCommand » exige un geste de moins de cinq secondes, une machine chargée le perd)
+    b.e.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true }));
+    const copie = sel.toString();
+    r.copie = plat(copie) === plat(b.ecrit) && !/[\u2060\u200b]/.test(copie) && (copie.match(/\u00a0/g) || []).length === (b.ecrit.match(/\u00a0/g) || []).length;
     sel.removeAllRanges();
-    await attendre(60); await image(3);
+    await calmer();
     r.lachee = b.e.textContent === b.ecrit;                 // (large : ses lignes finissent bien)
     // --- un texte que l'écran réécrit : le sien, jamais l'ancien
     c.e.textContent = 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
@@ -485,11 +485,18 @@ const outilsDePage = () => {
     r.reecrit = plat(c.e.textContent) === 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
     r.reecritFlux = lire(c.e, compte);
     c.e.style.width = '890px';
-    await attendre(160); await image(3);
+    await calmer();
     r.reecritLarge = c.e.textContent === 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
-    // --- retirée de la page puis remise
-    d.e.remove(); await image(2); hote.append(d.e); await image(3);
-    r.remise = plat(d.e.textContent) === plat(d.ecrit);
+    // --- retirée de la page : son texte lui est rendu ; remise : corrigée comme avant
+    const tenue = d.e.textContent;
+    d.e.remove(); await image(2);
+    const rendue = d.e.textContent === d.ecrit;
+    hote.append(d.e); await image(3);
+    r.remise = rendue && d.e.textContent === tenue;
+    // --- une fenêtre fermée, la page tournée, puis rouverte : corrigée à sa nouvelle largeur ; revenue à la première, comme avant
+    const p = cache.firstElementChild, premiere = p.textContent, etats = [];
+    for (const w of ['96px', '890px', '118px']) { cache.hidden = true; await image(2); p.style.width = w; await image(2); cache.hidden = false; await image(3); etats.push({ t: p.textContent, flux: lire(cache, compte) }); }
+    r.rouverte = { large: etats[1].t === boites[0].ecrit, pareille: etats[2].t === premiere, flux: etats.flatMap((x) => x.flux) };
     // --- la police du site arrive après le texte : les mots s'élargissent, la boîte garde sa largeur ; rien d'autre ne le dit
     hote.style.letterSpacing = '.4px';
     await image(4);
@@ -707,6 +714,8 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
             o.repos === 0 && o.sousSelection && o.copie && o.lachee, JSON.stringify({ repos: o.repos, sousSelection: o.sousSelection, copie: o.copie, lachee: o.lachee }));
           verif('lignes · observateur : un texte que l\'écran réécrit reste le sien (corrigé à son tour), une boîte retirée puis remise aussi',
             o.reecrit && o.reecritLarge && o.remise && !juger(o.reecritFlux || []).length, JSON.stringify({ reecrit: o.reecrit, reecritLarge: o.reecritLarge, remise: o.remise, bilan: o.bilan }));
+          verif('lignes · observateur : une fenêtre fermée, resserrée ou élargie, puis rouverte : ses lignes finissent bien à sa nouvelle largeur, son texte d\'origine revient quand il tient',
+            !!o.rouverte && o.rouverte.large && o.rouverte.pareille && !juger(o.rouverte.flux).length, JSON.stringify(o.rouverte && { large: o.rouverte.large, pareille: o.rouverte.pareille }));
           const police = o.police ? [juger(o.police.avant).length, juger(o.police.apres).length] : [0, -1];
           verif(`lignes · observateur : une police arrivée après le texte (des mots plus larges dans la même boîte : ${police[0]} lignes finissent mal) : tout est repris`, police[0] > 10 && police[1] === 0, JSON.stringify(police));
           continue;

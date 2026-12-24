@@ -215,6 +215,14 @@ FEUILLES = {os.path.basename(f): lire(f) for f in glob.glob("site/web/css/*.css"
 # (la ligne des tableaux au téléphone garde la sienne tant que la répartition de leurs colonnes — « .vtab td.tx » — n'est pas là)
 if ".vtab td.tx" not in FEUILLES["charte.css"]:
     COUPENT[("charte.css", ".vtab td.nm, .vtab td.n, .vtab td.v, .vtab th.n")] = "les tableaux au téléphone (part « boîtes »)"
+# (un nom tapé d'un SEUL mot, là où l'écran le redit : les deux règles de la part « boîtes », dès qu'elles sont là. « break-word », jamais
+#  « anywhere », sur ces cadres qui portent aussi des phrases : il ne joue que sur un mot plus large que sa ligne)
+_site = re.sub(r"/\*.*?\*/", " ", FEUILLES["site.css"], flags=re.S)
+_noms = re.search(r"([^{}]*\.et-bloc-t \.n[^{}]*)\{\s*overflow-wrap: break-word;\s*\}", _site)
+if _noms:
+    COUPENT[("site.css", " ".join(_noms.group(1).split()))] = "un nom tapé d'un seul mot, redit par l'écran"
+if re.search(r"(?:^|\})\s*\.nt \{", _site):
+    COUPENT[("site.css", ".nt")] = "un nom tapé d'un seul mot, dans une case de tableau (commun.nom_tape)"
 r_ = regles_qui_coupent(FEUILLES)
 chk(f"overflow-wrap, word-break : la liste fermée ({len(COUPENT)} règles), chacune encore là", r_ == set(COUPENT), {"en trop": sorted(r_ - set(COUPENT)), "disparues": sorted(set(COUPENT) - r_)})
 chk("la charte du site est la copie de sa source (site/maquettes/charte.css : la construction la recopie)",
