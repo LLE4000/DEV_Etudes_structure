@@ -1071,6 +1071,79 @@ essai("19 · un fichier de l'écran d'origine, γQ 0,5 : il s'ouvre, sans taux j
 essai("19 · deux cas dont un à corriger : le résumé de la note n'a pas de taux", b19_deux_cas)
 essai("19 · une note saine enregistrée puis rouverte rend le même écran ; un 0 facultatif se relit « non renseigné »", b19_saine)
 
+# ------------------------------------------------------------------ BOIS-18 · un plateau en bois massif n'étale presque rien en travers du fil
+print("\n=== 18 · plateau en bois massif : la bande c vaut au plus son épaisseur, dans les deux sens ===")
+
+
+def dalle_sous_plateau(mat, f, A="800", B="800", t="80", P="30", sem="300"):
+    """Dalle h 0,20, d 0,17, L 5, A_s 1 340 ; un étançon au milieu, sur un plateau de la fiche."""
+    return note(*fiche("plateau", mat, f, A, B, t=t), (["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1340"),
+                *etancon(P, "2,5", "4,8", sem), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
+
+
+def b18_etat():
+    """Azobé 800 × 800 × 80, f 48, semelle 300, 30 kN. c ≤ t = 80 : 300 + 2 × 80 = 460 mm dans les deux sens (avant : 800). La dalle : b_m = t_y =
+    0,46 + 0,20 = 0,66 m, M = (5,0 + 1,0) × 25/8 + 30 × 5/4/0,66 = 18,75 + 56,82 = 75,57 kN·m/m pour 64,0 : 118 % (avant, b_m = 1,00 : 88 %).
+    La même tôle en acier travaille entière, comme avant."""
+    e, acier = dalle_sous_plateau("Azobé", "48"), dalle_sous_plateau("S235", "235")
+    li, la, r, ra = lignes_de(e, "plateau")[""], lignes_de(acier, "plateau")[""], calc(e), calc(acier)
+    f = next(v for v in r["verifications"] if v["famille"] == "flexion")
+    M = 6.0 * 25 / 8 + 30 * 5 / 4 / 0.66
+    t, fen, p1 = lu(W.resultat(e)["resultat"]), lu(W.resultat(e)["volets"]), pages(e)[0]
+    return (pres(li["a_eff"], 460.0) and pres(li["b_eff"], 460.0) and pres(li["E"], 80.0) and li["complet"] is False and pres(f["E"], M, 1e-6)
+            and round(100 * r["taux_max"]) == 118 and "Non conforme · 118 %" in t and "NON CONFORME" in p1
+            and "min((800 − 300)/2 ; (800 − 300)/2 ; 80)" in fen and f"part efficace 33 % ; {V.BOIS_MASSIF}." in fen and V.BOIS_MASSIF in li["methode"]
+            and pres(la["a_eff"], 800.0) and la["complet"] is True and round(100 * ra["taux_max"]) == 88
+            and "bois massif" not in la["methode"] + lu(W.resultat(acier)["volets"]), (li["a_eff"], li["b_eff"], f["E"], M, r["taux_max"], ra["taux_max"], t[:200]))
+
+
+def b18_madrier():
+    """Un madrier C24 de 600 × 250 × 75 (les dimensions de celui de la bibliothèque) ne bouge pas : sous une semelle de 150, son petit côté borne c à
+    50 mm. Sous 80 × 80, c = 75 (avant 85) : il ne travaille plus entier. Un plateau C24 de 600 × 600 × 75 sous 150 × 150 n'est pas un répartiteur
+    efficace d'un hourdis du catalogue (P-5) : 300 × 300 sur 600 × 600, « répartiteur exigé »."""
+    def pose_sur(B, P, sem):
+        return note(*fiche("plateau", "Bois C24", "16,6", "600", B), *hourdis("5", "SPZ 500-14-2Y"), *etancon(P, "2,5", "4,2", sem),
+                    (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
+    m = [lignes_de(pose_sur("250", "5", s), "plateau")[""] for s in ("150", "80")]
+    e = pose_sur("600", "20", "150")
+    li, s = lignes_de(e, "plateau")[""], W.resultat(e)
+    return (m[0]["complet"] and pres(m[0]["E"], 50.0) and not m[1]["complet"] and pres(m[1]["E"], 75.0) and pres(li["a_eff"], 300.0)
+            and s["resume"]["statut"] == "Non conforme" and "répartiteur exigé" in lu(s["resultat"]), (m[0]["E"], m[1]["E"], li["a_eff"], s["resume"]))
+
+
+def b18_relation(n=150):
+    """Plateaux tirés, de chaque matériau du menu : c refait par dichotomie, le plus grand qui vérifie c ≤ t·√(f/(3·p(c))), au plus le bord, et au plus
+    l'épaisseur pour un bois massif ; l'aire comptée est celle de ce c ; « entier » si, et seulement si, c va jusqu'au bord."""
+    rnd, ko, vus = random.Random(18), [], {"massif": 0, "autre": 0, "borne": 0}
+    f_de = {"Bois C24": "16,6", "Azobé": "48", "OSB": "10", "S235": "235", "S355": "355", "Autre": "30"}
+    for _ in range(n):
+        mat = rnd.choice(OP.MATERIAUX)
+        A, B, t, P, sem = rnd.choice([400, 600, 800, 1000]), rnd.choice([400, 600, 800]), rnd.choice([18, 40, 60, 80, 120]), rnd.randint(5, 90), rnd.choice([100, 150, 300])
+        e = dalle_sous_plateau(mat, f_de.get(mat, "100"), str(A), str(B), str(t), str(P), str(sem))
+        li = lignes_de(e, "plateau")[""]
+        f = float(f_de.get(mat, "100").replace(",", "."))
+        massif = mat in ("Bois C24", "Azobé")
+        bord = min((A - sem) / 2, (B - sem) / 2)
+        lim = min(bord, t) if massif else bord
+        lo, hi = 0.0, lim                                    # c − t·√(f/(3·p)) croît avec c si t²f/(3P') < … : le point fixe est unique, ou lim
+        tient = lambda c: c <= t * math.sqrt(f * (sem + 2 * c) ** 2 / (3 * 1.5 * P * 1e3)) + 1e-9  # noqa: E731
+        if tient(lim):
+            lo = lim
+        else:
+            for _ in range(80):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if tient(mid) else (lo, mid)
+        vus["massif" if massif else "autre"] += 1
+        vus["borne"] += massif and lo == t < bord
+        if not (pres(li["E"], lo, 1e-3) and pres(li["a_eff"], sem + 2 * lo, 1e-3) and li["complet"] == (lo >= bord - 1e-6)):
+            ko.append((mat, A, B, t, P, sem, li["E"], lo, li["complet"], bord))
+    return not ko and vus["massif"] >= 25 and vus["autre"] >= 25 and vus["borne"] >= 10, (vus, ko[:4])
+
+
+essai("18 · azobé 800 × 800 × 80, semelle 300, 30 kN : avant 800 × 800 mm comptés, « Conforme · 88 % » → après 460 × 460, 118 % ; l'acier ne bouge pas", b18_etat)
+essai("18 · le madrier livré ne bouge pas sous 150 × 150 ; un plateau C24 de 600 × 600 n'est plus un répartiteur efficace d'un hourdis", b18_madrier)
+essai("18 · 150 plateaux tirés, tous les matériaux : c refait par dichotomie, au plus l'épaisseur pour un bois massif et pour lui seul", b18_relation)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

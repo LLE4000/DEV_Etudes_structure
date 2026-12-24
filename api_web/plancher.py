@@ -2052,17 +2052,21 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
         else:
             pEd = p.gamma_Q * pt["P"] * 1e3 / (v["a_eff"] * v["b_eff"])
             c_brut = RP.bande_c(pla.t, pla.f, pEd)
+            t_max = (" ; t", f" ; {_d(pla.t)}") if v.get("massif") else ("", "")       # un bois massif : c ≤ t
             fx = [_fx("p_Ed", "γ_Q·P / (a_eff·b_eff)", f"{_d(p.gamma_Q)} × {_r(pt['P'])} × 10³ / ({_v(v['a_eff'], 'mm')} × {_v(v['b_eff'], 'mm')})", _r(pEd, "N/mm²")),
                   _fx("c", "t·√(f / (3·p_Ed))", f"{_d(pla.t)} × √({_d(pla.f)} / (3 × {_v(pEd, 'N/mm²')}))", _r(c_brut, "mm")),
-                  (_fx("c_max", "min((A − 2|Δx| − a)/2 ; (B − 2|Δy| − b)/2)",
+                  (_fx("c_max", f"min((A − 2|Δx| − a)/2 ; (B − 2|Δy| − b)/2{t_max[0]})",
                        f"min(({_d(pla.A)} − {_d(2 * abs(pla.dx) * 1e3)} − {_d(a)})/2 ; ({_d(pla.Bp)} − "
-                       f"{_d(2 * abs(pla.dy) * 1e3)} − {_d(b)})/2)", _r(v["R"], "mm")) if (pla.dx or pla.dy) else
-                   _fx("c_max", "min((A − a)/2 ; (B − b)/2)", f"min(({_d(pla.A)} − {_d(a)})/2 ; ({_d(pla.Bp)} − {_d(b)})/2)", _r(v["R"], "mm"))),
+                       f"{_d(2 * abs(pla.dy) * 1e3)} − {_d(b)})/2{t_max[1]})", _r(v["R"], "mm")) if (pla.dx or pla.dy) else
+                   _fx("c_max", f"min((A − a)/2 ; (B − b)/2{t_max[0]})", f"min(({_d(pla.A)} − {_d(a)})/2 ; ({_d(pla.Bp)} − {_d(b)})/2{t_max[1]})",
+                       _r(v["R"], "mm"))),
                   _fx("a_eff", "a + 2·min(c ; c_max)", f"{_d(a)} + 2 × {_r(v['E'])}", _r(v["a_eff"], "mm")),
                   _fx("b_eff", "b + 2·min(c ; c_max)", f"{_d(b)} + 2 × {_r(v['E'])}", _r(v["b_eff"], "mm")),
                   _fx("p", "P / (a_eff·b_eff)", f"{_r(pt['P'])} × 10³ / ({_v(v['a_eff'], 'mm')} × {_v(v['b_eff'], 'mm')})", _r(pt["pression"], "N/mm²"))]
         etat = ("le plateau travaille en entier" if pt["complet"] else "pression admissible du fournisseur à renseigner" if pla.rigide_declare
                 else f"part efficace {C.pc(C.pct(v.get('part_efficace') or 0))} %")
+        if v.get("massif"):
+            etat += f" ; {V.BOIS_MASSIF}"
         if pla.dx or pla.dy:
             etat += (" ; plateau décalé : la charge reste sous la semelle, l'aire efficace est centrée sur elle dans la partie du "
                      "plateau symétrique autour d'elle")

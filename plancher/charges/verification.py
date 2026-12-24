@@ -26,6 +26,7 @@ from . import ecriture as EC
 from . import repartiteurs as RP
 from . import repartiteurs_bois as RB
 from . import resistances as RS
+from .bibliotheque import CLASSES_BOIS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
                      Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD)
 from .modele import emprise_appui, recouvrement
@@ -105,6 +106,9 @@ def _verifs_bois(famille: str, objet: str, lignes: List[Dict], p: Parametres) ->
 
 
 # ---------------------------------------------------------------- régime 1 : plateaux
+BOIS_MASSIF = "bois massif : c ≤ t dans les deux sens, le sens du fil n'est pas connu"
+
+
 def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, List[Dict]]:
     """L'empreinte élargie à l'aire efficace du plateau, et les vérifications
     du plateau. Dimensions en m dans la charge, en mm dans la règle c."""
@@ -139,18 +143,22 @@ def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, 
         if pl.f is None:
             raise Refus(f"Plateau « {pl.nom} » : résistance de flexion f absente — à renseigner avec sa source "
                         "(fy/γM0 pour l'acier, f_m,d pour le bois ou l'OSB).")
-        # la bande plastique est une vérification ELU de l'acier : pression γQ·P sous l'aire efficace (P-2)
-        ae = RP.aire_efficace(p.gamma_Q * e.P_dyn * 1e3, a_mm, b_mm, A_u, B_u, pl.t, pl.f)
+        # la bande plastique est une vérification ELU de l'acier : pression γQ·P sous l'aire efficace (P-2). Un bois MASSIF ne porte
+        # presque pas en travers de son fil, dont le sens n'est pas saisi : c ≤ t dans les deux sens, la diffusion à 45° dans
+        # l'épaisseur (24/12/2026 ; la règle de l'acier, égal dans les deux sens, étalait autant partout)
+        massif = pl.materiau in CLASSES_BOIS
+        ae = RP.aire_efficace(p.gamma_Q * e.P_dyn * 1e3, a_mm, b_mm, A_u, B_u, pl.t, pl.f, c_lim=pl.t if massif else math.inf)
         if dx_mm or dy_mm:
             ae = dict(ae, part_efficace=ae["a_eff"] * ae["b_eff"] / (pl.A * pl.Bp))
         a_eff, b_eff = ae["a_eff"], ae["b_eff"]
         pres = e.P_dyn * 1e3 / (a_eff * b_eff)           # pression de SERVICE sous l'aire efficace (affichage, membrure)
         detail = ae
         methode = ("bande efficace c = t·√(f/(3·p_Ed)) de chaque côté de l'empreinte (EN 1993-1-8 §6.2.5, "
-                   f"distribution plastique, p_Ed = γQ·P / aire avec γQ = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)")
+                   f"distribution plastique, p_Ed = γQ·P / aire avec γQ = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)"
+                   + (f" ; {BOIS_MASSIF}" if massif else ""))
         verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", ae["c"], ae["c_max"],
                              None, methode, p, statut=INFO, unite="mm", part_efficace=ae["part_efficace"],
-                             complet=ae["complet"], a_eff=a_eff, b_eff=b_eff, pression=pres))
+                             complet=ae["complet"], a_eff=a_eff, b_eff=b_eff, pression=pres, **({"massif": True} if massif else {})))
         verifs.extend(_verifs_bois("plateau", f"{pl.nom} sous {e.ref}", RB.ecrasement_plateau(pl, a_mm, b_mm, e.P_dyn, p.gamma_Q), p))
     patch = {"ref": e.ref, "x": e.x, "y": e.y, "a": a_eff / 1e3, "b": b_eff / 1e3,
              "P": e.P_dyn, "P_service": e.P, "phi": e.phi, "via": "plateau", "repartiteur": pl.nom,
