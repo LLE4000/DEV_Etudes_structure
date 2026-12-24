@@ -666,7 +666,8 @@ présentes ; et, pour les charges d'exploitation, chaque DISPOSITION défavorabl
   défaut, à l'écran seulement quand elle compte) : une charge qui ne se sépare pas, présente partout ou nulle part ; la
   note l'écrit.
 - **Les dispositions se cherchent par superposition**, sans énumérer les 2ⁿ − 1 : dans une section, le plus grand M, V, R
-  ou f porte les morceaux qui l'augmentent, et eux seuls ; leur signe ne change qu'aux racines de M et de V, exactes. Cinq
+  ou f porte les morceaux qui l'augmentent, et eux seuls ; leur signe ne change qu'aux racines de M, de V et, pour la flèche,
+  de f, exactes. Cinq
   travées et deux débords : 16 dispositions au lieu de 127. Une disposition n'est vérifiée que là où elle est la plus
   défavorable (une section ; un tronçon, à son plus grand ou à son plus petit moment ; une réaction ; la flèche d'une
   travée) ; les cas entiers le restent partout. Contre l'énumération complète, 130 barres au hasard (1 à 4 travées,
@@ -758,14 +759,19 @@ chargée, quelle que soit la méthode cochée : la méthode ELS ne traite rien d
   qu'une. Un appui « par l'âme » (platine, cornières, gousset), une charge appliquée au centre de
   cisaillement, un encastrement n'appuient sur aucune semelle : ils ne sont pas des lieux, et les hypothèses le disent.
   Les charges ponctuelles de plusieurs cas à la même abscisse sont UNE force (la plus courte de leurs longueurs
-  d'appui) ; une charge au droit d'un appui partage son lieu.
-- **Au droit d'un appui** (24/12/2026) : dès que les longueurs chargées se recouvrent, |x_P − x_A| < (s_s,P + s_s,A)/2 (une
-  longueur non saisie : 0) — avant, à la même abscisse à 10⁻⁶ m près : un millimètre d'écart, et la force qui traverse l'âme
-  n'était plus vue. Le lieu garde le type (b), la plus petite des deux forces, la plus courte des deux longueurs ; V se lit de
-  part et d'autre du lieu entier (entre l'appui et la charge, la force va droit dans l'appui), M est le plus grand entre ses
-  bouts. Au-delà, jusqu'à h_w de l'appui (le voilement d'une plaque par éléments finis : + 16 % à h_w/2, + 52 % à h_w), la force
-  est vérifiée en type (a) et une ligne le dit : « Charge à 4,25 m, proche de l'appui B : choisir le type b ou prévoir un
-  raidisseur. » Un mode d'introduction déclaré (a, b, c) garde la charge à son lieu, sans cette ligne.
+  d'appui) ; une charge qui couvre l'axe d'un appui partage son lieu.
+- **Au droit d'un appui** (24/12/2026) : dès que les longueurs chargées se recouvrent, |x_P − x_A| < (s_s,P + s_s,A)/2 — avant,
+  à la même abscisse à 10⁻⁶ m près : un millimètre d'écart, et la force qui traverse l'âme n'était plus vue. Cette force, la
+  plus petite des deux, est vérifiée à l'appui en type (b), sur la plus courte des longueurs ; V se lit de part et d'autre de
+  l'ensemble (entre l'appui et la charge, la force va droit dans l'appui), M est le plus grand entre ses bouts. Tant que la
+  charge couvre l'axe de l'appui, elle partage son lieu : un raidisseur d'appui est sous elle. Sinon elle garde le sien, en
+  type (a) : le raidisseur qu'elle demande est sous ELLE ; la fourche de l'appui la tient. Une longueur NON SAISIE n'exclut pas
+  le recouvrement : elle compte ici pour h_w, la plus grande que lise la norme (§ 6.3(1)), et la force transmise se vérifie à la
+  borne s_s = 0 — si elle ne passe pas, « s_s à saisir » (ou « s_s de la charge voisine »). Au-delà, jusqu'à h_w de l'appui (le
+  voilement d'une plaque par éléments finis : + 16 % à h_w/2, + 52 % à h_w), la force est vérifiée en type (a) et une ligne le
+  dit : « Charge à 4,25 m, proche de l'appui B : choisir le type b ou prévoir un raidisseur. » Un mode d'introduction déclaré
+  (a, b, c) garde la charge à son lieu, sans cette ligne. L'effort tranchant entre l'axe de l'appui et celui de la charge reste
+  compté dans la barre (E-Vz, H-TAU), même à un millimètre : du côté sûr.
 - **Le TYPE** (figure 6.1) se déduit de la géométrie — il n'est pas saisi : (c) près d'un bout de la barre, tant que
   2 + 6·(s_s + c)/h_w < 6, c étant la distance du bout de la barre au bord de la longueur chargée (le débord saisi,
   pour un appui de rive) ; (a) ailleurs ; (b), en plus, pour la force qui passe d'une semelle à l'autre quand un lieu
@@ -781,7 +787,7 @@ chargée, quelle que soit la méthode cochée : la méthode ELS ne traite rien d
 - **DÉCISION IMPOSSIBLE** — le lieu est « non couvert », jamais « pas de raidisseur », une ligne par manque en pied du
   bloc, son taux donné pour information : s_s ou c quand la borne ne passe pas ; le MAINTIEN latéral de la semelle
   chargée (§ 6.1(1) : la section 6 la suppose tenue), qui n'a pas de borne — tenue à un appui (une fourche), ou par un
-  maintien « complet » ou de cette semelle à la même abscisse ; quand elle n'est pas comprimée partout, l'autre aussi ; pour
+  maintien « complet » ou de cette semelle au droit de la force (à son abscisse, ou sous sa longueur d'appui) ; quand elle n'est pas comprimée partout, l'autre aussi ; pour
   un raidisseur sous une charge, les DEUX semelles (longueur 0,75·h_w, § 9.4(2)). Seul le maintien manque : le fait, le taux
   des vérifications (faites comme si elle était tenue) et le remède, en une ligne — « Semelle haute sans maintien
   (EN 1993-1-5, 6.1(1)) — 37 % si elle est tenue ; ajouter un maintien (À VÉRIFIER). » ; au-delà de 100 %, « ajouter un maintien
@@ -861,8 +867,9 @@ chargée, quelle que soit la méthode cochée : la méthode ELS ne traite rien d
   données à fournir ;
   les soudures des raidisseurs (EN 1993-1-8) ; DEUX FORCES RAPPROCHÉES sur la même semelle — leurs longueurs chargées
   l_y se recouvrent —, que le § 6.3(2) demande de vérifier aussi ensemble : la vérification « A-GR » est alors rendue
-  « non couvert » — semelle par semelle : un appui, qui charge l'autre, ne les sépare pas (24/12/2026) ; deux charges au
-  droit d'un même appui s'ajoutent sur la plus courte de leurs longueurs, du côté sûr, et n'en ont plus besoin ; une
+  « non couvert » — semelle par semelle : un appui, qui charge l'autre, ne les sépare pas (24/12/2026), et l'écart se mesure
+  d'une force à l'autre, jamais depuis l'axe d'un appui ; deux charges qui couvrent l'axe du même appui s'y ajoutent, sur la
+  plus courte de leurs longueurs, du côté sûr, et n'en ont pas besoin ; une
   réaction de soulèvement (ancrage : un avertissement).
 
 **La preuve** — `tests/test_barre_ame.py`, 230 contrôles (lot B : PRS-A et PRS-C, tests 2, 13, 17, 18, 31 à 34 et 36 du
@@ -1920,7 +1927,7 @@ retire sa correction — essai fait sur une copie des fichiers).*
 | F10 | La courbe d'une note de la version 1 ignorée sans message | gardée (`profil.MIGRATION`, état de l'écran) et dite en hypothèse de l'Eurocode 3 | « Ancienne note : courbe « d » choisie, remplacée par le tableau 6.2 (b, c) » |
 | F11 | « eurocode 3 », « n : », « my : », « c_d : » | `profil_mots.minuscule` garde un nom propre et un symbole en tête ; les refus nomment N, M_y, M_z, V_z, V_y | — |
 | F12 | Sélecteur : « 999 % » pour 5 386 % | le taux brut à la pastille (« > 999 % ») | — |
-| F15 | ELU nuls, service saisi : Eurocode 3 « ok » sans vérification, la note « Conforme » | quand les DEUX méthodes sont montrées (écran et note « les deux »), la méthode dont les efforts sont tous nuls alors que l'autre en a est « bloqué », la raison en une ligne (`moteur.bloquer_sans_efforts`, appliquée par `profil.vue`) ; une note qui n'imprime qu'une méthode n'en dit rien, et le moteur rend ses deux méthodes telles quelles (le sélecteur et la relecture des notes de la version 1, Eurocode 3 seul, les lisent) | HEB 200, service 200 / 15 / 4, ELU nuls : « Conforme 74 % » → « bloqué » |
+| F15 | ELU nuls, service saisi : Eurocode 3 « ok » sans vérification, la note « Conforme » | une méthode montrée (écran et note) dont tous les efforts SAISIS sont nuls alors que l'autre en a est « bloqué », la raison en une ligne (`moteur.bloquer_sans_efforts`, appliquée par `profil.vue`) — le poids propre ajouté « dans P » n'est pas une saisie (24/12/2026) ; une note qui n'imprime que l'autre méthode n'en dit rien, et le moteur rend ses deux méthodes telles quelles (le sélecteur et la relecture des notes de la version 1, Eurocode 3 seul, les lisent) | HEB 200, service 200 / 15 / 4, ELU nuls : « Conforme 74 % » → « bloqué » |
 | BSF-07, BSF-08 | `statique.py` appelait FMT sans l'importer ; docstring de ec3_section périmée | import ; docstring | — |
 
 Le moteur embarqué du navigateur (`site/web/moteur/moteur.zip`) porte ces fichiers : il est reconstruit après la fusion.
@@ -1994,13 +2001,26 @@ relations qui valent pour toute barre — la tourner de 90°, la retourner bout 
 | BARR-01 — **non conservatif, critique** | Tube rond en efforts imposés : la résultante des deux moments passait pour un M_y dans (6.61) et (6.62) ; un moment M_z était vérifié avec le N_cr, le χ et le C_m de l'autre axe | § 5.7, « Tube rond » | CHS 168,3×6,3 S235, N 150 kN, M_z 15 kN·m, L_y 3 m, L_z 8 m : « ok » 79,7 % → « nok » 118,4 %, le taux de la même barre saisie en M_y. 300 tubes tournés de 90° : 278 changeaient de taux, 43 de verdict → aucun |
 | BARR-06 — **non conservatif, critique** | Efforts imposés, L_c laissé vide, u_z < 1 : la torsion prenait u_z·L_z (la correction BSF-01 du 28/11/2026 ne valait que L_c tapé), quand l'écran écrit « auto · 8,00 » et que le déversement prend 8 m | `moteur._efforts_imposes` donne à `_torsion` la longueur prise, L_z sans u_z (§ 5.5) ; L_c = 0 tapé garde son sens | IPE A 300 S235, N 849 kN, 8 m, u_z 0,25 : « ok » 95,0 % → « nok » 150,4 % (E-Nb-T). u_z = 0,5 : 215 barres comprimées sur 400 changeaient de taux quand on tapait la valeur « auto » → aucune ; à u_z = 1 ou L_c tapé, rien ne bouge |
 | BARR-13 — **non conservatif, majeur** | Poutre continue ou à débord : une charge d'exploitation saisie d'un bloc (ce que l'écran pose de lui-même) n'était que présente ou absente partout, quand la doc annonçait « la disposition défavorable, travée par travée » | § 5.8, « Une charge d'exploitation, travée par travée » : le moteur la coupe aux appuis ; option « Q d'un bloc », éteinte par défaut, écrite dans la note | IPE 300, 6 m + débord de 2 m, G 5, Q 15 kN/m : M 104,0 → 125,0 kN·m, « ok » 92,0 % → « nok » 108,6 % (ELS 134 → 160 %). 3 × 6 m, G 6, Q 20 : 109,7 / −137,2 → 132,4 / −155,2 kN·m, 213,5 → 236,2 % (ELS 280,8 → 316,2 %), flèche 13,2 → 17,7 mm |
-| BARR-15 — **non conservatif, majeur** | Une charge ponctuelle à un millimètre de l'axe d'un appui ne partageait plus son lieu : type (a) au lieu de (b), le raidisseur disparaissait | § 5.9, « Au droit d'un appui » : jointes dès que leurs longueurs chargées se recouvrent ; une ligne jusqu'à h_w | HEA 700, 1 000 kN, s_s 100 et 300 mm, à 1, 50, 100 et 199 mm de l'axe : âme « ok » 96,8 %, sans raidisseur → « raidisseur », 136,4 %, comme sur l'axe ; à 250 mm : inchangé, avec la ligne |
+| BARR-15 — **non conservatif, majeur** | Une charge ponctuelle à un millimètre de l'axe d'un appui ne partageait plus son lieu : type (a) au lieu de (b), le raidisseur disparaissait | § 5.9, « Au droit d'un appui » : jointes dès que leurs longueurs chargées se recouvrent ; une ligne jusqu'à h_w | HEA 700, 1 000 kN, s_s 100 et 300 mm, à 1, 50, 100 et 199 mm de l'axe : âme « ok » 96,8 %, sans raidisseur → « raidisseur », 136 %, comme sur l'axe ; à 250 mm : inchangé, avec la ligne |
 | BARR-02 — **non conservatif, majeur** | Méthode ELS, « Coefficient C : Selon la norme » : la contrainte réelle de la section n'était comparée à rien (M × 0,85, jusqu'à × 0,447), même sans effort normal | § 4.4, « La section la plus fléchie » : ligne « Contrainte de la section », et σ_eq avec elle | SHS 200×200×8, 6 m, G 14 kN/m : « ok » 92,2 → « nok » 108,4 % ; HEB 200, M_y 150, ψ −1 : 75,2 → 168,1 % ; HEB 200, P 400, M_y 70 : 98,9 → 111,1 %. 900 barres au hasard : 172 « ok » à tort → 0. C = 1 (le défaut) : rien ne bouge |
 | BARR-04 — **majeur** (un module négatif : non conservatif) | PRS à âme de classe 3 : la formule de W_pl,eff cherchait l'axe neutre plastique dans l'âme seulement ; dès qu'il tombe dans la semelle tendue, le module était dix fois trop petit, ou négatif ; en poutre continue, la frappe d'un PRS ordinaire était refusée | § 5.10, « L'âme de classe 3 en classe 2 efficace » | PRS 200×20 / 500×8 / 400×30 S235, 300 kN·m : 140 → 2 841,5 cm³, 952 → 46,9 % ; PRS 180×30 / 410×6 / 490×25 S275, 1 500 kN·m : −429 → 2 705 cm³, « −1 318 % OK » → « nok » 209 % ; continue 5 + 5 m, PRS parti de l'IPE 300, b₁ = 600 : « math domain error » → pris. L'axe dans l'âme : rien ne bouge |
-| BARR-08 — non conservatif, mineur | La garde « forces rapprochées » (A-GR) ne comparait que des lieux qui se suivent : un appui entre deux charges la faisait taire | § 5.9, « Ce qui n'est pas fait » : semelle par semelle | HEA 700, 4 + 4 m, deux fois 640 kN (s_s 50) à 0,12 m de part et d'autre de l'appui B : âme « ok » 85,6 % → appui de 600 mm, « raidisseur » (leur somme, BARR-15) ; appui de 100 mm, A-GR « à vérifier ensemble » |
+| BARR-08 — non conservatif, mineur | La garde « forces rapprochées » (A-GR) ne comparait que des lieux qui se suivent : un appui entre deux charges la faisait taire | § 5.9, « Ce qui n'est pas fait » : semelle par semelle | HEA 700, 4 + 4 m, deux fois 640 kN (s_s 50) à 0,12 m de part et d'autre de l'appui B : âme « ok » 85,6 % → appui de 600 mm, « raidisseur » sous leur somme (BARR-15), et A-GR « à vérifier ensemble » ; appui de 100 mm, A-GR |
 | BARR-09 — non conservatif, mineur | Une charge répartie ou triangulaire sur quelques centimètres échappait à la vérification de l'âme sous force concentrée, sans un mot | § 5.9, « Les LIEUX » : plus courte que h_w, elle est une force | HEA 300, 290 kN sur 0,10 m : « ok » 47,5 % → « raidisseur » 87,7 %, comme la même force en ponctuelle (s_s 100) |
 | BARR-10 — non conservatif, mineur | Tirant : le poids propre s'ajoutait toujours en compression (« dans P », ou barre chargée verticale) et faisait baisser la traction ; aux efforts imposés, la note n'écrivait pas l'effort vérifié | § 9.2, « Position de la barre » : il prend le sens de N ; la note écrit « N avec le poids propre » sous l'effort saisi | HEB 300 S235, 12 m, N −200 kN : 5,40 → 6,53 % (ELS 7,96 → 9,16 %) ; barre chargée verticale : 7,63 → 8,62 % (7,96 → 9,16 %). Poteaux : rien ne bouge |
 | BARR-05 et BARR-16 — mineurs (côté sûr) | Deux maintiens de la même semelle à la même abscisse : « ZeroDivisionError », saisie refusée. Semelle haute et semelle basse à la même abscisse : une seule comptée, selon l'ordre de saisie | § 9.2, « Maintiens au même endroit » : fondus à la relecture | IPE 300, 6 m, deux « semelle haute » à 3,00 m : refusé → 60,7 %, comme un seul. Haute + basse (G 12 kN/m) : 122,5 ou 66,4 % selon l'ordre → 63,1 %, comme « complet » |
+
+**La relecture de ces corrections (24/12/2026)**, par un second calcul de barres et des états tirés au sort. Les enveloppes de M, de
+V et des réactions sous Q travée par travée sont confirmées : 60 poutres continues ou à débords, toutes les dispositions
+énumérées par la méthode des déplacements, aucun écart. Ce qu'elle a trouvé, corrigé :
+
+| Ce qui était faux | Ce qui est fait | Effet mesuré (avant → après) |
+|---|---|---|
+| **Non conservatif.** Une charge posée sur la longueur d'un appui, loin de son axe, partageait son lieu : un seul raidisseur, sur l'axe, ne la tenait pas | § 5.9, « Au droit d'un appui » : elle garde le sien | PRS 300×12 / 600×8 S235, 325 kN (s_s 50) à 170 mm de l'axe d'un appui de 300 mm : âme « ok » → un raidisseur sous la charge (119,1 % sans lui) |
+| **Non conservatif.** L'écart de deux forces rapprochées partait de l'axe de l'appui | § 5.9 : de force à force | Le même PRS, 2 × 195 kN à 4,17 et 4,37 m, appui à 4,00 : « ok » → « à vérifier ensemble » (110,6 % ensemble) |
+| **Non conservatif.** Une longueur d'appui non saisie comptait pour 0 : à 1 mm de l'axe, rien ne se recouvrait plus | § 5.9 : elle compte pour h_w | HEA 700, 700 kN à 1 mm de l'axe, s_s vides : « ok » 96,7 % → « s_s à saisir », comme sur l'axe |
+| Flèche d'un débord sous Q et un vent ou une neige : L/f trop grand, de 4 % au plus | § 5.8 : aux racines de la flèche | IPE 300, 4,4 + 6,1 m + débord de 2,3 m, G 5, Q 9,5, vent 18,2 kN/m : L/468,4 → L/449,4 |
+| Du côté sûr : à un millimètre d'une charge, un maintien ne la tenait plus | § 5.9 : sous sa longueur d'appui | IPE 300, 30 kN à 3,001 m, maintien à 3,000 : « non couvert » → « ok » |
+| **Non conservatif.** Efforts imposés, N de calcul oublié, « poids propre dans P » coché : l'Eurocode 3 vérifiait le poids propre seul | § 11, F15 : le poids propre n'est pas une saisie | IPE A 300 S235, 8 m, 600 kN en service, « Les deux » : « Conforme, attention 99 % » → « À vérifier » (N 849 saisi : 151 %) |
 
 **Choix du bureau, inchangé (BARR-11).** Une seule classe de section par combinaison, celle de N et M ensemble (§ 5.2) :
 un moment infime peut faire passer une âme de la classe 4 à la classe 3 (IPE 750×173 S235, N 4 083,1 kN : 101,0 % sous N

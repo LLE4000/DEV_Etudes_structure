@@ -210,6 +210,18 @@ def torsion_els():
       "propre seul, en service comme au calcul : vérifié",
       lus["oublié"] == (RE.BLOQUE, None) and (lus["saisi"][0], round(100 * (lus["saisi"][1] or 0.0))) == (RE.NOK, 151)
       and (lus["seul"][0], round(100 * (lus["seul"][1] or 0.0), 1)) == (RE.OK, 0.7) and ppn[1].verdict.startswith("BARRE À VÉRIFIER"), (lus, ppn[1].verdict))
+    # la même règle pour les deux méthodes, dans les trois affichages (F15) : une méthode montrée dont rien n'est saisi quand l'autre a des efforts est
+    # « à vérifier », poids propre ajouté ou non (avant, « Les deux », poids propre dans P : « Conforme, attention 99 % ») ; rien de saisi du tout : le
+    # poids propre seul se vérifie. N 500 et 350 kN : 88,6 et 57,6 %
+    niv = {}
+    for q, N_, Ns_ in (("calcul oublié", 0.0, 350.0), ("service oublié", 500.0, 0.0), ("tout", 500.0, 350.0), ("rien", 0.0, 0.0)):
+        for avec in (False, True):
+            r_ = P.calculer(imposes(N=N_, Ns=Ns_, poids_propre_efforts={"N": avec, "M": False}))
+            niv[q, avec] = "".join(P._niveau(P.vue(r_, imp)) for imp in ("deux", "ec3", "historique"))
+    c("un N de calcul ou de service oublié, poids propre ajouté ou non : la méthode sans saisie est « à vérifier » partout où elle est montrée, jamais « conforme » ; "
+      "tout saisi : « conforme » ; rien de saisi : « données incomplètes », ou le poids propre seul",
+      all(niv["calcul oublié", a] == "vvv" and niv["service oublié", a] == "vpv" and niv["tout", a] == "ppp" for a in (False, True))
+      and (niv["rien", False], niv["rien", True]) == ("nnn", "ppp"), niv)
     # une barre chargée, deux charges variables dont une d'exécution, sans ψ₀ : l'Eurocode 3 refuse, l'âme n'a rien à vérifier (« par l'âme »)
     sans_psi = chargee((8.0,), [[{"type": "q", "v": 0.3, "a": 0.0, "b": 8.0}]] + [[{"type": "q", "v": 0.05, "a": 0.0, "b": 8.0}]] * 2, profil="IPE A 300",
                        appuis={"mode": "ame", "ss": None, "c": None}, flambement={"y": {"L": None, "u": 1.0}, "z": {"L": 2.0, "u": 1.0}})
@@ -278,6 +290,8 @@ def torsion_els():
 
 
 MUTATIONS_TORSION = (
+    ("le poids propre compte pour un effort saisi", MO, "bloquer_sans_efforts", (' and any(saisis[k].values())', "")),
+    ("l'oubli n'est dit qu'avec les deux méthodes", P, "vue", ('if "methodes" in r:', 'if "methodes" in r and len(garde) == 2:')),
     ("la torsion n'est pas jointe à la méthode ELS affichée seule", P, "vue", ('if garde == ("historique",):', "if False:")),
     ("la ligne bloquée sans N de calcul oubliée", P, "_torsion_non_verifiee", ('elif b["mode"] == "efforts" and', "elif False and")),
     ("le poids propre pris pour le N de calcul", P, "_avec_torsion",

@@ -300,17 +300,18 @@ MOT_SERVICE_NULS = "Efforts de service nuls, efforts de calcul (ELU) saisis : m�
 
 
 def bloquer_sans_efforts(r: Dict) -> Dict:
-    """(audit du 28/11/2026, F15) Le résultat d'une barre aux efforts imposés MONTRÉE AVEC SES DEUX MÉTHODES (l'écran et la
-    note « les deux » le demandent) : une méthode qui n'a rien à vérifier — ses efforts tous nuls — quand l'autre a des
-    efforts est un OUBLI de saisie, pas une barre conforme : elle devient « bloqué », la raison en une ligne, et le statut
-    et la comparaison suivent (une COPIE ; avant : 0 vérification, « ok », et la note disait « Conforme »). Une note qui
-    n'imprime qu'une méthode ne saisit que ses efforts : ce n'est pas demandé, et le moteur rend ses deux méthodes telles
-    quelles (le sélecteur, la relecture des anciennes notes les lisent)."""
-    ms = r.get("methodes") or {}
-    if (r.get("barre") or {}).get("mode") != "efforts" or set(ms) != {"historique", "ec3"}:
+    """(audit du 28/11/2026, F15) Le résultat d'une barre aux efforts imposés, tel que l'écran et la note le MONTRENT
+    (``api_web/profil.vue``) : une méthode dont tous les efforts SAISIS sont nuls quand l'autre en a est un OUBLI de saisie, pas
+    une barre conforme : elle devient « bloqué », la raison en une ligne, et le statut et la comparaison suivent (une COPIE ;
+    avant : 0 vérification, « ok », et la note disait « Conforme »). Le poids propre que les interrupteurs ajoutent n'est pas une
+    saisie (24/12/2026 : 600 kN en service, N de calcul oublié, l'Eurocode 3 vérifiait 3,95 kN, le poids propre seul : « conforme »).
+    Le moteur rend ses deux méthodes telles quelles (le sélecteur, la relecture des anciennes notes les lisent)."""
+    ms, b = r.get("methodes") or {}, r.get("barre") or {}
+    if b.get("mode") != "efforts" or set(ms) != {"historique", "ec3"}:
         return r
     mots = {"ec3": (EC.NORME, MOT_ELU_NULS), "historique": (HI.NORME, MOT_SERVICE_NULS)}
-    vides = [k for k, x in ms.items() if not x["verifications"] and not x.get("refus")]
+    saisis = {"ec3": b["efforts"]["elu"], "historique": b["efforts"]["service"]}
+    vides = [k for k, x in ms.items() if not x.get("refus") and not (x["verifications"] and any(saisis[k].values()))]
     if len(vides) != 1 or not ms["historique" if vides[0] == "ec3" else "ec3"]["verifications"]:
         return r
     methodes = dict(ms, **{vides[0]: _refusee(vides[0], *mots[vides[0]], RE.BLOQUE)})

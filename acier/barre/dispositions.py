@@ -13,9 +13,10 @@ pas ; la note l'écrit (``MOT_BLOC``).
 
 CHERCHER (``chercher``). Les dispositions utiles se trouvent par SUPERPOSITION, sans énumérer les 2ⁿ − 1 (127 pour cinq
 travées et deux débords, 16 utiles) : le plus grand M, V, R ou f d'une section porte les morceaux qui l'augmentent, et eux
-seuls. Le signe de l'effet d'un morceau ne change qu'aux racines de M et de V — exactes (rdm.poutres.Recherche) — : entre
-deux d'entre elles, la disposition défavorable est la même. Chaque disposition garde les abscisses où elle est la plus
-défavorable (« ou ») : le moteur ne la vérifie que là. Les cas entiers, présents ou absents, restent vérifiés partout.
+seuls. Le signe de l'effet d'un morceau ne change qu'aux racines de M et de V, et de f pour la flèche — exactes
+(rdm.poutres.Recherche) — : entre deux d'entre elles, la disposition défavorable est la même. Chaque disposition garde les
+abscisses où elle est la plus défavorable (« ou ») : le moteur ne la vérifie que là. Les cas entiers, présents ou absents,
+restent vérifiés partout.
 """
 from typing import Dict, List, Sequence, Tuple
 
@@ -132,10 +133,11 @@ def chercher(barre: Dict, cas: Sequence[Dict], sols: Sequence) -> List[Dict]:
     srcs = CO.sources(cas)
     var = [i for i, c in enumerate(cas) if c["nature"] != CO.PERMANENT]
     lots = [[sols[i] for i in src] for src in srcs] + [[sols[i]] for i in var]
-    bornes = set()
+    bornes, bornes_f = set(), set()                                  # là où l'effet d'un cas change de signe : sur M et V ; sur la flèche
     for ls in lots:
         R = PO.Recherche(PO.combiner([getattr(s, "sol", s) for s in ls], [1.0] * len(ls)))
         bornes.update(R.points(PO.RUPTURE, PO.RACINE_V, PO.RACINE_M))
+        bornes_f.update(R.points(PO.RUPTURE, PO.RACINE_F))
     effort_normal = {c["cas"]: i for i, c in enumerate(cas) if "morceau" in c and c["morceau"] is None}      # cas → le rang de son N
     signes = _signes_N(cas)
     N_src, N_var = [_signes_N([cas[i] for i in src]) for src in srcs], {i: _signes_N([cas[i]]) for i in var if "morceau" not in cas[i]}
@@ -161,16 +163,16 @@ def chercher(barre: Dict, cas: Sequence[Dict], sols: Sequence) -> List[Dict]:
                     d["fleche"].add(fleche)
 
     segs = segments(barre)
-    pts = sorted(bornes)
-    for x1, x2 in zip(pts, pts[1:]):
-        if x2 - x1 <= COURT:
-            continue
-        x = 0.5 * (x1 + x2)
-        es = [[s.evaluer(x) for s in ls] for ls in lots]
-        for cle in ("M_d", "V_d"):
-            noter([sum(e[cle] for e in ls) for ls in es], x1, x2)
-        if es[0][0]["f"] is not None:
-            noter([sum(e["f"] for e in ls) for ls in es], x1, x2, next(k for k, (_, u, v) in enumerate(segs) if u - TOL <= x <= v + TOL))
+    for pts, cles in ((sorted(bornes), ("M_d", "V_d")), (sorted(bornes_f), ("f",))):
+        for x1, x2 in zip(pts, pts[1:]):
+            if x2 - x1 <= COURT:
+                continue
+            x = 0.5 * (x1 + x2)
+            es = [[s.evaluer(x) for s in ls] for ls in lots]
+            for cle in cles:
+                if es[0][0][cle] is not None:                        # (la flèche sans E·I : rien)
+                    noter([sum(e[cle] for e in ls) for ls in es], x1, x2,
+                          next(k for k, (_, u, v) in enumerate(segs) if u - TOL <= x <= v + TOL) if cle == "f" else None)
     for j, a in enumerate(sols[0].appuis):
         noter([sum(s.appuis[j]["R"] for s in ls) for ls in lots], a["x"], a["x"])
     return [{"jeu": jeu, "s": s, "ou": reunir(d["ou"]), "fleche": sorted(d["fleche"])} for (jeu, s), d in out.items()]

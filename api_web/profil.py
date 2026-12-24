@@ -139,9 +139,9 @@ def vue(r: Dict, impression: str) -> Dict:
     torsion de l'Eurocode 3 rejoint l'âme (``_avec_torsion``). Partout, une longueur de torsion plus courte que la barre se dit
     (``_avec_longueur_de_torsion``)."""
     garde, entier = methodes_imprimees(impression), r
-    if "methodes" in r and len(garde) == 2:
-        # (audit du 28/11/2026, F15) les deux méthodes montrées : celle dont les efforts sont tous nuls quand l'autre en a est
-        # « bloqué » (un oubli de saisie) — la règle est nommée par le moteur
+    if "methodes" in r:
+        # (audit du 28/11/2026, F15) une méthode montrée dont les efforts saisis sont tous nuls quand l'autre en a est « bloqué »
+        # (un oubli de saisie) — la règle est nommée par le moteur
         r = MO.bloquer_sans_efforts(r)
     if "methodes" not in r or tuple(r["methodes"]) == garde:
         return _avec_longueur_de_torsion(r, entier)
@@ -149,7 +149,7 @@ def vue(r: Dict, impression: str) -> Dict:
     if r.get("statique"):
         v["statique"] = dict(r["statique"], enveloppes={k: e for k, e in r["statique"]["enveloppes"].items() if k in garde})
     if garde == ("historique",):
-        v["ame"] = _avec_torsion(r)
+        v["ame"] = _avec_torsion(entier)
     v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [v["ame"]["statut"]])
     return _avec_longueur_de_torsion(v, entier)
 

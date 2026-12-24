@@ -336,6 +336,25 @@ def travee_par_travee():
         "mêmes enveloppes de M et de V, abscisse par abscisse, les mêmes extrêmes, réactions et flèche", not faux, faux[:4])
     chk("… et les mêmes taux, à 0,2 % près, les mêmes verdicts", not plus, plus[:4])
 
+    # (relecture du 24/12/2026) la flèche d'un débord sous Q et un vent, qui ne se coupe pas : la disposition défavorable changeait de signe
+    # entre deux racines de M et de V. L'attendu : la méthode des déplacements, les 2ⁿ dispositions énumérées, à part du moteur
+    vus, rnd, faux = [], random.Random(41), []
+    for tr, db, g_, q_, w in (((4.4, 6.1), (0.0, 2.3), 5.0, 9.5, 18.2), ((6.8,), (0.0, 3.0), 0.5, 12.5, -11.8)):
+        L = round(sum(tr) + sum(db), 6)
+        b = chargee(travees=tr, debords=db, cas=[("G", G, [q(g_, 0, L)]), ("Q", Q, [q(q_, 0, L)]), ("W", "vent", [q(w, 0, L)])])
+        vus.append(round(MO.verifier(b)["statique"]["fleche"]["rapport"], 1))
+    chk("flèche au bout d'un débord sous Q et le vent : L/449,4 et L/206,5 (avant : L/468,4 et L/213,6)", vus == [449.4, 206.5], vus)
+    for _ in range(14):
+        tr, db = [round(rnd.uniform(3.0, 7.0), 1) for _k in range(rnd.choice((1, 1, 2, 3)))], (rnd.choice((0.0, 1.8)), round(rnd.uniform(1.0, 3.0), 1))
+        L = round(sum(tr) + sum(db), 6)
+        nat = rnd.choice(("vent", "neige"))
+        b = chargee(travees=tr, debords=db, cas=[("G", G, [q(round(rnd.uniform(0.5, 5.0), 1), 0, L)]), ("Q", Q, [q(round(rnd.uniform(3.0, 15.0), 1), 0, L)]),
+                                                 ("S", nat, [q(round(rnd.uniform(2.0, 18.0), 1) * (rnd.choice((1, -1)) if nat == "vent" else 1), 0, L)])])
+        x, y = (MO.verifier(b_)["statique"]["fleche"]["rapport"] for b_ in (b, _un_cas_par_travee(b)))
+        if not proche(x, y, 1e-7):
+            faux.append((tr, db, nat, x, y))
+    chk("14 barres à débord au hasard, Q avec un vent ou une neige : la flèche de Q d'un bloc est celle de Q en un cas par travée (toutes les dispositions)", not faux, faux[:4])
+
     ecarts = []
     for b in barres:
         moities = [dict(c, charges=[dict(ch, v=ch["v"] / 2.0) for ch in c["charges"] for _ in range(2)]) for c in b["cas"]]
@@ -423,13 +442,33 @@ def _sur_appui(d, v=1000.0, profil="HEA 700", ss=100.0, ss_appui=300.0, travees=
     return chargee(profil=profil, travees=travees, cas=[("G", G, [P(v, round(x + d, 3), ss=ss, **k)])], maintiens=[(round(x + d, 3), "complet")], ss=ss_appui, c=0.0)
 
 
+PRS_MINCE = {"b1": 300.0, "t1": 12.0, "hw": 600.0, "tw": 8.0, "b2": 300.0, "t2": 12.0, "a": 5.0, "bords": "oxycoupes", "nom": None}
+
+
+def _sur_prs(xs, v, ss_appui, ss=50.0):
+    """PRS 300×12 / 600×8 S235, 4 + 4 m : des forces ``v`` (kN, G) posées en ``xs`` (m) sur la semelle haute, tenue au droit de chacune."""
+    return chargee(travees=(4.0, 4.0), cas=[("G", G, [P(v, x, ss=ss) for x in xs])], maintiens=[(x, "complet") for x in xs], ss=ss_appui, c=0.0, prs=dict(PRS_MINCE))
+
+
+def _F_Rd(kF, ss, hw, tw, b, tf, fy, fyw):
+    """F_Rd (kN) de l'âme sous une force, EN 1993-1-5 § 6.2 à 6.5 (k_F : 6 au type (a), 3,5 au type (b) ; m₂ = 0,02·(h_w/t_f)²), écrite ici à
+    part du moteur ; ``fy`` : la f_y de calcul de la section, ``fyw`` : celle de l'âme, dans λ̄_F."""
+    ly = ss + 2 * tf * (1 + math.sqrt(b / tw + 0.02 * (hw / tf) ** 2))
+    return fy * min(1.0, 0.5 / math.sqrt(ly * tw * fyw / (0.9 * kF * E_ * tw ** 3 / hw))) * ly * tw / 1e3
+
+
 def charge_deplacee():
     """BARR-15, EN 1993-1-5 § 6.1(2) et figure 6.1 : une charge posée au-dessus d'un appui traverse l'âme, type (b), k_F = 3,5,
     sur la plus courte des deux longueurs chargées ; quelques centimètres n'y changent rien. HEA 700 S235, P = 1 000 kN (G) sur
     100 mm, appui sur 300 mm, F_Ed = 1 350 kN :
       F_cr = 0,9·3,5·210 000·14,5³/636 = 3 171 kN ; m₁ = 300/14,5 = 20,69 ; m₂ = 0,02·(636/27)² = 11,10 ;
       l_y = 100 + 54·(1 + √31,79) = 458,5 mm ; λ̄_F = √(458,5·14,5·235/3 171 000) = 0,702 ; χ_F = 0,5/0,702 = 0,712 ;
-      F_Rd = 225·0,712·458,5·14,5 = 1 065 kN → 126,7 % : un raidisseur est dû, de 0 à (100 + 300)/2 = 200 mm de l'axe."""
+      F_Rd = 225·0,712·458,5·14,5 = 1 065 kN → 126,7 % : un raidisseur est dû, de 0 à (100 + 300)/2 = 200 mm de l'axe.
+    Relecture du 24/12/2026. (1) Une charge qui ne couvre pas l'axe de l'appui garde son lieu, type (a) : PRS 300×12 / 600×8, 325 kN (438,8
+      à l'ELU, s_s 50) à 170 mm de l'axe d'un appui de 300 mm : F_cr = 0,9·6·210 000·8³/600 = 967,7 kN ; l_y = 50 + 24·(1 + √(37,5 + 50)) =
+      298,5 mm ; λ̄_F = 0,762 ; F_Rd = 235·0,657·298,5·8 = 368,5 kN → 119,1 % : un raidisseur sous ELLE — celui de l'axe ne la tient pas.
+      (2) Une longueur non saisie n'exclut pas que la charge porte sur l'appui : HEA 700, 700 kN (945 à l'ELU), à la borne s_s = 0, l_y = 358,5 mm,
+      F_Rd = 225·0,806·358,5·14,5 = 942 kN → 100,3 % : « s_s à saisir » à 0, 1 et 50 mm de l'axe, comme sur l'axe."""
     s = SE.du_catalogue("HEA 700")
     hw = s["h"] - 2 * s["tf"]
     Fcr = 0.9 * 3.5 * E_ * s["tw"] ** 3 / hw
@@ -443,8 +482,9 @@ def charge_deplacee():
     chk("HEA 700, 1 000 kN sur l'appui B : type (b), 126,7 % sans raidisseur, à la main comme au moteur",
         proche(1350e3 / FRd, 1.267, 1e-3) and proche(vus[0.0][4], 1350e3 / FRd, 1e-9) and vus[0.0][:2] == ("raidisseur", "b"), (1350e3 / FRd, vus[0.0]))
     pres = [vus[d] for d in vus if abs(d) < 0.2]
-    chk("de 0 à 199 mm de l'axe, des deux côtés : la même décision et le même taux (avant : dès 1 mm, âme « ok » 96,8 %, sans raidisseur)",
-        all(v[:4] == vus[0.0][:4] and proche(v[4], vus[0.0][4], 1e-2) and not v[5] for v in pres), pres)
+    chk("de 0 à 199 mm de l'axe, des deux côtés : la même décision et le même taux, à 1 % près — l'appui et son raidisseur portent sa réaction, 1 345,1 kN à "
+        "199 mm (avant : dès 1 mm, âme « ok » 96,8 %, sans raidisseur)",
+        all(v[:2] == vus[0.0][:2] and v[3] == vus[0.0][3] and all(proche(v[i], vus[0.0][i], 1e-2) for i in (2, 4)) and not v[5] for v in pres), pres)
     chk("à 250 mm (les longueurs ne se recouvrent plus) : type (a), et la ligne « proche de l'appui B » ; à 700 mm (> h_w = 636), plus rien",
         vus[0.25][0] == "aucun" and vus[0.25][5] == ["Charge à 4,25 m, proche de l'appui B : choisir le type b ou prévoir un raidisseur."] and vus[0.7][5] == [], (vus[0.25], vus[0.7]))
     r = MO.verifier(_sur_appui(0.0, travees=(3.95, 4.0)))
@@ -464,6 +504,55 @@ def charge_deplacee():
                 if a["ame"]["statut"] != b["ame"]["statut"] or [x[:4] + x[5:] for x in La] != [x[:4] + x[5:] for x in Lb] or not proche(La[0][4], Lb[0][4], 0.02 if d == 0.02 else 1e-3):
                     faux.append((profil, v, d, La, Lb, a["ame"]["statut"], b["ame"]["statut"]))
     chk(f"{n} charges déplacées de 1 et 20 mm sur un appui (six profilés, trois charges) : pour l'âme, la même décision, le même verdict, le même taux", not faux, faux[:3])
+
+
+    # ---- (relecture) la charge posée sur l'appui sans en couvrir l'axe
+    def tenues(r, x, ss_):
+        """Un raidisseur (dû ou à décider) se trouve-t-il sous la charge en x, dans sa longueur ?"""
+        return any(L["decision"] != "aucun" and abs(L["x"] - x) <= ss_ / 2e3 + 1e-6 for L in r["ame"]["lieux"])
+    Fa, vus = _F_Rd(6.0, 50.0, 600.0, 8.0, 300.0, 12.0, 235.0, 235.0), {}
+    for x, ss_a in ((4.17, 300.0), (3.83, 300.0), (4.27, 500.0)):
+        r = MO.verifier(_sur_prs((x,), 325.0, ss_a))
+        vus[x] = {L["genre"]: (L["type"], L["decision"], L["sans"]["eta2"]) for L in r["ame"]["lieux"] if L["F_Ed"] > 100.0}
+    chk("PRS 600×8, 325 kN à 170 et 270 mm de l'axe d'un appui de 300 et 500 mm : 438,8 / 368,5 kN = 119,1 %, un raidisseur sous la charge, et la force "
+        "transmise vérifiée à l'appui (avant : âme « ok », un seul raidisseur, sur l'axe de l'appui)", proche(438.75 / Fa, 1.1907, 1e-4)
+        and all(v["charge"][:2] == ("a", "raidisseur") and proche(v["charge"][2], 438.75 / Fa, 1e-9) and v["appui"][:2] == ("b", "raidisseur") for v in vus.values()), vus)
+    faux, n, rnd = [], 0, random.Random(15)
+    for _ in range(40):
+        p, v, ss_, ss_a, d = rnd.choice(("IPE 300", "IPE 500", "HEA 300", "HEB 200", "PRS")), rnd.uniform(0.7, 1.6), rnd.choice((40.0, 100.0)), rnd.choice((100.0, 300.0)), rnd.uniform(-0.25, 0.25)
+        s_ = SE.du_catalogue(p) if p != "PRS" else {"h": 624.0, "tw": 8.0, "b": 300.0, "tf": 12.0}
+        F = _F_Rd(6.0, ss_, s_["h"] - 2 * s_["tf"], s_["tw"], s_["b"], s_["tf"], 235.0, 235.0)
+        x = round(4.0 + d, 3)
+        r = MO.verifier(_sur_prs((x,), v * F / 1.35, ss_a, ss_) if p == "PRS" else _sur_appui(d, v * F / 1.35, p, ss_, ss_a))
+        n += v > 1.02
+        if v > 1.02 and not tenues(r, x, ss_):          # (à 2 % près : m₂ = 0 donne une F_Rd un peu plus petite quand λ̄_F est voisin de 0,5)
+            faux.append((p, v, ss_, ss_a, x, _lieux(r)))
+    chk(f"40 charges au hasard autour d'un appui, {n} au-delà de leur F_Rd seules : chacune a un raidisseur sous elle, dans sa longueur d'appui", n > 15 and not faux, faux[:3])
+    # ---- (relecture) les longueurs non saisies
+    F0 = _F_Rd(3.5, 0.0, hw, s["tw"], s["b"], s["tf"], 225.0, 235.0)
+    vus = {(d, a_, b_): (lambda r: (r["ame"]["statut"], next(L["raison"] for L in r["ame"]["lieux"] if L["nom"] == "Appui B")))(MO.verifier(_sur_appui(d, 700.0, ss=a_, ss_appui=b_)))
+           for d in (0.0, 0.001, 0.05, -0.05) for a_, b_ in ((None, None), (100.0, None), (None, 300.0))}
+    pres = [MO.verifier(_sur_appui(d, 593.0, ss=None, ss_appui=None))["ame"]["statut"] for d in (0.0, 0.001, 0.05)]
+    chk("HEA 700, 700 kN, une longueur d'appui non saisie : 945 / 942 kN = 100,3 % à la borne, « s_s à saisir », à 0, 1 et 50 mm de l'axe (avant, dès 1 mm : « ok », sans raidisseur)",
+        proche(945.0 / F0, 1.003, 1e-3) and all(v[0] == "bloque" and v[1].startswith("Décision impossible : s_s") for v in vus.values()), vus)
+    chk("… même quand la force transmise passe (593 kN, 85 %) : à la borne, le critère 6.2.1(5) ne passe pas, à 1 et 50 mm comme sur l'axe", pres == ["bloque"] * 3, pres)
+    chk("… et quand c'est celle de la charge, la ligne de l'appui le dit", vus[0.001, None, 300.0][1] == "Décision impossible : s_s de la charge voisine à saisir."
+        and vus[0.001, None, None][1] == "Décision impossible : s_s à saisir.", vus)
+    faux, n = [], 0
+    for _ in range(24):
+        p, v, d, manque = rnd.choice(("IPE 300", "HEA 300", "HEA 700")), rnd.uniform(0.5, 1.1), rnd.choice((0.001, 0.05, 0.15, 0.3, 0.6)), rnd.choice(("charge", "appui", "les deux"))
+        s_ = SE.du_catalogue(p)
+        v *= _F_Rd(3.5, 0.0, s_["h"] - 2 * s_["tf"], s_["tw"], s_["b"], s_["tf"], 225.0, 235.0) / 1.35
+
+        def barre(x_, p=p, v=v, d=d, manque=manque):
+            return MO.verifier(_sur_appui(d, v, p, 100.0 if manque == "appui" else x_, 200.0 if manque == "charge" else x_))["ame"]
+        if barre(None)["statut"] == "ok":
+            n += 1
+            faux += [(p, v, d, manque, x_) for x_ in (0.0, 60.0, 200.0, s_["h"] - 2 * s_["tf"]) if any(L["decision"] != "aucun" for L in barre(x_)["lieux"])]
+    chk(f"une longueur non saisie n'est jamais plus favorable qu'une valeur saisie : {n} barres « ok » sans elle le restent pour s_s = 0, 60, 200 mm et h_w", n > 5 and not faux, faux[:4])
+    # ---- (relecture) un maintien sous la longueur chargée tient la semelle
+    vus = [_lieux(MO.verifier(chargee(cas=[("G", G, [P(30.0, x, ss=100.0)])], maintiens=[(3.0, "complet")])))[1][2] for x in (3.0, 3.001, 3.049, 3.051)]
+    chk("IPE 300, 30 kN sur 100 mm, un maintien complet à 3,00 m : à 0, 1 et 49 mm de la charge il la tient ; à 51 mm, hors de sa longueur, non", vus == ["aucun"] * 3 + ["impossible"], vus)
 
 
 # ================================================================== la méthode ELS avec C selon la norme
@@ -601,14 +690,23 @@ def forces_rapprochees():
     """BARR-08, EN 1993-1-5 § 6.3(2) : deux forces d'une même semelle dont les longueurs chargées se recouvrent se vérifient aussi
     ensemble. HEA 700, 4 + 4 m, 2 × 640 kN (864 à l'ELU, s_s 50) à 0,12 m de part et d'autre de l'appui B : l_y = 344 mm pour 240 mm
     d'écart ; ensemble, sur 240 mm : 1 728/1 588 kN = 108,8 % au type (a), 142,5 % au type (b). L'appui, qui charge l'autre
-    semelle, ne les sépare pas."""
+    semelle, ne les sépare pas. L'écart se mesure de force à force, jamais depuis l'axe d'un appui (relecture du 24/12/2026) : PRS
+    300×12 / 600×8, 2 × 195 kN à 200 mm l'une de l'autre, la première sur la longueur d'un appui de 300 mm : ensemble, sur 250 mm, 526,5 /
+    476,2 kN = 110,6 % ; l_y = 298,5 mm > 200."""
     def deux(d, ss_appui, x=4.0):
         cs = [round(x - d, 3), round(x + d, 3)]
         return MO.verifier(chargee("HEA 700", (4.0, 4.0), [("G", G, [P(640.0, a, ss=50.0) for a in cs])], maintiens=[(a, "complet") for a in cs], ss=ss_appui, c=0.0))
     r = deux(0.12, 600.0)
     B = next(L for L in r["ame"]["lieux"] if L["nom"] == "Appui B")
-    chk("appui de 600 mm : les deux charges sont au droit de l'appui, un raidisseur est dû sous leur somme (avant : âme « ok » 85,6 %, sans un mot)",
-        B["decision"] == "raidisseur" and proche(B["F_Ed"], 2 * 864.0, 1e-3) and B["sans"]["eta2"] > 1.425, (B["decision"], B["F_Ed"], B["sans"]))
+    RB = 2 * 864.0 * (0.97 + 3.88 * (16.0 - 3.88 ** 2) / 128.0)           # la réaction de l'appui du milieu, par les formules fermées : 1 725,7 kN
+    chk("appui de 600 mm : les deux charges sont au droit de l'appui, un raidisseur est dû sous leur somme, 1 725,7 kN (avant : âme « ok » 85,6 %, sans un mot)",
+        B["decision"] == "raidisseur" and proche(B["F_Ed"], RB, 1e-9) and B["sans"]["eta2"] > 1.425, (B["decision"], B["F_Ed"], RB, B["sans"]))
+    chk("… et leurs forces, sur la même semelle, restent « à vérifier ensemble »", verif(r, "A-GR", "ame") is not None)
+    vus = {xs: (lambda r_: (r_["ame"]["statut"], verif(r_, "A-GR", "ame") is not None))(MO.verifier(_sur_prs(xs, 195.0, 300.0)))
+           for xs in ((4.17, 4.37), (4.18, 4.38), (3.83, 3.63), (4.02, 4.31), (4.02, 4.33))}
+    chk("PRS 600×8, 2 × 195 kN, la première sur la longueur de l'appui : 526,5 / 476,2 kN = 110,6 % ensemble, « à vérifier ensemble » comme 10 mm plus loin (avant : "
+        "« ok ») ; à 20 mm de l'axe, l'écart part de la charge (290 mm < l_y, 310 mm : rien)", proche(526.5 / _F_Rd(6.0, 250.0, 600.0, 8.0, 300.0, 12.0, 235.0, 235.0), 1.1057, 1e-4)
+        and all(vus[xs] == ("non_couvert", True) for xs in ((4.17, 4.37), (4.18, 4.38), (3.83, 3.63), (4.02, 4.31))) and vus[4.02, 4.33] == ("ok", False), vus)
     gr = [verif(deux(0.12, 100.0, x), "A-GR", "ame") for x in (4.0, 2.0)]
     chk("appui de 100 mm : « à vérifier ensemble » (A-GR, non couvert), comme les mêmes charges en travée", all(v is not None and v["statut"] == "non_couvert" for v in gr), gr)
     chk("à 0,30 m de part et d'autre (600 mm d'écart, au-delà de l_y) : rien", verif(deux(0.30, 100.0), "A-GR", "ame") is None)
@@ -629,7 +727,9 @@ def charge_courte():
         ("Charge à 1,50 m", "charge", "raidisseur", "a") in [x[:4] for x in _lieux(p)] and proche(verif(p, "A-L01-R", "ame")["taux"], 0.877, 1e-3)
         and all([x[:4] + x[5:] for x in v] == [x[:4] + x[5:] for x in _lieux(p)] and all(proche(a[4], b[4], 1e-3) for a, b in zip(v, _lieux(p))) for v in vus.values()), (_lieux(p), vus))
     t = une([{"type": "tri", "v": 5800.0, "a": 1.5 - 0.2 / 3.0, "b": 1.5 + 0.1 / 3.0, "sens": "croissante"}])
-    chk("triangulaire sur 0,10 m : une force à son centre de gravité (aux deux tiers), la même décision", [x[:4] for x in _lieux(t)] == [x[:4] for x in _lieux(p)], _lieux(t))
+    d = une([{"type": "tri", "v": 5800.0, "a": 1.5 - 0.1 / 3.0, "b": 1.5 + 0.2 / 3.0, "sens": "decroissante"}])
+    chk("triangulaire sur 0,10 m, croissante ou décroissante : une force à son centre de gravité (aux deux tiers, au tiers), la même décision au même endroit",
+        [x[:4] for x in _lieux(t)] == [x[:4] for x in _lieux(d)] == [x[:4] for x in _lieux(p)], (_lieux(t), _lieux(d)))
     hw = 262.0
     r = [len([x for x in _lieux(une([q(290.0 / L, 1.5 - L / 2, 1.5 + L / 2)])) if x[1] == "charge"]) for L in ((hw - 1) / 1e3, (hw + 1) / 1e3)]
     chk("le seuil : plus courte que h_w = 262 mm, une force ; plus longue, une charge répartie", r == [1, 0], r)
