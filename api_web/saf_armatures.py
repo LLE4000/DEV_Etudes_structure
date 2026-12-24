@@ -143,6 +143,13 @@ def ligne_tranchant(t: Dict, bande: float) -> Tuple[str, Optional[float], str, s
     return txt, t["taux"], C.niveau(t["taux"]), ""
 
 
+def lits(el: Dict, res: Dict) -> str:
+    """« Lits : x contre l'enrobage (5 cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm » : d'où vient d — la fenêtre de calcul et la
+    page « Principe d'armatures » de la note (audit du 24/12/2026, CROI-13 : l'enrobage saisi n'y était pas)."""
+    return (f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, "
+            f"arrondi {C.nb(res['arrondi'])}{N}cm")
+
+
 def bandes_coupees(bandes: Sequence[Dict]) -> str:
     """« BX1 coupée par le contour : BX1-P1 et BX1-P2, un morceau par pied » ; "" quand aucune ne l'est (la fenêtre de calcul, la note)."""
     par = {}
@@ -294,7 +301,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                        "limite": "", "taux": C.pct(taux) if taux is not None else None, "niveau": niv if t["etat"] != "nok" else "r",
                        "etat_txt": mot})
     hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
-            f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
+            lits(el, res),
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
             *([f"Bande {bandes_coupees(ef['bandes'])}"] if bandes_coupees(ef["bandes"]) else []),
             f"V à d : lu à {lecture_v(ef)}" + (f" · béton sous la bande : {beton_txt(ef)}" if beton_txt(ef) else ""),

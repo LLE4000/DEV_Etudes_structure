@@ -908,7 +908,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
     items.append(("tab", cols, lignes) if lignes else ("pr", "Aucun renfort : les treillis suffisent partout."))
     verifs.append({"titre": "Renforts", "items": items, "verdicts": []})
     res = fer["res"]
-    items, verdicts = [], []
+    items, verdicts = [("pr", f"{SA.lits(el, res)}.")], []
     for cle in ("inf_x", "inf_y", "sup_x", "sup_y"):
         f_, s_ = cle.split("_")
         items.append(_v(f"Treillis {FACES[f_]} {s_} {SA.un_treillis(el['armatures'][f_][s_]).replace(C.NBSP, ' ')}",

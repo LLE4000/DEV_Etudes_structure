@@ -539,7 +539,8 @@ Un second audit indépendant a recalculé le module depuis la norme ; un autre a
 calculs à lui : une plaque mince (élément de Bogner-Fox-Schmit) et une plaque ÉPAISSE (Reissner-Mindlin, où V est calculé
 directement). Ce qui est corrigé est figé par `tests/test_audit2_saf.py`, une section par identifiant. **Les notes déjà faites
 sont à recalculer quand elles ont : une platine à 45° sans plot (16 des 19 châssis à platine connue), un pied à moins de h d'un
-bord de la dalle, un contour à bords obliques, des plots coulés en place.**
+bord de la dalle, une bande qui déborde de la dalle, un contour à bords obliques ou à encoche, des plots (coulés en place, ou mal
+posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol faite pour une autre semelle, une dalle qui se soulève.**
 
 **L'effort tranchant (GRUE-11, 16, 12 et 07)**
 
@@ -677,3 +678,10 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   renversement. Ce qui renverse une grue, c'est un pied qui s'arrache sous les charges majorées, et ces réactions-là ne sont pas saisies.
 - *Resté ouvert* : un seuil sur l'excentricité (EN 1997-1 § 6.5.4 : précautions au-delà du tiers de la largeur) ou sur la surface
   décollée, à calculer alors sans C2 (§ 12, choix 3).
+
+**L'enrobage saisi, dans la note (CROI-13)**
+
+- L'enrobage fixe la hauteur utile et change les armatures (5 cm : m_Rd = 97,3 kN·m/m, treillis suffisant ; 9 cm : 88,2, deux renforts), et
+  la note ne l'écrivait nulle part. La page « Principe d'armatures » l'écrit devant d, par la phrase de la fenêtre de calcul
+  (`saf_armatures.lits`, une seule source) : « Lits : x contre l'enrobage (9 cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm. »
+- Le contrôle change 25 saisies qui entrent dans le calcul et les cherche une à une dans la note : c'était la seule absente.

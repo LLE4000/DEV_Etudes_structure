@@ -795,7 +795,35 @@ def grue_14():
     chk(f"20 000 tirages, coefficients de 0,9 à 1,5 : e ÷ (L/2) = {pire:.3f} au plus, jamais au-delà du pied", pire <= 0.95 + 1e-9, pire)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13, "GRUE-14": grue_14}
+# ------------------------------------------------------------------ CROI-13 : l'enrobage dans la note
+def croi_13():
+    """L'enrobage saisi change la hauteur utile et les armatures : la note l'écrit à côté de d.
+
+    À la main, h = 50 cm, enrobage 9 cm, Ø12 : d_x = 50 − 9 − 1 (jeu) − 0,6 = 39,4, arrondi au demi-cm inférieur 39,0 cm ; d_y = 50 − 9 − 1 − 1,2 − 0,6 = 38,2 → 38,0 ;
+    m_Rd = 754 mm²/m × 333,3 × 0,9 × 390 = 88,2 kN·m/m. À 5 cm : 43,0 et 42,0 cm, 97,3 kN·m/m."""
+    for c, dx, dy, mrd in ((5, 43.0, 42.0, 97.3), (9, 39.0, 38.0, 88.2)):
+        e = etat((350,) * 4, [(["limite"], "2"), (["armatures", "enrobage"], str(c))])
+        s, el, calc, ef, fer = lu(e)
+        phrase = f"Lits : x contre l'enrobage ({c} cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm"
+        note = note_textes(e)
+        chk(f"enrobage {c} cm : la phrase de l'écran dans la note (le mot n'y était pas), devant d = {C.fr(dx, 1)} et {C.fr(dy, 1)} cm et m_Rd = {C.fr(mrd, 1)} kN·m/m",
+            phrase in txt(s["volets"]) and phrase + "." in note and note.index(phrase) < note.index(f"d = {C.fr(dx, 1)} cm · As") < note.index(f"d = {C.fr(dy, 1)} cm · As")
+            and round(fer["res"]["mRd"]["inf_x"], 1) == mrd, (note[note.find("Contrôles du moteur"):][:400], fer["res"]["mRd"]))
+    # la relation générale : toute saisie qui entre dans le calcul se lit dans la note, telle que saisie
+    saisies = [(["dalle", "Lx"], "8,37", "8,37 ×"), (["dalle", "Ly"], "8,43", "× 8,43"), (["dalle", "h"], "0,57", "× 0,57 m"), (["dalle", "beton"], "C35/45", "C35/45"), (["limite"], "1,37", "1,37 kg/cm²"),
+               (["sol", "k", "0", "k"], "3,7", "3,7 ;"), (["grue", "a"], "5,91", "5,91 ×"), (["grue", "b"], "6,07", "× 6,07"), (["grue", "ex"], "0,11", "0,11 ;"), (["grue", "ey"], "-0,13", "; −0,13"),
+               (["grue", "beta"], "3", "3 °"), (["grue", "dmin"], "0,17", "0,17 m"), (["grue", "rect", "a"], "0,62", "0,62 ×"), (["grue", "rect", "b"], "0,58", "× 0,58"),
+               (["grue", "plots", "type"], "prefabrique", "Préfabriqués"), (["grue", "plots", "a"], "1,53", "1,53 ×"), (["grue", "plots", "b"], "1,47", "× 1,47"), (["grue", "plots", "h"], "0,43", "× 0,43"),
+               (["options", "maille"], "0,19", "maille 0,19 m"), (["options", "c2x"], "0,13", "× 0,13"), (["options", "c2y"], "0,23", "k × 0,23"), (["armatures", "enrobage"], "4,7", "(4,7 cm)"),
+               (["armatures", "ancrage"], "43", "43 Ø"), (["bandes", "largeur"], "1.0", "chaque bande (1,00 m"), (["reactions", "0", "P", "2"], "457", "457")]
+    avant, apres = note_textes(etat((350, 440, 440, 350))), note_textes(etat((350, 440, 440, 350), [(c, v) for c, v, _ in saisies]))
+    absentes = [("/".join(c), v, t) for c, v, t in saisies if t.lower() not in apres.lower()]
+    deja = [t for _, _, t in saisies if t in avant]
+    V.vider_cache()
+    chk(f"{len(saisies)} saisies qui entrent dans le calcul, toutes changées : chacune se lit dans la note, et aucune n'y était avant", not absentes and not deja, (absentes, deja))
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13, "GRUE-14": grue_14, "CROI-13": croi_13}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -840,6 +868,7 @@ MUTATIONS = [
     ("GRUE-13", "saf/fondation_grue/armatures.py", '    absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]', "    absentes = []", "une bande absente, passée sous silence"),
     ("GRUE-13", "api_web/saf_armatures.py", "        g = groupe_bandes(fer, ef, sens)\n        if g is None:\n            continue\n", "        g = groupe_bandes(fer, ef, sens)\n", "une direction sans bande : l'écran plante"),
     ("GRUE-14", "api_web/saf_resultat.py", '                "la stabilité sous charges majorées (un pied qui s\'arrache)", "la torsion",\n', '                "la torsion",\n', "la stabilité sous charges majorées oubliée"),
+    ("CROI-13", "api_web/note_saf.py", '    items, verdicts = [("pr", f"{SA.lits(el, res)}.")], []', "    items, verdicts = [], []", "la note sans l'enrobage saisi"),
 ]
 
 
