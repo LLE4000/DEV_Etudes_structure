@@ -53,11 +53,11 @@ SECTIONS: List[Dict] = [
     {"titre": "Répartiteurs : plateaux et filières",
      "paragraphes": [
          "Plateau : la charge se diffuse sur l'aire efficace (a + 2c)·(b + 2c), avec la bande plastique "
-         "c = t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γ_Q·P / aire, itérée "
+         "c\u00a0=\u00a0t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γ_Q·P / aire, itérée "
          "jusqu'à cohérence et plafonnée par le bord du plateau ; une plaque déclarée rigide par son fournisseur "
          "compte entière, sa pression de service est comparée à la valeur publiée.",
          "Filière en travers des éléments : poutre d'Euler libre sur un ressort par élément croisé, de raideur "
-         "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
+         "k\u00a0=\u00a03·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
          "ponctuelle) ; les réactions des ressorts sont les charges des éléments ; la filière est vérifiée en "
          "flexion à l'ELU, γ_Q·M_max ≤ W_el·f_y/γ_M0 ; un ressort qui tire (élément soulevé) est signalé, le "
          "modèle linéaire n'étant plus exact. Filière dans le sens porteur : charge linéaire uniforme sous "

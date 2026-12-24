@@ -547,7 +547,7 @@ def sans_pourcentage(t: str) -> str:
 
 
 def _f(x) -> str:
-    return F(x, 1) if x is not None else "—"
+    return EC.milliers(F(x, 1)) if x is not None else "—"
 
 
 def chapitre_lieux(a: Dict, sans: bool) -> Optional[Bloc]:
@@ -649,7 +649,7 @@ def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
         if D_.get("cas") == "calcule" and info:
             taux = "" if sans else f", {pct_vu(info.get('taux'), (info.get('taux') or 0) <= 1)}"
             out.append(f"Déversement {propre(info['methode'], NORMES['ec3'])}, en information : "
-                       f"Mb,Rd = {F(info['M_b_Rd'] / 1e6, 1)} kN·m{taux}")
+                       f"Mb,Rd = {EC.milliers(F(info['M_b_Rd'] / 1e6, 1))} kN·m{taux}")
     return out
 
 

@@ -859,6 +859,28 @@ def a_point(t):
 points = [t for r in CAS_FORMULES + [M.verifier(poutre(standard=False, b=62.5, h=187.5))] for t in textes(r) if a_point(t)]
 chk("aucun nombre « à point » dans les textes du moteur (avertissements, hypothèses, origines, énoncés, désignation « 62,5 × 187,5 ») : virgule décimale partout",
     not points and M.verifier(poutre(standard=False, b=62.5, h=187.5))["geometrie"]["designation"] == "62,5 × 187,5", points[:3])
+
+
+# (lot DH, étape 5 — décision du bureau du 23/12/2026 : une saisie se relit telle que tapée, un nombre d'au moins quatre
+#  chiffres avec ses milliers) les longueurs qu'un message, une hypothèse ou l'origine de k_c,90 redit
+SAISIES_DITES = (
+    (dict(systeme=True, charges__mode="surfacique", charges__entraxe=0.625), "avec un entraxe de 0,625 m :"),           # « 0,62 m »
+    (dict(appui__debord=37.5), "Débord de 37,5 mm au-delà"),                                                           # « 38 mm »
+    (dict(appui__debord=1250.0), "Débord de 1\u202f250 mm au-delà"),
+    (dict(contre_fleche=22.25), "La contre-flèche (22,25 mm) dépasse"),                                                # « 22,2 mm »
+    (dict(classe="GL24h", section="120x400", L=8.0, appui__a=412.5), "la longueur d'appui a = 412,5 mm dépasse 400 mm"),   # « 412 mm »
+    (dict(section="100x300", L=0.65, appui__a=62.5), "l_1 = L − a = 587,5 mm est inférieure à 2·h = 600 mm"),
+    (dict(classe="GL24h", section="140x560", L=8.0, appui__a=160.0), "l_1 ≥ 2·h = 1\u202f120 mm, a ≤ 400 mm"))
+
+
+def saisies_mal_dites(mod):
+    """Les phrases de ``SAISIES_DITES`` que ``mod`` n'écrit pas telles quelles."""
+    return [att for k, att in SAISIES_DITES if not any(att in t for t in textes(mod.verifier(poutre(**k))))]
+
+
+chk(f"une longueur tapée (entraxe, débord, contre-flèche, appui) se relit telle quelle dans les {len(SAISIES_DITES)} phrases qui la redisent, 2·h et L − a "
+    "exactement, les milliers à l'espace fine (« 0,625 m », jamais « 0,62 m »)", not saisies_mal_dites(M), saisies_mal_dites(M))
+
 chk("ce qui n'est pas couvert est rendu (charges concentrées, porte-à-faux, entailles, vibrations, flexion déviée, feu, perçages, bois humide)",
     len(R0["non_couvert"]) == 8 and all(any(m in t for t in R0["non_couvert"]) for m in ("concentrées", "porte-à-faux", "entailles", "vibrations", "déviée",
                                                                                          "feu", "perçages", "humide")), R0["non_couvert"])
@@ -1222,6 +1244,7 @@ def rejets(mods):
             out.append("avertissement k_c,90")
         if any(a_point(t) for t in textes(mod.verifier(poutre(charges__poids_propre=False, standard=False, b=62.5, h=187.5)))):
             out.append("texte à point décimal")
+        out += [f"saisie mal dite : {x}" for x in saisies_mal_dites(mod)[:2]]
     except AssertionError:
         raise
     except Exception as err:  # noqa: BLE001 — un mutant qui casse est rejeté
@@ -1292,6 +1315,9 @@ MUTATIONS = (
     ("le texte d'une formule faux (M_d écrit p·L²/10, calculé juste)", [("moteur", '_fx("M_d", "M_d", "{p_d} × {L}² / 8"', '_fx("M_d", "M_d", "{p_d} × {L}² / 10"')]),
     ("un terme faux dans une formule (W à la place de I dans la flèche)", [("moteur", '_t("I", x["I"], "mm⁴")], w_m, "mm"),', '_t("I", x["W"], "mm⁴")], w_m, "mm"),')]),
     ("un nombre à point décimal dans un avertissement", [("moteur", 'f"Poids propre non compté ({_n(x[\'g_pp\'], 3)} kN/m)', 'f"Poids propre non compté ({x[\'g_pp\']:.3f} kN/m)')]),
+    ("l'entraxe tapé 0,625 m redit à deux décimales", [("moteur", "un entraxe de {_saisie(ch['entraxe'], 2)} m", "un entraxe de {_n(ch['entraxe'], 2)} m")]),
+    ("le débord tapé 37,5 mm redit au millimètre", [("moteur", "Débord de {_saisie(x['debord'])} mm", "Débord de {_n(x['debord'], 0)} mm")]),
+    ("les milliers d'une longueur collés", [("moteur", "    return FINE.join([ent] + tranches)", "    return \"\".join([ent] + tranches)")]),
 )
 TEMOIN = ("témoin : un commentaire changé", [("moteur", "# les charges (kN/m = N/mm)", "# les charges (kN/m = N/mm), témoin")])
 survivants, n_rejets = [], []
@@ -1306,7 +1332,7 @@ for nom, muts in MUTATIONS:
         survivants.append(nom)
 chk(f"{len(MUTATIONS)} mutations volontaires (k_cr, k_mod de la mauvaise durée × 2, G seule oubliée, poids propre × 2, 5/384, flèche × 1 000, effort tranchant, "
     "ψ₂, flèche finale de l'ancien écran, contre-flèche, limite, k_h × 4, γ_M × 2, déversement × 4, M_d, τ, appui × 4, k_c,90 × 3, k_sys × 2, surfacique, tables × 7, "
-    "natures × 2, seuil, gouvernant, sélecteur × 2, refus × 5, défaut, diagrammes × 3, textes de formule × 2, point décimal) : TOUTES rejetées "
+    "natures × 2, seuil, gouvernant, sélecteur × 2, refus × 5, défaut, diagrammes × 3, textes de formule × 2, point décimal, saisies redites × 3) : TOUTES rejetées "
     f"(de {min(n_rejets or [0])} à {max(n_rejets or [0])} reproches chacune)", not survivants, survivants)
 chk("la mutation témoin (un commentaire) n'est rejetée par aucun contrôle : les rejets viennent bien des mutations", not rejets(charger_mutant(TEMOIN[1])),
     rejets(charger_mutant(TEMOIN[1]))[:3])

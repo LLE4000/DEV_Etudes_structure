@@ -157,6 +157,12 @@ from bois.poutre import entree as BE  # noqa: E402
 _ecarts_bois = [t for t in _chaines if BE.signe(t) != EC.signe(t)]
 chk(f"la COPIE NOMMÉE du bois (bois/poutre/entree.signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes",
     not _ecarts_bois, _ecarts_bois[:10])
+# (étape 5, 24/12/2026) … et sa COPIE NOMMÉE de l'écrivain « comme saisi » (une longueur redite par un message : l'entraxe, le débord)
+from bois.poutre import moteur as BMO  # noqa: E402
+_finies = [x for x in _GRILLE_S if x is not None and x == x and abs(x) != float("inf")]
+_ecarts_bs = [(x, nd, BMO._saisie(x, nd), EC.saisie(x, nd)) for x in _finies for nd in (0, 1, 2, 3) if BMO._saisie(x, nd) != EC.saisie(x, nd)]
+chk(f"la COPIE NOMMÉE du bois (bois/poutre/moteur._saisie) écrit les mêmes octets que acier/ecriture.saisie sur {len(_finies)} valeurs × 4 minimums",
+    not _ecarts_bs, _ecarts_bs[:10])
 try:
     BE.normaliser(dict(BE.nouvelle_poutre(), L=-20))
     _msg_bois = ""
