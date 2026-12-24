@@ -10,6 +10,8 @@ from typing import Dict, List
 
 import numpy as np
 
+from rdm import placement as PL
+
 from . import commun as C
 from .dessin_saf import ECH
 
@@ -42,6 +44,10 @@ def _coins(r: Dict):
     if r["sens"] == "x":
         return [(x0, y1), (x1, y1), (x1, y0), (x0, y0)]
     return [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
+
+
+def _aire(cs) -> float:
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(cs, list(cs[1:]) + [cs[0]]))) / 2
 
 
 def zones(v, ef: Dict, fer: Dict, face: str) -> str:
@@ -90,24 +96,35 @@ def couche(v, el: Dict, ef: Dict, fer: Dict, face: str, ident: str, texte, court
 
 
 def reperes(v, fer: Dict, face: str, texte, court: bool = False) -> str:
-    """Les repères des renforts de la face (« R1 · 4 Ø12 » ; la note : « R1 », ceux des bandes), posés au-dessus du plan."""
-    t = v.t
-    out = []
-    for r in fer["renforts"]:
-        if r["face"] != face or (court and r["type"] != "bande"):
-            continue
-        cs = _coins(r)
-        xs, ys = [p[0] for p in cs], [p[1] for p in cs]
-        # (le repère glisse le long de ses barres : au quart gauche pour un renfort en x, au quart haut pour un renfort
-        #  en y — les renforts x et y d'un même pied sont centrés au même point, leurs repères tombaient l'un sur
-        #  l'autre ; revue du 15/11/2026)
-        if r["sens"] == "x":
-            cx, cy = min(xs) + 0.22 * (max(xs) - min(xs)), sum(ys) / 4
-        else:
-            cx, cy = sum(xs) / 4, min(ys) + 0.78 * (max(ys) - min(ys))
-        coul = BANDE_R if r["type"] == "bande" else LOCAL_R
-        out.append(texte(v.X(cx), v.Y(cy) + t * 0.25, f"{r['rep']} · {r['n']} Ø{r['d']}" if r["n"] and not court else r["rep"], t * 0.62, coul, "middle", gras=True))
-    return f'<g class="sf-reperes" pointer-events="none">{"".join(out)}</g>'
+    """Les repères des renforts de la face (« R1 · 4 Ø12 » ; la note : « R1 », ceux des bandes), posés au-dessus du plan, aucun sur un
+    autre (la règle de place libre, ``rdm.placement`` ; lot DH, étape 5 : les six renforts d'un pied écrivaient leurs repères l'un sur
+    l'autre) : au quart de ses barres d'abord, puis le long d'elles, puis au bord de son contour ; les bandes choisissent en premier, puis
+    le plus petit renfort. Trop pour la feuille (le téléphone) : tous s'écrivent « R1 », la fenêtre du principe dit leurs barres."""
+    t, taille = v.t, v.t * 0.62
+    liste = [r for r in fer["renforts"] if r["face"] == face and (not court or r["type"] == "bande")]
+    # le long de ses barres (au quart gauche pour un renfort en x, au quart haut pour un renfort en y — les renforts x et y d'un même pied
+    # sont centrés au même point ; revue du 15/11/2026), puis à ses bords : le plus proche du milieu de la dalle d'abord (les cotes sont dehors)
+    dedans = [(a, b) for b in (0.5, 0.2, 0.8) for a in (0.22, 0.5, 0.78)]
+    bords = [(a, b) for b in (0.5, 0.2, 0.8, 0.0, 1.0, -0.3, 1.3) for a in (0.0, 0.22, 0.5, 0.78, 1.0) if (a, b) not in dedans]
+    tous = [p for r in fer["renforts"] for p in _coins(r)]
+    mx, my = (sum(p[k] for p in tous) / max(len(tous), 1) for k in (0, 1))
+
+    def ecrire(courts: bool):
+        pl, out = PL.Placeur(C.largeur_ecran), {}
+        for r in sorted(liste, key=lambda r: (r["type"] != "bande", _aire(_coins(r)))):
+            cs = _coins(r)
+            x0, x1, y0, y1 = min(p[0] for p in cs), max(p[0] for p in cs), min(p[1] for p in cs), max(p[1] for p in cs)
+            lieux = [[(x0 + a * (x1 - x0), y0 + b * (y1 - y0)) if r["sens"] == "x" else (x0 + b * (x1 - x0), y1 - a * (y1 - y0)) for a, b in ou] for ou in (dedans, bords)]
+            mot = r["rep"] if courts or not r["n"] else f"{r['rep']} · {r['n']} Ø{r['d']}"
+            places = [(v.X(x), v.Y(y) + t * 0.25, "middle") for x, y in lieux[0] + sorted(lieux[1], key=lambda p: math.hypot(p[0] - mx, p[1] - my))]
+            q = pl.placer(mot, taille, places, gras=True)
+            if not q and not courts:
+                return None
+            x, y = (q.x, q.y) if q else places[0][:2]
+            out[r["rep"]] = texte(x, y, mot, taille, BANDE_R if r["type"] == "bande" else LOCAL_R, "middle", gras=True)
+        return out
+    ecrits = (None if court else ecrire(False)) or ecrire(True)
+    return f'<g class="sf-reperes" pointer-events="none">{"".join(ecrits[r["rep"]] for r in liste)}</g>'
 
 
 def legende(v, el: Dict, fer: Dict, face: str, x: float, y: float, texte) -> str:
