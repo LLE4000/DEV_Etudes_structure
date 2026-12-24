@@ -224,6 +224,22 @@ tous = ", ".join(f"cordon {k + 1}" for k in range(40))
 chk("40 cordons semblables : leur espacement et leur réserve s'écrivent une fois, en nommant les quarante", sum("oudure discontinue (" in x for x in fin) == 1
     and any(f"({tous})" in x for x in fin) and any(tous + " : soudure bout à bout discontinue" in x for x in res40) and len(res40) == 2, (fin[-4:], res40))
 
+print("\n=== 5. Le sommaire d'un document de plusieurs cas ===")
+# la phrase la plus longue : une platine d'about, deux jonctions à renfort par tronçons, six efforts
+LONG = cas("C5", {"profil": "HEB 300", "semelles": "extérieur", "jonction_semelles": "partielle", "p_f": 5.0, "renfort_f": 3.0, "jonction_ame": "partielle", "p_w": 3.0, "renfort_w": 3.0,
+                  "troncons_semelles": tr(2, 82.5), "troncons_ame": tr(3, 62.5)}, {"N": 12.5, "Vz": 32.5, "Vy": 2.5, "My": 8.5, "Mz": 1.5, "T": 0.25})
+e = S.nouvel_etat()
+e["cas"] = [dict(LONG, nom="S1"), dict(cas("C2", {}, {"N": 40.0}), nom="S2"), dict(PZ.personnaliser(LONG), nom="S3")]
+e = S.normaliser(e)
+titres = [NC.titre(c, ET.verifier(c)) for c in e["cas"]]
+with pymupdf.open(stream=NT.generer_document(e), filetype="pdf") as d:
+    garde, large = [w for w in d[0].get_text("words")], d[0].rect.width
+    lu = serre(d[0].get_text())
+droite = max(w[2] for w in garde)
+absents = [m for t in titres for m in t.split(" · ") if serre(m.replace("kN·m", "kNm")) not in lu]
+chk(f"trois cas, dont une phrase de {len(titres[0])} signes (platine d'about par tronçons) : au sommaire, chaque titre est écrit en entier et ne dépasse pas la marge droite — avant : coupé par le bord "
+    "de la page", droite <= large - 52 + 0.5 and not absents and NT.derniers_avertissements == [], (droite, large - 52, absents, NT.derniers_avertissements))
+
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

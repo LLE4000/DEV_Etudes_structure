@@ -66,6 +66,19 @@ class Rendu:
     debut: int
 
 
+PLACE_SOMMAIRE = A3L[0] - 2 * 52 - 26            # pt : du titre d'une ligne du sommaire à la marge droite (``ndc_pdf.styles.garde_lignes``)
+
+
+def _au_sommaire(d, S, titre: str) -> Dict[str, str]:
+    """Le titre d'un cas sur sa ligne du sommaire ; la fin d'une phrase plus longue que la ligne passe dessous, coupée entre deux mots de la
+    phrase (24/12/2026 : une platine d'about soudée par tronçons sortait de la page)."""
+    mots = titre.split(" · ")
+    n = len(mots)
+    while n > 1 and d.w(" · ".join(mots[:n]), S.f_h, 11) > PLACE_SOMMAIRE:
+        n -= 1
+    return {"titre": " · ".join(mots[:n]), "sous": " · ".join(mots[n:])}
+
+
 def _brouillon():
     d = Doc(io.BytesIO(), A3L, title="")
     d.new_page(A3L)
@@ -89,13 +102,13 @@ def _document(etat: Dict, liste: List[Dict], infos: Optional[Dict], chemin: Opti
         choix.append((calc, p, n))
     S = Encre()
     garde_meta = dict(meta, bureau=meta["bureau"] + SUFFIXE_BUREAU, titre=TITRE_GARDE)
-    lignes = [dict(titre=NC.titre(calc.cas, calc.res), pages=n.pages) for calc, _p, n in choix]
     # (13/12/2026) le récapitulatif du document, à plusieurs cas seulement (la règle du kit : ``recapitulatif.pages``)
     recap = [TX.ligne_recap(calc.cas, calc.res, SX.sans_taux(meta)) for calc, _p, _n in choix]
     n_recap = RC.pages(len(recap))
     tampon = io.BytesIO()
     d = Doc(tampon, A3L, title=TITRE_NOTE)
     d.new_page(A3L)
+    lignes = [dict(_au_sommaire(d, S, NC.titre(calc.cas, calc.res)), pages=n.pages) for calc, _p, n in choix]
     page = DOC.garde(S, d, garde_meta, lignes, avant=[dict(titre=TITRE_RECAP, pages=n_recap)] if n_recap else None) + 1
     if n_recap:
         d.new_page(A3L)
