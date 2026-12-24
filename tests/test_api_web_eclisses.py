@@ -198,6 +198,31 @@ def controles():
     noms_ = [x["nom"] for x in u_de(e)["combis"]]
     c("3 · ajouter, retirer la deuxième, ajouter deux fois : quatre noms différents (« ELU 1 · gravitaire », « ELU 3 », « ELU 2 », « ELU 4 ») — le numéro "
       "de la ligne donnait deux « ELU 3 »", noms_ == ["ELU 1 · gravitaire", "ELU 3", "ELU 2", "ELU 4"], noms_)
+
+    # (24/12/2026, second audit, ECLI-09) un effort d'une note relue qui ne se lit pas : à corriger, comme un autre champ
+    def relue(k, x):
+        e_ = neuf()
+        u_de(e_)["combis"][0][k] = x
+        return A.normaliser(json.loads(json.dumps(e_)))
+
+    def bilan(e_):
+        b_ = A._bilan(CFG, e_["assemblages"][0])
+        return b_["statut"], b_["taux"], [m for _k, m in b_["refus"]]
+    faux_ = [(k, x, bilan(relue(k, x))) for k in ("N", "V", "M") for x in ("88 kN", "", None, float("nan"))
+             if bilan(relue(k, x)) != ("À corriger", None, [f"ELU 1 · gravitaire, {k} : une valeur est attendue"])]
+    e = relue("V", "88 kN")
+    r_, champ = A.resultat(e), re.search(r'data-chemin="v/combis/0/V"[^>]*value="([^"]*)"', A.resultat(e)["donnees"])
+    try:
+        pdf = NA.fichier(e, {"nom": "n"})["nom"]
+    except ValueError as err:
+        pdf = str(err)
+    c("3 · une note relue dont N, V ou M d'une combinaison est « 88 kN », vide ou NaN : « À corriger », aucun taux, le champ nommé et vide, la note PDF "
+      "refusée (V lu 0 : « Conforme » 23,7 % au lieu de 50,3)",
+      not faux_ and r_["resume"]["taux"] is None and "ELU 1 · gravitaire, V : une valeur est attendue" in net(r_["resultat"]) and champ and champ.group(1) == ""
+      and "n'est pas préparée" in pdf and "ELU 1 · gravitaire, V" in pdf, (faux_[:2], pdf))
+    c("3 · … le nombre retapé, le joint se vérifie ; un vrai 0 reste un 0",
+      A.modifier(e, ["v", "combis", 0, "V"], "88") is None and bilan(e) == bilan(neuf()) and bilan(relue("V", 0)) == bilan(relue("V", "0"))
+      and bilan(relue("V", 0))[0] == "Conforme", (bilan(e), bilan(relue("V", 0))))
     c("3 · les nombres de rangées et de colonnes sont bornés par la carte comme par le moteur (COMPTES_MAXI = entrees.ENTIERS) et sont des comptes entiers",
       all(A.COMPTES_MAXI.get(k) == m and k in A.COMPTES and k in CFG.entiers for k, m in E.ENTIERS.items()) and set(E.ENTIERS) == {"nr_s", "nr_i", "nr_w", "nc_w"},
       {k: A.COMPTES_MAXI.get(k) for k in E.ENTIERS})
@@ -670,6 +695,7 @@ MUTATIONS = [
     ("continuite", "        if len(lst) >= EEC.COMBIS_MAXI:\n", "        if len(lst) >= 99:\n", "une treizième combinaison acceptée", "3 ·"),
     ("continuite", "    return {\"nom\": f\"ELU {next(n for n in range(1, len(pris) + 2) if n not in pris)}\",", "    return {\"nom\": f\"ELU {len(u['combis']) + 1}\",",
      "une combinaison neuve au numéro de sa ligne (deux « ELU 3 »)", "3 ·"),
+    ("continuite", " refus=_efforts_refuses,", "", "un effort illisible d'une note relue jamais demandé", "3 ·"),
     ("continuite", "    return _table_efforts(R, R.cas_de.get(\"bv_w\", R.cas_gouv))\n", "    return _table_efforts(R, 0)\n", "le tableau des boulons d'une autre combinaison", "4 ·"),
     ("continuite", "    cas = vu if 0 <= vu < len(R.cas) else None\n", "    cas = None\n", "la vue Efforts sourde à la combinaison choisie", "5 ·"),
     ("continuite", "    retouchables=RETOUCHABLES, grilles=GRILLES,", "    retouchables=frozenset(), grilles=GRILLES,", "aucune retouche proposée", "6 ·"),

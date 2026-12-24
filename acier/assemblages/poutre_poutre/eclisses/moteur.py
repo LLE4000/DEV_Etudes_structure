@@ -21,14 +21,14 @@ import math
 from acier.bibliotheques import DB, PERSO, find
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
-from acier.js import AttrDict, N, dv, mn, js_round, js_str
+from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
-from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, noms_ecrits
+from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, efforts_manquants, noms_ecrits
 
 T33 = "EN 1993-1-8 Tableau 3.3"
 GAMMAS = ("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s")
@@ -165,6 +165,9 @@ def compute(u0=None, materiau=None):
     R.cas, noms = [], noms_ecrits(u.combis)                         # (rangées par leur RANG : un nom peut servir deux fois)
     for i, c in enumerate(u.combis):
         Nd, Vd, Md = c["N"], c["V"], c["M"]
+        if None in (Nd, Vd, Md):                                    # (un effort manque : alerte « effort », bloquante)
+            R.cas.append(AttrDict(dict.fromkeys(("N_w", "M_w", "Mg", "Fz", "Fx", "Fb", "F_s", "F_i")), nom=noms[i], N=Nd, V=Vd, M=Md, tab=[]))
+            continue
         for g in ensembles:
             for X in (("s", "i") if sym else (g.X,)):
                 VE.semelle(V, R, K, g, X, i, Nd, Vd, Md)
@@ -175,7 +178,7 @@ def compute(u0=None, materiau=None):
                               tab=MO.efforts_boulons_ame(w.nr, w.nc, w.p1, w.p2, w.e, N_w, Vd, M_w)))
     V.conclure(R, noms)
     for i, c in enumerate(R.cas):
-        c.eta, c.cle = V.par_cas.get(i, (0.0, ""))
+        c.eta, c.cle = V.par_cas.get(i, (INF, ""))                  # (non calculée : jamais « vérifiée »)
     # ---- résistance du joint en flexion simple et classement (EN 1993-1-8 §5.2.3)
     _classement(R, K)
     # ---- synthèse
@@ -267,6 +270,7 @@ def _geometrie(R, K):
     drow("pj_w", "Âme – entraxe au droit du joint 2·e2,b + g", 2 * w.e2b + u.g_j, 2.2, w.tp, "p", True, ["e2b_w", "g_j"],
          ["e2b_w", "g_j"])
     heurte = [g for g in R.grp.values() if g.a_i and (K.h - w.hp) / 2 < K.tf + g.ti and g.ya < K.tw / 2 + w.tp]
+    manquants = efforts_manquants(u.combis)
     AL += [
         dict(id="hp_w", c=w.hp > hd + 1e-9, b=1,
              m="Configuration impossible : les éclisses d'âme montent dans les congés de raccordement.",
@@ -286,6 +290,8 @@ def _geometrie(R, K):
              f=["nr_w", "nc_w"], d=[], e=["bolts_w"], w="rangées × colonnes = 1 : ajouter une rangée ou une colonne."),
         dict(id="combis", c=not u.combis, b=1, m="Aucune combinaison d'efforts : saisir au moins une ligne.",
              f=["combis"], d=[], e=[], w=""),
+        dict(id="effort", c=bool(manquants), b=1, m="Un effort manque ou ne se lit pas : sa combinaison n'est pas calculée.",
+             f=["combis"], d=[], e=[], w=" ; ".join(nom + ", " + k + "Ed" for _i, nom, k in manquants) + "."),
         dict(id="gamma", c=any(not u[k] > 0 for k in GAMMAS), b=1,
              m="Coefficient partiel nul ou négatif : aucune résistance ne peut être calculée.",
              f=list(GAMMAS), d=[], e=[], w="Les coefficients γM sont strictement positifs."),

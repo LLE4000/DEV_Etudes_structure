@@ -40,6 +40,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      1 856 mm² : 360 × 592/1,25 + 235 × 1 856/√3 = 422,3 kN, soit 109,8 % (97,9 % avant, « Conforme »). Éclisses d'âme 160 × 8
      sous N, 2 rangées à 100 mm, M20, e1 = 30, Lv = 40 + 60 − 33 = 67 mm : les deux rives, Ant = 2 × 2 × (30 − 11) × 8 = 608 mm²,
      Anv = 2 × 2 × 67 × 8 = 2 144 mm² : 466,0 kN (650,3 kN par le bloc entre les rangées).
+ 28. UN EFFORT QUI NE SE LIT PAS N'EST PAS UN EFFORT NUL (ECLI-09) : « 88 kN », une case vide, NaN d'une note relue — la
+     combinaison n'est pas calculée, le joint n'est pas vérifié, l'effort est nommé ; un vrai 0 reste un 0.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -803,6 +805,21 @@ def controles_audit():
       "joints tirés — et chaque ligne imprimée redonne son résultat",
       not faux_ and min(vus_[k] for k in (("plat", "deux bandes"), ("semelle", "deux bandes"), ("éclisses", "deux bandes"), ("éclisses", "deux rives"),
                                           ("éclisses", "deux rives de n"), ("âme", "deux bandes"))) >= 3, (vus_, faux_[:3]))
+
+    # ============================================================== 28. un effort qui ne se lit pas n'est pas un effort nul (ECLI-09)
+    lus = {x: E.combinaison(dict(V=x))["V"] for x in (88, "88", "88,5", " -35 ", 0, "0")}
+    seule_, faux_ = calc(combis=cas(nom="B")).eta_max, []
+    for k, x in itertools.product(("N", "V", "M"), ("88 kN", "abc", "", None, float("nan"), "inf", "1_5")):
+        R = calc(combis=[dict(cas(nom="A")[0], **{k: x})] + cas(nom="B"))
+        a_ = [NT.ligne_alerte(al, R) for al in R.alerts if al.block]
+        if R.verified or R.cas[0][k] is not None or R.cas[0].eta <= 1 or R.cas[0].tab or not pres(R.cas[1].eta, seule_) \
+                or a_ != [("Impossible — un effort manque ou ne se lit pas", f"A, {k}Ed")]:
+            faux_.append((k, x, R.verified, R.cas[0], a_))
+    c("28 · N, V ou M « 88 kN », vide, NaN : la combinaison n'est pas calculée, le joint n'est pas vérifié, l'effort est nommé (lu 0 avant : V "
+      "illisible, 23,7 % « Conforme » au lieu de 50,3) ; l'autre combinaison garde son taux", not faux_, faux_[:2])
+    R = calc(combis=cas(0, 0, 0))
+    c("28 · un nombre se lit comme avant, un vrai 0 reste un 0 : un joint sans effort est vérifié, à 0 %",
+      list(lus.values()) == [88, 88, 88.5, -35, 0, 0] and R.verified and R.eta_max == 0 and not any(a.id == "effort" for a in R.alerts), (lus, R.eta_max))
     return out
 
 
@@ -904,6 +921,10 @@ MUTATIONS_AUDIT = [
     ("pieces", "    if e1 is not None and n > 1:\n", "    if False:\n", "les rives des éclisses d'âme jamais rompues", "27 ·"),
     ("pieces", "    if e1 is not None and n > 3:\n", "    if False:\n", "… ni avec la moitié des rangées", "27 ·"),
     ("verifs", "(f\"{b['plans']}*\" if b[\"plans\"] > 1 else \"\")", "(\"2*\" if b[\"plans\"] > 1 else \"\")", "quatre plans de cisaillement écrits deux", "27 ·"),
+    ("entrees", "    except ValueError:\n        return None\n", "    except ValueError:\n        return 0.0\n", "un effort illisible lu 0", "28 ·"),
+    ("entrees", "    return v if math.isfinite(v) else None\n", "    return v if math.isfinite(v) else 0.0\n", "un effort NaN lu 0", "28 ·"),
+    ("moteur", "        dict(id=\"effort\", c=bool(manquants), b=1,", "        dict(id=\"effort\", c=bool(manquants), b=0,", "un joint vérifié sans une de ses combinaisons", "28 ·"),
+    ("moteur", "V.par_cas.get(i, (INF, \"\"))", "V.par_cas.get(i, (0.0, \"\"))", "une combinaison non calculée à 0 %", "28 ·"),
 ]
 
 

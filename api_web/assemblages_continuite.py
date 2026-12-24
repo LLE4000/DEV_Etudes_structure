@@ -121,6 +121,12 @@ def _modifier_combis(u, reste, valeur):
 LISTES = {"combis": {"normaliser": EEC.combinaisons, "modifier": _modifier_combis}}
 
 
+def _efforts_refuses(u):
+    """Les efforts vides ou illisibles d'une note relue, comme ses autres champs (``assemblages.saisies_refusees``) : le champ est
+    nommé, la vérification suspendue jusqu'à sa correction."""
+    return [(f"combis/{i}/{k}", f"{nom}, {k} : une valeur est attendue") for i, nom, k in EEC.efforts_manquants(u["combis"])]
+
+
 def _cas_vu(x):
     """L'indice de la combinaison dont on dessine les efforts ; −1 : la plus chargée."""
     try:
@@ -327,9 +333,8 @@ def _entete(u, R):
     bande = None
     if combis:
         c = combis[min(i, len(combis) - 1)]
-        bande = [("V", "Ed", A.effort_saisi(c["V"]), "kN")] + [(s, "Ed", A.effort_saisi(c[k]), un)
-                                                               for s, k, un in (("N", "N", "kN"), ("M", "M", "kN·m"))
-                                                               if A._nombre(c[k])]
+        lu = {k: "—" if c[k] is None else A.effort_saisi(c[k]) for k in ("N", "V", "M")}            # (None : à corriger)
+        bande = [("V", "Ed", lu["V"], "kN")] + [(k, "Ed", lu[k], un) for k, un in (("N", "kN"), ("M", "kN·m")) if c[k] != 0]
     return C.esc(cfg.court), lignes, bande
 
 
@@ -432,7 +437,7 @@ def _dimensions():
 A.enregistrer(A.Config(
     cle=CLE, E=EEC, calculer=MEC.compute, S=YEC, N=NEC, bench=BEC, vues=_vues, vues_avec_etat=True, sections=_sections,
     libelles=_libelles(), affichage=AFFICHAGE, segments=SEGMENTS, formules=_formules, parametres=_parametres, piece=_piece,
-    non_reverifies=NON_REVERIFIES, dimensions=_dimensions(), entiers=frozenset(EEC.ENTIERS), listes=LISTES, blocs=_blocs,
+    non_reverifies=NON_REVERIFIES, dimensions=_dimensions(), entiers=frozenset(EEC.ENTIERS), listes=LISTES, refus=_efforts_refuses, blocs=_blocs,
     lignes_resultat=_lignes_resultat, hypotheses=_hypotheses, entete=_entete, garde=GARDE,
     etat={"cas_vu": _cas_vu}, actions={"cas_vu": _choisir_cas}, visserie_defaut=EEC.VISSERIE_DEFAUT, exemples=_exemples,
     predim=dict(moteur=PEC, genre="eclisses", nom=nom_solution, detail=detail_solution, chercher=PEC.chercher,
