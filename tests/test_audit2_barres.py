@@ -653,6 +653,9 @@ def poids_d_un_tirant():
     chk("efforts imposés, « dans P » coché : 6,53 % (Eurocode 3) et 9,16 % (ELS), à la main",
         proche(vus["avec"][0], (200.0 + 1.35 * qL) * 1e3 / (s["A"] * 225.0), 1e-9) and proche(vus["avec"][0], 0.0653, 1e-3)
         and proche(vus["avec"][1], (200.0 + qL) * 1e3 / (s["A"] * 235.0 / 1.5), 1e-9), vus)
+    t = [_note(imposes("HEB 300", dict(N=-200.0), dict(N=-200.0), 12.0, 12.0, **k)) for k in ({}, dict(poids_propre_efforts=pp))]
+    chk("la note écrit l'effort vérifié sous l'effort saisi : « N avec le poids propre (kN) −214,1 −219 »",
+        ["avec le poids propre" in x for x in t] == [False, True] and "N avec le poids propre (kN) −214,1 −219 " in t[1], t[1][:600])
     rnd, faux = random.Random(10), []
     for k in range(40):
         p, N, L, My = rnd.choice(("HEB 300", "IPE 300", "SHS 100x100x5")), rnd.choice([-20.0, -60.0, -200.0, 60.0, 200.0]), rnd.choice([4.0, 12.0, 25.0]), rnd.choice([0.0, 5.0])

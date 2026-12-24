@@ -404,7 +404,8 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
         nommer_ed_saisi(methodes[nom].get("verifications"), service if nom == "historique" else elu, saisis)
     ame = AME.efforts(dict(b, efforts={"service": service, "elu": elu}), s)
     nommer_ed_saisi(ame.get("verifications"), elu, saisis)
-    return {"statique": None, "methodes": methodes, "ame": ame, "longueurs": _longueurs_rendues(b, axes)}
+    return {"statique": None, "methodes": methodes, "ame": ame, "longueurs": _longueurs_rendues(b, axes),
+            "avec_poids_propre": {"service": service, "elu": elu} if avec_pp else None}
 
 
 # ------------------------------------------------------------------ barre chargée
@@ -947,7 +948,9 @@ def nommer_dimensions_saisies(out: Dict, s: Dict) -> None:
 
 def verifier(barre: Dict) -> Dict:
     """La barre vérifiée : {"barre" (relue), "profil", "masse" (kg/m), "poids_propre" (kN/m : celui que la barre chargée
-    compte — acier/barre/statique.poids_propre ; l'écran le lit, il ne le recalcule pas), "statique" (None en efforts imposés),
+    compte — acier/barre/statique.poids_propre ; l'écran le lit, il ne le recalcule pas), "avec_poids_propre" (efforts imposés
+    seulement : les efforts vérifiés, de service et de calcul, quand un interrupteur y ajoute le poids propre ; sinon None),
+    "statique" (None en efforts imposés),
     "longueurs" (de flambement, celles qui sont prises), "methodes": {"historique": …, "ec3": …} (la forme de
     acier/barre/resultat.py ; en barre chargée, chaque vérification dit sa combinaison et son lieu), "ame" (la même
     forme : l'âme selon l'EN 1993-1-5, toujours calculée, avec la décision de chaque raidisseur — acier/barre/ame.py),

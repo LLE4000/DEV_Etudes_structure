@@ -457,7 +457,8 @@ def chapitre_charges(el: Dict, rv: Dict) -> Bloc:
 
 
 def chapitre_efforts(el: Dict, rv: Dict) -> Bloc:
-    """Les efforts imposés : service (méthode ELS) et calcul (Eurocode 3, l'âme) ; les diagrammes du moment."""
+    """Les efforts imposés : service (méthode ELS) et calcul (Eurocode 3, l'âme), et, quand le poids propre y est ajouté, l'effort
+    vérifié ; les diagrammes du moment."""
     jeux = [j for k, j in (("historique", "service"), ("ec3", "elu")) if k in rv["methodes"]]
     if rv["ame"]["verifications"] and "elu" not in jeux:
         jeux.append("elu")
@@ -467,6 +468,9 @@ def chapitre_efforts(el: Dict, rv: Dict) -> Bloc:
         vals = [el["efforts"][j][cle] for j in jeux]
         if any(vals):
             lignes.append([f"{notation(s_)} ({unite})"] + [C.saisie(v, 1, 3) for v in vals])
+        verifies = [rv["avec_poids_propre"][j][cle] for j in jeux] if rv["avec_poids_propre"] else vals
+        if verifies != vals:                                         # (« dans P », « en flexion » : ce que lisent les formules)
+            lignes.append([f"{notation(s_)} avec le poids propre ({unite})"] + [fmt(v) for v in verifies])
     formes = dict(M.DIAGRAMMES)
     diag = (f"diagramme du moment : {formes[el['diagramme']['y']['forme']].lower()} (axe fort), "
             f"{formes[el['diagramme']['z']['forme']].lower()} (axe faible)")
