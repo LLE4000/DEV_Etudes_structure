@@ -17,6 +17,7 @@ import re
 from typing import Dict, List, Optional
 
 from saf.fondation_grue import chassis as CH
+from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import projet as PR
 from saf.fondation_grue import verification as V
 
@@ -114,14 +115,21 @@ def jeux_a_finir(el: Dict) -> str:
 
 # les messages GRAVES d'une page de sol reprise avant le 28/11/2026 (elle n'a pas encore la clé « reserves ») : ce qu'ils disent
 MOTS_RESERVE = ("surestimé", "n'entre pas dans les résultats", "ordre de grandeur", "non calculable")
+# la position où k est lu, quand ce n'est pas le centre : (la clé de ``sol.theorie.POSITIONS``, son libellé — celui d'une page
+# reprise avant le 24/12/2026 —, dans la phrase)
+POSITIONS_SOL = (("bord_long", "Milieu du grand côté", "au milieu du grand côté"), ("bord_court", "Milieu du petit côté", "au milieu du petit côté"),
+                 ("angle", "Angle", "à l'angle"))
+ECART_SEMELLE = 0.10             # de la dalle : au-delà, le k d'une autre semelle n'est pas celui de la dalle
 
 
 def reserves_sol(el: Dict) -> List[str]:
     """Les RÉSERVES de la note de sol reprise (audit du 28/11/2026, SAF-E10 et SAFSOL-02) : ce que le module « Rigidité du sol »
     dit de ses k — une note « À compléter » (profil trop court : k surestimé ; un sondage écarté ou incalculable), une méthode
     qui n'est qu'un ordre de grandeur (« Théories »). Le Générateur SAF les dit sous « Repris de », dans la carte SOL et dans
-    la note, et ne conclut jamais « Conforme » avec elles. [] sans reprise, ou quand les k ne viennent plus de la note (retapés
-    à la main)."""
+    la note, et ne conclut jamais « Conforme » avec elles. Et (audit du 24/12/2026, GRUE-06 et GRUE-03) : k = q/w dépend de la taille
+    de la fondation et du point de calcul — la semelle de la note est comparée à la dalle du moment, à chaque calcul
+    (``_semelle_reprise``) ; une note « À compléter » ou au calcul impossible n'est jamais reprise sans un mot. [] sans reprise, ou
+    quand les k ne viennent plus de la note (retapés à la main)."""
     r = el["sol"].get("reprise") or {}
     page = r.get("page") or {}
     if not page:
@@ -130,8 +138,35 @@ def reserves_sol(el: Dict) -> List[str]:
     if not any(round(x["k"], 2) in repris for x in el["sol"]["k"]):
         return []
     if "reserves" in page:
-        return [str(t) for t in page.get("reserves") or []]
-    return [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
+        out = [str(t) for t in page.get("reserves") or []]
+    else:
+        out = [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
+    if not out and page.get("niveau") in ("c", "x"):
+        out = ["note de sol à compléter"]
+    return out + _semelle_reprise(el, page)
+
+
+def _semelle_reprise(el: Dict, page: Dict) -> List[str]:
+    """Ce qui sépare la semelle de la note de sol de la dalle : sa taille (plus de 10 % d'écart sur le petit ou le grand côté), la
+    position où k est lu (ailleurs qu'au centre). ``sol.page_resultats`` donne "B", "L" et "position" (None : la méthode n'a pas de
+    semelle) ; une page reprise avant le 24/12/2026 ne les a pas : ils se lisent dans son texte."""
+    if "B" in page:
+        semelle, position = (page["B"], page.get("L")), page.get("position")
+    else:
+        m = re.search(r"([\d.,]+)\s*×\s*([\d.,]+)\s*m\b", str(page.get("phrase") or ""))
+        semelle = tuple(C.lire_nombre(x) for x in m.groups()) if m else (None, None)
+        sous = [str(b.get("sous") or "") for b in page.get("blocs") or [] if isinstance(b, dict)]
+        position = next((cle for cle, lab, _ in POSITIONS_SOL if any(t.startswith(f"{lab} ·") for t in sous)), None)
+        if None in semelle and page.get("mode") in ("cpt", "profil"):
+            return ["taille de la semelle non connue"]
+    out = []
+    if None not in semelle:
+        a, b = sorted(float(x) for x in semelle)
+        c, d = G.petit_grand(PR.contour(el))
+        if abs(a - c) > ECART_SEMELLE * c + 1e-9 or abs(b - d) > ECART_SEMELLE * d + 1e-9:
+            out.append(f"k calculé pour une semelle de {dimension(semelle)} ; la dalle fait {dimension((round(d, 2), round(c, 2)))}")
+    ou = next((mot for cle, _, mot in POSITIONS_SOL if cle == position), None)
+    return out + ([f"k lu {ou} de la semelle, pas au centre"] if ou else [])
 
 
 def dimension(valeurs, unite: str = "m", nd: int = 2) -> str:

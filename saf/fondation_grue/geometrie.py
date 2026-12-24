@@ -270,6 +270,20 @@ def boite(poly: Sequence[Point]) -> Tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def petit_grand(poly: Sequence[Point]) -> Tuple[float, float]:
+    """(le petit, le grand côté) de la plus petite boîte autour d'un polygone, parallèle à l'un de ses côtés : 7,40 × 8,00 m pour une
+    dalle de 8,00 × 7,40 m, droite ou tournée."""
+    boites = []
+    for (x1, y1), (x2, y2) in zip(poly, list(poly[1:]) + [poly[0]]):
+        e = math.hypot(x2 - x1, y2 - y1)
+        if e > 1e-9:
+            c, s = (x2 - x1) / e, (y2 - y1) / e
+            u, v = [x * c + y * s for x, y in poly], [-x * s + y * c for x, y in poly]
+            boites.append(sorted((max(u) - min(u), max(v) - min(v))))
+    a, b = min(boites, key=lambda z: z[0] * z[1])
+    return a, b
+
+
 def perimetre(poly: Sequence[Point]) -> float:
     """Le périmètre d'un polygone fermé (m)."""
     n = len(poly)

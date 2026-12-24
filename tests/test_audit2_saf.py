@@ -31,6 +31,7 @@ from api_web import commun as C  # noqa: E402
 from api_web import note_saf as NS  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_armatures as SA  # noqa: E402
+from api_web import sol as SOL  # noqa: E402
 from saf.fondation_grue import armatures as AR  # noqa: E402
 from saf.fondation_grue import chassis as CH  # noqa: E402
 from saf.fondation_grue import efforts as EF  # noqa: E402
@@ -493,7 +494,91 @@ def grue_01():
     chk("un seul jeu, à moitié saisi : la case, pas « aucun jeu complet »", s["gouvernant"].endswith("jeu 1 : P4 à saisir") and M.controles_export(el, calc)[0] == ["jeu 1 : P4 à saisir"], s)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01}
+# ------------------------------------------------------------------ GRUE-06 et GRUE-03 : le k repris d'une note de sol
+def note_de_sol(*mods):
+    e = SOL.nouvel_etat()
+    for c, v in mods:
+        x = SOL.modifier(e, c, v)
+        assert not x, x
+    return e
+
+
+def reprise(R, sol, *mods):
+    """Une note SAF neuve qui « Reprend » la note de sol ``sol``."""
+    e = etat(R, mods)
+    x = M.modifier(e, ["sol", "reprise"], {"nom": "note de sol", "etat": sol})
+    assert not x, x
+    return e
+
+
+def sans_les_cles(page):
+    """La page telle qu'une note SAF enregistrée avant le 24/12/2026 la garde : ni "B", ni "L", ni "position"… en nombres."""
+    return {k: v for k, v in page.items() if k not in ("B", "L", "D", "q", "position")}
+
+
+def grue_06():
+    """k = q/w dépend de la taille de la fondation. Contre-vérification (tassement par intégration directe) : semelle 2 × 2 m, k = 17,60 ;
+    8 × 8 m, 5,89 MN/m³ ; à l'angle de la semelle de 2 × 2 m, 59,90. Le k d'une semelle de 2 × 2 m sous une dalle de 8 × 8 m est trois fois
+    trop raide : 98 % au lieu de 104 %. Écart admis entre la semelle et la dalle : 10 % de chaque côté."""
+    couche, q = (["sondages", "0", "couches", "2", "h"], "40"), (["q"], "60")
+    carre = lambda c: ((["B"], c), (["L"], c))  # noqa: E731
+    R, lim = (683, 858, 858, 683), (["limite"], "3")
+    phrase = "k calculé pour une semelle de 2,00 × 2,00 m ; la dalle fait 8,00 × 8,00 m"
+    e = reprise(R, note_de_sol(couche, q), lim)
+    s, el, calc, _, _ = lu(e)
+    chk("note de sol neuve (semelle 2 × 2 m) sous une dalle de 8 × 8 m : « À vérifier » (était « Conforme, attention » 98 %, sans un mot), avec la phrase",
+        s["statut"] == NS._pastille(e)[0] == "À vérifier" and phrase in txt(s["gouvernant"]), s)
+    chk("… écrite sous « Repris de », dans la carte SOL et dans la note", all(phrase in t for t in (txt(s["donnees"]), txt(s["html"]), note_textes(e))), txt(s["html"])[:500])
+    e8 = reprise(R, note_de_sol(couche, q, *carre("8")), lim)
+    s8, el8, *_ = lu(e8)
+    chk("la même note refaite pour 8 × 8 m : aucune réserve, « Non conforme » 104 %", M.SS.reserves_sol(el8) == [] and (s8["statut"], s8["taux"]) == ("Non conforme", 104), s8)
+    refus = [M.modifier(e8, ["dalle", c], "10") for c in ("Lx", "Ly")]
+    chk("… la dalle portée ensuite à 10 × 10 m : la réserve apparaît, au calcul et non à la reprise",
+        refus == [None, None] and txt(M.SS.reserves_sol(M._f(e8))[0]) == "k calculé pour une semelle de 8,00 × 8,00 m ; la dalle fait 10,00 × 10,00 m", M.SS.reserves_sol(M._f(e8)))
+    ang = reprise(R, note_de_sol(couche, q, *carre("8"), (["position"], "angle")), lim)
+    chk("k lu à l'angle de la semelle (× 3) : « k lu à l'angle de la semelle, pas au centre », « À vérifier »",
+        M.SS.reserves_sol(M._f(ang)) == ["k lu à l'angle de la semelle, pas au centre"] and lu(ang)[0]["statut"] == "À vérifier", M.SS.reserves_sol(M._f(ang)))
+    # la relation générale : la réserve paraît au-delà de 10 % sur l'un ou l'autre côté, dans les deux sens, quel que soit l'ordre des côtés —
+    # la même que la page porte ses nombres ou seulement son texte
+    page = dict(M._f(e8)["sol"]["reprise"]["page"], reserves=[], niveau="i")
+    el = PR.lire(dict(PR.nouveau(), dalle=dict(PR.nouveau()["dalle"], Lx=8.0, Ly=6.0)))
+    fautes = []
+    for a, b, veut in ((8, 6, 0), (6, 8, 0), (8.8, 6.6, 0), (7.2, 5.4, 0), (8.81, 6, 1), (8, 5.39, 1), (5.39, 8, 1), (2, 2, 1), (20, 20, 1)):
+        neuve = dict(page, B=float(min(a, b)), L=float(max(a, b)), position="centre")
+        texte = dict(sans_les_cles(page), phrase=f"semelle {C.nb(a)} × {C.nb(b)} m à D = 1 m · q = 60 kPa")
+        n = [len(M.SS._semelle_reprise(el, p)) for p in (neuve, texte)]
+        if n != [veut, veut]:
+            fautes.append((a, b, n))
+    chk("dalle 8 × 6 m : aucune réserve de 7,2 × 5,4 à 8,8 × 6,6 m, une au-delà ; la même avec les nombres de la page ou avec son seul texte", not fautes, fautes)
+    t30 = G.tourner(0, 0, [(0, 0), (8, 0), (8, 6), (0, 6)], 30.0)
+    chk("une dalle tournée de 30° garde ses deux côtés (6 × 8 m), pas ceux de sa boîte droite", [round(x, 6) for x in G.petit_grand(t30)] == [6.0, 8.0], G.petit_grand(t30))
+    libre = [M.SS._semelle_reprise(el, dict(sans_les_cles(page), phrase=p, mode=m, blocs=[])) for m, p in
+             (("rapide", "q = 60 kPa · w = 10 mm"), ("cpt", "illisible"), ("plat", "plat 200 × 200 mm · α = 0,5"))]
+    chk("une méthode sans semelle (k = q / w, plat) : aucune réserve de taille ; un profil dont la semelle ne se lit pas : « taille de la semelle non connue »",
+        libre == [[], ["taille de la semelle non connue"], []], libre)
+    chk("les positions sont celles du module de sol", [(k, lab) for k, lab, _ in M.SS.POSITIONS_SOL] == [(k, v) for k, v in SOL.ST.POSITIONS.items() if k != "centre"])
+
+
+def grue_03():
+    """Une note de sol « À compléter » n'est jamais reprise en silence. Assise en cote à −1,00 m, terrain de CPT02 à −2 m : l'assise est 1 m
+    AU-DESSUS du terrain de ce sondage — la semelle n'y est pas dans le sol."""
+    sol = note_de_sol((["sondages", "+"], 1), (["cotes", "mode"], "cote"), (["cotes", "terrains", "2"], "-2"))
+    e = reprise((350, 440, 440, 350), sol, (["limite"], "1,5"))
+    s, el, calc, _, _ = lu(e)
+    page = el["sol"]["reprise"]["page"]
+    r = M.SS.reserves_sol(el)
+    chk("terrain sous l'assise, note de sol « À compléter » : la fondation est « À vérifier » (était « Conforme » 51 %), la réserve écrite partout",
+        page["statut"] == "À compléter" and s["statut"] == NS._pastille(e)[0] == "À vérifier" and r and all(txt(r[0]) in t for t in (txt(s["donnees"]), txt(s["html"]), note_textes(e))), (s, r))
+    fautes = []
+    for niveau, reserves, veut in (("c", [], ["note de sol à compléter"]), ("x", [], ["note de sol à compléter"]), ("i", [], []), ("c", ["Profil trop court pour CPT01 : k est surestimé."], ["Profil trop court pour CPT01 : k est surestimé."])):
+        p = dict(sans_les_cles(page), niveau=niveau, reserves=reserves, phrase="semelle 8 × 8 m à D = 1 m · q = 60 kPa", blocs=[])
+        lus = M.SS.reserves_sol(dict(el, sol=dict(el["sol"], reprise=dict(el["sol"]["reprise"], page=p))))
+        if lus != veut:
+            fautes.append((niveau, reserves, lus))
+    chk("toute page « À compléter » ou « Calcul impossible » sans réserve écrite : « note de sol à compléter » ; celle qui dit la sienne la garde", not fautes, fautes)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -524,6 +609,10 @@ MUTATIONS = [
     ("GRUE-01", "api_web/saf.py", '    if s["niveau"] != "x" and SS.jeux_a_finir(el):', "    if False:", "un jeu à moitié saisi oublié au résumé"),
     ("GRUE-01", "api_web/saf.py", "    if SS.jeux_a_finir(el):\n        bloque.append(SS.jeux_a_finir(el))\n    elif not", "    if not", "l'export part sans le jeu à moitié saisi"),
     ("GRUE-01", "saf/fondation_grue/projet.py", "        if 0 < len(manque) < 4:", "        if 0 < len(manque):", "un jeu entièrement vide compté comme incomplet"),
+    ("GRUE-06", "api_web/saf_saisie.py", "        if abs(a - c) > ECART_SEMELLE * c + 1e-9 or abs(b - d) > ECART_SEMELLE * d + 1e-9:", "        if False:", "la semelle de la note de sol jamais comparée à la dalle"),
+    ("GRUE-06", "api_web/saf_saisie.py", "        a, b = sorted(float(x) for x in semelle)", "        a, b = (float(x) for x in semelle)", "le petit côté de la semelle comparé au grand de la dalle"),
+    ("GRUE-06", "api_web/saf_saisie.py", '    return out + ([f"k lu {ou} de la semelle, pas au centre"] if ou else [])', "    return out", "un k lu à l'angle repris sans un mot"),
+    ("GRUE-03", "api_web/saf_saisie.py", '    if not out and page.get("niveau") in ("c", "x"):', "    if False:", "une note de sol « À compléter » reprise sans réserve"),
 ]
 
 

@@ -612,3 +612,18 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   ce jeu (le moteur ne calcule que des jeux complets), mais `projet.jeux_incomplets` le nomme : la fondation est « Données incomplètes »,
   avec la phrase « jeu 2 : P4 à saisir » (`saf_saisie.jeux_a_finir`, une fois) dans la rubrique Réactions, la carte SOL, le résumé, la garde
   et la page Données de la note ; l'export et « Proposer » sont refusés avec elle. Un jeu entièrement vide reste sans effet.
+
+**Le k repris d'une note de sol (GRUE-06 et GRUE-03, `saf_saisie.reserves_sol`)**
+
+- **La semelle de la note n'est pas la dalle** (GRUE-06). k = q/w dépend de la taille de la fondation et du point de calcul : une note de sol
+  laissée à sa semelle de départ (2 × 2 m) donne k = 17,6 MN/m³ là où la dalle de 8 × 8 m a 5,9 (« Conforme, attention » 98 % au lieu de
+  « Non conforme » 104 %) ; à l'angle, 59,9 (87 %). Désormais, À CHAQUE CALCUL (donc aussi quand la dalle change après la reprise, ou par
+  « Proposer »), la semelle est comparée à la dalle, petit côté avec petit côté, grand avec grand (`geometrie.petit_grand` : les côtés
+  d'une dalle tournée sont les siens) : au-delà de 10 % de la dalle, « k calculé pour une semelle de 2,00 × 2,00 m ; la dalle fait
+  8,00 × 8,00 m » ; k lu ailleurs qu'au centre, « k lu à l'angle de la semelle, pas au centre ». La réserve se dit comme les autres et la
+  fondation est au mieux « À vérifier ». Les nombres viennent de `sol.page_resultats` (« B », « L », « position ») ; une page reprise avant le
+  24/12/2026 ne les a pas : ils se lisent dans son texte, « taille de la semelle non connue » à défaut. Une méthode sans semelle (« k = q / w »,
+  un tassement calculé ailleurs) n'a pas de réserve de taille : sa condition reste dans l'annexe (§ 12, SAF-E10).
+- **Une note « À compléter » n'est jamais reprise en silence** (GRUE-03) : quand la page reprise est « À compléter » ou au calcul
+  impossible et ne porte aucune réserve, une réserve générale « note de sol à compléter » — la garde de toute la classe, y compris des
+  pages déjà enregistrées. Assise en cote au-dessus du terrain d'un sondage : « Conforme » 51 % → « À vérifier ».
