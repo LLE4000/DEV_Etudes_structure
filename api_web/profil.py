@@ -669,9 +669,10 @@ def _suivre(el: Dict, L0: float, X0: List[float], retiree: Optional[int] = None)
 
     for c in el["cas"]:
         for ch in c["charges"]:
-            ch["a"] = aller(ch["a"], "charges", "debut" if "b" in ch else "point")
-            if "b" in ch:
-                ch["b"] = aller(ch["b"], "charges", "fin")
+            repartie = ch["type"] in ("q", "tri")
+            ch["a"] = aller(ch.get("a", 0.0), "charges", "debut" if repartie else "point")
+            if repartie:
+                ch["b"] = aller(ch.get("b", L0), "charges", "fin")
         gardees = [ch for ch in c["charges"] if ch["a"] is not None and ("b" not in ch or ch["b"] - ch["a"] > EPS_X)]
         nt = c.get("N_troncons")
         if nt:

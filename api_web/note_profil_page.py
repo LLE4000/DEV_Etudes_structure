@@ -490,8 +490,8 @@ def titre_groupe(k: str, rv: Dict) -> str:
         return M.METHODES[k]
     if k == "ec3":
         return f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
-    if rv["ame"].get("torsion"):                     # (24/12/2026) la torsion de l'Eurocode 3 s'y joint (``profil._avec_torsion``)
-        return f"{M.TITRE_COMPLEMENTS} ({rv['ame']['norme']})"
+    if rv["ame"].get("torsion"):                     # (24/12/2026) la torsion s'y joint (``profil._avec_torsion``) : deux parties de l'Eurocode 3
+        return f"{M.TITRE_COMPLEMENTS} ({M.METHODES['ec3']})"
     return M.TITRE_AME_SEUL if list(rv["methodes"]) == ["historique"] else f"{M.TITRE_AME} ({rv['ame']['norme']})"
 
 
@@ -599,10 +599,6 @@ def groupes(R_: DV.Resultat, sans: bool) -> List[Groupe]:
     premieres = {L["verifications"][0]: L for L in rv["ame"]["lieux"] if L.get("avec") and L.get("verifications")}
     for k in list(rv["methodes"]) + [DV.AME]:
         blocs = []
-        if k == DV.AME:
-            lieux = chapitre_lieux(rv["ame"], sans)
-            if lieux:
-                blocs.append(lieux)
         for c in R_.checks:
             if c.methode != k:
                 continue
@@ -612,6 +608,9 @@ def groupes(R_: DV.Resultat, sans: bool) -> List[Groupe]:
             if tab is not None:
                 b.lignes += CO.lignes(SimpleNamespace(lignes=[Texte(TITRE_AVANT_APRES + " :")]), sans) + [tab]
             blocs.append(b)
+        lieux = chapitre_lieux(rv["ame"], sans) if k == DV.AME else None
+        if lieux:                                    # en tête de l'âme — après la torsion que la méthode ELS seule y joint
+            blocs.insert(1 if rv["ame"].get("torsion") else 0, lieux)
         if blocs:
             out.append(Groupe(titre_groupe(k, rv), blocs))
     return out
