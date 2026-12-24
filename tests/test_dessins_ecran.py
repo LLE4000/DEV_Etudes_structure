@@ -37,6 +37,7 @@ import etats_dessins_ecran as ETATS  # noqa: E402
 from acier.soudures import schemas as SCH  # noqa: E402
 from api_web import biblio_poutres_dessin as BPD  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from api_web import dessin_barre as DB  # noqa: E402
 from api_web import dessin_biblio_enrobage as DBE  # noqa: E402
 from api_web import dessin_formats as DF  # noqa: E402
 from api_web import dessin_kit as DK  # noqa: E402
@@ -139,7 +140,9 @@ def compositions(svg):
     c = CD.compositions(svg)
     if len(c) == 1:
         return [(DF.PC + DF.DEBOUT + DF.ETROITES, svg)]
-    places = {"l": DF.PC if "m" in c else DF.PC + DF.DEBOUT, "m": DF.DEBOUT, "e": DF.ETROITES}
+    # (la vue « Barre » du choix de profilé : son en-tête prend deux lignes à cinq travées, le dessin a 50 px de moins à la tablette debout)
+    debout = DF.DEBOUT_BASSE if DB.TITRE_BARRE[:28] in svg[:600] else DF.DEBOUT
+    places = {"l": DF.PC if "m" in c else DF.PC + debout, "m": debout, "e": DF.ETROITES}
     return [(places[n], m) for n, m in c.items()]
 
 

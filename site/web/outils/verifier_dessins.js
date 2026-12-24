@@ -76,9 +76,12 @@ const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
     for (const [k, v] of Object.entries({ x: b.x, y: b.y, width: b.width / 2, height: b.height, fill: quoi === 'caché' ? '#ffffff' : getComputedStyle(t).fill, 'data-jd-temoin': 'ajout' })) r.setAttribute(k, v);
     if (quoi === 'caché') t.after(r); else { r.style.stroke = 'none'; t.before(r); t.dataset.jdStyle = t.getAttribute('style') || ''; t.dataset.jdTemoin = 'style'; t.style.stroke = 'none'; }
   } else {
-    t.dataset.jdStyle = t.getAttribute('style') || ''; t.dataset.jdTemoin = 'style';
-    if (quoi === 'petit') t.style.fontSize = `${(6 * em) / (t.getScreenCTM().a * em)}px`;
-    else t.style.transform = `translate(${-3e4 / t.getScreenCTM().a}px, 0)`;
+    // (« petit » : le texte et ses tspan — la reprise de la ligne après un indice porte sa propre taille)
+    for (const e of quoi === 'petit' ? [t, ...t.querySelectorAll('tspan')] : [t]) {
+      e.dataset.jdStyle = e.getAttribute('style') || ''; e.dataset.jdTemoin = 'style';
+      if (quoi === 'petit') e.style.fontSize = `${6 / t.getScreenCTM().a}px`;
+      else e.style.transform = `translate(${-3e4 / t.getScreenCTM().a}px, 0)`;
+    }
   }
   return t.textContent.trim();
 }, [racine, quoi, VIS]);

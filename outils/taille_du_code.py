@@ -129,8 +129,10 @@ REGLES = (
     #  poutre, les dalles, la prédalle, le taux — et leurs écrans, est du code commun, comme beton/position.py)
     # (lot DH, 17/12/2026 : api_web/fleche.py, l'écriture UNIQUE du rapport de flèche — le choix de profilé, la bibliothèque
     #  « Autres », le bois — est du code commun, comme api_web/commun.py)
+    # (lot DH, étape 5, 24/12/2026 : api_web/dessin_formats.py et api_web/dessin_kit.py, les compositions d'un dessin de l'écran — dix-neuf
+    #  modules et les bibliothèques — sont du code commun)
     ("commun", _R(r"^(api_web/(__init__|commun|etabli_compact|routeur|registre|parcours|fiches|icones|note_cas|pdf_reunion|gabarit|"
-                  r"fleche)\.py$|"
+                  r"fleche|dessin_formats|dessin_kit)\.py$|"
                   r"beton/__init__\.py$|beton/position\.py$|beton/refus\.py$|acier/|rdm/|ndc_pdf/|site/note_pdf/|site/web/js/|site/web/css/|"
                   r"site/web/construire\.py$|site/web/constantes_site\.py$|site/maquettes/construire\.py$)")),
 )

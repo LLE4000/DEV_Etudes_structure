@@ -589,10 +589,10 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
                      + [(x + dx, y + dy, "start") for dx, dy in ((50, -14), (70, -14), (90, -14), (24, 60), (60, 90), (40, 120))], gras=True)
         g.append(_txt(q.x if q else x + 10, q.y if q else y - 14, a["nom"], 17, ancre=q.ancre if q else "start", couleur=coul, gras=True,
                       extra=' stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'))
-        yy = yl + (32 if etroit else 28) + (56 if etroit else 46) * j
+        yy = yl + (32 if etroit else 28) + (56 if etroit else 52) * j
         g.append(f'<circle cx="{_f(xl + 7)}" cy="{_f(yy - 5)}" r="6" fill="{coul}"/>')
         g.append(_txt(xl + 20, yy, f"{a['nom']} · courbe {_courbe(a['courbe'])}", 17, ancre="start", couleur=coul, gras=True))
-        g.append(_txt(xl + 20, yy + 21, f"λ̄ = {_nb(a['lambdabar'], 3)} · χ = {_nb(a['chi'], 3)}", 16, ancre="start", couleur=ENCRE))
+        g.append(_txt(xl + 20, yy + 24, f"λ̄ = {_nb(a['lambdabar'], 3)} · χ = {_nb(a['chi'], 3)}", 16, ancre="start", couleur=ENCRE))
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(W)} {_f(bas if etroit else H)}" width="100%" '
             f'role="img" aria-label="{TITRE_COURBES}">{"".join(g)}</svg>')
 

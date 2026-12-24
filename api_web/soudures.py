@@ -2754,6 +2754,7 @@ def _vues_gabarit(res: Dict, vs: List[Dict], toile: Optional[Dict]) -> List[Dict
     """Un gabarit (C1 … C7) garde le dessin du kit pour la vue « Assemblage » (spécification § 8.4), construit pour la TOILE de
     l'écran : ses textes grandissent jusqu'à 9 px au moins (``dessin_formats.assez_grand`` ; lot DH, étape 5)."""
     T = toile or SD.TOILE_DEFAUT
+    vs = [dict(v, svg=indices_svg(v["svg"])) for v in vs]          # (la vue Efforts : « V_z −60 kN », le nom du champ, avec son indice)
 
     def dessiner(k: float) -> str:
         cle, _titre, d = SC.vue_principale(res, k)

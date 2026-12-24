@@ -122,3 +122,8 @@ Un cas construit nouveau s'ajoute à `DURS` ; une saisie que le moteur refuse fa
 - **Petit portable (1 280 × 800), petite tablette couchée (1 024 × 768)** : quelques dessins y restent sous 9 px (tableau du § 2). Le
   plein écran et le zoom les rendent entiers ; une quatrième composition coûterait un tiers de réponse en plus.
 - Une vue qui est un TABLEAU (coupe de bibliothèque, « Catalogue » du plancher) n'est pas un dessin : ses textes suivent la page.
+- **Générateur SAF** (24/12/2026) : un trait fin passe encore sur trois noms de la carte — l'isobare « 0,50 kg/cm² », et « BY2 » et « P3 »
+  au téléphone : l'ordre de ses traits est dans `api_web/dessin_saf.py`. La suite les nomme à chaque passage (`TRAVERSES`) sans rougir.
+- **Une étiquette posée sur la pièce** n'est pas une faute pour les juges (aucun texte n'en touche un autre) : « a 4 » couvre un trou de la
+  platine du garde-corps ; au téléphone, « N ELS = … » couvre l'ancrage du milieu de la cornière. Leurs places sont dans leurs schémas,
+  partagés avec les notes.

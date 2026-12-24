@@ -753,7 +753,8 @@ chk("quatre vues (coupe, moments, contraintes, élévation), chacune un SVG avec
     and all(C.esc(SC.legende(REF0, v["cle"])) in v["entete"] for v in vues) and [v["echelle"] for v in vues] == [True, True, True, True], None)
 # (révision § 9 des schémas : les moments et le maillage dessinent la cornière à l'échelle, les quatre vues portent echelle True)
 from api_web import dessin_corniere as DC  # noqa: E402
-tailles = [DC.taille_texte(v["svg"]) for v in vues]
+import compositions_dessin as CD  # noqa: E402
+tailles = [DC.taille_texte(CD.pc(v["svg"])) for v in vues]          # (lot DH, étape 5 : la composition du PC, celle de la toile)
 chk("le texte des dessins se lit à l'écran (≈ 13 px dans la toile de l'établi, entre 9 et 16)", all(9 <= t <= 16 for t in tailles), tailles)
 
 # ====================================================================== 11. la note PDF, le contrat commun

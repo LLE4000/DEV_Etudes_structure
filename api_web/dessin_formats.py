@@ -30,6 +30,8 @@ PETIT = 9.0              # px à l'écran (copie NOMMÉE : site/web/outils/juge_
 LARGES = ((648.0, 675.0), (718.0, 420.0), (696.0, 563.0))
 # quand le dessin a une composition MOYENNE : la large n'a plus que le PC et la tablette couchée, la moyenne la tablette debout
 PC, DEBOUT = (LARGES[0], LARGES[2]), (LARGES[1],)
+# la même tablette quand l'en-tête de la feuille prend deux lignes (une barre à cinq travées) : 370 px, mesurés le 24/12/2026
+DEBOUT_BASSE = ((718.0, 368.0),)
 # le téléphone : 390 × 844 (358 px de dessin) ; sa hauteur est libre
 ETROITES = ((358.0, 1e9),)
 # une fenêtre de calcul (les diagrammes du Générateur SAF) : 640 px au plus (css/modules/saf.css), 326 px au téléphone

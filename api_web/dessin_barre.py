@@ -622,13 +622,15 @@ HD_ECRAN, HD_DEBOUT = 72.0, 48.0                  # la hauteur d'un diagramme à
 
 def barre_ecran(ident: str, el: Dict, r: Dict) -> str:
     """(étape 5, E2b) La vue « Barre » de l'écran, ses compositions (``dessin_formats``) : la large sert aussi à la tablette debout, tant
-    que ses textes s'y lisent — six cas de charge y tiennent en hauteur par une scène plus large et des diagrammes plus bas."""
+    que ses textes s'y lisent, sous un en-tête de deux lignes compris — six cas de charge y tiennent en hauteur par une scène plus large et
+    des diagrammes plus bas."""
     def scene(suffixe: str, largeur: float, hd: float = HD_ECRAN):
         return lambda k: barre(f"{ident}_{suffixe}", el, r, largeur, ecriture=Ecriture(k=k, aere=True), hd=hd)
     large, moyen = DF.assez_grand(scene("l", LARGEUR_LARGE), DF.LARGES, 1.12, 1.5), ""
-    if DF.taille(large, DF.DEBOUT) < DF.PETIT:
-        large = DF.assez_grand(scene("l", LARGEUR_LARGE), DF.PC, 1.12, 1.5)
-        moyen = DF.assez_grand(scene("m", LARGEUR_DEBOUT, HD_DEBOUT), DF.DEBOUT, 1.12, 2.4)
+    if DF.taille(large, DF.DEBOUT_BASSE) < DF.PETIT:
+        if DF.taille(large, DF.DEBOUT) < DF.PETIT:
+            large = DF.assez_grand(scene("l", LARGEUR_LARGE), DF.PC, 1.12, 1.5)
+        moyen = DF.assez_grand(scene("m", LARGEUR_DEBOUT, HD_DEBOUT), DF.DEBOUT_BASSE, 1.12, 2.4)
     return DF.deux(ident, TITRE_BARRE, large, DF.assez_grand(scene("e", LARGEUR_ETROITE), DF.ETROITES, 1.03, 1.3), moyen=moyen)
 
 
