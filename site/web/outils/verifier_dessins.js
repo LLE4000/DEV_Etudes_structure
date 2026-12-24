@@ -11,7 +11,7 @@
 //
 // LES ÉTATS joués : ceux de tests/etats_dessins_ecran.py — les cas de référence dont le dessin diffère, et des cas CONSTRUITS
 // (noms longs, douze montants, huit sondages, cotes très petites, très grandes, négatives) —, semés dans la mémoire du navigateur
-// et calculés par le vrai moteur (Pyodide). À chaque état : les vues de la toile, puis les dessins qui sont ailleurs — un croquis dans
+// et calculés par le vrai moteur (Pyodide). À chaque état : ses vues qu'aucun autre n'a montrées, puis les dessins qui sont ailleurs — un croquis dans
 // un cadre de la note, une fenêtre de calcul (Générateur SAF) ; aux premier et dernier états, la toile en PLEIN ÉCRAN (le dessin y
 // tient entier : un texte ne s'y juge pas à sa taille, on y zoome). La police : Inter, celle du site ; puis une police de SECOURS
 // plus large (DejaVu Sans), au PC et au téléphone, sur les cas construits (les plus serrés) : là, un texte ne touche pas son voisin
@@ -162,7 +162,7 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         await pg.mouse.move(1, 1);
         await pg.waitForTimeout(120);
       };
-      for (const v of vues.length ? vues : ['']) {
+      for (const v of vues.length ? x.vues : ['']) {
         await ouvrirVue(v);
         const res = await juger('#stage', v);
         if (premier && !police && res.some((r) => r.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
@@ -170,7 +170,7 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
       if (!police && (x === etats[0] || x === etats[etats.length - 1]) && await pg.$('[data-plein]')) {
         const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
         await plein(true);
-        for (const v of vues.length ? vues : ['']) { await ouvrirVue(v); await juger('#stage', v, true); }
+        for (const v of vues.length ? x.vues : ['']) { await ouvrirVue(v); await juger('#stage', v, true); }
         await plein(false);
       }
       for (const lieu of await ailleurs(pg)) {
