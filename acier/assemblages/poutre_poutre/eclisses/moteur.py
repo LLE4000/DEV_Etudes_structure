@@ -19,13 +19,13 @@ Unités : mm, mm², MPa, kN, kN·m.
 import math
 
 from acier.bibliotheques import DB, PERSO, find
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
 from acier.assemblages import ed_saisi as ES
-from acier.assemblages import frottement as FR
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
@@ -296,11 +296,11 @@ def _geometrie(R, K):
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
+        *FR.alertes(u),
         dict(id="glisse", c=u.cat == "A", b=0,
              m="Boulons non précontraints en trous normaux : le joint peut glisser du jeu des trous avant de porter "
                "(rotation de glissement). Pour un joint rigide, catégorie B ou C.",
              f=["cat"], d=[], e=[], w="Jeu d'un trou normal : d0 − d = " + f0(d0 - d) + " mm (EN 1993-1-8 §3.4.1)."),
-        *FR.alertes(u),
     ]
     R.alerts = [Alerte(id=a["id"], msg=a["m"], block=bool(a["b"]), fields=list(a["f"]), dims=list(a["d"]), elems=list(a["e"]),
                        why=a["w"], covers=list(a.get("cv") or [])) for a in AL if a["c"]]

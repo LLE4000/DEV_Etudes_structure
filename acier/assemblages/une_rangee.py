@@ -6,12 +6,14 @@ l'écran et la note (24/12/2026 ; docs/assemblages/ECARTS_ET_CORRECTIONS.md §10
 - OÙ : les plats d'âme à une rangée (n1 = 1 : le plat et l'âme portée) et le groupe P des doubles cornières à une rangée
   (l'aile A et l'élément porteur). L'effort VERTICAL n'y croise qu'une rangée : c'est Fb,ver,Rd qui est plafonnée. À
   l'horizontale (NEd), la même rangée de deux boulons en compte deux : Fb,hor,Rd ne change pas.
-- Une seule FILE sous NEd (plats d'âme, ELU) : dans le sens de NEd, le recouvrement n'a qu'une rangée. Le guide que le
-  bureau suit (SCI P358) vérifie ce cas sans plafond, et le calcul fait de même ; quand le plafond ferait dépasser 100 %,
-  le statut le dit avec ce taux (``raison_file``).
+- ET les semelles du joint par éclisses (un couvre-joint d'un seul côté, une rangée par côté du joint), dans le sens de la
+  poutre : ``eclisses/pieces.py`` lit ici ``K`` et ``MOT``.
 - PAS la platine d'about : l'âme soudée la tient, et la procédure du SCI P358 que le bureau suit traite n1 = 1 sans ce
   plafond. PAS le groupe S des cornières : deux plans de cisaillement, l'âme y est tenue des deux côtés.
 - Un plat à deux rangées ou plus suit le Tableau 3.4 seul ; le prédimensionnement ne propose jamais une rangée.
+- Une seule FILE sous NEd (plats d'âme, ELU) : dans le sens de NEd, le recouvrement n'a qu'une rangée. Le guide que le
+  bureau suit (SCI P358) vérifie ce cas sans plafond, et le calcul fait de même ; quand le plafond ferait dépasser 100 %,
+  le statut le dit avec ce taux (``raison_file``).
 - Les doubles cornières poutre–poutre rejouées sur le corrigé de référence gardent sa règle, sans plafond.
 
 La pièce ``K`` d'un calcul ``R`` est plafonnée quand ``R`` porte ``Fb1_K`` (la valeur du plafond, kN).
@@ -28,7 +30,7 @@ from acier.js import dv, hyp, mn
 from acier.resultats import Alerte
 
 K = 1.5
-MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"       # (les mots du joint par éclisses)
+MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"
 # la règle dans l'onglet Méthode des quatre attaches qui l'ont (« {UNE_RANGEE} » dans leurs ``methode.py``)
 METHODE = """à UNE seule rangée (recouvrement simple), `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2` et des
   rondelles sous la tête et sous l'écrou (§3.6.1(10))"""

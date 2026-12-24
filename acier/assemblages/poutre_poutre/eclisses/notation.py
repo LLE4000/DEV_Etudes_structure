@@ -25,7 +25,6 @@ def ref_courte(ref):
 
 
 TITRES_ALERTES = {
-    **FR.TITRES,
     "conge_s": "Impossible — boulons de semelle sur le congé", "conge_i": "Impossible — boulons de semelle sur le congé",
     "bi_s": "Impossible — demi-plat intérieur dans le congé", "bi_i": "Impossible — demi-plat intérieur dans le congé",
     "be_s": "Couvre-joint plus large que la semelle", "be_i": "Couvre-joint plus large que la semelle",
@@ -38,6 +37,7 @@ TITRES_ALERTES = {
     "effort": "Impossible — un effort manque ou ne se lit pas",
     "gamma": "Coefficient partiel nul ou négatif",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
+    **FR.TITRES,
     "glisse": "Boulons non précontraints : le joint peut glisser (avis)",
     "res_min": "Joint sous le quart de la résistance de la poutre (avis)",
 }
