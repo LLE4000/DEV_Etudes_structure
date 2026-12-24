@@ -778,7 +778,8 @@ def fautes_depuis_poutre(m):
     p = conv(*BA1, date="10/11/2026")
     attendu = poutre(nom="V1", barres=[barre("inf", 1, 3, 20), barre("sup", 1, 2, 12), barre("peau", None, 1, 10)],
                      types_etriers=[{"nom": "E1", "lignes": [cadre(8)], "cadre_talon": False}], zones=[zone(0.0, 6.0, 15.0)],
-                     origine={"module": "poutre", "nom": "V1", "date": "10/11/2026"})
+                     # (le harnais SUIT, audit du 23/12/2026, BETO-07 : la majoration de la poutre, qui ne suit pas, avec sa provenance)
+                     origine={"module": "poutre", "nom": "V1", "date": "10/11/2026", "majoration": 5.0})
     if p != attendu or m["EN"].normaliser(p) != p:
         f.append(f"une section : {p}")
     res = m["M"].calculer(p)
