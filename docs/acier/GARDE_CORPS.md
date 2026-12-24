@@ -359,7 +359,9 @@ gouvernant et les autres cas avec leur taux, une ligne de données (H, s_trib, L
 ses formules développées par GROUPE dans l'ordre de lecture — charges → sollicitations →
 contraintes (chaque taux sous sa contrainte, avec la limite) → flèche → taux. L'ancrage enchaîne
 soudure (résultante et critère du module Soudures), ancrages — efforts, ancrages — résistances
-et taux, platine en flexion (σ_p, puis t_p face à t_req). En latéral : « ANCRAGE — platine
+et taux (traction, cisaillement, interaction), platine en flexion (σ_p et σ_ailes, puis t_p face à
+t_req) ; quand les ancrages et la platine ne gouvernent pas au même montant, chaque titre nomme le
+sien. En latéral : « ANCRAGE — platine
 latérale en nez de dalle », P (arrachement), z = e_x, Z = M/z + P/2, m = e_y/2 − b/2 − 0,8·a·√2.
 Sans montant : « 1 · MAIN COURANTE » porteuse sur L de mur à mur, puis « ANCRAGE — main
 courante ancrée dans les murs » avec H et V de chaque mur.

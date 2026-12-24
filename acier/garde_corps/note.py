@@ -537,7 +537,7 @@ class Note:
         numérique » avec son résultat calé à droite (les taux η en vert ou en rouge). ``ecrire_taux`` : l'écriture d'un
         taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte).
         ``a_cote`` : les noms des lignes courtes qui se posent à côté de la ligne d'avant, à mi-colonne, quand les deux y
-        tiennent (F_v près de F_t, V_Rd/γ_F près de N_Rd/γ_F : les lignes gagnées logent les vérifications de l'audit du
+        tiennent (F_adm près de τ_adm, F_v près de F_t, V_Rd près de N_Rd : les lignes gagnées logent les vérifications de l'audit du
         23/12/2026)."""
         S = self.S
         size = self.s_txt
@@ -802,7 +802,7 @@ class Note:
             groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
-        self.formules(d, fr, groupes, a_cote=("F_v", "V_Rd/γ_F"))
+        self.formules(d, fr, groupes, a_cote=("F_adm", "F_v", "V_Rd/γ_F"))
         # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge ; (audit du 23/12/2026) une platine SOUPLE : son
         # avertissement, sous les efforts qu'il concerne (les hypothèses n'impriment que les deux premiers messages)
         for m in (fx.get("refus") or []) + [m for m in fx.get("messages") or [] if m.startswith(FX.PLATINE_SOUPLE)]:
