@@ -535,7 +535,8 @@ def limites():
     def c(nom, ok, info=""):
         out.append((nom, bool(ok), info))
 
-    trous = "les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement"
+    # (réunion du 24/12/2026, le contrôle SUIT : la phrase tient sur une ligne de la note — huit lignes d'hypothèses au plus, tests/test_note_a3.py)
+    trous = "trous (section nette), traînage de cisaillement"
     tirant = imposes("IPE 300", "S355", -1850.0, -1200.0, uz=1.0)
     ecran = req(action="calculer", etat=P.etat_de([tirant]))
     tout = {k: texte(fenetre(ecran["volets"], k)) for k in ("s1", "s2")}
@@ -570,12 +571,12 @@ def limites():
            "torsion tenue aux mêmes points (L_c 2 m)": imposes(Lc=2.0), "tirant": imposes(N=-849.0, Ns=-600.0), "tube": imposes(profil="CHS 219.1x8"),
            "barre chargée, longueurs automatiques": tapee(None), "un maintien « semelle haute » posé (il ne raccourcit pas l'axe faible)": tapee(
                None, maintiens=[(4.0, "haut")]), "sans compression": tapee(2.0, N=0.0)}
-    semelle = "Non vérifiés : une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1) ; "
+    semelle = "Non vérifiés : une seule semelle tenue (annexe BB.3.3.1) ; "
     c("un I ou un H comprimé dont on raccourcit l'axe faible par une saisie : la note et « Tout le calcul » disent qu'il est supposé tenu au milieu de "
       "l'âme (sur une seule semelle : 472 kN au lieu de 853) ; ailleurs, rien",
       abs(Ncr / 1e3 - 472.0) < 0.1 and all(PG.non_verifies(e_).startswith(semelle) and texte(R._non_verifies(e_)).startswith(semelle) for e_ in oui.values())
-      and not any("semelle est tenue" in PG.non_verifies(e_) for e_ in non.values()),
-      (Ncr, [q for q, e_ in oui.items() if not PG.non_verifies(e_).startswith(semelle)], [q for q, e_ in non.items() if "semelle est tenue" in PG.non_verifies(e_)]))
+      and not any("semelle tenue" in PG.non_verifies(e_) for e_ in non.values()),
+      (Ncr, [q for q, e_ in oui.items() if not PG.non_verifies(e_).startswith(semelle)], [q for q, e_ in non.items() if "semelle tenue" in PG.non_verifies(e_)]))
     # (relecture du 24/12/2026) la même barre, 849 kN, vérifiée en torsion sur 2 m au lieu de 8 : 95 % au lieu de 150 %, et rien ne disait cette longueur. La
     # phrase attendue est celle que le moteur écrit pour L_c = 8 m, avec la longueur qu'il a prise
     dit8 = next(h for h in P.calculer(imposes())["methodes"]["ec3"]["hypotheses"] if h.startswith("Flambement par torsion"))

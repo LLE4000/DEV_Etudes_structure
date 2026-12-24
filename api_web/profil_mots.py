@@ -160,18 +160,18 @@ def mot_corrections(n_: int) -> str:
 TORSION = "charges supposées dans le plan de l'âme, par le centre de cisaillement"
 HYPOTHESE_TORSION = f"Torsion non couverte (lot 8) : {TORSION}."
 LIMITES = (f"la torsion ({TORSION})",
-           # (24/12/2026) N_t,Rd et M_c,Rd sont ceux de la section brute : une barre percée se vérifie à part
-           "les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement",
-           "les assemblages, les appuis et les soudures des raidisseurs (EN 1993-1-8)",
+           # (24/12/2026) N_t,Rd et M_c,Rd sont ceux de la section brute : une barre percée se vérifie à part (EN 1993-1-1 § 6.2.3 et
+           # 6.2.5(4)). En peu de mots : la note garde huit lignes d'hypothèses au plus, celle-ci en est une
+           "trous (section nette), traînage de cisaillement", "assemblages", "appuis, soudures des raidisseurs",
            # (B4 : le voilement par cisaillement se calcule sans raidisseur intermédiaire, montant d'extrémité non rigide,
            # sans la contribution des semelles — le côté sûr)
            "les raidisseurs intermédiaires d'une âme élancée (calcul sans eux, côté sûr)",
            "la flexion d'axe faible d'une barre chargée (M_z : en efforts imposés seulement)",
            "un appui intermédiaire encastré, une continue à rive encastrée (modèles fixes seulement)",
-           "les tassements d'appui", "le feu et la fatigue")
+           "tassements", "feu, fatigue")
 # un PRS ajoute les siennes (brief § 18.7) ; un U ou une cornière, que la seule méthode ELS vérifie au flambement plan, la leur
-LIMITES_PRS = ("les soudures âme-semelles du PRS", "la qualité d'acier des plats épais (EN 1993-1-10)")
-LIMITES_OUVERTES = ("le flambement par flexion-torsion (EN 1993-1-1 § 6.3.1.4)",)
+LIMITES_PRS = ("soudures âme-semelles du PRS", "qualité d'acier des plats épais (EN 1993-1-10)")
+LIMITES_OUVERTES = ("flambement par flexion-torsion (EN 1993-1-1 § 6.3.1.4)",)
 
 
 def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
@@ -183,10 +183,11 @@ def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
 # les limites que « Non vérifiés » n'écrit pas : la barre ne les laisse pas croire couvertes (les modèles fixes, Mz d'une barre
 # chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit)
 NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
-TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
+TASSEMENTS = "tassements"                    # une barre continue seulement
+APPUIS = "appuis, soudures des raidisseurs"  # une barre chargée : aux efforts imposés, elle n'a ni appui ni raidisseur
 # le flambement par torsion suppose les maintiens de l'axe faible au milieu de l'âme : fixés sur une seule semelle (des lisses), un I ou un H
 # comprimé flambe autour d'elle, sous un effort plus petit (IPE A 300 sur 8 m : N_cr = 472 kN au lieu de 853)
-UNE_SEMELLE = "une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1)"
+UNE_SEMELLE = "une seule semelle tenue (annexe BB.3.3.1)"          # (de l'EN 1993-1-1 ; une barre comprimée)
 
 
 def axe_faible_raccourci(el: Dict) -> bool:
@@ -205,8 +206,9 @@ def axe_faible_raccourci(el: Dict) -> bool:
 def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
     """« Non vérifiés : … » : les limites du module (``limites``) que cette barre pourrait laisser croire couvertes. La même
     phrase dans la note et au pied de « Tout le calcul » (24/12/2026)."""
-    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
-    dites = [t for t in limites(bool(el.get("prs")), forme) if not t.startswith(NON_VERIFIES_ECRAN) and (t != TASSEMENTS or continue_)]
+    chargee = el["mode"] == "chargee"
+    tues = NON_VERIFIES_ECRAN + (() if chargee and len(el.get("travees") or ()) > 1 else (TASSEMENTS,)) + (() if chargee else (APPUIS,))
+    dites = [t for t in limites(bool(el.get("prs")), forme) if not t.startswith(tues)]
     return "Non vérifiés : " + " ; ".join([UNE_SEMELLE] * (forme == "I" and axe_faible_raccourci(el)) + dites) + "."
 
 
