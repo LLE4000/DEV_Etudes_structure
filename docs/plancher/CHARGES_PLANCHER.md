@@ -508,7 +508,7 @@ effet mesuré sur le code du 28/11/2026.
   (coefficients 1) à As·fyd·0,9d, alors que la même note juge les hourdis à l'ELU (P-2). Le défaut mesuré le 28/11/2026
   (exemple « dalle » du site, 49,90 ≤ 52,22 kN·m/m, 95,6 % conforme, pour 139 % à l'ELU) venait du γs = 1,15 : le
   « coefficient acier ELS » des Dalles, des Poutres, des SAF et des grues est 1,5, et le plancher le prend depuis le
-  24/12/2026 (§ 13, CROI-10). Le même exemple, poids des tôles compté : 50,90 pour 40,03 kN·m/m, **127 % non conforme** ; à
+  24/12/2026 (§ 13, CROI-10). Le même exemple (A_s 785 mm²/m), poids des tôles compté : 50,90 pour 40,03 kN·m/m, **127 % non conforme** ; à
   l'ELU avec le même bras de levier, 1,35 × 16,56 + 1,5 × 34,34 = 73,87 pour 52,22, **141 %**. Reste à décider : garder
   P-10 (service, comme ces quatre modules), ou comparer γG·M_G + γQ·M_Q à As·(fyk/1,15)·z, comme les hourdis Rd.
 - **F9 · αcc = 1,0 pour le §6.7 et v_Rd,max**, alors que `beton/bibliotheque/feu.py` déclare 0,85 « de l'annexe belge ».
@@ -766,7 +766,7 @@ conservatif sous charge concentrée »).
 | Cas | Avant → après | Constats |
 |---|---|---|
 | exemple « hourdis » | « Conforme, attention · 96 % » → « À vérifier · 96 % » (H2 en zone fissurée, comme H3 et H7 ; tranchant 95,6 → 96,2 %) ; H3 et H6 66 → 65 % et 61 → 59 %, H4 et H5 59 → 60 % | 03, 20, 22 |
-| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; enregistré avant (γs = 1,15) et rouvert : « À vérifier · 97 % » ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
+| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; enregistré avant (γs = 1,15) et rouvert : « À vérifier · 97 % » ; l'exemple reçoit depuis l'acier qu'il lui faut, 1 131 mm²/m (Ø 12 tous les 100 mm) au lieu de 785 : « Conforme · 88 % » ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
 | hourdis en valeurs de service | « Conforme », 65 → 66 % | 20, 22 |
 | hourdis non conforme, sa filière retirée | trois lignes « zone fissurée » de plus ; le verdict reste « Non conforme » | 03, 22 |
 | exemple « prédalle » (chape non durcie) | le refus reste, son texte change | 01 |

@@ -2885,7 +2885,7 @@ def exemple(sorte: str = "hourdis") -> Dict:
                (["charges", "+"], "surfacique"), (["charges", 2, "x0"], "0,3"), (["charges", 2, "y0"], "0,3"), (["charges", 2, "lx"], "1,2"),
                (["charges", 2, "ly"], "1,2"), (["charges", 2, "q"], "8"))
     elif sorte == "dalle":
-        _faire(e, (["nom"], "C2 dalle"), (["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "785"),
+        _faire(e, (["nom"], "C2 dalle"), (["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1131"),
                (["charges", "+engin"], gabs[1]))
         for j in range(len(ET.gabarits(e)[gabs[1]]["appuis"])):
             _faire(e, (["charges", 0, "P", j], 20))
