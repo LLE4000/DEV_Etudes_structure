@@ -1932,7 +1932,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                      "svg": DS.sondages("sol_snd", cols, p["D"], p["nappe"], cote=k_["assise"] if k_["actif"] else None),
                      "legende": "calés sur leur cote · l'assise à un seul niveau" if k_["actif"] else "même échelle des profondeurs"})
     if rs:
-        lignes = [[C.esc(x["nom"]), _k(x["k_bas"]), _k(x["k_haut"]), _kn(x["k_bas"]), _kn(x["k_haut"]),
+        lignes = [[C.nom_tape(x["nom"]), _k(x["k_bas"]), _k(x["k_haut"]), _kn(x["k_bas"]), _kn(x["k_haut"]),
                    f"{C.fr(x['w_bas'], 0)} – {C.fr(x['w_haut'], 0)}"] for x in res["scia"]]
         zon = [[C.esc(z["libelle"]), _k(z["k_bas"]), _k(z["k_haut"])] for z in res["zonage"]]
         env = res["enveloppe"]

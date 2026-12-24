@@ -1424,7 +1424,7 @@ def _ta_volets(ta: Dict, p: Dict, nom_p: str) -> str:
     lignes = []
     for sec in ta["sections"]:
         a_lg = bool(sec.get("longueur"))
-        lignes.append({"nom": f"Section {C.esc(sec['nom'])}", "sous": "" if a_lg else "sans longueur : non comptée",
+        lignes.append({"nom": f"Section {C.nom_tape(sec['nom'])}", "sous": "" if a_lg else "sans longueur : non comptée",
                        "formule": f"{C.fr(sec['masse_majoree'], 2)}{C.NBSP}kg/m · {C.fr(sec['volume'], 4)}{C.NBSP}m³/m",
                        "valeur": f"{C.fr(sec['masse_majoree'] * sec['longueur'], 1)}{C.NBSP}kg" if a_lg else "—",
                        "limite": f"{C.saisie(sec['longueur'], 2)}{C.NBSP}m" if a_lg else "—", "niveau": "c",
