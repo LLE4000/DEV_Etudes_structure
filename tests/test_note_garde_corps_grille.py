@@ -455,7 +455,9 @@ def main():
         # (second audit du 23/12/2026, la platine et ses ancrages — la suite suit) 147 → 152 : le bloc ANCRAGE écrit ses lignes
         # neuves et en gagne d'autres (« (service) », trois lignes courtes à mi-colonne) : cinq notes de barreaudage tiennent
         # désormais, aucune ne déborde de plus (clé « regels »)
-        not ecarts_a and len(tenaient) == 152, ecarts_a[:4])
+        # (les trois parts réunies et relues, 24/12/2026 — la suite suit) 152 → 153 : 6 des 240 états de la part « charges » (147) reviennent
+        # dans leurs deux pages, aucun n'en sort ; les lignes du levier ne s'écrivent que là où il agit
+        not ecarts_a and len(tenaient) == 153, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "
