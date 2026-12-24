@@ -720,3 +720,8 @@ carré de 0,20 m, 32 → 99 % ; deux fois 80 kN à 0,30 m, 43 → 70 % ; file de
 sous 250 kN (L 6 m, As 785), 31 → 48 %. Aucun verdict ne bascule sur les 1 500 dalles : la flexion ou l'effort tranchant
 gouvernent avant. Cas gelés : des lignes en plus dans `dalle_etai` (la file) et `predalle_etais_filiere` (la filière), aucun taux
 ne bouge.
+
+**BOIS-11 · L'effet du découpage sur le moment d'une dalle : gardé, il est du côté sûr.** Chaque morceau d'une charge étendue reçoit
+sa propre largeur efficace, les largeurs voisines se recouvrent et s'ajoutent : sans k, un stock posé sur toute la dalle pèse 1,17 fois
+(h = 0,30 m) à 1,47 fois (h = 0,15 m) la même valeur saisie en « charges présentes », ce que la méthode annonce déjà (« très
+conservatif sous charge concentrée »).
