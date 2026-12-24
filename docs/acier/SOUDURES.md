@@ -127,9 +127,10 @@ posée en T sur une face se soude de trois façons, choisies à l'écran :
   de la paroi à son épaisseur : 0,44·t et 0,54·t de 16 à 40 mm).
 
 Bout à bout coplanaire (C7) : pleine pénétration → une soudure de gorge t vérifiée au métal
-de base (σ = N/(b·t) + 6M/(t·b²), τ = V/(b·t)) ; pénétration partielle → une soudure de
-gorge p par face, gorge perpendiculaire à l'effort normal ; p₁ + p₂ ≥ t → pénétration
-complète, la pièce gouverne.
+de base (σ = N/(b·t) + 6M/(t·b²), τ = V/(b·t)) ; pénétration partielle des deux faces → une
+soudure de gorge p par face, gorge perpendiculaire à l'effort normal ; p₁ + p₂ ≥ t → pénétration
+complète, la pièce gouverne ; pénétration partielle d'UNE seule face → la bande de C2 et de C3,
+à (t − p)/2 du plan moyen où passent les efforts (§4.12 ; § 16, SOUD-01).
 
 ## 3 · Les deux méthodes et le switch
 
@@ -741,3 +742,13 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
 La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
 « écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
 et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
+
+## 16 · Second audit (23/12/2026) : les gabarits, les contrôles, la soudure du garde-corps
+
+Un second audit indépendant a recalculé le module depuis la norme ; chaque constat a été contre-vérifié, puis rejoué ici avant
+d'être corrigé. `tests/test_audit_soudures_gabarits.py` : une section par constat, le recalcul à la main écrit dans le test, la
+relation générale balayée sur plusieurs états. Unités : mm, kN, N/mm².
+
+| Constat | La règle | Effet mesuré (avant → après) |
+|---|---|---|
+| **SOUD-01** (critique) | **Bout à bout (C7) partiel d'UNE seule face, p < t.** Le métal fondu occupe [t/2 − p ; t/2] de l'épaisseur, à e = (t − p)/2 du plan moyen où passent les efforts : l'excentricité se compte (EN 1993-1-8 §4.3.4, §4.12). C'est la soudure d'une pièce debout soudée d'une seule face : la même bande et les mêmes règles que C2 et C3 (traction, compression, moment), dans leur repère — le plan de joint est la section du plat, x dans l'épaisseur, y le long de la soudure, z le long de N. À la racine : σ⊥ = N/(b·p) + 6·N·e/(b·p²). « Personnaliser » reprend la bande ; la phrase dit « une face » ; les dessins gardent les plats. | b 200, t 10, p 4, N 40 : 19,3 % « Conforme » → 275 N/mm², 106,1 % (= C2) ; 173 tirages contre le métal maillé : jusqu'à −93 %, 20 verdicts inversés → écart ≤ 3·10⁻⁴. Deux faces, pleine : inchangées |

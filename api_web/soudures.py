@@ -1020,17 +1020,18 @@ def message_grave(msg: str) -> bool:
 _COMPOSANTES = (("Vx", "V_x"), ("Vy", "V_y"), ("N", "N"), ("Mx", "M_x"), ("My", "M_y"), ("Mz", "M_z"))
 
 
-def correspondance_axes(cfg: str) -> List[Tuple[str, str, int]]:
+def correspondance_axes(cfg: str, params: Optional[Dict] = None) -> List[Tuple[str, str, int]]:
     """Chaque effort saisi et la composante du plan de joint que le moteur en fait (``configurations.construire``,
     effort par effort) : (symbole saisi, symbole du plan de joint, signe). Le cadre Efforts nomme les efforts dans le
     repère de la pièce (C5 : V_z le long de l'âme, M_y d'axe fort) ; la vue du plan de joint, les efforts réduits et les
     formules, dans celui du joint (V_y, M_x) — le même effort sous deux noms, que l'écran Streamlit ne relie pas.
-    Rien n'est recopié : la correspondance est LUE au moteur."""
+    Rien n'est recopié : la correspondance est LUE au moteur, sur les paramètres du cas (``params`` ; à défaut ceux du
+    gabarit neuf : un bout à bout C7 soudé d'une seule face n'a pas le repère d'un C7 à deux faces)."""
     out = []
     cles = [c[0] for c in CF.EFFORTS[cfg]]
     for cle, lib, _, _ in CF.EFFORTS[cfg]:
         try:
-            e = CF.construire(cfg, copy.deepcopy(CF.PARAMS_DEFAUT[cfg]), {k: (1.0 if k == cle else 0.0) for k in cles})["efforts"]
+            e = CF.construire(cfg, copy.deepcopy(params or CF.PARAMS_DEFAUT[cfg]), {k: (1.0 if k == cle else 0.0) for k in cles})["efforts"]
         except (ValueError, KeyError, TypeError):      # pragma: no cover — les défauts du moteur se construisent
             return []
         comp = [(nom, getattr(e, attr)) for attr, nom in _COMPOSANTES if abs(getattr(e, attr)) > 1e-12]
@@ -1039,9 +1040,9 @@ def correspondance_axes(cfg: str) -> List[Tuple[str, str, int]]:
     return out
 
 
-def phrase_axes(cfg: str) -> str:
+def phrase_axes(cfg: str, params: Optional[Dict] = None) -> str:
     """« Dans le plan de joint : V_z saisi devient V_y, … » — seulement les efforts dont le nom ou le signe change."""
-    morceaux = [f"{C.symb_math(s)} devient {'−' if signe < 0 else ''}{C.symb_math(j)}" for s, j, signe in correspondance_axes(cfg)
+    morceaux = [f"{C.symb_math(s)} devient {'−' if signe < 0 else ''}{C.symb_math(j)}" for s, j, signe in correspondance_axes(cfg, params)
                 if s != j or signe < 0]
     if not morceaux:
         return ""
@@ -2501,7 +2502,7 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
                      f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
                      f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
-                     + phrase_axes(cfg))
+                     + phrase_axes(cfg, None if cfg == "C8" else p))          # (cordons libres : leurs efforts sont déjà ceux du joint)
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)
     nz = list(ET.nuances())

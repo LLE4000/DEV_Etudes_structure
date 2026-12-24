@@ -12,7 +12,8 @@ Repère de chaque cas (plan de joint z = 0) :
 - C5 platine d'about : plan de joint = face de la platine ; profilé centré, semelles le long de x
   (axe fort de l'EN 1993 = x), âme le long de y ;
 - C6 tube sur platine : idem, tube centré ;
-- C7 bout à bout : plan de joint = plan du plat ; cordon le long de y (largeur b), effort N le long de x ;
+- C7 bout à bout : plan de joint = plan du plat ; cordon le long de y (largeur b), effort N le long de x — soudé
+  partiellement d'UNE seule face, plan de joint = section du plat : x dans l'épaisseur, y le long du cordon, z le long de N ;
 - C8 cordons libres : tel que saisi — segments et arcs.
 
 TYPE DE JONCTION d'une pièce rapportée posée en T (C2, C3, C5, C6) — ``jonction`` :
@@ -597,8 +598,17 @@ def c6(p: Dict, e: Dict) -> Dict:
 
 # ------------------------------------------------------------------ C7 bout à bout
 def c7(p: Dict, e: Dict) -> Dict:
+    """Deux plats bout à bout, la soudure le long de y, N le long de x ; pleine pénétration, ou une soudure de gorge p par face.
+
+    Pénétration partielle d'UNE SEULE face (audit du 23/12/2026, SOUD-01) : le métal fondu n'occupe que [t/2 − p ; t/2] de
+    l'épaisseur, à (t − p)/2 du plan moyen où passent les efforts (EN 1993-1-8 §4.3.4, §4.12). C'est la soudure d'une pièce
+    debout soudée d'une seule face : la bande de C2 et de C3 (``face_partielle``), avec leurs règles, dans LEUR repère — le
+    plan de joint est la section du plat : x dans l'épaisseur (la face soudée à +t/2), y le long de la soudure (le même),
+    z le long de N ; N, V et M y sont N, V_y et −M_x. Avant, une ligne de gorge p au plan moyen : b 200, t 10, p 4,
+    N 40 kN : σ⊥ = N/(b·p) = 50 N/mm², 19,3 %, au lieu de 50 + 6·N·3/(b·p²) = 275 N/mm², 106,1 %."""
     b, t = float(p["b"]), float(p["t"])
     pleine = p.get("penetration", "pleine") == "pleine"
+    une_face = False
     notes: List[str] = []
     cs: List[Cordon] = []
     if pleine:
@@ -616,11 +626,18 @@ def c7(p: Dict, e: Dict) -> Dict:
             notes.append(note_traversante("soudure bout à bout", pen, t))
             cs.append(cordon_bout_a_bout("soudure bout à bout", (0, -b / 2), (0, b / 2), t, cote=+1, retours=True, pleine=True, t_piece=t))
             pleine = True
+        elif not deux:
+            une_face = True
+            notes.append(f"une seule face soudée : les efforts passent au plan moyen du plat, à (t − p)/2 = {saisie((t - pen) / 2)} mm du métal fondu "
+                         "(EN 1993-1-8 §4.12) ; repère du joint : x dans l'épaisseur, y le long de la soudure, z le long de N")
+            cs += face_partielle("pénétration face 1", (t / 2, -b / 2), (t / 2, b / 2), +1, pen, 0.0, True, dict(CONTINU))
         else:
             cs.append(cordon_bout_a_bout("pénétration face 1", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
-            if deux:
-                cs.append(cordon_bout_a_bout("pénétration face 2", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
-    eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mz=_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
+            cs.append(cordon_bout_a_bout("pénétration face 2", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
+    if une_face:
+        eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mx=-_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
+    else:
+        eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mz=_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
     pieces = {"vue": "plan", "b": b, "t": t, "pleine": pleine, "A": [(-b, -b / 2), (0, -b / 2), (0, b / 2), (-b, b / 2)],
               "B": [(0, -b / 2), (b, -b / 2), (b, b / 2), (0, b / 2)], "t_min": t, "p": float(p.get("p", t / 2)),
               "deux_faces": bool(p.get("deux_faces", True)), "t_rapporte": t}

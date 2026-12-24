@@ -211,11 +211,11 @@ def _c7(p: Dict) -> Tuple[List[Dict], Dict]:
     CF.borne_penetration("soudure bout à bout", pen, t)
     if (deux and 2.0 * pen >= t - 1e-9) or (not deux and pen >= t - 1e-9):
         return pleine, {}
+    if not deux:    # une seule face : la bande dans l'épaisseur, au repère de la section du plat (``configurations.c7``)
+        return [_seg("pénétration face 1", (t / 2, -b / 2), (t / 2, b / 2), pen, +1, True, soudure="partielle")], {}
     # les deux faces d'un bout à bout : deux soudures au même tracé, des faces DISTINCTES déclarées (pas un doublon)
-    els = [_seg("pénétration face 1", p1, p2, pen, +1, True, soudure="bout", face="face 1")]
-    if deux:
-        els.append(_seg("pénétration face 2", p1, p2, pen, +1, True, soudure="bout", face="face 2"))
-    return els, {}
+    return [_seg("pénétration face 1", p1, p2, pen, +1, True, soudure="bout", face="face 1"),
+            _seg("pénétration face 2", p1, p2, pen, +1, True, soudure="bout", face="face 2")], {}
 
 
 ELEMENTS = {"C1": _c1, "C2": _c2, "C3": _c3, "C4": _c4, "C5": _c5, "C6": _c6, "C7": _c7}
