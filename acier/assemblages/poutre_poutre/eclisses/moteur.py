@@ -333,14 +333,14 @@ def _classement(R, K):
         M_, lim, ou = (Mt, lt, tendue) if Mt <= Mc else (Mc, lc, comprimee)
         out[sens] = AttrDict(M=M_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
+    out.pire = out.pos if out.pos.M <= out.neg.M else out.neg       # le sens qui donne Mj,Rd : sa limite et sa semelle
     out.rapport = dv(out.Mj, out.Mpl)
     # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui
     # n'existe pas : des trous trop grands pour la pièce) n'est pas un moment résistant : le moteur NOMME le cas
     # (``non_defini``) et ne classe pas le joint — « Mj,Rd = −34,8 kNm < Mpl,Rd … à résistance partielle » écrivait une
     # résistance négative comme un résultat, et un classement faux
-    pire = out.pos if out.pos.M <= out.neg.M else out.neg
     out.defini = bool(out.Mj > 0)
-    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + pire.limite + " (semelle " + pire.semelle
+    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + out.pire.limite + " (semelle " + out.pire.semelle
                                             + ") nulle ou négative")
     out.pleine = bool(out.defini and out.rapport >= 1 - 1e-9)
     out.nom = ("à pleine résistance" if out.pleine else "à résistance partielle") if out.defini else "non classé"

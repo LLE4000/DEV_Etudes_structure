@@ -255,7 +255,7 @@ def _parametres(R):
             ["Résistance du joint en flexion Mj,Rd (âme négligée)",
              (F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom)
              if cl.get("defini", True) else cl.non_defini + " – joint " + cl.nom],
-            ["… limitée par", cl.pos.limite + " (semelle " + cl.pos.semelle + ")"]]
+            ["… limitée par", cl.pire.limite + " (semelle " + cl.pire.semelle + ")"]]
     return out
 
 

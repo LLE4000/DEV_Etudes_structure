@@ -261,6 +261,8 @@ def ecarts_mjrd(rng, n, **fixe):
     for _ in range(n):
         u, R = joint_admis(rng, **fixe)
         vus_[(R.sym, R.grp.s.dis)] += 1
+        if R.classe.pire.M != R.classe.Mj:         # (le sens nommé est celui qui donne Mj,Rd : sa limite s'écrit à côté)
+            faux_.append((u["prof_P"], "Mj,Rd d'un sens, limite de l'autre", R.classe.pire.M, R.classe.Mj))
         for sens, sg in (("pos", 1), ("neg", -1)):
             limites_[R.classe[sens].limite.split(" – ")[0]] += 1
             Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))

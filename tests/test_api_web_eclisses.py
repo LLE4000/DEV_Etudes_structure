@@ -305,6 +305,13 @@ def controles():
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
     c("4 · les paramètres retenus : longueurs déduites, part de l'âme (7,1 % du moment, 20,1 % de l'effort normal), excentricité e = 75,0 mm, Mj,Rd",
       all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kNm = 37 % de Mpl,Rd = 261,4 kNm")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
+    # (relecture, R-03) un plat de 10 en haut, de 20 en bas : le sens le plus faible est M < 0, qui tend le plat du haut — à la main :
+    # 0,9 × (280 − 2 × 22) × 10 × 360/1,25 = 611,7 kN × 0,257 = 157,2 kN·m ; sous M > 0, sa compression : 280 × 10 × 235 = 658 kN, 169,1 kN·m
+    Rg = R_de(neuf(**{"v/sym": "Non", "v/tpe_s": "10", "v/nr_s": "5", "v/tpe_i": "20", "v/nr_i": "5", "v/combis/0/V": "20", "v/combis/0/M": "40"}))
+    P_ = dict(CFG.parametres(Rg))
+    c("4 · « Mj,Rd = 157,2 kNm … limitée par » nomme la limite du sens qui donne Mj,Rd (M < 0 : la traction du couvre-joint supérieur), pas celle de M > 0",
+      P_["Résistance du joint en flexion Mj,Rd (âme négligée)"].startswith("157,2 kNm = ") and P_["… limitée par"] == "traction – couvre-joint extérieur (semelle supérieure)"
+      and abs(Rg.classe.Mj - 0.9 * 236 * 10 * 360 / 1.25 / 1000 * 0.257) < 1e-9 and Rg.classe.pos.limite.startswith("compression"), P_)
     c("4 · ce que la vérification ne couvre pas est écrit au pied des fenêtres (résistance des poutres, hors plan, second ordre, raideur, fatigue)",
       all(x in tv for x in ("Non revérifiés ici", "déversement", "hors du plan", "second ordre", "fatigue")))
     c("4 · les hypothèses : l'acier des poutres et des plats, les boulons, les coefficients, le modèle prudent",
@@ -716,6 +723,7 @@ MUTATIONS = [
     ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
+    ("continuite", "cl.pire.limite + \" (semelle \" + cl.pire.semelle + \")\"", "cl.pos.limite + \" (semelle \" + cl.pos.semelle + \")\"", "la limite de M > 0 écrite sous un Mj,Rd de M < 0", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
     ("continuite", "[\"id_rep\", (\"aide\", C.esc(DOMAINE))]", "[\"id_rep\"]", "le domaine d'emploi effacé", "2 ·"),
     ("continuite", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\"})", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\", \"k_e1\", \"k_p1\", \"k_e2\"})",
