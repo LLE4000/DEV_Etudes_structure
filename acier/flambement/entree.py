@@ -122,7 +122,7 @@ def normaliser(b: Dict) -> Dict:
         if a == "z":
             tenue = src.get(TORSION, False)
             if not isinstance(tenue, bool):
-                raise ValueError(f"torsion tenue avec l'axe faible : oui ou non attendu, reçu {tenue!r}")
+                raise ValueError(f"torsion tenue avec l'axe faible : oui ou non attendu, reçu « {tenue} »")
             if tenue:
                 ax[TORSION] = True
         out["axes"][a] = ax
