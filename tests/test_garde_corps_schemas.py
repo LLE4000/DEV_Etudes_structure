@@ -495,6 +495,43 @@ for nom, r in formes + (("latérale", ET.verifier(cas(fixation={"type": "lateral
 chk(f"les {n_vues} vues de la note (douze formes, quatre tailles) : aucun texte n'en touche un autre, aucun ne sort de la vue, aucun sous la taille demandée",
     not fautes and n_vues > 200, fautes[:5])
 
+# (E2, 24/12/2026 ; vu aux captures) aucun trait vertical — une attache de la cote e_b, le repère A-A, l'axe d'un angle — ne barre le
+# nom d'une charge de l'élévation : ceux des deux premiers barreaux traversaient « q_h », le repère A-A « q_v » (douze montants)
+def barres(d):
+    """[(nom, x)] : les noms de charge de la vue qu'un trait vertical traverse."""
+    traits = []
+
+    def rec(lst, ox=0.0, oy=0.0):
+        for p in lst:
+            if p["t"] == "g":
+                rec(p["enfants"], ox + (p.get("x") or 0.0), oy + (p.get("y") or 0.0))
+            elif p["t"] == "path" and {"ext", "ax", "fl2"} & set(p["cls"]):
+                for ln in p["lignes"]:
+                    traits.extend((ox + a[0], oy + min(a[1], b[1]), oy + max(a[1], b[1])) for a, b in zip(ln, ln[1:]) if abs(a[0] - b[0]) < 1e-6)
+    rec(d.corps)
+    rec(d.cotes)
+    return [(t, round(x)) for t, b, _s in boites_textes(d, 0.0) if t in ("q_h", "q_v", "P") for x, y0, y1 in traits
+            if b.x0 < x < b.x1 and min(b.y1, y1) - max(b.y0, y0) > 0.15 * (b.y1 - b.y0)]
+
+
+longs = [(f"droite de {L / 1000:g} m", ET.verifier(cas(geometrie={"troncons": [{"L": float(L), "s_max": 900.0, "entraxes": []}]})))
+         for L in (1500, 2700, 4500, 6300, 9900, 14400)]
+barrees, n_vues = [], 0
+for nom, r in formes + tuple(longs) + (("en U, mode P", ET.verifier(cas(geometrie={"forme": "U"}, charges={"mode": "P"}))),
+                                       ("lisses en U", ET.verifier(cas("lisses", geometrie={"forme": "U"})))):
+    for lvl in (1, 2):
+        T = vue(r, "elevation", lvl).fs
+        for k in (None, 0.7, 1.0, 1.6):
+            d = vue(r, "elevation", lvl) if k is None else SC.elevation(r, SC.options_schemas(lvl=lvl), papier(k * T))
+            n_vues += 1
+            barrees += [(nom, lvl, k, x) for x in barres(d)]
+chk(f"élévation, {n_vues} vues (écran et papier, treize garde-corps) : aucun trait vertical ne barre « q_h », « q_v » ni « P »", not barrees and n_vues == 104, barrees[:6])
+garde = SC._portant, SC._paire_a_coter
+SC._portant, SC._paire_a_coter = (lambda xs, *_a: 0), (lambda xs, *_a: (xs[0], xs[1]))
+chk("MUTATION : les noms sur la première charge et e_b sur les deux premiers barreaux (avant) — deux noms barrés au moins",
+    len({x[0] for nom, r in (("droite", rD), longs[4]) for x in barres(vue(r, "elevation", 2))}) >= 2)
+SC._portant, SC._paire_a_coter = garde
+
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
 from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
 from api_web import commun as CW  # noqa: E402

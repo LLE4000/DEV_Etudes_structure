@@ -581,6 +581,20 @@ def _xs_barreaux(travees: List[Dict], eb: float, w_post: float, fs: float) -> Li
     return xs
 
 
+def _portant(xs: List[float], gauche: float, droite: float, barres: List[float]) -> int:
+    """Le rang de la charge qui porte le nom de sa rangée : la première dont le nom (de ``gauche`` à ``droite`` d'elle) ne croise
+    aucun des traits verticaux ``barres`` ; à défaut, la première (lot DH, étape 5 : le repère A-A barrait « q_v »)."""
+    return next((i for i, x in enumerate(xs) if not any(abs(b - x) > 1e-6 and x - gauche < b < x + droite for b in barres)), 0)
+
+
+def _paire_a_coter(xs: List[float], pris: List[Tuple[float, float]], noms: List[Tuple[float, float]], w: float) -> Tuple[float, float]:
+    """Les deux barreaux voisins que cote « e_b » : les premiers dont les deux lignes d'attache montent hors des plages ``pris``
+    (les noms des charges, leurs flèches, le repère de la coupe) — celles des deux premiers barraient « q_h » (lot DH, étape 5) —,
+    et, s'il y en a, dont la valeur (de largeur ``w``, à gauche de la cote) laisse les ``noms`` des montants sur leur rangée."""
+    paires = [(a, b) for a, b in zip(xs, xs[1:]) if not any(u < x < v for x in (a, b) for u, v in pris)] or [(xs[0], xs[1])]
+    return next(((a, b) for a, b in paires if not any(u < b and v > a - w for u, v in noms)), paires[0])
+
+
 def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
     geo = res["geometrie"]
     H = float(geo["H"])
@@ -709,17 +723,26 @@ def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessi
     xs_p = [m["x"] for m in montants]
     xs_q = [Lt * (i + 0.5) / n_q for i in range(n_q)]
     xs_q = [x + (0.9 * fs if any(abs(x - xp) < 0.8 * fs for xp in xs_p) else 0.0) for x in xs_q]
+    xc = _x_coupe(res)                                         # le repère de la coupe A-A, dans la travée à côté du montant gouvernant
+    if any(abs(xc - xq) < 1.2 * fs for xq in xs_q):
+        xc += 1.2 * fs
+    # (une charge porte son nom pour toutes : la première dont le nom ne croise ni ce repère, ni l'axe d'un angle)
+    T = fs if papier is None else papier.t
+    bout = 0.7 * fs + _tw("q_h", T) + 0.5 * T                  # du bord d'une charge au bout de son nom
+    barres = [xc] + [m["x"] for m in montants if m["coin"]]
+    iq = _portant(xs_q, 0.8 * fs + (0.0 if ch["mode"] == "P" else bout), 0.8 * fs + (bout if ch["qv"] > 0 else 0.0), barres)
+    ip = _portant(xs_p, 0.8 * fs + bout, 0.8 * fs, barres)     # « P » : une charge par montant
     if ch["mode"] == "P":
         for i, m in enumerate(montants):
-            _normal(s, (m["x"], y_mc), True, "P" if i == 0 else "", fs)
+            _normal(s, (m["x"], y_mc), True, "P" if i == ip else "", fs)
         items.append(f"P = {_charge(ch['P'])} kN par montant ⊙ (vers soi)")
     else:
         for i, x in enumerate(xs_q):
-            _normal(s, (x, y_mc), True, "q_h" if i == 0 else "", fs)
+            _normal(s, (x, y_mc), True, "q_h" if i == iq else "", fs)
         items.append(f"q_h = {_charge(ch['qh'])} kN/m ⊙ (vers soi)")
     if ch["qv"] > 0:
         for i, x in enumerate(xs_q):
-            _fleche(s, (x, y_mc - h_mc / 2 - (3.2 if papier is None else 2.4) * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == 0 else "", fs, cote=+1)
+            _fleche(s, (x, y_mc - h_mc / 2 - (3.2 if papier is None else 2.4) * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == iq else "", fs, cote=+1)
         items.append(f"q_v = {_charge(ch['qv'])} kN/m ↓")
     if ch.get("Q", 0) > 0:
         items.append(f"Q = {_charge(ch['Q'])} kN sur la main courante")
@@ -730,10 +753,6 @@ def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessi
         _normal(s, (xq, yq), True, "Q_r", fs, etiq=(xq + 0.55 * fs + _tw("Q_r", fs) / 2 + 0.7 * fs, yq + 0.34 * fs))
         items.append(f"Q_r = {_charge(ch['Qr'])} kN ⊙")
         items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
-    # le repère de la coupe A-A, dans la travée à côté du montant gouvernant
-    xc = _x_coupe(res)
-    if any(abs(xc - xq) < 1.2 * fs for xq in xs_q):
-        xc += 1.2 * fs
     _repere_coupe(s, (xc, y_mc - h_mc / 2 - 1.4 * fs), (xc, y_sol + ep + 0.4 * fs), fs, papier)
     # le garde-corps rampant : la chaîne des entraxes dans le corps (le long de la pente), puis toute la scène inclinée
     ca = math.cos(math.radians(pente)) if pente else 1.0
@@ -756,7 +775,13 @@ def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessi
     if y_lb is not None:
         S.dim(dict(id="hb", side="L", a=y_lb, b=y_pl, o1=0.0, o2=0.0, sym="h_bas", val=h_bas, lvl=2))
     if typ == "barreaux" and len(xs_b) >= 2:
-        S.dim(dict(id="eb", side="T", a=X(xs_b[0]), b=X(xs_b[1]), o1=y_haut, o2=y_haut, sym="e_b", val=eb, lvl=2, out="lo"))
+        en_p = ch["mode"] == "P"
+        pris = [(x - 0.8 * fs - (bout if i == iq and not en_p else 0.0), x + 0.8 * fs + (bout if i == iq and ch["qv"] > 0 else 0.0))
+                for i, x in enumerate(xs_q)] + ([(xs_p[ip] - 0.8 * fs - bout, xs_p[ip] + 0.8 * fs)] if en_p and xs_p else [])
+        larges = [0.54 * _tw(f"◉ {m['nom']} · 100 %" if m["nom"] == gouv else m["nom"], T) + 0.3 * T for m in montants]
+        x0, x1 = _paire_a_coter(xs_b, pris + [(xc - 0.7 * T, xc + 0.7 * T)], [(m["x"] - l, m["x"] + l) for m, l in zip(montants, larges)],
+                                _tw(f"e_b {_cote(eb)}", T) + 1.4 * fs)
+        S.dim(dict(id="eb", side="T", a=X(x0), b=X(x1), o1=y_haut, o2=y_haut, sym="e_b", val=eb, lvl=2, out="lo"))
     elif typ == "lisses" and el > 0:
         S.dim(dict(id="el", side="R", a=y_mc, b=y_mc + el, o1=X(Lt), o2=X(Lt), sym="e_l", val=el, lvl=2))
     t_g = ((res.get("montant") or res.get("console")) or {}).get("verif", {}).get("taux_max")
