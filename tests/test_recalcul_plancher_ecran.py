@@ -541,17 +541,19 @@ def b06_souleve():
 
 
 def b06_plateau_sans_classe():
-    """Le même plateau de 600 × 600 × 75 sous 60 kN, saisi « Autre » (un chêne, un lamellé) ou OSB : 30 % en flexion, l'écrasement non vérifié. Le cas
-    dit « À vérifier » et nomme le plateau, comme une filière du même matériau ; une plaque déclarée rigide garde sa seule ligne ; l'acier n'a rien."""
+    """Le même plateau de 600 × 600 × 75 sous 60 kN, saisi « Autre » (un chêne, un lamellé) ou OSB : 30 % en flexion, l'écrasement non vérifié, ni
+    l'étalement en travers du fil (un C24 n'étale que de son épaisseur : BOIS-18). Le cas dit « À vérifier » et nomme le plateau, comme une filière du
+    même matériau ; une plaque déclarée rigide garde sa seule ligne ; l'acier n'a rien."""
     d = [*DALLE20, (["plancher", "dalle", "h"], "0,3"), (["plancher", "dalle", "d"], "0,26"), (["plancher", "dalle", "As_inf"], "2600"), (["params", "k_flexion_heft240"], "2,5"),
          *etancon("60", "2,5", "4,8")]
-    p, vus = "écrasement non vérifié, matériau sans classe de résistance connue", {}
+    p, vus = "écrasement et étalement en travers du fil non vérifiés, matériau sans classe de résistance connue", {}
     for mat in ("Autre", "OSB", "S235"):
         e = note(*fiche("plateau", mat, "16,6" if mat != "S235" else "0", "600", "600"), *d, (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
         s = W.resultat(e)
-        vus[mat] = (s["resume"]["statut"], f"À vérifier — Répartiteur bois sous T1 : {p}." in lu(s["resultat"]), p in pages(e)[0], len(lignes_de(e, "plateau")))
+        vus[mat] = (s["resume"]["statut"], f"À vérifier — Répartiteur bois sous T1 : {p}." in lu(s["resultat"]), p in pages(e)[0],
+                    "Plateau Répartiteur bois sous T1 · écrasement — — — non vérifié" in lu(s["volets"]), len(lignes_de(e, "plateau")))
     rigide = note(*fiche_rigide(""), *d, (["appuis", 0, "repartiteur"], "plateau:Plaque fournisseur"))
-    return (vus["Autre"] == vus["OSB"] == ("À vérifier", True, True, 2) and vus["S235"][1:] == (False, False, 1) and list(lignes_de(rigide, "plateau")) == [""]), vus
+    return (vus["Autre"] == vus["OSB"] == ("À vérifier", True, True, True, 2) and vus["S235"][1:] == (False, False, False, 1) and list(lignes_de(rigide, "plateau")) == [""]), vus
 
 
 def b06_sans_classe():
@@ -725,7 +727,7 @@ def b13_etat():
     """SP 200-6X, L 7,2 : étançon 53 kN (semelle 300 × 300) en x 1,30 sur une HEB 140 en travers, puis poussé vers la mi-portée. La semelle du
     profilé va jusqu'à 0,07 m de son axe : x = 1,37 s'y pose encore, x = 1,38 et 1,52 n'y sont plus — avant, « Conforme, attention · 99 % » en
     1,52, où le plancher serait à 104 %. En 1,37 le plancher se juge SOUS la charge, comme si la filière y était : 100,7 %, non conforme (relecture du
-    24/12/2026 : 99,1 %, le taux de l'axe du profilé)."""
+    24/12/2026 : 99,1 %, le taux de l'axe du profilé). La fenêtre de la filière le dit : en x 1,35, à 50 mm de l'axe, sur 140 − 2 × 50 = 40 mm."""
     base = note(*hourdis("7,2", "SP 200-6X"), *etancon("53", "1,3", "4,2", "300"), (["appuis", 0, "repartiteur"], "filiere:nouvelle"))
     vus = {}
     for x in ("1,3", "1,37", "1,38", "1,52"):
@@ -735,9 +737,12 @@ def b13_etat():
     t = lu(W.resultat(e)["resultat"])
     dessous = copy.deepcopy(base)
     W._faire(dessous, (["charges", 0, "x"], "1,37"), (["filieres", 0, "x"], "1,37"))
+    bord, dit = copy.deepcopy(base), "Charge à 50 mm de l'axe du profilé : les réactions sont posées sous elle, sur 40 mm de semelle."
+    W.modifier(bord, ["charges", 0, "x"], "1,35")
     return ([vus[x]["statut"] for x in vus] == ["attention", "nok", "refus", "refus"] and pres(vus["1,3"]["taux_max"], 0.991, 2e-3)
             and pres(vus["1,37"]["taux_max"], 1.007, 2e-3) and pres(vus["1,37"]["taux_max"], calc(dessous)["taux_max"], 1e-9) and "hors de la filière « F1 · HEB 140 » (charge en x = 1,52 m, filière en "
-            "x = 1,30 m)" in vus["1,52"]["message"] and "une filière ne suit pas la charge qu'on déplace" in t, ([(r["statut"], r["taux_max"]) for r in vus.values()], t[:300]))
+            "x = 1,30 m)" in vus["1,52"]["message"] and "une filière ne suit pas la charge qu'on déplace" in t
+            and dit in lu(W.resultat(bord)["volets"]) and "de l'axe du profilé" not in lu(W.resultat(base)["volets"]), ([(r["statut"], r["taux_max"]) for r in vus.values()], t[:300]))
 
 
 def b13_relation(n=150):
@@ -1034,6 +1039,28 @@ def b16_voisin():
     return p["trouve"] and "sous T1 + T2" in p["texte"] and en_commun(f) == [] and calc(f)["statut"] in ("ok", "attention"), (p.get("texte"), f and en_commun(f))
 
 
+def b16_entiere():
+    """Une filière glissée à côté d'une autre porte toute la semelle de son étançon, ou n'est pas proposée. SPN 200-4-6x, L 6 ; T1 10 kN en y 1,80 sur une
+    HEB 140 de 3,60 m (F1, de 0 à 3,60) ; T2 20 kN, semelle 150. En y 3,66 la semelle commence à 3,585, encore sur F1 : aucune filière, et le texte nomme
+    F1. En y 3,68 (3,605) : une filière de l'autre côté, qui commence à 3,60."""
+    vus = {}
+    for y in ("3,66", "3,68"):
+        e = note(*hourdis("6", "SPN 200-4-6x"), *etancon("10", "3", "1,8"), *etancon("20", "3", y, k=1), (["appuis", 0, "repartiteur"], "filiere:nouvelle"))
+        p, f = propose(e)
+        vus[y] = (p["trouve"], "sans recouvrir F1 · HEB 140" in lu(W.resultat(e)["resultat"]), [round(x["y"] - x["longueur"] / 2, 3) for x in p.get("filieres", [])],
+                  f and (en_commun(f), calc(f)["taux_max"] <= 1))
+    return vus == {"3,66": (False, True, [], None), "3,68": (True, False, [3.6], ([], True))}, vus
+
+
+def b16_voisin_glisse():
+    """L'appui voisin, quand les filières se rangent bout à bout. Dalle h 0,20, L 5, A_s 1 340 : T1 53,7 kN en y 2,50 et T2 22,7 en y 5,20 à soulager, T3 2 kN,
+    sans défaut, en y 6,78. Deux pièces de 4,00 m, de 0 à 4 et de 4 à 8 m : la seconde passe sous T3, elle le porte et la proposition le nomme."""
+    e = note(*DALLE20, *etancon("53,7", "2,5", "2,5"), *etancon("22,7", "2,5", "5,2", k=1), *etancon("2", "2,5", "6,78", k=2))
+    p, f = propose(e)
+    return (p["trouve"] and "sous T1, T2 + T3, décalées" in p["texte"] and [(x["y"], x["longueur"]) for x in p["filieres"]] == [(2.0, 4.0), (6.0, 4.0)] and en_commun(f) == []
+            and calc(f)["statut"] in ("ok", "attention") and calc(f)["taux_max"] <= 1, (p.get("texte"), f and en_commun(f)))
+
+
 essai("16 · proposition sous un essieu : avant deux IPE 450 de 4,80 m superposées sur 2,85 m → après une filière sous les deux roues, 96 %", b16_proposition)
 essai("16 · 40 cas où une filière est déjà posée : la proposition ne prend jamais sa place, et dit laquelle l'en empêche", b16_deja)
 essai("16 · deux filières, ou deux tôles, saisies au même endroit : avant aucun mot → après un avis qui les nomme, à l'écran et dans la note", b16_saisie)
@@ -1042,6 +1069,8 @@ essai("16 · 48 cas tirés : une proposition appliquée tient (ce qui reste exig
 essai("16 · un répartiteur exigé sous un autre appui : avant « Aucune filière du catalogue » (284 essais, dont un à 70 %) → après une filière, et ce qui reste", b16_reste)
 essai("16 · deux filières trop proches, ou une déjà posée : avant « Aucune filière » → après rangées bout à bout, ou à côté", b16_a_cote)
 essai("16 · un appui voisin, sans défaut, sur la place de la filière proposée : elle le porte aussi", b16_voisin)
+essai("16 · une filière rangée à côté d'une autre porte toute la semelle de son étançon, ou n'est pas proposée", b16_entiere)
+essai("16 · un appui voisin sur la place d'une filière une fois rangée : elle le porte aussi", b16_voisin_glisse)
 
 # ------------------------------------------------------------------ BOIS-17 · les bornes de φ, de k et de la part du tranchant
 print("\n=== 17 · saisies : φ, k du Heft 240 et la part du tranchant ont leur borne, et le message dit pourquoi ===")
@@ -1311,8 +1340,10 @@ def dalle_sous_plateau(mat, f, A="800", B="800", t="80", P="30", sem="300"):
 def b18_etat():
     """Azobé 800 × 800 × 80, f 48, semelle 300, 30 kN. c ≤ t = 80 : 300 + 2 × 80 = 460 mm dans les deux sens (avant : 800). La dalle : b_m = t_y =
     0,46 + 0,20 = 0,66 m, M = (5,0 + 1,0) × 25/8 + 30 × 5/4/0,66 = 18,75 + 56,82 = 75,57 kN·m/m pour 64,0 : 118 % (avant, b_m = 1,00 : 88 %).
-    La même tôle en acier travaille entière, comme avant."""
+    La même tôle en acier travaille entière, comme avant. Le même bois saisi « Autre » : 800 × 800 mm comptés et 88 %, mais « À vérifier », l'étalement
+    en travers du fil nommé (relecture du 24/12/2026 : « Conforme · 88 % », sans un mot)."""
     e, acier = dalle_sous_plateau("Azobé", "48"), dalle_sous_plateau("S235", "235")
+    autre = W.resultat(dalle_sous_plateau("Autre", "48"))
     li, la, r, ra = lignes_de(e, "plateau")[""], lignes_de(acier, "plateau")[""], calc(e), calc(acier)
     f = next(v for v in r["verifications"] if v["famille"] == "flexion")
     M = 6.0 * 25 / 8 + 30 * 5 / 4 / 0.66
@@ -1321,7 +1352,8 @@ def b18_etat():
             and round(100 * r["taux_max"]) == 118 and "Non conforme · 118 %" in t and "NON CONFORME" in p1
             and "min((800 − 300)/2 ; (800 − 300)/2 ; 80)" in fen and f"part efficace 33 % ; {V.BOIS_MASSIF}." in fen and V.BOIS_MASSIF in li["methode"]
             and pres(la["a_eff"], 800.0) and la["complet"] is True and round(100 * ra["taux_max"]) == 88
-            and "bois massif" not in la["methode"] + lu(W.resultat(acier)["volets"]), (li["a_eff"], li["b_eff"], f["E"], M, r["taux_max"], ra["taux_max"], t[:200]))
+            and "bois massif" not in la["methode"] + lu(W.resultat(acier)["volets"])
+            and (autre["resume"]["statut"], autre["resume"]["taux"]) == ("À vérifier", 88) and "étalement en travers du fil non vérifiés" in lu(autre["resultat"]), (autre["resume"], li["a_eff"], li["b_eff"], f["E"], M, r["taux_max"], ra["taux_max"], t[:200]))
 
 
 def b18_madrier():

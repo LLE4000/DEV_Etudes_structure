@@ -96,7 +96,8 @@ SECTIONS: List[Dict] = [
          f"{FMT.nb(BD.MAJORATION_APPUI)} mm au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
          f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
          "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k. Un autre bois (« Autre », OSB) n'a pas "
-         "ces résistances : écrasement et cisaillement non vérifiés, le cas est « à vérifier ».",
+         "ces résistances : écrasement, cisaillement d'une filière et étalement d'un plateau en travers du fil non vérifiés, le cas est « à "
+         "vérifier ».",
      ]},
     {"titre": "Hourdis",
      "paragraphes": [

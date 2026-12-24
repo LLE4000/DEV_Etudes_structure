@@ -65,9 +65,10 @@ def _ecrasement(bois: Dict, P: float, gamma_Q: float, b: float, l: float, l_ef: 
 def ecrasement_plateau(pl: Plateau, a: float, b: float, P: float, gamma_Q: float) -> List[Dict]:
     """L'écrasement d'un plateau en bois sous une semelle a × b (mm) chargée de P (kN). Le sens du fil n'est pas dit : le
     contact s'allonge dans un seul sens, celui qui donne le moins d'aire. Un matériau sans classe connue (OSB, « Autre ») : non vérifié, comme sous
-    une filière (relecture du 24/12/2026 : le plateau, lui, passait sans un mot)."""
+    une filière (relecture du 24/12/2026 : le plateau, lui, passait sans un mot) — ni son écrasement, ni son étalement en travers du fil,
+    que la bande c prend égal à celui du fil."""
     if pl.materiau in SANS_CLASSE:
-        return [dict(_non_verifiees("matériau sans classe de résistance connue", "écrasement non vérifié"), critere=ECRASEMENT)]
+        return [dict(_non_verifiees("matériau sans classe de résistance connue", "écrasement et étalement en travers du fil non vérifiés"), critere=ECRASEMENT)]
     bois = resistances(pl.materiau, pl.f or 0.0)
     if bois is None:
         return []

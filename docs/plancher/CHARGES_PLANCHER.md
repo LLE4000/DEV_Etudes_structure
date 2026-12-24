@@ -812,8 +812,9 @@ chaque côté (au plus le débord, a, et la moitié de l'espace jusqu'à la char
 un appui continu (§6.1.5(3)) ; le 1,5 du §6.1.5(4) vaut pour des appuis discrets, à 2h au moins de la charge. 1,0 pour l'azobé, et quand deux
 charges sont à moins de 2h (l'espace se lit au micromètre : à 2h exactement, 1,25 partout). f_c,90,k et f_v,k sont ceux de la classe
 (`bois/poutre/donnees.py`), réduits comme la résistance f de la fiche l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » (un chêne, un
-lamellé) : une filière rectangulaire est « À vérifier », un plateau aussi (relecture du 24/12/2026 : il passait sans un mot, 30 % au lieu
-des 132 % du C24) ; de même une fiche en bois à qui l'on a donné un profilé du catalogue. Un profilé d'acier ne change pas.
+lamellé) : une filière rectangulaire est « À vérifier », un plateau aussi, pour son écrasement et pour son étalement en travers du fil
+(relecture du 24/12/2026 : il passait sans un mot, 30 % au lieu des 132 % du C24, 88 % au lieu de 118) ; de même une fiche en bois à qui
+l'on a donné un profilé du catalogue. Un profilé d'acier ne change pas.
 C24 100 × 300, L 2,4 m, 80 kN, semelle 150 : « Conforme · 63 % » → écrasement 264 %, cisaillement 89 %. Plateau C24 600 × 600 × 75, 60 kN :
 « Conforme · 30 % » → 132 %.
 Une semelle posée au bord ou au bout du bois n'appuie que sur la partie symétrique autour de l'axe de la charge : la résultante passe
@@ -864,8 +865,8 @@ prédalle nulle : un calcul sans fin.
 
 **BOIS-18 · Un plateau en bois massif n'étale la charge que de son épaisseur.** c = t·√(f/(3·p_Ed)) est la règle de l'acier, égal dans les
 deux sens. Le C24 et l'azobé ne portent presque pas en travers du fil, et le sens du fil n'est pas saisi : c ≤ t dans les deux sens (45° dans
-l'épaisseur). Azobé 800 × 800 × 80, semelle 300, 30 kN : aire comptée 800 × 800 → 460 × 460 mm, « Conforme · 88 % » → 118 %. L'OSB, « Autre » et
-l'acier ne changent pas, ni un madrier de 600 × 250 × 75 sous une semelle de 100 mm et plus.
+l'épaisseur). Azobé 800 × 800 × 80, semelle 300, 30 kN : aire comptée 800 × 800 → 460 × 460 mm, « Conforme · 88 % » → 118 %. L'acier
+ne change pas, ni un madrier de 600 × 250 × 75 sous une semelle de 100 mm et plus ; l'OSB et « Autre » gardent leur aire, « À vérifier » (BOIS-06).
 Un bois massif qui étale de toute son épaisseur est un répartiteur efficace d'un hourdis (P-5), même si ses bords dépassent : ce bois en plus
 ne sert pas, il ne rend pas le plateau moins bon (relecture du 24/12/2026 : l'azobé de 800 « exigeait un répartiteur » sur les 53 hourdis du
 catalogue, le même scié à 460 non). Une tôle que sa flexion empêche de travailler entière n'en est pas un, comme avant.
@@ -890,4 +891,5 @@ porteur (elle n'est pas une poutre sur des ressorts), et une fiche à E = 0 dans
 Les états du § 14 sont refaits sans le poids des répartiteurs ; avec lui (BOIS-22) et la zone fissurée (BOIS-03) : étançon de 25 kN, 146 →
 148 % au milieu, les mêmes positions ; pieds en y = B, 94 → 95 %, « À vérifier » ; HEB 140 sous 53 kN, 99 → 100 %, « À vérifier » ; deux
 IPE 500 sous les essieux, 96 → 98 %, « À vérifier ». Dans l'exemple « hourdis », le joint H3 | H4 passe 8,6 kN en service au lieu de 14,0 (la
-charge d'une filière ne passe plus par les joints, BOIS-20) et 12,9 en calcul (BOIS-15).
+charge d'une filière ne passe plus par les joints, BOIS-20) et 12,9 en calcul (BOIS-15). Les corrections venues des deux relectures
+indépendantes du 24/12/2026 se retirent une par une elles aussi : 37 mutations, toutes rouges.
