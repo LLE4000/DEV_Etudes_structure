@@ -176,7 +176,7 @@ e3 = ET.depuis_json(ET.vers_json(e2))
 chk("une note de la version 2 n'est pas re-migrée ; enregistrée puis relue, elle est IDENTIQUE", e3 == e2, None)
 neuf = ET.depuis_json(ET.vers_json(ET.nouvel_etat()))
 chk("une note neuve (version 2) : aucune origine", neuf["version"] == 2 and all("origine" not in c for c in neuf["cas"]), neuf["cas"][0].keys())
-for v, quoi in ((3, "plus récente que ce moteur"), ("2", "illisible"), (0, "illisible")):
+for v, quoi in ((3, "plus récente que le site"), ("2", "illisible"), (0, "illisible")):
     d = copy.deepcopy(migres["doublon.stab"][0])
     d["version"] = v
     try:

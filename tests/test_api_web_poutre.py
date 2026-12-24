@@ -577,7 +577,7 @@ chk("chaque vue a son en-tête : la section et ses matériaux, les étriers, et 
     "lits, que le dessin nomme (lot 4)",
     all("entete" in v for v in out["vues"]) and "<b>SECTION A</b>" in ent and "· 20 × 40 cm · C30/37 · B500" in ent
     and "Inf. 2Ø16" not in ent and "Sup. 2Ø16" not in ent and "L1 : 2Ø16" in html.unescape(re.sub(r"<[^>]+>", "", out["vues"][0]["svg"]))
-    and "1 cadre Ø10 · e = 30 cm" in ent and ent.count("<span><i>") == 3 and ">122,0<" in ent and ">60,0<" in ent, ent)
+    and "1 cadre Ø10 · e = 30 cm" in ent and ent.count("<span><i>") == 3 and ">122<" in ent and ">60<" in ent, ent)          # (étape 5 : telles que saisies)
 chk("le dessin ne porte plus « mm · à l'échelle » (il s'ajuste à la feuille) : l'écran ne l'écrit pas pour l'établi compact",
     "const echelle = (v) => !COMPACT &&" in _js_etabli)
 svg0 = out["vues"][0]["svg"]

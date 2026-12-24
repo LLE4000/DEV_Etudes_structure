@@ -32,7 +32,7 @@ from . import section_profils as PR
 
 PHRASE_TREILLIS = "la rigidité d'ensemble du treillis dépend des diagonales et des liaisons"
 RAISON_GENERALE = ("la torsion de Saint-Venant d'une section quelconque demande la résolution numérique du problème de "
-                   "Prandtl sur la section entière, que ce moteur ne fait pas")
+                   "Prandtl sur la section entière, qui n'est pas faite ici")
 TERMES_SERIE = 60            # termes impairs de la série du rectangle (le reste est < 10⁻¹² relatif)
 
 

@@ -746,7 +746,7 @@ def _saisie_charge(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     if msg is None and c["type"] == "surfacique":
         n = math.ceil(c["lx"] / PAS.pas_surfacique - 1e-9) * math.ceil(c["ly"] / PAS.pas_surfacique - 1e-9)
         if n > LIMITES["morceaux_stock"]:
-            msg = (f"Stock de {C.nb(c['lx'])}{C.NBSP}×{C.NBSP}{C.nb(c['ly'])}{C.NBSP}m : {n} charges de {C.nb(PAS.pas_surfacique)} m pour le moteur, au plus "
+            msg = (f"Stock de {C.nb(c['lx'])}{C.NBSP}×{C.NBSP}{C.nb(c['ly'])}{C.NBSP}m : {n} charges de {C.nb(PAS.pas_surfacique)} m à calculer, au plus "
                    f"{LIMITES['morceaux_stock']} — une charge répartie sur tout le plancher se saisit en « charges présentes » (section 1)")
     return msg
 
@@ -863,8 +863,10 @@ def _note(etat: Dict, ch: List, v) -> Optional[str]:
             return "Fichier illisible : ce n'est pas un fichier JSON des charges sur plancher"
         try:
             neuf = normaliser(ET.charger(data))
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
+        except ValueError as e:
             return f"Fichier refusé : {e}"
+        except (KeyError, TypeError, AttributeError):          # (un JSON d'une autre forme : le texte de Python n'est pas un message)
+            return "Fichier refusé : ce n'est pas un cas « Charges sur plancher »"
         etat.clear()
         etat.update(neuf)
         return None
@@ -2108,8 +2110,8 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
 def _verdict(calc: Dict) -> str:
     res = calc.get("res")
     if not res or res["statut"] == "refus":
-        titre, txt = (("Vérification impossible", "le moteur s'arrête avant tout calcul : voir ci-dessous") if res else
-                      ("Calcul impossible", "le moteur n'a pas pu calculer ce cas : voir ci-dessous"))
+        titre, txt = (("Vérification impossible", "aucun calcul n'est fait : voir ci-dessous") if res else
+                      ("Calcul impossible", "ce cas n'a pas pu être calculé : voir ci-dessous"))
         return (f'<div class="verdict"><span class="chip xl c"><small>η</small>—</span><div class="gov"><b>{titre}</b>'
                 f'{txt}</div></div>')
     t = res["taux_max"]

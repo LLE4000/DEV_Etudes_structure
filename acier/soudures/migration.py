@@ -142,7 +142,7 @@ def version_de(d: Dict) -> int:
     if isinstance(v, bool) or not isinstance(v, int) or v < 1:
         raise ValueError(f"version de la note illisible : {ECR.repete(v)}")
     if v > VERSION:
-        raise ValueError(f"note de soudures de version {v}, plus récente que ce moteur (version {VERSION}) : ouvrir la note avec "
+        raise ValueError(f"note de soudures de version {v}, plus récente que le site (version {VERSION}) : ouvrir la note avec "
                          "la version du site qui l'a écrite")
     return v
 

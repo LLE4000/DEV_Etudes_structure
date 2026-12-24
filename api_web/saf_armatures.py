@@ -236,7 +236,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
         f, s = cle.split("_")
         lignes.append({"nom": f"Treillis {'bas' if f == 'inf' else 'haut'} {s}", "sous": un_treillis(el["armatures"][f][s]),
                        "formule": f"A<sub>s</sub>{N}={N}{C.fr(res['As'][cle], 0)}{N}mm²/m · d{N}={N}{C.fr(res['d'][cle], 1)}{N}cm",
-                       "valeur": m_txt(res["mRd"][cle]), "limite": "m<sub>Rd</sub>", "taux": None, "niveau": "c", "etat_txt": "moteur Dalles"})
+                       "valeur": m_txt(res["mRd"][cle]), "limite": "m<sub>Rd</sub>", "taux": None, "niveau": "c", "etat_txt": "calcul des dalles"})
     for r in fer["renforts"]:
         lignes.append({"nom": r["rep"], "sous": f"{'bande ' + r['bande'] if r['type'] == 'bande' else 'zone rouge'} · {'bas' if r['face'] == 'inf' else 'haut'} {r['sens']}",
                        "formule": f"{ligne_acier(r)} · {C.fr(r['longueur'], 2)}{N}×{N}{C.fr(r['largeur'], 2)}{N}m",
@@ -247,7 +247,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
         lignes.append({"nom": f"V {nom}", "formule": txt, "valeur": f"{C.fr(t['v'], 1)}{N}kN/m" if t["v"] is not None else "—",
                        "limite": "", "taux": C.pct(taux) if taux is not None else None, "niveau": niv if t["etat"] != "nok" else "r",
                        "etat_txt": mot})
-    hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
+    hyps = [f"Calcul des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
             f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
             "Pas de torsion, pas d'armatures d'effort tranchant · principe d'armatures, pas un plan d'exécution"]

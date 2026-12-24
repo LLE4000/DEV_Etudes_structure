@@ -224,6 +224,8 @@ table("milliers(texte) : un nombre d'au moins quatre chiffres a son espace fine,
       "une date, une édition", C.milliers, [
           (("J = 22300 mm²",), f"J = 22{F}300 mm²"), (("0,04 × 1000 × 200",), f"0,04 × 1{F}000 × 200"), (("0,45 × 1100³/(3 × 210000)",), f"0,45 × 1{F}100³/(3 × 210{F}000)"),
           (("η = 1557,4 %",), f"η = 1{F}557,4 %"), (("= 2000 mm",), f"= 2{F}000 mm"), (("R·2000",), f"R·2{F}000"), (("12 345 mm",), "12 345 mm"),
+          # (24/12/2026 : « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date)
+          (("× 42,5/68438 ; 63,82/1870",), f"× 42,5/68{F}438 ; 63,82/1{F}870"), (("150/6 + 3/1250",), f"150/6 + 3/1{F}250"),
           (("EN 1993-1-8:2005, DIN 1025/1026, ISO 7089",), "EN 1993-1-8:2005, DIN 1025/1026, ISO 7089"), (("HEA 1000, 1000 AA, Panneau 1250×625×18",), "HEA 1000, 1000 AA, Panneau 1250×625×18"),
           (("New Steel Construction, mai 2018)",), "New Steel Construction, mai 2018)"), (("10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)",), "10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)"),
       ])
@@ -231,6 +233,9 @@ table("indices(texte) : le symbole des moteurs de l'acier prend son indice, un m
     (("VEd ≤ Fv,Rd = 0,6·fub·A/γM2",), "V_Ed ≤ F_v,Rd = 0,6·f_ub·A/γ_M2"), (("Mj,Rd non défini",), "M_j,Rd non défini"), (("Ft,1 et FT,2",), "F_t,1 et F_T,2"),
     (("assemblage long, rive, droit, l'axe, trous",), "assemblage long, rive, droit, l'axe, trous"), (("EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa",), "EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa"),
     (("Fz² ≤ N⁰Rk,c",), "F_z² ≤ N_Rk,c⁰"), (("σ'v0",), "σ'_v0"),
+    # (24/12/2026) un symbole et son argument, une fonction ; « et » : la pince, puis la conjonction
+    (("Mw(x) ≤ FT,Rd(rangée), FC,Rd ; ln(0,76) ; max(e1,t)",), "M_w(x) ≤ F_T,Rd(rangée), F_C,Rd ; ln(0,76) ; max(e_1,t)"),
+    (("w·(et + eb), et = min(e1 ; 5d) et le reste",), "w·(e_t + e_b), e_t = min(e_1 ; 5d) et le reste"), (("Mmax·1000/YH ; FT1 = 352",), "M_max·1000/YH ; F_T1 = 352"),
 ])
 table("phrase(texte) : échappée, ses symboles indexés, ses milliers séparés", C.phrase, [
     (("fub = 1000 N/mm² < fu & VEd",), f"f<sub>ub</sub> = 1{F}000 N/mm² &lt; f<sub>u</sub> &amp; V<sub>Ed</sub>"),

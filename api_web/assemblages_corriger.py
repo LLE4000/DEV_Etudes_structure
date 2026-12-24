@@ -193,7 +193,7 @@ def _pourquoi(cfg, X) -> str:
     """Pourquoi un profilé essayé n'a pas de solution (HTML, une phrase) : la vérification qui reste au-delà de 100 %, ou
     l'alerte de géométrie que toutes les dispositions gardent."""
     if X is None:
-        return "le moteur ne le calcule pas."
+        return "il ne se calcule pas ici."
     b = X.blocage
     if b is not None and b.gov is not None:
         c = A.pour(cfg, b.R)

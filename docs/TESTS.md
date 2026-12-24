@@ -313,6 +313,10 @@ bibliothèque telle qu'elle s'ouvre (cinq minutes ; `… test_reperes_ecrans.py 
 - deux motifs PROPRES à l'écran s'ajoutent, nommés (`MOTIFS_ECRAN`) : un chemin du dépôt de toute extension, un chemin
   d'un module du dépôt sans extension — le juge ne voit qu'un `x/y.py`, et le regard sur les captures a trouvé
   « acier/donnees/profiles.json », « acier/resistances.Fv_Rd »… (jamais dans une adresse « https://… ») ;
+- trois motifs de la reprise du 24/12/2026 : « le moteur » (le mot du développeur pour le code qui calcule), le NOM d'un fichier du
+  dépôt sans son dossier — lu sur le texte dont chaque indice est re-marqué : la règle des symboles faisait de « beton_classes.json »
+  un « beton » suivi d'un indice, qu'aucun motif ne voyait —, et le texte anglais de Python : la garde pose huit mauvais fichiers dans
+  chacun des six champs qui lisent un fichier ;
 - plus rien « hors périmètre » ni « à trancher » (étape 5) : la provenance du catalogue livré se dit sans le chemin de ses
   fichiers (`acier/profiles/consultation._sans_chemin`) ;
 - trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
@@ -416,7 +420,9 @@ vingt modules et dans chaque rubrique des bibliothèques. Quatre règles (`tests
    saisie de l'état, du terme d'une formule et d'un résultat repris dans la formule suivante ;
 4. un nombre d'au moins quatre chiffres a l'espace de ses milliers partout, dessins compris : « 0,04 × 1000 × 200 = 8 000 mm² »
    rougit. La règle est celle de l'écran (`commun.milliers`, appelée par `commun.terme_fx` dans toute ligne de calcul et par
-   `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »).
+   `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »). La garde lit
+   aussi les formules sans elle (`regle_grandeur.colles`) : une garde qui n'appelle que la règle qu'elle garde ne voit pas ses
+   erreurs — « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date (trouvé à la reprise du 24/12/2026).
 
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
 temps est dans `EN_ATTENTE`, que la fusion VIDE. Trois témoins de mutation dans la suite même (la bande des assemblages à une

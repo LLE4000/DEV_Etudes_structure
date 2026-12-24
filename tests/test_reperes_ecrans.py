@@ -11,10 +11,12 @@ routeur, comme l'écran :
      une fois à l'ouverture d'une ancienne note, un refus, une fenêtre d'un pas intermédiaire se lisent aussi ;
   2. chaque rubrique de chaque bibliothèque (``api_web/routeur.BIBLIOTHEQUES``), telle qu'elle s'ouvre.
 Les motifs sont ceux du juge commun des notes (``tests/outils_notes/juge_sans_taux.REPERES_NOTES``, importés : une source) ;
-le texte est normalisé comme il le normalise. Trois motifs PROPRES à l'écran s'y ajoutent, nommés : les deux chemins du dépôt
+le texte est normalisé comme il le normalise. Des motifs PROPRES à l'écran s'y ajoutent, nommés : les deux chemins du dépôt
 (tests/motifs_chemins.MOTIFS_ECRAN — le juge ne voyait qu'un « x/y.py », le regard sur les captures avait trouvé
-« acier/donnees/profiles.json », « acier/resistances.Fv_Rd ») et « l'écran » pris pour l'ancien outil (« comme l'écran »,
-« convention de l'écran » : ``ECRAN_ANCIEN``). Ce qui n'est PAS un repère se nomme ici, PAR NATURE, avec sa raison et le ou
+« acier/donnees/profiles.json », « acier/resistances.Fv_Rd »), le nom d'un fichier du dépôt sans son dossier
+(``noms_de_fichiers`` : « beton_classes.json », même quand la règle des symboles en a fait un indice), « l'écran » pris pour l'ancien
+outil (« comme l'écran », « convention de l'écran » : ``ECRAN_ANCIEN``), le nom d'une classe d'erreur de Python (``CLASSE_PYTHON``)
+et « le moteur », le mot du développeur pour le code qui calcule (``MOTEUR``). Ce qui n'est PAS un repère se nomme ici, PAR NATURE, avec sa raison et le ou
 les modules où il se lit (``EXCLUSIONS``) ; une exclusion qui ne sert plus rougit (elle sort). Rien n'est plus « à
 trancher », aucune rubrique n'est hors du périmètre.
 
@@ -25,7 +27,8 @@ Prédalle », « beton_classes.json »), profil 111, catalogue 99, plancher 46, 
 bibliothèques 20, cornière 3 486 (« M1 (C35) = … » : la cellule du classeur se lit maintenant en tête de son groupe).
 Après : 0.
 
-    python3.12 tests/test_reperes_ecrans.py
+    /usr/bin/python3.12 tests/test_reperes_ecrans.py                         (quelques minutes)
+    /usr/bin/python3.12 tests/test_reperes_ecrans.py bois bibliotheques      (une passe RESTREINTE à des modules)
 """
 import copy
 import html
@@ -85,13 +88,51 @@ ECRAN_ANCIEN = ("repère interne « l'écran » (l'ancien outil)", re.compile(
 # le nom d'une classe d'erreur de Python devant une phrase (« ValueError : note abîmée… ») : le détail d'une erreur va à la
 # console du navigateur, l'écran dit la phrase (``api_web/routeur._dire``)
 CLASSE_PYTHON = ("repère interne : nom d'une classe Python", re.compile(r"\b(?:[A-Z][A-Za-z]*(?:Error|Exception)|Erreur[A-Z][a-z]+|Hors[A-Z][a-z]+) ?:"))
+# « le moteur » : le mot du développeur pour le code qui calcule (« hors du moteur Dalles », « le moteur s'arrête ») ; l'écran dit la
+# chose — le calcul des dalles, « ce cas n'a pas pu être calculé » (reprise du 24/12/2026 : 14 écrans)
+MOTEUR = ("repère interne « moteur » (le code qui calcule)", re.compile(r"(?i)(?<![\w/.-])moteurs?\b(?![/_])"))
 # (lot DH, étape 4, P11) les motifs PROPRES à l'écran, en plus de ceux du juge commun (qui ne voit qu'un chemin « x/y.py ») :
 # un chemin du DÉPÔT de toute extension, un chemin d'un MODULE du dépôt (« acier/resistances.Fv_Rd ») — jamais dans une
 # adresse (« https://… ») : le motif ne commence pas après « / », « : », « . », « @ ». Ils vivent dans
 # tests/motifs_chemins.py (Traitement de l'étape 4) : la suite de la note de la Section quelconque les lit aussi, sans
 # charger cette garde ni tests/outils_gardes/ (une suite source du corpus des notes ne charge rien hors de sa clé).
 from motifs_chemins import DOSSIERS_DU_DEPOT, MOTIFS_ECRAN  # noqa: E402,F401
+# un NOM DE FICHIER du dépôt, sans son dossier (« beton_classes.json ») : lu sur le texte dont chaque indice est re-marqué — la règle
+# des symboles en faisait « beton<sub>classes</sub>.json » dans le volet « Pourquoi ? » d'une bibliothèque, qu'aucun motif de chemin
+# ne voyait (trouvé à la reprise du 24/12/2026). Seuls les noms des fichiers du dépôt sont fautifs : « raideur_sol.json », le nom du
+# fichier que l'utilisateur a chez lui, n'en est pas un
+NOM_DE_FICHIER = "repère interne : nom d'un fichier du dépôt"
+_NOM_FICHIER = re.compile(r"(?<![\w/:.@-])[\w-]+(?:\.[\w-]+)*\.(?:py|json|js|mjs|pkl|md)\b")
+_SUB = re.compile(r"<sub\b[^>]*>([^<]{1,30})</sub>")
+_IGNORES = {".git", "__pycache__", "node_modules", "vendor", "tests"}
+FICHIERS_DU_DEPOT = frozenset(f for d, ds, fs in os.walk(RACINE) if not ds.__setitem__(slice(None), [x for x in ds if x not in _IGNORES])
+                              for f in fs if _NOM_FICHIER.fullmatch(f))
 OPT = re.compile(r"<option\b[^>]*>(.*?)</option>", re.S)
+# les champs qui LISENT un fichier (``C.fichier``), et ce qu'on peut y poser par erreur
+FICHIERS_LUS = (("soudures", ("import",)), ("plancher", ("note", "ouvrir")), ("sol", ("streamlit",)), ("sol", ("sondages", 0, "fichier")),
+                ("prix_grues", ("base", "importer")), ("age", ("temperature", "fichier")))
+MAUVAIS = (("x.json", "pas du json"), ("x.json", "{\"a\": 1}"), ("x.json", "[1, 2]"), ("rapport.pdf", "%PDF-1.4"), ("x.gef", "abc"), ("x.docx", "PK"),
+           ("x.csv", "a;b\n1;2"), ("raideur_sol.json", "{\"values\": {}, \"soundings\": [{\"nom\": 3}]}"))
+PYTHON_ANGLAIS = re.compile(r"Expecting|\bline \d+|\bcolumn \d+|\bchar \d+|PyMuPDF|\bobject\b|\binvalid\b|not supported|\bNone\b|\bTrue\b|\bFalse\b|"
+                            r"[\[{]\'|\bdict\b|\blist\b|\bstr\b")
+
+
+def _marque(v):
+    """La réponse, chaque indice re-marqué par « _ » (« beton<sub>classes</sub>.json » → « beton_classes.json »), réduite aux textes qui
+    portent une extension de fichier."""
+    if isinstance(v, dict):
+        return {k: _marque(x) for k, x in v.items() if k not in ("etat", "fichier", "carnet", "trace")}
+    if isinstance(v, list):
+        return [_marque(x) for x in v]
+    if isinstance(v, str):
+        return _SUB.sub(r"_\1", v) if re.search(r"\.(?:py|json|js|mjs|pkl|md)\b", v) else ""
+    return v
+
+
+def noms_de_fichiers(r) -> list:
+    """[(surface, texte, nom)] des noms de fichiers du dépôt que l'œil lit dans une réponse."""
+    return [(s, t, m.group(0)) for _ch, s, t in RJ.lus(_marque(r)) if s in ("écran", "infobulle", "message")
+            for m in _NOM_FICHIER.finditer(t) if m.group(0) in FICHIERS_DU_DEPOT]
 
 
 def _textes(r, prefixe=""):
@@ -106,7 +147,7 @@ def _exclusion(voisinage, lieu):
     return next((nom for nom, rx, ou, _r in EXCLUSIONS if lieu in ou and rx.search(voisinage)), None)
 
 
-MOTIFS = tuple(JS.REPERES_NOTES) + tuple(MOTIFS_ECRAN) + (ECRAN_ANCIEN, CLASSE_PYTHON)
+MOTIFS = tuple(JS.REPERES_NOTES) + tuple(MOTIFS_ECRAN) + (ECRAN_ANCIEN, CLASSE_PYTHON, MOTEUR)
 
 
 def lire(textes, lieu, ou, fautes, servies):
@@ -142,27 +183,37 @@ def balayer(modules=MODULES, bibliotheques=True):
                 deja.update(tx)
                 n += len(tx)
                 lire(tx, mod, f"{mod} · {cas['nom'][:50]} · pas {k + 1}", fautes, servies)
+                fautes += [(f"{mod} · {cas['nom'][:50]} · pas {k + 1}", s, NOM_DE_FICHIER, f, t[:160]) for s, t, f in noms_de_fichiers(r)]
     if bibliotheques:
         for bib, mm in RO.BIBLIOTHEQUES.items():
             for rub in importlib.import_module(mm).CLES:
                 nr += 1
-                tx = _textes(RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub}), rub)
+                r = RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub})
+                tx = _textes(r, rub)
                 n += len(tx)
                 lire(tx, "bibliothèques", f"{bib}/{rub}", fautes, servies)
+                fautes += [(f"{bib}/{rub}", s, NOM_DE_FICHIER, f, t[:160]) for s, t, f in noms_de_fichiers(r)]
     return fautes, servies, n, nr
 
 
 if __name__ == "__main__":
     t0 = time.time()
-    FAUTES, SERVIES, N, NR = balayer()
-    print(f"   {N} textes lus (écran, infobulles, messages, options) dans {NR} réponses : {len(MODULES)} modules, chaque pas de "
-          "chaque cas de référence, toutes les rubriques des bibliothèques")
+    CHOISIS = tuple(m for m in MODULES if m in sys.argv[1:])              # une passe RESTREINTE : des modules, « bibliotheques »
+    BIBLIOTHEQUES = not CHOISIS and len(sys.argv) < 2 or "bibliotheques" in sys.argv[1:]
+    if set(sys.argv[1:]) - set(MODULES) - {"bibliotheques"}:
+        sys.exit(f"module inconnu : {sorted(set(sys.argv[1:]) - set(MODULES) - {'bibliotheques'})} (parmi {', '.join(MODULES)}, bibliotheques)")
+    RESTREINTE = len(sys.argv) > 1
+    FAUTES, SERVIES, N, NR = balayer(CHOISIS if RESTREINTE else MODULES, BIBLIOTHEQUES)
+    print(f"   {N} textes lus (écran, infobulles, messages, options) dans {NR} réponses : "
+          + (f"PASSE RESTREINTE à {', '.join(sys.argv[1:])}" if RESTREINTE else f"{len(MODULES)} modules, chaque pas de chaque cas de référence, toutes les "
+             "rubriques des bibliothèques"))
     chk("aucun REPÈRE INTERNE là où l'utilisateur lit (une décision, un chemin de fichier, un module nommé, « ce module », "
         "« l'outil », « l'application », « Streamlit », « comme l'écran », une cellule de classeur dans une formule) — vingt "
         "modules, chaque pas de chaque cas de référence, chaque rubrique des bibliothèques",
-        N > 10000 and NR > 1000 and len(MODULES) >= 20 and not FAUTES, FAUTES[:12])
-    chk("chaque exclusion NOMMÉE sert encore (une exclusion qui ne sert plus sort)",
-        all(SERVIES.get(nom) for nom, _rx, _o, _r in EXCLUSIONS), {nom: SERVIES.get(nom, 0) for nom, _rx, _o, _r in EXCLUSIONS})
+        (N > 100 if RESTREINTE else N > 10000 and NR > 1000 and len(MODULES) >= 20) and not FAUTES, FAUTES[:12])
+    if not RESTREINTE:
+        chk("chaque exclusion NOMMÉE sert encore (une exclusion qui ne sert plus sort)",
+            all(SERVIES.get(nom) for nom, _rx, _o, _r in EXCLUSIONS), {nom: SERVIES.get(nom, 0) for nom, _rx, _o, _r in EXCLUSIONS})
     chk("les motifs sont ceux du juge commun des notes (importés, une source), « module » au sens de l'outil et la cellule de "
         "classeur compris", len(JS.REPERES_NOTES) >= 10 and any("Streamlit" in m for m, _rx in JS.REPERES_NOTES)
         and any("au sens de l'outil" in m for m, _rx in JS.REPERES_NOTES) and any("dans la prose" in m for m, _rx in JS.REPERES_NOTES))
@@ -170,13 +221,32 @@ if __name__ == "__main__":
         "valeurs de l'écran", "comme l'écran Streamlit", "Écran : c_nom = max", "tableau de l’écran", "l'écran Enrobage en tire",
         "il reste à l’écran.", "l'écran garde tout le calcul", "l'écran ne propose que 9,81 ou 10")], [True] * 5 + [False] * 3
     chk("« l'écran » : l'ancien outil est vu, l'écran que l'on regarde ne l'est pas", vus_ == attendus_, vus_)
+    vus_ = [[f for _s, _t, f in noms_de_fichiers({"pourquoi": h})] for h in (
+        "<td>méthode du bureau (beton<sub>classes</sub>.json)</td>", "<p>Un fichier raideur_sol.json enregistré avant le site</p>")]
+    chk("un nom de fichier du dépôt est vu, sa première moitié mise en indice comprise ; le fichier de l'utilisateur ne l'est pas",
+        vus_ == [["beton_classes.json"], []] and len(FICHIERS_DU_DEPOT) > 300, (vus_, len(FICHIERS_DU_DEPOT)))
+    # un MAUVAIS FICHIER choisi (une photo pour un relevé, un PDF pour un essai) : ce que le module répond — trouvé à la reprise du
+    # 24/12/2026 : « Fichier invalide : Expecting value: line 1 column 1 (char 0) », « a besoin de PyMuPDF … dans l'écran Streamlit »
+    f_, n_ = [], 0
+    for mod_, ch_ in FICHIERS_LUS:
+        for nom_f, texte_f in MAUVAIS:
+            r = RJ.req(mod_, {"action": "nouveau"})
+            r = RJ.req(mod_, {"action": "modifier", "etat": r["etat"], "chemin": list(ch_), "valeur": {"nom": nom_f, "texte": texte_f}})
+            m = r.get("message") or r.get("erreur") or r.get("info") or ""
+            n_ += bool(m)
+            ou = f"{mod_} · {'/'.join(map(str, ch_))} · {nom_f}"
+            lire([("message", m)], mod_, ou, f_, {})
+            f_ += [(ou, "message", "texte de Python", x.group(0), m[:200]) for x in PYTHON_ANGLAIS.finditer(m)]
+    chk(f"un mauvais fichier choisi est refusé dans les mots du site ({len(FICHIERS_LUS)} champs, {len(MAUVAIS)} fichiers) : ni texte anglais de Python, "
+        "ni ancien écran, ni nom d'outil", n_ >= 20 and not f_, f_[:6] or n_)
     # témoins de mutation : un repère rendu à l'écran, la garde le voit
     from api_web import prix_grues_commun as PGC  # noqa: E402
     from api_web import catalogue as CAT  # noqa: E402
     from acier import boulonnerie as BOU  # noqa: E402
     from api_web import bois as BOIS  # noqa: E402
     from beton.enrobage import moteur as ENR  # noqa: E402
-    LIEUX = {PGC: ("prix_grues",), CAT: ("catalogue",), BOU: (), BOIS: ("bois",), ENR: ("enrobage",)}
+    from api_web import biblio_beton as BB  # noqa: E402
+    LIEUX = {PGC: ("prix_grues",), CAT: ("catalogue",), BOU: (), BB: (), BOIS: ("bois",), ENR: ("enrobage",)}
     for nom, mod_, attr, faux in (("l'avis d'ouverture d'une ancienne note du bois, dit à UN pas : « le module « Poutres bois » a été "
                                    "refait »", BOIS, "AVIS_V1", lambda vrai: vrai.replace("le calcul des poutres bois", "le module « Poutres bois »")),
                                   ("« Convention de l'écran » rendu à une règle de l'enrobage", ENR, "REGLES",
@@ -185,12 +255,16 @@ if __name__ == "__main__":
                                    lambda vrai: (lambda *a, **k: vrai(*a, **k).replace('aria-label="Pages"', 'aria-label="Pages de l\'outil"'))),
                                   ("« (décision du bureau) » rendu à la fiche d'un profilé du catalogue", CAT, "AVY_BARRES",
                                    lambda vrai: vrai + " (décision du bureau)"),
+                                  ("« beton_classes.json » rendu à la méthode du bureau d'une classe de béton (son indice re-marqué)", BB, "BASES_BETON",
+                                   lambda vrai: {k: v + " (beton_classes.json)" for k, v in vrai.items()}),
                                   ("« acier/donnees/bibliotheques.json » rendu à la source des cotes d'un boulon (motif propre à "
                                    "l'écran)", BOU, "SOURCE_SITE", lambda vrai: "acier/donnees/bibliotheques.json — " + vrai)):
+        if RESTREINTE:                             # (une passe restreinte ne rejoue pas les témoins : ils ont leurs modules)
+            break
         vrai = getattr(mod_, attr)
         setattr(mod_, attr, faux(vrai))
         try:
-            f_ = balayer(LIEUX[mod_], bibliotheques=mod_ is BOU)[0]
+            f_ = balayer(LIEUX[mod_], bibliotheques=mod_ in (BOU, BB))[0]
         finally:
             setattr(mod_, attr, vrai)
         chk(f"témoin de mutation — {nom} : la garde le voit", bool(f_), "aucune faute vue")

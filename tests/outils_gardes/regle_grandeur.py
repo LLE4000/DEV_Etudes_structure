@@ -184,6 +184,30 @@ def bruts(h: str) -> list:
     return unites + [(m.group(0), t[max(0, m.start() - 40):m.end() + 24]) for m in C._JETON.finditer(exp) if C._est_symbole(m.group(1), m.group(2))]
 
 
+# Et, sans la liste de l'écran (``commun.SYMBOLES`` : un symbole qu'elle ne connaît pas, « Mmax », « FT,Rd(rangée) », échappait aux
+# deux — reprise du 24/12/2026) : le MÊME symbole écrit avec ET sans son indice sur un écran. Un nom (« H2 », « L1 ») ou un mot court
+# français (« et », « de ») n'est un symbole que contre une égalité
+_INDEXE = re.compile(rf"(?<!\w)([A-Za-z{_GR}])_(\w+(?:,\w+)*)")
+_NU = re.compile(rf"(?<![\w^,.'′/-])([A-Za-z{_GR}][A-Za-z0-9{_GR}]{{1,5}}(?:,[A-Za-z0-9]{{1,4}})?)(?![\w'’])")
+_MOTS_COURTS = frozenset("de du et en la le les au ou un une des sur par est pas max min mm cm kN ex sa se si ne on à tu es ce nu ma va as".split())
+
+
+def deux_notations(rep) -> list:
+    """[(mot nu, symbole indexé, chemin, contexte)] du même symbole lu des deux façons dans une réponse, hors des dessins (ils ont leur juge)."""
+    textes = [(ch, aplatir(h)) for ch, h in fragments(rep) if not re.match(r"/vues/\d+/svg", ch)]
+    connus = {m.group(1) + m.group(2): m.group(0) for _ch, t in textes for m in _INDEXE.finditer(t)}
+    out = []
+    for ch, t in textes:
+        for m in _NU.finditer(t):
+            mot = m.group(1)
+            if mot not in connus:
+                continue
+            egal = re.match(r" ?[=≤≥]", t[m.end():m.end() + 3]) or re.search(r"[=≤≥] ?$", t[max(0, m.start() - 3):m.start()])
+            if egal or not (mot in _MOTS_COURTS or len(mot) == 2 and mot.islower() or re.fullmatch(r"[A-Z]\d+", mot)):
+                out.append((mot, connus[mot], ch, t[max(0, m.start() - 40):m.end() + 24]))
+    return out
+
+
 _TIRET = re.compile(r"(?<![\w/.\-])([^\W\d_]{1,3}[\u0300-\u036f]*['′]?_[\w,;⊥∥]*[\w⊥∥])")
 
 
@@ -197,13 +221,37 @@ def tirets(h: str) -> list:
     return [(m.group(1), _BLANCS.sub(" ", t[max(0, m.start() - 60):m.end() + 30])) for m in _TIRET.finditer(t)]
 
 
+# la garde a AUSSI sa propre lecture, qui n'appelle pas la règle de l'écran : à la reprise du 24/12/2026, « 42,5/68438 » et « 63,82/1870 »
+# restaient collés parce que la règle prenait « 5/ » pour le jour d'une date — et la garde, qui ne lisait que par elle, ne voyait rien.
+# Est pris dans une FORMULE un nombre collé qui suit une opération, une égalité, une parenthèse, ou que suit une opération et un
+# nombre, une puissance ; n'en sont pas une date (« 10/11/2026 »), une norme (« DIN 1025/1026 »), les dimensions collées d'un nom
+# (« 1000×443 »), une année entre parenthèses (« (2025) »)
+_OPERE_AVANT = re.compile(r"[=/×+−√<>≤≥] ?$|\((?=\d)$|\($")
+_OPERE_APRES = re.compile(r"^ ?[/×+] ?\d|^[²³⁴]|^ ?= ?[−\d]")
+_COLLE = re.compile(r"(?<![\d.,\u202f\w§-])(\d{4,})(?![\d\u202f:\w-])")
+_PAS_FORMULE = re.compile(r"(?<![\d,])\d{1,2}/(?:\d{1,2}/)?$|[A-Z]{2,} ?(?:\d+/)*$|\d×$")
+
+
+def colles(t: str) -> list:
+    """[(début, fin)] des nombres d'au moins quatre chiffres collés DANS une formule, lus sans la règle de l'écran."""
+    out = []
+    for m in _COLLE.finditer(t):
+        avant, apres = t[max(0, m.start() - 14):m.start()], t[m.end():m.end() + 6]
+        annee = re.fullmatch(r"(?:19|20)\d\d", m.group(1)) and (avant.endswith("(") or apres.startswith(")") or _PAS_FORMULE.search(avant))
+        if not annee and not re.search(r"[A-Z]{2,} ?(?:\d+/)*$|\d×$", avant) and not apres.startswith("×") \
+                and (_OPERE_AVANT.search(avant) or _OPERE_APRES.match(apres)):
+            out.append((m.start(), m.end()))
+    return out
+
+
 @_une_fois
 def sans_milliers(h: str) -> list:
     """[(nombre, contexte)] des nombres d'au moins quatre chiffres écrits SANS séparateur de milliers (« 0,04 × 1000 × 200 = 8 000 mm² »
-    se lisait de deux façons sur la même ligne) : la règle de l'écran elle-même, ``commun.milliers`` — ce qu'elle grouperait encore. Elle
-    laisse une norme, une désignation, une date."""
+    se lisait de deux façons sur la même ligne) : ce que la règle de l'écran, ``commun.milliers``, grouperait encore (elle laisse une
+    norme, une désignation, une date), et ce que la garde lit collé dans une formule sans passer par elle (``colles``)."""
     t = aplatir(h)
-    return [(m.group(1), t[max(0, m.start() - 40):m.end() + 24]) for m in C._GRAND.finditer(t) if C._se_groupe(t, m)]
+    lieux = {m.span(1) for m in C._GRAND.finditer(t) if C._se_groupe(t, m)} | set(colles(t))
+    return [(t[a:b], t[max(0, a - 40):b + 24]) for a, b in sorted(lieux)]
 
 
 # ====================================================================== une valeur CALCULÉE aux décimales d'une saisie

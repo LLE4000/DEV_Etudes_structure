@@ -61,14 +61,13 @@ AUTRES_PRECONTRAINTS = {
           "(§3.4.1(1) c)", "en traction : F<sub>t,Ed</sub> ≤ F<sub>t,Rd</sub> et poinçonnement B<sub>p,Rd</sub>",
           "pinces et entraxes (tableau 3.3)"),
 }
-SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : la bibliothèque des moteurs d'assemblage"
-SOURCE_RS = ("EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd par les fonctions des moteurs d'assemblage ; l'interaction "
-             "traction-cisaillement du tableau 3.4 ; γ_M2 des assemblages (ANB)")
+SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : la bibliothèque des assemblages"
+SOURCE_RS = "EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd et l'interaction traction-cisaillement ; γ_M2 des assemblages (ANB)"
 # (le nom du paquet s'écrit « bd-warehouse » à l'écran : « bd_warehouse » y deviendrait un indice — pip lit les deux)
 SOURCE_COTES = ("Cotes : la bibliothèque des assemblages, et ce que deux tables publiées donnent identique (bd-warehouse 0.4.0, BOSL2 ; "
                 "relevé du 01/12/2026) ; sinon « non renseignée »")
 SOURCE_GLISSEMENT = ("EN 1993-1-8:2005 §3.9 (F_p,C, F_s,Rd, réduction 0,8 · F_t,Ed) ; γ_M3 = 1,25 et γ_M3,ser = 1,10, ceux des "
-                     "moteurs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6)")
+                     "calculs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6)")
 
 
 # ================================================================================================ les nombres
@@ -551,13 +550,13 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                f'{_fiche_html(r, x, cotes, outil, fp)}</div></div>')
     # la justification (« Agrandir la fiche ») et la fiche figée
     termes = [
-        {"symbole": "d", "nom": "diamètre nominal", "valeur": float(BO.boulon(nom)["d"]), "unite": "mm", "regle": "bibliotheques.json"},
-        {"symbole": "A", "nom": "section de la tige lisse", "valeur": x["A"], "unite": "mm²", "regle": "bibliotheques.json"},
-        {"symbole": "A_s", "nom": "section résistante dans le filetage", "valeur": x["As"], "unite": "mm²", "regle": "bibliotheques.json"},
-        {"symbole": "f_yb", "nom": f"limite d'élasticité, classe {classe}", "valeur": x["fyb"], "unite": "MPa", "regle": "bibliotheques.json"},
-        {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": x["fub"], "unite": "MPa", "regle": "bibliotheques.json"},
+        {"symbole": "d", "nom": "diamètre nominal", "valeur": float(BO.boulon(nom)["d"]), "unite": "mm", "regle": "bibliothèque des assemblages"},
+        {"symbole": "A", "nom": "section de la tige lisse", "valeur": x["A"], "unite": "mm²", "regle": "bibliothèque des assemblages"},
+        {"symbole": "A_s", "nom": "section résistante dans le filetage", "valeur": x["As"], "unite": "mm²", "regle": "bibliothèque des assemblages"},
+        {"symbole": "f_yb", "nom": f"limite d'élasticité, classe {classe}", "valeur": x["fyb"], "unite": "MPa", "regle": "bibliothèque des assemblages"},
+        {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": x["fub"], "unite": "MPa", "regle": "bibliothèque des assemblages"},
         {"symbole": "α_v", "nom": f"coefficient du cisaillement, plan {dict(PLANS)[r['plan']]}", "valeur": x["alpha_v"], "unite": "",
-         "regle": "classe (bibliotheques.json), tableau 3.4" if r["plan"] == "filet" else "0,6 pour toute classe, tableau 3.4"},
+         "regle": "selon la classe, tableau 3.4" if r["plan"] == "filet" else "0,6 pour toute classe, tableau 3.4"},
         {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB"},
         {"symbole": "F_t,Rd", "nom": "RÉSISTANCE À LA TRACTION", "valeur": x["Ft_Rd"], "unite": "kN",
          "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / {C.nb(CR.GAMMA_M2, 2)} — tableau 3.4"},
@@ -570,7 +569,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         termes.append({"symbole": "F_p,C", "nom": "PRÉCONTRAINTE", "valeur": fp, "unite": "kN",
                        "regle": f"0,7 · f_ub · A_s = 0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000 — §3.9.1(2)"})
         termes.append({"symbole": "γ_M3,ser" if r["categorie"] == "B" else "γ_M3", "nom": f"coefficient partiel du glissement, catégorie {r['categorie']}",
-                       "valeur": res["gamma"], "unite": "", "regle": "les moteurs d'assemblage (g_M3s, g_M3) — EN 1993-1-8 tableau 2.1"})
+                       "valeur": res["gamma"], "unite": "", "regle": "celui des calculs d'assemblage — EN 1993-1-8 tableau 2.1"})
         if res["Fs_Rd"] is not None:
             red = C.nb(BO.K_GLISSEMENT_TRACTION, 2)
             termes.append({"symbole": "F_s,Rd,ser" if r["categorie"] == "B" else "F_s,Rd", "nom": "RÉSISTANCE AU GLISSEMENT", "valeur": res["Fs_Rd"], "unite": "kN",

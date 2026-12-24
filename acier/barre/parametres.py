@@ -175,7 +175,7 @@ def jeu(surcharges: Optional[Dict] = None) -> Dict:
         admises = PARAMETRES[k].get("valeurs")
         if admises is not None and (v not in admises or isinstance(v, bool) != isinstance(admises[0], bool)):
             # une DÉCISION BUREAU : seulement ses variantes (une autre valeur ne se devine jamais)
-            raise Refus(f"{PARAMETRES[k]['nom']} (décision n° {PARAMETRES[k]['point']}) : {' ou '.join(repr(x) for x in admises)} — reçu {ECR.repete(v)}")
+            raise Refus(f"{PARAMETRES[k]['nom']} (décision n° {PARAMETRES[k]['point']}) : {' ou '.join(ECR.repete(x) for x in admises)} — reçu {ECR.repete(v)}")
         j[k] = v
     return j
 

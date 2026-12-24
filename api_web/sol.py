@@ -28,6 +28,7 @@ from urllib.parse import quote
 
 from sol import cotes as CO
 from sol import frottement as FR
+from sol import imports as SI
 from sol import qc_seul as Q
 from sol import rigidite as R
 
@@ -179,6 +180,21 @@ def _refuser_hors_bornes(f: Dict) -> None:
         v = a.get(k)
         if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) and not Q.A_MIN <= v <= Q.A_MAX:
             raise ValueError(f"{nom} : entre {C.saisie(Q.A_MIN)} et {C.saisie(Q.A_MAX)} (saisi : {_saisi(v)})")
+
+
+# Les fichiers de sol/ ne changent pas ; quatre de leurs messages parlent de l'ancien écran, d'un outil absent du navigateur ou du nom
+# d'une fonction (« L'écran Streamlit s'arrête sur une erreur au même endroit (sol_theorie.profil_depuis_cpt). ») : l'écran les dit
+# dans ses mots, le sens gardé (lot DH, étape 5 ; tests/test_reperes_ecrans.py les provoque)
+_ANCIEN_ECRAN = re.compile(r" L'écran Streamlit [^.]*\(sol_\w+\.\w+\)\.")
+
+
+def _dit(e) -> str:
+    """Un refus de sol/ tel que l'écran l'écrit : sans l'ancien écran, sans nom de fonction ni valeur Python."""
+    t = str(e)
+    if t == SI.PDF_REFUSE:
+        return "Un rapport PDF ne se lit pas ici : importer le fichier GEF ou CSV du bureau d'essais, ou recopier ses valeurs."
+    t = _ANCIEN_ECRAN.sub("", t).replace("un enregistrement de l'écran « Raideur élastique des sols »", "une ancienne fondation enregistrée (raideur_sol.json)")
+    return re.sub(r"( illisible(?: dans le fichier)?) : [\[{'\d].*$", r"\1", t)
 
 
 RAPPORTS_QC = (("a_bas", "Module bas / qc"), ("a_haut", "Module haut / qc"))   # les deux rapports M / qc d'un essai sans frottement
@@ -540,12 +556,14 @@ def _reprendre_streamlit(f: Dict, valeur) -> Optional[str]:
         return "Fichier illisible"
     try:
         payload = json.loads(valeur["texte"])
-    except (ValueError, TypeError) as e:
-        return f"Fichier refusé : ce n'est pas un fichier JSON ({e})"
+    except (ValueError, TypeError):
+        return "Fichier refusé : ce n'est pas un fichier JSON"          # (le message de json est en anglais)
     try:
         g = R.depuis_payload(payload, f.get("nom") or "F1")
-    except (ValueError, KeyError, TypeError) as e:
-        return f"Fichier refusé : {e}"
+    except ValueError as e:
+        return f"Fichier refusé : {_dit(e)}"
+    except (KeyError, TypeError):
+        return "Fichier refusé : enregistrement incomplet"
     f.clear()
     f.update(g)
     f["trace"] = 0
@@ -773,11 +791,11 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             # le classeur d'un laboratoire enregistré en CSV ou TXT : l'analyseur de l'écran n'en reconnaît pas l'en-tête
             # (« D ; TAW / DNG ; qc ; Qt ») ; sa colonne de cotes le fait reconnaître
             if not Q.preparer_colle(str(valeur["texte"]))["reconnu"]:
-                return f"Lecture impossible : {e}"
+                return f"Lecture impossible : {_dit(e)}"
             try:
                 imp = _lire_colle(str(valeur["texte"]), re.sub(r"\.[^.]+$", "", nom_f) or "essai", f["nappe"])
             except ValueError:
-                return f"Lecture impossible : {e}"
+                return f"Lecture impossible : {_dit(e)}"
             imp["origine"] = "fichier"
             imp["source"] = imp["source"].replace("Tableau collé", "Tableau du laboratoire")
         s["import"] = imp
@@ -809,7 +827,7 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             try:
                 (_valider_qc_seul if _sans_fs(imp["points"]) else _valider_fs)(f, i)
             except ValueError as e:
-                return f"Import impossible : {e}"
+                return f"Import impossible : {_dit(e)}"
             f["trace"] = i
             f["ouverte"] = None
         elif reste[1:] == ["annuler"]:
@@ -1433,7 +1451,7 @@ def _apercu_avec_fs(f: Dict, imp: Dict, b: List) -> Tuple[str, Optional[Dict]]:
     try:
         ap = _apercu_fs(f, imp, D)
     except ValueError as e:
-        return out + C.message(C.esc(e), True), None
+        return out + C.message(C.esc(_dit(e)), True), None
     if not ap["lignes"]:
         return out + C.message("Aucune couche exploitable n'a pu être formée.", True), None
     lignes, z, marque, classe, tete = "", 0.0, False, None, 0.0
@@ -1483,7 +1501,7 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
         try:
             _lire_colle(s["colle"], s["nom"] or "Tableau", f["nappe"])
         except ValueError as e:
-            out += C.message(f"Tableau collé illisible : {C.esc(e)}", True)
+            out += C.message(f"Tableau collé illisible : {C.esc(_dit(e))}", True)
     if imp is None:
         return out
     pts = imp["points"]

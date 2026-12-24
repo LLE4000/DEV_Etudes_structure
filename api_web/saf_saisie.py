@@ -364,7 +364,7 @@ def _options(el: Dict) -> str:
             + C.case(["options", "aretes"], o["aretes"], "arêtes internes") + C.case(["options", "nonlinear"], o["nonlinear"], "combinaisons Nonlinear")
             + '</div></div>'
             + L("Ancrage", C.num(["armatures", "ancrage"], a["ancrage"], "Ø", mini=10, maxi=120), full=True,
-                aide="Le moteur Dalles n'a pas de règle d'ancrage : la longueur d'ancrage des renforts vaut n × Ø (50 Ø par défaut).")
+                aide="Le calcul des dalles n'a pas de règle d'ancrage : la longueur d'ancrage des renforts vaut n × Ø (50 Ø par défaut).")
             + L2(("Proposer", C.num(["options", "h_min"], o["h_min"], "m", mini=0.1, maxi=3), "Les épaisseurs testées par « Proposer » : de, à, pas."),
                  ("à", C.num(["options", "h_max"], o["h_max"], "m", mini=0.1, maxi=3), ""),
                  ("pas", C.num(["options", "h_pas"], o["h_pas"], "m", mini=0.05, maxi=1), "")))

@@ -59,7 +59,7 @@ def _formes() -> str:
             corps += (f'<tr><th>{m(sym)}</th><td class="fo-e">{m(f)}</td><td>{r(val, 1)}</td><td>{r(lu[sym], 1)}</td>'
                       f'<td>{r(ecart * 100, 4)} %</td></tr>')
     return (f'<div class="fo-tab-c"><table class="fo-tab fo-tab-g fo-formes"><thead><tr><th>Grandeur</th><th>Formule</th>'
-            f'<th>Formule<span>mm², mm⁴</span></th><th>Moteur (Green, arcs exacts)<span>mm², mm⁴</span></th><th>Écart</th></tr></thead>'
+            f'<th>Formule<span>mm², mm⁴</span></th><th>Calcul (Green, arcs exacts)<span>mm², mm⁴</span></th><th>Écart</th></tr></thead>'
             f'<tbody>{corps}</tbody></table></div>'
             '<p class="rdm-aide">Les arcs sont EXACTS (la corde et le segment circulaire en forme fermée) : un disque n\'est pas un '
             'polygone, l\'écart n\'est que celui de l\'arrondi.</p>')
@@ -132,7 +132,7 @@ def fiche() -> Dict:
     formules += FO.section("5 · Rayons de giration et modules", FO.formules([
         FO.formule("i_y", "√(I_y/A)", "mm"), FO.formule("W_el,y", "I_y/v", "cm³", "à chaque fibre extrême, cherchée sur la frontière exacte"),
         FO.formule("W_pl,y", "∫|z − z_pl| dA", "cm³", "z_pl : l'axe d'égales aires — section d'un seul matériau")]), "fo-gen")
-    formules += FO.section("6 · Formes simples : le moteur contre la formule", _formes(), "fo-coef")
+    formules += FO.section("6 · Formes simples : le calcul contre la formule", _formes(), "fo-coef")
     t = res.get("torsion") or {}
     it = (t.get("It") or {})
     formules += FO.section("7 · Torsion, gauchissement, centre de cisaillement", f'<p>I<sub>t</sub> de l\'exemple : {PH.inertie(it["valeur"]) + " cm⁴ — " + C.esc(it.get("methode") or "") if it.get("valeur") is not None else "non calculé — " + C.esc(it.get("raison") or "")}. '

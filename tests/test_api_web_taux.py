@@ -368,7 +368,7 @@ chk("+ Renfort : 2 Ø 16 en second lit inférieur, du cinquième aux quatre cinq
 o = req(action="calculer", etat=copy.deepcopy(T.NOTE_V1))
 chk("ancienne note (v1) : le nom est gardé, la poutre est la poutre type, l'avis est dit",
     o["ok"] and o["etat"]["poutres"][0]["nom"] == "Poutre RDC" and o["etat"]["poutres"][0]["barres"] == MO.nouvelle_poutre()["barres"]
-    and o.get("avis") and "ancien module" in o["resultat"] and o["etat"]["version"] == 2, o.get("erreur"))
+    and o.get("avis") and C.esc("Ancienne note « Taux d'armature »") in o["resultat"] and o["etat"]["version"] == 2, o.get("erreur"))
 o2 = req(action="calculer", etat=o["etat"])
 chk("ancienne note : l'avis n'est dit qu'une fois (l'état relu n'en porte plus)", not o2.get("avis") and "ancien module" not in o2["resultat"])
 o = req(action="dupliquer", etat=copy.deepcopy(DEUX), index=0)

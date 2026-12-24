@@ -185,7 +185,7 @@ def classeurs(s: Dict, Ld: float, lambda_E: float, Cd: float = 1.0, semelle: str
     {"cas": "classeurs", "lambda" (λ_e,d), "lambda_bar", "classe", "classe_norme", "regle", "n", "Phi", "phi" (φ_d),
     "phi_prolonge", "h", "b", "tf", "Lc" (L_d), "Cd", "semelle", "corrections"} (sans la correction 4, qui dépend de f_y)."""
     if not CD_MIN <= Cd <= CD_MAX:
-        raise Refus(f"le coefficient de moment C_d du déversement doit être entre {CD_MIN:g} et {CD_MAX:g} : {ECR.repete(Cd)}")
+        raise Refus(f"le coefficient de moment C_d du déversement doit être entre {ECR.exacte(CD_MIN)} et {ECR.exacte(CD_MAX)} : {ECR.repete(Cd)}")
     g = geometrie(s, semelle)
     if not g["h"] or not g["b"] or not g["tf"]:
         raise Refus("h, b et t_f manquent : le déversement des classeurs en dépend")

@@ -61,7 +61,7 @@ EXPOSITIONS = (
 EXPO_CLES = tuple(e[0] for e in EXPOSITIONS)
 COLONNES_4_4N = ("X0", "XC1", "XC2/XC3", "XC4", "XD1/XS1", "XD2/XS2", "XD3/XS3")
 LIBELLES_BELGES = {"X0": "—", "XC1": "EI", "XC2/XC3": "EE1, EE2", "XC4": "EE3", "XD1/XS1": "ES2", "XD2/XS2": "ES1, ES3", "XD3/XS3": "EE4, ES4"}
-NOTE_XA = "XA (attaque chimique) et XF (gel-dégel) : prendre la plus grande valeur exigée pour les autres classes (NIT 260, tableau 20, note 1) — hors du moteur."
+NOTE_XA = "XA (attaque chimique) et XF (gel-dégel) : prendre la plus grande valeur exigée pour les autres classes (NIT 260, tableau 20, note 1) — non calculées ici."
 
 # ---------------------------------------------------------------------------------------------- tableau 4.4N (mm)
 C_MIN_DUR = {

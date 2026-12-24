@@ -69,7 +69,7 @@ def base_fleche(fl: Dict, travees: Sequence = ()) -> str:
 
 def html(texte: str) -> str:
     """Le même texte à l'écran (HTML, échappé) : l'indice d'une travée abaissé — « L = L<sub>2</sub> = 6,00 m », comme son dessin."""
-    return re.sub(r"\bL(\d)(?= =)", r"L<sub>\1</sub>", C.esc(texte))
+    return re.sub(r"\bL(\d)(?=[ \u00a0]=)", r"L<sub>\1</sub>", C.esc(texte))          # (le texte est lié par des insécables)
 
 
 def _avec_base(texte: str, fl: Optional[Dict], travees: Sequence) -> str:

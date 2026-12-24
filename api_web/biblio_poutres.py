@@ -749,8 +749,8 @@ VOLET = [
     ("Hypothèses", ["Poutre droite, rigidité E·I constante sur toute la longueur, matériau élastique linéaire.",
                     "Petites déformations, sections planes (Euler-Bernoulli) : la déformation d'effort tranchant est négligée.",
                     "Appuis ponctuels indéformables, sans dénivellation ; encastrements parfaits."]),
-    ("Méthode", ["Un cas d'école (une charge, cas usuel) est écrit par sa formule de formulaire ; le moteur vérifie à chaque calcul qu'elle donne le même "
-                 "nombre que l'écriture générale.",
+    ("Méthode", ["Un cas d'école (une charge, cas usuel) est écrit par sa formule de formulaire ; à chaque calcul, elle est comparée à l'écriture "
+                 "générale : le même nombre.",
                  "Plusieurs charges : superposition — travée isostatique charge par charge, puis égalité des rotations (encastrements) ou théorème des "
                  "trois moments (poutre continue).",
                  "V(x), M(x), f(x) : paramètres initiaux, en formules fermées. Les extremums sont cherchés sur ces formules (V = 0, rotation nulle) ; "
@@ -783,7 +783,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     groupes: List = []
     if ce:
         t_e, lignes = _lignes_ecole(sol, ce, o)
-        groupes.append((f"Formulaire · {t_e}", "formule classique ; le moteur a vérifié qu'elle égale l'écriture générale ci-dessous", lignes))
+        groupes.append((f"Formulaire · {t_e}", "formule classique, égale à l'écriture générale ci-dessous", lignes))
     else:
         if sol.modele != "console":
             groupes += _groupe_iso(sol, noms)

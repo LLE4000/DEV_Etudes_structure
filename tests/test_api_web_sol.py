@@ -267,6 +267,16 @@ rp = mod(e0, ["sondages", 0, "colle"], "Profondeur (m);qc (MPa);fs (kPa)\n" + pt
 chk("un essai dont les dernières mesures n'ont pas de frottement (l'écran Streamlit PLANTE au découpage) : un message, pas d'exception",
     rp["ok"] and ("découpage automatique échoue" in rp["donnees"] or "Aucune couche" in rp["donnees"] or "Remplir" in rp["donnees"]))
 
+# (lot DH, étape 5) les messages de sol/, dont les fichiers ne changent pas, dits dans les mots du site : sans l'ancien écran, sans nom de
+# fonction ; l'ancien texte est LU dans le moteur, jamais recopié
+from sol import imports as SI  # noqa: E402
+dits = [M._dit(R.decoupage_impossible(0.2)), M._dit(SI.PDF_REFUSE), M._dit(R.EXPORT_COUCHES_IMPOSSIBLE),
+        M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
+    "un refus déjà juste ne change pas",
+    not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
+    and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "sondage illisible dans le fichier" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
+
 # ================================================================== 5. le fichier de l'écran Streamlit
 print("\n=== 5. Reprendre le fichier « Enregistrer » de l'écran Streamlit")
 payload = {"version": "v5.0", "soundings": [{"id": 1, "nom": "P1"}, {"id": 4, "nom": "P4"}], "orders": {"1": [1, 2], "4": [3]},
@@ -326,7 +336,8 @@ for k in range(60):
     if not math.isclose(s_aff, det["sigma_v0_assise"], rel_tol=1e-12, abs_tol=1e-9):
         fautes.append(("σv0(D)", s_aff, det["sigma_v0_assise"]))
     vol = req(module="sol", action="calculer", etat=e)["volets"]
-    if f"{C.fr(det['sigma_v0_assise'], 2)} kPa" not in vol or f"{C.fr(det['q_net_kPa'], 2)} kPa" not in vol:
+    # (lot DH, étape 5 : « 132 kPa », « 104,4 kPa » — les mêmes écritures que le dessin des contraintes)
+    if f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa" not in vol or f"{C.saisie(det['q_net_kPa'], 0, 2)} kPa" not in vol:
         fautes.append(("affichage", k))
     if det["w_m"] > 1e-12 and f"{C.fr(det['q_net_kPa'], 1)} / {C.fr(det['w_m'], 5)}" not in vol:
         fautes.append(("k = q_net / w", k))
