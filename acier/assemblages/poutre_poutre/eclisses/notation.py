@@ -33,6 +33,7 @@ TITRES_ALERTES = {
     "ecl_cj": "Impossible — éclisse contre un demi-plat intérieur",
     "un_boulon": "Impossible — un seul boulon d'âme",
     "combis": "Aucune combinaison d'efforts",
+    "effort": "Impossible — un effort manque ou ne se lit pas",
     "gamma": "Coefficient partiel nul ou négatif",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
     "glisse": "Boulons non précontraints : le joint peut glisser (avis)",

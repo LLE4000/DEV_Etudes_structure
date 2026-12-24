@@ -29,7 +29,7 @@ vérification (``c.Ed``, ``c.Rd``, ``c.eta``)."""
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte
 from acier.assemblages import developpement_briques as B
-from . import synthese
+from . import pieces, synthese
 
 # la ligne « où / quoi » de chaque vérification (clé sans le suffixe de la semelle)
 OU = {
@@ -59,7 +59,7 @@ OU = {
     "efn": "les deux éclisses, section brute au centre du groupe",
     "avn": "âme de la poutre au droit des trous",
     "avm": "âme de la poutre au droit de la dernière colonne",
-    "abl": "bloc de l'âme entre les rangées extrêmes, jusqu'à l'about",
+    "abl": "bloc arraché de l'âme, jusqu'à l'about",
     "els_ec": "éclisses sous les efforts de service (ELU/kELS)",
     "els_am": "âme sous les efforts de service (ELU/kELS)",
 }
@@ -90,7 +90,7 @@ FIN = {
     "efn": ("Éclisses", "Σ", "limite"),
     "avn": ("Âme", "|VEd|", "VRd"),
     "avm": ("Âme", "σVM", "(fy/γM0)"),
-    "abl": ("Âme", "Nw", "Veff,1,Rd"),
+    "abl": ("Âme", None, "Veff,1,Rd"),
     "els_ec": ("Éclisses", "σVM,ser", "σlim"),
     "els_am": ("Âme", "σVM,ser", "σlim"),
 }
@@ -163,6 +163,8 @@ def _ed_bloc(lignes, base, R):
     """Le sollicitant d'un bloc : la part de ses boulons (« FEd »), sinon l'effort de la pièce qu'il arrache."""
     if _par_nom(lignes, "FEd") is not None:
         return "FEd"
+    if base == "abl":
+        return "Nw"                     # la part de l'âme dans l'effort normal
     if base == "cbi":
         return "Fi"                     # la moitié de la part d'un jeu de plats (``_demi_plat``)
     if base == "cbe":
@@ -227,7 +229,7 @@ def developpement(R, c):
         rd = "Nb,Rd" if _par_nom(lignes, "Nb,Rd") is not None else "Nc,Rd"
     if base == "cbi":
         lignes = _demi_plat(lignes)
-    if base in ("cbe", "cbi", "sbl"):
+    if base in ("cbe", "cbi", "sbl", "abl"):
         ed = _ed_bloc(lignes, base, R)
     if base in ("gl", "gl_w"):
         ed = "Fv,Ed,ser" if str(R.u.cat) == "B" else "Fv,Ed"
@@ -235,6 +237,10 @@ def developpement(R, c):
     if base in ("evm", "avm"):                        # la limite fy/γM0 : au chapitre 1, pas réécrite ici
         lignes = [s for s in lignes if not (isinstance(s, Sub) and s.nom == "fy/γM0")]
     ou = OU.get(base, c.label)
+    if base in ("pde", "pdi"):                        # (le plafond d'une seule rangée : la clause demande deux rondelles)
+        g = R.grp["i" if c.key.endswith("_i") else "s"]
+        if pieces.une_rangee(g.nr, g.plans):
+            ou += " ; " + pieces.MOT_UNE_RANGEE
     if c.vals:
         ou = c.vals + " : " + ou
     sig = _par_nom(lignes, "Σ") if c.unit == "-" else None

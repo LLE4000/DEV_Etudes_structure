@@ -29,6 +29,7 @@ from ndc_pdf import data as ndc_data
 from acier.formats import F, pct, nb
 from acier.js import N, js_str
 from acier.bibliotheques import PERSO
+from acier.substitution import fmt
 from acier.assemblages.note_kit import empaqueter_au_mieux, SANS_TAUX
 from . import schemas, synthese, formules, texte
 from .entrees import VISSERIE_DEFAUT
@@ -109,9 +110,12 @@ def segments_hypotheses(R):
     """Les SEGMENTS du bloc HYPOTHÈSES (charte du 31/10/2026, §11) : le partage des efforts entre semelles et âme, le
     moment des sections, les boulons précontraints, les coefficients — chaque segment écrit en entier, avec sa forme
     courte ; le kit (``note_kit.empaqueter``) les range en ≤ 3 lignes de ≤ 110 caractères."""
-    u, w = R.u, R.ame
-    seg = [("modèle prudent : les semelles reprennent tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)",
-            "semelles : tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)"),
+    u, w, b = R.u, R.ame, R.bras
+    # (l'effort des couvre-joints d'une semelle, à l'axe du joint : ``modele.effort_plats``)
+    levier = b.inegal and any(c.N for c in R.cas)
+    f = ("F = M/" + ("z" if b.court else "(h − tf)") + " + N·(1 − Aw/A)" + ("·z'/(zsup + zinf)" if levier else "/2")
+         + (", z = " + fmt(b.z) + " mm" if b.court else "") + " (P398 §4.1)")
+    seg = [("modèle prudent : les semelles reprennent tout le moment, " + f, "semelles : tout le moment, " + f),
            # (la part de l'âme en RAPPORT, pas en « % » : la note sans les taux ne garde aucun pourcentage)
            ("âme : V, Mw = M·Iw/I (Iw/I = " + F(R.kM_w, 3) + "), V·e (e = " + F(w.e, 1) + " mm) et N·Aw/A ; groupe élastique",
             "âme : V, Mw = M·Iw/I, V·e (e = " + F(w.e, 1) + " mm), N·Aw/A"),

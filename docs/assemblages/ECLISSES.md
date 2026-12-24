@@ -42,7 +42,9 @@ compose les phrases et formate les nombres.
   **B** (sans glissement en service) ou **C** (sans glissement à l'ELU), avec μ et k<sub>s</sub>.
 - **Efforts** : un tableau de **combinaisons** (1 à 12), chacune avec son nom, N (traction +), V et M à l'axe du
   joint. M > 0 tend la semelle inférieure. Une note neuve en porte deux — une gravitaire et une de soulèvement — pour
-  couvrir les deux signes du moment.
+  couvrir les deux signes du moment. Le calcul les range par leur **rang**, jamais par leur nom ; une combinaison ajoutée
+  prend le premier « ELU n » libre, et deux noms égaux s'écrivent avec leur rang (« ELU 3 (n° 2) »). Un effort vide ou
+  illisible dans une note relue (« 88 kN ») n'est pas un effort nul : le joint est « À corriger », le champ nommé.
 - **Options** : moment de chaque section (§3.2), fourrure, pièce exposée (Tableau 3.3), vérification en service
   (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,10, ANB ; γ<sub>M2</sub> = 1,25 pour les
   boulons et, réglable à part, pour les sections nettes ; γ<sub>M3</sub> = 1,25 ; γ<sub>M3,ser</sub> = 1,10), règles
@@ -56,6 +58,20 @@ C'est celui de la note du bureau, que le guide SCI P398 (§4.1) admet comme la v
 flexion de l'âme n'est pas retirée aux semelles.
 
 - Les **semelles** reprennent **tout** le moment : F = ±M/(h − t<sub>f</sub>) + N·(1 − A<sub>w</sub>/A)/2.
+- À l'**axe du joint**, les abouts ne se touchent pas : seuls les **plats** passent. L'effort des couvre-joints se calcule
+  donc avec LEUR bras z = min(h − t<sub>f</sub> ; vrai bras des plats) — F = ±M/z + N·(1 − A<sub>w</sub>/A)/2 (équilibre
+  de la coupe, EN 1993-1-8 §2.5) :
+  - des plats dehors, ou dehors et dedans d'épaisseurs égales : z = h − t<sub>f</sub>, la règle du guide (SCI P398 §4.2),
+    prudente ;
+  - des demi-plats **intérieurs seuls** : z = h − 2·t<sub>f</sub> − t<sub>p,i</sub> (moins deux fourrures s'il y en a) ;
+  - dehors et dedans, le plat du dehors plus mince : z = h − t<sub>f</sub> − (t<sub>p,i</sub> − t<sub>p</sub>)/2 ;
+  - deux semelles différentes : z = z<sub>sup</sub> + z<sub>inf</sub>, les distances des plats à l'axe de la poutre. L'effort
+    normal se partage alors par la règle du levier — F prend N·(1 − A<sub>w</sub>/A)·z'/(z<sub>sup</sub> + z<sub>inf</sub>), z' la
+    distance des plats de l'AUTRE semelle — : par moitié, un N centré laisserait un moment à l'axe. Deux couvre-joints
+    extérieurs gardent la règle du guide (N par moitié), même d'épaisseurs différentes.
+
+  C'est l'effort des couvre-joints, de leurs boulons et du bloc que ces boulons arrachent à la semelle. La semelle
+  elle-même garde h − t<sub>f</sub>, au droit de sa dernière rangée : la poutre y est entière.
 - L'**âme** reprend l'effort tranchant V, sa part élastique du moment M<sub>w</sub> = M·I<sub>w</sub>/I (comptée
   une seconde fois : c'est le côté sûr), le moment d'excentricité V·e (e : de l'axe du joint au centre du groupe de
   boulons) et sa part de l'effort normal N·A<sub>w</sub>/A.
@@ -67,7 +83,7 @@ flexion de l'âme n'est pas retirée aux semelles.
 
 ### 3.2 Le moment de chaque section
 
-Le moment varie le long du joint : M(x) = M + V·x. Les **boulons** d'un côté transmettent l'effort de la semelle à
+Le moment varie le long du joint : M(x) = M + V·x. Les **boulons** d'un côté transmettent l'effort des couvre-joints à
 l'**axe** du joint. Les **sections** (semelle au droit de sa dernière rangée, âme et éclisses au droit de leur
 colonne) prennent le moment qui règne **là**, du côté défavorable. L'option « Moment de chaque section » (Oui par
 défaut) le commande ; sur « Non », tout est pris à l'axe — c'est ce que fait la note du bureau.
@@ -87,12 +103,12 @@ Chaque ligne imprime sa formule, les valeurs remplacées, le résultat et sa ré
 |---|---|---|
 | Boulons de semelle | Cisaillement (joint long : β<sub>Lf</sub> ; fourrure : β<sub>p</sub>) | EN 1993-1-8 Tableau 3.4 ; §3.8 ; §3.6.1(12) |
 | | Glissement (catégories B et C) | EN 1993-1-8 §3.9.1 |
-| | Pression diamétrale — semelle, couvre-joint extérieur, demi-plats intérieurs | EN 1993-1-8 Tableau 3.4 |
+| | Pression diamétrale — semelle, couvre-joint extérieur, demi-plats intérieurs ; une seule rangée et un seul plan : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub> | EN 1993-1-8 Tableau 3.4 ; §3.6.1(10) |
 | Couvre-joints | Traction (section brute et nette) | EN 1993-1-1 §6.2.3 |
 | | Compression, avec le flambement entre boulons | EN 1993-1-1 §6.2.4 ; EN 1993-1-8 Tableau 3.3 note 2 ; EN 1993-1-1 §6.3.1.2 |
-| | Rupture de bloc | EN 1993-1-8 §3.10.2 |
+| | Rupture de bloc : le pire des contours (bande centrale, rives, bandes entre les files), chacun avec la part de ses boulons | EN 1993-1-8 §3.10.2 |
 | Semelles | Traction, section nette | EN 1993-1-1 §6.2.3 |
-| | Rupture de bloc | EN 1993-1-8 §3.10.2 |
+| | Rupture de bloc : les mêmes contours, sauf la bande centrale que l'âme retient | EN 1993-1-8 §3.10.2 |
 | Boulons d'âme | Cisaillement (2 plans), boulon le plus sollicité | EN 1993-1-8 Tableau 3.4 ; §3.8 ; SCI P398 §4.3 étape 2 |
 | | Glissement (2 surfaces) | EN 1993-1-8 §3.9.1 |
 | | Pression diamétrale — âme, éclisses (interaction des deux directions) | EN 1993-1-8 Tableau 3.4 ; MSB Part 5 §3.2 |
@@ -102,7 +118,7 @@ Chaque ligne imprime sa formule, les valeurs remplacées, le résultat et sa ré
 | | Flexion + effort normal — section brute au centre du groupe | SCI P398 §4.3 étape 5 |
 | Âme | Cisaillement — section nette au droit des trous | usage du bureau (côté sûr) |
 | | Contraintes — section nette au droit de la dernière colonne | EN 1993-1-1 §6.2.1(5) ; usage du bureau |
-| | Rupture de bloc sous la traction | EN 1993-1-8 §3.10.2 |
+| | Rupture de bloc sous la traction : le pire des contours entre les rangées (les semelles retiennent les rives) | EN 1993-1-8 §3.10.2 |
 
 **Géométrie** : pinces et entraxes du Tableau 3.3 (EN 1993-1-8). Les minima toujours ; le maximum d'entraxe
 min(14·t ; 200 mm) toujours, y compris l'écartement des files dans le couvre-joint ; le maximum de pince 4·t + 40 mm
@@ -119,9 +135,13 @@ du joint inférieure au quart de celle de la poutre (SCI P398 §4.3 étape 6).
 
 ### Le classement du joint
 
-M<sub>j,Rd</sub> = F<sub>Rd</sub>·(h − t<sub>f</sub>), dans les deux sens du moment, comparé à M<sub>pl,Rd</sub> de
-la poutre : joint **à pleine résistance** ou **à résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la
-part de l'âme est négligée. Le joint de la note du bureau vaut 96,7 kN·m, soit 37 % de M<sub>pl,Rd</sub> : partiel.
+M<sub>j,Rd</sub> est le moment, sans N ni V, sous lequel la plus chargée des vérifications de semelle atteint 100 %, dans
+les deux sens du moment : la résistance des boulons, des couvre-joints et des blocs × z, celle de la section nette de la
+semelle × (h − t<sub>f</sub>). En catégorie **C**, le glissement des boulons (n·F<sub>s,Rd</sub>) et les sections nettes à
+f<sub>y</sub> (N<sub>net,Rd</sub>) en font partie : ce sont des limites à l'ELU. En catégorie B, le glissement est une
+limite de service : il n'y entre pas. Il est comparé à M<sub>pl,Rd</sub> de la poutre : joint **à pleine résistance** ou **à
+résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la part de l'âme est négligée. Le joint de la note du bureau
+vaut 96,7 kN·m, soit 37 % de M<sub>pl,Rd</sub> : partiel.
 
 ## 5. La vérification en service (option)
 
@@ -169,7 +189,7 @@ plus chargée de chaque pièce — ne tiennent pas. L'option « sans les taux »
 
 | Source | Ce qui est comparé | Résultat |
 |---|---|---|
-| Note de calcul du bureau — HEA 280 S235, N = 0, V = 88 kN, M = 22,88 kN·m, 28 M20 8.8 | les dix taux et le maximum | neuf taux à l'arrondi près ; un point ouvert (§11) |
+| Note de calcul du bureau — HEA 280 S235, N = 0, V = 88 kN, M = 22,88 kN·m, 28 M20 8.8 | les dix taux et le maximum | neuf taux à l'arrondi près ; un point ouvert (§12) |
 | SCI P398 (2013), annexe D, exemple D.1, feuilles 1 à 12 (p. 129-140) — joint d'une poutre 457 × 191 × 67 UKB S275 | 22 valeurs | concordantes ; trois écarts expliqués |
 | SCI P358 (2014), §6.9, exemple 3, feuilles 1 à 10 (p. 217-226) — joint de poteau sans contact | 10 valeurs | concordantes ; un arrondi de la source |
 | Steel Buildings in Europe, Single-Storey Steel Buildings, Part 5, annexe A (p. 5-54 à 5-77) — membrure IPE 330 tendue, catégorie C | 11 valeurs | concordantes ; trois erreurs d'impression de la source |
@@ -221,7 +241,24 @@ le joint aux trois formats.
 10. Diamètres M12 à M36, classes 4.6 à 10.9 : la bibliothèque du site, plus large que la liste du cahier des charges.
 11. Pas d'export texte : le site n'en offre pour aucun assemblage. La note PDF et le fichier .stab sont les exports.
 
-## 11. Points ouverts
+## 11. Les corrections du second audit (24/12/2026)
+
+Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par un contrôle de
+`tests/test_eclisses_moteur.py` (§ 23 à 28) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
+ou sur des joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
+changent aucun taux publié.
+
+| Ce qui était faux | La règle | Effet mesuré |
+|---|---|---|
+| Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
+| Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
+| **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
+| Deux combinaisons de **même nom** (ajouter, retirer, ajouter ; deux noms longs coupés au 40<sup>e</sup> caractère) : leurs taux et leurs efforts se mélangeaient | Rangées par leur rang (§2) | Trois « ELU 3 », V 88, 15 et 185 : la ligne V 15 disait 97,4 % (vrai : 8,9 %), l'en-tête et la note écrivaient V 15 comme « la plus chargée », le tableau des boulons 6,22 kN pour 68,04 vérifiés → chacune à sa place. Le verdict, lui, était juste |
+| M<sub>j,Rd</sub> en **catégorie C** sans le glissement ni N<sub>net,Rd</sub> : jusqu'à 5,5 fois trop grand, l'avis « sous le quart de la poutre » absent | EN 1993-1-8 §3.4.1(1)c et §3.9.1 (F<sub>v,Ed</sub> ≤ F<sub>s,Rd</sub> et N<sub>net,Rd</sub> à l'ELU), §5.2.3. M<sub>j,Rd</sub> = le moment qui porte la plus chargée des lignes de semelle à 100 % (§4) | Note neuve en catégorie C : 96,7 kN·m (37 % de la poutre) → 4 × 32,9 × 0,257 = 33,8 kN·m (13 %), et l'avis sort ; exemple SSB05 : 150,6 → 145,6 kN·m. Aucun taux de vérification ne change ; en catégorie C, le prédimensionnement ajoute les rangées qui lèvent cet avis (note neuve, M22 : 2 → 4 rangées par côté) |
+| **Rupture de bloc** : des contours manquaient — à quatre files, les deux bandes entre les files (couvre-joint extérieur, semelle) ; sous une traction N, les deux rives des éclisses d'âme et les bandes de deux rangées (éclisses, âme) | EN 1993-1-8 §3.10.2(2) : le pire de tous les contours du groupe, chacun avec la part de ses boulons. Un contrôle les énumère tous | HEA 300, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 : 422,3 kN pour 463,8, 98,1 % « Conforme » → 109,8 % « Non conforme ». Sous N, la ligne du bloc d'âme monte (jusqu'à 2 fois) sans jamais gouverner sur 1 500 joints tirés ; exemple SSB05, éclisses : 47,8 → 53,7 % (à l'écran, avec l'acier du site : 50,4 → 55,6 %) |
+| Un **effort illisible** dans une note relue (« 88 kN », vide, NaN) lu 0 sans un mot | Une valeur absente n'est pas un zéro : la combinaison n'est pas calculée (alerte bloquante du moteur), l'écran demande le champ et la note n'est pas produite, comme pour tout autre champ (§2) | Joint neuf, V illisible : « Conforme » 23,7 % (vrai : 50,3 %) → « À corriger » ; M illisible : 45,7 % → « À corriger » |
+
+## 12. Points ouverts
 
 - **Éclisses d'âme : 49,2 % calculé, 47 % dans la note du bureau.** La page de la note qui détaille cette ligne
   n'a pas été lue. Il faut cette page pour trancher ; d'ici là la ligne reste « Point ouvert » au banc.

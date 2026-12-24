@@ -226,7 +226,7 @@ def efforts(R, opt, cas=None):
     # les semelles : l'effort passe par le couvre-joint (traction : il est tiré vers ses bouts ; compression : poussé)
     for X_, _nom in SEMELLES:
         gs, Fs = R.grp[X_], (c.F_s if X_ == "s" else c.F_i)
-        if abs(Fs) < 1e-9:
+        if Fs is None or abs(Fs) < 1e-9:                      # (None : un effort de la combinaison manque)
             continue
         dehors, dedans = _faces(R, gs)
         y = (dehors + (0 if X_ == "s" else h)) / 2 if gs.a_e else (dedans + (R.tf_P if X_ == "s" else h - R.tf_P)) / 2
