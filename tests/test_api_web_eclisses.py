@@ -271,7 +271,7 @@ def controles():
       "Effort de chaque boulon d'âme sur les éclisses · ELU 1 · gravitaire" in tv and vol.count("à gauche · ") == 6 and vol.count("à droite · ") == 6
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
     c("4 · les paramètres retenus : longueurs déduites, part de l'âme (7,1 % du moment, 20,1 % de l'effort normal), excentricité e = 75,0 mm, Mj,Rd",
-      all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kNm = 37 % de Mpl,Rd = 261,4 kNm")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
+      all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kN·m = 37 % de M pl,Rd = 261,4 kN·m")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
     c("4 · ce que la vérification ne couvre pas est écrit au pied des fenêtres (résistance des poutres, hors plan, second ordre, raideur, fatigue)",
       all(x in tv for x in ("Non revérifiés ici", "déversement", "hors du plan", "second ordre", "fatigue")))
     c("4 · les hypothèses : l'acier des poutres et des plats, les boulons, les coefficients, le modèle prudent",

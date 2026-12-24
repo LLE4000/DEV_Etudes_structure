@@ -297,9 +297,9 @@ ep7 = predalle(22, 6)
 refus7.append(P.modifier(ep7, ["h"], "6"))
 chk("DE-07 · onze refus (bornes de h, b, c, γs, jeu, espacement, axe, y_G ; h = 20,5 ; la prédalle plus épaisse que la dalle) : "
     "AVANT « (bornes de l'écran Streamlit) », « un nombre entier cm », « L'écran Streamlit ramenait la prédalle sans le dire. » ; "
-    "APRÈS « (bornes du module) », « un nombre entier de cm », et plus un mot de l'écran Streamlit",
-    all(m for m in refus7) and not any("Streamlit" in m for m in refus7) and "Épaisseur : un nombre entier de cm, pas 20,5" in refus7
-    and any("(bornes du module)" in m for m in refus7), refus7)
+    "APRÈS « entre 25 et 500 mm, pas 600 mm », « un nombre entier de cm », et plus un mot de l'écran Streamlit ni du « module » (lot DH, étape 5)",
+    all(m for m in refus7) and not any("Streamlit" in m or "module" in m for m in refus7) and "Épaisseur : un nombre entier de cm, pas 20,5" in refus7
+    and "Espacement : entre 25 et 500 mm, pas 600 mm" in refus7, refus7)
 e7b = note(("enrobage", "0"), ("sections/0/My_inf", "10"))
 res7b = P.resultat(copy.deepcopy(e7b))
 chk("DE-07 · enrobage 0 : AVANT « Enrobage nul : comme l'écran Streamlit, le calcul pose… » (écran et note PDF) ; APRÈS « Enrobage "

@@ -168,7 +168,7 @@ chk("deux blocs : « Profilés » (les pièces qui se choisissent) et « Fixatio
 cmps = re.findall(r'<span class="cmp">(.*?)</span><div class="bar"', res_h)
 dm = ref["elements"][0]["detail"]
 chk("chaque vérification dit ce qu'elle compare, en clair : pour le montant, sa flèche face à sa limite (les nombres du moteur) et son cas de charge",
-    len(cmps) == len(ref["elements"]) and cmps[0] == f"Flèche {C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm · cas 1" and cmps[1].startswith("σ<sub>éq</sub> ")
+    len(cmps) == len(ref["elements"]) and cmps[0] == f"Flèche {C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm · cas 1" and cmps[1].startswith("σ<sub>eq</sub> ")
     and all(" ≤ " in c for c in cmps),
     cmps[:2])
 fen = re.findall(r'id="ck-(s\d)".*?<tbody>(.*?)</tbody>', r["volets"], re.S)
@@ -178,7 +178,7 @@ chk("« tout le calcul » d'un bloc a sa fenêtre (s0, s1) : toutes les vérific
     [(f[0], f[1].count("<tr")) for f in fen])
 chk("chaque vue du dessin porte son en-tête technique : le type, l'acier, la méthode ; la géométrie ; les charges",
     all(v["entete"].startswith('<div class="et-ent">') and C.esc(ref["type_libelle"]) in v["entete"] and C.esc(ref["geometrie"]["phrase"]) in v["entete"]
-        and "qh = 0,5 kN/m" in v["entete"] and v["titre"].upper() in v["entete"] for v in r["vues"]), r["vues"][0]["entete"][:300])
+        and "q<sub>h</sub> = 0,50 kN/m" in v["entete"] and v["titre"].upper() in v["entete"] for v in r["vues"]), r["vues"][0]["entete"][:300])
 e = G.nouvel_etat()
 G.modifier(e, ["fixation", "type"], "scellee")
 rs = req(module="garde_corps", action="calculer", etat=e)

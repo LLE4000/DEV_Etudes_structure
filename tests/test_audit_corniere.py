@@ -190,8 +190,8 @@ bande_l40 = K.resultat(e_l40)["vues"][0]["entete"]
 bande_0 = K.resultat(K.nouvel_etat())["vues"][0]["entete"]
 chk("COR-E09 · L 40×40×4, R = 1 kN (Mmax = 0,032 kN·m) — avant : « M max 0,0 kN·m » ; après : « 0,032 »",
     "<b>0,032</b><small>kN·m</small>" in bande_l40 and "<b>0,0</b><small>kN·m</small>" not in bande_l40, bande_l40[-300:])
-chk("COR-E09 · la cornière neuve (Mmax = 2,975 kN·m) — avant : « 3,0 » ; après : « 2,975 » ; R et H gardent une décimale (35,0 · 39,7)",
-    "<b>2,975</b><small>kN·m</small>" in bande_0 and "<b>35,0</b><small>kN</small>" in bande_0 and "<b>39,7</b><small>kN</small>" in bande_0, bande_0[-300:])
+chk("COR-E09 · la cornière neuve (Mmax = 2,975 kN·m) — avant : « 3,0 » ; après : « 2,975 » ; R et H aux décimales du champ de R (35,00 · 39,67 ; lot DH, étape 5)",
+    "<b>2,975</b><small>kN·m</small>" in bande_0 and "<b>35,00</b><small>kN</small>" in bande_0 and "<b>39,67</b><small>kN</small>" in bande_0, bande_0[-300:])
 
 # ====================================================================== COR-E10 — R_ELU < R
 print("\n=== COR-E10 — R_ELU plus petite que R (ELS) ===")
@@ -228,7 +228,7 @@ print("\n=== COR-E12 — fenêtres de calcul : symbole répété, valeurs négat
 vol_B = K.resultat(etat_avec(configuration="B"))["volets"]
 vol_eq = K.resultat(etat_avec(mode="equilibre"))["volets"]
 chk("COR-E12 · B, σ = |M|·10⁶/W + |N|·10³/A — avant : « |(-2,7125)| × 10⁶ / 11250 + |(-35)| » (11 fois) ; après : « |−2,7125| … |−35| »",
-    "|(-" not in vol_B and "|(−" not in vol_B and "|−2,7125| × 10⁶ / 11250 + |−35| × 10³ / 4500" in vol_B, None)
+    "|(-" not in vol_B and "|(−" not in vol_B and "|−2,7125| × 10⁶ / 11\u202f250 + |−35| × 10³ / 4\u202f500" in vol_B, re.findall(r"\|−2,71[^<]{0,60}", vol_B)[:2])
 FX = re.compile(r'<div class="fx"><span class="s">(.*?)</span><span class="eq">=</span><span>(.*?)</span>', re.S)
 doubles = [(s, x) for vol in (vol_B, vol_eq) for s, x in FX.findall(vol) if s == x]
 chk("COR-E12 · aucune ligne « symbole = expression » où l'expression répète le symbole — avant : « Y′ − y_c = Y′ − y_c = 80 − 0 » (A "

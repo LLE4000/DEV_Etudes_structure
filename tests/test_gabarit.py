@@ -140,7 +140,7 @@ def controles(prefixe=""):
       "« c + Ø/2 + jeu = 3 + 0,5 + 0,5 » ; devenue prédalle, la longueur de couture au pas de 10 cm (⌈53,6⌉ → 60 cm, 120 cm en tout)",
       lambda: "jeu de pose 0,5 cm · arrondi 1 cm" in nd["volets"] and "<span>c + Ø/2 + jeu</span><span class=\"eq\">=</span><span>3 + 0,5 + 0,5</span>" in nd["volets"]
       and n["pd"]["ok"] and "60 cm · 120 cm en tout" in n["pd"]["volets"]
-      and "⌈l₀⌉ au 10 cm" in n["pd"]["volets"])
+      and "⌈l<sub>0</sub>⌉ au 10 cm" in n["pd"]["volets"])
     c("3. poutre : une note NEUVE reçoit le gabarit — jeu entre lits 3 cm, l'option « Taux d'armature » allumée, majoration 15 % ; "
       "un deuxième lit Ø16 se pose à 0,8 + 3 + 0,8 = 4,6 cm du premier (réels 48 et 94 mm : 30 mm libres)",
       lambda: np_["ok"] and np_["message"] is None and PP.lire_gabarit(np_["etat"]) == dict(u["p"], **GAB_P)
@@ -155,7 +155,7 @@ def controles(prefixe=""):
       # (le harnais SUIT, audit du 28/11/2026, F15 : le message de la poutre nomme le champ en mots, « Jeu entre lits », et
       #  non plus par sa clé « jeu_entre_lits »)
       lambda: f["mauvais"]["ok"] and "Jeu entre lits" in f["mauvais"]["message"] and "la valeur d'usine est gardée" in f["mauvais"]["message"]
-      and "option(s) inconnue(s) de ce module (x)" in f["mauvais"]["message"]
+      and "option(s) inconnue(s) (x)" in f["mauvais"]["message"]
       and f["mauvais"]["etat"]["poutres"][0]["jeu_entre_lits"] == EP.DEFAUTS_POUTRE["jeu_entre_lits"]
       and f["mauvais"]["etat"]["poutres"][0]["gamma_s"] == 1.15)
     c("4. dalles : un pas de couture de 2 cm et un espacement de 17,5 cm refusés (l'usine reste : 5 cm, tous les espacements), "
@@ -187,7 +187,7 @@ def controles(prefixe=""):
       lambda: g["p1"]["ok"] and all(f'data-chemin="{k}"' in g["p1"]["html"] for k in ("jeu_premier_lit", "jeu_entre_lits", "arrondi", "gamma_s", "dg", "taux/actif"))
       and g["p1"]["ecarts"] == {"jeu_entre_lits": 3.0, "taux/majoration": 15.0})
     c("5. un module sans gabarit (soudures) : refus clair, jamais une exception",
-      lambda: g["sans"] == {"ok": False, "erreur": "Ce module n'a pas de gabarit du bureau."})
+      lambda: g["sans"] == {"ok": False, "erreur": "Aucun gabarit du bureau ici."})
     return out
 
 

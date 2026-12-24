@@ -815,7 +815,7 @@ chk("fenêtre Platine : le calcul à la main EN TÊTE (état, quatre critères, 
                                               and C.esc(PI.LEGENDE_33) in r["volets"] and "Paramètres retenus" in r["volets"] for r in (rm, rc)))
 chk("fenêtres Tiges (efforts de chaque tige ; en complet, les rangées) et Pied (domaine par direction) ; Ancrages : EN 1992-4",
     "Boulons : position, effort, appui" in rm["volets"] and "Rangées : tronçons en T" in rc["volets"]
-    and "Domaine résistant (Mx, My) à N = 300 kN" in rc["volets"].split('id="ck-pied"')[1][:6000]
+    and "Domaine résistant (M<sub>x</sub>, M<sub>y</sub>) à N = 300 kN" in rc["volets"].split('id="ck-pied"')[1][:6000]
     and "Interaction N / V du béton · EN 1992-4" in rc["volets"])
 chk("hypothèses : les tiges (boulons), le béton, le critère ou le périmètre",
     "Boulons <b>4 × M24 8.8</b>" in rm["volets"] and "Tiges <b>4 × M24 8.8</b>" in rc["volets"] and "Béton C30/37" in rm["volets"]
