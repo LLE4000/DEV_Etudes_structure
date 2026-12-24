@@ -157,6 +157,8 @@ def _champ(cle: str, libelle: str, controle: str, aide: str = "") -> str:
         return f'<label class="bib-p bib-p-case">{controle}</label>'
     a = f'<span class="aide" title="{C.esc(aide)}">{C.icon("info")}</span>' if aide else ""
     cls = "bib-pl m" if _MATH.search(libelle) else "bib-pl"
+    if "<" in libelle:      # (d'un seul tenant : le libellé est une boîte flexible, l'indice de « γ_s » s'y détachait de sa lettre)
+        libelle = f"<bdi>{libelle}</bdi>"
     return f'<label class="bib-p"><span class="{cls}">{libelle}{a}</span>{controle}</label>'
 
 
