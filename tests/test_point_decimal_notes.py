@@ -60,8 +60,9 @@ ici et dans tests/test_point_decimal.py ; le motif d'une ligne non classé → R
 
 DES MOTIFS D'ÉCRITURE DE PLUS, un par classe trouvée, chacun mesuré au corpus avant d'entrer : une relation que ses
 nombres contredisent, une valeur non écrite (étape 4) ; un symbole à indice imprimé avec son tiret bas, « M_x », « k_mod »
-(lot DH, étape 5, S3 point 5) ; les NOMBRES CALCULÉS à trop peu ou trop de chiffres (étape 5, S3 points 7 et 7 bis :
-``tests/outils_notes/juge_nombres.py`` — « M = 0,07 kN·m » pour 0,0675 ; « 95,0018 limite »).
+(lot DH, étape 5, S3 point 5) ; un signe moins écrit au trait d'union, « -2,5 » (S3 point 2, la règle unique de l'écran et
+des notes) ; les NOMBRES CALCULÉS à trop peu ou trop de chiffres, ou sans leurs milliers (S3 points 7, 7 bis et 10 :
+``tests/outils_notes/juge_nombres.py`` — « M = 0,07 kN·m » pour 0,0675 ; « 95,0018 limite » ; « 1057,8 kN »).
 
     /usr/bin/python3.12 tests/test_point_decimal_notes.py   (suite lente : le corpus, généré une fois par état du code)
 """
@@ -108,7 +109,7 @@ chk("l'identité d'une faute est celle de la règle unique : les mots autour du 
 # RELATION que ses nombres contredisent — la règle UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de
 # la garde de l'écran (tests/test_relations_ecrites.py), ses cas rejoués ici aussi —, une VALEUR NON ÉCRITE d'un langage
 # (« None », « nan »…) ; une page faite à la main les montre, et la même page écrite juste n'en donne aucun. (Le signe
-# moins au trait d'union n'entre pas : il ne lit, au corpus complet, que l'étalon du kit — reliquats de l'étape 5.)
+# moins au trait d'union : entré à l'étape 5, plus bas.)
 from outils_gardes import regle_relation as RR  # noqa: E402
 from outils_gardes import regle_signe as RS  # noqa: E402
 

@@ -504,7 +504,9 @@ RESULTATS_ECRITURE = [moteur.verifier(f) for f in [entree.exemple(n) for n in CL
 # ce qui doit se LIRE, relu à la main sur les classeurs : (classeur, début du nom, cellule) → la formule entière ou sa fin
 ATTENDUES = (
     ("BASE", "C145", "/(V_max·part de V (%)/100) = 6 × π × (12/2)² × 333,33 × 658/(989,56 × 10³ × 100/100) = 150 mm"),
-    ("BASE", "C142", "τ = V_max·part de V (%)/100/(0,75·b·d) = 989,56 × 100/100 × 10³/(0,75 × 1200 × 688) = 1,6 N/mm²"),
+    # (lot DH, étape 5, S3 point 10 — décision du bureau du 23/12/2026, le test SUIT : les TERMES aussi ont leurs milliers à l'espace
+    #  fine — avant « × 1200 × », « = 1032,4 × », « − 1004 × » → après « × 1 200 × », « = 1 032,4 × », « − 1 004 × » (U+202F))
+    ("BASE", "C142", "τ = V_max·part de V (%)/100/(0,75·b·d) = 989,56 × 100/100 × 10³/(0,75 × 1\u202f200 × 688) = 1,6 N/mm²"),
     ("BASE", "C257", "Ω_perfos = H_pied/150 = 49,439 × 10³/150 = 330 mm²"),
     ("BASE", "C189", "·(d − enrobage)/V_max = 4 × π × (12/2)² × 333,33 × (688 − 40)/(602,17 × 10³) = 162 mm"),
     ("VAR4", "C37", "M_min (CAS A) = −P·e − pp·e²/2 = −474 × 0,15 − 11,25 × 0,15²/2 = −71,2 kN·m"),
@@ -515,7 +517,7 @@ ATTENDUES = (
     #  moment maximal s'écrit par la règle des mètres (nombres.metres : deux décimales hors du millimètre), dans le terme comme
     #  dans l'étiquette — avant « × 1,1596 » → après « × 1,16 » ; Ω inf par l'écrivain des résultats, ses milliers à l'espace
     #  fine — avant « = 2458 mm² » → après « = 2 458 mm² » (U+202F))
-    ("GWW", "nom:M_max —", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1032,4 × 1,16 − 24,5 × 1,16²/2 − 1004 × (1,16 − 0,45) = 468,3 kN·m"),
+    ("GWW", "nom:M_max —", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1\u202f032,4 × 1,16 − 24,5 × 1,16²/2 − 1\u202f004 × (1,16 − 0,45) = 468,3 kN·m"),
     ("GWW", "nom:Ω_inf", "Ω_inf = M_max,éq/(σ_adm·0,9·d) = 470,5 × 10⁶/(333,33 × 0,9 × 638) = 2\u202f458 mm²"),
     ("BASE", "C224", "h_calc,A = √(M_A/(μ·D·σ'_b)) = √(36,883 × 10⁶/(0,1708 × 410 × 12,96)) = 202 mm"),
 )
@@ -582,10 +584,10 @@ chk("relire : « 989,6 × 10³ × 100/100 » vaut 989 600, « √(4 × 10⁶/(2 
 for nom_, cellule_, attendu_ in ATTENDUES:
     chk(f"{nom_}, cellule {cellule_} : « {attendu_} »", not any(x.startswith(f"écriture attendue ({nom_} {cellule_})") for x in FAUTES),
         [x for x in FAUTES if cellule_ in x][:1])
-chk("un terme s'imprime à CINQ chiffres significatifs : 1032,41 → 1032,4 ; 989,56 ; 333,33 ; 0,1708 ; 12 ; 0,45 (le calcul refait à la "
+chk("un terme s'imprime à CINQ chiffres significatifs : 1032,41 → 1 032,4 ; 989,56 ; 333,33 ; 0,1708 ; 12 ; 0,45 (le calcul refait à la "
     "main avec les nombres imprimés retombe sur le résultat imprimé)",
     [KIT.terme(("", v, ecriture.decimales(v))) for v in (1032.4108, 989.5615, 333.33, 0.1708, 12.0, 0.45, 468.2718, 0.0)]
-    == ["1032,4", "989,56", "333,33", "0,1708", "12", "0,45", "468,27", "0"])
+    == ["1\u202f032,4", "989,56", "333,33", "0,1708", "12", "0,45", "468,27", "0"])
 res4 = moteur.verifier(entree.exemple("VAR4"))
 h = next(x for x in res4["blocs"][3]["sollicitations"] if x["nom"] == "H_pied")
 texte = " = ".join(ecriture.morceaux(h)[0] + [ecriture.morceaux(h)[1]])
