@@ -187,7 +187,7 @@ bloc_m = s1[i_m:i_l]
 chk("… ses groupes dans l'ordre CHARGES → SOLLICITATIONS → CONTRAINTES → FLÈCHE → TAUX",
     all(k in bloc_m for k in ("CHARGES", "SOLLICITATIONS", "CONTRAINTES", "FLÈCHE", "TAUX"))
     and bloc_m.index("CHARGES") < bloc_m.index("SOLLICITATIONS") < bloc_m.index("CONTRAINTES") < bloc_m.index("FLÈCHE") < bloc_m.index("TAUX"))
-chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ, ηeq, ηf) = 63,7 %",
+chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ ; ηeq ; ηf) = 63,7 %",
     # (lot DH, étape 5, S3 points 7 et 10 — le harnais SUIT : les milliers des formules à l'espace fine, « 1100/10³ », « 5425 »,
     # « 210000 » ; un résultat garde trois chiffres utiles, « Mh = 0,051 kN·m », le nombre que la ligne suivante reprend ; les
     # arguments d'un max se séparent par « ; », la virgule est décimale : avant, « max 0,0183, 0,5827, 0,6373 »)
@@ -197,7 +197,7 @@ chk("… chaque taux SOUS sa contrainte : σ, τ, ητ = τ/τadm = 1,66/90,5, �
     "puis f, fadm, ηf, puis η",
     bloc_m.index("σ=M1/Wel,y") < bloc_m.index("τ=V/Av") < bloc_m.index("ητ=τ/τadm=1,66/90,5=1,8%") < bloc_m.index("σeq=σ2+3·τ2=91,22+3×1,662=91,3N/mm²")
     < bloc_m.index("ηeq=σeq/σadm=91,3/156,7=58,3%") < bloc_m.index("f=P1·H3") < bloc_m.index("fadm=H/x=1100/100=11mm") < bloc_m.index("ηf=f/fadm=7,01/11=63,7%")
-    < bloc_m.index("η=maxητ,ηeq,ηf") and "ησ=" not in bloc_m and "/160" not in s1)
+    < bloc_m.index("η=maxητ;ηeq;ηf") and "ησ=" not in bloc_m and "/160" not in s1)
 w1 = mots(PDF["défaut"], 0)
 y_p1 = next((w[1] for w in w1 if w[4] == "P1"), None)
 x_res = max((w[2] for w in w1 if y_p1 is not None and abs(w[1] - y_p1) < 2.5 and w[4] == "kN"), default=0.0)
