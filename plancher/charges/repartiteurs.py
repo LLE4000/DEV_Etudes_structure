@@ -52,6 +52,16 @@ def aire_efficace(P_N: float, a_mm: float, b_mm: float, A_mm: float, B_mm: float
             "part_efficace": (a_eff * b_eff) / (A_mm * B_mm), "complet": c >= c_max - 1e-9}
 
 
+def console_filiere(F_d: float, a: float, M_Rd: float) -> float:
+    """c (m) : la console que PORTE un profilé posé dans le sens porteur, de chaque côté d'une semelle de longueur ``a`` (m)
+    chargée de ``F_d`` (kN, ELU). La pression linéaire sous lui, p = F_d/(a + 2c), le fléchit de p·c²/2 ≤ ``M_Rd`` (kN·m) :
+    F_d·c² − 4·M_Rd·c − 2·M_Rd·a = 0. C'est la règle de la bande c d'un plateau, appliquée à une poutre : au-delà, le
+    profilé plastifie et ne transmet plus rien (second audit, 24/12/2026, BOIS-02)."""
+    if F_d <= 0:
+        return math.inf
+    return (2.0 * M_Rd + math.sqrt(4.0 * M_Rd ** 2 + 2.0 * F_d * M_Rd * a)) / F_d
+
+
 # ---------------------------------------------------------------- propriétés d'une section en I (repli)
 def section_I(h: float, b: float, tw: float, tf: float, r: float = 0.0) -> Dict:
     """Inertie et module élastique d'une section en I (mm) : ailes, âme et

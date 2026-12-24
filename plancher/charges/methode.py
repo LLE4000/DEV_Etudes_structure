@@ -60,8 +60,9 @@ SECTIONS: List[Dict] = [
          "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
          "ponctuelle) ; les réactions des ressorts sont les charges des éléments ; la filière est vérifiée en "
          "flexion à l'ELU, γQ·M_max ≤ W_el·fy/γM0 ; un ressort qui tire (élément soulevé) est signalé, le "
-         "modèle linéaire n'étant plus exact. Filière dans le sens porteur : charge linéaire uniforme sous "
-         "hypothèse rigide, sans répartition entre éléments.",
+         "modèle linéaire n'étant plus exact. Filière dans le sens porteur : elle ne répartit pas la flexion du "
+         "plancher, chaque charge garde son abscisse ; elle n'étale que l'effet local, sur a + 2c, c étant la "
+         "console que porte le profilé (p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c)).",
      ]},
     {"titre": "Hourdis",
      "paragraphes": [

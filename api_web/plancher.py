@@ -1550,6 +1550,8 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     if fam == "filiere":
         if E is None:
             return "—", "—", "—"
+        if u == "mm":                    # dans le sens porteur : la console qui étale l'effet local (comme la bande d'un plateau)
+            return "p·c²/2 ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
         return ("γ<sub>Q</sub>·M<sub>max</sub> ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"γ<sub>Q</sub>·M = {_r(gQ * E, 'kN·m')}",
                 f"M<sub>Rd</sub> = {wR(R, 'kN·m')}")
     if fam == "joint":
@@ -1932,8 +1934,28 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
     return _fenetre("plateau", "Plateaux sous les appuis", f"cas {C.esc(cas['nom'])} · aire efficace de chaque plateau", hyps, lignes, detail)
 
 
+def _groupe_sens_porteur(v: Dict, calc: Dict) -> str:
+    """Une charge sur une filière DANS LE SENS PORTEUR (verification._appliquer_filiere) : la console c que porte le profilé
+    et la longueur a + 2c sur laquelle il étale l'effet local — la flexion du plancher, elle, garde la charge à sa place."""
+    p = calc["params"]
+    nom, _, ref = v["objet"].partition(" sous ")
+    f = next((x for x in calc["index"]["filieres"].values() if x.nom == nom), None)
+    if f is None:
+        return ""
+    M, Fd, a = v["M_Rd"], v["F_d"], v["a"] / 1e3
+    return _groupe(f"{C.esc(nom)} sous {C.esc(ref)} · dans le sens porteur, L = {_d(f.longueur, 3)} m", [
+        _fx("M_Rd", "W_el·f_y / γ_M0", f"{_d(f.W_el, 1)} × 10³ × {_d(f.fy)} / {_d(f.gamma_M0)} / 10⁶", _r(M, "kN·m")),
+        _fx("F_d", "γ_Q·P", f"{_d(p.gamma_Q)} × {_r(Fd / p.gamma_Q)}", _r(Fd, "kN")),
+        _fx("c", "(2·M_Rd + √(4·M_Rd² + 2·F_d·M_Rd·a)) / F_d",
+            f"(2 × {_r(M)} + √(4 × {_r(M)}² + 2 × {_r(Fd)} × {_r(M)} × {_d(a, 3)})) / {_r(Fd)}", _r(RP.console_filiere(Fd, a, M) * 1e3, "mm")),
+        _fx("c_max", "de la semelle au bout de la filière", "", _r(v["R"], "mm")),
+        _fx("a_eff", "a + 2·min(c ; c_max)", f"{_d(v['a'])} + 2 × {_r(v['E'])}", _r(v["a_eff"], "mm"))],
+        f'<div class="hint">{C.symb_math("c : p·c²/2 = M_Rd sous la pression p = F_d/(a + 2c). La charge garde son abscisse pour la flexion et le tranchant.")}</div>')
+
+
 def _fen_filiere(cas: Dict, calc: Dict) -> str:
-    """Les filières : poutre sur appuis élastiques (un ressort par élément), réactions, flexion à l'ELU."""
+    """Les filières : poutre sur appuis élastiques (un ressort par élément), réactions, flexion à l'ELU ; dans le sens
+    porteur, la longueur de l'effet local sous chaque charge."""
     p, res, index = calc["params"], calc["res"], calc["index"]
     vs = [v for v in res["verifications"] if v["famille"] == "filiere"]
     t_max = max((v["taux"] for v in vs if v["taux"] is not None), default=None)
@@ -1953,8 +1975,10 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
             _fx("M_Rd", "W_el·f_y / γ_M0", f"{_d(f.W_el, 1)} × 10³ × {_d(f.fy)} / {_d(f.gamma_M0)} / 10⁶", _r(v["R"], "kN·m")),
             _fx("M_Ed", "γ_Q·M_max", f"{_d(p.gamma_Q)} × {_r(v['E'])}", _r(p.gamma_Q * v["E"], "kN·m")),
             _eta("η", p.gamma_Q * v["E"], v["R"], "kN·m")], apres)
-    hyps = ["poutre d'Euler sur appuis élastiques · un ressort par élément", f"ELU : γ<sub>Q</sub> = {_d(p.gamma_Q)} sur les charges de chantier",
-            "poids propre de la filière négligé"]
+    sens = [v for v in vs if v.get("unite") == "mm"]
+    detail += "".join(_groupe_sens_porteur(v, calc) for v in sens)
+    hyps = (["poutre d'Euler sur appuis élastiques · un ressort par élément"] if len(sens) < len(vs) else []) + [
+        f"ELU : γ<sub>Q</sub> = {_d(p.gamma_Q)} sur les charges de chantier", "poids propre de la filière négligé"]
     return _fenetre("filiere", "Filières", f"cas {C.esc(cas['nom'])} · réactions sur les éléments et flexion", hyps, lignes, detail)
 
 

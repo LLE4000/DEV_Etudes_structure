@@ -140,6 +140,132 @@ def b01_case():
 essai("BOIS-01 · relation : la case « Chape durcie » change toujours le résultat (avant : les mêmes nombres, cochée ou non)", b01_case)
 
 
+# ------------------------------------------------------------------ BOIS-02 · filière posée dans le sens porteur
+print("\n=== BOIS-02 · filière dans le sens porteur : elle ne répartit pas la flexion du plancher ===")
+ERGON = " · Ergon 2018"
+
+
+def hourdis(L, type_, *plus):
+    return ((["plancher", "L"], L), (["plancher", "hourdis", "type_cat"], type_ + ERGON)) + plus
+
+
+def filiere(nom, longueur, x, y, sens="y", appui=0, k=0):
+    return ((["appuis", appui, "repartiteur"], "filiere:nouvelle"), (["filieres", k, "nom"], nom), (["filieres", k, "orientation"], sens),
+            (["filieres", k, "longueur"], longueur), (["filieres", k, "x"], x), (["filieres", k, "y"], y))
+
+
+def h4(r):
+    return next(e for e in r["elements"] if e["nom"] == "H4")
+
+
+def b02_hourdis():
+    """SP 200-5-2X (g = 2,78 kN/m², M_Rd = 134 kN·m), L = 7,2 m, 1 kN/m² présent : w_Ed = (1,35 × 2,78 + 1,5) × 1,2 = 6,304 kN/m,
+    M_w = 6,304 × 7,2²/8 = 40,85 kN·m. Étançon de 40 kN à mi-portée : P·L/4 = 72 kN·m, M_Ed = 40,85 + 1,5 × 72 = 148,85 kN·m,
+    111,1 %. L'étalement uniforme sur 7,2 m (P·L/8 = 36) demanderait au profilé γQ·P·l/8 = 54 kN·m ; une IPE 80 en vaut 4,7."""
+    vus = {}
+    for profil, longueur in (("IPE 80", "7,2"), ("HEB 140", "7,2"), ("HEB 300", "7,2"), ("IPE 80", "3,6")):
+        r = calc(note(*hourdis("7,2", "SP 200-5-2X"), *etancon("40", "3,6", "4,2"), *filiere(profil, longueur, "3,6", "4,2", "x")))
+        vus[(profil, longueur)] = (h4(r)["M_max"], r["taux_max"], r["statut"])
+    return all(pres(m, 148.85, 1e-4) and pres(t, 148.85 / 134.0, 1e-4) and s == "nok" for m, t, s in vus.values()), vus
+
+
+essai("BOIS-02 · SP 200-5-2X, 40 kN à mi-portée sur une filière dans le sens porteur (IPE 80, HEB 140, HEB 300) : avant M_Ed 94,9 kN·m, "
+      "« Conforme · 71 % » → après 148,9 kN·m, 111 %, non conforme", b02_hourdis)
+
+
+def b02_predalle():
+    """Prédalle h 0,20, d 0,17, L 6 m, As 1 570, k = 2,5, étançon de 80 kN en (3 ; 4,8), sur le joint : b_m plafonnée à 2,40 m,
+    M = (25 × 0,20 + 1) × 6²/8 + 80 × 6/4/2,40 = 27 + 50 = 77 kN·m/m ; M_adm = 12,96 × 0,1709 × 1000 × 170²/10⁶ = 64,0 : 120,3 %."""
+    base = ((["plancher", "type"], "predalle"), (["plancher", "L"], "6"), (["plancher", "predalle", "As_inf"], "1570"),
+            (["params", "k_flexion_heft240"], "2,5"), *etancon("80", "3", "4,8"))
+    r = calc(note(*base, *filiere("IPE 80", "6", "3", "4,8", "x")))
+    fl = lignes(r, "flexion")[0]
+    return pres(fl["E"], 77.0, 1e-9) and pres(fl["taux"], 77.0 / (12.96 * 0.1709 * 28.9), 1e-4) and r["statut"] == "nok", (fl["E"], fl["taux"])
+
+
+essai("BOIS-02 · prédalle L 6 m, 80 kN sur une IPE 80 de 6 m dans le sens porteur : avant « Conforme · 84 % » → après 77,0 kN·m/m, 120 %, "
+      "comme sans filière", b02_predalle)
+
+
+def b02_relation():
+    """La relation : une filière dans le sens porteur, aussi souple ou aussi raide qu'on veut, où que soit la charge, rend la flexion
+    et le tranchant de la même charge posée directement, sur une semelle de la largeur du profilé. Et jamais moins que le contact
+    de deux poutres (mêmes courbures) : M_plancher = (P·L/4)/(1 + EI_f/EI_plancher)."""
+    ecarts = []
+    planchers = (M.Hourdis(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0),
+                 M.DalleBA(nom="D", L=6.0, largeur=9.6, h=0.20, d=0.17, As_inf=1570.0, q_presentes=1.0),
+                 M.Predalle(nom="P", L=6.0, largeur=9.6, h=0.20, d=0.17, As_inf=1570.0, joints_armes=False))
+    p = Parametres(k_flexion_heft240=2.5)
+    for pl in planchers:
+        for profil in ("IPE 80", "HEB 140", "HEB 300"):
+            for x, longueur in ((0.4 * pl.L, 0.5 * pl.L), (pl.L / 2, pl.L), (0.9, 1.2)):
+                f = BIB.filiere_profil(profil, longueur, x if longueur < pl.L else pl.L / 2, 4.2, orientation="x", refs=["E"])
+                e = M.Empreinte("E", x, 4.2, 0.15, 0.15, 40.0)
+                direct = V.verifier(pl, [M.Empreinte("E", x, 4.2, 0.15, f.b_semelle, 40.0)], {}, p)
+                avec = V.verifier(pl, [e], {"E": f}, p)
+                for fam in ("flexion", "tranchant"):
+                    a, b = (max(v["E"] for v in lignes(r, fam)) for r in (avec, direct))
+                    if not pres(a, b, 1e-9):
+                        ecarts.append((pl.nom, profil, x, fam, a, b))
+                if pl.nom == "H" and x == pl.L / 2:
+                    contact = 40.0 * pl.L / 4 / (1 + f.EI / pl.EI_element(0))
+                    if h4(avec)["M_Q"] - 1.2 * pl.L ** 2 / 8 < contact - 1e-9:
+                        ecarts.append((profil, "sous le contact de deux poutres"))
+    return not ecarts, ecarts[:3]
+
+
+essai("BOIS-02 · relation : hourdis, dalle et prédalle × trois profilés × trois positions — flexion et tranchant de la charge sans filière, "
+      "jamais moins que le contact de deux poutres", b02_relation)
+
+
+def b02_local():
+    """IPE 80 (W_el = 20,03 cm³, f_y 235) : M_Rd = 4,71 kN·m. Étançon de 90 kN, semelle 150 : F_d = 135 kN,
+    c = (2 × 4,71 + √(4 × 4,71² + 2 × 135 × 4,71 × 0,15))/135 = (9,41 + 16,71)/135 = 0,1935 m, a + 2c = 537 mm. Dalle d = 170 :
+    u1 = 2 × (537 + 46) + 4π × 170 = 3 302 mm, v_Ed = 135 000/(3 302 × 170) = 0,2405 N/mm² ; As 3 000, ρl = 0,01765 × √0,2 = 0,00789,
+    v_Rd,c = 0,12 × 2 × (100 × 0,00789 × 30)^(1/3) = 0,689 : 34,9 % — et non 9 % sur les 5 000 mm du profilé."""
+    d = M.DalleBA(nom="D", L=5.0, largeur=9.6, h=0.20, d=0.17, As_inf=3000.0)
+    f = BIB.filiere_profil("IPE 80", 5.0, 2.5, 4.8, orientation="x", refs=["E"])
+    r = V.verifier(d, [M.Empreinte("E", 2.5, 4.8, 0.15, 0.15, 90.0)], {"E": f}, Parametres(k_flexion_heft240=2.5))
+    po, li = lignes(r, "local", "poinçonnement sous")[0], lignes(r, "filiere")[0]
+    return pres(li["a_eff"], 537.0, 2e-3) and pres(po["taux"], 0.349, 5e-3), (li["a_eff"], po["taux"])
+
+
+essai("BOIS-02 · dalle, 90 kN sur une IPE 80 de 5 m : poinçonnement jugé avant sur 5 000 mm (9 %) → après sur ce que le profilé étale, "
+      "537 mm (35 %)", b02_local)
+
+
+def b02_bornes():
+    """La longueur étalée ne dépasse ni le profilé ni la portée symétrique autour de la charge : semelle au bout d'une filière,
+    c_max = 0 ; et elle grandit avec le profilé, diminue avec la charge. Une charge dont l'axe n'est pas sur le profilé est refusée."""
+    d = M.DalleBA(nom="D", L=5.0, largeur=9.6, h=0.20, d=0.17, As_inf=3000.0)
+
+    def a_eff(profil, P, x=2.5, longueur=3.0, y=4.8):
+        f = BIB.filiere_profil(profil, longueur, 2.5, 4.8, orientation="x", refs=["E"])
+        r = V.verifier(d, [M.Empreinte("E", x, y, 0.15, 0.15, P)], {"E": f}, Parametres())
+        return lignes(r, "filiere")[0]["a_eff"] if r["statut"] != "refus" else r["message"]
+    suite = [a_eff(n, 60.0) for n in ("IPE 80", "IPE 120", "IPE 200", "HEB 300")]
+    charge = [a_eff("IPE 120", P) for P in (20.0, 60.0, 200.0)]
+    bout, dehors, nulle = a_eff("HEB 300", 60.0, x=1.075), a_eff("HEB 300", 60.0, x=0.95), a_eff("HEB 300", 0.0)
+    return (suite == sorted(suite) and suite[-1] <= 3000.0 + 1e-6 and charge == sorted(charge, reverse=True) and pres(bout, 150.0, 1e-6)
+            and "n'est pas sur le profilé" in str(dehors) and pres(nulle, 3000.0, 1e-9), (suite, charge, bout, dehors, nulle))
+
+
+essai("BOIS-02 · bornes : la longueur étalée croît avec le profilé, décroît avec la charge, s'arrête au bout de la filière ; une charge dont "
+      "l'axe est hors du profilé est un refus", b02_bornes)
+
+
+def b02_textes():
+    e = note(*hourdis("7,2", "SP 200-5-2X"), *etancon("40", "3,6", "4,2"), *filiere("IPE 80", "7,2", "3,6", "4,2", "x"))
+    v = nu(W.resultat(e)["volets"])
+    p1, p2 = pages(e)
+    return ("a eff = a + 2·min(c ; c max ) = 150 + 2 × 376,42 = 903 mm" in v and "hypothèse rigide" not in v + p1 + p2
+            and "elle ne répartit pas la flexion du plancher" in p2, v[v.find("Filières cas"):][:900])
+
+
+essai("BOIS-02 · la fenêtre « Filières » écrit c, c_max et a + 2c avec leurs valeurs ; la méthode et la note ne parlent plus d'« hypothèse "
+      "rigide »", b02_textes)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

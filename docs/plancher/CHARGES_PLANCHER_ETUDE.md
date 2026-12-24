@@ -489,7 +489,7 @@ est une information de la fiche, pas une vérification du module.
 
 | Plancher porteur | Étai posé directement | Étai sur filière |
 |---|---|---|
-| dalle coulée en place | oui : bande avec largeur efficace (Heft 240), poinçonnement (petite semelle : souvent gouvernant sur une dalle mince), pression localisée ; dalle jeune → fck(t) | oui : filière **en travers** du sens porteur = poutre sur bandes-ressorts, répartit sur plusieurs bandes ; filière **dans** le sens porteur = charge linéaire sur la même bande, utile seulement pour le local |
+| dalle coulée en place | oui : bande avec largeur efficace (Heft 240), poinçonnement (petite semelle : souvent gouvernant sur une dalle mince), pression localisée ; dalle jeune → fck(t) | oui : filière **en travers** du sens porteur = poutre sur bandes-ressorts, répartit sur plusieurs bandes ; filière **dans** le sens porteur : utile seulement pour le local (*révision du 24/12/2026 : la charge garde son abscisse pour la flexion et le tranchant, au lieu d'une charge linéaire sur toute la filière*) |
 | prédalle, chape durcie | oui, comme une dalle ; semelle à cheval sur un joint de prédalle → avertissement et largeur plafonnée (**P-16**) ; avant la chape : refus (**P-7**) | oui, mêmes règles ; la filière en travers des joints est la bonne réponse à **P-16** |
 | hourdis, nus ou chapés | oui : élément chargé ou règle du levier sur un joint, part annexe C si clavetés, tranchant à 100 % ; la **membrure** sous une semelle de 150 × 150 est presque toujours le point dur → charge locale admissible du fabricant, sinon filière exigée (**P-5**) | oui, c'est le cas d'usage de la filière : en travers des hourdis, elle porte sur plusieurs éléments par leur raideur (§ 5.2) et supprime le problème de membrure |
 

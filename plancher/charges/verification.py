@@ -182,26 +182,34 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
                                  "un ressort tire (élément soulevé) : le modèle linéaire n'est plus exact, "
                                  "allonger ou raccourcir la filière", p, statut=NON_VERIFIE))
         return patches, verifs, {"nom": fil.nom, "orientation": fil.orientation, "resolution": res, "methode": methode}
-    # dans le sens porteur : hypothèse rigide, charge linéaire sur le(s) élément(s) sous la filière — la charge doit être
-    # SUR la filière (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la charge partait en y = fil.y)
+    # dans le sens porteur : la charge doit être SUR la filière (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la
+    # charge partait en y = fil.y)
     for e in portees:
         if not (s0 - e.a / 2 - 1e-6 <= e.x <= s1 + e.a / 2 + 1e-6) or abs(e.y - fil.y) > (fil.b_semelle + e.b) / 2 + 1e-6:
             raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » (charge en x = {EC.saisie(e.x, 2)}, y = {EC.saisie(e.y, 2)} m ; "
                         f"filière de x = {F(s0, 2)} à {F(s1, 2)} m, en y = {EC.saisie(fil.y, 2)} m).")
-    total = sum(e.P_dyn for e in portees)
-    n = max(1, int(math.ceil(fil.longueur / p.pas_lineaire)))
-    dl = fil.longueur / n
-    for k in range(n):
-        x = s0 + (k + 0.5) * dl
-        patches.append({"ref": f"{fil.nom}.{k + 1}", "x": x, "y": fil.y, "a": dl, "b": fil.b_semelle,
-                        "P": total / n, "P_service": total / n, "phi": 1.0, "via": "filiere",
-                        "repartiteur": fil.nom, "pression": total / n * 1e3 / (dl * 1e3 * fil.b_semelle * 1e3),
+    # second audit (24/12/2026, BOIS-02) : chaque charge garde SA place pour la flexion et le tranchant du plancher. L'étaler
+    # uniformément sur toute la longueur (l'hypothèse rigide d'avant) supposait que le profilé porte P·l/8 — 54 kN·m pour une
+    # IPE 80 qui en vaut 4,7 — et divisait par deux le moment du plancher. La filière n'étale que l'effet LOCAL, sur a + 2c.
+    M_Rd = RP.verifier_filiere({"M_max": 0.0}, fil.W_el, fil.fy, fil.gamma_M0, p.gamma_Q)["M_Rd"]
+    methode = ("filière dans le sens porteur : elle ne répartit pas la flexion du plancher, la charge garde son abscisse ; elle n'étale que "
+               "l'effet local, sur a + 2c (c : la console que porte le profilé, p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c))")
+    for e in portees:
+        # la partie de la semelle que la filière porte, symétrique autour de l'axe de la charge (la règle d'un plateau décalé, F2)
+        demi_a, demi_b = min(e.a / 2, e.x - s0, s1 - e.x), fil.b_semelle / 2 - abs(e.y - fil.y)
+        if min(demi_a, demi_b) <= 1e-6:
+            raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » : son axe (x = {EC.saisie(e.x, 2)}, y = {EC.saisie(e.y, 2)} m) "
+                        "n'est pas sur le profilé.")
+        c_max = min(e.x - s0, s1 - e.x) - demi_a
+        c = min(RP.console_filiere(p.gamma_Q * e.P_dyn, 2 * demi_a, M_Rd), c_max)
+        a_eff, b_eff = 2 * (demi_a + c), 2 * demi_b
+        patches.append({"ref": f"{fil.nom} ({e.ref})", "x": e.x, "y": e.y, "a": a_eff, "b": b_eff,
+                        "P": e.P_dyn, "P_service": e.P, "phi": e.phi, "via": "filiere",
+                        "repartiteur": fil.nom, "pression": e.P_dyn * 1e3 / (a_eff * 1e3 * b_eff * 1e3),
                         "complet": True, "origine": fil.nom})
-    verifs.append(_verif("filiere", fil.nom, None, None, None,
-                         "filière dans le sens porteur : aucune répartition entre éléments ; charge linéaire "
-                         "uniforme (hypothèse rigide), flexion de la filière non calculée", p, statut=INFO))
-    return patches, verifs, {"nom": fil.nom, "orientation": fil.orientation, "resolution": None,
-                             "methode": "charge linéaire uniforme (hypothèse rigide)"}
+        verifs.append(_verif("filiere", f"{fil.nom} sous {e.ref}", c * 1e3, c_max * 1e3, None, methode, p, statut=INFO, unite="mm",
+                             a=2e3 * demi_a, a_eff=1e3 * a_eff, F_d=p.gamma_Q * e.P_dyn, M_Rd=M_Rd))
+    return patches, verifs, {"nom": fil.nom, "orientation": fil.orientation, "resolution": None, "methode": methode}
 
 
 def _sections(L: float, w: float, charges) -> List[float]:
@@ -426,23 +434,11 @@ def effets_locaux_dalle(d: DalleBA, pt: Dict, p: Parametres) -> Tuple[Dict, Dict
 
 
 def _locaux_dalle(patches: List[Dict], filieres: Sequence[Dict]) -> List[Dict]:
-    """Les charges que jugent les effets locaux d'une dalle : chaque morceau, sauf ceux d'une filière DANS LE SENS
-    PORTEUR, jugée sur son emprise entière (longueur × semelle) sous la somme de ses morceaux — sous l'hypothèse rigide
-    du moteur, c'est l'aire chargée (audit du 28/11/2026, F7 : chaque morceau de 0,25 m avait son contour u1 complet,
-    les contours se recouvraient et le taux du poinçonnement était divisé par trois)."""
-    sens = {f["nom"] for f in filieres if f.get("orientation") == DANS_LE_SENS}
-    out, groupes = [], {}
-    for pt in patches:
-        if pt["via"] == "filiere" and pt.get("repartiteur") in sens:
-            groupes.setdefault(pt["repartiteur"], []).append(pt)
-        else:
-            out.append(pt)
-    for nom, morceaux in groupes.items():
-        x0 = min(m["x"] - m["a"] / 2 for m in morceaux)
-        x1 = max(m["x"] + m["a"] / 2 for m in morceaux)
-        P = sum(m["P"] for m in morceaux)
-        out.append({"ref": nom, "x": 0.5 * (x0 + x1), "y": morceaux[0]["y"], "a": x1 - x0, "b": morceaux[0]["b"], "P": P})
-    return out
+    """Les charges que jugent les effets locaux d'une dalle : chaque morceau. Une filière DANS LE SENS PORTEUR rend un seul
+    morceau par charge, long de ce que le profilé peut étaler (``_appliquer_filiere``) — audit du 28/11/2026 (F7 : chaque
+    morceau de 0,25 m avait son contour u1 complet, le taux du poinçonnement était divisé par trois), puis second audit
+    (24/12/2026, BOIS-02 : son emprise ENTIÈRE était comptée, même au-delà de ce que le profilé porte)."""
+    return list(patches)
 
 
 def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:

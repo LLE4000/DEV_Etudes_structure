@@ -73,8 +73,8 @@ du plateau symétrique autour d'elle, (A − 2|Δx|) × (B − 2|Δy|) ; une sem
 28/11/2026, F2 et PL-E02). Filière en travers :
 poutre d'Euler libre sur un ressort par élément croisé, k = 3·E·I·L/(a²(L − a)²) à l'abscisse de la
 filière (L : portée de calcul) ; réactions = charges des éléments ; flexion de la filière à l'ELU, γQ·M ≤ W·fy/γM0 ; un
-ressort qui tire est signalé. Filière dans le sens porteur : charge linéaire uniforme (hypothèse
-rigide), aucune répartition entre éléments. Une charge n'est répartie par une filière que si elle est **sur** elle
+ressort qui tire est signalé. Filière dans le sens porteur : elle ne répartit pas la flexion, chaque charge garde sa place ;
+elle n'étale que l'effet local, sur a + 2c (24/12/2026, § 13). Une charge n'est répartie par une filière que si elle est **sur** elle
 (en travers : |x − x_fil| ≤ (b_semelle + a)/2 ; dans le sens porteur : x sur sa longueur, |y − y_fil| ≤ (b_semelle + b)/2),
 sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
 l'engin le suit (PL-E04).
@@ -109,8 +109,8 @@ superposition en créneaux, maximum sur la largeur ; résistances = formules de 
 EN 1992-1-1 §6.7 et §6.4 à l'ELU avec γQ sur la charge concentrée (P-9) — ρl = √(ρly·ρlz), ρlz = 0,2·ρly (le
 minimum que garantit la case « armature transversale ≥ 20 % », 0 sans elle : v_Rd,c = v_min) ; près d'un bord libre
 (y = 0, y = B) l'aire chargée est coupée au bord, le contour de bord de la fig. 6.15 est retenu s'il est plus court que
-l'intérieur et A_c1 reste dans le béton ; une filière dans le sens porteur est jugée sur son emprise entière sous la
-somme de ses morceaux (audit du 28/11/2026, F5, PL-E07, F6, F7) ; la flexion et le tranchant
+l'intérieur et A_c1 reste dans le béton ; une filière dans le sens porteur est jugée sous chaque charge sur ce que le
+profilé étale, a + 2c (audit du 28/11/2026, F5, PL-E07, F6, F7 ; 24/12/2026, § 13) ; la flexion et le tranchant
 par mètre restent en service (coefficients 1), méthode de l'application. Prédalle : largeur plafonnée à la prédalle si
 joints non armés ou charge à cheval sur un joint (P-16) ; étais en place = portée de CALCUL réduite à l'entraxe des
 étais — statique, largeurs efficaces et ressorts des filières (`portee_calcul`) — avec avertissement, et refus d'une
@@ -531,9 +531,8 @@ effet mesuré sur le code du 28/11/2026.
   comme la chape d'un hourdis ; 22 pour un mortier) ; ρlz = 0,2·ρly faute de saisie — un champ « As transversale »
   rendrait la valeur réelle d'un treillis carré, et d_eff = (dy + dz)/2 (non pris : d du sens porteur, environ −6 % sur
   v_Ed) ; u0 de bord (§6.4.5(3), le nu au bord) et A_c1 homothétique (§6.7(1)) ; la diffusion dans la chape d'un hourdis
-  coupée au bord libre (membrure) ; la répartition « rigide » d'une filière dans le sens porteur qui ramène la résultante
-  au centre (charge excentrée : 83,3 % au lieu de 92,9 %) ; le décalage d'un plateau imprimé dans la note ; la ligne des
-  étais dessinée sur le plan.
+  coupée au bord libre (membrure) ; le décalage d'un plateau imprimé dans la note ; la ligne des étais dessinée sur le plan.
+  (La filière dans le sens porteur qui ramenait la résultante au centre est corrigée depuis le 24/12/2026, § 13.)
 
 ### 11.3 Constats incertains ou écartés
 
@@ -607,3 +606,17 @@ préfabriquée travaille ; le moteur jugeait un stock, ou le seul poids propre, 
 refus quelles que soient les charges, avec le renvoi aux tables d'étaiement du fabricant ; le message ne conseille plus de
 « ne garder que des stocks ». L = 4 m, As 785, stock de 5 kN/m² : « Conforme · 42 % » (52,2 kN·m/m admis pour une peau de
 60 mm qui en vaut 3,5) → refus ; sans charge : 23 % → refus.
+
+**BOIS-02 · Filière dans le sens porteur : elle ne répartit pas la flexion du plancher (équilibre ; étude § 6.4, « utile
+seulement pour le local »).** Le moteur étalait la charge uniformément sur toute la longueur du profilé. Cette pression
+suppose qu'il porte P·l/8 (54 kN·m pour 40 kN sur 7,2 m) ; une IPE 80 en vaut 4,7 : elle plie, et la charge reste où elle est.
+Désormais, pour la flexion et le tranchant, chaque charge garde SA place (x et y), que la filière soit souple ou raide —
+sous un profilé vraiment raide (HEB 300) le calcul est prudent. La filière n'étale que l'effet LOCAL (membrure d'un
+hourdis, pression localisée et poinçonnement d'une dalle), sur a + 2c : c est la console que porte le profilé sous
+p = γQ·P/(a + 2c), p·c²/2 ≤ W_el·fy/γM0, soit c = (2M + √(4M² + 2·F_d·M·a))/F_d, plafonnée au bout du profilé
+(`repartiteurs.console_filiere`). Une charge excentrée sur la semelle n'emploie que la partie symétrique autour d'elle,
+comme un plateau décalé. Le partage par les raideurs, M/(1 + EI_f/EI_h), n'est pas pris : il demanderait de vérifier
+aussi la flexion du profilé.
+SP 200-5-2X, L 7,2 m, 40 kN sur une IPE 80 de 7,2 m : « Conforme · 71 % » → 111 % (contact de deux poutres : 110 %) ;
+SP 265-6X, 30 kN : 87 → 125 % ; prédalle L 6, 80 kN : 84 → 120 % ; poinçonnement sous une IPE 80 de 5 m (90 kN, d 170) :
+9 → 35 %. Le stabilisateur de 250 kN sur une HEB 140 de 1,2 m (F7) garde ses 84,5 % : le profilé y porte toute sa longueur.
