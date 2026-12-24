@@ -172,7 +172,10 @@ def _effort(sym: str, parts: List, val: float, nd: int = 3) -> Sub:
 def _groupes(charges, sollic, sigma, tau, fleches, lim) -> List:
     """Les cinq groupes d'une vérification de section, dans l'ordre de lecture : σ (et sa limite en
     Eurocode), τ, sa limite et son taux, puis la contrainte équivalente σ_eq = √(σ² + 3τ²) et son taux
-    (σ_eq ≥ σ avec la même limite : le taux de σ seule n'est pas imprimé)."""
+    (σ_eq ≥ σ avec la même limite : le taux de σ seule n'est pas imprimé). η_f reprend la flèche sous le nom de la ligne qui la donne
+    (« f_rés » à l'angle — second audit, 23/12/2026 : « f » n'y était écrite nulle part)."""
+    if fleches and fleches[-1].nom != "f":
+        lim["eta_f"].vals["f"] = (fleches[-1].nom, *lim["eta_f"].vals["f"][1:])
     return [(CHARGES, charges), (SOLLICITATIONS, sollic),
             (CONTRAINTES, [sigma, lim["s_lim"], tau, lim["t_lim"], lim["eta_t"], lim["s_eq"], lim["eta_eq"]]),
             (FLECHE, list(fleches) + [lim["f_adm"], lim["eta_f"]]), (TAUX, [lim["eta"]])]
@@ -322,7 +325,8 @@ def lisse(res: Dict) -> Dict:
     charges, sollic, fleches = [], [], []
     qh_t =_s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
     if ch["mode"] == "P":
-        charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", L)}, v["qh"], "kN/m", 3))
+        # (second audit, 23/12/2026) s : l'entraxe le PLUS GRAND, celui du moteur, et non la portée du tronçon qui gouverne
+        charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", res["geometrie"]["s_max"])}, v["qh"], "kN/m", 3))
     cont_f = cont and v.get("kf") is not None      # (second audit, 23/12/2026) sur des montants, appuis souples : la flèche de deux appuis
     kM, kV, kf = (v["kM"], v["kV"], v["kf"] if cont_f else 5 / 384.0) if cont else (1 / 8.0, 0.5, 5 / 384.0)
     if cas == "4":
@@ -351,21 +355,34 @@ def lisse(res: Dict) -> Dict:
             sollic.append(Sub("M_v", "kM*qv*L**2/1e6", {"kM": ("k_M", kM), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
         else:
             sollic.append(Sub("M_v", "qv*L**2/8/1e6", {"qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
+
+    def Vh(sym: str) -> Sub:
+        return Sub(sym, _avec_Q("kV*qh*L/1000" if cont else "qh*L/2/1000", "Q/2", v),
+                   {"kV": ("k_V", kV), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3)
+
+    def Vv(sym: str) -> Sub:
+        return Sub(sym, "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Vv"] / 1e3, "kN", 3)
     tau = None
     if base == "1":
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
-        sollic.append(Sub("V", ("kV*qh*L/1000" if cont else "qh*L/2/1000") + (" + Q/2" if v["Q"] > 0 else ""), {"kV": ("k_V", kV), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3))
+        sollic.append(Vh("V"))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vh"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", ("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
+        fleches.append(Sub("f", _avec_Q("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)", "Q*1000*L**3/(48*E*I)", v),
                            {"kf": ("k_f", kf, 5), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
     elif base == "2":
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"])}, v["sigma"], "N/mm²", 1)
-        sollic.append(Sub("V", "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Vv"] / 1e3, "kN", 3))
+        sollic.append(Vv("V"))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vv"] / 1e3), "Av": ("A_v,z", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
         fleches.append(Sub("f", "kf*qv*L**4/(E*I)" if cont_f else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf, 5), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fleche"], "mm", 2))
     else:
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy + {pref}Mh*1e6/Wz", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"]), "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
-        fleches.append(Sub("f_h", ("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
+        # (second audit, 23/12/2026) le cisaillement qui gouverne, celui que le moteur retient : V_h sur A_v,y ou V_v sur A_v,z — η_τ s'écrivait
+        # sans lui
+        de_cote = v["V2"] / sec["Avy"] >= v["V1"] / sec["Avz"]
+        sollic.append(Vh("V_h") if de_cote else Vv("V_v"))
+        tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": (sollic[-1].nom, sollic[-1].res), "Av": ("A_v,y", sec["Avy"] * 1e2) if de_cote else ("A_v,z", sec["Avz"] * 1e2)},
+                  v["tau"], "N/mm²", 2)
+        fleches.append(Sub("f_h", _avec_Q("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)", "Q*1000*L**3/(48*E*I)", v),
                            {"kf": ("k_f", kf, 5), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fh"], "mm", 2))
         fleches.append(Sub("f_v", "kf*qv*L**4/(E*I)" if cont_f else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf, 5), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fv"], "mm", 2))
         fleches.append(Sub("f", "sqrt(fh**2 + fv**2)", {"fh": ("f_h", v["fh"]), "fv": ("f_v", v["fv"])}, v["fleche"], "mm", 2))

@@ -581,6 +581,79 @@ chk(f"{n7} bascules (sur la dalle, en latéral de d_h = 0 à 200, au mur de e = 
 chk("l'aide du champ le dit : en mm, la même valeur pour toutes les pièces ; une valeur saisie sous 0,1 mm est la limite (avant : portée à 0,1 mm sans un mot)",
     "En mm : la même valeur pour toutes les pièces." in G.formulaire(G.nouvel_etat()) and ME.fleche_limite({"fleche_mode": "mm", "fleche_val": 0.08}, 40.0) == 0.08)
 
+# ======================================================================
+print("\n=== 8. Chaque ligne de calcul, refaite avec ses nombres écrits, redonne son résultat (mineur) ===")
+# À LA MAIN — neuf, Q = 1 kN « Séparées » : V = max(0,5 × 900/2/10³ ; 1/2) = max(0,225 ; 0,5) = 0,5 kN (la ligne écrivait la somme : 0,725) ;
+# f = max(5 × 0,5 × 900⁴/(384 × 210000 × 59 387) ; 1000 × 900³/(48 × 210000 × 59 387)) = max(0,34 ; 1,22) = 1,22 mm (la somme : 1,56).
+# Mode P (1 kN), en L, travées 3 × 1 000 puis 2 × 950 : q_h = P/s = 1/1 000 × 10³ = 1 kN/m, s l'entraxe le plus grand (la ligne divisait par 950 : 1,053).
+import math  # noqa: E402
+
+from acier.substitution import terme  # noqa: E402
+
+FO = NT.FO
+
+
+def refaite(s):
+    """La valeur de la ligne, calculée avec ses nombres TELS QU'IMPRIMÉS."""
+    env = {k: float(terme(t).replace("\u202f", "").replace("−", "-").replace(",", ".")) for k, t in s.vals.items()}
+    return eval(s.template, {"__builtins__": {}}, dict(env, sqrt=math.sqrt, min=min, max=max, pi=math.pi))
+
+
+def lignes_fausses(r):
+    """Les lignes dont les nombres ne redonnent pas le résultat (à 1,2 % : l'arrondi des nombres imprimés), et les taux « a/b » dont la grandeur a n'est écrite nulle
+    part au-dessus. La platine et ses ancrages : dès que le moteur rend la déduction de leur bras (tests/test_garde_corps_ancrages.py)."""
+    out, n = [], 0
+    blocs = {k: b for k, b in FO.toutes(r).items() if k not in ("soudure", "platine") or (k == "platine" and "deduc" in ((r["fixation"] or {}).get("platine") or {}))}
+    for k, b in blocs.items():
+        noms = set()
+        for s in b["subs"]:
+            if s.template:
+                n += 1
+                x = refaite(s)
+                if abs(x - s.res) > 0.012 * abs(s.res) + 0.5 * 10 ** -(4 if s.nd in (None, -1) else s.nd):
+                    out.append((k, FO.rendre(s), round(x, 4)))
+                if k != "platine" and s.nom.startswith("η") and re.fullmatch(r"\w+/\w+", s.template) and list(s.vals.values())[0][0] not in noms:
+                    out.append((k, s.nom, "sans sa grandeur"))
+            noms.add(s.nom)
+    return out, n
+
+
+r8 = calcul(saisir(("charges/Q", "1"), ("methode/comb", "max")))
+txt8 = {s.nom: FO.rendre(s) for s in FO.lisse(r8)["subs"]}
+chk("neuf, Q = 1 kN « Séparées » : « V = q_h·L/2 + Q/2 = 0,5 kN » (la ligne valait 0,725) → « V = max(q_h·L/2 ; Q/2) » ; f de même (1,56 écrit pour 1,22 mm)",
+    "max(" in txt8["V"] and txt8["V"].endswith("= 0,5 kN") and "max(" in txt8["f"] and txt8["f"].endswith("= 1,22 mm") and not lignes_fausses(r8)[0], (txt8["V"], txt8["f"]))
+r8p = calcul(saisir(("geometrie/forme", "L"), ("lisse/appuis", "continue"), ("charges/mode_P", True), ("geometrie/troncons/0/entraxes", "1000 ; 1000 ; 1000"),
+                    ("geometrie/troncons/1/entraxes", "950 ; 950")))
+chk("mode P, travées 3 × 1 000 puis 2 × 950 mm : q_h = P/s = 1/950 (la portée du tronçon qui gouverne) = 1 kN/m → 1/1 000, l'entraxe le plus grand",
+    any(s.nom == "q_h" and s.vals["s"][1] == 1000.0 for s in FO.lisse(r8p)["subs"]) and not lignes_fausses(r8p)[0], [FO.rendre(s) for s in FO.lisse(r8p)["subs"][:2]])
+r8c = calcul(saisir(("charges/cumul", True), ("charges/Q", "1")))
+t8c = {s.nom: FO.rendre(s) for s in FO.lisse(r8c)["subs"]}
+chk("q_h, Q et q_v cumulées : le cisaillement qui gouverne s'écrit (V_h, τ), avec son taux (avant : η_τ sans V ni τ)", "V_h" in t8c and "τ" in t8c and "A_v,y" in t8c["τ"], list(t8c))
+rng8, faux8, lues8, etats8 = random.Random(24122026), [], 0, 0
+for i in range(140):
+    typ, forme = rng8.choice(list(TY.TYPES)), rng8.choice(["droit", "L", "U"])
+    pas = [("type", typ), ("geometrie/forme", forme), ("charges/categorie", rng8.choice(["A", "D", "C5", "ind"])), ("charges/Q", rng8.choice(["0", "0,5", "1", "1,25"])),
+           ("methode/comb", rng8.choice(["somme", "max"])), ("charges/cumul", rng8.random() < 0.4), ("lisse/appuis", rng8.choice(["deux", "continue"])),
+           ("methode/mode", rng8.choice(["els", "eurocode"])), ("fixation/type", rng8.choice(["platine", "laterale", "soudee", "scellee"])),
+           ("fixation/soudure/jonction", rng8.choice(["angle", "partielle", "pleine"])), ("charges/mode_P", rng8.random() < 0.25), ("charges/P", rng8.choice(["0,8", "1"])),
+           ("charges/qr", rng8.choice(["0,5", "2,5"])), ("charges/qv", rng8.choice(["0,5", "1,75"])), ("fixation/platine/d_h", rng8.choice(["0", "80"])),
+           ("geometrie/debut", rng8.choice(["montant", "mur"])), ("geometrie/fin", rng8.choice(["montant", "mur"])),
+           ("fixation/platine/bp", "200"), ("fixation/platine/lp", "200"), ("fixation/ancrage/ex", "140"), ("fixation/ancrage/ey", "140")]
+    for k in range(3):
+        pas += [(f"geometrie/troncons/{k}/L", str(rng8.choice([950, 1500, 2400, 3000]))), (f"geometrie/troncons/{k}/s_max", str(rng8.choice([700, 1000, 1200, 1600])))]
+    if rng8.random() < 0.2:
+        pas += [("methode/fleche_mode", "mm"), ("methode/fleche_val", "12,5")]
+    e = saisir(*pas)
+    G.choisir_section(e, "montant", rng8.choice(["RHS 50x30x3", "RHS 60x40x4", "Plat 60x12", "CHS 48.3x3.2"]))
+    G.choisir_section(e, "lisse", rng8.choice(["RHS 50x30x3", "CHS 42.4x3.2", "RHS 100x60x4", "Plat 70x6"]))
+    r = calcul(e)
+    if r["elements"]:
+        f8, n8 = lignes_fausses(r)
+        lues8, etats8 = lues8 + n8, etats8 + 1
+        faux8 += [(pas, x) for x in f8]
+chk(f"{lues8} lignes de {etats8} garde-corps tirés dans tout l'écran (les cinq types, Q séparée ou non, jonctions, console d'angle, cumul, mode P, continue, latérale) : chacune, refaite avec ses "
+    "nombres écrits, redonne son résultat, et chaque taux reprend une grandeur écrite au-dessus (avant : 61 fausses sur 3 552)", lues8 > 2500 and etats8 >= 120 and not faux8, (len(faux8), [x for _, x in faux8[:4]]))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])
