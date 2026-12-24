@@ -105,7 +105,7 @@ for sorte in ("hourdis", "dalle"):
             attendu.append((W.LIB_FAM[fam], W._niv(vs[0]), txt if txt else f"{C.pc(C.pct(vs[0]['taux']))}{C.NBSP}%"))
     chk(f"{sorte} : une ligne par famille, la plus défavorable, taux et couleur du moteur", fams[:len(attendu)] == attendu, (fams, attendu))
     eng = next(x for x in c["charges"] if x["type"] == "engin")
-    lignes = OP.appuis_engin(c, res, calc["index"], eng["ref"])
+    lignes = OP.appuis_engin(c, res, calc["plancher"], calc["index"], eng["ref"])
     # (établi compact : « P1 · 45 kN » et son taux sur la première ligne, « porté par H7 » sur la seconde)
     vus = re.findall(r'<b>(P\d|R\d) · ([\d  ]+)\xa0kN</b>.*?<span class="pct ([a-z])">([^<]+)</span></div><div class="l2">'
                      r'<span class="cmp">porté par (\w+)</span>', r["resultat"])

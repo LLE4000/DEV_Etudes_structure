@@ -379,7 +379,8 @@ for nom, etat in CAS:
     stats["engins"] += sum(1 for c in cas["charges"] if c["type"] == "engin")
     if exc is not None:
         stats["plante"] += 1
-        if "res" in site or str(exc) not in site.get("erreur", ""):
+        # (24/12/2026, recalcul 19 — le contrôle SUIT : une valeur que la saisie refuse, venue d'un fichier, se dit AVANT tout calcul)
+        if "res" in site or not (site.get("a_corriger") or str(exc) in site.get("erreur", "")):
             ecarts.append((nom, "l'écran s'arrête", repr(exc), site.get("erreur")))
         continue
     if not vus["verifier"]:
@@ -405,7 +406,9 @@ chk("défaut de l'écran : un madrier plus étroit que le pied ARRÊTE l'écran 
     isinstance(exc, ValueError) and "Empreinte plus grande que le plateau" in site.get("erreur", ""), (exc, site.get("erreur")))
 f, vus, exc, site = memo["parts annexe C « 0:0,5 » lues {0: 0} par l'écran (division par zéro)"]
 chk("défaut de l'écran : des parts nulles ({0: 0}, ce que l'écran lit dans « 0:0,5 ») ARRÊTENT l'écran (division par zéro) ; le site l'écrit",
-    isinstance(exc, ZeroDivisionError) and "Calcul impossible" in site.get("erreur", ""), (exc, site.get("erreur")))
+    # (24/12/2026, recalcul 19 — SUIT : avant « Calcul impossible : … », sur l'exception → après la valeur nommée, comme à la saisie)
+    isinstance(exc, ZeroDivisionError) and "res" not in site and site.get("erreur", "").startswith("À corriger avant le calcul : Parts annexe C : "),
+    (exc, site.get("erreur")))
 e = W.nouvel_etat()
 # (lot DH, K4.2 : le site lit « 0:0,5 » à la française — la part 0,5 —, là où l'écran lisait {0: 0} en silence ; un rang 0
 #  seul à 0,5 reste refusé par le site, la somme des parts n'y fait pas 1)
@@ -427,6 +430,46 @@ RE_APPUI = re.compile(r"<tr><td><b>([^<]+)</b></td><td class='n'>([^<]+) kN</td>
 
 def repr_fmt(x, nd=2):
     return repr(float(x))
+
+
+# ÉCART NOMMÉ (24/12/2026, constats 04 et 05 du recalcul ; docs/plancher/CHARGES_PLANCHER.md § 14) : la phrase des positions
+# admissibles. L'écran d'origine, qui n'est pas modifié, écrit le minimum et le maximum des positions d'un seul tenant — le milieu de la
+# portée, où l'engin ne passe pas, y est dit admissible — et « Aucune position admissible le long de la portée… » sans dire qu'un
+# répartiteur est exigé partout ; le site écrit chaque zone et le dit. Une seule zone, ou aucune pour une autre raison : le même texte.
+def phrase_d_avant(b) -> str:
+    xa = b["x_admissibles"]
+    if not xa:
+        return "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
+    return (f"Positions admissibles du centre de l'engin : de {fmt0(min(xa))} à {fmt0(max(xa))} m par pas de 10 cm "
+            f"({len(xa)} positions sur {len(b['points'])}).")
+
+
+def phrase_paritaire(b, legendes) -> bool:
+    """L'écran écrit sa phrase (min et max) ; celle du site est la même, sauf dans les deux cas de l'écart nommé."""
+    ecart = len(b["zones"]) > 1 or (not b["zones"] and b["repartiteur_exige"]) or any(x0 == x1 for x0, x1 in b["zones"])
+    return phrase_d_avant(b) in legendes and (a_l_ecran(OP.legende_balayage(b)) == phrase_d_avant(b)) != ecart
+
+
+# ÉCART NOMMÉ (24/12/2026, constat 14) : le tableau « Appuis de E1 ». L'écran d'origine cherche l'élément d'un pied par y0 ≤ y < y1 :
+# un pied posé sur le bord y = B du plancher n'y a ni élément ni taux (« — », « — »). Le site lit le dernier élément, qui le porte
+# (plancher.element_de), comme il le faisait déjà d'un étançon. Tout le reste du tableau : au bit près.
+def appuis_d_avant(lignes, plancher, index):
+    y = {e.ref: e.y for e in index["empreintes"].values()}
+    lignes = [dict(li, element=None, taux=None) if y[li["ref"]] >= plancher.elements()[-1].y1 else li for li in lignes]
+    return [(li["appui"], repr(float(li["charge"])), li["repartiteur"], li["element"] or "—",
+             f"{li['taux'] * 100:.0f} %" if li["taux"] is not None else "—") for li in lignes]
+
+
+def tableau_appuis(etat, ref):
+    """Le tableau « Appuis de <ref> » que l'écran d'origine compose, l'engin sélectionné et son format remplacé par repr."""
+    e2 = copy.deepcopy(etat)
+    ET.cas_actif(e2)["selection"] = f"engin:{ref}"
+    CP._fmt = repr_fmt
+    try:
+        f2 = ecran(e2)[0]
+    finally:
+        CP._fmt = fmt0
+    return RE_APPUI.findall(next((b for b in textes(f2, "markdown") if "<th>Appui</th>" in b), ""))
 
 
 for nom, etat in CAS:
@@ -452,18 +495,8 @@ for nom, etat in CAS:
         mauvais["nv"].append(nom)
     # le tableau « Appuis de E1 » : l'écran, son format remplacé par repr (au bit près)
     for c in [c for c in cas["charges"] if c["type"] == "engin"][:1]:
-        e2 = copy.deepcopy(etat)
-        ET.cas_actif(e2)["selection"] = f"engin:{c['ref']}"
-        CP._fmt = repr_fmt
-        try:
-            f2, vus2, exc2, _ = ecran(e2)
-        finally:
-            CP._fmt = fmt0
-        tab = next((b for b in textes(f2, "markdown") if "<th>Appui</th>" in b), "")
-        lu = RE_APPUI.findall(tab)
-        attendu = [(li["appui"], repr(float(li["charge"])), li["repartiteur"], li["element"] or "—",
-                    f"{li['taux'] * 100:.0f} %" if li["taux"] is not None else "—")
-                   for li in OP.appuis_engin(cas, res, index, c["ref"])]
+        lu = tableau_appuis(etat, c["ref"])
+        attendu = appuis_d_avant(OP.appuis_engin(cas, res, plancher, index, c["ref"]), plancher, index)
         n_app += 1
         if lu != attendu:
             mauvais["appuis"].append((nom, lu[:2], attendu[:2]))
@@ -476,14 +509,64 @@ for nom, etat in CAS:
             b = OP.balayage(etat, cas, res, engins[0])
             if js(b["balayage"]) != js(vus3["balayer"][0]):
                 mauvais["balayage"].append(nom)
-            if a_l_ecran(OP.legende_balayage(b["balayage"])) not in textes(f3, "caption"):
+            if not phrase_paritaire(b["balayage"], textes(f3, "caption")):
                 mauvais["texte_bal"].append(nom)
 for k, lst in mauvais.items():
     chk(f"composé par l'écran = operations.py : {k} ({len(lst)} écart(s))", not lst, lst[:2])
 chk(f"le tableau des appuis a été comparé sur {n_app} notes, le balayage sur {n_bal}", n_app >= 30 and n_bal >= 10, (n_app, n_bal))
+# l'écart nommé de la phrase, sur ses deux états : l'écran et le site exécutés
+ecart_bal = {}
+for nom, gab, P, typ, plaque in (("deux zones", "Étançon · semelle 150 × 150", "25", "SP 200-4X", "plateau:Tôle acier S235 · 600 × 600 × 20"),
+                                 ("répartiteur exigé partout", "Nacelle ciseaux · gabarit", "8", "SP 320-11", "aucun")):
+    e = W._faire(W.nouvel_etat(), (["plancher", "hourdis", "type_cat"], typ + " · Ergon 2018"), (["charges", "+engin"], gab))
+    W._faire(e, *[(["charges", 0, "P", j], P) for j in range(len(ET.gabarits(e)[gab]["appuis"]))], (["appuis", 0, "repartiteur"], plaque))
+    cas = ET.cas_actif(e)
+    f3, vus3, exc3, _ = ecran(e, vue="Balayage")
+    b = OP.balayage(e, cas, W._calculer(e, cas)["res"], "E1")["balayage"]
+    ecart_bal[nom] = (exc3 is None and js(b) == js(vus3["balayer"][0]) and phrase_paritaire(b, textes(f3, "caption")), phrase_d_avant(b), OP.legende_balayage(b))
+chk("écart nommé, la phrase du balayage : « de 0,00 à 7,20 m » à l'écran d'origine, « de 0,00 à 1,00 m et de 6,20 à 7,20 m » au site ; "
+    "« répartiteur exigé » au site seulement",
+    all(x[0] for x in ecart_bal.values()) and "de 0,00 à 7,20 m par" in ecart_bal["deux zones"][1] and "de 0,00 à 1,00 m et de 6,20 à 7,20 m"
+    in ecart_bal["deux zones"][2] and "répartiteur exigé" in ecart_bal["répartiteur exigé partout"][2], ecart_bal)
+# l'écart nommé du tableau des appuis : P1 et P2 à 45 kN sur le bord y = 9,60 m (tôles 600 × 600 × 30)
+e = W._faire(W.nouvel_etat(), (["plancher", "hourdis", "type_cat"], "SP 200-5-2X · Ergon 2018"),
+             (["charges", "+engin"], next(g for g in ET.gabarits(W.nouvel_etat()) if "MRT 2150" in g)))
+W._faire(e, *[(["charges", 0, "P", j], P) for j, P in enumerate(("45", "45", "5", "5"))], (["charges", 0, "x"], "3,6"), (["charges", 0, "y"], "7,08"),
+         (["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 30"), (["appuis", 0, "idem"], "1"))
+cas = ET.cas_actif(e)
+calc_ = W._calculer(e, cas)
+lu, lignes = tableau_appuis(e, "E1"), OP.appuis_engin(cas, calc_["res"], calc_["plancher"], calc_["index"], "E1")
+chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — » sans taux à l'écran d'origine, H8 et son taux au site ; le reste au bit près",
+    lu == appuis_d_avant(lignes, calc_["plancher"], calc_["index"]) and [x[3:] for x in lu[:2]] == [("—", "—")] * 2
+    and [(li["element"], li["taux"]) for li in lignes[:2]] == [("H8", calc_["res"]["elements"][-1]["taux"])] * 2, (lu, lignes))
+
+
+# ÉCART NOMMÉ (24/12/2026, constat 16) : « Proposer une filière ». L'écran d'origine pose une filière par appui en défaut, même deux au même
+# endroit (deux roues d'un essieu) ; le site en pose une seule sous les appuis qu'elle rencontre. Il ne peut jouer que si deux appuis du cas
+# ont la même abscisse (à la plus large semelle du catalogue près, 0,30 m) à moins de la plus longue filière essayée ; ailleurs, au bit près.
+# Et une filière déjà posée garde sa place au site : ses essais (« recouvre ») et son texte la nomment, l'écran d'origine passe par-dessus.
+def appuis_en_file(index, plancher) -> bool:
+    es, L = list(index["empreintes"].values()), 5 * plancher.elements()[0].largeur
+    return any(abs(a.x - b.x) < 0.30 and abs(a.y - b.y) < L for i, a in enumerate(es) for b in es[i + 1:])
+
+
+def gene(prop) -> str:
+    """Le mot du site que l'écran d'origine n'a pas : la filière déjà posée qui a écarté des candidats, quand rien n'est trouvé."""
+    noms = dict.fromkeys(t["recouvre"] for t in prop.get("essais", []) if t.get("recouvre")) if not prop.get("trouve") else ()
+    return f" sans recouvrir {' ou '.join(noms)}" if noms else ""
+
+
+def recouvre(etat, cas, prop) -> bool:
+    """La proposition, appliquée, met-elle deux pièces à la même place qui n'y étaient pas ?"""
+    c2, e2 = copy.deepcopy(cas), copy.deepcopy(etat)
+    avant = ET.avis_recouvrement(ET.construire(etat, cas)[4])
+    if prop.get("trouve"):
+        OP.appliquer_proposition(c2, prop)
+    return ET.avis_recouvrement(ET.construire(e2, c2)[4]) not in (avant, [])
+
 
 # la proposition de filière : l'écran (_proposer, le bouton « Proposer… ») contre operations.proposer_filiere
-props, n_prop, n_trouve = [], 0, 0
+props, n_prop, n_trouve, n_file = [], 0, 0, 0
 PROP_ECRAN = {}
 for nom, etat in CAS:
     f, vus, exc, site = memo[nom]
@@ -506,8 +589,11 @@ for nom, etat in CAS:
     n_trouve += bool(p_site.get("trouve"))
     PROP_ECRAN[nom] = s[CP.P + "proposition"]
     if js(s[CP.P + "proposition"]) != js(prop_a_l_ecran(p_site)):
-        props.append(nom)
-        continue
+        if "exception" in p_site or not (appuis_en_file(index, plancher) or gene(p_site)) or recouvre(etat, cas, p_site):
+            props.append(nom)
+            continue
+        n_file += 1                                       # (l'écart nommé : la proposition du site, sans deux pièces au même endroit)
+        PROP_ECRAN[nom] = prop_a_l_ecran(p_site)
     if "exception" in p_site:
         continue
     # le texte affiché, puis « Appliquer la proposition »
@@ -520,14 +606,43 @@ for nom, etat in CAS:
     except Relance:
         pass
     vu = textes(f4, "info") + textes(f4, "warning")
-    if OP.phrase_proposition(p_site) not in vu:
+    if OP.phrase_proposition(p_site).replace(gene(p_site), "") not in vu or gene(p_site) not in OP.phrase_proposition(p_site):
         props.append((nom, "texte", vu[:1]))
     if p_site["trouve"]:
         OP.appliquer_proposition(c_site, p_site)
         if js(c_ecran) != js(c_site):
             props.append((nom, "appliquer"))
-chk(f"proposition de filière ({n_prop} notes non conformes, {n_trouve} trouvées) : écran = operations.py au bit près, même texte, même « Appliquer »",
-    not props and n_prop >= 10 and n_trouve >= 2, (props[:3], n_prop, n_trouve))
+chk(f"proposition de filière ({n_prop} notes non conformes, {n_trouve} trouvées) : écran = operations.py au bit près, même texte, même « Appliquer » "
+    f"— sauf l'écart nommé des appuis en file, ou d'une filière déjà posée ({n_file} notes)", not props and n_prop >= 10 and n_trouve >= 2 and n_prop - n_file >= 8, (props[:3], n_prop, n_trouve, n_file))
+# … l'écart nommé, sur son état : MT 1840, 4 × 80 kN en x 2,79, SPN 200-4-6x, L 6,5
+e = W._faire(W.nouvel_etat(), (["plancher", "L"], "6,5"), (["plancher", "hourdis", "type_cat"], "SPN 200-4-6x · Ergon 2018"),
+             (["charges", "+engin"], next(g for g in ET.gabarits(W.nouvel_etat()) if "MT 1840" in g and "déplacement" in g)))
+W._faire(e, *[(["charges", 0, "P", j], "80") for j in range(4)], (["charges", 0, "x"], "2,79"))
+cas = ET.cas_actif(e)
+r_ = W._calculer(e, cas)
+s = Session()
+installer(FauxSt(s))
+CP._proposer(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+vieux, neuf = s[CP.P + "proposition"], OP.proposer_filiere(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+chk("écart nommé, la proposition sous un essieu : à l'écran d'origine quatre filières, deux à deux au même endroit ; au site une par essieu, "
+    "sous ses deux roues, entre 95 et 100 % (96 % ; 98 % quand le poids des filières compte)",
+    len(vieux["filieres"]) == 4 and recouvre(e, cas, vieux) and not recouvre(e, cas, neuf)
+    and [sorted(r for r, rp in neuf["repartiteurs"].items() if rp["id"] == f["id"]) for f in neuf["filieres"]] == [["E1.R1", "E1.R2"], ["E1.R3", "E1.R4"]]
+    and 0.95 < neuf["taux_max"] <= 1.0, (vieux.get("texte"), neuf.get("texte"), neuf.get("taux_max")))
+# … et sur une filière déjà posée : SP 265-8X, L 7,2, T1 (20 kN, y 4,2) sur une HEB 140 de 3,60 m (de 2,4 à 6,0), T2 (50 kN) en y 6,6
+e = W._faire(W.nouvel_etat(), (["plancher", "L"], "7,2"), (["plancher", "hourdis", "type_cat"], "SP 265-8X · Ergon 2018"),
+             *[(["charges", *c], v) for k, P_, y in ((0, "20", "4,2"), (1, "50", "6,6"))
+               for c, v in ((("+",), "ponctuel"), ((k, "P"), P_), ((k, "x"), "3,6"), ((k, "y"), y))], (["appuis", 0, "repartiteur"], "filiere:nouvelle"))
+cas = ET.cas_actif(e)
+r_ = W._calculer(e, cas)
+s = Session()
+installer(FauxSt(s))
+CP._proposer(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+vieux, neuf = s[CP.P + "proposition"], OP.proposer_filiere(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+chk("écart nommé, une filière déjà posée : à l'écran d'origine une seconde de 2,40 m par-dessus sur 0,60 m ; au site aucune, et le texte nomme celle qui "
+    "tient la place",
+    vieux["trouve"] and [(f["longueur"], f["y"]) for f in vieux["filieres"]] == [(2.4, 6.6)] and recouvre(e, cas, vieux) and not neuf["trouve"]
+    and " sous 100 % sans recouvrir F1 · HEB 140 (" in OP.phrase_proposition(neuf), (vieux.get("texte"), OP.phrase_proposition(neuf)))
 
 
 # ------------------------------------------------------------------ 3. les formulaires
@@ -713,8 +828,8 @@ def parite(op) -> bool:
         if [(lab, int(p)) for lab, p in RE_BARRE.findall(carte)] != [(lab, int(f"{t * 100:.0f}")) for _, lab, t in op.barres(res)]:
             return False
         for c in [c for c in cas["charges"] if c["type"] == "engin"]:
-            vu = op.appuis_engin(cas, res, index, c["ref"])
-            ref_ = OP.appuis_engin(cas, res, index, c["ref"])
+            vu = op.appuis_engin(cas, res, plancher, index, c["ref"])
+            ref_ = OP.appuis_engin(cas, res, plancher, index, c["ref"])
             if js(vu) != js(ref_):
                 return False
     # la proposition : celle que l'écran a faite (section 2), sur les premières notes non conformes
@@ -756,7 +871,8 @@ MUTATIONS = [
     ("résumé : la chape en cm", "EC.saisie(h['chape']['epaisseur'] * 1e3)} mm", "EC.saisie(h['chape']['epaisseur'] * 1e2)} mm"),
     ("annexe C : la virgule décimale refusée (l'ancienne lecture)", 'parts[int(m.group(1))] = float(m.group(2).replace(",", "."))',
      'parts[int(m.group(1))] = float(m.group(2))'),
-    ("appuis : l'élément pris à droite (y0 < y ≤ y1)", 'if x["y0"] <= e.y < x["y1"]', 'if x["y0"] < e.y <= x["y1"]'),
+    ("appuis : l'élément pris à droite (y0 < y ≤ y1)", "    el = plancher.element_de(y)\n",
+     "    el = next((x for x in plancher.elements() if x.y0 < y <= x.y1), None)\n"),
     ("répartiteur : plateau seul pris en compte", 'or (el and el.nom in defauts and cas["repartiteurs"].get(ref, {}).get("type") == "plateau")', ''),
 ]
 for desc, ancien, neuf in MUTATIONS:

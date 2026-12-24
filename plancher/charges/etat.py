@@ -262,7 +262,7 @@ def avis_E_enregistre(d: Dict) -> Optional[str]:
 
 # les données numériques d'une fiche de répartiteur (plateau, filière) que le calcul lit comme des nombres
 CHAMPS_NUMERIQUES = (("f", "résistance f"), ("E", "module E"), ("t", "épaisseur t"), ("A", "dimension A"),
-                     ("Bp", "dimension Bp"), ("masse", "masse"))
+                     ("Bp", "dimension Bp"), ("masse", "masse"), ("p_adm_declare", "pression admissible"))
 
 
 def fiches_illisibles(etat: Dict, cas: Dict) -> List[str]:
@@ -309,6 +309,35 @@ def avis_materiau(etat: Dict, cas: Dict) -> List[str]:
             continue
         out.extend(a for a in (avis_f_enregistre(d, ep), None if d.get("type") == "plateau" else avis_E_enregistre(d)) if a)
     return out
+
+
+def avis_recouvrement(index: Dict) -> List[str]:
+    """L'avis des pièces du cas qui occupent la même place sur le plancher (24/12/2026) : deux filières, deux plateaux, l'un et l'autre, ou
+    la semelle d'un appui sous une filière ou un plateau qui ne le porte pas. Le calcul les compte comme si chacune avait la
+    sienne ; il ne change pas, l'écran et la note le DISENT."""
+    pieces = [(fil.nom, "", fil.emprise(), True) for fil in index["filieres"].values() if fil.refs]
+    portes = {r for fil in index["filieres"].values() for r in fil.refs}
+    for ref, e in index["empreintes"].items():
+        rep = index["plateaux"].get(ref)
+        if ref not in portes:                       # (sur sa filière, un appui ne touche pas le plancher)
+            pieces.append((rep.nom if rep else "la semelle", ref, M.emprise_appui(e, rep), rep is not None))
+    paires = []
+    for i, (na, ra, a, pa) in enumerate(pieces):
+        for nb, rb, b, pb in pieces[i + 1:]:
+            d = M.recouvrement(a, b) if pa or pb else None
+            if d:
+                noms = f"{na} sous {ra} et {rb}" if na == nb and rb else " et ".join(n + (f" sous {r}" if r and n != "la semelle" else f" de {r}" if r else "")
+                                                                                     for n, r in ((na, ra), (nb, rb)))
+                paires.append(f"{noms} ({EC.dimension(d, 'm', 2)})")
+    if not paires:
+        return []
+    return [", ".join(paires[:3]) + (f" et {len(paires) - 3} autre(s) paire(s)" if len(paires) > 3 else "")
+            + " se recouvrent : deux pièces ne tiennent pas à la même place."]
+
+
+def avis(etat: Dict, cas: Dict, index: Dict) -> List[str]:
+    """Les avis d'un cas, à lire avant ses résultats — l'écran (``_alertes``) et la note, les mêmes."""
+    return avis_materiau(etat, cas) + avis_recouvrement(index)
 
 
 def _f_filiere(d: Dict) -> float:
@@ -387,7 +416,8 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
         EI, W, b = _section_filiere(d)
         fil = M.Filiere(f"{f['id']} · {f['nom']}", EI, W, _f_filiere(d), float(f["longueur"]), float(f["x"]), float(f["y"]),
                         f.get("orientation", "y"), b, [r for r, rp in cas["repartiteurs"].items() if rp.get("id") == f["id"]],
-                        1.0, float(d.get("masse", 0.0)), d.get("source", ""))
+                        1.0, float(d.get("masse", 0.0)), d.get("source", ""), d.get("materiau") or "",
+                        None if d["section"].get("profil") else float(d["section"]["h"]) / 1e3)
         index["filieres"][f["id"]] = fil
     repartiteurs = {}
     for ref, rp in cas["repartiteurs"].items():
@@ -397,7 +427,7 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
                 continue
             p = M.Plateau(d["nom"], d.get("f"), float(d["t"]), float(d["A"]), float(d["Bp"]), bool(d.get("rigide_declare", False)),
                           d.get("p_adm_declare"), float(rp.get("dx", 0.0)), float(rp.get("dy", 0.0)), d.get("source", ""),
-                          float(d.get("masse", 0.0)))
+                          float(d.get("masse", 0.0)), d.get("materiau") or "")
             repartiteurs[ref] = p
             index["plateaux"][ref] = p
         elif rp["type"] == "filiere" and rp.get("id") in index["filieres"]:

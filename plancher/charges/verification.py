@@ -24,10 +24,13 @@ from acier.formats import F, nb
 from . import diffusion as DF
 from . import ecriture as EC
 from . import repartiteurs as RP
+from . import repartiteurs_bois as RB
 from . import resistances as RS
+from .bibliotheque import CLASSES_BOIS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
                      Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR,
                      KN_PAR_KG, GAMMA_S)
+from .modele import emprise_appui, recouvrement
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -83,12 +86,31 @@ def _empreintes(charges: Sequence, p: Parametres) -> List[Empreinte]:
     return out
 
 
+def _sur_le_plancher(x: float, y: float, plancher) -> bool:
+    """Le point est sur le plancher, bords compris, à 1e-9 m près : un pied en 4,35 + 2,35 m est sur l'appui d'une portée de 6,70 m
+    (l'arrondi de la machine le refusait : la dernière position d'un balayage était perdue, 24/12/2026)."""
+    return -1e-9 <= x <= plancher.L + 1e-9 and -1e-9 <= y <= plancher.B + 1e-9
+
+
 def _dans_le_plancher(e: Empreinte, plancher) -> None:
-    if not (0.0 <= e.x <= plancher.L) or not (0.0 <= e.y <= plancher.B):
+    if not _sur_le_plancher(e.x, e.y, plancher):
         raise Refus(f"Charge « {e.ref} » hors du plancher (x = {F(e.x, 2)} m, y = {F(e.y, 2)} m).")
 
 
+def _verifs_bois(famille: str, objet: str, lignes: List[Dict], p: Parametres) -> List[Dict]:
+    """Les vérifications propres au bois d'un répartiteur (``repartiteurs_bois`` : écrasement, cisaillement), chacune sous son
+    ``critere`` ; sans taux, la ligne dit ce qui n'est pas vérifié."""
+    out = []
+    for li in lignes:
+        E, R = li["E"], li["R"]
+        out.append(_verif(famille, objet, E, R, E / R if R else None, p=p, unite="N/mm²", **{k: v for k, v in li.items() if k not in ("E", "R")}))
+    return out
+
+
 # ---------------------------------------------------------------- régime 1 : plateaux
+BOIS_MASSIF = "bois massif : c ≤ t dans les deux sens, le sens du fil n'est pas connu"
+
+
 def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, List[Dict]]:
     """L'empreinte élargie à l'aire efficace du plateau, et les vérifications
     du plateau. Dimensions en m dans la charge, en mm dans la règle c."""
@@ -107,28 +129,39 @@ def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, 
     if pl.rigide_declare:
         a_eff, b_eff = A_u, B_u
         pres = e.P_dyn * 1e3 / (a_eff * b_eff)
-        detail = {"c": None, "part_efficace": 1.0, "complet": True, "p": pres}
+        # une plaque déclarée rigide se prend AVEC la pression que son fournisseur publie (étude § 5.1) : sans elle, rien ne dit
+        # qu'elle étale la charge — la ligne le dit, le cas n'est pas conforme, et elle n'est pas un répartiteur efficace d'un
+        # hourdis (24/12/2026 : elle comptait entière sans un mot, la règle que suivent un madrier ou un panneau sans f)
+        detail = {"c": None, "part_efficace": 1.0, "complet": pl.p_adm_declare is not None, "p": pres}
         methode = "plaque déclarée rigide par le fournisseur : aire efficace = plaque entière"
         if pl.p_adm_declare is not None:
             verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", pres, pl.p_adm_declare,
                                  pres / pl.p_adm_declare, "pression sous la plaque ≤ pression admissible publiée", p,
                                  unite="N/mm²", R_saisie=True))
+        else:
+            verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", pres, None, None, "pression sous la plaque non vérifiée, "
+                                 "valeur du fournisseur à renseigner", p, statut=NON_VERIFIE, unite="N/mm²", a_verifier=True))
     else:
         if pl.f is None:
             raise Refus(f"Plateau « {pl.nom} » : résistance de flexion f absente — à renseigner avec sa source "
                         "(fy/γM0 pour l'acier, f_m,d pour le bois ou l'OSB).")
-        # la bande plastique est une vérification ELU de l'acier : pression γQ·P sous l'aire efficace (P-2)
-        ae = RP.aire_efficace(p.gamma_Q * e.P_dyn * 1e3, a_mm, b_mm, A_u, B_u, pl.t, pl.f)
+        # la bande plastique est une vérification ELU de l'acier : pression γQ·P sous l'aire efficace (P-2). Un bois MASSIF ne porte
+        # presque pas en travers de son fil, dont le sens n'est pas saisi : c ≤ t dans les deux sens, la diffusion à 45° dans
+        # l'épaisseur (24/12/2026 ; la règle de l'acier, égal dans les deux sens, étalait autant partout)
+        massif = pl.materiau in CLASSES_BOIS
+        ae = RP.aire_efficace(p.gamma_Q * e.P_dyn * 1e3, a_mm, b_mm, A_u, B_u, pl.t, pl.f, c_lim=pl.t if massif else math.inf)
         if dx_mm or dy_mm:
             ae = dict(ae, part_efficace=ae["a_eff"] * ae["b_eff"] / (pl.A * pl.Bp))
         a_eff, b_eff = ae["a_eff"], ae["b_eff"]
         pres = e.P_dyn * 1e3 / (a_eff * b_eff)           # pression de SERVICE sous l'aire efficace (affichage, membrure)
         detail = ae
         methode = ("bande efficace c = t·√(f/(3·p_Ed)) de chaque côté de l'empreinte (EN 1993-1-8 §6.2.5, "
-                   f"distribution plastique, p_Ed = γQ·P / aire avec γQ = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)")
+                   f"distribution plastique, p_Ed = γQ·P / aire avec γQ = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)"
+                   + (f" ; {BOIS_MASSIF}" if massif else ""))
         verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", ae["c"], ae["c_max"],
                              None, methode, p, statut=INFO, unite="mm", part_efficace=ae["part_efficace"],
-                             complet=ae["complet"], a_eff=a_eff, b_eff=b_eff, pression=pres))
+                             complet=ae["complet"], a_eff=a_eff, b_eff=b_eff, pression=pres, **({"massif": True} if massif else {})))
+        verifs.extend(_verifs_bois("plateau", f"{pl.nom} sous {e.ref}", RB.ecrasement_plateau(pl, a_mm, b_mm, e.P_dyn, p.gamma_Q), p))
     patch = {"ref": e.ref, "x": e.x, "y": e.y, "a": a_eff / 1e3, "b": b_eff / 1e3,
              "P": e.P_dyn, "P_service": e.P, "phi": e.phi, "via": "plateau", "repartiteur": pl.nom,
              "pression": pres, "complet": detail["complet"], "origine": e.origine}
@@ -157,9 +190,10 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
         for e in portees:
             if not (s0 - 1e-6 <= e.y <= s1 + 1e-6):
                 raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} ».")
-            # audit du 28/11/2026 (F1) : la semelle doit aussi être SUR la filière en x — sinon ses réactions étaient
-            # posées en x = fil.x quelle que soit la position de la charge, sans message
-            if abs(e.x - fil.x) > (fil.b_semelle + e.a) / 2 + 1e-6:
+            # audit du 28/11/2026 (F1) : la charge doit aussi être SUR la filière en x — ses réactions sont posées en x = fil.x.
+            # Son AXE, pas un bord de sa semelle (24/12/2026) : hors du profilé, l'étançon n'y tient pas, et le taux ne
+            # bougeait plus quand la charge s'éloignait
+            if abs(e.x - fil.x) > fil.b_semelle / 2 + 1e-6:
                 raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » (charge en x = {EC.saisie(e.x, 2)} m, filière en "
                             f"x = {EC.saisie(fil.x, 2)} m).")
             charges.append((min(max(e.y - s0, 0.0), fil.longueur), e.P_dyn))
@@ -174,9 +208,10 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
         methode = ("poutre d'Euler sur appuis élastiques, un ressort par élément k = 3·E·I·L/(a²(L − a)²), "
                    "méthode des déplacements ; les réactions sont les charges des éléments")
         vf = RP.verifier_filiere(res, fil.W_el, fil.fy, fil.gamma_M0, p.gamma_Q)
-        verifs.append(_verif("filiere", fil.nom, vf["M_Ed_service"], vf["M_Rd"], vf["taux"],
+        # (E est l'effort de CALCUL, γQ compris, comme partout : taux = E/R ; la valeur de service, à part — 24/12/2026)
+        verifs.append(_verif("filiere", fil.nom, p.gamma_Q * vf["M_Ed_service"], vf["M_Rd"], vf["taux"],
                              f"flexion de la filière (ELU) : γQ·M_max ≤ W_el·fy/γM0, γQ = {nb(p.gamma_Q)} sur les charges de "
-                             "chantier ; poids propre de la filière négligé", p, unite="kN·m",
+                             "chantier ; poids propre de la filière négligé", p, unite="kN·m", E_service=vf["M_Ed_service"],
                              reactions=[(round(s + s0, 4), R) for s, R in res["reactions"]], souleve=[
                                  e.nom for (e, _, _), (_, R) in zip(infos, res["reactions"]) if R < -1e-9]))
         if any(R < -1e-9 for _, R in res["reactions"]):
@@ -184,10 +219,10 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
                                  "un ressort tire (élément soulevé) : le modèle linéaire n'est plus exact, "
                                  "allonger ou raccourcir la filière", p, statut=NON_VERIFIE))
         return patches, verifs, {"nom": fil.nom, "orientation": fil.orientation, "resolution": res, "methode": methode}
-    # dans le sens porteur : la charge doit être SUR la filière (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la
+    # dans le sens porteur : la charge doit être SUR la filière, par son axe (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la
     # charge partait en y = fil.y)
     for e in portees:
-        if not (s0 - e.a / 2 - 1e-6 <= e.x <= s1 + e.a / 2 + 1e-6) or abs(e.y - fil.y) > (fil.b_semelle + e.b) / 2 + 1e-6:
+        if not (s0 - 1e-6 <= e.x <= s1 + 1e-6) or abs(e.y - fil.y) > fil.b_semelle / 2 + 1e-6:
             raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » (charge en x = {EC.saisie(e.x, 2)}, y = {EC.saisie(e.y, 2)} m ; "
                         f"filière de x = {F(s0, 2)} à {F(s1, 2)} m, en y = {EC.saisie(fil.y, 2)} m).")
     # second audit (24/12/2026, BOIS-02) : chaque charge garde SA place pour la flexion et le tranchant du plancher. L'étaler
@@ -472,16 +507,16 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                                  statut=INFO, unite="kN·m", R_saisie=True))
     # joints (P-15)
     for j, Fj in sorted(joints.items()):
-        objet = f"joint {els[j].nom} | {els[j + 1].nom}"
+        objet, Fd = f"joint {els[j].nom} | {els[j + 1].nom}", p.gamma_Q * Fj
         if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
             cap = p.joint_adm_kN_m * p.joint_longueur_m
-            verifs.append(_verif("joint", objet, Fj, cap, p.gamma_Q * Fj / cap if cap > 0 else math.inf,
+            verifs.append(_verif("joint", objet, Fd, cap, Fd / cap if cap > 0 else math.inf,
                                  f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = {nb(p.gamma_Q)} sur l'effort",
-                                 p, unite="kN"))
+                                 p, unite="kN", E_service=Fj))
         else:
-            verifs.append(_verif("joint", objet, Fj, None, None,
+            verifs.append(_verif("joint", objet, Fd, None, None,
                                  "effort transmis par le joint (parts annexe C) : résistance du joint de l'EN 1168 à transcrire",
-                                 p, statut=NON_VERIFIE, unite="kN"))
+                                 p, statut=NON_VERIFIE, unite="kN", E_service=Fj))
     if res_h["note"]:
         verifs.append(_verif("hypothese", h.nom, None, None, None, res_h["note"], p, statut=INFO))
     if n_entier:
@@ -815,7 +850,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         for fil, portees in par_filiere.values():
             pts, vs, info = _appliquer_filiere(fil, portees, plancher, p)
             patches.extend(pts)
-            verifs.extend(vs)
+            verifs.extend(vs + _verifs_bois("filiere", fil.nom, RB.filiere(fil, portees, pts, p.gamma_Q), p))
             filieres.append(info)
             poids.extend(_poids_filiere(fil, pts, plancher, p))
         for nom in dict.fromkeys(g["nom"] for g in poids if g["G"] <= 0.0):
@@ -823,7 +858,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                                  statut=INFO))
         poids = [g for g in poids if g["G"] > 0.0]
         for pt in patches:
-            if not (0.0 <= pt["x"] <= plancher.L) or not (0.0 <= pt["y"] <= plancher.B):
+            if not _sur_le_plancher(pt["x"], pt["y"], plancher):
                 raise Refus(f"Charge « {pt['ref']} » hors du plancher après répartition (x = {F(pt['x'], 2)}, y = {F(pt['y'], 2)}).")
         if isinstance(plancher, Predalle) and plancher.portee_etayee:
             # audit du 28/11/2026 (F3, PL-E01) : la statique prend l'entraxe des étais (P-8) ; une charge AU-DELÀ du
@@ -862,7 +897,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
     if a_verifier and statut == OK:
         statut = ATTENTION
     return {"statut": statut, "message": "", "taux_max": pire["taux"] if pire else 0.0,
-            "gouverne": {k: pire[k] for k in ("famille", "objet", "taux")} if pire else None,
+            "gouverne": {k: pire[k] for k in ("famille", "objet", "taux", "critere") if k in pire} if pire else None,
             "elements": elements, "verifications": verifs, "patches": patches, "filieres": filieres,
             "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE],
             "a_verifier": a_verifier, **({"poids": poids} if poids else {}), **({"groupes": groupes} if groupes else {})}
@@ -919,7 +954,13 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
     28/11/2026 (PL-E04, F1) : les filières restaient en place, l'enveloppe était
     plate et des positions non conformes étaient dites admissibles. Une filière
     partagée avec une autre charge reste en place ; un pied qui la quitte est
-    alors un refus (``_appliquer_filiere``)."""
+    alors un refus (``_appliquer_filiere``).
+
+    Une position est ADMISSIBLE quand le cas entier y est « ok » ou
+    « attention », sans ligne ``a_verifier`` — jamais sur son seul taux : « répartiteur exigé » n'en
+    a pas, et une position déclarée non conforme était dite admissible (24/12/2026).
+    ``zones`` : les morceaux d'un seul tenant [x0, x1] des positions admissibles, d'un pas à
+    l'autre ; ``repartiteur_exige`` : à toute position, une charge locale exige un répartiteur."""
     p = params
     repartiteurs = dict(repartiteurs or {})
     engin = next(c for c in charges if isinstance(c, Engin) and c.ref == ref_engin)
@@ -937,9 +978,11 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
         offs.append(dx)
     lo = -min(offs) if x_min is None else x_min
     hi = plancher.portee_calcul() - max(offs) if x_max is None else x_max
-    points, pire = [], None
-    x = lo
-    while x <= hi + 1e-9:
+    points, pire, exige = [], None, True
+    i = 0
+    while lo + i * p.pas_balayage <= hi + 1e-9:
+        x = round(lo + i * p.pas_balayage, 9)            # (sans cumul d'arrondis : la dernière position reste sur le plancher)
+        i += 1
         c2 = [copy.copy(c) for c in charges]
         for c in c2:
             if isinstance(c, Engin) and c.ref == ref_engin:
@@ -951,12 +994,20 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
         reps_x = {ref: copies.get(id(r_), r_) for ref, r_ in repartiteurs.items()}
         r = verifier(plancher, c2, reps_x, p)
         t = r["taux_max"] if r["statut"] != REFUS else None
-        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"]})
+        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"],
+                       "admissible": r["statut"] in (OK, ATTENTION) and not r["a_verifier"]})
+        exige = exige and any(v["statut"] == NOK and v["taux"] is None for v in r["verifications"])
         if t is not None and (pire is None or t > pire["taux"]):
             pire = {"x": round(x, 4), "taux": t, "gouverne": r["gouverne"]}
-        x += p.pas_balayage
-    admissibles = [pt["x"] for pt in points if pt["taux"] is not None and pt["taux"] <= p.seuil_defaut]
-    return {"points": points, "pire": pire, "x_admissibles": admissibles, "x_min": lo, "x_max": hi}
+    zones, dedans = [], False
+    for pt in points:
+        if pt["admissible"] and dedans:
+            zones[-1][1] = pt["x"]
+        elif pt["admissible"]:
+            zones.append([pt["x"], pt["x"]])
+        dedans = pt["admissible"]
+    return {"points": points, "pire": pire, "x_admissibles": [pt["x"] for pt in points if pt["admissible"]], "zones": zones,
+            "repartiteur_exige": bool(points) and exige, "x_min": lo, "x_max": hi}
 
 
 def _translatee(fil: Filiere, dx: float) -> Filiere:
@@ -967,19 +1018,54 @@ def _translatee(fil: Filiere, dx: float) -> Filiere:
 
 
 # ---------------------------------------------------------------- dimensionnement d'une filière
+def _poser_filieres(groupes, emp: Dict[str, Empreinte], charges: Sequence, repartiteurs: Dict, plancher, longueur: float,
+                    fabriquer) -> List[Tuple[List[str], Filiere]]:
+    """[(les appuis portés, la filière)] : une filière en travers par groupe, centrée sur ses appuis sans dépasser le plancher.
+    ``charges`` (vide : l'écran d'origine, qui pose une filière par appui sans regarder les autres) : deux pièces ne tiennent pas à
+    la même place — deux filières qui se recouvriraient n'en font qu'une, et une filière porte aussi l'appui posé sur son
+    emprise (24/12/2026)."""
+    gs = [list(g) for g in groupes]
+    appuis = {e.ref: e for c in charges if isinstance(c, (Empreinte, Engin)) for e in (c.empreintes() if isinstance(c, Engin) else [c])
+              if not isinstance(repartiteurs.get(e.ref), Filiere)}
+    while True:
+        fils = []
+        for refs in gs:
+            cibles = [emp[r] for r in refs]
+            x = sum(e.x for e in cibles) / len(cibles)
+            y = sum(e.y for e in cibles) / len(cibles)
+            fils.append(fabriquer(x, min(max(y, longueur / 2), plancher.B - longueur / 2), list(refs)))
+        if not appuis:
+            return list(zip(gs, fils))
+        n = range(len(gs))
+        deux = next(((i, j) for i in n for j in n if i < j and recouvrement(fils[i].emprise(), fils[j].emprise())), None)
+        if deux:
+            gs[deux[0]] += gs.pop(deux[1])
+            continue
+        portes = {r for g in gs for r in g}
+        un = next(((i, r) for i in n for r, e in appuis.items()
+                   if r not in portes and recouvrement(fils[i].emprise(), emprise_appui(e, repartiteurs.get(r)))), None)
+        if un is None:
+            return list(zip(gs, fils))
+        gs[un[0]].append(un[1])
+
+
 def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupes: Sequence[Sequence[str]],
                          candidats: Sequence[Tuple[str, float, float]], fabrique, params: Parametres = DEFAUT,
-                         n_elements=(2, 3, 4, 5)) -> Dict:
+                         n_elements=(2, 3, 4, 5), reunir: bool = False) -> Dict:
     """Parcourt des candidats ``(nom, EI, W_el)`` triés par masse pour UNE
     filière en travers par groupe d'empreintes (``groupes`` : listes de
     refs de même x), de longueur croissante (``n_elements`` éléments) ;
-    ``fabrique(nom, longueur, x, y, refs)`` construit une filière. Retient
+    ``fabrique(nom, longueur, x, y, refs)`` construit une filière ;
+    ``reunir`` : jamais deux pièces à la même place (``_poser_filieres``), et une
+    filière déjà en place y reste : un candidat qui la recouvrirait est écarté, son
+    essai la nomme (``recouvre``). Retient
     le premier candidat dont le système entier est ≤ 1 (P-14) et rend le
     résultat complet, le pire taux du système et les taux qui ont monté.
     Un candidat qui laisse un élément « à vérifier » (zone fissurée) n'est
     rendu que si aucun autre ne lève cette réserve (24/12/2026)."""
     p = params
     avant = verifier(plancher, charges, repartiteurs, p)
+    en_place = [f for f in repartiteurs.values() if isinstance(f, Filiere)] if reunir else []
     emp = {e.ref: e for e in _empreintes(charges, p)}
     larg = plancher.elements()[0].largeur
     essais, reserve = [], None
@@ -988,16 +1074,15 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
         longueur = n_el * larg
         for nom, EI, W in candidats:
             rep = dict(repartiteurs)
-            fils = []
-            for refs in groupes:
-                cibles = [emp[r] for r in refs]
-                x = sum(e.x for e in cibles) / len(cibles)
-                y = sum(e.y for e in cibles) / len(cibles)
-                yc = min(max(y, longueur / 2), plancher.B - longueur / 2)
-                fil = fabrique(nom, longueur, x, yc, list(refs))
-                fils.append(fil)
-                for r in refs:
-                    rep[r] = fil
+            fils = _poser_filieres(groupes, emp, charges if reunir else (), repartiteurs, plancher, longueur,
+                                   lambda x, y, refs: fabrique(nom, longueur, x, y, refs))
+            for refs, fil in fils:
+                rep.update((r, fil) for r in refs)
+            fils = [fil for _, fil in fils]
+            gene = next((f.nom for f in en_place if any(recouvrement(f.emprise(), fil.emprise()) for fil in fils)), None)
+            if gene:
+                essais.append({"profil": nom, "longueur": longueur, "taux_max": None, "statut": REFUS, "recouvre": gene})
+                continue
             res = verifier(plancher, charges, rep, p, voisines=False)
             if res["statut"] in (OK, ATTENTION):          # (tout le reste tient : les charges voisines, ensemble, aussi ?)
                 res = verifier(plancher, charges, rep, p)

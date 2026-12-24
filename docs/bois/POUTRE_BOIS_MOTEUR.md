@@ -115,7 +115,7 @@ transcription écrite dans le test.
 | k_c,90 = 1,0 pour un feuillu ; k_h sans majoration si ρ_k > 700 kg/m³ | EN 1995-1-1 §6.1.5(4), §3.2(3) | confirmé : le texte des deux clauses |
 | classements visuels → classes (§ 11) : NF B 52-001-1 (ST-I, ST-II, ST-III ; chêne D24 et D30 ; hêtre H2, H3), DIN 4074-1 (S13, S10, S7), INSTA 142 (T3, T2, T1), BS 4978 (SS, GS) | EN 1912:2012 | la règle française confirmée ; DIN, INSTA et BS de mémoire ; les qualités belges (STS 04, NBN B 16-520 : S6, S8, S10) NON reliées — l'ingénieur tranche |
 | k_cr = 0,67 (massif et lamellé) | §6.1.7(2), fiche Buildwise | confirmé AVEC RÉSERVE : un document lu de travers place 0,80 pour le lamellé en Belgique ; 0,67 est la valeur la plus sévère |
-| γ_G = 1,35, γ_Q = 1,50, ψ₂ (0,3 / 0,6 / 0,8 / 0) | NBN EN 1990 ANB, expression (6.10), tableau A1.1 | confirmé, surtout sur l'édition précédente de l'ANB (celle de 2021 est en vigueur) |
+| γ_G = 1,35, γ_Q = 1,50, ψ₂ (0,3 / 0,6 / 0,8 / 0 ; 0,2 pendant l'exécution, § 13) | NBN EN 1990 ANB, expression (6.10), tableau A1.1 | confirmé, surtout sur l'édition précédente de l'ANB (celle de 2021 est en vigueur) |
 | durée de la NEIGE : court terme | conception du lot Q | **NON CONFIRMÉ** : le tableau 2.2 de l'EN cite la neige au moyen ET au court terme et renvoie à l'annexe nationale, dont le texte n'a pas pu être lu. Plus sévère : la nature « autre », moyen terme (k_mod 0,80 au lieu de 0,90) |
 | limites de flèche L/300 et L/250 | EN 1995-1-1 tableau 7.2 (fourchettes L/300 à L/500, L/250 à L/350) | la norme confirmée ; les limites de l'annexe belge NON TROUVÉES |
 | sections standard du bois massif (26) et du lamellé-collé (67, h/b ≤ 6) | liste du lot Q | NON RECOUPÉE sur un tarif de négociant (seules les largeurs de 63 et 75 mm le sont) |
@@ -304,3 +304,15 @@ Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : «
 rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE
 d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque standard et le paquet,
 `tests/test_poutre_bois_moteur.py` § 13 ; liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter).
+
+## 13 · ψ₂ d'un chantier ou d'un coffrage : 0,2 (24/12/2026)
+
+- **Règle** : la nature « Chantier, coffrage (< 1 semaine) » est une action pendant l'exécution, ψ₂ = 0,2 (NBN EN 1990 ANB, tableau
+  A1.1). Elle portait ψ₂ = 0, imprimé comme une valeur de cette annexe, qui ne la donne pas. Sa durée ne change pas (court terme, k_mod).
+- **Effet** : la flèche finale seulement, w_fin = w(g)·(1 + k_def) + w(q)·(1 + ψ₂·k_def). C24 63 × 175, L 3 m, G 0,4 et Q 2,0 kN/m, classe
+  de service 3, L/250 : w_fin de 11,96 à 14,83 mm, le taux de 99,7 % (« Conforme, attention ») à 123,6 % (« Non conforme »).
+- **Une seule table** : ψ₂ du bois est une copie NOMMÉE de celle des barres en acier (`acier/barre/parametres.py`, `combinaisons.AIDE_PSI0`
+  pour l'exécution : les sources du bois n'importent que la bibliothèque standard), liée nature par nature par
+  `tests/test_poutre_bois_moteur.py` § 1.
+- **Une note d'avant** portait ψ₂ = 0 dans le fichier : elle s'ouvre avec 0,2, et un avis le dit une fois en tête du résultat
+  (`donnees.PSI2_ANCIENS`). Toute autre valeur qui contredit la nature reste refusée.

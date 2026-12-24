@@ -272,16 +272,21 @@ print("\n=== PL-E03 · P-3 sur le site : la fenêtre dit la part réellement app
 
 
 def ple03():
+    # (24/12/2026, recalcul 17 — le contrôle SUIT : la part du tranchant ne descend plus sous celle de l'élément chargé, donc 1 avec les parts « 0:1 »,
+    #  et l'écran refuse 0,7 ; la même répartition sans voisin s'atteint avec UN élément et « 0:0,5 ; 1:0,25 » : même V_Ed, même ligne)
     e = W.nouvel_etat()
-    W._faire(e, (["plancher", "hourdis", "parts_annexe_C"], "0:1"), (["params", "part_tranchant_element"], "0,7"),
-             (["charges", "+"], "ponctuel"), (["charges", 0, "P"], "100"), (["charges", 0, "x"], "0,5"), (["charges", 0, "y"], "4,2"))
+    W._faire(e, (["plancher", "hourdis", "parts_annexe_C"], "0:1"))
+    refus = W.modifier(e, ["params", "part_tranchant_element"], "0,7")
+    W._faire(e, (["plancher", "hourdis", "n_elements"], "1"), (["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25"), (["params", "part_tranchant_element"], "0,7"),
+             (["charges", "+"], "ponctuel"), (["charges", 0, "P"], "100"), (["charges", 0, "x"], "0,5"), (["charges", 0, "y"], "0,6"))
     rw, r = W.resultat(e), calc(e)
-    el = next(x for x in r["elements"] if x["nom"] == "H4")
-    return (pres(el["V_max"], 162.28, 1e-4) and "passent aux voisins" not in rw["volets"] and "reste entière" in rw["volets"]
+    el = next(x for x in r["elements"] if x["nom"] == "H1")
+    return (refus == "Part du tranchant : au moins 1, la part de l'élément chargé dans l'annexe C (saisi : 0,7)"
+            and pres(el["V_max"], 162.28, 1e-4) and "passent aux voisins" not in rw["volets"] and "reste entière" in rw["volets"]
             and any(v["famille"] == "hypothese" and "aucun voisin" in v["methode"] for v in r["verifications"]), el["V_max"])
 
 
-essai("PL-E03 · parts « 0:1 », part 0,7 (répartition « active » mais sans voisin), 100 kN en x = 0,5 : V_Ed de H4 avant "
+essai("PL-E03 · un seul élément, parts « 0:0,5 ; 1:0,25 », part 0,7 (répartition « active » mais sans voisin), 100 kN en x = 0,5 : V_Ed avant "
       "120,40 kN, fenêtre « les 30 % restants passent aux voisins » et aucune alerte → après 162,28 kN, « reste entière », "
       "ligne d'hypothèse P-3 nommée par le moteur", ple03)
 

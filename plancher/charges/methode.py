@@ -10,6 +10,7 @@ import re
 from typing import Dict, List, Tuple
 
 from acier import formats as FMT
+from bois.poutre import donnees as BD
 
 from . import resistances as RS
 from .parametres import DEFAUT, Parametres
@@ -23,6 +24,16 @@ def a_la_francaise(s) -> str:
     « E1.P2 » ne sont pas touchées). La SOURCE UNIQUE de l'écran du site, de sa vue « Détail » et de la note PDF
     (audit du 28/11/2026, F12 et PL-E14 : la note gardait « y = 3.74 m », « γQ = 1.5 », « 100% »)."""
     return _POURCENT.sub("\\1\u00a0%", _DECIMALE.sub(r"\1,\2", str(s)))
+
+
+def nom_ligne(v: Dict) -> str:
+    """L'objet d'une vérification, écrit à la française, et son critère quand le moteur le nomme (``repartiteurs_bois`` :
+    « F1 · Poutre bois · écrasement ») — les mêmes mots à l'écran et dans la note."""
+    return a_la_francaise(v["objet"]) + (f" · {v['critere']}" if v.get("critere") else "")
+
+
+# ce qui s'écrit à la place du taux d'une ligne qui n'en a pas, selon son statut : les mêmes mots à l'écran et dans la note
+SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
 
 
 def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
@@ -62,8 +73,10 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          "Plateau : la charge se diffuse sur l'aire efficace (a + 2c)·(b + 2c), avec la bande plastique "
          "c = t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γQ·P / aire, itérée "
-         "jusqu'à cohérence et plafonnée par le bord du plateau ; une plaque déclarée rigide par son fournisseur "
-         "compte entière, sa pression de service est comparée à la valeur publiée.",
+         "jusqu'à cohérence et plafonnée par le bord du plateau, et pour un bois massif (C24, azobé) par son épaisseur, "
+         "c ≤ t dans les deux sens (il ne porte presque pas en travers du fil) ; une plaque déclarée rigide par son fournisseur "
+         "compte entière, sa pression de service est comparée à la valeur publiée ; sans cette valeur, elle n'est pas "
+         "vérifiée.",
          "Filière en travers des éléments : poutre d'Euler libre sur un ressort par élément croisé, de raideur "
          "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
          "ponctuelle) ; les réactions des ressorts sont les charges des éléments ; la filière est vérifiée en "
@@ -71,6 +84,10 @@ SECTIONS: List[Dict] = [
          "modèle linéaire n'étant plus exact. Filière dans le sens porteur : elle ne répartit pas la flexion du "
          "plancher, chaque charge garde son abscisse ; elle n'étale que l'effet local, sur a + 2c, c étant la "
          "console que porte le profilé (p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c)).",
+         f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + 2 × "
+         f"{FMT.nb(BD.MAJORATION_APPUI)} mm au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
+         f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
+         "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k.",
      ]},
     {"titre": "Hourdis",
      "paragraphes": [
@@ -125,7 +142,8 @@ SECTIONS: List[Dict] = [
     {"titre": "Ce que le calcul ne couvre pas",
      "paragraphes": [
          "Deux appuis seulement, sans continuité ni porte-à-faux ; filières à 0° ou 90° ; éléments supposés "
-         "indépendants sous une filière (conservatif pour le plus chargé) ; pas de chaîne d'étaiement entre "
+         "indépendants sous une filière (conservatif pour le plus chargé) ; tranchant et déversement d'une filière "
+         "en acier ; pas de chaîne d'étaiement entre "
          "étages ; poinçonnement au sens de l'EN 1992-1-1 réservé aux dalles et prédalles — pour un hourdis, "
          "la membrure se juge sur la donnée du fabricant. Un résultat « non vérifié » n'est jamais masqué : la "
          "ligne dit quel paramètre manque.",

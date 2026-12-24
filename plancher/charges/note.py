@@ -147,7 +147,7 @@ class Calcul:
         self.etat, self.cas = etat, cas
         self.plancher, self.charges, self.reps, self.params, self.index = ET.construire(etat, cas)
         self.res = V.verifier(self.plancher, self.charges, self.reps, self.params)
-        self.avis = ET.avis_materiau(etat, cas)      # fiches d'acier au f enregistré au-dessus de la table : à vérifier
+        self.avis = ET.avis(etat, cas, self.index)   # fiches d'acier au f enregistré au-dessus de la table, pièces à la même place
         self.ctx = ET.contexte_dessin(etat, cas, self.res, self.plancher, self.index)
         self.ctx["impression"] = True             # sans poignées ni invites de clic, sans halo de sélection
         self.svg_plan = DS.plan(self.ctx)[0]
@@ -258,7 +258,7 @@ def _grouper(verifs: List[Dict]) -> List:
                     break
             if "→" in ref:
                 ref = ref.split("→")[0]
-            cle = (v["famille"], tete, ref)
+            cle = (v["famille"], tete, ref, v.get("critere"))
             nom_groupe = f"{tete} sous {ref}"
         else:
             # sans « sous », chaque ligne est une vérification distincte (flexion d'une filière ET son
@@ -376,7 +376,7 @@ class Note:
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
             g = res.get("gouverne")
-            t2 = f"— gouverne : {g['famille']} · {ME.a_la_francaise(g['objet'])}" if g else "— aucune charge"
+            t2 = f"— gouverne : {g['famille']} · {ME.nom_ligne(g)}" if g else "— aucune charge"
             pieces = []
             for fam, lab in FAMILLES:
                 if fam in C.taux_familles:
@@ -526,10 +526,12 @@ class Note:
             t = v["taux"]
             if v["statut"] in ("ok", "attention", "nok") and t is not None:
                 der = ("eta", _pct(t), t <= 1.0, v["statut"] == "nok")
+            elif v["statut"] == "nok":                      # ni résistance ni taux : les mots de l'écran, sur les deux colonnes
+                r_, der = "", ("st", ME.SANS_TAUX["nok"], "ko")
             else:
                 der = ("st", {"info": "info", "non_verifie": "non vérifié"}.get(v["statut"], v["statut"]),
                        "mut" if v["statut"] == "info" else "att")
-            objet = ME.a_la_francaise(v["objet"]) + (" (la pire)" if n > 1 else "")
+            objet = ME.nom_ligne(v) + (" (la pire)" if n > 1 else "")
             rows.append([("ref", fam), ("lab", objet), ("num", e_), ("num", r_), der])
         if not rows:
             rows = [[("ref", "—"), ("ref", "aucune ligne"), ("ref", ""), ("ref", ""), ("ref", "")]]
@@ -546,7 +548,7 @@ class Note:
             txt = res["message"]
         elif res.get("gouverne"):
             g = res["gouverne"]
-            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. "
+            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.nom_ligne(g)}. "
                    + ("Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
                       "réduction de charge à étudier." if res["statut"] == "nok" else
                       "À vérifier avant de conclure — " + " ".join(ME.a_la_francaise(x) for x in OP.a_verifier(res)) if res.get("a_verifier") else
@@ -646,9 +648,8 @@ class Methode:
             if rp["type"] == "plateau" and rp["nom"] not in vus:
                 vus.add(rp["nom"])
                 dd = dispo.get(rp["nom"], {})
-                f_ = dd.get("f")
-                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, "
-                                       f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}"
+                f_ = OP.resistance_plateau(dd, lambda f: f"f {_valeur_unite(f, 'MPa', lambda v: _val(v, True))}")
+                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, {f_}"
                                        + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})
@@ -657,7 +658,8 @@ class Methode:
             f_ = dd.get("f")
             self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(ET.module_filiere(dd) if dd else 0)} MPa, "
                                    f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}, "
-                                   f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
+                                   + (f"{dd['materiau']}, " if dd.get("origine") == "fiche" and dd.get("materiau") else "")
+                                   + f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):
         C = self.C
@@ -667,11 +669,7 @@ class Methode:
         h = fr.w * 150.0 / 900.0 + 4
         fr.down(h)
         peindre_svg(d.c, C.svg_balayage, fr.x, fr.y, fr.w, h - 2)
-        b = C.balayage
-        xa = b["x_admissibles"]
-        txt = (f"Positions admissibles du centre de l'engin : de {_fmt(min(xa))} à {_fmt(max(xa))} m ({len(xa)} sur {len(b['points'])}, pas 0,10 m)."
-               if xa else "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.")
-        self.paragraphe(d, fr, txt)
+        self.paragraphe(d, fr, OP.legende_balayage(C.balayage))
 
     @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):

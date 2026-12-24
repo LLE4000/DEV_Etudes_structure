@@ -51,6 +51,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from acier.barre import combinaisons as CO_BARRES  # noqa: E402
+from acier.barre import parametres as PA_BARRES  # noqa: E402
 from bois.poutre import diagrammes as DG  # noqa: E402
 from bois.poutre import donnees as D  # noqa: E402
 from bois.poutre import entree as E  # noqa: E402
@@ -195,7 +197,8 @@ def fautes_tables(d):
     if (d.COEF_TAU_RECTANGLE, d.FLECHE_NUM, d.FLECHE_DEN, d.FORME_TRANCHANT, d.G_PESANTEUR, d.GAMMA_G, d.GAMMA_Q) != (1.5, 5.0, 384.0, 1.2, 9.81, 1.35, 1.5):
         f.append("cisaillement, flèche, pesanteur ou γ : une constante a changé")
     natures = {"A": ("moyen", 0.3), "B": ("moyen", 0.3), "C": ("moyen", 0.6), "D": ("moyen", 0.6), "E": ("long", 0.8), "H": ("court", 0.0),
-               "neige": ("court", 0.0), "chantier": ("court", 0.0), "autre": (None, None)}
+               "neige": ("court", 0.0), "chantier": ("court", 0.2), "autre": (None, None)}
+    # (24/12/2026, recalcul 12 — le contrôle SUIT : ψ₂ du chantier, avant 0, une valeur que l'annexe belge ne donne pas → 0,2)
     if {k: (d.DUREE_NATURE[k], d.PSI2_NATURE[k]) for k in d.CLES_NATURE} != natures or list(d.CLES_NATURE) != list(natures):
         f.append(f"natures : {[(k, d.DUREE_NATURE[k], d.PSI2_NATURE[k]) for k in d.CLES_NATURE]}")
     if d.LIMITES_INST != (200, 250, 300, 350, 400, 500) or d.LIMITES_FIN != (150, 200, 250, 300, 350) \
@@ -253,6 +256,20 @@ chk("sections du bois massif : les 26 de la consigne, dans l'ordre", sm == MASSI
 chk("sections du lamellé-collé : 7 largeurs × 10 hauteurs, limitées à h/b ≤ 6 → 67 ; aucune au-delà",
     len(sl) == 67 and all(s["h"] <= 6 * s["b"] for s in sl) and {s["b"] for s in sl} == {80, 100, 120, 140, 160, 180, 200}
     and {s["h"] for s in sl} == {160, 200, 240, 280, 320, 360, 400, 480, 560, 640} and "80x560" not in [s["nom"] for s in sl], len(sl))
+LIENS_PSI = {"A": "psi_A", "B": "psi_B", "C": "psi_C", "D": "psi_D", "E": "psi_E", "H": "psi_H", "neige": "psi_neige"}
+
+
+def fautes_psi(d):
+    """ψ₂ de chaque nature (hors « autre », saisi) face à la table des BARRES : le même tableau A1.1 de la NBN EN 1990 ANB, dans ses paramètres
+    pour les catégories et la neige, dans l'aide du champ ψ₀ pour les actions pendant l'exécution (elles n'ont pas de triplet)."""
+    barres = {n: PA_BARRES.PARAMETRES[k]["valeur"][2] for n, k in LIENS_PSI.items()}
+    barres["chantier"] = float(re.search(r"ψ₂ = ([\d,]+)", CO_BARRES.AIDE_PSI0["execution"]).group(1).replace(",", "."))
+    lus = {n: v for n, v in d.PSI2_NATURE.items() if n != d.NATURE_LIBRE}
+    return [] if lus == barres else [f"ψ₂ : {lus} au lieu de {barres}"]
+
+
+chk("ψ₂ : le bois et les barres en acier lisent le MÊME tableau A1.1 de l'annexe belge, nature par nature (actions pendant l'exécution comprises)",
+    not fautes_psi(D), fautes_psi(D))
 P0 = M.nouvelle_poutre()
 chk("la poutre neuve : C24, 75 × 225 standard, L = 4 m, G = 0,6, Q = 0,8 kN/m (habitation, moyen terme, ψ₂ = 0,3), poids propre compté, service 1, "
     "appui de 100 mm vérifié, maintien continu, γ 1,35 et 1,5, L/300 et L/250, sans contre-flèche",
@@ -339,7 +356,7 @@ KMOD_REF = {1: {"permanent": 0.60, "long": 0.70, "moyen": 0.80, "court": 0.90, "
             3: {"permanent": 0.50, "long": 0.55, "moyen": 0.65, "court": 0.70, "instantane": 0.90}}
 KDEF_REF = {1: 0.60, 2: 0.80, 3: 2.00}
 NATURES_REF = {"A": ("moyen", 0.3), "B": ("moyen", 0.3), "C": ("moyen", 0.6), "D": ("moyen", 0.6), "E": ("long", 0.8), "H": ("court", 0.0),
-               "neige": ("court", 0.0), "chantier": ("court", 0.0)}
+               "neige": ("court", 0.0), "chantier": ("court", 0.2)}
 
 
 def reference(p):
@@ -694,6 +711,15 @@ psi = {k: M.verifier(poutre(charges__nature=k))["fleches"] for k in ("A", "C", "
 chk("ψ₂ suit la nature : habitation 0,3, réunion 0,6, stockage 0,8, toiture 0 — w_fin croît avec ψ₂, w_inst ne bouge pas",
     psi["H"]["w_fin"] < psi["A"]["w_fin"] < psi["C"]["w_fin"] < psi["E"]["w_fin"] and len({round(x["w_inst"], 12) for x in psi.values()}) == 1
     and pres(psi["H"]["w_fin"], psi["H"]["w_g"] * 1.6 + psi["H"]["w_q"]) and pres(psi["E"]["w_fin"], psi["E"]["w_g"] * 1.6 + psi["E"]["w_q"] * 1.48))
+# (24/12/2026, recalcul 12) une poutre de coffrage : C24 63 × 175, L 3 m, G 0,4 et Q 2,0 kN/m, classe de service 3, L/200 et L/250. À la main :
+# g = 0,4 + 420 × 9,81 × 0,063 × 0,175 / 1 000 = 0,445 kN/m ; I = 63 × 175³ / 12 = 28,14 × 10⁶ mm⁴ ; w = 5·p·L⁴ / (384·E·I) + 1,2·p·L² / (8·G·A) ;
+# w_fin = 3·w(g) + (1 + 2 × 0,2)·w(q) = 14,83 mm pour 3 000 / 250 = 12 mm. Avec ψ₂ = 0 (avant) : 11,96 mm, « Conforme, attention · 100 % ».
+coffrage = M.verifier(poutre(section="63x175", L=3.0, service=3, lim_inst=200, lim_fin=250, charges__nature="chantier", charges__G=0.4, charges__Q=2.0))
+w_ = lambda p: 5 * p * 3000.0 ** 4 / (384 * 11000.0 * 63 * 175.0 ** 3 / 12) + 1.2 * p * 3000.0 ** 2 / (8 * 690.0 * 63 * 175)  # noqa: E731
+w_main = 3 * w_(0.4 + 420 * 9.81 * 63 * 175 * 1e-9) + 1.4 * w_(2.0)
+chk(f"poutre de coffrage (C24 63 × 175, L 3 m, classe 3, chantier) : ψ₂ = 0,2, w_fin = {w_main:.2f} mm à la main, avant 99,7 % « Conforme, attention » → "
+    "après 123,6 %, non conforme", pres(coffrage["fleches"]["w_fin"], w_main, 1e-6) and dec(100 * V(coffrage, "fleche_fin")["taux"], 123.6, 1)
+    and coffrage["statut"] == "nok" and coffrage["gouvernant"]["cle"] == "fleche_fin", (coffrage["fleches"], coffrage["statut"]))
 cf = M.verifier(poutre(contre_fleche=5.0))
 chk("contre-flèche de 5 mm : w_net,fin = w_fin − 5 ; w_inst n'en dépend pas", pres(cf["fleches"]["w_net_fin"], fl["w_fin"] - 5.0)
     and pres(V(cf, "fleche_fin")["taux"], (fl["w_fin"] - 5.0) / 16.0) and cf["fleches"]["w_inst"] == fl["w_inst"])
@@ -1021,6 +1047,17 @@ pn = M.normaliser(part)
 chk("une poutre partielle est complétée : la section par défaut de SON type (lamellé : 120 × 400), b et h déduits, les groupes aux défauts ; un entier devient un flottant",
     pn["section"] == "120x400" and (pn["b"], pn["h"]) == (120.0, 400.0) and pn["L"] == 6.0 and isinstance(pn["L"], float) and pn["charges"] == P0["charges"]
     and part == {"nom": "Seule", "classe": "GL24h", "L": 6}, pn)
+def psi_relu(x):
+    """ψ₂ d'une note « chantier » qui porte ``x`` dans le fichier, une fois relue ; le message si elle est refusée."""
+    try:
+        return M.normaliser(dict(P0, charges={"nature": "chantier", "duree": "court", "psi2": x}))["charges"]["psi2"]
+    except ValueError as e:
+        return str(e)
+
+
+ancienne, refusees = [psi_relu(x) for x in (0.0, 0, 0.2, None)], ["contredit la nature" in str(psi_relu(x)) for x in (0.3, 0.1, False)]
+chk("une note d'avant le 24/12/2026 (chantier, ψ₂ = 0) est relue avec ψ₂ = 0,2 ; toute autre valeur contredit encore la nature",
+    ancienne == [0.2] * 4 and refusees == [True] * 3, (ancienne, refusees))
 chk("la nature fixe la durée et ψ₂ absents (stockage → long terme, 0,8) ; la section standard fixe b et h absents",
     M.normaliser(dict(P0, charges={"nature": "E"}))["charges"]["duree"] == "long" and M.normaliser(dict(P0, charges={"nature": "E"}))["charges"]["psi2"] == 0.8
     and M.normaliser({"section": "45x220"})["h"] == 220.0)
@@ -1188,7 +1225,7 @@ def rejets(mods):
     mod, dg, d = mods["moteur"], mods["diagrammes"], mods["donnees"]
     out = []
     try:
-        out += [f"table : {x}" for x in fautes_tables(d)[:2]]
+        out += [f"table : {x}" for x in fautes_tables(d)[:2] + fautes_psi(d)]
         if mod.nouvelle_poutre() != P0:
             out.append("défauts de la poutre neuve")
         for nom, p in EXEMPLES.items():
@@ -1276,6 +1313,7 @@ MUTATIONS = (
     ("k_def de la classe de service 2 = 0,6", [("donnees", "KDEF = {1: 0.60, 2: 0.80, 3: 2.00}", "KDEF = {1: 0.60, 2: 0.60, 3: 2.00}")]),
     ("k_mod moyen terme de la classe 3 = 0,70", [("donnees", '3: {"permanent": 0.50, "long": 0.55, "moyen": 0.65,', '3: {"permanent": 0.50, "long": 0.55, "moyen": 0.70,')]),
     ("ψ₂ de l'habitation = 0,6", [("donnees", '("A", "A · habitation", "moyen", 0.3),', '("A", "A · habitation", "moyen", 0.6),')]),
+    ("ψ₂ du chantier à 0 (avant le 24/12/2026)", [("donnees", '"Chantier, coffrage (< 1 semaine)", "court", 0.2)', '"Chantier, coffrage (< 1 semaine)", "court", 0.0)')]),
     ("la neige en moyen terme", [("donnees", '("neige", "Neige (Belgique, ≤ 1 000 m)", "court", 0.0),', '("neige", "Neige (Belgique, ≤ 1 000 m)", "moyen", 0.0),')]),
     ("conforme jusqu'à 105 %", [("moteur", "return NOK if taux > 1.0 else OK", "return NOK if taux > 1.05 else OK")]),
     ("gouvernant : le plus petit taux", [("moteur", 'gov = max(verifs, key=lambda v: v["taux"])', 'gov = min(verifs, key=lambda v: v["taux"])')]),
@@ -1306,7 +1344,7 @@ for nom, muts in MUTATIONS:
         survivants.append(nom)
 chk(f"{len(MUTATIONS)} mutations volontaires (k_cr, k_mod de la mauvaise durée × 2, G seule oubliée, poids propre × 2, 5/384, flèche × 1 000, effort tranchant, "
     "ψ₂, flèche finale de l'ancien écran, contre-flèche, limite, k_h × 4, γ_M × 2, déversement × 4, M_d, τ, appui × 4, k_c,90 × 3, k_sys × 2, surfacique, tables × 7, "
-    "natures × 2, seuil, gouvernant, sélecteur × 2, refus × 5, défaut, diagrammes × 3, textes de formule × 2, point décimal) : TOUTES rejetées "
+    "natures × 3, seuil, gouvernant, sélecteur × 2, refus × 5, défaut, diagrammes × 3, textes de formule × 2, point décimal) : TOUTES rejetées "
     f"(de {min(n_rejets or [0])} à {max(n_rejets or [0])} reproches chacune)", not survivants, survivants)
 chk("la mutation témoin (un commentaire) n'est rejetée par aucun contrôle : les rejets viennent bien des mutations", not rejets(charger_mutant(TEMOIN[1])),
     rejets(charger_mutant(TEMOIN[1]))[:3])

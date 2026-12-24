@@ -140,7 +140,7 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
     out = {}
     for d in _lire("plateaux.json") + list(extra or []):
         out[d["nom"]] = Plateau(d["nom"], d.get("f"), d["t"], d["A"], d["Bp"], bool(d.get("rigide_declare", False)),
-                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0))
+                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0), d.get("materiau") or "")
     return out
 
 

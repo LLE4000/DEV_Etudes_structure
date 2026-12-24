@@ -636,6 +636,17 @@ abime = req(action="calculer", etat={"version": 2, "poutres": "abîmé"})
 chk("une note abîmée (« poutres » n'est pas une liste) rend une erreur lisible", abime["ok"] is False and "liste" in abime["erreur"], abime.get("erreur"))
 abime2 = req(action="calculer", etat={"version": 2, "poutres": [{"nom": "Faîtière", "L": "quatre"}]})
 chk("une poutre illisible d'une note d'aujourd'hui est nommée dans l'erreur", abime2["ok"] is False and "Faîtière" in abime2["erreur"] and "portée L" in abime2["erreur"], abime2.get("erreur"))
+# (24/12/2026, recalcul 12) une note enregistrée avec la nature « Chantier, coffrage » portait ψ₂ = 0 : elle s'ouvre avec la valeur de l'annexe
+# belge, et l'avis le dit une fois (son taux de flèche finale change)
+coffrage = req(action="modifier", etat=copy.deepcopy(e0), chemin=["charges", "nature"], valeur="chantier")["etat"]
+d_avant = copy.deepcopy(coffrage)
+d_avant["poutres"][0]["charges"]["psi2"] = 0.0
+relue = req(action="calculer", etat=d_avant)
+encore = req(action="calculer", etat=relue["etat"])
+chk("une note d'avant (« Chantier, coffrage », ψ₂ = 0) s'ouvre avec ψ₂ = 0,2, et l'avis le dit une fois ; une note d'aujourd'hui ne dit rien",
+    relue["ok"] and P(relue["etat"])["charges"]["psi2"] == 0.2 and "avis" not in encore and "avis" not in req(action="calculer", etat=coffrage)
+    and relue.get("avis") == ["Chantier, coffrage (< 1 semaine) : ψ₂ = 0,2 dans la flèche finale (0 dans les notes d'avant le 24/12/2026)."]
+    and encore["resume"] == relue["resume"] and "ψ_2" not in relue["avis"][0], (relue.get("avis"), relue.get("erreur")))
 vide = req(action="calculer", etat={"version": 2, "poutres": []})
 chk("une note sans poutre est une note neuve", vide["ok"] and vide["etat"] == e0)
 

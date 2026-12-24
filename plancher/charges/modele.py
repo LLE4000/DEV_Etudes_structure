@@ -476,6 +476,7 @@ class Plateau:
     dy: float = 0.0
     source: str = ""
     masse: float = 0.0               # kg : son poids (γG) et le classement des candidats
+    materiau: str = ""               # celui de la fiche (« Bois C24 ») : le bois a ses vérifications (repartiteurs_bois)
 
 
 @dataclass
@@ -497,8 +498,27 @@ class Filiere:
     gamma_M0: float = 1.0
     masse: float = 0.0               # kg/m : son poids (γG)
     source: str = ""
+    materiau: str = ""               # celui de la fiche
+    hauteur: Optional[float] = None  # m, d'un rectangle b × h sur champ (None : un profilé)
 
     def axe(self):
         """Intervalle couvert le long de l'axe de la filière."""
         c = self.y if self.orientation == EN_TRAVERS else self.x
         return c - self.longueur / 2, c + self.longueur / 2
+
+    def emprise(self):
+        """Le rectangle du plancher qu'occupe le profilé : (x0, x1, y0, y1), m."""
+        (s0, s1), d = self.axe(), self.b_semelle / 2
+        return (self.x - d, self.x + d, s0, s1) if self.orientation == EN_TRAVERS else (s0, s1, self.y - d, self.y + d)
+
+
+def emprise_appui(e: Empreinte, rep=None):
+    """Le rectangle du plancher qu'occupe un appui, (x0, x1, y0, y1) en m : son plateau, décalage compris, sinon sa semelle."""
+    a, b, x, y = (rep.A / 1e3, rep.Bp / 1e3, e.x + rep.dx, e.y + rep.dy) if isinstance(rep, Plateau) else (e.a, e.b, e.x, e.y)
+    return x - a / 2, x + a / 2, y - b / 2, y + b / 2
+
+
+def recouvrement(r, s):
+    """Ce que deux emprises ont en commun : ses dimensions en x et en y (m) ; None quand elles se touchent seulement (au mm)."""
+    dx, dy = min(r[1], s[1]) - max(r[0], s[0]), min(r[3], s[3]) - max(r[2], s[2])
+    return (dx, dy) if min(dx, dy) > 1e-3 else None
