@@ -16,7 +16,9 @@ soudés et des raidisseurs (docs/assemblages/PLATINE_MANUELLE.md).
 3. CÔTÉ TENDU, face par face : la section au nu de chaque paroi sous les
    boulons qui tirent devant elle (dans sa zone de diffusion à 45°), largeur
    L + 2·m bornée par la platine — le calcul classique, et c'est lui qui
-   explose quand l'élément est étroit.
+   explose quand l'élément est étroit. Des boulons d'un même côté portés par
+   plusieurs sections (deux abouts, deux tangentes) : s'y ajoute la coupe au
+   nu de tout l'acier, qui les porte tous — la platine ne se compte qu'une fois.
 4. CÔTÉ COMPRIMÉ, bande par bande : au nu de chaque face, la bande la plus
    sollicitée en console, chaque paroi reprenant la pression qui lui est la
    plus proche (manuel/console.py) — contrôle élastique d'EN 1993-1-8 §6.2.5.
@@ -47,7 +49,7 @@ from .. import geometrie as GE
 from acier.assemblages import materiau as MT
 from ..entrees import (defaults, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
                        acier_epaisseur)
-from ..moteur import _epaisseurs_requises, TP_MIN, TP_MAX
+from ..moteur import _epaisseurs_requises, REF_SEC, TP_MIN, TP_MAX
 from . import elements as EL
 from . import console as CO
 from .conversion import disposition_reguliere
@@ -93,7 +95,6 @@ def hypothese_appui(R):
 
 CRITERES_TP = ("T", "S", "c", "b")
 REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées du Tableau 6.6, par boulon"
-REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"
 REF_65 = "EN 1993-1-8 §6.2.5 ; EN 1992-1-1 §6.7"
 REF_34 = "EN 1993-1-8 Tableau 3.4 (pression diamétrale)"
 E = CP.E_ACIER
@@ -248,6 +249,12 @@ def compute(u0=None, materiau=None):
         if EL.est_rond(e) and EL.geometrie_valide(e):
             appuis_geo.append(("c", e["x"], e["y"], EL.rayons(e)[0]))
     R.obstacles = appuis_geo
+    # les quatre faces de l'enveloppe de TOUT l'acier soudé (éléments et raidisseurs) : au-delà, la platine seule
+    rects = [EL.enveloppe(e) for e in R.elems if EL.geometrie_valide(e)] + [EL.rect_raid(r) for r in R.raid]
+    seul = len(R.elems) == 1 and not R.raid
+    R.faces_env = EL.faces_rect(f"élément 1 ({EL.nom(R.elems[0])})" if seul else "ensemble",
+                                (min(r[0] for r in rects), min(r[1] for r in rects), max(r[2] for r in rects),
+                                 max(r[3] for r in rects))) if rects else []
 
     # boulons : pinces (Tableau 3.3), entraxes, position par rapport aux éléments
     for t in R.tiges:
@@ -527,35 +534,36 @@ def compute(u0=None, materiau=None):
             for f, mperp in t["faces"]:
                 par_face.setdefault(f["nom"], (f, []))[1].append((t, d, mperp))
         secs = []
-        ok_S = True
-        for nom_, (f, membres) in par_face.items():
-            ny = f["n"][1]
-            m_max = max(mp for _t, _d, mp in membres)
-            L_pl = u.bp_u if abs(ny) > 0.5 else u.lp_u
-            b = min(L_pl, f["L"] + 2 * m_max)
-            M = sum(d["T"] * 1e3 * mp for _t, d, mp in membres)                   # N·mm
-            V = sum(d["T"] * 1e3 for _t, d, _mp in membres)
-            Mpl = 0.25 * b * tp ** 2 * fy / gM0
+
+        def section(nom_, L, L_pl, membres, f=None):
+            """La platine coupée au nu d'une face sous les boulons ``membres`` ([(boulon, ses efforts, bras)])."""
+            r = CP.section_au_nu([d["T"] * 1e3 for _t, d, _mp in membres], [mp for _t, _d, mp in membres], L, L_pl, tp, fy, gM0)
+            M, V, b, Mpl = r["M"], r["V"], r["b"], r["Mpl"]                       # N·mm, N, mm
             svm = _sigma_vm(M, V, b, tp)
-            s = dict(nom=nom_, idx=[t["i"] for t, _d, _mp in membres], m=[mp for _t, _d, mp in membres], m_max=m_max,
-                     L=f["L"], b=b, M=M / 1e6, V=V / 1e3, Mpl=Mpl / 1e6, t_pl=math.sqrt(4 * M * gM0 / (b * fy)),
-                     svm=svm, t_el=math.sqrt(6 * M * gM0 / (b * fy)), p0=f["p0"], p1=f["p1"], n=f["n"],
-                     eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9))
-            ok_S = ok_S and (svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6)
-            secs.append(s)
+            secs.append(dict(nom=nom_, idx=[t["i"] for t, _d, _mp in membres], m=[mp for _t, _d, mp in membres],
+                             m_max=r["m_max"], L=L, b=b, M=M / 1e6, V=V / 1e3, Mpl=Mpl / 1e6, t_pl=r["t"], svm=svm,
+                             t_el=math.sqrt(6 * M * gM0 / (b * fy)), p0=f and f["p0"], p1=f and f["p1"], n=f and f["n"],
+                             eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9)))
+            return svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6
+
+        def cote(f):
+            return u.bp_u if abs(f["n"][1]) > 0.5 else u.lp_u
+        ok_S = all([section(nom_, f["L"], cote(f), membres, f) for nom_, (f, membres) in par_face.items()])
         # rond : section tangente de chaque boulon qui tire sur un cercle
         for t, d in zip(R.tiges, bol):
             if d["T"] > 1e-9 and t["cercle"]:
-                Rr = t["appui"]["L"] / 2
-                b = min(u.bp_u, u.lp_u, 2 * Rr + 2 * t["m"])
-                M = d["T"] * 1e3 * t["m"]
-                Mpl = 0.25 * b * tp ** 2 * fy / gM0
-                svm = _sigma_vm(M, d["T"] * 1e3, b, tp)
-                secs.append(dict(nom=t["appui"]["face"] + f" (tangente, boulon {t['i'] + 1})", idx=[t["i"]],
-                                 m=[t["m"]], m_max=t["m"], L=2 * Rr, b=b, M=M / 1e6, V=d["T"], Mpl=Mpl / 1e6,
-                                 t_pl=math.sqrt(4 * M * gM0 / (b * fy)), svm=svm, t_el=math.sqrt(6 * M * gM0 / (b * fy)),
-                                 p0=None, p1=None, n=None, eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9)))
-                ok_S = ok_S and (svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6)
+                ok_S = section(t["appui"]["face"] + f" (tangente, boulon {t['i'] + 1})", t["appui"]["L"], min(u.bp_u, u.lp_u),
+                               [(t, d, t["m"])]) and ok_S
+        # la platine ne se compte qu'UNE fois (24/12/2026) : quand les boulons d'un même côté tirent sur plusieurs sections
+        # (les abouts des deux parois d'un tube ou des deux ailes d'un I, deux tangentes d'un rond), leurs largeurs L + 2·m
+        # peuvent se recouvrir ; la coupe au nu de TOUT l'acier les porte tous, sur la largeur qu'il y a vraiment
+        for f in R.faces_env:
+            (px, py), (fnx, fny) = f["p0"], f["n"]
+            membres = [(t, d, max(1.0, h - cord)) for t, d in zip(R.tiges, bol)
+                       for h in [(t["x"] - px) * fnx + (t["y"] - py) * fny] if d["T"] > 1e-9 and h > 1e-9]
+            ids = {t["i"] for t, _d, _mp in membres}
+            if len(ids) > 1 and not any(s["n"] == f["n"] and ids <= set(s["idx"]) for s in secs):
+                ok_S = section(f["nom"], f["L"], cote(f), membres, f) and ok_S
         S["sections"] = secs
         # côté comprimé, bande par bande
         a_, bx_, by_ = el["a"], el["bx"], el["by"]

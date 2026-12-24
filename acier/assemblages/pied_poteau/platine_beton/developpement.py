@@ -276,6 +276,38 @@ def _pt(R, c):
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus sollicitée", "T", sym))
 
 
+def largeur_section(s, u):
+    """La largeur d'une section au nu (``composants.section_au_nu``, les deux modes) : la face et la diffusion à 45°."""
+    k, L_pl = ("bp", u.bp_u) if abs(s["n"][1]) > 0.5 else ("lp", u.lp_u)
+    return Sub("b", "min(Lp, L + 2*m)", dict(Lp=(k, L_pl), L=("L", s["L"]), m=("m,max", s["m_max"])), s["b"], "mm")
+
+
+def mpl_section(s, tp, fy, gM0):
+    """Le moment plastique d'une section au nu (les deux modes)."""
+    return Sub("Mpl", "0.25*b*tp**2*fy/g/1e6", dict(b=("b", s["b"]), tp=("tp", tp), fy=("fy", fy), g=("γM0", gM0)), s["Mpl"],
+               "kNm")
+
+
+def _pts(R, c):
+    u, s = R.u, R.pire_section
+    groupes = {}                                   # les tiges de même effort et de même bras font un seul terme
+    for k, m in zip(s["idx"], s["m"]):
+        groupes.setdefault((round(R.tiges[k]["T"], 9), round(m, 9)), []).append(k)
+    vals, termes, ou = {}, [], []
+    for i, ks in enumerate(groupes.values()):
+        q, j = (str(i + 1) if len(groupes) > 1 else ""), str(i)
+        vals["T" + j], vals["m" + j] = ("T" + q, R.tiges[ks[0]]["T"]), ("m" + q, s["m"][s["idx"].index(ks[0])])
+        if len(ks) > 1:
+            vals["n" + j] = ("n" + q, len(ks))
+        termes.append(("n" + j + "*" if len(ks) > 1 else "") + "T" + j + "*m" + j)
+        ou.append(("T" + q + " " if q else "") + ", ".join("(" + D.fmt(R.tiges[k]["x"]) + " ; " + D.fmt(R.tiges[k]["y"]) + ")" for k in ks))
+    lignes = [Sub("M", termes[0] + "/1000" if len(termes) == 1 else "(" + " + ".join(termes) + ")/1000", vals, s["M"], "kNm"),
+              largeur_section(s, u), mpl_section(s, u.tp_u, R.fy_p, u.g_M0)]
+    return D.Developpement(c.key, "Face " + s["nom"] + ", les tiges tendues au-delà : " + " ; ".join(ou) + " ; m : bras jusqu'à la "
+                           "face, cordon déduit ; L : le côté du poteau, diffusion à 45°", lignes,
+                           D.fin(c, "Section au nu du poteau", "M", "Mpl"))
+
+
 OU_EPAISSEUR = ("Balayage de tp de " + D.fmt(TP_MIN) + " à " + D.fmt(TP_MAX) + " mm, la répartition, c et fy "
                 "recalculés à chaque épaisseur ; ∞ : aucune épaisseur ne suffit")
 
@@ -295,9 +327,11 @@ def epaisseurs(P, criteres):
 
 
 def _tpq(R, c):
-    lignes = epaisseurs(R.plaque, [("t_c", "tc", "console comprimée"), ("t_N", "tN", "appui N ≤ fjd·Aeff(c)"),
-                                   ("t_M", "tM", "niveau 1"), ("t_T", "tT", "tronçon en T")])
-    return D.Developpement(c.key, OU_EPAISSEUR, lignes, D.fin(c, "Platine", "treq", "tp"))
+    crit = [("t_c", "tc", "console comprimée"), ("t_N", "tN", "appui N ≤ fjd·Aeff(c)"), ("t_M", "tM", "niveau 1"),
+            ("t_T", "tT", "tronçon en T")]
+    if R.ck["pts"].active:
+        crit.append(("t_S", "tS", "section au nu du poteau"))
+    return D.Developpement(c.key, OU_EPAISSEUR, epaisseurs(R.plaque, crit), D.fin(c, "Platine", "treq", "tp"))
 
 
 def _cfc(R, c):
@@ -408,7 +442,7 @@ def _wa(R, c):
                            D.fin(c, "Gorge", "a,min", "a"))
 
 
-DEVELOPPEMENTS = dict(fc1=_fc1, fc2=_fc2, ncp=_ncp, bet=_bet, pc=_pc, pt=_pt, tpq=_tpq, ta=TG.ta, tv=TG.tv, tvn=TG.tvn,
+DEVELOPPEMENTS = dict(fc1=_fc1, fc2=_fc2, ncp=_ncp, bet=_bet, pc=_pc, pt=_pt, pts=_pts, tpq=_tpq, ta=TG.ta, tv=TG.tv, tvn=TG.tvn,
                       cone=TG.cone, pull=TG.pull, edge=TG.edge, pry=TG.pry, cv=TG.cv, cfc=_cfc, w=_w, wp=_wp, wa=_wa)
 
 

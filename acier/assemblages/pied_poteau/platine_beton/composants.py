@@ -152,6 +152,24 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
                 FT1=FT1, FT2=FT2, FT3=FT3, FT_Rd=FT, mode=mode, FT_tige=FT / n_b if n_b else 0.0)
 
 
+# --------------------------------------------- section de la platine au nu
+def section_au_nu(T, m, L, L_pl, tp, fy_p, g_M0):
+    """La platine COUPÉE au nu d'une face : au-delà, elle n'est tenue que par
+    sa section — M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0 (calcul classique, sans
+    effet de levier), b = min(platine ; L + 2·m) : la face de longueur ``L``
+    et la diffusion à 45° sur le plus grand bras.
+
+    ``T`` (N), ``m`` (mm, cordon déduit) : les tiges tendues au-delà de la
+    face, une par une ; ``L_pl`` : la longueur de platine le long de la face.
+    Retourne ``M``, ``V`` = ΣT, ``b``, ``m_max``, ``L``, ``Mpl`` et ``t`` =
+    √(4·M·γM0/(b·fy)), l'épaisseur que demande ce moment."""
+    m_max = max(m)
+    b = min(L_pl, L + 2 * m_max)
+    M = sum(Ti * mi for Ti, mi in zip(T, m))                              # N·mm
+    return dict(M=M, V=sum(T), b=b, m_max=m_max, L=L, Mpl=0.25 * b * tp ** 2 * fy_p / g_M0,
+                t=math.sqrt(4 * M * g_M0 / (b * fy_p)) if b * fy_p > 0 else INF)
+
+
 # --------------------------------------------------------- tiges : acier
 def tige_traction_EC3(f_ub, As, g_M2):
     """Ft,Rd = 0,9·fub·As/γM2 — EN 1993-1-8 Tableau 3.4."""

@@ -101,7 +101,14 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (`Lb > Lb*`), `4·Mpl,1/m` avec (modes 1, 2, 3 du Tab. 6.2). L'épaisseur
   demandée est `tp ≥ √(2·T·m·γM0/(Σleff,1·fy))` sans effet de levier
   (`√(T·m·γM0/(Σleff,1·fy))` avec), affinée par balayage des modes (`tT`).
-- **Épaisseur requise** = `max(tc ; tN ; tM ; tT)`, et le verdict « tp ≥
+- **Tige de coin** (au-delà d'une face du poteau ET de son about) : elle tire
+  sur les **deux** faces de l'angle. La platine est vérifiée au nu de chaque
+  face au-delà de laquelle une telle tige tire : `M = ΣT·m ≤ Mpl =
+  0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà comptées avec leur bras
+  perpendiculaire (cordon déduit), `b = min(platine ; L + 2·m)` (diffusion à
+  45°), sans effet de levier. L'épaisseur demandée est
+  `tS = √(4·M·γM0/(b·fy))`.
+- **Épaisseur requise** = `max(tc ; tN ; tM ; tT ; tS)`, et le verdict « tp ≥
   épaisseur requise » coïncide exactement avec les vérifications. Un repère
   manuel est donné à côté : Navier sur toute la platine (`σ = N/A ±
   6M/W`, console sur le débord géométrique), quand il n'y a pas de
@@ -122,8 +129,9 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (`0,5·bp`, Tab. 6.6). Le trou d'une tige doit rester à `a·√2 + d0/2` de
   l'acier du profilé (refus sinon) ; sa rondelle à `a·√2 + dw/2` (avis). Tiges
   **de coin** (au-delà de l'about d'aile) : longueur plafonnée à `0,25·b`
-  par tige ; tiges **latérales** : appui réduit à `(tf + 4m)/2` — modèles
-  d'ingénieur signalés en alerte.
+  par tige, et section de la platine au nu des deux faces de l'angle ; tiges
+  **latérales** : appui réduit à `(tf + 4m)/2` — modèles d'ingénieur signalés
+  en alerte.
 - **Tiges, acier** : traction `min(0,9·fub·As/γM2 ; As·fuk/γMs,N)`
   (EC3 Tab. 3.4 ; EC2-4 §7.2.1.3) ; cisaillement EC3 §6.2.2 (`αb = 0,44 −
   0,0003·fyb`, frottement `Cf,d·N` déduit) et EC2-4 §7.2.2.3 (sans

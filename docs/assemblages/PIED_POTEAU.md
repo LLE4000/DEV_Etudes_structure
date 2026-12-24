@@ -28,6 +28,7 @@ coefficients partiels.
 | Résistance, niveau 2 | `equilibre.domaine`, `capacite_direction` | bloc fjd, tiges du côté tendu à leur résistance (champ extrémal → frontière convexe), balayage de l'axe neutre | théorème statique — **modèle d'ingénieur** |
 | Platine comprimée | moteur, `pc` | moment élastique du débord sous la répartition réelle, ≤ tp²·fy/(6·γM0) | §6.2.5 (élastique par construction) |
 | Platine tendue | `composants.tstub_rangee` | longueurs efficaces par tige (convention demi-longueur des tableaux), modes 1-2-3, Lb* | §6.2.4, Tableau 6.2, 6.4, 6.6 |
+| Platine tendue, tiges de coin | moteur, `sections_au_nu` ; `composants.section_au_nu` | section au nu de chaque face au-delà de laquelle une tige de coin tire : ΣT·m ≤ 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) | équilibre ; §6.2.4 (Mpl) — modèle d'ingénieur |
 | Tiges acier | `tige_traction_EC3`, `tige_traction_EN1992_4`, `tige_cisaillement_*` | min(EC3, EN 1992-4) ; cisaillement EC3 avec frottement (Cf,d·N), EN 1992-4 sans, bras de levier si tg > d/2 ou fg < 30 | Tableau 3.4, §6.2.2 ; EN 1992-4 §7.2.1.3, §7.2.2.3 |
 | Tiges béton | `cone_beton`, `arrachement_tete`, `adherence_crosse`, `bord_beton`, `pryout` | tiges coulées en place (k1 = 7,7/11 ; k2 = 7,5/10,5 ; k9 = 1,7/2,4 ; k8) ; ψM,N = 1 | EN 1992-4 §7.2.1, §7.2.2, §7.2.3 ; EN 1993-1-8 §6.2.6.12 |
 | Poteau | `inertie_wpl` | aile/paroi comprimée Fc,fc,Rd = Mc,Rd/(h − tf) contre l'effort de la bande | §6.2.6.7 par analogie |
@@ -44,7 +45,7 @@ latérales) portent la mention « modèle d'ingénieur ».
 | Classe | Où | Modèle | Nature |
 |---|---|---|---|
 | `ext` | au-delà d'une paroi, dans sa largeur | motifs du Tableau 6.6 par tige (la somme sur deux tiges redonne la rangée) | EC |
-| `coin` | au-delà de l'aile et de son about | mêmes motifs, plafond 0,25·b par tige (demi-aile disponible) | INT, alerte |
+| `coin` | au-delà de l'aile et de son about | mêmes motifs, plafond 0,25·b par tige (demi-aile disponible) ; et la section de la platine au nu des DEUX faces de l'angle (section 11) | INT, alerte |
 | `lat` | au-delà de l'about, entre les niveaux d'aile | appui réduit : plafond (tf + 4m)/2 | INT, alerte |
 | `int` | entre les ailes, contre l'âme | Tableau 6.4 non raidi (conservatif) | EC, alerte |
 
@@ -155,7 +156,8 @@ l'outil (VAL-A), sans exemple publié rejoué. D'où deux décisions :
   `tN` : `N ≤ fjd·Aeff(c(tp))` ; `tM` : niveau 1 ≤ 1 ; `tT` : `FT,Rd(rangée,
   tp) ≥ T` pour le **moment pris côté tendu `M = T·m`** (rangée de la tige
   la plus sollicitée, bras au nu de l'aile cordon déduit, `Σleff,1`,
-  `Mpl,1`, effet de levier). Chaque épaisseur vient d'un balayage de `tp`
+  `Mpl,1`, effet de levier) ; et, quand une tige de coin tire, `tS` : la
+  section au nu du poteau (section 11). Chaque épaisseur vient d'un balayage de `tp`
   (demi-millimètre jusqu'à 60 mm, puis 2 mm) à répartition élastique figée,
   cohérent avec le verdict par construction (`_epaisseurs_requises` : on
   descend depuis `tp` tant que le critère tient, ou on monte jusqu'à ce
@@ -309,3 +311,33 @@ telles que saisies, avec le signe « − » (T2). Une résistance nulle sollicit
 (`ASSEMBLAGES_MOTEUR.md`, « Traitement de l'étape 4 »). RESTE pour l'étape 5 : d'autres nombres signés de l'écran du
 pied de poteau écrivent encore le trait d'union (« -200 mm », « -2,64 MPa », la légende « à N = -100 kN ») ; le motif
 « signe moins au trait d'union » n'entre pas encore à la garde de l'écran.
+
+---
+
+## 11 · Erreurs de calcul corrigées (24/12/2026)
+
+Un contrôle indépendant a recalculé le pied depuis la norme, hors du moteur. Ce qui était faux est corrigé à sa source ;
+les états et les recalculs à la main sont dans `tests/test_pied_poteau_recalculs.py` (un chapitre par ligne).
+
+### 11.1 Une tige de coin loin de l'angle : la section de la platine au nu du poteau
+
+**Avant.** Le tronçon en T d'une tige de coin (au-delà d'une face ET de son about) la compte contre une paroi : l'aile pour
+un profilé en I, la paroi la plus proche pour un tube. Près de l'angle c'est juste ; loin de lui, aucune paroi n'est devant
+elle, et la platine n'est tenue que par sa section. Un pied creux « Conforme » demandait 3,4 fois ce que cette section porte.
+
+**Règle.** On coupe la platine au nu de chaque face du poteau au-delà de laquelle une tige de coin tire :
+`M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà de la face comptées avec leur bras perpendiculaire
+(cordon déduit), `b = min(platine ; L + 2·m)`, `L` le côté du poteau ; sans effet de levier. Une tige de coin tire sur les
+deux faces de l'angle. C'est la section au nu du calcul manuel (`PLATINE_MANUELLE.md` § 2.3) ; la vérification `pts` et
+l'épaisseur `tS` entrent dans le verdict et dans l'épaisseur requise. Une face devant laquelle toutes les tiges sont dans sa
+largeur garde le seul tronçon en T (Tableau 6.6, borné par la charnière droite `0,5·bp`) ; la ligne n'apparaît alors pas.
+
+**Calcul manuel, même défaut autrement.** La section au nu d'un tube ou d'un I prenait `b = t + 2·m` à l'about de CHACUNE des
+deux parois : loin de l'angle, les deux largeurs dépassaient ensemble la platine, comptée une fois et demie. Quand les
+boulons d'un même côté tirent sur plusieurs sections (deux abouts, deux tangentes d'un rond), la platine est aussi coupée au
+nu de tout l'acier soudé, sous tous ces boulons.
+
+**Clause.** Équilibre (analyse limite : `m_pl = tp²·fy/(4·γM0)` par mm) ; EN 1993-1-8 § 6.2.4 et Tableau 6.6, dont les
+longueurs efficaces valent pour une rangée DEVANT la paroi.
+
+**Contrôle.** Pour tout pied « vérifié », le morceau de platine au-delà de chaque face du poteau est en équilibre.

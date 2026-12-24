@@ -709,11 +709,12 @@ for nom, R, u, e in RESULTATS[:40]:
     c = R.ck.get("tpq")
     if c is not None and c.active and (N_tp := C.lire_nombre(u.get("tp_u"))):
         crit = [x for x in lignes if x[1] == "platine" and x[2] != "Platine"]
-        noms_c = PI.CRITERES_NOMS if PI.CA.est_manuel_R(R) else PI.CRITERES_CO
-        ordre = PI.ORDRE_MA if PI.CA.est_manuel_R(R) else PI.ORDRE_CO
-        att = [(noms_c[k][0].upper() + noms_c[k][1:], f"{C.pc(A.taux(R.plaque['t_' + k] / N_tp))}{C.NBSP}%") for k in ordre]
-        if [(texte(x[2]), x[4]) for x in crit] != att:
-            defauts.append((nom, "quatre critères", [(x[2], x[4]) for x in crit], att))
+        # (24/12/2026, le harnais SUIT : la vérification complète a un critère de plus quand une tige de coin tire — la
+        #  section au nu du poteau ; ses critères viennent de ``synthese.criteres``, la source des deux écrans)
+        noms_c = [(k, PI.CRITERES_NOMS[k]) for k in PI.ORDRE_MA] if PI.CA.est_manuel_R(R) else PI.YCO.criteres(R)
+        att = [(n[0].upper() + n[1:], f"{C.pc(A.taux(R.plaque['t_' + k] / N_tp))}{C.NBSP}%") for k, n in noms_c]
+        if [(texte(x[2]), x[4]) for x in crit] != att or len(att) != 4 + bool(not PI.CA.est_manuel_R(R) and R.ck["pts"].active):
+            defauts.append((nom, "critères de l'épaisseur", [(x[2], x[4]) for x in crit], att))
     for c in R.checks:
         if c.active:
             ed, rd, un = cfg.S.ed_rd(c)

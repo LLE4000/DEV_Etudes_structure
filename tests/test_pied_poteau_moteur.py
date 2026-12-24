@@ -186,8 +186,8 @@ chk("périmètre EC3 (défaut) : le béton d'ancrage est en information — mêm
     and R0.gov.key == "tpq" and any(a.id == "ancr_info" for a in R0.alerts)
     and not any(a.id == "ancr_info" for a in Rt.alerts), f"{R0.gov.key} {R0.verified}")
 P = R0.plaque
-chk("épaisseur requise : max des quatre critères, console comprimée dimensionnante (mEd = 11,5 kNm/m sur c = 59)",
-    P["t_req"] == max(P["t_c"], P["t_N"], P["t_M"], P["t_T"]) and P["t_c"] == P["t_req"]
+chk("épaisseur requise : max des cinq critères, console comprimée dimensionnante (mEd = 11,5 kNm/m sur c = 59)",
+    P["t_req"] == max(P["t_c"], P["t_N"], P["t_M"], P["t_T"], P["t_S"]) and P["t_c"] == P["t_req"]
     and pres(P["m_Ed"], R0.ck["pc"].Ed, 1e-12) and P["ligne"] == "y = +h/2" and 13.5 < P["t_c"] < 14.5
     and pres(R0.ck["tpq"].Ed, P["t_req"], 1e-12) and R0.ck["tpq"].Rd == 25.0, str(P))
 Tm = P["tendu"]
@@ -203,7 +203,7 @@ chk("N seul : Navier applicable (σ = 1,2 MPa uniforme, L = 105), t = √(6·σ�
     and Rn.plaque["t_req"] < Rn.plaque["navier"]["t"])
 for cas in (dict(), dict(tp_u=10), dict(tp_u=15, N_Ed=600, Mx_Ed=120), dict(N_Ed=1200, Mx_Ed=200), dict(tp_u=90, N_Ed=1200, Mx_Ed=200)):
     Rx = compute(cas)
-    ok4 = all(Rx.ck[k].ok for k in ("pc", "ncp", "fc1", "pt") if Rx.ck[k].active)
+    ok4 = all(Rx.ck[k].ok for k in ("pc", "ncp", "fc1", "pt", "pts") if Rx.ck[k].active)       # (24/12/2026, suit : pts)
     if Rx.ck["tpq"].ok != ok4:
         chk("tp ≥ épaisseur requise ⟺ les vérifications de la platine passent", False, str(cas))
         break

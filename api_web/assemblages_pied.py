@@ -111,13 +111,11 @@ LEGENDE_33 = ("e ≥ 1,2·d0 au bord de la platine (Tableau 3.3) ; les distances
 LEGENDE_PLAN_CO = "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges."
 LEGENDE_PLAN_MA = ("Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque "
                    "boulon, bande comprimée (mEd).")
-# Les quatre critères de l'épaisseur requise : calcul manuel (manuel/ecran.CRITERES_NOMS) et vérification complète
-# (ecran_resultats.bloc_platine, « crit »).
+# Les quatre critères de l'épaisseur requise du calcul manuel (manuel/ecran.CRITERES_NOMS) ; ceux de la vérification
+# complète : synthese.criteres (la même source que l'écran Streamlit).
 CRITERES_NOMS = {"T": "tronçon en T du boulon", "S": "section au nu d'une paroi", "c": "bande comprimée",
                  "b": "pression diamétrale"}
-CRITERES_CO = {"c": "console comprimée", "N": "appui N ≤ fjd·Aeff", "M": "flexion composée (niveau 1)",
-               "T": "tronçon en T"}
-ORDRE_MA, ORDRE_CO = ("T", "S", "c", "b"), ("c", "N", "M", "T")
+ORDRE_MA = ("T", "S", "c", "b")
 # Le vocabulaire par mode (ecran_saisie.LIBELLE_MODE) : la même clé « ancr » est une tige ou un boulon.
 LIBELLE_MODE = {E.MODE_COMPLET: {"ancr": "Tige", "visserie": "Visserie par tige"},
                 E.MODE_MANUEL: {"ancr": "Boulon", "visserie": "Visserie par boulon"}}
@@ -170,19 +168,19 @@ def _pression(pmax: float, fjd: float) -> str:
 
 
 def platine_complet(R) -> dict:
-    """ecran_resultats.bloc_platine : l'épaisseur requise (le plus grand des quatre critères), puis de chaque côté le
+    """ecran_resultats.bloc_platine : l'épaisseur requise (le plus grand de ses critères), puis de chaque côté le
     moment pris, sa résistance et l'épaisseur qu'il demande, et la comparaison de Navier."""
     P, u, c = R.plaque, R.u, R.ck["tpq"]
     if not c.active:
         return {"actif": False, "note": "Géométrie non valide : pas d'épaisseur requise."}
-    pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
+    crit = YCO.criteres(R)
+    pire = max(crit, key=lambda k: P["t_" + k[0]])[1]
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == INF else F(c.Ed, 1) + " mm"
     out = {"actif": True, "ok": bool(c.ok),
            "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + C.saisie(u.tp_u) + " mm",
-           "complement": "— " + pct(c.eta, 1) + " · critère : " + CRITERES_CO[pire] + " · fy = " + F(R.fy_p, 0)
+           "complement": "— " + pct(c.eta, 1) + " · critère : " + pire + " · fy = " + F(R.fy_p, 0)
                          + " MPa (épaisseur retenue)",
-           "criteres": [(CRITERES_CO[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
-                        for k in ("c", "N", "M", "T")]}
+           "criteres": [(nom, P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9) for k, nom in crit]}
     out["comprime"] = ("Côté comprimé — console au nu de l'aile", [
         # (lot DH, étape 4, Traitement — constat de relecture « écritures » 2) la relation de ses nombres, jamais « ≤ » en dur
         _lig("Pression sous la platine (répartition élastique)", _pression(P["p_max"], R.fjd)),
@@ -208,7 +206,8 @@ def platine_complet(R) -> dict:
                  + " → FT,Rd = " + ("4" if T["levier"] else "2") + "·Mpl,1/m… = " + F(T["FT_Rd"], 0)
                  + " kN (mode " + str(T["mode"]) + ")")),
             _lig("Épaisseur pour ce moment", "tp ≥ √(" + ("1" if T["levier"] else "2") + "·T·m·γM0/(Σleff,1·fy)) = "
-                 + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")]
+                 + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")] \
+            + [_lig(*l) for l in YCO.lignes_section(R)]
     else:
         lignes = [_lig("Rangée tendue", "aucune tige tendue : la platine ne fléchit pas en traction"),
                   _lig("Épaisseur pour ce côté", "tT = " + F(P["t_T"], 1) + " mm (minimum du balayage)")]
@@ -490,7 +489,7 @@ def _table_kv(lignes) -> str:
 
 
 def _etat_html(d) -> str:
-    """L'épaisseur requise et ses quatre critères : la ligne d'état, puis une pastille par critère (t / tp)."""
+    """L'épaisseur requise et ses critères : la ligne d'état, puis une pastille par critère (t / tp)."""
     if not d["actif"]:
         return C.message(C.esc(d["note"]))
     crit = "".join(f'<span>{C.esc(nom)} <b class="pct {"r" if not ok else C.niveau(A.eta_vu(r))}">{C.pc(A.taux(A.eta_vu(r, ok)))}{C.NBSP}%</b></span>'
@@ -981,25 +980,24 @@ def _piece(R, u, grp):
 
 
 def lignes_resultat(R, u) -> dict:
-    """Les quatre critères de l'épaisseur requise, SOUS la ligne Platine (les pastilles du bandeau de l'écran
+    """Les critères de l'épaisseur requise, SOUS la ligne Platine (les pastilles du bandeau de l'écran
     Streamlit : t / t_p de chaque critère) ; chacun ouvre la fenêtre Platine."""
     c = R.ck.get("tpq")
     tp = N(u.get("tp_u")) or 0.0
     if c is None or not c.active or tp <= 0:
         return {}
     P = R.plaque
-    manuel = CA.est_manuel_R(R)
-    noms, ordre = (CRITERES_NOMS, ORDRE_MA) if manuel else (CRITERES_CO, ORDRE_CO)
+    crit = [(k, CRITERES_NOMS[k]) for k in ORDRE_MA] if CA.est_manuel_R(R) else YCO.criteres(R)
     out = ""
-    for k in ordre:
+    for k, nom in crit:
         t = P["t_" + k]
         r = t / tp
         ok = t <= tp + 1e-9
         # (établi compact : ce que le critère compare — l'épaisseur qu'il demande face à celle de la platine)
         quoi = f't<sub>{k}</sub> = {"∞" if t == INF else C.fr(t, 1)} mm {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.fr(tp, 1)} mm'
-        out += C.ligne_verif(noms[k][0].upper() + noms[k][1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
+        out += C.ligne_verif(nom[0].upper() + nom[1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
                              calcul="platine")
-    return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : les quatre critères (t / t_p)">{out}</div>'}
+    return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : ses critères (t / t_p)">{out}</div>'}
 
 
 def hypotheses(R, u) -> list:

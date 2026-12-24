@@ -116,6 +116,13 @@ sous tous les boulons qui tirent devant elle.
   perpendiculaire (la platine fléchit autour de chacune des deux lignes) ;
 - moment `M = Σ T·m⊥`, largeur `b = min(platine ; L + 2·m)` (diffusion à
   45° depuis les bouts de la face) ;
+- la platine ne se compte qu'**une fois** (24/12/2026) : quand les boulons
+  d'un même côté tirent sur plusieurs sections (les abouts des deux parois
+  d'un tube ou des deux ailes d'un I, deux tangentes d'un rond), une section
+  de plus coupe la platine au nu de tout l'acier soudé, sous tous ces
+  boulons, `L` étant le côté de cet ensemble. Avant, un tube 250 × 150 × 8
+  sur une platine de 410 mm prenait deux fois 310 mm : « vérifiée » à
+  92,7 % pour une coupe à 1,29 ;
 - `M ≤ Mpl = 0,25·b·tp²·fy/γM0`, ou élastique `σ = 6·M/(b·tp²)` composée
   avec `τ = ΣT/(b·tp)`.
 

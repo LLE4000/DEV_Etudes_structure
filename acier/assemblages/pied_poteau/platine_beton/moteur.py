@@ -16,7 +16,8 @@ Méthode (docs/assemblages/PIED_POTEAU_ETUDE.md, docs/assemblages/PIED_POTEAU.md
    neutre — bloc fjd, tiges du côté tendu à leur résistance (champ extrémal,
    frontière convexe).
 4. COMPOSANTS : platine comprimée (bande c, contrôle élastique du débord),
-   platine tendue (tronçons en T), tiges acier (EC3 et EN 1992-4), tiges
+   platine tendue (tronçons en T ; section au nu du poteau sous les tiges
+   de coin, ``sections_au_nu``), tiges acier (EC3 et EN 1992-4), tiges
    béton (EN 1992-4 : cône, arrachement ou adhérence, bord, pry-out,
    interaction), aile du poteau, cordons (méthode directionnelle), rigidité.
 
@@ -48,6 +49,7 @@ TP_MIN, TP_MAX, TP_PAS = 4.0, 150.0, 0.5                             # balayage 
 REF_65 = "EN 1993-1-8 §6.2.5 ; EN 1992-1-1 §6.7"
 REF_67 = "EN 1993-1-8 §6.2.8.3 (modèle de la Table 6.7) + interaction linéaire (convexité)"
 REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées des Tableaux 6.4 / 6.6"
+REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"   # (les deux modes)
 REF_924 = "EN 1992-4"
 FYB_CROSSE = 300.0        # MPa — au-delà, l'ancrage par crosse est exclu (EN 1993-1-8 §6.2.6.12(5))
 PI = math.pi
@@ -59,6 +61,25 @@ def _sens(v):
 
 
 SENS = {"x+": (0, 1), "x-": (0, -1), "y+": (1, 0), "y-": (-1, 0)}
+
+
+def sections_au_nu(tiges, dims, bp, lp, cord):
+    """Les sections de la platine à vérifier au nu du poteau, côté tendu (24/12/2026) : chaque face de l'enveloppe du
+    poteau au-delà de laquelle tire une tige de COIN (``geometrie.classer_tige`` : au-delà d'une face ET de son about),
+    avec TOUTES les tiges tendues au-delà d'elle et leur bras perpendiculaire (``cord``, le cordon, déduit). Une tige de
+    coin tire sur les DEUX faces de l'angle : le tronçon en T, lui, ne la compte que contre une paroi — celle qui n'est
+    pas devant elle quand elle est loin de l'angle. Une face devant laquelle toutes les tiges sont dans sa largeur garde
+    le seul tronçon en T codifié (Tableau 6.6 : la charnière droite 0,5·bp la borne déjà).
+    Rend ``[dict(nom, n, idx, T (N), m, L, L_pl)]``, ``n`` la normale de la face."""
+    h, b = dims["h"], dims["b"]
+    out = []
+    for nom, nx, ny, d0, L, L_pl in (("x = +b/2", 1, 0, b / 2, h, lp), ("x = −b/2", -1, 0, b / 2, h, lp),
+                                     ("y = +h/2", 0, 1, h / 2, b, bp), ("y = −h/2", 0, -1, h / 2, b, bp)):
+        idx = [k for k, t in enumerate(tiges) if t["T"] > 1e-9 and nx * t["x"] + ny * t["y"] - d0 > 1e-9]
+        if any(tiges[k]["classe"] == "coin" for k in idx):
+            out.append(dict(nom=nom, n=(nx, ny), idx=idx, T=[tiges[k]["T"] * 1e3 for k in idx],
+                            m=[max(1.0, nx * tiges[k]["x"] + ny * tiges[k]["y"] - d0 - cord) for k in idx], L=L, L_pl=L_pl))
+    return out
 
 
 def _eta1(M1x, M1y, Mx, My):
@@ -539,6 +560,20 @@ def compute(u0=None, materiau=None):
         f"mode {rg['mode']} ; FT1 = {F(rg['FT1'] / 1e3, 0)}, FT2 = "
         f"{('∞' if rg['FT2'] == CP.INF else F(rg['FT2'] / 1e3, 0))}, FT3 = {F(rg['FT3'] / 1e3, 0)} kN") if rg else "", 1)
 
+    # platine tendue : la section au nu du poteau sous les tiges de coin (24/12/2026). Le tronçon en T d'une tige de coin
+    # suppose une paroi devant elle ; loin de l'angle il n'y en a pas, et la platine n'est tenue que par sa section — avant,
+    # un pied creux « Conforme » portait 3,6 fois ce que cette section peut porter.
+    R.sections = sections_au_nu(R.tiges, dims, u.bp_u, u.lp_u, 0.8 * u.a_w * math.sqrt(2)) if geo_ok else []
+    for s in R.sections:
+        r = CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], u.tp_u, R.fy_p, gM0)
+        s.update(M=r["M"] / 1e6, V=r["V"] / 1e3, b=r["b"], m_max=r["m_max"], Mpl=r["Mpl"] / 1e6, t_pl=r["t"],
+                 eta=r["M"] / r["Mpl"] if r["Mpl"] > 0 else 1e9)
+    R.pire_section = nu = max(R.sections, key=lambda s: s["eta"]) if R.sections else None
+    ck("pts", "Platine", "Platine tendue — section au nu du poteau sous les tiges de coin : M ≤ Mpl",
+       nu["M"] if nu else 0.0, nu["Mpl"] if nu else None, "kNm", REF_SEC, "INT", nu is not None,
+       "M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) ; toutes les tiges tendues au-delà de la face",
+       f"face {nu['nom']} : ΣT = {F(nu['V'], 1)} kN, b = {F(nu['b'], 0)} mm" if nu else "", 1)
+
     # ------------------------------------- ÉPAISSEUR REQUISE de la platine
     # Le calcul à la main : d'un côté la console comprimée au nu de l'aile
     # (moment de la pression sur la bande c), de l'autre le tronçon en T
@@ -560,6 +595,8 @@ def compute(u0=None, materiau=None):
             for k in r["idx"]:
                 Ft[k] = ts_["FT_tige"]
         ok_T = all(Ti <= f + 1e-6 for Ti, f in zip(T_fixe, Ft))
+        nus = [CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], tp, fy, gM0) for s in R.sections]
+        ok_S = all(s["M"] <= s["Mpl"] + 1e-6 for s in nus)
         ok_M = True
         if M_res > 1e-6 and geo_ok:
             M1 = {}
@@ -567,10 +604,10 @@ def compute(u0=None, materiau=None):
                 _r, A_t, bras = GE.tronçon_comprime(parois, c, plaque, SENS[nom], R.forme)
                 M1[nom], _b = EQ.capacite_niveau1(SENS[nom], bras, R.fjd * A_t, xy, Ft, N_)
             ok_M = _eta1(M1[kx], M1[ky], u.Mx_Ed * 1e6, u.My_Ed * 1e6) <= 1 + 1e-9
-        return (not ok_c, not ok_N, not ok_M, not ok_T)
+        return (not ok_c, not ok_N, not ok_M, not ok_T, not ok_S)
 
-    t_req = _epaisseurs_requises(infaisable, u.tp_u, ("c", "N", "M", "T")) if geo_ok else \
-        dict(c=float("inf"), N=float("inf"), M=float("inf"), T=float("inf"))
+    t_req = _epaisseurs_requises(infaisable, u.tp_u, ("c", "N", "M", "T", "S")) if geo_ok else \
+        dict(c=float("inf"), N=float("inf"), M=float("inf"), T=float("inf"), S=float("inf"))
     t_tot = max(t_req.values())
     # côté tendu : la rangée de la tige la plus sollicitée, et son moment T·m
     T_row = sum(R.tiges[k]["T"] for k in rg["idx"]) if rg else 0.0                 # kN
@@ -589,18 +626,23 @@ def compute(u0=None, materiau=None):
     m_nav = s_max * L_nav ** 2 / 2 if nav_ok else 0.0                               # N·mm/mm
     navier = dict(sN=sN, sMx=sMx, sMy=sMy, s_max=s_max, s_min=s_min, L=L_nav, applicable=nav_ok,
                   m=m_nav / 1e3, t=math.sqrt(6 * m_nav * gM0 / R.fy_p) if nav_ok else 0.0)
-    R.plaque = dict(t_req=t_tot, t_c=t_req["c"], t_N=t_req["N"], t_M=t_req["M"], t_T=t_req["T"],
+    R.plaque = dict(t_req=t_tot, t_c=t_req["c"], t_N=t_req["N"], t_M=t_req["M"], t_T=t_req["T"], t_S=t_req["S"],
                     m_Ed=m_Ed / 1e3, m_Rd_el=m_el / 1e3, ligne=ligne_m, L_geo=L_geo, c=R.c, p_max=R.pmax,
                     t_c_formule=math.sqrt(6 * m_Ed * gM0 / R.fy_p) if R.fy_p > 0 else 0.0,
-                    tendu=tendu, navier=navier)
-    ck("tpq", "Platine", "Épaisseur requise de la platine (console comprimée, appui, flexion composée, tronçon en T)",
+                    fy_S=acier_epaisseur(u.nu_pl, t_req["S"], perso, materiau, "platine")["fy"]          # f_y à l'épaisseur tS
+                    if nu and math.isfinite(t_req["S"]) else R.fy_p, tendu=tendu, navier=navier)
+    ck("tpq", "Platine", "Épaisseur requise de la platine (console comprimée, appui, flexion composée, tronçon en T"
+       + (", section au nu)" if nu else ")"),
        t_tot, u.tp_u, "mm", "EN 1993-1-8 §6.2.5 ; §6.2.4", "EC", geo_ok,
-       "tp ≥ max(tc ; tN ; tM ; tT) — tc = √(6·mEd·γM0/fy) (console au nu de l'aile) ; tN : N ≤ fjd·Aeff(c) ; "
-       "tM : niveau 1 ≤ 1 ; tT : FT,Rd(rangée) ≥ T",
+       "tp ≥ max(tc ; tN ; tM ; tT" + (" ; tS" if nu else "") + ") — tc = √(6·mEd·γM0/fy) (console au nu de l'aile) ; "
+       "tN : N ≤ fjd·Aeff(c) ; tM : niveau 1 ≤ 1 ; tT : FT,Rd(rangée) ≥ T"
+       + (" ; tS = √(4·M·γM0/(b·fy)) (section au nu du poteau)" if nu else ""),
        f"console : mEd = {F(m_Ed / 1e3, 1)} kNm/m ({ligne_m}, p max {F(R.pmax, 1)} MPa sur c = {F(R.c, 0)} mm) → "
        f"tc = {F(t_req['c'], 1)} ; tN = {F(t_req['N'], 1)} ; tM = {F(t_req['M'], 1)} ; tronçon en T : "
        + (f"M = T·m = {F(T_row, 1)} kN × {F(rg['m'], 1)} mm = {F(T_row * rg['m'] / 1e3, 2)} kNm, Σleff,1 = "
-          f"{F(rg['leff1'], 0)} mm → tT = {F(t_req['T'], 1)} mm" if rg else "sans objet"), 1)
+          f"{F(rg['leff1'], 0)} mm → tT = {F(t_req['T'], 1)} mm" if rg else "sans objet")
+       + (f" ; section au nu ({nu['nom']}) : M = {F(nu['M'], 2)} kNm, b = {F(nu['b'], 0)} mm → tS = "
+          f"{F(t_req['S'], 1)} mm" if nu else ""), 1)
 
     # tiges : acier
     ck("ta", "Tiges", "Traction d'une tige (acier) : min(EN 1993-1-8 Tableau 3.4 ; EN 1992-4 §7.2.1.3"

@@ -26,6 +26,9 @@ et le boulon reprend l'effort de levier Q, d'où FT,Rd = 4·Mpl/m), sans effet d
 devant elle (les deux faces de l'angle pour un boulon d'angle) : M = ΣT·m⊥ ≤ Mpl = 0,25·b·tp²·fy/γM0
 avec b = min(platine ; L + 2·m) (diffusion à 45°). C'est le calcul classique, et c'est lui qui
 explose quand l'élément est étroit (un rond fin à l'axe, un boulon au-delà du bout d'un raidisseur).
+Quand les boulons d'un même côté tirent sur plusieurs sections (les abouts des deux parois d'un tube
+ou des deux ailes d'un I, deux tangentes d'un rond), la platine est aussi coupée au nu de tout l'acier
+soudé, sous tous ces boulons : sa largeur ne se compte qu'une fois.
 
 **4. Côté comprimé, bande par bande** — au nu de chaque face, une bande de largeur unité en
 console porte la pression de la répartition : mEd = ∫p·t dt ≤ tp²·fy/(6·γM0) (EN 1993-1-8 §6.2.5).
