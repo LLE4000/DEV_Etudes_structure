@@ -302,6 +302,14 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
 
 
 # ------------------------------------------------------------------ 2 · main courante
+def _avec_Q(part_q: str, part_Q: str, v: Dict) -> str:
+    """Le gabarit d'un effet de q_h et de la charge ponctuelle Q sur la main courante : leur somme (« Ensemble »), le plus grand des
+    deux (« Séparées ») ; q_h seule sans Q."""
+    if v["Q"] <= 0:
+        return part_q
+    return f"max({part_q}, {part_Q})" if v["comb"] == "max" else f"{part_q} + {part_Q}"
+
+
 def lisse(res: Dict) -> Dict:
     li = res.get("lisse")
     if not li:
@@ -309,10 +317,10 @@ def lisse(res: Dict) -> Dict:
     v, sec, ch, meth = li["verif"], li["section"], res["charges"], res["methode"]
     E = float(meth.get("E") or ME.E_ACIER)
     L, n, cont = v["L"], v.get("n_travees", 1), v.get("appuis") == "continue" and v.get("n_travees", 1) >= 2
-    cas = v["cas_charge"]
+    cas, base = v["cas_charge"], CH.cas_base(v["cas_charge"])
     gq, pref = _gq(v)
     charges, sollic, fleches = [], [], []
-    qh_t = _s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
+    qh_t =_s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
     if ch["mode"] == "P":
         charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", L)}, v["qh"], "kN/m", 3))
     cont_f = cont and v.get("kf") is not None      # (second audit, 23/12/2026) sur des montants, appuis souples : la flèche de deux appuis
@@ -335,26 +343,22 @@ def lisse(res: Dict) -> Dict:
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["V4"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
         lim = _limites(v, meth, v["fy"])
         return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
-    if cas in ("1", "1+2"):
-        if cont:
-            sollic.append(Sub("M_h", "kM*qh*L**2/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"kM": ("k_M", kM), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
-        elif v["Q"] > 0 and v["comb"] == "max":
-            sollic.append(Sub("M_h", "max(qh*L**2/8/1e6, Q*L/4/1000)", {"qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
-        else:
-            sollic.append(Sub("M_h", "qh*L**2/8/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
-    if cas in ("2", "1+2"):
+    if base in ("1", "1+2"):
+        sollic.append(Sub("M_h", _avec_Q("kM*qh*L**2/1e6" if cont else "qh*L**2/8/1e6", "Q*L/4/1000", v),
+                          {"kM": ("k_M", kM), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
+    if base in ("2", "1+2"):
         if cont:
             sollic.append(Sub("M_v", "kM*qv*L**2/1e6", {"kM": ("k_M", kM), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
         else:
             sollic.append(Sub("M_v", "qv*L**2/8/1e6", {"qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
     tau = None
-    if cas == "1":
+    if base == "1":
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
         sollic.append(Sub("V", ("kV*qh*L/1000" if cont else "qh*L/2/1000") + (" + Q/2" if v["Q"] > 0 else ""), {"kV": ("k_V", kV), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vh"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
         fleches.append(Sub("f", ("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
                            {"kf": ("k_f", kf, 5), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
-    elif cas == "2":
+    elif base == "2":
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"])}, v["sigma"], "N/mm²", 1)
         sollic.append(Sub("V", "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Vv"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vv"] / 1e3), "Av": ("A_v,z", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
@@ -422,7 +426,7 @@ def console(res: Dict) -> Dict:
     if not c:
         return _vide()
     v, sec, ch, meth = c["verif"], c["section"], res["charges"], res["methode"]
-    cas = v["cas_charge"]
+    cas, base = v["cas_charge"], CH.cas_base(v["cas_charge"])
     coin, lat = bool(v.get("coin")), v["P2"] > 0          # lat : fléchie de côté (à l'angle)
     s1, s2 = (v["trib2"], v["trib1"]) if v.get("orientation_inversee") else (v["trib1"], v["trib2"])    # dans l'axe, de côté
     gq, pref = _gq(v)
@@ -441,7 +445,7 @@ def console(res: Dict) -> Dict:
                     ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])}) if kR else
                     ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s(sym_s, s)}))
         return _effort(sym, [part, ("Q", {"Q": _s("Q", ch.get("Q") or 0.0)}) if Q > 0 else None], val / 1e3)
-    if cas in ("2", "1+2"):
+    if base in ("2", "1+2"):
         if kR:
             charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
         elif coin:
@@ -454,7 +458,7 @@ def console(res: Dict) -> Dict:
         vals.update({"M": ("M₁" if lat else "M", v["M1"] / 1e6), "W": ("W_el,y" if lat else "W_el", v["Wy"])})
         fleches.append(Sub("f₁" if lat else "f", "Rv*1000*e**3/(3*E*I)", {"Rv": ("R_v", v["Rv"] / 1e3), "e": e_t, "E": _s("E", E),
                                                                        "I": ("I_y" if lat else "I", sec["Iy"] * 1e4)}, v["f1"], "mm", 3))
-    if cas in ("1", "1+2"):
+    if base in ("1", "1+2"):
         charges.append(poussee("R_h", "s_trib,1" if coin else "s_trib", s1, v.get("Rh_q", v["Rh"]), v.get("Q1") or 0.0, v["Rh"]))
         termes.append(f"{pref}N*1000/A")
         vals.update({"N": ("R_h", v["Rh"] / 1e3), "A": ("A", v["A"])})

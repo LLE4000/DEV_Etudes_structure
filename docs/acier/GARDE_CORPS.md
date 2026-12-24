@@ -61,7 +61,7 @@ les saisies hors domaine sont refusées par leur nom. Les choix de modèle qui r
 | Pièce | Rôle |
 |---|---|
 | `acier/garde_corps/types.py` | les cinq TYPES du menu ; chacun pose le système (montants verticaux, consoles au mur) et le remplissage (barreaux, lisses, panneau, aucun) |
-| `acier/garde_corps/charges.py` | les quatre charges nommées : q_h (Tab. 6.12 par catégorie — dont « plateforme industrielle », EN ISO 14122-3 —, ou valeur libre, ou P direct), q_v, Q_r (NBN B 03-004 Q_kh,2), q_r ; les cas de charge (distincts, ou cumul 1 + 2) ; le tableau des hypothèses avec l'origine de chaque valeur |
+| `acier/garde_corps/charges.py` | les quatre charges nommées : q_h (Tab. 6.12 par catégorie — dont « plateforme industrielle », EN ISO 14122-3 —, ou valeur libre, ou P direct), q_v, Q_r (NBN B 03-004 : Q_k,h2), q_r ; en option Q, ponctuelle en tête (NBN B 03-004 : Q_k,h1) ; les cas de charge (distincts, ou cumul 1 + 2) ; le tableau des hypothèses avec l'origine de chaque valeur |
 | `acier/garde_corps/geometrie.py` | la forme en plan (droit, L, U), les tronçons à entraxes libres (réguliers ou saisis), les extrémités (montant, mur), les MONTANTS avec leur longueur tributaire par direction (angles compris) ; SANS MONTANT quand les deux bouts sont ancrés et qu'il n'y a qu'une travée ; la PENTE d'un rampant |
 | `acier/garde_corps/bibliotheque.py` | les sections : 879 creux du catalogue, 56 plats et 8 ronds de stock, sections libres (tube, caisson, plat, rond) par `familles.calculer` ; axe fort = sens de h |
 | `acier/garde_corps/membres.py` | la mécanique : console (M = P·H, f = PH³/3EI), poutre sur deux appuis (qL²/8 + QL/4, 5qL⁴/384EI) ou CONTINUE (charge sur les travées les plus défavorables : 0,125 / 0,1167 / 0,1206 qL²), vérification σ = M/W + N/A, τ = V/A_v, flèche ; limites ELS et Eurocode |
@@ -216,17 +216,27 @@ soudure 21 %, les chevilles 48 %, la platine 45 %.
 
 | N° | Charge | Valeur par défaut | Origine |
 |---|---|---|---|
-| 1 | q_h — charge linéaire horizontale sur la main courante, à la hauteur H | 0,5 kN/m (catégorie A) | EN 1991-1-1 §6.4, Tab. 6.12 (NBN B 03-004 : Q_kh,1) |
-| 2 | q_v — charge linéaire verticale sur la main courante | 0,5 kN/m | usage du bureau (NBN B 03-004 : Q_kv, à confirmer) |
-| 3 | Q_r — charge ponctuelle horizontale sur le remplissage | 0,5 kN | NBN B 03-004 : Q_kh,2 |
+| 1 | q_h — charge linéaire horizontale sur la main courante, à la hauteur H | 0,5 kN/m (catégorie A) | EN 1991-1-1 §6.4, Tab. 6.12 (NBN B 03-004 : q_k,h) |
+| 2 | q_v — charge linéaire verticale sur la main courante | 0,5 kN/m | usage du bureau |
+| 3 | Q_r — charge ponctuelle horizontale sur le remplissage | 0,5 kN | NBN B 03-004 : Q_k,h2 |
 | 4 | q_r — pression horizontale répartie sur le remplissage | 0,5 kN/m² | usage du bureau |
+| + | Q — charge ponctuelle horizontale en tête, sur la main courante | 0 : NON PRISE, et dite telle | NBN B 03-004 : Q_k,h1 — 1 kN, 0,5 kN en logement (catégorie A) |
+
+**La charge ponctuelle en tête** (24/12/2026, second audit). D'après les extraits publics du CSTC (CSTC-Contact 2018/4),
+la NBN B 03-004:2017 prend séparément une charge linéaire q_k,h, une charge ponctuelle en tête Q_k,h1, une charge
+ponctuelle sur le remplissage Q_k,h2 et une charge verticale PONCTUELLE Q_k,v = 1 kN. Choix du bureau : le calcul par
+défaut ne change pas, Q reste à 0. Mais il le DIT : l'état est « À vérifier » (jamais « Conforme » tout court), et l'écran
+comme la note écrivent « charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 ». À l'écran, un
+bouton la pose en cas séparé, à la valeur de la catégorie. Une charge posée porte son nom dans les cas : « cas 1 · Q
+seule », « cas 1 · q_h et Q » (« Ensemble ») ; la main courante en cas séparés, « cas 1 · q_h ou Q » (chaque effet est le
+plus grand des deux).
 
 Catégories du Tableau 6.12 (valeurs RECOMMANDÉES de l'EN : A, B, C1 0,5 ; C2–C4, D 1,0 ;
 C5 3,0 ; E 2,0 kN/m, ou valeur libre) : l'annexe belge peut en fixer d'autres (point P-1 de
 l'étude) ; la note imprime la valeur retenue et son origine. Depuis la version 3, la
 catégorie « plateforme industrielle (machines) » propose 0,3 kN/m d'après l'EN ISO 14122-3,
 marquée « à confirmer sur l'édition en vigueur » dans l'origine. En option : P directe par
-montant (la main courante reçoit alors P/s), Q ponctuelle sur la main courante.
+montant (la main courante reçoit alors P/s).
 
 ## 5 · Les schémas
 
@@ -508,7 +518,7 @@ la décision à prendre.
    (ou la répartition de la platine rigide), et le dire dans la note.
 2. **Q_r (cas 3) sur les montants (GC-E09).** La pression q_r (cas 4) est codée (GC-05) ; Q_r ne charge que le
    remplissage. Posée en haut des barreaux au droit d'un montant (y = 1 075 mm), Q_r = 0,5 kN donne au montant par
-   défaut une flèche de 7,52 mm, 68,4 % contre 63,7 % : il gouvernerait le montant. *Décision* (NBN B 03-004, Q_kh,2 :
+   défaut une flèche de 7,52 mm, 68,4 % contre 63,7 % : il gouvernerait le montant. *Décision* (NBN B 03-004, Q_k,h2 :
    vérification locale du remplissage ou de toute l'ossature ?) : ajouter le cas 3 aux montants et à la fixation, ou
    l'écrire comme contrôle local.
 3. **b_eff de la platine (GC-14).** 4m + 1,25e prend la pince LATÉRALE ; le Tab. 6.6 de l'EN 1993-1-8 prend celle du
@@ -645,3 +655,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Pièce d'angle (L, U) | vérifiée dans ses DEUX orientations, la pire gardée (§ 2) : la console d'angle — section, soudure, platine, ancrages —, la soudure d'un montant ni carré ni rond, la platine latérale ; avant, seule la section du montant l'était, et le même ouvrage saisi par l'autre bout changeait de verdict (`etat.verifier_console`, `etat._orientations`). La console d'angle écrit sa part latérale (R_h,2, M₂, V₂, f₂) | murale en L 1 200 + 600, foules, Plat 50x10 : console 71,2 % « Conforme » (saisie dans ce sens) ou 139,1 % « Non conforme » (dans l'autre) → 139,1 % dans les deux ; montants RHS 60x40x4 en L 1 550 + 600, 1 kN/m : soudure 91,1 ou 101,3 % → 101,3 %. 1 200 états tirés : 70 bougent, tous des angles, tous vers le haut |
 | « Soudé » sur un plat existant | le plat et ses ancrages, que le module ne calcule pas, sont DITS à vérifier (écran, bloc ANCRAGE et conclusion de la note, « Hors périmètre » de la méthode), avec les efforts N, V, M qu'ils reçoivent (`etat._fixation`, clé `reste`). La règle GC-E01 / GC-E05 (« ancrage » vérifié seulement si toutes ses pièces le sont) vaut pour toutes les fixations, au mur aussi ; une console scellée le dit dans la conclusion | neuf, « Soudé » : aucun message, « montant, main courante, barreaux et ancrage vérifiés » → « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) » ; N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant. Aucun taux ne change |
 | Câbles tendus | « câbles » sort du nom du type et de la note : la tension de câbles tire sur les montants d'extrémité et d'angle, ce que le module ne calcule pas. L'aide des types « panneau » et « lisses » dit « câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité » (`types.CABLES`). Une note enregistrée s'ouvre sans changement | « panneau (verre, tôle, câbles) » → « panneau (verre, tôle) » ; 10 câbles à 1 kN sur le RHS 50x30x3 du défaut : 1 389 N/mm², 887 %, quand l'écran disait « Conforme » 64 % sans un mot. Aucun taux ne change |
+| Charge ponctuelle en tête (NBN B 03-004 : Q_k,h1) | dite quand elle n'est pas prise (§ 4) : le moteur la nomme (`etat.a_verifier`), l'état est « À vérifier » (statut « ok » → « attention »), l'écran et la note écrivent la ligne, un bouton la pose en cas séparé. Un coefficient de sécurité inférieur à 1 est dit de même. Les noms justes : q_h → q_k,h, Q_r → Q_k,h2, q_v → usage du bureau. Chaque cas où Q agit porte son nom. « Q et q_h : Séparées » vaut aussi en main courante « Continue » (`membres.poutre_continue` : la somme y était prise, toujours). La réaction d'un mur nomme la charge qui la donne | neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %. La charge posée : bureaux (1 kN) montant 63,7 → 141,6 %, « Non conforme » ; logement (0,5 kN) 70,8 %, « Conforme ». Aucun taux ne change à Q = 0 ; avec Q, seules les mains courantes « Continue » et « Séparées » baissent |

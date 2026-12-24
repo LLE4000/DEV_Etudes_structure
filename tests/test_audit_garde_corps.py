@@ -219,7 +219,8 @@ chk("GC-09 · latéral l_p = 120, e_y = 110 (pince de 5 mm) : « ok » (69,7 %) 
 r_e18 = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "ex": 52.0}}))
 chk("GC-E18 · e_x = 52 (trou sur le cordon) : platine « 0 % », ancrages 80,9 %, message caché → refus nommé, visible",
     r_e18["statut"] == ET.REFUS and "mordent le pied du montant" in r_e18["messages"][0], r_e18["messages"][:1])
-chk("GC-09 · le cas par défaut reste vérifié (pinces de 25 mm ≥ 16,8)", ET.verifier(cas())["statut"] == ET.OK)
+# (second audit, 23/12/2026 — suit) « ok » → « attention » : la charge ponctuelle en tête, non prise, reste à vérifier
+chk("GC-09 · le cas par défaut reste vérifié (pinces de 25 mm ≥ 16,8)", ET.verifier(cas())["statut"] == ET.ATTENTION and ET.verifier(cas(charges={"Q": 0.5}, methode={"comb": "max"}))["statut"] == ET.OK)
 
 print("\n=== GC-E06 · main courante murale ancrée aux deux bouts, une travée (fonctionnel, majeur) ===")
 e_e06 = saisir((["type"], "murale"), (["geometrie", "debut"], "mur"), (["geometrie", "fin"], "mur"), (["geometrie", "troncons", 0, "L"], "900"))

@@ -223,14 +223,11 @@ def _variantes_Q(ch: Dict, comb: str, coin: bool) -> List[Tuple[float, float, bo
 def _cas_montant(ch: Dict, p: Dict, coin: bool = False, comb: str = "somme"):
     """Les cas de charge d'un montant : (label, P₁ de q_h, Q₁, P₂ de q_h, Q₂, N) — la charge ponctuelle Q de la main courante
     (``_variantes_Q``) dans le cas des charges horizontales sur la main courante."""
-    out = []
+    out, cumul = [], bool(ch.get("cumul"))
     for Q1, Q2, avec_q in _variantes_Q(ch, comb, coin):
         q1, q2 = (p["P1"], p["P2"]) if avec_q else (0.0, 0.0)
-        if ch.get("cumul"):
-            out.append(("1+2", q1, Q1, q2, Q2, p["N"]))
-        else:
-            out.append(("1", q1, Q1, q2, Q2, 0.0))
-    if not ch.get("cumul"):
+        out.append((CH.cas_horizontal(Q1 + Q2, avec_q, cumul=cumul), q1, Q1, q2, Q2, p["N"] if cumul else 0.0))
+    if not cumul:
         out.append(("2", 0.0, 0.0, 0.0, 0.0, p["N"]))
     return out
 
@@ -288,7 +285,7 @@ def verifier_montant(sec: Dict, ch: Dict, m: Dict, H: float, meth: Dict, fy: flo
 
 def _flexion(q: float, Q: float, L: float, n: int, appuis: str, E: float, I: float, comb: str, souples: bool = False) -> Dict:
     if appuis == "continue" and n >= 2:
-        return ME.poutre_continue(q, Q, L, n, E, I, souples)
+        return ME.poutre_continue(q, Q, L, n, E, I, souples, comb)
     return ME.poutre(q, Q, L, E, I, comb)
 
 
@@ -312,10 +309,10 @@ def verifier_lisse(sec: Dict, qh: float, qv: float, Q: float, L: float, n: int, 
         p4 = _flexion(q4, 0.0, L, n, appuis, E, Iz, "somme", souples)
         v4 = ME.verifier_section(sec, 0.0, p4["M"], 0.0, 0.0, p4["V"], p4["f"], L, meth, fy)
         base.update({"M4": p4["M"], "V4": p4["V"], "f4": p4["f"]})
+    cas_g = CH.cas_horizontal(Q, separees=comb == "max", cumul=cumul)
     if cumul:
         v = ME.verifier_section(sec, pv["M"], ph["M"], 0.0, pv["V"], ph["V"], math.hypot(ph["f"], pv["f"]), L, meth, fy)
-        cas_taux = {"1+2": v["taux_max"]}
-        cas_g = "1+2"
+        cas_taux = {cas_g: v["taux_max"]}
         if v4 is not None:
             cas_taux["4"] = v4["taux_max"]
             if v4["taux_max"] > v["taux_max"]:
@@ -326,7 +323,7 @@ def verifier_lisse(sec: Dict, qh: float, qv: float, Q: float, L: float, n: int, 
         return v
     v1 = ME.verifier_section(sec, 0.0, ph["M"], 0.0, 0.0, ph["V"], ph["f"], L, meth, fy)
     v2 = ME.verifier_section(sec, pv["M"], 0.0, 0.0, pv["V"], 0.0, pv["f"], L, meth, fy)
-    cas = [("1", v1), ("2", v2)] + ([("4", v4)] if v4 is not None else [])
+    cas = [(cas_g, v1), ("2", v2)] + ([("4", v4)] if v4 is not None else [])
     cas_g, vg = cas[0]
     for lab, vv in cas[1:]:
         if vv["taux_max"] > vg["taux_max"]:
@@ -388,7 +385,7 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
     cas = []
     for Q1, Q2, avec_q in _variantes_Q(ch, meth.get("comb", "somme"), m["coin"]):
         r1, r2 = (Rh1 if avec_q else 0.0) + Q1, (Rh2 if avec_q else 0.0) + Q2
-        lab, P1 = ("1+2", Rv) if ch.get("cumul") else ("1", 0.0)
+        lab, P1 = CH.cas_horizontal(Q1 + Q2, avec_q, cumul=bool(ch.get("cumul"))), Rv if ch.get("cumul") else 0.0
         cas.append((lab, P1, r2, r1, Q1, Q2, False))
         if m["coin"] and abs(r1 - r2) > 1e-9:            # l'autre orientation : la poussée du second tronçon dans l'axe
             cas.append((lab, P1, r1, r2, Q2, Q1, True))
@@ -567,15 +564,25 @@ def controle_cas(cas: Dict) -> List[str]:
 
 def coefficients_sous_un(cas: Dict) -> List[str]:
     """(second audit, 23/12/2026) Un coefficient de sécurité inférieur à 1 est ACCEPTÉ — le bureau choisit les siens — mais
-    DIT : γ_adm = 0,15, une faute de frappe pour 1,5, rendait « Conforme » 64 % sans un mot. Les coefficients qui servent à
-    ce cas : γ_adm et γ_F à l'ELS (γ_M2 aussi pour des boulons), γ_Q, γ_M0 et γ_M2 en Eurocode."""
+    DIT (``a_verifier``) : γ_adm = 0,15, une faute de frappe pour 1,5, rendait « Conforme » 64 % sans un mot. Les coefficients qui
+    servent à ce cas : γ_adm et γ_F à l'ELS (γ_M2 aussi pour des boulons), γ_Q, γ_M0 et γ_M2 en Eurocode."""
     meth, fx = cas["methode"], cas["fixation"]
     if meth.get("mode") == ME.EUROCODE:
         cles = ["gamma_Q", "gamma_M0", "gamma_M2"]
     else:
         cles = ["gamma_adm", "gamma_F"] + (["gamma_M2"] if fx["ancrage"].get("type") == "boulon" else [])
     vals = [(POSITIFS[("methode", k)][0], _valeur(cas, ("methode", k))) for k in cles]
-    return [f"{lib} = {_nb(x)} : coefficient inférieur à 1, à vérifier" for lib, x in vals if x is not None and 0 < x < 1]
+    return [f"{lib} = {_nb(x)} : coefficient inférieur à 1" for lib, x in vals if x is not None and 0 < x < 1]
+
+
+A_VERIFIER = "À vérifier — "         # en tête, dans les messages, de ce que le moteur nomme sous « a_verifier »
+
+
+def a_verifier(cas: Dict) -> List[str]:
+    """(second audit, 23/12/2026) Ce qui empêche de dire « Conforme » tout court, et que l'écran et la note disent : la charge
+    ponctuelle en tête de la NBN B 03-004 quand elle n'est pas prise (Q = 0, le défaut — choix du bureau : le calcul ne la pose
+    pas de lui-même), un coefficient de sécurité inférieur à 1."""
+    return ([] if cas["charges"]["Q"] > 0 else [CH.Q_NON_PRISE]) + coefficients_sous_un(cas)
 
 
 # ------------------------------------------------------------------ vérification complète
@@ -644,6 +651,10 @@ def verifier(cas: Dict) -> Dict:
     except MA.HorsTable as e:
         out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": []})
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
+    if out["statut"] == REFUS:
+        # le motif du refus en tête (l'écran et la note disent le premier message) ; ce qui resterait à vérifier n'a plus d'objet
+        out["a_verifier"] = []
+        out["messages"] = sorted((m for m in out["messages"] if not m.startswith(A_VERIFIER)), key=lambda m: not m.startswith("Refus"))
     if not pieces:                   # rien de vérifié (refus avant les sections) : la platine, s'il y en a une lisible
         try:
             pieces.append(acier(meth, t=float((cas["fixation"].get("platine") or {}).get("tp") or 10.0), piece="platine"))
@@ -686,9 +697,9 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     H_post = H + d_h
     rp = cas["remplissage"]
     typ = rp.get("type", "barreaux")
-    out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": [], "messages": list(ana["messages"]),
+    out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": [], "messages": list(ana["messages"]), "a_verifier": [],
                  "type": typ_gc, "type_libelle": TY.TYPES[typ_gc]["libelle"],
-                 "charges": ch, "charges_tableau": CH.tableau(ch), "cumul": bool(ch.get("cumul")),
+                 "charges": ch, "charges_tableau": CH.tableau(ch) + CH.ligne_Q(ch, meth.get("comb", "somme")), "cumul": bool(ch.get("cumul")),
                  "geometrie": {**ana, "H": H, "H_defaut": H_vide, "H_post": H_post, "d_h": d_h, "laterale": laterale, "systeme": systeme,
                                "phrase": GE.phrase(geom, ana)},
                  "acier": None, "methode": meth,
@@ -715,7 +726,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     if hors:
         out["messages"].extend(hors)
         return out
-    out["messages"].extend(coefficients_sous_un(cas))
+    out["a_verifier"] = a_verifier(cas)
+    out["messages"].extend(A_VERIFIER + x for x in out["a_verifier"])
     if H > CH.H_MAX_APPLICATION:
         # (GC-E19) les nombres à la française
         out["messages"].append(f"La charge linéaire s'applique au plus à {metres(CH.H_MAX_APPLICATION / 1000)} m (EN 1991-1-1 §6.4) : "
@@ -794,9 +806,10 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     Q = float(ch.get("Q") or 0.0) * 1e3
     for r in ana["reprises_mur"]:
         Hq = qh_lisse * r["trib"] + (Q if comb != "max" else 0.0)
-        Hr = max(Hq, Q, q4 * r["trib"])
+        # (``de`` : la charge qui donne H, nommée ici — la note écrivait « du q_h » ou « q_h et Q » même quand Q à part ou q_r gouverne)
+        Hr, de = max(((Hq, "q_h et Q" if Q > 0 and comb != "max" else "q_h"), (Q, "Q"), (q4 * r["trib"], "q_r")), key=lambda x: x[0])
         Vr = ch["qv"] * r["trib"]
-        out["reactions_murs"].append({"ou": r["ou"], "H": Hr, "V": Vr, "trib": r["trib"]})
+        out["reactions_murs"].append({"ou": r["ou"], "H": Hr, "V": Vr, "trib": r["trib"], "de": de})
         out["messages"].append(f"Ancrage de la main courante dans le mur ({r['ou']}) : il reprend H = {AF.effort(_kn(Hr), 2)} kN "
                                f"et V = {AF.effort(_kn(Vr), 2)} kN (service) — à justifier avec le fabricant de la cheville")
     # le remplissage
@@ -846,6 +859,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     out["gouvernant"] = {"cle": g["cle"], "libelle": g["libelle"], "critere": g["critere"], "taux": g["taux"]}
     out["taux_max"] = g["taux"]
     out["statut"] = ME.statut(g["taux"])
+    if out["statut"] == OK and out["a_verifier"]:
+        out["statut"] = ATTENTION                        # jamais « ok » tout court : l'écran et la note disent « À vérifier »
     out["masse"] = masse
     if fx.get("statut") == REFUS and fx.get("refus"):
         # (audit du 28/11/2026, GC-E01 / GC-E05) une pièce de la fixation REFUSÉE — une soudure sans cordon utile, des
@@ -884,7 +899,7 @@ def _cas_fixation(v: Dict, systeme: str, cumul: bool, sec: Dict):
         L = M1 / P1 if P1 > 0 else (M2 / P2 if P2 > 0 else v["H"])
         out.append((e["cas"], M, -N, V, P1, P2, L))
         if cumul and N > 0 and V > 0:
-            out.append(("1", M, 0.0, V, P1, P2, L))
+            out.append((e["cas"].replace("+2", ""), M, 0.0, V, P1, P2, L))
     return out
 
 

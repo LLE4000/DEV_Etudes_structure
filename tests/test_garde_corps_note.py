@@ -133,8 +133,9 @@ s1 = serre(texte(PDF["défaut"], 0))
 # avant « Plat 30x8 », « RHS 50x25x2.5 ») ; le bandeau court « gouverne : Barreaux Plat 30×8 · … » (reliquat 23 ; avant
 # « Barreaux · Plat 30x8 ») ; la limite de flèche de SA longueur « flèche ≤ H/100 (montants), L/100 (lisses, barreaux) » et
 # « fadm = H/x » au montant (K6.2 ; avant « flèche ≤ L/100 », « fadm = L/x »)
-chk("bandeau : CONFORME, η max 78 %, gouverne Barreaux Plat 30×8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
-    "CONFORME" in s1 and "ηmax78%" in s1 and "gouverne : Barreaux Plat 30×8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
+# (second audit, 23/12/2026 — le harnais suit) la charge ponctuelle en tête n'est pas prise : « CONFORME » → « À VÉRIFIER »
+chk("bandeau : À VÉRIFIER, η max 78 %, gouverne Barreaux Plat 30×8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
+    "ÀVÉRIFIER" in s1 and "CONFORME" not in s1 and "ηmax78%" in s1 and "gouverne : Barreaux Plat 30×8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
     and "RHS 50×30×3" in p1 and "Vérification à l'ELS" in p1
     and "du bureau" not in p1.replace("usage du bureau", ""))
 chk("titre : « Garde-corps — barreaudage vertical sur montants »", "barreaudage vertical sur montants" in p1)
@@ -154,8 +155,9 @@ chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 1
     "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
 chk("tableau des QUATRE CHARGES : le symbole et la valeur sur la première ligne, le nom DESSOUS, l'origine en dessous",
     "qh 0,50 kN/m charge linéaire horizontale sur la main courante A · habitation — Tab. 6.12 EN 1991-1-1, valeur recommandée" in p1
-    and "qv 0,50 kN/m charge linéaire verticale sur la main courante usage du bureau (NBN B 03-004 : Qkv, à confirmer)" in p1
-    and "Qr 0,50 kN charge ponctuelle horizontale sur le remplissage NBN B 03-004 : Qkh,2" in p1
+    # (second audit, 23/12/2026 — suit : « Qkv, à confirmer » était le nom d'une charge ponctuelle, et « Qkh,2 » s'écrit Qk,h2)
+    and "qv 0,50 kN/m charge linéaire verticale sur la main courante usage du bureau" in p1 and "Qkv" not in p1
+    and "Qr 0,50 kN charge ponctuelle horizontale sur le remplissage NBN B 03-004 : Qk,h2" in p1
     and "qr 0,50 kN/m² pression horizontale répartie sur le remplissage usage du bureau" in p1 and "quatrecasdecharge" in s1)
 chk("la règle des cas : les quatre charges agissent SÉPARÉMENT, chaque élément est vérifié sous chaque cas, le pire gouverne",
     "agissent SÉPARÉMENT" in p1 and "le pire gouverne" in p1)

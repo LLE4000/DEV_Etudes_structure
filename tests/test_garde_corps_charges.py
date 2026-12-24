@@ -111,13 +111,17 @@ chk(f"les {len(vus)} champs numériques de l'écran, mis en négatif sur {len(ET
 gam = {}
 for mode, cles in (("els", ("gamma_adm", "gamma_F")), ("eurocode", ("gamma_Q", "gamma_M0", "gamma_M2"))):
     for k in cles:
-        gam[k] = [m for m in calcul(saisir(("methode/mode", mode), (f"methode/{k}", "0,15")))["messages"] if "inférieur à 1" in m]
-chk("un coefficient de sécurité inférieur à 1 (γ_adm = 0,15 pour 1,5 : 78 → 64 %, « Conforme » sans un mot) : accepté, et dit — γ_adm, γ_F à l'ELS, γ_Q, γ_M0, γ_M2 en Eurocode",
-    all(len(v) == 1 and "0,15" in v[0] for v in gam.values()) and gam["gamma_adm"][0].startswith("γ_adm = 0,15 : "), gam)
+        gam[k] = saisir(("methode/mode", mode), (f"methode/{k}", "0,15"), ("charges/Q", "0,5"), ("methode/comb", "max"))
+sous1 = {k: [x for x in calcul(e)["a_verifier"] if "inférieur à 1" in x] for k, e in gam.items()}
+chk("un coefficient de sécurité inférieur à 1 (γ_adm = 0,15 pour 1,5 : 78 → 64 %, « Conforme » sans un mot) : accepté, et dit — γ_adm, γ_F à l'ELS, γ_Q, γ_M0, γ_M2 en Eurocode ; "
+    "la note est « À vérifier », l'écran et la conclusion disent lequel",
+    all(len(v) == 1 and "0,15" in v[0] for v in sous1.values()) and sous1["gamma_adm"] == ["γ_adm = 0,15 : coefficient inférieur à 1"]
+    and all(G.resume_note(e, [calcul(e)])["niveau"] == "v" for e in gam.values()) and "À vérifier — γ<sub>adm</sub> = 0,15 : coefficient inférieur à 1" in G.resultat(gam["gamma_adm"], False)["resultat"],
+    sous1)
 chk("… rien à 1 ni au-dessus (γ_M0 = 1 par défaut), et seulement les coefficients de la méthode choisie (γ_Q = 0,15 à l'ELS ne sert pas)",
-    not any("inférieur à 1" in m for e in (G.nouvel_etat(), saisir(("methode/mode", "eurocode")), fichier(("methode/gamma_Q", 0.15))) for m in calcul(e)["messages"]))
+    not any("inférieur à 1" in m for e in (G.nouvel_etat(), saisir(("methode/mode", "eurocode")), fichier(("methode/gamma_Q", 0.15))) for m in calcul(e)["a_verifier"]))
 bo = fichier(("methode/gamma_M2", 0.5), ("fixation/ancrage/type", "boulon"))
-chk("… γ_M2 aussi à l'ELS quand l'ancrage est un boulon (F_t,Rd = 0,9·f_ub·A_s/γ_M2/γ_F)", any(m.startswith("γ_M2 = 0,5") for m in calcul(bo)["messages"]), calcul(bo)["messages"])
+chk("… γ_M2 aussi à l'ELS quand l'ancrage est un boulon (F_t,Rd = 0,9·f_ub·A_s/γ_M2/γ_F)", any(m.startswith("γ_M2 = 0,5") for m in calcul(bo)["a_verifier"]), calcul(bo)["a_verifier"])
 
 # ======================================================================
 print("\n=== 2. Main courante « Continue » : la charge sur les travées LES PLUS DÉFAVORABLES (non conservatif, majeur) ===")
@@ -428,6 +432,106 @@ chk("l'aide du type, pour les deux qu'on prendrait à leur place (panneau, lisse
 garde5 = copy.deepcopy(e5["panneau"])
 chk("une note enregistrée au type « panneau » s'ouvre sans changement : la même clé, le même état, les mêmes taux (montant 63,7 %)",
     G.normaliser(garde5) == e5["panneau"] and TY.type_de(garde5["cas"][0]) == "panneau" and pres(taux(calcul(garde5))["montant"], 0.6373))
+
+# ======================================================================
+print("\n=== 6. La charge PONCTUELLE en tête de la NBN B 03-004, dite quand elle n'est pas prise ; le nom juste de chaque charge (majeur) ===")
+# La norme (extraits publics du CSTC, CSTC-Contact 2018/4) prend à part une charge linéaire q_k,h et une charge ponctuelle en tête Q_k,h1 : 1 kN,
+# 0,5 kN en logement. Choix du bureau : le calcul par défaut ne la pose pas. À LA MAIN, RHS 50x30x3, H = 1 100 mm :
+# - 1 kN en tête (bureaux) : M = 1,10 kN·m, f = 1000·1100³/(3·210000·135 622) = 15,58 mm pour 11 : 141,6 % ; 0,5 kN (logement) : 7,79 mm, 70,8 % ;
+# - la main courante (900 mm, W_z = 3,959 cm³) : M = 1 × 0,9/4 = 0,225 kN·m, σ = 56,8 N/mm² ; τ = 500/162,9 = 3,07 : σ_éq = 57,1, 36,4 %.
+from acier.garde_corps import charges as CH  # noqa: E402
+
+NON_PRISE = "charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004"
+
+
+def sans_balises(h):
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", h)).split())
+
+
+def bouton(e):
+    """Le chemin et la valeur du bouton de l'avertissement, tels que la page les envoie ; None sans bouton."""
+    m = re.search(r'<button type="button" class="btn sm" data-agir data-chemin="([^"]+)" data-valeur="([^"]+)">(.*?)</button>', G.resultat(e, False)["resultat"])
+    return (m.group(1).split("/"), m.group(2), html.unescape(m.group(3)).replace("\u00a0", " ")) if m else None
+
+
+e6 = G.nouvel_etat()
+r6, o6, n6 = calcul(e6), G.resultat(e6, False), note(e6)
+x6 = sans_balises(o6["resultat"])
+chk("neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %, une ligne sous le verdict (« charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 ») et son "
+    "bouton ; le calcul ne change pas (montant 63,7 %)",
+    r6["a_verifier"] == [NON_PRISE] and r6["statut"] == ET.ATTENTION and pres(taux(r6)["montant"], 0.6373) and pres(r6["taux_max"], 0.7793)
+    and x6.count(f"À vérifier — {NON_PRISE} Poser 0,5 kN en cas séparé") == 1 and x6.count("charge ponctuelle en tête") == 1 and "Conforme" not in x6
+    and x6.count("À vérifier · ") == 2 and '<span class="chip xl v">' in o6["resultat"] and (o6["resume"]["niveau"], o6["resume"]["statut"]) == ("v", "À vérifier"), (r6["a_verifier"], x6[:400]))
+chk("la note : « CONFORME » → « À VÉRIFIER », la ligne avec les charges, et la conclusion « … vérifiés. À vérifier — charge ponctuelle en tête non prise. » ; elle tient toujours en deux pages",
+    n6.count(f"À vérifier — {NON_PRISE}.") == 1 and "ancrage vérifiés. À vérifier — charge ponctuelle en tête non prise." in n6 and "À VÉRIFIER" in n6 and "CONFORME" not in n6
+    and not NT.derniers_reports and not NT.derniers_avertissements, (n6[:200], NT.derniers_reports))
+poses = {}
+for cat in [c[0] for c in CH.CATEGORIES]:
+    e = saisir(("charges/categorie", cat))
+    ch_, v_, txt_ = bouton(e)
+    m_ = G.modifier(e, ch_, v_)
+    r = calcul(e)
+    poses[cat] = (txt_, e["cas"][0]["charges"]["Q"], e["cas"][0]["methode"]["comb"], r["a_verifier"], bouton(e), m_)
+chk("le bouton pose la valeur de la norme (0,5 kN en logement, 1 kN pour les huit autres catégories) en cas séparé ; l'avertissement et le bouton disparaissent",
+    all(p == (f"Poser {'0,5' if c == 'A' else '1'} kN en cas séparé", 0.5 if c == "A" else 1.0, "max", [], None, None) for c, p in poses.items()) and len(poses) == 9, poses)
+eB, eA = saisir(("charges/categorie", "B"), ("charges/poser_Q", "1")), saisir(("charges/poser_Q", "1"))
+rB6, rA6 = calcul(eB), calcul(eA)
+chk("bureaux, la charge posée : montant 63,7 → 141,6 % (1 kN en tête), « Non conforme » ; logement : 70,8 % (0,5 kN), « Conforme » ; main courante 8 → 36,4 % en bureaux",
+    pres(taux(rB6)["montant"], 1.4160) and rB6["statut"] == ET.NOK and pres(taux(rA6)["montant"], 0.7080) and rA6["statut"] == ET.OK and pres(taux(rB6)["lisse"], 0.3643)
+    and "Conforme · 78 %" in sans_balises(G.resultat(eA, False)["resultat"]).replace("\u00a0", " "), (taux(rB6), taux(rA6)))
+vB, lB = rB6["montant"]["verif"], rB6["lisse"]["verif"]
+chk("les cas portent leur nom : « cas 1 · Q seule » gouverne le montant M1 (avant : « q_h seule »), « cas 1 · q_h seule » reste dans ses autres cas (31,9 % : une demi-travée) ; la main "
+    "courante, « cas 1 · q_h ou Q » (chaque effet, le plus grand des deux)",
+    CH.CAS_LIBELLES[vB["cas_charge"]] == "cas 1 · Q seule" and pres(vB["cas_taux"]["1"], 0.6373 / 2) and CH.CAS_LIBELLES[lB["cas_charge"]] == "cas 1 · q_h ou Q"
+    and "Taux maximal 142 % sur Montant principal M1 · RHS 50×30×3 (flèche, cas 1 · Q seule)" in conclusion(eB)
+    and "cas 1 · Q seule" in sans_balises(G.resultat(eB, False)["volets"]), (vB["cas_charge"], vB["cas_taux"], conclusion(eB)))
+muets6, tires6 = [], 0
+for typ, cat, mode, P, cumul, app in product(TY.TYPES, ("A", "D", "ind"), ("els", "eurocode"), (False, True), (False, True), ("deux", "continue")):
+    for Q in ("0", "0,5"):
+        e = saisir(("type", typ), ("charges/categorie", cat), ("methode/mode", mode), ("charges/mode_P", P), ("charges/cumul", cumul), ("lisse/appuis", app), ("charges/Q", Q))
+        r = calcul(e)
+        niv = G.resume_note(e, [r])["niveau"]
+        tires6 += 1
+        voulu6 = "r" if r["taux_max"] > 1 else ("v" if Q == "0" else ("f" if r["taux_max"] >= 0.95 else "p"))
+        if r["statut"] == ET.REFUS or (r["a_verifier"] == [NON_PRISE]) != (Q == "0") or niv != voulu6 or (r["statut"] == ET.OK) != (niv == "p"):
+            muets6.append((typ, cat, mode, P, cumul, app, Q, r["statut"], niv, r["taux_max"]))
+chk(f"{tires6} états (cinq types, trois catégories, ELS et Eurocode, q_h ou P, cumul, continue) : à Q = 0, jamais « Conforme » ; Q prise, aucun avertissement ; au-dessus de 100 %, « Non conforme » passe devant",
+    not muets6, muets6[:3])
+eX = saisir(("charges/categorie", "D"))
+eR = fichier(("geometrie/H", 1300.0), ("montant/section", {"nom": "RHS introuvable"}))
+rR = calcul(eR)
+chk("« Non conforme » 127 % : la ligne reste, le verdict aussi ; un calcul refusé dit d'abord son motif, sans rien « à vérifier »",
+    G.resume_note(eX, [calcul(eX)])["niveau"] == "r" and NON_PRISE in sans_balises(G.resultat(eX, False)["resultat"]) and rR["statut"] == ET.REFUS and rR["messages"][0].startswith("Refus : section du montant")
+    and not rR["a_verifier"] and not any("À vérifier" in m for m in rR["messages"]), rR["messages"])
+e2 = saisir(("charges/poser_Q", "1"))
+G.gerer_elements(e2, "ajouter")
+res2 = [calcul({"cas": e2["cas"], "actif": i}) for i in (0, 1)]
+chk("une note de deux garde-corps, l'un sans la charge en tête : la note est « À vérifier » (sa pastille et son résumé) ; les deux posées, « Conforme »",
+    "À vérifier" in G.resultat(e2, False)["statut_html"] and G.resume_note(e2, res2)["niveau"] == "v" and G.modifier(e2, ["charges", "poser_Q"], "1") is None
+    and "Conforme" in G.resultat(e2, False)["statut_html"])
+# chaque charge à son nom : q_k,h (linéaire), Q_k,h1 (ponctuelle en tête), Q_k,h2 (sur le remplissage) ; q_v et q_r sont des usages du bureau
+tab6 = {c["symbole"]: c for c in calcul(saisir(("charges/poser_Q", "1")))["charges_tableau"]}
+sources6 = {f: open(os.path.join(RACINE, f), encoding="utf-8").read() for f in ["api_web/garde_corps.py"] + [f"acier/garde_corps/{x}" for x in os.listdir("acier/garde_corps") if x.endswith(".py")]}
+chk("le nom juste de chaque charge : q_h → q_k,h (avant « Q_kh,1 », le nom de la ponctuelle) ; Q → Q_k,h1 ; Q_r → Q_k,h2 ; q_v, répartie, « usage du bureau » (avant « Q_kv », une ponctuelle) — "
+    "l'écran, le tableau de la note, les références de la méthode",
+    CH.CHARGES[0]["norme"].endswith("(NBN B 03-004 : q_k,h)") and tab6["Q_r"]["norme"] == "NBN B 03-004 : Q_k,h2" and tab6["q_v"]["norme"] == "usage du bureau"
+    and tab6["Q"]["norme"] == "NBN B 03-004 : Q_k,h1 — à part, sans q_h" and "NBN B 03-004 : garde-corps de bâtiments (q_k,h, Q_k,h1, Q_k,h2)" in NT.MT.REFERENCES
+    and "Q_k,h1 : 1 kN (0,5 kN en logement), NBN B 03-004" in html.unescape(G.formulaire(G.nouvel_etat()))
+    and not [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)], [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)])
+nB = note(eB)
+chk("la charge posée se lit partout où les autres se lisent : la liste du résultat, le tableau de la note (« Q 1,00 kN … NBN B 03-004 : Qk,h1 — à part, sans qh »), le dessin",
+    "· Q 1 kN" in sans_balises(G.resultat(eB, False)["resultat"]).replace("\u00a0", " ") and "Q 1,00 kN charge ponctuelle horizontale en tête NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
+    and "chaque charge agit seule, sans cumul ; Q à part, sans q_h" in "".join(v["svg"] for v in G.resultat(eB, False)["vues"]), nB[nB.find("CHARGES"):][:900])
+faux6 = []
+for n, L, q, Q, app in product((1, 2, 3, 5), (700.0, 1500.0), (0.5, 3.0), (500.0, 1000.0), ("deux", "continue")):
+    ens, sep, q_, Q_ = (ET._flexion(a, b, L, n, app, 210000.0, 170340.0, c) for a, b, c in ((q, Q, "somme"), (q, Q, "max"), (q, 0.0, "somme"), (0.0, Q, "somme")))
+    if any(not pres(ens[k], q_[k] + Q_[k], 1e-12) or not pres(sep[k], max(q_[k], Q_[k]), 1e-12) for k in "MVf"):
+        faux6.append((n, L, q, Q, app))
+chk("« Séparées » : la main courante prend le plus grand des deux effets, « Ensemble » leur somme — M, V et f, sur deux appuis comme en « Continue » (avant : la somme, toujours)", not faux6, faux6[:3])
+murs6 = {k: calcul(saisir(("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "1500"), ("geometrie/troncons/0/s_max", "1500"), *p))["reactions_murs"][0]
+         for k, p in {"q_h": [], "Q": [("charges/poser_Q", "1")], "q_h et Q": [("charges/Q", "0,5")], "q_r": [("charges/qr", "3")]}.items()}
+chk("de mur à mur, la réaction H nomme la charge qui la donne : q_h (0,375 kN), Q à part (0,5), q_h et Q (0,875), ou la pression q_r (3 × 0,475 × 0,75 = 1,07)",
+    {k: m["de"] for k, m in murs6.items()} == {k: k for k in murs6} and [round(m["H"]) for m in murs6.values()][:3] == [375, 500, 875] and pres(murs6["q_r"]["H"], 1068.75, 1e-3), murs6)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

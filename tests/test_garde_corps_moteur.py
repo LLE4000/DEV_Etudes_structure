@@ -127,7 +127,7 @@ chk("défauts : q_v 0,5 kN/m, q_r 0,5 kN/m², Q_r 0,5 kN, mode q, cas distincts 
 tab = CH.tableau(ch)
 chk("les quatre charges nommées, numérotées 1 à 4 : q_h, q_v, Q_r, q_r avec valeur, unité et norme",
     [t["n"] for t in tab] == [1, 2, 3, 4] and [t["symbole"] for t in tab] == ["q_h", "q_v", "Q_r", "q_r"] and tab[0]["valeur"] == 1.0 and tab[0]["unite"] == "kN/m"
-    and "Tab. 6.12" in tab[0]["norme"] and "Q_kh,2" in tab[2]["norme"] and tab[3]["unite"] == "kN/m²")
+    and "Tab. 6.12" in tab[0]["norme"] and "Q_k,h2" in tab[2]["norme"] and tab[3]["unite"] == "kN/m²")     # (suit, second audit : « Q_kh,2 »)
 chk("mode P : la charge 1 devient P par montant (saisie directe)", CH.tableau(CH.normaliser({"mode": "P", "P": 1.2}))[0]["symbole"] == "P" and CH.tableau(CH.normaliser({"mode": "P", "P": 1.2}))[0]["valeur"] == 1.2)
 chk("la phrase des cas : distincts par défaut, cumulés en option", "distincts" in CH.phrase_cumul(ch) and "cumulées" in CH.phrase_cumul({**ch, "cumul": True}))
 
@@ -217,9 +217,10 @@ r = ET.verifier(c0)
 sec_m = r["section_montant"]
 # (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le Plat 30x8 passe de
 # 63 % à 78 % et gouverne l'ensemble ; le montant M2 reste le montant gouvernant (64 %, flèche, cas 1)
-chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; "
-    "l'ensemble est gouverné par les barreaux au déversement (GC-13)",
-    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
+# (second audit, 23/12/2026 — le harnais suit) sans la charge ponctuelle en tête de la NBN B 03-004, le statut n'est plus « ok » tout court
+chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme (la charge ponctuelle en tête, non prise, reste à vérifier : « ok » → « attention »), 5 montants, "
+    "le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; l'ensemble est gouverné par les barreaux au déversement (GC-13)",
+    r["statut"] == "attention" and r["a_verifier"] == [CH.Q_NON_PRISE] and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
     and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1" and r["remplissage"]["verif"]["critere"] == "deversement")
 m2 = r["montant"]["verif"]
 chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_el,y = 91,2 N/mm², f = 7,01 mm ≤ 11 ; le cas 2 (q_v seule) est calculé et faible",
@@ -416,7 +417,7 @@ chk("au mur, la platine latérale n'a pas d'objet : message, la console est vér
 cSM = cas(geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})
 rSM = ET.verifier(cSM)
 chk("sans montant (loggia 2,50 m de mur à mur) : la main courante est principale sur L = 2500, pas de montant, éléments lisse et barreaux, aucune fixation, réactions aux murs en messages",
-    rSM["statut"] == "ok" and rSM["lisse"]["role"] == "principal" and pres(rSM["lisse"]["L"], 2500.0) and rSM["montant"] is None and not rSM["montants"]
+    rSM["statut"] == "attention" and rSM["a_verifier"] == [CH.Q_NON_PRISE] and rSM["lisse"]["role"] == "principal" and pres(rSM["lisse"]["L"], 2500.0) and rSM["montant"] is None and not rSM["montants"]
     and [e["cle"] for e in rSM["elements"]] == ["lisse", "barreau"] and rSM["fixation"]["soudure"] is None and rSM["geometrie"]["sans_montant"]
     and sum(1 for m in rSM["messages"] if "il reprend H = 0,625 kN et V = 0,625 kN" in m) == 2 and rSM["section_montant"]["nom"] == "RHS 50x30x3")
 chk("sans montant : les rôles de la bibliothèque sont la main courante et les barreaux, et les candidats de la main courante se calculent",

@@ -128,8 +128,10 @@ for nom, e in ETATS.items():
         # le verdict : la grande pastille, le statut, le gouvernant
         v = O.verdict(r["resultat"])
         t = site["taux_max"]
-        if v is None or v[0] != STATUT_ECRAN.get(site["statut"]) or f"η max {O.pct_note(t)}" not in p1 or NT.STATUTS[site["statut"]][0] not in p1:
-            ecarts.append((nom, i, "verdict", v, O.pct_note(t), NT.STATUTS[site["statut"]][0]))
+        # (second audit, 23/12/2026 — le harnais suit) ce qui empêche de conclure (``a_verifier``) : « v » à l'écran, « À VÉRIFIER » dans la note
+        attendu_v = "v" if site["statut"] != ET.NOK and site["a_verifier"] else STATUT_ECRAN.get(site["statut"])
+        if v is None or v[0] != attendu_v or f"η max {O.pct_note(t)}" not in p1 or NT.libelle_statut(site)[0] not in p1 or (attendu_v == "v") != ("À VÉRIFIER" in p1):
+            ecarts.append((nom, i, "verdict", v, O.pct_note(t), NT.libelle_statut(site)[0]))
         elif v[1] != O.pct_note(t):
             bords.append((nom, c.get("nom"), "η max", v[1], O.pct_note(t)))
         gov = site["gouvernant"]["libelle"].split(" · ")[0]

@@ -48,7 +48,7 @@ LIB_FAMILLES = {"RHS": "RHS", "SHS": "SHS", "CHS": "CHS", "PLAT": "Plats", "ROND
 GARDE_CORPS = E.Genre("Garde-corps", "le garde-corps", "ce garde-corps", "un garde-corps")
 # les deux blocs du résultat : les pièces dont la section se choisit (ET.ROLES), puis la fixation
 BLOCS = ("Profilés", "Fixation")
-CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok"}
+CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 CALCULS = {"montant": "montant", "lisse": "lisse", "barreau": "barreau", "lisse_inter": "barreau", "console": "console", "soudure": "soudure",
            "ancrage": "platine", "platine": "platine"}
 
@@ -148,6 +148,11 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         return None
     if chemin == ["charges", "mode_P"]:
         cas["charges"]["mode"] = "P" if valeur else "q"
+        return None
+    if chemin == ["charges", "poser_Q"]:
+        # (second audit, 23/12/2026) le bouton de l'avertissement « charge ponctuelle en tête non prise » : la valeur de la norme pour
+        # la catégorie saisie, en cas séparé de q_h
+        cas["charges"]["Q"], cas["methode"]["comb"] = CH.q_tete(cas["charges"]), "max"
         return None
     if chemin[-1] == "entraxes":
         d, k = _aller(cas, chemin)
@@ -251,13 +256,21 @@ def _taux(r: Dict) -> Optional[float]:
     return r["taux_max"] if r.get("statut") != ET.REFUS and r.get("gouvernant") else None
 
 
+def _niveau(r: Dict, taux: Optional[float]) -> str:
+    """Le niveau d'un garde-corps ou d'un bloc de ses résultats : la couleur de son taux ; « v » (À vérifier) quand le moteur nomme ce
+    qui empêche de conclure (``a_verifier`` : jamais « Conforme » tout court), sauf non conforme."""
+    niv = C.niveau(taux)
+    return "v" if niv != "r" and r.get("a_verifier") else niv
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus ; une note
+    conforme dont un garde-corps reste à vérifier est « À vérifier »."""
     vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
-    niv = C.niveau(t)
+    niv = _niveau({"a_verifier": [x for r in resultats for x in r.get("a_verifier") or []]}, t)
     nom = etat["cas"][i].get("nom") or f"G{i + 1}"
     if len(vals) < len(resultats):
         # (audit du 28/11/2026, GC-E17) un garde-corps « Calcul impossible » : la note ne se résume pas « Conforme » — le
@@ -353,8 +366,9 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
           + C.case(["charges", "mode_P"], ch.get("mode") == "P", "Saisir directement la charge P par montant"))
     if ch.get("mode") == "P":
         s4 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN"), "P")
-    s4 += L("sur la main courante", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
-            "Charge ponctuelle horizontale ; 0 : sans. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le mur) et sa fixation.")
+    s4 += L("ponctuelle en tête", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
+            f"{CH.SOURCE_Q[:1].upper()}{CH.SOURCE_Q[1:]} ; 0 : non prise. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le mur) "
+            "et sa fixation.")
     if (ch.get("Q") or 0) > 0:
         # (GC-E11) la combinaison de Q avec q_h, celle de l'écran Streamlit
         s4 += L("Q et q<sub>h</sub>", C.segments(["methode", "comb"], m.get("comb", "somme"), [("somme", "Ensemble"), ("max", "Séparées")]), full=True,
@@ -674,6 +688,12 @@ def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> 
     return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, lignes, detail)
 
 
+def _poser_Q(cas: Dict) -> str:
+    """Le bouton de l'avertissement « charge ponctuelle en tête non prise » : il la pose, à la valeur de la norme pour la catégorie."""
+    return (f' <button type="button" class="btn sm" data-agir data-chemin="charges/poser_Q" data-valeur="1">'
+            f'Poser {C.nb(CH.q_tete(cas["charges"]))}{C.NBSP}kN en cas séparé</button>')
+
+
 def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     """Le calcul et sa mise en forme : la tête (le nom, le type et la géométrie), le verdict, les deux blocs (« Profilés »,
     « Fixation ») de vérifications sur deux lignes, les messages, la masse ; les fenêtres de calcul (une par pièce, une
@@ -688,13 +708,14 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         niv = "x"
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.symb_math((res.get("messages") or ["données manquantes"])[0])}</div></div>'
     else:
-        niv = C.niveau(res["taux_max"])
+        niv = _niveau(res, res["taux_max"])
         el_g = next((e for e in res["elements"] if e["cle"] == g["cle"]), {})
         cal_g = CALCULS.get(g["cle"], "")
         ouvre = f' data-calcul="{cal_g}" title="Voir le calcul"' if cal_g and (blocs.get(cal_g) or {}).get("groupes") else ""
         verdict = (f'<div class="verdict"{ouvre}>{C.chip(C.pct(res["taux_max"]), niv, xl=True)}<div class="gov"><b>{C.esc(g["libelle"].split(" · ")[0])}</b>'
                    f'{_comparaison(el_g, blocs) if el_g else ""}</div></div>')
-    resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
+        verdict += "".join(C.message(C.symb_math(ET.A_VERIFIER + x) + (_poser_Q(cas) if x == CH.Q_NON_PRISE else ""), True) for x in res["a_verifier"])
+    resultats =[res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
     opt = _optimaux(cas) if avec_optimaux and stat != ET.REFUS else {}
     roles = ET.roles_du_cas(cas)
     groupes: Dict[int, List] = {0: [], 1: []}
@@ -714,14 +735,15 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         if not groupes[i]:
             continue
         t = max(e["taux"] for e, _, _ in groupes[i])
-        nb_ = C.niveau(t)
+        nb_ = _niveau(res, t)
         efforts = _charges_txt(res) if i == 0 else C.esc((res.get("fixation") or {}).get("libelle", "").capitalize())
         html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(nb_, "inc"), f"{C.STATUTS[nb_][1]} · {C.pc(C.pct(t))}{C.NBSP}%", efforts,
                              "".join(r for _, _, r in groupes[i]), theme=True)
         volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
     # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas
-    msgs = res.get("messages", [])[1:] if refus else res.get("messages", [])
+    # ; ce qui reste à vérifier est déjà dit sous le verdict
+    msgs = [m for m in (res.get("messages", [])[1:] if refus else res.get("messages", [])) if not m.startswith(ET.A_VERIFIER)]
     messages = "".join(C.message(C.symb_math(msg), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)
     pied = C.infos(("Masse indicative de l'acier", f'{C.fr(res.get("masse") or 0, 0)}{C.NBSP}kg')) if not refus and res.get("masse") else ""
@@ -740,8 +762,8 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
-    nivs = [C.niveau(t) if (t := _taux(r)) is not None else "x" for r in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    nivs = [_niveau(r, t) if (t := _taux(r)) is not None else "x" for r in resultats]
+    statut = C.statut(next((n_ for n_ in ("x", "r", "v", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, res, resultats), "elements": elements(etat, resultats)}
 

@@ -191,21 +191,23 @@ def coef_continue(n: int):
     return COEF_CONTINUE[2 if n <= 2 else (3 if n == 3 else 4)]
 
 
-def poutre_continue(q: float, Q: float, L: float, n: int, E: float, I: float, souples: bool = False) -> Dict:
+def poutre_continue(q: float, Q: float, L: float, n: int, E: float, I: float, souples: bool = False, comb: str = "somme") -> Dict:
     """Poutre continue sur n travées égales de portée L (mm) sous q (N/mm) posée sur les travées les plus défavorables :
     M, V et f par ``coef_continue`` ; une charge ponctuelle Q à mi-portée garde ses valeurs sur deux
     appuis (QL/4, QL³/48EI), du côté sûr. ``souples`` : des MONTANTS la portent — des appuis souples (k = 3·E·I/H³) ;
     l'équilibre des appuis rigides suffit aux contraintes, pas à la flèche, prise alors comme sur deux appuis (5qL⁴/384EI :
-    aucun état accepté n'y dépasse sa limite, docs/acier/GARDE_CORPS.md § 10.2, point 9 ; ``kf`` : None)."""
+    aucun état accepté n'y dépasse sa limite, docs/acier/GARDE_CORPS.md § 10.2, point 9 ; ``kf`` : None). ``comb`` : comme
+    ``poutre`` (second audit, 23/12/2026 : « max » y restait sans effet, Q en cas séparé s'ajoutait à q)."""
     if n <= 1:
-        return poutre(q, Q, L, E, I, "somme")
+        return poutre(q, Q, L, E, I, comb)
     kM, kV, kf = coef_continue(n)
     Mq, MQ = kM * q * L ** 2, Q * L / 4.0
     Vq, VQ = kV * q * L, Q / 2.0
     fq = (5.0 / 384.0 if souples else kf) * q * L ** 4 / (E * I) if I > 0 else float("inf")
     fQ = Q * L ** 3 / (48.0 * E * I) if I > 0 else (float("inf") if Q else 0.0)
-    return {"M": Mq + MQ, "V": Vq + VQ, "f": fq + fQ, "Mq": Mq, "MQ": MQ, "fq": fq, "fQ": fQ, "comb": "somme", "n": n,
-            "kM": kM, "kV": kV, "kf": None if souples else kf, "continue": True}
+    ensemble = max if comb == "max" else (lambda a, b: a + b)
+    return {"M": ensemble(Mq, MQ), "V": ensemble(Vq, VQ), "f": ensemble(fq, fQ), "Mq": Mq, "MQ": MQ, "fq": fq, "fQ": fQ,
+            "comb": "max" if comb == "max" else "somme", "n": n, "kM": kM, "kV": kV, "kf": None if souples else kf, "continue": True}
 
 
 def poutre(q: float, Q: float, L: float, E: float, I: float, comb: str = "somme") -> Dict:

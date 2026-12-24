@@ -57,23 +57,22 @@ SECTIONS: List[Dict] = [
     {"titre": "Modèle",
      "paragraphes": [
          "Montant principal : console encastrée en pied, chargée en tête par P = q_h × s_trib (s_trib : demi-somme des entraxes "
-         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, sa section et sa fixation "
-         "vérifiées dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
-         "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
+         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section et fixation "
+         "vérifiées dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q, si elle est prise, agit "
+         "au droit du montant, avec P ou à part ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
          "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
-         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, la "
-         f"charge sur les travées les plus défavorables (M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 "
-         "travées égales d'un même tronçon ; des travées inégales sont prises sur deux appuis ; sur des montants, appuis souples, la flèche "
-         "est celle de deux appuis). "
-         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
+         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, chargée "
+         f"sur les travées les plus défavorables (M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 "
+         "travées égales d'un tronçon ; inégales : sur deux appuis ; sur montants : flèche de deux appuis). "
+         "La charge horizontale fléchit l'axe faible (h vertical), la verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
          "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4). "
          "Un barreau plat posé de champ est vérifié au déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche) : η_LT = σ/(χ_LT·σ_adm).",
          "Main courante murale : la main courante est l'élément principal, poutre sur les consoles (portée l'entraxe le plus grand) ; chaque "
          "console est une console de longueur e scellée dans le mur, sous R_v = q_v × s_trib (flexion, cas 2) et R_h = q_h × s_trib (traction "
-         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas. Une "
-         "console d'angle, posée contre l'un ou l'autre mur, est vérifiée dans les deux orientations.",
+         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas ; une "
+         "console d'angle, dans ses deux orientations.",
          "Sans montant (les deux bouts ancrés dans un mur et une seule travée) : la main courante porte de mur à mur sur toute la longueur, "
          "ses réactions à chaque mur (H du q_h, V du q_v) sont données à justifier avec l'ancrage.",
          "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble (la fixation "
@@ -146,7 +145,7 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, n
 
 REFERENCES = [
     "EN 1991-1-1 §2.2, §6.4, Tab. 6.12 ; NBN EN 1991-1-1 ANB",
-    "NBN B 03-004 : garde-corps de bâtiments (Q_kh,1, Q_kh,2, Q_kv)",
+    "NBN B 03-004 : garde-corps de bâtiments (q_k,h, Q_k,h1, Q_k,h2)",
     "EN 1993-1-1 §6.2, §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.3",
     "Pratique du bureau : σ_adm = f_y/1,5, τ_adm = σ_adm/√3, σ_eq ≤ σ_adm en service ; k = 100 kg/(mm·cm) ; tables des poutres continues",
 ]

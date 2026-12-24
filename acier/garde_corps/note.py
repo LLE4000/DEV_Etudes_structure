@@ -81,9 +81,10 @@ LEAD_TAB = 8.8
 LAB_W = 58
 TITRE = "Garde-corps"
 STATUTS = {ET.OK: ("CONFORME", "ok"), ET.ATTENTION: ("CONFORME · ATTENTION", "att"), ET.NOK: ("NON CONFORME", "ko"), ET.REFUS: ("CALCUL IMPOSSIBLE", "mut")}
+A_VERIFIER = ("À VÉRIFIER", "att")       # (second audit, 23/12/2026) le moteur nomme ce qui empêche de conclure (``a_verifier``)
 VERT_PALE = "#D9ECDF"     # le fond d'une pastille η en dessous du seuil d'attention (code couleur du bureau, 06/11/2026)
 MODES = {ME.ELS: "Vérification à l'ELS", ME.EUROCODE: "Eurocode (ELU)"}
-MODES_PHRASE = {ME.ELS: "vérification à l'ELS (charges de service, contraintes admissibles)", ME.EUROCODE: "vérification à l'ELU selon l'Eurocode (efforts de calcul)"}
+MODES_PHRASE = {ME.ELS: "à l'ELS", ME.EUROCODE: "à l'ELU selon l'Eurocode"}       # (le bandeau de la même page dit la méthode entière)
 LEGENDE = ("Dessins à l'échelle, cotes en mm · ◉ l'élément gouvernant et son taux · flèches rouges : les charges (⊙ vers soi) · A-A : plan de la coupe · "
            "cordons en ocre à leur taille a·√2, chevilles en gris · chaque montant reçoit la charge de sa longueur tributaire.")
 VARIANTES = ((1.0, "normale"), (0.92, "serrée"))
@@ -177,6 +178,12 @@ def _imprimee(fn, res, dv, w: float, hauteur, marge: float = 3.0):
             return v, hauteur(v)
     v = min(essais, key=lambda e: e[0])[2]
     return v, hauteur(v)
+
+
+def libelle_statut(res: Dict) -> Tuple[str, str]:
+    """(la pastille, sa couleur) du verdict : « À VÉRIFIER », jamais « CONFORME » tout court, quand le moteur nomme ce qui empêche de
+    conclure (``a_verifier``) ; « NON CONFORME » et « CALCUL IMPOSSIBLE » passent devant."""
+    return A_VERIFIER if res["statut"] in (ET.OK, ET.ATTENTION) and res.get("a_verifier") else STATUTS[res["statut"]]
 
 
 def _element_court(g: Dict) -> str:
@@ -359,7 +366,7 @@ class Calcul:
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         reste = (res.get("fixation") or {}).get("reste")   # (le bloc ANCRAGE dit ce que la fixation laisse à vérifier)
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and x != reste
-                    and not x.startswith("Hauteur non saisie")
+                    and not x.startswith("Hauteur non saisie") and not x.startswith(ET.A_VERIFIER)     # (la conclusion le dit)
                     and not (sans and x.startswith("Ancrage de la main courante dans le mur"))][:2]:
             L.append(("Note", RI.auto(msg)))
         return L
@@ -408,12 +415,7 @@ class Calcul:
         return "Les quatre charges agissent SÉPARÉMENT (cas 1 à 4) : $q_h$ et $q_v$ chargent la main courante, les montants et leur fixation ; " + suite
 
     def charges_lignes(self) -> List[Dict]:
-        rows = [c for c in self.res["charges_tableau"] if self.avec_remplissage() or c["n"] not in (3, 4)]
-        ch = self.res["charges"]
-        if ch.get("Q", 0) > 0:
-            rows.append({"n": "+", "symbole": "Q", "nom": "charge ponctuelle horizontale sur la main courante", "valeur": ch["Q"], "unite": "kN",
-                         "norme": f"option, {self.meth.get('comb', 'somme')} avec q_h"})
-        return rows
+        return [c for c in self.res["charges_tableau"] if self.avec_remplissage() or c["n"] not in (3, 4)]
 
     def role_principal(self) -> str:
         return "lisse" if self.systeme() == "mur" or self.res["geometrie"].get("sans_montant") else "montant"
@@ -591,7 +593,7 @@ class Note:
         y -= 8
         d.line(M, y, W - M, y, S.ink, 1.0)
         y -= 15
-        libelle, cle = STATUTS[res["statut"]]
+        libelle, cle = libelle_statut(res)
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
         x = M + w + 8
@@ -653,6 +655,9 @@ class Note:
             fr.down(2.4)
             d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.rule, S.ink, 0.06), 0.4)
         fr.down(st * 0.4)
+        if CH.Q_NON_PRISE in C.res["a_verifier"]:
+            # (second audit, 23/12/2026) la charge ponctuelle en tête de la norme, dite là où les charges se lisent ; la conclusion la rappelle
+            self.rp(d, fr, f"{ET.A_VERIFIER}{CH.Q_NON_PRISE}.", size=st * 0.95, col=S.att, lead=1.3)
         self.rp(d, fr, C.ligne_cas(), size=st * 0.9, col=S.mut, lead=1.24)
         fr.down(2)
 
@@ -764,8 +769,9 @@ class Note:
             fr.down(1)
             self.rp(d, fr, "Chaque mur reprend une demi-travée de la main courante ; les ancrages (chevilles, scellements) sont à justifier avec ces réactions de service :",
                     size=self.s_txt * 0.95, col=S.mut)
-            for ou, Hr, Vr in C.reactions_murs():
-                self.rp(d, fr, f"mur de {ou} : $H$ = {AF.effort(Hr, 2)} kN (horizontal{', $q_h$ et $Q$' if (C.res['charges'].get('Q') or 0) > 0 else ', du $q_h$'}) · "
+            for (ou, Hr, Vr), r in zip(C.reactions_murs(), C.res["reactions_murs"]):
+                de = "$q_h$ et $Q$" if r["de"] == "q_h et Q" else f"du ${r['de']}$"
+                self.rp(d, fr, f"mur de {ou} : $H$ = {AF.effort(Hr, 2)} kN (horizontal, {de}) · "
                                f"$V$ = {AF.effort(Vr, 2)} kN (vertical, du $q_v$)", indent=4)
             fr.down(2)
             return
@@ -837,7 +843,7 @@ class Note:
     def conclusion(self, d, x, w):
         S, C = self.S, self.C
         res = C.res
-        libelle, cle = STATUTS[res["statut"]]
+        libelle, cle = libelle_statut(res)
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         g = res.get("gouvernant")
         if res["statut"] == ET.REFUS or not g:
@@ -873,6 +879,9 @@ class Note:
                      "Le garde-corps ne porte pas les charges retenues en l'état : section, entraxe, hauteur ou ancrage à revoir (les tableaux de l'écran donnent le plus léger qui tient).")
             txt = (f"Taux maximal {_pct(res['taux_max'])} sur {RI.auto(g['libelle'])} ({RI.auto(crit)}" + (f", {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))}" if cas_g else "")
                    + f"), {MODES_PHRASE[C.meth['mode']]}. " + porte)
+            if res.get("a_verifier"):
+                # (la valeur et la norme de la charge non prise sont dites avec les charges, colonne 1)
+                txt += f" {ET.A_VERIFIER}{' ; '.join(x.split(' : ')[0] if x == CH.Q_NON_PRISE else RI.auto(x) for x in res['a_verifier'])}."
             if res.get("masse"):
                 txt += f" Masse indicative de l'acier : {_fmt(res['masse'], 0)} kg."
         lignes = RI.envelopper(txt, S.f_b, 6.6, self.ms(S.ink), w - 16)

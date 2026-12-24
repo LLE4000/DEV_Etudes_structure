@@ -93,7 +93,7 @@ Exemple de l'énoncé : entraxes saisis « 1200 900 » → trois montants, tribu
 - q_v (kN/m) sur la main courante, agissant AVEC q_h (côté sûr) ;
 - Q (kN) ponctuelle sur la lisse, en « somme » avec q_h ou en « max » (cas séparés) ;
 - remplissage : q_r (kN/m²) × entraxe sur un barreau ou une lisse intermédiaire, OU Q_r à
-  mi-portée — deux cas, le pire gouverne (la NBN B 03-004 fait agir Q_kh,2 seule).
+  mi-portée — deux cas, le pire gouverne (la NBN B 03-004 fait agir Q_k,h2 seule).
 
 Méthode ELS : charges de service. Eurocode : × γ_Q pour les résistances, service pour les flèches.
 
@@ -397,6 +397,7 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
 ## 9 · Sources
 
 EN 1991-1-1:2002 §6.4 et Tableau 6.12 (valeurs recommandées) ; NBN B 03-004 : garde-corps de
-bâtiments (Q_kh,2 = 0,5 kN sur le remplissage, cité par le CCTB wallon) ; EN 1993-1-1 §6.2,
+bâtiments (Q_k,h2 = 0,5 kN sur le remplissage, cité par le CCTB wallon ; Q_k,h1, ponctuelle en tête : 1 kN, 0,5 kN en
+logement, CSTC-Contact 2018/4) ; EN 1993-1-1 §6.2,
 §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.3 ; pratique du
 bureau (σ_adm 160, τ_adm 90, k = 100 kg/(mm·cm)) ; ancien `modules/garde_corps.py`.

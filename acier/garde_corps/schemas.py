@@ -449,14 +449,14 @@ def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
     if fx.get("type") == "laterale" and fx.get("soudure") and res.get("montant"):
         v = res["montant"]["verif"]
         g = float((res.get("limites") or {}).get("gamma") or 1.0)
-        cas = fx["soudure"].get("cas_charge") or "1"
+        cas = CH.cas_base(fx["soudure"].get("cas_charge") or "1")
         y_P = v["H"] + float(((res.get("fixation") or {}).get("platine") or {}).get("bp") or 150.0) / 2
         P1, Nv = v.get("P_h", 0.0), v.get("N_v", 0.0)
         if cas == "2":
             return CH.CAS_LIBELLES.get(cas, ""), Nv * g, 0.0, 0.0
         return CH.CAS_LIBELLES.get(cas, ""), (Nv if cas != "1" else 0.0) * g, -P1 * g, P1 * y_P * g
     g = float((res.get("limites") or {}).get("gamma") or 1.0)
-    cas = ((fx.get("soudure") or {}).get("cas_charge")) or "1"
+    cas = CH.cas_base(((fx.get("soudure") or {}).get("cas_charge")) or "1")
     if res["geometrie"].get("systeme") == "mur" and res.get("console"):
         v = res["console"]["verif"]
         Rv, Rh, Rh2, e = v["Rv"], v["Rh"], v["Rh2"], v["e"]
@@ -690,7 +690,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
         if i and ent:
             _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
     _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau"), res["methode"].get("comb")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     _nom(S, "T", X(Lt) / 2, ("Élévation développée" if n_tr > 1 else "Élévation") + (" · rampant" if pente else "") + (" · sans montant" if not montants else ""))
