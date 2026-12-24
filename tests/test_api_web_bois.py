@@ -271,7 +271,7 @@ def controle_resultat(mod, etat, cas):
     for h in r["hypotheses"]:
         if re.sub(r"\s+", "", texte(C.symb_math(h))) not in plat:
             f.append(f"{cas} : hypothèse absente « {h[:40]} »")
-    if "Non couvert par ce module" not in res or any(C.symb_math(x) not in res for x in r["non_couvert"]):
+    if "Non couvert" not in res or any(C.symb_math(x) not in res for x in r["non_couvert"]):
         f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit sous le résultat")
     # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos)
     pied = re.search(rf'<div class="pinfos"><div class="mass"><span>Masse · ({NOMBRE}) m de pièce</span><b>({NOMBRE}) kg · ({NOMBRE}) kg/m</b></div>'
@@ -432,9 +432,9 @@ chk("le cadre Données offre TOUS les champs de la poutre (29 chemins, section s
 # la saisie surfacique, les entretoises, la section sur mesure : leurs champs n'apparaissent que quand ils jouent
 d0 = r0["donnees"]
 d_surf = saisir(e0, "charges/mode", "surfacique")
-chk("kN/m : G et Q ; kN/m² : g_s, q_s et l'entraxe, avec les charges linéaires qu'ils donnent (0,600 et 0,800 kN/m)",
+chk("kN/m : G et Q ; kN/m² : g_s, q_s et l'entraxe, avec les charges linéaires qu'ils donnent (0,60 et 0,80 kN/m, comme au dessin)",
     'data-chemin="charges/G"' in d0 and 'data-chemin="charges/g"' not in d0 and 'data-chemin="charges/entraxe"' in d_surf["donnees"]
-    and 'data-chemin="charges/G"' not in d_surf["donnees"] and f"G = 0,600{C.NBSP}kN/m · Q = 0,800{C.NBSP}kN/m" in d_surf["donnees"])
+    and 'data-chemin="charges/G"' not in d_surf["donnees"] and f"G = 0,60{C.NBSP}kN/m · Q = 0,80{C.NBSP}kN/m" in d_surf["donnees"])
 d_ent = saisir(e0, "maintien/type", "entretoises")
 chk("l'entraxe des entretoises n'apparaît que pour ce maintien ; la rubrique dit alors l_ef, λ_rel,m et k_crit",
     'data-chemin="maintien/entraxe"' in d_ent["donnees"] and 'data-chemin="maintien/entraxe"' not in d0 and "λ<sub>rel,m</sub>" in d_ent["donnees"]
@@ -1053,7 +1053,7 @@ MUTATIONS = [
     ("le sélecteur écrit la masse d'une autre colonne (l'aire)", '"col": C.fr(c["masse"], 2)', '"col": C.fr(c["A"] / 100, 2)', lambda m: fautes_selecteur(m, e0, "massif")),
     ("l'étoile de la ligne de flexion annonce la section retenue",
      "    opt = MO.optimal(p)\n    leger = (", "    opt = next((c for c in MO.candidats_sections(p) if c[\"retenue\"]), None)\n    leger = (", lambda m: controle_resultat(m, e0, "neuve")),
-    ("la bande de l'en-tête écrit V_d à la place de M_d", 'bande = [("M", "d", ef["M_d"], "kN·m")', 'bande = [("M", "d", ef["V_d"] * 2, "kN·m")', lambda m: fautes_entete(m, e0, "neuve")),
+    ("la bande de l'en-tête écrit V_d à la place de M_d", 'bande = [("M", "d", ef["M_d"], "kN·m", 2)', 'bande = [("M", "d", ef["V_d"] * 2, "kN·m", 2)', lambda m: fautes_entete(m, e0, "neuve")),
     ("la fin du résultat écrit la masse au mètre à la place de la masse de la pièce", "f'{C.qte(r[\"masse\"], \"kg\", 1)} ·", "f'{C.qte(r[\"masse_lineique\"], \"kg\", 1)} ·",
      lambda m: controle_resultat(m, e0, "neuve")),
     ("les avertissements du moteur ne sont plus rendus", 'messages = "".join(C.message(_message(a)) for a in r["avertissements"])', 'messages = ""',
