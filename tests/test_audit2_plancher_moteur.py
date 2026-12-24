@@ -883,8 +883,9 @@ essai("BOIS-22 · la filière proposée tient avec son poids : le taux annoncé 
 
 def b22_relation():
     """Les relations : à répartiteur égal, une masse plus grande ne baisse jamais aucun effort, et le plus grand taux monte ; le poids entier
-    arrive aux appuis, Σ (V_A + V_B) croît de γG·masse·g — γG = 1 en valeurs admissibles de service. Hourdis clavetés, avec parts C.1,
-    posés, dalle et prédalle ; tôle, filière en travers, filière dans le sens porteur."""
+    arrive aux appuis, Σ (V_A + V_B) croît de γG·masse·g — γG = 1 en valeurs admissibles de service ; le moment retenu d'un hourdis est le
+    plus grand de M(x) = w·x·(L − x)/2 + Σ F·min(x, a)·(L − max(x, a))/L, refait tous les 5 mm (à w·0,0025²/2 près). Hourdis clavetés,
+    avec parts C.1, posés, dalle et prédalle ; tôle, filière en travers, filière dans le sens porteur."""
     from beton.hourdis import catalogue as K
     h = dict(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0)
     planchers = {"clavetés": (M.Hourdis(**h), 1.35), "service": (M.Hourdis(**{**h, "nature": M.SERVICE}), 1.0), "parts": (M.Hourdis(parts_annexe_C={0: 0.5, 1: 0.25}, **h), 1.35),
@@ -913,11 +914,18 @@ def b22_relation():
                     G = sum(g["G"] for g in r["poids"])
                 if not pres(G, m * 9.81e-3, 1e-9):
                     ecarts.append((nom, sorte, "équilibre", m, G))
+                if pl.type == M.HOURDIS:
+                    x = max(r["elements"], key=lambda e: e["M_max"])
+                    F = [(a, x["gamma_Q"] * P) for a, P, _ in x["charges"]] + [(a, gG * g) for a, g, _ in x.get("poids", [])]
+                    w = gG * x["w_g"] + x["gamma_Q"] * x["w_q"]
+                    vrai = max(w * s * (7.2 - s) / 2 + sum(P * min(s, a) * (7.2 - max(s, a)) / 7.2 for a, P in F) for s in (k * 0.005 for k in range(1441)))
+                    if not 0.0 <= x["M_max"] - vrai + 1e-9 <= 1e-4:
+                        ecarts.append((nom, sorte, "maximum", m, x["M_max"], vrai))
     return not ecarts, ecarts[:4]
 
 
-essai("BOIS-22 · relations : une masse plus grande ne baisse jamais un effort ; tout le poids arrive aux appuis, γG à l'ELU et 1 en service "
-      "(six planchers × tôle, filière en travers, filière dans le sens porteur)", b22_relation)
+essai("BOIS-22 · relations : une masse plus grande ne baisse jamais un effort ; tout le poids arrive aux appuis, γG à l'ELU et 1 en service ; "
+      "le moment retenu est le plus grand, tous les 5 mm (six planchers × tôle, filière en travers, filière dans le sens porteur)", b22_relation)
 
 
 def b22_dalle():
