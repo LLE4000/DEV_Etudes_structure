@@ -318,6 +318,9 @@ def compute(u0=None, materiau=None):
         dict(id="NEd", c=NEd > 0, b=0,
              m="NEd de traction : boulons, platine (tronçon en T), âme portée et cordons sont vérifiés ; la flexion TRANSVERSALE de l'âme porteuse sous la traction des boulons ne l'est PAS (à justifier séparément).",
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
+        dict(id="N_comp", c=u.N_Ed < 0, b=0,
+             m="NEd de compression : transmise par contact, non vérifiée.",
+             f=["N_Ed"], d=[], e=[], w="NEd = " + ES.saisie(u.N_Ed) + " kN."),
         dict(id="V_inv", c=R.V_inverse, b=0,
              m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
              f=["V_Ed"], d=[], e=[], w=""),
@@ -610,6 +613,7 @@ def compute(u0=None, materiau=None):
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
         SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+        SCI.donnee((u.N_Ed < 0) and "compression NEd transmise par contact, non vérifiée"),
         *TR.raisons(R, SCI.donnee),
     ])
     return R

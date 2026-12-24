@@ -53,6 +53,7 @@ TITRES_ALERTES = {
     "a_rec": "Gorge sous le détail éprouvé : articulation à justifier",
     "V_inv": "VEd négatif : calculé en valeur absolue, chemin de l'effort à justifier",
     "blf_off": "Assemblage long (Lj > 15·d) : βLf non appliqué (option)",
+    "N_comp": "Compression NEd transmise par contact, non vérifiée",
     "NEd": "NEd de traction : flexion transversale de l'âme porteuse non vérifiée",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
 }
