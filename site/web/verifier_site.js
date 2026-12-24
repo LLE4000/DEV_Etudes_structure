@@ -5328,7 +5328,10 @@ const principal = async () => {
           const LIGNES_AME = {
             ponctuelle: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`), new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`)],
             raidisseur: [/^Charge à 3,00 m.*2 plats 70 × 8 mm/],
-            continue: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`), new RegExp(`^Appui D.*décision impossible : ${AME_NEUVE_MANQUE}`),
+            // (24/12/2026, le harnais SUIT : la charge d'exploitation se pose travée par travée, les appuis portent plus — A et D 218 → 267 %, il y faut aussi
+            // c ; B et C 94 → 101 %, leur décision attend s_s)
+            continue: [/^Appui A.*décision impossible : s[_\s]?s et c à saisir/, new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`),
+              new RegExp(`^Appui C.*décision impossible : ${AME_NEUVE_MANQUE}`), /^Appui D.*décision impossible : s[_\s]?s et c à saisir/,
               new RegExp(`^Charge à 9,00 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             efforts: null, niveaux: null, prs: null,
             // (NA8) la barre à débord : l'appui A seul (l'appui B tient à la borne) ; la continue 6 + 3 m : l'appui B, la charge de 120 kN, l'appui C
