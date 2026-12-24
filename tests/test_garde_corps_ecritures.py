@@ -86,8 +86,9 @@ chk("pente 30,5° : « rampant, pente 30.5° » (en-têtes, données, note) et �
     "rampant, pente 30,5°" in t and "30.5" not in t and "pente 31°" not in t)
 e = etat(("remplissage/entraxe", "110,125"))
 ec, nt = ecran(e), note(e)
+# (lot DH, étape 5, E2 — le harnais SUIT : l'indice d'un symbole de dessin est composé, « e_b » se lit « e b », « q_h » « q h »)
 chk("e_b = 110,125 : la cote « e_b 110,1 » (élévation) et « e = 110.125 mm » (bandeau, conclusion) → « 110,125 »",
-    "e_b 110,125" in ec["vues"] and not re.search(r"110,1(?!25)", " ".join(list(ec.values()) + nt)) and "110.125" not in " ".join(nt)
+    "e b 110,125" in ec["vues"] and not re.search(r"110,1(?!25)", " ".join(list(ec.values()) + nt)) and "110.125" not in " ".join(nt)
     and "e = 110,125 mm" in nt[0])
 e = etat(("fixation/soudure/a", "4,125"))
 ec, nt = ecran(e), note(e)
@@ -128,11 +129,11 @@ e = etat(("type", "lisses"), ("geometrie/forme", "L"), ("charges/categorie", "C1
 ec, nt = ecran(e), note(e)
 t = " ".join(list(ec.values()) + nt)
 chk("Q_r = q_r = q_v = 0,625 : « Q_r = 0,63 kN » (dessins), « 0,62 kN » (tableau des charges), « 0,63 » (substitutions) → "
-    "« 0,625 »", "Q_r = 0,625 kN" in ec["vues"] and "q_v = 0,625 kN/m" in ec["vues"] and "0,625 kN/m²" in nt[0]
+    "« 0,625 »", "Q r = 0,625 kN" in ec["vues"] and "q v = 0,625 kN/m" in ec["vues"] and "0,625 kN/m²" in nt[0]
     and not re.search(r"0,6[23](?!\d)", t), re.findall(r".{30}0,6[23](?!\d).{10}", t)[:3])
 e = etat(("charges/categorie", "perso"), ("charges/qh", "0,905"))
 t = tout(e)
-chk("q_h = 0,905 : « q_h = 0,91 kN/m » (dessins, substitutions) → « 0,905 »", "q_h = 0,905 kN/m" in t and "0,91" not in t)
+chk("q_h = 0,905 : « q_h = 0,91 kN/m » (dessins, substitutions) → « 0,905 »", "q h = 0,905 kN/m" in t and "0,91" not in t)
 
 # ================================================================
 print("\n=== 2. Reliquat 18 · les longueurs saisies en mm, écrites en m par la règle des mètres ===")

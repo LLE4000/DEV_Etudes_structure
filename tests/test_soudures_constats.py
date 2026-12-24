@@ -48,6 +48,18 @@ from api_web import soudures as S  # noqa: E402
 
 OK, KO = [], []
 
+# (lot DH, étape 5, E2 — le harnais SUIT) le kit de dessin compose l'indice d'un symbole (« V_y » : le y plus petit et abaissé, comme
+# dans les formules) : cette suite lit les légendes À PLAT, « V_y = −50,0 kN »
+_svg_compose = SC.svg
+
+
+def _a_plat(*a, **k):
+    svg = re.sub(r'<tspan dy="[\d.]+" font-size="[\d.]+">([^<]*)</tspan>', r"_\1", _svg_compose(*a, **k))
+    return re.sub(r'<tspan dy="-[\d.]+">([^<]*)</tspan>', r"\1", svg)
+
+
+SC.svg = _a_plat
+
 
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))

@@ -60,7 +60,7 @@ APPELS = {
     "acier/assemblages/poutre_poutre/plat_ame/note.py": 9,
     "acier/corniere/note.py": 11,
     "acier/corniere/note_a3_textes.py": 4,
-    "acier/garde_corps/note.py": 9,
+    "acier/garde_corps/note.py": 8,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
     "acier/note_a3/cartouche.py": 2,
     "acier/note_a3/feuille.py": 1,
     "acier/note_a3/recapitulatif.py": 2,
