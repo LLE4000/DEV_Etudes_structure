@@ -366,7 +366,7 @@ const outilsDePage = (NOMS_TAPES) => {
       faute(txt, quoi, trop);
     }
     // ---- 6 bis. une pastille, une icône avalée par les points de suspension d'un nom : dès que la ligne déborde, elle disparaît ENTIÈRE, même
-    //  si elle-même tenait dans la boîte (« Louis Lejeune … » cachait « vous » et l'écusson de l'administrateur)
+    //  si elle-même tenait dans la boîte (« Luc Lemoine … » cachait « vous » et l'écusson de l'administrateur)
     for (const e of R0.querySelectorAll('*')) {
       if (e.scrollWidth <= e.clientWidth || e.closest('svg') || cs(e).textOverflow !== 'ellipsis' || cs(e).overflowX === 'visible' || /flex|grid/.test(cs(e).display) || !vu(e)) continue;
       const fin = br(e).left + e.clientLeft + e.clientWidth - large('…', cs(e));
@@ -638,14 +638,14 @@ function etats(cle, tout, part = Number(process.env.BOITES_PART) || 0.85) {
 }
 
 // ce que le bureau montre quand il est rempli : une note par module, des noms longs, trois membres (noms inventés)
-const NOMS_BUREAU = [CHANTIER, DOSSIER, 'Réalex', 'Charpente', 'Louis Lejeune', 'Marie Dubois', 'Paul Membre', 'louis@bureau.example', 'marie@bureau.example'];
+const NOMS_BUREAU = [CHANTIER, DOSSIER, 'Réalex', 'Charpente', 'Luc Lemoine', 'Marie Dubois', 'Paul Membre', 'luc@bureau.example', 'marie@bureau.example'];
 const semerBureau = ([modules, chantier, dossier]) => {
-  const t = Date.now(), notes = {}, qui = (x) => ({ id: x, ini: x === 'm1' ? 'LLE' : 'MDU', nom: x === 'm1' ? 'Louis Lejeune' : 'Marie Dubois', couleur: x === 'm1' ? 0 : 3 });
+  const t = Date.now(), notes = {}, qui = (x) => ({ id: x, ini: x === 'm1' ? 'LLE' : 'MDU', nom: x === 'm1' ? 'Luc Lemoine' : 'Marie Dubois', couleur: x === 'm1' ? 0 : 3 });
   modules.forEach((m, i) => { const id = `n${i}`, long = i % 4 !== 3; notes[id] = { id, module: m, nom: i % 3 ? `Note ${i + 1}` : `Note ${i + 1}, un nom assez long pour devoir finir par des points`, chantier: long ? (i % 2 ? 'Réalex' : chantier) : '', dossier: long ? (i % 2 ? 'Charpente' : dossier) : '',
     indice: i % 3 ? 'A' : '', cree: t - i * 36e5, modifie: t - i * 36e5, etat: null, resume: { taux: 63.7 + 7 * i, niveau: i % 5 === 4 ? 'r' : 'ok' }, vignette: '<svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="22" width="88" height="16" fill="none" stroke="#7a8699"/></svg>', auteur: qui(i % 2 ? 'm1' : 'm2'), par: qui(i % 2 ? 'm2' : 'm1') }; });
   localStorage.setItem('stab.notes.v1', JSON.stringify(notes));
   localStorage.setItem('stab.equipe.v1', JSON.stringify({ moi: 'm1', membres: {
-    m1: { id: 'm1', nom: 'Louis Lejeune', email: 'louis@bureau.example', initiales: 'LLE', couleur: 0, cree: t - 9e8, role: 'admin' },
+    m1: { id: 'm1', nom: 'Luc Lemoine', email: 'luc@bureau.example', initiales: 'LLE', couleur: 0, cree: t - 9e8, role: 'admin' },
     m2: { id: 'm2', nom: 'Marie Dubois', email: 'marie@bureau.example', initiales: 'MDU', couleur: 3, cree: t - 8e8, role: 'membre' },
     m3: { id: 'm3', nom: 'Paul Membre', email: '', initiales: 'PME', couleur: 4, cree: t - 7e8, role: 'membre' } } }));
 };
