@@ -19,7 +19,7 @@ from api_web import commun as C
 BIBLIOTHEQUE = "autres"
 TITRE = "Bibliothèque Autres"
 PAGE = "bibliotheque-autres"
-VERSION = "2026-12-01"
+VERSION = "2026-12-24"       # (24/12/2026 : plaques, poutres et sections corrigées — docs/site/BIBLIOTHEQUE_AUTRES.md § 12 à § 15)
 # (clé, titre du menu, sous-titre du menu, icône)
 RUBRIQUES = (
     ("poutres", "Poutres", "Formulaire de RDM", "rdm-poutre"),
