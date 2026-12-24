@@ -767,3 +767,12 @@ longueur écrite est la longueur déposée, « Personnaliser » ne change ni le 
 **La règle commune** (section CLASSE du test) : 93 natures de cas — tuiles, un ou deux plats, torseur en G, tubes et leurs poses,
 gabarits, leurs jonctions et leurs tronçons —, avant et après « Personnaliser » : les charges montrées doublées doublent le taux, le torseur du
 calcul est celui que l'écran montre, « Personnaliser » garde le taux (10⁻⁹), le statut et les réserves.
+
+**Mutations** (24/12/2026, dans une copie détachée) : 33 jouées, une correction ôtée à chaque fois, `tests/test_soudures_gestes.py`
+rougit 33 fois — le partage caché gardé, la note d'avant non relue, la charge du groupe sur un plat (SOUD-19, 09) ; βLw de la plus grande
+gorge, L_j du plus court, L_j qui suit la passe, la question tue (un « non » gardé, un gabarit), βLw tu dans la carte (05, 16, 20) ; la règle des
+pénétrations ôtée, deux faces comptées deux fois, p > t (02) ; t_B sans effet, l'âme entraînée, les faces immobiles, une gorge sur une pleine
+pénétration, la note d'avant muette (06) ; des arcs sur un tube carré dans le moteur, dans une note d'avant, à l'écran, au changement de profilé
+(03) ; l'ancien balayage, un arc plus long que le tour, une longueur non récrite (15) ; la réserve lue sur la tuile, les coins pris pour des arcs
+(18, 04) ; la semelle d'un C5 en morceaux ; la charge d'exemple gardée, rouverte, montrée, étoilée, dessinée, un calcul impossible résumé
+« Charge à poser » (CROI-07).
