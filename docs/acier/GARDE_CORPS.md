@@ -265,7 +265,7 @@ basse coupées avec leur contour du catalogue hachuré, q_h, q_v, Q_r, H, h_bas,
 EN PLAN (droit / L / U, main courante en bande, montants orientés, charges perpendiculaires,
 L₁ L₂ L₃, repère A-A) ; PLATINE EN PLAN (section du montant avec sa bande de cordon, trous des
 chevilles et leurs axes, e_x, e_y, b_p, l_p, chaînes des bords) ; COUPE SUR LA FIXATION (montant
-et platine coupés, cordons à a·√2, chevilles dans le béton ou boulons dans l'acier, bras m et
+et platine coupés, la soudure choisie — un cordon d'angle à a·√2, ou la pénétration dans la paroi —, chevilles dans le béton ou boulons dans l'acier, bras m et
 z, V N M du cas gouvernant) ; SECTION (contour, axes y et z, h × b ou Ø, t). Au mur : les mêmes
 vues avec la console et la platine verticale.
 
@@ -407,6 +407,8 @@ l'échelle de l'élévation.
   main de chaque constat, puis les relations balayées (écarter les ancrages, en ajouter, épaissir la platine) ;
 - `tests/test_garde_corps_moteur.py` (110) : types, charges nommées et cas, géométrie (entraxes
   saisis, angles, mur, sans montant, pente), mécanique (console, poutre sur deux appuis et
+- `tests/test_garde_corps_soudure.py` (relecture du 24/12/2026, § 14) : la soudure du montant telle que l'écran, la note et les
+  dessins la montrent — refus nommé, un seul mot, le plus léger qui tient, les étiquettes ;
   continue, limites), bibliothèque, vérification complète sous chaque cas, fixation sur la dalle
   et latérale (couple z = e_x, arrachement, torsion d'un angle, refus par paires, H + d_h), la
   catégorie industrielle, candidats par rôle, JSON version 3, les limites dérivées de la nuance et
@@ -794,3 +796,18 @@ Avant, la partielle et la pleine de ces sections étaient un cordon d'angle de g
 les tubes du catalogue ne changent pas (sauf le refus des tronçons sur une pénétration qui traverse, SOUDURES.md § 16).
 Preuves : `tests/test_audit_soudures_gabarits.py`, section SOUD-08 — toutes les sections pleines du stock, p de 3 mm à t, le
 taux refait à la main à 10⁻⁵ près.
+
+**Relecture du 24/12/2026** — ce que l'écran, la note et les dessins disent de cette soudure (`tests/test_garde_corps_soudure.py`).
+- **p plus grand que la paroi en latérale** : une panne (« IndexError ») à l'écran, dans la note et en rouvrant le fichier → le refus
+  nommé, « pénétration p = 4 mm plus grande que l'épaisseur t = 3 mm ». Quatre fixations, trois jonctions, parois de 2 à 8 mm : plus
+  aucune exception.
+- **Un seul mot pour un état** (`api_web.garde_corps._pas_mieux`) : la pastille de la note, son résumé et la grande pastille du taux
+  prennent le même niveau, jamais meilleur que l'état du moteur ; « non conforme » l'emporte sur « à vérifier ». Avant, une note de
+  deux garde-corps disait « Conforme » dans sa pastille et « À vérifier » dans son résumé.
+- **« Le plus léger qui tient »** ne propose, pour un montant ou une console soudés, que ce que la soudure accepte sans réserve
+  (`fixation.soudable` : paroi ≥ 2,5 mm, 4 mm pour une section pleine, et p ≤ t) ; la note n'imprime rien d'autre que ces sections et
+  celle retenue. Neuf : RHS 50×30×2 (91 %, « pièces minces » aussitôt posé) → la première qui se soude.
+- **Les dessins montrent la soudure choisie** (`schemas._soudure`) : le triangle d'un cordon d'angle et « a 4 » ; pour une pénétration,
+  le métal dans la paroi, sans triangle, et « s 3 » (p, ou p + a_r et le triangle de son renfort) ; en pleine pénétration, aucune cote.
+  Avant, la platine latérale montrait « a 4 » et deux cordons d'angle quelle que soit la saisie, et un plat de 60 en pleine
+  pénétration « s 36 ».

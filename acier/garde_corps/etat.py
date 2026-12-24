@@ -858,8 +858,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
             out["messages"].append(msg)
     # (second audit du 23/12/2026, SOUD-11) ce que la soudure laisse à vérifier : l'état du garde-corps le dit aussi (plus bas)
     for x in fx.get("a_verifier", []):
-        out.setdefault("a_verifier", []).append(x)
-        out["messages"].append("À vérifier — " + x)
+        out["a_verifier"].append(x)
+        out["messages"].append(A_VERIFIER + x)
     out["elements"] = [{"cle": k, "libelle": lib, "taux": t, "critere": c, "statut": ME.statut(t), "detail": d} for k, lib, t, c, d in elements
                        if t is not None]
     if not out["elements"]:
@@ -1190,22 +1190,26 @@ def candidats(cas: Dict, role: str = "montant", groupes: Optional[List[str]] = N
               dim_max: Optional[float] = 150.0) -> List[Dict]:
     """Chaque section standard des groupes demandés, vérifiée dans le rôle (montant gouvernant,
     main courante, barreaux, lisses intermédiaires, console) : [{section, taux, critere, statut,
-    taux_sigma, taux_tau, taux_fleche, masse}], par masse croissante. ``plus_leger`` en tire le
-    premier qui tient."""
+    taux_sigma, taux_tau, taux_fleche, masse, soudable}], par masse croissante. ``plus_leger`` en tire le
+    premier qui tient. ``soudable`` : faux pour un montant ou une console que sa soudure n'accepte pas (``FX.soudable``)."""
     cas = normaliser_cas(cas)
     res = verifier(cas)
     if not res.get("lisse") or (not res.get("geometrie", {}).get("montants") and role != "lisse" and role not in ("barreau", "lisse_inter")):
         return []
     out = []
     for sec in BI.catalogue(groupes, masse_max, dim_max):
+    fx = cas["fixation"]
+    soude = role in ("montant", "console") and fx.get("type") != "scellee"
         v = _verifier_role(sec, role, cas, res)
         out.append({"section": sec, "taux": v["taux_max"], "critere": v["critere"], "statut": v["statut"], "taux_sigma": v["taux"]["sigma"],
-                    "taux_tau": v["taux"]["tau"], "taux_eq": v["taux"]["sigma_eq"], "taux_fleche": v["taux"]["fleche"], "masse": sec["masse"]})
+                    "taux_tau": v["taux"]["tau"], "taux_eq": v["taux"]["sigma_eq"], "taux_fleche": v["taux"]["fleche"], "masse": sec["masse"],
+                    "soudable": not soude or FX.soudable(sec, fx["soudure"], role == "montant" and fx.get("type") == FX.LATERALE)})
     return out
 
 
 def plus_leger(cands: List[Dict], marge: float = 1.0) -> Optional[Dict]:
     for c in cands:
-        if c["taux"] <= marge:
+        if c["taux"] <= marge and c["soudable"]:
+    """La première section (les candidats vont par masse croissante) qui tient, et que sa soudure accepte sans réserve."""
             return c
     return None

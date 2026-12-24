@@ -302,9 +302,10 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
 
 def _pas_mieux(niv: str, statut: Optional[str]) -> str:
     """Le niveau d'un taux, jamais meilleur que l'ÉTAT que le moteur rend (24/12/2026, SOUD-11) : « attention » pour une pièce soudée hors du
-    domaine de la norme, « non conforme » pour une règle de la soudure violée à faible taux."""
+    domaine de la norme, « non conforme » pour une règle de la soudure violée à faible taux — il l'emporte aussi sur « à vérifier ». Le
+    résumé de la note, sa pastille, la grande pastille du taux et le bloc de la fixation y passent : un seul mot partout."""
     plancher = {ET.ATTENTION: "f", ET.NOK: "r"}.get(statut, "p")
-    return max(niv, plancher, key="pfr".index) if niv in ("p", "f", "r") else niv
+    return max(niv, plancher, key="pfvr".index) if niv in ("p", "f", "v", "r") else niv
 
 
 def elements(etat: Dict, resultats: Optional[List[Dict]] = None) -> str:
@@ -744,7 +745,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         niv = "x"
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.symb_math((res.get("messages") or ["données manquantes"])[0])}</div></div>'
     else:
-        niv = _niveau(res, res["taux_max"])
+        niv = _pas_mieux(_niveau(res, res["taux_max"]), stat)
         el_g = next((e for e in res["elements"] if e["cle"] == g["cle"]), {})
         cal_g = CALCULS.get(g["cle"], "")
         ouvre = f' data-calcul="{cal_g}" title="Voir le calcul"' if cal_g and (blocs.get(cal_g) or {}).get("groupes") else ""
@@ -800,7 +801,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
-    nivs = [_niveau(r, t) if (t := _taux(r)) is not None else "x" for r in resultats]
+    nivs = [_pas_mieux(_niveau(r, t), r["statut"]) if (t := _taux(r)) is not None else "x" for r in resultats]
     statut = C.statut(next((n_ for n_ in ("x", "r", "v", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, res, resultats), "elements": elements(etat, resultats)}

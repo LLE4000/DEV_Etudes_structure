@@ -1051,11 +1051,12 @@ class Methode:
             peindre_scene(d, dv, fr.x + fr.w * 0.3, fr.y, fr.w * 0.4, h)
         sec_cur = C.res.get("section_montant") or {}
         groupe = BI.groupe_de(sec_cur) if sec_cur else "creux"
-        cands = ET.candidats(C.cas, role, [groupe], 15.0)
+        cur = sec_cur.get("nom")
+        # (relecture du 24/12/2026) la section retenue, et celles que sa soudure accepte : la note n'en propose pas d'autre
+        cands = [c for c in ET.candidats(C.cas, role, [groupe], 15.0) if c["soudable"] or c["section"]["nom"] == cur]
         if not cands:
             return
         best = ET.plus_leger(cands)
-        cur = sec_cur.get("nom")
         montres = [c for c in cands if c["taux"] <= 1.6][:9]
         if best and best not in montres:
             montres.append(best)

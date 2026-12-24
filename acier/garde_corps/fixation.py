@@ -261,6 +261,21 @@ def largeur_contact(sec: Dict) -> float:
     return float(sec.get("b") or sec.get("d") or 0.0)
 
 
+def soudable(sec: Dict, soud: Dict, laterale: bool = False) -> bool:
+    """La soudure choisie accepte la section d'un montant ou d'une console, sans réserve : sa paroi est dans le domaine de la norme
+    (§4.1(1), ``SCT.pieces_minces``) et la pénétration tient dans l'épaisseur (les refus de ``_jonction_libre``, ceux des gabarits
+    aussi). Lu par « le plus léger qui tient » (relecture du 24/12/2026 : l'étoile et la note proposaient RHS 50×30×2, que la
+    vérification mettait aussitôt « à vérifier », ou refusait sous p = 3 mm)."""
+    t, plein = BI.epaisseur(sec)[0], not BI.est_creux(sec)
+    if t < (SCT.T_MIN if plein else SCT.T_MIN_CREUX) - 1e-9:
+        return False
+    try:
+        _jonction_libre("", soud, largeur_contact(sec) if plein and laterale else t, plein)
+    except ValueError:
+        return False
+    return True
+
+
 def verifier_soudure(cas: Dict) -> Dict:
     """Le résultat du moteur des soudures, et son résumé (taux, statut, cordon gouvernant). ``reserves`` : les textes des
     contrôles de la soudure qui ne sont pas « ok » (hors résistance, que le taux dit) — une disposition à vérifier, une
