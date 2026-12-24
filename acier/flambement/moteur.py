@@ -1,10 +1,16 @@
 # -*- coding: utf-8 -*-
-"""La vérification d'une barre comprimée au flambement par flexion (EN 1993-1-1 §6.3.1) et la résistance de sa
-section (§6.2.4), et la liste des profilés candidats (le sélecteur, trié par masse, le plus léger qui tient).
+"""La vérification d'une barre comprimée au flambement par flexion (EN 1993-1-1 §6.3.1), au flambement par torsion d'un I
+ou d'un H (§6.3.1.4) et la résistance de sa section (§6.2.4), et la liste des profilés candidats (le sélecteur, trié par
+masse, le plus léger qui tient).
 
     N_cr = π²·E·I / L_cr²        λ̄ = √(A·f_y / N_cr)          (A_eff en classe 4)
     φ = 0,5·[1 + α·(λ̄ − 0,2) + λ̄²]     χ = 1 / (φ + √(φ² − λ̄²)) ≤ 1
     N_b,Rd = χ·A·f_y / γ_M1       N_c,Rd = A·f_y / γ_M0       η = N_Ed / N_Rd
+    torsion : N_cr,T = (G·I_t + π²·E·I_w / L_T²) / i₀²,  i₀² = i_y² + i_z² ; courbe de l'axe z
+
+La TORSION (24/12/2026) est le calcul du choix de profilé, APPELÉ (``acier/barre/ec3_flambement``), pas recopié : avec
+l'aire et la f_y de ce module, L_T de ``entree.longueur_torsion``. Avant, un I ou un H tenu sur l'axe faible était dit
+« Conforme » sans elle (IPE A 300 S235, 849 kN, 8 m, trois maintiens : 94 % au lieu de 150 %).
 
 Unités du calcul : N, mm (comme ec3_buckling_chi) ; rendues en kN, m, cm, cm², cm⁴ pour l'écran. Le moteur CALCULE et
 NOMME (la règle du Tableau 6.2 retenue, la classe, les parois réduites) ; l'écran compose et formate.
@@ -13,6 +19,10 @@ from typing import Dict, List, Optional, Sequence
 
 from acier import formats as AF
 from acier import materiaux as MA
+from acier.barre import ec3_flambement as BF
+from acier.barre import parametres as PA
+from acier.barre import section as SB
+from acier.barre.resultat import Journal
 
 from . import entree as EN
 from . import normes as NO
@@ -96,6 +106,24 @@ def _axe(cle: str, ax_sec: Dict, ax_in: Dict, L: float, A_calc: float, fy: float
             "Ncr_N": Ncr, "NbRd_N": NbRd}
 
 
+def _torsion(p: Dict, b: Dict, sec: Dict, axes: Dict) -> Dict:
+    """Le flambement par TORSION d'un I ou d'un H à deux axes de symétrie (§6.3.1.4), sous la forme d'un axe (``_axe``) : le
+    calcul du choix de profilé (``acier/barre/ec3_flambement.ajouter``), avec l'aire, la f_y et les longueurs de CE module ;
+    ``Lcr`` est L_T. Il refait aussi les axes y et z : tests/test_flambement_moteur.py les lie, au bit près."""
+    LT = EN.longueur_torsion(b)
+    G, gM1 = PA.valeur("G"), b["gamma_M1"]
+    s = SB.du_catalogue(p["nom"])
+    J = Journal("ec3", "EN 1993-1-1")
+    J.G.update({"couvert": True, "A_N": sec["A_eff"], "fy": sec["fy"]})
+    longueurs = {a: {"L": axes[a]["Lcr"] * 1e3, "u": 1.0, "Lcr": axes[a]["Lcr"] * 1e3, "courbe": None} for a in ("y", "z")}
+    BF.ajouter(J, {"section": s, "nuance": b["nuance"], "NEd": b["N"] * 1e3, "axes": longueurs, "torsion": {"Lcr": LT * 1e3},
+                   "parametres": {"E": NO.E_ACIER, "G": G, "gamma_M1": gM1}})
+    T = J.G["flambement"]["T"]
+    return {"cle": "T", "nom": "torsion", "Lcr": LT, "G": G, "It": p["It"], "Iw": p["Iw"], "iy": p["iy"], "iz": p["iz"], "i0": T["i0"],
+            "Ncr": T["N_cr"] / 1e3, "lambdabar": T["lambda_bar"], "courbe": T["courbe"], "alpha": NO.ALPHA[T["courbe"]], "phi": T["Phi"],
+            "chi": T["chi"], "NbRd": T["N_b_Rd"] / 1e3, "taux": b["N"] * 1e3 / T["N_b_Rd"]}
+
+
 def verifier(barre: Dict) -> Dict:
     """La barre vérifiée ; ``statut`` IMPOSSIBLE (et ``motif``) quand la norme ne couvre pas le profilé."""
     b = EN.normaliser(barre)
@@ -121,14 +149,17 @@ def verifier(barre: Dict) -> Dict:
     verifs = [{"cle": "y", "nom": f"Flambement autour de {axes['y']['nom']}", "taux": axes["y"]["taux"], "valeur": b["N"], "limite": axes["y"]["NbRd"]},
               {"cle": "z", "nom": f"Flambement autour de {axes['z']['nom']}", "taux": axes["z"]["taux"], "valeur": b["N"], "limite": axes["z"]["NbRd"]},
               {"cle": "section", "nom": "Résistance de la section", "taux": t_sec, "valeur": b["N"], "limite": NcRd}]
-    # la gouvernante : la plus petite RÉSISTANCE (les trois taux valent N_Ed / limite, le même N_Ed), la section à égalité
+    torsion = _torsion(p, b, sec, axes) if fab == "lamine_I" else None
+    if torsion:
+        verifs.insert(2, {"cle": "T", "nom": "Flambement par torsion", "taux": torsion["taux"], "valeur": b["N"], "limite": torsion["NbRd"]})
+    # la gouvernante : la plus petite RÉSISTANCE (tous les taux valent N_Ed / limite, le même N_Ed), la section à égalité
     # (audit du 28/11/2026, FC-01). Avant : le plus grand taux, et à égalité la première de la liste — à N_Ed = 0, le
     # verdict nommait y-y et sa résistance (1 110,6 kN pour la HEA 200 de 4 m) quand la barre ne résiste qu'à 794,0 kN
     # autour de z-z ; une barre très courte (χ = 1) nommait y-y au lieu de la résistance de la section.
     gov = min(verifs, key=lambda v: (v["limite"], v["cle"] != "section"))
     taux_max = max(v["taux"] for v in verifs)
     sec.update({"NcRd": NcRd})
-    out.update({"statut": OK if taux_max <= 1.0 else NOK, "motif": "", "section": sec, "axes": axes, "verifications": verifs,
+    out.update({"statut": OK if taux_max <= 1.0 else NOK, "motif": "", "section": sec, "axes": axes, "torsion": torsion, "verifications": verifs,
                 "taux_max": taux_max, "gouvernant": gov["cle"], "courbes": {"y": cy, "z": cz, "regle": regle}})
     av = out["avertissements"]
     reduite = sec["classe"] == 4 and sec["A_eff"] < sec["A"]
