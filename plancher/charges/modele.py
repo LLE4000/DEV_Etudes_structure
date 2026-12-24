@@ -176,6 +176,7 @@ class Hourdis(Plancher):
     chape: Optional[Chape] = None
     parts_annexe_C: Optional[Dict[int, float]] = None
     source: str = ""
+    ames: Optional[Dict[str, float]] = None   # m, à l'axe neutre : b, b_w (âme extrême), somme (None : inconnues) — torsion
 
     @property
     def type(self):

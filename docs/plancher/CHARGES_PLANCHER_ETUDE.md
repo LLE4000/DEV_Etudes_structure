@@ -228,7 +228,10 @@ membrure (si donnée fabricant) sinon exigence de répartiteur ;
 fissuration (si *M*cr). **Impossible sans donnée fabricant** : le joint
 longitudinal (l'EN 1168 fixe une contrainte de cisaillement admissible
 dans le joint, **[à transcrire]**, V1.1), la torsion d'un élément de rive
-chargé excentré, les éléments découpés ou à réservations.
+chargé excentré, les éléments découpés ou à réservations. *Révision du
+24/12/2026 (second audit) : la torsion d'un hourdis posé est calculée quand
+son type est au catalogue (ses âmes sont lues sur la coupe) ; sinon elle est
+« non vérifiée » et le cas « À vérifier ».*
 
 ### 3.2 Dalle en béton armé coulée en place, unidirectionnelle
 

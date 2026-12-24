@@ -393,7 +393,7 @@ class Note:
         if nv:
             y -= 10
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
-            objets = [("zone fissurée " if v["famille"] == "zone_fissuree" else "") + ME.a_la_francaise(v["objet"])
+            objets = [{"zone_fissuree": "zone fissurée ", "torsion": "torsion "}.get(v["famille"], "") + ME.a_la_francaise(v["objet"])
                       + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
             d.t(M + 9, y, d.fit(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — "
                                  + " ; ".join(objets), S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)

@@ -110,10 +110,19 @@ def hourdis_depuis(d: Dict, **surcharges) -> Hourdis:
         "I": d.get("I"), "M_Rd": d.get("M_Rd", 0.0), "V_Rd": d.get("V_Rd", 0.0), "nature": d.get("nature", RD),
         "M_Rd_chape": d.get("M_Rd_chape"), "V_Rd_chape": d.get("V_Rd_chape"), "e_chape": d.get("e_chape"),
         "M_cr": d.get("M_cr"),
-        "p_loc_adm": d.get("p_loc_adm"), "source": d.get("source", ""), "nom": d["nom"],
+        "p_loc_adm": d.get("p_loc_adm"), "source": d.get("source", ""), "nom": d["nom"], "ames": ames_hourdis(d),
     }
     champs.update(surcharges)
     return Hourdis(**champs)
+
+
+def ames_hourdis(fiche: Optional[Dict], h: Optional[Dict] = None) -> Optional[Dict[str, float]]:
+    """Les âmes à l'axe neutre d'un type de catalogue (``beton.hourdis.catalogue.ames``) ; ``h`` : les cotes saisies, qui
+    doivent rester celles de la fiche (hauteur, largeur) — une autre section n'a pas ces âmes. None pour une fiche libre ou
+    générique : elle ne les donne pas."""
+    if not fiche or not fiche.get("catalogue") or (h and any(abs(float(h[k]) - fiche[k]) > 1e-9 for k in ("h", "b_element"))):
+        return None
+    return KH.ames(fiche["catalogue"], fiche["profil"])
 
 
 # ---------------------------------------------------------------- plateaux

@@ -26,7 +26,7 @@ from . import ecriture as EC
 from . import repartiteurs as RP
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
-                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD)
+                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES)
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -246,6 +246,37 @@ def _texte_tranchant_p3(ptr: float, n_partage: int, n_entier: int) -> str:
             "leur donne une part ; 100 % sur l'élément chargé sinon")
 
 
+ECART_TORSION = 0.05      # m : sans les âmes du hourdis, l'écart à l'axe au-delà duquel sa torsion est dite « non vérifiée »
+
+
+def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float]], VA: float, VB: float, res_h: Dict,
+                   p: Parametres) -> Optional[Dict]:
+    """La ligne « torsion » d'un hourdis POSÉ (joints non remplis) : une charge hors de l'axe de l'élément le tord, et l'effort
+    tranchant de cette torsion s'ajoute à V_Ed dans l'âme extrême — EN 1168 §4.3.3.2.2, V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd
+    (le flux de Bredt), b_w l'âme extrême, Σb_w la somme des âmes, b la largeur, à l'axe neutre. ``hors_axe`` : [(ref, x, P, e)],
+    e l'écart SIGNÉ (m) à l'axe du centre de ce que l'élément porte. Clavetés ou chapés, les joints reprennent la torsion : pas de
+    ligne. None si rien ne tord l'élément (second audit, 24/12/2026, BOIS-08)."""
+    gQ, L = res_h["gamma_Q"], h.L
+    au_droit = [[DF.reactions_ponctuelle(P, x, L)[k] for _, x, P, _ in hors_axe] for k in (0, 1)]
+    T = [abs(sum(gQ * R * ec for R, (*_, ec) in zip(Rs, hors_axe))) for Rs in au_droit]
+    if h.ames is None:
+        ecart = max((t / (gQ * sum(Rs)) for t, Rs in zip(T, au_droit) if sum(Rs) > 0), default=0.0)
+        if ecart <= ECART_TORSION + 1e-9:
+            return None
+        return _verif("torsion", nom, None, None, None, "torsion non vérifiée (hourdis posé, charge hors de son axe), épaisseurs des âmes à "
+                      "demander au fabricant", p, statut=NON_VERIFIE, a_verifier=True, ecart=ecart)
+    if max(T) < 1e-6:
+        return None
+    b, bw, somme = h.ames["b"], h.ames["b_w"], h.ames["somme"]
+    V_ET = [t * somme / (2.0 * bw * (b - bw)) for t in T]
+    k = 0 if VA + V_ET[0] >= VB + V_ET[1] else 1
+    E = (VA, VB)[k] + V_ET[k]
+    return _verif("torsion", nom, E, res_h["V_adm"], E / res_h["V_adm"], "tranchant et torsion d'un hourdis posé (EN 1168 §4.3.3.2.2) : "
+                  "V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, T_Ed = Σ γ·P·e·(L − x)/L, e l'écart de la charge à l'axe de l'élément, "
+                  "b_w l'âme extrême et Σb_w la somme des âmes à l'axe neutre", p, unite="kN", R_saisie=True, cote="AB"[k], T_Ed=T[k],
+                  V_ET=V_ET[k], charges=hors_axe)
+
+
 def par_filiere_en_travers(pt: Dict, filieres: Sequence[Dict]) -> bool:
     """La charge du morceau ``pt`` passe-t-elle par une filière EN TRAVERS ? La filière l'a alors déjà partagée entre les
     éléments : chacun reçoit sa réaction sans nouvelle répartition, les parts de l'annexe C ne s'y ajoutent pas (étude § 4.2 :
@@ -264,6 +295,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
     charges_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}     # (x, P, origine) flexion
     tranchant_el: Dict[int, List[Tuple[float, float]]] = {e.index: [] for e in els}
     concentrees: Dict[int, set] = {e.index: set() for e in els}       # abscisses des charges concentrées (un stock n'en est pas une)
+    hors_axe: Dict[int, List[Tuple[str, float, float, float]]] = {e.index: [] for e in els}     # hourdis posés : (ref, x, P, écart à l'axe)
     joints: Dict[int, float] = {}         # joint j (entre j et j+1) : force transmise
     verifs, locaux = [], []
     n_partage = n_entier = 0              # P-3 : charges dont une part du tranchant est partie aux voisins, ou non
@@ -300,6 +332,10 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
             if pt["P"] > 0.0 and pt.get("origine") not in repartis:
                 for j in touches:
                     concentrees[j].add(pt["x"])
+            if h.etat == POSES and Pi > 0.0:
+                # le centre de ce que l'élément porte : la partie de l'empreinte qui le recouvre
+                centre = 0.5 * (max(els[i].y0, pt["y"] - pt["b"] / 2) + min(els[i].y1, pt["y"] + pt["b"] / 2)) if pt["b"] > 0 else pt["y"]
+                hors_axe[i].append((pt["ref"], pt["x"], Pi, centre - 0.5 * (els[i].y0 + els[i].y1)))
         # local : pression sur la membrure (P-5), à travers la chape s'il y en a une
         a_mm, b_mm = pt["a"] * 1e3, pt["b"] * 1e3
         if h.chape:
@@ -361,11 +397,15 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         tM = M_max / res_h["M_adm"] if res_h["M_adm"] > 0 else math.inf
         tV = V_max / res_h["V_adm"] if res_h["V_adm"] > 0 else math.inf
         gouverne = "flexion" if tM >= tV else "tranchant"
+        torsion = _torsion_posee(h, e.nom, hors_axe[e.index], VA, VB, res_h, p) if hors_axe[e.index] else None
+        if torsion and torsion["taux"] is not None and torsion["taux"] > max(tM, tV):
+            gouverne = "torsion"
         elements.append({"nom": e.nom, "index": e.index, "y0": e.y0, "y1": e.y1, "M_max": M_max, "x_M": x_M,
                          "M_G": M_G, "M_Q": M_Q, "gamma_G": gG, "gamma_Q": gQ,
                          "M_ser": M_ser, "x_ser": x_ser, "M_G_ser": M_G_ser, "M_Q_ser": M_Q_ser,
                          "M_adm": res_h["M_adm"], "taux_M": tM, "V_A": VA, "V_B": VB, "V_max": V_max,
-                         "V_adm": res_h["V_adm"], "taux_V": tV, "taux": max(tM, tV), "gouverne": gouverne,
+                         "V_adm": res_h["V_adm"], "taux_V": tV, "taux": torsion["taux"] if gouverne == "torsion" else max(tM, tV),
+                         "gouverne": gouverne,
                          "charges": [(x, P, o) for x, P, o in charges_el[e.index]], "w": w_g + w_q, "w_g": w_g, "w_q": w_q,
                          # (lot DH, K5.3c : le moteur NOMME ce qui est une SAISIE — la résistance du catalogue d'un hourdis,
                          #  M_cr, p_adm du fabricant, une pression publiée — pour que l'écran et la note la relisent telle
@@ -376,6 +416,8 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         verifs.append(_verif("tranchant", e.nom, V_max, res_h["V_adm"], tV,
                              res_h["methode"] + _texte_tranchant_p3(p.part_tranchant_element, n_partage, n_entier),
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ, R_saisie=True))
+        if torsion:
+            verifs.append(torsion)
         # second audit (24/12/2026, BOIS-03) : V_Rd du catalogue vaut en zone NON fissurée. Sous une charge concentrée qui fissure
         # l'élément (M_Ed > M_lim) là où l'effort tranchant compte encore (V_Ed > V_lim), il faut la valeur du fabricant
         w_d, M_lim, V_lim = gG * w_g + gQ * w_q, *RS.limites_fissuration(res_h)

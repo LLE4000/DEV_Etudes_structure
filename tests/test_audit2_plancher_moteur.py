@@ -505,6 +505,146 @@ essai("BOIS-03 · la proposition d'une filière lève la réserve ; l'étoile «
       b03_proposition)
 
 
+# ------------------------------------------------------------------ BOIS-08 · torsion d'un hourdis posé
+print("\n=== BOIS-08 · hourdis posés (joints non remplis) : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant ===")
+POSES = ((["plancher", "hourdis", "etat"], "poses"),)
+
+
+def ames_mesurees(profil):
+    """(b, b_w extrême, Σb_w) en mm à l'axe neutre y_G = I_x/W_inf, relus sur la coupe du catalogue par une autre route que le
+    moteur : des points au pas de 0,05 mm, dans le contour et hors des alvéoles (règle pair-impair)."""
+    y = profil["Ix"] / profil["W_inf"]
+
+    def coupures(pol):
+        return sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(pol, pol[1:] + pol[:1]) if (y0 - y) * (y1 - y) < 0)
+    contour, trous = coupures(profil["dessin"]["contour"]), [c for c in map(coupures, profil["dessin"]["alveoles"]) if c]
+    pas, plein = 0.05, []
+    for i in range(int(1200 / pas)):
+        x = (i + 0.5) * pas
+        plein.append(sum(c < x for c in contour) % 2 == 1 and not any(sum(c < x for c in t) % 2 for t in trous))
+    pleins = [i for i, v in enumerate(plein) if v]
+    gauche = next(i for i in range(pleins[0], len(plein)) if not plein[i]) - pleins[0]
+    droite = pleins[-1] - next(i for i in range(pleins[-1], -1, -1) if not plein[i])
+    return (pleins[-1] - pleins[0] + 1) * pas, min(gauche, droite) * pas, len(pleins) * pas
+
+
+def b08_etats():
+    """SP 200 à l'axe neutre (y_G = 630/6,38 = 98,7 mm) : b = 1 157,2 mm, âme extrême 34,4 mm, Σb_w = 264,6 mm, donc
+    V_ET/T_Ed = 264,6/(2 × 34,4 × 1 122,8) = 3,43 m⁻¹. Étançon de 40 kN en (0,5 ; 3,9), à 0,30 m de l'axe de H4 : R_A = 40 × 6,7/7,2 =
+    37,22 kN, T_Ed = 1,5 × 37,22 × 0,30 = 16,75 kN·m, V_ET = 57,4 kN ; V_A = 6,304 × 3,6 + 1,5 × 37,22 = 78,5 kN ; 135,95 pour 92 : 148 %.
+    55 kN en (0,5 ; 4,8), sur le joint : chaque hourdis en porte la moitié à 0,45 m de son axe : T_Ed = 1,5 × 25,59 × 0,45 = 17,27,
+    V_ET = 59,2, V_A = 61,1 ; 120,3 : 131 %. (La contre-vérification prend b = 1 196 mm : 146 et 129 %.)"""
+    vus = {}
+    for nom, type_, P, x, y in (("H4", "SP 200-6X", "40", "0,5", "3,9"), ("joint", "SP 200-6X", "55", "0,5", "4,8"),
+                                ("SP 200-5-2X", "SP 200-5-2X", "45", "0,6", "5,1"), ("SP 265", "SP 265-6X", "80", "0,6", "4,8")):
+        e = note(*hourdis("7,2", type_), *POSES, *etancon(P, x, y, "300"), *TOLE)
+        r = calc(e)
+        t = lignes(r, "torsion")
+        vus[nom] = (round(r["taux_max"], 3), ecran(e)[1], round(t[0]["T_Ed"], 2) if t else None, round(t[0]["V_ET"], 1) if t else None,
+                    [v["objet"] for v in t], "NON CONFORME" in pages(e)[0])
+    return (all(pres(v[0], t, 1e-3) for v, t in zip(vus.values(), (1.4777, 1.3076, 1.5437, 1.1385)))
+            and all(v[1] == "Non conforme" and v[5] for v in vus.values())
+            and vus["H4"][2:5] == (16.75, 57.4, ["H4"]) and vus["joint"][4] == ["H4", "H5"]), vus
+
+
+essai("BOIS-08 · posés, SP 200-6X, 40 kN en (0,5 ; 3,9) : avant « Conforme · 85 % », comme sur l'axe → après 148 % ; 55 kN sur le joint : "
+      "68 → 131 % ; SP 200-5-2X : 88 → 154 % ; SP 265-6X : 67 → 114 %", b08_etats)
+
+
+def b08_sans():
+    """Pas de ligne quand rien ne tord : la charge sur l'axe (y = 4,2), un stock sur toute la largeur, deux charges symétriques
+    autour de l'axe ; ni quand les joints sont remplis (clavetés) ; ni en dalle."""
+    axe = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "4,2", "300"), *TOLE))
+    plein = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, (["charges", "+"], "surfacique"), (["charges", 0, "x0"], "0"), (["charges", 0, "lx"], "7,2"),
+                      (["charges", 0, "y0"], "0"), (["charges", 0, "ly"], "9,6"), (["charges", 0, "q"], "1")))
+    deux = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("20", "0,5", "3,9", "300"), *etancon("20", "0,5", "4,5", "300", k=1)))
+    cles = calc(note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "0,5", "3,9", "300"), *TOLE))
+    return (not any(lignes(r, "torsion") for r in (axe, plein, deux, cles)) and pres(axe["taux_max"], 0.853, 1e-3)
+            and pres(cles["taux_max"], axe["taux_max"], 1e-9)), [len(lignes(r, "torsion")) for r in (axe, plein, deux, cles)] + [axe["taux_max"]]
+
+
+essai("BOIS-08 · charge sur l'axe, stock sur toute la largeur, charges symétriques, hourdis clavetés : aucune ligne, les mêmes taux qu'avant",
+      b08_sans)
+
+
+def b08_relation():
+    """Les relations, sur les sept profils du catalogue et leurs âmes remesurées : V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) avec
+    T_Ed = γQ·P·e·(L − x)/L ; même taux pour e et −e, et pour x et L − x (à l'autre appui) ; le taux croît avec e ; l'effort tranchant,
+    lui, ne change pas."""
+    from beton.hourdis import catalogue as K
+    cat, ecarts = K.catalogue("ergon_2018"), []
+    relevees = {"SP 150": (1149.6, 29.0, 367.0), "SP 200": (1157.2, 34.4, 264.6), "SPN 200": (1157.8, 31.3, 346.5), "SP 265": (1154.2, 49.2, 317.0),
+                "SP 320": (1157.3, 56.9, 285.2), "SP 400": (1155.6, 64.8, 291.6), "SPZ 500": (1155.7, 67.4, 331.7)}       # mm, le 24/12/2026
+    for p in cat["profils"]:
+        a = K.ames("ergon_2018", p["nom"])
+        if any(abs(a[k] * 1e3 - v) > 0.06 for k, v in zip(("b", "b_w", "somme"), relevees[p["nom"]])):
+            ecarts.append((p["nom"], "âmes", a))
+        fiche = K.fiche_plancher("ergon_2018", p["variantes"][0]["nom"])
+        L, P, x = 10.0, 30.0, 1.0
+        h = BIB.hourdis_depuis(fiche, L=L, n_elements=3, etat=M.POSES, p_loc_adm=99.0)
+        b, bw, somme = ames_mesurees(p)
+
+        def ligne(y, x=x):
+            r = V.verifier(h, [M.Empreinte("E", x, y, 0.2, 0.2, P)])
+            t = lignes(r, "torsion")
+            return (t[0] if t else None), next(e for e in r["elements"] if e["nom"] == "H2")
+        suite = [ligne(1.8 + ec)[0]["taux"] if ec else ligne(1.8)[1]["taux_V"] for ec in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)]
+        a, m, b_ = ligne(2.1)[0], ligne(1.5)[0], ligne(2.1, L - x)[0]
+        T = 1.5 * P * 0.3 * (L - x) / L
+        if not (pres(a["T_Ed"], T, 1e-9) and pres(a["V_ET"], T * 1e3 * somme / (2 * bw * (b - bw)), 6e-3)):
+            ecarts.append((p["nom"], "V_ET", a["V_ET"], T * 1e3 * somme / (2 * bw * (b - bw))))
+        if not (pres(a["taux"], m["taux"], 1e-12) and pres(a["taux"], b_["taux"], 1e-12) and (a["cote"], b_["cote"]) == ("A", "B")):
+            ecarts.append((p["nom"], "symétrie"))
+        if suite != sorted(suite) or len(set(suite)) != 6 or not pres(ligne(2.1)[1]["V_max"], ligne(1.8)[1]["V_max"], 1e-12):
+            ecarts.append((p["nom"], "monotonie", suite))
+    return not ecarts, ecarts
+
+
+essai("BOIS-08 · relations : sept profils — V_ET refait sur la coupe, symétries (e, −e ; x, L − x), taux croissant avec l'écart", b08_relation)
+
+
+def b08_inconnues():
+    """Sans les âmes (fiche libre, ou section changée), pas de calcul : au-delà de 5 cm la ligne « torsion non vérifiée » et l'état « À
+    vérifier » ; en deçà, rien. Deux charges opposées à deux abscisses ne s'annulent pas : l'écart se lit à chaque appui."""
+    libre = ((["plancher", "L"], "7,2"), (["plancher", "hourdis", "M_Rd"], "76"), (["plancher", "hourdis", "V_Rd"], "92"),
+             (["plancher", "hourdis", "type_cat"], "SP 200-6X" + ERGON), (["plancher", "hourdis", "h"], "0,22"))
+    vus = {}
+    for y in ("3,9", "4,14", "4,16"):
+        e = note(*libre, *POSES, *etancon("40", "0,5", y, "300"), *TOLE)
+        r = calc(e)
+        vus[y] = ([v["statut"] for v in lignes(r, "torsion")], ecran(e)[1], "torsion non vérifiée" in nu(W.resultat(e)["resultat"]))
+    h = M.Hourdis(nom="H", L=7.2, n_elements=3, M_Rd=200.0, V_Rd=200.0, etat=M.POSES, p_loc_adm=9.0)
+    croisees = V.verifier(h, [M.Empreinte("A", 1.0, 2.1, 0.2, 0.2, 40.0), M.Empreinte("B", 6.2, 1.5, 0.2, 0.2, 40.0)])
+    return (vus["3,9"] == (["non_verifie"], "À vérifier", True) and vus["4,14"][0] == ["non_verifie"] and vus["4,16"][0] == []
+            and len(croisees["a_verifier"]) == 1 and pres(croisees["a_verifier"][0]["ecart"], 0.3 * 5.2 / 7.2, 1e-9)), (vus, croisees["a_verifier"])
+
+
+essai("BOIS-08 · âmes inconnues : « À vérifier », la torsion à demander au fabricant, au-delà de 5 cm d'écart ; rien en deçà", b08_inconnues)
+
+
+def b08_ecran():
+    """La fenêtre de H4 se refait à la main, l'élément et l'étançon prennent le taux de la torsion ; la filière proposée la ramène sous 100 %."""
+    from plancher.charges import operations as OP
+    e = note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "3,9", "300"), *TOLE)
+    s = W.resultat(e)
+    r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
+    dits = {"liste": "Torsion H4 148 % V Ed + V ET = 135,95 kN" in r_, "étançon": "Tôle 600 × 600 × 30 148 % porté par H4" in r_,
+            "T_Ed": "T Ed = γ Q ·|Σ R·e| = 1,5 × 11,17 = 16,75 kN·m" in v,
+            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 16,75 × 10³ × 264,6 / (2 × 34,4 × (1157,2 − 34,4)) = 57,42 kN" in v,
+            "somme": "V A + V ET = 78,53 + 57,42 = 135,95 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
+    cas = W._cas(e)
+    c = W._calculer(e, cas)
+    prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
+    if prop["trouve"]:
+        OP.appliquer_proposition(cas, prop)
+    r = calc(e)
+    return all(dits.values()) and h4(c["res"])["gouverne"] == "torsion" and prop["trouve"] and r["statut"] != "nok", \
+        (dits, r_[:700], v[v.find("Torsion · "):][:900], prop.get("texte"), r["statut"])
+
+
+essai("BOIS-08 · la liste, la fenêtre de H4 (T_Ed, V_ET, somme), l'étançon et la méthode ; la filière proposée tient compte de la torsion", b08_ecran)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

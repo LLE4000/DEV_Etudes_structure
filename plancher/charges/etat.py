@@ -313,7 +313,7 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
                              M_cr=h.get("M_cr"),
                              p_loc_adm=h.get("p_loc_adm"), chape=chape,
                              parts_annexe_C={int(k): float(v) for k, v in (h.get("parts_annexe_C") or {}).items()} or None,
-                             source=h.get("source", ""))
+                             source=h.get("source", ""), ames=BIB.ames_hourdis(types_hourdis(etat).get(h.get("type_cat")), h))
     elif t == "dalle":
         d = pl["dalle"]
         plancher = M.DalleBA(nom="Dalle", L=float(pl["L"]), q_presentes=float(pl["q_presentes"]), h=float(d["h"]), d=float(d["d"]),

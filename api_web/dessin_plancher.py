@@ -222,7 +222,8 @@ def _fr_txt(s) -> str:
 
 
 FAMILLES_TXT = {"flexion": "Flexion", "tranchant": "Tranchant", "local": "Local", "plateau": "Plateau", "filiere": "Filière",
-                "joint": "Joint", "fissuration": "Fissuration", "hypothese": "Hypothèse", "zone_fissuree": "Zone fissurée"}
+                "joint": "Joint", "fissuration": "Fissuration", "hypothese": "Hypothèse", "torsion": "Torsion",
+                "zone_fissuree": "Zone fissurée"}
 STATUTS_TXT = {"info": "info", "non_verifie": "non vérifié", "nok": "non conforme"}
 
 
@@ -269,7 +270,7 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
                 f'<th class="n">{lm} ({u[0]})</th><th class="n">{lmr}</th><th class="n">η<sub>M</sub></th><th class="n">{lv} ({u[1]})</th>'
                 f'<th class="n">{lvr}</th><th class="n">η<sub>V</sub></th><th>gouverne</th></tr></thead><tbody>{lignes}</tbody></table>')
     autres = [v for v in res.get("verifications", []) if not (v["famille"] in ("flexion", "tranchant") and res.get("elements") and typ == "hourdis")]
-    ordre = list(dict.fromkeys(["flexion", "tranchant", "zone_fissuree", "fissuration", "local", "plateau", "filiere", "joint", "hypothese"] + [v["famille"] for v in autres]))
+    ordre = list(dict.fromkeys(["flexion", "tranchant", "torsion", "zone_fissuree", "fissuration", "local", "plateau", "filiere", "joint", "hypothese"] + [v["famille"] for v in autres]))
     for fam in ordre:
         vs = [v for v in autres if v["famille"] == fam]
         if not vs:

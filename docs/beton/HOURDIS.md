@@ -72,7 +72,10 @@ n'entrent dans le chemin de production, le PDF n'est pas dans le dépôt) :
 3. **le relevé vectoriel des coupes** (contour gris, alvéoles blanches, à l'échelle de la cote 1 196) : l'aire,
    l'inertie et les modules recalculés sur le relevé sont confrontés aux valeurs publiées — 1,8 % au plus (SPN 200), les
    autres profils à 0,4 %. Le relevé est livré comme **dessin** de la coupe ; les valeurs de calcul restent celles du
-   fabricant.
+   fabricant. Une seule grandeur s'y lit, que le guide ne publie pas : les **âmes à l'axe neutre** (`ames`, 24/12/2026),
+   pour la torsion d'un hourdis posé — largeur b, âme extrême b_w (la plus mince des deux rives), somme Σb_w, en mm :
+   SP 150 1 149,6 · 29,0 · 367,0 ; SP 200 1 157,2 · 34,4 · 264,6 ; SPN 200 1 157,8 · 31,3 · 346,5 ; SP 265 1 154,2 · 49,2 · 317,0 ;
+   SP 320 1 157,3 · 56,9 · 285,2 ; SP 400 1 155,6 · 64,8 · 291,6 ; SPZ 500 1 155,7 · 67,4 · 331,7.
 
 **Trois erreurs du guide lui-même**, nommées dans `meta.ecarts` (la valeur livrée est celle que les deux autres
 lectures confirment) : la chaîne horizontale du SP 265 (p. 32, un 222 au bord au lieu de 154) ; la coupe du SP 400 de
@@ -91,6 +94,7 @@ Quatorze valeurs relues dans le guide sont écrites une seconde fois dans le tes
 | `catalogues()` · `catalogue(cle)` · `titre(cat)` | les catalogues du dossier, dans l'ordre de `CATALOGUES` ; « Ergon 2018 » |
 | `profil(cat, nom)` · `variante(cat, nom)` · `torons(cat, nom)` | un profil ; (profil, variante) ; les torons d'une désignation (nombre, Ø) par la notation du catalogue |
 | `inertie_element(p)` · `largeur_element(cat)` · `E_cm(cat)` | I_x en m⁴ ; 1,2 m (le module) ; E_cm du béton des hourdis en MPa (tableau 3.1) |
+| `ames(cle, profil)` | m, à l'axe neutre (y_G = I_x/W_inf), lues sur la coupe relevée : la largeur, l'âme extrême, la somme des âmes (§ 4) |
 | `nom_type(cat, v)` · `chercher_type(nom)` | « SP 200-4-2X · Ergon 2018 » et l'inverse |
 | `fiche_plancher(cle, nom)` · `fiches_plancher()` | la fiche d'un type pour Charges sur plancher (§ 6.1) ; les 53 |
 | `verifier(p, M_Ed, V_Ed, avec_chape)` | variante par variante : ce qui suffit à M_Ed et V_Ed (par élément, ELU, poids propre compris) ; la **première** qui suffit = la moins armée (le tableau est rangé par M_Rd croissant) ; M_Rd avec couche seulement si demandé et publié ; V_Rd,c toujours nu |

@@ -93,7 +93,7 @@ propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coeff
 tenue (P-17, révisée le 11/11/2026 : M et V **séparément** — le catalogue Ergon ne publie que M_Rd avec chape, le
 moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La V_Rd du catalogue vaut en zone non fissurée :
 là où une charge concentrée fissure l'élément, une ligne « zone fissurée » non vérifiée le dit et le cas est « À vérifier »
-(24/12/2026, § 13). La ligne de fissuration
+(24/12/2026, § 13). Hourdis « posés » : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant (24/12/2026, § 13). La ligne de fissuration
 (M_cr) compare le moment de service à SON maximum — au zéro de l'effort tranchant de service (coefficients 1), pas au
 droit du maximum de calcul (lot DH, 16/12/2026 : sur l'exemple hourdis, M_G + M_Q lu en x_M passait de 39,0 à 38,9 kN·m
 quand le maximum de calcul devint exact ; c'était le moment de service d'une autre section). Membrure : pression P/(aire efficace
@@ -647,3 +647,18 @@ SP 320-6, L 9 m, 95 kN en x 1,5 et SP 400-7, L 10 m, 120 kN en x 1,8 : « Confor
 Une filière proposée lève la réserve quand une autre le peut, et l'étoile du sélecteur ne va plus à un choix qui la laisse.
 La règle est écrite dans la méthode et dans la bibliothèque des hourdis. Cas gelés `hourdis_mrt_plateaux` et
 `hourdis_mrt_filiere` : deux lignes de plus (H2 et H7), aucun taux ne bouge.
+
+**BOIS-08 · Hourdis « posés » : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant (EN 1168 §4.3.3.2.2).**
+Aux joints non remplis, rien ne retient un élément chargé hors de son axe ; le résultat était celui de la même charge posée
+sur l'axe. Une ligne « torsion » par élément tordu : V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, à l'appui le plus chargé, avec
+T_Ed = γ_Q·|Σ R·e| — R la réaction de chaque charge à cet appui, e l'écart SIGNÉ à l'axe du centre de ce que l'élément
+porte (deux charges symétriques s'annulent, un stock sur toute la largeur ne tord rien). b_w est l'âme extrême, Σb_w la somme
+des âmes, b la largeur, à l'axe neutre, lues sur la coupe du catalogue (`beton.hourdis.catalogue.ames`) : 34,4, 264,6 et
+1 157,2 mm pour un SP 200, dont la clé du joint creuse l'âme de rive (53,5 mm à la cote). La relation est refaite par le flux
+de Bredt ; le texte de l'EN 1168 n'a pas été relu, et b y est pris à l'axe neutre (avec la largeur totale de 1 196 mm, 146 % au lieu
+de 148). Sans ces cotes (fiche libre, hauteur ou largeur changée) : « torsion non vérifiée », état « À vérifier », dès que
+l'écart dépasse 5 cm à un appui. Clavetés ou chapés : pas de ligne, les joints reprennent la torsion (l'hypothèse de l'annexe C),
+elle n'est pas chiffrée. Le taux de l'élément (plan, étançons, proposition de filière) est celui de la torsion quand elle gouverne.
+SP 200-6X posés, L 7,2 m : 40 kN en (0,5 ; 3,9), 85 → 148 % ; 55 kN sur le joint, la position proposée par défaut, 68 → 131 % ;
+SP 200-5-2X, 45 kN en (0,6 ; 5,1), 88 → 154 % ; SP 265-6X, 80 kN sur le joint, 67 → 114 %. Sur 250 états « posés » dits
+conformes tirés par la contre-vérification, 55 dépassaient V_Rd : 0 aujourd'hui. Aucun cas gelé n'a de hourdis posés.

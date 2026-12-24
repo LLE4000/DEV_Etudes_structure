@@ -1421,6 +1421,7 @@ def arbre(etat: Dict, calc: Dict) -> str:
 # ------------------------------------------------------------------ le résultat : nombres et couleurs
 LIB_FAM = dict(OP.FAMILLES_SITE, fissuration="Fissuration")
 ORDRE_FAM = [f for f, _ in OP.FAMILLES_SITE] + ["fissuration"]
+FAM_ELEMENT = ("torsion", "zone_fissuree", "fissuration")     # avec la flexion et le tranchant : la fenêtre d'un hourdis
 CHIFFRES = ("ok", "attention", "nok")
 ND = {"kN·m": 2, "kN": 2, "kN/m": 2, "kN·m/m": 2, "N/mm²": 2, "mm": 0, "mm²": 0, "mm²/m": 0, "m": 2, "kN/m²": 2, "MPa": 1, "kg": 1}
 TEXTES_SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
@@ -1530,6 +1531,11 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     if fam == "tranchant" and u == "kN":
         return (f"V<sub>Ed</sub> = max(V<sub>A</sub> ; V<sub>B</sub>) ≤ V<sub>{rd}</sub>", f"V<sub>Ed</sub> = {_r(E, u)}",
                 f"V<sub>{rd}</sub> = {wR(R, u)}")
+    if fam == "torsion":
+        f = f"V<sub>Ed</sub> + T<sub>Ed</sub>·Σb<sub>w</sub>/(2·b<sub>w</sub>·(b − b<sub>w</sub>)) ≤ V<sub>{rd}</sub>"
+        if E is None:                    # les âmes du hourdis ne sont pas connues
+            return f, f"e = {_r(v['ecart'] * 1e3, 'mm')}", "b<sub>w</sub> : au fabricant"
+        return f, f"V<sub>Ed</sub> + V<sub>ET</sub> = {_r(E, u)}", f"V<sub>{rd}</sub> = {wR(R, u)}"
     if fam == "zone_fissuree":
         return "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub> (6.2.a)", f"V<sub>Ed</sub> = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
     if fam == "flexion":
@@ -1630,21 +1636,25 @@ def _texte_p3(ptr: float, partage: bool) -> str:
             f"({_pc100(1.0)}) sur l'élément chargé. {pose}.")
 
 
+def _par_origine(cas: Dict, res: Dict, morceaux: Sequence[Tuple]) -> Dict[str, List[Tuple]]:
+    """Des morceaux (réf, …) réunis par charge : une file d'étais ou un stock, que le moteur découpe, sous SA référence."""
+    origine = {pt["ref"]: pt.get("origine") for pt in res.get("patches", [])}
+    sortes = {c["ref"]: c["type"] for c in cas["charges"]}
+    groupes: Dict[str, List[Tuple]] = {}
+    for m in morceaux:
+        o = origine.get(m[0])
+        groupes.setdefault(o if sortes.get(o) in ("lineaire", "surfacique") else m[0], []).append(m)
+    return groupes
+
+
 def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float]], titre_m: str) -> str:
     """Les charges concentrées d'un élément (ou d'une dalle), (réf, x, P, M) : une ligne par charge — les morceaux d'un
     appui (levier sur deux éléments, parts de l'annexe C) additionnés, une file d'étais ou un stock (découpés en
     charges de 0,25 ou 0,30 m par le moteur) sur UNE ligne, avec l'étendue de ses x ; puis la somme."""
     if not mp:
         return '<div class="hint">Aucune charge concentrée sur cet élément.</div>'
-    origine = {pt["ref"]: pt.get("origine") for pt in res.get("patches", [])}
-    sortes = {c["ref"]: c["type"] for c in cas["charges"]}
-    groupes: Dict[str, List] = {}
-    for ref, x, P, m in mp:
-        o = origine.get(ref)
-        cle = o if sortes.get(o) in ("lineaire", "surfacique") else ref
-        groupes.setdefault(cle, []).append((ref, x, P, m))
     lignes = []
-    for cle, morceaux in groupes.items():
+    for cle, morceaux in _par_origine(cas, res, mp).items():
         xs = [x for _, x, _, _ in morceaux]
         n = len({r for r, *_ in morceaux})
         nom = C.esc(cle) + (f" <small>({n} morceaux)</small>" if n > 1 else "")
@@ -1677,6 +1687,29 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
             f"L = {_d(L)} m" + (" (étais en place)" if L != pl.L else "") + f" · contraintes admissibles, charges de service"]
 
 
+def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
+    """Le détail de la ligne « torsion » d'un hourdis posé, à l'appui qu'elle retient : l'écart e de chaque charge à l'axe et sa
+    part de T_Ed, puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
+    k, a = "AB".index(v["cote"]), pl.ames
+    b, bw, somme = a["b"] * 1e3, a["b_w"] * 1e3, a["somme"] * 1e3
+    lignes = []
+    for cle, morceaux in _par_origine(cas, res, v["charges"]).items():
+        P = sum(m[2] for m in morceaux)
+        R = [DF.reactions_ponctuelle(m[2], m[1], pl.L)[k] for m in morceaux]
+        PE = sum(r * m[3] for r, m in zip(R, morceaux))              # Σ R·e, kN·m
+        lignes.append((C.esc(cle), _r(P, "kN"), _r(sum(R), "kN"), _r(PE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _r(PE, "kN·m")))
+    tab = _mini_table(("charge", "P", f"R<sub>{v['cote']}</sub>", "e", f"R<sub>{v['cote']}</sub>·e"), lignes)
+    gQ = e["gamma_Q"]
+    return _groupe(f"Torsion · hourdis posé, appui {v['cote']}", [
+        _fx("T_Ed", "γ_Q·|Σ R·e|", f"{_d(gQ)} × {_r(v['T_Ed'] / gQ)}", _r(v["T_Ed"], "kN·m")),
+        _fx("V_ET", "T_Ed·Σb_w / (2·b_w·(b − b_w))", f"{_r(v['T_Ed'])} × 10³ × {_d(somme, 1)} / (2 × {_d(bw, 1)} × ({_d(b, 1)} − {_d(bw, 1)}))",
+            _r(v["V_ET"], "kN")),
+        _fx(f"V_{v['cote']} + V_ET", "", f"{_r(e['V_' + v['cote']])} + {_r(v['V_ET'])}", _r(v["E"], "kN")),
+        _eta("η_T", v["E"], v["R"], "kN", saisie=True)],
+        tab + f'<div class="hint">e : l\'écart à l\'axe de l\'élément du centre de ce qu\'il porte. À l\'axe neutre, sur la coupe du fabricant : largeur '
+        f'b = {_d(b, 1)} mm, âme extrême b<sub>w</sub> = {_d(bw, 1)} mm, Σb<sub>w</sub> = {_d(somme, 1)} mm (EN 1168 § 4.3.3.2.2).</div>')
+
+
 def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float, float]], rd: str) -> str:
     """Le détail de la ligne « zone fissurée » d'un élément : sous la charge concentrée en x, M_Ed et V_Ed (celui du côté de
     l'appui qui le donne), et les deux limites au-delà desquelles la V_Rd du catalogue ne vaut plus (``resistances``)."""
@@ -1705,7 +1738,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     nature = rh["nature"]
     rd = "Rd" if nature == "Rd" else "adm"
     gG, gQ, L, b, x = e["gamma_G"], e["gamma_Q"], pl.L, e["y1"] - e["y0"], e["x_M"]
-    vs = [v for v in res["verifications"] if v["objet"] == e["nom"] and v["famille"] in ("flexion", "tranchant", "zone_fissuree", "fissuration")]
+    vs = [v for v in res["verifications"] if v["objet"] == e["nom"] and v["famille"] in ("flexion", "tranchant") + FAM_ELEMENT]
     t_max = max((v["taux"] for v in vs if v["statut"] in CHIFFRES), default=None)
     lignes = [_ligne_tab(v, nature, gQ, gov=v["taux"] == t_max and v["statut"] in CHIFFRES) for v in vs]
     # audit du 28/11/2026 (F13) : « γ_c » est le coefficient partiel du béton (1,5) ; le poids volumique de la chape est noté
@@ -1750,6 +1783,9 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
               + _groupe(f"Par mètre de largeur (b = {_d(b)} m)", par_m,
                         '<div class="hint">Les valeurs du fabricant et le calcul ci-dessus sont par élément ; divisées par la '
                         'largeur de l\'élément, elles se comparent à un calcul fait par mètre de plancher. Les taux ne changent pas.</div>'))
+    to = next((v for v in vs if v["famille"] == "torsion" and v["taux"] is not None), None)
+    if to:
+        detail += _groupe_torsion(cas, res, pl, e, to, rd)
     zf = next((v for v in vs if v["famille"] == "zone_fissuree"), None)
     if zf:
         detail += _groupe_zone_fissuree(pl, e, zf, mp, rd)
@@ -2058,7 +2094,7 @@ def _cle_famille(v: Dict):
 
 def _calcul_de(fam: str, v: Dict, calc: Dict) -> str:
     """La fenêtre qu'ouvre une ligne : l'élément (hourdis), la dalle, ou la famille."""
-    if fam in ("flexion", "tranchant", "zone_fissuree", "fissuration"):
+    if fam in ("flexion", "tranchant") + FAM_ELEMENT:
         if calc["plancher"].type == "hourdis":
             el = next((e for e in calc["res"]["elements"] if e["nom"] == v["objet"]), None)
             return f"el-{el['index']}" if el else ""
@@ -2175,6 +2211,8 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),
+    ("torsion non vérifiée", "Section 3 « Charges » : la charge sur l'axe d'un hourdis ; ou section 2 « Hourdis » : un type du catalogue, dont "
+                             "les âmes sont connues."),
     ("zone fissurée", "Section 2 « Hourdis » : M<sub>cr</sub> du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, "
                       "une filière en travers."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
