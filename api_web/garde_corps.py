@@ -734,7 +734,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         verdict = (f'<div class="verdict"{ouvre}>{C.chip(C.pct(res["taux_max"]), niv, xl=True)}<div class="gov"><b>{C.esc(g["libelle"].split(" · ")[0])}</b>'
                    f'{_comparaison(el_g, blocs) if el_g else ""}</div></div>')
         verdict += "".join(C.message(C.symb_math(ET.A_VERIFIER + x) + (_poser_Q(cas) if x == CH.Q_NON_PRISE else ""), True) for x in res["a_verifier"])
-    resultats =[res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
+    resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
     opt = _optimaux(cas) if avec_optimaux and stat != ET.REFUS else {}
     roles = ET.roles_du_cas(cas)
     groupes: Dict[int, List] = {0: [], 1: []}
@@ -760,8 +760,8 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
                              "".join(r for _, _, r in groupes[i]), theme=True)
         volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
-    # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas
-    # ; ce qui reste à vérifier est déjà dit sous le verdict
+    # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas ; ce qui
+    # reste à vérifier est déjà dit sous le verdict
     msgs = [m for m in (res.get("messages", [])[1:] if refus else res.get("messages", [])) if not m.startswith(ET.A_VERIFIER)]
     messages = "".join(C.message(C.symb_math(msg), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)

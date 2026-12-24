@@ -323,7 +323,7 @@ def lisse(res: Dict) -> Dict:
     cas, base = v["cas_charge"], CH.cas_base(v["cas_charge"])
     gq, pref = _gq(v)
     charges, sollic, fleches = [], [], []
-    qh_t =_s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
+    qh_t = _s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
     if ch["mode"] == "P":
         # (second audit, 23/12/2026) s : l'entraxe le PLUS GRAND, celui du moteur, et non la portée du tronçon qui gouverne
         charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", res["geometrie"]["s_max"])}, v["qh"], "kN/m", 3))
