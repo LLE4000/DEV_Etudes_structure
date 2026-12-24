@@ -95,8 +95,11 @@ def blocs_plat_centre(t, B, ys, Lv, d0, fu, fy, gM2n, gM0, centre=True):
     de l'effort de la pièce que reprennent ses boulons.
 
     - « bande centrale j » : la traction entre les deux files de rang j, deux plans de cisaillement sur ces files ;
-    - « deux rives k »     : la traction de chaque bord à la file de rang k, deux plans de cisaillement.
-    Tous sont symétriques : k = 1 (EN 1993-1-8 §3.10.2(2))."""
+    - « deux rives k »     : la traction de chaque bord à la file de rang k, deux plans de cisaillement ;
+    - « deux bandes entre les files » (deux files par demi-largeur) : la traction entre les deux files de chaque côté,
+      QUATRE plans de cisaillement, tous les boulons (second audit du 23/12/2026, ECLI-05 : ce mode manquait).
+    Tous sont symétriques : k = 1 (EN 1993-1-8 §3.10.2(2)). Tout autre contour symétrique est une réunion de ceux-là et
+    n'est jamais le pire (un test les énumère tous)."""
     m = len(ys)
     out = []
     if centre:
@@ -110,7 +113,37 @@ def blocs_plat_centre(t, B, ys, Lv, d0, fu, fy, gM2n, gM0, centre=True):
         out.append(_bloc("deux rives" if m == 1 else f"deux rives (files {k})", Ant, 2 * Lv * t, 1.0, (m - k + 1) / m,
                          fu, fy, gM2n, gM0, "2*(b/2 - y - nh*d0)*t",
                          dict(b=("b", B), y=("y", ys[k - 1]), nh=("n_trous", m - k + 0.5), d0=("d0", d0), t=("t", t))))
+    if m == 2:
+        out.append(_bloc("deux bandes entre les files", 2 * (ys[1] - ys[0] - d0) * t, 4 * Lv * t, 1.0, 1.0, fu, fy, gM2n, gM0,
+                         "2*(p2 - d0)*t", dict(p2=("p2", ys[1] - ys[0]), d0=("d0", d0), t=("t", t)), plans=4))
     return [b for b in out if b["Ant"] >= 0]
+
+
+def blocs_rangees(t, n, p1, e1, Lv, d0, fu, fy, gM2n, gM0, plats=1):
+    """Les modes de rupture de bloc d'une pièce percée de ``n`` rangées au pas ``p1`` et tirée le long de ces rangées : les
+    éclisses d'âme (``plats`` = 2) et l'âme de la poutre sous l'effort normal. ``e1`` : la pince de rive, None quand les
+    rives ne se rompent pas (l'âme tient aux semelles) ; ``Lv`` : la longueur NETTE d'un plan de cisaillement.
+
+    - le bloc entre les rangées extrêmes (sans nom : le mode courant), deux plans de cisaillement ; à partir de quatre
+      rangées, deux bandes de deux rangées, quatre plans ;
+    - les deux rives, chacune avec une rangée, ou avec la moitié des rangées : deux plans.
+    Symétriques haut et bas : k = 1 (EN 1993-1-8 §3.10.2(2)) ; chaque mode porte la part de ses boulons. Les autres
+    contours symétriques sont entre ces extrêmes ou en sont des réunions : jamais les pires (un test les énumère tous)."""
+    demi = n // 2                                                # les rangées d'une rive, au plus
+
+    def mode(nom, largeur, plans, rangees, gab, **vals):
+        return _bloc(nom, plats * largeur * t, plats * plans * Lv * t, 1.0, rangees / n, fu, fy, gM2n, gM0,
+                     ("2*" if plats == 2 else "") + gab, dict(vals, d0=("d0", d0), t=("t", t)), plans)
+    pas, rive = dict(p1=("p1", p1)), dict(e1=("e1", e1))
+    out = [mode("", (n - 1) * (p1 - d0), 2, n, "(n - 1)*(p1 - d0)*t", n=("n", n), **pas)]
+    if n > 3:
+        out.append(mode("deux bandes de 2 rangées", 2 * (p1 - d0), 4, 4, "2*(p1 - d0)*t", **pas))
+    if e1 is not None and n > 1:
+        out.append(mode("deux rives", 2 * (e1 - d0 / 2), 2, 2, "2*(e1 - d0/2)*t", **rive))
+    if e1 is not None and n > 3:
+        out.append(mode(f"deux rives de {demi} rangées", 2 * (e1 - d0 / 2 + (demi - 1) * (p1 - d0)), 2, 2 * demi,
+                        "2*(e1 - d0/2 + (n - 1)*(p1 - d0))*t", n=("n_rive", demi), **rive, **pas))
+    return out
 
 
 def blocs_demi_plat(t, y_a, y_b, ys, Lv, d0, fu, fy, gM2n, gM0):

@@ -34,6 +34,12 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      combinaison calculée seule, et l'ordre des lignes ne change ni celle qui gouverne, ni ses efforts, ni ses boulons.
  26. Mj,Rd EN CATÉGORIE C (ECLI-04) : le joint ne doit pas glisser à l'ELU (EN 1993-1-8 §3.4.1(1)c, §3.9.1) et Nnet,Rd limite les
      sections : les deux entrent dans le moment résistant, comme ils entrent dans les vérifications.
+ 27. TOUS LES CONTOURS DE RUPTURE DE BLOC (ECLI-05, EN 1993-1-8 §3.10.2(2)) : ceux du moteur sont les pires de tous les contours
+     possibles, énumérés. À la main, HEA 300 S235, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 kN·m : F =
+     128 000/276 = 463,8 kN ; deux bandes entre les files, Ant = 2 × (55 − 18) × 8 = 592 mm², Anv = 4 × (35 + 50 − 27) × 8 =
+     1 856 mm² : 360 × 592/1,25 + 235 × 1 856/√3 = 422,3 kN, soit 109,8 % (97,9 % avant, « Conforme »). Éclisses d'âme 160 × 8
+     sous N, 2 rangées à 100 mm, M20, e1 = 30, Lv = 40 + 60 − 33 = 67 mm : les deux rives, Ant = 2 × 2 × (30 − 11) × 8 = 608 mm²,
+     Anv = 2 × 2 × 67 × 8 = 2 144 mm² : 466,0 kN (650,3 kN par le bloc entre les rangées).
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -111,6 +117,28 @@ def moment_des_plats(R, c):
     (kN·m) : chaque plat à sa vraie distance."""
     d = distances(R)
     return (sum(c.F_i * p * y for p, y in d["i"].values()) - sum(c.F_s * p * y for p, y in d["s"].values())) / 1000
+
+
+def pire_contour(x, d0, t, Lv, fu, fy, u, tenus=(), k_rive=1.0, symetrique=True):
+    """Le plus petit Veff,Rd rapporté à la part de ses boulons (kN), de TOUS les contours de rupture d'une pièce que ses files (ou
+    ses rangées) coupent aux abscisses ``x``, bords compris : chaque segment se rompt en traction ou non, chaque file entre un
+    segment rompu et un segment intact est cisaillée sur ``Lv``, un groupe rompu emporte les files qu'il touche. ``tenus`` : les
+    segments retenus par une autre pièce ; ``k_rive`` : 0,5 pour un coin (bloc excentré) ; ``symetrique`` : la pièce l'est."""
+    m = len(x) - 2
+    net = [x[i + 1] - x[i] - (0.5 if i in (0, m) else 1.0) * d0 for i in range(m + 1)]
+    pire = INF
+    for rompu in itertools.product((0, 1), repeat=m + 1):
+        if not any(rompu) or all(rompu) or (symetrique and rompu != rompu[::-1]) or any(rompu[i] for i in tenus):
+            continue
+        V = emportees = 0.0
+        for casse, groupe in itertools.groupby(range(m + 1), key=lambda i: rompu[i]):
+            groupe = list(groupe)
+            if casse:
+                bord = (0 in groupe) + (m in groupe)
+                V += (k_rive if bord else 1.0) * fu * t * sum(net[i] for i in groupe) / u.g_M2n + (2 - bord) * fy * t * Lv / (math.sqrt(3) * u.g_M0)
+                emportees += len(groupe) + 1 - bord
+        pire = min(pire, V / 1000 * m / emportees)
+    return pire
 
 
 def joint_du_profil(p, dis_s, dis_i, ti, te, combis, **k):
@@ -732,6 +760,49 @@ def controles_audit():
         if M.compute(dict(u, cat="A")).classe.Mj != R.classe.Mj:
             faux_.append(u["prof_P"])
     c("26 · catégorie B : le glissement est une limite de service, Mj,Rd reste celui de la catégorie A", not faux_, faux_)
+
+    # ============================================================== 27. tous les contours de rupture de bloc (ECLI-05)
+    R = M.compute(dict(E.defaults(), prof_P="HEA 300", tpe_s=8, bpe_s=300, boulon_u="M16", nf_s="4", nr_s=2, e1_s=35, e1b_s=35, p1_s=50, w_s=95, p2_s=55,
+                       hp_w=200, nr_w=3, nc_w=2, p1_w=70, p2_w=50, e2b_w=40, e2_w=40, combis=cas(0, 0, 128)))
+    bloc = R.ck["cbe_f"]
+    c("27 · HEA 300, plat 300 × 8, quatre files, M = 128 : les deux bandes entre les files cèdent à 422,3 kN pour 463,8 — 109,8 %, NON VÉRIFIÉ "
+      "(« Conforme » 98,1 % avant), et la vérification nomme ce contour",
+      not R.verified and R.gov is bloc and pres(bloc.Rd, (360 * 592 / 1.25 + 235 * 1856 / math.sqrt(3)) / 1000) and pres(bloc.Ed, 128e3 / 276)
+      and bloc.vals.endswith("deux bandes entre les files"), (R.gov.key, R.eta_max, bloc.vals))
+    L = [FO.rendre(s_) for ligne in FO.lignes(R, bloc) for s_ in ligne]
+    c("27 · … les deux aires se refont : « 2 × (55 − 18) × 8 = 592 mm² », « 4 × (35 + (2 − 1) × 50 − (2 − 0,5) × 18) × 8 = 1856 mm² »",
+      any("2 × (55 − 18) × 8 = 592 mm²" in x for x in L) and any("4 × (35 + (2 − 1) × 50 − (2 − 0,5) × 18) × 8 = 1856 mm²" in x for x in L), L)
+    R = M.compute(dict(E.defaults(), prof_P="HEA 300", hp_w=160, tp_w=8, nr_w=2, nc_w=2, p1_w=100, p2_w=60, e2b_w=50, e2_w=40, combis=cas(400, 60, 20)))
+    L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["ecb"]) for s_ in ligne]
+    Vb_, Nw_ = (360 * 608 / 1.25 + 235 * 2144 / math.sqrt(3)) / 1000, 400 * R.kN_w
+    c("27 · éclisses d'âme 160 × 8 sous N = 400 : les deux rives, 466,0 kN (650,3 par le bloc entre les rangées) — l'interaction, ses aires et le nom "
+      "du contour sont écrits", pres(R.ck["ecb"].eta, 60 / R.ame.Vb + Nw_ / Vb_) and R.ck["ecb"].vals == "deux rives sous Nw" and not subs_ko(R)
+      and any(x == "Ant,N = 2·2·(e1 − d0/2)·tp = 2 × 2 × (30 − 22/2) × 8 = 608 mm²" for x in L) and any("= 2144 mm²" in x for x in L), (R.ck["ecb"].vals, L))
+    rng, faux_, vus_ = random.Random(27), [], collections.Counter()
+    for _ in range(150):
+        u, R = joint_admis(rng, combis=cas(200, 60, 10))
+        w, d0, blocs = R.ame, R.d_0, []
+        for g in ([R.grp.s] if R.sym else [R.grp.s, R.grp.i]):
+            files = [-y for y in reversed(g.ys)] + list(g.ys)
+            blocs.append(("semelle", g.blocs_f, pire_contour([-R.b_P / 2] + files + [R.b_P / 2], d0, R.tf_P, g.Lv_f, R.fu_P, R.fy_P, R.u, tenus=(g.m,))))
+            if g.a_e:
+                blocs.append(("plat", g.res_e["blocs"], pire_contour([-g.be / 2] + files + [g.be / 2], d0, g.te, g.Lv_p, g.fu_e, g.fy_e, R.u)))
+            if g.a_i:
+                blocs.append(("demi-plat", g.res_i["blocs"], pire_contour([g.ya] + list(g.ys) + [g.yb], d0, g.ti, g.Lv_p, g.fu_i, g.fy_i, R.u, k_rive=0.5, symetrique=False)))
+        rangees, lh = [-w.hp / 2] + list(w.ys) + [w.hp / 2], (w.nc - 1) * w.p2 - (w.nc - 0.5) * d0
+        blocs += [("éclisses", [w.bloc_N], pire_contour(rangees, d0, 2 * w.tp, w.e2 + lh, w.fu, w.fy, R.u)),
+                  ("âme", [w.bloc_Na], pire_contour(rangees, d0, R.tw_P, w.e2b + lh, R.fu_P, R.fy_P, R.u, tenus=(0, w.nr)))]
+        for nom_, b_, v in blocs:
+            Rd, mode = min((x["Veff"] / x["part"], x["nom"]) for x in b_)
+            vus_[(nom_, "deux bandes" if "deux bandes" in mode else "deux rives de n" if mode.startswith("deux rives de") else "deux rives" if "rives" in mode else "autre")] += 1
+            if not pres(Rd, v):
+                faux_.append((u["prof_P"], nom_, mode, Rd, v))
+        if subs_ko(R):
+            faux_.append((u["prof_P"], subs_ko(R)[:1]))
+    c("27 · la relation : le pire bloc du moteur est le pire de TOUS les contours énumérés — semelle, plat, demi-plats, éclisses d'âme et âme sous N, 150 "
+      "joints tirés — et chaque ligne imprimée redonne son résultat",
+      not faux_ and min(vus_[k] for k in (("plat", "deux bandes"), ("semelle", "deux bandes"), ("éclisses", "deux bandes"), ("éclisses", "deux rives"),
+                                          ("éclisses", "deux rives de n"), ("âme", "deux bandes"))) >= 3, (vus_, faux_[:3]))
     return out
 
 
@@ -786,8 +857,8 @@ MUTATIONS = [
     ("pieces", "ALPHA_PLAT = 0.49 ", "ALPHA_PLAT = 0.21 ", "la courbe a au lieu de la courbe c", "2 ·"),
     ("pieces", "        Ant = 2 * (B / 2 - ys[k - 1] - (m - k + 0.5) * d0) * t\n", "        Ant = 2 * (B / 2 - ys[k - 1]) * t\n", "les trous oubliés dans la partie tendue du bloc", "2 ·"),
     ("verifs", "        gab += (\" + \" if N > 0 else \" - \") + \"N*kf\"\n", "        gab += \" + N*kf\"\n", "une compression écrite « + |NEd| »", "19 ·"),
-    ("verifs", "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", -M if haut else M), h=(\"h\", K.h), tf=(\"tf\", K.tf))\n",
-     "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", M), h=(\"h\", K.h), tf=(\"tf\", K.tf))\n", "le signe du moment de la semelle supérieure perdu à l'impression", "19 ·"),
+    ("verifs", "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", -M if haut else M))\n",
+     "    vals = dict(M=(\"−MEd\" if haut else \"MEd\", M))\n", "le signe du moment de la semelle supérieure perdu à l'impression", "19 ·"),
     ("verifs", "                   valide=r[\"Fbv\"] > 0 and r[\"Fbh\"] > 0)\n", "                   valide=True)\n", "une pression diamétrale négative mise au carré", "20 ·"),
     ("verifs", "    V.proposer(\"evm\", vm, dv(w.fy, K.gM0), cas, l_evm, valide=net_e)\n", "    V.proposer(\"evm\", vm, dv(w.fy, K.gM0), cas, l_evm)\n",
      "une section nette négative acceptée", "20 ·"),
@@ -826,6 +897,13 @@ MUTATIONS_AUDIT = [
      "Mj,Rd sans la section nette à fy des couvre-joints", "26 ·"),
     ("verifs", "        lim.append((g.Nt_f * ((K.h - K.tf) / 1000), \"section nette de la semelle\"))\n",
      "        lim.append((mn(g.Npl_f, g.Nu_f) * ((K.h - K.tf) / 1000), \"section nette de la semelle\"))\n", "Mj,Rd sans la section nette à fy de la semelle", "26 ·"),
+    ("pieces", "    if m == 2:\n        out.append(_bloc(\"deux bandes entre les files\"", "    if False:\n        out.append(_bloc(\"deux bandes entre les files\"",
+     "les deux bandes entre les files oubliées", "27 ·"),
+    ("pieces", "    if n > 3:\n        out.append(mode(\"deux bandes de 2 rangées\"", "    if False:\n        out.append(mode(\"deux bandes de 2 rangées\"",
+     "les bandes de deux rangées oubliées dans l'âme", "27 ·"),
+    ("pieces", "    if e1 is not None and n > 1:\n", "    if False:\n", "les rives des éclisses d'âme jamais rompues", "27 ·"),
+    ("pieces", "    if e1 is not None and n > 3:\n", "    if False:\n", "… ni avec la moitié des rangées", "27 ·"),
+    ("verifs", "(f\"{b['plans']}*\" if b[\"plans\"] > 1 else \"\")", "(\"2*\" if b[\"plans\"] > 1 else \"\")", "quatre plans de cisaillement écrits deux", "27 ·"),
 ]
 
 

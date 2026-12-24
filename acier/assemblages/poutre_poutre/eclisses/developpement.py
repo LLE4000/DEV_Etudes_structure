@@ -59,7 +59,7 @@ OU = {
     "efn": "les deux éclisses, section brute au centre du groupe",
     "avn": "âme de la poutre au droit des trous",
     "avm": "âme de la poutre au droit de la dernière colonne",
-    "abl": "bloc de l'âme entre les rangées extrêmes, jusqu'à l'about",
+    "abl": "bloc arraché de l'âme, jusqu'à l'about",
     "els_ec": "éclisses sous les efforts de service (ELU/kELS)",
     "els_am": "âme sous les efforts de service (ELU/kELS)",
 }
@@ -90,7 +90,7 @@ FIN = {
     "efn": ("Éclisses", "Σ", "limite"),
     "avn": ("Âme", "|VEd|", "VRd"),
     "avm": ("Âme", "σVM", "(fy/γM0)"),
-    "abl": ("Âme", "Nw", "Veff,1,Rd"),
+    "abl": ("Âme", None, "Veff,1,Rd"),
     "els_ec": ("Éclisses", "σVM,ser", "σlim"),
     "els_am": ("Âme", "σVM,ser", "σlim"),
 }
@@ -163,6 +163,8 @@ def _ed_bloc(lignes, base, R):
     """Le sollicitant d'un bloc : la part de ses boulons (« FEd »), sinon l'effort de la pièce qu'il arrache."""
     if _par_nom(lignes, "FEd") is not None:
         return "FEd"
+    if base == "abl":
+        return "Nw"                     # la part de l'âme dans l'effort normal
     if base == "cbi":
         return "Fi"                     # la moitié de la part d'un jeu de plats (``_demi_plat``)
     if base == "cbe":
@@ -227,7 +229,7 @@ def developpement(R, c):
         rd = "Nb,Rd" if _par_nom(lignes, "Nb,Rd") is not None else "Nc,Rd"
     if base == "cbi":
         lignes = _demi_plat(lignes)
-    if base in ("cbe", "cbi", "sbl"):
+    if base in ("cbe", "cbi", "sbl", "abl"):
         ed = _ed_bloc(lignes, base, R)
     if base in ("gl", "gl_w"):
         ed = "Fv,Ed,ser" if str(R.u.cat) == "B" else "Fv,Ed"

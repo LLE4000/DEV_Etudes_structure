@@ -150,18 +150,31 @@ def _lignes_portance(nom, r, t_sym, t, fu, e_sym, e_bout, g, e2, p2, K):
                "kN", 2, k1=("k1", r["k1"], 3), ab=("αb", r["ab"], 3), fu=("fu", fu), d=("d", K.d), t=(t_sym, t), gM2=("γM2", K.gM2))]]
 
 
-def _lignes_bloc(b, F, Lv, e_sym, e_bout, g, t_sym, t, fu, fy, K):
-    """Les lignes d'un mode de rupture de bloc : A_nt, A_nv, V_eff,Rd et l'effort que reprennent ses boulons."""
+def _plan_semelle(g, K, e_sym, e):
+    """La longueur nette d'un plan de cisaillement d'une semelle ou de son couvre-joint, ``e`` la pince au bout : le gabarit
+    et ses valeurs."""
+    return "(e + (n - 1)*p1 - (n - 0.5)*d0)", dict(e=(e_sym, e), n=("n", g.nr), p1=("p1", g.p1), d0=("d0", K.d0))
+
+
+def _plan_ame(w, K, e_sym, e):
+    """La même, pour l'âme et ses éclisses, tirées dans le sens des colonnes."""
+    return "(e + (nc - 1)*p2 - (nc - 0.5)*d0)", dict(e=(e_sym, e), nc=("nc", w.nc), p2=("p2", w.p2), d0=("d0", K.d0))
+
+
+def _lignes_bloc(b, F, plan, t_sym, t, fu, fy, K, nom="Veff,Rd", suf="", effort="F", plats=1):
+    """Les lignes d'un mode de rupture de bloc (``pieces._bloc``) : A_nt, A_nv — autant de plans de cisaillement ``plan`` que le
+    mode en a, dans ``plats`` plats —, V_eff,Rd et, quand il n'emporte pas tous les boulons, l'effort que reprennent les
+    siens. ``suf`` : le suffixe des aires, ``effort`` : le nom de l'effort de la pièce."""
     vals = {k: (t_sym if k == "t" else v[0], v[1]) for k, v in b["vals"].items()}
-    plans = "2*" if b["plans"] == 2 else ""
-    out = [[S("Ant", b["gab"], b["Ant"], "mm²", 0, **vals),
-            S("Anv", plans + "(e + (n - 1)*p1 - (n - 0.5)*d0)*t", b["Anv"], "mm²", 0, e=(e_sym, e_bout), n=("n", g.nr),
-              p1=("p1", g.p1), d0=("d0", K.d0), t=(t_sym, t))],
-           [S("Veff,Rd", ("0.5*" if b["k"] != 1 else "") + "fu*Ant/gM2/1000 + fy*Anv/(sqrt(3)*gM0)/1000", b["Veff"], "kN", 1,
-              fu=("fu", fu), Ant=("Ant", b["Ant"], 0), gM2=("γM2", K.gM2n), fy=("fy", fy), Anv=("Anv", b["Anv"], 0),
-              gM0=("γM0", K.gM0))]]
+    longueur, du_plan = plan
+    fois = ("2*" if plats == 2 else "") + (f"{b['plans']}*" if b["plans"] > 1 else "")
+    Ant, Anv = ("Ant" + suf, b["Ant"], 0), ("Anv" + suf, b["Anv"], 0)
+    out = [[S(Ant[0], b["gab"], b["Ant"], "mm²", 0, **vals),
+            S(Anv[0], fois + longueur + "*t", b["Anv"], "mm²", 0, t=(t_sym, t), **du_plan)],
+           [S(nom, ("0.5*" if b["k"] != 1 else "") + "fu*Ant/gM2/1000 + fy*Anv/(sqrt(3)*gM0)/1000", b["Veff"], "kN", 1,
+              fu=("fu", fu), Ant=Ant, gM2=("γM2", K.gM2n), fy=("fy", fy), Anv=Anv, gM0=("γM0", K.gM0))]]
     if b["part"] != 1:
-        out.append([S("FEd", "k*F", b["part"] * F, "kN", 2, k=("part des boulons du bloc", b["part"], 3), F=("F", F, 2))])
+        out.append([S("FEd", "k*F", b["part"] * F, "kN", 2, k=("part des boulons du bloc", b["part"], 3), F=(effort, F, 2))])
     return out
 
 
@@ -240,7 +253,8 @@ def definir_semelle(V, g):
               "EN 1993-1-1 §6.2.3", "EC",
               "Nt,Rd = min(b·tf·fy/γM0 ; 0,9·(b − n·d0)·tf·fu/γM2) — effort de la semelle au droit de sa dernière rangée")
     V.definir("sbl_" + c, G_SE, "Semelle " + (qui + " " if qui else "") + "– rupture de bloc", "kN", "EN 1993-1-8 §3.10.2", "EC",
-              "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) — les deux rives (l'âme retient la bande centrale)")
+              "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) — les deux rives" + (" ou les deux bandes entre les files" if g.m == 2 else "")
+              + " (l'âme retient la bande centrale)")
     V.definir("els_cj_" + c, G_ELS, "Couvre-joints – contrainte de service" + de, "MPa", "usage du bureau", "INT",
               "σser = F/(kELS·A) ≤ fy/1,5 — section nette en traction, brute en compression, fy nominale", ess=False)
     V.definir("els_se_" + c, G_ELS, "Semelle " + (qui + " " if qui else "") + "– contrainte de service", "MPa",
@@ -314,7 +328,8 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                 V.proposer(f"cb{p}_" + c, b_["part"] * Fbl, b_["Veff"], cas,
                            lambda b_=b_, Fbl=Fbl, t=t, fu=fu, fy=fy, l_part=l_part, p=p: tete() + l_part() + (
                                [[S("F", "Fp/2", Fbl, "kN", 2, Fp=("Fp" if part != 1 else "|F|", Fbl * 2, 2))]] if p == "i" else [])
-                           + _lignes_bloc(b_, Fbl, g.Lv_p, "e1", g.e1, g, "tp", t, fu, fy, K), ou + (" · " if ou else "") + b_["nom"])
+                           + _lignes_bloc(b_, Fbl, _plan_semelle(g, K, "e1", g.e1), "tp", t, fu, fy, K),
+                           ou + (" · " if ou else "") + b_["nom"])
         elif F0 < 0:
             def l_cc(r=r, t=t, fy=fy, larg=larg, b_sym=b_sym, mult=mult, l_part=l_part):
                 fl, com = r["fl"], dict(b=(b_sym, larg), t=("tp", t), fy=("fy", fy))
@@ -361,7 +376,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
         b_, _eta = PI.pire_bloc(g.blocs_f, F0)
         if b_ is not None:
             V.proposer("sbl_" + c, b_["part"] * F0, b_["Veff"], cas,
-                       lambda b_=b_: tete() + _lignes_bloc(b_, F0, g.Lv_f, "e1,b", g.e1b, g, "tf", K.tf, K.fu_P, K.fy_P, K),
+                       lambda b_=b_: tete() + _lignes_bloc(b_, F0, _plan_semelle(g, K, "e1,b", g.e1b), "tf", K.tf, K.fu_P, K.fy_P, K),
                        ou + (" · " if ou else "") + b_["nom"])
 
 
@@ -419,16 +434,16 @@ def resistances_ame(R, K, w):
     w.Ant_V2 = 2 * w.tp * (w.e2 - d0 / 2)
     w.Ant_Ve = mn(0.5 * w.Ant_V, w.Ant_V2)                       # aire tendue EFFICACE (le 0,5 du bloc excentré compris)
     w.Vb = PI.veff(w.Ant_Ve, w.Anv_V, w.fu, w.fy, K.gM2n, K.gM0, 1.0)
-    w.Ant_N, w.Anv_N = 2 * w.tp * (w.nr - 1) * (w.p1 - d0), 2 * 2 * w.tp * lh
-    w.Nb = PI.veff(w.Ant_N, w.Anv_N, w.fu, w.fy, K.gM2n, K.gM0, 1.0)
+    # rupture de bloc sous l'effort normal : le pire de tous les contours symétriques (l'âme, elle, tient aux semelles : ses
+    # rives ne se rompent pas)
+    w.bloc_N = PI.pire_bloc(PI.blocs_rangees(w.tp, w.nr, w.p1, w.e1, lh, d0, w.fu, w.fy, K.gM2n, K.gM0, 2), 1.0)[0]
     w.Mc = dv(w.sec["W"] * w.fy, K.gM0) / 1e6                    # flexion élastique BRUTE des deux éclisses
     w.Npl = dv(w.sec["A"] * w.fy, K.gM0) / 1000
     # l'âme de la poutre
     w.Av_a = (K.hw - w.nr * d0) * K.tw                           # section nette « rectangulaire » : usage du bureau
     w.Vn_a = dv(w.Av_a * K.fy_P, S3 * K.gM0) / 1000
     lha = w.e2b + (w.nc - 1) * w.p2 - (w.nc - 0.5) * d0
-    w.Ant_a, w.Anv_a = K.tw * (w.nr - 1) * (w.p1 - d0), 2 * K.tw * lha
-    w.Nb_a = PI.veff(w.Ant_a, w.Anv_a, K.fu_P, K.fy_P, K.gM2n, K.gM0, 1.0)
+    w.bloc_Na = PI.pire_bloc(PI.blocs_rangees(K.tw, w.nr, w.p1, None, lha, d0, K.fu_P, K.fy_P, K.gM2n, K.gM0), 1.0)[0]
 
 
 def definir_ame(V):
@@ -463,7 +478,7 @@ def definir_ame(V):
               "EN 1993-1-1 §6.2.1(5) ; usage du bureau", "EC + INT",
               "√(σ² + 3·τ²) ≤ fy/γM0 ; σ = Mw(x)·(hw/2)/Iw,net + |N|/A ; τ = |V|/Av,net")
     V.definir("abl", G_AM, "Rupture de bloc sous la traction", "kN", "EN 1993-1-8 §3.10.2", "EC",
-              "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) — le bloc de l'âme entre les rangées extrêmes, jusqu'à l'about")
+              "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) — le pire bloc de l'âme entre les rangées, jusqu'à l'about")
     V.definir("els_ec", G_ELS, "Éclisses – Von Mises de service", "MPa", "usage du bureau", "INT",
               "√(σ² + 3·τ²)/kELS ≤ fy/1,5 — section nette à la première colonne, fy nominale", ess=False)
     V.definir("els_am", G_ELS, "Âme – Von Mises de service", "MPa", "usage du bureau", "INT",
@@ -594,7 +609,8 @@ def ame(V, R, K, w, cas, N, Vd, M):
     V.proposer("ecn", Va, w.Vn, cas, lambda: [[S("VRd,n", "2*(hp - n*d0)*tp*fu/(sqrt(3)*gM2)/1000", w.Vn, "kN", 1, n=("n", w.nr),
                                                  d0=("d0", K.d0), fu=("fu", w.fu), gM2=("γM2", K.gM2n), **com)]])
     Nt = max(N_w, 0.0)
-    eta_b = dv(Va, w.Vb) + (dv(Nt, w.Nb) if Nt else 0.0)
+    bN = w.bloc_N
+    eta_b = dv(Va, w.Vb) + (dv(bN["part"] * Nt, bN["Veff"]) if Nt else 0.0)
 
     def l_ecb():
         lh = dict(e2=("e2", w.e2), nc=("nc", w.nc), p2=("p2", w.p2), d0=("d0", K.d0), tp=("tp", w.tp))
@@ -606,15 +622,14 @@ def ame(V, R, K, w, cas, N, Vd, M):
                   A2=("Ant,2", w.Ant_V2, 0), fu=("fu", w.fu), gM2=("γM2", K.gM2n), fy=("fy", w.fy), Anv=("Anv", w.Anv_V, 0),
                   gM0=("γM0", K.gM0))]]
         if Nt:
-            out += [[S("Veff,1,Rd", "fu*Ant/gM2/1000 + fy*Anv/(sqrt(3)*gM0)/1000", w.Nb, "kN", 1, fu=("fu", w.fu),
-                       Ant=("Ant,N", w.Ant_N, 0), gM2=("γM2", K.gM2n), fy=("fy", w.fy), Anv=("Anv,N", w.Anv_N, 0),
-                       gM0=("γM0", K.gM0))],
-                    [S("η", "V/Vb + N/Nb", eta_b, "", -1, V=("|VEd|", Va), Vb=("Veff,Rd", w.Vb, 1), N=("Nw", Nt, 2),
-                       Nb=("Veff,1,Rd", w.Nb, 1))]]
+            out += _lignes_bloc(bN, Nt, _plan_ame(w, K, "e2", w.e2), "tp", w.tp, w.fu, w.fy, K, "Veff,1,Rd", ",N", "Nw", 2)
+            out.append([S("η", "V/Vb + N/Nb", eta_b, "", -1, V=("|VEd|", Va), Vb=("Veff,Rd", w.Vb, 1),
+                          N=("Nw" if bN["part"] == 1 else "FEd", bN["part"] * Nt, 2), Nb=("Veff,1,Rd", bN["Veff"], 1))])
         else:
             out.append([S("η", "V/Vb", eta_b, "", -1, V=("|VEd|", Va), Vb=("Veff,Rd", w.Vb, 1))])
         return out
-    V.proposer("ecb", eta_b, 1.0, cas, l_ecb, valide=w.Vb > 0 and (not Nt or w.Nb > 0))
+    V.proposer("ecb", eta_b, 1.0, cas, l_ecb, bN["nom"] + " sous Nw" if Nt and bN["nom"] else "",
+               valide=w.Vb > 0 and (not Nt or bN["Veff"] > 0))
     M1 = abs(M_w) + Va * w.x1 / 1000
     sig = dv(M1 * 1e6, w.sec["Wn"]) + dv(Na * 1000, w.sec["An"])
     tau = dv(Va * 1000, w.sec["An"])
@@ -679,13 +694,10 @@ def ame(V, R, K, w, cas, N, Vd, M):
     net_a = w.sec_a["In"] > 0 and w.Av_a > 0                # la section nette de l'âme existe
     V.proposer("avm", vm_a, dv(K.fy_P, K.gM0), cas, l_avm, valide=net_a)
     if Nt:
-        V.proposer("abl", Nt, w.Nb_a, cas, lambda: [
-            [S("Nw", "N*ka", Nt, "kN", 2, N=("NEd", N), ka=("Aw/A", K.kN_w, 4))],
-            [S("Ant", "(n - 1)*(p1 - d0)*tw", w.Ant_a, "mm²", 0, n=("n", w.nr), p1=("p1", w.p1), d0=("d0", K.d0), tw=("tw", K.tw)),
-             S("Anv", "2*(e2b + (nc - 1)*p2 - (nc - 0.5)*d0)*tw", w.Anv_a, "mm²", 0, e2b=("e2,b", w.e2b), nc=("nc", w.nc),
-               p2=("p2", w.p2), d0=("d0", K.d0), tw=("tw", K.tw))],
-            [S("Veff,1,Rd", "fu*Ant/gM2/1000 + fy*Anv/(sqrt(3)*gM0)/1000", w.Nb_a, "kN", 1, fu=("fu", K.fu_P),
-               Ant=("Ant", w.Ant_a, 0), gM2=("γM2", K.gM2n), fy=("fy", K.fy_P), Anv=("Anv", w.Anv_a, 0), gM0=("γM0", K.gM0))]])
+        ba = w.bloc_Na
+        V.proposer("abl", ba["part"] * Nt, ba["Veff"], cas, lambda: [
+            [S("Nw", "N*ka", Nt, "kN", 2, N=("NEd", N), ka=("Aw/A", K.kN_w, 4))]]
+            + _lignes_bloc(ba, Nt, _plan_ame(w, K, "e2,b", w.e2b), "tw", K.tw, K.fu_P, K.fy_P, K, "Veff,1,Rd", "", "Nw"), ba["nom"])
     if K.els:
         for key, v_, fyn, net in (("els_ec", vm, w.fyn, net_e), ("els_am", vm_a, K.fyn_P, net_a)):
             V.proposer(key, v_ / K.k_els, fyn / LIMITE_ELS, cas, lambda v_=v_, fyn=fyn: [
