@@ -603,7 +603,7 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
 
 La suite du § 13 : ce que l'écran et la note DISENT du calcul, les répartiteurs, les saisies. Corrections du 24/12/2026, chacune
 tenue par une section de `tests/test_recalcul_plancher_ecran.py` (l'état du constat, son recalcul à la main dans la docstring, une
-relation balayée sur des états tirés au sort), qui rougit quand on retire la correction (32 mutations, une correction retirée à la fois).
+relation balayée sur des états tirés au sort), qui rougit quand on retire la correction (36 mutations, une correction retirée à la fois).
 Les états « avant → après » sont ceux des constats. Sur 424 états tirés, le résultat du moteur ne change que là où une pièce est en
 bois ou une plaque déclarée rigide, et dans l'effort écrit des filières et des joints (BOIS-15).
 
@@ -616,7 +616,8 @@ P-15) garde « Conforme » et sa ligne.
 balayage ne regardait que le taux, or « répartiteur exigé » n'en a pas. Les positions se rendent en ZONES d'un seul tenant
 (`verification.balayer`, `zones`), toutes écrites ; la phrase ne gardait que la première et la dernière. Le bandeau a la couleur de
 l'état de chaque position (vert, rouge, ocre pour « à vérifier ») ; la courbe du taux s'interrompt là où le moteur refuse. Quand c'est
-un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au balayage. Nacelle, 4 × 8 kN, SP 320-11, sans répartiteur :
+un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au balayage ; la note l'écrit à la place du taux, comme l'écran
+(elle imprimait « nok », le mot du moteur). Nacelle, 4 × 8 kN, SP 320-11, sans répartiteur :
 « de 0,85 à 6,35 m (56 positions sur 56) » → « Aucune position admissible : répartiteur exigé. » Étançon de 25 kN, SP 200-4X : « de 0,00 à
 7,20 m (22 sur 73) », 146 % au milieu → « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». Nacelle sur tôles, SP 200-6X : « de 0,85 à 6,35 m » → « de
 0,85 à 1,15 m et de 6,05 à 6,35 m ». La dernière position (un pied sur l'appui B) n'est plus perdue par l'arrondi de la machine.
@@ -633,7 +634,8 @@ chaque côté (au plus le débord, a, et la moitié de l'espace jusqu'à la char
 1,5·γQ·V/(k_cr·b·h) ≤ f_v,d, V lu à h du bord de la semelle. **k_c,90 = 1,25** pour un résineux massif : la pièce est posée sur le plancher,
 un appui continu (§6.1.5(3)) ; le 1,5 du §6.1.5(4) vaut pour des appuis discrets, à 2h au moins de la charge. 1,0 pour l'azobé, et quand deux
 charges sont à moins de 2h. f_c,90,k et f_v,k sont ceux de la classe (`bois/poutre/donnees.py`), réduits comme la résistance f de la fiche
-l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » : une filière rectangulaire est « À vérifier ». Un profilé d'acier ne change pas.
+l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » : une filière rectangulaire est « À vérifier » ; de même une fiche en bois à qui l'on a
+donné un profilé du catalogue. Un profilé d'acier ne change pas.
 C24 100 × 300, L 2,4 m, 80 kN, semelle 150 : « Conforme · 63 % » → écrasement 264 %, cisaillement 89 %. Plateau C24 600 × 600 × 75, 60 kN :
 « Conforme · 30 % » → 132 %.
 
@@ -657,7 +659,8 @@ filières et de 26 joints (× 1,5), et leur E_service.
 appuis de même x dont les filières se toucheraient sont réunis sous une seule (`dimensionner_filiere`, `reunir`), et deux filières, deux
 plateaux, ou l'un et l'autre dont les emprises se recouvrent de plus d'un millimètre donnent un avis nommé, à l'écran et dans la note
 (`etat.avis_recouvrement`) ; le calcul de chacune ne change pas. Engin de quatre roues de 80 kN, SPN 200-4-6x : deux IPE 450 de 4,80 m superposées sur
-2,85 m → une IPE 500 de 6,00 m sous les deux roues de chaque essieu, 96 %.
+2,85 m → une IPE 500 de 6,00 m sous les deux roues de chaque essieu, 96 %. Une filière déjà posée garde sa place : un candidat qui la
+recouvrirait est écarté, et quand rien ne tient à côté, le texte la nomme (« … sans recouvrir F1 · HEB 140 »).
 
 **BOIS-17 · Trois saisies ont leur borne.** φ d'une fiche d'engin : au moins 1, il amplifie la charge (EN 1991-1-1 §6.3.2.3) ; k du Heft 240 :
 au plus 2,5, celui d'une poutre sur deux appuis ; part du tranchant : au moins celle de l'élément chargé dans l'annexe C, 0,5 sans parts.

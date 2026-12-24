@@ -276,7 +276,8 @@ def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) ->
     profilé du catalogue (par masse croissante, longueur de 2 à 5 éléments) qui ramène TOUT le système sous 100 %
     (verification.dimensionner_filiere, P-14). Rend la proposition telle que l'écran d'origine la garde. ÉCART NOMMÉ avec lui
     (24/12/2026) : il en pose une par appui, même deux au même endroit ; ici, une seule porte les appuis qu'elle rencontre
-    (``reunir``), et le texte les nomme tous. Tenu par tests/test_charges_plancher_parite.py."""
+    (``reunir``), sans jamais prendre la place d'une filière déjà posée, et le texte les nomme tous. Tenu par
+    tests/test_charges_plancher_parite.py."""
     _, charges, reps, params, _ = ET.construire(etat, cas)
     groupes = groupes_en_defaut(cas, res, plancher, index)
     if not groupes:
@@ -300,12 +301,14 @@ def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) ->
 
 
 def phrase_proposition(prop: Dict) -> str:
-    """Le texte de la proposition (textes de l'écran d'origine)."""
+    """Le texte de la proposition (textes de l'écran d'origine) ; sans proposition, la filière déjà en place qui en a écarté."""
     if prop["trouve"]:
         montes = ", ".join(f"{m['nom']} {m['avant'] * 100:.0f} → {m['apres'] * 100:.0f} %" for m in prop["taux_montes"]) or "aucun"
         return (f"Proposition : {prop['texte']} → pire taux du système {prop['taux_max'] * 100:.0f} % "
                 f"({prop['gouverne']['objet']}). Taux montés chez les voisins : {montes}.")
-    return f"Aucune filière du catalogue ne ramène tout le système sous 100 % ({len(prop['essais'])} essais)."
+    genes = " ou ".join(dict.fromkeys(e["recouvre"] for e in prop["essais"] if e.get("recouvre")))
+    return (f"Aucune filière du catalogue ne ramène tout le système sous 100 %{f' sans recouvrir {genes}' if genes else ''} "
+            f"({len(prop['essais'])} essais).")
 
 
 def appliquer_proposition(cas: Dict, prop: Dict) -> None:

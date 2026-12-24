@@ -525,6 +525,8 @@ class Note:
             t = v["taux"]
             if v["statut"] in ("ok", "attention", "nok") and t is not None:
                 der = ("eta", _pct(t), t <= 1.0, v["statut"] == "nok")
+            elif v["statut"] == "nok":                      # ni résistance ni taux : les mots de l'écran, sur les deux colonnes
+                r_, der = "", ("st", ME.SANS_TAUX["nok"], "ko")
             else:
                 der = ("st", {"info": "info", "non_verifie": "non vérifié"}.get(v["statut"], v["statut"]),
                        "mut" if v["statut"] == "info" else "att")

@@ -793,13 +793,16 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
     filière en travers par groupe d'empreintes (``groupes`` : listes de
     refs de même x), de longueur croissante (``n_elements`` éléments) ;
     ``fabrique(nom, longueur, x, y, refs)`` construit une filière ;
-    ``reunir`` : jamais deux pièces à la même place (``_poser_filieres``). Retient
+    ``reunir`` : jamais deux pièces à la même place (``_poser_filieres``), et une
+    filière déjà en place y reste : un candidat qui la recouvrirait est écarté, son
+    essai la nomme (``recouvre``). Retient
     le premier candidat dont le système entier est ≤ 1 (P-14) et rend le
     résultat complet, le pire taux du système et les taux qui ont monté."""
     p = params
     avant = verifier(plancher, charges, repartiteurs, p)
     emp = {e.ref: e for e in _empreintes(charges, p)}
     larg = plancher.elements()[0].largeur
+    en_place = [f for f in repartiteurs.values() if isinstance(f, Filiere)] if reunir else []
     essais = []
     for n_el in n_elements:
         longueur = n_el * larg
@@ -810,6 +813,10 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
             for refs, fil in fils:
                 rep.update((r, fil) for r in refs)
             fils = [fil for _, fil in fils]
+            gene = next((f.nom for f in en_place if any(recouvrement(f.emprise(), fil.emprise()) for fil in fils)), None)
+            if gene:
+                essais.append({"profil": nom, "longueur": longueur, "taux_max": None, "statut": REFUS, "recouvre": gene})
+                continue
             res = verifier(plancher, charges, rep, p)
             essais.append({"profil": nom, "longueur": longueur, "taux_max": res["taux_max"], "statut": res["statut"]})
             if res["statut"] in (OK, ATTENTION):

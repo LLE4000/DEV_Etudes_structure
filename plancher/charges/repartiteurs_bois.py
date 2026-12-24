@@ -14,8 +14,8 @@ Les résistances : f_v,k et f_c,90,k de la classe du bois (``bois/poutre/donnees
 la fiche l'est de f_m,k, au plus k_mod/γ_M = 0,90/1,30 d'une charge de court terme (f peut compter un effet de hauteur k_h que ces deux
 résistances n'ont pas).
 
-Un matériau sans classe connue du module (OSB, « Autre ») : une filière rectangulaire dit que ces deux vérifications manquent, et le
-cas n'est pas conforme tout court. Un profilé d'acier n'est pas concerné.
+Un matériau sans classe connue du module (OSB, « Autre »), ou une fiche en bois à qui l'on a donné un profilé du catalogue : la filière dit
+que ces deux vérifications manquent, et le cas n'est pas conforme tout court. Un profilé d'acier n'est pas concerné.
 
 Unités : mm, N, N/mm² (l'effort tranchant en kN). Bibliothèque standard seule.
 """
@@ -97,13 +97,19 @@ def tranchant_reduit(reactions: Sequence[Tuple[float, float, float]], semelles: 
     return pire
 
 
+def _non_verifiees(motif: str) -> Dict:
+    """La ligne d'une filière à qui ces deux vérifications manquent : elle empêche de conclure."""
+    return dict(E=None, R=None, a_verifier=True, methode=f"écrasement et cisaillement non vérifiés, {motif}")
+
+
 def filiere(fil: Filiere, portees: Sequence[Empreinte], morceaux: Sequence[Dict], gamma_Q: float) -> List[Dict]:
     """Une filière RECTANGULAIRE en bois : l'écrasement sous la semelle la plus défavorable, puis le cisaillement. ``morceaux`` : les
-    charges que la filière donne au plancher (les réactions), étalées sur leur emprise. [] pour un profilé ou un acier."""
+    charges que la filière donne au plancher (les réactions), étalées sur leur emprise. [] pour un acier ; un bois n'est jamais jugé sur sa
+    flexion seule, même une fiche qui se contredit (« Bois C24 » et un profilé du catalogue)."""
     if fil.hauteur is None:
-        return []
+        return [_non_verifiees("un profilé du catalogue n'est pas une pièce de bois")] if fil.materiau in (*CLASSES_BOIS, "OSB") else []
     if fil.materiau in SANS_CLASSE:
-        return [dict(E=None, R=None, a_verifier=True, methode="écrasement et cisaillement non vérifiés, matériau sans classe de résistance connue")]
+        return [_non_verifiees("matériau sans classe de résistance connue")]
     bois = resistances(fil.materiau, fil.fy / fil.gamma_M0)
     if bois is None:
         return []

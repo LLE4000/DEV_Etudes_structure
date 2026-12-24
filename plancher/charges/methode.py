@@ -31,6 +31,10 @@ def nom_ligne(v: Dict) -> str:
     return a_la_francaise(v["objet"]) + (f" · {v['critere']}" if v.get("critere") else "")
 
 
+# ce qui s'écrit à la place du taux d'une ligne qui n'en a pas, selon son statut : les mêmes mots à l'écran et dans la note
+SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
+
+
 def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
     """Les noms des efforts et des résistances selon ce qui est comparé (audit du 28/11/2026, F12) : un hourdis à
     résistances de CALCUL compare M_Ed, V_Ed à M_Rd, V_Rd ; un hourdis en valeurs admissibles et une dalle (méthode de

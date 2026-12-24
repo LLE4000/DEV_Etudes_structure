@@ -207,12 +207,14 @@ def taux_flexion(L, w, M_Rd, a, P):
 
 def b05():
     """Nacelle ciseaux 4 × 8 kN sans répartiteur, SP 320-11, L 7,2 : aucune p_adm au catalogue, chaque roue est « répartiteur
-    exigé » (P-5) — 56 positions sur 56 non conformes, à 39 % au plus."""
+    exigé » (P-5) — 56 positions sur 56 non conformes, à 39 % au plus. La note l'écrit sous chaque roue (16/(0,15 × 0,10) = 1,07 N/mm²), à
+    la place du taux ; elle y imprimait « nok », le mot du moteur."""
     e = engin(NACELLE, "8", "7,2", "SP 320-11")
     b, s = balaye(e), W.resultat(e)
     coul, _ = bandeau(e)
-    t, p2 = lu(next(v for v in s["vues"] if v["cle"] == "balayage")["svg"]), pages(e)[1]
+    t, (p1, p2) = lu(next(v for v in s["vues"] if v["cle"] == "balayage")["svg"]), pages(e)[:2]
     return (len(b["points"]) == 56 and b["x_admissibles"] == [] and max(p["taux"] for p in b["points"]) < 0.40
+            and len(re.findall(r"membrure sous E1\.R\d 1,07 N/mm² répartiteur exigé", p1)) == 4 and not re.search(r"\bnok\b", p1 + p2)
             and "Aucune position admissible : répartiteur exigé." in t and "Aucune position admissible : répartiteur exigé." in p2
             and "Positions admissibles" not in t + p2 and set(coul) == {ROUGE} and len(coul) == 56
             and "Balayage" not in lu(s["resultat"]) and "un plateau ou une filière sous chaque appui (répartiteur exigé)" in lu(s["resultat"]),
@@ -504,6 +506,19 @@ def b06_sans_classe():
             (s["resume"], partage, list(acier)))
 
 
+def b06_profil():
+    """Une fiche qui se contredit, « Bois C24 » et la section d'une HEB 300 : 20 kN, 29 % en flexion ; l'écrasement et le cisaillement d'une pièce
+    de bois n'y ont pas de sens, le cas n'est pas conforme sans eux. Le même profilé d'un autre acier (« Autre », f saisi) n'a pas la ligne."""
+    vus = {}
+    for mat in ("Bois C24", "Azobé", "OSB", "Autre"):
+        champs = (("type", "filiere"), ("nom", "Poutre"), ("materiau", mat), ("f", "16,6"), ("E", "11000"), ("profil", "HEB 300"), ("enregistrer", "1"))
+        e = note(*[(["note", "fiche_rep", k], v) for k, v in champs], *hourdis("7,2", "SP 265-6X"), NON_FISSURE, *etancon("20", "3,6", "4,2"),
+                 *pose("3,6", "3,6", "4,2", "Poutre"))
+        r = W.resultat(e)
+        vus[mat] = (r["resume"]["statut"], "un profilé du catalogue n'est pas une pièce de bois. Où compléter" in lu(r["resultat"]))
+    return vus == {**dict.fromkeys(("Bois C24", "Azobé", "OSB"), ("À vérifier", True)), "Autre": ("Conforme", False)}, vus
+
+
 def b06_relation(n=120):
     """Sur ``n`` filières tirées (C24, azobé ; en travers et dans le sens porteur) : jamais une flexion seule, et les deux taux refaits sans
     lire le moteur — V par l'équilibre de la partie de filière à gauche de chaque section, au millimètre, hors de la zone à moins de
@@ -546,6 +561,7 @@ essai("06 · filière C24 100 × 300, 80 kN sur 150 × 150 : avant « Conforme �
 essai("06 · plateau C24 600 × 600 × 75, 60 kN : avant « Conforme · 30 % » → après écrasement 132 %, non conforme, et dans le sélecteur", b06_plateau)
 essai("06 · la longueur de contact au bout d'une filière et entre deux charges voisines, k_c,90 = 1 sous 2·h d'espace", b06_contacts)
 essai("06 · une filière d'un matériau sans classe (OSB, Autre) : « À vérifier », jamais « Conforme » ; chaque matériau du menu a sa règle", b06_sans_classe)
+essai("06 · une fiche en bois à qui l'on donne un profilé du catalogue : « À vérifier », jamais sa flexion seule", b06_profil)
 essai("06 · 120 filières en bois tirées : jamais une flexion seule ; écrasement et cisaillement refaits par l'équilibre, au millimètre", b06_relation)
 
 # ------------------------------------------------------------------ BOIS-09 · une plaque déclarée rigide sans pression publiée
@@ -845,7 +861,29 @@ def b16_relation(n=48):
     return not ko and vus["proposées"] >= 5 and vus["réunies"] >= 2 and vus["avis"] >= 5, (vus, ko[:3])
 
 
+def b16_deja(n=40):
+    """Une filière est déjà sous T1 ; la proposition faite pour T2, de 0,8 à 5,5 m plus loin, ne prend jamais sa place (elle la recouvrait dans 12
+    propositions sur 16) : elle tient à côté, ou le texte nomme la filière qui l'a écartée."""
+    rnd, ko, vus = random.Random(161), [], {"à côté": 0, "écartées": 0}
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    for _ in range(n):
+        y = rnd.uniform(1.8, 3)
+        e = note(*hourdis("7,2", rnd.choice(["SP 265-6X", "SP 265-8X"])), *etancon(str(rnd.randint(10, 30)), "3,6", fr(y)),
+                 *etancon(str(rnd.randint(40, 70)), fr(3.6 + rnd.choice([0, 0, 0.1])), fr(y + rnd.uniform(0.8, 5.5)), k=1),
+                 (["appuis", 0, "repartiteur"], "filiere:nouvelle"), (["proposition", "+"], "1"))
+        p, avant = cas(e)["site"]["proposition"], en_commun(e)
+        dit = "sans recouvrir F1 · HEB 140 (" in lu(W.resultat(e)["resultat"])
+        if p["trouve"]:
+            W._faire(e, (["proposition", "appliquer"], "1"))
+            vus["à côté"] += 1
+        vus["écartées"] += dit
+        if (p["trouve"] and set(en_commun(e)) - set(avant)) or dit != (not p["trouve"] and any(t.get("recouvre") for t in p["essais"])):
+            ko.append((p.get("texte"), en_commun(e), dit))
+    return not ko and min(vus.values()) >= 5, (vus, ko[:3])
+
+
 essai("16 · proposition sous un essieu : avant deux IPE 450 de 4,80 m superposées sur 2,85 m → après une filière sous les deux roues, 96 %", b16_proposition)
+essai("16 · 40 cas où une filière est déjà posée : la proposition ne prend jamais sa place, et dit laquelle l'en empêche", b16_deja)
 essai("16 · deux filières, ou deux tôles, saisies au même endroit : avant aucun mot → après un avis qui les nomme, à l'écran et dans la note", b16_saisie)
 essai("16 · 48 cas tirés : aucune proposition ne superpose deux pièces, et l'avis dit exactement les emprises qui se recouvrent", b16_relation)
 

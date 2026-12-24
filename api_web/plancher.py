@@ -1534,7 +1534,7 @@ LIB_FAM = dict(OP.FAMILLES, fissuration="Fissuration")
 ORDRE_FAM = [f for f, _ in OP.FAMILLES] + ["fissuration"]
 CHIFFRES = ("ok", "attention", "nok")
 ND = {"kN·m": 2, "kN": 2, "kN/m": 2, "kN·m/m": 2, "N/mm²": 2, "mm": 0, "mm²": 0, "mm²/m": 0, "m": 2, "kN/m²": 2, "MPa": 1, "kg": 1}
-TEXTES_SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
+TEXTES_SANS_TAUX = MET.SANS_TAUX
 
 
 def _nd(x, u: str) -> int:
@@ -2296,6 +2296,8 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
                         "touchent pas ; section 3, des plateaux plus petits."),
     ("sans classe de résistance", "Section 5 « Bibliothèque et fiches » : une fiche en Bois C24 ou en Azobé si c'est l'un d'eux ; sinon, à "
                                   "vérifier à part."),
+    ("n'est pas une pièce de bois", "Section 5 « Bibliothèque et fiches » : une fiche avec le matériau de ce profilé, ou une section en "
+                                    "rectangle b × h."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
