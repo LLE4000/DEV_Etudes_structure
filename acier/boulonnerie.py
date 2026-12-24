@@ -48,8 +48,8 @@ K_VT = 1.4                      # tableau 3.4, cisaillement et traction combiné
 
 def Fs_Rd(k_s, n, mu, Fp_C_, g_M3, Ft_Ed=0.0):
     """Résistance au glissement d'un boulon précontraint : k_s·n·μ·(F_p,C − 0,8·F_t,Ed)/γ_M3, kN — §3.9.1 (3.6) sans
-    traction ; sous traction concomitante, §3.9.2 (3.8a) en catégorie C (F_t,Ed, γ_M3) ou (3.8b) en catégorie B
-    (F_t,Ed,ser, γ_M3,ser). Jamais négative : une traction qui décomprime le paquet ne laisse aucun frottement (la règle
+    traction ; sous traction concomitante, §3.9.2 (3.8a) en catégorie B (F_t,Ed,ser, γ_M3,ser) ou (3.8b) en catégorie C
+    (F_t,Ed, γ_M3). Jamais négative : une traction qui décomprime le paquet ne laisse aucun frottement (la règle
     du moteur de la platine d'about, « mx(0, Fp,C − 0,8·Ft,Ed) »). Arithmétique des moteurs (acier/js.py)."""
     return dv(k_s * n * mu * mx(0, Fp_C_ - K_GLISSEMENT_TRACTION * Ft_Ed), g_M3)
 
