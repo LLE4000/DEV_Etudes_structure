@@ -448,6 +448,17 @@ def efforts_chantier(p: Dict, e: Dict):
                      efforts_en="G" if au_centre else "R", F_global=[F[0], F[1], F[2]], M_global=[M[0], M[1], M[2]])
 
 
+def efforts_joint(p: Dict, e: Dict) -> Tuple[Efforts, Optional[Dict]]:
+    """(le torseur saisi, au point R ou en G ; le repère du joint d'un montant posé, sinon None) — la charge des cordons
+    libres, qui ne dépend pas de leurs tracés."""
+    if (p.get("repere") or "") == "chantier":
+        return efforts_chantier(p, e)
+    return Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
+                   My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
+                   reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
+                   au_centre=(p.get("efforts_en", "R") or "R") == "G"), None
+
+
 # ------------------------------------------------------------------ la configuration C8
 def c8(p: Dict, e: Dict) -> Dict:
     cs: List = []
@@ -490,13 +501,9 @@ def c8(p: Dict, e: Dict) -> Dict:
         del el["_index"]
     t_min = p.get("t_min")
     pieces = {"vue": "plan", "elements": elements, "t_min": float(t_min) if isinstance(t_min, (int, float)) and t_min > 0 else None}
-    if (p.get("repere") or "") == "chantier":
-        eff, pieces["repere"] = efforts_chantier(p, e)
-    else:
-        eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Vx", 0)), Vy=_kn(e.get("Vy", 0)), Mx=_knm(e.get("Mx", 0)),
-                      My=_knm(e.get("My", 0)), Mz=_knm(e.get("Mz", 0)),
-                      reference=(float(p.get("xR", 0)), float(p.get("yR", 0)), float(p.get("zR", 0))),
-                      au_centre=(p.get("efforts_en", "R") or "R") == "G")
+    eff, repere = efforts_joint(p, e)
+    if repere is not None:
+        pieces["repere"] = repere
     if p.get("gabarit"):
         pieces["gabarit"] = p["gabarit"]
     pieces["longs"] = longs

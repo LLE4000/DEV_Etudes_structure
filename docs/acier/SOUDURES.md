@@ -474,7 +474,8 @@ les résultantes F_x, F_y, F_z de chaque cordon et de chaque chaîne, et leur mo
 **Deux plats.** `params["deux_plats"]` : « symetrie » (déclarée : `symetrie_etablie`) — chaque plat sous ½ F_x, ½ F_y,
 ½ M_z, admis seulement si F_z = M_x,G = M_y,G = 0 (au centre des gorges) ; sinon « à corriger » et la proposition des
 efforts de chaque plat (½ dans le plan, le hors plan à l'utilisateur) ; « par_plat » — chaque plat sous ses actions, le
-plus grave gouverne. Le résultat dit la charge totale ET la charge par plat. Sans réglage, aucun ÷ 2.
+plus grave gouverne. Le résultat dit la charge totale ET la charge par plat. Sans réglage, aucun ÷ 2. « Personnaliser »
+ôte le réglage : un cas par plat, sous la charge de ce plat (§ 17, SOUD-19).
 
 **Référentiel figé.** Chaque cas garde `referentiel` = {édition, annexe} (2005 + AC:2009 et l'ANB par défaut ; une note
 v1 reçoit l'édition 2005). L'édition 2024 se choisit, « applicabilité à confirmer : ANB et transition » : une réserve
@@ -741,3 +742,14 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
 La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
 « écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
 et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
+
+## 17 · Second audit (23/12/2026) : les gestes, les cordons libres, la phrase
+
+Un second audit indépendant a rejoué les gestes de l'écran et relu ce qu'ils écrivent ; chaque constat a été contre-vérifié, puis
+rejoué ici avant d'être corrigé. `tests/test_soudures_gestes.py` : une section par constat, le recalcul à la main écrit dans le
+test, la relation générale balayée ; la section CLASSE tient la règle commune — la charge écrite est la charge calculée, la
+longueur écrite est la longueur déposée, « Personnaliser » ne change ni le taux, ni le statut, ni les réserves. Unités : mm, kN, N/mm².
+
+| Constat | La règle | Effet mesuré (avant → après) |
+|---|---|---|
+| **SOUD-19** (critique), **SOUD-09** | **« Personnaliser » deux plats sur l'âme.** Des cordons libres n'ont pas de « deux plats » : le partage est dit une fois (`deux_plats.partage`) et « Personnaliser » le consomme (`deux_plats.separer`). Symétrie établie : un cas « … par plat » sous la moitié de chaque effort ; efforts de chaque plat : deux cas, « … avant » et « … arrière », chacun sous les siens, ouvert sur celui qui gouverne ; partage refusé : refus, avec sa raison. Une note d'avant qui portait encore le réglage caché se relit de la même façon : même calcul, la charge montrée est la charge calculée. | C 150/200/150, a 10, à 260 ; efforts par plat, « Personnaliser », puis V_y −65 : 19,8 % → 39,7 % ; −650 : 19,8 % « Conforme » → 396,7 % « Non conforme ». Symétriques, puis −65 : 19,8 % → 39,7 %. Le taux au moment de « Personnaliser » ne change pas |

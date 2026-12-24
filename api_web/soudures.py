@@ -182,6 +182,7 @@ def normaliser(etat: Dict) -> Dict:
             controler_ecran(cas)
             _ecran_coherent(cas)
             _normaliser_c8(cas)
+        _lire_deux_plats(out)
     except (ValueError, TypeError, AttributeError, KeyError) as e:
         raise ValueError(f"note de soudures abîmée : {e}") from None
     if "toile" in etat:            # (l'écran « phrase ») la taille de la toile, que ``resultat`` lit et RETIRE (``_toile``)
@@ -1956,6 +1957,40 @@ def _regenerer(cas: Dict, dims: Optional[Dict] = None) -> None:
             p[k] = nv[k]
 
 
+def _en_cordons_libres(cas: Dict) -> Dict:
+    """Un cas (un gabarit, un préréglage) en cordons libres, mêmes cordons et même charge (``personnaliser``)."""
+    c = PS.personnaliser(cas)
+    if (c["params"].get("repere") or "") == "chantier":
+        # (un montant posé : ses efforts du chantier ramenés au joint — les cordons libres n'ont pas de pose)
+        try:
+            eff, ref = PS.efforts_c8(cas)
+            c["efforts"] = eff
+            c["params"].update(ref)
+        except (ValueError, KeyError):
+            pass
+        for k in ("repere", "pose", "inclinaison", "base"):
+            c["params"].pop(k, None)
+    c["params"].pop("prereglage", None)
+    for el in c["params"].get("elements") or []:
+        el.pop("arete", None)
+        el.pop("portion", None)
+    c["ecran"] = {"charge_absente": SP.charge_absente(cas)}
+    return c
+
+
+def _lire_deux_plats(etat: Dict) -> None:
+    """Une note d'avant le 24/12/2026 : « Personnaliser » deux plats laissait leur partage CACHÉ dans les cordons libres, la
+    charge montrée n'était pas la charge calculée (SOUD-19). Relue, elle dit ce que ses cordons portent (``deux_plats.
+    separer``) : même calcul, un cas par plat différent, ouvert sur celui qui gouverne. Un partage refusé reste « à
+    corriger » : la carte propose les efforts de chaque plat."""
+    for cas in list(etat["cas"]):
+        if DP.reglage(cas) and SP.sorte(cas) != "plat":
+            try:
+                _remplacer(etat, cas, *DP.separer(cas))
+            except (ValueError, KeyError):
+                continue
+
+
 def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
     """Une tuile de « Où sont les cordons » : la pièce et ses cordons, aux valeurs par défaut des générateurs du moteur ;
     la charge (le torseur du joint) et la méthode du cas sont gardées ; une note neuve n'a aucune charge."""
@@ -1966,28 +2001,15 @@ def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
             c["methode"] = copy.deepcopy(cas["methode"])
             c["efforts"] = dict(EFFORTS_ZERO)
             c["ecran"] = {"charge_absente": True}
+            cs = [c]
         else:
             try:
-                c = PS.personnaliser(cas)
+                cs = [_en_cordons_libres(x) for x in DP.separer(cas)]      # (deux plats : un cas par plat différent)
             except ValueError as e:
                 raise _Refus(f"Personnaliser : {e}") from None
-            if c.get("config") == "C8" and (c["params"].get("repere") or "") == "chantier":
-                # (un montant posé : ses efforts du chantier ramenés au joint — les cordons libres n'ont pas de pose)
-                try:
-                    eff, ref = PS.efforts_c8(cas)
-                    c["efforts"] = eff
-                    c["params"].update(ref)
-                except (ValueError, KeyError):
-                    pass
-                for k in ("repere", "pose", "inclinaison", "base"):
-                    c["params"].pop(k, None)
-            c["params"].pop("prereglage", None)
-            for el in c["params"].get("elements") or []:
-                el.pop("arete", None)
-                el.pop("portion", None)
-            c["ecran"] = {"charge_absente": SP.charge_absente(cas)}
-        c.setdefault("referentiel", copy.deepcopy(cas.get("referentiel") or RF.defaut()))
-        _remplacer(etat, cas, c)
+        for c in cs:
+            c.setdefault("referentiel", copy.deepcopy(cas.get("referentiel") or RF.defaut()))
+        _remplacer(etat, cas, *cs)
         return
     if tuile not in SP.TUILE_MOTEUR:
         raise _Refus(f"Préréglage inconnu : « {tuile} »")
@@ -2028,12 +2050,19 @@ def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
     _remplacer(etat, cas, c)
 
 
-def _remplacer(etat: Dict, cas: Dict, neuf: Dict) -> None:
-    i = etat["cas"].index(cas)
-    for k in ("origine",):
-        if k in cas and k not in neuf:
-            neuf[k] = copy.deepcopy(cas[k])
-    etat["cas"][i] = neuf
+def _remplacer(etat: Dict, cas: Dict, *neufs: Dict) -> None:
+    """Le cas remplacé par un autre, ou par deux (un par plat) : ouvert, c'est alors celui qui gouverne qui s'ouvre."""
+    i = next(k for k, c in enumerate(etat["cas"]) if c is cas)
+    for neuf in neufs:
+        for k in ("origine",):
+            if k in cas and k not in neuf:
+                neuf[k] = copy.deepcopy(cas[k])
+    etat["cas"][i:i + 1] = list(neufs)
+    if len(neufs) > 1:
+        if etat["actif"] == i:
+            etat["actif"] = i + DP.gouvernant([ET.verifier(c, False) for c in neufs])
+        elif etat["actif"] > i:
+            etat["actif"] += len(neufs) - 1
 
 
 def _el_par_id(cas: Dict, ident: str) -> Dict:
@@ -2060,7 +2089,7 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
     cas = _cas(etat)
     t = chemin[0]
     if t == "prereglage":
-        avant = None
+        avant, plats = None, SP.deux_plats(cas)
         if str(valeur) == "perso" and SP.sorte(cas) not in ("neuf", "libre") and not SP.charge_absente(cas):
             avant = ET.verifier(cas).get("taux_texte")
         _poser_tuile(etat, cas, str(valeur))
@@ -2071,7 +2100,8 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
             n = sum(1 for el in neuf["params"].get("elements") or [] if LB.est_actif(el))
             apres = ET.verifier(neuf).get("taux_texte")
             return C.Info(f"Personnalisé : {n} cordon{'s' if n > 1 else ''} repris, taux {apres or '—'}"
-                          + (" (identique)" if apres == avant else f" (avant {avant})"))
+                          + (" (identique)" if apres == avant else f" (avant {avant})")
+                          + {DP.SYMETRIE: ", sous la charge d'un plat", DP.PAR_PLAT: ", un cas par plat"}.get(plats, ""))
         return None
     s = SP.sorte(cas)
     p = cas["params"]
@@ -2167,6 +2197,11 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         return _ecrire_plat(cas, chemin, valeur)
     if s in ("tube", "profil"):
         return _ecrire_tube(cas, chemin, valeur)
+    if t == "deux_plats" and chemin[1:] == ["mode"] and valeur == DP.PAR_PLAT and DP.reglage(cas):
+        # (la carte d'un partage refusé, dans une note d'avant : un cas par plat, sous les efforts que le moteur propose)
+        p["deux_plats"] = {"mode": DP.PAR_PLAT, "plats": DP.proposer_par_plat(cas)}
+        _remplacer(etat, cas, *DP.separer(cas))
+        return C.Info("Un cas par plat : " + " et ".join(DP.NOMS) + ", leurs efforts à compléter")
     if s == "libre" and t == "R":                 # (le point de charge glissé sur le dessin : ses x et y dans le plan du joint)
         try:
             p["xR"], p["yR"] = float(valeur[0]), float(valeur[1])
