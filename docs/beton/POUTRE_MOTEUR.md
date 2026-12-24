@@ -447,8 +447,9 @@ plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
 - **Le signe « − »** d'une valeur négative (« d = −2,0 cm ≤ 0 », « espacement entre barres : −19 mm ») : `ndc_pdf/data.fn`, par
   l'écrivain du signe (`acier.ecriture.signe`).
 - **Une petite contrainte garde trois chiffres utiles** : « τ = 0,0716 N/mm² », jamais « 0,07 » (`data.petite`).
-- **Les symboles des observations se composent** comme dans les formules (« y_G », « A_s,req », « τ_adm,I ») : la planche
-  recopiait le texte de l'écran, sans ses indices (`note_dalle.compose`).
+- **Les symboles des observations et du verdict de l'effort tranchant se composent** comme dans les formules (« y_G »,
+  « A_s,req », « τ_adm,IV ») : la planche recopiait le texte de l'écran sans ses indices (`note_dalle.compose`), et le verdict
+  écrivait « τadm,IV » à plat sous le symbole composé (`ndc_pdf/data.py`).
 - **Les milliers à l'espace fine** dans les formules et les phrases : « A_s,max = 0,04 · 200 · 400 = 3 200 mm² ».
 - Le jeu d'essai figé du kit, étalon de `NOTE_DE_CALCUL.pdf`, ne change pas.
 

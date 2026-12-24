@@ -403,7 +403,9 @@ Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes,
 - **`tests/test_point_decimal_notes.py`** juge aussi, dans le PDF rendu :
   - un **symbole à indice** imprimé avec son tiret bas (« M_x », « k_mod ») — 9 385 lieux mesurés ; et le même symbole **composé à
     moitié**, la suite de son indice posée sur la ligne (« kₘod », « m », « R » en indice puis « d ») : lu sur les textes POSÉS, le
-    texte du PDF ne le dit pas — 64 lieux mesurés (bois, SAF), aucun faux ;
+    texte du PDF ne le dit pas — 64 lieux mesurés (bois, SAF), aucun faux ; ou écrit **à plat** (« mRd ») dans une note du kit, qui
+    compose les siens (une note A3 les écrit tous en ligne, c'est sa règle) — 284 lieux mesurés (plancher, SAF, dalle, poutre),
+    aucun faux ;
   - le **signe moins au trait d'union** : la règle unique de l'écran et des notes, `tests/outils_gardes/regle_signe.py`
     (`regle_signe.CAS` rejoués par les deux) ; l'étalon du kit exclu par son nom ;
   - les **nombres calculés** (`tests/outils_notes/juge_nombres.py`), qui relit les SAISIES de l'entrée pour ne jamais juger
