@@ -629,7 +629,7 @@ def grue_08():
         chk("… la ligne dans la carte SOL et la page Sol de la note, sa règle dans la fenêtre de calcul et dans la note",
             f"σ sans C2 À vérifier σ max = {ligne}" in txt(s["html"]) and "Sol À vérifier" in txt(s["html"]) and f"À vérifier — σ sans C2 = {ligne}" in note_textes(e)
             and "le même calcul avec C2 = 0" in txt(s["volets"]) and "le même calcul avec C2 = 0" in note_textes(e), (txt(s["html"])[:700], txt(s["volets"])[:600]))
-        chk("… et la fenêtre donne σ et la surface décollée sans C2 de chaque k", txt(s["volets"]).count("surface décollée sans C2") == len(calc["par_k"]))
+        chk("… et la fenêtre donne σ et la surface décollée sans C2 de chaque k coché « SCIA » (3 sur 5)", txt(s["volets"]).count("surface décollée sans C2") == len(PR.k_scia(el)) == 3)
     chk(f"à la main : {main:.2f} kg/cm² pour la première, au centième de l'intégration", abs(main - rigide[0]) < 0.005 and round(main, 2) == 2.32, (main, rigide))
     # les bornes : la limite tenue avec et sans C2 ; dépassée par σ lui-même ; C2 = 0 saisi ; une dalle qui porte partout
     vus = {}
@@ -649,6 +649,18 @@ def grue_08():
     s, el, calc, _, _ = lu(etat((135, 100, 800, 135), [(["limite"], "2")]))
     x = M.SR.synthese(el, calc)
     leves = {r["k"]: r["decolle"] > 0 for r in calc["par_k"] if r["k"] in (2.0, 10.0)}
+    appels = []
+    V.calculer = lambda *a, **k: (appels.append(a[1]), calculer(*a, **k))[1]
+    e = etat((135, 100, 800, 135), [(["limite"], "2"), (["dalle", "h"], "0,51")])
+    M.calculer(M._f(e))
+    une = list(appels)
+    M.calculer(M._f(e))
+    M.modifier(e, ["sol", "k", "3", "scia"], True)
+    M.calculer(M._f(e))
+    V.calculer = calculer
+    V.vider_cache()
+    chk("… calculé une fois pour chacun des trois k cochés, rien de plus au calcul suivant ; un quatrième k coché ne calcule que lui",
+        sorted(une) == [2.0, 2.0, 5.0, 5.0, 10.0, 10.0, 20.0, 30.0] and appels[len(une):] == [20.0], appels)
     chk(f"dalle type qui ne se soulève qu'aux k faibles : σ sans C2 ({x['sans_c2']['sigma'] / V.KG_CM2:.3f}) se lit sur les mêmes k que σ ({x['sigma'] / V.KG_CM2:.3f}), jamais dessous",
         leves == {2.0: True, 10.0: False} and x["sans_c2"]["k"] == x["k"] == 10.0 and x["sans_c2"]["sigma"] >= x["sigma"], (leves, x["sans_c2"], x["sigma"]))
     # la relation générale : dès qu'un nœud se soulève, la plus grande des deux contraintes n'est jamais sous la statique
@@ -660,6 +672,7 @@ def grue_08():
         el["reactions"] = [{"nom": "", "P": [float(x) for x in R]}]
         m = PR.modele(PR.lire(el))
         r = V.par_k(m, [k])[0]
+        V.sans_c2(m, [r], (0.1, 0.1))
         N = 25 * h * L * L + sum(R)
         stat = semelle_rigide(N, abs(R[2] + R[3] - R[0] - R[1]) * a / 2, abs(R[1] + R[2] - R[0] - R[3]) * a / 2, L)
         z = r["sans_c2"]
@@ -881,8 +894,8 @@ MUTATIONS = [
     ("GRUE-06", "api_web/saf_saisie.py", "        a, b = sorted(float(x) for x in semelle)", "        a, b = (float(x) for x in semelle)", "le petit côté de la semelle comparé au grand de la dalle"),
     ("GRUE-06", "api_web/saf_saisie.py", '    return out + ([f"k lu {ou} de la semelle, pas au centre"] if ou else [])', "    return out", "un k lu à l'angle repris sans un mot"),
     ("GRUE-03", "api_web/saf_saisie.py", '    if not out and page.get("niveau") in ("c", "x"):', "    if False:", "une note de sol « À compléter » reprise sans réserve"),
-    ("GRUE-08", "saf/fondation_grue/verification.py", '    leve = any(rapport_c2) and any(r["decolle"] for r in out)', "    leve = False", "σ sans C2 jamais calculé"),
-    ("GRUE-08", "saf/fondation_grue/verification.py", '    z = calculer(modele, k)', '    z = calculer(modele, k, 0.1 * k, 0.1 * k)', "« σ sans C2 » calculé avec C2"),
+    ("GRUE-08", "saf/fondation_grue/verification.py", '    if any(rapport_c2) and any(r["decolle"] for r in resultats):', "    if False:", "σ sans C2 jamais calculé"),
+    ("GRUE-08", "saf/fondation_grue/verification.py", '                z = calculer(modele, r["k"])', '                z = calculer(modele, r["k"], 0.1 * r["k"], 0.1 * r["k"])', "« σ sans C2 » calculé avec C2"),
     ("GRUE-08", "api_web/saf_resultat.py", '        z = retenus[V.premier_max([r["sans_c2"]["sigma_max"] for r in retenus])]',
      '        z = max((r for r in retenus if r["decolle"]), key=lambda r: r["sans_c2"]["sigma_max"])', "σ sans C2 lu sur les seuls k qui se soulèvent"),
     ("GRUE-08", "api_web/saf.py", '    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):', "    if False:", "σ sans C2 au-dessus de la limite, oublié au résumé"),

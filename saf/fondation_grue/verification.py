@@ -10,8 +10,8 @@ le plot). Chaque charge
 est NORMALISÉE : sa somme vaut exactement la réaction (ou le poids du plot), quelle que soit la forme de la surface.
 
     calculer(modele, k, c2x=0, c2y=0, sans_traction=True) -> le résultat pour ce k
-    sans_c2(modele, k)                                     -> σ max du même calcul avec C2 = 0
-    par_k(modele, ks, rapport_c2=(0.1, 0.1))               -> [le résultat de chaque k, et "sans_c2"]
+    par_k(modele, ks, rapport_c2=(0.1, 0.1))               -> [le résultat de chaque k]
+    sans_c2(modele, resultats, rapport_c2)                 -> σ max du même calcul avec C2 = 0, dès que la dalle se soulève
     proposer_un(modele_de, ks, limite, …)                   -> le plus petit agrandissement qui tient (« Proposer »)
 
 LE MODÈLE (saf/fondation_grue/projet.py le bâtit depuis le projet) :
@@ -25,7 +25,8 @@ LE RÉSULTAT d'un k :
      "reaction_sol" (kN), "x_max", "y_max" (où σ est maximale)}], "sigma_max", "w_max", "decolle", "cas_max" (le nom
      du cas qui donne σ max), "ecart_equilibre" (le plus grand écart relatif entre la réaction du sol et les charges),
      "dalle" (la dalle maillée), "champs" ([(σ aux nœuds, w aux nœuds)] par cas : pour les cartes), "deplacements" (les
-     degrés de liberté de chaque cas : les efforts du ferraillage s'y LISENT, saf/fondation_grue/efforts.py — lot 4)}
+     degrés de liberté de chaque cas : les efforts du ferraillage s'y LISENT, saf/fondation_grue/efforts.py — lot 4), "sans_c2"
+     (None, ou ce que ``sans_c2`` y range)}
 """
 from collections import OrderedDict
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -145,16 +146,7 @@ def calculer(modele: Dict, k: float, c2x: float = 0.0, c2y: float = 0.0, sans_tr
     return {"k": k, "cas": lignes, "sigma_max": pire["sigma_max"], "w_max": max(x["w_max"] for x in lignes),
             "decolle": max(x["decolle"] for x in lignes), "cas_max": pire["nom"],
             "ecart_equilibre": max(abs(x["reaction_sol"] - x["charge_totale"]) / x["charge_totale"] for x in lignes),
-            "dalle": d, "champs": champs, "deplacements": [s["x"] for s in sol]}
-
-
-def sans_c2(modele: Dict, k: float) -> Dict:
-    """σ max du même calcul avec C2 = 0 (second audit du 24/12/2026, GRUE-08) : {"sigma_max" (kPa), "cas_max", "decolle" (%)}. La
-    couche de Pasternak agit aussi sous la partie DÉCOLLÉE, et σ = k·w ne compte pas ce qu'elle porte : dès que la dalle se soulève, σ
-    passe sous la statique seule (N et M sur l'aire en contact), de 2 à 29 % sur les dalles essayées ; avec C2 = 0 il la redonne. Le σ
-    du module ne change pas (choix du bureau : docs/saf/GENERATEUR_SAF.md § 12, choix 3) : cette valeur s'écrit à côté."""
-    z = calculer(modele, k)
-    return {c: z[c] for c in ("sigma_max", "cas_max", "decolle")}
+            "dalle": d, "champs": champs, "deplacements": [s["x"] for s in sol], "sans_c2": None}
 
 
 def surfaces_chargees(modele: Dict) -> List:
@@ -165,12 +157,22 @@ def surfaces_chargees(modele: Dict) -> List:
 
 
 def par_k(modele: Dict, ks: Sequence[float], rapport_c2: Tuple[float, float] = (0.1, 0.1), sans_traction: bool = True) -> List[Dict]:
-    """Le résultat de chaque k ; C2x = k × rapport_c2[0], C2y = k × rapport_c2[1] (les valeurs écrites dans le SAF). "sans_c2" : dès
-    qu'un nœud se soulève pour l'un des k, le même calcul avec C2 = 0 pour CHACUN (``sans_c2`` — il se lit en enveloppe, comme σ) ;
-    None tant que toute la dalle porte (aucun calcul de plus), ou quand C2 est déjà nul."""
-    out = [calculer(modele, k, k * rapport_c2[0], k * rapport_c2[1], sans_traction) for k in ks]
-    leve = any(rapport_c2) and any(r["decolle"] for r in out)
-    return [dict(r, sans_c2=sans_c2(modele, r["k"]) if leve else None) for r in out]
+    """Le résultat de chaque k ; C2x = k × rapport_c2[0], C2y = k × rapport_c2[1] (les valeurs écrites dans le SAF)."""
+    return [calculer(modele, k, k * rapport_c2[0], k * rapport_c2[1], sans_traction) for k in ks]
+
+
+def sans_c2(modele: Dict, resultats: Sequence[Dict], rapport_c2: Tuple[float, float]) -> None:
+    """σ max du même calcul avec C2 = 0 (second audit du 24/12/2026, GRUE-08), rangé dans chacun des ``resultats`` — ceux des k que σ lit —
+    sous "sans_c2" : {"sigma_max" (kPa), "cas_max", "decolle" (%)}. La couche de Pasternak agit aussi sous la partie DÉCOLLÉE, et σ = k·w
+    ne compte pas ce qu'elle porte : dès que la dalle se soulève, σ passe sous la statique seule (N et M sur l'aire en contact), de 2 à
+    29 % sur les dalles essayées ; avec C2 = 0 il la redonne. Le σ du module ne change pas (choix du bureau :
+    docs/saf/GENERATEUR_SAF.md § 12, choix 3) : cette valeur s'écrit à côté. Dès qu'un nœud se soulève pour l'un des k, chacun est
+    calculé (l'enveloppe, comme σ), une fois ; rien tant que toute la dalle porte, ou quand C2 est déjà nul."""
+    if any(rapport_c2) and any(r["decolle"] for r in resultats):
+        for r in resultats:
+            if r["sans_c2"] is None:
+                z = calculer(modele, r["k"])
+                r["sans_c2"] = {c: z[c] for c in ("sigma_max", "cas_max", "decolle")}
 
 
 def sigma_moyen(modele: Dict) -> Optional[Dict]:

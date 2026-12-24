@@ -663,15 +663,15 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
 
 **σ sans C2, quand la dalle se soulève (GRUE-08, `verification.sans_c2`)**
 
-- *Règle* : dès qu'un nœud se soulève (surface décollée > 0 pour l'un des k) et que C2 n'est pas nul, le même calcul est refait avec C2 = 0,
-  pour tous les k ; sa plus grande contrainte, sur les k cochés « SCIA » comme σ, s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
+- *Règle* : dès qu'un nœud se soulève (surface décollée > 0 pour l'un des k cochés « SCIA ») et que C2 n'est pas nul, le même calcul est
+  refait avec C2 = 0 pour chacun de ces k, ceux que σ lit ; sa plus grande contrainte s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
   le modèle du bureau et de SCIA, et le choix reste ouvert (§ 12, choix 3). Quand σ tient la limite et que σ sans C2 la dépasse, la
   fondation est « À vérifier » (carte SOL, résumé, garde) — jamais « Conforme ». M, V, le tassement et la surface décollée restent ceux du
   calcul avec C2 ; la fenêtre de calcul donne, par k, la surface décollée sans C2.
 - *À la main*, 5 × 5 × 1,00 m, pieds à 3,8 m, 0 / 0 / 700 / 700 kN : N = 2 025 kN, e = 1,314 m, contact 3,559 m, σ = 2N ÷ (3·(L/2 − e)·L) = 2,32 kg/cm².
 - *Effet* : cet état, limite 2,30 : « Conforme, attention » 95 % → « À vérifier », σ sans C2 = 2,32 ; 5 × 5 × 0,80 m, 0 / 0 / 800 / 0, limite 2,60 : 96 %
-  → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève se calcule deux fois :
-  la durée du calcul du sol double.
+  → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève : un calcul de plus par
+  k coché, gardé (changer la limite ou un treillis ne le refait pas) — le recalcul de la dalle type à trois jeux, 0,8 → 1,2 s de processeur.
 - « Proposer » cherche toujours sa dalle avec σ (le choix ouvert) : la dalle proposée peut donc être « À vérifier » une fois appliquée.
 
 **La stabilité sous charges majorées, nommée (GRUE-14)**
