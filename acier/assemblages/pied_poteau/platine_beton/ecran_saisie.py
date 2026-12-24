@@ -241,8 +241,9 @@ def changer_mode(lire, ecrire):
             st.session_state[K("mode")] = MODE_MANUEL
             st.session_state["_ppb_toast"] = "Vérification complète impossible : " + raison + "."
             return
-        ecrire(v)
-        st.session_state["_ppb_toast"] = "Disposition reprise dans la vérification complète"
+        st.session_state["_ppb_toast"] = ("Disposition reprise dans la vérification complète"
+                                          + (" ; efforts ramenés à l'axe de la platine" if v["axe_N"] else ""))
+        ecrire(dict(v, axe_N=""))                    # dit ici : pas une deuxième fois par le moteur
     else:
         ecrire(vers_manuel(dict(u, mode=MODE_COMPLET)))
         st.session_state["_ppb_toast"] = "Grille et profilé repris dans le calcul manuel"

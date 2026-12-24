@@ -13,6 +13,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.2.4, Tableau 6.2 ; EN 1992-4 section 6
   massif       hef se mesure dans le béton : une tige plus longue que le massif n'est haut est refusée
                EN 1992-4 § 7.2.1.4 ; EN 1993-1-8 § 6.2.6.12 ; EN 1992-1-1 § 4.4.1.3(4) (enrobage)
+  axe          changer de mode ou rouvrir une note ne perd pas le moment N·e d'un effort posé hors de l'axe
+               équilibre
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -477,7 +479,76 @@ def ch_massif():
     chk("calcul manuel : le béton d'ancrage n'y est pas jugé, aucun mot", ids(M) == [])
 
 
-CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif}
+# =====================================================================================================================
+def torseur(R):
+    """(N, Mx, My) en kN et kNm que le contact et les tiges de la SOLUTION équilibrent, et les cisaillements par tige."""
+    return ([R.C - sum(t["T"] for t in R.tiges), (R.C * R.yC - sum(t["T"] * t["y"] for t in R.tiges)) / 1e3,
+             (R.C * R.xC - sum(t["T"] * t["x"] for t in R.tiges)) / 1e3], sorted((t["x"], t["y"], t["V_en"]) for t in R.tiges))
+
+
+def ch_axe():
+    """À la main : N = 400 kN posé à yN = 150 mm avec Mx = 20 kNm vaut, à l'axe, Mx = 20 + 400·0,150 = 80 kNm ; Vy = 50 kN posé à
+    xN = 100 mm avec N = 200, My = 10 : My = 10 + 200·0,1 = 30 kNm et T = 50·0,1 = 5 kNm."""
+    print("\n=== axe : changer de mode ou rouvrir une note ne perd pas N·e ===")
+    import json
+    from api_web import assemblages as A
+    from api_web.commun import Info
+
+    def ecran(**v):
+        e = A.nouvel_etat()
+        assert A.modifier(e, ["type"], "platine_beton") is None
+        e["assemblages"][0]["values"].update(dict(hef=400.0, d_h=60.0, bc_u=1500.0, lc_u=1500.0, hc_u=1000.0, **v))
+        return e
+
+    def bascule(e):
+        return A.modifier(e, ["v", "mode"], EN.MODE_COMPLET)
+
+    def calcul(e):
+        return A.moteur(A.CONFIGS["platine_beton"], A._actif(e)["values"])
+    e = ecran(N_Ed=400.0, Mx_Ed=20.0, My_Ed=0.0, Vx_Ed=0.0, Vy_Ed=0.0, yN=150.0)
+    avant, vu = calcul(e), bascule(e)
+    u, apres = A._actif(e)["values"], calcul(e)
+    chk("N = 400 kN à yN = 150, Mx = 20 : Manuel → Complet garde les 80 kNm à l'axe (20 avant) ; xN et yN à zéro ; l'écran le dit "
+        "sans l'alarme d'un refus",
+        pres(torseur(avant)[0][1], 80, 1e-6) and pres(torseur(apres)[0][1], 80, 1e-6) and u["Mx_Ed"] == 80 and not u["xN"] and not u["yN"]
+        and isinstance(vu, Info) and "Mx = 80 kNm" in vu and "axe" not in [a.id for a in apres.alerts], f"{torseur(apres)} ; {vu!r}")
+    droit = ecran(N_Ed=400.0, Mx_Ed=20.0)
+    chk("efforts posés à l'axe : bascule muette, efforts inchangés", bascule(droit) is None
+        and [A._actif(droit)["values"][k] for k in ("Mx_Ed", "My_Ed", "T_Ed")] == [20, 30, 0])
+    # une note enregistrée en vérification complète avec son point d'application (avant le 24/12/2026)
+    v = dict(A._actif(ecran(N_Ed=200.0, Mx_Ed=0.0, My_Ed=10.0, Vy_Ed=50.0, xN=100.0))["values"], mode=EN.MODE_COMPLET)
+    n1 = A.normaliser({"assemblages": [{"type": "platine_beton", "values": v}], "actif": 0})
+    n2 = A.normaliser(json.loads(json.dumps(n1)))
+    u1, u2 = A._actif(n1)["values"], A._actif(n2)["values"]
+    R1, R2 = calcul(n1), calcul(n2)
+    chk("note relue : My = 10 + 200·0,1 = 30 kNm, T = 50·0,1 = 5 kNm, le point à zéro, dit une fois (l'avis « axe ») ; relue encore : "
+        "rien ne bouge, plus d'avis",
+        (u1["My_Ed"], u1["T_Ed"], u1["xN"], u1["yN"]) == (30, 5, 0, 0) and [a.why for a in R1.alerts if a.id == "axe"]
+        == ["posés au point (100 ; 0) mm dans le calcul manuel"] and {k: x for k, x in u2.items() if k != "axe_N"}
+        == {k: x for k, x in u1.items() if k != "axe_N"} and not [a for a in R2.alerts if a.id == "axe"], f"{u1['My_Ed']} {u1['T_Ed']}")
+    vide = EN.charger_json(dict(v, Mx_Ed=None))
+    chk("un effort laissé vide dans la note n'est pas pris pour 0 : l'écran le demande d'abord, le point est gardé",
+        vide["xN"] == 100 and vide["Mx_Ed"] is None and [k for k, _m in A.saisies_refusees(A.CONFIGS["platine_beton"], A.valeurs_normales(
+            A.CONFIGS["platine_beton"], dict(v, Mx_Ed=None)))] == ["Mx_Ed"])
+    rnd, fautes = random.Random(3), []
+    with rapide():
+        for _ in range(50):
+            s = dict(N_Ed=rnd.choice([100.0, 250.0, 400.0]), Mx_Ed=rnd.choice([0.0, 20.0, -30.0]), My_Ed=rnd.choice([0.0, 15.0]),
+                     Vx_Ed=rnd.choice([0.0, 30.0]), Vy_Ed=rnd.choice([0.0, -40.0]), T_Ed=rnd.choice([0.0, 4.0]),
+                     xN=rnd.choice([0.0, 35.0, -80.0]), yN=rnd.choice([0.0, 60.0, -120.0]))
+            e = ecran(**s)
+            note = {"assemblages": [{"type": "platine_beton", "values": dict(A._actif(e)["values"], mode=EN.MODE_COMPLET)}], "actif": 0}
+            a = torseur(calcul(e))
+            bascule(e)
+            for b in (torseur(calcul(e)), torseur(calcul(A.normaliser(note))), torseur(MC.compute(note["assemblages"][0]["values"]))):
+                if any(abs(p - q) > 1e-4 * max(100, abs(p)) for p, q in zip(a[0], b[0])) or \
+                        any(abs(p[2] - q[2]) > 1e-9 * max(1, p[2]) for p, q in zip(a[1], b[1])):
+                    fautes.append((s, a, b))
+    chk("50 états, point d'application au hasard : le torseur que la platine équilibre et le cisaillement de chaque tige sont les mêmes "
+        "avant et après la bascule, après relecture, et par le moteur seul", not fautes, f"{len(fautes)} : {fautes[:1]}")
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

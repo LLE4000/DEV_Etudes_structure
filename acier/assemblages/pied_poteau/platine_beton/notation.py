@@ -86,6 +86,7 @@ TITRES_ALERTES = {
     "crosse_fyb": "Impossible — tige à crosse : fyb limité à 300 MPa (EC3 §6.2.6.12(5))",
     "tors_beton": "Torsion : bord et pry-out du béton non vérifiés (EC2-4 §7.2.2) — à justifier",
     "appui_direct": "Appui direct : la compression passe par le contact, à contrôler à la pose",
+    "axe": "Efforts ramenés à l'axe de la platine : N·e compris dans Mx et My",
     "massif": "Impossible — la platine déborde du massif",
     "hef_hc": "Impossible — la tige traverse le massif (hef ≥ hc)",
     "hef_enr": "Enrobage sous la tige inférieur à 40 mm (EC2 §4.4.1.3)",

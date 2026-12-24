@@ -939,7 +939,8 @@ def _action_grille(cfg, el, reste, valeur):
 
 def _changer_mode(cfg, el, x):
     """La bascule de mode (ecran_saisie.changer_mode) : la disposition est reprise d'un mode à l'autre ; vers la
-    vérification complète seulement si elle est régulière — sinon le mode reste manuel et la raison est dite."""
+    vérification complète seulement si elle est régulière — sinon le mode reste manuel et la raison est dite ; des efforts
+    posés hors de l'axe y sont ramenés, et l'écran le dit (``commun.Info`` : une action réussie)."""
     u = el["values"]
     if x == u.get("mode"):
         return None
@@ -950,6 +951,8 @@ def _changer_mode(cfg, el, x):
     else:
         v = CV.vers_manuel(dict(u, mode=E.MODE_COMPLET))
     el["values"] = A.valeurs_normales(cfg, v)
+    if x == E.MODE_COMPLET and v["axe_N"]:
+        return C.Info(f"Efforts ramenés à l'axe de la platine : Mx = {C.saisie(v['Mx_Ed'])} kNm, My = {C.saisie(v['My_Ed'])} kNm")
     return None
 
 

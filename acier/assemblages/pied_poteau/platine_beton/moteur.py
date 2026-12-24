@@ -38,7 +38,7 @@ from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
 from acier.assemblages import materiau as MT
-from .entrees import (defaults, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI, PERIM_TOUT, fck_de,
+from .entrees import (defaults, efforts_a_l_axe, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI, PERIM_TOUT, fck_de,
                       acier_epaisseur)
 
 GROUPES_VERIF = ("Pied", "Béton", "Ancrages", "Platine", "Tiges", "Poteau", "Soudure")
@@ -169,6 +169,7 @@ def compute(u0=None, materiau=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    efforts_a_l_axe(u)                                                # un point (xN ; yN) resté dans les saisies
     R = AttrDict()
     R.u = u
     R.checks, R.ck, R.alerts, R.dist = [], {}, [], []
@@ -196,6 +197,10 @@ def compute(u0=None, materiau=None):
         R.checks.append(v)
         R.ck[key] = v
         return v
+
+    if u.axe_N:
+        al("axe", "Efforts ramenés à l'axe de la platine : N·e compris dans Mx et My.", False, ["Mx_Ed", "My_Ed", "T_Ed"],
+           f"posés au point ({u.axe_N}) mm dans le calcul manuel", elems=["efforts"])
 
     # ------------------------------------------------------------ profilé
     R.forme = "RHS" if u.forme == FORME_RHS else "I"

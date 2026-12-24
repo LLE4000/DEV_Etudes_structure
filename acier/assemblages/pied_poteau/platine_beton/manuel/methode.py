@@ -60,7 +60,8 @@ eux-mêmes et poteau ne sont pas vérifiés ici.
 
 **Vérification complète** — pour une grille centrée autour d'un seul profilé en I ou RHS sans
 raidisseur, le mode « Vérif. complète » (EN 1993-1-8 + EN 1992-4) reprend la disposition :
-Table 6.7, tronçons en T par rangée, ancrages dans le béton.
+Table 6.7, tronçons en T par rangée, ancrages dans le béton. Des efforts appliqués en (xN ; yN) y sont
+ramenés à l'axe de la platine : Mx + N·yN, My + N·xN, T + xN·Vy − yN·Vx.
 """
 
 

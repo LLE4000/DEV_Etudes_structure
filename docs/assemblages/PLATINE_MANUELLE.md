@@ -46,7 +46,9 @@ Repère : origine au centre de la platine, x et y du dessin en plan (à l'écran
 le « ? » de x (mm) dans l'en-tête de la table des boulons). Un
 élément excentré par rapport aux boulons, ou des efforts appliqués hors du
 centre, créent leur moment N·e tout seuls : `Mx = Mx,Ed + N·yN`,
-`My = My,Ed + N·xN`.
+`My = My,Ed + N·xN`. Vers la vérification complète, qui n'a pas ces deux champs,
+les efforts sont ramenés à l'axe et le point remis à zéro (`PIED_POTEAU.md`
+§ 11.6).
 
 ## 2 · Le modèle, étape par étape
 

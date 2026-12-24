@@ -13,6 +13,7 @@ Conventions (axes de la platine, origine à l'axe du poteau) :
 Unités de saisie : mm, kN, kNm, MPa. Voir docs/assemblages/PIED_POTEAU.md.
 """
 from acier.bibliotheques import DB, PERSO, noms
+from acier.js import N
 from acier.assemblages import materiau as MT
 from acier.assemblages import ed_saisi as ES
 
@@ -114,7 +115,7 @@ def defaults():
         "id_projet": "", "id_rep": "", "id_red": "", "id_date": "",
         "mode": MODE_MANUEL,
         "tiges": d["tiges"], "elems": d["elems"], "raid": d["raid"],
-        "crit": CRIT_ELAS, "appui": APPUI_EC3, "xN": 0, "yN": 0,
+        "crit": CRIT_ELAS, "appui": APPUI_EC3, "xN": 0, "yN": 0, "axe_N": "",
         "perim": PERIM_EC3,
         "forme": FORME_I,
         "prof_c": "HEA 300", "h_u": None, "b_u": None, "tw_u": None, "tf_u": None, "r_u": None,
@@ -131,6 +132,22 @@ def defaults():
         "g_M0": 1.0, "g_M2": 1.25, "g_c": 1.5, "g_Mc": 1.5, "C_f": 0.2,
         "fy_u": None, "fu_u": None, "bw_u": None,
     }
+
+
+def efforts_a_l_axe(u):
+    """Les efforts saisis au point (xN ; yN) ramenés à l'axe de la platine, sur place : la vérification complète n'a pas ces
+    deux champs du calcul manuel — Mx + N·yN, My + N·xN, T + xN·Vy − yN·Vx, puis xN = yN = 0. ``axe_N`` garde le point d'où
+    ils viennent (« 0 ; 150 »), que le moteur dit ; la lecture suivante l'efface (``charger_json``). Rend True quand il y avait
+    un point à ramener ; un effort laissé vide n'est pas pris pour 0 : rien ne bouge, l'écran le demande d'abord.
+    (24/12/2026 : la bascule de mode et la relecture d'une note oubliaient N·e.)"""
+    x, y = N(u.get("xN")), N(u.get("yN"))
+    efforts = [u.get(k) for k in ("N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed")]
+    if (not x and not y) or any(v is None or not str(v).strip() for v in efforts):
+        return False
+    N_, Mx, My, Vx, Vy, T = (N(v) for v in efforts)
+    u.update(Mx_Ed=round(Mx + N_ * y / 1000, 6), My_Ed=round(My + N_ * x / 1000, 6),
+             T_Ed=round(T + (x * Vy - y * Vx) / 1000, 6), xN=0, yN=0, axe_N=ES.saisie(x, 0) + " ; " + ES.saisie(y, 0))
+    return True
 
 
 CLES = tuple(defaults().keys())
@@ -373,7 +390,8 @@ def charger_json(objet):
     « mode ») s'ouvre en VÉRIFICATION COMPLÈTE : c'est ce qu'il décrivait.
     Un fichier sans clé « crit » garde le critère de son époque, l'EN 1993-1-8
     (le défaut élastique date du 31/10/2026) : il redonne le résultat qu'il
-    donnait."""
+    donnait. Une vérification complète enregistrée avec un point d'application
+    (xN ; yN) : ses efforts sont ramenés à l'axe (``efforts_a_l_axe``)."""
     d = defaults()
     if not isinstance(objet, dict):
         raise ValueError("Structure JSON inattendue")
@@ -387,4 +405,7 @@ def charger_json(objet):
     for k in LISTES:
         if not isinstance(d[k], list):
             d[k] = disposition_defaut()[k]
+    d["axe_N"] = ""
+    if d["mode"] == MODE_COMPLET:
+        efforts_a_l_axe(d)
     return d

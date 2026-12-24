@@ -426,3 +426,19 @@ EN 1992-1-1 § 4.4.1.3(4).
 
 **Effet mesuré.** Dalle de 200, 4 M24, Mx = 40 kNm, `hef = 300` : « Conforme » → refus nommé ; avec les 150 mm qui tiennent
 dans la dalle, le cône est dépassé. Crosse 4.6, `hef = 500`, `hc = 200` : 65,0 % « Conforme » → refus nommé.
+
+### 11.6 Le moment N·e perdu au changement de mode
+
+**Avant.** Le calcul manuel accepte un point d'application (xN ; yN) ; la vérification complète n'a pas ces deux champs et son
+moteur ne les lisait pas. La bascule gardait `yN` dans les saisies, sans un mot : N = 400 kN à `yN = 150` avec Mx = 20 kNm
+passait de 80 à 20 kNm sous la platine (76,1 % → 41,6 %, « Conforme »). Une note enregistrée ainsi se recalculait de même.
+
+**Règle.** Vers la vérification complète, le torseur est ramené à l'axe : `Mx + N·yN`, `My + N·xN`, `T + xN·Vy − yN·Vx`, puis
+`xN = yN = 0` (`entrees.efforts_a_l_axe`, une seule fonction : la bascule, la relecture d'une note, et le moteur si le point
+lui arrive encore). L'écran le dit à la bascule ; à la relecture, l'avis `axe` nomme le point, une fois (la clé `axe_N` des
+saisies le porte, la lecture suivante l'efface). Un effort laissé vide n'est pas pris pour 0 : l'écran le demande d'abord.
+
+**Clause.** Équilibre.
+
+**Contrôle.** Cinquante états au point d'application tiré au hasard : la platine équilibre le même torseur, et chaque tige porte
+le même cisaillement, avant et après la bascule, après relecture, et par le moteur seul.
