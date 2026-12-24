@@ -1087,15 +1087,15 @@ def _niveau(res: Dict) -> str:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis un cas « à vérifier », puis le
-    plus chargé) ; aucun taux tant qu'une valeur d'un cas est à corriger."""
+    """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis un cas « à vérifier », puis les autres ;
+    dans chaque rang, le plus chargé) ; aucun taux tant qu'une valeur d'un cas est à corriger."""
     if any((r or {}).get("a_corriger") for r in resultats):
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    vals = [((r["statut"] == "nok"), bool(r.get("a_verifier")), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
+    vals = [(GRAVITE.index(_niveau(r)), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
     if not vals:
         refus = any((r or {}).get("statut") == "refus" for r in resultats)
         return {"taux": None, "niveau": "c" if refus else "x", "statut": "À compléter" if refus else "Calcul impossible", "gouvernant": ""}
-    _, _, t, i = max(vals)
+    _, t, i = max(vals)
     r = resultats[i]
     niv = _niveau(r)
     g = r.get("gouverne") or {}
@@ -1661,7 +1661,8 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
             return f, f"e = {_r(v['ecart'] * 1e3, 'mm')}", "b<sub>w</sub> : au fabricant"
         return f, f"V<sub>Ed</sub> + V<sub>ET</sub> = {_r(E, u)}", f"V<sub>{rd}</sub> = {wR(R, u)}"
     if fam == "zone_fissuree":
-        return "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub> (§6.2.2)", f"V<sub>Ed</sub> = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
+        V_ = "V<sub>Ed</sub>" + (" + V<sub>ET</sub>" if v.get("V_ET") else "")            # (V_ET : la torsion d'un hourdis posé)
+        return f"{V_} ≤ V<sub>Rd,c</sub> (§6.2.2)", f"{V_} = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
     if fam == "flexion":
         return ("M = M<sub>w</sub> + max Σ M<sub>P</sub>/b<sub>m</sub> ≤ M<sub>adm</sub>", f"M = {_r(E, u)}", f"M<sub>adm</sub> = {wR(R, u)}")
     if fam == "tranchant":
@@ -1819,6 +1820,13 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
             f"L = {_d(L)} m" + (" (étais en place)" if L != pl.L else "") + f" · contraintes admissibles, charges de service"]
 
 
+def _fx_torsion(pl, v: Dict, ou: str = "") -> Dict:
+    """L'effort tranchant que la torsion T_Ed d'une ligne ajoute dans l'âme extrême (verification._tranchant_de_torsion) ; ``ou`` : « (x) »."""
+    b, bw, somme = (pl.ames[k] * 1e3 for k in ("b", "b_w", "somme"))
+    return _fx(f"V_ET{ou}", f"T_Ed{ou}·Σb_w / (2·b_w·(b − b_w))", f"{_r(v['T_Ed'])} × 10³ × {_d(somme, 1)} / (2 × {_d(bw, 1)} × ({_d(b, 1)} − {_d(bw, 1)}))",
+               _r(v["V_ET"], "kN"))
+
+
 def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
     """Le détail de la ligne « torsion » d'un hourdis posé, à l'appui qu'elle retient : l'écart e de chaque charge à l'axe et sa
     part de T_Ed (le poids d'un répartiteur avec γ_G), puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
@@ -1833,9 +1841,7 @@ def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
     tab = _mini_table(("charge", f"R<sub>{v['cote']}</sub>", "e", "γ", f"γ·R<sub>{v['cote']}</sub>·e"), lignes)
     termes = "|" + _r(T[0]) + "".join(f" {'+' if t >= 0 else '−'} {_r(abs(t))}" for t in T[1:]) + "|"
     return _groupe(f"Torsion · hourdis posé, appui {v['cote']}", [
-        _fx("T_Ed", "|Σ γ·R·e|", termes if len(T) <= 4 else "", _r(v["T_Ed"], "kN·m")),
-        _fx("V_ET", "T_Ed·Σb_w / (2·b_w·(b − b_w))", f"{_r(v['T_Ed'])} × 10³ × {_d(somme, 1)} / (2 × {_d(bw, 1)} × ({_d(b, 1)} − {_d(bw, 1)}))",
-            _r(v["V_ET"], "kN")),
+        _fx("T_Ed", "|Σ γ·R·e|", termes if len(T) <= 4 else "", _r(v["T_Ed"], "kN·m")), _fx_torsion(pl, v),
         _fx(f"V_{v['cote']} + V_ET", "", f"{_r(e['V_' + v['cote']])} + {_r(v['V_ET'])}", _r(v["E"], "kN")),
         _eta("η_T", v["E"], v["R"], "kN", saisie=True)],
         tab + f'<div class="hint">e : l\'écart à l\'axe de l\'élément du centre de ce qu\'il porte. À l\'axe neutre, sur la coupe du fabricant : largeur '
@@ -1849,7 +1855,8 @@ def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float
     m_g = DF.moment_uniforme(e["w_g"], x, L) + sum(DF.moment_ponctuel(G, xg, x, L) for xg, G, _ in e.get("poids", []))
     m_q = DF.moment_uniforme(e["w_q"], x, L) + sum(DF.moment_ponctuel(P, xp, x, L) for _, xp, P, _ in mp)
     a, V_app = (x, e["V_A"]) if cote == "A" else (L - x, e["V_B"])
-    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - v["E"]        # γ·P des charges posées entre l'appui et la section
+    V_x = v["E"] - v.get("V_ET", 0.0)                                   # (V_ET : la torsion d'un hourdis posé sous une charge hors de l'axe)
+    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - V_x           # γ·P des charges posées entre l'appui et la section
     f_v = (f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − Σ γ·P" if entre > 5e-3 else ""),
            f"{_r(V_app)} − ({_d(gG)} × {_r(e['w_g'])} + {_d(gQ)} × {_r(e['w_q'])}) × {_d(a, 3)}" + (f" − {_r(entre)}" if entre > 5e-3 else ""))
     pM, pV = _d(RS.PART_M_FISSURE), _d(RS.PART_V_FISSURE)
@@ -1857,7 +1864,9 @@ def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float
            _fx("M_lim", f"{pM}·M_{rd}", f"{pM} × {_s(e['M_adm'])}", _r(v["M_lim"], "kN·m")))
     return _groupe(f"Zone fissurée · sous la charge, x = {_d(x, 3)} m (a = {_d(a, 3)} m de l'appui {cote})", [
         _fx("M_Ed(x)", "γ_G·M_G + γ_Q·M_Q", f"{_d(gG)} × {_r(m_g)} + {_d(gQ)} × {_r(m_q)}", _r(v["M_Ed"], "kN·m")), lim,
-        _fx("V_Ed(x)", *f_v, _r(v["E"], "kN")), _fx("V_lim", f"{pV}·V_{rd}", f"{pV} × {_s(e['V_adm'])}", _r(v["V_lim"], "kN"))],
+        _fx("V_Ed(x)", *f_v, _r(V_x, "kN")),
+        *([_fx_torsion(pl, v, "(x)"), _fx("V_Ed + V_ET", "", f"{_r(V_x)} + {_r(v['V_ET'])}", _r(v["E"], "kN"))] if v.get("V_ET") else []),
+        _fx("V_lim", f"{pV}·V_{rd}", f"{pV} × {_s(e['V_adm'])}", _r(v["V_lim"], "kN"))],
         f'<div class="hint">Les deux limites sont dépassées : l\'élément est fissuré sous la charge, la V<sub>{rd}</sub> du catalogue, donnée pour la '
         'zone non fissurée, n\'y vaut plus (EN 1992-1-1 § 6.2.2, EN 1168 § 4.3.3.2.2).</div>')
 

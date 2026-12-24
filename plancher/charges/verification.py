@@ -285,6 +285,38 @@ def _texte_tranchant_p3(ptr: float, n_partage: int, n_entier: int) -> str:
 ECART_TORSION = 0.05      # m : sans les âmes du hourdis, l'écart à l'axe au-delà duquel sa torsion est dite « non vérifiée »
 
 
+def _tranchant_de_torsion(h: Hourdis, T: float) -> float:
+    """L'effort tranchant (kN) que la torsion T (kN·m) ajoute dans l'âme extrême d'un hourdis : T·Σb_w/(2·b_w·(b − b_w)), le flux de Bredt
+    (EN 1168 §4.3.3.2.2)."""
+    b, bw, somme = h.ames["b"], h.ames["b_w"], h.ames["somme"]
+    return T * somme / (2.0 * bw * (b - bw))
+
+
+def _zone_fissuree(h: Hourdis, nom: str, concentrees: Sequence[float], w: float, flexion: List[Tuple[float, float]], tranchant: List[Tuple[float, float]],
+                   torsion: List[Tuple[float, float]], res_h: Dict, p: Parametres) -> Optional[Dict]:
+    """La ligne « zone fissurée » d'un hourdis (second audit, 24/12/2026, BOIS-03) : V_Rd du catalogue vaut en zone NON fissurée. Sous une charge
+    concentrée (``concentrees`` : leurs abscisses) qui fissure l'élément (M_Ed > M_lim) là où l'effort tranchant compte encore (V_Ed > V_lim), il
+    faut la valeur du fabricant. ``w``, ``flexion``, ``tranchant``, ``torsion`` : les charges de CALCUL de l'élément, [(x, γP)] et, d'un
+    hourdis POSÉ sous une charge hors de son axe, [(x, γP·e)] — sa torsion s'ajoute à V_Ed dans l'âme extrême, ici comme aux appuis (BOIS-08 ;
+    V_Ed était lu seul). None : aucune section n'est dans ce cas."""
+    M_lim, V_lim = RS.limites_fissuration(res_h)
+    pires = []
+    for x in sorted(concentrees):
+        M_x = DF.moment_uniforme(w, x, h.L) + sum(DF.moment_ponctuel(F_, xj, x, h.L) for xj, F_ in flexion)
+        V_x = DF.tranchants_au_droit(w, tranchant, x, h.L)                       # juste avant la charge, juste après
+        T_x = DF.tranchants_au_droit(0.0, torsion, x, h.L) if torsion else (0.0, 0.0)
+        for V_, T_ in zip(V_x, T_x):
+            V_ET = _tranchant_de_torsion(h, abs(T_)) if torsion else 0.0
+            if M_x > M_lim and abs(V_) + V_ET > V_lim:
+                pires.append((abs(V_) + V_ET, x, M_x, V_ >= 0, V_ET, abs(T_)))
+    if not pires:
+        return None
+    E, x, M_x, vers_A, V_ET, T_x = max(pires)
+    return _verif("zone_fissuree", nom, E, None, None, "tranchant en zone fissurée non vérifié, V_Rd,c à demander au fabricant", p, statut=NON_VERIFIE,
+                  a_verifier=True, unite="kN", x=x, cote="A" if vers_A else "B", M_Ed=M_x, M_lim=M_lim, V_lim=V_lim,
+                  **({"V_ET": V_ET, "T_Ed": T_x} if V_ET > 0 else {}))
+
+
 def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float, float]], VA: float, VB: float, res_h: Dict,
                    p: Parametres) -> Optional[Dict]:
     """La ligne « torsion » d'un hourdis POSÉ (joints non remplis) : une charge hors de l'axe de l'élément le tord, et l'effort
@@ -304,8 +336,7 @@ def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float,
                       "demander au fabricant", p, statut=NON_VERIFIE, a_verifier=True, ecart=ecart)
     if max(T) < 1e-6:
         return None
-    b, bw, somme = h.ames["b"], h.ames["b_w"], h.ames["somme"]
-    V_ET = [t * somme / (2.0 * bw * (b - bw)) for t in T]
+    V_ET = [_tranchant_de_torsion(h, t) for t in T]
     k = 0 if VA + V_ET[0] >= VB + V_ET[1] else 1
     E = (VA, VB)[k] + V_ET[k]
     return _verif("torsion", nom, E, res_h["V_adm"], E / res_h["V_adm"], "tranchant et torsion d'un hourdis posé (EN 1168 §4.3.3.2.2) : "
@@ -485,21 +516,12 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ, R_saisie=True))
         if torsion:
             verifs.append(torsion)
-        # second audit (24/12/2026, BOIS-03) : V_Rd du catalogue vaut en zone NON fissurée. Sous une charge concentrée qui fissure
-        # l'élément (M_Ed > M_lim) là où l'effort tranchant compte encore (V_Ed > V_lim), il faut la valeur du fabricant
-        w_d, M_lim, V_lim = gG * w_g + gQ * w_q, *RS.limites_fissuration(res_h)
         g_d = [(xj, gG * G) for xj, G in g_e]
-        fissures = []
-        for x in sorted(concentrees[e.index]):
-            M_x = DF.moment_uniforme(w_d, x, h.L) + sum(DF.moment_ponctuel(F_, xj, x, h.L) for xj, F_ in [(xj, gQ * P) for xj, P in ch_e] + g_d)
-            Va, Vb = DF.tranchants_au_droit(w_d, [(xj, gQ * P) for xj, P in tranchant_el[e.index]] + g_d, x, h.L)
-            if M_x > M_lim and max(Va, -Vb) > V_lim:
-                fissures.append((max(Va, -Vb), x, M_x, "A" if Va >= -Vb else "B"))
-        if fissures:
-            V_x, x_f, M_x, cote = max(fissures)
-            verifs.append(_verif("zone_fissuree", e.nom, V_x, None, None, "tranchant en zone fissurée non vérifié, V_Rd,c à demander au "
-                                 "fabricant", p, statut=NON_VERIFIE, a_verifier=True, unite="kN", x=x_f, cote=cote, M_Ed=M_x, M_lim=M_lim,
-                                 V_lim=V_lim))
+        fissuree = _zone_fissuree(h, e.nom, concentrees[e.index], gG * w_g + gQ * w_q, [(xj, gQ * P) for xj, P in ch_e] + g_d,
+                                  [(xj, gQ * P) for xj, P in tranchant_el[e.index]] + g_d,
+                                  [(xj, g * P * ec) for _, xj, P, ec, g in hors_axe[e.index]] if h.ames else [], res_h, p)
+        if fissuree:
+            verifs.append(fissuree)
         if res_h["M_cr"] is not None and M_max > 0:
             verifs.append(_verif("fissuration", e.nom, M_ser, res_h["M_cr"], M_ser / res_h["M_cr"],
                                  "moment de SERVICE (coefficients 1) ≤ moment de fissuration du fabricant (information)", p,

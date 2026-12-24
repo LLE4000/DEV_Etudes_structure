@@ -691,6 +691,9 @@ elle n'est pas chiffrée. Le taux de l'élément (plan, étançons, proposition 
 SP 200-6X posés, L 7,2 m : 40 kN en (0,5 ; 3,9), 85 → 148 % ; 55 kN sur le joint, la position proposée par défaut, 68 → 131 % ;
 SP 200-5-2X, 45 kN en (0,6 ; 5,1), 88 → 154 % ; SP 265-6X, 80 kN sur le joint, 67 → 114 %. Sur 250 états « posés » dits
 conformes tirés par la contre-vérification, 55 dépassaient V_Rd : 0 aujourd'hui. Aucun cas gelé n'a de hourdis posés.
+La torsion compte aussi en zone fissurée (BOIS-03 ; relecture du 24/12/2026) : l'effort comparé à 0,43·V_Rd, de chaque côté d'une charge, est
+V_Ed + V_ET, plus V_Ed seul. SP 150-7X posés, L 4,2 m, 28 kN en (1,01 ; 4,5) : 38 kN sous la limite de 43, mais 92 avec la torsion —
+« Conforme, attention · 99 % » → « À vérifier · 99 % ». Sur 300 états posés dits conformes, 10 dépassaient (6.2.a) avec la torsion : 0 aujourd'hui.
 
 **BOIS-07 · Le module E d'une filière suit son matériau (EN 338 ; étude § 5.2 : la rigidité relative décide du partage).** La
 fiche « Nouvel élément » proposait 210 000 MPa et les gardait quand on choisissait un bois : la filière, 10 à 19 fois trop

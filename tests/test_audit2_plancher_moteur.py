@@ -635,6 +635,67 @@ def b08_inconnues():
 essai("BOIS-08 · âmes inconnues : « À vérifier », la torsion à demander au fabricant, au-delà de 5 cm d'écart ; rien en deçà", b08_inconnues)
 
 
+def b08_zone_fissuree():
+    """La torsion compte aussi en zone fissurée (BOIS-03). SP 150-7X posés, L 4,2 m, 28 kN en (1,01 ; 4,5), à 0,30 m de l'axe de H4 : w_Ed = 1,35 ×
+    2,45 × 1,2 + 1,5 × 1,2 = 5,769 kN/m, V_A = 5,769 × 2,1 + 42 × 3,19/4,2 = 44,02 kN. Sous la charge, M_Ed = 44,02 × 1,01 − 5,769 × 1,01²/2 = 41,5
+    kN·m dépasse 0,54 × 61 = 32,9 : fissuré. V_Ed = 44,02 − 5,83 = 38,19 kN reste sous 0,43 × 99 = 42,57, mais T_Ed = 42 × 0,30 × 3,19/4,2 = 9,57 kN·m
+    ajoute 9 570 × 367,0/(2 × 28,97 × 1 120,6) = 54,1 kN dans l'âme extrême : 92,3 kN, la V_Rd du catalogue n'y vaut plus. La même charge sur l'axe,
+    ou les mêmes hourdis clavetés : pas de ligne."""
+    def etat(y="4,5", poses=POSES):
+        return note(*hourdis("4,2", "SP 150-7X"), *poses, (["plancher", "hourdis", "p_loc_adm"], "9"), *etancon("28", "1,01", y, "300"))
+    e = etat()
+    v = lignes(calc(e), "zone_fissuree")
+    fen, w = nu(W.resultat(e)["volets"]), 1.35 * 2.45 * 1.2 + 1.5 * 1.2
+    VA = w * 2.1 + 42 * 3.19 / 4.2
+    V_, T = VA - w * 1.01, 42 * 0.3 * 3.19 / 4.2
+    return (len(v) == 1 and v[0]["objet"] == "H4" and pres(v[0]["M_Ed"], VA * 1.01 - w * 1.01 ** 2 / 2) and pres(v[0]["T_Ed"], T) and pres(v[0]["V_ET"], 54.1, 2e-3)
+            and pres(v[0]["E"], V_ + 54.1, 2e-3) and V_ < 0.43 * 99 < v[0]["E"] and ecran(e) == (99, "À vérifier")
+            and "38,19 + 54,09 = 92,28 kN" in fen and "9,57 × 10³ × 367 / (2 × 29 × (1149,6 − 29)) = 54,09 kN" in fen
+            and not lignes(calc(etat("4,2")), "zone_fissuree") and not lignes(calc(etat(poses=())), "zone_fissuree")), \
+        (v, ecran(e), fen[fen.find("Zone fissurée"):][:700])
+
+
+essai("BOIS-08 · posés, SP 150-7X, 28 kN à 1,01 m de l'appui et à 0,30 m de l'axe : avant « Conforme, attention · 99 % », V_Ed seul (38 kN) sous la limite → après « À "
+      "vérifier », 92 kN avec la torsion en zone fissurée", b08_zone_fissuree)
+
+
+def b08_zone_relation(n=150):
+    """Sur ``n`` états de hourdis posés tirés (sept profils, une ou deux charges n'importe où) : la ligne « zone fissurée » est là si, et seulement si, d'un
+    côté ou de l'autre d'une charge, M_Ed > 0,54·M_Rd et |V_Ed| + |T_Ed|·Σb_w/(2·b_w·(b − b_w)) > 0,43·V_Rd ; efforts refaits par l'équilibre du tronçon
+    de gauche, les réactions de torsion comme celles d'une poutre (γQ·P·e·(L − x)/L)."""
+    import random
+    from beton.hourdis import catalogue as K
+    rnd, cat, ko, vus = random.Random(3), K.catalogue("ergon_2018"), [], {"torsion seule": 0, "sans torsion": 0, "rien": 0}
+    for _ in range(n):
+        p = rnd.choice(cat["profils"])
+        L = round(p["h"] / 1e3 * rnd.uniform(24, 36), 1)
+        h = BIB.hourdis_depuis(K.fiche_plancher("ergon_2018", rnd.choice(p["variantes"])["nom"]), L=L, n_elements=3, etat=M.POSES, p_loc_adm=99.0, q_presentes=1.0)
+        ch = [(round(rnd.uniform(0.3, L - 0.3), 2), rnd.uniform(10, 120), rnd.choice((-0.4, -0.2, 0.0, 0.2, 0.4))) for _ in range(rnd.choice((1, 1, 2)))]
+        r = V.verifier(h, [M.Empreinte(f"E{i}", x, 1.8 + ec, 0.2, 0.2, P) for i, (x, P, ec) in enumerate(ch)])
+        if r["statut"] == "refus":
+            continue
+        w = (1.35 * h.g + 1.5) * 1.2
+        VA, TA = (sum(1.5 * P * (ec if t else 1.0) * (L - x) / L for x, P, ec in ch) for t in (0, 1))
+        k = h.ames["somme"] / (2 * h.ames["b_w"] * (h.ames["b"] - h.ames["b_w"]))
+        avec = sans = False
+        for x, P, ec in ch:
+            passe = [(xj, Pj, ej) for xj, Pj, ej in ch if xj < x - 1e-9]
+            M_ = (w * L / 2 + VA) * x - w * x * x / 2 - sum(1.5 * Pj * (x - xj) for xj, Pj, _ in passe)
+            for apres in (0.0, 1.0):
+                V_ = w * L / 2 + VA - w * x - sum(1.5 * Pj for _, Pj, _ in passe) - apres * 1.5 * P
+                T_ = TA - sum(1.5 * Pj * ej for _, Pj, ej in passe) - apres * 1.5 * P * ec
+                fissure = M_ > 0.54 * h.M_Rd
+                sans, avec = sans or (fissure and abs(V_) > 0.43 * h.V_Rd), avec or (fissure and abs(V_) + abs(T_) * k > 0.43 * h.V_Rd)
+        dite = any(v["objet"] == "H2" for v in lignes(r, "zone_fissuree"))
+        vus["sans torsion" if sans else "torsion seule" if avec else "rien"] += 1
+        if dite != avec:
+            ko.append((p["nom"], L, ch, dite, avec, sans))
+    return not ko and min(vus.values()) >= 10, (vus, ko[:3])
+
+
+essai("BOIS-08 · relation : 150 états posés — la ligne « zone fissurée » compte |V_Ed| + la part de la torsion, des deux côtés de chaque charge", b08_zone_relation)
+
+
 def b08_ecran():
     """La fenêtre de H4 se refait à la main, l'élément et l'étançon prennent le taux de la torsion ; la filière proposée la ramène sous 100 %."""
     e = note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "3,9", "300"), *TOLE)
@@ -1445,9 +1506,10 @@ def r_balayage():
     e = W.exemple("hourdis")
     b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
     dit = "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels ; à vérifier : de 3,45 à 3,75 m."
-    t = nu(next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"])
+    svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"]
+    t, peint = nu(svg), re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', svg.split("<p class")[0])
     return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t and dit in pages(e)[1] and "ocre : à vérifier" in t
-            and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], t[-300:])
+            and peint == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
 
 
 essai("RÉUNION · balayage de l'exemple : avant « Aucune position admissible » sous un cas « À vérifier · 96 % » → après les positions à vérifier nommées, à l'écran "
