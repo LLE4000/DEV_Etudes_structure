@@ -597,7 +597,9 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
     (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
 12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie pour garder la flèche admise du montant, à la longueur
     que le moteur emploie pour sa limite (24/12/2026, § 11 point 1). En mm, la même valeur vaut pour toutes les pièces : sur
-    des montants, la main courante et les barreaux, plus courts, y gagnent (9 → 11 mm) — l'aide du champ le dit.
+    des montants, la main courante et les barreaux, plus courts, y gagnent (9 → 11 mm) — l'aide du champ le dit. Sans montant,
+    la conversion garde la plus stricte des limites : au mur, L/100 devient 1 mm (la console), trop peu pour la main courante
+    (18 → 61 % au défaut) — une ligne le dit sous le champ, et le retour à « longueur / x » rend L/100.
 13. **Lisses qui descendent sous la platine (GC-15)** : refus (et non avertissement).
 
 À confirmer (incertain) : **GC-E23** — le temps de la note de dix garde-corps (≈ 7 à 10 s en CPython) et du premier
@@ -613,9 +615,11 @@ ci-dessous).
    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — 3,67 arrondi au plus proche donnait une flèche admise PLUS
    GRANDE que H/x) ; dans l'autre sens, x s'arrondit vers le haut (``api_web/garde_corps.fleche_derivee`` ;
    tests/test_audit_garde_corps.py : 60 couples (H, valeur), dans les deux sens, jamais au-dessus). Depuis le 24/12/2026, la
-   longueur est celle du MOTEUR, lue dans son résultat (``longueur_fleche``), et non H partout : le montant (H + d_h en
-   latéral), la main courante sans montant ; au mur, où la valeur vaut pour la console (e) et la main courante, la plus
-   courte vers « mm », la plus longue vers « longueur / x » (sous 1 mm, l'arrondi se fait au centième).
+   longueur est celle du MOTEUR, lue dans son résultat même quand il refuse le calcul (``longueur_fleche``), et non H partout :
+   le montant (H + d_h en latéral) ; sans montant, où la valeur vaut pour deux pièces principales — la main courante, et la console
+   (e) au mur ou les barreaux de mur à mur —, la plus courte vers « mm », la plus longue vers « longueur / x » (sous 1 mm,
+   l'arrondi se fait au centième). L'aller-retour rend la valeur quittée (``methode.fleche_quittee``) tant que la valeur convertie
+   n'est pas retouchée et que les longueurs n'ont pas changé : L/100, 1 mm, L/100 ; 300, 3,6 mm, 300.
 2. **Une saisie se relit telle que saisie** (K4.4/K5.3b, D1–D4 a) : « 10,5 », « 30,5° », « 110,125 », « 4,125 » partout —
    écran, dessins, note ; une LIMITE saisie dans une ligne de vérification (N_Rd, V_Rd en Eurocode, f_adm en mm) aussi ;
    les substitutions des formules sans milliers (« 1100/100 »), la prose et les tableaux avec (« 1 100 mm »). Les efforts
@@ -694,6 +698,7 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Câbles tendus | « câbles » sort du nom du type et de la note : la tension de câbles tire sur les montants d'extrémité et d'angle, ce que le module ne calcule pas. L'aide des types « panneau » et « lisses » dit « câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité » (`types.CABLES`). Une note enregistrée s'ouvre sans changement | « panneau (verre, tôle, câbles) » → « panneau (verre, tôle) » ; 10 câbles à 1 kN sur le RHS 50x30x3 du défaut : 1 389 N/mm², 887 %, quand l'écran disait « Conforme » 64 % sans un mot. Aucun taux ne change |
 | Charge ponctuelle en tête (NBN B 03-004 : Q_k,h1) | dite quand elle n'est pas prise (§ 4) : le moteur la nomme (`etat.a_verifier`), l'état est « À vérifier » (statut « ok » → « attention »), l'écran et la note écrivent la ligne, un bouton la pose en cas séparé. Un coefficient de sécurité inférieur à 1 est dit de même. Les noms justes : q_h → q_k,h, Q_r → Q_k,h2, q_v → usage du bureau. Chaque cas où Q agit porte son nom. « Q et q_h : Séparées » vaut aussi en main courante « Continue » (`membres.poutre_continue` : la somme y était prise, toujours). La réaction d'un mur nomme la charge qui la donne | neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %. La charge posée : bureaux (1 kN) montant 63,7 → 141,6 %, « Non conforme » ; logement (0,5 kN) 70,8 %, « Conforme ». Aucun taux ne change à Q = 0 ; avec Q, seules les mains courantes « Continue » et « Séparées » baissent |
 | Bascule de la flèche | la conversion « en mm » ↔ « longueur / x » prend la longueur que le moteur emploie pour sa limite (§ 11, point 1) ; une flèche admise ne grandit plus, en latéral ni au mur. La limite de la latérale, (H + d_h)/100, ne change pas. Une flèche saisie sous 0,1 mm est la limite (elle était portée à 0,1 mm) | latéral, d_h = 200, 11 mm → « longueur / x » : x = 100, 13 mm admis, « Conforme » 89,0 % → x = 119, 10,92 mm, « Non conforme » 105,9 % ; au mur, L/100 → « en mm », console de 100 mm : 11 mm → 1 mm |
+| … sans montant, pendant un refus, et au retour (relecture du 24/12/2026) | la longueur se lit même dans un calcul refusé ; de mur à mur, le barreau compte comme la console au mur : la plus stricte des deux limites est gardée, une ligne le dit sous le champ ; l'aller-retour rend la valeur quittée (§ 11, point 1) | de mur à mur, 3,60 m, L/200, barreaux Ø20 : 18 mm admis en mm, 108 → 98 % « Conforme » → 4,6 mm, « Non conforme » ; latéral, d_h = 200, quatre lisses refusées pendant la bascule : x = 100 → 119 ; murale, L/100 → 1 mm → L/900 → L/100 |
 | Lignes de calcul | chaque ligne écrite, refaite avec ses nombres, redonne son résultat : V, f et f_h de la main courante quand Q et q_h sont séparées (« max(… ; …) » au lieu de la somme) ; q_h = P/s à l'entraxe le PLUS GRAND ; la part latérale d'une console d'angle ; le bras m de la platine (la déduction du cordon que le moteur a prise : § 13). Main courante en cumul : le cisaillement qui gouverne (V_h ou V_v, τ) s'écrit, son taux y était sans lui ; à l'angle, η_f reprend « f_rés » | neuf, Q = 1 kN séparée : « V = 0,5 × 900/2/10³ + 1/2 = 0,5 kN » (la ligne vaut 0,725) → « V = max(… ; …) = 0,5 kN » ; f écrite 1,56 pour 1,22 mm. Aucun résultat ne change. Contrôle : 140 garde-corps tirés dans tout l'écran, plus de 4 000 lignes |
 | De mur à mur | la lisse basse n'est pas calculée (choix du bureau, § 9), mais elle porte alors de mur à mur comme la main courante : le message de l'écran et la conclusion de la note le disent (« lisse basse non calculée, elle porte de mur à mur ») | loggia de 3,60 m, main courante RHS 100x60x4 : 75 % sans un mot, quand la lisse basse RHS 50x25x2.5 est à 204 % en flèche (73,5 mm pour 36, recalcul à la main) → dite. Aucun taux ne change |
 

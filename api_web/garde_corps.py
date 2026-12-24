@@ -194,26 +194,35 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         # (GC-E15) au changement de mode, la flèche admise du MONTANT ne change pas : x (L/x) devient L/x en mm, et inversement
         # — avant, la valeur 100 (pensée L/100) restait, et donnait 100 mm admissibles ; L : la longueur que le moteur emploie
         m = cas["methode"]
-        L = longueur_fleche({**cas, "methode": {**m, "fleche_mode": ancien}}, valeur)
+        avant = {**cas, "methode": {**m, "fleche_mode": ancien}}
         v = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
-        if L > 0 and v > 0:
-            m["fleche_val"] = fleche_derivee(L, v, valeur)
+        if v > 0:
+            # (relecture du 24/12/2026) l'aller-retour rend la valeur quittée — L/100 au mur, 1 mm, puis L/1 800 — tant que la valeur
+            # en place est encore sa conversion : ni retouchée, ni les longueurs changées
+            q = m.get("fleche_quittee") or {}
+            rendue = q.get("mode") == valeur and fleche_derivee(longueur_fleche(avant, ancien), q["val"], ancien) == v
+            m["fleche_val"] = q["val"] if rendue else fleche_derivee(longueur_fleche(avant, valeur), v, valeur)
+            m["fleche_quittee"] = {"mode": ancien, "val": v}
     return None
 
 
 def longueur_fleche(cas: Dict, vers: str) -> float:
     """La longueur à laquelle la flèche admise se convertit au changement de mode : celle que le MOTEUR emploie pour sa limite, lue dans
-    son résultat (second audit, 23/12/2026 : H partout, et la flèche admise grandissait en latéral et au mur) — le montant (H + d_h
-    en latéral) ; sans montant, la main courante. Au MUR, une valeur en mm vaut pour deux pièces, la console (e) et la main courante
-    (son plus grand entraxe) : la plus courte vers « mm », la plus longue vers « longueur / x » — aucune des deux limites ne grandit."""
+    son résultat, même quand il refuse le calcul (second audit, 23/12/2026 : H partout, et la flèche admise grandissait en latéral et
+    au mur) — le montant (H + d_h en latéral). SANS montant, une valeur en mm vaut pour deux pièces, la main courante (son plus grand
+    entraxe) et la console (e) au mur ou le barreau de mur à mur : la plus courte vers « mm », la plus longue vers « longueur / x » —
+    aucune des deux limites ne grandit."""
     r = ET.verifier(cas)
-    if r.get("montant"):
-        return r["montant"]["verif"]["L"]
-    if r.get("console"):
-        return (min if vers == "mm" else max)(r["console"]["verif"]["L"], r["geometrie"]["s_max"])
-    if r.get("lisse"):
-        return r["lisse"]["verif"]["L"]
-    return float(cas["geometrie"].get("H") or GE.H_DEFAUT)           # (calcul refusé avant ses pièces)
+    g, rp = r["geometrie"], r["remplissage"]
+    H = g["H"] if g["H"] > 0 else GE.H_DEFAUT
+    if g["systeme"] != "mur" and not g["sans_montant"]:
+        return H + g["d_h"]
+    s = g["s_max"] or max(float(t.get("s_max") or 0.0) for t in GE.troncons_actifs(cas["geometrie"]))
+    if not g["sans_montant"]:
+        autre = float(cas["fixation"]["console"].get("e") or 0.0)
+    else:
+        autre = (rp.get("L") or ET.portee_barreaux(H, cas["remplissage"], {}, None)) if rp["type"] == "barreaux" else s
+    return (min if vers == "mm" else max)(s or H, autre or s or H)
 
 
 def fleche_derivee(L: float, v: float, mode: str) -> float:
@@ -455,6 +464,10 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
               f"x = {C.nb(ME.FLECHE_X_DEFAUT)} par défaut : {FL.limite(ME.FLECHE_X_DEFAUT, lettre='H')} pour un montant, "
               f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau. "
               "En mm : la même valeur pour toutes les pièces."))
+    # (relecture du 24/12/2026) sans montant, la conversion en mm suit la pièce la plus courte (``longueur_fleche``) : dit sous le champ
+    courte = "la console" if g.get("systeme") == "mur" and not geo.get("sans_montant") else "les barreaux" if geo.get("sans_montant") and rpt == "barreaux" else ""
+    if courte and m.get("fleche_mode") == "mm":
+        s6 += C.aide(f"Une seule limite pour {courte} et la main courante : la conversion en mm garde la plus stricte des deux.")
     if m.get("mode") == ME.ELS:
         s6 += (L("σ<sub>adm</sub> = f<sub>y</sub> /", C.num(["methode", "gamma_adm"], m.get("gamma_adm"), ""), "γ<sub>adm</sub>",
                  "σ_adm = f_y/1,5 (156,7 N/mm² en S235), τ_adm = σ_adm/√3, σ_eq = √(σ² + 3τ²) ≤ σ_adm.")

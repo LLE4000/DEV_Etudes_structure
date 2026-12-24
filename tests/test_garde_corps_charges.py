@@ -578,9 +578,9 @@ print("\n=== 7. La bascule de la flèche « en mm » ↔ « longueur / x » pren
 
 
 def limites(r):
-    """La flèche admise que le moteur emploie : chaque montant ou console, et la main courante là où elle est une pièce principale."""
-    lim = [round(v["fleche_lim"], 12) for v in (r["montants"] or r["consoles"])]
-    return lim + ([round(r["lisse"]["verif"]["fleche_lim"], 12)] if r["geometrie"]["systeme"] == "mur" or r["geometrie"]["sans_montant"] else [])
+    """La flèche admise que le moteur emploie : chaque montant ou console, et la main courante (et son remplissage) là où elle est une pièce principale."""
+    lim, sans = [round(v["fleche_lim"], 12) for v in (r["montants"] or r["consoles"])], r["geometrie"]["systeme"] == "mur" or r["geometrie"]["sans_montant"]
+    return lim + [round(v["fleche_lim"], 12) for v in (r["lisse"]["verif"], r["remplissage"].get("verif")) if sans and v]
 
 
 lat7 = saisir(("fixation/type", "laterale"), ("fixation/platine/d_h", "200"), ("methode/fleche_mode", "mm"), ("methode/fleche_val", "11"))
@@ -598,7 +598,8 @@ chk("au mur, L/100 → « en mm » : 11 mm pour une console de 100 mm (1 mm admi
     limites(rm7)[0] == 1.0 and mur7["cas"][0]["methode"]["fleche_val"] == 82.0 and pres(limites(calcul(mur7))[-1], 900 / 82), (limites(rm7), mur7["cas"][0]["methode"]))
 ETATS7 = ([[("geometrie/H", str(H))] for H in (900, 1100, 1300)] + [[("fixation/type", "laterale"), ("fixation/platine/d_h", str(dh))] for dh in (0, 50, 120, 200)]
           + [[("type", "murale"), ("fixation/console/e", str(e)), ("geometrie/troncons/0/s_max", str(s))] for e, s in ((40, 600), (75, 900), (100, 1200), (150, 1800))]
-          + [[("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "2400"), ("geometrie/troncons/0/s_max", "2400")]])
+          + [[("type", t), ("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", str(L)), ("geometrie/troncons/0/s_max", "4000")] for t, L in
+             (("barreaudage", 2400), ("barreaudage", 3600), ("barreaudage", 800), ("lisses", 3600))])
 hausses, n7 = [], 0
 for pas in ETATS7:
     for avant, vers, vals in (("L/x", "mm", ("50", "100", "150", "333", "500")), ("mm", "L/x", ("0,35", "3,7", "5", "11", "20,25"))):
@@ -613,8 +614,52 @@ for pas in ETATS7:
             serre = max(y / x for x, y in zip(a, b))
             if len(a) != len(b) or any(y > x * (1 + 1e-9) for x, y in zip(a, b)) or serre < (0.85 if min(a) < 2 else 0.95) or r7["statut"] == ET.REFUS:
                 hausses.append((pas, avant, v, vers, a, b))
-chk(f"{n7} bascules (sur la dalle, en latéral de d_h = 0 à 200, au mur de e = 40 à 150, de mur à mur ; dans les deux sens) : la flèche admise de chaque montant, console ou main courante "
-    "porteuse, relue dans le résultat, ne grandit jamais (avant : 19 sur 55 en latéral, 43 sur 75 au mur), et se perd de moins d'un pas", not hausses, hausses[:3])
+chk(f"{n7} bascules (sur la dalle, en latéral de d_h = 0 à 200, au mur de e = 40 à 150, de mur à mur ; dans les deux sens) : la flèche admise de chaque montant, console, main courante "
+    "porteuse, barreau ou lisse de mur à mur, relue dans le résultat, ne grandit jamais (avant : 19 sur 55 en latéral, 43 sur 75 au mur), et se perd de moins d'un pas", not hausses, hausses[:3])
+# (relecture du 24/12/2026) De mur à mur, 3,60 m, L/200, barreaux Rond Ø20 de 925 mm : f = 500·925³/(48·210000·7 854) = 5,00 mm pour 925/200 = 4,62 : 108 %. En mm, la
+# conversion suivait la seule main courante (3 600/200 = 18 mm) : les barreaux passaient. Elle suit la pièce la plus courte : 4,6 mm.
+log7 = saisir(("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "3600"), ("geometrie/troncons/0/s_max", "4000"), ("methode/fleche_val", "200"))
+G.choisir_section(log7, "lisse", "RHS 100x60x4")
+G.choisir_section(log7, "barreau", "Rond Ø20")
+av7 = calcul(log7)
+G.modifier(log7, ["methode", "fleche_mode"], "mm")
+ap7 = calcul(log7)
+chk("de mur à mur, L/200 → « en mm » : 18 mm admis pour des barreaux de 925 mm (108 → 98 %, « Non conforme » → conforme) → 4,6 mm, « Non conforme » avant et après",
+    pres(taux(av7)["barreau"], 1.0813) and log7["cas"][0]["methode"]["fleche_val"] == 4.6 and av7["statut"] == ap7["statut"] == ET.NOK and taux(ap7)["barreau"] > 1.08, (taux(av7), taux(ap7)))
+lat7 = saisir(("type", "lisses"), ("fixation/type", "laterale"), ("fixation/platine/d_h", "200"), ("methode/fleche_mode", "mm"), ("methode/fleche_val", "11"), ("remplissage/n_lisses", "4"))
+refus7 = calcul(lat7)["statut"]
+G.modifier(lat7, ["methode", "fleche_mode"], "L/x")
+G.modifier(lat7, ["remplissage", "n_lisses"], "2")
+chk("latéral, d_h = 200, 11 mm, la bascule faite pendant un REFUS (quatre lisses sous la platine) : x = 100 (13 mm admis, 105 → 89 %) → x = 119, « Non conforme »",
+    refus7 == ET.REFUS and lat7["cas"][0]["methode"]["fleche_val"] == 119.0 and calcul(lat7)["statut"] == ET.NOK, (refus7, lat7["cas"][0]["methode"]["fleche_val"]))
+mur7 = saisir(("type", "murale"), ("methode/fleche_mode", "mm"), ("methode/fleche_val", "11"), ("geometrie/troncons/0/L", "0"))
+G.modifier(mur7, ["methode", "fleche_mode"], "L/x")
+G.modifier(mur7, ["geometrie", "troncons", "0", "L"], "3600")
+chk("… au mur, sans longueur : l'entraxe maximal et la console saisis (1 000/11 → x = 91), jamais au-dessus de 11 mm", mur7["cas"][0]["methode"]["fleche_val"] == 91.0 and max(limites(calcul(mur7))) <= 11.0,
+    (mur7["cas"][0]["methode"]["fleche_val"], limites(calcul(mur7))))
+# L'aller-retour rend la valeur quittée (au mur, L/100 → 1 mm → L/900), sauf si elle a été retouchée ou si les longueurs ont changé : alors elle se convertit
+faux7, n7r = [], 0
+for pas in ETATS7:
+    for mode, vals in (("L/x", ("100", "333")), ("mm", ("3,7",))):
+        autre = "mm" if mode == "L/x" else "L/x"
+        for v in vals:
+            e = saisir(*pas, ("methode/fleche_mode", mode), ("methode/fleche_val", v))
+            v0, n7r = e["cas"][0]["methode"]["fleche_val"], n7r + 1
+            for m in (autre, mode, autre, mode):
+                G.modifier(e, ["methode", "fleche_mode"], m)
+            if e["cas"][0]["methode"]["fleche_val"] != v0:
+                faux7.append((pas, mode, v, e["cas"][0]["methode"]["fleche_val"]))
+retouche = saisir(("type", "murale"), ("methode/fleche_mode", "mm"), ("methode/fleche_val", "5"), ("methode/fleche_mode", "L/x"))
+allonge = saisir(("type", "murale"), ("methode/fleche_mode", "mm"), ("fixation/console/e", "200"), ("methode/fleche_mode", "L/x"))
+chk(f"{n7r} allers-retours, deux fois de suite : la valeur saisie revient (avant, au mur : L/100 → 1 mm → L/900, 18 → 61 % ; sur montants : L/300 → 3,6 mm → L/306) ; retouchée "
+    "(5 mm : x = 180) ou la console allongée (1 mm : x = 900), elle se convertit",
+    not faux7 and retouche["cas"][0]["methode"]["fleche_val"] == 180.0 and allonge["cas"][0]["methode"]["fleche_val"] == 900.0,
+    (faux7[:2], retouche["cas"][0]["methode"], allonge["cas"][0]["methode"]))
+UNE = "Une seule limite pour {} et la main courante : la conversion en mm garde la plus stricte des deux."
+chk("là où une valeur en mm vaut pour deux pièces principales, l'écran le dit sous le champ — au mur (console), de mur à mur (barreaux) — et nulle part ailleurs",
+    all((UNE.format("la console") in G.formulaire(saisir(("type", "murale"), *p)), UNE.format("les barreaux") in G.formulaire(saisir(*log, *p))) == (bool(p), bool(p))
+        for log in ([("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "900")],) for p in ([], [("methode/fleche_mode", "mm")]))
+    and "Une seule limite" not in G.formulaire(saisir(("methode/fleche_mode", "mm"))))
 chk("l'aide du champ le dit : en mm, la même valeur pour toutes les pièces ; une valeur saisie sous 0,1 mm est la limite (avant : portée à 0,1 mm sans un mot)",
     "En mm : la même valeur pour toutes les pièces." in G.formulaire(G.nouvel_etat()) and ME.fleche_limite({"fleche_mode": "mm", "fleche_val": 0.08}, 40.0) == 0.08)
 
