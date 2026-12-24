@@ -860,7 +860,9 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
     ex, ce = ef["extremes"], ef["cas_extremes"]
     ept = AR.echelle_carte(ef, fer.get("echelle"))
     items.append(("pr", " · ".join(f"m{c[-1]} {'max' if c.startswith('inf') else 'min'} = {_n(ex[c] * ept[c], 1)} kN·m/m ({_cas_k(ce.get(c))})" for c in
-                                   ("inf_x", "inf_y", "sup_x", "sup_y")) + "." + (" (Valeurs calculées × le rapport SCIA, comme les cartes.)" if rapport else "")))
+                                   ("inf_x", "inf_y", "sup_x", "sup_y")) + "."
+                  + (f" Lus {_texte(SA.moments_moyens(ef))}." if SA.moments_moyens(ef) else "")
+                  + (" (Valeurs calculées × le rapport SCIA, comme les cartes.)" if rapport else "")))
     verifs.append({"titre": "Moments au point : cartes enveloppes", "items": items, "verdicts": []})
     sec["verifs"] = verifs
     return sec

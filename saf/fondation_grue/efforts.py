@@ -29,6 +29,7 @@ PAS_S = 0.25                     # le pas en s le long d'une bande : maille / 4 
 # V près d'un bord (``tranchant``, audit du 24/12/2026)
 RACINE_10 = math.sqrt(10.0)      # la couche de bord d'une plaque épaisse (Reissner) : exp(−√10·x / h)
 PRES_OBLIQUE = (0.5, 1.5)        # mailles d'un bord oblique : V s'y tire des moments en deçà, de ses dérivées au-delà
+MOYENNE = 0.50                   # m : un moment AU POINT au bord d'un plot coulé ou à un angle rentrant (``lecture_au_point``)
 ECHELLE, BOUT = 2.5, 2.0         # mailles : la moyenne de la largeur maillée, de part et d'autre ; le bout d'une bande sur un bord oblique
 
 
@@ -48,12 +49,22 @@ def _garde(d) -> np.ndarray:
     return g
 
 
-def champs_noeuds(d, x: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _moments_au_coin(d, ue: np.ndarray, De, ci: int) -> np.ndarray:
+    """mx, my, mxy (n × 3) au coin ``ci`` (``_COINS``) d'éléments de déplacements ``ue`` et de rigidité ``De``."""
+    u, v = _COINS[ci]
+    _, _, _, pxx, pyy, pxy = _base(u * d.a, v * d.b)
+    c = ue @ (np.vstack([pxx, pyy, pxy]) @ d.Ci).T
+    return np.stack([-De * (c[:, 0] + d.nu * c[:, 1]), -De * (c[:, 1] + d.nu * c[:, 0]), -De * (1 - d.nu) * c[:, 2]], 1)
+
+
+def champs_noeuds(d, x: np.ndarray, seuls=None) -> Tuple[np.ndarray, np.ndarray]:
     """Moments mx, my, mxy (kNm/m) et efforts tranchants vx, vy (kN/m) aux NŒUDS (§ 4.2). Les moments sont pris aux coins
     des éléments, puis moyennés sur les éléments voisins ; les efforts tranchants au centre des éléments
-    (vx = −D (w,xxx + w,xyy), vy = −D (w,yyy + w,xxy)), puis moyennés aux nœuds. Nœuds hors de la dalle : 0."""
+    (vx = −D (w,xxx + w,xyy), vy = −D (w,yyy + w,xxy)), puis moyennés aux nœuds. Nœuds hors de la dalle : 0. ``seuls`` : les
+    éléments retenus (un masque ; tous par défaut)."""
     nn = d.ndof // 3
-    en = d.edofs[:, 0::3] // 3
+    edofs, De = (d.edofs, d.De) if seuls is None else (d.edofs[seuls], d.De[seuls])
+    en = edofs[:, 0::3] // 3
     X, Y = d.a / 2, d.b / 2
     z = np.zeros(12)
     pxxx, pxxy, pxyy, pyyy = z.copy(), z.copy(), z.copy(), z.copy()
@@ -61,17 +72,14 @@ def champs_noeuds(d, x: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     pxxy[7], pxxy[10] = 2, 6 * X
     pxyy[8], pxyy[11] = 2, 6 * Y
     pyyy[9], pyyy[11] = 6, 6 * X
-    ue = x[d.edofs]
-    vx = -d.De * (ue @ ((pxxx + pxyy) @ d.Ci))
-    vy = -d.De * (ue @ ((pyyy + pxxy) @ d.Ci))
+    ue = x[edofs]
+    vx = -De * (ue @ ((pxxx + pxyy) @ d.Ci))
+    vy = -De * (ue @ ((pyyy + pxxy) @ d.Ci))
     M = np.zeros((nn, 3))
     V = np.zeros((nn, 2))
     cnt = np.zeros(nn)
-    for ci, (u, v) in enumerate(_COINS):
-        _, _, _, pxx, pyy, pxy = _base(u * d.a, v * d.b)
-        c = ue @ (np.vstack([pxx, pyy, pxy]) @ d.Ci).T
-        m = np.stack([-d.De * (c[:, 0] + d.nu * c[:, 1]), -d.De * (c[:, 1] + d.nu * c[:, 0]), -d.De * (1 - d.nu) * c[:, 2]], 1)
-        np.add.at(M, en[:, ci], m)
+    for ci in range(4):
+        np.add.at(M, en[:, ci], _moments_au_coin(d, ue, De, ci))
         np.add.at(V, en[:, ci], np.stack([vx, vy], 1))
         np.add.at(cnt, en[:, ci], 1)
     ok = cnt > 0
@@ -292,19 +300,114 @@ def tranchant(d, V: np.ndarray, g: Dict, mun: np.ndarray, Mi: np.ndarray) -> np.
     return Vi
 
 
-def _actifs(modele: Dict, d) -> np.ndarray:
-    """Les nœuds de la dalle hors des plots coulés en place (nny × nnx) : un nœud STRICTEMENT dans un plot coulé (le plot
-    rétréci de 1e-6 m) est exclu — la section y est plus haute (annexe A)."""
+def angles_rentrants(contour: Sequence) -> List[Tuple[float, float]]:
+    """Les sommets RENTRANTS du contour (l'angle d'une dalle en L, ceux d'une encoche)."""
+    c = G.sens_trigo(contour)
+    return [q for p, q, r in zip(c[-1:] + c[:-1], c, c[1:] + c[:1])
+            if (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) < -1e-9]
+
+
+def lecture_au_point(modele: Dict, d) -> Dict:
+    """Comment les moments AU POINT se lisent aux nœuds — les cartes, les zones rouges, les renforts locaux, la hauteur de béton
+    (audit du 24/12/2026, GRUE-18). Au coin d'un plot coulé (une partie plus épaisse), comme à un angle rentrant du contour, le
+    moment d'une plaque est un pic qui monte sans fin quand la maille s'affine, et la moyenne au nœud y mélangeait la dalle et le
+    plot. Il se lit donc CÔTÉ DALLE, et en MOYENNE sur 0,50 m en travers des barres (la largeur des bandes) à moins de 0,50 m
+    d'un plot coulé ou d'un angle rentrant — la fenêtre s'arrête au coin, elle ne le passe pas : le long du bord du plot, ou de
+    l'angle vers l'intérieur de la dalle — ; ailleurs, au nœud. Rend {"minces" (les éléments de la dalle hors des plots coulés ;
+    None : tous), "actif" (nny × nnx : les nœuds qui en touchent un ; les autres sont dans un plot, où la section est plus haute),
+    "zone" (nny × nnx : les nœuds lus en moyenne ; None : aucun), "y", "x" (``_fenetres`` de m_x, le long de y ; de m_y),
+    "moyennes" (où : « plots », « angles »)}."""
     nnx, nny = d.nx + 1, d.ny + 1
-    actif = np.zeros(nnx * nny, bool)
-    actif[np.unique(d.edofs[:, 0::3] // 3)] = True
     pl = modele.get("plots")
-    if pl and pl["type"] == "coule":
-        X = d.x0 + (np.arange(nnx * nny) % nnx) * d.a
-        Y = d.y0 + (np.arange(nnx * nny) // nnx) * d.b
-        for q in pl["polys"]:
-            actif &= ~dans_polygone(X, Y, G.rectangle(*G.centre_gravite(q), pl["a"] - 1e-6, pl["b"] - 1e-6, modele.get("beta", 0.0)))
-    return actif.reshape(nny, nnx)
+    coules = pl["polys"] if pl and pl["type"] == "coule" else []
+    minces = d.De <= d.D * (1 + 1e-9) if coules else np.ones(len(d.De), bool)
+    actif = np.zeros(nnx * nny, bool)
+    actif[np.unique(d.edofs[minces][:, 0::3] // 3)] = True
+    rentrants = angles_rentrants(modele["contour"])
+    out = {"minces": minces if coules else None, "actif": actif.reshape(nny, nnx), "zone": None,
+           "moyennes": [mot for mot, ou in (("plots", coules), ("angles", rentrants)) if ou]}
+    if not coules and not rentrants:
+        return out
+    X, Y = d.x0 + np.arange(nnx) * d.a, d.y0 + np.arange(nny) * d.b
+    P = np.column_stack([np.tile(X, nny), np.repeat(Y, nnx)])
+    segs = [(np.asarray(p, float), np.asarray(q, float)) for c in coules for p, q in zip(c, list(c[1:]) + [c[0]])] + \
+        [(np.asarray(p, float), np.asarray(p, float)) for p in rentrants]
+    out["zone"] = (np.min([_distance(P, p, q) for p, q in segs], axis=0) <= MOYENNE + 1e-9).reshape(nny, nnx) & out["actif"]
+    g = np.zeros((d.ny + 2, d.nx + 2), int)               # (les éléments minces, une rangée vide autour)
+    g[d.J[minces] + 1, d.I[minces] + 1] = 1
+    # le coin tel qu'il est maillé : le nœud entouré de trois éléments minces le plus proche (le plus proche tout court, à défaut)
+    coins = (g[:-1, :-1] + g[:-1, 1:] + g[1:, :-1] + g[1:, 1:]) == 3
+    cy, cx = np.zeros((nny, nnx), bool), np.zeros((nny, nnx), bool)
+    for q in [p for c in coules for p in c] + rentrants:
+        loin = np.hypot((X[None, :] - q[0]) / d.a, (Y[:, None] - q[1]) / d.b)
+        jc, ic = np.unravel_index(int(np.argmin(np.where(coins & (loin < 1.5), loin - 10.0, loin))), loin.shape)
+        cy[jc, np.abs(X - X[ic]) <= MOYENNE + 1e-9] = True
+        cx[np.abs(Y - Y[jc]) <= MOYENNE + 1e-9, ic] = True
+    out["y"] = _fenetres((g[1:-1, :-1] + g[1:-1, 1:]) > 0, cy, d.b)
+    out["x"] = _fenetres(((g[:-1, 1:-1] + g[1:, 1:-1]) > 0).T, cx.T, d.a)
+    return out
+
+
+def _fenetres(bord: np.ndarray, coupe: np.ndarray, pas: float) -> List[Tuple[np.ndarray, np.ndarray]]:
+    """Les fenêtres de 0,50 m le long de lignes de nœuds : ``bord`` (n − 1 × lignes) dit si l'arête j → j + 1 est dans la dalle,
+    ``coupe`` (n × lignes) les nœuds qu'une fenêtre ne passe pas. Rend [(a, b), (a, b)] : pour chaque nœud, sa fenêtre [a, b] en
+    pas, centrée sur lui et décalée pour rester sur son tronçon — deux pour un nœud de coupe : celle d'avant, celle d'après."""
+    n = len(bord) + 1
+    bas, haut = np.empty(coupe.shape), np.empty(coupe.shape)
+    bas[0], haut[-1] = 0, n - 1
+    for j in range(1, n):
+        bas[j] = np.where(bord[j - 1], np.where(coupe[j - 1], j - 1, bas[j - 1]), j)
+        haut[-1 - j] = np.where(bord[-j], np.where(coupe[-j], n - j, haut[-j]), n - 1 - j)
+    ici, m = np.arange(n)[:, None], MOYENNE / pas
+    out = []
+    for lo, hi in ((bas, np.where(coupe, ici, haut)), (np.where(coupe, ici, bas), haut)):
+        a = np.clip(ici - m / 2, lo, np.maximum(lo, hi - m))
+        out.append((a, np.minimum(a + m, hi)))
+    return out
+
+
+def _moyenne(debut: np.ndarray, fin: np.ndarray, fenetres) -> np.ndarray:
+    """La moyenne exacte, sur la fenêtre de chaque nœud, d'un champ linéaire le long de chaque arête (``debut``, ``fin`` : ses deux
+    valeurs ; n − 1 × lignes) ; la plus forte des deux pour un nœud de coupe ; NaN pour un nœud sans fenêtre."""
+    cumul = np.vstack([np.zeros((1, debut.shape[1])), np.cumsum((debut + fin) / 2, axis=0)])
+
+    def primitive(t):
+        j = np.minimum(np.floor(t + 1e-9).astype(int), len(debut) - 1)
+        r = t - j
+        v0, v1 = np.take_along_axis(debut, j, 0), np.take_along_axis(fin, j, 0)
+        return np.take_along_axis(cumul, j, 0) + v0 * r + (v1 - v0) * r * r / 2
+    v = [np.where(b - a > 1e-9, (primitive(b) - primitive(a)) / np.maximum(b - a, 1e-9), np.nan) for a, b in fenetres]
+    v = [np.where(np.isnan(x), y, x) for x, y in ((v[0], v[1]), (v[1], v[0]))]
+    return np.where(np.abs(v[0]) >= np.abs(v[1]), v[0], v[1])
+
+
+def moments_au_point(d, M: np.ndarray, x: np.ndarray, lecture: Dict) -> Tuple[np.ndarray, np.ndarray]:
+    """(m_x, m_y) au point (nny × nnx, kNm/m) d'un cas (``M`` : ses moments aux nœuds, ``x`` : ses déplacements), lus comme le dit
+    ``lecture_au_point`` ; dans un plot coulé, le moment du plot (hors des extrêmes)."""
+    forme = (d.ny + 1, d.nx + 1)
+    mx, my = M[:, 0].reshape(forme), M[:, 1].reshape(forme)
+    if lecture["minces"] is not None:
+        S = champs_noeuds(d, x, lecture["minces"])[0]
+        mx, my = (np.where(lecture["actif"], S[:, i].reshape(forme), v) for i, v in ((0, mx), (1, my)))
+    if lecture["zone"] is None:
+        return mx, my
+    e = slice(None) if lecture["minces"] is None else lecture["minces"]
+    I, J, ue, De = d.I[e], d.J[e], x[d.edofs[e]], d.De[e]
+    coin = [_moments_au_coin(d, ue, De, ci) for ci in range(4)]
+    out = []
+    # (m_x le long de y : une arête verticale est le bord gauche de l'élément de droite (coins 0, 3) et le bord droit de celui de
+    #  gauche (coins 1, 2) ; m_y le long de x : le bas de l'élément du dessus (0, 1), le haut de celui du dessous (3, 2))
+    for m, comp, sens, cotes, forme_ in ((mx, 0, "y", ((J, I, 0, 3), (J, I + 1, 1, 2)), (d.ny, d.nx + 1)),
+                                         (my.T, 1, "x", ((I, J, 0, 1), (I, J + 1, 3, 2)), (d.nx, d.ny + 1))):
+        debut, fin, n = np.zeros(forme_), np.zeros(forme_), np.zeros(forme_)
+        for j, i, c0, c1 in cotes:
+            np.add.at(debut, (j, i), coin[c0][:, comp])
+            np.add.at(fin, (j, i), coin[c1][:, comp])
+            np.add.at(n, (j, i), 1.0)
+        v = _moyenne(debut / np.maximum(n, 1.0), fin / np.maximum(n, 1.0), lecture[sens])
+        zone = lecture["zone"] if comp == 0 else lecture["zone"].T
+        out.append(np.where(zone & ~np.isnan(v), v, m))
+    return out[0], out[1].T
 
 
 EGALITE_CAS = 1e-6              # deux cas « égaux » à 10⁻⁶ près (relatif) : le bruit du calcul entre deux positions symétriques
@@ -341,18 +444,19 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
            abscisse n'y est — V à d ne se lit pas, ce qui n'est pas « V = 0 »), "b_V_d" (la largeur de béton où il est lu),
            "i_V_d" (son rang dans "s"), "cas_M_plus", "cas_M_moins", "cas_V_d" ((nom du cas, k) de chaque valeur, ou None)],
           "noeuds": {"inf_x" (mx maxi), "sup_x" (mx mini), "inf_y", "sup_y"} (kNm/m, nny × nnx : les moments au point, comme
-                    la carte 2D de SCIA),
+                    la carte 2D de SCIA — au bord d'un plot coulé et à un angle rentrant, ``lecture_au_point``),
           "extremes": {"inf_x", "inf_y" (maxi), "sup_x", "sup_y" (mini)} (hors des plots coulés), "cas_extremes" (idem :
                     (cas, k)),
           "grille": {"nx", "ny" (nœuds par ligne et par colonne), "x0", "y0", "a", "b", "actif"}, "pieds", "largeur",
-          "d_v", "nu_carre" (``carre_du_nu``), "ks"} — None sans résultat."""
+          "d_v", "nu_carre" (``carre_du_nu``), "moyennes" (``lecture_au_point``), "ks"} — None sans résultat."""
     res = None
     for r in resultats:
         d = r["dalle"]
         nnx, nny = d.nx + 1, d.ny + 1
-        actif = _actifs(modele, d)
-        if res is None:                                    # (le même maillage pour tous les k : la géométrie des bandes une fois)
+        if res is None:                                    # (le même maillage pour tous les k : la géométrie une fois)
             geo = sur_la_maille(modele, d, geometrie_bandes(modele, d_v))
+            lecture = lecture_au_point(modele, d)
+            actif = lecture["actif"]
             plus, moins = np.full((nny, nnx), -np.inf), np.full((nny, nnx), np.inf)
             res = {"bandes": [{"nom": g["bande"]["nom"], "debut": g["bande"]["debut"], "fin": g["bande"]["fin"], "s": g["s"],
                                "Mmax": np.full(len(g["s"]), -np.inf), "Mmin": np.full(len(g["s"]), np.inf),
@@ -367,7 +471,7 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
                    "cas_extremes": {k_: None for k_ in FACES},
                    "grille": {"nx": nnx, "ny": nny, "x0": d.x0, "y0": d.y0, "a": d.a, "b": d.b, "actif": actif},
                    "pieds": [G.centre_gravite(p) for p in modele["plaques"]], "largeur": modele["bandes"][0]["largeur"] if modele["bandes"] else None,
-                   "d_v": d_v, "nu_carre": carre_du_nu(modele), "ks": []}
+                   "d_v": d_v, "nu_carre": carre_du_nu(modele), "moyennes": lecture["moyennes"], "ks": []}
         res["ks"].append(r["k"])
         no, ex, cx = res["noeuds"], res["extremes"], res["cas_extremes"]
         # (les cas parcourus JEU PAR JEU, dans l'ordre des positions — l'ordre de l'annexe A : à égalité, deux positions
@@ -393,7 +497,7 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
                     _mieux(rb, "M_moins", float(Mi[hp].min()), False, c["nom"], r["k"])
                 if g["ok_v"].any():                            # (V par mètre de BÉTON : ramené à la largeur entière de la bande)
                     _mieux(rb, "V_d", float((np.abs(Vi)[g["ok_v"]] * (b / g["beton"][g["ok_v"]])).max()), True, c["nom"], r["k"])
-            mx, my = M[:, 0].reshape(nny, nnx), M[:, 1].reshape(nny, nnx)
+            mx, my = moments_au_point(d, M, x, lecture)
             no["inf_x"] = np.maximum(no["inf_x"], mx)
             no["sup_x"] = np.minimum(no["sup_x"], mx)
             no["inf_y"] = np.maximum(no["inf_y"], my)

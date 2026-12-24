@@ -22,7 +22,8 @@ cas et de tous les k ; moments au point en chaque noeud. Principe d'armatures av
 
 Corrections du 24/12/2026 (second audit), chacune avec ses essais dans tests/test_audit2_saf.py ; T14 (sauf les plots coules)
 et T19 (idem) ne changent pas : l'effort tranchant se compte du nu d'une plaque tournee (nu_charge), pres d'un bord il compte
-l'effort que la plaque mince concentre au bord (tranchant_bande), et M et V se divisent par le beton sous la bande (coupe_bande).
+l'effort que la plaque mince concentre au bord (tranchant_bande), et M et V se divisent par le beton sous la bande (coupe_bande) ;
+les moments au point au bord d'un plot coule et a un angle rentrant se lisent cote dalle, en moyenne sur 0,50 m (AuPoint).
 
 Usage : python fondation_grue_ref.py   -> tests T1 a T19 (T17 retire).
 Dependances : numpy, scipy.
@@ -602,6 +603,110 @@ def tranchant_bande(d, V, mun, Mi, p0, u, L, b, s, d_v, f1, f2, grille):
     return Vi
 
 
+class AuPoint:
+    """Lecture des moments au point (mx, my aux noeuds) pres d'un plot coule en place ou d'un angle rentrant du contour. Le moment y
+    est un pic qui monte sans fin quand la maille s'affine, et la moyenne au noeud melange la dalle et le plot : a moins de 0,50 m
+    d'un plot ou de l'angle, il se lit dans les elements de la dalle seulement, en moyenne sur 0,50 m en travers des barres (le
+    long de y pour mx). La fenetre, centree sur le noeud, reste sur les aretes de la dalle et s'arrete au coin. Dalle de
+    8 x 8 x 0,40, plots de 1,50 : 182 (maille 0,20) et 191 kNm/m (0,10) au lieu de 130 et 365 ; plaque a mailles sur le bord
+    des plots : 173."""
+    MOY = 0.50
+
+    def __init__(self, contour, d, coules):
+        nnx, nny = d.nx + 1, d.ny + 1
+        self.d = d
+        self.mince = d.De <= d.De.min()*(1 + 1e-9) if len(coules) else np.ones(len(d.De), bool)
+        c = {(int(i), int(j)) for i, j in zip(d.I[self.mince], d.J[self.mince])}
+        self.actif = np.zeros((nny, nnx), bool)
+        for i, j in c:
+            self.actif[j:j+2, i:i+2] = True
+        s = [np.asarray(p, float) for p in contour]
+        orient = np.sign(sum(p[0]*q[1] - q[0]*p[1] for p, q in zip(s, s[1:] + s[:1])))
+        angles = [q for p, q, r in zip(s[-1:] + s[:-1], s, s[1:] + s[:1])
+                  if orient*((q[0] - p[0])*(r[1] - q[1]) - (q[1] - p[1])*(r[0] - q[0])) < -1e-9]
+        self.poids = None
+        if not len(coules) and not angles:
+            return
+        X, Y = d.x0 + np.arange(nnx)*d.a, d.y0 + np.arange(nny)*d.b
+        cotes = [(np.asarray(p, float), np.asarray(q, float)) for pl in coules for p, q in zip(pl, list(pl[1:]) + [pl[0]])]
+        zone = np.zeros((nny, nnx), bool)
+        for j in range(nny):
+            for i in range(nnx):
+                P = np.array([X[i], Y[j]])
+                zone[j, i] = self.actif[j, i] and min([_dist(P, p, q) for p, q in cotes] + [np.hypot(*(P - q)) for q in angles]) <= self.MOY + 1e-9
+        coupe_y, coupe_x = np.zeros((nny, nnx), bool), np.zeros((nny, nnx), bool)
+        for q in [np.asarray(p, float) for pl in coules for p in pl] + angles:
+            loin = sorted((np.hypot((X[i] - q[0])/d.a, (Y[j] - q[1])/d.b), j, i) for i in range(nnx) for j in range(nny)
+                          if abs(X[i] - q[0]) < 2*d.a and abs(Y[j] - q[1]) < 2*d.b)
+            trois = [z for z in loin if z[0] < 1.5 and sum((z[2] + k, z[1] + l) in c for k in (-1, 0) for l in (-1, 0)) == 3]
+            _, jc, ic = (trois or loin)[0]
+            coupe_y[jc, np.abs(X - X[ic]) <= self.MOY + 1e-9] = True
+            coupe_x[np.abs(Y - Y[jc]) <= self.MOY + 1e-9, ic] = True
+        # poids de chaque moyenne sur le debut et la fin des aretes : mx le long de y (arete (i, j)-(i, j+1)), my le long de x
+        self.poids = []
+        for sens in ("y", "x"):
+            lignes, col, val, noeuds = [], [], [], []
+            n_, pas, coupe = (d.ny, d.b, coupe_y) if sens == "y" else (d.nx, d.a, coupe_x)
+            for j, i in zip(*np.nonzero(zone)):
+                k, l = (j, i) if sens == "y" else (i, j)                   # k : rang le long de la ligne ; l : la ligne
+                arete = (lambda a: (l - 1, a) in c or (l, a) in c) if sens == "y" else (lambda a: (a, l - 1) in c or (a, l) in c)
+                coupee = lambda a: coupe[a, l] if sens == "y" else coupe[l, a]
+                bas, haut = k, k
+                while bas > 0 and arete(bas - 1) and not (bas != k and coupee(bas)):
+                    bas -= 1
+                while haut < n_ and arete(haut) and not (haut != k and coupee(haut)):
+                    haut += 1
+                m = self.MOY/pas
+                for lo, hi in ([(bas, haut)] if not coupee(k) else [(bas, k), (k, haut)]):
+                    if hi <= lo:
+                        continue
+                    a = min(max(k - m/2, lo), max(lo, hi - m)); b = min(a + m, hi)
+                    r = len(noeuds); noeuds.append(j*nnx + i)
+                    for e in range(int(np.floor(a + 1e-9)), int(np.ceil(b - 1e-9))):
+                        u, v = max(a, e) - e, min(b, e + 1) - e
+                        w1 = (v*v - u*u)/2/(b - a); w0 = (v - u)/(b - a) - w1
+                        num = e*nnx + l if sens == "y" else l*d.nx + e
+                        lignes += [r, r]; col += [2*num, 2*num + 1]; val += [w0, w1]
+            taille = 2*(d.ny*nnx if sens == "y" else nny*d.nx)
+            self.poids.append((np.array(noeuds, int), sp.csr_matrix((val, (lignes, col)), shape=(len(noeuds), taille))))
+
+    def lire(self, x, M):
+        """mx, my aux noeuds (nny x nnx) d'une solution x ; M : champs_noeuds (garde dans un plot coule et loin des coins)."""
+        d = self.d
+        nnx, nny = d.nx + 1, d.ny + 1
+        coins = []
+        ue = x[d.edofs[self.mince]]; De = d.De[self.mince]; I, J = d.I[self.mince], d.J[self.mince]
+        for u, v in _COINS:
+            _, _, _, pxx, pyy, _ = _basis(u*d.a, v*d.b)
+            wxx, wyy = ue @ (pxx @ d.Ci), ue @ (pyy @ d.Ci)
+            coins.append((-De*(wxx + d.nu*wyy), -De*(wyy + d.nu*wxx)))
+        out = []
+        for comp in (0, 1):
+            nod, cnt = np.zeros(nnx*nny), np.zeros(nnx*nny)
+            for ci, (u, v) in enumerate(_COINS):
+                np.add.at(nod, (J + v)*nnx + I + u, coins[ci][comp]); np.add.at(cnt, (J + v)*nnx + I + u, 1)
+            m = np.where(cnt > 0, nod/np.maximum(cnt, 1), M[:, comp])
+            if self.poids is not None:
+                noeuds, W = self.poids[comp]
+                taille = W.shape[1]//2
+                deb, fin, n = np.zeros(taille), np.zeros(taille), np.zeros(taille)
+                if comp == 0:                             # aretes verticales : bord gauche (coins 0, 3), bord droit (1, 2)
+                    cote = ((J*nnx + I, 0, 3), (J*nnx + I + 1, 1, 2))
+                else:                                     # aretes horizontales : dessous (0, 1), dessus (3, 2)
+                    cote = ((J*d.nx + I, 0, 1), ((J + 1)*d.nx + I, 3, 2))
+                for num, c0, c1 in cote:
+                    np.add.at(deb, num, coins[c0][comp]); np.add.at(fin, num, coins[c1][comp]); np.add.at(n, num, 1)
+                f = np.zeros(2*taille)
+                f[0::2], f[1::2] = deb/np.maximum(n, 1), fin/np.maximum(n, 1)
+                lu = {}
+                for k, v in zip(noeuds, W @ f):           # (deux fenetres a un coin : la plus forte)
+                    if k not in lu or abs(v) > abs(lu[k]):
+                        lu[k] = v
+                m[list(lu)] = list(lu.values())
+            out.append(m.reshape(nny, nnx))
+        return out
+
+
 def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0, maille=0.20,
             E=32800.0, c2_rapport=0.1, gamma_beton=25.0, plaques=None, plots=None, largeur=0.5, d_v=None):
     """Efforts ELS pour le ferraillage : memes cas que la contrainte de contact (PP + plots + reactions,
@@ -614,7 +719,8 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
                les plots coules (information : section plus haute) ; V_d = |V| le plus fort par metre de beton a d ou
                plus du nu des zones chargees (plaque, carre de diffusion, ou plot coule entier) ; cas_M_plus, cas_M_moins,
                cas_V_d = (nom du cas, k) qui donnent chacune de ces valeurs ;
-      noeuds : en chaque noeud, enveloppe des moments au point (kNm/m, comme la carte 2D de SCIA) :
+      noeuds : en chaque noeud, enveloppe des moments au point (kNm/m, comme la carte 2D de SCIA ; au bord d'un
+               plot coule et a un angle rentrant : AuPoint) :
                inf_x = mx maxi, sup_x = mx mini, inf_y = my maxi, sup_y = my mini ;
       extremes : les plus forts de ces moments sur la dalle, hors plots coules ; a comparer a la carte 2D de
                SCIA ;
@@ -652,12 +758,8 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
                     bord_et_maille(contour, d, p0, u, L, largeur, s, coupe, inter))
             geo.append((bd, p0, u, s, ok_v & porte, dans_pl, L, bord))
         nnx, nny = d.nx + 1, d.ny + 1
-        actif = np.zeros(nnx*nny, bool); actif[np.unique(d.edofs[:, 0::3]//3)] = True
-        X = d.x0 + (np.arange(nnx*nny) % nnx)*d.a; Y = d.y0 + (np.arange(nnx*nny)//nnx)*d.b
-        for q in coules:                                  # noeuds strictement dans un plot coule : exclus
-            xc_, yc_ = centre_poly(q)
-            actif &= ~in_poly(X, Y, plate_poly(xc_, yc_, plots[1] - 1e-6, plots[2] - 1e-6, beta))
-        actif = actif.reshape(nny, nnx)
+        au_point = AuPoint(contour, d, coules)
+        actif = au_point.actif                            # noeuds qui touchent la dalle ; dans un plot coule : exclus
         sol = d.resoudre(m["Fs"])
         if res is None:
             moins, plus = np.full((nny, nnx), np.inf), np.full((nny, nnx), -np.inf)
@@ -687,7 +789,7 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
                                        ("V_d", (np.abs(Vi)[ok_v]*(bd["largeur"]/beton[ok_v])).max() if ok_v.any() else 0.0, True)):
                     if (v_ > rb["dim"][cle_][0] + 1e-9) if plus else (v_ < rb["dim"][cle_][0] - 1e-9):
                         rb["dim"][cle_] = (float(v_), noms[ic], k)
-            mx, my = M[:, 0].reshape(nny, nnx), M[:, 1].reshape(nny, nnx)
+            mx, my = au_point.lire(sl["x"], M)
             no["inf_x"] = np.maximum(no["inf_x"], mx); no["sup_x"] = np.minimum(no["sup_x"], mx)
             no["inf_y"] = np.maximum(no["inf_y"], my); no["sup_y"] = np.minimum(no["sup_y"], my)
             ex["inf_x"] = max(ex["inf_x"], float(mx[actif].max())); ex["sup_x"] = min(ex["sup_x"], float(mx[actif].min()))

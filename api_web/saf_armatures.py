@@ -9,6 +9,7 @@ tableau module / SCIA (``saf.fondation_grue.scia.rapports``)."""
 from typing import Dict, List, Optional, Tuple
 
 from saf.fondation_grue import armatures as AR
+from saf.fondation_grue import efforts as EF
 from saf.fondation_grue import scia as SC
 
 from . import commun as C
@@ -120,6 +121,13 @@ def lecture_v(ef: Dict) -> str:
     qui n'est pas un rectangle, porte sur son carré de même aire (``geometrie.nu_charge``) : sa taille est dite."""
     return (f"d = h − 6{N}cm = {C.fr(ef['d_v'], 2)}{N}m du nu des zones chargées"
             + (f" (surface d'appui : son carré de même aire, {C.fr(ef['nu_carre'], 3)}{N}m de côté)" if ef["nu_carre"] else ""))
+
+
+def moments_moyens(ef: Dict) -> str:
+    """« au bord des plots et aux angles rentrants, côté dalle, en moyenne sur 0,50 m » : où les moments au point ne se lisent pas au
+    nœud (``efforts.lecture_au_point``) ; "" sans plot coulé ni angle rentrant."""
+    ou = [{"plots": "au bord des plots", "angles": "aux angles rentrants"}[m] for m in ef["moyennes"]]
+    return f"{' et '.join(ou)}, côté dalle, en moyenne sur {C.fr(EF.MOYENNE, 2)}{N}m" if ou else ""
 
 
 def ligne_tranchant(t: Dict, bande: float) -> Tuple[str, Optional[float], str, str]:
@@ -273,6 +281,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
             f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
             f"V à d : lu à {lecture_v(ef)}" + (f" · béton sous la bande : {beton_txt(ef)}" if beton_txt(ef) else ""),
+            *([f"Moments au point (zones rouges) : {moments_moyens(ef)}"] if moments_moyens(ef) else []),
             "Pas de torsion, pas d'armatures d'effort tranchant · principe d'armatures, pas un plan d'exécution"]
     return C.fenetre_calcul("a0", "Principe d'armatures", "renforts des bandes, zones rouges, renforts locaux", hyps, lignes, "",
                             colonnes=("Élément", "Calcul", "m", "Barres", "État"))
@@ -345,7 +354,8 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
               f"Créer 4 bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
               "Lire M+ le plus fort des bandes x et des bandes y.",
               f"Lire V à d : {pos}." if pos else "Lire V à d à d du nu des zones chargées.",
-              "Lire m<sub>x</sub> et m<sub>y</sub> les plus négatifs sur la carte 2D (efforts de base).",
+              "Lire m<sub>x</sub> et m<sub>y</sub> les plus négatifs sur la carte 2D (efforts de base)"
+              + (f" ; {moments_moyens(ef)}" if ef is not None and moments_moyens(ef) else "") + ".",
               f"Contrôle : carte m<sub>x</sub> (puis m<sub>y</sub>), limite de l'échelle à m<sub>Rd</sub> — {mrd} ; hors des bandes, ce qui dépasse = les zones rouges.",
               "Imprimer la note SCIA en PDF, pour la joindre."]
     corps = "".join(f"<li>{t}</li>" for t in etapes)

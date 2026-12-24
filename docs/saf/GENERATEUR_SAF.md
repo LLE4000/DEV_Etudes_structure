@@ -572,3 +572,22 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   6,8 ; 6,6 m : 103, 97, 89 % → 140, 159, 181 % (« Non conforme » trois fois) ; bandes de 0,50 m : 108, 112, 113 → 120, 145, 197 %.
   Encoche au ras des pieds : M⁻ de BX1, 102 → 208 kN·m par mètre de béton. L'écran et la note ne le disent que quand une bande
   déborde : « V à d = 305,4 kN sur 0,80 m », « béton sous la bande : BX1 et BX2 0,80 m ».
+
+**Les moments au point au bord d'un plot coulé (GRUE-18, `efforts.lecture_au_point`)**
+
+- Au coin d'un plot coulé en place (une partie plus épaisse), le moment d'une plaque est un pic qui monte sans fin quand la maille
+  s'affine ; la moyenne au nœud y mélangeait en plus la dalle et le plot, et un nœud du bord tombé dans le plot était perdu. Les
+  zones rouges, les renforts locaux et la hauteur de béton en dépendaient : trop peu d'acier ou « Non conforme » à tort, selon la
+  maille. La maille de 0,20 m, tenue pour juste au § 12 (SAFSOL-01), ne l'est pas à cet endroit.
+- **La règle** : à moins de 0,50 m d'un plot coulé, m_x et m_y au point se lisent dans les éléments de la DALLE seulement, en MOYENNE sur
+  0,50 m en travers des barres (la largeur des bandes), une fenêtre qui s'arrête au coin (le long du bord du plot). La même lecture
+  sert à l'angle rentrant d'un contour (une dalle en L, une encoche), de l'angle vers l'intérieur de la dalle. Ailleurs, rien ne
+  change. L'écran et la note le disent en une ligne, avec des plots coulés ou un angle rentrant seulement ; l'aide « Dans SCIA » aussi.
+- *Effet* (h, plots, réactions ; m au nu du plot aux mailles 0,20 et 0,10 m ; sa valeur par une plaque dont les lignes suivent les bords
+  des plots) : 0,40 m, 1,50 × 1,50 × 0,50, 100/200/1400/200 : 130 et 365 → 182 et 191 kN·m/m (173), « Conforme » 92 % et « Non
+  conforme » 127 % → « Conforme » aux deux mailles ; 0,35 m, 1,30 × 1,30 × 0,50, 100/200/1000/200 : 212 et 284 → 123 et 139 (126), « Non
+  conforme » 115 et 133 % → « Conforme » ; 0,50 m, 2,00 × 2,00 × 0,35, 150/300/1200/300 : 236 et 266 → 129 et 130 (128). Dalle type, plots
+  coulés (T14) : 199,6 / −169,0 → 117,8 / −143,7 kN·m/m ; T19, zones rouges du bas 1,28 → 0,32 m². Angle rentrant d'une dalle en L :
+  258 et 311 → 199 et 205 (198).
+- *Ce qui reste* : un plot dont le bord tombe entre deux lignes de la grille est maillé à une demi-maille près : m au nu varie de
+  ± 15 % entre 0,20 et 0,10 m (moins de 3 % quand les bords suivent la grille). M(s) et V à d des bandes, eux, ne changent pas.

@@ -119,9 +119,10 @@ def rapides():
     mc, ec = efforts(projet(plots=COULE))
     s = resume(ec)
     chk("T14 plots coulés en place : M+ = 8,2 ; M− = −64,7 kNm ; V à d = 51,2 kN au nu du plot ; dans le plot (information) 46,4 / −42,0 ; "
-        "4 bandes égales ; M+ 3.g, M− 2.c, V 3.c ; mx = 199,6 / −169,0 kNm/m (hors des plots)",
+        "4 bandes égales ; M+ 3.g, M− 2.c, V 3.c ; mx = 117,8 / −143,7 kNm/m (côté dalle, en moyenne sur 0,50 m au bord des plots : le pic "
+        "au coin, 199,6 / −169,0, dépendait de la maille — audit du 24/12/2026, GRUE-18)",
         (s["M+"], s["M-"], s["Vd"], s["ecart"]) == (8.2, -64.7, 51.2, 0.0) and s["plot"] == (46.4, -42.0)
-        and cas_ok(s, ("3.g", "2.c", "3.c")) and s["mx"] == (199.6, -169.0), s)
+        and cas_ok(s, ("3.g", "2.c", "3.c")) and s["mx"] == (117.8, -143.7), s)
     _, e1 = efforts(projet(largeur=1.0))
     s = resume(e1)
     chk("T14 bandes de 1,00 m, sans plot : M+ = 127,1 ; M− = −126,5 kNm ; V à d = 172,8 kN ; mx = 153,1 / −140,8 (les moments au point ne "
@@ -170,8 +171,9 @@ def rapides():
         abs(bec["M_plus"] - float(bec["Mmax"][~bec["dans_plot"]].max())) < 1e-12
         and abs(bec["M_plus_plot"] - float(bec["Mmax"][bec["dans_plot"]].max())) < 1e-12 and bec["M_plus_plot"] > bec["M_plus"] + 10)
     a = ec["grille"]["actif"]
-    chk("plots coulés : les nœuds STRICTEMENT dans un plot sont exclus des extrêmes (4 × 9 × 9 = 324 nœuds : le plot de 2,00 m, maille "
-        "0,20, son bord gardé)", int((~a).sum()) == 4 * 9 * 9, int((~a).sum()))
+    chk("plots coulés : les nœuds qui ne touchent AUCUN élément de la dalle sont exclus des extrêmes (4 × 10 × 10 = 400 nœuds : le plot de "
+        "2,00 m, maille 0,20, ses deux bords côté dalle gardés ; ses deux bords au nu de la dalle ne touchent que le plot)",
+        int((~a).sum()) == 4 * 10 * 10, int((~a).sum()))
     # l'enveloppe des k : chaque k seul est sous l'enveloppe, et l'enveloppe EST le plus grand (le plus petit) des k
     seuls = [EF.enveloppe(m0, [V.calculer(m0, k, k / 10, k / 10)], D_V) for k in KS]
     chk("l'enveloppe des k = 2 ; 5 ; 10 est le plus grand (le plus petit) des trois calculs séparés, en chaque abscisse et chaque nœud",
@@ -321,11 +323,11 @@ MUTATIONS = [
      "M+ lu dans le plot coulé (la section plus haute)"),
     ("efforts.py", "PAS_S = 0.25 ", "PAS_S = 0.5 ", "le pas en s de maille / 2"),
     ("efforts.py", "    for r in resultats:\n", "    for r in resultats[-1:]:\n", "l'enveloppe réduite au dernier k"),
-    ("efforts.py", "    vx = -d.De * (ue @ ((pxxx + pxyy) @ d.Ci))", "    vx = -d.De * (ue @ (pxxx @ d.Ci))", "vx sans le terme w,xyy"),
+    ("efforts.py", "    vx = -De * (ue @ ((pxxx + pxyy) @ d.Ci))", "    vx = -De * (ue @ (pxxx @ d.Ci))", "vx sans le terme w,xyy"),
     ("efforts.py", '            no["inf_x"] = np.maximum(no["inf_x"], mx)', '            no["inf_x"] = np.maximum(no["inf_x"], mx + np.abs(M[:, 2].reshape(nny, nnx)))',
      "la torsion remise dans les moments au point (m + |mxy|)"),
-    ("efforts.py", '            actif &= ~dans_polygone(X, Y, G.rectangle(*G.centre_gravite(q), pl["a"] - 1e-6, pl["b"] - 1e-6, modele.get("beta", 0.0)))',
-     "            pass", "les nœuds des plots coulés gardés dans les extrêmes"),
+    ("efforts.py", "    minces = d.De <= d.D * (1 + 1e-9) if coules else np.ones(len(d.De), bool)", "    minces = np.ones(len(d.De), bool)",
+     "les nœuds des plots coulés gardés dans les extrêmes"),
     ("efforts.py", "    if (v > ref + tol) if plus else (v < ref - tol):", "    if (v >= ref - tol) if plus else (v <= ref + tol):",
      "le cas dimensionnant : le DERNIER à égalité"),
     ("efforts.py", "EGALITE_CAS = 1e-6 ", "EGALITE_CAS = 0.0 ", "le cas dimensionnant départagé par le bruit du calcul (« 3.h » au lieu de « 3.c »)"),

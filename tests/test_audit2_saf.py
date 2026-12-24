@@ -31,6 +31,7 @@ from api_web import commun as C  # noqa: E402
 from api_web import note_saf as NS  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_armatures as SA  # noqa: E402
+from saf.fondation_grue import armatures as AR  # noqa: E402
 from saf.fondation_grue import chassis as CH  # noqa: E402
 from saf.fondation_grue import efforts as EF  # noqa: E402
 from saf.fondation_grue import geometrie as G  # noqa: E402
@@ -339,7 +340,60 @@ def grue_07():
         f"{100 * max(pire.values()):+.1f} % ; sans les moments, + 20 à + 30 %)", max(abs(x) for x in pire.values()) < 0.10, pire)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07}
+# ------------------------------------------------------------------ GRUE-18 : le moment au bord d'un plot coulé
+def plots_coules(L, a, h, cote, haut, R, maille):
+    """Le moteur seul, k = 2 : (le modèle, les efforts, le principe) d'une dalle L × L à plots coulés en place."""
+    el = carree(L, h, a=a, plots={"type": "coule", "a": cote, "b": cote, "h": haut})
+    el["options"]["maille"] = maille
+    m, _, ef = moteur(el, R)
+    return m, ef, AR.calculer(PR.lire(el), m, ef)
+
+
+def grue_18():
+    """Au coin d'une partie plus épaisse, le moment d'une plaque est un pic qui monte sans fin quand la maille s'affine : il se lit en
+    moyenne sur une largeur (0,50 m, celle des bandes), côté dalle, le long du bord du plot.
+
+    Contre-vérification (sa plaque, lignes du maillage SUR les bords des plots, moyenne sur 0,50 m au nu) : 173, 126 et 128 kN·m/m.
+    À la main, 173 kN·m/m, h = 0,40 m, d = 40 − 7 = 33 cm : A_s = 173·10⁶ ÷ (333,3 × 0,9 × 330) = 1 748 mm²/m, soit 994 de plus que le
+    treillis Ø12 e 15 (754) ; le module en ajoutait 558 (129,9 kN·m/m)."""
+    lus, taux = {}, {}
+    for nom, args, ref in (("1,50 × 0,50, h 0,40", (8.0, 5.0, 0.40, 1.5, 0.5, (100, 200, 1400, 200)), 173.0), ("1,30 × 0,50, h 0,35", (8.0, 5.0, 0.35, 1.3, 0.5, (100, 200, 1000, 200)), 126.0),
+                           ("2,00 × 0,35, h 0,50", (8.0, 6.0, 0.50, 2.0, 0.35, (150, 300, 1200, 300)), 128.0)):
+        for maille in (0.2, 0.1):
+            _, ef, fer = plots_coules(*args, maille)
+            lus[nom, maille] = max(r["m_dim"] for r in fer["renforts"] if r["type"] == "local" and r["face"] == "inf") / ref - 1
+            taux[nom, maille] = (fer["hauteur"]["taux"], fer["etat"])
+    chk("trois dalles à plots coulés, mailles 0,20 et 0,10 m : m au nu du plot à 12 % près de la contre-vérification "
+        f"({100 * min(lus.values()):+.0f} à {100 * max(lus.values()):+.0f} % ; était − 25 à + 126 %)", all(abs(x) < 0.12 for x in lus.values()), lus)
+    chk("… et le même verdict aux deux mailles : la hauteur tient partout (90 et 92 %, 87 et 93, 71 et 71 % ; était 76 et 127, 115 et 133, 79 et 87 %)",
+        all(t < 1 and e == "ok" for t, e in taux.values()) and all(abs(taux[n, 0.2][0] - taux[n, 0.1][0]) < 0.08 for n, _ in taux), taux)
+    s, el, calc, ef, fer = lu(etat((100, 200, 1400, 200), [(["limite"], "4,9"), (["dalle", "h"], "0,4"), (["grue", "a"], "5"), (["grue", "b"], "5"), (["grue", "plots", "type"], "coule"),
+                                                           (["grue", "plots", "a"], "1,5"), (["grue", "plots", "b"], "1,5"), (["grue", "plots", "h"], "0,5")]))
+    plus = max(r["renfort_pm"] for r in fer["renforts"] if r["type"] == "local" and r["face"] == "inf")
+    chk(f"à l'écran, plots de 1,50 m : {plus:.0f} mm²/m de plus que le treillis au bord du plot (994 à la main ; était 558), « Conforme » {s['taux']} %",
+        plus / 994 > 0.95 and plus / 994 < 1.15 and s["statut"] == "Conforme", (plus, s))
+    regle = "au bord des plots, côté dalle, en moyenne sur 0,50 m"
+    chk("… la règle dite dans la fenêtre de calcul et dans l'aide « Dans SCIA » ; pas un mot sans plot coulé ni angle rentrant",
+        regle in txt(s["volets"]) and regle in txt(SA.aide_scia(el, calc["modele"], ef, fer)) and SA.moments_moyens(moteur(carree(8.0), (400, 500, 500, 400))[2]) == "", SA.moments_moyens(ef))
+    # la même classe : l'angle rentrant d'une dalle en L
+    angle = {}
+    for maille in (0.2, 0.1):
+        el = carree(8.0, a=4.6)
+        el["dalle"].update(forme="contour", sommets=[[0.0, 0.0], [8.0, 0.0], [8.0, 8.0], [1.2, 8.0], [1.2, 6.8], [0.0, 6.8]])
+        el["options"]["maille"] = maille
+        m, _, ef = moteur(el, (1200, 300, 300, 300))
+        g = ef["grille"]
+        angle[maille] = float(ef["noeuds"]["inf_x"][int(round(6.8 / g["b"])), int(round(1.2 / g["a"]))])
+    chk(f"angle rentrant d'une dalle en L : m_x = {angle[0.2]:.0f} et {angle[0.1]:.0f} kN·m/m aux mailles 0,20 et 0,10 m (contre-vérification 198 ; était 258 et 311 au point)",
+        all(abs(x / 198 - 1) < 0.05 for x in angle.values()), angle)
+    # la relation générale : le plot sur la grille, la lecture ne dépend plus de la maille
+    fins = [[max(plots_coules(8.0, a, 0.5, 2.0, 0.35, R, x)[1]["extremes"][c] for c in ("inf_x", "inf_y")) for x in mailles]
+            for a, R, mailles in ((6.0, (150, 300, 1200, 300), (0.25, 0.2, 0.125, 0.1)), (5.2, (500, 900, 300, 600), (0.2, 0.1)))]
+    chk("plots dont les bords sont sur la grille : m au point des mailles 0,25 à 0,10 m à 3 % près (" + " / ".join(" ; ".join(f"{x:.0f}" for x in f) for f in fins) + ")",
+        all(max(f) / min(f) < 1.03 for f in fins), fins)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -359,6 +413,11 @@ MUTATIONS = [
     ("GRUE-07", "saf/fondation_grue/efforts.py", "            part = np.clip((PRES_OBLIQUE[1] - loin / a) / (PRES_OBLIQUE[1] - PRES_OBLIQUE[0]), 0.0, 1.0)", "            part = np.zeros(len(s))",
      "V tiré des dérivées troisièmes sur un bord oblique"),
     ("GRUE-07", "saf/fondation_grue/efforts.py", "                    bouts[i] = max(0.0, min(BOUT * a, nu))", "                    bouts[i] = 0.0", "V lu au bout d'une bande, sur un bord oblique"),
+    ("GRUE-18", "saf/fondation_grue/efforts.py", '    if lecture["zone"] is None:\n        return mx, my\n', "    return mx, my\n", "le moment au coin d'un plot lu au nœud, sans moyenne"),
+    ("GRUE-18", "saf/fondation_grue/efforts.py", "    minces = d.De <= d.D * (1 + 1e-9) if coules else np.ones(len(d.De), bool)", "    minces = np.ones(len(d.De), bool)",
+     "la moyenne au nœud mélange la dalle et le plot"),
+    ("GRUE-18", "saf/fondation_grue/efforts.py", "        cy[jc, np.abs(X - X[ic]) <= MOYENNE + 1e-9] = True\n        cx[np.abs(Y - Y[jc]) <= MOYENNE + 1e-9, ic] = True\n", "        pass\n",
+     "la fenêtre de 0,50 m passe le coin"),
 ]
 
 
