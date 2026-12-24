@@ -41,6 +41,11 @@
    "date": "2026-12-22",
    "raison": "Traitement de l'étape 4 (22/12/2026), constat de relecture « écritures » 1 : en fixation latérale, la console du montant s'écrit par ses lettres, « f = P₁·(H + d_h)³/(3·E·I_y) », « f_adm = (H + d_h)/x = (1100 + 50)/100 = 11,5 mm », H gardant la hauteur du garde-corps (avant « H » valait 1 150 à côté de H = 1 100) ; la valeur ne change pas",
    "ecarts": ["Eurocode, fixation latérale : valeurs qui ne se voient plus [\"1150\"]"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "Second audit du 23/12/2026 (docs/acier/GARDE_CORPS.md § 12, tests/test_garde_corps_charges.py) : la charge ponctuelle en tête de la NBN B 03-004 (Q_k,h1), non prise par défaut, est dite — « Conforme » → « À vérifier », la ligne et le bouton qui la pose ; aucun taux ne change de ce fait ; la soudure d'un montant d'angle rectangulaire est vérifiée dans ses deux orientations (lisses, en L : 59,25 → 60,24 %, le seul taux qui change) ; à l'angle, η_f reprend « f_rés », le nom de la ligne qui la donne ; les noms justes des charges de la norme ; les câbles tendus sortent du nom du panneau",
+   "ecarts": ["note neuve : avis changés", "note neuve : verdict, niveau 'p' → 'v'", "note neuve : verdict, statut 'Conforme' → 'À vérifier'", "lisses, en L, catégorie C1 : avis changés", "lisses, en L, catégorie C1 : verdict, niveau 'p' → 'v'", "lisses, en L, catégorie C1 : verdict, statut 'Conforme' → 'À vérifier'", "lisses, en L, catégorie C1 : valeurs qui ne se voient plus [\"162,3\", \"166,5\", \"2,955\", \"232,5\", \"233\", \"40,6\", \"41,6\", \"59\", \"59,3\"]", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : avis changés", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : verdict, niveau 'f' → 'v'", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : verdict, statut 'Conforme, attention' → 'À vérifier'", "Eurocode, fixation latérale : avis changés", "Eurocode, fixation latérale : verdict, niveau 'p' → 'v'", "Eurocode, fixation latérale : verdict, statut 'Conforme' → 'À vérifier'", "hauteur illisible refusée : avis changés", "hauteur illisible refusée : verdict, niveau 'p' → 'v'", "hauteur illisible refusée : verdict, statut 'Conforme' → 'À vérifier'", "hauteur vidée : 1 100 mm par défaut, dit : avis changés", "hauteur vidée : 1 100 mm par défaut, dit : verdict, niveau 'p' → 'v'", "hauteur vidée : 1 100 mm par défaut, dit : verdict, statut 'Conforme' → 'À vérifier'", "charge horizontale nulle (catégorie libre) : avis changés", "charge horizontale nulle (catégorie libre) : verdict, niveau 'p' → 'v'", "charge horizontale nulle (catégorie libre) : verdict, statut 'Conforme' → 'À vérifier'", "surchargé (q_h = 3 kN/m) : avis changés", "garde-corps ajouté : avis changés", "garde-corps ajouté : verdict, niveau 'p' → 'v'", "garde-corps ajouté : verdict, statut 'Conforme' → 'À vérifier'"]
   }
  ],
  "cas": [
@@ -53,8 +58,8 @@
     "messages": [null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
     "statut": "",
@@ -66,7 +71,9 @@
      ["montants η", "78 %"],
      ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -80,7 +87,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "59 %"],
+     ["Fixation À vérifier ·", "59 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
      ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
@@ -308,7 +315,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -370,7 +377,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -802,8 +809,8 @@
     "messages": [null, null, null, null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Montant principal M5 · RHS 50×30×3"
     },
     "statut": "",
@@ -818,7 +825,9 @@
      ["d'angle η", "78 %"],
      ["Montant principal M5 Flèche", "8,59", "≤", "11,0 mm", "·"],
      ["cas", "1"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "1 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -833,9 +842,9 @@
      ["(froid)", "27 %"],
      ["σ éq", "43,1", "≤", "156,7 N/mm²", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "59 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
-     ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
+     ["Fixation À vérifier ·", "60 %"],
+     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "60 %"],
+     ["Cordons", "236,4", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "55 %"],
@@ -849,7 +858,7 @@
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
      ["Méthode ELS · σ adm = f y /", "1,5", "=", "156,7 N/mm²"],
-     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Montant principal Flèche f", "8,59 mm"],
+     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Montant principal Flèche f rés = √(f₁² + f₂²)", "8,59 mm"],
      ["f adm =", "11,0 mm", "78,1 %"],
      ["Montant principal Contrainte équivalente σ eq = √(σ² + 3·τ²)", "103,1 N/mm²"],
      ["σ adm =", "156,7 N/mm²", "65,8 %"],
@@ -882,7 +891,7 @@
      ["f₂ = P₂·H³/(3·E·I z ) =", "0,225", "×", "10³", "×", "1100³/(3", "×", "210000", "×", "59387)", "=", "8 mm"],
      ["f rés = √(f₁² + f₂²) = √(3,116² + 8,004²) =", "8,59 mm"],
      ["f adm = H/x = 1100/100 =", "11 mm"],
-     ["η f = f/f adm = 8,59/11 =", "78,1 %"],
+     ["η f = f rés /f adm = 8,59/11 =", "78,1 %"],
      ["Taux η = max(η τ , η eq , η f ) = max(0,0153,", "0,6581,", "0,7809)", "=", "78,1 %"],
      ["Main courante Sollicitations M h = q h ·L²/8 =", "0,5", "×", "900²/8/10⁶", "=", "0,051 kN·m"],
      ["V = q h ·L/2 =", "0,5", "×", "900/2/10³", "=", "0,225 kN"],
@@ -908,8 +917,8 @@
      ["Taux η = max(η τ , η eq , η f ) = max(0,0248,", "0,2749,", "0,1226)", "=", "27,5 %"],
      ["Fixation toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
      ["Méthode ELS · σ adm = f y /", "1,5", "=", "156,7 N/mm²"],
-     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Soudure du montant sur la platine Cordons de soudure |f| = √(f x ² + f y ² + f z ²)", "232,5 N/mm"],
-     ["F adm =", "392,4 N/mm", "59,3 %"],
+     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Soudure du montant sur la platine Cordons de soudure |f| = √(f x ² + f y ² + f z ²)", "236,4 N/mm"],
+     ["F adm =", "392,4 N/mm", "60,2 %"],
      ["Fixation · platine et ancrages Ancrages · traction F t = Z/n", "3,30 kN"],
      ["F t,Rd =", "6,0 kN", "55 %"],
      ["Fixation · platine et ancrages Ancrages · traction et cisaillement η inter = (F t /N Rd )^1,5 + (F v /V Rd )^1,5", "0,41", "1,00", "41 %"],
@@ -919,13 +928,13 @@
      ["I x =", "21,3 cm⁴"],
      ["I y =", "10 cm⁴"],
      ["J = I x + I y =", "21,29", "+", "10,04", "=", "31,3 cm⁴"],
-     ["Point le plus sollicité |f| = √(f x ² + f y ² + f z ²) = √(0² + 2,955² + 232,5²) =", "233 N/mm"],
-     ["σ⊥ = f·n t /a = 166,5/4 =", "41,6 N/mm²"],
-     ["τ⊥ = f·t⊥/a = 162,3/4 =", "40,6 N/mm²"],
-     ["τ∥ = f·e a /a = 0/4 =", "0 N/mm²"],
+     ["Point le plus sollicité |f| = √(f x ² + f y ² + f z ²) = √(1,478² + 1,313² + 236,4²) =", "236 N/mm"],
+     ["σ⊥ = f·n t /a = 168,5/4 =", "42,1 N/mm²"],
+     ["τ⊥ = f·t⊥/a = 165,8/4 =", "41,5 N/mm²"],
+     ["τ∥ = f·e a /a = −0,6401/4 =", "−0,2 N/mm²"],
      ["Critère τ adm = k·g/10 =", "100", "×", "9,81/10", "=", "98,1 N/mm²"],
      ["F adm = τ adm ·a =", "98,1", "×", "4", "=", "392 N/mm"],
-     ["η = |f|/F adm = 232,5/392,4 =", "59,3 %"],
+     ["η = |f|/F adm = 236,4/392,4 =", "60,2 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Fixation · platine et ancrages Ancrages — efforts z = e x /2 + h p /2 = 100/2 + 50/2 =", "75 mm"],
      ["Z = max(0, (M − N·h p /2)/z) = max(0,", "(0,495", "×", "10⁶", "−", "0", "×", "10³", "×", "50/2)/75)/10³", "=", "6,6 kN"],
@@ -946,7 +955,7 @@
      ["Montant principal cas", "1", "·"],
      ["q h seule · les formules de la note Acier S235 · f y =", "235 N/mm²"],
      ["Méthode ELS · σ adm = f y /", "1,5", "=", "156,7 N/mm²"],
-     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Flèche f", "8,59 mm"],
+     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Flèche f rés = √(f₁² + f₂²)", "8,59 mm"],
      ["f adm =", "11,0 mm", "78,1 %"],
      ["Contrainte équivalente σ eq = √(σ² + 3·τ²)", "103,1 N/mm²"],
      ["σ adm =", "156,7 N/mm²", "65,8 %"],
@@ -967,7 +976,7 @@
      ["f₂ = P₂·H³/(3·E·I z ) =", "0,225", "×", "10³", "×", "1100³/(3", "×", "210000", "×", "59387)", "=", "8 mm"],
      ["f rés = √(f₁² + f₂²) = √(3,116² + 8,004²) =", "8,59 mm"],
      ["f adm = H/x = 1100/100 =", "11 mm"],
-     ["η f = f/f adm = 8,59/11 =", "78,1 %"],
+     ["η f = f rés /f adm = 8,59/11 =", "78,1 %"],
      ["Taux η = max(η τ , η eq , η f ) = max(0,0153,", "0,6581,", "0,7809)", "=", "78,1 %"],
      ["Autres cas : cas", "2", "·"],
      ["q v seule : η =", "1 %", ";"],
@@ -1045,23 +1054,23 @@
      ["η p = σ p /σ adm = 54,1/156,7 =", "34,5 %"],
      ["Soudure du montant sur la platine les formules de la note Acier S235 · f y =", "235 N/mm²"],
      ["Méthode ELS · σ adm = f y /", "1,5", "=", "156,7 N/mm²"],
-     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Cordons de soudure |f| = √(f x ² + f y ² + f z ²)", "232,5 N/mm"],
-     ["F adm =", "392,4 N/mm", "59,3 %"],
+     ["Flèche ≤ H/100 (montants), L/100 (lisses, barreaux) Vérification Formule Valeur Limite Taux Cordons de soudure |f| = √(f x ² + f y ² + f z ²)", "236,4 N/mm"],
+     ["F adm =", "392,4 N/mm", "60,2 %"],
      ["Le détail du calcul Groupe de cordons A w = 2·a·l eff + 2·a·l eff + 4·a·l eff =", "2", "×", "4", "×", "41", "+", "2", "×", "4", "×", "21", "+", "4", "×", "4", "×", "7,069", "=", "609 mm²"],
      ["I x =", "21,3 cm⁴"],
      ["I y =", "10 cm⁴"],
      ["J = I x + I y =", "21,29", "+", "10,04", "=", "31,3 cm⁴"],
-     ["Point le plus sollicité |f| = √(f x ² + f y ² + f z ²) = √(0² + 2,955² + 232,5²) =", "233 N/mm"],
-     ["σ⊥ = f·n t /a = 166,5/4 =", "41,6 N/mm²"],
-     ["τ⊥ = f·t⊥/a = 162,3/4 =", "40,6 N/mm²"],
-     ["τ∥ = f·e a /a = 0/4 =", "0 N/mm²"],
+     ["Point le plus sollicité |f| = √(f x ² + f y ² + f z ²) = √(1,478² + 1,313² + 236,4²) =", "236 N/mm"],
+     ["σ⊥ = f·n t /a = 168,5/4 =", "42,1 N/mm²"],
+     ["τ⊥ = f·t⊥/a = 165,8/4 =", "41,5 N/mm²"],
+     ["τ∥ = f·e a /a = −0,6401/4 =", "−0,2 N/mm²"],
      ["Critère τ adm = k·g/10 =", "100", "×", "9,81/10", "=", "98,1 N/mm²"],
      ["F adm = τ adm ·a =", "98,1", "×", "4", "=", "392 N/mm"],
-     ["η = |f|/F adm = 232,5/392,4 =", "59,3 %"],
+     ["η = |f|/F adm = 236,4/392,4 =", "60,2 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1124,7 +1133,7 @@
      "methode/nuance": "6 · ddc32f44cec0",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:lisse", "pk:lisse_inter", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:lisse", "pk:lisse_inter", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -1183,8 +1192,8 @@
     "messages": [null, null, null],
     "resume": {
      "taux": 99,
-     "niveau": "f",
-     "statut": "Conforme, attention",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Montant principal M2 · RHS 50×30×3"
     },
     "statut": "",
@@ -1196,7 +1205,9 @@
      ["montants η", "99 %"],
      ["Montant principal M2 Flèche", "10,9", "≤", "11,0 mm", "·"],
      ["cas", "1"],
-     ["Profilés Conforme, attention ·", "99 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "1 kN"],
+     ["en cas séparé Profilés À vérifier ·", "99 %"],
      ["q h", "0,78 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -1210,7 +1221,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "92 %"],
+     ["Fixation À vérifier ·", "92 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "92 %"],
      ["Cordons", "362,7", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
@@ -1438,7 +1449,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1500,7 +1511,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -1557,8 +1568,8 @@
     "messages": [null, null, null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
     "statut": "",
@@ -1570,7 +1581,9 @@
      ["montants η", "78 %"],
      ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -1584,7 +1597,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "48 %"],
+     ["Fixation À vérifier ·", "48 %"],
      ["Platine latérale en nez de dalle (chevilles ou boulons) Soudure gorge a =", "4 mm", "12 %"],
      ["Cordons", "0,12", "≤", "1,00", "·"],
      ["cas", "1"],
@@ -1828,7 +1841,7 @@
      ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(22,17, 0)/259,2 =", "8,6 %"],
      ["η = max(η c , η⊥) = max(0,1232,", "0,0855)", "=", "12,3 %"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1893,7 +1906,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -2135,8 +2148,8 @@
     "messages": [null, "Nombre illisible : « abc »"],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
     "statut": "",
@@ -2148,7 +2161,9 @@
      ["montants η", "78 %"],
      ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -2162,7 +2177,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "59 %"],
+     ["Fixation À vérifier ·", "59 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
      ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
@@ -2390,7 +2405,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -2452,7 +2467,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -2602,8 +2617,8 @@
     "messages": [null, null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
     "statut": "",
@@ -2615,7 +2630,9 @@
      ["montants η", "78 %"],
      ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -2629,7 +2646,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "59 %"],
+     ["Fixation À vérifier ·", "59 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
      ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
@@ -2858,7 +2875,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["Hauteur non saisie : H = 1 100 mm par défaut"],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé", "Hauteur non saisie : H = 1 100 mm par défaut"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -2920,7 +2937,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -2977,8 +2994,8 @@
     "messages": [null, null, null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
     "statut": "",
@@ -2990,7 +3007,9 @@
      ["montants η", "78 %"],
      ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "78 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "1 kN"],
+     ["en cas séparé Profilés À vérifier ·", "78 %"],
      ["q h", "0 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -3004,7 +3023,7 @@
      ["Barreaux Plat 30×8", "78 %"],
      ["Déversement", "0,78", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "31 %"],
+     ["Fixation À vérifier ·", "31 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "31 %"],
      ["Cordons", "120,5", "≤", "392,4 N/mm", "·"],
      ["cas", "4"],
@@ -3270,7 +3289,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -3332,7 +3351,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -3404,7 +3423,9 @@
      ["montants η", "602 %"],
      ["Ancrages Traction et cisaillement", "6,02", ">", "1,00", "·"],
      ["cas", "1"],
-     ["Profilés Non conforme ·", "382 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "1 kN"],
+     ["en cas séparé Profilés Non conforme ·", "382 %"],
      ["q h", "3 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -3646,7 +3667,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -3708,7 +3729,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -3767,11 +3788,11 @@
     "messages": [null, null, null],
     "resume": {
      "taux": 78,
-     "niveau": "p",
-     "statut": "Conforme",
+     "niveau": "v",
+     "statut": "À vérifier",
      "gouvernant": "G1 · Barreaux · Plat 30×8 · e = 110 mm, portée 950 mm"
     },
-    "statut": "Conforme",
+    "statut": "À vérifier",
     "phrase": "",
     "resultat": [
      ["G2 Barreaudage vertical · droit :", "3,60 m"],
@@ -3780,7 +3801,9 @@
      ["montants η", "68 %"],
      ["Barreaux Déversement", "0,68", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Profilés Conforme ·", "68 %"],
+     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+     ["en cas séparé Profilés À vérifier ·", "68 %"],
      ["q h", "0,5 kN/m", "·"],
      ["q v", "0,5 kN/m", "·"],
      ["Q r", "0,5 kN", "·"],
@@ -3794,7 +3817,7 @@
      ["Barreaux Plat 30×8", "68 %"],
      ["Déversement", "0,68", "≤", "1,00", "·"],
      ["cas", "3"],
-     ["Fixation Conforme ·", "54 %"],
+     ["Fixation À vérifier ·", "54 %"],
      ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "54 %"],
      ["Cordons", "211,4", "≤", "392,4 N/mm", "·"],
      ["cas", "1"],
@@ -4022,7 +4045,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": [],
+    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -4084,7 +4107,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "pk:barreau", "pk:lisse", "pk:montant"],
+    "actions": ["calcul:barreau", "calcul:lisse", "calcul:montant", "calcul:platine", "calcul:s0", "calcul:s1", "calcul:soudure", "chemin:charges/poser_Q", "pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [
      {
       "cle": "elevation",
@@ -4140,7 +4163,9 @@
        ["montants η", "78 %"],
        ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
        ["cas", "3"],
-       ["Profilés Conforme ·", "78 %"],
+       ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+       ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+       ["en cas séparé Profilés À vérifier ·", "78 %"],
        ["q h", "0,5 kN/m", "·"],
        ["q v", "0,5 kN/m", "·"],
        ["Q r", "0,5 kN", "·"],
@@ -4154,7 +4179,7 @@
        ["Barreaux Plat 30×8", "78 %"],
        ["Déversement", "0,78", "≤", "1,00", "·"],
        ["cas", "3"],
-       ["Fixation Conforme ·", "59 %"],
+       ["Fixation À vérifier ·", "59 %"],
        ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
        ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
        ["cas", "1"],
@@ -4177,7 +4202,9 @@
        ["montants η", "68 %"],
        ["Barreaux Déversement", "0,68", "≤", "1,00", "·"],
        ["cas", "3"],
-       ["Profilés Conforme ·", "68 %"],
+       ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
+       ["en logement), NBN B 03-004 Poser", "0,5 kN"],
+       ["en cas séparé Profilés À vérifier ·", "68 %"],
        ["q h", "0,5 kN/m", "·"],
        ["q v", "0,5 kN/m", "·"],
        ["Q r", "0,5 kN", "·"],
@@ -4191,7 +4218,7 @@
        ["Barreaux Plat 30×8", "68 %"],
        ["Déversement", "0,68", "≤", "1,00", "·"],
        ["cas", "3"],
-       ["Fixation Conforme ·", "54 %"],
+       ["Fixation À vérifier ·", "54 %"],
        ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "54 %"],
        ["Cordons", "211,4", "≤", "392,4 N/mm", "·"],
        ["cas", "1"],
