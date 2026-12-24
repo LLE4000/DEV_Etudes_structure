@@ -578,8 +578,40 @@ def poids_d_un_tirant():
     chk("barre chargée verticale, −200 kN : la traction en tête, 1,35·(200 + 14,06) = 289,0 kN", proche(verif(r, "E-N")["valeur"], 1.35 * (200.0 + qL), 1e-9), verif(r, "E-N")["valeur"])
 
 
+def maintiens_confondus():
+    """BARR-05 et BARR-16, EN 1993-1-1 § 6.3.2.2(2) (M_cr avec les maintiens réels) : deux maintiens de la même semelle au même
+    endroit en valent un ; semelle haute et semelle basse au même endroit, la section ne se déplace ni ne tourne : « complet ».
+    IPE 300 S235, 6 m, G = 12 kN/m sur la semelle haute, tenue à 3,00 m : complet, M_cr = 299,8 kN·m (éléments finis de l'audit), E-Mb 63,1 %."""
+    def mb(mts, **k):
+        return MO.verifier(chargee(cas=[("G", G, [q(12.0, 0, 6)])], maintiens=mts, **k))
+    un, deux = mb([(3.0, "haut")]), mb([(3.0, "haut"), (3.0, "haut")])
+    chk("deux « semelle haute » à 3,00 m : le résultat d'un seul (avant : « ZeroDivisionError »)", not _memes(un, deux), _memes(un, deux)[:3])
+    complet = mb([(3.0, "complet")])
+    vus = [verif(mb(m), "E-Mb")["taux"] for m in ([(3.0, "haut"), (3.0, "bas")], [(3.0, "bas"), (3.0, "haut")], [(3.0, "complet"), (3.0, "haut")])]
+    t = verif(complet, "E-Mb")["taux"]
+    chk("haute et basse, dans les deux ordres, valent « complet » : 63,1 % (avant : 122,5 % ou 66,4 % selon l'ordre)",
+        proche(t, 0.631, 1e-2) and all(proche(x, t, 1e-9) for x in vus), (t, vus))
+
+    def lus(*mts):
+        b = chargee(cas=[("G", G, [q(12.0, 0, 6)])])
+        return [(m["x"], m["genre"], m["neglige"]) for m in EN.normaliser(dict(b, maintiens=[{"x": x, "genre": g, "neglige": n} for x, g, n in mts]))["maintiens"]]
+    chk("un maintien négligé dans M_cr ne compte pas pour lui : haute comptée + basse négligée restent « haute », et « complet » hors de M_cr",
+        lus((3.0, "bas", True), (3.0, "haut", False)) == [(3.0, "haut", False), (3.0, "complet", True)]
+        and lus((3.0, "haut", True), (3.0, "complet", False)) == [(3.0, "complet", False)] and lus((3.0, "haut", True), (3.0, "haut", True)) == [(3.0, "haut", True)]
+        and lus((4.0, "haut", False), (2.0, "bas", False)) == [(2.0, "bas", False), (4.0, "haut", False)])
+    etat = PF.nouvel_etat()
+    refus = []
+    for c, v in (("maintiens/0/x", "3"), ("maintiens/0/genre", "haut"), ("maintiens/+", "1"), ("maintiens/0/genre", "haut"), ("maintiens/0/x", "3")):
+        x = json.loads(RT.traiter(json.dumps({"module": "profil", "action": "modifier", "etat": etat, "chemin": c.split("/"), "valeur": v})))
+        if not x["ok"]:
+            refus.append((c, v, x.get("erreur")))
+        etat = x.get("etat", etat)
+    chk("par le routeur : la saisie du doublon est prise, un seul maintien reste", not refus and [(m["x"], m["genre"]) for m in etat["elements"][0]["maintiens"]] == [(3.0, "haut")],
+        (refus, etat["elements"][0]["maintiens"]))
+
+
 FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees,
-             charge_courte, poids_d_un_tirant]
+             charge_courte, poids_d_un_tirant, maintiens_confondus]
 
 
 def main(noms):

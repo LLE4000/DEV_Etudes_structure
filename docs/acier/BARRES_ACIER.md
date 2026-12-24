@@ -1607,6 +1607,9 @@ ce qu'il rend (§ 9.3, 9.4).
   0 pour un I bisymétrique). M_cr lit chaque charge à sa cote ; l'âme, chaque ponctuelle sur sa semelle ; le message de
   C_d > 1 (méthode ELS) tombe dès qu'une charge est sur la semelle haute. Un PRS sous charges à plusieurs hauteurs : le
   contrôle (E.1) n'a qu'un z_g, le solveur seul.
+- **Maintiens au même endroit** (24/12/2026, `entree._fondre_maintiens`, à la relecture de la barre) : deux fois la même
+  semelle, une ; « semelle haute » et « semelle basse », ou « complet » et un autre, « complet » (la section ne se déplace ni
+  ne tourne). Un maintien négligé dans M_cr au droit d'un maintien compté ne reste que s'il tient davantage.
 - **Maintiens négligés dans M_cr** : les tronçons de M_cr les ignorent (`statique.troncons(…, pour_mcr=True)`) ; le
   flambement et L_d de la méthode ELS les gardent. Tous négligés : la variante (0,4 ; 0,75) est demandée, l'Eurocode 3
   l'admet (bâtiment) ou la refuse (« hors bâtiment ») — test 9 du § 11.5 : R2 0,741 et 0,891. Un tronçon n'est « entre
@@ -1921,3 +1924,8 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 | BARR-08 — non conservatif, mineur | La garde « forces rapprochées » (A-GR) ne comparait que des lieux qui se suivent : un appui entre deux charges la faisait taire | § 5.9, « Ce qui n'est pas fait » : semelle par semelle | HEA 700, 4 + 4 m, deux fois 640 kN (s_s 50) à 0,12 m de part et d'autre de l'appui B : âme « ok » 85,6 % → appui de 600 mm, « raidisseur » (leur somme, BARR-15) ; appui de 100 mm, A-GR « à vérifier ensemble » |
 | BARR-09 — non conservatif, mineur | Une charge répartie ou triangulaire sur quelques centimètres échappait à la vérification de l'âme sous force concentrée, sans un mot | § 5.9, « Les LIEUX » : plus courte que h_w, elle est une force | HEA 300, 290 kN sur 0,10 m : « ok » 47,5 % → « raidisseur » 87,7 %, comme la même force en ponctuelle (s_s 100) |
 | BARR-10 — non conservatif, mineur | Tirant : le poids propre s'ajoutait toujours en compression (« dans P », ou barre chargée verticale) et faisait baisser la traction | § 9.2, « Position de la barre » : il prend le sens de N | HEB 300 S235, 12 m, N −200 kN : 5,40 → 6,53 % (ELS 7,96 → 9,16 %) ; barre chargée verticale : 7,63 → 8,62 % (7,96 → 9,16 %). Poteaux : rien ne bouge |
+| BARR-05 et BARR-16 — mineurs (côté sûr) | Deux maintiens de la même semelle à la même abscisse : « ZeroDivisionError », saisie refusée. Semelle haute et semelle basse à la même abscisse : une seule comptée, selon l'ordre de saisie | § 9.2, « Maintiens au même endroit » : fondus à la relecture | IPE 300, 6 m, deux « semelle haute » à 3,00 m : refusé → 60,7 %, comme un seul. Haute + basse (G 12 kN/m) : 122,5 ou 66,4 % selon l'ordre → 63,1 %, comme « complet » |
+
+**Choix du bureau, inchangé (BARR-11).** Une seule classe de section par combinaison, celle de N et M ensemble (§ 5.2) :
+un moment infime peut faire passer une âme de la classe 4 à la classe 3 (IPE 750×173 S235, N 4 083,1 kN : 101,0 % sous N
+seul, 96,8 % avec 0,001 kN·m ; écart de 4,4 % au plus). L'EN 1993-1-1 l'admet ; rien n'est changé.
