@@ -171,8 +171,14 @@ const outilsDePage = (NOMS_TAPES) => {
       textes.push({ n, p, rs, t: net(d), etat: '' });
     }
 
-    // ---- ce qui a le droit de défiler de côté : un tableau, une bande (tous ses enfants sur UNE rangée). Un texte, une pastille qui ne se
-    //  replie pas fait défiler son panneau tout entier : c'est lui, la faute
+    // ---- ce qui a le droit de défiler de côté : un tableau, une bande (tous ses enfants sur UNE rangée), des cartes rangées en colonnes
+    //  (« Reprendre », à l'accueil du téléphone : chacune tient entière dans le cadre, et c'est ELLE qui est à côté). Un texte, une pastille
+    //  qui ne se replie pas fait défiler son panneau tout entier : c'est lui, la faute
+    const estCarte = (e, cadre) => {
+      let x = cadre; while (x.children.length === 1 && x.firstElementChild !== e) x = x.firstElementChild;
+      const y = [...x.children].find((c) => c.contains(e)), g = br(cadre).left + cadre.clientLeft;
+      return !!y && x.children.length > 1 && br(y).width <= cadre.clientWidth + 1 && (br(y).right > g + cadre.clientWidth + 1 || br(y).left < g - 1);
+    };
     const _bande = new Map();
     const estBande = (e) => {
       if (_bande.has(e)) return _bande.get(e);
@@ -182,7 +188,7 @@ const outilsDePage = (NOMS_TAPES) => {
       _bande.set(e, b);
       return b;
     };
-    const peutDefiler = (e, cadre) => { const tb = e.closest('table'); return (tb && cadre !== tb && cadre.contains(tb)) || estBande(cadre); };
+    const peutDefiler = (e, cadre) => { const tb = e.closest('table'); return (tb && cadre !== tb && cadre.contains(tb)) || estBande(cadre) || estCarte(e, cadre); };
 
     // ---- 1. chaque ligne de texte contre les boîtes qui la coupent ou la font défiler, puis contre la fenêtre
     const defilants = new Set(), restes = [];

@@ -108,8 +108,9 @@ harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures
 
 1. **Un tableau large se replie par sa colonne de TEXTE** (la vérification, la description, le cas) — jamais un nombre sans son
    unité, et la colonne TAUX reste à l'écran. À la source : `.vtab` (`site/maquettes/charte.css`), et `commun.case_valeur`, qui dit si
-   une valeur est un nombre ou une phrase. Dans une fenêtre étroite, une valeur trop large se replie elle aussi. Aucune colonne n'a de
-   largeur figée. Au téléphone, une colonne d'INFORMATION (le cas, la cellule, la référence : ni la formule, ni un nombre) passe
+   une valeur est un nombre ou une phrase. Une valeur reste d'un tenant tant qu'un texte peut se replier ; quand les textes sont au plus
+   étroit et que le tableau déborde encore, elle se replie devant son « = » (`js/commun.js`, `serrer`). Aucune colonne n'a de largeur
+   figée. Au téléphone, une colonne d'INFORMATION (le cas, la cellule, la référence : ni la formule, ni un nombre) passe
    sous sa ligne, avec son titre (`commun.colonne_texte`) ; elle y était cachée.
 2. **S'il doit quand même défiler, l'écran le montre** : sa première et sa dernière colonne restent en place, leur bord intérieur
    ombré ; une bande (onglets, pastilles) s'estompe du côté où elle continue, et son choix allumé s'y voit entier
