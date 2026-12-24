@@ -340,9 +340,10 @@ chk("reliquat 40 · la note de C2 d'une seule face écrit « Mx = −0,20 kNm »
     "Mx = −0,20 kNm" in _t40 and "M_x" not in _t40 and "M_x = −0,20" in _m40, _t40[:200])
 r = verif("C1", {"L_rec": 1000, "frontaux": 0})
 fp = FO.point(r, r["gouvernant"])
+# (lot DH, étape 5, S3 point 7 — la suite SUIT : un résultat de formule garde trois chiffres utiles, « 43,3 N/mm », avant « 43 »)
 chk("SDR-14 · C1 L_rec 1 000 (βLw = 0,933) — avant : « |f| = √(43,29² + 0² + 0²) » sans βLw (a·N/A_w = 40,40) ; après : « |f|₁ = √(40,4² …) = 40,4 », "
-    "puis « |f| = |f|₁/β_Lw = 40,4/0,933 = 43 N/mm », chaque ligne ré-évaluée",
-    [s.nom for s in fp[:2]] == ["|f|₁", "|f|"] and "40,4/0,933 = 43 N/mm" in FO.rendre(fp[1]) and all(FO.verifier(s)[0] for s in fp),
+    "puis « |f| = |f|₁/β_Lw = 40,4/0,933 = 43,3 N/mm », chaque ligne ré-évaluée",
+    [s.nom for s in fp[:2]] == ["|f|₁", "|f|"] and "40,4/0,933 = 43,3 N/mm" in FO.rendre(fp[1]) and all(FO.verifier(s)[0] for s in fp),
     [FO.rendre(s) for s in fp[:2]])
 aides = {x[0]: x[3] for x in CF.EFFORTS["C5"]}
 chk("SDR-14 · C5 : l'aide de V_z dit son sens positif — avant : « Cisaillement selon l'âme (axe fort). » ; après : « … > 0 vers le haut du dessin »",

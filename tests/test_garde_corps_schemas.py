@@ -162,9 +162,11 @@ chk("une platine l_p × t_p = 150 × 10 sous chaque montant, deux chevilles par 
 chaines = [p for p in e.cotes if p["t"] == "g" and any(q["t"] == "path" and "dln" in q["cls"] and len(q["lignes"]) >= 6 for q in p["enfants"])]
 chk("la chaîne des entraxes : UNE ligne de cote continue avec ses repères (une rangée)", len(chaines) == 1)
 txt = textes(e)
-chk("les noms M1 … M5, le gouvernant ◉ M2 avec son taux, H = 1100, L = 3600, h_bas et e_b (niveau 2)",
+# (lot DH, étape 5, S3 point 10 — la suite SUIT : les cotes passent par l'écrivain du moteur, les milliers à l'espace fine
+#  insécable, « H = 1 100 », « L₁ = 3 600 » ; avant, « 1100 », « 3600 »)
+chk("les noms M1 … M5, le gouvernant ◉ M2 avec son taux, H = 1 100, L = 3 600, h_bas et e_b (niveau 2)",
     all(any(t == n for t in txt) for n in ("M1", "M3", "M4", "M5")) and any("◉ M2" in t and "%" in t for t in txt)
-    and any("H = 1100" in t for t in txt) and any("L = 3600" in t for t in txt) and any("h_bas" in t and "100" in t for t in txt) and any("e_b" in t and "110" in t for t in txt))
+    and any("H = 1\u202f100" in t for t in txt) and any("L = 3\u202f600" in t for t in txt) and any("h_bas" in t and "100" in t for t in txt) and any("e_b" in t and "110" in t for t in txt))
 chk("niveau 1 (note) : ni h_bas ni e_b", not any("h_bas" in t or "e_b" in t for t in textes(vue(res, "elevation", 1))))
 chk("le repère de la coupe A-A : deux lettres A, dans la travée à droite du montant gouvernant M2 (x = 900), décalé du ⊙ qui s'y trouve",
     [t for t in txt if t == "A"] == ["A", "A"] and any(p["t"] == "path" and "ax" in p["cls"] and 1000 < p["lignes"][0][0][0] < 1350 for p in prims(e, "path", "ax")))
@@ -212,8 +214,8 @@ chk("la main courante (axe à −1110) et la lisse basse (axe à −110) COUPÉE
     and sum(len(p["lignes"]) for p in prims(c, "path", "ht")) >= 20)
 chk("deux cordons au pied du montant", len(prims(c, "poly", "wb")) == 2)
 tc = textes(c)
-chk("q_h, q_v, Q_r étiquetés ; H = 1100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
-    all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
+chk("q_h, q_v, Q_r étiquetés ; H = 1 100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
+    all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1\u202f100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
     and any("e_x" in t and "100" in t for t in tc) and any("h_p" in t and "50" in t for t in tc)
     and any("RHS 50×30×3 · main courante" in t for t in tc) and any("RHS 50×30×3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
     and any(t == "Coupe A-A" for t in tc))
@@ -230,12 +232,12 @@ chk("au mur : q_v sur la main courante et q_h qui tire la console hors du mur", 
 print("\n=== 4. Plan ===")
 p = vue(res, "plan")
 bandes = [q for q in prims(p, "poly", "ps") if len(q["pts"]) == 4]
-chk("droit : une bande de main courante, cinq montants, L₁ = 3600, deux lettres A", len(bandes) == 1 and len([q for q in prims(p, "poly", "pp") if len(q["pts"]) == 4]) == 5
-    and any("L" in t and "3600" in t for t in textes(p)) and [t for t in textes(p) if t == "A"] == ["A", "A"])
+chk("droit : une bande de main courante, cinq montants, L₁ = 3 600, deux lettres A", len(bandes) == 1 and len([q for q in prims(p, "poly", "pp") if len(q["pts"]) == 4]) == 5
+    and any("L" in t and "3\u202f600" in t for t in textes(p)) and [t for t in textes(p) if t == "A"] == ["A", "A"])
 pL = vue(rL, "plan")
 postes_L = [q for q in prims(pL, "poly", "pp") if len(q["pts"]) == 4 and max(x for x, _ in q["pts"]) - min(x for x, _ in q["pts"]) < 100]   # sans le mur du bout
 chk("en L (fin au mur) : deux bandes, L₂ coté à droite, un montant à l'angle (3600, 0), le dernier M7 à (3600, −1600), aucun au bout (mur)",
-    len([q for q in prims(pL, "poly", "ps") if len(q["pts"]) == 4]) == 2 and any("L" in t and "2400" in t for t in textes(pL))
+    len([q for q in prims(pL, "poly", "ps") if len(q["pts"]) == 4]) == 2 and any("L" in t and "2\u202f400" in t for t in textes(pL))
     and any(abs(sum(x for x, _ in q["pts"]) / 4 - 3600) < 1e-6 and abs(sum(y for _, y in q["pts"]) / 4) < 1e-6 for q in postes_L)
     and any(abs(sum(x for x, _ in q["pts"]) / 4 - 3600) < 1e-6 and abs(sum(y for _, y in q["pts"]) / 4 + 1600) < 1e-6 for q in postes_L)
     and not any(abs(sum(y for _, y in q["pts"]) / 4 + 2400) < 1e-6 for q in postes_L) and len(postes_L) == 7)
