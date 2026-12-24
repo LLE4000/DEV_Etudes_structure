@@ -256,7 +256,7 @@ def temoins() -> None:
     chk("règle 4 voit « 1000 » d'une formule, « 1100³ », « H 1100 » ; elle laisse une norme, une désignation, une date, une édition",
         [len(v) for v in ml.values()] == [1, 3, 1, 0], ml)
     cl = {t: [t[a:b] for a, b in RG.colles(t)] for t in ("54,679 × 10³ × 42,5/68438 = 58,96", "63,82/1870 + 54,679/105,97", "max(1527 ; 0)/259,2",
-                                                         "10/11/2026 · 11/2026 · DIN 1025/1026 · (Clapeyron, 1857) · 0,44 €/kWh (2025) · 1000×443 · EN 1993-1-1")}
+                                                         "10/11/2026 · 11/2026 · DIN 1025/1026 · (Clapeyron, 1857) · 0,1234 €/kWh (2025) · 1000×443 · EN 1993-1-1")}
     chk("règle 4 : la garde lit aussi les nombres collés d'une formule SANS la règle de l'écran (« 42,5/68438 », que cette règle prenait pour une date)",
         list(cl.values()) == [["68438"], ["1870"], ["1527"], []], cl)
     vg = {t: len(RG.virgules(t)) for t in ("max(1 017 − 24,5 × 0,45 − 1 004, 515,29 − 24,5 × 0,05 − 369)", "min(l<sub>p</sub>, 2 × min(2 × π × 20,47 ; 4 × 20,47))",
