@@ -332,7 +332,7 @@ def chip(taux, niv: str, xl: bool = False) -> str:
     jamais un pourcentage en grand (le propriétaire, 25/12/2026 : « des gros pourcentages géants… il faut que tout ait un
     sens ») : un taux d'utilisation n'est pas la réponse, « conforme » l'est ; le taux se lit sur la ligne qui gouverne."""
     if xl:
-        return verdict_mot(niv)
+        return verdict_mot(niv, taux)
     txt, titre = _taux_txt(taux)
     return f'<span class="chip {niv}"{titre}>{txt}</span>'
 
@@ -362,11 +362,16 @@ def pire_niveau(niveaux: Iterable[str]) -> str:
 MARQUES_VERDICT = {"p": "check", "f": "check", "r": "x", "v": "triangle-alert", "c": "minus"}
 
 
-def verdict_mot(niv: str) -> str:
+def verdict_mot(niv: str, taux=None) -> str:
     """Le verdict d'un élément, en UN MOT sous sa marque (✓, ✕, !) : « Conforme », « Non conforme », « À vérifier »… — les mots
-    de ``STATUTS``, la couleur de leur classe. Le même pour tous les modules (``chip(…, xl=True)``)."""
+    de ``STATUTS``, la couleur de leur classe. Le même pour tous les modules (``chip(…, xl=True)``). ``taux`` (déjà arrondi,
+    ``pct``) : le taux qui fait ce verdict, AU SURVOL seulement — écrit, il se lit sur la ligne qui gouverne."""
     cls, txt = STATUTS.get(niv, STATUTS["c"])
-    return f'<span class="vd {cls}"><i>{icon(MARQUES_VERDICT.get(cls, "minus"))}</i>{txt}</span>'
+    survol = ""
+    if taux is not None:
+        ecrit, exact = _taux_txt(taux)
+        survol = exact or f' title="{ecrit}"'            # (au-delà de 999 % : la valeur exacte, comme la pastille d'une ligne)
+    return f'<span class="vd {cls}"{survol}><i>{icon(MARQUES_VERDICT.get(cls, "minus"))}</i>{txt}</span>'
 
 
 def statut(niv: str) -> str:
@@ -690,11 +695,14 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
             f' inputmode="decimal" value="{esc(v)}"{lim}{vide}{" disabled" if desactive else ""}>{u}</div>')
 
 
-def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = False) -> str:
-    """Un texte d'une ligne (un nom, une liste courte) ; ``desactive`` : verrouillé, comme ``num``."""
+def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = False, suite: str = "") -> str:
+    """Un texte d'une ligne (un nom, une liste courte) ; ``desactive`` : verrouillé, comme ``num`` ; ``suite`` (texte) : ce que
+    l'écran en DÉDUIT, écrit en gris au bout du champ, à la place d'une unité (« trou de 14 mm » après « cheville M12 ») — sans
+    elle, la sortie est la même à l'octet près."""
     lk = icon("lock") if desactive else ""
+    u = f'<span class="u">{esc(suite)}</span>' if suite else ""
     return (f'<div class="field text{" locked" if desactive else ""}">{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="texte"'
-            f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}></div>')
+            f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}>{u}</div>')
 
 
 def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "", desactive: bool = False, coller: bool = False) -> str:

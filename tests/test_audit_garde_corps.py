@@ -361,7 +361,20 @@ chk("GC-E20 · mode P = 1,2 kN : résumé « A · habitation · q_h 0,5 kN/m » 
 
 print("\n=== GC-16 · sans remplissage, ni Q_r ni q_r ===")
 rW16 = ET.verifier(cas("murale", charges={"categorie": "C5"}))
-chk("GC-16 · murale C5 : l'écran listait « Q r 0,5 kN · q r 0,5 kN/m² » → q_h et q_v seules", "Q<sub>r</sub>" not in G._charges_txt(rW16) and "q<sub>v</sub>" in G._charges_txt(rW16))
+# (25/12/2026 — le harnais SUIT : l'écran refait dit les charges à DEUX endroits, la rubrique « Charges » et le dessin « Charges » ; la ligne
+#  de texte sous le bloc, ``_charges_txt``, n'existe plus. Le contrôle lit ces deux endroits, et son témoin : avec des barreaux, Q_r et q_r y sont.)
+def charges_ecran(*saisies):
+    """(la rubrique des données, les infobulles des charges du dessin « Charges ») d'un garde-corps saisi."""
+    r_ = G.resultat(saisir(*saisies), avec_optimaux=False)
+    return r_["donnees"], re.findall(r"<title>(Charge[^<]*|Pression[^<]*)</title>", next(v["svg"] for v in r_["vues"] if v["cle"] == "coupe"))
+
+
+f16, d16 = charges_ecran((["type"], "murale"), (["charges", "categorie"], "C5"))
+f16b, d16b = charges_ecran((["charges", "categorie"], "C5"))
+chk("GC-16 · murale C5 : l'écran listait « Q r 0,5 kN · q r 0,5 kN/m² » → q_h et q_v seules, dans la rubrique comme sur le dessin (avec des barreaux, Q_r et q_r y sont)",
+    rW16["statut"] != ET.REFUS and "Q<sub>r</sub>" not in f16 and "q<sub>r</sub>" not in f16 and "q<sub>v</sub>" in f16 and "q<sub>h</sub>" in f16
+    and d16 and not any("remplissage" in x for x in d16) and any("verticale" in x for x in d16) and any("horizontale" in x for x in d16)
+    and "Q<sub>r</sub>" in f16b and "q<sub>r</sub>" in f16b and sum("remplissage" in x for x in d16b) == 4, (d16, d16b))
 t16 = texte_note(cas("murale", charges={"categorie": "C5"}))
 chk("GC-16 · la note : « quatre cas de charge » et les lignes Qr, qr → « deux cas de charge », sans Qr ni qr (titre, élévation, règle des cas)",
     "deuxcasdecharge" in t16.replace(" ", "") and "quatre cas" not in t16 and "charge ponctuelle horizontale sur le remplissage" not in t16
@@ -370,7 +383,9 @@ chk("GC-16 · la note : « quatre cas de charge » et les lignes Qr, qr → « d
 print("\n=== GC-E21 · refus de hauteur : un message, pas de masse ===")
 e21 = saisir((["geometrie", "H"], "0"))
 out21 = G.resultat(e21, avec_optimaux=False)["resultat"]
-chk("GC-E21 · H = 0 : le refus deux fois et « Masse indicative 0 kg » → une fois, sans masse", out21.count("hauteur nulle") == 1 and "Masse indicative" not in out21, out21.count("hauteur nulle"))
+# (25/12/2026 — le harnais SUIT : le motif s'écrit sans « Refus : », en tête de phrase — « Hauteur nulle (H = 0 mm) » ; le pied dit « Masse de l'acier »)
+chk("GC-E21 · H = 0 : le refus deux fois et « Masse indicative 0 kg » → une fois (« Calcul impossible », son motif), sans masse",
+    out21.count("auteur nulle") == 1 and out21.count("Calcul impossible") == 1 and "Refus" not in out21 and "Masse" not in out21, out21.count("auteur nulle"))
 chk("GC-E21 · la note du cas refusé : « REMPLISSAGE sans remplissage » → le remplissage du type (barreaux verticaux)", "barreaux verticaux" in texte_note(e21["cas"][0]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

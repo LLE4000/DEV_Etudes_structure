@@ -90,8 +90,10 @@ for sorte in ("hourdis", "dalle"):
     t = res["taux_max"]
     # (24/12/2026, le contrôle SUIT : dans l'exemple hourdis, H2, H3 et H7 ont une ligne « zone fissurée » ; sa couleur est « v », à vérifier)
     niv = "v" if res["a_verifier"] else C.niveau(t)
-    chk(f"{sorte} : le verdict porte le taux du moteur ({C.pc(C.pct(t))} %) et sa couleur",
-        f'<span class="chip xl {niv}"><small>η</small>{C.pc(C.pct(t))}{C.NBSP}%</span>' in r["resultat"]
+    # (25/12/2026 — le contrôle SUIT : le verdict est un MOT à la couleur de l'état ; le taux du moteur est dans son infobulle, plus en grand)
+    chk(f"{sorte} : le verdict porte l'état du moteur en un mot, à sa couleur, et son taux ({C.pc(C.pct(t))} %) au survol",
+        re.search(rf'<span class="vd {niv}" title="{C.pc(C.pct(t))}{C.NBSP}%"><i>.*?</i>{C.STATUTS[niv][1]}</span>', r["resultat"], re.S) is not None
+        and 'class="chip xl' not in r["resultat"]
         and [(v["famille"], v["objet"]) for v in res["a_verifier"]] == ([("zone_fissuree", x) for x in ("H2", "H3", "H7")] if sorte == "hourdis" else []),
         res["a_verifier"])
     # (établi compact, 12/11/2026 : le taux est sur la première ligne ; sans taux, l'état se dit en mots — « et-mot »)

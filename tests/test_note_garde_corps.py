@@ -135,10 +135,15 @@ for nom, e in ETATS.items():
         elif v[1] != O.pct_note(t):
             bords.append((nom, c.get("nom"), "η max", v[1], O.pct_note(t)))
         gov = site["gouvernant"]["libelle"].split(" · ")[0]
-        if f"gouverne : {gov}" not in p1 or f"<b>{C.esc(gov)}</b>" not in r["resultat"]:
-            ecarts.append((nom, i, "gouvernant", gov))
         # chaque ligne de la colonne Résultat : son taux, son profil
         lignes = O.lignes_resultat(r["resultat"])
+        # (25/12/2026 — le contrôle SUIT : l'écran marque d'un filet LA ligne qui gouverne, au rang de l'élément gouvernant du moteur ; son nom y est
+        #  dit court — « Montant M2 » pour « Montant principal M2 » : chacun de ses mots est un mot du nom de la note, dans l'ordre)
+        rang = [k for k, el in enumerate(site["elements"]) if el["cle"] == site["gouvernant"]["cle"]]
+        mots_note = iter(gov.split())
+        if (f"gouverne : {gov}" not in p1 or O.lignes_gouvernantes(r["resultat"]) != rang[:1] or len(rang) != 1
+                or not all(m in mots_note for m in lignes[rang[0]][0].split())):
+            ecarts.append((nom, i, "gouvernant", gov, O.lignes_gouvernantes(r["resultat"]), rang))
         if len(lignes) != len(site["elements"]):
             ecarts.append((nom, i, "lignes", len(lignes), len(site["elements"])))
         for (nom_l, piece, niv, txt), el in zip(lignes, site["elements"]):
@@ -357,7 +362,8 @@ def ctl_h_vide_nulle() -> list:
     if G.modifier(e0, ["geometrie", "H"], "0") is not None:
         return ecarts + ["H = 0 refusé à la saisie (le moteur doit le dire)"]
     r0 = G.resultat(G.normaliser(e0))["resultat"]
-    if "Calcul impossible" not in r0 or "hauteur nulle (H = 0 mm)" not in r0:
+    # (25/12/2026 — le contrôle SUIT : le motif s'écrit en tête de phrase, « Hauteur nulle (H = 0 mm) », sous le verdict)
+    if "Calcul impossible" not in r0 or "Hauteur nulle (H = 0 mm)" not in r0:
         ecarts.append("H = 0 : pas de refus nommé")
     return ecarts
 

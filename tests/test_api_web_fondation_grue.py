@@ -127,7 +127,9 @@ def fautes_resultat(mod, etat, cas):
     def faute(quoi, info=""):
         fautes.append(f"{cas} · {quoi} {info}".strip())
     # --- le verdict
-    vd = re.search(r'<div class="verdict" data-calcul="([^"]*)"[^>]*><span class="chip xl (\w)"[^>]*><small>η</small>(.*?)</span><div class="gov"><b>(.*?)</b>(.*?)</div></div>', h, re.S)
+    # (25/12/2026 — le harnais SUIT : le verdict est un MOT, plus un pourcentage en grand ; le taux du moteur est dans l'infobulle du mot — le groupe 3)
+    vd = re.search(r'<div class="verdict" data-calcul="([^"]*)"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>[^<]+</span><div class="gov"><b>(.*?)</b>(.*?)</div></div>', h, re.S)
+    mot = re.search(r'<div class="verdict" data-calcul="[^"]*"[^>]*><span class="vd \w"[^>]*><i>.*?</i>([^<]+)</span>', h, re.S)
     if not vd:
         return [f"{cas} · pas de verdict"]
     gouv = max((v for v in r["verifications"] if v["taux"] is not None), key=lambda v: v["taux"])
@@ -142,8 +144,8 @@ def fautes_resultat(mod, etat, cas):
     if nombres(texte(vd.group(3)))[:1] != [float(C.pct(r["taux_max"]))]:
         faute("le taux du verdict", (texte(vd.group(3)), r["taux_max"]))
     attendu = {"warn": "v", "nok": "r"}.get(r["statut"]) or C.niveau(r["taux_max"])
-    if vd.group(2) != attendu:
-        faute("la couleur du verdict", (vd.group(2), attendu, r["statut"]))
+    if vd.group(2) != attendu or mot.group(1) != C.STATUTS[attendu][1] or 'class="chip xl' in h:
+        faute("la couleur ou le mot du verdict", (vd.group(2), mot.group(1), attendu, r["statut"]))
     suite = texte(vd.group(5))
     # (lot DH, 16/12/2026, le harnais SUIT la décision du bureau : quand le moment maximal publié, exact, donne à la
     #  vérification un autre état que le classeur, le verdict dit l'état publié et celui que le classeur dirait)

@@ -94,7 +94,15 @@ BLOC = re.compile(r'<section class="et-bloc (\w+)" data-theme="(\d)"><div class=
 MSG = re.compile(r'<div class="msg( grave)?">(.*?)</div>', re.S)
 FX = re.compile(r'<div class="fx">(.*?)</div>', re.S)
 SPAN = re.compile(r'<span(?: class="(s|r|chip \w+)")?>(.*?)</span>', re.S)
-VERDICT = re.compile(r'<div class="verdict" data-calcul="([^"]+)"[^>]*><span class="chip xl (\w)"(?: title="[^"]*")?><small>η</small>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', re.S)
+# (25/12/2026 — la suite SUIT : le verdict est un MOT, ``commun.verdict_mot`` — plus de pourcentage en grand ; son taux est dans l'infobulle du mot.)
+# Les groupes : la fenêtre qu'il ouvre, son niveau, son taux (l'infobulle), son MOT, la vérification qui gouverne, ce qu'elle compare.
+VERDICT = re.compile(r'<div class="verdict" data-calcul="([^"]+)"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', re.S)
+
+
+def survol_verdict(t):
+    """Le taux que porte l'infobulle du verdict : le taux écrit (« 87 % »), ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return html.unescape(re.search(r'title="([^"]*)"', exact).group(1) if exact else ecrit)
 
 
 def texte(frag):
@@ -198,11 +206,12 @@ def controle_resultat(mod, etat, cas):
     niv_note = "r" if r["statut"] == "nok" else C.niveau(r["taux_max"])
     if not vd:
         return f + [f"{cas} : pas de verdict"]
-    if vd.group(1) != g["cle"] or vd.group(2) != niv_note or html.unescape(vd.group(3)) != html.unescape(pct_txt(r["taux_max"])) or html.unescape(vd.group(4)) != NOMS_COURTS[g["cle"]]:
-        f.append(f"{cas} : verdict {vd.groups()[:4]} ≠ ({g['cle']}, {niv_note}, {pct_txt(r['taux_max'])}, {NOMS_COURTS[g['cle']]})")
-    f += fautes_comparaison(g, r, vd.group(5), cas + " verdict")
+    if (vd.group(1) != g["cle"] or vd.group(2) != niv_note or html.unescape(vd.group(3)) != survol_verdict(r["taux_max"]) or vd.group(4) != C.STATUTS[niv_note][1]
+            or html.unescape(vd.group(5)) != NOMS_COURTS[g["cle"]] or 'class="chip xl' in res):
+        f.append(f"{cas} : verdict {vd.groups()[:5]} ≠ ({g['cle']}, {niv_note}, {survol_verdict(r['taux_max'])}, {C.STATUTS[niv_note][1]}, {NOMS_COURTS[g['cle']]})")
+    f += fautes_comparaison(g, r, vd.group(6), cas + " verdict")
     comb = next((c for c in r["combinaisons"] if c["cle"] == g["combinaison"]), None)
-    dit = texte(vd.group(5))
+    dit = texte(vd.group(6))
     if (comb and f"{comb['nom']} · {comb['libelle_duree']}" not in dit) or (comb is None and "ELS caractéristique" not in dit):
         f.append(f"{cas} : le verdict ne nomme pas sa combinaison ({dit})")
     # ---- les blocs et leurs lignes
@@ -347,11 +356,11 @@ lg = lignes(rg["resultat"])
 chk("G seule qui gouverne l'ELU se LIT : la ligne de flexion finit par « · G seule », le bloc ELU est rouge (118,2 %) ; le verdict, lui, est la flèche "
     "finale (153 %, « ELS caractéristique »)",
     texte(lg[0]["cmp"]).rstrip().endswith("· G seule") and blocs(rg["resultat"])[0]["cls"] == "nok" and "118,2" in blocs(rg["resultat"])[0]["etat"]
-    and "ELS caractéristique" in texte(VERDICT.search(rg["resultat"]).group(5)) and VERDICT.search(rg["resultat"]).group(1) == "fleche_fin", lg[0]["cmp"])
+    and "ELS caractéristique" in texte(VERDICT.search(rg["resultat"]).group(6)) and VERDICT.search(rg["resultat"]).group(1) == "fleche_fin", lg[0]["cmp"])
 rg2 = resultat_module(B, ETATS["G seule gouverne toute la note (2,5 m, G = 7, Q = 1)"])
 chk("G seule qui gouverne TOUTE la note (flexion, 106,4 %) : le verdict dit « G seule · permanent » et ouvre la fenêtre de la flexion",
-    "G seule · permanent" in texte(VERDICT.search(rg2["resultat"]).group(5)) and VERDICT.search(rg2["resultat"]).group(1) == "flexion"
-    and rg2["resume"] == {"taux": 106, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · flexion"}, (texte(VERDICT.search(rg2["resultat"]).group(5)), rg2["resume"]))
+    "G seule · permanent" in texte(VERDICT.search(rg2["resultat"]).group(6)) and VERDICT.search(rg2["resultat"]).group(1) == "flexion"
+    and rg2["resume"] == {"taux": 106, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · flexion"}, (texte(VERDICT.search(rg2["resultat"]).group(6)), rg2["resume"]))
 rd = resultat_module(B, ETATS["déversement (45 × 245 sur 5 m, aux appuis)"])
 chk("le déversement se lit sur la ligne de flexion (« k_crit 0,398 ») et dans la rubrique 3 (l_ef = 4 990 mm, λ_rel,m = 1,584)",
     "k crit  0,398" in texte(lignes(rd["resultat"])[0]["cmp"]) and f"4{C.FINE}990{C.NBSP}mm" in rd["donnees"] and "1,584" in rd["donnees"], texte(lignes(rd["resultat"])[0]["cmp"]))

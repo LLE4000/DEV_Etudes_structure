@@ -975,6 +975,9 @@ chk("mutation « reprise de la valeur nominale, sans épaisseur » : le contrôl
 print("\n=== 11. Pureté : le chemin du navigateur, sans streamlit ===")
 SOUS = r'''
 import json, sys
+# ce que l'installation de Python de la machine a chargé AVANT toute ligne du test (ses fichiers .pth, son sitecustomize) : relevé,
+# pas listé à la main — une machine neuve y a ajouté « _tarfile_data_filter_default » le 25/12/2026, et la liste tenue à la main rougissait
+AVANT = {m.split(".")[0] for m in sys.modules}
 INTERDITS = {"streamlit", "pandas", "reportlab", "matplotlib", "scipy", "PIL", "fitz", "pymupdf"}
 refus = []
 class Refus:
@@ -992,9 +995,8 @@ for cle in A.ordre():
     r = A.resultat(e)
     out[cle] = r["resume"]
 locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules"}
-# _distutils_hack et sitecustomize : chargés par l'installation de Python de la machine avant toute ligne du test
-tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux
-               - {"numpy", "__main__", "_distutils_hack", "sitecustomize", "usercustomize"})
+# (AVANT ne blanchit jamais un module interdit : ``interdits`` se lit sur tous les modules chargés, sans cette soustraction)
+tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux - {"numpy", "__main__"} - (AVANT - INTERDITS - {"numpy"}))
 print(json.dumps({"res": out, "refus": sorted(set(refus)), "interdits": sorted(INTERDITS & {m.split(".")[0] for m in sys.modules}), "tiers": tiers}))
 '''
 pr = subprocess.run([sys.executable, "-I", "-c", SOUS, RACINE], capture_output=True, text=True, check=False)

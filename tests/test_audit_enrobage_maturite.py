@@ -304,8 +304,11 @@ c16g["objectifs"][0]["age"] = 3.0
 r16g = req(module="age", action="calculer", etat={"version": 2, "coulages": [EN.normaliser(c16g)], "actif": 0})
 v16g = re.search(r'<div class="verdict"[^>]*>.*?</div></div>', r16g["resultat"], re.S).group(0)
 o16g = M.calculer(EN.normaliser(c16g))["objectifs"][0]
-chk("PBB-16 · −15 °C, décoffrage à J + 3 : f(t_p) = 0, taux None au moteur ; la pastille — avant « η — », après « η > 999 % » (non conforme)",
-    o16g["f_prevu"] == 0 and o16g["taux"] is None and "η>999%" in collé(v16g) and r16g["resume"]["taux"] is None, collé(v16g)[:60])
+# (25/12/2026 — le contrôle SUIT : le verdict est un MOT, « Non conforme », en rouge — plus de pastille « η … » ; le taux démesuré reste écrit
+#  « > 999 % » sur la ligne de l'objectif, et « ∞ » au survol du mot. L'intention tient : jamais le « — » neutre à côté d'un état non conforme.)
+chk("PBB-16 · −15 °C, décoffrage à J + 3 : f(t_p) = 0, taux None au moteur ; le verdict — avant « η — », neutre — dit « Non conforme », en rouge ; la ligne de l'objectif écrit « > 999 % »",
+    o16g["f_prevu"] == 0 and o16g["taux"] is None and collé(v16g).startswith("Nonconforme") and '<span class="vd r" title="∞\u00a0%">' in v16g and "—" not in collé(v16g)[:14]
+    and "&gt;\u00a0999\u00a0%" in r16g["resultat"] and r16g["resume"]["taux"] is None, collé(v16g)[:60])
 
 # ====================================================================================================== PBB-17
 print("\n=== PBB-17 · le relevé lit le vrai signe moins « − » que le site écrit ===")

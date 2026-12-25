@@ -2418,7 +2418,8 @@ def _verdict(calc: Dict) -> str:
         titre, txt = (("Vérification impossible", "le moteur s'arrête avant tout calcul : voir ci-dessous") if res else
                       ("Valeur à corriger", "aucun calcul tant qu'elle n'est pas corrigée : voir ci-dessous") if calc.get("a_corriger") else
                       ("Calcul impossible", "le moteur n'a pas pu calculer ce cas : voir ci-dessous"))
-        return (f'<div class="verdict"><span class="chip xl c"><small>η</small>—</span><div class="gov"><b>{titre}</b>'
+        # (25/12/2026) le verdict est un MOT, ici comme ailleurs (``commun.verdict_mot``) : plus de grande pastille « η — »
+        return (f'<div class="verdict">{C.chip(None, "c", xl=True)}<div class="gov"><b>{titre}</b>'
                 f'{txt}</div></div>')
     t = res["taux_max"]
     niv = _niveau(res)

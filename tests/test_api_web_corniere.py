@@ -80,6 +80,12 @@ def pct_txt(t):
     return C._taux_txt(C.pct(t))[0]
 
 
+def survol_verdict(t):
+    """Le taux que porte l'infobulle du verdict (``commun.verdict_mot``) : le taux écrit, ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return html.unescape(re.search(r'title="([^"]*)"', exact).group(1) if exact else ecrit)
+
+
 # ====================================================================== lecture du HTML rendu
 LIGNE = re.compile(r'<div class="el vc(?P<cls>[^"]*)"(?: data-calcul="(?P<calcul>[^"]*)" title="[^"]*")?><div class="l1"><b>(?P<nom>[^<]*)</b>(?P<l1>.*?)</div>'
                    r'<div class="l2"><span class="cmp">(?P<cmp>.*?)</span>(?P<jauge>(?:<div class="bar">.*?</div>)?)</div></div>', re.S)
@@ -142,16 +148,18 @@ def controle_resultat(mod, etat, nom_cas):
     m = MO.verifier(c)
     f = []
     res = rep["resultat"]
-    # le verdict : la grande pastille, la section gouvernante, sa combinaison, la configuration et le mode
-    chip = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="chip xl (\w)"[^>]*><small>η</small>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', res, re.S)
+    # le verdict : son MOT (25/12/2026 — la suite SUIT : plus de pourcentage en grand ; le taux du moteur est dans l'infobulle du mot), la section
+    # gouvernante, sa combinaison, la configuration et le mode. Les groupes : le niveau, le taux de l'infobulle, la section, la suite — puis le mot.
+    chip = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>(?:[^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', res, re.S)
+    mot = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="vd \w"[^>]*><i>.*?</i>([^<]+)</span>', res, re.S)
     niv_att = "r" if m["statut"] == MO.NOK else C.niveau(m["taux_max"])
     g = m["gouvernant"]
     if not chip:
         f.append("pas de verdict")
     else:
         gov_txt = texte(chip.group(4))
-        if chip.group(1) != niv_att or chip.group(2) != pct_txt(m["taux_max"]):
-            f.append(f"verdict {chip.group(1)} {chip.group(2)} ≠ {niv_att} {pct_txt(m['taux_max'])}")
+        if chip.group(1) != niv_att or html.unescape(chip.group(2)) != survol_verdict(m["taux_max"]) or mot.group(1) != C.STATUTS[niv_att][1] or 'class="chip xl' in res:
+            f.append(f"verdict {chip.group(1)} {chip.group(2)} {mot.group(1)} ≠ {niv_att} {survol_verdict(m['taux_max'])} {C.STATUTS[niv_att][1]}")
         if html.unescape(chip.group(3)) != f"{K.COURTS[g['cle']]} · {K.AILES[g['aile']]} · {K.LIEUX[g['cle']]}":
             f.append(f"gouvernant « {chip.group(3)} »")
         if g["combinaison"]["libelle"] not in gov_txt or EN.LIBELLES_MODE[m["mode"]] not in gov_txt or f"configuration {m['configuration']}" not in gov_txt \

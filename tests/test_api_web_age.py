@@ -119,6 +119,12 @@ def taux_txt(t):
     return html.unescape(C._taux_txt(C.pct(t))[0])
 
 
+def survol_verdict(t):
+    """L'infobulle du VERDICT pour un taux (``commun.verdict_mot``) : le taux écrit (« 87 % »), ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return exact.strip() or f'title="{ecrit}"'
+
+
 def haut(t):
     """Une échéance calculée au dixième de jour SUPÉRIEUR (MATURITE_MOTEUR.md § 3 : jamais annoncée plus tôt que le calcul).
     Le harnais suit (audit du 28/11/2026, PBB-11) : il attendait le dixième le plus proche, « J + 10,7 » pour 10,7286 j."""
@@ -204,12 +210,15 @@ def controle_ecran(nom, c, ecran=None):
     m = M.calculer(c)
     rep = ecran or calc({"version": 2, "coulages": [c], "actif": 0})
     res, an = rep["resultat"], (int(m["temps"]["date"][:4]) if m["temps"]["date"] else None)
-    v = re.search(r'<div class="verdict[^"]*"[^>]*>.*?</div></div>', res, re.S)
-    v = texte(v.group(0)) if v else ""
+    vb = re.search(r'<div class="verdict[^"]*"[^>]*>.*?</div></div>', res, re.S)
+    vb = vb.group(0) if vb else ""
+    v = texte(vb)
     o = m["objectifs"][0]
     # le verdict : le premier objectif
     if o["age_prevu"] is not None:
-        if o["taux"] is not None and taux_txt(o["taux"]) not in v:
+        # (25/12/2026 — le contrôle SUIT : le verdict est un MOT, plus un pourcentage en grand ; le taux du moteur est dans son infobulle, et il se
+        #  LIT sur la ligne de l'objectif, dans le bloc « Objectifs »)
+        if o["taux"] is not None and (survol_verdict(o["taux"]) not in vb or taux_txt(o["taux"]) not in texte(bloc(res, 0)) or 'class="chip xl' in vb):
             fautes.append(f"{nom} : verdict sans le taux {o['taux']}")
         if f"{fr(o['f_prevu'])}{NB}MPa" not in v or f"{fr(o['f_prevu_prudent'])}{NB}MPa" not in v:
             fautes.append(f"{nom} : verdict sans f(t_prévu) = {o['f_prevu']} ou sa variante prudente")

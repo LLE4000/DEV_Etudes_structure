@@ -509,6 +509,11 @@
 .et-jf-b { display: flex; gap: 6px; }
 .ck-crit { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
 .ck-crit b { color: var(--ink); font-weight: 650; margin-right: 6px; }
+/* (25/12/2026) une fenêtre de calcul ne montre pas de VIDE : sans hypothèse, pas de bande ; sans détail (une pièce refusée :
+   rien n'est calculé), pas de titre « Le détail du calcul » au-dessus de rien — ``commun.fenetre_calcul`` les écrit sans
+   un blanc dedans, tests/test_api_web_commun.py le tient */
+.ck-hyp:empty { display: none; }
+.ck-sub:has(+ .ck-cols:empty) { display: none; }
 
 /* ------------------------------------------------------------------ tablette (701 à 1 199 px) : la grille de l'établi */
 @media (min-width: 701px) and (max-width: 1199px) {

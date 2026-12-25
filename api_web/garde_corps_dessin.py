@@ -24,6 +24,7 @@ import json
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as EC
 from acier.garde_corps import schemas as SC
 from acier.profiles.designation import ecrite
 
@@ -270,7 +271,7 @@ def _composer(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
         xa, xb = xs_b[0], xs_b[1]
         ya = py(xa, H) - hm / 2
         o.append(f'<path class="gcd-dl" d="M{_f(px(xa))} {_f(ya - 2)}v-9M{_f(px(xb))} {_f(py(xb, H) - hm / 2 - 2)}v-9M{_f(px(xa) - 3)} {_f(ya - 8)}L{_f(px(xb) + 5)} {_f(py(xb, H) - hm / 2 - 8)}"/>')
-        val = C.fr(float(rp["entraxe"]), 0)
+        val = EC.saisie(float(rp["entraxe"]))
         w = _larg("e " + val, t) + 14
         o.append(etiquette(px(xb) + 7 + w / 2, py(xb, H) - hm / 2 - 11, "e", val, t,
                            {"chemin": "remplissage/entraxe", "valeur": float(rp["entraxe"]), "unite": "mm"}, f"Entraxe des barreaux : {val} mm — le changer"))
@@ -278,7 +279,7 @@ def _composer(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
     xh = px(0.0) - (30.0 if cfg is ETROIT else 28.0)
     y1, y2 = py(0.0, H), py(0.0) - tp_px
     o.append(f'<path class="gcd-dl" d="M{_f(xh)} {_f(y1)}V{_f(y2)}M{_f(xh - 4)} {_f(y1)}h{_f(px(0.0) - xh + 1)}M{_f(xh - 4)} {_f(y2)}h{_f(px(0.0) - xh + 1)}"/>')
-    val = C.fr(H, 0)
+    val = EC.saisie(H)
     o.append(etiquette(xh, (y1 + y2) / 2, "H", val, t, {"chemin": "geometrie/H", "valeur": H, "unite": "mm"}, f"Hauteur : {val} mm — la changer", rot=-90.0))
     # sous la dalle : la chaîne des entraxes des montants, puis la longueur de chaque tronçon
     dyc, dyl = ep_dalle + 17.0, ep_dalle + 17.0 + 25.0
@@ -306,7 +307,7 @@ def _composer(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
             def lab(xm: float, texte: str, e: float) -> str:
                 donnee = None if impose or not s_max else {"chemin": f"geometrie/troncons/{k}/s_max", "valeur": s_max, "unite": "mm"}
-                return etiquette(px(xm), py(xm) + dyc, "", texte, t, donnee, f"Entraxe des montants : {C.fr(e, 0)} mm, {C.fr(s_max, 0)} mm au plus — le changer",
+                return etiquette(px(xm), py(xm) + dyc, "", texte, t, donnee, f"Entraxe des montants : {C.fr(e, 0)} mm, {EC.saisie(s_max)} mm au plus — le changer",
                                  rot=-theta)
             besoin = max(_larg(C.fr(e, 0), t) for e in ent) + 16
             if len(ent) > 1 and max(ent) - min(ent) < 0.5:
@@ -320,8 +321,8 @@ def _composer(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
         Lk = float((troncons[k] if k < len(troncons) else {}).get("L") or (xb - xa))
         o.append(cote_long(xa, xb, dyl))
         nom_l = "L" if len(geo["entraxes"]) == 1 else f"L{k + 1}"
-        o.append(etiquette(px((xa + xb) / 2), py((xa + xb) / 2) + dyl, nom_l, C.fr(Lk, 0), t,
-                           {"chemin": f"geometrie/troncons/{k}/L", "valeur": Lk, "unite": "mm"}, f"Longueur : {C.fr(Lk, 0)} mm — la changer", rot=-theta))
+        o.append(etiquette(px((xa + xb) / 2), py((xa + xb) / 2) + dyl, nom_l, EC.saisie(Lk), t,
+                           {"chemin": f"geometrie/troncons/{k}/L", "valeur": Lk, "unite": "mm"}, f"Longueur : {EC.saisie(Lk)} mm — la changer", rot=-theta))
     haut_total = Y0 + dyl + t / 2 + 14.0
     o.append(f'<text class="gcd-u" x="{_f(cfg["W"] - 6)}" y="{_f(haut_total - 5)}" font-size="9.5" text-anchor="end">mm</text>')
     return "".join(o), max(haut_total, y_haut_max + 1)
@@ -423,7 +424,7 @@ def _composer_charges(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
     def charge(xc: float, yc: float, sym: str, valeur: float, unite: str, chemin: str, nom: str, verrou: bool = False, cote: int = -1) -> str:
         """La pastille d'une charge, à gauche (``cote`` −1) ou à droite de (xc, yc)."""
-        val = C.nb(valeur)
+        val = EC.saisie(valeur)
         w = _larg(sym.replace("_", "") + " " + val + " " + unite, t) + 14
         x = xc + cote * w / 2
         if verrou:                                 # la charge d'un usage : elle se change en changeant d'usage
@@ -453,8 +454,8 @@ def _composer_charges(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
     xh = xp + (44.0 if etroit else 78.0) + (30.0 if systeme == "mur" else 0.0)
     y_pied = y_sol - (3.0 if systeme == "montants" and typ_fix in ("platine", "soudee") else 0.0)
     o.append(f'<path class="gcd-dl" d="M{_f(xh)} {_f(y_mc)}V{_f(y_pied)}M{_f(xh - 5)} {_f(y_mc)}h10M{_f(xh - 5)} {_f(y_pied)}h10"/>')
-    o.append(etiquette(xh, (y_mc + y_pied) / 2, "H", C.fr(H, 0), t, {"chemin": "geometrie/H", "valeur": H, "unite": "mm"},
-                       f"Hauteur : {C.fr(H, 0)} mm — la changer", rot=-90.0))
+    o.append(etiquette(xh, (y_mc + y_pied) / 2, "H", EC.saisie(H), t, {"chemin": "geometrie/H", "valeur": H, "unite": "mm"},
+                       f"Hauteur : {EC.saisie(H)} mm — la changer", rot=-90.0))
     return "".join(o), y_sol + 58.0
 
 
@@ -497,19 +498,19 @@ def _composer_fixation(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
     def cote_h(xa: float, xb: float, y: float, sym: str, v: float, chemin: str, nom: str) -> None:
         o.append(f'<path class="gcd-dl" d="M{_f(xa)} {_f(y)}H{_f(xb)}M{_f(xa)} {_f(y - 4)}v8M{_f(xb)} {_f(y - 4)}v8"/>')
-        o.append(etiquette((xa + xb) / 2, y, sym, C.fr(v, 0) if v == int(v) else C.nb(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"},
-                           f"{nom} : {C.nb(v)} mm — changer"))
+        o.append(etiquette((xa + xb) / 2, y, sym, EC.saisie(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"},
+                           f"{nom} : {EC.saisie(v)} mm — changer"))
         vu(y + t / 2 + 6)
 
     def cote_v(x: float, ya: float, yb: float, sym: str, v: float, chemin: str, nom: str) -> None:
         o.append(f'<path class="gcd-dl" d="M{_f(x)} {_f(ya)}V{_f(yb)}M{_f(x - 4)} {_f(ya)}h8M{_f(x - 4)} {_f(yb)}h8"/>')
-        o.append(etiquette(x, (ya + yb) / 2, sym, C.nb(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"}, f"{nom} : {C.nb(v)} mm — changer", rot=-90.0))
+        o.append(etiquette(x, (ya + yb) / 2, sym, EC.saisie(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"}, f"{nom} : {EC.saisie(v)} mm — changer", rot=-90.0))
 
     def repere(xo: float, yo: float, xe: float, ye: float, sym: str, v: float, chemin: str, nom: str, cote: int = 1) -> None:
         """Une cote trop petite pour sa ligne : un trait de rappel de l'objet (xo, yo) à l'étiquette, posée du côté ``cote``."""
-        w = _larg(sym.replace("_", "") + " " + C.nb(v), t) + 14
+        w = _larg(sym.replace("_", "") + " " + EC.saisie(v), t) + 14
         o.append(f'<path class="gcd-dl" d="M{_f(xo)} {_f(yo)}L{_f(xe)} {_f(ye)}"/><circle class="gcd-pt" cx="{_f(xo)}" cy="{_f(yo)}" r="1.6"/>')
-        o.append(etiquette(xe + cote * w / 2, ye, sym, C.nb(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"}, f"{nom} : {C.nb(v)} mm — changer"))
+        o.append(etiquette(xe + cote * w / 2, ye, sym, EC.saisie(v), t, {"chemin": chemin, "valeur": v, "unite": "mm"}, f"{nom} : {EC.saisie(v)} mm — changer"))
         vu(ye + t / 2 + 6)
 
     def soudure_cote(xo: float, yo: float, xe: float, ye: float, cote: int) -> None:

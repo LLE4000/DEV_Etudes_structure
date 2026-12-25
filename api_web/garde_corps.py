@@ -26,6 +26,7 @@ from acier.garde_corps import formules as FO
 from acier.garde_corps import geometrie as GE
 from acier.garde_corps import membres as ME
 from acier.garde_corps import schemas as SC
+from acier.soudures import controles as SCT
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites ; les clés restent brutes
 from acier.garde_corps import types as TY
 
@@ -49,7 +50,6 @@ LIB_FAMILLES = {"RHS": "RHS", "SHS": "SHS", "CHS": "CHS", "PLAT": "Plats", "ROND
 GARDE_CORPS = E.Genre("Garde-corps", "le garde-corps", "ce garde-corps", "un garde-corps")
 # les deux blocs du résultat : les pièces dont la section se choisit (ET.ROLES), puis la fixation
 BLOCS = ("Profilés", "Fixation")
-CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 CALCULS = {"montant": "montant", "lisse": "lisse", "barreau": "barreau", "lisse_inter": "barreau", "console": "console", "soudure": "soudure",
            "ancrage": "platine", "platine": "platine"}
 
@@ -452,7 +452,10 @@ def formulaire(etat: Dict, res: Optional[Dict] = None, opt: Optional[Dict] = Non
     elif rpt == "lisses":
         s2 += (L("Lisses", bouton_section("lisse_inter", section_de("lisse_inter")), full=True)
                + L("nombre de lisses", C.num(["remplissage", "n_lisses"], rp.get("n_lisses"), "", entier=True, mini=1), "n")
-               + L("entraxe des lisses", C.num(["remplissage", "entraxe_lisses"], rp.get("entraxe_lisses"), "mm"), "e<sub>l</sub>"))
+               + L("entraxe des lisses", C.num(["remplissage", "entraxe_lisses"], rp.get("entraxe_lisses"), "mm"), "e<sub>l</sub>")
+               # (25/12/2026) l'aide des câbles se LIT, là où l'on règle les lisses : les tuiles du type ne la portent qu'au survol, et un
+               # survol ne se fait pas au doigt (un manque que tests/test_garde_corps_charges.py a trouvé sur l'écran refait)
+               + C.aide(TY.CABLES))
     elif rpt == "panneau":
         s2 += (L("axe de la lisse basse", C.num(["remplissage", "h_bas"], rp.get("h_bas"), "mm"), "h<sub>bas</sub>")
                + C.aide("Panneau : à justifier par son fournisseur. " + TY.CABLES))
@@ -525,8 +528,9 @@ def formulaire(etat: Dict, res: Optional[Dict] = None, opt: Optional[Dict] = Non
                 s4 += L2(("boulon", C.choix(["fixation", "ancrage", "boulon"], an.get("boulon"), [(b, b) for b in FX.boulons()]), ""),
                          ("classe", C.choix(["fixation", "ancrage", "classe"], an.get("classe"), [(c, c) for c in FX.classes()]), ""))
             else:
-                # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté
-                s4 += (L(f"Cheville, {FX.texte_trou(an)}", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
+                # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté —
+                # (25/12/2026) au bout du champ, en gris : le libellé « Cheville, trou de 14 mm » passait sur deux lignes
+                s4 += (L("Cheville", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation", suite=FX.texte_trou(an)), full=True)
                        + L("traction, par cheville", C.num(["fixation", "ancrage", "NRd"], an.get("NRd"), "kN"), "N<sub>Rd</sub>",
                            "Valeur de calcul en traction de l'ETA, pour le béton et la profondeur du projet.")
                        + L("cisaillement, par cheville", C.num(["fixation", "ancrage", "VRd"], an.get("VRd"), "kN"), "V<sub>Rd</sub>"))
@@ -717,11 +721,6 @@ def _optimaux(cas: Dict) -> Dict[str, Dict]:
     return out
 
 
-# le critère d'une ligne du résultat, en court (le tableau de la fenêtre de calcul garde le nom entier)
-CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>éq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
-                   "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
-                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Platine · ailes": "Ailes",
-                   "Cordons de soudure": "Cordons", "Déversement": "Déversement"}
 TITRES_CALCUL = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Remplissage", "console": "Console",
                  "platine": "Fixation · platine et ancrages", "soudure": "Soudure du montant sur la platine"}
 
@@ -738,22 +737,6 @@ def _lignes_calcul(e: Dict, blocs: Dict) -> List[Dict]:
     return lignes
 
 
-def _comparaison(e: Dict, blocs: Dict) -> str:
-    """Ce qu'une vérification compare, en clair (HTML) : le critère qui gouverne l'élément, sa valeur face à sa limite
-    — la première ligne du tableau de sa fenêtre de calcul —, puis le cas de charge."""
-    lignes = _lignes_calcul(e, blocs)
-    d = e.get("detail") if isinstance(e.get("detail"), dict) else {}
-    cas_ch = d.get("cas_charge")
-    suite = f" · {C.esc(CH.CAS_LIBELLES.get(cas_ch, f'cas {cas_ch}').split(' · ')[0])}" if cas_ch else ""
-    if not lignes:
-        crit = ME.critere_texte(e["critere"]) if e["cle"] in ET.ROLES else e["critere"]
-        return f"{C.esc(crit)}{suite}"
-    li = lignes[0]
-    # « Flèche 7,01 ≤ 11,0 mm · cas 1 » : le critère en court, la valeur sans son unité (la limite la porte), puis la limite
-    valeur = li["valeur"].partition(" ")[0]
-    return f'{CRITERES_COURTS.get(li["nom"], C.esc(li["nom"]))} {valeur} {"≤" if li["t"] <= 1 else "&gt;"} {li["limite"].split(" = ")[-1]}{suite}'
-
-
 # le critère d'une ligne du TABLEAU des résultats, en un mot (la fenêtre de calcul garde le nom entier et sa formule)
 CRITERES_MOTS = {"Contrainte équivalente": "Contrainte", "Cisaillement": "Cisaillement", "Flèche": "Flèche", "Contrainte": "Contrainte",
                  "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
@@ -767,7 +750,7 @@ def _critere(e: Dict, blocs: Dict) -> tuple:
     lignes = _lignes_calcul(e, blocs)
     if not lignes:
         crit = ME.critere_texte(e["critere"]) if e["cle"] in ET.ROLES else e["critere"]
-        return C.esc(crit[:1].upper() + crit[1:]), ""
+        return C.esc(_majuscule(crit)), ""
     li = lignes[0]
     valeur = li["valeur"].partition(" ")[0]
     return CRITERES_MOTS.get(li["nom"], C.esc(li["nom"])), f'{valeur} {"≤" if li["t"] <= 1 else "&gt;"} {li["limite"].split(" = ")[-1]}'
@@ -788,26 +771,29 @@ def ligne_piece(e: Dict, blocs: Dict, calcul: str, gov: bool, suite: str = "") -
             f'<div class="bar"><b class="{niv}" style="width:{C._largeur(taux)}%"></b></div></div>{suite}')
 
 
-def groupe_pieces(i: int, titre: str, rows: str, refusees: str = "") -> str:
+def groupe_pieces(i: int, titre: str, rows: str) -> str:
     """Un groupe du tableau (« Profilés », « Fixation ») : son titre, le bouton de tout son calcul, ses lignes."""
     return (f'<section class="gc-grp" data-theme="{i}"><div class="gc-gh"><span>{C.esc(titre)}</span>'
             f'<button type="button" class="et-tout" data-calcul="s{i}" title="Tout le calcul">{C.icon("file-text")}</button></div>'
-            f'{refusees}{rows}</section>')
+            f'{rows}</section>')
 
 
 def _motif(message: str) -> str:
     """Le motif d'un refus, sans son mot d'en-tête, la première lettre en capitale."""
     m = message.removeprefix("Refus : ").strip()
-    return m[:1].upper() + m[1:]
+    return _majuscule(m)
 
 
-def avis(texte: str, bouton: str = "") -> str:
-    """Ce qui reste À VÉRIFIER, sur une ligne : l'objet (avant « : ») se lit, sa référence (après) est au survol ; ``bouton`` :
-    ce qui le règle d'un appui."""
-    objet, _, ref = texte.partition(" : ")
-    survol = f' title="{C.esc(ref)}"' if ref else ""
-    return (f'<div class="gc-avis"><i>{C.icon("triangle-alert")}</i><span{survol}>{C.symb_math(objet[:1].upper() + objet[1:])}</span>'
-            f'{bouton}</div>')
+def avis(objet: str, raison: str = "", bouton: str = "") -> str:
+    """Ce qui reste À VÉRIFIER, sur une ligne : ``objet`` se lit ; ``raison`` s'ouvre d'un appui — l'aide du site, ``.aide[title]`` :
+    la même bulle sur les trois formats, un survol ne se fait pas au doigt ; ``bouton`` : ce qui le règle d'un appui."""
+    survol = f' class="aide" title="{C.esc(raison)}"' if raison else ""
+    return f'<div class="gc-avis"><i>{C.icon("triangle-alert")}</i><span{survol}>{C.symb_math(_majuscule(objet))}</span>{bouton}</div>'
+
+
+def _majuscule(texte: str) -> str:
+    """La phrase commence par une majuscule — sauf par un SYMBOLE : « γ_adm = 0,15 » ne devient pas « Γ_adm » (une autre grandeur)."""
+    return texte if "\u0370" <= texte[:1] <= "\u03ff" else texte[:1].upper() + texte[1:]
 
 
 def _phrase_courte(res: Dict) -> str:
@@ -836,18 +822,6 @@ def _nom_et_piece(e: Dict) -> tuple:
     if nom.startswith("Platine "):
         return "Platine", nom[len("Platine "):]
     return nom, " · ".join(parts[1:]).replace("cordon d'angle ", "gorge ").replace(" chevilles", "")
-
-
-def _charges_du_calcul(res: Dict) -> List[Dict]:
-    """Les charges qui ont un objet : Q_r et q_r (3 et 4) seulement avec un remplissage (barreaux, lisses, panneau) — audit
-    du 28/11/2026, GC-16 : une main courante murale ou seule les listait, sans élément qui les reçoive."""
-    avec = (res.get("remplissage") or {}).get("type") in ("barreaux", "lisses", "panneau")
-    return [c for c in res.get("charges_tableau") or [] if avec or c["n"] not in (3, 4)]
-
-
-def _charges_txt(res: Dict) -> str:
-    """Les charges du calcul, sur une ligne (HTML) : « q_h 0,5 kN/m · q_v 0,5 kN/m · Q_r 0,5 kN · q_r 0,5 kN/m² »."""
-    return " · ".join(f"{C.symb_math(c['symbole'])}{C.NBSP}{C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
 
 
 # les vues de l'ÉCRAN, dans l'ordre où l'on s'en sert : l'élévation qui se règle, la coupe, la fixation et sa platine, le plan
@@ -882,30 +856,44 @@ def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:
     return out
 
 
-def _entete(res: Dict, titre: str) -> str:
-    """L'en-tête technique d'une vue : le type, l'acier et la méthode ; la géométrie ; les charges (en texte)."""
-    m = res["methode"]
-    sous = f"{C.esc(res.get('type_libelle', ''))} · {C.esc(res['acier']['nuance'])} · {MODES.get(m.get('mode'), '')}"
-    charges = " · ".join(f"{c['symbole'].replace('_', '')} = {C.nb(c['valeur'])} {c['unite']}" for c in _charges_du_calcul(res))
-    return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
+# le tableau de la fixation garde son ORDRE, pièce calculée ou refusée : la soudure, les ancrages, la platine
+ORDRE_FIXATION = ("soudure", "ancrage", "platine")
+
+
+def _ligne_refusee(nom: str, piece: str, etat_txt: str) -> str:
+    """Une pièce que le moteur REFUSE, sur la grille des autres : son nom, la pièce, « — » à la place du taux ; dessous, son état."""
+    return (f'<div class="el gcl fixe refus"><b class="n">{C.esc(nom)}</b><span class="s">{C.esc(piece)}</span><span class="pct r">—</span>'
+            f'<span class="k">{C.esc(etat_txt)}</span><span class="c"></span><div class="bar"></div></div>')
 
 
 def _refusees(res: Dict, saisie: Dict) -> List[tuple]:
-    """Les pièces de la fixation que le moteur REFUSE (``etat._conclure_fixation`` : elles n'ont pas de taux) : (leur ligne du bloc,
-    leur ligne de « tout le calcul », qui porte le motif). Second audit du 23/12/2026, CROI-09 : la ligne disparaissait, et le bloc
-    « Conforme · 55 % » était celui des pièces qui restent."""
+    """Les pièces de la fixation que le moteur REFUSE (``etat._conclure_fixation`` : elles n'ont pas de taux), une entrée par
+    BLOC refusé : (ses lignes du tableau [(clé, ligne)], sa ligne de « tout le calcul », les messages du moteur qu'elle porte).
+    Le tableau garde ses lignes et leur ordre — une platine refusée y garde ses DEUX lignes, les ancrages et la platine, avec
+    « — » à la place du taux et « Non vérifiée » dessous. Le motif se lit UNE fois à l'écran, sous le verdict ; le détail que
+    le moteur ajoute (« pourtour : ne compte pas… ») suit le motif dans « tout le calcul », et ne se redit pas au pied.
+    Second audit du 23/12/2026, CROI-09 : la ligne disparaissait, et le bloc « Conforme · 55 % » était celui des pièces qui
+    restent. 25/12/2026 : une seule ligne « Platine et ancrages », au nom coupé, passait AVANT la soudure."""
     fx = res.get("fixation") or {}
+
+    def bloc(r: Dict, nom: str, piece: str, lignes: List[tuple], prefixe: str) -> tuple:
+        msgs = r.get("messages", [])
+        motif = " ; ".join(m.removeprefix("Refus : ") for m in msgs if m.startswith("Refus"))
+        detail = [m for m in msgs if not m.startswith("Refus")]
+        return (lignes, {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": " — ".join(C.symb_math(x) for x in [motif, *detail]),
+                         "valeur": "—", "limite": "—", "niveau": "r", "etat_txt": "Refus"},     # (un mot court : la case du taux est étroite au téléphone)
+                {prefixe + m for m in detail})
+
     out = []
-    for cle, taux, nom, piece, etat_txt in (
-            ("soudure", "taux", "Soudure", FX.texte_soudure(saisie["soudure"]).replace("cordon d'angle ", "gorge "), "non vérifiée"),
-            ("platine", "taux_max", "Platine et ancrages", "", "non vérifiés")):
-        r = fx.get(cle)
-        if r is None or r.get(taux) is not None:
-            continue
-        motif = " ; ".join(m.removeprefix("Refus : ") for m in r.get("messages", []) if m.startswith("Refus"))
-        out.append((C.ligne_verif(nom, "", None, "r", piece=C.esc(piece), etat_txt=etat_txt),
-                    {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": C.symb_math(motif), "valeur": "—", "limite": "—", "niveau": "r",
-                     "etat_txt": "Refus"}))                      # (un mot court : la case du taux est étroite au téléphone)
+    s, p = fx.get("soudure"), fx.get("platine")
+    if s is not None and s.get("taux") is None:
+        piece = FX.texte_soudure(saisie["soudure"]).replace("cordon d'angle ", "gorge ")
+        out.append(bloc(s, "Soudure", piece, [("soudure", _ligne_refusee("Soudure", piece, "Non vérifiée"))], "Soudure : "))
+    if p is not None and p.get("taux_max") is None:
+        ancres = FX.texte_ancrage(saisie["ancrage"], court=True).replace(" chevilles", "")
+        platine = FX.texte_platine(saisie).removeprefix("platine ").partition(" mm")[0]
+        out.append(bloc(p, "Platine et ancrages", "", [("ancrage", _ligne_refusee("Ancrages", ancres, "Non vérifiés")),
+                                                        ("platine", _ligne_refusee("Platine", platine, "Non vérifiée"))], ""))
     return out
 
 
@@ -942,6 +930,42 @@ def _poser_Q(cas: Dict) -> str:
             f'title="Poser {C.nb(CH.q_tete(cas["charges"]))} kN en tête, en cas séparé">Poser</button>')
 
 
+def _regles_violees(res: Dict) -> List[str]:
+    """Les messages des règles de soudure que le moteur dit VIOLÉES (``regle_violee`` : un contrôle « dépassé », hors résistance)
+    alors que le taux du cordon passe. Le verdict est alors « Non conforme » sans qu'aucune ligne du tableau ne dépasse 100 % :
+    ces messages en sont la raison — ils se lisent sous le verdict, pas au pied du résultat."""
+    s = (res.get("fixation") or {}).get("soudure") or {}
+    if not s.get("regle_violee"):
+        return []
+    violees = {"Soudure : " + c["texte"] for c in SCT.reserves((s.get("res") or {}).get("controles", []))
+               if c["etat"] == SCT.DEPASSE and c["famille"] not in (SCT.RESISTANCE, SCT.PIECE)}
+    return [m for m in res.get("messages", []) if m in violees]
+
+
+def _epaissir(t) -> str:
+    """Le bouton de l'avertissement « platine souple » : il porte la platine à l'épaisseur que le MOTEUR nomme (``t_souple``, celle
+    qui évite le levier dans chaque cas de charge) — l'écran ne la calcule pas, il la pose."""
+    return (f'<button type="button" class="btn sm" data-agir data-chemin="fixation/platine/tp" data-valeur="{C.nb(t)}" '
+            f'title="Porter la platine à {C.nb(t)} mm d\'épaisseur">Épaissir à {C.nb(t)}{C.NBSP}mm</button>')
+
+
+def _avis_du_moteur(x: str, res: Dict, cas: Dict) -> str:
+    """La ligne d'un « à vérifier » du moteur. Sa raison ne passe dans la bulle que là où l'écran SAIT que l'objet se suffit — la
+    charge en tête non prise (« Poser » la règle), la platine souple (« Épaissir à … mm »), la pièce soudée hors du domaine de la
+    norme (ses épaisseurs se lisent, la clause est dans la bulle). Tout autre texte s'écrit EN ENTIER : « γ_F = 0,9 » sans
+    « coefficient inférieur à 1 » ne dirait rien."""
+    if x == CH.Q_NON_PRISE:
+        return avis(f"charge en tête de {C.nb(CH.q_tete(cas['charges']))}{C.NBSP}kN non prise", x.partition(" : ")[2], _poser_Q(cas))
+    t = (res.get("fixation") or {}).get("t_souple")
+    if t and x == FX.texte_souple(t):
+        objet, _, raison = x.partition(" : ")
+        return avis(objet, raison, _epaissir(t))
+    if x.startswith("Soudure : ") and x.count(" : ") >= 2:
+        objet, _, raison = x.rpartition(" : ")
+        return avis(objet, raison)
+    return avis(x)
+
+
 def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     """Le calcul et sa mise en forme : la tête (le nom, le type et la géométrie), le verdict, les deux blocs (« Profilés »,
     « Fixation ») de vérifications sur deux lignes, les messages, la masse ; les fenêtres de calcul (une par pièce, une
@@ -955,14 +979,20 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     # le VERDICT est un MOT, à côté du nom (25/12/2026 : plus de pourcentage en grand) ; ce qui gouverne se lit dans le
     # tableau, sur SA ligne (marquée) — une information, un endroit (charte E1)
     avis_html = ""
+    # en refus, CHAQUE motif se lit sous le verdict (le premier message du moteur, puis tout autre « Refus : … » — deux pièces
+    # refusées, deux lignes) : aucun n'attend au pied du résultat
+    tous = res.get("messages") or []
+    motifs = ([tous[0]] + [m for m in tous[1:] if m.startswith("Refus") and m != tous[0]]) if tous else ["données manquantes"]
     if refus:
         niv = "x"
-        avis_html = f'<div class="gc-avis grave"><i>{C.icon("x")}</i><span>{C.symb_math(_motif((res.get("messages") or ["données manquantes"])[0]))}</span></div>'
+        avis_html = "".join(f'<div class="gc-avis grave"><i>{C.icon("x")}</i><span>{_efforts_lies(C.symb_math(_motif(m)))}</span></div>' for m in motifs)
     else:
         niv = _niveau_cas(res)
+        # une règle violée sous 100 % : la raison du « Non conforme », en rouge, avant ce qui reste à vérifier
+        motifs = _regles_violees(res)
+        avis_html = "".join(f'<div class="gc-avis grave"><i>{C.icon("x")}</i><span>{C.symb_math(_motif(m.removeprefix("Soudure : ")))}</span></div>' for m in motifs)
         # (la charge en tête non prise : sa valeur pour la catégorie dans la phrase, la référence au survol, le bouton qui la pose)
-        avis_html = "".join(avis(f"charge en tête de {C.nb(CH.q_tete(cas['charges']))}{C.NBSP}kN non prise : {x.partition(' : ')[2]}", _poser_Q(cas))
-                            if x == CH.Q_NON_PRISE else avis(x) for x in res["a_verifier"])
+        avis_html += "".join(_avis_du_moteur(x, res, cas) for x in res["a_verifier"])
     resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
     # le plus léger qui tient, par rôle : il ne se cherche que si une pièce ne tient pas (la rubrique Profilés le propose)
     opt = _optimaux(cas) if avec_optimaux and not refus and any((e["taux"] or 0) > 1 for e in res.get("elements", []) if e["cle"] in ET.ROLES) else {}
@@ -974,22 +1004,28 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         row = ligne_piece(e, blocs, cal, bool(g and e["cle"] == g["cle"]), _qui_tiendrait(e, opt))
         groupes[0 if e["cle"] in ET.ROLES else 1].append((e, cal, row))
     hyps = _hypotheses(res) if stat != ET.REFUS else []
-    html_blocs, volets = "", ""
+    html_blocs, volets, ranges = "", "", set()
     for i, titre in enumerate(BLOCS):
         refusees = _refusees(res, cas["fixation"]) if i == 1 else []
         if not groupes[i] and not refusees:
             continue
-        html_blocs += groupe_pieces(i, titre, "".join(r for _, _, r in groupes[i]), "".join(r for r, _ in refusees))
-        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps, [li for _, li in refusees])
+        # une pièce refusée garde SA place dans le tableau (le tri est stable : toute autre pièce reste où elle est)
+        lignes = [(e["cle"], r) for e, _, r in groupes[i]] + [x for ls, _, _ in refusees for x in ls]
+        if refusees:
+            lignes.sort(key=lambda x: ORDRE_FIXATION.index(x[0]) if x[0] in ORDRE_FIXATION else len(ORDRE_FIXATION))
+        html_blocs += groupe_pieces(i, titre, "".join(r for _, r in lignes))
+        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps, [li for _, li, _ in refusees])
+        ranges.update(*(m for _, _, m in refusees))
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
     # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas ; ce qui
     # reste à vérifier est déjà dit sous le verdict
-    msgs = [m for m in (res.get("messages", [])[1:] if refus else res.get("messages", [])) if not m.startswith(ET.A_VERIFIER)]
+    # ; le détail d'une pièce refusée est rangé avec son motif, dans « tout le calcul » (``_refusees``)
+    msgs = [m for m in tous if not m.startswith(ET.A_VERIFIER) and m not in motifs and m not in ranges]
     messages = "".join(C.message(_efforts_lies(C.symb_math(msg)), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)
     pied = C.infos(("Masse de l'acier", f'{C.fr(res.get("masse") or 0, 0)}{C.NBSP}kg', "Indicative")) if not refus and res.get("masse") else ""
     nom = C.esc(cas.get("nom") or f"G{etat['actif'] + 1}")
-    tete = (f'<div class="gc-tete"><div class="l"><b>{nom}</b>{C.verdict_mot(niv)}</div>'
+    tete = (f'<div class="gc-tete"><div class="l"><b>{nom}</b>{C.verdict_mot(niv, None if refus else C.pct(g["taux"]))}</div>'
             f'<span title="{C.esc((res.get("geometrie") or {}).get("phrase", ""))}">{_phrase_courte(res)}</span></div>')
     html_res = (f'<div class="pbody gcr">{tete}{avis_html}<div class="gc-tab">{html_blocs}</div>{messages}{pied}</div>')
     # les fenêtres de calcul des pièces (celles des blocs, « tout le calcul », sont déjà faites)

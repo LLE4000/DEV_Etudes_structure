@@ -15,6 +15,7 @@
 .gc-avis > i svg.i { width: 15px; height: 15px; }
 .gc-avis > span { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
 .gc-avis > .btn { flex: none; }
+.gc-avis > span.aide { cursor: help; }                    /* sa raison s'ouvre d'un appui (la bulle d'aide du site) */
 .gc-avis.grave { color: var(--nok); background: color-mix(in srgb, var(--nok) 7%, var(--panel)); }
 .gc-avis.grave > i { color: var(--nok); }
 /* un groupe : son titre discret, ses lignes */
@@ -89,7 +90,7 @@ button.gc-pk:hover { border-color: var(--line-strong); }
 /* deux compositions dans un seul <svg> : la large (PC, tablette), l'étroite (téléphone) — celle qui convient à la FEUILLE */
 .sheet .draw:has(> svg.gcd) { container-type: inline-size; }
 /* la feuille est du PAPIER (--paper) : blanche dans les deux thèmes. Le dessin y garde donc les couleurs CLAIRES de la charte —
-   les huit premières ci-dessous sont celles de css/charte.css (:root) — et ses propres gris. */
+   les huit premières ci-dessous sont celles de css/charte.css (:root), tests/test_api_web.py les y lie — et ses propres gris. */
 .sheet .draw > svg.gcd { --ink-2: #4A5568; --ink-3: #8B95A7; --ink-4: #B7BFCB; --accent: #2B4BCF; --accent-soft: #EEF1FE; --accent-line: #CDD6FD; --nok: #DC2626;
   --on-accent: #FFFFFF; --gcd-acier: #2F3A4C; --gcd-acier2: #5C6A80; --gcd-beton: #EEF0F3; --gcd-trait: #C3CAD6; --gcd-fond: #FFFFFF; --gcd-charge: #B5472A;
   display: block; width: 100% !important; height: 100% !important; max-width: 900px; max-height: calc(900px * var(--gcd-hl, .5)); aspect-ratio: var(--gcd-rl);
@@ -170,12 +171,14 @@ svg.gcd text.gcd-u { fill: var(--ink-4); font-weight: 500; }
 
 /* ------------------------------------------------------------ tablette, téléphone : au doigt */
 @media (min-width: 701px) and (max-width: 1199px) {
+  .gc-avis > .btn, .gc-sugg > .btn { height: 44px; }      /* « Poser », « Épaissir », « Appliquer » : une cible de doigt */
   .gc-tu { min-height: 74px; }
   .gc-tuiles.usages .gc-tu { min-height: 48px; }
   .gc-plus > summary { min-height: 44px; }
   .el.gcl { padding-top: 11px; padding-bottom: 12px; }
 }
 @media (max-width: 700px) {
+  .gc-avis > .btn, .gc-sugg > .btn { height: 44px; font-size: 13px; }
   .gcr { --gc-c1: 124px; --gc-c3: 56px; }
   .gc-tete .l > b { font-size: 18px; }
   .gc-tete > span, .el.gcl .k, .el.gcl .c { font-size: 13px; }

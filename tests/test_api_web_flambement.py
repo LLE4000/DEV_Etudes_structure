@@ -55,8 +55,11 @@ res = r0["resultat"]
 chk("l'avertissement « nouveau calcul, à valider par le bureau » est EN TÊTE du résultat",
     res.index("Nouveau calcul") < res.index('class="verdict"') and "à valider par le bureau" in res)
 chk("… et dans la fenêtre de calcul", "à valider par le bureau" in r0["volets"])
-chk("le verdict porte le taux du moteur, arrondi sans quitter sa bande (C.pct)", f'{C.pc(C.pct(m0["taux_max"]))}' in texte(res.split('class="et-blocs"')[0])
-    and C.pct(m0["taux_max"]) == 63)
+# (25/12/2026 — le contrôle SUIT : le verdict est un MOT, « Conforme » ; le taux du moteur est dans son infobulle — plus de pourcentage en grand —
+#  et se LIT dans le bloc des vérifications, « Conforme · 63 % »)
+chk("le verdict porte l'état du moteur en un mot, et son taux — arrondi sans quitter sa bande (C.pct) — au survol ; le taux se lit dans le bloc des vérifications",
+    re.search(r'<span class="vd p" title="63\u00a0%"><i>.*?</i>Conforme</span>', res.split('class="et-blocs"')[0], re.S) is not None
+    and 'class="chip xl' not in res and f'{C.pc(C.pct(m0["taux_max"]))}{C.NBSP}%' in res.split('class="et-blocs"')[1] and C.pct(m0["taux_max"]) == 63)
 chk("le verdict nomme la vérification gouvernante et sa comparaison N_Ed ≤ N_b,z,Rd = 794,0 kN",
     "Flambement autour de z-z" in res and "794,0" in texte(res.split('class="et-blocs"')[0]))
 for v in m0["verifications"]:
