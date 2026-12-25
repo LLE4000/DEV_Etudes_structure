@@ -163,6 +163,44 @@ const bandeauDit = (be) => be.vu && be.recharger && /n'a pas pu démarrer/.test(
 // <details class="et-volet hyps" data-volet="hypotheses">). Ce que l'ŒIL voit du volet, mesuré — jamais ce que le DOM garde :
 // replié, ses phrases n'ont aucune boîte ; ouvert, chacune se voit et tient dans la colonne du résultat. null : le module n'a
 // pas de volet. « retrait » : l'écart, en px, entre le titre du volet et le nom de l'élément en tête du résultat (la colonne).
+// (25/12/2026, charte E28) Un BLOC est une carte arrondie, en retrait de la colonne : collée sous un filet ou sous un bandeau qui vont
+// d'un bord à l'autre (la tête qui porte le mot du verdict, un avis, un message, le cadre de ce qui gouverne), elle se lit comme un
+// défaut d'alignement. Ce que l'ŒIL voit : l'élément visible qui précède la pile des blocs, s'il porte un filet bas ou un fond, et
+// l'écart, en px, jusqu'au premier bloc visible. null : le résultat n'a pas de pile de blocs, ou rien de visible ne la précède.
+async function jonctionBlocs(pg) {
+  return pg.evaluate(() => {
+    const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0;
+    const pile = [...document.querySelectorAll('#resultat .et-blocs')].find(vu);
+    const bloc = pile && [...pile.children].find(vu);
+    let avant = pile && pile.previousElementSibling;
+    while (avant && !vu(avant)) avant = avant.previousElementSibling;
+    if (!bloc || !avant) return null;
+    // le filet ou le fond que l'œil voit au bas de ce qui précède : le sien, ou celui d'un de ses descendants qui finit au même bord (un
+    // message dans une enveloppe sans style — le bandeau « Nouveau calcul » du flambement)
+    const bas = avant.getBoundingClientRect().bottom;
+    const bords = [avant, ...avant.querySelectorAll('*')].filter((e) => vu(e) && Math.abs(e.getBoundingClientRect().bottom - bas) < 0.75).map((e) => getComputedStyle(e));
+    return { avant: avant.className, trait: bords.some((c) => parseFloat(c.borderBottomWidth) > 0 && c.borderBottomStyle !== 'none'),
+      fond: bords.some((c) => !/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(c.backgroundColor)),
+      ecart: Math.round((bloc.getBoundingClientRect().top - bas) * 10) / 10 };
+  });
+}
+// (… et la mesure ne se tait pas : sur les écrans où la tête porte le mot et son filet, ou un cadre, elle doit VOIR ce filet — un
+//  sélecteur qui ne trouve plus rien ne rend pas le contrôle vert)
+const JONCTION_VUE = ['bois', 'corniere', 'flambement', 'plancher', 'assemblages', 'fondation_grue', 'age', 'sol', 'taux'];
+const jonctionTient = (j, cle) => (j ? !(j.trait || j.fond) || j.ecart >= 8 : true) && (!JONCTION_VUE.includes(cle) || (!!j && (j.trait || j.fond)));
+// (25/12/2026, charte E26) La ligne qui GOUVERNE se lit EN ENTIER : ce qu'elle compare, son lieu, sa combinaison ne sont écrits que là.
+// Ce que l'œil voit de chaque ligne sous le filet bleu : son texte coupé (la boîte plus étroite que son contenu) ou non. null : aucune.
+async function gouverneEntiere(pg) {
+  return pg.evaluate(() => {
+    const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0;
+    const ls = [...document.querySelectorAll('#resultat .el.vc.gov')].filter(vu).map((li) => li.querySelector('.l2 .cmp')).filter(vu);
+    return ls.length ? ls.map((c) => ({ texte: c.textContent.replace(/\s+/g, ' ').trim().slice(0, 90), coupe: c.scrollWidth > c.clientWidth + 1 })) : null;
+  });
+}
+const GOUVERNE_VUE = ['bois', 'corniere', 'flambement', 'plancher', 'assemblages'];
+const gouverneTient = (g, cle) => (g ? g.every((x) => !x.coupe) : !GOUVERNE_VUE.includes(cle));
+const DIT_GOUVERNE = 'la ligne qui gouverne se lit en entier (ce qu\'elle compare, son lieu, sa combinaison : rien n\'est coupé)';
+const DIT_JONCTION = 'le premier bloc des résultats ne colle pas au filet ou au bandeau qui le précède (8 px au moins, le retrait d\'une carte)';
 const SOMMAIRE_HYPOTHESES = '#resultat details.et-volet.hyps > summary';
 async function repliHypotheses(pg) {
   return pg.evaluate(() => {
@@ -1018,6 +1056,10 @@ const principal = async () => {
       const cadrePied = await p.evaluate(() => { const r = document.getElementById('resultat');
         return { n: r.querySelectorAll('.pfoot, .legend').length, dit: /Module à vérifier/.test(r.textContent), couleurs: /<\s?95\s?%/.test(r.textContent) && /95\s?[–-]\s?100\s?%/.test(r.textContent) }; });
       verif(`${cle} : plus de cadre au pied du résultat — ni nom du module, ni code couleur, ni « Module à vérifier »`, cadrePied.n === 0 && !cadrePied.dit && !cadrePied.couleurs, JSON.stringify(cadrePied));
+      const jonc = await jonctionBlocs(p);
+      verif(`${cle} : ${DIT_JONCTION}`, jonctionTient(jonc, cle), JSON.stringify(jonc));
+      const gvE = await gouverneEntiere(p);
+      if (gvE || GOUVERNE_VUE.includes(cle)) verif(`${cle} : ${DIT_GOUVERNE}`, gouverneTient(gvE, cle), JSON.stringify(gvE));
       // (25/12/2026, charte E27) les hypothèses et les limites : UNE ligne repliée au pied du résultat (le bois, la cornière, la
       // maturité, le taux d'armature, le sol). Un clic l'ouvre ; ouvert, il le reste d'un calcul à l'autre et au rechargement
       // (la session) — contrôlé plus bas, après la saisie et après le rechargement —, puis un second clic le replie.
@@ -1532,6 +1574,12 @@ const principal = async () => {
           verif(`${cle} · téléphone · ${onglet} : rien ne déborde, aucun nom coupé`, !m.deborde && !m.coupes.length && !m.xl.length, JSON.stringify(m));
           verif(`${cle} · téléphone · ${onglet} : aucun pourcentage en grand (16 px au plus)`, !m.pct.length, m.pct.join(' | '));
           await t.screenshot({ path: path.join(OUT, `site_${cle}_tel_${onglet}.png`) });
+          if (onglet === 'resultat') {
+            const joncT = await jonctionBlocs(t);
+            verif(`${cle} · téléphone · ${onglet} : ${DIT_JONCTION}`, jonctionTient(joncT, cle), JSON.stringify(joncT));
+            const gvT = await gouverneEntiere(t);
+            if (gvT || GOUVERNE_VUE.includes(cle)) verif(`${cle} · téléphone · ${onglet} : ${DIT_GOUVERNE}`, gouverneTient(gvT, cle), JSON.stringify(gvT));
+          }
           // (25/12/2026, charte E27) les hypothèses et les limites, au doigt : UNE ligne repliée de 44 px au pied du résultat ; un
           // appui l'ouvre (chaque phrase se voit, dans la colonne), un second la replie
           let voletT = onglet === 'resultat' ? await repliHypotheses(t) : null;
@@ -1724,6 +1772,26 @@ const principal = async () => {
             return out;
           });
           if (xl) verif(`${cle} · ${fmt} : une comparaison longue ne comprime ni la pastille du verdict, ni le taux de ce qui gouverne`, xl.texte <= xl.boite + 0.5, JSON.stringify(xl));
+          // (25/12/2026, lot 3 — le harnais SUIT : là où ce qui gouverne ne se redit plus sous la tête, c'est la LIGNE du tableau, sous le
+          //  filet bleu, qui porte le taux écrit — une comparaison longue ne doit pas le comprimer ni le pousser hors de sa ligne ; le
+          //  contrôle ci-dessus se tait sur ces écrans, celui-ci le remplace)
+          const xg = await g.evaluate(() => {
+            const li = [...document.querySelectorAll('#resultat .el.vc.gov')].find((x) => x.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+            const cmp = li && li.querySelector('.cmp'), c = li && li.querySelector('.l1 .pct');
+            if (!cmp || !c) return null;
+            const ajout = document.createTextNode(' · σ⊥ = 218,5 N/mm² ≤ 0,9·fu/γM2 = 259,2 N/mm² (pleine pénétration, métal de base)');
+            cmp.appendChild(ajout);
+            const r = document.createRange(); r.selectNodeContents(c);
+            const rl = li.getBoundingClientRect(), rc = c.getBoundingClientRect();
+            const out = { texte: Math.round(r.getBoundingClientRect().width * 10) / 10, boite: Math.round(rc.width * 10) / 10, dedans: rc.left >= rl.left - 0.5 && rc.right <= rl.right + 0.5 };
+            ajout.remove();
+            return out;
+          });
+          if (xg) verif(`${cle} · ${fmt} : une comparaison longue ne comprime pas le taux de la ligne qui gouverne, qui reste dans sa ligne`, xg.texte <= xg.boite + 0.5 && xg.dedans, JSON.stringify(xg));
+          const joncG = await jonctionBlocs(g);
+          verif(`${cle} · ${fmt} : ${DIT_JONCTION}`, jonctionTient(joncG, cle), JSON.stringify(joncG));
+          const gvG = await gouverneEntiere(g);
+          if (gvG || GOUVERNE_VUE.includes(cle)) verif(`${cle} · ${fmt} : ${DIT_GOUVERNE}`, gouverneTient(gvG, cle), JSON.stringify(gvG));
           // (25/12/2026, charte E27) les hypothèses et les limites : UNE ligne repliée au pied du résultat — 44 px sous 1 200 px de
           // large (les tablettes), 36 px au-delà (le petit portable) ; elle s'ouvre, chaque phrase tient dans la colonne, et se replie
           let voletG = await repliHypotheses(g);
@@ -4341,7 +4409,10 @@ const principal = async () => {
     // (25/12/2026 — le harnais SUIT le verdict en un MOT) le taux de tête se lit au SURVOL du mot (son title : « 84 % »)
     // (… et le mot est dans la TÊTE des résultats, à droite du nom : .et-rp.mot .vd)
     const taux = () => g.evaluate(() => { const x = document.querySelector('#resultat .et-rp.mot .vd'); return x && x.title ? parseFloat(x.title.replace(/[^\d,]/g, '').replace(',', '.')) : null; });
-    const gouv = () => g.evaluate(() => (document.querySelector('#resultat .verdict .gov b') || {}).textContent || '');
+    // (25/12/2026, lot 3 — le harnais SUIT : ce qui gouverne ne se redit plus dans un cadre sous la tête ; c'est UNE ligne du bloc
+    //  « Sections », sous le filet bleu — son nom, et plus aucun cadre « verdict gv »)
+    const gouv = () => g.evaluate(() => { const l = [...document.querySelectorAll('#resultat .el.vc.gov')].filter((x) => x.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      return l.length === 1 && !document.querySelector('#resultat .verdict.gv') ? l[0].querySelector('.l1 b').textContent : ''; });
     const blocsVus = () => g.$$eval('#resultat .et-bloc[data-theme]', (bs) => bs.filter((x) => !x.hidden && x.checkVisibility()).map((x) => x.querySelector('.et-bloc-h .n').textContent));
     // la position à l'écran d'une pièce de la coupe (le centre et la taille de sa boîte), null si elle n'y est pas
     const piece = (sel) => g.evaluate((sel) => {
@@ -5719,10 +5790,17 @@ const principal = async () => {
           //  s'ouvre sur le bloc « À corriger » : ses défauts, leurs retouches, la solution vérifiée)
           const bl = document.querySelector('#resultat .et-bloc[data-theme="0"]'), co = document.querySelector('#resultat .et-bloc.asm-corr');
           const hd = bl && bl.querySelector('.et-bloc-h'), res = document.getElementById('resultat').getBoundingClientRect();
-          const st = [document.querySelector('#statut .status'), document.getElementById('chip-m')].find(vu);
+          const stE = document.querySelector('#statut .status');
+          const st = [stE, document.getElementById('chip-m')].find(vu);
+          // (25/12/2026, lot 3 — le harnais SUIT : le MOT du verdict est dans la tête des résultats, son taux au survol ; la bande du bloc
+          //  « Vérifications » ne redit ni l'un ni l'autre. ``dit`` : ce que l'écran dit du verdict, « mot · taux », comme la bande l'écrivait)
+          const vd = document.querySelector('#resultat .et-rp.mot .vd');
           const dans = (e) => { const r = e.getBoundingClientRect(); return vu(e) && r.left >= res.left - 0.5 && r.right <= res.right + 0.5 && r.width > 20; };
           const bouton = (b) => ({ t: net(b.textContent), chemin: b.dataset.chemin || '', valeur: b.dataset.valeur || '', h: Math.round(b.getBoundingClientRect().height), dedans: dans(b) });
           return { gros: [...document.querySelectorAll('#resultat .chip.xl, #resultat .verdict .chip')].some(vu),
+            mot: vd ? { texte: net(vd.textContent), taux: net(vd.title), vu: vu(vd), niveau: niv(vd), fond: getComputedStyle(vd).backgroundColor } : null,
+            dit: vd ? `${net(vd.textContent)} · ${net(vd.title)}` : '', statut: vu(stE) ? net(stE.textContent) : '',
+            govs: [...document.querySelectorAll('#resultat .et-bloc[data-theme="0"] .el.vc.gov')].filter(vu).length,
             entete: st ? { texte: net(st.textContent), niveau: niv(st), fond: getComputedStyle(st).backgroundColor } : null,
             bloc: vu(bl) ? { etat: net((bl.querySelector('.et-bloc-t .e') || {}).textContent), orange: bl.classList.contains('warn'), vert: bl.classList.contains('ok'),
               rouge: bl.classList.contains('nok'), fond: hd ? getComputedStyle(hd).backgroundColor : null } : null,
@@ -5736,6 +5814,12 @@ const principal = async () => {
             msgs: [...document.querySelectorAll('#resultat .msg')].filter(vu).map((x) => net(x.textContent)),
             texte: net((document.querySelector('#resultat') || {}).textContent), vrf: sonde('--vrf'), vrfFond: sonde('--vrf-fond') };
         }, VIS_A);
+        // ``nu`` : la bande du bloc est muette ET le mot se lit — dans la tête, ou, au téléphone, dans la barre du haut qui le dit déjà
+        r.nu = !!r.bloc && r.bloc.etat === '' && !!r.mot && (r.mot.vu || (!!r.entete && r.entete.texte === r.mot.texte));
+        // ``pastille`` : ce qui dit à l'œil le MOT de l'assemblage ouvert — au téléphone la pastille de la barre du haut ; au PC et à la tablette
+        // le mot de la TÊTE (25/12/2026, lot 3 — le harnais SUIT : l'en-tête des résultats ne redit plus le mot d'un assemblage seul, ``statut``
+        // y reste vide ; dès deux assemblages il dit celui de la NOTE)
+        r.pastille = r.entete || (r.mot && r.mot.vu ? r.mot : null);
         await onglet('donnees');
         return r;
       };
@@ -5750,12 +5834,12 @@ const principal = async () => {
         await champA('#donnees input[data-chemin="v/Mx_Ed"]', '55');
         const a1 = await lireA();
         // (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — c'est UN message « À vérifier — … »)
-        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, Mx = 55 kNm — « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 60 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
+        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, Mx = 55 kNm — « À VÉRIFIER », en ORANGE — la pastille de l'en-tête, le mot de la tête (60 % au survol) et la bande du bloc, orange, qui ne les redit pas ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
           !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3$/.test(x)).length === 1
-          // (25/12/2026 — le harnais SUIT : au téléphone, la pastille de l'en-tête dit le MOT dans les couleurs DOUCES du verdict —
-          //  le fond de la bande du bloc, --vrf-fond — ; au PC et à la tablette, le statut reste plein, --vrf)
-          && !!a1.entete && a1.entete.niveau === 'v' && a1.entete.texte === 'À vérifier' && a1.entete.fond === (tel ? a1.vrfFond : a1.vrf)
-          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 60 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
+          // (25/12/2026 — le harnais SUIT : le MOT se lit dans les couleurs DOUCES du verdict — le fond de la bande du bloc, --vrf-fond — :
+          //  au téléphone sur la pastille de la barre du haut ; au PC et à la tablette sur le mot de la tête, l'en-tête des résultats restant muet)
+          && !!a1.pastille && a1.pastille.niveau === 'v' && a1.pastille.texte === 'À vérifier' && a1.pastille.fond === a1.vrfFond && (tel || a1.statut === '')
+          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 60 %$/.test(a1.dit) && a1.nu && a1.bloc.fond === a1.vrfFond && !a1.corriger
           && (a1.texte.match(/105,1 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_pied_a_verifier_${fmt}.png`) });
@@ -5764,16 +5848,20 @@ const principal = async () => {
         await champA('#donnees input[data-chemin="v/Mx_Ed"]', '50');
         await champA('#donnees input[data-chemin="v/N_Ed"]', '1770');
         const a2 = await lireA();
-        verif(`assemblages · pied de poteau · ${fmt} : en calcul manuel, N_Ed = 1 770 kN — « À VÉRIFIER », en orange (« À vérifier · 100 % ») ; la raison dans un message (« À vérifier — appui fjd à 107,4 %, hors calcul manuel »)`,
-          !a2.gros && a2.msgs.some((x) => /^À vérifier — appui fjd à 107,4 %, hors calcul manuel$/.test(x)) && !!a2.entete && a2.entete.niveau === 'v'
-          && !!a2.bloc && a2.bloc.orange && /^À vérifier · 100 %$/.test(a2.bloc.etat), court(a2));
+        verif(`assemblages · pied de poteau · ${fmt} : en calcul manuel, N_Ed = 1 770 kN — « À VÉRIFIER », en orange (le mot en tête, 100 % au survol) ; la raison dans un message (« À vérifier — appui fjd à 107,4 %, hors calcul manuel »)`,
+          !a2.gros && a2.msgs.some((x) => /^À vérifier — appui fjd à 107,4 %, hors calcul manuel$/.test(x)) && !!a2.pastille && a2.pastille.niveau === 'v'
+          && !!a2.bloc && a2.bloc.orange && /^À vérifier · 100 %$/.test(a2.dit) && a2.nu, court(a2));
         // ---- le plat d'âme : l'avis de ductilité de la note neuve ; au PC, le prédimensionnement à 30 kN
         await neuveA(`Plat d'âme lot B · ${fmt}`);
         await menuA('#donnees select[data-chemin="type"]', 'plat_ame');
         const a3 = await lireA();
-        verif(`assemblages · plat d'âme · ${fmt} : la note neuve dit l'avis de ductilité, visible — « Ductilité non assurée (recommandation) — tp = 10 mm > 0,42·d = 8,4 mm (plat S355) ; tw = 8,5 mm > 8,4 mm (poutre S355) ; … (étude SCI, …) » ; le bloc reste vert (« Conforme · … % »), sans gros taux en tête`,
+        verif(`assemblages · plat d'âme · ${fmt} : la note neuve dit l'avis de ductilité, visible — « Ductilité non assurée (recommandation) — tp = 10 mm > 0,42·d = 8,4 mm (plat S355) ; tw = 8,5 mm > 8,4 mm (poutre S355) ; … (étude SCI, …) » ; le bloc reste vert, la tête dit « Conforme », sans gros taux en tête`,
           a3.msgs.some((x) => /^Ductilité non assurée \(recommandation\) — tp = 10 mm > 0,42·d = 8,4 mm \(plat S355\) ; tw = 8,5 mm > 8,4 mm \(poutre S355\) ; .*\(étude SCI, New Steel Construction, mai 2018\)$/.test(x))
-          && !a3.gros && !!a3.bloc && a3.bloc.vert && /^Conforme · \d+ %$/.test(a3.bloc.etat) && !a3.corriger && a3.predim, court(a3));
+          && !a3.gros && !!a3.bloc && a3.bloc.vert && /^Conforme · \d+ %$/.test(a3.dit) && a3.nu && !a3.corriger && a3.predim, court(a3));
+        // (25/12/2026, lot 3, charte E26 — « ça ne sert à rien de l'afficher alors qu'en dessous on le voit ») une information se lit UNE fois
+        verif(`assemblages · plat d'âme · ${fmt} : une information se lit UNE fois — la tête dit le MOT du verdict (au téléphone, la barre du haut : le mot de la tête ne s'y redit pas), ni l'en-tête des résultats ni la bande du bloc « Vérifications » ne le redisent, UNE ligne sous le filet bleu porte le taux écrit`,
+          a3.nu && a3.bloc.etat === '' && a3.govs === 1 && !!a3.mot && /^\d+ %$/.test(a3.mot.taux)
+          && (tel ? !a3.mot.vu && !!a3.entete && a3.entete.texte === a3.mot.texte : a3.mot.vu && a3.statut === ''), court(a3));
         // ---- (25/11/2026) la revue de l'écran. « Proposer » : le sélecteur des solutions, tel que l'œil le voit
         const solutionsA = async () => {
           await onglet('resultat');
@@ -5829,7 +5917,7 @@ const principal = async () => {
         //  désormais TOUS les diamètres qui conviennent — le M12 aussi, hors de l'ancienne plage M16–M30)
         const k5 = a5.corriger || { sols: [], defauts: [] };
         verif(`assemblages · doubles cornières · ${fmt} : à V_Ed = 200 kN l'assemblage saisi est « Non conforme » (128 %), sans gros taux en tête ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : la solution conseillée ★ « 4×2 M16 · L150×90×10 » (89 %) puis « avec vos M20 » « 3×2 M20 · L150×150×12 » (100 %), chacune avec « Appliquer » (qui garde le nom de clé)${tel || fmt === 'tab1024' ? ' (44 px au doigt)' : ''}, dans la colonne ; « Autres solutions (1) »`,
-          !a5.gros && !!a5.bloc && a5.bloc.rouge && /^Non conforme · 128\s?%$/.test(a5.bloc.etat) && !!a5.corriger && k5.avant && k5.etat === 'résistance insuffisante' && !k5.defauts.length && !a5.predim
+          !a5.gros && !!a5.bloc && a5.bloc.rouge && /^Non conforme · 128\s?%$/.test(a5.dit) && a5.nu && !!a5.corriger && k5.avant && k5.etat === 'résistance insuffisante' && !k5.defauts.length && !a5.predim
           // (lot DH, étape 4, P8 — K4.7, le harnais SUIT) le nom s'écrit « L150×90×10 » ; « Appliquer » garde le nom de clé
           && k5.sols.length === 2 && k5.sols[0].mot === 'conseillée' && k5.sols[0].etoile && k5.sols[0].nom === '4×2 M16 · L150×90×10' && /^89\s?%$/.test(k5.sols[0].taux)
           && k5.sols[1].mot === 'avec vos M20' && !k5.sols[1].etoile && k5.sols[1].nom === '3×2 M20 · L150×150×12' && /^100\s?%$/.test(k5.sols[1].taux)
@@ -5856,7 +5944,7 @@ const principal = async () => {
           const seg = (k) => { const e = document.querySelector(`#donnees button.on[data-chemin="v/${k}"]`); return e ? e.dataset.valeur : null; };
           return { V: v('V_Ed'), n1S: v('n1S_u'), n2S: seg('n2S_u'), n2P: seg('n2P_u'), d_nt: v('d_nt'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
         verif(`assemblages · doubles cornières · ${fmt} : « Appliquer » recopie la solution conseillée — « Conforme », 89 %, le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu sous les vérifications ; quatre rangées sur deux files (groupe S), des M16 et des L150×90×10 ; l'effort (200 kN), le grugeage et le niveau n'ont pas bougé`,
-          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.bloc.etat) && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150×90×10/.test(a6.texte)
+          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.dit) && a6.nu && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150×90×10/.test(a6.texte)
           && apres.V === '200' && apres.n1S === '4' && apres.n2S === '2' && apres.n2P === '1' && apres.d_nt === '50' && apres.z_C === '50' && !apres.ouvert, JSON.stringify({ bloc: a6.bloc, apres }));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_solution_recopiee_${fmt}.png`) });
@@ -5894,7 +5982,7 @@ const principal = async () => {
           const a7 = await lireA();
           verif(`assemblages · plat d'âme ${quoi} · ${fmt} : à V_Ed = 30 kN, la solution conseillée est « ${attendu} » (un M20 : 8 mm ≤ 0,42·d = 8,4 mm ; un plat de 0,6·h) — recopiée, « Conforme », sans l'avis de ductilité ni celui de la hauteur du plat`,
             s2.rows.length >= 3 && s2.rows[0].nom === attendu && s2.rows[0].etoile && s2.rows.every((x) => x.entier && x.dedans) && s2.boite
-            && !!a7.bloc && /^Conforme · /.test(a7.bloc.etat) && !a7.msgs.some((x) => /Ductilité non assurée|hp < 0,6/.test(x)), JSON.stringify({ rows: s2.rows.map((x) => [x.nom, x.taux]), bloc: a7.bloc, msgs: a7.msgs }).slice(0, 600));
+            && !!a7.bloc && /^Conforme · /.test(a7.dit) && a7.nu && !a7.msgs.some((x) => /Ductilité non assurée|hp < 0,6/.test(x)), JSON.stringify({ rows: s2.rows.map((x) => [x.nom, x.taux]), bloc: a7.bloc, msgs: a7.msgs }).slice(0, 600));
         }
         // ---- sans solution : la platine d'about à 400 kN — ce sont les PROFILÉS (le grugeage de la poutre portée)
         await neuveA(`Platine sans solution · ${fmt}`);
@@ -5909,7 +5997,7 @@ const principal = async () => {
         verif(`assemblages · platine d'about · ${fmt} : à V_Ed = 400 kN, aucune disposition ne passe — le résultat s'ouvre sur « À corriger » qui le dit et dit quoi changer : « Aucune solution avec ces profilés. Au mieux, Poutre secondaire · grugeage – flexion + V reste à 224 % … Changer le profilé de la poutre secondaire …, ou réduire le grugeage. », puis « Profilés qui conviennent » ; aucun « Appliquer »`,
           !s3.gros && !!s3.corriger && k3.avant && !k3.sols.length && /^Aucune solution avec ces profilés\. Au mieux, Poutre secondaire · grugeage – flexion \+ V reste à 224\s?%/.test(k3.aucune)
           && /Changer le profilé de la poutre secondaire \(une âme plus épaisse, une poutre plus haute\), ou réduire le grugeage\.$/.test(k3.aucune) && k3.profils
-          && !!s3.bloc && /^Non conforme · 227\s?%$/.test(s3.bloc.etat), JSON.stringify({ bloc: s3.bloc, corriger: s3.corriger }).slice(0, 700));
+          && !!s3.bloc && /^Non conforme · 227\s?%$/.test(s3.dit) && s3.nu, JSON.stringify({ bloc: s3.bloc, corriger: s3.corriger }).slice(0, 700));
         // ---- la capture du propriétaire (26/11/2026) : HEA 320 sur HEA 400, 400 kN, M24, p1 = 65 — « les pinces, je suis pas bon : que
         //      ça me propose un truc qui serait correct »
         const doigtA = tel || fmt === 'tab1024';
@@ -5924,8 +6012,8 @@ const principal = async () => {
         // (27/11/2026, le harnais SUIT le lot de clôture : la règle du groupe de boulons du SCI P358 Check 8 — n·Fb,min dès que
         //  Fb,min ≤ 0,8·Fv,Rd — fait peser la pince e1 de 25 mm sur TOUT le groupe : 97 → 151 % ; le grugeage, à 131 %, ne
         //  gouverne plus)
-        verif(`assemblages · platine d'about · ${fmt} : la capture du propriétaire — plus de gros taux en tête (le bloc dit « Non conforme · 151 % » ; 131 % avant la règle du groupe de boulons du SCI) ; « À corriger · 2 défauts de géométrie » : la pince basse (« p1 65 → 60 mm », « hp 190 → 200 mm », « n1 3 → 2 ») et la platine trop étroite (« bp 150 → 155 mm », « p3 90 → 85 mm ») — chaque bouton dans la colonne${doigtA ? ', 44 px au doigt' : ''} ; les deux alertes ne sont pas redites dans les messages ; la ligne « Géométrie » dit ce qu'elle compare`,
-          !c1.gros && !!c1.bloc && /^Non conforme · 151\s?%$/.test(c1.bloc.etat) && !!c1.corriger && kc.avant && kc.etat === '2 défauts de géométrie'
+        verif(`assemblages · platine d'about · ${fmt} : la capture du propriétaire — plus de gros taux en tête (la tête dit « Non conforme », 151 % au survol ; 131 % avant la règle du groupe de boulons du SCI) ; « À corriger · 2 défauts de géométrie » : la pince basse (« p1 65 → 60 mm », « hp 190 → 200 mm », « n1 3 → 2 ») et la platine trop étroite (« bp 150 → 155 mm », « p3 90 → 85 mm ») — chaque bouton dans la colonne${doigtA ? ', 44 px au doigt' : ''} ; les deux alertes ne sont pas redites dans les messages ; la ligne « Géométrie » dit ce qu'elle compare`,
+          !c1.gros && !!c1.bloc && /^Non conforme · 151\s?%$/.test(c1.dit) && c1.nu && !!c1.corriger && kc.avant && kc.etat === '2 défauts de géométrie'
           && JSON.stringify(kc.defauts.map((d) => d.titre)) === '["Impossible — pince basse du groupe de boulons","Impossible — platine trop étroite (pince e2)"]'
           && JSON.stringify(kc.defauts.map((d) => d.rets.map((r) => r.t))) === '[["p1 65 → 60 mm","hp 190 → 200 mm","n1 3 → 2"],["bp 150 → 155 mm","p3 90 → 85 mm"]]'
           && kc.defauts.every((d) => d.rets.every((r) => r.dedans && (!doigtA || r.h >= 44))) && !c1.msgs.some((x) => /platine trop étroite|pince basse/.test(x))
@@ -5978,8 +6066,8 @@ const principal = async () => {
         const c3 = await lireA();
         const ap3 = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
           return { prof_S: v('prof_S'), prof_P: v('prof_P'), V: v('V_Ed'), d_nt: v('d_nt'), l_n: v('l_n'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
-        verif(`assemblages · platine d'about · ${fmt} : « HEB 320 » retenu : le profilé ET sa solution sont recopiés — « Conforme · 88 % », plus de bloc « À corriger » ; la poutre principale (HEA 400), l'effort (400 kN), le grugeage et le niveau n'ont pas bougé`,
-          !!c3.bloc && /^Conforme · 88\s?%$/.test(c3.bloc.etat) && !c3.corriger && c3.predim && ap3.prof_S === 'HEB 320' && ap3.prof_P === 'HEA 400' && ap3.V === '400'
+        verif(`assemblages · platine d'about · ${fmt} : « HEB 320 » retenu : le profilé ET sa solution sont recopiés — « Conforme » (88 % au survol), plus de bloc « À corriger » ; la poutre principale (HEA 400), l'effort (400 kN), le grugeage et le niveau n'ont pas bougé`,
+          !!c3.bloc && /^Conforme · 88\s?%$/.test(c3.dit) && c3.nu && !c3.corriger && c3.predim && ap3.prof_S === 'HEB 320' && ap3.prof_P === 'HEA 400' && ap3.V === '400'
           && ap3.d_nt === '50' && ap3.l_n === '150' && ap3.z_C === '50' && !ap3.ouvert, JSON.stringify({ bloc: c3.bloc, ap3 }));
         // ---- (26/11/2026) le DESSIN SE MANIPULE — « avant, je cliquais sur le dessin et je pouvais tout choisir […] réactive ça »
         //      Un vrai toucher à la tablette et au téléphone, un clic à la souris au PC ; on lit ce que l'œil voit.
@@ -6160,10 +6248,10 @@ const principal = async () => {
           && JSON.stringify(j0.rubriques) === JSON.stringify(['as:Assemblage', 'pt:Poutres', 'cj:Couvre-joints de semelle', "ea:Éclisses d'âme", 'bo:Boulons', 'ef:Efforts ELU', 'op:Options'])
           && j0.cartes === 2 && j0.ajouter && j0.choix, JSON.stringify(j0));
         const lignesJ = ['Boulons de semelle', 'Couvre-joints', 'Semelles', "Boulons d'âme", "Éclisses d'âme", 'Âme', 'ELU 1 · gravitaire', 'ELU 2 · soulèvement', 'Résistance du joint', 'Géométrie'];
-        // (l'en-tête : le statut « Conforme » au PC et à la tablette ; au téléphone, la pastille, verte, dit le même MOT depuis le
-        //  25/12/2026 — le harnais SUIT, charte E16 : elle écrivait le taux, « 50 % »)
-        verif(`assemblages · éclisses · ${fmt} : la note neuve (le joint de la note du bureau : HEA 280, 28 M20) est « Conforme », en vert — « Conforme · 50 % », sans gros taux en tête ; le résultat porte une ligne par pièce, une par combinaison, la résistance du joint (partielle, 96,7 kN·m) et la géométrie ; le « Prédimensionnement » suit ; l'avis des boulons non précontraints est visible`,
-          !j1.gros && !!j1.entete && j1.entete.niveau === 'p' && /^Conforme$/.test(j1.entete.texte) && !!j1.bloc && /^Conforme · 50\s?%$/.test(j1.bloc.etat) && j1.bloc.vert && !j1.corriger && j1.predim
+        // (le mot « Conforme » : dans la tête au PC et à la tablette — 25/12/2026, lot 3, le harnais SUIT : l'en-tête des résultats ne le redit
+        //  plus — ; au téléphone, la pastille, verte, dit le même MOT depuis le 25/12/2026 — charte E16 : elle écrivait le taux, « 50 % »)
+        verif(`assemblages · éclisses · ${fmt} : la note neuve (le joint de la note du bureau : HEA 280, 28 M20) est « Conforme », en vert — 50 % au survol du mot —, sans gros taux en tête ; le résultat porte une ligne par pièce, une par combinaison, la résistance du joint (partielle, 96,7 kN·m) et la géométrie ; le « Prédimensionnement » suit ; l'avis des boulons non précontraints est visible`,
+          !j1.gros && !!j1.pastille && j1.pastille.niveau === 'p' && /^Conforme$/.test(j1.pastille.texte) && !!j1.bloc && /^Conforme · 50\s?%$/.test(j1.dit) && j1.nu && j1.bloc.vert && !j1.corriger && j1.predim
           && lignesJ.every((x) => j1.texte.includes(x)) && /96,7\s?kN·m/.test(j1.texte) && /partielle/.test(j1.texte)
           && j1.msgs.some((x) => x.startsWith('Boulons non précontraints : le joint peut glisser (avis)')), court(j1) + ' | ' + lignesJ.filter((x) => !j1.texte.includes(x)).join());
         // le dessin : ce que l'œil voit (sa boîte dans la toile), et ses cibles
@@ -6222,8 +6310,8 @@ const principal = async () => {
         const jk = await dessinA();
         const jl = await lireA();
         verif(`assemblages · éclisses · ${fmt} : « + » du groupe de boulons de semelle ajoute une rangée (${nJ0} → ${+nJ0 + 1}) ; un appui sur le couvre-joint mène à son champ — la rubrique « Couvre-joints de semelle » s'ouvre (elle seule), sa ligne s'éclaire${tel ? ' ; au téléphone, l\'onglet Données vient devant' : ''} ; le joint reste « Conforme »`,
-          +nJ0 === 2 && +nJ1 === 3 && jk.rubriques === 'cj' && jk.vise === 1 && (!tel || jk.onglet === 'donnees') && !jk.volets && !jk.saisie && !!jl.bloc && /^Conforme · 50\s?%$/.test(jl.bloc.etat),
-          JSON.stringify({ nJ0, nJ1, jk, bloc: jl.bloc }));
+          +nJ0 === 2 && +nJ1 === 3 && jk.rubriques === 'cj' && jk.vise === 1 && (!tel || jk.onglet === 'donnees') && !jk.volets && !jk.saisie && !!jl.bloc && /^Conforme · 50\s?%$/.test(jl.dit) && jl.nu,
+          JSON.stringify({ nJ0, nJ1, jk, bloc: jl.bloc, dit: jl.dit }));     // (25/12/2026, lot 3 — le harnais SUIT : le mot en tête, 50 % au survol, la bande muette)
         // les combinaisons : une carte de plus (« ELU 3 »), ses champs lisibles dans la colonne ; retirée, il en reste deux
         await boutonA('#donnees [data-chemin="v/combis/+"]');
         const cartesJ = () => pg.evaluate((VIS) => {
@@ -6256,7 +6344,7 @@ const principal = async () => {
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_a_corriger_${fmt}.png`) });
         await onglet('donnees');
         verif(`assemblages · éclisses · ${fmt} : à M = 120 kN·m le joint saisi est « Non conforme » (124 %) ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : « avec vos M20 » « 36 M20 · semelles 2 × 3 · âme 3 × 2 » (88 %), puis la conseillée ★ « 34 M24 · semelles 2 × 2 · âme 3 × 3 » (86 %), chacune avec « Appliquer »${doigtA ? ' (44 px au doigt)' : ''}, dans la colonne`,
-          !jp.gros && !!jp.bloc && jp.bloc.rouge && /^Non conforme · 124\s?%$/.test(jp.bloc.etat) && !!jp.corriger && kj.avant && kj.etat === 'résistance insuffisante' && !kj.defauts.length && !jp.predim
+          !jp.gros && !!jp.bloc && jp.bloc.rouge && /^Non conforme · 124\s?%$/.test(jp.dit) && jp.nu && !!jp.corriger && kj.avant && kj.etat === 'résistance insuffisante' && !kj.defauts.length && !jp.predim
           && kj.sols.length === 2 && kj.sols[0].mot === 'avec vos M20' && !kj.sols[0].etoile && kj.sols[0].nom === '36 M20 · semelles 2 × 3 · âme 3 × 2' && /^88\s?%$/.test(kj.sols[0].taux)
           && kj.sols[1].mot === 'conseillée' && kj.sols[1].etoile && kj.sols[1].nom === '34 M24 · semelles 2 × 2 · âme 3 × 3' && /^86\s?%$/.test(kj.sols[1].taux)
           && kj.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.valeur === x.nom && x.appliquer.dedans && (!doigtA || x.appliquer.h >= 44)),
@@ -6267,15 +6355,15 @@ const principal = async () => {
         const jq = await lireA();
         const apJ = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
           return { M: v('combis/0/M'), V: v('combis/0/V'), nr_s: v('nr_s'), prof_P: v('prof_P'), boulon: v('boulon_u'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
-        verif(`assemblages · éclisses · ${fmt} : « Appliquer » recopie la solution qui garde les M20 — « Conforme · 88 % », le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu ; trois rangées de semelle ; les efforts (M = 120, V = 88), le profilé (HEA 280) et les boulons (M20) n'ont pas bougé`,
-          !!jq.bloc && /^Conforme · 88\s?%$/.test(jq.bloc.etat) && jq.bloc.vert && !jq.corriger && jq.predim && apJ.M === '120' && apJ.V === '88' && apJ.nr_s === '3' && apJ.prof_P === 'HEA 280'
+        verif(`assemblages · éclisses · ${fmt} : « Appliquer » recopie la solution qui garde les M20 — « Conforme » (88 % au survol), le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu ; trois rangées de semelle ; les efforts (M = 120, V = 88), le profilé (HEA 280) et les boulons (M20) n'ont pas bougé`,
+          !!jq.bloc && /^Conforme · 88\s?%$/.test(jq.dit) && jq.nu && jq.bloc.vert && !jq.corriger && jq.predim && apJ.M === '120' && apJ.V === '88' && apJ.nr_s === '3' && apJ.prof_P === 'HEA 280'
           && apJ.boulon === 'M20' && !apJ.ouvert, JSON.stringify({ bloc: jq.bloc, apJ }));
         // ---- une pince de 20 mm : le défaut nommé, sa limite, la retouche d'un appui
         await champA('#donnees input[data-chemin="v/e1_s"]', '20');
         const jr = await lireA();
         const kr = jr.corriger || { defauts: [], sols: [] };
         verif(`assemblages · éclisses · ${fmt} : une pince e1 de 20 mm : « À corriger · 1 défaut de géométrie » — « Tab. 3.3 — Semelles – e1 (bout du couvre-joint) », sa limite (20,0 mm < 1,2·d0 = 26,4 mm) et la retouche « e1 20 → 30 mm », dans la colonne${doigtA ? ', 44 px au doigt' : ''}`,
-          !!jr.bloc && jr.bloc.rouge && /^Non conforme/.test(jr.bloc.etat) && !!jr.corriger && kr.avant && kr.etat === '1 défaut de géométrie' && kr.defauts.length === 1
+          !!jr.bloc && jr.bloc.rouge && /^Non conforme/.test(jr.dit) && jr.nu && !!jr.corriger && kr.avant && kr.etat === '1 défaut de géométrie' && kr.defauts.length === 1
           && kr.defauts[0].titre === 'Tab. 3.3 — Semelles – e1 (bout du couvre-joint)' && /20,0 mm < 1,2·d0 = 26,4 mm/.test(jr.texte)
           && JSON.stringify(kr.defauts[0].rets.map((r) => r.t)) === '["e1 20 → 30 mm"]' && kr.defauts[0].rets.every((r) => r.chemin === 'v/e1_s' && r.valeur === '30' && r.dedans && (!doigtA || r.h >= 44)),
           JSON.stringify({ bloc: jr.bloc, corriger: jr.corriger }).slice(0, 800));
@@ -6284,8 +6372,8 @@ const principal = async () => {
         await calmeA();
         const js = await lireA();
         const e1J = await pg.$eval('#donnees input[data-chemin="v/e1_s"]', (e) => e.value);
-        verif(`assemblages · éclisses · ${fmt} : un appui sur « e1 20 → 30 mm » : le champ e1 des Données vaut 30, le joint est de nouveau « Conforme · 88 % », plus de bloc « À corriger »`,
-          e1J === '30' && !!js.bloc && /^Conforme · 88\s?%$/.test(js.bloc.etat) && !js.corriger, JSON.stringify({ e1J, bloc: js.bloc, corriger: js.corriger }).slice(0, 400));
+        verif(`assemblages · éclisses · ${fmt} : un appui sur « e1 20 → 30 mm » : le champ e1 des Données vaut 30, le joint est de nouveau « Conforme » (88 % au survol), plus de bloc « À corriger »`,
+          e1J === '30' && !!js.bloc && /^Conforme · 88\s?%$/.test(js.dit) && js.nu && !js.corriger, JSON.stringify({ e1J, bloc: js.bloc, corriger: js.corriger }).slice(0, 400));
         if (fmt === 'pc') {
           // la note PDF du joint : la garde, le récapitulatif, puis SES pages — (12/12/2026, lot NA3, le harnais SUIT) en A3
           // paysage : deux pages de calcul (la seconde « — suite » ; ses formules sont dans ses chapitres, plus de page

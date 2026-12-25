@@ -11,7 +11,7 @@ est celui du moteur ``acier/flambement`` ; ce fichier MET EN FORME, il ne calcul
 
 L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des poutres — 11/11/2026) : à gauche la ligne
 de la barre ouverte (son nom, la liste, copier, supprimer) et cinq rubriques en accordéon, la dernière (« Hypothèses »)
-secondaire ; au centre les vues sous leur en-tête technique ; à droite la tête, le verdict et le bloc « Vérifications »
+secondaire ; au centre les vues sous leur en-tête technique ; à droite la tête (le mot du verdict) et le bloc « Vérifications »
 — le flambement autour de chaque axe, par torsion pour un I ou un H, et la résistance de la section, chacune disant ce
 qu'elle compare (N_Ed face à sa résistance) ; chaque ligne ouvre la fenêtre de calcul.
 """
@@ -707,8 +707,9 @@ def _entete(titre: str, r: Dict, b: Dict, legende: str = "") -> str:
 
 def resultat(etat: Dict) -> Dict:
     """Le calcul de la barre ouverte et sa mise en forme : la tête (le nom, le profilé, l'effort, la longueur),
-    l'avertissement « nouveau calcul », le verdict, le bloc « Vérifications » (deux lignes par vérification : ce qu'elle
-    compare, puis sa jauge), les avertissements du moteur, la masse ; la fenêtre de calcul, les vues sous leur en-tête
+    le mot du verdict), l'avertissement « nouveau calcul », le bloc « Vérifications » (deux lignes par vérification : ce
+    qu'elle compare, puis sa jauge ; celle qui gouverne sous le filet bleu), les avertissements du moteur, la masse ; la
+    fenêtre de calcul, les vues sous leur en-tête
     technique, la colonne de gauche, le résumé de la note."""
     b = _barre(etat)
     r = _calculer(b)
@@ -733,10 +734,10 @@ def resultat(etat: Dict) -> Dict:
                      "legende": r["motif"], "entete": _entete("Section", r, b, r["motif"])})
     else:
         niv = C.niveau(r["taux_max"])
+        # CE QUI GOUVERNE se lit dans le tableau, juste dessous : sa ligne porte le filet bleu (``gov``). Ni ligne en tête qui
+        # la redit, ni mot ni taux dans l'en-tête de ce bloc, le seul — le mot du verdict est dans la tête (charte d'ergonomie
+        # E26 ; le propriétaire, 26/11/2026 : « ça ne sert à rien de l'afficher alors qu'en dessous on le voit »)
         g = r["gouvernant"]
-        v_g = next(v for v in r["verifications"] if v["cle"] == g)
-        li_g = next(li for li in _tableau(r) if li["gov"])
-        verdict = C.gouverne(C.esc(v_g["nom"]), f'{li_g["valeur"]} {"≤" if v_g["taux"] <= 1 else "&gt;"} {li_g["limite"]}', C.pct(r["taux_max"]), niv, "s0")
         opt = _optimal(b)
         leger = f"Plus léger qui tient : {_nom(opt['nom'])} · {C.pc(C.pct(opt['taux']))} %" if opt and opt["nom"] != b["profil"] else ""
         sec = r["section"]
@@ -759,11 +760,11 @@ def resultat(etat: Dict) -> Dict:
                 rows += C.ligne_verif("Section", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0", pk="profil", piece=C.esc(_nom(r["profil"])),
                                       gov=g == "section", leger=leger)
         efforts = f"f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · {_classe_txt(sec)} en compression · γ<sub>M1</sub> = {_g(b['gamma_M1'])}"
-        bloc = E.bloc(0, "Vérifications", CLASSES_BLOC.get(niv, "inc"), f"{C.STATUTS[niv][1]} · {C.pc(C.pct(r['taux_max']))}{C.NBSP}%", efforts, rows, theme=True)
+        bloc = E.bloc(0, "Vérifications", CLASSES_BLOC.get(niv, "inc"), "", efforts, rows, theme=True)
         messages = "".join(C.message(_grecs(C.symb_math(a))) for a in r["avertissements"][1:])
         if any(ax["negligeable"] for ax in r["axes"].values()):
             messages += C.message(f"{BARRE} ≤ 0,2 autour d'un axe : χ = 1, le flambement y est sans effet (§6.3.1.2(4)).")
-        corps = f'{tete}{_nouveau()}{verdict}<div class="et-blocs">{bloc}</div>{messages}'
+        corps = f'{tete}{_nouveau()}<div class="et-blocs">{bloc}</div>{messages}'
         detail = (f'<div class="ck-g"><div class="ck-t">Matériau et section</div>{_fx(_classe_lignes(r))}</div>'
                   + "".join(f'<div class="ck-g"><div class="ck-t">Flambement autour de {r["axes"][a]["nom"]}</div>{_fx(_axe_lignes(r, a))}</div>'
                             for a in ("y", "z"))

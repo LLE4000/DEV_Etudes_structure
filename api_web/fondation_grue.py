@@ -1003,8 +1003,9 @@ def _blocs(r: Dict) -> str:
         if b["cle"] == "support" and "tableau_cas" in r:      # les grands tableaux du classeur, résumés
             pied += (f'<button type="button" class="fg-lien" data-calcul="cas" title="Pour chaque position de tolérance : le cas de la grue et '
                      f'l\'orientation qui gouvernent">{C.icon("file-text")}Cas de la grue : ce qui gouverne</button>')
-        taux = [v["taux"] for v in b["verifications"] if v["taux"] is not None]
-        etat_txt = MOTS_BLOC[b["etat"]] + (f" · {_pct(max(taux))}" if taux else "")
+        # l'en-tête d'un bloc dit son MOT, jamais son taux : il se lit sur ses lignes, juste dessous (charte d'ergonomie E26 —
+        # avant, « À vérifier · 99,6 % » dans l'en-tête et « 100 % » sur la ligne)
+        etat_txt = MOTS_BLOC[b["etat"]]
         out += E.bloc(i, _nom_bloc(b), CLASSES_BLOC[b["etat"]], etat_txt, _efforts(r, b), rows, f'<div class="fg-infos">{pied}</div>' if pied else "",
                       theme=True)
     n = len(r["blocs"])

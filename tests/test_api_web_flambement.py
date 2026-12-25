@@ -52,20 +52,23 @@ e0 = r0["etat"]
 chk("la note neuve : une barre P1, HEA 200, S235, N_Ed = 500 kN, L = 4 m, bi-articulée", e0 == F.nouvel_etat() and e0["barres"][0]["profil"] == "HEA 200")
 m0 = MO.verifier(e0["barres"][0])
 res = r0["resultat"]
-# (25/12/2026 — le contrôle SUIT : sous la tête, « ce qui gouverne » est le cadre ``verdict gv`` de ``commun.gouverne``)
+# (25/12/2026, lot 3 — le contrôle SUIT : il n'y a plus de ligne « ce qui gouverne » sous la tête ; l'avertissement précède le bloc)
 chk("l'avertissement « nouveau calcul, à valider par le bureau » est EN TÊTE du résultat",
-    res.index("Nouveau calcul") < res.index('class="verdict gv"') and "à valider par le bureau" in res)
+    res.index("Nouveau calcul") < res.index('class="et-blocs"') and "à valider par le bureau" in res)
 chk("… et dans la fenêtre de calcul", "à valider par le bureau" in r0["volets"])
 # (25/12/2026 — le contrôle SUIT : le verdict est un MOT, « Conforme », dans la TÊTE, à droite du nom de la barre ; le taux du moteur est dans son
-#  infobulle — plus de pourcentage en grand — et se LIT, petit, sur la ligne de ce qui gouverne et dans le bloc des vérifications, « Conforme · 63 % »)
-chk("la tête porte le nom de la barre et l'état du moteur en un mot, son taux — arrondi sans quitter sa bande (C.pct) — au survol ; le taux se lit sur la ligne "
-    "de ce qui gouverne (qui ouvre son calcul) et dans le bloc des vérifications",
+#  infobulle — plus de pourcentage en grand. Lot 3, même jour — le contrôle SUIT encore : ce taux se LIT une seule fois, sur la ligne qui gouverne,
+#  dans le tableau ; plus de ligne « ce qui gouverne » au-dessus du bloc, plus de « Conforme · 63 % » dans son en-tête : charte E26, « ça ne sert à
+#  rien de l'afficher alors qu'en dessous on le voit »)
+GOV = re.search(r'<div class="el vc gov" data-calcul="s0"[^>]*>.*?</div></div>', res, re.S)
+chk("la tête porte le nom de la barre et l'état du moteur en un mot, son taux — arrondi sans quitter sa bande (C.pct) — au survol ; le taux se LIT "
+    "une fois, sur la ligne qui gouverne (qui ouvre son calcul)",
     re.search(r'<div class="et-rp mot redit"><div class="l"><b>P1</b><span class="vd p" title="63\u00a0%"><i>.*?</i>Conforme</span></div>', res, re.S) is not None
-    and re.search(r'<div class="verdict gv" data-calcul="s0" title="Voir le calcul"><div class="gov"><b>Flambement autour de z-z</b>.*?</div>'
-                  r'<span class="pct p">63\u00a0%</span></div>', res, re.S) is not None
-    and 'class="chip xl' not in res and f'{C.pc(C.pct(m0["taux_max"]))}{C.NBSP}%' in res.split('class="et-blocs"')[1] and C.pct(m0["taux_max"]) == 63)
-chk("le verdict nomme la vérification gouvernante et sa comparaison N_Ed ≤ N_b,z,Rd = 794,0 kN",
-    "Flambement autour de z-z" in res and "794,0" in texte(res.split('class="et-blocs"')[0]))
+    and GOV is not None and f'<span class="pct p">{C.pc(C.pct(m0["taux_max"]))}{C.NBSP}%</span>' in GOV.group(0)
+    and 'class="chip xl' not in res and texte(res).count("63 %") == 1 and C.pct(m0["taux_max"]) == 63, texte(res).count("63 %"))
+chk("la ligne qui gouverne nomme la vérification et sa comparaison N_Ed ≤ N_b,z,Rd 794,0 kN ; rien ne la redit au-dessus du bloc",
+    GOV is not None and "Flambement z-z" in texte(GOV.group(0)) and "794,0" in texte(GOV.group(0))
+    and 'class="verdict gv"' not in res and "794,0" not in texte(res.split('class="et-blocs"')[0]) and texte(res).count("794,0") == 1)
 for v in m0["verifications"]:
     chk(f"ligne « {v['nom']} » : taux {C.pct(v['taux'])} % du moteur, sa couleur", f'<span class="pct {C.niveau(v["taux"])}">{C.pc(C.pct(v["taux"]))}' in res)
 # (BARR-03, 24/12/2026 — le harnais suit : un I ou un H a une ligne de plus, son flambement par torsion)
@@ -521,8 +524,10 @@ chk("la tête du résultat : le nom de la barre et le MOT de son verdict, puis l
     re.search(r'<div class="et-rp mot redit"><div class="l"><b>P1</b><span class="vd p" title="63\u00a0%"><i>.*?</i>Conforme</span></div>'
               r'<span>HEA 200 · S235 · N<sub>Ed</sub> = 500 kN · L = 4,00 m</span></div>', res, re.S) is not None, res[:300])
 BLOC = re.search(r'<section class="et-bloc (\w+)" data-theme="0">.*?</section>', res, re.S)
-chk("un bloc « Vérifications » : son état et son taux (ceux du verdict), le rappel du matériau, la fenêtre « tout le calcul »",
-    BLOC and BLOC.group(1) == "ok" and "Vérifications" in BLOC.group(0) and "Conforme · 63 %" in texte(BLOC.group(0))
+chk("un bloc « Vérifications », dans la couleur du verdict : son en-tête ne redit ni le mot (la tête le dit) ni le taux (sa ligne le porte) ; "
+    "le rappel du matériau, la fenêtre « tout le calcul »",
+    BLOC and BLOC.group(1) == "ok" and '<span class="n">Vérifications</span><span class="e"></span>' in BLOC.group(0)
+    and "Conforme" not in texte(BLOC.group(0))
     and "fy = 235 N/mm² · classe 1 en compression · γM1 = 1,0" in texte(BLOC.group(0)) and 'class="et-tout" data-calcul="s0"' in BLOC.group(0))
 CMP = [texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', res)]
 chk("chaque ligne dit ce qu'elle compare : N_Ed face à la résistance de l'axe et sa courbe, à celle de la torsion, puis de la section",
@@ -532,7 +537,7 @@ chk("chaque ligne dit ce qu'elle compare : N_Ed face à la résistance de l'axe 
 chk("la longueur de flambement de chaque axe est sur sa ligne ; la ligne gouvernante est marquée",
     res.count('<span class="prof"><span>L<sub>cr</sub> 4,00') == 2 and res.count('class="el vc gov"') == 1
     and re.search(r'class="el vc gov"[^>]*><div class="l1"><b>Flambement z-z</b>', res))
-chk("ce qui gouverne ouvre la même fenêtre ; il n'y a qu'UNE fenêtre de calcul", '<div class="verdict gv" data-calcul="s0"' in res and r0["volets"].count('id="ck-') == 1)
+chk("la ligne qui gouverne ouvre la même fenêtre ; il n'y a qu'UNE fenêtre de calcul", GOV is not None and r0["volets"].count('id="ck-') == 1)
 chk("chaque vue porte son en-tête technique : le titre, le profilé et la nuance, L, la longueur de flambement et la courbe de chaque axe ; "
     "à droite l'effort N_Ed (une fois, dans la bande)",
     all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>BARRE</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
@@ -658,10 +663,12 @@ def evaluer(expr):
 
 rt = req(action="calculer", etat=etat_barr03())
 haut = plat(rt["resultat"].split('class="et-blocs"')[0])
-chk("IPE A 300 S235, 849 kN, 8 m, trois maintiens d'axe faible : « Non conforme », 150 %, « Flambement par torsion » au verdict et au "
-    "résumé (avant : « Conforme » 94 %, le mot « torsion » absent de la colonne)",
+# (25/12/2026, lot 3 — le contrôle SUIT : la tête dit le MOT, « Non conforme » ; ce qui gouverne — la torsion, 150 % — se lit sur SA ligne du tableau,
+#  contrôlée juste après, et ne se redit plus au-dessus du bloc)
+chk("IPE A 300 S235, 849 kN, 8 m, trois maintiens d'axe faible : « Non conforme » dans la tête, 150 % et « flambement par torsion » au résumé "
+    "(avant : « Conforme » 94 %, le mot « torsion » absent de la colonne)",
     rt["resume"] == {"taux": 150, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · IPE A 300 · flambement par torsion"}
-    and "Flambement par torsion" in haut and "NEd = 849 kN > Nb,T,Rd = 564,4 kN" in haut, (rt["resume"], haut))
+    and "Non conforme" in haut and "Flambement par torsion" not in haut, (rt["resume"], haut))
 lg = plat(next(x for x in re.findall(r'<div class="el vc.*?</div></div></div>', rt["resultat"], re.S) if "par torsion" in x))
 chk("sa ligne : L_T 8,00 m, 150 %, « N_Ed 849 > N_b,T,Rd 564,4 kN · courbe b », la gouvernante", "LT 8,00 m" in lg and "150 %" in lg
     and "NEd 849 > Nb,T,Rd 564,4 kN · courbe b" in lg and re.search(r'class="el vc gov"[^>]*><div class="l1"><b>Flambement par torsion</b>', rt["resultat"]), lg)

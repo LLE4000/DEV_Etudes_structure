@@ -701,10 +701,12 @@ for nom, R, u, e in RESULTATS[:40]:
     ko = [x for x in (R.get("dist") or []) if not x.ok]
     if ko and isinstance(eta_v, (int, float)) and math.isfinite(eta_v):
         eta_v = max(eta_v, max(A._taux_distance(x) for x in ko))
-    # (26/11/2026, le harnais SUIT : plus de gros taux en tête ; le taux se lit dans l'en-tête du bloc « Vérifications »)
-    tete_v = re.search(r'<span class="n">Vérifications</span><span class="e">([^<]*)</span>', r["resultat"])
-    if (tete_v is None or not tete_v.group(1).endswith(f" · {C.pc(A.taux(eta_v))}{C.NBSP}%")
-            or "chip xl" in r["resultat"] or 'class="verdict"' in r["resultat"]):
+    # (26/11/2026, le harnais SUIT : plus de gros taux en tête. 25/12/2026, lot 3 — la suite SUIT encore : le taux de la tête se lit au
+    #  SURVOL du mot du verdict, à droite du repère ; la bande du bloc « Vérifications » ne redit ni le mot ni le taux)
+    tete_v = re.search(r'<span class="vd \w" title="([^"]*)"><i>', r["resultat"])
+    bande_v = re.search(r'<span class="n">Vérifications</span><span class="e">([^<]*)</span>', r["resultat"])
+    if (tete_v is None or html.unescape(tete_v.group(1)) != f"{C.pc(A.taux(eta_v))}{C.NBSP}%" or bande_v is None or bande_v.group(1)
+            or "chip xl" in r["resultat"] or 'class="verdict"' in r["resultat"] or 'class="verdict gv"' in r["resultat"]):
         defauts.append((nom, "taux de tête"))
     c = R.ck.get("tpq")
     if c is not None and c.active and (N_tp := C.lire_nombre(u.get("tp_u"))):
@@ -817,8 +819,10 @@ e_inf = etat_de(dict(E.defaults(), mode=E.MODE_COMPLET, ancr="M12"))
 r_inf = A.resultat(e_inf)
 chk("une épaisseur requise infinie (aucune ne suffit : M12) s'affiche « 999 % » rouge au lieu d'arrêter l'écran "
     "(Streamlit : « > 999 % »)", r_de(e_inf).eta_max == float("inf")
-    and re.search(r'<span class="n">Vérifications</span><span class="e">Non conforme · 999', r_inf["resultat"]) is not None
-    and r_inf["statut_html"] == C.statut("r"))
+    # (25/12/2026, lot 3 — la suite SUIT : « 999 % » se lit sur la ligne qui gouverne, et au survol du mot « Non conforme » de la tête)
+    and re.search(rf'<span class="vd r" title="999{C.NBSP}%"><i>.*?</i>Non conforme</span>', r_inf["resultat"], re.S) is not None
+    and re.search(rf'<div class="el vc gov"[^>]*><div class="l1"><b>Platine</b>.*?<span class="pct r">999{C.NBSP}%</span>', r_inf["resultat"], re.S) is not None
+    and r_inf["statut_html"] == "")
 
 # =====================================================================================================================
 print("\n=== 6. La saisie ===")
@@ -972,8 +976,11 @@ chk("tige à 30 mm du bord : la ligne « Géométrie » écrit la comparaison de
     "104%" in v and "Pince des boulons au bord de la platine : 30,0 mm < 31,2 mm" in v and 'class="verdict"' not in res["resultat"], v)
 marques = re.findall(r'<div class="el vc gov"[^>]*><div class="l1"><b>([^<]+)</b>', res["resultat"])
 chk("tige à 30 mm du bord : la ligne marquée gouvernante est « Géométrie » (pas « Trous » à 0 %)", marques == ["Géométrie"], marques)
-chk("tige à 30 mm du bord : le bloc « Vérifications » écrit aussi 104 % (établi compact : son état, à côté du verdict)",
-    "Non conforme · 104" in plat(res["resultat"]).replace("\xa0", " ") and res["elements"] == "", plat(res["resultat"])[:300])
+# (25/12/2026, lot 3 — la suite SUIT : 104 % ne s'écrit plus dans la bande du bloc ; il se lit sur la ligne « Géométrie », et au survol du mot
+#  de la tête)
+chk("tige à 30 mm du bord : la tête dit « Non conforme » (104 % au survol) ; la bande du bloc « Vérifications » ne le redit pas",
+    re.search(rf'<span class="vd r" title="104{C.NBSP}%"><i>.*?</i>Non conforme</span>', res["resultat"], re.S) is not None
+    and '<span class="n">Vérifications</span><span class="e"></span>' in res["resultat"] and res["elements"] == "", plat(res["resultat"])[:300])
 chk("tige à 30 mm du bord : pas de « Vérifié sous réserve » sous « Non conforme »",
     "Vérifié sous réserve" not in res["resultat"], texte(res["resultat"])[-300:])
 # l'état voisin, conforme, est intact : la règle ne touche qu'une géométrie non conforme
@@ -1142,10 +1149,13 @@ def _manuel(**v):
 
 
 def _vue(e):
+    """Le bilan de l'assemblage ouvert, le MOT que l'écran en dit, le texte du résultat. (25/12/2026, lot 3 — la suite SUIT : ce mot se lit
+    dans la tête des résultats, à droite du repère ; leur en-tête ne le redit plus pour un assemblage seul.)"""
     el = A._actif(e)
     b = A._bilan(A._cfg(el), el)
     res = A.resultat(e)
-    return b, plat(res["statut_html"]), plat(res["resultat"])
+    mot = re.search(r'<span class="vd \w"[^>]*><i>.*?</i>([^<]+)</span>', res["resultat"], re.S)
+    return b, (mot.group(1) if mot and not res["statut_html"] else ""), plat(res["resultat"])
 
 
 def controles_a_verifier():

@@ -1426,44 +1426,56 @@ def _rangee_geometrie(R, gov: bool = False) -> str:
     return C.ligne_verif("Géométrie", quoi, C.pct(t), niv, calcul="geometrie", gov=gov)
 
 
-def _statut_note(bilans: List[Dict], niv: str) -> str:
-    """Le statut dit dans l'en-tête des résultats : celui de l'assemblage ouvert quand il est seul (une réserve, une
-    géométrie non conforme ne se lisent pas dans la couleur du taux) ; dès deux assemblages, celui de la NOTE — le moins
-    bon de ses éléments."""
-    return C.statut(niv if len(bilans) < 2 else C.pire_niveau(b["niveau"] for b in bilans))
+def _statut_note(bilans: List[Dict]) -> str:
+    """Le statut de la NOTE, dans l'en-tête des résultats : dès deux assemblages, le moins bon de ses éléments. Seul,
+    l'assemblage ouvert dit son mot dans la tête, à droite de son repère (une réserve, une géométrie non conforme ne se
+    lisent pas dans la couleur du taux) : l'en-tête, trente pixels plus haut, ne le redit pas (25/12/2026, charte
+    d'ergonomie E16 — comme le bois, la cornière, le flambement)."""
+    return C.statut(C.pire_niveau(b["niveau"] for b in bilans)) if len(bilans) > 1 else ""
 
 
 def resultat(etat: Dict) -> Dict:
-    """Le calcul de l'assemblage ouvert et sa mise en forme : la tête (le repère ; la configuration, les pièces et les
-    efforts), le verdict, le bloc « Vérifications » (une ligne par pièce, puis la géométrie), le bloc
-    « Prédimensionnement » (il ouvre les propositions vérifiées), les messages ; les fenêtres de calcul, les dessins
-    sous leur en-tête technique, la colonne de gauche, le résumé de la note."""
+    """Le calcul de l'assemblage ouvert et sa mise en forme : la tête (le repère et le MOT de son verdict ; la
+    configuration, les pièces et les efforts), le bloc « Vérifications » (une ligne par pièce, puis la géométrie), le
+    bloc « Prédimensionnement » (il ouvre les propositions vérifiées), les messages ; les fenêtres de calcul, les
+    dessins sous leur en-tête technique, la colonne de gauche, le résumé de la note."""
     el = _actif(etat)
     cfg = _cfg(el)
     u = el["values"]
     bilans = [_bilan(_cfg(e), e) for e in etat["assemblages"]]
     b = bilans[etat["actif"]]
     R = b["R"]
-    tete = E.tete_resultats(C.esc(_repere(el, etat["actif"])), phrase(cfg, u))
+    resume = resume_note(etat, bilans)
+    # (des noms à part : plus bas, la boucle des pièces a son propre ``nom``)
+    repere_tete, dims_tete = C.esc(_repere(el, etat["actif"])), phrase(cfg, u)
+
+    def tete(niv: str, t=None) -> str:
+        """La tête : le repère et, à sa droite, le MOT du verdict de CET assemblage (charte d'ergonomie E16) — son taux
+        au survol seulement : écrit, il se lit UNE fois, sur la ligne qui gouverne. ``redit`` : le mot est aussi celui de
+        la note, que la barre du haut du téléphone dit déjà (``etabli_compact.tete_resultats``)."""
+        return E.tete_resultats(repere_tete, dims_tete, C.verdict_mot(niv, t), redit=niv == resume["niveau"])
+
     pied = ""                                     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos``)
     if R is None:
-        verdict = (f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.esc(motif_impossible(b["erreur"]))}</div></div>')
-        return {"resultat": f'<div class="pbody">{tete}{verdict}</div>{pied}', "volets": "", "vues": [], "phrase": "",
-                "statut_html": _statut_note(bilans, "x"), "resume": resume_note(etat, bilans), "donnees": arbre(etat, None),
+        # le mot (« Calcul impossible ») est dans la tête ; dessous, sa raison, en rouge (charte E19)
+        raison = C.avis(C.esc(motif_impossible(b["erreur"])), grave=True)
+        return {"resultat": f'<div class="pbody">{tete("x")}{raison}</div>{pied}', "volets": "", "vues": [], "phrase": "",
+                "statut_html": _statut_note(bilans), "resume": resume, "donnees": arbre(etat, None),
                 "elements": elements(etat, bilans)}
     if b["vides"] or b["refus"]:
+        # le mot (« À compléter ») est dans la tête ; dessous, UNE ligne dit quoi — le reste s'ouvre d'un appui (E18)
         corps = ""
         if b["vides"]:
             noms = ", ".join(_nom_champ(cfg, k) for k in b["vides"])
-            corps = (f'<div class="verdict"><div class="gov"><b>À compléter</b>Dimensions à saisir : {C.esc(noms)}. Vérification '
-                     f'suspendue ; le dessin garde des dimensions provisoires.</div></div>')
+            corps = C.avis(f"<b>Dimensions à saisir</b> — {C.esc(noms)}",
+                           "Vérification suspendue ; le dessin garde des dimensions provisoires.")
         if b["refus"]:
             if not corps:
-                corps = ('<div class="verdict"><div class="gov"><b>À corriger</b>Des données relues de la note ne sont pas '
-                         'admises (un calcul les prendrait en silence, V<sub>Ed</sub> vide pris égal à 0, '
-                         'γ nul…). Vérification suspendue jusqu\'à leur correction dans le cadre Données.</div></div>')
+                corps = C.avis("<b>À corriger</b> — des données relues de la note ne sont pas admises",
+                               "Un calcul les prendrait en silence (un effort vide pris égal à 0, un γ nul…). Vérification "
+                               "suspendue jusqu'à leur correction dans le cadre Données.", grave=True)
             corps += "".join(C.message(C.esc(msg), grave=True) for _k, msg in b["refus"])
-        html_res, vol = f'<div class="pbody">{tete}{corps}</div>{pied}', ""
+        html_res, vol = f'<div class="pbody">{tete("c")}{corps}</div>{pied}', ""
         niv = "c"
     else:
         cfg = pour(cfg, R)
@@ -1500,18 +1512,22 @@ def resultat(etat: Dict) -> Dict:
         # gouvernante), sinon celle de la première pièce
         fen = "geometrie" if geo_gouverne or not groupes else _slug(gouv.grp if gouv is not None else groupes[0][0])
         # (pas de ligne d'efforts : la tête, juste au-dessus, dit déjà la configuration, les pièces et les efforts)
-        blocs = E.bloc(0, "Vérifications", CLASSES_BLOC.get(niv, "inc"), f"{C.STATUTS[niv][1]} · {C.pc(taux(eta_R(R)))}{C.NBSP}%",
-                       "", rows, theme=True, calcul=fen)
+        # Plus de GROS taux en tête (le propriétaire, 26/11/2026 : « un gros 131 % et une autre ligne […] dans le module
+        # en béton, ça on avait supprimé, parce que ça ne sert à rien de l'afficher alors qu'en dessous on le voit »). Et
+        # (25/12/2026, charte E26) le même principe jusqu'au bout — une information se lit UNE fois : le MOT du verdict
+        # est dans la tête, à droite du repère (son taux au survol) ; le taux ÉCRIT est celui de la ligne qui gouverne,
+        # sous le filet bleu ; l'en-tête de ce bloc, le seul qui juge, ne redit ni l'un ni l'autre — avant, « Conforme ·
+        # 80 % » dans la bande et « 80 % » sur la ligne juste dessous. Sa couleur reste celle du verdict.
+        blocs = E.bloc(0, "Vérifications", CLASSES_BLOC.get(niv, "inc"), "", "", rows, theme=True, calcul=fen)
         # Un assemblage que le moteur ne vérifie pas s'ouvre sur « À corriger » (assemblages_corriger.bloc : les défauts
         # de géométrie et leurs retouches, la solution vérifiée) ; vérifié, le bloc « Prédimensionnement » suit les
-        # vérifications, comme avant. Plus de GROS taux en tête (le propriétaire, 26/11/2026 : « un gros 131 % et une
-        # autre ligne […] dans le module en béton, ça on avait supprimé, parce que ça ne sert à rien de l'afficher alors
-        # qu'en dessous on le voit ») : l'en-tête du bloc dit l'état et le taux, la ligne qui gouverne est marquée.
+        # vérifications, comme avant.
         corriger, dites = AC.bloc(cfg, R, u)
         if cfg.predim and not corriger:
             blocs += bloc_propositions(cfg)
         msg = _messages(cfg, R, dites)
-        html_res = f'<div class="pbody">{tete}<div class="et-blocs">{corriger}{blocs}</div>{msg}</div>{pied}'
+        html_res = (f'<div class="pbody">{tete(niv, taux(eta_R(R)))}<div class="et-blocs">{corriger}{blocs}</div>{msg}</div>'
+                    f'{pied}')
         vol = volets(cfg, R, u, el)
     cfg = pour(cfg, R)
     donnees = arbre(etat, R)
@@ -1519,8 +1535,8 @@ def resultat(etat: Dict) -> Dict:
     sous, lignes, bande = entete_vue(cfg, u, R)
     for v in vs:
         v["entete"] = E.entete(v["titre"].upper(), sous, lignes, bande, v.get("legende", ""))
-    return {"resultat": html_res, "volets": vol, "vues": vs, "phrase": "", "statut_html": _statut_note(bilans, niv),
-            "resume": resume_note(etat, bilans), "donnees": donnees, "elements": elements(etat, bilans)}
+    return {"resultat": html_res, "volets": vol, "vues": vs, "phrase": "", "statut_html": _statut_note(bilans),
+            "resume": resume, "donnees": donnees, "elements": elements(etat, bilans)}
 
 
 # les pièces que l'en-tête d'une vue nomme, dans l'ordre : la porteuse, la portée (``Config.noms_pieces``)

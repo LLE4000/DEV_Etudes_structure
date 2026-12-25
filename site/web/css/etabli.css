@@ -467,6 +467,12 @@
 .et-etapes li.fait { border-color: var(--ok-bar); background: var(--ok-bg); color: var(--ok-ink); }
 .et-etapes li.fait .n { background: var(--ok-ink); color: #fff; }
 .et-blocs { display: flex; flex-direction: column; gap: 10px; padding: 0 10px; }
+/* (25/12/2026, charte E28) Un bloc est une CARTE arrondie, en retrait de 10 px. Collée sous un filet ou sous un bandeau qui
+   vont d'un bord à l'autre — la tête qui porte le mot du verdict, un avis, un message, le cadre de ce qui gouverne —, elle
+   se lisait comme un défaut d'alignement (mesuré : 0 px d'écart sur dix écrans). Elle s'en écarte du retrait qu'elle a déjà
+   à gauche et à droite. La tête SANS filet (dalle, prédalle, poutre, profilé : « .et-rp » seul) garde l'écart de son pied. */
+/* (… « :has(> .msg:last-child) » : un message porté par une enveloppe — le bandeau « Nouveau calcul » du flambement) */
+.et-rp.mot + .et-blocs, .et-avis + .et-blocs, .msg + .et-blocs, .verdict + .et-blocs, :has(> .msg:last-child) + .et-blocs { padding-top: 10px; }
 /* sous les blocs, la phrase « Non vérifiées : … » (poutre, dalle, prédalle) : alignée sur le bord des blocs — elle
    touchait le bord de la colonne (relevé du lot 4, 13/11/2026) */
 .et-blocs ~ .hint { padding: 0 10px; }
@@ -503,6 +509,10 @@
 .el.vc .l1 .pct.f { color: var(--att); } .el.vc .l1 .pct.v { color: var(--vrf); } .el.vc .l1 .pct.r { color: var(--nok); }
 .el.vc .l2 { gap: 10px; }
 .el.vc .l2 .cmp { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+/* (25/12/2026, charte E26) La ligne qui GOUVERNE se lit EN ENTIER, à tous les formats : c'est le seul endroit où ce qui
+   gouverne s'écrit — ce qui est comparé, son lieu, sa combinaison — depuis qu'un cadre ne le redit plus au-dessus du tableau.
+   Les autres lignes tiennent sur une ligne au PC (leur calcul est à un appui). */
+.el.vc.gov .l2 .cmp { white-space: normal; }
 .el.vc .l2 .bar { flex: 0 0 36px; height: 3px; }
 .et-mot { flex: none; font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .et-mot.p { color: var(--et-ok-ink); background: var(--et-ok-bg); }

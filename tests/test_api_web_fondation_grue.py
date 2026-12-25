@@ -212,11 +212,12 @@ def fautes_resultat(mod, etat, cas):
             faute(f"la couleur du bloc {b['cle']}", (cls, b["etat"]))
         if titre != mod.COURTS_BLOC.get(b["cle"], b["nom"]):
             faute(f"le titre du bloc {b['cle']}", titre)
-        taux = [v["taux"] for v in b["verifications"] if v["taux"] is not None]
-        if not etat_txt.startswith({"ok": "Conforme", "warn": "À vérifier", "nok": "Non conforme"}[b["etat"]]):
+        # (25/12/2026, lot 3 — le contrôle SUIT : l'en-tête d'un bloc dit son MOT, jamais son taux — avant, « Conforme · 99,6 % » quand la ligne
+        #  du bloc écrivait « 100 % » ; le taux se lit sur les lignes du bloc, contrôlées plus bas)
+        if etat_txt != {"ok": "Conforme", "warn": "À vérifier", "nok": "Non conforme"}[b["etat"]]:
             faute(f"l'état du bloc {b['cle']}", etat_txt)
-        if taux and not proche(nombres(etat_txt)[-1], 100 * max(taux), 1):
-            faute(f"le taux du bloc {b['cle']}", (etat_txt, max(taux)))
+        if "%" in etat_txt or nombres(etat_txt):
+            faute(f"l'en-tête du bloc {b['cle']} porte un taux", etat_txt)
         if texte(html.escape(b["piece"])) not in efforts:
             faute(f"la pièce du bloc {b['cle']}", efforts)
         el = next((e for e in r["elements"] if e["cle"] == b["cle"]), None)
@@ -1105,8 +1106,9 @@ MUTATIONS_ECRAN = [
     ("une vérification « LIMITE » ou « PAS OK » garde la couleur de son taux", 'if v["etat"] != MO.OK:\n        return NIVEAUX_ETAT[v["etat"]]', "if False:\n        return 'p'", tous_resultats),
     ("le verdict garde la couleur du taux quand le classeur dit « PAS OK »", 'if r["statut"] != MO.OK:\n        return NIVEAUX_ETAT[r["statut"]]', "if False:\n        return 'p'", tous_resultats),
     ("tous les blocs sont verts", 'out += E.bloc(i, _nom_bloc(b), CLASSES_BLOC[b["etat"]], etat_txt,', 'out += E.bloc(i, _nom_bloc(b), "ok", etat_txt,', tous_resultats),
-    ("le taux de l'en-tête d'un bloc est celui de sa première vérification", 'etat_txt = MOTS_BLOC[b["etat"]] + (f" · {_pct(max(taux))}" if taux else "")',
-     'etat_txt = MOTS_BLOC[b["etat"]] + (f" · {_pct(taux[0])}" if taux else "")', tous_resultats),
+    # (25/12/2026, lot 3 — la mutation SUIT : l'en-tête ne porte plus de taux ; c'est son RETOUR qui doit rougir)
+    ("l'en-tête d'un bloc redit un taux (« Conforme · 99,6 % »)", 'etat_txt = MOTS_BLOC[b["etat"]]\n',
+     'etat_txt = MOTS_BLOC[b["etat"]] + " · 99,6 %"\n', tous_resultats),
     ("le cisaillement τ n'est plus montré", '            if "formule" in info:\n                rows += C.ligne_verif(info["nom"]', '            if False:\n                rows += C.ligne_verif(info["nom"]', tous_resultats),
     ("la zone de cisaillement est toujours verte", 'None, NIVEAUX_ETAT[info["etat"]],\n', 'None, "p",\n', tous_resultats),
     # (lot DH, étape 4, K5.3c : la ligne nomme la valeur saisie — le harnais suit l'écriture en deux lignes)

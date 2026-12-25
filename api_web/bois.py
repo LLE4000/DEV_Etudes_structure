@@ -591,9 +591,9 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
     return ""
 
 
-def _comparaison(r: Dict, v: Dict, long: bool = False) -> str:
-    """Ce qu'une vérification compare, en clair : « σ_m,d = 6,65 ≤ 14,77 N/mm² » ; ``long`` : la limite avec son symbole
-    (le verdict, où la place ne manque pas). À l'ELS, la flèche est aussi dite en « L/n »."""
+def _comparaison(r: Dict, v: Dict) -> str:
+    """Ce qu'une vérification compare, en clair : « σ_m,d = 6,65 ≤ 14,77 N/mm² ». À l'ELS, la flèche est aussi dite en
+    « L/n »."""
     u = v["unite"]
     signe = "≤" if v["etat"] == MO.OK else "&gt;"
     if v["groupe"] == MO.ELS:
@@ -601,8 +601,7 @@ def _comparaison(r: Dict, v: Dict, long: bool = False) -> str:
         n, rapport = (fl["n_inst"], fl["rapport_inst"]) if v["cle"] == "fleche_inst" else (fl["n_fin"], fl["rapport_fin"])
         dite = f" ({FL.rapport(rapport)})" if rapport else ""
         return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)}{dite} {signe} {FL.limite(n)} = {_nu(v['limite'], u)}"
-    lim = f"{_symb(v['symbole_limite'])} = " if long else ""
-    return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)} {signe} {lim}{_nu(v['limite'], u)}"
+    return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)} {signe} {_nu(v['limite'], u)}"
 
 
 def _piece(r: Dict, v: Dict) -> str:
@@ -618,18 +617,14 @@ def _piece(r: Dict, v: Dict) -> str:
     return FL.limite(r['fleches']['n_inst' if cle == 'fleche_inst' else 'n_fin'])
 
 
-def _verdict(r: Dict) -> str:
-    v = next(x for x in r["verifications"] if x["cle"] == r["gouvernant"]["cle"])
-    # (25/12/2026) le MOT du verdict est dans la tête, à droite du nom ; ici, ce qui gouverne et son taux (``commun.gouverne``)
-    return C.gouverne(C.esc(COURTS[v["cle"]]), f'{_comparaison(r, v, long=True)}<br>{_comb_txt(r, v)}', C.pct(r["taux_max"]), _niv_res(r), v["cle"])
-
-
 def _etat_groupe(vs: List[Dict]) -> Tuple[str, str]:
-    """(couleur, état) de l'en-tête d'un bloc : rouge dès qu'une de ses vérifications ne tient pas."""
-    t = max(v["taux"] for v in vs)
+    """(couleur, état) de l'en-tête d'un bloc : rouge dès qu'une de ses vérifications ne tient pas. Son MOT, jamais son
+    taux : deux blocs, deux verdicts partiels (ELU, ELS), chacun dit le sien ; le taux se lit sur les lignes du bloc, juste
+    dessous, et celle qui gouverne porte le filet bleu (charte d'ergonomie E26 — avant, « 56,2 % » dans l'en-tête et
+    « 56 % » sur sa ligne)."""
     if any(v["etat"] == MO.NOK for v in vs):
-        return "nok", f"Non conforme · {_pct(t)}"
-    return "ok", f"Conforme · {_pct(t)}"
+        return "nok", "Non conforme"
+    return "ok", "Conforme"
 
 
 def _blocs(r: Dict, leger: str) -> str:
@@ -871,7 +866,7 @@ def resultat(etat: Dict) -> Dict:
     pied = C.infos((f'Masse · {C.qte(geo["longueur"] / 1000, "m", 2)} de pièce',
                     f'{C.qte(r["masse"], "kg", 1)} · {C.qte(r["masse_lineique"], "kg/m", 2)}'), ("Poids propre", pp))
     statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
-    corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
+    corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}<div class="et-blocs">{_blocs(r, leger)}</div>'
              f'{messages}{pied}{_hypotheses_html(r)}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),
             "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
