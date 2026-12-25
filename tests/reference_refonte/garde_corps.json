@@ -51,6 +51,11 @@
    "date": "2026-12-24",
    "raison": "Second audit du 23/12/2026, réunion du garde-corps (charges, platine et ancrages, soudures) et ses relectures : ailes de la platine, levier, cisaillement des ancrages écrit, « À vérifier ».",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"34,5\", \"5,9\"]", "lisses, en L, catégorie C1 : valeurs qui ne se voient plus [\"34,5\", \"5,9\"]", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : valeurs qui ne se voient plus [\"53,8\", \"54\", \"7,3\"]", "hauteur illisible refusée : valeurs qui ne se voient plus [\"34,5\", \"35\", \"5,9\"]", "hauteur vidée : 1 100 mm par défaut, dit : valeurs qui ne se voient plus [\"34,5\", \"35\", \"5,9\"]", "charge horizontale nulle (catégorie libre) : valeurs qui ne se voient plus [\"17,9\", \"18\", \"28,0\", \"4,2\"]", "surchargé (q_h = 3 kN/m) : valeurs qui ne se voient plus [\"14,4\", \"207\", \"207,0\"]", "garde-corps ajouté : valeurs qui ne se voient plus [\"31\", \"31,4\", \"35\", \"5,6\", \"54,1\"]"]
+  },
+  {
+   "date": "2026-12-25",
+   "raison": "Écran refait le 25/12/2026 (charte d'ergonomie E16 à E25). L'avis « charge ponctuelle en tête non prise » tient en une ligne (« Charge en tête de 0,5 kN non prise », bouton « Poser ») ; sa raison — 1 kN (0,5 kN en logement), NBN B 03-004 — est dans la bulle qu'un appui ouvre. La tête dit le type, la longueur totale et le nombre de travées ; la longueur d'une travée (0,90 m), les tronçons d'un garde-corps en L et le nombre de montants se lisent sur le dessin (« 4 × 900 ») et dans les données. Aucun calcul, aucun verdict, aucun état ne change.",
+   "ecarts": ["note neuve : avis changés", "note neuve : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "lisses, en L, catégorie C1 : avis changés", "lisses, en L, catégorie C1 : valeurs qui ne se voient plus [\"-004\", \"0,80\", \"0,90\", \"03\", \"2,40\", \"3,60\"]", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : avis changés", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "Eurocode, fixation latérale : avis changés", "Eurocode, fixation latérale : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "hauteur négative : non calculable : valeurs qui ne se voient plus [\"0,90\", \"5\"]", "hauteur illisible refusée : avis changés", "hauteur illisible refusée : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "hauteur nulle : non calculable : valeurs qui ne se voient plus [\"0,90\", \"5\"]", "hauteur vidée : 1 100 mm par défaut, dit : avis changés", "hauteur vidée : 1 100 mm par défaut, dit : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "charge horizontale nulle (catégorie libre) : avis changés", "charge horizontale nulle (catégorie libre) : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "surchargé (q_h = 3 kN/m) : avis changés", "surchargé (q_h = 3 kN/m) : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]", "garde-corps ajouté : avis changés", "garde-corps ajouté : valeurs qui ne se voient plus [\"-004\", \"0,90\", \"03\"]"]
   }
  ],
  "cas": [
@@ -70,40 +75,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "78 %"],
-     ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "64 %"],
-     ["Flèche", "7,01", "≤", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "0,5 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "64 %"],
+     ["Flèche", "7,01", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "59 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
-     ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "59 %"],
+     ["Cordons", "232,5", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "55 %"],
-     ["Traction", "3,30", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "3,30", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "36 %"],
-     ["Ailes", "57,2", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "99 kg"]
+     ["Ailes", "57,2", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -328,7 +315,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -397,35 +384,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 110 1100 3600 64 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 100 1100 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,45 0,495 1 10 100 150 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -829,44 +802,23 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Lisses horizontales · en L :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", ";", "2,40 m"],
-     ["en", "3"],
-     ["travées de", "0,80 m", "·", "8"],
-     ["montants dont", "1"],
-     ["d'angle η", "78 %"],
-     ["Montant principal M5 Flèche", "8,59", "≤", "11,0 mm", "·"],
-     ["cas", "1"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "1 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M5 RHS 50×30×3", "78 %"],
-     ["Flèche", "8,59", "≤", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Lisses horizontales ·", "6,00 m", "·", "7"],
+     ["travées Charge en tête de", "1 kN"],
+     ["non prise Poser Profilés Montant M5 RHS 50×30×3", "78 %"],
+     ["Flèche", "8,59", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
      ["Lisses", "(2 RHS)", "50×25×2,5"],
      ["(froid)", "27 %"],
-     ["σ éq", "43,1", "≤", "156,7 N/mm²", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "60 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "60 %"],
-     ["Cordons", "236,4", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Contrainte", "43,1", "≤", "156,7 N/mm²"],
+     ["Fixation Soudure gorge a =", "4 mm", "60 %"],
+     ["Cordons", "236,4", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "55 %"],
-     ["Traction", "3,30", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "3,30", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "36 %"],
-     ["Ailes", "57,2", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "82 kg"]
+     ["Ailes", "57,2", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "82 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -1091,7 +1043,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1158,17 +1110,24 @@
     "vues": [
      {
       "cle": "elevation",
-      "titre": "Élévation développée",
+      "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 1100 330 6000 78 800 800 800 900 900 900 900 M1 M2 M3 M4 M5 M6 M7 M8"
+      "nombres": "1 100 1 100 2 400 2 400 3 3 3 600 3 600 4 4 800 800 900 900 L1 L1 L2 L2 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5 M6 M7 M7 M8 M8"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 1100 150 50 50×30×3 50×30×3"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
+     },
+     {
+      "cle": "pied",
+      "titre": "Fixation",
+      "court": "Fixation",
+      "legende": null,
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "plan",
@@ -1176,20 +1135,6 @@
       "court": "Plan",
       "legende": null,
       "nombres": "2400 3600 M1 M2 M3 M4 M5 M6 M7 M8"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
-     },
-     {
-      "cle": "pied",
-      "titre": "Coupe sur la fixation",
-      "court": "Fixation",
-      "legende": null,
-      "nombres": "0,00 0,45 0,495 1 10 100 150 20,5 4 50 50×30×3 75"
      },
      {
       "cle": "section",
@@ -1220,40 +1165,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "99 %"],
-     ["Montant principal M2 Flèche", "10,9", "≤", "11,0 mm", "·"],
-     ["cas", "1"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "1 kN"],
-     ["en cas séparé Profilés À vérifier ·", "99 %"],
-     ["q h", "0,78 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "99 %"],
-     ["Flèche", "10,9", "≤", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "13 %"],
-     ["σ éq", "20,3", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "1 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "99 %"],
+     ["Flèche", "10,9", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "13 %"],
+     ["Contrainte", "20,3", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "92 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "92 %"],
-     ["Cordons", "362,7", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "92 %"],
+     ["Cordons", "362,7", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "86 %"],
-     ["Traction", "5,15", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "5,15", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "57 %"],
-     ["Ailes", "89,2", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "99 kg"]
+     ["Ailes", "89,2", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -1478,7 +1405,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1547,35 +1474,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,78 100 110 1100 3600 900 900 900 900 99 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,78 100 100 1100 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,78 0,78 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,702 0,77 1 10 100 150 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -1604,40 +1517,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "78 %"],
-     ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "70 %"],
-     ["Flèche", "8,01", "≤", "11,5 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "19,5", "≤", "235,0 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "0,5 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "70 %"],
+     ["Flèche", "8,01", "≤", "11,5 mm"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "19,5", "≤", "235,0 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "48 %"],
-     ["Platine latérale en nez de dalle (chevilles ou boulons) Soudure gorge a =", "4 mm", "12 %"],
-     ["Cordons", "0,12", "≤", "1,00", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "12 %"],
+     ["Cordons", "0,12", "≤", "1,00"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "48 %"],
-     ["Traction", "4,30", "≤", "9,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "4,30", "≤", "9,0 kN"],
      ["Platine latérale", "150", "×", "150", "×", "10", "45 %"],
-     ["Flexion", "104,9", "≤", "235,0 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "102 kg"]
+     ["Flexion", "104,9", "≤", "235,0 N/mm²"],
+     ["Masse de l'acier", "102 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -1870,7 +1765,7 @@
      ["η⊥ = max(σ⊥, 0)/lim ⊥ = max(22,17, 0)/259,2 =", "8,6 %"],
      ["η = max(η c , η⊥) = max(0,1232,", "0,0855)", "=", "12,3 %"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -1942,35 +1837,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 110 1100 3600 50 70 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 10 100 100 1100 150 50 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine latérale (vue de face)",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 100 150 150 150 150 25 25 25 25 30,5 4 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe horizontale sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,675 0,83 1 10 100 150 30 30,5 4 50 50×30×3"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4 50 50"
      },
      {
       "cle": "section",
@@ -2001,10 +1882,8 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants Calcul impossible Refus : hauteur négative (H =", "−1100 mm)"]
+     ["G1 Calcul impossible Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Hauteur négative (H =", "−1100 mm)"]
     ],
     "calculs": [
      ["Soudure du montant sur la platine les formules de la note Vérification Formule Valeur Limite Taux Le détail du calcul"]
@@ -2071,7 +1950,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": [],
+    "actions": ["pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [],
     "etat": {"version": 3, "cas": [{"nom": "G1", "type": "barreaudage", "geometrie": {"systeme": "montants", "forme": "droit", "H": -1100.0, "pente": 0.0, "troncons": [{"L": 3600.0, "s_max": 1000.0, "entraxes": []}, {"L": 2400.0, "s_max": 1000.0, "entraxes": []}, {"L": 3600.0, "s_max": 1000.0, "entraxes": []}], "debut": "montant", "fin": "montant", "e_console": 100.0}, "charges": {"categorie": "A", "qh": 0.5, "mode": "q", "P": 1.0, "qv": 0.5, "Q": 0.0, "qr": 0.5, "Qr": 0.5, "cumul": false}, "montant": {"section": {"nom": "RHS 50x30x3"}}, "lisse": {"section": {"nom": "RHS 50x30x3"}, "appuis": "deux"}, "remplissage": {"type": "barreaux", "section": {"nom": "Plat 30x8"}, "entraxe": 110.0, "h_bas": 100.0, "section_basse": {"nom": "RHS 50x25x2.5 (froid)"}, "n_lisses": 2, "entraxe_lisses": 330.0, "section_lisses": {"nom": "RHS 50x25x2.5 (froid)"}}, "fixation": {"type": "platine", "platine": {"bp": 150.0, "lp": 150.0, "tp": 10.0, "d_h": 50.0}, "soudure": {"jonction": "angle", "a": 4.0, "p": 3.0, "renfort": 0.0, "troncons": {"n": 0, "l": 60.0}}, "ancrage": {"type": "cheville", "n_par_rangee": 2, "ex": 100.0, "ey": 100.0, "boulon": "M12", "classe": "8.8", "NRd": 9.0, "VRd": 12.0, "nom": "cheville M12"}, "console": {"e": 100.0, "section": {"nom": "Plat 50x10"}}}, "methode": {"mode": "els", "gamma_adm": 1.5, "fleche_mode": "L/x", "fleche_val": 100.0, "gamma_Q": 1.5, "gamma_M0": 1.0, "gamma_F": 1.5, "nuance": "S235", "E": 210000.0, "k": 100.0, "g": 9.81, "gamma_M2": 1.25, "ec": "directionnelle", "comb": "somme"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
@@ -2094,7 +1973,7 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit : · sans montant, main courante de mur à mur Calcul impossible Refus : aucune travée (longueur ou entraxes nuls)"]
+     ["G1 Calcul impossible Barreaudage vertical Aucune travée (longueur ou entraxes nuls)"]
     ],
     "calculs": [
      ["Soudure du montant sur la platine les formules de la note Vérification Formule Valeur Limite Taux Le détail du calcul"]
@@ -2161,7 +2040,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": [],
+    "actions": ["pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [],
     "etat": {"version": 3, "cas": [{"nom": "G1", "type": "barreaudage", "geometrie": {"systeme": "montants", "forme": "droit", "H": 1100.0, "pente": 0.0, "troncons": [{"L": 0.0, "s_max": 1000.0, "entraxes": []}, {"L": 2400.0, "s_max": 1000.0, "entraxes": []}, {"L": 3600.0, "s_max": 1000.0, "entraxes": []}], "debut": "montant", "fin": "montant", "e_console": 100.0}, "charges": {"categorie": "A", "qh": 0.5, "mode": "q", "P": 1.0, "qv": 0.5, "Q": 0.0, "qr": 0.5, "Qr": 0.5, "cumul": false}, "montant": {"section": {"nom": "RHS 50x30x3"}}, "lisse": {"section": {"nom": "RHS 50x30x3"}, "appuis": "deux"}, "remplissage": {"type": "barreaux", "section": {"nom": "Plat 30x8"}, "entraxe": 110.0, "h_bas": 100.0, "section_basse": {"nom": "RHS 50x25x2.5 (froid)"}, "n_lisses": 2, "entraxe_lisses": 330.0, "section_lisses": {"nom": "RHS 50x25x2.5 (froid)"}}, "fixation": {"type": "platine", "platine": {"bp": 150.0, "lp": 150.0, "tp": 10.0, "d_h": 50.0}, "soudure": {"jonction": "angle", "a": 4.0, "p": 3.0, "renfort": 0.0, "troncons": {"n": 0, "l": 60.0}}, "ancrage": {"type": "cheville", "n_par_rangee": 2, "ex": 100.0, "ey": 100.0, "boulon": "M12", "classe": "8.8", "NRd": 9.0, "VRd": 12.0, "nom": "cheville M12"}, "console": {"e": 100.0, "section": {"nom": "Plat 50x10"}}}, "methode": {"mode": "els", "gamma_adm": 1.5, "fleche_mode": "L/x", "fleche_val": 100.0, "gamma_Q": 1.5, "gamma_M0": 1.0, "gamma_F": 1.5, "nuance": "S235", "E": 210000.0, "k": 100.0, "g": 9.81, "gamma_M2": 1.25, "ec": "directionnelle", "comb": "somme"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
@@ -2184,40 +2063,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "78 %"],
-     ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "64 %"],
-     ["Flèche", "7,01", "≤", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "0,5 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "64 %"],
+     ["Flèche", "7,01", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "59 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
-     ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "59 %"],
+     ["Cordons", "232,5", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "55 %"],
-     ["Traction", "3,30", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "3,30", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "36 %"],
-     ["Ailes", "57,2", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "99 kg"]
+     ["Ailes", "57,2", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -2442,7 +2303,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -2511,35 +2372,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 110 1100 3600 64 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 100 1100 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,45 0,495 1 10 100 150 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -2570,10 +2417,8 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants Calcul impossible Refus : hauteur nulle (H =", "0 mm)"]
+     ["G1 Calcul impossible Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Hauteur nulle (H =", "0 mm)"]
     ],
     "calculs": [
      ["Soudure du montant sur la platine les formules de la note Vérification Formule Valeur Limite Taux Le détail du calcul"]
@@ -2640,7 +2485,7 @@
      "remplissage/section_basse/nom": "943 · 0c444e10637f",
      "type": "5 · a74e1f07e15b"
     },
-    "actions": [],
+    "actions": ["pk:barreau", "pk:lisse", "pk:montant"],
     "vues": [],
     "etat": {"version": 3, "cas": [{"nom": "G1", "type": "barreaudage", "geometrie": {"systeme": "montants", "forme": "droit", "H": 0.0, "pente": 0.0, "troncons": [{"L": 3600.0, "s_max": 1000.0, "entraxes": []}, {"L": 2400.0, "s_max": 1000.0, "entraxes": []}, {"L": 3600.0, "s_max": 1000.0, "entraxes": []}], "debut": "montant", "fin": "montant", "e_console": 100.0}, "charges": {"categorie": "A", "qh": 0.5, "mode": "q", "P": 1.0, "qv": 0.5, "Q": 0.0, "qr": 0.5, "Qr": 0.5, "cumul": false}, "montant": {"section": {"nom": "RHS 50x30x3"}}, "lisse": {"section": {"nom": "RHS 50x30x3"}, "appuis": "deux"}, "remplissage": {"type": "barreaux", "section": {"nom": "Plat 30x8"}, "entraxe": 110.0, "h_bas": 100.0, "section_basse": {"nom": "RHS 50x25x2.5 (froid)"}, "n_lisses": 2, "entraxe_lisses": 330.0, "section_lisses": {"nom": "RHS 50x25x2.5 (froid)"}}, "fixation": {"type": "platine", "platine": {"bp": 150.0, "lp": 150.0, "tp": 10.0, "d_h": 50.0}, "soudure": {"jonction": "angle", "a": 4.0, "p": 3.0, "renfort": 0.0, "troncons": {"n": 0, "l": 60.0}}, "ancrage": {"type": "cheville", "n_par_rangee": 2, "ex": 100.0, "ey": 100.0, "boulon": "M12", "classe": "8.8", "NRd": 9.0, "VRd": 12.0, "nom": "cheville M12"}, "console": {"e": 100.0, "section": {"nom": "Plat 50x10"}}}, "methode": {"mode": "els", "gamma_adm": 1.5, "fleche_mode": "L/x", "fleche_val": 100.0, "gamma_Q": 1.5, "gamma_M0": 1.0, "gamma_F": 1.5, "nuance": "S235", "E": 210000.0, "k": 100.0, "g": 9.81, "gamma_M2": 1.25, "ec": "directionnelle", "comb": "somme"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
@@ -2661,41 +2506,23 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "78 %"],
-     ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "64 %"],
-     ["Flèche", "7,01", "≤", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "0,5 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "64 %"],
+     ["Flèche", "7,01", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "59 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
-     ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "59 %"],
+     ["Cordons", "232,5", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "55 %"],
-     ["Traction", "3,30", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "3,30", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "36 %"],
-     ["Ailes", "57,2", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["Ailes", "57,2", "≤", "156,7 N/mm²"],
      ["Hauteur non saisie : H =", "1 100 mm"],
-     ["par défaut Masse indicative de l'acier", "99 kg"]
+     ["par défaut Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -2920,7 +2747,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé", "Hauteur non saisie : H = 1 100 mm par défaut"],
+    "avis": ["Hauteur non saisie : H = 1 100 mm par défaut"],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -2989,35 +2816,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 110 1100 3600 64 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 100 1100 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,45 0,495 1 10 100 150 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -3046,40 +2859,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "78 %"],
-     ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "1 kN"],
-     ["en cas séparé Profilés À vérifier ·", "78 %"],
-     ["q h", "0 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "31 %"],
-     ["Flèche", "3,37", "≤", "11,0 mm", "·"],
-     ["cas", "4 Main"],
-     ["courante RHS 50×30×3", "6 %"],
-     ["σ éq", "9,40", "≤", "156,7 N/mm²", "·"],
-     ["cas", "2"],
+     ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "1 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "31 %"],
+     ["Flèche", "3,37", "≤", "11,0 mm"],
+     ["Main courante RHS 50×30×3", "6 %"],
+     ["Contrainte", "9,40", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "31 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "31 %"],
-     ["Cordons", "120,5", "≤", "392,4 N/mm", "·"],
-     ["cas", "4"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "31 %"],
+     ["Cordons", "120,5", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "28 %"],
-     ["Traction", "1,71", "≤", "6,0 kN", "·"],
-     ["cas", "4"],
+     ["Traction", "1,71", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "19 %"],
-     ["Ailes", "29,6", "≤", "156,7 N/mm²", "·"],
-     ["cas", "4"],
-     ["Masse indicative de l'acier", "99 kg"]
+     ["Ailes", "29,6", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -3342,7 +3137,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -3411,35 +3206,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,00 0,50 0,50 0,50 100 110 1100 31 3600 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,00 0,50 0,50 0,50 100 100 1100 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0 0 0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,26 0,43 10 100 150 20,5 4 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -3470,40 +3251,22 @@
     "statut": "",
     "phrase": "",
     "resultat": [
-     ["G1 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "602 %"],
-     ["Ancrages Traction et cisaillement", "6,02", ">", "1,00", "·"],
-     ["cas", "1"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "1 kN"],
-     ["en cas séparé Profilés Non conforme ·", "382 %"],
-     ["q h", "3 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "382 %"],
-     ["Flèche", "42,1", ">", "11,0 mm", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "50 %"],
-     ["σ éq", "78,1", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G1 Non conforme Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "1 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "382 %"],
+     ["Flèche", "42,1", ">", "11,0 mm"],
+     ["RHS 100×50×3 (froid) tient Appliquer Main courante RHS 50×30×3", "50 %"],
+     ["Contrainte", "78,1", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "78 %"],
-     ["Déversement", "0,78", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation Non conforme ·", "602 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "356 %"],
-     ["Cordons", "1 395,1", ">", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,78", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "356 %"],
+     ["Cordons", "1 395,1", ">", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "602 %"],
-     ["Traction et cisaillement", "6,02", ">", "1,00", "·"],
-     ["cas", "1"],
+     ["Interaction", "6,02", ">", "1,00"],
      ["Platine", "150", "×", "150", "×", "10", "219 %"],
-     ["Ailes", "342,9", ">", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "99 kg"]
+     ["Ailes", "342,9", ">", "156,7 N/mm²"],
+     ["Masse de l'acier", "99 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -3728,7 +3491,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 1 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -3797,35 +3560,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 100 110 1100 3,00 3600 382 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 100 1 100 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 100 100 1100 150 3,00 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 1 100 1 100 3 3"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 1 10 100 150 2,70 2,97 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -3856,40 +3605,22 @@
     "statut": "À vérifier",
     "phrase": "",
     "resultat": [
-     ["G2 Barreaudage vertical · droit :", "3,60 m"],
-     ["en", "4"],
-     ["travées de", "0,90 m", "·", "5"],
-     ["montants η", "68 %"],
-     ["Barreaux Déversement", "0,68", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-     ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-     ["en cas séparé Profilés À vérifier ·", "68 %"],
-     ["q h", "0,5 kN/m", "·"],
-     ["q v", "0,5 kN/m", "·"],
-     ["Q r", "0,5 kN", "·"],
-     ["q r", "0,5 kN/m²"],
-     ["Montant M2 RHS 50×30×3", "53 %"],
-     ["σ éq", "83,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1 Main"],
-     ["courante RHS 50×30×3", "8 %"],
-     ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
+     ["G2 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+     ["travées Charge en tête de", "0,5 kN"],
+     ["non prise Poser Profilés Montant M2 RHS 50×30×3", "53 %"],
+     ["Contrainte", "83,0", "≤", "156,7 N/mm²"],
+     ["Main courante RHS 50×30×3", "8 %"],
+     ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
      ["Barreaux Plat 30×8", "68 %"],
-     ["Déversement", "0,68", "≤", "1,00", "·"],
-     ["cas", "3"],
-     ["Fixation À vérifier ·", "54 %"],
-     ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "54 %"],
-     ["Cordons", "211,4", "≤", "392,4 N/mm", "·"],
-     ["cas", "1"],
+     ["Déversement", "0,68", "≤", "1,00"],
+     ["Fixation Soudure gorge a =", "4 mm", "54 %"],
+     ["Cordons", "211,4", "≤", "392,4 N/mm"],
      ["Ancrages", "2", "×", "2"],
      ["M12", "50 %"],
-     ["Traction", "3,00", "≤", "6,0 kN", "·"],
-     ["cas", "1"],
+     ["Traction", "3,00", "≤", "6,0 kN"],
      ["Platine", "150", "×", "150", "×", "10", "33 %"],
-     ["Ailes", "52,0", "≤", "156,7 N/mm²", "·"],
-     ["cas", "1"],
-     ["Masse indicative de l'acier", "91 kg"]
+     ["Ailes", "52,0", "≤", "156,7 N/mm²"],
+     ["Masse de l'acier", "91 kg"]
     ],
     "calculs": [
      ["Profilés toutes les vérifications du bloc · les formules de la note Acier S235 · f y =", "235 N/mm²"],
@@ -4114,7 +3845,7 @@
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm)"]
     ],
-    "avis": ["⚠ À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé"],
+    "avis": [],
     "champs": {
      "charges/Q": "0",
      "charges/Qr": "0,5",
@@ -4183,35 +3914,21 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 1000 110 3600 53 900 900 900 900 M1 M2 M3 M4 M5"
+      "nombres": "1 000 1 000 110 110 3 600 3 600 4 4 900 900 M1 M1 M2 M2 M3 M3 M4 M4 M5 M5"
      },
      {
       "cle": "coupe",
-      "titre": "Coupe A-A",
-      "court": "Coupe A-A",
+      "titre": "Charges",
+      "court": "Charges",
       "legende": null,
-      "nombres": "0,50 0,50 0,50 0,50 100 100 1000 150 50 50×25×2,5 50×30×3 50×30×3"
-     },
-     {
-      "cle": "plan",
-      "titre": "Vue en plan",
-      "court": "Plan",
-      "legende": null,
-      "nombres": "3600 M1 M2 M3 M4 M5"
-     },
-     {
-      "cle": "platine",
-      "titre": "Platine en plan",
-      "court": "Platine",
-      "legende": null,
-      "nombres": "10 100 100 100 100 150 150 150 150 25 25 25 25 4 M12"
+      "nombres": "0,5 0,5 0,5 0,5 0,5 0,5 0,5 0,5 1 000 1 000"
      },
      {
       "cle": "pied",
-      "titre": "Coupe sur la fixation",
+      "titre": "Fixation",
       "court": "Fixation",
       "legende": null,
-      "nombres": "0,00 0,45 0,45 1 10 100 150 20,5 4 50 50×30×3 75"
+      "nombres": "10 10 100 100 100 100 150 150 150 150 2 2 4 4"
      },
      {
       "cle": "section",
@@ -4226,79 +3943,43 @@
      {
       "phrase": "",
       "resultat": [
-       ["G1 Barreaudage vertical · droit :", "3,60 m"],
-       ["en", "4"],
-       ["travées de", "0,90 m", "·", "5"],
-       ["montants η", "78 %"],
-       ["Barreaux Déversement", "0,78", "≤", "1,00", "·"],
-       ["cas", "3"],
-       ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-       ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-       ["en cas séparé Profilés À vérifier ·", "78 %"],
-       ["q h", "0,5 kN/m", "·"],
-       ["q v", "0,5 kN/m", "·"],
-       ["Q r", "0,5 kN", "·"],
-       ["q r", "0,5 kN/m²"],
-       ["Montant M2 RHS 50×30×3", "64 %"],
-       ["Flèche", "7,01", "≤", "11,0 mm", "·"],
-       ["cas", "1 Main"],
-       ["courante RHS 50×30×3", "8 %"],
-       ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-       ["cas", "1"],
+       ["G1 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+       ["travées Charge en tête de", "0,5 kN"],
+       ["non prise Poser Profilés Montant M2 RHS 50×30×3", "64 %"],
+       ["Flèche", "7,01", "≤", "11,0 mm"],
+       ["Main courante RHS 50×30×3", "8 %"],
+       ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
        ["Barreaux Plat 30×8", "78 %"],
-       ["Déversement", "0,78", "≤", "1,00", "·"],
-       ["cas", "3"],
-       ["Fixation À vérifier ·", "59 %"],
-       ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "59 %"],
-       ["Cordons", "232,5", "≤", "392,4 N/mm", "·"],
-       ["cas", "1"],
+       ["Déversement", "0,78", "≤", "1,00"],
+       ["Fixation Soudure gorge a =", "4 mm", "59 %"],
+       ["Cordons", "232,5", "≤", "392,4 N/mm"],
        ["Ancrages", "2", "×", "2"],
        ["M12", "55 %"],
-       ["Traction", "3,30", "≤", "6,0 kN", "·"],
-       ["cas", "1"],
+       ["Traction", "3,30", "≤", "6,0 kN"],
        ["Platine", "150", "×", "150", "×", "10", "36 %"],
-       ["Ailes", "57,2", "≤", "156,7 N/mm²", "·"],
-       ["cas", "1"],
-       ["Masse indicative de l'acier", "99 kg"]
+       ["Ailes", "57,2", "≤", "156,7 N/mm²"],
+       ["Masse de l'acier", "99 kg"]
       ]
      },
      {
       "phrase": "",
       "resultat": [
-       ["G2 Barreaudage vertical · droit :", "3,60 m"],
-       ["en", "4"],
-       ["travées de", "0,90 m", "·", "5"],
-       ["montants η", "68 %"],
-       ["Barreaux Déversement", "0,68", "≤", "1,00", "·"],
-       ["cas", "3"],
-       ["À vérifier — charge ponctuelle en tête non prise :", "1 kN", "(0,5 kN"],
-       ["en logement), NBN B 03-004 Poser", "0,5 kN"],
-       ["en cas séparé Profilés À vérifier ·", "68 %"],
-       ["q h", "0,5 kN/m", "·"],
-       ["q v", "0,5 kN/m", "·"],
-       ["Q r", "0,5 kN", "·"],
-       ["q r", "0,5 kN/m²"],
-       ["Montant M2 RHS 50×30×3", "53 %"],
-       ["σ éq", "83,0", "≤", "156,7 N/mm²", "·"],
-       ["cas", "1 Main"],
-       ["courante RHS 50×30×3", "8 %"],
-       ["σ éq", "13,0", "≤", "156,7 N/mm²", "·"],
-       ["cas", "1"],
+       ["G2 À vérifier Barreaudage vertical ·", "3,60 m", "·", "4"],
+       ["travées Charge en tête de", "0,5 kN"],
+       ["non prise Poser Profilés Montant M2 RHS 50×30×3", "53 %"],
+       ["Contrainte", "83,0", "≤", "156,7 N/mm²"],
+       ["Main courante RHS 50×30×3", "8 %"],
+       ["Contrainte", "13,0", "≤", "156,7 N/mm²"],
        ["Barreaux Plat 30×8", "68 %"],
-       ["Déversement", "0,68", "≤", "1,00", "·"],
-       ["cas", "3"],
-       ["Fixation À vérifier ·", "54 %"],
-       ["Platine boulonnée (chevilles ou boulons) Soudure gorge a =", "4 mm", "54 %"],
-       ["Cordons", "211,4", "≤", "392,4 N/mm", "·"],
-       ["cas", "1"],
+       ["Déversement", "0,68", "≤", "1,00"],
+       ["Fixation Soudure gorge a =", "4 mm", "54 %"],
+       ["Cordons", "211,4", "≤", "392,4 N/mm"],
        ["Ancrages", "2", "×", "2"],
        ["M12", "50 %"],
-       ["Traction", "3,00", "≤", "6,0 kN", "·"],
-       ["cas", "1"],
+       ["Traction", "3,00", "≤", "6,0 kN"],
        ["Platine", "150", "×", "150", "×", "10", "33 %"],
-       ["Ailes", "52,0", "≤", "156,7 N/mm²", "·"],
-       ["cas", "1"],
-       ["Masse indicative de l'acier", "91 kg"]
+       ["Ailes", "52,0", "≤", "156,7 N/mm²"],
+       ["Masse de l'acier", "91 kg"]
       ]
      }
     ]

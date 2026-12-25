@@ -479,8 +479,7 @@
     "resultat": [
      ["Coulage", "1"],
      ["C30/37 · durcissement moyen ·", "20,0 °C"],
-     ["constante η", "99 %"],
-     ["Décoffrage · J +", "11 f"],
+     ["constante Conforme, attention Décoffrage · J +", "11 f"],
      ["ck (t) =", "21,3 MPa"],
      ["pour", "21 MPa"],
      ["prudent", "19,9 MPa", "·", "21 MPa"],
@@ -941,8 +940,7 @@
     "phrase": "",
     "resultat": [
      ["Dalle R+2 C30/37 · durcissement moyen · météo de Bruxelles ·", "30 j"],
-     ["η >", "999 %"],
-     ["Décoffrage · J +", "3 ven.", "30/10"],
+     ["Non conforme Décoffrage · J +", "3 ven.", "30/10"],
      ["à", "15 h", ":"],
      ["f ck (t) =", "1,9 MPa"],
      ["pour", "21 MPa"],
@@ -1273,8 +1271,7 @@
     "resultat": [
      ["Coulage", "1"],
      ["C30/37 · durcissement moyen ·", "8,0 °C"],
-     ["constante η", "121 %"],
-     ["Décoffrage · J +", "14 jeu.", "19/11"],
+     ["constante Non conforme Décoffrage · J +", "14 jeu.", "19/11"],
      ["à", "7 h", ":"],
      ["f ck (t) =", "17,3 MPa"],
      ["pour", "21 MPa"],

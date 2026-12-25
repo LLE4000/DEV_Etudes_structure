@@ -349,7 +349,10 @@ const principal = async () => {
   const mesure = () => p.evaluate(() => {
     const vis = (e) => e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
     const large = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width; };
-    const coupes = [...document.querySelectorAll('.prof > span:not(.leger), .el .l1 b, .row > label > span:not(.sym), .ni .t, .pk-row .nm, .tile .nm, .rows .seg.full button')]
+    // (25/12/2026 — le harnais SUIT l'écran refait du garde-corps) et les cellules de son tableau (.el.gcl : la pièce, sa
+    // section, ce qui est comparé), la ligne sous le nom de l'élément, le texte d'une tuile
+    const coupes = [...document.querySelectorAll('.prof > span:not(.leger), .el .l1 b, .row > label > span:not(.sym), .ni .t, .pk-row .nm, .tile .nm, .rows .seg.full button, '
+      + '.el.gcl > .n, .el.gcl > .s, .el.gcl > .k, .el.gcl > .c, .gc-tete > span, .gc-tu > span, .gc-pk > .v')]
       .filter(vis).filter((e) => e.scrollWidth > e.clientWidth + 1 || large(e) > e.getBoundingClientRect().width + 0.01).map((e) => e.textContent.trim());
     const svg = [...document.querySelectorAll('.view.on svg')].find(vis);
     const r = svg ? svg.getBoundingClientRect() : null;
@@ -478,7 +481,43 @@ const principal = async () => {
         hMin: Math.round(Math.min(...entrees.map((x) => x.getBoundingClientRect().height))), boite: [q.left, q.top, q.right, q.bottom].map(Math.round).join(',') };
     }, LISTE_ELT);
   };
-  const verdict = () => p.evaluate(() => document.querySelector('.verdict')?.textContent.replace(/\s+/g, ' ').trim() || '');
+  // (25/12/2026 — le harnais SUIT l'écran refait du garde-corps, charte E16 à E24) ce que l'œil LIT du résultat : le MOT du
+  // verdict (dans la tête ; au téléphone, dans la pastille de l'en-tête de la page — la tête ne le répète pas), son taux au
+  // survol du mot, la LIGNE qui gouverne (la pièce, son taux), les avis sous le verdict (ce qui reste à vérifier, un refus :
+  // le texte, sa raison en bulle, son bouton), les notes du pied
+  const resultatGC = (pg) => pg.evaluate(() => {
+    const VIS = { visibilityProperty: true, opacityProperty: true };
+    const nu = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
+    const vu = (e) => !!e && e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0;
+    const vd = document.querySelector('#resultat .gc-tete .vd'), puce = document.querySelector('.mtop .mchip'), gov = document.querySelector('#resultat .el.gcl.gov');
+    return { mot: vu(vd) ? nu(vd) : vu(puce) ? nu(puce) : '', survol: vd ? (vd.title || '').replace(/\s+/g, ' ') : '',
+      gouverne: vu(gov) ? `${nu(gov.querySelector('.n'))} ${nu(gov.querySelector('.pct'))}` : '',
+      avis: [...document.querySelectorAll('#resultat .gc-avis')].filter(vu).map((a) => ({ texte: nu(a.querySelector(':scope > span')), grave: a.classList.contains('grave'),
+        raison: (a.querySelector(':scope > span.aide') || {}).title || '', bouton: nu(a.querySelector('button')) })),
+      msgs: [...document.querySelectorAll('#resultat .msg')].filter(vu).map(nu) };
+  });
+  // le tableau des résultats tient sur UNE grille : la pièce et ce qui est comparé (première colonne), la section et la
+  // comparaison (deuxième), le taux (calé à droite) — chaque colonne à la même abscisse d'une ligne à l'autre et d'un bloc à
+  // l'autre, mesurée au TEXTE posé (au demi-pixel) ; aucun pourcentage ne s'écrit en grand (la plus grande taille d'un texte
+  // qui porte « % », dans le résultat et l'en-tête de la page) ; la colonne des résultats ne porte AUCUN champ (un bouton
+  // qui règle un avis n'en est pas un : data-agir)
+  const grilleGC = (pg) => pg.evaluate(() => {
+    const VIS = { visibilityProperty: true, opacityProperty: true };
+    const vu = (e) => e.checkVisibility(VIS) && e.getBoundingClientRect().height > 0;
+    const lignes = [...document.querySelectorAll('#resultat .el.gcl')].filter(vu);
+    const bord = (e, cote) => { if (!e || !e.textContent.trim()) return null; const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect()[cote] * 2) / 2; };
+    const fautes = [], vus = {};
+    for (const [nom, sels, cote] of [['pièce', ['.n', '.k'], 'left'], ['section', ['.s', '.c'], 'left'], ['taux', ['.pct'], 'right']]) {
+      const xs = [...new Set(lignes.flatMap((l) => sels.map((q) => bord(l.querySelector(`:scope > ${q}`), cote))).filter((x) => x !== null))].sort((a, b) => a - b);
+      vus[nom] = xs;
+      if (!xs.length || xs[xs.length - 1] - xs[0] > 0.75) fautes.push(`${nom} : ${xs.join(' / ') || 'absente'}`);
+    }
+    const tailles = [...document.querySelectorAll('#resultat *, .mtop *, .top *')].filter((e) => vu(e) && [...e.childNodes].some((x) => x.nodeType === 3 && /\d\s?%/.test(x.textContent)))
+      .map((e) => parseFloat(getComputedStyle(e).fontSize));
+    const champs = [...document.querySelectorAll('#resultat input, #resultat select, #resultat textarea, #resultat [data-pk], #resultat [data-chemin]:not(button[data-agir])')]
+      .map((e) => `${e.tagName.toLowerCase()}${e.dataset.chemin ? ' ' + e.dataset.chemin : ''}${e.dataset.pk ? ' pk ' + e.dataset.pk : ''}`);
+    return { lignes: lignes.length, fautes, vus, pctMax: tailles.length ? Math.max(...tailles) : 0, champs };
+  });
   const pret = (o) => pretEcran(p, o);
   const calme = () => p.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
 
@@ -550,11 +589,17 @@ const principal = async () => {
   if (!FILTRE || FILTRE === 'garde') {
     // ---------------------------------------------------------------- le garde-corps
     await nouvelle('garde_corps', 'Réalex', 'Garde-corps', 'Garde-corps terrasse R+1');
-    let v0 = await verdict();
+    // (25/12/2026 — le harnais SUIT l'écran refait, charte E16 à E24) le verdict est UN MOT ; son taux se lit au survol du mot
+    // et, à l'œil, sur la LIGNE qui gouverne ; les résultats sont UN tableau sur une seule grille (.el.gcl) et ne portent plus
+    // aucun champ : un profilé se choisit dans les DONNÉES (rubrique « Profilés ») ou sur le dessin, le type par une TUILE
+    let v0 = await resultatGC(p);
     // (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le cas par défaut
     // est gouverné par les barreaux Plat 30x8 à 78 % (avant : le montant M2, 64 %) — valeur du moteur Python (etat.verifier)
-    verif('garde-corps : le résultat du moteur (78 %)', /78\s?%/.test(v0), v0);
+    verif('garde-corps : le résultat du moteur (78 %)', v0.mot === 'À vérifier' && /^78\s?%$/.test(v0.survol) && /^Barreaux 78\s?%$/.test(v0.gouverne), JSON.stringify(v0));
     verif('garde-corps : une ligne par élément', (await p.$$eval('#resultat .el', (e) => e.length)) >= 5);
+    const g0 = await grilleGC(p);
+    verif('garde-corps : les résultats sont UN tableau (la pièce, sa section, son taux, ce qui est comparé : chaque colonne à la même abscisse d\'une ligne et d\'un bloc à l\'autre) ; aucun pourcentage en grand (16 px au plus) ; aucun champ dans les résultats',
+      g0.lignes >= 5 && !g0.fautes.length && g0.pctMax > 0 && g0.pctMax <= 16 && !g0.champs.length, JSON.stringify(g0));
     m = await mesure();
     verif('garde-corps : le dessin est visible et à sa taille', m.svg && m.svg[0] > 400 && m.svg[1] > 300, JSON.stringify(m.svg));
     verif('garde-corps : rien ne déborde, aucun nom coupé', !m.deborde && !m.coupes.length, m.coupes.join(', '));
@@ -566,16 +611,21 @@ const principal = async () => {
     await p.press('input[data-chemin="geometrie/H"]', 'Enter');
     await calme();
     // (GC-13) à H = 1 300 mm, les barreaux de 1 150 mm gouvernent à 98 % (le montant M2 reste à 89 %) — moteur Python
-    verif('H = 1 300 mm : le résultat suit (98 %)', /98\s?%/.test(await verdict()), await verdict());
-    // le calcul détaillé
-    // (l'établi compact, 11/11/2026 : la ligne porte aussi le bouton du profilé — on clique sur ce qu'elle compare)
-    await p.click('#resultat .el[data-calcul="montant"] .cmp');
+    const v1 = await resultatGC(p);
+    verif('H = 1 300 mm : le résultat suit (98 %)', /^98\s?%$/.test(v1.survol) && /^Barreaux 98\s?%$/.test(v1.gouverne), JSON.stringify(v1));
+    // le calcul détaillé : la LIGNE entière l'ouvre (elle ne porte plus de bouton ; on clique sur ce qu'elle compare)
+    await p.click('#resultat .el.gcl[data-calcul="montant"] .c');
     await p.waitForTimeout(200);
     verif('la ligne du montant ouvre son calcul détaillé', await p.isVisible('.flyout.on.calcul .vtab'));
     await capture('garde_corps_calcul');
     await p.keyboard.press('Escape');
-    // le sélecteur, et le plus léger qui tient
-    await p.click('#resultat .prof[data-pk="montant"]');
+    // le sélecteur — depuis les DONNÉES, rubrique « Profilés » (les résultats n'ont plus de champ) —, et le plus léger qui tient
+    const rubrique = async (k) => {
+      if (!(await p.$eval(`#donnees .sec[data-sec="${k}"]`, (x) => x.classList.contains('open')))) await p.click(`#donnees .sec[data-sec="${k}"] > .sechd`);
+      await p.waitForTimeout(250);
+    };
+    await rubrique('pf');
+    await p.click('#donnees .gc-pk[data-pk="montant"]');
     await p.waitForSelector('.flyout.on.picker .pk-row.cur', { timeout: 60000 });
     m = await mesure();
     verif('le sélecteur s\'ouvre sur le profilé retenu, aucun nom coupé', !m.coupes.length, m.coupes.join(', '));
@@ -583,22 +633,56 @@ const principal = async () => {
     const opt = await p.$('.flyout.on .pk-row.opt');
     if (opt) {
       // (lot DH, étape 4, P9 — K4.7, le harnais SUIT) la ligne garde la CLÉ (« RHS 50x30x3 », data-choix) et ÉCRIT la désignation
-      // (« RHS 50×30×3 ») : le résultat retient la section et l'écrit comme la ligne
+      // (« RHS 50×30×3 ») : le champ des données retient la section, et la ligne du résultat l'écrit comme lui
       const nomOpt = await opt.getAttribute('data-choix');
       const libOpt = (await opt.$eval('.nm', (e) => e.textContent)).trim();
       await opt.click();
       await calme();
-      verif(`choisir l'optimal (${nomOpt}) le retient, écrit « ${libOpt} »`, (await p.textContent('#resultat .prof[data-pk="montant"] span')).trim() === libOpt
-        && !/\dx\d/.test(libOpt));
+      const retenu = await p.evaluate(() => ({ champ: (document.querySelector('#donnees .gc-pk[data-pk="montant"] .v') || {}).textContent || '',
+        ligne: (document.querySelector('#resultat .el.gcl[data-calcul="montant"] > .s') || {}).textContent || '' }));
+      verif(`choisir l'optimal (${nomOpt}) le retient, écrit « ${libOpt} »`, retenu.champ.trim() === libOpt && retenu.ligne.trim() === libOpt && !/\dx\d/.test(libOpt), JSON.stringify(retenu));
     }
-    // le type change les éléments
-    await p.selectOption('select[data-chemin="type"]', 'lisses');
+    // le type change les éléments : une TUILE de la rubrique « Géométrie »
+    await rubrique('gc');
+    await p.click('#donnees button[data-chemin="type"][data-valeur="lisses"]');
     await calme();
     verif('type « lisses » : la ligne des lisses intermédiaires apparaît', /Lisses \(\d+\)/.test(await p.textContent('#resultat')));
     // l'établi compact dit les noms en COURT (« Montant M2 », « Lisses (2) ») : le nom, le profilé et le taux tiennent sur
     // une ligne du cadre de 316 px, sans être coupés (le profilé se coupait en « RHS 50×25×2,… », l'épaisseur cachée)
     m = await mesure();
-    verif('type « lisses » : aucun nom coupé dans le résultat (le profilé des lisses se lit en entier)', !m.coupes.length && !m.deborde, m.coupes.join(', '));
+    const g1 = await grilleGC(p);
+    verif('type « lisses » : aucun nom coupé dans le résultat (le profilé des lisses se lit en entier)', !m.coupes.length && !m.deborde && !g1.fautes.length, JSON.stringify({ coupes: m.coupes, grille: g1.fautes }));
+    // (25/12/2026) une pièce REFUSÉE reste dans le tableau, à sa place, « — » à la place du taux : une soudure de gorge 2 mm
+    // (la règle en exige 3). Son motif se lit UNE fois, en rouge, sous « Calcul impossible » ; la fenêtre « tout le calcul »
+    // de la fixation ne montre ni bande ni titre VIDES (elle montrait une bande blanche et « Le détail du calcul » au-dessus
+    // de rien) ; la gorge remise, le calcul revient
+    await rubrique('fx');
+    await p.click('#donnees button[data-chemin="fixation/type"][data-valeur="soudee"]');
+    await calme();
+    await p.fill('#donnees input[data-chemin="fixation/soudure/a"]', '2');
+    await p.press('#donnees input[data-chemin="fixation/soudure/a"]', 'Enter');
+    await calme();
+    const v2 = await resultatGC(p), g2 = await grilleGC(p);
+    const refusee = await p.evaluate(() => { const l = [...document.querySelectorAll('#resultat .gc-grp[data-theme="1"] .el.gcl')].map((e) => [...e.querySelectorAll(':scope > .n, :scope > .s, :scope > .pct, :scope > .k')]
+      .map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' | ')); return l; });
+    await p.click('#resultat .gc-grp[data-theme="1"] .et-tout');
+    await p.waitForTimeout(250);
+    const vides = await p.evaluate(() => { const VIS = { visibilityProperty: true, opacityProperty: true }; const f = document.querySelector('.flyout.on.calcul');
+      if (!f) return ['fenêtre absente'];
+      return [...f.querySelectorAll('.ck-hyp, .ck-sub, .ck-cols')].filter((e) => e.checkVisibility(VIS) && e.getBoundingClientRect().height > 0)
+        .filter((e) => !e.textContent.trim() || (e.matches('.ck-sub') && e.nextElementSibling && e.nextElementSibling.matches('.ck-cols') && !e.nextElementSibling.textContent.trim()))
+        .map((e) => `${e.className} ${Math.round(e.getBoundingClientRect().height)} px`); });
+    await capture('garde_corps_refus_calcul');
+    await p.keyboard.press('Escape');
+    verif('une soudure refusée (gorge 2 mm) : « Calcul impossible », son motif UNE fois, en rouge, sous le verdict ; sa ligne reste dans le tableau (« Soudure | gorge a = 2 mm | — | Non vérifiée »), sur la grille ; « tout le calcul » ne montre ni bande ni titre vides',
+      v2.mot === 'Calcul impossible' && v2.avis.length === 1 && v2.avis[0].grave && /^Soudure — aucun cordon utile/.test(v2.avis[0].texte) && !v2.msgs.some((x) => /cordon utile|ne compte pas/.test(x))
+      && refusee.length === 1 && refusee[0] === 'Soudure | gorge a = 2 mm | — | Non vérifiée' && !g2.fautes.length && !vides.length, JSON.stringify({ v2, refusee, grille: g2.fautes, vides }));
+    await p.fill('#donnees input[data-chemin="fixation/soudure/a"]', '4');
+    await p.press('#donnees input[data-chemin="fixation/soudure/a"]', 'Enter');
+    await calme();
+    const v3 = await resultatGC(p);
+    verif('… la gorge remise à 4 mm, le calcul revient : la soudure a son taux, plus de refus', v3.mot !== 'Calcul impossible' && !v3.avis.some((a) => a.grave) && /^\d+\s?%$/.test(v3.survol), JSON.stringify(v3));
+    await rubrique('gc');
     // un deuxième garde-corps (l'établi compact : la liste de la LIGNE de l'élément, dans l'en-tête du panneau des données)
     const nGardeCorps = () => p.$eval('.panel.left .phead .et-elt .et-elsel[data-elements]', (l) => Number(l.dataset.elements));
     await p.click(`${LISTE_ELT} [data-menu]`);
@@ -644,18 +728,18 @@ const principal = async () => {
       const lireH = () => pg.evaluate(([s, VIS]) => { const e = document.querySelector(s); const t = document.getElementById('toast');
         return { v: e ? e.value : null, ph: e ? e.placeholder : null, actif: !!e && document.activeElement === e, vu: !!e && e.checkVisibility(VIS), entier: !!e && e.scrollWidth <= e.clientWidth + 1,
           refus: !!t && !t.hidden && t.classList.contains('erreur') && t.checkVisibility() ? t.textContent : '' }; }, [H, VIS_H]);
-      // le résultat VU (au téléphone, l'onglet Résultat) : le verdict, les messages visibles
+      // le résultat VU (au téléphone, l'onglet Résultat) : le mot du verdict, la ligne qui gouverne, les avis, les notes visibles
+      // (25/12/2026 — le harnais SUIT l'écran refait : resultatGC)
       const resultatH = async () => {
         await onglet('resultat');
-        const r = await pg.evaluate((VIS) => { const v = document.querySelector('#resultat .verdict');
-          return { verdict: v && v.checkVisibility(VIS) ? v.textContent.replace(/\s+/g, ' ').trim() : '',
-            msgs: [...document.querySelectorAll('#resultat .msg')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }; }, VIS_H);
+        const r = await resultatGC(pg);
         await onglet('donnees');
         return r;
       };
       // l'en-tête de la rubrique 1, LU rubrique repliée (on ouvre la 2 — l'accordéon referme la 1 —, puis on rouvre la 1)
       const enteteH = async () => {
-        await pg.click('#donnees .sec[data-sec="tr"] > .sechd');
+        // (25/12/2026 — le harnais SUIT : les cinq rubriques sont Géométrie, Profilés, Charges, Fixation, Méthode ; la 2 est « pf »)
+        await pg.click('#donnees .sec[data-sec="pf"] > .sechd');
         await pg.waitForTimeout(200);
         const e = await pg.evaluate((VIS) => { const s = document.querySelector('#donnees .sec[data-sec="gc"] > .sechd .sum'); if (!s) return null;
           // (intégration du lot B — le harnais a trouvé : au PC, « Barreaudage vertical · H 1100 (… » était coupé) la hauteur
@@ -695,7 +779,7 @@ const principal = async () => {
         const e4 = await enteteH();
         verif(`${nom} : EFFACÉ (Retour arrière), H reste vide, « 1 100 par défaut » en gris ; le résultat le dit, visible (« Hauteur non saisie : H = 1 100 mm par défaut »), l'en-tête aussi, en tête et entier (« H 1100 (défaut) · … ») ; le calcul prend 1 100 mm (78 %, GC-13), sans refus`,
           h3.v === '' && nu(h3.ph) === '1 100 par défaut' && h4.v === '' && nu(h4.ph) === '1 100 par défaut' && !h4.refus
-          && r4.msgs.includes('Hauteur non saisie : H = 1 100 mm par défaut') && /78\s?%/.test(r4.verdict)
+          && r4.msgs.includes('Hauteur non saisie : H = 1 100 mm par défaut') && /^Barreaux 78\s?%$/.test(r4.gouverne)
           && !!e4 && e4.vu && e4.entier && /^H 1\s?100 \(défaut\) · /.test(e4.texte), JSON.stringify({ h3, h4, r4, e4 }));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_garde_corps_h_defaut_${fmt}.png`) });
@@ -711,28 +795,47 @@ const principal = async () => {
         const h6 = await lireH();
         const r6 = await resultatH();
         const e6 = await enteteH();
-        verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Refus : hauteur nulle (H = 0 mm) ») ; 1 100 retapé, le calcul revient (78 %, GC-13), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
-          /^Calcul impossible/.test(r5.verdict) && /Refus : hauteur nulle \(H = 0 mm\)/.test(r5.verdict) && nu(h6.v) === '1 100' && /78\s?%/.test(r6.verdict)
+        // (25/12/2026 — le harnais SUIT) le motif d'un refus se lit sous le verdict, en rouge, sans le mot « Refus » (le verdict le dit)
+        verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Hauteur nulle (H = 0 mm) », en rouge sous le verdict) ; 1 100 retapé, le calcul revient (78 %, GC-13), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
+          r5.mot === 'Calcul impossible' && r5.avis.length === 1 && r5.avis[0].grave && r5.avis[0].texte === 'Hauteur nulle (H = 0 mm)' && nu(h6.v) === '1 100' && /^Barreaux 78\s?%$/.test(r6.gouverne)
           && !r6.msgs.some((x) => /Hauteur non saisie/.test(x)) && !!e6 && /^H 1\s?100 · /.test(e6.texte), JSON.stringify({ r5, h6, r6, e6 }));
         // 4. (second audit du 23/12/2026) la charge ponctuelle en tête de la NBN B 03-004, non prise par défaut, est DITE sous le verdict,
-        // et chaque bloc est « À vérifier », jamais « Conforme » ; son bouton (44 px au doigt, dans l'écran) la pose en cas séparé
-        // (0,5 kN en logement) : l'avertissement part, les blocs sont « Conforme »
-        const POSER = '#resultat .msg button[data-chemin="charges/poser_Q"]';
-        const etatsBlocs = () => pg.$$eval('#resultat .et-bloc .et-bloc-h .e', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        // et le verdict est « À vérifier », jamais « Conforme » ; son bouton (44 px au doigt, dans l'écran) la pose en cas séparé
+        // (0,5 kN en logement) : l'avertissement part, le verdict est « Conforme »
+        // (25/12/2026 — le harnais SUIT l'écran refait) UNE ligne : l'objet (« Charge en tête de 0,5 kN non prise »), le bouton
+        // « Poser » ; sa RAISON (« 1 kN (0,5 kN en logement), NBN B 03-004 ») est dans la bulle, qu'un appui sur la LIGNE ouvre —
+        // toute la ligne est la cible, touchée ici à 3 px de son bord haut (le texte seul faisait 18 px de haut)
+        const POSER = '#resultat .gc-avis button[data-chemin="charges/poser_Q"]';
         await onglet('resultat');
-        const q0 = await etatsBlocs();
-        const b0 = await pg.evaluate(([s, VIS]) => { const x = document.querySelector(s); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-          return { msg: x.closest('.msg').textContent.replace(/\s+/g, ' ').trim(), h: Math.round(r.height), g: Math.round(r.left), d: Math.round(r.right), W: innerWidth }; }, [POSER, VIS_H]);
+        const q0 = await resultatGC(pg);
+        const b0 = await pg.evaluate(([s, VIS]) => { const x = document.querySelector(s); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect(), l = x.closest('.gc-avis').getBoundingClientRect();
+          return { h: Math.round(r.height), l: Math.round(r.width), g: Math.round(r.left), d: Math.round(r.right), W: innerWidth, ligne: { x: Math.round(l.left + l.width * 0.35), y: Math.round(l.top + 3), h: Math.round(l.height) } }; }, [POSER, VIS_H]);
         await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_non_prise_${fmt}.png`) });
-        if (b0) await toucher(POSER);
+        let bulle = null;
+        if (b0) {
+          if (tel) await pg.touchscreen.tap(b0.ligne.x, b0.ligne.y); else await pg.mouse.click(b0.ligne.x, b0.ligne.y);
+          await pg.waitForTimeout(250);
+          bulle = await pg.evaluate((VIS) => { const x = document.querySelector('.aide-bulle'); if (!x || x.hidden || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
+            return { texte: x.textContent.replace(/\s+/g, ' ').trim(), dedans: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 }; }, VIS_H);
+          await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_raison_${fmt}.png`) });
+          await pg.keyboard.press('Escape');
+          await pg.waitForTimeout(150);
+          if (await pg.evaluate(() => { const x = document.querySelector('.aide-bulle'); return !!x && !x.hidden; })) { if (tel) await pg.touchscreen.tap(b0.ligne.x, b0.ligne.y); else await pg.mouse.click(b0.ligne.x, b0.ligne.y); await pg.waitForTimeout(150); }
+          await toucher(POSER);
+        }
         await calmeH();
-        const q1 = await etatsBlocs();
+        const q1 = await resultatGC(pg);
         await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_posee_${fmt}.png`) });
-        const r7 = await resultatH();
-        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite (« À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 ») et les deux blocs sont « À vérifier » ; « Poser 0,5 kN en cas séparé » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : l'avertissement part, « Conforme » 78 %`,
-          !!b0 && b0.msg === 'À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé'
-          && b0.h >= (fmt === 'pc' ? 26 : 44) && b0.g >= 0 && b0.d <= b0.W && q0.length === 2 && q0.every((x) => /^À vérifier · /.test(x))
-          && q1.length === 2 && q1.every((x) => /^Conforme · /.test(x)) && /78\s?%/.test(r7.verdict) && !r7.msgs.some((x) => /À vérifier/.test(x)), JSON.stringify({ b0, q0, q1, r7 }));
+        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite sur UNE ligne sous le verdict (« Charge en tête de 0,5 kN non prise »), le verdict « À vérifier » ; un ${tel ? 'appui' : 'clic'} sur la ligne ouvre sa raison (« 1 kN (0,5 kN en logement), NBN B 03-004 »), dans l'écran ; « Poser » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : la ligne part, « Conforme », 78 %`,
+          !!b0 && q0.mot === 'À vérifier' && q0.avis.length === 1 && !q0.avis[0].grave && q0.avis[0].texte === 'Charge en tête de 0,5 kN non prise' && q0.avis[0].bouton === 'Poser'
+          && q0.avis[0].raison === '1 kN (0,5 kN en logement), NBN B 03-004' && !!bulle && bulle.texte === q0.avis[0].raison && bulle.dedans
+          && b0.h >= (fmt === 'pc' ? 26 : 44) && b0.l >= (fmt === 'pc' ? 26 : 44) && b0.ligne.h >= 44 && b0.g >= 0 && b0.d <= b0.W
+          && q1.mot === 'Conforme' && !q1.avis.length && /^78\s?%$/.test(q1.survol) && /^Barreaux 78\s?%$/.test(q1.gouverne) && !q1.msgs.some((x) => /À vérifier/.test(x)), JSON.stringify({ b0, bulle, q0, q1 }));
+        // 5. (25/12/2026) le tableau des résultats, à CE format : chaque colonne à la même abscisse d'une ligne et d'un bloc à
+        // l'autre ; aucun pourcentage en grand (16 px au plus) ; aucun champ dans les résultats
+        const g5 = await grilleGC(pg);
+        verif(`${nom.replace('champ H', 'tableau des résultats')} : chaque colonne (la pièce, sa section, son taux) à la même abscisse d'une ligne et d'un bloc à l'autre ; aucun pourcentage en grand (16 px au plus) ; aucun champ dans les résultats`,
+          g5.lignes >= 5 && !g5.fautes.length && g5.pctMax > 0 && g5.pctMax <= 16 && !g5.champs.length, JSON.stringify(g5));
         verif(`${nom} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       } catch (e) { verif(`${nom} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
       await cx.close();
@@ -986,11 +1089,23 @@ const principal = async () => {
       const vis = (e) => e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const large = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width; };
       // (et les libellés à deux champs par ligne, .row2 : données condensées, 11/2026)
-      const coupes = [...document.querySelectorAll('.prof > span:not(.leger), .el .l1 b, .row > label > span:not(.sym), .row2 > label > span, .ni .t, .pk-row .nm, .tile .nm, .rows .seg.full button, .mtabs button, .mbar .btn, .mmenu .mi')]
+      // (25/12/2026 — le harnais SUIT l'écran refait du garde-corps) et les cellules de son tableau, la ligne sous le nom, les tuiles
+      const coupes = [...document.querySelectorAll('.prof > span:not(.leger), .el .l1 b, .row > label > span:not(.sym), .row2 > label > span, .ni .t, .pk-row .nm, .tile .nm, .rows .seg.full button, .mtabs button, .mbar .btn, .mmenu .mi, '
+        + '.el.gcl > .n, .el.gcl > .s, .el.gcl > .k, .el.gcl > .c, .gc-tete > span, .gc-tu > span, .gc-pk > .v')]
         .filter(vis).filter((e) => e.scrollWidth > e.clientWidth + 1 || large(e) > e.getBoundingClientRect().width + 0.01).map((e) => e.textContent.trim().slice(0, 40));
       // la grande pastille du verdict : son texte tient dans sa boîte (une pastille comprimée coupait « η »)
-      const xl = [...document.querySelectorAll('.verdict .chip.xl')].filter(vis).filter((e) => large(e) > e.getBoundingClientRect().width + 0.5).map((e) => e.textContent);
-      return { deborde: document.documentElement.scrollWidth > innerWidth, coupes, xl };
+      // (25/12/2026 — le harnais SUIT : le verdict est un MOT, .vd, dans la tête des résultats ; au téléphone, la pastille de
+      //  l'en-tête de la page le porte — l'un et l'autre entiers dans leur boîte)
+      const xl = [...document.querySelectorAll('.verdict .chip.xl, #resultat .vd, .mtop .mchip')].filter(vis).filter((e) => large(e) > e.getBoundingClientRect().width + 0.5 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      // (25/12/2026, demande du propriétaire : « des gros pourcentages géants … il ne faut pas ça ») AUCUN pourcentage ne
+      // s'écrit en grand : un taux se lit à la taille du texte courant — 16 px au plus —, dans le résultat et dans l'en-tête de
+      // la page, à chaque format. Mesuré sur le texte POSÉ et VU (un dessin a ses propres unités : hors mesure). Avant, la
+      // pastille du verdict écrivait « η 78 % » en 26 px ; le verdict est désormais un MOT (commun.verdict_mot)
+      const PCT_MAX = 16;
+      const pct = [...document.querySelectorAll('#resultat *, .mtop *, .top *')].filter((e) => !e.closest('svg') && vis(e) && e.getBoundingClientRect().width > 0
+        && [...e.childNodes].some((x) => x.nodeType === 3 && /\d\s?%/.test(x.textContent)) && parseFloat(getComputedStyle(e).fontSize) > PCT_MAX)
+        .map((e) => `« ${e.textContent.replace(/\s+/g, ' ').trim().slice(0, 30)} » ${parseFloat(getComputedStyle(e).fontSize)} px`);
+      return { deborde: document.documentElement.scrollWidth > innerWidth, coupes, xl, pct };
     });
     // la place offerte au dessin (la zone .draw de la vue ouverte) et le dessin lui-même (son viewBox projeté à l'écran)
     const toile = (pg) => pg.evaluate(() => {
@@ -1332,6 +1447,7 @@ const principal = async () => {
           verif(`${cle} · téléphone · ${onglet} : chaque bouton vu à 44 px au moins au doigt`, !c44.length, c44.slice(0, 6).join(' · '));
           const m = await mesurer(t);
           verif(`${cle} · téléphone · ${onglet} : rien ne déborde, aucun nom coupé`, !m.deborde && !m.coupes.length && !m.xl.length, JSON.stringify(m));
+          verif(`${cle} · téléphone · ${onglet} : aucun pourcentage en grand (16 px au plus)`, !m.pct.length, m.pct.join(' | '));
           await t.screenshot({ path: path.join(OUT, `site_${cle}_tel_${onglet}.png`) });
           // l'en-tête et les onglets restent en haut, la barre en bas, même la page défilée
           await t.evaluate(() => scrollTo(0, 700));
@@ -1478,6 +1594,7 @@ const principal = async () => {
           }
           const m = await mesurer(g);
           verif(`${cle} · ${fmt} : rien ne déborde, aucun nom coupé, la pastille du verdict entière`, !m.deborde && !m.coupes.length && !m.xl.length, JSON.stringify(m));
+          verif(`${cle} · ${fmt} : aucun pourcentage en grand (16 px au plus)`, !m.pct.length, m.pct.join(' | '));
           const lgT = await ligneElement(g);
           if (lgT) {
             // (colonne compacte : la poutre, la dalle) la LIGNE de l'élément tient dans l'en-tête des données à ce format ; sa
@@ -1491,7 +1608,9 @@ const principal = async () => {
           }
           // une comparaison longue à côté de la grande pastille (soudures, pleine pénétration) : elle ne la comprime pas
           const xl = await g.evaluate(() => {
-            const gv = document.querySelector('.verdict .gov'), c = document.querySelector('.verdict .chip.xl');
+            // (25/12/2026 — le harnais SUIT : là où le verdict est un MOT, c'est lui qu'une comparaison longue ne doit pas comprimer ;
+            //  le contrôle lisait la seule grande pastille, et se taisait sur les six écrans passés au mot)
+            const gv = document.querySelector('.verdict .gov'), c = document.querySelector('.verdict .chip.xl, .verdict .vd');
             if (!gv || !c || !c.checkVisibility()) return null;
             const ajout = document.createTextNode(' · σ⊥ = 218,5 N/mm² ≤ 0,9·fu/γM2 = 259,2 N/mm² (pleine pénétration, métal de base)');
             gv.appendChild(ajout);
@@ -1531,14 +1650,18 @@ const principal = async () => {
           const ln = await g.evaluate((s) => {
             // (un texte qui ne tient pas finit par « … » — text-overflow, hors du focus pour un champ —, jamais coupé net)
             const cede = (e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis';
-            const n = document.querySelector(s), rp = document.querySelector('#resultat .et-rp');
+            // (25/12/2026 — le harnais SUIT l'écran refait du garde-corps) sa tête (.gc-tete) porte le nom ET le mot du verdict sur
+            // une rangée, puis la ligne « type · longueur · travées » : le nom cède, le MOT reste entier, à droite, dans la tête
+            const n = document.querySelector(s), rp = document.querySelector('#resultat .et-rp, #resultat .gc-tete');
             const champ = { valeur: n.value, champ: cede(n), champTient: n.scrollWidth <= n.clientWidth + 1 };
             // (intégration du lot C, le harnais suit) le Prix des grues n'a pas de tête « nom + dimensions » au résultat (.et-rp) :
             // son résultat est le total de la grue ouverte. Vu depuis que sa base est semée ; le contrôle y lit la ligne seule
             if (!rp) return { ...champ, tete: false };
-            const b = rp.querySelector('b'), d = rp.querySelector('span');
-            const rr = rp.getBoundingClientRect(), rb = b.getBoundingClientRect(), rd = d.getBoundingClientRect();
-            return { ...champ, tete: true, titre: b.textContent, titreCede: cede(b) && rb.right <= rr.right + 0.5,
+            const b = rp.querySelector('b'), d = rp.querySelector(':scope > span'), mot = rp.querySelector('.vd');
+            const rr = rp.getBoundingClientRect(), rb = b.getBoundingClientRect(), rd = d.getBoundingClientRect(), rm = mot && mot.getBoundingClientRect();
+            const motEntier = !mot || (mot.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && mot.scrollWidth <= mot.clientWidth + 1
+              && rm.right <= rr.right + 0.5 && rm.left >= rb.right - 0.5 && rm.width > 40);
+            return { ...champ, tete: true, titre: b.textContent, titreCede: cede(b) && rb.right <= rr.right + 0.5 && motEntier, mot: mot ? mot.textContent.trim() : null,
               dims: d.textContent, entieres: d.scrollWidth <= d.clientWidth + 1 && rd.right <= rr.right + 0.5 && rd.left >= rr.left - 0.5 && rd.width > 20 };
           }, nomLigne);
           // (le Prix des grues borne aussi le repère d'une grue à 20 caractères, en silence — prix_grues.REPERE_MAX : le nom pris
@@ -1784,9 +1907,13 @@ const principal = async () => {
         // (07/12/2026, la disposition « phrase » : le harnais SUIT) au téléphone, sa barre n'a pas de pastille de taux — la carte
         // épinglée la porte (spécification de l'écran § 2.4) : l'établi l'écrit toujours (texte, survol), elle ne se voit pas
         const phraseT = await tt.evaluate(() => document.body.dataset.disposition === 'phrase');
-        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit « > 999 % » (la valeur exacte au survol), la pastille entière, le nom lisible'
+        // (25/12/2026 — le harnais SUIT le verdict en un MOT, charte E16) la pastille de l'en-tête du téléphone écrit le MOT du
+        // statut, plus un taux : un taux de huit chiffres n'y entre plus du tout ; il reste, exact, au survol (« statut ·
+        // 12 345 678 % · voir le résultat »). Le plus long des mots (« Calcul impossible ») y prend 132 px : le nom garde 145 px
+        await verifProxy(tt, 'taux de plus de 999 % · téléphone : l\'en-tête écrit le MOT du verdict, sans un chiffre (le taux exact au survol), la pastille entière, le nom lisible'
           + (phraseT ? ' (disposition « phrase » : la pastille de la barre cachée, la carte la porte)' : ''),
-          (phraseT ? !ch.vu : ch.vu && ch.entier && ch.l <= 90) && ch.texte === '>\u00a0999\u00a0%' && ch.titre === '12\u202f345\u202f678\u00a0%' && ch.nom >= 150, JSON.stringify(ch));
+          (phraseT ? !ch.vu : ch.vu && ch.entier && ch.l <= 135) && ch.texte.length > 3 && !/\d/.test(ch.texte)
+          && / · 12\u202f345\u202f678\u00a0% · voir le résultat$/.test(ch.titre) && ch.nom >= 145, JSON.stringify(ch));
         await tt.goto(`${BASE}/index.html`);
         await tt.waitForTimeout(300);
         const ca = await tt.evaluate(() => {
@@ -4083,7 +4210,8 @@ const principal = async () => {
     };
     const saisir = async (s, v) => { await g.fill(s, v); await g.press(s, 'Enter'); await tranquille(); await g.waitForTimeout(150); };
     const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent : '', erreur: !!t && t.classList.contains('erreur') }; });
-    const taux = () => g.evaluate(() => { const x = document.querySelector('#resultat .verdict .chip.xl'); return x ? parseFloat(x.textContent.replace(/[^\d,]/g, '').replace(',', '.')) : null; });
+    // (25/12/2026 — le harnais SUIT le verdict en un MOT) le taux de tête se lit au SURVOL du mot (son title : « 84 % »)
+    const taux = () => g.evaluate(() => { const x = document.querySelector('#resultat .verdict .vd'); return x && x.title ? parseFloat(x.title.replace(/[^\d,]/g, '').replace(',', '.')) : null; });
     const gouv = () => g.evaluate(() => (document.querySelector('#resultat .verdict .gov b') || {}).textContent || '');
     const blocsVus = () => g.$$eval('#resultat .et-bloc[data-theme]', (bs) => bs.filter((x) => !x.hidden && x.checkVisibility()).map((x) => x.querySelector('.et-bloc-h .n').textContent));
     // la position à l'écran d'une pièce de la coupe (le centre et la taille de sa boîte), null si elle n'y est pas
@@ -5495,7 +5623,9 @@ const principal = async () => {
         // (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — c'est UN message « À vérifier — … »)
         verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, Mx = 55 kNm — « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 60 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
           !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3$/.test(x)).length === 1
-          && !!a1.entete && a1.entete.niveau === 'v' && a1.entete.fond === a1.vrf
+          // (25/12/2026 — le harnais SUIT : au téléphone, la pastille de l'en-tête dit le MOT dans les couleurs DOUCES du verdict —
+          //  le fond de la bande du bloc, --vrf-fond — ; au PC et à la tablette, le statut reste plein, --vrf)
+          && !!a1.entete && a1.entete.niveau === 'v' && a1.entete.texte === 'À vérifier' && a1.entete.fond === (tel ? a1.vrfFond : a1.vrf)
           && !!a1.bloc && a1.bloc.orange && /^À vérifier · 60 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
           && (a1.texte.match(/105,1 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
         await onglet('resultat');
@@ -5901,9 +6031,10 @@ const principal = async () => {
           && JSON.stringify(j0.rubriques) === JSON.stringify(['as:Assemblage', 'pt:Poutres', 'cj:Couvre-joints de semelle', "ea:Éclisses d'âme", 'bo:Boulons', 'ef:Efforts ELU', 'op:Options'])
           && j0.cartes === 2 && j0.ajouter && j0.choix, JSON.stringify(j0));
         const lignesJ = ['Boulons de semelle', 'Couvre-joints', 'Semelles', "Boulons d'âme", "Éclisses d'âme", 'Âme', 'ELU 1 · gravitaire', 'ELU 2 · soulèvement', 'Résistance du joint', 'Géométrie'];
-        // (l'en-tête : le statut « Conforme » au PC et à la tablette, la pastille du taux — « 50 % », verte — au téléphone)
+        // (l'en-tête : le statut « Conforme » au PC et à la tablette ; au téléphone, la pastille, verte, dit le même MOT depuis le
+        //  25/12/2026 — le harnais SUIT, charte E16 : elle écrivait le taux, « 50 % »)
         verif(`assemblages · éclisses · ${fmt} : la note neuve (le joint de la note du bureau : HEA 280, 28 M20) est « Conforme », en vert — « Conforme · 50 % », sans gros taux en tête ; le résultat porte une ligne par pièce, une par combinaison, la résistance du joint (partielle, 96,7 kN·m) et la géométrie ; le « Prédimensionnement » suit ; l'avis des boulons non précontraints est visible`,
-          !j1.gros && !!j1.entete && j1.entete.niveau === 'p' && (tel ? /^50\s?%$/ : /^Conforme$/).test(j1.entete.texte) && !!j1.bloc && /^Conforme · 50\s?%$/.test(j1.bloc.etat) && j1.bloc.vert && !j1.corriger && j1.predim
+          !j1.gros && !!j1.entete && j1.entete.niveau === 'p' && /^Conforme$/.test(j1.entete.texte) && !!j1.bloc && /^Conforme · 50\s?%$/.test(j1.bloc.etat) && j1.bloc.vert && !j1.corriger && j1.predim
           && lignesJ.every((x) => j1.texte.includes(x)) && /96,7\s?kN·m/.test(j1.texte) && /partielle/.test(j1.texte)
           && j1.msgs.some((x) => x.startsWith('Boulons non précontraints : le joint peut glisser (avis)')), court(j1) + ' | ' + lignesJ.filter((x) => !j1.texte.includes(x)).join());
         // le dessin : ce que l'œil voit (sa boîte dans la toile), et ses cibles
@@ -11448,6 +11579,20 @@ const principal = async () => {
         const tEcran = norm(ecran.texte);
         const chiffres = [];
         for (const [nom, re, forme] of CHIFFRES) { const m = tEcran.match(re); if (m) chiffres.push([nom, forme(m[1])]); }
+        // (25/12/2026 — le harnais SUIT le verdict en un MOT : garde-corps, maturité, bois, cornière, flambement, fondation de
+        //  grue, plancher) plus de « η N % » en grand : le taux qui gouverne se lit, à l'œil, sur SA ligne (.el.gov .pct) —
+        //  comparé comme le « η » d'avant ; faute de ligne visible, celui que le mot dit au survol. SEULEMENT là où le verdict
+        //  est ce mot (.vd) : la dalle marque aussi une ligne qui gouverne (« Hauteur 78 % »), que sa note n'écrit pas en taux —
+        //  le passage complet l'a montré (trois rouges nés de cette lecture trop large, pas de l'écran)
+        if (!chiffres.some(([n]) => n === 'η')) {
+          const tg = await g.evaluate(() => { const VIS = { visibilityProperty: true, opacityProperty: true };
+            const vd = document.querySelector('#resultat .vd');
+            if (!vd) return '';
+            const l = [...document.querySelectorAll('#resultat .el.gov .pct')].find((e) => e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0);
+            return (l ? l.textContent : vd.title || '').replace(/\s+/g, ' ').trim(); });
+          const mg = tg.match(/^(\d+(?:,\d+)?)\s?%$/);
+          if (mg) chiffres.push(['η', `${mg[1]} %`]);
+        }
         if (phraseNote) {
           const tx = await g.evaluate(() => { const e = document.querySelector('#resultat .sdr-carte .sdr-tete .sdr-taux');
             return e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? e.textContent.trim() : ''; });

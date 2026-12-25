@@ -11,7 +11,7 @@ la disposition change d'un format à l'autre.*
 
 | N° | Règle | Origine | Appliquée | À faire |
 |---|---|---|---|---|
-| E1 | **Une information est encodée à UN endroit.** Le résultat dit ce qui tient ; il ne propose plus de modifier (pas de sélecteur ni d'étoile dans les lignes du résultat). | DAL1 | dalle, prédalle, poutre (lot 4) | les autres modules |
+| E1 | **Une information est encodée à UN endroit.** Le résultat dit ce qui tient ; il ne propose plus de modifier (pas de sélecteur ni d'étoile dans les lignes du résultat). | DAL1 | dalle, prédalle, poutre (lot 4), garde-corps (25/12/2026 : plus aucun champ dans les résultats) | les autres modules |
 | E2 | **Pas de message qui répète ce que le rouge dit déjà.** La raison d'une non-conformité est dans la LIGNE de la vérification (« d = −1 cm ≤ 0 · nappe hors de l'épaisseur »), pas dans un message en double dessous. Ce qui n'est PAS vérifié : une seule phrase sous le résultat ; le périmètre entier dans les fenêtres de calcul. | DAL1 | dalle, prédalle, poutre (lot 4 : « Non vérifiées » en une phrase) | chaque module |
 | E3 | **La ligne de l'élément** : le nom (modifiable d'un clic) et la liste à gauche ; le cadenas, copier, supprimer à DROITE. | DAL2 | dalle, poutre (lot 4 : le cadenas) | les modules à colonne compacte |
 | E4 | **L'état de chaque élément** se lit à la couleur de son nom (liste et ligne) : vert conforme, rouge non conforme, neutre sans effort. | DAL2 | dalle, poutre (lot 4) | tous |
@@ -26,6 +26,30 @@ la disposition change d'un format à l'autre.*
 | E13 | **Les mots des armatures** : « Armature inférieure », « Armature supérieure » — jamais « nappe », ni à l'écran, ni dans les dessins, les messages, les aides au survol ou la note PDF ; le troisième type d'armature s'appelle **« Mixte »** (le survol dit « Treillis soudé et barres de renfort »). | DAL9 | dalle, prédalle (et leurs deux moteurs) | tout module qui dirait « nappe » |
 | E14 | **Une seule rubrique ouverte à la fois** dans la colonne des données : ouvrir une rubrique referme les autres (une rubrique fermée garde sa ligne de résumé) ; le dessin qui amène à une pièce ouvre sa rubrique et referme toutes les autres ; un appui sur la rubrique ouverte la referme. | UI1 | **tout le site** (`js/etabli.js`) | — |
 | E15 | **Une discipline commune au béton armé** : poutre, dalle et prédalle ont la même organisation et les mêmes règles — les armatures se saisissent dans la colonne de gauche SEULEMENT (la colonne de droite ne montre que des résultats), les mêmes mots, les mêmes boutons, la même règle de position des barres (jeu de pose, arrondi, dessin à la position réelle). Un changement demandé pour la dalle passe aussi dans la poutre, dans le même lot. | demande du 13/11 | dalle, prédalle ; poutre (règle de position : lot 3 ; organisation, mots et boutons : lot 4, UNI4) | la note PDF de la poutre (ses mots, la hauteur détaillée) — `SUITE_DU_CHANTIER.md` |
+| E16 | **Le verdict est UN MOT** — « Conforme », « À vérifier », « Non conforme », « Calcul impossible ». Son taux se lit au survol du mot et, à l'œil, sur la LIGNE qui gouverne. **Aucun pourcentage ne s'écrit en grand** : 16 px au plus, à chaque format. | 25/12/2026 (« des gros pourcentages géants … il ne faut pas ça ») | **tout le site** (`commun.verdict_mot`) : garde-corps, maturité, bois, cornière, flambement, fondations de grue, plancher ; au téléphone, la pastille de l'en-tête de la page dit le même mot | — |
+| E17 | **Les résultats sont UN tableau, sur UNE grille** : la pièce, sa section, son taux, ce qui est comparé — chaque colonne à la même abscisse d'une ligne à l'autre et d'un bloc à l'autre. La ligne entière ouvre son calcul ; elle ne porte aucun champ (E1). | 25/12/2026 (« que tout soit bien aligné ») | garde-corps | les autres modules |
+| E18 | **Ce qui reste à vérifier tient en UNE ligne sous le verdict, avec le bouton qui le règle** (« Poser », « Épaissir à 12 mm », « Appliquer » : un appui, 44 px au doigt). La ligne dit l'OBJET ; sa raison est dans la bulle, qu'un appui sur la ligne ouvre. | 25/12/2026 (« pas trop de texte, d'explications ») | garde-corps | les autres modules (fondations de grue : le paragraphe « À regarder ») |
+| E19 | **Un refus se lit sous le verdict**, en rouge, chaque motif UNE fois — jamais au pied du résultat. La pièce refusée reste dans le tableau, à sa place, « — » à la place du taux ; la disposition refusée reste dessinée. | 25/12/2026 | garde-corps | les autres modules |
+| E20 | **Un verdict a toujours sa raison à l'écran** : une règle violée sous 100 % (« Non conforme » sans ligne au-dessus de 100 %) est dite en rouge sous le verdict. | 25/12/2026 | garde-corps | les autres modules |
+| E21 | **Une aide qui compte se LIT** : au doigt, il n'y a pas de survol. Une raison ne va en bulle que si l'objet se suffit ; la bulle s'ouvre d'un appui. | 25/12/2026 | garde-corps (« câbles tendus : calcul à part ») | les autres modules |
+| E22 | **L'en-tête d'une vue dit son nom et le geste possible** (« toucher une cote pour la changer »), rien d'autre (complète E12). | 25/12/2026 | garde-corps | les autres modules |
+| E23 | **Une fenêtre de calcul ne montre pas de VIDE** : ni bande d'hypothèses vide, ni titre au-dessus de rien. | 25/12/2026 | **tout le site** (`css/etabli.css`) | — |
+| E24 | **Une valeur DÉDUITE s'écrit en gris au bout de son champ** (« trou de 14 mm » après « M12 »), pas dans le libellé — un libellé tient sur une ligne. | 25/12/2026 | garde-corps (`commun.texte(…, suite=…)`) | les autres modules |
+| E25 | **Le dessin se règle** : toucher une cote la change, toucher une pièce ouvre son choix, « + » et « − » ajoutent ou retirent. Le champ de gauche reste la même donnée (E1) ; la rubrique et la vue se suivent. | 25/12/2026 | garde-corps (`api_web/garde_corps_dessin.py`) | les autres modules |
+
+### Décidé le 25/12/2026 — l'écran refait du garde-corps (E16 à E25)
+
+Demande du propriétaire : « il faut un truc 10 sur 10 … pas de gros pourcentages géants, que tout ait un sens, pas trop
+de texte, que tout soit bien aligné ». Le garde-corps est l'écran de RÉFÉRENCE ; les autres modules suivent.
+
+- **Ce qui tient pour tout le site dès ce jour** : le verdict en un mot (E16) et la fenêtre de calcul sans vide (E23).
+- **Ce que le garde-corps montre, et que les autres modules reprendront** : le tableau sur une grille (E17), l'avis en
+  une ligne avec son bouton (E18), le refus sous le verdict (E19, E20), l'aide qui se lit (E21), le dessin qui se règle
+  (E25).
+- **Ce qui les garde** : `site/web/verifier_site.js` — à chaque format et pour chaque module, « aucun pourcentage en
+  grand (16 px au plus) » ; pour le garde-corps, l'abscisse de chaque colonne, l'avis et sa bulle ouverte d'un appui, le
+  bouton de 44 px, le refus, la fenêtre sans vide. Quatre casses provoquées le 25/12 (une colonne décalée de 3 px, un
+  taux en 20 px, la bande vide rendue, la bulle sans sa cible) ont chacune fait rougir leur contrôle.
 
 ### Décidé le 13/11/2026 — la note PDF et la ligne Hauteur
 

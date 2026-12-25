@@ -277,7 +277,7 @@ for f in sorted(os.listdir(WEB)):
 ESSAI_FEUILLES = r"""
 globalThis.self = { location: { href: "http://x.test/" } };
 const app = await import(process.argv[1] + "app.js");
-const entree = JSON.parse(process.argv[2]);
+const entree = JSON.parse((await import("node:fs")).readFileSync(process.argv[2], "utf8"));
 const sortie = entree.map(([a, c]) => app.operationsFeuilles(a, c));
 console.log(JSON.stringify(sortie));
 """
@@ -304,7 +304,15 @@ def cas_feuilles():
 def juger_feuilles(d):
     ecrits, tires, reels = cas_feuilles()
     tout = ecrits + tires + reels
-    r = node(ESSAI_FEUILLES, url_js(d), json.dumps(tout))
+    # (25/12/2026) les cas passent par un FICHIER. En argument, leur JSON frôlait la limite d'UN argument du système
+    # (131 072 caractères) : la feuille de module du garde-corps, une de plus, l'a fait dépasser — « Argument list too
+    # long », et le contrôle rougissait sans rien juger. Le nombre de pages et de feuilles ne compte plus.
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
+        json.dump(tout, fh)
+    try:
+        r = node(ESSAI_FEUILLES, url_js(d), fh.name)
+    finally:
+        os.unlink(fh.name)
     if isinstance(r, dict):
         return False, r
     fautes = []

@@ -78,8 +78,7 @@
     "phrase": "",
     "resultat": [
      ["C1 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "80 %"],
-     ["Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
+     ["Clavetés Conforme Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
      ["M Rd =", "51,00 kN·m"],
      ["Vérifications Conforme ·", "80 %"],
      ["ELU · γ G =", "1,35", "·"],
@@ -497,7 +496,7 @@
     "resultat": [
      ["C1 Hourdis générique", "200", "·"],
      ["L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η — Vérification impossible le moteur s'arrête avant tout calcul : voir ci-dessous Hourdis : résistances M Rd et V Rd du catalogue à renseigner (étape", "1,"],
+     ["Clavetés À compléter Vérification impossible le moteur s'arrête avant tout calcul : voir ci-dessous Hourdis : résistances M Rd et V Rd du catalogue à renseigner (étape", "1,"],
      ["fiche du fabricant) ; aucune vérification n'est possible sans elles. Où compléter · Section", "2", "«"],
      ["Hourdis » : choisir un type du catalogue, ou saisir M Rd et V Rd de la fiche du fabricant."]
     ],
@@ -630,8 +629,7 @@
     "resultat": [
      ["C1 levage en rive Hourdis générique", "200", "·"],
      ["L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "96 %"],
-     ["Tranchant · H2 V Ed =", "86,55 kN", "≤"],
+     ["Clavetés À vérifier Tranchant · H2 V Ed =", "86,55 kN", "≤"],
      ["V Rd =", "90,00 kN"],
      ["À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section", "2", "«"],
      ["Hourdis » : M cr du fabricant ; ou section", "3,"],
@@ -1462,8 +1460,7 @@
      ["C2 dalle Dalle BA · L", "5,00 m", "·"],
      ["largeur", "9,60 m", "·"],
      ["h", "200 mm", "·"],
-     ["C30/37 η", "88 %"],
-     ["Flexion · bande gouvernante y =", "3,74 m"],
+     ["C30/37 Conforme Flexion · bande gouvernante y =", "3,74 m"],
      ["M =", "50,90 kN·m/m", "≤"],
      ["M adm =", "57,68 kN·m/m"],
      ["Vérifications Conforme ·", "88 %"],
@@ -1851,7 +1848,7 @@
      ["C3 prédalle Prédalle · L", "7,20 m", "·"],
      ["largeur", "9,60 m", "·"],
      ["h", "200 mm", "·"],
-     ["C30/37 η — Vérification impossible le moteur s'arrête avant tout calcul : voir ci-dessous Prédalle sans chape durcie : pas de calcul avant le durcissement de la chape. Voir les tables d'étaiement du fabricant. Où compléter · Section", "2", "«"],
+     ["C30/37 À compléter Vérification impossible le moteur s'arrête avant tout calcul : voir ci-dessous Prédalle sans chape durcie : pas de calcul avant le durcissement de la chape. Voir les tables d'étaiement du fabricant. Où compléter · Section", "2", "«"],
      ["Prédalle » : cocher « Chape durcie » une fois la chape durcie."]
     ],
     "calculs": [],
@@ -1995,8 +1992,7 @@
     "resultat": [
      ["C1 levage en rive Hourdis générique", "200", "·"],
      ["L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "119 %"],
-     ["Local · membrure sous T1 p =", "1,78 N/mm²", ">"],
+     ["Clavetés Non conforme Local · membrure sous T1 p =", "1,78 N/mm²", ">"],
      ["p adm =", "1,50 N/mm²"],
      ["À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section", "2", "«"],
      ["Hourdis » : M cr du fabricant ; ou section", "3,"],
@@ -2719,8 +2715,7 @@
     "phrase": "",
     "resultat": [
      ["C1 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "80 %"],
-     ["Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
+     ["Clavetés Conforme Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
      ["M Rd =", "51,00 kN·m"],
      ["Vérifications Conforme ·", "80 %"],
      ["ELU · γ G =", "1,35", "·"],
@@ -3133,8 +3128,7 @@
     "phrase": "",
     "resultat": [
      ["C1 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "217 %"],
-     ["Flexion · H4 M Ed =", "110,60 kN·m", ">"],
+     ["Clavetés Non conforme Flexion · H4 M Ed =", "110,60 kN·m", ">"],
      ["M Rd =", "51,00 kN·m"],
      ["Vérifications Non conforme ·", "217 %"],
      ["ELU · γ G =", "1,35", "·"],
@@ -3594,8 +3588,7 @@
     "resultat": [
      ["C1 levage en rive Hourdis générique", "200", "·"],
      ["L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "66 %"],
-     ["Tranchant · H2 V Ed =", "58,99 kN", "≤"],
+     ["Clavetés Conforme Tranchant · H2 V Ed =", "58,99 kN", "≤"],
      ["V adm =", "90,00 kN"],
      ["Vérifications Conforme ·", "66 %"],
      ["valeurs admissibles de service · coefficients", "1"],
@@ -4315,8 +4308,7 @@
     "phrase": "",
     "resultat": [
      ["C2 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-     ["Clavetés η", "80 %"],
-     ["Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
+     ["Clavetés Conforme Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
      ["M Rd =", "51,00 kN·m"],
      ["Vérifications Conforme ·", "80 %"],
      ["ELU · γ G =", "1,35", "·"],
@@ -4715,8 +4707,7 @@
       "phrase": "",
       "resultat": [
        ["C1 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-       ["Clavetés η", "80 %"],
-       ["Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
+       ["Clavetés Conforme Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
        ["M Rd =", "51,00 kN·m"],
        ["Vérifications Conforme ·", "80 %"],
        ["ELU · γ G =", "1,35", "·"],
@@ -4733,8 +4724,7 @@
       "phrase": "",
       "resultat": [
        ["C2 Hourdis SP 200-4X · L", "7,20 m", "·", "8", "×", "1,20 m", "·"],
-       ["Clavetés η", "80 %"],
-       ["Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
+       ["Clavetés Conforme Flexion · H7 M Ed =", "40,85 kN·m", "≤"],
        ["M Rd =", "51,00 kN·m"],
        ["Vérifications Conforme ·", "80 %"],
        ["ELU · γ G =", "1,35", "·"],

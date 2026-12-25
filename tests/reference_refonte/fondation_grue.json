@@ -69,8 +69,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-     ["Poutre support · étriers centre pas", "750", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
      ["pas max", "753 mm"],
      ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -1200,8 +1199,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-     ["Poutre support · étriers centre pas", "750", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
      ["pas max", "753 mm"],
      ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -2299,8 +2297,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -3417,8 +3414,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "4"],
-     ["pieux · cadre · C30/37 · BE500 η", "90 %"],
-     ["Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
+     ["pieux · cadre · C30/37 · BE500 Conforme Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
      ["capacité", "600,0 kN"],
      ["état du classeur : OK Poutre Conforme ·", "79,4 %", "90", "×", "50 cm", "·"],
      ["M max", "72,6 kN·m", "·"],
@@ -4020,8 +4016,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · primaires · C30/37 · BE500 η", "96 %"],
-     ["Poutre primaire · armatures inf. néc.", "2 122", "≤"],
+     ["pieux · primaires · C30/37 · BE500 Conforme, attention Poutre primaire · armatures inf. néc.", "2 122", "≤"],
      ["posé", "2 199 mm²"],
      ["état du classeur : OK Poutre secondaire Conforme ·", "85 %", "40", "×", "50 cm", "·"],
      ["M max", "122,2 kN·m", "·"],
@@ -4720,8 +4715,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; paroi de pieux sécants non vérifiée (elle reçoit RB max =", "1 101,4 kN"],
@@ -5804,8 +5798,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "89 %"],
-     ["Semelle sur pieux · armatures inf. néc.", "2 235", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Semelle sur pieux · armatures inf. néc.", "2 235", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "84,3 %", "140", "×", "70 cm,"],
@@ -6946,8 +6939,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "160 %"],
-     ["Pieux · pieu le plus chargé sollicitation", "63,8", "×", "1,05", "=", "67,0", "≥"],
+     ["pieux · semelles · C30/37 · BE500 Non conforme Pieux · pieu le plus chargé sollicitation", "63,8", "×", "1,05", "=", "67,0", "≥"],
      ["capacité", "40,0 T"],
      ["état du classeur : PAS OK À regarder : pieu le plus chargé (pieux) : PAS OK ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -8056,8 +8048,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "93 %"],
-     ["Poutre support · armatures inf. néc.", "2 339", "≤"],
+     ["pieux · semelles · C30/37 · BE500 Non conforme Poutre support · armatures inf. néc.", "2 339", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en > zone", "3", ":"],
      ["poutre support ; cisaillement en zone", "3", ":"],
@@ -9136,8 +9127,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : entredistance des pieux ≥", "3", "×"],
@@ -10223,8 +10213,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -11272,8 +11261,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-     ["Poutre support · étriers centre pas", "750", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
      ["pas max", "753 mm"],
      ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -12369,8 +12357,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-     ["Poutre support · étriers centre pas", "750", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
      ["pas max", "753 mm"],
      ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -13466,8 +13453,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -14517,8 +14503,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -15634,8 +15619,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "98 %"],
-     ["Poutre support · armatures inf. néc.", "2 458", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · armatures inf. néc.", "2 458", "≤"],
      ["posé", "2 513 mm²"],
      ["état du classeur : OK À regarder : cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux Poutre support À vérifier ·", "97,8 %", "140", "×", "70 cm,"],
@@ -16759,8 +16743,7 @@
     "phrase": "",
     "resultat": [
      ["F1", "8"],
-     ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-     ["Poutre support · étriers centre pas", "750", "≤"],
+     ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
      ["pas max", "753 mm"],
      ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
      ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -17856,8 +17839,7 @@
     "phrase": "",
     "resultat": [
      ["F2", "4"],
-     ["pieux · cadre · C30/37 · BE500 η", "90 %"],
-     ["Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
+     ["pieux · cadre · C30/37 · BE500 Conforme Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
      ["capacité", "600,0 kN"],
      ["état du classeur : OK Poutre Conforme ·", "79,4 %", "90", "×", "50 cm", "·"],
      ["M max", "72,6 kN·m", "·"],
@@ -18418,8 +18400,7 @@
       "phrase": "",
       "resultat": [
        ["F1", "8"],
-       ["pieux · semelles · C30/37 · BE500 η", "100 %"],
-       ["Poutre support · étriers centre pas", "750", "≤"],
+       ["pieux · semelles · C30/37 · BE500 À vérifier Poutre support · étriers centre pas", "750", "≤"],
        ["pas max", "753 mm"],
        ["état du classeur : OK À regarder : pieu le plus chargé (pieux) : LIMITE ; cisaillement en zone", "3", ":"],
        ["poutre support, semelle sur pieux ; contrôle de géométrie non respecté : hauteur de la semelle ≥ hauteur de la poutre support +", "5 cm"],
@@ -18531,8 +18512,7 @@
       "phrase": "",
       "resultat": [
        ["F2", "4"],
-       ["pieux · cadre · C30/37 · BE500 η", "90 %"],
-       ["Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
+       ["pieux · cadre · C30/37 · BE500 Conforme Pieux · pieu le plus chargé sollicitation", "541,8", "≤"],
        ["capacité", "600,0 kN"],
        ["état du classeur : OK Poutre Conforme ·", "79,4 %", "90", "×", "50 cm", "·"],
        ["M max", "72,6 kN·m", "·"],
