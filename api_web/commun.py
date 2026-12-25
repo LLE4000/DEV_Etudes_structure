@@ -328,10 +328,12 @@ def _taux_txt(taux) -> Tuple[str, str]:
 
 
 def chip(taux, niv: str, xl: bool = False) -> str:
-    """La pastille d'un taux (déjà arrondi, ``pct``) dans sa couleur ; ``xl`` : la grande pastille du verdict (η)."""
-    txt, titre = _taux_txt(taux)
+    """La pastille d'un taux (déjà arrondi, ``pct``) dans sa couleur. ``xl`` : le VERDICT — un MOT (``verdict_mot``), plus
+    jamais un pourcentage en grand (le propriétaire, 25/12/2026 : « des gros pourcentages géants… il faut que tout ait un
+    sens ») : un taux d'utilisation n'est pas la réponse, « conforme » l'est ; le taux se lit sur la ligne qui gouverne."""
     if xl:
-        return f'<span class="chip xl {niv}"{titre}><small>η</small>{txt}</span>'
+        return verdict_mot(niv)
+    txt, titre = _taux_txt(taux)
     return f'<span class="chip {niv}"{titre}>{txt}</span>'
 
 
@@ -355,6 +357,16 @@ def pire_niveau(niveaux: Iterable[str]) -> str:
     non conforme, incomplet ou à vérifier ne laisse jamais la note au vert. Décision du 24/12/2026 (second audit, CROI-02) :
     docs/site/MODULES_SITE.md ; tests/test_niveau_note.py la tient pour tous les modules."""
     return min(niveaux, key=GRAVITE.index)
+
+
+MARQUES_VERDICT = {"p": "check", "f": "check", "r": "x", "v": "triangle-alert", "c": "minus"}
+
+
+def verdict_mot(niv: str) -> str:
+    """Le verdict d'un élément, en UN MOT sous sa marque (✓, ✕, !) : « Conforme », « Non conforme », « À vérifier »… — les mots
+    de ``STATUTS``, la couleur de leur classe. Le même pour tous les modules (``chip(…, xl=True)``)."""
+    cls, txt = STATUTS.get(niv, STATUTS["c"])
+    return f'<span class="vd {cls}"><i>{icon(MARQUES_VERDICT.get(cls, "minus"))}</i>{txt}</span>'
 
 
 def statut(niv: str) -> str:

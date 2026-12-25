@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "071b73a198c78e6b15111d52f93b80becae9eac509942bed8036483da32b80b0",
+ "sha256": "1fcd6d8add263ac22b1e654407c9987e359ab118e7b49a32247ad66a8eeb976c",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -269,6 +269,7 @@
   "api_web/fondation_grue.py",
   "api_web/gabarit.py",
   "api_web/garde_corps.py",
+  "api_web/garde_corps_dessin.py",
   "api_web/icones.py",
   "api_web/note_assemblages.py",
   "api_web/note_bois.py",
@@ -529,16 +530,16 @@
   "age": "a1549569b5a8ac8b",
   "armatures": "2419e3cfa97749c1",
   "assemblages": "ae00d85884994081",
-  "bois": "1f57582fe7668e34",
+  "bois": "d2c389919038a10c",
   "catalogue": "5b130a99dae8510e",
-  "corniere": "a7b3e526780e0d61",
+  "corniere": "1034ec6b7c8d2b7d",
   "dalle": "051a7a8d1e16cae9",
   "donnees_beton": "50e88dde64395369",
   "enrobage": "400ba6b375d82f60",
-  "flambement": "d55cc3f7f87e0dbe",
-  "fondation_grue": "43cfd5e91fbae600",
-  "garde_corps": "5b8ce70796ed1921",
-  "plancher": "1a578170a115d6e9",
+  "flambement": "fe9ae77d19a7e1b0",
+  "fondation_grue": "3c82a7792e34dabd",
+  "garde_corps": "1116509531a7f10c",
+  "plancher": "46d102c7d38ea912",
   "poutre": "6c0372083fdc46c3",
   "prix_grues": "9116a2876bd1427a",
   "profil": "3e9c1d16e566b828",
@@ -547,5 +548,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "48c04e6be7074b18"
+ "version": "18c8f72a0a24dd38"
 }

@@ -603,6 +603,18 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 .bar b.v { background: var(--vrf); }
 .bar b.c { background: var(--ink-3); }
 
+/* (25/12/2026) LE VERDICT EST UN MOT — « Conforme », « À vérifier », « Non conforme » — sous sa marque (commun.verdict_mot) :
+   plus jamais un pourcentage en grand. Le taux se lit, petit, sur la ligne qui gouverne. Le même pour tous les modules. */
+.vd { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 0 11px 0 6px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
+.vd > i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: currentColor; flex: none; }
+.vd > i svg.i { width: 10px; height: 10px; stroke-width: 3.5; }
+.vd.p { background: var(--ok-bg); color: var(--ok-ink); } .vd.p > i svg.i { color: var(--ok-bg); }
+.vd.f { background: var(--ok-bg); color: var(--att); }    .vd.f > i svg.i { color: var(--ok-bg); }
+.vd.v { background: var(--vrf-fond); color: var(--vrf-encre); } .vd.v > i { background: none; width: 15px; } .vd.v > i svg.i { width: 15px; height: 15px; stroke-width: 2.4; color: var(--vrf); }
+.vd.r { background: color-mix(in srgb, var(--nok) 12%, var(--panel)); color: var(--nok); } .vd.r > i svg.i { color: var(--panel); }
+.vd.c { background: var(--bg-sunken); color: var(--ink-2); } .vd.c > i svg.i { color: var(--bg-sunken); }
+
 /* ---------------------------------------------------------------- le téléphone : rien de ces barres ailleurs */
 .mmenu[hidden], .mchip[hidden] { display: none !important; }
 .mmenu { display: none; }
@@ -720,6 +732,13 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mtop #fil-m { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mtop .calcule { margin: 0; flex: none; }
   .mtop .mchip { flex: none; height: 44px; min-width: 50px; padding: 0 9px; border: 0; font-size: 13px; font-family: inherit; cursor: pointer; }
+  /* (25/12/2026) le verdict de l'en-tête est un MOT, dans les couleurs douces du verdict (.vd) */
+  .mtop .mchip { height: 32px; min-width: 0; padding: 0 11px; border-radius: 999px; font-weight: 700; position: relative; }
+  .mtop .mchip::after { content: ""; position: absolute; inset: -6px 0; }
+  .mtop .mchip.p { background: var(--ok-bg); color: var(--ok-ink); }
+  .mtop .mchip.f { background: var(--ok-bg); color: var(--att); }
+  .mtop .mchip.v { background: var(--vrf-fond); color: var(--vrf-encre); }
+  .mtop .mchip.r { background: color-mix(in srgb, var(--nok) 12%, var(--panel)); color: var(--nok); }
   .mmenu { position: fixed; top: 52px; right: 8px; z-index: 30; display: flex; flex-direction: column; width: min(300px, calc(100vw - 16px));
     padding: 6px; background: var(--panel); border: 1px solid var(--frame); border-radius: 14px; box-shadow: var(--shadow-pop); }
   .mmenu .mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 10px;

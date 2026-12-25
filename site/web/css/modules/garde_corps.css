@@ -1,0 +1,207 @@
+/* Garde-corps — l'écran du 25/12/2026.
+   Trois idées : le verdict est UN MOT (site.css, .vd) ; les résultats sont UN TABLEAU sur une seule grille (.gcl) ; ce qui
+   se choisit se VOIT et se choisit à gauche ou sur le dessin (.gc-tuiles, .gc-pk), jamais dans les résultats. */
+
+/* ------------------------------------------------------------ les résultats */
+.gcr { --gc-c1: 112px; --gc-c3: 52px; }
+.gc-tete { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--line); }
+.gc-tete .l { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.gc-tete .l > b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gc-tete > span { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ce qui reste à vérifier : une ligne, et le bouton qui le règle */
+.gc-avis { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-bottom: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 600; color: var(--vrf-encre); background: color-mix(in srgb, var(--vrf-fond) 45%, var(--panel)); }
+.gc-avis > i { display: grid; flex: none; color: var(--vrf); }
+.gc-avis > i svg.i { width: 15px; height: 15px; }
+.gc-avis > span { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
+.gc-avis > .btn { flex: none; }
+.gc-avis.grave { color: var(--nok); background: color-mix(in srgb, var(--nok) 7%, var(--panel)); }
+.gc-avis.grave > i { color: var(--nok); }
+/* un groupe : son titre discret, ses lignes */
+.gc-gh { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 8px 8px 0 16px;
+  font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.gc-gh .et-tout { opacity: .55; }
+.gc-grp + .gc-grp { border-top: 1px solid var(--line); margin-top: 6px; }
+/* UNE pièce : la même grille pour toutes — nom | section | taux ; critère | comparaison | jauge */
+.el.gcl { display: grid; grid-template-columns: var(--gc-c1) minmax(0, 1fr) var(--gc-c3); column-gap: 10px; row-gap: 3px; align-items: baseline;
+  padding: 9px 16px 10px; border-bottom: 0; position: relative; }
+.el.gcl + .el.gcl::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; border-top: 1px solid var(--line); }
+.el.gcl.fixe { cursor: default; }
+.el.gcl > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.el.gcl .n { font-size: 13px; font-weight: 650; color: var(--ink); }
+.el.gcl .s { font-size: 12.5px; color: var(--ink-2); }
+.el.gcl .pct { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); overflow: visible; }
+.el.gcl .pct.f { color: var(--att); } .el.gcl .pct.r { color: var(--nok); } .el.gcl .pct.v { color: var(--vrf); }
+.el.gcl .k { font-size: 12px; color: var(--ink-3); }
+.el.gcl .c { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.el.gcl .bar { align-self: center; height: 4px; overflow: hidden; }
+/* la ligne qui gouverne : un filet à gauche, rien d'autre (elle dit pourquoi le garde-corps est à ce niveau) */
+.el.gcl.gov { box-shadow: inset 3px 0 0 var(--accent); }
+.gcr .pinfos { border-top: 1px solid var(--line); margin-top: 6px; padding: 12px 16px 14px; }
+
+/* ------------------------------------------------------------ les données */
+/* un choix en tuiles : le type du garde-corps, sa fixation (un dessin et un mot), l'usage (sa lettre et sa charge) */
+.gc-tuiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.gc-tuiles.fix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gc-tuiles.fix .gc-tu { min-height: 58px; }
+.gc-tu { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 70px; padding: 8px 2px 6px;
+  border-radius: 9px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-3); cursor: pointer;
+  transition: box-shadow .12s ease, background .12s ease, color .12s ease; }
+.gc-tu:hover { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-2); }
+.gc-tu.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); }
+.gc-tu > span { max-width: 100%; font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: center; color: var(--ink-2); text-wrap: balance; }
+.gc-tu.on > span { color: var(--ink); }
+.gc-pi { width: 40px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.gc-pi .pp { stroke-width: 2; }
+.gc-pi .mc { stroke-width: 2.4; }
+.gc-pi .sol { stroke-width: 1; opacity: .55; }
+.gc-pi .pn { fill: color-mix(in srgb, currentColor 14%, transparent); }
+.gc-pi .mur { fill: color-mix(in srgb, currentColor 10%, transparent); stroke-width: .9; opacity: .9; }
+.gc-pi .pl { fill: currentColor; stroke-width: .6; }
+.gc-pi .tr { stroke-dasharray: 2 1.6; stroke-width: 1; }
+/* l'usage : neuf lettres sur une ligne, la charge dessous */
+.gc-tuiles.usages { display: flex; gap: 3px; }
+.gc-tuiles.usages .gc-tu { flex: 1 0 auto; min-width: 0; min-height: 44px; padding: 5px 5px 4px; gap: 1px; border-radius: 8px; justify-content: center; }
+.gc-tuiles.usages .gc-tu > b { font-size: 11.5px; font-weight: 700; letter-spacing: -.02em; color: var(--ink-2); white-space: nowrap; }
+.gc-tuiles.usages .gc-tu.on > b { color: var(--accent); }
+.gc-tuiles.usages .gc-tu > small { font-size: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.gc-usage { font-size: 12px; color: var(--ink-2); margin-top: -2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* le bouton d'une section : l'allure d'un menu, le nom de la section */
+button.gc-pk { width: 100%; cursor: pointer; text-align: left; font: inherit; }
+button.gc-pk .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+button.gc-pk:hover { border-color: var(--line-strong); }
+/* « ce qui tiendrait », sous la pièce qui ne tient pas : la section, son taux, le bouton qui la pose */
+.gc-sugg { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 16px 10px; padding: 4px 4px 4px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--nok) 6%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nok) 22%, transparent);
+  font-size: 12.5px; color: var(--ink-2); }
+.gc-sugg > svg.i { width: 14px; height: 14px; flex: none; color: #E0A100; }
+.gc-sugg > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-sugg > span b { color: var(--ink); font-weight: 650; }
+.gc-sugg > .btn { flex: none; }
+/* les réglages rares : repliés, sans cadre */
+.gc-plus { border: 0; border-radius: 0; background: none; margin-top: 2px; }
+.gc-plus > summary { padding: 0; min-height: 28px; color: var(--ink-3); font-size: 12px; }
+.gc-plus > summary:hover { background: none; color: var(--ink-2); }
+.gc-plus > summary .t { font-weight: 600; color: inherit; }
+.gc-plus > .et-volet-c.rows { padding: 6px 0 2px; }
+
+/* ------------------------------------------------------------ le dessin qui se règle (api_web/garde_corps_dessin.py) */
+/* deux compositions dans un seul <svg> : la large (PC, tablette), l'étroite (téléphone) — celle qui convient à la FEUILLE */
+.sheet .draw:has(> svg.gcd) { container-type: inline-size; }
+/* la feuille est du PAPIER (--paper) : blanche dans les deux thèmes. Le dessin y garde donc les couleurs CLAIRES de la charte —
+   les huit premières ci-dessous sont celles de css/charte.css (:root) — et ses propres gris. */
+.sheet .draw > svg.gcd { --ink-2: #4A5568; --ink-3: #8B95A7; --ink-4: #B7BFCB; --accent: #2B4BCF; --accent-soft: #EEF1FE; --accent-line: #CDD6FD; --nok: #DC2626;
+  --on-accent: #FFFFFF; --gcd-acier: #2F3A4C; --gcd-acier2: #5C6A80; --gcd-beton: #EEF0F3; --gcd-trait: #C3CAD6; --gcd-fond: #FFFFFF; --gcd-charge: #B5472A;
+  display: block; width: 100% !important; height: 100% !important; max-width: 900px; max-height: calc(900px * var(--gcd-hl, .5)); aspect-ratio: var(--gcd-rl);
+  margin: 0 auto; overflow: visible; }
+/* (le dessin tient dans la feuille dans les DEUX sens — sa composition s'y ajuste, centrée — et ne grossit pas au-delà de 1,25 :
+   ses textes gardent la taille de ceux de l'écran) */
+svg.gcd > svg { overflow: visible; }
+svg.gcd > .gcd-e { display: none; }
+@container (max-width: 560px) {
+  .sheet .draw > svg.gcd { width: min(100%, 460px) !important; height: auto !important; max-width: none; max-height: none; aspect-ratio: var(--gcd-re); }
+  svg.gcd > .gcd-l { display: none; }
+  svg.gcd > .gcd-e { display: block; }
+}
+svg.gcd text { font-family: inherit; font-weight: 600; fill: var(--ink-2); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+/* la dalle, les murs */
+.gcd-dalle, .gcd-murb { fill: var(--gcd-beton); }
+.gcd-hach { opacity: .55; pointer-events: none; }
+.gcd-ha { stroke: var(--gcd-trait); stroke-width: 1; }
+.gcd-sol { stroke: var(--gcd-acier2); stroke-width: 1.2; }
+.gcd-paroi { fill: color-mix(in srgb, var(--gcd-beton) 60%, transparent); }
+.gcd-axe { stroke: var(--gcd-trait); stroke-width: 1; stroke-dasharray: 7 3 1.5 3; }
+/* les pièces : l'acier ; celle qu'on survole s'éclaire, celle qui ne tient pas est rouge */
+.gcd-a2, .gcd-p polygon, .gcd-p rect, .gcd-p path { fill: var(--gcd-acier); }
+.gcd-a2 { fill: var(--gcd-acier2); }
+.gcd-p { cursor: pointer; outline: none; }
+.gcd-p .z { fill: transparent; stroke: none; pointer-events: all; }
+.gcd-bar line { stroke: var(--gcd-acier2); stroke-linecap: butt; }
+.gcd-lis polygon:not(.z) { fill: var(--gcd-acier2); }
+.gcd-fx rect, .gcd-fx path { fill: var(--gcd-acier2); }
+.gcd-fx .tr { fill: none; stroke: var(--gcd-acier2); stroke-width: 1.4; }
+.gcd-fx .pt { fill: var(--gcd-fond); }
+.gcd-fx .res { fill: none; stroke: var(--gcd-acier2); stroke-width: 1; stroke-dasharray: 2.5 2; }
+.gcd-verre { fill: color-mix(in srgb, var(--accent) 9%, transparent); stroke: var(--gcd-trait); stroke-width: 1; }
+.gcd-reflet { fill: none; stroke: var(--gcd-trait); stroke-width: 1.2; stroke-linecap: round; }
+@media (hover: hover) {
+  .gcd-p:hover polygon:not(.z), .gcd-p:hover rect:not(.z):not(.res), .gcd-p:hover path:not(.tr) { fill: var(--accent); }
+  .gcd-p.gcd-bar:hover line, .gcd-p.gcd-fx:hover .tr { stroke: var(--accent); }
+}
+.gcd-p:focus-visible polygon:not(.z), .gcd-p:focus-visible rect:not(.z):not(.res) { fill: var(--accent); }
+.gcd-p.gcd-bar:focus-visible line { stroke: var(--accent); }
+.gcd-p.nok polygon:not(.z), .gcd-p.nok rect:not(.z):not(.res), .gcd-p.nok path:not(.tr) { fill: var(--nok); }
+.gcd-p.gcd-bar.nok line, .gcd-p.gcd-fx.nok .tr { stroke: var(--nok); }
+/* les cotes : la ligne, l'étiquette — bleue et pleine quand elle se tape, grise sur fond quand elle se déduit */
+.gcd-dl { fill: none; stroke: var(--gcd-trait); stroke-width: 1; }
+.gcd-c .f { fill: var(--gcd-fond); }
+.gcd-c text { fill: var(--ink-3); font-weight: 500; }
+.gcd-c.ed { cursor: pointer; outline: none; }
+.gcd-c.ed .z { fill: transparent; pointer-events: all; }
+.gcd-c.ed .f { fill: var(--accent-soft); stroke: var(--accent-line); stroke-width: 1; }
+.gcd-c.ed text { fill: var(--accent); font-weight: 650; }
+.gcd-c.ed text .s { font-weight: 500; font-style: italic; opacity: .8; }
+@media (hover: hover) { .gcd-c.ed:hover .f { fill: var(--accent); stroke: var(--accent); } .gcd-c.ed:hover text { fill: var(--on-accent, #fff); } }
+.gcd-c.ed:focus-visible .f { stroke: var(--accent); stroke-width: 2; }
+/* les charges ; la fixation : les pièces (pleines, en tube), la platine, ses trous, les cordons, le bouton + / − */
+.gcd-q { fill: none; stroke: var(--gcd-charge); stroke-width: 1.8; stroke-linecap: round; }
+.gcd-qp { fill: var(--gcd-charge); }
+.gcd-s { fill: var(--gcd-acier); }
+.gcd-s2 { fill: var(--gcd-acier2); }
+.gcd-tube { fill: color-mix(in srgb, var(--gcd-acier) 13%, var(--gcd-fond)); stroke: var(--gcd-acier); stroke-width: 1.7; }
+.gcd-pl { fill: color-mix(in srgb, var(--gcd-acier2) 16%, var(--gcd-fond)); stroke: var(--gcd-acier2); stroke-width: 1.5; }
+.gcd-trou { fill: var(--gcd-fond); stroke: var(--gcd-acier); stroke-width: 1.5; }
+.gcd-an rect { fill: var(--gcd-acier); }
+.gcd-so { fill: #D98A1F; }
+.gcd-fond { fill: var(--gcd-fond); }
+.gcd-res { fill: none; stroke: var(--gcd-acier2); stroke-width: 1; stroke-dasharray: 3 2.4; }
+.gcd-pt { fill: var(--gcd-trait); }
+.gcd-s.nok, .gcd-s2.nok, .gcd-an.nok rect, .gcd-so.nok { fill: var(--nok); }
+.gcd-pl.nok { stroke: var(--nok); fill: color-mix(in srgb, var(--nok) 9%, var(--gcd-fond)); }
+.gcd-trou.nok { stroke: var(--nok); }
+.gcd-c.ed text .u { font-weight: 500; opacity: .8; }
+.gcd-b { cursor: pointer; outline: none; }
+.gcd-b .z { fill: transparent; pointer-events: all; }
+.gcd-b circle { fill: var(--accent-soft); stroke: var(--accent-line); stroke-width: 1; }
+svg.gcd .gcd-b text { fill: var(--accent); font-weight: 700; }
+@media (hover: hover) { .gcd-b:hover circle { fill: var(--accent); stroke: var(--accent); } svg.gcd .gcd-b:hover text { fill: var(--on-accent, #fff); } }
+svg.gcd text.gcd-n { fill: var(--ink-3); font-weight: 600; }
+svg.gcd text.gcd-u { fill: var(--ink-4); font-weight: 500; }
+
+/* ------------------------------------------------------------ tablette, téléphone : au doigt */
+@media (min-width: 701px) and (max-width: 1199px) {
+  .gc-tu { min-height: 74px; }
+  .gc-tuiles.usages .gc-tu { min-height: 48px; }
+  .gc-plus > summary { min-height: 44px; }
+  .el.gcl { padding-top: 11px; padding-bottom: 12px; }
+}
+@media (max-width: 700px) {
+  .gcr { --gc-c1: 124px; --gc-c3: 56px; }
+  .gc-tete .l > b { font-size: 18px; }
+  .gc-tete > span, .el.gcl .k, .el.gcl .c { font-size: 13px; }
+  .el.gcl .n, .el.gcl .pct { font-size: 15px; }
+  .el.gcl .s { font-size: 14px; }
+  .el.gcl { padding-top: 12px; padding-bottom: 13px; row-gap: 4px; }
+  .gc-avis { font-size: 14px; }
+  .gc-gh { font-size: 11.5px; height: 40px; }
+  .gc-tu { min-height: 84px; }
+  .gc-tu > span { font-size: 11.5px; }
+  .gc-pi { width: 46px; height: 30px; }
+  .gc-tuiles.usages { gap: 4px; }
+  .gc-tuiles.usages .gc-tu { min-height: 50px; }
+  .gc-tuiles.usages .gc-tu > b { font-size: 12.5px; }
+  .gc-tuiles.usages .gc-tu > small { font-size: 11px; }
+  .gc-usage, .gc-sugg { font-size: 13.5px; }
+  .gc-plus > summary { min-height: 44px; font-size: 13px; }
+  .vd { height: 30px; font-size: 14px; padding-right: 13px; }
+  /* (le verdict se lit dans la barre du haut, toujours à l'écran : il ne se répète pas trois doigts plus bas) */
+  .gcr .gc-tete .vd { display: none; }
+}
+
+/* ------------------------------------------------------------ détails */
+[data-module="garde_corps"] #donnees .row.full { grid-template-columns: 98px minmax(0, 1fr); }
+[data-module="garde_corps"] .sheet .stitle.et-stitle .l1 { display: flex; align-items: baseline; gap: 7px; }
+
+/* L'indication de geste de l'élévation (« touchez une cote ou une pièce ») se lit sur LES TROIS formats : la charte la retire
+   sous 1360 px pour les longues légendes des autres modules ; ici elle tient en quatre mots, sur la ligne du titre. */
+[data-module="garde_corps"] .sheet .stitle.et-stitle .l1 span { display: inline; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
