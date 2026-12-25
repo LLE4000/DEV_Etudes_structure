@@ -115,6 +115,19 @@ Le reste est à un appui, sous la ligne « Hypothèses et limites ».
   aucune phrase ne se voit ; ouvert, chacune tient dans la colonne ; il le reste après un calcul et un rechargement ; le
   titre à moins d'un pixel de la colonne).
 
+- **Au téléphone (390 × 844)**, le corps du résultat de la note neuve — mesuré entre la production (16420c0) et cet état,
+  les deux lots du 25/12/2026 compris : bois 1 301 → 877 px, cornière 2 952 → 2 462, maturité 968 → 720, sol 1 065 → 873,
+  taux 1 396 → 1 340 ; 7 682 → 6 272 px sur les cinq, soit 1,7 écran de défilement en moins.
+- **Contrôlé le 25/12/2026** sur l'état poussé (a80184ec) : la batterie, 267 suites vertes sur 267 (22 252 contrôles) ; les
+  dix gardes du corpus des notes, 511 contrôles ; le harnais complet aux trois formats, 24 morceaux verts sur 24
+  (5 962 contrôles). Un rouge au premier passage de la batterie — `tests/test_site_bureau.py` : la marque « Module
+  vérifié » doit être posée JUSTE après le rendu du résultat, et la ligne qui repose les volets s'était glissée avant — :
+  le code a suivi le contrôle, qui n'a pas été touché.
+- **Vu en relisant les photos, pas dans ce lot** : trois lignes d'information de la cornière écrivent leur formule sans
+  indices (« V_ELS/(d·e) », « Mmax/(Y − jeu) ») ; l'en-tête d'un bloc écrit son taux à une décimale (« Conforme ·
+  56,2 % ») quand sa ligne l'écrit sans (« 56 % ») ; la tête « nom + mot » et la ligne de ce qui gouverne restent à
+  étendre à la dalle, la prédalle, la poutre, les soudures et les assemblages (E26).
+
 ### Décidé le 13/11/2026 — la note PDF et la ligne Hauteur
 
 - La note PDF de la dalle garde sa mise en page (« je préférais l'ancienne note ») : symbole d'une ligne clé-valeur
