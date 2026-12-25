@@ -669,8 +669,10 @@ chk("compact : le nom du cas ne se saisit plus dans la rubrique « Plancher » ;
     "survol de ⓘ", 'data-chemin="nom"' not in d.split('data-sec="pl"')[1].split('data-sec="ho"')[0]
     and 'title="Le catalogue d&#x27;un fabricant (Ergon 2018' in d and 'title="Rd : valeurs de CALCUL du catalogue' in d
     and 'title="Figure C.1 de l&#x27;EN 1168' in d and '<div class="grp">Identification de la note PDF<span class="aide" title="' in d, "")
-chk("compact : la tête du résultat — le nom du cas, puis le plancher ; plus de phrase sous le titre de la page",
-    f'<div class="et-rp"><b>C1 levage en rive</b><span>{C.esc(OP.resume_plancher(cas(e)))}</span></div>' in h and r["phrase"] == "", h[:300])
+# (25/12/2026 — la suite SUIT : la tête porte aussi le MOT du verdict du cas ouvert, à droite de son nom)
+chk("compact : la tête du résultat — le nom du cas et le MOT de son verdict, puis le plancher ; plus de phrase sous le titre de la page",
+    re.search(r'<div class="et-rp mot redit"><div class="l"><b>C1 levage en rive</b><span class="vd (\w)" title="[^"]*"><i>.*?</i>([^<]+)</span></div>'
+              rf'<span>{re.escape(C.esc(OP.resume_plancher(cas(e))))}</span></div>', h, re.S) is not None and r["phrase"] == "", h[:300])
 B = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]+)</span>.*?'
                r'class="et-tout" data-calcul="([\w-]+)"', h, re.S)
 chk("compact : trois blocs — « Vérifications », « Appuis de E1 », « Étançons » —, chacun son état et son taux ; « tout le calcul » ouvre une "

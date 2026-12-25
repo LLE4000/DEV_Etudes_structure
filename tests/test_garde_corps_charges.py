@@ -530,12 +530,14 @@ for cat in [c[0] for c in CH.CATEGORIES]:
     poses[cat] = (txt_, e["cas"][0]["charges"]["Q"], e["cas"][0]["methode"]["comb"], r["a_verifier"], bouton(e), m_)
 chk("le bouton pose la valeur de la norme (0,5 kN en logement, 1 kN pour les huit autres catégories) en cas séparé ; l'avertissement et le bouton disparaissent",
     all(p == (f"Poser {'0,5' if c == 'A' else '1'} kN en tête, en cas séparé", 0.5 if c == "A" else 1.0, "max", [], None, None) for c, p in poses.items()) and len(poses) == 9, poses)
-# (25/12/2026 — la suite SUIT : le bouton vit dans la ligne d'avertissement du module, ``.gc-avis`` ; sa hauteur au doigt est dans la feuille du module.
+# (25/12/2026 — la suite SUIT : le bouton vit dans la ligne d'avertissement, devenue une brique COMMUNE — ``commun.avis``, ``.et-avis`` — ; sa
+#  hauteur au doigt est dans la feuille commune (css/etabli.css), celle du bouton « Appliquer » de la rubrique Profilés dans la feuille du module.
 #  Le harnais du navigateur la MESURE sur les trois formats — ici, la règle écrite, pour qu'elle ne s'efface pas en silence.)
-css6 = re.sub(r"/\*.*?\*/", "", open(os.path.join(RACINE, "site", "web", "css", "modules", "garde_corps.css"), encoding="utf-8").read(), flags=re.S)
+css6, css6c = (re.sub(r"/\*.*?\*/", "", open(os.path.join(RACINE, "site", "web", "css", *f6), encoding="utf-8").read(), flags=re.S)
+               for f6 in (("modules", "garde_corps.css"), ("etabli.css",)))
 chk("au doigt (tablette, téléphone), ce bouton — et les deux autres boutons du résultat, « Épaissir », « Appliquer » — fait 44 px de haut (28 px : trop petit)",
-    len(re.findall(r'\.gc-avis > \.btn, \.gc-sugg > \.btn \{ height: 44px;', css6)) == 2 and css6.count("@media (min-width: 701px) and (max-width: 1199px)") >= 1
-    and css6.count("@media (max-width: 700px)") >= 1)
+    len(re.findall(r'\.et-avis > \.btn \{ height: 44px;', css6c)) == 2 and len(re.findall(r'\.gc-sugg > \.btn \{ height: 44px;', css6)) == 2
+    and css6.count("@media (min-width: 701px) and (max-width: 1199px)") >= 1 and css6.count("@media (max-width: 700px)") >= 1)
 eB, eA = saisir(("charges/categorie", "B"), ("charges/poser_Q", "1")), saisir(("charges/poser_Q", "1"))
 rB6, rA6 = calcul(eB), calcul(eA)
 chk("bureaux, la charge posée : montant 63,7 → 141,6 % (1 kN en tête), « Non conforme » ; logement : 70,8 % (0,5 kN), « Conforme » ; main courante 8 → 36,4 % en bureaux",

@@ -620,8 +620,8 @@ def _piece(r: Dict, v: Dict) -> str:
 
 def _verdict(r: Dict) -> str:
     v = next(x for x in r["verifications"] if x["cle"] == r["gouvernant"]["cle"])
-    return (f'<div class="verdict" data-calcul="{v["cle"]}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}<div class="gov">'
-            f'<b>{C.esc(COURTS[v["cle"]])}</b>{_comparaison(r, v, long=True)}<br>{_comb_txt(r, v)}</div></div>')
+    # (25/12/2026) le MOT du verdict est dans la tête, à droite du nom ; ici, ce qui gouverne et son taux (``commun.gouverne``)
+    return C.gouverne(C.esc(COURTS[v["cle"]]), f'{_comparaison(r, v, long=True)}<br>{_comb_txt(r, v)}', C.pct(r["taux_max"]), _niv_res(r), v["cle"])
 
 
 def _etat_groupe(vs: List[Dict]) -> Tuple[str, str]:
@@ -857,7 +857,9 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["poutres"])]
     geo, mat, ch = r["geometrie"], r["materiau"], r["charges"]
     nom = C.esc(p.get("nom") or "Poutre")
-    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}")
+    resume = resume_note(etat, resultats)
+    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}", C.verdict_mot(_niv_res(r), C.pct(r["taux_max"])),
+                            redit=_niv_res(r) == resume["niveau"])
     # la plus légère qui tient (l'étoile de la ligne « Flexion », qui ouvre le sélecteur)
     opt = MO.optimal(p)
     leger = (f"La plus légère qui tient : {opt['designation']} ({C.pc(C.pct(opt['taux']))} %)"
@@ -871,7 +873,7 @@ def resultat(etat: Dict) -> Dict:
     corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
              f'{messages}{_hypotheses_html(r)}{pied}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),
-            "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats), "donnees": arbre(etat, r, resultats),
+            "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}
 
 

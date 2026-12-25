@@ -313,8 +313,16 @@ chk("compact : un nom piégé (« <img src=x onerror=alert(1)> », un guillemet 
 t0 = E.tete_resultats("Dalle &amp; 1", "100 × 20 cm · C30/37 · B500")
 chk("tete_resultats(nom, dims) : le titre d'avant (<b>nom</b>, <span>dims</span>), sans champ — le nom se modifie à UN endroit, la ligne de l'élément",
     t0 == '<div class="et-rp"><b>Dalle &amp; 1</b><span>100 × 20 cm · C30/37 · B500</span></div>', t0)
+# (25/12/2026 — la suite SUIT : la tête peut porter le MOT du verdict, à droite du nom — ``verdict``, ``survol``, ``redit`` ; toujours aucun champ)
 chk("tete_resultats : plus de paramètre « chemin_nom » ni « verrou » (la tête des résultats ne porte plus jamais le champ)",
-    list(inspect.signature(E.tete_resultats).parameters) == ["nom", "dims"], inspect.signature(E.tete_resultats))
+    list(inspect.signature(E.tete_resultats).parameters) == ["nom", "dims", "verdict", "survol", "redit"], inspect.signature(E.tete_resultats))
+MOT6 = '<span class="vd p" title="63 %"><i></i>Conforme</span>'
+t1, t2 = E.tete_resultats("P1", "HEA 200 · S235", MOT6), E.tete_resultats("P1", "HEA 200", MOT6, "HEA 200 · S235 · L 4 m", redit=True)
+chk("tete_resultats(nom, dims, verdict) : le MOT du verdict à droite du nom, sur sa rangée, les dimensions dessous — sans champ ; « redit » (le mot est aussi "
+    "celui de la note, que dit la barre du haut du téléphone) n'ajoute qu'une classe ; « survol » : les dimensions en entier",
+    t1 == f'<div class="et-rp mot"><div class="l"><b>P1</b>{MOT6}</div><span>HEA 200 · S235</span></div>'
+    and t2 == f'<div class="et-rp mot redit"><div class="l"><b>P1</b>{MOT6}</div><span title="HEA 200 · S235 · L 4 m">HEA 200</span></div>'
+    and "<input" not in t1 + t2, (t1, t2))
 
 # ------------------------------------------------------------------ 7. les mutations : une altération du module fait rougir un contrôle
 print("\n=== 6 bis. Le rangement du 10/11/2026 : les styles de l'ANCIENNE arborescence, retirés ===")

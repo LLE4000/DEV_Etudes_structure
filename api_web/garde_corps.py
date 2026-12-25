@@ -787,13 +787,10 @@ def _motif(message: str) -> str:
 def avis(objet: str, raison: str = "", bouton: str = "") -> str:
     """Ce qui reste À VÉRIFIER, sur une ligne : ``objet`` se lit ; ``raison`` s'ouvre d'un appui — l'aide du site, ``.aide[title]`` :
     la même bulle sur les trois formats, un survol ne se fait pas au doigt ; ``bouton`` : ce qui le règle d'un appui."""
-    survol = f' class="aide" title="{C.esc(raison)}"' if raison else ""
-    return f'<div class="gc-avis"><i>{C.icon("triangle-alert")}</i><span{survol}>{C.symb_math(_majuscule(objet))}</span>{bouton}</div>'
+    return C.avis(C.symb_math(_majuscule(objet)), raison, bouton)
 
 
-def _majuscule(texte: str) -> str:
-    """La phrase commence par une majuscule — sauf par un SYMBOLE : « γ_adm = 0,15 » ne devient pas « Γ_adm » (une autre grandeur)."""
-    return texte if "\u0370" <= texte[:1] <= "\u03ff" else texte[:1].upper() + texte[1:]
+_majuscule = C.majuscule            # (la règle est commune : ``commun.majuscule``)
 
 
 def _phrase_courte(res: Dict) -> str:
@@ -985,12 +982,12 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     motifs = ([tous[0]] + [m for m in tous[1:] if m.startswith("Refus") and m != tous[0]]) if tous else ["données manquantes"]
     if refus:
         niv = "x"
-        avis_html = "".join(f'<div class="gc-avis grave"><i>{C.icon("x")}</i><span>{_efforts_lies(C.symb_math(_motif(m)))}</span></div>' for m in motifs)
+        avis_html = "".join(C.avis(_efforts_lies(C.symb_math(_motif(m))), grave=True) for m in motifs)
     else:
         niv = _niveau_cas(res)
         # une règle violée sous 100 % : la raison du « Non conforme », en rouge, avant ce qui reste à vérifier
         motifs = _regles_violees(res)
-        avis_html = "".join(f'<div class="gc-avis grave"><i>{C.icon("x")}</i><span>{C.symb_math(_motif(m.removeprefix("Soudure : ")))}</span></div>' for m in motifs)
+        avis_html = "".join(C.avis(C.symb_math(_motif(m.removeprefix("Soudure : "))), grave=True) for m in motifs)
         # (la charge en tête non prise : sa valeur pour la catégorie dans la phrase, la référence au survol, le bouton qui la pose)
         avis_html += "".join(_avis_du_moteur(x, res, cas) for x in res["a_verifier"])
     resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
@@ -1025,8 +1022,9 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)
     pied = C.infos(("Masse de l'acier", f'{C.fr(res.get("masse") or 0, 0)}{C.NBSP}kg', "Indicative")) if not refus and res.get("masse") else ""
     nom = C.esc(cas.get("nom") or f"G{etat['actif'] + 1}")
-    tete = (f'<div class="gc-tete"><div class="l"><b>{nom}</b>{C.verdict_mot(niv, None if refus else C.pct(g["taux"]))}</div>'
-            f'<span title="{C.esc((res.get("geometrie") or {}).get("phrase", ""))}">{_phrase_courte(res)}</span></div>')
+    resume = resume_note(etat, resultats)
+    tete = E.tete_resultats(nom, _phrase_courte(res), C.verdict_mot(niv, None if refus else C.pct(g["taux"])),
+                            C.esc((res.get("geometrie") or {}).get("phrase", "")), redit=niv == resume["niveau"])
     html_res = (f'<div class="pbody gcr">{tete}{avis_html}<div class="gc-tab">{html_blocs}</div>{messages}{pied}</div>')
     # les fenêtres de calcul des pièces (celles des blocs, « tout le calcul », sont déjà faites)
     for k, b in blocs.items():
@@ -1043,7 +1041,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     # le dessin SUIT la rubrique qu'on ouvre : chaque rubrique nomme la vue qui la montre (celles qui existent)
     cles = {v["cle"] for v in vues}
     suit = {"gc": "elevation", "pf": "elevation", "ch": "coupe", "fx": "pied" if "pied" in cles else "elevation"}
-    return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
+    return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume,
             "donnees": arbre(etat, res, resultats, opt), "elements": elements(etat, resultats),
             "vues_rubriques": {k: v for k, v in suit.items() if v in cles}}
 

@@ -84,7 +84,8 @@ chk("FC-01 · HEA 200 S235 de 4 m, N_Ed = 0 : gouvernante z-z, N_b,z,Rd = 794,0 
     # (BARR-03, 24/12/2026 — le harnais suit : la ligne du flambement par torsion, N_b,T,Rd = 977,2 kN sur 4 m, ne gouverne pas ici)
     "1 110,6 kN)", r["gouvernant"] == "z" and lim == {"y": 1110.6, "z": 794.0, "T": 977.2, "section": 1265.1}, (r["gouvernant"], lim))
 e = ecran(barre(N=0.0))
-verdict = texte(re.search(r'<div class="verdict".*?</div></div>', e["resultat"], re.S).group(0))
+# (25/12/2026 — la suite SUIT l'écran refait : le mot est dans la tête ; ce qui gouverne est UNE ligne, ``verdict gv`` — son nom, la comparaison)
+verdict = texte(re.search(r'<div class="verdict gv"[^>]*><div class="gov">(.*?)</div>', e["resultat"], re.S).group(1))
 chk("FC-01 · … et l'écran : « Flambement autour de z-z · N_Ed = 0 kN ≤ N_b,z,Rd = 794,0 kN », résumé « flambement z-z » (avant : "
     "« autour de y-y … 1 110,6 kN »)", "Flambement autour de z-z" in verdict and "794,0 kN" in verdict and "1 110,6" not in verdict
     and e["resume"]["gouvernant"].endswith("flambement z-z"), (verdict, e["resume"]))

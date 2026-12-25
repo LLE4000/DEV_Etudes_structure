@@ -148,23 +148,30 @@ def controle_resultat(mod, etat, nom_cas):
     m = MO.verifier(c)
     f = []
     res = rep["resultat"]
-    # le verdict : son MOT (25/12/2026 — la suite SUIT : plus de pourcentage en grand ; le taux du moteur est dans l'infobulle du mot), la section
-    # gouvernante, sa combinaison, la configuration et le mode. Les groupes : le niveau, le taux de l'infobulle, la section, la suite — puis le mot.
-    chip = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>(?:[^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', res, re.S)
-    mot = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="vd \w"[^>]*><i>.*?</i>([^<]+)</span>', res, re.S)
+    # le verdict : son MOT (25/12/2026 — la suite SUIT : plus de pourcentage en grand ; le taux du moteur est dans l'infobulle du mot), dans la
+    # TÊTE, à droite du nom ; dessous, la ligne de ce qui gouverne (``commun.gouverne``) : la section gouvernante, sa combinaison, l'état limite et
+    # son taux écrit. La configuration et le mode se lisent UNE fois, dans la tête — la ligne de ce qui gouverne ne les répète plus.
+    # ``mot`` : le niveau, le taux de l'infobulle, le mot, les dimensions de la tête ; ``chip`` : la section, la suite, le niveau et le taux écrit.
+    mot = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>'
+                    r'<span>(.*?)</span></div>', res, re.S)
+    chip = re.search(r'<div class="verdict gv" data-calcul="s0"[^>]*><div class="gov"><b>([^<]*)</b>(.*?)</div><span class="pct (\w)"[^>]*>([^<]*)</span></div>', res, re.S)
     niv_att = "r" if m["statut"] == MO.NOK else C.niveau(m["taux_max"])
     g = m["gouvernant"]
-    if not chip:
+    if not chip or not mot:
         f.append("pas de verdict")
     else:
-        gov_txt = texte(chip.group(4))
-        if chip.group(1) != niv_att or html.unescape(chip.group(2)) != survol_verdict(m["taux_max"]) or mot.group(1) != C.STATUTS[niv_att][1] or 'class="chip xl' in res:
-            f.append(f"verdict {chip.group(1)} {chip.group(2)} {mot.group(1)} ≠ {niv_att} {survol_verdict(m['taux_max'])} {C.STATUTS[niv_att][1]}")
-        if html.unescape(chip.group(3)) != f"{K.COURTS[g['cle']]} · {K.AILES[g['aile']]} · {K.LIEUX[g['cle']]}":
-            f.append(f"gouvernant « {chip.group(3)} »")
-        if g["combinaison"]["libelle"] not in gov_txt or EN.LIBELLES_MODE[m["mode"]] not in gov_txt or f"configuration {m['configuration']}" not in gov_txt \
-                or m["materiau"]["etat_limite"] not in gov_txt:
-            f.append(f"verdict sans la combinaison, le mode, la configuration ou l'état limite : {gov_txt}")
+        gov_txt, tete_txt = texte(chip.group(2)), texte(mot.group(4))
+        if (mot.group(1) != niv_att or html.unescape(mot.group(2)) != survol_verdict(m["taux_max"]) or mot.group(3) != C.STATUTS[niv_att][1] or 'class="chip xl' in res
+                or html.unescape(chip.group(4)) != html.unescape(pct_txt(m["taux_max"])) or chip.group(3) != niv_att):
+            f.append(f"verdict {mot.group(1)} {mot.group(2)} {mot.group(3)} {chip.group(4)} ≠ {niv_att} {survol_verdict(m['taux_max'])} {C.STATUTS[niv_att][1]}")
+        if html.unescape(chip.group(1)) != f"{K.COURTS[g['cle']]} · {K.AILES[g['aile']]} · {K.LIEUX[g['cle']]}":
+            f.append(f"gouvernant « {chip.group(1)} »")
+        if g["combinaison"]["libelle"] not in gov_txt or m["materiau"]["etat_limite"] not in gov_txt:
+            f.append(f"ce qui gouverne sans la combinaison ou l'état limite : {gov_txt}")
+        if EN.LIBELLES_MODE[m["mode"]] not in tete_txt or f"configuration {m['configuration']}" not in tete_txt:
+            f.append(f"la tête sans le mode ou la configuration : {tete_txt}")
+        if EN.LIBELLES_MODE[m["mode"]] in gov_txt or "configuration" in gov_txt:
+            f.append(f"ce qui gouverne RÉPÈTE le mode ou la configuration de la tête : {gov_txt}")
     # les SYMBOLES des limites sont ceux que le moteur nomme (σ_adm en ELS, f_y/γ_M0 en ELU), dans le résultat et les fenêtres ;
     # l'autre n'apparaît nulle part
     els = m["materiau"]["etat_limite"] == EN.ELS

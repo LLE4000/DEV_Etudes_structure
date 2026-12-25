@@ -94,9 +94,38 @@ BLOC = re.compile(r'<section class="et-bloc (\w+)" data-theme="(\d)"><div class=
 MSG = re.compile(r'<div class="msg( grave)?">(.*?)</div>', re.S)
 FX = re.compile(r'<div class="fx">(.*?)</div>', re.S)
 SPAN = re.compile(r'<span(?: class="(s|r|chip \w+)")?>(.*?)</span>', re.S)
-# (25/12/2026 — la suite SUIT : le verdict est un MOT, ``commun.verdict_mot`` — plus de pourcentage en grand ; son taux est dans l'infobulle du mot.)
-# Les groupes : la fenêtre qu'il ouvre, son niveau, son taux (l'infobulle), son MOT, la vérification qui gouverne, ce qu'elle compare.
-VERDICT = re.compile(r'<div class="verdict" data-calcul="([^"]+)"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', re.S)
+# (25/12/2026 — la suite SUIT : le verdict est un MOT, ``commun.verdict_mot`` — plus de pourcentage en grand ; son taux est dans l'infobulle du mot.
+#  Le mot est dans la TÊTE, à droite du nom de la poutre (``etabli_compact.tete_resultats``) ; dessous, « ce qui gouverne » et son taux, petit
+#  (``commun.gouverne``).) ``lire_verdict`` rend les mêmes groupes qu'avant : la fenêtre qu'ouvre ce qui gouverne, le niveau du mot, son taux
+#  (l'infobulle), le MOT, la vérification qui gouverne, ce qu'elle compare — puis le taux ÉCRIT sur la ligne de ce qui gouverne.
+MOT_TETE = re.compile(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>', re.S)
+GOUVERNE = re.compile(r'<div class="verdict gv" data-calcul="([^"]+)"[^>]*><div class="gov"><b>([^<]*)</b>(.*?)</div><span class="pct (\w)"[^>]*>([^<]*)</span></div>', re.S)
+
+
+class _Lu:
+    """Ce que ``VERDICT.search`` rendait : ``group(i)`` et ``groups()`` sur (fenêtre, niveau, taux au survol, mot, titre, comparaison, taux écrit) ;
+    ``group(0)`` : le HTML lu (le mot de la tête, puis la ligne de ce qui gouverne)."""
+
+    def __init__(self, brut, valeurs):
+        self.brut, self.valeurs = brut, valeurs
+
+    def group(self, i):
+        return self.brut if i == 0 else self.valeurs[i - 1]
+
+    def groups(self):
+        return self.valeurs
+
+
+class _Verdict:
+    @staticmethod
+    def search(frag):
+        m, g = MOT_TETE.search(frag), GOUVERNE.search(frag)
+        if not (m and g):
+            return None
+        return _Lu(m.group(0) + g.group(0), (g.group(1), m.group(1), m.group(2), m.group(3), g.group(2), g.group(3), g.group(5)))
+
+
+VERDICT = _Verdict()
 
 
 def survol_verdict(t):
@@ -195,7 +224,8 @@ def controle_resultat(mod, etat, cas):
     rep = mod.resultat(en)
     res = rep["resultat"]
     # ---- la tête, le verdict
-    tete = re.search(r'<div class="et-rp"><b>(.*?)</b><span>(.*?)</span></div>', res)
+    # (25/12/2026 — la suite SUIT : la tête porte aussi le MOT du verdict, à droite du nom — ``VERDICT`` le lit)
+    tete = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>(.*?)</b><span class="vd .*?</span></div><span>(.*?)</span></div>', res, re.S)
     # (24/11/2026) la qualité du bois : la classe et l'essence quand elle est précisée (« C24 épicéa »)
     qualite = p["classe"] + (f" {r['materiau']['essence_dite']}" if r["materiau"]["essence_dite"] else "")
     attendu_tete = f"{r['geometrie']['designation']} · {qualite} · L {C.fr(p['L'], 2)}{C.NBSP}m"
@@ -206,8 +236,9 @@ def controle_resultat(mod, etat, cas):
     niv_note = "r" if r["statut"] == "nok" else C.niveau(r["taux_max"])
     if not vd:
         return f + [f"{cas} : pas de verdict"]
+    # (… et le taux ÉCRIT sur la ligne de ce qui gouverne est celui du moteur, « > 999 % » au-delà)
     if (vd.group(1) != g["cle"] or vd.group(2) != niv_note or html.unescape(vd.group(3)) != survol_verdict(r["taux_max"]) or vd.group(4) != C.STATUTS[niv_note][1]
-            or html.unescape(vd.group(5)) != NOMS_COURTS[g["cle"]] or 'class="chip xl' in res):
+            or html.unescape(vd.group(5)) != NOMS_COURTS[g["cle"]] or 'class="chip xl' in res or html.unescape(vd.group(7)) != html.unescape(pct_txt(r["taux_max"]))):
         f.append(f"{cas} : verdict {vd.groups()[:5]} ≠ ({g['cle']}, {niv_note}, {survol_verdict(r['taux_max'])}, {C.STATUTS[niv_note][1]}, {NOMS_COURTS[g['cle']]})")
     f += fautes_comparaison(g, r, vd.group(6), cas + " verdict")
     comb = next((c for c in r["combinaisons"] if c["cle"] == g["combinaison"]), None)
@@ -319,7 +350,7 @@ l0 = lignes(r0["resultat"])
 chk("la ligne « Flexion » porte la section (elle ouvre le sélecteur) et l'étoile d'une section plus légère qui tient (38 × 235, 95 %)",
     l0[0]["nom"] == "Flexion" and l0[0]["piece"] == "75 × 225" and l0[0]["pk"] and l0[0]["leger"] == "La plus légère qui tient : 38 × 235 (95 %)", l0[0])
 chk("cinq lignes, chacune ouvre SA fenêtre ; le verdict ouvre celle de la vérification qui gouverne ; le bouton de chaque bloc « tout le calcul »",
-    [li["calcul"] for li in l0] == ["flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin"] and 'class="verdict" data-calcul="fleche_fin"' in r0["resultat"]
+    [li["calcul"] for li in l0] == ["flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin"] and 'class="verdict gv" data-calcul="fleche_fin"' in r0["resultat"]
     and all(f'class="et-tout" data-calcul="s{i}"' in r0["resultat"] for i in (0, 1)) and all(f'id="ck-{k}"' in r0["volets"] for k in ("flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin", "s0", "s1")))
 
 # ====================================================================== 2. le résultat face au moteur
@@ -623,7 +654,7 @@ chk("une note de version 1 se rouvre : les NOMS gardés (« Solive du séjour »
     v1["ok"] and v1["etat"]["version"] == 2 and [p["nom"] for p in v1["etat"]["poutres"]] == ["Solive du séjour", "Chevêtre"] and v1["etat"]["actif"] == 1
     and all(dict(p, nom="P1") == MO.nouvelle_poutre("P1") for p in v1["etat"]["poutres"]), v1.get("erreur"))
 chk("l'avis d'ouverture est dit UNE fois : en tête du résultat et dans « avis » (le téléphone) — « Note d'avant le 10/11/2026 … les données sont à ressaisir »",
-    v1.get("avis") == [B.AVIS_V1] and C.esc(B.AVIS_V1) in v1["resultat"] and v1["resultat"].index("Note d&#x27;avant") < v1["resultat"].index('class="verdict"')
+    v1.get("avis") == [B.AVIS_V1] and C.esc(B.AVIS_V1) in v1["resultat"] and v1["resultat"].index("Note d&#x27;avant") < v1["resultat"].index('class="verdict gv"')
     and "refait sur l'Eurocode 5" in B.AVIS_V1 and "à ressaisir" in B.AVIS_V1, v1.get("avis"))
 v1b = req(action="calculer", etat=v1["etat"])
 chk("l'état rendu ne porte pas l'avis : il ne se redit pas à la relecture", B.CLE_AVIS not in v1["etat"] and "avis" not in v1b and "Note d&#x27;avant" not in v1b["resultat"])

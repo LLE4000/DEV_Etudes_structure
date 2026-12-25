@@ -842,21 +842,36 @@ def _nom_bloc(b: Dict) -> str:
     return COURTS_BLOC.get(b["cle"], b["nom"])
 
 
-def _a_regarder(r: Dict) -> List[str]:
-    """Ce qui n'est pas « OK » dans le classeur (texte) : les vérifications LIMITE, A VERIFIER ou PAS OK, le
-    cisaillement en zone 3 ou au-delà (« cisaillement en zone 3 : poutre support, semelle sur pieux ») ; puis les
-    contrôles de géométrie non respectés et ce que rien ne vérifie (la paroi de pieux sécants). La conclusion de la note
-    et le contrôle avant export disent la même chose (audit du 28/11/2026, FGE-02 et FG-02)."""
-    out = [f"{_court(v).lower()} ({_nom_bloc(next(b for b in r['blocs'] if b['cle'] == v['bloc'])).lower()}) : {v['etat_classeur']}"
-           for v in r["verifications"] if v["etat"] != MO.OK]
+VERIFICATION, ZONE, GEOMETRIE, NON_VERIFIE = "verification", "zone", "geometrie", "non_verifie"      # (la sorte d'un point à regarder)
+
+
+def _points_a_regarder(r: Dict) -> List[Tuple[str, str, bool, str]]:
+    """Ce qui n'est pas « OK » dans le classeur, point par point : (le texte, sa sorte, « PAS OK » — la raison d'un « Non
+    conforme » —, la clé de la fenêtre de calcul qui le montre, « » sans fenêtre). Les vérifications LIMITE, A VERIFIER ou
+    PAS OK, le cisaillement en zone 3 ou au-delà (« cisaillement en zone 3 : poutre support, semelle sur pieux ») ; puis
+    les contrôles de géométrie non respectés (leur fenêtre : ``_cle_controles``) et ce que rien ne vérifie (la paroi de
+    pieux sécants)."""
+    out = [(f"{_court(v).lower()} ({_nom_bloc(next(b for b in r['blocs'] if b['cle'] == v['bloc'])).lower()}) : {v['etat_classeur']}",
+            VERIFICATION, v["etat"] == MO.NOK, v["cle"]) for v in r["verifications"] if v["etat"] != MO.OK]
     zones = {}
     for b in r["blocs"]:
         for i in b["informations"]:
             if i["etat"] in (MO.WARN, MO.NOK) and i.get("zone"):
                 zones.setdefault(i["zone"].lower(), []).append(_nom_bloc(b).lower())
-    return (out + [f"cisaillement en {z} : {', '.join(noms)}" for z, noms in zones.items()]
-            + [f"contrôle de géométrie non respecté : {c['texte']}" for c in r["controles"] if not c["ok"]]
-            + list(r.get("non_verifies", [])))
+    return (out + [(f"cisaillement en {z} : {', '.join(noms)}", ZONE, False, "") for z, noms in zones.items()]
+            + [(f"contrôle de géométrie non respecté : {c['texte']}", GEOMETRIE, False, _cle_controles(r)) for c in r["controles"] if not c["ok"]]
+            + [(t, NON_VERIFIE, False, "") for t in r.get("non_verifies", [])])
+
+
+def _cle_controles(r: Dict) -> str:
+    """La clé de la fenêtre « contrôles de géométrie » (``_volets`` : elle suit celles des blocs)."""
+    return f"s{len(r['blocs'])}"
+
+
+def _a_regarder(r: Dict) -> List[str]:
+    """Les points à regarder, en texte (``_points_a_regarder``) : ce que disent la conclusion de la note et le contrôle
+    avant export (audit du 28/11/2026, FGE-02 et FG-02) ; l'écran les dit sous le verdict (``_avis_a_regarder``)."""
+    return [p[0] for p in _points_a_regarder(r)]
 
 
 def _tete_du_verdict(r: Dict, v: Dict) -> Dict:
@@ -914,16 +929,35 @@ def _verdict(r: Dict) -> str:
     v = next(x for x in r["verifications"] if x["cle"] == g["cle"])
     t = _tete_du_verdict(r, v)
     bloc = next(b for b in r["blocs"] if b["cle"] == t["bloc"])
-    suite = _a_regarder(r)
-    regard = f'<br><span class="fg-reg">À regarder : {C.esc(" ; ".join(suite))}</span>' if suite else ""
     taux = ""
     if t is not v:
         bv = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
         taux = (f'<br>taux le plus fort : {C.esc(_nom_bloc(bv).lower())} · {C.esc(_court(v).lower())} ({_pct(v["taux"])}), '
                 f'{C.esc(texte_etat(v))}')
-    return (f'<div class="verdict" data-calcul="{C.esc(t["cle"])}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}'
-            f'<div class="gov"><b>{C.esc(_nom_bloc(bloc))} · {C.esc(_court(t).lower())}</b>{_comparaison(t, etat=False)}<br>'
-            f'{C.esc(texte_etat(t))}{taux}{regard}</div></div>')
+    # (25/12/2026) le MOT du verdict est dans la tête, à droite du nom ; ce qui reste à regarder, une ligne par point, sous
+    # lui (``_avis_a_regarder``) ; ici, la vérification que le verdict nomme et SON taux (``commun.gouverne``)
+    return C.gouverne(f'{C.esc(_nom_bloc(bloc))} · {C.esc(_court(t).lower())}', f'{_comparaison(t, etat=False)}<br>{C.esc(texte_etat(t))}{taux}',
+                      None if t["taux"] is None else C.pct(t["taux"]), _niv(t), t["cle"])
+
+
+def _avis_a_regarder(r: Dict) -> str:
+    """Ce qui reste à regarder, sous le verdict, UNE ligne par point (charte d'ergonomie E18 — avant : un paragraphe orange
+    de dix lignes à côté du verdict) : les mots de ``_a_regarder``, ceux de la note et du contrôle avant export. Une
+    vérification « PAS OK » — la raison d'un « Non conforme » — est en rouge (E20) ; la ligne d'une vérification ouvre son
+    calcul. PLUSIEURS contrôles de géométrie non respectés tiennent en une ligne, « Géométrie : 3 contrôles non
+    respectés », qui ouvre leur fenêtre : chacun y est nommé avec sa valeur et sa limite, comme dans le bloc « Contrôles de
+    géométrie » du tableau ; un seul se dit en entier."""
+    points = _points_a_regarder(r)
+    n_geo = sum(1 for p in points if p[1] == GEOMETRIE)
+    out, dit = "", False
+    for texte, sorte, grave, cle in points:
+        if sorte == GEOMETRIE and n_geo > 1:
+            if not dit:
+                out += C.avis(f"Géométrie : {n_geo} contrôles non respectés", calcul=cle)
+                dit = True
+            continue
+        out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)
+    return out
 
 
 def _efforts(r: Dict, b: Dict) -> str:
@@ -1306,12 +1340,16 @@ def resultat(etat: Dict) -> Dict:
     r = MO.verifier(f)
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["fondations"])]
     nom = C.esc(f.get("nom") or "Fondation")
-    tete = E.tete_resultats(nom, f"{C.esc(EN.COURTS_TYPE[f['type']])} · {C.esc(f['beton'])} · {C.esc(f['acier'])}")
     # (25/11/2026 : plus de cadre d'information au pied du résultat — ``commun.infos`` ; il reste la barre d'ACTIONS)
     pied = f'<div class="pactions">{_export(r)}</div>'
     resume = resume_note(etat, resultats)
+    # (25/12/2026) le MOT du verdict de la fondation ouverte, à droite de son nom ; au téléphone il ne se répète pas quand
+    # c'est aussi celui de la note, que dit la barre du haut
+    tete = E.tete_resultats(nom, f"{C.esc(EN.COURTS_TYPE[f['type']])} · {C.esc(f['beton'])} · {C.esc(f['acier'])}",
+                            C.verdict_mot(_niv_res(r), None if r.get("taux_max") is None else C.pct(r["taux_max"])),
+                            redit=_niv_res(r) == resume["niveau"])
     statut = C.statut(resume["niveau"]) if len(resultats) > 1 else ""
-    corps = f'<div class="pbody">{tete}{_verdict(r)}<div class="et-blocs">{_blocs(r)}</div></div>{pied}'
+    corps = f'<div class="pbody">{tete}{_avis_a_regarder(r)}{_verdict(r)}<div class="et-blocs">{_blocs(r)}</div></div>{pied}'
     return {"resultat": corps, "volets": _volets(r, nom), "vues": _vues(r, f"fg{etat['actif']}"), "phrase": "", "statut_html": statut,
             "resume": resume, "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 

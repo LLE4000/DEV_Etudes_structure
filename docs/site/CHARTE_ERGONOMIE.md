@@ -26,15 +26,16 @@ la disposition change d'un format à l'autre.*
 | E13 | **Les mots des armatures** : « Armature inférieure », « Armature supérieure » — jamais « nappe », ni à l'écran, ni dans les dessins, les messages, les aides au survol ou la note PDF ; le troisième type d'armature s'appelle **« Mixte »** (le survol dit « Treillis soudé et barres de renfort »). | DAL9 | dalle, prédalle (et leurs deux moteurs) | tout module qui dirait « nappe » |
 | E14 | **Une seule rubrique ouverte à la fois** dans la colonne des données : ouvrir une rubrique referme les autres (une rubrique fermée garde sa ligne de résumé) ; le dessin qui amène à une pièce ouvre sa rubrique et referme toutes les autres ; un appui sur la rubrique ouverte la referme. | UI1 | **tout le site** (`js/etabli.js`) | — |
 | E15 | **Une discipline commune au béton armé** : poutre, dalle et prédalle ont la même organisation et les mêmes règles — les armatures se saisissent dans la colonne de gauche SEULEMENT (la colonne de droite ne montre que des résultats), les mêmes mots, les mêmes boutons, la même règle de position des barres (jeu de pose, arrondi, dessin à la position réelle). Un changement demandé pour la dalle passe aussi dans la poutre, dans le même lot. | demande du 13/11 | dalle, prédalle ; poutre (règle de position : lot 3 ; organisation, mots et boutons : lot 4, UNI4) | la note PDF de la poutre (ses mots, la hauteur détaillée) — `SUITE_DU_CHANTIER.md` |
-| E16 | **Le verdict est UN MOT** — « Conforme », « À vérifier », « Non conforme », « Calcul impossible ». Son taux se lit au survol du mot et, à l'œil, sur la LIGNE qui gouverne. **Aucun pourcentage ne s'écrit en grand** : 16 px au plus, à chaque format. | 25/12/2026 (« des gros pourcentages géants … il ne faut pas ça ») | **tout le site** (`commun.verdict_mot`) : garde-corps, maturité, bois, cornière, flambement, fondations de grue, plancher ; au téléphone, la pastille de l'en-tête de la page dit le même mot | — |
+| E16 | **Le verdict est UN MOT** — « Conforme », « À vérifier », « Non conforme », « Calcul impossible ». Son taux se lit au survol du mot et, à l'œil, sur la LIGNE qui gouverne. **Aucun pourcentage ne s'écrit en grand** : 16 px au plus, à chaque format. | 25/12/2026 (« des gros pourcentages géants … il ne faut pas ça ») | **tout le site** (`commun.verdict_mot`). Le mot est dans la TÊTE des résultats, à droite du nom de l'élément (`etabli_compact.tete_resultats(…, verdict, redit)`) : garde-corps, bois, cornière, flambement, fondations de grue, plancher. Au téléphone, la pastille de l'en-tête de la page dit le mot de la NOTE (le pire de ses éléments) : le mot de la tête n'est masqué que s'il le REDIT ; un élément conforme dans une note « à vérifier » garde son mot | maturité et sol gardent leur grande VALEUR (ce n'est pas un taux) |
 | E17 | **Les résultats sont UN tableau, sur UNE grille** : la pièce, sa section, son taux, ce qui est comparé — chaque colonne à la même abscisse d'une ligne à l'autre et d'un bloc à l'autre. La ligne entière ouvre son calcul ; elle ne porte aucun champ (E1). | 25/12/2026 (« que tout soit bien aligné ») | garde-corps | les autres modules |
-| E18 | **Ce qui reste à vérifier tient en UNE ligne sous le verdict, avec le bouton qui le règle** (« Poser », « Épaissir à 12 mm », « Appliquer » : un appui, 44 px au doigt). La ligne dit l'OBJET ; sa raison est dans la bulle, qu'un appui sur la ligne ouvre. | 25/12/2026 (« pas trop de texte, d'explications ») | garde-corps | les autres modules (fondations de grue : le paragraphe « À regarder ») |
-| E19 | **Un refus se lit sous le verdict**, en rouge, chaque motif UNE fois — jamais au pied du résultat. La pièce refusée reste dans le tableau, à sa place, « — » à la place du taux ; la disposition refusée reste dessinée. | 25/12/2026 | garde-corps | les autres modules |
-| E20 | **Un verdict a toujours sa raison à l'écran** : une règle violée sous 100 % (« Non conforme » sans ligne au-dessus de 100 %) est dite en rouge sous le verdict. | 25/12/2026 | garde-corps | les autres modules |
+| E18 | **Ce qui reste à vérifier tient en UNE ligne sous le verdict, avec le bouton qui le règle** (« Poser », « Épaissir à 12 mm », « Appliquer » : un appui, 44 px au doigt). La ligne dit l'OBJET ; sa raison est dans la bulle, qu'un appui sur la ligne ouvre. | 25/12/2026 (« pas trop de texte, d'explications ») | `commun.avis` : garde-corps (le bouton, la bulle) ; fondations de grue (une ligne par point à regarder, qui ouvre son calcul ; plusieurs contrôles de géométrie tiennent en UNE ligne, « Géométrie : 3 contrôles non respectés », qui ouvre la fenêtre où chacun est nommé) | les autres modules, le jour où ils ont un avis à dire |
+| E19 | **Un refus se lit sous le verdict**, en rouge, chaque motif UNE fois — jamais au pied du résultat. La pièce refusée reste dans le tableau, à sa place, « — » à la place du taux ; la disposition refusée reste dessinée. | 25/12/2026 | garde-corps ; flambement (« calcul impossible » et son motif) ; plancher (le refus du calcul) | les autres modules |
+| E20 | **Un verdict a toujours sa raison à l'écran** : une règle violée sous 100 % (« Non conforme » sans ligne au-dessus de 100 %) est dite en rouge sous le verdict. | 25/12/2026 | garde-corps ; fondations de grue (la vérification « PAS OK » qui fait le « Non conforme », en rouge, ouvre son calcul) | les autres modules |
 | E21 | **Une aide qui compte se LIT** : au doigt, il n'y a pas de survol. Une raison ne va en bulle que si l'objet se suffit ; la bulle s'ouvre d'un appui. | 25/12/2026 | garde-corps (« câbles tendus : calcul à part ») | les autres modules |
 | E22 | **L'en-tête d'une vue dit son nom et le geste possible** (« toucher une cote pour la changer »), rien d'autre (complète E12). | 25/12/2026 | garde-corps | les autres modules |
 | E23 | **Une fenêtre de calcul ne montre pas de VIDE** : ni bande d'hypothèses vide, ni titre au-dessus de rien. | 25/12/2026 | **tout le site** (`css/etabli.css`) | — |
 | E24 | **Une valeur DÉDUITE s'écrit en gris au bout de son champ** (« trou de 14 mm » après « M12 »), pas dans le libellé — un libellé tient sur une ligne. | 25/12/2026 | garde-corps (`commun.texte(…, suite=…)`) | les autres modules |
+| E26 | **Ce qui gouverne tient en UNE ligne sous la tête** : son nom, ce qui est comparé, son taux en petit à droite (13 px ; 15 px au téléphone), le filet bleu de la ligne qui gouverne. Elle ouvre son calcul. Ce que la tête dit déjà (la configuration, la méthode) ne s'y redit pas. | 25/12/2026 | `commun.gouverne` : bois, cornière, flambement, plancher, fondations de grue (le garde-corps la lit dans son tableau, E17) | dalle, prédalle, poutre, soudures, assemblages (leur cadre de verdict porte encore le mot) |
 | E25 | **Le dessin se règle** : toucher une cote la change, toucher une pièce ouvre son choix, « + » et « − » ajoutent ou retirent. Le champ de gauche reste la même donnée (E1) ; la rubrique et la vue se suivent. | 25/12/2026 | garde-corps (`api_web/garde_corps_dessin.py`) | les autres modules |
 
 ### Décidé le 25/12/2026 — l'écran refait du garde-corps (E16 à E25)
@@ -50,6 +51,28 @@ de texte, que tout soit bien aligné ». Le garde-corps est l'écran de RÉFÉRE
   grand (16 px au plus) » ; pour le garde-corps, l'abscisse de chaque colonne, l'avis et sa bulle ouverte d'un appui, le
   bouton de 44 px, le refus, la fenêtre sans vide. Quatre casses provoquées le 25/12 (une colonne décalée de 3 px, un
   taux en 20 px, la bande vide rendue, la bulle sans sa cible) ont chacune fait rougir leur contrôle.
+
+**Étendu le 25/12/2026 aux écrans qui portaient encore le cadre « mot + phrase »** — bois, cornière, flambement,
+plancher, fondations de grue. Trois briques communes, et plus une classe par module :
+
+| Brique | Ce qu'elle rend | Où |
+|---|---|---|
+| `etabli_compact.tete_resultats(nom, dims, verdict, survol, redit)` | la tête : le nom, le mot à sa droite, les cotes dessous | `.et-rp.mot` (`css/etabli.css`) |
+| `commun.avis(objet, raison, bouton, grave, calcul)` | une ligne sous le verdict : l'objet, sa bulle ou son bouton, rouge si c'est un refus, la fenêtre qu'elle ouvre | `.et-avis` |
+| `commun.gouverne(titre, corps, taux, niveau, calcul)` | la ligne de ce qui gouverne (E26) | `.verdict.gv` |
+
+- **Fondations de grue** : le paragraphe orange « À regarder : … » (cinq à huit lignes au téléphone) est devenu une ligne
+  par point ; le taux écrit à droite de ce qui gouverne est celui de la vérification NOMMÉE (« Non conforme » par le
+  pieu : 97 %, et non le 98 % d'une vérification conforme).
+- **Cornière** : « configuration A · aile horizontale en bas · méthode historique du bureau » était écrit deux fois (la
+  tête et le verdict) ; une seule fois, dans la tête.
+- **Défaut trouvé en relisant le garde-corps livré le matin** : au téléphone le mot de la tête était TOUJOURS masqué,
+  alors que la pastille dit le mot de la note — avec deux garde-corps de verdicts différents, celui de l'élément ouvert
+  ne se lisait plus. Règle « redit » ci-dessus (E16).
+- **Ce qui les garde** : `tests/test_api_web.py` (le mot masqué seulement s'il redit, et sa mutation),
+  `tests/test_api_web_fondation_grue.py` (une ligne par point, la fenêtre qu'elle ouvre, le taux de la vérification
+  nommée : cinq mutations de plus), les suites d'écran de chaque module, et le harnais (`verifier_site.js` : deux
+  garde-corps aux trois formats ; la ligne « à regarder » de 44 px qui ouvre son calcul).
 
 ### Décidé le 13/11/2026 — la note PDF et la ligne Hauteur
 

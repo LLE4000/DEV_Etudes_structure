@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "9e4a625f4782516e00d6f1aa5dffdfe915690079b84cea431186bd9ea515570e",
+ "sha256": "8d7794264849f8b9cd16824af9799114da081dbc58bb5950564cfc3de5283d15",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -530,16 +530,16 @@
   "age": "a1549569b5a8ac8b",
   "armatures": "2419e3cfa97749c1",
   "assemblages": "ae00d85884994081",
-  "bois": "739af65bccd636fc",
+  "bois": "726448a6df6c9ff7",
   "catalogue": "5b130a99dae8510e",
-  "corniere": "5849a13b7e6685db",
+  "corniere": "39dca5e5242e3246",
   "dalle": "051a7a8d1e16cae9",
   "donnees_beton": "50e88dde64395369",
   "enrobage": "400ba6b375d82f60",
-  "flambement": "ba5cd698c851ebc1",
-  "fondation_grue": "871b73ca8e30c373",
-  "garde_corps": "43df1f4a7921d4f4",
-  "plancher": "dbdc1284ab907345",
+  "flambement": "26dfd43807fc071c",
+  "fondation_grue": "c557b7ce76d65636",
+  "garde_corps": "6dfeb645d893df8a",
+  "plancher": "e60c6e72e2f2c160",
   "poutre": "6c0372083fdc46c3",
   "prix_grues": "9116a2876bd1427a",
   "profil": "3e9c1d16e566b828",
@@ -548,5 +548,5 @@
   "soudures": "bbbef60e82fcd5e4",
   "taux": "954eb1da293405ef"
  },
- "version": "0c5a5c3426822610"
+ "version": "98ae47e11e06ba12"
 }

@@ -371,9 +371,11 @@ def main():
         chk(f"mutation « {nom} » : {len(rouges)} contrôle(s) rougissent", bool(rouges), "AUCUN contrôle ne rougit")
     chk("hors mutation, tous les contrôles de référence sont au vert", all(ok for _, ok, _ in controles()))
     print("\n=== 8. Pureté ===")
-    code = ("import sys\nimport acier.materiaux\n"
-            "print(sorted(m for m in sys.modules if m.split('.')[0] not in sys.stdlib_module_names\n"
-            "             and m not in ('__main__', 'sitecustomize', '_distutils_hack')))")  # crochets de l'interpréteur
+    # Les crochets de l'interpréteur (sitecustomize, les .pth de la machine : _distutils_hack, _tarfile_data_filter_default…) sont chargés
+    # AVANT toute importation : on les relève d'abord, et on ne compte que ce que la table AJOUTE. (25/12/2026 — la suite SUIT la
+    # machine : la liste de noms écrite ici rougissait dès que l'image de la machine apportait un crochet de plus, sans que le code ait bougé.)
+    code = ("import sys\navant = set(sys.modules)\nimport acier.materiaux\n"
+            "print(sorted(m for m in set(sys.modules) - avant if m.split('.')[0] not in sys.stdlib_module_names))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=RACINE)
     mods = out.stdout.strip()
     chk("la table se charge avec la seule bibliothèque standard (aucun module tiers chargé)",

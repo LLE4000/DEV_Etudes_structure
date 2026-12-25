@@ -941,9 +941,11 @@ def _verdict(res: Dict) -> str:
     g = res["gouvernant"]
     vg = next(v for v in res["verifications"] if v["cle"] == g["cle"])
     niv = _niv_res(res)
-    return (f'<div class="verdict" data-calcul="s0" title="Voir le calcul">{C.chip(C.pct(res["taux_max"]), niv, xl=True)}<div class="gov">'
-            f'<b>{C.esc(COURTS.get(g["cle"], g["nom"]))} · {C.esc(AILES[g["aile"]])} · {C.esc(LIEUX.get(g["cle"], ""))}</b>{_comparaison_coupe(vg, _sym_sigma(res), lieu=False)}'
-            f'<br>{C.esc(_cfg_txt(res))} · {C.esc(_mode_txt(res))} · {C.symb_math(_etat_txt(res))}</div></div>')
+    # (25/12/2026) le MOT du verdict est dans la tête, à droite du nom ; ici, ce qui gouverne et son taux (``commun.gouverne``).
+    # La configuration et la méthode se lisent UNE fois, dans la tête : la troisième ligne ne dit plus que l'état limite et
+    # sa limite (« ELS · σ_adm = f_y/1,5 ») — avant, elle répétait toute la tête.
+    return C.gouverne(f'{C.esc(COURTS.get(g["cle"], g["nom"]))} · {C.esc(AILES[g["aile"]])} · {C.esc(LIEUX.get(g["cle"], ""))}',
+                      f'{_comparaison_coupe(vg, _sym_sigma(res), lieu=False)}<br>{C.symb_math(_etat_txt(res))}', C.pct(res["taux_max"]), niv, "s0")
 
 
 def _bloc_sections(res: Dict) -> Tuple[str, str]:
@@ -1284,8 +1286,10 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["cornieres"])]
     sec = r["section"]
     nom = C.esc(c.get("nom") or "Cornière")
-    dims = f"{C.esc(sec['designation'])} · {C.esc(r['materiau']['nuance'] or '')} · {C.esc(_cfg_txt(r))} · {C.esc(_mode_txt(r))} · {_etat_limite(r)}"
-    tete = E.tete_resultats(nom, dims)
+    # (25/12/2026) l'état limite se lit avec sa limite, sur la ligne de ce qui gouverne (``_verdict``) : la tête ne le redit pas
+    dims = f"{C.esc(sec['designation'])} · {C.esc(r['materiau']['nuance'] or '')} · {C.esc(_cfg_txt(r))} · {C.esc(_mode_txt(r))}"
+    resume = resume_note(etat, resultats)
+    tete = E.tete_resultats(nom, dims, C.verdict_mot(_niv_res(r), C.pct(r["taux_max"])), redit=_niv_res(r) == resume["niveau"])
     bs, _ = _bloc_sections(r)
     blocs = bs + _bloc_ancrages(r) + _bloc_comparaison(r)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de la cornière et son origine — une
@@ -1296,7 +1300,7 @@ def resultat(etat: Dict) -> Dict:
     corps = (f'<div class="pbody">{tete}{"".join(C.message(a) for a in avis)}{_verdict(r)}<div class="et-blocs">{blocs}</div>'
              f'{_messages(r, sans=("note_v1",) if avis else ())}{_hypotheses_html(r)}{pied}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"cor{etat['actif']}"),
-            "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats), "donnees": arbre(etat, r, resultats),
+            "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}
 
 

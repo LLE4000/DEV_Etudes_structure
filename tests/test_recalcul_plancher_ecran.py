@@ -1305,7 +1305,12 @@ def b19_deux_cas():
     W.gerer_elements(h, "activer", 0)
     n = rouverte(h, (["cas", 1, "params", "gamma_Q"], 0.5))
     s, s0 = W.resultat(n), W.resultat(h)
-    return s["resume"]["taux"] is None and s0["resume"]["taux"] is not None and s["resultat"] == s0["resultat"], (s["resume"], s0["resume"])
+    # (25/12/2026 — la suite SUIT l'écran refait : le mot du cas ouvert est dans la tête, et la tête dit s'il REDIT le mot de la note,
+    #  que le téléphone montre déjà dans sa barre. Note saine : le cas et la note sont « Non conforme », le mot redit. Second cas à
+    #  corriger : la note devient « Calcul impossible », le mot du premier cas ne la redit plus — c'est la SEULE différence de l'écran.)
+    redit, sans = '<div class="et-rp mot redit">', '<div class="et-rp mot">'
+    return (s["resume"]["taux"] is None and s0["resume"]["taux"] is not None and redit in s0["resultat"] and sans in s["resultat"]
+            and s["resultat"] == s0["resultat"].replace(redit, sans)), (s["resume"], s0["resume"])
 
 
 def b19_saine():

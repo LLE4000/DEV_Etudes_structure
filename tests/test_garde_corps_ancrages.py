@@ -408,7 +408,7 @@ def ctl_vu_partout():
     #  (un appui, sur les trois formats), et un bouton le règle : il porte la platine à l'épaisseur que le moteur nomme, ``t_souple``)
     brut = G.resultat(e)["resultat"]
     t_s = ET.verifier(G._cas(e))["fixation"]["t_souple"]
-    ligne = re.search(r'<div class="gc-avis">.*?<span class="aide" title="([^"]*)">Platine souple</span><button type="button" class="btn sm" data-agir '
+    ligne = re.search(r'<div class="et-avis">.*?<span class="aide" title="([^"]*)">Platine souple</span><button type="button" class="btn sm" data-agir '
                       r'data-chemin="fixation/platine/tp" data-valeur="(\d+)"[^>]*>([^<]*)</button></div>', brut, re.S)
     chk("à l'écran : « Platine … Ailes 89,3 ≤ 156,7 N/mm² », la fenêtre de calcul nomme « Platine · ailes » et écrit σ ailes, l'avertissement est dit "
         "(une ligne, une fois : « Platine souple », sa raison dans la bulle, le bouton à l'épaisseur du moteur)",

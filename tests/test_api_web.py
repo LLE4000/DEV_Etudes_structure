@@ -169,7 +169,7 @@ chk("à gauche : la colonne compacte — la ligne du garde-corps (son nom s'y mo
     'class="et-arbre et-arbre-c" data-gardecorps="0"' in d and d.count('data-chemin="nom"') == 1 and len(re.findall(r'<div class="sec( open)?" data-sec=', d)) == 5
     and re.findall(r'data-sec="(\w+)"( data-secondaire="1")?', d) == [("gc", ""), ("pf", ""), ("ch", ""), ("fx", ""), ("me", ' data-secondaire="1"')]
     and r["elements"] == "" and r["phrase"] == "", re.findall(r'data-sec="(\w+)"( data-secondaire="1")?', d))
-tete = re.search(r'<div class="gc-tete"><div class="l"><b>([^<]*)</b><span class="vd (\w+)" title="([^"]*)">.*?</i>([^<]+)</span></div>'
+tete = re.search(r'<div class="et-rp mot redit"><div class="l"><b>([^<]*)</b><span class="vd (\w+)" title="([^"]*)">.*?</i>([^<]+)</span></div>'
                  r'<span title="([^"]*)">([^<]*)</span></div>', res_h, re.S)
 chk("à droite : la tête porte le nom et le VERDICT en un mot (son taux au survol seulement — plus de pourcentage en grand), puis le type et la "
     "géométrie en court (la phrase entière du moteur au survol)",
@@ -267,6 +267,37 @@ def ctl_hypotheses_gc() -> bool:
 chk("S6 · écran : σ_adm « (valeur la plus faible ; chaque élément à la sienne) » quand les pièces n'ont pas la même f_y", ctl_hypotheses_gc())
 with mutant(ET, "texte_limite_commune", lambda ac: ""):
     chk("mutation « limite commune sans le dire » : le contrôle de l'écran rougit", not ctl_hypotheses_gc())
+
+# ---- (25/12/2026) le MOT du verdict de l'élément ouvert et celui de la NOTE : au téléphone, la barre du haut dit celui de
+# la note, toujours à l'écran ; la tête ne le répète pas quand c'est le même (« redit ») ; s'il DIFFÈRE, il reste écrit —
+# c'est le seul endroit où il se lit. (Avant : caché à chaque fois — G1 « Conforme », ouvert, sous une barre « À vérifier ».)
+from api_web import etabli_compact as EC  # noqa: E402
+
+
+def ctl_mot_redit():
+    """Deux garde-corps : G1 « Conforme » (la charge en tête posée), G2 neuf, « À vérifier ». Pour chacun, ouvert : (son nom,
+    la classe de son mot, « redit », le niveau de la note)."""
+    e2 = G.nouvel_etat()
+    G.modifier(e2, ["charges", "poser_Q"], "1")
+    G.gerer_elements(e2, "ajouter")
+    vus = {}
+    for i in (0, 1):
+        G.gerer_elements(e2, "activer", i)
+        r2 = G.resultat(e2)
+        m = re.search(r'<div class="et-rp mot( redit)?"><div class="l"><b>([^<]*)</b><span class="vd (\w+)"', r2["resultat"])
+        vus[i] = m and (m.group(2), m.group(3), bool(m.group(1)), r2["resume"]["niveau"])
+    return vus
+
+
+FEUILLE = re.sub(r"/\*.*?\*/", "", open(os.path.join(RACINE, "site", "web", "css", "etabli.css"), encoding="utf-8").read(), flags=re.S)
+vus = ctl_mot_redit()
+chk("deux garde-corps aux verdicts différents : la note est « À vérifier » ; G2 ouvert (le même mot) : « redit » — G1 ouvert, « Conforme » : son mot "
+    "reste écrit ; la feuille commune ne cache au téléphone QUE le mot redit",
+    vus == {0: ("G1", "p", False, "v"), 1: ("G2", "v", True, "v")} and FEUILLE.count(".et-rp.mot.redit .vd { display: none; }") == 1
+    and not re.search(r"\.et-rp\.mot \.vd \{[^}]*display: none", FEUILLE), vus)
+_tete = EC.tete_resultats
+with mutant(EC, "tete_resultats", lambda nom, dims, verdict="", survol="", redit=False: _tete(nom, dims, verdict, survol, True)):
+    chk("mutation « le mot toujours caché au téléphone » : le contrôle rougit", ctl_mot_redit() != vus)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

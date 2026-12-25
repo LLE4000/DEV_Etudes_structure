@@ -116,6 +116,12 @@ def niveau_attendu(v):
     return {"warn": "v", "nok": "r"}.get(v["etat"]) or C.niveau(v["taux"])
 
 
+def fenetre(volets, ident):
+    """Le HTML de la fenêtre de calcul ``ident`` (None : elle n'existe pas)."""
+    m = re.search(r'<div class="flyout calcul" id="ck-' + re.escape(html.escape(ident)) + r'">(.*?)(?=<div class="flyout calcul" id="ck-|$)', volets, re.S)
+    return m.group(1) if m else None
+
+
 def fautes_resultat(mod, etat, cas):
     """Le résultat rendu par ``mod`` face au moteur ; rend la liste des fautes (vide : tout est juste)."""
     etat = mod.normaliser(copy.deepcopy(etat))
@@ -127,10 +133,15 @@ def fautes_resultat(mod, etat, cas):
     def faute(quoi, info=""):
         fautes.append(f"{cas} · {quoi} {info}".strip())
     # --- le verdict
-    # (25/12/2026 — le harnais SUIT : le verdict est un MOT, plus un pourcentage en grand ; le taux du moteur est dans l'infobulle du mot — le groupe 3)
-    vd = re.search(r'<div class="verdict" data-calcul="([^"]*)"[^>]*><span class="vd (\w)" title="([^"]*)"><i>.*?</i>[^<]+</span><div class="gov"><b>(.*?)</b>(.*?)</div></div>', h, re.S)
-    mot = re.search(r'<div class="verdict" data-calcul="[^"]*"[^>]*><span class="vd \w"[^>]*><i>.*?</i>([^<]+)</span>', h, re.S)
-    if not vd:
+    # (25/12/2026 — le harnais SUIT l'écran refait, charte E16 à E20 : le verdict est un MOT, plus un pourcentage en grand. Le mot est dans la
+    #  TÊTE, à droite du nom — son niveau, le taux du moteur dans son infobulle, le mot : ``mot`` ; sous lui, UNE ligne par point à regarder
+    #  (``avis`` : rouge ?, la fenêtre qu'elle ouvre, son texte) ; puis la ligne de ce qui gouverne — ``vd`` : la fenêtre qu'elle ouvre, la
+    #  vérification nommée, sa suite (comparaison, état), le niveau et le taux ÉCRIT de cette vérification.)
+    mot = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>', h, re.S)
+    vd = re.search(r'<div class="verdict gv" data-calcul="([^"]*)"[^>]*><div class="gov"><b>(.*?)</b>(.*?)</div>(?:<span class="pct (\w)"[^>]*>([^<]*)</span>)?</div>', h, re.S)
+    avis = [(bool(g_), html.unescape(c_), texte(t_)) for g_, c_, t_ in
+            re.findall(r'<div class="et-avis( grave)?"(?: data-calcul="([^"]*)" title="Voir le calcul")?><i>.*?</i><span>(.*?)</span></div>', h.split('class="et-blocs"')[0], re.S)]
+    if not vd or not mot:
         return [f"{cas} · pas de verdict"]
     gouv = max((v for v in r["verifications"] if v["taux"] is not None), key=lambda v: v["taux"])
     # (le harnais suit, audit du 28/11/2026, FGE-07 : une fondation « Non conforme » dont la vérification au plus fort taux
@@ -141,12 +152,16 @@ def fautes_resultat(mod, etat, cas):
         tete = max((v for v in r["verifications"] if v["etat"] == "nok"), key=lambda v: v["taux"] or 0)
     if html.unescape(vd.group(1)) != tete["cle"]:
         faute("le verdict n'ouvre pas la vérification qu'il nomme", (vd.group(1), tete["cle"]))
-    if nombres(texte(vd.group(3)))[:1] != [float(C.pct(r["taux_max"]))]:
-        faute("le taux du verdict", (texte(vd.group(3)), r["taux_max"]))
+    if nombres(texte(mot.group(2)))[:1] != [float(C.pct(r["taux_max"]))]:
+        faute("le taux du verdict", (texte(mot.group(2)), r["taux_max"]))
     attendu = {"warn": "v", "nok": "r"}.get(r["statut"]) or C.niveau(r["taux_max"])
-    if vd.group(2) != attendu or mot.group(1) != C.STATUTS[attendu][1] or 'class="chip xl' in h:
-        faute("la couleur ou le mot du verdict", (vd.group(2), mot.group(1), attendu, r["statut"]))
-    suite = texte(vd.group(5))
+    if mot.group(1) != attendu or mot.group(3) != C.STATUTS[attendu][1] or 'class="chip xl' in h:
+        faute("la couleur ou le mot du verdict", (mot.group(1), mot.group(3), attendu, r["statut"]))
+    # le taux ÉCRIT sur la ligne de ce qui gouverne est celui de la vérification qu'elle NOMME, dans la couleur de son état
+    niv_tete = {"warn": "v", "nok": "r"}.get(tete["etat"]) or C.niveau(tete["taux"])
+    if tete["taux"] is not None and (vd.group(5) is None or nombres(texte(vd.group(5)))[:1] != [float(C.pct(tete["taux"]))] or vd.group(4) != niv_tete):
+        faute("le taux écrit de ce qui gouverne", (vd.group(4), vd.group(5), niv_tete, tete["taux"]))
+    suite = texte(vd.group(3))
     # (lot DH, 16/12/2026, le harnais SUIT la décision du bureau : quand le moment maximal publié, exact, donne à la
     #  vérification un autre état que le classeur, le verdict dit l'état publié et celui que le classeur dirait)
     cl_t = tete.get("classeur")
@@ -160,11 +175,30 @@ def fautes_resultat(mod, etat, cas):
     zones = [i for b in r["blocs"] for i in b["informations"] if i["etat"] in ("warn", "nok") and i.get("zone")]
     # (le harnais suit, audit du 28/11/2026, FGE-02 et FG-02 : « À regarder » dit aussi les contrôles de géométrie non
     #  respectés et la paroi de pieux sécants, que rien ne vérifie)
-    if bool(pas_ok or zones or any(not c["ok"] for c in r["controles"]) or r["non_verifies"]) != ("À regarder" in suite):
-        faute("« À regarder » au verdict", suite)
+    # (25/12/2026 — le harnais SUIT) ce qui reste à regarder n'est plus un paragraphe dans le verdict : UNE ligne par point, sous lui.
+    #  Une vérification qui n'est pas « OK » : sa ligne finit par l'état du classeur, ouvre SA fenêtre, est rouge si elle est « PAS OK » ;
+    #  les zones de cisaillement, une ligne par zone ; les contrôles de géométrie non respectés : un seul se dit en entier, plusieurs
+    #  tiennent en une ligne (« Géométrie : 3 contrôles non respectés ») qui ouvre leur fenêtre, où chacun est nommé ; ce que rien ne
+    #  vérifie (la paroi de pieux sécants) : sa phrase.
+    geo = [c for c in r["controles"] if not c["ok"]]
+    n_zones = len({i["zone"].lower() for i in zones})
+    if len(avis) != len(pas_ok) + n_zones + min(len(geo), 1) + len(r["non_verifies"]):
+        faute("le nombre de lignes « à regarder »", (len(avis), len(pas_ok), n_zones, len(geo), len(r["non_verifies"])))
     for v in pas_ok:
-        if v["etat_classeur"] not in suite.split("À regarder")[-1]:
-            faute("« À regarder » ne nomme pas", v["cle"])
+        ligne = [a for a in avis if a[1] == v["cle"]]
+        if len(ligne) != 1 or not ligne[0][2].endswith(f" : {v['etat_classeur']}") or ligne[0][0] != (v["etat"] == "nok"):
+            faute("« à regarder » ne nomme pas", (v["cle"], ligne))
+    if sum(1 for a in avis if a[2].startswith("Cisaillement en ")) != n_zones:      # (« en zone 3 », « en > zone 3 »)
+        faute("« à regarder » ne dit pas les zones de cisaillement", avis)
+    cle_geo = f"s{len(r['blocs'])}"
+    fen_geo = texte(fenetre(rep["volets"], cle_geo) or "")
+    if len(geo) == 1 and (False, cle_geo, f"Contrôle de géométrie non respecté : {geo[0]['texte']}") not in avis:
+        faute("« à regarder » ne dit pas le contrôle de géométrie", avis)
+    if len(geo) > 1 and ((False, cle_geo, f"Géométrie : {len(geo)} contrôles non respectés") not in avis or any(c["texte"] not in fen_geo for c in geo)):
+        faute("« à regarder » ne dit pas les contrôles de géométrie", (avis, fen_geo[:200]))
+    for phrase in r["non_verifies"]:
+        if (False, "", texte(C.esc(phrase[:1].upper() + phrase[1:]))) not in avis:
+            faute("« à regarder » ne dit pas ce que rien ne vérifie", (phrase, avis))
     # --- les blocs du classeur
     bl = blocs_html(h)
     if [b[1] for b in bl] != list(range(len(bl))):
@@ -332,6 +366,9 @@ ETATS = {
     "classeur 8 pieux primaires": note(exemple="VAR8"),
     "paroi de pieux sécants": note(("cote_b", EN.COTE_PAROI), exemple="GWW"),
     "pieu PAS OK (capacité 40 T)": note(("pieux/capacite", "40"), exemple="GWW"),
+    # (25/12/2026) l'état de l'audit FGE-07 : « Non conforme » par le pieu (PAS OK, 101,5 %) alors que le taux le plus fort est celui d'une
+    # vérification « OK » — ce qui gouverne NOMME le pieu, et le taux écrit à sa droite est le SIEN, pas le plus fort
+    "FGE-07, capacité 66 T (le pieu PAS OK nommé, pas le taux le plus fort)": note(("pieux/capacite", "66"), exemple="GWW"),
     "armatures PAS OK (2Ø20)": note(("support/inf/0/n", "2"), exemple="GWW"),
     "étriers trop espacés": note(("semelle/etriers/pas", "400"), exemple="GWW"),
     "au-delà de la zone 3 (poutre de 60 de large)": note(("support/b", "60"), exemple="GWW"),
@@ -498,11 +535,6 @@ chk("dans les fichiers : le JSON RBAR garde le texte tel quel (une donnée), le 
 
 # ====================================================================== 6. les fenêtres de calcul
 print("\n=== 6. Les fenêtres de calcul")
-def fenetre(volets, ident):
-    m = re.search(r'<div class="flyout calcul" id="ck-' + re.escape(html.escape(ident)) + r'">(.*?)(?=<div class="flyout calcul" id="ck-|$)', volets, re.S)
-    return m.group(1) if m else None
-
-
 def ligne_formule(fx):
     """La ligne attendue d'une formule du moteur, en texte : « symbole = expression = valeurs = résultat cellule » —
     l'écriture commune à l'écran et à la note (``ecriture.py`` ; tests/test_fondation_grue_moteur.py relit ce qu'elle
@@ -636,12 +668,16 @@ chk("les phrases rendues vraies par la décision du bureau, à la lettre : la ph
     "(« le moment maximal, publié exact, et ce qui en découle n'en portent pas » ; « Chaque ligne porte la cellule » pour les variantes)",
     not fx_, fx_)
 rep_ = FG.resultat(FG.normaliser(copy.deepcopy(ETATS["FGE-05, 6Ø16 en haut (les armatures inf. gouvernent)"])))
-vd_ = texte(re.search(r'<div class="gov">(.*?)</div></div>', rep_["resultat"], re.S).group(1))
+# (25/12/2026 — la suite SUIT l'écran refait : la ligne de ce qui gouverne finit par l'état, puis son taux écrit ; ce qui reste à regarder
+#  est dit AVANT elle, une ligne par point — ici « Armatures inf. (poutre support) : LIMITE », qui ouvre la fenêtre de la vérification)
+vd_ = texte(re.search(r'<div class="verdict gv"[^>]*><div class="gov">(.*?)</div>', rep_["resultat"], re.S).group(1))
+av_ = re.findall(r'<div class="et-avis" data-calcul="([^"]*)" title="Voir le calcul"><i>.*?</i><span>(.*?)</span></div>', rep_["resultat"], re.S)
 w_ = texte(fenetre(rep_["volets"], "support.inf") or "")
-chk("FGE-05, 6Ø16 en haut : le verdict nomme les armatures inf. de la poutre support et dit « état : LIMITE (le classeur dirait OK) » ; "
-    "leur tableau dit « classeur : OK » (avant la décision : « état du classeur : OK »)",
-    vd_.startswith("Poutre support · armatures inf.") and "néc. 3 777 > posé 3 770 mm²état : LIMITE (le classeur dirait OK)À regarder" in vd_
-    and "état du classeur" not in vd_ and "Armatures inf.12Ø20 · classeur : OK (G165)" in w_, (vd_[:200], w_[w_.find("Armatures inf."):][:120]))
+chk("FGE-05, 6Ø16 en haut : ce qui gouverne nomme les armatures inf. de la poutre support et dit « état : LIMITE (le classeur dirait OK) » ; la ligne "
+    "« à regarder » la nomme et ouvre son calcul ; leur tableau dit « classeur : OK » (avant la décision : « état du classeur : OK »)",
+    vd_.startswith("Poutre support · armatures inf.") and vd_.endswith("néc. 3 777 > posé 3 770 mm²état : LIMITE (le classeur dirait OK)")
+    and ("support.inf", "Armatures inf. (poutre support) : LIMITE") in av_
+    and "état du classeur" not in vd_ and "Armatures inf.12Ø20 · classeur : OK (G165)" in w_, (vd_[:200], av_, w_[w_.find("Armatures inf."):][:120]))
 
 
 # (relecture du 17/12/2026, Traitement de l'étape 2) LES PHRASES DE LA NOTE quand l'état publié n'est pas celui du classeur :
@@ -1082,6 +1118,13 @@ MUTATIONS_ECRAN = [
     ("le dernier écart n'est pas montré", '        rows = ""\n        for e in r["ecarts"]:\n            niv = "r" if e["change_verdict"]',
      '        rows = ""\n        for e in r["ecarts"][:-1]:\n            niv = "r" if e["change_verdict"]', tous_resultats),
     ("un contrôle de géométrie non respecté est dit « OK »", 'None, "p" if c["ok"] else "r", etat_txt="OK" if c["ok"] else "Non respecté")', 'None, "p", etat_txt="OK")', tous_resultats),
+    # (25/12/2026 — l'écran refait : ce qui reste à regarder, une ligne par point sous le verdict ; le taux écrit de ce qui gouverne)
+    ("rien n'est plus dit « à regarder » sous le verdict", '    points = _points_a_regarder(r)\n    n_geo =', '    points = []\n    n_geo =', tous_resultats),
+    ("une vérification « PAS OK » n'est plus en rouge sous le verdict", 'VERIFICATION, v["etat"] == MO.NOK, v["cle"])', 'VERIFICATION, False, v["cle"])', tous_resultats),
+    ("la ligne d'une vérification à regarder n'ouvre plus son calcul", 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)', 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave)', tous_resultats),
+    ("plusieurs contrôles de géométrie : seul le premier est dit", "out += C.avis(f\"Géométrie : {n_geo} contrôles non respectés\", calcul=cle)", "out += C.avis(f\"Géométrie : 1 contrôles non respectés\", calcul=cle)", tous_resultats),
+    ("le taux écrit de ce qui gouverne est le plus fort, pas celui de la vérification nommée", 'None if t["taux"] is None else C.pct(t["taux"]), _niv(t), t["cle"])',
+     'C.pct(r["taux_max"]), _niv(t), t["cle"])', tous_resultats),
     ("le fichier pour RBAR reste proposé quand il est bloqué", '"DWG pour AutoCAD", texte_dwg, actif=ctl_o["pret"])', '"DWG pour AutoCAD", texte_dwg, actif=True)', tous_resultats),
     ("les plans PDF restent proposés quand l'envoi est bloqué", '"Coffrage et armatures, dessinés par RBAR" if ctl_o["pret"] else texte_dwg, actif=ctl_o["pret"]))',
      '"Coffrage et armatures, dessinés par RBAR" if ctl_o["pret"] else texte_dwg, actif=True))', tous_resultats),

@@ -27,8 +27,6 @@
 .fg-mot { font-weight: 700; white-space: nowrap; }
 .fg-mot.v { color: var(--vrf); }
 .fg-mot.r { color: var(--nok); }
-/* sous le verdict : ce qui n'est pas « OK » dans le classeur */
-.fg-reg { color: var(--vrf); font-weight: 600; }
 /* les valeurs que le classeur calcule sans les vérifier, au pied d'un bloc */
 .fg-infos { padding: 4px 12px 8px; border-top: 1px solid var(--line); }
 .fg-infos .hint { margin: 3px 0 0; }

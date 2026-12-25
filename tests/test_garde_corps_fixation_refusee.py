@@ -73,7 +73,7 @@ def bloc(rep, nom="Fixation"):
 
 def sous_le_verdict(rep):
     """Le texte des lignes rouges dites sous le verdict (les motifs d'un refus, une règle violée)."""
-    return " ⏐ ".join(texte(x) for x in re.findall(r'<div class="gc-avis grave">(.*?)</div>', rep["resultat"], re.S))
+    return " ⏐ ".join(texte(x) for x in re.findall(r'<div class="et-avis grave">(.*?)</div>', rep["resultat"], re.S))
 
 
 def rendre(e):

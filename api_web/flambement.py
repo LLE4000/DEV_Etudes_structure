@@ -716,10 +716,16 @@ def resultat(etat: Dict) -> Dict:
     p = SE.profil(b["profil"])
     nom = b.get("nom") or "Barre"
     sous = f"{C.esc(_nom(r['profil']))} · {r['nuance']}"
-    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {_nEd(b['N'])} kN · L = {_L(b['L'])} m")
+    # (25/12/2026) le MOT du verdict de la barre ouverte, à droite de son nom (``etabli_compact.tete_resultats``) ; au
+    # téléphone il ne se répète pas quand c'est aussi celui de la note, que dit la barre du haut
+    resume = resume_note(etat, resultats)
+    niv_b = "x" if r["statut"] == MO.IMPOSSIBLE else C.niveau(r["taux_max"])
+    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {_nEd(b['N'])} kN · L = {_L(b['L'])} m",
+                            C.verdict_mot(niv_b, None if niv_b == "x" else C.pct(r["taux_max"])), redit=niv_b == resume["niveau"])
     vues = []
     if r["statut"] == MO.IMPOSSIBLE:
-        corps = (f'{tete}{_nouveau()}<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.esc(r["motif"])}</div></div>'
+        # (charte E19) le motif du refus se lit sous le verdict, en rouge, une fois
+        corps = (f'{tete}{_nouveau()}{C.avis(C.esc(r["motif"]), grave=True)}'
                  f'<div class="els">' + C.ligne_res("Section", C.esc(_nom(r["profil"])), None, "c", pk="profil") + '</div>'
                  + C.message("Choisissez un autre profilé dans le sélecteur, ou une autre nuance.", True))
         volets = ""
@@ -730,8 +736,7 @@ def resultat(etat: Dict) -> Dict:
         g = r["gouvernant"]
         v_g = next(v for v in r["verifications"] if v["cle"] == g)
         li_g = next(li for li in _tableau(r) if li["gov"])
-        verdict = (f'<div class="verdict" data-calcul="s0" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), niv, xl=True)}<div class="gov">'
-                   f'<b>{C.esc(v_g["nom"])}</b>{li_g["valeur"]} {"≤" if v_g["taux"] <= 1 else "&gt;"} {li_g["limite"]}</div></div>')
+        verdict = C.gouverne(C.esc(v_g["nom"]), f'{li_g["valeur"]} {"≤" if v_g["taux"] <= 1 else "&gt;"} {li_g["limite"]}', C.pct(r["taux_max"]), niv, "s0")
         opt = _optimal(b)
         leger = f"Plus léger qui tient : {_nom(opt['nom'])} · {C.pc(C.pct(opt['taux']))} %" if opt and opt["nom"] != b["profil"] else ""
         sec = r["section"]
@@ -798,7 +803,7 @@ def resultat(etat: Dict) -> Dict:
     nivs = [_niv(_taux(x)) for x in resultats]
     statut = C.statut(C.pire_niveau(nivs)) if len(resultats) > 1 else ""
     return {"resultat": f'<div class="pbody">{corps}{pied}</div>', "volets": volets, "vues": vues, "phrase": "", "statut_html": statut,
-            "resume": resume_note(etat, resultats), "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
+            "resume": resume, "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 
 
 # ------------------------------------------------------------------ le sélecteur de profilés

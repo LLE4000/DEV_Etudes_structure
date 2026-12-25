@@ -374,6 +374,38 @@ def verdict_mot(niv: str, taux=None) -> str:
     return f'<span class="vd {cls}"{survol}><i>{icon(MARQUES_VERDICT.get(cls, "minus"))}</i>{txt}</span>'
 
 
+def majuscule(texte_: str) -> str:
+    """La phrase commence par une majuscule — sauf par un SYMBOLE : « γ_adm = 0,15 » ne devient pas « Γ_adm » (une autre
+    grandeur)."""
+    return texte_ if "\u0370" <= texte_[:1] <= "\u03ff" else texte_[:1].upper() + texte_[1:]
+
+
+def avis(objet: str, raison: str = "", bouton: str = "", grave: bool = False, calcul: str = "") -> str:
+    """Ce qui reste À VÉRIFIER, sur UNE ligne sous le verdict (charte d'ergonomie E18) : ``objet`` (HTML déjà composé) se
+    lit ; ``raison`` (texte) s'ouvre d'un appui sur la ligne — l'aide du site, ``.aide[title]`` : la même bulle sur les trois
+    formats, un survol ne se fait pas au doigt ; ``bouton`` (HTML) : ce qui le règle d'un appui. ``grave`` : le motif d'un
+    refus ou d'une règle violée, en rouge (E19, E20). ``calcul`` : la clé de la fenêtre de calcul que la ligne ouvre. Le même
+    pour tous les modules (``css/etabli.css``, ``.et-avis``)."""
+    survol = f' class="aide" title="{esc(raison)}"' if raison else ""
+    ouvre = f' data-calcul="{esc(calcul)}" title="Voir le calcul"' if calcul else ""
+    return (f'<div class="et-avis{" grave" if grave else ""}"{ouvre}><i>{icon("x" if grave else "triangle-alert")}</i>'
+            f'<span{survol}>{objet}</span>{bouton}</div>')
+
+
+def gouverne(titre: str, corps: str, taux, niv: str, calcul: str = "") -> str:
+    """CE QUI GOUVERNE, sous la tête qui dit le mot du verdict (``etabli_compact.tete_resultats(…, verdict)``) : la
+    vérification (``titre``, HTML du module), ce qu'elle compare (``corps``, HTML) et son taux (déjà arrondi, ``pct`` ;
+    None : pas de taux), PETIT, à droite — la ligne qui gouverne, dite en tête du résultat sous le filet bleu des lignes
+    qui gouvernent (``.el.gov``). Un appui ouvre son calcul (``calcul``). Le même pour tous les modules
+    (``css/etabli.css``, ``.verdict.gv``)."""
+    ouvre = f' data-calcul="{esc(calcul)}" title="Voir le calcul"' if calcul else ""
+    droite = ""
+    if taux is not None:
+        txt, survol = _taux_txt(taux)
+        droite = f'<span class="pct {STATUTS.get(niv, STATUTS["c"])[0]}"{survol}>{txt}</span>'
+    return f'<div class="verdict gv"{ouvre}><div class="gov"><b>{titre}</b>{corps}</div>{droite}</div>'
+
+
 def statut(niv: str) -> str:
     """La pastille d'état de la note : conforme, attention (95 à 100 %), non conforme, à compléter."""
     cls, txt = STATUTS[niv]

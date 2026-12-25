@@ -80,8 +80,11 @@ Il a la disposition des Poutres béton armé (l'établi compact).
   page). Elles ne changent aucun résultat ; valeurs de Greenwood par défaut ([`FONDATIONS_GRUE_OUVRAGE.md`](FONDATIONS_GRUE_OUVRAGE.md)).
 - **Au centre**, la vue en plan, redessinée à chaque saisie (pieux, semelles, poutres, pieds de la grue, châssis,
   cotes), puis une vue « M et V » par poutre et par semelle.
-- **À droite**, le verdict, un bloc par partie du classeur, les contrôles de géométrie, les écarts, puis le bouton
-  **« Exporter »** (§ 5). Chaque ligne ouvre sa fenêtre de calcul.
+- **À droite**, le nom de la fondation et son verdict en un mot ; sous lui, UNE ligne par point à regarder (elle ouvre
+  son calcul ; plusieurs contrôles de géométrie non respectés tiennent en une ligne, qui ouvre la fenêtre où chacun est
+  nommé) ; la ligne de ce qui gouverne et son taux ; puis un bloc par partie du classeur, les contrôles de géométrie,
+  les écarts, et le bouton **« Exporter »** (§ 5). Chaque ligne ouvre sa fenêtre de calcul. La liste « à regarder » a
+  une seule source (`_points_a_regarder`) : l'écran, la conclusion de la note et le contrôle avant export la lisent.
 
 Une saisie hors du domaine du classeur est refusée avec un message, et la fondation reste comme elle était.
 

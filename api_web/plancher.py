@@ -2418,9 +2418,8 @@ def _verdict(calc: Dict) -> str:
         titre, txt = (("Vérification impossible", "le moteur s'arrête avant tout calcul : voir ci-dessous") if res else
                       ("Valeur à corriger", "aucun calcul tant qu'elle n'est pas corrigée : voir ci-dessous") if calc.get("a_corriger") else
                       ("Calcul impossible", "le moteur n'a pas pu calculer ce cas : voir ci-dessous"))
-        # (25/12/2026) le verdict est un MOT, ici comme ailleurs (``commun.verdict_mot``) : plus de grande pastille « η — »
-        return (f'<div class="verdict">{C.chip(None, "c", xl=True)}<div class="gov"><b>{titre}</b>'
-                f'{txt}</div></div>')
+        # (25/12/2026) le verdict est un MOT, dans la tête (``resultat``) ; ici sa raison, en rouge, sous lui (charte E19)
+        return C.avis(f"<b>{titre}</b> — {txt}", grave=True)
     t = res["taux_max"]
     niv = _niveau(res)
     p, pl = calc["params"], calc["plancher"]
@@ -2428,17 +2427,14 @@ def _verdict(calc: Dict) -> str:
     sans = sorted((v for v in res["verifications"] if v["statut"] == "nok" and v["taux"] is None), key=lambda v: v["objet"])
     if sans and t <= 1:
         v = sans[0]
-        return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(v["famille"], v["famille"])} · '
-                f'{C.esc(v["objet"])}</b>répartiteur exigé : p<sub>adm</sub> non renseignée'
-                + (f" · {len(sans)} charges concernées" if len(sans) > 1 else "") + "</div></div>")
+        return C.gouverne(f'{LIB_FAM.get(v["famille"], v["famille"])} · {C.esc(v["objet"])}', "répartiteur exigé : p<sub>adm</sub> non renseignée"
+                          + (f" · {len(sans)} charges concernées" if len(sans) > 1 else ""), C.pct(t), niv)
     g = res.get("gouverne")
     if not g:
-        return (f'<div class="verdict">{C.chip(0, "p", xl=True)}<div class="gov"><b>Aucune charge posée</b>'
-                f'poids propre et charges présentes seulement</div></div>')
+        return C.gouverne("Aucune charge posée", "poids propre et charges présentes seulement", 0, "p")
     v = next(x for x in res["verifications"] if x["famille"] == g["famille"] and x["objet"] == g["objet"] and x["taux"] == g["taux"])
     _, val, lim = _comparaison(v, nature, p.gamma_Q)
-    return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(g["famille"], g["famille"])} · '
-            f'{C.esc(MET.nom_ligne(g))}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
+    return C.gouverne(f'{LIB_FAM.get(g["famille"], g["famille"])} · {C.esc(MET.nom_ligne(g))}', f'{val} {"≤" if t <= 1 else "&gt;"} {lim}', C.pct(t), niv)
 
 
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
@@ -2672,7 +2668,13 @@ def resultat(etat: Dict) -> Dict:
             k += 1
     # l'en-tête dit l'état de la NOTE : le pire de ses cas, qu'il soit ouvert ou non
     statut = C.statut(C.pire_niveau(_niveau_entete(r) for r in resultats))
-    tete = E.tete_resultats(C.esc(cas["nom"] or "Cas"), C.esc(OP.resume_plancher(cas)))
+    # (25/12/2026) le MOT du verdict du cas ouvert, à droite de son nom ; au téléphone il ne se répète pas quand c'est
+    # aussi celui de la note (``resume_note`` : le même niveau), que dit la barre du haut
+    resume = resume_note(etat, resultats)
+    niv_c = _niveau(resultats[etat["actif"]])
+    sans_calcul = not res or res["statut"] == "refus"
+    tete = E.tete_resultats(C.esc(cas["nom"] or "Cas"), C.esc(OP.resume_plancher(cas)),
+                            C.verdict_mot(niv_c, None if sans_calcul else C.pct(res["taux_max"])), redit=niv_c == resume["niveau"])
     pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; le total des engins se lit dans l'en-tête des vues)
     vues = _vues(etat, cas, calc)
     charges_txt = f"{len(cas['charges'])} objet(s) · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
@@ -2680,7 +2682,7 @@ def resultat(etat: Dict) -> Dict:
         v["entete"] = E.entete(v["titre"].upper(), C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
     corps = f'<div class="et-blocs">{blocs}</div>' if blocs else ""
     return {"resultat": f'<div class="pbody">{tete}{_verdict(calc)}{_alertes(etat, cas, calc)}{corps}{_messages(cas, calc)}</div>{pied}',
-            "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
+            "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume,
             "donnees": arbre(etat, calc), "elements": elements(etat, resultats)}
 
 
