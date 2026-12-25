@@ -159,6 +159,37 @@ async function bandeauErreur(pg) {
 // le bandeau d'erreur dit-il « la page le dit » : VU, « n'a pas pu démarrer », « Recharger » VU
 const bandeauDit = (be) => be.vu && be.recharger && /n'a pas pu démarrer/.test(be.texte);
 
+// (25/12/2026, charte E27) Les HYPOTHÈSES et les limites au pied du résultat, REPLIÉES sous UNE ligne (commun.hypotheses :
+// <details class="et-volet hyps" data-volet="hypotheses">). Ce que l'ŒIL voit du volet, mesuré — jamais ce que le DOM garde :
+// replié, ses phrases n'ont aucune boîte ; ouvert, chacune se voit et tient dans la colonne du résultat. null : le module n'a
+// pas de volet. « retrait » : l'écart, en px, entre le titre du volet et le nom de l'élément en tête du résultat (la colonne).
+const SOMMAIRE_HYPOTHESES = '#resultat details.et-volet.hyps > summary';
+async function repliHypotheses(pg) {
+  return pg.evaluate(() => {
+    const d = document.querySelector('#resultat details.et-volet.hyps[data-volet="hypotheses"]');
+    if (!d) return null;
+    const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0;
+    const s = d.querySelector(':scope > summary'), t = s.querySelector('.t'), n = s.querySelector('.r'), chevron = s.querySelector('svg');
+    const lignes = [...d.querySelectorAll(':scope > .et-volet-c > .hint')];
+    const col = d.parentElement.getBoundingClientRect(), rs = s.getBoundingClientRect(), rt = t.getBoundingClientRect(), rn = n.getBoundingClientRect();
+    const tete = document.querySelector('#resultat .et-rp b');
+    let memoire = [];
+    try { memoire = JSON.parse(sessionStorage.getItem(`stab.volets.${document.body.dataset.module}`) || '[]') || []; } catch (e) { /* illisible : rien de gardé */ }
+    return { ouvert: d.open, vu: vu(s), ligne: Math.round(rs.height * 10) / 10, titre: t.textContent.trim(), nombre: n.textContent.trim(), nombreVu: vu(n), chevron: vu(chevron),
+      lignes: lignes.length, vues: lignes.filter(vu).length,
+      retrait: tete && vu(tete) ? Math.round((rt.left - tete.getBoundingClientRect().left) * 10) / 10 : null,
+      // la ligne tient dans la colonne ; le nombre puis le chevron sont à droite du titre, dans cet ordre
+      dedans: rs.left >= col.left - 0.5 && rs.right <= col.right + 0.5 && rn.left >= rt.right && chevron.getBoundingClientRect().left >= rn.right - 0.5,
+      debordent: lignes.filter((e) => vu(e) && (e.getBoundingClientRect().right > col.right + 0.5 || e.getBoundingClientRect().left < col.left - 0.5 || e.scrollWidth > e.clientWidth + 1)).length,
+      dernier: d === d.parentElement.lastElementChild, memoire: memoire.includes('hypotheses'), deborde: document.documentElement.scrollWidth > innerWidth };
+  });
+}
+// le volet REPLIÉ tel qu'il doit se lire : une ligne (``mini`` px au moins), son titre sur la colonne, le nombre de ses lignes et
+// le chevron à droite, aucune phrase visible, à la fin du corps du résultat
+const repliFerme = (rp, mini) => !!rp && !rp.ouvert && rp.vu && rp.titre === 'Hypothèses et limites' && rp.lignes >= 1 && Number(rp.nombre) === rp.lignes
+  && rp.nombreVu && rp.chevron && rp.vues === 0 && rp.ligne >= mini && rp.ligne <= mini + 6 && rp.retrait !== null && Math.abs(rp.retrait) <= 1 && rp.dedans && rp.dernier;
+const repliOuvert = (rp) => !!rp && rp.ouvert && rp.vues === rp.lignes && rp.debordent === 0 && rp.nombreVu && !rp.deborde;
+
 // ---------------------------------------------------------------- le travailleur, vu de la page (le proxy des réponses)
 // Une réponse peut être SIMULÉE (window.__simuler), RETOUCHÉE (window.__retoucher) ou RETARDÉE (window.__retarder), pour
 // les gestes dont le moteur n'a pas la réponse (télécharger), qu'aucun module ne produit (zéro vue), ou pour une réponse
@@ -987,6 +1018,21 @@ const principal = async () => {
       const cadrePied = await p.evaluate(() => { const r = document.getElementById('resultat');
         return { n: r.querySelectorAll('.pfoot, .legend').length, dit: /Module à vérifier/.test(r.textContent), couleurs: /<\s?95\s?%/.test(r.textContent) && /95\s?[–-]\s?100\s?%/.test(r.textContent) }; });
       verif(`${cle} : plus de cadre au pied du résultat — ni nom du module, ni code couleur, ni « Module à vérifier »`, cadrePied.n === 0 && !cadrePied.dit && !cadrePied.couleurs, JSON.stringify(cadrePied));
+      // (25/12/2026, charte E27) les hypothèses et les limites : UNE ligne repliée au pied du résultat (le bois, la cornière, la
+      // maturité, le taux d'armature, le sol). Un clic l'ouvre ; ouvert, il le reste d'un calcul à l'autre et au rechargement
+      // (la session) — contrôlé plus bas, après la saisie et après le rechargement —, puis un second clic le replie.
+      let volet = await repliHypotheses(p);
+      const aVolet = !!volet;
+      if (aVolet) {
+        verif(`${cle} : hypothèses et limites — UNE ligne repliée au pied du résultat (36 px à la souris), son titre sur la colonne, le nombre de ses lignes et le chevron à droite ; aucune phrase ne se voit, rien n'est gardé`,
+          repliFerme(volet, 36) && !volet.memoire, JSON.stringify(volet));
+        await p.click(SOMMAIRE_HYPOTHESES);
+        await p.waitForTimeout(200);
+        volet = await repliHypotheses(p);
+        verif(`${cle} : hypothèses et limites — un clic ouvre le volet : chacune de ses ${volet.lignes} phrases se voit et tient dans la colonne, le nombre reste écrit ; la session le garde`,
+          repliOuvert(volet) && volet.memoire, JSON.stringify(volet));
+        await capture(`${cle}_hypotheses`);
+      }
       const nVues = await p.$$eval('#vues button', (e) => e.length);
       m = await mesure();
       if (nVues) verif(`${cle} : la vue (dessin ou tableau) est visible et à sa taille`, m.vue && m.vue[0] > 200 && m.vue[1] > 120, JSON.stringify(m.vue));
@@ -1039,11 +1085,25 @@ const principal = async () => {
         const refus = await p.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden && t.classList.contains('erreur') ? t.textContent : ''; });
         const apres = (await p.inputValue(`#donnees input[data-chemin="${chemin}"]`)).replace(/[\s  ]/g, '');
         verif(`${cle} : une saisie (${chemin} = ${neuf}) recalcule sans erreur`, !refus && apres === neuf.replace(/[\s  ]/g, ''), refus || `${avant} → ${apres}`);
+        if (aVolet) {
+          volet = await repliHypotheses(p);
+          verif(`${cle} : hypothèses et limites — ouvert, le volet le RESTE après un calcul (le résultat est réécrit, la coquille repose son état)`, repliOuvert(volet), JSON.stringify(volet));
+        }
         await p.reload();
         await pret();
         await calme();
         const relu = (await p.inputValue(`#donnees input[data-chemin="${chemin}"]`)).replace(/[\s  ]/g, '');
         verif(`${cle} : rechargée, la note garde la saisie`, relu === apres, `${apres} → ${relu}`);
+        if (aVolet) {
+          volet = await repliHypotheses(p);
+          verif(`${cle} : hypothèses et limites — et après le rechargement de la page (la session le garde)`, repliOuvert(volet) && volet.memoire, JSON.stringify(volet));
+        }
+      }
+      if (aVolet) {
+        await p.click(SOMMAIRE_HYPOTHESES);
+        await p.waitForTimeout(200);
+        volet = await repliHypotheses(p);
+        verif(`${cle} : hypothèses et limites — un second clic replie le volet, la session l'oublie`, repliFerme(volet, 36) && !volet.memoire, JSON.stringify(volet));
       }
     }
   }
@@ -1472,6 +1532,26 @@ const principal = async () => {
           verif(`${cle} · téléphone · ${onglet} : rien ne déborde, aucun nom coupé`, !m.deborde && !m.coupes.length && !m.xl.length, JSON.stringify(m));
           verif(`${cle} · téléphone · ${onglet} : aucun pourcentage en grand (16 px au plus)`, !m.pct.length, m.pct.join(' | '));
           await t.screenshot({ path: path.join(OUT, `site_${cle}_tel_${onglet}.png`) });
+          // (25/12/2026, charte E27) les hypothèses et les limites, au doigt : UNE ligne repliée de 44 px au pied du résultat ; un
+          // appui l'ouvre (chaque phrase se voit, dans la colonne), un second la replie
+          let voletT = onglet === 'resultat' ? await repliHypotheses(t) : null;
+          if (voletT) {
+            verif(`${cle} · téléphone : hypothèses et limites — UNE ligne repliée au pied du résultat, 44 px au doigt, son titre sur la colonne, le nombre de ses lignes et le chevron à droite ; aucune phrase ne se voit`,
+              repliFerme(voletT, 44), JSON.stringify(voletT));
+            await t.tap(SOMMAIRE_HYPOTHESES);
+            await t.waitForTimeout(250);
+            voletT = await repliHypotheses(t);
+            verif(`${cle} · téléphone : hypothèses et limites — un appui ouvre le volet : chacune de ses ${voletT.lignes} phrases se voit et tient dans la colonne, rien ne déborde`,
+              repliOuvert(voletT), JSON.stringify(voletT));
+            await t.screenshot({ path: path.join(OUT, `site_${cle}_tel_hypotheses.png`) });
+            await t.tap(SOMMAIRE_HYPOTHESES);
+            await t.waitForTimeout(250);
+            voletT = await repliHypotheses(t);
+            verif(`${cle} · téléphone : hypothèses et limites — un second appui replie le volet`, repliFerme(voletT, 44) && !voletT.memoire, JSON.stringify(voletT));
+            // (l'appui a fait défiler le résultat jusqu'au volet : on remonte, la suite du contrôle part du haut de l'onglet)
+            await t.evaluate(() => { for (let e = document.querySelector('#resultat details.et-volet.hyps'); e; e = e.parentElement) e.scrollTop = 0; scrollTo(0, 0); });
+            await t.waitForTimeout(100);
+          }
           // l'en-tête et les onglets restent en haut, la barre en bas, même la page défilée
           await t.evaluate(() => scrollTo(0, 700));
           await t.waitForTimeout(120);
@@ -1644,6 +1724,23 @@ const principal = async () => {
             return out;
           });
           if (xl) verif(`${cle} · ${fmt} : une comparaison longue ne comprime ni la pastille du verdict, ni le taux de ce qui gouverne`, xl.texte <= xl.boite + 0.5, JSON.stringify(xl));
+          // (25/12/2026, charte E27) les hypothèses et les limites : UNE ligne repliée au pied du résultat — 44 px sous 1 200 px de
+          // large (les tablettes), 36 px au-delà (le petit portable) ; elle s'ouvre, chaque phrase tient dans la colonne, et se replie
+          let voletG = await repliHypotheses(g);
+          if (voletG) {
+            const mini = w < 1200 ? 44 : 36;
+            verif(`${cle} · ${fmt} : hypothèses et limites — UNE ligne repliée au pied du résultat (${mini} px), son titre sur la colonne, le nombre de ses lignes et le chevron à droite ; aucune phrase ne se voit`,
+              repliFerme(voletG, mini), JSON.stringify(voletG));
+            await g.click(SOMMAIRE_HYPOTHESES);
+            await g.waitForTimeout(200);
+            voletG = await repliHypotheses(g);
+            verif(`${cle} · ${fmt} : hypothèses et limites — ouvert, chacune de ses ${voletG.lignes} phrases se voit et tient dans la colonne, rien ne déborde`, repliOuvert(voletG), JSON.stringify(voletG));
+            await g.click(SOMMAIRE_HYPOTHESES);
+            await g.waitForTimeout(200);
+            voletG = await repliHypotheses(g);
+            verif(`${cle} · ${fmt} : hypothèses et limites — un second clic replie le volet`, repliFerme(voletG, mini) && !voletG.memoire, JSON.stringify(voletG));
+            await g.evaluate(() => { for (let e = document.querySelector('#resultat details.et-volet.hyps'); e; e = e.parentElement) e.scrollTop = 0; scrollTo(0, 0); });
+          }
           const lg = await legendes(g);
           verif(`${cle} · ${fmt} : la légende de chaque vue se lit en entier, le contenu de chaque tableau se voit`, !lg.length, lg.join(' | '));
           const bt = await barreToile(g);

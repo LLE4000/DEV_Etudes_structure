@@ -24,8 +24,9 @@ sur l'ÉTABLI COMPACT — le modèle de la poutre (api_web/poutre.py, api_web/et
   information, hors verdict), « Ancrages » (N et V par ancrage — ELS et ELU en ELS, ELU seul quand R est saisie à
   l'ELU —, les positions e₁ · s · z ; pression diamétrale, arrachement, compression du mur en A ou pression sur le
   support en B, les distances aux bords d'une poutre : des lignes d'information, grises, hors verdict, comme le pied de
-  poteau), « Comparaison » (le taux de l'autre mode et la garde, en A seulement) —, les hypothèses du moteur, les
-  avertissements titrés (le grave en tête), la masse ; les SYMBOLES des limites (« σ_adm » en ELS, « f_y/γ_M0 » en
+  poteau), « Comparaison » (le taux de l'autre mode et la garde, en A seulement) —, les avertissements qui parlent de
+  CETTE cornière, titrés (le grave en tête), la masse, puis le volet replié « Hypothèses et limites » (les hypothèses
+  du moteur et ses trois limites permanentes, charte E27) ; les SYMBOLES des limites (« σ_adm » en ELS, « f_y/γ_M0 » en
   ELU) sont ceux que le moteur nomme (``materiau.symbole_sigma``, ``symbole_tau``), partout ; cinq FENÊTRES DE CALCUL
   (sections, ancrages, comparaison, géométrie et matériau, efforts) dont chaque ligne « symbole = expression = valeurs
   = résultat » s'écrit à partir des seuls termes du moteur (le test la réévalue), la cellule du classeur entre
@@ -1078,14 +1079,31 @@ def _bloc_comparaison(res: Dict) -> str:
                   f"{C.esc(_mode_txt(res))} face à l'autre mode · configuration A", rows, theme=True)
 
 
+# (25/12/2026, charte E27) les LIMITES PERMANENTES du module : trois avertissements que le moteur émet pour TOUTE cornière,
+# quelles que soient ses données, au niveau « information ». Elles ne disent rien de CE calcul : elles se lisent avec les
+# hypothèses, dans le volet replié au pied du résultat (« Chevilles non vérifiées » reste écrit au pied du bloc des ancrages,
+# là où il s'applique). Un avertissement CONDITIONNEL — il parle de cette cornière — reste écrit sous les blocs ; et une
+# limite que le moteur monterait au-dessus de l'information ne se replierait plus (``_est_limite``).
+LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")
+
+
+def _est_limite(a: Dict) -> bool:
+    return a["code"] in LIMITES_PERMANENTES and a["niveau"] == MO.INFO
+
+
 def _hypotheses_html(res: Dict) -> str:
-    return '<div class="et-hyps">' + "".join(C.aide(C.esc(h)) for h in res["hypotheses"]) + "</div>"
+    """Les hypothèses du moteur puis les limites permanentes du module, REPLIÉES sous une ligne au pied du résultat
+    (``commun.hypotheses``, charte E27) ; ce qui parle de CETTE cornière reste dit au-dessus, en clair (``_messages``)."""
+    limites = [_avertissement(a) for a in res["avertissements"] if _est_limite(a)]
+    return C.hypotheses([C.esc(h) for h in res["hypotheses"]] + limites)
 
 
 def _messages(res: Dict, sans: Sequence[str] = ()) -> str:
-    """Les avertissements du moteur, titrés, le grave en tête (rouge, puis attention, puis information) ; ``sans`` : les
-    codes qu'on ne redit pas (l'avis d'ouverture d'une note v1 vient d'être dit, en tête du résultat)."""
-    av = sorted((a for a in res["avertissements"] if a["code"] not in sans), key=lambda a: (a["niveau"] not in GRAVES, a["niveau"] != MO.ATTENTION))
+    """Les avertissements du moteur qui parlent de CETTE cornière, titrés, le grave en tête (rouge, puis attention, puis
+    information) ; les limites permanentes sont dans le volet du pied (``_hypotheses_html``). ``sans`` : les codes qu'on ne
+    redit pas (l'avis d'ouverture d'une note v1 vient d'être dit, en tête du résultat)."""
+    av = sorted((a for a in res["avertissements"] if a["code"] not in sans and not _est_limite(a)),
+                key=lambda a: (a["niveau"] not in GRAVES, a["niveau"] != MO.ATTENTION))
     return "".join(C.message(_avertissement(a), a["niveau"] in GRAVES) for a in av)
 
 
@@ -1298,7 +1316,7 @@ def resultat(etat: Dict) -> Dict:
     pied = C.infos(("Masse de la cornière", masse))
     statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
     corps = (f'<div class="pbody">{tete}{"".join(C.message(a) for a in avis)}{_verdict(r)}<div class="et-blocs">{blocs}</div>'
-             f'{_messages(r, sans=("note_v1",) if avis else ())}{_hypotheses_html(r)}{pied}</div>')
+             f'{_messages(r, sans=("note_v1",) if avis else ())}{pied}{_hypotheses_html(r)}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"cor{etat['actif']}"),
             "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}

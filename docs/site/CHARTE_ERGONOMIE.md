@@ -37,6 +37,7 @@ la disposition change d'un format à l'autre.*
 | E24 | **Une valeur DÉDUITE s'écrit en gris au bout de son champ** (« trou de 14 mm » après « M12 »), pas dans le libellé — un libellé tient sur une ligne. | 25/12/2026 | garde-corps (`commun.texte(…, suite=…)`) | les autres modules |
 | E26 | **Ce qui gouverne tient en UNE ligne sous la tête** : son nom, ce qui est comparé, son taux en petit à droite (13 px ; 15 px au téléphone), le filet bleu de la ligne qui gouverne. Elle ouvre son calcul. Ce que la tête dit déjà (la configuration, la méthode) ne s'y redit pas. | 25/12/2026 | `commun.gouverne` : bois, cornière, flambement, plancher, fondations de grue (le garde-corps la lit dans son tableau, E17) | dalle, prédalle, poutre, soudures, assemblages (leur cadre de verdict porte encore le mot) |
 | E25 | **Le dessin se règle** : toucher une cote la change, toucher une pièce ouvre son choix, « + » et « − » ajoutent ou retirent. Le champ de gauche reste la même donnée (E1) ; la rubrique et la vue se suivent. | 25/12/2026 | garde-corps (`api_web/garde_corps_dessin.py`) | les autres modules |
+| E27 | **Les hypothèses et les limites se REPLIENT sous UNE ligne, au pied du résultat** (« Hypothèses et limites · 8 ») : fermée à l'ouverture, un appui l'ouvre, et son état tient d'un calcul à l'autre. Reste LU ce qui parle de CE calcul (un avertissement que ses données déclenchent) et la mise en garde qui change l'usage du résultat (une estimation à confirmer, des valeurs de pré-dimensionnement — E21) ; se replie ce qui vaut pour TOUS les calculs du module et qui explique : la méthode, ses sources, ses limites permanentes, ce qui n'est pas couvert, pourquoi zoner. | 25/12/2026 (« qu'il n'y ait pas trop de texte, d'explications à certains endroits ») | `commun.hypotheses` : bois, cornière, maturité, taux d'armature, rigidité du sol | — (les autres modules n'écrivent pas d'hypothèses sous leurs blocs) |
 
 ### Décidé le 25/12/2026 — l'écran refait du garde-corps (E16 à E25)
 
@@ -73,6 +74,46 @@ plancher, fondations de grue. Trois briques communes, et plus une classe par mod
   `tests/test_api_web_fondation_grue.py` (une ligne par point, la fenêtre qu'elle ouvre, le taux de la vérification
   nommée : cinq mutations de plus), les suites d'écran de chaque module, et le harnais (`verifier_site.js` : deux
   garde-corps aux trois formats ; la ligne « à regarder » de 44 px qui ouvre son calcul).
+
+**Le pied du résultat, 25/12/2026 (E27).** Mesuré sur la note neuve : les caractères de texte (balises ôtées) des aides et
+des messages écrits sous les blocs du résultat, hors du volet.
+
+| Module | Avant | Après (lu) | Replié |
+|---|---|---|---|
+| Poutre en bois | 1 429 (8 paragraphes) | 0 | 8 lignes |
+| Cornière | 1 344 (7 hypothèses, 4 avertissements) | 107 (« R_ELU automatique », propre à ce calcul) | 10 lignes |
+| Maturité du béton | 1 206 (3 paragraphes) | 232 (« Estimation : … confirmer la résistance par des éprouvettes… ») | 2 lignes |
+| Taux d'armature | 353 | 0 | 1 ligne |
+| Rigidité du sol | 855 (4 messages) | 253 (où se fait le tassement ; « Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997… ») | 3 lignes |
+| **Total** | **5 187** | **592** | — |
+
+Le reste est à un appui, sous la ligne « Hypothèses et limites ».
+
+- **La brique** : `commun.hypotheses(lignes, titre)` — un `<details class="et-volet hyps" data-volet="hypotheses">` natif,
+  sans cadre : le titre sur la colonne, le nombre de ses lignes puis le chevron à droite, comme une rubrique des données ;
+  36 px à la souris, 44 px au doigt (`css/etabli.css`). `js/etabli.js` repose l'état des volets dans le résultat à chaque
+  calcul et l'y écoute (il ne le faisait que pour les données) : ouvert, le volet le reste, jusqu'à la fin de la session.
+- **Le volet finit le corps** : la masse et le poids propre (bois, cornière) se lisent avant lui ; l'ouvrir ne pousse rien.
+- **Cornière** : le moteur émet trois avertissements pour TOUTE cornière, quelles que soient ses données — « Chevilles non
+  vérifiées », « Pic de contrainte au congé non vérifié », « Effet de levier non couvert ». Ce sont les limites
+  permanentes du module, pas des alertes sur ce calcul : trois paragraphes relus à chaque cornière. Elles sont dans le
+  volet, après les hypothèses (`corniere.LIMITES_PERMANENTES`) ; « Chevilles non vérifiées » reste écrit au pied du bloc
+  des ancrages, là où il s'applique. Ce qui parle de CETTE cornière — « R_ELU automatique », la garde dépassée, une
+  rondelle trop large… — reste lu sous les blocs ; et une limite que le moteur monterait en attention ou en rouge ne se
+  replierait plus (`_est_limite`). La note PDF n'a pas changé : elle les écrit toutes.
+- **Rigidité du sol** : le rappel « le centre tasse plus que les bords… » était DANS le bloc du zonage, quatre lignes sous
+  ses quatre zones ; le bloc ne porte plus que ses zones, le rappel est replié, et la fenêtre de calcul du zonage le dit
+  toujours. L'avertissement de pré-dimensionnement est trois phrases nommées (`PIED_QUOI`, `PIED_POURQUOI`,
+  `PIED_RENVOI`) : la première et la dernière restent lues, le pourquoi se replie ; la page de résultats reprise par le
+  Générateur SAF garde la phrase entière, qui en est la somme.
+- **Défaut trouvé par le harnais en écrivant ce contrôle** : le nom de l'élément, en tête du résultat, était à 14 px du
+  bord, et tout ce qu'il coiffe (le verdict, les messages, les masses) à 16 px — deux pixels d'écart sur chaque écran qui
+  n'avait pas encore la tête « nom + mot ». La tête est sur la colonne (`.et-rp`, 16 px).
+- **Ce qui les garde** : `tests/test_api_web.py` (la brique, les cinq modules, la feuille, la coquille ; deux mutations),
+  les suites d'écran du bois, de la cornière, de la maturité, du taux et du sol (chaque ligne du moteur DANS le volet et
+  nulle part ailleurs ; quinze mutations), et le harnais aux trois formats (`verifier_site.js`, `repliHypotheses` : replié,
+  aucune phrase ne se voit ; ouvert, chacune tient dans la colonne ; il le reste après un calcul et un rechargement ; le
+  titre à moins d'un pixel de la colonne).
 
 ### Décidé le 13/11/2026 — la note PDF et la ligne Hauteur
 

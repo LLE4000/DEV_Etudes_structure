@@ -65,6 +65,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "2 700 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -431,7 +432,8 @@
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
      ["Sans étriers de", "2,00"],
      ["à", "3,00 m", "(1,00 m)", ":"],
-     ["aucune zone n'y est décrite. Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
+     ["aucune zone n'y est décrite. Hypothèses et limites", "1"],
+     ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "36,1 kg/m"],
      ["Bordereau CSV"]
     ],
@@ -834,6 +836,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "2 700 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -1191,6 +1194,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "3 600 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "18,9 kg/m"],
      ["Bordereau CSV"]
@@ -1576,6 +1580,7 @@
      ["V c = A c ·L · L =", "14,00 m"],
      ["Masse", "6 300 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "16,3 kg/m"],
      ["Bordereau CSV"]
@@ -1937,6 +1942,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "2 700 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -2295,7 +2301,8 @@
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
      ["Sans étriers de", "2,00"],
      ["à", "3,00 m", "(1,00 m)", ":"],
-     ["aucune zone n'y est décrite. Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
+     ["aucune zone n'y est décrite. Hypothèses et limites", "1"],
+     ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "36,1 kg/m"],
      ["Bordereau CSV"]
     ],
@@ -2689,6 +2696,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "2 700 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -3041,7 +3049,8 @@
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
      ["Sans étriers sur toute la longueur (de", "0"],
      ["à", "6,00 m)", ":"],
-     ["aucune zone n'est décrite. Type E1 : aucune zone ne l'emploie — il ne compte pas. Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
+     ["aucune zone n'est décrite. Type E1 : aucune zone ne l'emploie — il ne compte pas. Hypothèses et limites", "1"],
+     ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "11,5 kg/m"],
      ["Bordereau CSV"]
     ],
@@ -3328,6 +3337,7 @@
      ["V c = A c ·L · L =", "6,00 m"],
      ["Masse", "2 700 kg"],
      ["M c = V c ·ρ c · ρ c =", "2 500 kg/m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -3688,6 +3698,7 @@
      ["d'acier majoré pour", "2,160 m³", "·", "12,00 m"],
      ["de poutres P1", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
      ["P2", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
+     ["Hypothèses et limites", "1"],
      ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
      ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
      ["Bordereau CSV"]
@@ -4032,6 +4043,7 @@
        ["d'acier majoré pour", "2,160 m³", "·", "12,00 m"],
        ["de poutres P1", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
        ["P2", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
+       ["Hypothèses et limites", "1"],
        ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
        ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
        ["Bordereau CSV"]
@@ -4083,6 +4095,7 @@
        ["d'acier majoré pour", "2,160 m³", "·", "12,00 m"],
        ["de poutres P1", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
        ["P2", "85,8 kg/m³", "92,7 kg", "·", "1,080 m³"],
+       ["Hypothèses et limites", "1"],
        ["Méthode : barres bornées aux abouts à l'enrobage (une filante mesure L − 2c), retours et recouvrements compris ; cadres et épingles comptés hors tout à l'enrobage, deux retours de max(10 Ø ;", "70 mm),"],
        ["sans déduction des cintrages ; un étrier à chaque bout d'une suite de zones et un tous les e au plus. Dans le doute, le côté qui commande le plus d'acier. Par mètre de poutre", "15,4 kg/m"],
        ["Bordereau CSV"]

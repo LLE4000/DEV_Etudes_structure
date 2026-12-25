@@ -92,6 +92,10 @@ PIECE = re.compile(r'<(?:button|span) class="prof"[^>]*>(?:<span class="leger" t
 BLOC = re.compile(r'<section class="et-bloc (\w+)" data-theme="(\d)"><div class="et-bloc-h"><button[^>]*>.*?<span class="n">([^<]*)</span><span class="e">([^<]*)</span>'
                   r'.*?<div class="et-bloc-ef">(.*?)</div><div class="els">', re.S)
 MSG = re.compile(r'<div class="msg( grave)?">(.*?)</div>', re.S)
+# (25/12/2026, charte E27) les hypothèses et ce qui n'est pas couvert : REPLIÉS sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
 FX = re.compile(r'<div class="fx">(.*?)</div>', re.S)
 SPAN = re.compile(r'<span(?: class="(s|r|chip \w+)")?>(.*?)</span>', re.S)
 # (25/12/2026 — la suite SUIT : le verdict est un MOT, ``commun.verdict_mot`` — plus de pourcentage en grand ; son taux est dans l'infobulle du mot.
@@ -307,15 +311,27 @@ def controle_resultat(mod, etat, cas):
             f.append(f"{cas} : avertissement « {a['code']} » absent du résultat")
     if len(msgs) != len(r["avertissements"]):
         f.append(f"{cas} : {len(msgs)} message(s) pour {len(r['avertissements'])} avertissement(s)")
-    plat = re.sub(r"\s+", "", texte(res))
+    # (25/12/2026, charte E27 — le contrôle SUIT, et se durcit : il cherchait chaque hypothèse n'importe où dans le résultat) elles
+    # sont DANS le volet replié, comptées par sa ligne (les hypothèses du moteur + ce qui n'est pas couvert), et nulle part ailleurs
+    repli = REPLI.search(res)
+    dedans, dehors = (repli.group(3) if repli else ""), re.sub(r"\s+", "", texte(REPLI.sub("", res)))
+    plat = re.sub(r"\s+", "", texte(dedans))
+    attendu = len(r["hypotheses"]) + 1
+    if not repli or repli.group(1) != "Hypothèses et limites" or int(repli.group(2)) != attendu or len(AIDE.findall(dedans)) != attendu:
+        f.append(f"{cas} : pas de volet « Hypothèses et limites » de {attendu} lignes au pied du résultat")
     for h in r["hypotheses"]:
-        if re.sub(r"\s+", "", texte(C.symb_math(h))) not in plat:
-            f.append(f"{cas} : hypothèse absente « {h[:40]} »")
-    if "Non couvert par ce module" not in res or any(C.symb_math(x) not in res for x in r["non_couvert"]):
-        f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit sous le résultat")
-    # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos)
+        cle_h = re.sub(r"\s+", "", texte(C.symb_math(h)))
+        if cle_h not in plat:
+            f.append(f"{cas} : hypothèse absente du volet « {h[:40]} »")
+        if cle_h in dehors:
+            f.append(f"{cas} : hypothèse écrite hors du volet « {h[:40]} »")
+    if "Non couvert par ce module" not in dedans or any(C.symb_math(x) not in dedans for x in r["non_couvert"]) or "Noncouvertparcemodule" in dehors:
+        f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit dans le volet, sous le résultat")
+    # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos ;
+    #  25/12/2026, le contrôle SUIT : le volet replié vient après eux, et finit le corps)
     pied = re.search(rf'<div class="pinfos"><div class="mass"><span>Masse · ({NOMBRE}) m de pièce</span><b>({NOMBRE}) kg · ({NOMBRE}) kg/m</b></div>'
-                     rf'<div class="mass"><span>Poids propre</span><b>({NOMBRE}) kN/m( \(non compté\))?</b></div></div></div>$', res)
+                     rf'<div class="mass"><span>Poids propre</span><b>({NOMBRE}) kN/m( \(non compté\))?</b></div></div>'
+                     rf'<details class="et-volet hyps" data-volet="hypotheses">.*</details></div>$', res, re.S)
     if not pied or not affiche(pied.group(1), r["geometrie"]["longueur"] / 1000) or not affiche(pied.group(2), r["masse"]) \
             or not affiche(pied.group(3), r["masse_lineique"]) or not affiche(pied.group(4), r["charges"]["poids_propre"]) \
             or bool(pied.group(5)) != (not r["charges"]["poids_propre_compte"]):
@@ -1110,7 +1126,11 @@ MUTATIONS = [
     ("les avertissements du moteur ne sont plus rendus", 'messages = "".join(C.message(_message(a)) for a in r["avertissements"])', 'messages = ""',
      lambda m: controle_resultat(m, ETATS["appuis rapprochés (k_c,90 = 1)"], "k_c,90")),
     ("ce qui n'est pas couvert n'est plus écrit sous le résultat",
-     '    return f\'<div class="et-hyps">{lignes}{non}</div>\'', '    return f\'<div class="et-hyps">{lignes}</div>\'', lambda m: controle_resultat(m, e0, "neuve")),
+     "    return C.hypotheses(lignes + [non])", "    return C.hypotheses(lignes)", lambda m: controle_resultat(m, e0, "neuve")),
+    ("les hypothèses ne sont plus repliées (écrites sous les blocs, comme avant le 25/12/2026)",
+     "    return C.hypotheses(lignes + [non])", "    return \"\".join(C.aide(x) for x in lignes + [non])", lambda m: controle_resultat(m, e0, "neuve")),
+    ("le volet des hypothèses passe AVANT la masse et le poids propre (il ne finit plus le corps)",
+     "f'{messages}{pied}{_hypotheses_html(r)}</div>')", "f'{messages}{_hypotheses_html(r)}{pied}</div>')", lambda m: controle_resultat(m, e0, "neuve")),
     ("k_crit n'est plus dit sur la ligne de flexion quand la poutre déverse", 'if v["cle"] == "flexion" and r["deversement"]["kcrit"] < 1:', "if False:",
      lambda m: controle_resultat(m, E_D, "déversement")),
     ("une aide récrite à la main dans l'écran, avec sa valeur de norme (« 30 mm »)", 'A["appui/debord"]))',

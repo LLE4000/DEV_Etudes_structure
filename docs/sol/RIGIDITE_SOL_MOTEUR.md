@@ -239,6 +239,11 @@ méthodes), saisies absurdes et notes abîmées. Corrigé :
   non « q_net »), espace fine insécable des milliers dans les dessins et tableaux, repères « assise » et « nappe » de la
   vue « Sondages » qui ne chevauchent plus les colonnes, pied sur une ligne (méthode · moteur · v5.0), l'avertissement
   de pré-dimensionnement une seule fois.
+- **le pied du résultat (25/12/2026, charte E27)** : l'avertissement de pré-dimensionnement est trois phrases nommées
+  (`PIED_QUOI`, `PIED_POURQUOI`, `PIED_RENVOI`) ; l'écran écrit la première et la dernière, le pourquoi (les corrélations
+  qui divergent d'un facteur 2 à 4) est dans le volet replié « Hypothèses et limites », avec « Valeur unique… » et le
+  rappel « le centre tasse plus que les bords… », sorti du bloc du zonage (sa fenêtre de calcul le dit toujours). La page
+  de résultats reprise par le Générateur SAF garde la phrase entière (`PIED`).
 
 ## 7 · Besoins communs relevés
 

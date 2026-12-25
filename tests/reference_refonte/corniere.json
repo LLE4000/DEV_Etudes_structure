@@ -36,6 +36,11 @@
    "date": "2026-12-24",
    "raison": "r1 = 9 mm des L 75×75×6 et L 75×75×8 (EN 10056-1 et ISO 657-1, tableau 1) : masse 6,87 → 6,85 et 9,00 → 8,99 kg/m dans le sélecteur ; docs/acier/PROFILES.md § 11",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"6,87\", \"9,00\"]"]
+  },
+  {
+   "date": "2026-12-25",
+   "raison": "25/12/2026, charte E27 : les trois limites permanentes du module (chevilles non vérifiées, pic de contrainte au congé, effet de levier — émises par le moteur pour toute cornière, en information) ne sont plus trois messages sous les blocs ; elles sont écrites mot pour mot dans le volet replié « Hypothèses et limites », au pied du résultat. Les avertissements propres au calcul restent des messages. Aucun calcul ne change ; la note PDF n'a pas changé.",
+   "ecarts": ["note neuve : avis changés", "cas de contrôle du classeur (R = 42,76 kN, R_ELU = 68,9, sans jeu : 88,86 % en section 3) : avis changés", "mode équilibre : avis changés", "configuration B (aile horizontale en haut : section nette, pression sur le support) : avis changés", "ailes inégales L 150×100×12, 150 à l'horizontale (Y = 65) : avis changés", "chargée près de 100 % (R = 40 kN) : avis changés", "charge dans l'angle refusée (X = 10) : avis changés", "cornière trop petite pour la charge refusée (L 45×45×4,5) : avis changés", "largeur d'appui a = 100 mm (L_eff) : avis changés", "saisie libre (les dimensions de la cornière affichée) : avis changés", "ancrage bas (Y = 40, sans jeu) : la garde rougit : avis changés", "note v1 (modèle lame) rouverte : l'avis d'ouverture : avis changés", "cornière ajoutée, la première supprimée : avis changés", "ELU : R = 60 kN saisie à l'ELU (f_y/γ_M0 = 355, coef et R_ELU sans effet) : avis changés", "A sur poutre, 160 mm au-dessus et 120 au-dessous (bords de la poutre en information) : avis changés", "B sur poutre (150/150 : le contact du bout libre sur la poutre) : avis changés", "entraxe 80 mm, boulons traversants, deux rondelles, profondeur 200 : avis changés", "entraxe 30 mm refusé (s < 2,4·d0, EN 1993-1-8 Tableau 3.3, p₂) : avis changés"]
   }
  ],
  "cas": [
@@ -148,10 +153,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -164,8 +169,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -500,7 +505,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -917,9 +922,9 @@
      ["charge à X, ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "77,9 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "84 %", "≤", "88,9 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -930,8 +935,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -1206,7 +1211,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm)."],
+    "avis": [],
     "champs": {
      "L": "300",
      "R": "42,76",
@@ -1391,10 +1396,10 @@
      ["ancrage à Y −", "5"],
      ["Comparaison information équilibre face à l'autre mode · configuration A Mode historique information", "84,2 %"],
      ["gouvernant : Section", "3", "·"],
-     ["le même calcul dans l'autre mode, pour voir l'écart Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["le même calcul dans l'autre mode, pour voir l'écart R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; équilibre. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Un seul corps libre, frottement nul au mur : compression du mur à y_c =", "0 mm"],
      ["du dessous, cisaillement d'ancrage à u_V =", "7,5 mm"],
@@ -1407,8 +1412,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · équilibre · ELS · σ adm = f y /1,5 Cornière L 120×120×15 · e =", "15", "·"],
@@ -1755,7 +1760,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -1944,11 +1949,11 @@
      ["ancrage à Y +", "5"],
      ["Pression du bout libre sur le support à vérifier : C =", "90,42 kN,"],
      ["soit", "301,4 N/mm"],
-     ["de cornière (support non connu : à vérifier par ailleurs). Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient", "−18 %"],
+     ["de cornière (support non connu : à vérifier par ailleurs). Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient", "−18 %"],
      ["sur M3) : calcul en mode équilibre. R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration B : aile horizontale en haut ; équilibre. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Corps libre de la cornière retournée, frottement nul : contact au bout libre (c =", "0 mm),"],
      ["cisaillement d'ancrage à u_V =", "7,5 mm", ";"],
@@ -1961,8 +1966,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration B · aile horizontale en haut · équilibre · ELS · σ adm = f y /1,5 Cornière L 120×120×15 · e =", "15", "·"],
@@ -2323,7 +2328,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Pression du bout libre sur le support à vérifier : C = 90,42 kN, soit 301,4 N/mm de cornière (support non connu : à vérifier par ailleurs).", "Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient −18 % sur M3) : calcul en mode équilibre.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["Pression du bout libre sur le support à vérifier : C = 90,42 kN, soit 301,4 N/mm de cornière (support non connu : à vérifier par ailleurs).", "Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient −18 % sur M3) : calcul en mode équilibre.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -2509,10 +2514,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "126,7 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "6 u,"],
      ["V =", "6 mm", ":", "121,1 %", "≤", "125,7 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "22,54 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "55 mm"],
      ["(C76 =", "10 mm)."],
@@ -2525,8 +2530,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "22,54 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 150×100×12 · e =", "12", "·"],
@@ -2861,7 +2866,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -3049,10 +3054,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "87,1 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "91,5 %", "≤", "96,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "60,00 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "60,00 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -3065,8 +3070,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -3401,7 +3406,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 60,00 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 60,00 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "40",
@@ -3589,10 +3594,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -3605,8 +3610,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -3941,7 +3946,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -4129,10 +4134,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -4145,8 +4150,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -4481,7 +4486,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -4669,10 +4674,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "106,9 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "11 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -4688,8 +4693,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -5034,7 +5039,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -5222,10 +5227,10 @@
      ["gouvernant : Section", "1", "·"],
      ["le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "96,1 %", "≤", "101,7 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,49 kg/m"],
+     ["(calculée) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -5238,8 +5243,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,49 kg/m"],
-     ["(calculée)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière", "120", "×", "120", "×", "15", "·"],
@@ -5578,7 +5583,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "A": "120",
      "B": "120",
@@ -5757,10 +5762,10 @@
      ["contre", "36,8 %", "—"],
      ["ancrage bas, la méthode historique n'est plus du côté sûr. Cornière longue ou ancrages espacés : chaque ancrage reprend", "100 mm"],
      ["de cornière (max(s ; 2·e₁)), plus que la largeur de diffusion ≈", "92 mm"],
-     ["autour d'un ancrage (tronçon en T, seuil à confirmer) — flexion longitudinale, torsion et concentration au droit des ancrages non couvertes par la tranche courte : le résultat peut ne plus être du côté sûr. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["autour d'un ancrage (tronçon en T, seuil à confirmer) — flexion longitudinale, torsion et concentration au droit des ancrages non couvertes par la tranche courte : le résultat peut ne plus être du côté sûr. R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "30 mm"],
      ["(C76 =", "10 mm)."],
@@ -5770,8 +5775,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -6047,7 +6052,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["⚠ Équilibre P1 (pivot e/2, u_V = e/2) plus sévère que la méthode historique sur l'aile verticale : 37,9 % contre 36,8 % — ancrage bas, la méthode historique n'est plus du côté sûr.", "⚠ Cornière longue ou ancrages espacés : chaque ancrage reprend 100 mm de cornière (max(s ; 2·e₁)), plus que la largeur de diffusion ≈ 92 mm autour d'un ancrage (tronçon en T, seuil à confirmer) — flexion longitudinale, torsion et concentration au droit des ancrages non couvertes par la tranche courte : le résultat peut ne plus être du côté sûr.", "Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["⚠ Équilibre P1 (pivot e/2, u_V = e/2) plus sévère que la méthode historique sur l'aile verticale : 37,9 % contre 36,8 % — ancrage bas, la méthode historique n'est plus du côté sûr.", "⚠ Cornière longue ou ancrages espacés : chaque ancrage reprend 100 mm de cornière (max(s ; 2·e₁)), plus que la largeur de diffusion ≈ 92 mm autour d'un ancrage (tronçon en T, seuil à confirmer) — flexion longitudinale, torsion et concentration au droit des ancrages non couvertes par la tranche courte : le résultat peut ne plus être du côté sûr.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -6235,10 +6240,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "147 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "5 u,"],
      ["V =", "5 mm", ":", "152,9 %", "≤", "159,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "15,04 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "61 mm"],
      ["(C76 =", "10 mm)."],
@@ -6251,8 +6256,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "15,04 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["Cornière de rive · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 100×100×10 · e =", "10", "·"],
@@ -6587,7 +6592,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Note d'avant le 10/11/2026, modèle lame : charges et ancrage à ressaisir, les anciens chiffres ne sont plus calculés.", "Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["Note d'avant le 10/11/2026, modèle lame : charges et ancrage à ressaisir, les anciens chiffres ne sont plus calculés.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -6775,10 +6780,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -6791,8 +6796,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C3 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -7127,7 +7132,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -7299,10 +7304,10 @@
        ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "43,6 %"],
        ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
        ["V =", "7,5 mm", ":", "45,7 %", "≤", "48,1 %"],
-       ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-       ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-       ["R_ELU automatique — R_ELU = 1,5·R =", "30,00 kN"],
-       ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+       ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "30,00 kN"],
+       ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+       ["(catalogue) Hypothèses et limites", "10 ELS,"],
+       ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
        ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
        ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
        ["(C76 =", "10 mm)."],
@@ -7315,8 +7320,8 @@
        ["entraxe", "100,0 mm"],
        ["(L/n), e₁ =", "50,0 mm"],
        ["au bout, une rondelle ISO", "7089"],
-       ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-       ["(catalogue)"]
+       ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+       ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
       ]
      },
      {
@@ -7415,10 +7420,10 @@
        ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
        ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
        ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-       ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-       ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-       ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-       ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+       ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+       ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+       ["(catalogue) Hypothèses et limites", "10 ELS,"],
+       ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
        ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
        ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
        ["(C76 =", "10 mm)."],
@@ -7431,8 +7436,8 @@
        ["entraxe", "100,0 mm"],
        ["(L/n), e₁ =", "50,0 mm"],
        ["au bout, une rondelle ISO", "7089"],
-       ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-       ["(catalogue)"]
+       ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+       ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
       ]
      }
     ]
@@ -7543,9 +7548,9 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "87,1 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "91,5 %", "≤", "96,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage à l'ELU fournis pour Hilti PROFIS (R saisie à l'ELU). Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["ELU, critère élastique de l'EN 1993-1-1 § 6.2.1(5) : σ_éq = √(σ² + 3τ²) ≤ f_y/γ_M0 =", "355,0 N/mm²"],
+     ["(méthode historique, aile verticale) Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "9 ELU,"],
+     ["critère élastique de l'EN 1993-1-1 § 6.2.1(5) : σ_éq = √(σ² + 3τ²) ≤ f_y/γ_M0 =", "355,0 N/mm²"],
      ["et τ ≤ f_y/(√3·γ_M0) =", "205,0 N/mm²,"],
      ["γ_M0 =", "1"],
      ["(NBN EN 1993-1-1 ANB), sur la réaction R saisie à l'ELU — le coefficient", "1,5"],
@@ -7560,8 +7565,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage à l'ELU fournis pour Hilti PROFIS (R saisie à l'ELU). Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELU · f y /γ M0 , γ M0 =", "1,0", "·"],
@@ -7902,7 +7907,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage à l'ELU fournis pour Hilti PROFIS (R saisie à l'ELU).", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm)."],
+    "avis": [],
     "champs": {
      "L": "300",
      "R": "60",
@@ -8088,10 +8093,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -8106,8 +8111,8 @@
      ["au bout, une rondelle ISO", "7089"],
      ["sous l'écrou ; support : poutre en béton", "(160 mm"],
      ["au-dessus et", "120 mm"],
-     ["au-dessous de la face extérieure de l'aile horizontale). Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["au-dessous de la face extérieure de l'aile horizontale). Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -8444,7 +8449,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -8637,11 +8642,11 @@
      ["ancrage à Y +", "5"],
      ["Pression du bout libre sur le support à vérifier : C =", "90,42 kN,"],
      ["soit", "301,4 N/mm"],
-     ["de cornière (support non connu : à vérifier par ailleurs). Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient", "−18 %"],
+     ["de cornière (support non connu : à vérifier par ailleurs). Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient", "−18 %"],
      ["sur M3) : calcul en mode équilibre. R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration B : aile horizontale en haut ; équilibre. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Corps libre de la cornière retournée, frottement nul : contact au bout libre (c =", "0 mm),"],
      ["cisaillement d'ancrage à u_V =", "7,5 mm", ";"],
@@ -8656,8 +8661,8 @@
      ["au bout, une rondelle ISO", "7089"],
      ["sous l'écrou ; support : poutre en béton", "(150 mm"],
      ["au-dessus et", "150 mm"],
-     ["au-dessous de la face extérieure de l'aile horizontale). Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["au-dessous de la face extérieure de l'aile horizontale). Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration B · aile horizontale en haut · équilibre · ELS · σ adm = f y /1,5 Cornière L 120×120×15 · e =", "15", "·"],
@@ -9020,7 +9025,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Pression du bout libre sur le support à vérifier : C = 90,42 kN, soit 301,4 N/mm de cornière (support non connu : à vérifier par ailleurs).", "Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient −18 % sur M3) : calcul en mode équilibre.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["Pression du bout libre sur le support à vérifier : C = 90,42 kN, soit 301,4 N/mm de cornière (support non connu : à vérifier par ailleurs).", "Configuration B : mode équilibre imposé — En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient −18 % sur M3) : calcul en mode équilibre.", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -9208,10 +9213,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -9224,8 +9229,8 @@
      ["entraxe", "80 mm,"],
      ["e₁ =", "70,0 mm"],
      ["au bout, rondelle large ISO 7093-1 contre l'aile et rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -9560,7 +9565,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",
@@ -9748,10 +9753,10 @@
      ["ancrage à Y Comparaison information méthode historique du bureau face à l'autre mode · configuration A Mode équilibre information", "76,2 %"],
      ["gouvernant : Max. du congé · le même calcul dans l'autre mode, pour voir l'écart Garde · équilibre P1 du côté sûr pivot y c =", "7,5 u,"],
      ["V =", "7,5 mm", ":", "80 %", "≤", "84,2 %"],
-     ["(méthode historique, aile verticale) Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
-     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."],
-     ["R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
-     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. ELS, méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
+     ["(méthode historique, aile verticale) R_ELU automatique — R_ELU = 1,5·R =", "52,50 kN"],
+     ["(auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q. Masse de la cornière", "26,64 kg/m"],
+     ["(catalogue) Hypothèses et limites", "10 ELS,"],
+     ["méthode aux contraintes admissibles : σ_adm = f_y/1,5 =", "236,7 N/mm²,"],
      ["τ_adm = σ_adm/√3 =", "136,6 N/mm²,"],
      ["σ_éq = √(σ² + 3τ²) ≤ σ_adm sur les efforts ELS non majorés — ce n'est pas une justification EC3 aux états limites. Configuration A : aile horizontale en bas ; méthode historique du bureau. Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction. Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction d'ancrage sur le bras Y − jeu =", "75 mm"],
      ["(C76 =", "10 mm)."],
@@ -9764,8 +9769,8 @@
      ["entraxe", "100,0 mm"],
      ["(L/n), e₁ =", "50,0 mm"],
      ["au bout, une rondelle ISO", "7089"],
-     ["sous l'écrou ; support : voile en béton. Masse de la cornière", "26,64 kg/m"],
-     ["(catalogue)"]
+     ["sous l'écrou ; support : voile en béton. Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés. Pic de contrainte au congé non vérifié (contrainte de pointe ≈", "1,3", "×"],
+     ["la contrainte de poutre : statique seulement, à considérer en fatigue). Effet de levier non couvert si les chevilles sont très raides (> ≈", "250 kN/mm)."]
     ],
     "calculs": [
      ["C1 · sections configuration A · aile horizontale en bas · méthode historique du bureau · ELS · σ adm = f y /1,5 · la cellule du classeur entre parenthèses Cornière L 120×120×15 · e =", "15", "·"],
@@ -10100,7 +10105,7 @@
      ["Chaque moment est l'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; M >", "0", ":"],
      ["la face côté congé est tendue (tout positif en A, tout négatif en B)."]
     ],
-    "avis": ["Chevilles non vérifiées : efforts N et V par ancrage fournis pour Hilti PROFIS, ELS et ELU séparés.", "Pic de contrainte au congé non vérifié (contrainte de pointe ≈ 1,3 × la contrainte de poutre : statique seulement, à considérer en fatigue).", "Effet de levier non couvert si les chevilles sont très raides (> ≈ 250 kN/mm).", "R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
+    "avis": ["R_ELU automatique — R_ELU = 1,5·R = 52,50 kN (auto) : à remplacer par la combinaison réelle 1,35·G + 1,5·Q."],
     "champs": {
      "L": "300",
      "R": "35",

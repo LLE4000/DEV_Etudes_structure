@@ -409,7 +409,9 @@
 
 /* ------------------------------------------------------------------ les résultats : la poutre, puis un bloc par section */
 [data-etabli="compact"] #resultat > .pbody { padding: 0 0 12px; }
-.et-rp { display: flex; flex-direction: column; gap: 1px; padding: 11px 14px 9px; }
+/* (25/12/2026, trouvé par le harnais : le nom de l'élément était à 14 px du bord, tout ce qu'il coiffe — le verdict, les
+   messages, les masses, le volet des hypothèses — à 16 px : deux pixels d'écart, à chaque écran) la tête est sur la COLONNE */
+.et-rp { display: flex; flex-direction: column; gap: 1px; padding: 11px 16px 9px; }
 .et-rp b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .et-rp span { font-size: 12px; color: var(--ink-3); }
 /* (25/12/2026, charte E16) la tête AVEC le mot du verdict (etabli_compact.tete_resultats(…, verdict)) : le nom, le mot à sa
@@ -804,6 +806,22 @@
 @media (max-width: 700px) {
   [data-etabli="compact"] .et-volet > summary { min-height: 44px; font-size: 13px; }
 }
+/* (25/12/2026, charte E27) Les HYPOTHÈSES et les limites au pied du résultat, repliées sous UNE ligne (commun.hypotheses) :
+   le même volet, sans cadre — un filet au-dessus ; le titre sur la colonne (16 px), comme tout le résultat ; à droite le
+   nombre de lignes (il reste écrit quand le volet est ouvert) puis le chevron, comme une rubrique des données ; les
+   phrases en dessous, sur la même colonne. Au doigt (tablette, téléphone) la ligne fait 44 px, et pas de fond « survol » :
+   il resterait posé après l'appui. Le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications » — le
+   bois, la cornière et la maturité en portaient 1 200 à 1 500 caractères sous leurs blocs. */
+.et-volet.hyps { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; margin-top: 8px; }
+.et-volet.hyps > summary { min-height: 36px; padding: 0 11px 0 16px; border-radius: 0; }
+.et-volet.hyps > summary .t { font-weight: 600; color: var(--ink-2); }
+.et-volet.hyps > summary .r { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.et-volet.hyps[open] > summary .r { visibility: visible; }
+.et-volet.hyps > .et-volet-c { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px; }
+.et-volet.hyps > .et-volet-c .hint { margin: 0; }
+@media (hover: none) { .et-volet.hyps > summary:hover { background: none; } }
+@media (max-width: 1199px) { .et-volet.hyps > summary { min-height: 44px; } }
+@media (max-width: 700px) { .et-volet.hyps > summary { font-size: 13px; } }
 
 /* ------------------------------------------------------------------ le dessin qui se manipule (js/plan.js) */
 /* La COTE QU'ON TAPE : un champ posé sur elle (le Générateur SAF ; les assemblages métalliques, 26/11/2026). Au doigt

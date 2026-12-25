@@ -85,14 +85,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -567,14 +568,15 @@
      ["Flèche finale nette L/250", "91 %"],
      ["w net,fin =", "13,07"],
      ["(L/276) ≤ L/250 =", "14,40 mm"],
+     ["Masse ·", "3,70 m"],
+     ["de pièce", "17,1 kg", "·", "4,63 kg/m"],
+     ["Poids propre", "0,045 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "3,70 m"],
-     ["de pièce", "17,1 kg", "·", "4,63 kg/m"],
-     ["Poids propre", "0,045 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "63", "×", "175 mm", "·"],
@@ -1051,14 +1053,15 @@
      ["Flèche finale nette L/250", "98 %"],
      ["w net,fin =", "15,63"],
      ["(L/256) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -1520,14 +1523,15 @@
      ["Flèche finale nette L/250", "91 %"],
      ["w net,fin =", "9,12"],
      ["(L/274) ≤ L/250 =", "10,00 mm"],
+     ["Masse ·", "2,60 m"],
+     ["de pièce", "18,4 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "2,60 m"],
-     ["de pièce", "18,4 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -1989,14 +1993,15 @@
      ["Flèche finale nette L/250", "153 %"],
      ["w net,fin =", "24,55"],
      ["(L/163) > L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -2459,13 +2464,14 @@
      ["Flèche finale nette L/250", "137 %"],
      ["w net,fin =", "27,49"],
      ["(L/182) > L/250 =", "20,00 mm"],
+     ["Masse ·", "5,10 m"],
+     ["de pièce", "23,6 kg", "·", "4,63 kg/m"],
+     ["Poids propre", "0,045 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : maintien latéral aux appuis seulement, appuis maintenus en torsion, charge appliquée sur la fibre comprimée : l ef = 0,9·L + 2·h (tableau 6.1). L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "5,10 m"],
-     ["de pièce", "23,6 kg", "·", "4,63 kg/m"],
-     ["Poids propre", "0,045 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "45", "×", "245 mm", "·"],
@@ -2930,13 +2936,14 @@
      ["Flèche finale nette L/250", "137 %"],
      ["w net,fin =", "27,49"],
      ["(L/182) > L/250 =", "20,00 mm"],
+     ["Masse ·", "5,10 m"],
+     ["de pièce", "23,6 kg", "·", "4,63 kg/m"],
+     ["Poids propre", "0,045 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : entretoises qui maintiennent la fibre comprimée, appuis maintenus en torsion ; moment pris constant entre deux entretoises (côté sûr) : l ef = min(e m ; 0,9·L) + 2·h (tableau 6.1). L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "5,10 m"],
-     ["de pièce", "23,6 kg", "·", "4,63 kg/m"],
-     ["Poids propre", "0,045 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "45", "×", "245 mm", "·"],
@@ -3402,13 +3409,14 @@
      ["Flèche finale nette L/250", "77 %"],
      ["w net,fin =", "24,61"],
      ["(L/325) ≤ L/250 =", "32,00 mm"],
+     ["Masse ·", "8,16 m"],
+     ["de pièce", "268,7 kg", "·", "32,93 kg/m"],
+     ["Poids propre", "0,323 kN/m"],
+     ["Hypothèses et limites", "7"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "8,16 m"],
-     ["de pièce", "268,7 kg", "·", "32,93 kg/m"],
-     ["Poids propre", "0,323 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "140", "×", "560 mm", "·"],
@@ -3876,14 +3884,15 @@
      ["Flèche finale nette L/250", "111 %"],
      ["w net,fin =", "13,34"],
      ["(L/225) > L/250 =", "12,00 mm"],
+     ["Masse ·", "3,04 m"],
+     ["de pièce", "38,3 kg", "·", "12,60 kg/m"],
+     ["Poids propre", "0,124 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "3,04 m"],
-     ["de pièce", "38,3 kg", "·", "12,60 kg/m"],
-     ["Poids propre", "0,124 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "100", "×", "300 mm", "·"],
@@ -4345,14 +4354,15 @@
      ["Flèche finale nette L/250", "395 %"],
      ["w net,fin =", "78,91"],
      ["(L/63) > L/250 =", "20,00 mm"],
+     ["Masse ·", "5,12 m"],
+     ["de pièce", "65,5 kg", "·", "12,80 kg/m"],
+     ["Poids propre", "0,126 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (chêne) est écrite, pas calculée : les valeurs sont celles de la classe D30 (EN 338:2016, tableau", "3)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "5,12 m"],
-     ["de pièce", "65,5 kg", "·", "12,80 kg/m"],
-     ["Poids propre", "0,126 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "100", "×", "200 mm", "·"],
@@ -4820,14 +4830,15 @@
      ["Flèche finale nette L/250", "134 %"],
      ["w net,fin =", "10,75"],
      ["(L/186) > L/250 =", "8,00 mm"],
+     ["Masse ·", "2,10 m"],
+     ["de pièce", "24,2 kg", "·", "11,52 kg/m"],
+     ["Poids propre", "0,113 kN/m"],
+     ["Hypothèses et limites", "9"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : maintien latéral aux appuis seulement, appuis maintenus en torsion, charge appliquée sur la fibre comprimée : l ef = 0,9·L + 2·h (tableau 6.1). Feuillu : σ m,crit par la formule (6.32) écrite pour les résineux — elle suppose G = E/16, ce que l'EN", "338"],
      ["donne aussi aux classes D. L'essence (azobé) est écrite, pas calculée : les valeurs sont celles de la classe D70 (EN 338:2016, tableau", "3)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "2,10 m"],
-     ["de pièce", "24,2 kg", "·", "11,52 kg/m"],
-     ["Poids propre", "0,113 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "100", "×", "120 mm", "·"],
@@ -5298,14 +5309,15 @@
      ["Flèche finale nette L/250", "63 %"],
      ["w net,fin =", "8,87"],
      ["(L/394) ≤ L/250 =", "14,00 mm"],
+     ["Masse ·", "3,60 m"],
+     ["de pièce", "16,7 kg", "·", "4,63 kg/m"],
+     ["Poids propre", "0,045 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "3,60 m"],
-     ["de pièce", "16,7 kg", "·", "4,63 kg/m"],
-     ["Poids propre", "0,045 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "63", "×", "175 mm", "·"],
@@ -5789,14 +5801,15 @@
      ["Flèche finale nette L/250", "92 %"],
      ["w net,fin =", "14,68"],
      ["(L/273) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -6255,15 +6268,16 @@
      ["Flèche finale nette L/250", "145 %"],
      ["w net,fin =", "23,20"],
      ["(L/172) > L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "17,0 kg", "·", "4,16 kg/m"],
+     ["Poids propre", "0,041 kN/m"],
+     ["Hypothèses et limites", "9"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
      ["fluage par k def et ψ₂ (§2.2.3). Effet système k sys =", "1,1"],
-     ["sur f m,d et f v,d (§6.6) : pièces semblables, régulièrement espacées, liées par un platelage continu qui répartit les charges. Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "17,0 kg", "·", "4,16 kg/m"],
-     ["Poids propre", "0,041 kN/m"]
+     ["sur f m,d et f v,d (§6.6) : pièces semblables, régulièrement espacées, liées par un platelage continu qui répartit les charges. Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "45", "×", "220 mm", "·"],
@@ -6753,14 +6767,15 @@
      ["Flèche finale nette L/250", "59 %"],
      ["w net,fin =", "9,42"],
      ["(L/425) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -7220,13 +7235,14 @@
      ["Flèche finale nette L/250", "54 %"],
      ["w net,fin =", "21,59"],
      ["(L/463) ≤ L/250 =", "40,00 mm"],
+     ["Masse ·", "10,20 m"],
+     ["de pièce", "438,7 kg", "·", "43,01 kg/m"],
+     ["Poids propre", "0,422 kN/m"],
+     ["Hypothèses et limites", "7"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "10,20 m"],
-     ["de pièce", "438,7 kg", "·", "43,01 kg/m"],
-     ["Poids propre", "0,422 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "160", "×", "640 mm", "·"],
@@ -7682,14 +7698,15 @@
      ["Flèche finale nette L/250", "113 %"],
      ["w net,fin =", "18,08"],
      ["(L/221) > L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "20,2 kg", "·", "4,92 kg/m"],
+     ["Poids propre", "0,048 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "20,2 kg", "·", "4,92 kg/m"],
-     ["Poids propre", "0,048 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "62,5", "×", "187,5 mm", "·"],
@@ -8152,14 +8169,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -8620,14 +8638,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -9088,14 +9107,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,02 m"],
+     ["de pièce", "28,5 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,02 m"],
-     ["de pièce", "28,5 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -9556,14 +9576,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -10024,14 +10045,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -10492,13 +10514,14 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : entretoises qui maintiennent la fibre comprimée, appuis maintenus en torsion ; moment pris constant entre deux entretoises (côté sûr) : l ef = min(e m ; 0,9·L) + 2·h (tableau 6.1). L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -10973,14 +10996,15 @@
      ["Flèche finale nette L/250", "30 %"],
      ["w net,fin =", "4,78"],
      ["(L/837) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -11378,15 +11402,15 @@
      ["L/250 =", "16,00 mm"],
      ["Aucune charge : G = Q =", "0"],
      ["et le poids propre n'est pas compté ; tous les taux sont nuls. Poids propre non compté", "(0,070 kN/m)", ":"],
-     ["il doit être compris dans G. Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
+     ["il doit être compris dans G. Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["(non compté) Hypothèses et limites", "8"],
+     ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"],
-     ["(non compté)"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -11783,14 +11807,15 @@
      ["est inférieure à 2·h =", "600 mm", ";"],
      ["k c,90 est ramené de", "1,50"],
      ["à", "1,0"],
-     ["(EN 1995-1-1 §6.1.5). Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
+     ["(EN 1995-1-1 §6.1.5). Masse ·", "0,75 m"],
+     ["de pièce", "9,4 kg", "·", "12,60 kg/m"],
+     ["Poids propre", "0,124 kN/m"],
+     ["Hypothèses et limites", "8"],
+     ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "0,75 m"],
-     ["de pièce", "9,4 kg", "·", "12,60 kg/m"],
-     ["Poids propre", "0,124 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "100", "×", "300 mm", "·"],
@@ -12251,14 +12276,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
-     ["La compression à l'appui n'est pas vérifiée : elle a été retirée de la note. Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
+     ["La compression à l'appui n'est pas vérifiée : elle a été retirée de la note. Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "7"],
+     ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -12650,14 +12676,15 @@
      ["Flèche finale nette L/250 >", "999 %"],
      ["w net,fin =", "23 401,8"],
      ["(L/1) > L/250 =", "48,00 mm"],
+     ["Masse ·", "12,10 m"],
+     ["de pièce", "85,8 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "12,10 m"],
-     ["de pièce", "85,8 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -13119,13 +13146,14 @@
      ["Flèche finale nette L/250", "54 %"],
      ["w net,fin =", "8,65"],
      ["(L/463) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "7"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],
@@ -13585,14 +13613,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["Chevêtre · flexion", "75", "×", "225 mm", "·"],
@@ -14037,14 +14066,15 @@
        ["Flèche finale nette L/250", "56 %"],
        ["w net,fin =", "8,99"],
        ["(L/445) ≤ L/250 =", "16,00 mm"],
+       ["Masse ·", "4,10 m"],
+       ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+       ["Poids propre", "0,070 kN/m"],
+       ["Hypothèses et limites", "8"],
        ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
        ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
        ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
        ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-       ["Masse ·", "4,10 m"],
-       ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-       ["Poids propre", "0,070 kN/m"]
+       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
       ]
      },
      {
@@ -14077,14 +14107,15 @@
        ["Flèche finale nette L/250", "56 %"],
        ["w net,fin =", "8,99"],
        ["(L/445) ≤ L/250 =", "16,00 mm"],
+       ["Masse ·", "4,10 m"],
+       ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+       ["Poids propre", "0,070 kN/m"],
+       ["Hypothèses et limites", "8"],
        ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
        ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
        ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
        ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-       ["Masse ·", "4,10 m"],
-       ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-       ["Poids propre", "0,070 kN/m"]
+       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
       ]
      }
     ]
@@ -14135,14 +14166,15 @@
      ["Flèche finale nette L/250", "25 %"],
      ["w net,fin =", "2,95"],
      ["(L/1 018) ≤ L/250 =", "12,00 mm"],
+     ["Masse ·", "3,10 m"],
+     ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "3,10 m"],
-     ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P2 (copie) · flexion", "75", "×", "225 mm", "·"],
@@ -14587,14 +14619,15 @@
        ["Flèche finale nette L/250", "25 %"],
        ["w net,fin =", "2,95"],
        ["(L/1 018) ≤ L/250 =", "12,00 mm"],
+       ["Masse ·", "3,10 m"],
+       ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
+       ["Poids propre", "0,070 kN/m"],
+       ["Hypothèses et limites", "8"],
        ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
        ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
        ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
        ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-       ["Masse ·", "3,10 m"],
-       ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
-       ["Poids propre", "0,070 kN/m"]
+       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
       ]
      },
      {
@@ -14627,14 +14660,15 @@
        ["Flèche finale nette L/250", "25 %"],
        ["w net,fin =", "2,95"],
        ["(L/1 018) ≤ L/250 =", "12,00 mm"],
+       ["Masse ·", "3,10 m"],
+       ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
+       ["Poids propre", "0,070 kN/m"],
+       ["Hypothèses et limites", "8"],
        ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
        ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
        ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
        ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-       ["Masse ·", "3,10 m"],
-       ["de pièce", "22,0 kg", "·", "7,09 kg/m"],
-       ["Poids propre", "0,070 kN/m"]
+       ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
       ]
      }
     ]
@@ -14685,14 +14719,15 @@
      ["Flèche finale nette L/250", "56 %"],
      ["w net,fin =", "8,99"],
      ["(L/445) ≤ L/250 =", "16,00 mm"],
+     ["Masse ·", "4,10 m"],
+     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
+     ["Poids propre", "0,070 kN/m"],
+     ["Hypothèses et limites", "8"],
      ["Poutre de section rectangulaire sur deux appuis simples, charge uniformément répartie ; la portée L est comptée entre axes des appuis. ELU, NBN EN", "1990", "(6.10)", ":"],
      ["deux combinaisons, γ G ·g seule avec k mod permanent, et γ G ·g + γ Q ·q avec le k mod de la charge variable (EN 1995-1-1 §3.1.3(2)) ; chaque vérification retient la plus défavorable. Effort tranchant pris à l'axe de l'appui, sans réduction (le §6.1.7(3) ne vise que les charges concentrées proches de l'appui). Déversement : fibre comprimée maintenue sur toute la longueur (plancher ou platelage fixé) et appuis maintenus en torsion : k crit =", "1", "(§6.3.3(5))."],
      ["L'essence (épicéa) est écrite, pas calculée : les valeurs sont celles de la classe C24 (EN 338:2016, tableau", "1)."],
      ["Appui : la réaction V d sur la largeur b et la longueur efficace l ef,a (§6.1.5) ; la charge portée par les abouts au-delà de l'axe de l'appui est négligée. Flèches en combinaison caractéristique, avec E 0,mean et G mean ; la part d'effort tranchant est comptée (section rectangulaire : facteur", "1,2)", ";"],
-     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."],
-     ["Masse ·", "4,10 m"],
-     ["de pièce", "29,1 kg", "·", "7,09 kg/m"],
-     ["Poids propre", "0,070 kN/m"]
+     ["fluage par k def et ψ₂ (§2.2.3). Non couvert par ce module : les charges concentrées et les charges partielles ; les porte-à-faux et les poutres continues ; les entailles d'appui (k v , §6.5) ; les vibrations des planchers (§7.3) ; la flexion déviée et la flexion composée (effort normal) ; la résistance au feu (EN 1995-1-2) ; les perçages et les trémies ; le bois mis en œuvre humide (k def majoré de", "1,0,", "§3.2(4))."]
     ],
     "calculs": [
      ["P1 · flexion", "75", "×", "225 mm", "·"],

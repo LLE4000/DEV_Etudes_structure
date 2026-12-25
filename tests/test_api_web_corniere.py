@@ -115,6 +115,15 @@ def blocs(frag):
     return [{"cls": c, "theme": int(i), "titre": html.unescape(t), "etat": html.unescape(e)} for c, i, t, e in BLOC.findall(frag)]
 
 
+# (25/12/2026, charte E27) les hypothèses du moteur : REPLIÉES sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+# les trois limites PERMANENTES du module (copie NOMMÉE de ``corniere.LIMITES_PERMANENTES``, liée plus bas) : le moteur les
+# émet pour toute cornière, en information ; elles se lisent dans le volet, après les hypothèses, et plus sous les blocs
+LIMITES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")
+
+
 def texte(frag):
     return html.unescape(re.sub(r"<[^>]+>", " ", frag))
 
@@ -273,23 +282,37 @@ def controle_resultat(mod, etat, nom_cas):
             i += 1
     if i != len(ls):
         f.append(f"{len(ls) - i} ligne(s) de trop")
-    # les avertissements : chacun, titré, le grave en tête ; les hypothèses ; la masse
+    # les avertissements qui parlent de CETTE cornière : chacun, titré, le grave en tête ; les hypothèses ; la masse.
+    # (25/12/2026, charte E27 — le contrôle SUIT) les trois limites permanentes ne sont plus trois paragraphes sous les
+    # blocs de chaque cornière : elles sont dans le volet du pied, après les hypothèses
+    limites = [a for a in m["avertissements"] if a["code"] in LIMITES]
+    visibles = [a for a in m["avertissements"] if a["code"] not in LIMITES]
+    if [a["code"] for a in limites] != list(LIMITES) or any(a["niveau"] != MO.INFO for a in limites):
+        f.append(f"le moteur n'émet plus ses trois limites permanentes, en information : {[(a['code'], a['niveau']) for a in limites]}")
     msgs = MSG.findall(res)
     avis = [x for x in msgs]
     graves = [bool(gr) for gr, _ in avis]
     if graves != sorted(graves, reverse=True):
         f.append("un avertissement grave n'est pas en tête")
-    for a in m["avertissements"]:
+    for a in visibles:
         corps = html.unescape(re.sub("<[^>]+>", "", a["message"]))
         if not any(corps[len(K.TITRES_AVERTISSEMENTS.get(a["code"], "")):].strip(" —:") in texte(t) for _, t in avis):
             f.append(f"avertissement {a['code']} absent")
         if a["niveau"] == MO.ROUGE and not any(gr and a["message"][-30:] in texte(t) for gr, t in avis):
             f.append(f"avertissement {a['code']} pas en grave")
-    if len(avis) != len(m["avertissements"]):
-        f.append(f"{len(avis)} messages pour {len(m['avertissements'])} avertissements")
-    for h in m["hypotheses"]:
-        if C.esc(h) not in res:
-            f.append(f"hypothèse absente : {h[:40]}")
+    if len(avis) != len(visibles):
+        f.append(f"{len(avis)} messages pour {len(visibles)} avertissements propres à la cornière")
+    # (25/12/2026, charte E27 — le contrôle SUIT, et se durcit : il cherchait chaque hypothèse n'importe où) elles sont DANS le
+    # volet replié au pied, comptées par sa ligne, et nulle part ailleurs dans le résultat ; le volet finit le corps
+    repli = REPLI.search(res)
+    dedans, dehors = (repli.group(3) if repli else ""), REPLI.sub("", res)
+    attendu = [C.esc(h) for h in m["hypotheses"]] + [K._avertissement(a) for a in limites]
+    if (not repli or repli.group(1) != "Hypothèses et limites" or int(repli.group(2)) != len(attendu)
+            or AIDE.findall(dedans) != attendu or not res[repli.end():] == "</div>"):
+        f.append(f"pas de volet « Hypothèses et limites » de {len(attendu)} lignes — les hypothèses du moteur dans leur ordre, puis ses trois limites titrées — à la fin du résultat")
+    for x in attendu:
+        if x in dehors:
+            f.append(f"hypothèse ou limite écrite hors du volet : {x[:50]}")
     if C.qte(sec["masse"], "kg/m", 2) not in res:
         f.append("masse absente")
     # les fenêtres de calcul : chaque data-calcul a la sienne ; la cellule du classeur en historique
@@ -788,6 +811,26 @@ vide = req(action="calculer", etat={"version": 2, "cornieres": []})
 chk("une note sans cornière est une note neuve", vide["ok"] and vide["etat"] == r0["etat"])
 
 
+# (25/12/2026, charte E27) les limites permanentes : la copie de la suite est celle de l'écran ; et une limite que le moteur
+# monterait en attention ou en rouge n'est plus une limite — elle se lit sous les blocs, en grave si elle est rouge
+def limite_montee(mod):
+    vus = []
+    for niv in (MO.ATTENTION, MO.ROUGE):
+        faux = {"hypotheses": ["une hypothèse"], "avertissements": [{"code": "pic_conge", "niveau": niv, "message": "Pic de contrainte au congé non vérifié (essai)."}]}
+        dit, volet = MSG.findall(mod._messages(faux)), REPLI.search(mod._hypotheses_html(faux))
+        vus.append(len(dit) == 1 and bool(dit[0][0]) == (niv == MO.ROUGE) and "(essai)" in dit[0][1] and bool(volet) and volet.group(2) == "1"
+                   and "(essai)" not in volet.group(3))
+    info = {"hypotheses": ["une hypothèse"], "avertissements": [{"code": "pic_conge", "niveau": MO.INFO, "message": "Pic de contrainte au congé non vérifié (essai)."}]}
+    volet = REPLI.search(mod._hypotheses_html(info))
+    return all(vus) and mod._messages(info) == "" and bool(volet) and volet.group(2) == "2" and "(essai)" in volet.group(3)
+
+
+chk("les limites permanentes : la copie de la suite est celle de l'écran (corniere.LIMITES_PERMANENTES), chacune a son titre",
+    K.LIMITES_PERMANENTES == LIMITES and all(k in K.TITRES_AVERTISSEMENTS for k in LIMITES), K.LIMITES_PERMANENTES)
+chk("une limite que le moteur monterait en attention ou en rouge ne se replie plus : elle se lit sous les blocs (en grave si elle est rouge) ; en information, elle est dans le volet et nulle part ailleurs",
+    limite_montee(K), None)
+
+
 # ====================================================================== 12. les mutations : chacune vue rouge
 def mutant(ancien, nouveau):
     src = open(K.__file__, encoding="utf-8").read()
@@ -808,6 +851,24 @@ def rouge(fn):
 
 E_DEF, E_B, E_GD = ETATS["A historique (défauts)"], ETATS["B (toujours l'équilibre)"], ETATS["garde rouge (Y = 40, sans jeu, Ø10)"]
 MUTATIONS = [
+    # (25/12/2026, charte E27) les hypothèses du moteur : repliées sous une ligne à la fin du résultat
+    ("les hypothèses ne sont plus repliées (écrites sous les blocs, comme avant le 25/12/2026)",
+     'return C.hypotheses([C.esc(h) for h in res["hypotheses"]] + limites)', 'return "".join(C.aide(x) for x in [C.esc(h) for h in res["hypotheses"]] + limites)',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("une hypothèse du moteur manque au volet (la première)",
+     'return C.hypotheses([C.esc(h) for h in res["hypotheses"]] + limites)', 'return C.hypotheses([C.esc(h) for h in res["hypotheses"][1:]] + limites)',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    # … et les trois limites permanentes du module avec elles ; ce qui parle de CETTE cornière ne se replie pas
+    ("les trois limites permanentes reviennent en paragraphes sous les blocs de chaque cornière",
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")', "LIMITES_PERMANENTES = ()",
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("un avertissement propre à la cornière se replie avec les limites (« R_ELU automatique »)",
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")',
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier", "R_ELU_auto")', lambda m: controle_resultat(m, E_DEF, "")),
+    ("une limite que le moteur monterait en rouge se replierait quand même",
+     'return a["code"] in LIMITES_PERMANENTES and a["niveau"] == MO.INFO', 'return a["code"] in LIMITES_PERMANENTES', lambda m: not limite_montee(m)),
+    ("le volet des hypothèses passe AVANT la masse (il ne finit plus le résultat)",
+     "{pied}{_hypotheses_html(r)}</div>')", "{_hypotheses_html(r)}{pied}</div>')", lambda m: controle_resultat(m, E_DEF, "")),
     # (lot DH, étape 4, K5.3a, D7 a) round() de Python remis dans ``_v`` : R 35,125 s'écrit « 35,12 » → rouge
     ("une saisie substituée arrondie au pair par round() (35,125 → « 35,12 »)",
      "s = C.nb(x) if saisi else C.nb(x, 1 if a >= 100 else (2 if a >= 10 else 4))",

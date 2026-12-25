@@ -685,10 +685,11 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
 
 
 def _hypotheses_html(r: Dict) -> str:
-    """Sous les blocs : les hypothèses du moteur, puis ce que le module ne couvre pas — des lignes discrètes."""
-    lignes = "".join(C.aide(_symb(h)) for h in r["hypotheses"])
-    non = C.aide("<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + ".")
-    return f'<div class="et-hyps">{lignes}{non}</div>'
+    """Au pied du résultat, REPLIÉES sous une ligne (``commun.hypotheses``, charte E27) : les hypothèses du moteur, puis ce
+    que le module ne couvre pas."""
+    lignes = [_symb(h) for h in r["hypotheses"]]
+    non = "<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + "."
+    return C.hypotheses(lignes + [non])
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
@@ -871,7 +872,7 @@ def resultat(etat: Dict) -> Dict:
                     f'{C.qte(r["masse"], "kg", 1)} · {C.qte(r["masse_lineique"], "kg/m", 2)}'), ("Poids propre", pp))
     statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
     corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
-             f'{messages}{_hypotheses_html(r)}{pied}</div>')
+             f'{messages}{pied}{_hypotheses_html(r)}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),
             "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}

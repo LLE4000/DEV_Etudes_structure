@@ -299,6 +299,65 @@ _tete = EC.tete_resultats
 with mutant(EC, "tete_resultats", lambda nom, dims, verdict="", survol="", redit=False: _tete(nom, dims, verdict, survol, True)):
     chk("mutation « le mot toujours caché au téléphone » : le contrôle rougit", ctl_mot_redit() != vus)
 
+# ---- (25/12/2026, charte E27) les HYPOTHÈSES et les limites au pied du résultat : REPLIÉES sous UNE ligne (commun.hypotheses).
+# Le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications à certains endroits ». MESURÉ avant, sur la
+# note neuve, en caractères d'aide écrits sous les blocs : bois 1 521, cornière 1 421, maturité 1 210, taux d'armature 373 ; le
+# sol, quatre paragraphes. Après : rien (le bois, la cornière, le taux, le sol), une phrase (la maturité : « Estimation », qui
+# change l'usage du résultat et reste donc lue, charte E21).
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+REPLIENT = ("bois", "corniere", "age", "taux", "sol")
+HORS_MAX = {"age": 240}        # « Estimation… » : la seule aide restée lue sous les blocs, en caractères
+
+
+def ctl_repli():
+    """Pour chaque module qui replie ses hypothèses, sur sa note neuve : (le titre, le nombre écrit, le nombre de lignes du
+    volet, REPLIÉ — aucun attribut « open » —, il finit le corps du résultat, les caractères d'aide restés hors du volet)."""
+    vus = {}
+    for cle in REPLIENT:
+        res = req(module=cle, action="nouveau")["resultat"]
+        volets = list(REPLI.finditer(res))
+        if len(volets) != 1:
+            vus[cle] = f"{len(volets)} volet(s)"
+            continue
+        m = volets[0]
+        hors = sum(len(re.sub(r"<[^>]+>", "", x)) for x in AIDE.findall(REPLI.sub("", res)))
+        vus[cle] = (m.group(1), int(m.group(2)), len(AIDE.findall(m.group(3))), "<details open" not in res and " open" not in m.group(0).split(">", 1)[0],
+                    res[m.end():].startswith("</div>"), hors)
+    return vus
+
+
+def repli_tenu(vus):
+    return all(isinstance(v, tuple) and v[0] == "Hypothèses et limites" and v[1] == v[2] >= 1 and v[3] and v[4] and v[5] <= HORS_MAX.get(k, 0)
+               for k, v in vus.items()) and set(vus) == set(REPLIENT)
+
+
+vus_r = ctl_repli()
+chk("hypothèses et limites : REPLIÉES sous une ligne au pied du résultat (le bois, la cornière, la maturité, le taux d'armature, le sol) — "
+    "le volet compte ses lignes, est replié, finit le corps ; hors de lui, aucune aide (la maturité : la seule phrase « Estimation »)",
+    repli_tenu(vus_r), vus_r)
+chk("commun.hypotheses : sans ligne, rien ; une ligne vide ne compte pas ; le titre se choisit ; un <details> natif, sans « open »",
+    C.hypotheses([]) == "" and C.hypotheses(["", None]) == ""
+    and [(m.group(1), m.group(2), AIDE.findall(m.group(3))) for m in REPLI.finditer(C.hypotheses(["a", "", "<b>b</b>"], "Méthode"))] == [("Méthode", "2", ["a", "<b>b</b>"])]
+    and C.hypotheses(["a"]).startswith('<details class="et-volet hyps" data-volet="hypotheses"><summary>'), C.hypotheses(["a", "", "b"], "Méthode"))
+_hyp = C.hypotheses
+with mutant(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.aide(x) for x in lignes if x)):
+    chk("mutation « les hypothèses écrites sous les blocs, sans repli » : le contrôle rougit", not repli_tenu(ctl_repli()))
+with mutant(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": _hyp(lignes, titre).replace("<details class", "<details open class")):
+    chk("mutation « le volet ouvert d'office » : le contrôle rougit", not repli_tenu(ctl_repli()))
+# la feuille et la coquille : la ligne du volet fait 36 px à la souris et 44 px au doigt (la règle au doigt écrite APRÈS l'autre :
+# à spécificité égale, la dernière gagne) ; js/etabli.js garde l'état d'un volet du RÉSULTAT comme celui d'un volet des données
+ETABLI_JS = open(os.path.join(RACINE, "site", "web", "js", "etabli.js"), encoding="utf-8").read()
+r36, r44 = ".et-volet.hyps > summary { min-height: 36px;", "@media (max-width: 1199px) { .et-volet.hyps > summary { min-height: 44px; } }"
+chk("la feuille commune : la ligne du volet à 36 px, 44 px au doigt (tablette, téléphone), sans cadre, le nombre écrit même ouvert ; la coquille "
+    "repose l'état des volets dans le résultat à chaque calcul et l'y écoute",
+    FEUILLE.count(r36) == 1 and FEUILLE.count(r44) == 1 and FEUILLE.index(r36) < FEUILLE.index(r44)
+    and ".et-volet.hyps[open] > summary .r { visibility: visible; }" in FEUILLE and ".et-volet.hyps { border: 0;" in FEUILLE
+    and ETABLI_JS.count('poserVolets($("#resultat"));') == 1
+    and ETABLI_JS.count('["#donnees", "#resultat"].forEach((z) => $(z).addEventListener("toggle", garderVolet, { capture: true, signal }));') == 1,
+    (FEUILLE.count(r36), FEUILLE.count(r44)))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:200])

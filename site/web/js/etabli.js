@@ -500,6 +500,7 @@ export function ouvrirEtabli(hote, ctx) {
       // du propriétaire (plus lente), le menu se refermait avant même d'être vu (12/11/2026, harnais « exporter »)
       const exportOuvert = !!$("#resultat .et-exp .et-mn-l:not([hidden])");
       $("#resultat").innerHTML = r.resultat;
+      poserVolets($("#resultat"));                  // un volet du résultat (les hypothèses repliées, charte E27) garde son état
       poserVerification($("#resultat"), MODULE);    // « Module vérifié · LLE · 11/11/2026 », au pied (js/marques.js)
       if (defR && $("#resultat .pbody")) $("#resultat .pbody").scrollTop = defR;
       reprendreSaisie($("#resultat"), saisieR);
@@ -614,13 +615,15 @@ export function ouvrirEtabli(hote, ctx) {
       reprendreSaisie(zone, saisie);
       if (compact) compact.rafraichir();
     }
-    // (« toggle » ne remonte pas : écouté à la capture) un volet qu'on ouvre ou referme à la main est gardé
-    $("#donnees").addEventListener("toggle", (ev) => {
+    // (« toggle » ne remonte pas : écouté à la capture) un volet qu'on ouvre ou referme à la main est gardé — dans les
+    // données (la fiche du catalogue) comme dans le résultat (les hypothèses repliées, charte E27)
+    const garderVolet = (ev) => {
       const d = ev.target;
       if (!(d instanceof HTMLDetailsElement) || !d.dataset.volet) return;
       if (d.open) volets.add(d.dataset.volet); else volets.delete(d.dataset.volet);
       memoire.ecrire(`stab.volets.${MODULE}`, [...volets]);
-    }, { capture: true, signal });
+    };
+    ["#donnees", "#resultat"].forEach((z) => $(z).addEventListener("toggle", garderVolet, { capture: true, signal }));
 
     // « Dans cette note » : chaque élément s'écrit « nom · dimensions ». Le nom passe dans son propre <span class="nom">
     // pour que ce soit LUI qui se coupe (points de suspension) quand la place manque, jamais les dimensions qui le suivent.

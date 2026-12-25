@@ -814,6 +814,23 @@ def aide(texte_: str) -> str:
     return f'<div class="hint">{texte_}</div>'
 
 
+def hypotheses(lignes: Sequence[str], titre: str = "Hypothèses et limites") -> str:
+    """Les hypothèses du calcul et ce que le module ne couvre pas, REPLIÉES sous UNE ligne au pied du résultat (charte E27
+    — le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications ») : un <details> natif, fermé par
+    défaut. Sa ligne se lit comme une rubrique des données : le titre à gauche, sur la colonne ; à droite, combien de
+    lignes il tient, puis le chevron. Un appui l'ouvre, et js/etabli.js garde son état d'un calcul à l'autre
+    (``data-volet``). ``lignes`` : le HTML de chaque ligne, une phrase chacune. Sans ligne : rien.
+
+    Ce qui parle de CE calcul (un avertissement que ses données déclenchent) et la mise en garde qui change l'usage du
+    résultat (une estimation à confirmer) ne se replient pas : c'est un message (``message``) ou une aide laissée visible
+    (E21). Se replie ce qui vaut pour tous les calculs du module : sa méthode, ses limites permanentes."""
+    lignes = [x for x in lignes if x]
+    if not lignes:
+        return ""
+    return (f'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">{titre}</span>'
+            f'<span class="r">{len(lignes)}</span>{icon("chevron-right")}</summary><div class="et-volet-c">{"".join(aide(x) for x in lignes)}</div></details>')
+
+
 def message(texte_: str, grave: bool = False) -> str:
     return f'<div class="msg{" grave" if grave else ""}">{texte_}</div>'
 
