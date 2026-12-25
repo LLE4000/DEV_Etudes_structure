@@ -501,6 +501,7 @@ export function ouvrirEtabli(hote, ctx) {
       const exportOuvert = !!$("#resultat .et-exp .et-mn-l:not([hidden])");
       $("#resultat").innerHTML = r.resultat;
       poserVerification($("#resultat"), MODULE);    // « Module vérifié · LLE · 11/11/2026 », au pied (js/marques.js)
+      poserVolets($("#resultat"));                  // un volet du résultat (les hypothèses repliées, charte E27) garde son état
       if (defR && $("#resultat .pbody")) $("#resultat .pbody").scrollTop = defR;
       reprendreSaisie($("#resultat"), saisieR);
       if (exportOuvert && $("#resultat .et-exp [data-menu]")) $("#resultat .et-exp [data-menu]").click();
@@ -529,13 +530,16 @@ export function ouvrirEtabli(hote, ctx) {
     function afficherResume(res) {
       const c = $("#chip-m");
       const avecTaux = !N.etatSansVerdict(res) && res.taux !== null && res.taux !== undefined;      // (sans verdict : son état, pas un taux)
-      c.className = `mchip chip ${avecTaux && ["p", "f", "v", "r"].includes(res.niveau) ? res.niveau : "c"}`;
+      c.className = `mchip chip ${res.niveau === "x" ? "r" : avecTaux && ["p", "f", "v", "r"].includes(res.niveau) ? res.niveau : "c"}`;
       // un module de consultation (niveau « i ») n'a pas de taux : son statut n'apprend rien, la place va au nom ; un taux
       // de plus de 999 % s'écrit « > 999 % » (la valeur exacte au survol), comme les pastilles du moteur ; un statut trop
       // long pour l'en-tête a sa forme courte (res.court, commun.STATUTS_COURTS), le statut entier au survol
+      // (25/12/2026) le verdict est un MOT — « Conforme », « À vérifier », « Non conforme » — plus un pourcentage : le
+      // taux se lit dans le résultat, sur la ligne qui gouverne (il reste au survol)
       const tx = texteTaux(avecTaux ? res.taux : null);
-      c.textContent = avecTaux ? tx.texte : (res.niveau === "i" ? "" : res.court || res.statut || "");
-      c.title = tx.titre || (res.court ? `${res.statut} · voir le résultat` : "Voir le résultat");
+      const mot = res.court || (res.statut || "").split(",")[0];
+      c.textContent = res.niveau === "i" ? "" : mot;
+      c.title = avecTaux ? `${res.statut} · ${tx.titre || tx.texte} · voir le résultat` : (res.court ? `${res.statut} · voir le résultat` : "Voir le résultat");
       c.hidden = !c.textContent;
     }
 
@@ -611,13 +615,15 @@ export function ouvrirEtabli(hote, ctx) {
       reprendreSaisie(zone, saisie);
       if (compact) compact.rafraichir();
     }
-    // (« toggle » ne remonte pas : écouté à la capture) un volet qu'on ouvre ou referme à la main est gardé
-    $("#donnees").addEventListener("toggle", (ev) => {
+    // (« toggle » ne remonte pas : écouté à la capture) un volet qu'on ouvre ou referme à la main est gardé — dans les
+    // données (la fiche du catalogue) comme dans le résultat (les hypothèses repliées, charte E27)
+    const garderVolet = (ev) => {
       const d = ev.target;
       if (!(d instanceof HTMLDetailsElement) || !d.dataset.volet) return;
       if (d.open) volets.add(d.dataset.volet); else volets.delete(d.dataset.volet);
       memoire.ecrire(`stab.volets.${MODULE}`, [...volets]);
-    }, { capture: true, signal });
+    };
+    ["#donnees", "#resultat"].forEach((z) => $(z).addEventListener("toggle", garderVolet, { capture: true, signal }));
 
     // « Dans cette note » : chaque élément s'écrit « nom · dimensions ». Le nom passe dans son propre <span class="nom">
     // pour que ce soit LUI qui se coupe (points de suspension) quand la place manque, jamais les dimensions qui le suivent.
@@ -856,7 +862,16 @@ export function ouvrirEtabli(hote, ctx) {
       if (hd) {
         // un en-tête ouvre SA rubrique et referme les autres ; sur la rubrique ouverte, il la referme
         const s = hd.parentElement;
-        ouvrirSeule(s.classList.contains("open") ? null : s.dataset.sec);
+        const ouvre = !s.classList.contains("open");
+        ouvrirSeule(ouvre ? s.dataset.sec : null);
+        if (ouvre) suivreRubrique(s.dataset.sec);
+        return;
+      }
+      // une PROPOSITION posée dans les données (« RHS 60×40×3 tient · Appliquer ») : elle se retient d'un appui
+      const prop = ev.target.closest("button[data-choisir][data-nom]");
+      if (prop) {
+        ev.stopPropagation();
+        envoyer("choisir", { role: prop.dataset.choisir, nom: prop.dataset.nom }).then((r) => r && toast(`${prop.dataset.nom} retenu`));
         return;
       }
       // le sélecteur d'armatures (« Proposer ») et « Renommer » d'un élément, posés dans les données
@@ -891,9 +906,16 @@ export function ouvrirEtabli(hote, ctx) {
     }, { signal });
 
     // l'établi compact : le DESSIN amène à la rubrique d'une pièce. Elle s'ouvre, les autres se referment
+    // (25/12/2026) le DESSIN suit la rubrique qu'on ouvre — par sa tête, ou depuis une pièce du dessin : le module nomme la
+    // vue qui la montre (« vues_rubriques » : la fixation d'un garde-corps se règle devant la coupe de sa fixation)
+    function suivreRubrique(cle) {
+      const vue = cle && derniere && derniere.vues_rubriques ? derniere.vues_rubriques[cle] : null;
+      if (vue && vue !== vueCourante) { choisirVue(vue); if (compact) compact.vueChoisie(vueCourante); }
+    }
     function ouvrirRubrique(cle) {
       const zone = $("#donnees");
       ouvrirSeule(cle);
+      suivreRubrique(cle);
       const s = zone.querySelector(`.sec[data-sec="${CSS.escape(cle)}"]`);
       if (s) image(() => s.scrollIntoView({ block: "nearest" }));
     }
@@ -912,7 +934,7 @@ export function ouvrirEtabli(hote, ctx) {
       bench.classList.remove("sans-g");
       const rub = champ.closest(".sec[data-sec]");
       if (rub && !rub.classList.contains("open")) ouvrirRubrique(rub.dataset.sec);
-      const ligne = champ.closest(".row, .row2, .lit, .secard") || champ;
+      const ligne = champ.closest(".row, .row2, .lit, .secard, .et-cible") || champ;
       image(() => {
         ligne.scrollIntoView({ block: "center" });
         $("#donnees").querySelectorAll(".et-vise").forEach((x) => x.classList.remove("et-vise"));
@@ -995,6 +1017,13 @@ export function ouvrirEtabli(hote, ctx) {
     $("#resultat").addEventListener("click", (ev) => {
       const pk = ev.target.closest(".prof[data-pk]");
       if (pk) { ev.stopPropagation(); ouvrirSelecteur(pk.dataset.pk, pk.closest(".el") || pk); return; }
+      // (25/12/2026) « ce qui tiendrait », sous la ligne d'une pièce qui ne tient pas : la proposition se retient d'un appui
+      const prop = ev.target.closest("button[data-choisir][data-nom]");
+      if (prop) {
+        ev.stopPropagation();
+        envoyer("choisir", { role: prop.dataset.choisir, nom: prop.dataset.nom }).then((r) => r && toast(`${prop.dataset.nom} retenu`));
+        return;
+      }
       const c = ev.target.closest("[data-calcul]");
       if (c) { ev.stopPropagation(); ouvrir(`ck-${c.dataset.calcul}`, c); }
     }, { signal });
@@ -1023,7 +1052,7 @@ export function ouvrirEtabli(hote, ctx) {
           f.familles = on;
           f.froid = !chip.classList.contains("on");
         }
-        ouvrirSelecteur(role, $(`#resultat .prof[data-pk="${CSS.escape(role)}"]`)?.closest(".el"));
+        ouvrirSelecteur(role, $(`#resultat .prof[data-pk="${CSS.escape(role)}"]`)?.closest(".el") || $(`#donnees [data-pk="${CSS.escape(role)}"]`));
       }
     }, { signal });
 

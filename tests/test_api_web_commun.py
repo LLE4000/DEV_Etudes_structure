@@ -24,6 +24,7 @@ routeur (api_web/routeur.py) : chaque brique, chaque correction, chaque paramèt
 import json
 import math
 import os
+import re
 import sys
 import types
 
@@ -159,10 +160,17 @@ chk("ligne_res sans taux : « à compléter » par défaut", ">à compléter<" i
 cons = C.ligne_res("Ø12", "e = 15 cm", None, "c", sans_taux="consultation <b>")
 chk("ligne_res sans taux : le texte neutre du module (échappé) au lieu de « à compléter »",
     ">consultation &lt;b&gt;<" in cons and "à compléter" not in cons, cons[-120:])
-chk("chip : « > 999 % » et la valeur exacte au survol, pastille simple et grande (η)",
-    C.chip(12345678, "r") == f'<span class="chip r" title="12{FN}345{FN}678{NB}%">&gt;{NB}999{NB}%</span>'
-    and C.chip(1041, "r", xl=True) == f'<span class="chip xl r" title="1{FN}041{NB}%"><small>η</small>&gt;{NB}999{NB}%</span>',
-    (C.chip(12345678, "r"), C.chip(1041, "r", True)))
+chk("chip : « > 999 % » et la valeur exacte au survol (la pastille d'un taux)",
+    C.chip(12345678, "r") == f'<span class="chip r" title="12{FN}345{FN}678{NB}%">&gt;{NB}999{NB}%</span>', C.chip(12345678, "r"))
+# (25/12/2026 — le contrôle SUIT, sur décision : le VERDICT d'un module, ``chip(…, xl=True)``, est un MOT — « des gros pourcentages géants… il faut
+#  que tout ait un sens ». Le taux n'y est plus écrit ; il reste dans l'infobulle du mot, exact, et se lit sur la ligne qui gouverne.)
+vd_ = C.chip(1041, "r", xl=True)
+chk("chip XL (le verdict) : un MOT à la couleur de l'état, son icône, le taux EXACT au survol — aucun pourcentage écrit, plus de « η » ; c'est ``verdict_mot``",
+    vd_ == C.verdict_mot("r", 1041) and vd_.startswith(f'<span class="vd r" title="1{FN}041{NB}%"><i><svg ') and vd_.endswith("</svg></i>Non conforme</span>")
+    and "%" not in re.sub(r"<[^>]+>", "", vd_) and "η" not in vd_ and "chip" not in vd_
+    and C.chip(63, "p", xl=True).endswith("</i>Conforme</span>") and f'title="63{NB}%"' in C.chip(63, "p", xl=True)
+    and C.verdict_mot("v", 78).endswith("</i>À vérifier</span>") and C.verdict_mot("x") .endswith("</i>Calcul impossible</span>")
+    and "title=" not in C.verdict_mot("x") and C.chip(None, "c", xl=True).endswith("</i>À compléter</span>"), vd_)
 chk("chip sans taux : « — » (au lieu de lever)", lambda: C.chip(None, "c") == '<span class="chip c">—</span>')
 chk("chip d'un taux infini : plafonné, « ∞ » au survol", lambda: "&gt;" in C.chip(C.pct(math.inf), "r") and "∞" in C.chip(C.pct(math.inf), "r"))
 
@@ -219,6 +227,15 @@ chk("fenetre_calcul(colonnes=) : les titres du module (quantitatif : Armature, M
     and "Vérification" not in fq, fq[:400])
 chk("fenetre_calcul : cinq titres exigés (une erreur claire sinon)", isinstance(leve(C.fenetre_calcul, "q", "", "", [], [], "", colonnes=("a", "b")), ValueError))
 chk("fenetre_calcul : une ligne sans taux porte « — »", lambda: '<span class="chip c">—</span>' in C.fenetre_calcul("q", "", "", [], [dict(li[0], taux=None)], ""))
+# (25/12/2026) une fenêtre sans hypothèse ni détail (une pièce refusée : rien n'est calculé) ne montre pas de vide : la feuille de l'établi cache la
+# bande et le titre vides — par ``:empty``, qui ne tient que si le moteur n'écrit RIEN dedans, pas même un blanc
+_etabli_css = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site", "web", "css", "etabli.css"), encoding="utf-8").read()
+chk("fenetre_calcul : sans hypothèse ni détail, la bande et le détail sont écrits VIDES (rien dedans), et la feuille de l'établi les cache "
+    "(.ck-hyp:empty ; le titre « Le détail du calcul » devant un détail vide)",
+    '<div class="ck-hyp"></div>' in fq and '<div class="ck-sub">Le détail du calcul</div><div class="ck-cols"></div>' in fq
+    and ".ck-hyp:empty { display: none; }" in _etabli_css and ".ck-sub:has(+ .ck-cols:empty) { display: none; }" in _etabli_css
+    and '<div class="ck-hyp"><span>h</span></div>' in C.fenetre_calcul("q", "", "", ["h"], li, "<div>d</div>")
+    and '<div class="ck-cols"><div>d</div></div>' in C.fenetre_calcul("q", "", "", ["h"], li, "<div>d</div>"), fq[:300])
 rows = [{"nom": "Ø12", "col": "40,1", "taux": 35, "niveau": "c", "cur": True, "opt": False}, {"nom": "Ø14", "col": "42,0", "taux": None, "niveau": "c", "cur": False, "opt": False}]
 sq = sur(lambda: C.selecteur("d-0", "T", "s", "", rows, 0, "kg/m³", etoile="", pastille=""))
 chk("selecteur(pastille=\"\") : le pied ne dit plus « · taux »", "<span>kg/m³</span></div></div>" in sq and "· taux" not in sq, sq[-220:])
@@ -262,7 +279,9 @@ chk("case(desactive=True) et zone_texte(desactive=True) : disabled",
 print("\n=== sorties par défaut (version précédente, au caractère près)")
 REFERENCES = [
     ('chip', (63, 'p'), '<span class="chip p">63\xa0%</span>'),
-    ('chip', (63.7, 'f', True), '<span class="chip xl f"><small>η</small>63,7\xa0%</span>'),
+    # (25/12/2026 — sortie CHANGÉE sur décision : le verdict est un mot, le taux à son survol — voir le contrôle « chip XL » plus haut)
+    ('chip', (63.7, 'f', True), '<span class="vd f" title="63,7\xa0%"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+                                 'stroke-linecap="round" stroke-linejoin="round" ><path d="M20 6 9 17l-5-5"/></svg></i>Conforme, attention</span>'),
     ('chip', (101, 'r'), '<span class="chip r">101\xa0%</span>'),
     ('ligne_res', ('Montant', 'RHS 60x40x3', 63, 'p'), '<div class="el"><div class="l1"><b>Montant</b><span class="prof"><span>RHS 60x40x3</span></span></div><div class="l2"><div class="bar"><b class="p" style="width:63%"></b></div><span class="pct p">63\xa0%</span></div></div>'),
     ('ligne_res', ('Montant', 'RHS <b>', 63.7, 'p', 'm', 'montant', True, 'plus léger'), '<div class="el gov" data-calcul="m" title="Voir le calcul"><div class="l1"><b>Montant</b><button class="prof" data-pk="montant" title="Choisir"><span class="leger" title="plus léger">{star}</span><span>RHS <b></span>{chevron-down}</button></div><div class="l2"><div class="bar"><b class="p" style="width:63.7%"></b></div><span class="pct p">63,7\xa0%</span></div></div>'),
@@ -587,7 +606,8 @@ def calcule(mod, action="calculer", **q):
 
 
 infini = faux_module()
-infini.resultat = lambda e: {"resultat": C.chip(C.pct(math.inf), "r", xl=True), "resume": {"taux": C.pct(math.inf), "niveau": "r"},
+# (25/12/2026 — le contrôle SUIT : le verdict XL n'écrit plus de taux ; le taux infini s'écrit sur une pastille simple, celle d'une ligne)
+infini.resultat = lambda e: {"resultat": C.chip(C.pct(math.inf), "r", xl=True) + C.chip(C.pct(math.inf), "r"), "resume": {"taux": C.pct(math.inf), "niveau": "r"},
                              "vues": [{"cle": "a", "x": [1.0, -math.inf, float("nan")]}]}
 brut = calcule(infini)
 lu = leve(strict, brut) or strict(brut)

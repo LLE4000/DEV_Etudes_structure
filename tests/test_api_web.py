@@ -52,12 +52,21 @@ chk("le niveau de couleur est le statut du moteur : « v », ce qui empêche de 
     r["resume"]["niveau"] == "v" and r["resume"]["statut"] == "À vérifier" and ref["a_verifier"]
     and req(module="garde_corps", action="modifier", etat=r["etat"], chemin=["charges", "poser_Q"], valeur="1")["resume"]["niveau"] == C.niveau(ref["taux_max"]))
 chk("l'élément gouvernant est celui du moteur", r["resume"]["gouvernant"].endswith(ref["gouvernant"]["libelle"]), r["resume"])
-lignes = re.findall(r'<div class="el[^"]*"[^>]*><div class="l1"><b>([^<]+)</b>.*?<span class="pct (\w)">([^<]+)</span>', r["resultat"], re.S)
+# (25/12/2026 — le harnais SUIT : la ligne est sur la grille du tableau, « el gcl » : nom, section, taux ; critère, comparaison, jauge)
+lignes = re.findall(r'<div class="el gcl[^"]*"[^>]*><b class="n">([^<]+)</b>.*?<span class="pct (\w)">([^<]+)</span>', r["resultat"], re.S)
 chk("une ligne de résultat par élément du moteur", len(lignes) == len(ref["elements"]), (len(lignes), len(ref["elements"])))
 chk("chaque ligne porte le taux et la couleur de son élément",
     all(t == f"{C.pc(C.pct(e['taux']))}{C.NBSP}%" and n == C.niveau(e["taux"]) for (_, n, t), e in zip(lignes, ref["elements"])), lignes[:2])
-chk("une seule ligne gouvernante (une vérification de l'établi compact : « el vc »)", r["resultat"].count('class="el vc gov"') == 1)
-chk("les vues du dessin sont celles du moteur", [v["cle"] for v in r["vues"]] == [k for k, _, _ in __import__("acier.garde_corps.schemas", fromlist=["x"]).vues(ref)])
+chk("une seule ligne gouvernante (la ligne du tableau qui porte le filet : « el gcl gov »)", r["resultat"].count('class="el gcl gov"') == 1)
+# (25/12/2026 — le harnais SUIT) l'écran a SES dessins, où l'on règle (api_web/garde_corps_dessin.py : élévation, charges, fixation) ; du
+# moteur, il garde la section — et le plan dès que le garde-corps tourne (droit, c'est un trait). La note PDF garde toutes celles du moteur.
+vues_moteur = [k for k, _, _ in __import__("acier.garde_corps.schemas", fromlist=["x"]).vues(ref)]
+e_l = G.nouvel_etat()
+G.modifier(e_l, ["geometrie", "forme"], "L")
+chk("les vues de l'écran : ses trois dessins (élévation, charges, fixation), puis du moteur la section — et le plan dès que le garde-corps tourne",
+    [v["cle"] for v in r["vues"]] == ["elevation", "coupe", "pied", "section"] and "section" in vues_moteur and "plan" in vues_moteur
+    and [v["cle"] for v in G.resultat(e_l)["vues"]] == ["elevation", "coupe", "pied", "plan", "section"]
+    and all(v["svg"].lstrip().startswith("<svg") for v in r["vues"]), ([v["cle"] for v in r["vues"]], [v["cle"] for v in G.resultat(e_l)["vues"]], vues_moteur))
 chk("une fenêtre de calcul pour chaque ligne qui en annonce une",
     all(f'id="ck-{c}"' in r["volets"] for c in re.findall(r'data-calcul="([^"]+)"', r["resultat"])))
 
@@ -151,38 +160,64 @@ chk("un module inconnu rend une erreur lisible", x["ok"] is False and "inconnu" 
 x = json.loads(R.traiter("pas du json"))
 chk("une requête illisible rend une erreur, pas une exception", x["ok"] is False)
 
-# 8. l'établi COMPACT (la mise en forme de la poutre, 11/11/2026) : la colonne de gauche, les blocs, les fenêtres, les vues
+# 8. l'écran REFAIT (25/12/2026 — « plus de gros pourcentage, pas trop de texte, tout aligné ») : la colonne de gauche, la tête et
+# son verdict en un mot, le tableau aligné, les fenêtres, les vues. (Le harnais SUIT : ces contrôles décrivaient l'établi compact
+# du 11/11/2026 — six rubriques, deux blocs à état, la comparaison et son cas de charge sur une ligne, l'en-tête technique des vues.)
 d, res_h = r["donnees"], r["resultat"]
-chk("à gauche : la colonne compacte — la ligne du garde-corps (son nom s'y modifie, à cet endroit seulement), six rubriques, la dernière "
-    "(« Hypothèses ») secondaire ; plus de bloc « Dans cette note », plus de phrase au-dessus du dessin",
-    'class="et-arbre et-arbre-c" data-gardecorps="0"' in d and d.count('data-chemin="nom"') == 1 and len(re.findall(r'<div class="sec( open)?" data-sec=', d)) == 6
-    and re.findall(r'data-sec="(\w+)"( data-secondaire="1")?', d) == [("gc", ""), ("tr", ""), ("rp", ""), ("ch", ""), ("fx", ""), ("me", ' data-secondaire="1"')]
+chk("à gauche : la colonne compacte — la ligne du garde-corps (son nom s'y modifie, à cet endroit seulement), cinq rubriques (Géométrie, "
+    "Profilés, Charges, Fixation, Hypothèses), la dernière secondaire ; plus de bloc « Dans cette note », plus de phrase au-dessus du dessin",
+    'class="et-arbre et-arbre-c" data-gardecorps="0"' in d and d.count('data-chemin="nom"') == 1 and len(re.findall(r'<div class="sec( open)?" data-sec=', d)) == 5
+    and re.findall(r'data-sec="(\w+)"( data-secondaire="1")?', d) == [("gc", ""), ("pf", ""), ("ch", ""), ("fx", ""), ("me", ' data-secondaire="1"')]
     and r["elements"] == "" and r["phrase"] == "", re.findall(r'data-sec="(\w+)"( data-secondaire="1")?', d))
-chk("à droite : la tête porte le nom, le type et la géométrie du moteur",
-    f'<div class="et-rp"><b>G1</b><span>{C.esc(ref["type_libelle"])} · {C.esc(ref["geometrie"]["phrase"])}</span></div>' in res_h)
-blocs_h = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]+)</span>(.*?)</section>', res_h, re.S)
+tete = re.search(r'<div class="et-rp mot redit"><div class="l"><b>([^<]*)</b><span class="vd (\w+)" title="([^"]*)">.*?</i>([^<]+)</span></div>'
+                 r'<span title="([^"]*)">([^<]*)</span></div>', res_h, re.S)
+chk("à droite : la tête porte le nom et le VERDICT en un mot (son taux au survol seulement — plus de pourcentage en grand), puis le type et la "
+    "géométrie en court (la phrase entière du moteur au survol)",
+    bool(tete) and tete.group(1) == "G1" and (tete.group(2), tete.group(4)) == ("v", "À vérifier")
+    and tete.group(3) == f"{C.pc(C.pct(ref['gouvernant']['taux']))}{C.NBSP}%" and tete.group(5) == C.esc(ref["geometrie"]["phrase"])
+    and tete.group(6).startswith(C.esc(ref["type_libelle"]) + " · ") and 'class="chip xl' not in res_h and "<small>η</small>" not in res_h,
+    tete and tete.groups())
+groupes_h = re.findall(r'<section class="gc-grp" data-theme="(\d)"><div class="gc-gh"><span>([^<]+)</span>(.*?)</section>', res_h, re.S)
 par_bloc = {0: [e for e in ref["elements"] if e["cle"] in ET.ROLES], 1: [e for e in ref["elements"] if e["cle"] not in ET.ROLES]}
-chk("deux blocs : « Profilés » (les pièces qui se choisissent) et « Fixation » ; chacun porte l'état et le taux de sa ligne la plus chargée, "
-    "et autant de lignes que le moteur a d'éléments",
-    # (second audit, 23/12/2026 — suit : « Conforme » → « À vérifier », la charge ponctuelle en tête n'est pas prise)
-    [(b[1], b[2]) for b in blocs_h] == [("0", "Profilés"), ("1", "Fixation")]
-    and all(b[0] == "warn" and C.niveau(max(e["taux"] for e in par_bloc[int(b[1])])) != "r"
-            and b[3] == f"À vérifier · {C.pc(C.pct(max(e['taux'] for e in par_bloc[int(b[1])])))}{C.NBSP}%"
-            and b[4].count('class="el vc') == len(par_bloc[int(b[1])]) for b in blocs_h), [(b[0], b[1], b[2], b[3]) for b in blocs_h])
-cmps = re.findall(r'<span class="cmp">(.*?)</span><div class="bar"', res_h)
+lignes_h = re.findall(r'<div class="el gcl( gov)?[^"]*"[^>]*><b class="n">([^<]*)</b><span class="s">([^<]*)</span><span class="pct (\w)"[^>]*>([^<]*)</span>'
+                      r'<span class="k">([^<]*)</span><span class="c">(.*?)</span><div class="bar"', res_h)
+gouv = [l for l in lignes_h if l[0]]
+chk("UN tableau, deux groupes : « Profilés » (les pièces qui se choisissent) et « Fixation », autant de lignes que le moteur a d'éléments ; le "
+    "verdict n'y est pas redit (il est dit une fois, en tête) ; UNE ligne porte le filet de ce qui gouverne, au taux du moteur",
+    # (second audit, 23/12/2026 : la charge ponctuelle en tête n'est pas prise — « À vérifier », jamais « Conforme » : c'est la tête qui le dit)
+    [(b[0], b[1]) for b in groupes_h] == [("0", "Profilés"), ("1", "Fixation")]
+    and all(b[2].count('class="el gcl') == len(par_bloc[int(b[0])]) for b in groupes_h)
+    and not any(m in b[2] for b in groupes_h for m in ("À vérifier", "Conforme")) and len(gouv) == 1
+    and gouv[0][4] == f"{C.pc(C.pct(ref['gouvernant']['taux']))}{C.NBSP}%" and gouv[0][4] == tete.group(3), [(b[0], b[1]) for b in groupes_h] + gouv)
 dm = ref["elements"][0]["detail"]
-chk("chaque vérification dit ce qu'elle compare, en clair : pour le montant, sa flèche face à sa limite (les nombres du moteur) et son cas de charge",
-    len(cmps) == len(ref["elements"]) and cmps[0] == f"Flèche {C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm · cas 1" and cmps[1].startswith("σ<sub>éq</sub> ")
-    and all(" ≤ " in c for c in cmps),
-    cmps[:2])
+chk("chaque ligne est sur la même grille — nom, section, taux ; critère, comparaison, jauge — et dit ce qu'elle compare, en clair : pour le "
+    "montant, « Flèche », sa valeur face à sa limite (les nombres du moteur)",
+    len(lignes_h) == len(ref["elements"]) and lignes_h[0][5:] == ("Flèche", f"{C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm")
+    and lignes_h[1][5] == "Contrainte" and all(" ≤ " in l[6] for l in lignes_h) and all(l[1] and l[2] and l[4].endswith("%") and l[5] for l in lignes_h),
+    lignes_h[:2])
 fen = re.findall(r'id="ck-(s\d)".*?<tbody>(.*?)</tbody>', r["volets"], re.S)
-chk("« tout le calcul » d'un bloc a sa fenêtre (s0, s1) : toutes les vérifications du bloc, une seule gouvernante en tête",
+chk("« tout le calcul » d'un groupe a sa fenêtre (s0, s1) : toutes les vérifications du groupe, une seule gouvernante en tête",
     [f[0] for f in fen] == ["s0", "s1"] and all(f[1].count("<tr") >= len(par_bloc[i]) and f[1].count('class="gov"') == 1
-                                                 and f[1].index('class="gov"') < f[1].index("</tr>") for i, f in enumerate(fen)),
+                                                 and f[1].index('class="gov"') < f[1].index("</tr>") for i, f in enumerate(fen))
+    and all(f'data-calcul="s{i}"' in res_h for i in (0, 1)),
     [(f[0], f[1].count("<tr")) for f in fen])
-chk("chaque vue du dessin porte son en-tête technique : le type, l'acier, la méthode ; la géométrie ; les charges",
-    all(v["entete"].startswith('<div class="et-ent">') and C.esc(ref["type_libelle"]) in v["entete"] and C.esc(ref["geometrie"]["phrase"]) in v["entete"]
-        and "qh = 0,5 kN/m" in v["entete"] and v["titre"].upper() in v["entete"] for v in r["vues"]), r["vues"][0]["entete"][:300])
+# le dessin vit sur la FEUILLE, qui est du papier : blanche dans les deux thèmes. Il y garde donc les couleurs CLAIRES de la charte — huit copies
+# NOMMÉES dans la feuille du module (une variable CSS ne sait pas lire « la valeur du thème clair » d'une autre), que ce contrôle LIE à leur source.
+_css = lambda *f: re.sub(r"/\*.*?\*/", "", open(os.path.join(RACINE, "site", "web", "css", *f), encoding="utf-8").read(), flags=re.S)  # noqa: E731
+_claires = dict(re.findall(r"(--[\w-]+):\s*([^;]+);", re.search(r":root\s*\{(.*?)\}", _css("charte.css"), re.S).group(1)))
+_dessin = re.search(r"\.sheet \.draw > svg\.gcd \{([^}]*)\}", _css("modules", "garde_corps.css")).group(1)
+_copies = dict(re.findall(r"(--(?!gcd-)[\w-]+):\s*([^;]+);", _dessin))
+chk("le dessin garde sur sa feuille blanche les couleurs CLAIRES de la charte, dans les deux thèmes : ses huit copies sont celles de css/charte.css (:root), "
+    "et la feuille du module ne porte aucune règle de thème sombre",
+    sorted(_copies) == ["--accent", "--accent-line", "--accent-soft", "--ink-2", "--ink-3", "--ink-4", "--nok", "--on-accent"]
+    and all(_claires.get(k, "").strip().lower() == v.strip().lower() for k, v in _copies.items()) and 'data-theme="dark"' not in _css("modules", "garde_corps.css"),
+    {k: (v, _claires.get(k)) for k, v in _copies.items() if _claires.get(k, "").strip().lower() != v.strip().lower()})
+chk("chaque vue d'écran porte son NOM en tête, et rien d'autre : ni le type, ni l'acier, ni les charges n'y sont redits (ils se lisent à gauche "
+    "et sur le dessin — une information, un endroit) ; l'élévation seule dit le geste (« touchez une cote ou une pièce »)",
+    [v["cle"] for v in r["vues"]] == ["elevation", "coupe", "pied", "section"]
+    and all(v["entete"].startswith(f'<div class="l1"><b>{v["titre"].upper()}</b>') and C.esc(ref["type_libelle"]) not in v["entete"]
+            and "kN" not in v["entete"] and ref["acier"]["nuance"] not in v["entete"] for v in r["vues"])
+    and G.GESTE in r["vues"][0]["entete"] and not any(G.GESTE in v["entete"] for v in r["vues"][1:]), [v["entete"] for v in r["vues"]])
 e = G.nouvel_etat()
 G.modifier(e, ["fixation", "type"], "scellee")
 rs = req(module="garde_corps", action="calculer", etat=e)
@@ -232,6 +267,96 @@ def ctl_hypotheses_gc() -> bool:
 chk("S6 · écran : σ_adm « (valeur la plus faible ; chaque élément à la sienne) » quand les pièces n'ont pas la même f_y", ctl_hypotheses_gc())
 with mutant(ET, "texte_limite_commune", lambda ac: ""):
     chk("mutation « limite commune sans le dire » : le contrôle de l'écran rougit", not ctl_hypotheses_gc())
+
+# ---- (25/12/2026) le MOT du verdict de l'élément ouvert et celui de la NOTE : au téléphone, la barre du haut dit celui de
+# la note, toujours à l'écran ; la tête ne le répète pas quand c'est le même (« redit ») ; s'il DIFFÈRE, il reste écrit —
+# c'est le seul endroit où il se lit. (Avant : caché à chaque fois — G1 « Conforme », ouvert, sous une barre « À vérifier ».)
+from api_web import etabli_compact as EC  # noqa: E402
+
+
+def ctl_mot_redit():
+    """Deux garde-corps : G1 « Conforme » (la charge en tête posée), G2 neuf, « À vérifier ». Pour chacun, ouvert : (son nom,
+    la classe de son mot, « redit », le niveau de la note)."""
+    e2 = G.nouvel_etat()
+    G.modifier(e2, ["charges", "poser_Q"], "1")
+    G.gerer_elements(e2, "ajouter")
+    vus = {}
+    for i in (0, 1):
+        G.gerer_elements(e2, "activer", i)
+        r2 = G.resultat(e2)
+        m = re.search(r'<div class="et-rp mot( redit)?"><div class="l"><b>([^<]*)</b><span class="vd (\w+)"', r2["resultat"])
+        vus[i] = m and (m.group(2), m.group(3), bool(m.group(1)), r2["resume"]["niveau"])
+    return vus
+
+
+FEUILLE = re.sub(r"/\*.*?\*/", "", open(os.path.join(RACINE, "site", "web", "css", "etabli.css"), encoding="utf-8").read(), flags=re.S)
+vus = ctl_mot_redit()
+chk("deux garde-corps aux verdicts différents : la note est « À vérifier » ; G2 ouvert (le même mot) : « redit » — G1 ouvert, « Conforme » : son mot "
+    "reste écrit ; la feuille commune ne cache au téléphone QUE le mot redit",
+    vus == {0: ("G1", "p", False, "v"), 1: ("G2", "v", True, "v")} and FEUILLE.count(".et-rp.mot.redit .vd { display: none; }") == 1
+    and not re.search(r"\.et-rp\.mot \.vd \{[^}]*display: none", FEUILLE), vus)
+_tete = EC.tete_resultats
+with mutant(EC, "tete_resultats", lambda nom, dims, verdict="", survol="", redit=False: _tete(nom, dims, verdict, survol, True)):
+    chk("mutation « le mot toujours caché au téléphone » : le contrôle rougit", ctl_mot_redit() != vus)
+
+# ---- (25/12/2026, charte E27) les HYPOTHÈSES et les limites au pied du résultat : REPLIÉES sous UNE ligne (commun.hypotheses).
+# Le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications à certains endroits ». MESURÉ avant, sur la
+# note neuve, en caractères d'aide écrits sous les blocs : bois 1 521, cornière 1 421, maturité 1 210, taux d'armature 373 ; le
+# sol, quatre paragraphes. Après : rien (le bois, la cornière, le taux, le sol), une phrase (la maturité : « Estimation », qui
+# change l'usage du résultat et reste donc lue, charte E21).
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+REPLIENT = ("bois", "corniere", "age", "taux", "sol")
+HORS_MAX = {"age": 240}        # « Estimation… » : la seule aide restée lue sous les blocs, en caractères
+
+
+def ctl_repli():
+    """Pour chaque module qui replie ses hypothèses, sur sa note neuve : (le titre, le nombre écrit, le nombre de lignes du
+    volet, REPLIÉ — aucun attribut « open » —, il finit le corps du résultat, les caractères d'aide restés hors du volet)."""
+    vus = {}
+    for cle in REPLIENT:
+        res = req(module=cle, action="nouveau")["resultat"]
+        volets = list(REPLI.finditer(res))
+        if len(volets) != 1:
+            vus[cle] = f"{len(volets)} volet(s)"
+            continue
+        m = volets[0]
+        hors = sum(len(re.sub(r"<[^>]+>", "", x)) for x in AIDE.findall(REPLI.sub("", res)))
+        vus[cle] = (m.group(1), int(m.group(2)), len(AIDE.findall(m.group(3))), "<details open" not in res and " open" not in m.group(0).split(">", 1)[0],
+                    res[m.end():].startswith("</div>"), hors)
+    return vus
+
+
+def repli_tenu(vus):
+    return all(isinstance(v, tuple) and v[0] == "Hypothèses et limites" and v[1] == v[2] >= 1 and v[3] and v[4] and v[5] <= HORS_MAX.get(k, 0)
+               for k, v in vus.items()) and set(vus) == set(REPLIENT)
+
+
+vus_r = ctl_repli()
+chk("hypothèses et limites : REPLIÉES sous une ligne au pied du résultat (le bois, la cornière, la maturité, le taux d'armature, le sol) — "
+    "le volet compte ses lignes, est replié, finit le corps ; hors de lui, aucune aide (la maturité : la seule phrase « Estimation »)",
+    repli_tenu(vus_r), vus_r)
+chk("commun.hypotheses : sans ligne, rien ; une ligne vide ne compte pas ; le titre se choisit ; un <details> natif, sans « open »",
+    C.hypotheses([]) == "" and C.hypotheses(["", None]) == ""
+    and [(m.group(1), m.group(2), AIDE.findall(m.group(3))) for m in REPLI.finditer(C.hypotheses(["a", "", "<b>b</b>"], "Méthode"))] == [("Méthode", "2", ["a", "<b>b</b>"])]
+    and C.hypotheses(["a"]).startswith('<details class="et-volet hyps" data-volet="hypotheses"><summary>'), C.hypotheses(["a", "", "b"], "Méthode"))
+_hyp = C.hypotheses
+with mutant(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.aide(x) for x in lignes if x)):
+    chk("mutation « les hypothèses écrites sous les blocs, sans repli » : le contrôle rougit", not repli_tenu(ctl_repli()))
+with mutant(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": _hyp(lignes, titre).replace("<details class", "<details open class")):
+    chk("mutation « le volet ouvert d'office » : le contrôle rougit", not repli_tenu(ctl_repli()))
+# la feuille et la coquille : la ligne du volet fait 36 px à la souris et 44 px au doigt (la règle au doigt écrite APRÈS l'autre :
+# à spécificité égale, la dernière gagne) ; js/etabli.js garde l'état d'un volet du RÉSULTAT comme celui d'un volet des données
+ETABLI_JS = open(os.path.join(RACINE, "site", "web", "js", "etabli.js"), encoding="utf-8").read()
+r36, r44 = ".et-volet.hyps > summary { min-height: 36px;", "@media (max-width: 1199px) { .et-volet.hyps > summary { min-height: 44px; } }"
+chk("la feuille commune : la ligne du volet à 36 px, 44 px au doigt (tablette, téléphone), sans cadre, le nombre écrit même ouvert ; la coquille "
+    "repose l'état des volets dans le résultat à chaque calcul et l'y écoute",
+    FEUILLE.count(r36) == 1 and FEUILLE.count(r44) == 1 and FEUILLE.index(r36) < FEUILLE.index(r44)
+    and ".et-volet.hyps[open] > summary .r { visibility: visible; }" in FEUILLE and ".et-volet.hyps { border: 0;" in FEUILLE
+    and ETABLI_JS.count('poserVolets($("#resultat"));') == 1
+    and ETABLI_JS.count('["#donnees", "#resultat"].forEach((z) => $(z).addEventListener("toggle", garderVolet, { capture: true, signal }));') == 1,
+    (FEUILLE.count(r36), FEUILLE.count(r44)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

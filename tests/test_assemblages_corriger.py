@@ -207,10 +207,12 @@ RX_SOL = re.compile(r'<button type="button" class="btn sm primary" data-agir dat
 for cle in list(SIX) + ["platine_beton"]:
     r = A.resultat(etat_de(cle))
     res = r["resultat"]
-    chk(f"{cle}, vérifié : ni gros taux en tête (« chip xl », « verdict »), ni bloc « À corriger » ; le bloc « Vérifications » "
-        "dit l'état et le taux" + (" ; le bloc « Prédimensionnement » suit" if cle in SIX else ""),
-        "chip xl" not in res and 'class="verdict"' not in res and "asm-corr" not in res and AC.TITRE not in texte(res)
-        and re.search(r'<span class="n">Vérifications</span><span class="e">[^<]*\d+\xa0%</span>', res) is not None
+    # (25/12/2026, lot 3 — la suite SUIT : le mot du verdict est dans la tête, son taux au survol ; la bande du bloc ne les redit pas)
+    chk(f"{cle}, vérifié : ni gros taux en tête (« chip xl », « verdict »), ni bloc « À corriger » ; la tête dit le MOT (le taux au survol), "
+        "le bloc « Vérifications » ne le redit pas" + (" ; le bloc « Prédimensionnement » suit" if cle in SIX else ""),
+        "chip xl" not in res and 'class="verdict' not in res and "asm-corr" not in res and AC.TITRE not in texte(res)
+        and '<span class="n">Vérifications</span><span class="e"></span>' in res
+        and re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd \w" title="\d+\xa0%"><i>', res) is not None
         and (('<span class="n">Prédimensionnement</span>' in res) == (cle in SIX)), texte(res)[:200])
 
 
@@ -231,7 +233,7 @@ def fautes_ecran(cle, modifs, module=AC):
         if "asm-corr" in res:
             f.append("le bloc « À corriger » sous un assemblage vérifié")
         return f, res
-    if "chip xl" in res or 'class="verdict"' in res:
+    if "chip xl" in res or 'class="verdict' in res:
         f.append("un gros taux en tête")
     if not ("asm-corr" in res and res.index("asm-corr") < res.index(">Vérifications<")):
         f.append("le bloc « À corriger » n'ouvre pas le résultat")

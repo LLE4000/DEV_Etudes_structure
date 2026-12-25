@@ -69,9 +69,17 @@ MEMO = ("<b>Winkler</b> : q = k·w, donc k = q / w ; q en kPa, w en m, k en kN/m
         "concentrée, les moments de flexion de la dalle ; un k élevé concentre les pressions sous les charges. D'où l'encadrement "
         "systématique, à passer dans les deux bornes.<br>"
         "<b>Rocher</b> : le CPT est en refus de pointe — caractériser par RQD/pressiomètre, jamais par une corrélation sur qc.")
-PIED = ("Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 "
-        "selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le "
-        "dimensionnement final.")
+# (25/12/2026, charte E27) l'avertissement de pré-dimensionnement, en TROIS phrases nommées : à l'écran, ce qu'il est et à
+# quoi se référer restent lus ; le pourquoi (les corrélations) se replie sous « Hypothèses et limites ». ``PIED`` — la phrase
+# entière, celle de la page de résultats que reprend le Générateur SAF — en reste la somme : une seule source.
+PIED_QUOI = "Valeurs de pré-dimensionnement."
+PIED_POURQUOI = ("Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où "
+                 "l'encadrement systématique.")
+PIED_RENVOI = "Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."
+PIED = f"{PIED_QUOI} {PIED_POURQUOI} {PIED_RENVOI}"
+VALEUR_UNIQUE = ("Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un "
+                 "module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour "
+                 "mesurer la sensibilité de la dalle.")
 LEGENDE_DIFFUSION = ("À gauche le profil, à droite les contraintes. L'aire rouge est ce qui comprime réellement le sol : elle décroît "
                      "avec la profondeur au lieu de rester égale à q. Le calcul s'arrête où la courbe rouge croise la courbe verte — "
                      "c'est la profondeur d'influence, elle n'est pas imposée.")
@@ -1889,8 +1897,7 @@ def _fenetre_zonage(f: Dict, res: Dict) -> str:
     table = _vtab([("Zone", False), ("Sondages [MN/m³]", False), ("k [MN/m³]", True)], lignes)
     detail = _groupe("Zonage", [_fx(["k_zone", "[min des k bas ; max des k haut] sur les sondages calculés"], "par position")])
     detail += _groupe("Pourquoi zoner", [_fx(["centre", "tasse plus que les bords"], "k plus faible au centre")])
-    pied = ('<div class="sol-note">Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre '
-            "artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.</div>")
+    pied = f'<div class="sol-note">{WINKLER_RIVE}</div>'
     hyps = [f"Semelle <b>{C.nb(p['B'])} × {C.nb(p['L'])} m</b> · q = {C.nb(p['q'])} kPa", f"{len(_k_lus(res, res['position']))} sondage(s) calculé(s)"]
     return _fenetre("s1", f"{C.esc(f.get('nom') or 'Fondation')} · zonage de la dalle", "sans module itératif sol-structure, la façon "
                     "d'approcher la raideur variable", hyps, table, detail, pied)
@@ -1970,8 +1977,9 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     pos = f["position"]
     lab = ST.POSITIONS[pos]
     # deux familles de messages : les GRAVES (``_graves`` : ce qui met k en doute) se lisent sous le verdict, avant les lignes,
-    # sans défiler ; les autres viennent après les lignes
-    msgs = []
+    # sans défiler ; les autres viennent après les lignes. Ce qui EXPLIQUE sans rien demander (``replis`` : pourquoi une valeur
+    # unique, pourquoi zoner) se replie au pied, sous « Hypothèses et limites » (commun.hypotheses, charte E27).
+    msgs, replis = [], []
     if p["echange"]:
         msgs.append(C.message("B est le petit côté par convention : B et L ont été échangés."))
     rs = res["resultats"]
@@ -1989,9 +1997,7 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     elif env:
         verdict = _verdict(_k(env["k_min"]), f"{C.esc(env['libelle'])} · {C.esc(lab.lower())}",
                            f"k = {_k(env['k_min'])} MN/m³ = {_kn(env['k_min'])} kN/m³ · valeur unique, à encoder dans SCIA (C1z)")
-        msgs.append(C.message("Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à "
-                              "reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la "
-                              "main pour mesurer la sensibilité de la dalle."))
+        replis.append(VALEUR_UNIQUE)
     else:
         conv = rs[0]["convergence"]
         verdict = _verdict("—", "Calcul impossible", f"k nul : {_conv(conv)}", "c", "")
@@ -2017,9 +2023,12 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     blocs = BLOC(0, "À encoder dans SCIA", "inc", lab, "k = q<sub>net</sub> / w · paramètre de sol C1z", rows, theme=True)
     rows_z = "".join(_ligne(z["libelle"], *_k_zone(z), "s1", gov=z["position"] == pos) for z in res["zonage"])
     blocs += BLOC(1, "Zonage de la dalle", "inc", f"{len(res['zonage'])} zones",
-                    "par position : le plus petit k bas et le plus grand k haut des sondages", rows_z, C.message(WINKLER_RIVE), theme=True)
+                    "par position : le plus petit k bas et le plus grand k haut des sondages", rows_z, theme=True)
+    # (pourquoi zoner : replié — la fenêtre de calcul du zonage le dit aussi, à son pied)
+    replis.append(WINKLER_RIVE)
     volets = "".join(_fenetre_sondage(f, r, p, idents[r["index"]]) for r in rs) + _fenetre_zonage(f, res)
-    return {"html": verdict + graves + f'<div class="et-blocs">{blocs}</div>' + lecture + "".join(msgs), "volets": volets, "niveau": c["niveau"]}
+    return {"html": verdict + graves + f'<div class="et-blocs">{blocs}</div>' + lecture + "".join(msgs), "volets": volets, "niveau": c["niveau"],
+            "replis": replis}
 
 
 def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
@@ -2315,9 +2324,11 @@ def resultat(etat: Dict) -> Dict:
     f = _f(etat)
     calculs = [calculer(g) for g in etat["fondations"]]
     c = calculs[etat["actif"]]
+    replis = []
     if f["mode"] in ("cpt", "profil"):
         r = _resultat_profil(f, c)
         html, volets, vues = r["html"], r["volets"], _vues_profil(f, c)
+        replis = r.get("replis", [])
         phrase = _phrase(f, c["res"]["parametres"])
     else:
         fn = {"rapide": _resultat_rapide, "theories": _resultat_theories, "abaque": _resultat_abaque, "plat": _resultat_plat}[f["mode"]]
@@ -2326,11 +2337,14 @@ def resultat(etat: Dict) -> Dict:
         v["entete"] = _entete(f, c, v, phrase)
     tete = E.tete_resultats(C.esc(f.get("nom") or "Fondation"), f"{C.esc(COURTS[f['mode']])} · {phrase}")
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; l'avertissement de pré-dimensionnement reste le
-    #  dernier message du résultat, une seule fois)
+    #  dernier message du résultat, une seule fois. 25/12/2026, charte E27 : ce qu'il est et à quoi se référer restent lus ;
+    #  son pourquoi et les explications du calcul se replient dessous, sous UNE ligne — commun.hypotheses)
     pied = ""
+    avis = C.message(f"<b>{PIED_QUOI}</b> {PIED_RENVOI}")
     # le statut de la NOTE (dès deux fondations) : le moins bon de ses éléments ; seule, le résultat le dit déjà
     statut = C.statut(C.pire_niveau(x["niveau"] for x in calculs)) if len(calculs) > 1 else ""
-    return {"resultat": f'<div class="pbody">{tete}{html}{C.message(PIED)}</div>{pied}', "volets": volets, "vues": vues, "phrase": "",
+    return {"resultat": f'<div class="pbody">{tete}{html}{avis}{C.hypotheses(replis + [PIED_POURQUOI])}</div>{pied}', "volets": volets,
+            "vues": vues, "phrase": "",
             "statut_html": statut, "resume": resume_note(etat, calculs), "donnees": arbre(etat, c, calculs),
             "elements": elements(etat, calculs)}
 

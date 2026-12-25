@@ -138,10 +138,13 @@ r = MO.verifier(e["fondations"][0])
 regard = FG._a_regarder(r)
 verdict = FG.resultat(copy.deepcopy(e))["resultat"]
 conclusion = NF.Note(NF.Calcul(e["fondations"][0]), {}).texte_conclusion()
+# (25/12/2026 — la suite SUIT l'écran refait : ce qui reste à regarder n'est plus un paragraphe « À regarder : … » dans le verdict, mais UNE
+#  ligne par point sous lui — ici le contrôle non respecté, en entier ; elle ouvre la fenêtre « contrôles de géométrie »)
 chk("FGE-02 · GWW élargi, entraxe 150 < 3 × 53 = 159 : statut « ok » ; avant, « À regarder » vide à l'écran et au contrôle "
     "avant export ; après, « contrôle de géométrie non respecté : entredistance des pieux ≥ 3 × Ø du pieu » dans les deux",
     r["statut"] == "ok" and "contrôle de géométrie non respecté : entredistance des pieux ≥ 3 × Ø du pieu" in regard
-    and "À regarder" in verdict and "entredistance des pieux" in verdict
+    and re.search(r'<div class="et-avis" data-calcul="s\d+" title="Voir le calcul"><i>.*?</i><span>Contrôle de géométrie non respecté : entredistance des pieux '
+                  r'≥ 3 × Ø du pieu</span></div>', verdict, re.S) is not None
     and "Contrôle de géométrie non respecté : entredistance des pieux ≥ 3 × Ø du pieu" in XP.controle(r)["a_regarder"]
     and any("entredistance des pieux" in x for x in O.controle(r)["a_regarder"]), (regard, XP.controle(r)["a_regarder"]))
 chk("FGE-02 · la conclusion de la note dit le même contrôle UNE fois (avant : dans une phrase à part ; après : dans « À "
@@ -243,7 +246,8 @@ verdict = FG.resultat(copy.deepcopy(e))["resultat"]
 pdf = texte_pdf(NF.pdf(copy.deepcopy(e), {}))
 chk("FG-02 · GWW contre une paroi de pieux sécants (RB max 1 101,4 kN) : avant, nulle part dans « ce qui n'est pas couvert » "
     "ni dans « À regarder » ; après, à l'écran (À regarder), au contrôle avant export et dans la note (ne couvre pas, conclusion)",
-    r["non_verifies"] == [phrase] and phrase in FG._a_regarder(r) and phrase in verdict
+    # (25/12/2026 — la suite SUIT : à l'écran, la phrase est UNE ligne sous le verdict, sa première lettre en capitale)
+    r["non_verifies"] == [phrase] and phrase in FG._a_regarder(r) and f'<span>{phrase[:1].upper() + phrase[1:]}</span></div>' in verdict
     and phrase[:1].upper() + phrase[1:] in XP.controle(r)["a_regarder"]
     and plat("la paroi de pieux sécants du côté b (elle reçoit RB max = 1101,4 kN par poutre support)") in pdf
     and plat(phrase) in pdf, (r["non_verifies"], FG._a_regarder(r)))
@@ -349,13 +353,17 @@ print("\n=== FGE-07 · un verdict rouge nomme la vérification PAS OK ; le pieu 
 e = note(("pieux/capacite", "66"))
 r = MO.verifier(e["fondations"][0])
 h = FG.resultat(copy.deepcopy(e))["resultat"]
-v = re.search(r'<div class="verdict" data-calcul="([^"]*)".*?<div class="gov"><b>(.*?)</b>(.*?)</div></div>', h, re.S)
+# (25/12/2026 — la suite SUIT l'écran refait : le MOT « Non conforme » est dans la tête ; sa raison, le pieu « PAS OK », se lit en rouge sous
+#  lui (une ligne qui ouvre son calcul) ; la ligne de ce qui gouverne — ``verdict gv`` — nomme le pieu, et son taux écrit est le SIEN)
+v = re.search(r'<div class="verdict gv" data-calcul="([^"]*)".*?<div class="gov"><b>(.*?)</b>(.*?)</div><span class="pct (\w)">([^<]*)</span></div>', h, re.S)
 pieu = next(x for x in r["verifications"] if x["cle"] == "pieux")
 chk("FGE-07 · GWW, capacité 66 T (« Non conforme ») : avant, le verdict nomme « poutre support · armatures inf. … état du "
     "classeur : OK » ; après, « Pieux · pieu le plus chargé … état du classeur : PAS OK », le taux le plus fort dit à côté",
     r["statut"] == "nok" and v and v.group(1) == "pieux" and v.group(2) == "Pieux · pieu le plus chargé"
-    and "état du classeur : PAS OK" in v.group(3) and "taux le plus fort : poutre support · armatures inf." in v.group(3),
-    v and v.groups())
+    and "état du classeur : PAS OK" in v.group(3) and "taux le plus fort : poutre support · armatures inf." in v.group(3)
+    and (v.group(4), v.group(5)) == ("r", "97\u00a0%") and re.search(r'<span class="vd r"[^>]*><i>.*?</i>Non conforme</span>', h, re.S) is not None
+    and re.search(r'<div class="et-avis grave" data-calcul="pieux" title="Voir le calcul"><i>.*?</i><span>Pieu le plus chargé \(pieux\) : PAS OK</span></div>', h, re.S)
+    is not None, v and v.groups())
 chk("FGE-07 · la ligne du pieu : avant « sollicitation 63,8 ≤ capacité 66,0 T · PAS OK » ; après « sollicitation 63,8 × 1,05 = "
     "67,0 ≥ capacité 66,0 T » (la majoration du classeur, G241)",
     FG._comparaison(pieu, etat=False).replace(" ", " ") == "sollicitation 63,8 × 1,05 = 67,0 ≥ capacité 66,0 T",

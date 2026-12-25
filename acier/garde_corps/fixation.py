@@ -676,7 +676,9 @@ def texte_platine(fx: Dict) -> str:
 def texte_soudure(soud: Dict) -> str:
     jon = soud.get("jonction", "angle")
     tr = soud.get("troncons") or {}
-    disc = f", par {int(tr.get('n'))} tronçons de {AF.saisie(float(tr.get('l')))} mm" if int(tr.get("n") or 0) >= 1 else ""
+    n_tr = int(tr.get("n") or 0)
+    # (25/12/2026) « par 1 tronçon », « par 2 tronçons » : l'écran et la note écrivaient « par 1 tronçons »
+    disc = f", par {n_tr} tronçon{'s' if n_tr > 1 else ''} de {AF.saisie(float(tr.get('l')))} mm" if n_tr >= 1 else ""
     if jon == "pleine":
         return "pleine pénétration (la soudure vaut la pièce)"
     if jon == "partielle":

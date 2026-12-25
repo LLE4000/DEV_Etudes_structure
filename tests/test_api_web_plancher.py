@@ -90,8 +90,10 @@ for sorte in ("hourdis", "dalle"):
     t = res["taux_max"]
     # (24/12/2026, le contrôle SUIT : dans l'exemple hourdis, H2, H3 et H7 ont une ligne « zone fissurée » ; sa couleur est « v », à vérifier)
     niv = "v" if res["a_verifier"] else C.niveau(t)
-    chk(f"{sorte} : le verdict porte le taux du moteur ({C.pc(C.pct(t))} %) et sa couleur",
-        f'<span class="chip xl {niv}"><small>η</small>{C.pc(C.pct(t))}{C.NBSP}%</span>' in r["resultat"]
+    # (25/12/2026 — le contrôle SUIT : le verdict est un MOT à la couleur de l'état ; le taux du moteur est dans son infobulle, plus en grand)
+    chk(f"{sorte} : le verdict porte l'état du moteur en un mot, à sa couleur, et son taux ({C.pc(C.pct(t))} %) au survol",
+        re.search(rf'<span class="vd {niv}" title="{C.pc(C.pct(t))}{C.NBSP}%"><i>.*?</i>{C.STATUTS[niv][1]}</span>', r["resultat"], re.S) is not None
+        and 'class="chip xl' not in r["resultat"]
         and [(v["famille"], v["objet"]) for v in res["a_verifier"]] == ([("zone_fissuree", x) for x in ("H2", "H3", "H7")] if sorte == "hourdis" else []),
         res["a_verifier"])
     # (établi compact, 12/11/2026 : le taux est sur la première ligne ; sans taux, l'état se dit en mots — « et-mot »)
@@ -667,16 +669,20 @@ chk("compact : le nom du cas ne se saisit plus dans la rubrique « Plancher » ;
     "survol de ⓘ", 'data-chemin="nom"' not in d.split('data-sec="pl"')[1].split('data-sec="ho"')[0]
     and 'title="Le catalogue d&#x27;un fabricant (Ergon 2018' in d and 'title="Rd : valeurs de CALCUL du catalogue' in d
     and 'title="Figure C.1 de l&#x27;EN 1168' in d and '<div class="grp">Identification de la note PDF<span class="aide" title="' in d, "")
-chk("compact : la tête du résultat — le nom du cas, puis le plancher ; plus de phrase sous le titre de la page",
-    f'<div class="et-rp"><b>C1 levage en rive</b><span>{C.esc(OP.resume_plancher(cas(e)))}</span></div>' in h and r["phrase"] == "", h[:300])
+# (25/12/2026 — la suite SUIT : la tête porte aussi le MOT du verdict du cas ouvert, à droite de son nom)
+chk("compact : la tête du résultat — le nom du cas et le MOT de son verdict, puis le plancher ; plus de phrase sous le titre de la page",
+    re.search(r'<div class="et-rp mot redit"><div class="l"><b>C1 levage en rive</b><span class="vd (\w)" title="[^"]*"><i>.*?</i>([^<]+)</span></div>'
+              rf'<span>{re.escape(C.esc(OP.resume_plancher(cas(e))))}</span></div>', h, re.S) is not None and r["phrase"] == "", h[:300])
 B = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]+)</span>.*?'
                r'class="et-tout" data-calcul="([\w-]+)"', h, re.S)
-chk("compact : trois blocs — « Vérifications », « Appuis de E1 », « Étançons » —, chacun son état et son taux ; « tout le calcul » ouvre une "
-    "fenêtre qui existe (celle de la vérification gouvernante, celle de l'élément du premier appui)",
+chk("compact : trois blocs — « Vérifications », « Appuis de E1 », « Étançons » —, chacun son MOT, jamais son taux (il se lit sur ses lignes) ; "
+    "« tout le calcul » ouvre une fenêtre qui existe (celle de la vérification gouvernante, celle de l'élément du premier appui)",
     [(b[1], b[2]) for b in B] == [("0", "Vérifications"), ("1", "Appuis de E1"), ("2", "Étançons")]
     # (24/12/2026, le contrôle SUIT : « Conforme, attention · 96 % » → « À vérifier · 96 % », la zone fissurée de H2, H3 et H7)
-    and B[0][3] == f"À vérifier · {C.pc(C.pct(res['taux_max']))}{C.NBSP}%" and B[0][0] == "warn" and B[2][0] == "ok"
+    # (25/12/2026, lot 3 — le contrôle SUIT : « À vérifier · 96 % » → « À vérifier » ; le taux est sur la ligne qui gouverne, juste dessous)
+    and [b[3] for b in B] == ["À vérifier", "À vérifier", "Conforme"] and B[0][0] == "warn" and B[2][0] == "ok"
     and all(f'id="ck-{b[4]}"' in r["volets"] for b in B), B)
+
 chk("compact : le bloc des vérifications dit la règle (ELU et ses coefficients) ; celui d'un engin, son nom",
     '<div class="et-bloc-ef">ELU · γ<sub>G</sub> = 1,35 · γ<sub>Q</sub> = 1,5</div>' in h and '<div class="et-bloc-ef">Télescopique rotatif</div>' in h, "")
 CMP = [_texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', h)]
@@ -697,8 +703,12 @@ chk("compact : chaque vue porte son en-tête technique — le titre, le plancher
     and re.match(r'<div class="et-ent"><div class="et-ent-t"(?: title="[^"]*")?><div class="l1"><b>PLAN DU PLANCHER</b>', r["vues"][0]["entete"])
     and 'class="lg"' not in r["vues"][0]["entete"], r["vues"][0].get("entete"))
 # (24/12/2026, le contrôle SUIT : « Conforme, attention » → « À vérifier », la zone fissurée ; sans elle, V_Rd = 200 kN, « Conforme »)
-chk("compact : plus de cadre « Cas de cette note » ; le statut du cas reste dit même seul (une hypothèse peut le passer en « attention » : P-8)",
-    r["elements"] == "" and "À vérifier" in r["statut_html"] and "Conforme" in W.resultat(e_v)["statut_html"])
+# (25/12/2026, lot 3 — la suite SUIT : le mot d'un cas seul se lit dans la TÊTE, à droite de son nom ; l'en-tête des résultats ne le redit
+#  que s'il DIFFÈRE — une hypothèse en attention, P-8, contrôlée plus haut : « Conforme, attention »)
+chk("compact : plus de cadre « Cas de cette note » ; le mot du cas seul se lit dans la tête, l'en-tête des résultats ne le redit pas",
+    r["elements"] == "" and r["statut_html"] == "" and re.search(r'<span class="vd v"[^>]*><i>.*?</i>À vérifier</span>', r["resultat"], re.S) is not None
+    and W.resultat(e_v)["statut_html"] == "" and re.search(r'<span class="vd p"[^>]*><i>.*?</i>Conforme</span>', W.resultat(e_v)["resultat"], re.S) is not None,
+    (r["statut_html"], W.resultat(e_v)["statut_html"]))
 W.gerer_elements(e, "ajouter")
 W.gerer_elements(e, "dupliquer", 0)
 chk("compact : copier C1 (par son rang) — la copie s'insère juste après lui, et s'ouvre",
@@ -719,6 +729,47 @@ def mutant(obj, nom, valeur):
         yield
     finally:
         setattr(obj, nom, ancien)
+
+
+# (25/12/2026, lot 3, charte E26 — « ça ne sert à rien de l'afficher alors qu'en dessous on le voit ») ce qui gouverne se lit UNE fois
+def ctl_une_fois() -> list:
+    """Les fautes de l'écran contre « une information se lit une fois », sur trois états : l'exemple des hourdis (trois blocs), la dalle (deux),
+    une note neuve (un seul bloc)."""
+    f = []
+    for nom, etat in (("hourdis", W.exemple("hourdis")), ("dalle", W.exemple("dalle")), ("neuve", W.nouvel_etat())):
+        c_ = W._calculer(etat, cas(etat))
+        x = W.resultat(etat)["resultat"]
+        bl = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class="n">([^<]*)</span><span class="e">([^<]*)</span>', x, re.S)
+        gv = re.findall(r'<div class="el vc gov"[^>]*><div class="l1">.*?<span class="pct (\w)"[^>]*>([^<]*)</span>', x, re.S)
+        if 'class="verdict gv"' in x:
+            f.append(f"{nom} : ce qui gouverne est redit dans un cadre sous la tête")
+        if [g[1] for g in gv] != [f"{C.pc(C.pct(c_['res']['taux_max']))}{C.NBSP}%"]:
+            f.append(f"{nom} : la ligne qui gouverne {gv} ≠ une ligne à {C.pct(c_['res']['taux_max'])} %")
+        if any("%" in b[3] for b in bl):
+            f.append(f"{nom} : un en-tête de bloc porte un taux : {bl}")
+        if len(bl) == 1 and bl[0][3] != "":
+            f.append(f"{nom} : le seul bloc redit le mot de la tête : {bl}")
+        if len(bl) > 1 and any(b[3] not in [s[1] for s in C.STATUTS.values()] for b in bl):
+            f.append(f"{nom} : un bloc parmi plusieurs ne dit pas son mot : {bl}")
+        if 'class="vd ' not in x:
+            f.append(f"{nom} : la tête ne dit plus le mot du verdict")
+    return f
+
+
+chk("une information se lit UNE fois (hourdis, dalle, note neuve) : aucun cadre ne redit ce qui gouverne sous la tête, UNE ligne sous le filet bleu "
+    "à son taux, aucun taux dans un en-tête de bloc ; un bloc seul ne redit pas le mot de la tête, plusieurs disent chacun le leur",
+    ctl_une_fois() == [], ctl_une_fois())
+with mutant(W, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else f"{C.STATUTS[niv][1]} · {C.pc(C.pct(t))}{C.NBSP}%"):
+    chk("mutation vue rouge : l'en-tête d'un bloc redit son taux (« À vérifier · 96 % »)", ctl_une_fois() != [], "")
+with mutant(W, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else C.STATUTS[niv][1]):
+    chk("mutation vue rouge : le seul bloc d'une note neuve redit le mot de la tête", any("le seul bloc" in x for x in ctl_une_fois()), ctl_une_fois())
+with mutant(W, "_verdict", lambda c_: C.gouverne("Tranchant · H2 +7", "V<sub>Ed</sub> ≤ V<sub>Rd</sub>", 96, "v")):
+    chk("mutation vue rouge : ce qui gouverne est redit dans un cadre sous la tête", any("redit dans un cadre" in x for x in ctl_une_fois()), ctl_une_fois())
+SANS = W._verdict(dict(calc, res=dict(res, gouverne=None)))
+chk("le cadre sous la tête ne dit que ce que le tableau ne dit PAS : rien quand une vérification gouverne ; « Aucune charge posée » SANS taux (un "
+    "« 0 % » n'y dit rien) ; la raison d'un refus, en rouge",
+    W._verdict(calc) == "" and "Aucune charge posée" in SANS and "%" not in SANS and 'class="pct' not in SANS
+    and 'class="et-avis grave"' in W._verdict({"res": None}) and "Calcul impossible" in W._verdict({"res": None}), SANS)
 
 
 def etat_fiche_ancienne():

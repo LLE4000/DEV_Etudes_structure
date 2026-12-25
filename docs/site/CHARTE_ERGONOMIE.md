@@ -11,7 +11,7 @@ la disposition change d'un format à l'autre.*
 
 | N° | Règle | Origine | Appliquée | À faire |
 |---|---|---|---|---|
-| E1 | **Une information est encodée à UN endroit.** Le résultat dit ce qui tient ; il ne propose plus de modifier (pas de sélecteur ni d'étoile dans les lignes du résultat). | DAL1 | dalle, prédalle, poutre (lot 4) | les autres modules |
+| E1 | **Une information est encodée à UN endroit.** Le résultat dit ce qui tient ; il ne propose plus de modifier (pas de sélecteur ni d'étoile dans les lignes du résultat). | DAL1 | dalle, prédalle, poutre (lot 4), garde-corps (25/12/2026 : plus aucun champ dans les résultats) | les autres modules |
 | E2 | **Pas de message qui répète ce que le rouge dit déjà.** La raison d'une non-conformité est dans la LIGNE de la vérification (« d = −1 cm ≤ 0 · nappe hors de l'épaisseur »), pas dans un message en double dessous. Ce qui n'est PAS vérifié : une seule phrase sous le résultat ; le périmètre entier dans les fenêtres de calcul. | DAL1 | dalle, prédalle, poutre (lot 4 : « Non vérifiées » en une phrase) | chaque module |
 | E3 | **La ligne de l'élément** : le nom (modifiable d'un clic) et la liste à gauche ; le cadenas, copier, supprimer à DROITE. | DAL2 | dalle, poutre (lot 4 : le cadenas) | les modules à colonne compacte |
 | E4 | **L'état de chaque élément** se lit à la couleur de son nom (liste et ligne) : vert conforme, rouge non conforme, neutre sans effort. | DAL2 | dalle, poutre (lot 4) | tous |
@@ -26,6 +26,158 @@ la disposition change d'un format à l'autre.*
 | E13 | **Les mots des armatures** : « Armature inférieure », « Armature supérieure » — jamais « nappe », ni à l'écran, ni dans les dessins, les messages, les aides au survol ou la note PDF ; le troisième type d'armature s'appelle **« Mixte »** (le survol dit « Treillis soudé et barres de renfort »). | DAL9 | dalle, prédalle (et leurs deux moteurs) | tout module qui dirait « nappe » |
 | E14 | **Une seule rubrique ouverte à la fois** dans la colonne des données : ouvrir une rubrique referme les autres (une rubrique fermée garde sa ligne de résumé) ; le dessin qui amène à une pièce ouvre sa rubrique et referme toutes les autres ; un appui sur la rubrique ouverte la referme. | UI1 | **tout le site** (`js/etabli.js`) | — |
 | E15 | **Une discipline commune au béton armé** : poutre, dalle et prédalle ont la même organisation et les mêmes règles — les armatures se saisissent dans la colonne de gauche SEULEMENT (la colonne de droite ne montre que des résultats), les mêmes mots, les mêmes boutons, la même règle de position des barres (jeu de pose, arrondi, dessin à la position réelle). Un changement demandé pour la dalle passe aussi dans la poutre, dans le même lot. | demande du 13/11 | dalle, prédalle ; poutre (règle de position : lot 3 ; organisation, mots et boutons : lot 4, UNI4) | la note PDF de la poutre (ses mots, la hauteur détaillée) — `SUITE_DU_CHANTIER.md` |
+| E16 | **Le verdict est UN MOT** — « Conforme », « À vérifier », « Non conforme », « Calcul impossible ». Son taux se lit au survol du mot et, à l'œil, sur la LIGNE qui gouverne. **Aucun pourcentage ne s'écrit en grand** : 16 px au plus, à chaque format. | 25/12/2026 (« des gros pourcentages géants … il ne faut pas ça ») | **tout le site** (`commun.verdict_mot`). Le mot est dans la TÊTE des résultats, à droite du nom de l'élément (`etabli_compact.tete_resultats(…, verdict, redit)`) : garde-corps, bois, cornière, flambement, fondations de grue, plancher, assemblages. Au téléphone, la pastille de l'en-tête de la page dit le mot de la NOTE (le pire de ses éléments) : le mot de la tête n'est masqué que s'il le REDIT ; un élément conforme dans une note « à vérifier » garde son mot. Au PC et à la tablette, l'en-tête « Résultats » ne dit le mot de la note qu'à partir de DEUX éléments : seul, l'élément le dit dans sa tête (assemblages, plancher — E26) | maturité et sol gardent leur grande VALEUR (ce n'est pas un taux) |
+| E17 | **Les résultats sont UN tableau, sur UNE grille** : la pièce, sa section, son taux, ce qui est comparé — chaque colonne à la même abscisse d'une ligne à l'autre et d'un bloc à l'autre. La ligne entière ouvre son calcul ; elle ne porte aucun champ (E1). | 25/12/2026 (« que tout soit bien aligné ») | garde-corps | les autres modules |
+| E18 | **Ce qui reste à vérifier tient en UNE ligne sous le verdict, avec le bouton qui le règle** (« Poser », « Épaissir à 12 mm », « Appliquer » : un appui, 44 px au doigt). La ligne dit l'OBJET ; sa raison est dans la bulle, qu'un appui sur la ligne ouvre. | 25/12/2026 (« pas trop de texte, d'explications ») | `commun.avis` : garde-corps (le bouton, la bulle) ; fondations de grue (une ligne par point à regarder, qui ouvre son calcul ; plusieurs contrôles de géométrie tiennent en UNE ligne, « Géométrie : 3 contrôles non respectés », qui ouvre la fenêtre où chacun est nommé) | les autres modules, le jour où ils ont un avis à dire |
+| E19 | **Un refus se lit sous le verdict**, en rouge, chaque motif UNE fois — jamais au pied du résultat. La pièce refusée reste dans le tableau, à sa place, « — » à la place du taux ; la disposition refusée reste dessinée. | 25/12/2026 | garde-corps ; flambement (« calcul impossible » et son motif) ; plancher (le refus du calcul) | les autres modules |
+| E20 | **Un verdict a toujours sa raison à l'écran** : une règle violée sous 100 % (« Non conforme » sans ligne au-dessus de 100 %) est dite en rouge sous le verdict. | 25/12/2026 | garde-corps ; fondations de grue (la vérification « PAS OK » qui fait le « Non conforme », en rouge, ouvre son calcul) | les autres modules |
+| E21 | **Une aide qui compte se LIT** : au doigt, il n'y a pas de survol. Une raison ne va en bulle que si l'objet se suffit ; la bulle s'ouvre d'un appui. | 25/12/2026 | garde-corps (« câbles tendus : calcul à part ») | les autres modules |
+| E22 | **L'en-tête d'une vue dit son nom et le geste possible** (« toucher une cote pour la changer »), rien d'autre (complète E12). | 25/12/2026 | garde-corps | les autres modules |
+| E23 | **Une fenêtre de calcul ne montre pas de VIDE** : ni bande d'hypothèses vide, ni titre au-dessus de rien. | 25/12/2026 | **tout le site** (`css/etabli.css`) | — |
+| E24 | **Une valeur DÉDUITE s'écrit en gris au bout de son champ** (« trou de 14 mm » après « M12 »), pas dans le libellé — un libellé tient sur une ligne. | 25/12/2026 | garde-corps (`commun.texte(…, suite=…)`) | les autres modules |
+| E26 | **Une information se lit UNE fois.** Ce qui gouverne se lit sur SA ligne du tableau : le filet bleu, son taux en petit (13 px ; 15 px au téléphone), ce qui est comparé écrit EN ENTIER à chaque format (les autres lignes tiennent sur une ligne au PC). Aucun cadre ne la redit au-dessus du tableau ; l'en-tête d'un bloc ne porte jamais de taux, et un bloc qui juge seul ne redit pas le mot de la tête ; la ligne de contexte d'un bloc ne redit pas ce que la tête nomme (la configuration, la méthode). | 25/12/2026 (et le 26/11/2026 : « un gros 131 % et une autre ligne … ça ne sert à rien de l'afficher alors qu'en dessous on le voit ») | bois, cornière, flambement, plancher, assemblages (le garde-corps la lit dans son tableau, E17). La ligne d'en-tête `commun.gouverne` ne reste que là où ce qui gouverne n'est PAS une ligne du premier tableau : fondations de grue (une vérification parmi sept blocs), plancher (un répartiteur exigé sans p_adm) | dalle, prédalle, poutre (la référence du propriétaire : le MOT de la section dans sa bande, sans taux — charte ouverte le 13/11/2026), soudures |
+| E25 | **Le dessin se règle** : toucher une cote la change, toucher une pièce ouvre son choix, « + » et « − » ajoutent ou retirent. Le champ de gauche reste la même donnée (E1) ; la rubrique et la vue se suivent. | 25/12/2026 | garde-corps (`api_web/garde_corps_dessin.py`) | les autres modules |
+| E27 | **Les hypothèses et les limites se REPLIENT sous UNE ligne, au pied du résultat** (« Hypothèses et limites · 8 ») : fermée à l'ouverture, un appui l'ouvre, et son état tient d'un calcul à l'autre. Reste LU ce qui parle de CE calcul (un avertissement que ses données déclenchent) et la mise en garde qui change l'usage du résultat (une estimation à confirmer, des valeurs de pré-dimensionnement — E21) ; se replie ce qui vaut pour TOUS les calculs du module et qui explique : la méthode, ses sources, ses limites permanentes, ce qui n'est pas couvert, pourquoi zoner. | 25/12/2026 (« qu'il n'y ait pas trop de texte, d'explications à certains endroits ») | `commun.hypotheses` : bois, cornière, maturité, taux d'armature, rigidité du sol | — (les autres modules n'écrivent pas d'hypothèses sous leurs blocs) |
+| E28 | **Un bloc ne touche pas le filet ou le bandeau qui le précède** : 10 px entre la tête (ou l'avis, le message, la ligne de ce qui gouverne) et le premier bloc, comme entre deux blocs. | 25/12/2026 (« que tout soit bien aligné ») — mesuré : 0 px, la carte collée au filet de la tête | `css/etabli.css` (`… + .et-blocs`) : tous les modules de l'établi dont le résultat est une pile de blocs | dalle, prédalle, poutre : leur tête n'a pas de filet, le bloc la suit |
+
+### Décidé le 25/12/2026 — l'écran refait du garde-corps (E16 à E25)
+
+Demande du propriétaire : « il faut un truc 10 sur 10 … pas de gros pourcentages géants, que tout ait un sens, pas trop
+de texte, que tout soit bien aligné ». Le garde-corps est l'écran de RÉFÉRENCE ; les autres modules suivent.
+
+- **Ce qui tient pour tout le site dès ce jour** : le verdict en un mot (E16) et la fenêtre de calcul sans vide (E23).
+- **Ce que le garde-corps montre, et que les autres modules reprendront** : le tableau sur une grille (E17), l'avis en
+  une ligne avec son bouton (E18), le refus sous le verdict (E19, E20), l'aide qui se lit (E21), le dessin qui se règle
+  (E25).
+- **Ce qui les garde** : `site/web/verifier_site.js` — à chaque format et pour chaque module, « aucun pourcentage en
+  grand (16 px au plus) » ; pour le garde-corps, l'abscisse de chaque colonne, l'avis et sa bulle ouverte d'un appui, le
+  bouton de 44 px, le refus, la fenêtre sans vide. Quatre casses provoquées le 25/12 (une colonne décalée de 3 px, un
+  taux en 20 px, la bande vide rendue, la bulle sans sa cible) ont chacune fait rougir leur contrôle.
+
+**Étendu le 25/12/2026 aux écrans qui portaient encore le cadre « mot + phrase »** — bois, cornière, flambement,
+plancher, fondations de grue. Trois briques communes, et plus une classe par module :
+
+| Brique | Ce qu'elle rend | Où |
+|---|---|---|
+| `etabli_compact.tete_resultats(nom, dims, verdict, survol, redit)` | la tête : le nom, le mot à sa droite, les cotes dessous | `.et-rp.mot` (`css/etabli.css`) |
+| `commun.avis(objet, raison, bouton, grave, calcul)` | une ligne sous le verdict : l'objet, sa bulle ou son bouton, rouge si c'est un refus, la fenêtre qu'elle ouvre | `.et-avis` |
+| `commun.gouverne(titre, corps, taux, niveau, calcul)` | la ligne de ce qui gouverne (E26) | `.verdict.gv` |
+
+- **Fondations de grue** : le paragraphe orange « À regarder : … » (cinq à huit lignes au téléphone) est devenu une ligne
+  par point ; le taux écrit à droite de ce qui gouverne est celui de la vérification NOMMÉE (« Non conforme » par le
+  pieu : 97 %, et non le 98 % d'une vérification conforme).
+- **Cornière** : « configuration A · aile horizontale en bas · méthode historique du bureau » était écrit deux fois (la
+  tête et le verdict) ; une seule fois, dans la tête.
+- **Défaut trouvé en relisant le garde-corps livré le matin** : au téléphone le mot de la tête était TOUJOURS masqué,
+  alors que la pastille dit le mot de la note — avec deux garde-corps de verdicts différents, celui de l'élément ouvert
+  ne se lisait plus. Règle « redit » ci-dessus (E16).
+- **Ce qui les garde** : `tests/test_api_web.py` (le mot masqué seulement s'il redit, et sa mutation),
+  `tests/test_api_web_fondation_grue.py` (une ligne par point, la fenêtre qu'elle ouvre, le taux de la vérification
+  nommée : cinq mutations de plus), les suites d'écran de chaque module, et le harnais (`verifier_site.js` : deux
+  garde-corps aux trois formats ; la ligne « à regarder » de 44 px qui ouvre son calcul).
+
+**Le pied du résultat, 25/12/2026 (E27).** Mesuré sur la note neuve : les caractères de texte (balises ôtées) des aides et
+des messages écrits sous les blocs du résultat, hors du volet.
+
+| Module | Avant | Après (lu) | Replié |
+|---|---|---|---|
+| Poutre en bois | 1 429 (8 paragraphes) | 0 | 8 lignes |
+| Cornière | 1 344 (7 hypothèses, 4 avertissements) | 107 (« R_ELU automatique », propre à ce calcul) | 10 lignes |
+| Maturité du béton | 1 206 (3 paragraphes) | 232 (« Estimation : … confirmer la résistance par des éprouvettes… ») | 2 lignes |
+| Taux d'armature | 353 | 0 | 1 ligne |
+| Rigidité du sol | 855 (4 messages) | 253 (où se fait le tassement ; « Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997… ») | 3 lignes |
+| **Total** | **5 187** | **592** | — |
+
+Le reste est à un appui, sous la ligne « Hypothèses et limites ».
+
+- **La brique** : `commun.hypotheses(lignes, titre)` — un `<details class="et-volet hyps" data-volet="hypotheses">` natif,
+  sans cadre : le titre sur la colonne, le nombre de ses lignes puis le chevron à droite, comme une rubrique des données ;
+  36 px à la souris, 44 px au doigt (`css/etabli.css`). `js/etabli.js` repose l'état des volets dans le résultat à chaque
+  calcul et l'y écoute (il ne le faisait que pour les données) : ouvert, le volet le reste, jusqu'à la fin de la session.
+- **Le volet finit le corps** : la masse et le poids propre (bois, cornière) se lisent avant lui ; l'ouvrir ne pousse rien.
+- **Cornière** : le moteur émet trois avertissements pour TOUTE cornière, quelles que soient ses données — « Chevilles non
+  vérifiées », « Pic de contrainte au congé non vérifié », « Effet de levier non couvert ». Ce sont les limites
+  permanentes du module, pas des alertes sur ce calcul : trois paragraphes relus à chaque cornière. Elles sont dans le
+  volet, après les hypothèses (`corniere.LIMITES_PERMANENTES`) ; « Chevilles non vérifiées » reste écrit au pied du bloc
+  des ancrages, là où il s'applique. Ce qui parle de CETTE cornière — « R_ELU automatique », la garde dépassée, une
+  rondelle trop large… — reste lu sous les blocs ; et une limite que le moteur monterait en attention ou en rouge ne se
+  replierait plus (`_est_limite`). La note PDF n'a pas changé : elle les écrit toutes.
+- **Rigidité du sol** : le rappel « le centre tasse plus que les bords… » était DANS le bloc du zonage, quatre lignes sous
+  ses quatre zones ; le bloc ne porte plus que ses zones, le rappel est replié, et la fenêtre de calcul du zonage le dit
+  toujours. L'avertissement de pré-dimensionnement est trois phrases nommées (`PIED_QUOI`, `PIED_POURQUOI`,
+  `PIED_RENVOI`) : la première et la dernière restent lues, le pourquoi se replie ; la page de résultats reprise par le
+  Générateur SAF garde la phrase entière, qui en est la somme.
+- **Défaut trouvé par le harnais en écrivant ce contrôle** : le nom de l'élément, en tête du résultat, était à 14 px du
+  bord, et tout ce qu'il coiffe (le verdict, les messages, les masses) à 16 px — deux pixels d'écart sur chaque écran qui
+  n'avait pas encore la tête « nom + mot ». La tête est sur la colonne (`.et-rp`, 16 px).
+- **Ce qui les garde** : `tests/test_api_web.py` (la brique, les cinq modules, la feuille, la coquille ; deux mutations),
+  les suites d'écran du bois, de la cornière, de la maturité, du taux et du sol (chaque ligne du moteur DANS le volet et
+  nulle part ailleurs ; quinze mutations), et le harnais aux trois formats (`verifier_site.js`, `repliHypotheses` : replié,
+  aucune phrase ne se voit ; ouvert, chacune tient dans la colonne ; il le reste après un calcul et un rechargement ; le
+  titre à moins d'un pixel de la colonne).
+
+- **Au téléphone (390 × 844)**, le corps du résultat de la note neuve — mesuré entre la production (16420c0) et cet état,
+  les deux lots du 25/12/2026 compris : bois 1 301 → 877 px, cornière 2 952 → 2 462, maturité 968 → 720, sol 1 065 → 873,
+  taux 1 396 → 1 340 ; 7 682 → 6 272 px sur les cinq, soit 1,7 écran de défilement en moins.
+- **Contrôlé le 25/12/2026** sur l'état poussé (a80184ec) : la batterie, 267 suites vertes sur 267 (22 252 contrôles) ; les
+  dix gardes du corpus des notes, 511 contrôles ; le harnais complet aux trois formats, 24 morceaux verts sur 24
+  (5 962 contrôles). Un rouge au premier passage de la batterie — `tests/test_site_bureau.py` : la marque « Module
+  vérifié » doit être posée JUSTE après le rendu du résultat, et la ligne qui repose les volets s'était glissée avant — :
+  le code a suivi le contrôle, qui n'a pas été touché.
+- **Vu en relisant les photos, pas dans ce lot** — et repris au lot suivant, ci-dessous : trois lignes d'information de
+  la cornière écrivaient leur formule sans indices (« V_ELS/(d·e) », « Mmax/(Y − jeu) ») ; l'en-tête d'un bloc écrivait
+  son taux à une décimale (« Conforme · 56,2 % ») quand sa ligne l'écrit sans (« 56 % ») ; la tête « nom + mot »
+  manquait aux assemblages.
+
+#### Le même jour, troisième lot — une information se lit UNE fois (E26, E28)
+
+Ce que les photos du lot précédent montraient encore : le même verdict écrit trois fois sur un écran. Le flambement
+disait « Conforme » dans sa tête, « Flambement autour de z-z · 63 % » dans une ligne sous elle, « Conforme · 63 % » dans
+l'en-tête du bloc, et « 63 % » sur la ligne du tableau — celle que l'œil cherche. Le propriétaire l'avait déjà dit des
+assemblages, le 26/11/2026 : « un gros 131 % et une autre ligne … ça ne sert à rien de l'afficher alors qu'en dessous on
+le voit ».
+
+- **La règle** (E26) : ce qui gouverne se lit sur sa ligne du tableau, sous le filet bleu, et nulle part ailleurs. Cette
+  ligne s'écrit en entier à chaque format (`.el.vc.gov .l2 .cmp`) ; les autres tiennent sur une ligne au PC, et c'est
+  leur fin qui se coupe — donc ce qui est COMPARÉ passe devant.
+- **Flambement, bois** : plus de ligne « ce qui gouverne » sous la tête ; l'en-tête du bloc ne porte plus de taux, et le
+  bloc « Vérifications » du flambement, seul à juger, ne redit plus le mot.
+- **Plancher** : de même ; la ligne d'en-tête ne reste que pour ce que le tableau ne dit pas (un refus, un répartiteur
+  exigé sans p_adm). Le critère que le moteur nomme s'écrit sur la ligne de sa famille (« écrasement : σ c,90,d = … ») :
+  le cadre retiré était le seul à le dire — c'est la suite `test_recalcul_plancher_ecran.py` qui l'a trouvé.
+- **Cornière** : l'état limite ouvre la ligne de contexte du bloc « Sections » (« ELS · 6 vérifications ») au lieu de
+  fermer la tête et la ligne « Cornière » ; cette ligne écrit ses limites d'abord (au PC, « τ_adm = 1… » se coupait) ;
+  une section écrit ce qui est comparé, son lieu et sa combinaison — les cotes de la coupe (s, t) se lisent dans sa
+  fenêtre de calcul, à un appui ; la ligne de contexte du bloc « Ancrages » ne redit plus la méthode ; les textes du
+  moteur passent par `_ecrit` (les indices : « V<sub>ELS</sub> », « M<sub>max</sub> »).
+- **Fondations de grue** : l'en-tête de chaque bloc dit son mot, sans taux (vingt pourcentages écrits sur l'écran du
+  cas neuf, quinze après).
+- **Assemblages** : la tête « nom + mot » (E16) ; le bloc « Vérifications » nu ; un état non calculé se dit en une ligne
+  d'avis (E19). L'en-tête « Résultats » ne redit plus le mot d'un assemblage seul — ni celui d'un cas de plancher seul,
+  sauf quand le mot de la NOTE diffère de celui du cas (P-8 : une hypothèse à regarder, « Conforme, attention »).
+- **L'air sous la tête** (E28) : le premier bloc était collé au filet de la tête (0 px mesuré, au PC comme au
+  téléphone) ; il en est à 10 px, comme deux blocs entre eux — y compris sous le bandeau « Nouveau calcul » du
+  flambement, que son enveloppe cachait à la première règle écrite (mesuré : 0 px, puis 10).
+- **Au téléphone (390 × 844)**, de la production (16420c0) à cet état : bois 1 301 → 807 px, cornière 2 952 → 2 256,
+  fondations de grue 3 768 → 3 719 ; le flambement et le plancher tiennent sur un écran, et s'y lisent en 492 et 204
+  signes au lieu de 574 et 276. Le plus grand pourcentage écrit passe de 26 px à 12,5 px (15 px aux fondations de
+  grue). Les assemblages prennent 26 px (664 → 690) : la ligne qui gouverne s'écrit en entier, et le bloc a son air.
+- **Ce qui les garde** : les suites d'écran des six modules (le mot en tête, la bande muette, le taux lu UNE fois, sur la
+  ligne qui gouverne — chaque contrôle avec sa mutation) ; au navigateur, aux trois formats (`verifier_site.js`) : `jonctionBlocs`
+  (l'écart mesuré entre ce qui précède et le premier bloc — le filet lu là où l'œil le voit, enveloppe comprise),
+  `gouverneEntiere` (la ligne qui gouverne n'est pas coupée), `lireA` (assemblages : le mot une seule fois).
+- **Contrôlé le 25/12/2026** sur cet état, rien n'étant modifié pendant le passage : le harnais complet aux trois
+  formats, 24 morceaux verts sur 24 (6 151 contrôles) ; la batterie, 267 suites vertes sur 267 (22 272 contrôles) ; les
+  dix gardes du corpus des notes, 511 contrôles.
+- **Restent** : au plancher, le cas P-8 écrit « Conforme, attention » dans l'en-tête à côté de « Conforme » dans la tête
+  (deux mots pour deux choses : la note, le cas) ; le bloc particulier du garde-corps écrit encore « À vérifier · 89 % »
+  dans sa bande ; au PC, la ligne « Efforts » de la cornière se coupe sur le nom de sa combinaison ; la dalle, la
+  prédalle, la poutre et les soudures ne sont pas touchées (la dalle est la référence du propriétaire, 13/11/2026).
+- **À trancher, au téléphone** : dans la barre du haut, le mot « Conforme » (84,5 px) est plus large que l'ancien
+  « 80 % » (51 px) ; le champ du nom y perd 34 px (217 → 183), et le nom par défaut « Assemblages métalliques » (201 px
+  pour 175 px utiles) s'y coupe
+  — mesuré le 25/12/2026. Deux réponses possibles : la pastille réduite à la marque du verdict quand le nom ne tient pas
+  (le mot se lit alors dans la tête, comme au PC), ou la marque seule, toujours.
 
 ### Décidé le 13/11/2026 — la note PDF et la ligne Hauteur
 

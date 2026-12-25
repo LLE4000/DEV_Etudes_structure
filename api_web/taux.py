@@ -946,7 +946,7 @@ def resultat(etat: Dict) -> Dict:
     #  le bordereau et la masse par mètre qu'il détaille)
     pied = (f'<div class="pactions tx-pied"><div class="mass"><span>Par mètre de poutre</span><b>{C.qte(t["kg_m_majore"], "kg/m", 1)}</b></div>'
             f'{C.bouton_telecharger("bordereau", "Bordereau CSV")}</div>')
-    methode = f'<div class="et-hyps">{C.aide(C.esc(_methode()))}</div>'
+    methode = C.hypotheses([C.esc(_methode())])
     corps = (f'<div class="pbody">{tete}{msgs}{_verdict(r)}<div class="et-blocs">{blocs}</div>{_avertissements(r)}{methode}</div>{pied}')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"tx{etat['actif']}"),
             "phrase": "", "statut_html": C.statut("i"), "resume": resume_note(etat, resultats), "donnees": arbre(etat, r),

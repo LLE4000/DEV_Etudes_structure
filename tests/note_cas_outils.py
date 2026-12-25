@@ -153,6 +153,11 @@ def lignes_resultat(resultat: str):
     ``commun.ligne_res`` (le taux sous le nom, avec la jauge) et, sur l'établi compact, ``commun.ligne_verif`` (le taux au
     bout de la première ligne ; ce que la vérification compare et sa jauge dessous)."""
     out = []
+    if 'class="el gcl' in resultat:
+        # (25/12/2026) le tableau du garde-corps refait — une grille : le nom, la pièce, le taux (« — » d'une pièce refusée)
+        for m in re.finditer(r'<div class="el gcl[^"]*"[^>]*><b class="n">([^<]*)</b><span class="s">([^<]*)</span><span class="pct (\w+)"[^>]*>([^<]*)</span>', resultat):
+            out.append((html.unescape(m.group(1)), html.unescape(m.group(2)), m.group(3), norm(html.unescape(m.group(4)))))
+        return out
     if 'class="el vc' in resultat:
         # ligne par ligne : la première ligne ENTIÈRE, puis ce qu'elle porte au bout — un taux (« pct ») ou, quand la
         # vérification n'en a pas, son état en mots (« et-mot » : « non vérifié », « information »). Chercher le taux d'un
@@ -171,9 +176,16 @@ def lignes_resultat(resultat: str):
 
 
 def verdict(resultat: str):
-    """La grande pastille du verdict : (niveau, taux affiché) — None sans taux (calcul impossible)."""
-    m = re.search(r'<span class="chip xl (\w+)"[^>]*><small>η</small>([^<]+)</span>', resultat)
-    return (m.group(1), norm(html.unescape(m.group(2)))) if m else None
+    """Le VERDICT du résultat : (niveau, taux) — « — » sans taux (calcul impossible, vérification impossible), None sans verdict.
+    (25/12/2026 — les lecteurs SUIVENT : le verdict est un MOT, ``commun.verdict_mot`` ; la grande pastille « η 78 % » n'existe plus.
+    Son taux, plus jamais écrit en grand, reste dans l'infobulle du mot : c'est lui que la parité compare à celui de la note.)"""
+    m = re.search(r'<span class="vd (\w+)"(?: title="([^"]*)")?>', resultat)
+    return (m.group(1), norm(html.unescape(m.group(2))) if m.group(2) else "—") if m else None
+
+
+def lignes_gouvernantes(resultat: str):
+    """Les rangs (dans ``lignes_resultat``) des lignes du tableau du garde-corps qui portent le filet de ce qui gouverne."""
+    return [i for i, m in enumerate(re.finditer(r'<div class="el gcl([^"]*)"', resultat)) if " gov" in m.group(1)]
 
 
 def resultats_fenetres(volets: str):

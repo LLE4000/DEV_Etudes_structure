@@ -28,9 +28,11 @@ P2 · le VRAI travailleur, démarré SANS module : préchauffage puis « nouveau
      dans un processus neuf, à l'octet (aucune exception). La mutation m_biblio_fuite (un établi qui retouche à son
      import une table partagée de beton/, le coefficient d'adhérence des ancrages) la fait rougir.
      Une exception NOMMÉE, et elle seule (la liste rougit si elle grandit OU rétrécit) :
-       - garde_corps : Pyodide et CPython diffèrent au DERNIER chiffre de coordonnées SVG des vues « coupe »,
-         « platine », « section » (13.81774801564556 contre 13.817748015645558) : ces nombres-là à 1e-9 relatif, tout
-         le reste à l'identique.
+       - garde_corps : Pyodide et CPython diffèrent au DERNIER chiffre de coordonnées SVG de la vue « section »
+         (13.81774801564556 contre 13.817748015645558) : ces nombres-là à 1e-9 relatif, tout le reste à l'identique.
+     (25/12/2026 — la liste a RÉTRÉCI, et ce contrôle l'a dit : l'écran refait du garde-corps ne dessine plus la
+      « platine en plan », et sa vue « coupe » — devenue « Charges » — sort les mêmes octets des deux côtés ; seule
+      « section », le dessin inchangé, garde l'écart.)
      (07/12/2026, RS8 — la liste a RÉTRÉCI, et ce contrôle l'a dit : l'exception des soudures est retirée. Leur écran
       « phrase » (RS5) ne dessine plus l'encart de la gorge d'acier/soudures/dessin.py, qui numérotait ses hachures
       par un compteur de processus : « nouveau » rend les mêmes octets aux deux passes, sans aucun identifiant
@@ -113,7 +115,7 @@ ORDRE_P2 = ["garde_corps", "poutre", "soudures", "age", "dalle", "bois", "assemb
             "catalogue", "enrobage", "plancher", "donnees_beton", "flambement", "armatures", "profil"]
 # les exceptions NOMMÉES de P2 : (clé, passe) → ce qui est admis
 SOUDURES_ID = re.compile(r'(id=\\?"|url\(#|href=\\?"#)s\d+_')          # (les guillemets sont échappés dans le JSON)
-VUES_ULP = {"garde_corps": ("coupe", "platine", "section")}
+VUES_ULP = {"garde_corps": ("section",)}
 TOLERANCE_ULP = 1e-9
 # (07/12/2026, RS8) sans (« soudures », 2) : l'écran « phrase » ne porte plus le compteur s<n>_ (voir l'en-tête, P2)
 EXCEPTIONS_P2 = {("garde_corps", 1): "ulp", ("garde_corps", 2): "ulp"}

@@ -388,8 +388,11 @@ chk("une poutre neuve (aucun effort) : « Données incomplètes », sans taux, j
 # la pastille de l'en-tête du téléphone n'a la place que d'un mot : la forme courte (commun.STATUTS_COURTS), lue par
 # js/etabli.js ; une note calculée n'en a pas (son taux s'y écrit)
 _js_etabli = open(os.path.join(RACINE, "site", "web", "js", "etabli.js"), encoding="utf-8").read()
+# (25/12/2026 — le contrôle SUIT : la pastille dit désormais TOUJOURS un mot, plus un taux ; elle prend la forme courte d'abord, sinon le
+#  premier mot du statut — « Conforme » pour « Conforme, attention », que sa couleur distingue)
 chk("téléphone : la pastille d'une note sans effort dit « Incomplet » (le statut entier au survol)",
-    out["resume"].get("court") == "Incomplet" == C.STATUTS_COURTS["n"] and "res.court || res.statut" in _js_etabli, out["resume"])
+    out["resume"].get("court") == "Incomplet" == C.STATUTS_COURTS["n"] and 'const mot = res.court || (res.statut || "").split(",")[0];' in _js_etabli
+    and 'c.textContent = res.niveau === "i" ? "" : mot;' in _js_etabli, out["resume"])
 non_eff =re.findall(r'<div class="el vc fixe"><div class="l1"><b>([^<]+)</b><span class="et-mot c">non effectuée</span>', out["resultat"])
 chk("sans effort tranchant : τ et étriers « non effectuée » (et pourquoi), sans taux", non_eff == ["Effort tranchant", "Espacement des étriers"]
     and "sans effort tranchant (V = 0)" in out["resultat"], non_eff)

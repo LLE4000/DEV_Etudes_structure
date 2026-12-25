@@ -52,6 +52,12 @@ def texte(h):
                   .replace("&quot;", '"').replace(C.NBSP, " ")).strip()
 
 
+# (25/12/2026, charte E27) ce qui EXPLIQUE le résultat : replié sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+
+
 def fondation(sondages=None, **kw):
     f = R.nouvelle_fondation("T")
     if sondages is not None:
@@ -484,8 +490,13 @@ chk("une ligne dit une VALEUR, jamais un taux : le sondage (son k, son tassement
     and [li[1] for li in L0[1:]] == ["s1"] * 4 and [li[2] for li in L0[1:]] == [z["libelle"] for z in res["zonage"]]
     and all(li[3].endswith("MN/m³") and li[4].endswith("kN/m³") for li in L0[1:])
     and [bool(li[0]) for li in L0[1:]] == [z["position"] == f0["position"] for z in res["zonage"]], L0)
-chk("le rappel « le centre tasse plus que les bords » est dans le bloc du zonage (et dans sa fenêtre), plus en bas de la colonne",
-    h0.count("Le centre tasse plus que les bords") == 1 and "Le centre tasse plus que les bords" in h0.split('data-theme="1"')[1].split("</section>")[0]
+# (25/12/2026, charte E27 — le contrôle SUIT : le rappel était DANS le bloc du zonage, quatre lignes d'explication sous ses quatre
+#  zones ; le bloc ne porte plus que ses zones, le rappel est replié au pied avec les autres explications, et reste dit dans la
+#  fenêtre de calcul du zonage, que le bloc ouvre)
+chk("le rappel « le centre tasse plus que les bords » : une fois dans le résultat, replié au pied sous « Hypothèses et limites » — plus dans "
+    "le bloc du zonage, qui ne porte que ses zones — et dans la fenêtre du zonage",
+    h0.count("Le centre tasse plus que les bords") == 1 and "Le centre tasse plus que les bords" not in h0.split('data-theme="1"')[1].split("</section>")[0]
+    and REPLI.search(h0) is not None and "Le centre tasse plus que les bords" in REPLI.search(h0).group(3)
     and "Le centre tasse plus que les bords" in r0["volets"], "")
 chk("deux fenêtres de calcul : celle du sondage (s0, le bouton « tout le calcul » du premier bloc) et celle du zonage (s1)",
     re.findall(r'id="ck-(\w+)"', r0["volets"]) == ["s0", "s1"] and 'class="et-tout" data-calcul="s0"' in h0 and 'class="et-tout" data-calcul="s1"' in h0)
@@ -1222,6 +1233,48 @@ with mute(M, "_M_tranche", lambda M_, saisi: C.nb(M_)):
     m_mut = _col_M(_verse(COLLE_QC_NR))
 chk("mutation « le module des tranches écrit par nb » (trois décimales pour un résultat) : un module calculé à plus d'une décimale "
     "reparaît, le contrôle rougit", any(not re.fullmatch(r"\d+,\d", x) for x in m_mut), m_mut[:8])
+
+# ---- (25/12/2026, charte E27) le pied du résultat : ce qui DEMANDE quelque chose reste lu — les deux bornes à vérifier, où se fait
+# le tassement, « Valeurs de pré-dimensionnement. Se référer au rapport géotechnique… » — ; ce qui EXPLIQUE se replie sous une
+# ligne (commun.hypotheses) : pourquoi une valeur unique, pourquoi zoner, pourquoi encadrer. (Avant : quatre paragraphes.)
+
+def pied_sol(rep):
+    """(les messages lus du résultat, les lignes du volet replié, ce qui reste du résultat hors du volet)"""
+    res = rep["resultat"]
+    v = REPLI.search(res)
+    return ([texte(x) for x in re.findall(r'<div class="msg(?: grave)?">(.*?)</div>', res, re.S)], AIDE.findall(v.group(3)) if v else None,
+            REPLI.sub("", res), v)
+
+
+msgs_n, replis_n, hors_n, v_n = pied_sol(r0)
+avis_sol = f"{M.PIED_QUOI} {M.PIED_RENVOI}"
+chk("la note neuve (une valeur unique) : restent lus « Où se fait le tassement… » et « Valeurs de pré-dimensionnement. Se référer au rapport "
+    "géotechnique et à l'EN 1997… » ; repliés sous « Hypothèses et limites · 3 » : pourquoi une valeur unique, pourquoi zoner, pourquoi encadrer — "
+    "et nulle part ailleurs dans le résultat ; le volet finit le corps",
+    v_n is not None and (v_n.group(1), v_n.group(2)) == ("Hypothèses et limites", "3") and replis_n == [M.VALEUR_UNIQUE, M.WINKLER_RIVE, M.PIED_POURQUOI]
+    and len(msgs_n) == 2 and msgs_n[0].startswith("Où se fait le tassement") and msgs_n[1] == avis_sol
+    and f'<div class="msg"><b>{M.PIED_QUOI}</b> {M.PIED_RENVOI}</div>' in hors_n
+    and not any(x in hors_n for x in (M.VALEUR_UNIQUE, M.WINKLER_RIVE, M.PIED_POURQUOI)) and r0["resultat"][v_n.end():] == "</div>",
+    (msgs_n, replis_n))
+msgs_h, replis_h, hors_h, v_h = pied_sol(rh)
+chk("deux bornes : « La dalle doit être vérifiée aux DEUX bornes… » reste LU (c'est une consigne) ; le volet replie pourquoi zoner et pourquoi "
+    "encadrer (2) ; plus de « Valeur unique »",
+    v_h is not None and v_h.group(2) == "2" and replis_h == [M.WINKLER_RIVE, M.PIED_POURQUOI] and M.DEUX_BORNES in msgs_h and msgs_h[-1] == avis_sol
+    and M.VALEUR_UNIQUE not in rh["resultat"], (msgs_h, replis_h))
+vus_m = {}
+for m_ in ("rapide", "theories", "abaque", "plat"):
+    ms, rp, _, v_ = pied_sol(mod(e0, ["mode"], m_))
+    vus_m[m_] = (rp, bool(ms) and ms[-1] == avis_sol, v_ is not None and v_.group(2))
+chk("les quatre outils (k = q / w, théories, abaque, plat) : l'avertissement de pré-dimensionnement reste lu, son pourquoi replié (1)",
+    all(v == ([M.PIED_POURQUOI], True, "1") for v in vus_m.values()), vus_m)
+chk("une seule source : la phrase entière (« PIED », celle que reprend le Générateur SAF) est la somme des trois phrases nommées, et la page "
+    "de résultats la garde entière ; la fenêtre du zonage dit toujours pourquoi zoner, à son pied",
+    M.PIED == f"{M.PIED_QUOI} {M.PIED_POURQUOI} {M.PIED_RENVOI}" and M.page_resultats(e0)["messages"][-1] == M.PIED
+    and f'<div class="sol-note">{M.WINKLER_RIVE}</div>' in r0["volets"], M.page_resultats(e0)["messages"][-1])
+with mute(M, "VALEUR_UNIQUE", ""):
+    chk("mutation « pourquoi une valeur unique n'est plus dit » : le contrôle rougit", pied_sol(neuf())[1] != replis_n)
+with mute(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.message(x) for x in lignes if x)):
+    chk("mutation « les explications reviennent en clair sous les blocs » : le contrôle rougit", pied_sol(neuf())[1] is None and len(pied_sol(neuf())[0]) == 5)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

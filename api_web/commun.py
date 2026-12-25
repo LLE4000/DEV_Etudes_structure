@@ -328,10 +328,12 @@ def _taux_txt(taux) -> Tuple[str, str]:
 
 
 def chip(taux, niv: str, xl: bool = False) -> str:
-    """La pastille d'un taux (déjà arrondi, ``pct``) dans sa couleur ; ``xl`` : la grande pastille du verdict (η)."""
-    txt, titre = _taux_txt(taux)
+    """La pastille d'un taux (déjà arrondi, ``pct``) dans sa couleur. ``xl`` : le VERDICT — un MOT (``verdict_mot``), plus
+    jamais un pourcentage en grand (le propriétaire, 25/12/2026 : « des gros pourcentages géants… il faut que tout ait un
+    sens ») : un taux d'utilisation n'est pas la réponse, « conforme » l'est ; le taux se lit sur la ligne qui gouverne."""
     if xl:
-        return f'<span class="chip xl {niv}"{titre}><small>η</small>{txt}</span>'
+        return verdict_mot(niv, taux)
+    txt, titre = _taux_txt(taux)
     return f'<span class="chip {niv}"{titre}>{txt}</span>'
 
 
@@ -355,6 +357,53 @@ def pire_niveau(niveaux: Iterable[str]) -> str:
     non conforme, incomplet ou à vérifier ne laisse jamais la note au vert. Décision du 24/12/2026 (second audit, CROI-02) :
     docs/site/MODULES_SITE.md ; tests/test_niveau_note.py la tient pour tous les modules."""
     return min(niveaux, key=GRAVITE.index)
+
+
+MARQUES_VERDICT = {"p": "check", "f": "check", "r": "x", "v": "triangle-alert", "c": "minus"}
+
+
+def verdict_mot(niv: str, taux=None) -> str:
+    """Le verdict d'un élément, en UN MOT sous sa marque (✓, ✕, !) : « Conforme », « Non conforme », « À vérifier »… — les mots
+    de ``STATUTS``, la couleur de leur classe. Le même pour tous les modules (``chip(…, xl=True)``). ``taux`` (déjà arrondi,
+    ``pct``) : le taux qui fait ce verdict, AU SURVOL seulement — écrit, il se lit sur la ligne qui gouverne."""
+    cls, txt = STATUTS.get(niv, STATUTS["c"])
+    survol = ""
+    if taux is not None:
+        ecrit, exact = _taux_txt(taux)
+        survol = exact or f' title="{ecrit}"'            # (au-delà de 999 % : la valeur exacte, comme la pastille d'une ligne)
+    return f'<span class="vd {cls}"{survol}><i>{icon(MARQUES_VERDICT.get(cls, "minus"))}</i>{txt}</span>'
+
+
+def majuscule(texte_: str) -> str:
+    """La phrase commence par une majuscule — sauf par un SYMBOLE : « γ_adm = 0,15 » ne devient pas « Γ_adm » (une autre
+    grandeur)."""
+    return texte_ if "\u0370" <= texte_[:1] <= "\u03ff" else texte_[:1].upper() + texte_[1:]
+
+
+def avis(objet: str, raison: str = "", bouton: str = "", grave: bool = False, calcul: str = "") -> str:
+    """Ce qui reste À VÉRIFIER, sur UNE ligne sous le verdict (charte d'ergonomie E18) : ``objet`` (HTML déjà composé) se
+    lit ; ``raison`` (texte) s'ouvre d'un appui sur la ligne — l'aide du site, ``.aide[title]`` : la même bulle sur les trois
+    formats, un survol ne se fait pas au doigt ; ``bouton`` (HTML) : ce qui le règle d'un appui. ``grave`` : le motif d'un
+    refus ou d'une règle violée, en rouge (E19, E20). ``calcul`` : la clé de la fenêtre de calcul que la ligne ouvre. Le même
+    pour tous les modules (``css/etabli.css``, ``.et-avis``)."""
+    survol = f' class="aide" title="{esc(raison)}"' if raison else ""
+    ouvre = f' data-calcul="{esc(calcul)}" title="Voir le calcul"' if calcul else ""
+    return (f'<div class="et-avis{" grave" if grave else ""}"{ouvre}><i>{icon("x" if grave else "triangle-alert")}</i>'
+            f'<span{survol}>{objet}</span>{bouton}</div>')
+
+
+def gouverne(titre: str, corps: str, taux, niv: str, calcul: str = "") -> str:
+    """CE QUI GOUVERNE, sous la tête qui dit le mot du verdict (``etabli_compact.tete_resultats(…, verdict)``) : la
+    vérification (``titre``, HTML du module), ce qu'elle compare (``corps``, HTML) et son taux (déjà arrondi, ``pct`` ;
+    None : pas de taux), PETIT, à droite — la ligne qui gouverne, dite en tête du résultat sous le filet bleu des lignes
+    qui gouvernent (``.el.gov``). Un appui ouvre son calcul (``calcul``). Le même pour tous les modules
+    (``css/etabli.css``, ``.verdict.gv``)."""
+    ouvre = f' data-calcul="{esc(calcul)}" title="Voir le calcul"' if calcul else ""
+    droite = ""
+    if taux is not None:
+        txt, survol = _taux_txt(taux)
+        droite = f'<span class="pct {STATUTS.get(niv, STATUTS["c"])[0]}"{survol}>{txt}</span>'
+    return f'<div class="verdict gv"{ouvre}><div class="gov"><b>{titre}</b>{corps}</div>{droite}</div>'
 
 
 def statut(niv: str) -> str:
@@ -678,11 +727,14 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
             f' inputmode="decimal" value="{esc(v)}"{lim}{vide}{" disabled" if desactive else ""}>{u}</div>')
 
 
-def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = False) -> str:
-    """Un texte d'une ligne (un nom, une liste courte) ; ``desactive`` : verrouillé, comme ``num``."""
+def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = False, suite: str = "") -> str:
+    """Un texte d'une ligne (un nom, une liste courte) ; ``desactive`` : verrouillé, comme ``num`` ; ``suite`` (texte) : ce que
+    l'écran en DÉDUIT, écrit en gris au bout du champ, à la place d'une unité (« trou de 14 mm » après « cheville M12 ») — sans
+    elle, la sortie est la même à l'octet près."""
     lk = icon("lock") if desactive else ""
+    u = f'<span class="u">{esc(suite)}</span>' if suite else ""
     return (f'<div class="field text{" locked" if desactive else ""}">{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="texte"'
-            f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}></div>')
+            f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}>{u}</div>')
 
 
 def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "", desactive: bool = False, coller: bool = False) -> str:
@@ -760,6 +812,23 @@ def lire_bool(valeur):
 
 def aide(texte_: str) -> str:
     return f'<div class="hint">{texte_}</div>'
+
+
+def hypotheses(lignes: Sequence[str], titre: str = "Hypothèses et limites") -> str:
+    """Les hypothèses du calcul et ce que le module ne couvre pas, REPLIÉES sous UNE ligne au pied du résultat (charte E27
+    — le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications ») : un <details> natif, fermé par
+    défaut. Sa ligne se lit comme une rubrique des données : le titre à gauche, sur la colonne ; à droite, combien de
+    lignes il tient, puis le chevron. Un appui l'ouvre, et js/etabli.js garde son état d'un calcul à l'autre
+    (``data-volet``). ``lignes`` : le HTML de chaque ligne, une phrase chacune. Sans ligne : rien.
+
+    Ce qui parle de CE calcul (un avertissement que ses données déclenchent) et la mise en garde qui change l'usage du
+    résultat (une estimation à confirmer) ne se replient pas : c'est un message (``message``) ou une aide laissée visible
+    (E21). Se replie ce qui vaut pour tous les calculs du module : sa méthode, ses limites permanentes."""
+    lignes = [x for x in lignes if x]
+    if not lignes:
+        return ""
+    return (f'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">{titre}</span>'
+            f'<span class="r">{len(lignes)}</span>{icon("chevron-right")}</summary><div class="et-volet-c">{"".join(aide(x) for x in lignes)}</div></details>')
 
 
 def message(texte_: str, grave: bool = False) -> str:

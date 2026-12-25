@@ -132,7 +132,10 @@ for nom, e in ETATS.items():
             ecarts.append((nom, i, "statut", NT.libelle_statut(site)[0]))
         # (réunion du 24/12/2026, le contrôle SUIT) la pastille de l'en-tête porte l'état de la NOTE, le pire de ses cas (commun.pire_niveau) :
         # celui d'UN cas se lit sur une note qui n'a que lui
-        statut_ecran = re.search(r'class="status (\w+)"', PL.resultat(dict(ei, cas=[ei["cas"][i]], actif=0))["statut_html"]).group(1)
+        # (25/12/2026, lot 3 — le contrôle SUIT : l'en-tête ne redit plus le mot d'un cas seul ; il n'est écrit que s'il diffère du mot de la
+        #  tête — une hypothèse en attention, P-8. Ce que l'écran dit du cas : l'en-tête quand il est écrit, sinon le mot de la tête)
+        seul = PL.resultat(dict(ei, cas=[ei["cas"][i]], actif=0))
+        statut_ecran = (re.search(r'class="status (\w+)"', seul["statut_html"]) or re.search(r'<span class="vd (\w)"', seul["resultat"])).group(1)
         v = O.verdict(r["resultat"])
         if site["statut"] == "refus":
             # l'écran : « Vérification impossible », pastille « — » ; la note : « DONNÉES MANQUANTES », ou « HORS PÉRIMÈTRE »

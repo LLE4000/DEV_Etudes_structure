@@ -558,12 +558,18 @@ for cle in POUTRE_POUTRE:
         noms = [g for g, *_ in A._groupes(cfg, R)]
         if [t for _, t in trouve] != [t for _, t in attendu] or [b for b, _ in trouve] != [b.replace("'", "&#x27;") for b in noms]:
             defauts.append((nom, "lignes", trouve, attendu))
-        # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé » ;
-        #  le taux de l'assemblage se lit dans l'en-tête du bloc « Vérifications », après son état)
+        # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé »)
+        # (25/12/2026, lot 3 — la suite SUIT : le même principe jusqu'au bout, une information se lit UNE fois. Le MOT du verdict est dans la
+        #  tête, à droite du repère, son taux au survol ; l'en-tête du bloc « Vérifications » ne redit ni l'un ni l'autre — avant, « Conforme ·
+        #  80 % » dans la bande et « 80 % » sur la ligne qui gouverne, juste dessous)
         tete_v = re.search(r'<span class="n">Vérifications</span><span class="e">([^<]*)</span>', r["resultat"])
-        if (tete_v is None or not tete_v.group(1).endswith(f" · {C.pc(A.taux(eta_tete(R)))}{C.NBSP}%")
-                or "chip xl" in r["resultat"] or 'class="verdict"' in r["resultat"]):
-            defauts.append((nom, "taux de tête"))
+        mot_v = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>',
+                          r["resultat"], re.S)
+        niv_v = A.niveau_R(R)
+        if (tete_v is None or tete_v.group(1) != "" or mot_v is None or (mot_v.group(1), mot_v.group(3)) != C.STATUTS[niv_v]
+                or html.unescape(mot_v.group(2)) != f"{C.pc(A.taux(eta_tete(R)))}{C.NBSP}%"
+                or "chip xl" in r["resultat"] or 'class="verdict' in r["resultat"]):
+            defauts.append((nom, "mot et taux de tête", tete_v and tete_v.group(1), mot_v and mot_v.groups()))
         gov = [x for x in lignes if x[0]]
         att_gov = "Géométrie" if geometrie_gouverne(R) else (R.gov.grp if R.gov is not None else None)
         if att_gov is not None and (len(gov) != 1 or gov[0][2] != C.esc(att_gov)):
@@ -669,7 +675,9 @@ chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 es
     and "<b>À vérifier</b> — béton d&#x27;ancrage à 105,1 %" in res.replace("\u202f", " ").replace("\xa0", " ")
     and len(re.findall(r"105,1", res)) == 1
     and "en information, hors verdict" not in res
-    and re.search(r'<span class="n">Vérifications</span><span class="e">À vérifier · ', res) is not None, anc)
+    # (25/12/2026, lot 3 — la suite SUIT : « À vérifier » est le mot de la TÊTE ; l'en-tête du bloc ne le redit pas)
+    and re.search(r'<span class="vd v" title="[^"]*"><i>.*?</i>À vérifier</span>', res, re.S) is not None
+    and '<span class="n">Vérifications</span><span class="e"></span>' in res, anc)
 chk("doubles cornières : la répartition élastique par boulon (groupe S) est dans la fenêtre Boulons",
     "Répartition élastique par boulon · groupe S" in vol and all(C.fr(b.f, 2) in vol for b in R.tabS))
 
@@ -975,6 +983,9 @@ chk("mutation « reprise de la valeur nominale, sans épaisseur » : le contrôl
 print("\n=== 11. Pureté : le chemin du navigateur, sans streamlit ===")
 SOUS = r'''
 import json, sys
+# ce que l'installation de Python de la machine a chargé AVANT toute ligne du test (ses fichiers .pth, son sitecustomize) : relevé,
+# pas listé à la main — une machine neuve y a ajouté « _tarfile_data_filter_default » le 25/12/2026, et la liste tenue à la main rougissait
+AVANT = {m.split(".")[0] for m in sys.modules}
 INTERDITS = {"streamlit", "pandas", "reportlab", "matplotlib", "scipy", "PIL", "fitz", "pymupdf"}
 refus = []
 class Refus:
@@ -992,9 +1003,8 @@ for cle in A.ordre():
     r = A.resultat(e)
     out[cle] = r["resume"]
 locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules"}
-# _distutils_hack et sitecustomize : chargés par l'installation de Python de la machine avant toute ligne du test
-tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux
-               - {"numpy", "__main__", "_distutils_hack", "sitecustomize", "usercustomize"})
+# (AVANT ne blanchit jamais un module interdit : ``interdits`` se lit sur tous les modules chargés, sans cette soustraction)
+tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux - {"numpy", "__main__"} - (AVANT - INTERDITS - {"numpy"}))
 print(json.dumps({"res": out, "refus": sorted(set(refus)), "interdits": sorted(INTERDITS & {m.split(".")[0] for m in sys.modules}), "tiers": tiers}))
 '''
 pr = subprocess.run([sys.executable, "-I", "-c", SOUS, RACINE], capture_output=True, text=True, check=False)
@@ -1089,9 +1099,11 @@ A._actif(e)["values"]["V_Ed"] = 134.4995842                       # η = 1,00000
 R = r_de(e)
 r = A.resultat(e)
 # (26/11/2026, le harnais SUIT : le taux se lit dans l'en-tête du bloc « Vérifications », plus dans une pastille de tête)
-v = re.search(r'<section class="et-bloc (\w+)" data-theme="0">.*?<span class="e">([^<]+)</span>', r["resultat"], re.S)
-chk("η = 1 + 7·10⁻¹⁰, que le moteur déclare vérifié : le bloc écrit « Conforme, attention · 100 % » (orange), jamais 101 %",
-    R.eta_max > 1 and R.verified and v.groups() == ("warn", f"Conforme, attention · 100{C.NBSP}%") and "Conforme, attention" in r["statut_html"]
+# (25/12/2026, lot 3 — la suite SUIT : le mot est dans la tête, son taux au survol ; la bande du bloc garde la couleur, sans texte)
+v = re.search(r'<span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span>.*?<section class="et-bloc (\w+)" data-theme="0">.*?<span class="e">([^<]*)</span>',
+              r["resultat"], re.S)
+chk("η = 1 + 7·10⁻¹⁰, que le moteur déclare vérifié : la tête dit « Conforme, attention » (100 % au survol), le bloc est orange, jamais 101 %",
+    R.eta_max > 1 and R.verified and v.groups() == ("f", f"100{C.NBSP}%", "Conforme, attention", "warn", "") and r["statut_html"] == ""
     and "101" not in r["resultat"] and "101" not in r["volets"].split('id="ck-geometrie"')[0], (R.eta_max, v.groups()))
 # (13/12/2026, le harnais SUIT : la règle du taux d'un assemblage vit dans acier/assemblages/taux_assemblage.py, la
 # source unique de l'écran, du document et de la note A3 — la mutation l'atteint là, et dans le nom de l'écran)
@@ -1105,7 +1117,8 @@ finally:
 chk("mutation « sans la tolérance du moteur » : le verdict repasse à 101 % rouge", rouge)
 A._actif(e)["values"]["V_Ed"] = 134.4995846                        # η = 1,0000000037 : non vérifié
 chk("η = 1 + 4·10⁻⁹ (non vérifié pour le moteur) : 101 % rouge, « Non conforme »",
-    not r_de(e).verified and "Non conforme" in A.resultat(e)["statut_html"])
+    not r_de(e).verified
+    and re.search(rf'<span class="vd r" title="101{C.NBSP}%"><i>.*?</i>Non conforme</span>', A.resultat(e)["resultat"], re.S) is not None)
 e = etat_de("plat_ame")
 A.modifier(e, ["v", "p1_u"], "48,4")                                # p₁ = 2,2·d₀ = 48,400000000000006 mm
 R = r_de(e)
@@ -1192,17 +1205,22 @@ for cle, attendu in RUBRIQUES.items():
         and "Grugeage" in pt, [k for _o, k, _s in _rub(dd)])
 A.modifier(e, ["nom"], "R7")
 chk("compact : le nom saisi sur la ligne de l'élément est le REPÈRE de l'assemblage (values.id_rep)",
-    A._actif(e)["values"]["id_rep"] == "R7" and '<div class="et-rp"><b>R7</b>' in A.resultat(e)["resultat"])
+    A._actif(e)["values"]["id_rep"] == "R7" and '<div class="et-rp mot redit"><div class="l"><b>R7</b>' in A.resultat(e)["resultat"])
 A.modifier(e, ["nom"], "A1")
-chk("compact : la tête du résultat — le repère, puis la configuration, les pièces et les efforts ; plus de phrase sous le titre de la page",
-    f'<div class="et-rp"><b>A1</b><span>{A.phrase(cfg0, A._actif(e)["values"])}</span></div>' in h and r["phrase"] == "", h[:300])
-B = re.findall(r'<section class="et-bloc ([\w -]+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]+)</span>', h, re.S)
+# (25/12/2026, lot 3 — la suite SUIT : la tête porte aussi le MOT du verdict de l'assemblage, à droite de son repère, le taux au survol)
+T0 = re.search(r'<div class="et-rp mot redit"><div class="l"><b>A1</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>'
+               rf'<span>{re.escape(A.phrase(cfg0, A._actif(e)["values"]))}</span></div>', h, re.S)
+chk("compact : la tête du résultat — le repère et le MOT de son verdict (le taux au survol), puis la configuration, les pièces et les efforts ; "
+    "plus de phrase sous le titre de la page",
+    T0 is not None and (T0.group(1), T0.group(3)) == C.STATUTS[A.niveau_R(R0)] and html.unescape(T0.group(2)) == f"{C.pc(A.taux(A.eta_R(R0)))}{C.NBSP}%"
+    and r["phrase"] == "", h[:300])
+B = re.findall(r'<section class="et-bloc ([\w -]+)" data-theme="(\d)">.*?<span class="n">([^<]+)</span><span class="e">([^<]*)</span>', h, re.S)
 TOUT = re.findall(r'class="et-tout" data-calcul="([\w-]+)"', h)
 niv0 = A.niveau_R(R0)
-chk("compact : le bloc « Vérifications » (son état, le taux du verdict ; « tout le calcul » ouvre la fenêtre de la pièce qui gouverne) et celui du "
-    "prédimensionnement — lui n'a pas de « tout le calcul » : il ouvre les propositions",
+chk("compact : le bloc « Vérifications » (sa couleur, sans mot ni taux : la tête dit le mot, la ligne qui gouverne le taux ; « tout le calcul » "
+    "ouvre la fenêtre de la pièce qui gouverne) et celui du prédimensionnement — lui n'a pas de « tout le calcul » : il ouvre les propositions",
     [(b[1], b[2]) for b in B] == [("0", "Vérifications"), ("1", "Prédimensionnement")]
-    and B[0][0] == {"p": "ok", "f": "warn", "r": "nok"}[niv0] and B[0][3] == f"{C.STATUTS[niv0][1]} · {C.pc(A.taux(A.eta_R(R0)))}{C.NBSP}%"
+    and B[0][0] == {"p": "ok", "f": "warn", "r": "nok"}[niv0] and B[0][3] == "" and len(re.findall(r'<div class="el vc gov"', h)) == 1
     and TOUT == [A._slug(R0.gov.grp)] and f'id="ck-{TOUT[0]}"' in r["volets"] and 'id="ck-predim"' not in r["volets"]
     and "asm-prop" in B[1][0], (B, TOUT))
 lignes = RX_EL.findall(h)
@@ -1230,8 +1248,12 @@ _up = dict(_u0, prof_P=PERSO, nu_S=PERSO)
 chk("en-tête : un profilé saisi dimension par dimension s'écrit « personnalisé », un acier saisi « acier personnalisé »",
     A.piece_txt(_up, "P") == f"personnalisé · {_u0['nu_P']}" and A.piece_txt(_up, "S") == f"{_u0['prof_S']} · acier personnalisé",
     (A.piece_txt(_up, "P"), A.piece_txt(_up, "S")))
-chk("compact : plus de cadre « Dans cette note » ; un assemblage seul garde son statut dans l'en-tête (une réserve, une géométrie non conforme "
-    "ne se lisent pas dans la couleur du taux)", r["elements"] == "" and r["statut_html"] == C.statut(niv0))
+# (25/12/2026, lot 3 — la suite SUIT : un assemblage seul dit son mot dans la TÊTE, à droite de son repère ; l'en-tête des résultats, trente
+#  pixels au-dessus, ne le redit plus — comme le bois, la cornière, le flambement)
+chk("compact : plus de cadre « Dans cette note » ; un assemblage seul dit son mot dans la tête (une réserve, une géométrie non conforme "
+    "ne se lisent pas dans la couleur du taux), et l'en-tête des résultats ne le redit pas", r["elements"] == "" and r["statut_html"] == ""
+    and re.search(rf'<span class="vd {C.STATUTS[niv0][0]}"[^>]*><i>.*?</i>{re.escape(C.STATUTS[niv0][1])}</span>', r["resultat"], re.S) is not None,
+    r["statut_html"])
 A.gerer_elements(e, "ajouter")
 A.gerer_elements(e, "dupliquer", 0)
 chk("compact : copier A1 (par son rang) — la copie s'insère juste après lui, et s'ouvre",
@@ -1247,7 +1269,7 @@ chk("compact : dès deux assemblages, le statut de l'en-tête est celui de la NO
 chk("compact : les blocs ne répètent pas la tête — pas de ligne d'efforts (le kit cache la bande vide), et la ligne « Solutions » "
     "dit ce que les propositions gardent (25/11/2026)", h.count('<div class="et-bloc-ef"></div>') == 2 and CMP[-1] == A.PROPOSITION_GARDE
     and "taux estimé" not in h
-    and _txt(PJ_.description(A._actif(A.nouvel_etat())["values"])) in _txt(re.search(r'<div class="et-rp">.*?</div>', h, re.S).group(0)),
+    and _txt(PJ_.description(A._actif(A.nouvel_etat())["values"])) in _txt(re.search(r'<div class="et-rp mot redit">.*?</div><span>.*?</span></div>', h, re.S).group(0)),
     (h.count('<div class="et-bloc-ef"></div>'), CMP[-1]))
 AIDES_GROUPE = {   # configuration → (titre du groupe, début de son aide, en texte À PLAT)
     "doubles_cornieres": ("Fixation des cornières", "Ailes A sur l'âme de la principale"),
@@ -1409,16 +1431,22 @@ chk("mutation « un « Personnalisé » rangé sous la source du tab. 3.1 (phras
 # (A9) une pièce au-delà du tableau de l'ANB : « Calcul impossible » et une phrase, sans nom de classe Python
 e9 = etat_de("plat_ame")
 assert A.modifier(e9, ["v", "tp_u"], "300") is None
-v9 = re.search(r'<div class="gov"><b>Calcul impossible</b>(.*?)</div>', A.resultat(e9)["resultat"])
+# (25/12/2026, lot 3 — la suite SUIT : « Calcul impossible » est le MOT de la tête ; dessous, sa raison sur une ligne rouge (charte E19),
+#  plus un cadre « verdict »)
+RX_RAISON = re.compile(r'<div class="et-avis grave"><i>.*?</i><span>(.*?)</span></div>', re.S)
+r9 = A.resultat(e9)["resultat"]
+v9 = RX_RAISON.search(r9)
 v9 = html.unescape(v9.group(1)) if v9 else ""
-chk("plat d'âme tp = 300 mm : « Calcul impossible — plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm) », "
-    "sans « HorsTable » ni « Données incomplètes »", v9 == "plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm)", v9)
+chk("plat d'âme tp = 300 mm : la tête dit « Calcul impossible », la ligne dessous « plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB "
+    "(250 mm) », sans « HorsTable » ni « Données incomplètes »",
+    v9 == "plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm)" and 'class="verdict' not in r9
+    and re.search(r'<span class="vd r"><i>.*?</i>Calcul impossible</span>', r9, re.S) is not None and r9.count("Calcul impossible") == 1, v9)
 chk("… un autre calcul impossible garde « Données incomplètes » et son motif",
     A.motif_impossible("ValueError : x") == "Données incomplètes : ValueError : x")
 _mi0 = A.motif_impossible
 A.motif_impossible = lambda err: "Données incomplètes : " + err          # l'affichage d'avant : le message brut
 try:
-    m9 = re.search(r'<div class="gov"><b>Calcul impossible</b>(.*?)</div>', A.resultat(e9)["resultat"])
+    m9 = RX_RAISON.search(A.resultat(e9)["resultat"])
     rouge = html.unescape(m9.group(1) if m9 else "") != v9
 finally:
     A.motif_impossible = _mi0
@@ -1652,6 +1680,91 @@ finally:
     _NO26._REMPLACEMENTS.pop()
 chk(f"mutation « hyp. de l'outil » remise dans les références courtes de l'écran : le contrôle K2.6 rougit ({len(_rouges26)})",
     any(m == "repère interne « l'outil »" for _c, _s, m, _t in _rouges26), _rouges26[:2])
+
+print("\n=== 15. Une information se lit UNE fois (25/12/2026, charte E16, E19, E26) ===")
+# Le propriétaire, 26/11/2026 : « ça ne sert à rien de l'afficher alors qu'en dessous on le voit ». Le MOT du verdict est dans la tête, à
+# droite du repère (son taux au survol) ; le taux ÉCRIT est celui de la ligne qui gouverne, sous le filet bleu ; la bande du bloc
+# « Vérifications » ne redit ni l'un ni l'autre ; sans calcul, la tête dit le mot et UNE ligne dessous dit pourquoi.
+RX_MOT_ASM = re.compile(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)"(?: title="([^"]*)")?><i>.*?</i>([^<]+)</span></div>', re.S)
+RX_AVIS_ASM = re.compile(r'<div class="et-avis( grave)?"[^>]*><i>.*?</i><span[^>]*>(.*?)</span></div>', re.S)
+
+
+def ctl_une_fois_asm() -> list:
+    """Les fautes de l'écran contre « une information se lit une fois » : les configurations poutre-poutre calculées, puis les trois états
+    sans calcul (une dimension vide, une saisie refusée, un calcul impossible)."""
+    f = []
+    for cle in POUTRE_POUTRE:
+        e_ = etat_de(cle)
+        R_ = r_de(e_)
+        res_ = A.resultat(e_)
+        x = res_["resultat"]
+        mot = RX_MOT_ASM.search(x)
+        niv = A.niveau_R(R_)
+        if res_["statut_html"]:
+            f.append(f"{cle} : l'en-tête des résultats redit le mot d'un assemblage seul : {res_['statut_html'][:80]}")
+        ecrit = f"{C.pc(A.taux(A.eta_R(R_)))}{C.NBSP}%"
+        if not mot or (mot.group(1), mot.group(3)) != C.STATUTS[niv] or html.unescape(mot.group(2) or "") != ecrit:
+            f.append(f"{cle} : la tête ne dit pas le mot du verdict et son taux au survol : {mot and mot.groups()}")
+        if '<span class="n">Vérifications</span><span class="e"></span>' not in x:
+            f.append(f"{cle} : la bande du bloc « Vérifications » redit le mot ou le taux")
+        if 'class="verdict' in x or "chip xl" in x:
+            f.append(f"{cle} : un cadre de verdict ou une grande pastille")
+        gov = re.findall(r'<div class="el vc gov"[^>]*><div class="l1">.*?<span class="pct \w"[^>]*>([^<]*)</span>', x, re.S)
+        if len(gov) != 1 or (R_.verified and not geometrie_gouverne(R_) and html.unescape(gov[0]) != ecrit):
+            f.append(f"{cle} : la ligne qui gouverne {gov} ≠ une ligne à {ecrit}")
+    # sans calcul : le mot dans la tête, UNE ligne dessous, plus de cadre
+    e_ = etat_de("plat_ame")
+    A._actif(e_)["values"]["V_Ed"] = None
+    x = A.resultat(e_)["resultat"]
+    av = RX_AVIS_ASM.findall(x)
+    if not RX_MOT_ASM.search(x) or RX_MOT_ASM.search(x).group(3) != "À compléter" or 'class="verdict' in x or len(av) != 1 or not av[0][0] \
+            or "<b>À corriger</b>" not in av[0][1] or 'class="msg grave"' not in x:
+        f.append(f"saisie refusée : {RX_MOT_ASM.search(x) and RX_MOT_ASM.search(x).groups()} · {av}")
+    e_ = etat_de("plat_ame")
+    vides0 = A.dimensions_vides
+    A.dimensions_vides = lambda cfg, u: [next(iter(cfg.dimensions))]
+    try:
+        x = A.resultat(e_)["resultat"]
+    finally:
+        A.dimensions_vides = vides0
+    av = RX_AVIS_ASM.findall(x)
+    if not RX_MOT_ASM.search(x) or RX_MOT_ASM.search(x).group(3) != "À compléter" or 'class="verdict' in x or len(av) != 1 or av[0][0] \
+            or "<b>Dimensions à saisir</b>" not in av[0][1] or "et-bloc" in x:
+        f.append(f"dimension vide : {RX_MOT_ASM.search(x) and RX_MOT_ASM.search(x).groups()} · {av}")
+    return f
+
+
+chk("une information se lit UNE fois : la tête dit le MOT du verdict (son taux au survol), ni l'en-tête des résultats ni la bande du bloc « Vérifications » ne le redisent, "
+    "UNE ligne sous le filet bleu porte le taux écrit ; sans calcul (saisie refusée, dimension vide), le mot dans la tête et UNE ligne dessous",
+    ctl_une_fois_asm() == [], ctl_une_fois_asm())
+_statut0 = A._statut_note
+A._statut_note = lambda bilans: C.statut(C.pire_niveau(b["niveau"] for b in bilans))
+try:
+    _r = ctl_une_fois_asm()
+finally:
+    A._statut_note = _statut0
+chk("mutation vue rouge : l'en-tête des résultats redit le mot d'un assemblage seul", any("l'en-tête des résultats redit" in x for x in _r), _r)
+_bloc0 = A.E.bloc
+A.E.bloc = lambda i, titre, cls, etat_txt, *a, **k: _bloc0(i, titre, cls, f"Conforme · 80{C.NBSP}%" if titre == "Vérifications" else etat_txt, *a, **k)
+try:
+    _r = ctl_une_fois_asm()
+finally:
+    A.E.bloc = _bloc0
+chk("mutation vue rouge : la bande du bloc « Vérifications » redit « Conforme · 80 % »", any("redit le mot ou le taux" in x for x in _r), _r)
+_tete0 = A.E.tete_resultats
+A.E.tete_resultats = lambda nom, dims, verdict="", survol="", redit=False: _tete0(nom, dims)
+try:
+    _r = ctl_une_fois_asm()
+finally:
+    A.E.tete_resultats = _tete0
+chk("mutation vue rouge : la tête ne dit plus le mot du verdict", any("la tête ne dit pas le mot" in x for x in _r) and any("saisie refusée" in x for x in _r), _r)
+_avis0 = A.C.avis
+A.C.avis = lambda objet, raison="", bouton="", grave=False, calcul="": f'<div class="verdict"><div class="gov">{objet}</div></div>'
+try:
+    _r = ctl_une_fois_asm()
+finally:
+    A.C.avis = _avis0
+chk("mutation vue rouge : sans calcul, la raison revient dans un cadre « verdict »", any("saisie refusée" in x for x in _r) and any("dimension vide" in x for x in _r), _r)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

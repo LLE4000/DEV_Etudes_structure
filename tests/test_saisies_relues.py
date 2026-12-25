@@ -373,6 +373,12 @@ DEPARTS_EN_PLUS["garde_corps"] = [
     ("flèche admissible saisie en mm (10 mm), limite des lignes « Flèche »", "note neuve",
      [{"action": "modifier", "chemin": ["methode", "fleche_mode"], "valeur": "mm"},
       {"action": "modifier", "chemin": ["methode", "fleche_val"], "valeur": "10"}]),
+    # (25/12/2026 — constat de l'écran refait) le x de la flèche admise (« H/100 ») n'était sondé que depuis le départ où « 100 » s'écrivait le
+    # plus souvent À L'ÉCRAN : « Eurocode, fixation latérale », de justesse (39 échos pour 38). L'écran refait les met à égalité (44 partout), le
+    # premier départ l'emporte, et la faute CONNUE de la note PDF — « 100,125 » écrit « 100 » (registre, K4.4/K5.3b) — n'était plus vue : la garde
+    # se taisait sur elle sans que rien ne soit corrigé. Ce départ pose le champ là où la note l'écrit : il y est relu, quel que soit l'écran.
+    ("Eurocode, fixation latérale : le x de la flèche admise (100), limite écrite dans la note", "Eurocode, fixation latérale",
+     [{"action": "modifier", "chemin": ["methode", "fleche_val"], "valeur": "100"}]),
 ]
 # (même constat, la cornière) l'entraxe des ancrages, « vide = automatique » : vide dans chaque départ, il n'était jamais
 # sondé — sa relecture (« s = … (saisi) », l'entraxe du dessin et de la note) jamais vue

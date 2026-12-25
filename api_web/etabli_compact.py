@@ -239,10 +239,17 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
 
 
 # ------------------------------------------------------------------ à droite : les résultats
-def tete_resultats(nom: str, dims: str) -> str:
+def tete_resultats(nom: str, dims: str, verdict: str = "", survol: str = "", redit: bool = False) -> str:
     """La tête du cadre des résultats : le nom de l'élément ouvert (HTML échappé par le module) et ses dimensions — un
     titre qui se lit ; le nom se modifie à UN seul endroit, la ligne de l'élément en tête de la colonne de gauche
-    (``arbre_compact``)."""
+    (``arbre_compact``). ``verdict`` (``commun.verdict_mot``) : le MOT du verdict de CET élément, à droite du nom (charte
+    d'ergonomie E16) ; ``survol`` (échappé) : les dimensions en entier, quand la ligne les abrège. ``redit`` : ce mot est
+    aussi celui de la NOTE (``resume_note`` : le même niveau) — la barre du haut du téléphone, toujours à l'écran, le dit
+    déjà, il ne se répète pas trois doigts plus bas (``css/etabli.css``). Le mot d'un élément qui DIFFÈRE de celui de la
+    note (deux éléments, l'un conforme, l'autre non) reste écrit au téléphone : c'est le seul endroit où il se lit."""
+    if verdict:
+        titre = f' title="{survol}"' if survol else ""
+        return f'<div class="et-rp mot{" redit" if redit else ""}"><div class="l"><b>{nom}</b>{verdict}</div><span{titre}>{dims}</span></div>'
     return f'<div class="et-rp"><b>{nom}</b><span>{dims}</span></div>'
 
 

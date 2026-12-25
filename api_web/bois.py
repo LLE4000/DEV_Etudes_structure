@@ -591,9 +591,9 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
     return ""
 
 
-def _comparaison(r: Dict, v: Dict, long: bool = False) -> str:
-    """Ce qu'une vérification compare, en clair : « σ_m,d = 6,65 ≤ 14,77 N/mm² » ; ``long`` : la limite avec son symbole
-    (le verdict, où la place ne manque pas). À l'ELS, la flèche est aussi dite en « L/n »."""
+def _comparaison(r: Dict, v: Dict) -> str:
+    """Ce qu'une vérification compare, en clair : « σ_m,d = 6,65 ≤ 14,77 N/mm² ». À l'ELS, la flèche est aussi dite en
+    « L/n »."""
     u = v["unite"]
     signe = "≤" if v["etat"] == MO.OK else "&gt;"
     if v["groupe"] == MO.ELS:
@@ -601,8 +601,7 @@ def _comparaison(r: Dict, v: Dict, long: bool = False) -> str:
         n, rapport = (fl["n_inst"], fl["rapport_inst"]) if v["cle"] == "fleche_inst" else (fl["n_fin"], fl["rapport_fin"])
         dite = f" ({FL.rapport(rapport)})" if rapport else ""
         return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)}{dite} {signe} {FL.limite(n)} = {_nu(v['limite'], u)}"
-    lim = f"{_symb(v['symbole_limite'])} = " if long else ""
-    return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)} {signe} {lim}{_nu(v['limite'], u)}"
+    return f"{_symb(v['symbole'])} = {_n(v['valeur'], u)} {signe} {_nu(v['limite'], u)}"
 
 
 def _piece(r: Dict, v: Dict) -> str:
@@ -618,18 +617,14 @@ def _piece(r: Dict, v: Dict) -> str:
     return FL.limite(r['fleches']['n_inst' if cle == 'fleche_inst' else 'n_fin'])
 
 
-def _verdict(r: Dict) -> str:
-    v = next(x for x in r["verifications"] if x["cle"] == r["gouvernant"]["cle"])
-    return (f'<div class="verdict" data-calcul="{v["cle"]}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}<div class="gov">'
-            f'<b>{C.esc(COURTS[v["cle"]])}</b>{_comparaison(r, v, long=True)}<br>{_comb_txt(r, v)}</div></div>')
-
-
 def _etat_groupe(vs: List[Dict]) -> Tuple[str, str]:
-    """(couleur, état) de l'en-tête d'un bloc : rouge dès qu'une de ses vérifications ne tient pas."""
-    t = max(v["taux"] for v in vs)
+    """(couleur, état) de l'en-tête d'un bloc : rouge dès qu'une de ses vérifications ne tient pas. Son MOT, jamais son
+    taux : deux blocs, deux verdicts partiels (ELU, ELS), chacun dit le sien ; le taux se lit sur les lignes du bloc, juste
+    dessous, et celle qui gouverne porte le filet bleu (charte d'ergonomie E26 — avant, « 56,2 % » dans l'en-tête et
+    « 56 % » sur sa ligne)."""
     if any(v["etat"] == MO.NOK for v in vs):
-        return "nok", f"Non conforme · {_pct(t)}"
-    return "ok", f"Conforme · {_pct(t)}"
+        return "nok", "Non conforme"
+    return "ok", "Conforme"
 
 
 def _blocs(r: Dict, leger: str) -> str:
@@ -685,10 +680,11 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
 
 
 def _hypotheses_html(r: Dict) -> str:
-    """Sous les blocs : les hypothèses du moteur, puis ce que le module ne couvre pas — des lignes discrètes."""
-    lignes = "".join(C.aide(_symb(h)) for h in r["hypotheses"])
-    non = C.aide("<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + ".")
-    return f'<div class="et-hyps">{lignes}{non}</div>'
+    """Au pied du résultat, REPLIÉES sous une ligne (``commun.hypotheses``, charte E27) : les hypothèses du moteur, puis ce
+    que le module ne couvre pas."""
+    lignes = [_symb(h) for h in r["hypotheses"]]
+    non = "<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + "."
+    return C.hypotheses(lignes + [non])
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
@@ -857,7 +853,9 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["poutres"])]
     geo, mat, ch = r["geometrie"], r["materiau"], r["charges"]
     nom = C.esc(p.get("nom") or "Poutre")
-    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}")
+    resume = resume_note(etat, resultats)
+    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}", C.verdict_mot(_niv_res(r), C.pct(r["taux_max"])),
+                            redit=_niv_res(r) == resume["niveau"])
     # la plus légère qui tient (l'étoile de la ligne « Flexion », qui ouvre le sélecteur)
     opt = MO.optimal(p)
     leger = (f"La plus légère qui tient : {opt['designation']} ({C.pc(C.pct(opt['taux']))} %)"
@@ -868,10 +866,10 @@ def resultat(etat: Dict) -> Dict:
     pied = C.infos((f'Masse · {C.qte(geo["longueur"] / 1000, "m", 2)} de pièce',
                     f'{C.qte(r["masse"], "kg", 1)} · {C.qte(r["masse_lineique"], "kg/m", 2)}'), ("Poids propre", pp))
     statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
-    corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
-             f'{messages}{_hypotheses_html(r)}{pied}</div>')
+    corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}<div class="et-blocs">{_blocs(r, leger)}</div>'
+             f'{messages}{pied}{_hypotheses_html(r)}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),
-            "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats), "donnees": arbre(etat, r, resultats),
+            "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}
 
 

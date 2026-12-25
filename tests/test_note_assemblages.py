@@ -288,17 +288,17 @@ def controle_eclisses(nom, el, r, pdf, p1, e):
 
 
 def chiffres_ecran(r):
-    """Les chiffres de l'écran : le taux de la tête et son niveau (l'en-tête du bloc « Vérifications » : « Non
-    conforme · 131 % » — 26/11/2026, le harnais SUIT : plus de pastille de verdict en tête), les taux des pièces."""
-    tete = re.search(r'<span class="n">Vérifications</span><span class="e">([^<]*) · ([^<·]+)</span>', r["resultat"])
-    niveau = {v[1]: k for k, v in C.STATUTS.items() if k in "pfrv"}[tete.group(1)]
+    """Les chiffres de l'écran : le taux de la tête et son niveau (le MOT du verdict, à droite du repère : « Non conforme », son taux
+    « 131 % » au survol — 25/12/2026, lot 3, la suite SUIT : la bande du bloc « Vérifications » ne les redit plus), les taux des pièces."""
+    tete = re.search(r'<span class="vd \w" title="([^"]*)"><i>.*?</i>([^<]+)</span>', r["resultat"], re.S)
+    niveau = {v[1]: k for k, v in C.STATUTS.items() if k in "pfrv"}[tete.group(2)]
     # (établi compact : le taux est au bout de la première ligne ; une ligne sans taux — « hors verdict » — n'en est pas une)
     pieces = [(n_, niv_, t_) for n_, sorte_, niv_, t_ in re.findall(
         r'<div class="el vc[^"]*"[^>]*><div class="l1"><b>([^<]+)</b>(?:(?!</div>).)*?<span class="(pct|et-mot) (\w)"[^>]*>([^<]+)</span></div>',
         r["resultat"]) if sorte_ == "pct"]
     # une ligne d'INFORMATION (pied de poteau, béton d'ancrage au périmètre « EC3 seul ») ne porte plus de taux mais
     # « hors verdict » (A.SANS_TAUX_INFORMATION, petits chantiers du 10/11/2026) : ce n'est pas un taux de pièce
-    return {"niveau": niveau, "taux": tete.group(2).replace(C.NBSP, " ").replace("&gt;", ">"),
+    return {"niveau": niveau, "taux": tete.group(1).replace(C.NBSP, " ").replace("&gt;", ">"),
             "pieces": [(n, t.replace(C.NBSP, " ").replace("&gt;", ">")) for n, _niv, t in pieces
                        if n not in ("Géométrie", "Proposition") and t.strip() != A.SANS_TAUX_INFORMATION]}
 
@@ -384,7 +384,9 @@ def controle_cas(liste):
         profils = [u[k] for k in ("prof_S", "prof_P", "prof_c") if u.get(k) and u[k] != PERSO]
         profils += [x.get("prof") for x in (u.get("elems") or []) if isinstance(x, dict) and x.get("prof")]
         for p in profils:
-            tete_r = re.search(r'<div class="et-rp">.*?</div>', r["resultat"]).group(0)      # (la tête des résultats : l'ancienne phrase)
+            # (la tête des résultats : l'ancienne phrase. 25/12/2026, lot 3 — la suite SUIT : la tête porte le MOT du verdict à droite du
+            #  repère ; les profilés se lisent dans sa ligne de dimensions)
+            tete_r = re.search(r'<div class="et-rp mot[^"]*"><div class="l">.*?</div><span[^>]*>(.*?)</span></div>', r["resultat"], re.S).group(1)
             if p not in p1 or p not in tete_r:
                 ecarts.append((nom, "profilé", p, p in p1, p in tete_r))
         boulon = u.get("boulon_u") or u.get("tige_u") or ""
@@ -424,7 +426,8 @@ chk("la note A3 d'un assemblage : ses pages de calcul, puis le plan de principe 
     ({k: v for k, v in PAGES_CAS.items() if v != PAGES_A3.get(k)}, PAGES_A3))
 chk("au moins deux états par configuration, dont un non conforme",
     all(sum(1 for _n, el in CAS if el["type"] == cle) >= 2 for cle in A.ordre())
-    and all(any(ecran(el)["statut_html"].count("Non conforme") for _n, el in CAS if el["type"] == cle) for cle in A.ordre()))
+    and all(any(re.search(r'<span class="vd r"[^>]*><i>.*?</i>Non conforme</span>', ecran(el)["resultat"], re.S) for _n, el in CAS if el["type"] == cle)
+            for cle in A.ordre()))
 
 # ===================================================================== 3. la géométrie qui gouverne
 print("— 3. la géométrie qui gouverne la tête")
@@ -550,8 +553,11 @@ def controle_hors_table():
     r, pdf = note(asm("doubles_cornieres", "OK"), hors_table)
     msg = "" if r.get("ok") or pdf is not None else r.get("erreur", "")
     m = re.search(r"V4 \(Plat d'âme\) : calcul impossible \((.*)\)\. Corriger", msg)
-    v = re.search(r'<div class="gov"><b>Calcul impossible</b>(.*?)</div>', ecran(hors_table).get("resultat", ""))
-    return (m.group(1) if m else None), (html.unescape(v.group(1)) if v else None), msg
+    # (25/12/2026, lot 3 — la suite SUIT : « Calcul impossible » est le MOT de la tête ; sa raison se lit sur UNE ligne dessous, plus dans un cadre)
+    res = ecran(hors_table).get("resultat", "")
+    v = re.search(r'<div class="et-avis grave"><i>.*?</i><span>(.*?)</span></div>', res, re.S)
+    mot = re.search(r'<span class="vd r"><i>.*?</i>Calcul impossible</span>', res, re.S)
+    return (m.group(1) if m else None), (html.unescape(v.group(1)) if v and mot else None), msg
 
 
 ph_note, ph_ecran, msg_ht = controle_hors_table()

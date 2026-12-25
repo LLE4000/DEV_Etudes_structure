@@ -129,6 +129,12 @@ LIGNE = re.compile(r'<div class="el vc[^"]*"(?: data-calcul="(\w+)" title="[^"]*
                    r'<div class="l2"><span class="cmp">(.*?)</span>')
 
 
+# (25/12/2026, charte E27) la méthode de comptage : REPLIÉE sous une ligne, au pied du corps (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+
+
 def blocs(html):
     """{indice du bloc : [(calcul, nom, pièce, droite, comparaison)]}."""
     out = {}
@@ -195,6 +201,11 @@ def controle_resultat(mod, etat):
         f.append(("kg/m", t["kg_m_majore"]))
     if 'data-telecharger="bordereau"' not in h:
         f.append(("bouton Bordereau CSV",))
+    # (25/12/2026, charte E27) la méthode de comptage : repliée sous UNE ligne à la fin du corps, et nulle part ailleurs
+    repli = REPLI.search(h)
+    if (not repli or (repli.group(1), repli.group(2)) != ("Hypothèses et limites", "1") or AIDE.findall(repli.group(3)) != [C.esc(mod._methode())]
+            or C.esc(mod._methode()) in REPLI.sub("", h) or not h[repli.end():].startswith('</div><div class="pactions tx-pied">')):
+        f.append(("méthode de comptage repliée sous une ligne, à la fin du corps",))
     # les avertissements : tous, le grave en tête
     for a in r["avertissements"]:
         if C.esc(a["message"]) not in h:
@@ -503,6 +514,10 @@ def refuse_tout(m):
 E_TYPE = ETATS["type (note neuve)"]
 E_RECUE = ETATS["reçue de la poutre V1"]
 MUTATIONS = [
+    ("la méthode de comptage n'est plus repliée (écrite sous les blocs, comme avant le 25/12/2026)", "methode = C.hypotheses([C.esc(_methode())])",
+     "methode = C.aide(C.esc(_methode()))", lambda m: controle_resultat(m, E_TYPE)),
+    ("la méthode de comptage n'est plus écrite du tout", "methode = C.hypotheses([C.esc(_methode())])", 'methode = ""',
+     lambda m: controle_resultat(m, E_TYPE)),
     ("le verdict montre le taux SANS majoration", 'C.verdict_valeur(t["taux_majore"]', 'C.verdict_valeur(t["taux"]',
      lambda m: controle_resultat(m, E_TYPE)),
     ("la jauge d'une famille rapporte sa masse au total MAJORÉ", '_part(f["part"]), "c", calcul="s3"',

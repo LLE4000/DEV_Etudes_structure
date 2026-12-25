@@ -84,9 +84,12 @@ chk("FC-01 · HEA 200 S235 de 4 m, N_Ed = 0 : gouvernante z-z, N_b,z,Rd = 794,0 
     # (BARR-03, 24/12/2026 — le harnais suit : la ligne du flambement par torsion, N_b,T,Rd = 977,2 kN sur 4 m, ne gouverne pas ici)
     "1 110,6 kN)", r["gouvernant"] == "z" and lim == {"y": 1110.6, "z": 794.0, "T": 977.2, "section": 1265.1}, (r["gouvernant"], lim))
 e = ecran(barre(N=0.0))
-verdict = texte(re.search(r'<div class="verdict".*?</div></div>', e["resultat"], re.S).group(0))
-chk("FC-01 · … et l'écran : « Flambement autour de z-z · N_Ed = 0 kN ≤ N_b,z,Rd = 794,0 kN », résumé « flambement z-z » (avant : "
-    "« autour de y-y … 1 110,6 kN »)", "Flambement autour de z-z" in verdict and "794,0 kN" in verdict and "1 110,6" not in verdict
+# (25/12/2026 — la suite SUIT l'écran refait : le mot est dans la tête ; ce qui gouverne est UNE ligne. Lot 3 : c'est la ligne du tableau,
+#  sous le filet bleu — elle ne se redit plus dans un cadre au-dessus)
+_gov = re.findall(r'<div class="el vc gov"[^>]*>(.*?)</div></div>', e["resultat"], re.S)
+verdict = texte(_gov[0]) if len(_gov) == 1 else ""
+chk("FC-01 · … et l'écran : la ligne qui gouverne est « Flambement z-z · N_Ed 0 ≤ N_b,z,Rd 794,0 kN », résumé « flambement z-z » (avant : "
+    "« autour de y-y … 1 110,6 kN »)", "Flambement z-z" in verdict and "794,0 kN" in verdict and "1 110,6" not in verdict
     and e["resume"]["gouvernant"].endswith("flambement z-z"), (verdict, e["resume"]))
 r = MO.verifier(barre(L=0.1))
 chk("FC-01 · HEA 200 de 0,1 m (χ = 1 sur les deux axes, trois résistances de 1 265,1 kN) : la résistance de la section gouverne "

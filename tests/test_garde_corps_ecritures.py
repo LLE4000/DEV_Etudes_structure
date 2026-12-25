@@ -28,6 +28,7 @@ import pymupdf  # noqa: E402
 
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
+from acier.garde_corps import schemas as SC  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
 
 OK, KO = [], []
@@ -61,6 +62,14 @@ def ecran(e) -> dict:
             "vues": _visible(" ".join(v["svg"] + " " + v["entete"] for v in r["vues"]))}
 
 
+def dessins_note(e) -> str:
+    """Le texte des dessins du MOTEUR (acier/garde_corps/schemas.py), ceux que la note PDF imprime. (25/12/2026 — la suite SUIT : l'écran a
+    désormais SES dessins, où l'on règle — api_web/garde_corps_dessin.py, des pastilles « e 110,125 », « t_p 10,5 » ; ceux du moteur, avec
+    leurs titres et leurs lignes d'efforts, ne se lisent plus que dans la note. Les deux surfaces sont contrôlées, chacune pour ce qu'elle écrit.)"""
+    res = ET.verifier(G._cas(e))
+    return _visible(" ".join(SC.svg(d, f"gc_{k}") for k, _, d in SC.vues(res)))
+
+
 def note(e) -> list:
     """Le texte de chaque page de la note PDF, les blancs regroupés (une espace fine se lit comme une espace)."""
     pdf = NT.generer_note(e, ET.cas_actif(e), INFOS)
@@ -68,27 +77,29 @@ def note(e) -> list:
 
 
 def tout(e) -> str:
-    return " ⏐ ".join(list(ecran(e).values()) + note(e))
+    return " ⏐ ".join(list(ecran(e).values()) + [dessins_note(e)] + note(e))
 
 
 # ================================================================
 print("\n=== 1. K4.4/K5.3b · la saisie relue telle que saisie (écran, dessins, note) ===")
 e = etat(("fixation/platine/tp", "10,5"))
-ec, nt = ecran(e), note(e)
+ec, nt, dn = ecran(e), note(e), dessins_note(e)
 # (la suite suit, audit du 23/12/2026, CORN-01) la torsion des ailes gouverne la platine par défaut : « · torsion » au récapitulatif
 chk("t_p = 10,5 : « Platine 150 × 150 × 10.5 » (écran, dessin, note) et « t p = 11 mm » → « 10,5 », partout",
-    "Platine 150 × 150 × 10,5" in ec["resultat"] and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in ec["vues"]
+    "Platine 150 × 150 × 10,5" in ec["resultat"] and re.search(r"\bt ?p ?10,5\b", ec["vues"]) and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in dn
     and "t p = 10,5 mm" in ec["volets"] and "Platine 150 × 150 × 10,5 · torsion" in nt[0] and "tp = 10,5 mm" in nt[0]
-    and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in nt[1] and "10.5" not in " ".join(list(ec.values()) + nt)
+    and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in nt[1] and "10.5" not in " ".join(list(ec.values()) + nt + [dn])
+    and not re.search(r"\bt ?p ?1[01]\b(?!,)", ec["vues"])
     and "t p = 11 mm" not in ec["volets"] and "tp = 11 mm" not in nt[0], (ec["resultat"][:300], nt[0][:200]))
 e = etat(("geometrie/pente", "30,5"))
 t = tout(e)
 chk("pente 30,5° : « rampant, pente 30.5° » (en-têtes, données, note) et « pente 31° » (élévation) → « 30,5° »",
     "rampant, pente 30,5°" in t and "30.5" not in t and "pente 31°" not in t)
 e = etat(("remplissage/entraxe", "110,125"))
-ec, nt = ecran(e), note(e)
-chk("e_b = 110,125 : la cote « e_b 110,1 » (élévation) et « e = 110.125 mm » (bandeau, conclusion) → « 110,125 »",
-    "e_b 110,125" in ec["vues"] and not re.search(r"110,1(?!25)", " ".join(list(ec.values()) + nt)) and "110.125" not in " ".join(nt)
+ec, nt, dn = ecran(e), note(e), dessins_note(e)
+chk("e_b = 110,125 : la cote « e_b 110,1 » (élévation) et « e = 110.125 mm » (bandeau, conclusion) → « 110,125 » ; la pastille de l'écran aussi (« e 110,125 », pas « e 110 »)",
+    "e_b 110,125" in dn and re.search(r"\be 110,125\b", ec["vues"]) and not re.search(r"\be 110\b(?!,)", ec["vues"])
+    and not re.search(r"110,1(?!25)", " ".join(list(ec.values()) + nt + [dn])) and "110.125" not in " ".join(nt)
     and "e = 110,125 mm" in nt[0])
 e = etat(("fixation/soudure/a", "4,125"))
 ec, nt = ecran(e), note(e)
@@ -126,10 +137,11 @@ t = tout(e)
 chk("x = 100,125 : « 1100/100,1 » (substitution) → « 1100/100,125 »", "1100/100,125" in t and not re.search(r"100,1(?!25)", t))
 e = etat(("type", "lisses"), ("geometrie/forme", "L"), ("charges/categorie", "C1"), ("charges/Qr", "0,625"), ("charges/qr", "0,625"),
          ("charges/qv", "0,625"))
-ec, nt = ecran(e), note(e)
-t = " ".join(list(ec.values()) + nt)
+ec, nt, dn = ecran(e), note(e), dessins_note(e)
+t = " ".join(list(ec.values()) + nt + [dn])
 chk("Q_r = q_r = q_v = 0,625 : « Q_r = 0,63 kN » (dessins), « 0,62 kN » (tableau des charges), « 0,63 » (substitutions) → "
-    "« 0,625 »", "Q_r = 0,625 kN" in ec["vues"] and "q_v = 0,625 kN/m" in ec["vues"] and "0,625 kN/m²" in nt[0]
+    "« 0,625 »", "Q_r = 0,625 kN" in dn and "q_v = 0,625 kN/m" in dn and "0,625 kN/m²" in nt[0]
+    and re.search(r"Q ?r ?0,625 kN", ec["vues"]) and re.search(r"q ?v ?0,625 kN/m", ec["vues"]) and re.search(r"q ?r ?0,625 kN/m²", ec["vues"])
     and not re.search(r"0,6[23](?!\d)", t), re.findall(r".{30}0,6[23](?!\d).{10}", t)[:3])
 e = etat(("charges/categorie", "perso"), ("charges/qh", "0,905"))
 t = tout(e)
@@ -138,19 +150,22 @@ chk("q_h = 0,905 : « q_h = 0,91 kN/m » (dessins, substitutions) → « 0,905 �
 # ================================================================
 print("\n=== 2. Reliquat 18 · les longueurs saisies en mm, écrites en m par la règle des mètres ===")
 e = etat(("geometrie/troncons/0/entraxes", "905 905 905 905"))
-ec, nt = ecran(e), note(e)
+ec, nt, dn = ecran(e), note(e), dessins_note(e)
+# (25/12/2026 — la suite SUIT : la tête du résultat dit la longueur et le nombre de travées, « 3,62 m · 4 travées », la phrase entière du moteur
+#  au survol ; l'entraxe se lit sur l'élévation, « 4 × 905 »)
 chk("entraxes de 905 mm : « 3,62 m en 4 travées de 0,91 m » à côté de « portée 905 mm » → « de 0,905 m » (écran, note)",
-    "3,62 m en 4 travées de 0,905 m" in ec["resultat"] and "3,62 m en 4 travées de 0,905 m" in nt[0] and "0,91" not in " ".join(list(ec.values()) + nt)
+    "3,62 m · 4 travées" in ec["resultat"] and 'title="droit : 3,62 m en 4 travées de 0,905 m' in G.resultat(e)["resultat"] and "4 × 905" in ec["vues"]
+    and "3,62 m en 4 travées de 0,905 m" in nt[0] and "0,91" not in " ".join(list(ec.values()) + nt + [dn])
     and "portée 905 mm" in nt[0], nt[0][:300])
 
 # ================================================================
 print("\n=== 3. Reliquat 30 · une grandeur, une écriture (les efforts calculés) ===")
 e = etat(("methode/mode", "eurocode"))
-ec, nt = ecran(e), note(e)
+ec, nt, dn = ecran(e), note(e), dessins_note(e)
 chk("Eurocode : « V = 0,68 kN » (ligne d'efforts, coupe sur la fixation) à côté de « V_y = 0,675 kN » (vue de la soudure) → "
     "« V = 0,675 kN » partout ; « M = 0,743 » → « M = 0,74 » (le moment de la vue, deux décimales)",
-    "V = 0,675 kN" in ec["vues"] and "V = 0,675 kN" in " ".join(nt) and "0,68 kN" not in " ".join(list(ec.values()) + nt)
-    and "M = 0,743" not in " ".join(list(ec.values()) + nt) and "M = 0,74 kN·m" in ec["vues"], re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
+    "V = 0,675 kN" in dn and "V = 0,675 kN" in " ".join(nt) and "0,68 kN" not in " ".join(list(ec.values()) + nt + [dn])
+    and "M = 0,743" not in " ".join(list(ec.values()) + nt + [dn]) and "M = 0,74 kN·m" in dn, re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
 e = etat()
 nt = note(e)
 chk("le tableau des montants : « 0,23 » (P du montant d'extrémité, .2f au pair) → « 0,225 », la charge écrite comme dans la formule",

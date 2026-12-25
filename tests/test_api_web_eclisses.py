@@ -158,7 +158,8 @@ def controles():
       re.search(r'<option value="eclisses" selected>Poutre – Poutre · Éclisses</option>', menu) is not None and menu.count("<option") == 8, net(menu))
     R = R_de(etat)
     c("1 · une note neuve calcule : conforme, 50 %, dimensionnée par la pression diamétrale dans l'âme (le joint de la note du bureau)",
-      net(r["statut_html"]) == "Conforme" and r["resume"]["taux"] == 50 and r["resume"]["niveau"] == "p"
+      # (25/12/2026, lot 3 — la suite SUIT : le mot d'un assemblage seul se lit dans la tête des résultats, plus dans leur en-tête)
+      re.search(r'<span class="vd p"[^>]*><i>.*?</i>Conforme</span>', r["resultat"], re.S) is not None and r["statut_html"] == "" and r["resume"]["taux"] == 50 and r["resume"]["niveau"] == "p"
       and r["resume"]["gouvernant"] == "A1 · Éclisses · Boulons d'âme · Pression diamétrale – âme" and R.verified and abs(R.eta_max - 0.503) < 1e-3, r["resume"])
     c("1 · la ligne de la liste du projet : « HEA 280 éclissé · 2 combinaisons »", "Éclisses · HEA 280 éclissé · 2 combinaisons" in net(r["resultat"]))
 

@@ -92,9 +92,53 @@ PIECE = re.compile(r'<(?:button|span) class="prof"[^>]*>(?:<span class="leger" t
 BLOC = re.compile(r'<section class="et-bloc (\w+)" data-theme="(\d)"><div class="et-bloc-h"><button[^>]*>.*?<span class="n">([^<]*)</span><span class="e">([^<]*)</span>'
                   r'.*?<div class="et-bloc-ef">(.*?)</div><div class="els">', re.S)
 MSG = re.compile(r'<div class="msg( grave)?">(.*?)</div>', re.S)
+# (25/12/2026, charte E27) les hypothèses et ce qui n'est pas couvert : REPLIÉS sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
 FX = re.compile(r'<div class="fx">(.*?)</div>', re.S)
 SPAN = re.compile(r'<span(?: class="(s|r|chip \w+)")?>(.*?)</span>', re.S)
-VERDICT = re.compile(r'<div class="verdict" data-calcul="([^"]+)"[^>]*><span class="chip xl (\w)"(?: title="[^"]*")?><small>η</small>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', re.S)
+# (25/12/2026 — la suite SUIT : le verdict est un MOT, ``commun.verdict_mot`` — plus de pourcentage en grand ; son taux est dans l'infobulle du mot.
+#  Le mot est dans la TÊTE, à droite du nom de la poutre (``etabli_compact.tete_resultats``) ; dessous, « ce qui gouverne » et son taux, petit
+#  (``commun.gouverne``).) ``lire_verdict`` rend les mêmes groupes qu'avant : la fenêtre qu'ouvre ce qui gouverne, le niveau du mot, son taux
+#  (l'infobulle), le MOT, la vérification qui gouverne, ce qu'elle compare — puis le taux ÉCRIT sur la ligne de ce qui gouverne.
+#  Lot 3, même jour — la suite SUIT encore : ce qui gouverne ne se redit plus au-dessus des blocs (charte E26 : « ça ne sert à rien de l'afficher
+#  alors qu'en dessous on le voit ») ; c'est UNE ligne du tableau, sous le filet bleu (``gov``), et c'est elle qui est lue ici — une seule, et plus
+#  aucun cadre ``verdict gv``.
+MOT_TETE = re.compile(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>', re.S)
+
+
+class _Lu:
+    """Ce que ``VERDICT.search`` rendait : ``group(i)`` et ``groups()`` sur (fenêtre, niveau, taux au survol, mot, titre, comparaison, taux écrit) ;
+    ``group(0)`` : le HTML lu (le mot de la tête)."""
+
+    def __init__(self, brut, valeurs):
+        self.brut, self.valeurs = brut, valeurs
+
+    def group(self, i):
+        return self.brut if i == 0 else self.valeurs[i - 1]
+
+    def groups(self):
+        return self.valeurs
+
+
+class _Verdict:
+    @staticmethod
+    def search(frag):
+        m, gov = MOT_TETE.search(frag), [li for li in lignes(frag) if li["gov"]]
+        if not m or len(gov) != 1 or 'class="verdict gv"' in frag:
+            return None
+        g = gov[0]
+        return _Lu(m.group(0), (g["calcul"], m.group(1), m.group(2), m.group(3), g["nom"], g["cmp"], g["taux_txt"]))
+
+
+VERDICT = _Verdict()
+
+
+def survol_verdict(t):
+    """Le taux que porte l'infobulle du verdict : le taux écrit (« 87 % »), ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return html.unescape(re.search(r'title="([^"]*)"', exact).group(1) if exact else ecrit)
 
 
 def texte(frag):
@@ -187,7 +231,8 @@ def controle_resultat(mod, etat, cas):
     rep = mod.resultat(en)
     res = rep["resultat"]
     # ---- la tête, le verdict
-    tete = re.search(r'<div class="et-rp"><b>(.*?)</b><span>(.*?)</span></div>', res)
+    # (25/12/2026 — la suite SUIT : la tête porte aussi le MOT du verdict, à droite du nom — ``VERDICT`` le lit)
+    tete = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>(.*?)</b><span class="vd .*?</span></div><span>(.*?)</span></div>', res, re.S)
     # (24/11/2026) la qualité du bois : la classe et l'essence quand elle est précisée (« C24 épicéa »)
     qualite = p["classe"] + (f" {r['materiau']['essence_dite']}" if r["materiau"]["essence_dite"] else "")
     attendu_tete = f"{r['geometrie']['designation']} · {qualite} · L {C.fr(p['L'], 2)}{C.NBSP}m"
@@ -198,13 +243,17 @@ def controle_resultat(mod, etat, cas):
     niv_note = "r" if r["statut"] == "nok" else C.niveau(r["taux_max"])
     if not vd:
         return f + [f"{cas} : pas de verdict"]
-    if vd.group(1) != g["cle"] or vd.group(2) != niv_note or html.unescape(vd.group(3)) != html.unescape(pct_txt(r["taux_max"])) or html.unescape(vd.group(4)) != NOMS_COURTS[g["cle"]]:
-        f.append(f"{cas} : verdict {vd.groups()[:4]} ≠ ({g['cle']}, {niv_note}, {pct_txt(r['taux_max'])}, {NOMS_COURTS[g['cle']]})")
-    f += fautes_comparaison(g, r, vd.group(5), cas + " verdict")
+    # (… et le taux ÉCRIT sur la ligne de ce qui gouverne est celui du moteur, « > 999 % » au-delà)
+    if (vd.group(1) != g["cle"] or vd.group(2) != niv_note or html.unescape(vd.group(3)) != survol_verdict(r["taux_max"]) or vd.group(4) != C.STATUTS[niv_note][1]
+            or html.unescape(vd.group(5)) != NOMS_COURTS[g["cle"]] or 'class="chip xl' in res or html.unescape(vd.group(7)) != html.unescape(pct_txt(r["taux_max"]))):
+        f.append(f"{cas} : verdict {vd.groups()[:5]} ≠ ({g['cle']}, {niv_note}, {survol_verdict(r['taux_max'])}, {C.STATUTS[niv_note][1]}, {NOMS_COURTS[g['cle']]})")
+    f += fautes_comparaison(g, r, vd.group(6), cas + " verdict")
     comb = next((c for c in r["combinaisons"] if c["cle"] == g["combinaison"]), None)
-    dit = texte(vd.group(5))
-    if (comb and f"{comb['nom']} · {comb['libelle_duree']}" not in dit) or (comb is None and "ELS caractéristique" not in dit):
-        f.append(f"{cas} : le verdict ne nomme pas sa combinaison ({dit})")
+    dit = texte(vd.group(6))
+    # (lot 3 — la suite SUIT : la ligne qui gouverne nomme sa combinaison en court, « · G seule » ; sa durée se lit dans la table des
+    #  combinaisons du bloc ELU, contrôlée plus bas ; à l'ELS, c'est la ligne de contexte du bloc qui dit « combinaison caractéristique »)
+    if (comb and not dit.rstrip().endswith(f"· {comb['nom']}")) or (comb is None and "combinaison caractéristique" not in texte(blocs(res)[1]["efforts"])):
+        f.append(f"{cas} : la ligne qui gouverne ne nomme pas sa combinaison ({dit})")
     # ---- les blocs et leurs lignes
     bl, ls = blocs(res), lignes(res)
     if [(b["theme"], b["titre"]) for b in bl] != [(0, "ELU · résistance"), (1, "ELS · flèches")]:
@@ -212,11 +261,10 @@ def controle_resultat(mod, etat, cas):
         return f
     for b, groupe in zip(bl, ("ELU", "ELS")):
         vs = [v for v in r["verifications"] if v["groupe"] == groupe]
-        t = max(v["taux"] for v in vs)
         nok = any(v["taux"] > 1 for v in vs)
-        m = re.match(rf"(Conforme|Non conforme) · ({NOMBRE}) %$", b["etat"])
-        if not m or (m.group(1) == "Non conforme") != nok or b["cls"] != ("nok" if nok else "ok") or not affiche(m.group(2), C.pct(t, 1)):
-            f.append(f"{cas} : en-tête du bloc {groupe} « {b['cls']} · {b['etat']} » ≠ {100 * t}")
+        # (lot 3 — la suite SUIT : l'en-tête d'un bloc dit son MOT, jamais son taux — avant, « Conforme · 56,2 % » quand sa ligne écrivait « 56 % »)
+        if b["etat"] != ("Non conforme" if nok else "Conforme") or b["cls"] != ("nok" if nok else "ok") or "%" in b["etat"]:
+            f.append(f"{cas} : en-tête du bloc {groupe} « {b['cls']} · {b['etat']} » ≠ {'Non conforme' if nok else 'Conforme'}")
     # les combinaisons en tête du bloc ELU : k_mod, M_d, V_d
     cb = re.findall(rf'<span class="n" title="([^"]*)">([^<]*)</span><span>k<sub>mod</sub> ({NOMBRE})</span><span>M<sub>d</sub> ({NOMBRE}) kN·m</span>'
                     rf'<span>V<sub>d</sub> ({NOMBRE}) kN</span>', bl[0]["efforts"])
@@ -267,15 +315,27 @@ def controle_resultat(mod, etat, cas):
             f.append(f"{cas} : avertissement « {a['code']} » absent du résultat")
     if len(msgs) != len(r["avertissements"]):
         f.append(f"{cas} : {len(msgs)} message(s) pour {len(r['avertissements'])} avertissement(s)")
-    plat = re.sub(r"\s+", "", texte(res))
+    # (25/12/2026, charte E27 — le contrôle SUIT, et se durcit : il cherchait chaque hypothèse n'importe où dans le résultat) elles
+    # sont DANS le volet replié, comptées par sa ligne (les hypothèses du moteur + ce qui n'est pas couvert), et nulle part ailleurs
+    repli = REPLI.search(res)
+    dedans, dehors = (repli.group(3) if repli else ""), re.sub(r"\s+", "", texte(REPLI.sub("", res)))
+    plat = re.sub(r"\s+", "", texte(dedans))
+    attendu = len(r["hypotheses"]) + 1
+    if not repli or repli.group(1) != "Hypothèses et limites" or int(repli.group(2)) != attendu or len(AIDE.findall(dedans)) != attendu:
+        f.append(f"{cas} : pas de volet « Hypothèses et limites » de {attendu} lignes au pied du résultat")
     for h in r["hypotheses"]:
-        if re.sub(r"\s+", "", texte(C.symb_math(h))) not in plat:
-            f.append(f"{cas} : hypothèse absente « {h[:40]} »")
-    if "Non couvert par ce module" not in res or any(C.symb_math(x) not in res for x in r["non_couvert"]):
-        f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit sous le résultat")
-    # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos)
+        cle_h = re.sub(r"\s+", "", texte(C.symb_math(h)))
+        if cle_h not in plat:
+            f.append(f"{cas} : hypothèse absente du volet « {h[:40]} »")
+        if cle_h in dehors:
+            f.append(f"{cas} : hypothèse écrite hors du volet « {h[:40]} »")
+    if "Non couvert par ce module" not in dedans or any(C.symb_math(x) not in dedans for x in r["non_couvert"]) or "Noncouvertparcemodule" in dehors:
+        f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit dans le volet, sous le résultat")
+    # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos ;
+    #  25/12/2026, le contrôle SUIT : le volet replié vient après eux, et finit le corps)
     pied = re.search(rf'<div class="pinfos"><div class="mass"><span>Masse · ({NOMBRE}) m de pièce</span><b>({NOMBRE}) kg · ({NOMBRE}) kg/m</b></div>'
-                     rf'<div class="mass"><span>Poids propre</span><b>({NOMBRE}) kN/m( \(non compté\))?</b></div></div></div>$', res)
+                     rf'<div class="mass"><span>Poids propre</span><b>({NOMBRE}) kN/m( \(non compté\))?</b></div></div>'
+                     rf'<details class="et-volet hyps" data-volet="hypotheses">.*</details></div>$', res, re.S)
     if not pied or not affiche(pied.group(1), r["geometrie"]["longueur"] / 1000) or not affiche(pied.group(2), r["masse"]) \
             or not affiche(pied.group(3), r["masse_lineique"]) or not affiche(pied.group(4), r["charges"]["poids_propre"]) \
             or bool(pied.group(5)) != (not r["charges"]["poids_propre_compte"]):
@@ -309,8 +369,10 @@ chk("la colonne de gauche est la colonne COMPACTE : la ligne de l'élément (nom
 l0 = lignes(r0["resultat"])
 chk("la ligne « Flexion » porte la section (elle ouvre le sélecteur) et l'étoile d'une section plus légère qui tient (38 × 235, 95 %)",
     l0[0]["nom"] == "Flexion" and l0[0]["piece"] == "75 × 225" and l0[0]["pk"] and l0[0]["leger"] == "La plus légère qui tient : 38 × 235 (95 %)", l0[0])
-chk("cinq lignes, chacune ouvre SA fenêtre ; le verdict ouvre celle de la vérification qui gouverne ; le bouton de chaque bloc « tout le calcul »",
-    [li["calcul"] for li in l0] == ["flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin"] and 'class="verdict" data-calcul="fleche_fin"' in r0["resultat"]
+chk("cinq lignes, chacune ouvre SA fenêtre ; celle qui gouverne est marquée, une seule, et rien ne la redit au-dessus des blocs ; le bouton de "
+    "chaque bloc « tout le calcul »",
+    [li["calcul"] for li in l0] == ["flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin"]
+    and [li["calcul"] for li in l0 if li["gov"]] == ["fleche_fin"] and 'class="verdict gv"' not in r0["resultat"]
     and all(f'class="et-tout" data-calcul="s{i}"' in r0["resultat"] for i in (0, 1)) and all(f'id="ck-{k}"' in r0["volets"] for k in ("flexion", "cisaillement", "appui", "fleche_inst", "fleche_fin", "s0", "s1")))
 
 # ====================================================================== 2. le résultat face au moteur
@@ -344,14 +406,17 @@ for nom_cas, etat in ETATS.items():
     chk(f"le résultat = le moteur — {nom_cas}", not fautes, fautes[:3])
 rg = resultat_module(B, ETATS["G seule gouverne (G = 3, Q = 0,5)"])
 lg = lignes(rg["resultat"])
-chk("G seule qui gouverne l'ELU se LIT : la ligne de flexion finit par « · G seule », le bloc ELU est rouge (118,2 %) ; le verdict, lui, est la flèche "
-    "finale (153 %, « ELS caractéristique »)",
-    texte(lg[0]["cmp"]).rstrip().endswith("· G seule") and blocs(rg["resultat"])[0]["cls"] == "nok" and "118,2" in blocs(rg["resultat"])[0]["etat"]
-    and "ELS caractéristique" in texte(VERDICT.search(rg["resultat"]).group(5)) and VERDICT.search(rg["resultat"]).group(1) == "fleche_fin", lg[0]["cmp"])
+chk("G seule qui gouverne l'ELU se LIT : la ligne de flexion finit par « · G seule », le bloc ELU est rouge (« Non conforme », 118 % sur sa ligne) ; "
+    "ce qui gouverne la note, lui, est la flèche finale (153 %), dans le bloc ELS (« combinaison caractéristique »)",
+    texte(lg[0]["cmp"]).rstrip().endswith("· G seule") and blocs(rg["resultat"])[0]["cls"] == "nok" and blocs(rg["resultat"])[0]["etat"] == "Non conforme"
+    and lg[0]["taux_txt"] == f"118{C.NBSP}%" and "combinaison caractéristique" in texte(blocs(rg["resultat"])[1]["efforts"])
+    and VERDICT.search(rg["resultat"]).group(1) == "fleche_fin" and VERDICT.search(rg["resultat"]).group(7) == f"153{C.NBSP}%", lg[0])
 rg2 = resultat_module(B, ETATS["G seule gouverne toute la note (2,5 m, G = 7, Q = 1)"])
-chk("G seule qui gouverne TOUTE la note (flexion, 106,4 %) : le verdict dit « G seule · permanent » et ouvre la fenêtre de la flexion",
-    "G seule · permanent" in texte(VERDICT.search(rg2["resultat"]).group(5)) and VERDICT.search(rg2["resultat"]).group(1) == "flexion"
-    and rg2["resume"] == {"taux": 106, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · flexion"}, (texte(VERDICT.search(rg2["resultat"]).group(5)), rg2["resume"]))
+chk("G seule qui gouverne TOUTE la note (flexion, 106,4 %) : la ligne qui gouverne finit par « · G seule » et ouvre la fenêtre de la flexion ; "
+    "la table des combinaisons dit sa durée (« permanent »)",
+    texte(VERDICT.search(rg2["resultat"]).group(6)).rstrip().endswith("· G seule") and VERDICT.search(rg2["resultat"]).group(1) == "flexion"
+    and '<span class="n" title="permanent">G seule</span>' in rg2["resultat"]
+    and rg2["resume"] == {"taux": 106, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · flexion"}, (texte(VERDICT.search(rg2["resultat"]).group(6)), rg2["resume"]))
 rd = resultat_module(B, ETATS["déversement (45 × 245 sur 5 m, aux appuis)"])
 chk("le déversement se lit sur la ligne de flexion (« k_crit 0,398 ») et dans la rubrique 3 (l_ef = 4 990 mm, λ_rel,m = 1,584)",
     "k crit  0,398" in texte(lignes(rd["resultat"])[0]["cmp"]) and f"4{C.FINE}990{C.NBSP}mm" in rd["donnees"] and "1,584" in rd["donnees"], texte(lignes(rd["resultat"])[0]["cmp"]))
@@ -614,7 +679,7 @@ chk("une note de version 1 se rouvre : les NOMS gardés (« Solive du séjour »
     v1["ok"] and v1["etat"]["version"] == 2 and [p["nom"] for p in v1["etat"]["poutres"]] == ["Solive du séjour", "Chevêtre"] and v1["etat"]["actif"] == 1
     and all(dict(p, nom="P1") == MO.nouvelle_poutre("P1") for p in v1["etat"]["poutres"]), v1.get("erreur"))
 chk("l'avis d'ouverture est dit UNE fois : en tête du résultat et dans « avis » (le téléphone) — « Note d'avant le 10/11/2026 … les données sont à ressaisir »",
-    v1.get("avis") == [B.AVIS_V1] and C.esc(B.AVIS_V1) in v1["resultat"] and v1["resultat"].index("Note d&#x27;avant") < v1["resultat"].index('class="verdict"')
+    v1.get("avis") == [B.AVIS_V1] and C.esc(B.AVIS_V1) in v1["resultat"] and v1["resultat"].index("Note d&#x27;avant") < v1["resultat"].index('class="et-blocs"')
     and "refait sur l'Eurocode 5" in B.AVIS_V1 and "à ressaisir" in B.AVIS_V1, v1.get("avis"))
 v1b = req(action="calculer", etat=v1["etat"])
 chk("l'état rendu ne porte pas l'avis : il ne se redit pas à la relecture", B.CLE_AVIS not in v1["etat"] and "avis" not in v1b and "Note d&#x27;avant" not in v1b["resultat"])
@@ -1019,11 +1084,18 @@ def modifier_mutant(m, etat, chemin, valeur):
 
 
 MUTATIONS = [
-    ("le verdict montre la première vérification, pas celle qui gouverne",
-     'v = next(x for x in r["verifications"] if x["cle"] == r["gouvernant"]["cle"])', 'v = r["verifications"][0]', lambda m: controle_resultat(m, e0, "neuve")),
+    # (lot 3 — les mutations SUIVENT : ce qui gouverne est la LIGNE du tableau sous le filet bleu, plus un cadre au-dessus des blocs)
+    ("le filet bleu marque la première vérification, pas celle qui gouverne",
+     'gov = r["gouvernant"]["cle"]', 'gov = r["verifications"][0]["cle"]', lambda m: controle_resultat(m, e0, "neuve")),
+    ("ce qui gouverne est redit dans un cadre au-dessus des blocs",
+     '{"".join(C.message(C.esc(a)) for a in avis)}<div class="et-blocs">',
+     '{"".join(C.message(C.esc(a)) for a in avis)}{C.gouverne("Flèche finale nette", "8,99 ≤ 16,00 mm", 56, "p")}<div class="et-blocs">',
+     lambda m: controle_resultat(m, e0, "neuve")),
+    ("l'en-tête d'un bloc redit son taux (« Conforme · 56,2 % »)",
+     'return "ok", "Conforme"', 'return "ok", f"Conforme · {_pct(max(v[\'taux\'] for v in vs))}"', lambda m: controle_resultat(m, e0, "neuve")),
     ("la comparaison écrit la limite à la place de la valeur",
-     'return f"{_symb(v[\'symbole\'])} = {_n(v[\'valeur\'], u)} {signe} {lim}{_nu(v[\'limite\'], u)}"',
-     'return f"{_symb(v[\'symbole\'])} = {_n(v[\'limite\'], u)} {signe} {lim}{_nu(v[\'limite\'], u)}"', lambda m: controle_resultat(m, e0, "neuve")),
+     'return f"{_symb(v[\'symbole\'])} = {_n(v[\'valeur\'], u)} {signe} {_nu(v[\'limite\'], u)}"',
+     'return f"{_symb(v[\'symbole\'])} = {_n(v[\'limite\'], u)} {signe} {_nu(v[\'limite\'], u)}"', lambda m: controle_resultat(m, e0, "neuve")),
     ("la ligne ne nomme plus la combinaison qui la gouverne (toujours « G + Q »)",
      'return C.esc(c["nom"]) if court else', 'return "G + Q" if court else', lambda m: controle_resultat(m, E_G, "G seule")),
     ("une ligne non conforme reste verte (la couleur du taux seul)",
@@ -1070,7 +1142,11 @@ MUTATIONS = [
     ("les avertissements du moteur ne sont plus rendus", 'messages = "".join(C.message(_message(a)) for a in r["avertissements"])', 'messages = ""',
      lambda m: controle_resultat(m, ETATS["appuis rapprochés (k_c,90 = 1)"], "k_c,90")),
     ("ce qui n'est pas couvert n'est plus écrit sous le résultat",
-     '    return f\'<div class="et-hyps">{lignes}{non}</div>\'', '    return f\'<div class="et-hyps">{lignes}</div>\'', lambda m: controle_resultat(m, e0, "neuve")),
+     "    return C.hypotheses(lignes + [non])", "    return C.hypotheses(lignes)", lambda m: controle_resultat(m, e0, "neuve")),
+    ("les hypothèses ne sont plus repliées (écrites sous les blocs, comme avant le 25/12/2026)",
+     "    return C.hypotheses(lignes + [non])", "    return \"\".join(C.aide(x) for x in lignes + [non])", lambda m: controle_resultat(m, e0, "neuve")),
+    ("le volet des hypothèses passe AVANT la masse et le poids propre (il ne finit plus le corps)",
+     "f'{messages}{pied}{_hypotheses_html(r)}</div>')", "f'{messages}{_hypotheses_html(r)}{pied}</div>')", lambda m: controle_resultat(m, e0, "neuve")),
     ("k_crit n'est plus dit sur la ligne de flexion quand la poutre déverse", 'if v["cle"] == "flexion" and r["deversement"]["kcrit"] < 1:', "if False:",
      lambda m: controle_resultat(m, E_D, "déversement")),
     ("une aide récrite à la main dans l'écran, avec sa valeur de norme (« 30 mm »)", 'A["appui/debord"]))',
@@ -1082,7 +1158,7 @@ for titre, ancien, nouveau, controle in MUTATIONS:
     m = mutant(ancien, nouveau)
     if not rouge(lambda controle=controle, m=m: controle(m)):
         survivants.append(titre)
-chk(f"{len(MUTATIONS)} mutations d'affichage (verdict, comparaison, combinaison nommée, couleur, plafond, valeurs substituées, unité d'un résultat, tableau, échappement, "
+chk(f"{len(MUTATIONS)} mutations d'affichage (ligne qui gouverne, cadre redit, taux dans un en-tête, comparaison, combinaison nommée, couleur, plafond, valeurs substituées, unité d'un résultat, tableau, échappement, "
     "avis, noms d'une ancienne note, refus, nature de Q, changement de type, sélecteur × 3, étoile, bande, pied, avertissements, non couvert, k_crit, aide récrite) : TOUTES vues rouges",
     not survivants, survivants)
 mt = mutant(TEMOIN[1], TEMOIN[2])

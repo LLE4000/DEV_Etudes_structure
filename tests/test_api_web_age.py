@@ -90,6 +90,12 @@ def saisir(etat, chemin, valeur):
     return out
 
 
+# (25/12/2026, charte E27) la méthode et ce qui n'est pas couvert : REPLIÉS sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+
+
 def texte(h):
     """Le texte d'un fragment HTML, sans balises ni entités, les espaces insécables gardées."""
     return html.unescape(re.sub(r"<[^>]+>", "", h))
@@ -117,6 +123,12 @@ def fr(x, nd=1):
 def taux_txt(t):
     """Le taux tel que la pastille l'écrit (C.chip) : « 87 % », « > 999 % »."""
     return html.unescape(C._taux_txt(C.pct(t))[0])
+
+
+def survol_verdict(t):
+    """L'infobulle du VERDICT pour un taux (``commun.verdict_mot``) : le taux écrit (« 87 % »), ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return exact.strip() or f'title="{ecrit}"'
 
 
 def haut(t):
@@ -204,12 +216,15 @@ def controle_ecran(nom, c, ecran=None):
     m = M.calculer(c)
     rep = ecran or calc({"version": 2, "coulages": [c], "actif": 0})
     res, an = rep["resultat"], (int(m["temps"]["date"][:4]) if m["temps"]["date"] else None)
-    v = re.search(r'<div class="verdict[^"]*"[^>]*>.*?</div></div>', res, re.S)
-    v = texte(v.group(0)) if v else ""
+    vb = re.search(r'<div class="verdict[^"]*"[^>]*>.*?</div></div>', res, re.S)
+    vb = vb.group(0) if vb else ""
+    v = texte(vb)
     o = m["objectifs"][0]
     # le verdict : le premier objectif
     if o["age_prevu"] is not None:
-        if o["taux"] is not None and taux_txt(o["taux"]) not in v:
+        # (25/12/2026 — le contrôle SUIT : le verdict est un MOT, plus un pourcentage en grand ; le taux du moteur est dans son infobulle, et il se
+        #  LIT sur la ligne de l'objectif, dans le bloc « Objectifs »)
+        if o["taux"] is not None and (survol_verdict(o["taux"]) not in vb or taux_txt(o["taux"]) not in texte(bloc(res, 0)) or 'class="chip xl' in vb):
             fautes.append(f"{nom} : verdict sans le taux {o['taux']}")
         if f"{fr(o['f_prevu'])}{NB}MPa" not in v or f"{fr(o['f_prevu_prudent'])}{NB}MPa" not in v:
             fautes.append(f"{nom} : verdict sans f(t_prévu) = {o['f_prevu']} ou sa variante prudente")
@@ -294,6 +309,22 @@ def controle_ecran(nom, c, ecran=None):
         if int(j) != li["jour"] or cases != att:
             fautes.append(f"{nom} : jour {j} du tableau {cases} ≠ {att}")
             break
+    # (25/12/2026, charte E27) au pied : « Estimation » reste LUE sous les blocs — elle change l'usage du résultat : confirmer avant
+    # une opération critique — ; la méthode (la loi, le durcissement et leurs sources, la température saisie) et ce qui n'est pas
+    # couvert sont REPLIÉS sous une ligne qui les compte, et nulle part ailleurs. (Rien ne lisait ces phrases avant ce contrôle.)
+    repli = REPLI.search(res)
+    dehors, lus = REPLI.sub("", res), (AIDE.findall(repli.group(3)) if repli else [])
+    if not re.search(r'<div class="et-hyps"><div class="hint"><b>Estimation</b> : avant une opération critique \(désétaiement, mise en charge, '
+                     r"précontrainte\), confirmer la résistance par des éprouvettes conservées sur chantier ou une maturométrie étalonnée, et valider "
+                     r"le délai avec le bureau d'études\.</div></div>", dehors):
+        fautes.append(f"{nom} : « Estimation » (confirmer avant une opération critique) n'est plus lue sous les blocs")
+    if (not repli or repli.group(1) != "Hypothèses et limites" or repli.group(2) != "2" or len(lus) != 2
+            or not lus[0].startswith("<b>Méthode</b> : ") or "à la température saisie (celle de l'air à défaut de celle du béton)" not in lus[0]
+            or C.esc(m["materiau"]["durcissement"]["libelle"]) not in lus[0] or C.esc(m["materiau"]["durcissement"]["source"]) not in lus[0]
+            or C.esc(m["materiau"]["loi"]["source"]) not in lus[0]
+            or not lus[1].startswith("<b>Non couvert</b> : ") or any(C.symb_math(x) not in lus[1] for x in m["non_couvert"])
+            or "<b>Méthode</b>" in dehors or "<b>Non couvert</b>" in dehors or not res[repli.end():].startswith("</div>")):
+        fautes.append(f"{nom} : la méthode et ce qui n'est pas couvert ne sont pas repliés sous UNE ligne (2), à la fin du corps")
     # la courbe : chaque objectif atteint dans l'horizon porte son étiquette
     svg = next(vv["svg"] for vv in rep["vues"] if vv["cle"] == "courbe")
     for x in m["courbes"]["objectifs"]:
@@ -765,6 +796,12 @@ MUTATIONS = [
     ("une valeur substituée arrondie à deux chiffres", "_v", lambda f: (lambda x: f(float(f"{x:.2g}")))),
     ("la résistance prévue lue sur la mauvaise base", "_mpa", lambda f: (lambda x, nd=1: f(None if x is None else x + 8.0, nd))),
     ("les températures en °F", "_deg", lambda f: (lambda x, nd=1: f(None if x is None else x * 1.8 + 32, nd))),
+    ("« Estimation » (confirmer avant une opération critique) n'est plus lue sous les blocs", "_methode",
+     lambda f: (lambda r: re.sub(r'<div class="et-hyps">.*?</div></div>', "", f(r), flags=re.S))),
+    ("la méthode et ce qui n'est pas couvert ne sont plus écrits (le volet disparaît)", "_methode",
+     lambda f: (lambda r: re.sub(r"<details.*</details>", "", f(r), flags=re.S))),
+    ("la méthode et ce qui n'est pas couvert reviennent sous les blocs, sans repli", "_methode",
+     lambda f: (lambda r: re.sub(r"</?details[^>]*>|<summary>.*?</summary>", "", f(r), flags=re.S))),
 ]
 for nom, cible, fab in MUTATIONS:
     orig = getattr(A, cible)

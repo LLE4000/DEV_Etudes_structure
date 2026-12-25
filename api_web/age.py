@@ -1282,16 +1282,19 @@ def _messages(r: Dict) -> str:
 
 
 def _methode(r: Dict) -> str:
-    """Sous les blocs : ce que l'outil est (une estimation), la méthode et ses sources, ce qui n'est pas couvert."""
+    """Sous les blocs : ce que l'outil est — une ESTIMATION, à confirmer avant une opération critique : cette ligne-là
+    reste lue (charte E21, elle change l'usage du résultat) ; la méthode, ses sources et ce qui n'est pas couvert se
+    replient sous une ligne (``commun.hypotheses``, charte E27)."""
     m = r["materiau"]
-    lignes = [C.aide("<b>Estimation</b> : la loi de l'EC2 et la température saisie (celle de l'air à défaut de celle du béton). Pour une "
-                     "opération critique (désétaiement, mise en charge, précontrainte), confirmer la résistance par des éprouvettes "
-                     "conservées sur chantier ou une maturométrie étalonnée, et valider le délai avec le bureau d'études."),
-              C.aide(f"<b>Méthode</b> : la résistance au jeune âge de l'EN 1992-1-1 §3.1.2 en âge équivalent ; durcissement : "
-                     f"{C.esc(m['durcissement']['libelle'])} — {C.esc(m['durcissement']['source'])} ; âge équivalent : "
-                     f"{C.esc(m['loi']['source'])} ; gel avant 5 MPa : EN 13670 §8.5(12)."),
-              C.aide("<b>Non couvert</b> : " + C.symb_math(" ; ".join(r["non_couvert"])) + ".")]
-    return f'<div class="et-hyps">{"".join(lignes)}</div>'
+    estimation = C.aide("<b>Estimation</b> : avant une opération critique (désétaiement, mise en charge, précontrainte), confirmer la "
+                        "résistance par des éprouvettes conservées sur chantier ou une maturométrie étalonnée, et valider le délai avec "
+                        "le bureau d'études.")
+    replis = [(f"<b>Méthode</b> : la résistance au jeune âge de l'EN 1992-1-1 §3.1.2 en âge équivalent, à la température saisie "
+               f"(celle de l'air à défaut de celle du béton) ; durcissement : "
+               f"{C.esc(m['durcissement']['libelle'])} — {C.esc(m['durcissement']['source'])} ; âge équivalent : "
+               f"{C.esc(m['loi']['source'])} ; gel avant 5 MPa : EN 13670 §8.5(12)."),
+              "<b>Non couvert</b> : " + C.symb_math(" ; ".join(r["non_couvert"])) + "."]
+    return f'<div class="et-hyps">{estimation}</div>{C.hypotheses(replis)}'
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul

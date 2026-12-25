@@ -80,6 +80,12 @@ def pct_txt(t):
     return C._taux_txt(C.pct(t))[0]
 
 
+def survol_verdict(t):
+    """Le taux que porte l'infobulle du verdict (``commun.verdict_mot``) : le taux écrit, ou sa valeur exacte au-delà de 999 %."""
+    ecrit, exact = C._taux_txt(C.pct(t))
+    return html.unescape(re.search(r'title="([^"]*)"', exact).group(1) if exact else ecrit)
+
+
 # ====================================================================== lecture du HTML rendu
 LIGNE = re.compile(r'<div class="el vc(?P<cls>[^"]*)"(?: data-calcul="(?P<calcul>[^"]*)" title="[^"]*")?><div class="l1"><b>(?P<nom>[^<]*)</b>(?P<l1>.*?)</div>'
                    r'<div class="l2"><span class="cmp">(?P<cmp>.*?)</span>(?P<jauge>(?:<div class="bar">.*?</div>)?)</div></div>', re.S)
@@ -107,6 +113,15 @@ def lignes(frag):
 
 def blocs(frag):
     return [{"cls": c, "theme": int(i), "titre": html.unescape(t), "etat": html.unescape(e)} for c, i, t, e in BLOC.findall(frag)]
+
+
+# (25/12/2026, charte E27) les hypothèses du moteur : REPLIÉES sous une ligne, au pied (commun.hypotheses)
+REPLI = re.compile(r'<details class="et-volet hyps" data-volet="hypotheses"><summary><span class="t">([^<]*)</span><span class="r">(\d+)</span>'
+                   r'<svg\b.*?</svg></summary><div class="et-volet-c">(.*?)</div></details>', re.S)
+AIDE = re.compile(r'<div class="hint">(.*?)</div>', re.S)
+# les trois limites PERMANENTES du module (copie NOMMÉE de ``corniere.LIMITES_PERMANENTES``, liée plus bas) : le moteur les
+# émet pour toute cornière, en information ; elles se lisent dans le volet, après les hypothèses, et plus sous les blocs
+LIMITES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")
 
 
 def texte(frag):
@@ -142,29 +157,51 @@ def controle_resultat(mod, etat, nom_cas):
     m = MO.verifier(c)
     f = []
     res = rep["resultat"]
-    # le verdict : la grande pastille, la section gouvernante, sa combinaison, la configuration et le mode
-    chip = re.search(r'<div class="verdict" data-calcul="s0"[^>]*><span class="chip xl (\w)"[^>]*><small>η</small>([^<]+)</span><div class="gov"><b>([^<]*)</b>(.*?)</div></div>', res, re.S)
+    # le verdict : son MOT (25/12/2026 — la suite SUIT : plus de pourcentage en grand ; le taux du moteur est dans l'infobulle du mot), dans la
+    # TÊTE, à droite du nom, avec la configuration et le mode, dits UNE fois. Lot 3, même jour — la suite SUIT encore : ce qui gouverne ne se redit
+    # plus sous la tête (charte E26 : « ça ne sert à rien de l'afficher alors qu'en dessous on le voit ») ; c'est UNE ligne du bloc Sections, sous
+    # le filet bleu — son taux écrit est celui du moteur —, et plus aucun cadre ``verdict gv``.
+    # ``mot`` : le niveau, le taux de l'infobulle, le mot, les dimensions de la tête.
+    mot = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>'
+                    r'<span>(.*?)</span></div>', res, re.S)
     niv_att = "r" if m["statut"] == MO.NOK else C.niveau(m["taux_max"])
     g = m["gouvernant"]
-    if not chip:
+    if not mot:
         f.append("pas de verdict")
     else:
-        gov_txt = texte(chip.group(4))
-        if chip.group(1) != niv_att or chip.group(2) != pct_txt(m["taux_max"]):
-            f.append(f"verdict {chip.group(1)} {chip.group(2)} ≠ {niv_att} {pct_txt(m['taux_max'])}")
-        if html.unescape(chip.group(3)) != f"{K.COURTS[g['cle']]} · {K.AILES[g['aile']]} · {K.LIEUX[g['cle']]}":
-            f.append(f"gouvernant « {chip.group(3)} »")
-        if g["combinaison"]["libelle"] not in gov_txt or EN.LIBELLES_MODE[m["mode"]] not in gov_txt or f"configuration {m['configuration']}" not in gov_txt \
-                or m["materiau"]["etat_limite"] not in gov_txt:
-            f.append(f"verdict sans la combinaison, le mode, la configuration ou l'état limite : {gov_txt}")
+        tete_txt = texte(mot.group(4))
+        if (mot.group(1) != niv_att or html.unescape(mot.group(2)) != survol_verdict(m["taux_max"]) or mot.group(3) != C.STATUTS[niv_att][1] or 'class="chip xl' in res):
+            f.append(f"verdict {mot.group(1)} {mot.group(2)} {mot.group(3)} ≠ {niv_att} {survol_verdict(m['taux_max'])} {C.STATUTS[niv_att][1]}")
+        if EN.LIBELLES_MODE[m["mode"]] not in tete_txt or f"configuration {m['configuration']}" not in tete_txt:
+            f.append(f"la tête sans le mode ou la configuration : {tete_txt}")
+    if 'class="verdict gv"' in res:
+        f.append("ce qui gouverne est REDIT au-dessus des blocs (un cadre « verdict gv »)")
+    gv = [li for li in lignes(res) if li["gov"]]
+    if [li["nom"] for li in gv] != [K.COURTS[g["cle"]]] or gv[0]["taux_txt"] != pct_txt(m["taux_max"]) or gv[0]["niveau"] != niv_att:
+        f.append(f"la ligne qui gouverne : {[(li['nom'], li['taux_txt'], li['niveau']) for li in gv]} ≠ {K.COURTS[g['cle']]} {pct_txt(m['taux_max'])} {niv_att}")
     # les SYMBOLES des limites sont ceux que le moteur nomme (σ_adm en ELS, f_y/γ_M0 en ELU), dans le résultat et les fenêtres ;
     # l'autre n'apparaît nulle part
     els = m["materiau"]["etat_limite"] == EN.ELS
     sym, autre = C.symb_math(m["materiau"]["symbole_sigma"]), ("f<sub>y</sub>/γ<sub>M0</sub>" if els else "σ<sub>adm</sub>")
     if sym not in res or autre in res or sym not in rep["volets"] or autre in rep["volets"]:
         f.append(f"le symbole de la limite n'est pas celui du moteur ({m['materiau']['symbole_sigma']}) partout : « {autre} » vu ou « {sym} » absent")
-    if (f"({m['materiau']['etat_limite']})" not in res):
-        f.append("l'état limite n'est pas dit sur la ligne Cornière")
+    # (25/12/2026, lot 3 — le contrôle SUIT, et se durcit : il cherchait « (ELS) » n'importe où dans le résultat, et le trouvait dans le bloc
+    #  des ancrages quand la ligne « Cornière » le perdait, coupée au PC) l'état limite OUVRE la ligne de contexte du bloc Sections, et ne se
+    #  redit pas en bout de la ligne « Cornière »
+    ef0 = re.search(r'data-theme="0">.*?<div class="et-bloc-ef">(.*?)</div>', res, re.S)
+    lc = [li for li in lignes(res) if li["nom"] == "Cornière"]
+    if not ef0 or not texte(ef0.group(1)).startswith(f"{m['materiau']['etat_limite']} · "):
+        f.append(f"l'état limite n'ouvre pas la ligne de contexte du bloc Sections : {ef0 and texte(ef0.group(1))}")
+    if not lc or f"({m['materiau']['etat_limite']})" in lc[0]["cmp"]:
+        f.append(f"l'état limite est redit en bout de la ligne Cornière : {lc and lc[0]['cmp']}")
+    # … et la ligne « Cornière » écrit ses deux LIMITES d'abord (les valeurs du moteur), puis le congé et la position des ailes : au PC, où la
+    # ligne tient sur une rangée, la coupe ne prend jamais une limite (« τ_adm = 1… », mesuré le 25/12/2026) ; l'épaisseur, que la désignation
+    # porte sur la même ligne, ne s'y redit pas
+    geo = m["geometrie"]
+    att_lc = (f"{texte(K._sym_sigma(m))} = {K._n(m['materiau']['sigma_adm'], 'N/mm²')} · {texte(K._sym_tau(m))} = {K._n(m['materiau']['tau_adm'], 'N/mm²')} N/mm² · "
+              f"r = {C.nb(geo['r'])} · {C.nb(geo['larg'])} × {C.nb(geo['haut'])} mm")
+    if not lc or re.sub(r"\s+", "", lc[0]["cmp"]) != re.sub(r"\s+", "", att_lc):
+        f.append(f"la ligne Cornière : {lc and lc[0]['cmp']} ≠ {att_lc}")
     # les blocs thématiques : Sections (coloré par le verdict), Ancrages (information), Comparaison (A seulement)
     bl = blocs(res)
     titres = [b["titre"] for b in bl]
@@ -173,10 +210,21 @@ def controle_resultat(mod, etat, nom_cas):
         f.append(f"blocs {titres} ≠ {attendus}")
     if bl:
         cls_att = "ok" if m["statut"] == MO.OK else "nok"
-        if bl[0]["cls"] != cls_att or not bl[0]["etat"].startswith("Conforme" if cls_att == "ok" else "Non conforme") or K._pct(m["taux_max"]) not in bl[0]["etat"]:
+        # (lot 3 — la suite SUIT : l'en-tête de ce bloc, le seul qui juge, ne redit ni le mot de la tête ni le taux de sa ligne — avant,
+        #  « Conforme · 84,2 % » ; sa ligne de contexte compte les vérifications et ne redit pas le mode, que la tête nomme)
+        ef = re.search(r'data-theme="0">.*?<div class="et-bloc-ef">(.*?)</div>', res, re.S)
+        if bl[0]["cls"] != cls_att or bl[0]["etat"] != "":
             f.append(f"bloc Sections {bl[0]}")
+        if not ef or EN.LIBELLES_MODE[m["mode"]] in texte(ef.group(1)) or f" · {len(m['verifications'])} vérifications" not in texte(ef.group(1)):
+            f.append(f"la ligne de contexte du bloc Sections : {ef and texte(ef.group(1))}")
         if len(bl) > 1 and bl[1]["cls"] != "inc":
             f.append("le bloc Ancrages n'est pas en information")
+        # … et celle du bloc Ancrages non plus : elle dit ce que les ancrages reprennent (H, R), leur type et leur support
+        ea = re.search(r'data-theme="1">.*?<div class="et-bloc-ef">(.*?)</div>', res, re.S)
+        ta = texte(ea.group(1)) if ea else ""
+        if (EN.LIBELLES_MODE[m["mode"]] in ta or not ta.startswith("H = ") or f"R = {C.nb(m['corniere']['R'])} kN" not in ta
+                or not ta.endswith(f"{EN.LIBELLES_TYPE_ANCRAGE[m['corniere']['type_ancrage']]} · {EN.LIBELLES_SUPPORT[m['corniere']['support']]}")):
+            f.append(f"la ligne de contexte du bloc Ancrages : {ta}")
     # les lignes du bloc Sections : la cornière, les efforts, puis chaque vérification du moteur
     ls = lignes(res)
     noms = [li["nom"] for li in ls]
@@ -202,10 +250,20 @@ def controle_resultat(mod, etat, nom_cas):
         attendu_nom = K.COURTS[v["cle"]]
         if li["nom"] != attendu_nom or li["piece"] != K.AILES[v["aile"]] or li["calcul"] != "s0":
             f.append(f"{v['cle']} : {li['nom']} / {li['piece']} ≠ {attendu_nom} / {K.AILES[v['aile']]}")
-        if f"s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm" not in li["cmp"]:
-            f.append(f"{v['cle']} : le lieu (s, t) manque en ligne 2 : {li['cmp']}")
+        # (25/12/2026, lot 3 — la suite SUIT : la ligne dit ce qui est comparé, OÙ — le nom du lieu — et sous quelle combinaison ; les cotes de
+        #  la coupe, s et t, ne s'y écrivent plus : elles se lisent dans la fenêtre de calcul de la ligne, à un appui)
+        st = f"s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm"
+        if st in li["cmp"] or re.search(r"\bs = [\d,]+ · t = ", li["cmp"]):
+            f.append(f"{v['cle']} : les cotes de la coupe (s, t) sont redites en ligne 2 : {li['cmp']}")
+        if v["verdict"] and K.LIEUX[v["cle"]] not in li["cmp"]:
+            f.append(f"{v['cle']} : le lieu de la coupe manque en ligne 2 : {li['cmp']}")
+        if st not in texte(rep["volets"]):
+            f.append(f"{v['cle']} : les cotes de la coupe ({st}) manquent dans la fenêtre de calcul")
         if v["combinaison"]["libelle"] not in li["cmp"]:
             f.append(f"{v['cle']} sans sa combinaison : {li['cmp']}")
+        # (lot 3) ce qui est comparé passe DEVANT le lieu : au PC la ligne tient sur une ligne, et c'est sa fin qui se coupe
+        if not re.match(r"\s*σ\s*éq\s*=", li["cmp"]):
+            f.append(f"{v['cle']} : la comparaison ne passe pas devant le lieu : {li['cmp']}")
         if v["verdict"]:
             if li["taux_txt"] != pct_txt(v["taux"]) or li["niveau"] != ("r" if v["etat"] == MO.NOK else C.niveau(v["taux"])):
                 f.append(f"{v['cle']} : {li['taux_txt']} {li['niveau']} ≠ {pct_txt(v['taux'])}")
@@ -244,6 +302,13 @@ def controle_resultat(mod, etat, nom_cas):
         val = f"{K._n(inf['valeur'], inf['unite'])} {inf['unite']}".strip()
         if li["nom"] != K.INFOS[inf["cle"]] or li["mot"] != val or li["piece"] != "hors verdict" or li["taux_txt"] is not None:
             f.append(f"information {inf['cle']} : {li} ≠ {val}")
+        # (lot 3) le texte du moteur s'écrit avec ses indices, comme les autres lignes du bloc (« V<sub>ELS</sub>/(d·e) », « M<sub>max</sub> »)
+        if K._ecrit(inf["texte"]) not in res:
+            f.append(f"information {inf['cle']} : le texte du moteur n'est pas écrit avec ses indices : {li['cmp']}")
+    # … et AUCUN tiret bas ne se lit dans le résultat (un symbole du moteur écrit tel quel : « V_ELS », « R_ELU ») ; ni « Mmax » d'un seul tenant
+    brut = re.search(r"\w_\w", html.unescape(re.sub(r"<[^>]+>", "", res)))
+    if brut or "Mmax" in res:
+        f.append(f"un symbole sans indice dans le résultat : {brut.group(0) if brut else 'Mmax'}")
     # la comparaison (A) : l'autre mode en information, la garde (historique)
     if m["configuration"] == "A":
         cp = m["comparaison"]
@@ -258,23 +323,42 @@ def controle_resultat(mod, etat, nom_cas):
             i += 1
     if i != len(ls):
         f.append(f"{len(ls) - i} ligne(s) de trop")
-    # les avertissements : chacun, titré, le grave en tête ; les hypothèses ; la masse
+    # les avertissements qui parlent de CETTE cornière : chacun, titré, le grave en tête ; les hypothèses ; la masse.
+    # (25/12/2026, charte E27 — le contrôle SUIT) les trois limites permanentes ne sont plus trois paragraphes sous les
+    # blocs de chaque cornière : elles sont dans le volet du pied, après les hypothèses
+    limites = [a for a in m["avertissements"] if a["code"] in LIMITES]
+    visibles = [a for a in m["avertissements"] if a["code"] not in LIMITES]
+    if [a["code"] for a in limites] != list(LIMITES) or any(a["niveau"] != MO.INFO for a in limites):
+        f.append(f"le moteur n'émet plus ses trois limites permanentes, en information : {[(a['code'], a['niveau']) for a in limites]}")
     msgs = MSG.findall(res)
     avis = [x for x in msgs]
     graves = [bool(gr) for gr, _ in avis]
     if graves != sorted(graves, reverse=True):
         f.append("un avertissement grave n'est pas en tête")
-    for a in m["avertissements"]:
+    # (lot 3 — le contrôle SUIT : le message s'écrit avec ses indices, « σ_adm » → σ<sub>adm</sub> ; il se compare donc sans balise, sans
+    #  espace et sans tiret bas — indépendamment de la fonction du module qui l'écrit)
+    def plat(s):
+        return re.sub(r"\s+|_", "", html.unescape(re.sub("<[^>]+>", "", s)))
+    for a in visibles:
         corps = html.unescape(re.sub("<[^>]+>", "", a["message"]))
-        if not any(corps[len(K.TITRES_AVERTISSEMENTS.get(a["code"], "")):].strip(" —:") in texte(t) for _, t in avis):
+        if not any(plat(corps[len(K.TITRES_AVERTISSEMENTS.get(a["code"], "")):].strip(" —:")) in plat(t) for _, t in avis):
             f.append(f"avertissement {a['code']} absent")
-        if a["niveau"] == MO.ROUGE and not any(gr and a["message"][-30:] in texte(t) for gr, t in avis):
+        if a["niveau"] == MO.ROUGE and not any(gr and plat(a["message"][-30:]) in plat(t) for gr, t in avis):
             f.append(f"avertissement {a['code']} pas en grave")
-    if len(avis) != len(m["avertissements"]):
-        f.append(f"{len(avis)} messages pour {len(m['avertissements'])} avertissements")
-    for h in m["hypotheses"]:
-        if C.esc(h) not in res:
-            f.append(f"hypothèse absente : {h[:40]}")
+    if len(avis) != len(visibles):
+        f.append(f"{len(avis)} messages pour {len(visibles)} avertissements propres à la cornière")
+    # (25/12/2026, charte E27 — le contrôle SUIT, et se durcit : il cherchait chaque hypothèse n'importe où) elles sont DANS le
+    # volet replié au pied, comptées par sa ligne, et nulle part ailleurs dans le résultat ; le volet finit le corps
+    repli = REPLI.search(res)
+    dedans, dehors = (repli.group(3) if repli else ""), REPLI.sub("", res)
+    # (lot 3 — la suite SUIT : chaque texte du moteur passe par ``_ecrit``, ses symboles avec leurs indices)
+    attendu = [K._ecrit(h) for h in m["hypotheses"]] + [K._avertissement(a) for a in limites]
+    if (not repli or repli.group(1) != "Hypothèses et limites" or int(repli.group(2)) != len(attendu)
+            or AIDE.findall(dedans) != attendu or not res[repli.end():] == "</div>"):
+        f.append(f"pas de volet « Hypothèses et limites » de {len(attendu)} lignes — les hypothèses du moteur dans leur ordre, puis ses trois limites titrées — à la fin du résultat")
+    for x in attendu:
+        if x in dehors:
+            f.append(f"hypothèse ou limite écrite hors du volet : {x[:50]}")
     if C.qte(sec["masse"], "kg/m", 2) not in res:
         f.append("masse absente")
     # les fenêtres de calcul : chaque data-calcul a la sienne ; la cellule du classeur en historique
@@ -416,7 +500,7 @@ chk("ELU : l'en-tête des vues dit l'état limite et sa limite (f_y/γ_M0 = 355,
 e_elu = saisir(r0["etat"], "etat_limite", "ELU")
 chk("la bascule ELS → ELU par la saisie : la limite passe de 236,7 à 355 N/mm², l'avertissement des chevilles dit l'ELU, l'avis R_ELU_auto disparaît",
     e_elu["etat"]["cornieres"][0]["etat_limite"] == "ELU" and "355" in e_elu["resultat"] and "236,7" not in e_elu["resultat"]
-    and C.esc("(R saisie à l'ELU)") in e_elu["resultat"] and "R_ELU automatique" not in e_elu["resultat"] and "R_ELU automatique" in r0["resultat"], None)
+    and C.esc("(R saisie à l'ELU)") in e_elu["resultat"] and "R<sub>ELU</sub> automatique" not in e_elu["resultat"] and "R<sub>ELU</sub> automatique" in r0["resultat"], None)
 chk("invariant du moteur à l'écran : le taux affiché en ELS sous R vaut celui de l'ELU sous coef·R",
     resultat_module(K, etat_avec(etat_limite=EN.ELU, R=52.5))["resume"] == r0["resume"], None)
 
@@ -592,7 +676,7 @@ e_t = saisir(e_sl, "t", "130")
 chk("saisie libre : t ≥ aile refusée (ce n'est pas une cornière)", "pas une cornière" in (e_t["message"] or ""), e_t.get("message"))
 e_rl = saisir(r0["etat"], "R_ELU", "68,9")
 chk("R_ELU saisie : plus « auto », l'avertissement R_ELU_auto disparaît, le rapport ELU change",
-    e_rl["etat"]["cornieres"][0]["R_ELU"] == 68.9 and "R_ELU automatique" not in e_rl["resultat"] and "(saisie)" in e_rl["resultat"], None)
+    e_rl["etat"]["cornieres"][0]["R_ELU"] == 68.9 and "R<sub>ELU</sub> automatique" not in e_rl["resultat"] and "(saisie)" in e_rl["resultat"], None)
 e_nom = saisir(r0["etat"], "nom", '<img src=x onerror=alert(1)> & "x"')
 chk("un nom piégé est échappé dans tous les fragments",
     all("<img" not in h for h in (e_nom["resultat"], e_nom["donnees"], e_nom["volets"], "".join(v["svg"] + v.get("entete", "") for v in e_nom["vues"])))
@@ -773,6 +857,26 @@ vide = req(action="calculer", etat={"version": 2, "cornieres": []})
 chk("une note sans cornière est une note neuve", vide["ok"] and vide["etat"] == r0["etat"])
 
 
+# (25/12/2026, charte E27) les limites permanentes : la copie de la suite est celle de l'écran ; et une limite que le moteur
+# monterait en attention ou en rouge n'est plus une limite — elle se lit sous les blocs, en grave si elle est rouge
+def limite_montee(mod):
+    vus = []
+    for niv in (MO.ATTENTION, MO.ROUGE):
+        faux = {"hypotheses": ["une hypothèse"], "avertissements": [{"code": "pic_conge", "niveau": niv, "message": "Pic de contrainte au congé non vérifié (essai)."}]}
+        dit, volet = MSG.findall(mod._messages(faux)), REPLI.search(mod._hypotheses_html(faux))
+        vus.append(len(dit) == 1 and bool(dit[0][0]) == (niv == MO.ROUGE) and "(essai)" in dit[0][1] and bool(volet) and volet.group(2) == "1"
+                   and "(essai)" not in volet.group(3))
+    info = {"hypotheses": ["une hypothèse"], "avertissements": [{"code": "pic_conge", "niveau": MO.INFO, "message": "Pic de contrainte au congé non vérifié (essai)."}]}
+    volet = REPLI.search(mod._hypotheses_html(info))
+    return all(vus) and mod._messages(info) == "" and bool(volet) and volet.group(2) == "2" and "(essai)" in volet.group(3)
+
+
+chk("les limites permanentes : la copie de la suite est celle de l'écran (corniere.LIMITES_PERMANENTES), chacune a son titre",
+    K.LIMITES_PERMANENTES == LIMITES and all(k in K.TITRES_AVERTISSEMENTS for k in LIMITES), K.LIMITES_PERMANENTES)
+chk("une limite que le moteur monterait en attention ou en rouge ne se replie plus : elle se lit sous les blocs (en grave si elle est rouge) ; en information, elle est dans le volet et nulle part ailleurs",
+    limite_montee(K), None)
+
+
 # ====================================================================== 12. les mutations : chacune vue rouge
 def mutant(ancien, nouveau):
     src = open(K.__file__, encoding="utf-8").read()
@@ -793,6 +897,66 @@ def rouge(fn):
 
 E_DEF, E_B, E_GD = ETATS["A historique (défauts)"], ETATS["B (toujours l'équilibre)"], ETATS["garde rouge (Y = 40, sans jeu, Ø10)"]
 MUTATIONS = [
+    # (25/12/2026, lot 3, charte E26) une information se lit UNE fois : rien ne redit la ligne qui gouverne, ni au-dessus des blocs ni dans
+    # l'en-tête du bloc ; ce qui est comparé passe devant le lieu ; aucun symbole du moteur ne s'écrit avec son tiret bas
+    ("ce qui gouverne est redit dans un cadre au-dessus des blocs",
+     '{"".join(C.message(a) for a in avis)}<div class="et-blocs">{blocs}</div>',
+     '{"".join(C.message(a) for a in avis)}{C.gouverne("Flexion", "σ ≤ σ adm", 84, "p")}<div class="et-blocs">{blocs}</div>',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("l'en-tête du bloc Sections redit le mot et le taux (« Conforme · 84,2 % »)",
+     'return E.bloc(0, "Sections", cls, "", efforts, rows, theme=True), ""',
+     'return E.bloc(0, "Sections", cls, f"Conforme · {_pct(res[\'taux_max\'])}", efforts, rows, theme=True), ""',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("la ligne Cornière écrit la géométrie avant ses limites (le PC coupait la seconde)",
+     'rows = C.ligne_verif("Cornière", f"{sym} = {_n(mat[\'sigma_adm\'], \'N/mm²\')} · {_sym_tau(res)} = {_n(mat[\'tau_adm\'], \'N/mm²\')} N/mm² · "',
+     'rows = C.ligne_verif("Cornière", f"e = {C.nb(g[\'e\'])} · {sym} = {_n(mat[\'sigma_adm\'], \'N/mm²\')} · {_sym_tau(res)} = {_n(mat[\'tau_adm\'], \'N/mm²\')} N/mm² · "',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("l'état limite ne se lit plus en tête du bloc Sections",
+     'efforts = f"{_etat_limite(res)} · {len(res[\'verifications\'])} vérifications"', 'efforts = f"{len(res[\'verifications\'])} vérifications"',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("la ligne de contexte du bloc Sections redit le mode, que la tête nomme",
+     'efforts = f"{_etat_limite(res)} · {len(res[\'verifications\'])} vérifications"',
+     'efforts = f"{_etat_limite(res)} · {EN.LIBELLES_MODE[res[\'mode\']]} · {len(res[\'verifications\'])} vérifications"',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("la ligne d'une section redit les cotes de sa coupe (s, t), que sa fenêtre de calcul porte",
+     """    return LIEUX.get(v["cle"], "")""",
+     """    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm\"""",
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("la ligne de contexte du bloc Ancrages redit le mode, que la tête nomme",
+     """kN ({_etat_limite(res)}) · "
+               f"{C.esc(EN.LIBELLES_TYPE_ANCRAGE""",
+     """kN ({_etat_limite(res)}) · {C.esc(EN.LIBELLES_MODE[anc['methode']])} · "
+               f"{C.esc(EN.LIBELLES_TYPE_ANCRAGE""",
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("le lieu de la coupe repasse devant ce qui est comparé (au PC, la limite se coupe)",
+     """    return (f"σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} {le} {sym} = {_n(v['sigma_adm'], 'N/mm²')}{C.NBSP}N/mm²"
+            f" · {C.esc(_coupe_txt(v))} · {_comb(v['combinaison'])}")""",
+     """    return (f"{C.esc(_coupe_txt(v))} · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} {le} {sym} = {_n(v['sigma_adm'], 'N/mm²')}{C.NBSP}N/mm²"
+            f" · {_comb(v['combinaison'])}")""",
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("le texte d'une information du moteur s'écrit tel quel (« V_ELS/(d·e) », « Mmax »)",
+     'texte = _ecrit(inf["texte"]) + ', 'texte = C.esc(inf["texte"]) + ', lambda m: controle_resultat(m, E_DEF, "")),
+    ("un avertissement du moteur s'écrit tel quel (« R_ELU = 1,5·R »)",
+     'msg, titre = _ecrit(a["message"]), _ecrit(TITRES_AVERTISSEMENTS.get(a["code"], ""))',
+     'msg, titre = C.esc(a["message"]), C.esc(TITRES_AVERTISSEMENTS.get(a["code"], ""))', lambda m: controle_resultat(m, E_DEF, "")),
+    # (25/12/2026, charte E27) les hypothèses du moteur : repliées sous une ligne à la fin du résultat
+    ("les hypothèses ne sont plus repliées (écrites sous les blocs, comme avant le 25/12/2026)",
+     'return C.hypotheses([_ecrit(h) for h in res["hypotheses"]] + limites)', 'return "".join(C.aide(x) for x in [_ecrit(h) for h in res["hypotheses"]] + limites)',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("une hypothèse du moteur manque au volet (la première)",
+     'return C.hypotheses([_ecrit(h) for h in res["hypotheses"]] + limites)', 'return C.hypotheses([_ecrit(h) for h in res["hypotheses"][1:]] + limites)',
+     lambda m: controle_resultat(m, E_DEF, "")),
+    # … et les trois limites permanentes du module avec elles ; ce qui parle de CETTE cornière ne se replie pas
+    ("les trois limites permanentes reviennent en paragraphes sous les blocs de chaque cornière",
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")', "LIMITES_PERMANENTES = ()",
+     lambda m: controle_resultat(m, E_DEF, "")),
+    ("un avertissement propre à la cornière se replie avec les limites (« R_ELU automatique »)",
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")',
+     'LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier", "R_ELU_auto")', lambda m: controle_resultat(m, E_DEF, "")),
+    ("une limite que le moteur monterait en rouge se replierait quand même",
+     'return a["code"] in LIMITES_PERMANENTES and a["niveau"] == MO.INFO', 'return a["code"] in LIMITES_PERMANENTES', lambda m: not limite_montee(m)),
+    ("le volet des hypothèses passe AVANT la masse (il ne finit plus le résultat)",
+     "{pied}{_hypotheses_html(r)}</div>')", "{_hypotheses_html(r)}{pied}</div>')", lambda m: controle_resultat(m, E_DEF, "")),
     # (lot DH, étape 4, K5.3a, D7 a) round() de Python remis dans ``_v`` : R 35,125 s'écrit « 35,12 » → rouge
     ("une saisie substituée arrondie au pair par round() (35,125 → « 35,12 »)",
      "s = C.nb(x) if saisi else C.nb(x, 1 if a >= 100 else (2 if a >= 10 else 4))",

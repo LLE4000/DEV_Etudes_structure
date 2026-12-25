@@ -409,9 +409,54 @@
 
 /* ------------------------------------------------------------------ les résultats : la poutre, puis un bloc par section */
 [data-etabli="compact"] #resultat > .pbody { padding: 0 0 12px; }
-.et-rp { display: flex; flex-direction: column; gap: 1px; padding: 11px 14px 9px; }
+/* (25/12/2026, trouvé par le harnais : le nom de l'élément était à 14 px du bord, tout ce qu'il coiffe — le verdict, les
+   messages, les masses, le volet des hypothèses — à 16 px : deux pixels d'écart, à chaque écran) la tête est sur la COLONNE */
+.et-rp { display: flex; flex-direction: column; gap: 1px; padding: 11px 16px 9px; }
 .et-rp b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .et-rp span { font-size: 12px; color: var(--ink-3); }
+/* (25/12/2026, charte E16) la tête AVEC le mot du verdict (etabli_compact.tete_resultats(…, verdict)) : le nom, le mot à sa
+   droite ; les dimensions dessous. Au téléphone la barre du haut dit le mot de la NOTE, toujours à l'écran : celui de
+   l'élément ouvert ne se répète pas trois doigts plus bas quand c'est le même (.redit) — s'il diffère, il reste écrit. */
+.et-rp.mot { gap: 4px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+.et-rp.mot .l { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.et-rp.mot .l > b { font-size: 16px; min-width: 0; }
+.et-rp.mot .l > .vd { font-size: 12.5px; }
+/* (charte E18, E19) ce qui reste à vérifier, ou le motif d'un refus (.grave) : UNE ligne sous le verdict, et le bouton qui
+   le règle (commun.avis). Une ligne qui porte un bouton ou une bulle est une cible de doigt : 44 px ; une ligne qui se lit
+   seulement est plus basse, pour que cinq lignes ne poussent pas le tableau hors de l'écran. */
+.et-avis { position: relative; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 16px; border-bottom: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 600; color: var(--vrf-encre); background: color-mix(in srgb, var(--vrf-fond) 45%, var(--panel)); }
+.et-avis:has(> .btn), .et-avis:has(> span.aide), .et-avis[data-calcul] { min-height: 44px; }
+.et-avis[data-calcul] { cursor: pointer; }
+.et-avis > i { display: grid; flex: none; color: var(--vrf); }
+.et-avis > i svg.i { width: 15px; height: 15px; }
+.et-avis > span { flex: 1 1 auto; min-width: 0; line-height: 1.3; font-size: inherit; color: inherit; }
+.et-avis > .btn { flex: none; position: relative; z-index: 1; }
+/* sa raison s'ouvre d'un appui (la bulle d'aide du site) : TOUTE la ligne est la cible — 44 px au doigt, le texte seul en
+   faisait 18 —, sauf son bouton, posé au-dessus */
+.et-avis > span.aide { cursor: help; }
+.et-avis > span.aide::after { content: ""; position: absolute; inset: 0; }
+.et-avis.grave { color: var(--nok); background: color-mix(in srgb, var(--nok) 7%, var(--panel)); }
+.et-avis.grave > i { color: var(--nok); }
+/* (charte E16) CE QUI GOUVERNE, sous la tête qui dit le mot (commun.gouverne) : la vérification, ce qu'elle compare, son taux
+   PETIT à droite — la ligne qui gouverne, dite en tête du résultat, sous le filet bleu des lignes qui gouvernent (.el.gov). */
+.verdict.gv { align-items: flex-start; gap: 10px; padding: 10px 16px 11px; box-shadow: inset 3px 0 0 var(--accent); }
+.verdict.gv[data-calcul] { cursor: pointer; }
+.verdict.gv[data-calcul]:hover { background: var(--accent-soft); }
+.verdict.gv > .gov { flex: 1 1 auto; }
+.verdict.gv > .pct { flex: none; min-width: 40px; text-align: right; font-size: 13px; line-height: 1.4; color: var(--ink); }
+.verdict.gv > .pct.f { color: var(--att); } .verdict.gv > .pct.v { color: var(--vrf); } .verdict.gv > .pct.r { color: var(--nok); }
+@media (min-width: 701px) and (max-width: 1199px) {
+  .et-avis > .btn { height: 44px; }                         /* « Poser », « Épaissir » : une cible de doigt */
+}
+@media (max-width: 700px) {
+  .et-avis { font-size: 14px; }
+  .et-avis > .btn { height: 44px; font-size: 13px; }
+  .et-rp.mot .l > b { font-size: 18px; }
+  .et-rp.mot > span { font-size: 13px; }
+  .et-rp.mot.redit .vd { display: none; }
+  .verdict.gv .gov { font-size: 13.5px; } .verdict.gv .gov b { font-size: 14.5px; } .verdict.gv > .pct { font-size: 15px; }
+}
 /* la ligne d'étapes d'un module à déroulé (le « Générateur SAF », lot 5) : « 1 Données ✓ · 2 Vérification ✓ · 3 SAF… » */
 .et-etapes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0 10px 9px; list-style: none; }
 .et-etapes li { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 8px 0 3px; border: 1px solid var(--line);
@@ -422,6 +467,12 @@
 .et-etapes li.fait { border-color: var(--ok-bar); background: var(--ok-bg); color: var(--ok-ink); }
 .et-etapes li.fait .n { background: var(--ok-ink); color: #fff; }
 .et-blocs { display: flex; flex-direction: column; gap: 10px; padding: 0 10px; }
+/* (25/12/2026, charte E28) Un bloc est une CARTE arrondie, en retrait de 10 px. Collée sous un filet ou sous un bandeau qui
+   vont d'un bord à l'autre — la tête qui porte le mot du verdict, un avis, un message, le cadre de ce qui gouverne —, elle
+   se lisait comme un défaut d'alignement (mesuré : 0 px d'écart sur dix écrans). Elle s'en écarte du retrait qu'elle a déjà
+   à gauche et à droite. La tête SANS filet (dalle, prédalle, poutre, profilé : « .et-rp » seul) garde l'écart de son pied. */
+/* (… « :has(> .msg:last-child) » : un message porté par une enveloppe — le bandeau « Nouveau calcul » du flambement) */
+.et-rp.mot + .et-blocs, .et-avis + .et-blocs, .msg + .et-blocs, .verdict + .et-blocs, :has(> .msg:last-child) + .et-blocs { padding-top: 10px; }
 /* sous les blocs, la phrase « Non vérifiées : … » (poutre, dalle, prédalle) : alignée sur le bord des blocs — elle
    touchait le bord de la colonne (relevé du lot 4, 13/11/2026) */
 .et-blocs ~ .hint { padding: 0 10px; }
@@ -458,6 +509,10 @@
 .el.vc .l1 .pct.f { color: var(--att); } .el.vc .l1 .pct.v { color: var(--vrf); } .el.vc .l1 .pct.r { color: var(--nok); }
 .el.vc .l2 { gap: 10px; }
 .el.vc .l2 .cmp { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+/* (25/12/2026, charte E26) La ligne qui GOUVERNE se lit EN ENTIER, à tous les formats : c'est le seul endroit où ce qui
+   gouverne s'écrit — ce qui est comparé, son lieu, sa combinaison — depuis qu'un cadre ne le redit plus au-dessus du tableau.
+   Les autres lignes tiennent sur une ligne au PC (leur calcul est à un appui). */
+.el.vc.gov .l2 .cmp { white-space: normal; }
 .el.vc .l2 .bar { flex: 0 0 36px; height: 3px; }
 .et-mot { flex: none; font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .et-mot.p { color: var(--et-ok-ink); background: var(--et-ok-bg); }
@@ -509,6 +564,11 @@
 .et-jf-b { display: flex; gap: 6px; }
 .ck-crit { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
 .ck-crit b { color: var(--ink); font-weight: 650; margin-right: 6px; }
+/* (25/12/2026) une fenêtre de calcul ne montre pas de VIDE : sans hypothèse, pas de bande ; sans détail (une pièce refusée :
+   rien n'est calculé), pas de titre « Le détail du calcul » au-dessus de rien — ``commun.fenetre_calcul`` les écrit sans
+   un blanc dedans, tests/test_api_web_commun.py le tient */
+.ck-hyp:empty { display: none; }
+.ck-sub:has(+ .ck-cols:empty) { display: none; }
 
 /* ------------------------------------------------------------------ tablette (701 à 1 199 px) : la grille de l'établi */
 @media (min-width: 701px) and (max-width: 1199px) {
@@ -756,6 +816,22 @@
 @media (max-width: 700px) {
   [data-etabli="compact"] .et-volet > summary { min-height: 44px; font-size: 13px; }
 }
+/* (25/12/2026, charte E27) Les HYPOTHÈSES et les limites au pied du résultat, repliées sous UNE ligne (commun.hypotheses) :
+   le même volet, sans cadre — un filet au-dessus ; le titre sur la colonne (16 px), comme tout le résultat ; à droite le
+   nombre de lignes (il reste écrit quand le volet est ouvert) puis le chevron, comme une rubrique des données ; les
+   phrases en dessous, sur la même colonne. Au doigt (tablette, téléphone) la ligne fait 44 px, et pas de fond « survol » :
+   il resterait posé après l'appui. Le propriétaire, 25/12/2026 : « qu'il n'y ait pas trop de texte, d'explications » — le
+   bois, la cornière et la maturité en portaient 1 200 à 1 500 caractères sous leurs blocs. */
+.et-volet.hyps { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; margin-top: 8px; }
+.et-volet.hyps > summary { min-height: 36px; padding: 0 11px 0 16px; border-radius: 0; }
+.et-volet.hyps > summary .t { font-weight: 600; color: var(--ink-2); }
+.et-volet.hyps > summary .r { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.et-volet.hyps[open] > summary .r { visibility: visible; }
+.et-volet.hyps > .et-volet-c { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px; }
+.et-volet.hyps > .et-volet-c .hint { margin: 0; }
+@media (hover: none) { .et-volet.hyps > summary:hover { background: none; } }
+@media (max-width: 1199px) { .et-volet.hyps > summary { min-height: 44px; } }
+@media (max-width: 700px) { .et-volet.hyps > summary { font-size: 13px; } }
 
 /* ------------------------------------------------------------------ le dessin qui se manipule (js/plan.js) */
 /* La COTE QU'ON TAPE : un champ posé sur elle (le Générateur SAF ; les assemblages métalliques, 26/11/2026). Au doigt

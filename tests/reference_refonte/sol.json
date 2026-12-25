@@ -46,6 +46,11 @@
    "date": "2026-12-24",
    "raison": "relecture du second audit (24/12/2026) : « Redécouper l'essai » ne lève plus la réserve tant que l'essai n'est pas versé (R-sol-08) ; un essai collé en attente porte la version de sa lecture (R-sol-09). Aucun k calculé ne change.",
    "ecarts": ["… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : avis changés", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : verdict, niveau 'i' → 'c'", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : verdict, statut 'Consultation' → 'À compléter'", "rapport a hors du domaine refusé (PARCOURS) : etat changé"]
+  },
+  {
+   "date": "2026-12-25",
+   "raison": "25/12/2026, charte E27 : deux explications (« Valeur unique… », « Le centre tasse plus que les bords… ») et le pourquoi de l'avertissement de pré-dimensionnement (des corrélations qui divergent d'un facteur 2 à 4) ne sont plus des messages ; ils sont écrits mot pour mot dans le volet replié « Hypothèses et limites », au pied du résultat. Le message garde « Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final. ». Aucun calcul ne change.",
+   "ecarts": ["note neuve : avis changés", "essai collé (PARCOURS) : avis changés", "méthodes rapide, théories, abaque, plat : avis changés", "plaque (mode plat) : avis changés", "nappe active à 1,5 m, angle : avis changés", "semelle de 0,2 m (borne basse admise) : avis changés", "semelle de 0,1 m refusée (PARCOURS) : avis changés", "essai illisible collé (PARCOURS) : avis changés", "largeur négative refusée : avis changés", "fichier GEF illisible (PARCOURS) : avis changés", "couche retirée, sondage ajouté : avis changés", "fondation ajoutée : avis changés", "une couche ouverte : ses champs et le bouton du module prudent : avis changés", "essai sans frottement collé : l'aperçu des couches (PARCOURS) : avis changés", "essai sans frottement versé au tableau : k entre deux bornes : avis changés", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute : avis changés", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS) : avis changés", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : avis changés", "charge plus légère que les terres enlevées : la pression nette est nulle : avis changés", "… puis la pression brute : avis changés", "rapport a hors du domaine refusé (PARCOURS) : avis changés", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS) : avis changés", "essai à frottement versé au tableau : le module vient de Robertson : avis changés", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc : avis changés", "essai à frottement découpé pour un radier, puis une semelle de 1 m : les couches ne résument plus l'essai (PARCOURS) : avis changés", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS) : avis changés", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS) : avis changés", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS) : avis changés", "assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS) : avis changés", "tableau du laboratoire versé, puis l'assise en cote : elle part de 50,40 : avis changés", "… la cote de l'assise descend à 50,00 : la profondeur suit (PARCOURS) : avis changés", "deux sondages à des cotes différentes : chacun à sa profondeur, la vue calée sur les cotes : avis changés", "un terrain sous l'assise : à compléter (PARCOURS) : avis changés", "cote hors domaine refusée (PARCOURS) : avis changés"]
   }
  ],
  "cas": [
@@ -77,16 +82,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -129,7 +135,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -217,16 +223,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -269,7 +276,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai avec frottement : le sol est reconnu d'après q c et f s (Robertson) ; le module M en est tiré, entre deux bornes."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai avec frottement : le sol est reconnu d'après q c et f s (Robertson) ; le module M en est tiré, entre deux bornes."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -381,10 +388,11 @@
      ["La dernière ligne est la formule de la version", "4", ":"],
      ["elle donne exactement E/(2B), donc un résultat piloté par la règle des 2B et non par le sol — d'où le facteur", "2"],
      ["à", "2,5"],
-     ["d'écart. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["d'écart. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "1"],
+     ["Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · théories comparées un ordre de grandeur, jamais la valeur retenue E =", "25 MPa"],
@@ -410,7 +418,7 @@
      ["k Vesi ć = E / (B·(1 − ν²)) =", "25", "/", "(2", "×", "0,91)", "=", "13,74 MN/m³"],
      ["k v4 = E / (2B) =", "25", "/", "(2", "×", "2)", "=", "6,25 MN/m³"]
     ],
-    "avis": ["Sol homogène E = 25 MPa (soit M = 34 MPa pour ν = 0,30), semelle 2,0×2,0 m, q = 150 kPa. La dernière ligne est la formule de la version 4 : elle donne exactement E/(2B), donc un résultat piloté par la règle des 2B et non par le sol — d'où le facteur 2 à 2,5 d'écart.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Sol homogène E = 25 MPa (soit M = 34 MPa pour ν = 0,30), semelle 2,0×2,0 m, q = 150 kPa. La dernière ligne est la formule de la version 4 : elle donne exactement E/(2B), donc un résultat piloté par la règle des 2B et non par le sol — d'où le facteur 2 à 2,5 d'écart.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "mode": "theories",
      "nom": "F1",
@@ -467,10 +475,11 @@
      ["Raideur du contact k = E / h compression 1D du contact Béton", "300 000 MN/m³"],
      ["k c = E c / h c · h c =", "100,0 mm"],
      ["Contact", "300 000 MN/m³"],
-     ["béton seul Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["béton seul Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "1"],
+     ["Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · plat en béton contact assimilé à une compression 1D : k = E / h_c Plat", "200", "×", "200 mm"],
@@ -481,7 +490,7 @@
      ["min(200 ;", "200)", "=", "100,0 mm"],
      ["k c = E c / h c =", "30", "×", "10⁶", "/", "0,1", "=", "300 000 MN/m³"]
     ],
-    "avis": ["Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "mode": "plat",
      "nom": "F1",
@@ -537,16 +546,17 @@
      ["Milieu du grand côté", "26,00 MN/m³", "26 003 kN/m³"],
      ["Milieu du petit côté", "26,00 MN/m³", "26 003 kN/m³"],
      ["Angle", "42,95 MN/m³", "42 955 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, angle) : 52 % dans la couche de", "2,00"],
+     ["Où se fait le tassement (CPT01, angle) : 52 % dans la couche de", "2,00"],
      ["à", "6,00 m,", "48 %"],
      ["dans la couche de", "0,00"],
      ["à", "2,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,19 MN/m³", "·"],
@@ -590,7 +600,7 @@
      ["Angle CPT01", "42,95", "42,95"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, angle) : 52 % dans la couche de 2,00 à 6,00 m, 48 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, angle) : 52 % dans la couche de 2,00 à 6,00 m, 48 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -684,14 +694,15 @@
      ["Milieu du grand côté", "79,54 MN/m³", "79 544 kN/m³"],
      ["Milieu du petit côté", "119,88 MN/m³", "119 885 kN/m³"],
      ["Angle", "159,08 MN/m³", "159 077 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 97 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 97 % dans la couche de", "0,00"],
      ["à", "2,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "60,48 MN/m³", "·"],
@@ -733,7 +744,7 @@
      ["Angle CPT01", "159,08", "159,08"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à 1,20 m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de 0,2 m, il faut typiquement descendre à 1 m.", "Précision du site : ces 1 m (2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = 1,5 m sous le TN.", "Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à 1,20 m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de 0,2 m, il faut typiquement descendre à 1 m.", "Précision du site : ces 1 m (2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = 1,5 m sous le TN.", "Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "0,2",
      "D": "1",
@@ -821,16 +832,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -873,7 +885,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -959,16 +971,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -1011,7 +1024,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Tableau collé illisible : Séparateur de colonnes non identifié."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Tableau collé illisible : Séparateur de colonnes non identifié."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -1099,16 +1112,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -1151,7 +1165,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -1239,16 +1253,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -1291,7 +1306,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -1379,16 +1394,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -1467,7 +1483,7 @@
      ["CPT02", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -1566,16 +1582,17 @@
      ["Milieu du grand côté", "22,96 MN/m³", "22 961 kN/m³"],
      ["Milieu du petit côté", "25,54 MN/m³", "25 540 kN/m³"],
      ["Angle", "42,61 MN/m³", "42 611 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 58 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 58 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "42 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. B est le petit côté par convention : B et L ont été échangés. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. B est le petit côté par convention : B et L ont été échangés. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F2 · sondage CPT01 k au centre =", "13,71 MN/m³", "·"],
@@ -1617,7 +1634,7 @@
      ["Angle CPT01", "42,61", "42,61"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["B est le petit côté par convention : B et L ont été échangés.", "Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 58 % dans la couche de 0,00 à 2,00 m, 42 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["B est le petit côté par convention : B et L ont été échangés.", "Où se fait le tassement (CPT01, centre) : 58 % dans la couche de 0,00 à 2,00 m, 42 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "3",
      "D": "1",
@@ -1689,16 +1706,17 @@
        ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
        ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
        ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-       ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+       ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
        ["à", "2,00 m,", "36 %"],
        ["dans la couche de", "2,00"],
        ["à", "6,00 m"],
-       ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+       ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+       ["pour le dimensionnement final. Hypothèses et limites", "3"],
+       ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
        ["à", "4."],
-       ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+       ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
        ["à", "4"],
-       ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-       ["pour le dimensionnement final."]
+       ["selon les auteurs, d'où l'encadrement systématique."]
       ]
      },
      {
@@ -1716,16 +1734,17 @@
        ["Milieu du grand côté", "22,96 MN/m³", "22 961 kN/m³"],
        ["Milieu du petit côté", "25,54 MN/m³", "25 540 kN/m³"],
        ["Angle", "42,61 MN/m³", "42 611 kN/m³"],
-       ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 58 % dans la couche de", "0,00"],
+       ["Où se fait le tassement (CPT01, centre) : 58 % dans la couche de", "0,00"],
        ["à", "2,00 m,", "42 %"],
        ["dans la couche de", "2,00"],
        ["à", "6,00 m"],
-       ["sous le terrain naturel. B est le petit côté par convention : B et L ont été échangés. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+       ["sous le terrain naturel. B est le petit côté par convention : B et L ont été échangés. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+       ["pour le dimensionnement final. Hypothèses et limites", "3"],
+       ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
        ["à", "4."],
-       ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+       ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
        ["à", "4"],
-       ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-       ["pour le dimensionnement final."]
+       ["selon les auteurs, d'où l'encadrement systématique."]
       ]
      }
     ]
@@ -1761,16 +1780,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -1813,7 +1833,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -1909,12 +1929,13 @@
      ["Milieu du grand côté", "38,68 MN/m³", "38 676 kN/m³"],
      ["Milieu du petit côté", "38,68 MN/m³", "38 676 kN/m³"],
      ["Angle", "68,79 MN/m³", "68 788 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "22,17 MN/m³", "·"],
@@ -1957,7 +1978,7 @@
      ["Angle CPT01", "68,79", "68,79"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
+    "avis": ["Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -2068,17 +2089,18 @@
      ["à", "2 719 kN/m³"],
      ["Angle 3,04–4,55 MN/m³", "3 035"],
      ["à", "4 553 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 54 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "46 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,12"],
@@ -2138,7 +2160,7 @@
      ["à", "4,55"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -2240,17 +2262,18 @@
      ["à", "2 719 kN/m³"],
      ["Angle 3,04–4,55 MN/m³", "3 035"],
      ["à", "4 553 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 54 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "46 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,12"],
@@ -2310,7 +2333,7 @@
      ["à", "4,55"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -2420,17 +2443,18 @@
      ["à", "21 090 kN/m³"],
      ["Angle 26,93–40,39 MN/m³", "26 928"],
      ["à", "40 392 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 80 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "20 %"],
      ["dans la couche de", "7,11"],
      ["à", "11,11 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "7,26"],
@@ -2490,7 +2514,7 @@
      ["à", "40,39"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 80 % dans la couche de 3,71 à 7,11 m, 20 % dans la couche de 7,11 à 11,11 m sous le terrain naturel.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 7 % trop grand. « Redécouper l'essai » les refait.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Ces couches ne résument plus l'essai pour cette fondation : k y sort 7 % trop grand par rapport au calcul mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 80 % dans la couche de 3,71 à 7,11 m, 20 % dans la couche de 7,11 à 11,11 m sous le terrain naturel.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 7 % trop grand. « Redécouper l'essai » les refait.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Ces couches ne résument plus l'essai pour cette fondation : k y sort 7 % trop grand par rapport au calcul mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille."],
     "champs": {
      "B": "0,6",
      "D": "7",
@@ -2593,17 +2617,18 @@
      ["à", "21 090 kN/m³"],
      ["Angle 26,93–40,39 MN/m³", "26 928"],
      ["à", "40 392 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 80 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "20 %"],
      ["dans la couche de", "7,11"],
      ["à", "11,11 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "7,26"],
@@ -2663,7 +2688,7 @@
      ["à", "40,39"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 80 % dans la couche de 3,71 à 7,11 m, 20 % dans la couche de 7,11 à 11,11 m sous le terrain naturel.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 7 % trop grand. « Redécouper l'essai » les refait.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 80 % dans la couche de 3,71 à 7,11 m, 20 % dans la couche de 7,11 à 11,11 m sous le terrain naturel.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 7 % trop grand. « Redécouper l'essai » les refait.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
     "champs": {
      "B": "0,6",
      "D": "7",
@@ -2767,10 +2792,11 @@
      ["q =", "10 kPa", "·"],
      ["nappe", "3 m"],
      ["k — Calcul impossible k nul : pression nette nulle (q ≤ poids des terres excavées) La fondation pèse moins que les terres enlevées. Dans « Fondation », choisir « Calculer en pression brute » : k sort alors en valeur basse. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01 — pression nette nulle (q ≤ poids des terres excavées) Zonage de la dalle", "4"],
-     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k non calculé · Boussinesq/Newmark, module oedométrique Semelle", "2", "×", "2 m", "·"],
@@ -2783,7 +2809,7 @@
      ["q =", "10 kPa", "0"],
      ["sondage(s) calculé(s) Zone Sondages [MN/m³] k [MN/m³] Centre CPT01 — — Milieu du grand côté CPT01 — — Milieu du petit côté CPT01 — — Angle CPT01 — — Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["⚠ La fondation pèse moins que les terres enlevées. Dans « Fondation », choisir « Calculer en pression brute » : k sort alors en valeur basse.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ La fondation pèse moins que les terres enlevées : q = 10 kPa pour 38 kPa de terres à l'assise. En pression nette, il ne reste rien à calculer : le sol est seulement rechargé. La pression brute donne une valeur basse de k."],
+    "avis": ["⚠ La fondation pèse moins que les terres enlevées. Dans « Fondation », choisir « Calculer en pression brute » : k sort alors en valeur basse.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ La fondation pèse moins que les terres enlevées : q = 10 kPa pour 38 kPa de terres à l'assise. En pression nette, il ne reste rien à calculer : le sol est seulement rechargé. La pression brute donne une valeur basse de k."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -2883,17 +2909,18 @@
      ["à", "4 824 kN/m³"],
      ["Angle 5,34–8,02 MN/m³", "5 344"],
      ["à", "8 015 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 77 % dans la couche de", "2,00"],
      ["à", "3,71 m,", "23 %"],
      ["dans la couche de", "3,71"],
      ["à", "7,11 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,87"],
@@ -2953,7 +2980,7 @@
      ["à", "8,02"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 77 % dans la couche de 2,00 à 3,71 m, 23 % dans la couche de 3,71 à 7,11 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 77 % dans la couche de 2,00 à 3,71 m, 23 % dans la couche de 3,71 à 7,11 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -3049,12 +3076,13 @@
      ["Milieu du grand côté", "38,68 MN/m³", "38 676 kN/m³"],
      ["Milieu du petit côté", "38,68 MN/m³", "38 676 kN/m³"],
      ["Angle", "68,79 MN/m³", "68 788 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "22,17 MN/m³", "·"],
@@ -3097,7 +3125,7 @@
      ["Angle CPT01", "68,79", "68,79"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
+    "avis": ["Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q c ."],
     "champs": {
      "B": "2",
      "D": "2",
@@ -3202,16 +3230,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -3254,7 +3283,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai avec frottement : le sol est reconnu d'après q c et f s (Robertson) ; le module M en est tiré, entre deux bornes."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "Essai avec frottement : le sol est reconnu d'après q c et f s (Robertson) ; le module M en est tiré, entre deux bornes."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -3366,7 +3395,7 @@
      ["à", "15 034 kN/m³"],
      ["Angle 15,12–25,20 MN/m³", "15 122"],
      ["à", "25 203 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de q c et f s (Robertson) : M =", "7,2"],
+     ["Module tiré de q c et f s (Robertson) : M =", "7,2"],
      ["à", "8,1", "×"],
      ["q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent", "1,5"],
      ["à", "2,5", "×"],
@@ -3374,10 +3403,11 @@
      ["à", "1,80 m,", "27 %"],
      ["dans la couche de", "1,80"],
      ["à", "2,60 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "5,27"],
@@ -3437,7 +3467,7 @@
      ["à", "25,20"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 8,1 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 50 % dans la couche de 1,00 à 1,80 m, 27 % dans la couche de 1,80 à 2,60 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 8,1 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 50 % dans la couche de 1,00 à 1,80 m, 27 % dans la couche de 1,80 à 2,60 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -3539,7 +3569,7 @@
      ["à", "15 034 kN/m³"],
      ["Angle 15,12–25,20 MN/m³", "15 122"],
      ["à", "25 203 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de q c et f s (Robertson) : M =", "7,2"],
+     ["Module tiré de q c et f s (Robertson) : M =", "7,2"],
      ["à", "8,1", "×"],
      ["q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent", "1,5"],
      ["à", "2,5", "×"],
@@ -3547,10 +3577,11 @@
      ["à", "1,80 m,", "27 %"],
      ["dans la couche de", "1,80"],
      ["à", "2,60 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "5,27"],
@@ -3610,7 +3641,7 @@
      ["à", "25,20"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 8,1 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 50 % dans la couche de 1,00 à 1,80 m, 27 % dans la couche de 1,80 à 2,60 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 8,1 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 50 % dans la couche de 1,00 à 1,80 m, 27 % dans la couche de 1,80 à 2,60 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -3721,14 +3752,15 @@
      ["à", "40 395 kN/m³"],
      ["Angle 41,27–68,78 MN/m³", "41 269"],
      ["à", "68 780 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de q c et f s (Robertson) : M =", "7,2"],
+     ["Module tiré de q c et f s (Robertson) : M =", "7,2"],
      ["à", "7,9", "×"],
      ["q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent", "1,5"],
      ["à", "2,5", "×"],
-     ["q c : c'est ce rapport qui décide de k. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["q c : c'est ce rapport qui décide de k. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "14,28"],
@@ -3788,7 +3820,7 @@
      ["à", "68,78"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 7,9 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 17 % trop grand. « Redécouper l'essai » les refait.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Ces couches ne résument plus l'essai pour cette fondation : k y sort 17 % trop grand par rapport au calcul mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 7,2 à 7,9 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "⚠ CPT01 : ces couches ne résument plus l'essai pour cette fondation, k y sort 17 % trop grand. « Redécouper l'essai » les refait.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final.", "⚠ Ces couches ne résument plus l'essai pour cette fondation : k y sort 17 % trop grand par rapport au calcul mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille."],
     "champs": {
      "B": "1",
      "D": "2,25",
@@ -3879,10 +3911,11 @@
      ["k — Calcul impossible k nul : profil incomplet :", "0,20 m"],
      ["sans module M dans la zone d'influence — k non calculable CPT01 : k non calculable. profil incomplet :", "0,20 m"],
      ["sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01 — k non calculable Zonage de la dalle", "4"],
-     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k non calculé · Boussinesq/Newmark, module oedométrique Semelle", "2", "×", "2 m", "·"],
@@ -3908,7 +3941,7 @@
      ["q =", "150 kPa", "0"],
      ["sondage(s) calculé(s) Zone Sondages [MN/m³] k [MN/m³] Centre CPT01 — — Milieu du grand côté CPT01 — — Milieu du petit côté CPT01 — — Angle CPT01 — — Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["⚠ CPT01 : k non calculable. profil incomplet : 0,20 m sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "⚠ 0,20 m de profil sans module M n'ont pas été comptés : compléter ces couches.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["⚠ CPT01 : k non calculable. profil incomplet : 0,20 m sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche.", "⚠ 0,20 m de profil sans module M n'ont pas été comptés : compléter ces couches.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "0,8",
@@ -4010,7 +4043,7 @@
      ["à", "1 816 kN/m³"],
      ["Angle 1,41–2,68 MN/m³", "1 406"],
      ["à", "2 680 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de q c et f s (Robertson) : M =", "1,4"],
+     ["Module tiré de q c et f s (Robertson) : M =", "1,4"],
      ["à", "8,4", "×"],
      ["q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent", "1,5"],
      ["à", "2,5", "×"],
@@ -4018,10 +4051,11 @@
      ["à", "2,80 m,", "33 %"],
      ["dans la couche de", "2,80"],
      ["à", "3,40 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "0,62"],
@@ -4081,7 +4115,7 @@
      ["à", "2,68"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 1,4 à 8,4 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 2,00 à 2,80 m, 33 % dans la couche de 2,80 à 3,40 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 1,4 à 8,4 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 2,00 à 2,80 m, 33 % dans la couche de 2,80 à 3,40 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -4191,7 +4225,7 @@
      ["à", "570 kN/m³"],
      ["Angle 0,61–0,88 MN/m³", "605"],
      ["à", "876 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de q c et f s (Robertson) : M =", "0,5"],
+     ["Module tiré de q c et f s (Robertson) : M =", "0,5"],
      ["à", "8,4", "×"],
      ["q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent", "1,5"],
      ["à", "2,5", "×"],
@@ -4199,10 +4233,11 @@
      ["à", "2,80 m,", "13 %"],
      ["dans la couche de", "2,80"],
      ["à", "3,40 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "0,25"],
@@ -4262,7 +4297,7 @@
      ["à", "0,88"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 0,5 à 8,4 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 85 % dans la couche de 2,00 à 2,80 m, 13 % dans la couche de 2,80 à 3,40 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de q c et f s (Robertson) : M = 0,5 à 8,4 × q c selon les couches, à sa borne basse. Les rapports de sondage belges prennent 1,5 à 2,5 × q c : c'est ce rapport qui décide de k.", "Où se fait le tassement (CPT01, centre) : 85 % dans la couche de 2,00 à 2,80 m, 13 % dans la couche de 2,80 à 3,40 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "D": "1",
@@ -4367,16 +4402,17 @@
      ["Milieu du grand côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Milieu du petit côté", "27,40 MN/m³", "27 400 kN/m³"],
      ["Angle", "47,31 MN/m³", "47 311 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
+     ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de", "0,00"],
      ["à", "2,00 m,", "36 %"],
      ["dans la couche de", "2,00"],
      ["à", "6,00 m"],
-     ["sous le terrain naturel. Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
+     ["sous le terrain naturel. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "3"],
+     ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur", "2"],
      ["à", "4."],
-     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["Faire varier M à la main pour mesurer la sensibilité de la dalle. Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "15,71 MN/m³", "·"],
@@ -4420,7 +4456,7 @@
      ["Angle CPT01", "47,31", "47,31"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 64 % dans la couche de 0,00 à 2,00 m, 36 % dans la couche de 2,00 à 6,00 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",
@@ -4516,17 +4552,18 @@
      ["à", "2 719 kN/m³"],
      ["Angle 3,04–4,55 MN/m³", "3 035"],
      ["à", "4 553 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 54 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "46 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,12"],
@@ -4587,7 +4624,7 @@
      ["à", "4,55"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",
@@ -4691,17 +4728,18 @@
      ["à", "2 420 kN/m³"],
      ["Angle 2,80–4,20 MN/m³", "2 797"],
      ["à", "4 196 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 66 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "34 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "0,98"],
@@ -4762,7 +4800,7 @@
      ["à", "4,20"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 66 % dans la couche de 3,71 à 7,11 m, 34 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 66 % dans la couche de 3,71 à 7,11 m, 34 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",
@@ -4869,17 +4907,18 @@
      ["à", "2 719 kN/m³"],
      ["Angle 2,71–4,55 MN/m³", "2 712"],
      ["à", "4 553 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01 (copie), centre) : 72 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "28 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,12"],
@@ -4990,7 +5029,7 @@
      ["à", "4,55"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01 (copie), centre) : 72 % dans la couche de 3,71 à 7,11 m, 28 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01 (copie), centre) : 72 % dans la couche de 3,71 à 7,11 m, 28 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",
@@ -5096,10 +5135,11 @@
      ["est SOUS l'assise (cote", "50,40)."],
      ["Vérifier les deux cotes dans « Fondation » : ce sondage est calculé comme une fondation posée en surface. CPT01 : k non calculable. profil incomplet :", "1,30 m"],
      ["sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01 — k non calculable Zonage de la dalle", "4"],
-     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre — k non calculable Milieu du grand côté — k non calculable Milieu du petit côté — k non calculable Angle — k non calculable Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k non calculé · Boussinesq/Newmark, module oedométrique Semelle", "2", "×", "2 m", "·"],
@@ -5126,7 +5166,7 @@
      ["q =", "150 kPa", "0"],
      ["sondage(s) calculé(s) Zone Sondages [MN/m³] k [MN/m³] Centre CPT01 — — Milieu du grand côté CPT01 — — Milieu du petit côté CPT01 — — Angle CPT01 — — Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["⚠ CPT01 : son terrain (cote 49,00) est SOUS l'assise (cote 50,40). Vérifier les deux cotes dans « Fondation » : ce sondage est calculé comme une fondation posée en surface.", "⚠ CPT01 : k non calculable. profil incomplet : 1,30 m sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "⚠ 1,30 m de profil sans module M n'ont pas été comptés : compléter ces couches.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["⚠ CPT01 : son terrain (cote 49,00) est SOUS l'assise (cote 50,40). Vérifier les deux cotes dans « Fondation » : ce sondage est calculé comme une fondation posée en surface.", "⚠ CPT01 : k non calculable. profil incomplet : 1,30 m sans module M dans la zone d'influence — k non calculable. Une couche sans module ne peut pas être traitée comme incompressible — ce serait l'hypothèse la plus favorable possible, et elle surestime k. Compléter la colonne M de cette couche.", "⚠ 1,30 m de profil sans module M n'ont pas été comptés : compléter ces couches.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",
@@ -5230,17 +5270,18 @@
      ["à", "2 719 kN/m³"],
      ["Angle 3,04–4,55 MN/m³", "3 035"],
      ["à", "4 553 kN/m³"],
-     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Module tiré de la pointe : M =", "1,5", "×"],
+     ["Module tiré de la pointe : M =", "1,5", "×"],
      ["q c (bas) à", "2,25", "×"],
      ["q c (haut). C'est ce rapport qui décide de k ;", "1,5"],
      ["est la valeur prudente des rapports de sondage belges. Où se fait le tassement (CPT01, centre) : 54 % dans la couche de", "3,71"],
      ["à", "7,11 m,", "46 %"],
      ["dans la couche de", "2,00"],
      ["à", "3,71 m"],
-     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
+     ["sous le terrain naturel. La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges. Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN", "1997"],
+     ["pour le dimensionnement final. Hypothèses et limites", "2"],
+     ["Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur", "2"],
      ["à", "4"],
-     ["selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN", "1997"],
-     ["pour le dimensionnement final."]
+     ["selon les auteurs, d'où l'encadrement systématique."]
     ],
     "calculs": [
      ["F1 · sondage CPT01 k au centre =", "1,12"],
@@ -5301,7 +5342,7 @@
      ["à", "4,55"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["La dalle doit être vérifiée aux DEUX bornes : un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions sous les charges.", "Module tiré de la pointe : M = 1,5 × q c (bas) à 2,25 × q c (haut). C'est ce rapport qui décide de k ; 1,5 est la valeur prudente des rapports de sondage belges.", "Où se fait le tassement (CPT01, centre) : 54 % dans la couche de 3,71 à 7,11 m, 46 % dans la couche de 2,00 à 3,71 m sous le terrain naturel.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "2",
      "L": "2",

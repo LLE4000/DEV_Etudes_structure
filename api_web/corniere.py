@@ -24,8 +24,9 @@ sur l'ÉTABLI COMPACT — le modèle de la poutre (api_web/poutre.py, api_web/et
   information, hors verdict), « Ancrages » (N et V par ancrage — ELS et ELU en ELS, ELU seul quand R est saisie à
   l'ELU —, les positions e₁ · s · z ; pression diamétrale, arrachement, compression du mur en A ou pression sur le
   support en B, les distances aux bords d'une poutre : des lignes d'information, grises, hors verdict, comme le pied de
-  poteau), « Comparaison » (le taux de l'autre mode et la garde, en A seulement) —, les hypothèses du moteur, les
-  avertissements titrés (le grave en tête), la masse ; les SYMBOLES des limites (« σ_adm » en ELS, « f_y/γ_M0 » en
+  poteau), « Comparaison » (le taux de l'autre mode et la garde, en A seulement) —, les avertissements qui parlent de
+  CETTE cornière, titrés (le grave en tête), la masse, puis le volet replié « Hypothèses et limites » (les hypothèses
+  du moteur et ses trois limites permanentes, charte E27) ; les SYMBOLES des limites (« σ_adm » en ELS, « f_y/γ_M0 » en
   ELU) sont ceux que le moteur nomme (``materiau.symbole_sigma``, ``symbole_tau``), partout ; cinq FENÊTRES DE CALCUL
   (sections, ancrages, comparaison, géométrie et matériau, efforts) dont chaque ligne « symbole = expression = valeurs
   = résultat » s'écrit à partir des seuls termes du moteur (le test la réévalue), la cellule du classeur entre
@@ -599,17 +600,20 @@ def _lieu(v: Dict) -> str:
 
 
 def _coupe_txt(v: Dict) -> str:
-    """« pied du congé · s = 28 · t = 15 mm » : le lieu de la coupe sans son aile (la ligne 1 la nomme déjà)."""
-    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm"
+    """« pied du congé » : le lieu de la coupe, sans son aile (la ligne 1 la nomme déjà) ni ses cotes — son abscisse s et son
+    épaisseur t se lisent dans la fenêtre de calcul de la ligne (``_lieu``), à un appui : la ligne dit ce qui est comparé, où,
+    et sous quelle combinaison (25/12/2026 — « qu'il n'y ait pas trop de texte »)."""
+    return LIEUX.get(v["cle"], "")
 
 
-def _comparaison_coupe(v: Dict, sym: str, lieu: bool = True) -> str:
-    """La ligne 2 d'une vérification : le lieu de la coupe, σ_éq face à la limite (``sym`` : son symbole en HTML, celui
-    que le moteur nomme — σ_adm en ELS, f_y/γ_M0 en ELU), la combinaison qui gouverne."""
+def _comparaison_coupe(v: Dict, sym: str) -> str:
+    """La ligne 2 d'une vérification : σ_éq face à la limite D'ABORD (``sym`` : son symbole en HTML, celui que le moteur
+    nomme — σ_adm en ELS, f_y/γ_M0 en ELU), puis le lieu de la coupe et la combinaison qui gouverne. Ce qui est comparé
+    passe devant, comme dans tous les modules : au PC la ligne tient sur UNE ligne et c'est sa fin qui se coupe — avant,
+    le lieu passait devant et « σ_éq = 199,… » se lisait sans sa limite (mesuré le 25/12/2026)."""
     le = "≤" if v["ok"] else "&gt;"
-    return ((f"{C.esc(_coupe_txt(v))} · " if lieu else "")
-            + f"σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} {le} {sym} = {_n(v['sigma_adm'], 'N/mm²')}{C.NBSP}N/mm²"
-            f" · {_comb(v['combinaison'])}")
+    return (f"σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} {le} {sym} = {_n(v['sigma_adm'], 'N/mm²')}{C.NBSP}N/mm²"
+            f" · {C.esc(_coupe_txt(v))} · {_comb(v['combinaison'])}")
 
 
 # ------------------------------------------------------------------ le cadre Données : les quatre rubriques
@@ -928,22 +932,23 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
     return ""
 
 
+def _ecrit(texte: str) -> str:
+    """Un TEXTE du moteur (une information, une hypothèse, un avertissement, une formule), écrit comme le reste de
+    l'écran : ses indices (« V_ELS/(d·e) » → V<sub>ELS</sub>/(d·e), « R_ELU » → R<sub>ELU</sub>), et « Mmax », que le
+    moteur écrit d'un seul tenant, comme la ligne « Efforts » l'écrit (M<sub>max</sub>). Texte échappé comme
+    ``commun.esc`` l'échappe, guillemets et apostrophes compris (``commun.symb_math`` les laisse) — aucun tiret bas ne se
+    lit à l'écran."""
+    return C.symb_math(texte).replace("Mmax", "M<sub>max</sub>").replace("'", "&#x27;").replace('"', "&quot;")
+
+
 def _avertissement(a: Dict) -> str:
-    """Un avertissement du moteur, son titre en gras (« Chevilles non vérifiées : … »), tout le texte échappé ; un
-    message qui commence par son titre (à la capitale près) ne le répète pas."""
-    msg, titre = C.esc(a["message"]), C.esc(TITRES_AVERTISSEMENTS.get(a["code"], ""))
+    """Un avertissement du moteur, son titre en gras (« Chevilles non vérifiées : … »), tout le texte échappé et ses
+    symboles écrits avec leurs indices (``_ecrit``) ; un message qui commence par son titre (à la capitale près) ne le
+    répète pas."""
+    msg, titre = _ecrit(a["message"]), _ecrit(TITRES_AVERTISSEMENTS.get(a["code"], ""))
     if titre and msg[:len(titre)].lower() == titre.lower():
         return f"<b>{titre}</b>{msg[len(titre):]}"
     return f"<b>{titre}</b> — {msg}" if titre else msg
-
-
-def _verdict(res: Dict) -> str:
-    g = res["gouvernant"]
-    vg = next(v for v in res["verifications"] if v["cle"] == g["cle"])
-    niv = _niv_res(res)
-    return (f'<div class="verdict" data-calcul="s0" title="Voir le calcul">{C.chip(C.pct(res["taux_max"]), niv, xl=True)}<div class="gov">'
-            f'<b>{C.esc(COURTS.get(g["cle"], g["nom"]))} · {C.esc(AILES[g["aile"]])} · {C.esc(LIEUX.get(g["cle"], ""))}</b>{_comparaison_coupe(vg, _sym_sigma(res), lieu=False)}'
-            f'<br>{C.esc(_cfg_txt(res))} · {C.esc(_mode_txt(res))} · {C.symb_math(_etat_txt(res))}</div></div>')
 
 
 def _bloc_sections(res: Dict) -> Tuple[str, str]:
@@ -953,9 +958,13 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
     hist = res["mode"] == EN.HISTORIQUE
     sym = _sym_sigma(res)
     # la ligne « Cornière » : sa pièce ouvre le SÉLECTEUR (data-pk), la ligne la fenêtre « géométrie et matériau » ; les
-    # limites portent le symbole que le moteur nomme (σ_adm et τ_adm en ELS, f_y/γ_M0 et f_y/(√3·γ_M0) en ELU)
-    rows = C.ligne_verif("Cornière", f"e = {C.nb(g['e'])} · r = {C.nb(g['r'])} · {C.nb(g['larg'])} × {C.nb(g['haut'])} mm · "
-                         f"{sym} = {_n(mat['sigma_adm'], 'N/mm²')} · {_sym_tau(res)} = {_n(mat['tau_adm'], 'N/mm²')} N/mm² ({_etat_limite(res)})",
+    # limites portent le symbole que le moteur nomme (σ_adm et τ_adm en ELS, f_y/γ_M0 et f_y/(√3·γ_M0) en ELU). L'état
+    # limite, lui, est dit par la ligne de contexte du bloc, juste au-dessus : il ne se redit pas ici, en bout de ligne, où
+    # le PC le coupait (« … τ_adm = 1… », mesuré le 25/12/2026). Les LIMITES d'abord — ce que les lignes du dessous comparent —,
+    # puis le congé et la position des ailes (largeur × hauteur) ; l'épaisseur se lit dans la désignation, sur la même ligne.
+    # Au PC, où une ligne tient sur une rangée, ce qui se coupe est alors la fin, jamais une limite.
+    rows = C.ligne_verif("Cornière", f"{sym} = {_n(mat['sigma_adm'], 'N/mm²')} · {_sym_tau(res)} = {_n(mat['tau_adm'], 'N/mm²')} N/mm² · "
+                         f"r = {C.nb(g['r'])} · {C.nb(g['larg'])} × {C.nb(g['haut'])} mm",
                          None, "c", calcul="geometrie", pk="corniere", piece=C.esc(res["section"]["designation"]),
                          etat_txt=f"{len(res['combinaisons'])} comb.")
     ef_txt = f"M<sub>max</sub> = {_n(ef['Mmax'], 'kN·m')} kN·m · H = {_n(ef['H'], 'kN')} kN ({_comb(ef['combinaison_H'])})"
@@ -975,14 +984,18 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
             rows += C.ligne_verif(nom, _comparaison_coupe(v, sym), C.pct(v["taux"]), _niv(v), calcul="s0", piece=piece, gov=v["cle"] == gov)
         else:
             # information, hors verdict (le classeur n'a pas les maxima du congé) : le taux dans la phrase, pas dans une pastille
-            cmp_ = (f"s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
+            cmp_ = (f"σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
                     f"{_pct(v['taux'])} de {sym} ({'+' if v['ecart'] >= 0 else ''}{C.pc(C.pct(v['ecart'], 1))} % sur {v['reference']}, "
                     f"{C.nb(v['recul'], 2)} mm avant le pied du congé) · {_comb(v['combinaison'])}")
             rows += C.ligne_verif(nom, cmp_, None, "c", calcul="s0", piece=piece, etat_txt="hors verdict")
-    cls, etat_txt = ("ok", "Conforme") if res["statut"] == MO.OK else ("nok", "Non conforme")
-    etat_txt += f" · {_pct(res['taux_max'])}"
-    efforts = f"{len(res['verifications'])} vérifications · {C.esc(_mode_txt(res))}" + (" · maxima du congé en information" if hist else "")
-    return E.bloc(0, "Sections", cls, etat_txt, efforts, rows, theme=True), ""
+    # L'en-tête de ce bloc ne redit rien : ni le mot du verdict (la tête le dit — ce bloc est le seul qui juge), ni son taux
+    # (la ligne qui gouverne le porte, sous le filet bleu), ni la méthode sur sa ligne de contexte (la tête la nomme). Charte
+    # d'ergonomie E26 — avant, « Conforme · 84,2 % » dans l'en-tête et « 84 % » sur la ligne.
+    cls = "ok" if res["statut"] == MO.OK else "nok"
+    # … sa ligne de contexte dit la RÈGLE du bloc, comme celle des autres modules (« ELU · γ_G = 1,35… » au plancher) :
+    # l'état limite d'abord, entier à tous les formats
+    efforts = f"{_etat_limite(res)} · {len(res['verifications'])} vérifications" + (" · maxima du congé en information" if hist else "")
+    return E.bloc(0, "Sections", cls, "", efforts, rows, theme=True), ""
 
 
 def _formule_ancrage(res: Dict, cle: str, symbole: Optional[str] = None) -> Optional[Dict]:
@@ -996,7 +1009,7 @@ def _expression(f: Optional[Dict]) -> str:
     if not f:
         return ""
     p = _fx(f)["parts"]
-    return " = ".join(C.symb_math(x) for x in p[1:])
+    return " = ".join(_ecrit(x) for x in p[1:])
 
 
 def _entraxe(res: Dict) -> str:
@@ -1044,9 +1057,11 @@ def _bloc_ancrages(res: Dict) -> str:
         if inf["cle"] in ("autre_mode", "L_eff"):
             continue
         val = f"{_n(inf['valeur'], inf['unite'])} {inf['unite']}".strip()
-        texte = C.esc(inf["texte"]) + (f" · {_comb(inf['combinaison'])}" if inf["combinaison"] else "")
+        texte = _ecrit(inf["texte"]) + (f" · {_comb(inf['combinaison'])}" if inf["combinaison"] else "")
         rows += C.ligne_verif(INFOS.get(inf["cle"], inf["nom"]), texte, None, "c", calcul="s1", piece="hors verdict", etat_txt=val)
-    efforts = (f"H = {_n(anc['H'], 'kN')} kN ({comb}) · R = {C.nb(c['R'])} kN ({_etat_limite(res)}) · {C.esc(EN.LIBELLES_MODE[anc['methode']])} · "
+    # la ligne de contexte ne redit pas la méthode : c'est le mode de la note (``anc["methode"]`` est ``res["mode"]``), que la tête
+    # nomme déjà — une information se lit UNE fois (25/12/2026, charte d'ergonomie E26)
+    efforts = (f"H = {_n(anc['H'], 'kN')} kN ({comb}) · R = {C.nb(c['R'])} kN ({_etat_limite(res)}) · "
                f"{C.esc(EN.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']])} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])}")
     # l'état de l'en-tête est COURT : « efforts par ancrage · chevilles non vérifiées » (254 px) réduisait le titre
     # « Ancrages » à 6 px au PC, 0 à la tablette, 21 au téléphone — le bloc n'avait plus de nom (mesuré le 10/11/2026)
@@ -1076,14 +1091,31 @@ def _bloc_comparaison(res: Dict) -> str:
                   f"{C.esc(_mode_txt(res))} face à l'autre mode · configuration A", rows, theme=True)
 
 
+# (25/12/2026, charte E27) les LIMITES PERMANENTES du module : trois avertissements que le moteur émet pour TOUTE cornière,
+# quelles que soient ses données, au niveau « information ». Elles ne disent rien de CE calcul : elles se lisent avec les
+# hypothèses, dans le volet replié au pied du résultat (« Chevilles non vérifiées » reste écrit au pied du bloc des ancrages,
+# là où il s'applique). Un avertissement CONDITIONNEL — il parle de cette cornière — reste écrit sous les blocs ; et une
+# limite que le moteur monterait au-dessus de l'information ne se replierait plus (``_est_limite``).
+LIMITES_PERMANENTES = ("chevilles_non_verifiees", "pic_conge", "effet_levier")
+
+
+def _est_limite(a: Dict) -> bool:
+    return a["code"] in LIMITES_PERMANENTES and a["niveau"] == MO.INFO
+
+
 def _hypotheses_html(res: Dict) -> str:
-    return '<div class="et-hyps">' + "".join(C.aide(C.esc(h)) for h in res["hypotheses"]) + "</div>"
+    """Les hypothèses du moteur puis les limites permanentes du module, REPLIÉES sous une ligne au pied du résultat
+    (``commun.hypotheses``, charte E27) ; ce qui parle de CETTE cornière reste dit au-dessus, en clair (``_messages``)."""
+    limites = [_avertissement(a) for a in res["avertissements"] if _est_limite(a)]
+    return C.hypotheses([_ecrit(h) for h in res["hypotheses"]] + limites)
 
 
 def _messages(res: Dict, sans: Sequence[str] = ()) -> str:
-    """Les avertissements du moteur, titrés, le grave en tête (rouge, puis attention, puis information) ; ``sans`` : les
-    codes qu'on ne redit pas (l'avis d'ouverture d'une note v1 vient d'être dit, en tête du résultat)."""
-    av = sorted((a for a in res["avertissements"] if a["code"] not in sans), key=lambda a: (a["niveau"] not in GRAVES, a["niveau"] != MO.ATTENTION))
+    """Les avertissements du moteur qui parlent de CETTE cornière, titrés, le grave en tête (rouge, puis attention, puis
+    information) ; les limites permanentes sont dans le volet du pied (``_hypotheses_html``). ``sans`` : les codes qu'on ne
+    redit pas (l'avis d'ouverture d'une note v1 vient d'être dit, en tête du résultat)."""
+    av = sorted((a for a in res["avertissements"] if a["code"] not in sans and not _est_limite(a)),
+                key=lambda a: (a["niveau"] not in GRAVES, a["niveau"] != MO.ATTENTION))
     return "".join(C.message(_avertissement(a), a["niveau"] in GRAVES) for a in av)
 
 
@@ -1276,7 +1308,8 @@ def _vues(res: Dict, ident: str) -> List[Dict]:
 
 def resultat(etat: Dict) -> Dict:
     """Le résultat de la cornière ouverte : la tête (le nom, les dimensions), l'avis d'ouverture (CLE_AVIS, dit une fois et
-    retiré de l'état ; dans « avis » aussi, pour le téléphone), le verdict, les trois blocs, les hypothèses, les
+    retiré de l'état ; dans « avis » aussi, pour le téléphone), les trois blocs — la ligne qui gouverne y porte le filet
+    bleu, elle ne se redit pas au-dessus (charte d'ergonomie E26) —, les hypothèses, les
     avertissements, la masse ; les fenêtres de calcul, les vues, la colonne de gauche, le résumé de la note."""
     avis = [AVIS[k] for k in (etat.pop(CLE_AVIS, None),) if k in AVIS]
     c = _corniere(etat)
@@ -1284,8 +1317,10 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["cornieres"])]
     sec = r["section"]
     nom = C.esc(c.get("nom") or "Cornière")
-    dims = f"{C.esc(sec['designation'])} · {C.esc(r['materiau']['nuance'] or '')} · {C.esc(_cfg_txt(r))} · {C.esc(_mode_txt(r))} · {_etat_limite(r)}"
-    tete = E.tete_resultats(nom, dims)
+    # l'état limite ouvre la ligne de contexte du bloc Sections (« ELS · 6 vérifications ») : la tête ne le redit pas
+    dims = f"{C.esc(sec['designation'])} · {C.esc(r['materiau']['nuance'] or '')} · {C.esc(_cfg_txt(r))} · {C.esc(_mode_txt(r))}"
+    resume = resume_note(etat, resultats)
+    tete = E.tete_resultats(nom, dims, C.verdict_mot(_niv_res(r), C.pct(r["taux_max"])), redit=_niv_res(r) == resume["niveau"])
     bs, _ = _bloc_sections(r)
     blocs = bs + _bloc_ancrages(r) + _bloc_comparaison(r)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de la cornière et son origine — une
@@ -1293,10 +1328,10 @@ def resultat(etat: Dict) -> Dict:
     masse = f"{C.qte(sec['masse'], 'kg/m', 2)} ({'catalogue' if sec['masse_source'] == 'catalogue' else 'calculée'})"
     pied = C.infos(("Masse de la cornière", masse))
     statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
-    corps = (f'<div class="pbody">{tete}{"".join(C.message(a) for a in avis)}{_verdict(r)}<div class="et-blocs">{blocs}</div>'
-             f'{_messages(r, sans=("note_v1",) if avis else ())}{_hypotheses_html(r)}{pied}</div>')
+    corps = (f'<div class="pbody">{tete}{"".join(C.message(a) for a in avis)}<div class="et-blocs">{blocs}</div>'
+             f'{_messages(r, sans=("note_v1",) if avis else ())}{pied}{_hypotheses_html(r)}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"cor{etat['actif']}"),
-            "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats), "donnees": arbre(etat, r, resultats),
+            "phrase": "", "statut_html": statut, "resume": resume, "donnees": arbre(etat, r, resultats),
             "elements": elements(etat, resultats)}
 
 

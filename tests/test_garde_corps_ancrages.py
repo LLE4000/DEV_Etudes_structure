@@ -404,9 +404,23 @@ def ctl_vu_partout():
     l'écran, dans la conclusion de la note, dont le bandeau dit « À VÉRIFIER »."""
     e = saisir(("fixation/platine/lp", "250"), ("fixation/platine/tp", "8"), ("fixation/ancrage/ey", "200"))
     ec, p1 = ecran(e), note(e)[0]
-    chk("à l'écran : « Platine … Ailes 89,3 ≤ 156,7 N/mm² », la fenêtre de calcul nomme « Platine · ailes » et écrit σ ailes, l'avertissement est dit",
+    # (25/12/2026 — la suite SUIT : l'avertissement tient sur UNE ligne sous le verdict, « Platine souple », sa raison dans la bulle d'aide
+    #  (un appui, sur les trois formats), et un bouton le règle : il porte la platine à l'épaisseur que le moteur nomme, ``t_souple``)
+    brut = G.resultat(e)["resultat"]
+    t_s = ET.verifier(G._cas(e))["fixation"]["t_souple"]
+    ligne = re.search(r'<div class="et-avis">.*?<span class="aide" title="([^"]*)">Platine souple</span><button type="button" class="btn sm" data-agir '
+                      r'data-chemin="fixation/platine/tp" data-valeur="(\d+)"[^>]*>([^<]*)</button></div>', brut, re.S)
+    chk("à l'écran : « Platine … Ailes 89,3 ≤ 156,7 N/mm² », la fenêtre de calcul nomme « Platine · ailes » et écrit σ ailes, l'avertissement est dit "
+        "(une ligne, une fois : « Platine souple », sa raison dans la bulle, le bouton à l'épaisseur du moteur)",
         "Platine 150 × 250 × 8" in ec["resultat"] and "Ailes 89,3 ≤ 156,7 N/mm²" in ec["resultat"] and "Platine · ailes" in ec["volets"] and "57,0" in ec["volets"]
-        and ec["resultat"].count("À vérifier — platine souple : son bord fait levier") == 1 and ec["resultat"].count("souple") == 1, ec["resultat"][-700:])
+        and ec["resultat"].count("Platine souple") == 1 and ec["resultat"].count("souple") == 1 and bool(ligne) and t_s == 12
+        and html.unescape(ligne.group(1)).startswith("son bord fait levier, les ancrages peuvent dépasser leur résistance")
+        and ligne.group(2) == str(t_s) and ligne.group(3).replace("\u00a0", " ") == f"Épaissir à {t_s} mm", (ec["resultat"][:300], ligne and ligne.groups()))
+    m_ = G.modifier(e, ["fixation", "platine", "tp"], ligne.group(2) if ligne else "12")
+    apres = G.resultat(e)["resultat"]
+    chk("« Épaissir à 12 mm » règle l'avertissement d'un appui : la platine passe à 12 mm, « Platine souple » n'est plus dit (et sans lui, plus de bouton)",
+        m_ is None and "souple" not in apres and 'data-chemin="fixation/platine/tp"' not in apres and "150 × 250 × 12" in apres, apres.count("souple"))
+    e = saisir(("fixation/platine/lp", "250"), ("fixation/platine/tp", "8"), ("fixation/ancrage/ey", "200"))
     chk("dans la note : le groupe « ailes en torsion », ηailes = 57,0 %, « · torsion » au récapitulatif, l'avertissement une fois",
         "ηailes = σailes/σadm = 89,3/156,7 = 57,0 %" in p1 and "Platine 150 × 250 × 8 · torsion" in p1 and p1.count("souple") == 1
         and "À vérifier — charge ponctuelle en tête non prise ; platine souple : son bord fait levier" in p1 and "À VÉRIFIER" in p1, p1[-900:])
@@ -587,7 +601,8 @@ def ctl_deux_pires_ecrits(c):
     ec, pages = ecran(e), note(e)
     chk("la fenêtre de calcul : « Ancrages — efforts, montant M5 », « Platine en flexion, montant M2 » et sa ligne Z = 11,475 kN ; « Traction et cisaillement 0,81 ≤ 1,00 »",
         [t for t, _ in b["groupes"]] == ["Ancrages — efforts, montant M5", "Ancrages — résistances et taux", "Platine en flexion, montant M2"]
-        and b["groupes"][2][1][0].nom == "Z" and pres(b["groupes"][2][1][0].res, 11.475) and "Traction et cisaillement 0,81 ≤ 1,00" in ec["resultat"], ([t for t, _ in b["groupes"]], ec["resultat"][-400:]))
+        # (25/12/2026 — la suite SUIT : la ligne du tableau nomme son critère en un mot, « Interaction », puis la comparaison)
+        and b["groupes"][2][1][0].nom == "Z" and pres(b["groupes"][2][1][0].res, 11.475) and "81 % Interaction 0,81 ≤ 1,00" in ec["resultat"], ([t for t, _ in b["groupes"]], ec["resultat"][-400:]))
     t = " ".join(pages)
     chk("la note : « Soudure et platine — gouverne : … M2 », « Ancrages — gouverne : … M5 », F_v,tors = P₂·y_P·r/Σr² écrit, 81 % au récapitulatif",
         "Soudure et platine — gouverne : cas 1 · qh seule · au centre de la platine latérale M2" in t and "Ancrages — gouverne : cas 1 · qh seule · au centre de la platine latérale M5" in t
@@ -651,16 +666,24 @@ def ctl_trou():
     chk("une cheville plus grosse n'est jamais admise là où une plus petite est refusée (28 platines, M8 à M24)", not fautes, fautes[:3])
 
 
+def trou_du_champ(form):
+    """Ce que l'écran écrit au bout du champ du nom de la cheville, libellé « Cheville » (25/12/2026 — la suite SUIT : « Cheville, trou de
+    14 mm » était le LIBELLÉ, sur deux lignes dans la colonne des données ; le trou se lit désormais en gris au bout du champ, comme une unité)."""
+    m = re.search(r'<label><span>Cheville</span></label><div class="field text"><input data-chemin="fixation/ancrage/nom"[^>]*><span class="u">([^<]*)</span></div>', form)
+    return m.group(1) if m else None
+
+
 def ctl_trou_ecrit():
     """Le trou s'écrit à côté du nom, à l'écran et dans la note, et les dessins le montrent."""
     e = saisir(("fixation/ancrage/nom", "cheville M16"))
     r = ET.verifier(e["cas"][0])
     form, p1 = G.formulaire(e), note(e)[0]
     cercles = [x for d in (d for cle, _, d in SC.vues(r) if cle == "platine") for x in d.corps if x.get("t") == "circle" and "bo" in x.get("cls", [])]
-    chk("« cheville M16 » : « Cheville, trou de 18 mm » au champ, « 2 × 2 chevilles M16, trou de 18 mm » dans la note, quatre trous de 18 mm au dessin",
-        "Cheville, trou de 18 mm" in form and "2 × 2 chevilles M16, trou de 18 mm (NRd 9 kN" in p1 and len(cercles) == 4 and all(pres(x["r"], 9.0) for x in cercles),
+    chk("« cheville M16 » : « trou de 18 mm » au bout du champ « Cheville », « 2 × 2 chevilles M16, trou de 18 mm » dans la note, quatre trous de 18 mm au dessin",
+        trou_du_champ(form) == "trou de 18 mm" and "2 × 2 chevilles M16, trou de 18 mm (NRd 9 kN" in p1 and len(cercles) == 4 and all(pres(x["r"], 9.0) for x in cercles),
         (p1[p1.find("chevilles"):][:90], [x.get("r") for x in cercles]))
-    chk("par défaut : « Cheville, trou de 14 mm », rien d'autre ne bouge", "Cheville, trou de 14 mm" in G.formulaire(G.nouvel_etat()) and pres(ET.verifier(cas())["taux_max"], 0.77928))
+    chk("par défaut : « Cheville », « trou de 14 mm » au bout de son champ, rien d'autre ne bouge",
+        trou_du_champ(G.formulaire(G.nouvel_etat())) == "trou de 14 mm" and pres(ET.verifier(cas())["taux_max"], 0.77928))
 
 
 ctl_trou()

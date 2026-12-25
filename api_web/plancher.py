@@ -2341,7 +2341,13 @@ def _lignes_familles(calc: Dict) -> Tuple[str, List[str]]:
         fenetres.append(cal)
         texte = _texte_taux(v)
         gov = not texte and fam == g.get("famille") and v["objet"] == g.get("objet")
-        out += _ligne(LIB_FAM[fam], _quoi(v, nature, gQ), _piece_famille(vs), C.pct(v["taux"]) if not texte else None, _niv(v), calcul=cal, gov=gov,
+        # (25/12/2026, lot 3) le CRITÈRE que le moteur nomme (un répartiteur en bois : « écrasement », « cisaillement ») se lit sur la
+        # ligne, devant ce qu'elle compare — comme les lignes des assemblages (« pression diamétrale – âme : … ») : le cadre de ce
+        # qui gouverne, qui le disait seul, ne se redit plus au-dessus du tableau
+        quoi = _quoi(v, nature, gQ)
+        if v.get("critere") and quoi:
+            quoi = f"{C.esc(v['critere'])} : {quoi}"
+        out += _ligne(LIB_FAM[fam], quoi, _piece_famille(vs), C.pct(v["taux"]) if not texte else None, _niv(v), calcul=cal, gov=gov,
                       texte=texte)
     return out, fenetres
 
@@ -2413,31 +2419,30 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
 
 
 def _verdict(calc: Dict) -> str:
+    """Ce qui se dit sous la tête, AVANT le tableau, et que le tableau ne dit pas : la raison d'un refus (en rouge, charte
+    E19), un répartiteur exigé sans p_adm, « aucune charge posée ». Rien quand une vérification gouverne : sa ligne est
+    dans le premier bloc, sous le filet bleu (charte E26)."""
     res = calc.get("res")
     if not res or res["statut"] == "refus":
         titre, txt = (("Vérification impossible", "le moteur s'arrête avant tout calcul : voir ci-dessous") if res else
                       ("Valeur à corriger", "aucun calcul tant qu'elle n'est pas corrigée : voir ci-dessous") if calc.get("a_corriger") else
                       ("Calcul impossible", "le moteur n'a pas pu calculer ce cas : voir ci-dessous"))
-        return (f'<div class="verdict"><span class="chip xl c"><small>η</small>—</span><div class="gov"><b>{titre}</b>'
-                f'{txt}</div></div>')
+        # (25/12/2026) le verdict est un MOT, dans la tête (``resultat``) ; ici sa raison, en rouge, sous lui (charte E19)
+        return C.avis(f"<b>{titre}</b> — {txt}", grave=True)
     t = res["taux_max"]
     niv = _niveau(res)
-    p, pl = calc["params"], calc["plancher"]
-    nature = getattr(pl, "nature", "service")
     sans = sorted((v for v in res["verifications"] if v["statut"] == "nok" and v["taux"] is None), key=lambda v: v["objet"])
     if sans and t <= 1:
         v = sans[0]
-        return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(v["famille"], v["famille"])} · '
-                f'{C.esc(v["objet"])}</b>répartiteur exigé : p<sub>adm</sub> non renseignée'
-                + (f" · {len(sans)} charges concernées" if len(sans) > 1 else "") + "</div></div>")
-    g = res.get("gouverne")
-    if not g:
-        return (f'<div class="verdict">{C.chip(0, "p", xl=True)}<div class="gov"><b>Aucune charge posée</b>'
-                f'poids propre et charges présentes seulement</div></div>')
-    v = next(x for x in res["verifications"] if x["famille"] == g["famille"] and x["objet"] == g["objet"] and x["taux"] == g["taux"])
-    _, val, lim = _comparaison(v, nature, p.gamma_Q)
-    return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(g["famille"], g["famille"])} · '
-            f'{C.esc(MET.nom_ligne(g))}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
+        return C.gouverne(f'{LIB_FAM.get(v["famille"], v["famille"])} · {C.esc(v["objet"])}', "répartiteur exigé : p<sub>adm</sub> non renseignée"
+                          + (f" · {len(sans)} charges concernées" if len(sans) > 1 else ""), C.pct(t), niv)
+    if not res.get("gouverne"):
+        # (sans taux : un « 0 % » à côté de « aucune charge » ne dit rien)
+        return C.gouverne("Aucune charge posée", "poids propre et charges présentes seulement", None, "p")
+    # la vérification qui gouverne est une LIGNE du premier bloc, « Vérifications », sous le filet bleu : elle ne se redit pas
+    # au-dessus de lui (charte d'ergonomie E26 ; le propriétaire, 26/11/2026 : « ça ne sert à rien de l'afficher alors qu'en
+    # dessous on le voit »). Ne se dit ici que ce que le tableau ne dit PAS : un refus, un répartiteur exigé, aucune charge.
+    return ""
 
 
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
@@ -2634,9 +2639,13 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
     return vues
 
 
-def _etat_bloc(t: Optional[float], niv: str) -> str:
-    """L'état d'un bloc (du texte) : « Conforme · 63 % » ; sans taux, « — »."""
-    return f"{C.STATUTS[niv][1]} · {C.pc(C.pct(t))}{C.NBSP}%" if t is not None else "—"
+def _etat_bloc(t: Optional[float], niv: str, seul: bool = False) -> str:
+    """L'état d'un bloc (du texte) : son MOT (« Conforme ») quand le résultat en a plusieurs — chacun dit le sien ; RIEN
+    pour un bloc ``seul``, dont le mot est celui de la tête ; sans taux, « — ». Jamais le taux : il se lit sur les lignes
+    du bloc, juste dessous (charte d'ergonomie E26)."""
+    if t is None:
+        return "—"
+    return "" if seul else C.STATUTS[niv][1]
 
 
 def resultat(etat: Dict) -> Dict:
@@ -2659,19 +2668,32 @@ def resultat(etat: Dict) -> Dict:
         v_g = next((x for x in res["verifications"] if x["famille"] == g.get("famille") and x["objet"] == g.get("objet")), None)
         f_g = (_calcul_de(g["famille"], v_g, calc) if v_g else "") or next((k for k in fens if k), "")
         k = 0
+        appuis = list(_blocs_appuis(etat, cas, calc))
+        seul = bool(fam) + len(appuis) == 1
         if fam:
             p = calc["params"]
             nature = getattr(calc["plancher"], "nature", "service")
             regle = (f"ELU · γ<sub>G</sub> = {C.nb(p.gamma_G)} · γ<sub>Q</sub> = {C.nb(p.gamma_Q)}" if nature == "Rd"
                      else "valeurs admissibles de service · coefficients 1")
-            blocs += E.bloc(k, "Vérifications", CLASSES_BLOC.get(niv, "inc"), _etat_bloc(t, niv), regle, fam, theme=True, calcul=f_g)
+            blocs += E.bloc(k, "Vérifications", CLASSES_BLOC.get(niv, "inc"), _etat_bloc(t, niv, seul), regle, fam, theme=True, calcul=f_g)
             k += 1
-        for titre, rows, tb, cal, quoi, nb in _blocs_appuis(etat, cas, calc):
-            blocs += E.bloc(k, titre, CLASSES_BLOC.get(nb, "inc"), _etat_bloc(tb, nb), quoi, rows, theme=True, calcul=cal or f_g)
+        for titre, rows, tb, cal, quoi, nb in appuis:
+            blocs += E.bloc(k, titre, CLASSES_BLOC.get(nb, "inc"), _etat_bloc(tb, nb, seul), quoi, rows, theme=True, calcul=cal or f_g)
             k += 1
     # l'en-tête dit l'état de la NOTE : le pire de ses cas, qu'il soit ouvert ou non
-    statut = C.statut(C.pire_niveau(_niveau_entete(r) for r in resultats))
-    tete = E.tete_resultats(C.esc(cas["nom"] or "Cas"), C.esc(OP.resume_plancher(cas)))
+    niv_note = C.pire_niveau(_niveau_entete(r) for r in resultats)
+    # (25/12/2026) le MOT du verdict du cas ouvert, à droite de son nom ; au téléphone il ne se répète pas quand c'est
+    # aussi celui de la note (``resume_note`` : le même niveau), que dit la barre du haut
+    resume = resume_note(etat, resultats)
+    niv_c = _niveau(resultats[etat["actif"]])
+    # (25/12/2026, lot 3 — une information se lit UNE fois) un cas SEUL dit son mot dans la tête, à droite de son nom : l'en-tête
+    # des résultats, trente pixels au-dessus, ne le redit pas. Il reste écrit dès deux cas (l'état de la NOTE), et pour un cas
+    # seul dont une HYPOTHÈSE est en attention (P-8 : « Conforme, attention » — un autre mot que celui de la tête, qui ne lit
+    # que le taux)
+    statut = C.statut(niv_note) if len(resultats) > 1 or niv_note != niv_c else ""
+    sans_calcul = not res or res["statut"] == "refus"
+    tete = E.tete_resultats(C.esc(cas["nom"] or "Cas"), C.esc(OP.resume_plancher(cas)),
+                            C.verdict_mot(niv_c, None if sans_calcul else C.pct(res["taux_max"])), redit=niv_c == resume["niveau"])
     pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; le total des engins se lit dans l'en-tête des vues)
     vues = _vues(etat, cas, calc)
     charges_txt = f"{len(cas['charges'])} objet(s) · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
@@ -2679,7 +2701,7 @@ def resultat(etat: Dict) -> Dict:
         v["entete"] = E.entete(v["titre"].upper(), C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
     corps = f'<div class="et-blocs">{blocs}</div>' if blocs else ""
     return {"resultat": f'<div class="pbody">{tete}{_verdict(calc)}{_alertes(etat, cas, calc)}{corps}{_messages(cas, calc)}</div>{pied}',
-            "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
+            "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume,
             "donnees": arbre(etat, calc), "elements": elements(etat, resultats)}
 
 

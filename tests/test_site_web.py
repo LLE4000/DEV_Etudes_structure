@@ -715,14 +715,20 @@ for k in SW.ETABLI_COMPACT:
     _compact = k in SW.ARBRE_COMPACT
     # (24/12/2026, le contrôle SUIT) la note neuve du garde-corps dit sous son verdict la charge ponctuelle en tête non prise, avec le BOUTON qui la
     # pose : lui seul est admis dans la tête, qui reste sans champ
-    _tete = re.sub(r'<button type="button" class="btn sm" data-agir data-chemin="charges/poser_Q" data-valeur="1">[^<]*</button>', "",
-                   _out["resultat"].split('<div class="et-blocs">')[0]) if k == "garde_corps" else _out["resultat"].split('<div class="et-blocs">')[0]
+    # (25/12/2026, le contrôle SUIT, et il dit plus) l'écran refait du garde-corps n'a plus de blocs « et-blocs » : c'est TOUTE sa colonne des
+    # résultats qui est sans champ (charte E1) — ni saisie ni liste, et pour seuls chemins ceux des boutons d'un appui (« data-agir » : « Poser »)
+    if k == "garde_corps":
+        _sans_bouton = re.sub(r'<button type="button" class="btn sm" data-agir data-chemin="[^"]*" data-valeur="[^"]*"(?: title="[^"]*")?>[^<]*</button>', "",
+                              _out["resultat"])
+        _sans_champ = "data-chemin" not in _sans_bouton and not re.search(r"<(?:input|select|textarea)\b", _out["resultat"])
+    else:
+        _sans_champ = "data-chemin" not in _out["resultat"].split('<div class="et-blocs">')[0]
     chk(f"{k} : le moteur rend {'la colonne compacte (et-arbre-c ; la ligne .et-elsel, le nom en champ) et la tête des résultats sans champ' if _compact else 'l arbre d avant (en-tête de liste, ligne d élément) et la tête des résultats sans champ'}"
         " — comme ARBRE_COMPACT le dit",
         _out.get("ok") and ('class="et-arbre et-arbre-c"' in _out["donnees"]) == _compact and ('class="et-arbre-h"' in _out["donnees"]) == (not _compact)
         and (re.search(r'<div class="et-elsel(?: et-elsel-d)?" data-elements="1"><input data-chemin="nom" data-sorte="texte" value="[^"]*" '
                        r'class="et-elt-nom(?: et-n-\w+)?"', _out["donnees"]) is not None) == _compact
-        and '<input data-chemin="nom"' in _out["donnees"] and "data-chemin" not in _tete
+        and '<input data-chemin="nom"' in _out["donnees"] and _sans_champ
         and 'class="et-rp-nom"' not in _out["resultat"], _out.get("erreur"))
 # … et l'écran la déplace : js/etabli.js cherche l'emplacement dans l'en-tête du panneau de gauche, y pose la ligne .et-elsel
 # que le moteur a rendue dans #donnees (à chaque réponse, un nom en cours de frappe survit), et lui passe ses clics

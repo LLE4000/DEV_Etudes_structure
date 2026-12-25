@@ -595,12 +595,18 @@ for cle in POTEAU:
         trouve = [(b, t) for _g, _c, b, _n, t in lignes][:len(attendu)]
         if [t for _, t in trouve] != attendu or [b for b, _ in trouve] != noms:
             defauts.append((nom, "lignes", trouve, attendu))
-        # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé » ;
-        #  le taux de l'assemblage se lit dans l'en-tête du bloc « Vérifications », après son état)
+        # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé »)
+        # (25/12/2026, lot 3 — la suite SUIT : le même principe jusqu'au bout, une information se lit UNE fois. Le MOT du verdict est dans la
+        #  tête, à droite du repère, son taux au survol ; l'en-tête du bloc « Vérifications » ne redit ni l'un ni l'autre — avant, « Conforme ·
+        #  80 % » dans la bande et « 80 % » sur la ligne qui gouverne, juste dessous)
         tete_v = re.search(r'<span class="n">Vérifications</span><span class="e">([^<]*)</span>', r["resultat"])
-        if (tete_v is None or not tete_v.group(1).endswith(f" · {C.pc(A.taux(eta_tete(R)))}{C.NBSP}%")
-                or "chip xl" in r["resultat"] or 'class="verdict"' in r["resultat"]):
-            defauts.append((nom, "taux de tête"))
+        mot_v = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>[^<]*</b><span class="vd (\w)" title="([^"]*)"><i>.*?</i>([^<]+)</span></div>',
+                          r["resultat"], re.S)
+        niv_v = A.niveau_R(R)
+        if (tete_v is None or tete_v.group(1) != "" or mot_v is None or (mot_v.group(1), mot_v.group(3)) != C.STATUTS[niv_v]
+                or html.unescape(mot_v.group(2)) != f"{C.pc(A.taux(eta_tete(R)))}{C.NBSP}%"
+                or "chip xl" in r["resultat"] or 'class="verdict' in r["resultat"]):
+            defauts.append((nom, "mot et taux de tête", tete_v and tete_v.group(1), mot_v and mot_v.groups()))
         gov = [x for x in lignes if x[0]]
         att_gov = "Géométrie" if geometrie_gouverne(R) else (R.gov.grp if R.gov is not None else None)
         if att_gov is not None and (len(gov) != 1 or gov[0][2] != C.esc(att_gov)):

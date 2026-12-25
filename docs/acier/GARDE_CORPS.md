@@ -884,3 +884,8 @@ ne pose de tronçons ; un fichier le peut.
 | murale, console Plat 50 × 10, un tronçon de 40 mm | « Conforme » 78 % | « Non conforme » 78 % |
 
 Aucun cas de référence ne change : aucun n'a de fixation refusée. Contrôle : `tests/test_garde_corps_fixation_refusee.py`.
+
+*Depuis le 25/12/2026 (l'écran refait, `docs/site/CHARTE_ERGONOMIE.md` E19) : la pièce refusée garde SA ligne du tableau,
+à sa place — « Soudure | gorge a = 2 mm | — | Non vérifiée » ; une platine refusée garde ses DEUX lignes, « Ancrages » et
+« Platine » (plus « Platine et ancrages · non vérifiés », qui se coupait) ; le motif se lit une fois, en rouge, sous
+« Calcul impossible », et le détail du moteur suit dans « tout le calcul ».*

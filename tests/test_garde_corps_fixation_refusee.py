@@ -58,20 +58,41 @@ def saisir(saisies):
 
 
 def bloc(rep, nom="Fixation"):
-    """(la classe, l'état écrit, les lignes [(texte, état ou taux)]) d'un bloc du résultat, ou None s'il n'y est pas."""
-    m = re.search(r'<section class="et-bloc (\w+)[^"]*"(?:(?!</section>).)*?<span class="n">' + nom + r'</span><span class="e">(.*?)</span>(.*?)</section>',
-                  rep["resultat"], re.S)
+    """(la classe et le mot du VERDICT, dit en tête ; les lignes [(nom, niveau, taux — ou l'état écrit d'une pièce refusée)]) du groupe ``nom``
+    du tableau des résultats, ou None s'il n'y est pas.
+    (25/12/2026 — la suite SUIT : l'écran refait n'a plus d'état par bloc, « Conforme · 55 % » ; le verdict se dit UNE fois, en tête, et le groupe
+    garde ses lignes, toutes sur la même grille — une pièce refusée y porte « — » à la place du taux et « Non vérifiée » dessous.)"""
+    m = re.search(r'<section class="gc-grp" data-theme="\d"><div class="gc-gh"><span>' + nom + r'</span>(.*?)</section>', rep["resultat"], re.S)
     if not m:
         return None
-    lignes = re.findall(r'<div class="el vc[^"]*"[^>]*><div class="l1"><b>(.*?)</b>.*?<span class="(?:pct|et-mot) (\w)"[^>]*>(.*?)</span></div>', m.group(3), re.S)
-    return m.group(1), texte(m.group(2)), [(texte(a), n, texte(t)) for a, n, t in lignes]
+    v = re.search(r'<span class="vd (\w+)"[^>]*>.*?</i>([^<]+)</span>', rep["resultat"], re.S)
+    lignes = re.findall(r'<div class="el gcl[^"]*"[^>]*><b class="n">(.*?)</b><span class="s">.*?</span><span class="pct (\w)"[^>]*>(.*?)</span><span class="k">(.*?)</span>',
+                        m.group(1), re.S)
+    return v.group(1), texte(v.group(2)), [(texte(a), n, texte(k).lower() if texte(t) == "—" else texte(t)) for a, n, t, k in lignes]
+
+
+def sous_le_verdict(rep):
+    """Le texte des lignes rouges dites sous le verdict (les motifs d'un refus, une règle violée)."""
+    return " ⏐ ".join(texte(x) for x in re.findall(r'<div class="et-avis grave">(.*?)</div>', rep["resultat"], re.S))
 
 
 def rendre(e):
     return ET.verifier(e["cas"][0]), G.resultat(e, avec_optimaux=False)
 
 
-SOUDURE, PLATINE = ("Soudure", "r", "non vérifiée"), ("Platine et ancrages", "r", "non vérifiés")
+# (25/12/2026 — la suite SUIT, et l'écran y a gagné : la platine refusée s'écrivait sur UNE ligne, « Platine et ancrages », au nom coupé dans la
+#  colonne des noms et posée AVANT la soudure. Le tableau garde désormais ses lignes et leur ordre — la soudure, les ancrages, la platine —, chacune
+#  avec sa pièce ; « tout le calcul » garde une ligne par BLOC refusé, qui porte le motif.)
+SOUDURE, PLATINE = "Soudure", "Platine et ancrages"
+LIGNES_REFUSEES = {SOUDURE: [("Soudure", "r", "non vérifiée")], PLATINE: [("Ancrages", "r", "non vérifiés"), ("Platine", "r", "non vérifiée")]}
+PIECES = {"soudure": "Soudure", "ancrage": "Ancrages", "platine": "Platine"}
+ORDRE = ["Soudure", "Ancrages", "Platine"]
+
+
+def pieces(rep, nom="Fixation"):
+    """[(nom, pièce)] des lignes du groupe : ce qui s'écrit à côté du nom (la gorge, les ancrages, la platine)."""
+    m = re.search(r'<section class="gc-grp" data-theme="\d"><div class="gc-gh"><span>' + nom + r'</span>(.*?)</section>', rep["resultat"], re.S)
+    return [(texte(a), texte(s)) for a, s in re.findall(r'<b class="n">(.*?)</b><span class="s">(.*?)</span>', m.group(1), re.S)] if m else []
 GORGE_2 = ("fixation/soudure/a", "2")
 REFUS = [
     ("gorge de 2 mm", [GORGE_2], [SOUDURE]),
@@ -91,14 +112,24 @@ for quoi, saisies, refusees in REFUS:
     r, rep = rendre(saisir(saisies))
     b = bloc(rep)
     calculees = [e for e in r["elements"] if e["cle"] in ("soudure", "ancrage", "platine")]
-    chk(f"{quoi} : le bloc « Fixation » est « Calcul impossible », rouge, et nomme la pièce refusée ; les pièces calculées restent (avant : « Conforme », vert)",
-        r["fixation"]["statut"] == ET.REFUS and b is not None and b[:2] == ("nok", "Calcul impossible") and b[2][:len(refusees)] == refusees
-        and len(b[2]) == len(refusees) + len(calculees) and all(t.endswith("%") for _, _, t in b[2][len(refusees):]), (r["fixation"]["statut"], b))
+    attendues = [x for k in refusees for x in LIGNES_REFUSEES[k]]
+    noms = sorted([n for n, _, _ in attendues] + [PIECES[e["cle"]] for e in calculees], key=ORDRE.index)
+    chk(f"{quoi} : le verdict est « Calcul impossible », rouge ; le groupe « Fixation » garde ses lignes dans l'ordre (la soudure, les ancrages, la platine), "
+        "chaque pièce refusée y porte « — » et « non vérifiée », les pièces calculées restent, à leur taux (avant : « Conforme », vert)",
+        r["fixation"]["statut"] == ET.REFUS and b is not None and b[:2] == ("r", "Calcul impossible") and [n for n, _, _ in b[2]] == noms
+        and [x for x in b[2] if x[1] == "r" and x[2].startswith("non vérifié")] == attendues
+        and all(t.endswith("%") for n, _, t in b[2] if n not in {y[0] for y in attendues}), (r["fixation"]["statut"], b, noms))
+    chk(f"{quoi} : chaque ligne refusée dit sa pièce (la gorge, les ancrages, la platine saisis), comme la ligne calculée la dirait",
+        all(p for n, p in pieces(rep) if n in {y[0] for y in attendues}) and [n for n, _ in pieces(rep)] == noms, pieces(rep))
     fen = re.search(r'id="ck-s1".*?(?=<div class="flyout calcul"|$)', rep["volets"], re.S)
     motifs = [m.split("Refus : ")[-1].split("soudure — ")[-1] for m in r["fixation"]["refus"]]
     lu = texte(fen.group(0)) if fen else ""
-    chk(f"{quoi} : « tout le calcul » du bloc porte la pièce refusée et son motif, en entier, « Refus » dans la case du taux (étroite au téléphone)",
-        all(n in lu for n, _, _ in refusees) and all(texte(C.symb_math(m)) in lu for m in motifs)
+    haut = sous_le_verdict(rep)
+    chk(f"{quoi} : « tout le calcul » du bloc porte la pièce refusée et son motif, en entier, « Refus » dans la case du taux (étroite au téléphone) ; "
+        "chaque motif se lit aussi sous le verdict, en rouge, une fois (aucun n'attend au pied du résultat)",
+        all(n in lu for n in refusees) and all(texte(C.symb_math(m)) in lu for m in motifs)
+        and all(texte(C.symb_math(m))[1:] in haut and texte(rep["resultat"]).count(texte(C.symb_math(m))[1:]) == 1 for m in motifs)
+        and haut.count("⏐") == len(motifs) - 1 and "Refus :" not in texte(rep["resultat"])
         and fen.group(0).count('<span class="chip r">Refus</span>') == len(refusees), (motifs, lu[:400]))
 
 print("\n=== 2. Le bloc porte l'état du moteur : 60 fixations ===")
@@ -110,17 +141,18 @@ for a, (bp, ex), typ, jonction in itertools.product(("2", "2,9", "3", "4", "6"),
     st, b = r["fixation"]["statut"], bloc(rep)
     taux = [x["taux"] for x in r["elements"] if x["cle"] in ("soudure", "ancrage", "platine")]
     vus.add(st)
-    if st is None:                                # (scellé : rien à vérifier, pas de bloc)
-        attendu = None
+    # (25/12/2026 — la suite SUIT) plus d'état par bloc : le VERDICT de tête n'est jamais plus favorable que la fixation, et chaque ligne du
+    # groupe porte le taux et le niveau de SA pièce (ceux du moteur) — une pièce refusée, « — » et « non vérifiée »
+    if st is None:                                # (scellé : rien à vérifier, pas de groupe)
+        juste = b is None
     elif st == ET.REFUS:
-        attendu = ("nok", "Calcul impossible")
+        juste = b is not None and b[:2] == ("r", "Calcul impossible") and any(n == "r" and x.startswith("non vérifié") for _, n, x in b[2])
     else:
-        niv = "r" if st == ET.NOK else C.niveau(max(taux))
-        niv = "v" if niv != "r" and r.get("a_verifier") else niv      # (un garde-corps dont le moteur dit ce qui reste à vérifier)
-        attendu = (G.CLASSES_BLOC[niv], f"{C.STATUTS[niv][1]} · {C.pc(C.pct(max(taux)))} %")
-    if (b and b[:2]) != attendu or (st in (ET.REFUS, ET.NOK) and r["statut"] in (ET.OK, ET.ATTENTION)):
+        juste = (b is not None and [(n, x) for _, n, x in b[2]] == [(C.niveau(x), texte(C._taux_txt(C.pct(x))[0])) for x in taux]
+                 and (st != ET.NOK or b[:2] == ("r", "Non conforme")) and (b[0] != "p" or not r.get("a_verifier")))
+    if not juste or (st in (ET.REFUS, ET.NOK) and r["statut"] in (ET.OK, ET.ATTENTION)):
         fautes.append((a, bp, ex, typ, st, r["statut"], b))
-chk("60 fixations (gorge, platine, entraxe, type) : le bloc est l'état de la fixation, le garde-corps n'est jamais plus favorable qu'elle",
+chk("60 fixations (gorge, platine, entraxe, type) : le verdict n'est jamais plus favorable que la fixation, chaque ligne du groupe porte le taux et le niveau de sa pièce",
     not fautes and {None, ET.REFUS, ET.OK} <= vus, (len(fautes), fautes[:3], vus))
 
 print("\n=== 3. Une règle violée sous 100 % ===")
@@ -135,12 +167,16 @@ chk("console Plat 50 × 10 soudée par un tronçon centré de 40 mm : la règle 
     s["regle_violee"] and s["taux"] < 1 and r["taux_max"] < ME.SEUIL_ATTENTION and r["fixation"]["statut"] == ET.NOK, (s["taux"], r["taux_max"], r["fixation"]["statut"]))
 chk("… le garde-corps est « nok » (avant : « ok »), et le motif est dans ses messages",
     r["statut"] == ET.NOK and any("un tronçon est exigé à chaque bout" in m for m in r["messages"]), (r["statut"], r["messages"][:2]))
-chk("… à l'écran : le verdict et le bloc rouges, « Non conforme », la note aussi (avant : « Conforme 78 % »)",
-    re.search(r'<div class="verdict"[^>]*><span class="chip xl r"', rep["resultat"]) and b[0] == "nok" and b[1].startswith("Non conforme · ")
-    and (rep["resume"]["niveau"], rep["resume"]["statut"]) == ("r", "Non conforme"), (b, rep["resume"]))
+# (25/12/2026 — la suite SUIT, et l'écran y a gagné : « Non conforme » sans qu'aucune ligne ne dépasse 100 % ne disait pas pourquoi, sauf au pied du
+#  résultat ; la règle violée se lit désormais sous le verdict, en rouge, une seule fois)
+chk("… à l'écran : le verdict rouge, « Non conforme », la règle violée dite sous lui — aucune ligne du tableau ne dépasse 100 % ; la note aussi (avant : « Conforme 78 % »)",
+    b[:2] == ("r", "Non conforme") and "un tronçon est exigé à chaque bout de la pièce" in sous_le_verdict(rep) and all(n != "r" for _, n, _ in b[2])
+    and texte(rep["resultat"]).count("un tronçon est exigé à chaque bout de la pièce") == 1
+    and (rep["resume"]["niveau"], rep["resume"]["statut"]) == ("r", "Non conforme"), (b, rep["resume"], sous_le_verdict(rep)))
 r2, rep2 = rendre(saisir([("geometrie/systeme", "mur")]))
-chk("la même console, soudée sur toute sa longueur : ni le garde-corps ni le bloc ne sont rouges (rien d'autre n'a changé)",
-    r2["statut"] in (ET.OK, ET.ATTENTION) and bloc(rep2)[0] in ("ok", "warn"), (r2["statut"], bloc(rep2)))
+chk("la même console, soudée sur toute sa longueur : ni le verdict ni une ligne ne sont rouges, rien n'est dit en rouge sous le verdict (rien d'autre n'a changé)",
+    r2["statut"] in (ET.OK, ET.ATTENTION) and bloc(rep2)[0] in ("p", "f", "v") and all(n != "r" for _, n, _ in bloc(rep2)[2]) and not sous_le_verdict(rep2),
+    (r2["statut"], bloc(rep2)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -7,6 +7,7 @@ rougit quand on retire sa correction (mutations jouées sur une copie, consigné
     /usr/bin/python3.12 tests/test_audit_soudures_gabarits.py
 """
 import copy
+import html
 import json
 import math
 import os
@@ -409,9 +410,14 @@ for jon, p in (("partielle", "3"), ("partielle", "3.2"), ("pleine", "3")):
 e8, r8 = garde_corps(TUBE, "partielle", "6")
 rc = garde_corps("CHS 48.3x3.2", "partielle", "6")[1]
 MSG8 = "Refus : soudure — pourtour : pénétration p = 6 mm plus grande que l'épaisseur t = 3,2 mm de la pièce"
+# (25/12/2026 — la suite SUIT l'écran refait du garde-corps, charte E19) un refus se lit sous le verdict : le MOT « Calcul
+# impossible », puis le motif du moteur mot pour mot, sans son en-tête « Refus : » (le mot du verdict le dit déjà)
+carte8 = texte(GW.resultat(e8)["resultat"])
 chk("SOUD-08 · le même tube au catalogue (C6) ou saisi par ses dimensions : le même taux à 10⁻⁹ ; p 6 dans une paroi de 3,2 — avant : 29,3 % ; après : le "
-    "refus du gabarit, mot pour mot, et le garde-corps refusé", not faux and r8["statut"] == GE.REFUS and r8["messages"][0].startswith(MSG8) and r8["messages"][0] == rc["messages"][0]
-    and MSG8 in texte(GW.resultat(e8)["resultat"]), (faux, r8["statut"], r8["messages"][:2], rc["messages"][:1]))
+    "refus du gabarit, mot pour mot, et le garde-corps refusé (« Calcul impossible », le motif sous le verdict)",
+    not faux and r8["statut"] == GE.REFUS and r8["messages"][0].startswith(MSG8) and r8["messages"][0] == rc["messages"][0]
+    and carte8.startswith(" G1 Calcul impossible ") and "S" + MSG8.removeprefix("Refus : s") in carte8 and "Refus :" not in carte8,
+    (faux, r8["statut"], r8["messages"][:2], rc["messages"][:1], carte8[:260]))
 rl = garde_corps("CHS 48.3x3.2", "partielle", "6", typ="laterale")[1]
 rt = [garde_corps("Rond Ø30", j_, p_, troncons={"n": 3, "l": 20.0})[1] for j_, p_ in (("partielle", "15"), ("pleine", "5"))]
 chk("SOUD-08 · platine latérale, p 6 dans la paroi de 3,2 : refusé aussi ; des tronçons sur une pénétration qui traverse (Ø30, p 15) : refusés ; « pleine » "
@@ -713,11 +719,18 @@ r11 = GW.resultat(e11)
 carte11 = texte(r11["resultat"])
 with pymupdf.open(stream=GN.generer_note(e11), filetype="pdf") as d11:
     note11 = serre("".join(p.get_text() for p in d11))
+# (25/12/2026 — la suite SUIT l'écran refait du garde-corps, charte E16 et E18) le verdict est le MOT « À vérifier » en tête ;
+# la réserve tient en UNE ligne sous lui — son OBJET se lit, sa RAISON (le renvoi à la norme) est dans la bulle que la ligne
+# ouvre : les deux, bout à bout, sont le message du moteur, mot pour mot ; le taux de la soudure se lit sur SA ligne (17 %)
+OBJET11, RAISON11 = "Soudure : paroi t = 2 mm < 2,5 mm (profil creux)", "hors du domaine de l'EN 1993-1-8 (§4.1(1)), voir l'EN 1993-1-3"
+brut11 = html.unescape(r11["resultat"])
 chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid), travées de 500 — avant : « Conforme » sans un mot ; après : la réserve, et « À vérifier » là où se lit le résultat "
-    "(moteur « attention », bloc FIXATION et résumé de l'écran, bandeau de la note), sans changer aucun taux", MINCE in g11["messages"] and MINCE in carte11
+    "(moteur « attention », le mot du verdict, la ligne sous lui et le résumé de l'écran, bandeau de la note), sans changer aucun taux",
+    MINCE in g11["messages"] and MINCE == f"À vérifier — {OBJET11} : {RAISON11}" and f'<span class="aide" title="{RAISON11}">{OBJET11}</span>' in brut11
+    and carte11.startswith(" G1 À vérifier ") and "Soudure gorge a = 4 mm 17 %" in carte11
     and ME.statut(g11["taux_max"]) == GE.OK and g11["statut"] == g11["fixation"]["statut"] == GE.ATTENTION and pres(g11["taux_max"], 0.77928, 2e-4)
-    and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and "À vérifier · 17" in carte11 and r11["resume"]["statut"] == "À vérifier"
-    and serre("À VÉRIFIER") in note11 and serre("CONFORME") not in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[-420:]))
+    and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and r11["resume"]["statut"] == "À vérifier"
+    and serre("À VÉRIFIER") in note11 and serre("CONFORME") not in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[:420]))
 chk("SOUD-11 · garde-corps, un tube de 3 mm, saisi par ses dimensions ou pris au catalogue : rien, « ok »",
     not any(m.startswith(GE.A_VERIFIER) or x["statut"] != ME.statut(x["taux_max"]) for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3")
             for x in [garde_corps(s_, "angle", smax="500")[1]] for m in x["messages"] + [""]))
@@ -725,7 +738,11 @@ e11, g11 = garde_corps("Plat 80x20", "angle", smax="500", troncons={"n": 1, "l":
 r11 = GW.resultat(e11)
 chk("SOUD-11 · l'ensemble n'est jamais dit meilleur que sa fixation : une règle de la soudure violée à faible taux (Plat 80×20, un seul tronçon centré, 37,8 %, "
     "§4.3.2.2(4)) — avant : fixation « non conforme », ensemble « Conforme » 77,9 % ; après : non conforme", g11["fixation"]["statut"] == g11["statut"] == GE.NOK
-    and pres(g11["taux_max"], 0.77928, 2e-4) and r11["resume"]["statut"] == "Non conforme" and "Non conforme · 38" in texte(r11["resultat"]),
+    # (25/12/2026 — la suite SUIT l'écran refait, charte E20) « Non conforme » est le mot du verdict ; sa RAISON, la règle
+    # violée, se lit en rouge sous lui ; la soudure garde sa ligne et son taux (38 % — « par 1 tronçon », au singulier)
+    and pres(g11["taux_max"], 0.77928, 2e-4) and r11["resume"]["statut"] == "Non conforme" and texte(r11["resultat"]).startswith(" G1 Non conforme ")
+    and "un seul tronçon, centré : un tronçon est exigé à chaque bout de la pièce" in texte(r11["resultat"])
+    and '<div class="et-avis grave">' in r11["resultat"] and "Soudure gorge a = 4 mm, par 1 tronçon de 60 mm 38 %" in texte(r11["resultat"]),
     (g11["fixation"]["statut"], g11["statut"], g11["taux_max"], r11["resume"], texte(r11["resultat"])[:300]))
 
 

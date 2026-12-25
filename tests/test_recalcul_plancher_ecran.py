@@ -64,6 +64,15 @@ def pres(a, b, tol=1e-3):
     return isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= tol * max(1.0, abs(a), abs(b))
 
 
+def mot_et_taux(s, mot, taux) -> bool:
+    """(25/12/2026, lot 3 — la suite SUIT) Ce que l'écran dit d'un verdict : le MOT dans la tête du résultat, son taux au survol du mot, et UNE
+    ligne — celle qui gouverne, sous le filet bleu — qui porte ce taux écrit. Avant : « mot · taux » dans la bande d'un bloc."""
+    tete = re.search(r'<span class="vd \w" title="([^"]*)"><i>.*?</i>([^<]+)</span>', s["resultat"], re.S)
+    gov = [html.unescape(x) for x in re.findall(r'<div class="el vc gov"[^>]*><div class="l1">.*?<span class="pct \w"[^>]*>([^<]*)</span>', s["resultat"], re.S)]
+    ecrit = f"{taux}\u00a0%"
+    return bool(tete) and tete.group(2) == mot and html.unescape(tete.group(1)) == ecrit and gov == [ecrit]
+
+
 def lu(h) -> str:
     """Ce que l'œil lit d'un fragment HTML : sans balises, les espaces réduits (insécables et fines comprises)."""
     t = re.sub(r"<style.*?</style>", " ", h, flags=re.S)
@@ -142,7 +151,7 @@ def a_verifier():
         p1 = pages(e)[0]
     t = lu(s["resultat"])
     return (r["statut"] == "attention" and len(r["a_verifier"]) == 2 and s["resume"]["niveau"] == "v" and s["resume"]["statut"] == "À vérifier"
-            and "À vérifier" in lu(s["statut_html"]) and "À vérifier · 80 %" in t and "Conforme" not in t and "Conforme" not in lu(s["statut_html"])
+            and s["statut_html"] == "" and mot_et_taux(s, "À vérifier", 80) and "Conforme" not in t
             and t.count(f"À vérifier — H1, H2 : {MOTIF}.") == 1
             and NT.libelle_statut(n.res)[0] == "À VÉRIFIER" and "À VÉRIFIER" in p1 and "CONFORME" not in p1
             and f"À vérifier avant de conclure — H1, H2 : {MOTIF}." in p1 and "Le plancher porte les charges" not in p1,
@@ -361,7 +370,7 @@ def b14_bord():
     t, niv, texte = blocs(e)["Appuis de E1"]
     main = (6.3036 * 3.6 + 1.5 * 45 * (5.95 + 1.25) / 7.2) / 96
     return (pres(t, main) and pres(main, 0.9395) and niv == "p" and texte.count("94 % porté par H8") == 2 and "—" not in texte
-            and "Appuis de E1 Conforme · 94 %" in lu(W.resultat(e)["resultat"]), (t, niv, texte))
+            and re.search(r"Appuis de E1 Conforme(?! ·)", lu(W.resultat(e)["resultat"])) is not None, (t, niv, texte))
 
 
 def b14_repartiteur_exige():
@@ -372,7 +381,7 @@ def b14_repartiteur_exige():
                         ("Étançons", note(*hourdis("7,2", "SP 320-11"), *etancon("60", "3,6", "4,2")), 0.519)):
         b, s = blocs(e)[titre], lu(W.resultat(e)["resultat"])
         vus[titre] = (pres(b[0], t, 5e-3) and b[1] == "r" and "répartiteur exigé porté par H4" in b[2] and "%" not in b[2]
-                      and re.search(titre + r" Non conforme · \d+ %", s) is not None and "Conforme ·" not in s.replace("Non conforme ·", ""), b)
+                      and re.search(titre + r" Non conforme(?! ·)", s) is not None and "onforme ·" not in s, b)
     return all(v[0] for v in vus.values()), vus
 
 
@@ -481,7 +490,9 @@ def b06_filiere():
     ec, ci, t, fen = li["écrasement"], li["cisaillement"], lu(s["resultat"]), lu(s["volets"])
     return (pres(ec["E"], 5.7143) and pres(ec["R"], 2.1615) and pres(ec["taux"], 2.6437) and pres(ci["E"], 2.4487) and pres(ci["R"], 2.7667)
             and pres(ci["taux"], 0.8851) and pres(li[""]["taux"], 0.633, 2e-3) and r["statut"] == "nok" and pres(r["taux_max"], 2.6437)
-            and "Non conforme · 264 %" in t and "F1 · Répartiteur bois · écrasement" in t and "un autre élément pour la filière" in t
+            # (25/12/2026, lot 3 — la suite SUIT : le critère qui gouverne se lit sur la LIGNE de la filière, devant ce qu'elle compare ; le
+            #  cadre qui le nommait au-dessus du tableau ne se redit plus)
+            and mot_et_taux(s, "Non conforme", 264) and "Filières F1 Répartiteur bois +2 264 % écrasement : σ c,90,d = 5,71 N/mm² >" in t and "un autre élément pour la filière" in t
             and "1,5 × 80,00 × 10³/(100 × 210)" in fen and "1,5 × 1,5 × 21,88 × 10³/(0,67 × 100 × 300)" in fen
             and re.search(r"écrasement 5,71 N/mm² 2,16 N/mm² 264 %", p1) and re.search(r"cisaillement 2,45 N/mm² 2,77 N/mm² 89 %", p1),
             ({k: (v["E"], v["R"], v["taux"]) for k, v in li.items()}, t[:200]))
@@ -494,9 +505,10 @@ def b06_plateau():
              (["plancher", "dalle", "d"], "0,26"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2600"), (["plancher", "dalle", "gamma_s"], "1,5"),
              (["params", "k_flexion_heft240"], "2,5"),
              *etancon("60", "2,5", "4,8"), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
-    ec, t = lignes_de(e, "plateau")["écrasement"], lu(W.resultat(e)["resultat"])
+    s = W.resultat(e)
+    ec, t = lignes_de(e, "plateau")["écrasement"], lu(s["resultat"])
     choix = re.search(r"Répartiteur bois.*?(\d+) %", lu(W.selecteur(e, "rep-0")))
-    return (pres(ec["E"], 2.8571) and pres(ec["taux"], 1.3218) and calc(e)["statut"] == "nok" and "Non conforme · 132 %" in t
+    return (pres(ec["E"], 2.8571) and pres(ec["taux"], 1.3218) and calc(e)["statut"] == "nok" and mot_et_taux(s, "Non conforme", 132)
             and "un autre plateau sous l'appui" in t and choix and choix.group(1) == "132" and "sous T1 · écrasement 2,86 N/mm² 2,16 N/mm² 132 %" in pages(e)[0],
             (ec["E"], ec["taux"], t[:200], choix and choix.group(0)))
 
@@ -923,7 +935,7 @@ def b16_saisie():
     W._faire(bout, (["filieres", 0, "y"], "3"), (["filieres", 1, "y"], "6,6"), (["charges", 0, "y"], "3"), (["charges", 1, "y"], "6,6"))
     a, b = lu(W.resultat(f)["resultat"]), lu(W.resultat(t)["resultat"])
     mot = "se recouvrent : deux pièces ne tiennent pas à la même place."
-    return (f"F1 · HEB 140 et F2 · HEB 140 (0,14 × 2,40 m) {mot}" in a and "une seule filière sous ces appuis" in a and "Conforme · 81 %" in a
+    return (f"F1 · HEB 140 et F2 · HEB 140 (0,14 × 2,40 m) {mot}" in a and "une seule filière sous ces appuis" in a and mot_et_taux(W.resultat(f), "Conforme", 81)
             and f"Tôle acier S235 · 800 × 800 × 20 sous T1 et T2 (0,80 × 0,40 m) {mot}" in b and mot in pages(f)[0] and mot in pages(t)[0]
             and mot not in lu(W.resultat(loin)["resultat"]) + lu(W.resultat(bout)["resultat"]), (a[:400], b[:400]))
 
@@ -1305,7 +1317,12 @@ def b19_deux_cas():
     W.gerer_elements(h, "activer", 0)
     n = rouverte(h, (["cas", 1, "params", "gamma_Q"], 0.5))
     s, s0 = W.resultat(n), W.resultat(h)
-    return s["resume"]["taux"] is None and s0["resume"]["taux"] is not None and s["resultat"] == s0["resultat"], (s["resume"], s0["resume"])
+    # (25/12/2026 — la suite SUIT l'écran refait : le mot du cas ouvert est dans la tête, et la tête dit s'il REDIT le mot de la note,
+    #  que le téléphone montre déjà dans sa barre. Note saine : le cas et la note sont « Non conforme », le mot redit. Second cas à
+    #  corriger : la note devient « Calcul impossible », le mot du premier cas ne la redit plus — c'est la SEULE différence de l'écran.)
+    redit, sans = '<div class="et-rp mot redit">', '<div class="et-rp mot">'
+    return (s["resume"]["taux"] is None and s0["resume"]["taux"] is not None and redit in s0["resultat"] and sans in s["resultat"]
+            and s["resultat"] == s0["resultat"].replace(redit, sans)), (s["resume"], s0["resume"])
 
 
 def b19_saine():
@@ -1351,7 +1368,7 @@ def b18_etat():
     M = 6.0 * 25 / 8 + 30 * 5 / 4 / 0.66
     t, fen, p1 = lu(W.resultat(e)["resultat"]), lu(W.resultat(e)["volets"]), pages(e)[0]
     return (pres(li["a_eff"], 460.0) and pres(li["b_eff"], 460.0) and pres(li["E"], 80.0) and li["complet"] is False and pres(f["E"], M, 1e-6)
-            and round(100 * r["taux_max"]) == 118 and "Non conforme · 118 %" in t and "NON CONFORME" in p1
+            and round(100 * r["taux_max"]) == 118 and mot_et_taux(W.resultat(e), "Non conforme", 118) and "NON CONFORME" in p1
             and "min((800 − 300)/2 ; (800 − 300)/2 ; 80)" in fen and f"part efficace 33 % ; {V.BOIS_MASSIF}." in fen and V.BOIS_MASSIF in li["methode"]
             and pres(la["a_eff"], 800.0) and la["complet"] is True and round(100 * ra["taux_max"]) == 88
             and "bois massif" not in la["methode"] + lu(W.resultat(acier)["volets"])

@@ -90,13 +90,15 @@ for nom, t in PAROIS.items():
 chk(f"{n1} états (quatre fixations, trois jonctions, parois de 2 à 8 mm) à l'écran : jamais une exception ; p > t refusé par son nom, p ≤ t jamais", n1 == 112 and not faux, faux[:3])
 
 # ======================================================================
-print("\n=== 2. Un seul mot pour un état : la pastille de la note, son résumé, la grande pastille du taux ===")
+print("\n=== 2. Un seul mot pour un état : la pastille de la note, son résumé, le verdict du garde-corps ouvert ===")
 
 
 def mots(e):
-    """(le mot de la pastille de la note, celui de son résumé, la couleur de la grande pastille du taux)."""
+    """(le mot de la pastille de la note, celui de son résumé, la couleur et le mot du VERDICT du garde-corps ouvert).
+    (25/12/2026 — la suite SUIT : le verdict est un MOT à côté du nom, ``vd`` ; la grande pastille du taux n'existe plus.)"""
     h = G.resultat(e, False)
-    return texte(h["statut_html"]).strip(), h["resume"]["statut"], re.search(r'class="verdict"[^>]*>\s*<span class="([^"]*)"', h["resultat"])[1].split()
+    v = re.search(r'<span class="vd (\w+)"[^>]*>.*?</i>([^<]+)</span>', h["resultat"], re.S)
+    return texte(h["statut_html"]).strip(), h["resume"]["statut"], (v[1], v[2])
 
 
 CHARGE = [("charges/Q", "0,5"), ("methode/comb", "max")]                 # la charge en tête posée : « à vérifier » ne vient plus que de la soudure
@@ -107,7 +109,7 @@ deux["cas"].append(copy.deepcopy(mince["cas"][0]))
 m2 = mots(deux)
 chk("deux garde-corps, le second à paroi de 2 mm : pastille « Conforme », résumé « À vérifier » → « À vérifier » pour les deux",
     m2[:2] == ("À vérifier", "À vérifier") and G.resultat(saisir(*CHARGE), False)["resume"]["statut"] == "Conforme", m2)
-chk("… et ce garde-corps ouvert : la grande pastille de son taux (67 %) prend la couleur du mot « À vérifier »", mots(mince)[1:] == ("À vérifier", ["chip", "xl", "v"]), mots(mince))
+chk("… et ce garde-corps ouvert : son verdict est ce mot, à sa couleur — « À vérifier » (67 %), jamais « Conforme »", mots(mince)[1:] == ("À vérifier", ("v", "À vérifier")), mots(mince))
 for nom, charge in (("la charge en tête posée", CHARGE), ("la charge en tête non prise", [])):
     e = saisir(*COURT, *charge, montant="Plat 80x20")
     e["cas"][0]["fixation"]["soudure"]["troncons"] = {"n": 1, "l": 60.0}
@@ -116,7 +118,7 @@ for nom, charge in (("la charge en tête posée", CHARGE), ("la charge en tête 
     e2["cas"].append(copy.deepcopy(saisir(*CHARGE)["cas"][0]))
     a, b = mots(e), mots(e2)
     chk(f"une règle de la soudure violée à faible taux (un seul tronçon centré, {nom}) : « Non conforme » partout, jamais « À vérifier »",
-        r["statut"] == ET.NOK and r["taux_max"] < 1 and a[1] == "Non conforme" and "r" in a[2] and b[:2] == ("Non conforme", "Non conforme"), (r["statut"], a, b))
+        r["statut"] == ET.NOK and r["taux_max"] < 1 and a[1] == "Non conforme" and a[2] == ("r", "Non conforme") and b[:2] == ("Non conforme", "Non conforme"), (r["statut"], a, b))
 RANG = "pfvr"
 # (réunion du 24/12/2026, le contrôle SUIT : la règle, ``_pas_mieux``, est devenue celle de toutes les notes, ``commun.pire_niveau`` ; ``_niveau_cas`` la lit)
 
