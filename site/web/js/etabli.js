@@ -500,8 +500,8 @@ export function ouvrirEtabli(hote, ctx) {
       // du propriétaire (plus lente), le menu se refermait avant même d'être vu (12/11/2026, harnais « exporter »)
       const exportOuvert = !!$("#resultat .et-exp .et-mn-l:not([hidden])");
       $("#resultat").innerHTML = r.resultat;
-      poserVolets($("#resultat"));                  // un volet du résultat (les hypothèses repliées, charte E27) garde son état
       poserVerification($("#resultat"), MODULE);    // « Module vérifié · LLE · 11/11/2026 », au pied (js/marques.js)
+      poserVolets($("#resultat"));                  // un volet du résultat (les hypothèses repliées, charte E27) garde son état
       if (defR && $("#resultat .pbody")) $("#resultat .pbody").scrollTop = defR;
       reprendreSaisie($("#resultat"), saisieR);
       if (exportOuvert && $("#resultat .et-exp [data-menu]")) $("#resultat .et-exp [data-menu]").click();
