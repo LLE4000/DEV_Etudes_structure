@@ -8,6 +8,8 @@ constantes_site.py
 verifier_site.js
 # le harnais du lot S4 (filtre « demarrage ») : un outil, jamais chargé par une page (tests/test_site_web.py, la règle)
 verifier_demarrage.js
+# le bloc « lignes » du harnais (lot DH, étape 5) : un outil, jamais chargé par une page
+verifier_lignes.js
 outils
 __pycache__
 .wrangler

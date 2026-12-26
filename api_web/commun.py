@@ -505,15 +505,27 @@ def verdict_valeur(x: Optional[float], unite: str, titre: str, comparaison: str 
             f'<div class="gov"><b>{esc(titre)}</b>{comparaison}</div></div>')
 
 
+def ligne_fx(parts: Sequence[str], resultat: str, niveau: str = "", fin: str = "", classe: str = "s") -> str:
+    """UNE ligne de calcul, « symbole = formule = valeurs = résultat » : le SEUL compositeur de l'écran — toutes les fenêtres
+    de calcul passent par lui (lot DH, étape 5, S1 ; défaut d'origine, au téléphone : « M_Ed = » ⏎ « 40,85 kN·m »).
+
+    Chaque « = » est DANS le même morceau que ce qui le suit (``.eg``) : la ligne se replie ENTRE les morceaux, et une ligne de
+    suite commence par « = » — aucune ne finit par lui, quelle que soit la largeur de l'écran (tests/test_ligne_calcul.py). Un
+    morceau plus large que la ligne se replie sous sa formule (css/charte.css, ``.fx``), à l'endroit que la règle des notes
+    permet (js/lignes.js).
+
+    ``parts`` : le symbole (``classe`` « » : un nom en clair, « tassement max »), puis la formule, les valeurs… ; ``resultat`` :
+    ce que vaut le dernier « = », en pastille de couleur si ``niveau`` ; ``fin`` : ce qui suit le résultat sans s'en séparer (la
+    cellule du classeur). Tout est du HTML : l'appelant a échappé ses textes."""
+    nom = f'<span class="{classe}">{parts[0]}</span>' if classe else f"<span>{parts[0]}</span>"
+    res = f'<span class="{"chip " + niveau if niveau else "r"}">{resultat}</span>{fin}'
+    morceaux = [f"<span>{p}</span>" for p in parts[1:]] + [res]
+    return f'<div class="fx">{nom}' + "".join(f' <span class="eg"><span class="eq">=</span> {m}</span>' for m in morceaux) + "</div>"
+
+
 def lignes_fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » d'un groupe (les taux en pastille de couleur)."""
-    out = ""
-    for li in lignes:
-        parts = li["parts"]
-        h = f'<span class="s">{symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{symb_math(p)}</span>' for p in parts[1:])
-        res = f'<span class="chip {li["niveau"]}">{esc(li["res"])}</span>' if li.get("niveau") else f'<span class="r">{esc(li["res"])}</span>'
-        out += f'<div class="fx">{h}<span class="eq">=</span>{res}</div>'
-    return out
+    return "".join(ligne_fx([symb_math(p) for p in li["parts"]], symb_math(li["res"]), li.get("niveau") or "") for li in lignes)
 
 
 def txt_arrondi(pas_cm) -> str:
@@ -833,6 +845,26 @@ def hypotheses(lignes: Sequence[str], titre: str = "Hypothèses et limites") -> 
 
 def message(texte_: str, grave: bool = False) -> str:
     return f'<div class="msg{" grave" if grave else ""}">{texte_}</div>'
+
+
+def points(tete: str, textes: Sequence[str], ecrire=esc) -> str:
+    """« ``tete`` : » puis ses points, mêmes mots. UN point le suit sur sa ligne ; PLUSIEURS font une LISTE, un par ligne : un
+    avertissement à cinq points (« À regarder : … ; … ; … » d'une fondation de grue) se lisait au téléphone en douze lignes d'un
+    seul tenant (lot DH, étape 5, 23/12/2026). Ce que des points voisins répètent devant leur « : » (« contrôle de géométrie non
+    respecté ») se dit une fois, en tête des leurs. ``tete`` est du HTML ; ``ecrire`` écrit un point (``symb_math`` : un texte du
+    moteur)."""
+    rangs = []                                             # [ce qui se répète (ou « »), [les points]]
+    for t in textes:
+        dit, sep, suite = str(t).partition(" : ")
+        if sep and rangs and rangs[-1][0] == dit:
+            rangs[-1][1].append(suite)
+        else:
+            rangs.append([dit if sep else "", [suite if sep else dit]])
+    lignes = [ecrire(f"{dit} : {l[0]}" if dit else l[0]) if len(l) == 1
+              else f'{ecrire(dit)} :<ul class="pts">' + "".join(f"<li>{ecrire(x)}</li>" for x in l) + "</ul>" for dit, l in rangs]
+    if len(textes) < 2:
+        return f"{tete} : {''.join(lignes)}"
+    return f'{tete} :<ul class="pts">' + "".join(f"<li>{x}</li>" for x in lignes) + "</ul>"
 
 
 # ------------------------------------------------------------------ télécharger un fichier propre au module

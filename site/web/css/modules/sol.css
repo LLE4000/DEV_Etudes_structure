@@ -118,13 +118,12 @@
 .sol-rang .sol-z { font-weight: 650; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sol-rang > svg.i { width: 14px; height: 14px; color: var(--ink-4); }
 /* (le résumé d'une couche passe à la ligne plutôt que d'être coupé : c'est le module, écrit en dernier, qui disparaissait) */
-.sol-rang .sol-rs { grid-column: 2 / -1; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.sol-rang .sol-rs { grid-column: 2 / -1; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 0; }
 .sol-rang .sol-rs .att { color: #B45309; font-weight: 600; }
 .sol-couche .sh2 .sol-replier { margin-left: 0; }
 .sol-couche .sh2 .sol-replier svg.i { transform: rotate(180deg); }
 .sol-couche .sh2 .moins:not(.sol-replier) { margin-left: auto; }
 .sol-couche .sh2 .sol-z + .sol-replier, .sol-couche .sh2 .aide + .sol-replier { margin-left: auto; }
-.sol-leg { overflow-wrap: anywhere; }
 /* les gestes d'une couche dépliée : « Prudent : M = 1,5 × qc », et pour un sol organique « M = 0,5 à 0,7 × qc » */
 .btn.sol-prudent, .btn.sol-organique { align-self: flex-start; height: auto; min-height: 28px; padding: 4px 9px; font-size: 11.5px; white-space: normal; text-align: left; }
 .btn.sol-brute { align-self: flex-start; }

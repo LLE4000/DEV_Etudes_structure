@@ -229,7 +229,7 @@ vol_B = K.resultat(etat_avec(configuration="B"))["volets"]
 vol_eq = K.resultat(etat_avec(mode="equilibre"))["volets"]
 chk("COR-E12 · B, σ = |M|·10⁶/W + |N|·10³/A — avant : « |(-2,7125)| × 10⁶ / 11250 + |(-35)| » (11 fois) ; après : « |−2,7125| … |−35| »",
     "|(-" not in vol_B and "|(−" not in vol_B and "|−2,7125| × 10⁶ / 11250 + |−35| × 10³ / 4500" in vol_B, None)
-FX = re.compile(r'<div class="fx"><span class="s">(.*?)</span><span class="eq">=</span><span>(.*?)</span>', re.S)
+FX = re.compile(r'<div class="fx"><span class="s">(.*?)</span> <span class="eg"><span class="eq">=</span> <span>(.*?)</span>', re.S)
 doubles = [(s, x) for vol in (vol_B, vol_eq) for s, x in FX.findall(vol) if s == x]
 chk("COR-E12 · aucune ligne « symbole = expression » où l'expression répète le symbole — avant : « Y′ − y_c = Y′ − y_c = 80 − 0 » (A "
     "équilibre, 8 fois) et « y_a − c = y_a − c » (B, 10 fois) ; après : « bras = Y′ − y_c = … »", not doubles and "<span class=\"s\">bras</span>" in vol_eq, doubles[:3])

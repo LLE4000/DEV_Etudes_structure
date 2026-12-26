@@ -683,7 +683,7 @@ def _hypotheses_html(r: Dict) -> str:
     """Au pied du résultat, REPLIÉES sous une ligne (``commun.hypotheses``, charte E27) : les hypothèses du moteur, puis ce
     que le module ne couvre pas."""
     lignes = [_symb(h) for h in r["hypotheses"]]
-    non = "<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + "."
+    non = C.points("<b>Non couvert par ce module</b>", r["non_couvert"], _symb)
     return C.hypotheses(lignes + [non])
 
 
@@ -752,7 +752,7 @@ def _pied(r: Dict) -> str:
     """Le pied d'une fenêtre : les hypothèses du moteur, ce qui n'est pas couvert."""
     hyp = "".join(f"<li>{_symb(h)}</li>" for h in r["hypotheses"])
     return (f'<div class="ck-autres bo-pied"><b>Hypothèses</b><ul>{hyp}</ul>'
-            f'<b>Non couvert par ce module</b> : {_symb(" ; ".join(r["non_couvert"]))}.</div>')
+            f'{C.points("<b>Non couvert par ce module</b>", r["non_couvert"], _symb)}</div>')
 
 
 def _blocs_de(r: Dict, v: Dict) -> List[str]:

@@ -322,7 +322,9 @@ def controle_ecran(nom, c, ecran=None):
             or not lus[0].startswith("<b>Méthode</b> : ") or "à la température saisie (celle de l'air à défaut de celle du béton)" not in lus[0]
             or C.esc(m["materiau"]["durcissement"]["libelle"]) not in lus[0] or C.esc(m["materiau"]["durcissement"]["source"]) not in lus[0]
             or C.esc(m["materiau"]["loi"]["source"]) not in lus[0]
-            or not lus[1].startswith("<b>Non couvert</b> : ") or any(C.symb_math(x) not in lus[1] for x in m["non_couvert"])
+            # (réunion de l'étape 5, 26/12/2026) « Non couvert » est une LISTE, un point par ligne (commun.points) : les mêmes mots
+            or lus[1] != C.points("<b>Non couvert</b>", m["non_couvert"], C.symb_math) or any(C.symb_math(x) not in lus[1] for x in m["non_couvert"])
+            or (len(m["non_couvert"]) > 1 and lus[1].count("<li>") != len(m["non_couvert"]))
             or "<b>Méthode</b>" in dehors or "<b>Non couvert</b>" in dehors or not res[repli.end():].startswith("</div>")):
         fautes.append(f"{nom} : la méthode et ce qui n'est pas couvert ne sont pas repliés sous UNE ligne (2), à la fin du corps")
     # la courbe : chaque objectif atteint dans l'horizon porte son étiquette

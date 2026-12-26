@@ -50,6 +50,7 @@ import { ouvrirProjets } from "./ecran_projets.js";
 import { ouvrirEquipe } from "./ecran_equipe.js";
 import { ouvrirParametres } from "./ecran_parametres.js";
 import { marquer } from "./marques.js";
+import { veillerLignes } from "./lignes.js";
 
 // le dossier des pages (les pages sont à la racine du site, les scripts dans js/)
 export const RACINE = new URL("../", import.meta.url).href;
@@ -817,6 +818,9 @@ function demarrer() {
   }
   try { history.scrollRestoration = "manual"; } catch (e) { /* navigateur ancien */ }
   cablerRail();
+  // où une ligne finit (js/lignes.js) : un seul observateur, posé sur le corps — il survit aux écrans, dont seuls les enfants
+  // changent. Il n'écrit que des insécables : s'il échoue, l'écran reste celui du moteur
+  try { veillerLignes(corps); } catch (e) { console.error(e); }
   annonce = document.createElement("div");
   annonce.id = "annonce";
   annonce.className = "sr-only";
