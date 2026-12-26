@@ -160,7 +160,9 @@ chk("BETO-01 · la fenêtre de la hauteur : « joint sup. X » (la section n'y e
 n1 = essai(lambda: note_texte(DL, e1))
 chk("BETO-01 · la note le dit et se refait à la main : « Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm », « Au joint X : 785 mm² "
     "< section d'armature requise : 1294 mm² », « Béton coulé en place : 14 cm < hauteur minimale au joint : 17,7 cm », NON VÉRIFIÉ",
-    lambda: all(x in n1 for x in ("Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm", "Au joint X : 785 mm² < section d'armature requise : 1294 mm²",
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la note sépare ses milliers, « 1 294 mm² », part E3b ; le texte relu du PDF
+    #  y porte une espace ordinaire)
+    lambda: all(x in n1 for x in ("Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm", "Au joint X : 785 mm² < section d'armature requise : 1 294 mm²",
                                   "Béton coulé en place : 14 cm < hauteur minimale au joint : 17,7 cm", "NON VÉRIFIÉ")), n1 and n1[:300])
 e1r = copy.deepcopy(e1)
 m1r = DL.modifier(e1r, ["joint_rempli"], True)

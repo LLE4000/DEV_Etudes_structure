@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "9ecc8805f700a4c580b59223aaac18ef53d5e1097cc05e132513b2a13c18fb7e",
+ "sha256": "480ed18c6228e7656a8813676a1925dc1f1d2609b1e3b06cf04cf9d347468d9e",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -145,6 +145,7 @@
   "acier/donnees/profiles.json",
   "acier/dywidag.py",
   "acier/ecriture.py",
+  "acier/etiquettes.py",
   "acier/flambement/__init__.py",
   "acier/flambement/entree.py",
   "acier/flambement/moteur.py",
@@ -253,6 +254,8 @@
   "api_web/dessin_efforts_saf.py",
   "api_web/dessin_enrobage.py",
   "api_web/dessin_flambement.py",
+  "api_web/dessin_formats.py",
+  "api_web/dessin_kit.py",
   "api_web/dessin_plancher.py",
   "api_web/dessin_poutre.py",
   "api_web/dessin_predalle.py",
@@ -418,6 +421,7 @@
   "plancher/charges/ecriture.py",
   "plancher/charges/etat.py",
   "plancher/charges/methode.py",
+  "plancher/charges/migration.py",
   "plancher/charges/modele.py",
   "plancher/charges/operations.py",
   "plancher/charges/parametres.py",
@@ -499,8 +503,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "0aaa0b132392823b33675cbb2f07f0cd684f699a8f5c5506128aeda924018e29",
-  "octets": 2492390,
+  "sha256": "d573707f3460f1c3290700a874b34fba5e0ca9732b13397e649fddbf60b58847",
+  "octets": 2504350,
   "reportlab": "5.1.0",
   "fichiers": 160,
   "modules": [
@@ -527,26 +531,26 @@
   ]
  },
  "apercus": {
-  "age": "83902a8d251ecfe3",
-  "armatures": "2419e3cfa97749c1",
-  "assemblages": "5dd6017a2910b667",
-  "bois": "60b12a3e7d72e839",
-  "catalogue": "5b130a99dae8510e",
-  "corniere": "53a81f974378caa4",
-  "dalle": "051a7a8d1e16cae9",
-  "donnees_beton": "50e88dde64395369",
-  "enrobage": "400ba6b375d82f60",
-  "flambement": "66bfe461d87bbe6b",
-  "fondation_grue": "77a5bc001adc78af",
-  "garde_corps": "6dfeb645d893df8a",
-  "plancher": "6a9fc10f04c9e71a",
-  "poutre": "6c0372083fdc46c3",
+  "age": "83c9cef4c687aaac",
+  "armatures": "b0316944f9fa7967",
+  "assemblages": "d9385d1d4e0be808",
+  "bois": "33c39903e4e5e436",
+  "catalogue": "1f29bc11c7eebf75",
+  "corniere": "28b563146d0b7854",
+  "dalle": "24aaddbb5247a95f",
+  "donnees_beton": "e1b8e92938fd90a5",
+  "enrobage": "6cd961696ede7107",
+  "flambement": "fe192c79704aa969",
+  "fondation_grue": "f100dd00a8e5ef4b",
+  "garde_corps": "bcf7a76bd94d52f7",
+  "plancher": "2cf5d59bf95dfaaa",
+  "poutre": "9900b3d079016062",
   "prix_grues": "9116a2876bd1427a",
-  "profil": "3e9c1d16e566b828",
-  "saf": "9939f1e102b8cf88",
-  "sol": "fd394f0253b95ca4",
-  "soudures": "bbbef60e82fcd5e4",
-  "taux": "1048cc85db0c4356"
+  "profil": "d51dec522e71f274",
+  "saf": "17afe6099ca954b2",
+  "sol": "7296e4f3862cee4d",
+  "soudures": "bbe8178f37f0e132",
+  "taux": "a2f0d0b7f9a81c34"
  },
- "version": "21ca7717df7be124"
+ "version": "f680be47addd72e1"
 }

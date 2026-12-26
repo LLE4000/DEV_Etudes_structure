@@ -543,5 +543,7 @@ def profile():
 
 if __name__ == "__main__":
     main([a for a in sys.argv[1:] if not a.startswith("--")])
-    print(f"\n{len(OK)} OK, {len(KO)} KO")
+    # (26/12/2026, réunion de l'étape 5 — le lanceur a TROUVÉ : la suite finissait par « 85 OK, 0 KO », que ``lancer_tests.py`` ne lit
+    #  pas ; il la comptait ROUGE, « 0 OK, 1 échec », à chaque batterie. Elle finit comme les autres)
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     sys.exit(1 if KO else 0)
