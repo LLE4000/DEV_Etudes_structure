@@ -76,7 +76,7 @@ APPELS = {
     "ndc_pdf/kit.py": 2,
     "ndc_pdf/riche.py": 1,
     "ndc_pdf/styles.py": 4,
-    "plancher/charges/note.py": 9,
+    "plancher/charges/note.py": 2,          # (étape 5, S3 point 5 : 9 → 2 — les textes se composent et se replient ; le cartouche)
 }
 
 # LES DÉCOUPES : {fichier: découpes à borne constante} — mesurée le 18/12/2026, après la case « CHARGES » du plancher

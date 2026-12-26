@@ -122,9 +122,33 @@ def _c(x: float) -> str:
     return f"{x:.6g}".replace(".", ",")
 
 
+FINE = "\u202f"                         # l'espace fine insécable des milliers (acier.ecriture.FINE)
+
+
+def _grouper(ent: str) -> str:
+    """La partie entière en tranches de trois chiffres, à l'espace fine insécable (« 1 120 »)."""
+    tranches = []
+    while len(ent) > 3:
+        ent, tranches = ent[:-3], [ent[-3:]] + tranches
+    return FINE.join([ent] + tranches)
+
+
 def _n(x: float, nd: int = 2) -> str:
-    """Un nombre dans un message ou une hypothèse : ``nd`` décimales, virgule décimale."""
-    return f"{x:.{nd}f}".replace(".", ",")
+    """Un RÉSULTAT dans un message ou une hypothèse : ``nd`` décimales, virgule décimale, les milliers à l'espace fine."""
+    ent, _, dec = f"{abs(x):.{nd}f}".partition(".")
+    return E.signe(("-" if x < 0 else "") + _grouper(ent) + ("," + dec if dec else ""))
+
+
+def _saisie(x: float, nd: int = 0) -> str:
+    """Une SAISIE dite dans un message ou une hypothèse (l'entraxe, l'appui, le débord, la contre-flèche), et ce qui s'en
+    déduit exactement (2·h, L − a) : telle que tapée — ``nd`` décimales au moins, trois au plus, les milliers à l'espace
+    fine : « 0,625 m », « 37,5 mm », « 1 120 mm » (lot DH, étape 5, décision du bureau du 23/12/2026 : l'entraxe de 0,625 m
+    se lisait « 0,62 m », le débord de 37,5 mm « 38 mm »). COPIE NOMMÉE d'``acier.ecriture.saisie(x, nd, 3)`` (les sources du
+    bois n'importent que la bibliothèque standard), liée valeur par valeur par tests/test_api_web_ecritures.py § 1 ter."""
+    num, den = abs(float(x)).as_integer_ratio()                  # demi vers l'extérieur, sur la valeur binaire exacte
+    ent, mil = divmod((2000 * num + den) // (2 * den), 1000)
+    dec = f"{mil:03d}".rstrip("0").ljust(nd, "0")
+    return E.signe(("-" if x < 0 else "") + _grouper(str(ent)) + ("," + dec if dec else ""))
 
 
 def _t(symbole: str, valeur, unite: str = "") -> Dict:
@@ -327,8 +351,36 @@ NOMS = {"flexion": "Flexion", "cisaillement": "Cisaillement", "appui": "Compress
 
 
 # ------------------------------------------------------------------ le détail : les blocs de formules
+REPRIS_FORMULE, REPRIS_TAUX = "formule", "taux"
+
+
+def _nommer_repris(blocs: List[Dict]) -> List[Dict]:
+    """Chaque résultat REPRIS par une autre ligne du calcul, NOMMÉ (« repris ») : l'écran et la note l'écrivent alors à la
+    précision de la substitution, la même sur sa ligne et dans la suivante — « g_pp = 0,2596 kN/m » puis « g = 3 + 0,2596 »,
+    jamais « 0,260 » puis « 0,2596 » (lot DH, étape 4, reliquat 12, D4 a : les six composantes des flèches ; étape 5, S3
+    point 8, décision du bureau du 23/12/2026 : toute valeur reprise, de g_pp aux flèches). Lu sur les formules elles-mêmes —
+    même symbole, même valeur —, jamais une liste tenue à la main. ``REPRIS_FORMULE`` : une formule le reprend ;
+    ``REPRIS_TAUX`` : seul le taux (η = E / R) le reprend — la note n'écrit pas la formule du taux, et sa ligne suivante est le
+    verdict, à la précision d'un résultat : elle l'écrit alors comme lui."""
+    formules = [f for b in blocs for f in b["formules"]]
+    par_formule, par_taux = set(), set()
+    for f in formules:
+        if f["gabarit"] is not None:
+            (par_taux if f["cle"] == "taux" else par_formule).update((t["symbole"], t["valeur"]) for t in f["termes"])
+    for f in formules:
+        if f["gabarit"] is None or f["cle"] == "taux":
+            continue
+        cle = (f["symbole"], f["resultat"])
+        if cle in par_formule:
+            f["repris"] = REPRIS_FORMULE
+        elif cle in par_taux:
+            f["repris"] = REPRIS_TAUX
+    return blocs
+
+
 def _blocs(p: Dict, x: Dict) -> List[Dict]:
-    """Le détail du calcul, bloc par bloc : chaque formule avec son gabarit, ses termes et son résultat."""
+    """Le détail du calcul, bloc par bloc : chaque formule avec son gabarit, ses termes, son résultat, et s'il est repris
+    ailleurs (``_nommer_repris``)."""
     mat, typ = x["mat"], x["typ"]
     b, h, L, L_mm = x["b"], x["h"], x["L"], x["L_mm"]
     ch = p["charges"]
@@ -431,11 +483,11 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
         if typ == D.FEUILLU:
             origine = "feuillu : pas de majoration (§6.1.5(4), résineux seulement)"
         elif x["raison"] == "distance":
-            origine = f"l_1 < {_c(D.L1_SUR_H_MIN)}·h = {_n(deux_h, 0)} mm : pas de majoration (§6.1.5(2))"
+            origine = f"l_1 < {_c(D.L1_SUR_H_MIN)}·h = {_saisie(deux_h)} mm : pas de majoration (§6.1.5(2))"
         elif x["raison"] == "longueur":
             origine = f"lamellé-collé, a > {_c(D.A_MAX_K_C90[typ])} mm : pas de majoration (§6.1.5(4))"
         else:
-            origine = (f"{D.COURTS_TYPE[typ]}, l_1 ≥ {_c(D.L1_SUR_H_MIN)}·h = {_n(deux_h, 0)} mm"
+            origine = (f"{D.COURTS_TYPE[typ]}, l_1 ≥ {_c(D.L1_SUR_H_MIN)}·h = {_saisie(deux_h)} mm"
                        + (f", a ≤ {_c(D.A_MAX_K_C90[typ])} mm" if typ in D.A_MAX_K_C90 else "") + " (§6.1.5(4))")
         bloc("appui", "Appui", [
             _fx("l1", "l_1", "{L} − {a}", [_t("L", L_mm, "mm"), _t("a", x["a"], "mm")], x["l1"], "mm"),
@@ -458,17 +510,15 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
     gab_v = f"{_c(D.FORME_TRANCHANT)} × {{p}} × {{L}}² / (8 × {{G_mean}} × {{A}})"
 
     def composantes(nom, charge, w_m, w_v, w):
-        # (lot DH, étape 4, P11 — reliquat 12 ; décision du bureau du 19/12/2026, D4 a) w_m, w_v et w sont REPRIS dans la
-        # formule suivante : le moteur le NOMME (« repris »), l'écran et la note écrivent leur résultat à la précision de la
-        # substitution — « w_g = 2,85 + 0,138 = 2,988 mm », jamais « w_g,v = 0,14 mm » puis « + 0,138 »
+        # w_m, w_v et w sont repris dans la formule suivante : « w_g = 2,85 + 0,138 = 2,988 mm » (``_nommer_repris``)
         gm, gv = gab_m.replace("{p}", "{" + nom + "}"), gab_v.replace("{p}", "{" + nom + "}")
-        return [dict(f, repris=True) for f in (
+        return [
             _fx(f"w_{nom}_m", f"w_{nom},m", gm, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("E_0,mean", mat["E0_mean"], "N/mm²"),
                                                 _t("I", x["I"], "mm⁴")], w_m, "mm"),
             _fx(f"w_{nom}_v", f"w_{nom},v", gv, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("G_mean", mat["G_mean"], "N/mm²"),
                                                 _t("A", x["A"], "mm²")], w_v, "mm"),
             _fx(f"w_{nom}", f"w_{nom}", "{w_" + nom + ",m} + {w_" + nom + ",v}",
-                [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm"))]
+                [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm")]
 
     bloc("fleche_inst", "Flèche instantanée",
          composantes("g", x["g"], x["w_g_m"], x["w_g_v"], x["w_g"]) + composantes("q", x["q"], x["w_q_m"], x["w_q_v"], x["w_q"]) + [
@@ -492,7 +542,7 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
         f.append(_lu("taux", "η", "w_net,fin < 0 : poutre cambrée, taux compté nul", x["taux_fin"],
                      termes=[_t("w_net,fin", x["w_net_fin"], "mm")]))
     bloc("fleche_fin", "Flèche finale nette", f)
-    return blocs
+    return _nommer_repris(blocs)
 
 
 # ------------------------------------------------------------------ les avertissements, les hypothèses
@@ -509,21 +559,21 @@ def _avertissements(p: Dict, x: Dict) -> List[Dict]:
         dire("poids_propre", ATTENTION, f"Poids propre non compté ({_n(x['g_pp'], 3)} kN/m) : il doit être compris dans G.")
     if ap["verifier"] and x["raison"] == "distance" and x["kc90_plein"] > x["kc90"]:
         dire("kc90_distance", ATTENTION,
-             f"Appuis rapprochés : la distance libre l_1 = L − a = {_n(x['l1'], 0)} mm est inférieure à 2·h = {_n(D.L1_SUR_H_MIN * x['h'], 0)} mm ; "
+             f"Appuis rapprochés : la distance libre l_1 = L − a = {_saisie(x['l1'])} mm est inférieure à 2·h = {_saisie(D.L1_SUR_H_MIN * x['h'])} mm ; "
              f"k_c,90 est ramené de {_n(x['kc90_plein'], 2)} à {_n(x['kc90'], 1)} (EN 1995-1-1 §6.1.5).")
     if ap["verifier"] and x["raison"] == "longueur":
         dire("kc90_longueur", ATTENTION,
-             f"Lamellé-collé : la longueur d'appui a = {_n(x['a'], 0)} mm dépasse {_n(D.A_MAX_K_C90[x['typ']], 0)} mm ; "
+             f"Lamellé-collé : la longueur d'appui a = {_saisie(x['a'])} mm dépasse {_n(D.A_MAX_K_C90[x['typ']], 0)} mm ; "
              f"k_c,90 est ramené de {_n(x['kc90_plein'], 2)} à {_n(x['kc90'], 1)} (EN 1995-1-1 §6.1.5(4)).")
     if not ap["verifier"]:
         dire("appui_non_verifie", ATTENTION, "La compression à l'appui n'est pas vérifiée : elle a été retirée de la note.")
     if x["w_net_fin"] < 0:
         dire("contre_fleche", ATTENTION,
-             f"La contre-flèche ({_n(x['w_c'], 1)} mm) dépasse la flèche finale ({_n(x['w_fin'], 1)} mm) : la poutre reste cambrée de "
+             f"La contre-flèche ({_saisie(x['w_c'], 1)} mm) dépasse la flèche finale ({_n(x['w_fin'], 1)} mm) : la poutre reste cambrée de "
              f"{_n(-x['w_net_fin'], 1)} mm, le taux de la flèche finale nette est compté nul.")
     if p["systeme"] and x["surfacique"] and ch["entraxe"] > D.ENTRAXE_SYSTEME:
         dire("systeme_entraxe", ATTENTION,
-             f"Effet système k_sys = {_n(D.K_SYS, 1)} avec un entraxe de {_n(ch['entraxe'], 2)} m : il suppose des pièces semblables, "
+             f"Effet système k_sys = {_n(D.K_SYS, 1)} avec un entraxe de {_saisie(ch['entraxe'], 2)} m : il suppose des pièces semblables, "
              f"rapprochées ({_n(D.ENTRAXE_SYSTEME, 2)} m environ) et liées par un platelage continu qui répartit les charges "
              f"(EN 1995-1-1 §6.6) ; à justifier.")
     return out
@@ -556,7 +606,7 @@ def _hypotheses(p: Dict, x: Dict) -> List[str]:
         out.append("Appui : la réaction V_d sur la largeur b et la longueur efficace l_ef,a (§6.1.5) ; la charge portée par les "
                    "abouts au-delà de l'axe de l'appui est négligée.")
     if x["debord"] > 0:
-        out.append(f"Débord de {_n(x['debord'], 0)} mm au-delà de chaque appui : compté pour la longueur efficace d'appui "
+        out.append(f"Débord de {_saisie(x['debord'])} mm au-delà de chaque appui : compté pour la longueur efficace d'appui "
                    f"({_c(D.MAJORATION_APPUI)} mm au plus) et pour la masse ; il ne porte aucune charge et n'est pas vérifié en "
                    "porte-à-faux.")
     out.append("Flèches en combinaison caractéristique, avec E_0,mean et G_mean ; la part d'effort tranchant est comptée "

@@ -58,9 +58,16 @@ fondations de grue) ; elles restent des fautes, « hors plan ». Mutations joué
 juge (une liste après « fig. ») → ROUGE ; une liste de cas à lui → ROUGE ; « 6.61 » retiré des numéros nommés → ROUGE
 ici et dans tests/test_point_decimal.py ; le motif d'une ligne non classé → ROUGE (« 6.1(1)) » devient un « nombre »).
 
+DES MOTIFS D'ÉCRITURE DE PLUS, un par classe trouvée, chacun mesuré au corpus avant d'entrer : une relation que ses
+nombres contredisent, une valeur non écrite (étape 4) ; un symbole à indice imprimé avec son tiret bas, « M_x », « k_mod »
+(lot DH, étape 5, S3 point 5) ; un signe moins écrit au trait d'union, « -2,5 » (S3 point 2, la règle unique de l'écran et
+des notes) ; les NOMBRES CALCULÉS à trop peu ou trop de chiffres, ou sans leurs milliers (S3 points 7, 7 bis et 10 :
+``tests/outils_notes/juge_nombres.py`` — « M = 0,07 kN·m » pour 0,0675 ; « 95,0018 limite » ; « 1057,8 kN »).
+
     /usr/bin/python3.12 tests/test_point_decimal_notes.py   (suite lente : le corpus, généré une fois par état du code)
 """
 import os
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -80,6 +87,7 @@ def chk(nom, cond, info=""):
 
 # la règle elle-même (ses cas) et la lecture EN TRAVERS (une cote, une étiquette tournée : constat du 16/12/2026)
 from outils_gardes import regle_point as RP  # noqa: E402
+from outils_notes import juge_nombres as JN  # noqa: E402
 from outils_notes import juge_point as JP  # noqa: E402
 
 chk("le juge des notes lit la RÈGLE UNIQUE du point (tests/outils_gardes/regle_point.py) et ses cas, pas une liste à lui",
@@ -101,8 +109,9 @@ chk("l'identité d'une faute est celle de la règle unique : les mots autour du 
 # RELATION que ses nombres contredisent — la règle UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de
 # la garde de l'écran (tests/test_relations_ecrites.py), ses cas rejoués ici aussi —, une VALEUR NON ÉCRITE d'un langage
 # (« None », « nan »…) ; une page faite à la main les montre, et la même page écrite juste n'en donne aucun. (Le signe
-# moins au trait d'union n'entre pas : il ne lit, au corpus complet, que l'étalon du kit — reliquats de l'étape 5.)
+# moins au trait d'union : entré à l'étape 5, plus bas.)
 from outils_gardes import regle_relation as RR  # noqa: E402
+from outils_gardes import regle_signe as RS  # noqa: E402
 
 chk("le juge des notes lit la RÈGLE UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de l'écran",
     JP.RR is RR)
@@ -127,7 +136,91 @@ chk("les deux motifs de plus sont lus sur une page de note : « 937,43 ≤ 937,4
 _fp = JP.fautes(G._DocEssai(_page_main("N Ed 937,43 ≤ N b,z,Rd 937,44 kN", "Cellule : —")))
 chk("… et la même page écrite juste n'en donne aucun", not _fp, _fp)
 
+# (lot DH, étape 5, S3 point 5 — reliquat 40) la notation « lettre_indice » d'un moteur, imprimée telle quelle
+CAS_INDICE = [
+    ("direction (1,00 ; 0,00), M_x = 1,00 kNm", ["M_x"]),
+    ("l = 500 mm, l_eff = 480 mm.", ["l_eff"]),
+    ("γQ·M_max ≤ W_el·fy/γM0 ; k_mod de l'action", ["M_max", "W_el", "k_mod"]),
+    ("Ant = 2·(b/2 − y − n_trous·d0)·tp", ["n_trous"]),
+    ("λ̄_LT = 0,2 ; σ_adm = f_y/1,5 ; v_Rd,c", ["λ̄_LT", "σ_adm", "f_y", "v_Rd,c"]),
+    ("Mz,G = +11,89 kNm · Leff = 480 mm · MRd", []),
+    ("combinaison 1.35·G + 1.5·Q", []),
+]
+for t_, att_ in CAS_INDICE:
+    vu_ = [x_[2].replace("\u0304", "̄") for x_ in JP.indices(t_)]
+    chk(f"la règle : « {t_} » → {att_ or 'aucun symbole brut'}", vu_ == att_, vu_)
+_fp = [f[3]["nombre"] for f in JP.fautes(G._DocEssai(_page_main("l_eff = 480 mm", "Leff = 480 mm")))]
+chk("un symbole à indice écrit brut est lu sur une page de note (« l_eff »), le même en ligne (« Leff ») non", _fp == ["l_eff"], _fp)
+# … et le relevé : un symbole COMPOSÉ par le kit (« $M_{Ed}$ », ``riche.auto``) n'a plus de tiret bas dans le PDF
+_dr = G.document_symbole("M_Ed = γ_G·M_G ≤ W_el·f_y/γ_M0")
+chk("un symbole que le kit compose (``riche.auto``) se lit sans tiret bas, le même texte posé brut le garde",
+    not [f for f in JP.fautes(_dr[0]) if f[0] == JP.MOTIF_INDICE] and
+    len([f for f in JP.fautes(_dr[1]) if f[0] == JP.MOTIF_INDICE]) == 6,
+    ([f[3]["nombre"] for f in JP.fautes(_dr[0])], [f[3]["nombre"] for f in JP.fautes(_dr[1])]))
+
+# … et un indice de plusieurs lettres garde ses accolades dans un segment composé (« $k_mod$ » s'imprimait « kₘod »)
+_nus = {}
+for dp_, dn_, fn_ in os.walk(RACINE):
+    dn_[:] = [x_ for x_ in dn_ if x_ not in ("tests", "docs", "modules", "node_modules", "__pycache__") and not x_.startswith(".")]
+    for f_ in fn_:
+        if f_.endswith(".py") and ("note" in f_ or "/ndc_pdf" in dp_ or "/note_a3" in dp_):
+            with open(os.path.join(dp_, f_), encoding="utf-8") as fh_:
+                v_ = JP.indices_sans_accolades(fh_.read())
+            if v_:
+                _nus[os.path.relpath(os.path.join(dp_, f_), RACINE)] = v_
+chk("aucun segment « $…$ » des notes n'écrit un indice de plusieurs lettres sans ses accolades (« $k_mod$ » se compose « kₘod »)",
+    not _nus, _nus)
+chk("mutation : « $k_mod$ » dans un source est vu, « $k_{mod}$ » et « $M_{Ed}$ » non",
+    JP.indices_sans_accolades('a = "($k_mod$ = 0,8) et $k_{mod}$, $M_{Ed}$"') == ["$k_mod$"])
+# … et, quel que soit le chemin du symbole jusqu'au kit (un segment, un symbole donné à une ligne : « m_Rd » de la note SAF), la
+# PAGE le dit : la suite de l'indice posée sur la ligne
+_dc = [[f[3]["nombre"] for f in JP.fautes(G.document_riche(s_)) if f[0] == JP.MOTIF_INDICE_COUPE]
+       for s_ in ("$m_Rd$ = 35,1 kNm/m, $k_mod$ = 0,8", "$m_{Rd}$ = 35,1 kNm/m, $k_{mod}$ = 0,8 ; $e_x$, $f_{yk}$, $q_h$·L")]
+chk("un indice de plusieurs lettres donné sans ses accolades se lit COUPÉ sur la page (« m[R]d », « k[m]od »), avec elles non",
+    _dc == [["m[R]d", "k[m]od"], []], _dc)
+# … et un symbole écrit À PLAT dans une note qui compose les siens (le verdict « m = 143,2 > mRd » de la SAF) ; dans une note A3,
+# qui écrit tous ses symboles en ligne (« Fv,Ed »), ce n'en est pas une
+_pl = []
+for source_, genre_ in (("m = 143,2 > mRd = 97,3 ; As,néc = 1 110 ; dmin = 25,4 ; τ ≤ τadm,I", "saf"),
+                        ("m = 143,2 > $m_{Rd}$ = 97,3 ; $A_{s,néc}$ = 1 110 ; $d_{min}$ = 25,4 ; τ ≤ $τ_{adm,I}$", "saf"),
+                        ("VEd = 150 kN ≤ VRd = 488 kN", "assemblages")):
+    d_ = G.document_riche(source_)
+    d_.meta = dict(d_.meta, genre=genre_)
+    _pl.append([f[3]["nombre"] for f in JP.fautes(d_) if f[0] == JP.MOTIF_PLAT])
+chk("un symbole à plat est lu dans une note du kit (« mRd », « As,néc », « dmin », « τadm,I »), composé non ; une note A3 en ligne non plus",
+    _pl == [["mRd", "As,néc", "dmin", "τadm,I"], [], []], _pl)
+
+# (lot DH, étape 5, S3 point 2 — reliquat 57) le signe moins écrit au trait d'union : la règle unique de l'écran et des notes
+for t_, n_ in RS.CAS:
+    vu_ = JP.signes(G._DocEssai(_page_main(t_)), t_)
+    chk(f"le signe moins : « {t_} » → {n_ or 'aucune faute'}", len(vu_) == n_, vu_)
+_dk = G._DocEssai(_page_main("d u = 40 - 6,0 = 34,0 mm", "z = -2,64 MPa"))
+_vus = [f[3]["nombre"] for f in JP.fautes(_dk) if f[0] == JP.MOTIF_SIGNE]
+_dk.meta = dict(_dk.meta, genre="kit")
+_kit = [f[3]["ligne"] for f in JP.fautes(_dk) if f[0] == JP.MOTIF_SIGNE]
+chk("le signe moins est lu sur une page de note ; l'étalon du kit (« 40 - 6,0 », NOTE_DE_CALCUL.pdf) en est exclu par son nom, "
+    "et lui seul", len(_vus) == 2 and _kit == ["z = -2,64 MPa"], (_vus, _kit))
+
+# (lot DH, étape 5, S3 points 7, 7 bis et 10) les nombres CALCULÉS : ni un seul chiffre utile, ni les décimales d'une saisie, ni
+# leurs milliers collés
+for genre_, saisies_, lignes_, att_ in JN.CAS:
+    d_ = G._DocEssai(_page_main(*lignes_))
+    d_.meta, d_.saisies = dict(d_.meta, genre=genre_), JN.cles(saisies_)
+    lx_ = JN.lieux(d_)
+    vu_ = [(ln_[4][i_:j_], m_) for p_ in d_.lecture for ln_ in p_["lignes"] for i_, j_, m_ in lx_.get(id(ln_), [])]
+    vu_ = [(re.sub(r"[\u202f\u00a0]", " ", n_), m_) for n_, m_ in vu_]
+    chk(f"les nombres calculés, {genre_} : {' / '.join(lignes_)[:80]} → {[n_ for n_, _m in att_] or 'aucune faute'}", vu_ == att_, vu_)
+chk("les nombres calculés : chaque attente (PAS_ENCORE_NOMBRES) nomme un motif du juge, chaque écriture voulue dit sa raison",
+    all(k_.split(" · ")[1] in JN.MOTIFS for k_ in (*JN.PAS_ENCORE_NOMBRES, *JN.PAS_ENCORE_MILLIERS)) and all(v_[2].strip() for v_ in JN.VOULUES))
+
+JP.TROUVES_PAS_ENCORE.clear()
+JN.TROUVES_PAS_ENCORE.clear()
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
+G.controler_cliquet(chk, "tests/outils_notes/juge_point.py", "PAS_ENCORE_INDICE", JP.PAS_ENCORE_INDICE, dict(JP.TROUVES_PAS_ENCORE),
+                    m.get("partiel"))
+for nom_, liste_ in (("PAS_ENCORE_NOMBRES", JN.PAS_ENCORE_NOMBRES), ("PAS_ENCORE_MILLIERS", JN.PAS_ENCORE_MILLIERS)):
+    G.controler_cliquet(chk, "tests/outils_notes/juge_nombres.py", nom_, liste_,
+                        {k_: n_ for k_, n_ in JN.TROUVES_PAS_ENCORE.items() if k_ in liste_}, m.get("partiel"))
 G.controler_identite(chk, JP, None, m)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

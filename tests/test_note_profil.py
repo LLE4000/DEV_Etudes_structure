@@ -897,6 +897,21 @@ def base9(fl, n_travees):
     return f"L = {fl['facteur']} × {lg} m"
 
 
+def mm9(v):
+    """La flèche (mm) telle que la règle du 23/12/2026 l'écrit (lot DH, étape 5) — refaite ici, ``profil_mots.fleche_mm`` n'est
+    pas son propre témoin : une décimale ; trois chiffres utiles quand une décimale n'en laisserait qu'un (« 0,569 »)."""
+    if v >= 0.95 or abs(v * 10 - round(v * 10)) < 1e-9:
+        return C.fr(v, 1)
+    return C.fr(v, 3 if v >= 0.0995 else 4 if v >= 0.00995 else 5 if v >= 0.000995 else 6)
+
+
+def pied9(rv):
+    """Le pied de l'écran, lu comme la note l'écrit. (26/12/2026, réunion de l'étape 5 — la suite SUIT : l'écran abaisse l'indice de
+    la travée, « L = L<sub>2</sub> = 3,00 m » (part E3) ; la note l'écrit « L2 » dans son texte : le pied se lit ici sans la balise de
+    l'indice, le reste à l'octet.)"""
+    return re.sub(r"</?sub>", "", html.unescape(PR.pied(rv)))
+
+
 def attendue9(rv):
     """(la ligne attendue, les nombres refaits depuis le MOTEUR, ceux que l'ÉCRAN affiche) ; (None, None, None) quand le
     moteur ne donne pas de flèche. La ligne est refaite ici : la note n'est pas son propre témoin."""
@@ -904,8 +919,8 @@ def attendue9(rv):
     if not (fl and fl.get("valeur")):
         return None, None, None
     base = base9(fl, len(rv["barre"]["travees"]))
-    nombres = (C.fr(abs(fl["valeur"]), 1), C.fr(fl["rapport"], 0), base, fl["combinaison"], C.fr(fl["x"], 2))
-    ecran = html.unescape(PR.pied(rv))
+    nombres = (mm9(abs(fl["valeur"])), C.fr(fl["rapport"], 0), base, fl["combinaison"], C.fr(fl["x"], 2))
+    ecran = pied9(rv)
     a, b = _ECRAN9.search(ecran), _BULLE9.search(ecran)
     vus = tuple(O.norm(x or "") for x in (a.groups() + b.groups())) if a and b else None
     ligne = f"{FLECHE9}{nombres[0]} mm (L/{nombres[1]}{', ' + base if base else ''}) sous {nombres[3]}, x = {nombres[4]} m"
@@ -1060,6 +1075,10 @@ BASE9 = {
                                                      ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100"),
                                                      ("combinaisons/exploitation_bloc", True)),
                                                 "Flèche de service, en information : 4,6 mm (L/1 099) sous G + Q, x = 2,11 m"),
+    # (lot DH, étape 5, S3 point 7 — décision du bureau du 23/12/2026) une petite flèche garde trois chiffres utiles : « 0,569 mm »,
+    # plus « 0,6 mm » (à une décimale, un seul chiffre ; sous 0,05 mm, « 0,0 mm »)
+    "PF, un profilé très raide (HEB 600)": (note(("nom", "PF"), ("profil", "HEB 600")),
+                                            "Flèche de service, en information : 0,569 mm (L/10 536) sous G + Q, x = 3,00 m"),
 }
 SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2"), *NU9("b", "6")),
           AX9: note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50")),
@@ -1112,7 +1131,7 @@ def une_source9():
         for el, rv, r in barres(e_):
             if not ((rv.get("statique") or {}).get("fleche") or {}).get("valeur"):
                 continue
-            m_ = _MEME9.search(html.unescape(PR.pied(rv)))
+            m_ = _MEME9.search(pied9(rv))
             n_ = re.search(r"\((L/[^)]+)\)", PG.fleche(rv) or "")
             out.append((el.get("nom"), plat(m_.group(1)) if m_ else None, plat(n_.group(1)) if n_ else None))
     return out
@@ -1185,8 +1204,12 @@ m9 = {
     "une valeur fausse (la flèche du moteur × 1,1)":
         mute9(PG, "fleche", lambda rv: vrai_fleche(dict(rv, statique=dict(rv["statique"], fleche=dict(
             rv["statique"]["fleche"], valeur=rv["statique"]["fleche"]["valeur"] * 1.1)))), neuve),
-    # (NA8 — le harnais suit : « L/… » n'a plus de copie dans la note, DECIMALES_FLECHE ne nomme que la valeur)
-    "l'arrondi de la note quitte celui de l'écran (0,01 mm)": mute9(PG, "DECIMALES_FLECHE", {"valeur": 2}, neuve),
+    # (NA8 — le harnais suit : « L/… » n'a plus de copie dans la note ; étape 5 du lot DH : la valeur non plus,
+    #  ``profil_mots.fleche_mm``)
+    "l'arrondi de la note quitte celui de l'écran (0,01 mm)":
+        mute9(PG, "fleche", mutee9(vrai_fleche, "M.fleche_mm(fl)", "C.fr(abs(fl['valeur']), 2)"), neuve),
+    "la petite flèche à une décimale (« 0,6 mm »), à l'écran comme dans la note":
+        mute9(PG.M, "fleche_mm", lambda fl: C.fr(abs(fl["valeur"]), 1), SIGNE9["PF, un profilé très raide (HEB 600)"]),
     "la ligne après la ligne finale": mute9(PG, "recap_fin", lambda el, rv, sans: (lambda L: [x for x in L if not x[0].startswith(
         FLECHE9)] + [x for x in L if x[0].startswith(FLECHE9)])(vrai_recap_fin9(el, rv, sans)), neuve),
     "la ligne remise dans les hypothèses": mute9(PG, "hypotheses", lambda el, rv: vrai_hyp9(el, rv) + [vrai_fleche(rv)], neuve),
@@ -1201,8 +1224,8 @@ m9 = {
     "la ligne insécable, sans le repli du kit, qui sort de sa colonne":
         mute9_sans_repli(PG, "fleche", lambda rv: vrai_fleche(rv).replace(" ", C.NBSP), LONG9),
     # (relecture NA6) le code de ``fleche`` lui-même, réécrit depuis sa source : la valeur signée ; la condition sur la valeur
-    "la valeur signée (abs() retiré du code de fleche)": mute9(PG, "fleche", mutee9(vrai_fleche, "abs(fl['valeur'])", "fl['valeur']"),
-                                                               DEB9),
+    "la valeur signée (abs() retiré de l'écriture de la valeur)":
+        mute9(PG, "fleche", mutee9(vrai_fleche, "M.fleche_mm(fl)", "C.fr(fl['valeur'], 1)"), DEB9),
     "la condition sur la valeur retirée (« if not fl: »)":
         mute9(PG, "fleche", mutee9(vrai_fleche, 'if not (fl and fl.get("valeur")):', "if not fl:"), NUL9),
 }
@@ -1779,6 +1802,26 @@ finally:
     D.saisie = _vraie_saisie14
 chk("mutation — quatre chiffres significatifs remis en fin de chapitre : « 28,13 kNm » et « 420,1 kN » reviennent, le contrôle "
     "R10 rougit", "28,13 kNm" in m14 and "420,1 kN" in m14)
+
+# ---------------------------------------------------------------- la bande 95–100 % sans les taux (étape 5, S3 point 11)
+def _note_a(q):
+    """La barre neuve, ses appuis saisis (s_s = 100 mm, c = 20 mm), sous Q = ``q`` : (son taux en %, sa note sans les taux)."""
+    e_ = note(("appuis/ss", "100"), ("appuis/c", "20"), ("cas/1/charges/0/v", q))
+    return P.resultat(e_)["resume"], faire(e_, dict(INFOS, sans_taux=True))[0]
+
+
+(r_bande, o_bande), (r_bas, o_bas) = _note_a("6"), _note_a("0,9")
+ec11 = O.ecarts_bande(o_bande, o_bas)
+chk(f"S3 point 11 : sans les taux, une barre à {r_bande['taux']} % (à l'écran : « {r_bande['statut']} ») se dit et se colore comme à "
+    f"{r_bas['taux']} % — ni « attention », ni une autre couleur de la pastille",
+    95 <= r_bande["taux"] <= 100 and r_bande["niveau"] == "f" and r_bas["niveau"] == "p" and not ec11, ec11)
+_vrai_niveau11 = PG.niveau
+PG.niveau = lambda rv, sans=False: P._niveau(rv)
+try:
+    ec11 = O.ecarts_bande(_note_a("6")[1], o_bas)
+finally:
+    PG.niveau = _vrai_niveau11
+chk(f"mutation « la bande dite aussi sans les taux » : le contrôle rougit ({ec11[:2]})", bool(ec11), ec11)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:

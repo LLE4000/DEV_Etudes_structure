@@ -907,3 +907,30 @@ indépendantes du 24/12/2026 se retirent une par une elles aussi : 37 mutations,
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 16 · Lot DH, étape 5 — décision du bureau du 23/12/2026
+
+- **Un symbole se compose** : la note écrivait « M_Ed », « γG », « αb », « A_s », « b_v » bruts (1 074 lieux dans ses 27 notes
+  du corpus). Les textes du moteur nomment chaque symbole avec son indice (« γ_G », « f_yd », « τ_adm,I », « f_ck(t) ») ; l'écran
+  les compose, la note aussi (`note._Textes` : `ms`, `tx`, `plier`, `poser`, sur le texte riche du kit — bandeau, tableaux,
+  hypothèses, conclusion, méthode, légende). Les textes qui se coupaient par des points de suspension se replient : il ne
+  reste que les deux du cartouche (`tests/test_troncatures.py` : 9 → 2).
+- **Le titre « VÉRIFICATIONS — répartiteurs, effets locaux, joints »** tient dans sa colonne : l'ancien (« …, information »,
+  275 pt dans 258) sortait du cadre. `tests/test_charges_plancher_note.py` contrôle qu'aucun texte ne passe les marges.
+- **Une source recopiée d'un gabarit** (« fy = 225 MPa …, f = fy/γM0 ») s'imprime avec ses indices (`note._src`) ; le texte du
+  gabarit et l'écran ne changent pas.
+- **La source d'une filière** s'écrit « catalogue des profilés du site » (`bibliotheque.SOURCE_PROFILS`), plus le chemin d'un
+  fichier du dépôt. Le juge des notes lit désormais les deux motifs d'un chemin (`tests/motifs_chemins.py`).
+- **Un résultat** que ses décimales réduiraient à un seul chiffre utile en garde trois (`ecriture.resultat`).
+- **Les mots « f absente (fy/γM0 … »** d'un refus restent tels quels : l'écran les reconnaît pour dire quoi compléter
+  (`api_web/plancher.OU_COMPLETER`).
+- **Une note sans charge** (vu à l'œil sur la note neuve) : « aucune charge posée » s'écrit d'un seul tenant sur la largeur du
+  tableau (une cellule seule d'une ligne prend toute la largeur ; avant, un mot par ligne dans la colonne « RÉF ») ; la
+  conclusion ne nomme que ce que le cas porte — « Le plancher porte son poids propre et les charges présentes », les charges
+  posées s'il y en a, les répartiteurs s'il y en a. `tests/test_charges_plancher_note.py`, § 9, avec ses mutations.
+- **À la réunion de l'étape 5 (26/12/2026)**, deux croisements avec le second audit, que ses suites ont trouvés : le message
+  « coefficient acier γ_s = 1,15 … » s'écrit maintenant avec l'indice, et la ligne « Où compléter · Section 2 » qui le suivait se
+  taisait (`OU_COMPLETER` cherchait « γs ») — le morceau suit, `tests/test_audit2_plancher_moteur.py` (CROI-10) ; le NOM d'une
+  fiche cité dans une phrase (« À vérifier — Plaque de grue composite · 1000 × 1000 · déclarée rigide sous T1 … ») y prenait
+  l'espace des milliers, à côté du même nom écrit tel quel dans la liste et dans la note — `api_web/plancher._noms_fiches`,
+  `commun.phrase(…, noms=…)`, `tests/test_recalcul_plancher_ecran.py` (09).

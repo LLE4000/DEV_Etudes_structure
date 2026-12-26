@@ -188,10 +188,11 @@ def completer(sec: Dict, pl: Dict) -> None:
 
 def _observations_en_fin(sec: Dict) -> None:
     """Le repli : les observations en fin de planche, une vérification de plus (du texte, sans verdict)."""
+    from . import note_dalle as NDL
     textes = list(sec["blocs"].observations)
     sec["blocs"].observations = []
     sec["verifs"].append(dict(num=len(sec["verifs"]) + 1, titre=TITRE_OBSERVATIONS,
-                              items=[("p", " ".join(textes))], verdicts=[]))
+                              items=[NDL.item_observation(" ".join(textes))], verdicts=[]))
 
 
 def observations_de(sec: Dict) -> List[str]:
@@ -199,7 +200,7 @@ def observations_de(sec: Dict) -> List[str]:
     textes = list(getattr(sec.get("blocs"), "observations", []) or [])
     for v in sec.get("verifs", []):
         if v.get("titre") == TITRE_OBSERVATIONS:
-            textes += [it[1] for it in v["items"] if it[0] == "p"]
+            textes += [it[-1] for it in v["items"] if it[0] in ("p", "pr")]
     return textes
 
 

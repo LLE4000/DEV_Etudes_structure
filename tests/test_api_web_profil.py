@@ -2222,13 +2222,16 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
                                                                       "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,86 m"),
     # (lot DH, K5.2 — le contrôle suit : l'abscisse d'une flèche au bout d'un débord tombe sur le millimètre, elle s'écrit comme la
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
-    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),) + NU24, "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
-    "un débord de 0,05 m": ((("debords/1", "0.05"),) + NU24, "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une petite flèche garde trois chiffres utiles, « 0,668 mm », « 0,267 mm »,
+    #  « 0,00535 mm » (décision du bureau du 23/12/2026, part E3b : ``profil_mots.fleche_mm``) ; ces trois barres de la relecture du
+    #  24/12 l'écrivaient à une décimale, « 0,7 », « 0,3 », « 0,0 mm »)
+    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),) + NU24, "0,668 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
+    "un débord de 0,05 m": ((("debords/1", "0.05"),) + NU24, "0,267 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
     # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT : un débord de 0,1234 m est REFUSÉ, l'état inchangé ; voir plus bas)
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
     # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
     # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
-    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),) + NU24, "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),) + NU24, "0,00535 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
 }
 ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
 AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
@@ -2258,7 +2261,7 @@ def fleche_ecran():
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 3,1 mm · L/963, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
-         "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m ») ; l'indice de la travée abaissé (L<sub>2</sub>)",
+         "« 0,00535 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m ») ; l'indice de la travée abaissé (L<sub>2</sub>)",
          not faux_ and "L<sub>2</sub>" in lus_["CIP, continue 6 + 3 m, 120 kN à 7,50 m"][1], faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "

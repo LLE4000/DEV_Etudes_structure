@@ -297,7 +297,9 @@ for L in inegales + [[1200.0, 1185.0, 1215.0], [1800.0, 1600.0], [900.0, 1200.0,
             faux.append((L, pas, recus, R, [m for m in r["messages"] if "égales" in m]))
 chk(f"{n2} mains courantes « Continue » à travées inégales (droites, au mur, en L) : chaque appui intérieur reçoit la plus grande réaction de la poutre continue (trois moments écrits ici), "
     "les bouts leur demi-travée ; la fenêtre l'écrit k_R·q_h·s_trib et se refait ; le message ne dit plus « côté sûr »", n2 == 18 and not faux
-    and NT.FO.rendre(NT.FO.montant(r2i)["subs"][0]).startswith("P₁ = k_R·q_h·s_trib = 1,203 × 0,5 × 1200/10³") and NT.FO.rendre(NT.FO.montant(r3)["subs"][0]).startswith("P₁ = k_R·q_h·L = 1,2 × 0,5 × 1200/10³"),
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une formule sépare ses milliers, « 1 200/10³ », part E3b)
+    and NT.FO.rendre(NT.FO.montant(r2i)["subs"][0]).startswith("P₁ = k_R·q_h·s_trib = 1,203 × 0,5 × 1\u202f200/10³")
+    and NT.FO.rendre(NT.FO.montant(r3)["subs"][0]).startswith("P₁ = k_R·q_h·L = 1,2 × 0,5 × 1\u202f200/10³"),
     faux[:1])
 
 # ======================================================================

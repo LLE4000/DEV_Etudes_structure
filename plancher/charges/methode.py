@@ -59,9 +59,9 @@ def _combinaisons(p: Parametres) -> str:
     #  en page 2 de la note ; la phrase est retouchée UNE fois, et sa référence interne en sort, sans changer le
     #  sens : la décision du bureau qui fixe ces deux valeurs est écrite dans docs/plancher/CHARGES_PLANCHER.md)
     return ("Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets "
-            f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {FMT.nb(p.gamma_G)} "
-            f"et γQ = {FMT.nb(p.gamma_Q)}. Quand elle est une valeur "
-            "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles αb, μ, τadm,I "
+            f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γ_G·M_G + γ_Q·M_Q ≤ M_Rd, avec γ_G = {FMT.nb(p.gamma_G)} "
+            f"et γ_Q = {FMT.nb(p.gamma_Q)}. Quand elle est une valeur "
+            "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles α_b, μ, τ_adm,I "
             "pour les dalles) : coefficients 1 sur G et Q.")
 
 
@@ -80,22 +80,22 @@ SECTIONS: List[Dict] = [
     {"titre": "Répartiteurs : plateaux et filières",
      "paragraphes": [
          "Plateau : la charge se diffuse sur l'aire efficace (a + 2c)·(b + 2c), avec la bande plastique "
-         "c = t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γQ·P / aire, itérée "
+         "c\u00a0=\u00a0t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γ_Q·P / aire, itérée "
          "jusqu'à cohérence et plafonnée par le bord du plateau, et pour un bois massif (C24, azobé) par son épaisseur, "
          "c ≤ t dans les deux sens (il ne porte presque pas en travers du fil) ; une plaque déclarée rigide par son fournisseur "
          "compte entière, sa pression de service est comparée à la valeur publiée ; sans cette valeur, elle n'est pas "
          "vérifiée.",
          "Filière en travers des éléments : poutre d'Euler libre sur un ressort par élément croisé, de raideur "
-         "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la charge (flèche d'un élément sur deux appuis sous une charge "
+         "k\u00a0=\u00a03·E·I·L/(a²·(L − a)²) à l'abscisse de la charge (flèche d'un élément sur deux appuis sous une charge "
          "ponctuelle) ; les réactions des ressorts sont les charges des éléments, posées sous la charge même quand elle est à côté "
          "de l'axe du profilé (sur la partie de sa semelle symétrique autour d'elle) ; la filière est vérifiée en "
-         "flexion à l'ELU, γQ·M_max ≤ W_el·fy/γM0 ; un ressort qui tire (élément soulevé) est signalé, le "
+         "flexion à l'ELU, γ_Q·M_max ≤ W_el·f_y/γ_M0 ; un ressort qui tire (élément soulevé) est signalé, le "
          "modèle linéaire n'étant plus exact. Filière dans le sens porteur : elle ne répartit pas la flexion du "
          "plancher, chaque charge garde son abscisse ; elle n'étale que l'effet local, sur a + 2c, c étant la "
-         "console que porte le profilé (p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c)).",
-         f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + "
+         "console que porte le profilé (p·c²/2 ≤ W_el·f_y/γ_M0, p = γ_Q·P/(a + 2c)).",
+         f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γ_Q·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + "
          f"{EC.dimension((2, BD.MAJORATION_APPUI), 'mm')} au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
-         f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
+         f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γ_Q·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
          "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k. Un autre bois (« Autre », OSB) n'a pas "
          "ces résistances : écrasement, cisaillement d'une filière et étalement d'un plateau en travers du fil non vérifiés, le cas est « à "
          "vérifier ».",
@@ -134,16 +134,17 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Dalle coulée en place et prédalle",
      "paragraphes": [
-         "Largeurs efficaces du Heft 240 : t_y = b + 2·h1 + h ≤ 0,8·l ; en tranchant b_v = t_y + 0,5·a ; en "
-         "flexion b_m = t_y tant que le coefficient k n'est pas transcrit (très conservatif sous charge "
-         "concentrée), b_m = t_y + k·x·(1 − x/l) ensuite ; sans armature transversale ≥ 20 % de la principale "
+         "Largeurs efficaces du Heft 240 : t_y = b + 2·h_1 + h ≤ 0,8·l ; en tranchant b_v = t_y + 0,5·a ; en "
+         # (une égalité entre deux symboles se tient d'un trait : espaces insécables — « b_m = » ne finit pas une ligne)
+         "flexion b_m\u00a0=\u00a0t_y tant que le coefficient k n'est pas transcrit (très conservatif sous charge "
+         "concentrée), b_m\u00a0=\u00a0t_y + k·x·(1 − x/l) ensuite ; sans armature transversale ≥ 20 % de la principale "
          "(EN 1992-1-1 §9.3.1.1), pas de largeur au-delà de t_y. Les charges voisines se superposent en "
          "créneaux et le maximum est pris sur la largeur.",
          "Résistances par mètre : les formules du béton armé aux contraintes admissibles, inversées, "
-         "M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d), fyd = fyk/γs, et V_adm = τadm,I·0,75·b·h, sur la classe de béton saisie ou sur "
-         "la classe arrondie vers le bas que fck(t) autorise ; flexion et tranchant par mètre en charges de "
-         "service, coefficients 1. Effets locaux à l'ELU avec γQ sur la charge : pression localisée "
-         "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min ; des semelles à "
+         "M_adm\u00a0=\u00a0min(α_b·μ·b·d² ; A_s·f_yd·0,9·d), f_yd = f_yk/γ_s, et V_adm\u00a0=\u00a0τ_adm,I·0,75·b·h, sur la classe de béton saisie ou sur "
+         "la classe arrondie vers le bas que f_ck(t) autorise ; flexion et tranchant par mètre en charges de "
+         "service, coefficients 1. Effets locaux à l'ELU avec γ_Q sur la charge : pression localisée "
+         "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u_1 à 2d avec v_Rd,c (6.47) et v_min ; des semelles à "
          "moins de 4d l'une de l'autre se jugent aussi ensemble, Σ P sur le contour de leur enveloppe (§6.4.2(1)), une file "
          "d'étais et une filière sur leur emprise.",
          "Prédalle : largeur efficace plafonnée à la prédalle quand les joints ne sont pas armés ou qu'une charge "
@@ -173,7 +174,7 @@ A_TRANSCRIRE = [
     "le coefficient k de la largeur efficace en flexion (Heft 240) ;",
     "les parts de la figure C.1 de l'EN 1168 pour chaque type de hourdis ;",
     "la résistance du joint longitudinal (EN 1168) ;",
-    "αcc et le coefficient de v_Rd,max de l'ANB belge ;",
+    "α_cc et le coefficient de v_Rd,max de l'ANB belge ;",
     "pour les hourdis, ce que le catalogue Ergon 2018 ne publie pas (V_Rd,c avec couche collaborante, M_cr, "
     "pression locale admissible) et les catalogues des autres fabricants.",
 ]
@@ -181,7 +182,7 @@ A_TRANSCRIRE = [
 REFERENCES = [
     "EN 1168 (annexe C, joints)", "Heft 240 du DAfStb (largeurs efficaces)", "EN 1993-1-8 §6.2.5 (bande plastique)",
     "EN 1992-1-1 §6.4, §6.7, §9.3.1.1", "EN 1991-1-6 §4.11", "EN 1991-1-1 §6.3.2.3",
-    "béton armé aux contraintes admissibles (αb, μ, τadm,I)",
+    "béton armé aux contraintes admissibles (α_b, μ, τ_adm,I)",
 ]
 
 

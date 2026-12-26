@@ -898,7 +898,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     res = res or MO.verifier(c)
     sec = res["section"]
     r1 = f"{C.esc(sec['designation'])} · {C.esc(res['materiau']['nuance'] or C.nb(c['fy']))} · {res['configuration']}"
-    r2 = f"R {C.nb(c['R'])} kN ({_etat_limite(res)}) · L {C.nb(c['L'])} · X {C.nb(c['X'])} ± {C.nb(c['dx'])}"
+    # (réunion de l'étape 5) R par l'écrivain des efforts : « R 35,00 kN », comme au résultat — le résumé écrivait « R 35 kN »
+    r2 = f"R {_effort(c['R'])} kN ({_etat_limite(res)}) · L {C.nb(c['L'])} · X {C.nb(c['X'])} ± {C.nb(c['dx'])}"
     r3 = f"Y {C.nb(c['Y'])} ± {C.nb(c['dy'])} · {c['n']} Ø{C.nb(c['d'])} · {SUPPORTS_COURTS[c['support']].lower()}"
     return (C.section(1, "Cornière", r1, _rubrique_corniere(c, sec, res), True, "co")
             + C.section(2, "Charge", r2, _rubrique_charge(c, res), True, "ch")

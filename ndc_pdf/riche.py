@@ -62,11 +62,34 @@ def _racines(s):
             i = m
 
 
+_RE_ARGUMENT = re.compile(r"(?<!\w)(max|min)\(|\(|\)|,\s+")
+
+
+def arguments(s):
+    """Dans un min() ou un max(), les arguments séparés par « ; » : la virgule décimale ne s'y confond plus — « η = max(0,0183, 0,5827,
+    0,6373) » (garde-corps), « max(69/3, 34/3 + 200/2/450/100) » (fondations de grue). La règle des notes A3 de l'acier
+    (``acier/note_a3/developpement._sep``) et de la note du bois, que les deux notes du kit des substitutions ne suivaient pas
+    (lot DH, étape 5) ; l'écran a la sienne (``api_web/commun.arguments``). Une virgule hors d'un min ou d'un max reste."""
+    pile = []
+
+    def un(m):
+        t = m.group(0)
+        if t[0] == ",":
+            return " ; " if pile and pile[-1] else t
+        if t == ")":
+            del pile[-1:]
+        else:
+            pile.append(m.group(1))
+        return t
+    return _RE_ARGUMENT.sub(un, s or "")
+
+
 def tex(s):
-    """La notation des substitutions (« W_el,y », « P₁ », « t_p² », « 10⁶ », « √(…) ») en mini-LaTeX."""
+    """La notation des substitutions (« W_el,y », « P₁ », « t_p² », « 10⁶ », « √(…) ») en mini-LaTeX ; les arguments d'un min ou
+    d'un max séparés par « ; » (``arguments``)."""
     if not s:
         return ""
-    s = _racines(s)
+    s = _racines(arguments(s))
     s = _RE_SUP.sub(lambda m: "^{" + m.group(1).translate(_SUP) + "}", s)
     s = _RE_SUB.sub(lambda m: "_{" + m.group(1).translate(_SUB) + "}", s)
     s = _RE_EXP.sub(r"^{\1}", s)
@@ -79,10 +102,20 @@ _RE_AUTO = re.compile(r"(?<![\w$])([^\W\d_]{1,3}_" + _RUN + r"(?:/[^\W\d_]{1,3}_
 
 def auto(s):
     """Compose, dans un texte ordinaire, les symboles indicés qu'il contient — un mot entier
-    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »)."""
-    if not s or "_" not in s or "$" in s:
+    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »).
+
+    Un texte qui porte DÉJÀ un segment composé (« … flèche ≤ (H + $d_h$)/100 ») garde ce segment et compose les autres
+    symboles autour (lot DH, étape 5, S3 point 5 : avant, un seul « $ » laissait tout le texte brut — la méthode du
+    garde-corps en fixation latérale imprimait « σ_adm = f_y/1,5 », « W_el », « A_v »)."""
+    if not s or "_" not in s:
         return s
-    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", s)
+    if "$" not in s:
+        return _composer(s)
+    return "".join("$" + t + "$" if comp else _composer(t) for comp, t in segments(s))
+
+
+def _composer(t):
+    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", t)
 
 
 # ------------------------------------------------------------------ texte riche

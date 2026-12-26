@@ -334,13 +334,14 @@ v_iv = verdicts(sec_iv)
 adm_iv = next(it for v in sec_iv["verifs"] for it in v["items"] if it[0] == "v" and it[1] == "Contrainte admissible")
 chk("F2 / PF-09 · note, τ = 1,48 en bande IV : AVANT « contrainte tangentielle admissible : 2,26 », ni la bande ni « inclinées » ; "
     "APRÈS « τadm,IV : 2,26 N/mm² — bande IV : barres inclinées et étriers (barres inclinées non dimensionnées par la méthode) »",
-    any("admissible τadm,IV : 2,26" in t and t.endswith("bande IV : " + P.BESOINS["barres_inclinees_et_etriers"]) for t in v_iv)
+    # (lot DH, étape 5, S3 point 5, le test SUIT : le symbole du verdict se compose — « τadm,IV » à plat → « $τ_{adm,IV}$ »)
+    any("admissible $τ_{adm,IV}$ : 2,26" in t and t.endswith("bande IV : " + P.BESOINS["barres_inclinees_et_etriers"]) for t in v_iv)
     and adm_iv[2] == r"\tau_{adm,IV}", (v_iv, adm_iv))
 chk("PF-13 / F13 · note : AVANT « ≤ pas maximal : 9,0 cm » (s_adm, sous la ligne « Pas maximal s_max = 30 ») ; APRÈS « ≤ pas "
     "admissible : 9,0 cm »", any("≤ pas admissible : 9,0" in t for t in v_iv) and not any("pas maximal" in t for t in v_iv), v_iv)
 txt_iv = texte_pdf(E_IV)
 chk("F2 / PF-13 · … et le PDF écrit bien « τadm,IV », « inclinées » et « pas admissible » (pdftotext)",
-    "τadm,IV" in txt_iv and "inclinées" in txt_iv and "pas admissible" in txt_iv and "pas maximal :" not in txt_iv)
+    "admissible τ adm,IV : 2,26" in txt_iv and "inclinées" in txt_iv and "pas admissible" in txt_iv and "pas maximal :" not in txt_iv)
 E0 = ecran((["b"], 30), (["h"], 60), (S0 + ["M_inf"], 150), (S0 + ["M_sup"], 80), (S0 + ["inf", 0, "n"], 4), (S0 + ["inf", 0, "d"], 20),
            (S0 + ["sup", 0, "n"], 3), (S0 + ["etriers", 0, "d"], 8))
 obs0 = NP.observations_de(planches(E0)[0])
@@ -371,15 +372,17 @@ E1 = ecran((["b"], 20), (["h"], 30), (S0 + ["M_inf"], 10), (S0 + ["V"], 10), (S0
 v1 = verdicts(planches(E1)[0])
 chk("F1 · note, 4Ø32 dans 20 × 30 (acier excessif) : AVANT « 3217 mm² < section d'armature requise : 145 mm² » (faux) ; APRÈS "
     "« 3217 mm² > section d'armature maximale : 2400 mm² (acier excessif) »",
-    any(t.replace(ND.NBSP, " ") == "Section d'armature inférieure : 3217 mm² > section d'armature maximale : 2400 mm² (acier excessif)"
-        for t in v1) and not any("3217 mm² < section" in t.replace(ND.NBSP, " ") for t in v1), v1)
+    # (étape 5, S3 point 10 — le harnais SUIT : les milliers à l'espace fine)
+    any(t.replace(ND.NBSP, " ") == "Section d'armature inférieure : 3\u202f217 mm² > section d'armature maximale : 2\u202f400 mm² (acier excessif)"
+        for t in v1) and not any("217 mm² < section" in t.replace(ND.NBSP, " ") for t in v1), v1)
 E1d = ecran((["h"], 40), (S0 + ["M_inf"], 40), (S0 + ["yG_inf"], 45))
 sec1d = planches(E1d)[0]
 v1d = verdicts(sec1d)
 f_as = next(it[2] for it in sec1d["verifs"][1]["items"] if it[0] == "f" and it[1] == "Acier requis")
 chk("F1 · note, y_G imposé 45 cm sur h = 40 (d = −5 cm) : AVANT « … · 0,9 · -50 = 133333 mm² » sans dire d ≤ 0 ; APRÈS "
-    "« d = -5,0 cm ≤ 0 » et la formule avec d = 0,1 cm (« · 0,9 · 1 »), qui se recalcule",
-    any("d = -5,0" in t and "≤ 0" in t for t in v1d) and r"0,9 \cdot 1}" in f_as and "-50" not in f_as, (v1d, f_as))
+    # (étape 5, S3 point 2 — le harnais SUIT : le signe moins de la note, « −5,0 », avant « -5,0 »)
+    "« d = −5,0 cm ≤ 0 » et la formule avec d = 0,1 cm (« · 0,9 · 1 »), qui se recalcule",
+    any("d = −5,0" in t and "≤ 0" in t for t in v1d) and r"0,9 \cdot 1}" in f_as and "-50" not in f_as, (v1d, f_as))
 
 v12 = verdicts(planches(E12)[0])
 chk("F12 · note, pas 15,079 cm : AVANT « 15,1 cm ≤ pas maximal : 15,0 cm » ; APRÈS « 15,079 cm ≤ pas admissible : 15,079 cm »",

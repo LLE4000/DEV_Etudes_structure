@@ -343,6 +343,22 @@ class Planche(Encre):
                 paquet.append(it)
         return vider(fr)
 
+    TITRE_ESPACE = 0.6             # pt entre les lettres du titre d'une figure
+
+    def _titre_figure(self, d, x, y, leg):
+        """Le titre d'une figure, ses lettres espacées ; un symbole à indice (« $m_{Rd}$ ») s'y compose comme dans le texte
+        (lot DH, étape 5, S3 point 5 : « mRd » s'y écrivait à plat au-dessus de « m_Rd » composé)."""
+        from ndc_pdf import riche as RI
+        from ndc_pdf.fonts import string_width
+        ms = self._ms_col(self.acc)
+        for compose, t in RI.segments(leg):
+            if compose:
+                RI.texte(d, x, y, f"${t}$", self.f_v, self.s_lab, self.acc, ms)
+                x += RI.largeur(f"${t}$", self.f_v, self.s_lab, ms) + self.TITRE_ESPACE
+            else:
+                d.t(x, y, t, self.f_v, self.s_lab, self.acc, track=self.TITRE_ESPACE)
+                x += string_width(t, self.f_v, self.s_lab) + self.TITRE_ESPACE * len(t)
+
     def _figure(self, d, fr, v, it, cols, suivante):
         """Une figure (« fig », svg, légende ou None[, hauteur maxi]) à la largeur de la colonne, centrée."""
         svg, leg = it[1], it[2]
@@ -351,7 +367,7 @@ class Planche(Encre):
         fr.down(4.0)
         if leg:
             fr.down(self.s_lab * 1.1)
-            d.t(fr.x, fr.y, leg, self.f_v, self.s_lab, self.acc, track=0.6)
+            self._titre_figure(d, fr.x, fr.y, leg)
             fr.down(self.s_lab * 0.5)
         fr.down(h)
         peindre_svg(d.c, svg, fr.x + (fr.w - w) / 2, fr.y, w, h, marge=MARGE_DESSIN, riche=True)
@@ -841,7 +857,7 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
                     f"chaque bande ({_n(ef['largeur'])} m" + (f" ; béton sous {_texte(SA.beton_txt(ef))}" if SA.beton_txt(ef) else "")
                     + f"), sans torsion ; V se lit à {_texte(SA.lecture_v(ef))}."
                     + (" Les moments sont ceux du calcul × le rapport SCIA ÷ calcul de leur face." if rapport else "")
-                    + (f" Treillis non vérifié ({fer['hors_domaine']}) : pas de trait m_Rd." if fer.get("hors_domaine") else "")), ("fig", leg, None)]
+                    + (f" Treillis non vérifié ({fer['hors_domaine']}) : pas de trait $m_{{Rd}}$." if fer.get("hors_domaine") else "")), ("fig", leg, None)]
     for i, b in enumerate(ef["bandes"]):
         s_, ax = ("x" if b["nom"].startswith("BX") else "y"), AR.axe_bande(b)
         svg_m = _figure_en_pt(DE.moments(b, mrd_b.get(f"inf_{ax}"), mrd_b.get(f"sup_{ax}"), ech.get(f"inf_{s_}", 1.0), ech.get(f"sup_{ax}", 1.0), largeur, 150.0),
@@ -861,19 +877,19 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
                                        ("V à d", b["V_d"], b["V_d"] / b["b_V_d"] if b["V_d"] is not None else None, "kN", "cas_V_d")):
             lignes.append([("lab", b["nom"], nom == "M+"), ("lab", nom), ("num", f"{_n(v, 1)} {unite}" if v is not None else "ne se lit pas"),
                            ("num", f"{_n(vm, 1)} {unite}/m" if vm is not None else "—"), ("lab", _cas_k(b[cas]))])
-    verifs.append({"titre": "Tableau des bandes (T14 : le cas et le k de chaque valeur)", "items": [
+    verifs.append({"titre": "Tableau des bandes (le cas et le k de chaque valeur)", "items": [
         ("pr", "Valeurs calculées, hors des plots coulés en place (au nu du plot)."), ("tab", cols, lignes)], "verdicts": []})
     items = []
     for face in ("inf", "sup"):
         champ = _champ_moments(calc, ef, fer, face)
         svg = lisible(lambda f, ch=champ: DS.plan(el, m, ch, interactif=False, carte="vecteur", ident=f"note_m_{face}", texte=f), largeur, 330.0,
                       f"Efforts : carte des moments {FACES[face]}")
-        titre = ("EN BAS : LE PLUS GRAND DE mx ET my" if face == "inf" else "EN HAUT : LE PLUS NÉGATIF DE mx ET my") + \
-            (f" · LIGNE NOIRE : mRd = {_n(champ['limite'], 1)} kN·m/m" if champ["limite"] is not None else "")
+        titre = ("EN BAS : LE PLUS GRAND DE $m_x$ ET $m_y$" if face == "inf" else "EN HAUT : LE PLUS NÉGATIF DE $m_x$ ET $m_y$") + \
+            (f" · LIGNE NOIRE : $m_{{Rd}}$ = {_n(champ['limite'], 1)} kN·m/m" if champ["limite"] is not None else "")
         items.append(("fig", svg, titre, 330.0))
     ex, ce = ef["extremes"], ef["cas_extremes"]
     ept = AR.echelle_carte(ef, fer.get("echelle"))
-    items.append(("pr", " · ".join(f"m{c[-1]} {'max' if c.startswith('inf') else 'min'} = {_n(ex[c] * ept[c], 1)} kN·m/m ({_cas_k(ce.get(c))})" for c in
+    items.append(("pr", " · ".join(f"$m_{c[-1]}${C.NBSP}{'max' if c.startswith('inf') else 'min'} = {_n(ex[c] * ept[c], 1)} kN·m/m ({_cas_k(ce.get(c))})" for c in
                                    ("inf_x", "inf_y", "sup_x", "sup_y")) + "."
                   + (f" Lus {_texte(SA.moments_moyens(ef))}." if SA.moments_moyens(ef) else "")
                   + (" (Valeurs calculées × le rapport SCIA, comme les cartes.)" if rapport else "")))
@@ -907,7 +923,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
                ("lab", f"x {_n(r['x0'])} à {_n(r['x1'])} · y {_n(r['y0'])} à {_n(r['y1'])}" + (f" ({r['bande']})" if r["bande"] else " (local)"))]
               for r in fer["renforts"]]
     items = [("pr", f"Renforts des bandes (sur toute la largeur de la bande) et renforts locaux des zones rouges ; ancrage {C.nb(el['armatures']['ancrage'])} Ø de "
-                    "chaque côté ; n = ⌈(As(m dim) − As du treillis) × largeur ÷ aire d'une barre⌉, As() du moteur Dalles.")]
+                    "chaque côté ; n = ⌈($A_s$($m_{dim}$) − $A_s$ du treillis) × largeur ÷ aire d'une barre⌉, $A_s$ par le calcul des dalles.")]
     items.append(("tab", cols, lignes) if lignes else ("pr", "Aucun renfort : les treillis suffisent partout."))
     verifs.append({"titre": "Renforts", "items": items, "verdicts": []})
     res = fer["res"]
@@ -915,37 +931,40 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
     for cle in ("inf_x", "inf_y", "sup_x", "sup_y"):
         f_, s_ = cle.split("_")
         items.append(_v(f"Treillis {FACES[f_]} {s_} {SA.un_treillis(el['armatures'][f_][s_]).replace(C.NBSP, ' ')}",
-                        f"{_n(res['mRd'][cle], 1)}", "kN·m/m", "m_Rd"))
-        items.append(("pr", f"d = {_n(res['d'][cle], 1)} cm · As = {_n(res['As'][cle], 0)} mm²/m (moteur Dalles)."))
+                        f"{_n(res['mRd'][cle], 1)}", "kN·m/m", "m_{Rd}"))
+        items.append(("pr", f"d = {_n(res['d'][cle], 1)} cm · $A_s$ = {_n(res['As'][cle], 0)} mm²/m (calcul des dalles)."))
 
     def ver(texte, etat):
+        # (lot DH, étape 5, S3 point 5) un verdict compose ses symboles, comme les lignes au-dessus de lui (« m_Rd », « d_min »,
+        # « A_s,néc », « τ_adm,I ») : ``texte`` est un fragment de l'écran, ses indices en <sub>
         items.append(("k", len(verdicts)))
-        verdicts.append({"texte": texte, "etat": etat})
+        verdicts.append({"texte": _riche(texte), "etat": etat, "riche": True})
     for s_, _ in SA.SENS:
         g = SA.groupe_bandes(fer, ef, s_)
         if g is None:
             continue
         mrd_i, mrd_s = fer["mRd_bandes"][f"inf_{s_}"], fer["mRd_bandes"][f"sup_{s_}"]
-        ver(f"Flexion {g['nom']} : bas {_texte(SA.ligne_flexion(g['m_inf'], mrd_i, g['renforts_inf']))} ; haut "
-            f"{_texte(SA.ligne_flexion(g['m_sup'], mrd_s, g['renforts_sup']))}", "ok")
+        ver(f"Flexion {g['nom']} : bas {SA.ligne_flexion(g['m_inf'], mrd_i, g['renforts_inf'])} ; haut "
+            f"{SA.ligne_flexion(g['m_sup'], mrd_s, g['renforts_sup'])}", "ok")
         if g["hauteur"] is not None:
-            ver(f"Hauteur de béton {g['nom']} : {_texte(SA.ligne_hauteur(g['hauteur']))} ({C.pct(g['hauteur']['taux'])} %)",
+            ver(f"Hauteur de béton {g['nom']} : {SA.ligne_hauteur(g['hauteur'])} ({C.pct(g['hauteur']['taux'])} %)",
                 "ok" if g["hauteur"]["etat"] == "ok" else "ko")
         txt, taux, niv, mot = SA.ligne_tranchant(g["tranchant"], ef["largeur"])
-        ver(f"Effort tranchant {g['nom']} : {_texte(txt)}" + (f" ({C.pct(taux)} %)" if taux is not None else " — non vérifié"),
+        ver(f"Effort tranchant {g['nom']} : {txt}" + (f" ({C.pct(taux)} %)" if taux is not None else " — non vérifié"),
             "att" if taux is None else ("ok" if g["tranchant"]["etat"] == "ok" else "ko"))
     if not any(r["type"] == "bande" for r in fer["renforts"]):
         h = fer["hauteur"]
-        ver(f"Hauteur de béton : {_texte(SA.ligne_hauteur(h))} ({C.pct(h['taux'])} %)", "ok" if h["etat"] == "ok" else "ko")
+        ver(f"Hauteur de béton : {SA.ligne_hauteur(h)} ({C.pct(h['taux'])} %)", "ok" if h["etat"] == "ok" else "ko")
     for t, n in fer["alertes"]:
-        ver(t, "ko" if n == "r" else "att")
-    ver("Poinçonnement : non vérifié (le moteur Dalles ne le vérifie pas).", "att")
+        ver(C.esc(t), "ko" if n == "r" else "att")
+    ver("Poinçonnement : non vérifié (le calcul des dalles ne le vérifie pas).", "att")
     items.append(("pr", fer["u"] + "."))
     if fer.get("plot"):
         items.append(("pr", fer["plot"] + "."))           # (§ 7.5 : un plot coulé en place)
     items.append(("pr", SR.non_verifies(el, calc, fer["non_verifies"])))
     items.append(("t", "Principe d'armatures, pas un plan d'exécution."))
-    verifs.append({"titre": "Contrôles du moteur Dalles", "items": items, "verdicts": verdicts})
+    # (lot DH, étape 5 : « le calcul des dalles », le mot de l'écran — « moteur Dalles » est un nom du code)
+    verifs.append({"titre": "Contrôles par le calcul des dalles", "items": items, "verdicts": verdicts})
     sec["verifs"] = verifs
     return sec
 
@@ -982,7 +1001,8 @@ def page_scia(el: Dict, calc: Dict, sc: Optional[Dict], F: Dict, style: Planche,
         for li in sc["lignes"]:
             if li["cle"] not in sc["a_taper"]:
                 continue
-            lib = li["libelle"] + (" (x = y)" if sc["sym"] and li["cle"] in SCM.JUMELLES.values() else "")
+            # (étape 5, S3 point 5 : « m_x » du moteur composé, comme l'écran l'écrit — m<sub>x</sub>)
+            lib = _riche(C.esc(li["libelle"])) + (" (x = y)" if sc["sym"] and li["cle"] in SCM.JUMELLES.values() else "")
             mod = f"{_n(li['module'], 1)} {li['unite']}" if li["module"] is not None else "—"
             if li["scia"] is None:
                 lignes.append([("lab", lib), ("num", mod), ("num", "SCIA non saisi"), ("num", "—"), ("num", "—"), ("num", "r = 1")])
@@ -1001,7 +1021,7 @@ def page_scia(el: Dict, calc: Dict, sc: Optional[Dict], F: Dict, style: Planche,
                 lignes.append([("lab", f"σ max, k = {C.nb(x['k'])} MN/m³"), ("num", mod), ("num", _sol(el, x["scia"])), ("num", _n(x["r"], 2) if x["r"] else "—"),
                                ("num", f"{_n((x['r'] - 1) * 100, 1)} %" if x["r"] else "—"), ("eta", "à vérifier" if x["alerte"] else "concorde", not x["alerte"])])
         items = [("pr", "r = SCIA ÷ calcul. SCIA donne le niveau, le calcul la forme : les moments calculés sont multipliés par r de leur face et le "
-                        "principe d'armatures est refait ; V SCIA va directement au moteur Dalles ; σ max : comparaison seule. Un champ vide reste vide "
+                        "principe d'armatures est refait ; V SCIA va directement au calcul des dalles ; σ max : comparaison seule. Un champ vide reste vide "
                         "(r = 1 : la valeur calculée est gardée).")]
         if sc.get("perime"):
             items.append(("tab", cols, lignes))

@@ -10,7 +10,8 @@ from acier.assemblages import frottement as FR
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
              "files voisines de l'âme ; tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
-             "semelle (traction +) ; Mw, Mg : moments de l'âme et du groupe ; e : axe du joint → centre du groupe.")
+             "semelle (traction +) ; Mw, Mg : moments de l'âme et du groupe ; e : axe du joint → centre du groupe ; ntrous : trous sur "
+             "le plan de traction (0,5 : un demi-trou).")
 
 # (les titres des formules portent la NATURE d'une vérification qui n'est pas l'Eurocode seul — « [COMP] », « [INT] » :
 # la légende les explique sur la page qui les imprime)

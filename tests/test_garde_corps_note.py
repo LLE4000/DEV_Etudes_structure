@@ -21,7 +21,7 @@ formules par groupe, peu de prose). Chaque garantie rougit si on la retire :
      (soudure, ancrages — efforts, résistances et taux, platine en flexion) ; le résultat de
      chaque formule est CALÉ À DROITE de la colonne ; le RÉCAPITULATIF ; la CONCLUSION avec le
      cas gouvernant et la masse ; identification ; l'ancienne prose a disparu.
-  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3600 »)
+  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3 600 »)
      et plan (« L₁ ») en page 1 ; platine en plan, coupe sur la fixation et coupe A-A en page 2 ;
      AUCUN texte de dessin sous 6 pt, aucun qui en touche un autre ou sorte de sa vue (lot DH,
      étape 5) ; le cartouche porte l'échelle et les limites composées.
@@ -202,14 +202,17 @@ bloc_m = s1[i_m:i_l]
 chk("… ses groupes dans l'ordre CHARGES → SOLLICITATIONS → CONTRAINTES → FLÈCHE → TAUX",
     all(k in bloc_m for k in ("CHARGES", "SOLLICITATIONS", "CONTRAINTES", "FLÈCHE", "TAUX"))
     and bloc_m.index("CHARGES") < bloc_m.index("SOLLICITATIONS") < bloc_m.index("CONTRAINTES") < bloc_m.index("FLÈCHE") < bloc_m.index("TAUX"))
-chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ, ηeq, ηf) = 63,7 %",
-    "P1 = qh·strib = 0,5 × 900/103 = 0,45 kN" in p1 and "M1 = P1·H = 0,45 × 1100/103 = 0,495 kN·m" in p1 and "σ = M1/Wel,y = 0,495 × 106/5425 = 91,2 N/mm²" in p1
-    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 11003/ 3 × 210000 × 135622 = 7,01 mm" in p1 and "η = max ητ, ηeq, ηf = max 0,0183, 0,5827, 0,6373 = 63,7 %" in p1)
+chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ ; ηeq ; ηf) = 63,7 %",
+    # (lot DH, étape 5, S3 points 7 et 10 — le harnais SUIT : les milliers des formules à l'espace fine, « 1100/10³ », « 5425 »,
+    # « 210000 » ; un résultat garde trois chiffres utiles, « Mh = 0,051 kN·m », le nombre que la ligne suivante reprend ; les
+    # arguments d'un max se séparent par « ; », la virgule est décimale : avant, « max 0,0183, 0,5827, 0,6373 »)
+    "P1 = qh·strib = 0,5 × 900/103 = 0,45 kN" in p1 and "M1 = P1·H = 0,45 × 1 100/103 = 0,495 kN·m" in p1 and "σ = M1/Wel,y = 0,495 × 106/5 425 = 91,2 N/mm²" in p1
+    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 1 1003/ 3 × 210 000 × 135 622 = 7,01 mm" in p1 and "η = max ητ ; ηeq ; ηf = max 0,0183 ; 0,5827 ; 0,6373 = 63,7 %" in p1)
 chk("… chaque taux SOUS sa contrainte : σ, τ, ητ = τ/τadm = 1,66/90,5, σeq = √(σ² + 3τ²) = 91,3, ηeq = σeq/σadm = 91,3/156,7 = 58,3 % (pas de ησ : σeq ≥ σ, même limite), "
     "puis f, fadm, ηf, puis η",
     bloc_m.index("σ=M1/Wel,y") < bloc_m.index("τ=V/Av") < bloc_m.index("ητ=τ/τadm=1,66/90,5=1,8%") < bloc_m.index("σeq=σ2+3·τ2=91,22+3×1,662=91,3N/mm²")
     < bloc_m.index("ηeq=σeq/σadm=91,3/156,7=58,3%") < bloc_m.index("f=P1·H3") < bloc_m.index("fadm=H/x=1100/100=11mm") < bloc_m.index("ηf=f/fadm=7,01/11=63,7%")
-    < bloc_m.index("η=maxητ,ηeq,ηf") and "ησ=" not in bloc_m and "/160" not in s1)
+    < bloc_m.index("η=maxητ;ηeq;ηf") and "ησ=" not in bloc_m and "/160" not in s1)
 w1 = mots(PDF["défaut"], 0)
 y_p1 = next((w[1] for w in w1 if w[4] == "P1"), None)
 x_res = max((w[2] for w in w1 if y_p1 is not None and abs(w[1] - y_p1) < 2.5 and w[4] == "kN"), default=0.0)
@@ -218,7 +221,7 @@ x_eta = max((w[2] for w in w1 if y_eta is not None and abs(w[1] - y_eta) < 2.5 a
 chk("… la valeur « = 0,45 kN » suit le calcul sur la ligne (x < 480 pt) ; seul le taux « = 58,3 % » est calé à droite de la colonne 2 (x ≥ 555 pt)",
     y_p1 is not None and 0 < x_res < 480.0 and y_eta is not None and x_eta >= 555.0, f"x1 valeur = {x_res:.0f}, x1 taux = {x_eta:.0f}")
 chk("2 · MAIN COURANTE — RHS 50×30×3, η 8 %, L = 900 mm sur deux appuis, Mh = qh·L²/8, σ = Mh/Wel,z, f = 5·qh·L⁴/(384·E·Iz)",
-    "η8%2·MAINCOURANTE—RHS50×30×3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,051 kN·m" in p1
+    "η8%2·MAINCOURANTE—RHS50×30×3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,0506 kN·m" in p1
     and "σ = Mh/Wel,z" in p1 and "L4/ 384·E·Iz" in p1)
 chk("3 · BARREAUX — Plat 30×8, η 78 % (déversement, GC-13 : 99/(0,811 × 156,7) ; 63 % avant, σ_eq seule), L = 950 mm, eb = 110 mm, M = Qr·L/4, Mcr, λLT, f = Qr·L³/(48·E·I)",
     "η78%3·BARREAUX—Plat30×8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
@@ -257,8 +260,9 @@ print("\n=== 5. Dessins peints ===")
 # (lot DH, étape 5, E2 — le harnais suit, réponse du propriétaire du 19/12/2026 : « textes lisibles à l'impression, placés sans
 # chevauchement ») l'élévation prend toute la largeur de sa colonne, le plan dessous ; la coupe A-A est en page 2 ; les symboles des
 # dessins ont leur indice (avant : « e_x = 100 », « h_p 50 », imprimés à 3 pt)
-chk("page 1 : élévation (M1, L = 3600, H = 1100) et vue en plan (L₁) ; la coupe A-A est annoncée en page 2",
-    all(k in p1 for k in ("Élévation", "M1", "L = 3600", "H = 1100", "Vue en plan")) and "L₁" in p1 and "Coupe A-A" not in p1 and "(coupeA-Aetdétailsp.2)" in s1)
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les cotes aussi écrivent leurs milliers, « L = 3 600 », avant « L = 3600 »)
+chk("page 1 : élévation (M1, L = 3 600, H = 1 100) et vue en plan (L₁) ; la coupe A-A est annoncée en page 2",
+    all(k in p1 for k in ("Élévation", "M1", "L = 3 600", "H = 1 100", "Vue en plan")) and "L₁" in p1 and "Coupe A-A" not in p1 and "(coupeA-Aetdétailsp.2)" in s1)
 chk("page 2 : platine en plan (ex = 100, lp = 150, bp = 150), coupe sur la fixation (a 4, tp 10, hp = 50), coupe A-A (main courante, montant, lisse basse)",
     all(k in p2 for k in ("ex = 100", "lp = 150", "bp = 150", "a 4", "tp 10", "hp = 50", "RHS 50×30×3 · main courante", "RHS 50×30×3 · montant", "· lisse basse"))
     and "COUPEA-A" in s2)

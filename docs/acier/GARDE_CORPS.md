@@ -630,7 +630,7 @@ ci-dessous).
    n'est pas retouchée et que les longueurs n'ont pas changé : L/100, 1 mm, L/100 ; 300, 3,6 mm, 300.
 2. **Une saisie se relit telle que saisie** (K4.4/K5.3b, D1–D4 a) : « 10,5 », « 30,5° », « 110,125 », « 4,125 » partout —
    écran, dessins, note ; une LIMITE saisie dans une ligne de vérification (N_Rd, V_Rd en Eurocode, f_adm en mm) aussi ;
-   les substitutions des formules sans milliers (« 1100/100 »), la prose et les tableaux avec (« 1 100 mm »). Les efforts
+   les milliers à l'espace fine partout — les formules aussi depuis l'étape 5 (« 1 100/100 »). Les efforts
    CALCULÉS par l'écrivain de la vue des soudures (``acier/soudures/affichage.effort``, reliquat 30) : « V = 0,675 kN »
    partout sur la page. Les longueurs en m tirées d'une saisie en mm par la règle des mètres (reliquat 18) :
    « 3,62 m en 4 travées de 0,905 m ».
@@ -687,6 +687,18 @@ ci-dessous).
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides. Corrigé le 24/12/2026 (§ 13
     déplaçait ces lignes, et une note de plus tombait dans ce cas) : un cinquième de ligne sous |f| (`note.formules`), plus aucun
     indice caché ; les 93 entrées sortent du registre par leur outil, sur le corpus complet.
+
+12. **Lot DH, étape 5 (décision du bureau du 23/12/2026) : les petites valeurs calculées.** Les efforts (ligne « Gouverne »,
+    vues, tableau des montants) gardent trois chiffres utiles par l'écrivain des soudures (`affichage.effort`) : « M = 0,0675
+    kN·m », plus « 0,07 » ; « V = 0,514 kN » partout, plus « 0,51 » à côté de « 0,514 ». Un résultat de formule garde trois
+    chiffres utiles au moins (`acier.substitution.imprime`) : « f = 0,00686 mm », plus « 0,007 » ; « M_h = 0,0506 kN·m », la
+    valeur que la ligne suivante reprend, plus « 0,051 » ; « τ∥ = 0,703 N/mm² », plus « 0,7 ». Le terme qui le reprend dans la
+    ligne du taux suit (`formules._arr`). Une largeur d'influence CALCULÉE (7 200 mm en sept travées : 7200/7) s'écrit
+    « 1 029 » dans les formules, plus « 1028,571 », les trois décimales d'une saisie (`formules._s`). Les formules écrivent leurs
+    milliers à l'espace fine, comme les phrases et les tableaux. Aucun
+    calcul ne change. La note composait mal un message qui portait déjà un symbole composé (« σ_adm = f_y/1,5 » brut en
+    fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`). Les arguments d'un max s'y séparent par « ; » : « η = max(0,0183 ;
+    0,5827 ; 0,6373) », plus « max(0,0183, 0,5827, 0,6373) » où la virgule est aussi décimale (`riche.arguments`).
 
 ## 12 · Second audit du 23/12/2026 — charges, main courante, pièce d'angle, saisies, conclusion
 
@@ -930,6 +942,7 @@ dessins, et l'écriture de leurs symboles.
 - **Justifié par son nom** (`tests/test_saisies_relues.py`) : dans la note, le « 100 % » d'une case η du tableau des profilés est un
   TAUX — η = w·x/(H + d_h), proportionnel à la limite x saisie —, pas la saisie relue ; elle s'écrit « /100,125 ».
 
-Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`) — à l'écran ; la note
-garde ses substitutions sans milliers (« 1100/100 », § 11, point 2). La règle, ses écrivains et sa garde sont communs à tout le site :
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`), à l'écran comme dans la note
+depuis la réunion de l'étape 5 (« 1 100/100,125 », § 11, point 12). Un résultat REPRIS s'écrit dans la ligne qui le reprend comme sur la
+sienne (« Z = 10,296 kN » puis « F_t = Z/n = 10,296/2 », plus « 10,3/2 » : `formules._reprises`, trouvé par la garde à la réunion). La règle, ses écrivains et sa garde sont communs à tout le site :
 `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

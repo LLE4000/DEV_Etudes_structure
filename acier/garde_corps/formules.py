@@ -17,8 +17,12 @@ la forme numérique.
 from typing import Dict, List, Optional
 
 from acier import ecriture as EC
-from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
-from acier.soudures import formules as FOS
+from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
+from acier.soudures import affichage as AF, formules as FOS
+# (lot DH, étape 5, S3 point 7) un RÉSULTAT s'imprime par ``imprime`` — la note l'appelle ``FO.fmt(res, nd)`` —, jamais par le
+# ``fmt`` nu du kit : la flèche d'une console de 100 mm s'écrivait « 0,007 mm » pour 0,00686
+from acier.substitution import imprime as fmt
+from acier.substitution import decimales as _quatre_chiffres
 
 from . import charges as CH
 from . import fixation as FX
@@ -36,11 +40,28 @@ CHARGES, SOLLICITATIONS, CONTRAINTES, FLECHE, TAUX = "Charges", "Sollicitations"
 DEVERSEMENT = "Déversement (fourches, courbe d)"
 
 
+def _reprises(subs: List[Sub]) -> None:
+    """UN RÉSULTAT REPRIS s'écrit dans la ligne qui le reprend comme sur la sienne (réunion de l'étape 5 ; règle 3 de la garde des écritures,
+    décision D4 a) : « Z = 10,296 kN » puis « F_t = Z/n = 10,296/2 » — le terme, à quatre chiffres significatifs, se lisait « 10,3/2 ». Lu
+    sur les formules elles-mêmes — même symbole, même valeur qu'un résultat écrit plus haut dans le bloc —, jamais une liste tenue à la
+    main ; le terme prend les décimales de sa ligne (``imprime``), jamais moins que les quatre chiffres du kit : une petite valeur
+    (« M_h = 0,0506 kN·m ») et une saisie (qui porte déjà ses décimales, ``_s``) ne changent pas."""
+    ecrits: Dict = {}                                    # symbole → (valeur, décimales de sa ligne)
+    for x in subs:
+        for cle, terme in x.vals.items():
+            vu = ecrits.get(terme[0])
+            if len(terme) == 2 and vu is not None and vu[0] == terme[1]:
+                x.vals[cle] = (terme[0], terme[1], max(_quatre_chiffres(terme[1]), EC.decimales_utiles(terme[1], vu[1])))
+        if x.nd is not None and x.nd >= 0 and x.res is not None:
+            ecrits[x.nom] = (x.res, x.nd)
+
+
 def _bloc(cas: str, cas_taux: Dict, groupes: List) -> Dict:
     """Le bloc d'un élément : cas gouvernant, autres cas et leur taux, les formules par GROUPE
     dans l'ordre de lecture (les groupes vides disparaissent) et à plat."""
     groupes = [(lib, [x for x in subs if x is not None]) for lib, subs in groupes]
     groupes = [(lib, subs) for lib, subs in groupes if subs]
+    _reprises([x for _, subs in groupes for x in subs])
     autres_l = [(CH.CAS_LIBELLES.get(k, k), t) for k, t in (cas_taux or {}).items() if k != cas]
     autres = [f"{lib} : η = {t * 100:.0f} %" for lib, t in autres_l]
     return {"cas": CH.CAS_LIBELLES.get(cas, cas), "autres": " ; ".join(autres), "cas_taux": autres_l, "groupes": groupes,
@@ -61,8 +82,10 @@ def _vide() -> Dict:
 # en Eurocode ; la flèche admissible en mm). Une valeur CALCULÉE garde la règle des formules (quatre chiffres significatifs).
 def _s(sym: str, x: float, nd: int = 0) -> tuple:
     """Le terme d'une SAISIE (ou de ce qui s'en déduit exactement) : (symbole, valeur, ses décimales — ``nd`` au moins,
-    trois au plus ; l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales``)."""
-    return (sym, x, EC.decimales(x, nd))
+    trois au plus ; l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales``). Une valeur qui ne tombe pas sur le
+    millième n'est plus une saisie mais un calcul (s_trib = 7200/7 : « 1 029 », jamais « 1 028,571 » — étape 5, S3 point 7
+    bis) : la règle des formules, quatre chiffres significatifs."""
+    return (sym, x, EC.decimales(x, nd)) if AF.est_saisie(x) else (sym, x)
 
 
 def _rd(sym: str, p: Dict, cle: str) -> tuple:
@@ -74,7 +97,8 @@ def _rd(sym: str, p: Dict, cle: str) -> tuple:
 
 def _arr(v: float, nd: int) -> float:
     """La valeur telle qu'elle est IMPRIMÉE à ``nd`` décimales (pour qu'un taux reprenne le nombre
-    de la ligne précédente), sauf si l'arrondi la dénature (valeur minuscule)."""
+    de la ligne précédente : ``acier.substitution.imprime``, une petite valeur y garde trois chiffres utiles), sauf si
+    l'arrondi la dénature (valeur minuscule)."""
     r = nombre(fmt(v, nd))
     return r if r != 0 and abs(r - v) <= 0.01 * abs(v) else v
 

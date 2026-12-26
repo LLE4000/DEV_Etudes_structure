@@ -9,7 +9,7 @@ Quatre garanties, chacune rougit si on la retire :
   2. MOTEUR : generer_rapport_pdf sur 2 poutres × 2 sections produit
      1 garde portrait + 4 planches paysage, sans débordement, et la
      planche du cas de référence porte les six valeurs verrouillées
-     (hu,min 67,2 · hmin 73,2 · 1961 · 1373 · τ 3,83 · τadm 2,26).
+     (hu,min 67,2 · hmin 73,2 · 1 961 · 1 373 · τ 3,83 · τadm 2,26).
   3. MULTI-LITS : la coupe reçoit tous les lits avec leurs positions
      réelles, et un libellé par lit.
   4. DALLE : export_pdf_dalle importe toujours ses primitives et génère.
@@ -160,7 +160,8 @@ chk("sommaire : 4 entrées et numéros de page",
 chk("PROJET / PARTIE vides restent vides",
     "P R O J E T\nP A R T I E\n" in t1 and "D A T E\n25/08/2026" in t1, repr(t1[:120]))
 t2 = doc[1].get_text()
-for att in ("67,2", "73,2", "1961", "1373", "3,83", "2,26"):
+# (lot DH, étape 5, S3 point 10 — décision du bureau du 23/12/2026, le test SUIT : les milliers à l'espace fine, « 1961 » → « 1 961 »)
+for att in ("67,2", "73,2", "1\u202f961", "1\u202f373", "3,83", "2,26"):
     chk(f"valeur de référence {att} sur la planche A", att in t2)
 chk("radical présent dans la formule (texte √ extrait)", "√" in t2 or "67,2" in t2)
 chk("« d₁ » remplace « CDG armatures » dans la note", "CDG" not in t2)

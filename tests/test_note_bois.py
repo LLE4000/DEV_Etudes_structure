@@ -237,9 +237,11 @@ def ecarts_parite(e, octets):
                 if f["cle"] in NON_IMPRIMEES or (f["cle"] == "q" and r["charges"]["mode"] != "surfacique") \
                         or (f["cle"] == "w_net_fin" and r["fleches"]["w_c"] == 0):
                     continue
-                # (lot DH, étape 4, P11 — reliquat 12, D4 a) un résultat que le moteur NOMME repris s'écrit à la précision de
-                # la substitution (« w_g = 2,85 + 0,138 = 2,988 mm »)
-                x = ((NT._val(f["resultat"]) if f.get("repris") else NT._fmt(f["resultat"], f["unite"])) if f["gabarit"] is not None
+                # (lot DH, étape 4, P11 — reliquat 12, D4 a ; étape 5, S3 point 8) un résultat que le moteur NOMME repris par une
+                # formule s'écrit à la précision de la substitution (« w_g = 2,85 + 0,138 = 2,988 mm ») ; repris par le seul taux,
+                # que la note n'écrit pas : à celle de son verdict
+                x = ((NT._val(f["resultat"]) if f.get("repris") == MO.REPRIS_FORMULE else NT._fmt(f["resultat"], f["unite"]))
+                     if f["gabarit"] is not None
                      else NT._qte(f["resultat"], f["unite"]))
                 if not O.present(x, pl):
                     out.append(f"« {nom} » : formule {cle}/{f['cle']} — résultat « {x} » absent")
@@ -522,6 +524,39 @@ finally:
 ec = ecarts_parite(e_a, mut)
 chk("mutation « la prose générale des hypothèses imprimée » : la parité rougit — les phrases interdites, et le budget du bloc",
     ec and any("prose générale" in x for x in ec) and any("trop longues" in x for x in ec) and all("hypothèses" in x for x in ec), ec[:4])
+
+# ---------------------------------------------------------------- 5 bis. une valeur reprise, une seule écriture (étape 5, S3 point 8)
+def reprises_mal_ecrites(r):
+    """Les valeurs que la planche écrit autrement sur leur ligne que dans une ligne qui les reprend — une formule imprimée, ou le
+    verdict qui suit — : [(symbole, sur sa ligne, dans la suivante)], relu sur les éléments de la note (``NT._item``)."""
+    par_bloc = {b["cle"]: b for b in r["calcul"]}
+    formules = [f for cle in blocs_imprimes(r) for f in par_bloc[cle]["formules"] if f["cle"] not in NON_IMPRIMEES and f["gabarit"] is not None]
+    ecrits = {(f["symbole"], f["resultat"]): NT._item(f)[3].split(r" \u{")[0] for f in formules}
+    out = []
+    for f in formules:
+        for t in f["termes"]:
+            vu = ecrits.get((t["symbole"], t["valeur"]))
+            if vu is not None and vu != NT._val(t["valeur"]):
+                out.append((t["symbole"], vu, NT._val(t["valeur"])))
+    for v in r["verifications"]:
+        for (sym, x), vu in ecrits.items():
+            if x == v["valeur"] and sym == MO.ENONCES[v["cle"]][2] and vu != NT._fmt(x, v["unite"]):
+                out.append((sym, vu, NT._fmt(x, v["unite"])))
+    return out
+
+
+RESULTATS = [(n_, r_) for n_, e_ in ETATS.items() for r_ in [MO.verifier(p_) for p_ in e_["poutres"]] if r_["statut"] != "refus" and r_["calcul"]]
+mal = {n_: reprises_mal_ecrites(r_) for n_, r_ in RESULTATS}
+chk(f"S3 point 8 : dans {len(RESULTATS)} poutres, une valeur reprise s'écrit de la même façon sur sa ligne et dans la ligne qui la reprend "
+    "(une formule, ou le verdict) — « g_pp = 0,2596 kN/m » puis « g = 3 + 0,2596 », plus « 0,260 » puis « 0,2596 »",
+    len(RESULTATS) >= 5 and not any(mal.values()), {k_: v_[:3] for k_, v_ in mal.items() if v_})
+vrai_nommer = MO._nommer_repris
+MO._nommer_repris = lambda blocs: blocs
+try:
+    mal_mute = [x for e_ in ETATS.values() for p_ in e_["poutres"] for x in reprises_mal_ecrites(MO.verifier(p_)) if MO.verifier(p_)["calcul"]]
+finally:
+    MO._nommer_repris = vrai_nommer
+chk(f"mutation « le moteur ne nomme plus aucune valeur reprise » : le contrôle rougit ({mal_mute[:2]})", len(mal_mute) >= 5, len(mal_mute))
 
 # ---------------------------------------------------------------- 6. comme dans le navigateur
 e_nav = [e_a, e2, TROIS, ETATS["G seule (Q = 0 : une seule combinaison)"]]

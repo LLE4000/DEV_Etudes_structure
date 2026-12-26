@@ -369,11 +369,12 @@ def symb_math(s: str) -> str:
     return _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(str(s), quote=False))
 
 
-def phrase(s: str, autres=()) -> str:
+def phrase(s: str, autres=(), noms=()) -> str:
     """Une PHRASE du moteur (une hypothèse, un avertissement, un sous-titre) posée dans la page : échappée, chaque symbole avec son
     indice, qu'il y soit écrit « V_ELS » ou « VEd » (``indices`` puis ``symb_math``). Un texte TAPÉ par l'utilisateur ne passe pas
-    par ici : il s'échappe (``esc``)."""
-    return symb_math(indices(milliers(s), autres))
+    par ici : il s'échappe (``esc``). ``noms`` : les NOMS que la phrase peut citer (une fiche de bibliothèque : « Plaque de grue
+    composite · 1000 × 1000 ») — un nom se lit comme sa fiche le porte, ses nombres ne se groupent pas (``milliers``)."""
+    return symb_math(indices(milliers(s, noms), autres))
 
 
 # ------------------------------------------------------------------ un texte du MOTEUR, à l'écriture de l'écran
@@ -460,11 +461,14 @@ def _se_groupe(s: str, m) -> bool:
     return not _MOIS_AVANT.search(avant) and bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
 
 
-def milliers(s: str) -> str:
+def milliers(s: str, noms=()) -> str:
     """Les nombres d'au moins quatre chiffres d'un texte du moteur, leurs milliers séparés par l'espace fine insécable
-    (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »)."""
+    (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »). ``noms`` : les noms que le texte peut CITER — un nom de
+    fiche est une clé (la liste, le sélecteur et la note enregistrée l'écrivent « … · 1000 × 1000 ») : la phrase qui le cite l'écrit
+    de même (réunion de l'étape 5 : l'avis « À vérifier — Plaque … · 1 000 × 1 000 … » lisait le même nom d'une seconde façon)."""
     s = s or ""
-    return _GRAND.sub(lambda m: _grouper(m.group(1)) if _se_groupe(s, m) else m.group(1), s)
+    cites = [(m.start(), m.end()) for n in noms if n for m in re.finditer(re.escape(n), s)]
+    return _GRAND.sub(lambda m: _grouper(m.group(1)) if not any(a <= m.start() < b for a, b in cites) and _se_groupe(s, m) else m.group(1), s)
 
 
 def icon(nom: str) -> str:

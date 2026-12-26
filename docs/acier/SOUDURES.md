@@ -864,3 +864,25 @@ ancienne note C7 et l'onglet d'un angle qui n'est pas droit ; et deux de chaque 
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 21 · Le lot DH, étape 5 (23/12/2026) : trois chiffres utiles, jamais les décimales d'une saisie
+
+Décisions du bureau du 23/12/2026 ; aucun calcul ne change, seule l'écriture.
+
+- **Une petite valeur calculée garde trois chiffres utiles** : `affichage.nombre` et `affichage.effort` (l'écrivain que le
+  garde-corps appelle aussi) écrivent au moins `nd` décimales ET au moins trois chiffres significatifs — « M_x = 0,0675
+  kN·m », plus « 0,07 » (3,7 % d'écart pour qui relit le calcul) ; « 0,825 » ; « 12,35 » pour 12,345. L'écriture s'arrête
+  quand elle est exacte (« 0,20 ») ; le bruit d'un calcul nul reste « 0,00 ». La règle : `acier.ecriture.decimales_utiles`,
+  une source pour le moteur. Un taux garde SA règle (une décimale, deux au seuil : `taux_texte`), un pour cent de la
+  méthode son entier (« plus sûre de 29 % »). Une saisie se relit telle que saisie (inchangé).
+- **Les milliers à l'espace fine** partout (`affichage.nombre`, `saisie`, `effort`, `ecart` ; les formules par le kit) :
+  « A_w = … = 1 900 mm² », « η = 764,4/1 039 » (avant : « 1900 », « 1039 », à côté de « 1 000 du pied » de l'en-tête).
+- **Une valeur CALCULÉE comparée à une limite s'écrit au dixième** (`affichage.ecart`) : « espacement 75,7 mm », plus
+  « 75,664 mm », les trois décimales d'une saisie ; plus de décimales seulement pour dire sa relation (« 127,96 ≤ 128 »). Une valeur
+  que dix décimales ne séparent pas de sa limite (le bruit d'un calcul, que le moteur tient pour égal) s'écrit comme elle :
+  « 1,74 », jamais « 1,740000 » contre « 1,74 ».
+- **Les longueurs dans la note** (reliquat 40) : « L = 500 mm, Leff = 480 mm », comme les formules de la même note — plus
+  « l_eff » avec son tiret bas ; les moments du moteur restent « Mx », « My », « Mz » (`note_calcul.ecrire`, appliquée aussi
+  au récapitulatif et aux notes de construction).
+- Preuves : `tests/test_soudures_francais.py` (les cas de l'écriture), le juge des notes (`tests/outils_notes/
+  juge_nombres.py`, `juge_point.py`).

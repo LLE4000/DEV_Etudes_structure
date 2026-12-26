@@ -525,6 +525,13 @@ parité avec SCIA) : ils ne sont pas codés.
   ne charge pas `acier` : il tourne seul dans le navigateur), liée valeur par valeur par `tests/test_saisies_beton.py`.
 - **« Le calcul », jamais « le module »** : « Écart calcul / SCIA », « SCIA ÷ calcul », « Valeurs calculées », « la valeur
   calculée », « la plage admise » ; aucun renvoi de paragraphe interne dans le texte.
+- **Étape 5** (décision du bureau du 23/12/2026) : le tableau des bandes de la note ne titre plus « (T14 : …) », le code d'un essai
+  du cahier des charges ; « m_x max » ne se coupe plus en fin de ligne ; les symboles des hypothèses se composent
+  (`note_saf`, `ndc_pdf/riche.auto`) ; le moment résistant d'un treillis porte tout son indice, « m_Rd » (il s'imprimait « m »,
+  « R » en indice, puis « d » sur la ligne : un indice de plusieurs lettres veut ses accolades, « m_{Rd} ») ; les verdicts des
+  contrôles et les titres des cartes composent aussi leurs symboles (« mRd », « As,néc », « dmin », « τadm,I »
+  s'écrivaient à plat sous « m_Rd » composé). La note dit « le calcul des dalles », comme l'écran, plus « moteur Dalles », un nom
+  du code.
 - **Rien de coupé en silence** : le nom, les messages et l'avis de la note s'écrivent en entier ; le nom d'une grue
   au-delà de 60 caractères finit par « … ».
 

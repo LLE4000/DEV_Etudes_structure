@@ -184,10 +184,11 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
     """Les garanties de la page du C du bureau, chacune nommée (la section 5 les mute)."""
     p1 = pages(pdf)[1]
     phrase = SP.texte(CB, RB, CB["nom"])
-    nombres = ["A = Σ a·Leff = 10 × (130 + 180 + 130) = 4400 mm²", "= 365,7 mm", "J = Ix + Iy = 3086 + 964,5 = 4050 cm⁴",
+    # (lot DH, étape 5, S3 point 10 — le harnais SUIT : « 4400 », « 3086 », « 4050 » avec leurs milliers à l'espace fine)
+    nombres = ["A = Σ a·Leff = 10 × (130 + 180 + 130) = 4 400 mm²", "= 365,7 mm", "J = Ix + Iy = 3 086 + 964,5 = 4 050 cm⁴",
                "Mz,G = Mz,R + (xR − xG)·Fy − (yR − yG)·Fx = 0 + (−365,7 × (−32,5) − 0 × 0)/10³ = 11,88 kNm",
-               "X = x − xG = 270 − 365,7 = −95,68 mm", "qy,F = a·Fy/A = 10 × (−32,5)/4400 × 10³ = −73,86 N/mm",
-               "qx,M = −a·Mz,G·Y/J = −10 × 11,88 × 100/4050 × 10² = −293,4 N/mm", "qy = qy,F + qy,M = −73,86 − 280,7 = −354,6 N/mm",
+               "X = x − xG = 270 − 365,7 = −95,68 mm", "qy,F = a·Fy/A = 10 × (−32,5)/4 400 × 10³ = −73,86 N/mm",
+               "qx,M = −a·Mz,G·Y/J = −10 × 11,88 × 100/4 050 × 10² = −293,4 N/mm", "qy = qy,F + qy,M = −73,86 − 280,7 = −354,6 N/mm",
                "|q| = √(qx² + qy²) = √((−293,4)² + (−354,6)²) = 460,3 N/mm", "σ⊥ = (qx·nx + qy·ny + qz·nz)/a = (−293,4 × 0 − 354,6 × (−0,7071) + 0 × 0,7071)/10 = 25,07 N/mm²",
                "τ∥ = (qx·ex + qy·ey + qz·ez)/a = (−293,4 × 1 − 354,6 × 0 + 0 × 0)/10 = −29,34 N/mm²",
                "n = (0 ; −0,7071 ; 0,7071) · t = (0 ; 0,7071 ; 0,7071) · e = (1 ; 0 ; 0)",
@@ -242,7 +243,7 @@ chk("2 plats, efforts de chaque plat : « actions de calcul de chaque plat », l
 t = pages(PDFS["montant CHS"])
 chk("montant CHS 88,9×4 : 15,6 %, ±X, MY,G transporté depuis la hauteur, l'élévation cotée, les axes X, Y, Z",
     "CONFORME η max 15,6 %" in t[1] and "pourtour · ±X" in t[1]
-    and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1000 × 1 − 0 × 0)/10³ = 1 kNm" in t[1]
+    and "MY,G = MY,R + (zR − zG)·FX − (xR − xG)·FZ = 0 + (1 000 × 1 − 0 × 0)/10³ = 1 kNm" in t[1]
     and "ÉLÉVATION" in serre(t[1]) and "z 1 000" in t[1] and "CHARGESENAXESX,Y,Z" in serre(t[1]) and "axe neutre" in t[1], t[1][:300])
 t = pages(PDFS["règle du bureau"])
 chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 % (NA4 7/7 : sans les « À confirmer » du module)",

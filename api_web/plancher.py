@@ -28,6 +28,7 @@ l'élément qui le porte), enfin les étançons.
 import copy
 import json
 import math
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles.designation import ecrite
@@ -1045,6 +1046,14 @@ def _enregistrer_rep(etat: Dict, fr_: Dict) -> Optional[str]:
 
 
 # ------------------------------------------------------------------ le calcul
+def _noms_fiches(etat: Dict) -> Tuple[str, ...]:
+    """Les NOMS de fiches qu'une phrase du moteur peut citer et dont un nombre se grouperait (« Plaque de grue composite · 1000 × 1000 ·
+    déclarée rigide », « Panneau OSB/3 · 1250 × 625 × 18 », une fiche de la note) : la phrase les écrit comme la liste et le sélecteur
+    (``commun.phrase``, ``noms``)."""
+    noms = [n for n in ET.repartiteurs_disponibles(etat) if re.search(r"\d{4}", n)]
+    return tuple(dict.fromkeys(noms + [_court(n) for n in noms]))            # (le nom entier, et son bref : « Plaque 1000 × 1000 »)
+
+
 def _calculer(etat: Dict, cas: Dict, verifier: bool = True) -> Dict:
     """Le moteur sur un cas : (plancher, charges, répartiteurs, paramètres, index) d'``etat.construire`` puis
     ``verification.verifier`` — exactement l'enchaînement de l'écran d'origine. Une donnée qui empêche la construction
@@ -1058,7 +1067,7 @@ def _calculer(etat: Dict, cas: Dict, verifier: bool = True) -> Dict:
         return {"erreur": a_corriger or f"Donnée manquante : {motif_calcul(etat, cas, e)}", "a_corriger": bool(fautes)}
     # les AVIS : une fiche d'acier enregistrée avec le nombre du nom quand la table donne moins, deux pièces à la même place
     out = {"plancher": plancher, "charges": charges, "reps": reps, "params": params, "index": index,
-           "avis": ET.avis(etat, cas, index)}
+           "avis": ET.avis(etat, cas, index), "noms": _noms_fiches(etat)}
     if fautes:                                 # (une longueur fausse ne se dessine pas non plus)
         out.update(erreur=a_corriger, a_corriger=True, sans_dessin=any(longueur for _, longueur in fautes))
     elif verifier:
@@ -1479,7 +1488,7 @@ def _sec_hypotheses(cas: Dict, calc: Dict) -> str:
                     f"{_pc100(p.part_tranchant_element)} de la réaction d'une charge concentrée sur l'élément chargé · "
                     + ("k Heft 240 transcrit" if p.k_flexion_heft240 is not None else "b<sub>m</sub> = t<sub>y</sub> (k à transcrire)"))
     for h in (calc.get("res") or {}).get("hypotheses", []):
-        s += C.aide("• " + _html(h))
+        s += C.aide("• " + _html(h, calc.get("noms", ())))
     return s
 
 
@@ -1733,10 +1742,10 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     return "—", _r(E, u), wR(R, u)
 
 
-def _ligne_tab(v: Dict, nature: str, gQ: float, gov: bool = False, nom: str = "") -> Dict:
+def _ligne_tab(v: Dict, nature: str, gQ: float, gov: bool = False, nom: str = "", noms=()) -> Dict:
     f, val, lim = _comparaison(v, nature, gQ)
     t = _texte_taux(v)
-    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": C.phrase(MET.nom_ligne(v)), "formule": f, "valeur": val,
+    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": C.phrase(MET.nom_ligne(v), noms=noms), "formule": f, "valeur": val,
             "limite": lim, "taux": 0 if t else C.pct(v["taux"]), "niveau": "c" if t else _niv(v), "gov": gov, "_texte": t}
 
 
@@ -1928,7 +1937,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     gG, gQ, L, b, x = e["gamma_G"], e["gamma_Q"], pl.L, e["y1"] - e["y0"], e["x_M"]
     vs = [v for v in res["verifications"] if v["objet"] == e["nom"] and v["famille"] in ("flexion", "tranchant") + FAM_ELEMENT]
     t_max = max((v["taux"] for v in vs if v["statut"] in CHIFFRES), default=None)
-    lignes = [_ligne_tab(v, nature, gQ, gov=v["taux"] == t_max and v["statut"] in CHIFFRES) for v in vs]
+    lignes = [_ligne_tab(v, nature, gQ, gov=v["taux"] == t_max and v["statut"] in CHIFFRES, noms=calc["noms"]) for v in vs]
     # audit du 28/11/2026 (F13) : « γ_c » est le coefficient partiel du béton (1,5) ; le poids volumique de la chape est noté
     # γ_b et lu dans le moteur (Chape.gamma)
     g_txt = (f"(g + γ_b·e)·b", f"({_d(pl.g)} + {_d(pl.chape.gamma)} × {_d(pl.chape.epaisseur)}) × {_d(b)}") if pl.chape else ("g·b", f"{_d(pl.g)} × {_d(b)}")
@@ -2009,7 +2018,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     L = pl.portee_calcul()
     vs = [v for v in res["verifications"] if v["famille"] in ("flexion", "tranchant")]
     t_max = max((v["taux"] for v in vs), default=None)
-    lignes = [_ligne_tab(v, "service", p.gamma_Q, gov=v["taux"] == t_max) for v in vs]
+    lignes = [_ligne_tab(v, "service", p.gamma_Q, gov=v["taux"] == t_max, noms=calc["noms"]) for v in vs]
     d_mm, h_mm = pl.d * 1e3, pl.h * 1e3
     resist = [_fx("f_yd", "f_yk / γ_s", f"{_d(pl.fyk)} / {_d(pl.gamma_s)}", _r(rdl["fyd"], "N/mm²")),
               _fx("M_adm,b", "α_b·μ·b·d² / 10⁶", f"{_d(rdl['alpha_b'])} × {_d(rdl['mu'])} × 1000 × {_d(d_mm, 1)}² / 10⁶", _r(rdl["M_adm_beton"], "kN·m/m")),
@@ -2060,7 +2069,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     if fl:
         x = fl.get("x", L / 2)
         Mw = DF.moment_uniforme(w, x, L)
-        detail += _groupe(f"Flexion · section x = {_m(x)} m, {_html(fl['objet'])}", [
+        detail += _groupe(f"Flexion · section x = {_m(x)} m, {_html(fl['objet'], calc["noms"])}", [
             _fx("M_w", "w·x·(L − x)/2", f"{_r(w)} × {_d(x, 3)} × ({_d(L)} − {_d(x, 3)}) / 2", _r(Mw, "kN·m/m")),
             _fx("M_P", "max_y Σ M_P,i / b_m,i", "", _r(fl["E"] - Mw, "kN·m/m")),
             _fx("M", "M_w + M_P", f"{_r(Mw)} + {_r(fl['E'] - Mw)}", _r(fl["E"], "kN·m/m")),
@@ -2068,7 +2077,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     tr = next((v for v in vs if v["famille"] == "tranchant"), None)
     if tr:
         Vw = DF.tranchant_uniforme(w, L)
-        detail += _groupe(f"Tranchant · {_html(tr['objet'])}", [
+        detail += _groupe(f"Tranchant · {_html(tr['objet'], calc["noms"])}", [
             _fx("V_w", "w·L/2", f"{_r(w)} × {_d(L)} / 2", _r(Vw, "kN/m")),
             _fx("v_P", "max_y Σ R_i / b_v,i", "", _r(tr["E"] - Vw, "kN/m")),
             _fx("V", "V_w + v_P", f"{_r(Vw)} + {_r(tr['E'] - Vw)}", _r(tr["E"], "kN/m")),
@@ -2089,7 +2098,7 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
     pire = max(vs, key=cle) if vs else None
     tries = sorted(vs, key=cle, reverse=True)
     MAX_LIGNES = 8
-    lignes = [_ligne_tab(v, nature, p.gamma_Q, gov=v is pire, nom="Local") for v in tries[:MAX_LIGNES]]
+    lignes = [_ligne_tab(v, nature, p.gamma_Q, gov=v is pire, nom="Local", noms=calc["noms"]) for v in tries[:MAX_LIGNES]]
     # chaque charge, et les charges voisines que le moteur juge aussi ensemble (24/12/2026)
     patches = {pt["ref"]: pt for pt in res.get("patches", []) + res.get("groupes", [])}
     detail = ""
@@ -2204,7 +2213,7 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
     distribution plastique), plafonnée au bord du plateau ; l'aire efficace qui en résulte."""
     p, res, index = calc["params"], calc["res"], calc["index"]
     vs = [v for v in res["verifications"] if v["famille"] == "plateau"]
-    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Plateau") for v in vs]
+    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Plateau", noms=calc["noms"]) for v in vs]
     patches = {pt["ref"]: pt for pt in res.get("patches", [])}
     detail = ""
     for v in [v for v in vs if not v.get("critere")][:4]:
@@ -2269,7 +2278,7 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
     p, res, index = calc["params"], calc["res"], calc["index"]
     vs = [v for v in res["verifications"] if v["famille"] == "filiere"]
     t_max = max((v["taux"] for v in vs if v["taux"] is not None), default=None)
-    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, gov=v["taux"] is not None and v["taux"] == t_max, nom="Filière") for v in vs]
+    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, gov=v["taux"] is not None and v["taux"] == t_max, nom="Filière", noms=calc["noms"]) for v in vs]
     fils = {f.nom: f for f in index["filieres"].values()}
     detail = ""
     for v in vs:
@@ -2302,7 +2311,7 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
 def _fen_joint(cas: Dict, calc: Dict) -> str:
     p, res = calc["params"], calc["res"]
     vs = [v for v in res["verifications"] if v["famille"] == "joint"]
-    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Joint") for v in vs]
+    lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Joint", noms=calc["noms"]) for v in vs]
     fx = []
     for v in vs[:6]:
         fx.append(_fx("γ_Q·F", C.esc(v["objet"]), f"{_d(p.gamma_Q)} × {_r(v['E_service'])}", _r(v["E"], "kN")))
@@ -2325,13 +2334,13 @@ def _txt(s: str) -> str:
     return MET.a_la_francaise(s)
 
 
-def _html(s: str) -> str:
+def _html(s: str, noms=()) -> str:
     """``_txt`` posé dans la page, ses symboles indexés (« γG = 1,35 » : γ<sub>G</sub>) — étape 5 du lot DH : le même symbole ne
-    se lit pas de deux façons sur l'écran."""
-    return C.phrase(_txt(s))
+    se lit pas de deux façons sur l'écran. ``noms`` : les noms de fiches que la phrase peut citer (``_noms_fiches``), écrits tels quels."""
+    return C.phrase(_txt(s), noms=noms)
 
 
-def _piece_famille(vs: List[Dict]) -> str:
+def _piece_famille(vs: List[Dict], noms=()) -> str:
     """La « pièce » d'une ligne de famille : l'objet gouvernant, et le nombre d'autres lignes."""
     g = vs[0]
     autres = len(vs) - 1
@@ -2340,7 +2349,7 @@ def _piece_famille(vs: List[Dict]) -> str:
         o = "sous " + o.split(" sous ", 1)[1]
     elif g["famille"] == "filiere":
         o = o.replace(" · ", " ")
-    return C.phrase(_court(o)) + (f" +{autres}" if autres else "")          # (``o`` est déjà écrit à la française : ``_txt``)
+    return C.phrase(_court(o), noms=noms) + (f" +{autres}" if autres else "")          # (``o`` est déjà écrit à la française : ``_txt``)
 
 
 def _cle_famille(v: Dict):
@@ -2381,7 +2390,7 @@ def _lignes_familles(calc: Dict) -> Tuple[str, List[str]]:
         quoi = _quoi(v, nature, gQ)
         if v.get("critere") and quoi:
             quoi = f"{C.esc(v['critere'])} : {quoi}"
-        out += _ligne(LIB_FAM[fam], quoi, _piece_famille(vs), C.pct(v["taux"]) if not texte else None, _niv(v), calcul=cal, gov=gov,
+        out += _ligne(LIB_FAM[fam], quoi, _piece_famille(vs, calc["noms"]), C.pct(v["taux"]) if not texte else None, _niv(v), calcul=cal, gov=gov,
                       texte=texte)
     return out, fenetres
 
@@ -2514,7 +2523,8 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("zone fissurée", "Section 2 « Hourdis » : M<sub>cr</sub> du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, "
                       "une filière en travers."),
     ("sous l'armature minimale", "Section 2 : A<sub>s</sub>, l'armature inférieure dans le sens porteur ; sinon, la dalle à vérifier à part."),
-    ("coefficient acier γs", f"Section 2 : γ<sub>s</sub> = {C.nb(GAMMA_S)}, comme aux Dalles et aux Poutres."),
+    # (réunion de l'étape 5 : le moteur écrit le symbole avec son indice, « γ_s » — le morceau suit, sinon la ligne « Où compléter » se tait)
+    ("coefficient acier γ_s", f"Section 2 : γ<sub>s</sub> = {C.nb(GAMMA_S)}, comme aux Dalles et aux Poutres."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
                           "épaisseur est lue dans la table), ou garder f s'il a été saisi à dessein."),
     # la variante « hors table » du même avis (etat.avis_f_enregistre : « … enregistré ; S235 laminé de 300 mm : le tableau
@@ -2537,9 +2547,9 @@ def _alertes(etat: Dict, cas: Dict, calc: Dict) -> str:
     res = calc.get("res")
     if not res or res["statut"] == "refus":
         return ""
-    avis = "".join(C.message(_html(a) + _ou_completer(a), grave=True)
+    avis = "".join(C.message(_html(a, calc["noms"]) + _ou_completer(a), grave=True)
                    for a in [f"À vérifier — {x}" for x in OP.a_verifier(res)] + calc.get("avis", []))
-    return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(_html(v["methode"]), grave=True) for v in res["verifications"]
+    return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(_html(v["methode"], calc["noms"]), grave=True) for v in res["verifications"]
                                                  if v["famille"] == "hypothese" and v["statut"] == "attention" and not v.get("a_verifier"))
 
 
@@ -2603,7 +2613,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
         out += C.message(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail.")
     for v in res["verifications"]:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
-            out += C.message(_html(v["methode"]))
+            out += C.message(_html(v["methode"], calc["noms"]))
     conseil = _conseil(cas, res, OP.groupes_en_defaut(cas, res, calc["plancher"], calc["index"])) if res["statut"] == "nok" else ""
     if conseil:
         out += C.message(conseil)
@@ -2853,7 +2863,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     cas = _cas(etat)
     sorte, _, k = role.partition("-")
     k = int(k)
-    dispo = ET.repartiteurs_disponibles(etat)
+    dispo, noms = ET.repartiteurs_disponibles(etat), _noms_fiches(etat)
     if sorte == "rep":
         ref = _refs(etat, cas)[k]
         cur = _choix_repartiteur(cas, ref)
@@ -2885,7 +2895,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             textes.append("refusé" if r.get("statut") == "refus" else "—")
         g = r.get("gouverne") or {}
         prop2 = prop + (f" · charge {C.esc(', '.join(els))}" if els else "") + (
-            f" · plancher entier {C.pc(C.pct(r['taux_max']))} % ({C.esc(g.get('famille', ''))} · {_html(g.get('objet', ''))})" if ok and g else
+            f" · plancher entier {C.pc(C.pct(r['taux_max']))} % ({C.esc(g.get('famille', ''))} · {_html(g.get('objet', ''), noms)})" if ok and g else
             (f" · {C.esc(r.get('message', ''))}" if r.get("statut") == "refus" else "")) + (" · à vérifier" if reserve else "")
         lignes.append({"nom": nom, "col": C.fr(masse, 1), "taux": C.pct(min(t, 9.99)) if ok else 0, "niveau": niv, "cur": val == cur,
                        "opt": False, "prop": prop2, "_tient": ok and not nok and t <= 1.0 and not reserve})

@@ -29,6 +29,7 @@ from plancher.charges import verification as V  # noqa: E402
 from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 
@@ -81,6 +82,13 @@ def pages(e) -> list:
     pdf = NT.generer_note(e, W._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         return [" ".join(pg.get_text().split()) for pg in doc]
+
+
+def ecrit(phrase: str, page: str) -> bool:
+    """La phrase du moteur se lit dans la page de la note, à la notation près. (Réunion de l'étape 5, 26/12/2026 — la suite SUIT : la note
+    COMPOSE ses symboles, « V_Rd » s'imprime V avec son indice et se relit « VRd », un nombre a l'espace de ses milliers ; la phrase et la
+    page se comparent sans l'indice ni les blancs, ``lu_ecran.sans_notation``.)"""
+    return LU.sans_notation(phrase) in LU.sans_notation(page)
 
 
 def etancon(P, x, y, sem="150", k=0):
@@ -489,7 +497,7 @@ def b03_textes():
             and "Zone fissurée H4 non vérifié V Ed = 145,11 kN" in r_,
             "fenêtre": "V Ed (x) = V A − (γ G ·w G + γ Q ·w Q )·a = 157,82 − (1,35 × 4,94 + 1,5 × 1,20) × 1,5 = 145,11 kN" in v
             and "V lim = 0,43·V Rd = 0,43 × 173,00 = 74,39 kN" in v and "M lim = 0,54·M Rd = 0,54 × 233,00 = 125,82 kN·m" in v,
-            "méthode": "La V_Rd du catalogue vaut en zone non fissurée" in p2 and "0,54·M_Rd" in p2 and "0,43·V_Rd" in p2,
+            "méthode": ecrit("La V_Rd du catalogue vaut en zone non fissurée", p2) and ecrit("0,54·M_Rd", p2) and ecrit("0,43·V_Rd", p2),
             "bibliothèque": "zone fissurée sous une charge concentrée" in bib}
     return all(dits.values()), (dits, r_[:500], v[v.find("Zone fissurée · "):][:600])
 
@@ -768,7 +776,7 @@ def b08_ecran():
             "T_Ed": "T Ed = |Σ γ·R·e| = |−16,75 − 0,31| = 17,06 kN·m" in v,
             # (26/12/2026 — la suite SUIT : les milliers séparés, « 1 157,2 »)
             "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1 157,2 − 34,4)) = 58,49 kN" in v,
-            "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
+            "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": ecrit("V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed", p2)}
     cas = W._cas(e)
     c = W._calculer(e, cas)
     prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
@@ -1507,7 +1515,8 @@ def c12_poids_et_torsion():
             f"torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kN·m, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
     cles = pages(note(*hourdis("10", "SP 400-5"), *etancon("58", "2,3", "4,5", "300"), *TOLE))[0]
     return (all(v[0] for v in vus.values()) and vus["393"][1] < vus["1500"][1] and "3,60 m, masse 33,722 kg/m" in fil and "masse 84,8 kg" in pages(e)[1]
-            and all(x.replace(",0 mm", " mm") in p1 for x in dits) and "Σb_w" not in cles), (vus, [x for x in dits if x.replace(",0 mm", " mm") not in p1], p1[-900:])
+            and all(ecrit(x.replace(",0 mm", " mm"), p1) for x in dits) and not ecrit("Σb_w", cles)), \
+        (vus, [x for x in dits if not ecrit(x.replace(",0 mm", " mm"), p1)], p1[-900:])
 
 
 essai("CROI-12 · la masse des répartiteurs, et les âmes, T_Ed et V_ET d'un hourdis posé, se lisent dans la note (avant : ni l'une ni les autres)", c12_poids_et_torsion)

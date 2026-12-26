@@ -376,6 +376,16 @@ def _v(x: float) -> str:
     return f"({s})" if x < 0 else s
 
 
+def _repris(x: float, unite: str) -> str:
+    """Un résultat REPRIS par une ligne suivante, sur SA ligne : à la précision de la substitution (``_v`` : « 0,138 », jamais « 0,14 »
+    puis « 0,138 » — S3 point 8), et jamais avec MOINS de décimales que le même résultat ailleurs sur l'écran (``_n``) : « q = 0,80
+    kN/m » dans la fenêtre comme sur le dessin et dans les données, « V_d = 14,40 kN » comme au résultat — une grandeur, une écriture par
+    écran (S3 point 6). Réunion de l'étape 5 : les deux décisions du 23/12/2026 se croisaient sur les zéros de fin (« 0,8 » à côté de
+    « 0,80 », quarante grandeurs sur les cas de référence) ; la ligne suivante reprend le même nombre, sans ses zéros (« 1,5 × 0,8 »)."""
+    v, n = _v(x), _n(x, unite)
+    return n if "," in n and n.rstrip("0").rstrip(",") == v.strip("()") else v
+
+
 def _pct(t: Optional[float]) -> str:
     """Un taux EXACT (le détail du calcul), au dixième, dans la bande de sa couleur."""
     return f"{C.pc(C.pct(t, 1))}{C.NBSP}%" if t is not None else "—"
@@ -694,9 +704,12 @@ def _fx(f: Dict) -> Dict:
     if f["cle"] == "taux":
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
     if f.get("repris"):
-        # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
-        # substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais « 0,14 » puis « 0,138 »)
-        return {"parts": parts, "res": f"{_v(f['resultat'])}{C.NBSP}{f['unite']}" if f["unite"] else _v(f["resultat"]), "niveau": ""}
+        # (reliquat 12, D4 a ; étape 5, S3 point 8) un résultat REPRIS dans une formule suivante ou dans le taux (le moteur le
+        # nomme) : à la précision de la substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais
+        # « 0,14 » puis « 0,138 »)
+        # — et, à la réunion de l'étape 5, jamais moins de décimales qu'ailleurs sur l'écran (``_repris``)
+        ecrit = _repris(f["resultat"], f["unite"])
+        return {"parts": parts, "res": f"{ecrit}{C.NBSP}{f['unite']}" if f["unite"] else ecrit, "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
 

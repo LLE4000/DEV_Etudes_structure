@@ -847,7 +847,7 @@ def _avertissements(ctx: Dict, anc: Dict, garde: Optional[Dict]) -> List[Dict]:
                                  "historique n'est plus du côté sûr."})
     if ctx["cfg"] == "B":
         av.append({"code": "pression_support", "niveau": ATTENTION,
-                   "message": f"Pression du bout libre sur le support à vérifier : C = {E._f(anc['H'], 2)} kN, soit {E._f(anc['pression_support'])} N/mm "
+                   "message": f"Pression du bout libre sur le support à vérifier : C = {E._f(anc['H'], 2)} kN, soit {EC.milliers(E._f(anc['pression_support']))} N/mm "
                               "de cornière (support non connu : à vérifier par ailleurs)."})
         if c["mode"] == HISTORIQUE:
             av.append({"code": "mode_impose_B", "niveau": INFO,

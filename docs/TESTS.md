@@ -529,7 +529,13 @@ règles (`tests/outils_gardes/regle_grandeur.py`) :
    les notes A3 avaient déjà le « ; »). `commun.arguments`, appelée par `commun.terme_fx`, est liée à la règle de la note.
 
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
-temps est dans `EN_ATTENTE`, que la fusion VIDE. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
+temps est dans `EN_ATTENTE`, que la fusion VIDE. **Vidée le 26/12/2026 (réunion de l'étape 5)** : la garde a alors trouvé quatre
+croisements qu'aucune part ne pouvait voir seule, corrigés à la source — bois : « q = 0,8 kN/m » sur sa ligne de calcul à côté de
+« 0,80 » au dessin (`api_web/bois._repris` : jamais moins de décimales qu'ailleurs sur l'écran) ; cornière : « R 35 kN » au résumé de
+la section à côté de « 35,00 » ; garde-corps : « Z = 10,296 kN » repris « 10,3/2 » (`acier/garde_corps/formules._reprises`) ; éclisses :
+« compression 1556,4 kN » sur un dessin (`eclisses/schemas.py`, `ecriture.milliers`). Et un cinquième, trouvé par la suite du
+plancher : le NOM d'une fiche cité dans une phrase (« Plaque de grue composite · 1000 × 1000 ») y prenait l'espace des milliers,
+à côté du même nom écrit tel quel dans la liste — `commun.phrase(…, noms=…)` l'écrit comme sa fiche le porte. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
 (« déduit de qc et fs », sous un tableau du sol, leur échappait). Huit témoins de mutation dans la suite même, un écran léger chacun (la bande
 des assemblages à une décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers, la
 cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max(), le champ d'une bibliothèque sans
@@ -557,3 +563,37 @@ après : le même calcul au bit.
 - `tests/test_saisies_relues.py` : une cote SEULE dans son bloc n'a pas de mot qui la nomme ; elle ne se juge plus sur son rang, qui
   bouge avec le dessin, mais sur le COMPTE des écritures exactes (`nommer_les_seuls`) — « 10,00 » lu au rang de L_y = 10,005 est la
   cote de L_x tant que chaque cote de L_y est écrite « 10,005 ». Une seule manque, et la faute revient.
+
+## Les écritures des notes que les gardes lisent (lot DH, étape 5, 23/12/2026)
+
+Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes, mesuré au corpus complet avant d'entrer
+(2 860 documents), ses cas rejoués sans corpus, et sa mutation.
+
+- **`tests/test_point_decimal_notes.py`** juge aussi, dans le PDF rendu :
+  - un **symbole à indice** imprimé avec son tiret bas (« M_x », « k_mod ») — 9 385 lieux mesurés ; et le même symbole **composé à
+    moitié**, la suite de son indice posée sur la ligne (« kₘod », « m », « R » en indice puis « d ») : lu sur les textes POSÉS, le
+    texte du PDF ne le dit pas — 64 lieux mesurés (bois, SAF), aucun faux ; ou écrit **à plat** (« mRd ») dans une note du kit, qui
+    compose les siens (une note A3 les écrit tous en ligne, c'est sa règle) — 284 lieux mesurés (plancher, SAF, dalle, poutre),
+    aucun faux ;
+  - le **signe moins au trait d'union** : la règle unique de l'écran et des notes, `tests/outils_gardes/regle_signe.py`
+    (`regle_signe.CAS` rejoués par les deux) ; l'étalon du kit exclu par son nom ;
+  - les **nombres calculés** (`tests/outils_notes/juge_nombres.py`), qui relit les SAISIES de l'entrée pour ne jamais juger
+    une saisie : une petite valeur réduite à un chiffre utile (« M = 0,07 kN·m », « 0,0 mm (L/> 100 000) »), la même grandeur à
+    deux précisions (« V = 0,51 » et « 0,514 »), une valeur calculée aux décimales d'une saisie (« 95,0018 limite »,
+    « 1 028,571 »), une valeur d'au moins quatre chiffres sans l'espace de ses milliers (« = 1057,8 kN »). Les écritures voulues
+    à autant de chiffres sont nommées avec leur raison (`VOULUES`) ; le jeu d'essai figé du kit est exclu par son genre.
+- **`tests/test_ecritures_kit.py`** (neuf, quelques secondes) fige à l'octet les écrivains du kit des formules — trois chiffres
+  utiles, les milliers à l'espace fine, les arguments d'un min ou d'un max séparés par « ; » (la virgule est décimale), une valeur
+  que seul le bruit du calcul sépare de sa limite — et leurs lecteurs, avec leurs mutations.
+- **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`) et le code
+  d'un essai du cahier des charges (« (T14 : … »).
+- **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`, `PAS_ENCORE_MILLIERS`) nomment ce qu'une autre part de l'étape corrige en
+  même temps ; un cliquet (`gardes.controler_cliquet`) les fait rétrécir : au-dessus du plus bas versé, ou un genre où le
+  juge ne trouve plus rien au corpus complet, la garde rougit. La fusion de l'étape les vide.
+- **La bande 95–100 % sans les taux** : un état construit dans la bande par module (`test_note_corniere`,
+  `test_note_soudures`, `test_note_assemblages`, `test_note_profil`), dit et coloré comme le même élément vers 55 %
+  (`note_cas_outils.ecarts_bande`). Un calcul qui sortirait l'état de la bande fait rougir le cas : on retrouve une charge.
+- **Une valeur reprise du bois** : `test_api_web_bois` et `test_note_bois` relisent chaque valeur sur sa ligne et dans
+  celle qui la reprend, depuis les formules du moteur.
+- **`tests/test_saisies_relues.py`** : une substitution au milieu d'une formule (forme b) demande un « = » avant le nombre dans
+  son TEXTE ENTIER, sans deux-points entre les deux ; « NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN » n'est plus excusé.

@@ -128,17 +128,24 @@ chk("flèche admissible saisie 10,25 mm (D4 a) : « Flèche 7,01 ≤ 10,3 mm »,
 # (lot DH, étape 5 : une ligne de calcul de l'ÉCRAN sépare ses milliers, « 1 100,5 », comme le résultat ; la note garde « 1100,5 »)
 e = etat(("geometrie/H", "1100,5"))
 t = tout(e)
-chk("H = 1100,5 : « P₁·H = 0,45 × 1101 » (quatre chiffres significatifs) → « × 1100,5 » (note), « × 1 100,5 » (écran)",
-    "× 1100,5" in t and "× 1 100,5" in t and not re.search(r"1 ?101(?!\d)", t))
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les formules écrivent leurs milliers à l'espace fine, « 1100,5 » → « 1 100,5 »)
+chk("H = 1100,5 : « P₁·H = 0,45 × 1101 » (quatre chiffres significatifs) → « × 1 100,5 »",
+    "× 1 100,5" in t and "1101" not in t and "1 101" not in t, re.findall(r".{20}1 ?10[01].{10}", t)[:3])
 e = etat(("methode/E", "210000,125"))
 ec, nt = ecran(e), note(e)
 chk("E = 210000,125 (reliquat 48) : « E = 210 000 » (note) et « 3 × 210000 × … » (substitutions) → « 210 000,125 », "
-    "« 210000,125 »", "E = 210 000,125 N/mm²" in nt[0] and "3 × 210000,125 ×" in nt[0] and "3 × 210 000,125 ×" in ec["volets"]
-    and not re.search(r"210 ?000(?![,\d])", " ".join(nt)), nt[0][:300])
+    "« 210 000,125 » (étape 5 : les milliers des formules)", "E = 210 000,125 N/mm²" in nt[0] and "3 × 210 000,125 ×" in nt[0]
+    and "3 × 210 000,125 ×" in ec["volets"] and not re.search(r"210 ?000(?![,\d])", " ".join(nt)), nt[0][:300])
 e = etat(("methode/fleche_val", "100,125"))
 t = tout(e)
-chk("x = 100,125 : « 1100/100,1 » (substitution) → « 1100/100,125 » (note), « 1 100/100,125 » (écran)",
-    "1100/100,125" in t and "1 100/100,125" in t and not re.search(r"100,1(?!25)", t))
+chk("x = 100,125 : « 1100/100,1 » (substitution) → « 1 100/100,125 »", "1 100/100,125" in t and not re.search(r"(?<!1 )100,1(?!25)", t),
+    re.findall(r".{12}100,1(?!25).{8}", t)[:3])
+# (étape 5, S3 point 7 bis) une largeur d'influence CALCULÉE — 7 200 mm en sept travées, 7200/7 — n'a pas les décimales d'une saisie
+e = etat(("geometrie/troncons/0/L", "7200"), ("geometrie/troncons/0/s_max", "1100"))
+ec, nt = ecran(e), note(e)
+chk("s_trib = 7200/7 : « P₁ = 0,5 × 1028,571/10³ » (les trois décimales d'une saisie) → « 0,5 × 1 029/10³ = 0,514 kN » (écran, note)",
+    all(re.search(r"0,5 × 1 029/10 ?[³3] = 0,514 kN", x) and "028,571/" not in x for x in (ec["volets"], nt[0])),
+    (re.findall(r".{20}1 ?02[89].{14}", ec["volets"])[:2], re.findall(r".{20}1 ?02[89].{14}", nt[0])[:2]))
 e = etat(("type", "lisses"), ("geometrie/forme", "L"), ("charges/categorie", "C1"), ("charges/Qr", "0,625"), ("charges/qr", "0,625"),
          ("charges/qv", "0,625"))
 ec, nt, dn = ecran(e), note(e), dessins_note(e)
@@ -167,9 +174,11 @@ print("\n=== 3. Reliquat 30 · une grandeur, une écriture (les efforts calculé
 e = etat(("methode/mode", "eurocode"))
 ec, nt, dn = ecran(e), note(e), dessins_note(e)
 chk("Eurocode : « V = 0,68 kN » (ligne d'efforts, coupe sur la fixation) à côté de « V_y = 0,675 kN » (vue de la soudure) → "
-    "« V = 0,675 kN » partout ; « M = 0,743 » → « M = 0,74 » (le moment de la vue, deux décimales)",
+    # (étape 5, S3 point 7 — le harnais SUIT : une petite valeur calculée garde trois chiffres utiles ; l'étape 4 écrivait
+    #  « M = 0,74 » partout, à deux décimales)
+    "« V = 0,675 kN » partout ; « M = 0,743 kN·m » (0,675 × 1,1) partout, à trois chiffres utiles",
     "V = 0,675 kN" in dn and "V = 0,675 kN" in " ".join(nt) and "0,68 kN" not in " ".join(list(ec.values()) + nt + [dn])
-    and "M = 0,743" not in " ".join(list(ec.values()) + nt + [dn]) and "M = 0,74 kN·m" in dn, re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
+    and "M = 0,743 kN·m" in dn and "0,74 kN·m" not in " ".join(list(ec.values()) + nt + [dn]), re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
 e = etat()
 nt = note(e)
 chk("le tableau des montants : « 0,23 » (P du montant d'extrémité, .2f au pair) → « 0,225 », la charge écrite comme dans la formule",

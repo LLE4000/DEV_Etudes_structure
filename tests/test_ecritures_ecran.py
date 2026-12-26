@@ -85,22 +85,10 @@ EXCEPTIONS = [
 ]
 # ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole, nombre ou endroit) : la part et le fichier}. La fusion
 # la VIDE ; une entrée qui ne sert plus se dit (elle est à ôter), elle ne rougit pas
-EN_ATTENTE = {
-    # (réunion de l'étape 5, fusion 6/7) huit entrées ôtées : les parts E2 et E2b, réunies, ont corrigé ce qu'elles nommaient — la résultante C
-    # du pied, H de la cornière, N_Ed du flambement, les efforts des gabarits des soudures, la cote de la coupe d'un hourdis, « M_Rd 44 à 1 006 »
-    # les dessins des notes, qui servent aussi à l'écran (part E2) : R à deux décimales au moins (« R = 35 kN » à côté de « 35,00 »)
-    (1, "corniere", "R"): "E2 — acier/corniere/schemas.py : R à deux décimales au moins (EC.saisie(R, 2))",
-    # les écritures des notes (part E3b)
-    (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
-    (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",
-    **{(2, "plancher", s): "E3b, E2b — plancher/charges/methode.py et la vue « Méthode » : chaque symbole avec son indice"
-       for s in ("γQ", "fy", "γM0", "αb", "τadm,I", "u1", "fcd")},
-    # les milliers des dessins (parts E2, E2b) et ceux que l'écrivain du kit et des soudures pose (part E3b : ``acier.ecriture.milliers``)
-    (4, "garde_corps", "/vues"): "E2, E3b — les cotes du dessin par ``AF.saisie``, qui groupe chez E3b (« H = 1 100 »)",
-    (4, "assemblages", "/vues"): "E2 — platine_beton/schemas.py : « C = 2 000,0 kN », la bande « N_Ed = 1 770 »",
-    (4, "soudures", "/vues"): "E3b — acier/soudures/affichage.py : la carte des contraintes « 1 236 N/mm »",
-    (3, "garde_corps", "10,296"): "E3b — le kit des formules : une valeur reprise a la même écriture sur les deux lignes (« 10,296 », puis « 10,3/2 »)",
-}
+# (réunion de l'étape 5, fusion 7/7) la liste est VIDE : les parts E2, E2b et E3b, réunies, ont corrigé tout ce qu'elle nommait — R de la
+# cornière, γ_G et γ_Q du plancher et les symboles de sa méthode, les milliers des dessins du garde-corps, du pied de poteau et des
+# soudures, la valeur reprise d'une ligne à l'autre dans le garde-corps. Le mécanisme reste, pour une prochaine étape en plusieurs parts
+EN_ATTENTE: dict = {}
 
 
 # (24/12/2026) LES BIBLIOTHÈQUES HORS DE LEUR ÉTAT PAR DÉFAUT : la garde n'y lisait que la page d'arrivée de chaque rubrique — un poteau au feu
