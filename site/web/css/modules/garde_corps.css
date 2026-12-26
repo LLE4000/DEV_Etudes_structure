@@ -5,8 +5,8 @@
 /* ------------------------------------------------------------ les résultats */
 .gcr { --gc-c1: 112px; --gc-c3: 52px; }
 /* (la tête « nom + mot » et la ligne « à vérifier » sont des briques COMMUNES : css/etabli.css, .et-rp.mot et .et-avis.)
-   Ici, la phrase du garde-corps tient sur UNE ligne : elle s'abrège, la phrase entière est au survol. */
-.gcr .et-rp.mot > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+   (réunion de l'étape 5, 26/12/2026) La phrase du garde-corps se lit EN ENTIER : trop longue pour sa ligne, elle se replie — un texte
+   du site ne finit jamais par « … » (charte, § 4 ; tests/test_feuilles_boites.py). */
 /* un groupe : son titre discret, ses lignes */
 .gc-gh { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 8px 8px 0 16px;
   font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
@@ -17,7 +17,8 @@
   padding: 9px 16px 10px; border-bottom: 0; position: relative; }
 .el.gcl + .el.gcl::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; border-top: 1px solid var(--line); }
 .el.gcl.fixe { cursor: default; }
-.el.gcl > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (id.) une case trop longue se replie dans sa colonne : les colonnes restent alignées, rien n'est coupé */
+.el.gcl > * { min-width: 0; }
 .el.gcl .n { font-size: 13px; font-weight: 650; color: var(--ink); }
 .el.gcl .s { font-size: 12.5px; color: var(--ink-2); }
 .el.gcl .pct { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); overflow: visible; }
@@ -55,7 +56,7 @@
 .gc-tuiles.usages .gc-tu > b { font-size: 11.5px; font-weight: 700; letter-spacing: -.02em; color: var(--ink-2); white-space: nowrap; }
 .gc-tuiles.usages .gc-tu.on > b { color: var(--accent); }
 .gc-tuiles.usages .gc-tu > small { font-size: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.gc-usage { font-size: 12px; color: var(--ink-2); margin-top: -2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-usage { font-size: 12px; color: var(--ink-2); margin-top: -2px; }
 /* le bouton d'une section : l'allure d'un menu, le nom de la section */
 button.gc-pk { width: 100%; cursor: pointer; text-align: left; font: inherit; }
 button.gc-pk .v { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -65,7 +66,7 @@ button.gc-pk:hover { border-color: var(--line-strong); }
   background: color-mix(in srgb, var(--nok) 6%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nok) 22%, transparent);
   font-size: 12.5px; color: var(--ink-2); }
 .gc-sugg > svg.i { width: 14px; height: 14px; flex: none; color: #E0A100; }
-.gc-sugg > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-sugg > span { flex: 1 1 auto; min-width: 0; }
 .gc-sugg > span b { color: var(--ink); font-weight: 650; }
 .gc-sugg > .btn { flex: none; }
 /* les réglages rares : repliés, sans cadre */
@@ -192,4 +193,4 @@ svg.gcd text.gcd-u { fill: var(--ink-4); font-weight: 500; }
 
 /* L'indication de geste de l'élévation (« touchez une cote ou une pièce ») se lit sur LES TROIS formats : la charte la retire
    sous 1360 px pour les longues légendes des autres modules ; ici elle tient en quatre mots, sur la ligne du titre. */
-[data-module="garde_corps"] .sheet .stitle.et-stitle .l1 span { display: inline; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-module="garde_corps"] .sheet .stitle.et-stitle .l1 span { display: inline; min-width: 0; }

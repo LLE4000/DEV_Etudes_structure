@@ -169,9 +169,9 @@ chk("chaque module de la table est un module du registre (api_web/registre.py)",
 chk("chaque morceau du passage complet est une section de la table (les morceaux et la table parlent des mêmes sections)",
     set(PP.MORCEAUX) <= set(PP.SECTIONS), sorted(set(PP.MORCEAUX) - set(PP.SECTIONS)))
 DALLE = PP.morceaux_du_module("dalle", SOURCE)
-chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle, lignes:dalle — et ni « plaques » "
+chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle, lignes:dalle, boites:dalle — et ni « plaques » "
     "ni « nappes », que module:dalle joue déjà",
-    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle", "lignes:dalle"], DALLE)
+    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle", "lignes:dalle", "boites:dalle"], DALLE)
 GC = PP.morceaux_du_module("garde_corps", SOURCE)
 chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
     "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",
@@ -211,8 +211,8 @@ _code_m, _joues_m = morceaux_joues(["--module", "dalle", "-j", "2"])
 chk("« --module dalle » à la ligne de commande joue exactement les morceaux du harnais de la dalle, et rien d'autre",
     _code_m == 0 and _joues_m == sorted(DALLE), _joues_m)
 
-# « lignes » (lot DH, étape 5) : joué ÉCLATÉ, un morceau par écran — l'union des morceaux est ce que le filtre « lignes » joue seul
-# (site/web/verifier_lignes.js : les modules servis, les pages communes, les bibliothèques de js/modules.js)
+# « lignes » et « boites » (lot DH, étape 5) : joués ÉCLATÉS, un morceau par écran — l'union des morceaux est ce que le filtre joue seul
+# (site/web/verifier_lignes.js, verifier_boites.js : les modules servis, les pages communes, les bibliothèques de js/modules.js)
 _mjs = open(os.path.join(RACINE, "site", "web", "js", "modules.js"), encoding="utf-8").read()
 _bibs = sorted(re.findall(r'"([a-z_]+)"\s*:\s*\{[^{}]*?"page"\s*:\s*"bibliotheque-', _mjs))
 

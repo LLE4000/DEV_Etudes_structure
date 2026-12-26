@@ -1021,12 +1021,15 @@ def _fenetre(ident: str, titre: str, sous: str, hyps: List[str], table: str, det
 
 def _vtab(entetes: List[Tuple[str, bool]], lignes: List[List[str]], gov: int = -1) -> str:
     # (lot DH, étape 4, Traitement — vu sur la capture du téléphone) l'en-tête d'une colonne de TEXTE (« Formule », « Nature »…)
-    # porte la classe « fo » de ses cases, comme la fenêtre commune (``commun.fenetre_calcul``) : au téléphone, la charte
-    # cache ces colonnes (« .vtab th.fo, .vtab td.fo ») — sans elle, les cases disparaissaient sous un en-tête resté et
-    # chaque valeur se lisait sous le titre de sa voisine (« 15,71 », des MN/m³, sous « k [kN/m³] »)
-    th = "".join(f'<th class="{"n" if n else ("" if k == 0 else "fo")}">{t}</th>' for k, (t, n) in enumerate(entetes))
+    # porte la classe de ses cases, comme la fenêtre commune (``commun.colonne_texte``) : au téléphone, la charte cache une
+    # FORMULE (« .vtab .fo:not(.inf) ») — sans elle, les cases disparaissaient sous un en-tête resté et chaque valeur se lisait
+    # sous le titre de sa voisine (« 15,71 », des MN/m³, sous « k [kN/m³] »)
+    def attributs(k, valeur=False, derniere=False):
+        t, n = entetes[k]
+        return (f'class="{"n v" if derniere else "n"}"' if n else f'class="{"nm" if valeur else ""}"' if k == 0 else C.colonne_texte(t))
+    th = "".join(f"<th {attributs(k)}>{t}</th>" for k, (t, _n) in enumerate(entetes))
     tr = "".join(f'<tr class="{"gov" if r == gov else ""}">' + "".join(
-        f'<td class="{("n v" if k == len(li) - 1 else "n") if entetes[k][1] else ("nm" if k == 0 else "fo")}">{c}</td>'
+        f"<td {attributs(k, True, k == len(li) - 1)}>{c}</td>"
         for k, c in enumerate(li)) + "</tr>" for r, li in enumerate(lignes))
     return f'<table class="vtab sol-vtab"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'
 
@@ -2131,7 +2134,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                      "svg": DS.sondages("sol_snd", cols, p["D"], p["nappe"], cote=k_["assise"] if k_["actif"] else None),
                      "legende": "calés sur leur cote · l'assise à un seul niveau" if k_["actif"] else "même échelle des profondeurs"})
     if rs:
-        lignes = [[C.esc(x["nom"])] + [_si(x["k_haut"] > 0, t) for t in (_k(x["k_bas"]), _k(x["k_haut"]), _kn(x["k_bas"]), _kn(x["k_haut"]),
+        lignes = [[C.nom_tape(x["nom"])] + [_si(x["k_haut"] > 0, t) for t in (_k(x["k_bas"]), _k(x["k_haut"]), _kn(x["k_bas"]), _kn(x["k_haut"]),
                                                                        f"{C.fr(x['w_bas'], 0)} – {C.fr(x['w_haut'], 0)}")] for x in res["scia"]]
         zon = [[C.esc(z["libelle"]), _si(z["k_haut"] > 0, _k(z["k_bas"])), _si(z["k_haut"] > 0, _k(z["k_haut"]))] for z in res["zonage"]]
         env = res["enveloppe"]
@@ -2306,7 +2309,7 @@ def _entete(f: Dict, c: Dict, v: Dict, phrase: str) -> str:
         kb, kh = c["k"]
         pos = f" ({ST.POSITIONS[f['position']].lower()})" if c["mode"] in ("cpt", "profil") else ""
         lignes.append(f"k = {_plage(kb, kh, 0 if c['mode'] == 'plat' else 2)} MN/m³{pos}")
-    return E.entete(titre.upper(), C.esc(quoi or f.get("nom") or "Fondation"), lignes, None, v.get("legende", ""))
+    return E.entete(titre, C.esc(quoi or f.get("nom") or "Fondation"), lignes, None, v.get("legende", ""))
 
 
 def _phrase(f: Dict, p: Dict) -> str:

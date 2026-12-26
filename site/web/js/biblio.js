@@ -2,7 +2,7 @@
 // (js/bibliotheque.js, hôte « page ») et le panneau « Bibliothèque » d'une note (js/etabli.js, hôte « note »). Tout le
 // HTML vient du moteur (api_web/biblio_<famille>.consulter, par le routeur) : ce fichier pose les fragments, relit les
 // paramètres, allume la rubrique du menu et tient le volet « Pourquoi ? ». Il ne calcule rien et n'écrit aucune note.
-import { toast, telecharger } from "./commun.js";
+import { toast, telecharger, montrerChoisi } from "./commun.js";
 
 // racine : l'élément qui contient le gabarit (document pour la page, le panneau pour une note) ; demander(rubrique,
 // params) rend la réponse du moteur ; apres(r) : ce que l'hôte fait de la réponse (l'adresse et le titre de la page,
@@ -71,12 +71,7 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     });
     // au téléphone, le menu des rubriques défile en largeur : la rubrique ouverte y est ramenée ENTIÈRE (la quatrième
     // rubrique de l'Acier, « Barres », restait à moitié hors de l'écran — vu sur une capture du 01/12/2026)
-    const menu = racine.querySelector(".bib-menu"), mOn = menu && menu.querySelector(".bib-m.on");
-    if (mOn && menu.scrollWidth > menu.clientWidth + 1) {
-      const rm = menu.getBoundingClientRect(), ro = mOn.getBoundingClientRect();
-      if (ro.left < rm.left) menu.scrollLeft -= rm.left - ro.left + 8;
-      else if (ro.right > rm.right) menu.scrollLeft += ro.right - rm.right + 8;
-    }
+    montrerChoisi(racine.querySelector(".bib-menu"));
     const titre = $("#bib-titre");
     if (titre) titre.textContent = r.titre;
     // un menu déroulant de la barre (« Colonnes » de l'acier : <details data-garde>) ouvert le reste quand la barre est
@@ -128,11 +123,8 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       if (avant && avant.cle === (z.dataset.cle || "")) [z.scrollTop, z.scrollLeft] = avant.pos;
     }
     // une rangée de choix qui défile en largeur (le Formulaire de la Bibliothèque Autres, au téléphone) montre son choix
-    // allumé, ramené au milieu de la rangée
-    for (const rang of cadre.querySelectorAll(".fo-opts")) {
-      const on = rang.querySelector(".on");
-      if (on && rang.scrollWidth > rang.clientWidth + 1) rang.scrollLeft = Math.max(0, on.offsetLeft - (rang.clientWidth - on.offsetWidth) / 2);
-    }
+    // allumé, entier
+    cadre.querySelectorAll(".fo-opts").forEach(montrerChoisi);
     if (caseFocus !== null) {
       const items = [...cadre.querySelectorAll(NAVIGABLES)];
       const cible = items.find((el) => el.dataset.sel === caseFocus) || items.find((el) => el.getAttribute("tabindex") === "0");

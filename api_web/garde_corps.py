@@ -829,7 +829,7 @@ GESTE = "touchez une cote ou une pièce"
 def _titre_vue(titre: str, sous: str = "") -> str:
     """L'en-tête d'une vue : son titre, sur une ligne (25/12/2026 — le type, l'acier, la géométrie et les charges se lisaient
     trois fois : ici, dans les données et dans les résultats)."""
-    return f'<div class="l1"><b>{C.esc(titre.upper())}</b>{f"<span>{C.esc(sous)}</span>" if sous else ""}</div>'
+    return f'<div class="l1"><b>{C.esc(titre)}</b>{f"<span>{C.esc(sous)}</span>" if sous else ""}</div>'
 
 
 def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:

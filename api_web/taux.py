@@ -595,9 +595,9 @@ def _rubrique_hypotheses(p: Dict) -> str:
     s += C.ligne2(("l<sub>com</sub>", C.num(["recouvrements", "l_com"], r["l_com"], "m"), "La longueur commerciale des barres : une barre "
                    "plus longue est faite de plusieurs, qui se recouvrent."),
                   ("k × Ø", C.num(["recouvrements", "k"], r["k"], "Ø"), "La longueur d'un recouvrement, en diamètres."))
-    s += C.ligne2(("ρ<sub>c</sub> béton", C.num(["rho_beton"], p["rho_beton"], "kg/m³"), "La masse volumique du béton armé (la masse du béton)."),
-                  ("ρ<sub>s</sub> acier", C.num(["rho_acier"], p["rho_acier"], "kg/m³"), "La masse volumique de l'acier : la masse linéique "
-                   "d'une barre en vient (π·Ø²/4·ρ_s)."))
+    s += C.ligne("ρ<sub>c</sub> béton", C.num(["rho_beton"], p["rho_beton"], "kg/m³"), "", "La masse volumique du béton armé (la masse du béton).")
+    s += C.ligne("ρ<sub>s</sub> acier", C.num(["rho_acier"], p["rho_acier"], "kg/m³"), "", "La masse volumique de l'acier : la masse linéique "
+                 "d'une barre en vient (π·Ø²/4·ρ_s).")
     return s
 
 
@@ -914,7 +914,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
 def _vues(r: Dict, ident: str) -> List[Dict]:
     out = []
     for v in DT.vues(r, ident):
-        v["entete"] = _entete(r, v["titre"].upper(), v["legende"])
+        v["entete"] = _entete(r, v["titre"], v["legende"])
         out.append(v)
     return out
 

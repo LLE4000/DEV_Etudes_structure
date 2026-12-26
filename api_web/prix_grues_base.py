@@ -201,7 +201,7 @@ def gauche(etat: Dict, base: Dict, auj: dt.date, dossiers: Dict[str, Dict]) -> s
             tabs += _bouton("vb/tableau", t, f'<span class="nm">{C.esc(lib)}</span>', vb.get("tableau") == t)
         out += C.section(2, C.esc(vb["loueur"]), C.esc(_nom_tableau(base, vb.get("tableau"))), f'<div class="pg-liste-bt">{tabs}</div>', True, "tableaux")
     filtres = (C.ligne("Écusson", C.choix(["vb", "filtre"], vb.get("filtre") or "", FILTRES))
-               + C.ligne("Recherche", C.texte(["vb", "recherche"], vb.get("recherche") or "", "modèle, poste…"))
+               + C.ligne("Recherche", C.texte(["vb", "recherche"], vb.get("recherche") or "", "modèle, poste…"), full=True)
                + C.ligne("", C.case(["vb", "tout"], bool(vb.get("tout")), "montrer les grues retirées")))
     out += C.section(3, "Filtre", C.esc(dict(FILTRES).get(vb.get("filtre") or "", "") if vb.get("filtre") else "aucun"), filtres, False, "filtre")
     autres = (_bouton("vb/tableau", "reglages", f'<span class="nm">Réglages</span>', vb.get("tableau") == "reglages")
@@ -234,7 +234,7 @@ def _case(ref: Tuple, p: Dict, auj: dt.date, besoin: bool, sel: Optional[List], 
     valeur_sel = f"{ref[0]}|{ref[1]}|{ref[2] if ref[0] == 'grue' else p.get('_rang')}"
     return (f'<td class="{cls}"><div class="pg-cw"><button type="button" class="pg-cpt" data-agir="1" data-chemin="vb/case" '
             f'data-valeur="{C.esc(valeur_sel)}" title="Voir cette case">{PC.point(ec)}</button>'
-            f'<input class="pg-in" data-agir="1" data-chemin="{C.esc(chemin)}" data-coller="{C.esc(chemin)}" value="{C.esc(v)}" '
+            f'<input class="pg-in"{C._place(v)} data-agir="1" data-chemin="{C.esc(chemin)}" data-coller="{C.esc(chemin)}" value="{C.esc(v)}" '
             f'inputmode="decimal" aria-label="Prix"></div></td>'), ec
 
 
@@ -461,7 +461,7 @@ def droite(etat: Dict, base: Dict, auj: dt.date, dossiers: Dict[str, Dict]) -> s
                     corps += ('<p class="pg-av">Corrigé par nous : à revoir — le loueur a envoyé un nouveau prix (valeur du loueur '
                               'ci-dessus). Garder la correction, ou « Revenir au prix du loueur ».</p>')
                 corps += C.ligne("Motif", f'<div class="field text"><input class="pg-in t" data-agir="1" data-chemin="b/motif/{C.esc(ident)}" '
-                                          f'value="{C.esc(c.get("motif") or "")}" placeholder="pourquoi cette correction ?"></div>')
+                                          f'value="{C.esc(c.get("motif") or "")}" placeholder="pourquoi cette correction ?"></div>', full=True)
                 act += (f'<button type="button" class="btn sm" data-agir="1" data-chemin="b/revenir/{C.esc(ident)}" data-valeur="1">'
                         f'{C.icon("undo-2")}Revenir au prix du loueur</button>')
             av = p.get("a_verifier")

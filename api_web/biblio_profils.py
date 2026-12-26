@@ -325,7 +325,7 @@ def _barre_profils(r: Dict, n: int, montres: int) -> str:
     """La barre compacte : la recherche, les séries courantes, « Filtres » et « Affichage », ce qui est posé, le nombre
     de profilés ; puis les familles."""
     corps_f, bornes = _filtres(r)
-    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · 100×100 · L 50…")}</span>'
+    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · L 50")}</span>'
           + BB._champ("courants", "", BB._case("courants", r["courants"], "Séries courantes", CO.AIDE_COURANTS))
           + f'<span class="bib-p bib-p-menu">{_menu("filtres", "filter", "Filtres", corps_f, str(bornes) if bornes else "")}</span>'
           + f'<span class="bib-p bib-p-menu">{_menu("affichage", "layout-grid", "Affichage", _affichage(r, n, montres))}</span>'

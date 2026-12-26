@@ -755,15 +755,14 @@ def _res(x: float, unite: str) -> str:
 # ------------------------------------------------------------------ les rubriques
 def _menu_durcissement(c: Dict) -> str:
     """Le DURCISSEMENT en un menu de deux groupes : le bon de livraison (béton rapide, moyen, lent ; r connu), puis le
-    ciment de l'EC2 (R, N, S). La brique C.choix n'a pas de groupes : le menu est écrit comme elle l'écrit (bois.py)."""
+    ciment de l'EC2 (R, N, S). La brique C.choix n'a pas de groupes : les siens dans le cadre commun (C.menu)."""
     du = c["durcissement"]
     v = {"beton": f"beton:{du['beton']}", "ciment": f"ciment:{du['ciment']}", "r": "r"}[du["mode"]]
     groupes = (("Bon de livraison · NBN EN 206", [(f"beton:{b}", f"Béton {b}") for b in L.BETONS] + [("r", "r connu")]),
                ("Ciment · EN 1992-1-1", [(f"ciment:{k}", f"Ciment {k}") for k in L.CIMENTS]))
     opts = "".join(f'<optgroup label="{C.esc(g)}">' + "".join(f'<option value="{C.esc(k)}"{" selected" if k == v else ""}>{C.esc(t)}</option>'
                                                              for k, t in items) + "</optgroup>" for g, items in groupes)
-    return (f'<div class="field select"><select data-chemin="durcissement/choix" data-sorte="choix">{opts}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["durcissement", "choix"], opts, next(t for _g, items in groupes for k, t in items if k == v))
 
 
 def _aide_durcissement() -> str:
@@ -926,7 +925,7 @@ def _carte_objectif(i: int, o: Dict, ro: Dict, seul: bool) -> str:
     ou % de f_ck, et sa valeur), la résistance à laquelle elle se compare, l'âge prévu (vide : non daté), « Retirer »."""
     ch = ["objectifs", i]
     tete = (f'<div class="et-l1"><button type="button" class="et-tag" data-deplier="1" title="Objectif {i + 1} : détail">{i + 1}</button>'
-            f'<div class="age-onom">{C.texte(ch + ["nom"], o["nom"], f"Objectif {i + 1}")}</div>'
+            f'<div class="age-onom">{C.texte_long(ch + ["nom"], o["nom"], f"Objectif {i + 1}")}</div>'
             f'<span class="et-txt age-ores">{_resume_objectif(o, ro)}</span>'
             f'<button type="button" class="et-dep" data-deplier="1" title="Cible, comparaison, âge prévu">{C.icon("chevron-down")}</button></div>')
     if o["mode"] == "pct":
@@ -1481,7 +1480,7 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
     out = []
     for cle, titre, court, fn, leg in vues:
         svg = fn(f"{ident}_{cle}", r) if fn else _vue_tableau(r)
-        out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "entete": _entete(r, titre.upper(), leg), "legende": leg,
+        out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "entete": _entete(r, titre, leg), "legende": leg,
                     "echelle": False})
     return out
 

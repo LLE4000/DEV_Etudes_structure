@@ -1115,14 +1115,13 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
 
 
 # ------------------------------------------------------------------ le cadre Données
-def _court(nom: str, n: int = 24) -> str:
-    """Un nom de fiche raccourci pour une ligne étroite : « Tôle acier S235 · 600 × 600 × 20 » → « Tôle 600 × 600 × 20 »."""
+def _court(nom: str) -> str:
+    """Un nom de fiche en bref, sans rien couper : « Tôle acier S235 · 600 × 600 × 20 » → « Tôle 600 × 600 × 20 » (un nom long se
+    replie à l'écran)."""
     morceaux = [m.strip() for m in str(nom).split(" · ")]
     if len(morceaux) > 1 and any(ch.isdigit() for ch in morceaux[1]):
-        s = f"{morceaux[0].split()[0]} {morceaux[1]}"
-    else:
-        s = morceaux[0]
-    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
+        return f"{morceaux[0].split()[0]} {morceaux[1]}"
+    return morceaux[0]
 
 
 def _num(chemin, valeur, unite: str = "", dec: int = 6, **k) -> str:
@@ -1215,7 +1214,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
               full=True, aide="Figure C.1 de l'EN 1168 transcrite par le bureau : « 0 » l'élément chargé, « 1 » chaque premier voisin… ; "
                               "vide : l'élément chargé porte tout.")
           + (C.aide(etat_parts) if etat_parts else "")
-          + L("Source", C.texte(["plancher", "hourdis", "source"], h["source"], "fiche, date, page"), full=True)
+          + L("Source", C.texte_long(["plancher", "hourdis", "source"], h["source"], "fiche, date, page"), full=True)
           + '<div class="grp">Garder comme fiche</div>'
           + L("Nom", C.texte(["note", "nom_fiche_hourdis"], etat["site"]["nom_fiche_hourdis"], "ex. SP 200 · fiche 2026"), full=True)
           + _bouton(["note", "fiche_hourdis", "enregistrer"], "Garder ces valeurs comme fiche du catalogue", "file-plus-2"))
@@ -1262,7 +1261,7 @@ def nom_element(nom: str) -> str:
 
 def _options_repartiteur(etat: Dict, cas: Dict, ref: str) -> List[Tuple[str, str]]:
     dispo = ET.repartiteurs_disponibles(etat)
-    opts = [("aucun", SANS)] + [(f"plateau:{n}", _court(n, 30).replace(" × ", "×")) for n, d in dispo.items() if d.get("type") == "plateau"]
+    opts = [("aucun", SANS)] + [(f"plateau:{n}", _court(n).replace(" × ", "×")) for n, d in dispo.items() if d.get("type") == "plateau"]
     opts += [(f"filiere:{f['id']}", f"{f['id']} · {nom_element(f['nom'])}") for f in cas.get("filieres", [])]
     opts.append(("filiere:nouvelle", "+ filière HEB 140"))
     cur = _choix_repartiteur(cas, ref)
@@ -1296,7 +1295,7 @@ def _sec_charges(etat: Dict, cas: Dict, index: Optional[Dict]) -> str:
         if t == "engin":
             g = gabs[c["gabarit"]]
             tot = sum(float((c.get("P") or {}).get(a["nom"], a.get("P", 0.0)) or 0.0) for a in g["appuis"])
-            titre = C.esc(_court(g["nom"].split(" · ")[0].split(" (")[0], 24)) + f' <small class="chp-tot">· {C.fr(tot, 0)}{C.NBSP}kN</small>'
+            titre = C.esc(g["nom"].split(" · ")[0].split(" (")[0]) + f' <small class="chp-tot">· {C.fr(tot, 0)}{C.NBSP}kN</small>'
             corps = _trio(("x", _num(["charges", i, "x"], c["x"], "m", dec=3)), ("y", _num(["charges", i, "y"], c["y"], "m", dec=3)),
                           ("rotation", C.choix(["charges", i, "angle"], int(c.get("angle", 0)), ANGLES)))
             corps += '<div class="chp-tete"><span></span><span>charge</span><span>répartiteur</span></div>'
@@ -1391,7 +1390,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
         src = (g.get("source") or "").strip()
         lignes += (f'<div class="chp-eng"><span class="chp-pic">{DP.pictogramme(g)}</span><span class="chp-eng-t"><b>{C.esc(nom.split(" · ")[0])}</b>'
                    f'<span>{C.esc(" · ".join(nom.split(" · ")[1:]) or g.get("type_appuis", ""))}</span>'
-                   f'<small>{C.esc(src[:140] + ("…" if len(src) > 140 else ""))}</small></span>'
+                   f'<small>{C.esc(src)}</small></span>'
                    f'{_bouton(["charges", "+engin"], "Poser", valeur=nom)}</div>')
     fe = etat["site"]["fiche_engin"]
     tete = '<div class="chp-ap chp-ap-h"><span>appui</span><span>dx (m)</span><span>dy (m)</span><span></span><span>a (m)</span><span>b (m)</span><span>P (kN)</span><span>φ</span></div>'
@@ -1404,7 +1403,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
     fr_ = etat["site"]["fiche_rep"]
     plateau = fr_["type"] == "plateau"
     rep = (L("Type", C.segments(["note", "fiche_rep", "type"], fr_["type"], [("plateau", "Plateau sous un appui"), ("filiere", "Filière")]), full=True)
-           + L("Nom", C.texte(["note", "fiche_rep", "nom"], fr_["nom"], "ex. Plateau azobé 800 × 800 × 80"), full=True)
+           + L("Nom", C.texte(["note", "fiche_rep", "nom"], fr_["nom"], "ex. azobé 800 × 800 × 80"), full=True)
            + L("Matériau", C.choix(["note", "fiche_rep", "materiau"], fr_["materiau"], [(m, m) for m in OP.MATERIAUX]), full=True)
            + (C.case(["note", "fiche_rep", "rigide_declare"], fr_["rigide_declare"], "Plaque déclarée rigide par le fournisseur") if plateau else "")
            + (L("pression admissible", _num(["note", "fiche_rep", "p_adm_declare"], fr_["p_adm_declare"], "N/mm²"), "p<sub>adm</sub>",
@@ -1423,7 +1422,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
                                      + [(n, ecrite(n)) for n in BIB.profils()]), full=True)
               + (L("largeur", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "b") + L("hauteur sur champ", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "h")
                  if fr_["profil"] == OP.RECTANGLE else ""))
-           + L("Source", C.texte(["note", "fiche_rep", "source"], fr_["source"], "fiche, norme, date"), full=True)
+           + L("Source", C.texte_long(["note", "fiche_rep", "source"], fr_["source"], "fiche, norme, date"), full=True)
            + _bouton(["note", "fiche_rep", "enregistrer"], "Enregistrer l'élément", "file-plus-2"))
     return (f'<div class="chp-lib">{lignes}</div>'
             + '<div class="grp">Nouvelle fiche d\'engin</div>'
@@ -1436,7 +1435,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
                     ("flèche (projection)", _num(["note", "fiche_engin", "fleche"], fe["fleche"], "m")))
             + C.aide("Appuis : position depuis le centre (x vers l'avant, y vers la gauche), empreinte, charge maximale, φ.")
             + tete + rangs + _bouton(["note", "fiche_engin", "appuis", "+"], "Ajouter un appui")
-            + L("Source", C.texte(["note", "fiche_engin", "source"], fe["source"], "document, date, page"), full=True)
+            + L("Source", C.texte_long(["note", "fiche_engin", "source"], fe["source"], "document, date, page"), full=True)
             + _bouton(["note", "fiche_engin", "enregistrer"], "Enregistrer la fiche", "file-plus-2")
             + '<div class="grp">Nouvel élément de répartition</div>' + rep
             + C.aide("Les fiches ajoutées voyagent avec la note (fichier .stab)."))
@@ -1511,7 +1510,7 @@ def formulaire(etat: Dict, calc: Dict) -> str:
     t = pl["type"]
     if t == "hourdis":
         h = pl["hourdis"]
-        s2 = C.section(2, "Hourdis", f"{C.esc(_court(h['type_cat'], 26))} · M<sub>Rd</sub> {C.nb(h['M_Rd'])} · V<sub>Rd</sub> {C.nb(h['V_Rd'])}",
+        s2 = C.section(2, "Hourdis", f"{C.esc(_court(h['type_cat']))} · M<sub>Rd</sub> {C.nb(h['M_Rd'])} · V<sub>Rd</sub> {C.nb(h['V_Rd'])}",
                        _sec_hourdis(etat, cas), False, "ho")
     else:
         d = pl[t]
@@ -1813,7 +1812,7 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
         rd = "Rd" if rh["nature"] == "Rd" else "adm"
         nat = (f"résistances de <b>calcul</b> · ELU γ<sub>G</sub> = {_d(rh['gamma_G'])}, γ<sub>Q</sub> = {_d(rh['gamma_Q'])}"
                if rh["nature"] == "Rd" else "valeurs <b>admissibles</b> de service · coefficients 1")
-        return [f"<b>{C.esc(_court(pl.nom, 34))}</b> · {nat}",
+        return [f"<b>{C.esc(_court(pl.nom))}</b> · {nat}",
                 f"L = {_d(pl.L)} m · {pl.n_elements} × b = {_d(pl.b_element)} m",
                 f"M<sub>{rd}</sub> = {_s(rh['M_Rd'], 'kN·m')} · V<sub>{rd}</sub> = {_s(rh['V_Rd'], 'kN')}"
                 + (" · <b>avec chape</b>" if rh["M_avec_chape"] and rh["V_avec_chape"] else
@@ -1858,7 +1857,7 @@ def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
         RE, g = sum(r * m[3] for r, m in zip(R, morceaux)), morceaux[0][4]              # Σ R·e, kN·m
         T.append(g * RE)
         tete, _, sous = cle.partition(" sous ")
-        lignes.append((C.esc(f"{_court(tete, 26)} sous {sous}" if sous else cle), _r(sum(R), "kN"), _r(RE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _d(g), _r(g * RE, "kN·m")))
+        lignes.append((C.esc(f"{_court(tete)} sous {sous}" if sous else cle), _r(sum(R), "kN"), _r(RE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _d(g), _r(g * RE, "kN·m")))
     r_ = "V<sub>P</sub>(x)" if en_x else f"R<sub>{v['cote']}</sub>"
     tab = _mini_table(("charge", r_, "e", "γ", f"γ·{r_}·e"), lignes)
     termes = "|" + _r(T[0]) + "".join(f" {'+' if t >= 0 else '−'} {_r(abs(t))}" for t in T[1:]) + "|"
@@ -2082,7 +2081,7 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                       _r(v["E"], "N/mm²"))]
             fx.append(_eta("η", v["E"], v["R"], "N/mm²", saisie=v.get("R_saisie", False)) if v["R"] else
                       _fx("p_adm", "", "", "répartiteur exigé" if v["statut"] == "nok" else "non renseignée", "r" if v["statut"] == "nok" else "c"))
-            detail += _groupe(f"Membrure sous {C.esc(ref)}" + (f" · via {C.esc(_court(pt['repartiteur'] or '', 26))}" if pt.get("repartiteur") else ""), fx)
+            detail += _groupe(f"Membrure sous {C.esc(ref)}" + (f" · via {C.esc(_court(pt['repartiteur'] or ''))}" if pt.get("repartiteur") else ""), fx)
         else:
             fck = RS.resistance_dalle(pl)["fck"]
             a, b, (e1, e2) = V.geometrie_locale(pl, pt)
@@ -2209,7 +2208,7 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
         if pla.dx or pla.dy:
             etat += (" ; plateau décalé : la charge reste sous la semelle, l'aire efficace est centrée sur elle dans la partie du "
                      "plateau symétrique autour d'elle")
-        detail += _groupe(f"{C.esc(_court(pla.nom, 28))} sous {C.esc(ref)}", fx, f'<div class="hint">{etat}.</div>')
+        detail += _groupe(f"{C.esc(_court(pla.nom))} sous {C.esc(ref)}", fx, f'<div class="hint">{etat}.</div>')
         detail += "".join(_groupe_bois(w, p.gamma_Q) for w in vs if w.get("critere") and w["E"] is not None and w["objet"] == v["objet"])
     hyps = [f"EN 1993-1-8 §6.2.5 · distribution plastique · γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la pression",
             "f = f<sub>y</sub>/γ<sub>M0</sub> (acier) ou f<sub>m,d</sub> (bois, OSB), saisi avec sa source"]
@@ -2306,7 +2305,7 @@ def _piece_famille(vs: List[Dict]) -> str:
         o = "sous " + o.split(" sous ", 1)[1]
     elif g["famille"] == "filiere":
         o = o.replace(" · ", " ")
-    return C.esc(_court(o, 20)) + (f" +{autres}" if autres else "")
+    return C.esc(_court(o)) + (f" +{autres}" if autres else "")
 
 
 def _cle_famille(v: Dict):
@@ -2381,7 +2380,7 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
 
     def ligne(ref, nom, P, phi, el):
         rp = cas["repartiteurs"].get(ref)
-        piece = SANS if not rp else (_court(rp["nom"], 22) if rp["type"] == "plateau" else f"Filière {rp['id']}")
+        piece = SANS if not rp else (_court(rp["nom"]) if rp["type"] == "plateau" else f"Filière {rp['id']}")
         taux = el["taux"] if el else None
         niv, porte, texte, cal = C.niveau(taux), f"porté par {C.esc(el['nom'])}" if el else "", "", ""
         if el:
@@ -2410,7 +2409,7 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
             continue
         nom_engin = gabs[c["gabarit"]]["nom"].split(" · ")[0].split(" (")[0] if c.get("gabarit") in gabs else ""
         bloc(f"Appuis de {c['ref']}", [ligne(li["ref"], li["appui"], li["P"], li["phi"], els.get(li["element"]))
-                                       for li in OP.appuis_engin(cas, res, calc["plancher"], index, c["ref"])], C.esc(_court(nom_engin, 40)))
+                                       for li in OP.appuis_engin(cas, res, calc["plancher"], index, c["ref"])], C.esc(_court(nom_engin)))
     tours = [index["empreintes"][c["ref"]] for c in cas["charges"] if c["type"] == "ponctuel" and c["ref"] in index["empreintes"]]
     if tours:
         bloc("Étançons", [ligne(e.ref, e.ref, e.P, e.phi, OP.element_porteur(res, calc["plancher"], e.y)) for e in tours],
@@ -2698,7 +2697,7 @@ def resultat(etat: Dict) -> Dict:
     vues = _vues(etat, cas, calc)
     charges_txt = f"{len(cas['charges'])} objet(s) · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
     for v in vues:
-        v["entete"] = E.entete(v["titre"].upper(), C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
+        v["entete"] = E.entete(v["titre"], C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
     corps = f'<div class="et-blocs">{blocs}</div>' if blocs else ""
     return {"resultat": f'<div class="pbody">{tete}{_verdict(calc)}{_alertes(etat, cas, calc)}{corps}{_messages(cas, calc)}</div>{pied}',
             "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume,
@@ -2734,7 +2733,7 @@ def _options_selecteur(etat: Dict, cas: Dict, role: str) -> List[Tuple[str, str,
     if role.startswith("rep-"):
         out = [(SANS, "aucun", 0.0, "l'appui charge le plancher directement")]
         noms = [(n, d) for n, d in dispo.items() if d.get("type") == "plateau"]
-        courts = [_court(n, 26) for n, _ in noms]
+        courts = [_court(n) for n, _ in noms]
         for (n, d), c in zip(noms, courts):
             # une donnée illisible d'une fiche (f = « abc ») s'écrit telle quelle (DP._nombre) : le sélecteur s'ouvre
             f = OP.resistance_plateau(d, lambda v: f"f = {DP._nombre(v, _d)} MPa")
@@ -2743,7 +2742,7 @@ def _options_selecteur(etat: Dict, cas: Dict, role: str) -> List[Tuple[str, str,
                         f"{dims} mm · {C.esc(f)} · {C.esc(d.get('origine', ''))}"))
         for f in cas.get("filieres", []):
             d = dispo.get(f["nom"], {})
-            out.append((f"Filière {f['id']} · {_court(f['nom'], 16)}", f"filiere:{f['id']}", _masse(d) * f["longueur"],
+            out.append((f"Filière {f['id']} · {_court(f['nom'])}", f"filiere:{f['id']}", _masse(d) * f["longueur"],
                         f"{C.esc(f['nom'])} · L = {_d(f['longueur'], 3)} m · centrée en x = {_d(f['x'], 3)}, y = {_d(f['y'], 3)} m"))
         return sorted(out, key=lambda o: (o[2], o[0]))
     out = []

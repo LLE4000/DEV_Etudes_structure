@@ -438,20 +438,14 @@ def _menu_essences(p: Dict) -> str:
         opts = "".join(f'<option value="{C.esc(k)}"{" selected" if k == p["essence"] else ""}>{C.esc(D.LIBELLES_ESSENCE[k])}</option>'
                        for k in D.CLES_ESSENCE if D.TYPE_ESSENCE[k] == typ)
         groupes += f'<optgroup label="{C.esc(GROUPES_ESSENCES[typ])}">{opts}</optgroup>'
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["essence"])}" data-sorte="choix">{groupes}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["essence"], groupes, D.LIBELLES_ESSENCE[p["essence"]])
 
 
 def _menu_classes(p: Dict) -> str:
     """Le menu des QUALITÉS : les classes de résistance du type de l'essence, chacune suivie des qualités de classement
     visuel qui y mènent pour cette essence (« C24 · ST-II (NF B 52-001-1) · S10 (DIN 4074-1) » — le moteur les nomme)."""
-    typ = D.TYPE_ESSENCE[p["essence"]]
-    opts = ""
-    for c in D.classes_du_type(typ):
-        q = D.qualites(p["essence"], c)
-        opts += f'<option value="{C.esc(c)}"{" selected" if c == p["classe"] else ""}>{C.esc(" · ".join((c,) + q))}</option>'
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["classe"])}" data-sorte="choix">{opts}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.choix(["classe"], p["classe"], [(c, " · ".join((c,) + D.qualites(p["essence"], c)))
+                                             for c in D.classes_du_type(D.TYPE_ESSENCE[p["essence"]])])
 
 
 def _bouton_section(r: Dict) -> str:
@@ -837,7 +831,7 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
              f"w inst. {_n(fl['w_inst'], 'mm')} mm · w net,fin {_n(fl['w_net_fin'], 'mm')} mm · limites en tirets · flexion et effort tranchant"),
             ("section", "Section", DB.section, True,
              "section à l'échelle, cotes en mm · fil du bois · maintien latéral · contraintes de calcul et leurs limites")]
-    return [{"cle": cle, "titre": titre, "court": titre, "svg": fn(f"{ident}_{cle}", r), "entete": _entete(r, titre.upper(), legende),
+    return [{"cle": cle, "titre": titre, "court": titre, "svg": fn(f"{ident}_{cle}", r), "entete": _entete(r, titre, legende),
              "legende": legende, "echelle": echelle} for cle, titre, fn, echelle, legende in vues]
 
 

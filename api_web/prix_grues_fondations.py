@@ -199,7 +199,7 @@ def droite(base: Dict, vf: Dict, auj: dt.date) -> str:
                           aide="Notre prix pour cette case : il passe avant les chantiers et le tableau ; vide : retour au calcul automatique"))
     if corr:
         correction += C.ligne("Motif", f'<div class="field text"><input class="pg-in t" data-agir="1" data-chemin="b/fond/motif_case" '
-                                       f'value="{C.esc(corr.get("motif") or "")}" placeholder="pourquoi ?"></div>')
+                                       f'value="{C.esc(corr.get("motif") or "")}" placeholder="pourquoi ?"></div>', full=True)
         correction += (f'<button type="button" class="btn sm ghost" data-agir="1" data-chemin="b/fond/corriger" data-valeur="">'
                        f'{C.icon("undo-2")}Revenir au calcul automatique</button>')
     stats = ""

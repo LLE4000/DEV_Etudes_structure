@@ -620,7 +620,10 @@ def _comparaison_coupe(v: Dict, sym: str) -> str:
 def _duo(*cellules: Tuple[Optional[str], str, str, str]) -> str:
     """Deux champs sur une ligne (les données condensées, commun.ligne2), chacun une PIÈCE à part entière : ``(cible,
     libellé HTML, champ, aide texte)`` — la cible est la clé de sa pièce sur le dessin (data-cible = data-sel), None
-    pour un champ que le dessin ne montre pas."""
+    pour un champ que le dessin ne montre pas. Un champ « vide = automatique » écrit sa valeur en toutes lettres (« auto · 1,5·R =
+    52,5 ») : sa paire se met alors sur deux lignes (23/12/2026 — il s'y lisait « auto · 1,5· », aux trois formats)."""
+    if len(cellules) > 1 and any('data-vide="auto"' in x[2] for x in cellules):
+        return "".join(_duo(x) for x in cellules)
     out = ""
     for cible, label, champ, aide in cellules:
         a = f'<span class="aide" title="{C.esc(aide)}">{C.icon("info")}</span>' if aide else ""
@@ -678,8 +681,7 @@ def _menu_catalogue(c: Dict) -> str:
         opts = "".join(f'<option value="{C.esc(p["nom"])}"{" selected" if p["nom"] == c["profil"] else ""}>{C.esc(EN.designation(p["nom"]))}</option>'
                        for p in sorted(EN.cornieres([fam]), key=lambda p: (p["h"], p["b"], p["t"])))
         groupes.append(f'<optgroup label="{C.esc(EN.LIBELLES_FAMILLE[fam])}">{opts}</optgroup>')
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["profil"])}" data-sorte="choix">{"".join(groupes)}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["profil"], "".join(groupes), EN.designation(c["profil"]))
 
 
 def _rubrique_corniere(c: Dict, sec: Dict, res: Dict) -> str:
@@ -1249,7 +1251,7 @@ def _volets(res: Dict, nom: str) -> str:
                    "valeur": f"{C.nb(ef['R_ELU'], 3)} kN", "limite": "—", "taux": None, "niveau": "c"})
     le += [{"nom": "M<sub>max</sub>", "sous": "au nu du mur, enveloppe", "formule": "R·(X + dx)", "valeur": f"{_n(ef['Mmax'], 'kN·m')} kN·m", "limite": "—", "taux": None, "niveau": "c"},
           {"nom": "H", "sous": C.esc(f"traction totale des ancrages = compression du mur · {ef['combinaison_H']['libelle']}"), "formule": "enveloppe",
-           "valeur": f"{_n(ef['H'], 'kN')} kN", "limite": f"bras {C.nb(ef['bras_H'], 2)} mm", "taux": None, "niveau": "c"}]
+           "valeur": f"{_n(ef['H'], 'kN')} kN", "limite": f"{C.nb(ef['bras_H'], 2)} mm", "taux": None, "niveau": "c"}]
     if ef["H_sections"] is not None:
         le.append({"nom": "H<sub>s</sub>", "sous": "le H implicite des sections du classeur", "formule": "M<sub>max</sub>/(YH + Yj)",
                    "valeur": f"{_n(ef['H_sections'], 'kN')} kN", "limite": "—", "taux": None, "niveau": "c"})
@@ -1265,7 +1267,7 @@ def _volets(res: Dict, nom: str) -> str:
     out += C.fenetre_calcul("efforts", f"{nom} · efforts", sous, hyps, le, de,
                             '<div class="ck-autres">Chaque moment est l\'ENVELOPPE des combinaisons de jeux (la plus défavorable, nommée) ; '
                             'M > 0 : la face côté congé est tendue (tout positif en A, tout négatif en B).</div>',
-                            colonnes=("Effort", "Origine", "Formule", "Valeur", "Taux"))
+                            colonnes=("Effort", "Origine", "Valeur", "Bras", "Taux"))
     return out
 
 
@@ -1301,7 +1303,7 @@ def _entete(res: Dict, titre: str, legende: str) -> str:
 def _vues(res: Dict, ident: str) -> List[Dict]:
     out = []
     for v in DC.vues(res, ident):
-        v["entete"] = _entete(res, v["titre"].split(" · ")[0].upper(), v["legende"])
+        v["entete"] = _entete(res, v["titre"].split(" · ")[0], v["legende"])
         out.append(v)
     return out
 

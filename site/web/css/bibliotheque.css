@@ -13,7 +13,7 @@
   min-height: 56px; padding: 6px 10px; border-radius: 10px; text-align: left; color: var(--ink-2); cursor: pointer; }
 .bib-m svg.i { grid-row: 1 / span 2; width: 20px; height: 20px; color: var(--ink-3); }
 .bib-m .bib-mt { font-weight: 650; font-size: 13.5px; color: var(--ink); line-height: 1.2; }
-.bib-m .bib-ms { font-size: 11.5px; color: var(--ink-3); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bib-m .bib-ms { min-width: 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.25; }
 .bib-m:hover { background: var(--bg); }
 .bib-m.on { background: var(--accent-soft); }
 .bib-m.on svg.i, .bib-m.on .bib-mt { color: var(--accent-hover); }
@@ -93,6 +93,7 @@
 .bib-enr thead th, .bib-anc thead th { text-align: center; }
 .bib-sections { font-size: 12.5px; }
 .bib-sections th, .bib-sections td { padding: 0 6px; height: 34px; }
+.bib-sections th.nm { padding-left: 10px; }
 .bib-sections td { text-align: center; }
 /* un tableau qui n'existe pas (le feu des poteaux et des voiles) : la bibliothèque le dit */
 .bib-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 220px;
@@ -126,6 +127,7 @@
 .bib-pq-c { width: min(760px, 100vw); height: 100%; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: var(--shadow-pop); }
 .bib-pq-h { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 12px 18px; border-bottom: 1px solid var(--line); }
 .bib-pq-h > div { margin-right: auto; min-width: 0; }
+.bib-pq-h > :not(div) { flex: none; }
 .bib-pq-h b { display: block; font-size: 14px; }
 .bib-pq-h span { display: block; font-size: 12px; color: var(--ink-3); }
 .bib-pq-b { overflow: auto; padding: 6px 18px 18px; }
@@ -137,6 +139,7 @@
 .bib-pq-t td.n { text-align: right; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bib-pq-t td.n .u { color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
 .bib-pq-t td.rg { color: var(--ink-3); font-size: 11.5px; padding-left: 10px; }
+.bib-pq-t td:first-child { padding-left: 8px; }
 .bib-pq-t tr.maj td { background: var(--accent-soft); color: var(--ink); }
 .bib-pq-t tr.maj td.nm { color: var(--accent-hover); font-weight: 650; }
 .bib-pq-b .bib-av { margin-top: 10px; }
@@ -259,6 +262,14 @@
   .bib-bande-b { margin-left: 0; width: 100%; }
   .bib-bande-b .btn { flex: 1; height: 42px; justify-content: center; }
   .bib-pq-c { width: 100vw; }
+  /* une justification tient sa règle SOUS son nom : quatre colonnes de front cachaient la valeur (« 2,03 » sous la règle) */
+  .bib-pq-t:not(.bib-fiche), .bib-pq-t:not(.bib-fiche) > tbody { display: block; }
+  .bib-pq-t:not(.bib-fiche) tr { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .bib-pq-t:not(.bib-fiche) tr > td { width: auto; padding: 0; border-bottom: 0; }
+  .bib-pq-t:not(.bib-fiche) td.s { white-space: normal; }
+  .bib-pq-t:not(.bib-fiche) tr.maj { background: var(--accent-soft); }
+  .bib-pq-t:not(.bib-fiche) tr.maj td { background: transparent; }
+  .bib-pq-t:not(.bib-fiche) td.rg { grid-column: 2 / -1; }
   /* l'acier au doigt : les familles sur UNE ligne qui défile, les pastilles et le menu « Colonnes » à 40 px, la
      recherche sur toute la ligne, le tableau des profilés dans un cadre qui défile (comme les autres) */
   .bib-p:has(> .bib-puces) { width: 100%; }
@@ -281,11 +292,11 @@
 .et-bib[hidden] { display: none; }
 .et-bib-c { position: relative; width: min(1240px, 100vw - 32px); height: min(92vh, 100vh - 32px); display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-2); overflow: hidden; }
-.et-bib-h { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+.et-bib-h { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--line); flex: none; }
 .et-bib-h .tag { flex: none; }
 .et-bib-h b { flex: none; font-size: 14px; }
 .et-bib-h .sep { color: var(--ink-4); }
-.et-bib-h #bib-titre { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et-bib-h #bib-titre { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.25; color: var(--ink-2); }
 .et-bib .bib { height: auto; min-height: 0; flex: 1 1 auto; }
 .et-bib .bib-corps { padding: 10px 16px 12px; }
 .et-bib .bib-pq { position: absolute; }                              /* « Pourquoi ? » se range dans le panneau, pas sur la note */
@@ -335,7 +346,7 @@
 .bib-notes details.bib-cond > summary { color: var(--vrf-encre, #8A5A00); font-weight: 650; }
 .bib-calc-f { min-width: 0; }
 .bib-fc { font-size: 12.5px; table-layout: fixed; }
-.bib-fc col.c-s { width: 78px; } .bib-fc col.c-n { width: 28%; } .bib-fc col.c-v { width: 104px; } .bib-fc col.c-r { width: 150px; }
+.bib-fc col.c-s { width: 90px; } .bib-fc col.c-n { width: 28%; } .bib-fc col.c-v { width: 104px; } .bib-fc col.c-r { width: 150px; }
 .bib-fc th, .bib-fc td { height: auto; padding: 3px 10px; white-space: normal; vertical-align: top; text-align: left; border-bottom: 1px solid var(--line); }
 .bib-fc td + td { border-left: 0; }
 .bib-fc tbody tr:nth-child(even) td, .bib-fc tbody tr:nth-child(even) th.nm { background: transparent; }
@@ -419,6 +430,9 @@
   .bib-fc td.v, .bib-fc td.cur { width: auto; grid-column: 3; grid-row: 1; }
   .bib-fc td.fc { width: auto; grid-column: 1 / -1; }
   .bib-fc td.rg { width: auto; grid-column: 1 / -1; white-space: normal; }
+  /* (la ligne retenue : un seul fond, pas un par case) */
+  .bib-fc tr.on { background: color-mix(in srgb, var(--accent-soft) 55%, var(--panel)); box-shadow: inset 3px 0 0 var(--accent); }
+  .bib-fc tr.on :is(th.nm, td) { background: transparent !important; box-shadow: none; }
   .bib-fc tr.g { display: block; padding: 0; }
   .bib-fc tr.g th { display: block; }
   .bib-notes-t { grid-template-columns: minmax(0, 1fr); }

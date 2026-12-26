@@ -10,6 +10,8 @@ verifier_site.js
 verifier_demarrage.js
 # le bloc « lignes » du harnais (lot DH, étape 5) : un outil, jamais chargé par une page
 verifier_lignes.js
+# le bloc « boites » du harnais (lot DH, étape 5) : un outil, jamais chargé par une page
+verifier_boites.js
 outils
 __pycache__
 .wrangler

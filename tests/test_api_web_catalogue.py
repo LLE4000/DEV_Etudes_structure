@@ -498,7 +498,7 @@ chk("note abîmée : formulaire hors bornes → valeurs proposées ; comparaison
     and e["recherches"][1]["compare"] == ["IPE 80", "IPE 100"], e["recherches"][0]["perso"]["dims"]["PRS"])
 # une borne se vide au clavier : le champ part comme texte (l'établi refuse un nombre vide), garde son unité
 e, _ = saisir(E0, (["filtres", "0", "cle"], "Iy"), (["filtres", "0", "min"], "1 500"), (["filtres", "0", "max"], "9000"))
-champ = re.search(r'<div class="field"><input data-chemin="filtres/0/min"[^>]*>(<span class="u">[^<]*</span>)?', M.resultat(e)["donnees"])
+champ = re.search(r'<div class="field"[^>]*><input data-chemin="filtres/0/min"[^>]*>(<span class="u">[^<]*</span>)?', M.resultat(e)["donnees"])
 chk("borne de filtre : champ facultatif (texte, « — » quand vide), clavier décimal, unité cm⁴",
     champ and 'data-sorte="texte"' in champ.group(0) and 'placeholder="—"' in champ.group(0) and 'inputmode="decimal"' in champ.group(0)
     and "cm⁴" in champ.group(0), champ and champ.group(0))

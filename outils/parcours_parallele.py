@@ -33,7 +33,7 @@ réglés sur des délais ne prouvent plus rien.
 
 LE HARNAIS D'UN MODULE (``--module <clé>``, 28/11/2026 ; docs/TESTS.md, « Travailler sur un module ») : les morceaux
 propres au module — « module:<clé> » et « formats:<clé> » (et ceux des modules qu'il a absorbés : la prédalle pour la
-dalle), « note_pdf:<clé> » s'il fait sa note PDF, « lignes:<clé> », et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
+dalle), « note_pdf:<clé> » s'il fait sa note PDF, « lignes:<clé> », « boites:<clé> », et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
 « module:<clé> » ne joue pas déjà (« garde » pour le garde-corps, « meteo » pour l'âge du béton, « exporter » pour les
 fondations de grue…). La table est écrite UNE fois, ici ; tests/test_parcours_parallele.py la lie aux gardes du parcours
 (une section sans ligne fait rougir). Une feuille ou un script COMMUN (css/site.css, js/etabli.js, la charte) touche
@@ -59,6 +59,7 @@ TEMOIN = os.path.join(RACINE, ".temoin_tests", "parcours.json")
 MORCEAUX = ("formats", "modules", "garde", "poutre", "telecharger", "exporter", "meteo", "sonde", "enregistrement",
             "ouverture", "pilote", "corniere", "barres", "assemblages", "saf", "sol", "soudures", "prix_grues", "plaques", "piege", "bibliotheque", "note_pdf", "bureau",
             "lignes",
+            "boites",
             "demarrage")
 # les morceaux joués SEULS, après les autres (ils mesurent des temps : une machine chargée les rend « non mesurés »)
 SEULS = ("sonde", "demarrage")
@@ -97,14 +98,16 @@ SECTIONS = {
     "bibliotheque_autres": None,
     "bureau": None,
     "lignes": None,           # (lot DH, étape 5 : où une ligne finit — chaque module : « lignes:<clé> » ; voir ECLATES)
+    "boites": None,           # (lot DH, étape 5 : rien hors de sa boîte ni de la fenêtre — chaque module : « boites:<clé> » ; voir ECLATES)
     "demarrage": None,
 }
 # les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle »
-FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "lignes:")
-# les morceaux joués ÉCLATÉS, un par écran (« lignes:<clé> ») : tout d'un trait, ils seraient les plus longs du passage. Ce qu'ils
-# jouent hors des modules : les pages communes et les bibliothèques (js/modules.js, BIBLIOTHEQUES : tests/test_parcours_parallele.py
-# les lie)
-ECLATES = {"lignes": ("pages", "biblio_beton", "biblio_acier", "biblio_autres")}
+FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "lignes:", "boites:")
+# les morceaux joués ÉCLATÉS, un par écran (« lignes:<clé> », « boites:<clé> ») : tout d'un trait, ils seraient les plus longs du
+# passage. Ce qu'ils jouent hors des modules : les pages communes et les bibliothèques (js/modules.js, BIBLIOTHEQUES :
+# tests/test_parcours_parallele.py les lie)
+_HORS_MODULES = ("pages", "biblio_beton", "biblio_acier", "biblio_autres")
+ECLATES = {"lignes": _HORS_MODULES, "boites": _HORS_MODULES}
 
 
 def _charger(chemin: str, nom: str):
@@ -164,7 +167,7 @@ def note_pdf() -> tuple:
 
 
 def eclater(morceaux) -> list:
-    """Les morceaux à jouer : « lignes » devient « lignes:<clé> » pour chaque module servi (un module absorbé l'est par celui qui le
+    """Les morceaux à jouer : « lignes » devient « lignes:<clé> », « boites » « boites:<clé> », pour chaque module servi (un module absorbé l'est par celui qui le
     sert), les pages communes et les bibliothèques ; les autres restent tels quels."""
     servis = sorted(set(_L.modules_du_depot(RACINE)) - set(_L.modules_absorbes(RACINE)))
     return [x for m in morceaux for x in ([f"{m}:{k}" for k in (*servis, *ECLATES[m])] if m in ECLATES else [m])]
@@ -177,7 +180,7 @@ def noms_du_module(cle: str) -> list:
 
 def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
     """Les morceaux du harnais d'UN module : « module:<k> » et « formats:<k> » pour lui et chaque module absorbé,
-    « note_pdf:<clé> » s'il fait sa note, « lignes:<clé> », puis les sections que la table lui donne et que
+    « note_pdf:<clé> » s'il fait sa note, « lignes:<clé> », « boites:<clé> », puis les sections que la table lui donne et que
     « module:<clé> » ne joue pas déjà (sa garde nomme « module:<clé> », ou tous les « module:… »)."""
     source = _source() if source is None else source
     noms = noms_du_module(cle)

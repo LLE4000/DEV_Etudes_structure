@@ -51,9 +51,7 @@
 .tx-tab td.de span { display: block; font-size: 11px; color: #5B6575; }
 .tx-tab thead th { white-space: normal; }
 .tx-tab td.kg { font-weight: 700; color: #0D1525; }
-/* la MASSE reste sous les yeux quand le tableau défile en largeur (le téléphone) : la dernière colonne est collée à droite */
-.tx-tab th:last-child, .tx-tab td:last-child { position: sticky; right: 0; background: #fff; box-shadow: inset 1px 0 0 #EEF0F3; }
-.tx-tab thead th:last-child { z-index: 2; background: #F4F5F8; }
+/* (la MASSE reste sous les yeux quand le tableau défile en largeur, au téléphone : la règle commune, css/site.css, data-bords) */
 .tx-bul { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; border: 1.2px solid #1F2A3D;
   font-size: 11px; font-weight: 700; color: #1F2A3D; background: #fff; }
 .tx-tab tbody tr.pc { cursor: pointer; }
@@ -79,9 +77,3 @@
 @media print {
   .tx-defile { overflow: visible; border: 0; }
 }
-/* la colonne collée garde la couleur de sa ligne */
-.tx-tab tfoot td:last-child { background: #F4F5F8; }
-.tx-tab tfoot tr.tot td:last-child { background: #EAEDF3; }
-.tx-tab tbody.syn tr.st td:last-child { background: #F4F5F8; }
-.tx-tab tbody tr.pc:hover td:last-child { background: #F1F3F7; }
-.tx-tab tbody tr.pc.et-sel td:last-child { background: #E3E9FB; }

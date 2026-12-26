@@ -886,11 +886,12 @@ def niveau_R(R) -> str:
 
 
 def tableau(entetes: Sequence[str], lignes: Sequence[Sequence[str]], droite: Sequence[int] = (), classe: str = "") -> str:
-    """Un tableau de la charte (classe vtab) ; les cellules sont déjà du HTML."""
+    """Un tableau de la charte (classe vtab), dans son cadre : s'il est plus large que la fenêtre, c'est LUI qui défile (la première
+    et la dernière colonne restent), pas la fenêtre. Les cellules sont déjà du HTML ; un nombre (``droite``) tient à son unité."""
     th = "".join(f'<th class="{"n" if i in droite else ""}">{h}</th>' for i, h in enumerate(entetes))
-    tr = "".join("<tr>" + "".join(f'<td class="{"n" if i in droite else ""}">{x}</td>' for i, x in enumerate(li)) + "</tr>"
+    tr = "".join("<tr>" + "".join(f'<td class="n">{C.case_valeur(x)[1]}</td>' if i in droite else f'<td class="">{x}</td>' for i, x in enumerate(li)) + "</tr>"
                  for li in lignes)
-    return f'<table class="vtab {classe}"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'
+    return f'<div class="asm-defile"><table class="vtab {classe}"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
 
 
 # ===================================================================== le cadre Données
@@ -1100,7 +1101,7 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
               ("aide", AIDE_NOTE_TAUX),
               ("grp", "Cartouche"), "id_red"]
     if avec_visserie:
-        items.append(("html", C.ligne(libelle_visserie, C.texte(["visserie"], el.get("visserie"), cfg.visserie_defaut), "",
+        items.append(("html", C.ligne(libelle_visserie, C.texte_long(["visserie"], el.get("visserie"), cfg.visserie_defaut), "",
                                       aide_visserie or "Rondelles et écrous par boulon, portés au cartouche du plan. Ex. : "
                                       "« 1 rondelle + 2 écrous (contre-écrou) ».", full=True)))
     items += ["id_projet", "id_date", ("grp", "Dessins")]
@@ -1534,7 +1535,7 @@ def resultat(etat: Dict) -> Dict:
     vs = vues(cfg, R, el, donnees)
     sous, lignes, bande = entete_vue(cfg, u, R)
     for v in vs:
-        v["entete"] = E.entete(v["titre"].upper(), sous, lignes, bande, v.get("legende", ""))
+        v["entete"] = E.entete(v["titre"], sous, lignes, bande, v.get("legende", ""))
     return {"resultat": html_res, "volets": vol, "vues": vs, "phrase": "", "statut_html": _statut_note(bilans),
             "resume": resume, "donnees": donnees, "elements": elements(etat, bilans)}
 
