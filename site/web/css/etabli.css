@@ -649,7 +649,10 @@
   [data-etabli="compact"] .et-barres .b { width: 44px; height: 44px; font-size: 13px; }
   [data-etabli="compact"] .et-sec-pick { width: 44px; height: 44px; }
   [data-etabli="compact"] .et-sec-h .field.text { height: 36px; }
-  [data-etabli="compact"] #donnees .sechd { min-height: 46px; }
+  /* (réunion de l'étape 5, 26/12/2026) 50 px, COPIE NOMMÉE de « .sechd { min-height: 50px } » de site.css à ce format
+     (tests/test_site_web.py la lie). Tant que cette règle fixait une HAUTEUR (46 px), le minimum de site.css l'emportait : la tête
+     mesurait 50 px. Devenue un minimum pour laisser un nom se replier, elle le masquait, et chaque tête perdait 4 px au téléphone */
+  [data-etabli="compact"] #donnees .sechd { min-height: 50px; }
   [data-etabli="compact"] #donnees .rows .seg.full button { min-height: 44px; }
   [data-etabli="compact"] #donnees .seg button { min-width: min-content; }
   [data-etabli="compact"] #donnees .seg button::after { content: ""; display: block; width: 28px; }

@@ -460,7 +460,12 @@ def main():
         # désormais, aucune ne déborde de plus (clé « regels »)
         # (les trois parts réunies et relues, 24/12/2026 — la suite suit) 152 → 153 : 6 des 240 états de la part « charges » (147) reviennent
         # dans leurs deux pages, aucun n'en sort ; les lignes du levier ne s'écrivent que là où il agit
-        not ecarts_a and len(tenaient) == 153, ecarts_a[:4])
+        # (réunion de l'étape 5, 26/12/2026 — la suite suit) 153 → 175 : les dessins de la note sont recomposés pour se lire à
+        # l'impression (part E1 : l'élévation en grand, le plan en troisième colonne, la coupe A-A en page 2) ; 22 notes en L ou en U,
+        # surtout soudées, y regagnent leurs deux pages, aucune n'en sort ; les 175 empreintes changent (écritures de la part E3b).
+        # Relu sur « barreaudage · L · séparées · soudee · els », texte et images des deux notes : rien n'a disparu que les deux
+        # légendes de charges redites sous les dessins (leurs valeurs sont au tableau des charges) et la tête de la page 3
+        not ecarts_a and len(tenaient) == 175, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "

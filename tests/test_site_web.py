@@ -860,6 +860,21 @@ seuils = {"charte.css": set(re.findall(r"max-width:\s*(\d+)px\)\s*\{\s*body", op
 chk("le seuil du téléphone est le même dans la charte, css/site.css et js/etabli.js (700 px)",
     all(v == {"700"} for v in seuils.values()), seuils)
 
+
+# la hauteur d'une tête de section au téléphone : css/site.css la pose (« .sechd { min-height: 50px } ») et l'établi compact, dont le
+# sélecteur est plus précis, la REDIT — copie nommée. (26/12/2026, réunion de l'étape 5 : la règle de l'établi, devenue un minimum de
+# 46 px, masquait celle du site ; mesuré dans le navigateur, chaque tête de section perdait 4 px au téléphone, 50 → 46)
+def _minimum_tel(feuille: str, selecteur: str) -> set:
+    """Les « min-height » (px) qu'une feuille pose sur ``selecteur`` au téléphone (« @media (max-width: 700px) »)."""
+    css = open(os.path.join(WEB, "css", feuille), encoding="utf-8").read()
+    blocs = re.findall(r"@media \(max-width: 700px\) \{\n(.*?)\n\}", css, re.S)
+    return {m for b in blocs for m in re.findall(r"^\s*" + re.escape(selecteur) + r" \{[^}]*?min-height: (\d+)px", b, re.M)}
+
+
+_tetes = {"site.css": _minimum_tel("site.css", ".sechd"), "etabli.css": _minimum_tel("etabli.css", '[data-etabli="compact"] #donnees .sechd')}
+chk("au téléphone, la tête de section de l'établi compact garde le minimum que css/site.css pose (une seule hauteur, 50 px)",
+    _tetes["site.css"] == _tetes["etabli.css"] and len(_tetes["site.css"]) == 1, _tetes)
+
 # 5 ter à 5 quinquies. js/commun.js et js/notes.js joués par node (nom de fichier, taux, saisie refusée, mémoire
 # des notes abîmée) : tests/test_site_js.py
 
