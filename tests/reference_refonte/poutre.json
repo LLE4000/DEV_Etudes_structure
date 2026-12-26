@@ -52,8 +52,8 @@
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"41\"]", "poutre 30 × 60 réaliste (3Ø20, M = 120 kN·m, V = 40 kN, étriers à 20 cm) : valeurs qui ne se voient plus [\"41\"]", "chargée près de 100 % (M = 136 kN·m, V = 60 kN) : valeurs qui ne se voient plus [\"41\"]", "deux sections (sur appui M_sup = 90 kN·m) : valeurs qui ne se voient plus [\"41\"]", "moments nuls (valeur minimale admise) : valeurs qui ne se voient plus [\"41\"]", "largeur négative refusée : messages changé", "largeur négative refusée : valeurs qui ne se voient plus [\"41\"]", "nombre illisible refusé : valeurs qui ne se voient plus [\"41\"]", "dernier lit non retiré : valeurs qui ne se voient plus [\"41\"]", "surchargée (M = 400 kN·m) : valeurs qui ne se voient plus [\"41\"]", "poutres ajoutée, copiée, la première supprimée : valeurs qui ne se voient plus [\"41\"]", "8Ø32 dans 20 cm : barres qui ne tiennent pas (rouge sous 100 %) : valeurs qui ne se voient plus [\"41\"]", "note abîmée : valeurs qui ne se voient plus [\"41\"]", "taux d'armature : deux sections de 4 m et 2 m (option allumée, 30 × 60) : valeurs qui ne se voient plus [\"41\"]", "taux d'armature : majoration de 80 % refusée, puis une section sans longueur : valeurs qui ne se voient plus [\"41\"]"]
   },
   {
-   "date": "2026-12-24",
-   "raison": "lot DH, étape 5, les écritures de l'écran : aucun calcul ne change ; aucun repère interne à l'écran (nom de fichier, de fonction, « module », « moteur », « l'écran ») ; une grandeur, une écriture par écran (son symbole avec son indice, une unité, la saisie telle que tapée) ; les milliers d'une ligne de calcul séparés",
+   "date": "2026-12-26",
+   "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["poutre 30 × 60 réaliste (3Ø20, M = 120 kN·m, V = 40 kN, étriers à 20 cm) : valeurs qui ne se voient plus [\"20,0\"]", "deux sections (sur appui M_sup = 90 kN·m) : valeurs qui ne se voient plus [\"20,0\"]", "taux d'armature : deux sections de 4 m et 2 m (option allumée, 30 × 60) : valeurs qui ne se voient plus [\"20,0\"]"]
   }
  ],
@@ -1912,7 +1912,7 @@
      ["Armatures latérales : espacement libre", "139 mm"],
      ["Enrobage des barres longitudinales", "40", "≥", "26 mm"],
      ["Enrobage des étriers", "30", "≥", "20 mm"],
-     ["Étriers : taux d'armatures d'effort tranchant ρw (EC2 9.2.2(5))", "2,62", "≥", "0,88 ‰"],
+     ["Étriers : taux d'armatures d'effort tranchant ρ w (EC2 9.2.2(5))", "2,62", "≥", "0,88 ‰"],
      ["Étriers : écartement transversal des brins (EC2 9.2.2(8))", "130", "≤", "255 mm"],
      ["Non vérifiées : la flèche, la fissuration, la torsion, les ancrages et l'arrêt des barres."]
     ],

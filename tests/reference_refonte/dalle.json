@@ -65,9 +65,9 @@
    "ecarts": ["moment négatif refusé (PARCOURS) : messages changé"]
   },
   {
-   "date": "2026-12-24",
-   "raison": "lot DH, étape 5, les écritures de l'écran : aucun calcul ne change ; aucun repère interne à l'écran (nom de fichier, de fonction, « module », « moteur », « l'écran ») ; les milliers d'une ligne de calcul séparés ; une grandeur, une écriture par écran (son symbole avec son indice, une unité, la saisie telle que tapée)",
-   "ecarts": ["note neuve : valeurs qui ne se voient plus [\"1000\"]", "dalle 22 cm réaliste (M_y = 30, M_x = 15 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "chargée près de 100 % (M_y = 36 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "barres Ø12/150 en nappe inférieure Y : valeurs qui ne se voient plus [\"1000\"]", "moment négatif refusé (PARCOURS) : valeurs qui ne se voient plus [\"1000\"]", "espacement de 600 mm refusé : messages changé", "espacement de 600 mm refusé : valeurs qui ne se voient plus [\"1000\"]", "distance vidée : automatique : valeurs qui ne se voient plus [\"1000\"]", "section ajoutée, dalle ajoutée : valeurs qui ne se voient plus [\"1000\"]", "reprise Streamlit retirée : chemin refusé : valeurs qui ne se voient plus [\"1000\"]", "treillis + renfort principal 3 Ø16 posé sur le treillis (DAL5b) : valeurs qui ne se voient plus [\"1000\"]", "prédalle 22 cm : le treillis inférieur dans la peau (DAL5b) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · note neuve (h = 22, h_p = 6) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · 24 cm réaliste : valeurs qui ne se voient plus [\"1000\"]", "prédalle · chargée près de 100 % (M_y = 40,5 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · barres Ø12/150 en armature inférieure Y : valeurs qui ne se voient plus [\"1000\"]", "prédalle · plus épaisse que la dalle : refusée : valeurs qui ne se voient plus [\"1000\"]", "prédalle · dalle de 6 cm refusée : valeurs qui ne se voient plus [\"1000\"]", "prédalle · distance vidée : automatique : valeurs qui ne se voient plus [\"1000\"]", "prédalle · couche de la prédalle déplacée (dist = 8 cm) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · une dalle ajoutée : valeurs qui ne se voient plus [\"1000\"]"]
+   "date": "2026-12-26",
+   "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
+   "ecarts": ["note neuve : valeurs qui ne se voient plus [\"1000\"]", "dalle 22 cm réaliste (M_y = 30, M_x = 15 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "chargée près de 100 % (M_y = 36 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "barres Ø12/150 en nappe inférieure Y : valeurs qui ne se voient plus [\"1000\"]", "moment négatif refusé (PARCOURS) : valeurs qui ne se voient plus [\"1000\"]", "espacement de 600 mm refusé : messages changé", "espacement de 600 mm refusé : valeurs qui ne se voient plus [\"1000\"]", "distance vidée : automatique : valeurs qui ne se voient plus [\"1000\"]", "section ajoutée, dalle ajoutée : valeurs qui ne se voient plus [\"1000\"]", "reprise Streamlit retirée : chemin refusé : valeurs qui ne se voient plus [\"1000\"]", "treillis + renfort principal 3 Ø16 posé sur le treillis (DAL5b) : valeurs qui ne se voient plus [\"1000\"]", "prédalle 22 cm : le treillis inférieur dans la peau (DAL5b) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · note neuve (h = 22, h_p = 6) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · 24 cm réaliste : valeurs qui ne se voient plus [\"1000\"]", "prédalle · chargée près de 100 % (M_y = 40,5 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · barres Ø12/150 en armature inférieure Y : valeurs qui ne se voient plus [\"1000\"]", "prédalle · plus épaisse que la dalle : refusée : valeurs qui ne se voient plus [\"1000\"]", "prédalle · dalle de 6 cm refusée : valeurs qui ne se voient plus [\"1000\"]", "prédalle · distance vidée : automatique : valeurs qui ne se voient plus [\"1000\"]", "prédalle · couche de la prédalle déplacée (dist = 8 cm) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · une dalle ajoutée : valeurs qui ne se voient plus [\"1000\"]", "prédalle · la face supérieure au joint (M⁻ secondaire de 33 kN·m/m) : valeurs qui ne se voient plus [\"1000\"]", "prédalle · la même, joints remplis de béton : valeurs qui ne se voient plus [\"1000\"]"]
   }
  ],
  "cas": [
@@ -350,14 +350,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0},
@@ -884,14 +884,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 165 175 220 220 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 165 175 220 220 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 60.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -1184,14 +1184,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 36.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -1529,14 +1529,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 170 220 220 35 35 36 36 45 45 47 47 5 Ø12/150"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 170 220 220 35 35 36 36 45 45 47 47 5 Ø12/150"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 60.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "barres", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -1823,14 +1823,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -2121,14 +2121,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 140 155 200 200 35 35 35 35 45 45 46 46 5 Ø12/150"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 140 155 200 200 35 35 35 35 45 45 46 46 5 Ø12/150"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "barres", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -2415,14 +2415,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -2709,14 +2709,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}, {"nom": "B", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}, {"nom": "Dalle 2", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 1, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0},
@@ -3065,14 +3065,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 145 155 200 200 35 35 35 35 45 45 45 45 5"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -3424,14 +3424,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 164,1 165 220 220 3 35 35 35 35 45 45 45 45 5 58 R1 Ø16"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 164,1 165 220 220 3 35 35 35 35 45 45 45 45 5 58 R1 Ø16"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100 3 R1 Ø16"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100 3 R1 Ø16"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 60.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}, {"type": "n_barres", "treillis": "10/10/100/100", "d": 16, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}}], "verrou": false, "type": "coulee"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -3860,14 +3860,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 60.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -4240,14 +4240,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -4676,14 +4676,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 180 180 180 185 195 2 240 240 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 180 180 180 185 195 2 240 240 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 24, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 40.0, "My_sup": 0.0, "V": 50.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -5065,14 +5065,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 40.5, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -5503,14 +5503,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 180 180 180 180 190 2 240 240 35 35 36 36 45 45 47 47 5 536 550 550 550 60 60 60 65 Ø10/100 Ø12/150"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 180 180 180 180 190 2 240 240 35 35 36 36 45 45 47 47 5 536 550 550 550 60 60 60 65 Ø10/100 Ø12/150"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 150 Ø12/150"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 24, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 15.0, "Mx_sup": 0.0, "My_inf": 40.0, "My_sup": 0.0, "V": 50.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "barres", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -5885,14 +5885,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -6267,14 +6267,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -6649,14 +6649,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -7029,14 +7029,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 130 160 160 160 175 2 220 220 35 35 35 35 45 45 5 536 550 550 550 60 60 60 65 80 80 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 130 160 160 160 175 2 220 220 35 35 35 35 45 45 5 536 550 550 550 60 60 60 65 80 80 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": 8.0}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -7419,14 +7419,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 160 160 160 165 175 2 220 220 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}, {"nom": "Prédalle 2", "b": 100, "h": 22, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 30.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 1, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0},
@@ -7552,7 +7552,7 @@
      ["arrondi", "0,5 cm"],
      ["Vérification Formule Valeur Limite Taux Hauteur joint sup. X · hauteur insuffisante h min = h u,min + y G ≤ h − h p h min =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["h − h p =", "14 cm", "126 %"],
-     ["Le détail du calcul Vérification de la hauteur · le joint X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
+     ["Le détail du calcul Vérification de la hauteur · le joint X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1 000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
      ["h min = h u,min + y G =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["h − h p =", "20", "−", "6", "=", "14,0 cm"],
      ["η = h min / (h − h p ) =", "17,7", "/", "14", "=", "126 %"],
@@ -7580,12 +7580,12 @@
      ["dans la prédalle d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "20", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "155)", "=", "430 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "0", "=", "0 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "0)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(430 ;", "301)", "=", "430 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "430", "/", "785", "=", "55 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · inférieure X M x,inf =", "12", "·"],
@@ -7611,12 +7611,12 @@
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "276 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(276 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · joint X M x,inf =", "12", "·"],
@@ -7643,15 +7643,18 @@
      ["barres de couture, sur la prédalle d = h − y G =", "20", "−", "7,5", "=", "12,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "125)", "=", "320 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "1 294", "=", "324 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "324)", "=", "324 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(320 ;", "324)", "=", "324 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["l b,rqd = Ø/4 · σ sd / f bd =", "10", "/", "4", "×", "434,8", "/", "3,0413", "=", "357 mm"],
-     ["l₀ = max(α6·l b,rqd ; l₀,min) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
-     ["l (de chaque côté) = ⌈l₀⌉ au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
+     ["l", "0", "="],
+     ["max(α", "6"],
+     ["·l b,rqd ; l 0,min ) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
+     ["l (de chaque côté) = ⌈l", "0", "⌉"],
+     ["au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
      ["en tout η = A s,nécessaire / A s =", "324", "/", "785", "=", "41 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · supérieure Y M x,inf =", "12", "·"],
@@ -7677,12 +7680,12 @@
      ["d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = aucun moment sur cette face =", "0 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "430", "=", "108 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "108)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(0 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · supérieure X M x,inf =", "12", "·"],
@@ -7708,12 +7711,12 @@
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "759 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "276", "=", "69 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "69)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(759 ;", "301)", "=", "759 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "759", "/", "785", "=", "97 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · joint X, face supérieure M x,inf =", "12", "·"],
@@ -7739,12 +7742,12 @@
      ["posée sur la base Y d = h − h p − y G =", "20", "−", "6", "−", "5,5", "=", "8,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "85)", "=", "1 294 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "320", "=", "80 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "80)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(1 294 ;", "301)", "=", "1 294 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "1 294", "/", "785", "=", "165 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A M x,inf =", "12", "·"],
@@ -7783,7 +7786,7 @@
      ["Joint X, face supérieure Treillis 10/10/100/100 · d =", "8,5 cm", "·"],
      ["acier insuffisant max(A s,req ; A s,min ) ≤ A s ≤ A s,max", "1 294 mm²"],
      ["A s =", "785 mm²", "165 %"],
-     ["Le détail du calcul Vérification de la hauteur · le joint X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
+     ["Le détail du calcul Vérification de la hauteur · le joint X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1 000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
      ["h min = h u,min + y G =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["h − h p =", "20", "−", "6", "=", "14,0 cm"],
      ["η = h min / (h − h p ) =", "17,7", "/", "14", "=", "126 %"],
@@ -7792,75 +7795,78 @@
      ["dans la prédalle d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "20", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "155)", "=", "430 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "0", "=", "0 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "0)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(430 ;", "301)", "=", "430 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "430", "/", "785", "=", "55 %"],
      ["Armatures inférieures — dir. X (secondaire) e", "1", "="],
      ["c + Ø Y + Ø/2 + jeu =", "3", "+", "1", "+", "0,5", "+", "1", "=", "5,5 cm", "·"],
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "276 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(276 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Joint des prédalles — dir. X (barres de couture) e", "1", "="],
      ["h p + Ø/2 + jeu =", "6", "+", "0,5", "+", "1", "=", "7,5 cm", "·"],
      ["barres de couture, sur la prédalle d = h − y G =", "20", "−", "7,5", "=", "12,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "125)", "=", "320 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "1 294", "=", "324 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "324)", "=", "324 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(320 ;", "324)", "=", "324 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["l b,rqd = Ø/4 · σ sd / f bd =", "10", "/", "4", "×", "434,8", "/", "3,0413", "=", "357 mm"],
-     ["l₀ = max(α6·l b,rqd ; l₀,min) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
-     ["l (de chaque côté) = ⌈l₀⌉ au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
+     ["l", "0", "="],
+     ["max(α", "6"],
+     ["·l b,rqd ; l 0,min ) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
+     ["l (de chaque côté) = ⌈l", "0", "⌉"],
+     ["au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
      ["en tout η = A s,nécessaire / A s =", "324", "/", "785", "=", "41 %"],
      ["Armatures supérieures — dir. Y (principale) e", "1", "="],
      ["c + Ø/2 + jeu =", "3", "+", "0,5", "+", "1", "=", "4,5 cm"],
      ["d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = aucun moment sur cette face =", "0 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "430", "=", "108 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "108)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(0 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Armatures supérieures — dir. X (secondaire) e", "1", "="],
      ["c + Ø Y + Ø/2 + jeu =", "3", "+", "1", "+", "0,5", "+", "1", "=", "5,5 cm", "·"],
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "759 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "276", "=", "69 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "69)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(759 ;", "301)", "=", "759 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "759", "/", "785", "=", "97 %"],
      ["Joint des prédalles — dir. X, face supérieure (béton coulé en place seul) e", "1", "="],
      ["c + Ø Y + Ø/2 + jeu =", "3", "+", "1", "+", "0,5", "+", "1", "=", "5,5 cm", "·"],
      ["posée sur la base Y d = h − h p − y G =", "20", "−", "6", "−", "5,5", "=", "8,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "85)", "=", "1 294 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "320", "=", "80 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "80)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(1 294 ;", "301)", "=", "1 294 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "1 294", "/", "785", "=", "165 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration."]
     ],
@@ -7922,14 +7928,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 140 140 140 145 155 2 200 200 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 140 140 140 145 155 2 200 200 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 12.0, "Mx_sup": 33.0, "My_inf": 20.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
@@ -7999,7 +8005,7 @@
      ["remplis de béton coulé en place Vérification Formule Valeur Limite Taux Hauteur", "100", "×", "20 cm", "·"],
      ["famille sup. X h min = h u,min + y G ≤ h h min =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["h =", "20 cm", "89 %"],
-     ["Le détail du calcul Vérification de la hauteur · la famille sup. X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
+     ["Le détail du calcul Vérification de la hauteur · la famille sup. X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1 000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
      ["h min = h u,min + y G =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["η = h min / h =", "17,7", "/", "20", "=", "89 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
@@ -8027,12 +8033,12 @@
      ["dans la prédalle d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "20", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "155)", "=", "430 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "0", "=", "0 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "0)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(430 ;", "301)", "=", "430 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "430", "/", "785", "=", "55 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · inférieure X M x,inf =", "12", "·"],
@@ -8059,12 +8065,12 @@
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "276 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(276 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · joint X M x,inf =", "12", "·"],
@@ -8092,15 +8098,18 @@
      ["barres de couture, sur la prédalle d = h − y G =", "20", "−", "7,5", "=", "12,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "125)", "=", "320 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(320 ;", "301)", "=", "320 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["l b,rqd = Ø/4 · σ sd / f bd =", "10", "/", "4", "×", "434,8", "/", "3,0413", "=", "357 mm"],
-     ["l₀ = max(α6·l b,rqd ; l₀,min) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
-     ["l (de chaque côté) = ⌈l₀⌉ au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
+     ["l", "0", "="],
+     ["max(α", "6"],
+     ["·l b,rqd ; l 0,min ) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
+     ["l (de chaque côté) = ⌈l", "0", "⌉"],
+     ["au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
      ["en tout η = A s,nécessaire / A s =", "320", "/", "785", "=", "41 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · supérieure Y M x,inf =", "12", "·"],
@@ -8127,12 +8136,12 @@
      ["d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = aucun moment sur cette face =", "0 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "430", "=", "108 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "108)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(0 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A · supérieure X M x,inf =", "12", "·"],
@@ -8159,12 +8168,12 @@
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "759 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "276", "=", "69 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "69)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(759 ;", "301)", "=", "759 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "759", "/", "785", "=", "97 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration. Dalle", "1", "·"],
      ["Section A M x,inf =", "12", "·"],
@@ -8202,7 +8211,7 @@
      ["Supérieure X Treillis 10/10/100/100 · d =", "14,5 cm"],
      ["max(A s,req ; A s,min ) ≤ A s ≤ A s,max", "759 mm²"],
      ["A s =", "785 mm²", "97 %"],
-     ["Le détail du calcul Vérification de la hauteur · la famille sup. X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
+     ["Le détail du calcul Vérification de la hauteur · la famille sup. X gouverne (la plus exigeante) h u,min = √(M·10⁶ / (α b ·b·μ)) /", "10", "=", "√(33", "×", "10⁶", "/", "(12,96", "×", "1 000", "×", "0,1709))", "/", "10", "=", "12,2 cm"],
      ["h min = h u,min + y G =", "12,2", "+", "5,5", "=", "17,7 cm"],
      ["η = h min / h =", "17,7", "/", "20", "=", "89 %"],
      ["Armatures inférieures — dir. Y (principale) e", "1", "="],
@@ -8210,63 +8219,66 @@
      ["dans la prédalle d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "20", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "155)", "=", "430 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "0", "=", "0 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "0)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(430 ;", "301)", "=", "430 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "430", "/", "785", "=", "55 %"],
      ["Armatures inférieures — dir. X (secondaire) e", "1", "="],
      ["c + Ø Y + Ø/2 + jeu =", "3", "+", "1", "+", "0,5", "+", "1", "=", "5,5 cm", "·"],
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "276 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(276 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Joint des prédalles — dir. X (barres de couture) e", "1", "="],
      ["h p + Ø/2 + jeu =", "6", "+", "0,5", "+", "1", "=", "7,5 cm", "·"],
      ["barres de couture, sur la prédalle d = h − y G =", "20", "−", "7,5", "=", "12,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "12", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "125)", "=", "320 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "759", "=", "190 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "190)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(320 ;", "301)", "=", "320 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["l b,rqd = Ø/4 · σ sd / f bd =", "10", "/", "4", "×", "434,8", "/", "3,0413", "=", "357 mm"],
-     ["l₀ = max(α6·l b,rqd ; l₀,min) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
-     ["l (de chaque côté) = ⌈l₀⌉ au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
+     ["l", "0", "="],
+     ["max(α", "6"],
+     ["·l b,rqd ; l 0,min ) = max(1,5 ×", "357", ";", "200)", "=", "536 mm"],
+     ["l (de chaque côté) = ⌈l", "0", "⌉"],
+     ["au", "5 cm", "=", "⌈53,6⌉", "=", "55 cm", "·", "110 cm"],
      ["en tout η = A s,nécessaire / A s =", "320", "/", "785", "=", "41 %"],
      ["Armatures supérieures — dir. Y (principale) e", "1", "="],
      ["c + Ø/2 + jeu =", "3", "+", "0,5", "+", "1", "=", "4,5 cm"],
      ["d = h − y G =", "20", "−", "4,5", "=", "15,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = aucun moment sur cette face =", "0 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "430", "=", "108 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "108)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(0 ;", "301)", "=", "301 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "301", "/", "785", "=", "38 %"],
      ["Armatures supérieures — dir. X (secondaire) e", "1", "="],
      ["c + Ø Y + Ø/2 + jeu =", "3", "+", "1", "+", "0,5", "+", "1", "=", "5,5 cm", "·"],
      ["posée sur la base Y d = h − y G =", "20", "−", "5,5", "=", "14,5 cm"],
      ["A s = A s /m · b /", "100", "=", "785", "×", "100", "/", "100", "=", "785 mm²"],
      ["A s,req = M·10⁶ / (f yd ·0,9·d) =", "33", "×", "10⁶", "/", "(333,3", "×", "0,9", "×", "145)", "=", "759 mm²"],
-     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1000", "×", "200", "=", "301 mm²"],
-     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1000", "×", "200", "=", "260 mm²"],
+     ["A s,min,EC = 0,26·f ctm / f yk ·b·h =", "0,26", "×", "2,8965", "/", "500", "×", "1 000", "×", "200", "=", "301 mm²"],
+     ["A s,min,pl = 0,0013·b·h =", "0,0013", "×", "1 000", "×", "200", "=", "260 mm²"],
      ["A s,min,opp = 0,25·A s,req,opp =", "0,25", "×", "276", "=", "69 mm²"],
      ["A s,min = max(A s,min,EC ; A s,min,pl ; A s,min,opp ) = max(301 ;", "260", ";", "69)", "=", "301 mm²"],
      ["A s,nécessaire = max(A s,req ; A s,min ) = max(759 ;", "301)", "=", "759 mm²"],
-     ["A s,max = 0,04·b·h =", "0,04", "×", "1000", "×", "200", "=", "8 000 mm²"],
+     ["A s,max = 0,04·b·h =", "0,04", "×", "1 000", "×", "200", "=", "8 000 mm²"],
      ["η = A s,nécessaire / A s =", "759", "/", "785", "=", "97 %"],
      ["Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des prédalles (ses deux faces, le recouvrement) et τ ≤ τ adm,I (méthode du bureau, efforts de service ; pas le V Rd,c de l'EC2). Non vérifiés : la phase provisoire (prédalle seule, étaiement, levage), le cisaillement à l'interface, l'espacement des barres et l'armature secondaire minimale (EN 1992-1-1 §9.3.1.1), la flèche et la fissuration."]
     ],
@@ -8328,14 +8340,14 @@
       "titre": "Coupes · Section A",
       "court": "Coupe A",
       "legende": "prédalle hachurée · barres coupées en points, barres parallèles en traits",
-      "nombres": "000 000 1 1 10 10/10/100/100 10/10/100/100 140 140 140 145 155 2 200 200 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
+      "nombres": "1 000 1 000 10 10/10/100/100 10/10/100/100 140 140 140 145 155 2 200 200 35 35 35 35 45 45 45 45 5 536 550 550 550 60 60 60 65 Ø10/100"
      },
      {
       "cle": "p0",
       "titre": "Plan des armatures · Section A",
       "court": "Plan A",
       "legende": "vue de dessus · barres X horizontales, Y verticales",
-      "nombres": "000 000 1 1 10/10/100/100 10/10/100/100 100 100 100 100"
+      "nombres": "1 000 1 000 10/10/100/100 10/10/100/100 100 100 100 100"
      }
     ],
     "etat": {"version": 5, "dalles": [{"nom": "Dalle 1", "b": 100, "h": 20, "beton": "C30/37", "fyk": 500, "enrobage": 3.0, "dir_principale": "Y", "gamma_s": 1.5, "jeu_premier_lit": 1.0, "arrondi": 0.5, "sections": [{"nom": "A", "Mx_inf": 12.0, "Mx_sup": 33.0, "My_inf": 20.0, "My_sup": 0.0, "V": 0.0, "faces": {"inf_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_x": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "inf_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}, "sup_y": {"couches": [{"type": "treillis", "treillis": "10/10/100/100", "d": 12, "esp": 150, "n": 3, "dist": null}], "yG": null}}, "couture": null}], "h_pre": 6.0, "pas_couture": 5.0, "joint_rempli": true, "verrou": false, "type": "predalle"}], "actif": 0, "espacements": [100, 125, 150, 200, 250], "pas_couture": 5.0}
