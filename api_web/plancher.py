@@ -1216,7 +1216,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
               "Pression locale admissible sur la membrure, du fabricant ; vide : non renseignée.")
           + L("fissuration", _num(["plancher", "hourdis", "M_cr"], h["M_cr"], "kN·m"), "M<sub>cr</sub>",
               "Moment de fissuration du fabricant : ligne d'information, et début de la zone fissurée ; vide : "
-              f"{C.nb(RS.PART_M_FISSURE)}·M<sub>Rd</sub>.")
+              f"{C.nb(RS.PART_M_FISSURE)}·M_Rd.")
           + '<div class="grp">Couche de compression</div>'
           + C.case(["plancher", "hourdis", "chape", "oui"], h["chape"]["oui"], "Couche de compression"))
     if h["chape"]["oui"]:
@@ -1261,8 +1261,8 @@ def _sec_dalle(cas: Dict) -> str:
          + L("résistance à l'âge", _num(b + ["fck_t"], d["fck_t"], "MPa"), "f<sub>ck</sub>(t)",
              "Résistance à l'âge du calcul : la classe retenue est arrondie vers le bas ; vide : la classe saisie.")
          + L("revêtement", _num(b + ["h1"], d["h1"], "m", mini=0), "h<sub>1</sub>",
-             "Revêtement adhérent qui diffuse la charge (t<sub>y</sub> = b + 2·h<sub>1</sub> + h) ; son poids est compté (25 kN/m³). "
-             "Un revêtement qui ne diffuse pas : h<sub>1</sub> = 0, son poids en charges présentes.")
+             "Revêtement adhérent qui diffuse la charge (t_y = b + 2·h_1 + h) ; son poids est compté (25 kN/m³). "
+             "Un revêtement qui ne diffuse pas : h_1 = 0, son poids en charges présentes.")
          + L("largeur du plancher", _num(b + ["largeur"], d["largeur"], "m", mini=0.5, nd=2), "B")
          + C.case(b + ["armature_transversale_ok"], d["armature_transversale_ok"], "Armature transversale ≥ 20 % (largeur efficace)"))
     if t == "predalle":

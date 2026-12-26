@@ -751,7 +751,7 @@ CRITERES_MOTS = {"Contrainte équivalente": "Contrainte", "Cisaillement": "Cisai
 
 
 def _critere(e: Dict, blocs: Dict) -> tuple:
-    """(le critère qui gouverne la pièce, en un mot ; sa valeur face à sa limite, « 7,01 ≤ 11,0 mm ») — la première ligne du
+    """(le critère qui gouverne la pièce, en un mot ; sa valeur face à sa limite, « 7,01 ≤ 11 mm ») — la première ligne du
     tableau de sa fenêtre de calcul. Sans tableau (une pièce sans détail) : le critère du moteur, rien à comparer."""
     lignes = _lignes_calcul(e, blocs)
     if not lignes:

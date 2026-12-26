@@ -345,6 +345,19 @@ def esc(s) -> str:
     return html.escape(str(s), quote=True)
 
 
+_INDICE_ECRIT = re.compile(r"<sub>(.*?)</sub>", re.S)
+_BALISE = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
+def en_texte(fragment: str) -> str:
+    """Un fragment de l'ÉCRAN dit en TEXTE, pour une infobulle (``title``, ``aria-label`` : le navigateur n'y compose rien, une
+    balise s'y lirait telle quelle — « filtre : I<sub>y</sub> ≥ 20 000 », réunion du 26/12/2026). Un indice se NOMME
+    (« I<sub>y</sub> » → « I_y » : l'écriture des aides, que la bulle au doigt recompose — js/commun.js, ``phrase``), les autres
+    balises tombent, les entités se disent (« d&#x27;âme » → « d'âme »). Le résultat est un texte : il s'échappe (``esc``) là où
+    il se pose."""
+    return html.unescape(_BALISE.sub("", _INDICE_ECRIT.sub(lambda m: "_" + m.group(1), fragment)))
+
+
 MOT_LONG = 18        # au-delà, un mot tapé (« POUTRE_B12_NIVEAU_1 ») impose sa longueur à la colonne d'un tableau
 
 

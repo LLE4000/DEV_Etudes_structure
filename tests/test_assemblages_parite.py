@@ -27,6 +27,7 @@ Lancement : python3 tests/test_assemblages_parite.py (depuis la racine).
 """
 import json
 import os
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -133,10 +134,20 @@ def _chaines(a, b):
 
 
 _chaines(REF["cas"], _lu)
+# (26/12/2026, réunion de l'étape 5 — la parité a TROUVÉ : l'étape 5 fait écrire son unité à chaque effort du tronçon en T,
+#  « FT,1 = 236 kN ; FT,2 = 513 kN ; FT,3 = 847 kN », sans avoir nommé l'écart ; il l'est, ``parite._EFFORT_T``, et il est tenu
+#  comme les deux autres : il ne touche que ces lignes-là, et rien d'autre qu'un « kN » après les deux premiers efforts)
+_UNITE_T = re.compile(r"(?<=FT,[12] = )(-?\d[\d,]*) kN(?= ; FT,[23] = )")
+_ch_t = [(a, b) for a, b in _ch if isinstance(a, str) and "FT,1 = " in a and _UNITE_T.sub(r"\1", b) == a]
+_ch = [(a, b) for a, b in _ch if (a, b) not in _ch_t]
 chk(f"les écarts nommés du vocabulaire (K2.6, T2) ne changent que des chaînes, par « l'outil » → « la méthode » et "
     f"« -n » → « −n » ({len(_ch)} chaînes du corrigé)",
     bool(_ch) and all(isinstance(a, str) and a.replace("l'outil", "la méthode").replace("-", "\u2212") == b.replace("-", "\u2212")
                       and a.count("-") - b.count("-") == b.count("\u2212") - a.count("\u2212") for a, b in _ch), _ch[:2])
+chk(f"l'écart nommé des efforts du tronçon en T (E3) : « kN » après FT,1 et FT,2, sur la ligne de leurs valeurs et nulle part "
+    f"ailleurs ({len(_ch_t)} chaînes du corrigé, une par cas) — la formule de la même vérification n'est pas touchée",
+    len(_ch_t) == len(REF["cas"]) and all(b.count(" kN") == a.count(" kN") + 2 for a, b in _ch_t)
+    and all(lu_par_le_site(c["formule"]) == c["formule"] for c in REF["catalogue_verifications"]), (len(_ch_t), _ch_t[:1]))
 chk("valeurs par défaut : les 84 clés du corrigé",
     moteur.defaults() == REF["valeurs_par_defaut"])
 

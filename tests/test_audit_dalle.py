@@ -184,7 +184,9 @@ chk("DE-02 · dalle 20 cm, Ø16/500 en X et Y (500 mm > 400 mm de l'EC2 9.3.1.1(
 chk("DF-06 · τ ≤ τ_adm,I : AVANT, « (une dalle sans étriers) » seulement ; APRÈS, le périmètre dit « méthode du bureau, efforts "
     "de service ; pas le V_Rd,c de l'EC2 » — dalle coulée et prédalle, fenêtres de calcul et note",
     all("méthode du bureau, efforts de service ; pas le V<sub>Rd,c</sub> de l'EC2" in t for t in (P.PERIMETRE_CSP, AP.PERIMETRE))
-    and C.aide(P.PERIMETRE_CSP) in res2["volets"] and any("pas le VRd,c de l'EC2" in o for o in obs2), obs2[-1:])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la note lit un indice de l'écran par son NOM, « V_Rd,c », que la planche
+    #  compose — ``note_dalle._texte`` et ``compose``, étape 5, S3 point 5 ; le PDF imprime « VRd,c », l'indice à sa place)
+    and C.aide(P.PERIMETRE_CSP) in res2["volets"] and any("pas le V_Rd,c de l'EC2" in o for o in obs2), obs2[-1:])
 
 # ======================================================================== DE-03
 print("\n=== DE-03 · prédalle à coulé en place mince : l'armature supérieure dans la peau, la couture à son niveau ===")
@@ -345,11 +347,11 @@ l10a = ligne(note(("sections/0/My_inf", "36.5225")), "Inférieure Y")
 l10b = ligne(note(("sections/0/My_inf", "53.21221")), "Hauteur")
 l10c = ligne(note(("sections/0/V", "84.5715")), "Effort tranchant")
 chk("DE-10 · M_y,inf = 36,5225 (A_s,req = 785,43 > A_s = 785,40 mm²) : AVANT « A_s,néc = 785 > A_s = 785 mm² » ; APRÈS « 785,43 > "
-    "785,40 »", l10a is not None and "785,43 > As = 785,40" in l10a.replace(NB, " "), l10a)
+    "785,40 »", l10a is not None and "785,43 > A_s = 785,40" in l10a.replace(NB, " "), l10a)      # (26/12/2026 — la suite SUIT : l'indice nommé)
 chk("DE-10 · M_y,inf = 53,21221 (h_min = 20,00003 cm) : AVANT « h_min = 15,5 + 4,5 = 20,0 cm > h = 20 cm » ; APRÈS « … = 20,0 cm ≈ "
     "h = 20 cm » (le taux, 101 %, porte le verdict)", l10b is not None and "20,0 cm ≈ h = 20 cm" in l10b.replace(NB, " "), l10b)
 chk("DE-10 · V = 84,5715 (τ = 0,5638100 et τ_adm,I = 0,5638095) : AVANT « τ = 0,56 > τ_adm,I = 0,56 » ; APRÈS « τ = 0,56 N/mm² ≈ "
-    "τadm,I = 0,56 N/mm² »", l10c is not None and "0,56 N/mm² ≈ τadm,I = 0,56" in l10c.replace(NB, " "), l10c)
+    "τadm,I = 0,56 N/mm² »", l10c is not None and "0,56 N/mm² ≈ τ_adm,I = 0,56" in l10c.replace(NB, " "), l10c)   # (26/12/2026 — idem)
 vol10 = P.resultat(note(("sections/0/My_inf", "36.5225")))["volets"]
 chk("DE-10 · la fenêtre de calcul : AVANT « η = 785 / 785 = 101 % » ; APRÈS « η = 785,43 / 785,40 = 101 % »",
     "785,43 / 785,40" in vol10 and "785 / 785<" not in vol10)
@@ -361,9 +363,10 @@ fx11 = [N._texte(x) for x in re.findall(r'<div class="fx">(.*?)</div>', P.result
 yg11 = calcul(e11)["sections"][0]["grandeurs"]["yG_inf_y"]
 chk(f"DE-11 · prédalle 20 cm, M_y,inf = 40, renfort 3 Ø12 en inf. Y (y_G = {C.fr(yg11, 4)} cm) : AVANT « y_G = … = 5,6 cm » puis "
     f"« d = 20 − 5,56 » ; APRÈS « y_G = … = {P._cm(yg11)} cm », le même nombre que dans d",
-    any(t.startswith("yG = Σ") and t.endswith(f" = {P._cm(yg11)} cm") for t in fx11)
-    and any(t.startswith(f"d = h − yG = 20 − {P._cm(yg11)} = ") for t in fx11) and P._cm(yg11) != C.fr(yg11, 1),
-    [t for t in fx11 if t.startswith(("yG", "d = "))][:3])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : « y_G », l'indice nommé par ``note_dalle._texte``)
+    any(t.startswith("y_G = Σ") and t.endswith(f" = {P._cm(yg11)} cm") for t in fx11)
+    and any(t.startswith(f"d = h − y_G = 20 − {P._cm(yg11)} = ") for t in fx11) and P._cm(yg11) != C.fr(yg11, 1),
+    [t for t in fx11 if t.startswith(("y_G", "d = "))][:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

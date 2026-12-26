@@ -28,8 +28,9 @@ import xml.dom.minidom
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import compositions_dessin as CD  # noqa: E402
 from acier.barre import prs as PRS  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from api_web import catalogue as CATP  # noqa: E402
@@ -102,7 +103,11 @@ def boites(svg):
         a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
         t = html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).replace("​", "")
         x, y, fs = float(a["x"]), float(a["y"]), float(a["font-size"])
-        w = len(t) * LARGEUR_CAR * fs * (1.12 if a.get("font-weight") else 1.0)
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : les milliers s'écrivent à l'espace fine insécable (E3), que cette
+        #  estimation comptait comme un chiffre — d'où un recouvrement ESTIMÉ de 0,03 u entre « Wel,y,haut » et « 24 367,7 » au
+        #  croquis PRS-C, quand Chromium mesure 34 px de vide entre eux, à 420 px de large. L'espace fine vaut 0,2 corps : elle est
+        #  comptée 0,4 caractère, encore au-dessus de sa largeur)
+        w = (len(t) - 0.6 * t.count("\u202f")) * LARGEUR_CAR * fs * (1.12 if a.get("font-weight") else 1.0)
         if "rotate" in a.get("transform", ""):
             out.append((t, (x - 0.8 * fs, y - w / 2, x + 0.2 * fs, y + w / 2)))
             continue
@@ -333,9 +338,13 @@ def controles():
     seul = DP.section_prs(sB, 300)
     c("5 · le croquis seul (la note écrit son tableau) : sans tableau des propriétés, à la largeur demandée", "PROPRIÉTÉS" not in seul and 'width="300"' in seul, "")
     vues = {v_["cle"]: v_ for v_ in b.r["vues"]}
-    c("5 · la vue « Section » de l'écran est le croquis du PRS (G, C, son tableau) ; ses textes ne se recouvrent pas",
-      "section" in vues and repere(vues["section"]["svg"], "C") and "PROPRIÉTÉS" in vues["section"]["svg"] and not recouvrements(vues["section"]["svg"])
-      and vues["section"]["titre"] == "Section PRS 600×300×15×30×200×30", list(vues))       # (K4.7 : le nom écrit ; le contrôle suit)
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la vue de l'écran porte ses COMPOSITIONS, ``dessin_profil.section_prs_ecran``
+    #  — le tableau à droite de la section, ou dessous ; chacune est le croquis, et ses textes se jugent dans SA feuille)
+    compos = CD.compositions(vues["section"]["svg"]) if "section" in vues else {}
+    c("5 · la vue « Section » de l'écran est le croquis du PRS (G, C, son tableau), dans chacune de ses compositions ; ses textes ne se recouvrent pas",
+      len(compos) >= 2 and all(repere(x, "C") and "PROPRIÉTÉS" in x and not recouvrements(x) for x in compos.values())
+      and vues["section"]["titre"] == "Section PRS 600×300×15×30×200×30",
+      (list(vues), {k: recouvrements(x)[:3] for k, x in compos.items()}))       # (K4.7 : le nom écrit ; le contrôle suit)
 
     # ---------------------------------------------------------------- 6. le verdict, la masse, deux PRS
     n = ecran_prs()

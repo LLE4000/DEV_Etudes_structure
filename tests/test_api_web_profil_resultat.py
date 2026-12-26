@@ -31,8 +31,9 @@ import types
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import compositions_dessin as CD  # noqa: E402
 from acier.barre import raidisseurs as RA  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from api_web import dessin_barre  # noqa: E402,F401
@@ -153,6 +154,11 @@ def textes_svg(svg: str):
 def dessus(ts):
     return [(a[0], b[0]) for i, a in enumerate(ts) for b in ts[i + 1:]
             if min(a[3], b[3]) - max(a[1], b[1]) > 1 and min(a[4], b[4]) - max(a[2], b[2]) > 1]
+
+
+# ce que le dessin de la barre « DESSIN » écrit, à la scène simple comme à chaque composition de l'écran
+REPERES = ("A", "B", "p1", "p2", "p3", "débord 0,50 m", "inclinée 30°", "N = 50 kN", "N = 30 kN", "semelle haute", "centre de cisaillement",
+           "semelle basse")
 
 
 def controles():
@@ -384,9 +390,18 @@ def controles():
     larg = float(re.search(r'viewBox="0 0 ([\d.]+)', svg).group(1))
     c("7. le dessin : les lettres et les repères — appuis A et B (le débord de 0,50 m à gauche : la barre fait 6,50 m), « débord 0,50 m », "
       "p1 p2 p3 (points vérifiés), « inclinée 30° », N par tronçon (« N = 50 kN », « N = 30 kN »), et les légendes en mots",
-      all(t in mots for t in ("A", "B", "p1", "p2", "p3", "débord 0,50 m", "inclinée 30°", "N = 50 kN", "N = 30 kN", "semelle haute",
-                              "centre de cisaillement", "semelle basse")) and any(t.startswith("maintien creux") for t in mots)
+      all(t in mots for t in REPERES) and any(t.startswith("maintien creux") for t in mots)
       and any(t.startswith("p1, p2") for t in mots), mots)
+    # (26/12/2026, réunion de l'étape 5 : l'écran dessine ses COMPOSITIONS par une scène « aérée », un second chemin du même dessin
+    #  — ``barre_ecran``, étape 5, E2b. Ce qu'il écrit se lit ici comme la scène simple, composition par composition : les mutations
+    #  ci-dessous ne visaient plus que la scène de la note)
+    vB = next((v for v in rD["vues"] if v["cle"] == "barre"), None)
+    compos = CD.compositions(vB["svg"]) if vB else {}
+    lus = {k: textes_svg(x) for k, x in compos.items()}
+    manques = {k: [t for t in REPERES if t not in [x[0] for x in ts]] for k, ts in lus.items()}
+    c("7. … à l'ÉCRAN, chacune de ses compositions : les mêmes lettres et les mêmes repères, aucun texte sur un autre",
+      len(compos) >= 2 and not any(manques.values()) and not any(dessus(ts) for ts in lus.values()),
+      (list(compos), manques, {k: dessus(ts)[:3] for k, ts in lus.items()}))
     xA = next(t for t in ts_ if t[0] == "A")
     xB = next(t for t in ts_ if t[0] == "B")
     K = DB.Cadre(larg, 6.5)
@@ -507,13 +522,21 @@ MUTATIONS = [
     (DBm, "le niveau dessiné même quand il est le même partout", "    return len({ch.get(\"niveau\") or el[\"niveau\"] for c in el[\"cas\"] for ch in c[\"charges\"]}) > 1",
      "    return True"),
     (DBm, "les points vérifiés oubliés", "    for k, xp in enumerate(el.get(\"points\") or []):", "    for k, xp in enumerate([]):"),
-    (DBm, "deux points proches : leurs lettres l'une sur l'autre", "        hauteur = hauteur + 1 if x - dernier < 16 else 0", "        hauteur = 0"),
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : l'étape 5 (E2b) a réécrit ces trois endroits du dessin pour la scène
+    #  « aérée » de l'écran ; le texte à muter n'y était plus, ou s'y trouvait deux fois. Les mutations visent le code d'aujourd'hui,
+    #  et la scène de l'écran a les siennes)
+    (DBm, "deux points proches : leurs lettres l'une sur l'autre",
+     '        hauteur = hauteur + 1 if x - dernier < (16 if not K.E.aere else K.largeur("p0", 9.0, True) + 4.0) else 0', "        hauteur = 0"),
     (DBm, "les débords sans cote", "        if b_ - a_ <= 1e-9:\n            continue", "        if True:\n            continue"),
     (DBm, "la barre dessinée sans ses débords (la portée seule)", "    K = Cadre(largeur, ST.longueur(el), marge_gauche(el, E), E)",
      '    K = Cadre(largeur, sum(el["travees"]), marge_gauche(el, E), E)'),       # (lot DH, K1.1 : la marge des noms, l'écriture)
     (DBm, "les appuis sans le débord gauche", "    xs = ST.appuis_x(el)\n", '    xs = [sum(el["travees"][:i]) for i in range(len(el["travees"]) + 1)]\n'),
-    (DBm, "N par tronçon oublié (un seul N, ou rien)", "    if c.get(\"N_troncons\"):\n        dessus += _N_troncons(c, y, K)", "    if False:\n        dessus += _N_troncons(c, y, K)"),
-    (DBm, "N par tronçon sans la place de plus sous son cas", "        if c.get(\"N_troncons\"):\n            y += N_TRONCONS", "        if False:\n            y += N_TRONCONS"),
+    (DBm, "N par tronçon oublié (un seul N, ou rien)", "    if c.get(\"N_troncons\"):\n        dessus += _N_troncons(c, y, K)\n    elif c.get(\"N\"):",
+     "    if False:\n        dessus += _N_troncons(c, y, K)\n    elif c.get(\"N\"):"),
+    (DBm, "N par tronçon oublié à l'écran (la scène aérée de ses compositions)",
+     "    if c.get(\"N_troncons\"):\n        dessus += _N_troncons(c, y, K)\n        bas_ = max(", "    if False:\n        dessus += _N_troncons(c, y, K)\n        bas_ = max("),
+    (DBm, "N par tronçon sans la place de plus sous son cas", "            if c.get(\"N_troncons\"):\n                y += N_TRONCONS",
+     "            if False:\n                y += N_TRONCONS"),
     (DBm, "la position de la barre tue", '    if el.get("position") and el["position"] != "horizontale":', "    if False:"),
 ]
 

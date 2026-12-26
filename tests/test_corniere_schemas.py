@@ -83,9 +83,10 @@ import xml.etree.ElementTree as ET
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
 import pymupdf  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 from reportlab.pdfgen import canvas  # noqa: E402
 
@@ -853,7 +854,12 @@ for nom, r in RES.items():
         except ET.ParseError as ex:
             fautes.append(f"{v['cle']} : SVG mal formé ({ex})")
             continue
-        if root.get("id") != f"t_{v['cle']}" or not root.get("viewBox") or root.get("role") != "img":
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une vue de l'écran porte ses COMPOSITIONS quand un seul dessin ne
+        #  se lit pas partout, ``dessin_kit.compositions`` ; sur la cornière réécrite le 25/12, c'est le cas des quatre vues. Le
+        #  cadre est alors celui de chaque composition, et la toile de l'établi lit la LARGE ; la composition étroite et ses
+        #  9 px sont jugées par tests/test_dessins_ecran.py)
+        compos = CD.compositions(v["svg"])
+        if root.get("id") != f"t_{v['cle']}" or root.get("role") != "img" or not all(re.match(r'\s*<svg\b[^>]*\sviewBox="', x) for x in compos.values()):
             fautes.append(f"{v['cle']} : id/viewBox/role")
         if re.search(r'="[^"]*\b(nan|inf|NaN|Infinity)\b', v["svg"]):
             fautes.append(f"{v['cle']} : valeur indéfinie")
@@ -862,7 +868,7 @@ for nom, r in RES.items():
             fautes.append(f"{v['cle']} : indice « _ » brut : {re.findall(r'>[^<]*\\w_\\w[^<]*<', corps)[:2]}")
         if "impossible" in v["svg"]:
             fautes.append(f"{v['cle']} : secours")
-        px_min, px_max = tailles_px(v["svg"])
+        px_min, px_max = tailles_px(compos["l"])
         if not 12.5 <= px_max <= 13.5 or px_min < 10.0:
             fautes.append(f"{v['cle']} : texte de {px_min:.1f} à {px_max:.1f} px")
         leg = v["legende"]
@@ -1169,7 +1175,8 @@ for nom in ("A historique avec jeux", "B Y = 85", "B chargée (144 %)"):
         buf = io.BytesIO()
         c = canvas.Canvas(buf, pagesize=landscape(A4))
         for i, v in enumerate(DC.vues(r)):
-            peindre_svg(c, v["svg"], 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)
+            # (26/12/2026, réunion de l'étape 5 — la suite SUIT : d'une vue à compositions, une note peint la LARGE)
+            peindre_svg(c, CD.compositions(v["svg"])["l"], 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)
         c.showPage()
         for i, (cle, _, _, _) in enumerate(SC.VUES):
             peindre(_D(c), SC.FONCTIONS[cle](r, interactif=False), 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)

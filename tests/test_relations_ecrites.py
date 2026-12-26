@@ -279,8 +279,10 @@ try:
     f_, _n, _c = balayer(("assemblages",))
 finally:
     AP._pression = _vrai
-chk("témoin — « p max ≤ fjd » remis en dur au pied de poteau : la garde le voit (« 21,91 MPa ≤ fjd = 20,4 MPa »)",
-    any("≤ fjd" in x for _o, _s, _k, x in f_), f_[:2])
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : l'écran écrit la ligne remise en dur avec ses écritures à lui (E3) — « f jd »,
+#  l'indice à sa place, et « N/mm² » ; la garde la voit toujours, c'est sa citation qui a changé d'écriture)
+chk("témoin — « p max ≤ fjd » remis en dur au pied de poteau : la garde le voit (« 21,91 N/mm² ≤ f jd = 20,4 N/mm² »)",
+    any(re.search(r"21,91 N/mm² ≤ f ?jd = 20,4 N/mm²", x) for _o, _s, _k, x in f_), f_[:2])
 _vrai = PM.rd
 PM.rd = lambda v: PM.r1(v["limite"])                                                         # le départage retiré
 try:

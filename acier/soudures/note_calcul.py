@@ -39,8 +39,14 @@ LECTURES = (("directionnelle", "EC3 directionnelle"), ("simplifiee", "EC3 simpli
             ("bureau_equiv", "fvw,d/γF (indicatif)"))
 
 
+_BALISE = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
 def _sans_html(t: str) -> str:
-    return html.unescape(t).replace("<b>", "").replace("</b>", "")
+    """Un texte de l'ÉCRAN écrit comme la note : ses balises retirées, puis ses entités dites — dans cet ordre, pour qu'un
+    « < » du texte ne soit jamais pris pour une balise. La note écrit ses symboles en ligne (« Vy ») : l'indice de l'écran
+    (« V<sub>y</sub> », étape 5) s'imprimait tel quel dans le bandeau des deux plats symétriques (réunion du 26/12/2026)."""
+    return html.unescape(_BALISE.sub("", t))
 
 
 def calcule(res: Dict) -> bool:

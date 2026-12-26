@@ -229,6 +229,12 @@ for k, v in ctl_c_du_bureau(PB).items():
 
 # ================================================================
 print("\n=== 3. Les autres cas ===")
+# (26/12/2026, réunion de l'étape 5 — la suite a TROUVÉ : l'écran écrit ses efforts avec leur indice depuis l'étape 5, et la note,
+#  qui reprend la phrase de l'écran, imprimait « V<sub>y</sub> −65 kN » dans le bandeau des deux plats symétriques. Aucune des
+#  notes de cette suite n'imprime une balise ni une entité)
+_balises = {nom: sorted(set(re.findall(r"</?[a-zA-Z][a-zA-Z0-9]*>|&[a-z]+;|&#\d+;", " ".join(pages(pdf))))) for nom, pdf in PDFS.items()}
+chk(f"aucune des {len(PDFS)} notes n'imprime une balise ni une entité de l'écran (« <sub> », « &lt; »…)",
+    len(PDFS) >= 8 and not any(_balises.values()), {k: v for k, v in _balises.items() if v})
 t = pages(PDFS["2 plats symétriques"])
 chk("2 plats symétriques : ½ par plat, charge totale et par plat dans le bandeau ; « par plat » au verdict ; la coupe",
     "½ par plat (symétrie établie) · charge totale Vy −65 kN · par plat Vy −32,5 kN" in t[1]

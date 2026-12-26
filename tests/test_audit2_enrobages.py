@@ -447,7 +447,10 @@ note3 = req(module="poutre", action="fiches", etat=poutre9(300, ((25, 16, 8),)),
             fiche={**f3["fiche"], "sorte": "fiche", "rubrique": f3["rubrique"], "bibliotheque": f3["bibliotheque"]})["etat"]["fiches"][0]
 chk("R-beton-03 · l'état du constat : c_min,b = 17 mm, « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ; 25 − 8) = 17 mm », dans « Pourquoi ? » comme dans la fiche que la note garde "
     "(avant : « au nu de l'armature la plus extérieure : son Ø, et celui de la barre derrière elle », sans soustraction)",
-    lambda: terme(f3, "c_min,b") == (17, CALCUL3 + " — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2") and CALCUL3 in net(f3["pourquoi"])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : « Pourquoi ? » écrit « Ø_étrier » avec son indice, « Ø<sub>étrier</sub> »
+    #  (E3) ; le moteur et la fiche de la note gardent le texte nommé)
+    lambda: terme(f3, "c_min,b") == (17, CALCUL3 + " — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2")
+    and CALCUL3.replace("Ø_étrier", "Øétrier") in net(f3["pourquoi"]) and f3["pourquoi"].count("Ø<sub>étrier</sub>") >= 2
     and CALCUL3 in next(li["regle"] for li in note3["lignes"] if li["symbole"] == "c_min,b"), terme(f3, "c_min,b"))
 
 

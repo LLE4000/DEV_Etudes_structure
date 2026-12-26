@@ -253,8 +253,9 @@ for L0, L1 in ((1000, 1600), (2400, 1100), (1300, 1300)):
 chk("9 suites « oui », puis b et a changés : le taux du recalcul à la main, à 10⁻⁹ près", not faux, faux)
 # βLw,1 ≤ 0 (L_j ≥ 900·a) : refus nommé, comme C1 — y compris pour la plus petite de deux gorges
 e = deux(2700, 5, 500, ("recouvrement", "1"), ("gorge/mode", "par_cordon"), ("bords/bas/a", "3"))
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : le refus écrit ses milliers séparés, « 2 700 mm », espace fine insécable — E3)
 chk("L_j = 2700 = 900 × 3 : la résistance du cordon de 3 mm est nulle, refus nommé (EN 1993-1-8 §4.11)",
-    res(e)["statut"] == CT.IMPOSSIBLE and any("trop long, L_j = 2700 mm ≥ 900·a = 2700 mm" in m for m in res(e)["messages"]), res(e)["messages"])
+    res(e)["statut"] == CT.IMPOSSIBLE and any("trop long, L_j = 2\u202f700 mm ≥ 900·a = 2\u202f700 mm" in m for m in res(e)["messages"]), res(e)["messages"])
 
 # SOUD-16 : deux gorges — chaque cordon sa réduction ; le joint et son miroir rendent le même taux
 for V, avant, attendu in ((2200, "80,4 % « Conforme »", 127.1), (1500, "54,8 %", 86.7)):

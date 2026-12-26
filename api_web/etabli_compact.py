@@ -12,12 +12,10 @@ ENDROIT dans les trois écrans (docs/site/REFONTE_ETABLI.md, « Un seul établi 
 
 Ce fichier ne calcule rien et ne choisit rien : chaque module lui donne ses noms, ses dimensions, ses lignes et ses états
 déjà mis en mots ; il en fait le balisage que js/compact.js et css/etabli.css lisent."""
-import re
 from typing import NamedTuple, Optional, Sequence, Tuple
 
 from . import commun as C
 
-_SANS_BALISES = re.compile(r"<[^>]+>")   # les dimensions sont du HTML (« · 25 × 50 cm ») ; un title veut du texte
 
 
 class Genre(NamedTuple):
@@ -48,10 +46,12 @@ def menu(items: str, titre: str, bouton: Optional[str] = None, classe: str = "")
             f'<div class="et-mn-l" role="menu" hidden>{items}</div></div>')
 
 
-def action(attrs: str, icone: str, texte: str, danger: bool = False, actif: bool = True) -> str:
-    """Une action d'un menu « ⋯ » ; ``attrs`` : ce que js/etabli.js lit (data-chemin + data-valeur, data-renommer…)."""
+def action(attrs: str, icone: str, texte: str, danger: bool = False, actif: bool = True, compose: bool = False) -> str:
+    """Une action d'un menu « ⋯ » ; ``attrs`` : ce que js/etabli.js lit (data-chemin + data-valeur, data-renommer…). ``texte`` est
+    un TEXTE, échappé ici ; ``compose`` : un texte du MOTEUR dont les symboles prennent leur indice (« 50 % de f_ck », ``C.phrase``)
+    — jamais un fragment déjà composé : ses balises se liraient dans le menu (réunion du 26/12/2026)."""
     return (f'<button type="button" role="menuitem" class="{"danger" if danger else ""}" {attrs}{"" if actif else " disabled"}>'
-            f'{C.icon(icone)}{C.esc(texte)}</button>')
+            f'{C.icon(icone)}{C.phrase(texte) if compose else C.esc(texte)}</button>')
 
 
 def ligne_export(attrs: str, icone: str, titre: str, texte: str = "", actif: bool = True) -> str:
@@ -177,7 +177,7 @@ def arbre_compact(genre: Genre, elements: Sequence[Tuple[str, str, bool]], actif
         on = i == actif
         etat_i = f" ({ETATS_TXT[etats[i]]})" if etats else ""
         items += (f'<button type="button" role="menuitemradio" aria-checked="{"true" if on else "false"}" class="et-elt-i{" on" if on else ""}" '
-                  f'data-activer="{i}" title="{"Ouvert" if on else f"Ouvrir {genre.ce}"} : {C.esc(n)} {C.esc(_SANS_BALISES.sub("", d).strip())}{etat_i}">'
+                  f'data-activer="{i}" title="{"Ouvert" if on else f"Ouvrir {genre.ce}"} : {C.esc(n)} {C.esc(C.en_texte(d).strip())}{etat_i}">'
                   f'{C.icon("check") if on else "<span class=\"ic\"></span>"}{C.icon("lock") if v else ""}'
                   f'<span class="nom{f" et-n-{etats[i]}" if etats else ""}">{C.esc(n)}</span><span class="dim">{d}</span></button>')
     items += action('data-ajouter="1"', "plus", f"Ajouter {genre.un}")

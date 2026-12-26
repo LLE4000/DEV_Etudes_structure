@@ -44,7 +44,11 @@ _AVANT_TERME = re.compile(r"(?:[×÷*/^+−-]\s*|·|–)$")      # (« – » : 
 _APRES_TERME = re.compile(r"^(?:·|\s*[×÷*/^]|\s*[+−-]\s*[\w(])")
 _SEPARATEURS = re.compile(r"[\n¦|‖]")
 # (pas « inf » : l'abréviation d'« inférieur » ; pas le mot-clé d'un FORMAT défini dans le texte, « (null : case vide) »)
-_NON_ECRITE = re.compile(r"(?<![\w«])(?:None|nan|NaN|undefined|null)(?![\w»])(?!\s*:)")
+# (26/12/2026, réunion de l'étape 5) … ou le BALISAGE d'un langage, imprimé tel quel : « V<sub>y</sub> −65 kN » s'est lu dans le
+# bandeau d'une note des soudures, qui reprenait la phrase de l'écran sans en retirer les indices ; une entité (« &lt; ») relève
+# du même défaut. Les balises d'un texte — jamais un « < » de relation (« a < b et c > d »)
+_BALISAGE = r"</?(?:sub|sup|b|i|em|strong)>|<br ?/?>|</?(?:span|div)(?: [a-z-]+=\"[^\"]*\")*>|&(?:lt|gt|amp|nbsp|quot|#x?[0-9A-Fa-f]+);"
+_NON_ECRITE = re.compile(r"(?<![\w«])(?:None|nan|NaN|undefined|null)(?![\w»])(?!\s*:)|" + _BALISAGE)
 
 
 def valeur(s: str):
@@ -93,8 +97,8 @@ _GUILLEMETS = re.compile(r"«[^«»]*»")
 
 
 def non_ecrites(texte: str) -> list:
-    """Les valeurs NON ÉCRITES d'un texte (« None », « nan »… d'un langage) : [(début, fin, mot)] — hors « … » (un texte
-    saisi, répété tel quel)."""
+    """Les valeurs NON ÉCRITES d'un texte (« None », « nan »… d'un langage ; une balise ou une entité imprimée telle
+    quelle, « <sub> », « &lt; ») : [(début, fin, mot)] — hors « … » (un texte saisi, répété tel quel)."""
     t = _GUILLEMETS.sub(lambda m: " " * len(m.group(0)), texte or "")
     return [(m.start(), m.end(), m.group(0)) for m in _NON_ECRITE.finditer(t)]
 
@@ -143,4 +147,12 @@ CAS_NON_ECRITES = [
     ("dc,inf en bas ; armatures inf. 10Ø20", []),
     ("lignes : un libellé et une valeur par colonne (null : case vide)", []),
     ("Cellule null 425 mm", ["null"]),
+    # (26/12/2026) le balisage imprimé tel quel
+    ("½ par plat (symétrie établie) · charge totale V<sub>y</sub> −65 kN", ["<sub>", "</sub>"]),
+    ("Hauteur utile : h &lt; 20 cm", ["&lt;"]),
+    ("L&#x27;enrobage", ["&#x27;"]),
+    ('un mot en <span class="u">mm</span>', ['<span class="u">', "</span>"]),
+    ("si a < b et c > d, alors h <b ou b> 3", []),
+    ("le texte cité « V<sub>y</sub> » reste", []),
+    ("R&D, M&S ; a & b", []),
 ]

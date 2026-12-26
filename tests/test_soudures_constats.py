@@ -277,8 +277,10 @@ def lu(h: str) -> str:
 
 
 t_c = lu(html_c)
-chk("C2 · l'écran : σ⊥ SIGNÉE (−280,0), le plafond en traction « max(σ⊥, 0) », le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
-    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "σ⊥ −280,0" in t_c and "σc = 280,0 ≤ 360,0" in t_c and "max(−280, 0)" in t_c and "77,8 %" in t_c
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : les arguments d'une fonction se séparent par « ; » — la virgule est celle des
+#  décimales, « max(−280 ; 0) » et non « max(−280, 0) » — E3)
+chk("C2 · l'écran : σ⊥ SIGNÉE (−280,0), le plafond en traction « max(σ⊥ ; 0) », le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
+    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "σ⊥ −280,0" in t_c and "σc = 280,0 ≤ 360,0" in t_c and "max(−280 ; 0)" in t_c and "77,8 %" in t_c
     and "|σ⊥|" not in t_c, re.findall(r"σ⊥[^·]{0,30}|σc = [^N]{0,30}", t_c)[:4])
 _directionnelle = K.directionnelle
 

@@ -488,8 +488,10 @@ def ctl_excentricite_ecrite():
     rangée, il était tracé jusqu'à la plus lointaine, avec la valeur de la plus proche)."""
     r = ET.verifier(cas(fix="laterale", charges={"cumul": True}))
     lignes, fausses = ecrites(r)
-    chk("en cumul : « M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m »",
-        not fausses and FO.rendre(lignes["M"]) == "M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m", (FO.rendre(lignes["M"]) if "M" in lignes else None, fausses))
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : un nombre d'au moins quatre chiffres porte l'espace de ses milliers,
+    #  dans une ligne de calcul comme ailleurs : « 1 225 », espace fine insécable)
+    chk("en cumul : « M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1 225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m »",
+        not fausses and FO.rendre(lignes["M"]) == "M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1\u202f225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m", (FO.rendre(lignes["M"]) if "M" in lignes else None, fausses))
     r = ET.verifier(cas(fix="laterale", geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}, anc={"VRd": 4.0}))
     lignes, fausses = ecrites(r)
     chk("à l'angle : M_y = P₂·(t_p + h/2), F_t = Z/n + M_y/(2·e_y) et M_p = n·F_t·m écrits, chaque ligne ré-évaluée",
@@ -606,7 +608,8 @@ def ctl_deux_pires_ecrits(c):
     t = " ".join(pages)
     chk("la note : « Soudure et platine — gouverne : … M2 », « Ancrages — gouverne : … M5 », F_v,tors = P₂·y_P·r/Σr² écrit, 81 % au récapitulatif",
         "Soudure et platine — gouverne : cas 1 · qh seule · au centre de la platine latérale M2" in t and "Ancrages — gouverne : cas 1 · qh seule · au centre de la platine latérale M5" in t
-        and "Fv,tors = P2·yP·r/Σr2 = 0,45 × 1225 × 70,71/20000 = 1,949 kN" in t and "81 %" in t, t[-1500:])
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : les milliers séparés dans la note, « 1 225 », « 20 000 »)
+        and "Fv,tors = P2·yP·r/Σr2 = 0,45 × 1 225 × 70,71/20 000 = 1,949 kN" in t and "81 %" in t, t[-1500:])
 
 
 ctl_deux_pires_ecrits(ctl_deux_pires())
@@ -622,8 +625,11 @@ def ctl_cisaillement():
     e = saisir(("type", "murale"), ("fixation/console/e", "60"), ("charges/qv", "2"), ("fixation/ancrage/NRd", "15"), ("fixation/ancrage/VRd", "3"))
     r = ET.verifier(e["cas"][0])
     ec, p1 = ecran(e), note(e)[0]
-    chk("console courte : « Ancrages 23 % — Traction et cisaillement 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2,0 kN », « Ancrages · cisaillement 22,5 » dans la fenêtre de calcul",
-        pres(taux(r, "ancrage"), 0.225) and "Cisaillement 0,45 ≤ 2,0 kN" in ec["resultat"] and "Ancrages · cisaillement" in ec["volets"] and "22,5" in ec["volets"], ec["resultat"][-500:])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la limite d'une ligne du tableau s'écrit comme sur sa ligne de calcul,
+    #  sans décimale ajoutée — « 2 kN », « 11 mm » (``api_web.garde_corps._tableau`` : ``C.saisie(vl, 0, …)``) ; elle s'écrivait
+    #  « 2,0 kN » au tableau seulement : une grandeur, une écriture sur son écran)
+    chk("console courte : « Ancrages 23 % — Traction et cisaillement 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2 kN », « Ancrages · cisaillement 22,5 » dans la fenêtre de calcul",
+        pres(taux(r, "ancrage"), 0.225) and "Cisaillement 0,45 ≤ 2 kN" in ec["resultat"] and "Ancrages · cisaillement" in ec["volets"] and "22,5" in ec["volets"], ec["resultat"][-500:])
     chk("la note : ηv = Fv/VRd = 0,45/2 = 22,5 %", "ηv = Fv/VRd = 0,45/2 = 22,5 %" in p1, p1[-900:])
     lignes = ecrites(ET.verifier(cas(anc={"type": "boulon"})))[0]
     chk("un boulon : η_v = F_v/F_v,Rd ; sans cisaillement (platine arrachée), pas de ligne", "η_v = F_v/F_v,Rd = " in FO.rendre(lignes["η_v"]) and "η_v" not in ecrites(ET.verifier(cas(**MURALE_C5)))[0],

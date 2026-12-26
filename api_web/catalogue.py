@@ -1054,7 +1054,7 @@ def _table_fiche(p: Dict, filtres: Sequence[Dict]) -> str:
             if f and (f["min"] is not None or f["max"] is not None):
                 borne = " · filtre : " + _resume_filtres([f])
             i = f'<span class="cat-i" title="{C.esc(aide)}">{C.icon("info")}</span>' if aide else ""
-            out += (f'<tr{" class=" + chr(34) + "f" + chr(34) if borne else ""}><td class="s"{" title=" + chr(34) + C.esc(borne[3:]) + chr(34) if borne else ""}>'
+            out += (f'<tr{" class=" + chr(34) + "f" + chr(34) if borne else ""}><td class="s"{" title=" + chr(34) + C.esc(C.en_texte(borne[3:])) + chr(34) if borne else ""}>'
                     f'{symbole(c)}{i}</td><td class="n">{C.esc(val)}</td><td class="u">{C.esc(unite)}</td></tr>')
     return f'<div class="cat-fiche"><div class="cat-fh">Toutes les propriétés</div><table>{out}</table></div>'
 
