@@ -16,6 +16,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence
 
+from acier import ecriture as EC
 from acier.barre import parametres as PA
 from acier.barre import prs as PR
 from acier.profiles import catalogue as CAT
@@ -113,9 +114,9 @@ def _nombre(x, quoi: str, vide: bool = False) -> Optional[float]:
     if x is None and vide:
         return None
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{quoi} : nombre attendu ({x!r})"[:120])
+        raise ValueError(f"{quoi} : nombre attendu (reçu {EC.repete(x)})"[:120])
     if not math.isfinite(x):                    # NaN, Infinity : JSON les laisse passer, un calcul n'en fait rien
-        raise ValueError(f"{quoi} : nombre fini attendu ({x!r})")
+        raise ValueError(f"{quoi} : nombre fini attendu")
     return float(x)
 
 
@@ -140,7 +141,7 @@ def _def_perso(d) -> Dict:
     """Un profilé personnalisé lu dans un fichier : sa forme et ses dimensions, contrôlées comme à la saisie. Une
     dimension inconnue est refusée (un autre lecteur du même enregistrement la lit peut-être)."""
     if not isinstance(d, dict) or d.get("famille") not in CO.formes_perso() or not isinstance(d.get("dims"), dict):
-        raise ValueError(f"profilé personnalisé illisible : {d!r}"[:160])
+        raise ValueError(f"profilé personnalisé illisible : {EC.repete(d)}"[:160])
     fam = d["famille"]
     admises = set(F.FAMILLES[fam]["dims"]) | (set(DIMS_PRS_BARRES) if fam == "PRS" else set())
     inconnues = sorted(str(k) for k in set(d["dims"]) - admises)
@@ -182,7 +183,7 @@ def _normaliser_recherche(r, i: int) -> Dict:
                 raise ValueError(f"filtre {j + 1} illisible")
             cle = f.get("cle") or ""
             if cle and cle not in CO.cles_colonnes():
-                raise ValueError(f"filtre {j + 1} : propriété inconnue {cle!r}")
+                raise ValueError(f"filtre {j + 1} : propriété inconnue {EC.repete(cle)}")
             filtres[j] = {"cle": cle, "min": _nombre(f.get("min"), "borne", True), "max": _nombre(f.get("max"), "borne", True)}
         cles = [f["cle"] for f in filtres if f["cle"]]
         if len(set(cles)) != len(cles):
@@ -383,8 +384,7 @@ def _appliquer(r: Dict, chemin: List, valeur) -> Optional[str]:
                 return f"Propriété inconnue : « {valeur} »"
             autre = next((j for j, g in enumerate(r["filtres"]) if j != i and valeur and g["cle"] == valeur), None)
             if autre is not None:
-                return (f"{CO.entete(valeur)} est déjà filtrée (filtre {autre + 1}) : régler ses deux bornes sur la même ligne "
-                        f"(l'écran Streamlit ne garderait que la seconde)")
+                return (f"{CO.entete(valeur)} est déjà filtrée (filtre {autre + 1}) : régler ses deux bornes sur la même ligne")
             f["cle"] = valeur
         elif quoi in ("min", "max"):
             if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
@@ -529,11 +529,11 @@ def _resume_filtres(filtres: Sequence[Dict]) -> str:
             continue
         s = symbole(f["cle"])
         if f["min"] is not None and f["max"] is not None:
-            out.append(f"{C.nb(f['min'], 6)} ≤ {s} ≤ {C.nb(f['max'], 6)}")
+            out.append(f"{C.saisie(f['min'])} ≤ {s} ≤ {C.saisie(f['max'])}")
         elif f["min"] is not None:
-            out.append(f"{s} ≥ {C.nb(f['min'], 6)}")
+            out.append(f"{s} ≥ {C.saisie(f['min'])}")
         else:
-            out.append(f"{s} ≤ {C.nb(f['max'], 6)}")
+            out.append(f"{s} ≤ {C.saisie(f['max'])}")
     return " · ".join(out)
 
 
@@ -640,13 +640,11 @@ def formulaire(etat: Dict, v: Dict) -> str:
         n = len(v["liste"])
         s7 += (C.zone_texte(["export", "texte_tableau"], CO.texte_tableau(CO.lignes_tableau(v["liste"], v["cols"]), "\t"), 8)
                + C.aide(f"Les {n} ligne{'s' if n > 1 else ''} et les {len(v['cols']) + 2} colonnes du tableau, séparées par des tabulations, "
-                        "virgule décimale : cliquer dans la zone, Ctrl+A puis Ctrl+C, coller dans Excel. Les mêmes cellules que "
-                        "l'export CSV de Streamlit (« profiles.csv »)."))
+                        "virgule décimale : cliquer dans la zone, Ctrl+A puis Ctrl+C, coller dans Excel."))
     s7 += C.case(["export", "fiche"], ex["fiche"], "La fiche du profilé ouvert (JSON)")
     if ex["fiche"] and v["p"] is not None:
         s7 += (C.zone_texte(["export", "texte_fiche"], CO.fiche_json(v["p"]), 8)
-               + C.aide(f"L'enregistrement complet de {C.esc(ecrite(v['p']['nom']))}, celui du fichier « {C.esc(CO.nom_fichier_fiche(v['p']))} » "
-                        "de Streamlit."))
+               + C.aide(f"L'enregistrement complet de {C.esc(ecrite(v['p']['nom']))}."))
     s7 += C.aide("Le téléchargement direct d'un fichier .csv ou .json n'est pas encore offert par le site : copier le texte. "
                  "Retoucher le texte ici ne change rien au catalogue.")
     resume7 = " · ".join(x for x, on in (("tableau", ex["tableau"]), ("fiche", ex["fiche"])) if on) or "tableau, fiche"
@@ -760,18 +758,11 @@ def _cm(x_mm: float) -> str:
     return C.nb(x_mm / 10.0, 4)
 
 
-def moins(s: str) -> str:
-    """Le signe moins d'une valeur écrite dans la FENÊTRE DE CALCUL : « − », comme les valeurs substituées des formules
-    (``_v``, ``_sv``) — audit du 28/11/2026, FC-15 : avant, « y_s = … = -40,2 mm » (UPN 200) à côté de « (−37,50) » dans
-    la même fenêtre. CAT.formater garde le trait d'union, que lisent les exports (un tableur ne lit pas « − » comme un
-    signe) et la FICHE, en parité avec l'écran Streamlit (tests/test_catalogue_moteur.py, bout à bout) : la changer là
-    est un choix du bureau (docs/acier/CATALOGUE_MOTEUR.md § 10)."""
-    return s.replace("-", "−")
-
-
 def _p(p: Dict, c: str) -> str:
-    """Une propriété du profilé écrite comme dans la fiche."""
-    return moins(CAT.formater(p[c], c))
+    """Une propriété du profilé écrite comme dans la fiche (``CAT.formater`` : le signe « − » d'un y_s négatif, l'espace des
+    milliers — lot DH, étape 5 : la fiche, le tableau de comparaison et la fenêtre de calcul lisent la même écriture ; les
+    exports, eux, lisent les nombres, ``CO.lignes_tableau``)."""
+    return CAT.formater(p[c], c)
 
 
 def _sv(x: float) -> str:
@@ -1004,9 +995,9 @@ def fenetre_fiche(p: Dict) -> str:
     detail = "".join(f'<div class="ck-g"><div class="ck-t">{C.esc(t)}</div>{C.lignes_fx(lignes)}'
                      + "".join(f'<div class="cat-txt">{C.symb_math(li["parts"][0])} : {C.symb_math(li["note"])}</div>' for li in lignes if li.get("note"))
                      + "</div>" for t, lignes in formules(p))
-    pied = '<div class="ck-autres">Les valeurs viennent du catalogue du bureau ou, pour un profilé personnalisé, du même moteur de sections.</div>'
+    pied = '<div class="ck-autres">Les valeurs viennent du catalogue du bureau ou, pour un profilé personnalisé, du même calcul de sections.</div>'
     return _fenetre_sans_tableau(C.fenetre_calcul("fiche", f"{C.esc(ecrite(p['nom']))} · d'où viennent les propriétés",
-                                                  "les formules du moteur de sections, avec les valeurs du profilé", hyps, [], detail, pied),
+                                                  "les formules des propriétés, avec les valeurs du profilé", hyps, [], detail, pied),
                                  "Les propriétés, formule par formule")
 
 
@@ -1017,14 +1008,17 @@ def fenetre_methode() -> str:
 
     def bloc(titre, corps):
         return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><div class="cat-txt">{corps}</div></div>'
+
+    def dit(t):                                     # (étape 5) « h − 2·tf − 2·r » : t<sub>f</sub>, comme le tableau et la fiche
+        return C.phrase(t)
     detail = (bloc("Le catalogue", "Profilés laminés, creux et reconstitués — dimensions normalisées, propriétés calculées depuis "
                                    f"le contour exact · {C.fr(len(CAT.profils()), 0)} profilés")
-              + bloc("Conventions", C.symb_math(m["conventions"]))
-              + bloc("Dimensions", "<ul>" + "".join(f"<li>{C.esc(s)}</li>" for s in m["sources"]) + "</ul>")
-              + bloc("Calcul", C.esc(m["calcul"]))
-              + bloc("Contrôle croisé", C.esc(m["controle"]))
-              + bloc("Définitions", "<ul>" + "".join(f"<li><b>{symbole(c)}</b> — {C.esc(t)}</li>" for c, _, t in m["definitions"]) + "</ul>")
-              + bloc("Familles", "<ul>" + "".join(f"<li><b>{C.esc(f)}</b> — {C.esc(lib)} · {C.esc(n)} · {C.esc(dsc)}</li>"
+              + bloc("Conventions", dit(m["conventions"]))
+              + bloc("Dimensions", "<ul>" + "".join(f"<li>{dit(s)}</li>" for s in m["sources"]) + "</ul>")
+              + bloc("Calcul", dit(m["calcul"]))
+              + bloc("Contrôle croisé", dit(m["controle"]))
+              + bloc("Définitions", "<ul>" + "".join(f"<li><b>{symbole(c)}</b> — {dit(t)}</li>" for c, _, t in m["definitions"]) + "</ul>")
+              + bloc("Familles", "<ul>" + "".join(f"<li><b>{C.esc(f)}</b> — {C.esc(lib)} · {C.esc(n)} · {dit(dsc)}</li>"
                                                   for f, lib, n, dsc in m["familles"]) + "</ul>"))
     return _fenetre_sans_tableau(C.fenetre_calcul("methode", "Méthode et sources", "d'où viennent les profilés et leurs propriétés",
                                                   hyps, [], detail), "Les sources et les définitions")
@@ -1086,7 +1080,7 @@ def _dessin(faire, repli: Optional[str] = None) -> str:
         if repli is not None:
             return repli
         return (f'<div class="cat-tab vide"><div class="cat-vide">{C.icon("info")}<b>Dessin indisponible</b>'
-                f'<span>{C.esc(type(e).__name__)} : {C.esc(str(e)[:160])}</span></div></div>')
+                f'<span>{C.esc("" if isinstance(e, ValueError) else type(e).__name__ + " : ")}{C.esc(str(e)[:160])}</span></div></div>')
 
 
 def resume_note(etat: Dict) -> Dict:
@@ -1162,8 +1156,10 @@ def resultat(etat: Dict) -> Dict:
     vues = [{"cle": "tableau", "titre": "Tableau des profilés", "court": "Tableau", "svg": tableau(r, v),
              "legende": CO.compteur(len(lst), r["familles"], v["n_persos"]).replace("**", "")}]
     if p is not None:
+        # (lot DH, étape 5 : plus de légende « h 80 · b 46 · tw 3,8 · … mm » — un doublon du dessin coté et du groupe « Dimensions »,
+        # la règle du 01/12/2026 pour la fiche de la bibliothèque ; ses symboles s'y lisaient sans indice)
         vues.append({"cle": "section", "titre": f"Section {_nom_titre(p['nom'])}", "court": "Section",
-                     "svg": _dessin(lambda: D.section_ecran("cat_section", p)), "legende": D.legende(p)})
+                     "svg": _dessin(lambda: D.section_ecran("cat_section", p))})
     if len(v["comp"]) >= 2:
         vues.append({"cle": "comparaison", "titre": "Comparaison", "court": f"Comparaison · {len(v['comp'])}", "svg": comparaison(v),
                      "legende": "sections à la même échelle · " + " · ".join(ecrite(q["nom"]) for q in v["comp"])})

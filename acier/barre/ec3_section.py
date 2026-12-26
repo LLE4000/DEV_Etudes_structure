@@ -37,6 +37,7 @@ acier/barre/formules.py). L'instabilité de la barre : ec3_flambement.py et ec3_
 import math
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
 from acier import formats as AF
 from acier.flambement import normes as NO
 
@@ -147,19 +148,19 @@ def lire(barre: Dict) -> Dict:
     try:
         P = PA.jeu(barre.get("parametres"))
     except PA.CleRetiree as e:
-        raise Refus(f"paramètre retiré : {e.args[0]!r} ({e.motif})") from None
+        raise Refus(f"paramètre retiré : {ECR.repete(e.args[0])} ({e.motif})") from None
     except KeyError as e:
-        raise Refus(f"paramètre inconnu : {e.args[0]!r}") from None
+        raise Refus(f"paramètre inconnu : {ECR.repete(e.args[0])}") from None
     d = {"section": s, "parametres": P, "nuance": barre.get("nuance"), "t": epaisseur(s), "voilement": bool(barre.get("voilement", True))}
     for k in EFFORTS:
         v = barre.get(k, 0.0)
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            raise Refus(f"« {k} » doit être un nombre : {v!r}")
+            raise Refus(f"« {k} » doit être un nombre : {ECR.repete(v)}")
         d[k] = float(v)
     fy = barre.get("fy")
     if fy is None:
         if d["nuance"] not in NU.NUANCES:
-            raise Refus(f"nuance inconnue : {d['nuance']!r} ({', '.join(NU.NUANCES[:-1])} ou {NU.NUANCES[-1]}, ou bien f_y)")
+            raise Refus(f"nuance inconnue : {ECR.repete(d['nuance'])} ({', '.join(NU.NUANCES[:-1])} ou {NU.NUANCES[-1]}, ou bien f_y)")
         n, norme = d["nuance"], NU.norme_effective(d["nuance"], barre.get("norme_produit"))
         fy = limite_elastique(n, s, None, norme)
         d["norme_produit"] = norme

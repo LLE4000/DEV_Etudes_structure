@@ -14,7 +14,8 @@
 //   [data-sd-mots="m1 m2"]     les mots dont l'objet dépend : ouvrir l'un l'allume (.sdr-allume) ; le toucher allume
 //                              le premier dans la phrase.
 //   [data-sd-champ]            la cote d'un champ : allumée (.sdr-actif) quand ce champ a le curseur ;
-//   [data-sd-echo="<champ>"][data-sd-modele="… {} …"]  le <text> qui montre ce qu'on tape (js/soudures.js).
+//   [data-sd-echo="<champ>"][data-sd-modele="… {} …"]  le <text> qui montre ce qu'on tape (js/soudures.js) — sous un nom
+//                              à indice (« V_y −250 kN »), le <tspan> qui SUIT le nom : la frappe n'y récrit que le nombre.
 //   [data-sd-bras], [data-sd-mg]  ouvrent le volet « Pourquoi », à la ligne [data-sd-ligne="transport"].
 //   [data-sd-pourtour='{"cx","cy","r","rayon","chemin","pas"}']  le pourtour libre d'un tube (cx, cy, r : unités du
 //                              dessin ; rayon : mm) : appui de 250 ms puis glisser pose un arc — « modifier » au chemin,

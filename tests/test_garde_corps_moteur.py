@@ -632,8 +632,9 @@ def ctl_hauteur_negative() -> bool:
         c["geometrie"] = {**c["geometrie"], "H": h}
         return ET.verifier(c)
     r, r1, r0, rv = avec_h(-1100.0), avec_h(-1.0), avec_h(1100.0), avec_h(None)
-    # lot B (brief v12 § 19.2) : le nombre s'écrit à la française (acier.formats.f0 : signe « − ») — le harnais suit
-    return (r["statut"] == ET.REFUS and "Refus : hauteur négative (H = −1100 mm)" in r["messages"] and r["taux_max"] is None
+    # lot B (brief v12 § 19.2) : le nombre s'écrit à la française (signe « − ») — le harnais suit ; (étape 5, E3 — la suite SUIT) un
+    # refus répète la hauteur comme son champ l'écrit, les milliers séparés (``acier.ecriture.exacte`` : « −1 100 », avant « −1100 »)
+    return (r["statut"] == ET.REFUS and "Refus : hauteur négative (H = −1\u202f100 mm)" in r["messages"] and r["taux_max"] is None
             and not r["elements"] and r["montant"] is None and r1["statut"] == ET.REFUS
             and "Refus : hauteur négative (H = −1 mm)" in r1["messages"]
             and r0["statut"] != ET.REFUS and r0["taux_max"] is not None and rv["statut"] != ET.REFUS
@@ -650,7 +651,7 @@ print("\n=== 13. Lot B (brief v12 § 19.1 point 8, § 19.2) : hauteur nulle refu
 
 def ctl_hauteur_nulle_vide() -> bool:
     """H = 0 : refus nommé « Refus : hauteur nulle (H = 0 mm) », comme une hauteur négative (il était pris pour 1 100 mm
-    sans message) ; champ VIDE (None ou « ») : 1 100 mm, et le message le dit ; H = −1100,5 : « H = −1100,5 mm » (et non
+    sans message) ; champ VIDE (None ou « ») : 1 100 mm, et le message le dit ; H = −1100,5 : « H = −1 100,5 mm » (et non
     « -1100.5 »)."""
     def avec_h(h):
         c = cas()
@@ -663,17 +664,17 @@ def ctl_hauteur_nulle_vide() -> bool:
             and ET.MSG_H_DEFAUT in rv["messages"] and ET.MSG_H_DEFAUT == "Hauteur non saisie : H = 1\u202f100 mm par défaut"
             and rs["geometrie"]["H_defaut"] and pres(rv["taux_max"], rd["taux_max"])
             and not rd["geometrie"]["H_defaut"] and ET.MSG_H_DEFAUT not in rd["messages"]
-            and "Refus : hauteur négative (H = −1100,5 mm)" in r5["messages"])
+            and "Refus : hauteur négative (H = −1\u202f100,5 mm)" in r5["messages"])
 
 
 chk("H = 0 refusé (« hauteur nulle ») ; champ vide : 1 100 mm, message « Hauteur non saisie : H = 1 100 mm par défaut » ; "
-    "H = −1100,5 mm écrit à la française", ctl_hauteur_nulle_vide())
+    "H = −1 100,5 mm écrit à la française", ctl_hauteur_nulle_vide())
 with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("    if H <= 0:\n", "    if H < 0:\n"),
                                                             ('    if ana["messages"] or H <= 0:\n', '    if ana["messages"] or H < 0:\n')])):
     chk("mutation de source « hauteur nulle calculée » (le défaut d'avant) : le contrôle rougit", not ctl_hauteur_nulle_vide())
 with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("        out[\"messages\"].append(MSG_H_DEFAUT)\n", "        pass\n")])):
     chk("mutation de source « champ vide pris en silence » : le contrôle rougit", not ctl_hauteur_nulle_vide())
-with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("(H = {f_ecart(H, 0)} mm)", "(H = {H:g} mm)")])):
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("(H = {EC.exacte(H)} mm)", "(H = {H:g} mm)")])):
     chk("mutation de source « H = -1100.5 mm » (point décimal) : le contrôle rougit", not ctl_hauteur_nulle_vide())
 
 
@@ -707,11 +708,13 @@ def ctl_nombres_limites() -> bool:
 
 chk("H = −0,04 mm écrit « −0,04 » (pas « −0 ») ; H = 0 : « 0 mm » ; platine de −2,5 mm : « épaisseur invalide : −2,5 mm » "
     "(pas « -2.5 »)", ctl_nombres_limites())
+import acier.ecriture as ECR  # noqa: E402
 import acier.formats as FMT  # noqa: E402
-with mutant(ET, "f_ecart", lambda x, ref: FMT.f0(x)):
+# (étape 5, E3 — la suite SUIT : la hauteur refusée est répétée par ``acier.ecriture.exacte``, plus par ``f_ecart`` ; la mutation
+#  vise l'écrivain d'aujourd'hui. Celle des textes comparés par ``f_ecart`` (« −0 » ≠ « 0 ») n'a plus d'objet ici : ``exacte``
+#  n'arrondit pas)
+with mutant(ECR, "exacte", lambda x: FMT.f0(x)):
     chk("mutation « f0 seul » (« H = −0 mm ») : le contrôle rougit", not ctl_nombres_limites())
-with mutant(FMT, "_valeur", lambda t: t):
-    chk("mutation « f_ecart compare les textes » (« −0 » ≠ « 0 ») : le contrôle rougit", not ctl_nombres_limites())
 # (le harnais suit, GC-E07) l'épaisseur négative est refusée par etat.controle_saisie, qui écrit le nombre par etat._nb
 with mutant(ET, "_nb", lambda x: repr(x)):
     chk("mutation « t_p = -2.5 » (repr) : le contrôle rougit", not ctl_nombres_limites())

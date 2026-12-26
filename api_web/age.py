@@ -52,12 +52,12 @@ BROUILLON = "saisie_refusee"    # le site : un relevé refusé, gardé à l'écr
 # L'AVIS dit UNE fois à l'ouverture : ``normaliser`` (une note d'avant) le pose sous CLE_AVIS ; ``resultat`` le montre
 # en tête du résultat et le RETIRE de l'état.
 CLE_AVIS = "avis_ouverture"
-AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Maturité du béton » a été refait sur la norme (objectifs datés, heure du "
+AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul de la maturité a été refait sur la norme (objectifs datés, heure du "
            "bétonnage, loi de température belge) ; les données sont à ressaisir (les noms des coulages sont gardés).")
 
 SOURCES_T = (("constante", "Constante"), ("releve", "Relevé"), ("meteo", "Météo du lieu"))
 SEGMENTS_LOI = (("nbn", "NBN B 15-400"), ("ec2", "EC2 (B.10)"), ("perso", "Eₐ saisie"))
-SEGMENTS_CIBLE = (("mpa", "MPa"), ("pct", "% de fck"))
+SEGMENTS_CIBLE = (("mpa", "MPa"), ("pct", "% de f_ck"))
 SEGMENTS_BASE = (("fcm", "Moyenne"), ("fck", "Caractéristique"))
 SEGMENTS_EPROUVETTE = (("cube", "Cube 150"), ("cylindre", "Cylindre"))
 MOTS_SOURCE = {"mesure": "mesuré", "prevision": "prévision", "prolonge": "prolongé", "constante": "constante", "sans_donnee": "sans donnée"}
@@ -67,7 +67,7 @@ MOTS_JOURS = {"mesure": ("mesuré", "mesurés"), "prevision": ("prévu", "prévu
               "constante": ("constant", "constants"), "sans_donnee": ("sans donnée", "sans donnée")}
 JOURS_SEMAINE = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 COURT_BETON = {"rapide": "rapide", "moyen": "moyen", "lent": "lent"}
-# les noms des champs, pour les messages (le moteur nomme le chemin : « temperature/T : -25 est sous le minimum -20 »)
+# les noms des champs, pour les messages (le moteur nomme le chemin : « temperature/T : −25 est sous le minimum −20 »)
 NOMS_CHAMPS = {"nom": ("Nom", ""), "classe": ("Classe", ""), "durcissement/mode": ("Durcissement", ""), "durcissement/r": ("Rapport r", ""),
                "date": ("Fin du bétonnage", ""), "heure": ("Heure de fin du bétonnage", "h"), "temperature/mode": ("Températures", ""),
                "temperature/T": ("Température", "°C"), "temperature/lieu": ("Lieu", ""), "temperature/releve": ("Relevé", ""),
@@ -254,7 +254,7 @@ def normaliser(etat: Dict) -> Dict:
     version = etat.get("version")
     actif = _indice(etat.get("actif", 0))
     if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
     if version != VERSION or any(EN.est_ancien(c) for c in coulages):
         out = {"version": VERSION, "coulages": [EN.depuis_ancien(c, f"Coulage {i + 1}") for i, c in enumerate(coulages)]}
         out["actif"] = min(max(0, actif), len(out["coulages"]) - 1)
@@ -305,7 +305,7 @@ def _moins(s: str) -> str:
 
 
 def _message(e: Exception) -> str:
-    """Le message du moteur, le chemin du champ remplacé par son nom : « temperature/T : -25 est sous le minimum -20 » →
+    """Le message du moteur, le chemin du champ remplacé par son nom : « temperature/T : −25 est sous le minimum −20 » →
     « Température : −25 est sous le minimum −20 (°C) » ; « objectifs/1/mpa : … » → « Objectif 2, cible : … (MPa) »."""
     s = str(e)
     tete, sep, reste = s.partition(" : ")
@@ -313,10 +313,10 @@ def _message(e: Exception) -> str:
         m = _CHEMIN_OBJECTIF.match(tete)
         if m and m.group(2) in NOMS_OBJECTIF:
             nom, u = NOMS_OBJECTIF[m.group(2)]
-            return f"Objectif {int(m.group(1)) + 1}, {nom} : {_moins(reste)}" + (f" ({u})" if u else "")
+            return f"Objectif {int(m.group(1)) + 1}, {nom} : {reste}" + (f" ({u})" if u else "")
         if tete in NOMS_CHAMPS:
             nom, u = NOMS_CHAMPS[tete]
-            return f"{nom} : {_moins(reste)}" + (f" ({u})" if u else "")
+            return f"{nom} : {reste}" + (f" ({u})" if u else "")
     return s[:1].upper() + s[1:]
 
 
@@ -745,11 +745,19 @@ def _v(x: float) -> str:
 
 
 DECIMALES = {"MPa": 2, "j": 3, "°C": 1, "%": 1, "": 4, "kJ/mol": 2}
+# ce qu'un résultat garde au moins, ses zéros de fin ôtés : il se lit comme dans les pastilles et le tableau de sa fenêtre (« f_cm = 38 MPa »,
+# « k = 1,000 », « t_T = 7,00 j » — « 38,00 MPa », « 1,0000 », « 7,000 j » se lisaient à côté : lot DH, étape 5)
+AU_MOINS = {"MPa": 0, "j": 2, "": 3}
 
 
-def _res(x: float, unite: str) -> str:
+def _res(x: float, unite: str, repris: bool = False) -> str:
+    """Un résultat de formule ; ``repris`` dans une formule suivante, il garde les chiffres que sa substitution écrit (« 10,729 j »,
+    puis « (10,729 − 0) / 0,88 ») ; le dernier n'en a que quatre (« 12,19 j » — trois décimales étaient celles d'une saisie : lot DH,
+    étape 5, décision 7 bis)."""
     nd = DECIMALES.get(unite, 3)
-    return _moins(C.fr(x, nd)) + (f"{NB}{unite}" if unite else "")
+    if not repris:
+        nd = C.dec_resultat(x, nd)
+    return C.saisie(x, min(nd, AU_MOINS.get(unite, nd)), nd) + (f"{NB}{unite}" if unite else "")
 
 
 # ------------------------------------------------------------------ les rubriques
@@ -832,8 +840,8 @@ def _synthese_releve(etiquette: str, r: Dict) -> str:
         badge += f" · {rel['n_prev']} j de prévision"
     if rel["n_extra"]:
         badge += f" · {rel['n_extra']} j prolongé{'s' if rel['n_extra'] > 1 else ''}"
-    mini = (f'<div class="age-mini"><div><span>T min</span><b>{_deg(rel["T_min"])}</b></div>'
-            f'<div><span>T moy</span><b>{_deg(rel["T_moy"])}</b></div><div><span>T max</span><b>{_deg(rel["T_max"])}</b></div>'
+    mini = (f'<div class="age-mini"><div><span>T min</span><b>{_deg_nomme(rel["T_min"], rel["T_min_saisi"])}</b></div>'
+            f'<div><span>T moy</span><b>{_deg(rel["T_moy"])}</b></div><div><span>T max</span><b>{_deg_nomme(rel["T_max"], rel["T_max_saisi"])}</b></div>'
             f'<div><span>t<sub>T</sub>(28{NB}j)</span><b>{_jours(sy["t_T_28"])}</b></div></div>')
     return C.aide(badge) + mini
 
@@ -956,7 +964,7 @@ def _rubrique_objectifs(c: Dict, r: Dict) -> str:
     if len(objs) >= EN.MAX_OBJECTIFS:
         return cartes + C.aide(f"{EN.MAX_OBJECTIFS} objectifs au plus par coulage.")
     modeles = "".join(E.action(f'data-chemin="objectifs/+" data-valeur="{C.esc(k)}" title="{C.esc(src)}"', "plus",
-                               f"{nom} · {C.nb(v)} MPa" if mode == "mpa" else nom)
+                               f"{C.phrase(nom)} · {C.nb(v)} MPa" if mode == "mpa" else C.phrase(nom))
                       for k, nom, mode, v, _b, src in M.MODELES_OBJECTIF)
     menu = E.menu(modeles, "Ajouter un objectif d'un modèle (sa source au survol)", f'{C.icon("plus")}<span>Modèles</span>', "age-modeles")
     aide = " · ".join(f"{nom} : {src}" for _k, nom, _m, _v, _b, src in M.MODELES_OBJECTIF)
@@ -974,7 +982,7 @@ def _aide_loi() -> str:
     k0, T_nul, T_norme = C.nb(L.k_nbn(0.0), 2), _moins(C.nb(L.T_NUL_NBN, 0)), _moins(C.nb(L.K_NBN_NORME[0][0], 0))
     return ("k(T), ce que vaut un jour à T par rapport à un jour à 20 °C — " + " ; ".join(lignes) + ". La NBN B 15-400 (complément belge "
             "à l'EN 13670, « âge fictif ») est la loi par défaut : c'est la norme belge, plus prudente que (B.10) par temps froid. Sous "
-            f"0 °C elle compte encore un peu ({k0} à 0 °C ; le tableau de la norme s'arrête à {T_norme} °C, le module le prolonge jusqu'à 0 à "
+            f"0 °C elle compte encore un peu ({k0} à 0 °C ; le tableau de la norme s'arrête à {T_norme} °C, prolongé ici jusqu'à 0 à "
             f"{T_nul} °C) et rien de plus au-dessus de 20 °C. (B.10) est écrite pour la cure thermique, et compte 0 sous 0 °C. E_a saisie : "
             f"l'énergie d'activation donnée par la centrale ({C.nb(L.EA_MIN, 0)} à {C.nb(L.EA_MAX, 0)} kJ/mol) — plus elle est haute (ciments "
             "au laitier), plus le béton durcit lentement au froid : le tableau belge peut alors être optimiste.")
@@ -1216,7 +1224,10 @@ def _bloc_temperatures(r: Dict) -> str:
     sy, tp, gel = r["synthese"], r["temperature"], r["gel"]
     n = sy["n"]
     jours = " · ".join(f"{v}{NB}{'j ' if i == 0 else ''}{MOTS_JOURS[k][v > 1]}" for i, (k, v) in enumerate(n.items())) or "température constante"
-    efforts = (f"T moy {_deg(sy['T_moy'])} · min {_deg(sy['T_min'])} · max {_deg(sy['T_max'])} · loi {C.esc(r['materiau']['loi']['libelle'])}")
+    # (lot DH, étape 5, point 10 bis) une température CONSTANTE n'a ni moyenne, ni minimum, ni maximum : la valeur saisie, une fois
+    # (« T moy 20,1 °C · min 20,1 °C · max 20,1 °C » se lisait à côté de « 20,125 °C constante ») ; un extrême mesuré, tel que saisi
+    efforts = ((f"T moy {_deg(sy['T_moy'])} · min {_deg_nomme(sy['T_min'], sy['T_min_saisi'])} · max {_deg_nomme(sy['T_max'], sy['T_max_saisi'])}"
+                if tp["source"] == "releve" else f"T {_deg_saisi(tp['T'])} constante") + f" · loi {C.esc(r['materiau']['loi']['libelle'])}")
     rows = C.ligne_verif("Jours", jours, None, "c", calcul="s1", etat_txt=f"{sy['n_jours']} j connus" if sy["n_jours"] else _deg_saisi(tp["T"]))
     if tp["source"] == "releve":
         # ce que le calcul suppose APRÈS le dernier jour connu : une hypothèse qui date les objectifs lointains — elle se lit
@@ -1297,7 +1308,7 @@ def _methode(r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
-def _fx(f: Dict) -> Dict:
+def _fx(f: Dict, repris: bool = False) -> Dict:
     """Une formule du moteur → « symbole = expression = valeurs = résultat » : son gabarit (``moteur.EXPRESSIONS``), où
     chaque terme est remplacé par son symbole, puis par sa valeur ; une valeur posée par la loi (``moteur.LUES``) dit
     seulement son texte."""
@@ -1307,7 +1318,7 @@ def _fx(f: Dict) -> Dict:
         cle = "beta_nul"
     if cle == "taux":
         return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _taux_mots(f["resultat"]).replace(NB, " "), "niveau": C.niveau(f["resultat"])}
-    return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _res(f["resultat"], f["unite"]), "niveau": ""}
+    return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _res(f["resultat"], f["unite"], repris), "niveau": ""}
 
 
 def _fx_parts(cle: str, termes: List[Dict]) -> List[str]:
@@ -1319,9 +1330,14 @@ def _fx_parts(cle: str, termes: List[Dict]) -> List[str]:
     return [sym, val]
 
 
+def _repris(f: Dict, formules: List[Dict]) -> bool:
+    """Le résultat de ``f`` est-il un terme d'une autre formule du groupe ?"""
+    return any(t.get("valeur") == f["resultat"] for g in formules if g is not f for t in g["termes"])
+
+
 def _groupe(titre: str, formules: List[Dict], sous: str = "") -> str:
     st = f'<span class="ck-comb">{sous}</span>' if sous else ""
-    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f) for f in formules])}</div>'
+    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f, _repris(f, formules)) for f in formules])}</div>'
 
 
 def _hyps(r: Dict) -> List[str]:
@@ -1330,7 +1346,9 @@ def _hyps(r: Dict) -> List[str]:
     m, tp, tm = r["materiau"], r["temperature"], r["temps"]
     fin = (f"{_date_fr(tm['date'])} à {tm['heure']}{NB}h" if tm["date"] else f"{tm['heure']}{NB}h (sans date)")
     out = [f"Béton <b>{C.esc(m['classe'])}</b> · f<sub>ck</sub> = {_mpa(m['fck'], 0)} · f<sub>cm</sub> = {_mpa(m['fcm'], 0)}",
-           f"{C.esc(m['durcissement']['libelle'].capitalize())} · s = {C.nb(m['s'], 3)} · r = {C.nb(m['r'], 3)}" + (" · calé sur l'essai" if m["cale"] else ""),
+           # (« Ciment de classe N » : ``str.capitalize`` mettait le reste en minuscules, « classe n » — lot DH, étape 5)
+           f"{C.esc(m['durcissement']['libelle'][:1].upper() + m['durcissement']['libelle'][1:])} · s = {C.nb(m['s'], 3)} · r = {C.nb(m['r'], 3)}"
+           + (" · calé sur l'essai" if m["cale"] else ""),
            f"Loi k(T) : {C.esc(m['loi']['libelle'])}" + (f" · E<sub>a</sub> = {C.nb(m['loi']['Ea_kJ'], 1)}{NB}kJ/mol" if m["loi"]["Ea_kJ"] else ""),
            f"Températures : {C.esc(_temperatures_txt(r))}",
            f"Fin du bétonnage : {fin}"]
@@ -1359,7 +1377,7 @@ def _ligne_tab(r: Dict, o: Dict, gov: bool) -> Dict:
 
 
 def _pied_fenetre(r: Dict) -> str:
-    return f'<div class="ck-autres age-pied-ck">{C.points("<b>Non couvert par ce module</b>", r["non_couvert"], C.symb_math)}</div>'
+    return f'<div class="ck-autres age-pied-ck">{C.points("<b>Non couvert</b>", r["non_couvert"], C.symb_math)}</div>'
 
 
 def _volets(r: Dict, nom: str) -> str:

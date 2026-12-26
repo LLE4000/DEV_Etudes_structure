@@ -893,3 +893,17 @@ Les états du § 14 sont refaits sans le poids des répartiteurs ; avec lui (BOI
 IPE 500 sous les essieux, 96 → 98 %, « À vérifier ». Dans l'exemple « hourdis », le joint H3 | H4 passe 8,6 kN en service au lieu de 14,0 (la
 charge d'une filière ne passe plus par les joints, BOIS-20) et 12,9 en calcul (BOIS-15). Les corrections venues des deux relectures
 indépendantes du 24/12/2026 se retirent une par une elles aussi : 37 mutations, toutes rouges.
+
+## 15 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une longueur, une position** : deux décimales au moins, dans son champ (`nd=2`), les textes et la fenêtre (« L = 7,20 m », « x = 3,605 m »,
+  `api_web/plancher._m`) ; φ à deux décimales.
+- **Les phrases du moteur** (hypothèses, méthode d'une vérification, objet d'une ligne) se posent par `plancher._html` : l'écriture
+  française de la note, les symboles avec leur indice.
+- **Les états d'avant** (`plancher/charges/migration.py`, reliquats 51 et 62) : à l'ouverture, un texte égal MOT POUR MOT à un ancien
+  gabarit (les renvois « (P-n) » de la source d'un hourdis, l'ancien nom du catalogue des profilés) devient celui d'aujourd'hui ; un
+  texte retouché par l'utilisateur n'est jamais touché, aucun filtre à l'affichage. Une position enregistrée hors du millimètre est
+  nommée, « à ressaisir ». `tests/test_etats_anciens.py` : ouvert avant et après, même calcul au bit.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

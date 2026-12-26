@@ -30,6 +30,7 @@ import copy
 import datetime as _dt
 import math
 
+from beton import refus as RF
 from . import lois as L
 from . import meteo as MT
 from . import releve as RL
@@ -99,18 +100,10 @@ def lire_date(x):
 
 
 # ------------------------------------------------------------------ la normalisation
-def _nb(x) -> str:
-    """Un nombre d'un message de refus, à la française : virgule décimale, sans zéro inutile (0,15 ; 7,5 ; −20 reste
-    « -20 », l'écran pose le vrai signe moins). Audit du 28/11/2026, PBB-16 : « 0.1 est sous le minimum 0.15 »."""
-    x = float(x)
-    if x != 0 and abs(x) < 1e-4:
-        return f"{x:.3g}".replace(".", ",")
-    return f"{x:.6f}".rstrip("0").rstrip(".").replace(".", ",")
-
-
+# (audit du 28/11/2026, PBB-16 : « 0.1 est sous le minimum 0.15 » ; lot DH, étape 5 : une seule source) la valeur qu'un refus
+# répète, et ses bornes : ``beton.refus.nombre`` et ``repete`` — « 0,15 », « −20 », « 12 345 678,9 » (avant : « 12345678,9 »)
 def _recu(v) -> str:
-    """Ce qui a été reçu, entre guillemets français (jamais la forme Python ``'…'``)."""
-    return f"« {str(v)[:40]} »"
+    return RF.repete(v, 40)
 
 
 def _nombre(v, chemin, mini=None, maxi=None, entier=False):
@@ -118,14 +111,14 @@ def _nombre(v, chemin, mini=None, maxi=None, entier=False):
         raise ValueError(f"{chemin} : un nombre est attendu (reçu {_recu(v)})")
     if entier:
         if float(v) != int(v):
-            raise ValueError(f"{chemin} : un nombre entier est attendu (reçu {_nb(v)})")
+            raise ValueError(f"{chemin} : un nombre entier est attendu (reçu {_recu(v)})")
         v = int(v)
     else:
         v = float(v)
     if mini is not None and v < mini:
-        raise ValueError(f"{chemin} : {_nb(v)} est sous le minimum {_nb(mini)}")
+        raise ValueError(f"{chemin} : {RF.nombre(v)} est sous le minimum {RF.nombre(mini)}")
     if maxi is not None and v > maxi:
-        raise ValueError(f"{chemin} : {_nb(v)} dépasse le maximum {_nb(maxi)}")
+        raise ValueError(f"{chemin} : {RF.nombre(v)} dépasse le maximum {RF.nombre(maxi)}")
     return v
 
 

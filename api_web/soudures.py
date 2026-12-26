@@ -855,13 +855,19 @@ def _relu(x: Optional[float], nd: int = 1) -> str:
     return C.saisie(x, nd, 3).replace("-", "−")
 
 
+def _effort(x: Optional[float]) -> str:
+    """Un effort au point de référence, dans le plan du joint (kN, kN·m) : l'écriture UNIQUE des efforts de l'écran
+    (``soudures_phrase.effort`` — le cadre Efforts, la fenêtre de calcul, la ligne « Transport » de la carte)."""
+    return SP.effort(x)
+
+
 _INDICE_TEXTE = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
 
 
 def _texte_indices(texte: str) -> str:
     """Un message du moteur en HTML : échappé, puis ses symboles écrits avec leur indice (« M_x » → M<sub>x</sub>,
     « f_vw,d » → f<sub>vw,d</sub>). Un symbole d'une lettre seulement : un nom saisi (« plat_A ») reste tel quel."""
-    return _INDICE_TEXTE.sub(r"\1<sub>\2</sub>", C.esc(texte))
+    return _INDICE_TEXTE.sub(r"\1<sub>\2</sub>", C.esc(C.indices(texte)))          # (« fu/(βw·γM2) » : f_u/(β_w·γ_M2), étape 5)
 
 
 def _fr_moteur(x: float, nd: int) -> str:
@@ -880,7 +886,6 @@ def _fr_moteur(x: float, nd: int) -> str:
 
 _TEXTE_SVG = re.compile(r"(<text\b[^>]*>)([^<]*)(</text>)")
 _TAILLE_SVG = re.compile(r'font-size="([\d.]+)"')
-_INDICE_SVG = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
 
 
 def indices_svg(svg: str) -> str:
@@ -893,20 +898,7 @@ def indices_svg(svg: str) -> str:
         if "_" not in corps:
             return m.group(0)
         t = _TAILLE_SVG.search(m.group(1))
-        fs = float(t.group(1)) if t else 11.0
-        dy, petit = round(0.3 * fs, 2), round(0.72 * fs, 2)
-        morceaux, pos, decale = [], 0, False
-        for mi in _INDICE_SVG.finditer(corps):
-            avant = corps[pos:mi.start()] + mi.group(1)
-            morceaux.append(f'<tspan dy="{-dy}">{avant}</tspan>' if decale else avant)
-            morceaux.append(f'<tspan dy="{dy}" font-size="{petit}">{mi.group(2)}</tspan>')
-            decale, pos = True, mi.end()
-        reste = corps[pos:]
-        if decale and reste:
-            morceaux.append(f'<tspan dy="{-dy}">{reste}</tspan>')
-        else:
-            morceaux.append(reste)
-        return m.group(1) + "".join(morceaux) + m.group(3)
+        return m.group(1) + SD.indices_texte(corps, float(t.group(1)) if t else 11.0) + m.group(3)
     return _TEXTE_SVG.sub(texte, svg)
 
 
@@ -941,7 +933,7 @@ def _ligne_fx(s) -> Dict:
     parts, r = KF.morceaux(s)
     if s.nom.startswith("η") and s.nd == -1:
         return {"parts": parts, "res": taux_texte(s.res), "niveau": C.niveau(s.res)}
-    return {"parts": parts, "res": r, "niveau": ""}
+    return {"parts": parts, "res": r, "niveau": ""}                 # (ses milliers : ``commun.terme_fx``)
 
 
 def _maj(s: str) -> str:
@@ -1562,9 +1554,9 @@ def _hypotheses(res: Dict) -> List[str]:
 def _efforts_fx(res: Dict) -> str:
     e = res["efforts"]
     lignes = [{"parts": ["R"], "res": f"({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm", "niveau": ""}]
-    for sym, v, u, nd in (("V_x", e.Vx / 1e3, "kN", 2), ("V_y", e.Vy / 1e3, "kN", 2), ("N", e.N / 1e3, "kN", 2),
-                          ("M_x", e.Mx / 1e6, "kN·m", 2), ("M_y", e.My / 1e6, "kN·m", 2), ("M_z", e.Mz / 1e6, "kN·m", 2)):
-        lignes.append({"parts": [sym], "res": f"{_relu(v, nd)} {u}", "niveau": ""})
+    for sym, v, u in (("V_x", e.Vx / 1e3, "kN"), ("V_y", e.Vy / 1e3, "kN"), ("N", e.N / 1e3, "kN"),
+                      ("M_x", e.Mx / 1e6, "kN·m"), ("M_y", e.My / 1e6, "kN·m"), ("M_z", e.Mz / 1e6, "kN·m")):
+        lignes.append({"parts": [sym], "res": f"{_effort(v)} {u}", "niveau": ""})
     return _fx(lignes)
 
 
@@ -2609,8 +2601,8 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     e = None if absente else (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
-                     f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
-                     f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
+                     f"de joint : V<sub>x</sub> = {_effort(e.Vx / 1e3)} kN, V<sub>y</sub> = {_effort(e.Vy / 1e3)} kN, N = {_effort(e.N / 1e3)} kN, "
+                     f"M<sub>x</sub> = {_effort(e.Mx / 1e6)} kN·m, M<sub>y</sub> = {_effort(e.My / 1e6)} kN·m, M<sub>z</sub> = {_effort(e.Mz / 1e6)} kN·m."
                      + phrase_axes(cfg, None if cfg == "C8" else p))          # (cordons libres : leurs efforts sont déjà ceux du joint)
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)

@@ -21,7 +21,10 @@ import csv
 import io
 import json
 import math
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
+
+from acier import ecriture as ECR
 
 from . import catalogue as CAT
 from . import familles as F
@@ -258,9 +261,9 @@ def refus_dimension(k: str, x: float) -> Optional[str]:
     if not (isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)):
         return f"{k} : nombre fini attendu"
     if x < DIM_MIN:
-        return f"{k} doit valoir au moins {DIM_MIN:g} mm".replace(".", ",")
+        return f"{k} doit valoir au moins {ECR.exacte(DIM_MIN)} mm"
     if x > DIM_MAX:
-        return f"{k} doit valoir au plus {DIM_MAX:,.0f} mm".replace(",", " ")
+        return f"{k} doit valoir au plus {ECR.exacte(DIM_MAX)} mm"
     return None
 
 
@@ -284,7 +287,7 @@ def reserve_torsion(p: Dict) -> Optional[str]:
         return None
     return ("I_t par Σ b·t³/3 (parois minces) surestime la raideur de torsion des plats épais : +2 % pour un "
             "PRS 400x200x8x12, +10 % pour un 200x150x15x30 (mesuré contre Saint-Venant) — non conservatif pour le "
-            "déversement ; l'écran Streamlit l'affiche sans le dire")
+            "déversement")
 
 
 def reserve_cisaillement(p: Dict) -> Optional[str]:
@@ -297,7 +300,7 @@ def reserve_cisaillement(p: Dict) -> Optional[str]:
         return None
     return ("A_v,z suit la formule des laminés, t_w·(h − t_f) ; pour un profilé soudé, l'EN 1993-1-1 §6.2.6(3)(d) "
             "donne η·h_w·t_w, plus faible avec η = 1,0 (+18 % pour un PRS 300x300x20x40) — à reprendre selon le η "
-            "retenu ; l'écran Streamlit l'affiche sans le dire")
+            "retenu")
 
 
 def avertissements_perso(fam: str, dims: Dict[str, float]) -> List[str]:
@@ -308,7 +311,7 @@ def avertissements_perso(fam: str, dims: Dict[str, float]) -> List[str]:
     out = []
     if fam == "PRS" and float(dims["tw"]) >= float(dims["b"]):
         out.append("âme au moins aussi épaisse que les semelles sont larges (t_w ≥ b) : ce n'est plus un I ; "
-                   "c_f/t_f (négatif ou nul) et A_v,z n'ont pas de sens, l'écran Streamlit les affiche sans le dire")
+                   "c_f/t_f (négatif ou nul) et A_v,z n'ont pas de sens")
     return out
 
 
@@ -333,10 +336,20 @@ def legende_page() -> str:
             f"· {len(CAT.profils())} profilés · version {VERSION}")
 
 
+def _sans_chemin(texte: str) -> str:
+    """La provenance d'une méta du catalogue telle que l'utilisateur la lit (lot DH, étape 5 — un chemin du dépôt ne s'écrit
+    jamais à l'écran) : « acier/profiles/familles.calculer — intégration du contour… » → « intégration du contour… » ;
+    « docs/validation/….md (valeurs publiées de…) » → « valeurs publiées de… ». La méta garde ses chemins, pour qui
+    maintient le catalogue (tools/transcrire_profiles.py, tests/test_profiles_ipe750.py)."""
+    t = re.sub(r"[\w-]+(?:/[\w.-]+)+ \(([^()]*)\)", r"\1", str(texte))
+    return re.sub(r"[\w-]+(?:/[\w.-]+)+ — ", "", t)
+
+
 def methode_et_sources() -> Dict:
-    """Le contenu de « Méthode et sources » (méta du fichier, définitions des colonnes, familles)."""
+    """Le contenu de « Méthode et sources » (méta du fichier, définitions des colonnes, familles) ; le calcul et le contrôle
+    croisé sans le chemin de leurs fichiers (``_sans_chemin``)."""
     m = CAT.meta()
     return {"fichier": "acier/donnees/profiles.json", "version": m["version"], "date": m["date"], "nombre": m["nombre"],
-            "conventions": m["conventions"], "sources": list(m["sources_dimensions"]), "calcul": m["calcul"],
-            "controle": m["controle"], "definitions": [(c, CAT.LIBELLE[c], t) for c, t in CAT.AIDE_COLONNES.items()],
+            "conventions": m["conventions"], "sources": list(m["sources_dimensions"]), "calcul": _sans_chemin(m["calcul"]),
+            "controle": _sans_chemin(m["controle"]), "definitions": [(c, CAT.LIBELLE[c], t) for c, t in CAT.AIDE_COLONNES.items()],
             "familles": [(f, d["libelle"], d["norme"], d["description"]) for f, d in F.FAMILLES.items()]}

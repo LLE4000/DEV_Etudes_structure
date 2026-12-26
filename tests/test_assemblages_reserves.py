@@ -184,7 +184,9 @@ for cle, v in UNE.items():
         e = etat(cle, **(dict(v) if vis is None else dict(v, visserie=vis)))
         avant = dict(e["assemblages"][0])
         t, (res, _vol, _don) = note(e), ecran(e)
-        champ = re.search(r'data-chemin="visserie"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*data-chemin="visserie"', A.resultat(e)["donnees"])
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : un champ de texte long est une zone qui se replie, « plus rien ne sort de sa
+        #  boîte » (part E1b) ; la visserie se lit dans le corps du <textarea>, plus dans un attribut value)
+        champ = re.search(r'<textarea data-chemin="visserie"[^>]*>([^<]*)</textarea>', A.resultat(e)["donnees"])
         vus += 1
         if colle("par boulon : " + ecrite) not in t or colle(MOT_R) not in t or champ is None or ecrite not in champ.groups():
             fautes.append((cle, vis, "cartouche ou champ", champ and champ.groups()))

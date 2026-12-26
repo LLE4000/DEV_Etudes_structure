@@ -163,26 +163,60 @@ try:
 except ValueError as e:
     _msg_bois = str(e)
 chk("… et un refus du bois répète la valeur avec « − » (« (reçu : −20) », jamais « -20 »)", f"(reçu : {M_}20)" in _msg_bois, _msg_bois)
-# (même Traitement) la COPIE NOMMÉE du moteur de l'enrobage pour un entier refusé (ce moteur ne charge que la bibliothèque
-# standard, les mêmes modules sous Python 3.12 et 3.13), liée valeur par valeur ; et son refus l'écrit (« reçu −20 »)
-from beton.enrobage import entree as ENR  # noqa: E402
-_ecarts_enr = [n for n in (-20, -1, 0, 1, 6, 1234, -987654) if ENR.entier_ecrit(n) != EC.signe(str(n))]
-chk("la COPIE NOMMÉE de l'enrobage (beton/enrobage/entree.entier_ecrit) écrit un entier comme acier/ecriture.signe",
-    not _ecarts_enr, _ecarts_enr)
+# (lot DH, étape 5) ses COPIES NOMMÉES de la valeur qu'un refus répète (``exacte``, ``repete``), liées de même ; et ses refus la
+# répètent exacte, jamais à la façon de Python (avant : « (reçu : 1,23457e+07) », « (reçu : 30) » pour 30,0000001, « (reçu : list) »)
+_REPETES = ([x for x in _GRILLE_S if x is not None and x == x and abs(x) != float("inf")]
+            + [30.0000001, 355.0000001, 99.99999999999, 999999999999.95, 123456789012.5, 1 / 3, 1e30, -4e-7, 4e-13, 10 ** 30, -(10 ** 30)])
+_ecarts_bx = [(x, BE.exacte(x), EC.exacte(x)) for x in _REPETES if BE.exacte(x) != EC.exacte(x)]
+_ecarts_bx += [(str(x)[:40], BE.repete(x), EC.repete(x)) for x in _REPETES + [None, True, False, float("nan"), float("inf"), "abc", "", "x" * 80,
+                                                                             [1, 2], (), {"a": 1}, object()] if BE.repete(x) != EC.repete(x)]
+chk(f"les COPIES NOMMÉES du bois (bois/poutre/entree.exacte et repete) écrivent les mêmes octets que acier/ecriture sur {len(_REPETES)} valeurs, "
+    "et sur douze saisies de toute sorte", not _ecarts_bx, _ecarts_bx[:6])
+
+
+def _refus_bois(**champs):
+    try:
+        BE.normaliser(dict(BE.nouvelle_poutre(), **champs))
+    except ValueError as e_:
+        return str(e_)
+    return ""
+
+
+_REFUS_BOIS = [(dict(L=12345678), f"entre 0,5 et 30 m (reçu : 12{F}345{F}678)"), (dict(L=30.0000001), "entre 0,5 et 30 m (reçu : 30,0000001)"),
+               (dict(h=3000, standard=False), f"entre 40 et 2{F}500 mm (reçu : 3{F}000)"), (dict(charges=[1]), "(reçu : une liste)"),
+               (dict(b="abc"), "La largeur b (« abc ») contredit")]
+_mal_dits = [(att, _refus_bois(**k)) for k, att in _REFUS_BOIS if att not in _refus_bois(**k)]
+chk("… un refus du bois répète la saisie exacte : « (reçu : 12 345 678) », « (reçu : 30,0000001) », « (reçu : une liste) »", not _mal_dits, _mal_dits)
+_vraie_e = BE.exacte
+BE.exacte = lambda x: f"{x:.6g}".replace(".", ",")
 try:
-    ENR._entier(-20, "Ø max des armatures principales", 6, 50)
-    _msg_enr = ""
-except ValueError as e:
-    _msg_enr = str(e)
-chk("… et un refus de l'enrobage répète la valeur avec « − » (« reçu −20 », jamais « -20 »)", f"reçu {M_}20)" in _msg_enr, _msg_enr)
+    _rouge_e = [att for k, att in _REFUS_BOIS if att not in _refus_bois(**k)]
+finally:
+    BE.exacte = _vraie_e
+chk(f"mutation — l'écriture à six chiffres rendue au bois : {len(_rouge_e)} refus sur {len(_REFUS_BOIS)} rougissent", len(_rouge_e) >= 3, _rouge_e)
+# (même Traitement) l'entier que l'enrobage refuse : « reçu −20 ». Étape 5 : sa copie à lui (``entier_ecrit``) a disparu — la copie des
+# moteurs béton, ``beton.refus.nombre``, liée valeur par valeur par tests/test_saisies_beton.py (K4.5), l'écrit, milliers compris
+from beton.enrobage import entree as ENR  # noqa: E402
+_msgs_enr = []
+for _x in (-20, 7000000000, 10 ** 400, -(10 ** 400)):
+    try:
+        ENR._entier(_x, "Ø max des armatures principales", 6, 50)
+        _msgs_enr.append("")
+    except ValueError as e:
+        _msgs_enr.append(str(e))
+chk("un refus de l'enrobage répète la valeur avec « − » et ses milliers (« reçu −20 », « reçu 7 000 000 000 mm » ; 10⁴⁰⁰ : « un nombre démesuré »), "
+    "par l'écrivain des moteurs béton", f"reçu {M_}20)" in _msgs_enr[0] and f"reçu 7{F}000{F}000{F}000 mm)" in _msgs_enr[1]
+    and all("reçu un nombre démesuré)" in m for m in _msgs_enr[2:]) and not hasattr(ENR, "entier_ecrit"), _msgs_enr)
 # (même Traitement, constat « écritures » 4) les autres écrivains du moteur que le signe touchait : la cornière (ses textes et
 # ses refus : « Y − dy − d0/2 = −34 mm »), le taux d'armature (« lit : −20 hors du domaine »), un maintien hors de la barre
 from acier.corniere import entree as CNE  # noqa: E402
 from beton.taux import entree as TXE  # noqa: E402
 from acier.barre import entree as BRE, statique as BST  # noqa: E402
-chk("la cornière écrit un négatif avec « − » (``_g``, ``_exact``, ``_f`` : « −34 », « −20 », « −11,5 »)",
-    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5"),
-    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)))
+# (lot DH, étape 5) la valeur qu'un refus répète a UNE source, ``acier.ecriture.exacte`` : ``entree._exact`` en était une autre
+from acier import ecriture as ECR_  # noqa: E402
+chk("la cornière écrit un négatif avec « − » (``_g``, ``ecriture.exacte``, ``_f`` : « −34 », « −20 », « −11,5 »)",
+    (CNE._g(-34.0), ECR_.exacte(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5") and not hasattr(CNE, "_exact"),
+    (CNE._g(-34.0), ECR_.exacte(-20.0), CNE._f(-11.5, 1)))
 try:
     TXE._entier(-20, "barres n° 1 · lit", "lit")
     _msg_tx = ""
@@ -217,6 +251,34 @@ chk("mutation — un fr qui garde le trait d'union (« -10,1 ») : le contrôle 
     (C._grouper(C._fixe(-10.1, 1).partition(".")[0]) + ",1") != f"{M_}10,1")
 
 # ====================================================================== 1 bis. les abscisses et les longueurs en mètres
+print("\n=== 1 quater · un texte du MOTEUR posé dans la page (commun.milliers, indices, phrase, terme_fx ; lot DH, étape 5)")
+table("milliers(texte) : un nombre d'au moins quatre chiffres a son espace fine, une puissance comprise ; jamais une norme, une désignation, "
+      "une date, une édition", C.milliers, [
+          (("J = 22300 mm²",), f"J = 22{F}300 mm²"), (("0,04 × 1000 × 200",), f"0,04 × 1{F}000 × 200"), (("0,45 × 1100³/(3 × 210000)",), f"0,45 × 1{F}100³/(3 × 210{F}000)"),
+          (("η = 1557,4 %",), f"η = 1{F}557,4 %"), (("= 2000 mm",), f"= 2{F}000 mm"), (("R·2000",), f"R·2{F}000"), (("12 345 mm",), "12 345 mm"),
+          # (24/12/2026 : « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date)
+          (("× 42,5/68438 ; 63,82/1870",), f"× 42,5/68{F}438 ; 63,82/1{F}870"), (("150/6 + 3/1250",), f"150/6 + 3/1{F}250"),
+          (("EN 1993-1-8:2005, DIN 1025/1026, ISO 7089",), "EN 1993-1-8:2005, DIN 1025/1026, ISO 7089"), (("HEA 1000, 1000 AA, Panneau 1250×625×18",), "HEA 1000, 1000 AA, Panneau 1250×625×18"),
+          (("New Steel Construction, mai 2018)",), "New Steel Construction, mai 2018)"), (("10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)",), "10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)"),
+          # (l'édition d'une norme et son amendement ; la même forme avec un nombre se groupe)
+          (("EN 1993-1-8, 2005 + AC:2009, 2004 + A1 ; 2005 + 12 = 2017 mm",), f"EN 1993-1-8, 2005 + AC:2009, 2004 + A1 ; 2{F}005 + 12 = 2{F}017 mm"),
+      ])
+table("indices(texte) : le symbole des moteurs de l'acier prend son indice, un mot, un sigle, une nuance, une unité non", C.indices, [
+    (("VEd ≤ Fv,Rd = 0,6·fub·A/γM2",), "V_Ed ≤ F_v,Rd = 0,6·f_ub·A/γ_M2"), (("Mj,Rd non défini",), "M_j,Rd non défini"), (("Ft,1 et FT,2",), "F_t,1 et F_T,2"),
+    (("assemblage long, rive, droit, l'axe, trous",), "assemblage long, rive, droit, l'axe, trous"), (("EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa",), "EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa"),
+    (("Fz² ≤ N⁰Rk,c",), "F_z² ≤ N_Rk,c⁰"), (("σ'v0",), "σ'_v0"),
+    # (24/12/2026) un symbole et son argument, une fonction ; « et » : la pince, puis la conjonction
+    (("Mw(x) ≤ FT,Rd(rangée), FC,Rd ; ln(0,76) ; max(e1,t)",), "M_w(x) ≤ F_T,Rd(rangée), F_C,Rd ; ln(0,76) ; max(e_1,t)"),
+    (("w·(et + eb), et = min(e1 ; 5d) et le reste",), "w·(e_t + e_b), e_t = min(e_1 ; 5d) et le reste"), (("Mmax·1000/YH ; FT1 = 352",), "M_max·1000/YH ; F_T1 = 352"),
+])
+table("phrase(texte) : échappée, ses symboles indexés, ses milliers séparés", C.phrase, [
+    (("fub = 1000 N/mm² < fu & VEd",), f"f<sub>ub</sub> = 1{F}000 N/mm² &lt; f<sub>u</sub> &amp; V<sub>Ed</sub>"),
+    (("V_ELS à y_G",), "V<sub>ELS</sub> à y<sub>G</sub>")])
+chk("une ligne de calcul écrit ses termes comme son résultat (« 0,04 × 1 000 × 200 = 8 000 mm² »), un taux de quatre chiffres aussi (« 1 455,3 % »)",
+    f"<span>0,04 × 1{F}000 × 200</span>" in C.lignes_fx([{"parts": ["A_s,max", "0,04·b·h", "0,04 × 1000 × 200"], "res": f"8{F}000 mm²"}])
+    and [C.pc(v) for v in (64, 63.7, 1455.3, 2018)] == ["64", "63,7", f"1{F}455,3", f"2{F}018"],
+    (C.lignes_fx([{"parts": ["A_s,max", "0,04·b·h", "0,04 × 1000 × 200"], "res": "8000 mm²"}]), C.pc(1455.3), C.pc(2018)))
+
 print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")
 from acier.barre import longueurs as LG  # noqa: E402
 table("metres : la saisie quand la valeur tombe sur le millimètre, deux décimales sinon", C.metres, [
@@ -343,10 +405,11 @@ def poutre(prm):
 
 
 ATTENDU = {
-    "continue82": ("f max flèche −5,87 mm x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)",
-                   "−5,87 mm f max flèche maximale en x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m) · E·I = 2 100,0 kN·m²"),
-    "continue64": ("f max flèche 4,58 mm x = 8,10 m · L/873, L = L2 = 4,00 m",
-                   "4,58 mm f max flèche maximale en x = 8,10 m · L/873, L = L2 = 4,00 m · E·I = 21 000,0 kN·m²"),
+    # (lot DH, étape 5 : la travée a son indice, « L = L₂ » — lu « L 2 » ici, comme « f max »)
+    "continue82": ("f max flèche −5,87 mm x = 4,62 m · L/763, L = L 2 = 2,00 m (2,62 mm en x = 9,02 m)",
+                   "−5,87 mm f max flèche maximale en x = 4,62 m · L/763, L = L 2 = 2,00 m (2,62 mm en x = 9,02 m) · E·I = 2 100,0 kN·m²"),
+    "continue64": ("f max flèche 4,58 mm x = 8,10 m · L/873, L = L 2 = 4,00 m",
+                   "4,58 mm f max flèche maximale en x = 8,10 m · L/873, L = L 2 = 4,00 m · E·I = 21 000,0 kN·m²"),
     "console2": ("f max flèche 12,70 mm x = 2,00 m · L/315, L = 2 × 2,00 m",
                  "12,70 mm f max flèche maximale en x = 2,00 m · L/315, L = 2 × 2,00 m · E·I = 2 100,0 kN·m²"),
 }
@@ -364,8 +427,8 @@ chk("console E·I = 420 kN·m² : « L/63, L = 2 × 2,00 m » et « Flèche sup�
 souple82 = texte(consulter("poutres", dict(EX["bibliotheque/continue82"]["params"], I=100))["bande"]).split(" Hypothèses")[0]
 chk("continue 8 + 2 m, E·I = 210 kN·m² : la bande et l'avertissement « Flèche supérieure à L/100, L = L2 = 2,00 m » à l'octet "
     "(l'ancienne règle : « L/136 », sans avertissement)",
-    souple82 == ("−58,65 mm f max flèche maximale en x = 4,62 m · L/76, L = L2 = 2,00 m (26,20 mm en x = 9,02 m) · E·I = 210,0 kN·m² "
-                 "Flèche supérieure à L/100, L = L2 = 2,00 m : hors du domaine des petites déformations, le résultat n'est qu'indicatif."),
+    souple82 == ("−58,65 mm f max flèche maximale en x = 4,62 m · L/76, L = L 2 = 2,00 m (26,20 mm en x = 9,02 m) · E·I = 210,0 kN·m² "
+                 "Flèche supérieure à L/100, L = L 2 = 2,00 m : hors du domaine des petites déformations, le résultat n'est qu'indicatif."),
     souple82)
 egales = poutre({"modele": "continue", "nt": 2, "L1": 6, "L2": 6, "rig": "libre", "E": 210000, "I": 10000, "g": "f"})[1]
 chk("continue 6 + 6 m (une seule portée) : « L/1 795 », sans base ni parenthèse", "· L/1 795 · E·I" in egales and "L =" not in egales, egales)

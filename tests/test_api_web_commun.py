@@ -148,7 +148,7 @@ neg = C.ligne_res("Traction", "IPE 200", -2, "p")
 chk("ligne_res : un taux NÉGATIF laisse la jauge vide (width:0%, plus « width:-2% » qui l'affichait pleine)",
     'style="width:0%"' in neg and "width:-" not in neg, neg[-160:])
 chk("ligne_res : la jauge est bornée à 100 % (140 % → width:100%)", 'style="width:100%"' in C.ligne_res("a", "b", 140, "r"))
-chk("ligne_res : le taux négatif reste ÉCRIT tel quel (« -2 % »)", f">-2{NB}%<" in neg)
+chk("ligne_res : le taux négatif reste ÉCRIT, au vrai signe moins (« −2 % »)", f">−2{NB}%<" in neg)
 gros = C.ligne_res("Cordon", "a = 3", 12345678, "r")
 chk("ligne_res : un taux énorme s'écrit « > 999 % » et sa valeur exacte au survol",
     f">&gt;{NB}999{NB}%<" in gros and f'title="12{FN}345{FN}678{NB}%"' in gros and "12345678" not in gros, gros[-200:])
@@ -414,7 +414,7 @@ def refus(r, *mots):
 
 
 r0 = tel(faux_module(), quoi="json")
-chk("routeur : un module sans telecharger → {ok: false, erreur} en français", refus(r0, "aucun fichier") and set(r0) == {"ok", "erreur"}, r0)
+chk("routeur : un module sans telecharger → {ok: false, erreur} en français", refus(r0, "Aucun fichier") and set(r0) == {"ok", "erreur"}, r0)
 r1 = tel(rendu(FAUX), quoi="pdf")
 chk("routeur : un « quoi » inconnu (le module rend None) → « Fichier inconnu : « pdf » »", refus(r1, "Fichier inconnu", "« pdf »"), r1)
 r1b = tel(faux_module(lambda e, q: (_ for _ in ()).throw(ValueError("Rien à exporter : la note est vide."))), quoi="json")
@@ -441,7 +441,7 @@ chk("routeur : une note abîmée → refus lisible", refus(abime, "ne se relit p
 # (le garde-corps fait sa note PDF depuis le 09/11/2026 et le taux d'armature son bordereau depuis le 10/11/2026 : le
 # module SANS telecharger est désormais le flambement)
 reel = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "telecharger", "quoi": "json"})))
-chk("routeur : un vrai module sans telecharger (flambement) → refus en français, sans trace", refus(reel, "aucun fichier") and "trace" not in reel, reel)
+chk("routeur : un vrai module sans telecharger (flambement) → refus en français, sans trace", refus(reel, "Aucun fichier") and "trace" not in reel, reel)
 # la poutre a une note PDF (quoi = « note ») : un autre fichier demandé est refusé en français, sans trace
 reel = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "telecharger", "quoi": "json"})))
 chk("routeur : la poutre, un fichier qu'elle ne rend pas → refus en français, sans trace", refus(reel, "Fichier inconnu") and "trace" not in reel, reel)
@@ -495,7 +495,7 @@ def controles_envoi(rt):
     out.append(("routeur : transmettre sans état part d'une note neuve", vu.get("neuf") == {"version": 1, "x": 0}, vu))
     # ---- les refus : toujours {ok: false, erreur} en français, jamais une exception
     r = envoi(faux_module(), CIBLE, rt, vers="cible")
-    out.append(("routeur : un module sans transmettre → refus en français", refus(r, "n'envoie rien") and set(r) == {"ok", "erreur"}, r))
+    out.append(("routeur : un module sans transmettre → refus en français", refus(r, "Rien à envoyer") and set(r) == {"ok", "erreur"}, r))
     out.append(("routeur : destination absente, vide ou qui n'est pas un texte → refus",
                 all(refus(envoi(emetteur(lambda e, v: NOTE), CIBLE, rt, **q), "pas précisé") for q in ({}, {"vers": "  "}, {"vers": 3}, {"vers": None})), ""))
     r = envoi(emetteur(lambda e, v: _leve(ValueError("Donner une longueur à chaque section."))), CIBLE, rt, vers="cible")
@@ -550,7 +550,7 @@ for nom_, cond_, info_ in controles_envoi(R):
 # de vrais modules : celui qui n'envoie rien, et la poutre (ses refus ; l'envoi complet est contrôlé avec le module
 # « Taux d'armature » : tests/test_poutre_taux.py et tests/test_api_web_taux.py)
 reel = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "transmettre", "vers": "taux"})))
-chk("routeur : un vrai module sans transmettre (flambement) → refus en français, sans trace", refus(reel, "n'envoie rien") and "trace" not in reel, reel)
+chk("routeur : un vrai module sans transmettre (flambement) → refus en français, sans trace", refus(reel, "Rien à envoyer") and "trace" not in reel, reel)
 reel = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "transmettre", "vers": "taux"})))
 chk("routeur : une poutre dont les sections n'ont pas de longueur → refus qui dit quoi donner, sans trace",
     refus(reel, "longueur", "section") and "trace" not in reel, reel)

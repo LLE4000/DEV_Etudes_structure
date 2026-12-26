@@ -351,6 +351,32 @@ def fautes_garde_corps(rep=None) -> list:
     return out
 
 
+def fautes_feuille() -> list:
+    """(Lot DH, étape 5 ; reliquat 6) la FEUILLE DE CALCUL de la bibliothèque écrit le calcul du rapport que la bande publie — « L₂/|f₂| =
+    2 000 / 2,62 = L/763 » — et la division refaite à la main, sur les nombres ÉCRITS, retombe sur lui ; avant, elle n'écrivait que la
+    flèche de la travée qui gouverne. Une console : « 2·L/|f_max| = 2 × 2 000 / … »."""
+    with open(EXACTS, encoding="utf-8") as f:
+        ex = json.load(f)["cas"]
+    out = []
+
+    def nombre(t):
+        return float(t.replace("\u202f", "").replace(" ", "").replace(",", "."))
+    for cle, travee in (("console2", ""), ("continue64", "2"), ("continue82", "2")):
+        c = ex[f"bibliotheque/{cle}"]
+        rep = _req({"action": "consulter", "bibliotheque": "autres", "rubrique": "poutres", "params": c["params"]})
+        ligne = re.search(r'<tr data-terme="rapport".*?</tr>', rep["tableau"], re.S)
+        t = fragments({"l": ligne.group(0)}) if ligne else ""
+        m = re.search(r"= (?:(\d+) × )?([\d \u202f]+) / ([\d,]+) L/([\d \u202f]+)", t)
+        n = float(c["service"][0]["rapport"])
+        if not m:
+            out.append((f"bibliothèque · {cle} · la feuille n'écrit pas le calcul du rapport", t[:200]))
+            continue
+        refait = float(m.group(1) or 1) * nombre(m.group(2)) / nombre(m.group(3))
+        if round(refait) != nombre(m.group(4)) or abs(nombre(m.group(4)) - n) > 0.5001 or (travee and f"L {travee}" not in t):
+            out.append((f"bibliothèque · {cle} · le calcul écrit du rapport ne donne pas le rapport publié", f"{t[:160]} ; refait {refait:.2f}, exact {n:.2f}"))
+    return out
+
+
 # K6.2 (décision du bureau du 19/12/2026) : la lettre de la longueur de chaque élément
 LETTRE_DES = {"montants": "H", "consoles": "e", "lisses, barreaux": "L"}
 
@@ -395,13 +421,13 @@ def fautes_laterale(rep=None) -> list:
 
 
 def liaison_garde_corps() -> None:
-    """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1100/100 = 11 mm »,
-    et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
+    """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1 100/100 = 11 mm »
+    (étape 5 : les milliers séparés dans une ligne de calcul aussi), et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
     MUTATION « L = 2 × H » (la limite d'un montant calculée sur 2 × H : 22 mm) est vue."""
     rep = _req({"module": "garde_corps", "action": "nouveau"})
     t = fragments({k: rep.get(k) for k in ("resultat", "volets")})
-    chk("K6.2 · liaison : le montant par défaut écrit « H/x = 1100/100 = 11 mm » (H = 1 100, x = 100), et le contrôle du "
-        "montant n'y voit rien", bool(re.search(r"f ?adm = H ?/ ?x = 1100/100 = 11 mm", t)) and not fautes_garde_corps(rep),
+    chk("K6.2 · liaison : le montant par défaut écrit « H/x = 1 100/100 = 11 mm » (H = 1 100, x = 100), et le contrôle du "
+        "montant n'y voit rien", bool(re.search(r"f ?adm = H ?/ ?x = 1[ \u202f]100/100 = 11 mm", t)) and not fautes_garde_corps(rep),
         re.findall(r"f ?adm = [^⏐]{0,40}", t)[:4])
     from acier.garde_corps import formules as GFO
     vrai = GFO._limites
@@ -429,8 +455,16 @@ def liaison_garde_corps() -> None:
                                                                              "garde-corps · la limite des consoles"}, vu)
     # (Traitement de l'étape 4, constat « écritures » 1) la console d'un montant en fixation latérale : (H + d_h), chaque
     # lettre avec SA valeur ; la MUTATION « H pour la console » (l'écriture d'avant : « H/x = 1150/100 ») est vue
+    from api_web import biblio_poutres as BP  # noqa: PLC0415
+    vu = fautes_feuille()
+    chk("la feuille de la bibliothèque écrit le CALCUL du rapport qu'elle publie (console de 2 m, continues 6 + 4 et 8 + 2 m), et la division refaite "
+        "sur les nombres écrits retombe sur lui", not vu, vu)
+    garde, BP._groupe_rapport = BP._groupe_rapport, lambda sol, fz: ("Rapport de flèche", "", [])
+    vu = fautes_feuille()
+    BP._groupe_rapport = garde
+    chk("… mutation « la feuille d'avant », sans le calcul du rapport → vue (trois cas)", len(vu) == 3, vu)
     vu = fautes_laterale()
-    chk("K6.2 · une lettre, une valeur : en fixation latérale, la limite du montant s'écrit « (H + d_h)/x = (1100 + 50)/100 », "
+    chk("K6.2 · une lettre, une valeur : en fixation latérale, la limite du montant s'écrit « (H + d_h)/x = (1 100 + 50)/100 », "
         "et la lettre H ne porte nulle part une autre valeur que la hauteur H de l'état", not vu, vu[:4])
     vraie_h = GFO.hauteur_console
     GFO.hauteur_console = lambda res, v: ("H", {"H": GFO._s("H", v["H"])})       # la MUTATION : H vaut la console

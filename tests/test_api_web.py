@@ -192,7 +192,7 @@ chk("UN tableau, deux groupes : « Profilés » (les pièces qui se choisissent)
 dm = ref["elements"][0]["detail"]
 chk("chaque ligne est sur la même grille — nom, section, taux ; critère, comparaison, jauge — et dit ce qu'elle compare, en clair : pour le "
     "montant, « Flèche », sa valeur face à sa limite (les nombres du moteur)",
-    len(lignes_h) == len(ref["elements"]) and lignes_h[0][5:] == ("Flèche", f"{C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm")
+    len(lignes_h) == len(ref["elements"]) and lignes_h[0][5:] == ("Flèche", f"{C.fr(dm['fleche'], 2)} ≤ {C.saisie(dm['fleche_lim'], 0, 1)} mm")
     and lignes_h[1][5] == "Contrainte" and all(" ≤ " in l[6] for l in lignes_h) and all(l[1] and l[2] and l[4].endswith("%") and l[5] for l in lignes_h),
     lignes_h[:2])
 fen = re.findall(r'id="ck-(s\d)".*?<tbody>(.*?)</tbody>', r["volets"], re.S)

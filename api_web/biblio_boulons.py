@@ -61,14 +61,13 @@ AUTRES_PRECONTRAINTS = {
           "(§3.4.1(1) c)", "en traction : F<sub>t,Ed</sub> ≤ F<sub>t,Rd</sub> et poinçonnement B<sub>p,Rd</sub>",
           "pinces et entraxes (tableau 3.3)"),
 }
-SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : la bibliothèque des moteurs d'assemblage"
-SOURCE_RS = ("EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd par les fonctions des moteurs d'assemblage ; l'interaction "
-             "traction-cisaillement du tableau 3.4 ; γ_M2 des assemblages (ANB)")
+SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : la bibliothèque des assemblages"
+SOURCE_RS = "EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd et l'interaction traction-cisaillement ; γ_M2 des assemblages (ANB)"
 # (le nom du paquet s'écrit « bd-warehouse » à l'écran : « bd_warehouse » y deviendrait un indice — pip lit les deux)
 SOURCE_COTES = ("Cotes : la bibliothèque des assemblages, et ce que deux tables publiées donnent identique (bd-warehouse 0.4.0, BOSL2 ; "
                 "relevé du 01/12/2026) ; sinon « non renseignée »")
 SOURCE_GLISSEMENT = ("EN 1993-1-8:2005 §3.9 (F_p,C, F_s,Rd, réduction 0,8 · F_t,Ed) ; γ_M3 = 1,25 et γ_M3,ser = 1,10, ceux des "
-                     "moteurs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6)")
+                     "calculs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6)")
 
 
 # ================================================================================================ les nombres
@@ -78,8 +77,8 @@ def kn(x: Optional[float]) -> str:
 
 
 def saisi(x: Optional[float]) -> str:
-    """Un nombre SAISI, écrit tel qu'il a été donné (47,04 ; 98,784 ; 0)."""
-    return C.nb(x, 6) if x is not None else ""
+    """Un nombre SAISI, écrit tel qu'il a été donné (47,04 ; 98,784 ; 0 ; 1 250), dans son champ comme dans ses formules."""
+    return C.saisie(x, 0, 6)
 
 
 def coef(x: Optional[float]) -> str:
@@ -126,7 +125,7 @@ def _effort(L: BB.Lecture, cle: str) -> Tuple[Optional[float], str]:
     x = C.lire_nombre(v)
     if x is None or x < 0:
         t = str(v).strip()[:EFFORT_MAX_TXT]
-        L._dit(cle, f"« {t} » n'est pas un effort par boulon (un nombre positif ou nul, en kN) : le verdict reste en attente")
+        L._dit(cle, f"« {t if x is None else saisi(x)} » n'est pas un effort par boulon (un nombre positif ou nul, en kN) : le verdict reste en attente")
         L.out[cle] = t
         return None, t
     L.out[cle] = x
@@ -392,7 +391,7 @@ def _glissement(r: Dict, x: Dict, fp: float) -> Tuple[str, Dict]:
     mu_txt = coef(g["mu"]) if g["mu"] is not None else "μ"
     n_txt = saisi(g["n"]) if g["n"] is not None else "n"
     lignes = [(f"F<sub>p,C</sub>", "précontrainte", "0,7 · f<sub>ub</sub> · A<sub>s</sub>",
-               f"0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000", f"{kn(fp)}{NBSP}kN"),
+               f"0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1{C.FINE}000", f"{kn(fp)}{NBSP}kN"),
               (gam, f"coefficient partiel, catégorie {cat} ({BO.CATEGORIES[cat]})", "EN 1993-1-8 tableau 2.1", "", coef(g["gamma"]))]
     if g["etat"] == "completer":
         lignes.append((Fs_s, "résistance au glissement", f"k<sub>s</sub> · n · μ · F<sub>p,C</sub> / {gam}", "", "à compléter"))
@@ -514,7 +513,7 @@ def _pourquoi(r: Dict, x: Dict, cotes: List[Dict], termes: List[Dict], controles
         u = f' <span class="u">{C.esc(x_.get("unite", ""))}</span>' if x_.get("unite") else ""
         maj = ' class="maj"' if x_["nom"].isupper() else ""
         t += (f'<tr{maj}><td class="s">{C.symb_math(x_["symbole"])}</td><td class="nm">{C.esc(x_["nom"].capitalize() if x_["nom"].isupper() else x_["nom"])}</td>'
-              f'<td class="n">{vt}{u}</td><td class="rg">{C.esc(x_["regle"])}</td></tr>')
+              f'<td class="n">{vt}{u}</td><td class="rg">{C.phrase(x_["regle"])}</td></tr>')
     src = BB._sources(*BA._symboles(sources))
     return (BA._tete_fiche(f"{C.esc(nom)} · classe {C.esc(classe)} — fiche complète", C.esc(_serie(r)))
             + f'<div class="bib-pq-b">{des}<h4 class="bbl-h">Toutes les cotes</h4>{_cotes_table(cotes)}'
@@ -557,13 +556,13 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                f'{_fiche_html(r, x, cotes, outil, fp)}</div></div>')
     # la justification (« Agrandir la fiche ») et la fiche figée
     termes = [
-        {"symbole": "d", "nom": "diamètre nominal", "valeur": float(BO.boulon(nom)["d"]), "unite": "mm", "regle": "bibliotheques.json"},
-        {"symbole": "A", "nom": "section de la tige lisse", "valeur": x["A"], "unite": "mm²", "regle": "bibliotheques.json"},
-        {"symbole": "A_s", "nom": "section résistante dans le filetage", "valeur": x["As"], "unite": "mm²", "regle": "bibliotheques.json"},
-        {"symbole": "f_yb", "nom": f"limite d'élasticité, classe {classe}", "valeur": x["fyb"], "unite": "MPa", "regle": "bibliotheques.json"},
-        {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": x["fub"], "unite": "MPa", "regle": "bibliotheques.json"},
+        {"symbole": "d", "nom": "diamètre nominal", "valeur": float(BO.boulon(nom)["d"]), "unite": "mm", "regle": "bibliothèque des assemblages"},
+        {"symbole": "A", "nom": "section de la tige lisse", "valeur": x["A"], "unite": "mm²", "regle": "bibliothèque des assemblages"},
+        {"symbole": "A_s", "nom": "section résistante dans le filetage", "valeur": x["As"], "unite": "mm²", "regle": "bibliothèque des assemblages"},
+        {"symbole": "f_yb", "nom": f"limite d'élasticité, classe {classe}", "valeur": x["fyb"], "unite": "MPa", "regle": "bibliothèque des assemblages"},
+        {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": x["fub"], "unite": "MPa", "regle": "bibliothèque des assemblages"},
         {"symbole": "α_v", "nom": f"coefficient du cisaillement, plan {dict(PLANS)[r['plan']]}", "valeur": x["alpha_v"], "unite": "",
-         "regle": "classe (bibliotheques.json), tableau 3.4" if r["plan"] == "filet" else "0,6 pour toute classe, tableau 3.4"},
+         "regle": "selon la classe, tableau 3.4" if r["plan"] == "filet" else "0,6 pour toute classe, tableau 3.4"},
         {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB"},
         {"symbole": "F_t,Rd", "nom": "RÉSISTANCE À LA TRACTION", "valeur": x["Ft_Rd"], "unite": "kN",
          "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / {C.nb(CR.GAMMA_M2, 2)} — tableau 3.4"},
@@ -574,14 +573,14 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     sources = [SOURCE_BQ, SOURCE_RS, SOURCE_COTES] + ([SOURCE_GLISSEMENT] if r["pre"] else [])
     if r["pre"]:
         termes.append({"symbole": "F_p,C", "nom": "PRÉCONTRAINTE", "valeur": fp, "unite": "kN",
-                       "regle": f"0,7 · f_ub · A_s = 0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000 — §3.9.1(2), acier/resistances.Fp_C"})
+                       "regle": f"0,7 · f_ub · A_s = 0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000 — §3.9.1(2)"})
         termes.append({"symbole": "γ_M3,ser" if r["categorie"] == "B" else "γ_M3", "nom": f"coefficient partiel du glissement, catégorie {r['categorie']}",
-                       "valeur": res["gamma"], "unite": "", "regle": "les moteurs d'assemblage (g_M3s, g_M3) — EN 1993-1-8 tableau 2.1"})
+                       "valeur": res["gamma"], "unite": "", "regle": "celui des calculs d'assemblage — EN 1993-1-8 tableau 2.1"})
         if res["Fs_Rd"] is not None:
             red = C.nb(BO.K_GLISSEMENT_TRACTION, 2)
             termes.append({"symbole": "F_s,Rd,ser" if r["categorie"] == "B" else "F_s,Rd", "nom": "RÉSISTANCE AU GLISSEMENT", "valeur": res["Fs_Rd"], "unite": "kN",
                            "regle": f"k_s · n · μ · (F_p,C − {red} · F_t,Ed) / γ_M3 = {coef(res['k_s'])} × {saisi(res['n'])} × {coef(res['mu'])} × "
-                                    f"({kn(fp)} − {red} × {saisi(r['Ftg'] or 0.0)}) / {coef(res['gamma'])} — §3.9, acier/boulonnerie.Fs_Rd"})
+                                    f"({kn(fp)} − {red} × {saisi(r['Ftg'] or 0.0)}) / {coef(res['gamma'])} — §3.9"})
     else:
         for k in res["controles"]:
             if k["eta"] is not None:

@@ -19,6 +19,7 @@ Un fichier du module DALLE (clés « dal… ») ouvert ici ne donne que les noms
 """
 import math
 
+from beton import refus as RF
 from beton import treillis as TR
 from beton.dalle import moteur as MD
 
@@ -127,10 +128,10 @@ def lire(payload: dict) -> dict:
             x = _nombre(vals[k])
             if x is not None:
                 if x < 0:
-                    remarques.append(f"{k[:-4]} : {vals[k]!r} lu 0 (l'écran ramène un négatif à 0)")
+                    remarques.append(f"{k[:-4]} : {RF.repete(vals[k])} lu 0 (l'écran ramène un négatif à 0)")
                 vals[k[:-4]] = max(0.0, x)
     if jeu is None or jeu < 0:
-        raise ValueError(f"jeu_enrobage_cm : nombre ≥ 0 attendu (reçu {vals.get('jeu_enrobage_cm')!r})")
+        raise ValueError(f"jeu_enrobage_cm : nombre ≥ 0 attendu (reçu {RF.repete(vals.get('jeu_enrobage_cm'))})")
     out = [_predalle(vals, d, gs, jeu, remarques) for d in predalles]
     return {"predalles": out, "gamma_s": out[0]["gamma_s"], "jeu_premier_lit": out[0]["jeu_premier_lit"], "remarques": remarques}
 
@@ -143,14 +144,14 @@ def _predalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> di
     nom = str(vals.get(f"meta_predalle_nom_{did}", d["nom"]))
     beton = vals.get(kd("beton"), E.BETON_DEFAUT)
     if beton not in E.classes_beton():
-        remarques.append(f"{kd('beton')} : {beton!r} inconnue, lue {E.BETON_DEFAUT} (comme l'écran)")
+        remarques.append(f"{kd('beton')} : {RF.repete(beton)} inconnue, lue {E.BETON_DEFAUT} (comme l'écran)")
         beton = E.BETON_DEFAUT
     try:
         fyk = int(float(vals.get(kd("fyk"), 500)))
     except Exception:
         fyk = 500
     if fyk not in E.NUANCES:
-        remarques.append(f"{kd('fyk')} : {vals.get(kd('fyk'))!r} lue 500 (comme l'écran)")
+        remarques.append(f"{kd('fyk')} : {RF.repete(vals.get(kd('fyk')))} lue 500 (comme l'écran)")
         fyk = 500
     dp = str(vals.get(kd("dir_principale"), "Y")).upper()
     p = {"nom": nom, "b": vals.get(kd("b"), E.DEFAUTS_PREDALLE["b"]), "h": vals.get(kd("h"), E.DEFAUTS_PREDALLE["h"]),
@@ -164,7 +165,7 @@ def _predalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> di
         h_tot = float(vals.get(kd("h"), 22) or 22)
         hp = float(vals.get(kd("h_pre"), 6.0) or 6.0)
         if kd("h_pre") in vals and not vals[kd("h_pre")]:
-            remarques.append(f"{kd('h_pre')} : {vals[kd('h_pre')]!r} calculée 6 cm (« or 6.0 » de l'écran, qui garde 0 dans son "
+            remarques.append(f"{kd('h_pre')} : {RF.repete(vals[kd('h_pre')])} calculée 6 cm (« or 6.0 » de l'écran, qui garde 0 dans son "
                              "état et refuse de l'afficher)")
     except (TypeError, ValueError):
         raise ValueError(f"prédalle « {nom} » : épaisseur ou peau illisible") from None
@@ -183,7 +184,7 @@ def _predalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> di
         for k in E.MOMENTS + ("V",):
             x = _nombre(vals.get(ks(k), 0.0) or 0.0)
             if x is None or x < 0:
-                remarques.append(f"{ks(k)} : {vals.get(ks(k))!r} lu 0 (comme l'écran)")
+                remarques.append(f"{ks(k)} : {RF.repete(vals.get(ks(k)))} lu 0 (comme l'écran)")
                 x = 0.0
             sec[k] = x
         sec["faces"] = {}
@@ -193,7 +194,7 @@ def _predalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> di
             for i in range(1, nc + 1):
                 t = vals.get(ks(f"arm_type_{which}_c{i}"), "Treillis" if i == 1 else "n barres")
                 if t not in TYPES_ECRAN:
-                    remarques.append(f"{ks(f'arm_type_{which}_c{i}')} : {t!r} lu « {'Treillis' if i == 1 else 'n barres'} »")
+                    remarques.append(f"{ks(f'arm_type_{which}_c{i}')} : {RF.repete(t)} lu « {'Treillis' if i == 1 else 'n barres'} »")
                     t = "Treillis" if i == 1 else "n barres"
                 try:
                     dd = int(float(vals.get(ks(f"ø_barres_{which}_c{i}"), 12)))
@@ -261,6 +262,6 @@ def _champ_auto(vals: dict, cle: str, cle_auto: str, cle_dernier: str, auto: flo
         return None
     x = _nombre(brut)
     if x is None or x <= 0:
-        remarques.append(f"{cle} : {brut!r} illisible ou nul, lu automatique ({auto_txt} cm, comme l'écran)")
+        remarques.append(f"{cle} : {RF.repete(brut)} illisible ou nul, lu automatique ({auto_txt} cm, comme l'écran)")
         return None
     return x

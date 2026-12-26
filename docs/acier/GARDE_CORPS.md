@@ -921,3 +921,15 @@ dessins, et l'écriture de leurs symboles.
 8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
    chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille — regelée une fois, à la réunion des
    parts de l'étape 5 : son en-tête dit la raison et la date —, `tests/test_etiquettes.py`.
+
+## 17 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : une charge (q_h, q_v, Q_r, q_r, P, Q) s'écrit telle que saisie, deux décimales au moins —
+  `charges.DECIMALES` le dit une fois, pour le champ, le panneau, l'en-tête, le dessin et la note : « q_h 0,5 kN/m » se lisait à côté
+  de « q_h = 0,50 kN/m ». Les symboles des en-têtes gardent leur indice (« q_h », non « qh »).
+- **Justifié par son nom** (`tests/test_saisies_relues.py`) : dans la note, le « 100 % » d'une case η du tableau des profilés est un
+  TAUX — η = w·x/(H + d_h), proportionnel à la limite x saisie —, pas la saisie relue ; elle s'écrit « /100,125 ».
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`) — à l'écran ; la note
+garde ses substitutions sans milliers (« 1100/100 », § 11, point 2). La règle, ses écrivains et sa garde sont communs à tout le site :
+`docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

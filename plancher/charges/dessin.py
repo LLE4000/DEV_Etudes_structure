@@ -246,7 +246,7 @@ class _Etiquettes:
         gras = w >= 600
 
         def poser(lignes, rayon):
-            larg, h = max(PL.largeur_prudente(l, fs, gras) for l in lignes), (PL.ASCENDANTE + PL.DESCENDANTE + 1.15 * (len(lignes) - 1)) * fs
+            larg, h = max(PL.largeur_prudente(l, fs, gras) for l in lignes), (PL.ASCENDANTE + PL.DESCENDANTE + PL.INTERLIGNE * (len(lignes) - 1)) * fs
             coin = [(x - (0 if a == "start" else larg / 2 if a == "middle" else larg), y - PL.ASCENDANTE * fs) for x, y, a in places]
             ancres = dict(zip(coin, places))
 
@@ -254,7 +254,7 @@ class _Etiquettes:
                 px, py, a = ancres.get((x, y), (x + larg / 2, y + PL.ASCENDANTE * fs, "middle"))
                 # (un fond clair : le nom se lit par-dessus un trait du symbole ou une limite de bande)
                 fond = f'<rect x="{x:.0f}" y="{y:.0f}" width="{larg:.0f}" height="{h:.0f}" fill="white" fill-opacity="0.7"/>'
-                return fond + "".join(_texte(px, py + 1.15 * i * fs, l, fs, fill, a, w) for i, l in enumerate(lignes))
+                return fond + "".join(_texte(px, py + PL.INTERLIGNE * i * fs, l, fs, fill, a, w) for i, l in enumerate(lignes))
             return self._poser(t, fs, larg, h, coin, objet, contenu, rayon)
         if court is None:
             if not poser([t], 14.0):

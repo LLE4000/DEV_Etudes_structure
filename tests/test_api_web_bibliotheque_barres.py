@@ -40,6 +40,7 @@ from acier import dywidag as DY  # noqa: E402
 from acier import tiges as TF  # noqa: E402
 from api_web import biblio_acier as B  # noqa: E402
 from api_web import biblio_barres as BR  # noqa: E402
+from api_web import commun as C  # noqa: E402
 from api_web import dessin_biblio_barre as DB  # noqa: E402
 from api_web import dessin_biblio_boulon as DBB  # noqa: E402
 from api_web import fiches as FI  # noqa: E402
@@ -240,10 +241,10 @@ chk("l'hypothèse sous les résultats : à comparer à un effort ELU par tige, a
 chk("une classe dont l'ANB belge n'est pas relue (6.8) : l'hypothèse le dit sous les résultats ; pas pour 8.8",
     "Classe 6.8 : son admission par l'annexe nationale belge est à confirmer" in conditions(M(classe="6.8")) and "annexe nationale" not in conditions(o))
 vol = repli(o, "brs-references") or ""
-chk("« Références et hypothèses » : les formules avec leurs valeurs (π/4 × 14,124² ; 1 × 0,9 × 800 × 157 / 1,25 / 1000), la nuance (f_ub, f_yb), "
+chk("« Références et hypothèses » : les formules avec leurs valeurs (π/4 × 14,124² ; 1 × 0,9 × 800 × 157 / 1,25 / 1 000), la nuance (f_ub, f_yb), "
     "la section, les coefficients (α_v, γ_M2, k), les documents (NBN EN 1993-1-8 2005 + AC:2009, tableau 3.4 ; NBN EN ISO 898-1 2013), sans lien "
     "vers une norme payante",
-    "π/4 × 14,124²" in vol and "1 × 0,9 × 800 × 157 / 1,25 / 1000" in vol and all(s in vol for s in ("f<sub>ub</sub>", "f<sub>yb</sub>", "α<sub>v</sub>", "γ<sub>M2</sub>"))
+    "π/4 × 14,124²" in vol and f"1 × 0,9 × 800 × 157 / 1,25 / 1{C.FINE}000" in vol and all(s in vol for s in ("f<sub>ub</sub>", "f<sub>yb</sub>", "α<sub>v</sub>", "γ<sub>M2</sub>"))
     and "NBN EN 1993-1-8, calcul des assemblages, 2005 + AC:2009" in texte(vol) and "tableau 3.4 (Ft,Rd, Fv,Rd, interaction)" in texte(vol)
     and "NBN EN ISO 898-1" in texte(vol) and "href" not in vol, texte(vol)[:300])
 chk("les valeurs CARACTÉRISTIQUES, dans le volet seulement, « pas un seuil » : F_t,Rk = 113,04 kN, F_v,Rk = 75,36 kN (0,9 · 800 · 157 ; 0,6 · 800 · 157)",

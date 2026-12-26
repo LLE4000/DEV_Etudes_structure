@@ -34,6 +34,8 @@ API
 """
 import math
 
+from beton import refus as RF
+
 JEU_POSE = 1.0                # cm — le jeu de pose par défaut
 ARRONDI = 0.5                 # cm — le pas d'arrondi par défaut
 ARRONDIS = (0.0, 0.5, 1.0)    # cm — les pas offerts (0 : aucun arrondi)
@@ -85,14 +87,14 @@ def detail(termes, jeu: float = JEU_POSE, pas: float = ARRONDI) -> dict:
 
 
 def _txt_cm(a: float) -> str:
-    return f"{a:g}".replace(".", ",")
+    return RF.nombre(a)
 
 
 def lire_arrondi(x) -> float:
     """Un pas d'arrondi relu (cm) : l'un de ARRONDIS ; ValueError sinon (jamais remplacé en silence)."""
     permis = ", ".join(_txt_cm(a) for a in ARRONDIS[:-1]) + f" ou {_txt_cm(ARRONDIS[-1])} cm"
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"arrondi : {permis} attendu (reçu {x!r})")
+        raise ValueError(f"arrondi : {permis} attendu (reçu {RF.repete(x)})")
     for a in ARRONDIS:
         if abs(float(x) - a) < 1e-9:
             return a

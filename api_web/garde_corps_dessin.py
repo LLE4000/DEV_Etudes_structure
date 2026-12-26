@@ -27,6 +27,7 @@ import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier import ecriture as EC
+from acier.garde_corps import charges as CH
 from acier.garde_corps import schemas as SC
 from acier.profiles.designation import ecrite
 
@@ -424,7 +425,7 @@ def _composer_charges(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
     def charge(xc: float, yc: float, sym: str, valeur: float, unite: str, chemin: str, nom: str, verrou: bool = False, cote: int = -1) -> str:
         """La pastille d'une charge, à gauche (``cote`` −1) ou à droite de (xc, yc)."""
-        val = EC.saisie(valeur)
+        val = C.saisie(valeur, CH.DECIMALES, 3)            # (une charge : telle que saisie, deux décimales au moins — comme son champ)
         w = _larg(sym.replace("_", "") + " " + val + " " + unite, t) + 14
         x = xc + cote * w / 2
         if verrou:                                 # la charge d'un usage : elle se change en changeant d'usage

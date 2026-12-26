@@ -815,6 +815,12 @@ function el(tag = "div", attrs = {}) {
   return e;
 }
 const toastEl = el("div");
+// (26/12/2026, réunion de l'étape 5 — le banc SUIT : le toast écrit ses symboles avec leur indice, « t.innerHTML = phrase(texte) » (js/commun.js) ;
+//  le faux élément n'avait qu'un textContent, tous ses messages se lisaient vides) le texte lu est celui que l'œil voit : balises ôtées, puis
+//  les cinq entités de ``esc`` rendues
+const ENTITES = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
+Object.defineProperty(toastEl, "innerHTML", { get: () => toastEl.textContent,
+  set: (h) => { toastEl.textContent = String(h).replace(/<[^>]+>/g, "").replace(/&(?:lt|gt|quot|#39|amp);/g, (x) => ENTITES[x]); } });
 Object.defineProperty(toastEl, "hidden", { get: () => true, set: (v) => { if (!v) R.toasts.push([toastEl.textContent, toastEl.classList.contains("erreur")]); } });
 // ---- les feuilles de <head> : une feuille posée se charge au tour suivant, sauf si elle est « lente » (R.feuillesLentes)
 const tete = [];

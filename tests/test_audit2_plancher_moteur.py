@@ -28,6 +28,7 @@ from plancher.charges import operations as OP  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 
 OK, KO = [], []
 
@@ -710,7 +711,9 @@ def b08_zone_fissuree():
     V_, T = VA - w * 1.01, 42 * 0.3 * 3.19 / 4.2
     return (len(v) == 1 and v[0]["objet"] == "H4" and pres(v[0]["M_Ed"], VA * 1.01 - w * 1.01 ** 2 / 2) and pres(v[0]["T_Ed"], T) and pres(v[0]["V_ET"], 54.1, 2e-3)
             and pres(v[0]["E"], V_ + 54.1, 2e-3) and V_ < 0.43 * 99 < v[0]["E"] and ecran(e) == (99, "À vérifier")
-            and "38,19 + 54,09 = 92,28 kN" in fen and "9,57 × 10³ × 367 / (2 × 29 × (1149,6 − 29)) = 54,09 kN" in fen
+            # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la fenêtre sépare les milliers de ses valeurs comme ceux de son résultat,
+            #  « 1 149,6 », la règle 4 des écritures de l'écran ; elle écrivait « 1149,6 »)
+            and "38,19 + 54,09 = 92,28 kN" in fen and "9,57 × 10³ × 367 / (2 × 29 × (1 149,6 − 29)) = 54,09 kN" in fen
             and not lignes(calc(etat("4,2")), "zone_fissuree") and not lignes(calc(etat(poses=())), "zone_fissuree")), \
         (v, ecran(e), fen[fen.find("Zone fissurée"):][:700])
 
@@ -763,7 +766,8 @@ def b08_ecran():
     r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
     dits = {"liste": "Torsion H4 150 % V Ed + V ET = 138,07 kN" in r_, "étançon": "Tôle 600 × 600 × 30 150 % porté par H4" in r_,
             "T_Ed": "T Ed = |Σ γ·R·e| = |−16,75 − 0,31| = 17,06 kN·m" in v,
-            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1157,2 − 34,4)) = 58,49 kN" in v,
+            # (26/12/2026 — la suite SUIT : les milliers séparés, « 1 157,2 »)
+            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1 157,2 − 34,4)) = 58,49 kN" in v,
             "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
     cas = W._cas(e)
     c = W._calculer(e, cas)
@@ -1656,9 +1660,13 @@ def r_balayage():
     b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
     dit = "Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle."
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"]
-    t, peint = nu(svg), re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', svg.split("<p class")[0])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le bandeau est composé pour chaque feuille (PC, tablette, téléphone — part E2b) ; ses
+    #  26 positions se lisent dans CHAQUE composition, et non une fois dans tout le fragment, qui en porte maintenant trois)
+    t = nu(svg)
+    peint = {k: re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', c) for k, c in CD.compositions(CD.dessin(svg)).items()}
     return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t.replace("&#x27;", "'") and dit in pages(e)[1] and "ocre : à vérifier" in t
-            and peint == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
+            and peint and all(p == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 for p in peint.values())
+            and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
 
 
 essai("RÉUNION · balayage de l'exemple : avant « Aucune position admissible » sous un cas « À vérifier · 96 % » → après les positions à vérifier nommées, à l'écran "

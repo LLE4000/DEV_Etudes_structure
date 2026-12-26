@@ -113,7 +113,7 @@ def depuis_streamlit(payload: Dict) -> Dict:
     ValueError (message en français) si le fichier n'en est pas un. Les poutres sont relues par le moteur
     (``EN.normaliser``) : une valeur hors domaine lève, comme une saisie."""
     if not est_streamlit(payload):
-        raise ValueError("ce fichier n'est pas un enregistrement de l'écran Streamlit « Poutre en béton armé »")
+        raise ValueError("ce fichier n'est pas une ancienne note « Poutre en béton armé »")
     v = payload["values"]
     g = lambda k, d=None: v.get(k, d)  # noqa: E731
     # (un fichier de l'écran Streamlit est une note d'AVANT la règle de position du 13/11/2026 : son jeu de pose relu par
@@ -201,5 +201,5 @@ def depuis_streamlit(payload: Dict) -> Dict:
             p["sections"] = [EN.nouvelle_section("A")]
         poutres.append(EN.normaliser(p))
     if not poutres:
-        raise ValueError("ce fichier Streamlit ne contient aucune poutre lisible")
+        raise ValueError("ce fichier ne contient aucune poutre lisible")
     return {"version": 1, "poutres": poutres, "actif": 0}

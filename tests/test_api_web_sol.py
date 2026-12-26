@@ -275,6 +275,16 @@ rp = mod(e0, ["sondages", 0, "colle"], "Profondeur (m);qc (MPa);fs (kPa)\n" + pt
 chk("un essai dont les dernières mesures n'ont pas de frottement (l'écran Streamlit PLANTE au découpage) : un message, pas d'exception",
     rp["ok"] and ("découpage automatique échoue" in rp["donnees"] or "Aucune couche" in rp["donnees"] or "Remplir" in rp["donnees"]))
 
+# (lot DH, étape 5) les messages de sol/, dont les fichiers ne changent pas, dits dans les mots du site : sans l'ancien écran, sans nom de
+# fonction ; l'ancien texte est LU dans le moteur, jamais recopié
+from sol import imports as SI  # noqa: E402
+dits = [M._dit(R.decoupage_impossible(0.2)), M._dit(SI.PDF_REFUSE), M._dit(R.EXPORT_COUCHES_IMPOSSIBLE),
+        M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
+    "un refus déjà juste ne change pas",
+    not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
+    and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "sondage illisible dans le fichier" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
+
 # ================================================================== 5. le fichier de l'écran Streamlit
 print("\n=== 5. Reprendre le fichier « Enregistrer » de l'écran Streamlit")
 payload = {"version": "v5.0", "soundings": [{"id": 1, "nom": "P1"}, {"id": 4, "nom": "P4"}], "orders": {"1": [1, 2], "4": [3]},
@@ -334,7 +344,8 @@ for k in range(60):
     if not math.isclose(s_aff, det["sigma_v0_assise"], rel_tol=1e-12, abs_tol=1e-9):
         fautes.append(("σv0(D)", s_aff, det["sigma_v0_assise"]))
     vol = req(module="sol", action="calculer", etat=e)["volets"]
-    if f"{C.fr(det['sigma_v0_assise'], 2)} kPa" not in vol or f"{C.fr(det['q_net_kPa'], 2)} kPa" not in vol:
+    # (lot DH, étape 5 : « 132 kPa », « 104,4 kPa » — les mêmes écritures que le dessin des contraintes)
+    if f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa" not in vol or f"{C.saisie(det['q_net_kPa'], 0, 2)} kPa" not in vol:
         fautes.append(("affichage", k))
     if det["w_m"] > 1e-12 and f"{C.fr(det['q_net_kPa'], 1)} / {C.fr(det['w_m'], 5)}" not in vol:
         fautes.append(("k = q_net / w", k))
@@ -385,9 +396,59 @@ e_r = mod(e0, ["mode"], "rapide")["etat"]
 rr = mod(e_r, ["rapide", "q"], "1e308")
 chk("k = q / w : q = 1e308 refusé avec un message (l'écran Streamlit affichait « inf », le site levait une OverflowError)",
     rr["ok"] and "vraisemblance" in (rr["message"] or ""), rr.get("message") or rr.get("erreur"))
+# (lot DH, étape 5, reliquat 57) les bornes se disent AVANT le moteur, dans l'écriture du site : pour CHAQUE clé bornée du moteur, le
+# refus de l'écran est le sien, au signe « − » et à la virgule près — une borne ajoutée au moteur et oubliée ici rougit
+from sol import qc_seul as QS  # noqa: E402
+
+
+def _refus_de(fonction, *a):
+    try:
+        fonction(*a)
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def _fondation_avec(cle, v):
+    """La fondation dont la valeur ``cle`` du moteur (« B », « couche.h », « import.seuil », « plat.E ») vaut ``v``."""
+    f = copy.deepcopy(e0["fondations"][0])
+    bloc, _, k = cle.rpartition(".")
+    if bloc == "couche":
+        f["sondages"][0]["couches"][0][k] = v
+    elif bloc == "import":
+        f["sondages"][0]["import"] = {"nom": "x", "points": [[1.0, 1.0, 10.0]], k: v}
+    elif bloc:
+        f[bloc] = dict(f.get(bloc) or {}, **{k: v})
+    else:
+        f[k] = v
+    return f
+
+
+ecarts, dits = [], 0
+for cle, (lo, hi) in R.BORNES.items():
+    essais = ([lo - 0.125, lo - 20.5] if lo is not None else []) + ([hi + 0.125, hi + 20.5] if hi is not None else [])
+    for v in essais:
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        dits += 1
+        if not m or e != m.replace("saisi : -", "saisi : −"):
+            ecarts.append((cle, v, m, e))
+    for v in (2.0e6, -2.0e6):
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        if m.split("(saisi")[0] != e.split("(saisi")[0].replace("\u202f", " ") or "saisi : " + ("−" if v < 0 else "") + "2\u202f000\u202f000)" not in e:
+            ecarts.append((cle, v, m, e))
+for (k, nom), v in ((p, v) for p in M.RAPPORTS_QC for v in (0.125, 20.5)):
+    m, e = _refus_de(QS.lire_a, v, nom), _refus_de(M._refuser_hors_bornes, {"qc_seul": {k: v}})
+    dits += 1
+    if not m or m != e:
+        ecarts.append((k, v, m, e))
+chk(f"les refus de bornes ({dits} valeurs, {len(R.BORNES)} champs) : l'écran les dit avant le moteur, mot pour mot, au signe « − »",
+    dits > 50 and not ecarts, ecarts[:3])
+rr = mod(e0, ["B"], "-20,5")
+chk("« −20,5 » tapé dans la largeur : le refus répète « saisi : −20,5 » (avant : « saisi : -20,5 »)",
+    rr["ok"] and "(saisi : −20,5)" in (rr["message"] or "") and rr["etat"] == e0, rr.get("message") or rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"q": 1e308, "B": 1e308, "L": 1e308}]})
 chk("une note .stab aux nombres démesurés : erreur lisible (ValueError nommant le champ), plus de ZeroDivisionError",
-    rr["ok"] is False and rr["erreur"].startswith("ValueError") and "vraisemblance" in rr["erreur"], rr.get("erreur"))
+    rr["ok"] is False and "Error" not in rr["erreur"] and "vraisemblance" in rr["erreur"], rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"sondages": [{"couches": [{"h": 1}], "points": [[1, 1e300, 2]]}]}]})
 chk("des mesures CPT démesurées dans une note : refusées (« mesure illisible »)", rr["ok"] is False and "mesure illisible" in rr["erreur"],
     rr.get("erreur"))
@@ -1129,6 +1190,13 @@ chk("… et l'axe s'y lit en COTES (« Cote [m] », des niveaux ronds : 80, 78, 
 ra13 = mod(rc13["etat"], ["cotes", "assise"], "78")
 chk("la cote de l'assise change (78,00) : chaque profondeur suit (2,72 / 2,55 / 2,90 / 2,52 m)",
     ra13["message"] is None and M.calculer(ra13["etat"]["fondations"][0])["res"]["assises"] == [2.72, 2.55, 2.9, 2.52])
+# (lot DH, étape 5, point 10 bis) une profondeur qui se déduit de deux cotes saisies s'écrit comme elles : « 0,88 m » se lisait à côté
+# de « −0,875 » (la cote) et de « D = 0,875 m » (la semelle) — les données, le détail d'un sondage et la ligne à encoder
+rm13 = mod(rc13["etat"], ["cotes", "assise"], "78,125")
+_tm13 = texte(rm13["donnees"]) + " " + texte(rm13["resultat"])
+chk("une assise au MILLIMÈTRE (cote 78,125 sous 80,72 / 80,55 / 80,90 / 80,52) : la profondeur s'écrit comme les cotes, partout « 2,595 m » — ni « 2,60 », "
+    "ni « 2,59 »", rm13["message"] is None and "assise à 2,595 m sous ce terrain" in _tm13 and "· assise à 2,595 m" in texte(rm13["resultat"])
+    and not re.search(r"assise à 2,(?:59|60|6)(?!\d)", _tm13), re.findall(r"assise à [\d,]+ m", _tm13)[:8])
 rdc = mod(rc13["etat"], ["sondages", 1, "redecouper"], 1)
 chk("« Redécouper l'essai » en cote : l'aperçu coupe ce sondage à SA profondeur (2,05 m), pas à celle de la fondation",
     "assise de la fondation · 2,05 m" in texte(apercu_de(rdc)) and "· 2,22 m" not in texte(apercu_de(rdc)), texte(apercu_de(rdc))[:400])
@@ -1151,7 +1219,7 @@ chk("un terrain SOUS l'assise (CPT02 à 78,00 pour une assise à 78,50) : la sai
 chk("les refus : un mode inconnu, une cote qui n'est pas un nombre, une cote hors de ±10 000 m, un sondage qui n'existe pas — chacun avec sa raison, la note intacte",
     mod(rc13["etat"], ["cotes", "mode"], "x")["message"] == "Assise : « sous le terrain » ou « en cote »"
     and (mod(rc13["etat"], ["cotes", "assise"], "abc")["message"] or "").startswith("Saisie refusée")
-    and "entre −10000 et 10000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
+    and "entre −10\u202f000 et 10\u202f000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
     and mod(rc13["etat"], ["cotes", "terrains", "9"], "80")["message"] == "Sondage inconnu"
     and mod(rc13["etat"], ["cotes", "assise"], "abc")["etat"] == rc13["etat"], mod(rc13["etat"], ["cotes", "assise"], "20000")["message"])
 rcp = mod(rc13["etat"], ["sondages", 2, "copie"], 1)

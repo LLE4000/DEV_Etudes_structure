@@ -112,12 +112,12 @@ def pct(t: Optional[float], nd: int = 0):
 
 
 def pc(v) -> str:
-    """Un taux déjà arrondi (pct), écrit à la française : « 64 » ou « 63,7 » ; « — » s'il manque."""
+    """Un taux déjà arrondi (pct), écrit à la française : « 64 », « 63,7 », « 1 455,3 » ; « — » s'il manque."""
     if v is None:
         return "—"
     if isinstance(v, float) and math.isinf(v):
-        return "∞" if v > 0 else "-∞"
-    return _fixe(v, 1).replace(".", ",") if isinstance(v, float) and v != int(v) else f"{int(v)}"
+        return "∞" if v > 0 else "−∞"
+    return fr(v, 0 if v == int(v) else 1)
 
 
 def fr(x: Optional[float], nd: int = 1) -> str:
@@ -195,6 +195,34 @@ def saisie(x: Optional[float], nd: int = 0, dec: int = 3) -> str:
 SUR_LE_MM = 1e-6          # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre
 
 
+# ---- les longueurs ENREGISTRÉES hors du millimètre (lot DH, étape 5, reliquat 62)
+# Depuis le 19/12/2026 une longueur ou une position du choix de profilé et du plancher se SAISIT au millimètre (au-delà, elle est
+# refusée). Une note enregistrée avant en garde une à 6,0049 m : elle s'ouvre, elle se calcule sur cette valeur (rien ne la change),
+# elle est NOMMÉE à l'écran (« … — à ressaisir ») et jamais écrite arrondie (« 6,00 m »). La note ouverte les dit ici
+# (``retenir_hors_mm``, à chaque relecture) ; ``metres`` les reconnaît. COPIE NOMMÉE d'``acier/ecriture.py``
+# (l'écran n'importe pas le moteur ici) : tests/test_etats_anciens.py les lie.
+HORS_MM = set()
+
+
+def retenir_hors_mm(longueurs) -> list:
+    """Retient les longueurs (m) hors du millimètre parmi ``longueurs`` — à la place de celles d'avant — et les rend."""
+    HORS_MM.clear()
+    HORS_MM.update(round(float(x), 9) for x in longueurs if isinstance(x, (int, float)) and not isinstance(x, bool)
+                   and _fini(x) and abs(1000.0 * x - round(1000.0 * x)) > SUR_LE_MM)
+    return sorted(HORS_MM)
+
+
+def longueurs_a_ressaisir(noms) -> str:
+    """Le message d'une note enregistrée avant la règle du millimètre : [(nom, longueur en m)] → « Longueur enregistrée au-delà du
+    millimètre : portée, 6,0049 m — à ressaisir. » ; trois nommées au plus, « et 2 autres » ; vide s'il n'y en a pas."""
+    dits = list(dict.fromkeys(f"{nom}, {saisie(x, 2, DECIMALES_CHAMP)}{NBSP}m" for nom, x in noms if x is not None and round(float(x), 9) in HORS_MM))
+    if not dits:
+        return ""
+    s, n = "s" if len(dits) > 1 else "", len(dits) - 3
+    suite = f" ; et {n} autre{'s' if n > 1 else ''}" if n > 0 else ""
+    return message(f"Longueur{s} enregistrée{s} au-delà du millimètre : {esc(' ; '.join(dits[:3]))}{suite} — à ressaisir.")
+
+
 def metres(x: Optional[float]) -> str:
     """Une ABSCISSE ou une LONGUEUR en mètres écrite par le choix de profilé (note, écran, dessin) : l'écriture de la
     SAISIE (``saisie(x, 2, 3)``) quand la valeur tombe sur le millimètre (|1000·x − round(1000·x)| ≤ ``SUR_LE_MM``) — une
@@ -207,6 +235,8 @@ def metres(x: Optional[float]) -> str:
     if x is None or not _fini(x):
         return "—"
     v = float(x)
+    if round(v, 9) in HORS_MM:                         # (enregistrée avant la règle du millimètre : jamais arrondie)
+        return saisie(v, 2, DECIMALES_CHAMP)
     if abs(1000.0 * v - round(1000.0 * v)) <= SUR_LE_MM:
         return saisie(v, 2, 3)
     return fr(v, 2)
@@ -225,23 +255,42 @@ def ecart(x: Optional[float], ref: Optional[float], nd: int = 1, nd_ref: int = 0
     """``x`` (calculé) écrit à ``nd`` décimales (``fr`` : la règle de sa ligne), sauf quand cette écriture, lue à côté de
     ``ref`` écrite telle que saisie (``saisie(ref, nd_ref, dec_ref)``), ne dit plus la relation de ``x`` à ``ref`` —
     l'égalité d'écriture de deux valeurs différentes (« 0,50 m < 0,50 m »), ou l'ordre inversé (« 150 » pour 150,4 contre
-    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. « — » si ``x`` manque."""
+    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. Deux valeurs que ces décimales ne
+    séparent pas sont ÉGALES et s'écrivent égales : leur écart est celui de l'arithmétique (0,49999999999 contre 0,5 : « 0,50 » ; un
+    châssis de grue tourné de 90° écrivait « 0,500000 m ≥ 0,50 m » — lot DH, étape 5). « — » si ``x`` manque."""
     t = fr(x, nd)
     if x is None or ref is None or not _fini(x) or not _fini(ref) or t == "—":
         return t
-    vrai = (x > ref) - (x < ref)
+    vrai = 0 if fr(x, ECART_DECIMALES_MAX) == fr(ref, ECART_DECIMALES_MAX) else (x > ref) - (x < ref)
     lu_ref = lire_nombre(saisie(ref, nd_ref, dec_ref))
     for n in range(nd, ECART_DECIMALES_MAX + 1):
-        t = fr(x, n)
-        v = lire_nombre(t)
+        v = lire_nombre(fr(x, n))
         if v is not None and lu_ref is not None and ((v > lu_ref) - (v < lu_ref)) == vrai:
-            return t
+            return fr(x, n)
     return t
 
 
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS) en mots — les segments des options de la poutre et des
 # dalles, leurs résumés, les hypothèses de la prédalle : une source
 ARRONDIS_TXT = tuple((a, "aucun" if not a else f"{nb(a)} cm") for a in POSITION.ARRONDIS)
+
+
+def dec_resultat(x: float, nd: int) -> int:
+    """Les décimales d'un RÉSULTAT : ``nd``, moins celles qui passeraient quatre chiffres significatifs — jamais sous deux (« 6,321 kg/m »
+    pour une barre, « 18,96 kg/m » pour trois : trois décimales y étaient celles d'une saisie ; lot DH, étape 5, décision 7 bis)."""
+    entiers = len(str(int(abs(x)))) if x is not None and _fini(float(x)) and abs(x) >= 1 else 0
+    return nd if nd <= 2 else max(2, min(nd, 4 - entiers))
+
+
+_EXPOSANTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def puissance(x: float, nd: int = 0, fois: str = "·") -> str:
+    """Un nombre écrit en puissance de dix, ``nd`` décimales : « 6·10⁻¹⁷ », « 3,7·10⁻⁶ », « −1,00 × 10³⁰⁰ » ; zéro : « 0 »."""
+    if not x:
+        return "0"
+    m, e = f"{float(x):.{nd}e}".split("e")
+    return f"{fr(float(m), nd)}{fois}10{str(int(e)).translate(_EXPOSANTS)}"
 
 
 def qte(x: Optional[float], unite: str, nd: int = 1) -> str:
@@ -306,10 +355,10 @@ def nom_tape(nom) -> str:
 
 
 _GRECQUES = "Α-Ωα-ωϐϑϕϖϰϱϵ"
-_CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}⊥∥"
+_CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}Øø⊥∥"             # (« L_Ø », la longueur des barres d'un diamètre : lot DH, étape 5)
 # (le diamètre Ø porte son indice comme une lettre — Ø_Y, Ø_étr, Ø_l : la règle de position du 13/11/2026 écrit
 #  « c + Ø_Y + Ø/2 + jeu » ; avant, il restait « Ø_Y », le tiret bas à l'écran)
-_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øø][\u0300-\u036f]*)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
+_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øøℓ][\u0300-\u036f]*['′]?)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
 
 
 def symb_math(s: str) -> str:
@@ -318,6 +367,104 @@ def symb_math(s: str) -> str:
     les lettres grecques, minuscules et majuscules (et leurs variantes ϕ ϑ ϵ), et le diamètre Ø portent un indice (texte
     échappé)."""
     return _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(str(s), quote=False))
+
+
+def phrase(s: str, autres=()) -> str:
+    """Une PHRASE du moteur (une hypothèse, un avertissement, un sous-titre) posée dans la page : échappée, chaque symbole avec son
+    indice, qu'il y soit écrit « V_ELS » ou « VEd » (``indices`` puis ``symb_math``). Un texte TAPÉ par l'utilisateur ne passe pas
+    par ici : il s'échappe (``esc``)."""
+    return symb_math(indices(milliers(s), autres))
+
+
+# ------------------------------------------------------------------ un texte du MOTEUR, à l'écriture de l'écran
+# (lot DH, étape 5 : cette règle était celle de api_web/assemblages.py ; tous les écrans la lisent)
+# UN JEU FERMÉ (lot DH, étape 5) : avant, tout mot de deux à cinq lettres hors d'une liste de mots français était un symbole —
+# « assemblage l_ong (L_j > 15d) », « r_ive », « d_roit », « l'a_xe », « l'âme s_eule, t_rous déduits », « q_ui l_ui » se lisaient
+# dans les fenêtres du joint par éclisses et de la platine, et un texte (une alerte, un paramètre retenu) ne pouvait pas passer
+# par la règle : il gardait « Mj,Rd », « fjd » bruts à côté de « M<sub>j,Rd</sub> ». Un jeton est un symbole s'il est NOMMÉ ici,
+# ou si sa forme le dit (``_est_symbole`` : une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque) ; un
+# jeton COMMENCE un mot (« vérifi-ées », « arrêt-s » n'en ouvrent pas un : une lettre accentuée est une lettre).
+SYMBOLES = frozenset((
+    "fu fy fub fyb fuk fyk fck fcd fjd fbd fvw "                                   # résistances
+    "tp tf tw tc tb tg te ts hp hc hw hb ht hef bp bc bf bs bw beff lp lc lw lf ln lx ly leff "          # dimensions
+    "dc dn dw dm dh db dv ep es ex ey ew ec eb rc rp rb rs zc zp zeff zb yb yc wx wy wc wmax xmax ymax pmax qx qy qz aw "
+    "nc np ns nf nr nt nv ntrous kc kb ks kr kw kt kcr kucr krot kser gh gv gp "                            # nombres, facteurs
+    "Ac Aeff Af Ah Anet Ant Anv Ap As Av Avn Aw Cf Ecm Ed Rd Fb Fc Ff Fp Ft Fv Fw Fx Fy Fz Inet Ip It Iw Ix Iy Iz "
+    "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mmax Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
+    "Vz Wel Wn Wnet Wpl FT1 FT2 FT3 NT").split())
+_UNITES_MOTS = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN", "MNm", "Nm", "Nmm", "kWh", "kVA", "kW"))
+_GREC = "σητγαμβφχψλτρεξκℓ"
+# les efforts et les résistances (« VEd », « MRd », « FEd ») : deux capitales puis une minuscule, la forme d'un sigle (« HEa »)
+_EFFORT = re.compile(r"[FNVMTHRQGPmnvqpsE](?:Ed|Rd|Rk|Ek)|F[CT](?=,)")
+# (un symbole peut porter son argument, « Mw(x) », « FT,Rd(rangée) » ; « ln( », « max( » sont des fonctions ; « M_0Ed,fi » a déjà son
+# indice : « Ed,fi » n'y commence pas un symbole)
+_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?<!_\d)(?!ex(?:\.| æquo)|(?:ln|log|exp|sin|cos|tan|min|max|abs|sqrt)\()"
+                    rf"([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?!\w)")
+_SIGLE = re.compile(r"[A-Z]{2,}\d*[A-Za-z]?|[A-Z]\d+[A-Za-z]?[A-Z0-9]*")   # EC3, COMP, HEA, ELU, GL24h, BE500S ; M20, S355J0H, C30, P358, A1
+
+
+def _est_symbole(base: str, reste: str, autres=()) -> bool:
+    """« Fv,Rd », « γM2 », « VEd », « d0 », « bP », « αb » : des symboles ; « HEA », « EC3 », « S355 », « M20 », « kNm », un
+    espacement (« Ø12 e15 »), un mot français : non."""
+    mot = base + reste
+    if mot in SYMBOLES or mot in autres or _EFFORT.match(mot) and re.fullmatch(r"\w+(?:,\w+)*", mot) and len(mot.split(",")[0]) <= 3:
+        return True
+    if re.fullmatch(r"e\d{2,}|d[A-Z]", mot):              # (« V = dM/dx » : une dérivée)
+        return False
+    tete = mot.split(",")[0]
+    if mot in _UNITES_MOTS or _SIGLE.fullmatch(mot) or (tete != mot and re.fullmatch(r"[A-Z]{2,}", tete) and tete not in SYMBOLES):
+        return False
+    if "," in reste:
+        return True
+    if re.search(r"[A-Z0-9]", reste):
+        return len(mot) <= 5                    # (« VbRd » ; un nom propre, « AutoCAD », « DAfStb », n'est pas un symbole)
+    return base in _GREC and len(reste) <= 5
+
+
+def indices(s: str, autres=()) -> str:
+    """La notation des moteurs de l'acier (« Fv,Rd », « γM2 », « fub », « tp ») écrite pour ``symb_math`` (« F_v,Rd »,
+    « γ_M2 », « f_ub », « t_p ») : la première lettre d'un symbole est sa base, le reste son indice (``_est_symbole``). Les
+    mots français, les sigles, les nuances et les unités restent tels quels : la règle vaut pour une formule comme pour une
+    phrase du moteur. ``autres`` : les symboles propres à un moteur que la forme ne dit pas (« MS », « MP » des platines)."""
+    s = re.sub(r"(σ['′])(v0)(?!\w)", r"\1_\2", s or "")                     # « σ'v0 » du sol : σ'_v0
+    s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s)            # « F,Ed » du moteur : F_Ed
+    s = re.sub(r"(?<![\w.,])et(?= ?[=+×] ?[\w(])|^et$", "e_t", s)          # la pince « et = min(e1,t ; 5d) » : jamais la conjonction
+    s = re.sub(r"(?<!\w)([A-Z])⁰([A-Za-z]+(?:,[A-Za-z0-9]+)*)(?!\w)", r"\1_\2⁰", s)       # « N⁰Rk,c » : N_Rk,c⁰
+    # un exposant (« Fz² ») n'empêche pas l'indice : il est mis de côté le temps de la règle (² et ³ sont des \w)
+    s = s.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
+    s = _JETON.sub(lambda m: f"{m.group(1)}_{m.group(2)}" if _est_symbole(m.group(1), m.group(2), autres) else m.group(0), s)
+    return s.replace("\x01", "²").replace("\x02", "³").replace("\x03", "⁰")
+
+
+# Les milliers : un moteur écrit ses formules et ses lignes sans séparateur (« J = 22300 mm² », « 11144,5 MPa »), l'écran écrit
+# les siens avec l'espace fine (« 22 300 ») : UNE règle les pose où l'écran écrit un texte du moteur. Ne sont pas des
+# nombres à grouper : un numéro de norme ou une désignation (« EN 1993-1-8:2005 », « ISO 7089 », « HEA 1000 »), une date ou une
+# édition (« 10/11/2026 », « (…, mai 2018) », « Ergon 2018 · M_Rd », « (Clapeyron, 1857) ») — un nombre de 1800 à 2099 ne se
+# groupe que si ce qui l'entoure dit que c'en est un : une égalité, une opération, une décimale, une unité —, les dimensions
+# collées d'un nom (« Panneau 1250×625×18 », comme « L100×100×10 »).
+_GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?!(?![²³⁴])[\w:.]|-\d|\u202f\d)")              # (« 1100³ » : un nombre et sa puissance)
+_SIGNE_AVANT = re.compile(r"(?:[=×+−√≤≥<>]\s*|\S·|\S/|\s/\s)$")
+_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|\s[+−]\s(?!A(?:C|\d)\b)|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
+_NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<![\d,])\d{1,2}/\d{1,2}/$|\d×$")
+_MOIS_AVANT = re.compile(r"(?<![\d,/])(?:0?[1-9]|1[0-2])/$")            # (« 11/2026 » ; « 42,5/68438 » est un quotient)
+
+
+def _se_groupe(s: str, m) -> bool:
+    """Le nombre ``m`` de ``s`` (quatre chiffres au moins, sans séparateur) en est-il un — et non une norme, une désignation, une date ?"""
+    avant, apres = s[max(0, m.start() - 12):m.start()], s[m.end():m.end() + 8]
+    if _NOM_AVANT.search(avant) or re.match(r"×\d|\s(?:AA|[ABMR])(?!\w)", apres):          # (« 1000 AA », « 1100 M » : un HE du menu)
+        return False
+    n = m.group(1)
+    if len(n) != 4 or n[:2] not in ("18", "19", "20"):
+        return True
+    return not _MOIS_AVANT.search(avant) and bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
+
+
+def milliers(s: str) -> str:
+    """Les nombres d'au moins quatre chiffres d'un texte du moteur, leurs milliers séparés par l'espace fine insécable
+    (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »)."""
+    s = s or ""
+    return _GRAND.sub(lambda m: _grouper(m.group(1)) if _se_groupe(s, m) else m.group(1), s)
 
 
 def icon(nom: str) -> str:
@@ -477,7 +624,7 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
     ``taux`` (déjà arrondi, ``pct``) est un TAUX D'UTILISATION ; une vérification qui n'en a pas (une disposition
     constructive, une vérification non effectuée) passe ``taux`` None et dit son état en mots (``etat_txt``, dans la
     couleur ``niv``) — jamais un rapport fourni / minimum déguisé en pourcentage. ``comparaison`` et ``piece`` sont du
-    HTML du module ; ``nom``, ``etat_txt`` et ``leger`` du texte (échappés). ``leger`` : une disposition plus légère
+    HTML du module ; ``nom`` (ses symboles « N_Ed » indexés), ``etat_txt`` et ``leger`` du texte (échappés). ``leger`` : une disposition plus légère
     qui tient (l'étoile du sélecteur), dite par une étoile dans le bouton de la pièce et au survol ; sans lui, la sortie
     est la même, à l'octet près."""
     ouvre = f' data-calcul="{esc(calcul)}" title="Voir le détail"' if calcul else ""
@@ -492,7 +639,7 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
         droite = f'<span class="et-mot {niv}">{esc(etat_txt or "—")}</span>'
         jauge = ""
     cls = "el vc" + (" gov" if gov else "") + ("" if calcul else " fixe")
-    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{esc(nom)}</b>{p}{droite}</div>'
+    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{symb_math(nom)}</b>{p}{droite}</div>'
             f'<div class="l2"><span class="cmp">{comparaison}</span>{jauge}</div></div>')
 
 
@@ -532,9 +679,38 @@ def ligne_fx(parts: Sequence[str], resultat: str, niveau: str = "", fin: str = "
     return f'<div class="fx">{nom}' + "".join(f' <span class="eg"><span class="eq">=</span> {m}</span>' for m in morceaux) + "</div>"
 
 
+_ARGUMENT = re.compile(r"(?<!\w)(max|min)\(|\(|\)|,\s+")
+
+
+def arguments(s: str) -> str:
+    """Dans un min() ou un max(), les arguments séparés par « ; » : la virgule décimale ne s'y confond plus — « max(1 017 − 24,5 ×
+    0,45 − 1 004, 515,29 − … » se lisait « 1 004,515 ». La règle des notes A3 (``acier/note_a3/developpement._sep``), que quatre
+    écrans ne suivaient pas (lot DH, étape 5 ; tests/test_ecritures_ecran.py les lie). Une virgule hors d'un min ou d'un max reste."""
+    s, pile = s or "", []
+
+    def un(m):
+        t = m.group(0)
+        if t[0] == ",":
+            return " ; " if pile and pile[-1] else t
+        if t == ")":
+            del pile[-1:]
+        else:
+            pile.append(m.group(1))
+        return t
+    return _ARGUMENT.sub(un, s)
+
+
+def terme_fx(s: str) -> str:
+    """Un morceau d'une ligne de calcul (la formule, ses valeurs, son résultat) : ses symboles avec leur indice, ses milliers
+    séparés comme ceux du résultat — « 0,04 × 1000 × 200 = 8 000 mm² » se lisait de deux façons sur la même ligne —, les
+    arguments d'un min ou d'un max séparés par « ; » (lot DH, étape 5)."""
+    return symb_math(milliers(arguments(s)))
+
+
 def lignes_fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » d'un groupe (les taux en pastille de couleur)."""
-    return "".join(ligne_fx([symb_math(p) for p in li["parts"]], symb_math(li["res"]), li.get("niveau") or "") for li in lignes)
+    return "".join(ligne_fx([symb_math(li["parts"][0])] + [terme_fx(p) for p in li["parts"][1:]], terme_fx(li["res"]), li.get("niveau") or "")
+                   for li in lignes)
 
 
 def txt_arrondi(pas_cm) -> str:
@@ -763,8 +939,26 @@ def _place(texte_: str) -> str:
     return f' style="--n:{n}"' if n > 2 else ""
 
 
+def valeur_champ(valeur, dec: int = 3, entier: bool = False, nd: int = 0) -> str:
+    """La valeur écrite DANS un champ de nombre — ceux des modules (``num``) et ceux des bibliothèques (étape 5 du lot DH : les leurs
+    avaient deux écrivains, sans milliers, l'un à deux décimales : 6,005 gardé se montrait « 6,01 ») : la valeur gardée, ``nd`` décimales
+    au moins, jusqu'à ``DECIMALES_CHAMP`` ; les milliers à l'espace fine ; le « - » du clavier ; « » sans valeur."""
+    if valeur is None or not _fini(float(valeur)):
+        return ""
+    v = _fixe(float(valeur), 0) if entier else _saisie_seule(valeur, nd, max(dec, DECIMALES_CHAMP))
+    if v and not entier and abs(float(valeur)) >= 1000:
+        ent, _, dec_ = v.partition(",")
+        v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")
+    return v
+
+
+# La marque d'un champ numérique « vide = automatique » (envoyé en texte : js/commun.js le vide au clic et lui rend son texte indicatif).
+# ``num`` est SEUL à la poser ; qui veut la reconnaître dans un champ rendu lit ce nom (tests/test_note_garde_corps.py : écrite une fois).
+VIDE_AUTO = ' data-vide="auto"'
+
+
 def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = False, desactive: bool = False, mini=None, maxi=None,
-        auto: str = "") -> str:
+        auto: str = "", nd: int = 0) -> str:
     """Un champ numérique lié à un CHEMIN de l'état (« geometrie/H ») : l'écran renvoie le texte tapé, le moteur le lit.
 
     Le champ MONTRE LA VALEUR GARDÉE (la règle de saisie, lot DH, K5.1) : jamais moins de décimales qu'elle, jusqu'à
@@ -772,24 +966,20 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
     la valeur gardée, 200,5, n'était écrite nulle part) ; au-delà de six, ``dec`` en ajoute. Une valeur CALCULÉE posée
     dans un champ est arrondie dès sa source (le module la garde arrondie : le champ la montre telle quelle).
 
+    ``nd`` : les décimales de CE champ, montrées même rondes (« q_h 0,50 kN/m », « L 4,00 m », « γ_M0 1,0 ») — celles que les textes
+    du même écran écrivent (``saisie(x, nd)``) : une grandeur, une écriture par écran (lot DH, étape 5, reliquat 61 c ;
+    tests/test_ecritures_ecran.py). Zéro par défaut : telle que tapée.
+
     ``auto`` (« vide = automatique ») : le texte indicatif du champ vide (« auto · 3,5 ») ; le champ accepte alors
     d'être VIDÉ. Il part comme un texte (l'écran refuse un nombre vide) et le module le lit par ``lire_auto`` : None
     pour un champ vidé (il prend l'automatique), le nombre sinon, un message pour tout autre texte. ``valeur`` None :
     le champ s'affiche vide, le texte indicatif en clair."""
-    if valeur is None or not _fini(float(valeur)):
-        v = ""
-    elif entier:
-        v = _fixe(float(valeur), 0)
-    else:
-        v = _saisie_seule(valeur, 0, max(dec, DECIMALES_CHAMP))
-    if v and not entier and abs(float(valeur)) >= 1000:
-        ent, _, dec_ = v.partition(",")
-        v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")
+    v = valeur_champ(valeur, dec, entier, nd)
     lim = (f' data-min="{mini}"' if mini is not None else "") + (f' data-max="{maxi}"' if maxi is not None else "")
     u = f'<span class="u">{unite}</span>' if unite else ""
     lk = icon("lock") if desactive else ""
     sorte = "texte" if auto else ("entier" if entier else "nombre")
-    vide = f' data-vide="auto" placeholder="{esc(auto)}"' if auto else ""
+    vide = f'{VIDE_AUTO} placeholder="{esc(auto)}"' if auto else ""
     return (f'<div class="field{" locked" if desactive else ""}"{_place(v or auto)}>{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="{sorte}"'
             f' inputmode="decimal" value="{esc(v)}"{lim}{vide}{" disabled" if desactive else ""}>{u}</div>')
 
@@ -870,7 +1060,7 @@ def segments(chemin: Sequence, valeur, options: Iterable[Tuple], desactive: bool
 
     def survol(o):
         return f' title="{esc(o[2])}"' if len(o) > 2 and o[2] else ""
-    bt = "".join(f'<button type="button" class="{"on" if o[0] == valeur else ""}" data-chemin="{_attr_chemin(chemin)}" data-sorte="choix" data-valeur="{esc(o[0])}"{survol(o)}{off}>{esc(o[1])}</button>'
+    bt = "".join(f'<button type="button" class="{"on" if o[0] == valeur else ""}" data-chemin="{_attr_chemin(chemin)}" data-sorte="choix" data-valeur="{esc(o[0])}"{survol(o)}{off}>{symb_math(o[1])}</button>'
                  for o in options)
     return f'<div class="seg full{" locked" if desactive else ""}">{bt}</div>'
 
@@ -987,7 +1177,7 @@ def refus_fichier(f) -> Optional[str]:
     caractère de contrôle ou invisible ; un type parmi TYPES_FICHIER ; un texte de 5 Mo au plus (UTF-8). Un fichier
     BINAIRE (TYPES_BINAIRES : la note PDF) porte « base64 » à la place de « texte » : du base 64 valide, 15 Mo au plus."""
     if not isinstance(f, dict):
-        return "le module n'a pas rendu de fichier"
+        return "aucun fichier n'a été préparé"
     nom, typ, texte_ = f.get("nom"), f.get("type"), f.get("texte")
     if not isinstance(nom, str) or not nom.strip(" ."):
         return "le nom du fichier est vide"

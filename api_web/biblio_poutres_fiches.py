@@ -200,9 +200,14 @@ def _ligne_exemple(q: Dict, variables: Dict[str, float], cle: str) -> Dict:
                    False, cle)
 
 
+def _donnee(k: str, v: float) -> str:
+    """Une donnée de l'exemple, une écriture partout : une charge entière (« P = 20 kN »), une longueur à deux décimales."""
+    return C.fr(v, 0) if k in ("P", "q") else r(v)
+
+
 def _donnees_txt(donnees: Dict[str, float], rig: Dict) -> str:
     unites = {"P": "kN", "q": "kN/m", "L": "m", "a": "m", "L_1": "m", "L_2": "m"}
-    d = " · ".join(f"{m(k)} = {r(v) if k != 'P' and k != 'q' else C.fr(v, 0)} {unites[k]}" for k, v in donnees.items())
+    d = " · ".join(f"{m(k)} = {_donnee(k, v)} {unites[k]}" for k, v in donnees.items())
     return (f'{d} · {C.esc(rig["profil"])}, flexion autour de y : E = {C.fr(rig["E"], 0)} MPa, I<sub>y</sub> = {r(rig["I"], 1)} cm⁴ '
             f'→ E·I = {r(rig["EI"], 1)} kN·m²')
 
@@ -308,12 +313,12 @@ def fiche_simple(fid: str, var: str) -> Tuple[str, Dict]:
     # l'exemple : la formule, puis les valeurs, puis le résultat du moteur
     titre_ex = "Exemple numérique" + (f" · {vs[var][0].lower()}" if var else "")
     lignes = [_ligne_exemple(q, ex["variables"], f"ex_{i}") for i, q in enumerate(ex["lignes"])]
-    corps += FO.section(titre_ex, f'<p class="fo-exd">{_donnees_txt(ex["donnees"], rig)}</p>{A.feuille([("Formule, valeurs, résultat", "évalués par le moteur ; contrôlés contre la résolution générale", lignes)])}'
+    corps += FO.section(titre_ex, f'<p class="fo-exd">{_donnees_txt(ex["donnees"], rig)}</p>{A.feuille([("Formule, valeurs, résultat", "contrôlés contre la résolution générale", lignes)])}'
                         f'{_diagrammes(ex["sol"], rig["EI"])}', "fo-ex")
     cle = next((q for q in ex["lignes"] if q["genre"] == "M" and q.get("ext") == "M_max"), None) or next(q for q in ex["lignes"] if q["genre"] in ("Me", "M"))
     unites = {"P": "kN", "q": "kN/m", "L": "m", "a": "m"}
     bande = {"valeur": r(cle["valeur"]), "unite": "kN·m", "sym": cle["sym"], "nom": f"{cle['nom']} — {cle['f']}",
-             "phrase": "exemple de la fiche : " + " · ".join(f"{k} = {r(v)} {unites[k]}" for k, v in ex["donnees"].items())}
+             "phrase": "exemple de la fiche : " + " · ".join(f"{k} = {_donnee(k, v)} {unites[k]}" for k, v in ex["donnees"].items())}
     hyp = [fi["appuis"] + " · " + (vs[var][0] if var else g["titre"]), "Poutre droite de rigidité E·I constante, élastique linéaire, petites déformations (Euler-Bernoulli).",
            "Conventions : x depuis A ; charge vers le bas positive ; M > 0 fibre inférieure tendue ; w > 0 vers le bas."]
     return _cadre(fid, var, corps, hyp), bande
@@ -349,8 +354,8 @@ def fiche_continue(fid: str) -> Tuple[str, Dict]:
               + [FO.formule(f"M_{noms[i]}", f"{_frac(x)}·q·L²", "kN·m", f"moment sur l'appui {noms[i]} · coefficient {r(float(x), 4)}")
                  for i, x in enumerate(c["M"]) if 0 < i < k])
     formules = FO.section(f"Réactions et moments sur appuis · {k + 1} appuis / {k} travées égales",
-                          FO.formules(appuis) + '<p class="rdm-aide">Fractions exactes du système des trois moments résolu en nombres rationnels par le '
-                          'moteur ; la résolution générale (flottants) les recoupe à chaque fiche.</p>', "fo-gen")
+                          FO.formules(appuis) + '<p class="rdm-aide">Fractions exactes du système des trois moments résolu en nombres rationnels ; '
+                          'la résolution générale les recoupe à chaque fiche.</p>', "fo-gen")
     formules += FO.section("Dans chaque travée · x depuis son appui de gauche",
                            FO.formules([FO.formule("V_g", FP.TRAVEE_CONTINUE["V_g"], "kN")] + [FO.formule(f"{g_}(x)", FP.TRAVEE_CONTINUE[g_], u) for g_, u in
                                                                                              (("V", "kN"), ("M", "kN·m"), ("θ", "rad"), ("w", "m"))]), "fo-gen")
@@ -454,7 +459,7 @@ def fiche_generale() -> Tuple[str, Dict]:
     for i, q_ in enumerate(ex["lignes"]):
         lignes.append(A.ligne(q_["sym"], q_["nom"], q_["f"], FO.remplacer(q_["f"], ex["variables"]), r(q_["valeur"]), UNITE[q_["genre"]], "", False, f"g{i}"))
     corps += FO.section("Exemple numérique · deux travées inégales", f'<p class="fo-exd">{_donnees_txt(d, rig)}</p>'
-                        f'{A.feuille([("Trois moments, puis réactions", "évalués par le moteur ; contrôlés contre la résolution générale", lignes)])}'
+                        f'{A.feuille([("Trois moments, puis réactions", "contrôlés contre la résolution générale", lignes)])}'
                         f'{_diagrammes(ex["sol"], rig["EI"])}', "fo-ex")
     MB = ex["lignes"][0]
     bande = {"valeur": r(MB["valeur"]), "unite": "kN·m", "sym": "M_B", "nom": "moment sur l'appui B (deux travées inégales)",
@@ -493,7 +498,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         # une formule de la fiche ne redonne pas la résolution générale : aucune valeur n'est montrée
         tableau = (f'<div class="rdm rdm-fo">{_choix(fid, var)}<article class="fo-fiche" data-fiche="{fid}">'
                    f'{A.refus("Fiche refusée", C.esc(str(ex)) + ".")}</article></div>')
-        return {"titre": f"{titre} · {fi['titre']}", "barre": "", "tableau": tableau, "bande": A.bande("—", "", "", "fiche refusée", "contrôle du moteur en défaut"),
+        return {"titre": f"{titre} · {fi['titre']}", "barre": "", "tableau": tableau, "bande": A.bande("—", "", "", "fiche refusée", "contrôle du calcul en défaut"),
                 "pourquoi": A.volet(titre, fi["titre"], BP.VOLET, BP.SOURCES), "sources": A.sources(*BP.SOURCES),
                 "params": {"fiche": fid, "var": var or None}, "message": msg}
     boutons = (f'<button type="button" class="btn"{A.sel(sel_calcul(fid, var))}>{C.icon("calculator")}<span>Ouvrir dans le calculateur</span></button>')

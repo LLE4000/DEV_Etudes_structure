@@ -340,6 +340,13 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
         "d'un même pied, le liseré des diagrammes, « P4 » et la cote 0,75, la valeur pointée et le plot, les en-têtes « k = … » du tableau "
         "de tous les cas",
         not any(ch.values()), {k_: v_[:3] for k_, v_ in ch.items() if v_})
+    # (réunion de l'étape 5 — la suite a TROUVÉ, déjà sur la branche E2 : depuis que les étiquettes du plan cherchent leur place ensemble,
+    #  plus aucun mot n'en recouvre un autre quand une carte de la note écrit sa valeur pointée et les distances plaque–bord sur le plan —
+    #  la mutation « carte_note » ne faisait plus rougir N1. Le contrôle direct de ce qu'elle garde : la valeur pointée est dans la MARGE)
+    marges = {mot: [i + 1 for i, p in enumerate(n.pages) if f"○ {mot}" in p] for mot in ("σ max", "m bas max", "m haut min")}
+    chk("revue N1 bis · une carte de la note n'écrit pas sa valeur pointée sur le plan : elle est dans la marge, annoncée par « ○ » — "
+        "« ○ σ max » sur la carte de contrainte, « ○ m bas max » et « ○ m haut min » sur la page des moments",
+        all(len(p_) == 1 for p_ in marges.values()) and marges["m bas max"] == marges["m haut min"] != marges["σ max"], marges)
     chk("revue N2 · le titre « BX1 — M(s) et V(s) » part avec son diagramme (dalle type, 10,70) ; la page Données tient en une colonne large "
         "(son texte va au bord droit) ; le carré de diffusion d'un châssis tourné : 1,20 × 1,20 m (ses côtés, pas sa boîte)",
         not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9
@@ -409,7 +416,10 @@ def lot6_bandes(type_, n7):
         "bandes BY ; ses lignes Hauteur, Inférieure X, Supérieure X, Effort tranchant (724 mm² ≤ A_s = 829 mm² ; V à d = 84,1 kN, au dixième) ; "
         "son diagramme de couverture (« R1 4 Ø12 : 107,0 ») ; les lignes Flexion, Hauteur et Effort tranchant de la carte l'ouvrent",
         'id="ck-bd-y"' in vol and "Bandes BX1 = BX2 · section de calcul" in bx and lignes_bx == ["Hauteur", "Inférieure X", "Supérieure X", "Effort tranchant"]
-        and "724 mm²" in bx and "829 mm²" in bx and "V à d = 84,1 kN · sans étriers" in bx and 'class="sf-couv"><svg' in bx
+        # (réunion de l'étape 5 — la suite SUIT, E2b : la légende du diagramme est du texte de la page, puis le diagramme composé pour
+        #  chaque feuille ; avant, un seul dessin, sa légende dedans : « class="sf-couv"><svg »)
+        and "724 mm²" in bx and "829 mm²" in bx and "V à d = 84,1 kN · sans étriers" in bx
+        and 'class="sf-couv"><div class="sf-leg">' in bx and "<svg" in bx.split('class="sf-couv">', 1)[1].split("</div>", 1)[1]
         and "R1 4 Ø12 : 107,0" in bx and "R2 4 Ø12 : 107,0" in bx
         and res.count('data-calcul="bd-x"') == 3 and res.count('data-calcul="bd-y"') == 3, (lignes_bx, res.count('data-calcul="bd-x"'), bx[:300]))
     # la couverture : le treillis, puis le treillis + le renfort, atteint à un ancrage de chaque extrémité (au bord : tout de suite)
@@ -493,9 +503,10 @@ MUTATIONS = [
     # (revue du 15/11/2026 ; deux de ses mutations ont suivi dans tests/test_dessins_saf.py à l'étape 5 du lot DH, avec ce
     #  qu'elles gardaient : le liseré peint en noir — le peintre de la note l'imprime désormais dans sa couleur, quel que soit
     #  son aplat — et « P4 » collé à la plaque — les étiquettes du plan cherchent leur place ensemble)
-    ("dessin_armatures.py", '''        if r["sens"] == "x":
-            cx, cy = min(xs) + 0.22 * (max(xs) - min(xs)), sum(ys) / 4''', '''        if True:
-            cx, cy = sum(xs) / 4, sum(ys) / 4''', "les repères x et y d'un même pied l'un sur l'autre"),
+    # (réunion de l'étape 5 — la suite a TROUVÉ : la cible ne se lisait plus dans la source depuis que les repères cherchent leur place
+    #  ensemble (le placeur) ; la même faute, dans le code d'aujourd'hui : chaque repère posé au centre de son renfort, sans chercher)
+    ("dessin_armatures.py", '''            x, y = (q.x, q.y) if q else places[0][:2]''',
+     '''            x, y = v.X((x0 + x1) / 2), v.Y((y0 + y1) / 2) + t * 0.25''', "les repères x et y d'un même pied l'un sur l'autre"),
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),

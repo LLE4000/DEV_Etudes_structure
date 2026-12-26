@@ -40,7 +40,7 @@ def n(x: float, dec: int = 4) -> str:
     typographique, entre parenthèses s'il est négatif — « 10 × (−4) » se relit sans ambiguïté."""
     if abs(x) < 0.5 * 10 ** -dec:
         return "0"
-    s = C.nb(abs(x), dec)
+    s = C.saisie(abs(x), 0, dec)
     return f"({MOINS}{s})" if x < 0 else s
 
 
@@ -72,9 +72,9 @@ def feuille(groupes: Sequence) -> str:
             continue
         corps += f'<tr class="g"><th colspan="5"><b>{C.esc(titre)}</b>{(" <span>" + m(sous) + "</span>") if sous else ""}</th></tr>'
         for li in lignes:
-            calc = f'<span class="fo">{m(li["formule"])}</span>' if li["formule"] else ""
+            calc = f'<span class="fo">{C.terme_fx(li["formule"])}</span>' if li["formule"] else ""
             if li["valeurs"]:
-                calc += f'<span class="va">= {m(li["valeurs"])}</span>'
+                calc += f'<span class="va">= {C.terme_fx(li["valeurs"])}</span>'
             u = f'{NBSP}<span class="u">{m(li["unite"])}</span>' if li["unite"] else ""
             corps += (f'<tr data-terme="{C.esc(li["cle"])}"{" class=" + chr(34) + "on" + chr(34) if li["on"] else ""}>'
                       f'<th class="nm"><span class="s">{m(li["sym"])}</span></th><td class="nom">{m(li["nom"])}</td>'
@@ -100,9 +100,10 @@ def bouton(texte: str, d: Dict, icone: str = "", cls: str = "btn sm", titre: str
     return f'<button type="button" class="{cls}"{sel(d)}{t}>{C.icon(icone) if icone else ""}{("<span>" + texte + "</span>") if texte else ""}</button>'
 
 
-def champ(cle: str, valeur, unite: str = "", libelle: str = "", large: bool = False, dec: int = 4) -> str:
-    """Un champ numérique DANS le cadre (js/biblio.js : tout [data-param] du cadre règle son paramètre)."""
-    v = "" if valeur is None else C.nb(float(valeur), dec)
+def champ(cle: str, valeur, unite: str = "", libelle: str = "", large: bool = False, dec: int = 4, nd: int = 0) -> str:
+    """Un champ numérique DANS le cadre (js/biblio.js : tout [data-param] du cadre règle son paramètre) ; ``nd`` : ses décimales au
+    moins, celles que le texte de la même vue écrit."""
+    v = C.valeur_champ(valeur, dec, nd=nd)
     u = f'<span class="u">{unite}</span>' if unite else ""
     lab = f'<span class="rdm-cl">{libelle}</span>' if libelle else ""
     return (f'<label class="rdm-c{" l" if large else ""}">{lab}<span class="field"><input data-param="{C.esc(cle)}" inputmode="decimal" '

@@ -25,6 +25,7 @@ import json
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as ECR
 from acier.barre import combinaisons as CO
 from acier.barre import ec3_flambement as EF
 from acier.barre import entree as EN
@@ -400,7 +401,7 @@ def normaliser(etat: Dict) -> Dict:
     lire = (lambda e: e) if neuve else _de_v2 if version == VERSION else _migrer
     impression = etat.get(IMPRESSION, _impression_deduite(etat))
     if impression not in IMPRESSIONS:
-        raise ValueError(f"impression de la note : {', '.join(IMPRESSIONS)} — reçu {str(impression)[:20]!r}")
+        raise ValueError(f"impression de la note : {', '.join(IMPRESSIONS)} — reçu {ECR.repete(str(impression)[:20])}")
     out = etat_de([], impression=impression)
     for i, e in enumerate(els):
         try:
@@ -410,7 +411,27 @@ def normaliser(etat: Dict) -> Dict:
     a = etat.get("actif", 0)
     a = a if isinstance(a, int) and not isinstance(a, bool) else 0
     out["actif"] = min(max(0, a), len(out["elements"]) - 1)
+    # (lot DH, étape 5, reliquat 62) une note d'avant la règle du millimètre : ses longueurs hors du millimètre, nommées, jamais arrondies
+    toutes = [x for el in out["elements"] for _nom, x in _longueurs(el)]
+    C.retenir_hors_mm(toutes)
+    ECR.retenir_hors_mm(toutes)
     return out
+
+
+def _longueurs(el: Dict) -> List[Tuple[str, float]]:
+    """[(nom, longueur en m)] de chaque longueur et abscisse SAISIE d'une barre — celles que l'écran lit au millimètre (``_lire_m``,
+    ``_au_mm``) ; un champ vide n'y est pas."""
+    n = len(el.get("travees") or [])
+    out = [(f"portée {i + 1}" if n > 1 else "portée", x) for i, x in enumerate(el.get("travees") or [])]
+    out += [("débord", x) for x in el.get("debords") or []] + [("abscisse du point vérifié", x) for x in el.get("points") or []]
+    for cas in el.get("cas") or []:
+        for ch in cas.get("charges") or []:
+            out += [("abscisse d'une charge", ch.get(k)) for k in ("a", "b")]
+        out += [("fin d'un tronçon", t.get("x2")) for t in cas.get("N_troncons") or [] if isinstance(t, dict)]
+    out += [("abscisse d'un maintien", m.get("x")) for m in el.get("maintiens") or []]
+    out += [(f"longueur de flambement L_{a}", (el.get("flambement") or {}).get(a, {}).get("L")) for a in ("y", "z")]
+    out.append(("longueur L_c", el.get("Lc")))
+    return [(nom, x) for nom, x in out if isinstance(x, (int, float)) and not isinstance(x, bool)]
 
 
 def _el(etat: Dict) -> Dict:
@@ -1175,13 +1196,13 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     """Le clic dans le sélecteur : le profilé devient celui de la barre — (lot C, C6) un PRS de la bibliothèque (le carnet)
     y apporte une copie de ses plats et sa nuance ; un profilé du catalogue efface le PRS."""
     if role != ROLE:
-        raise KeyError(f"sélecteur inconnu : {role!r}")
+        raise KeyError(f"sélecteur inconnu : {ECR.repete(role)}")
     el = copy.deepcopy(_el(etat))
     entree = next((e for e in PP.lire_carnet(etat.get("carnet")) if e["nom"] == nom), None)
     if entree is not None:
         PP.prendre(el, entree)
     elif CAT.par_nom().get(nom, {}).get("famille") not in FAMILLES:
-        raise ValueError(f"profilé inconnu : {nom!r}")
+        raise ValueError(f"profilé inconnu : {ECR.repete(nom)}")
     else:
         el.update(profil=nom, prs=None)
         el["parametres"].pop(PP.SOUDEE, None)
@@ -1350,7 +1371,7 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else vue(_sans_echec(e), aff) for i, e in enumerate(etat["elements"])]
     nom = C.esc(el.get("nom") or "Barre")
     corps = (f'<div class="pbody">{E.tete_resultats(nom, R.dims(el))}'
-             f'<div class="et-blocs">{R.blocs(el, r)}</div>{R.pied(r)}</div>')
+             f'{C.longueurs_a_ressaisir(_longueurs(el))}<div class="et-blocs">{R.blocs(el, r)}</div>{R.pied(r)}</div>')
     resume = resume_note(etat, resultats)
     statut = C.statut(resume["niveau"]) if len(resultats) > 1 else ""
     return {"resultat": corps, "volets": R.volets(el, r, nom), "vues": _vues(el, r, f"pf{etat['actif']}"), "phrase": "", "statut_html": statut,
@@ -1430,7 +1451,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     par le moteur avec les méthodes de la barre : son taux le plus fort ; le retenu (✓) et le plus léger qui tient (★)
     marqués. Un profilé qu'une méthode ne couvre pas le dit, sans couleur de conformité."""
     if role != ROLE:
-        raise KeyError(f"sélecteur inconnu : {role!r}")
+        raise KeyError(f"sélecteur inconnu : {ECR.repete(role)}")
     el = _el(etat)
     if el.get("prs") is not None:          # (lot C, C6) un PRS : la bibliothèque des PRS, jamais le catalogue calculé avec ses plats
         return _selecteur_prs(etat, el)

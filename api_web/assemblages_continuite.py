@@ -18,12 +18,15 @@ from acier.assemblages.poutre_poutre.eclisses import (benchmark as BEC, entrees 
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
 from acier.bibliotheques import DB, PERSO, find
-from acier.formats import F, nb
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import assemblages_poutre as AP
 from . import commun as C
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 CLE = "eclisses"
 NON_REVERIFIES = ("résistance et stabilité des poutres elles-mêmes (flexion, déversement, cisaillement de la section brute)",
@@ -48,10 +51,9 @@ RETOUCHABLES = frozenset([k + "_" + X for X in "si" for k in ("tpe", "bpe", "tpi
                          + ["tp_w", "hp_w", "nr_w", "nc_w", "p1_w", "p2_w", "e2b_w", "e2_w"])
 # … et leur grille : une épaisseur suit la série des tôles courantes de la recherche (une cote avance de 5 mm)
 GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i", "tp_w")}
-# les mots français des formules de ce joint, ajoutés à ceux que la règle des indices laisse tels quels
-# (``assemblages.indices``) : elle les écrivait comme des symboles, « section n » indice « ette » (24/12/2026)
-MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
-A._STOP.update(MOTS)
+# (réunion de l'étape 5) les mots français des formules de ce joint — « section nette », « assemblage long », « les deux rives » —
+# s'écrivaient comme des symboles (« n » indice « ette », 24/12/2026) et ce module les ajoutait un à un à la liste de la carte : la
+# règle commune des symboles est un JEU FERMÉ (``commun.indices``), un mot n'y est plus jamais un symbole — plus de liste ici
 
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
@@ -273,12 +275,12 @@ def _lignes_resultat(R, u):
     out = ""
     if len(R.cas) > 1:
         for i, c in enumerate(R.cas):
-            quoi = (f"N {C.nb(c.N)} · V {C.nb(c.V)} · M {C.nb(c.M)} — {C.esc(A._minuscule(YEC.COURT.get(c.cle, c.cle)))}")
+            quoi = (f"N {C.saisie(c.N)} · V {C.saisie(c.V)} · M {C.saisie(c.M)} — {A.math_html(A._minuscule(YEC.COURT.get(c.cle, c.cle)))}")
             out += C.ligne_verif(c.nom, quoi, A.taux(A.eta_vu(c.eta, c.eta <= 1 + 1e-9)), _niveau(c.eta), gov=i == R.cas_gouv)
     cl = R.classe
     if not cl.get("defini", True):
         # (reliquat 14) le cas que le moteur nomme (« Mj,Rd non défini : … »), sans classement ni pourcentage
-        out += C.ligne_verif("Résistance du joint", C.esc(cl.non_defini), None, "c", calcul="geometrie", etat_txt="non classé")
+        out += C.ligne_verif("Résistance du joint", A.math_html(cl.non_defini), None, "c", calcul="geometrie", etat_txt="non classé")
         return out
     out += C.ligne_verif("Résistance du joint", f"M<sub>j,Rd</sub> = {C.fr(cl.Mj, 1)} kN·m · {C.pc(A.taux(cl.rapport))}{C.NBSP}% de "
                          f"M<sub>pl,Rd</sub>", None, "c", calcul="geometrie", etat_txt="pleine" if cl.pleine else "partielle")
@@ -306,11 +308,22 @@ def _blocs(R, grp):
     return _table_efforts(R, R.cas_de.get("bv_w", R.cas_gouv))
 
 
+def _cas_ecrit(R, c) -> str:
+    """Le contexte d'une vérification (``c.vals`` : le nom de sa combinaison s'il y en a plusieurs, puis la pièce que le moteur nomme —
+    « deux rives sous Nw ») à l'écriture de l'écran : la pièce prend ses indices, « N_w » comme dans les formules de la même fenêtre (réunion
+    de l'étape 5 — la garde des écritures a TROUVÉ les deux) ; le nom de la combinaison, TAPÉ, reste ce qui a été tapé."""
+    if len(R.cas) <= 1:
+        return C.indices(c.vals)
+    rang = R.cas_de.get(c.key)
+    nom = R.cas[rang].nom if rang is not None else ""
+    return nom + C.indices(c.vals[len(nom):]) if nom and c.vals.startswith(nom) else c.vals
+
+
 def _formules(R, c):
     """Les substitutions d'une vérification ; la combinaison (et la semelle) qui la gouverne en première ligne."""
     aide, lignes = A.lignes_sub(R, c, FEC)
     if c.vals:
-        lignes = [{"parts": ["cas le plus chargé"], "res": c.vals, "niveau": ""}] + lignes
+        lignes = [{"parts": ["cas le plus chargé"], "res": _cas_ecrit(R, c), "niveau": ""}] + lignes
     return aide, lignes
 
 
@@ -399,14 +412,14 @@ def _aucune_solution(cfg, X, court: bool = False) -> str:
         a = next((x for x in R.alerts if x.block), None)
         titre, det = NEC.ligne_alerte(a, R) if a is not None else ("géométrie non valide", "")
         return (f"<b>Aucune solution : la géométrie n'est pas valide.</b> Quelle que soit la disposition des boulons — "
-                f"{C.esc(titre)}" + (f" ({C.esc(det)})" if det else "") + ". À corriger d'abord.")
+                f"{A.math_html(titre)}" + (f" ({A.math_html(det)})" if det else "") + ". À corriger d'abord.")
     if b is None or b.gov is None:
         return ("<b>Aucune solution avec ce profilé.</b> Aucun boulon (M12 à M36) ne loge dans la semelle avec ces "
                 "couvre-joints : la rondelle porterait sur le congé, ou la pince de rive manque. Changer la disposition des "
                 "couvre-joints, ou prendre un profilé à semelle plus large.")
     g = b.gov
     dit = ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else f"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : ")
-           + f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
+           + f"<b>{C.esc(g.grp)} · {A.math_html(A._minuscule(A._court(cfg, g)))}</b> reste à "
              f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({A._comparaison(cfg, g)}). ")
     if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith(("els_se", "els_am")):
         return dit + ("C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "

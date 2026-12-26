@@ -296,22 +296,29 @@ Chaque contrôle a été vu rougir quand on retire sa correction (mutations jou�
 ## Les repères internes à l'écran : `tests/test_reperes_ecrans.py` (22/12/2026)
 
 La garde des notes (`tests/test_sans_taux_valeurs.py`) ne lit que les notes PDF. Celle-ci lit ce que l'œil lit à
-l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque cas de
-référence du bois, du sol, de l'âge du béton, du flambement, du Prix des grues, du catalogue et du choix de profilé, et
-chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 textes, une vingtaine de secondes) :
+l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque PAS de chaque
+cas de référence des VINGT modules (sept seulement avant l'étape 5, et l'état final seul), et chaque rubrique de chaque
+bibliothèque telle qu'elle s'ouvre (cinq minutes ; `… test_reperes_ecrans.py bois sol` : une passe restreinte) :
 
     /usr/bin/python3.12 tests/test_reperes_ecrans.py
 
 - les motifs sont ceux du juge commun des notes (`tests/outils_notes/juge_sans_taux._REPERES`, importés, jamais
   copiés) : une décision, un chemin `x/y.py`, un module nommé, « l'outil », « l'application », « Streamlit » ;
-- ce qui n'est PAS un repère se nomme PAR NATURE (`EXCLUSIONS` : le module OEDOMÉTRIQUE, une couche « sans module »,
-  le texte d'un lien « Ouvrir le module … ») ; une exclusion qui ne sert plus rougit ;
+- ceux que les notes seules lisaient y entrent aussi (`REPERES_NOTES`, étape 5) : « module » au sens de l'outil, une cellule
+  de classeur dans la prose ; et deux de plus (« l'écran » pris pour l'ancien outil, le nom d'une classe d'erreur de Python
+  devant une phrase) ;
+- ce qui n'est PAS un repère se nomme PAR NATURE et par module (`EXCLUSIONS` : le module de déformation d'une couche de sol, une
+  couche « sans module », le module de torsion, le texte d'un lien « Ouvrir le module … », la colonne « calcul · classeur
+  G136:G139 » de la grue, les codes d'écart et le nom des quatre classeurs) ; une exclusion qui ne sert plus rougit ;
 - deux motifs PROPRES à l'écran s'ajoutent, nommés (`MOTIFS_ECRAN`) : un chemin du dépôt de toute extension, un chemin
   d'un module du dépôt sans extension — le juge ne voit qu'un `x/y.py`, et le regard sur les captures a trouvé
   « acier/donnees/profiles.json », « acier/resistances.Fv_Rd »… (jamais dans une adresse « https://… ») ;
-- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10), et un
-  repère CONNU qui n'est pas à la part aussi (`A_TRANCHER` : la provenance du catalogue livré, sa méta) ; une entrée
-  qui ne sert plus rougit ;
+- trois motifs de la reprise du 24/12/2026 : « le moteur » (le mot du développeur pour le code qui calcule), le NOM d'un fichier du
+  dépôt sans son dossier — lu sur le texte dont chaque indice est re-marqué : la règle des symboles faisait de « beton_classes.json »
+  un « beton » suivi d'un indice, qu'aucun motif ne voyait —, et le texte anglais de Python : la garde pose huit mauvais fichiers dans
+  chacun des six champs qui lisent un fichier ;
+- plus rien « hors périmètre » ni « à trancher » (étape 5) : la provenance du catalogue livré se dit sans le chemin de ses
+  fichiers (`acier/profiles/consultation._sans_chemin`) ;
 - trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
   un chemin du dépôt rendu à la source des cotes d'un boulon) ;
 - les deux motifs propres lisent aussi la note de la Section quelconque (`tests/test_api_web_biblio_sections_note.py`,
@@ -493,3 +500,60 @@ La règle, la méthode et les décisions : `docs/site/DESSINS_ECRAN.md` ; la mes
 
     /usr/bin/python3.12 tests/test_dessins_ecran.py             # trois à quatre minutes ; « … bois sol » : ces modules ; « … mutations » : elles seules
     /usr/bin/python3.12 tests/etats_dessins_ecran.py --liste    # les états que le harnais ouvre
+
+## Une grandeur, une écriture par écran : `tests/test_ecritures_ecran.py` (étape 5, 23/12/2026)
+
+La garde des nombres (`tests/test_point_decimal.py`) lit un nombre à la fois ; celle-ci lit un ÉCRAN : tout ce que l'œil y
+lit — données, résultats, vues, dessins, tableaux, fenêtres de calcul, champs compris — à chaque pas des cas de référence des
+vingt modules, dans chaque rubrique des bibliothèques et dans vingt et un de leurs états (`ETATS_BIB` : des saisies au-delà de mille, à virgule ou
+négatives, chaque élément au feu — la page d'arrivée seule cachait « N_Ed,fi / N_Rd » sans indices et « 1250 / 60,29 » ; 24/12/2026). Cinq
+règles (`tests/outils_gardes/regle_grandeur.py`) :
+
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py            # une dizaine de minutes
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules (« bibliotheques »)
+
+1. la même GRANDEUR — même symbole, même unité, même valeur — ne s'écrit que d'UNE façon : « V_Ed 125 » dans le champ et
+   « 125,0 » dans la bande, « L = 7,2 m » et « 7,20 m », « kNm » et « kN·m », « MPa » et « N/mm² » rougissent. La lecture
+   marque l'indice d'un symbole qu'il soit écrit par `<sub>` ou par un tspan abaissé, lit un champ comme « symbole = valeur
+   unité », une cellule qui suit celle de son symbole aussi, et laisse les expressions (« γ_c = 1 · 30 / 1,5 ») ;
+2. un SYMBOLE porte son indice : ni « VEd », ni le tiret bas de la notation interne (« h − y_G ») ;
+3. un RÉSULTAT n'a pas les décimales d'une saisie : trois au moins et cinq chiffres significatifs au moins, hors d'une
+   saisie de l'état, du terme d'une formule et d'un résultat repris dans la formule suivante ;
+4. un nombre d'au moins quatre chiffres a l'espace de ses milliers partout, dessins compris : « 0,04 × 1000 × 200 = 8 000 mm² »
+   rougit. La règle est celle de l'écran (`commun.milliers`, appelée par `commun.terme_fx` dans toute ligne de calcul et par
+   `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »). La garde lit
+   aussi les formules sans elle (`regle_grandeur.colles`) : une garde qui n'appelle que la règle qu'elle garde ne voit pas ses
+   erreurs — « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date (trouvé à la reprise du 24/12/2026) ;
+5. dans un min() ou un max(), les arguments se séparent par « ; » : la virgule est décimale. « max(1 017 − 24,5 × 0,45 − 1 004,
+   515,29 − … ) » se lisait « 1 004,515 » (24/12/2026 : fondations de grue, garde-corps, assemblages, soudures ; les autres écrans et
+   les notes A3 avaient déjà le « ; »). `commun.arguments`, appelée par `commun.terme_fx`, est liée à la règle de la note.
+
+Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
+temps est dans `EN_ATTENTE`, que la fusion VIDE. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
+(« déduit de qc et fs », sous un tableau du sol, leur échappait). Huit témoins de mutation dans la suite même, un écran léger chacun (la bande
+des assemblages à une décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers, la
+cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max(), le champ d'une bibliothèque sans
+ses milliers, ses avertissements du feu sans leurs indices). La mesure avant et après :
+`docs/site/mesures/2026-12-23_ecritures_ecran.md`.
+
+## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
+
+Un état enregistré avant une règle s'ouvre, calcule comme avant et se lit juste. Construits par le moteur, ouverts avant et
+après : le même calcul au bit.
+- plancher : les textes des anciens gabarits (`plancher/charges/migration.py`), remplacés mot pour mot, jamais un texte retouché ;
+- choix de profilé et plancher : une longueur gardée hors du millimètre (6,0049 m) nommée à l'ouverture, écrite « 6,0049 »
+  partout — jamais « 6,00 ».
+
+## Le signe « − » à l'écran, et une cote seule (étape 5, 23/12/2026)
+
+- `tests/outils_gardes/regle_signe.py` : un nombre négatif ne s'écrit pas au trait d'union (« -200 mm »). La règle est UNE,
+  lue par la garde de l'écran (`tests/test_point_decimal.py`) et par le juge des notes ; les valeurs des CHAMPS et des attributs,
+  lues par des machines, gardent « - ». Elle avait 66 lieux à l'écran (assemblages, catalogue, sol, une bibliothèque).
+- La même garde PROVOQUE des refus : la Section quelconque (tube trop épais, rayons, secteur, perçage), les bornes du flambement,
+  du catalogue, du sol, les positions de la dalle — ce qu'un utilisateur fait paraître en tapant. Elle y lit aussi la FAÇON DE
+  PYTHON (`FACON_PYTHON`) : l'exposant (« 1,23457e+06 », que la virgule posée après coup cachait à la règle du point ; vu au bois)
+  et la valeur reçue telle que Python l'écrit (« 'abc' », « list »). Sans registre ; trois témoins rouges, quatre verts. Depuis le
+  24/12/2026, elle tape aussi dans chaque champ de nombre des bibliothèques (« « As_req » ramené dans 0 à 1000000 »).
+- `tests/test_saisies_relues.py` : une cote SEULE dans son bloc n'a pas de mot qui la nomme ; elle ne se juge plus sur son rang, qui
+  bouge avec le dessin, mais sur le COMPTE des écritures exactes (`nommer_les_seuls`) — « 10,00 » lu au rang de L_y = 10,005 est la
+  cote de L_x tant que chaque cote de L_y est écrite « 10,005 ». Une seule manque, et la faute revient.

@@ -164,7 +164,7 @@ def rapides():
         and fr(gov["sigma_max"] / V.KG_CM2, 2) == "1,12" and r["resume"]["niveau"] == "r"
         and r["resume"]["taux"] == C.pct(gov["sigma_max"] / (0.5 * V.KG_CM2))
         and 'chip xl' not in r["resultat"] and 'class="verdict' not in r["resultat"] and '<section class="et-bloc nok" data-theme="0">' in r["resultat"]
-        and "Sol Non conforme" in res and "Méthode du bureau · moteur Dalles" not in res and "pfoot" not in r["resultat"]
+        and "Sol Non conforme" in res and "Méthode du bureau ·" not in res and "pfoot" not in r["resultat"]
         and re.findall(r'<span class="n">([^<]+)</span><span class="e">', r["resultat"]) == ["Sol", "Équilibre", "Contrôles", "Armatures"]
         and re.findall(r'<li class="[a-z]*"><span class="n">\d</span><span class="t">([^<]+)</span>', r["resultat"])
         == ["Données", "Vérification", "SAF", "Efforts SCIA", "Note"], (res[:300], r["resume"]))
@@ -785,7 +785,9 @@ MUTATIONS = [
      "la carte d'un seul cas au lieu de l'enveloppe"),
     ("saf_resultat.py", '''        ks = [r for r in par_k if r["k"] in scia] or list(par_k)''', '''        ks = list(par_k)''',
      "l'enveloppe qui prend aussi les k non cochés « SCIA »"),
-    ("dessin_saf.py", '''        out.append(_iso(v, champ, ident))''', '''        pass''', "la ligne noire σ = limite oubliée sur le plan"),
+    # (réunion de l'étape 5 — la suite a TROUVÉ : la cible de cette mutation ne se lisait plus dans la source depuis que la ligne noire
+    #  rend aussi ses étiquettes (« et ») — « texte absent ou répété », une garde qui dormait)
+    ("dessin_saf.py", '''        out.append(_iso(v, champ, ident, et))''', '''        pass''', "la ligne noire σ = limite oubliée sur le plan"),
     ("saf.py", '''                p_["a"], p_["b"], p_["h"] = PR.PLOTS_DEFAUT[valeur]''', '''                pass''',
      "les plots préfabriqués gardent les dimensions des plots coulés (2,00 m au lieu de 2,50 m)"),
     ("dessin_saf.py", '''        maxi = max(maxi, float(champ["limite"]))''', '''        pass''', "l'échelle qui ne monte pas jusqu'à la limite"),
@@ -822,7 +824,8 @@ MUTATIONS = [
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
     ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',
      '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
-    ("saf.py", '''legende=el["vue"]["carte"] != "aucune")''', '''legende=False)''', "la place de la légende perdue quand le calcul est impossible"),
+    # (réunion de l'étape 5 — même constat : la légende se dit maintenant dans les réglages de la composition)
+    ("saf.py", '''{"legende": el["vue"]["carte"] != "aucune"}''', '''{"legende": False}''', "la place de la légende perdue quand le calcul est impossible"),
     ("dessin_saf.py", '''            (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy''', '''            pass
         ux, uy''', "le nom d'une bande écrit sous la légende, châssis tourné"),

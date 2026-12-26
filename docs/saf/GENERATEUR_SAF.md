@@ -508,7 +508,8 @@ parité avec SCIA) : ils ne sont pas codés.
 
 - **La saisie relue telle que saisie** : dimensions, efforts et limite du sol s'écrivent tels que saisis (« 49,0333 kPa »,
   « 0,049033 MPa ») ; dans une ligne qui compare une saisie à une valeur calculée, le côté calculé prend les décimales
-  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ».
+  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ». Deux valeurs que six décimales ne séparent pas sont
+  égales et s'écrivent égales (24/12/2026 : le châssis tourné de 90° et décentré écrivait « 0,500000 m ≥ 0,50 m »).
 - **Un effort calculé n'est pas une saisie** : M⁺, M⁻ et V à d d'une bande sont CALCULÉS par le générateur ; ils
   s'écrivent au dixième (`saf_armatures.effort`), la même écriture dans l'en-tête de la bande, la ligne de l'effort
   tranchant et les formules du moteur Dalles (`dalle._formule(f, effort, effort_v)`) — « M⁺ = 71,6 kN·m » puis
@@ -739,3 +740,13 @@ une encoche, le plus grand M (là où la bande est entière) était écrit à c�
 - **Le liseré** des étiquettes (le contour blanc qui les détache de la carte) s'imprime en blanc : la note le peignait en NOIR,
   une ombre sous chaque texte (`ndc_pdf/svg.py`).
 - **Le contrôle** : `tests/test_dessins_saf.py` (dix-huit états, quatre dalles calculées ; mutations en mémoire).
+
+## 16. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les textes ne nomment plus ni module ni fichier ; les refus répètent la saisie telle que tapée.
+- **Justifiés par leur nom** (`tests/test_saisies_relues.py`) : sur les cartes de la note, « 10,00 » au rang d'une cote de L_y est la cote
+  de L_x, et « 2,00 » d'une étiquette de plot « 2,00 × 2,005 × 0,35 » est son côté a : la garde COMPTE maintenant les écritures exactes
+  d'une cote seule (`nommer_les_seuls`) au lieu de suivre son rang.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -209,7 +209,9 @@ export const PLAFOND_TAUX = 999;
 export function texteTaux(t) {
   const x = typeof t === "number" ? t : (typeof t === "string" && t.trim() ? Number(t) : NaN);
   if (!Number.isFinite(x)) return { texte: "", titre: "" };
-  const [ent, dec] = String(x).split(".");
+  // (réunion de l'étape 5 — tests/test_site_js.py a TROUVÉ les deux copies séparées : le moteur écrit le signe moins « − » d'un nombre
+  //  (commun._signe, les écritures de l'écran), cette fonction gardait le trait d'union)
+  const [ent, dec] = String(x).replace(/^-/, "\u2212").split(".");
   const fr = (e) => `${e}${dec ? "," + dec : ""}\u00a0%`;
   if (x <= PLAFOND_TAUX) return { texte: fr(ent), titre: "" };
   return { texte: `>\u00a0${PLAFOND_TAUX}\u00a0%`, titre: fr(ent.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")) };

@@ -478,7 +478,7 @@ for chemin, v, mot in ((["L"], "1e200", "comprise entre"), (["L"], "1e-300", "co
 for abime in ({"barres": [{"N": 1e308}]}, {"barres": [{"L": 1e200}]}, {"barres": [{"axes": {"y": {"appuis": "L", "Lcr": 1e300}}}]}):
     out = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "calculer", "etat": abime})))
     chk(f"note abîmée {str(abime)[:50]} : refusée avec le motif, pas d'« OverflowError »", not out.get("ok") and "Overflow" not in out.get("erreur", "")
-        and "ValueError" in out.get("erreur", ""), out.get("erreur"))
+        and "Error" not in out.get("erreur", "Error"), out.get("erreur"))
 r = req(action="calculer", etat={"version": 1, "barres": [dict(EN.nouvelle_barre(), nom=None)], "actif": 0})
 chk("un nom absent (null) se relit vide, pas « None »", r["etat"]["barres"][0]["nom"] == "")
 for L, prof in ((0.01, "HEB 300"), (100.0, "IPE 80"), (0.3, "HEM 1000")):
@@ -546,7 +546,7 @@ chk("chaque vue porte son en-tête technique : le titre, le profilé et la nuanc
     all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>Barre</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
     and "Courbes de flambement" in r0["vues"][2]["entete"]
     and all("L = 4,00 m" in texte(x["entete"]) and "y-y : Lcr 4,00 m, courbe b · z-z : Lcr 4,00 m, courbe c" in texte(x["entete"])
-            and x["entete"].count('<div class="et-eff"><span><i>N</i><sub>Ed</sub><b>500,0</b><small>kN</small></span></div>') == 1 for x in r0["vues"]),
+            and x["entete"].count('<div class="et-eff"><span><i>N</i><sub>Ed</sub><b>500</b><small>kN</small></span></div>') == 1 for x in r0["vues"]),
     r0["vues"][0].get("entete"))
 chk("aucun en-tête n'écrit un indice brut (« N_Ed », « L_cr », « t_f ») : ses lignes sont du texte", not any("_" in texte(x["entete"]) for x in r0["vues"]),
     [texte(x["entete"]) for x in r0["vues"]])
@@ -620,18 +620,18 @@ chk("une longueur de flambement CALCULÉE hors du millimètre s'écrit à deux d
     "telle quelle (4,005 / (2 + 1) = 1,335 m) — commun.metres",
     "0,7 × 4,005=2,80 m" in plat(rk["volets"]).replace(" = ", "=") and "4,005 / (2 + 1)=1,335 m" in plat(rk["volets"]).replace(" = ", "=")
     and "y-y : Lcr 2,80 m, courbe b · z-z : Lcr 1,335 m, courbe c" in plat(rk["vues"][0]["entete"]), plat(rk["volets"])[-900:])
-chk("une saisie ronde garde son écriture d'avant : « L = 4,00 m », bande « 500,0 », dessin « N_Ed = 500 kN »",
-    "L = 4,00 m" in plat(r0["vues"][0]["entete"]) and "<b>500,0</b>" in r0["vues"][0]["entete"]
+# (lot DH, étape 5 — « une grandeur, une écriture par écran » : la bande suit le champ, le dessin et la tête, « 500 », plus « 500,0 »)
+chk("une saisie ronde s'écrit d'une seule façon : « L = 4,00 m », « 500 kN » dans la bande comme sur le dessin",
+    "L = 4,00 m" in plat(r0["vues"][0]["entete"]) and "<b>500</b>" in r0["vues"][0]["entete"] and "500,0" not in r0["vues"][0]["entete"]
     and re.search(r"N ?Ed = 500 kN", plat(r0["vues"][0]["svg"])))
-chk("N_Ed est écrit par l'écrivain commun des saisies (commun.saisie), la bande à une décimale au moins",
+chk("N_Ed est écrit par l'écrivain commun des saisies (commun.saisie), la bande comprise",
     F._nEd(12500) == f"12{C.FINE}500" and F._nEd(500.125) == "500,125" and F._nEd(500) == "500"
-    and all(F._nEd(x) == C.saisie(x, 0) and F._nEd_bande(x) == C.saisie(x, 1) for x in (0, 1, 99.5, 500, 500.125, 1234.5, 12500, 0.0005)))
+    and all(F._nEd(x) == C.saisie(x, 0) for x in (0, 1, 99.5, 500, 500.125, 1234.5, 12500, 0.0005)))
 chk("L s'écrit par commun.saisie, L_cr par commun.metres (copies nommées : aucune)",
     all(F._L(x) == C.saisie(x, 2) and F._lcr(x) == C.metres(x) for x in (4, 4.005, 4.0004, 2.8035, 1.335, 12.5)))
 # témoins de mutation : la garde voit chaque retour en arrière
 for nom, cible, faux in (("L_cr à deux décimales (C.fr)", "_lcr", lambda x: C.fr(x, 2)),
                          ("L à deux décimales (C.fr)", "_L", lambda x: C.fr(x, 2)),
-                         ("la bande reçoit le nombre (C.fr à une décimale)", "_nEd_bande", lambda x: x),
                          ("N_Ed arrondi à l'entier", "_nEd", lambda x: C.fr(x, 0))):
     vrai = getattr(F, cible)
     setattr(F, cible, faux)

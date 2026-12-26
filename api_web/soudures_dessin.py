@@ -11,6 +11,7 @@ dans les cordons » (la même scène, la même échelle). Rien n'est calculé ic
 """
 import json
 import math
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.soudures import scene as SC
@@ -39,6 +40,50 @@ HALO = 3.0                       # px : le liseré blanc d'un texte écrit SUR l
 def _n(v: float) -> str:
     s = f"{v:.3f}".rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
+
+
+_INDICE_SVG = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
+
+
+def indices_texte(corps: str, fs: float, suite: str = "") -> str:
+    """Le corps d'un <text> (déjà échappé) dont les symboles écrits « h_p », « V_y » prennent leur indice : la lettre, son indice dans un
+    <tspan> plus petit et descendu, puis ce qui suit remonté — le décalage est en unités du dessin (``fs`` : la taille du texte). L'écrivain
+    des indices de TOUS les dessins de l'écran (``soudures.indices_svg`` y passe). ``suite`` : les attributs du <tspan> qui suit le dernier
+    indice — l'écho de la frappe n'y récrit que le nombre, le nom garde son indice."""
+    dy, petit = round(0.3 * fs, 2), round(0.72 * fs, 2)
+    morceaux, pos, decale = [], 0, False
+    for mi in _INDICE_SVG.finditer(corps):
+        avant = corps[pos:mi.start()] + mi.group(1)
+        morceaux.append(f'<tspan dy="{-dy}">{avant}</tspan>' if decale else avant)
+        morceaux.append(f'<tspan dy="{dy}" font-size="{petit}">{mi.group(2)}</tspan>')
+        decale, pos = True, mi.end()
+    reste = corps[pos:]
+    if decale and (reste or suite):
+        morceaux.append(f'<tspan dy="{-dy}"{" " + suite if suite else ""}>{reste}</tspan>')
+    else:
+        morceaux.append(reste)
+    return "".join(morceaux)
+
+
+_NOM_EFFORT = re.compile(r"(?:^|(?<=· ))([FMV])([xyz])(?= )")
+
+
+def _texte_effort(texte: str, fs: float, echo: Optional[Tuple[str, str]] = None) -> Tuple[str, str]:
+    """(le corps, les attributs du <text>) du texte d'une charge : le NOM d'un effort avec son indice — « V_y −250 kN », comme la phrase et
+    l'éditeur l'écrivent (réunion de l'étape 5 : le dessin disait « Vy », la phrase « V_y » ; tests/test_ecritures_ecran.py). Seul un nom en
+    tête, ou après « · », prend l'indice : un nombre, une unité, le nom TAPÉ d'un plat sont écrits tels quels.
+
+    ``echo`` : (le champ que la frappe fait suivre, le modèle « Vy {} kN » du texte entier). La marque de l'écho va sur ce qui SUIT le nom —
+    le script n'y récrit que le nombre (js/soudures.js) — ; sur le texte entier quand il n'a pas d'indice."""
+    marque = (lambda modele: f'data-sd-echo="{echo[0]}" data-sd-modele="{C.esc(modele)}"') if echo else (lambda modele: "")
+    noms = list(_NOM_EFFORT.finditer(texte))
+    if not noms:
+        return C.esc(texte), marque(echo[1] if echo else "")
+    corps = C.esc(_NOM_EFFORT.sub(r"\1_\2", texte))
+    tete = texte[:noms[-1].end()]
+    if echo and len(noms) == 1 and echo[1].startswith(tete):
+        return indices_texte(corps, fs, marque(echo[1][len(tete):])), ""
+    return indices_texte(corps, fs), marque(echo[1] if echo else "")
 
 
 def _attr(o) -> str:
@@ -535,10 +580,11 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
     h = []
     modeles = {"Vy": "V", "Vx": "H", "Mz": "M"}          # (l'écho de la frappe : la cote du champ que la feuille règle)
 
-    def ecrit(cle, encre=ROUGE, gras="700", attrs=""):
+    def ecrit(cle, encre=ROUGE, gras="700", echo=None):
         lab = par.get(cle)
         if lab:
-            h.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{encre}" font-weight="{gras}" {attrs}'.rstrip(), halo=True))
+            corps, attrs = _texte_effort(lab["texte"], lab["corps"] * pe.k, echo)
+            h.append(pe.texte((lab["x"], lab["y"]), corps, lab["corps"], f'fill="{encre}" font-weight="{gras}" {attrs}'.rstrip(), halo=True))
     if ch["vide"]:
         h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"'))
         ecrit("charge:vide")
@@ -556,8 +602,7 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
             h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="2.2" vector-effect="non-scaling-stroke"'))
         for cle in txt:
             m = modeles.get(cle)
-            modele = txt[cle].replace(SP.nbs(comps[cle]["valeur"]), "{}", 1) if m else ""
-            ecrit(f"charge:{cle}", attrs=f'data-sd-echo="{m}" data-sd-modele="{C.esc(modele)}"' if m else "")
+            ecrit(f"charge:{cle}", echo=(m, txt[cle].replace(SP.nbs(comps[cle]["valeur"]), "{}", 1)) if m else None)
         if not ch["composantes"]:
             ecrit("charge:aucune", encre="#8B95A7", gras="600")
         h.append(pe.cercle(R, 5.5, f'fill="#fff" stroke="{ROUGE}" stroke-width="2.2" vector-effect="non-scaling-stroke"'))
@@ -602,7 +647,7 @@ def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float, lab
             q = 5 * k
             sym += (pe.ligne((-q, -q), (q, q), f'stroke="{ROUGE}" stroke-width="2" vector-effect="non-scaling-stroke"')
                     + pe.ligne((-q, q), (q, -q), f'stroke="{ROUGE}" stroke-width="2" vector-effect="non-scaling-stroke"'))
-        texte = (pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{ROUGE}" font-weight="700"') if lab else "")
+        texte = (pe.texte((lab["x"], lab["y"]), _texte_effort(lab["texte"], lab["corps"] * pe.k)[0], lab["corps"], f'fill="{ROUGE}" font-weight="700"') if lab else "")
         out.append(f'<g data-sd-charge data-sd-mot="charge" data-sd-mots="charge" data-sd-nom="charge" role="button" tabindex="0" aria-label="La charge">'
                    f'{pe.cercle((0, 0), 18, "fill=" + chr(34) + "transparent" + chr(34))}{sym}{texte}</g>')
         return
@@ -614,7 +659,8 @@ def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float, lab
         lignes = lab.get("lignes") or [lab["texte"]]
         for i, t in enumerate(lignes):
             y = lab["y"] + (SC.INTERLIGNE * lab["corps"] * k) * ((len(lignes) - 1) / 2 - i)
-            texte += pe.texte((lab["x"], y), C.esc(t), lab["corps"], f'fill="{ROUGE}" font-weight="700"' + (' data-sd-echo="Fx" data-sd-modele="Fx {} kN"' if i == 0 else ""), halo=True)
+            corps, attrs = _texte_effort(t, lab["corps"] * pe.k, ("Fx", "Fx {} kN") if i == 0 else None)
+            texte += pe.texte((lab["x"], y), corps, lab["corps"], f'fill="{ROUGE}" font-weight="700" {attrs}'.rstrip(), halo=True)
     out.append(f'<g data-sd-charge data-sd-mot="charge" data-sd-mots="charge" data-sd-nom="charge" role="button" tabindex="0" aria-label="La charge">'
                f'{pe.ligne(a, b, f"stroke={chr(34)}transparent{chr(34)} stroke-width={chr(34)}{_n(26 * k)}{chr(34)}")}'
                + pe.fleche(a, b, ROUGE, 11, epais=2.4, tirets="7 4") + texte + "</g>")
@@ -811,8 +857,10 @@ def encart_elevation(d: Dict, sc: Dict, eff: bool, tel: bool = False) -> str:
             a, b = (xm, xf) if fx > 0 else (xf, xm)
             s_ = 1.0 if fx > 0 else -1.0
             effort = f"{nom} {SP.nbs(fx / 1e3)} kN"
+            # (l'effort avec son indice, « F_x +1 kN », comme le dessin que cet encart accompagne et la phrase : ``_texte_effort``)
+            xe, ye, ancre = (W - 5, ht - 8, ' text-anchor="end"') if tel else (104, 50, "")
             out.append(trait(a, ht, b - 6 * s_, ht, ROUGE, "2.2") + poly([(b, ht), (b - 9 * s_, ht - 4.5), (b - 9 * s_, ht + 4.5)], ROUGE)
-                       + (t(W - 5, ht - 8, effort, (ROUGE, 700, ' text-anchor="end"')) if tel else t(104, 50, effort, (ROUGE, 700))))
+                       + f'<text x="{_n(xe)}" y="{_n(ye)}" font-size="{_n(fs)}" font-weight="700" fill="{ROUGE}"{ancre}>{_texte_effort(effort, fs)[0]}</text>')
     wz, hz = max(SC.largeur_texte(zt, fz), 38.0 if tel else 54.0), (18.0 if tel else 22.0)
     out.append(f'<g data-sd-cote="z" data-sd-mot="position" data-sd-champ="z" data-sd-mots="position" data-sd-nom="cote hauteur" role="button" tabindex="0" '
                f'aria-label="hauteur {C.esc(zt)} mm"><rect x="{_n(xz - 43)}" y="{_n(yz - 29)}" width="86" height="58" fill="transparent"/>'

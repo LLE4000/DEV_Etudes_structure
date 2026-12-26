@@ -316,3 +316,16 @@ d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque 
   `tests/test_poutre_bois_moteur.py` § 1.
 - **Une note d'avant** portait ψ₂ = 0 dans le fichier : elle s'ouvre avec 0,2, et un avis le dit une fois en tête du résultat
   (`donnees.PSI2_ANCIENS`). Toute autre valeur qui contredit la nature reste refusée.
+
+## 14 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La portée** a deux décimales au moins partout, dans son champ aussi (« L 4,00 m ») ; la bande de l'en-tête écrit M_d, V_d et R avec
+  les deux décimales des résultats ; G et Q calculés comme sur leur ligne (« 0,35 kN/m »).
+- « Non couvert » remplace « Non couvert par ce module » ; l'avis d'une note d'avant dit « le calcul des poutres bois a été refait ».
+- **Un refus répète la saisie exacte**, avec ses milliers : « la portée L doit rester entre 0,5 et 30 m (reçu : 12 345 678) » (avant :
+  « 1,23457e+07 »), « (reçu : 30,0000001) » (avant : « 30 », la borne elle-même), « un groupe de champs est attendu (reçu : une liste) »
+  (avant : « list »). `bois/poutre/entree.exacte` et `repete` sont les COPIES NOMMÉES d'`acier.ecriture`, comme `signe` : les sources du bois
+  n'importent que la bibliothèque standard (`tests/test_poutre_bois_moteur.py` § 13) ; liées par `tests/test_api_web_ecritures.py` § 1 ter.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

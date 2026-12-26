@@ -279,7 +279,7 @@ body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-allume > tex
 body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-actif > rect { fill: #2B4BCF; stroke: #2B4BCF; }
 body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-actif > text { fill: #fff; }
 body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-allume[data-sd-cordon] { filter: drop-shadow(0 0 2px rgba(43, 75, 207, .65)); }
-body[data-module="soudures"][data-disposition="phrase"] #stage text.sdr-echo { font-style: italic; }
+body[data-module="soudures"][data-disposition="phrase"] #stage :is(text, tspan).sdr-echo { font-style: italic; }
 body[data-module="soudures"][data-disposition="phrase"] #stage .sdr-apercu-arc {
   fill: none; stroke: #D98A00; stroke-opacity: .7; stroke-width: 9px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none;
 }

@@ -50,6 +50,25 @@ NBSP = C.NBSP
 
 
 # ================================================================================================ les paramètres
+# le nom d'un paramètre dans un message : celui que son champ porte, jamais la clé de l'adresse (« « As_req » ramené dans… », « « phi » » ;
+# lot DH, étape 5) — le bandeau de la page pose l'indice, comme pour un refus
+NOMS_PARAMETRES = {"As_req": "A_s requis", "alpha_cc": "α_cc", "gamma_c": "γ_c", "gamma_s": "γ_s", "fyk": "f_yk", "rho1": "ρ_1", "phi": "Ø",
+                   "phi_etrier": "Ø étrier", "phi_ext": "Ø nappe ext.", "dg": "Granulat", "delta_dev": "Δc_dev", "mu_fi": "μ_fi", "mu_voile": "μ_fi",
+                   "l0_fi": "l_0,fi", "h_grand": "Grand côté h", "duree": "Durée", "epaisseur": "Épaisseur", "taux": "σ_sd / f_yd", "p": "Pression p", "Fv": "F_v,Ed",
+                   "Ft": "F_t,Ed", "Fvg": "F_v,Ed,ser", "Ftg": "F_t,Ed,ser", "ks": "k_s", "mu": "μ", "longueur": "L", "bw": "b", "hw": "h", "nu": "ν",
+                   "nt": "Travées"}
+_RANG = re.compile(r"([A-Za-z]+)(\d)")
+RANGS = {"L": "L_{}", "v": "charge {}", "a": "charge {}, début", "b": "charge {}, fin", "min": "filtre {}, min", "max": "filtre {}, max",
+         "t": "charge {}, type", "s": "charge {}, sens", "f": "filtre {}"}
+
+
+def nom_parametre(cle: str) -> str:
+    m = _RANG.fullmatch(cle)
+    if m and m.group(1) in RANGS:
+        return RANGS[m.group(1)].format(m.group(2))
+    return NOMS_PARAMETRES.get(cle, cle)
+
+
 class Lecture:
     """La relecture des paramètres d'une rubrique : chaque paramètre illisible reprend son défaut, et le dit."""
 
@@ -59,7 +78,7 @@ class Lecture:
         self.out: Dict = {}
 
     def _dit(self, cle: str, pourquoi: str) -> None:
-        self.messages.append(f"« {cle} » {pourquoi}")
+        self.messages.append(f"« {nom_parametre(cle)} » {pourquoi}")
 
     def choix(self, cle: str, permis: Sequence, defaut):
         v = self.brut.get(cle, defaut)
@@ -92,7 +111,7 @@ class Lecture:
             # frappe deviendrait un nombre ; elle est refusée, comme tout texte qui n'est pas un nombre
             if isinstance(v, bool) or "_" in str(v):
                 raise ValueError
-            x = float(str(v).replace(",", ".").replace(NBSP, "").replace(" ", ""))
+            x = float(str(v).replace(",", ".").replace(NBSP, "").replace(C.FINE, "").replace(" ", "").replace("\u2212", "-"))
             if not math.isfinite(x):
                 raise ValueError
         except (ValueError, TypeError):
@@ -100,7 +119,7 @@ class Lecture:
             self.out[cle] = defaut if defaut is not None else vide
             return self.out[cle]
         if x < mini or x > maxi:
-            self._dit(cle, f"ramené dans {C.nb(mini, 2)} à {C.nb(maxi, 2)}")
+            self._dit(cle, f"ramené dans {C.saisie(mini, 0, 2)} à {C.saisie(maxi, 0, 2)}")
             x = min(maxi, max(mini, x))
         if entier:
             # (audit du 28/11/2026, PBA-07) un champ entier (nombre de barres, de charges, de sommets) arrondit au plus
@@ -173,8 +192,10 @@ def _segments(cle: str, valeur, options: Sequence[Tuple]) -> str:
     return f'<div class="seg" data-param="{C.esc(cle)}">{bt}</div>'
 
 
-def _num(cle: str, valeur, unite: str = "", vide: str = "") -> str:
-    v = "" if valeur is None else (C.nb(valeur, 2) if isinstance(valeur, float) and valeur != int(valeur) else str(int(valeur)) if isinstance(valeur, (int, float)) else str(valeur))
+def _num(cle: str, valeur, unite: str = "", vide: str = "", nd: int = 0) -> str:
+    """Un champ de nombre : la valeur GARDÉE, par l'écrivain des champs du site (``commun.valeur_champ`` : ses décimales, ``nd`` au
+    moins, ses milliers) ; un texte illisible gardé tel que tapé."""
+    v = valeur if isinstance(valeur, str) else C.valeur_champ(valeur, nd=nd)
     u = f'<span class="u">{unite}</span>' if unite else ""
     ph = f' placeholder="{C.esc(vide)}"' if vide else ""
     return f'<div class="field"><input data-param="{C.esc(cle)}" inputmode="decimal" value="{C.esc(v)}"{ph}>{u}</div>'
@@ -242,17 +263,19 @@ def _pourquoi(titre: str, sous: str, termes: Sequence[Dict], sources: Sequence[s
         vt = C.esc(_valeur_txt(t["valeur"], t.get("unite", ""), nd))
         u = f' <span class="u">{C.esc(t.get("unite", ""))}</span>' if t.get("unite") else ""
         maj = ' class="maj"' if t["nom"].isupper() else ""
-        lignes += (f'<tr{maj}><td class="s">{C.symb_math(t["symbole"])}</td><td class="nm">{C.esc(t["nom"].capitalize() if t["nom"].isupper() else t["nom"])}</td>'
-                   f'<td class="n">{vt}{u}</td><td class="rg">{C.esc(t["regle"])}</td></tr>')
+        lignes += (f'<tr{maj}><td class="s">{C.symb_math(t["symbole"])}</td><td class="nm">{C.phrase(t["nom"].capitalize() if t["nom"].isupper() else t["nom"])}</td>'
+                   f'<td class="n">{vt}{u}</td><td class="rg">{C.phrase(t["regle"])}</td></tr>')
     av = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{a}</span></div>' for a in avert)
-    src = "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{s}</span></div>' for s in sources)
+    src = _sources(*sources)
     return (f'<div class="bib-pq-h"><div><b>{titre}</b><span>{sous}</span></div>'
             f'<button type="button" class="btn icon ghost" data-fermer-pourquoi="1" aria-label="Fermer">{C.icon("x")}</button></div>'
             f'<div class="bib-pq-b"><table class="bib-pq-t"><tbody>{lignes}</tbody></table>{av}<div class="bib-pq-s">{src}</div></div>')
 
 
 def _sources(*textes: str) -> str:
-    return "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{t}</span></div>' for t in textes if t)
+    """Les sources d'une valeur : une ligne déjà composée (du HTML) se pose telle quelle ; un texte du moteur (« f_cd = α_cc · f_ck /
+    γ_c ») reçoit les indices de ses symboles (``commun.phrase``)."""
+    return "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{t if "<" in t or "&" in t else C.phrase(t)}</span></div>' for t in textes if t)
 
 
 def _fiche(titre: str, symbole: str, valeur, unite: str, params: Dict, termes: Sequence[Dict], sources: Sequence[str],
@@ -429,13 +452,13 @@ def _termes_beton(x: Dict, b: Optional[Dict], alpha_cc: float, gamma_c: float) -
         t("eps_cu2", "ε_cu2", "déformation ultime, parabole-rectangle", "‰", "3,5 jusqu'à C50/60 ; 2,6 + 35 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
         t("n", "n", "exposant du diagramme parabole-rectangle", "", "2,0 jusqu'à C50/60 ; 1,4 + 23,4 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
         t("fcd", "f_cd", "RÉSISTANCE DE CALCUL EN COMPRESSION", "MPa",
-          f"α_cc · f_ck / γ_c = {C.nb(alpha_cc, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"),
+          f"α_cc · f_ck / γ_c = {C.saisie(alpha_cc, 1, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"),
         t("fctd", "f_ctd", "traction de calcul", "MPa", f"α_ct · f_ctk,0,05 / γ_c = 1,0 · f_ctk,0,05 / {C.nb(gamma_c, 2)} — §3.1.6(2)P, éq. (3.16)"),
     ]
     if b:
         for k, s, n, u, _, _ in COLONNES_BUREAU:
-            src = "calculé depuis f_ck,cube par le moteur des poutres" if k.startswith("tau") else "beton_classes.json"
-            out.append({"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"{BASES_BETON[k]} · méthode du bureau, ELS ({src})"})
+            src = " (depuis f_ck,cube, comme le calcul des poutres)" if k.startswith("tau") else ""
+            out.append({"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"{BASES_BETON[k]} · méthode du bureau, ELS{src}"})
     return out
 
 
@@ -502,7 +525,7 @@ def _r_betons(params: Dict, hote: str) -> Dict:
         sources.append(K.SOURCE_BUREAU)
     base = BASES_BETON[grandeur]
     if ec2:
-        phrase = f"{classe} · α<sub>cc</sub> = {C.nb(alpha_cc, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
+        phrase = f"{classe} · α<sub>cc</sub> = {C.saisie(alpha_cc, 1, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
         cles = [c for c in (("f_ck", C.fr(x["fck"], 0), "MPa", "tabulée") if grandeur != "fck" else None,
                             ("f_cd", C.fr(x["fcd"], 1), "MPa", "calculée") if grandeur != "fcd" else None,
                             ("f_ctd", C.fr(x["fctd"], 2), "MPa", f"calculée · f<sub>ctk,0,05</sub> / γ<sub>c</sub>")) if c]
@@ -529,7 +552,7 @@ COLONNES_NUANCES = (
     ("fyd", "f_yd", "limite d'élasticité de calcul", "MPa", "calculée"),
     ("Es", "E_s", "module d'élasticité", "GPa", "tabulée"),
     ("eps_yd", "ε_yd", "allongement à la limite élastique de calcul", "‰", "calculée"),
-    ("k", "k", "rapport (f_t / f_y)_k", "", "tabulée"),
+    ("k", "k", "rapport caractéristique f_t / f_y", "", "tabulée"),
     ("eps_uk", "ε_uk", "allongement caractéristique sous charge maximale", "%", "tabulée"),
     ("classe", "", "classe de ductilité", "", "tabulée"),
 )
@@ -544,7 +567,7 @@ COLONNES_TREILLIS = (
     ("ast", "A_s,t", "section des fils de répartition par mètre", "mm²/m"),
     ("masse", "masse", "masse surfacique du treillis", "kg/m²"),
 )
-SOURCE_TREILLIS = ("Treillis soudés courants du bureau (beton/treillis.py, désignation Ø_l/Ø_t/e_l/e_t) — "
+SOURCE_TREILLIS = ("Treillis soudés courants du bureau (désignation Ø_l/Ø_t/e_l/e_t) — "
                    "A_s = π · Ø²/4 · 1 000 / e, par mètre de largeur, dans chaque sens")
 
 
@@ -588,10 +611,10 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
     onglets = _champ("vue", "", _segments("vue", vue, VUES_ACIERS)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
     barre = _barre(f'<div class="bib-onglets-l">{onglets}</div>'
                    + (_champ("gamma_s", "γ<sub>s</sub>", _segments("gamma_s", gamma_s, GAMMAS_S),
-                             "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses modules béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
+                             "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses calculs béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
     if vue == "nuances":
         th = ('<tr><th class="nm">Nuance</th>' + _th("f_yk", "MPa", "limite d'élasticité caractéristique") + _th("f_yd", "MPa", f"f_yk / γ_s, γ_s = {C.nb(gamma_s, 2)}")
-              + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "(f_t / f_y)_k, minimum (classe C : minimum et maximum)")
+              + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "rapport caractéristique f_t / f_y, minimum (classe C : minimum et maximum)")
               + _th("ε_uk", "%", "allongement caractéristique sous charge maximale, minimum") + '<th class="tx">Classe de ductilité · usage</th></tr>')
         corps = ""
         for n in SA.nuances():
@@ -616,7 +639,7 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
             {"symbole": "f_yd", "nom": "LIMITE D'ÉLASTICITÉ DE CALCUL", "valeur": fyd, "unite": "MPa", "regle": f"calculée · f_yk / γ_s = {C.fr(f['fyk'], 0)} / {C.nb(gamma_s, 2)} — §3.2.7(2)"},
             {"symbole": "E_s", "nom": "module d'élasticité", "valeur": SA.E_S, "unite": "GPa", "regle": "tabulée · valeur de calcul — §3.2.7(4)"},
             {"symbole": "ε_yd", "nom": "allongement à la limite élastique de calcul", "valeur": eps_yd, "unite": "‰", "regle": "calculée · f_yd / E_s"},
-            {"symbole": "k", "nom": "rapport (f_t / f_y)_k", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "",
+            {"symbole": "k", "nom": "rapport caractéristique f_t / f_y", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "",
              "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},
             {"symbole": "ε_uk", "nom": "allongement caractéristique sous charge maximale", "valeur": f"≥ {C.fr(f['eps_uk_min'], 1)}", "unite": "%",
              "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},
@@ -663,9 +686,9 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
             {"symbole": "e_l", "nom": "pas des fils porteurs", "valeur": t[2], "unite": "mm", "regle": f"désignation {treillis}"},
             {"symbole": "e_t", "nom": "pas des fils de répartition", "valeur": t[3], "unite": "mm", "regle": f"désignation {treillis}"},
             {"symbole": "A_s,l", "nom": "SECTION DES FILS PORTEURS PAR MÈTRE", "valeur": vals["asl"][1], "unite": "mm²/m",
-             "regle": f"calculée · π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]} — beton/treillis.py"},
+             "regle": f"calculée · π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]}"},
             {"symbole": "A_s,t", "nom": "section des fils de répartition par mètre", "valeur": vals["ast"][1], "unite": "mm²/m",
-             "regle": f"calculée · π Ø_t²/4 · 1000 / e_t = π · {t[1]}²/4 · 1000 / {t[3]} — beton/treillis.py"},
+             "regle": f"calculée · π Ø_t²/4 · 1000 / e_t = π · {t[1]}²/4 · 1000 / {t[3]}"},
             {"symbole": "m", "nom": "masse surfacique", "valeur": vals["masse"][1], "unite": "kg/m²",
              "regle": f"calculée · (A_s,l + A_s,t) · ρ = ({vals['asl'][0]} + {vals['ast'][0]}) · 10⁻⁶ · {C.fr(SA.MASSE_VOLUMIQUE, 0)}"},
             {"symbole": "ρ", "nom": "masse volumique de l'acier", "valeur": SA.MASSE_VOLUMIQUE, "unite": "kg/m³", "regle": "§3.2.7(3)"},

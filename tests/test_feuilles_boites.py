@@ -199,8 +199,10 @@ chk("des segments ne descendent jamais sous leur mot le plus long : à côté du
     any(s == ".row:has(> .seg.full)" and "flex-wrap: wrap" in d for _n, s, d, _m in _partout)
     and not [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and re.search(r"min-width:\s*(0|\d+px)", d)],
     [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and "min-width" in d])
-chk("« Sans projet », un mot du site dans une place faite pour un nom tapé, ne se coupe pas (#fil-chantier[data-vide], js/etabli.js)",
-    any(s == "#fil-chantier[data-vide]" and "flex: none" in d for _n, s, d, _m in _partout) and any(s == ".mtop #fil-m[data-vide]" and "flex: 0 0 auto" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-vide", !fil)' in JS["etabli.js"])
+chk("« Sans projet », un mot du site dans une place faite pour un nom tapé, ne se coupe pas (#fil-chantier[data-sans-projet], js/etabli.js)",
+    # (réunion de l'étape 5 — la suite SUIT : la marque s'appelait « data-vide », le nom de celle des champs « vide = automatique » ; elle a le sien)
+    any(s == "#fil-chantier[data-sans-projet]" and "flex: none" in d for _n, s, d, _m in _partout)
+    and any(s == ".mtop #fil-m[data-sans-projet]" and "flex: 0 0 auto" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-sans-projet", !fil)' in JS["etabli.js"])
 chk("un nom tapé d'un seul mot, sans espace où passer à la ligne, se coupe au bout de sa ligne : dans une case de tableau (nom_tape, .nt), et là "
     "où l'écran le redit ; un nom ordinaire sort tel quel",
     C.nom_tape("Poutre P12 <a>") == "Poutre P12 &lt;a&gt;" and C.nom_tape("POUTRE_B12_NIVEAU_PLUS_1") == '<bdi class="nt">POUTRE_B12_NIVEAU_PLUS_1</bdi>'

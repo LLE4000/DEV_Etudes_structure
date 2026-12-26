@@ -39,6 +39,7 @@ sys.path.insert(0, RACINE)
 
 from beton.fondation_grue import ecriture as W  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from beton.fondation_grue import ecarts as EC  # noqa: E402
 from api_web import fondation_grue as FG  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.fondation_grue import conception as CO  # noqa: E402
@@ -197,7 +198,8 @@ def fautes_resultat(mod, etat, cas):
     if len(geo) > 1 and ((False, cle_geo, f"Géométrie : {len(geo)} contrôles non respectés") not in avis or any(c["texte"] not in fen_geo for c in geo)):
         faute("« à regarder » ne dit pas les contrôles de géométrie", (avis, fen_geo[:200]))
     for phrase in r["non_verifies"]:
-        if (False, "", texte(C.esc(phrase[:1].upper() + phrase[1:]))) not in avis:
+        # (réunion de l'étape 5 — la suite SUIT : la ligne écrit ses symboles avec leur indice, ``_ecart_html`` ; avant, le texte échappé)
+        if (False, "", texte(FG._ecart_html(phrase[:1].upper() + phrase[1:]))) not in avis:
             faute("« à regarder » ne dit pas ce que rien ne vérifie", (phrase, avis))
     # --- les blocs du classeur
     bl = blocs_html(h)
@@ -299,7 +301,7 @@ def fautes_resultat(mod, etat, cas):
             for e, li in zip(r["ecarts"], bl[n][5]):
                 if not li["nom"].startswith(e["code"] + " ·") and li["nom"] != e["code"]:
                     faute(f"le code de l'écart {e['code']}", li["nom"])
-                if texte(html.escape(e["titre"])) not in li["cmp"]:
+                if texte(FG._ecart_html(e["titre"])) not in li["cmp"]:
                     faute(f"le titre de l'écart {e['code']}", li["cmp"])
                 if isinstance(e["classeur"], float) and isinstance(e["redemontre"], float):
                     suite = li["cmp"].split("—")[-1]
@@ -541,11 +543,19 @@ def ligne_formule(fx):
     l'écriture commune à l'écran et à la note (``ecriture.py`` ; tests/test_fondation_grue_moteur.py relit ce qu'elle
     imprime)."""
     parts, res = W.morceaux(fx)
-    return " ".join((" = ".join(texte(C.symb_math(p)) for p in parts) + " = " + res + (" " + fx["cellule"] if fx.get("cellule") else "")).split())
+    # (lot DH, étape 5 : les milliers d'un terme séparés comme ceux du résultat — « 0,1708 × 1 200 × 12,96 », commun.terme_fx)
+    return " ".join((" = ".join(texte(C.terme_fx(p)) for p in parts) + " = " + res + (" " + fx["cellule"] if fx.get("cellule") else "")).split())
 
 
 def lignes_fx(frag):
     return [texte(re.sub(r"</span>", " </span>", x)) for x in re.findall(r'<div class="fx">(.*?)</div>', frag, re.S)]
+
+
+chk("chaque symbole des écarts (ecarts.SYMBOLES) a sa notation à l'écran, avec son indice (« RA max » : R<sub>A,max</sub>) ; l'appui soulevé « RB = » aussi",
+    {a for a, _b in FG.SYMBOLES_ECARTS} == set(EC.SYMBOLES) | {"RB = "}
+    and FG._ecart_html(f"{EC.RA_MAX} = 5 kN ; {EC.M_MAX_EQ} ; {EC.OMEGA_INF} ; support : RB = −6 kN")
+    == "R<sub>A,max</sub> = 5 kN ; M<sub>max,éq</sub> ; Ω<sub>inf</sub> ; support : R<sub>B</sub> = −6 kN",
+    FG._ecart_html(f"{EC.RA_MAX} = 5 kN ; {EC.M_MAX_EQ} ; {EC.OMEGA_INF} ; support : RB = −6 kN"))
 
 
 def fautes_fenetres(mod, etat, cas):
@@ -591,7 +601,7 @@ def fautes_fenetres(mod, etat, cas):
     if r["ecarts"]:
         w = fenetre(volets, "ecarts") or ""
         for e in r["ecarts"]:
-            if texte(html.escape(e["message"])) not in texte(w) or texte(html.escape(e["titre"])) not in texte(w) or (e.get("cellule") or "") not in texte(w):
+            if texte(FG._ecart_html(e["message"])) not in texte(w) or texte(FG._ecart_html(e["titre"])) not in texte(w) or (e.get("cellule") or "") not in texte(w):
                 fautes.append((cas, "écart", e["code"]))
     # le contrôle avant export : 8 pieux sur semelles, le fichier pour RBAR (chaque valeur qui part et d'où elle vient, ce
     # qui bloque) ; les autres schémas, l'ancien fichier (une ligne par armature, sa valeur exportée)
@@ -1123,7 +1133,8 @@ MUTATIONS_ECRAN = [
     # (25/12/2026 — l'écran refait : ce qui reste à regarder, une ligne par point sous le verdict ; le taux écrit de ce qui gouverne)
     ("rien n'est plus dit « à regarder » sous le verdict", '    points = _points_a_regarder(r)\n    n_geo =', '    points = []\n    n_geo =', tous_resultats),
     ("une vérification « PAS OK » n'est plus en rouge sous le verdict", 'VERIFICATION, v["etat"] == MO.NOK, v["cle"])', 'VERIFICATION, False, v["cle"])', tous_resultats),
-    ("la ligne d'une vérification à regarder n'ouvre plus son calcul", 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)', 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave)', tous_resultats),
+    ("la ligne d'une vérification à regarder n'ouvre plus son calcul", 'out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave, calcul=cle)',
+     'out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave)', tous_resultats),
     ("plusieurs contrôles de géométrie : seul le premier est dit", "out += C.avis(f\"Géométrie : {n_geo} contrôles non respectés\", calcul=cle)", "out += C.avis(f\"Géométrie : 1 contrôles non respectés\", calcul=cle)", tous_resultats),
     ("le taux écrit de ce qui gouverne est le plus fort, pas celui de la vérification nommée", 'None if t["taux"] is None else C.pct(t["taux"]), _niv(t), t["cle"])',
      'C.pct(r["taux_max"]), _niv(t), t["cle"])', tous_resultats),
@@ -1145,7 +1156,7 @@ MUTATIONS_ECRAN = [
     ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_cote_u(v, 'valeur')}\"", "\"valeur\": f\"{a} = {_cote_u(v, 'limite')}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
     ("la fenêtre des cas de la grue écrit le maximum de la première position partout", "g, mx = t[\"geometrie\"], t[\"max\"]", "g, mx = t[\"geometrie\"], r[\"tableau_cas\"][0][\"max\"]",
      lambda m: fautes_fenetres(m, G_, "GWW")),
-    ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{C.symb_math(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),
+    ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{_ecart_html(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),
     ("l'en-tête d'une vue porte les sollicitations de la première pièce", 'el = next((e for e in r["elements"] if "mv_" + e["cle"] == cle), None)',
      'el = r["elements"][0] if cle != "plan" else None', lambda m: fautes_entetes(m, G_, "GWW")),
     ("le nom de la fondation n'est plus échappé dans le résultat", 'nom = C.esc(f.get("nom") or "Fondation")', 'nom = f.get("nom") or "Fondation"', fautes_echappement),

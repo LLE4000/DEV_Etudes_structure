@@ -14,6 +14,7 @@ import copy
 import re
 from typing import Dict, List, Optional, Sequence
 
+from beton import refus as RF
 from beton.armatures import dessins as DS
 from beton.armatures import moteur as MO
 from beton.armatures import tableau as T
@@ -134,7 +135,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     else:
         m = _NAPPE.match(nom or "")
         if not m:
-            raise ValueError(f"disposition illisible : {nom!r}")
+            raise ValueError(f"disposition illisible : {RF.repete(nom)}")
         d, lib = int(m.group(1)), m.group(2)
         cle = next((x["cle"] for x in MO.ESPACEMENTS if x["libelle"] == lib), None)
         r.update(mode="nappe", d=d)
@@ -157,9 +158,9 @@ def _e(e: float) -> str:
 
 
 def _req(x: float) -> str:
-    """Une section requise, écrite telle que saisie (C.nb), les milliers séparés comme dans le tableau : « 1 250,5 »."""
-    ent, _, dec = C.nb(x).partition(",")
-    return f"{int(ent):,}".replace(",", "\u202f") + ("," + dec if dec else "")
+    """Une section requise, écrite telle que saisie (``commun.saisie`` : « 1 250,5 », « 754,125 » — ``C.nb`` puis les milliers à la main
+    écrivaient « 754,12 », arrondi au pair ; lot DH, étape 5, reliquat 53)."""
+    return C.saisie(x)
 
 
 def _As(x: Dict, req: float) -> str:
@@ -237,7 +238,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
             s2 += L("espacement", C.num(["e_libre"], r["e_libre"], "cm", mini=0), "e",
                     "Un espacement hors des colonnes du tableau : même formule a·100/e.")
     s2 += C.aide(f"<b>{C.esc(dsp['nom'])}</b> = {_As(dsp, r['As_req'])} {u} · "
-                 + (f"{_v(dsp['masse'], 3)} kg/m" if mode == "barres" else f"{_v(dsp['masse'], 2)} kg/m²")
+                 + (f"{_v(dsp['masse'], C.dec_resultat(dsp['masse'], 3))} kg/m" if mode == "barres" else f"{_v(dsp['masse'], 2)} kg/m²")
                  + (f" · e = {_e(dsp['e'])} cm (lu par mètre)" if mode == "barres" else f" · {_v(dsp['barres_par_metre'], 2)} barres/m"))
     if opt and not _meme(opt, dsp):
         s2 += (f'<button type="button" class="addrow" data-chemin="optimal" data-valeur="1">{C.icon("star")}'
@@ -259,7 +260,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
     s3 += C.aide("La <b>plus économique</b> : la plus petite section qui suffit, parmi les cases du tableau dans ces "
                  "critères ; à section égale, le moins de barres, puis le plus petit Ø.")
     # 4 · le tableau du bureau (rien à saisir : sa source et ses formules)
-    s4 = C.aide(f"Les valeurs sont celles du tableau du bureau (« {C.esc(T.IMAGE)} », l'écran Streamlit), relues au "
+    s4 = C.aide(f"Les valeurs sont celles du tableau des armatures du bureau, relues au "
                 "chiffre près : a = π·Ø²/4 ; n barres : n·a (mm²), ou n barres par mètre, e = 100/n cm (mm²/m) ; "
                 "espacement fixe e : a·100/e (mm²/m) ; arrondi au mm².")
     s4 += C.aide(f"Masse linéique : ρ·a avec <b>ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>, la valeur du tableau "
@@ -282,7 +283,7 @@ def _lignes_detail(res: Dict, x: Dict) -> str:
     if x["mode"] == "barres":
         n = x["n"]
         dispo = [{"parts": ["A_s", "n·a", f"{n} × {_v(a, 1)}"], "res": f"{_mm2(x['As'])} {u}", "niveau": ""},
-                 {"parts": ["M", "n·m", f"{n} × {_v(m, 3)}"], "res": f"{_v(x['masse'], 3)} kg/m", "niveau": ""},
+                 {"parts": ["M", "n·m", f"{n} × {_v(m, 3)}"], "res": f"{_v(x['masse'], C.dec_resultat(x['masse'], 3))} kg/m", "niveau": ""},
                  {"parts": ["e", "100 / n", f"100 / {n}"], "res": f"{_v(x['e'], 1)} cm (lu par mètre)", "niveau": ""}]
         titre = f"{n} barres Ø{x['d']}"
     else:
@@ -419,7 +420,7 @@ def _fiche(res: Dict, x: Dict) -> str:
     """Les propriétés de la disposition retenue (consultation) : section, masse, entraxe, la barre seule."""
     u = x["unite"]
     if x["mode"] == "barres":
-        items = [("Section", f"{_mm2(x['As'])} {u}"), ("Masse des barres", f"{_v(x['masse'], 3)} kg/m"),
+        items = [("Section", f"{_mm2(x['As'])} {u}"), ("Masse des barres", f"{_v(x['masse'], C.dec_resultat(x['masse'], 3))} kg/m"),
                  ("Lues par mètre", f"{x['n']} barre{'s' if x['n'] > 1 else ''}/m · e = {_e(x['e'])} cm")]
     else:
         items = [("Section par mètre", f"{_mm2(x['As'])} {u}"), ("Masse de la nappe", f"{_v(x['masse'], 2)} kg/m²"),

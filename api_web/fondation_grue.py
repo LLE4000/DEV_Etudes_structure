@@ -789,13 +789,11 @@ def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
 def decimales_relation(a: Optional[float], b: Optional[float], nd: int) -> int:
     """Les décimales communes (``nd`` au moins) auxquelles deux valeurs CALCULÉES différentes ne s'écrivent pas égales
     (« 203,4 > 203,2 », jamais « 203 > 203 ») : écrites aux mêmes décimales, leur ordre écrit est celui des valeurs, et
-    une relation stricte se lit. ``nd`` quand elles sont égales, ou l'une absente."""
+    une relation stricte se lit. ``nd`` quand elles sont égales, l'une absente, ou quand aucune décimale ne les sépare (l'écart est
+    celui de l'arithmétique : « 203 ≤ 203 », jamais « 203,000000 ≤ 203,000000 »)."""
     if a is None or b is None or a == b:
         return nd
-    d = nd
-    while d < C.ECART_DECIMALES_MAX and C.fr(a, d) == C.fr(b, d):
-        d += 1
-    return d
+    return next((d for d in range(nd, C.ECART_DECIMALES_MAX + 1) if C.fr(a, d) != C.fr(b, d)), nd)
 
 
 def cellule(c: Dict) -> str:
@@ -957,7 +955,7 @@ def _avis_a_regarder(r: Dict) -> str:
                 out += C.avis(f"Géométrie : {n_geo} contrôles non respectés", calcul=cle)
                 dit = True
             continue
-        out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)
+        out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave, calcul=cle)          # (chaque symbole avec son indice : étape 5, E3)
     return out
 
 
@@ -1034,7 +1032,7 @@ def _blocs(r: Dict) -> str:
             else:
                 cmp_ = C.esc(EC.LIBELLES_GRAVITE.get(e["gravite"], ""))
             bloc = next((_nom_bloc(b) for b in r["blocs"] if b["cle"] == e["bloc"]), "")
-            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
+            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{_ecart_html(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
                       "le calcul reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
@@ -1094,7 +1092,7 @@ def _fx(fx: Dict) -> str:
     la chaîne imprimée)."""
     parts, res = W.morceaux(fx)
     cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
-    return C.ligne_fx([C.symb_math(p) for p in parts], C.esc(res), fin=cel)
+    return C.ligne_fx([C.symb_math(parts[0])] + [C.terme_fx(p) for p in parts[1:]], C.esc(res), fin=cel)
 
 
 def _groupe(titre: str, formules: Sequence[Dict], sous: str = "") -> str:
@@ -1141,6 +1139,20 @@ def texte_pied(r: Dict) -> str:
     return f"Formules, unités et arrondis{nb}: ceux des {r['reference']}. {cellules}"
 
 
+# Les symboles des ÉCARTS tels que le moteur les écrit (``ecarts.SYMBOLES`` : « RA max », « Ω inf », d'un tenant pour la note ; et « RB = »
+# d'un appui soulevé) → la notation des formules du même écran (« R_A,max », « Ω_inf ») : la même grandeur s'y lisait de deux façons (lot
+# DH, étape 5 ; tests/test_api_web_fondation_grue.py lie les deux listes)
+SYMBOLES_ECARTS = ((EC.M_MAX_EQ, "M_max,éq"), (EC.M_MAX, "M_max"), (EC.V_MAX, "V_max"), (EC.RA_MAX, "R_A,max"), (EC.RB_MAX, "R_B,max"),
+                   (EC.R_MAX, "R_max"), (EC.OMEGA_INF, "Ω_inf"), (EC.OMEGA_ETRIERS, "Ω_étriers"), ("RB = ", "R_B = "))
+
+
+def _ecart_html(texte: str) -> str:
+    """Le titre ou la phrase d'un écart, posé dans la page : échappé, chaque symbole avec son indice."""
+    for brut, sym in SYMBOLES_ECARTS:
+        texte = re.sub(rf"(?<!\w){re.escape(brut)}(?!\w)" if brut[-1] != " " else rf"(?<!\w){re.escape(brut)}", sym, texte)
+    return C.symb_math(texte)
+
+
 def _pied_fenetre(r: Dict) -> str:
     return (f'<div class="ck-autres fg-pied">{C.esc(texte_pied(r))}{C.NBSP}; '
             f'les écarts relevés sont dans le bloc « Écarts ».</div>')
@@ -1152,18 +1164,18 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
         niv = "r" if e["change_verdict"] else NIVEAUX_GRAVITE.get(e["gravite"], "c")
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
-        lignes.append({"nom": f"{C.esc(e['code'])} · {C.esc(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
+        lignes.append({"nom": f"{C.esc(e['code'])} · {_ecart_html(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
                        "valeur": f"{_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}" if e.get("classeur") is not None else "—",
                        "limite": f"{_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
-        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
+        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {_ecart_html(e["titre"])}</div><div class="fg-msg">{_ecart_html(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
     return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {len(r['ecarts'])} point(s)", hyps,
                             lignes, detail, pied, colonnes=("Écart", "Cellule", "Classeur", "Redémontré", "Effet"))
 
 
 def _liste(titre: str, items) -> str:
-    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>'
+    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{_ecart_html(x)}</li>" for x in items)}</ul></div>'
             if items else "")
 
 
@@ -1177,12 +1189,9 @@ def _fenetre_export(r: Dict, nom: str, hyps: List[str]) -> str:
     mots = {MO.OK: ("p", "OK"), MO.WARN: ("v", "LIMITE"), MO.NOK: ("r", "PAS OK"), MO.INFO: ("c", "prescription")}
     lignes = [{"nom": C.esc(li["element"]), "sous": "", "formule": C.esc(li["poste"]), "valeur": C.esc(li["valeur"]), "limite": C.esc(li["cellules"] or "—"),
                "niveau": mots[li["etat"]][0], "etat_txt": mots[li["etat"]][1]} for li in ctl["lignes"]]
-
-    def liste(titre, items):
-        return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>' if items else ""
-    detail = (liste("Ce qui bloque l'export", ctl["bloquants"]) + liste("À regarder avant d'envoyer", ctl["a_regarder"])
-              + liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
-              + liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + liste("Écarts relevés dans le classeur", ctl["ecarts"]))
+    detail = (_liste("Ce qui bloque l'export", ctl["bloquants"]) + _liste("À regarder avant d'envoyer", ctl["a_regarder"])
+              + _liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
+              + _liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + _liste("Écarts relevés dans le classeur", ctl["ecarts"]))
     etat = "prêt à partir" if ctl["pret"] else "bloqué"
     pied = ('<div class="ck-autres fg-pied">Les valeurs exportées sont celles du calcul : l\'export ne recalcule rien. Le fichier RBAR porte les modèles '
             'de poutre (palette › modèles › « Importer JSON… »), les types de pieux et de massifs, l\'implantation en mm et le tableau des armatures.</div>')

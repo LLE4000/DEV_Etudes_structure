@@ -494,9 +494,12 @@ for cle in SIX:
         N.ligne_alerte(a, R))
 
 # un mot français n'est pas un symbole : « jeu » s'écrivait « j » indice « eu ». Tout ce que les fenêtres de calcul des sept
-# attaches mettent en indice, en minuscules, est un symbole de la méthode — un mot (ou un symbole) nouveau se range ici ou dans
-# ``assemblages._STOP``
-SYMBOLES = frozenset("""beff bp dc dh dm dn eb ew fcd fck fjd fu fub fuk fy fyb fyk gh hb hc hef hp hw kc krot ks kser leff lf nc np ns
+# attaches mettent en indice, en minuscules, est un symbole de la méthode — un symbole nouveau se range ici et dans
+# ``commun.SYMBOLES`` (le jeu fermé de la règle des indices : un mot n'y entre pas)
+# (réunion de l'étape 5 — la suite SUIT : « l_n » et « e_t » (la portée nette et la pince des cornières), « e_col » (le jeu au poteau), « d_w »
+#  (la rondelle), « k_b » (la raideur d'un boulon) prennent leur indice dans les fenêtres, comme partout où ils s'écrivent — cinq symboles de la
+#  méthode que la règle commune reconnaît à leur forme, pas cinq mots)
+SYMBOLES = frozenset("""beff bp dc dh dm dn dw eb ecol et ew fcd fck fjd fu fub fuk fy fyb fyk gh hb hc hef hp hw kb kc krot ks kser leff lf ln nc np ns
     ntrous qn qx qz rc tb tc tf tg tp tw wmax xg xmax ymax zb zp zt""".split())
 VARIANTES = ({}, dict(cat="B", classe="10.9", N_Ed=60.0, k_ser=0.7), dict(boulon_u="M12", d0_u=16.0, opt_blf="Oui"), dict(n1_u=1.0, n1P_u=1.0),
              dict(fix_P="Soudée", fix_S="Soudée", N_Ed=30.0), dict(appui="Âme du poteau", N_Ed=60.0, nat_N="Tying (accidentel)"),

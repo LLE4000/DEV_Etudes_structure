@@ -50,7 +50,7 @@ NOM_DEFAUT = "P1"               # « P1 », « P2 »… : court, comme « V1 » 
 # L'AVIS dit UNE fois à l'ouverture : ``normaliser`` (une note d'avant) ou ``modifier`` (un changement de type de bois)
 # le posent sous CLE_AVIS ; ``resultat`` le montre en tête du résultat et le RETIRE de l'état.
 CLE_AVIS = "avis_ouverture"
-AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Poutres bois » a été refait sur l'Eurocode 5, les données sont à ressaisir "
+AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul des poutres bois a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
 CLES_AVIS = ("v1", "v1_nom", "section", "psi2")
@@ -162,7 +162,7 @@ def normaliser(etat: Dict) -> Dict:
     version = etat.get("version")
     if version != VERSION:
         if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-            raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+            raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
         return _depuis_ancienne(etat, poutres)
     out = {"version": VERSION, "poutres": []}
     for i, p in enumerate(poutres):
@@ -335,9 +335,9 @@ def _nd(x: float, nd: int, sig: int = 2) -> int:
 
 
 def _n(x: Optional[float], unite: str = "") -> str:
-    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au millième, flèches au
-    centième de millimètre (les longueurs en mm entières), sections entières, coefficients à trois décimales — et
-    toujours deux chiffres significatifs."""
+    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au centième, au millième s'il le faut
+    (« q = 0,80 kN/m » comme sur le dessin, « p_d = 2,105 kN/m » : lot DH, étape 5), flèches au centième de millimètre (les
+    longueurs en mm entières), sections entières, coefficients à trois décimales — et toujours deux chiffres significatifs."""
     if x is None:
         return "—"
     if unite == "mm":
@@ -345,6 +345,8 @@ def _n(x: Optional[float], unite: str = "") -> str:
     if unite == "":
         return C.nb(round(x, _nd(x, 3)), _nd(x, 3))
     nd = DECIMALES.get(unite, 2)
+    if unite == "kN/m":
+        return C.saisie(x, _nd(x, 2), _nd(x, nd))
     return C.fr(x, _nd(x, nd) if nd else 0)
 
 
@@ -471,7 +473,7 @@ def _rubrique_poutre(p: Dict, r: Dict) -> str:
                      "y est recalculée avec vos charges (taux, ✓ la retenue, ★ la plus légère qui tient).", full=True)
     else:
         s += C.ligne2(("b", C.num(["b"], p["b"], "mm"), A["b"]), ("h", C.num(["h"], p["h"], "mm"), A["h"]))
-    s += C.ligne("portée", C.num(["L"], p["L"], "m"), "L", A["L"])
+    s += C.ligne("portée", C.num(["L"], p["L"], "m", nd=2), "L", A["L"])
     s += C.aide(f"A = {C.qte(geo['A'] / 100, 'cm²', 1)} · W = {C.qte(geo['W'] / 1e3, 'cm³', 1)} · I = {C.qte(geo['I'] / 1e4, 'cm⁴', 0)} · "
                 f"{C.qte(r['masse_lineique'], 'kg/m', 2)}")
     return s
@@ -481,12 +483,12 @@ def _rubrique_charges(p: Dict, r: Dict) -> str:
     ch, rc, co = p["charges"], r["charges"], r["coefficients"]
     s = C.ligne("Saisie en", C.segments(["charges", "mode"], ch["mode"], SEGMENTS_MODE), "", A["charges/mode"], full=True)
     if ch["mode"] == "surfacique":
-        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²"), A["charges/g"]),
-                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²"), A["charges/q"]))
+        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²", nd=2), A["charges/g"]),
+                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²", nd=2), A["charges/q"]))
         s += C.ligne("entraxe", C.num(["charges", "entraxe"], ch["entraxe"], "m"), "e", A["charges/entraxe"])
-        s += C.aide(f"G = {C.qte(rc['G'], 'kN/m', 3)} · Q = {C.qte(rc['Q'], 'kN/m', 3)}")
+        s += C.aide(f"G = {_nu(rc['G'], 'kN/m')} · Q = {_nu(rc['Q'], 'kN/m')}")
     else:
-        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m"), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m"), A["charges/Q"]))
+        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m", nd=2), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m", nd=2), A["charges/Q"]))
     s += C.ligne("Nature Q", C.choix(["charges", "nature"], ch["nature"], [(k, D.LIBELLES_NATURE[k]) for k in D.CLES_NATURE]), "",
                  A["charges/nature"] + " Elles se saisissent alors dans les Hypothèses.", full=True)
     libre = " · à saisir dans les Hypothèses" if co["nature_libre"] else ""
@@ -535,8 +537,8 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     p = _poutre(etat)
     r = r or MO.verifier(p)
     geo, rc, ap = r["geometrie"], r["charges"], p["appui"]
-    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {C.nb(p['L'])} m"
-    r2 = f"G {C.nb(round(rc['G'], 3))} · Q {C.nb(round(rc['Q'], 3))} kN/m"
+    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {_L(geo)}"
+    r2 = f"G {_n(rc['G'], 'kN/m')} · Q {_n(rc['Q'], 'kN/m')} kN/m"
     r3 = f"a {C.nb(ap['a'])} mm · {dict(SEGMENTS_MAINTIEN)[p['maintien']['type']].lower()}"
     r4 = f"service {p['service']} · {FL.limite(p['lim_inst'])} · {FL.limite(p['lim_fin'])}"
     return (C.section(1, "Poutre", r1, _rubrique_poutre(p, r), True, "po")
@@ -675,9 +677,9 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
 
 def _hypotheses_html(r: Dict) -> str:
     """Au pied du résultat, REPLIÉES sous une ligne (``commun.hypotheses``, charte E27) : les hypothèses du moteur, puis ce
-    que le module ne couvre pas."""
+    qui n'est pas couvert."""
     lignes = [_symb(h) for h in r["hypotheses"]]
-    non = C.points("<b>Non couvert par ce module</b>", r["non_couvert"], _symb)
+    non = C.points("<b>Non couvert</b>", r["non_couvert"], _symb)
     return C.hypotheses(lignes + [non])
 
 
@@ -746,7 +748,7 @@ def _pied(r: Dict) -> str:
     """Le pied d'une fenêtre : les hypothèses du moteur, ce qui n'est pas couvert."""
     hyp = "".join(f"<li>{_symb(h)}</li>" for h in r["hypotheses"])
     return (f'<div class="ck-autres bo-pied"><b>Hypothèses</b><ul>{hyp}</ul>'
-            f'{C.points("<b>Non couvert par ce module</b>", r["non_couvert"], _symb)}</div>')
+            f'{C.points("<b>Non couvert</b>", r["non_couvert"], _symb)}</div>')
 
 
 def _blocs_de(r: Dict, v: Dict) -> List[str]:
@@ -811,7 +813,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     d'appui R_d). La combinaison qui gouverne, l'appui et le maintien sont écrits sur les dessins eux-mêmes ; la légende
     est au survol (le propriétaire, 24/11/2026 : trois lignes au plus au-dessus du dessin)."""
     geo, ch, co, ef = r["geometrie"], r["charges"], r["coefficients"], r["efforts"]
-    bande = [("M", "d", ef["M_d"], "kN·m"), ("V", "d", ef["V_d"], "kN"), ("R", "d", ef["R"], "kN")]
+    bande = [("M", "d", ef["M_d"], "kN·m", 2), ("V", "d", ef["V_d"], "kN", 2), ("R", "d", ef["R"], "kN", 2)]      # (comme les résultats)
     pp = "" if ch["poids_propre_compte"] else " · poids propre non compté"
     # court, pour tenir sur SA ligne à côté de la bande des efforts (au PC comme au téléphone) ; chaque quantité d'un seul
     # tenant (« g 0,67 » ne se coupe pas en fin de ligne) ; le sous-titre est celui de la tête des résultats

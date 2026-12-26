@@ -100,6 +100,14 @@ def texte(h):
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", h)).replace("\u00a0", " ").replace("\u202f", " ").split())
 
 
+def dits(f):
+    """Une formule du moteur telle que la fenêtre l'écrit (lot DH, étape 5) : ses morceaux et son résultat, les milliers séparés, un
+    effort, un moment ou une contrainte ENTIERS au dixième, comme au tableau de la fenêtre (« 58,0 kN »)."""
+    parts, res = W.morceaux(f)
+    res = re.sub(r"^([−\d\u202f]+)(?=[ \u00a0](?:kN|kN·m|N/mm²)$)", r"\1,0", C.milliers(res))
+    return [C.milliers(p).replace("\u202f", " ") for p in parts], res.replace("\u202f", " ").replace("\u00a0", " ")
+
+
 def cartes(h):
     """(mise à jour 1, § 1.4 — le harnais suit : le bloc des grosses pastilles est parti, le panneau commence par le nom de la
     barre, la ligne « Profilé », puis les CARTES) {titre court de la carte : (sa classe, ce qu'on y lit)}."""
@@ -229,7 +237,7 @@ for k, x in r["methodes"].items():
             if f["gabarit"] == "taux":
                 continue
             n += 1
-            parts, res = W.morceaux(f)
+            parts, res = dits(f)
             if res not in t or parts[2] not in t:
                 absentes.append((v["id"], cle, res))
 # (lot B : en flexion simple, la méthode ELS n'écrit plus que la ligne du déversement des classeurs — ses P_cr, qui ne servaient pas, ne
@@ -361,7 +369,7 @@ REFUS = [("travees/0", "-1", "portée"), ("travees/0", "abc", "n'est pas un nomb
          ("historique/tolerance", True, "Champ inconnu"), ("mode", "libre", "mode inconnu"),
          ("modele", "arc", "modèle inconnu"), ("inconnu", "1", "Champ inconnu"), ("cas/9/N", "1", "introuvable"), ("travees/+", "1", "poutre continue"),
          ("nom", "N" * 61, "au plus 60"), ("cas/1/nom", "Exploitation2", "au plus 12"),
-         ("appuis/ss", "-3", "de 0 à 2000 mm"), ("appuis/ss", "2500", "de 0 à 2000 mm"), ("appuis/c", "abc", "n'est pas un nombre"),
+         ("appuis/ss", "-3", f"de 0 à 2{C.FINE}000 mm"), ("appuis/ss", "2500", f"de 0 à 2{C.FINE}000 mm"), ("appuis/c", "abc", "n'est pas un nombre"),
          ("appuis/mode", "soude", "inconnu"), ("cas/0/charges/0/ss", "50", "Champ inconnu")]
 faux = []
 for chemin, valeur, mot in REFUS:
@@ -516,7 +524,7 @@ for L in ra["lieux"]:
         for cle in v["formules"]:
             if par[cle]["gabarit"] == "taux":
                 continue
-            parts, res = W.morceaux(par[cle])
+            parts, res = dits(par[cle])
             if res not in t or parts[-1] not in t:
                 manques.append((L["nom"], cle, res))
     # (lot C, C4 — le harnais suit : la fenêtre d'un lieu ne montre que SES formules et messages ; les hypothèses du bloc sont dans
@@ -859,11 +867,11 @@ Lr = next(L for L in ar["lieux"] if L["genre"] == "charge")
 vr = next(x for x in ar["verifications"] if x["id"] == Lr["base"] + "-R")
 fen = re.search(rf'<div class="flyout calcul" id="ck-{re.escape(PR.fenetre("ame", Lr["base"]))}">(.*?)</div></div></div>', rr["volets"], re.S)
 tf = texte(fen.group(1)) if fen else ""
-chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
+chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1 950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
     "la fenêtre l'écrit « 458,3 kN » dans le tableau ET au bout de la formule (elle écrivait « 458,3 » au tableau et « 458,2 » dans la formule : "
     "deux arrondis)",
     rr["ok"] and vr["limite"] == 458.25 and Lr["raidisseur"]["designation"] == "2 plats 90 × 15 mm" and "N c,Rd = 458,3 kN" in tf
-    and "N c,Rd = A c ·f y,p /γ M0 = 1950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
+    and "N c,Rd = A c ·f y,p /γ M0 = 1 950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
 resultats = [f["resultat"] for el in (rr["etat"]["elements"][0], req(action="calculer", etat=note(lourde))["etat"]["elements"][0], e0["elements"][0], POTEAU)
              for bloc_ in list(moteur(el)["methodes"].values()) + [moteur(el)["ame"]] for f in bloc_["calcul"]
              if isinstance(f["resultat"], (int, float)) and not isinstance(f["resultat"], bool)]
@@ -2228,10 +2236,12 @@ _PIED24 = re.compile(r'<div class="pinfos pf-fleche"><div class="mass" title="([
 
 
 def pied24(etat):
-    """(le gras du pied tel qu'on le lit, le gras brut, le survol) ; None sans ligne de flèche — dans le résultat ENTIER de l'écran."""
+    """(le gras du pied tel qu'on le lit, le gras brut, le survol) ; None sans ligne de flèche — dans le résultat ENTIER de l'écran.
+    (étape 5, E3 — la suite SUIT : l'indice d'une travée est abaissé à l'écran, « L = L<sub>2</sub> = 3,00 m », comme son dessin ;
+    il se lit « L2 », sans blanc.)"""
     P._RESULTATS.clear()
     m_ = _PIED24.search(P.resultat(etat)["resultat"])
-    return (texte(m_.group(2)), html.unescape(m_.group(2)), html.unescape(m_.group(1))) if m_ else None
+    return (texte(re.sub(r"</?sub>", "", m_.group(2))), html.unescape(m_.group(2)), html.unescape(m_.group(1))) if m_ else None
 
 
 def fleche_ecran():
@@ -2248,12 +2258,13 @@ def fleche_ecran():
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 3,1 mm · L/963, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
-         "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
+         "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m ») ; l'indice de la travée abaissé (L<sub>2</sub>)",
+         not faux_ and "L<sub>2</sub>" in lus_["CIP, continue 6 + 3 m, 120 kN à 7,50 m"][1], faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
          "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
          d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
-         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L1\u00a0=\u00a06,00\u00a0m"
+         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L<sub>1</sub>\u00a0=\u00a06,00\u00a0m"
          and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]

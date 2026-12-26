@@ -36,6 +36,7 @@ unités ; ``pt`` : la taille IMPRIMÉE (en points) d'une unité du dessin — 1 
     DESSUS = 0.5             l'écart l'un sur l'autre au-dessous duquel deux textes se touchent, en points IMPRIMÉS (dans
                              le dessin : DESSUS / pt)
     ASCENDANTE = 0.85, DESCENDANTE = 0.25    la hauteur d'un texte au-dessus et au-dessous de sa ligne de base (du corps)
+    INTERLIGNE = 1.15                        d'une ligne de base à la suivante, quand un texte se replie (du corps)
 
     Boite(x0, y0, x1, y1)                       un rectangle du dessin (x0 ≤ x1, y0 ≤ y1)
     boite(x, y, texte, taille, ancre, largeur, gras=False, haut=ASCENDANTE, bas=DESCENDANTE) -> Boite
@@ -73,6 +74,9 @@ COTE_A_COTE = 1.0 / 6.0          # (copie nommée : tests/outils_notes/juge_dess
 DESSUS = 0.5                     # pt imprimés (copie nommée : tests/outils_notes/juge_dessins.DESSUS)
 ASCENDANTE = 0.85                # au-dessus de la ligne de base, en fraction du corps (Carlito : « É » monte à 0,84)
 DESCENDANTE = 0.25               # au-dessous (Carlito : « g » descend à 0,17 ; la descente de sa police, 0,25)
+# d'une ligne de base à la suivante d'un texte replié sur deux lignes, en fraction du corps. Nommé ICI, avec les autres mesures d'un texte :
+# écrit « 1.15 » dans le dessin du plancher, il s'y confondait avec l'ancien γs que tests/test_audit2_plancher_moteur.py (CROI-10) y interdit
+INTERLIGNE = 1.15
 ANCRES = ("start", "middle", "end")
 
 Largeur = Callable[[str, float, bool], float]

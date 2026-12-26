@@ -289,7 +289,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
         f, s = cle.split("_")
         lignes.append({"nom": f"Treillis {'bas' if f == 'inf' else 'haut'} {s}", "sous": un_treillis(el["armatures"][f][s]),
                        "formule": f"A<sub>s</sub>{N}={N}{C.fr(res['As'][cle], 0)}{N}mm²/m · d{N}={N}{C.fr(res['d'][cle], 1)}{N}cm",
-                       "valeur": m_txt(res["mRd"][cle]), "limite": "m<sub>Rd</sub>", "taux": None, "niveau": "c", "etat_txt": "moteur Dalles"})
+                       "valeur": m_txt(res["mRd"][cle]), "limite": "m<sub>Rd</sub>", "taux": None, "niveau": "c", "etat_txt": "calcul des dalles"})
     for r in fer["renforts"]:
         lignes.append({"nom": r["rep"], "sous": f"{'bande ' + r['bande'] if r['type'] == 'bande' else 'zone rouge'} · {'bas' if r['face'] == 'inf' else 'haut'} {r['sens']}",
                        "formule": f"{ligne_acier(r)} · {C.fr(r['longueur'], 2)}{N}×{N}{C.fr(r['largeur'], 2)}{N}m",
@@ -300,7 +300,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
         lignes.append({"nom": f"V {nom}", "formule": txt, "valeur": f"{C.fr(t['v'], 1)}{N}kN/m" if t["v"] is not None else "—",
                        "limite": "", "taux": C.pct(taux) if taux is not None else None, "niveau": niv if t["etat"] != "nok" else "r",
                        "etat_txt": mot})
-    hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
+    hyps = [f"Calcul des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
             lits(el, res),
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
             *([f"Bande {bandes_coupees(ef['bandes'])}"] if bandes_coupees(ef["bandes"]) else []),
@@ -375,7 +375,7 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
         mrd = (f"m<sub>x</sub> : {C.fr(r_['inf_x'], 1)} en bas, −{C.fr(r_['sup_x'], 1)} en haut ; m<sub>y</sub> : {C.fr(r_['inf_y'], 1)} en bas, "
                f"−{C.fr(r_['sup_y'], 1)} en haut (kN·m/m)")
     else:
-        mrd = "m_Rd du treillis"
+        mrd = "celui du treillis"
     etapes = ["Ouvrir le SAF, lancer le calcul.",
               f"Créer {len(m['bandes'])} bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
               "Lire M+ le plus fort des bandes x et des bandes y.",

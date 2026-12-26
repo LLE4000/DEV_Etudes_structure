@@ -389,3 +389,13 @@ des barres qu'ils nomment, chacun à sa hauteur réelle (une ou deux lignes), au
 somme des carrés des écarts la plus petite). Avant, dans une dalle mince, « Inf. Y : 10/10/100/100 » s'écrivait sur « 785 mm²/m »
 et les lignes de rappel se croisaient ; « prédalle : 6 cm » est un libellé comme les autres. Aucun texte d'une coupe sous 6 pt.
 La ligne « On prend … » plus large que sa colonne se replie (`ndc_pdf/styles.py`). Contrôle : `tests/test_note_dalle.py`.
+
+## 12 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Un avertissement** (« y_G imposé à 5 cm, hors de ses couches… d = h − y_G ») porte l'indice de ses symboles ; le titre de la
+  section, tapé, est échappé (`dalle_predalle.message_html`, une source pour la dalle et la prédalle).
+- **Les refus** (positions, pas, épaisseurs) répètent la saisie telle que tapée ; les textes ne nomment plus ni fichier, ni module.
+- La fenêtre des coefficients écrit « l_0 » et « α_6 » comme la note.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -1,6 +1,13 @@
 {
  "module": "armatures",
  "lire": "tests/test_reference_refonte.py : la photo de chaque cas (voir son en-tête) ; --geler la régénère",
+ "regels": [
+  {
+   "date": "2026-12-24",
+   "raison": "lot DH, étape 5, les écritures de l'écran : aucun calcul ne change ; un résultat sans les décimales d'une saisie (18,96 kg/m) ; l'acier requis tel que tapé",
+   "ecarts": ["barres, Ø20 imposé, 2 400 mm² : valeurs qui ne se voient plus [\"18,964\"]"]
+  }
+ ],
  "cas": [
   {
    "nom": "note neuve",
@@ -506,7 +513,7 @@
      ["Le détail du calcul Une barre Ø32 a = π·Ø²/4 = π × 32² /", "4", "=", "804,2 mm²"],
      ["m = ρ·a·10⁻⁶ =", "7 860", "×", "804,2", "×", "10⁻⁶", "=", "6,321 kg/m", "3"],
      ["barres Ø32 A s = n·a =", "3", "×", "804,2", "=", "2 413 mm²"],
-     ["M = n·m =", "3", "×", "6,321", "=", "18,964 kg/m"],
+     ["M = n·m =", "3", "×", "6,321", "=", "18,96 kg/m"],
      ["e =", "100", "/"],
      ["n =", "100", "/", "3", "=", "33,3 cm"],
      ["(lu par mètre) Section requise η = A s,req / A s =", "2 400", "/", "2 413", "=", "99 %"]

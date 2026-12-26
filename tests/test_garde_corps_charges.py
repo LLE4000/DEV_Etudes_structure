@@ -514,8 +514,10 @@ chk("neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %, une lig
     r6["a_verifier"] == [NON_PRISE] and r6["statut"] == ET.ATTENTION and pres(taux(r6)["montant"], 0.6373) and pres(r6["taux_max"], 0.7793)
     # (25/12/2026 — la suite SUIT : le verdict est UN MOT, dit une fois (son taux au survol, et sur la ligne qui gouverne) ; la ligne dit la charge de
     #  la catégorie, « Charge en tête de 0,5 kN non prise », la référence de la norme s'ouvre d'un appui (la bulle d'aide), le bouton dit « Poser »)
-    and x6.count("Charge en tête de 0,5 kN non prise Poser") == 1 and x6.count("harge en tête") == 1 and "Conforme" not in x6
-    and o6["resultat"].count('<span class="aide" title="1 kN (0,5 kN en logement), NBN B 03-004">Charge en tête de 0,5\u00a0kN non prise</span>') == 1
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une charge s'écrit sur l'écran comme elle se tape, à deux décimales — « 0,50 kN », la
+    #  règle des écritures de l'écran, ``garde_corps._charge`` ; cette suite, née de l'audit après la fourche de la branche, lisait « 0,5 »)
+    and x6.count("Charge en tête de 0,50 kN non prise Poser") == 1 and x6.count("harge en tête") == 1 and "Conforme" not in x6
+    and o6["resultat"].count('<span class="aide" title="1 kN (0,5 kN en logement), NBN B 03-004">Charge en tête de 0,50\u00a0kN non prise</span>') == 1
     and x6.count("À vérifier") == 1 and '<span class="vd v" title="78\u00a0%">' in o6["resultat"] and "chip xl" not in o6["resultat"]
     and (o6["resume"]["niveau"], o6["resume"]["statut"]) == ("v", "À vérifier"), (r6["a_verifier"], x6[:400]))
 chk("la note : « CONFORME » → « À VÉRIFIER », la ligne avec les charges, et la conclusion « … vérifiés. À vérifier — charge ponctuelle en tête non prise. » ; elle tient toujours en deux pages",
@@ -529,7 +531,8 @@ for cat in [c[0] for c in CH.CATEGORIES]:
     r = calcul(e)
     poses[cat] = (txt_, e["cas"][0]["charges"]["Q"], e["cas"][0]["methode"]["comb"], r["a_verifier"], bouton(e), m_)
 chk("le bouton pose la valeur de la norme (0,5 kN en logement, 1 kN pour les huit autres catégories) en cas séparé ; l'avertissement et le bouton disparaissent",
-    all(p == (f"Poser {'0,5' if c == 'A' else '1'} kN en tête, en cas séparé", 0.5 if c == "A" else 1.0, "max", [], None, None) for c, p in poses.items()) and len(poses) == 9, poses)
+    # (26/12/2026 — la suite SUIT : l'infobulle écrit la charge comme le champ qu'elle remplit, « 0,50 », « 1,00 »)
+    all(p == (f"Poser {'0,50' if c == 'A' else '1,00'} kN en tête, en cas séparé", 0.5 if c == "A" else 1.0, "max", [], None, None) for c, p in poses.items()) and len(poses) == 9, poses)
 # (25/12/2026 — la suite SUIT : le bouton vit dans la ligne d'avertissement, devenue une brique COMMUNE — ``commun.avis``, ``.et-avis`` — ; sa
 #  hauteur au doigt est dans la feuille commune (css/etabli.css), celle du bouton « Appliquer » de la rubrique Profilés dans la feuille du module.
 #  Le harnais du navigateur la MESURE sur les trois formats — ici, la règle écrite, pour qu'elle ne s'efface pas en silence.)
@@ -567,7 +570,7 @@ eR = fichier(("geometrie/H", 1300.0), ("montant/section", {"nom": "RHS introuvab
 rR = calcul(eR)
 chk("« Non conforme » 127 % : la ligne reste, le verdict aussi ; un calcul refusé dit d'abord son motif, sans rien « à vérifier »",
     G.resume_note(eX, [calcul(eX)])["niveau"] == "r" and "Non conforme Barreaudage" in sans_balises(G.resultat(eX, False)["resultat"])
-    and "Charge en tête de 1 kN non prise Poser" in sans_balises(G.resultat(eX, False)["resultat"]).replace("\u00a0", " ")
+    and "Charge en tête de 1,00 kN non prise Poser" in sans_balises(G.resultat(eX, False)["resultat"]).replace("\u00a0", " ")
     and "Hauteur nulle (H = 0 mm)" in sans_balises(G.resultat(saisir(("geometrie/H", "0")), False)["resultat"])
     and "non prise" not in sans_balises(G.resultat(saisir(("geometrie/H", "0")), False)["resultat"])
     and rR["statut"] == ET.REFUS and rR["messages"][0].startswith("Refus : section du montant")
@@ -591,11 +594,13 @@ nB = note(eB)
 chk("la charge posée se lit partout où les autres se lisent : la liste du résultat, le tableau de la note (« Q 1,00 kN … NBN B 03-004 : Qk,h1 — à part, sans qh »), le dessin",
     # (25/12/2026 — la suite SUIT : à l'écran, les charges se lisent à DEUX endroits — la rubrique « Charges » (le champ Q, et « Q et q_h : Séparées »)
     #  et le dessin « Charges » (la pastille « Q 1 kN ») ; la phrase de la règle des cas reste sur le dessin du moteur, celui de la note)
-    'data-chemin="charges/Q" data-sorte="nombre" inputmode="decimal" value="1"' in G.resultat(eB, False)["donnees"]
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le champ et la pastille du dessin écrivent « 1,00 », la charge telle qu'elle se tape ;
+    #  le dessin du moteur écrit l'indice de « q_h » en <tspan> — la phrase se lit sur son texte, balises ôtées)
+    'data-chemin="charges/Q" data-sorte="nombre" inputmode="decimal" value="1,00"' in G.resultat(eB, False)["donnees"]
     and '<button type="button" class="on" data-chemin="methode/comb" data-sorte="choix" data-valeur="max">Séparées</button>' in G.resultat(eB, False)["donnees"]
-    and "Q 1 kN" in sans_balises(re.sub(r"<title>.*?</title>", " ", next(v["svg"] for v in G.resultat(eB, False)["vues"] if v["cle"] == "coupe"))).replace("\u00a0", " ")
+    and "Q 1,00 kN" in sans_balises(re.sub(r"<title>.*?</title>", " ", next(v["svg"] for v in G.resultat(eB, False)["vues"] if v["cle"] == "coupe"))).replace("\u00a0", " ")
     and "Q 1,00 kN charge ponctuelle horizontale en tête NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
-    and "chaque charge agit seule, sans cumul ; Q à part, sans q_h" in "".join(SC.svg(d, f"gc_{k}") for k, _, d in SC.vues(rB6)), nB[nB.find("CHARGES"):][:900])
+    and "chaque charge agit seule, sans cumul ; Q à part, sans qh" in re.sub(r"<[^>]+>", "", "".join(SC.svg(d, f"gc_{k}") for k, _, d in SC.vues(rB6))), nB[nB.find("CHARGES"):][:900])
 faux6 = []
 for n, L, q, Q, app in product((1, 2, 3, 5), (700.0, 1500.0), (0.5, 3.0), (500.0, 1000.0), ("deux", "continue")):
     ens, sep, q_, Q_ = (ET._flexion(a, b, L, n, app, 210000.0, 170340.0, c) for a, b, c in ((q, Q, "somme"), (q, Q, "max"), (q, 0.0, "somme"), (0.0, Q, "somme")))

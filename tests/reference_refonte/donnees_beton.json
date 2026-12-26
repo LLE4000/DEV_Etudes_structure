@@ -6,6 +6,11 @@
    "date": "2026-11-10",
    "raison": "Lot Q, 10/11/2026 : feu lu dans beton/bibliotheque/feu.py (poteaux μ_fi = 0,7, voiles REI 180/240 : 50/60 mm, aucun étrier retiré d'une dalle ou d'un voile) et bandeau vers Bibliothèque › Enrobages › Calcul (docs/site/LOT_Q_QUATRE_MODULES.md § 4)",
    "ecarts": ["enrobages : XD3/XS3, R120 : avis changés", "résistance au feu R240 (PARCOURS) : avis changés"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "lot DH, étape 5, les écritures de l'écran : aucun calcul ne change ; aucun repère interne à l'écran (nom de fichier, de fonction, « module », « moteur », « l'écran ») ; une grandeur, une écriture par écran (son symbole avec son indice, une unité, la saisie telle que tapée)",
+   "ecarts": ["note neuve : avis changés", "aciers B400 : avis changés", "classes du bureau : avis changés", "ancrages : tableaux à venir : valeurs qui ne se voient plus [\"6\"]", "rubrique inconnue refusée : avis changés", "consultation ajoutée : avis changés"]
   }
  ],
  "cas": [
@@ -29,8 +34,8 @@
      ["Béton C30/37 f ck,cube =", "37 MPa"],
      ["E cm =", "33 GPa", "·"],
      ["f ctm =", "2,9 MPa"],
-     ["Classe C30/37 D'où viennent les valeurs Classes de béton « tau_lim » de beton_classes.json", "(0,70 N/mm²"],
-     ["pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
+     ["Classe C30/37 D'où viennent les valeurs Classes de béton τ lim =", "0,70 N/mm²,"],
+     ["donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
      ["f ck,cube", "37 MPa"],
      ["EN 1992-1-1 · tableau 3.1 f cm", "38 MPa"],
      ["f ctm", "2,9 MPa"],
@@ -45,20 +50,20 @@
      ["τ adm,IV", "2,26 N/mm²"]
     ],
     "calculs": [
-     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son fichier Classe lue dans beton_classes.json EN 1992-1-1:2004 , tableau 3.1 τ adm : le calcul du module Poutre Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
+     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son origine Classe : liste du bureau EN 1992-1-1:2004 , tableau 3.1 τ adm : comme le calcul des poutres Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
      ["f ctm = 0,30·f ck ^(2/3) =", "0,30", "×", "30^(2/3)", "=", "2,896 MPa"],
      ["f ctk,0,05 = 0,7·f ctm =", "0,7", "×", "2,896", "=", "2,028 MPa"],
      ["f ctk,0,95 = 1,3·f ctm =", "1,3", "×", "2,896", "=", "3,765 MPa"],
      ["E cm = 22·(f cm /10)^0,3 =", "22", "×", "(38/10)^0,3", "=", "32,84 GPa"],
-     ["Méthode du bureau α b = valeur du fichier des classes =", "12,96"],
-     ["μ B500 = valeur du fichier des classes =", "0,1709"],
-     ["μ B400 = valeur du fichier des classes =", "0,1904"],
+     ["Méthode du bureau α b = valeur du bureau =", "12,96"],
+     ["μ B500 = valeur du bureau =", "0,1709"],
+     ["μ B400 = valeur du bureau =", "0,1904"],
      ["τ adm,I = k I ·f ck,cube /", "1,05", "=", "0,016", "×", "37", "/", "1,05", "=", "0,564 N/mm²"],
      ["τ adm,II = k II ·f ck,cube /", "1,05", "=", "0,032", "×", "37", "/", "1,05", "=", "1,128 N/mm²"],
      ["τ adm,IV = k IV ·f ck,cube /", "1,05", "=", "0,064", "×", "37", "/", "1,05", "=", "2,255 N/mm²"],
      ["Les formules du tableau 3.1 sont confrontées au tableau publié, de C12/15 à C90/105, à chaque contrôle du site."]
     ],
-    "avis": ["« tau_lim » de beton_classes.json (0,70 N/mm² pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau)."],
+    "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
      "classes/classe": "C30/37",
      "classes/groupe": "ec2",
@@ -119,7 +124,7 @@
      ["Acier B400 bureau : f yd =", "267 MPa"],
      ["EN 1992-1-1 : f yd =", "348 MPa"],
      ["Nuance B400 D'où viennent les valeurs Aciers d'armature γ s =", "1,5"],
-     ["est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode ancienne du bureau, réglable de", "1"],
+     ["est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de", "1"],
      ["à", "2)", ";"],
      ["γ s =", "1,15"],
      ["est la valeur recommandée de l' EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau. ρ =", "7 860 kg/m³", ":"],
@@ -135,7 +140,7 @@
      ["Tableau des armatures ρ", "7 860 kg/m³"]
     ],
     "calculs": [
-     ["Acier B400 · d'où viennent les valeurs f yd comme le module Poutre, E s de l' EN 1992-1-1 f yk =", "400 MPa"],
+     ["Acier B400 · d'où viennent les valeurs f yd comme le calcul des poutres, E s de l' EN 1992-1-1 f yk =", "400 MPa"],
      ["bureau : γ s =", "1,5"],
      ["EN 1992-1-1 : γ s =", "1,15 E"],
      ["s =", "200 GPa"],
@@ -143,7 +148,7 @@
      ["EN 1992-1-1 f yd = f yk / γ s =", "400", "/", "1,15", "=", "347,8 MPa"],
      ["ε yd = f yd / E s =", "347,8", "/", "200 000", "=", "1,739 ‰"]
     ],
-    "avis": ["γ s = 1,5 est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
+    "avis": ["γ s = 1,5 est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
     "champs": {
      "aciers/nuance": "400",
      "nom": "Consultation 1",
@@ -198,7 +203,7 @@
      ["Classe structurale proposée S6 retenue S4"]
     ],
     "calculs": [
-     ["Enrobage XD3/XS3 · S4 · d'où viennent les valeurs le calcul de l'écran Enrobage, pour une dalle sans étrier Exposition XD3/XS3 Classe structurale S4 Ø =", "20 mm"],
+     ["Enrobage XD3/XS3 · S4 · d'où viennent les valeurs dalle sans étrier Exposition XD3/XS3 Classe structurale S4 Ø =", "20 mm"],
      ["Δc dev =", "10 mm"],
      ["Les valeurs, une à une EN 1992-1-1 §4.4.1 c min = max(c min,b ; c min,dur ;", "10 mm)", "="],
      ["max(20 ;", "45", ";", "10)", "=", "45 mm"],
@@ -206,8 +211,8 @@
      ["Les règles c min,b EN 1992-1-1 §4.4.1.2(3), tab. 4.2 : adhérence, barre individuelle — c min,b = Ø de la barre principale c min,dur EN 1992-1-1 §4.4.1.2(5), tab. 4.4N : durabilité selon la classe structurale (tab. 4.3N) et l'exposition c min ≥", "10 mm"],
      ["EN 1992-1-1 éq. (4.2) :", "10 mm"],
      ["au moins Δc dur EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) c min EN 1992-1-1 §4.4.1.2(2), éq. (4.2) : c min = max(c min,b ; c min,dur + Δc dur,γ − Δc dur,st − Δc dur,add ;", "10 mm)"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) c min EN 1992-1-1 §4.4.1.2(2), éq. (4.2) : c min = max(c min,b ; c min,dur + Δc dur,γ − Δc dur,st − Δc dur,add ;", "10 mm)"],
      ["Δc dev EN 1992-1-1 §4.4.1.3(1)P :", "10 mm"],
      ["recommandé ;", "(3)", "10", "≥"],
      ["Δc dev ≥", "5 mm"],
@@ -240,7 +245,7 @@
       "titre": "Enrobages",
       "court": "Tableau",
       "legende": "enrobage minimal de durabilité (mm) · EN 1992-⁠1-⁠1 tab. 4.4N",
-      "nombres": "10 10 10 10 10 10 15 15 15 15 1992-1-1 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 4.4N 4.4N, 40 40 40 40 45 45 45 5 50 50 55 D4 S1 S2 S3 S3 S4 S4 S5 S6 S6 X0 X0 XC1 XC1 XC1), XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "nombres": "10 10 10 10 10 10 15 15 15 15 1992-1-1 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 4.4N 4.4N 40 40 40 40 45 45 45 5 50 50 55 S1 S2 S3 S3 S4 S4 S5 S6 S6 X0 X0 XC1 XC1 XC1), XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      },
      {
       "cle": "coupe",
@@ -353,8 +358,8 @@
      ["Béton C30/37 f ck,cube =", "37 MPa"],
      ["E cm =", "33 GPa", "·"],
      ["f ctm =", "2,9 MPa"],
-     ["Classe C30/37 D'où viennent les valeurs Classes de béton « tau_lim » de beton_classes.json", "(0,70 N/mm²"],
-     ["pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
+     ["Classe C30/37 D'où viennent les valeurs Classes de béton τ lim =", "0,70 N/mm²,"],
+     ["donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
      ["f ck,cube", "37 MPa"],
      ["EN 1992-1-1 · tableau 3.1 f cm", "38 MPa"],
      ["f ctm", "2,9 MPa"],
@@ -369,20 +374,20 @@
      ["τ adm,IV", "2,26 N/mm²"]
     ],
     "calculs": [
-     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son fichier Classe lue dans beton_classes.json EN 1992-1-1:2004 , tableau 3.1 τ adm : le calcul du module Poutre Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
+     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son origine Classe : liste du bureau EN 1992-1-1:2004 , tableau 3.1 τ adm : comme le calcul des poutres Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
      ["f ctm = 0,30·f ck ^(2/3) =", "0,30", "×", "30^(2/3)", "=", "2,896 MPa"],
      ["f ctk,0,05 = 0,7·f ctm =", "0,7", "×", "2,896", "=", "2,028 MPa"],
      ["f ctk,0,95 = 1,3·f ctm =", "1,3", "×", "2,896", "=", "3,765 MPa"],
      ["E cm = 22·(f cm /10)^0,3 =", "22", "×", "(38/10)^0,3", "=", "32,84 GPa"],
-     ["Méthode du bureau α b = valeur du fichier des classes =", "12,96"],
-     ["μ B500 = valeur du fichier des classes =", "0,1709"],
-     ["μ B400 = valeur du fichier des classes =", "0,1904"],
+     ["Méthode du bureau α b = valeur du bureau =", "12,96"],
+     ["μ B500 = valeur du bureau =", "0,1709"],
+     ["μ B400 = valeur du bureau =", "0,1904"],
      ["τ adm,I = k I ·f ck,cube /", "1,05", "=", "0,016", "×", "37", "/", "1,05", "=", "0,564 N/mm²"],
      ["τ adm,II = k II ·f ck,cube /", "1,05", "=", "0,032", "×", "37", "/", "1,05", "=", "1,128 N/mm²"],
      ["τ adm,IV = k IV ·f ck,cube /", "1,05", "=", "0,064", "×", "37", "/", "1,05", "=", "2,255 N/mm²"],
      ["Les formules du tableau 3.1 sont confrontées au tableau publié, de C12/15 à C90/105, à chaque contrôle du site."]
     ],
-    "avis": ["« tau_lim » de beton_classes.json (0,70 N/mm² pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau)."],
+    "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
      "classes/classe": "C30/37",
      "classes/groupe": "bureau",
@@ -424,10 +429,10 @@
     "statut": "Consultation",
     "phrase": "Tableaux du bureau à venir",
     "resultat": [
-     ["Tableaux du bureau à venir Les tableaux de l'ingénieur s'afficheront ici. D'où viennent les valeurs Ancrages et recouvrements Le fichier beton/donnees/ancrages_recouvrements.json attend les tableaux : un tableau par grandeur (ancrage droit, recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre. Format la documentation du module, DONNEES_BETON.md §", "6."]
+     ["Tableaux du bureau à venir Les tableaux de l'ingénieur s'afficheront ici. D'où viennent les valeurs Ancrages et recouvrements Tableaux attendus : un par grandeur (ancrage droit, recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre."]
     ],
     "calculs": [
-     ["Ancrages et recouvrements · le fichier à remplir aucune valeur tant que le bureau n'a pas fourni ses tableaux beton/donnees/ancrages_recouvrements.json « Tableaux du bureau à venir » Les valeurs, une à une Ce que contiendra un tableau titre · grandeur (l bd , l", "0", "…)", "·"],
+     ["Ancrages et recouvrements · tableaux attendus aucune valeur tant que le bureau n'a pas fourni ses tableaux « Tableaux du bureau à venir » Les valeurs, une à une Ce que contiendra un tableau titre · grandeur (l bd , l", "0", "…)", "·"],
      ["unité (mm, cm, m ou Ø) source : d'où vient le tableau (obligatoire) conditions : béton, acier, adhérence, forme des barres… colonnes : les diamètres ; lignes : un libellé et une valeur par colonne (null : case vide)"]
     ],
     "avis": [],
@@ -445,7 +450,7 @@
       "cle": "tableau",
       "titre": "Ancrages et recouvrements",
       "court": "Tableau",
-      "legende": "beton/donnees/ancrages_recouvrements.json",
+      "legende": "longueurs d'ancrage et de recouvrement",
       "nombres": ""
      }
     ],
@@ -483,7 +488,7 @@
      ["Classe structurale proposée S2 retenue S4"]
     ],
     "calculs": [
-     ["Enrobage XC1 · S4 · d'où viennent les valeurs le calcul de l'écran Enrobage, pour une dalle sans étrier Exposition XC1 Classe structurale S4 Ø =", "20 mm"],
+     ["Enrobage XC1 · S4 · d'où viennent les valeurs dalle sans étrier Exposition XC1 Classe structurale S4 Ø =", "20 mm"],
      ["Δc dev =", "10 mm"],
      ["Les valeurs, une à une EN 1992-1-1 §4.4.1 c min = max(c min,b ; c min,dur ;", "10 mm)", "="],
      ["max(20 ;", "20", ";", "10)", "=", "20 mm"],
@@ -491,8 +496,8 @@
      ["Les règles c min,b EN 1992-1-1 §4.4.1.2(3), tab. 4.2 : adhérence, barre individuelle — c min,b = Ø de la barre principale c min,dur EN 1992-1-1 §4.4.1.2(5), tab. 4.4N : durabilité selon la classe structurale (tab. 4.3N) et l'exposition c min ≥", "10 mm"],
      ["EN 1992-1-1 éq. (4.2) :", "10 mm"],
      ["au moins Δc dur EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) c min EN 1992-1-1 §4.4.1.2(2), éq. (4.2) : c min = max(c min,b ; c min,dur + Δc dur,γ − Δc dur,st − Δc dur,add ;", "10 mm)"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) c min EN 1992-1-1 §4.4.1.2(2), éq. (4.2) : c min = max(c min,b ; c min,dur + Δc dur,γ − Δc dur,st − Δc dur,add ;", "10 mm)"],
      ["Δc dev EN 1992-1-1 §4.4.1.3(1)P :", "10 mm"],
      ["recommandé ;", "(3)", "10", "≥"],
      ["Δc dev ≥", "5 mm"],
@@ -525,7 +530,7 @@
       "titre": "Enrobages",
       "court": "Tableau",
       "legende": "enrobage minimal de durabilité (mm) · EN 1992-⁠1-⁠1 tab. 4.4N",
-      "nombres": "10 10 10 10 10 10 15 15 15 15 1992-1-1 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 4.4N 4.4N, 40 40 40 40 45 45 45 5 50 50 55 D4 S1 S2 S3 S3 S4 S4 S5 S6 S6 X0 X0 XC1 XC1 XC1), XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "nombres": "10 10 10 10 10 10 15 15 15 15 1992-1-1 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 4.4N 4.4N 40 40 40 40 45 45 45 5 50 50 55 S1 S2 S3 S3 S4 S4 S5 S6 S6 X0 X0 XC1 XC1 XC1), XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      },
      {
       "cle": "coupe",
@@ -560,8 +565,8 @@
      ["Béton C30/37 f ck,cube =", "37 MPa"],
      ["E cm =", "33 GPa", "·"],
      ["f ctm =", "2,9 MPa"],
-     ["Classe C30/37 D'où viennent les valeurs Classes de béton « tau_lim » de beton_classes.json", "(0,70 N/mm²"],
-     ["pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
+     ["Classe C30/37 D'où viennent les valeurs Classes de béton τ lim =", "0,70 N/mm²,"],
+     ["donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
      ["f ck,cube", "37 MPa"],
      ["EN 1992-1-1 · tableau 3.1 f cm", "38 MPa"],
      ["f ctm", "2,9 MPa"],
@@ -576,20 +581,20 @@
      ["τ adm,IV", "2,26 N/mm²"]
     ],
     "calculs": [
-     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son fichier Classe lue dans beton_classes.json EN 1992-1-1:2004 , tableau 3.1 τ adm : le calcul du module Poutre Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
+     ["Béton C30/37 · d'où viennent les valeurs chaque valeur avec sa formule ou son origine Classe : liste du bureau EN 1992-1-1:2004 , tableau 3.1 τ adm : comme le calcul des poutres Les valeurs, une à une EN 1992-1-1 · tableau 3.1 f cm = f ck +", "8", "=", "30", "+", "8", "=", "38 MPa"],
      ["f ctm = 0,30·f ck ^(2/3) =", "0,30", "×", "30^(2/3)", "=", "2,896 MPa"],
      ["f ctk,0,05 = 0,7·f ctm =", "0,7", "×", "2,896", "=", "2,028 MPa"],
      ["f ctk,0,95 = 1,3·f ctm =", "1,3", "×", "2,896", "=", "3,765 MPa"],
      ["E cm = 22·(f cm /10)^0,3 =", "22", "×", "(38/10)^0,3", "=", "32,84 GPa"],
-     ["Méthode du bureau α b = valeur du fichier des classes =", "12,96"],
-     ["μ B500 = valeur du fichier des classes =", "0,1709"],
-     ["μ B400 = valeur du fichier des classes =", "0,1904"],
+     ["Méthode du bureau α b = valeur du bureau =", "12,96"],
+     ["μ B500 = valeur du bureau =", "0,1709"],
+     ["μ B400 = valeur du bureau =", "0,1904"],
      ["τ adm,I = k I ·f ck,cube /", "1,05", "=", "0,016", "×", "37", "/", "1,05", "=", "0,564 N/mm²"],
      ["τ adm,II = k II ·f ck,cube /", "1,05", "=", "0,032", "×", "37", "/", "1,05", "=", "1,128 N/mm²"],
      ["τ adm,IV = k IV ·f ck,cube /", "1,05", "=", "0,064", "×", "37", "/", "1,05", "=", "2,255 N/mm²"],
      ["Les formules du tableau 3.1 sont confrontées au tableau publié, de C12/15 à C90/105, à chaque contrôle du site."]
     ],
-    "avis": ["« tau_lim » de beton_classes.json (0,70 N/mm² pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau)."],
+    "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
      "classes/classe": "C30/37",
      "classes/groupe": "ec2",
@@ -637,7 +642,7 @@
      ["Acier B500 bureau : f yd =", "333 MPa"],
      ["EN 1992-1-1 : f yd =", "435 MPa"],
      ["Nuance B500 D'où viennent les valeurs Aciers d'armature γ s =", "1,5"],
-     ["est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode ancienne du bureau, réglable de", "1"],
+     ["est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de", "1"],
      ["à", "2)", ";"],
      ["γ s =", "1,15"],
      ["est la valeur recommandée de l' EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau. ρ =", "7 860 kg/m³", ":"],
@@ -653,7 +658,7 @@
      ["Tableau des armatures ρ", "7 860 kg/m³"]
     ],
     "calculs": [
-     ["Acier B500 · d'où viennent les valeurs f yd comme le module Poutre, E s de l' EN 1992-1-1 f yk =", "500 MPa"],
+     ["Acier B500 · d'où viennent les valeurs f yd comme le calcul des poutres, E s de l' EN 1992-1-1 f yk =", "500 MPa"],
      ["bureau : γ s =", "1,5"],
      ["EN 1992-1-1 : γ s =", "1,15 E"],
      ["s =", "200 GPa"],
@@ -661,7 +666,7 @@
      ["EN 1992-1-1 f yd = f yk / γ s =", "500", "/", "1,15", "=", "434,8 MPa"],
      ["ε yd = f yd / E s =", "434,8", "/", "200 000", "=", "2,174 ‰"]
     ],
-    "avis": ["γ s = 1,5 est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
+    "avis": ["γ s = 1,5 est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
     "champs": {
      "aciers/nuance": "500",
      "nom": "Consultation 2",
@@ -691,8 +696,8 @@
        ["Béton C30/37 f ck,cube =", "37 MPa"],
        ["E cm =", "33 GPa", "·"],
        ["f ctm =", "2,9 MPa"],
-       ["Classe C30/37 D'où viennent les valeurs Classes de béton « tau_lim » de beton_classes.json", "(0,70 N/mm²"],
-       ["pour C30/37) n'est lu par aucun module de calcul : les τ adm des modules Poutre, Dalle et Prédalle sont calculés depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
+       ["Classe C30/37 D'où viennent les valeurs Classes de béton τ lim =", "0,70 N/mm²,"],
+       ["donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau). Classe f ck", "30 MPa"],
        ["f ck,cube", "37 MPa"],
        ["EN 1992-1-1 · tableau 3.1 f cm", "38 MPa"],
        ["f ctm", "2,9 MPa"],
@@ -714,7 +719,7 @@
        ["Acier B500 bureau : f yd =", "333 MPa"],
        ["EN 1992-1-1 : f yd =", "435 MPa"],
        ["Nuance B500 D'où viennent les valeurs Aciers d'armature γ s =", "1,5"],
-       ["est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode ancienne du bureau, réglable de", "1"],
+       ["est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de", "1"],
        ["à", "2)", ";"],
        ["γ s =", "1,15"],
        ["est la valeur recommandée de l' EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau. ρ =", "7 860 kg/m³", ":"],

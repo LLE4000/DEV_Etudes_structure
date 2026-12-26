@@ -839,3 +839,18 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
   maintenant : ces essais passent de M = a · qc à la méthode de Robertson, comme « Frottement latéral » (relecture : l'analyseur les lisait déjà
   ainsi quand la profondeur avait un titre inconnu).
 - **Un fichier d'essai gardé en attente** par une note d'avant n'a pas son texte : il ne se relit pas, il est à redonner.
+
+## 14 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Les bornes d'un champ** (B, L, D, q, ν, couches, imports, méthodes) se disent AVANT le moteur, dans l'écriture du site : « Largeur B :
+  au moins 0,2 (saisi : −20,5) » — `sol/rigidite.py` ne change pas ; l'écran relit SES bornes et SES noms (`R.BORNES`, `R.NOMS_CHAMPS`), et
+  `tests/test_api_web_sol.py` lie les deux refus champ par champ.
+- **Une profondeur déduite de deux cotes, une limite de couche** s'écrivent comme les saisies dont elles se déduisent (`sol._prof`) :
+  « assise à 0,875 m sous ce terrain » — « 0,88 m » se lisait à côté de « −0,875 » et de « D = 0,875 m ». La profondeur d'influence et le
+  profil sans module, intégrés tranche par tranche, gardent deux décimales.
+- **Les messages de `sol/`** qui parlent de l'ancien écran, d'un outil absent du navigateur ou d'une fonction (« L'écran Streamlit s'arrête
+  sur une erreur au même endroit… ») passent par `api_web/sol._dit`, dans les mots du site ; les fichiers de `sol/` ne changent pas.
+- **σ'_v0** porte son indice dans les phrases du calcul ; ν = 0,3 partout (« 0,30 » se lisait dans les aides).
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

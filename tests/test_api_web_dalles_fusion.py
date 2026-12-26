@@ -215,7 +215,7 @@ ABIMEES = [({"dalles": [{}], "predalles": [{}]}, "abîmée"), ({"predalles": "ab
 lues = [(req(action="calculer", etat=x), mot) for x, mot in ABIMEES]
 chk("une note abîmée — les DEUX clés, « predalles » qui n'est pas une liste, un type contradictoire ou inconnu, un verrou qui n'en "
     "est pas un, une peau sur une dalle coulée, une peau impossible — est REFUSÉE avec une erreur claire, jamais remplacée en silence",
-    all(not r_["ok"] and r_["erreur"].startswith("ValueError") and mot in r_["erreur"] for r_, mot in lues),
+    all(not r_["ok"] and "Error" not in r_["erreur"] and mot in r_["erreur"] for r_, mot in lues),
     [(mot, r_.get("erreur", "ok ?!")[:120]) for r_, mot in lues if r_["ok"] or mot not in r_.get("erreur", "")])
 chk("une note sans dalle ({« predalles »: []}, {}) est une note neuve ; une dalle « type predalle » dans « dalles » se relit prédalle",
     req(action="calculer", etat={"predalles": []})["etat"] == e0 and req(action="calculer", etat={})["etat"] == e0

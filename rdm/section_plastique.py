@@ -15,6 +15,8 @@ le même Wpl ; le milieu du palier est rendu, avec ses bornes.
 """
 from typing import Dict, Sequence
 
+from acier.ecriture import repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import geometrie_plane as GP
 
 PAS_MAX = 200                # dichotomies au plus (une soixantaine suffit pour atteindre la précision des doubles)
@@ -43,7 +45,7 @@ def axe_egales_aires(aretes: Sequence, axe: str = "y") -> Dict:
     elif axe == "y":
         pieces = list(aretes)
     else:
-        raise ValueError(f"axe inconnu : {axe!r}")
+        raise ValueError(f"axe inconnu : {repete(axe)}")
     b = GP.boite(pieces)
     o = (0.5 * (b[0] + b[1]), 0.5 * (b[2] + b[3]))
     A, Qtot = GP.integrales_dz(pieces, o)

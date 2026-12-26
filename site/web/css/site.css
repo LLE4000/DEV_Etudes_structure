@@ -17,7 +17,7 @@ a { color: inherit; text-decoration: none; }
 /* (le fil d'une bibliothèque : ses mots sont ceux du site, ils passent à la ligne au lieu d'être coupés net) */
 .top .crumbs > b, .top .crumbs > #bib-titre { white-space: normal; line-height: 1.25; }
 #fil-chantier { min-width: 0; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
-#fil-chantier[data-vide] { flex: none; }      /* « Sans projet », un mot du site : il s'y lisait « Sans … » sous 1 400 px (23/12/2026) */
+#fil-chantier[data-sans-projet] { flex: none; }      /* « Sans projet », un mot du site : il s'y lisait « Sans … » sous 1 400 px (23/12/2026) */
 .crumbs .nomnote { flex: 0 1 260px; width: auto; min-width: 110px; text-overflow: ellipsis; }   /* coupé : « … », pas au milieu d'une lettre */
 /* le fil de la note (chantier › dossier) ne s'efface pas devant le champ du nom, là où la barre a la place (1 400 px et
    plus) : c'est le nom qui cède d'abord, jusqu'à 110 px (sa part du manque est 9 999 fois plus grande) ; le fil ne se coupe
@@ -787,7 +787,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
      écran plus étroit), son texte se termine par « … », jamais sous la pastille (verifier_site.js, « enregistrement »). */
   /* (deux mots du site qui n'y tiennent pas ensemble — « Pas encore enregistré », « Sans projet », à côté de « Données incomplètes » —
      passent à la ligne : 22 + 2 × 14 px, dans les 54 px de l'en-tête sans en toucher le bord) */
-  .mtop .t:has(#fil-m[data-vide]) .nomnote { height: 22px; }
+  .mtop .t:has(#fil-m[data-sans-projet]) .nomnote { height: 22px; }
   .mtop .et-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-width: 0; min-height: 16px; line-height: 14px; }
   .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: 12px; line-height: 14px; }
   .mtop .et-l2 .et-enr-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -796,7 +796,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mtop .et-l2 .et-enr-ic svg.i { width: 13px; height: 13px; }
   .mtop .et-l2 .et-enr[data-enr="echec"] { padding: 0 4px 0 3px; border-radius: 4px; }
   .mtop #fil-m { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mtop #fil-m[data-vide] { flex: 0 0 auto; }
+  .mtop #fil-m[data-sans-projet] { flex: 0 0 auto; }
   .mtop .calcule { margin: 0; flex: none; }
   /* (un état en mots se replie : « Données incomplètes » prenait 142 px au nom de la note) */
   .mtop .mchip { flex: none; height: 44px; min-width: 50px; max-width: 104px; padding: 0 9px; border: 0; font-size: 13px; line-height: 1.2;

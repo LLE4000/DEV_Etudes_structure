@@ -372,7 +372,7 @@ print("\n=== 4 · Les paramètres : refus doux, texte libre échappé, cas limit
 m = B.consulter("profils", {"familles": "IPE,ZZZ", "profil": "IPE 9999", "colonnes": "h,zz", "f1": "Iy", "f2": "Iy", "min1": "abc"})
 chk("famille, profilé et colonne inconnus, deux filtres sur I_y, borne illisible : chacun ignoré et dit, le reste tient",
     m["params"]["familles"] == "IPE" and m["params"]["colonnes"] == "h" and m["params"]["profil"] == "IPE 80" and m["params"]["f2"] == "" and m["params"]["min1"] is None
-    and all(x in m["message"] for x in ("familles", "profil", "colonnes", "f2", "min1")), m["message"])
+    and all(x in m["message"] for x in ("familles", "profil", "colonnes", "« filtre 2 »", "« filtre 1, min »")), m["message"])   # (étape 5 : le nom du champ)
 v0 = B.consulter("profils", {"familles": "aucune"})
 chk("« aucune » famille : le tableau le dit avec sa raison, la bande « Aucun profilé », la fiche grisée, pas de case allumée",
     "bib-vide" in v0["tableau"] and "aucune famille cochée" in v0["tableau"] and "Aucun profilé" in v0["bande"] and "disabled" in v0["bande"]
@@ -586,7 +586,7 @@ o80 = B.consulter("nuances", {"nuance": "S275", "epaisseur": "80"})
 o100 = B.consulter("nuances", {"nuance": "S275", "epaisseur": "100"})
 chk("nuances : « epaisseur=80 » (adresse d'avant) → 63 < t ≤ 80 mm, S275 → 245 MPa (et non plus 255 du tableau 3.1) ; « 100 » est refusé "
     "doucement (message, t ≤ 16 mm)", valeur(o80) == ("245", "MPa") and o80["message"] is None
-    and valeur(o100) == ("275", "MPa") and o100["params"]["epaisseur"] == "16" and "epaisseur" in (o100["message"] or ""), (valeur(o80), valeur(o100), o100["message"]))
+    and valeur(o100) == ("275", "MPa") and o100["params"]["epaisseur"] == "16" and "« Épaisseur » ignoré" in (o100["message"] or ""), (valeur(o80), valeur(o100), o100["message"]))
 # un « < » de texte (« 16 < t ≤ 40 mm ») entre ÉCHAPPÉ dans le HTML : un « < » nu n'ouvre pas de balise dans le
 # navigateur, mais casse toute relecture du fragment (un texte « 16 < t … > » s'y perdrait)
 NU = re.compile(r"<(?![A-Za-z/!])")

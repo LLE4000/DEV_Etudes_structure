@@ -227,7 +227,7 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     if len(lignes) > LIGNES_ENTETE_MAX:
         raise ValueError(f"En-tête de vue « {titre} » : {len(lignes)} lignes sous le titre, {LIGNES_ENTETE_MAX} au plus")
     l1 = f'<div class="l1"><b>{C.esc(titre)}</b><span>· {sous_titre}</span></div>'
-    corps = "".join(f'<div class="l{k + 2}">{C.esc(t)}</div>' for k, t in enumerate(lignes))
+    corps = "".join(f'<div class="l{k + 2}">{C.symb_math(t)}</div>' for k, t in enumerate(lignes))     # (« L_cr » : L<sub>cr</sub>)
     survol = f' title="{C.esc(legende)}"' if legende else ""
     eff = ""
     if bande is not None:

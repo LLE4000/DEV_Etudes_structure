@@ -984,7 +984,9 @@ for quoi, gestes, mot, libre in (("C1", (("config", "C1"), ("params/L_rec", "400
                                  ("C5 continu", (("config", "C5"),), "semelles a 5 · âme a 4 ·", "8 cordons · a 5 / 5 / 5 / 5 / 5 / 5 / 4 / 4 ·")):
     e = jeu(*gestes)
     p1, p2 = phrase(e), phrase(jeu(("prereglage", "perso"), etat=copy.deepcopy(e)))
-    if f" · {mot}" not in p1 or f" · {libre}" not in p2 or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le texte de la phrase garde l'insécable de « 3 × 60 » (part E3 : il ne se coupe pas non
+    #  plus au titre de la note) ; ses mots se relisent à l'espace ordinaire, le titre de la note reste la phrase au caractère près)
+    if f" · {mot}" not in p1.replace("\u00a0", " ") or f" · {libre}" not in p2.replace("\u00a0", " ") or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
         faux.append((quoi, p1, p2))
     if "tronçons" in p1 and "\u00a0×\u00a0" not in SP.phrase_html(cas(e), res(e), "S1"):          # (« 3 × 60 » ne se coupe pas quand le mot se replie)
         faux.append((quoi, "« 3 × 60 » se coupe"))

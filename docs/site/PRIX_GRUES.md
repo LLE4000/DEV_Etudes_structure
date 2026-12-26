@@ -275,3 +275,10 @@ La règle est celle de tout le site (`docs/site/CHARTE_ERGONOMIE.md`, § 4). Ce 
 - **Les segments** (« Standard · Pied d'ancrage · Roulant · Hors standard », « Auto · Cabine · Télécom. ») passent sur leur propre
   ligne quand ils ne tiennent pas à côté de leur libellé : ils se superposaient dans 118 px, sous 1 360 px de large.
 - **« À faire »** et le bouton « ? » sont sur une seule ligne ; le prix et ses lignes ont la marge des autres modules (14 px).
+
+## 12. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les refus et les messages répètent la saisie telle que tapée ; les textes ne nomment plus de module.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

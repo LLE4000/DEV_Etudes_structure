@@ -242,10 +242,14 @@ deborde = faire((["nom"], "U cumul"), (["geometrie", "forme"], "U"), (["charges"
                 ("+", None), (["nom"], "L soudé"), (["geometrie", "forme"], "L"), (["fixation", "type"], "soudee"))
 f_d, o_d, ks_d = O.note_et_tailles(G, deborde, INFOS)
 ecarts = O.controle_identite(G, deborde, INFOS, o_d, ks_d)
-chk(f"trois garde-corps dont deux qui débordaient (U avec cumul, L à montant soudé) : une note de {len(O.pages(o_d))} pages (3 + 2 + 3), "
-    "chaque page celle du garde-corps fait seul, page de suite comprise", not ecarts and len(O.pages(o_d)) == 8, ecarts[:3])
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : 8 pages (3 + 2 + 3) sur chaque branche seule, 7 une fois réunies. Le garde-corps « L soudé »
+#  tient en deux pages : ses dessins sont posés par le passage des étiquettes (E2) et ses formules écrites plus court (E3), le bloc « Section de
+#  l'élément principal et bibliothèque » remonte de la page de suite à la page 2 — relu page à page, rien n'est perdu ni superposé. Le « U cumul »
+#  garde sa page de suite : c'est lui qui prouve qu'elle est celle du garde-corps fait seul)
+chk(f"trois garde-corps dont un qui déborde encore (U avec cumul ; le L à montant soudé tient en deux pages) : une note de {len(O.pages(o_d))} pages "
+    "(3 + 2 + 2), chaque page celle du garde-corps fait seul, page de suite comprise", not ecarts and len(O.pages(o_d)) == 7, ecarts[:3])
 ecarts = O.controle_infos(o_d, deborde, lambda i, c: ["Note de calcul · 01/02/2026 · indice B", f"Résidence Les Tilleuls · Terrasse · cas {c['nom']}"],
-                          nb_pages=[3, 2, 3])
+                          nb_pages=[3, 2, 2])
 chk("… et l'identification de la note du site dans les pages de chacun", not ecarts, ecarts)
 
 # 5. les mutations : chacune doit faire rougir un contrôle
@@ -389,7 +393,8 @@ def ctl_h_vidable_page() -> list:
     """Le champ H se vide DANS LA PAGE, pas seulement par l'API : un champ « nombre » est refusé vide par la page
     (site/web/js/commun.js, valeurSaisie : « un nombre est attendu ») et reprend sa valeur en sortie (viderAuFocus) —
     il doit partir en texte, « vide = défaut » (C.num(..., auto=…) : data-vide, texte indicatif « 1 100 par défaut »).
-    Champ vidé : il s'affiche vide, le texte indicatif en clair, et l'en-tête de la rubrique dit « H 1100 (défaut) »."""
+    Champ vidé : il s'affiche vide, le texte indicatif en clair, et l'en-tête de la rubrique dit « H 1 100 (défaut) » — les milliers séparés
+    comme dans le champ et son texte indicatif (réunion de l'étape 5, la suite SUIT : l'en-tête écrivait « 1100 » à côté de « 1 100 par défaut »)."""
     ecarts = []
     motif = re.compile(r'<input data-chemin="geometrie/H"[^>]*>')
     e = G.nouvel_etat()
@@ -401,11 +406,11 @@ def ctl_h_vidable_page() -> list:
     champ = (motif.findall(f) or [""])[0]
     if 'value=""' not in champ:
         ecarts.append(f"champ H vidé non affiché vide : {champ}")
-    if "H 1100 (défaut)" not in f:
+    if "H 1\u202f100 (défaut)" not in f:
         ecarts.append("en-tête de la rubrique sans la hauteur par défaut")
     # (intégration du lot B, le harnais du navigateur a trouvé) H EN TÊTE du résumé : au PC, la colonne coupe la fin d'un
     # résumé long (« Barreaudage vertical · H 1100 (… ») — la hauteur par défaut doit se lire, le type peut être coupé
-    if not re.search(r'<span class="sum">H 1100 \(défaut\) · ', f):
+    if not re.search('<span class="sum">H 1\u202f100 \\(défaut\\) · ', f):
         ecarts.append("en-tête de la rubrique : la hauteur par défaut n'est pas en tête du résumé (coupée au PC)")
     e2 = G.nouvel_etat()
     if G.modifier(e2, ["geometrie", "H"], "douze") != "Nombre illisible : « douze »" or e2 != G.nouvel_etat():
@@ -415,7 +420,7 @@ def ctl_h_vidable_page() -> list:
 
 ec = ctl_h_vidable_page()
 chk("lot B · champ H vidable DANS LA PAGE (texte « vide = défaut », data-vide, « 1 100 par défaut ») ; vidé : affiché vide, "
-    "en-tête « H 1100 (défaut) » ; « douze » refusé", not ec, ec)
+    "en-tête « H 1 100 (défaut) » ; « douze » refusé", not ec, ec)
 vrai_hv = G.H_VIDE
 G.H_VIDE = ""
 try:

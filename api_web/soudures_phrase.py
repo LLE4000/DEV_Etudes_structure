@@ -108,6 +108,14 @@ def relu(v, nd: int) -> str:
     return ent + ("," + dec if dec else "")
 
 
+def effort(v) -> str:
+    """Un effort au point de référence, dans le plan du joint (kN, kN·m) : tel que saisi (« 80 », « 80,125 ») quand il tombe sur le
+    millième — la saisie, un signe ou un axe changé —, à deux décimales sinon (tourné dans le repère du joint). UNE écriture pour
+    le cadre Efforts, la fenêtre de calcul et la ligne « Transport » de la carte : « 80,0 » et « 80,00 », puis « −60 kN » et
+    « (−60,00 kN) », s'y lisaient (lot DH, étape 5, reliquat 61 c ; réunion du 26/12/2026)."""
+    return relu(v, 0) if v is not None and est_saisie(v) else fr(v, 2)
+
+
 def frs(v, nd: int) -> str:
     t = fr(v, nd)
     return "+" + t if v is not None and float(v) > 0 and any(ch in "123456789" for ch in t) else t
@@ -557,7 +565,7 @@ def texte(cas: Dict, res: Optional[Dict], nom_cas: str = "", court: bool = False
         t = w["court"] if court and w["court"] else w["texte"] + (f" {w['sous']}" if w.get("sous") else "")
         av = w.get("avant") or ""
         out += (" · " if av == "·" else av) + t if out else t
-    return re.sub(r"\s+", " ", out).strip()
+    return re.sub(r"[ \t\n]+", " ", out).strip()             # (les insécables d'un nombre et de son unité restent)
 
 
 def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
@@ -574,8 +582,10 @@ def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
         attrs = (f' data-sd-bascule="{attr(b)}" aria-label="{esc(w["texte"])} : basculer"' if b else ' aria-expanded="false"')
         sous = f'<span class="sdr-sous">{esc(w["sous"])}</span>' if w.get("sous") else ""
         # (07/12/2026) une forme courte dit tout ce qu'elle a à dire (« Vy −65 kN (−32,5/plat) ») : le « sous » ne suit que la longue
-        corps = (f'<span class="sdr-long">{esc(w["texte"])}{sous}</span><span class="sdr-court">{esc(w["court"])}</span>' if w.get("court")
-                 else esc(w["texte"]) + sous)
+        # (étape 5) la charge porte ses symboles, avec leur indice (« Vy −32,5 kN » : V<sub>y</sub>), comme la carte et le dessin
+        dit = C.phrase if w["mot"] == "charge" else esc
+        corps = (f'<span class="sdr-long">{dit(w["texte"])}{sous}</span><span class="sdr-court">{dit(w["court"])}</span>' if w.get("court")
+                 else dit(w["texte"]) + sous)
         if b:
             corps += '<span class="sdr-sous" aria-hidden="true">⇄</span>'
         h.append(f'<button type="button" class="sdr-mot" data-sd-mot="{w["mot"]}" data-etat="{w["etat"]}"{attrs}>{corps}</button>')
@@ -610,7 +620,9 @@ def champ(chemin: str, k: str, nom: str, unite: str, valeur, mini=None, sens: Op
         entree = (f'<input data-chemin="{esc(chemin)}" data-sorte="nombre" data-sd-champ="{esc(k)}"{bornes}'
                   f'{" data-sd-facultatif" if facultatif else ""} inputmode="decimal" autocomplete="off" value="{v}"'
                   f' aria-label="{esc(nom)}{f" ({unite})" if unite else ""}">')
-    h = f'<label class="sdr-ch"><span>{esc(nom)}</span><span class="field">{entree}<span class="u">{esc(unite)}</span></span>'
+    # (réunion de l'étape 5 — la garde des écritures a TROUVÉ : « Vy », « Mz » dans l'éditeur, à côté de « V_y » dans la phrase qu'il ouvre) le
+    # nom d'un champ s'écrit comme la phrase l'écrit — un effort avec son indice ; son nom ACCESSIBLE (aria-label) reste du texte
+    h = f'<label class="sdr-ch"><span>{C.phrase(nom)}</span><span class="field">{entree}<span class="u">{esc(unite)}</span></span>'
 
     if sens:
         x = float(valeur or 0.0)
@@ -723,7 +735,7 @@ def _editeur_cas(etat: Dict, niveaux: Optional[List[str]] = None) -> str:
     return (f'<div class="sdr-choix sdr-cas" role="group" aria-label="Les cas">{lignes}</div><div class="sdr-choix">{actions}</div>'
             f'<label class="sdr-ch sdr-nom"><span>nom du cas</span><span class="field text"><input data-chemin="nom" data-sorte="texte" value="{esc(nom)}" '
             'autocomplete="off" aria-label="Nom du cas"></span></label>'
-            + C.fichier(["import"], "Importer un fichier JSON de Streamlit", ".json"))
+            + C.fichier(["import"], "Importer un ancien fichier (.json)", ".json"))
 
 
 def ET_nom(etat: Dict) -> str:
@@ -811,7 +823,7 @@ def _charge_plan(cas: Dict, res: Optional[Dict] = None) -> str:
     if dp == "symetrie":
         pp = [f"{n} {nbs(v)} {u}" for n, u in (("Vy", "kN"), ("Vx", "kN"), ("Mz", "kN·m")) if (v := par_plat(res, n))]
         h = (_bloc_plan("efforts", e, total=True)
-             + (f'<p class="sdr-note sdr-par-plat" data-sd-par-plat>par plat (½) : {esc(" · ".join(pp))}</p>' if pp else "")
+             + (f'<p class="sdr-note sdr-par-plat" data-sd-par-plat>par plat (½) : {C.phrase(" · ".join(pp))}</p>' if pp else "")
              + f'<div class="sdr-ligne">{_bloc_hors("efforts", e, "horsplan")}{bascule}</div>')
     elif dp == "par_plat":
         plats = ((cas["params"].get("deux_plats") or {}).get("plats") or [])

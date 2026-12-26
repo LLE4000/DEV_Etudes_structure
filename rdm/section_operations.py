@@ -19,6 +19,8 @@ la part d'un trou déjà vide ou hors de ses cibles (débord). Unités : mm, mm�
 """
 from typing import Callable, Dict, List, Optional, Sequence
 
+from acier.ecriture import saisie
+
 from . import geometrie_frontiere as GF
 from . import geometrie_plane as GP
 
@@ -110,8 +112,15 @@ def _signal(code: str, message: str, objet, zone, **plus) -> Dict:
     return s
 
 
-def _mm2(x: float) -> str:
-    return f"{x:.6g} mm²"
+def _aire(x_mm2: float) -> str:
+    """Une aire dite par un signalement, écrite comme la ligne de l'opération qu'il explique (le volet Opérations : « 25,00 cm² déjà
+    comptés ») — lot DH, étape 5 : une grandeur, une écriture par écran ; avant, « 2500 mm² » sous « 25,00 cm² ». Une aire de
+    moins d'un centième de cm² garde trois chiffres utiles (« 0,0045 cm² »), jamais « 0,00 »."""
+    a = x_mm2 / 100.0
+    nd = 2
+    while nd < 8 and a and abs(a) < 10.0 ** -nd:
+        nd += 2
+    return f"{saisie(round(a, nd), nd, nd)} cm²"
 
 
 # ================================================================================================ l'historique rejoué
@@ -271,7 +280,7 @@ def signalements(operations: Sequence[Dict]) -> List[Dict]:
                     out.append(_signal("piece_sans_effet", f"la pièce {nom} est entièrement dans la matière déjà posée : elle n'ajoute rien",
                                        li["objet"], li["zone_objet"], **plus))
                 elif li["recouvrement"] > 0.0:
-                    out.append(_signal("recouvrement", f"la pièce {nom} recouvre la matière déjà posée sur {_mm2(li['recouvrement'])} : "
+                    out.append(_signal("recouvrement", f"la pièce {nom} recouvre la matière déjà posée sur {_aire(li['recouvrement'])} : "
                                        "la zone commune compte une fois", li["objet"], li.get("zone_recouvrement"),
                                        aire=li["recouvrement"], **plus))
                 continue
@@ -282,6 +291,6 @@ def signalements(operations: Sequence[Dict]) -> List[Dict]:
                     pourquoi = "elle ne touche pas la matière de ses cibles"
                 out.append(_signal("outil_sans_effet", f"{outil} {nom} n'enlève rien : {pourquoi}", li["objet"], li["zone_objet"], **plus))
             elif (li.get("deja_vide") or 0.0) > 0.0:
-                out.append(_signal("recouvrement", f"{outil} {nom} recouvre une zone déjà enlevée sur {_mm2(li['deja_vide'])} : "
+                out.append(_signal("recouvrement", f"{outil} {nom} recouvre une zone déjà enlevée sur {_aire(li['deja_vide'])} : "
                                    "elle n'est enlevée qu'une fois", li["objet"], li.get("zone_deja_vide"), aire=li["deja_vide"], **plus))
     return out

@@ -222,7 +222,9 @@ def controle_resultat(mod, etat, nom_cas):
         # … et celle du bloc Ancrages non plus : elle dit ce que les ancrages reprennent (H, R), leur type et leur support
         ea = re.search(r'data-theme="1">.*?<div class="et-bloc-ef">(.*?)</div>', res, re.S)
         ta = texte(ea.group(1)) if ea else ""
-        if (EN.LIBELLES_MODE[m["mode"]] in ta or not ta.startswith("H = ") or f"R = {C.nb(m['corniere']['R'])} kN" not in ta
+        # (réunion de l'étape 5 — la suite SUIT : un effort SAISI s'écrit partout comme son champ, au moins deux décimales — « R = 35,00 kN »
+        #  (``corniere._effort`` : la même grandeur se lisait « 35 », « 35,0 » et « 35,00 »))
+        if (EN.LIBELLES_MODE[m["mode"]] in ta or not ta.startswith("H = ") or f"R = {K._effort(m['corniere']['R'])} kN" not in ta
                 or not ta.endswith(f"{EN.LIBELLES_TYPE_ANCRAGE[m['corniere']['type_ancrage']]} · {EN.LIBELLES_SUPPORT[m['corniere']['support']]}")):
             f.append(f"la ligne de contexte du bloc Ancrages : {ta}")
     # les lignes du bloc Sections : la cornière, les efforts, puis chaque vérification du moteur
@@ -252,7 +254,9 @@ def controle_resultat(mod, etat, nom_cas):
             f.append(f"{v['cle']} : {li['nom']} / {li['piece']} ≠ {attendu_nom} / {K.AILES[v['aile']]}")
         # (25/12/2026, lot 3 — la suite SUIT : la ligne dit ce qui est comparé, OÙ — le nom du lieu — et sous quelle combinaison ; les cotes de
         #  la coupe, s et t, ne s'y écrivent plus : elles se lisent dans la fenêtre de calcul de la ligne, à un appui)
-        st = f"s = {C.nb(round(v['s'], 2), 2)} · t = {C.nb(round(v['t'], 2), 2)} mm"
+        # (réunion de l'étape 5 — la suite SUIT : l'abscisse de la coupe s'écrit au dixième de millimètre partout où l'écran la dit
+        #  (``corniere._lieu``, le dessin, la fenêtre) : « s = 26,3 » — elle se lisait « 26,34 » ici et « 26,3 » là)
+        st = f"s = {C.nb(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
         if st in li["cmp"] or re.search(r"\bs = [\d,]+ · t = ", li["cmp"]):
             f.append(f"{v['cle']} : les cotes de la coupe (s, t) sont redites en ligne 2 : {li['cmp']}")
         if v["verdict"] and K.LIEUX[v["cle"]] not in li["cmp"]:
@@ -366,8 +370,12 @@ def controle_resultat(mod, etat, nom_cas):
     attendus_ck = {"s0", "s1", "geometrie", "efforts"} | ({"s2"} if m["configuration"] == "A" else set())
     if calculs != attendus_ck or any(f'id="ck-{k}"' not in rep["volets"] for k in calculs):
         f.append(f"fenêtres {calculs} ≠ {attendus_ck}")
-    if (m["mode"] == EN.HISTORIQUE) != ("(C57)" in rep["volets"] and "(I37)" in rep["volets"]):
-        f.append("la cellule du classeur n'est pas là où elle doit être")
+    # (lot DH, étape 5 — E9 : une place dédiée) les cellules du classeur en tête de chaque groupe, plus dans les formules
+    tetes = " ".join(re.findall(r'class="ck-comb">([^<]*)<', rep["volets"]))
+    if (m["mode"] == EN.HISTORIQUE) != ("C57" in tetes and "I37" in tetes):
+        f.append("les cellules du classeur ne sont pas en tête de leur groupe")
+    if re.search(r"\([A-Z]{1,2}\d{2,4}\)", rep["volets"]):
+        f.append("une cellule du classeur entre parenthèses dans une formule")
     # le résumé et les vues
     if rep["resume"]["taux"] != C.pct(m["taux_max"]) or rep["resume"]["niveau"] != niv_att:
         f.append(f"résumé {rep['resume']}")
@@ -491,8 +499,9 @@ chk("ELU : le bloc Ancrages n'a que N_ELU = H/n et V_ELU = R/n (R saisie à l'EL
     and K._n(mU["ancrages"]["N_ELU"], "kN") in rU["resultat"], None)
 chk("ELU : les fenêtres écrivent les limites f_y/γ_M0 et le taux σ_éq/(f_y/γ_M0) ; le titre du moteur « limites ELU » ; pas de cellule H31 (σ_adm du classeur)",
     "f<sub>y</sub> / γ<sub>M0</sub>" in rU["volets"] and "σ<sub>éq</sub> / (f<sub>y</sub>/γ<sub>M0</sub>)" in rU["volets"]
-    and "σ/(f<sub>y</sub>/γ<sub>M0</sub>) (I31)" in rU["volets"] and "τ/(f<sub>y</sub>/(√3·γ<sub>M0</sub>)) (I34)" in rU["volets"]
-    and "limites ELU" in rU["volets"] and "(H31)" not in rU["volets"] and "σ<sub>adm</sub>" not in rU["volets"], None)
+    and "σ/(f<sub>y</sub>/γ<sub>M0</sub>)</span>" in rU["volets"] and "τ/(f<sub>y</sub>/(√3·γ<sub>M0</sub>))</span>" in rU["volets"]
+    and re.search(r'class="ck-comb">[^<]*I31, I34', rU["volets"])
+    and "limites ELU" in rU["volets"] and "H31" not in rU["volets"] and "σ<sub>adm</sub>" not in rU["volets"], None)
 chk("ELU : l'en-tête des vues dit l'état limite et sa limite (f_y/γ_M0 = 355, γ_M0 = 1), pas le coef ; en ELS, σ_adm = 236,7 et le coef",
     all("ELU" in v["entete"] and "f<sub>y</sub>/γ<sub>M0</sub> = 355" in v["entete"] and "γ<sub>M0</sub> = 1" not in v["entete"] and "coef" not in v["entete"]
         and "σ<sub>adm</sub>" not in v["entete"] for v in rU["vues"])
@@ -500,7 +509,8 @@ chk("ELU : l'en-tête des vues dit l'état limite et sa limite (f_y/γ_M0 = 355,
 e_elu = saisir(r0["etat"], "etat_limite", "ELU")
 chk("la bascule ELS → ELU par la saisie : la limite passe de 236,7 à 355 N/mm², l'avertissement des chevilles dit l'ELU, l'avis R_ELU_auto disparaît",
     e_elu["etat"]["cornieres"][0]["etat_limite"] == "ELU" and "355" in e_elu["resultat"] and "236,7" not in e_elu["resultat"]
-    and C.esc("(R saisie à l'ELU)") in e_elu["resultat"] and "R<sub>ELU</sub> automatique" not in e_elu["resultat"] and "R<sub>ELU</sub> automatique" in r0["resultat"], None)
+    and "(R saisie à l'ELU)" in html.unescape(e_elu["resultat"]) and "R<sub>ELU</sub> automatique" not in e_elu["resultat"]
+    and "R<sub>ELU</sub> automatique" in r0["resultat"], None)
 chk("invariant du moteur à l'écran : le taux affiché en ELS sous R vaut celui de l'ELU sous coef·R",
     resultat_module(K, etat_avec(etat_limite=EN.ELU, R=52.5))["resume"] == r0["resume"], None)
 
@@ -600,7 +610,7 @@ chk("rubrique 1 : origine en segments, menu des cornières, fiche du catalogue (
     and '<input data-chemin="coef" data-sorte="nombre"' in don0, None)
 chk("rubriques 2 et 3 : R, L, X, dx, a (auto · L), R_ELU (auto · 1,5·R), Y, dy, n, d — chacun une pièce (data-cible) sauf R_ELU",
     all(f'data-cible="{k}"><label>' in don0 for k in ("R", "L", "X", "dx", "a", "Y", "dy", "n", "d"))
-    and 'placeholder="auto 300"' in don0 and 'placeholder="auto · 1,5·R = 52,5"' in don0
+    and 'placeholder="auto 300"' in don0 and 'placeholder="auto · 1,5·R = 52,50"' in don0
     and '<div class="et-piece"><label><span>R<sub>ELU</sub></span>' in don0, None)
 chk("rubrique 4 : le mode en segments, jeu C76, y_c, u_V (auto · e/2)",
     'data-chemin="mode" data-sorte="choix" data-valeur="historique"' in don0 and 'data-cible="jeu_ancrage"' in don0 and 'data-cible="yc"' in don0
@@ -648,7 +658,7 @@ REFUS = [("X", "10", "dans l'angle"), ("X", "200", "au-delà de l'aile"), ("Y", 
          ("mode", "magique", "choix admis"),
          # la révision § 9 : l'entraxe sous le minimum, les rondelles hors 0-1-2, la profondeur nulle, les choix inconnus — (audit
          # du 28/11/2026, F3 : le harnais suit, le minimum est p₂ = 2,4·d0 et non 2,2·d0)
-         ("entraxe", "30", "2,4·d0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
+         ("entraxe", "30", "2,4·d_0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
          ("profondeur", "0", "strictement positive"), ("etat_limite", "ELX", "choix admis"), ("type_ancrage", "collé", "choix admis"),
          ("support", "dalle", "choix admis"), ("entraxe", "abc", "n'est pas un nombre"), ("support_haut", "abc", "illisible")]
 for chemin, valeur, mot in REFUS:
@@ -669,7 +679,7 @@ chk("refus : A sur poutre, 90 mm au-dessus → « l'ancrage sort de la poutre pa
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["n"], valeur="8")
 # (audit du 28/11/2026, F3 — le harnais suit : le minimum est p₂ = 2,4·d0 = 43,2 mm, il était écrit 2,2·d0 = 39,6)
 chk("refus : n = 8 sur L = 300 → l'entraxe automatique 37,5 < 2,4·d0 = 43,2 (le minimum vaut aussi pour l'entraxe automatique)",
-    out["ok"] and "2,4·d0 = 43,2" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
+    out["ok"] and "2,4·d_0 = 43,2" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["X", "0"], valeur="80")
 chk("un chemin à deux clés est inconnu (les champs sont à plat)", out["ok"] and "inconnu" in out["message"] and out["etat"] == r0["etat"], out.get("message"))
 e_t = saisir(e_sl, "t", "130")
@@ -777,9 +787,16 @@ for nom_cas, etat in ETATS.items():
     chk(f"fenêtres : chaque ligne « expression = valeurs = résultat » réévaluée ({n}) — {nom_cas}", not fautes and n >= 60, fautes[:3])
 print(f"     ({total} lignes de formules réévaluées)")
 vol = rep_h["volets"]
-chk("cinq fenêtres (sections, ancrages, comparaison, géométrie, efforts) ; les cellules du classeur entre parenthèses en historique (C19, C35, C57, I37, C82…)",
-    all(f'id="ck-{k}"' in vol for k in ("s0", "s1", "s2", "geometrie", "efforts")) and all(f"({c})" in vol for c in ("C19", "C35", "C57", "I37", "C82", "H31")), None)
-chk("en équilibre et en B, aucune cellule du classeur", "(C57)" not in rep_e["volets"] and "(C57)" not in rB["volets"] and "(I37)" not in rB["volets"], None)
+chk("cinq fenêtres (sections, ancrages, comparaison, géométrie, efforts) ; les cellules du classeur en tête de chaque groupe en historique (C19, C35, C57, I37, C82…), jamais dans une formule",
+    all(f'id="ck-{k}"' in vol for k in ("s0", "s1", "s2", "geometrie", "efforts"))
+    and all(re.search(r'class="ck-comb">[^<]*\b' + c + r"\b", vol) for c in ("C19", "C35", "C57", "I37", "C82", "H31"))
+    and not re.search(r"\([A-Z]{1,2}\d{2,4}\)", vol), None)
+chk("en équilibre et en B, aucune cellule du classeur", "C57" not in rep_e["volets"] and "C57" not in rB["volets"] and "I37" not in rB["volets"], None)
+from acier.corniere import formules as _FOC  # noqa: E402 — la note
+_bl = [b for e_ in (ETATS.values()) for b in MO.verifier(e_["cornieres"][0])["calcul"]]
+chk(f"les cellules d'un groupe : la copie nommée de l'écran est celle de la note ({len(_bl)} blocs)",
+    len(_bl) > 20 and all(K._cellules(b["formules"]) == _FOC.cellules(b) for b in _bl)
+    and any(K._cellules(b["formules"]) for b in _bl), None)
 chk("la fenêtre des sections dit la combinaison de chaque coupe ; celle de la géométrie liste les 9 combinaisons (jeux par défaut 10 et 5, § 9.4)",
     vol.count('class="ck-comb"') >= 6 and "charge à X + 10, ancrage à Y + 5" in vol and vol.count("<li>charge à X") == 9, vol.count("<li>charge à X"))
 re_a = saisir(v1_ := req(action="calculer", etat=K.NOTE_V1)["etat"], "entraxe", "80")
@@ -999,7 +1016,7 @@ MUTATIONS = [
      'rows += C.ligne_verif(f"Mode {MODES_COURTS[cp[\'mode\']]}"', 'rows += C.ligne_verif(f"Mode {EN.LIBELLES_MODE[cp[\'mode\']]}"',
      lambda m: noms_longs(m)),
     ("la fenêtre « efforts » n'est plus annoncée par la ligne Efforts",
-     'None, "c", calcul="efforts", piece=f"R = {C.nb(res[\'corniere\'][\'R\'])}{C.NBSP}kN"', 'None, "c", calcul="s0", piece=f"R = {C.nb(res[\'corniere\'][\'R\'])}{C.NBSP}kN"',
+     'None, "c", calcul="efforts", piece=f"R = {_effort(', 'None, "c", calcul="s0", piece=f"R = {_effort(',
      lambda m: controle_resultat(m, E_DEF, "")),
     # la révision § 9 : le volet toujours ouvert, le coef visible en ELU, l'entraxe non affiché, les bords de la poutre
     # non affichés, RESSAISIE sans les nouveaux champs, le symbole figé, les lignes ELS gardées en ELU, R_ELU visible en ELU
@@ -1052,8 +1069,8 @@ chk("témoin : le module tel quel passe les mêmes contrôles", not controle_res
 # (lot DH, étape 4, P8 — K2.6 de la cornière, décision Q3 a) Les REPÈRES INTERNES de l'écran : chaque réponse des cas de
 # référence (texte, infobulles, messages) lue par les motifs du JUGE COMMUN des notes (tests/outils_notes/
 # juge_sans_taux.regle, IMPORTÉ). Avant : « méthode historique (classeur P8) » ×485 (écran 149, infobulles 192, messages
-# 144). La cellule du classeur entre parenthèses, écrite derrière une formule du mode historique pour la comparaison avec
-# le classeur, n'est pas un motif du juge : elle reste (une colonne dédiée : à l'étape suivante).
+# 144). Lot DH, étape 5 : la cellule du classeur entre parenthèses, écrite derrière chaque formule du mode historique, se lit
+# en tête de son groupe (comme dans la note) — le juge des notes (REPERES_NOTES) lit la forme entre parenthèses.
 def reperes_corniere():
     sys.path.insert(0, os.path.join(RACINE, "tests"))
     from outils_gardes import rejeu as RJ
