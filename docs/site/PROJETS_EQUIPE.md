@@ -12,7 +12,7 @@ d'accueil, ça doit être très bien intégré. »*
 | Où | Quoi |
 |---|---|
 | Le menu (les pages qui ont la barre, les onglets du téléphone) | **Projets**, **Équipe** et, depuis le lot 6 (14/11/2026), **Paramètres** sont des liens (ils disaient « bientôt »). |
-| **Accueil** | La pastille de la personne et « Bonjour Louis » ; la carte **Projets** (un champ qui en crée un — le nom, Entrée —, les six plus récemment actifs, « Sans projet », « Tout voir ») ; la carte **Activité** (les six dernières lignes du journal, chacune avec la pastille de son auteur ; « Qui êtes-vous ? » tant que personne ne s'est présenté) ; les notes à reprendre disent leur projet et leur auteur. |
+| **Accueil** | La pastille de la personne et « Bonjour Luc » ; la carte **Projets** (un champ qui en crée un — le nom, Entrée —, les six plus récemment actifs, « Sans projet », « Tout voir ») ; la carte **Activité** (les six dernières lignes du journal, chacune avec la pastille de son auteur ; « Qui êtes-vous ? » tant que personne ne s'est présenté) ; les notes à reprendre disent leur projet et leur auteur. |
 | **Projets** (`projets`, `projets?p=<projet>&s=<sous-projet>`, `projets?sans=1`) | L'arbre des projets et de leurs sous-projets — son champ **cherche et crée** —, les notes du projet groupées par sous-projet, les faits et l'activité du projet. Renommer en écrivant par-dessus le titre ; ranger une note par un menu ; archiver ; supprimer ce qui est vide. |
 | **Équipe** (`equipe`) | Ma fiche (nom, initiales, e-mail, teinte de la pastille), les membres, l'ajout d'un collègue, le journal entier (filtrable par membre). |
 | **Rôles et modules vérifiés** (§ 8, ajouté le 11/11/2026) | Administrateur ou Membre ; un administrateur déclare un module **vérifié** : la marque se voit sur l'accueil, dans le volet des modules, dans « Nouvelle note » et au pied du résultat du module, avec son nom et la date ; elle tombe d'elle-même si le calcul du module change. La **recherche** de l'accueil (Ctrl K), « Tout voir », la pastille du poste au pied de la barre. |
@@ -34,7 +34,7 @@ d'accueil, ça doit être très bien intégré. »*
 4. **On ne perd jamais une note en supprimant** : un projet ou un sous-projet qui a encore des notes ne se supprime
    pas, et dit pourquoi. Archiver range un projet sans rien effacer.
 5. **Les initiales** : de 1 à 5 lettres ou chiffres, en capitales, uniques dans l'équipe. Elles sont **proposées**
-   d'après le nom, selon l'usage du bureau — l'initiale du prénom et deux lettres du nom (Louis Lejeune → LLE) ;
+   d'après le nom, selon l'usage du bureau — l'initiale du prénom et deux lettres du nom (Luc Lemoine → LLE) ;
    trois mots et plus, l'initiale de chacun (Jean-Marc Dupont → JMD, Anne Van den Broeck → AVDB) — et se corrigent.
 6. **La signature est une copie du moment.** Une note garde les initiales de qui l'a créée (`auteur`) et de qui l'a
    modifiée en dernier (`par`) ; une ligne du journal, celles de son auteur. Changer ses initiales ou quitter l'équipe

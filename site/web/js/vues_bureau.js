@@ -74,7 +74,7 @@ export function cablerCreer(id, { signal, valider, saisie = null }) {
 }
 
 // ------------------------------------------------------------------ « Qui êtes-vous ? »
-// Se présenter : le prénom et le nom ; les initiales sont proposées à mesure (LLE pour Louis Lejeune) et se corrigent ;
+// Se présenter : le prénom et le nom ; les initiales sont proposées à mesure (LLE pour Luc Lemoine) et se corrigent ;
 // l'e-mail est facultatif — prérempli par l'adresse de connexion quand le site la connaît.
 export function formulaireQui(titre = "Qui êtes-vous ?", aide = "Vos initiales signeront vos notes et vos gestes dans le journal.") {
   return `<form class="bu-qui" data-qui="1" autocomplete="off"><div class="bu-qui-t"><b>${esc(titre)}</b><span>${esc(aide)}</span></div>`

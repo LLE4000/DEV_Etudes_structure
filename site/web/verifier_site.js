@@ -12109,7 +12109,7 @@ const principal = async () => {
       g.on('dialog', (d) => d.accept());
       // l'adresse de connexion : le PC la reçoit (comme derrière Cloudflare Access), le téléphone reçoit une page HTML (la
       // page de connexion), les tablettes rien (404) — dans les trois cas, se présenter marche
-      if (nomF === 'pc') await c.route('**/cdn-cgi/access/get-identity', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ email: 'louis@bureau.example', name: 'x' }) }));
+      if (nomF === 'pc') await c.route('**/cdn-cgi/access/get-identity', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ email: 'luc@bureau.example', name: 'x' }) }));
       if (nomF === 'tel') await c.route('**/cdn-cgi/access/get-identity', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html>connexion</html>' }));
       const menu = tel ? '.mnav' : '.nav';
       const dit = `bureau ${nomF}`;
@@ -12129,19 +12129,19 @@ const principal = async () => {
       await photo(g, `${nomF}_accueil_neuf`, 'accueil');
 
       // ---- se présenter : le nom ; les initiales sont proposées (LLE), l'adresse préremplie quand le site la connaît
-      await g.fill('#ac-qui [name="nom"]', 'Louis Lejeune');
+      await g.fill('#ac-qui [name="nom"]', 'Luc Lemoine');
       await g.waitForTimeout(nomF === 'pc' ? 400 : 150);
       a = await g.evaluate(() => { const f = document.querySelector('#ac-qui form'); return { ini: f.querySelector('[name="initiales"]').value, email: f.querySelector('[name="email"]').value,
         apercu: f.querySelector('[data-qui-pastille]').textContent }; });
-      verif(`${dit} · se présenter : « Louis Lejeune » → les initiales proposées sont LLE, la pastille les montre à mesure ; l'adresse ${nomF === 'pc' ? 'de connexion préremplit le champ' : 'reste vide (le site ne la connaît pas ici)'}`,
-        a.ini === 'LLE' && a.apercu === 'LLE' && a.email === (nomF === 'pc' ? 'louis@bureau.example' : ''), JSON.stringify(a));
+      verif(`${dit} · se présenter : « Luc Lemoine » → les initiales proposées sont LLE, la pastille les montre à mesure ; l'adresse ${nomF === 'pc' ? 'de connexion préremplit le champ' : 'reste vide (le site ne la connaît pas ici)'}`,
+        a.ini === 'LLE' && a.apercu === 'LLE' && a.email === (nomF === 'pc' ? 'luc@bureau.example' : ''), JSON.stringify(a));
       await g.click('#ac-qui button[type="submit"]');
       await g.waitForTimeout(250);
       a = await g.evaluate(() => { const p = document.querySelector('#moi .avatar'); const r = p.getBoundingClientRect();
         return { bonjour: document.getElementById('bonjour').textContent, moi: p.textContent, classe: p.className, rond: Math.abs(r.width - r.height) < 0.6 && r.width >= 40,
           qui: document.querySelector('#ac-qui').children.length, fil: [...document.querySelectorAll('#activite .feed')].map((f) => [f.querySelector('.avatar').textContent, f.querySelector('div').textContent]) }; });
-      verif(`${dit} · présenté : « Bonjour Louis », la pastille LLE (ronde, dans sa teinte) mène à l'équipe, « Qui êtes-vous ? » a disparu, le journal dit « Vous avez rejoint l'équipe »`,
-        a.bonjour === 'Bonjour Louis' && a.moi === 'LLE' && /\bc\d\b/.test(a.classe) && /\bn3\b/.test(a.classe) && a.rond && a.qui === 0
+      verif(`${dit} · présenté : « Bonjour Luc », la pastille LLE (ronde, dans sa teinte) mène à l'équipe, « Qui êtes-vous ? » a disparu, le journal dit « Vous avez rejoint l'équipe »`,
+        a.bonjour === 'Bonjour Luc' && a.moi === 'LLE' && /\bc\d\b/.test(a.classe) && /\bn3\b/.test(a.classe) && a.rond && a.qui === 0
         && a.fil.length === 1 && a.fil[0][0] === 'LLE' && /^Vous avez rejoint l'équipe/.test(a.fil[0][1]), JSON.stringify(a));
 
       // ---- créer un projet : son nom, Entrée
@@ -12323,8 +12323,8 @@ const principal = async () => {
       a = await g.evaluate(() => ({ moi: document.querySelector('#eq-moi .avatar.xl').textContent, nom: document.querySelector('[data-moi="nom"]').value, ini: document.querySelector('[data-moi="initiales"]').value,
         email: document.querySelector('[data-moi="email"]').value, lignes: document.querySelectorAll('#eq-membres tr[data-membre]').length, vous: !!document.querySelector('#eq-membres .tag.pub'),
         titre: document.getElementById('eq-titre').textContent, journal: document.querySelectorAll('#eq-journal .feed').length, jours: document.querySelectorAll('#eq-journal .bu-jour').length }));
-      verif(`${dit} · l'équipe (par le menu) : ma fiche (Louis Lejeune, LLE${nomF === 'pc' ? ', mon adresse' : ''}), « Membres · 1 » avec la mention « vous », le journal entier sous « Aujourd'hui »`,
-        a.moi === 'LLE' && a.nom === 'Louis Lejeune' && a.ini === 'LLE' && a.email === (nomF === 'pc' ? 'louis@bureau.example' : '') && a.lignes === 1 && a.vous && a.titre === 'Membres · 1'
+      verif(`${dit} · l'équipe (par le menu) : ma fiche (Luc Lemoine, LLE${nomF === 'pc' ? ', mon adresse' : ''}), « Membres · 1 » avec la mention « vous », le journal entier sous « Aujourd'hui »`,
+        a.moi === 'LLE' && a.nom === 'Luc Lemoine' && a.ini === 'LLE' && a.email === (nomF === 'pc' ? 'luc@bureau.example' : '') && a.lignes === 1 && a.vous && a.titre === 'Membres · 1'
         && a.journal >= 7 && a.jours === 1, JSON.stringify(a));
       // ajouter Marie : ses initiales sont proposées ; puis quelqu'un qui en a QUATRE ; puis un refus (LLE est pris)
       await g.fill('#eq-nom', 'Marie Dubois');
@@ -12346,9 +12346,9 @@ const principal = async () => {
           erreur: vis(err) && err.textContent, refus: !!document.querySelector('#eq-form .field.refus #eq-ini'), saisie: document.getElementById('eq-ini').value,
           longue: (() => { const p = [...document.querySelectorAll('#eq-membres .avatar')].find((x) => x.textContent === 'AVDB'); const r = p.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
           noms: [...document.querySelectorAll('#eq-membres .who2 > div')].map((d) => Math.round(d.getBoundingClientRect().left)) }; });
-      verif(`${dit} · ajouter des collègues : Marie Dubois (initiales proposées MDU, son adresse), Anne Van den Broeck (AVDB : quatre lettres, la pastille s'allonge, les noms restent alignés) ; « Lucie Lebon » avec LLE est REFUSÉE — « déjà celles de Louis Lejeune », le champ est marqué`,
-        iniMarie === 'MDU' && iniAnne === 'AVDB' && JSON.stringify(a.membres.map((x) => x.slice(0, 2))) === '[["Anne Van den Broeck","AVDB"],["Louis Lejeune","LLE"],["Marie Dubois","MDU"]]'
-        && a.membres[2][2] === 'marie@bureau.example' && /pas d'adresse/.test(a.membres[0][2]) && /LLE sont déjà celles de Louis Lejeune/.test(a.erreur || '') && a.refus && a.saisie === 'LLE'
+      verif(`${dit} · ajouter des collègues : Marie Dubois (initiales proposées MDU, son adresse), Anne Van den Broeck (AVDB : quatre lettres, la pastille s'allonge, les noms restent alignés) ; « Lucie Lebon » avec LLE est REFUSÉE — « déjà celles de Luc Lemoine », le champ est marqué`,
+        iniMarie === 'MDU' && iniAnne === 'AVDB' && JSON.stringify(a.membres.map((x) => x.slice(0, 2))) === '[["Anne Van den Broeck","AVDB"],["Luc Lemoine","LLE"],["Marie Dubois","MDU"]]'
+        && a.membres[2][2] === 'marie@bureau.example' && /pas d'adresse/.test(a.membres[0][2]) && /LLE sont déjà celles de Luc Lemoine/.test(a.erreur || '') && a.refus && a.saisie === 'LLE'
         && a.longue[0] > a.longue[1] && new Set(a.noms).size === 1, JSON.stringify({ iniMarie, iniAnne, ...a }));
       // ma teinte, mes initiales (elles changent pour la suite ; ce qui est déjà signé garde LLE), « je suis… »
       await g.click('#eq-moi [data-teinte="3"]');
@@ -12368,8 +12368,8 @@ const principal = async () => {
       await g.click(`[data-voir="${idMarie}"]`);
       await g.waitForTimeout(120);
       const filtre = await g.evaluate(() => ({ puce: document.getElementById('eq-filtre').textContent, lignes: document.querySelectorAll('#eq-journal .feed').length, vide: (document.querySelector('#eq-journal .bu-vide') || {}).textContent || '' }));
-      const idLouis = await g.evaluate(() => [...document.querySelectorAll('#eq-jesuis option')].find((o) => /Louis/.test(o.textContent)).value);
-      await g.selectOption('#eq-jesuis', idLouis);
+      const idLuc = await g.evaluate(() => [...document.querySelectorAll('#eq-jesuis option')].find((o) => /Luc Lemoine/.test(o.textContent)).value);
+      await g.selectOption('#eq-jesuis', idLuc);
       await g.waitForTimeout(150);
       await g.click('#eq-filtre button');
       await g.waitForTimeout(120);
@@ -12398,11 +12398,11 @@ const principal = async () => {
       // Marie (membre) prend le poste : elle LIT les vérifications, elle n'en pose pas ; la fiche d'un collègue n'a pas de menu « Rôle »
       await g.selectOption('#eq-jesuis', idMarie);
       await g.waitForTimeout(150);
-      await g.click(`#eq-membres [data-modifier="${idLouis}"]`);
+      await g.click(`#eq-membres [data-modifier="${idLuc}"]`);
       await g.waitForTimeout(120);
       const enMembre = await etatEquipe();
       await g.click('#eq-membres [data-annuler]');
-      await g.selectOption('#eq-jesuis', idLouis);
+      await g.selectOption('#eq-jesuis', idLuc);
       await g.waitForTimeout(150);
       verif(`${dit} · un MEMBRE lit les vérifications, il n'en pose pas : aucun bouton « Vérifier », la page dit pourquoi ; la fiche d'un collègue n'a pas de menu « Rôle »`,
         enMembre.modules.length === N_CALC && enMembre.modules.every((m) => m[4] === '') && /Seul un administrateur déclare un module vérifié/.test(enMembre.note) && !enMembre.menuRole,
@@ -12415,9 +12415,9 @@ const principal = async () => {
       await g.waitForTimeout(200);
       a = await etatEquipe();
       let lg = (cle) => a.modules.find((m) => m[0] === cle) || [];
-      verif(`${dit} · un ADMINISTRATEUR déclare « Poutres béton armé » et « Dalles béton armé » vérifiés : la ligne dit « Vérifié », par qui (Louis Lejeune) et quand (${jour}), le bouton devient « Retirer », le compte passe à 2 sur ${N_CALC} ; le volet des modules les marque aussitôt — eux seuls`,
+      verif(`${dit} · un ADMINISTRATEUR déclare « Poutres béton armé » et « Dalles béton armé » vérifiés : la ligne dit « Vérifié », par qui (Luc Lemoine) et quand (${jour}), le bouton devient « Retirer », le compte passe à 2 sur ${N_CALC} ; le volet des modules les marque aussitôt — eux seuls`,
         toastVerif && !toastVerif.erreur && /Poutres béton armé » vérifié/.test(toastVerif.texte) && a.nb === `2 vérifiés sur ${N_CALC}` && lg('poutre')[1] === 'verifie' && lg('poutre')[2] === 'Vérifié'
-        && lg('poutre')[3] === `LLLouis Lejeune · ${jour}` && lg('poutre')[4] === 'Retirer' && lg('dalle')[1] === 'verifie' && a.modules.filter((m) => m[1] === 'non').length === N_CALC - 2
+        && lg('poutre')[3] === `LLLuc Lemoine · ${jour}` && lg('poutre')[4] === 'Retirer' && lg('dalle')[1] === 'verifie' && a.modules.filter((m) => m[1] === 'non').length === N_CALC - 2
         && JSON.stringify(a.volet) === '[true,true,false]', JSON.stringify({ toastVerif, nb: a.nb, poutre: lg('poutre'), dalle: lg('dalle'), volet: a.volet }));
       // le CALCUL d'un module change (l'empreinte du site n'est plus celle de la vérification) : la marque tombe d'elle-même
       // (le registre garde une LISTE par module, une ligne par administrateur — 14/11/2026)
@@ -12426,7 +12426,7 @@ const principal = async () => {
       await pretBureau(g, 'equipe');
       a = await etatEquipe();
       verif(`${dit} · le calcul des dalles a CHANGÉ depuis sa vérification : la ligne dit « À revérifier » (on sait encore qui l'avait vérifié), le bouton « Revérifier », le compte retombe à 1 sur ${N_CALC}, le volet ne marque plus que la poutre — une marque ne certifie jamais un calcul que personne n'a relu`,
-        a.nb === `1 vérifié sur ${N_CALC}` && lg('dalle')[1] === 'change' && lg('dalle')[2] === 'À revérifier' && lg('dalle')[3] === `LLLouis Lejeune · ${jour} · le calcul a changé depuis` && lg('dalle')[4] === 'Revérifier'
+        a.nb === `1 vérifié sur ${N_CALC}` && lg('dalle')[1] === 'change' && lg('dalle')[2] === 'À revérifier' && lg('dalle')[3] === `LLLuc Lemoine · ${jour} · le calcul a changé depuis` && lg('dalle')[4] === 'Revérifier'
         && lg('poutre')[1] === 'verifie' && JSON.stringify(a.volet) === '[true,false,false]', JSON.stringify({ nb: a.nb, poutre: lg('poutre'), dalle: lg('dalle'), volet: a.volet }));
       // nommer Marie administrateur (le menu « Rôle » de sa fiche), lui reprendre le rôle, puis vouloir me retirer le mien
       const nommer = async (id, role) => { await g.click(`#eq-membres [data-modifier="${id}"]`); await g.waitForTimeout(120); await g.selectOption('#eq-membres form[data-edit] [name="role"]', role);
@@ -12434,7 +12434,7 @@ const principal = async () => {
       const toastNomme = await nommer(idMarie, 'admin');
       const deuxAdmins = (await etatEquipe()).roles.map((r) => r[1]).join();
       // ARGENT puis OR (demande du propriétaire, 14/11/2026) : Marie, administrateur à son tour, prend le poste et vérifie AUSSI la
-      // poutre que Louis a vérifiée — la marque devient dorée ; Louis, revenu, vérifie les soudures — argentées
+      // poutre que Luc a vérifiée — la marque devient dorée ; Luc, revenu, vérifie les soudures — argentées
       await g.selectOption('#eq-jesuis', idMarie);
       await g.waitForTimeout(150);
       const avantOr = await etatEquipe();
@@ -12442,16 +12442,16 @@ const principal = async () => {
       await g.waitForTimeout(200);
       const toastOr = await vuToast(g);
       const enOr = await etatEquipe();
-      await g.selectOption('#eq-jesuis', idLouis);
+      await g.selectOption('#eq-jesuis', idLuc);
       await g.waitForTimeout(150);
       await g.click('#eq-modules [data-verifier="soudures"]');
       await g.waitForTimeout(200);
       const deuxNiveaux = await etatEquipe();
       const lgx = (e, cle) => e.modules.find((m) => m[0] === cle) || [];
-      verif(`${dit} · ARGENT puis OR : Marie, administrateur à son tour, voit la poutre vérifiée par Louis — écusson argenté, « Vérifier aussi » ; elle la vérifie : « Vérifié deux fois », doré, les deux noms, il ne reste que « Retirer » ; Louis vérifie les soudures : argentées ; le volet suit — chaque couleur est celle de son jeton`,
+      verif(`${dit} · ARGENT puis OR : Marie, administrateur à son tour, voit la poutre vérifiée par Luc — écusson argenté, « Vérifier aussi » ; elle la vérifie : « Vérifié deux fois », doré, les deux noms, il ne reste que « Retirer » ; Luc vérifie les soudures : argentées ; le volet suit — chaque couleur est celle de son jeton`,
         lgx(avantOr, 'poutre')[4] === 'Vérifier aussi,Retirer' && lgx(avantOr, 'poutre')[5] === 'argent' && lgx(avantOr, 'poutre')[6] === avantOr.jetons.argent
         && toastOr && !toastOr.erreur && /Poutres béton armé » vérifié deux fois : la marque est dorée/.test(toastOr.texte)
-        && lgx(enOr, 'poutre')[2] === 'Vérifié deux fois' && lgx(enOr, 'poutre')[3] === `LLMDULouis Lejeune et Marie Dubois · ${jour}` && lgx(enOr, 'poutre')[4] === 'Retirer'
+        && lgx(enOr, 'poutre')[2] === 'Vérifié deux fois' && lgx(enOr, 'poutre')[3] === `LLMDULuc Lemoine et Marie Dubois · ${jour}` && lgx(enOr, 'poutre')[4] === 'Retirer'
         && lgx(enOr, 'poutre')[5] === 'or' && lgx(enOr, 'poutre')[6] === enOr.jetons.or && enOr.jetons.or !== enOr.jetons.argent
         && lgx(deuxNiveaux, 'soudures')[2] === 'Vérifié' && lgx(deuxNiveaux, 'soudures')[5] === 'argent' && lgx(deuxNiveaux, 'soudures')[6] === deuxNiveaux.jetons.argent
         && lgx(deuxNiveaux, 'poutre')[4] === 'Retirer' && deuxNiveaux.nb === `2 vérifiés sur ${N_CALC}` && JSON.stringify(deuxNiveaux.voletNiveaux) === '["or","","argent"]',
@@ -12459,7 +12459,7 @@ const principal = async () => {
       // (pas de capture pleine page ici : elle fausse la mesure « au doigt » de la page, qui suit, jusqu'à la prochaine navigation ;
       //  la capture de la page Équipe, plus bas, montre déjà l'or et l'argent)
       await nommer(idMarie, 'membre');
-      const toastRefus = await nommer(idLouis, 'membre');
+      const toastRefus = await nommer(idLuc, 'membre');
       await g.click('#eq-membres [data-annuler]');
       await g.waitForTimeout(120);
       a = await etatEquipe();
@@ -12482,8 +12482,8 @@ const principal = async () => {
           projets: [...document.querySelectorAll('#chantiers a.site')].map((s) => [s.querySelector('b').textContent, s.querySelector('.nb').textContent, [...s.querySelectorAll('.avatar')].filter(vis).map((x) => x.textContent).join()]),
           fil: [...document.querySelectorAll('#activite .feed')].filter(vis).map((f) => f.querySelector('.avatar').textContent + ' ' + f.querySelector('div').textContent.slice(0, 44)),
           carte: [...document.querySelectorAll('#recentes .rcard')].map((r) => [r.querySelector('.t').textContent, r.querySelector('.ou').textContent, (r.querySelector('.avatar') || {}).textContent]) }; });
-      verif(`${dit} · l'accueil, intégré : « Bonjour Louis » et ma pastille (LL) ; le projet « Réalex – Lot 2 » (1 note, la pastille de qui y a travaillé) ; l'activité — six lignes au plus, chacune avec la pastille de son auteur (Marie, qui a vérifié la poutre, avec la sienne) ; la note à reprendre dit son projet et son auteur`,
-        a.bonjour === 'Bonjour Louis' && a.moi === 'LL' && JSON.stringify(a.projets) === '[["Réalex – Lot 2","1 note","LLE"]]' && a.fil.length === 6
+      verif(`${dit} · l'accueil, intégré : « Bonjour Luc » et ma pastille (LL) ; le projet « Réalex – Lot 2 » (1 note, la pastille de qui y a travaillé) ; l'activité — six lignes au plus, chacune avec la pastille de son auteur (Marie, qui a vérifié la poutre, avec la sienne) ; la note à reprendre dit son projet et son auteur`,
+        a.bonjour === 'Bonjour Luc' && a.moi === 'LL' && JSON.stringify(a.projets) === '[["Réalex – Lot 2","1 note","LLE"]]' && a.fil.length === 6
         && a.fil.every((l) => /^(LLE|LL) Vous avez |^MDU Marie a vérifié le module Poutres béton armé/.test(l)) && a.fil.filter((l) => /^MDU /.test(l)).length === 1
         && a.carte.length === 1 && a.carte[0][0] === 'Poutres R+1' && /Réalex – Lot 2 › Charpente/.test(a.carte[0][1]) && a.carte[0][2] === 'LLE', JSON.stringify(a));
       // ---- les détails de l'accueil : la marque des modules vérifiés, « Nouvelle note », le volet, la pastille du poste, la recherche
@@ -12524,7 +12524,7 @@ const principal = async () => {
       verif(`${dit} · la même marque là où le module est nommé : « Nouvelle note » (la poutre et les soudures)${tel ? '' : ', le volet des modules (les mêmes ; sa légende « vérifié · par deux ») ; au pied de la barre, MA pastille (LL, ronde, dans la barre) mène à l\'équipe' + (doigt ? ' — une cible de 40 px' : '')}`,
         dansNouvelle.ouverte && dansNouvelle.n === N_CALC && JSON.stringify([...dansNouvelle.vues].sort()) === '["poutre","soudures"]'
         && (tel || (volet.ouvert && volet.vues.length === 2 && JSON.stringify(volet.vues.map((v) => v[0]).sort()) === '["poutre","soudures"]' && volet.vues.every((v) => v[1] >= 14) && volet.legende === 'vérifié par deux'
-          && barre && barre.vu && barre.ini === 'LL' && barre.rond && barre.dans && barre.href === 'equipe' && /^Louis Lejeune/.test(barre.tip) && (!doigt || (barre.cible[0] >= 40 && barre.cible[1] >= 40)))),
+          && barre && barre.vu && barre.ini === 'LL' && barre.rond && barre.dans && barre.href === 'equipe' && /^Luc Lemoine/.test(barre.tip) && (!doigt || (barre.cible[0] >= 40 && barre.cible[1] >= 40)))),
         JSON.stringify({ dansNouvelle, volet, barre }));
       // la RECHERCHE : un module (vérifié : il le dit), une note, un projet ; le clavier ; rien ne porte ce nom
       const lireRecherche = () => g.evaluate(() => { const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -12602,12 +12602,12 @@ const principal = async () => {
       };
       const pv = await piedModule('poutre');
       verif(`${dit} · dans « Poutres béton armé », le pied du cadre Résultat dit « Module vérifié deux fois · LL, MDU · ${jour} », en OR : une seule ligne, lue en entier (11 px au moins), dans le cadre et dans l'écran, rien ne la recouvre au bout du défilement, son pictogramme — ni bouton ni lien (au doigt, un bouton du résultat doit faire 44 px)`,
-        pv.vu && pv.etat === 'verifie' && pv.texte === `Module vérifié deux fois · LL, MDU · ${jour}` && /vérifié par Louis Lejeune et Marie Dubois/.test(pv.titre) && pv.entier && pv.police >= 11 && pv.dans
+        pv.vu && pv.etat === 'verifie' && pv.texte === `Module vérifié deux fois · LL, MDU · ${jour}` && /vérifié par Luc Lemoine et Marie Dubois/.test(pv.titre) && pv.entier && pv.police >= 11 && pv.dans
         && JSON.stringify(pv.icones) === '["et-verif-oui"]' && pv.niveau === 'or' && pv.couleur === pv.jetons.or && pv.picto === pv.vifs.or && pv.n === 1 && pv.cadre === 0 && pv.boutons === 0 && pv.auDoigt === doigt, JSON.stringify(pv));
       await g.screenshot({ path: path.join(OUT, `site_bureau_${nomF}_module_verifie.png`) });
       const ps = await piedModule('soudures');
       verif(`${dit} · dans « Soudures », vérifié par un seul administrateur : « Module vérifié · LL · ${jour} », en ARGENT, lu en entier, dans le cadre`,
-        ps.vu && ps.etat === 'verifie' && ps.texte === `Module vérifié · LL · ${jour}` && /vérifié par Louis Lejeune le /.test(ps.titre) && ps.entier && ps.dans && ps.niveau === 'argent' && ps.couleur === ps.jetons.argent && ps.picto === ps.vifs.argent
+        ps.vu && ps.etat === 'verifie' && ps.texte === `Module vérifié · LL · ${jour}` && /vérifié par Luc Lemoine le /.test(ps.titre) && ps.entier && ps.dans && ps.niveau === 'argent' && ps.couleur === ps.jetons.argent && ps.picto === ps.vifs.argent
         && ps.jetons.argent !== ps.jetons.or && JSON.stringify(ps.icones) === '["et-verif-oui"]', JSON.stringify(ps));
       await g.screenshot({ path: path.join(OUT, `site_bureau_${nomF}_module_argent.png`) });
       const pd = await piedModule('dalle'), pn = await piedModule('corniere', true);
@@ -12619,8 +12619,8 @@ const principal = async () => {
       await g.reload();
       await pretBureau(g, 'accueil');
       a = await g.evaluate(() => [document.getElementById('bonjour').textContent, document.querySelectorAll('#chantiers a.site').length, document.querySelectorAll('#activite .feed').length]);
-      verif(`${dit} · tout est enregistré dans ce navigateur : après un rechargement, « Bonjour Louis », le projet, l'activité sont là ; aucune erreur JavaScript de tout le parcours`,
-        JSON.stringify(a) === '["Bonjour Louis",1,6]' && !g.erreurs.length, JSON.stringify(a) + ' ' + g.erreurs.join(' | ').slice(0, 300));
+      verif(`${dit} · tout est enregistré dans ce navigateur : après un rechargement, « Bonjour Luc », le projet, l'activité sont là ; aucune erreur JavaScript de tout le parcours`,
+        JSON.stringify(a) === '["Bonjour Luc",1,6]' && !g.erreurs.length, JSON.stringify(a) + ' ' + g.erreurs.join(' | ').slice(0, 300));
 
       // ---- (lot 6, 14/11/2026) la page PARAMÈTRES : le thème, puis le GABARIT DU BUREAU — la rubrique Options de chaque
       // module, rendue par le moteur ; un administrateur la change, une note NEUVE la reçoit, une note existante ne bouge
@@ -12693,7 +12693,7 @@ const principal = async () => {
           await g.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 120000 }); return jeuNote(); })() : 'pas de note « Avant le gabarit »';
         verif(`${dit} · une note NEUVE des dalles reçoit le gabarit (jeu de pose 0,5 cm, couture au 10 cm) et le calcul le suit — devenue prédalle, ses barres de couture font « 2 × 60 cm » ; une note EXISTANTE garde les siennes (1 cm)`,
           JSON.stringify(neuve) === '[0.5,10]' && /^2 × 60 cm/.test(couture) && Array.isArray(relue) && relue[0] === 1, JSON.stringify({ neuve, couture, relue }));
-        // un MEMBRE lit le gabarit : contrôles éteints, pas de « Valeurs d'usine » (Louis devient « Marie », puis revient)
+        // un MEMBRE lit le gabarit : contrôles éteints, pas de « Valeurs d'usine » (Luc devient « Marie », puis revient)
         const equipe0 = await g.evaluate(() => localStorage.getItem('stab.equipe.v1'));
         await g.evaluate(() => { const e = JSON.parse(localStorage.getItem('stab.equipe.v1')); const m = { id: 'membre-essai', nom: 'Paul Membre', email: '', initiales: 'PME', couleur: 4, cree: Date.now(), role: 'membre' };
           e.membres[m.id] = m; e.moi = m.id; localStorage.setItem('stab.equipe.v1', JSON.stringify(e)); });

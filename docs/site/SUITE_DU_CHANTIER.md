@@ -897,7 +897,7 @@ notes plus lisibles, sans toucher à la rigueur du calcul. Sept lots (DAL1 à DA
   (accueil, volet, « Nouvelle note », pied du résultat, page Équipe — « Vérifier aussi »). Le registre garde une ligne
   par administrateur ; l'ancienne forme se lit comme de l'argent. Contrôles : `test_site_bureau.py` (scènes de l'or, du
   registre en listes, des couleurs lues ; 6 mutations de plus), harnais `bureau` (Marie, administrateur à son tour,
-  dore la poutre ; Louis argente les soudures ; chaque couleur comparée à son jeton). Le contrôle du pied du résultat
+  dore la poutre ; Luc argente les soudures ; chaque couleur comparée à son jeton). Le contrôle du pied du résultat
   vérifie maintenant que rien ne recouvre la ligne au bout du défilement (au téléphone, la capture la montrait sous la
   barre des boutons : la capture seule — la ligne est lisible au bout du défilement, le contrôle le prouve).
 - **14/11/2026 — les lots 5 et 6, faits ensemble** :

@@ -34,7 +34,7 @@ export function emailValide(t) {
 }
 
 // Les initiales PROPOSÉES pour un nom, l'usage des bureaux d'études : l'initiale du prénom et les deux premières lettres
-// du nom (« Louis Lejeune » → LLE) ; trois mots et plus : l'initiale de chacun (« Jean-Marc Dupont » → JMD) ; un seul
+// du nom (« Luc Lemoine » → LLE) ; trois mots et plus : l'initiale de chacun (« Jean-Marc Dupont » → JMD) ; un seul
 // mot : ses trois premières lettres. ``prises`` : celles des autres membres — on en propose une libre.
 export function proposerInitiales(nom, prises = []) {
   const mots = String(nom ?? "").split(/[\s\-'’.]+/).map((m) => m.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
