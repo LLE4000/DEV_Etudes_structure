@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "302019b1b59f9826c71bbb7ec2c1569018c5ef8fbb8a3615f3e3fc55b1512c2f",
+ "sha256": "364e120c32e5ddd0244a2ec6a6aa2a391360504d1740024d3430798b5575e62d",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -531,7 +531,7 @@
   ]
  },
  "apercus": {
-  "age": "056a2b5b8c03a886",
+  "age": "916d2afe68cf2cbb",
   "armatures": "b0316944f9fa7967",
   "assemblages": "d9385d1d4e0be808",
   "bois": "33c39903e4e5e436",
@@ -552,5 +552,5 @@
   "soudures": "bbe8178f37f0e132",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "15647f35a073f0c7"
+ "version": "f6957ecde0331b9c"
 }

@@ -309,6 +309,14 @@ def ctl_pieges():
 chk("compact : un nom piégé (« <img src=x onerror=alert(1)> », un guillemet qui fermerait l'attribut, « & ') ne produit ni balise ni "
     "attribut — échappé dans le champ, la liste, les titres et la confirmation ; le navigateur relit le nom exact", *ctl_pieges())
 
+# (26/12/2026, réunion de l'étape 5 — trouvé au navigateur : le menu « Modèles » de la maturité montrait « 50 % de f<sub>ck</sub> »,
+#  puis, l'indice composé, « f  ck » : la ligne d'un menu est une rangée dont chaque morceau est écarté de 8 px)
+_a0, _a1 = E.action('data-x="1"', "plus", "a < b & c"), E.action('data-x="1"', "plus", "50 % de f_ck", compose=True)
+chk("action d'un menu : son texte est ÉCHAPPÉ (jamais une balise) ; « compose » écrit l'indice d'un texte du moteur, dans UN <span> — un "
+    "seul morceau de la rangée après l'icône, l'indice contre sa lettre",
+    _a0.endswith("</svg>a &lt; b &amp; c</button>") and _a1.endswith("</svg><span>50 % de f<sub>ck</sub></span></button>")
+    and E.action('data-x="1"', "plus", "50 % de f<sub>ck</sub>").endswith("50 % de f&lt;sub&gt;ck&lt;/sub&gt;</button>"), (_a0[-60:], _a1[-70:]))
+
 # ------------------------------------------------------------------ 6. la tête des résultats : un titre, plus de champ
 t0 = E.tete_resultats("Dalle &amp; 1", "100 × 20 cm · C30/37 · B500")
 chk("tete_resultats(nom, dims) : le titre d'avant (<b>nom</b>, <span>dims</span>), sans champ — le nom se modifie à UN endroit, la ligne de l'élément",

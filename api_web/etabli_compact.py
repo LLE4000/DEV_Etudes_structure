@@ -49,9 +49,12 @@ def menu(items: str, titre: str, bouton: Optional[str] = None, classe: str = "")
 def action(attrs: str, icone: str, texte: str, danger: bool = False, actif: bool = True, compose: bool = False) -> str:
     """Une action d'un menu « ⋯ » ; ``attrs`` : ce que js/etabli.js lit (data-chemin + data-valeur, data-renommer…). ``texte`` est
     un TEXTE, échappé ici ; ``compose`` : un texte du MOTEUR dont les symboles prennent leur indice (« 50 % de f_ck », ``C.phrase``)
-    — jamais un fragment déjà composé : ses balises se liraient dans le menu (réunion du 26/12/2026)."""
+    — jamais un fragment déjà composé : ses balises se liraient dans le menu (réunion du 26/12/2026). Composé, il tient dans UN
+    <span> : la ligne du menu écarte ses morceaux (css/etabli.css, ``.et-mn-l button`` : flex, 8 px), et l'indice, morceau à part,
+    se lisait loin de sa lettre (« f  ck », mesuré au navigateur)."""
+    ecrit = f"<span>{C.phrase(texte)}</span>" if compose else C.esc(texte)
     return (f'<button type="button" role="menuitem" class="{"danger" if danger else ""}" {attrs}{"" if actif else " disabled"}>'
-            f'{C.icon(icone)}{C.phrase(texte) if compose else C.esc(texte)}</button>')
+            f'{C.icon(icone)}{ecrit}</button>')
 
 
 def ligne_export(attrs: str, icone: str, titre: str, texte: str = "", actif: bool = True) -> str:
