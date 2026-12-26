@@ -239,8 +239,8 @@ ET.fromstring(schemas.domaine(R0).svg(identifiant="d"))
 chk("SVG valides (3 vues × écran/fabrication + domaine)", True)
 sp = schemas.plan(R0, schemas.options_ecran(R0)).svg()
 chk("vue en plan écran : zone comprimée (ct), axe neutre (an), résultante (pt), aire efficace (ae), "
-    "effort des tiges tendues « T = 30 kN » et « T = 2 kN », « C = 332 kN »",     # (24/12/2026, la suite SUIT la raideur d'une tige)
-    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 30 kN<", ">T = 2 kN<", ">C = 332 kN<")))
+    "effort des tiges tendues « T = 30,3 kN » et « T = 1,6 kN », « C = 331,9 kN »",     # (24/12/2026, la suite SUIT la raideur d'une tige ; étape 5 : au dixième)
+    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 30,3 kN<", ">T = 1,6 kN<", ">C = 331,9 kN<")))
 chk("vue en plan écran : poignées des rangées et des files (data-action), pièces cliquables",
     all(x in sp for x in ('data-action="n_ay:+1"', 'data-action="n_ay:-1"', 'data-action="n_ax:+1"',
                           'data-group="col"', 'data-group="plate"', 'data-group="anchors"',

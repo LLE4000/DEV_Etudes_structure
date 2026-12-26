@@ -443,3 +443,31 @@ l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que
 nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) et la colonne des champs (`--ch`)
 sans largeur figée ; l'observateur unique (`veillerBoites`) ; les menus et les champs longs ; les segments. Une étiquette qu'on coupe de
 nouveau y rougit avant le navigateur.
+
+## Les textes des dessins des notes : une place, une taille, une case (lot DH, étape 5, 23/12/2026)
+
+La garde `tests/test_textes_dessins.py` lit l'encre de chaque texte sur le PDF de chaque note du corpus. Deux règles y entrent
+(`tests/outils_notes/juge_dessins.py`), et trois contrôles rapides gardent les dessins à leur source :
+
+- **« texte hors de sa case »** : chaque case d'un cartouche est une zone déclarée au point d'écriture
+  (`ndc_pdf/releve_textes.py` : cartouche du kit A3, garde-corps, plancher, fondation de grue) ; un texte dont l'encre en
+  sort de plus de 0,5 pt est une faute (« ÉCHELLE DE L'ÉLÉVATION » en sortait de 5,2 pt).
+- **Le plus petit texte de dessin de chaque GENRE de note** (`plus_petit`, `PLUS_PETIT`) : un plancher en points, qui ne fait que
+  monter. Un indice se lit avec son symbole : il est mis à part. La garde imprime la taille mesurée de chaque genre, et rougit
+  si l'une descend sous son plancher ou si un genre nouveau n'en a pas.
+- `tests/test_etiquettes.py` : la passe commune des dessins du kit (`acier/etiquettes.py`) — les règles sur des scènes d'essai, puis
+  la FAMILLE des vues de la cornière, du garde-corps, des soudures et des assemblages, à l'écran et à l'échelle de la note : 0
+  refus, 0 chevauchement ; les copies de la notation d'un indice liées à `ndc_pdf/mathx.py`.
+- `tests/test_plancher_charges_dessin.py` et `tests/test_dessins_saf.py` : les plans du plancher et de la SAF (états du parcours et
+  états durs, à la taille de la note et du téléphone ; la zone où la portée se saisit suit son texte ; rien hors de la feuille), et le
+  liseré d'un texte, imprimé dans sa couleur.
+- `tests/test_garde_corps_schemas.py`, § 9 bis : chaque vue sur son papier ; aucun trait sur le nom d'une charge ; un écran étroit écrit
+  tout ce que l'écran large écrit (les charges, la règle des cas).
+
+Chacun joue ses mutations en mémoire (la règle de place éteinte, la recherche de place qui échoue, les surfaces d'appui oubliées,
+le liseré peint en noir…). Ce que la garde a mesuré, avant et après, et les mutations qui la font rougir :
+`docs/site/mesures/2026-12-24_dessins_des_notes.md`.
+
+    /usr/bin/python3.12 tests/test_etiquettes.py
+    /usr/bin/python3.12 tests/test_plancher_charges_dessin.py
+    /usr/bin/python3.12 tests/test_dessins_saf.py

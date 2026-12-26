@@ -445,7 +445,7 @@ def _taille_fig(svg: str, largeur: float, hmax: Optional[float]) -> Tuple[float,
     return vw * e, vh * e
 
 
-_TAILLES = re.compile(r'font-size="([\d.]+)"')
+_TAILLES = re.compile(r'<text [^>]*font-size="([\d.]+)"')    # (un indice se lit avec son symbole : il ne compte pas)
 
 
 def texte_mini(svg: str, largeur: float, hmax: Optional[float]) -> float:

@@ -224,13 +224,16 @@ def dessin(scene) -> tuple:
     """Ce qu'un dessin MONTRE : sa description et les mots de ses textes (triés, sans les « · »). (lot DH, étape 4, P9,
     22/12/2026 — le harnais suit) l'espion le reconnaissait à son objet (``id``) : depuis K1.5, la note redessine la vue
     en plan et la section à la taille IMPRIMÉE de leurs textes, pour la zone où elles se posent — un objet neuf par mise
-    en page, le même dessin ; ses textes peuvent changer de place (une rangée, la légende à gauche), pas de mots."""
-    mots = []
+    en page, le même dessin ; ses textes peuvent changer de place (une rangée, la légende à gauche), pas de mots.
+    (étape 5, E2, 23/12/2026 — le harnais suit) toutes les vues sont composées à l'échelle de leur place : une cote s'y écrit
+    « H = 1100 » ou « H 1100 », une chaîne d'entraxes « 800 800 800 » ou « 3 × 800 » selon la place qu'elle a — ce qu'elle
+    MONTRE est l'ensemble de ses mots, sans le signe égal ni le compte des intervalles égaux."""
+    mots = set()
 
     def visite(p):
         if isinstance(p, dict):
             if p.get("t") == "text" and p.get("txt"):
-                mots.extend(w for w in str(p["txt"]).split() if w != "·")
+                mots.update(w for w in re.sub(r"^\d+ × (?=\d+(?:,\d+)?$)", "", str(p["txt"])).split() if w not in ("·", "="))
             for v in p.values():
                 if isinstance(v, (list, dict)):
                     visite(v)

@@ -723,3 +723,19 @@ une encoche, le plus grand M (là où la bande est entière) était écrit à c�
   la note ne l'écrivait nulle part. La page « Principe d'armatures » l'écrit devant d, par la phrase de la fenêtre de calcul
   (`saf_armatures.lits`, une seule source) : « Lits : x contre l'enrobage (9 cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm. »
 - Le contrôle change 25 saisies qui entrent dans le calcul et les cherche une à une dans la note : c'était la seule absente.
+
+## 15. Les étiquettes du plan et des diagrammes (lot DH, étape 5, 23/12/2026)
+
+- **Le plan** (`api_web/dessin_saf.py`, classe `Etiquettes`) : les noms des bandes, les cotes, « P1 » à « P4 », β, la valeur de la
+  limite et la valeur pointée se placent à la FIN, ensemble, à leur taille finale — la première place qui ne touche ni un texte,
+  ni une surface d'appui, ni un trait. Un nom de bande dont le bout est sous une surface d'appui va au-delà d'elle, sur son
+  axe (« BX1 » et « BY2 » se cachaient) ; la valeur de la limite ne traverse plus sa ligne ni le bord d'un plot ; l'origine x, y est à
+  l'écart des cotes ; rien ne s'écrit sur l'échelle des couleurs ni hors de la feuille (« σ max 1,38 kg/cm² » était coupé au bord).
+  La distance d'une plaque au bord se compare à son minimum au micron près : un châssis tourné de 90° donnait 0,49999999999, écrit
+  « 0,500000 ». Écran et note par le même code.
+- **Les diagrammes** (`dessin_efforts_saf.py`) : « treillis haut −48,6 » s'écrivait sur la barre de la zone chargée ; le nom d'un
+  trait cherche sa place le long de lui ; le « d » d'une abscisse où V se lit est à côté de son trait. « m_Rd » s'écrit avec son
+  indice.
+- **Le liseré** des étiquettes (le contour blanc qui les détache de la carte) s'imprime en blanc : la note le peignait en NOIR,
+  une ombre sous chaque texte (`ndc_pdf/svg.py`).
+- **Le contrôle** : `tests/test_dessins_saf.py` (dix-huit états, quatre dalles calculées ; mutations en mémoire).

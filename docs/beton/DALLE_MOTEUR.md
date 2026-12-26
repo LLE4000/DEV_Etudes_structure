@@ -381,3 +381,11 @@ page montre le bon glyphe ; seul le calque de texte (copier-coller) le perd, un 
   et « Inf. Y : 10/10/100/100 ») ; à l'étape 5, avec les dessins.
 
 Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée et prédalle).
+
+## 11 · Les libellés des coupes de la note (lot DH, étape 5, 23/12/2026)
+
+`ndc_pdf/section.py` (la dalle, la prédalle, la poutre). Les libellés de droite se rangent ENSEMBLE, de haut en bas dans l'ordre
+des barres qu'ils nomment, chacun à sa hauteur réelle (une ou deux lignes), au plus près de sa barre (`_ranger_libelles` : la
+somme des carrés des écarts la plus petite). Avant, dans une dalle mince, « Inf. Y : 10/10/100/100 » s'écrivait sur « 785 mm²/m »
+et les lignes de rappel se croisaient ; « prédalle : 6 cm » est un libellé comme les autres. Aucun texte d'une coupe sous 6 pt.
+La ligne « On prend … » plus large que sa colonne se replie (`ndc_pdf/styles.py`). Contrôle : `tests/test_note_dalle.py`.

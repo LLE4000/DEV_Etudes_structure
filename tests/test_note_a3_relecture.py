@@ -345,24 +345,33 @@ R_SOUL = R_de(asm("platine_beton", None, {"N_Ed": -400}))
 d_soul, _r = note("platine_beton", R_SOUL)
 ch_soul = chevauchements(d_soul[0]) + chevauchements(d_soul[-1])
 chk("pied de poteau à la main sous un soulèvement (NEd = −400 kN) : aucun chevauchement en page 1 ni sur le plan, et "
-    "pas d'étiquette « C = 0 kN »", not ch_soul and "C = 0 kN" not in d_soul[0].get_text(), ch_soul[:3])
+    "pas d'étiquette « C = 0,0 kN »", not ch_soul and "C = 0,0 kN" not in d_soul[0].get_text(), ch_soul[:3])
 SCH_PB = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.manuel.schemas")
 SCH_SC = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.schemas")
 numero0 = SCH_PB._numero
+# (réunion de l'étape 5, 26/12/2026 — deux corrections se croisent ici. Le second audit, 24/12/2026 : avec la raideur juste d'une tige,
+#  la résultante du soulèvement a bougé et son étiquette ne tombait plus sur le numéro « 4 » — le numéro d'une tige se juge désormais sur
+#  une résultante de 12 kN posée à côté du numéro « 2 ». L'étape 5 du lot DH : la note range ses étiquettes ensemble (la passe commune),
+#  et un effort s'y écrit au dixième.)
 with Muter(SCH_SC, "compression_etiquetee", lambda R: R.C > 1e-6):
     d_m, _r = note("platine_beton", R_SOUL)
-chk("mutation — « C = 0 kN » posée comme avant : elle se lit sur la page, le contrôle rougit", "C = 0 kN" in d_m[0].get_text())
-# le numéro d'une tige est un obstacle : une résultante de 12 kN posée à côté du numéro « 2 » (suit, 24/12/2026 : avec la raideur juste d'une
-# tige, la résultante du soulèvement a bougé et son étiquette ne tombait plus sur le numéro « 4 » — la mutation ne montrait plus rien)
+chk("mutation — « C = 0,0 kN » posée comme avant : elle se lit sur la page, le contrôle rougit", "C = 0,0 kN" in d_m[0].get_text())
 R_NUM = copy.copy(R_SOUL)
 R_NUM.C, R_NUM.xC, R_NUM.yC = 12.0, 225, -215
 d_n, _r = note("platine_beton", R_NUM)
-chk("une résultante à côté du numéro d'une tige : « C = 12 kN » se lit et ne le couvre pas", "C = 12 kN" in d_n[0].get_text() and not chevauchements(d_n[0]),
+chk("une résultante à côté du numéro d'une tige : « C = 12,0 kN » se lit et ne le couvre pas", "C = 12,0 kN" in d_n[0].get_text() and not chevauchements(d_n[0]),
     chevauchements(d_n[0])[:2])
-with Muter(SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2])):
+AVANT = (SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2]))
+with Muter(*AVANT):                                     # (lot DH, étape 5 : la note range ses étiquettes ensemble)
+    d_r, _r = note("platine_beton", R_NUM)
+    ch_r = chevauchements(d_r[0])
+with Muter(*AVANT, PL, "ranger", lambda dessin, *_a, **_k: dessin):
     d_m, _r = note("platine_beton", R_NUM)
-chk("mutation — le numéro d'une tige qui n'est pas un obstacle : « C = 12 kN » couvre le numéro « 2 », le contrôle rougit",
-    bool(chevauchements(d_m[0])), chevauchements(d_m[0])[:2])
+    ch_m = chevauchements(d_m[0])
+chk("le numéro d'une tige qui n'est pas un obstacle : la passe commune écarte l'étiquette — « C = 12,0 kN » ne couvre rien",
+    not ch_r and "C = 12,0 kN" in d_r[0].get_text(), ch_r[:2])
+chk("mutation — le même, sans la passe commune : « C = 12,0 kN » couvre le numéro « 2 », le contrôle rougit",
+    bool(ch_m) and "C = 12,0 kN" in d_m[0].get_text(), ch_m[:2])
 # des tirages à graine fixe, géométries que le moteur accepte (une géométrie refusée — « Configuration impossible » —
 # se dessine telle quelle, NON VÉRIFIÉE : ses pièces sortent de la poutre)
 TIRES = {"doubles_cornieres": dict(V_Ed=(40, 400), p1S_u=(55, 90)), "plat_ame": dict(V_Ed=(40, 400), p1_u=(55, 90)),

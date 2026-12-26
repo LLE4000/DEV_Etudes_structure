@@ -28,6 +28,7 @@ cartouche. Deux rendus lisent cette scène :
 Aucune valeur n'est recalculée ici : tout vient de ``R`` (moteur).
 """
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -37,6 +38,7 @@ from acier.bibliotheques import PERSO
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
 from acier.profiles.designation import ecrite
+from rdm.placement import largeur_prudente
 
 NIVEAUX = ("Vue simple", "Cotations principales", "Cotations complètes")
 INF_MM = 1e9
@@ -1512,6 +1514,46 @@ def _attrs_forme(st):
     return a
 
 
+# (lot DH, étape 5, E2) LES SYMBOLES À INDICE d'un dessin (« q_h », « b_p = 150 », « M_x = −0,50 kN·m ») s'écrivent avec leur
+# indice, plus petit et plus bas, comme les formules de la même page — avant, le tiret bas se lisait tel quel. Un symbole :
+# UNE lettre (latine ou grecque), « _ », ses lettres et ses chiffres (« N_pl,Rd » : après une virgule, des lettres) ; tout autre
+# texte est inchangé, à l'octet. La taille et la chute de l'indice sont celles des formules de la note (COPIES NOMMÉES de
+# ``ndc_pdf/mathx.py`` : 0,70 du corps, 0,20 dessous ; tests/test_etiquettes.py les lie).
+_SYMBOLE_INDICE = re.compile(r"(?<![^\W_])([^\W\d_])_([^\W_]+(?:,[^\W\d_]+)*)")
+INDICE_TAILLE, INDICE_CHUTE = 0.70, 0.20
+
+
+def morceaux_indice(txt):
+    """[(morceau, est un indice)] d'un texte de dessin : « q_h = 0,50 » → [(« q », faux), (« h », vrai), (« = 0,50 », faux)] ;
+    un texte sans symbole à indice, d'un seul tenant."""
+    txt = str(txt)
+    out, i = [], 0
+    for m in _SYMBOLE_INDICE.finditer(txt):
+        out += [(txt[i:m.end(1)], False), (m.group(2), True)]
+        i = m.end()
+    if i < len(txt) or not out:
+        out.append((txt[i:], False))
+    return out
+
+
+def _corps_texte(txt, taille):
+    """Le contenu d'un ``<text>`` : échappé, chaque indice en ``<tspan>`` plus petit et plus bas, la suite remontée."""
+    parts = morceaux_indice(txt)
+    if len(parts) == 1:
+        return _esc(txt)
+    out, bas = "", False
+    dy = round(INDICE_CHUTE * taille, 3)
+    for t, ind in parts:
+        if ind:
+            out += f'<tspan dy="{_n(dy)}" font-size="{_n(round(INDICE_TAILLE * taille, 3))}">{_esc(t)}</tspan>'
+        elif bas:
+            out += f'<tspan dy="{_n(-dy)}">{_esc(t)}</tspan>'
+        else:
+            out += _esc(t)
+        bas = ind
+    return out
+
+
 def _attrs_texte(st):
     a = f' fill="{st["tfill"]}" font-family="system-ui,Arial,sans-serif"'
     if st["bold"]:
@@ -1566,12 +1608,20 @@ def _prim_svg(p, ctx=(), palette=None):
         pos = f' x="{_n(p["x"])}" y="{_n(p["y"])}"' if p.get("x") is not None else ""
         anc = f' text-anchor="{p["anchor"]}"' if p.get("anchor") else ""
         return (f'<text{ca}{pos}{anc} font-size="{_n(p["size"])}"{_attrs_texte(st)}>'
-                f'{_esc(p["txt"])}</text>')
+                f'{_corps_texte(p["txt"], p["size"])}</text>')
     raise ValueError(t)
 
 
+# le plus petit corps d'un texte de dessin à l'écran (px, au téléphone) : l'écart d'une étiquette à l'autre se juge là
+TEXTE_ECRAN = 7.0
+
+
 def vers_svg(d, palette=PALETTE, largeur="100%", identifiant="dc"):
-    """SVG autonome de la vue ``d`` (style embarqué)."""
+    """SVG autonome de la vue ``d`` (style embarqué) ; une étiquette qui en touche une autre va à une place libre — la passe
+    des notes, à l'écran (``acier/etiquettes.degager`` ; lot DH, étape 5)."""
+    from acier.etiquettes import degager                 # (ici : la passe se sert des primitives de ce module)
+    if d.fs:
+        d = degager(d, largeur_prudente, TEXTE_ECRAN / d.fs)
     x1, y1, w, h = d.viewbox
     corps = "".join(_prim_svg(p, (), palette) for p in d.corps)
     cotes = "".join(_prim_svg(p, (), palette) for p in d.cotes)

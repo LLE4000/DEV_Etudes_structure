@@ -62,6 +62,9 @@ unités ; ``pt`` : la taille IMPRIMÉE (en points) d'une unité du dessin — 1 
                                                 gêne)], la gêne étant le texte de la première place prise trop proche
                                                 (« » : un obstacle) ; ``raison`` : la phrase qui nomme le texte refusé
                                                 et ce qui le gênait
+    largeur_prudente(texte, taille, gras=False) -> float         (AJOUTÉE le 23/12/2026, lot DH, étape 5)
+        la largeur qu'un texte prend AU PLUS dans les dessins qu'un moteur donne à la fois à l'écran et à la note (le plan
+        du plancher, les vues du garde-corps) : ni la police de l'écran ni celle de la note n'y est connue
 """
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Sequence, Tuple
@@ -185,3 +188,33 @@ class Placeur:
                 return Place(texte, taille, x, y, ancre, b)
             refus.essais.append((x, y, ancre, b, g[2]))
         return refus
+
+
+# ---------------------------------------------------------------- la largeur prudente (ajoutée le 23/12/2026)
+# COPIE NOMMÉE de ``api_web.commun.LARGEUR_ECRAN`` (un moteur ne lit pas l'écran ; tests/test_garde_corps_schemas.py les lie) :
+# la table de l'écran, plus large que Carlito, la police des notes ; le « _ » d'un symbole y compte comme un signe.
+LARGEUR_PRUDENTE = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
+                    "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
+_NULS = frozenset("\u200b\u200c\u200d\u2060")
+_ETROITS = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
+_LARGES = frozenset("mwMWœŒ%ψφ")
+
+
+def _sorte(ch: str) -> str:
+    if ch in _NULS:
+        return "nul"
+    if ch in _ETROITS:
+        return "etroit"
+    if ch in _LARGES:
+        return "large"
+    if ch.isdigit():
+        return "chiffre"
+    if ch.islower():
+        return "minuscule"
+    return "capitale" if ch.isupper() else "signe"
+
+
+def largeur_prudente(texte: str, taille: float, gras: bool = False) -> float:
+    """La largeur qu'un texte prend au plus, à la taille ``taille``, à l'écran comme dans une note."""
+    g = 1 if gras else 0
+    return taille * sum(LARGEUR_PRUDENTE[_sorte(ch)][g] for ch in str(texte))

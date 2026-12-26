@@ -43,7 +43,9 @@ def verif(config, params=None, efforts=None):
 
 
 def textes(svg: str):
-    return re.findall(r">([^<>]+)</text>", svg)
+    """Les textes du SVG ; un indice que le peintre abaisse (« h_p » ; lot DH, étape 5) se relit « h_p »."""
+    svg = re.sub(r'<tspan dy="[0-9.]+" font-size="[0-9.]+">([^<]*)</tspan>', r"_\1", svg)
+    return re.findall(r">([^<>]+)</text>", re.sub(r"</?tspan[^>]*>", "", svg))
 
 
 def dans_la_boite(d, tol=1.0):
@@ -183,8 +185,8 @@ for dv in (SVGS["C3"][0][0][2], SVGS["C5"][0][1][2], SVGS["C7"][0][0][2], SVGS["
 d.save()
 texte = " ".join(p.get_text() for p in pymupdf.open(chemin))
 os.remove(chemin)
-chk("quatre scènes peintes dans un PDF (C3 élévation, C5 élévation, C7 plan et coupe) : HEB 200, e = 150, IPE 200, t_p 15, b = 150, chanfrein en X s'y lisent",
-    all(m in texte for m in ("HEB 200", "e = 150", "IPE 200", "t_p 15", "b = 150", "chanfrein en X")), texte[:300])
+chk("quatre scènes peintes dans un PDF (C3 élévation, C5 élévation, C7 plan et coupe) : HEB 200, e = 150, IPE 200, tp 15, b = 150, chanfrein en X s'y lisent",
+    all(m in re.sub(r"\s+", " ", texte.replace("t\np", "tp")) for m in ("HEB 200", "e = 150", "IPE 200", "tp 15", "b = 150", "chanfrein en X")), texte[:300])
 src_schemas = open("acier/soudures/schemas.py", encoding="utf-8").read()
 chk("schemas.py n'importe pas Streamlit et ne recalcule rien (aucun import du moteur : criteres, groupe, etat)",
     "streamlit" not in src_schemas and re.search(r"^(from|import) .*\b(criteres|groupe|etat)\b", src_schemas, re.M) is None)

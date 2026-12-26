@@ -95,9 +95,8 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
     """La légende des symboles du plan (celle que l'écran d'origine écrit sous son plan : semelle, plateau, aire efficace,
     filière, couleurs des éléments), dessinée avec les MÊMES symboles, sur une ligne de plus au bas du dessin."""
     v = DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1))
-    k = max(1.0, v.largeur_svg / DS.LARGEUR_REF)
-    y_appui = DS.OY + v.H + (280 if v.sens == 1 else 1000) + 290 + 330 * k        # la ligne « ● appui » de dessin.plan
-    y = y_appui + 380 * k
+    k = DS.facteur(ctx, v)
+    y = DS.y_appuis(ctx, v, k) + 380 * k                       # sous la ligne « ● appui » de dessin.plan
     fs, s = DS.FS_S * k, 170 * k
     ns = DS.NS
     items = [(f'<rect x="{{x}}" y="{{y}}" width="{s:.0f}" height="{s:.0f}" fill="{DS.NOIR}"/>', s, "semelle"),
@@ -124,7 +123,9 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
         cx += len(t.replace("&gt;", ">")) * fs * 0.56 + esp
     out.append("</g>")
     h_neuf = y + 260 * k
-    svg = re.sub(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', lambda m: f'viewBox="0 0 {m.group(1)} {max(float(m.group(2)), h_neuf):.0f}"', svg, count=1)
+    # (l'origine de la feuille : au-dessus de 0 quand le dessin monte, à gauche de 0 quand sa cote grandit — ``dessin.plan``)
+    svg = re.sub(r'viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"',
+                 lambda m: f'viewBox="{m.group(1)} {m.group(2)} {m.group(3)} {max(float(m.group(4)), h_neuf - float(m.group(2))):.0f}"', svg, count=1)
     return svg.replace("</svg>", "".join(out) + "</svg>", 1)
 
 

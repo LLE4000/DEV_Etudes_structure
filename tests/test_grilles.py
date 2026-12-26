@@ -96,11 +96,6 @@ JUSTIFIES = {
         "dessin : une étiquette cherche une place libre le long d'un trait échantillonné ; aucun effort publié",
     ("acier/garde_corps/schemas.py", "elevation", "any"):
         "dessin : l'écart entre deux étiquettes de cote ; aucun effort publié",
-    # (lot DH, étape 4, P9 — K1.5, 22/12/2026) la note redessine la vue en plan et la section à la taille IMPRIMÉE de leurs
-    # textes : quand aucune taille essayée ne tient dans sa zone, elle garde l'essai qui grossit le moins ses textes
-    ("acier/garde_corps/note.py", "_imprimee", "min"):
-        "dessin : la taille imprimée des textes d'une vue choisie parmi des essais (le moins grossi quand aucun ne tient) ; "
-        "aucun effort publié",
     ("api_web/dessin_flambement.py", "mode_norme", "max"):
         "dessin : la déformée du mode est normée à son plus grand point pour être tracée ; aucune valeur publiée",
     ("acier/garde_corps/fixation.py", "platine_laterale", "max"):

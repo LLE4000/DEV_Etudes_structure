@@ -210,7 +210,7 @@ def _dessin(r: Dict) -> Callable:
                 d.line(xx, y0 + 2, xx, y0 + bh - 2, "#C9B48F", 0.5)
         d.t(x0 + bw / 2, y0 + bh + 5, f"b = {_fixe(b, 0 if b.is_integer() else 1)}", S.f_b, 6.2, S.mut, "center")
         d.t(x0 - 4, y0 + bh / 2 - 2, f"h = {_fixe(h, 0 if h.is_integer() else 1)}", S.f_b, 6.2, S.mut, "right")
-        d.t(x + ws / 2, y + 2, "section · mm", S.f_v, 5.4, S.mut, "center", track=1.0)
+        d.t(x + ws / 2, y + 2, "section · mm", S.f_v, 6.0, S.mut, "center", track=0.8)
         # ---- le schéma, à droite
         xs0, xs1 = x + ws + 14, x + w - 6
         ym = y + hc * 0.46
@@ -237,7 +237,7 @@ def _dessin(r: Dict) -> Callable:
         d.t((xs0 + xs1) / 2, ym - 28, f"L = {_saisie(L, 2)} m", S.f_b, 6.4, S.mut, "center")
         maintien = {"continu": "fibre comprimée maintenue en continu", "appuis": "maintien latéral aux appuis seulement",
                     "entretoises": f"entretoises tous les {_saisie(dv['entraxe'] / 1000.0, 2)} m" if dv.get("entraxe") else "entretoises"}[dv["type"]]
-        d.t((xs0 + xs1) / 2, y + 2, d.fit(maintien, S.f_b, 5.6, xs1 - xs0), S.f_b, 5.6, S.mut, "center")
+        d.t((xs0 + xs1) / 2, y + 2, d.fit(maintien, S.f_b, 6.0, xs1 - xs0), S.f_b, 6.0, S.mut, "center")
     return dessin
 
 

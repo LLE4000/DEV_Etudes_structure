@@ -486,14 +486,18 @@ class Style:
                         S.f_v, S.s_kv, S.ink, S.mut, S.rule, mode="flat",
                         sym_col=S.sym_col_v, lead=1.45)
             elif it[0] == "t":
-                place(S.s_kv * 1.5)
-                fr.down(S.s_kv * 1.5)
-                # réduit pour tenir dans la colonne (« On prend … » longs)
+                # « On prend … » : un peu réduit pour tenir sur sa ligne (jusqu'à 7 pt) ; plus long, REPLIÉ dans la colonne à
+                # cette taille (lot DH, étape 5, E2 : réduit à 6 pt, « On prend Treillis 10/10/100/100 + 3 Ø12 + … » en sortait et
+                # s'écrivait sur la colonne voisine)
                 tsz = S.s_kv
                 wt = d.w(it[1], S.f_v, tsz)
                 if wt > fr.w > 0:
-                    tsz = max(6.0, tsz * fr.w / wt)
-                d.t(fr.x, fr.y, it[1], S.f_v, tsz, S.ink)
+                    tsz = max(7.0, tsz * fr.w / wt)
+                lignes = d.wrap(it[1], S.f_v, tsz, fr.w)
+                place(S.s_kv * 1.5 + (len(lignes) - 1) * tsz * 1.3)
+                for i, ligne in enumerate(lignes):
+                    fr.down(tsz * 1.3 if i else S.s_kv * 1.5)
+                    d.t(fr.x, fr.y, ligne, S.f_v, tsz, S.ink)
             elif it[0] == "s":
                 place(S.s_kv * 3.2)
                 fr.down(S.s_kv * 1.75)
@@ -507,11 +511,11 @@ class Style:
                 fr.down(2)
                 d.para(fr, it[1], S.f_b, S.s_lab, S.mut, lead=1.32)
             elif it[0] == "e":
-                # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : les lignes comptées
-                # sont celles que ``formule_calee`` dessine (riche.lignes_suite)
+                # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : la hauteur comptée
+                # est celle que ``formule_calee`` prend (riche.hauteur_suite)
                 res = r"\res{" + it[3] + "}"
-                n = len(RI.lignes_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True))
-                place((S.s_lab * 1.3 if it[1] else 0.0) + n * S.s_form * S.lead_e + 2.5)
+                h = RI.hauteur_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True, lead=S.lead_e)
+                place((S.s_lab * 1.3 if it[1] else 0.0) + h + 2.5)
                 if it[1]:
                     fr.down(S.s_lab * 1.3)
                     d.t(fr.x, fr.y, it[1], S.f_b, S.s_lab, S.mut)

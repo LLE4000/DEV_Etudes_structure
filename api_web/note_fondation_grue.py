@@ -999,10 +999,11 @@ class Note:
             cw = w * part
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
-            if l2:
-                self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
+            with RT.zone("cartouche", d.c, x, y0, cw, h):          # (chaque CASE est déclarée au relevé)
+                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
+                self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
+                if l2:
+                    self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw
         d.t(W_ - M, M - 9, f"page {d.n}", S.f_b, 6.2, S.mut, "right")
 
