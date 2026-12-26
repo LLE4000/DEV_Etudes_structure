@@ -37,6 +37,7 @@ import types
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import dalle_positions as POS  # noqa: E402
 from api_web import dessin_dalle as DD  # noqa: E402
 from api_web import dessin_predalle as DP  # noqa: E402
@@ -381,8 +382,9 @@ for type_, DDm, MO in (("coulee", DD, MO_D), ("predalle", DP, MO_P)):
             and "béton coulé en place · 160 mm" in sv1)
         chk("légende prédalle : les couches empilées (inf. X dans la peau, sup. X, son renfort) disent « sur la base Y », jamais « axe saisi » "
             "(le site les a posées, pas l'ingénieur) ; la base Y « dans la prédalle », les renforts inférieurs « sur la prédalle »",
-            "axe à 47 · sur la base Y" in sv1 and "axe à 50 · sur la base Y" in sv1 and "axe saisi" not in sv1
-            and "axe à 36 · dans la prédalle" in sv1 and "axe à 66 · sur la prédalle" in sv1, re.findall(r"axe à \d+[^<]*", sv1)[:8])
+            # (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions, une légende se replie — tests/compositions_dessin.py ; les milliers à l'espace fine)
+            all(m in CD.phrases(sv1) for m in ("axe à 47 · sur la base Y", "axe à 50 · sur la base Y", "axe à 36 · dans la prédalle", "axe à 66 · sur la prédalle"))
+            and "axe saisi" not in CD.phrases(sv1), re.findall(r"axe à \d+[^<]*", sv1)[:8])
     # chaque couche est dessinée à sa position RÉELLE : les y des points et des traits sont h − e_reel (inf.) ou e_reel (sup.), en mm
     yc = None
     faute = []
@@ -419,7 +421,7 @@ for type_, DDm, MO in (("coulee", DD, MO_D), ("predalle", DP, MO_P)):
 r1, sv1 = dessin(POS, DD, dalle_s3(), MO_D)
 chk("légende dalle : les couches empilées disent « axe à 47 · sur la base Y » (la base X) et « axe à 48 · sur la base Y » (son "
     "renfort, S3) ; la principale « axe à 36 » sans plus",
-    "X · Treillis 10/10/100/100 · axe à 47 · sur la base Y" in sv1 and "X · 3 Ø12 · axe à 48 · sur la base Y" in sv1
+    "X · Treillis 10/10/100/100 · axe à 47 · sur la base Y" in CD.phrases(sv1) and "X · 3 Ø12 · axe à 48 · sur la base Y" in CD.phrases(sv1)
     and "Y · Ø12/150 · axe à 36<" in sv1, re.findall(r"axe à \d+[^<]*", sv1)[:6])
 d_sans = dalle_s3()
 d_sans.update(jeu_premier_lit=0.0, arrondi=0.0)
@@ -433,8 +435,8 @@ sv_brut = DP.svg_coupe("t", r_brut["sections"][0], r_brut["predalle"], 0)
 sv_ann = DP.svg_coupe("t", POS.annoter(copy.deepcopy(r_brut), dalle("predalle"))["sections"][0], r_brut["predalle"], 0)
 chk("prédalle SANS annoter : les niveaux sont justes (les mêmes qu'annoté), mais la légende dit « axe saisi » de la couche que le site a "
     "posée — c'est pourquoi api_web/dalle.py doit passer par annoter",
-    niveaux(sv_brut, "sup_y-0", "sup_x-0") == niveaux(sv_ann, "sup_y-0", "sup_x-0") and "axe à 47 · axe saisi" in sv_brut
-    and "axe à 47 · sur la base Y" in sv_ann)
+    niveaux(sv_brut, "sup_y-0", "sup_x-0") == niveaux(sv_ann, "sup_y-0", "sup_x-0") and "axe à 47 · axe saisi" in CD.phrases(sv_brut)
+    and "axe à 47 · sur la base Y" in CD.phrases(sv_ann))
 # la cote de d d'une prédalle suit la face TENDUE (comme la dalle) : sup. quand son moment l'emporte
 da = dalle("predalle")
 da["sections"][0].update(My_inf=5.0, My_sup=30.0)                      # (M_x,inf = 15 > M_x,sup = 5 : X reste tendue en bas)

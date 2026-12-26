@@ -109,10 +109,13 @@ def peindre(sc: Dict, r: Dict, textes: Dict[str, str]) -> str:
     out = []
     # les axes de la section, longs (la vue se déplace et zoome), et l'origine
     axes = f'<line data-sq-axe="y" x1="{_n(-L)}" y1="0" x2="{_n(L)}" y2="0"/><line data-sq-axe="z" x1="0" y1="{_n(-L)}" x2="0" y2="{_n(L)}"/>'
-    for k in ("O", "axe:y", "axe:z"):
+    # (rien encore : pas de noms — le choix de la première pièce est posé dessus)
+    for k in ("O", "axe:y", "axe:z") if r.get("instances") else ():
         e = et.get(k)
         if e and e.get("place"):
-            axes += _texte(e["centre"], textes.get(k, k[-1]), "sq-et sq-et-ax")
+            t = _texte(e["centre"], textes.get(k, k[-1]), "sq-et sq-et-ax")
+            # (le nom d'un axe glisse le long de lui : l'écran le garde dans la vue, quel que soit son cadre — js/sections_vue.js)
+            axes += t if k == "O" else t.replace("<text ", f'<text data-sq-glisse="{"x" if k == "axe:y" else "y"}" ', 1)
     out.append(f'<g class="sq-axes">{axes}</g>')
     if r.get("ok"):
         out.append(f'<path data-sq-matiere class="sq-matiere" fill-rule="evenodd" d="{chemin([b["aretes"] for b in sc["matiere"]])}"/>')

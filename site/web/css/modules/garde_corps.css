@@ -77,23 +77,18 @@ button.gc-pk:hover { border-color: var(--line-strong); }
 .gc-plus > .et-volet-c.rows { padding: 6px 0 2px; }
 
 /* ------------------------------------------------------------ le dessin qui se règle (api_web/garde_corps_dessin.py) */
-/* deux compositions dans un seul <svg> : la large (PC, tablette), l'étroite (téléphone) — celle qui convient à la FEUILLE */
-.sheet .draw:has(> svg.gcd) { container-type: inline-size; }
+/* deux compositions dans un seul <svg class="dx gcd"> : la large (PC, tablette), l'étroite (téléphone). La mécanique et sa feuille de
+   style sont celles de tous les dessins de l'écran (api_web/dessin_formats.py, « deux » : la composition qui convient à la FEUILLE,
+   ses proportions --dx-l et --dx-e) ; il ne reste ici que ce qui est propre à ce dessin : ses couleurs, sa taille la plus grande. */
 /* la feuille est du PAPIER (--paper) : blanche dans les deux thèmes. Le dessin y garde donc les couleurs CLAIRES de la charte —
    les huit premières ci-dessous sont celles de css/charte.css (:root), tests/test_api_web.py les y lie — et ses propres gris. */
 .sheet .draw > svg.gcd { --ink-2: #4A5568; --ink-3: #8B95A7; --ink-4: #B7BFCB; --accent: #2B4BCF; --accent-soft: #EEF1FE; --accent-line: #CDD6FD; --nok: #DC2626;
   --on-accent: #FFFFFF; --gcd-acier: #2F3A4C; --gcd-acier2: #5C6A80; --gcd-beton: #EEF0F3; --gcd-trait: #C3CAD6; --gcd-fond: #FFFFFF; --gcd-charge: #B5472A;
-  display: block; width: 100% !important; height: 100% !important; max-width: 900px; max-height: calc(900px * var(--gcd-hl, .5)); aspect-ratio: var(--gcd-rl);
+  display: block; width: 100% !important; height: 100% !important; max-width: 900px; max-height: calc(900px / var(--dx-l, 2));
   margin: 0 auto; overflow: visible; }
 /* (le dessin tient dans la feuille dans les DEUX sens — sa composition s'y ajuste, centrée — et ne grossit pas au-delà de 1,25 :
    ses textes gardent la taille de ceux de l'écran) */
 svg.gcd > svg { overflow: visible; }
-svg.gcd > .gcd-e { display: none; }
-@container (max-width: 560px) {
-  .sheet .draw > svg.gcd { width: min(100%, 460px) !important; height: auto !important; max-width: none; max-height: none; aspect-ratio: var(--gcd-re); }
-  svg.gcd > .gcd-l { display: none; }
-  svg.gcd > .gcd-e { display: block; }
-}
 svg.gcd text { font-family: inherit; font-weight: 600; fill: var(--ink-2); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
 /* la dalle, les murs */
 .gcd-dalle, .gcd-murb { fill: var(--gcd-beton); }

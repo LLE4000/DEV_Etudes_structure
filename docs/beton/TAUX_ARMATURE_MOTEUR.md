@@ -22,7 +22,7 @@ le côté qui commande le plus d'acier**, et la règle est écrite (ici, dans le
 | `beton/taux/saisie.py` | les gestes de l'écran : ajouter une ligne de barres, un type, une ligne, une zone (la suite) ; la limite de deux zones jointives qui suit ; la longueur qui fait suivre la moitié droite ; le type employé qui ne se retire pas |
 | `beton/taux/depuis_poutre.py` | `convertir(poutre_ba, longueurs, date)` : recevoir une poutre dimensionnée dans « Poutres béton armé » (§ 6.2 de la conception) |
 | `api_web/taux.py` | l'écran (établi compact) : rubriques, résultats, fenêtres de calcul, `telecharger(etat, "bordereau")` |
-| `api_web/dessin_taux.py` | les vues : élévation, coupe(s), bordereau ; deux variantes par dessin (`.tx-large`, `.tx-etroit`) |
+| `api_web/dessin_taux.py` | les vues : élévation, coupe(s), bordereau ; trois compositions par dessin (PC, tablette debout, téléphone : `api_web/dessin_formats.py`, `docs/site/DESSINS_ECRAN.md`) |
 
 ## 2 · La poutre
 

@@ -52,6 +52,9 @@
 .en-tab.feu td.on small { color: #DCE3FB; }
 .en-pied { font-size: 11px; color: #6B7686; line-height: 1.45; }
 @media (max-width: 700px) {
+  /* (23/12/2026, docs/site/DESSINS_ECRAN.md) la feuille donne au dessin toute sa largeur, comme celle des établis compacts : ses
+     textes s'y lisent à 9 px au moins */
+  .sheet .draw:has(> svg) { padding: 6px 3px 10px; }
   .en-vue { position: static; inset: auto; padding: 4px 8px 10px; }
   .en-tab { font-size: 11.5px; }
   .en-tab th, .en-tab td { padding: 0 4px; }

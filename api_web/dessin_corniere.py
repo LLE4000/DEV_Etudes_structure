@@ -18,6 +18,8 @@ from typing import Dict, List, Tuple
 
 from acier.corniere import schemas as SC
 
+from . import dessin_kit as DK
+
 TOILE = (626.0, 682.0)          # la toile de l'établi au format PC (px), mesurée par le contrôle navigateur
 TEXTE_PX = 13.0                 # la taille du texte des dessins à l'écran (px)
 TEXTE_MIN_PX = 6.0              # sous cette taille, le dessin n'est plus lisible : on le dit au lieu de le montrer
@@ -48,9 +50,9 @@ def vues(res: Dict, ident: str = "co") -> List[Dict]:
         fn = SC.FONCTIONS[cle]
         try:
             d = _ajuster(lambda fs: fn(res, fs), _fs0(res, cle))
-            svg = SC.svg(d, f"{ident}_{cle}")
-            if not TEXTE_MIN_PX <= taille_texte(svg) < 1e6:
+            if not TEXTE_MIN_PX <= taille_texte(SC.svg(d, f"{ident}_{cle}")) < 1e6:
                 raise ValueError("texte illisible")
+            svg = DK.compositions(f"{ident}_{cle}", titre, d, SC.svg)      # (la tablette debout, le téléphone : textes à 9 px au moins)
         except (ArithmeticError, ValueError, ZeroDivisionError):
             svg = SC.secours(f"{ident}_{cle}", titre)
         out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "legende": SC.legende(res, cle), "echelle": echelle})

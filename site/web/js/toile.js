@@ -8,6 +8,15 @@
 const PAS = 1.25, MAXI = 8;
 const borne = (x, a, b) => Math.min(b, Math.max(a, x));
 
+// LA VIGNETTE d'une note (l'accueil, et l'écran qui se rouvre) : la composition du PC, seule. Un dessin de l'établi en porte trois (PC,
+// tablette debout, téléphone : api_web/dessin_formats.py, docs/site/DESSINS_ECRAN.md) que la feuille choisit ; hors d'elle, les deux
+// autres pèseraient sans jamais se voir — dans la mémoire du navigateur, note par note.
+export function vignetteDe(svg) {
+  const i = /^\s*<svg\b[^>]*\sclass="dx[ "]/.test(svg || "") ? svg.indexOf('<svg class="dx-l') : -1;
+  if (i < 0) return svg || "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%"${svg.slice(i + 4, svg.indexOf("</svg>", i))}</svg>`;
+}
+
 // ``signal`` (l'AbortSignal du montage de l'écran, js/app.js) : à la fermeture, les écouteurs posés sur le document
 // tombent et l'observateur de taille se déconnecte
 export function cablerToile({ bench, stage, barre, signal }) {

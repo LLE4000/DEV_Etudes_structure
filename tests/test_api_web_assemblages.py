@@ -32,6 +32,7 @@ site calcule et affiche est ce que calcule l'écran Streamlit. Chaque contrôle 
 
     /usr/bin/python3.12 tests/test_api_web_assemblages.py        (streamlit requis pour 2 et 4)
 """
+import collections
 import contextlib
 import copy
 import html
@@ -53,9 +54,12 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier import registre as RG  # noqa: E402
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages import corrections as CO  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from api_web import dessin_formats as DF  # noqa: E402
+from api_web import dessin_kit as DK  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
 
 OK, KO = [], []
@@ -541,6 +545,46 @@ def _nu(svg):
     return re.sub(r"<g[^>]*>", "<g>", svg)
 
 
+def _corps(svg, ident, n="l"):
+    """Le dessin sans sa balise d'ouverture ni la marque de sa composition (« asm_plan_l ») : ce qui s'y peint, dans l'ordre."""
+    return re.sub(r"^\s*<svg\b[^>]*>", "", _nu(svg), count=1).replace(f"{ident}_{n}", ident)
+
+
+def _pieces(svg):
+    """Les tracés (leur classe, leur chemin) et les textes d'un dessin, sans leur ordre ni leur taille."""
+    traces = collections.Counter((m[1] if (m := re.search(r'class="([^"]*)"', avant + apres)) else "", d)
+                                 for avant, d, apres in re.findall(r'<path\b([^>]*?)\sd="([^"]+)"([^>]*)>', svg))
+    return traces, sorted(CD.textes(svg))
+
+
+_SEGMENT = re.compile(r"M[-\d.]+ [-\d.]+[LVH][-\d. ]+")         # un tracé d'UN segment
+
+
+def _renvoi(trace):
+    """Le trait de renvoi d'une étiquette écartée de sa place (``acier/etiquettes`` : classe « ext », un seul segment)."""
+    return trace[0] == "ext" and bool(_SEGMENT.fullmatch(trace[1]))
+
+
+def ecarts_dessin(vue, moteur, ident):
+    """Ce qui sépare un dessin de l'écran de celui du moteur, feuille par feuille (lot DH, étape 5) — rien : une liste vide.
+    Une feuille où le dessin du moteur SE LIT (son plus petit texte y fait 9 px) le montre TEL QUEL, au caractère près, ses noms peints
+    après ses traits (``dessin_kit.noms_dessus``). Une feuille où il ne se lit pas le montre REFAIT autour de textes plus grands
+    (``dessin_kit.composition``) : les mêmes textes, les mêmes tracés — sauf les traits de renvoi des étiquettes que la passe commune
+    écarte de leur place (``acier/etiquettes``) : autour d'un texte plus grand, elle en écarte d'autres, ou plus loin."""
+    nus, compos, out = DK.noms_dessus(moteur), CD.compositions(vue), []
+    traces, textes = _pieces(moteur)
+    for n, places in zip("lme", DF.FEUILLES):
+        c, marque = (compos[n], n) if n in compos else (compos["l"], "l")     # (la tablette debout sans composition à elle : celle du PC)
+        if DF.taille(nus, places) >= DF.PETIT:
+            if _corps(c, ident, marque) != _corps(nus, ident, marque):
+                out.append((n, "tel quel"))
+            continue
+        tr, tx = _pieces(c)
+        if tx != textes or not all(map(_renvoi, (traces - tr) + (tr - traces))):
+            out.append((n, "refait"))
+    return out
+
+
 for cle in POUTRE_POUTRE:
     cfg = A.CONFIGS[cle]
     M = __import__(f"{TOUS[cle]}.schemas", fromlist=["x"])
@@ -599,9 +643,13 @@ for cle in POUTRE_POUTRE:
         #  près — les attributs des groupes sont gardés par tests/test_dessin_assemblages.py)
         opt.interactive, opt.poignees, opt.editables, opt.locked = True, True, el["cotation"] >= 1, None
         vues = {v["cle"]: v for v in r["vues"]}
+        # (lot DH, étape 5, 26/12/2026, la suite SUIT : à l'écran, un nom se peint APRÈS tous les traits (``dessin_kit.noms_dessus`` :
+        #  l'attache d'une cote passait sur le nombre d'une autre) et un dessin trop petit pour une feuille y est refait autour de
+        #  textes de 9 px (``dessin_kit.composition``). Le dessin du moteur reste, au caractère près, celui de chaque feuille où il se
+        #  lit ; ailleurs, chaque texte et chaque tracé sont les siens — ``ecarts_dessin``)
         for k, f in (("elevation", M.elevation), ("plan", M.plan), ("droite", M.vue_droite)):
-            if _nu(vues[k]["svg"]) != _nu(f(R, opt).svg(identifiant=f"asm_{k}")):
-                defauts.append((nom, "dessin", k))
+            if separent := ecarts_dessin(vues[k]["svg"], f(R, opt).svg(identifiant=f"asm_{k}"), f"asm_{k}"):
+                defauts.append((nom, "dessin", k, separent))
         if list(vues) != ["elevation", "plan", "droite"]:
             defauts.append((nom, "vues", list(vues)))
     chk(f"{cle} : taux de tête, lignes par pièce (taux de synthese.taux_par_element), gouvernante, E_d / R_d de chaque "
@@ -1002,7 +1050,7 @@ for cle in A.ordre():
     e = A.nouvel_etat(); A.modifier(e, ["type"], cle)
     r = A.resultat(e)
     out[cle] = r["resume"]
-locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules"}
+locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules", "rdm"}
 # (AVANT ne blanchit jamais un module interdit : ``interdits`` se lit sur tous les modules chargés, sans cette soustraction)
 tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux - {"numpy", "__main__"} - (AVANT - INTERDITS - {"numpy"}))
 print(json.dumps({"res": out, "refus": sorted(set(refus)), "interdits": sorted(INTERDITS & {m.split(".")[0] for m in sys.modules}), "tiers": tiers}))

@@ -43,6 +43,7 @@ from beton.fondation_grue import ouvrage as O
 from beton.fondation_grue import schemas as SC
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import etabli_compact as E
 
 MODULE = "fondation_grue"
@@ -1303,8 +1304,21 @@ def _entete(r: Dict, titre: str, legende: str, cle: str) -> str:
 
 def _vues(r: Dict, ident: str) -> List[Dict]:
     """La vue en plan puis, pour chaque poutre et chaque semelle, son schéma et ses diagrammes M et V."""
-    return [{"cle": cle, "titre": titre, "court": court, "svg": SC.svg(scene, f"{ident}_{cle}", titre), "entete": _entete(r, titre, legende, cle),
-             "legende": legende, "echelle": echelle} for cle, titre, court, echelle, scene, legende in SC.vues(r)]
+    return [{"cle": cle, "titre": titre, "court": court, "svg": _dessin(r, cle, f"{ident}_{cle}", titre), "entete": _entete(r, titre, legende, cle),
+             "legende": legende, "echelle": echelle} for cle, titre, court, echelle, legende in SC.liste(r)]
+
+
+def _dessin(r: Dict, cle: str, ident: str, titre: str) -> str:
+    """(étape 5, E2b) Une vue de l'écran, ses trois compositions (``dessin_formats``) : le plan, ses textes agrandis pour chaque
+    feuille ; les diagrammes, sur la feuille de chacune (``schemas.Feuille``)."""
+    if cle == "plan":
+        def plan(nom: str, places) -> str:
+            return DF.assez_grand(lambda k: SC.svg(SC.plan(r, k, ecran=True), f"{ident}_{nom}", titre), places, k_max=2.4)
+        return DF.deux(ident, titre, plan("l", DF.PC), plan("e", DF.ETROITES), moyen=plan("m", DF.DEBOUT))
+
+    def mv(nom: str, feuille) -> str:
+        return SC.svg(SC.scene(r, cle, feuille), f"{ident}_{nom}", titre)
+    return DF.deux(ident, titre, mv("l", SC.FEUILLE_LARGE), mv("e", SC.FEUILLE_ETROITE), moyen=mv("m", SC.FEUILLE_DEBOUT))
 
 
 def _calculer(f: Dict) -> Dict:

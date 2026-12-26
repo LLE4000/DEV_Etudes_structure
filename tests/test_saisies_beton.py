@@ -607,8 +607,9 @@ def repli_rappel():
                 lignes, large = _lignes_rappel(r["svg"], rappel), r["x1"] - r["x0"]
                 n += 1
                 replies += len(lignes) > 1
+                # (lot DH, étape 5, la suite SUIT : les textes d'une composition sont agrandis, une coordonnée s'écrit au centième)
                 trop = [(t, round(C.largeur_ecran(t, fs), 1), round(large, 1)) for x, fs, t in lignes
-                        if C.largeur_ecran(t, fs) > large + 1e-6 or x < r["x0"] - 1e-6]
+                        if C.largeur_ecran(t, fs) > large + 0.01 or x < r["x0"] - 0.01]
                 if not lignes or trop or _lue_coupee(lignes):
                     fautes.append((f"poutre b = {b} cm", trop or _lue_coupee(lignes) or "rappel introuvable"))
     finally:

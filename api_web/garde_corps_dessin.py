@@ -13,8 +13,10 @@ ce qui se règle dessus :
 Ni charge, ni phrase, ni pourcentage : les charges sont dans leur rubrique et sur la coupe, les taux dans les résultats.
 
 Le dessin est composé DEUX fois — pour une feuille large (PC, tablette) et pour une feuille étroite (téléphone) — parce
-qu'un texte de dessin réduit au téléphone ne se lit plus : la feuille de style (``css/modules/garde_corps.css``) montre
-celle qui convient à la largeur de la feuille. Les deux partagent un seul ``<svg>`` (la toile de l'écran n'en zoome qu'un).
+qu'un texte de dessin réduit au téléphone ne se lit plus : la mécanique est celle de tous les dessins de l'écran
+(``dessin_formats.deux`` : un seul ``<svg class="dx">``, celui que la toile zoome, et sa feuille de style qui montre la
+composition qui convient à la feuille). Aucun texte sous 9 px à l'écran (``dessin_formats.PETIT``) : la composition large est
+lue à neuf dixièmes de sa taille sur la toile d'un PC — son plus petit texte fait donc 10,5 unités.
 
 Les positions viennent du moteur (``res["geometrie"]`` : montants, travées, tronçons) ; les barreaux, de la règle du dessin
 de la note (``schemas._xs_barreaux``) — une source."""
@@ -29,10 +31,12 @@ from acier.garde_corps import schemas as SC
 from acier.profiles.designation import ecrite
 
 from . import commun as C
+from . import dessin_formats as DF
 
 # les deux compositions : largeur de la feuille (px), marges, hauteurs mini et maxi du garde-corps dessiné, tailles des textes
-LARGE = {"cle": "l", "W": 720.0, "g": 60.0, "d": 24.0, "haut": 48.0, "h_min": 150.0, "h_max": 232.0, "t": 12.0, "tn": 11.0}
-ETROIT = {"cle": "e", "W": 350.0, "g": 52.0, "d": 12.0, "haut": 46.0, "h_min": 116.0, "h_max": 156.0, "t": 12.0, "tn": 10.5}
+# (``t`` : une cote ; ``tn`` : un nom ; ``tu`` : l'unité du dessin, son plus petit texte)
+LARGE = {"cle": "l", "W": 720.0, "g": 60.0, "d": 24.0, "haut": 48.0, "h_min": 150.0, "h_max": 232.0, "t": 12.0, "tn": 11.0, "tu": 10.5}
+ETROIT = {"cle": "e", "W": 350.0, "g": 52.0, "d": 12.0, "haut": 46.0, "h_min": 116.0, "h_max": 156.0, "t": 12.0, "tn": 10.5, "tu": 9.5}
 EP_DALLE = 14.0         # l'épaisseur dessinée de la dalle (px)
 PAS_MINI = 3.6          # deux barreaux dessinés à moins de cela (px) se confondent : on en dessine un sur k
 
@@ -324,24 +328,20 @@ def _composer(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
         o.append(etiquette(px((xa + xb) / 2), py((xa + xb) / 2) + dyl, nom_l, EC.saisie(Lk), t,
                            {"chemin": f"geometrie/troncons/{k}/L", "valeur": Lk, "unite": "mm"}, f"Longueur : {EC.saisie(Lk)} mm — la changer", rot=-theta))
     haut_total = Y0 + dyl + t / 2 + 14.0
-    o.append(f'<text class="gcd-u" x="{_f(cfg["W"] - 6)}" y="{_f(haut_total - 5)}" font-size="9.5" text-anchor="end">mm</text>')
+    o.append(f'<text class="gcd-u" x="{_f(cfg["W"] - 6)}" y="{_f(haut_total - 5)}" font-size="{_f(cfg["tu"])}" text-anchor="end">mm</text>')
     return "".join(o), max(haut_total, y_haut_max + 1)
 
 
-def _double(composer, res: Dict, cas: Dict, dire: str) -> str:
-    """UN <svg> (celui que la toile zoome), ses deux compositions dedans — la feuille de style en montre une."""
-    parts, ratios = [], []
-    for cfg in (LARGE, ETROIT):
-        corps, h = composer(res, cas, cfg)
-        parts.append(f'<svg class="gcd-{cfg["cle"]}" viewBox="0 0 {_f(cfg["W"])} {_f(h)}" preserveAspectRatio="xMidYMid meet">{corps}</svg>')
-        ratios.append((f'{_f(cfg["W"])} / {_f(h)}', f'{h / cfg["W"]:.4f}'))
-    return (f'<svg class="gcd" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="{C.esc(dire)}" '
-            f'style="--gcd-rl: {ratios[0][0]}; --gcd-re: {ratios[1][0]}; --gcd-hl: {ratios[0][1]}">{"".join(parts)}</svg>')
+def _double(composer, res: Dict, cas: Dict, dire: str, ident: str) -> str:
+    """UN <svg> (celui que la toile zoome), ses deux compositions dedans (``dessin_formats.deux``) — sa feuille de style en montre une."""
+    large, etroit = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(cfg["W"])} {_f(h)}">{corps}</svg>'
+                     for cfg in (LARGE, ETROIT) for corps, h in [composer(res, cas, cfg)])
+    return DF.deux(ident, dire, large, etroit, classe="gcd", role="group")
 
 
 def elevation(res: Dict, cas: Dict) -> str:
     """L'élévation de l'écran. ``cas`` : la saisie (les chemins des cotes)."""
-    return _double(_composer, res, cas, "Élévation du garde-corps : touchez une cote ou une pièce pour la régler")
+    return _double(_composer, res, cas, "Élévation du garde-corps : touchez une cote ou une pièce pour la régler", "gc_elevation")
 
 
 # ====================================================================== les charges, sur la coupe
@@ -461,7 +461,7 @@ def _composer_charges(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
 def charges(res: Dict, cas: Dict) -> str:
     """Les charges sur la coupe, à l'écran."""
-    return _double(_composer_charges, res, cas, "Les charges sur la coupe du garde-corps : touchez une valeur pour la changer")
+    return _double(_composer_charges, res, cas, "Les charges sur la coupe du garde-corps : touchez une valeur pour la changer", "gc_coupe")
 
 
 # ====================================================================== la fixation : sa coupe, sa platine vue de face
@@ -681,4 +681,4 @@ def _composer_fixation(res: Dict, cas: Dict, cfg: Dict) -> Tuple[str, float]:
 
 def fixation(res: Dict, cas: Dict) -> str:
     """La fixation, à l'écran : sa coupe et sa platine, qui se règlent."""
-    return _double(_composer_fixation, res, cas, "La fixation : touchez une cote pour la changer")
+    return _double(_composer_fixation, res, cas, "La fixation : touchez une cote pour la changer", "gc_pied")

@@ -24,16 +24,7 @@
 .pactions.tx-pied .mass { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--ink-2); }
 .pactions.tx-pied .mass b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ---------------------------------------------------------------- les dessins : deux variantes dans un même <svg> */
-.sheet .draw > svg.tx-dessin { display: block; width: 100%; height: 100%; }
-.tx-dessin > svg { width: 100%; height: 100%; }
-/* une feuille étroite (le téléphone, une tablette en portrait très serrée) : la variante étroite, plus haute, aux
-   textes plus gros — la page défile, le dessin prend la hauteur que demande sa largeur */
-@container feuille (max-width: 520px) {
-  .tx-dessin > .tx-large { display: none !important; }
-  .tx-dessin > .tx-etroit { display: inline !important; }
-  .sheet .draw > svg.tx-dessin { aspect-ratio: var(--tx-e); height: auto !important; max-height: none; }
-}
+/* (les dessins : leurs compositions — PC, tablette debout, téléphone — portent leur règle, api_web/dessin_formats.py) */
 
 /* ---------------------------------------------------------------- le bordereau (la vue « Bordereau ») */
 .sheet .draw > .tx-bord { display: flex; flex-direction: column; padding: 4px 6px 8px; color: #0D1525; background: #fff; }

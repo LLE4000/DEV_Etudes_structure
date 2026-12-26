@@ -150,7 +150,9 @@ chk("BETO-01 · l'écran le dit partout : la ligne « Joint X, face supérieure 
     lambda: "Joint X, face supérieure165 %As,néc = 1 294 > As = 785 mm²" in t1.replace("\u202f", " ").replace("\xa0", " ")
     and "= 17,7 cm > h − hp = 14 cm" in t1.replace("\xa0", " ")
     and r1["resume"]["statut"] == "Non conforme" and r1["resume"]["gouvernant"].endswith("joint X, face supérieure")
-    and "d=h − hp − yG=20 − 6 − 5,5=8,5 cm" in net(r1["volets"][r1["volets"].index('id="ck-s0-joint_sup"'):]).replace("\xa0", " "), t1[:400])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une ligne de calcul s'écrit avec ses espaces, « d = h − … = 8,5 cm »,
+    #  ``commun.ligne_fx`` ; avant, ses cellules se lisaient collées. De même plus bas : BETO-02, BETO-04)
+    and "d = h − hp − yG = 20 − 6 − 5,5 = 8,5 cm" in net(r1["volets"][r1["volets"].index('id="ck-s0-joint_sup"'):]).replace("\xa0", " "), t1[:400])
 f1 = str(essai(lambda: r1["volets"].split('id="ck-s0-hauteur"')[1].split("<tbody>")[1].split("</tbody>")[0]))
 chk("BETO-01 · la fenêtre de la hauteur : « joint sup. X » (la section n'y est pas 100 × 20 ; court, le taux tient sur une tablette) et la "
     "limite « h − h_p = 14 cm », qui ne se coupe qu'avant son signe",
@@ -281,7 +283,7 @@ chk("BETO-02 · les bornes : « 6,5 » tapé au lieu de l'automatique 6,6 — co
     saisi65[:2] == (7.6, 13.0) and saisi65[3] == "nok" and saisi76[:2] == (6.5, 14.5) and proche(saisi76[2], req2(145)) and saisi76[3] == "ok",
     (saisi65, saisi76))
 chk("BETO-02 · la fenêtre de calcul dit la pose, terme à terme : « posé + ØY/2 + Ø/2 + jeu = 7 + 0,6 + 0,5 + 1 = 9,1 → 9,5 cm · barres de "
-    "couture, sur le renfort Y »", "posé + ØY/2 + Ø/2 + jeu=7 + 0,6 + 0,5 + 1=9,1 → 9,5 cm · barres de couture, sur le renfort Y" in t2,
+    "couture, sur le renfort Y »", "posé + ØY/2 + Ø/2 + jeu = 7 + 0,6 + 0,5 + 1 = 9,1 → 9,5 cm · barres de couture, sur le renfort Y" in t2,
     t2[t2.find("barres de couture, sur") - 120:][:200])
 chk("BETO-02 · la note la dit aussi : « Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm »",
     lambda: "Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm" in note_texte(DL, e2))
@@ -357,8 +359,8 @@ r4 = DL.resultat(copy.deepcopy(e4[(8, 75)][2]))
 v4 = net(r4["volets"]).replace("\xa0", " ").replace("\u202f", " ")
 chk("BETO-04 · l'écran le dit et se refait à la main : « 2 × 60 cm · l0 = 572 mm (base Ø12) », « σsd = fyd·As,couture / As,base = 434,8 × 670 / 754 », "
     "« 12 / 4 × 386,5 / 3,0413 = 381 mm · base Ø12 » ; la note : « 2 × 60 cm (base Ø12) »",
-    lambda: "2 × 60 cm · l0 = 572 mm (base Ø12)" in net(r4["donnees"]).replace("\xa0", " ") and "434,8 × 670 / 754=386,47 N/mm²" in v4
-    and "12 / 4 × 386,5 / 3,0413=381 mm · base Ø12" in v4 and "2 × 60 cm (base Ø12)" in note_texte(DL, e4[(8, 75)][2])
+    lambda: "2 × 60 cm · l0 = 572 mm (base Ø12)" in net(r4["donnees"]).replace("\xa0", " ") and "434,8 × 670 / 754 = 386,47 N/mm²" in v4
+    and "12 / 4 × 386,5 / 3,0413 = 381 mm · base Ø12" in v4 and "2 × 60 cm (base Ø12)" in note_texte(DL, e4[(8, 75)][2])
     and "(base Ø" not in net(DL.resultat(copy.deepcopy(auto4[2]))["donnees"]), v4[v4.find("3,0413") - 200:][:320])
 court4, long4, n4, n_base = [], [], 0, 0
 for base in ("8/8/150/150", "10/10/100/100", "10/10/150/150", "12/12/100/100", "12/12/150/150"):

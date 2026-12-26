@@ -137,7 +137,9 @@ def schema_symbolique(fid: str, var: str) -> str:
         s += t(x, yb + 38, noms[i], "nom")
     if xa is not None and 0 < xa - x0 < x1 - x0:
         s += t(xa, yb + 20, "C", "nom")
-    # les réactions (et les moments d'encastrement)
+    # les réactions (et les moments d'encastrement, une ligne plus bas : la feuille de style écrit ces textes jusqu'à 20 unités au
+    # téléphone — à 14 unités d'écart, « M_A » mordait « R_A »)
+    y_re = yb + 90
     for i, (tt, ty) in enumerate(zip(pos, typ)):
         if ty == "L":
             continue
@@ -145,11 +147,11 @@ def schema_symbolique(fid: str, var: str) -> str:
         ancre = "start" if i == 0 else ("end" if i == len(pos) - 1 else "middle")
         xt = x - 12 if ancre == "start" else (x + 12 if ancre == "end" else x)
         s += f'<path class="re" d="M{x:.1f} {yb + 74:.1f}V{yb + 52:.1f}"/><path class="re pte" d="M{x:.1f} {yb + 49:.1f}l-3.6 7.5h7.2z"/>'
-        s += t(xt, yb + 88, f"R_{noms[i]}", "re-t", ancre)
+        s += t(xt, y_re, f"R_{noms[i]}", "re-t", ancre)
         if ty == "E":
-            s += t(xt, yb + 102, f"M_{noms[i]}", "re-t", ancre)
+            s += t(xt, y_re + 23, f"M_{noms[i]}", "re-t", ancre)
     # les cotes
-    yc = yb + 124
+    yc = y_re + (47 if "E" in typ else 34)
     rangs: List[List[Tuple[float, float, str]]] = []         # a et b (une charge ponctuelle), puis la portée ou les travées
     if fi["charge"] == "P" and var != "bout":
         rangs.append([(0.0, a_rel, "a")] + ([(a_rel, 1.0, "b")] if schema != "console" else []))

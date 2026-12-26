@@ -31,6 +31,7 @@ from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 �
 from acier.garde_corps import types as TY
 
 from . import commun as C
+from . import dessin_kit as DK
 from . import fleche as FL
 from . import etabli_compact as E
 from . import garde_corps_dessin as GD
@@ -832,9 +833,18 @@ def _titre_vue(titre: str, sous: str = "") -> str:
     return f'<div class="l1"><b>{C.esc(titre)}</b>{f"<span>{C.esc(sous)}</span>" if sous else ""}</div>'
 
 
+def _refaire(res: Dict, cle: str):
+    """La vue ``cle`` construite autour d'une taille de texte (``schemas.Papier`` : ses cotes et ses marges suivent) — l'écran la
+    demande pour la tablette debout et le téléphone (``dessin_kit``) ; ``page=False`` : elle écrit elle-même, sous elle, ce que la
+    page de la note porte."""
+    fn, opt = next(f for c, _t, f in SC.VUES if c == cle), SC.options_schemas()
+    return lambda taille, fini: fn(res, opt, papier=SC.Papier(taille, 9.0 / taille, C.largeur_ecran, fini, page=False))
+
+
 def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:
     """Les vues du garde-corps à l'écran. L'élévation, les charges et la fixation se RÈGLENT sur le dessin
-    (``garde_corps_dessin``) ; le plan (un garde-corps en L ou en U) et les sections sont les dessins de la note."""
+    (``garde_corps_dessin``) ; le plan (un garde-corps en L ou en U) et les sections sont les dessins de la note, composés
+    pour chaque feuille (``dessin_kit`` : leurs textes à 9 px au moins sur la tablette debout et au téléphone)."""
     geo = res.get("geometrie") or {}
     if not (float(geo.get("H") or 0) > 0 and float(geo.get("L_total") or 0) > 0 and any(geo.get("entraxes") or [])):
         return []                                  # rien à dessiner : une hauteur ou une longueur nulle
@@ -849,7 +859,8 @@ def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:
     droit = len([e for e in geo.get("entraxes", []) if e]) <= 1
     for k, t, d in SC.vues(res):
         if k == "section" or (k == "plan" and not droit):
-            out.append({"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _titre_vue(t)})
+            out.append({"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "entete": _titre_vue(t),
+                        "svg": DK.compositions(f"gc_{k}", t, d, SC.svg, _refaire(res, k))})
     return out
 
 

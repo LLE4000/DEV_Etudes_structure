@@ -80,11 +80,6 @@ PIED = f"{PIED_QUOI} {PIED_POURQUOI} {PIED_RENVOI}"
 VALEUR_UNIQUE = ("Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un "
                  "module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour "
                  "mesurer la sensibilité de la dalle.")
-LEGENDE_DIFFUSION = ("À gauche le profil, à droite les contraintes. L'aire rouge est ce qui comprime réellement le sol : elle décroît "
-                     "avec la profondeur au lieu de rester égale à q. Le calcul s'arrête où la courbe rouge croise la courbe verte — "
-                     "c'est la profondeur d'influence, elle n'est pas imposée.")
-LEGENDE_KB = ("À sol identique, k varie fortement avec la taille de la fondation. C'est pourquoi une valeur de k n'a de sens qu'avec "
-              "la géométrie qui l'accompagne.")
 # (03/12/2026) le texte disait « Les couches seront créées d'après qc seul » : l'écran n'en créait qu'UNE, de tout le
 #  sondage, au qc moyen et sans module — sol/qc_seul.py les découpe désormais vraiment, et pose M = a·qc
 SANS_FS = "Essai sans frottement (cône mécanique) : le module est tiré de la pointe, M = a × q<sub>c</sub>."
@@ -2052,7 +2047,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
             ap = None
         d = R.donnees_cpt(imp["points"], imp["nappe"])
         vues.append({"cle": "import", "titre": f"Import · {imp['nom']}", "court": "Import",
-                     "svg": DS.cpt(f"sol_imp_{i}", d, f"{imp['nom']} — essai lu, en attente (découpage de l'aperçu en tirets)",
+                     "svg": DS.ecran(DS.cpt, f"sol_imp_{i}", d, f"{imp['nom']} — essai lu, en attente (découpage de l'aperçu en tirets)",
                                    apq["couches"] if apq else (ap["couches"] if ap else None)),
                      "legende": f"{len(imp['points'])} points · {imp['source']}"})
         if apq and apq["lignes"]:
@@ -2099,13 +2094,13 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
         d = R.donnees_diffusion(dict(r_t, couches=[dict(x, nom=nm) for x, nm in zip(r_t["couches"], noms)]), r_t["D"], p["nappe"])
         _natures_bandes(d, f, f["sondages"][r_t["index"]], r_t["D"])
         vues.append({"cle": "diffusion", "titre": f"Diffusion · {r_t['nom']}", "court": "Diffusion",
-                     "svg": DS.diffusion("sol_dif", d, f"{r_t['nom']} — {ST.POSITIONS['centre'].lower()}", LEGENDE_DIFFUSION),
+                     "svg": DS.ecran(DS.diffusion, "sol_dif", d, f"{r_t['nom']} — {ST.POSITIONS['centre'].lower()}"),
                      "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère"})
     couches = [{"h": c_["h"], "nom": _nom_couche(c_), "M": c_["M"], "M_haut": c_.get("M_haut"), "M_saisi": _module_saisi(f, s_t, j)}
                for j, c_ in enumerate(s_t["couches"]) if c_["h"] > 0]
     r_s = r_t if (r_t is not None and r_t["index"] == f["trace"]) else None
     vues.append({"cle": "coupe", "titre": f"Coupe · {s_t['nom']}", "court": "Coupe",
-                 "svg": DS.coupe("sol_coupe", {"B": p["B"], "L": p["L"], "D": res["assises"][f["trace"]], "q": p["q"],
+                 "svg": DS.ecran(DS.coupe, "sol_coupe", {"B": p["B"], "L": p["L"], "D": res["assises"][f["trace"]], "q": p["q"],
                                                "q_net": r_s["q_net"] if r_s else None, "nappe": p["nappe"], "couches": couches,
                                                "z_infl": r_s["z_infl"] if r_s else None, "tronque": r_s["tronque"] if r_s else False,
                                                "nom": s_t["nom"]}),
@@ -2113,12 +2108,12 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
     if r_t is not None:
         kb = R.k_fonction_B(r_t["bas"], r_t["haut"], p["B"], p["L"], p["q"], r_t["D"], p["nappe"], p["crit"])
         vues.append({"cle": "kb", "titre": "k selon la largeur de fondation", "court": "k(B)",
-                     "svg": DS.k_largeur("sol_kb", kb, note=LEGENDE_KB), "legende": "à sol identique, k varie avec la taille de la fondation"})
+                     "svg": DS.ecran(DS.k_largeur, "sol_kb", kb), "legende": "à sol identique, k varie avec la taille de la fondation"})
     if r_t is not None:
         pts = f["sondages"][r_t["index"]]["points"]
         if pts:
             vues.append({"cle": "cpt", "titre": f"Courbes CPT · {r_t['nom']}", "court": "CPT",
-                         "svg": DS.cpt("sol_cpt", R.donnees_cpt(pts, p["nappe"]), f"{r_t['nom']} — courbes CPT et classification"),
+                         "svg": DS.ecran(DS.cpt, "sol_cpt", R.donnees_cpt(pts, p["nappe"]), f"{r_t['nom']} — courbes CPT et classification"),
                          "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
     if len(f["sondages"]) > 1:
         par_index = {r["index"]: r for r in rs}
@@ -2131,7 +2126,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
             # en cote : les colonnes calées sur le terrain de chacune, l'assise en UN trait
             cols = [dict(c_, terrain=_terrain(f, s), D=res["assises"][i]) for i, (c_, s) in enumerate(zip(cols, f["sondages"]))]
         vues.append({"cle": "sondages", "titre": "Les sondages", "court": "Sondages",
-                     "svg": DS.sondages("sol_snd", cols, p["D"], p["nappe"], cote=k_["assise"] if k_["actif"] else None),
+                     "svg": DS.ecran(DS.sondages, "sol_snd", cols, p["D"], p["nappe"], cote=k_["assise"] if k_["actif"] else None),
                      "legende": "calés sur leur cote · l'assise à un seul niveau" if k_["actif"] else "même échelle des profondeurs"})
     if rs:
         lignes = [[C.nom_tape(x["nom"])] + [_si(x["k_haut"] > 0, t) for t in (_k(x["k_bas"]), _k(x["k_haut"]), _kn(x["k_bas"]), _kn(x["k_haut"]),
@@ -2167,7 +2162,7 @@ def _resultat_rapide(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                   [["k", "q / w", f"{C.fr(k, 0)} kN/m³"], ["k", "k / 1 000", f"{_k(x['k_MNm3'])} MN/m³"]], gov=1)
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · k = q / w", "un tassement déjà calculé", [f"q = {C.nb(q)} kPa",
                      f"w = {C.nb(w)} mm"], table, detail)
-    vues = [{"cle": "winkler", "titre": "Loi de Winkler", "court": "q = k·w", "svg": DS.droite_qw("sol_qw", x), "legende": "q = k·w"}]
+    vues = [{"cle": "winkler", "titre": "Loi de Winkler", "court": "q = k·w", "svg": DS.ecran(DS.droite_qw, "sol_qw", x), "legende": "q = k·w"}]
     return html, volet, vues, f"q = {C.nb(q)} kPa · w = {C.nb(w)} mm"
 
 
@@ -2207,12 +2202,12 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · théories comparées", "un ordre de grandeur, jamais la valeur retenue",
                      [f"E = {C.nb(E)} MPa", f"ν = {C.nb(nu)}", f"B × L = {C.nb(B)} × {C.nb(L)} m", "q = 150 kPa (brute)",
                       "critère 20 %, assise au TN"], table, detail)
-    vues = [{"cle": "theories", "titre": "Théories comparées", "court": "Comparaison", "svg": DS.theories("sol_th", t),
+    vues = [{"cle": "theories", "titre": "Théories comparées", "court": "Comparaison", "svg": DS.ecran(DS.theories, "sol_th", t),
              "legende": "k en MN/m³"}]
     d = R.donnees_diffusion({"detail": dict(tas, critere_pct=20), "couches": [{"h": 60.0, "gamma": 19.0, "M": M, "nom": "sol homogène"}]},
                             0.0, None)
     vues.append({"cle": "diffusion", "titre": "Diffusion · sol homogène", "court": "Diffusion",
-                 "svg": DS.diffusion("sol_th_dif", d, "sol homogène — centre", LEGENDE_DIFFUSION),
+                 "svg": DS.ecran(DS.diffusion, "sol_th_dif", d, "sol homogène — centre"),
                  "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère"})
     return html, volet, vues, f"E = {C.nb(E)} MPa · {C.nb(B)} × {C.nb(L)} m · ν = {C.nb(nu)}"
 
@@ -2251,7 +2246,7 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     rows_t = [[C.esc(x["categorie"]), C.esc(x["type"]), C.fr(x["gamma"], 1), f"{C.fr(x['M_min'], 0)} – {C.fr(x['M_max'], 0)}" if x["M_min"] else "—",
                f"{DS.nombre(x['kp_min'], 0)} – {DS.nombre(x['kp_max'], 0)}", f"{C.fr(x['k_bas'], 1)} – {C.fr(x['k_haut'], 1)}",
                f"{C.fr(x['q_bas'], 0)} – {C.fr(x['q_haut'], 0)}"] for x in a["lignes"]]
-    vues = [{"cle": "abaque", "titre": "Abaque des sols", "court": "Graphique", "svg": DS.abaque("sol_ab", a), "legende": "échelle logarithmique"},
+    vues = [{"cle": "abaque", "titre": "Abaque des sols", "court": "Graphique", "svg": DS.ecran(DS.abaque, "sol_ab", a), "legende": "échelle logarithmique"},
             {"cle": "abaque_tab", "titre": "Abaque des sols · tableau", "court": "Tableau",
              "svg": DS.vue_tableaux(DS.tableau("sol-ab", f"Abaque des sols · B = {C.esc(C.nb(B))} m · w<sub>réf</sub> = {C.esc(C.nb(w))} mm",
                                                ["Catégorie", "Type de sol", "γ [kN/m³]", "M [MPa]", "k plaque 0,30 m", f"k pour B = {C.fr(B, 1)} m",
@@ -2295,7 +2290,7 @@ def _resultat_plat(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
         hyps.append(f"mortier t<sub>g</sub> = {C.nb(p['tg'])} mm · E<sub>g</sub> = {C.nb(p['Eg'])} GPa")
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · plat en béton", "contact assimilé à une compression 1D : k = E / h_c",
                      hyps, table, detail)
-    vues = [{"cle": "plat", "titre": "Plat en béton", "court": "Coupe", "svg": DS.plat("sol_plat", p), "legende": "à l'échelle · mm"}]
+    vues = [{"cle": "plat", "titre": "Plat en béton", "court": "Coupe", "svg": DS.ecran(DS.plat, "sol_plat", p), "legende": "à l'échelle · mm"}]
     return html, volet, vues, f"plat {C.nb(p['B'])} × {C.nb(p['L'])} mm · α = {C.nb(p['alpha'])} · E<sub>c</sub> = {C.nb(p['E'])} GPa"
 
 

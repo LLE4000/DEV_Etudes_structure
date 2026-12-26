@@ -138,7 +138,9 @@ def controles(prefixe=""):
       lambda: nd["ok"] and nd["message"] is None and PD.lire_gabarit(nd["etat"]) == dict(u["d"], **GAB_D))
     c("3. … et le CALCUL suit : la fenêtre de calcul dit « jeu de pose 0,5 cm · arrondi 1 cm » et l'axe de la base inférieure Y "
       "« c + Ø/2 + jeu = 3 + 0,5 + 0,5 » ; devenue prédalle, la longueur de couture au pas de 10 cm (⌈53,6⌉ → 60 cm, 120 cm en tout)",
-      lambda: "jeu de pose 0,5 cm · arrondi 1 cm" in nd["volets"] and "<span>c + Ø/2 + jeu</span><span class=\"eq\">=</span><span>3 + 0,5 + 0,5</span>" in nd["volets"]
+      # (26/12/2026, réunion de l'étape 5 — la suite SUIT : chaque « = » d'une ligne de calcul porte son terme, ``commun.ligne_fx``)
+      lambda: "jeu de pose 0,5 cm · arrondi 1 cm" in nd["volets"]
+      and '<span>c + Ø/2 + jeu</span></span> <span class="eg"><span class="eq">=</span> <span>3 + 0,5 + 0,5</span></span>' in nd["volets"]
       and n["pd"]["ok"] and "60 cm · 120 cm en tout" in n["pd"]["volets"]
       and "⌈l₀⌉ au 10 cm" in n["pd"]["volets"])
     c("3. poutre : une note NEUVE reçoit le gabarit — jeu entre lits 3 cm, l'option « Taux d'armature » allumée, majoration 15 % ; "
