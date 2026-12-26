@@ -307,10 +307,12 @@ _VERDICT = re.compile(r"^(?:OK|NON OK|bloqué|non couvert|hors domaine|hors verd
 # par l'initiale excusait au corpus figé de l'étape 3 (mesuré le 19/12/2026 sur les notes sans les taux rendues à
 # cd0250f : 18 valeurs, 11 symboles, toutes du choix de profilé — B′z, Cyy, a, ΦLT, β, γM1, λ̄0,lim, λ̄F, φd, φy, φz),
 # leurs symboles jumeaux dans la même formule (Czy, B′y, γM0, γM2, λ̄LT,0), et ceux de la décision D3 (αb, αb,ver,
-# αb,b, ψs,N,g, ρ). Un symbole nouveau s'ajoute ici, nommé — le Traitement mesure la liste au corpus complet.
+# αb,b, ψs,N,g, ρ). Un symbole nouveau s'ajoute ici, nommé — le Traitement mesure la liste au corpus complet. (Étape 5 :
+# les cas de référence de tous les modules au corpus donnent deux coïncidences, αb,hor = 0,7576 — le jumeau horizontal
+# d'αb,ver — et l'élancement réduit λ̄d = 1,476 de la méthode NBN B 51-002.)
 COEFFICIENTS = frozenset((
     "a", "β", "γM0", "γM1", "γM2", "Cyy", "Czy", "B′y", "B′z", "ΦLT", "φd", "φy", "φz", "λ̄F", "λ̄0,lim", "λ̄LT,0",
-    "αb", "αb,ver", "αb,b", "ψs,N,g", "ρ",
+    "αb", "αb,ver", "αb,hor", "αb,b", "λ̄d", "ψs,N,g", "ρ",
 ))
 
 

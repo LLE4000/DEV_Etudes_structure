@@ -9,9 +9,11 @@ D'OÙ VIENNENT LES NOTES : des suites du dépôt, pas d'un relevé gardé ailleu
 - Une note A3 (choix de profilé, cornières, soudures, assemblages) est rendue AVEC et SANS les taux.
 - Les tirages de ``tests/test_note_a3_substitutions.py`` (ses cas ``TOUS``, ``CAS_CO``, ``CAS_PR``, ``CAS_SO``) sont
   convertis en entrées de générateur une fois la suite jouée.
-- Les CAS DE RÉFÉRENCE (``tests/reference_refonte/cas.py``) des modules de ``REFERENCES`` sont joués par le routeur
+- Les CAS DE RÉFÉRENCE (``tests/reference_refonte/cas.py``) de TOUS les modules (``REFERENCES``) sont joués par le routeur
   (``tests/carnets_essai.traiter`` : un module à carnet le reçoit, comme à l'écran), puis leur note est demandée
-  (« note_pdf », et « rapport_projet » quand le module le fait) : la note SAF, celles du Prix des grues.
+  (« note_pdf », et « rapport_projet » quand le module le fait).
+- Une note qu'une source a faite et qu'AUCUNE entrée ne porte est PERDUE : le manifeste la nomme (``notes_perdues``), la
+  garde du corpus rougit (``gardes.controler_corpus``) — un contrôle qui ne voit pas une note ne peut pas la dire juste.
 
 UNE GÉNÉRATION, UN CACHE : le corpus est gardé dans ``.cache_notes/`` (jamais versionné), sous deux clés :
 - ``rendus/<clé 1>`` : les notes (PDF) et leurs relevés ; la clé est l'empreinte de TOUT ce qui peut changer une note —
@@ -62,7 +64,7 @@ from outils_notes.sources import (DATE_FIXE, ENTREES, REFERENCES, SUITES_A3, SUI
 # des rendus — aucune suite source ne les charge (``fichiers_charges`` du manifeste : la garde du corpus le vérifie)
 GARDES = ("test_coupures_notes.py", "test_textes_dessins.py", "test_sans_taux_valeurs.py", "test_point_decimal_notes.py",
           "test_formats_lus.py", "test_grilles.py", "test_barre_extremes.py", "test_notation_fleche.py",
-          "test_point_decimal.py", "test_saisies_relues.py")
+          "test_point_decimal.py", "test_saisies_relues.py", "test_sonde_notes.py")
 HORS_CLE = ("tests/outils_gardes/", "tests/donnees/registres/", "tests/donnees/barre_extremes_exacts.json",
             "tests/donnees/inertie_notes.json", "outils/registres_gardes.py", "outils/oracle_extremes_exacts.py")
 LECTURE = ("lecture_pdf.py", "occultation.py")
@@ -188,7 +190,7 @@ def _generer_rendus(dossier, j, dire):
             for s in SUITES_A3 + SUITES_AUTRES]
     cmds += [("references_" + m, [os.path.join(ICI, "sonde.py"), "--references", m,
                                   os.path.join(tmp, "entrees", "references_" + m + ".pkl")]) for m in REFERENCES]
-    codes, charges = {}, []
+    codes, charges, perdues, modules = {}, [], [], []
     if ENTREES_DONNEES:
         with open(ENTREES_DONNEES, "rb") as fh:
             entrees, erreurs, sources = pickle.load(fh), {}, {}
@@ -196,7 +198,7 @@ def _generer_rendus(dossier, j, dire):
     else:
         dire(f"corpus : la sonde joue {len(cmds)} sources ({j} à la fois)…")
         sources = _jouer(cmds, j, os.path.join(tmp, "journal"))
-        entrees, erreurs, codes, charges = fusionner(os.path.join(tmp, "entrees"), [c[0] for c in cmds])
+        entrees, erreurs, codes, charges, perdues, modules = fusionner(os.path.join(tmp, "entrees"), [c[0] for c in cmds])
     if FILTRE:
         rx = re.compile(FILTRE)
         entrees = {k: v for k, v in entrees.items() if rx.search(k)}
@@ -218,6 +220,7 @@ def _generer_rendus(dossier, j, dire):
     manifeste = dict(cle=os.path.basename(dossier), partiel=bool(ENTREES_DONNEES or FILTRE),
                      sources={k: list(v) for k, v in sources.items()}, codes_suites=codes, fichiers_charges=charges,
                      rendus={k: list(v) for k, v in rendus.items()}, entrees=len(entrees), erreurs_releve=erreurs,
+                     notes_perdues=perdues, modules_reference=modules,
                      documents=len(index), refus=sum(1 for r in index.values() if r.get("erreur")),
                      duree_sonde=round(t1 - t0, 1), duree_rendu=round(t2 - t1, 1))
     with open(os.path.join(tmp, "docs", "index.json"), "w", encoding="utf-8") as fh:
@@ -249,9 +252,10 @@ def _generer_lectures(rendus, dossier, j, dire):
 
 def fusionner(dossier, noms):
     """Les entrées de toutes les sources, dans l'ordre des sources : ({identifiant: entrée}, erreurs, {source: code de fin
-    de la suite sous la sonde — « sans relevé » si elle n'a pas fini}, fichiers du dépôt chargés par les sources) ; une
-    même entrée (mêmes octets) relevée deux fois garde son premier identifiant."""
-    vues, entrees, erreurs, codes, charges = set(), {}, {}, {}, set()
+    de la suite sous la sonde — « sans relevé » si elle n'a pas fini}, fichiers du dépôt chargés par les sources, notes
+    PERDUES — qu'une source a faites et qu'aucune entrée ne porte —, modules des cas de référence) ; une même entrée (mêmes
+    octets) relevée deux fois garde son premier identifiant."""
+    vues, entrees, erreurs, codes, charges, perdues, modules = set(), {}, {}, {}, set(), [], set()
     for nom in noms:
         f = os.path.join(dossier, nom + ".pkl")
         if not os.path.exists(f):
@@ -262,6 +266,8 @@ def fusionner(dossier, noms):
             x = pickle.load(fh)
         codes[nom] = x.get("code", "?")
         charges |= set(x.get("fichiers") or ())
+        perdues += [[nom] + [str(v) for v in p] for p in x.get("perdues") or ()]
+        modules |= set(x.get("modules") or ())
         if x.get("erreurs"):
             erreurs[nom] = x["erreurs"][:20]
         for e in x["entrees"]:
@@ -269,7 +275,7 @@ def fusionner(dossier, noms):
                 continue
             vues.add(e["empreinte"])
             entrees[e["id"]] = e
-    return entrees, erreurs, codes, sorted(charges)
+    return entrees, erreurs, codes, sorted(charges), perdues, sorted(modules)
 
 
 def _purger(racine, garder):

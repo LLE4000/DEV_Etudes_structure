@@ -1098,7 +1098,7 @@ def ecrire(chemin: str, contenu, binaire: bool = False) -> None:
         f.write(contenu)
 
 
-FIXES = ("js", "css", "_headers", "favicon.svg", ".assetsignore", "wrangler.jsonc", "LICENCES.md", "LICENCE-icones.txt")
+FIXES = ("js", "css", "polices", "_headers", "favicon.svg", ".assetsignore", "wrangler.jsonc", "LICENCES.md", "LICENCE-icones.txt")
 
 
 def modules_js() -> str:

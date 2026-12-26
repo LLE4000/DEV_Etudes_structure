@@ -371,3 +371,26 @@ Resserrées au même Traitement (constats de relecture « gardes » 5 à 8) : un
 taux n'excuse que la valeur de SON symbole (`juge_sans_taux._exception`), jamais la ligne entière ; la remontée vers
 l'en-tête d'une colonne s'arrête au tableau d'au-dessus ; la garde des saisies relues rougit quand le routeur refuse un
 départ de `DEPARTS_EN_PLUS` ; celle des notes sans les taux, quand une version versée de son cliquet n'est plus lisible.
+
+## Le corpus des notes voit chaque note : `tests/test_sonde_notes.py` (23/12/2026)
+
+Les quatre gardes de classe des notes jugent un CORPUS : les notes que les suites et les cas de référence demandent,
+relevées par la sonde (`tests/outils_notes/sonde.py`). Une note qui n'y entre pas n'est jugée par personne, et les
+gardes restent vertes. Mesuré le 23/12/2026 : 291 entrées manquaient — 52 états de dalle et de poutre que leurs suites
+essaient par `document(etat, infos, chemin)` (l'appel du dedans, `Style.build`, ne se copie pas), la note du plancher à
+PLUSIEURS cas (`note_cas` la compose lui-même), et les notes des cas de référence de dix modules (deux seulement étaient
+joués). Jugées pour la première fois : aucune valeur coupée de son « = », aucun point décimal, aucun taux dans une note
+sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents), la coupe de la dalle d'abord.
+
+    /usr/bin/python3.12 tests/test_sonde_notes.py     # une quinzaine de secondes, sans jouer le corpus
+
+- les cas de référence de TOUS les modules sont joués (`sources.REFERENCES` = les modules de `cas.py`) ;
+- une fonction qui fait la note sans être son générateur (`note_dalle.document`, `note_poutre.document`,
+  `biblio_sections_note.rendre`) est relevée comme lui (`sources.EQUIVALENTS`) ; un générateur qui ne se copie pas est
+  donné par son nom (`sources.nom_de`) quand aucun appel du dedans ne porte la note ;
+- une note qu'aucune entrée ne porte est PERDUE : la sonde la nomme (`notes_perdues` du manifeste) et la garde du corpus
+  rougit (`gardes.controler_corpus`) — un générateur dont les entrées ne se copient pas et qui n'en appelle aucun autre,
+  un PDF du site qu'aucun générateur relevé n'a fait. Ce qui n'est pas une note du site se nomme, avec sa raison
+  (`sources.PAS_DES_NOTES`) ;
+- mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
+  retirés, un module de référence oublié, un manifeste muet — chacune rougit.

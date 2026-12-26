@@ -2,8 +2,11 @@
 """Les SOURCES du corpus des notes (lot DH, G1) : quelles suites, quels cas de référence, quels générateurs — ce qui
 DÉFINIT le corpus (dans la clé des rendus : un changement ici refait le corpus). L'orchestration est dans
 ``corpus.py``."""
+import collections
 import hashlib
+import importlib
 import os
+import sys
 
 DATE_FIXE = (2026, 12, 16)      # la date des notes du corpus (une note ne change pas d'un jour à l'autre)
 
@@ -16,9 +19,13 @@ SUITES_AUTRES = ("test_note_garde_corps", "test_garde_corps_note", "test_note_ga
                  "test_note_fondation_grue", "test_api_web_prix_grues", "test_note_identification", "test_note_plancher",
                  "test_charges_plancher_note", "test_note_dalle", "test_note_bois", "test_note_poutre",
                  "test_export_pdf_ndc", "test_api_web_biblio_sections_note")
-# les modules dont les cas de référence donnent des notes que les suites ne font pas (ou peu) : la note SAF (les suites
-# de la SAF durent 757 et 1 522 s), le rapport du Prix des grues et son « Rapport du projet »
-REFERENCES = ("saf", "prix_grues")
+# les modules dont les CAS DE RÉFÉRENCE (tests/reference_refonte/cas.py) sont joués, puis leur note demandée : TOUS
+# (lot DH, étape 5 ; avant : la SAF et le Prix des grues, dont les suites ne font pas ou peu de notes). Un module sans
+# note n'en donne aucune (une à trois secondes) ; la garde du corpus vérifie que la liste est celle des modules de
+# cas.py : un module neuf, ou une note neuve, y entre sans qu'on y pense.
+REFERENCES = ("saf", "prix_grues", "poutre", "dalle", "garde_corps", "corniere", "bois", "flambement", "profil",
+              "soudures", "plancher", "age", "armatures", "catalogue", "donnees_beton", "enrobage", "sol", "taux",
+              "assemblages", "fondation_grue")
 
 # les GÉNÉRATEURS relevés : (genre, module, attribut, a3). Une note A3 est relevée à son générateur A3 (même appelée
 # du dedans d'un autre générateur) et rendue avec et sans les taux ; une autre note, à l'appel le plus EXTÉRIEUR de la
@@ -41,11 +48,14 @@ ENTREES = (
     ("bois", "api_web.note_bois", "pdf", False),
     ("bois", "bois.poutre.note", "generer_note", False),
     ("dalle", "api_web.note_dalle", "pdf", False),
+    ("dalle", "api_web.note_dalle", "document", False),
     ("poutre", "api_web.note_poutre", "pdf", False),
+    ("poutre", "api_web.note_poutre", "document", False),
     ("fondation_grue", "api_web.note_fondation_grue", "pdf", False),
     ("fondation_grue", "api_web.note_fondation_grue", "generer_note", False),
     ("saf", "api_web.note_saf", "pdf", False),
     ("sections", "api_web.biblio_sections_note", "pdf", False),
+    ("sections", "api_web.biblio_sections_note", "rendre", False),
     ("prix_grues", "api_web.prix_grues_rapport", "pdf", False),
     ("kit", "ndc_pdf.styles", "Style.build", False),
     ("poutre", "modules.export_pdf", "generer_rapport_pdf", False),
@@ -53,6 +63,44 @@ ENTREES = (
     ("assemblages", "api_web.note_assemblages", "document", DOCUMENT),
     ("assemblages", "acier.rapport_projet", "generer_rapport", DOCUMENT),
 )
+# les fonctions qui font la note SANS être son générateur (``document(etat, infos, chemin)`` : la note construite, pas
+# encore écrite, dont une suite lit les planches et les débords ; ``rendre(document, infos)`` : la note ET ce qu'elle a
+# imprimé) sont relevées comme l'appel du générateur qui les enveloppe — « module:fonction » → l'attribut de ce
+# générateur. (Lot DH, étape 5 : l'appel du dedans, ``Style.build``, ne se copie pas — le style de ces notes est une
+# classe locale — et 52 états de dalle et de poutre que leurs suites essaient n'étaient dans aucun document.)
+EQUIVALENTS = {"api_web.note_dalle:document": "pdf", "api_web.note_poutre:document": "pdf",
+               "api_web.biblio_sections_note:rendre": "pdf"}
+# un GÉNÉRATEUR passé en argument (``note_cas.pdf(plancher.NOTE, etat)``) et qui ne se copie pas — il porte une fonction
+# locale — se donne par son NOM : « l'attribut NOTE de api_web.plancher », retrouvé au rendu. (Seulement quand aucun appel du
+# dedans ne porte la note : la note de PLUSIEURS cas du plancher, que ``note_cas`` compose lui-même.)
+Nomme = collections.namedtuple("Nomme", "module attribut")
+
+
+def nom_de(x):
+    """Le ``Nomme`` d'un générateur de note (``api_web.note_cas.Generateur``) posé dans un module du site, ou None."""
+    if type(x).__name__ != "Generateur":
+        return None
+    for nom, mod in list(sys.modules.items()):
+        if nom.startswith("api_web."):
+            for attr, v in list(vars(mod).items()):
+                if v is x:
+                    return Nomme(nom, attr)
+    return None
+
+
+def objet(x):
+    """L'objet que ``x`` nomme (``Nomme``), ou ``x`` lui-même."""
+    return getattr(importlib.import_module(x.module), x.attribut) if isinstance(x, Nomme) else x
+
+
+# une note qu'aucune entrée ne porte est PERDUE pour les gardes (la sonde le relève, la garde du corpus rougit), SAUF ces
+# appels-là, nommés — (source, générateur) : pourquoi ce n'est pas une note du site
+PAS_DES_NOTES = {
+    ("test_note_dalle", "ndc_pdf.styles:Style.build"):
+        "la suite construit elle-même les planches d'un état déjà relevé, pour comparer deux dessinateurs de la coupe",
+    ("test_assemblages_note", "ndc_pdf.styles:Style.build"):
+        "le rapport A4 détaillé des doubles cornières (écran Streamlit, aucun chemin dans le site : voir ESSAIS)",
+}
 # les ESSAIS DE MISE EN PAGE (lot DH, étape 3, décision R4 du 18/12/2026) : un générateur appelé pour MESURER une variante
 # de mise en page — un PDF temporaire, rendu pour lire ses avertissements de débordement, effacé aussitôt — ne fait pas une
 # NOTE : personne ne le lit, et il déborde quand la variante essayée ne tient pas (c'est ce qu'il mesure). Ses appels ne

@@ -187,6 +187,7 @@ def rendre(e, sans, releve=True):
     rendu relevé ÉTEINT (le relevé rendu est None)."""
     fn = _cible(e)
     args, kwargs = pickle.loads(e["args"])
+    args = tuple(CO.objet(x) for x in args)              # (un générateur donné par son nom)
     try:
         ba = inspect.signature(fn).bind(*args, **kwargs)
         params = inspect.signature(fn).parameters
