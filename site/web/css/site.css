@@ -29,6 +29,11 @@ a { color: inherit; text-decoration: none; }
   .crumbs .nomnote { flex-basis: auto; max-width: 260px; field-sizing: content; }
   .top .et-enr { flex: 0 9999 auto; min-width: min-content; }
   .top .et-enr .et-enr-txt { white-space: normal; }
+  /* (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) un ÉCHEC tient sur DEUX lignes au plus : ses deux moitiés sont insécables
+     (« Non enregistré : » / « stockage plein », js/etabli.js). Replié à son mot le plus long (60 px, à côté d'un nom long), il prenait
+     quatre lignes et sortait de la barre par le haut. Et le nom de la note cède alors jusqu'à 48 px, par « … » : à 110 px il était
+     coupé NET par la barre */
+  .top:has(.et-enr[data-enr="echec"]) .crumbs .nomnote { min-width: 48px; }
 }
 .crumbs a { display: grid; place-items: center; color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink); }

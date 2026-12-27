@@ -58,6 +58,10 @@
 @container calcul (max-width: 640px) { .ck-cols > .ck-g:has(> .chp-defile) { grid-column: 1 / -1; } }
 .ck-g .chp-defile { max-width: 100%; overflow-x: auto; }
 .ck-g .chp-mini td { white-space: nowrap; }
+/* (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : la première colonne est du TEXTE, le nom d'une charge — « poids · Tôle
+   acier S235 · 800 × 800 × 20 (4 morceaux) », 532 px au téléphone ; gardée à l'écran quand le tableau défile, elle le couvrait en
+   entier. Elle se replie ; les nombres restent d'un seul tenant) */
+.ck-g .chp-mini td:first-child { white-space: normal; min-width: 96px; }
 .chp-mini { font-size: 12px; margin: 2px 0 4px; }
 .chp-mini th { padding: 6px 8px 4px; font-size: 10.5px; text-transform: none; letter-spacing: .02em; }
 .chp-mini td { padding: 5px 8px; }

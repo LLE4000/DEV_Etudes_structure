@@ -18,6 +18,10 @@ const path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8770';
 const OUT = process.argv[3] || '.';
 const FILTRE = process.argv[4] || '';
+// (27/12/2026, réunion de l'étape 5) CE QUE L'ŒIL LIT d'un texte de la page : js/lignes.js y pose, pour tenir les fins de ligne, des
+// caractères sans largeur (un gluon U+2060, une césure U+200B) et des espaces insécables à la place d'espaces ordinaires — « file 12 à 18 »
+// se lit pareil. Un contrôle qui compare un texte LU à une phrase attendue le lit par ``lu`` ; les fins de ligne ont leur morceau (« lignes »).
+const lu = (t) => String(t == null ? '' : t).replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ');
 
 // ---------------------------------------------------------------- le filtre « demarrage » (verifier_demarrage.js)
 const DEMARRAGE = path.join(__dirname, 'verifier_demarrage.js');
@@ -125,7 +129,7 @@ async function pretEcran(pg, { apres = null, exigerPret = false, delai = 180000 
 async function echecEcran(pg) {
   const r = await pg.evaluate(() => {
     const b = document.body;
-    const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+    const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
     if (b && b.hasAttribute('data-ecran')) {
       const bandeau = document.querySelector('.et-demarre[data-etat="erreur"]');
       if (b.dataset.ecran !== 'erreur' && !bandeau) return { echec: '' };
@@ -152,7 +156,7 @@ async function bandeauErreur(pg) {
     const r = b.getBoundingClientRect(), x = b.querySelector('[data-recharger]');
     const rx = x && vu(x) ? x.getBoundingClientRect() : null;
     const h = rx ? document.elementFromPoint(rx.left + rx.width / 2, rx.top + rx.height / 2) : null;
-    return { vu: r.width >= 40 && r.height >= 10 && dans(r), taille: [Math.round(r.width), Math.round(r.height)], texte: b.textContent.replace(/\s+/g, ' ').trim(),
+    return { vu: r.width >= 40 && r.height >= 10 && dans(r), taille: [Math.round(r.width), Math.round(r.height)], texte: b.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
       recharger: !!rx && dans(rx) && !!h && x.contains(h), ecran: document.body.dataset.ecran };
   });
 }
@@ -207,7 +211,7 @@ async function gouverneEntiere(pg) {
   return pg.evaluate(() => {
     const vu = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 0;
     const ls = [...document.querySelectorAll('#resultat .el.vc.gov')].filter(vu).map((li) => li.querySelector('.l2 .cmp')).filter(vu);
-    return ls.length ? ls.map((c) => ({ texte: c.textContent.replace(/\s+/g, ' ').trim().slice(0, 90), coupe: c.scrollWidth > c.clientWidth + 1 })) : null;
+    return ls.length ? ls.map((c) => ({ texte: c.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90), coupe: c.scrollWidth > c.clientWidth + 1 })) : null;
   });
 }
 const GOUVERNE_VUE = ['bois', 'corniere', 'flambement', 'plancher', 'assemblages'];
@@ -405,7 +409,13 @@ const mesurePied = (VIS) => {
   const dessus = rs.map((r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
     .filter((e) => !(e && (e === b_ || b_.contains(e)))).map((e) => (e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}` : 'hors de l\'écran'));
   const pb = document.querySelector('#resultat .pbody');
-  return { texte: b_.textContent, vu: b_.checkVisibility(VIS), encre, lignes: new Set(rs.map((r) => Math.round(r.top))).size,
+  // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : un INDICE (« L<sub>2</sub> ») a son rectangle plus bas que sa lettre, sur la MÊME
+  //  ligne ; deux rectangles sont d'une même ligne quand ils se recouvrent en hauteur de plus de la moitié du plus petit)
+  const lignes = rs.reduce((ls, r) => {
+    const l = ls.find((x) => Math.min(x.bas, r.bottom) - Math.max(x.haut, r.top) > 0.5 * Math.min(x.bas - x.haut, r.height));
+    if (l) { l.haut = Math.min(l.haut, r.top); l.bas = Math.max(l.bas, r.bottom); } else ls.push({ haut: r.top, bas: r.bottom });
+    return ls; }, []).length;
+  return { texte: b_.textContent, vu: b_.checkVisibility(VIS), encre, lignes,
     coupe: b_.scrollWidth > b_.clientWidth + 1 || coupeurs.length > 0, coupeurs,
     dedans: t.left >= col.left - 0.5 && t.right <= col.right + 0.5 && t.left >= -0.5 && t.right <= innerWidth + 0.5 && t.top >= -0.5 && t.bottom <= innerHeight + 0.5,
     dessus, l: Math.round(t.width), deborde: document.documentElement.scrollWidth > innerWidth || (!!pb && pb.scrollWidth > pb.clientWidth + 1) };
@@ -450,8 +460,11 @@ const principal = async () => {
     // une valeur saisie s'écrit à l'encre : la couleur CALCULÉE du champ, comparée à celle de --ink
     const sonde = document.createElement('span'); sonde.style.color = 'var(--ink)'; document.body.appendChild(sonde);
     const encre = getComputedStyle(sonde).color; sonde.remove();
+    // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : un choix long se lit entier, écrit PAR-DESSUS son menu — « data-lu »,
+    //  css/site.css ; le menu dessous est transparent. La couleur que l'œil voit est celle de cette écriture)
+    const couleurLue = (e) => { const f = e.matches('select') && e.closest('.field.select[data-lu]'); return f ? getComputedStyle(f, '::before').color : getComputedStyle(e).color; };
     const gris = [...document.querySelectorAll('.field:not(.locked) input, .field:not(.locked) select')].filter(vis)
-      .filter((e) => getComputedStyle(e).color !== encre).map((e) => e.dataset.chemin || e.id);
+      .filter((e) => couleurLue(e) !== encre).map((e) => e.dataset.chemin || e.id);
     // le contenu de la vue ouverte (un dessin, ou un tableau) : sa taille lue à l'écran
     const bloc = [...document.querySelectorAll('.view.on .draw > *')].find(vis);
     const rb = bloc ? bloc.getBoundingClientRect() : null;
@@ -578,10 +591,10 @@ const principal = async () => {
   // le texte, sa raison en bulle, son bouton), les notes du pied
   const resultatGC = (pg) => pg.evaluate(() => {
     const VIS = { visibilityProperty: true, opacityProperty: true };
-    const nu = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
+    const nu = (e) => (e ? e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '');
     const vu = (e) => !!e && e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0;
     const vd = document.querySelector('#resultat .et-rp.mot .vd'), puce = document.querySelector('.mtop .mchip'), gov = document.querySelector('#resultat .el.gcl.gov');
-    return { mot: vu(vd) ? nu(vd) : vu(puce) ? nu(puce) : '', survol: vd ? (vd.title || '').replace(/\s+/g, ' ') : '',
+    return { mot: vu(vd) ? nu(vd) : vu(puce) ? nu(puce) : '', survol: vd ? (vd.title || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') : '',
       // (le mot ÉCRIT dans la tête de l'élément ouvert, et celui de la barre du haut du téléphone — le mot de la NOTE)
       tete: vu(vd) ? nu(vd) : '', puce: vu(puce) ? nu(puce) : '', nom: nu(document.querySelector('#resultat .et-rp.mot .l > b')),
       gouverne: vu(gov) ? `${nu(gov.querySelector('.n'))} ${nu(gov.querySelector('.pct'))}` : '',
@@ -640,7 +653,7 @@ const principal = async () => {
     ouvertes === registre && (await p.$$eval('.tile.bientot', (t) => t.length)) === total - registre.split(',').length, `${ouvertes} / ${registre} · masqués : ${masques}`);
   // (révision du 09/11/2026 : la carte est ÉTROITE et HAUTE, à gauche du bloc de sa famille, les modules dans leur grille à
   //  sa droite — la forme ici, la mesure à chaque format dans le filtre « bibliotheque »)
-  const biblios = await p.$$eval('.tile.biblio', (t) => t.map((x) => ({ k: x.dataset.bibliotheque, href: x.getAttribute('href'), nom: x.querySelector('.nm').textContent.replace(/\s+/g, ' ').trim(),
+  const biblios = await p.$$eval('.tile.biblio', (t) => t.map((x) => ({ k: x.dataset.bibliotheque, href: x.getAttribute('href'), nom: x.querySelector('.nm').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
     premiere: x === x.parentElement.firstElementChild && x.parentElement.matches('.famille > .tiles.fam-b'),
     droite: !!x.nextElementSibling && x.nextElementSibling.matches('.tiles') && x.nextElementSibling.querySelectorAll('.tile:not(.biblio)').length > 0 && !x.nextElementSibling.nextElementSibling })));
   // (BIB5 : la Bibliothèque Acier a sa carte aussi, à gauche du bloc Acier ; le Catalogue des profilés qu'elle porte est masqué)
@@ -757,7 +770,7 @@ const principal = async () => {
     await calme();
     const v2 = await resultatGC(p), g2 = await grilleGC(p);
     const refusee = await p.evaluate(() => { const l = [...document.querySelectorAll('#resultat .gc-grp[data-theme="1"] .el.gcl')].map((e) => [...e.querySelectorAll(':scope > .n, :scope > .s, :scope > .pct, :scope > .k')]
-      .map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' | ')); return l; });
+      .map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); return l; });
     await p.click('#resultat .gc-grp[data-theme="1"] .et-tout');
     await p.waitForTimeout(250);
     const vides = await p.evaluate(() => { const VIS = { visibilityProperty: true, opacityProperty: true }; const f = document.querySelector('.flyout.on.calcul');
@@ -789,7 +802,7 @@ const principal = async () => {
     await p.click(`${LISTE_ELT} [data-menu]`);
     await p.click(`${LISTE_ELT} .et-mn-l [data-activer="0"]`);
     await calme();
-    verif('… et le premier garde sa hauteur de 1 300 mm', (await p.inputValue('input[data-chemin="geometrie/H"]')).replace(/\s/g, '') === '1300');
+    verif('… et le premier garde sa hauteur de 1 300 mm', (await p.inputValue('input[data-chemin="geometrie/H"]')).replace(/[\s\u2060\u200b]/g, '') === '1300');
     // sombre
     await p.click('.nav [data-theme-toggle]');
     await p.waitForTimeout(200);
@@ -813,7 +826,7 @@ const principal = async () => {
       pg.on('console', (m) => { if (m.type() === 'error') pg.erreurs.push(m.text().slice(0, 300)); });
       const H = '#donnees input[data-chemin="geometrie/H"]';
       const VIS_H = { visibilityProperty: true, opacityProperty: true };
-      const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+      const nu = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
       const calmeH = async () => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 }); await pg.waitForTimeout(150); };
       const onglet = async (o) => { if (tel) { await pg.click(`.mtabs [data-onglet="${o}"]`); await pg.waitForTimeout(200); } };
       const toucher = async (s) => { if (tel) await pg.tap(s); else await pg.click(s); await pg.waitForTimeout(150); };
@@ -841,7 +854,7 @@ const principal = async () => {
           const t = s.firstChild, k = s.textContent.indexOf(' · '), rs = s.getBoundingClientRect();
           let entier = s.scrollWidth <= s.clientWidth + 1;
           if (!entier && t && t.nodeType === 3 && k > 0) { const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, k); entier = r.getBoundingClientRect().right + 12 <= rs.right; }
-          return { texte: s.textContent.replace(/\s+/g, ' ').trim(), vu: s.checkVisibility(VIS), entier }; }, VIS_H);
+          return { texte: s.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), vu: s.checkVisibility(VIS), entier }; }, VIS_H);
         await pg.click('#donnees .sec[data-sec="gc"] > .sechd');
         await pg.waitForTimeout(200);
         return e;
@@ -895,7 +908,8 @@ const principal = async () => {
         // 4. (second audit du 23/12/2026) la charge ponctuelle en tête de la NBN B 03-004, non prise par défaut, est DITE sous le verdict,
         // et le verdict est « À vérifier », jamais « Conforme » ; son bouton (44 px au doigt, dans l'écran) la pose en cas séparé
         // (0,5 kN en logement) : l'avertissement part, le verdict est « Conforme »
-        // (25/12/2026 — le harnais SUIT l'écran refait) UNE ligne : l'objet (« Charge en tête de 0,5 kN non prise »), le bouton
+        // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : la charge s'écrit comme son champ, « 0,50 kN », E3)
+        // (25/12/2026 — le harnais SUIT l'écran refait) UNE ligne : l'objet (« Charge en tête de 0,50 kN non prise »), le bouton
         // « Poser » ; sa RAISON (« 1 kN (0,5 kN en logement), NBN B 03-004 ») est dans la bulle, qu'un appui sur la LIGNE ouvre —
         // toute la ligne est la cible, touchée ici à 3 px de son bord haut (le texte seul faisait 18 px de haut)
         const POSER = '#resultat .et-avis button[data-chemin="charges/poser_Q"]';
@@ -909,7 +923,7 @@ const principal = async () => {
           if (tel) await pg.touchscreen.tap(b0.ligne.x, b0.ligne.y); else await pg.mouse.click(b0.ligne.x, b0.ligne.y);
           await pg.waitForTimeout(250);
           bulle = await pg.evaluate((VIS) => { const x = document.querySelector('.aide-bulle'); if (!x || x.hidden || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-            return { texte: x.textContent.replace(/\s+/g, ' ').trim(), dedans: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 }; }, VIS_H);
+            return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), dedans: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 }; }, VIS_H);
           await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_raison_${fmt}.png`) });
           await pg.keyboard.press('Escape');
           await pg.waitForTimeout(150);
@@ -919,8 +933,8 @@ const principal = async () => {
         await calmeH();
         const q1 = await resultatGC(pg);
         await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_posee_${fmt}.png`) });
-        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite sur UNE ligne sous le verdict (« Charge en tête de 0,5 kN non prise »), le verdict « À vérifier » ; un ${tel ? 'appui' : 'clic'} sur la ligne ouvre sa raison (« 1 kN (0,5 kN en logement), NBN B 03-004 »), dans l'écran ; « Poser » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : la ligne part, « Conforme », 78 %`,
-          !!b0 && q0.mot === 'À vérifier' && q0.avis.length === 1 && !q0.avis[0].grave && q0.avis[0].texte === 'Charge en tête de 0,5 kN non prise' && q0.avis[0].bouton === 'Poser'
+        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite sur UNE ligne sous le verdict (« Charge en tête de 0,50 kN non prise »), le verdict « À vérifier » ; un ${tel ? 'appui' : 'clic'} sur la ligne ouvre sa raison (« 1 kN (0,5 kN en logement), NBN B 03-004 »), dans l'écran ; « Poser » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : la ligne part, « Conforme », 78 %`,
+          !!b0 && q0.mot === 'À vérifier' && q0.avis.length === 1 && !q0.avis[0].grave && q0.avis[0].texte === 'Charge en tête de 0,50 kN non prise' && q0.avis[0].bouton === 'Poser'
           && q0.avis[0].raison === '1 kN (0,5 kN en logement), NBN B 03-004' && !!bulle && bulle.texte === q0.avis[0].raison && bulle.dedans
           && b0.h >= (fmt === 'pc' ? 26 : 44) && b0.l >= (fmt === 'pc' ? 26 : 44) && b0.ligne.h >= 44 && b0.g >= 0 && b0.d <= b0.W
           && q1.mot === 'Conforme' && !q1.avis.length && /^78\s?%$/.test(q1.survol) && /^Barreaux 78\s?%$/.test(q1.gouverne) && !q1.msgs.some((x) => /À vérifier/.test(x)), JSON.stringify({ b0, bulle, q0, q1 }));
@@ -962,7 +976,7 @@ const principal = async () => {
     // (établi compact, deuxième passe) plus de grand verdict : l'état d'une section est l'en-tête de son BLOC
     // (« Données incomplètes », « Conforme », « Non conforme »…), ses taux sont ceux de ses lignes
     const blocs = () => p.evaluate(() => [...document.querySelectorAll('#resultat .et-bloc:not([hidden])')].map((b) => `${b.querySelector('.et-bloc-h .e').textContent} : `
-      + [...b.querySelectorAll('.el .pct')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' ')).join(' | '));
+      + [...b.querySelectorAll('.el .pct')].map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()).join(' ')).join(' | '));
     let v = await blocs();
     // (établi compact) une poutre neuve n'a aucun effort : « Données incomplètes » ; les cinq vérifications et les
     // dispositions sont listées, le tranchant et les étriers « non effectuée »
@@ -1148,7 +1162,10 @@ const principal = async () => {
         await p.waitForTimeout(150);
         const refus = await p.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden && t.classList.contains('erreur') ? t.textContent : ''; });
         const apres = (await p.inputValue(`#donnees input[data-chemin="${chemin}"]`)).replace(/[\s  ]/g, '');
-        verif(`${cle} : une saisie (${chemin} = ${neuf}) recalcule sans erreur`, !refus && apres === neuf.replace(/[\s  ]/g, ''), refus || `${avant} → ${apres}`);
+        // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : le champ récrit la valeur saisie dans SON format, « 6,6 » → « 6,60 »,
+        //  E3 ; c'est la VALEUR qui est gardée, comparée en nombre)
+        const nombre = (t) => Number(String(t).replace(/[\s  ]/g, '').replace(',', '.'));
+        verif(`${cle} : une saisie (${chemin} = ${neuf}) recalcule sans erreur`, !refus && nombre(apres) === nombre(neuf), refus || `${avant} → ${apres}`);
         if (aVolet) {
           volet = await repliHypotheses(p);
           verif(`${cle} : hypothèses et limites — ouvert, le volet le RESTE après un calcul (le résultat est réécrit, la coquille repose son état)`, repliOuvert(volet), JSON.stringify(volet));
@@ -1251,7 +1268,7 @@ const principal = async () => {
       const PCT_MAX = 16;
       const pct = [...document.querySelectorAll('#resultat *, .mtop *, .top *')].filter((e) => !e.closest('svg') && vis(e) && e.getBoundingClientRect().width > 0
         && [...e.childNodes].some((x) => x.nodeType === 3 && /\d\s?%/.test(x.textContent)) && parseFloat(getComputedStyle(e).fontSize) > PCT_MAX)
-        .map((e) => `« ${e.textContent.replace(/\s+/g, ' ').trim().slice(0, 30)} » ${parseFloat(getComputedStyle(e).fontSize)} px`);
+        .map((e) => `« ${e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30)} » ${parseFloat(getComputedStyle(e).fontSize)} px`);
       return { deborde: document.documentElement.scrollWidth > innerWidth, coupes, xl, pct };
     });
     // la place offerte au dessin (la zone .draw de la vue ouverte) et le dessin lui-même (son viewBox projeté à l'écran)
@@ -1267,7 +1284,13 @@ const principal = async () => {
         const t = [...svg.querySelectorAll('text')].map((x) => x.getBoundingClientRect().height).filter((x) => x > 0).sort((a, b) => a - b);
         texte = t.length ? Math.round(t[Math.floor(t.length / 2)] * 10) / 10 : null;
       }
-      return { l: Math.round(r.width), t: Math.round(r.height), dessin, texte, svg: !!svg };
+      // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : la feuille prend la hauteur de son dessin, et la toile (section.canvas)
+      //  celle de sa feuille ; un dessin plus large que haut — le plan du SAF et sa légende, 508 × 369 px au petit portable —
+      //  n'occupe pas toute la hauteur qui lui est OFFERTE : elle se compte avec la place restée LIBRE sous la feuille, jusqu'au bas
+      //  de l'établi (.bench), le cadre qui borne la toile)
+      const c = d.closest('.bench') || d.closest('.canvas'), f = d.closest('.sheet');
+      const libre = c && f ? Math.max(0, Math.round(c.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom)) : 0;
+      return { l: Math.round(r.width), t: Math.round(r.height), libre, dessin, texte, svg: !!svg };
     });
     // chaque vue : sa légende visible et entière (ni coupée, ni cachée) ; une vue qui est un tableau MONTRE ses cases
     // (comptées à travers chaque parent qui les rogne : un tableau présent dans la page mais dans une zone de 0 px de
@@ -1384,16 +1407,22 @@ const principal = async () => {
         out.fenetres++;
         for (const t of f.querySelectorAll('table.vtab')) {
           if (!t.tHead || !t.checkVisibility(VIS)) continue;
-          const boites = (tr) => [...tr.cells].filter((c) => c.checkVisibility(VIS)).map((c) => ({ c, r: c.getBoundingClientRect() }));
+          // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : au téléphone une INFORMATION passe SOUS sa ligne, sur toute la
+          //  largeur, son titre écrit devant elle (charte, « td.inf::before ») : elle n'est sous le titre d'aucune colonne, elle porte
+          //  le sien. Lue à l'écran, pas à sa classe : un titre écrit devant, et sa place SOUS les autres cases de sa ligne)
+          const titree = (c) => { const b = getComputedStyle(c, '::before').content; return !!b && b !== 'none' && b !== 'normal' && b.length > 4; };
+          const boites = (tr) => [...tr.cells].filter((c) => c.checkVisibility(VIS) && !titree(c)).map((c) => ({ c, r: c.getBoundingClientRect() }));
           const titres = boites(t.tHead.rows[t.tHead.rows.length - 1]);
           out.tableaux++;
           for (const corps of t.tBodies) for (const tr of corps.rows) {
             if (!tr.checkVisibility(VIS) || [...tr.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1)) continue;
             out.lignes++;
             const cases = boites(tr);
-            const mot = (x) => x.c.textContent.replace(/\s+/g, ' ').trim().slice(0, 24);
+            const mot = (x) => x.c.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
             const k = cases.findIndex((x, i) => !titres[i] || Math.abs(x.r.left - titres[i].r.left) > 1.5 || Math.abs(x.r.right - titres[i].r.right) > 1.5);
             if (k >= 0 || cases.length !== titres.length) out.fautes.push(`${f.id} : titres « ${titres.map(mot).join(' | ')} », cases « ${cases.map(mot).join(' | ')} »`);
+            const bas = Math.max(...cases.map((x) => x.r.bottom));
+            for (const c of tr.cells) if (c.checkVisibility(VIS) && titree(c) && c.getBoundingClientRect().top < bas - 1.5) out.fautes.push(`${f.id} : l'information « ${mot({ c })} » porte son titre mais n'est pas sous sa ligne`);
           }
         }
         if (!ouverte) f.classList.remove('on');
@@ -1736,7 +1765,7 @@ const principal = async () => {
           verif(`${cle} · ${fmt} : les données, le résultat et la toile sont visibles ensemble, chacun à sa taille`,
             Object.values(cadres).every((r) => r && r.l >= 280 && r.t >= 240 && dansEcran(r)), JSON.stringify(cadres));
           const tl = await toile(g);
-          verif(`${cle} · ${fmt} : la toile offre ${seuil[0]} × ${seuil[1]} px au moins au dessin`, tl && tl.l >= seuil[0] && tl.t >= seuil[1], JSON.stringify(tl));
+          verif(`${cle} · ${fmt} : la toile offre ${seuil[0]} × ${seuil[1]} px au moins au dessin`, tl && tl.l >= seuil[0] && tl.t + tl.libre >= seuil[1], JSON.stringify(tl));
           // la barre du haut : rien ne s'y chevauche (« Brouillon » passait sous le nom de la note)
           const haut = await g.evaluate(() => {
             const els = [...document.querySelectorAll('.top > *, .top .crumbs > *')].filter((e) => !e.classList.contains('crumbs') && !e.classList.contains('spacer')
@@ -1882,7 +1911,7 @@ const principal = async () => {
           const sansTete = cle === 'prix_grues';
           verif(`${cle} · tablette portrait : un nom long cède (« … ») dans la ligne de l'élément${sansTete ? '' : ' et la tête des résultats'} ; la liste, copier, supprimer, Annuler, Rétablir restent entiers dans l'en-tête${sansTete ? '' : ', les dimensions entières'}`,
             lgL && !lgL.fautes.length && (sansTete ? ln.valeur.length >= 15 && LONG_LIGNE.startsWith(ln.valeur) : ln.valeur === LONG_LIGNE) && !ln.champTient && ln.champ
-            && (sansTete ? !ln.tete : ln.tete && ln.titre === LONG_LIGNE && ln.titreCede && ln.entieres), JSON.stringify({ lgL, ln }));
+            && (sansTete ? !ln.tete : ln.tete && lu(ln.titre) === LONG_LIGNE && ln.titreCede && ln.entieres), JSON.stringify({ lgL, ln }));   // (27/12/2026 — le harnais SUIT : ``lu``)
         }
         // le champ du nom de l'élément (établi ordinaire) : celui dont la valeur ouvre l'intitulé de l'élément ouvert de la
         // liste, ses dimensions à sa suite
@@ -2071,7 +2100,7 @@ const principal = async () => {
         }
         if (phraseG) await g.evaluate(() => document.querySelector('#donnees [data-telecharger="refuse"]').click()); else await g.click('#donnees [data-telecharger="refuse"]');
         await g.waitForTimeout(400);
-        const tst = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+        const tst = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
         await verifProxy(g, 'télécharger : un refus du moteur s\'affiche en message', tst.vu && tst.erreur && /refusé.*pas de fichier pour cette note/.test(tst.texte), JSON.stringify(tst));
         // un module qui ne rend aucune vue : un texte neutre (ni « impossible », ni erreur)
         await g.evaluate(() => {
@@ -2091,7 +2120,7 @@ const principal = async () => {
         await g.evaluate(() => { window.__retoucher = (json) => { window.__retoucher = null; return json.replace(/"ok": true/, '"ok": true, "x": Infinity'); }; });
         await ajouterElement(g);
         const libre = await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 10000 }).then(() => true, () => false);
-        const ill = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+        const ill = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
         await ajouterElement(g);
         const repart = await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 30000 }).then(() => true, () => false);
         const nApres = await nElements(g);
@@ -2257,7 +2286,7 @@ const principal = async () => {
     };
     const visible = (pg, s) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
       && e.getBoundingClientRect().width > 20 && e.getBoundingClientRect().height > 20), s);
-    const message = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+    const message = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
     const etatNote = (pg) => pg.evaluate(() => {
       const id = new URLSearchParams(location.search).get('note');
       return { id, etat: JSON.parse(localStorage.getItem('stab.notes.v1'))[id].etat };
@@ -2313,7 +2342,7 @@ const principal = async () => {
     // désormais sa note PDF, et le taux d'armature son bordereau CSV — Lot Q, 10/11/2026 —, ils ont un « telecharger »)
     await ouvrir(g, 'flambement');
     await g.evaluate(() => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="json">JSON</button>'));
-    await refuse(g, '#donnees [data-telecharger="json"]', /^Téléchargement refusé : Ce module ne propose aucun fichier à télécharger\.$/, 'un module sans fichier (flambement)');
+    await refuse(g, '#donnees [data-telecharger="json"]', /^Téléchargement refusé : Aucun fichier à télécharger ici\.$/, 'un module sans fichier (flambement)');   // (27/12/2026 — le harnais SUIT : le refus dans l'écriture du site, E3)
     await g.context().close();
 
     // ------------------------------------------------ au téléphone (le même bouton, dans l'onglet Données)
@@ -2420,7 +2449,7 @@ const principal = async () => {
         const ms = Date.now() - t0;
         const o = fs.readFileSync(await d.path());
         await g.waitForTimeout(200);
-        const toast = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+        const toast = await g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
         // (l'attente proprement dite : les relevés d'avant la dernière demi-seconde, où le message final peut déjà s'écrire)
         const pendant = vus.filter((v) => v.ms < ms - 500);
         const ATTENTE = /^Plans en cours — (écriture du fichier de l'ouvrage|chargement du moteur de RBAR( \(\d+(,\d)? Mo reçus\))?|dessin des feuilles par RBAR)…$/;
@@ -2465,7 +2494,7 @@ const principal = async () => {
       await g.waitForTimeout(200);
       await toucher('#resultat .et-exp-l [data-calcul="export"]');
       await g.waitForTimeout(400);
-      const fen = await g.evaluate(() => { const f = document.querySelector('.flyout.on.calcul'); return f ? { vu: f.checkVisibility(), texte: f.textContent.replace(/\s+/g, ' ') } : null; });
+      const fen = await g.evaluate(() => { const f = document.querySelector('.flyout.on.calcul'); return f ? { vu: f.checkVisibility(), texte: f.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') } : null; });
       verif(`exporter · ${fmt} : « Contrôle avant export » ouvre sa fenêtre — ce qui part et d'où (les cellules du classeur), prêt à partir`,
         !!fen && fen.vu && /G129:G132/.test(fen.texte) && /prêt à partir/.test(fen.texte), fen && fen.texte.slice(0, 200));
       await g.screenshot({ path: path.join(OUT, `site_exporter_controle_${nom}.png`) });
@@ -2584,11 +2613,11 @@ const principal = async () => {
         const l = document.querySelector(s_), m = l && l.querySelector('.fg-mot'), v = document.querySelector('#resultat .verdict');
         const r = l && l.getBoundingClientRect();
         return { ligne: !!l && l.checkVisibility(VIS), mot: m ? m.textContent.trim() : null, motVu: !!m && m.checkVisibility(VIS),
-          dedans: !!r && r.left >= -0.5 && r.right <= innerWidth + 0.5, cmp: l ? l.querySelector('.cmp').textContent.replace(/\s+/g, ' ').trim() : null,
-          verdict: v ? v.textContent.replace(/\s+/g, ' ').trim() : null,
+          dedans: !!r && r.left >= -0.5 && r.right <= innerWidth + 0.5, cmp: l ? l.querySelector('.cmp').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null,
+          verdict: v ? v.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null,
           // (25/12/2026 — le harnais SUIT l'écran refait) ce qui reste à regarder : UNE ligne par point, sous le verdict (.et-avis) —
           // son texte, VU, sa hauteur (une cible de doigt : elle ouvre le calcul de la vérification), la fenêtre qu'elle ouvre
-          avis: [...document.querySelectorAll('#resultat .et-avis')].filter((a) => a.checkVisibility(VIS)).map((a) => ({ texte: a.textContent.replace(/\s+/g, ' ').trim(),
+          avis: [...document.querySelectorAll('#resultat .et-avis')].filter((a) => a.checkVisibility(VIS)).map((a) => ({ texte: a.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
             h: Math.round(a.getBoundingClientRect().height), ouvre: a.dataset.calcul || '', grave: a.classList.contains('grave') })),
           champs: ['dist_a', 'support/h', 'support/inf/0/n'].map((k) => (document.querySelector(`#donnees input[data-chemin="${k}"]`) || {}).value),
           // (17/12/2026) la JAUGE de la ligne LIMITE comme l'œil la voit : sa largeur rendue et sa couleur calculée, contre la piste
@@ -2614,7 +2643,7 @@ const principal = async () => {
       await g.click(L);
       await g.waitForTimeout(400);
       const fen = await g.evaluate((VIS_) => { const f = document.querySelector('.flyout.on.calcul');
-        return f ? { vu: f.checkVisibility(VIS_), texte: f.textContent.replace(/\s+/g, ' ') } : null; }, VIS);
+        return f ? { vu: f.checkVisibility(VIS_), texte: f.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') } : null; }, VIS);
       await g.screenshot({ path: path.join(OUT, `site_fge05_fenetre_${nom}.png`) });
       await g.click('.flyout.on [data-fermer]');
       await g.waitForTimeout(250);
@@ -2633,7 +2662,7 @@ const principal = async () => {
       if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(250); }
       await g.locator('#resultat .verdict').scrollIntoViewIfNeeded();
       const v6 = await g.evaluate((VIS_) => { const v = document.querySelector('#resultat .verdict');
-        return v ? { vu: v.checkVisibility(VIS_), texte: v.textContent.replace(/\s+/g, ' ').trim() } : null; }, VIS);
+        return v ? { vu: v.checkVisibility(VIS_), texte: v.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() } : null; }, VIS);
       verif(`fondations de grues · ${fmt} : FGE-05 — la fenêtre des armatures inférieures dit « classeur : OK (G165) » et, à son pied, que le moment `
         + 'maximal, publié exact, et ce qui en découle ne portent pas de cellule ; 6Ø16 en haut, le verdict nomme ces armatures et dit « état : '
         + 'LIMITE (le classeur dirait OK) », VU ; aucune erreur JavaScript',
@@ -2738,10 +2767,10 @@ const principal = async () => {
       const rb = b ? b.getBoundingClientRect() : null;
       const t = document.getElementById('toast');
       const ta = document.querySelector('#donnees textarea[data-chemin="temperature/releve"]');
-      const hints = [...document.querySelectorAll('#donnees .hint, #donnees .msg')].filter(vis).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
+      const hints = [...document.querySelectorAll('#donnees .hint, #donnees .msg')].filter(vis).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
       return { plan: b ? JSON.parse(b.dataset.meteo) : null, bouton: b ? { vu: vis(b), l: Math.round(rb.width), h: Math.round(rb.height), grise: b.disabled, texte: b.textContent.trim() } : null,
-        toast: { vu: vis(t), texte: t.textContent, erreur: t.classList.contains('erreur') }, releve: ta ? ta.value : null, releveVu: vis(ta), hints,
-        verdict: document.querySelector('#resultat .verdict')?.textContent.replace(/\s+/g, ' ').trim() || '',
+        toast: { vu: vis(t), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }, releve: ta ? ta.value : null, releveVu: vis(ta), hints,
+        verdict: document.querySelector('#resultat .verdict')?.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() || '',
         vues: [...document.querySelectorAll('#vues [data-vue]')].map((x) => x.dataset.vue) };
     });
     // ce que l'œil voit : rien ne déborde, aucun libellé coupé (segments de la cure, bouton, badge)
@@ -3124,7 +3153,7 @@ const principal = async () => {
       });
       if (!sel) return false;
       const champ = `#donnees input[data-chemin="${sel}"]`;
-      const v = Number(String(await pg.inputValue(champ)).replace(/\s/g, '').replace(',', '.')) || 10;
+      const v = Number(String(await pg.inputValue(champ)).replace(/[\s\u2060\u200b]/g, '').replace(',', '.')) || 10;
       await pg.fill(champ, String(Math.round(v * (1.01 + 0.01 * (++saisies % 5)) * 100) / 100).replace('.', ','));
       await pg.press(champ, 'Enter');
       await calmePg(pg);
@@ -3185,10 +3214,11 @@ const principal = async () => {
       const porteurs = (x) => [x, ...x.querySelectorAll('*')].filter((y) => vu(y) && [...y.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
       const couleurs = (x) => (x ? porteurs(x).map((y) => getComputedStyle(y).color) : []);
       const enRouge = (x) => { const c = couleurs(x); return c.length > 0 && c.every((y) => y === rouge); };
-      return { visibles: vis.length, etat: e ? e.dataset.enr : null, texte: t ? t.innerText : null, titre: e ? e.title : '', entier, couvert, colonne, boite,
+      // (27/12/2026 — le harnais SUIT : l'échec s'écrit en deux moitiés insécables, js/etabli.js ; il se lit comme l'œil, l'espace insécable en espace)
+      return { visibles: vis.length, etat: e ? e.dataset.enr : null, texte: t ? t.innerText.replace(/\u00a0/g, ' ') : null, titre: e ? e.title : '', entier, couvert, colonne, boite,
         rouge: enRouge(t), couleur: [...new Set(couleurs(t))].join(' / '),
         pastille: chip && vu(chip) ? `${chip.textContent} · ${Math.round(chip.getBoundingClientRect().width)} px` : '',
-        menu: { cache: !mi || mi.hidden, vu: !!rmi, texte: mi ? mi.innerText : null, h: rmi ? Math.round(rmi.height) : 0,
+        menu: { cache: !mi || mi.hidden, vu: !!rmi, texte: mi ? mi.innerText.replace(/\u00a0/g, ' ') : null, h: rmi ? Math.round(rmi.height) : 0,
           rouge: enRouge(mi) },
         alerte: ra ? { texte: al.querySelector('.et-alerte-txt').textContent, info: al.classList.contains('et-info'),
           dedans: ra.left >= -0.5 && ra.right <= innerWidth + 0.5 && ra.top >= -0.5 && ra.bottom <= innerHeight + 0.5,
@@ -3258,7 +3288,7 @@ const principal = async () => {
         try { stab = JSON.parse(f.texte); } catch (x) { /* dit plus bas */ }
         verif(`${nom} : « Exporter .stab » du message exporte la note (son état de calcul compris)`,
           /\.stab$/.test(f.nom) && stab && stab.format === 'stab' && stab.note && stab.note.module === mod && stab.note.etat && typeof stab.note.etat === 'object',
-          `${f.nom} · ${f.texte.replace(/\s+/g, ' ').slice(0, 80)}`);
+          `${f.nom} · ${f.texte.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').slice(0, 80)}`);
         // fermé, le message ne revient pas à la saisie suivante ; l'indicateur, lui, reste rouge
         await pg.click('#et-alerte [data-fermer-alerte]');
         await saisir(pg);
@@ -3405,7 +3435,7 @@ const principal = async () => {
           const a = await g.evaluate(() => {
             const z = document.getElementById('et-memoire'), bt = z.querySelector('[data-copie]');
             const r = z.getBoundingClientRect(), rb = bt ? bt.getBoundingClientRect() : null;
-            return { vu: z.checkVisibility({ visibilityProperty: true, opacityProperty: true }), texte: z.textContent.replace(/\s+/g, ' ').slice(0, 160),
+            return { vu: z.checkVisibility({ visibilityProperty: true, opacityProperty: true }), texte: z.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').slice(0, 160),
               haut: Math.round(r.top), dedans: r.left >= 0 && r.right <= innerWidth, bouton: rb ? Math.round(rb.height) : 0, notes: document.querySelectorAll('#recentes .rcard').length,
               deborde: document.documentElement.scrollWidth > innerWidth };
           });
@@ -3627,7 +3657,7 @@ const principal = async () => {
         await pg.waitForTimeout(1500);
         n = await notesO(pg); e = await enteteO(pg);
         verif(`${nom} : ROUVRIR la note sans la modifier ne change pas sa date (il y a trois jours) ; la même note, la même hauteur ; l'en-tête dit son indice réel « Indice C »`,
-          Object.keys(n).length === 1 && n[id].modifie === t0 && (await pg.inputValue('input[data-chemin="geometrie/H"]')).replace(/\s/g, '') === '1300'
+          Object.keys(n).length === 1 && n[id].modifie === t0 && (await pg.inputValue('input[data-chemin="geometrie/H"]')).replace(/[\s\u2060\u200b]/g, '') === '1300'
           && (tel ? e.filM && e.filM.startsWith('Indice C · ') : e.etiquette === 'Indice C'), JSON.stringify({ modifie: n[id].modifie, t0, ...e }));
         // ouvrir un autre élément n'est pas une modification ; une saisie, si
         await pg.fill('input[data-chemin="geometrie/H"]', '1250');
@@ -3749,7 +3779,7 @@ const principal = async () => {
         const on = l && l.querySelector('.et-elt-liste .et-mn-l .et-elt-i.on');
         return { ordre: [...ph.children].map((x) => (x.classList.contains('et-elt') ? 'elt' : x.dataset.historique || (x.dataset.coll ? 'replier' : x.id || x.className))).join(),
           nom: n ? n.value : null, champ: !!n && n.dataset.chemin === 'nom' && n.dataset.sorte === 'texte', nomsPage: document.querySelectorAll('[data-chemin="nom"]').length,
-          liste: on ? `${on.querySelector('.nom').textContent} ${on.querySelector('.dim').textContent}`.replace(/\s+/g, ' ').trim() : null, coche: !!on && on.getAttribute('aria-checked') === 'true',
+          liste: on ? `${on.querySelector('.nom').textContent} ${on.querySelector('.dim').textContent}`.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null, coche: !!on && on.getAttribute('aria-checked') === 'true',
           ajouter: ((l && l.querySelector('.et-elt-liste .et-mn-l [data-ajouter]')) || {}).textContent?.trim(), compte: !!l && !!l.querySelector('.et-elt-liste .et-mn-b .n'),
           copier: !!l && !!l.querySelector('button.et-elt-b[data-dupliquer-index="0"]'),
           supprimerEteint: !!l && !!l.querySelector('button.et-elt-b.danger[data-supprimer="0"][data-confirmer]:disabled'),
@@ -3912,7 +3942,7 @@ const principal = async () => {
       await g.screenshot({ path: path.join(OUT, 'site_pilote_detail.png') });
       await g.keyboard.press('Escape');
       // ---- (deuxième passe) l'en-tête technique du dessin ; le zoom discret
-      const ent = await g.evaluate(() => { const x = document.querySelector('#stage .view.on .et-ent'); return x ? { t: x.textContent.replace(/\s+/g, ' ').trim(), eff: x.querySelectorAll('.et-eff > span').length } : null; });
+      const ent = await g.evaluate(() => { const x = document.querySelector('#stage .view.on .et-ent'); return x ? { t: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), eff: x.querySelectorAll('.et-eff > span').length } : null; });
       // (lot 4, E15 — comme les dalles, DAL5a : la ligne des lits « Inf. 2Ø16 · Sup. 2Ø16 » répétait ce que le dessin nomme,
       //  « L1 : 2Ø16 » ; elle est retirée, celle des étriers reste — le dessin ne dit ni leur Ø ni leur pas ; le harnais suit)
       verif('pilote : l\'en-tête du dessin nomme la section, ses matériaux et ses étriers, et la bande des trois efforts — plus les lits, que le dessin nomme',
@@ -3992,7 +4022,7 @@ const principal = async () => {
       await g.waitForTimeout(200);
       const apresJ = await g.evaluate(() => { const id = new URLSearchParams(location.search).get('note');
         return { justifs: JSON.parse(localStorage.getItem('stab.notes.v1'))[id].etat.poutres[0].sections[0].justifs,
-          j: [...document.querySelectorAll('#resultat .et-bloc:not([hidden]) .et-obs.j')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }; });
+          j: [...document.querySelectorAll('#resultat .et-bloc:not([hidden]) .et-obs.j')].map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) }; });
       verif('pilote : une observation « à examiner » se marque examinée, sa justification gardée dans la note ; une non-conformité n\'a pas ce bouton',
         avantJ.warn >= 1 && avantJ.nok >= 1 && avantJ.nokBouton === 0 && apresJ.justifs && Object.values(apresJ.justifs)[0].texte === 'Barres de montage Ø8 prévues au plan.'
         && apresJ.j.length === 1 && apresJ.j[0].includes('Examinée — justifiée'), JSON.stringify({ avantJ, apresJ }));
@@ -4003,10 +4033,10 @@ const principal = async () => {
       const nomNote = () => g.evaluate((s) => { const id = new URLSearchParams(location.search).get('note');
         const l = document.querySelector(s), on = l.querySelector('.et-elt-liste .et-mn-l .et-elt-i.on');
         return { note: JSON.parse(localStorage.getItem('stab.notes.v1'))[id].etat.poutres[0].nom, champ: l.querySelector('input.et-elt-nom').value,
-          liste: `${on.querySelector('.nom').textContent} ${on.querySelector('.dim').textContent}`.replace(/\s+/g, ' ').trim(),
+          liste: `${on.querySelector('.nom').textContent} ${on.querySelector('.dim').textContent}`.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
           rp: document.querySelector('#resultat .et-rp b').textContent }; }, LIGNE);
       const aFocus = () => g.evaluate((s) => !!document.activeElement && document.activeElement.matches(s), NOM);
-      const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+      const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
       await g.click(NOM);
       const rn0 = { focus: await aFocus() };
       await g.keyboard.press('Control+a');
@@ -4257,7 +4287,7 @@ const principal = async () => {
         localStorage.setItem(k, JSON.stringify(ns)); }, [id, poutre]);
       const bouton = () => g.evaluate(() => { const x = document.querySelector('#resultat [data-transmettre]');
         return x ? { vers: x.dataset.transmettre, eteint: x.disabled, vu: x.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
-          h: Math.round(x.getBoundingClientRect().height), texte: x.textContent.replace(/\s+/g, ' ').trim() } : null; });
+          h: Math.round(x.getBoundingClientRect().height), texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() } : null; });
       const versResultat = async () => { if (tel) { await g.click('.mtabs [data-onglet="resultat"]'); await g.waitForTimeout(200); } };
       try {
         await ouvrir(g, `${BASE}/index.html`);
@@ -4301,7 +4331,7 @@ const principal = async () => {
           !!apres['envoi-avec'] && JSON.stringify(apres['envoi-avec'].etat) === JSON.stringify(avant['envoi-avec'].etat) && apres['envoi-avec'].modifie === avant['envoi-avec'].modifie);
         await versResultat();
         const recu = await g.evaluate(() => ({ jour: new Date().toLocaleDateString('fr-BE'),
-          res: document.querySelector('#resultat').textContent.replace(/\s+/g, ' '),
+          res: document.querySelector('#resultat').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '),
           vu: document.querySelector('#resultat').checkVisibility({ visibilityProperty: true, opacityProperty: true }) }));
         verif(`envoi · ${format} : le module détaillé dit d'où vient la poutre et quand (« reçue de la poutre V1, le ${recu.jour} »)`,
           recu.vu && recu.res.includes(`reçue de la poutre V1, le ${recu.jour}`), recu.res.slice(0, 220));
@@ -4429,7 +4459,7 @@ const principal = async () => {
       await g.waitForTimeout(80);
     };
     const saisir = async (s, v) => { await g.fill(s, v); await g.press(s, 'Enter'); await tranquille(); await g.waitForTimeout(150); };
-    const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent : '', erreur: !!t && t.classList.contains('erreur') }; });
+    const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ') : '', erreur: !!t && t.classList.contains('erreur') }; });
     // (25/12/2026 — le harnais SUIT le verdict en un MOT) le taux de tête se lit au SURVOL du mot (son title : « 84 % »)
     // (… et le mot est dans la TÊTE des résultats, à droite du nom : .et-rp.mot .vd)
     const taux = () => g.evaluate(() => { const x = document.querySelector('#resultat .et-rp.mot .vd'); return x && x.title ? parseFloat(x.title.replace(/[^\d,]/g, '').replace(',', '.')) : null; });
@@ -4465,7 +4495,7 @@ const principal = async () => {
       verif('cornière : chaque vérification du bloc Sections dit la combinaison de jeux qui la gouverne (« charge à X + 10, ancrage à Y + 5 »)', combs >= 6, `${combs} ligne(s)`);
       // la limite affichée sur la ligne « Cornière » du bloc Sections (ELS : σ_adm = 236,7 N/mm²) ; relue après la bascule ELU
       const limite = () => g.$eval('#resultat .et-bloc[data-theme="0"] .el .cmp', (x) => x.textContent);
-      verif('cornière ELS : la ligne Cornière dit σadm = 236,7 et τadm = 136,6 N/mm² (f_y/1,5 et σadm/√3)', /σadm = 236,7/.test(await limite()) && /τadm = 136,6/.test(await limite()), await limite());
+      verif('cornière ELS : la ligne Cornière dit σadm = 236,7 et τadm = 136,6 N/mm² (f_y/1,5 et σadm/√3)', /σadm = 236,7/.test(lu(await limite())) && /τadm = 136,6/.test(lu(await limite())), await limite());   // (27/12/2026 — le harnais SUIT : lu comme l'œil, ``lu``)
       const horsVerdict = await g.$$eval('#resultat .et-bloc[data-theme="0"] .et-mot', (e) => e.map((x) => x.textContent).filter((t) => t === 'hors verdict').length);
       verif('cornière A historique : les deux maxima du congé sont en information, « hors verdict » (le classeur ne les a pas)', horsVerdict === 2, `${horsVerdict}`);
       await g.screenshot({ path: path.join(OUT, 'site_corniere_A_pc.png') });
@@ -4560,7 +4590,7 @@ const principal = async () => {
       const poutre = await g.evaluate(() => {
         const vis = (e) => e && e.checkVisibility();
         const h = document.querySelector('#donnees input[data-chemin="support_haut"]'), b = document.querySelector('#donnees input[data-chemin="support_bas"]');
-        const bords = [...document.querySelectorAll('#resultat .et-bloc[data-theme="1"] .el')].filter((x) => /Poutre · bord/.test(x.textContent)).map((x) => x.textContent.replace(/\s+/g, ' ').trim().slice(0, 90));
+        const bords = [...document.querySelectorAll('#resultat .et-bloc[data-theme="1"] .el')].filter((x) => /Poutre · bord/.test(x.textContent)).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90));
         const d = [...document.querySelectorAll('.view.on .draw')].find(vis); const svg = d && d.querySelector(':scope > svg'); const r = svg && svg.getBoundingClientRect();
         return { haut: vis(h) ? h.value : null, bas: vis(b) ? b.value : null, bords, svg: r ? [Math.round(r.width), Math.round(r.height), svg.querySelectorAll('text').length] : null };
       });
@@ -4580,9 +4610,9 @@ const principal = async () => {
       // ---- § 9.2 : un entraxe saisi se lit dans les positions (e₁ · s · z) ; vidé, il redevient L/n
       const positions = () => g.$$eval('#resultat .et-bloc[data-theme="1"] .el', (e) => (e.find((x) => /^Positions/.test(x.textContent.trim())) || {}).textContent || '');
       await saisir('input[data-chemin="entraxe"]', '80');
-      const posS = await positions();
+      const posS = lu(await positions());                         // (27/12/2026 — le harnais SUIT : lu comme l'œil, ``lu``)
       await saisir('input[data-chemin="entraxe"]', '');
-      const posA = await positions();
+      const posA = lu(await positions());
       verif('cornière : l\'entraxe saisi (80) se lit dans les positions — e₁ = 70 · s = 80 (saisi) · z = 70 · 150 · 230 — et l\'état « entraxe 80 » ; vidé, « s = 100 (L/n) », z = 50 · 150 · 250',
         /e₁ = 70 · s = 80 \(saisi\) · z = 70 · 150 · 230/.test(posS) && /entraxe 80/.test(posS) && /s = 100 \(L\/n\) · z = 50 · 150 · 250/.test(posA), JSON.stringify({ posS: posS.slice(0, 120), posA: posA.slice(0, 120) }));
       // ---- § 9.7 : la saisie libre montre A, B, t, r directement (rien ne les cache, pas de volet)
@@ -4998,7 +5028,7 @@ const principal = async () => {
     // ce que la page montre, comme le témoin le dit : le texte des résultats, les textes du dessin de la barre, les vues
     // (la marque « Module à vérifier », au pied des résultats, est posée par la page — js/marques.js — et non par le moteur)
     const lireB = (pg) => pg.evaluate(() => {
-      const nu = (t) => String(t || '').replace(/[\s\u200b]+/g, '');
+      const nu = (t) => String(t || '').replace(/[\s\u2060\u200b]+/g, '');
       const sansMarque = (r) => { if (!r) return ''; const c = r.cloneNode(true); c.querySelectorAll('.et-verif').forEach((x) => x.remove()); return c.textContent; };
       return { resultat: nu(sansMarque(document.querySelector('#resultat'))),
         dessin: nu([...document.querySelectorAll('#stage .view[data-vue="barre"] .draw svg text')].map((t) => t.textContent).join('|')),
@@ -5019,7 +5049,7 @@ const principal = async () => {
       return { methode: t ? `${NOMS[n]} · ${t[0].toLowerCase()}${t.slice(1)}` : NOMS[n], taux: c ? parseFloat(c.textContent.replace(/[^\d,]/g, '').replace(',', '.')) : null,
         // la couleur de la MÉTHODE : celle de sa carte (une méthode « à vérifier » dont la ligne qui gouverne est verte n'est pas verte)
         niveau: ({ ok: 'p', warn: 'f', nok: 'r', inc: 'c' })[[...b.classList].find((k) => k !== 'et-bloc')] || lettres(c) || lettres(mot) || '',
-        calcul: gv ? gv.dataset.calcul || null : null, gouv: gv ? gv.textContent.replace(/\s+/g, ' ').trim() : '', texte: b.textContent.replace(/\s+/g, ' ').trim() };
+        calcul: gv ? gv.dataset.calcul || null : null, gouv: gv ? gv.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '', texte: b.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() };
     }).filter(Boolean), [VIS, NOMS_CARTES_B]);
     // (mise à jour 1) la ligne « Âme » sous les verdicts est partie avec eux : ce que l'âme demande se lit dans SA carte
     const ligneAmeB = (pg) => pg.evaluate((VIS) => { const x = document.querySelector('#resultat .pf-vame'); return !!x && x.checkVisibility(VIS); }, VIS);
@@ -5036,7 +5066,11 @@ const principal = async () => {
       const hs = textes.map((x) => x.r.height).filter((h) => h > 0).sort((a, b) => a - b);
       const dessus = [];
       textes.forEach((a, i) => textes.slice(i + 1).forEach((z) => {
-        if (Math.min(a.r.right, z.r.right) - Math.max(a.r.left, z.r.left) > 1 && Math.min(a.r.bottom, z.r.bottom) - Math.max(a.r.top, z.r.top) > 1) dessus.push(`${a.t.slice(0, 24)} / ${z.t.slice(0, 24)}`);
+        // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : une légende se replie en LIGNES, à l'interligne 1,15 ; la boîte d'une
+        //  ligne (1,2 fois sa police) mord de 1 à 2 px sur la suivante sans que leur encre se touche. Un recouvrement en est un au-delà de
+        //  15 % de la hauteur du plus petit des deux textes — l'encre, elle, est jugée au pixel par le morceau « dessins »)
+        const mord = Math.min(a.r.bottom, z.r.bottom) - Math.max(a.r.top, z.r.top);
+        if (Math.min(a.r.right, z.r.right) - Math.max(a.r.left, z.r.left) > 1 && mord > Math.max(1, 0.15 * Math.min(a.r.height, z.r.height))) dessus.push(`${a.t.slice(0, 24)} / ${z.t.slice(0, 24)}`);
       }));
       return { l: Math.round(r.width), h: Math.round(r.height), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5, textes: textes.map((x) => x.t), hors, dessus,
         texte: hs.length ? Math.round(hs[Math.floor(hs.length / 2)] * 10) / 10 : null };
@@ -5059,7 +5093,7 @@ const principal = async () => {
       await pg.waitForTimeout(120);
       await calmeB(pg);
     };
-    const toastB = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: !!t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent : '', erreur: !!t && t.classList.contains('erreur') }; });
+    const toastB = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: !!t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ') : '', erreur: !!t && t.classList.contains('erreur') }; });
     {
       const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
       const g = await c.newPage();
@@ -5071,7 +5105,7 @@ const principal = async () => {
         const att = tem && tem[i];
         if (!att) return { ok: false, detail: 'pas de témoin' };
         await g.waitForFunction((res) => { const r = document.querySelector('#resultat'); if (!r) return false; const c = r.cloneNode(true); c.querySelectorAll('.et-verif').forEach((x) => x.remove());
-          return String(c.textContent || '').replace(/[\s\u200b]+/g, '') === res; }, att.resultat, { timeout: 20000 }).catch(() => {});
+          return String(c.textContent || '').replace(/[\s\u2060\u200b]+/g, '') === res; }, att.resultat, { timeout: 20000 }).catch(() => {});
         const lu = await lireB(g);
         const ecarts = ['resultat', 'dessin'].filter((k) => lu[k] !== att[k]).concat(JSON.stringify(lu.vues) === JSON.stringify(att.vues) ? [] : ['vues']);
         const premier = (a, z) => { let k = 0; while (k < a.length && a[k] === z[k]) k += 1; return `à ${k} : page « ${a.slice(Math.max(0, k - 30), k + 50)} » · témoin « ${z.slice(Math.max(0, k - 30), k + 50)} »`; };
@@ -5099,7 +5133,7 @@ const principal = async () => {
           await g.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
           await g.waitForTimeout(200);
           const f = await g.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-            return { texte: x.textContent.replace(/[\s]+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
+            return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
           const nombres = (v0[i].gouv.match(/\d+,\d+/g) || []).slice(0, 2);
           fenetres.push({ methode: v0[i].methode, vue: !!f, dedans: !!f && f.dedans, nombres, absents: f ? nombres.filter((n) => !f.texte.includes(n)) : nombres, egal: f ? f.egal : 0 });
           if (i === 0) await g.screenshot({ path: path.join(OUT, 'site_barres_calcul_pc.png') });
@@ -5111,7 +5145,7 @@ const principal = async () => {
         await g.click('#resultat .et-tout[data-calcul]');
         await g.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
         await g.waitForTimeout(200);
-        const tout = await g.evaluate(() => { const x = document.querySelector('.flyout.on.calcul'); return x ? x.textContent.replace(/[\s]+/g, ' ') : ''; });
+        const tout = await g.evaluate(() => { const x = document.querySelector('.flyout.on.calcul'); return x ? x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') : ''; });
         // (lot B, B1 : la méthode ELS n'a plus de ligne « Flexion » — le déversement des classeurs la couvre, σ_adm,d ≤ σ_adm)
         // (lot C, C2 — le harnais suit : les cas permanents au même γ s'écrivent « G », la combinaison de service « G + Q » ;
         // intégration de la vague 1 : le texte de la fenêtre colle ses cellules — « DéversementG + Q · x », « G + Qdéversement » —,
@@ -5125,13 +5159,13 @@ const principal = async () => {
         // classeur, dite (brief v12 § 6.7 : « signale chacune dans la note »)
         const els0 = await g.evaluate((VIS) => { const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => ((x.querySelector('.et-bloc-t .n') || {}).textContent || '').trim() === 'ELS');
           if (!bl || !bl.checkVisibility(VIS)) return null;
-          return { etat: bl.querySelector('.et-bloc-t .e').textContent.replace(/\s+/g, ' ').trim(),
-            lignes: [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => ({ id: x.dataset.calcul, gov: x.classList.contains('gov'), t: x.textContent.replace(/\s+/g, ' ').trim() })) }; }, VIS);
+          return { etat: bl.querySelector('.et-bloc-t .e').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
+            lignes: [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => ({ id: x.dataset.calcul, gov: x.classList.contains('gov'), t: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() })) }; }, VIS);
         await g.click('#resultat .et-bloc .el.vc[data-calcul="h-H-DEV"]');
         await g.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
         await g.waitForTimeout(200);
         const dev0 = await g.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-          return { texte: x.textContent.replace(/[\s]+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
+          return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
         // (lot C, C4 — le harnais suit : l'en-tête du bloc ne redit plus le taux — le verdict le dit, une fois ; une 3e ligne,
         // « 1 correction des classeurs », ouvre les écarts avec les classeurs du bureau, brief § 6.7)
         verif('barres : le bloc ELS de la barre neuve — « Conforme » (le taux au seul verdict), la ligne « Déversement » (88 %, celle qui gouverne : σ M 84,2 ≤ σ adm,d 95,3 N/mm²), puis « Contrainte équivalente », puis « 1 correction des classeurs » ; la ligne ouvre SON calcul, dans l\'écran — λ e,d, φ d, σ adm,d = 95,26 N/mm², η = 88,4 %, et la correction du classeur, dite',
@@ -5150,7 +5184,7 @@ const principal = async () => {
         await g.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
         await g.waitForTimeout(200);
         const ec0 = await g.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-          return { titre: (x.querySelector('.fl-h b') || {}).textContent || '', lignes: [...x.querySelectorAll('.vtab tbody td.nm')].filter((t) => t.checkVisibility(VIS)).map((t) => t.textContent.replace(/\s+/g, ' ').trim()),
+          return { titre: (x.querySelector('.fl-h b') || {}).textContent || '', lignes: [...x.querySelectorAll('.vtab tbody td.nm')].filter((t) => t.checkVisibility(VIS)).map((t) => t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()),
             dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }, VIS);
         // (lot C, C4 — reprise, le harnais suit : « où » est dit sous la correction, « Joue sur : déversement », plus dans la pastille)
         verif('barres : « 1 correction des classeurs » ouvre les écarts avec les classeurs du bureau, dans l\'écran — une ligne, la correction « axe faible », « Joue sur : déversement » dessous, aucun choix du bureau',
@@ -5166,7 +5200,7 @@ const principal = async () => {
         const ame0 = await g.evaluate((VIS) => { const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
           if (!bl || !bl.checkVisibility(VIS)) return null;
           const r = bl.getBoundingClientRect();
-          return { etat: bl.querySelector('.et-bloc-t .e').textContent.replace(/\s+/g, ' ').trim(), lignes: [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+          return { etat: bl.querySelector('.et-bloc-t .e').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), lignes: [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()),
             dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; }, VIS);
         // (mise à jour 1, § 1.4 — le harnais suit : la ligne « Âme » sous les verdicts est partie avec eux ; la carte de l'âme dit
         // chaque appui et ce qu'il demande)
@@ -5180,10 +5214,12 @@ const principal = async () => {
         await g.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
         await g.waitForTimeout(200);
         const lieu0 = await g.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-          return { texte: x.textContent.replace(/[\s]+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
-        verif('barres : la ligne d\'un appui ouvre la fenêtre de SON lieu, dans l\'écran — « appui A », la décision impossible (« s s à saisir »), la vérification faite à la borne (« s s = 0, c = 0 (borne prudente) ») : le critère 6.2.1(5) à 157 %, la résistance de l\'âme (F_cr = 485,6 kN, l_y, F_Rd = 58 kN)',
+          return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, egal: (x.textContent.match(/=/g) || []).length }; }, VIS);
+        verif('barres : la ligne d\'un appui ouvre la fenêtre de SON lieu, dans l\'écran — « appui A », la décision impossible (« s s à saisir »), la vérification faite à la borne (« s s = 0, c = 0 (borne prudente) ») : le critère 6.2.1(5) à 157 %, la résistance de l\'âme (F_cr = 485,6 kN, l_y, F_Rd = 58,0 kN)',
           !!lieu0 && lieu0.dedans && /appui A/.test(lieu0.texte) && new RegExp(`[Dd]écision impossible : ${AME_NEUVE_MANQUE}`).test(lieu0.texte) && /borne prudente/.test(lieu0.texte) && /157\s?%/.test(lieu0.texte)
-          && /485,6 kN/.test(lieu0.texte) && /58 kN/.test(lieu0.texte) && lieu0.egal >= 12,       // (lot C, C4 — le harnais suit : « non saisie », une hypothèse du bloc, est dans « Tout le calcul »)
+          // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : le résultat d'une ligne du détail s'écrit comme la case du tableau
+          //  qui le reprend, « F_Rd = 58,0 kN » — « 58 kN » avant)
+          && /485,6 kN/.test(lieu0.texte) && /= 58,0 kN/.test(lieu0.texte) && lieu0.egal >= 12,       // (lot C, C4 — le harnais suit : « non saisie », une hypothèse du bloc, est dans « Tout le calcul »)
           JSON.stringify(lieu0).slice(0, 400));
         await g.screenshot({ path: path.join(OUT, 'site_barres_ame_lieu_pc.png') });
         await g.keyboard.press('Escape');
@@ -5211,7 +5247,7 @@ const principal = async () => {
               const dt = Date.now() - t0;
               const sel = await g.evaluate(() => { const rows = [...document.querySelectorAll('.flyout.on.picker .pk-row')];
                 return { n: rows.length, cur: rows.filter((r) => r.classList.contains('cur')).map((r) => r.dataset.choix), opt: rows.filter((r) => r.classList.contains('opt')).map((r) => r.dataset.choix),
-                  pastilles: rows.filter((r) => r.querySelector('.chip')).length, masses: rows.map((r) => parseFloat(r.querySelector('.kg').textContent.replace(/\s/g, '').replace(',', '.'))) }; });
+                  pastilles: rows.filter((r) => r.querySelector('.chip')).length, masses: rows.map((r) => parseFloat(r.querySelector('.kg').textContent.replace(/[\s\u2060\u200b]/g, '').replace(',', '.'))) }; });
               const triees = sel.masses.every((m, k) => !k || m >= sel.masses[k - 1]);
               plus = sel.n >= 15 && sel.cur.join() === 'IPE 300' && sel.opt.length === 1 && sel.pastilles === sel.n && triees;
               detail = `${JSON.stringify({ ...sel, masses: `${sel.masses.length} masses, ${triees ? 'croissantes' : `dans le désordre : ${sel.masses.join(' ')}`}` })} · ouvert en ${dt} ms`;
@@ -5238,9 +5274,9 @@ const principal = async () => {
             // verdicts est partie avec eux — ``bande`` doit rester absente)
             const a = await g.evaluate((VIS) => { const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
               const bande = document.querySelector('#resultat .pf-vame');
-              return { etat: bl ? bl.querySelector('.et-bloc-t .e').textContent.replace(/\s+/g, ' ').trim() : null,
-                lignes: bl ? [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/\s+/g, ' ').trim()) : [],
-                bande: bande && bande.checkVisibility(VIS) ? { texte: bande.textContent.replace(/\s+/g, ' ').trim(), or: bande.classList.contains('warn'), inc: bande.classList.contains('inc') } : null,
+              return { etat: bl ? bl.querySelector('.et-bloc-t .e').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null,
+                lignes: bl ? [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) : [],
+                bande: bande && bande.checkVisibility(VIS) ? { texte: bande.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), or: bande.classList.contains('warn'), inc: bande.classList.contains('inc') } : null,
                 plats: [...document.querySelectorAll('#stage .view[data-vue="barre"] .draw svg rect[fill="#B45309"]')].filter((x) => x.checkVisibility(VIS)).map((x) => { const r = x.getBoundingClientRect(); return Math.round(r.width) + '×' + Math.round(r.height); }) }; }, VIS);
             // (lot B, B4) s_s et c non saisis, la charge plus faible : la vérification à la borne 0 PASSE — l'âme le dit
             if (quoi === 'borne') plus = /^Sans raidisseur · 83\s?%$/.test(a.etat || '') && a.lignes.length === 2 && /^Appui A/.test(a.lignes[0]) && /^Appui B/.test(a.lignes[1])
@@ -5289,7 +5325,7 @@ const principal = async () => {
             // (le témoin, lui, n'a PAS ouvert le sélecteur avant de choisir : la page, qui l'a ouvert — toute la famille vérifiée
             //  —, rend quand même ce qu'il rend. Le résultat d'une note ne dépend pas de ce qui a été ouvert avant.)
             const retenu = await g.$eval('#resultat .prof[data-pk="profil"] > span:not(.leger)', (x) => x.textContent.trim());
-            const ligne = await g.$eval('#resultat .pf-profil', (x) => x.textContent.replace(/\s+/g, ' ').trim());
+            const ligne = await g.$eval('#resultat .pf-profil', (x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
             plus = plus && retenu === 'IPE 330' && !/plus léger/.test(ligne) && v.length === 2 && v[0].taux < avant[0].taux;
             detail += ` · retenu ${retenu}, ligne « ${ligne} », taux ${avant.map((x) => x.taux)} → ${v.map((x) => x.taux)}`;
           } else if (quoi === 'refus') {
@@ -5303,7 +5339,9 @@ const principal = async () => {
             const rendu = await g.inputValue('#donnees input[data-chemin="cas/0/charges/0/b"]');
             await ouvrirRubB(g, 'ba');
             const portee = await g.$eval('#donnees input[data-chemin="travees/0"]', (e) => ({ v: e.value, rouge: e.closest('.field').classList.contains('erreur') }));
-            plus = dit.vu && dit.erreur && /Saisie refusée/.test(dit.texte) && /cas « G »/.test(dit.texte) && rendu === '6' && portee.v === '6' && !portee.rouge;
+            // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : le champ écrit la valeur rendue dans SON format, « 6,00 », E3)
+            const six = (t) => Number(String(t).replace(',', '.')) === 6;
+            plus = dit.vu && dit.erreur && /Saisie refusée/.test(dit.texte) && /cas « G »/.test(dit.texte) && six(rendu) && six(portee.v) && !portee.rouge;
             detail = JSON.stringify({ dit, rendu, portee });
           } else if (quoi === 'efforts') {
             const rubs = await g.$$eval('#donnees .sec[data-sec]', (e) => e.map((x) => x.dataset.sec));
@@ -5359,7 +5397,7 @@ const principal = async () => {
             // (PRS monosymétrique) ; le bouton du profilé : son nom et sa masse ρ·A
             await ouvrirRubB(g, 'ba');
             const r = await g.evaluate(() => ({ vals: ['b1', 't1', 'hw', 'tw', 'b2', 't2', 'a'].map((k) => (document.querySelector(`#donnees input[data-chemin="prs/${k}"]`) || {}).value),
-              aide: [...document.querySelectorAll('#donnees .sec[data-sec="ba"] .hint')].map((x) => x.textContent.replace(/\s+/g, ' ')).join(' '),
+              aide: [...document.querySelectorAll('#donnees .sec[data-sec="ba"] .hint')].map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ')).join(' '),
               case_: !!document.querySelector('#donnees [data-chemin="prs/soudee"]'), bouton: (document.querySelector('#donnees .pf-prof') || {}).textContent || '' }));
             plus = v.length === 2 && /^Méthode ELS/.test(v[0].methode) && /Bloqué/.test(v[0].texte) && !['p', 'f'].includes(v[0].niveau) && /Bords des semelles à saisir/.test(v[0].texte)
               && /^Eurocode 3/.test(v[1].methode) && v[1].taux > 0 && r.vals.join() === '300,30,540,15,200,30,6' && /h = t₁ \+ h_?w \+ t₂ = 600\s?mm/.test(r.aide) && /EN 10025-2/.test(r.aide)
@@ -5405,7 +5443,7 @@ const principal = async () => {
         await g.waitForSelector('.flyout.on.picker .pk-row', { timeout: 60000 }).catch(() => {});
         const selP = await g.evaluate(() => { const rows = [...document.querySelectorAll('.flyout.on.picker .pk-row')];
           return { noms: rows.map((r) => r.dataset.choix), cur: rows.filter((r) => r.classList.contains('cur')).map((r) => r.dataset.choix), opt: rows.filter((r) => r.classList.contains('opt')).length,
-            pastilles: rows.filter((r) => r.querySelector('.chip')).length, pied: ((document.querySelector('.flyout.on.picker .fl-foot') || {}).textContent || '').replace(/\s+/g, ' ') }; });
+            pastilles: rows.filter((r) => r.querySelector('.chip')).length, pied: ((document.querySelector('.flyout.on.picker .fl-foot') || {}).textContent || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') }; });
         verif('barres · PRS : la page RECHARGÉE rouvre le PRS ; son sélecteur est la BIBLIOTHÈQUE de ce navigateur — le PRS enregistré y est, retenu (✓), avec sa pastille, sans ★',
           nomP === PRS_ECRIT && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
         await g.screenshot({ path: path.join(OUT, 'site_barres_prs_bibliotheque_pc.png') });
@@ -5486,7 +5524,8 @@ const principal = async () => {
       '        r = req(action="modifier", etat=r["etat"], chemin=chemin.split("/"), valeur=valeur, carnet=r.get("carnet", []))',
       '        assert r.get("ok"), (cfg, chemin, r)',
       '    m = re.search(r\'<div class="pinfos pf-fleche">.*?<b>(.*?)</b>\', r["resultat"], re.S)',
-      '    out[cfg] = html.unescape(m.group(1)) if m else None',
+      // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : le moteur compose l'indice, « L = L<sub>2</sub> » ; le témoin est ce que l'œil LIT)
+      '    out[cfg] = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else None',
       'print(json.dumps(out))',
     ].join('\n');
     const ftF = cpB.spawnSync(PYB, ['-c', TEMOIN_F, racineB, JSON.stringify(CONFIGS_B)], { encoding: 'utf8', cwd: racineB, maxBuffer: 1 << 26 });
@@ -5570,7 +5609,7 @@ const principal = async () => {
             // (DH2, K7.1) l'en-tête du dessin, VU (checkVisibility ; au téléphone, l'onglet « dessin » est ouvert) : la bande des deux
             // efforts dit les extrêmes exacts, et le dessin les écrit — rouge sur l'ancien texte (« 22,7 » ; « 5,4 » à la ligne de V)
             const ent = await pg.evaluate((VIS) => [...document.querySelectorAll('#stage .view.on .et-eff > span')].filter((x) => x.checkVisibility(VIS))
-              .map((x) => x.textContent.replace(/\s+/g, '')), VIS);
+              .map((x) => x.textContent.replace(/[\s\u2060\u200b]+/g, '')), VIS);
             verif(`barres console_v · ${fmt} : l'en-tête du dessin porte les extrêmes EXACTS, vus — « M Ed 22,8 kN·m » (1,35 × 12 288/729, en x = 4/9 m) et « V Ed 9,6 kN » (le sommet de V, 1,35 × 64/9, en x = 20/9 m) ; le dessin écrit 22,8 et −9,6`,
               ent.join(' ') === 'MEd22,8kN·m VEd9,6kN' && !!dv && dv.textes.includes('22,8') && dv.textes.includes('−9,6') && !dv.textes.includes('22,7'),
               JSON.stringify({ ent, textes: dv ? dv.textes : null }).slice(0, 400));
@@ -5605,9 +5644,10 @@ const principal = async () => {
             // (lot C, C4) les niveaux mêlés se lisent au dessin : la légende en mots (semelle haute, centre, semelle basse) et le signe
             // de chaque niveau, des FORMES dessinées (▲ ▼ : des triangles de la couleur des charges) — taille lue
             const nv = await pg.evaluate((VIS) => { const d = [...document.querySelectorAll('.view.on .draw')].find((e) => e.checkVisibility(VIS)); const svg = d && d.querySelector(':scope > svg');
-              if (!svg) return null; const signes = [...svg.querySelectorAll('path[fill="#9C3341"]')].filter((x) => /l3\.6 -?6\.4h-7\.2z/.test(x.getAttribute('d') || ''))
+              // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : le dessin de l'écran porte trois compositions, UNE se voit ; on lit celle-là)
+              if (!svg) return null; const signes = [...svg.querySelectorAll('path[fill="#9C3341"]')].filter((x) => x.checkVisibility(VIS) && /l3\.6 -?6\.4h-7\.2z/.test(x.getAttribute('d') || ''))
                 .map((x) => { const r = x.getBoundingClientRect(); return Math.round(r.width * 10) / 10; });
-              return { mots: [...svg.querySelectorAll('text')].map((t) => t.textContent.trim()), signes }; }, VIS);
+              return { mots: [...svg.querySelectorAll('text')].filter((t) => t.checkVisibility(VIS)).map((t) => t.textContent.replace(/[\u2060\u200b]/g, '').trim()), signes }; }, VIS);
             verif(`barres niveaux · ${fmt} : la continue à charges de niveaux différents — la légende dit les trois niveaux en mots, le signe de chaque charge est une forme dessinée et vue (taille lue)`,
               !!nv && ['semelle haute', 'centre de cisaillement', 'semelle basse'].every((t) => nv.mots.includes(t)) && nv.signes.length >= 3 && nv.signes.every((w_) => w_ >= 3),
               JSON.stringify(nv).slice(0, 400));
@@ -5634,7 +5674,7 @@ const principal = async () => {
             // (DH2, K7.1) la ligne de l'effort tranchant de l'Eurocode 3, VUE (au téléphone, l'onglet « résultat » est ouvert) : elle lit
             // le sommet de V et dit où — rouge sur l'ancien texte (« V z,Ed 5,4 … x = 0,00 m »)
             const lv = await pg.evaluate((VIS) => [...document.querySelectorAll('#resultat .el.vc')].filter((x) => x.checkVisibility(VIS) && /^\s*Effort tranchant/.test(x.textContent))
-              .map((x) => x.textContent.replace(/\s+/g, ' ').trim()), VIS);
+              .map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()), VIS);
             verif(`barres console_v · ${fmt} : la ligne de l'effort tranchant lit le SOMMET de V, vue — « V z,Ed 9,6 ≤ V pl,z,Rd … kN · x = 2,22 m »`,
               lv.length === 1 && /V ?z,Ed ?9,6 ?≤ ?V ?pl,z,Rd ?[\d ,]+ ?kN · x = 2,22 m$/.test(lv[0]), JSON.stringify(lv));
           }
@@ -5644,12 +5684,12 @@ const principal = async () => {
             // « L d = 3,00 m » — le L_d de l'intervalle 0–3 m de la semelle haute, que le moteur nomme. Rouge sur l'ancien : 61 %,
             // x = 2,87 m, η = 61,3 %, 600 cm, « L d = 6,00 m »
             const SEL_DEV = '#resultat .et-bloc .el.vc[data-calcul="h-H-DEV"]';
-            const lDev = await pg.evaluate(([sel, VIS]) => { const x = document.querySelector(sel); return x && x.checkVisibility(VIS) ? x.textContent.replace(/\s+/g, ' ').trim() : null; }, [SEL_DEV, VIS]);
+            const lDev = await pg.evaluate(([sel, VIS]) => { const x = document.querySelector(sel); return x && x.checkVisibility(VIS) ? x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null; }, [SEL_DEV, VIS]);
             await pg.click(SEL_DEV);
             await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
             await pg.waitForTimeout(250);
             const fen = () => pg.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-              return { texte: x.textContent.replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; }, VIS);
+              return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 }; }, VIS);
             const fDev = await fen();
             await pg.screenshot({ path: path.join(OUT, `site_barres_saut_${fmt}_deversement.png`) });
             await pg.keyboard.press('Escape');
@@ -5701,7 +5741,7 @@ const principal = async () => {
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
             const lignes = bl ? [...bl.querySelectorAll('.el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => { const r = x.getBoundingClientRect();
-              return { texte: x.textContent.replace(/\s+/g, ' ').trim(), h: Math.round(r.height), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5,
+              return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), h: Math.round(r.height), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5,
                 coupe: [...x.querySelectorAll('.l1 b, .cmp')].some((e) => e.scrollWidth > e.clientWidth + 1) }; }) : [];
             return { bande: !!bande && bande.checkVisibility(VIS), lignes, plats: raid && raid.checkVisibility(VIS) ? raid.textContent.trim() : null }; }, VIS);
           if (cfg === 'raidisseur') {
@@ -5713,7 +5753,7 @@ const principal = async () => {
             const av = await pg.evaluate((VIS) => { const t = document.querySelector('.flyout.on.calcul .pf-avap'); if (!t || !t.checkVisibility(VIS)) return null; const r = t.getBoundingClientRect();
               const cases = [...t.children];
               return { l: Math.round(r.width), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5, coupees: cases.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent.trim().slice(0, 20)),
-                police: Math.min(...cases.map((c) => parseFloat(getComputedStyle(c).fontSize))), texte: t.textContent.replace(/\s+/g, ' '),
+                police: Math.min(...cases.map((c) => parseFloat(getComputedStyle(c).fontSize))), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' '),
                 rappel: ((document.querySelector('.flyout.on.calcul .pf-rappel') || {}).textContent || '').trim() }; }, VIS);
             verif(`barres raidisseur · ${fmt} : la fenêtre du lieu raidi s'ouvre sur le tableau avant/après — grandeur · sans raidisseur · 2 plats 70 × 8 mm, F_Rd, η₂, N_b,Rd, contact ; dans l'écran, aucune case coupée, police lue ≥ 10 px ; le rappel sur τ en une ligne`,
               !!av && av.dedans && !av.coupees.length && av.police >= 10 && /Sans raidisseur/i.test(av.texte) && /2 plats 70 × 8 mm/.test(av.texte) && /N\s?b,Rd/.test(av.texte)
@@ -5735,7 +5775,7 @@ const principal = async () => {
               return { dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5, cases: cases.length,
                 coupees: cases.filter((e) => { const b = e.getBoundingClientRect(); const t = lu(e); return e.scrollWidth > e.clientWidth + 1 || t.right > Math.min(b.right, innerWidth) + 0.5 || t.left < -0.5; })
                   .map((e) => e.textContent.trim().slice(0, 40)),
-                lignes: [...x.querySelectorAll('.vtab tbody td.nm')].filter((e) => e.checkVisibility(VIS)).map((e) => e.textContent.replace(/\s+/g, ' ').trim()) }; }, VIS);
+                lignes: [...x.querySelectorAll('.vtab tbody td.nm')].filter((e) => e.checkVisibility(VIS)).map((e) => e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) }; }, VIS);
             verif(`barres ponctuelle · ${fmt} : la fenêtre des écarts avec les classeurs — une ligne, la correction « axe faible », « Joue sur : déversement » dessous ; dans l'écran, aucune case coupée`,
               !!ec && ec.dedans && !ec.coupees.length && ec.lignes.length === 1 && /axe faible/.test(ec.lignes[0]) && /Joue sur : déversement$/.test(ec.lignes[0]), JSON.stringify(ec).slice(0, 400));
             await pg.screenshot({ path: path.join(OUT, `site_barres_ecarts_${fmt}.png`) });
@@ -5806,7 +5846,7 @@ const principal = async () => {
       const lireA = async () => {
         await onglet('resultat');
         const r = await pg.evaluate((VIS) => {
-          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+          const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
           const vu = (e) => !!e && e.checkVisibility(VIS);
           const sonde = (v) => { const e = document.createElement('i'); e.style.backgroundColor = `var(${v})`; document.body.append(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; };
           const niv = (e) => [...e.classList].filter((k) => k.length === 1).join('');
@@ -5893,7 +5933,7 @@ const principal = async () => {
           await pg.waitForSelector('.flyout.on.picker#pk-solution', { timeout: 120000 });
           await pg.waitForTimeout(350);
           return pg.evaluate((VIS) => {
-            const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+            const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
             const f = document.querySelector('.flyout.on.picker#pk-solution'), fr = f.getBoundingClientRect();
             const rows = [...f.querySelectorAll('.pk-row')].map((r) => {
               const q = r.getBoundingClientRect(), n = r.querySelector('.nm'), c = r.querySelector('.chip');
@@ -5916,7 +5956,7 @@ const principal = async () => {
         await menuA('#donnees select[data-chemin="type"]', 'doubles_cornieres');
         await champA('#donnees input[data-chemin="v/V_Ed"]', '200');
         const ec = await pg.evaluate(() => {
-          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim(), q = (x) => document.querySelector(x);
+          const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), q = (x) => document.querySelector(x);
           const c = q('#donnees .sec[data-sec="op"] input[data-chemin="note_taux"]');
           return { vues: [...document.querySelectorAll('#vues button')].map((x) => net(x.textContent)),
             rubriques: [...document.querySelectorAll('#donnees .sec[data-sec]')].map((x) => `${x.dataset.sec}:${net((x.querySelector('.tt') || {}).textContent)}`),
@@ -5979,7 +6019,7 @@ const principal = async () => {
             const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.click('.top [data-action="pdf"]')]);
             const fpdf = path.join(OUT, nom);
             await dl.saveAs(fpdf);
-            return String(require('child_process').spawnSync('pdftotext', [fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '').replace(/\s+/g, ' ');
+            return String(require('child_process').spawnSync('pdftotext', [fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ');
           };
           await rubriqueDe('#donnees input[data-chemin="note_taux"]');
           await pg.click('#donnees label.case:has(input[data-chemin="note_taux"])');
@@ -6060,7 +6100,7 @@ const principal = async () => {
         await pg.waitForSelector('.flyout.on.picker#pk-profil_solution', { timeout: 120000 });
         await pg.waitForTimeout(350);
         const lirePf = () => pg.evaluate((VIS) => {
-          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+          const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
           const f = document.querySelector('.flyout.on.picker#pk-profil_solution'), fr = f.getBoundingClientRect(), a = f.querySelector('.asm-aucune');
           return { titre: net((f.querySelector('.fl-h b') || {}).textContent), tete: a && a.checkVisibility(VIS) ? net(a.textContent) : '',
             rows: [...f.querySelectorAll('.pk-row')].map((r) => { const q = r.getBoundingClientRect(), c = r.querySelector('.chip');
@@ -6146,7 +6186,7 @@ const principal = async () => {
         await pg.keyboard.press('Enter');
         await calmeA();
         const d2 = await pg.evaluate(() => ({ champ: (document.querySelector('#donnees [data-chemin="v/p1_u"]') || {}).value, saisie: !!document.querySelector('.sf-saisie'),
-          dessin: vuDessin('#stage .view.on [data-key="p1_u"] text').map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
+          dessin: vuDessin('#stage .view.on [data-key="p1_u"] text').map((t) => t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) }));
         verif(`assemblages · dessin · ${fmt} : « 65 » tapé sur la cote, Entrée — le champ p1 des Données vaut 65, le dessin refait écrit « p1 65 », le champ posé sur la cote s'est refermé`,
           d2.champ === '65' && d2.dessin.length >= 1 && d2.dessin.every((t) => /\b65$/.test(t)) && !d2.saisie, JSON.stringify(d2));
         // les PIÈCES : la poutre → le sélecteur de son profilé ; un boulon → celui des boulons, et la ligne choisie est retenue
@@ -6255,11 +6295,11 @@ const principal = async () => {
         //      avec ses cibles ; la vue « Efforts » suit la combinaison choisie ; une cote se tape, « + » ajoute une rangée, une
         //      pièce mène à son champ ; M = 120 kN·m : « À corriger », la solution qui garde les M20 s'applique d'un appui ; une
         //      pince de 20 mm : sa retouche ; au PC, la note PDF (calcul · efforts dans les boulons et formules · plan).
-        const netJ = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+        const netJ = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
         await neuveA(`Joint par éclisses · ${fmt}`);
         await menuA('#donnees select[data-chemin="type"]', 'eclisses');
         const j0 = await pg.evaluate(() => {
-          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim(), ef = document.querySelector('#donnees .sec[data-sec="ef"]');
+          const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), ef = document.querySelector('#donnees .sec[data-sec="ef"]');
           return { menu: net((document.querySelector('#donnees select[data-chemin="type"] option:checked') || {}).textContent),
             vues: [...document.querySelectorAll('#vues button')].map((x) => net(x.textContent)),
             rubriques: [...document.querySelectorAll('#donnees .sec[data-sec]')].map((x) => `${x.dataset.sec}:${net((x.querySelector('.tt') || {}).textContent)}`),
@@ -6280,7 +6320,7 @@ const principal = async () => {
           && j1.msgs.some((x) => x.startsWith('Boulons non précontraints : le joint peut glisser (avis)')), court(j1) + ' | ' + lignesJ.filter((x) => !j1.texte.includes(x)).join());
         // le dessin : ce que l'œil voit (sa boîte dans la toile), et ses cibles
         const vueJ = () => pg.evaluate((VIS) => {
-          const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+          const net = (t) => String(t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
           const q = (x) => [...document.querySelectorAll(`#stage .view.on ${x}`)].filter((e) => e.checkVisibility(VIS));
           const uniq = (a) => [...new Set(a)].sort().join();
           const svg = document.querySelector('#stage .view.on .draw > svg'), st = document.getElementById('stage').getBoundingClientRect(), r = svg ? svg.getBoundingClientRect() : null;
@@ -6319,7 +6359,7 @@ const principal = async () => {
         await pg.keyboard.press('Enter');
         await calmeA();
         const ji = await pg.evaluate(() => ({ champ: (document.querySelector('#donnees [data-chemin="v/p1_s"]') || {}).value, saisie: !!document.querySelector('.sf-saisie'),
-          dessin: vuDessin('#stage .view.on [data-key="p1_s"] text').map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
+          dessin: vuDessin('#stage .view.on [data-key="p1_s"] text').map((t) => t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) }));
         verif(`assemblages · éclisses · ${fmt} : un appui sur la cote « p1 60 » des boulons de semelle ouvre un champ posé sur elle (60, le curseur dedans, dans l'écran${doigtA ? ' ; au doigt, 44 px de haut et 16 px de corps' : ''}) ; « 70 » tapé, Entrée — le champ p1 des Données vaut 70 et le dessin refait écrit « p1 70 »`,
           !!jh.saisie && jh.saisie.v === '60' && jh.saisie.dedans && jh.saisie.actif && (!doigtA || (jh.saisie.h >= 44 && jh.saisie.corps >= 16)) && !jh.volets
           && ji.champ === '70' && ji.dessin.length >= 1 && ji.dessin.every((t) => /\b70$/.test(t)) && !ji.saisie, JSON.stringify({ jh, ji }));
@@ -6478,7 +6518,7 @@ const principal = async () => {
     };
     // ce que la page montre, comme le témoin le dit (la marque « Module à vérifier » est posée par la page, pas par le moteur)
     const lireS = (pg) => pg.evaluate(() => {
-      const nu = (t) => String(t || '').replace(/\s+/g, '');
+      const nu = (t) => String(t || '').replace(/[\s\u2060\u200b]+/g, '');
       const r = document.querySelector('#resultat');
       let res = '';
       if (r) { const c = r.cloneNode(true); c.querySelectorAll('.et-verif').forEach((x) => x.remove()); res = c.textContent; }
@@ -6490,7 +6530,7 @@ const principal = async () => {
       await pg.waitForTimeout(160);
     };
     const champS = async (pg, chemin, valeur) => { const s = `#donnees input[data-chemin="${chemin}"]`; await pg.fill(s, String(valeur)); await pg.press(s, 'Enter'); await calmeS(pg); };
-    const lireChampS = async (pg, chemin) => Number((await pg.inputValue(`#donnees input[data-chemin="${chemin}"]`)).replace(/\s/g, '').replace('−', '-').replace(',', '.'));
+    const lireChampS = async (pg, chemin) => Number((await pg.inputValue(`#donnees input[data-chemin="${chemin}"]`)).replace(/[\s\u2060\u200b]/g, '').replace('−', '-').replace(',', '.'));
     // les réactions, saisies comme l'ingénieur : la rubrique ouverte, « + Jeu », quatre champs par jeu
     const reactionsS = async (pg, jeux) => {
       await ouvrirRubS(pg, 'grue');
@@ -6500,7 +6540,7 @@ const principal = async () => {
       }
     };
     const pasReactionsS = (jeux) => jeux.flatMap((P, j) => (j > 0 ? [['modifier', 'reactions/+', '1']] : []).concat(P.map((v, i) => ['modifier', `reactions/${j}/P/${i}`, String(v)])));
-    const toastS = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: !!t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent : '', erreur: !!t && t.classList.contains('erreur') }; });
+    const toastS = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return { vu: !!t && !t.hidden && t.checkVisibility(), texte: t ? t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ') : '', erreur: !!t && t.classList.contains('erreur') }; });
     // le plan, comme l'œil le voit : sa taille, sa place, la dalle (et son échelle à l'écran), les surfaces d'appui, la
     // carte (une image, à la place de la dalle), ses textes — ceux qui sortent du dessin ou se recouvrent sont nommés
     const planS = (pg) => pg.evaluate((VIS) => {
@@ -6568,7 +6608,7 @@ const principal = async () => {
       const v = [...document.querySelectorAll('#resultat .et-bloc[data-theme="0"] .el')].find((x) => x.checkVisibility(VIS));
       if (!v) return null;
       const c = v.querySelector('.pct') || v.querySelector('.et-mot'), r = v.getBoundingClientRect();
-      return { texte: v.textContent.replace(/\s+/g, ' ').trim(), valeur: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', niveau: c ? [...c.classList].filter((k) => k.length === 1).join('') : '',
+      return { texte: v.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), valeur: c ? c.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '', niveau: c ? [...c.classList].filter((k) => k.length === 1).join('') : '',
         dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 };
     }, VIS);
     // le tableau par k est DÉPLIABLE dans la carte SOL (lot 4) : on le déplie avant de le lire
@@ -6583,7 +6623,7 @@ const principal = async () => {
       await pg.waitForSelector('.flyout.on.calcul', { timeout: 10000 }).catch(() => {});
       await pg.waitForTimeout(200);
       const f = await pg.evaluate((VIS) => { const x = document.querySelector('.flyout.on.calcul'); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
-        return { texte: x.textContent.replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }, VIS);
+        return { texte: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '), dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }, VIS);
       await pg.keyboard.press('Escape');
       await pg.waitForTimeout(150);
       return f;
@@ -6607,7 +6647,7 @@ const principal = async () => {
         const att = Array.isArray(t) ? t[t.length - 1] : null;
         if (!att) return { ok: false, detail: `pas de témoin : ${t && t.erreur}`, att: null };
         await g.waitForFunction((res) => { const r = document.querySelector('#resultat'); if (!r) return false; const k = r.cloneNode(true); k.querySelectorAll('.et-verif').forEach((x) => x.remove());
-          return String(k.textContent || '').replace(/\s+/g, '') === res; }, att.resultat, { timeout: 20000 }).catch(() => {});
+          return String(k.textContent || '').replace(/[\s\u2060\u200b]+/g, '') === res; }, att.resultat, { timeout: 20000 }).catch(() => {});
         const lu = await lireS(g);
         const ecarts = ['resultat', 'dessin'].filter((k) => lu[k] !== att[k]);
         const premier = (a, z) => { let k = 0; while (k < a.length && a[k] === z[k]) k += 1; return `à ${k} : page « ${a.slice(Math.max(0, k - 30), k + 50)} » · témoin « ${z.slice(Math.max(0, k - 30), k + 50)} »`; };
@@ -6617,14 +6657,14 @@ const principal = async () => {
         // ---- 0. une note de « Rigidité du sol » dans ce navigateur, pour « Reprendre » (§ 9 du cahier des charges)
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${PAGE_SOL}?${new URLSearchParams({ nom: 'Sol du chantier', chantier: 'Essai SAF' })}`) });
         await calmeS(g);
-        const kSol = await g.evaluate(() => (document.querySelector('#resultat .verdict') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim());
+        const kSol = await g.evaluate(() => (document.querySelector('#resultat .verdict') || { textContent: '' }).textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
         // ---- 1. la note neuve
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${PAGE_S}?${new URLSearchParams({ nom: 'Grue G1', chantier: 'Essai SAF' })}`) });
         await calmeS(g);
         const p0 = await parite();
         const v0 = await verdictS(g);
         const exp0 = await g.evaluate((VIS) => { const e = document.querySelector('#resultat .sf-exp-b'); const bas = document.querySelector('#resultat .sf-export');
-          return e && e.checkVisibility(VIS) ? { eteint: e.disabled, annonce: e.hasAttribute('data-telecharger'), raison: bas.textContent.replace(/\s+/g, ' ').trim() } : null; }, VIS);
+          return e && e.checkVisibility(VIS) ? { eteint: e.disabled, annonce: e.hasAttribute('data-telecharger'), raison: bas.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() } : null; }, VIS);
         verif('saf : la note neuve — la carte SOL dit le poids propre seul, « réactions à saisir » ; l\'export est ÉTEINT et dit pourquoi dessous (aucun jeu de réactions complet) ; la page dit ce que dit le témoin',
           p0.ok && !!v0 && /poids propre seul/i.test(v0.texte) && /réactions à saisir/.test(v0.texte) && !!exp0 && exp0.eteint && !exp0.annonce && /Aucun jeu de réactions complet/.test(exp0.raison),
           p0.detail || JSON.stringify({ v0, exp0 }));
@@ -6711,7 +6751,7 @@ const principal = async () => {
         const p4 = await parite();
         const d4 = await planS(g);
         const [mx0, my0] = dansDalle(d1, 0, 8), [mx1, my1] = dansDalle(d4, 0, 8);
-        const c4 = await g.evaluate((VIS) => [...document.querySelectorAll('#resultat .el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/\s+/g, ' ').trim()).find((t) => /^Distance au bord/.test(t)) || '', VIS);
+        const c4 = await g.evaluate((VIS) => [...document.querySelectorAll('#resultat .el.vc')].filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()).find((t) => /^Distance au bord/.test(t)) || '', VIS);
         verif('saf : le châssis se DÉPLACE à la souris — pendant le geste l\'étiquette dit « ex = … ey = … » ; relâché : e_x = 0,50 m (les pixels parcourus, au pas de 5 cm), et e_y retenu '
           + 'à −0,25 m par l\'aimant « plaque à la distance mini » (0,30 m tirés : la plaque serait à 0,45 m du bord) ; la surface d\'appui est là où on l\'a lâchée dans la dalle, le contrôle '
           + '« Distance au bord » passe à « À vérifier » (0,25 m < 0,50 m, à droite), et la page dit ce que dit le témoin',
@@ -6768,7 +6808,7 @@ const principal = async () => {
         pas.push(['choisir', 'chassis', filtrees[0] || '']);
         const p7 = await parite();
         const ch7 = await g.evaluate((VIS) => { const bt = document.querySelector('#donnees [data-pk="chassis"]'); const on = document.querySelector('#donnees [data-chemin="grue/appuis"].on');
-          return { nom: bt && bt.checkVisibility(VIS) ? bt.textContent.replace(/\s+/g, ' ').trim() : null, appuis: on ? on.dataset.valeur : null }; }, VIS);
+          return { nom: bt && bt.checkVisibility(VIS) ? bt.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null, appuis: on ? on.dataset.valeur : null }; }, VIS);
         verif('saf : un clic sur le châssis du plan ouvre la rubrique « Grue » ; le sélecteur liste la bibliothèque (plus de vingt lignes), « 132 » n\'en laisse qu\'une, et la choisir pose le châssis '
           + 'et ses appuis RÉELS ; la page dit ce que dit le témoin',
           p7.ok && rubrique === 'grue' && lignes >= 21 && filtrees.length === 1 && /132 HC/.test(filtrees[0]) && /132 HC/.test(ch7.nom || '') && ch7.appuis === 'reels',
@@ -6786,7 +6826,7 @@ const principal = async () => {
         await calmeS(g);
         pas.push(['modifier', 'sol/k/3/scia', true]);
         const p8b = await parite();
-        const bouton8 = await g.evaluate(() => { const e = document.querySelector('#resultat .sf-exp-b'); return e ? { texte: e.textContent.replace(/\s+/g, ' ').trim(), eteint: e.disabled } : null; });
+        const bouton8 = await g.evaluate(() => { const e = document.querySelector('#resultat .sf-exp-b'); return e ? { texte: e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), eteint: e.disabled } : null; });
         verif('saf : un clic sur « 30 » du tableau affiche ce k sur le plan (sa ligne marquée, le menu du plan le dit) ; cocher « SCIA » pour k = 20 garde UN seul bouton « Exporter le SAF » (un SAF, '
           + 'le premier k coché) ; la page dit ce que dit le témoin',
           p8.ok && p8b.ok && k8.vu === '30' && k8.menu === '30.0' && !!bouton8 && !bouton8.eteint && /^Exporter le SAF$/.test(bouton8.texte), p8.detail || p8b.detail || JSON.stringify({ k8, bouton8 }));
@@ -6794,11 +6834,11 @@ const principal = async () => {
         await ouvrirRubS(g, 'dalle');
         await g.click('#donnees [data-reprendre]');
         await g.waitForSelector('.sf-notes', { timeout: 5000 }).catch(() => {});
-        const offertes = await g.$$eval('.sf-notes [data-note]', (bs) => bs.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+        const offertes = await g.$$eval('.sf-notes [data-note]', (bs) => bs.map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()));
         await g.screenshot({ path: path.join(OUT, 'site_saf_reprendre_pc.png') });
         if (offertes.length) await g.click('.sf-notes [data-note]');
         await calmeS(g);
-        const repris = await g.evaluate((VIS) => { const e = document.querySelector('#donnees .sf-repris'); return { texte: e && e.checkVisibility(VIS) ? e.textContent.replace(/\s+/g, ' ').trim() : null,
+        const repris = await g.evaluate((VIS) => { const e = document.querySelector('#donnees .sf-repris'); return { texte: e && e.checkVisibility(VIS) ? e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null,
           k: [...document.querySelectorAll('#donnees .sf-kp input[data-chemin^="sol/k/"][data-chemin$="/k"]')].map((x) => x.value),
           scia: [...document.querySelectorAll('#donnees .sf-kp input[data-chemin^="sol/k/"][data-chemin$="/scia"]')].map((x) => x.checked) }; }, VIS);
         verif('saf : « Reprendre » liste la note « Sol du chantier » de ce navigateur ; choisie, ses valeurs de k remplacent celles de la fondation, toutes cochées « SCIA », et la rubrique dit d\'où elles viennent',
@@ -6817,7 +6857,7 @@ const principal = async () => {
         await g.waitForFunction(() => !document.querySelector('#resultat .sf-prog') && document.querySelector('#sf-prop-t tr.best'), null, { timeout: 600000 }).catch(() => {});
         await calmeS(g);
         const sProposer = Math.round((Date.now() - tP) / 100) / 10;
-        const prop = await g.evaluate((VIS) => [...document.querySelectorAll('#sf-prop-t tbody tr')].filter((x) => x.checkVisibility(VIS)).map((tr) => ({ classe: tr.className, texte: tr.textContent.replace(/\s+/g, ' ').trim() })), VIS);
+        const prop = await g.evaluate((VIS) => [...document.querySelectorAll('#sf-prop-t tbody tr')].filter((x) => x.checkVisibility(VIS)).map((tr) => ({ classe: tr.className, texte: tr.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() })), VIS);
         await g.screenshot({ path: path.join(OUT, 'site_saf_proposer_pc.png') });
         const vAvant = await verdictS(g);
         if (prop.some((x) => /\bbest\b/.test(x.classe))) await g.click('#sf-prop-t tr.best .sf-lien');
@@ -6936,7 +6976,7 @@ const principal = async () => {
         const offertes12 = await g.$$eval('#donnees .sf-grue-b', (bs, VIS) => bs.filter((x) => x.checkVisibility(VIS)).map((x) => x.textContent.trim()), VIS);
         if (offertes12.length) await g.click('#donnees .sf-grue-b');
         await calmeS(g);
-        const ch12 = await g.evaluate(() => { const bt = document.querySelector('#donnees [data-pk="chassis"]'); return bt ? bt.textContent.replace(/\s+/g, ' ').trim() : null; });
+        const ch12 = await g.evaluate(() => { const bt = document.querySelector('#donnees [data-pk="chassis"]'); return bt ? bt.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null; });
         await ouvrirRubS(g, 'grue');
         const r12 = await g.$$eval('#donnees input[data-chemin^="reactions/"][data-chemin*="/P/"]', (xs) => xs.map((x) => x.value).join(' '));
         const v12 = await verdictS(g);
@@ -7044,7 +7084,11 @@ const principal = async () => {
         const doigt = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y) }] });
         const pxm = dv.dalle.l / 10;                                 // (la dalle fait 10,00 m de large)
         const [ax, ay] = centre(dv.appuis[0]);
-        const gx = 0.60 * pxm, gy = 0.50 * pxm;                      // 0,60 m à droite, 0,50 m vers le haut
+        // (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : au téléphone le plan est dessiné plus petit, 18 px par mètre ;
+        //  0,50 m y fait 9 px, la portée d'une accroche : l'axe de la dalle retenait le châssis. js/plan.js borne désormais cette
+        //  portée à sept pas de la grille (``portee``) ; le geste est celui d'avant)
+        const vx = 0.60, vy = 0.50;                                  // 0,60 m à droite, 0,50 m vers le haut
+        const gx = vx * pxm, gy = vy * pxm;
         const defile0 = await pg.evaluate(() => [scrollX, scrollY, (document.querySelector('.view.on .draw') || {}).scrollLeft || 0]);
         await doigt('touchStart', ax, ay);
         for (let k = 1; k <= 6; k++) { await doigt('touchMove', ax + gx * k / 6, ay - gy * k / 6); await pg.waitForTimeout(40); }
@@ -7059,8 +7103,8 @@ const principal = async () => {
         await ouvrirRubS(pg, 'grue');
         const ex = await lireChampS(pg, 'grue/ex'), ey = await lireChampS(pg, 'grue/ey');
         const tol = 0.05 + 2 / pxm;                                   // (le pas de 5 cm, et deux pixels du doigt)
-        verif(`saf · ${fmt} : le châssis se déplace AU DOIGT — la page ne défile pas, l'étiquette suit le doigt (« ex = … ey = … »), et relâché le châssis est là où on l'a posé : e_x ≈ 0,60 m, e_y ≈ 0,50 m (au pas de 5 cm), la surface d'appui à cette place dans la dalle`,
-          /^ex = [−\d,]+ m\s+ey = [−\d,]+ m$/.test(etiq || '') && JSON.stringify(defile0) === JSON.stringify(defile1) && Math.abs(ex - 0.60) <= tol && Math.abs(ey - 0.50) <= tol
+        verif(`saf · ${fmt} : le châssis se déplace AU DOIGT — la page ne défile pas, l'étiquette suit le doigt (« ex = … ey = … »), et relâché le châssis est là où on l'a posé : e_x ≈ ${vx.toFixed(2).replace('.', ',')} m, e_y ≈ ${vy.toFixed(2).replace('.', ',')} m (au pas de 5 cm), la surface d'appui à cette place dans la dalle`,
+          /^ex = [−\d,]+ m\s+ey = [−\d,]+ m$/.test(etiq || '') && JSON.stringify(defile0) === JSON.stringify(defile1) && Math.abs(ex - vx) <= tol && Math.abs(ey - vy) <= tol
           && Math.abs(Math.round(ex * 20) - ex * 20) < 1e-6 && Math.abs(mx1 - mx0 - ex) <= 3 / pxm && Math.abs(my1 - my0 + ey) <= 3 / pxm,
           JSON.stringify({ etiq, ex, ey, pose: [mx1 - mx0, my1 - my0], pxm, defile0, defile1 }));
         // ---- le résultat : le verdict, le tableau par k dans l'écran, le bouton d'export vu en entier
@@ -7084,7 +7128,9 @@ const principal = async () => {
         await pg.waitForTimeout(500);
         const bd = await pg.evaluate((VIS) => { const f = document.querySelector('#ck-bd-x');
           if (!f || !f.checkVisibility(VIS)) return null;
-          const r = f.getBoundingClientRect(), s = f.querySelector('.sf-couv svg:last-of-type'), q = s && s.checkVisibility(VIS) ? s.getBoundingClientRect() : null;
+          // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : la légende s'écrit en texte de la page, chaque mot derrière son
+          //  pictogramme — un petit <svg> de 16 × 10 ; le DIAGRAMME est le dessin posé dans .sf-couv, pas le dernier <svg> venu)
+          const r = f.getBoundingClientRect(), s = f.querySelector('.sf-couv > svg'), q = s && s.checkVisibility(VIS) ? s.getBoundingClientRect() : null;
           return { titre: (f.querySelector('.fl-h b') || {}).textContent || '', lignes: [...f.querySelectorAll('.vtab tbody tr')].filter((x) => x.checkVisibility(VIS)).length,
             dedans: r.left >= -0.5 && r.right <= innerWidth + 0.5, svg: q && { l: Math.round(q.width), h: Math.round(q.height) } }; }, VIS);
         await pg.screenshot({ path: path.join(OUT, `site_saf_${fmt}_bandes.png`) });
@@ -7230,7 +7276,7 @@ const principal = async () => {
         return out;
       }, { doigt: f.doigt, h: f.h });
     }
-    const texte = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? ((e.checkVisibility() && e.innerText ? e.innerText : e.textContent) || '').replace(/\s+/g, ' ').trim() : null; }, sel);
+    const texte = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? ((e.checkVisibility() && e.innerText ? e.innerText : e.textContent) || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null; }, sel);
     const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }, sel);
     async function lireCarte(p, f, o, sel) {
       const tel = f.w < 701;
@@ -7615,8 +7661,9 @@ const principal = async () => {
         A('phrase « soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat »', /soudé\s*en C\s*150 \/ 200 \/ 150\s*·\s*3 passes\s*⇄?\s*·\s*a 10\s*·\s*Vy −32,5 kN\s*à 260 du plat/.test(phrase), phrase);
         // (07/12/2026) le volet « Pourquoi » de la recette (§ 16) : Leff 440, A 4 400, J 4 050,46 cm⁴, le transport et q au point
         const pq = await lirePourquoi(p, f, o);
-        A('Pourquoi : Leff 130 + 180 + 130 = 440 · A 4 400 · J 4 050,46 cm⁴ · Mz,G = 0 + (−365,68 mm) × (−32,50 kN) · q (−293,41 ; −354,61) · |q| 460,26',
-          /130 \+ 180 \+ 130 = 440/.test(pq) && /A 4\s?400/.test(pq) && /J 4\s?050,46/.test(pq) && /\(−365,68 mm\) × \(−32,50 kN\) = \+11,885/.test(pq)
+        // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : l'effort saisi s'écrit comme son champ, « −32,5 kN » et non « −32,50 », E3)
+        A('Pourquoi : Leff 130 + 180 + 130 = 440 · A 4 400 · J 4 050,46 cm⁴ · Mz,G = 0 + (−365,68 mm) × (−32,5 kN) · q (−293,41 ; −354,61) · |q| 460,26',
+          /130 \+ 180 \+ 130 = 440/.test(pq) && /A 4\s?400/.test(pq) && /J 4\s?050,46/.test(pq) && /\(−365,68 mm\) × \(−32,5 kN\) = \+11,885/.test(pq)
           && /q \(−293,41 ; −354,61\)/.test(pq) && /460,26/.test(pq), pq.slice(0, 400));
         await cap('P1_c');
       },
@@ -7766,7 +7813,7 @@ const principal = async () => {
           await dl.saveAs(fpdf);
           const brut = String(cp.spawnSync('pdftotext', ['-raw', fpdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout || '');
           const pages = brut.split('\f').filter((x) => x.trim());
-          const net = (t) => (t || '').replace(/\s+/g, ' ').trim();
+          const net = (t) => (t || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
           const info = String(cp.spawnSync('pdfinfo', [fpdf], { encoding: 'utf8' }).stdout || '');
           const taille = (info.match(/Page size:\s+([\d.]+) x ([\d.]+)/) || []).slice(1).map(Number);
           return { garde: net(pages[0]), cas: net(pages.slice(1).join(' ')), pages: pages.length, taille, tete: fs.readFileSync(fpdf).subarray(0, 5).toString(), fichier: dl.suggestedFilename() };
@@ -7777,9 +7824,9 @@ const principal = async () => {
           h.querySelectorAll('[data-sd-mot="cas"], .sdr-court').forEach((e) => e.remove());
           h.querySelectorAll('.sdr-sous').forEach((e) => { if (e.textContent.trim() === '⇄') e.remove(); else e.textContent = ` ${e.textContent}`; });
           h.querySelectorAll('.sdr-sep').forEach((e) => { e.textContent = ' · '; });
-          return h.textContent.replace(/\s+/g, ' ').trim();
+          return h.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
         });
-        const tauxCarte = async () => ((await texte(p, '.sdr-carte .sdr-taux')) || '').replace(/\s+/g, ' ');
+        const tauxCarte = async () => ((await texte(p, '.sdr-carte .sdr-taux')) || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ');
         const controler = async (nom, actions) => {
           const ph = await phrase();
           const t = await tauxCarte();
@@ -7946,7 +7993,7 @@ const principal = async () => {
       const cliquerO = async (s) => { await pg.$eval(s, (x) => x.scrollIntoView({ block: 'center' })); await pg.click(s); await calmeO(); };
       // le cadre Résultat, comme le témoin le dit (la marque « Module à vérifier » est posée par la page, pas par le moteur)
       const resO = () => pg.evaluate(() => { const r = document.querySelector('#resultat'); if (!r) return ''; const c = r.cloneNode(true);
-        c.querySelectorAll('.et-verif').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ''); });
+        c.querySelectorAll('.et-verif').forEach((x) => x.remove()); return c.textContent.replace(/[\s\u2060\u200b]+/g, ''); });
       const pareilO = async (i, T = TO) => { const lu = await resO(); const k = [...lu].findIndex((c, j) => c !== T.pas[i].resultat[j]);
         return lu === T.pas[i].resultat ? '' : `pas ${i} à ${k} : page « ${lu.slice(Math.max(0, k - 25), k + 40)} » · témoin « ${T.pas[i].resultat.slice(Math.max(0, k - 25), k + 40)} »`; };
       // ce que l'œil voit de la rubrique du sondage : l'essai en attente (son tableau, ses gestes), les couches, l'avis
@@ -7962,20 +8009,20 @@ const principal = async () => {
         const ouverte = [...document.querySelectorAll('#donnees .sol-couche.on')].filter(vis);
         const champs = ouverte.length ? [...ouverte[0].querySelectorAll('input[data-chemin]')].filter(vis) : [];
         const marques = [...document.querySelectorAll('#donnees .sol-couches .sol-assise')].filter(vis);
-        const avis = [...document.querySelectorAll('#donnees .msg')].filter(vis).map((m) => m.textContent.replace(/\s+/g, ' ').trim());
+        const avis = [...document.querySelectorAll('#donnees .msg')].filter(vis).map((m) => m.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
         return { deborde: document.documentElement.scrollWidth > innerWidth, zoneVue: vis(zone), zoneActive: document.activeElement === zone, zoneTexte: zone ? zone.value.length : -1,
-          attente: vis(carte), titre: carte ? (carte.querySelector('.sh2') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : '',
-          lignes: table ? table.querySelectorAll('tr.sol-dq').length : 0, entetes: table ? [...table.querySelectorAll('th')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()) : [],
+          attente: vis(carte), titre: carte ? (carte.querySelector('.sh2') || { textContent: '' }).textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '',
+          lignes: table ? table.querySelectorAll('tr.sol-dq').length : 0, entetes: table ? [...table.querySelectorAll('th')].map((t) => t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) : [],
           cellulesCoupees: table ? [...table.querySelectorAll('th, td')].filter(coupe).map((c) => c.textContent.trim()) : [],
           tableDedans: !!table && bo(table).g >= bo(carte).g - 1 && bo(table).d <= bo(carte).d + 1 && bo(carte).d <= panneau.right + 1,
           assiseApercu: carte ? [...carte.querySelectorAll('.sol-assise')].filter(vis).map((m) => m.textContent.trim()) : [],
           gestes: carte ? [...carte.querySelectorAll('button[data-chemin]')].filter(vis).map((x) => ({ t: x.textContent.trim(), h: Math.round(bo(x).t), dedans: bo(x).d <= panneau.right + 1 })) : [],
-          ecart: carte ? ([...carte.querySelectorAll('.hint, .aide, .msg')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).find((t) => /mesure par mesure/.test(t)) || '') : '',
+          ecart: carte ? ([...carte.querySelectorAll('.hint, .aide, .msg')].map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()).find((t) => /mesure par mesure/.test(t)) || '') : '',
           rangs: rangs.length, rangsBas: rangs.map((r) => Math.round(bo(r).t)), resumesCoupes: rangs.map((r) => r.querySelector('.sol-rs')).filter((x) => x && coupe(x)).map((x) => x.textContent.trim()),
           rangsDedans: rangs.every((r) => bo(r).g >= panneau.left - 1 && bo(r).d <= panneau.right + 1), marques: marques.map((m) => m.textContent.trim()),
           ouvertes: ouverte.length, champs: champs.map((c) => c.dataset.chemin.split('/').pop()), champsCoupes: champs.filter(coupe).map((c) => `${c.dataset.chemin} « ${c.value} »`),
           ouverteDedans: ouverte.length ? bo(ouverte[0]).g >= panneau.left - 1 && bo(ouverte[0]).d <= panneau.right + 1 : null,
-          prudent: !!document.querySelector('#donnees .sol-prudent'), legende: ouverte.length ? (ouverte[0].querySelector('.sol-leg') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim() : '',
+          prudent: !!document.querySelector('#donnees .sol-prudent'), legende: ouverte.length ? (ouverte[0].querySelector('.sol-leg') || { textContent: '' }).textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '',
           avis, redecouper: [...document.querySelectorAll('#donnees button[data-chemin="sondages/0/redecouper"]')].filter(vis).map((x) => Math.round(bo(x).t)),
           brute: [...document.querySelectorAll('#donnees .sol-brute')].filter(vis).map((x) => ({ t: x.textContent.trim(), h: Math.round(bo(x).t), dedans: bo(x).d <= panneau.right + 1 })) };
       }, VISO);
@@ -8072,12 +8119,12 @@ const principal = async () => {
           const noms = carte ? [...carte.querySelectorAll('tr.sol-dq-nat')].filter(vis) : [];
           const geste = [...document.querySelectorAll('#donnees .sol-organique')].filter(vis);
           const reglages = carte ? ['seuil', 'h_min', 'nappe'].map((k) => carte.querySelector(`[data-chemin="sondages/0/import/${k}"]`)).filter(vis).length : 0;
-          return { noms: noms.map((n) => n.textContent.replace(/\s+/g, ' ').trim()), org: noms.filter((n) => n.classList.contains('org')).map((n) => getComputedStyle(n.querySelector('td')).color),
+          return { noms: noms.map((n) => n.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()), org: noms.filter((n) => n.classList.contains('org')).map((n) => getComputedStyle(n.querySelector('td')).color),
             encre: noms.filter((n) => !n.classList.contains('org')).map((n) => getComputedStyle(n.querySelector('td')).color),
             nomsDedans: noms.every((n) => bo(n).g >= bo(carte).g - 1 && bo(n).d <= bo(carte).d + 1), reglages,
             rapports: !!document.querySelector('#donnees [data-chemin="qc_seul/a_bas"]'),
-            geste: geste.map((x) => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), h: Math.round(bo(x).t), dedans: bo(x).g >= panneau.left - 1 && bo(x).d <= panneau.right + 1, coupe: x.scrollWidth > x.clientWidth + 1 })),
-            resumes: [...document.querySelectorAll('#donnees .sol-couches .sol-rang .sol-rs')].filter(vis).map((x) => x.textContent.replace(/\s+/g, ' ').trim()) };
+            geste: geste.map((x) => ({ t: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), h: Math.round(bo(x).t), dedans: bo(x).g >= panneau.left - 1 && bo(x).d <= panneau.right + 1, coupe: x.scrollWidth > x.clientWidth + 1 })),
+            resumes: [...document.querySelectorAll('#donnees .sol-couches .sol-rang .sol-rs')].filter(vis).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()) };
         }, VISO);
         await pretEcran(pg, { apres: await ouvrir(pg, `${BASE}/${PAGE_O}?${new URLSearchParams({ nom: 'Essai au piézocône', chantier: 'Contrôle sol' })}`) });
         await calmeO();
@@ -8134,7 +8181,7 @@ const principal = async () => {
           return { D: champ('D') ? champ('D').value : null, assise: champ('cotes/assise') ? champ('cotes/assise').value : null, terrains: terrains.map((x) => x.value),
             coupes: cotes.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.dataset.chemin} « ${x.value} »`), champsDedans: cotes.every(dedans),
             seg: seg.map((x) => ({ t: x.textContent.trim(), on: x.classList.contains('on'), h: Math.round(bo(x).t), dedans: dedans(x) })),
-            dits: [...document.querySelectorAll('#donnees .sol-cote')].filter(vis).map((x) => ({ t: x.textContent.replace(/\s+/g, ' ').trim(), dedans: dedans(x) })),
+            dits: [...document.querySelectorAll('#donnees .sol-cote')].filter(vis).map((x) => ({ t: x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), dedans: dedans(x) })),
             marques: [...document.querySelectorAll('#donnees .sol-couches .sol-assise')].filter(vis).map((m) => m.textContent.trim()),
             deborde: document.documentElement.scrollWidth > innerWidth };
         }, VISO);
@@ -8390,7 +8437,7 @@ const principal = async () => {
     const etatLigne = () => g.evaluate((s) => { const l = document.querySelector(s);
       return { n: l.dataset.elements, compte: (l.querySelector('.et-elt-liste .et-mn-b .n') || {}).textContent || '', supprimer: !l.querySelector('[data-supprimer]').disabled,
         confirmer: l.querySelector('[data-supprimer]').dataset.confirmer }; }, LIGNE);
-    const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent, erreur: t.classList.contains('erreur') }; });
+    const lireToast = () => g.evaluate(() => { const t = document.getElementById('toast'); return { vu: t.checkVisibility(), texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') }; });
     const noteMemoire = () => g.evaluate(() => { const id = new URLSearchParams(location.search).get('note'); const n = JSON.parse(localStorage.getItem('stab.notes.v1') || '{}')[id];
       return n ? { module: n.module, dalles: n.etat && n.etat.dalles ? n.etat.dalles.map((d) => `${d.nom}:${d.type}${d.h_pre !== undefined ? ':' + d.h_pre : ''}`).join() : JSON.stringify(n.etat).slice(0, 80) } : null; });
     try {
@@ -8706,9 +8753,10 @@ const principal = async () => {
         await saisir('#donnees input[data-chemin="sections/0/My_inf"]', '20');
         const e1 = await g.evaluate(() => ({ e: document.querySelector('#resultat .et-bloc .et-bloc-h .e').textContent,
           ok: document.querySelector('#resultat .et-bloc').classList.contains('ok'),
-          bande: [...document.querySelectorAll('#stage .view.on .et-eff span')].map((x) => x.textContent.replace(/\s+/g, '')) }));
-        verif(`plaques ${cle} : M_y,inf = 20 saisi — le bloc dit « Conforme » (vert), la bande de l'en-tête porte M_y,inf 20,0 kN·m`,
-          e1.e === 'Conforme' && e1.ok && e1.bande.includes('My,inf20,0kN·m'), JSON.stringify(e1));
+          bande: [...document.querySelectorAll('#stage .view.on .et-eff span')].map((x) => x.textContent.replace(/[\s\u2060\u200b]+/g, '')) }));
+        // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : une valeur saisie s'écrit comme son champ, « 20 » et non « 20,0 », E3)
+        verif(`plaques ${cle} : M_y,inf = 20 saisi — le bloc dit « Conforme » (vert), la bande de l'en-tête porte M_y,inf 20 kN·m`,
+          e1.e === 'Conforme' && e1.ok && e1.bande.includes('My,inf20kN·m'), JSON.stringify(e1));
         // (13/11/2026, la dalle — docs/site/DALLES_FUSION.md § 8.2) l'ÉTAT de la dalle dit par la couleur de son nom (vert :
         // conforme) ; le CADENAS de la ligne la verrouille d'un clic (le nom se lit, la rubrique 1 aussi, le cadenas
         // s'allume) ; « Annuler » du DESSIN défait le verrou ; « Replier » du dessin replie puis déplie les données
@@ -8856,7 +8904,7 @@ const principal = async () => {
         const a1 = await lireAxe();
         const cy1 = await cyBase();
         const barre = await g.evaluate(() => { const e = document.querySelector('.et-bp'); const bs = e ? [...e.querySelectorAll('button')] : [];
-          return { vu: !!e && !e.hidden && e.checkVisibility(), t: e ? e.textContent.replace(/\s+/g, ' ').trim() : '', bs: bs.map((x) => Math.round(x.getBoundingClientRect().width)) }; });
+          return { vu: !!e && !e.hidden && e.checkVisibility(), t: e ? e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '', bs: bs.map((x) => Math.round(x.getBoundingClientRect().width)) }; });
         await g.screenshot({ path: path.join(OUT, `site_plaques_${cle}_fleches.png`) });
         await g.click('.et-bp .et-bp-b');
         await tranquille();
@@ -8958,11 +9006,11 @@ const principal = async () => {
         await t.touchscreen.tap(ptT.x, ptT.y);
         await t.waitForTimeout(400);
         const bT = await t.evaluate(() => { const e = document.querySelector('.et-bp'); const bs = e ? [...e.querySelectorAll('button')].map((x) => { const q = x.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }) : [];
-          return { vu: !!e && !e.hidden && e.checkVisibility(), t: e ? e.textContent.replace(/\s+/g, ' ').trim() : '', bs, onglet: document.querySelector('.bench').dataset.tab }; });
+          return { vu: !!e && !e.hidden && e.checkVisibility(), t: e ? e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '', bs, onglet: document.querySelector('.bench').dataset.tab }; });
         await t.tap('.et-bp .et-bp-h');
         await t.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         await t.waitForTimeout(250);
-        const bT2 = await t.evaluate(() => ((document.querySelector('.et-bp') || {}).textContent || '').replace(/\s+/g, ' ').trim());
+        const bT2 = await t.evaluate(() => ((document.querySelector('.et-bp') || {}).textContent || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
         await t.screenshot({ path: path.join(OUT, `site_plaques_${cle}_tel_barre.png`) });
         await t.tap('.et-bp .et-bp-b');
         await t.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
@@ -9294,7 +9342,7 @@ const principal = async () => {
             .map((e) => e.textContent.trim().slice(0, 30));
           o.coupes = textes.filter((e) => e.scrollWidth > e.clientWidth + 1 || plage(e).width > R(e).width + 0.5).map((e) => e.textContent.trim().slice(0, 30));
           o.rubriques = [...carte.querySelectorAll('.bib-r li')].filter(vu).map((e) => e.textContent.trim()).join(',');
-          o.titre = carte.querySelector('.nm').textContent.replace(/\s+/g, ' ').trim();
+          o.titre = carte.querySelector('.nm').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
           // (petits chantiers, 10/11/2026) les rangées de ses modules, lues à l'écran ; l'icône au-dessus du titre ou à sa gauche
           o.rangees = new Set(rt.map((t) => Math.round(t.top))).size;
           const ri = R(carte.querySelector('.modic')), rn = R(carte.querySelector('.nm'));
@@ -9420,8 +9468,11 @@ const principal = async () => {
       const rc = cur ? cur.getBoundingClientRect() : null;
       const bande = document.getElementById('bib-bande').getBoundingClientRect();
       const large = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().width; };
+      // (27/12/2026, réunion de l'étape 5 — le harnais SUIT : un tableau qui défile le DIT par un fondu de 14 px posé HORS de sa première
+      //  case — css/site.css, [data-bords] ; ce décor entre dans scrollWidth sans que le texte soit coupé. Là, le texte se mesure seul)
+      const decor = (e) => getComputedStyle(e, '::after').position === 'absolute';
       const coupes = [...document.querySelectorAll('.bib-m .bib-mt, .bib-pl, .bib-tab th.nm, .bib-bande-b .btn span')]
-        .filter(vis).filter((e) => e.scrollWidth > e.clientWidth + 1 || large(e) > e.getBoundingClientRect().width + 0.01).map((e) => e.textContent.trim().slice(0, 40));
+        .filter(vis).filter((e) => (!decor(e) && e.scrollWidth > e.clientWidth + 1) || large(e) > e.getBoundingClientRect().width + 0.01).map((e) => e.textContent.trim().slice(0, 40));
       // le bouton RETENU d'un segment de la barre tient dans son groupe (à la tablette, les 44 px des cibles de l'établi le
       // faisaient dépasser de 14 px d'un groupe de 30 px : il recouvrait le libellé au-dessus — 10/11/2026)
       const segs = [...document.querySelectorAll('#bib-barre .seg')].filter(vis).map((s) => { const q = s.querySelector('button.on');
@@ -9509,7 +9560,7 @@ const principal = async () => {
         // les enrobages : l'exemple de la NIT 260
         await g.goto(`${BASE}/bibliotheque-beton?rubrique=enrobages&onglet=tableaux&element=dalle&exposition=XC1&classe=C30%2F37&phi=12&phi_ext=0`);
         await attendreBib(g);
-        const nit = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent.replace(/\s/g, ''), cur: document.querySelector('#bib-tableau .cur')?.textContent,
+        const nit = await g.evaluate(() => ({ v: document.querySelector('.bib-val').textContent.replace(/[\s\u2060\u200b]/g, ''), cur: document.querySelector('#bib-tableau .cur')?.textContent,
           ligne: document.querySelector('#bib-tableau tr.on th.nm')?.textContent.trim().slice(0, 2) }));
         verif('bibliothèque pc · enrobages : l\'exemple de la NIT 260 (dalle XC1 C30/37 Ø 12) → 22 mm, case [S2 ; XC1] = 10', nit.v === '22mm' && nit.cur === '10' && nit.ligne === 'S2', JSON.stringify(nit));
         await g.click('.bib-barre .seg[data-param="vue"] button[data-valeur="feu"]');
@@ -9529,7 +9580,7 @@ const principal = async () => {
             const k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
             police = Math.min(...[...svg.querySelectorAll('text')].map((t) => parseFloat(getComputedStyle(t).fontSize) * k));
           }
-          return { v: (document.querySelector('.bib-val') || {}).textContent?.replace(/\s/g, ''), cur: document.querySelector('#bib-tableau .cur')?.textContent.replace(/\s/g, ''),
+          return { v: (document.querySelector('.bib-val') || {}).textContent?.replace(/[\s\u2060\u200b]/g, ''), cur: document.querySelector('#bib-tableau .cur')?.textContent.replace(/[\s\u2060\u200b]/g, ''),
             ligne: document.querySelector('#bib-tableau tr.on')?.dataset.terme || null, dessin: svg && vis(svg) ? Math.round(svg.getBoundingClientRect().width) : 0,
             police: police && Math.round(police * 10) / 10, defile: cadre.scrollHeight > cadre.clientHeight + 1, deborde: document.documentElement.scrollWidth > innerWidth,
             onglet: new URL(location.href).searchParams.get('onglet') };
@@ -9598,15 +9649,15 @@ const principal = async () => {
         const voisine = tr && [...tr.cells].find((x) => x !== cur && x.tagName === 'TD' && !x.classList.contains('col'));
         const det = document.querySelector('#bib-tableau tr.bib-det');
         const opt = document.querySelector('#bib-barre details.bib-opt');
-        return { q: Object.fromEntries(new URLSearchParams(location.search).entries()), v: ((document.querySelector('.bib-val') || {}).textContent || '').replace(/\s/g, ''),
+        return { q: Object.fromEntries(new URLSearchParams(location.search).entries()), v: ((document.querySelector('.bib-val') || {}).textContent || '').replace(/[\s\u2060\u200b]/g, ''),
           barre: [...document.querySelectorAll('#bib-barre [data-param]')].filter(vis).map((x) => x.dataset.param),
           barreTout: [...document.querySelectorAll('#bib-barre [data-param]')].map((x) => x.dataset.param),
-          cur: cur ? cur.textContent.replace(/\s/g, '') : null, curVu: vis(cur), ligne: !!(tr && tr.classList.contains('on') && vis(tr)),
+          cur: cur ? cur.textContent.replace(/[\s\u2060\u200b]/g, '') : null, curVu: vis(cur), ligne: !!(tr && tr.classList.contains('on') && vis(tr)),
           colTh: table ? [...table.querySelectorAll('thead th.on')].filter(vis).length : 0, colTd: table ? table.querySelectorAll('tbody td.col').length : 0,
           distincte: !!cur && !!voisine && fond(cur) !== fond(voisine) && fond(voisine) !== fond(document.querySelector('#bib-tableau tbody tr:not(.on) td:not(.col)')),
-          detail: det ? { vu: vis(det), apresLigne: det.previousElementSibling === tr, texte: det.textContent.replace(/\s+/g, ' ').trim().slice(0, 140) } : null,
-          cles: [...document.querySelectorAll('#bib-bande .bib-cle')].filter(vis).map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
-          src: document.getElementById('bib-sources').textContent, bande: document.getElementById('bib-bande').textContent.replace(/\s+/g, ' '),
+          detail: det ? { vu: vis(det), apresLigne: det.previousElementSibling === tr, texte: det.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140) } : null,
+          cles: [...document.querySelectorAll('#bib-bande .bib-cle')].filter(vis).map((x) => x.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()),
+          src: document.getElementById('bib-sources').textContent, bande: document.getElementById('bib-bande').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '),
           opt: opt ? { ouvert: opt.open, n: (opt.querySelector('.bib-opt-n') || {}).textContent || '', champs: [...opt.querySelectorAll('[data-param]')].filter(vis).map((x) => x.dataset.param) } : null,
           deborde: document.documentElement.scrollWidth > innerWidth };
       });
@@ -9773,7 +9824,7 @@ const principal = async () => {
       await attendreBib(g);
       e = await etat();
       await noterGroupes('hourdis · Gamme');
-      const fab = await g.evaluate(() => { const f = document.querySelector('#bib-barre .bib-fab'); return f && f.checkVisibility() ? f.textContent.replace(/\s+/g, ' ').trim() : null; });
+      const fab = await g.evaluate(() => { const f = document.querySelector('#bib-barre .bib-fab'); return f && f.checkVisibility() ? f.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : null; });
       verif(`${F} · hourdis · Gamme : plus de menu « Profil » ; le fabricant unique nommé avec son édition, sans menu`,
         !e.barreTout.includes('profil') && !e.barreTout.includes('fabricant') && fab === 'Ergon édition 2018', JSON.stringify({ barre: e.barre, fab }));
       await choisir(`#bib-tableau td${surSel({ profil: 'SP 265', carac: 'Ix' })}`);
@@ -9895,7 +9946,7 @@ const principal = async () => {
       const rb = R(b), rt = R(t);
       const svg = b.querySelector(`svg#${ident}`);
       const textes = svg && vu(svg) ? [...svg.querySelectorAll('text')].filter(vu) : [];
-      const net = (e) => e.textContent.replace(/\s+/g, '');
+      const net = (e) => e.textContent.replace(/[\s\u2060\u200b]+/g, '');
       const tailles = textes.map((e) => R(e).height);
       const rs = svg ? R(svg) : null;
       // la ligne « le plus léger » (un filtre posé) : sa hauteur, son étoile sur la ligne de sa phrase, « Ouvrir … » visible
@@ -10038,7 +10089,7 @@ const principal = async () => {
       await calmeBib(g);
       const menuGarde = await g.$eval('#bib-barre details[data-garde="filtres"]', (d) => d.open);
       await g.keyboard.press('Escape');
-      const pose = await g.$eval('#bib-barre .bib-pose', (e) => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+      const pose = await g.$eval('#bib-barre .bib-pose', (e) => e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()).catch(() => '');
       await g.click('#bib-tableau thead th[data-sel*=\'"tri": "masse"\']');
       await calmeBib(g);
       await choisirLigne(g, 'HEA 300');
@@ -10143,7 +10194,7 @@ const principal = async () => {
       await g.reload();
       await attendreBib(g);
       const an = await g.evaluate(() => ({ on: document.querySelector('#bib-tableau tr.on th.nm')?.textContent.trim(), nom: document.querySelector('#bib-bande .bib-val')?.firstChild?.textContent.trim(),
-        pose: [...document.querySelectorAll('#bib-barre .bib-pose')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+        pose: [...document.querySelectorAll('#bib-barre .bib-pose')].map((e) => e.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim()),
         cols: [...document.querySelectorAll('#bib-tableau thead th[data-sel]')].map((e) => JSON.parse(e.dataset.sel).tri), q: location.search }));
       verif(`bibliothèque acier ${nomF} · profils : une adresse d'avant la refonte, rechargée, rouvre HEB 300 (ligne allumée, aperçu), son filtre I_y ≥ 8 000 cm⁴ et son tri I_y ↓ posés, ses colonnes`,
         an.on === 'HEB 300' && an.nom === 'HEB 300' && an.pose.some((x) => /Iy ≥ 8 000 cm⁴|Iy\s*≥\s*8\s*000\s*cm⁴/.test(x)) && an.pose.some((x) => /tri : Iy ↓/.test(x))
@@ -10198,7 +10249,7 @@ const principal = async () => {
     // les ANCIENNES adresses (« S355 (fu 490) » ; boulon, classe et vue=classes).
     const etatAcier = (pg) => pg.evaluate(() => {
       const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-      const net = (s) => (s || '').replace(/\s+/g, ' ').trim();
+      const net = (s) => (s || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
       const cadre = document.getElementById('bib-tableau').getBoundingClientRect();
       const cur = document.querySelector('#bib-tableau td.cur');
       const rc = cur && cur.getBoundingClientRect();
@@ -10207,8 +10258,8 @@ const principal = async () => {
         return { id: s.id, w: Math.round(s.getBoundingClientRect().width),
           police: +Math.min(...[...s.querySelectorAll('text:not([aria-hidden="true"])')].map((t) => parseFloat(getComputedStyle(t).fontSize) * k)).toFixed(1) };
       });
-      return { q: Object.fromEntries(new URLSearchParams(location.search)), v: (document.querySelector('.bib-val') || {}).textContent?.replace(/\s/g, ''),
-        cur: cur ? cur.textContent.replace(/\s/g, '') : null, curVu: !!rc && vis(cur) && rc.top >= cadre.top - 1 && rc.bottom <= cadre.bottom + 1 && rc.top >= 0 && rc.bottom <= innerHeight,
+      return { q: Object.fromEntries(new URLSearchParams(location.search)), v: (document.querySelector('.bib-val') || {}).textContent?.replace(/[\s\u2060\u200b]/g, ''),
+        cur: cur ? cur.textContent.replace(/[\s\u2060\u200b]/g, '') : null, curVu: !!rc && vis(cur) && rc.top >= cadre.top - 1 && rc.bottom <= cadre.bottom + 1 && rc.top >= 0 && rc.bottom <= innerHeight,
         thOn: [...document.querySelectorAll('#bib-tableau table[data-axes] thead th.on')].filter(vis).map((t) => net(t.textContent)),
         ligne: net(document.querySelector('#bib-tableau table[data-axes] tbody tr.on th.nm')?.textContent), svgs,
         marquage: [...document.querySelectorAll('#bib-tableau svg#bbl_tete text[data-marquage]')].filter(vis).map((t) => t.textContent),
@@ -10299,8 +10350,8 @@ const principal = async () => {
       const n3b = await g.evaluate(() => ({ av: (document.querySelector('#bib-bande .bib-av') || {}).textContent || '',
         noms: [...document.querySelectorAll('#bib-tableau tbody th.nm')].map((x) => x.firstChild.textContent.trim()) }));
       verif(`nuances ${nomF} : une ANCIENNE adresse « S355 (fu 490) » se relit — plus de ligne à ce nom, la ligne S355 et sa case 16–40 allumées, l'adresse inchangée, la bande dit f_u = 470 MPa`,
-        n3.q.nuance === 'S355 (fu 490)' && !n3b.noms.includes('S355 (fu 490)') && /^S355\s?S355JR$/.test(n3.ligne) && n3.cur === '345' && /fu = 470/.test(n3b.av)
-        && /anciennes notes/.test(n3b.av), JSON.stringify({ n3, n3b }));
+        n3.q.nuance === 'S355 (fu 490)' && !n3b.noms.includes('S355 (fu 490)') && /^S355\s?S355JR$/.test(n3.ligne) && n3.cur === '345' && /fu = 470/.test(lu(n3b.av))
+        && /anciennes notes/.test(lu(n3b.av)), JSON.stringify({ n3, n3b }));   // (27/12/2026 — le harnais SUIT : lu comme l'œil, ``lu``)
       // ---------------- Boulons
       await g.goto(`${BASE}/bibliotheque-acier?rubrique=boulons`);
       await attendreBib(g);
@@ -10378,7 +10429,7 @@ const principal = async () => {
       await choisir(g, '#bib-tableau .seg[data-param="systeme"] button[data-valeur="hv"]', doigt);
       const p4 = await etatAcier(g), dit4 = await g.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden && t.checkVisibility() ? t.textContent : ''; });
       verif(`boulons ${nomF} : système HV choisi avec la 8.8 — « 8.8 n'existe pas en système HV », VU ; la matrice n'a plus que la 10.9, la tête « HV 10.9 », F_p,C = 171,50 kN, plus aucune 8.8 dans la fiche`,
-        /8\.8 n'existe pas en système HV \(EN 14399-4 : 10\.9\) : 10\.9 retenue/.test(dit4) && JSON.stringify(p4.classes) === '["10.9"]' && p4.q.classe === '10.9'
+        /8\.8 n'existe pas en système HV \(EN 14399-4 : 10\.9\) : 10\.9 retenue/.test(lu(dit4)) && JSON.stringify(p4.classes) === '["10.9"]' && p4.q.classe === '10.9'   // (27/12/2026 — ``lu``)
         && JSON.stringify(p4.marquage) === '["M20","HV 10.9"]' && /171,50 kN/.test(p4.outil) && !/8\.8/.test(p4.fiche + p4.outil + p4.intro), JSON.stringify({ dit4, p4 }).slice(0, 900));
       await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_hv_${nomF}.png`), fullPage: tel });
       // les dessins difficiles, au PC et au téléphone : la fiche et « Agrandir la fiche »
@@ -10427,7 +10478,7 @@ const principal = async () => {
     // efforts posées et visibles. Une adresse rechargée.
     const etatBarres = (pg) => pg.evaluate(() => {
       const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-      const net = (s) => (s || '').replace(/\s+/g, ' ').trim();
+      const net = (s) => (s || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim();
       const R = (e) => e.getBoundingClientRect();
       const cadre = document.getElementById('bib-tableau'), rcad = R(cadre);
       const f = document.querySelector('#bib-tableau .brs-f'), t = document.querySelector('#bib-tableau .bbl-t');
@@ -10504,7 +10555,7 @@ const principal = async () => {
         tableDepasse: t ? Math.round((t.scrollWidth - t.clientWidth) * 10) / 10 : null,
         lignes: [...document.querySelectorAll('#bib-tableau table.bib-tab tbody tr:not(.brs-grp)')].filter(vis).map((x) => net(x.querySelector('th')?.textContent)),
         on: net(document.querySelector('#bib-tableau table.bib-tab tbody tr.on th')?.textContent),
-        cur: cur ? cur.textContent.replace(/\s/g, '') : null,
+        cur: cur ? cur.textContent.replace(/[\s\u2060\u200b]/g, '') : null,
         curVu: !!rc && vis(cur) && rc.top >= Math.max(rcz.top, 0) - 1 && rc.bottom <= Math.min(rcz.bottom, innerHeight) + 1,
         deborde: document.documentElement.scrollWidth > innerWidth };
     });
@@ -10679,7 +10730,7 @@ const principal = async () => {
       // « Références et hypothèses » ouvert : « Max Load » sous son libellé d'origine, les liens de la brochure et du produit
       await choisir(g, '#bib-tableau [data-repli="brs-references"] .fo-repli-b', doigt);
       const d3 = await etatBarres(g);
-      const texteVolet = await g.evaluate(() => (document.querySelector('#bib-tableau [data-repli="brs-references"] .fo-repli-c')?.textContent || '').replace(/\s+/g, ' '));
+      const texteVolet = await g.evaluate(() => (document.querySelector('#bib-tableau [data-repli="brs-references"] .fo-repli-c')?.textContent || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '));
       verif(`barres ${nomF} : « Références et hypothèses » s'ouvre d'${geste} — « Max Load » 606 kN (libellé d'origine, pas un seuil), A · f_tk, les liens CLIQUABLES de la brochure et `
         + 'du produit (nouvel onglet), visibles',
         d3.replis['brs-references']?.ouvert && /« Max Load » — charge maximale publiée, pas un seuil/.test(texteVolet) && /606/.test(texteVolet)
@@ -10737,7 +10788,7 @@ const principal = async () => {
       await choisir(g, '#bib-tableau .brs-f a.brs-ancrage', doigt);
       await attendreBib(g);
       const an = await g.evaluate(() => ({ page: location.pathname, q: Object.fromEntries(new URLSearchParams(location.search)), titre: (document.getElementById('bib-titre')?.textContent || '').trim(),
-        v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/\s/g, '') }));
+        v: ((document.querySelector('#bib-bande .bib-val') || {}).textContent || '').replace(/[\s\u2060\u200b]/g, '') }));
       verif(`barres ${nomF} : « Vérifier l'ancrage · Ø 16 » ouvre l'outil des ancrages de la Bibliothèque Béton armé, Ø 16 et f_yk = 500 présélectionnés, une longueur affichée`,
         lienA.get('rubrique') === 'ancrages' && lienA.get('phi') === '16' && lienA.get('fyk') === '500' && /bibliotheque-beton/.test(an.page)
         && an.q.rubrique === 'ancrages' && an.q.phi === '16' && an.q.fyk === '500' && /\d/.test(an.v), JSON.stringify({ lien: f0.lien, an }));
@@ -10932,19 +10983,20 @@ const principal = async () => {
         const rp = prem.getBoundingClientRect(), rc = cadre.getBoundingClientRect();
         const ici = document.elementFromPoint(rp.left + Math.min(24, rp.width / 2), rp.top + Math.min(14, rp.height / 2));
         premiere = { haut: Math.round(rp.top), bas: Math.round(rp.top + Math.min(rp.height, 48)), cadre: [Math.round(rc.top), Math.round(rc.bottom)], ecran: innerHeight,
-          dessus: !!ici && prem.contains(ici), texte: prem.textContent.replace(/\s+/g, ' ').trim().slice(0, 36) };
+          dessus: !!ici && prem.contains(ici), texte: prem.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 36) };
       }
       // une étape de DEUX choix (Chargement, Variante) : l'écart vertical entre ses deux choix — 0 s'ils sont côte à côte
       const paires = [...document.querySelectorAll('#bib-tableau .fo-etape')]
         .map((e) => [...e.querySelectorAll('.fo-o')].filter(vis).map((o) => Math.round(o.getBoundingClientRect().top)))
         .filter((t) => t.length === 2).map((t) => Math.abs(t[0] - t[1]));
-      return { titre: h2 ? h2.textContent.trim() : '', titreVu: vis(h2), titreY: h2 ? Math.round(h2.getBoundingClientRect().top) : null, paires, premiere,
+      // (27/12/2026 — le harnais SUIT : le titre lu comme l'œil, sans les caractères sans largeur ni l'insécable de js/lignes.js)
+      return { titre: h2 ? h2.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() : '', titreVu: vis(h2), titreY: h2 ? Math.round(h2.getBoundingClientRect().top) : null, paires, premiere,
         onglet: (document.querySelector('.bib-barre .rdm-vues button.on') || {}).dataset?.valeur || '', etapes: document.querySelectorAll('#bib-tableau .fo-etape').length,
         choix: [...document.querySelectorAll('#bib-tableau .fo-o')].filter(vis).length, formules: [...document.querySelectorAll('#bib-tableau .fo-f')].filter(vis).length,
         page: document.documentElement.scrollWidth, hors: hors.slice(0, 6), colonne: colonne.slice(0, 5), nColonne: colonne.length,
         defileX: cadre.scrollWidth > cadre.clientWidth + 1, svg: [Math.round(rs.width), Math.round(rs.height)], svgVisible: vis(svg), nTextes: textes.length,
         petits: textes.filter((t) => t[1] < 10), basses: cibles.filter((c) => c[1] < 40).slice(0, 6), nCibles: cibles.length,
-        valeur: (document.querySelector('.bib-val') || {}).textContent || '', texte: fiche ? fiche.textContent.replace(/\s+/g, ' ') : '' };
+        valeur: (document.querySelector('.bib-val') || {}).textContent || '', texte: fiche ? fiche.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ') : '' };
     }, large);
     // (retour du propriétaire, 01/12/2026 : « je ne vois pas les formules ») — au PC, la première formule se voit sans défiler
     const premiereVue = (f) => !!f.premiere && f.premiere.dessus && f.premiere.haut >= f.premiere.cadre[0] && f.premiere.bas <= Math.min(f.premiere.cadre[1], f.premiere.ecran);
@@ -11056,10 +11108,10 @@ const principal = async () => {
         while (tabs < 30 && !/^Répartie/.test(vise)) {
           await g.keyboard.press('Tab');
           tabs++;
-          vise = await g.evaluate(() => (document.activeElement.innerText || '').replace(/\s+/g, ' ').trim());
+          vise = await g.evaluate(() => (document.activeElement.innerText || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
         }
         const foyer = () => g.evaluate(() => ({ titre: (document.querySelector('.fo-fiche h2') || {}).textContent || '', vue: (document.querySelector('.rdm-vues button.on') || {}).dataset?.valeur,
-          foyer: document.activeElement === document.body ? 'la page' : `${document.activeElement.className} « ${(document.activeElement.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30)} »` }));
+          foyer: document.activeElement === document.body ? 'la page' : `${document.activeElement.className} « ${(document.activeElement.innerText || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30)} »` }));
         await g.keyboard.press('Enter');
         await calmeAutres(g);
         const k1 = await foyer();
@@ -11102,7 +11154,7 @@ const principal = async () => {
       await g.locator('.fo-fiche .fo-calc').click();
       await calmeAutres(g);
       let q = await adresse(g);
-      const reac = async () => (await g.locator('#bib-tableau .rdm-res tr', { hasText: 'réactions' }).first().textContent()).replace(/\s+/g, ' ');
+      const reac = async () => (await g.locator('#bib-tableau .rdm-res tr', { hasText: 'réactions' }).first().textContent()).replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ');
       let rr = await reac();
       verif(`bibliothèque autres ${nomF} · « Ouvrir ce cas dans le calculateur » : Calculer s'ouvre sur 5 appuis / 4 travées de 6 m sous 10 kN/m, et ses réactions sont celles de la fiche`,
         q.vue === 'calculer' && q.modele === 'continue' && q.nt === '4' && q.n === '1' && q.t1 === 'q' && ['23,57', '68,57', '55,71'].every((x) => rr.includes(x)),
@@ -11153,10 +11205,10 @@ const principal = async () => {
           const v = tr && tr.querySelector('td.v'), p = tr && tr.querySelector('td.p');
           const phr = document.querySelector('#bib-bande .bib-phr'), val = document.querySelector('#bib-bande .bib-val');
           return { ligne: !!tr && vis(tr) && vis(v) && vis(p), valeur: net(v), pos: net(p), dansLigne: !!p && dans(p) && dans(v), coupeLigne: !!p && (coupe(p) || coupe(v)),
-            bande: vis(phr) && vis(val), phrase: net(phr), val: net(val).replace(/\s/g, ''), dansBande: !!phr && dans(phr), coupeBande: !!phr && coupe(phr) };
+            bande: vis(phr) && vis(val), phrase: net(phr), val: net(val).replace(/[\s\u2060\u200b]/g, ''), dansBande: !!phr && dans(phr), coupeBande: !!phr && coupe(phr) };
         });
         verif(`bibliothèque autres ${nomF} · flèche ${cas} : la ligne « f_max » et la bande, VUES, dans l'écran, non coupées — « ${valeur} · ${pos} » (avant : « ${ancien} »)`,
-          fl.ligne && fl.bande && fl.valeur === valeur && fl.pos === pos && fl.dansLigne && !fl.coupeLigne && fl.val === valeur.replace(/\s/g, '')
+          fl.ligne && fl.bande && fl.valeur === valeur && fl.pos === pos && fl.dansLigne && !fl.coupeLigne && fl.val === valeur.replace(/[\s\u2060\u200b]/g, '')
           && fl.phrase === `en ${pos} · E·I = ${ei} kN·m²` && fl.dansBande && !fl.coupeBande && !fl.pos.includes(ancien) && !fl.phrase.includes(ancien),
           JSON.stringify(fl));
         await g.locator('#bib-tableau .rdm-res tr', { hasText: 'flèche' }).first().scrollIntoViewIfNeeded();
@@ -11219,7 +11271,7 @@ const principal = async () => {
         return { menu: d('.bib-menu'), barre: d('.bib-barre'), choix: d('.fo-choix'), actions: d('.fo-act'), entete: d('.rdm-imp'),
           premier: document.querySelector('.rdm').firstElementChild.className, fiche: vis(document.querySelector('.fo-fiche')),
           formules: [...document.querySelectorAll('.fo-f')].filter(vis).length, lignes: [...document.querySelectorAll('.fo-fiche .rdm-fc tr')].filter(vis).length,
-          texte: document.querySelector('.fo-fiche').textContent.replace(/\s+/g, ' '),
+          texte: document.querySelector('.fo-fiche').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' '),
           // le bloc replié à l'écran (domaine, convention, légende) s'imprime en entier
           repli: vis(document.querySelector('.fo-fiche .fo-repli-c')), repliFerme: !!document.querySelector('.fo-fiche .fo-repli-c[hidden]'),
           legende: [...document.querySelectorAll('.fo-fiche .fo-repli-c .fo-leg tr')].filter(vis).length };
@@ -11718,7 +11770,7 @@ const principal = async () => {
     // (« note_pdf:<clé> » : ce module seul — il doit être de ceux qui font leur note, sinon le filtre ne jouerait rien)
     const notesJouees = FILTRE.startsWith('note_pdf:') ? avec.filter((k) => k === FILTRE.slice(9)) : avec;
     if (FILTRE.startsWith('note_pdf:')) verif(`note PDF : ${FILTRE.slice(9)} fait sa note (sa page le dit)`, notesJouees.length === 1, avec.join(', '));
-    const norm = (t) => String(t || '').replace(/[   ]/g, ' ').replace(/\s+/g, ' ').replace(/(\d) (?=\d)/g, '$1');
+    const norm = (t) => String(t || '').replace(/[   ]/g, ' ').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').replace(/(\d) (?=\d)/g, '$1');
     // les chiffres clés que le cadre Résultat MONTRE : la hauteur minimale et les sections d'acier (béton armé, établi
     // compact), sinon le taux de tête (η)
     // (le chiffre lu, et la forme sous laquelle la note l'écrit : « 58,5 cm », « = 1194 mm 2 », « 804 mm² », « 14 % »).
@@ -11832,7 +11884,7 @@ const principal = async () => {
             const vd = document.querySelector('#resultat .vd');
             if (!vd) return '';
             const l = [...document.querySelectorAll('#resultat .el.gov .pct')].find((e) => e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0);
-            return (l ? l.textContent : vd.title || '').replace(/\s+/g, ' ').trim(); });
+            return (l ? l.textContent : vd.title || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(); });
           const mg = tg.match(/^(\d+(?:,\d+)?)\s?%$/);
           if (mg) chiffres.push(['η', `${mg[1]} %`]);
         }
@@ -12085,7 +12137,7 @@ const principal = async () => {
         journal: lire('stab.journal.v1', []).map((e) => [e.k, e.q && e.q.ini, (e.n && e.n.nom) || e.x || e.s || e.p || '']),
         projets: Object.values(lire('stab.projets.v1', {})).map((p) => [p.nom, p.sous, !!p.archive]), equipe: lire('stab.equipe.v1', { membres: {} }) };
     });
-    const vuToast = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden ? { texte: t.textContent, erreur: t.classList.contains('erreur') } : null; });
+    const vuToast = (pg) => pg.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden ? { texte: t.textContent.replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '), erreur: t.classList.contains('erreur') } : null; });
     const PIEGE = '<img src=x onerror=window.__xss=1>';
     // La photo de la page ENTIÈRE, puis la page rechargée. PIÈGE (mesuré le 11/11/2026) : pour photographier une page plus
     // haute que l'écran, Playwright change un instant les dimensions émulées — et Chromium en perd l'émulation tactile
@@ -12161,7 +12213,7 @@ const principal = async () => {
       await pretBureau(g, 'projets');
       a = await g.evaluate(() => { const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
         return { memePage: window.__memePage === true, adresse: decodeURIComponent(location.pathname.split('/').pop() + location.search), vue: document.getElementById('pj').dataset.vue,
-          titre: document.getElementById('pj-nom').value, titreVu: vis(document.getElementById('pj-nom')), fil: document.getElementById('pj-fil').textContent.replace(/\s+/g, ' ').trim(), docTitre: document.title,
+          titre: document.getElementById('pj-nom').value, titreVu: vis(document.getElementById('pj-nom')), fil: document.getElementById('pj-fil').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(), docTitre: document.title,
           noteIci: vis(document.querySelector('[data-note-ici]')), sousChamp: vis(document.querySelector('form[data-creer-sous] input')), nouvelle: vis(document.getElementById('ouvrir-nouvelle')),
           importer: vis(document.querySelector('label[for="importer"]')) }; });
       verif(`${dit} · le projet s'ouvre sans recharger la page : son adresse (projets?p=Réalex), son nom en titre (modifiable), le fil « Projets › Réalex », « + Note », le champ d'un sous-projet ; « Nouvelle note » et l'import sont atteignables`,
@@ -12267,7 +12319,7 @@ const principal = async () => {
       await g.press('#pj-nom', 'Enter');
       await g.waitForTimeout(250);
       m = await memoire(g);
-      a = await g.evaluate(() => ({ adresse: new URLSearchParams(location.search).get('p'), titre: document.getElementById('pj-nom').value, fil: document.getElementById('pj-fil').textContent.replace(/\s+/g, ' ').trim(),
+      a = await g.evaluate(() => ({ adresse: new URLSearchParams(location.search).get('p'), titre: document.getElementById('pj-nom').value, fil: document.getElementById('pj-fil').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
         ligne: !!document.querySelector('#pj-liste tr[data-note]'), noeud: (document.querySelector('#pj-noeuds .node.chantier') || {}).textContent || '' }));
       verif(`${dit} · renommer le projet « Réalex – Lot 2 » : sa note suit (son « chantier » est réécrit, sans changer de date), l'adresse et le fil aussi ; le journal dit « a renommé le projet »`,
         a.adresse === 'Réalex – Lot 2' && a.titre === 'Réalex – Lot 2' && a.fil === 'Projets Réalex – Lot 2' && a.ligne && m.notes[0].chantier === 'Réalex – Lot 2' && m.notes[0].modifie === dateAvant
@@ -12492,7 +12544,7 @@ const principal = async () => {
         const vues = [...document.querySelectorAll('.accueil a.tile [data-verifie]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.verifie, e.title, Math.round(r.width), Math.round(r.height), e.dataset.niveau, getComputedStyle(e).color]; });
         const t = document.querySelector('.accueil a.tile[data-module="poutre"]').getBoundingClientRect(), m = document.querySelector('.accueil a.tile[data-module="poutre"] [data-verifie]').getBoundingClientRect();
         const leg = document.querySelector('.accueil .okleg');
-        return { vues, n: document.querySelectorAll('.accueil a.tile [data-verifie]').length, dedans: m.left >= t.left && m.right <= t.right && m.top >= t.top && m.bottom <= t.bottom, legende: vis(leg) && leg.textContent.replace(/\s+/g, ' ').trim(),
+        return { vues, n: document.querySelectorAll('.accueil a.tile [data-verifie]').length, dedans: m.left >= t.left && m.right <= t.right && m.top >= t.top && m.bottom <= t.bottom, legende: vis(leg) && leg.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim(),
           legendeTeintes: [...document.querySelectorAll('.accueil .okleg .okleg-i')].map((i) => [i.dataset.niveau, getComputedStyle(i.querySelector('svg')).color, vis(i.querySelector('svg'))]), jetons: { argent: teinte('argent-vif'), or: teinte('or-vif') } }; });
       const tuile = (cle) => a.vues.find((v) => v[0] === cle) || [];
       verif(`${dit} · l'accueil marque les modules VÉRIFIÉS, et eux seuls des ${N_CALC} : « Poutres béton armé » DORÉE (« Vérifié · LL, MDU · ${jour} »), « Soudures » ARGENTÉE (« Vérifié · LL · ${jour} ») — chaque marque dans sa tuile, 14 px au moins, de la couleur de son jeton ; « Dalles », dont le calcul a changé, ne la porte plus ; la légende montre les deux couleurs`,
@@ -12512,7 +12564,7 @@ const principal = async () => {
         await g.waitForTimeout(300);
         volet = await g.evaluate(() => { const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
           const leg = document.querySelector('.modpanel .okleg');
-          return { ouvert: vis(document.querySelector('.modpanel a.navitem')), vues: [...document.querySelectorAll('.modpanel [data-verifie]')].filter(vis).map((e) => [e.dataset.verifie, Math.round(e.getBoundingClientRect().width)]), legende: vis(leg) && leg.textContent.replace(/\s+/g, ' ').trim() }; });
+          return { ouvert: vis(document.querySelector('.modpanel a.navitem')), vues: [...document.querySelectorAll('.modpanel [data-verifie]')].filter(vis).map((e) => [e.dataset.verifie, Math.round(e.getBoundingClientRect().width)]), legende: vis(leg) && leg.textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() }; });
         await g.click('.modpanel [data-modules]');
         await g.waitForTimeout(250);
         barre = await g.evaluate(() => { const e = document.querySelector('.nav [data-moi-rail]'), p = e.querySelector('.avatar'), n = document.querySelector('.nav').getBoundingClientRect();
@@ -12555,7 +12607,7 @@ const principal = async () => {
       await g.press('#ac-recherche', 'Enter');
       // (si la recherche n'a rien trouvé, Entrée ne mène nulle part : le contrôle doit le DIRE, pas attendre une page qui ne viendra pas)
       const arrive = await g.waitForFunction(() => document.body.dataset.page === 'projets' && document.body.dataset.ecran === 'pret', null, { timeout: 8000 })
-        .then(() => g.evaluate(() => ({ p: new URLSearchParams(location.search).get('p'), fil: document.getElementById('pj-fil').textContent.replace(/\s+/g, ' ').trim() })), () => ({ p: null, fil: '' }));
+        .then(() => g.evaluate(() => ({ p: new URLSearchParams(location.search).get('p'), fil: document.getElementById('pj-fil').textContent.replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim() })), () => ({ p: null, fil: '' }));
       verif(`${dit} · « zzz » : « Rien ne porte ce nom » ; « realex lot » (sans accent ni capitale) trouve le projet « Réalex – Lot 2 », et Entrée y mène${nomF === 'pc' ? ' ; Ctrl K rend la main au champ de recherche' : ''}`,
         rien.ouvert && !rien.lignes.length && /Rien ne porte ce nom/.test(rien.vide) && auClavier && a.lignes.length >= 1 && a.lignes[0][0] === 'Réalex – Lot 2' && /^Projet · 1 note/.test(a.lignes[0][1])
         && arrive.p === 'Réalex – Lot 2' && /Réalex – Lot 2/.test(arrive.fil), JSON.stringify({ rien: rien.vide, auClavier, lignes: a.lignes, arrive }));
@@ -12688,7 +12740,7 @@ const principal = async () => {
         await g.click('#donnees button[data-chemin="type"][data-valeur="predalle"]');
         await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         await g.waitForTimeout(200);
-        const couture = await g.evaluate(() => ((document.querySelector('#donnees .et-cout-l') || {}).textContent || '').replace(/\s+/g, ' ').trim());
+        const couture = await g.evaluate(() => ((document.querySelector('#donnees .et-cout-l') || {}).textContent || '').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').trim());
         const relue = avant ? await (async () => { await g.goto(`${BASE}/dalle?note=${encodeURIComponent(avant)}`);
           await g.waitForFunction(() => document.body.dataset.ecran === 'pret', null, { timeout: 120000 }); return jeuNote(); })() : 'pas de note « Avant le gabarit »';
         verif(`${dit} · une note NEUVE des dalles reçoit le gabarit (jeu de pose 0,5 cm, couture au 10 cm) et le calcul le suit — devenue prédalle, ses barres de couture font « 2 × 60 cm » ; une note EXISTANTE garde les siennes (1 cm)`,

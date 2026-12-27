@@ -653,7 +653,9 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             nb = _Rd(r, min(v["limite"] for v in r["verifications"]))
             gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else ("torsion" if r["gouvernant"] == "T" else "section")
             lcr = " / ".join(_lcr(r["axes"][a]["Lcr"]) for a in ("y", "z"))
-        lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
+        # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : un nom d'un seul mot très long élargissait la première colonne, que le
+        #  tableau garde à l'écran quand il défile ; « Profilé · nuance » ne tenait plus entre elle et le taux — C.nom_tape le replie)
+        lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.nom_tape(b.get("nom") or f"Barre {i + 1}")}</td>'
                    f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_L(b["L"])}</td>'
                    f'<td class="n">{lcr}</td><td class="n">{nb}</td><td>{gv}</td><td class="n">{chip}</td></tr>')
     return (f'<div class="fl-vue"><table class="vtab"><thead><tr><th>Barre</th><th>Profilé · nuance</th><th class="n">N<sub>Ed</sub> kN</th>'

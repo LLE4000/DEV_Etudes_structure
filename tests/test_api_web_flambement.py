@@ -238,6 +238,12 @@ chk("la saisie va à la barre ouverte seulement", b["etat"]["barres"][1]["N"] ==
 chk("le résumé de la note : sa barre la plus chargée (P2)", b["resume"]["gouvernant"].startswith("P2") and b["resume"]["niveau"] == "r")
 chk("deux barres : la vue « Toutes les barres » (tableau, la barre ouverte surlignée)", b["vues"][-1]["cle"] == "note" and '<tr class="on">' in b["vues"][-1]["svg"]
     and b["vues"][-1]["svg"].count("<tr class=") == 2)
+# (27/12/2026, réunion de l'étape 5 — le parcours du navigateur l'a trouvé) un nom d'un seul mot très long se replie dans sa case
+# (C.nom_tape : <bdi class="nt">) ; il élargissait la première colonne, que le tableau garde à l'écran quand il défile
+long = modif(b["etat"], ["nom"], "POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2")
+chk("la vue « Toutes les barres » replie un nom d'un seul mot très long (<bdi class=\"nt\">) ; un nom ordinaire sort tel quel",
+    '<td class="nm"><bdi class="nt">POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2</bdi></td>' in long["vues"][-1]["svg"]
+    and '<td class="nm">P1</td>' in long["vues"][-1]["svg"], re.findall(r'<td class="nm">.*?</td>', long["vues"][-1]["svg"]))
 dup = req(action="dupliquer", etat=b["etat"])
 chk("copier : « P2 (copie) », mêmes données", dup["etat"]["barres"][2]["nom"] == "P2 (copie)" and dup["etat"]["barres"][2]["N"] == 1500)
 act = req(action="activer", etat=dup["etat"], index=0)

@@ -151,6 +151,16 @@ async function jouerGestes(pg, cdp, F, compte) {
           const i = (k * 40) % 81, x = r.left + r.width * ((i % 9) + 0.5) / 9, y = r.top + r.height * (Math.floor(i / 9) + 0.5) / 9, z = document.elementFromPoint(x, y);
           if (z && z.closest(`[${sorte}]`) === e) return { x, y, nom: e.getAttribute(sorte).slice(0, 60) };
         }
+        // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : la SONDE se trompait. Une pièce faite de TRAITS FINS — les
+        //  barres d'une couche dans le plan de la dalle, dix traits de 2 px tous les 24 px — laisse passer entre eux les 81 points de
+        //  la grille de sa boîte : « aucune des 4 pièces ne se touche », sur un plan identique à celui de la version en ligne. Le
+        //  milieu de chacun de ses traits est sur elle : on le sonde aussi)
+        for (const f of [...e.querySelectorAll('*')].slice(0, 40)) {
+          const q = f.getBoundingClientRect();
+          if (!q.width && !q.height) continue;
+          const x = q.left + q.width / 2, y = q.top + q.height / 2, z = document.elementFromPoint(x, y);
+          if (z && z.closest(`[${sorte}]`) === e) return { x, y, nom: e.getAttribute(sorte).slice(0, 60) };
+        }
       }
       return tous.length ? { muet: tous.length } : null;
     }, [sorte, VIS]);

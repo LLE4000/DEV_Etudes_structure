@@ -152,7 +152,9 @@ svg.gcd text { font-family: inherit; font-weight: 600; fill: var(--ink-2); font-
 svg.gcd .gcd-b text { fill: var(--accent); font-weight: 700; }
 @media (hover: hover) { .gcd-b:hover circle { fill: var(--accent); stroke: var(--accent); } svg.gcd .gcd-b:hover text { fill: var(--on-accent, #fff); } }
 svg.gcd text.gcd-n { fill: var(--ink-3); font-weight: 600; }
-svg.gcd text.gcd-u { fill: var(--ink-4); font-weight: 500; }
+/* (l'unité du dessin, en bas à droite : à l'encre des notes secondaires — en --ink-4 son contraste sur le blanc était de 1,9, le
+   juge des dessins la disait « noyée » à chaque format, réunion du 27/12/2026) */
+svg.gcd text.gcd-u { fill: var(--ink-3); font-weight: 500; }
 
 /* ------------------------------------------------------------ tablette, téléphone : au doigt */
 @media (min-width: 701px) and (max-width: 1199px) {

@@ -513,7 +513,9 @@ def _legende(v: _Vue, champ: Dict, x: float, y: float, hauteur: float) -> str:
 def _accroches_chassis(el: Dict, m: Dict) -> Tuple[List[float], List[float]]:
     """Où le centre du châssis s'accroche, en cotes (e_x, e_y) par rapport au centre de la dalle : le centre et les axes
     de la dalle (0), les sommets et les milieux des bords, et — dalle rectangulaire — « une plaque à la distance mini »
-    de chaque bord."""
+    de chaque bord ; sous des PLOTS, pas plus loin que le plot au bord de la dalle (27/12/2026, réunion de l'étape 5 — le harnais
+    a TROUVÉ : l'accroche ne comptait que les plaques ; sous des plots coulés de 2 × 2 m elle posait le châssis 25 cm trop loin,
+    et le calcul répondait « Un plot sort de la dalle »)."""
     c = m["contour"]
     x0, y0, x1, y1 = G.boite(c)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -527,8 +529,14 @@ def _accroches_chassis(el: Dict, m: Dict) -> Tuple[List[float], List[float]]:
         g = el["grue"]
         px0, py0, px1, py1 = G.boite([p for pl in m["plaques"] for p in pl])
         mx, my = m["centre"]
-        ax.update((round(x0 + g["dmin"] + (mx - px0) - cx, 4), round(x1 - g["dmin"] - (px1 - mx) - cx, 4)))
-        ay.update((round(y0 + g["dmin"] + (my - py0) - cy, 4), round(y1 - g["dmin"] - (py1 - my) - cy, 4)))
+        bx0, bx1 = x0 + g["dmin"] + (mx - px0), x1 - g["dmin"] - (px1 - mx)
+        by0, by1 = y0 + g["dmin"] + (my - py0), y1 - g["dmin"] - (py1 - my)
+        if m["plots"]:
+            qx0, qy0, qx1, qy1 = G.boite([p for q in m["plots"]["polys"] for p in q])
+            bx0, bx1 = max(bx0, x0 + (mx - qx0)), min(bx1, x1 - (qx1 - mx))
+            by0, by1 = max(by0, y0 + (my - qy0)), min(by1, y1 - (qy1 - my))
+        ax.update((round(bx0 - cx, 4), round(bx1 - cx, 4)))
+        ay.update((round(by0 - cy, 4), round(by1 - cy, 4)))
     return sorted(ax), sorted(ay)
 
 

@@ -1127,6 +1127,13 @@ vérification finale d'ensemble ; petit rangement du code (en partie : e043d15, 
     remplissant un classeur type aux cases à remplir colorées ; un aperçu des plans au centre de l'écran quand le moteur
     de RBAR sera là (`docs/beton/FONDATIONS_GRUE.md` § 9.2 et § 9.3).
 
+16. Nouvelle (réunion de l'étape 5, 27/12/2026) : **la pastille du verdict dans l'en-tête du téléphone**. Depuis le
+    25/12/2026 elle est un MOT (« Conforme », « À vérifier », « Non conforme »). À 390 px, le nom d'une note neuve des
+    Assemblages (« Assemblages métalliques », 201 px) n'a plus sa place à côté d'elle (175 px) et finit par « … » ; un nom
+    tapé long finissait déjà ainsi. Le contrôle des boîtes le sait et le dit (`site/web/verifier_boites.js`,
+    `nomDeNote`) : il rougirait si le nom était coupé net. Un pictogramme à la place du mot rendrait sa place au nom :
+    on le fait ?
+
 ## 5. Ce qui se fait sans attendre de décision (session de nuit)
 
 ~~S3 (renfort empilé, avec test et regel motivé)~~ (fait, 7d7da99) ; ~~les messages rouges de S1 et S2~~ (S1 : pas de

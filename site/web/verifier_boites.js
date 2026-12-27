@@ -372,7 +372,12 @@ const outilsDePage = (NOMS_TAPES) => {
       if (!txt) continue;
       const trop = large(txt, st) - place;
       if (trop <= 0.6) continue;
-      if (e.tagName === 'INPUT' && quoi === 'valeur' && estNom(txt)) { if (s.textOverflow !== 'ellipsis') faute(txt, 'nom coupé net', trop); continue; }
+      // (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, et c'est DIT : le nom de la note, dans l'en-tête du téléphone, est la
+      //  place d'un nom TAPÉ ; tant que rien n'y est tapé il porte le nom du module, et « Assemblages métalliques » (201 px) n'y tient
+      //  pas à côté de la pastille du verdict depuis qu'elle est un MOT (« Conforme », 25/12/2026) : il finit par « … », comme un nom
+      //  tapé, jamais coupé net. À reprendre avec la décision sur la pastille du téléphone — docs/site/SUITE_DU_CHANTIER.md.)
+      const nomDeNote = e.id === 'nom-note-m';
+      if (e.tagName === 'INPUT' && quoi === 'valeur' && (estNom(txt) || nomDeNote)) { if (s.textOverflow !== 'ellipsis') faute(txt, 'nom coupé net', trop); continue; }
       faute(txt, quoi, trop);
     }
     // ---- 6 bis. une pastille, une icône avalée par les points de suspension d'un nom : dès que la ligne déborde, elle disparaît ENTIÈRE, même

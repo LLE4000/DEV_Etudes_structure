@@ -583,7 +583,9 @@ def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
         sous = f'<span class="sdr-sous">{esc(w["sous"])}</span>' if w.get("sous") else ""
         # (07/12/2026) une forme courte dit tout ce qu'elle a à dire (« Vy −65 kN (−32,5/plat) ») : le « sous » ne suit que la longue
         # (étape 5) la charge porte ses symboles, avec leur indice (« Vy −32,5 kN » : V<sub>y</sub>), comme la carte et le dessin
-        dit = C.phrase if w["mot"] == "charge" else esc
+        # (27/12/2026, réunion de l'étape 5) … et ce texte composé est UN élément : le mot est une rangée (inline-flex), où un indice nu
+        # devenait une pièce à part — « V », « y », « −32,5 kN » se lisaient « Vy−32,5 kN », l'indice sur la ligne et l'espace perdue
+        dit = (lambda t: f"<span>{C.phrase(t)}</span>") if w["mot"] == "charge" else esc
         corps = (f'<span class="sdr-long">{dit(w["texte"])}{sous}</span><span class="sdr-court">{dit(w["court"])}</span>' if w.get("court")
                  else dit(w["texte"]) + sous)
         if b:

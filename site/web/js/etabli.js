@@ -245,7 +245,10 @@ export function ouvrirEtabli(hote, ctx) {
         return true;
       }
       const r = N.RAISONS[b.raison] || N.RAISONS.indisponible;
-      direEnregistrement("echec", "", "Non enregistré", ` : ${r.court}`, `Non enregistré : ${r.long}`);
+      // (27/12/2026) l'échec en DEUX moitiés insécables, « Non enregistré : » puis sa raison : dans la barre du haut il se replie
+      // entre elles, jamais ailleurs (deux lignes au plus — css/site.css)
+      const lie = (t) => t.replace(/ /g, "\u00a0");
+      direEnregistrement("echec", "", lie("Non enregistré"), `\u00a0: ${lie(r.court)}`, `Non enregistré : ${r.long}`);
       alerteEchec = `Non enregistré : ${r.long}. ${SUITE[b.raison] || SUITE.indisponible}`;
       if (alerteDite !== b.raison) {
         alerteDite = b.raison;
@@ -982,9 +985,15 @@ export function ouvrirEtabli(hote, ctx) {
       bench.classList.add("fly");
       document.documentElement.classList.toggle("volet-ouvert", telephone.matches);
       if (ancre && ancre.classList.contains("el")) ancre.classList.add("sel");
+      // (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) la fenêtre est placée AVANT que ses textes ne se replient
+      // (js/lignes.js passe à l'image suivante) : la ligne du bas du sélecteur du bois prenait une ligne de plus, et la fenêtre
+      // sortait de l'écran de 7 px. Sa hauteur est donc BORNÉE à la place qui reste sous elle : c'est la liste qui cède
+      f.style.maxHeight = "";
       if (ancre && !f.classList.contains("calcul") && !telephone.matches) {
         const b = bench.getBoundingClientRect(), a = ancre.getBoundingClientRect();
-        f.style.top = Math.max(10, Math.min(a.top - b.top - 12, b.height - f.offsetHeight - 10)) + "px";
+        const haut = Math.max(10, Math.min(a.top - b.top - 12, b.height - f.offsetHeight - 10));
+        f.style.top = haut + "px";
+        f.style.maxHeight = Math.max(120, b.height - haut - 10) + "px";
       }
       const l = f.querySelector(".pk-list");
       if (l) {

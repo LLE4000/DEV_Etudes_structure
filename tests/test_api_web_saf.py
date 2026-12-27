@@ -199,6 +199,16 @@ def rapides():
         and tourner["chemin"] == "grue/beta" and {0.0, 45.0, 90.0} <= set(tourner["accroches"]) and tourner["cible"] == ".sf-chassis"
         and all(f'"chemin":"{c}"' in H.unescape(svg) for c in ("dalle/Lx", "dalle/Ly")) and svg.count('class="sf-appui"') == 4
         and all(f">{t}</text>" in svg for t in ("P1", "P2", "P3", "P4", "BX1", "BX2", "BY1", "BY2")), (glisser, tourner))
+    # (27/12/2026, réunion de l'étape 5 — le parcours du navigateur l'a trouvé au téléphone) sous des PLOTS coulés (2 × 2 m sous chaque
+    # pied, dalle de 10 × 10 m), l'accroche « au plus près du bord » s'arrête au plot : à e = 1,00 m le calcul aboutit ; à 1,25 m — la
+    # plaque à la distance mini, l'accroche d'avant — un plot sort de la dalle et le calcul est refusé
+    rp = mod(mod(mod(r["etat"], ["dalle", "Lx"], "10")["etat"], ["dalle", "Ly"], "10")["etat"], ["grue", "plots", "type"], "coule")
+    gp = json.loads(H.unescape(re.search(r'<g class="sf-chassis" data-plan-glisser="([^"]+)"', plan(rp)).group(1)))
+    au_bord, trop = (txt(mod(rp["etat"], ["grue", "position"], [e, e])["resultat"]) for e in (1.0, 1.25))
+    chk("sous des plots coulés, l'accroche du bord compte le PLOT : ± 1,00 m (plus ± 1,25 m, la plaque à la distance mini) — à cette place le "
+        "calcul aboutit ; 25 cm plus loin, « Un plot sort de la dalle »",
+        {-1.0, 1.0} <= set(gp["ax"]) and {-1.0, 1.0} <= set(gp["ay"]) and not {-1.25, 1.25} & (set(gp["ax"]) | set(gp["ay"]))
+        and "Un plot sort de la dalle" not in au_bord and "Un plot sort de la dalle" in trop, (gp["ax"], gp["ay"], au_bord[:120], trop[:120]))
     png = base64.b64decode(re.search(r'href="data:image/png;base64,([^"]+)"', svg).group(1))
     ent = r["vues"][0]["entete"]
     menus = re.findall(r'<select data-agir="1" data-chemin="(vue/[a-z]+)"[^>]*>(.*?)</select>', ent, re.S)
@@ -815,8 +825,10 @@ MUTATIONS = [
     ("dessin_saf.py", '''        bon = ctl["plaques_dedans"][i] and ctl["distances"][i] >= g["dmin"] - G.TOLERANCE
         coul, fond = (APPUI, APPUI_FOND) if bon else (ROUGE, ROUGE_FOND)''', '''        coul, fond = (APPUI, APPUI_FOND)''',
      "une plaque hors de la dalle dessinée en orange"),
-    ("dessin_saf.py", '''        ax.update((round(x0 + g["dmin"] + (mx - px0) - cx, 4), round(x1 - g["dmin"] - (px1 - mx) - cx, 4)))''', '''        pass''',
+    ("dessin_saf.py", '''        ax.update((round(bx0 - cx, 4), round(bx1 - cx, 4)))''', '''        pass''',
      "l'accroche « plaque à la distance mini » perdue"),
+    ("dessin_saf.py", '''            bx0, bx1 = max(bx0, x0 + (mx - qx0)), min(bx1, x1 - (qx1 - mx))''', '''            pass''',
+     "l'accroche du bord qui ne compte plus les plots (elle pose le châssis où un plot sort de la dalle)"),
     # (03/12/2026 : le détail de la ligne sort de sol._detail_w — en cote, il dit aussi la profondeur d'assise du sondage)
     ("sol.py", '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
      '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',

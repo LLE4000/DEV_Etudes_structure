@@ -508,10 +508,12 @@
 .et-bloc .el.vc { padding: 7px 12px 8px; gap: 3px; border-bottom: 0; border-top: 1px solid var(--line); }
 .el.vc.fixe { cursor: default; }
 /* la 1ʳᵉ ligne garde ses trois colonnes (site.css permet aux autres résultats de les empiler) : le nom, la pièce, le taux au bout.
-   Quand la place manque, le nom et la pièce se replient DANS leur colonne, la pièce d'abord ; rien ne se coupe */
+   Quand la place manque, le nom et la pièce se replient DANS leur colonne, la pièce d'abord ; rien ne se coupe : aucune des deux ne
+   descend sous son mot le plus long (min-content — à 0, « Décoffrage » se lisait « Décoffrag » ⏎ « e » à côté d'une pièce longue :
+   le parcours des lignes l'a trouvé à la réunion, 27/12/2026) */
 .el.vc .l1 { gap: 8px; min-height: 22px; flex-wrap: nowrap; }
-.el.vc .l1 b { font-size: 12.5px; line-height: 1.25; flex: 1 1 auto; min-width: 0; white-space: normal; }
-.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: 0; flex: 0 2 auto; font-size: 11.5px; }
+.el.vc .l1 b { font-size: 12.5px; line-height: 1.25; flex: 1 1 auto; min-width: min-content; white-space: normal; }
+.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: min-content; flex: 0 2 auto; font-size: 11.5px; }
 .el.vc .l1 .pct { flex: none; min-width: 40px; text-align: right; font-size: 12.5px; font-weight: 650; color: var(--ink); }
 .el.vc .l1 .pct.f { color: var(--att); } .el.vc .l1 .pct.v { color: var(--vrf); } .el.vc .l1 .pct.r { color: var(--nok); }
 .el.vc .l2 { gap: 10px; }

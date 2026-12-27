@@ -994,6 +994,15 @@ for quoi, gestes, mot, libre in (("C1", (("config", "C1"), ("params/L_rec", "400
 chk("la phrase, à l'écran et au titre de la note, dit « par tronçons 3 × 60 » et « extérieur seul » : C1, C2, C4, C5, C6 et leurs cordons libres ; une soudure continue ne change pas d'un mot",
     not faux, faux[:2])
 
+# (27/12/2026, réunion de l'étape 5 — le parcours du site a TROUVÉ) le mot de la CHARGE porte son symbole composé (« V<sub>y</sub> ») : dans la
+# rangée qu'est un mot de la phrase (inline-flex), il tient en UN élément — nu, l'indice devenait une pièce à part, lue « Vy−32,5 kN »
+import re                                                                                             # noqa: E402
+e = jeu(("prereglage", "c_gauche"), ("efforts/Vy", "-32,5"), ("position/e", "260"))
+mots_charge = re.findall(r'<button[^>]*data-sd-mot="charge"[^>]*>(.*?)</button>', SP.phrase_html(cas(e), res(e), "S1"), re.S)
+nus = [m for m in mots_charge if re.search(r"(?<!<span>)[^<>]*<sub>", re.sub(r"<span>.*?</span>", "", m, flags=re.S))]
+chk("la phrase : le mot de la charge écrit son symbole composé (« V<sub>y</sub> ») dans UN élément, jamais nu dans la rangée du mot",
+    len(mots_charge) == 1 and "<span>V<sub>y</sub>" in mots_charge[0] and not nus, mots_charge[:1])
+
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s) · {time.time() - T0:.1f} s")
 for n, i in KO:
