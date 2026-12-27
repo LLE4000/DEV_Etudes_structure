@@ -1086,20 +1086,21 @@ def _export(r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
-def _fx(fx: Dict) -> str:
+def _fx(fx: Dict, noms=()) -> str:
     """Une formule du classeur : « symbole = expression = valeurs = résultat », puis la CELLULE dont elle reproduit la
     valeur. Le gabarit et ses termes viennent du moteur ; ``ecriture`` les écrit, comme dans la note PDF (le test relit
-    la chaîne imprimée)."""
+    la chaîne imprimée). ``noms`` : les noms TAPÉS des cas de la grue, que le libellé d'une colonne cite (« M_hor,éq — A.a
+    (LEVAGE_1.a-B/A) ») : lus tels quels."""
     parts, res = W.morceaux(fx)
     cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
-    return C.ligne_fx([C.symb_math(parts[0])] + [C.terme_fx(p) for p in parts[1:]], C.esc(res), fin=cel)
+    return C.ligne_fx([C.symb_math(parts[0], noms)] + [C.terme_fx(p) for p in parts[1:]], C.esc(res), fin=cel)
 
 
-def _groupe(titre: str, formules: Sequence[Dict], sous: str = "") -> str:
+def _groupe(titre: str, formules: Sequence[Dict], sous: str = "", noms=()) -> str:
     if not formules:
         return ""
     st = f'<span class="ck-comb">{C.esc(sous)}</span>' if sous else ""
-    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{"".join(_fx(f) for f in formules)}</div>'
+    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{"".join(_fx(f, noms) for f in formules)}</div>'
 
 
 def _hyps(r: Dict) -> List[str]:
@@ -1248,7 +1249,7 @@ def _fenetre_cas(r: Dict, nom: str, hyps: List[str]) -> str:
                             lignes, detail, pied, colonnes=("Position", "Portée", "Moment max", "Tranchant max", "Colonne qui gouverne M"))
 
 
-def _volets(r: Dict, nom: str) -> str:
+def _volets(r: Dict, nom: str, noms=()) -> str:
     """Les fenêtres de calcul : une par vérification (son tableau, les sollicitations de sa pièce, ses formules), une
     par valeur calculée (τ), « tout le calcul » de chaque bloc (s<i>), les écarts, le contrôle avant export et, pour
     les 8 pieux sur semelles, les cas de la grue."""
@@ -1257,16 +1258,16 @@ def _volets(r: Dict, nom: str) -> str:
     out = ""
     for i, b in enumerate(r["blocs"]):
         base = f"{C.esc(b['nom'])} · {C.esc(b['piece'])}"
-        soll = _groupe("Sollicitations", b["sollicitations"], b["nom"])
+        soll = _groupe("Sollicitations", b["sollicitations"], b["nom"], noms)
         tout = soll
         for v in b["verifications"]:
-            g = _groupe(v["nom"], v["formules"])
+            g = _groupe(v["nom"], v["formules"], noms=noms)
             tout += g
             out += C.fenetre_calcul(v["cle"], f"{nom} · {C.esc(_court(v).lower())}", base, hyps, [_ligne_tableau(v, True)], soll + g, pied)
         for k, info in enumerate(b["informations"]):
             if "formule" not in info:
                 continue
-            g = _groupe(info["nom"], [info["formule"]])
+            g = _groupe(info["nom"], [info["formule"]], noms=noms)
             tout += g
             niv = NIVEAUX_ETAT[info["etat"]]
             ligne = {"nom": C.symb_math(info["nom"]), "sous": C.esc(info.get("texte") or ""), "formule": C.symb_math(W.litteral(info["formule"])),
@@ -1402,7 +1403,7 @@ def resultat(etat: Dict) -> Dict:
                             redit=_niv_res(r) == resume["niveau"])
     statut = C.statut(resume["niveau"]) if len(resultats) > 1 else ""
     corps = f'<div class="pbody">{tete}{_avis_a_regarder(r)}{_verdict(r)}<div class="et-blocs">{_blocs(r)}</div></div>{pied}'
-    return {"resultat": corps, "volets": _volets(r, nom), "vues": _vues(r, f"fg{etat['actif']}"), "phrase": "", "statut_html": statut,
+    return {"resultat": corps, "volets": _volets(r, nom, [c.get("nom") for c in f["charges"].get("cas") or ()]), "vues": _vues(r, f"fg{etat['actif']}"), "phrase": "", "statut_html": statut,
             "resume": resume, "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 
 

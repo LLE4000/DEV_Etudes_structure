@@ -215,7 +215,7 @@ def _valeur_bande(v, nd) -> str:
 
 
 def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[Sequence[Tuple[str, str, float, str]]],
-           legende: str = "") -> str:
+           legende: str = "", noms=()) -> str:
     """L'en-tête technique d'une vue : TROIS lignes au plus — ``titre`` en capitales et ``sous_titre`` (du HTML du
     module : la section et sa qualité, « 75 × 225 mm · C24 épicéa »), puis ``lignes`` (deux au plus, du texte) — et, à
     droite, la bande compacte des efforts, une fois, sans couleur d'alerte. ``bande`` : ``(symbole, indice, valeur,
@@ -225,12 +225,13 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     None : pas de bande. ``legende`` (texte, ce
     qu'on lit sur le dessin) n'est plus une ligne : elle est au survol de l'en-tête (le propriétaire, 24/11/2026 : « au-dessus du dessin, le nom de la section, la qualité,
     c'est tout — trois lignes maximum » ; la poutre béton armé est le modèle). Plus de deux lignes : refusé — c'est le
-    module qui a trop à dire, et son test le voit."""
+    module qui a trop à dire, et son test le voit. ``noms`` : les textes TAPÉS que les ``lignes`` citent (le nom d'un objectif) —
+    ils se lisent tels quels (``commun.symb_math``)."""
     lignes = [t for t in lignes if t]
     if len(lignes) > LIGNES_ENTETE_MAX:
         raise ValueError(f"En-tête de vue « {titre} » : {len(lignes)} lignes sous le titre, {LIGNES_ENTETE_MAX} au plus")
     l1 = f'<div class="l1"><b>{C.esc(titre)}</b><span>· {sous_titre}</span></div>'
-    corps = "".join(f'<div class="l{k + 2}">{C.symb_math(t)}</div>' for k, t in enumerate(lignes))     # (« L_cr » : L<sub>cr</sub>)
+    corps = "".join(f'<div class="l{k + 2}">{C.symb_math(t, noms)}</div>' for k, t in enumerate(lignes))     # (« L_cr » : L<sub>cr</sub>)
     survol = f' title="{C.esc(legende)}"' if legende else ""
     eff = ""
     if bande is not None:

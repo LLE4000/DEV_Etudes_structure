@@ -632,11 +632,14 @@ chk("mutation · ne garder que les lettres grecques, comme avant : le contrôle 
 
 # 13. (lot DH, étape 5) le bandeau d'un refus écrit ses symboles comme l'écran (« N_Ed » : N<sub>Ed</sub>) — js/commun.js, phrase : une COPIE
 # NOMMÉE de api_web/commun._SYMBOLE. Le lien : tout symbole que Python compose, le bandeau le compose de même, caractère par caractère
+# (27/12/2026, réunion de l'étape 5) … HORS de ce que le refus CITE entre guillemets : la saisie refusée, le nom d'une note se lisent
+# tels qu'ils ont été tapés (« Date illisible « P_12 » ») — la règle écrite est api_web/commun.refus_html, le bandeau en est la copie
 _bases = [chr(n) for n in range(0x21, 0x2400) if CW.symb_math(f"{chr(n)}_x") != _html.escape(f"{chr(n)}_x", quote=False)]
 _indices = [chr(n) for n in range(0x21, 0x2400) if chr(n) not in "&<>" and CW.symb_math(f"N_{chr(n)}").endswith("</sub>")]
 _REFUS = [f"{c}_x" for c in _bases] + [f"N_{c}" for c in _indices] + [
     "Saisie refusée : N_Ed est l'effort de COMPRESSION, donc positif", "longueur d'appui s_s : de 0 à 2 000 mm", "σ_Ed,max et W_el,y ; λ̄_LT ; Ø_étr",
-    "une note_perdue <img src=x onerror=alert(1)> & « N_Ed »"]
+    "Saisie refusée — Date illisible « P_12 » (JJ/MM/AAAA)", "« tw » n'est pas un nombre : t_w attendu, « h_c » non plus ; N_Ed", "« P_1 » reprise",
+    "un guillemet seul « N_Ed ; puis » M_Rd", "une note_perdue <img src=x onerror=alert(1)> & « N_Ed »"]
 essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "commun.js")) + ");"
          "console.log(JSON.stringify(" + json.dumps(_REFUS) + ".map(m.phrase)));")
 try:
@@ -644,9 +647,18 @@ try:
     _dits = json.loads(r.stdout.strip().split("\n")[-1])
 except Exception as e:  # noqa: BLE001
     _dits = [str(e)] * len(_REFUS)
-_faux = [(t, d) for t, d in zip(_REFUS, _dits) if d.replace("&#39;", "'").replace("&quot;", '"') != CW.symb_math(t)]
-chk(f"js/commun.js : le bandeau compose chaque symbole comme api_web/commun ({len(_bases)} lettres de base, {len(_indices)} d'indice, 4 refus), et rien "
+_faux = [(t, d) for t, d in zip(_REFUS, _dits) if d.replace("&#39;", "'").replace("&quot;", '"') != CW.refus_html(t)]
+chk(f"js/commun.js : le bandeau compose chaque symbole comme api_web/commun ({len(_bases)} lettres de base, {len(_indices)} d'indice, 8 refus), et rien "
     "de tapé n'y devient une balise", not _faux and len(_bases) > 100 and len(_indices) > 100 and "<img" not in _dits[-1], _faux[:4])
+_cites = dict(zip(_REFUS, _dits))
+chk("js/commun.js : ce qu'un refus CITE entre guillemets reste tel qu'il a été tapé (« P_12 », « tw », « h_c », « P_1 »), ses symboles hors "
+    "citation gardent leur indice",
+    "« P_12 »" in _cites["Saisie refusée — Date illisible « P_12 » (JJ/MM/AAAA)"] and _cites["« P_1 » reprise"] == "« P_1 » reprise"
+    and _cites["« tw » n'est pas un nombre : t_w attendu, « h_c » non plus ; N_Ed"].replace("&#39;", "'")
+    == "« tw » n'est pas un nombre : t<sub>w</sub> attendu, « h_c » non plus ; N<sub>Ed</sub>",
+    [_cites.get(k) for k in ("Saisie refusée — Date illisible « P_12 » (JJ/MM/AAAA)", "« P_1 » reprise")])
+chk("mutation · la règle écrite sans les citations (symb_math seul) : le bandeau ne lui ressemble plus — le lien rougit",
+    any(d.replace("&#39;", "'").replace("&quot;", '"') != CW.symb_math(t) for t, d in zip(_REFUS, _dits)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

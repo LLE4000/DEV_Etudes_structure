@@ -1057,6 +1057,12 @@ l'indice ne se CHANGE pas encore à l'écran, question 14) ; ~~rouvrir une note 
 comptes en ligne (équipe, droits, statut validé/diffusé, rapport multi-modules, historique — choix de Supabase) ;
 vérification finale d'ensemble ; petit rangement du code (en partie : e043d15, daa5bcf — le reste, question 14).
 
+Relevé à la réunion de l'étape 5 (27/12/2026), à reprendre avec la relecture des notes : **la note PDF du profilé** écrit le nom TAPÉ d'un
+cas de charge avec un indice quand il porte un tiret bas (« LEVAGE_1 » : « LEVAGE » et son indice, tableau « Charges » —
+`api_web/note_profil_page.py`, les cellules d'un `Tableau` du gabarit A3 composent leurs symboles). C'est déjà ainsi en ligne ; l'écran,
+lui, écrit tout nom tapé tel quel (`tests/test_noms_tapes.py`). Les autres notes relues (assemblages, bois, cornière, dalle, fondations de
+grue, garde-corps, plancher, poutre, Générateur SAF, soudures) l'écrivent tel quel.
+
 ## 4. Les questions à trancher par l'ingénieur
 
 1. ~~Poutre, cisaillement (S1)~~ — tranché le 09/11 : on ne change pas (remarque gardée, § 1).

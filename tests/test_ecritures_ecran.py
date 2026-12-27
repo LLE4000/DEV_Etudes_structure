@@ -59,7 +59,8 @@ EXCEPTIONS = [
     ("un dessin de l'écran", 2, (), re.compile(r"^/vues/\d+/svg \|"),
      "les symboles d'un DESSIN ont leur juge (le bloc « dessins » du harnais) ; cette règle lit les panneaux, les tableaux, les fenêtres"),
     ("le bandeau d'un refus", 2, (), re.compile(r"^/message \| [^|]*_"),
-     "un refus s'écrit dans UNE notation (« t_w », « N_Ed ») et le bandeau de la page pose l'indice (js/commun.js, ``toast``)"),
+     "un refus s'écrit dans UNE notation (« t_w », « N_Ed ») et le bandeau de la page pose l'indice (js/commun.js, ``toast``) — hors de ce "
+     "qu'il CITE entre guillemets, qui se lit tel qu'on l'a tapé (tests/test_noms_tapes.py)"),
     ("le code d'un article de la base", 2, ("prix_grues",), re.compile(r"\| [A-Z]{2,}(?:_[A-Z]+)+ \|"),
      "« CAM_LOC », « TW_PED_CH » : le code d'un article de la base des prix, tel qu'elle le nomme — pas un symbole"),
     ("la bulle et la carte d'un point de cordon", 1, ("soudures",),

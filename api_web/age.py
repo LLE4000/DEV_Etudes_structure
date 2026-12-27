@@ -1194,7 +1194,7 @@ def _ligne_objectif(r: Dict, i: int, o: Dict, gov: bool) -> str:
         etat_txt = (_jplus(o["t"]) if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais"))
     piece = C.esc(r["materiau"]["classe"]) + f" · {cible}" if i == 0 else cible
     return C.ligne_verif(o["nom"], cmp_, _taux_vu(o), _niv(o), calcul=f"o{i}", pk="classe" if i == 0 else "", piece=piece, gov=gov,
-                         etat_txt=etat_txt)
+                         etat_txt=etat_txt, noms=(o["nom"],))                    # (le nom d'un objectif est TAPÉ : tel quel)
 
 
 def _etat_bloc_objectifs(r: Dict) -> Tuple[str, str]:
@@ -1282,11 +1282,12 @@ def _bloc_essai(r: Dict) -> str:
 
 def _messages(r: Dict) -> str:
     """Les avertissements du moteur : le début (jusqu'aux deux-points) en gras, les symboles avec leurs indices ; les
-    textes venus de l'état (le nom d'un objectif) échappés par ``symb_math``."""
-    out = ""
+    textes venus de l'état (le nom d'un objectif) échappés par ``symb_math``, et lus tels qu'ils ont été tapés."""
+    out, noms = "", [o["nom"] for o in r["objectifs"]]
     for a in r["avertissements"]:
         tete, sep, suite = a["message"].partition(" : ")
-        h = f"<b>{C.symb_math(tete)}</b>{C.symb_math(sep + suite)}" if sep and len(tete) < 90 else C.symb_math(a["message"])
+        h = (f"<b>{C.symb_math(tete, noms)}</b>{C.symb_math(sep + suite, noms)}" if sep and len(tete) < 90
+             else C.symb_math(a["message"], noms))
         out += C.message(h, a["niveau"] == M.GRAVE)
     return out
 
@@ -1476,7 +1477,8 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     fin = f"fin du bétonnage le {_date_fr(tm['date'])} à {tm['heure']} h" if tm["date"] else f"fin du bétonnage à {tm['heure']} h (sans date)"
     objs = " ; ".join(f"{o['nom']} {DA.cible_objectif(o)} MPa : " + (f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else "—") for o in r["objectifs"])
     sous = f"{C.esc(m['classe'])} · {C.esc(m['durcissement']['libelle'])} · s{NB}={NB}{C.nb(m['s'], 3)}"
-    return E.entete(titre, sous, [f"{fin} · {_temperatures_txt(r)} · loi {m['loi']['libelle']}", objs], None, legende)
+    return E.entete(titre, sous, [f"{fin} · {_temperatures_txt(r)} · loi {m['loi']['libelle']}", objs], None, legende,
+                    noms=[o["nom"] for o in r["objectifs"]])
 
 
 def _vues(r: Dict, ident: str) -> List[Dict]:

@@ -542,6 +542,24 @@ cornière sans ses indices, l'armature avec les décimales d'une saisie, les sou
 ses milliers, ses avertissements du feu sans leurs indices). La mesure avant et après :
 `docs/site/mesures/2026-12-23_ecritures_ecran.md`.
 
+## Un texte tapé se lit tel quel : `tests/test_noms_tapes.py` (réunion de l'étape 5, 27/12/2026)
+
+Depuis l'étape 5 l'écran écrit les symboles du moteur avec leur indice. Un nom que l'utilisateur TAPE n'est pas un symbole. Le défaut a
+été trouvé à l'ŒIL, sur une photo de l'état final — le bloc « Note entière » du taux d'armature lisait « POUTRE » et un indice « B12 » ;
+aucun contrôle ne le voyait, et la version en ligne écrivait le nom tel quel. La suite (seize secondes, sans navigateur) :
+
+- **le balayage** : chaque module du registre, sa note neuve (un élément de plus quand il sait en ajouter), chaque champ de TEXTE que
+  l'écran donne à taper (`data-sorte="texte"`) rempli d'un nom à tiret bas par l'action « modifier » ; rien de ce que le module rend
+  (résultat, données, vues, fenêtres) ne porte ce nom avec un indice, et le balayage n'est pas vide (65 champs, 20 modules) ;
+- **les briques** : `symb_math(s, noms)`, `ligne_verif(…, noms=)`, `etabli_compact.entete(…, noms=)` — le nom tel quel, les symboles à
+  côté de lui indexés, la sortie d'avant à l'octet près sans `noms` ;
+- **le refus** : ce qu'il cite entre guillemets n'est ni indexé ni renommé (`commun.refus`, `commun.refus_html`) ; le bandeau de la
+  page est la copie de cette règle, liée par `tests/test_site_js.py` (§ 13) ;
+- **deux mutations** : sans `noms`, le balayage retrouve le défaut dans les quatre modules où il se lisait (taux, maturité, sol,
+  fondations de grue) ; le routeur sans la règle des citations rend « t_w » pour la saisie « tw ».
+
+Reste connu : la note PDF du profilé (`docs/site/SUITE_DU_CHANTIER.md`, § 3).
+
 ## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
 
 Un état enregistré avant une règle s'ouvre, calcule comme avant et se lit juste. Construits par le moteur, ouverts avant et

@@ -810,7 +810,8 @@ def _bloc_note(etat: Dict, resultats: List[Dict]) -> str:
     ok = [r for r in resultats if "totaux" in r]
     sn = MO.synthese_note(ok)
     rows = "".join(C.ligne_verif(p.get("nom") or f"P{i + 1}", f"{C.qte(r['totaux']['masse_majoree'], 'kg', 1)} · {C.qte(r['beton']['volume'], 'm³', 3)}",
-                                 None, "c", etat_txt=C.qte(r["totaux"]["taux_majore"], "kg/m³", 1).replace(C.NBSP, " "))
+                                 None, "c", etat_txt=C.qte(r["totaux"]["taux_majore"], "kg/m³", 1).replace(C.NBSP, " "),
+                                 noms=(p.get("nom"),))                           # (le nom d'une poutre est TAPÉ : tel quel)
                    for i, (p, r) in enumerate(zip(etat["poutres"], resultats)) if "totaux" in r)
     ef = (f"{sn['n']} poutres · {C.qte(sn['masse_majoree'], 'kg', 1)} d'acier majoré pour {C.qte(sn['volume'], 'm³', 3)} · "
           f"{C.qte(sn['longueur'], 'm', 2)} de poutres")

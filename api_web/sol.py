@@ -1058,11 +1058,12 @@ def _sans_balises(h: str) -> str:
     return _BALISES.sub("", h)
 
 
-def _ligne(nom: str, quoi: str, valeur: str, calcul: str = "", gov: bool = False, niv: str = "c") -> str:
+def _ligne(nom: str, quoi: str, valeur: str, calcul: str = "", gov: bool = False, niv: str = "c", noms=()) -> str:
     """Une ligne du résultat SANS taux (k n'est pas vérifié, il est calculé) : le nom et la valeur (``valeur``, du
     texte), puis ce qu'elle est (``quoi``, du HTML du module). La ligne de l'établi compact (C.ligne_verif), sa valeur
-    dite en mots à la place du taux — comme les quantités du taux d'armature."""
-    return C.ligne_verif(nom, quoi, None, niv, calcul=calcul, gov=gov, etat_txt=valeur)
+    dite en mots à la place du taux — comme les quantités du taux d'armature. ``noms`` : le nom TAPÉ que la ligne porte (un
+    sondage), lu tel quel."""
+    return C.ligne_verif(nom, quoi, None, niv, calcul=calcul, gov=gov, etat_txt=valeur, noms=noms)
 
 
 def _grp(titre: str, aide: str = "") -> str:
@@ -2093,10 +2094,11 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     k_bas = min((y["k_bas"] for y in res["scia"] if y["k_haut"] > 0), default=None)
     for x, r in zip(res["scia"], rs):
         if x["k_haut"] <= 0:
-            rows += _ligne(x["nom"], SANS_K if "incomplet" in r["convergence"] else _conv(r["convergence"]), "—", idents[r["index"]], niv="r")
+            rows += _ligne(x["nom"], SANS_K if "incomplet" in r["convergence"] else _conv(r["convergence"]), "—", idents[r["index"]], niv="r",
+                           noms=(x["nom"],))
             continue
         rows += _ligne(x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³",
-                       idents[r["index"]], gov=(len(rs) > 1 and x["k_bas"] == k_bas))
+                       idents[r["index"]], gov=(len(rs) > 1 and x["k_bas"] == k_bas), noms=(x["nom"],))
     blocs = BLOC(0, "À encoder dans SCIA", "inc", lab, "k = q<sub>net</sub> / w · paramètre de sol C1z", rows, theme=True)
     rows_z = "".join(_ligne(z["libelle"], *_k_zone(z), "s1", gov=z["position"] == pos) for z in res["zonage"])
     blocs += BLOC(1, "Zonage de la dalle", "inc", f"{len(res['zonage'])} zones",

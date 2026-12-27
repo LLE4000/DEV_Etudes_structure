@@ -319,6 +319,14 @@ C.chip(None, "c")                # « — »
 grecque dans l'indice, ⊥ et ∥ : `C.symb_math("χ_LT · λ̄_LT · M_Rd,θ · σ_⊥")` → χ<sub>LT</sub> · λ̄<sub>LT</sub> ·
 M<sub>Rd,θ</sub> · σ<sub>⊥</sub>.
 
+**Un texte TAPÉ se lit tel quel** (27/12/2026). Le nom d'une poutre, d'un sondage, d'un objectif, d'un cas n'est pas un symbole :
+« POUTRE_B12 » ne devient pas « POUTRE » et son indice. Qui écrit un texte où un nom tapé peut paraître le NOMME :
+`C.symb_math(s, noms=(nom,))`, `C.ligne_verif(nom, …, noms=(nom,))`, `E.entete(…, noms=[…])` — les symboles du moteur à côté de lui gardent
+leur indice. Un MESSAGE DE REFUS cite la saisie entre guillemets (« Date illisible « P_12 » ») : ce qui est entre guillemets reste tel
+quel, le reste est nommé puis indexé (`C.refus` dans le routeur, `C.refus_html` — la règle que le bandeau de la page copie,
+`js/commun.js`, `phrase`). `tests/test_noms_tapes.py` balaie tous les modules : chaque champ de texte reçoit un nom à tiret bas, et rien
+de ce que le module rend ne le porte avec un indice.
+
 **`C.verdict_valeur(x, unité, titre, comparaison="", niv="c", nd=1, symbole="", calcul="", classe="")`** — le verdict
 d'une valeur qui n'est PAS un pourcentage (kg/m³, mm²…), du même dessin que le verdict d'un taux : la valeur en grand
 et l'unité en petit dans la pastille, puis le titre (TEXTE, échappé) et la comparaison (HTML du module). `calcul` : la

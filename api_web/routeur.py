@@ -278,8 +278,9 @@ def traiter(requete: str) -> str:
             out["info"] = str(message)
             message = None
         # (lot DH, étape 5) un refus nomme ses symboles d'une seule façon, « t_w », « h_c » (« tw », « hc » se lisaient) : le bandeau de la
-        # page pose l'indice (js/commun.js, toast)
-        out.update({"ok": True, "etat": etat, "message": C.indices(message) if message else message})
+        # page pose l'indice (js/commun.js, toast) — hors de ce que le refus CITE entre guillemets : la saisie refusée reste ce que
+        # l'utilisateur a tapé (commun.refus)
+        out.update({"ok": True, "etat": etat, "message": C.refus(message) if message else message})
         return _json(out)
     except Exception as e:  # noqa: BLE001 — l'écran montre l'erreur ; la trace part dans la console
         return json.dumps({"ok": False, "erreur": _dire(e), "trace": traceback.format_exc()}, ensure_ascii=False)

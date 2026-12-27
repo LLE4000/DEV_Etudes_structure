@@ -132,7 +132,9 @@ export function lacherToasts() { const r = retenus || []; retenus = null; return
 // Un refus écrit ses symboles comme l'écran : « N_Ed est l'effort de compression… » s'y lisait avec son tiret bas. COPIE NOMMÉE de
 // api_web/commun._SYMBOLE (tests/test_site_js.py les lie) ; « esc » passe d'abord, rien de tapé ne devient une balise.
 const SYMBOLE = /([A-Za-zΑ-Ωα-ωϐϑϕϖϰϱϵØøℓ][\u0300-\u036f]*(?:&#39;|′)?)_([A-Za-z0-9éèàùêçΑ-Ωα-ωϐϑϕϖϰϱϵØø⊥∥]+(?:,[A-Za-z0-9éèàùêçΑ-Ωα-ωϐϑϕϖϰϱϵØø⊥∥]+)*)/g;
-export const phrase = (t) => esc(t).replace(SYMBOLE, "$1<sub>$2</sub>");
+// (27/12/2026) ce qu'un refus CITE entre guillemets est ce que l'utilisateur a tapé (« Date illisible « P_12 » ») : tel quel, sans
+// indice — api_web/commun.refus_html est la même règle, le même test les lie
+export const phrase = (t) => esc(t).split(/(«[^«»]*»)/).map((m, i) => (i % 2 ? m : m.replace(SYMBOLE, "$1<sub>$2</sub>"))).join("");
 // (duree_ms : un message qui doit rester plus longtemps à l'écran — l'échec d'un plan PDF, que l'on doit pouvoir lire en
 //  entier et rapporter ; sans elle, 2,6 s, et 7 s pour une erreur. Infinity : un message TENU, qui ne s'efface pas seul —
 //  l'attente d'un plan PDF, jusqu'au message suivant ; son écran le retire s'il se ferme avant : retirerToast)

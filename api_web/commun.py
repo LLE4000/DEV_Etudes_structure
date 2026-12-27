@@ -374,12 +374,43 @@ _CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}Øø⊥∥"             # (« L
 _SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øøℓ][\u0300-\u036f]*['′]?)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
 
 
-def symb_math(s: str) -> str:
+def symb_math(s: str, noms=()) -> str:
     """Un symbole du moteur écrit comme dans la note : q_h → q<sub>h</sub>, W_el,y → W<sub>el,y</sub>, χ_LT →
     χ<sub>LT</sub>, λ̄_LT → λ̄<sub>LT</sub>, σ_⊥ → σ<sub>⊥</sub>, M_Rd,θ → M<sub>Rd,θ</sub>, Ø_Y → Ø<sub>Y</sub> : toutes
     les lettres grecques, minuscules et majuscules (et leurs variantes ϕ ϑ ϵ), et le diamètre Ø portent un indice (texte
-    échappé)."""
-    return _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(str(s), quote=False))
+    échappé).
+
+    ``noms`` : les textes TAPÉS par l'utilisateur que ``s`` peut citer — le nom d'une poutre, d'un sondage, d'un objectif, d'un
+    cas. Chacun se lit comme il a été tapé : « POUTRE_B12 » n'est pas « POUTRE » et son indice.
+    (27/12/2026, réunion de l'étape 5 — trouvé à l'ŒIL sur les photos de l'état final, aucun contrôle ne le voyait : la ligne d'un
+    résultat écrit ses symboles depuis l'étape 5, et le nom tapé d'une poutre, d'un objectif, d'un sondage y prenait un indice ;
+    la version en ligne l'écrivait tel quel. tests/test_noms_tapes.py balaie tous les modules.)"""
+    s = str(s)
+    cites = sorted({str(n) for n in noms if n and "_" in str(n) and str(n) in s}, key=len, reverse=True)
+    if not cites:
+        return _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(s, quote=False))
+    out, i = [], 0
+    for m in re.finditer("|".join(re.escape(n) for n in cites), s):
+        out += [_SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(s[i:m.start()], quote=False)), html.escape(m.group(0), quote=False)]
+        i = m.end()
+    return "".join(out) + _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(s[i:], quote=False))
+
+
+# Ce qu'une phrase CITE entre guillemets est ce que l'utilisateur a tapé — sa saisie dans son refus : « Date illisible « P_12 » »,
+# « « tw » n'est pas un nombre ». Une citation se lit telle quelle : ni indice posé, ni symbole renommé.
+_CITATION = re.compile(r"(«[^«»]*»)")
+
+
+def refus(s: str) -> str:
+    """Le MESSAGE D'UN REFUS tel que le routeur le rend à la page : ses symboles nommés d'une seule façon (``indices`` : « t_w »,
+    « h_c »), HORS de ce qu'il cite entre guillemets."""
+    return "".join(m if i % 2 else indices(m) for i, m in enumerate(_CITATION.split(s or "")))
+
+
+def refus_html(s: str) -> str:
+    """Le même message, ÉCRIT : chaque symbole avec son indice, une citation telle quelle (échappée). Le bandeau de la page le
+    compose de même (js/commun.js, ``phrase`` : la copie nommée, liée caractère par caractère par tests/test_site_js.py)."""
+    return "".join(html.escape(m, quote=False) if i % 2 else symb_math(m) for i, m in enumerate(_CITATION.split(str(s))))
 
 
 def phrase(s: str, autres=(), noms=()) -> str:
@@ -633,7 +664,7 @@ def ligne_res(nom: str, piece: str, taux, niv: str, calcul: str = "", pk: str = 
 
 
 def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk: str = "", piece: str = "", gov: bool = False,
-                etat_txt: str = "", leger: str = "") -> str:
+                etat_txt: str = "", leger: str = "", noms=()) -> str:
     """Une vérification en DEUX LIGNES au plus (l'établi compact) : 1) le nom, la pièce (quand elle se choisit : un
     bouton qui ouvre le sélecteur) et le taux ; 2) ce qu'on compare, en clair (« néc. 1 206 ≤ posé 1 257 mm² »), et une
     jauge fine. La ligne entière ouvre la fenêtre de détail ``calcul``.
@@ -643,7 +674,8 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
     couleur ``niv``) — jamais un rapport fourni / minimum déguisé en pourcentage. ``comparaison`` et ``piece`` sont du
     HTML du module ; ``nom`` (ses symboles « N_Ed » indexés), ``etat_txt`` et ``leger`` du texte (échappés). ``leger`` : une disposition plus légère
     qui tient (l'étoile du sélecteur), dite par une étoile dans le bouton de la pièce et au survol ; sans lui, la sortie
-    est la même, à l'octet près."""
+    est la même, à l'octet près. ``noms`` : les textes TAPÉS que ``nom`` cite ou qu'il est — une poutre, un sondage, un objectif, un
+    cas : ils se lisent tels quels (``symb_math``)."""
     ouvre = f' data-calcul="{esc(calcul)}" title="Voir le détail"' if calcul else ""
     etoile = f'<span class="leger" title="{esc(leger)}">{icon("star")}</span>' if leger and pk else ""
     p = (f'<button class="prof" data-pk="{esc(pk)}" title="Choisir une disposition">{etoile}<span>{piece}</span>{icon("chevron-down")}</button>'
@@ -656,7 +688,7 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
         droite = f'<span class="et-mot {niv}">{esc(etat_txt or "—")}</span>'
         jauge = ""
     cls = "el vc" + (" gov" if gov else "") + ("" if calcul else " fixe")
-    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{symb_math(nom)}</b>{p}{droite}</div>'
+    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{symb_math(nom, noms)}</b>{p}{droite}</div>'
             f'<div class="l2"><span class="cmp">{comparaison}</span>{jauge}</div></div>')
 
 
