@@ -920,11 +920,18 @@ dessins, et l'écriture de leurs symboles.
    son tableau. Aucune page de plus : mêmes pages sur les 47 états de la grille mesurés (un sur cinq), une de moins sur une note
    d'essai (panneaux en L, fixation soudée, Eurocode : trois pages, puis deux).
    **Quand le partage de la colonne ne suffit pas** (27/12/2026, contrôle final de la réunion : la vue en plan d'un garde-corps
-   en U en fixation latérale s'imprimait à 5,45 pt, trouvée par la garde des dessins sur le corpus entier) : la note MESURE la
-   taille imprimée de chaque vue (`Calcul.lisible`), cherche la hauteur qu'il lui faut (`Calcul.besoin`, à `PAS_BESOIN` près)
-   et la lui donne ; si les deux vues ne tiennent plus dans la colonne, le bloc passe en page de suite. `TEXTE_MINI` (6,0 pt)
+   en U en fixation latérale s'imprimait à 5,45 pt, trouvée par la garde des dessins sur le corpus entier). Deux causes, deux
+   corrections. (a) La recherche de la taille d'une vue (`_a_l_echelle`) passait à côté d'une taille qui s'y lisait (6,08 pt)
+   et courait vers une vue toute en texte (« 585 037 × 770 582 ») : elle est BORNÉE — `PLUS_GRAND` fois la taille de départ —
+   et rend son sommet. Le U en fixation latérale se lit dans son premier partage. (b) Une vue qui ne se lit vraiment pas dans
+   son partage reçoit la hauteur qu'il lui faut (`Calcul.lisible`, `Calcul.besoin`) ; si aucune hauteur de la colonne ne
+   suffit (un garde-corps de 36 m), les deux vues gardent leur grandeur, la colonne déborde et le bloc passe en page de suite,
+   où la place ne manque pas ; la vue en plan ne part au bas d'une autre colonne que si elle s'y lit. `TEXTE_MINI` (6,0 pt)
    est le plancher que la garde mesure (`juge_dessins.PLUS_PETIT`) ; `tests/test_garde_corps_note.py` lie les deux et rejoue
-   les deux cas en U (une vue refusée par la recherche n'est jamais peinte).
+   un U en fixation latérale (premier partage), un U à lisses (partage refusé, place redonnée) et un U de 36 m (page de
+   suite), avec leurs mutations. Mesuré sur 99 géométries extrêmes (trois formes, trois fixations, trois types, jusqu'à 36 m
+   et un montant tous les 400 mm) : aucune vue peinte sous 6 pt, aucun débordement ; les temps sont dans la mesure datée
+   `docs/site/mesures/2026-12-27_registres_notes_reunion_etape5.md`.
 4. **Les symboles** des dessins s'écrivent comme dans les formules de la même page (q abaissé h), et la légende des charges
    sous l'élévation les relit.
 5. **L'interligne des formules** suit l'encre de ses lignes (`ndc_pdf/riche.descendre`) : la barre d'un radical ne touche plus

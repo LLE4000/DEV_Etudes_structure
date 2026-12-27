@@ -98,7 +98,7 @@ ET_ = ET.nouvel_etat()
 INFOS = {"nom_projet": "Résidence des Tilleuls", "partie": "Balcons", "indice": "B"}
 
 # ================================================================
-print("\n=== 1. Forme : deux pages, aucun débordement, quatorze cas ===")
+print("\n=== 1. Forme : deux pages, aucun débordement, seize cas ===")
 CAS = [("défaut", cas()),
        ("L lisses continue", cas("L", "lisses", geometrie={"forme": "L"}, montant={"section": {"nom": "RHS 60x40x3"}}, lisse={"appuis": "continue"})),
        ("U plat boulons", cas("U", "barreaudage", geometrie={"forme": "U", "fin": "mur", "troncons": [{"L": 2100, "s_max": 1200, "entraxes": [1200, 900]}, {"L": 1500, "s_max": 1000, "entraxes": []},
@@ -117,6 +117,10 @@ CAS = [("défaut", cas()),
        # l'élévation et le plan se partagent la première colonne, et le plan s'y imprimait à 5,45 pt (5,47 à l'ELS)
        ("U latéral eurocode", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"}, methode={"mode": "eurocode"})),
        ("U latéral", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"})),
+       # … le même à lisses : la vue en plan ne se lit pas dans son partage (5,99 pt), elle reçoit la place qu'il lui faut ; et un U de
+       # 36 m, un montant par mètre : ni l'élévation ni le plan ne se lisent dans la colonne, le bloc passe en page de suite
+       ("U lisses latéral", cas("U lisses", "lisses", geometrie={"forme": "U"}, fixation={"type": "laterale"})),
+       ("U de 36 m", cas("U 36 m", geometrie={"forme": "U", "troncons": [{"L": 12000, "s_max": 1000, "entraxes": []} for _ in range(3)]})),
        ("sans montant", cas("loggia", geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})),
        ("rampant industriel", cas("escalier", geometrie={"pente": 32.0}, charges={"categorie": "ind"}, methode={"fleche_mode": "mm", "fleche_val": 30.0}))]
 PDF = {}
@@ -125,8 +129,18 @@ POSES = []
 _peindre = RP._peindre_texte
 RP._peindre_texte = lambda c_, x, y, txt, police, taille, *a: (POSES.append((nom, txt, taille)), _peindre(c_, x, y, txt, police, taille, *a))[1]
 VUES = {}
+ESSAIS = {}                              # (27/12/2026) ce que la recherche de la taille d'une vue a coûté de compositions
 _vue = NT._a_l_echelle
-NT._a_l_echelle = lambda composer, w, h, ecran: VUES.setdefault((nom, len(VUES)), (_vue(composer, w, h, ecran), w, h))[0]
+
+
+def _vue_comptee(composer, w, h, ecran):
+    n = [0]
+    rendu = _vue(lambda papier: (n.__setitem__(0, n[0] + 1), composer(papier))[1], w, h, ecran)
+    ESSAIS[(nom, len(VUES))] = n[0]
+    return VUES.setdefault((nom, len(VUES)), (rendu, w, h))[0]
+
+
+NT._a_l_echelle = _vue_comptee
 # (27/12/2026, réunion de l'étape 5) les vues PEINTES, par leur scène : la recherche de la place qu'il faut à une vue
 # (``note.Calcul.besoin``) en compose d'autres, dans des places où elle ne se lit pas — elles ne sont jamais imprimées
 PEINTES = set()
@@ -142,7 +156,7 @@ for nom, c in CAS:
     # par ses cordons (GC-04), une ligne d'efforts par pièce de la fixation quand elles gouvernent sous deux cas (GC-10, GC-E08) —
     # une colonne qui ne tient plus passe en PAGE DE SUITE (page 3, le mécanisme du 09/11/2026), jamais tronquée
     chk(f"{nom} : 2 pages A4 paysage (3 avec une page de suite : {NT.derniers_reports or 'aucune'}), sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
-        doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
+        doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < {"défaut": 4.5, "U de 36 m": 12.0}.get(nom, 2.5),
         f"pages {doc.page_count} ; avertissements {NT.derniers_avertissements} ; {dt:.1f} s")
 RP._peindre_texte, NT._a_l_echelle, NT.peindre_scene = _peindre, _vue, _scene
 
@@ -279,7 +293,7 @@ chk("page 2 : platine en plan (ex = 100, lp = 150, bp = 150), coupe sur la fixat
 petits = sorted((round(t, 2), n, txt) for n, txt, t in POSES if t < 6.0)
 chk("le plancher d'une vue de la note est celui que la garde des dessins mesure (note.TEXTE_MINI = juge_dessins.PLUS_PETIT)",
     NT.TEXTE_MINI == JD.PLUS_PETIT["garde_corps"] <= 0.985 * NT.TEXTE_DESSIN, (NT.TEXTE_MINI, JD.PLUS_PETIT["garde_corps"]))
-chk(f"aucun texte de dessin sous 6 pt dans les quatorze notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
+chk(f"aucun texte de dessin sous 6 pt dans les {len(CAS)} notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
     not petits and len(POSES) > 600, petits[:6])
 chk("aucun symbole brut dans les dessins (« q_h », « e_x ») : chacun a son indice", not [x for n_ in PDF for pg in (0, 1) for x in spans(PDF[n_], pg, 0.0) if re.search(r"[A-Za-zα-ω]_[A-Za-z0-9]", x)
                                                                                          and n_ not in ("latéral", "latéral L plat boulons")])
@@ -296,10 +310,20 @@ chk(f"les {len(VUES) - len(essais)} vues PEINTES de ces notes ({len(essais)} aut
     not touche and not dehors and len(VUES) - len(essais) > 60, (touche[:4], dehors[:4]))
 # (27/12/2026) … et une vue que la recherche de place a REFUSÉE (sous ``TEXTE_MINI``) n'est jamais peinte : c'est le défaut
 # que la garde des dessins a trouvé sur le corpus entier — la vue en plan d'un garde-corps en U à 5,45 pt
-chk("aucune vue peinte n'imprime ses textes sous note.TEXTE_MINI (les deux cas en U latéral : la vue en plan était peinte à 5,45 pt)",
-    not [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI]
-    and any(n_.startswith("U latéral") and i_ < NT.TEXTE_MINI for n_, _a, i_ in essais),
+refusees = sorted({n_ for n_, _a, i_ in essais if i_ < NT.TEXTE_MINI})
+chk("aucune vue peinte n'imprime ses textes sous note.TEXTE_MINI (la vue en plan d'un U en fixation latérale était peinte à 5,45 pt)",
+    not [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI],
     [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI][:4])
+# … la recherche d'une taille s'arrête à son SOMMET (``note.PLUS_GRAND``) : le U en fixation latérale se lit dans son PREMIER
+# partage (avant : 5,47 pt après 54 compositions, la recherche était passée à côté de 6,08 pt), et aucune recherche ne court
+chk(f"le plan d'un U en fixation latérale se lit dans son premier partage : aucune place refusée ; les refusées : {refusees}",
+    refusees == ["U de 36 m", "U lisses latéral"], refusees)
+chk(f"aucune recherche de taille ne dépasse 45 compositions (la plus longue : {max(ESSAIS.values())} ; avant la borne : 62, et une vue de 585 037 × 770 582)",
+    max(ESSAIS.values()) <= 45, sorted(ESSAIS.items(), key=lambda e: -e[1])[:3])
+chk("« U lisses latéral » : le partage refusé, la vue en plan reçoit la place qu'il lui faut — deux pages, rien en page de suite",
+    pymupdf.open(stream=PDF["U lisses latéral"], filetype="pdf").page_count == 2)
+chk("« U de 36 m » : ni l'élévation ni le plan ne se lisent dans la colonne — les dessins passent en page de suite, à leur grandeur",
+    pymupdf.open(stream=PDF["U de 36 m"], filetype="pdf").page_count == 3 and "DESSINS" in serre(texte(PDF["U de 36 m"], 2)))
 chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant « ÉCHELLE DE L'ÉLÉVATION », hors de sa case), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
     "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLE" in s2 and "(élévation)" in p2 and "ÉCHELLEDEL'ÉLÉVATION" not in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
 
@@ -433,6 +457,45 @@ def mutant(obj, nom, valeur):
         yield
     finally:
         setattr(obj, nom, ancien)
+
+
+def ctl_place(c) -> tuple:
+    """(les pages, la plus petite taille PEINTE, la plus petite taille composée, la plus longue recherche) de la note du cas ``c``."""
+    vues, peintes, plus_longue = [], set(), [0]
+    vrai_e, vrai_p = NT._a_l_echelle, NT.peindre_scene
+
+    def a_l_echelle(composer, w, h, ecran):
+        n = [0]
+        rendu = vrai_e(lambda papier: (n.__setitem__(0, n[0] + 1), composer(papier))[1], w, h, ecran)
+        vues.append((id(rendu[0]), rendu[2]))
+        plus_longue[0] = max(plus_longue[0], n[0])
+        return rendu
+    with mutant(NT, "_a_l_echelle", a_l_echelle), mutant(NT, "peindre_scene", lambda d_, v_, *a, **k: (peintes.add(id(v_)), vrai_p(d_, v_, *a, **k))[1]):
+        pages = pymupdf.open(stream=NT.generer_note(ET_, c, INFOS), filetype="pdf").page_count
+    return pages, min(i for v, i in vues if v in peintes), min(i for _v, i in vues), plus_longue[0]
+
+
+print("\n=== La recherche d'une taille est bornée (27/12/2026, réunion de l'étape 5) ===")
+u_lat, u_lisses = dict(CAS)["U latéral"], dict(CAS)["U lisses latéral"]
+pl = ctl_place(u_lat)
+chk(f"« U latéral » : deux pages, toutes ses vues composées se lisent ({pl[2]:.2f} pt au moins), {pl[3]} compositions au plus par recherche",
+    pl[0] == 2 and pl[2] >= NT.TEXTE_MINI and pl[3] <= 45, pl)
+with mutant(NT, "PLUS_GRAND", 1e9):
+    pm = ctl_place(u_lat)
+chk(f"mutation « recherche sans borne » : la vue en plan ne se lit plus dans son partage ({pm[2]:.2f} pt) et la recherche court ({pm[3]} compositions)",
+    pm[2] < NT.TEXTE_MINI and pm[3] > 45, pm)
+pl = ctl_place(u_lisses)
+chk(f"« U lisses latéral » : le partage refusé ({pl[2]:.2f} pt), la place redonnée — peint à {pl[1]:.2f} pt, deux pages",
+    pl[0] == 2 and pl[2] < NT.TEXTE_MINI <= pl[1], pl)
+with mutant(NT.Calcul, "lisible", lambda self, cle, w, h: True):
+    pm = ctl_place(u_lisses)
+chk(f"mutation « toute place est bonne » (l'ancienne conduite) : la vue en plan est peinte à {pm[1]:.2f} pt, sous note.TEXTE_MINI",
+    pm[1] < NT.TEXTE_MINI, pm)
+with mutant(NT.Calcul, "besoin", lambda self, cle, w, h: None):
+    pm = ctl_place(u_lisses)
+chk(f"aucune place ne suffit (« besoin » forcé à None) : les vues gardent leur grandeur, la colonne déborde et la mise en page s'en charge — "
+    f"rien n'est peint sous note.TEXTE_MINI ({pm[1]:.2f} pt, {pm[0]} pages ; avant : la vue restait dans son partage, à 5,99 pt)",
+    pm[1] >= NT.TEXTE_MINI, pm)
 
 
 def ctl_verification_note() -> bool:

@@ -152,7 +152,7 @@ def _colonne(page, d, fr, cle):
 # qui dépend de l'étendue de la vue, donc de ses textes : ``_a_l_echelle`` cherche la taille qui s'imprime à 6,1 pt.
 TEXTE_DESSIN = 6.1
 # (27/12/2026, réunion de l'étape 5) … et le PLANCHER que la garde mesure (tests/outils_notes/juge_dessins.PLUS_PETIT, lié par
-# tests/test_note_garde_corps.py) : une vue dont la place est trop petite pour l'atteindre n'y est pas posée (``Note.dessins``)
+# tests/test_garde_corps_note.py) : une vue dont la place est trop petite pour l'atteindre n'y est pas posée (``Note.dessins``)
 TEXTE_MINI = 6.0
 PART_PLAN = 0.45               # la part de la hauteur des dessins que la vue en plan prend au plus : l'élévation d'abord
 MARGE_VUE = 3.0                # celle du peintre (``rapport.peindre``) autour d'une vue
@@ -160,7 +160,10 @@ HAUTEUR_DETAILS = 186.0        # la platine et la coupe sur la fixation, page 2
 LARG_SECTION = 98.0            # la section de l'élément principal, à gauche de son tableau
 HAUTEUR_COUPE = 215.0          # la coupe A-A, page 2, sous la soudure
 HAUTEUR_DESSINS = 150.0        # la place qu'il faut au moins à l'élévation et au plan : sous elle, le bloc passe en page de suite
-PAS_BESOIN = 1.5               # à combien de points près se cherche la place qu'il FAUT à une vue (``Calcul.besoin``)
+# (27/12/2026, réunion de l'étape 5) LA BORNE de la recherche d'une taille, en fois la taille de DÉPART (celle qui s'imprimerait à
+# 6,1 pt si la vue gardait l'étendue de l'écran) : au-delà, les textes ont pris la place du dessin. Mesuré sur les 240 notes de la
+# grille : 2 209 vues lisibles, toutes sous 1,5 fois ; celles qui ne se lisent pas, toutes au-delà de 4.
+PLUS_GRAND = 3.0
 
 
 def _a_l_echelle(composer, w: float, h: float, ecran):
@@ -169,8 +172,14 @@ def _a_l_echelle(composer, w: float, h: float, ecran):
     l'étendue de la vue, donc à ``t`` — ``ecran``, la boîte de la vue de l'écran, dit d'où partir. Les étiquettes se rangent une
     fois l'échelle trouvée ; si leur légende agrandit la vue, la recherche reprend avec elles. Dans une place trop petite, AUCUNE
     taille ne s'imprime à 6,1 pt (l'étendue croît avec les textes) : la taille rendue le dit (« 5,45 », voire « 2,1 »), à celui
-    qui pose la vue de lui trouver sa place (``Calcul.lisible``, ``Calcul.besoin``)."""
+    qui pose la vue de lui trouver sa place (``Calcul.lisible``, ``Calcul.besoin``). La taille imprimée y monte, passe par un
+    SOMMET et retombe : la recherche s'arrête à ``PLUS_GRAND`` fois la taille de départ et rend ce sommet (27/12/2026 — avant,
+    elle courait ses vingt-quatre pas vers une vue toute en texte, « 585 037 × 770 582 » : soixante compositions pour une
+    place refusée, des centaines pour un garde-corps de 36 m ; et elle passait à côté d'une taille qui s'y lisait, la vue en
+    plan d'un U en fixation latérale)."""
     dispo_w, dispo_h = w - 2 * MARGE_VUE, h - 2 * MARGE_VUE
+    depart = TEXTE_DESSIN / min(dispo_w / ecran[2], dispo_h / ecran[3])
+    assez = 0.997 * TEXTE_DESSIN
 
     def essai(t, fini, titre):
         pt = TEXTE_DESSIN / t
@@ -180,34 +189,41 @@ def _a_l_echelle(composer, w: float, h: float, ecran):
     def chercher(titre, t):
         # la PLUS PETITE taille qui s'imprime assez grand, donc l'échelle la plus grande : depuis une taille trop petite, par
         # pas qui ne la dépassent pas (l'étendue, donc 6,1 / échelle, croît avec t), puis resserrée entre les deux derniers
-        trop_petit = 0.0
+        trop_petit, sommet = 0.0, (None, 0.0, 0.0)
         for _ in range(24):
             v, ech = essai(t, False, titre)
-            if t * ech >= 0.997 * TEXTE_DESSIN:
+            if t * ech >= assez:
                 break
+            if t * ech > sommet[1] * sommet[2]:
+                sommet = (v, t, ech)
             trop_petit, t = t, max(1.05 * t, TEXTE_DESSIN / ech)
+            if t > PLUS_GRAND * depart:
+                return sommet
         for _ in range(3):
             if t <= 1.015 * trop_petit:
                 break
             m = 0.5 * (t + trop_petit) if trop_petit else 0.6 * t
             vm, em = essai(m, False, titre)
-            if m * em >= 0.997 * TEXTE_DESSIN:
+            if m * em >= assez:
                 v, t, ech = vm, m, em
             else:
                 trop_petit = m
         return v, t, ech
     titre = "dessus"
-    v, t, ech = chercher(titre, 0.5 * TEXTE_DESSIN / min(dispo_w / ecran[2], dispo_h / ecran[3]))
+    v, t, ech = chercher(titre, 0.5 * depart)
     if v.viewbox[2] * ech < 0.97 * dispo_w:         # une vue que la hauteur limite : son titre à sa gauche, s'il la grandit
         _v, tg, eg = chercher("gauche", 0.7 * t)
-        if eg > 1.02 * ech:
+        if eg > 1.02 * ech and (tg * eg >= assez or t * ech < assez):      # (… jamais un sommet contre une taille trouvée)
             titre, t = "gauche", tg
+    mieux = (None, 0.0, 0.0)                        # (la vue, son échelle, la taille imprimée de SES textes)
     for _ in range(8):
         v, ech = essai(t, True, titre)
-        imprime = t * ech                           # (la taille de CETTE vue : ``t`` change après un essai trop petit)
-        if imprime >= 0.985 * TEXTE_DESSIN:
-            break
+        if t * ech > mieux[2]:
+            mieux = (v, ech, t * ech)
         t = max(1.01 * t, TEXTE_DESSIN / ech)
+        if mieux[2] >= 0.985 * TEXTE_DESSIN or t > PLUS_GRAND * depart:
+            break
+    v, ech, imprime = mieux
     return v, v.viewbox[3] * ech + 2 * MARGE_VUE, imprime
 
 
@@ -320,24 +336,15 @@ class Calcul:
 
     def besoin(self, cle: str, w: float, h: float) -> Optional[float]:
         """La hauteur de place où la vue ``cle`` large de ``w`` imprime ses textes à leur taille : ``h`` si elle s'y lit déjà ;
-        sinon celle que dit la taille MESURÉE (une vue que sa hauteur limite grandit comme sa place : 5,45 pt dans 77 pt, donc
-        6,1 pt dans 87), vérifiée, puis resserrée vers ``h`` à ``PAS_BESOIN`` près — quelques points décident si les deux vues
-        tiennent dans la colonne ou partent en page de suite. Cinq compositions au plus, pas une recherche de zéro. None si la
-        taille mesurée n'y suffit pas (c'est alors sa largeur qui limite la vue)."""
-        if self.lisible(cle, w, h):
-            return h
-        bas = h
-        for _ in range(2):
+        sinon celle que dit la taille MESURÉE (une vue que sa hauteur limite grandit comme sa place : 5,99 pt dans 68,7 pt,
+        donc 6,1 pt dans 70,5), vérifiée — trois compositions au plus, pas une recherche de zéro. None si la taille mesurée n'y
+        suffit pas (c'est alors sa largeur qui limite la vue)."""
+        for _ in range(3):
+            if self.lisible(cle, w, h):
+                return h
             mesuree = self._finies[(cle, round(w, 1), round(h, 1))][2]
             h = round((h - 2 * MARGE_VUE) * 1.01 * TEXTE_DESSIN / mesuree + 2 * MARGE_VUE, 1)
-            if self.lisible(cle, w, h):
-                break
-        else:
-            return None
-        while h - bas > PAS_BESOIN:
-            m = round(0.5 * (bas + h), 1)
-            bas, h = (bas, m) if self.lisible(cle, w, m) else (m, h)
-        return h
+        return None
 
     def vue_soudure(self, w: float, h: float):
         """La vue des cordons (le module Soudures la compose) : la même scène, ses textes à la taille de cette note, rangés."""
@@ -796,7 +803,8 @@ class Note:
             h_ici = min(hp, PART_PLAN * dispo)
             ici = C.vue("plan", fr.w, h_ici)[0]
             essais = [(rang, *C.vue("plan", LARGEURS[rang], place)) for rang, place in self.libres.items() if place >= 60.0]
-            mieux = [(rang, hv) for rang, v, hv in essais if hv / v.viewbox[3] >= 0.98 * h_ici / ici.viewbox[3]]
+            mieux = [(rang, hv) for rang, v, hv in essais
+                     if hv / v.viewbox[3] >= 0.98 * h_ici / ici.viewbox[3] and C.lisible("plan", LARGEURS[rang], self.libres[rang])]
             if mieux:
                 self.plan_ailleurs = min(mieux, key=lambda e: self.libres[e[0]])       # la colonne où elle tient au plus juste
             else:
@@ -805,13 +813,12 @@ class Note:
                 # d'un garde-corps en U à 5,45 pt) LE PARTAGE NE SUFFIT PAS TOUJOURS : depuis que la troisième colonne est pleine (les
                 # vérifications de l'audit du 23/12/2026), le plan n'y trouve plus sa place et se serrait sous l'élévation, à 45 % de
                 # la hauteur, quelle que soit la taille qui en sortait. Une vue qui ne s'y LIT pas reçoit la place qu'il lui FAUT
-                # (``besoin``), l'élévation le reste ; si les deux dépassent la colonne, elle déborde, et la mise en page fait ce
-                # qu'elle fait de tout débordement : la taille réduite, puis le bloc en page de suite. Les autres notes ne changent
-                # pas d'un caractère.
+                # (``besoin``), l'élévation le reste ; une vue qui ne se lit à aucune hauteur de la colonne (un garde-corps de 36 m),
+                # et les deux gardent leur grandeur. Si elles dépassent la colonne, elle déborde, et la mise en page fait ce qu'elle
+                # fait de tout débordement : la taille réduite, puis le bloc en page de suite, où la place ne manque pas.
                 if not (C.lisible("plan", fr.w, h_ici) and C.lisible("elevation", fr.w, place)):
                     be, bp = C.besoin("elevation", fr.w, place), C.besoin("plan", fr.w, h_ici)
-                    if be is not None and bp is not None:
-                        mini, place = bp, max(be, dispo - bp - 5)
+                    mini, place = (bp, max(be, dispo - bp - 5)) if be and bp else (0.8 * dispo, dispo)
                 dv, h = C.vue("elevation", fr.w, place)
         fr.down(h + 1)
         self.echelle = peindre_scene(d, dv, fr.x, fr.y, fr.w, h)

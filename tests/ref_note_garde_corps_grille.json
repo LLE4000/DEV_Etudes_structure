@@ -263,7 +263,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "89a2b056d0e92b118c0a3cc7c94abb85db8baa19c9cf9869a7f88199b3b2571c",
+    "03fc09f58b4ee0b40e109ef8d38dc58672cf931faca8aeb942ad31b30b1f4e82",
     "60382acdfdc1fd4f678e6876a539fa095d8a9fed067e3485d9b33242d92d92fe"
    ],
    "variante": null
@@ -272,7 +272,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b2fd32a1117305b544d874f5092594e2cc87437b438bc9c2c1fd00bfe92c0aa5",
+    "10269708b5b1a0e5b416c8993a66deeab112e4419248714dc96fc064058b1041",
     "b0d86b77df297dc7e93d1fd295dfbfa974886272f7ad5a42a1cd8225b2f4af42"
    ],
    "variante": null
@@ -2477,6 +2477,14 @@
    "débordait → tenait": [],
    "empreintes_changees": 43,
    "raison": "contrôle final de la réunion de l'étape 5 (27/12/2026) : mise en page seule, aucun nombre changé — (1) l'encre d'une ligne de formule calée à droite compte toute la ligne (le « p » de t_p² passait sous la barre du radical suivant) : 41 états, à l'Eurocode surtout ; (2) la vue en plan d'un garde-corps en U en fixation latérale reçoit la place qu'il lui faut (textes à 5,45 pt, puis 6,1 pt) : 2 états. Mesuré sur les 43 : mêmes pages, même variante ; 35 ont les mêmes mots sur chaque page ; les 8 autres ne diffèrent que par le découpage d'une formule à l'extraction (« h,2·e ») et par les cotes que la vue en plan agrandie écrit en entier (« L₃ = 3 600 »)",
+   "tenaient": 175,
+   "tenait → débordait": []
+  },
+  {
+   "date": "2026-12-27",
+   "débordait → tenait": [],
+   "empreintes_changees": 2,
+   "raison": "réunion de l'étape 5 (27/12/2026) : la recherche de la taille d'une vue est bornée et rend son sommet — la vue en plan d'un garde-corps en U en fixation latérale se lit dans son premier partage (6,08 pt ; le regel précédent lui donnait une place agrandie) : 2 états, mise en page seule, aucun nombre changé ; les 238 autres identiques",
    "tenaient": 175,
    "tenait → débordait": []
   }
