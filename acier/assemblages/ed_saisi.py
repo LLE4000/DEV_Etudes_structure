@@ -124,4 +124,6 @@ def ed_rd(c):
     # saisi à côté d'un Rd au dixième pouvait se lire faux (« 468,01 kN · 468,0 kN · 100 % » pour VRd,g = 468,0174 : OK) :
     # le Rd prend alors les décimales qui disent la relation du moteur (« 468,02 » ; ``acier.ecriture.decimales_ecart``)
     nr = EC.decimales_ecart(c.Rd, EC.lu(e), nd, F) if getattr(c, "ed_saisi", False) else nd
-    return e, F(c.Rd, nr), ("" if c.unit == "-" else c.unit)
+    # (27/12/2026, réunion de l'étape 5 — trouvé par la garde du point décimal, règle du signe moins) une résistance NÉGATIVE
+    # (aucun boulon ne loge dans la semelle d'un IPE 80 : la section nette l'est) s'écrivait au trait d'union, « > -116,3 kN »
+    return e, EC.signe(F(c.Rd, nr)), ("" if c.unit == "-" else c.unit)

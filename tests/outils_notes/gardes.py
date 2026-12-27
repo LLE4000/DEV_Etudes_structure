@@ -361,6 +361,21 @@ def document_riche(source):
     return _un_texte(poser)
 
 
+def document_formule(morceaux, resultat, phrase):
+    """Un document d'essai (27/12/2026, réunion de l'étape 5) : la FORMULE ``morceaux`` → ``resultat`` posée par le kit
+    (``riche.formule_calee``, comme la note du garde-corps), et la ``phrase`` posée en texte sous elle."""
+    from reportlab.lib.colors import HexColor
+
+    def poser(d):
+        from ndc_pdf import kit as K, mathx as MX, riche as RI
+        ms = MX.MathStyle(ink=HexColor("#000000"))
+        fr = K.Frame(20, 180, 400, 20)
+        fr.down(12)
+        RI.formule_calee(d, fr, [RI.tex(m) for m in morceaux], RI.tex(resultat), ms, 9, cale="suite")
+        d.t(20, 60, phrase, "Heros", 9, "#000000")
+    return _un_texte(poser)
+
+
 def cles_deux_largeurs(juge, largeurs=(400, 230), sans=None, identite=None):
     """Les clés de fautes ``(motif, identité)`` du juge ``juge`` sur ``document_replie`` à chaque largeur, et les lignes
     lues fautives (pour montrer qu'elles CHANGENT) : [(Counter des clés, lignes lues)] ; ``identite`` (mutation) :

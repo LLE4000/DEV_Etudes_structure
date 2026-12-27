@@ -61,6 +61,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"0,051\", \"11,0\", \"1100\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"80769\", \"9,0\"]", "lisses, en L, catégorie C1 : valeurs qui ne se voient plus [\"0,051\", \"11,0\", \"1100\", \"135622\", \"210000\", \"2623\", \"32782\", \"3959\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"9,0\", \"−0,2\"]", "chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : valeurs qui ne se voient plus [\"10,3\", \"11,0\", \"1100\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,0\", \"7,5\", \"8,0\", \"80769\", \"9,0\"]", "Eurocode, fixation latérale : valeurs qui ne se voient plus [\"0,051\", \"1100\", \"1136\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"235,0\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,7\", \"80769\", \"9,0\"]", "hauteur négative : non calculable : valeurs qui ne se voient plus [\"−1100\"]", "hauteur illisible refusée : valeurs qui ne se voient plus [\"0,051\", \"11,0\", \"1100\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"80769\", \"9,0\"]", "hauteur vidée : 1 100 mm par défaut, dit : valeurs qui ne se voient plus [\"0,051\", \"11,0\", \"1100\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"80769\", \"9,0\"]", "charge horizontale nulle (catégorie libre) : valeurs qui ne se voient plus [\"0,0092\", \"0,051\", \"11,0\", \"1100\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"4,3\", \"4260\", \"5425\", \"8,0\", \"80769\", \"9,0\", \"9,3\", \"9,4\", \"9,40\"]", "surchargé (q_h = 3 kN/m) : valeurs qui ne se voient plus [\"1100\", \"1200\", \"1280\", \"135622\", \"1395\", \"18000\", \"210000\", \"3959\", \"4260\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"80769\", \"9,0\"]", "garde-corps ajouté : valeurs qui ne se voient plus [\"0,051\", \"10,0\", \"1000\", \"11,0\", \"1200\", \"1280\", \"135622\", \"18000\", \"210000\", \"3959\", \"4260\", \"5,8\", \"5425\", \"59387\", \"6,0\", \"8,0\", \"80769\", \"9,0\"]"]
+  },
+  {
+   "date": "2026-12-27",
+   "raison": "contrôle final de la réunion de l'étape 5 (27/12/2026) : écritures seules, aucun calcul changé — garde-corps, un résultat calculé à trois décimales s'arrête à quatre chiffres significatifs (« Z = 10,3 kN », avant « 10,296 ») ; assemblages, une résistance négative porte le signe « − » (« −116,3 kN », avant « -116,3 ») ; cornière, le déplacement « u max » du dessin à trois chiffres significatifs (« 0,649 mm », avant « 0,65 » — « 0,08 » ne disait qu'un chiffre)",
+   "ecarts": ["chargé près de 100 % (catégorie libre, q_h = 0,78 kN/m) : valeurs qui ne se voient plus [\"10,296\"]"]
   }
  ],
  "cas": [
@@ -1271,8 +1276,8 @@
      ["η = |f|/F adm = 362,7/392,4 =", "92,4 %"],
      ["k équivalent Eurocode = f vw,d /γ F ·10/g = 207,8/1,5 × 10/9,81 =", "141"],
      ["kg/(mm·cm) Fixation · platine et ancrages Ancrages — efforts z = e x /2 + h p /2 = 100/2 + 50/2 =", "75 mm"],
-     ["Z = max(0 ; (M − N·h p /2)/z) = max(0 ;", "(0,7722", "×", "10⁶", "−", "0", "×", "10³", "×", "50/2)/75)/10³", "=", "10,296 kN"],
-     ["F t = Z/n = 10,296/2 =", "5,148 kN"],
+     ["Z = max(0 ; (M − N·h p /2)/z) = max(0 ;", "(0,7722", "×", "10⁶", "−", "0", "×", "10³", "×", "50/2)/75)/10³", "=", "10,3 kN"],
+     ["F t = Z/n = 10,3/2 =", "5,148 kN"],
      ["F v = V/2n = 0,702/4 =", "0,175 kN"],
      ["Ancrages — résistances et taux N Rd /γ F =", "6 kN"],
      ["V Rd /γ F =", "8 kN"],
@@ -1282,7 +1287,7 @@
      ["Platine en flexion, ailes en torsion m = e x /2 − h p /2 − 0,8·a·√2 = 100/2 − 50/2 −", "4,525", "=", "20,5 mm"],
      ["b eff = min(l p ; n·min(2·π·m ; 4·m + 1,25·e)) = min(150 ;", "2", "×"],
      ["min(2 × π ×", "20,47", ";", "4", "×", "20,47", "+", "1,25", "×", "25))", "=", "150 mm"],
-     ["M p = Z·m =", "10,296", "×", "20,47/10³", "=", "0,2108 kN·m"],
+     ["M p = Z·m =", "10,3", "×", "20,47/10³", "=", "0,2108 kN·m"],
      ["σ p = 6·M p /(b eff ·t p ²) =", "6", "×", "0,2108", "×", "10⁶/(150", "×", "10²)", "=", "84,3 N/mm²"],
      ["σ ailes = √3·M/(b p ·t p ²) = √3 ×", "0,7722", "×", "10⁶/(150", "×", "10²)", "=", "89,2 N/mm²"],
      ["t p =", "10 mm"],
@@ -1375,8 +1380,8 @@
      ["Ancrages · cisaillement F v = V/2n", "0,18 kN"],
      ["V Rd =", "8 kN", "2,2 %"],
      ["Le détail du calcul Ancrages — efforts z = e x /2 + h p /2 = 100/2 + 50/2 =", "75 mm"],
-     ["Z = max(0 ; (M − N·h p /2)/z) = max(0 ;", "(0,7722", "×", "10⁶", "−", "0", "×", "10³", "×", "50/2)/75)/10³", "=", "10,296 kN"],
-     ["F t = Z/n = 10,296/2 =", "5,148 kN"],
+     ["Z = max(0 ; (M − N·h p /2)/z) = max(0 ;", "(0,7722", "×", "10⁶", "−", "0", "×", "10³", "×", "50/2)/75)/10³", "=", "10,3 kN"],
+     ["F t = Z/n = 10,3/2 =", "5,148 kN"],
      ["F v = V/2n = 0,702/4 =", "0,175 kN"],
      ["Ancrages — résistances et taux N Rd /γ F =", "6 kN"],
      ["V Rd /γ F =", "8 kN"],
@@ -1386,7 +1391,7 @@
      ["Platine en flexion, ailes en torsion m = e x /2 − h p /2 − 0,8·a·√2 = 100/2 − 50/2 −", "4,525", "=", "20,5 mm"],
      ["b eff = min(l p ; n·min(2·π·m ; 4·m + 1,25·e)) = min(150 ;", "2", "×"],
      ["min(2 × π ×", "20,47", ";", "4", "×", "20,47", "+", "1,25", "×", "25))", "=", "150 mm"],
-     ["M p = Z·m =", "10,296", "×", "20,47/10³", "=", "0,2108 kN·m"],
+     ["M p = Z·m =", "10,3", "×", "20,47/10³", "=", "0,2108 kN·m"],
      ["σ p = 6·M p /(b eff ·t p ²) =", "6", "×", "0,2108", "×", "10⁶/(150", "×", "10²)", "=", "84,3 N/mm²"],
      ["σ ailes = √3·M/(b p ·t p ²) = √3 ×", "0,7722", "×", "10⁶/(150", "×", "10²)", "=", "89,2 N/mm²"],
      ["t p =", "10 mm"],

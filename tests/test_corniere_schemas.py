@@ -815,8 +815,14 @@ def fautes_contraintes(mod, res):
         f.append(f"barre de couleur : les N/mm² à gauche manquent ({gauche}, « σéq N/mm² »)")
     if "pas un calcul par éléments finis" not in tx or "coin : sections 2 et 4 prolongées" not in tx:
         f.append("la mention « coin : sections 2 et 4 prolongées · pas un calcul par éléments finis » manque")
-    if f"déformée élastique · {df['combinaison']['libelle']} · u max = {fr(df['u_max'], 2)} mm · × {fr(amp, 0)}" not in tx:
-        f.append("la mention de la déformée (combinaison, u max, amplification) manque")
+    # (27/12/2026, réunion de l'étape 5) u max, une valeur CALCULÉE : deux décimales au moins, et trois chiffres utiles ou la
+    # valeur exacte — dit ici sans l'écrivain du moteur (« 0,08 mm » pour 0,0812 rougit)
+    m_u = re.search(re.escape(f"déformée élastique · {df['combinaison']['libelle']} · u max = ") + r"(\d+,(\d{2,})) mm · × "
+                    + re.escape(fr(amp, 0)), tx)
+    lu_u = float(m_u.group(1).replace(",", ".")) if m_u else None
+    if lu_u is None or abs(lu_u - df["u_max"]) > 0.5 * 10 ** -len(m_u.group(2)) + 1e-12 or not (
+            len(m_u.group(1).replace(",", "").lstrip("0")) >= 3 or abs(lu_u - df["u_max"]) <= 1e-9 * max(1.0, df["u_max"])):
+        f.append(f"la mention de la déformée (combinaison, u max à trois chiffres utiles, amplification) manque : {m_u and m_u.group(0)}")
     return f
 
 

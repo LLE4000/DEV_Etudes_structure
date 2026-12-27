@@ -35,6 +35,12 @@ MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP, MOTIF_MILLIERS)
 # les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
 # (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts
 A3 = ("assemblages", "corniere", "profil", "soudures", "bois")
+# … et les genres dont les lignes de FORMULE sont écrites par le même kit (``acier.substitution.imprime`` : trois chiffres utiles,
+# zéros ôtés) au milieu d'une note qui écrit le reste autrement : le garde-corps, seul ou dans une note à plusieurs cas. Le
+# résultat d'une FORMULE y est exact (« M_p = Z·m = 3,42 × 20,47/10³ = 0,07 kN·m » pour 0,0700074 — 27/12/2026, réunion de l'étape
+# 5 : le juge se trompait) ; ses phrases et ses tableaux restent jugés (« V = 0,675 kN, M = 0,07 kN·m » pour 0,0675).
+FORMULES_DU_KIT = ("garde_corps", "cas")
+FORMULE = "formule"                # (la sorte que ``texte_entier`` donne à une ligne posée par ``riche.formule_calee``)
 UNITE = r"(?:kN[·.]m/m|kNm/m|kN[·.]m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|MPa|mm²|mm³|mm⁴|mm|cm²|cm³|cm⁴|cm|m)(?![\w²³⁴/·])"
 _ESP = "[\u202f\u00a0 ]"
 _ENTIER = rf"(?:\d{{1,3}}(?:{_ESP}\d{{3}})+|\d+)"
@@ -63,17 +69,12 @@ VOULUES = [
 
 # CE QUI ATTEND UNE AUTRE PART de l'étape 5 (part E2 : les dessins des notes, la note du garde-corps) : {« genre · motif » : raison}.
 # LE CLIQUET (tests/test_point_decimal_notes.py) : cette liste ne fait que RÉTRÉCIR ; la fusion la VIDE (ses clés en toutes
-# lettres : le cliquet relit chaque version versée).
-PAS_ENCORE_NOMBRES = {
-    "corniere · petite valeur calculée réduite à un chiffre utile": "« u max = 0,08 mm », le dessin de la déformée (étape 5, part E2)",
-    "corniere · même grandeur à deux précisions, dont une à moins de trois chiffres utiles": "« e1 = 38 mm » au cartouche du plan, « 37,5 » en page 2 (étape 5, part E2)",
-    "assemblages · même grandeur à deux précisions, dont une à moins de trois chiffres utiles": "« T = 35 kN », le dessin du pied de poteau (étape 5, part E2)",
-    "garde_corps · valeur calculée écrite avec les décimales d'une saisie": "« 1 028,571 », la largeur d'influence du tableau des montants (étape 5, part E2)",
-}
-# … et la même liste pour le motif des milliers, entré après elle (son cliquet à elle)
-PAS_ENCORE_MILLIERS = {
-    "assemblages · valeur d'au moins quatre chiffres sans l'espace de ses milliers": "« C = 4300 kN », le dessin du pied de poteau (étape 5, part E2)",
-}
+# lettres : le cliquet relit chaque version versée). VIDÉE le 27/12/2026, à la réunion de l'étape 5 : trois noms ne trouvaient plus
+# rien au corpus entier ; le quatrième (« u max = 0,08 mm », la déformée de la cornière : quatre lieux) a été corrigé à sa source.
+PAS_ENCORE_NOMBRES = {}
+# … et la même liste pour le motif des milliers, entré après elle (son cliquet à elle) — VIDÉE le même jour : le dessin du pied de
+# poteau était corrigé, il restait huit lieux d'une alerte du même moteur (« 2·FC,Rd = 2267 kN »), corrigée à sa source
+PAS_ENCORE_MILLIERS = {}
 TROUVES_PAS_ENCORE = {}
 
 FACTEURS = (1, 10, 100, 1000, 1e4, 1e6, .1, .01, .001, 1e-4, 1e-6, .5, 2)
@@ -101,6 +102,23 @@ def _nombres(v, out, prof=0):
         _nombres(v.__dict__, out, prof + 1)
 
 
+def _textes(v, out, prof=0):
+    """Les TEXTES d'un argument d'entrée qui portent un « < » ou un « & » (un nom tapé « Note <b>/RDC »), à tout niveau."""
+    if prof > 14:
+        return
+    if isinstance(v, str):
+        if ("<" in v or "&" in v) and len(v) <= 200:
+            out.add(" ".join(v.split()))
+    elif isinstance(v, dict):
+        for x in v.values():
+            _textes(x, out, prof + 1)
+    elif isinstance(v, (list, tuple, set)):
+        for x in v:
+            _textes(x, out, prof + 1)
+    elif getattr(v, "__dict__", None):
+        _textes(v.__dict__, out, prof + 1)
+
+
 def cles(valeurs):
     """Les valeurs saisies, à chaque facteur d'unité (kN → N, m → mm…), en clés comparables."""
     return {f"{abs(x) * f:.7g}" for x in valeurs for f in FACTEURS}
@@ -108,9 +126,39 @@ def cles(valeurs):
 
 def saisies(doc):
     """Les clés des saisies de la note (``cles``) ; vide pour un document d'essai, qui n'a pas d'entrée."""
+    return _lues(doc)[0]
+
+
+def tapes(doc):
+    """Les TEXTES TAPÉS de la note qui portent un « < » ou un « & » (``_textes``) ; pour un document d'essai, son attribut
+    ``tapes``."""
+    return _lues(doc)[1]
+
+
+def tape(doc, t, i, j):
+    """Le morceau ``t[i:j]`` d'une ligne lue (une balise, une entité) est-il DANS un texte tapé que la ligne répète ?
+    (27/12/2026, réunion de l'étape 5 — le juge se trompait) Un nom saisi s'imprime tel que tapé : des suites tapent une
+    balise dans le nom d'une note pour le prouver (« Note <b>/RDC »), et la règle des valeurs non écrites, qui lit depuis la
+    réunion une balise imprimée telle quelle, prenait ce nom pour un texte du moteur. Jugé sur le texte AUTOUR du morceau :
+    ce qui le précède dans le texte tapé le précède dans la ligne, ce qui le suit y commence de même (un nom tronqué par
+    « … » en garde le début)."""
+    ligne, m = " ".join(t[:i].split()), t[i:j]
+    apres = " ".join(t[j:].split())
+    for s_ in tapes(doc):
+        q = s_.find(m)
+        while q >= 0:
+            av, ap = s_[:q].strip(), s_[q + len(m):].strip()
+            if ligne.endswith(av) and (not ap or apres.startswith(ap[:2])):
+                return True
+            q = s_.find(m, q + 1)
+    return False
+
+
+def _lues(doc):
+    """(les clés des saisies, les textes tapés) de l'entrée de la note — lue une fois par document."""
     dossier, k = getattr(doc, "_d1", None), (doc.meta or {}).get("entree")
     if dossier is None or k is None:
-        return set(getattr(doc, "saisies", ()))
+        return set(getattr(doc, "saisies", ())), set(getattr(doc, "tapes", ()))
     if (dossier, k) not in _SAISIES:
         if dossier not in _ENTREES:
             chemin = os.path.join(dossier, "entrees.pkl")
@@ -120,16 +168,18 @@ def saisies(doc):
                     _ENTREES[dossier] = pickle.load(fh)        # noqa: S301 — les entrées du corpus, écrites par la sonde
             else:
                 _ENTREES[dossier] = {}
-        out = set()
+        out, textes = set(), set()
         e = _ENTREES[dossier]
         e = e.get(k) if isinstance(e, dict) else (e[k] if isinstance(k, int) and k < len(e) else None)
         if e is not None:
             try:
-                _nombres(pickle.loads(e["args"]), out)         # noqa: S301
+                args = pickle.loads(e["args"])                 # noqa: S301
+                _nombres(args, out)
+                _textes(args, textes)
             except Exception:                                  # une entrée qui ne se relit pas : rien n'est excusé pour elle
-                out = set()
+                out, textes = set(), set()
         _SAISIES.clear()
-        _SAISIES[(dossier, k)] = cles(out)
+        _SAISIES[(dossier, k)] = (cles(out), textes)
     return _SAISIES[(dossier, k)]
 
 
@@ -169,13 +219,15 @@ def _voulue(genre, t, page):
     return False
 
 
-def lieux(doc, zone=None):
+def lieux(doc, zone=None, sorte=None):
     """{id(ligne lue): [(début, fin, motif)]} des nombres fautifs de ``doc``. ``zone(page, ligne, i)`` : la zone du caractère
-    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``)."""
+    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``) ; ``sorte(page, ligne, i)`` : d'où vient
+    son texte entier (``texte_entier.SORTES``), pour les formules du kit (``FORMULES_DU_KIT``)."""
     genre = (doc.meta or {}).get("genre") or ""
     connues = saisies(doc)
     out, grandeurs = {}, {}
     zone = zone or (lambda page, ln, i: None)
+    sorte = sorte or (lambda page, ln, i: None)
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
@@ -190,6 +242,8 @@ def lieux(doc, zone=None):
                     continue
                 if genre in A3 and re.search(r"[=≤≥<>]\s*[−-]?$", t[:m.start(1)]) and zone(p, ln, m.start(1)) != "dessin":
                     continue                                   # une ligne de calcul A3 : quatre chiffres, exacts
+                if genre in FORMULES_DU_KIT and re.search(r"=\s*[−-]?$", t[:m.start(1)]) and sorte(p, ln, m.start(1)) == FORMULE:
+                    continue                                   # le résultat d'une formule du kit : trois chiffres, zéros ôtés
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))
             for m in _NUL_MAIS_RAPPORTE.finditer(t):
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))

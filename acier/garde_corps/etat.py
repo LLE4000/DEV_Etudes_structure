@@ -23,6 +23,7 @@ platine, les messages — rien n'est recalculé ailleurs.
 import copy
 import json
 import math
+import re
 from typing import Dict, List, Optional, Tuple
 
 from acier import ecriture as EC
@@ -31,7 +32,7 @@ from acier.barre.longueurs import metres
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.bibliotheques import DB
 
-from acier.formats import f_ecart, mm_fr
+from acier.formats import f_ecart
 from acier.soudures import affichage as AF
 
 from . import bibliotheque as BI
@@ -143,8 +144,14 @@ def acier(meth: Dict, sec: Optional[Dict] = None, t: Optional[float] = None, pro
                 "domaine_fy": None, "domaine_fu": None}
     if t <= 0:
         raise MA.HorsTable(f"épaisseur invalide : {f_ecart(t, 0)} mm")      # « −2,5 mm », jamais « -2.5 » (lot B, § 19.2)
-    return {"nuance": n, "fy": MA.fy(n, t, produit), "fu": MA.fu(n, t, produit), "t": float(t), "produit": produit, "piece": piece,
-            "domaine_fy": MA.source(n, t, produit, "fy"), "domaine_fu": MA.source(n, t, produit, "fu")}
+    try:
+        return {"nuance": n, "fy": MA.fy(n, t, produit), "fu": MA.fu(n, t, produit), "t": float(t), "produit": produit, "piece": piece,
+                "domaine_fy": MA.source(n, t, produit, "fy"), "domaine_fu": MA.source(n, t, produit, "fu")}
+    except MA.HorsTable as e:
+        # (27/12/2026, réunion de l'étape 5 — trouvé par la garde du point décimal, règle « la façon de Python ») la table écrit
+        # l'épaisseur refusée à six chiffres (« {t:g} » : « 1.23457e+06 mm » pour une platine de 1 234 567,5 mm, « 1234.57 » pour
+        # 1 234,567) : le refus la redit comme saisie (``ecriture.exacte``). acier/materiaux.py, la table, ne se modifie pas.
+        raise MA.HorsTable(re.sub(r" de \S+ mm : le tableau", f" de {EC.exacte(t)} mm : le tableau", str(e), count=1)) from None
 
 
 def fy_platine(meth: Dict):
@@ -661,7 +668,7 @@ def verifier(cas: Dict) -> Dict:
         _verifier(cas, out, pieces)
     except MA.HorsTable as e:
         out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": []})
-        out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
+        out["messages"].append(f"Refus : {e}")                     # « 260,5 mm » : ``acier`` l'a écrit comme saisi (lot B, § 19.2)
     if out["statut"] == REFUS:
         # le motif du refus en tête (l'écran et la note disent le premier message) ; ce qui resterait à vérifier n'a plus d'objet
         out["a_verifier"] = []

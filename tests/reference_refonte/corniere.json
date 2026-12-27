@@ -559,7 +559,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -1247,7 +1247,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,62 1 118,3 2 2 20 213,4 26,0 26,3 3 4 4 50 77,4 90,2 90,2"
+      "nombres": "0 0 0,615 1 118,3 2 2 20 213,4 26,0 26,3 3 4 4 50 77,4 90,2 90,2"
      },
      {
       "cle": "elevation",
@@ -1778,7 +1778,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · équilibre · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,55 1 10, 118,3 180,4 2 2 22 26,3 26,5 3 4 4 50 74,5 76,2 76,2"
+      "nombres": "0 0 0,553 1 10, 118,3 180,4 2 2 22 26,3 26,5 3 4 4 50 74,5 76,2 76,2"
      },
      {
       "cle": "elevation",
@@ -3365,7 +3365,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,74 1 10, 118,3 16 2 2 230,4 26,3 26,5 3 4 4 5 50 87,1 97,4 97,4"
+      "nombres": "0 0 0,742 1 10, 118,3 16 2 2 230,4 26,3 26,5 3 4 4 5 50 87,1 97,4 97,4"
      },
      {
       "cle": "elevation",
@@ -3885,7 +3885,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -4405,7 +4405,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -4939,7 +4939,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,76 1 10, 106,9 106,9 118,3 16 2 2 252,9 26,3 26,5 3 4 4 50 85,2"
+      "nombres": "0 0 0,758 1 10, 106,9 106,9 118,3 16 2 2 252,9 26,3 26,5 3 4 4 50 85,2"
      },
      {
       "cle": "elevation",
@@ -5465,7 +5465,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,76 1 10, 101,7 101,7 118,3 15,0 15,0 16 2 2 240,8 3 4 4 5 50 92,2"
+      "nombres": "0 0 0,759 1 10, 101,7 101,7 118,3 15,0 15,0 16 2 2 240,8 3 4 4 5 50 92,2"
      },
      {
       "cle": "elevation",
@@ -5914,7 +5914,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,30 1 118,3 149,9 2 2 22,6 26,0 3 4 4 40 45,7 50 63,3 63,4"
+      "nombres": "0 0 0,303 1 118,3 149,9 2 2 22,6 26,0 3 4 4 40 45,7 50 63,3 63,4"
      },
      {
       "cle": "elevation",
@@ -6954,7 +6954,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -8195,7 +8195,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -9270,7 +9270,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",
@@ -9790,7 +9790,7 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS · σéq par maille, enveloppe des positions, limite σadm = 236,7 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 0,65 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
+      "nombres": "0 0 0,649 1 10, 118,3 18 2 2 201,6 26,3 26,5 3 4 4 5 50 76,2 85,2 85,2"
      },
      {
       "cle": "elevation",

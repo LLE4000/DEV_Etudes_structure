@@ -21,6 +21,7 @@ from acier.assemblages.poutre_poutre.plat_ame import (benchmark as BPA, entrees 
 from acier.assemblages.poutre_poutre.platine_about import (benchmark as BPB, entrees as EPB, formules as FPB,
                                                           moteur as MPB, notation as NPB, schemas as SPB,
                                                           synthese as YPB)
+from acier.assemblages import ed_saisi as ES
 from acier.bibliotheques import DB, ORI_P, ORI_S, PERSO, find
 from acier.js import N, js_str
 
@@ -448,7 +449,9 @@ def _parametres_pb(R):
          ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w, 1) + " mm)"]]
     if N(R.u.N_Ed) > 0:
         g += [["Tronçon en T : m / n / ew", F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm"],
-              ["Tronçon en T : Σleff", F(R.leff_T, 0) + " mm"]]
+              # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des saisies relues) Σl_eff VAUT la hauteur de la platine
+              # dans les détails courants : écrite comme elle (« 430,5 mm », jamais « 431 »), comme la ligne du moteur
+              ["Tronçon en T : Σleff", ES.selon(R.leff_T, R.h_p, 0) + " mm"]]
     return g
 
 

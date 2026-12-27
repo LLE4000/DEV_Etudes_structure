@@ -14,6 +14,7 @@ plat dans le même ordre. Unités imprimées : kN, kN·m, mm, N/mm², cm³ → l
 facteurs 10³ et 10⁶ (``*1000``, ``*1e6``) que le kit efface de la forme littérale et imprime dans
 la forme numérique.
 """
+import math
 from typing import Dict, List, Optional
 
 from acier import ecriture as EC
@@ -42,7 +43,9 @@ DEVERSEMENT = "Déversement (fourches, courbe d)"
 
 def _reprises(subs: List[Sub]) -> None:
     """UN RÉSULTAT REPRIS s'écrit dans la ligne qui le reprend comme sur la sienne (réunion de l'étape 5 ; règle 3 de la garde des écritures,
-    décision D4 a) : « Z = 10,296 kN » puis « F_t = Z/n = 10,296/2 » — le terme, à quatre chiffres significatifs, se lisait « 10,3/2 ». Lu
+    décision D4 a) : un résultat écrit à PLUS de décimales que les quatre chiffres significatifs d'un terme était repris arrondi
+    (« Z = 10,296 kN » puis « F_t = Z/n = 10,3/2 », le cas trouvé ; depuis ``_quatre_au_plus``, ce résultat-là s'écrit « 10,3 » aux
+    deux lignes, et la règle sert les lignes à une ou deux décimales au-delà de 100 ou de 1 000). Lu
     sur les formules elles-mêmes — même symbole, même valeur qu'un résultat écrit plus haut dans le bloc —, jamais une liste tenue à la
     main ; le terme prend les décimales de sa ligne (``imprime``), jamais moins que les quatre chiffres du kit : une petite valeur
     (« M_h = 0,0506 kN·m ») et une saisie (qui porte déjà ses décimales, ``_s``) ne changent pas."""
@@ -56,11 +59,24 @@ def _reprises(subs: List[Sub]) -> None:
             ecrits[x.nom] = (x.res, x.nd)
 
 
+def _quatre_au_plus(subs: List[Sub]) -> None:
+    """UN RÉSULTAT CALCULÉ n'a pas les décimales d'une saisie (27/12/2026, réunion de l'étape 5 ; décision 7 bis du bureau, trouvé par
+    le juge des nombres sur le corpus entier : « Z = 10,296 kN ») : une ligne à trois décimales ou plus (les efforts, en kN ; M_p, en
+    kN·m) s'arrête à quatre chiffres significatifs — « Z = 10,3 kN », comme le terme qui le reprend (« F_t = Z/n = 10,3/2 ») ; sous
+    10 kN, rien ne change (« 5,148 kN »). Une ligne SANS calcul dit une saisie, ou ce qui s'en déduit exactement (« f_adm =
+    10,125 mm », la flèche admissible tapée ; « V₁ = 0,125 kN », la charge) : elle garde ses décimales — la garde des saisies
+    relues l'a rappelé le jour même."""
+    for x in subs:
+        if x.template and x.nd is not None and x.nd >= 3 and x.res is not None and math.isfinite(x.res):
+            x.nd = min(x.nd, _quatre_chiffres(x.res))
+
+
 def _bloc(cas: str, cas_taux: Dict, groupes: List) -> Dict:
     """Le bloc d'un élément : cas gouvernant, autres cas et leur taux, les formules par GROUPE
     dans l'ordre de lecture (les groupes vides disparaissent) et à plat."""
     groupes = [(lib, [x for x in subs if x is not None]) for lib, subs in groupes]
     groupes = [(lib, subs) for lib, subs in groupes if subs]
+    _quatre_au_plus([x for _, subs in groupes for x in subs])
     _reprises([x for _, subs in groupes for x in subs])
     autres_l = [(CH.CAS_LIBELLES.get(k, k), t) for k, t in (cas_taux or {}).items() if k != cas]
     autres = [f"{lib} : η = {t * 100:.0f} %" for lib, t in autres_l]
@@ -176,8 +192,10 @@ def _limites(v: Dict, meth: Dict, fy: float, longueur: str = "portee", hauteur: 
     if meth.get("fleche_mode") == "mm":
         # (D4 a) la flèche admissible SAISIE en mm : telle que tapée, une décimale au moins (« 10,25 mm », avant « 10,3 ») — la
         # ligne η_f la reprend telle quelle (« 7,01/10,25 ») : la formule écrite redonne le taux imprimé
+        # (27/12/2026, réunion de l'étape 5) … et au-delà du millième (« 10,1234 »), elle n'est plus une saisie (``_s`` : la règle des
+        # formules, quatre chiffres) : la ligne n'a pas de décimales imposées — ``fa[2]`` levait IndexError, l'écran tombait
         fa = _s("f_adm", v["fleche_lim"], 1)
-        out["f_adm"] = Sub("f_adm", "", {}, v["fleche_lim"], "mm", fa[2])
+        out["f_adm"] = Sub("f_adm", "", {}, v["fleche_lim"], "mm", fa[2] if len(fa) > 2 else None)
     else:
         fa = ("f_adm", _arr(v["fleche_lim"], 1))
         gabarit, var, lettre = LETTRES_FLECHE[longueur]

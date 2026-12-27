@@ -526,18 +526,11 @@ def _presentation(base: Optional[Dict]) -> str:
             f'<div class="pg-sous">Les deux cycles</div>{cyc}<div class="pg-sous">Ce qui est calculé</div><div class="pg-cqcs">{blocs}</div></div></div>')
 
 
-def _texte_dim(t: str) -> str:
-    """Un texte pour la « dimension » d'une ligne de la liste des grues : l'établi l'insère TEL QUEL (c'est du HTML) et en
-    tire l'infobulle, qu'il échappe à son tour. « & » et « < » s'échappent ; « > », permis dans un texte HTML, reste tel
-    quel — échappé ici, l'infobulle montrait « (&gt; 39m HSC) » (audit du 28/11/2026, PG-18)."""
-    return str(t).replace("&", "&amp;").replace("<", "&lt;")
-
-
 def _noms(etat: Dict, base: Optional[Dict]) -> List:
     out = []
     for g in etat["grues"]:
         gr = B.grue(base, g.get("grue")) if base and g.get("grue") else None
-        out.append((g.get("repere") or "GT", f"· {_texte_dim(PG._court(gr.get('modele')))}" if gr else "· à choisir", False))
+        out.append((g.get("repere") or "GT", f"· {C.esc(PG._court(gr.get('modele')))}" if gr else "· à choisir", False))
     return out
 
 

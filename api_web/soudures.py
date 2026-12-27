@@ -51,6 +51,7 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KF
+from acier import ecriture as EC
 from acier import formats as AF
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
@@ -466,14 +467,16 @@ def _nombre(valeur, mini=None, entier=False, unite="", maxi=None) -> float:
     x = C.lire_nombre(valeur)
     if x is None or not math.isfinite(x):          # un NaN brut du JSON est illisible, comme « NaN » en texte (SDR-19)
         raise _Refus(f"Nombre illisible : « {valeur} »")
+    # (27/12/2026, réunion de l'étape 5 — règle du signe) au-delà, un refus répète le NOMBRE lu, dans l'écriture du site (« −20,5 ») :
+    # la saisie telle que tapée gardait le trait d'union du clavier
     if abs(x) > BORNE:
-        raise _Refus(f"Hors de portée : « {valeur} » (au plus {C.fr(BORNE, 0)} en valeur absolue)")
+        raise _Refus(f"Hors de portée : « {EC.repete(x)} » (au plus {C.fr(BORNE, 0)} en valeur absolue)")
     if entier and abs(x - round(x)) > 1e-9:
-        raise _Refus(f"Nombre entier attendu : « {valeur} »")
+        raise _Refus(f"Nombre entier attendu : « {EC.repete(x)} »")
     if mini is not None and x < mini - 1e-12:
-        raise _Refus(f"Au moins {C.nb(mini)}{(' ' + unite) if unite else ''} : « {valeur} » est refusé")
+        raise _Refus(f"Au moins {C.nb(mini)}{(' ' + unite) if unite else ''} : « {EC.repete(x)} » est refusé")
     if maxi is not None and x > maxi + 1e-12:
-        raise _Refus(f"Au plus {C.nb(maxi)}{(' ' + unite) if unite else ''} : « {valeur} » est refusé")
+        raise _Refus(f"Au plus {C.nb(maxi)}{(' ' + unite) if unite else ''} : « {EC.repete(x)} » est refusé")
     return int(round(x)) if entier else float(x)
 
 

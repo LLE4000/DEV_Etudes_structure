@@ -977,6 +977,10 @@ class Note:
                 self.rp(d, fd, "• " + RI.auto(m), size=self.s_txt * 0.96, col=S.mut, lead=1.26)
         warn = [Debord("plan de principe", f_.x, f_.overflow()) for f_ in (fp, fd) if f_.overflow() > 1.0]
         self.cartouche(d, f"1:{n}")
+        # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des textes des dessins sur le corpus entier) le numéro de la page
+        # s'écrit SOUS le cartouche : il était écrit dans ``cartouche``, donc déclaré dans la zone du cartouche, 10 pt hors d'elle
+        # (79 « texte hors de sa case » ; rien ne se voyait : la déclaration seule était fausse)
+        d.t(d.W - M, M - 9, f"page {d.n}", self.S.f_b, 6.2, self.S.mut, "right")
         return warn
 
     @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
@@ -1005,7 +1009,6 @@ class Note:
                 if l2:
                     self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw
-        d.t(W_ - M, M - 9, f"page {d.n}", S.f_b, 6.2, S.mut, "right")
 
 
 def plage(cellules: Optional[str]) -> str:

@@ -76,6 +76,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # le kit de dessin partagé
     Dessin, Feuille, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu, _text, vers_svg)
+from acier import ecriture as EC
 from acier.formats import F, f0
 from acier.assemblages import ed_saisi as ES
 from acier.soudures.schemas import _bb, _etendre, _extent, _fleche, _label, _tw, options_schemas   # briques partagées
@@ -1134,7 +1135,10 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True) 
     x0, y_bas = ex[0], ex[3]
     s.append(_text(["tx2"], x0, y_bas + 1.9 * fs, "σ = M·ζ/W + N/A, τ = V/A (poutre, classeur) · enveloppe des positions", 0.85 * fs, "start"))
     s.append(_text(["tx2"], x0, y_bas + 3.2 * fs, "coin : sections 2 et 4 prolongées · pas un calcul par éléments finis", 0.85 * fs, "start"))
-    s.append(_text(["tx2"], x0, y_bas + 4.5 * fs, f"déformée élastique · {df['combinaison']['libelle']} · u max = {_num(df['u_max'], 2)} mm · × {_num(amp, 0)}",
+    # (27/12/2026, réunion de l'étape 5 — le dernier nom de la liste d'attente du juge des nombres) u max est CALCULÉ : trois
+    # chiffres utiles au moins (« 0,0812 mm » ; deux décimales écrivaient « 0,08 », 1,5 % à côté pour qui relit l'amplification)
+    s.append(_text(["tx2"], x0, y_bas + 4.5 * fs,
+                   f"déformée élastique · {df['combinaison']['libelle']} · u max = {EC.calculee(df['u_max'], 2)} mm · × {_num(amp, 0)}",
                    0.85 * fs, "start"))
     aria = (f"Contraintes de von Mises sur la cornière {sec['designation']} (configuration {cfg}) : le maillage de l'enveloppe, déformé "
             f"(déformée élastique de la combinaison gouvernante amplifiée × {_num(amp, 0)}, contour d'origine en tirets), chaque maille "

@@ -394,7 +394,7 @@ def normaliser(c: Dict) -> Dict:
     _exiger(out["a"] is None or out["a"] > 0, f"largeur d'appui a = {_g(out['a'] or 0)} mm : strictement positive (ou vide = L)")
     _exiger(out["R_ELU"] is None or out["R_ELU"] >= 0, f"R_ELU = {_g(out['R_ELU'] or 0)} kN : elle ne peut pas être négative")
     # --- ancrage
-    _exiger(out["n"] >= 1, f"nombre d'ancrages n = {out['n']} : au moins 1")
+    _exiger(out["n"] >= 1, f"nombre d'ancrages n = {_exacte(out['n'])} : au moins 1")          # (« n = −3 » : règle du signe, 27/12/2026)
     _exiger(out["d"] > 0, f"diamètre d'ancrage d = {_g(out['d'])} mm : strictement positif")
     _exiger(out["dy"] >= 0, f"tolérance de l'ancrage dy = {_g(out['dy'])} mm : dy ≥ 0 (elle s'applique dans les deux sens)")
     trou = d0(out)
@@ -409,7 +409,7 @@ def normaliser(c: Dict) -> Dict:
     _exiger(bout >= BOUT_MIN * trou, f"distance de l'ancrage au bout de la cornière e₁ = {_g(bout)} mm < 1,2·d0 = {_g(BOUT_MIN * trou)} mm "
                                      f"(EN 1993-1-8 Tableau 3.3 ; {out['n']} ancrages à s = {_g(s_ancr)} mm sur L = {_g(out['L'])} mm)")
     _exiger(out["profondeur"] > 0, f"profondeur d'ancrage = {_g(out['profondeur'])} mm : strictement positive")
-    _exiger(out["rondelles"] in RONDELLES_ADMISES, f"rondelles = {out['rondelles']} : 0, 1 ou 2")
+    _exiger(out["rondelles"] in RONDELLES_ADMISES, f"rondelles = {_exacte(out['rondelles'])} : 0, 1 ou 2")
     Y, dy = out["Y"], out["dy"]
     _exiger(Y - dy - trou / 2 >= e + r, f"l'ancrage entre dans le congé de l'aile verticale : Y − dy − d0/2 = "
                                         f"{_g(Y - dy - trou / 2)} mm < e + r = {_g(e + r)} mm")

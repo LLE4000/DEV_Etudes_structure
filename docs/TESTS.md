@@ -607,7 +607,8 @@ Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes,
   d'un essai du cahier des charges (« (T14 : … »).
 - **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`, `PAS_ENCORE_MILLIERS`) nomment ce qu'une autre part de l'étape corrige en
   même temps ; un cliquet (`gardes.controler_cliquet`) les fait rétrécir : au-dessus du plus bas versé, ou un genre où le
-  juge ne trouve plus rien au corpus complet, la garde rougit. La fusion de l'étape les vide.
+  juge ne trouve plus rien au corpus complet, la garde rougit. La réunion de l'étape les a vidées (27/12/2026) : les trois listes
+  sont `{}`, et le cliquet les y tient.
 - **La bande 95–100 % sans les taux** : un état construit dans la bande par module (`test_note_corniere`,
   `test_note_soudures`, `test_note_assemblages`, `test_note_profil`), dit et coloré comme le même élément vers 55 %
   (`note_cas_outils.ecarts_bande`). Un calcul qui sortirait l'état de la bande fait rougir le cas : on retrouve une charge.

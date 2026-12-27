@@ -67,11 +67,8 @@ _INDICE = re.compile(r"[^\W\d_][\u0300-\u036f′']*_[^\W_]+(?:,[^\W_]+)*")
 # messages de refus de la note du garde-corps) : NOMMÉ par genre, compté (``TROUVES_PAS_ENCORE``), jamais inscrit à un
 # registre. LE CLIQUET : cette liste ne fait que RÉTRÉCIR (tests/test_point_decimal_notes.py la compare à sa création) ; la
 # fusion de l'étape la VIDE — un genre dont le corpus ne donne plus rien en sort.
-PAS_ENCORE_INDICE = {
-    "garde_corps": "les étiquettes de ses dessins et ses messages de refus (étape 5, part E2)",
-    "cas": "les mêmes, dans une note à plusieurs cas (étape 5, part E2)",
-    "saf": "la légende de la vue des efforts des bandes, « m_Rd × b » (étape 5, part E2)",
-}
+# VIDÉE le 27/12/2026, à la réunion de l'étape 5 : le juge n'y trouve plus rien au corpus entier (3 355 documents).
+PAS_ENCORE_INDICE = {}
 TROUVES_PAS_ENCORE = {}
 
 
@@ -188,13 +185,18 @@ def fautes(doc):
         tx = tx or TE.Textes(doc)
         return tx.zone(p, ln, i)
 
-    calcules = JN.lieux(doc, zone)                                             # (étape 5) les nombres calculés
+    def sorte(p, ln, i):
+        nonlocal tx
+        tx = tx or TE.Textes(doc)
+        return tx.entier(p, ln, i)[2]
+
+    calcules = JN.lieux(doc, zone, sorte)                                      # (étape 5) les nombres calculés
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
             # (Traitement de l'étape 4) les relations, les valeurs non écrites : chaque ligne lue
             autres = [(i, j, MOTIF_RELATION) for i, j, _x in RR.fausses(t)]
-            autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t)]
+            autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t) if not JN.tape(doc, t, i, j)]   # (un nom tapé)
             autres += [(i, j, MOTIF_INDICE) for i, j, _x in indices(t)]        # (étape 5)
             autres += [(i, j, MOTIF_SIGNE) for i, j in signes(doc, t)]
             autres += [x for x in calcules.get(id(ln), []) if not JN.pas_encore(doc, x[2])]

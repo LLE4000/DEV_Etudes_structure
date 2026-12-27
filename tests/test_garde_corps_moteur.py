@@ -687,8 +687,21 @@ def ctl_refus_virgule() -> bool:
 
 chk("platine de 260,5 mm : « Refus : S235 laminé de 260,5 mm : le tableau 3.3 ANB s'arrête à 250 mm (f_y) » (et non 260.5)",
     ctl_refus_virgule())
-with mutant(ET, "mm_fr", str):
-    chk("mutation « refus de la table relayé tel quel (260.5 mm) » : le contrôle rougit", not ctl_refus_virgule())
+
+
+def ctl_refus_grand() -> bool:
+    """Une platine de 1 234 567,5 mm : le refus la redit telle que tapée — la table l'écrivait à six chiffres."""
+    c = cas()
+    c["fixation"]["platine"]["tp"] = 1234567.5
+    return "Refus : S235 laminé de 1\u202f234\u202f567,5 mm : le tableau 3.3 ANB s'arrête à 250 mm (f_y)" in ET.verifier(c)["messages"]   # (espaces fines)
+
+
+chk("platine de 1 234 567,5 mm : « Refus : S235 laminé de 1 234 567,5 mm : … » (et non « 1.23457e+06 mm », ni « 1,23457e+06 »)", ctl_refus_grand())
+# (27/12/2026, réunion de l'étape 5 — la suite SUIT) l'épaisseur refusée est redite comme saisie par ``etat.acier``
+# (``ecriture.exacte`` : « 1 234 567,5 mm », que la table écrivait « 1.23457e+06 ») : c'est cet écrivain que la mutation retire
+with mutant(ET.EC, "exacte", lambda x: f"{x:g}"):
+    chk("mutation « refus de la table relayé tel quel (260.5 mm, 1.23457e+06 mm) » : les deux contrôles rougissent",
+        not ctl_refus_virgule() and not ctl_refus_grand())
 
 
 def ctl_nombres_limites() -> bool:

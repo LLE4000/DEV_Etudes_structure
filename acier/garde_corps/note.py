@@ -151,19 +151,25 @@ def _colonne(page, d, fr, cle):
 # tombaient à 3,0 pt. Le peintre met une vue à l'échelle de sa place, donc la taille de ses textes dépend de cette échelle,
 # qui dépend de l'étendue de la vue, donc de ses textes : ``_a_l_echelle`` cherche la taille qui s'imprime à 6,1 pt.
 TEXTE_DESSIN = 6.1
+# (27/12/2026, réunion de l'étape 5) … et le PLANCHER que la garde mesure (tests/outils_notes/juge_dessins.PLUS_PETIT, lié par
+# tests/test_note_garde_corps.py) : une vue dont la place est trop petite pour l'atteindre n'y est pas posée (``Note.dessins``)
+TEXTE_MINI = 6.0
 PART_PLAN = 0.45               # la part de la hauteur des dessins que la vue en plan prend au plus : l'élévation d'abord
 MARGE_VUE = 3.0                # celle du peintre (``rapport.peindre``) autour d'une vue
 HAUTEUR_DETAILS = 186.0        # la platine et la coupe sur la fixation, page 2
 LARG_SECTION = 98.0            # la section de l'élément principal, à gauche de son tableau
 HAUTEUR_COUPE = 215.0          # la coupe A-A, page 2, sous la soudure
 HAUTEUR_DESSINS = 150.0        # la place qu'il faut au moins à l'élévation et au plan : sous elle, le bloc passe en page de suite
+PAS_BESOIN = 1.5               # à combien de points près se cherche la place qu'il FAUT à une vue (``Calcul.besoin``)
 
 
 def _a_l_echelle(composer, w: float, h: float, ecran):
-    """(la vue, la hauteur de sa zone) : ``composer(Papier)`` peinte dans ``w`` × ``h`` pt au plus, ses textes imprimés à
-    ``TEXTE_DESSIN``. La taille ``t`` cherchée vérifie t × échelle(t) = 6,1 pt : l'échelle tient à l'étendue de la vue, donc à
-    ``t`` — ``ecran``, la boîte de la vue de l'écran, dit d'où partir. Les étiquettes se rangent une fois l'échelle trouvée ;
-    si leur légende agrandit la vue, la recherche reprend avec elles."""
+    """(la vue, la hauteur de sa zone, la taille IMPRIMÉE de ses textes) : ``composer(Papier)`` peinte dans ``w`` × ``h`` pt au
+    plus, ses textes imprimés à ``TEXTE_DESSIN``. La taille ``t`` cherchée vérifie t × échelle(t) = 6,1 pt : l'échelle tient à
+    l'étendue de la vue, donc à ``t`` — ``ecran``, la boîte de la vue de l'écran, dit d'où partir. Les étiquettes se rangent une
+    fois l'échelle trouvée ; si leur légende agrandit la vue, la recherche reprend avec elles. Dans une place trop petite, AUCUNE
+    taille ne s'imprime à 6,1 pt (l'étendue croît avec les textes) : la taille rendue le dit (« 5,45 », voire « 2,1 »), à celui
+    qui pose la vue de lui trouver sa place (``Calcul.lisible``, ``Calcul.besoin``)."""
     dispo_w, dispo_h = w - 2 * MARGE_VUE, h - 2 * MARGE_VUE
 
     def essai(t, fini, titre):
@@ -198,10 +204,11 @@ def _a_l_echelle(composer, w: float, h: float, ecran):
             titre, t = "gauche", tg
     for _ in range(8):
         v, ech = essai(t, True, titre)
-        if t * ech >= 0.985 * TEXTE_DESSIN:
+        imprime = t * ech                           # (la taille de CETTE vue : ``t`` change après un essai trop petit)
+        if imprime >= 0.985 * TEXTE_DESSIN:
             break
         t = max(1.01 * t, TEXTE_DESSIN / ech)
-    return v, v.viewbox[3] * ech + 2 * MARGE_VUE
+    return v, v.viewbox[3] * ech + 2 * MARGE_VUE, imprime
 
 
 def libelle_statut(res: Dict) -> Tuple[str, str]:
@@ -304,7 +311,33 @@ class Calcul:
         if k not in self._finies:
             fn = {c: f for c, _t, f in SC.VUES}[cle]
             self._finies[k] = _a_l_echelle(lambda papier: fn(self.res, SC.options_schemas(lvl=1), papier), w, h, self.vues[cle].viewbox)
-        return self._finies[k]
+        return self._finies[k][:2]
+
+    def lisible(self, cle: str, w: float, h: float) -> bool:
+        """Les textes de la vue ``cle`` s'impriment-ils à leur taille (``TEXTE_MINI`` au moins) dans la place ``w`` × ``h`` ?"""
+        self.vue(cle, w, h)
+        return self._finies[(cle, round(w, 1), round(h, 1))][2] >= TEXTE_MINI
+
+    def besoin(self, cle: str, w: float, h: float) -> Optional[float]:
+        """La hauteur de place où la vue ``cle`` large de ``w`` imprime ses textes à leur taille : ``h`` si elle s'y lit déjà ;
+        sinon celle que dit la taille MESURÉE (une vue que sa hauteur limite grandit comme sa place : 5,45 pt dans 77 pt, donc
+        6,1 pt dans 87), vérifiée, puis resserrée vers ``h`` à ``PAS_BESOIN`` près — quelques points décident si les deux vues
+        tiennent dans la colonne ou partent en page de suite. Cinq compositions au plus, pas une recherche de zéro. None si la
+        taille mesurée n'y suffit pas (c'est alors sa largeur qui limite la vue)."""
+        if self.lisible(cle, w, h):
+            return h
+        bas = h
+        for _ in range(2):
+            mesuree = self._finies[(cle, round(w, 1), round(h, 1))][2]
+            h = round((h - 2 * MARGE_VUE) * 1.01 * TEXTE_DESSIN / mesuree + 2 * MARGE_VUE, 1)
+            if self.lisible(cle, w, h):
+                break
+        else:
+            return None
+        while h - bas > PAS_BESOIN:
+            m = round(0.5 * (bas + h), 1)
+            bas, h = (bas, m) if self.lisible(cle, w, m) else (m, h)
+        return h
 
     def vue_soudure(self, w: float, h: float):
         """La vue des cordons (le module Soudures la compose) : la même scène, ses textes à la taille de cette note, rangés."""
@@ -316,7 +349,7 @@ class Calcul:
                 v = ETQ.serrer(dv, P.largeur, P.t)
                 return ETQ.ranger(v, P.largeur, P.pt, efforts=True) if P.fini else v
             self._finies[k] = _a_l_echelle(composer, w, h, dv.viewbox)
-        return self._finies[k]
+        return self._finies[k][:2]
 
     def systeme(self) -> str:
         return self.cas["geometrie"].get("systeme", "montants")
@@ -610,7 +643,6 @@ class Note:
             if lib:
                 self.etiquette(d, fr, lib)
             courte = False                                  # la ligne d'avant tient dans la demi-colonne
-            empiles = False                                 # elle a des indices SOUS un exposant (« √(f_x² + f_y² + f_z²) »), qui descendent plus bas
             for sub in subs:
                 parts, res = FO.morceaux(sub)
                 if ecrire_taux is not None and sub.nd == -1 and sub.res is not None and math.isfinite(sub.res):
@@ -621,19 +653,18 @@ class Note:
                 txt, r_txt, ms_res = [RI.tex(p) for p in parts], self.res_tex(sub, res), self.ms(S.ink, op=S.mut, res=col_res)
                 tient = bool(a_cote) and MX.width(RI.noeud(" = ".join([*txt, r_txt])), ms_res, size) <= demi
                 cote = tient and courte and sub.nom in a_cote
+                avant = fr.encre                            # l'encre de la ligne d'avant, à côté de laquelle celle-ci se pose
                 if cote:
                     fr.down(-size * INTERLIGNE_FORMULES)
-                if empiles and any(r"\sqrt" in t for t in txt):
-                    fr.down(size * 0.2)                     # en Eurocode, la barre de √ de σ_c passait sur les indices de |f|
-                empiles = any(r"\sqrt" in t and "}^{" in t for t in txt)
-                # la même formule sur deux lignes (σ_ailes) : la barre de √ de la seconde passait sur les indices de la première, « t_p² »
-                # (24/12/2026)
-                deux = empiles and MX.width(RI.noeud(" = ".join([*txt, r_txt])), ms_res, size) > fr.w - indent
-                if deux:
-                    fr.down(-size * 0.2)
+                # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des textes des dessins sur le corpus entier : le « p » de
+                # « t_p² » sous la barre de √ de σ_ailes, fixation latérale en Eurocode) L'INTERLIGNE EST MESURÉ À L'ENCRE
+                # (``riche.descendre``, étape 5, reliquat 56). La version en ligne le réglait à la main pour deux cas (0,2 corps de plus
+                # sous des indices empilés, 1,58 pour σ_ailes sur deux lignes) : ces réglages déplaçaient le cadre, et un cadre déplacé
+                # fait oublier à la mesure l'encre de la ligne d'avant — les deux corrections du même défaut se défaisaient.
                 RI.formule_calee(d, fr, txt, r_txt, ms, size, ms_res=ms_res, indent=indent + (fr.w / 2 if cote else 0.0), retrait=10,
-                                 lead=1.58 if deux else INTERLIGNE_FORMULES, min_size=4.8,
-                                 cale="droite" if col_res is not None else "suite")
+                                 lead=INTERLIGNE_FORMULES, min_size=4.8, cale="droite" if col_res is not None else "suite")
+                if cote and avant[0] == fr.y:               # deux lignes sur la même ligne de base : la suivante se mesure aux deux
+                    fr.encre = (fr.y, list(avant[1]) + list(fr.encre[1]))
                 courte = tient and not cote
 
     @staticmethod
@@ -758,6 +789,7 @@ class Note:
         dispo = max(fr.room() - 6, HAUTEUR_DESSINS)
         dp, hp = C.vue("plan", fr.w, 0.8 * dispo)
         dv, h = C.vue("elevation", fr.w, dispo)
+        mini = None                                 # la place qu'il FAUT à la vue en plan, quand le partage ne la lui donne pas
         if h + hp + 5 > dispo:
             # les deux ne tiennent pas à leur grandeur : la vue en plan va au bas de la colonne de calcul qui lui laisse sa place
             # (l'élévation garde alors toute la sienne) ; aucune : elles se partagent la hauteur, l'élévation d'abord
@@ -768,11 +800,25 @@ class Note:
             if mieux:
                 self.plan_ailleurs = min(mieux, key=lambda e: self.libres[e[0]])       # la colonne où elle tient au plus juste
             else:
-                dv, h = C.vue("elevation", fr.w, dispo - h_ici - 5)
+                place = dispo - h_ici - 5
+                # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des textes des dessins sur le corpus entier : la vue en plan
+                # d'un garde-corps en U à 5,45 pt) LE PARTAGE NE SUFFIT PAS TOUJOURS : depuis que la troisième colonne est pleine (les
+                # vérifications de l'audit du 23/12/2026), le plan n'y trouve plus sa place et se serrait sous l'élévation, à 45 % de
+                # la hauteur, quelle que soit la taille qui en sortait. Une vue qui ne s'y LIT pas reçoit la place qu'il lui FAUT
+                # (``besoin``), l'élévation le reste ; si les deux dépassent la colonne, elle déborde, et la mise en page fait ce
+                # qu'elle fait de tout débordement : la taille réduite, puis le bloc en page de suite. Les autres notes ne changent
+                # pas d'un caractère.
+                if not (C.lisible("plan", fr.w, h_ici) and C.lisible("elevation", fr.w, place)):
+                    be, bp = C.besoin("elevation", fr.w, place), C.besoin("plan", fr.w, h_ici)
+                    if be is not None and bp is not None:
+                        mini, place = bp, max(be, dispo - bp - 5)
+                dv, h = C.vue("elevation", fr.w, place)
         fr.down(h + 1)
         self.echelle = peindre_scene(d, dv, fr.x, fr.y, fr.w, h)
         if self.plan_ailleurs is None:
-            if hp > dispo - h - 5:
+            if mini is not None:
+                dp, hp = C.vue("plan", fr.w, mini)
+            elif hp > dispo - h - 5:
                 dp, hp = C.vue("plan", fr.w, dispo - h - 5)
             fr.down(hp + 3)
             peindre_scene(d, dp, fr.x, fr.y, fr.w, hp)

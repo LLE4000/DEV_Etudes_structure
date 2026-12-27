@@ -56,6 +56,7 @@ import math
 import re
 from typing import Callable, Dict, List, Optional, Sequence
 
+from acier import ecriture as EC
 from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
@@ -562,24 +563,26 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
     x = C.lire_nombre(valeur)
     if x is None:
         return None, f"Nombre illisible : « {valeur} »"
+    # (27/12/2026, réunion de l'étape 5 — règle du signe) au-delà, un refus répète le NOMBRE lu, dans l'écriture du site
+    # (``ecriture.repete`` : « −20,5 », « 1 234 567,5 ») : la saisie telle que tapée gardait le trait d'union du clavier
     if not math.isfinite(x):                      # une note abîmée (« NaN », « Infinity ») : le moteur la lirait 0
         return None, f"{_nom_champ(cfg, k)} : un nombre est attendu (« {valeur} »)"
     if k == "d0_u" and x > 0 and x <= (_diametre(u) or 0):
         return None, (f"{_nom_champ(cfg, k)} : un diamètre plus grand que celui du boulon ({u.get('boulon_u')}) est attendu "
-                      f"(« {valeur} »)")
+                      f"(« {EC.repete(x)} »)")
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
-            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
+            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {EC.repete(x)} » ; un arrondi "
                           f"en silence le changerait)")
         if x > COMPTES_MAXI.get(k, x):
-            return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
+            return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {EC.repete(x)} »)"
         return float(round(x)), None
     if k in MAXI_UN and not 0 < x <= 1:
-        return None, f"{_nom_champ(cfg, k)} : une valeur entre 0 (exclu) et 1 est attendue (« {valeur} »)"
+        return None, f"{_nom_champ(cfg, k)} : une valeur entre 0 (exclu) et 1 est attendue (« {EC.repete(x)} »)"
     if POSITIVES.match(k) and x <= 0:
         return None, f"{_nom_champ(cfg, k)} : une valeur strictement positive est attendue"
     if x < 0 and k not in SIGNEES:
-        return None, f"{_nom_champ(cfg, k)} : une valeur positive ou nulle est attendue (« {valeur} »)"
+        return None, f"{_nom_champ(cfg, k)} : une valeur positive ou nulle est attendue (« {EC.repete(x)} »)"
     return x, None
 
 
@@ -759,9 +762,18 @@ def unite(un: str) -> str:
     return "" if un == "-" else _MOT_UNITE.sub(lambda m: UNITES[m.group(1)], un or "")
 
 
+# (27/12/2026, réunion de l'étape 5 — trouvé par la garde du point décimal, règle du signe : 48 lieux) le moteur écrit ses nombres
+# par ``formats.F`` (qui ne change pas : l'écran Streamlit le lit), au trait d'union : « 125 kN > -4 641 379,6 kN », « e 1 du plat =
+# -2 468 985 mm ». Le motif est celui de la règle (tests/outils_gardes/regle_signe.py) : un trait d'union suivi d'un chiffre, qui
+# ne suit ni un chiffre, ni « ) », ni une lettre — « EN 1993-1-8 », « M-20 » restent ; un zéro n'a pas de signe (« -0,0 »).
+_SIGNE_MOTEUR = re.compile(r"(?<![\d)\w])-(\d+(?:,\d+)?)")
+
+
 def net(s: str) -> str:
-    """Un texte du moteur, ses milliers séparés et ses unités dans l'écriture de l'écran (« 11144,5 MPa » → « 11 144,5 N/mm² ») ;
-    un effort saisi qu'il répète, sans zéro de fin, comme dans son champ (« NEd = 275,0 kN » → « NEd = 275 kN »)."""
+    """Un texte du moteur, ses milliers séparés, ses nombres négatifs au signe « − » et ses unités dans l'écriture de l'écran
+    (« 11144,5 MPa » → « 11 144,5 N/mm² », « -116,3 kN » → « −116,3 kN ») ; un effort saisi qu'il répète, sans zéro de fin, comme
+    dans son champ (« NEd = 275,0 kN » → « NEd = 275 kN »)."""
+    s = _SIGNE_MOTEUR.sub(lambda m: (C.MOINS if m.group(1).strip("0,") else "") + m.group(1), s or "")
     return _EFFORT_ROND.sub(r"\1", _MOT_UNITE.sub(lambda m: UNITES[m.group(1)], C.milliers(s)))
 
 

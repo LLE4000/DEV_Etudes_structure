@@ -1488,7 +1488,7 @@ chk("les quatre lectures dans la carte (volet « Les quatre lectures »), mêmes
 r5 = S.resultat(cas_fixe("C5"))
 chk("C5 : la ligne « Profilé soudé » de la carte porte le profilé (il se choisit) ; la phrase dit les efforts saisis",
     re.search(r'<b>Profilé soudé</b><button class="prof" data-pk="profil"', r5["resultat"]) is not None
-    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*>(?:[^<]|</?sub>)*kN', r5["donnees"]) is not None,
+    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*><span>(?:[^<]|</?sub>)*kN', r5["donnees"]) is not None,
     re.search(r'data-sd-mot="charge"[^>]*>[^<]*', r5["donnees"]))
 chk("plus de cadre « Dans cette note » ; pas de statut de note (la carte et le mot du cas le disent)", r["elements"] == "" and r["statut_html"] == "")
 e2_ = console()

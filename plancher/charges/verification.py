@@ -94,7 +94,8 @@ def _sur_le_plancher(x: float, y: float, plancher) -> bool:
 
 def _dans_le_plancher(e: Empreinte, plancher) -> None:
     if not _sur_le_plancher(e.x, e.y, plancher):
-        raise Refus(f"Charge « {e.ref} » hors du plancher (x = {F(e.x, 2)} m, y = {F(e.y, 2)} m).")
+        # (27/12/2026, réunion de l'étape 5 — règle du signe) la position par la règle des mètres (``ecriture.metres`` : « x = −20,00 m »)
+        raise Refus(f"Charge « {e.ref} » hors du plancher (x = {EC.metres(e.x)} m, y = {EC.metres(e.y)} m).")
 
 
 def _verifs_bois(famille: str, objet: str, lignes: List[Dict], p: Parametres) -> List[Dict]:

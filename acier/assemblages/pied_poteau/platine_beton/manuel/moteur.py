@@ -69,6 +69,13 @@ HORS_VERDICT = (("tiges", ("ta", "tv", "tvn")), ("appui fjd", ("bet", "ncp")))
 ED_SAISIS = {"ncp": "N_Ed"}
 
 
+def _ajoute(x: float, nd: int = 1) -> str:
+    """Un terme AJOUTÉ, avec son signe d'opération : « + 6,2 », « − 6,2 » (27/12/2026, réunion de l'étape 5 : « 30,0 + -6,2 = 23,9 »
+    se lisait dans l'alerte des efforts excentrés) ; un terme qui s'arrondit à zéro s'ajoute (« + 0,0 »)."""
+    t = F(abs(x), nd)
+    return ("− " if x < 0 and t.strip("0,") else "+ ") + t
+
+
 def a_verifier_manuel(R):
     """La raison courte d'une platine « À VÉRIFIER » en calcul manuel (« tiges à 112,3 %, hors calcul manuel ») : le
     plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 %, et un boulon cisaillé d'un acier
@@ -389,8 +396,8 @@ def compute(u0=None, materiau=None):
     R.xN, R.yN, R.Mx_o, R.My_o = xN, yN, Mx_o / 1e6, My_o / 1e6
     if abs(N_ * yN) > 1e-6 or abs(N_ * xN) > 1e-6:
         al("exc", "Efforts appliqués hors du centre de la platine : N·yN et N·xN s'ajoutent aux moments.", False,
-           ["xN", "yN"], f"Mx = {ES.saisie(u.Mx_Ed, 1)} + {F(N_ * yN / 1e6, 1)} = {F(Mx_o / 1e6, 1)} kNm ; My = {ES.saisie(u.My_Ed, 1)} + "
-           f"{F(N_ * xN / 1e6, 1)} = {F(My_o / 1e6, 1)} kNm", elems=["efforts"])
+           ["xN", "yN"], f"Mx = {ES.saisie(u.Mx_Ed, 1)} {_ajoute(N_ * yN / 1e6)} = {EC.signe(F(Mx_o / 1e6, 1))} kNm ; My = {ES.saisie(u.My_Ed, 1)} "
+           f"{_ajoute(N_ * xN / 1e6)} = {EC.signe(F(My_o / 1e6, 1))} kNm", elems=["efforts"])
 
     # cisaillement par boulon : V partagé, torsion autour du centre du groupe, frottement déduit (EC3)
     R.Ff_Rd = (u.C_f or 0.0) * max(0.0, N_)

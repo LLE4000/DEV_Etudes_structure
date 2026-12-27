@@ -512,7 +512,9 @@ def compute(u0=None, materiau=None):
     if geo_ok and R.FC_Rd and N_ > 2 * min(R.FC_Rd.values()) and M_res > 1e-6:
         al("comp_dom", "Compression supérieure à 2·FC,Rd d'une paroi : le modèle de la Table 6.7 (niveau 1) "
            "ne s'applique plus, le niveau 2 renseigne.", False, ["N_Ed"],
-           f"N = {ES.saisie(u.N_Ed, 0)} kN > 2·FC,Rd = {F(2 * min(R.FC_Rd.values()) / 1e3, 0)} kN", elems=["efforts"])
+           # (27/12/2026, réunion de l'étape 5 — le dernier nom de la liste d'attente des milliers) « 2·FC,Rd = 2 267 kN », comme
+           # l'effort saisi qui le précède (« N = 3 000 kN ») : « 2267 » se lisait à côté de lui
+           f"N = {ES.saisie(u.N_Ed, 0)} kN > 2·FC,Rd = {ES.EC.milliers(F(2 * min(R.FC_Rd.values()) / 1e3, 0))} kN", elems=["efforts"])
     R.eta1, R.eta2 = eta1, eta2
 
     # --------------------------------------------------------- vérifications

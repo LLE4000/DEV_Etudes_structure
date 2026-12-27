@@ -210,6 +210,25 @@ for genre_, saisies_, lignes_, att_ in JN.CAS:
     vu_ = [(ln_[4][i_:j_], m_) for p_ in d_.lecture for ln_ in p_["lignes"] for i_, j_, m_ in lx_.get(id(ln_), [])]
     vu_ = [(re.sub(r"[\u202f\u00a0]", " ", n_), m_) for n_, m_ in vu_]
     chk(f"les nombres calculés, {genre_} : {' / '.join(lignes_)[:80]} → {[n_ for n_, _m in att_] or 'aucune faute'}", vu_ == att_, vu_)
+# (27/12/2026, réunion de l'étape 5 — le juge se trompait, deux fois, au corpus entier)
+# 1. le résultat d'une FORMULE du kit dans la note du garde-corps : exact à trois chiffres utiles, ses zéros ôtés
+_df = G.document_formule(["M_p", "Z·m", "3,42 × 20,47/10^3"], "0,07 kN·m", "V = 0,675 kN, M = 0,07 kN·m (efforts de calcul)")
+_vus = {}
+for g_ in ("garde_corps", "cas", "dalle"):
+    _df.meta = dict(_df.meta, genre=g_)
+    _vus[g_] = sorted((f[3]["sorte"], f[3]["ligne"][:14]) for f in JP.fautes(_df) if f[0] == JN.MOTIF_PETITE)
+chk("une petite valeur : le RÉSULTAT d'une formule du kit n'est pas jugé dans la note du garde-corps (« … = 0,07 kN·m » pour "
+    "0,0700074, seule ou dans une note à plusieurs cas) — la phrase sous elle l'est toujours (« M = 0,07 kN·m »), et la formule "
+    "aussi dans un autre genre",
+    _vus["garde_corps"] == _vus["cas"] == [("texte posé", "V = 0,675 kN, ")] and len(_vus["dalle"]) == 2, _vus)
+# 2. une balise TAPÉE dans un nom (« Note <b>/RDC » : des suites la tapent pour prouver qu'elle s'imprime telle quelle)
+_dt = G._DocEssai(_page_main("Note <b>/RDC", "Dossier : Note <b>/RDC — indice A", "Résultat <b>12</b> kN"))
+_sans = [f[3]["ligne"] for f in JP.fautes(_dt) if f[0] == JP.MOTIF_NON_ECRITE]
+_dt.tapes = {"Note <b>/RDC"}
+_avec = [f[3]["ligne"] for f in JP.fautes(_dt) if f[0] == JP.MOTIF_NON_ECRITE]
+chk("une valeur non écrite : la balise d'un nom TAPÉ n'en est pas une là où la note répète ce nom (seul, ou dans une phrase) ; "
+    "la même balise ailleurs (« Résultat <b>12</b> ») reste une faute, et sans nom tapé elles le sont toutes",
+    len(_sans) == 4 and _avec == ["Résultat <b>12</b> kN", "Résultat <b>12</b> kN"], (_sans, _avec))
 chk("les nombres calculés : chaque attente (PAS_ENCORE_NOMBRES) nomme un motif du juge, chaque écriture voulue dit sa raison",
     all(k_.split(" · ")[1] in JN.MOTIFS for k_ in (*JN.PAS_ENCORE_NOMBRES, *JN.PAS_ENCORE_MILLIERS)) and all(v_[2].strip() for v_ in JN.VOULUES))
 

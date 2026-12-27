@@ -581,7 +581,9 @@ def compute(u0=None, materiau=None):
        "n = min(e2 ; " + ("e ; 1,25·m), e : pince au bout de l'aile du poteau" if R.aile else "1,25·m)"),
        "m = " + F(R.m_T, 1) + " mm ; e2 = " + F(R.e_2, 1) + " mm" + (" ; e = " + F(R.e_P, 1) + " mm" if R.aile else "")
        + " ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
-       + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
+       # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des saisies relues) Σl_eff VAUT la hauteur de la platine dans les
+       # détails courants : écrite comme elle (« 430,5 mm », jamais « 431 »)
+       + ES.selon(R.leff_T, R.h_p, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
        + " ; FT,1 = " + F(R.FT1, 1) + " kN ; FT,2 = " + F(R.FT2, 1) + " kN ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
     ck("pp", "Platine d'about", "Poinçonnement sous la tête ou l'écrou (traction)" + ty, dv(NT, R.n_b),
        RS.Bp_Rd(R.d_m, mn(R.t_p * R.fu_L, R.t_appui * R.fu_P), gT), "kN", T34, "EC", NT > 0,

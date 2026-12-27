@@ -919,10 +919,18 @@ dessins, et l'écriture de leurs symboles.
    3 quand il y reste de la place (`Note.plan`) ; la coupe A-A est en page 2, à côté de la soudure ; la section, à gauche de
    son tableau. Aucune page de plus : mêmes pages sur les 47 états de la grille mesurés (un sur cinq), une de moins sur une note
    d'essai (panneaux en L, fixation soudée, Eurocode : trois pages, puis deux).
+   **Quand le partage de la colonne ne suffit pas** (27/12/2026, contrôle final de la réunion : la vue en plan d'un garde-corps
+   en U en fixation latérale s'imprimait à 5,45 pt, trouvée par la garde des dessins sur le corpus entier) : la note MESURE la
+   taille imprimée de chaque vue (`Calcul.lisible`), cherche la hauteur qu'il lui faut (`Calcul.besoin`, à `PAS_BESOIN` près)
+   et la lui donne ; si les deux vues ne tiennent plus dans la colonne, le bloc passe en page de suite. `TEXTE_MINI` (6,0 pt)
+   est le plancher que la garde mesure (`juge_dessins.PLUS_PETIT`) ; `tests/test_garde_corps_note.py` lie les deux et rejoue
+   les deux cas en U (une vue refusée par la recherche n'est jamais peinte).
 4. **Les symboles** des dessins s'écrivent comme dans les formules de la même page (q abaissé h), et la légende des charges
    sous l'élévation les relit.
 5. **L'interligne des formules** suit l'encre de ses lignes (`ndc_pdf/riche.descendre`) : la barre d'un radical ne touche plus
-   l'indice de la ligne du dessus. Les 93 entrées du registre des textes de dessin sortent.
+   l'indice de la ligne du dessus. Les 93 entrées du registre des textes de dessin sortent. L'encre d'une ligne dont le résultat
+   est calé à droite compte TOUTE la ligne (27/12/2026 : le « p » de t_p² passait encore sous la barre du radical suivant —
+   `Note.formules` ne gardait que l'encre du résultat).
 6. **Un refus** (« e_x/2 − h_p/2 = 10 mm < d₀/2 + a·√2 ») s'écrit composé et replié, au bandeau, à la place des dessins et à la
    conclusion ; la longueur tributaire CALCULÉE d'un montant, au millimètre (« 1 029 », avant « 1 028,571 »).
 7. **À l'écran**, les vues gardent leur dessin ; deux étiquettes qui s'y touchaient (« b 30 » sur « P » en fixation latérale, une
@@ -944,5 +952,9 @@ dessins, et l'écriture de leurs symboles.
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`), à l'écran comme dans la note
 depuis la réunion de l'étape 5 (« 1 100/100,125 », § 11, point 12). Un résultat REPRIS s'écrit dans la ligne qui le reprend comme sur la
-sienne (« Z = 10,296 kN » puis « F_t = Z/n = 10,296/2 », plus « 10,3/2 » : `formules._reprises`, trouvé par la garde à la réunion). La règle, ses écrivains et sa garde sont communs à tout le site :
+sienne (`formules._reprises`, trouvé par la garde à la réunion : « Z = 10,296 kN » puis « F_t = Z/n = 10,3/2 »). Un résultat CALCULÉ
+écrit à trois décimales ou plus s'arrête à quatre chiffres significatifs (`formules._quatre_au_plus`, décision 7 bis, 27/12/2026 :
+« Z = 10,3 kN », et la ligne qui le reprend l'écrit de même) ; une ligne SANS calcul dit une saisie et garde ses décimales
+(« f_adm = 10,125 mm », la flèche admissible tapée ; au-delà du millième, « 10,1234 », elle suit la règle des formules — l'écran
+tombait). L'épaisseur que la table des aciers refuse se redit comme saisie (« S235 laminé de 1 234 567,5 mm », `etat.acier`). La règle, ses écrivains et sa garde sont communs à tout le site :
 `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "06a60b9e6f456e70c02d533f6ed969084fd0e91775f4053adc79fec6f7d4da3c",
+ "sha256": "6cd41d9950daa230f8c5acb46507acc3f1a4869a5d8da1ebee4e34b03453d25d",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -503,8 +503,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "3eefa47f86992af2f95ee80c23c21bd29eda0c623324e78aea353eb5eefed7e7",
-  "octets": 2504519,
+  "sha256": "91468bbac39e75389432722cf57182bb743b97290539e8c23f2eca44cd822ece",
+  "octets": 2505841,
   "reportlab": "5.1.0",
   "fichiers": 160,
   "modules": [
@@ -536,7 +536,7 @@
   "assemblages": "d9385d1d4e0be808",
   "bois": "76d23475fbacfe44",
   "catalogue": "1f29bc11c7eebf75",
-  "corniere": "28b563146d0b7854",
+  "corniere": "5aa74585cf3c58dc",
   "dalle": "24aaddbb5247a95f",
   "donnees_beton": "e1b8e92938fd90a5",
   "enrobage": "6cd961696ede7107",
@@ -552,5 +552,5 @@
   "soudures": "bbe8178f37f0e132",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "ef3aaf29c41b5a38"
+ "version": "5029a2ccf1825087"
 }

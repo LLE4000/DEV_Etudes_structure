@@ -125,6 +125,17 @@ chk("flèche admissible saisie 10,25 mm (D4 a) : « Flèche 7,01 ≤ 10,3 mm »,
     "par la formule écrite, 68,4 % imprimé) → « 10,25 » partout",
     "Flèche 7,01 ≤ 10,25 mm" in ec["resultat"] and "f adm = 10,25 mm" in ec["volets"] and "fadm = 10,25 mm" in nt[0]
     and "ηf = f/fadm = 7,01/10,25" in nt[0] and "10,3" not in " ".join(list(ec.values()) + nt), ec["resultat"][:300])
+# (27/12/2026, réunion de l'étape 5) au millième, elle garde ses trois décimales — la règle des quatre chiffres d'un résultat CALCULÉ
+# (« Z = 10,3 kN ») l'écrivait « 10,13 », la garde des saisies relues l'a vu ; au-delà du millième, elle n'est plus une saisie et
+# suit la règle des formules — l'écran TOMBAIT (« IndexError : tuple index out of range »)
+e = etat(("methode/fleche_mode", "mm"), ("methode/fleche_val", "10,125"))
+ec, nt = ecran(e), note(e)
+chk("flèche admissible saisie 10,125 mm : « fadm = 10,125 mm » à l'écran et dans la note (jamais « 10,13 »)",
+    "f adm = 10,125 mm" in ec["volets"] and "fadm = 10,125 mm" in nt[0] and "10,13" not in " ".join(list(ec.values()) + nt), ec["volets"][:300])
+e = etat(("methode/fleche_mode", "mm"), ("methode/fleche_val", "10,1234"))
+ec, nt = ecran(e), note(e)
+chk("flèche admissible saisie 10,1234 mm : l'écran et la note s'écrivent (avant : IndexError), « fadm = 10,12 mm »",
+    "f adm = 10,12 mm" in ec["volets"] and "fadm = 10,12 mm" in nt[0], re.findall(r".{30}adm = 10.{12}", ec["volets"])[:3])
 # (lot DH, étape 5 : une ligne de calcul de l'ÉCRAN sépare ses milliers, « 1 100,5 », comme le résultat ; la note garde « 1100,5 »)
 e = etat(("geometrie/H", "1100,5"))
 t = tout(e)

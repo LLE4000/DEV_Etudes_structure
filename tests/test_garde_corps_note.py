@@ -54,6 +54,7 @@ from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
+from outils_notes import juge_dessins as JD  # noqa: E402
 
 OK, KO = [], []
 
@@ -97,7 +98,7 @@ ET_ = ET.nouvel_etat()
 INFOS = {"nom_projet": "Résidence des Tilleuls", "partie": "Balcons", "indice": "B"}
 
 # ================================================================
-print("\n=== 1. Forme : deux pages, aucun débordement, douze cas ===")
+print("\n=== 1. Forme : deux pages, aucun débordement, quatorze cas ===")
 CAS = [("défaut", cas()),
        ("L lisses continue", cas("L", "lisses", geometrie={"forme": "L"}, montant={"section": {"nom": "RHS 60x40x3"}}, lisse={"appuis": "continue"})),
        ("U plat boulons", cas("U", "barreaudage", geometrie={"forme": "U", "fin": "mur", "troncons": [{"L": 2100, "s_max": 1200, "entraxes": [1200, 900]}, {"L": 1500, "s_max": 1000, "entraxes": []},
@@ -112,6 +113,10 @@ CAS = [("défaut", cas()),
        ("latéral L plat boulons", cas("latéral L", geometrie={"forme": "L"}, montant={"section": {"nom": "Plat 60x12"}},
                                       fixation={"type": "laterale", "platine": {"bp": 200.0, "lp": 160.0, "tp": 10.0, "d_h": 60.0},
                                                 "ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "ex": 140.0, "ey": 90.0}})),
+       # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des textes des dessins au corpus entier) un U sur fixation latérale :
+       # l'élévation et le plan se partagent la première colonne, et le plan s'y imprimait à 5,45 pt (5,47 à l'ELS)
+       ("U latéral eurocode", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"}, methode={"mode": "eurocode"})),
+       ("U latéral", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"})),
        ("sans montant", cas("loggia", geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})),
        ("rampant industriel", cas("escalier", geometrie={"pente": 32.0}, charges={"categorie": "ind"}, methode={"fleche_mode": "mm", "fleche_val": 30.0}))]
 PDF = {}
@@ -122,6 +127,11 @@ RP._peindre_texte = lambda c_, x, y, txt, police, taille, *a: (POSES.append((nom
 VUES = {}
 _vue = NT._a_l_echelle
 NT._a_l_echelle = lambda composer, w, h, ecran: VUES.setdefault((nom, len(VUES)), (_vue(composer, w, h, ecran), w, h))[0]
+# (27/12/2026, réunion de l'étape 5) les vues PEINTES, par leur scène : la recherche de la place qu'il faut à une vue
+# (``note.Calcul.besoin``) en compose d'autres, dans des places où elle ne se lit pas — elles ne sont jamais imprimées
+PEINTES = set()
+_scene = NT.peindre_scene
+NT.peindre_scene = lambda d_, v_, *a, **k: (PEINTES.add(id(v_)), _scene(d_, v_, *a, **k))[1]
 for nom, c in CAS:
     t0 = time.process_time()             # (le temps du calcul, pas celui d'une machine chargée)
     pdf = NT.generer_note(ET_, c, INFOS)
@@ -134,7 +144,7 @@ for nom, c in CAS:
     chk(f"{nom} : 2 pages A4 paysage (3 avec une page de suite : {NT.derniers_reports or 'aucune'}), sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
         doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
         f"pages {doc.page_count} ; avertissements {NT.derniers_avertissements} ; {dt:.1f} s")
-RP._peindre_texte, NT._a_l_echelle = _peindre, _vue
+RP._peindre_texte, NT._a_l_echelle, NT.peindre_scene = _peindre, _vue, _scene
 
 # ================================================================
 print("\n=== 2. Page 1 : les hypothèses d'abord ===")
@@ -267,18 +277,29 @@ chk("page 2 : platine en plan (ex = 100, lp = 150, bp = 150), coupe sur la fixat
     all(k in p2 for k in ("ex = 100", "lp = 150", "bp = 150", "a 4", "tp 10", "hp = 50", "RHS 50×30×3 · main courante", "RHS 50×30×3 · montant", "· lisse basse"))
     and "COUPEA-A" in s2)
 petits = sorted((round(t, 2), n, txt) for n, txt, t in POSES if t < 6.0)
-chk(f"aucun texte de dessin sous 6 pt dans les douze notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
+chk("le plancher d'une vue de la note est celui que la garde des dessins mesure (note.TEXTE_MINI = juge_dessins.PLUS_PETIT)",
+    NT.TEXTE_MINI == JD.PLUS_PETIT["garde_corps"] <= 0.985 * NT.TEXTE_DESSIN, (NT.TEXTE_MINI, JD.PLUS_PETIT["garde_corps"]))
+chk(f"aucun texte de dessin sous 6 pt dans les quatorze notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
     not petits and len(POSES) > 600, petits[:6])
 chk("aucun symbole brut dans les dessins (« q_h », « e_x ») : chacun a son indice", not [x for n_ in PDF for pg in (0, 1) for x in spans(PDF[n_], pg, 0.0) if re.search(r"[A-Za-zα-ω]_[A-Za-z0-9]", x)
                                                                                          and n_ not in ("latéral", "latéral L plat boulons")])
-touche, dehors = [], []
-for (n_, _i), ((v, hz), w, h) in VUES.items():
+touche, dehors, essais = [], [], []
+for (n_, _i), ((v, hz, imprime), w, h) in VUES.items():
+    if id(v) not in PEINTES:
+        essais.append((n_, v.aria[:30], round(imprime, 2)))
+        continue
     pt = min((w - 2 * NT.MARGE_VUE) / v.viewbox[2], (hz - 2 * NT.MARGE_VUE) / v.viewbox[3])
     lg = RP.largeur_note(pt)
     touche += [(n_, v.aria[:30], x) for x in ETQ.chevauchements(v, lg, pt)]
     dehors += [(n_, v.aria[:30], x) for x in ETQ.hors_de_la_vue(v, lg)] + ([(n_, v.aria[:30], "plus haute que sa place", hz, h)] if hz > h + 0.01 else [])
-chk(f"les {len(VUES)} vues composées pour ces notes : aucun texte n'en touche un autre, aucun ne sort de sa vue, aucune ne dépasse sa place", not touche and not dehors and len(VUES) > 60,
-    (touche[:4], dehors[:4]))
+chk(f"les {len(VUES) - len(essais)} vues PEINTES de ces notes ({len(essais)} autres composées à l'essai, jamais imprimées) : aucun texte n'en touche un autre, aucun ne sort de sa vue, aucune ne dépasse sa place",
+    not touche and not dehors and len(VUES) - len(essais) > 60, (touche[:4], dehors[:4]))
+# (27/12/2026) … et une vue que la recherche de place a REFUSÉE (sous ``TEXTE_MINI``) n'est jamais peinte : c'est le défaut
+# que la garde des dessins a trouvé sur le corpus entier — la vue en plan d'un garde-corps en U à 5,45 pt
+chk("aucune vue peinte n'imprime ses textes sous note.TEXTE_MINI (les deux cas en U latéral : la vue en plan était peinte à 5,45 pt)",
+    not [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI]
+    and any(n_.startswith("U latéral") and i_ < NT.TEXTE_MINI for n_, _a, i_ in essais),
+    [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI][:4])
 chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant « ÉCHELLE DE L'ÉLÉVATION », hors de sa case), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
     "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLE" in s2 and "(élévation)" in p2 and "ÉCHELLEDEL'ÉLÉVATION" not in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
 

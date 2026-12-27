@@ -152,22 +152,27 @@ def _saisi(v: float) -> str:
     return C.saisie(v, 0, C.DECIMALES_CHAMP) if abs(float(v)) < 1e12 else "un nombre démesuré"
 
 
+def _refuser_hors_borne(cle: str, v, nom: str = "") -> None:
+    """UN champ hors de ses bornes, dit dans l'écriture du site (voir ``_refuser_hors_bornes``) ; ``nom`` : celui d'un champ qui
+    emprunte les bornes d'un autre (le module HAUT d'une couche, celles de son module)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+        return
+    nom, (lo, hi) = nom or R.NOMS_CHAMPS.get(cle, cle), R.BORNES.get(cle, (None, None))
+    if abs(v) > R.VRAISEMBLANCE:
+        raise ValueError(f"{nom} : hors de toute vraisemblance, au plus {C.saisie(R.VRAISEMBLANCE)} dans l'unité du champ (saisi : {_saisi(v)})")
+    if lo is not None and v < lo:
+        raise ValueError(f"{nom} : au moins {C.saisie(lo)} (saisi : {_saisi(v)})")
+    if hi is not None and v > hi:
+        raise ValueError(f"{nom} : au plus {C.saisie(hi)} (saisi : {_saisi(v)})")
+
+
 def _refuser_hors_bornes(f: Dict) -> None:
     """Les bornes des champs, dites AVANT le moteur (lot DH, étape 5, reliquat 57) : ``sol/rigidite.py`` les refuse lui-même, dans
     l'écriture de Python (« Largeur B : au moins 0,2 (saisi : -20) ») — son fichier ne change pas ; l'écran relit SES bornes, SES
     noms et SON plafond (``R.BORNES``, ``R.NOMS_CHAMPS``, ``R.VRAISEMBLANCE``) dans l'ordre où il les relit, et le dit dans
     l'écriture du site (« saisi : −20,5 »). Ce qui n'est pas un nombre reste au moteur. tests/test_api_web_sol.py lie les deux
     refus, champ par champ."""
-    def lire(cle, v):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            return
-        nom, (lo, hi) = R.NOMS_CHAMPS.get(cle, cle), R.BORNES.get(cle, (None, None))
-        if abs(v) > R.VRAISEMBLANCE:
-            raise ValueError(f"{nom} : hors de toute vraisemblance, au plus {C.saisie(R.VRAISEMBLANCE)} dans l'unité du champ (saisi : {_saisi(v)})")
-        if lo is not None and v < lo:
-            raise ValueError(f"{nom} : au moins {C.saisie(lo)} (saisi : {_saisi(v)})")
-        if hi is not None and v > hi:
-            raise ValueError(f"{nom} : au plus {C.saisie(hi)} (saisi : {_saisi(v)})")
+    lire = _refuser_hors_borne
     for k in ("B", "L", "D", "q", "nappe", "nu"):
         lire(k, f.get(k))
     for s in f.get("sondages") if isinstance(f.get("sondages"), list) else []:
@@ -976,7 +981,10 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             _fixer_natures(f, s, [x if k != j else False for k, x in enumerate(nat)])
         elif reste[2:] == ["M_haut"]:
             # la borne haute du module, saisie à la main (vide : pas d'encadrement) — jusque-là elle ne venait que d'un import
+            # (27/12/2026, réunion de l'étape 5 — règles du signe et de la façon de Python) ses bornes sont celles du module, dites
+            # ici d'abord : le moteur les redisait « saisi : -20,5 », « saisi : 1,23457e+06 »
             v = C.lire_auto(valeur)
+            _refuser_hors_borne("couche.M", v, "Module haut")
             c["M_haut"] = None if v is None else R.lire_nombre(v, "couche.M", "Module haut")
         elif len(reste) == 3 and reste[2] in CHAMPS_COUCHE:
             c[reste[2]] = _nombre(valeur)

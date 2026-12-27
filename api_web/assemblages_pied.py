@@ -886,7 +886,7 @@ def _modifier_liste(cle, nouveau, normal):
             if champ_ == "rot" and x not in (0, 90):
                 return "Rotation : 0° ou 90°"
             if champ_ not in POSITIONS and x < 0:
-                return f"{champ_} : une dimension positive ou nulle est attendue (« {valeur} »)"
+                return f"{champ_} : une dimension positive ou nulle est attendue (« {EC.repete(x)} »)"      # (« −20,5 » : le nombre lu)
             e[champ_] = x
         else:
             return f"Champ inconnu : {champ_}"
@@ -941,7 +941,7 @@ def _action_grille(cfg, el, reste, valeur):
     if k in ("nx", "ny") and (x < 1 or x != int(x)):
         return "Un nombre entier ≥ 1 de files ou de rangées est attendu"
     if k in ("nx", "ny") and x > GRILLE_MAXI:
-        return f"Grille : {GRILLE_MAXI} files ou rangées au plus (« {valeur} »)"
+        return f"Grille : {GRILLE_MAXI} files ou rangées au plus (« {EC.repete(x)} »)"
     if x < 0:
         return "Un entraxe positif ou nul est attendu"
     g[k] = int(x) if k in ("nx", "ny") else float(x)

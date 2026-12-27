@@ -147,7 +147,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         if x is None:
             return f"{LIBELLES[cle]} : nombre illisible « {valeur} »"
         if not x.is_integer():
-            return f"{LIBELLES[cle]} : un nombre entier de millimètres est attendu (« {valeur} » refusé)"
+            return f"{LIBELLES[cle]} : un nombre entier de millimètres est attendu (« {RF.repete(x)} » refusé)"     # (« −20,5 » : le nombre lu — 27/12/2026, règle du signe)
         v = int(x)
     elif cle == "feu":
         if not isinstance(valeur, bool):   # la case envoie vrai ou faux ; « false » (un texte) serait VRAI pour bool()
