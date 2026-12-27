@@ -374,3 +374,52 @@ Les mesures d'avant restent telles quelles.
 
 La migration hors de Streamlit fera tomber à zéro les deux lignes « Streamlit seul » et « seuls des tests » : c'est la
 mesure du retrait (`MIGRATION_STREAMLIT.md` § 7).
+
+## Mesure du 27/12/2026 — départ de la migration vers le seul site (commit 4fac9163)
+
+Le point de départ de la réorganisation du code (`SUITE_DU_CHANTIER.md`, « La migration vers le seul site ») : l'affichage est
+réuni et en ligne (étape 1), le témoin d'identité est posé (étape 2). **Demande du propriétaire (26/12/2026) : le moins de
+lignes possible, et les lignes des TESTS comptées à part** — c'est ce que fait ce tableau depuis l'origine (sa dernière ligne).
+Chaque étape de la migration ajoutera sa mesure ; l'écart se lit depuis l'audit du 28/11/2026 (même règle de compte).
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-11-28 (audit du 28/11/2026, compteur corrigé) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 4 085 | 6 022 | 13 | +332 |
+| Dalles et prédalles | 5 367 | 8 301 | 21 | +497 |
+| Charges sur plancher | 6 993 | 9 718 | 25 | +1 686 |
+| Fondations de grues | 5 848 | 8 059 | 21 | +541 |
+| Taux d'armature | 2 273 | 3 206 | 9 | +10 |
+| Enrobage | 1 095 | 1 575 | 7 | +19 |
+| Maturité du béton | 3 156 | 4 532 | 10 | +150 |
+| Tableau des armatures | 907 | 1 295 | 6 | +6 |
+| Données béton | 1 150 | 1 616 | 10 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | +1 653 |
+| Catalogue des profilés | 2 293 | 3 307 | 9 | +128 |
+| Cornières | 4 151 | 6 335 | 16 | +38 |
+| Flambement | 1 510 | 2 149 | 8 | +174 |
+| Assemblages métalliques | 29 493 | 42 213 | 148 | +7 105 |
+| Soudures | 14 247 | 19 506 | 38 | +9 813 |
+| Garde-corps | 6 481 | 9 001 | 15 | +2 363 |
+| Poutres bois | 2 417 | 3 652 | 11 | +154 |
+| Rigidité du sol | 5 326 | 7 543 | 12 | +2 035 |
+| Générateur SAF | 7 135 | 9 989 | 28 | +816 |
+| Prix des grues | 5 718 | 7 155 | 22 | +191 |
+| Bibliothèques (béton, acier, autres) | 12 138 | 16 307 | 44 | +6 330 |
+| Code commun (écran, note PDF, construction) | 28 838 | 40 913 | 135 | +12 744 |
+| **Total du site** | **162 263** | **229 861** | **649** | **+46 785** |
+| Ancien logiciel Streamlit, le code que lui seul charge (hors site) | 20 597 | 28 149 | 66 | +1 174 |
+| Code que seuls des tests chargent : ancien moteur du choix de profilé, aide de parité (hors site) | 589 | 894 | 5 | +25 |
+| Outils, maquettes et scripts des docs (hors site) | 18 191 | 22 701 | 106 | +3 131 |
+| Tests (hors site) | 157 268 | 200 262 | 373 | +63 184 |
+
+À lire :
+
+- **Le site a grossi de 46 785 lignes de code en un mois** (+ 41 %) : les soudures (+ 9 813), les assemblages (+ 7 105), les
+  bibliothèques (+ 6 330, dont l'éditeur de section), le code commun (+ 12 744 : les briques d'écran et de note partagées,
+  les gardes de l'affichage). C'est ce que la migration doit maintenant réduire, sans rien changer à ce que le site rend
+  (le témoin d'identité en est le juge).
+- **Ce que l'étape 3 retire** : le code que seul Streamlit charge (20 597 lignes, 66 fichiers) et celui que seuls des tests
+  chargent (589) tombent à zéro ; les tests perdent leurs suites d'écran.
+- **Les tests comptent 157 268 lignes**, à part : dont 918 pour le témoin d'identité (ses outils et ses 23 suites ; ses
+  2,9 Mo de parcours et d'empreintes sont des données, pas du code).
+

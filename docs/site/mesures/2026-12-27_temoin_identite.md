@@ -104,3 +104,17 @@ l'autre (les autres ont une clé exacte, ou ne vivent que le temps d'un appel).
 **Reste, noté au plan** : entre deux combinaisons à égalité de taux, celle qui est nommée tient au dernier chiffre d'un
 calcul. Elle est maintenant la même pour une même barre ; une règle écrite (à égalité, la première dans l'ordre des
 combinaisons) serait plus sûre qu'un dernier chiffre.
+
+## E. Le contrôle final de l'étape (commit `4fac9163`)
+
+| contrôle | résultat |
+|---|---|
+| la batterie par le lanceur, toutes les suites hors les dix gardes du corpus | **303 suites vertes sur 303**, 22 858 contrôles, 0 échec ; 239 jouées en 8 840 s à deux processus (le paquet du moteur a changé), 64 inchangées |
+| dont les 23 suites du témoin, chacune dans son processus | 101 contrôles : chacune des 62 568 réponses rejouée a l'empreinte posée |
+| les dix gardes du corpus des notes (corpus refait : le moteur des barres a changé) | 642 contrôles, 0 échec |
+| le parcours du navigateur du Choix de profilé, aux trois formats (`outils/parcours_parallele.py --module profil`) | 6 morceaux verts sur 6, 723 contrôles |
+
+Le navigateur n'est rejoué que sur le Choix de profilé : les témoins des autres modules qui passent par le moteur des barres
+(Générateur SAF, garde-corps, flambement, catalogue), posés AVANT la correction, se rejouent APRÈS elle à l'identique — ce que
+leurs pages reçoivent n'a pas changé d'un caractère.
+
