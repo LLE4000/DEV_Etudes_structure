@@ -959,6 +959,7 @@ def verifier(barre: Dict) -> Dict:
     "comparaison" (acier/barre/comparaison.py)}. Les DEUX méthodes sont toujours calculées (brief § 0 et § 9) :
     ``barre["methodes"]`` (les anciennes notes) ne décide plus du calcul ; ce qu'une note IMPRIME est la clé de la note
     ``impression`` (api_web/profil.py)."""
+    MC.oublier()                # (27/12/2026) la mémoire des M_cr ne passe pas d'une barre à l'autre : acier/barre/mcr.oublier
     b = EN.normaliser(barre)
     s = section_de(b)
     out = _efforts_imposes(b, s) if b["mode"] == "efforts" else _chargee(b, s)

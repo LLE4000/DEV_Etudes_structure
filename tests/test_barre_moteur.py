@@ -20,6 +20,8 @@ Les références :
      débord : 2 × leur longueur), le plus petit L/f : contre l'oracle figé (tests/ref_fleche_zones.json, lu avec json
      seulement ; son script, outils/oracle_fleche_zones.py, n'est jamais importé), sa garde (deux empreintes), la règle
      de choix sur des lectures fabriquées, la travée de C_mi,0 ; et leurs mutations.
+ 12. UNE BARRE NE DÉPEND QUE D'ELLE-MÊME (27/12/2026, trouvé par le témoin d'identité) — son résultat est le même, à
+     l'octet, qu'une autre barre ait été vérifiée avant ou non dans le même processus ; et sa mutation.
 
     /usr/bin/python3.12 tests/test_barre_moteur.py
 """
@@ -1958,6 +1960,42 @@ def main():
     chk("le moteur se charge et calcule sans streamlit, pandas, matplotlib, scipy, reportlab (refusés ; numpy ne sert qu'au catalogue) — "
         "la barre neuve, et (NA8) la barre à débord de 2 m : le chemin des zones (le débord droit, L/383) tourne sous le refus",
         p.returncode == 0 and p.stdout.strip().endswith("debord_droit 383 []"), (p.stdout.strip(), p.stderr[-300:]))
+
+    print("== 12. une barre ne dépend que d'elle-même (la mémoire des M_cr ne passe pas d'une barre à l'autre)")
+    # Poutre continue de 2 × 5 m : G et Q de 5 kN/m, neige de 3 kN/m — 1,5·5 + 0,75·3 = 1,05·5 + 1,5·3, DEUX COMBINAISONS À
+    # ÉGALITÉ — et 10 kN posés SUR l'appui du milieu, dans la neige (A) ou dans l'exploitation (B). Les chargements de A et
+    # de B ont la même signature à dix décimales (acier/barre/mcr.py) : gardé d'une barre à l'autre, le M_cr de A servait à
+    # B, à 10⁻¹² près — et B nommait une autre combinaison déterminante selon que A avait été vérifiée avant ou non.
+    def egalite(cas_de_la_ponctuelle):
+        cas = [{"nom": "G", "nature": "permanent", "charges": [q(5.0, 0.0, 10.0)]},
+               {"nom": "Q", "nature": "exploitation_A", "charges": [q(5.0, 0.0, 10.0)]},
+               {"nom": "S", "nature": "neige", "charges": [q(3.0, 0.0, 10.0)]}]
+        cas[cas_de_la_ponctuelle]["charges"].append(P_(10.0, 5.0))
+        return dict(EN.nouvelle_barre("B"), modele="continue", travees=[5.0, 5.0], niveau="haut", maintiens=[{"x": 2.5, "genre": "haut"}], cas=cas)
+
+    def deux_fois():
+        """(B vérifiée seule, B vérifiée après A) : le résultat entier, écrit, et la combinaison du déversement. La mémoire est
+        vidée ICI avant chaque suite (pas par le moteur) : c'est ce que le moteur fait d'UNE barre à l'autre qui est jugé."""
+        def lu(r):
+            return json.dumps(r, sort_keys=True, ensure_ascii=False, default=str), verif(r["methodes"]["ec3"], "E-Mb")["combinaison"]
+        MC_._GARDES.clear()
+        seule = lu(MO.verifier(egalite(1)))
+        MC_._GARDES.clear()
+        MO.verifier(egalite(2))
+        return seule, lu(MO.verifier(egalite(1)))
+
+    seule, apres = deux_fois()
+    chk("une barre vérifiée APRÈS une autre rend le même résultat, à l'octet, que vérifiée seule (deux combinaisons à égalité de "
+        f"taux : la même est nommée, « {seule[1]} »)", seule == apres, (seule[1], apres[1]))
+    oublier = MC_.oublier
+    MC_.oublier = lambda: None
+    try:
+        seule, apres = deux_fois()
+    finally:
+        MC_.oublier = oublier
+        MC_.oublier()
+    chk(f"mutation « la mémoire des M_cr gardée d'une barre à l'autre » : le contrôle rougit (« {seule[1]} » devient « {apres[1]} »)",
+        seule != apres and seule[1] != apres[1], (seule[1], apres[1]))
 
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

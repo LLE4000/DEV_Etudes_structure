@@ -943,6 +943,27 @@ notes plus lisibles, sans toucher à la rigueur du calcul. Sept lots (DAL1 à DA
 - **Reste au bureau** : `BARRES_ACIER.md` § 10 (Q5, Q6, Q8, Q10, Q12, Q14, Q15 à Q20) ; LTBeam L1 à L16, L17b, L17c ;
   pages SCIA 17 à 22 ; exemples JRC.
 
+## La migration vers le seul site : sept étapes (décidé avec le propriétaire le 26/12/2026)
+
+*« On doit faire la migration uniquement sur le site internet […] le Streamlit, on va l'abandonner […] que tout soit bien
+organisé, avec des beaux noms de clés, qu'il n'y ait pas de doublons […] mais que tout reste identique. » Le but : le moins de
+lignes possible, le code le mieux rangé, une charte graphique unique qui se change à un seul endroit. Les clés peuvent être
+renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est contrôlée, puis mise en ligne à part.*
+
+| | Étape | État |
+|---|---|---|
+| 1 | Réunir l'étape 5 de l'affichage avec la version en ligne | **faite**, en ligne le 27/12/2026 (`0cdfccef`) |
+| 2 | Poser un témoin d'identité : des milliers de réponses enregistrées par module | **faite** le 27/12/2026 : `docs/TESTS.md`, « Le témoin d'identité » ; 62 568 réponses dont 4 941 notes PDF |
+| 3 | Supprimer Streamlit — d'abord la liste des écarts entre Streamlit et le site, à trancher (`MIGRATION_STREAMLIT.md`) | à faire |
+| 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | à faire |
+| 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | à faire |
+| 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | à faire |
+| 7 | Relire tout le code, norme par norme | à faire |
+
+Ensuite : un nouvel audit d'optimisation, les améliorations des modules et de la mise en page, puis les comptes en ligne.
+Les lignes de code se comptent avec `outils/taille_du_code.py`, les TESTS À PART (demande du 26/12/2026) ; une mesure est
+ajoutée à `taille_du_code.json` à la fin de chaque étape.
+
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
 - C'est l'étude INTERNE du 07/11/2026 sur l'établi (le rangement des calculs) et le démarrage
@@ -1083,6 +1104,10 @@ grue, garde-corps, plancher, poutre, Générateur SAF, soudures) l'écrivent tel
   l'étape 3 de la migration.
 - *Tests.* Lier chaque clé de `OU_COMPLETER` à un message du moteur ; `_pas_encore()` du juge du point n'a plus d'objet
   depuis que sa liste est vide.
+- *Choix de profilé, deux combinaisons à égalité de taux* (relevé par le témoin d'identité, 27/12/2026) : celle qui est
+  nommée « déterminante » tient au dernier chiffre d'un calcul. Elle est la même pour une même barre depuis que la mémoire
+  des M_cr ne passe plus d'une barre à l'autre ; une règle écrite (à égalité, la première dans l'ordre des combinaisons)
+  serait plus sûre. À instruire : elle peut changer le nom écrit dans des notes déjà gelées.
 - *Doublons vus au passage* (étape 5 de la migration) : `api_web/dessin_predalle.py` répète des aides de
   `dessin_dalle.py` ; `dessin_profil.largeur_ecran` répète `commun.largeur_ecran` ; `_saisi` du sol face à
   `EC.repete`. Après l'étape 3 : le pli de la légende de l'enveloppe des grues peut descendre dans

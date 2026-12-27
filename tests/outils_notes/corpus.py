@@ -65,7 +65,10 @@ from outils_notes.sources import (DATE_FIXE, ENTREES, REFERENCES, SUITES_A3, SUI
 GARDES = ("test_coupures_notes.py", "test_textes_dessins.py", "test_sans_taux_valeurs.py", "test_point_decimal_notes.py",
           "test_formats_lus.py", "test_grilles.py", "test_barre_extremes.py", "test_notation_fleche.py",
           "test_point_decimal.py", "test_saisies_relues.py", "test_sonde_notes.py")
-HORS_CLE = ("tests/outils_gardes/", "tests/donnees/registres/", "tests/donnees/barre_extremes_exacts.json",
+# (27/12/2026, étape 2 de la migration) le TÉMOIN D'IDENTITÉ — sa suite, celle de chaque module (tests/test_identite_<clé>.py),
+# ses outils et ses témoins posés (tests/identite/) — rejoue le site : il ne fait aucune note du corpus
+IDENTITE = "tests/test_identite"
+HORS_CLE = ("tests/outils_gardes/", "tests/donnees/registres/", "tests/identite/", "tests/donnees/barre_extremes_exacts.json",
             "tests/donnees/inertie_notes.json", "outils/registres_gardes.py", "outils/oracle_extremes_exacts.py")
 LECTURE = ("lecture_pdf.py", "occultation.py")
 # des outils des gardes, seuls ceux qui FONT le corpus sont dans la clé des rendus (les juges, les registres,
@@ -97,7 +100,7 @@ def _fichiers_cle():
 def hors_cle(r):
     """Un fichier du dépôt (chemin relatif) hors de la clé des rendus : une garde de classe, ses outils, ses registres,
     la lecture et les juges (``tests/outils_notes/`` hors ``DANS_LA_CLE``)."""
-    if r.startswith("tests/") and os.path.basename(r) in GARDES and r.count("/") == 1:
+    if r.startswith("tests/") and r.count("/") == 1 and (os.path.basename(r) in GARDES or r.startswith(IDENTITE)):
         return True
     if any(r == h or (h.endswith("/") and r.startswith(h)) for h in HORS_CLE):
         return True

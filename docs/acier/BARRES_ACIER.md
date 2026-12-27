@@ -451,7 +451,9 @@ seule semelle est une liaison à l'intérieur du tronçon (v ∓ (h − t_f)/2·
 - le solveur est en Python pur (il tourne dans le navigateur) : matrices en bande, décomposition LDLᵀ. Le COMPTE des
   pivots négatifs encadre le premier multiplicateur critique ; dans l'encadrement, la sécante sur le déterminant (le
   produit des pivots) converge en une dizaine de décompositions — la bissection seule en demandait 35. Deux chargements
-  proportionnels (1,35·G et 1,00·G ; G et Q de même forme) ont le même M_cr : il n'est calculé qu'une fois. Mesuré le
+  proportionnels (1,35·G et 1,00·G ; G et Q de même forme) ont le même M_cr : il n'est calculé qu'une fois — dans UNE
+  barre : cette mémoire, dont la clé est arrondie, ne passe plus d'une barre à l'autre (27/12/2026, `mcr.oublier` : elle
+  rendait le résultat d'une barre dépendant des barres calculées avant, `docs/site/mesures/2026-12-27_temoin_identite.md`). Mesuré le
   14/11/2026 : 5 millièmes de seconde par moment critique (33 avant), 9 pour la barre neuve de l'écran (80 avant),
   140 pour une poutre continue de trois travées à trois cas (590 avant) — résultats inchangés à 10⁻¹⁰.
   Convention : z vers le haut, φ dans le sens

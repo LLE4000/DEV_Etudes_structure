@@ -616,3 +616,64 @@ Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes,
   celle qui la reprend, depuis les formules du moteur.
 - **`tests/test_saisies_relues.py`** : une substitution au milieu d'une formule (forme b) demande un « = » avant le nombre dans
   son TEXTE ENTIER, sans deux-points entre les deux ; « NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN » n'est plus excusé.
+
+## Le témoin d'identité : le site rend la même chose, réponse par réponse (étape 2 de la migration, 27/12/2026)
+
+La migration vers le seul site (`docs/site/SUITE_DU_CHANTIER.md`) réorganise le code — retirer Streamlit, une bibliothèque par
+sujet, les doublons, les dossiers — sans RIEN changer à ce que le site rend. Les autres suites disent que ce qui est rendu est
+JUSTE ; aucune ne disait qu'il est RESTÉ LE MÊME. Le témoin le dit, réponse par réponse.
+
+**Ce qui est posé** — `tests/identite/<clé>.json`, un par module du registre, plus `bibliotheques` et `gabarits` (la page
+« Paramètres ») : des PARCOURS, des suites de requêtes du routeur telles que l'écran les envoie, et l'EMPREINTE de chaque
+réponse, entière : fragments HTML, dessins, état, résumé, messages, fichiers ; d'une note PDF, le texte et les pixels de chaque
+page. Trois sortes de parcours (`tests/identite/parcours.py`) :
+
+- **cas** : chaque cas de `tests/reference_refonte/cas.py`, ses requêtes telles quelles ;
+- **balayage** : UN geste depuis l'état final de chaque cas — chaque champ (un peu moins, un peu plus, ses bornes, ce que le
+  moteur doit refuser), chaque option de chaque menu, chaque bouton, un élément ajouté ou retiré, chaque fichier, la
+  bibliothèque de la note, la note PDF ;
+- **marche** : vingt gestes à la suite, tirés au sort (graine écrite) parmi ceux que chaque écran offre.
+
+Les gestes sont LUS dans les réponses comme la page les lit (`tests/identite/gestes.py`). Les parcours, une fois écrits, sont
+STOCKÉS : les rejouer ne relit aucun écran. Posé le 27/12/2026 sur la version en ligne : 2 183 parcours, **62 568 réponses dont
+4 941 notes PDF** (`docs/site/mesures/2026-12-27_temoin_identite.md`).
+
+**Les suites.** `tests/test_identite_<clé>.py`, une par témoin, toutes pareilles : mille réponses au moins ; les versions de
+Python, pymupdf et reportlab du gel ; CHAQUE réponse rejouée a l'empreinte posée ; chaque champ et chaque choix des écrans de
+départ est touché par un pas (un champ né depuis le gel se voit). Une suite par module pour que le lanceur ne rejoue que les
+modules dont le code a changé (`--module dalle` joue le témoin de la dalle, pas les vingt-deux), et les joue de front : le rejeu
+complet coûte 90 minutes de calcul. `tests/test_identite.py` : chaque module a son témoin et sa suite, et rien d'autre ; six
+mutations ; il porte aussi les outils :
+
+    /usr/bin/python3.12 tests/test_identite.py                          # l'ensemble et les mutations (dix secondes)
+    /usr/bin/python3.12 tests/test_identite_dalle.py                    # le témoin d'un module
+    IDENTITE_J=3 /usr/bin/python3.12 tests/test_identite.py --tout      # tous les témoins, trois de front, hors du lanceur
+    … tests/test_identite.py --contre <arbre de référence> dalle        # chaque écart au caractère près
+    … tests/test_identite.py --regeler --raison "…" dalle               # un changement VOULU : mêmes parcours
+    … tests/test_identite.py --geler --raison "…" dalle                 # de NOUVEAUX parcours
+
+**Un écart est classé**, pas seulement compté : ce qui se LIT change (un mot, un nombre) ou seulement le balisage, un dessin,
+l'état ; d'une note PDF, son texte ou seulement son rendu ; et un parcours qui, rejoué deux fois de suite, ne rend pas deux
+fois les mêmes réponses est dit INSTABLE — la réponse dépend de ce qui a été calculé avant. `--contre <arbre>` rejoue le pas
+dans les deux arbres avec les outils de celui-ci et montre l'écart au caractère près ; l'arbre de référence est un arbre de
+travail (`git worktree add`) au commit qui a versé le témoin (`git log -1 --format=%H -- tests/identite/<clé>.json`).
+
+**Un regel est écrit.** `--regeler` (mêmes parcours, empreintes refaites) et `--geler` (nouveaux parcours : un écran a gagné un
+champ, un module est né — sa suite est écrite avec son témoin) exigent `--raison` ; la raison, le commit et la MESURE de ce qui
+a changé (réponses, parcours lus autrement, notes dont le texte change, notes dont seul le rendu change) restent dans le
+fichier. Une entorse à l'identité se décide, elle ne se glisse pas. Les étapes 3, 5, 6 et 7 de la migration n'en demandent
+aucune ; l'étape 4 renomme des clés : les chemins des pas stockés y seront traduits par la table des renommages, et c'est ce
+qui se LIT (`lu`) qui devra rester le même.
+
+**Ce que le témoin a trouvé en se posant.** Une réponse sur 62 583 n'était pas la même d'un processus à l'autre : le Choix de
+profilé nommait une autre combinaison déterminante, à égalité de taux, selon les barres calculées AVANT dans la même séance
+— la mémoire des moments critiques (`acier/barre/mcr.py`), à clé arrondie, passait d'une barre à l'autre. Corrigé
+(`mcr.oublier`), figé par `tests/test_barre_moteur.py` § 12 ; le témoin posé avant la correction se rejoue après elle à
+l'identique.
+
+**Ses limites.** Il voit ce que le MOTEUR rend à l'écran, pas ce que la page en fait : le parcours du navigateur reste le juge
+de l'affichage. Il envoie ce que l'écran peut demander : un menu ne reçoit que ses options (le refus d'une valeur hors liste
+— une requête forgée, un état ancien — reste à `tests/test_etats_anciens.py`). Il est lié aux versions de pymupdf et de
+reportlab : si l'une change, les témoins se reposent SUR LE COMMIT qui les a versés (un arbre de travail à ce commit,
+`--regeler --raison "pymupdf x → y"`), puis leurs fichiers sont reportés. Hors de la clé du corpus des notes
+(`tests/outils_notes/corpus.py`, `IDENTITE`) : il ne fait aucune note du corpus.
