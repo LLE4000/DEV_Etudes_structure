@@ -34,6 +34,8 @@ class SectionStyle:
         self.show_hatch = show_hatch
         self.show_d = show_d
         self.label_size, self.dim_size = label_size, dim_size
+        # le second texte d'un libellé, l'échelle : un peu plus petits, jamais sous 6 pt (lot DH, étape 5 : « éch. 1:4 » à 5,6)
+        self.petit_libelle, self.petit = max(6.0, label_size - 0.6), max(6.0, dim_size - 0.4)
         self.rule_w = rule_w
         self.title = title
         self.leader_side = leader_side
@@ -107,22 +109,6 @@ def _dim_v(c, y1, y2, x, label, st, color=None, ext_from=None):
     _tick(c, x, y2, st.arrows, 90 if st.arrows == "arrow" else 0, color=col)
     c.saveState()
     c.translate(x - 2.4, (y1 + y2) / 2)
-    c.rotate(90)
-    w = string_width(label, st.font, st.dim_size)
-    if st.panel is not None:
-        c.setFillColor(st.panel)
-        c.rect(-w / 2 - 2, -0.5, w + 4, st.dim_size + 0.4, stroke=0, fill=1)
-    draw_text(c, 0, 0.6, label, st.font, st.dim_size, col, "center")
-    c.restoreState()
-
-
-def _libelle_v_droite(c, yc, x, label, st, color=None):
-    """Le libellé d'une cote VERTICALE écrit à DROITE de sa ligne (``_dim_v`` l'écrit à gauche), centré sur ``yc``, dans le
-    même repère tourné (il se lit de bas en haut) et sur le même fond — la coupe d'une bande de dalle, quand le libellé
-    de d₁ est plus long que son segment (audit du 28/11/2026, DE-05)."""
-    col = color or st.muted
-    c.saveState()
-    c.translate(x + 3.6 + st.dim_size, yc)
     c.rotate(90)
     w = string_width(label, st.font, st.dim_size)
     if st.panel is not None:
@@ -274,6 +260,47 @@ def _leader(c, x0, y0, x1, y1, x2, st, color=None):
     c.circle(x0, y0, 1.0, stroke=0, fill=1)
 
 
+# (lot DH, étape 5, E2) LES LIBELLÉS DE DROITE d'une coupe, rangés ENSEMBLE. Avant, ceux du haut se posaient entre eux, ceux
+# du bas entre eux, à 14 pt l'un de l'autre pour deux lignes qui en font 15 : dans une dalle mince, « Inf. Y : 10/10/100/100 »
+# s'écrivait sur « 785 mm²/m », et les lignes de rappel se croisaient. Ici, un libellé par pièce, de haut en bas dans l'ORDRE de
+# ce qu'il nomme, chacun à sa hauteur réelle (une ou deux lignes), au plus près de sa place : la somme des carrés des écarts la
+# plus petite (régression monotone), dans la hauteur du cadre.
+ECART_LIBELLES = 0.55           # pt entre deux libellés, l'un sous l'autre, au moins
+ECART_AISE = 2.6                # pt, quand la hauteur le permet : la valeur d'un libellé se lit avec LUI, pas avec le suivant
+
+
+def _hauteurs_libelle(st, deux_lignes):
+    """(au-dessus, au-dessous) de l'ordonnée de rappel d'un libellé : sa première ligne, puis sa valeur en petit dessous."""
+    return 1.6 + 0.78 * st.label_size, (st.label_size - 0.4 + 0.25 * st.petit_libelle) if deux_lignes else (0.25 * st.label_size - 1.6)
+
+
+def _ranger_libelles(libelles, bas, haut):
+    """L'ordonnée de chacun des ``libelles`` — [(ordonnée souhaitée, au-dessus, au-dessous)], de HAUT en BAS."""
+    if not libelles:
+        return []
+    reste = haut - bas - sum(a + b for _y, a, b in libelles)
+    ecart = max(ECART_LIBELLES, min(ECART_AISE, reste / max(1, len(libelles) - 1)))
+    cumul = [0.0]
+    for (_y, _a, sous), (_y1, dessus, _b) in zip(libelles, libelles[1:]):
+        cumul.append(cumul[-1] + sous + ecart + dessus)
+    blocs = []                                  # [somme, nombre] : des voisins qui se gêneraient bougent ensemble
+    for (y, _a, _b), d in zip(libelles, cumul):
+        blocs.append([y + d, 1])
+        while len(blocs) > 1 and blocs[-2][0] / blocs[-2][1] < blocs[-1][0] / blocs[-1][1]:
+            somme, n = blocs.pop()
+            blocs[-1][0] += somme
+            blocs[-1][1] += n
+    ys = [m - d for m, d in zip([s_ / n for s_, n in blocs for _ in range(n)], cumul)]
+    ys = [min(y, haut - libelles[0][1] - d) for y, d in zip(ys, cumul)]
+    return [max(y, bas + libelles[-1][2] + cumul[-1] - d) for y, d in zip(ys, cumul)]
+
+
+def _dans_l_ordre(ordre, ys):
+    """Les ordonnées rangées de haut en bas, rendues dans l'ordre où les libellés se déclarent : la coupe s'ÉCRIT dans cet
+    ordre-là (lits du haut, lits du bas, cadres, peau), celui où sa note se lit et se copie."""
+    return [y for _i, y in sorted(zip(ordre, ys))]
+
+
 def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     """
     Coupe(s) d'une BANDE DE DALLE (v2.1) : un schéma PAR DIRECTION —
@@ -317,7 +344,7 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
                   st.font_bold, st.label_size + 0.4, st.accent)
         if sch.get("note"):
             draw_text(c, x + w - 4, y_cur + 3, sch["note"], st.font,
-                      st.dim_size - 0.4, st.muted, "right")
+                      st.petit, st.muted, "right")
         y_cur -= zone
         exag_glob |= _bande_dalle(c, x + pad_l, y_cur, core_w, zone, sec, sch,
                                   st, lab, sc, dernier=(k == n - 1))
@@ -328,11 +355,11 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     if sec.get("h_pre_label"):
         pied += " · " + str(sec["h_pre_label"])
     draw_text(c, x + pad_l - 30, y + 4, pied, st.font,
-              st.dim_size - 0.4, st.muted)
+              st.petit, st.muted)
     ech = f"éch. horiz. 1:{n_ech}"
     if exag_glob:
         ech += " · épaisseur exagérée"
-    draw_text(c, x + w - 2, y + 4, ech, st.font, st.dim_size - 0.4, st.muted, "right")
+    draw_text(c, x + w - 2, y + 4, ech, st.font, st.petit, st.muted, "right")
     return h
 
 
@@ -342,7 +369,8 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
     Renvoie True si l'épaisseur a été exagérée."""
     b_mm, h_mm = float(sec["b"]), float(sec["h"])
     cov = float(sec.get("enrobage", 30.0))
-    marge_b = 18.0 if dernier else 6.0      # place de la cote « bande »
+    # place de la cote « bande », ou du libellé de d₁ quand il se pose sous sa cote
+    marge_b = 18.0 if dernier else (11.0 if sch.get("d1_label") else 6.0)
     sh = h_mm * sc
     exag = False
     dispo = zone_h - marge_b - 4.0
@@ -359,7 +387,8 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
 
     # ---- béton — une prédalle TEINTE sa peau préfabriquée SOUS la
     #      texture (couleur franche, demandée par le bureau), puis trait
-    #      de clivage et « prédalle : X cm » écrit dans la zone
+    #      de clivage ; « prédalle : X cm » est un libellé de droite
+    #      (écrit dans la zone, ses propres barres le cachaient)
     h_pre_mm = float(sec.get("h_pre") or 0.0)
     yj = oy + min(h_pre_mm, h_mm) * sv if h_pre_mm > 0 else None
     if st.concrete_texture:
@@ -380,9 +409,6 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         c.setStrokeColor(st.ink)
         c.setLineWidth(0.7)
         c.line(ox, yj, ox + bw, yj)
-        draw_text(c, ox + 3, oy + 2.2,
-                  sec.get("h_pre_zone_label") or "prédalle", st.font,
-                  st.dim_size - 0.8, st.ink)
     # contour : faces inf/sup en trait plein, RIVES EN POINTILLÉ — la
     # bande de 1,00 m est extraite d'une dalle qui CONTINUE de part et
     # d'autre (demandé par le bureau)
@@ -468,16 +494,15 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         c.line(ox - 14, yd, ox + bw * 0.35, yd)
         c.setDash()
         _dim_v(c, yd, oy + sh, ox - 13, sch["d_label"], st, st.ink)
-        d1_droite = False
         if sch.get("d1_label"):
             # (audit du 28/11/2026, DE-05) un libellé de d₁ plus LONG que son segment débordait sur celui de d, qu'il
-            # cachait (« d₁ = 4,5 cm = 15,5 cm ») : il s'écrit alors à DROITE de la ligne de cote, entre elle et le béton,
-            # après la cote h (son fond coupe les lignes de rappel, comme un libellé coupe sa ligne)
-            d1_droite = string_width(sch["d1_label"], st.font, st.dim_size) + 4.0 > yd - oy
-            _dim_v(c, oy, yd, ox - 13, "" if d1_droite else sch["d1_label"], st, st.ink)
+            # cachait (« d₁ = 4,5 cm = 15,5 cm ») ; (lot DH, étape 5, E2) il s'écrit alors SOUS sa ligne de cote, à plat, hors
+            # du béton — à côté d'elle, il coupait les lignes de rappel
+            d1_dessous = string_width(sch["d1_label"], st.font, st.dim_size) + 4.0 > yd - oy
+            _dim_v(c, oy, yd, ox - 13, "" if d1_dessous else sch["d1_label"], st, st.ink)
+            if d1_dessous:
+                draw_text(c, ox - 4, oy - 8.2, sch["d1_label"], st.font, st.dim_size, st.ink, "right")
         _dim_v(c, oy, oy + sh, ox - 30, sec["h_label"], st, ext_from=ox - 3)
-        if d1_droite:
-            _libelle_v_droite(c, (oy + yd) / 2.0, ox - 13, sch["d1_label"], st, st.ink)
     else:
         _dim_v(c, oy, oy + sh, ox - 15, sec["h_label"], st, ext_from=ox - 3)
     if dernier:
@@ -489,34 +514,33 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         lx = ox + bw + 40
         tx = lx + 4
 
-        def _annot(anchor, yy, txt, sub):
+        def _annot(anchor, yy, txt, sub, police):
             _leader(c, anchor[0], anchor[1], lx - 12, yy, lx, st, st.ink)
-            draw_text(c, tx, yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
+            draw_text(c, tx, yy + 1.6, txt, police, st.label_size, st.ink)
             if sub:
                 draw_text(c, tx, yy - st.label_size + 0.4, sub, st.font,
-                          st.label_size - 0.6, st.muted)
+                          st.petit_libelle, st.muted)
 
-        slot = None
-        for k, (txt, sub) in enumerate(sch.get("labs_sup", [])):
-            anchor = pts["sup"][k] if k < len(pts["sup"]) else \
-                (ox + bw - cov * sc, oy + sh - cov * sv)
-            yy = anchor[1] + 12 if slot is None else min(anchor[1] + 12, slot - 14)
-            _annot(anchor, yy, txt, sub)
-            slot = yy
-        slot = None
-        for k, (txt, sub) in enumerate(sch.get("labs_inf", [])):
-            anchor = pts["inf"][k] if k < len(pts["inf"]) else \
-                (ox + bw - cov * sc, oy + cov * sv)
-            yy = anchor[1] - 12 if slot is None else max(anchor[1] - 12, slot + 14)
-            _annot(anchor, yy, txt, sub)
-            slot = yy
+        # chaque couche, puis la prédalle : (ce qu'elle nomme, l'ordonnée souhaitée, ses deux lignes), rangées ensemble
+        libs = []
+        for face, sens, bord in (("sup", 1, oy + sh - cov * sv), ("inf", -1, oy + cov * sv)):
+            for k, (txt, sub) in enumerate(sch.get(f"labs_{face}", [])):
+                anchor = pts[face][k] if k < len(pts[face]) else (ox + bw - cov * sc, bord)
+                libs.append((anchor, anchor[1] + 12 * sens, -k * sens, txt, sub, st.font_bold))
+        if yj is not None:
+            milieu = (oy + yj) / 2.0
+            libs.append(((ox + bw, milieu), milieu, 99, sec.get("h_pre_zone_label") or "prédalle", None, st.font))
+        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0][1], 0 if libs[i][2] == 99 else -libs[i][2]))
+        ys = _ranger_libelles([(libs[i][1], *_hauteurs_libelle(st, bool(libs[i][4]))) for i in ordre], y0 + 1.0, y0 + zone_h - 1.0)
+        for (anchor, _y, _k, txt, sub, police), yy in zip(libs, _dans_l_ordre(ordre, ys)):
+            _annot(anchor, yy, txt, sub, police)
     return exag
 
 
 def _etiquettes_droite(sec, st):
     """Les étiquettes que draw_section écrit à droite de la coupe, chacune (texte, police, corps) : les lits (un libellé
     par lit dès que les lits sont listés), le ou les cadres, l'armature de peau. Sert à réserver leur place."""
-    gras, fin = (st.font_bold, st.label_size), (st.font, st.label_size - 0.6)
+    gras, fin = (st.font_bold, st.label_size), (st.font, st.petit_libelle)
     if sec.get("lits_inf") or sec.get("lits_sup"):
         lits = ((sec.get("labs_sup") or [(sec.get("lab_sup"), sec.get("lab_sup2"))])
                 + (sec.get("labs_inf") or [(sec.get("lab_inf"), sec.get("lab_inf2"))]))
@@ -906,8 +930,14 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             _leader(c, xsl[-1], yl, lx - 14, yy, lx, st, st.ink)
             _etiq(yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
             if sub:
-                _etiq(yy - st.label_size + 0.4, sub, st.font, st.label_size - 0.6, st.muted)
+                _etiq(yy - st.label_size + 0.4, sub, st.font, st.petit_libelle, st.muted)
 
+        # chaque lit, le ou les cadres, l'armature de peau : leur place souhaitée, puis tous rangés ENSEMBLE, de haut en bas
+        # dans l'ordre de ce qu'ils nomment
+        libs = []                               # (ce qui est nommé, son ordonnée souhaitée, au-dessus, au-dessous, écrire)
+
+        def _lit(xsl, yl, yy, txt, sub):
+            libs.append((yl, yy, *_hauteurs_libelle(st, bool(sub)), lambda yy_: _annot(xsl, yl, yy_, txt, sub)))
         if multi:
             # un libellé par lit ; les étiquettes s'écartent du parement
             # d'au moins 15 pt pour ne jamais se chevaucher
@@ -915,49 +945,49 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             labs_inf = sec.get("labs_inf") or [(sec["lab_inf"], sec.get("lab_inf2"))]
             slot = None
             for (xsl, yl), (txt, sub) in zip(f_sup, labs_sup):
-                yy = yl + 16 if slot is None else min(yl + 16, slot - 15)
-                _annot(xsl, yl, yy, txt, sub)
-                slot = yy
+                slot = yl + 16 if slot is None else min(yl + 16, slot - 15)
+                _lit(xsl, yl, slot, txt, sub)
             slot = None
             for (xsl, yl), (txt, sub) in zip(f_inf, labs_inf):
-                yy = yl - 16 if slot is None else max(yl - 16, slot + 15)
-                _annot(xsl, yl, yy, txt, sub)
-                slot = yy
+                slot = yl - 16 if slot is None else max(yl - 16, slot + 15)
+                _lit(xsl, yl, slot, txt, sub)
         else:
             for (xsl, yl, txt, sub) in (
                 (xs_sup, y_sup, sec["lab_sup"], sec.get("lab_sup2")),
                 (xs_inf, y_inf, sec["lab_inf"], sec.get("lab_inf2")),
             ):
-                yy = yl + (16 if yl > oy + bh / 2 else -16)
-                _annot(xsl, yl, yy, txt, sub)
-        # cadre(s)
-        yy = oy + bh * 0.52
-        _leader(c, sx0 + sw, yy, lx - 14, yy, lx, st, st.accent)
-        labs_c = sec.get("labs_cadre")
-        if labs_c:
-            # une ligne par groupe (étriers, épingles), empilées sous la
-            # ligne de rappel — 1er groupe en accent, suivants en encre
-            yline = yy
-            for i, lab_c in enumerate(labs_c):
-                _etiq(yline + 1.6, lab_c, st.font_bold if i == 0 else st.font,
-                      st.label_size - (0 if i == 0 else 0.4), st.accent if i == 0 else st.ink)
-                yline -= st.label_size + 2.2
-            y_bas_cadre = yline + 1.6
-        else:
-            _etiq(yy + 1.6, sec["lab_cadre"], st.font_bold, st.label_size, st.accent)
+                _lit(xsl, yl, yl + (16 if yl > oy + bh / 2 else -16), txt, sub)
+        # cadre(s) : une ligne par groupe (étriers, épingles), empilées — 1er groupe en accent, suivants en encre
+        y_c = oy + bh * 0.52
+        labs_c = [(t, st.font_bold if i == 0 else st.font, st.label_size - (0 if i == 0 else 0.4), st.accent if i == 0 else st.ink)
+                  for i, t in enumerate(sec.get("labs_cadre") or [])]
+        if not labs_c:
+            labs_c = [(sec["lab_cadre"], st.font_bold, st.label_size, st.accent)]
             if sec.get("lab_cadre2"):
-                _etiq(yy - st.label_size + 0.4, sec["lab_cadre2"], st.font, st.label_size - 0.6, st.muted)
-            y_bas_cadre = yy - st.label_size + 0.4
+                labs_c.append((sec["lab_cadre2"], st.font, st.petit_libelle, st.muted))
+        pas_c = st.label_size + (2.2 if sec.get("labs_cadre") else 1.2)
+
+        def _cadres(yy):
+            _leader(c, sx0 + sw, y_c, lx - 14, yy, lx, st, st.accent)
+            for i, (t, police, taille, couleur) in enumerate(labs_c):
+                _etiq(yy + 1.6 - i * pas_c, t, police, taille, couleur)
+        bas_c = pas_c * (len(labs_c) - 1) - 1.6 + 0.25 * labs_c[-1][2]
+        libs.append((y_c, y_c, 1.6 + 0.78 * st.label_size, bas_c, _cadres))
 
         # armature de peau : ligne de rappel dédiée, sous le bloc du cadre
         if peau_anchor is not None:
-            yp = y_bas_cadre - 14
-            _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
-            _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
+            def _peau(yp):
+                _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
+                _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
+            libs.append((y_c, y_c + 1.6 - pas_c * (len(labs_c) if sec.get("labs_cadre") else 1) - 14, *_hauteurs_libelle(st, False), _peau))
+        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0], -libs[i][1]))      # (deux lits au même niveau gardent leur ordre)
+        ys = _ranger_libelles([libs[i][1:4] for i in ordre], y + 11.0, y + h - 2.0)
+        for (*_l, ecrire), yy in zip(libs, _dans_l_ordre(ordre, ys)):
+            ecrire(yy)
 
     # ---- repère / échelle
     if st.title:
         draw_text(c, x + 2, y + h - 9, st.title, st.font_bold, st.label_size + 0.6, st.ink)
     ech = f"éch. 1:{max(1, round(72.0 / (s * 25.4))):d}"
-    draw_text(c, x + w - 2, y + 3, ech, st.font, st.dim_size - 0.4, st.muted, "right")
+    draw_text(c, x + w - 2, y + 3, ech, st.font, st.petit, st.muted, "right")
     return h

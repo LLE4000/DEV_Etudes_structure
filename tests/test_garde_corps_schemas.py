@@ -39,6 +39,7 @@ import math
 import os
 import re
 import sys
+from collections import Counter
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
@@ -47,6 +48,7 @@ sys.path.insert(0, RACINE)
 import pymupdf  # noqa: E402
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 
+from acier import etiquettes as ETQ  # noqa: E402
 from acier.garde_corps import bibliotheque as BI  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
@@ -162,9 +164,11 @@ chk("une platine l_p × t_p = 150 × 10 sous chaque montant, deux chevilles par 
 chaines = [p for p in e.cotes if p["t"] == "g" and any(q["t"] == "path" and "dln" in q["cls"] and len(q["lignes"]) >= 6 for q in p["enfants"])]
 chk("la chaîne des entraxes : UNE ligne de cote continue avec ses repères (une rangée)", len(chaines) == 1)
 txt = textes(e)
-chk("les noms M1 … M5, le gouvernant ◉ M2 avec son taux, H = 1100, L = 3600, h_bas et e_b (niveau 2)",
+# (lot DH, étape 5, S3 point 10 — la suite SUIT : les cotes passent par l'écrivain du moteur, les milliers à l'espace fine
+#  insécable, « H = 1 100 », « L₁ = 3 600 » ; avant, « 1100 », « 3600 »)
+chk("les noms M1 … M5, le gouvernant ◉ M2 avec son taux, H = 1 100, L = 3 600, h_bas et e_b (niveau 2)",
     all(any(t == n for t in txt) for n in ("M1", "M3", "M4", "M5")) and any("◉ M2" in t and "%" in t for t in txt)
-    and any("H = 1100" in t for t in txt) and any("L = 3600" in t for t in txt) and any("h_bas" in t and "100" in t for t in txt) and any("e_b" in t and "110" in t for t in txt))
+    and any("H = 1\u202f100" in t for t in txt) and any("L = 3\u202f600" in t for t in txt) and any("h_bas" in t and "100" in t for t in txt) and any("e_b" in t and "110" in t for t in txt))
 chk("niveau 1 (note) : ni h_bas ni e_b", not any("h_bas" in t or "e_b" in t for t in textes(vue(res, "elevation", 1))))
 chk("le repère de la coupe A-A : deux lettres A, dans la travée à droite du montant gouvernant M2 (x = 900), décalé du ⊙ qui s'y trouve",
     [t for t in txt if t == "A"] == ["A", "A"] and any(p["t"] == "path" and "ax" in p["cls"] and 1000 < p["lignes"][0][0][0] < 1350 for p in prims(e, "path", "ax")))
@@ -212,8 +216,8 @@ chk("la main courante (axe à −1110) et la lisse basse (axe à −110) COUPÉE
     and sum(len(p["lignes"]) for p in prims(c, "path", "ht")) >= 20)
 chk("deux cordons au pied du montant", len(prims(c, "poly", "wb")) == 2)
 tc = textes(c)
-chk("q_h, q_v, Q_r étiquetés ; H = 1100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
-    all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
+chk("q_h, q_v, Q_r étiquetés ; H = 1 100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
+    all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1\u202f100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
     and any("e_x" in t and "100" in t for t in tc) and any("h_p" in t and "50" in t for t in tc)
     and any("RHS 50×30×3 · main courante" in t for t in tc) and any("RHS 50×30×3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
     and any(t == "Coupe A-A" for t in tc))
@@ -230,12 +234,12 @@ chk("au mur : q_v sur la main courante et q_h qui tire la console hors du mur", 
 print("\n=== 4. Plan ===")
 p = vue(res, "plan")
 bandes = [q for q in prims(p, "poly", "ps") if len(q["pts"]) == 4]
-chk("droit : une bande de main courante, cinq montants, L₁ = 3600, deux lettres A", len(bandes) == 1 and len([q for q in prims(p, "poly", "pp") if len(q["pts"]) == 4]) == 5
-    and any("L" in t and "3600" in t for t in textes(p)) and [t for t in textes(p) if t == "A"] == ["A", "A"])
+chk("droit : une bande de main courante, cinq montants, L₁ = 3 600, deux lettres A", len(bandes) == 1 and len([q for q in prims(p, "poly", "pp") if len(q["pts"]) == 4]) == 5
+    and any("L" in t and "3\u202f600" in t for t in textes(p)) and [t for t in textes(p) if t == "A"] == ["A", "A"])
 pL = vue(rL, "plan")
 postes_L = [q for q in prims(pL, "poly", "pp") if len(q["pts"]) == 4 and max(x for x, _ in q["pts"]) - min(x for x, _ in q["pts"]) < 100]   # sans le mur du bout
 chk("en L (fin au mur) : deux bandes, L₂ coté à droite, un montant à l'angle (3600, 0), le dernier M7 à (3600, −1600), aucun au bout (mur)",
-    len([q for q in prims(pL, "poly", "ps") if len(q["pts"]) == 4]) == 2 and any("L" in t and "2400" in t for t in textes(pL))
+    len([q for q in prims(pL, "poly", "ps") if len(q["pts"]) == 4]) == 2 and any("L" in t and "2\u202f400" in t for t in textes(pL))
     and any(abs(sum(x for x, _ in q["pts"]) / 4 - 3600) < 1e-6 and abs(sum(y for _, y in q["pts"]) / 4) < 1e-6 for q in postes_L)
     and any(abs(sum(x for x, _ in q["pts"]) / 4 - 3600) < 1e-6 and abs(sum(y for _, y in q["pts"]) / 4 + 1600) < 1e-6 for q in postes_L)
     and not any(abs(sum(y for _, y in q["pts"]) / 4 + 2400) < 1e-6 for q in postes_L) and len(postes_L) == 7)
@@ -429,8 +433,8 @@ def dans_vue(d, b):
 
 
 def se_touchent(d, T):
-    """Les paires de textes de la vue qui se touchent à leur taille imprimée (la règle ``rdm.placement.gene``, à
-    l'écart d'un texte imprimé à ``SC.T_MIN_KIT`` pt) — hors des étiquettes de cote du kit, que K1.5 ne place pas."""
+    """Les paires de textes de la vue de l'ÉCRAN qui se touchent (la règle ``rdm.placement.gene``, à l'écart d'un texte
+    imprimé à ``SC.T_MIN_KIT`` pt) — hors des étiquettes de cote du kit, que K1.5 ne place pas."""
     bt = [(t, b, s) for t, b, s in boites_textes(d, T)]
     pt = SC.T_MIN_KIT / T
     return [(a[0], b[0]) for i, a in enumerate(bt) for b in bt[i + 1:] if SC.PL.gene(a[1], a[2], b[1], b[2], pt)]
@@ -439,30 +443,127 @@ def se_touchent(d, T):
 rD = ET.verifier(cas())
 formes = (("droite", rD), ("en L", rL), ("en U", rU), ("au mur", rM), ("en U au mur", ET.verifier(cas("murale", geometrie={"forme": "U"}))))
 avant = len(SC.REFUS_PLAN)
+
+
+def papier(T):
+    """La feuille de la note, ses textes à ``T`` (unités du dessin) imprimés à 6,1 pt, mesurés par la largeur prudente."""
+    return SC.Papier(T, 6.1 / T, SC.largeur_prudente)
+
+
+# (lot DH, étape 5, E2) la note ne grossit plus une vue finie : elle la compose sur son PAPIER (``schemas.Papier``), à la taille
+# finale de ses textes — le harnais suit ; le contrôle de la règle est celui de la passe commune (``etiquettes.chevauchements``)
 for nom, r in formes:
-    for T in (None, 2.0, 3.0):           # l'écran, puis la note qui imprime les textes à 2 et 3 fois le corps
+    for k in (None, 0.8, 1.5, 3.0):      # l'écran, puis la note : des textes plus petits, puis de plus en plus grands que ceux de l'écran
         d0 = vue(r, "plan", lvl=1)
-        d = SC.plan(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
-        noms = [(t, b) for t, b, _s in boites_textes(d, d.fs if not T else T * d0.fs) if re.fullmatch(r"[MC]\d+", t)]
+        T = d0.fs if k is None else k * d0.fs
+        d = d0 if k is None else SC.plan(r, SC.options_schemas(lvl=1), papier(T))
+        noms = [(t, b) for t, b, _s in boites_textes(d, T) if re.fullmatch(r"[MC]\d+", t)]
         n_attendus = len(r["geometrie"]["montants"])
         hors = [t for t, b in noms if not dans_vue(d, b)]
-        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
+        lab = "l'écran" if k is None else f"la note, textes à {k:g} fois ceux de l'écran"
         chk(f"plan {nom} ({lab}) : chaque nom de montant est DANS la vue ({len(noms)} sur {n_attendus}) — avant, ceux du 2e tronçon "
             "étaient posés hors du viewBox, invisibles", len(noms) == n_attendus and not hors, (len(noms), n_attendus, hors))
-        touche = se_touchent(d, d.fs if not T else T * d0.fs)
-        chk(f"plan {nom} ({lab}) : aucun texte n'en touche un autre (noms, charge, « A », titre, bloc des charges, cotes)", not touche, touche[:6])
+        touche = se_touchent(d, T) if k is None else ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)
+        chk(f"plan {nom} ({lab}) : aucun texte n'en touche un autre (noms, charge, « A », titre, cotes)", not touche, touche[:6])
 chk("plan : aucun nom de montant sans place libre (aucun ne se range à la ligne de secours)", len(SC.REFUS_PLAN) == avant, SC.REFUS_PLAN[avant:])
 for nom, r in (("RHS 50x30x3", res), ("CHS 48,3×3,2", rC), ("main courante seule", rSM)):
-    for T in (None, 1.5):
+    for k in (None, 1.5):
         d0 = vue(r, "section", lvl=1)
-        d = SC.section(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
-        tt = boites_textes(d, d.fs if not T else T * d0.fs)
+        T = d0.fs if k is None else k * d0.fs
+        d = d0 if k is None else SC.section(r, SC.options_schemas(lvl=1), papier(T))
+        tt = boites_textes(d, T)
         y = [b for t, b, _s in tt if t == "y"]
         tag = [b for t, b, _s in tt if t.startswith("t ")]
-        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
-        touche = se_touchent(d, d.fs if not T else T * d0.fs)
+        lab = "l'écran" if k is None else f"la note, textes à {k:g} fois ceux de l'écran"
+        touche = se_touchent(d, T) if k is None else ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)
         chk(f"section {nom} ({lab}) : « y » est posé, dans la vue, et aucun texte n'en touche un autre (avant : « y » collé sur « t 3 »"
             " et caché par son fond)", len(y) == 1 and dans_vue(d, y[0]) and not touche and all(dans_vue(d, b) for b in tag), (touche[:4], tag))
+
+# toutes les vues sur le papier de la note, forme par forme : rien ne se touche, rien ne sort, rien ne manque à la légende
+fautes, n_vues = [], 0
+for nom, r in formes + (("latérale", ET.verifier(cas(fixation={"type": "laterale"}))), ("soudée", ET.verifier(cas(fixation={"type": "soudee"}))),
+                        ("scellée", ET.verifier(cas(fixation={"type": "scellee"}))), ("sans montant", rSM), ("lisses en U", ET.verifier(cas("lisses", geometrie={"forme": "U"}))),
+                        ("panneaux en L", ET.verifier(cas("panneau", geometrie={"forme": "L"}))), ("rampant", ET.verifier(cas(geometrie={"pente": 32.0})))):
+    for cle, _t, d0 in SC.vues(r, SC.options_schemas(lvl=1)):
+        fn = {c: f for c, _x, f in SC.VUES}[cle]
+        for k in (0.7, 1.0, 1.6, 2.6):
+            T = k * d0.fs
+            d = fn(r, SC.options_schemas(lvl=1), papier(T))
+            n_vues += 1
+            tailles = [t for _x, _b, t in boites_textes(d, 0.0)]
+            for quoi, vu_ in (("se touchent", ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)), ("hors de la vue", ETQ.hors_de_la_vue(d, SC.largeur_prudente)),
+                              ("sous la taille", [t for t in tailles if t < T - 1e-6])):
+                if vu_:
+                    fautes.append((nom, cle, k, quoi, vu_[:3]))
+chk(f"les {n_vues} vues de la note (douze formes, quatre tailles) : aucun texte n'en touche un autre, aucun ne sort de la vue, aucun sous la taille demandée",
+    not fautes and n_vues > 200, fautes[:5])
+
+# (E2, 24/12/2026 ; vu aux captures) aucun trait vertical — une attache de la cote e_b, le repère A-A, l'axe d'un angle — ne barre le
+# nom d'une charge de l'élévation : ceux des deux premiers barreaux traversaient « q_h », le repère A-A « q_v » (douze montants)
+def barres(d):
+    """[(nom, x)] : les noms de charge de la vue qu'un trait vertical traverse."""
+    traits = []
+
+    def rec(lst, ox=0.0, oy=0.0):
+        for p in lst:
+            if p["t"] == "g":
+                rec(p["enfants"], ox + (p.get("x") or 0.0), oy + (p.get("y") or 0.0))
+            elif p["t"] == "path" and {"ext", "ax", "fl2"} & set(p["cls"]):
+                for ln in p["lignes"]:
+                    traits.extend((ox + a[0], oy + min(a[1], b[1]), oy + max(a[1], b[1])) for a, b in zip(ln, ln[1:]) if abs(a[0] - b[0]) < 1e-6)
+    rec(d.corps)
+    rec(d.cotes)
+    return [(t, round(x)) for t, b, _s in boites_textes(d, 0.0) if t in ("q_h", "q_v", "P") for x, y0, y1 in traits
+            if b.x0 < x < b.x1 and min(b.y1, y1) - max(b.y0, y0) > 0.15 * (b.y1 - b.y0)]
+
+
+longs = [(f"droite de {L / 1000:g} m", ET.verifier(cas(geometrie={"troncons": [{"L": float(L), "s_max": 900.0, "entraxes": []}]})))
+         for L in (1500, 2700, 4500, 6300, 9900, 14400)]
+barrees, n_vues = [], 0
+for nom, r in formes + tuple(longs) + (("en U, mode P", ET.verifier(cas(geometrie={"forme": "U"}, charges={"mode": "P"}))),
+                                       ("lisses en U", ET.verifier(cas("lisses", geometrie={"forme": "U"})))):
+    for lvl in (1, 2):
+        T = vue(r, "elevation", lvl).fs
+        for k in (None, 0.7, 1.0, 1.6):
+            d = vue(r, "elevation", lvl) if k is None else SC.elevation(r, SC.options_schemas(lvl=lvl), papier(k * T))
+            n_vues += 1
+            barrees += [(nom, lvl, k, x) for x in barres(d)]
+chk(f"élévation, {n_vues} vues (écran et papier, treize garde-corps) : aucun trait vertical ne barre « q_h », « q_v » ni « P »", not barrees and n_vues == 104, barrees[:6])
+garde = SC._portant, SC._paire_a_coter
+SC._portant, SC._paire_a_coter = (lambda xs, *_a: 0), (lambda xs, *_a: (xs[0], xs[1]))
+chk("MUTATION : les noms sur la première charge et e_b sur les deux premiers barreaux (avant) — deux noms barrés au moins",
+    len({x[0] for nom, r in (("droite", rD), longs[4]) for x in barres(vue(r, "elevation", 2))}) >= 2)
+SC._portant, SC._paire_a_coter = garde
+
+# (E2, 24/12/2026) un écran étroit compose ses vues comme la note, mais sans le tableau CHARGES à côté : ``Papier(…, page=False)``
+# écrit sous la vue tout ce que l'écran large y écrit — les valeurs des charges, la règle des cas, « angle », le titre des coupes
+def hors_dessin(d):
+    """Les mots des lignes de texte d'une vue (pas ses cotes ni ses noms), repliées ou non, comptés."""
+    motif = r"kN|charge|cas |cumul|séparé|distinct|angle|Coupe A-A|platine latérale|sans montant|perpendiculaire|en [LU]\b|droit"
+    return Counter(m for t in textes(d) if re.search(motif, t) for m in re.split(r"[ ·]+", t) if m)
+
+
+def manques(r, page):
+    """[(vue, mots)] : ce que l'écran large écrit et que la vue composée sur un papier étroit n'écrit pas ; et ce qui s'y touche."""
+    out = []
+    for cle, _t, d0 in SC.vues(r):
+        fn = {c: f for c, _x, f in SC.VUES}[cle]
+        for k in (1.0, 2.0):
+            T = k * d0.fs
+            d = fn(r, SC.options_schemas(), SC.Papier(T, 9.0 / T, SC.largeur_prudente, page=page))
+            perdus = hors_dessin(d0) - Counter(m for t in textes(d) for m in re.split(r"[ ·]+", t) if m)
+            out += [(cle, k, sorted(perdus))] if perdus else []
+            out += [(cle, k, x) for x in (ETQ.chevauchements(d, SC.largeur_prudente, 9.0 / T) + ETQ.hors_de_la_vue(d, SC.largeur_prudente))[:2]]
+    return out
+
+
+etroites = formes + (("latérale", ET.verifier(cas(fixation={"type": "laterale"}))), ("sans montant", rSM),
+                     ("rampant", ET.verifier(cas(geometrie={"pente": 32.0}))), ("mode P", ET.verifier(cas(charges={"mode": "P"}))))
+vu = [(nom, x) for nom, r in etroites for x in manques(r, False)]
+chk("l'écran étroit écrit ce que l'écran large écrit : charges, règle des cas, angle, titre des coupes (neuf garde-corps, deux tailles), "
+    "sans que rien ne se touche", not vu, vu[:4])
+chk("TÉMOIN : dans la note, ces lignes sont celles de la page (« q_h = … kN/m » n'est pas répété sous l'élévation)",
+    {"elevation", "coupe", "plan"} <= {x[0] for x in manques(rL, True)}, manques(rL, True)[:4])
 
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
 from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402

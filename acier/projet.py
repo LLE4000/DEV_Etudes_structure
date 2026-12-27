@@ -16,6 +16,7 @@ HTML d'origine (type détecté par l'appelant).
 import re
 from copy import deepcopy
 
+from acier import ecriture as EC
 from acier.formats import nb
 
 VERSION = "projet-assemblages-1.0"
@@ -104,7 +105,7 @@ def description(values):
         except (TypeError, ValueError):
             v = 0.0
         if v:
-            morceaux.append(f"{lab} = {nb(v)} {'kNm' if lab.startswith('M') else 'kN'}")
+            morceaux.append(f"{lab} = {EC.saisie(v)} {'kNm' if lab.startswith('M') else 'kN'}")
     return " · ".join(morceaux)
 
 

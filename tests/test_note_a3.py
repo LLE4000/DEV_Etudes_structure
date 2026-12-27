@@ -309,7 +309,9 @@ for k, nom, el in CAS:
             fautes["sans_objet"].append(tag)
         for L in T.developpement.limites(R):
             g, mi, r = D.colonnes(L.sub)
-            if g not in t or (mi and mi[2:] not in t):
+            # (lot DH, étape 5, S3 point 10 — le harnais SUIT : une limite porte ses milliers à l'espace fine, « 0,6 × 1 000/1,25 »,
+            #  que le texte lu de la page rend par une espace)
+            if g not in t or (mi and mi[2:].replace("\u202f", " ") not in t):
                 fautes["limites"].append((tag, g, mi))
         if sans:
             if "%" in t:
@@ -1519,7 +1521,7 @@ s_k = D.Sub("x", "pi**2*E*I/L**2/1e5 + M*1e3/W*1e1", dict(E=("E", 210000.0), I=(
 g_k, m_k, _r = D.colonnes(s_k)
 chk("le kit : un facteur d'unités en puissance de dix (« /1e5 », « *1e3 », « *1e1 ») s'écrit « 10⁵ », « 10³ », « 10 » dans "
     "la forme numérique et quitte la forme littérale ; π² s'écrit « π² »",
-    g_k == "x = π²·E·Iy/L² + M/W" and m_k == "= π² × 210000 × 8357/6000²/10⁵ + 2,5 × 10³/557,1 × 10", (g_k, m_k))
+    g_k == "x = π²·E·Iy/L² + M/W" and m_k == "= π² × 210\u202f000 × 8\u202f357/6\u202f000²/10⁵ + 2,5 × 10³/557,1 × 10", (g_k, m_k))
 
 # ===================================================================== 12. les soudures (NA4 4/7)
 print("— 12. Les soudures au gabarit A3 : le croquis coté en colonne grise, « 1 Limites » au chapitre 1, les cordons et leur "

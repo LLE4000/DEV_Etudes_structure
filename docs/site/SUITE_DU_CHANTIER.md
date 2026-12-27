@@ -897,7 +897,7 @@ notes plus lisibles, sans toucher à la rigueur du calcul. Sept lots (DAL1 à DA
   (accueil, volet, « Nouvelle note », pied du résultat, page Équipe — « Vérifier aussi »). Le registre garde une ligne
   par administrateur ; l'ancienne forme se lit comme de l'argent. Contrôles : `test_site_bureau.py` (scènes de l'or, du
   registre en listes, des couleurs lues ; 6 mutations de plus), harnais `bureau` (Marie, administrateur à son tour,
-  dore la poutre ; Louis argente les soudures ; chaque couleur comparée à son jeton). Le contrôle du pied du résultat
+  dore la poutre ; Luc argente les soudures ; chaque couleur comparée à son jeton). Le contrôle du pied du résultat
   vérifie maintenant que rien ne recouvre la ligne au bout du défilement (au téléphone, la capture la montrait sous la
   barre des boutons : la capture seule — la ligne est lisible au bout du défilement, le contrôle le prouve).
 - **14/11/2026 — les lots 5 et 6, faits ensemble** :
@@ -1057,6 +1057,37 @@ l'indice ne se CHANGE pas encore à l'écran, question 14) ; ~~rouvrir une note 
 comptes en ligne (équipe, droits, statut validé/diffusé, rapport multi-modules, historique — choix de Supabase) ;
 vérification finale d'ensemble ; petit rangement du code (en partie : e043d15, daa5bcf — le reste, question 14).
 
+Relevé à la réunion de l'étape 5 (27/12/2026), à reprendre avec la relecture des notes : **la note PDF du profilé** écrit le nom TAPÉ d'un
+cas de charge avec un indice quand il porte un tiret bas (« LEVAGE_1 » : « LEVAGE » et son indice, tableau « Charges » —
+`api_web/note_profil_page.py`, les cellules d'un `Tableau` du gabarit A3 composent leurs symboles). C'est déjà ainsi en ligne ; l'écran,
+lui, écrit tout nom tapé tel quel (`tests/test_noms_tapes.py`). Les autres notes relues (assemblages, bois, cornière, dalle, fondations de
+grue, garde-corps, plancher, poutre, Générateur SAF, soudures) l'écrivent tel quel.
+
+**Reliquats relevés pendant la réunion de l'étape 5 (27/12/2026), non traités.** Chacun est à INSTRUIRE avant d'être corrigé
+(la liste dit où regarder, elle ne vaut pas mesure) :
+
+- *Garde-corps, la note.* Le placement des étiquettes (`rdm/placement.placer`, partagé par plusieurs modules) croît comme
+  le carré de leur nombre — de l'ordre de 100 ms par composition de la vue en plan à 37 montants — et la recherche de la
+  taille des textes zigzague près du but (des sommets à 5,98–6,00 pt, sous son seuil de recherche, que sa boucle finale
+  accepte). Un petit garde-corps coûte plus qu'en ligne (mesure du 27/12/2026, G).
+- *Garde-corps.* Une ligne de formule sans gabarit qui répète une valeur calculée ≥ 10 garde trois décimales ; le bloc
+  « À vérifier · 89 % » ; les lignes I_x / I_y du groupe de soudures face aux axes du dessin ; « Plus léger qui tient » ne
+  compte pas la platine (7 cas sur 60 relevés).
+- *Assemblages, éclisses.* Quand aucun boulon ne loge dans la semelle, le moteur écrit une résistance NÉGATIVE
+  (« −116,3 kN ») : seul son signe a été corrigé. C'est un choix de modèle : à voir avec le bureau.
+- *Cornière.* « u max » s'écrit à trois chiffres significatifs.
+- *Notes, le kit.* Il retire des zéros significatifs (« 0,07 »).
+- *Dalle.* L'écran écrit « Hauteur 78 % », que sa note PDF ne reprend pas ainsi.
+- *Plancher.* Le mot d'en-tête du refus P-8. *Enrobage.* Les textes de sa page.
+- *Sol.* Deux corrections relevées dans `sol/rigidite.py`, fichier protégé tant que Streamlit le lit : elles attendent
+  l'étape 3 de la migration.
+- *Tests.* Lier chaque clé de `OU_COMPLETER` à un message du moteur ; `_pas_encore()` du juge du point n'a plus d'objet
+  depuis que sa liste est vide.
+- *Doublons vus au passage* (étape 5 de la migration) : `api_web/dessin_predalle.py` répète des aides de
+  `dessin_dalle.py` ; `dessin_profil.largeur_ecran` répète `commun.largeur_ecran` ; `_saisi` du sol face à
+  `EC.repete`. Après l'étape 3 : le pli de la légende de l'enveloppe des grues peut descendre dans
+  `beton/fondation_grue/schemas.py`.
+
 ## 4. Les questions à trancher par l'ingénieur
 
 1. ~~Poutre, cisaillement (S1)~~ — tranché le 09/11 : on ne change pas (remarque gardée, § 1).
@@ -1126,6 +1157,13 @@ vérification finale d'ensemble ; petit rangement du code (en partie : e043d15, 
     Décidé le 12/11 au soir : on garde tous les exports tant que RBAR travaille ; à terme trois (DWG, PDF, Excel), l'Excel
     remplissant un classeur type aux cases à remplir colorées ; un aperçu des plans au centre de l'écran quand le moteur
     de RBAR sera là (`docs/beton/FONDATIONS_GRUE.md` § 9.2 et § 9.3).
+
+16. Nouvelle (réunion de l'étape 5, 27/12/2026) : **la pastille du verdict dans l'en-tête du téléphone**. Depuis le
+    25/12/2026 elle est un MOT (« Conforme », « À vérifier », « Non conforme »). À 390 px, le nom d'une note neuve des
+    Assemblages (« Assemblages métalliques », 201 px) n'a plus sa place à côté d'elle (175 px) et finit par « … » ; un nom
+    tapé long finissait déjà ainsi. Le contrôle des boîtes le sait et le dit (`site/web/verifier_boites.js`,
+    `nomDeNote`) : il rougirait si le nom était coupé net. Un pictogramme à la place du mot rendrait sa place au nom :
+    on le fait ?
 
 ## 5. Ce qui se fait sans attendre de décision (session de nuit)
 

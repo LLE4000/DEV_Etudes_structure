@@ -40,7 +40,7 @@ def nuances() -> list:
 def fiche(fyk: int, classe: str) -> dict:
     """La fiche d'une nuance : exigences de ductilité et grandeurs communes."""
     if fyk not in NUANCES:
-        raise ValueError(f"nuance : {fyk} n'est pas une nuance des modules ({', '.join(str(n) for n in NUANCES)})")
+        raise ValueError(f"nuance : {fyk} n'est pas une nuance proposée ({', '.join(str(n) for n in NUANCES)})")
     if classe not in DUCTILITE:
         raise ValueError(f"classe de ductilité : « {classe} » (A, B ou C)")
     d = DUCTILITE[classe]

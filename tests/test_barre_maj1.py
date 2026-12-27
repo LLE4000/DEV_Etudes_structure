@@ -29,9 +29,11 @@ import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
 from collections import Counter  # noqa: E402
+
+import compositions_dessin as CD  # noqa: E402
 
 from acier.barre import ec3_deversement as DV  # noqa: E402
 from acier.barre import formules as FO  # noqa: E402
@@ -170,7 +172,10 @@ def main():
 
 
 def textes_svg(svg):
-    """Ce qu'un dessin ÉCRIT : chaque texte, ses indices recollés (« σ_adm,d = 63,1 » se lit « σadm,d = 63,1 »)."""
+    """Ce qu'un dessin ÉCRIT : chaque texte, ses indices recollés (« σ_adm,d = 63,1 » se lit « σadm,d = 63,1 »).
+    (26/12/2026, réunion de l'étape 5 — la suite SUIT : une vue de l'écran porte ses compositions, ``dessin_kit.compositions`` ;
+    ce qu'elle écrit se lit sur UNE composition, la large — les deux écrivaient chaque texte deux fois)"""
+    svg = CD.compositions(svg)["l"]
     return [blanc(re.sub(r"<[^>]+>", "", m)).replace("\u200b", "").strip() for m in re.findall(r"<text[^>]*>(.*?)</text>", svg, re.S)]
 
 

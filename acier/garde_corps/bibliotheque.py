@@ -20,6 +20,7 @@ import math
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as ECR
 from acier.flambement import section as SEC
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as F
@@ -86,7 +87,7 @@ def section_libre(famille: str, dims: Dict[str, float]) -> Dict:
     """Une section calculée de ses dimensions (non standard par défaut ; les séries de stock
     la marquent standard)."""
     if famille not in NON_STANDARD:
-        raise ValueError(f"famille non standard inconnue : {famille!r}")
+        raise ValueError(f"famille non standard inconnue : {ECR.repete(famille)}")
     d = {}
     for k in NON_STANDARD[famille][1]:
         v = float(dims.get(k, 0) or 0)

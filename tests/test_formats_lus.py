@@ -103,7 +103,10 @@ _CHEMIN_SVG = re.compile(r"^\s*(?:[MLHVCSQTA]|m)" + _CMD + r"(?:[MLHVCSQTAmlhvcs
 _FONCTIONS_SVG = re.compile(r"\b(?:translate|rotate|scale|matrix|skewX|skewY|rgba?|hsla?|calc|url)\(")
 _STYLE = re.compile(r"(?:^|[;\s\"'{])(?:width|height|left|top|right|bottom|opacity|font-size|stroke-width|line-height|"
                     r"margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|flex(?:-basis)?|min-width|max-width|min-height|max-height|gap|"
-                    r"border(?:-[a-z]+)*|fill-opacity|stroke-opacity|letter-spacing):\s*$")
+                    r"border(?:-[a-z]+)*|fill-opacity|stroke-opacity|letter-spacing|--[a-z][a-z0-9-]*):\s*$")
+# (27/12/2026, réunion de l'étape 5 — la sonde se trompait) … et une PROPRIÉTÉ PERSONNALISÉE (« --dx-m:0.4321 », le rapport
+# d'une variante de dessin, api_web/dessin_formats.py) : le navigateur la lit, jamais l'œil. Elle ne se voyait qu'écrite dans une
+# chaîne à part, hors de son attribut ``style`` (« f";--dx-m:{rm:.4f}" if m else "" »).
 # les fonctions qui écrivent un FORMAT MACHINE (fichier lu par un autre logiciel, jamais par l'œil) : (fichier,
 # fonction) → la raison. Une fonction neuve qui écrit un format machine s'ajoute ICI, avec sa raison.
 FORMATS_MACHINE = {
@@ -406,6 +409,8 @@ def _regle():
         ('f"t {s} {x:g} mm"', [(":g", "lu")]),
         ('f"maintien : genre parmi {g} — reçu {x!r}"', [("!r", "lu")]),
         ('f"left:{x:.1f}px;top:{y:.1f}px"', [(":.Nf", "machine"), (":.Nf", "machine")]),
+        ('f";--dx-m:{x:.4f}"', [(":.Nf", "machine")]),
+        ('f"--dx-m : {x:.4f}"', [(":.Nf", "lu")]),
         ('t.replace(".", ",")', [("→,", "lu")]),
         ('_DECIMALE.sub(r"\\1,\\2", t)', [("→,", "lu")]),
         ('re.sub(r"(\\d)\\.(\\d)", r"\\1,\\2", t)', [("→,", "lu")]),

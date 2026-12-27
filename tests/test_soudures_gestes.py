@@ -253,8 +253,9 @@ for L0, L1 in ((1000, 1600), (2400, 1100), (1300, 1300)):
 chk("9 suites « oui », puis b et a changés : le taux du recalcul à la main, à 10⁻⁹ près", not faux, faux)
 # βLw,1 ≤ 0 (L_j ≥ 900·a) : refus nommé, comme C1 — y compris pour la plus petite de deux gorges
 e = deux(2700, 5, 500, ("recouvrement", "1"), ("gorge/mode", "par_cordon"), ("bords/bas/a", "3"))
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : le refus écrit ses milliers séparés, « 2 700 mm », espace fine insécable — E3)
 chk("L_j = 2700 = 900 × 3 : la résistance du cordon de 3 mm est nulle, refus nommé (EN 1993-1-8 §4.11)",
-    res(e)["statut"] == CT.IMPOSSIBLE and any("trop long, L_j = 2700 mm ≥ 900·a = 2700 mm" in m for m in res(e)["messages"]), res(e)["messages"])
+    res(e)["statut"] == CT.IMPOSSIBLE and any("trop long, L_j = 2\u202f700 mm ≥ 900·a = 2\u202f700 mm" in m for m in res(e)["messages"]), res(e)["messages"])
 
 # SOUD-16 : deux gorges — chaque cordon sa réduction ; le joint et son miroir rendent le même taux
 for V, avant, attendu in ((2200, "80,4 % « Conforme »", 127.1), (1500, "54,8 %", 86.7)):
@@ -984,12 +985,112 @@ for quoi, gestes, mot, libre in (("C1", (("config", "C1"), ("params/L_rec", "400
                                  ("C5 continu", (("config", "C5"),), "semelles a 5 · âme a 4 ·", "8 cordons · a 5 / 5 / 5 / 5 / 5 / 5 / 4 / 4 ·")):
     e = jeu(*gestes)
     p1, p2 = phrase(e), phrase(jeu(("prereglage", "perso"), etat=copy.deepcopy(e)))
-    if f" · {mot}" not in p1 or f" · {libre}" not in p2 or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le texte de la phrase garde l'insécable de « 3 × 60 » (part E3 : il ne se coupe pas non
+    #  plus au titre de la note) ; ses mots se relisent à l'espace ordinaire, le titre de la note reste la phrase au caractère près)
+    if f" · {mot}" not in p1.replace("\u00a0", " ") or f" · {libre}" not in p2.replace("\u00a0", " ") or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
         faux.append((quoi, p1, p2))
     if "tronçons" in p1 and "\u00a0×\u00a0" not in SP.phrase_html(cas(e), res(e), "S1"):          # (« 3 × 60 » ne se coupe pas quand le mot se replie)
         faux.append((quoi, "« 3 × 60 » se coupe"))
 chk("la phrase, à l'écran et au titre de la note, dit « par tronçons 3 × 60 » et « extérieur seul » : C1, C2, C4, C5, C6 et leurs cordons libres ; une soudure continue ne change pas d'un mot",
     not faux, faux[:2])
+
+# (27/12/2026, réunion de l'étape 5 — le parcours du site a TROUVÉ) le mot de la CHARGE porte son symbole composé (« V<sub>y</sub> ») : dans la
+# rangée qu'est un mot de la phrase (inline-flex), il tient en UN élément — nu, l'indice devenait une pièce à part, lue « Vy−32,5 kN »
+import re                                                                                             # noqa: E402
+e = jeu(("prereglage", "c_gauche"), ("efforts/Vy", "-32,5"), ("position/e", "260"))
+mots_charge = re.findall(r'<button[^>]*data-sd-mot="charge"[^>]*>(.*?)</button>', SP.phrase_html(cas(e), res(e), "S1"), re.S)
+nus = [m for m in mots_charge if re.search(r"(?<!<span>)[^<>]*<sub>", re.sub(r"<span>.*?</span>", "", m, flags=re.S))]
+chk("la phrase : le mot de la charge écrit son symbole composé (« V<sub>y</sub> ») dans UN élément, jamais nu dans la rangée du mot",
+    len(mots_charge) == 1 and "<span>V<sub>y</sub>" in mots_charge[0] and not nus, mots_charge[:1])
+
+
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) le repère d'une pièce plane est AU POINT DE CHARGE : la flèche rouge
+# d'un effort positif court le long de son axe et passait sur le nom de l'axe, gris sur rouge. Le nom s'écarte de la flèche
+# (soudures_dessin._axes) ; sans flèche le long de son axe, il reste au bout.
+from api_web import soudures_dessin as SDE                                                            # noqa: E402
+
+
+def noms_sous_fleche(e_, toile=None):
+    """Sur la vue « assemblage » : (les noms d'axes du repère — le groupe aria-hidden — à moins de 6 px d'une flèche de la charge,
+    tous les noms, les flèches)."""
+    svg_ = next(v_["svg"] for v_ in S.resultat(dict(copy.deepcopy(e_), **({"toile": toile} if toile else {})))["vues"] if v_["cle"] == "assemblage")
+    k_ = float(re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+)', svg_).group(1)) / float((toile or SDE.TOILE_DEFAUT)["largeur"])   # mm par px
+    charge_ = re.search(r'<g data-sd-charge.*?</g>', svg_, re.S).group(0)
+    traits = [tuple(float(v_) for v_ in m_)
+              for m_ in re.findall(r'<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)" stroke="#[0-9A-Fa-f]+" stroke-width="2.6"', charge_)]
+    repere = re.search(r'<g aria-hidden="true">(.*?)</g>', svg_, re.S).group(1)
+    noms = [(t_, float(x_), float(y_)) for x_, y_, t_ in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)"[^>]*>([^<]+)</text>', repere)]
+    return [(t_, round(x_, 1), round(y_, 1)) for t_, x_, y_ in noms
+            if any(min(a_, c_) - 6 * k_ <= x_ <= max(a_, c_) + 6 * k_ and min(b_, d_) - 6 * k_ <= y_ <= max(b_, d_) + 6 * k_ for a_, b_, c_, d_ in traits)], noms, traits
+
+
+_pos = jeu(("prereglage", "ligne"), ("efforts/Vx", "125,375"), ("efforts/Vy", "88,5"))
+_neg = jeu(("prereglage", "ligne"), ("efforts/Vx", "-125,375"), ("efforts/Vy", "-88,5"))
+_ax = {q_: noms_sous_fleche(e_, t_) for q_, e_, t_ in (("positifs, PC", _pos, None), ("positifs, téléphone", _pos, {"largeur": 358, "hauteur": 420}), ("négatifs", _neg, None))}
+chk("le repère des soudures : aucun nom d'axe sous la flèche d'un effort (V_x et V_y positifs au PC et au téléphone, négatifs) ; "
+    "les deux flèches et les trois noms sont bien dans le dessin",
+    all(not sous_ and len(noms_) == 3 and len(traits_) == 2 for sous_, noms_, traits_ in _ax.values()), {q_: (v_[0], len(v_[1]), len(v_[2])) for q_, v_ in _ax.items()})
+_bouts = {q_: {t_: (x_, y_) for t_, x_, y_ in v_[1]} for q_, v_ in _ax.items()}
+chk("le repère : sans flèche le long de son axe (efforts négatifs), « x » et « y » restent au bout de leur flèche, sur l'axe ; avec, ils s'en écartent",
+    abs(_bouts["négatifs"]["x"][1]) < 1e-6 and abs(_bouts["positifs, PC"]["x"][1]) > 1e-6
+    and abs(_bouts["négatifs"]["y"][0]) < 1e-6 and abs(_bouts["positifs, PC"]["y"][0]) > 1e-6, _bouts)
+_fl = SDE.fleches_charge
+SDE.fleches_charge = lambda sc_, k_: []
+try:
+    _mut_ax = noms_sous_fleche(_pos)[0]
+finally:
+    SDE.fleches_charge = _fl
+chk("le repère : MUTATION — les flèches de la charge ignorées : la garde voit « x » et « y » sous elles", {t_ for t_, _x, _y in _mut_ax} == {"x", "y"}, _mut_ax)
+
+
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ, avec la police de secours) l'encart « Élévation » d'un tube ou d'un
+# profilé soudé au tour : « F_x +125,375 kN », écrit depuis x = 104 quelle que soit sa longueur, sortait de l'encart de 8 px au PC ; au
+# téléphone, ancré à droite, il venait toucher « Z ↑ ». L'effort tient dans l'encart à sa largeur PRUDENTE, et « Z ↑ » lui laisse sa ligne.
+def textes_elevation(e_, toile=None):
+    """((largeur, hauteur) de l'encart « Élévation », {texte : (x1, y1, x2, y2)} de ses textes à leur largeur prudente) — vue « assemblage »."""
+    svg_ = next(v_["svg"] for v_ in S.resultat(dict(copy.deepcopy(e_), **({"toile": toile} if toile else {})))["vues"] if v_["cle"] == "assemblage")
+    m_ = re.search(r'<svg[^>]*data-sd-encart="elevation"[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>(.*?)</svg>', svg_, re.S)
+    boites_ = {}
+    for attrs_, t_ in re.findall(r"<text ([^>]*)>(.*?)</text>", m_.group(3), re.S):
+        a_ = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs_))
+        t_ = html.unescape(re.sub(r"<[^>]+>", "", t_))
+        fs_, x_, y_ = float(a_["font-size"]), float(a_["x"]), float(a_["y"])
+        w_ = C.largeur_ecran(t_, fs_, float(a_.get("font-weight", 400)) >= 600)
+        x0_ = x_ - w_ if a_.get("text-anchor") == "end" else (x_ - w_ / 2 if a_.get("text-anchor") == "middle" else x_)
+        boites_[t_] = (x0_, y_ - 0.8 * fs_, x0_ + w_, y_ + 0.2 * fs_)
+    return (float(m_.group(1)), float(m_.group(2))), boites_
+
+
+def fautes_elevation(e_, toile=None):
+    """Les textes de l'encart qui en sortent, et les paires qui se recouvrent (boîtes prudentes)."""
+    (w_, h_), b_ = textes_elevation(e_, toile)
+    hors_ = [t_ for t_, (x1_, y1_, x2_, y2_) in b_.items() if x1_ < 0 or x2_ > w_ or y1_ < 0 or y2_ > h_]
+    noms_ = sorted(b_)
+    sur_ = [(p_, q_) for i_, p_ in enumerate(noms_) for q_ in noms_[i_ + 1:]
+            if b_[p_][0] < b_[q_][2] and b_[q_][0] < b_[p_][2] and b_[p_][1] < b_[q_][3] and b_[q_][1] < b_[p_][3]]
+    return hors_, sur_, b_
+
+
+_TEL = {"largeur": 358, "hauteur": 420}
+_tube = jeu(("prereglage", "cercle"), ("efforts/FX", "125,375"), ("efforts/FY", "-88,5"), ("efforts/FZ", "42,25"))
+_court = jeu(("prereglage", "cercle"), ("efforts/FX", "1"))
+_el = {q_: fautes_elevation(e_, t_) for q_, e_, t_ in (("« +125,375 kN », PC", _tube, None), ("« +125,375 kN », téléphone", _tube, _TEL),
+                                                         ("« +1 kN », PC", _court, None), ("« +1 kN », téléphone", _court, _TEL))}
+chk("l'encart « Élévation » : aucun texte n'en sort ni n'en recouvre un autre, à la largeur prudente (un effort long et un court, PC et téléphone)",
+    all(not h_ and not s_ and any(t_.startswith("Fx ") for t_ in b_) and "Z ↑" in b_ for h_, s_, b_ in _el.values()),
+    {q_: (h_, s_) for q_, (h_, s_, _b) in _el.items() if h_ or s_} or {q_: sorted(b_) for q_, (_h, _s, b_) in _el.items()})
+chk("l'encart : un effort court garde sa place d'avant (depuis x = 104 au PC ; « Z ↑ » sous le titre au téléphone)",
+    abs(_el["« +1 kN », PC"][2]["Fx +1 kN"][0] - 104) < 1e-6 and _el["« +1 kN », téléphone"][2]["Z ↑"][3] < _el["« +1 kN », téléphone"][2]["Fx +1 kN"][3] + 4
+    and _el["« +125,375 kN », téléphone"][2]["Z ↑"][1] > _el["« +125,375 kN », téléphone"][2]["Fx +125,375 kN"][3],
+    {q_: {t_: tuple(round(v_, 1) for v_ in b_[t_]) for t_ in b_ if t_.startswith(("Fx", "Z"))} for q_, (_h, _s, b_) in _el.items()})
+_bord = SDE.BORD_ENCART
+SDE.BORD_ENCART = -1e9
+try:
+    _mut_el = {q_: fautes_elevation(_tube, t_)[:2] for q_, t_ in (("PC", None), ("téléphone", _TEL))}
+finally:
+    SDE.BORD_ENCART = _bord
+chk("l'encart : MUTATION — la largeur de l'effort ignorée : la garde le voit sortir au PC et recouvrir « Z ↑ » au téléphone",
+    _mut_el["PC"][0] == ["Fx +125,375 kN"] and ("Fx +125,375 kN", "Z ↑") in _mut_el["téléphone"][1], _mut_el)
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s) · {time.time() - T0:.1f} s")

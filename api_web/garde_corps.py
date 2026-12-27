@@ -31,6 +31,7 @@ from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 �
 from acier.garde_corps import types as TY
 
 from . import commun as C
+from . import dessin_kit as DK
 from . import fleche as FL
 from . import etabli_compact as E
 from . import garde_corps_dessin as GD
@@ -326,9 +327,9 @@ def _noms_sections(groupes: Sequence[str]) -> List[str]:
 
 
 def _h_tete(h) -> str:
-    """H dans l'en-tête de la rubrique : la valeur saisie (« 1300 »), ou, champ vidé, la valeur par défaut que le moteur
-    prend, dite comme telle (« 1100 (défaut) ») — jamais « H » sans valeur."""
-    return C.nb(h) if h is not None else f"{C.nb(GE.H_DEFAUT)} (défaut)"
+    """H dans l'en-tête de la rubrique : la valeur saisie, écrite comme dans son champ (« 1 300 »), ou, champ vidé, la valeur par
+    défaut que le moteur prend, dite comme telle (« 1 100 (défaut) ») — jamais « H » sans valeur."""
+    return C.saisie(h) if h is not None else f"{C.saisie(GE.H_DEFAUT)} (défaut)"
 
 
 # ------------------------------------------------------------------ les choix qui se VOIENT (25/12/2026)
@@ -468,14 +469,14 @@ def formulaire(etat: Dict, res: Optional[Dict] = None, opt: Optional[Dict] = Non
     resume2 = " · ".join(noms2)
     # 3 · les charges : l'usage sur sa lettre, puis les quatre charges (q_h verrouillée hors « Libre »)
     cat = ch.get("categorie")
-    usages = [(c[0], f'<b>{C.esc(USAGES_COURTS.get(c[0], c[0]))}</b><small>{C.nb(c[2]) if c[2] is not None else "…"}</small>',
-               c[1] + (f" — {C.nb(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
+    usages = [(c[0], f'<b>{C.esc(USAGES_COURTS.get(c[0], c[0]))}</b><small>{_charge(c[2]) if c[2] is not None else "…"}</small>',
+               c[1] + (f" — {_charge(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
     s3 = (tuiles(["charges", "categorie"], cat, usages, "usages")
           + f'<div class="gc-usage">{C.esc(CH.libelle_categorie(cat).split(" · ")[-1].capitalize())}</div>'
           + '<div class="grp">Main courante</div>'
-          + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", desactive=cat != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
-          + L("verticale", C.num(["charges", "qv"], ch.get("qv"), "kN/m"), "q<sub>v</sub>", CH.SOURCE_QV)
-          + L("ponctuelle en tête", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
+          + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", nd=CH.DECIMALES, desactive=cat != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
+          + L("verticale", C.num(["charges", "qv"], ch.get("qv"), "kN/m", nd=CH.DECIMALES), "q<sub>v</sub>", CH.SOURCE_QV)
+          + L("ponctuelle en tête", C.num(["charges", "Q"], ch.get("Q"), "kN", nd=CH.DECIMALES), "Q",
               f"{CH.SOURCE_Q[:1].upper()}{CH.SOURCE_Q[1:]} ; 0 : non prise. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le "
               "mur) et sa fixation."))
     if (ch.get("Q") or 0) > 0:
@@ -484,12 +485,12 @@ def formulaire(etat: Dict, res: Optional[Dict] = None, opt: Optional[Dict] = Non
                 aide="Ensemble : Q s'ajoute à q_h ; séparées : Q seule est un cas à part.")
     if rpt in ("barreaux", "lisses", "panneau"):
         s3 += ('<div class="grp">Remplissage</div>'
-               + L("ponctuelle", C.num(["charges", "Qr"], ch.get("Qr"), "kN"), "Q<sub>r</sub>", CH.SOURCE_QR_PONCT)
-               + L("pression", C.num(["charges", "qr"], ch.get("qr"), "kN/m²"), "q<sub>r</sub>", CH.SOURCE_QR))
+               + L("ponctuelle", C.num(["charges", "Qr"], ch.get("Qr"), "kN", nd=CH.DECIMALES), "Q<sub>r</sub>", CH.SOURCE_QR_PONCT)
+               + L("pression", C.num(["charges", "qr"], ch.get("qr"), "kN/m²", nd=CH.DECIMALES), "q<sub>r</sub>", CH.SOURCE_QR))
     plus3 = (C.case(["charges", "cumul"], bool(ch.get("cumul")), "Cumuler q<sub>h</sub> et q<sub>v</sub> (cas 1 + 2, côté sûr)")
              + C.case(["charges", "mode_P"], ch.get("mode") == "P", "Saisir directement la charge P par montant"))
     if ch.get("mode") == "P":
-        plus3 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN"), "P")
+        plus3 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN", nd=CH.DECIMALES), "P")
     regles3 = [x for x in (("q<sub>h</sub> et q<sub>v</sub> cumulées" if ch.get("cumul") else ""), ("P par montant" if ch.get("mode") == "P" else "")) if x]
     s3 += volet("gc-ch", plus3, resume=" · ".join(regles3) or "chaque charge agit seule")
     # 4 · la fixation : son type sur son dessin, puis la soudure, la platine et ses ancrages
@@ -591,11 +592,16 @@ def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, 
     return f"{tete} · {FL.limite(x)}" if court else f"{tete} ({quoi}), {FL.limite(x)} (lisses, barreaux)"
 
 
+def _charge(x: Optional[float]) -> str:
+    """Une charge telle que saisie, au moins les décimales de son champ (``charges.DECIMALES``) : « 0,50 », « 0,905 »."""
+    return C.saisie(x, CH.DECIMALES, 3)
+
+
 def _resume_charges(ch: Dict) -> str:
     """Le résumé de la rubrique Charges : la catégorie et q_h ; en mode P, la charge P par montant, qui gouverne (GC-E20)."""
     if ch.get("mode") == "P":
-        return f"P {C.nb(ch.get('P'))} kN par montant"
-    return f"{CH.libelle_categorie(ch.get('categorie'))} · q<sub>h</sub> {C.nb(ch.get('qh'))} kN/m"
+        return f"P {_charge(ch.get('P'))} kN par montant"
+    return f"{CH.libelle_categorie(ch.get('categorie'))} · q<sub>h</sub> {_charge(ch.get('qh'))} kN/m"
 
 
 def _aide_H(cas: Dict) -> str:
@@ -661,7 +667,7 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
         simple = re.fullmatch(r"\w+/\w+", s.template or "") is not None
         if simple:
             formule = FO.morceaux(d)[0][1] if d is not None and len(FO.morceaux(d)[0]) > 1 else ""
-            f_html = f"{C.symb_math(sv)} = {C.symb_math(formule)}" if formule else C.symb_math(sv)
+            f_html = f"{C.symb_math(sv)} = {C.terme_fx(formule)}" if formule else C.symb_math(sv)
             # (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) une LIMITE que le moteur écrit
             # telle que tapée (une saisie : son terme porte ses décimales — N_Rd, V_Rd d'une cheville en Eurocode, la flèche
             # admissible en mm) s'écrit comme saisie : « ≤ 9,125 kN », « ≤ 10,25 mm » (avant « 9,1 », « 10,3 » : une limite
@@ -669,9 +675,9 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
             # de la limite écrite (``commun.ecart`` : jamais « 9,00 > 9,0 »)
             lim_saisie = len(terme_l) > 2
             valeur = f"{C.ecart(vv, vl, 2 if abs(vv) < 10 else 1, 1, 3 if lim_saisie else 1)} {u}".strip()
-            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 1, 3) if lim_saisie else C.fr(vl, 1)} {u}".strip()
+            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 0, 3 if lim_saisie else 1)} {u}".strip()      # (« 11 mm », comme sa ligne de calcul)
         else:
-            f_html = f"{C.symb_math(s.nom)} = {C.symb_math(FO.morceaux(s)[0][1])}"
+            f_html = f"{C.symb_math(s.nom)} = {C.terme_fx(FO.morceaux(s)[0][1])}"
             valeur, limite = C.fr(s.res, 2), "1,00"
         lignes.append({"nom": nom, "formule": f_html, "valeur": valeur, "limite": limite, "taux": C.pct(s.res, 1), "niveau": C.niveau(s.res), "t": s.res})
     lignes.sort(key=lambda li: -li["t"])
@@ -745,7 +751,7 @@ CRITERES_MOTS = {"Contrainte équivalente": "Contrainte", "Cisaillement": "Cisai
 
 
 def _critere(e: Dict, blocs: Dict) -> tuple:
-    """(le critère qui gouverne la pièce, en un mot ; sa valeur face à sa limite, « 7,01 ≤ 11,0 mm ») — la première ligne du
+    """(le critère qui gouverne la pièce, en un mot ; sa valeur face à sa limite, « 7,01 ≤ 11 mm ») — la première ligne du
     tableau de sa fenêtre de calcul. Sans tableau (une pièce sans détail) : le critère du moteur, rien à comparer."""
     lignes = _lignes_calcul(e, blocs)
     if not lignes:
@@ -829,12 +835,21 @@ GESTE = "touchez une cote ou une pièce"
 def _titre_vue(titre: str, sous: str = "") -> str:
     """L'en-tête d'une vue : son titre, sur une ligne (25/12/2026 — le type, l'acier, la géométrie et les charges se lisaient
     trois fois : ici, dans les données et dans les résultats)."""
-    return f'<div class="l1"><b>{C.esc(titre.upper())}</b>{f"<span>{C.esc(sous)}</span>" if sous else ""}</div>'
+    return f'<div class="l1"><b>{C.esc(titre)}</b>{f"<span>{C.esc(sous)}</span>" if sous else ""}</div>'
+
+
+def _refaire(res: Dict, cle: str):
+    """La vue ``cle`` construite autour d'une taille de texte (``schemas.Papier`` : ses cotes et ses marges suivent) — l'écran la
+    demande pour la tablette debout et le téléphone (``dessin_kit``) ; ``page=False`` : elle écrit elle-même, sous elle, ce que la
+    page de la note porte."""
+    fn, opt = next(f for c, _t, f in SC.VUES if c == cle), SC.options_schemas()
+    return lambda taille, fini: fn(res, opt, papier=SC.Papier(taille, 9.0 / taille, C.largeur_ecran, fini, page=False))
 
 
 def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:
     """Les vues du garde-corps à l'écran. L'élévation, les charges et la fixation se RÈGLENT sur le dessin
-    (``garde_corps_dessin``) ; le plan (un garde-corps en L ou en U) et les sections sont les dessins de la note."""
+    (``garde_corps_dessin``) ; le plan (un garde-corps en L ou en U) et les sections sont les dessins de la note, composés
+    pour chaque feuille (``dessin_kit`` : leurs textes à 9 px au moins sur la tablette debout et au téléphone)."""
     geo = res.get("geometrie") or {}
     if not (float(geo.get("H") or 0) > 0 and float(geo.get("L_total") or 0) > 0 and any(geo.get("entraxes") or [])):
         return []                                  # rien à dessiner : une hauteur ou une longueur nulle
@@ -849,7 +864,8 @@ def vues_ecran(res: Dict, cas: Dict) -> List[Dict]:
     droit = len([e for e in geo.get("entraxes", []) if e]) <= 1
     for k, t, d in SC.vues(res):
         if k == "section" or (k == "plan" and not droit):
-            out.append({"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _titre_vue(t)})
+            out.append({"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "entete": _titre_vue(t),
+                        "svg": DK.compositions(f"gc_{k}", t, d, SC.svg, _refaire(res, k))})
     return out
 
 
@@ -924,7 +940,7 @@ def _efforts_lies(txt: str) -> str:
 def _poser_Q(cas: Dict) -> str:
     """Le bouton de l'avertissement « charge ponctuelle en tête non prise » : il la pose, à la valeur de la norme pour la catégorie."""
     return (f'<button type="button" class="btn sm" data-agir data-chemin="charges/poser_Q" data-valeur="1" '
-            f'title="Poser {C.nb(CH.q_tete(cas["charges"]))} kN en tête, en cas séparé">Poser</button>')
+            f'title="Poser {_charge(CH.q_tete(cas["charges"]))} kN en tête, en cas séparé">Poser</button>')
 
 
 def _regles_violees(res: Dict) -> List[str]:
@@ -952,7 +968,7 @@ def _avis_du_moteur(x: str, res: Dict, cas: Dict) -> str:
     norme (ses épaisseurs se lisent, la clause est dans la bulle). Tout autre texte s'écrit EN ENTIER : « γ_F = 0,9 » sans
     « coefficient inférieur à 1 » ne dirait rien."""
     if x == CH.Q_NON_PRISE:
-        return avis(f"charge en tête de {C.nb(CH.q_tete(cas['charges']))}{C.NBSP}kN non prise", x.partition(" : ")[2], _poser_Q(cas))
+        return avis(f"charge en tête de {_charge(CH.q_tete(cas['charges']))}{C.NBSP}kN non prise", x.partition(" : ")[2], _poser_Q(cas))
     t = (res.get("fixation") or {}).get("t_souple")
     if t and x == FX.texte_souple(t):
         objet, _, raison = x.partition(" : ")

@@ -875,7 +875,9 @@ def croi_13():
         phrase = f"Lits : x contre l'enrobage ({c} cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm"
         note = note_textes(e)
         chk(f"enrobage {c} cm : la phrase de l'écran dans la note (le mot n'y était pas), devant d = {C.fr(dx, 1)} et {C.fr(dy, 1)} cm et m_Rd = {C.fr(mrd, 1)} kN·m/m",
-            phrase in txt(s["volets"]) and phrase + "." in note and note.index(phrase) < note.index(f"d = {C.fr(dx, 1)} cm · As") < note.index(f"d = {C.fr(dy, 1)} cm · As")
+            # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la note écrit « A_s » avec son indice (E3) ; ses planches portent
+            #  le balisage « $A_s$ », que le PDF rend « As », l'indice à sa place)
+            phrase in txt(s["volets"]) and phrase + "." in note and note.index(phrase) < note.index(f"d = {C.fr(dx, 1)} cm · $A_s$") < note.index(f"d = {C.fr(dy, 1)} cm · $A_s$")
             and round(fer["res"]["mRd"]["inf_x"], 1) == mrd, (note[note.find("Contrôles du moteur"):][:400], fer["res"]["mRd"]))
     # la relation générale : toute saisie qui entre dans le calcul se lit dans la note, telle que saisie
     saisies = [(["dalle", "Lx"], "8,37", "8,37 ×"), (["dalle", "Ly"], "8,43", "× 8,43"), (["dalle", "h"], "0,57", "× 0,57 m"), (["dalle", "beton"], "C35/45", "C35/45"), (["limite"], "1,37", "1,37 kg/cm²"),

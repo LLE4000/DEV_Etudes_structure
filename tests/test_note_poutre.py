@@ -261,7 +261,10 @@ for mauvais in ({"beams": "x", "values": {}}, {"beams": [], "values": {"autre": 
         PS.depuis_streamlit(mauvais)
         chk(f"un fichier qui n'en est pas un est refusé ({str(mauvais)[:40]})", False)
     except ValueError as err:
-        chk(f"un fichier qui n'en est pas un est refusé avec un message ({str(mauvais)[:40]})", "Streamlit" in str(err) or "aucune poutre" in str(err), err)
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le refus ne nomme plus « Streamlit », un nom du dedans (part E3) ; il dit
+        #  « ancienne note « Poutre en béton armé » »)
+        chk(f"un fichier qui n'en est pas un est refusé avec un message ({str(mauvais)[:40]})",
+            "ancienne note « Poutre en béton armé »" in str(err) or "aucune poutre" in str(err), err)
 
 # ---------------------------------------------------------------- la COUPE DESSINÉE de la planche = la géométrie du moteur
 # On espionne le canevas pendant le dessin de chaque coupe (cercles, rectangles arrondis) et on relit les positions en mm

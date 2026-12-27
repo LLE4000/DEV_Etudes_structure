@@ -60,6 +60,9 @@ def nom_point(cas: Dict, res: Dict, c: Dict) -> Dict:
     return {"cordon": cordon, "ou": ou}
 
 
+EX_AEQUO = " · ex æquo : "
+
+
 def texte_point(cas: Dict, res: Dict) -> str:
     """Le point gouvernant et ses ex æquo, composés : « haut et bas · bouts libres (270 ; ±100) », « pourtour · ±X »,
     « uniforme »…"""
@@ -84,8 +87,15 @@ def texte_point(cas: Dict, res: Dict) -> str:
             return f"{a} et {'son opposé' if b == a + ' opposé' else b} · ±{n0['ou'][1]}"
     t = f"{ns[0]['cordon']}, {ns[0]['ou']} {_pt(crit[0]['point'])}"
     for n, c in zip(ns[1:], crit[1:]):
-        t += f" · ex æquo : {n['cordon']}, {n['ou']} {_pt(c['point'])}"
+        t += f"{EX_AEQUO}{n['cordon']}, {n['ou']} {_pt(c['point'])}"
     return t
+
+
+def _point_html(point: str) -> str:
+    """Le point critique de la tête de la carte ; ses ex æquo à part (``.sdr-ex``) : repliée au téléphone, la carte montre le premier (72 px
+    de haut — trois ex æquo poussaient la pastille du taux hors du bord), ouverte, tous."""
+    premier, *autres = point.split(EX_AEQUO)
+    return C.esc(premier) + "".join(f'<span class="sdr-ex">{EX_AEQUO}{C.esc(a)}</span>' for a in autres)
 
 
 def ligne_g(cas: Dict, res: Dict) -> str:
@@ -96,7 +106,7 @@ def ligne_g(cas: Dict, res: Dict) -> str:
     if not pr or not t:
         return ""
     ax = res.get("noms_axes") or ["x", "y", "z"]
-    mg = [f'<b class="sdr-mg">M{ax[i].lower()},G {SP.frs(v / 1e6, 3)}</b> kN·m' for i, v in enumerate(t["M_G"]) if abs(v) > 1.0]
+    mg = [f'<b class="sdr-mg">M<sub>{ax[i].lower()},G</sub> {SP.frs(v / 1e6, 3)}</b> kN·m' for i, v in enumerate(t["M_G"]) if abs(v) > 1.0]
     s = SP.sorte(cas)
     fin = ""
     if not t.get("en_G"):
@@ -151,7 +161,7 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
          '<button type="button" class="sdr-poignee" data-sd-carte="basculer" aria-label="Ouvrir le détail" aria-expanded="false"></button>'
          f'<div class="sdr-tete"><span class="sdr-taux" data-bande="{_bande(res, st)}"{survol}>{C.esc(txt)}</span>'
          f'<span class="sdr-statut">{STATUTS[st]}{C.esc(par)}</span><span class="sdr-portee">{C.esc(methode)} · {portee}</span>'
-         f'<span class="sdr-point">{C.esc(point)}</span></div>')
+         f'<span class="sdr-point">{_point_html(point)}</span></div>')
     if calcule:
         h += ligne_g(cas, res)
         h += f.get("profil", "")             # (un gabarit à profilé : sa ligne ouvre le sélecteur du profilé, ★ le plus léger qui tient)
@@ -189,21 +199,15 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
     return h + "</article></div>"
 
 
-_EXPOSANTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
-
-
 def _puissance(x: float) -> str:
-    """Un résidu écrit « 6·10⁻¹⁷ » (zéro : « 0 ») — une écriture, pas un calcul."""
-    if not x:
-        return "0"
-    m, e = f"{abs(x):.0e}".split("e")
-    return f"{m}·10{str(int(e)).translate(_EXPOSANTS)}"
+    """Un résidu écrit « 6·10⁻¹⁷ » (zéro : « 0 ») — une écriture, pas un calcul (``commun.puissance``)."""
+    return C.puissance(abs(x) if x else 0.0)
 
 
 def _efforts(e: Dict) -> str:
     fs = [f"{k} {SP.nbs(e.get(k))} kN" for k in ("Vy", "Vx", "N") if float(e.get(k, 0) or 0)]
     ms = [f"{k} {SP.nbs(e.get(k))} kN·m" for k in ("Mz", "Mx", "My") if float(e.get(k, 0) or 0)]
-    return C.esc(" · ".join(fs + ms) or "aucune charge")
+    return C.phrase(" · ".join(fs + ms) or "aucune charge")
 
 
 def _doublons(res: Dict) -> str:
@@ -336,7 +340,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
             h += _ligne("β<sub>Lw</sub>", f"1,2 − 0,2·L<sub>j</sub>/(150·a) = 1,2 − 0,2 × {SP.relu(jl['L_j'], 0)}/(150 × {SP.nb(jl['a'])}) = "
                                           f"<b>{SP.fr(crit['beta_Lw'], 3)}</b> · |q|/β<sub>Lw</sub> = {SP.fr(crit['f'], 2)} N/mm")
         h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 2)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 2)} · "
-                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} MPa")
+                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} N/mm²")
     if f.get("critere"):
         h += _ligne("Critère", f["critere"])
     b = res.get("bilans")
@@ -345,7 +349,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     if t and any(abs(v) > 1.0 for v in t.get("M_G") or []):
         # (07/12/2026, cahier § 3) la règle de la main droite, repliée : le sens d'un moment se lit sans calcul
         h += (f'<details class="sdr-detail" data-sd-pli="main_droite"><summary>sens d\'un moment : la main droite</summary>'
-              f'<p class="sdr-note">{C.esc(main_droite(res))}</p></details>')
+              f'<p class="sdr-note">{main_droite(res)}</p></details>')
     if f.get("detail") and SP.sorte(cas) in ("gabarit", "libre"):
         # (07/12/2026, relecture) un préréglage (plat, tube, profilé) n'a plus ce repli : il redisait les lignes du dessus,
         # autrement arrondies (365,7 contre 365,68) et avec l'ancien vocabulaire (|f|) — la note PDF écrit le calcul à la
@@ -358,15 +362,15 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
 def main_droite(res: Dict) -> str:
     """La règle de la main droite, dite avec les axes du cas (``noms_axes`` du moteur) : une phrase, pas de cours."""
     ax = res.get("noms_axes") or ["x", "y", "z"]
-    return (f"Pouce selon +{ax[2]} (vers vous) : les doigts repliés tournent dans le sens d'un M{ax[2].lower()} positif, "
-            f"antihoraire vu depuis +{ax[2]}. Même règle pour M{ax[0].lower()} (pouce selon +{ax[0]}) et M{ax[1].lower()} "
+    return (f"Pouce selon +{ax[2]} (vers vous) : les doigts repliés tournent dans le sens d'un M<sub>{ax[2].lower()}</sub> positif, "
+            f"antihoraire vu depuis +{ax[2]}. Même règle pour M<sub>{ax[0].lower()}</sub> (pouce selon +{ax[0]}) et M<sub>{ax[1].lower()}</sub> "
             f"(pouce selon +{ax[1]}). Vu depuis −{ax[2]}, le sens apparent s'inverse, pas le signe.")
 
 
 def somme_transport(t: Dict, i: int) -> str:
-    """« 0 + (−365,68 mm) × (−32,50 kN) », « 0 − (150,00 mm) × (−60,00 kN) » : M_R et le produit (R − G) × F de la composante
-    ``i``, écrits comme on les additionne à la main — l'écriture UNIQUE de la carte et de la note PDF (R2). (07/12/2026 :
-    avant, « 0 + − (150,00 mm) × … » quand le produit commençait par un signe moins.)"""
+    """« 0 + (−365,68 mm) × (−32,5 kN) », « 0 − (150,00 mm) × (−60 kN) » : M_R et le produit (R − G) × F de la composante
+    ``i``, écrits comme on les additionne à la main. (07/12/2026 : avant, « 0 + − (150,00 mm) × … » quand le produit
+    commençait par un signe moins.)"""
     p = _produit(t, i)
     return f"{_m_r(t['M_R'][i])} − {p[2:]}" if p.startswith("− ") else f"{_m_r(t['M_R'][i])} + {p}"
 
@@ -378,14 +382,15 @@ def _m_r(mr: float) -> str:
 
 def _produit(t: Dict, i: int) -> str:
     """La composante ``i`` de (R − G) × F écrite avec les nombres du moteur (``R_moins_G`` en mm, ``F`` en kN) : « (−365,68 mm)
-    × (−32,50 kN) » — une écriture ; la valeur est celle du moteur (``transport``), composée à côté. (07/12/2026 : avant,
+    × (−32,5 kN) » — l'effort comme le cadre Efforts l'écrit (``soudures_phrase.effort`` : « −60 kN » et « (−60,00 kN) » se
+    lisaient sur le même écran) ; la valeur est celle du moteur (``transport``), composée à côté. (07/12/2026 : avant,
     « 0,000 + +11,885 » ne disait pas d'où venait le moment.)"""
     r, F = t["R_moins_G"], t["F"]
     j, k = (i + 1) % 3, (i + 2) % 3
     termes = []
     for a, b, signe in ((j, k, 1), (k, j, -1)):
         if abs(r[a]) > 0.005 and abs(F[b]) > 0.5:
-            termes.append((signe, f"({SP.fr(r[a], 2)} mm) × ({SP.fr(F[b] / 1e3, 2)} kN)"))
+            termes.append((signe, f"({SP.fr(r[a], 2)} mm) × ({SP.effort(F[b] / 1e3)} kN)"))
     if not termes:
         return SP.frs(t["transport"][i] / 1e6, 3)
     out = ("" if termes[0][0] > 0 else "− ") + termes[0][1]
@@ -398,17 +403,17 @@ def referentiel(cas: Dict, res: Dict) -> str:
     rf = res.get("referentiel") or {}
     h = ""
     if rf:
-        h += _ligne("Norme", C.esc(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}"))
+        h += _ligne("Norme", C.phrase(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}"))
         if rf.get("applicabilite"):
-            h += _ligne("", C.esc(rf["applicabilite"]))
+            h += _ligne("", C.phrase(rf["applicabilite"]))
         pc = rf.get("pieces") or {}
         for k, n in (("B", "pièce soudée"), ("A", "support")):
             p = pc.get(k) or {}
             if p:
-                h += _ligne(n, C.esc(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · fu {SP.nb(p.get('fu'))} MPa"))
-        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} MPa · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
+                h += _ligne(n, C.symb_math(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · f_u {SP.nb(p.get('fu'))} N/mm²"))
+        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} N/mm² · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
         for a in rf.get("a_confirmer") or []:
-            h += _ligne("à confirmer", C.esc(a))
+            h += _ligne("à confirmer", C.phrase(a))
     o = res.get("origine") or cas.get("origine")
     if o and o.get("version") == 1:
         h += _ligne("Note d'avant", C.esc("recalculée selon la version 2 ; conventions de la version 1 : " + " ; ".join(str(x) for x in o.get("conventions") or [])))
@@ -507,7 +512,7 @@ def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float
         if p.get("joint_long"):                             # (un recouvrement long, §4.11 : la gorge porte |q|/βLw)
             kv += f"<span>|q|/β<sub>Lw</sub></span><b>{SP.fr(p['f'], 1)} (β<sub>Lw</sub> {SP.fr(p['beta_Lw'], 3)})</b>"
         kv += (f"<span>gorge</span><b>σ<sub>⊥</sub> {SP.frs(p['sigma_perp'], 1)} · τ<sub>⊥</sub> {SP.frs(p['tau_perp'], 1)} · "
-               f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} MPa</b>")
+               f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} N/mm²</b>")
     return f'<template data-sd-fiche="{C.esc(cle)}"><div class="sdr-fiche-t">{C.esc(titre)}{tt}</div><div class="sdr-kv">{kv}</div></template>'
 
 

@@ -33,6 +33,8 @@ tableau par opération du nouveau calcul (rdm/section_operations.py).
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import geometrie_frontiere as GF
 from . import geometrie_plane as GP
 from . import section_formes as SF
@@ -106,7 +108,7 @@ class _Lecture:
             self.notes.append(f"« {cle} » ignoré : « {str(v)[:40]} » n'est pas un nombre")
             return defaut
         if x < mini or x > maxi:
-            self.notes.append(f"« {cle} » ramené dans {mini:g} à {maxi:g}")
+            self.notes.append(f"« {cle} » ramené dans {exacte(mini)} à {exacte(maxi)}")
             x = min(maxi, max(mini, x))
         if entier:
             xi = int(math.floor(x + 0.5))

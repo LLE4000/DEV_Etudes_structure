@@ -41,6 +41,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dalle as P  # noqa: E402
 from api_web import dalle_positions as POS  # noqa: E402
@@ -258,15 +259,15 @@ chk(f"fenêtre de calcul : chaque formule du moteur, plus la formule « e » de 
     f"({n_formules} lignes)", len(fx) == n_formules == sum(len(v["formules"]) + 1 for v in ref["sections"][0]["verifications"]) + 5, len(fx))
 textes = [re.sub(r"<[^>]+>", "", x) for x in fx]
 chk("A_s,req = M·10⁶ / (f_yd·0,9·d) = 35 × 10⁶ / (333,3 × 0,9 × 141,4) = 825 mm² (valeurs substituées, comme à la main)",
-    "As,req=M·10⁶ / (fyd·0,9·d)=35 × 10⁶ / (333,3 × 0,9 × 141,4)=825 mm²" in textes,
+    "As,req = M·10⁶ / (fyd·0,9·d) = 35 × 10⁶ / (333,3 × 0,9 × 141,4) = 825 mm²" in textes,
     [t for t in textes if t.startswith("As,req")][:2])
 # (le harnais suit — audit du 28/11/2026, DE-11 : le résultat de y_G au 1/100 de cm, comme d et h_min qui le reprennent :
 #  5,86 et non 5,9 — tests/test_audit_dalle.py, DE-11)
 chk("y_G = Σ A_s·e / Σ A_s = (785 × 4,5 + 339 × 9) / (785 + 339) = 5,86 cm (les axes de CALCUL : jeu de pose compris)",
-    any(t.startswith("yG=Σ As·e / Σ As=(785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith("=5,86 cm") for t in textes),
+    any(t.startswith("yG = Σ As·e / Σ As = (785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith(" = 5,86 cm") for t in textes),
     [t for t in textes if t.startswith("yG")])
 chk("la formule « e » de chaque couche d'inf. Y : les fils du treillis 3 + 0,5 + 1 = 4,5 cm, le renfort saisi 8 + 1 = 9,0 cm",
-    "e1=c + Ø/2 + jeu=3 + 0,5 + 1=4,5 cm" in textes and "e2=posé + jeu=8 + 1=9,0 cm · position saisie" in textes,
+    "e1 = c + Ø/2 + jeu = 3 + 0,5 + 1 = 4,5 cm" in textes and "e2 = posé + jeu = 8 + 1 = 9,0 cm · position saisie" in textes,
     [t for t in textes if t.startswith("e")][:5])
 
 
@@ -541,7 +542,8 @@ chk(f"coupe : chaque barre coupée est un cercle de son Ø ({n_points} dans les 
     or svg.count('stroke="#FFFFFF"') == n_points, (svg.count("<circle"), n_points))
 chk("coupe : le renfort 3 Ø12 posé à 8 cm est un point de rayon 6 mm à 80 mm du dessous (y = 2,4u + 200 − 80)",
     re.search(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6" fill="#1F5FA8"', svg) is not None)
-chk("coupe : les cotes h = 200, b = 1 000 et d = 141,4 (y_G = 5,86 cm, le calcul)", all(t in svg for t in ("h = 200", "b = 1 000", "d = 141,4")))
+# (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions, une légende se replie — tests/compositions_dessin.py ; les milliers à l'espace fine)
+chk("coupe : les cotes h = 200, b = 1 000 et d = 141,4 (y_G = 5,86 cm, le calcul)", all(t in svg for t in ("h = 200", "b = 1\u202f000", "d = 141,4")))
 chk("« n barres » : n barres également réparties dans la bande (une demi-maille aux bords)",
     DD.positions({"type": "n_barres", "n": 4, "d": 12, "esp": 150}, 1000.0, 1) == [125.0, 375.0, 625.0, 875.0])
 chk("barres et treillis : b / e barres, centrées ; un renfort de même pas s'intercale d'une demi-maille",
@@ -549,11 +551,55 @@ chk("barres et treillis : b / e barres, centrées ; un renfort de même pas s'in
     and DD.positions({"type": "barres", "d": 12, "esp": 150}, 1000.0, 1) == [125.0 + 150 * k for k in range(6)])
 large = MO.verifier(dict(EN.nouvelle_dalle(), b=500))
 chk("une bande de 5 m se dessine en partie (1,20 m) et la cote le dit",
-    "1 200 vus sur b = 5 000" in DD.svg_coupe("t", large["sections"][0], large["dalle"])
-    and "1 200 vus sur b = 5 000" in DD.svg_plan("t", large["sections"][0], large["dalle"]))
+    "1\u202f200 vus sur b = 5\u202f000" in DD.svg_coupe("t", large["sections"][0], large["dalle"])
+    and "1\u202f200 vus sur b = 5\u202f000" in DD.svg_plan("t", large["sections"][0], large["dalle"]))
 plan = DD.svg_plan("t", s0, ref["dalle"])
 chk("plan : les deux nappes, leurs espacements cotés et le repère (principale Y)",
     all(t in plan for t in ("Armature inférieure", "Armature supérieure", ">100<", "direction principale : Y")), plan[:200])
+
+
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) une cote trop courte pour porter son nombre l'écrit À CÔTÉ de sa
+# ligne : la marge de droite du plan suit la largeur PRUDENTE de ce nombre (dessin_dalle.debord_plan). Elle était fixe : avec
+# la police de secours, plus large, « 100 » sortait de 3,8 px du plan d'une bande de 2 m. Dalle et prédalle : la même vue.
+def cotes_sorties(svg_):
+    """Dans chaque composition d'un plan, les nombres écrits à côté de leur cote (ancre « start », sans rotation) dont la
+    largeur prudente dépasse le cadre : [(composition, nombre, dépassement)] ; et le compte de ces nombres."""
+    import xml.etree.ElementTree as ET
+    sorties, vus = [], 0
+
+    def voir(e, dx, cadre, nom):
+        nonlocal vus
+        tr = re.match(r"translate\(([-\d.]+)", e.get("transform") or "")
+        if e.tag.endswith("svg") and e.get("viewBox"):
+            x0_, _y, w_, _h = (float(v_) for v_ in e.get("viewBox").split())
+            cadre, nom, dx = x0_ + w_, e.get("class") or "seul", 0.0
+        if e.tag.endswith("text"):
+            if e.get("text-anchor") == "start" and not e.get("transform") and re.fullmatch(r"[\d\u202f,]+", e.text or ""):
+                vus += 1
+                droite = dx + float(e.get("x")) + C.largeur_ecran(e.text, float(e.get("font-size")), True)
+                if droite > cadre:
+                    sorties.append((nom, e.text, round(droite - cadre, 1)))
+            return
+        for f_ in e:
+            voir(f_, dx + (float(tr.group(1)) if tr else 0.0), cadre, nom)
+    voir(ET.fromstring(svg_), 0.0, 0.0, "")
+    return sorties, vus
+
+
+_b200 = saisir(nouveau()["etat"], "b", "200")
+_pd200 = saisir(_b200["etat"], "type", "predalle")
+_plans = {"dalle": next(v_["svg"] for v_ in _b200["vues"] if v_["cle"] == "p0"), "prédalle": next(v_["svg"] for v_ in _pd200["vues"] if v_["cle"] == "p0")}
+_sorties = {k_: cotes_sorties(v_) for k_, v_ in _plans.items()}
+chk("plan d'une bande de 2 m (dalle et prédalle, chaque composition de l'écran) : « 100 », écrit à côté de sa cote, tient dans "
+    "le dessin à sa largeur prudente", all(vus_ >= 2 and not so_ for so_, vus_ in _sorties.values()), _sorties)
+_debord = DD.debord_plan
+DD.debord_plan = lambda s_, cote_, b_mm_, u_: 2.6 * u_
+try:
+    _mut_plan = cotes_sorties(DD.svg_plan("t", large["sections"][0], large["dalle"]))[0]
+finally:
+    DD.debord_plan = _debord
+chk("plan : MUTATION — la marge fixe d'avant (2,6 u) remise : la garde voit « 100 » sortir du dessin ; la marge d'aujourd'hui le tient",
+    any(t_ == "100" for _c, t_, _d in _mut_plan) and not cotes_sorties(DD.svg_plan("t", large["sections"][0], large["dalle"]))[0], _mut_plan)
 
 # ------------------------------------------------------------------ 11. le site affiche le moteur, sur des dalles tirées au sort
 rng = random.Random(20261107)
@@ -622,7 +668,7 @@ for nom, e_ in (("un moment de 10³⁰⁸ kN·m (le calcul déborderait)", grand
                 ("une dalle qui n'est pas un objet", {"dalles": [5]})):
     out = req(module="dalle", action="calculer", etat=e_)
     chk(f".stab abîmé — {nom} : une erreur claire, jamais une exception de Python",
-        not out["ok"] and out["erreur"].startswith("ValueError") and "Overflow" not in out["erreur"], out.get("erreur", "")[:120])
+        not out["ok"] and "Error" not in out["erreur"], out.get("erreur", "")[:120])
 
 vide = req(module="dalle", action="calculer", etat={"dalles": [{"sections": [{"nom": ""}, {"nom": " "}]}]})
 chk(".stab dont les sections n'ont pas de nom (impossible à l'écran) : elles prennent les premières lettres libres",
@@ -647,8 +693,8 @@ chk("coupe ⊥ X (M_x,inf seul) : d = 145 de la face inférieure X — les fils 
 chk("la légende des couches dit la position en toutes lettres, la RÉELLE (« axe à 36 » ; un treillis unique, ses deux fils : « axes : "
     "Y à 35 · X à 45 » ; posée sur la base : « axe à 47 · sur la base Y ») — jamais « e = » ni « axe saisi » d'une couche que le site a "
     "posée ; l'espacement s'écrit Ø/e : « Ø12/150 »",
-    "Y · Ø12/150 · axe à 36" in ca and "axes : Y à 35 · X à 45" in ca and "axe à 47 · sur la base Y" in ca and "e = 35" not in ca
-    and "axe saisi" not in ca, re.findall(r"axes? [^<]+", ca))
+    "Y · Ø12/150 · axe à 36" in ca and "axes : Y à 35 · X à 45" in ca and "axe à 47 · sur la base Y" in CD.phrases(ca) and "e = 35" not in ca
+    and "axe saisi" not in CD.phrases(ca), re.findall(r"axes? [^<]+", ca))
 fo = saisir(ap, "nom", "Dalle 1")["donnees"]
 chk("une couche de treillis dit ses fils porteurs (Ø10 tous les 100 mm), sa position est nommée « Position » et vide = automatique "
     "(la position réelle : « auto · 3,6 » pour le Ø12 sup. Y)",
@@ -722,7 +768,7 @@ chk("l'en-tête de la vue : la section, la bande, les matériaux et la direction
     "commune nomme chaque armature une fois)",
     "<b>Section A</b><span>· 100 × 20 cm · C30/37 · B500 · principale Y</span>" in ent
     and 'class="l2"' not in ent and 'class="l3"' not in ent and 'class="lg"' not in ent and "Treillis" not in ent
-    and ent.count("<span><i>") == 5 and "<sub>x,inf</sub><b>28,0</b>" in ent and "<i>V</i><b>60,0</b>" in ent, ent[:400])
+    and ent.count("<span><i>") == 5 and "<sub>x,inf</sub><b>28</b>" in ent and "<i>V</i><b>60</b>" in ent, ent[:400])          # (étape 5 : telles que saisies)
 rub1 = re.search(r'<div class="sec[^"]*" data-sec="dl".*?(?=<div class="sec[^"]*" data-sec="so")', don, re.S).group(0)
 # (13/11/2026, § 8.2) la rubrique 1 en SYMBOLES : le type en deux segments sans libellé (« Dalle pleine » · « Prédalle »), b
 # (son ⓘ : la bande de calcul de 1 m), h, c — le mot au survol du symbole ; plus de case « Verrouiller » (le cadenas de la ligne)
@@ -898,7 +944,7 @@ vj = rj["volets"][rj["volets"].index('data-calcul-id="s0-joint"') if 'data-calcu
 chk("la fenêtre de calcul du joint : l'axe des barres de couture (« sur la prédalle »), d, A_s,req, A_s,min, puis la longueur — "
     "l_b,rqd = Ø/4 · σ_sd / f_bd, l₀ = max(α6·l_b,rqd ; l₀,min), ⌈53,6⌉ → 55 cm, 110 cm en tout",
     "barres de couture, sur la prédalle" in rj["volets"] and "l<sub>b,rqd</sub>" in rj["volets"]
-    and "max(α6·l<sub>b,rqd</sub> ; l₀,min)" in rj["volets"] and "max(1,5 × 357 ; 200)" in rj["volets"]
+    and "max(α<sub>6</sub>·l<sub>b,rqd</sub> ; l<sub>0,min</sub>)" in rj["volets"] and "⌈l<sub>0</sub>⌉ au" in rj["volets"] and "max(1,5 × 357 ; 200)" in rj["volets"]
     and "⌈53,6⌉" in rj["volets"] and "55 cm · 110 cm en tout" in rj["volets"], re.findall(r"l<sub>b,rqd[^=]{0,80}", rj["volets"])[:2])
 chk("la HAUTEUR : la famille du joint gouverne (h_u,min + 7,5) — la ligne la dit « famille joint X », la fenêtre « le joint X gouverne »",
     "le joint X gouverne" in rj["volets"] and "famille joint X" in rj["volets"])
@@ -954,7 +1000,7 @@ chk("(lot 6) l'option « Couture » des Options d'une prédalle : 1 · 5 · 10 c
     'data-chemin="pas_couture" data-sorte="choix" data-valeur="5.0"' in opt5 and re.search(r'class="on" data-chemin="pas_couture"[^>]*data-valeur="5\.0"', opt5)
     and "pas_couture" not in P.formulaire(P.nouvel_etat()) and m10 is None
     and [d_.get("pas_couture") for d_ in ep_["dalles"]] == [10.0, 10.0, 10.0] and m_t2 is None
-    and "60 cm · 120 cm en tout" in r10["volets"] and "⌈l₀⌉ au 10 cm" in r10["volets"]
+    and "60 cm · 120 cm en tout" in r10["volets"] and "⌈l<sub>0</sub>⌉ au 10 cm" in r10["volets"]
     and all(x and "Longueur des barres de couture : arrondie à 1 cm, 5 cm ou 10 cm" in x for x in refus_p) and ep_["pas_couture"] == 10.0
     and m_c is None and m_c2 is None and coulee_p["pas_couture"] == 10.0 and P._actif(coulee_p)["pas_couture"] == 10.0
     and relue_p["pas_couture"] == 10.0 and [d_["pas_couture"] for d_ in relue_p["dalles"]] == [10.0, 10.0]
@@ -971,7 +1017,7 @@ chk("le sélecteur de la base secondaire d'une prédalle (couture automatique) c
 # le DESSIN du joint (sous les deux coupes) : MESURÉ — la barre de couture centrée sur le joint, 2 × 550 mm à l'échelle de la
 # vue (k = min(1 ; W / L), L = 2 × 550 + 2 × 200 mm de marge, W = 1 000 mm), à sa position réelle (6,5 cm du dessous) ;
 # une pièce qui ouvre la couture ; une dalle coulée n'en a pas
-svg_j = rj["vues"][0]["svg"]
+svg_j = CD.pc(rj["vues"][0]["svg"])
 mj = re.search(r'<g class="pc couche" data-sel="s0\.joint-0"><line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)"', svg_j)
 k_j = min(1.0, 1000.0 / (2 * 550 + 2 * 200))
 bloc_j = svg_j[svg_j.index('<g data-joint="x">'):] if '<g data-joint="x">' in svg_j else ""
@@ -1011,6 +1057,7 @@ def visibles(x):
     if isinstance(x, list):
         return [t for v in x for t in visibles(v)]
     if isinstance(x, str):
+        x = re.sub(r"<style>.*?</style>", "", x, flags=re.S)                  # (la feuille de style d'un dessin ne se lit pas)
         return [html.unescape(t) for t in ATTR_VISIBLES.findall(x)] + [html.unescape(re.sub(r"<[^>]+>", " ", x))]
     return []
 

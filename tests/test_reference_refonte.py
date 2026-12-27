@@ -39,7 +39,8 @@ CE QUI EST FIGÉ (la photo d'un cas, indépendante de la mise en page HTML)
   sélecteurs (``data-pk``), fenêtres de calcul (``data-calcul``), téléchargements, météo, envoi vers un autre module
   (``data-transmettre``) ;
 - ``vues`` : clé, titre, court, légende de chaque vue, et l'EMPREINTE de ses nombres (la liste triée des textes qui
-  portent un chiffre — un dessin à l'échelle change de cotes si le calcul change) ;
+  portent un chiffre — un dessin à l'échelle change de cotes si le calcul change) ; d'un dessin à plusieurs compositions
+  (docs/site/DESSINS_ECRAN.md), celle du PC seule : les autres redisent les mêmes nombres ;
 - ``elements`` : quand la note en a plusieurs, chaque élément ouvert à son tour (requête « activer ») : sa phrase et
   son résultat en groupes (le ``resume`` est celui de la NOTE : son élément le plus chargé) ;
 - ``selecteurs`` (cas choisis) : le contenu de chaque sélecteur annoncé, découpé en groupes ; ``fichiers`` (cas
@@ -110,6 +111,7 @@ from api_web import routeur as R  # noqa: E402
 
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 import carnets_essai as CE  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 
 DOSSIER = os.path.join(RACINE, "tests", "reference_refonte")
 OK, KO = [], []
@@ -356,14 +358,14 @@ def photographier(cle: str, case: dict) -> dict:
         "statut": texte(rep.get("statut_html", "")),
         "phrase": texte(rep.get("phrase", "")),
         "resultat": groupes(resultat),
-        "calculs": groupes(rep.get("volets", "")),
+        "calculs": groupes(CD.seule(rep.get("volets", ""))),
         "avis": avis,
         "champs": {k: (v.replace(_MILLIERS, " ") if isinstance(v, str) else v) for k, v in sorted(champs.items())},
         "verrous": sorted(verrous),
         "menus": {k: f"{len(v)} · {_empreinte(v)}" for k, v in sorted(menus.items())},
         "actions": sorted(actions),
         "vues": [{"cle": v.get("cle"), "titre": v.get("titre"), "court": v.get("court"), "legende": v.get("legende"),
-                  "nombres": nombres(v.get("svg", ""))} for v in rep.get("vues", [])],
+                  "nombres": nombres(CD.seule(v.get("svg", "")))} for v in rep.get("vues", [])],
         "etat": etat,
     }
     # les éléments de la note : leur liste (« elements »), ou, dans l'établi compact où ils sont l'ARBORESCENCE des

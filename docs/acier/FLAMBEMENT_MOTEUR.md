@@ -345,3 +345,16 @@ change, « IPE 400, S355, maintiens z » : 19 % (z-z, 2 629,6 kN) → 26 % (tors
 **Contrôles** : `tests/test_flambement_moteur.py` (le cas refait à la main, ses bornes, l'accord avec le choix de profilé à
 10⁻¹² sur 200 barres tirées au sort, trois mutations) ; `tests/test_api_web_flambement.py` § 15 (l'écran, la case, la fenêtre
 dont chaque ligne se refait, le sélecteur, les dessins).
+
+## 11. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : L et L_cr s'écrivent partout avec deux décimales au moins, dans leur champ aussi (« L 4,00 m » ;
+  le champ montrait « 4 ») ; γ_M0 et γ_M1 avec une (« 1,0 ») ; N_Ed telle que tapée jusque dans la bande de l'en-tête
+  (« 500 », « 500,125 » — la bande écrivait « 500,0 »), `_nEd_bande` disparaît ; les appuis disent « k = 1,0 », « k = 2,0 »,
+  comme la fenêtre de calcul. Le dessin suit (`dessin_flambement`, la part des dessins de l'écran).
+- **Les symboles** des en-têtes portent leur indice (« L_cr » abaissé ; ils se lisaient « Lcr »).
+- **Les refus tapés** (γ, L, k, L_cr, N_Ed hors bornes) s'écrivent par `acier.ecriture.exacte` et `repete` : la virgule, les
+  milliers à l'espace fine, la valeur tapée telle quelle (« nombre attendu, reçu « abc » »), jamais `repr`.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

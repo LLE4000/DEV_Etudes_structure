@@ -50,6 +50,8 @@ from api_web import routeur as RT  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 from api_web import soudures_carte as SCT  # noqa: E402
 
+from outils_gardes import lu_ecran as LE  # noqa: E402  (tests/ est le dossier du script : sys.path[0] avant l'insertion de la racine)
+
 import modules.liaison as LI  # noqa: E402
 import modules.soudures as MS  # noqa: E402
 
@@ -549,9 +551,11 @@ def parite_cas(etat: dict) -> list:
         attendu[res_site["portee"]] = False
     if res_st["statut"] == ET.REFUS and not res_st.get("messages"):
         attendu["données manquantes"] = True
+    # (lot DH, étape 5) le site pose l'indice d'un symbole (« f_y/γ_M0 ») et l'espace des milliers : la même phrase, sans sa notation
+    site, attendu = ({LE.sans_notation(m): g for m, g in x.items()} for x in (site, attendu))
     if set(site) != set(attendu):
         out.append(f"messages : {sorted(set(site) ^ set(attendu))[:3]}")
-    elif any(site[m] != attendu[m] for m in attendu if m != rw["raison"]):
+    elif any(site[m] != attendu[m] for m in attendu if m != LE.sans_notation(rw["raison"] or "")):
         out.append("gravité des messages différente")
     # le tableau des cordons
     if len(rs["cordons"]) != len(rw["cordons"]):
@@ -574,7 +578,9 @@ def parite_cas(etat: dict) -> list:
     # les efforts réduits au point de référence (cadre Efforts)
     if rs["efforts"] is not None:
         m = re.search(r"Au point de référence.*?</div>", r["donnees"])
-        if not m or not memes_nombres(nombres(rs["efforts"]), nombres(m.group(0))):
+        # (lot DH, étape 5, S3 6) un effort au millième juste s'écrit tel que saisi, « 80 » ; Streamlit garde « 80,0 » : la même VALEUR
+        a, b = nombres(rs["efforts"]), nombres(m.group(0)) if m else []
+        if len(a) != len(b) or not all(LE.meme_valeur(x, y) for x, y in zip(a, b)):
             out.append("efforts réduits différents")
     # les formules du point gouvernant : chacune dans la fenêtre de calcul du cordon gouvernant
     g = res_site.get("gouvernant")
@@ -1354,19 +1360,24 @@ chk("sélecteur : « a = 6 mm » retient 6 mm", e_["cas"][0]["params"]["a"] == 6
 
 
 def sans_indices(svg: str) -> str:
-    """L'inverse de S.indices_svg : les indices remis en « _x », le texte de retour à sa ligne remis à plat."""
+    """Un dessin, ses indices remis en « _x », le texte de retour à sa ligne remis à plat."""
     svg = re.sub(r'<tspan dy="[\d.]+" font-size="[\d.]+">([^<]*)</tspan>', r"_\1", svg)
     return re.sub(r'<tspan dy="-[\d.]+">([^<]*)</tspan>', r"\1", svg)
 
 
+# (lot DH, étape 5, E2 : le contrôle SUIT) le kit de dessin compose lui-même l'indice de ses symboles, pour l'écran comme pour la
+# note (``schemas.vers_svg`` ; ``S.indices_svg`` n'a plus que l'encart à composer) : ``a_plat``, la même vue sans cette composition
+a_plat = lambda t: [(str(t), False)]  # noqa: E731
 ecarts_svg, avec_indice = [], 0
 for cfg in CF.CONFIGS:
     e_ = cas_fixe(cfg)
     res_ = ET.verifier(e_["cas"][0])
     site_ = {v["cle"]: v["svg"] for v in S.vues(res_)}
+    from acier.assemblages.poutre_poutre.doubles_cornieres import schemas as KD  # noqa: E402
     from acier.soudures import schemas as SC  # noqa: E402
-    for k, _t, d in SC.vues(res_):
-        brut = SC.svg(d, f"sdr_{k}")
+    with mutant(KD, "morceaux_indice", a_plat):
+        bruts = {k: SC.svg(d, f"sdr_{k}") for k, _t, d in SC.vues(res_)}
+    for k, brut in bruts.items():
         avec_indice += site_[k] != brut
         if sans_indices(site_[k]) != brut or re.search(r">[^<]*\b[A-Za-z]_[A-Za-z0-9]", site_[k]):
             ecarts_svg.append((cfg, k))
@@ -1378,7 +1389,7 @@ chk("dessins : un nom saisi (« plat_A ») n'est pas pris pour un symbole", S.in
 enc = next(v["svg"] for v in S.vues(ET.verifier(console()["cas"][0])) if v["cle"] == "gorge")
 chk("encart de la gorge : σ_c ≤ fu/(βw·γM2) écrit σ<sub>c</sub> ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) (tspans)",
     "fu/" not in enc and ">u</tspan>" in enc and ">w</tspan>" in enc and ">M2</tspan>" in enc)
-with mutant(S, "indices_svg", lambda s: s):
+with mutant(S, "indices_svg", lambda s: s), mutant(KD, "morceaux_indice", a_plat):
     brut = S.resultat(cas_fixe("C3"))["vues"][0]["svg"]
     chk("mutation : sans indices, « h_p = 200 » revient dans le dessin (le contrôle le voit)", re.search(r">[^<]*\bh_p", brut) is not None)
 
@@ -1386,8 +1397,8 @@ r_ = S.resultat(console())
 # (l'écran « phrase » : le détail par point et le calcul écrit sont dans la carte — le harnais SUIT)
 pts = re.search(r'<details data-plan-volet="sdr-points".*?</details>', r_["resultat"], re.S).group(0)
 eff = re.search(r"Au point de référence.*?</div>", r_["donnees"]).group(0)
-chk("signe moins typographique « − » dans le détail par point, les efforts réduits et le calcul écrit (−105,8 ; −60,0 kN)",
-    "−105,8" in pts and not re.search(r">-\d", pts) and "−60,0 kN" in eff and "−60,00 kN" in r_["resultat"] and not re.search(r"[ >(]-\d", eff))
+chk("signe moins typographique « − » dans le détail par point, les efforts réduits et le calcul écrit (−105,8 ; −60 kN, la même écriture partout)",
+    "−105,8" in pts and not re.search(r">-\d", pts) and "−60 kN" in eff and "−60 kN" in r_["resultat"] and "−60,0" not in eff + r_["resultat"] and not re.search(r"[ >(]-\d", eff))
 
 e_ = cas_fixe("C3", {"mode": K.ELS})
 r_ = S.resultat(e_)
@@ -1477,7 +1488,7 @@ chk("les quatre lectures dans la carte (volet « Les quatre lectures »), mêmes
 r5 = S.resultat(cas_fixe("C5"))
 chk("C5 : la ligne « Profilé soudé » de la carte porte le profilé (il se choisit) ; la phrase dit les efforts saisis",
     re.search(r'<b>Profilé soudé</b><button class="prof" data-pk="profil"', r5["resultat"]) is not None
-    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*>[^<]*kN', r5["donnees"]) is not None,
+    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*><span>(?:[^<]|</?sub>)*kN', r5["donnees"]) is not None,
     re.search(r'data-sd-mot="charge"[^>]*>[^<]*', r5["donnees"]))
 chk("plus de cadre « Dans cette note » ; pas de statut de note (la carte et le mot du cas le disent)", r["elements"] == "" and r["statut_html"] == "")
 e2_ = console()

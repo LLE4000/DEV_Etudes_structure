@@ -163,6 +163,8 @@ SORTIE de candidats — les cornières du catalogue, triées par masse : [{"nom"
 import math
 from typing import Callable, Dict, List, Optional, Tuple
 
+from acier import ecriture as EC
+
 from . import entree as E
 from . import statique as S
 from .entree import (AVIS_V1, ELS, ELU, EQUILIBRE, GAMMA_M0, HISTORIQUE, POUTRE, REFERENCE, cornieres, depuis_v1,  # noqa: F401
@@ -787,7 +789,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
              "EC3 aux états limites."]
     else:
         h = [f"ELU, critère élastique de l'EN 1993-1-1 § 6.2.1(5) : σ_éq = √(σ² + 3τ²) ≤ f_y/γ_M0 = {E._f(ctx['sigma_adm'])} N/mm² et "
-             f"τ ≤ f_y/(√3·γ_M0) = {E._f(ctx['tau_adm'])} N/mm², γ_M0 = {E._g(GAMMA_M0)} (NBN EN 1993-1-1 ANB), sur la réaction R saisie à l'ELU "
+             f"τ ≤ f_y/(√3·γ_M0) = {E._f(ctx['tau_adm'])} N/mm², γ_M0 = {EC.saisie(GAMMA_M0, 1)} (NBN EN 1993-1-1 ANB), sur la réaction R saisie à l'ELU "
              "— le coefficient 1,5 de l'ELS ne s'applique pas."]
     h += [f"Configuration {ctx['cfg']} : {E.LIBELLES_CONFIGURATION[ctx['cfg']]} ; {E.LIBELLES_MODE[ctx['mode']]}.",
           "Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction."]
@@ -813,7 +815,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
         h.append(f"Largeur d'appui a = {E._g(c['a'])} mm : largeur efficace de l'aile horizontale L_eff = min(L ; a + 2·Xe) = "
                  f"{E._f(geo['L_eff'])} mm (σ × {E._f(geo['facteur_L_eff'], 3)}).")
     if ctx["etat"] == ELS:
-        h.append("R_ELU = 1,5·R (auto)." if anc["R_ELU_auto"] else f"R_ELU = {E._g(anc['R_ELU'])} kN (saisie).")
+        h.append("R_ELU = 1,5·R (auto)." if anc["R_ELU_auto"] else f"R_ELU = {EC.saisie(anc['R_ELU'], 2)} kN (saisie).")
     h.append(f"Ancrages : {c['n']} × {E.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']]} Ø{E._g(c['d'])}, profondeur {E._g(c['profondeur'])} mm, "
              # (lot DH, étape 4, K5.3a) l'entraxe SAISI tel que saisi (``_g``, l'écrivain des saisies du module : « 100,125 » ;
              # « _f » écrivait « 100,1 ») ; L/n, calculé, au dixième
@@ -845,7 +847,7 @@ def _avertissements(ctx: Dict, anc: Dict, garde: Optional[Dict]) -> List[Dict]:
                                  "historique n'est plus du côté sûr."})
     if ctx["cfg"] == "B":
         av.append({"code": "pression_support", "niveau": ATTENTION,
-                   "message": f"Pression du bout libre sur le support à vérifier : C = {E._f(anc['H'], 2)} kN, soit {E._f(anc['pression_support'])} N/mm "
+                   "message": f"Pression du bout libre sur le support à vérifier : C = {E._f(anc['H'], 2)} kN, soit {EC.milliers(E._f(anc['pression_support']))} N/mm "
                               "de cornière (support non connu : à vérifier par ailleurs)."})
         if c["mode"] == HISTORIQUE:
             av.append({"code": "mode_impose_B", "niveau": INFO,

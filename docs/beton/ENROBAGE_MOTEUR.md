@@ -327,3 +327,12 @@ La règle exacte est celle de la **bibliothèque**, qui a remplacé ce module : 
 (`docs/site/BIBLIOTHEQUES.md` § 9). Elle n'est pas reprise ici : le champ « Ø étrier » vaut 8 mm par défaut même pour une
 dalle ou un voile, qui n'en ont pas (D6), et elle y ferait baisser l'enrobage d'une barre que rien ne couvre. La partie de
 D9 qui est du côté sûr reste donc comme elle est écrite au § 6.
+
+## 15 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Plus de mention de l'écran d'origine ni de module dans les aides ; les refus répètent la saisie telle que tapée, avec ses milliers
+  (« reçu 7 000 000 000 mm ») : le moteur charge `beton.refus`, la copie `entier_ecrit` du § 13 a disparu. `tests/test_enrobage_moteur.py`
+  § 9 compare les résultats des deux interprètes (la liste des modules de la bibliothèque standard n'est pas la même de l'un à l'autre).
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

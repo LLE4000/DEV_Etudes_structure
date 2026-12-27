@@ -1005,3 +1005,22 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   finie, `d₀ ≤ d`, et μ, k<sub>s</sub>, k<sub>ser</sub>, k<sub>rot</sub> hors de ]0 ; 1] (`MAXI_UN`) sont refusés, le champ
   est nommé et l'attache relue est « À corriger ».
 - Les règles de calcul et leur effet mesuré : `ECARTS_ET_CORRECTIONS.md` §10.
+
+## Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Un effort saisi** s'écrit tel que tapé partout (« V_Ed 125 kN », « 125,125 ») : la bande des en-têtes écrivait « 125,0 » à côté du
+  champ « 125 ». Chaque effort a SON unité : la ligne du prédimensionnement écrivait « V 350 · M 10 kN » (`resume_efforts`).
+- **Les symboles** : la règle « deux à cinq lettres = un symbole » prenait des mots français (« assemblage l_ong », « r_ive ») et ne
+  pouvait pas passer sur une phrase, qui gardait « Mj,Rd », « fjd » bruts. `commun.indices` la remplace : un jeu FERMÉ de symboles
+  (`SYMBOLES`) et ceux que leur forme dit (une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque) — 14 062
+  symboles sans indice sur les écrans de référence, aucun ensuite. Elle sert à tout le site.
+- **Une unité** : « kN·m » partout (les moteurs écrivent « kNm » ; l'écran le compose), « N/mm² » à la place de leur « MPa », les **milliers** groupés
+  (« 11 144,5 N/mm² », « 22 300 mm² », « y = −200 mm » : `commun.milliers`, le signe « − » par `net`).
+- **Une valeur reprise garde ses chiffres** : dans les éclisses, « M_g = 54,679 kN·m » a trois décimales parce que les lignes suivantes le
+  reprennent ainsi (« 54,679 × 10³ × 42,5/68 438 ») : la règle des valeurs reprises, celle du bois et du béton jeune.
+- **Une rangée** : k_1 s'écrit à trois décimales pour la platine et pour l'élément porteur (« 2,500 »).
+- **Les menus écrivent la désignation** (« L90×90×10 »), leur valeur garde la clé (`libelle_option`) : le cliquet des désignations est à 0.
+- « Domaine résistant (Mx, My) » devient « Domaine résistant, deux moments » : un titre se met en capitales, un symbole non.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -109,7 +109,8 @@ def _sub(d, u):
     net = abs(u.g_M2n - u.g_M2) > 1e-12
     vals = {}
     for k, v in d["vals"].items():
-        sym, x = v[0], v[1]
+        # (étape 5, S3 point 5) « n_trous » du moteur, que l'écran compose, s'écrit en ligne, « ntrous », comme « γM2,net »
+        sym, x = v[0].replace("_", ""), v[1]
         if net and sym == "γM2" and x == u.g_M2n:
             sym = "γM2,net"
         vals[k] = (sym, x)

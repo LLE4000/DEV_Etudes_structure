@@ -43,6 +43,8 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from acier import ecriture as ECR
+
 RHO_ACIER = 7850.0          # kg/m³ — EN 1991-1-1 Tab. A.4 (acier)
 N_ARC = 36                  # segments par arc de congé (erreur d'aire d'un quart de cercle ≈ 2,5·10⁻⁴·r²)
 PENTE_IPN = 0.14            # pente intérieure des semelles IPN (DIN 1025-1)
@@ -178,7 +180,7 @@ def rayons_creux(t: float, norme: str) -> Tuple[float, float]:
     if norme == "EN 10219":
         re = 2.0 * t if t <= 6.0 else (2.5 * t if t <= 10.0 else 3.0 * t)
         return re, re - t
-    raise ValueError(f"norme de creux inconnue : {norme!r}")
+    raise ValueError(f"norme de creux inconnue : {ECR.repete(norme)}")
 
 
 def contours_creux_rect(b: float, h: float, t: float, r_ext: float, r_int: float) -> List[np.ndarray]:

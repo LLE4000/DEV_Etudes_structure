@@ -94,7 +94,8 @@ def _sur_le_plancher(x: float, y: float, plancher) -> bool:
 
 def _dans_le_plancher(e: Empreinte, plancher) -> None:
     if not _sur_le_plancher(e.x, e.y, plancher):
-        raise Refus(f"Charge « {e.ref} » hors du plancher (x = {F(e.x, 2)} m, y = {F(e.y, 2)} m).")
+        # (27/12/2026, réunion de l'étape 5 — règle du signe) la position par la règle des mètres (``ecriture.metres`` : « x = −20,00 m »)
+        raise Refus(f"Charge « {e.ref} » hors du plancher (x = {EC.metres(e.x)} m, y = {EC.metres(e.y)} m).")
 
 
 def _verifs_bois(famille: str, objet: str, lignes: List[Dict], p: Parametres) -> List[Dict]:
@@ -159,7 +160,7 @@ def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, 
         # C24 de 300 × 300 × 75 passait, le même de 310 × 310 « exigeait un répartiteur »)
         detail = dict(ae, efficace=ae["c"] >= ae["c_max"] - 1e-9)
         methode = ("bande efficace c = t·√(f/(3·p_Ed)) de chaque côté de l'empreinte (EN 1993-1-8 §6.2.5, "
-                   f"distribution plastique, p_Ed = γQ·P / aire avec γQ = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)"
+                   f"distribution plastique, p_Ed = γ_Q·P / aire avec γ_Q = {nb(p.gamma_Q)}) ; aire efficace (a + 2c)·(b + 2c)"
                    + (f" ; {BOIS_MASSIF}" if massif else ""))
         verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", ae["c"], ae["c_max"],
                              None, methode, p, statut=INFO, unite="mm", part_efficace=ae["part_efficace"],
@@ -217,9 +218,9 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
         methode = ("poutre d'Euler sur appuis élastiques, un ressort par élément k = 3·E·I·L/(a²(L − a)²), "
                    "méthode des déplacements ; les réactions sont les charges des éléments")
         vf = RP.verifier_filiere(res, fil.W_el, fil.fy, fil.gamma_M0, p.gamma_Q)
-        # (E est l'effort de CALCUL, γQ compris, comme partout : taux = E/R ; la valeur de service, à part — 24/12/2026)
+        # (E est l'effort de CALCUL, γ_Q compris, comme partout : taux = E/R ; la valeur de service, à part — 24/12/2026)
         verifs.append(_verif("filiere", fil.nom, p.gamma_Q * vf["M_Ed_service"], vf["M_Rd"], vf["taux"],
-                             f"flexion de la filière (ELU) : γQ·M_max ≤ W_el·fy/γM0, γQ = {nb(p.gamma_Q)} sur les charges de "
+                             f"flexion de la filière (ELU) : γ_Q·M_max ≤ W_el·f_y/γ_M0, γ_Q = {nb(p.gamma_Q)} sur les charges de "
                              "chantier ; poids propre de la filière négligé", p, unite="kN·m", E_service=vf["M_Ed_service"],
                              reactions=[(round(s + s0, 4), R) for s, R in res["reactions"]], souleve=[
                                  e.nom for (e, _, _), (_, R) in zip(infos, res["reactions"]) if R < -1e-9],
@@ -240,7 +241,7 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
     # IPE 80 qui en vaut 4,7 — et divisait par deux le moment du plancher. La filière n'étale que l'effet LOCAL, sur a + 2c.
     M_Rd = RP.verifier_filiere({"M_max": 0.0}, fil.W_el, fil.fy, fil.gamma_M0, p.gamma_Q)["M_Rd"]
     methode = ("filière dans le sens porteur : elle ne répartit pas la flexion du plancher, la charge garde son abscisse ; elle n'étale que "
-               "l'effet local, sur a + 2c (c : la console que porte le profilé, p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c))")
+               "l'effet local, sur a + 2c (c : la console que porte le profilé, p·c²/2 ≤ W_el·f_y/γ_M0, p = γ_Q·P/(a + 2c))")
     for e in portees:
         demi_a, demi_b = fil.autour(e)              # (ce que la filière porte de la semelle, symétrique autour de l'axe de la charge)
         if min(demi_a, demi_b) <= 1e-6:
@@ -551,7 +552,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
             cap = p.joint_adm_kN_m * p.joint_longueur_m
             verifs.append(_verif("joint", objet, Fd, cap, Fd / cap if cap > 0 else math.inf,
-                                 f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = {nb(p.gamma_Q)} sur l'effort",
+                                 f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γ_Q = {nb(p.gamma_Q)} sur l'effort",
                                  p, unite="kN", E_service=Fj))
         else:
             verifs.append(_verif("joint", objet, Fd, None, None,
@@ -815,21 +816,21 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, groupes: Sequ
         pour, plus = pt.get("pour", LOCAL_DALLE), {"groupe": pt["groupe"]} if "groupe" in pt else {}
         if "pression localisée" in pour:
             locaux.append(_verif("local", f"pression localisée sous {pt['ref']}", p.gamma_Q * pt["P"], pl["F_Rdu_kN"],
-                                 p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γQ = {nb(p.gamma_Q)} sur la charge"
+                                 p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γ_Q = {nb(p.gamma_Q)} sur la charge"
                                  + (" ; aire de diffusion bornée par le bord libre" if pl.get("borne_bord") else ""),
                                  p, unite="kN", **plus))
         if "poinçonnement" in pour:
             locaux.append(_verif("local", f"poinçonnement sous {pt['ref']}", po["v_Ed"], po["v_Rd_c"], po["taux"],
-                                 f"EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = {nb(p.gamma_Q)} sur la charge"
+                                 f"EN 1992-1-1 §6.4, contour u_1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γ_Q = {nb(p.gamma_Q)} sur la charge"
                                  + ("" if po["contour"] == "intérieur" else
                                     f" ; contour de {'bord' if po['contour'] == 'bord' else 'deux bords'}, plus court que l'intérieur (§6.4.2(4))"),
                                  p, unite="N/mm²", **plus))
         if "taux_u0" in po and "poinçonnement au nu" in pour:
             locaux.append(_verif("local", f"poinçonnement au nu sous {pt['ref']}", po["v_Ed0"], po["v_Rd_max"], po["taux_u0"],
-                                 "EN 1992-1-1 §6.4.5(3), v_Rd,max = coef·ν·fcd (coefficient à confirmer sur l'ANB)", p, unite="N/mm²", **plus))
+                                 "EN 1992-1-1 §6.4.5(3), v_Rd,max = coef·ν·f_cd (coefficient à confirmer sur l'ANB)", p, unite="N/mm²", **plus))
     if d.gamma_s < GAMMA_S - 1e-9:
         # second audit (24/12/2026, CROI-10) : une note enregistrée avec le 1,15 de l'ELU garde sa valeur, mais ne conclut plus seule
-        verifs.append(_verif("hypothese", d.nom, None, None, None, f"coefficient acier γs = {EC.saisie(d.gamma_s)} sous des moments de service, "
+        verifs.append(_verif("hypothese", d.nom, None, None, None, f"coefficient acier γ_s = {EC.saisie(d.gamma_s)} sous des moments de service, "
                              f"{nb(GAMMA_S)} dans la méthode", p, statut=ATTENTION, a_verifier=True))
     if d.As_inf < RS.As_min(d) - 1e-9:
         # (relecture du 24/12/2026 : le module Dalles dit la même dalle « non conforme »)
@@ -951,8 +952,8 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
     h = []
     if plancher.type == HOURDIS:
         if plancher.nature == RD:
-            h.append(f"hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γG·M_G + γQ·M_Q avec "
-                     f"γG = {nb(p.gamma_G)} sur les poids propres (hourdis, chape, répartiteurs) et γQ = {nb(p.gamma_Q)} sur les charges de chantier "
+            h.append(f"hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γ_G·M_G + γ_Q·M_Q avec "
+                     f"γ_G = {nb(p.gamma_G)} sur les poids propres (hourdis, chape, répartiteurs) et γ_Q = {nb(p.gamma_Q)} sur les charges de chantier "
                      "(charges présentes, engins × φ, étais, stocks)")
         else:
             h.append("hourdis, valeurs ADMISSIBLES de service du catalogue : efforts de service, coefficients 1 sur G et Q")
@@ -973,18 +974,18 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
                     "M_Rd catalogue avec chape, V_Rd nu (valeur avec chape non publiée)" if rh["M_avec_chape"] else
                     "V_Rd catalogue avec chape, M_Rd nu (valeur avec chape non publiée)" if rh["V_avec_chape"] else
                     "valeurs nues, chape en poids")
-            h.append(f"couche de compression {EC.saisie(plancher.chape.epaisseur * 1e3)} mm, fck(t) = {EC.saisie(plancher.chape.fck_t)} MPa : {quoi}")
+            h.append(f"couche de compression {EC.saisie(plancher.chape.epaisseur * 1e3)} mm, f_ck(t) = {EC.saisie(plancher.chape.fck_t)} MPa : {quoi}")
         if plancher.etat == POSES and plancher.ames:
             b, bw, somme = (nb(round(plancher.ames[k] * 1e3, 1)) for k in ("b", "b_w", "somme"))
             h.append(f"hourdis posés : torsion d'une charge hors de l'axe, avec les âmes de la coupe du fabricant à l'axe neutre, b = {b} mm, b_w = {bw} mm, "
                      f"Σb_w = {somme} mm")
     else:
-        h.append("béton armé : méthode aux contraintes admissibles (αb, μ, τadm,I) sur les charges de SERVICE, "
-                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge, "
-                 f"γc = {nb(p.gamma_c)} et αcc = {nb(p.alpha_cc)}"
+        h.append("béton armé : méthode aux contraintes admissibles (α_b, μ, τ_adm,I) sur les charges de SERVICE, "
+                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γ_Q = {nb(p.gamma_Q)} sur la charge, "
+                 f"γ_c = {nb(p.gamma_c)} et α_cc = {nb(p.alpha_cc)}"
                  + (f" ; largeur efficace en flexion b_m = t_y + k·x·(1 − x/l), k = {nb(p.k_flexion_heft240)}" if p.k_flexion_heft240 is not None else ""))
         if plancher.h1 > 0:
-            h.append(f"revêtement h1 = {EC.saisie(plancher.h1 * 1e3)} mm : compté dans la diffusion (t_y) ET dans le poids propre, à "
+            h.append(f"revêtement h_1 = {EC.saisie(plancher.h1 * 1e3)} mm : compté dans la diffusion (t_y) ET dans le poids propre, à "
                      f"{nb(plancher.gamma_revetement)} kN/m³")
     h.append("charges saisies en valeurs de service ; coefficient dynamique φ par appui (EN 1991-1-1 §6.3.2.3 pour les roues) ; "
              "les poids propres (élément, chape, répartiteurs) entrent dans les efforts sollicitants")

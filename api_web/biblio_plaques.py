@@ -19,6 +19,7 @@ from api_web import biblio_beton as B
 from api_web import commun as C
 from api_web import fleche as FL
 from beton.donnees import ec2 as EC
+from rdm import placement as PLACE
 from rdm import plaques as PL
 
 n, r, m = A.n, A.r, A.m
@@ -80,7 +81,7 @@ VOLET = [
                  "Bords appuyés et encastrés sans paire opposée appuyée (dont la plaque encastrée sur quatre bords) : superposition de Timoshenko — "
                  "plaque appuyée + moments de bord en séries, rotations annulées.",
                  "Quatre bords appuyés : la double série de Navier est calculée en plus et comparée.",
-                 "Le nombre de termes est fixé ; le moteur recalcule avec la moitié des termes et affiche l'écart."]),
+                 "Le nombre de termes est fixé ; le calcul est refait avec la moitié des termes, et l'écart s'affiche."]),
     ("Non pris en charge", ["Un bord libre dont les deux bords voisins ne sont pas tous deux simplement appuyés (console, coin libre, trois bords "
                             "encastrés et un libre…) : pas de solution classique en série simple.",
                             "Charges partielles, ponctuelles ou hydrostatiques ; appuis ponctuels ; plaques épaisses ; grandes flèches.",
@@ -120,9 +121,9 @@ def calculer(o: Dict) -> Dict:
 
 
 def _barre(o: Dict) -> str:
-    plaque = (B._champ("a", "a (selon x)", B._num("a", o["a"], "m")) + B._champ("b", "b (selon y)", B._num("b", o["b"], "m"))
+    plaque = (B._champ("a", "a (selon x)", B._num("a", o["a"], "m", nd=2)) + B._champ("b", "b (selon y)", B._num("b", o["b"], "m", nd=2))
               + B._champ("t", "Épaisseur t", B._num("t", o["t"], "mm")))
-    charge = B._champ("q", "Charge q", B._num("q", o["q"], "kN/m²"), "Charge uniforme sur toute la plaque, positive vers le bas.")
+    charge = B._champ("q", "Charge q", B._num("q", o["q"], "kN/m²", nd=2), "Charge uniforme sur toute la plaque, positive vers le bas.")
     mat = B._champ("mat", "Matériau", B._segments("mat", o["mat"], MATERIAUX),
                    "Le matériau donne E et le coefficient de Poisson ν : D = E·t³/(12·(1 − ν²)).")
     if o["mat"] == "beton":
@@ -240,9 +241,27 @@ def dessin(o: Dict, res: Optional[Dict], interactif: bool = True) -> str:
           f'<g class="axes"><path d="M{X(0):.1f} {Y(0):.1f}h26M{X(0):.1f} {Y(0):.1f}v-26"/><text x="{X(0) + 30:.1f}" y="{Y(0) - 4:.1f}">x</text>'
           f'<text x="{X(0) + 5:.1f}" y="{Y(0) - 30:.1f}">y</text></g>')
     if res:
+        # (étape 5, E2b) les valeurs lues se posent à une place libre (rdm.placement) : hors des noms des bords, des cotes, des axes
+        # et les unes des autres — une plaque étroite écrivait sa flèche sur le nom de ses bords
+        P = PLACE.Placeur(C.largeur_ecran)
+        for xt, yt, t, tourne in ((X(a / 2), Y(0) + 24, "x" * 22, False), (X(a / 2), Y(b) - 24, "x" * 22, False), (X(a / 2), Y(0) + 54, "a = 00,00 m", False),
+                                  (X(0) - 24, Y(b / 2), "x" * 22, True), (X(a) + 24, Y(b / 2), "x" * 22, True), (X(0) - 52, Y(b / 2), "b = 00,00 m", True)):
+            w = min(C.largeur_ecran(t, 12, True), 0.95 * (lh if tourne else lw) + 60) / 2
+            P.occuper(PLACE.Boite(xt - 11, yt - w, xt + 7, yt + w) if tourne else PLACE.Boite(xt - w, yt - 8, xt + w, yt + 8))
+        P.occuper(PLACE.Boite(X(0), Y(0) - 42, X(0) + 40, Y(0)))
+
         def marque(x, y, txt, cls, dx=0, dy=-9, ancre="middle"):
-            return (f'<g class="mq {cls}"><circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3.4"/>'
-                    f'<text x="{X(x) + dx:.1f}" y="{Y(y) + dy:.1f}" text-anchor="{ancre}">{txt}</text></g>')
+            px, py = X(x), Y(y)
+            essais = [(px + dx, py + dy, ancre), (px, py - 9, "middle"), (px, py + 18, "middle"), (px + 8, py + 4, "start"), (px - 8, py + 4, "end"),
+                      (px + dx, py + dy - 16, ancre), (px + dx, py + dy + 16, ancre), (px + dx, py + dy - 32, ancre), (px + dx, py + dy + 32, ancre),
+                      (X(a) + 44, py + 4, "start"), (X(a) + 44, py + 20, "start"), (X(a) + 44, py - 12, "start"), (X(0) - 70, py + 4, "end"), (X(0) - 70, py + 20, "end")]
+            q = P.placer(txt, 12.5, essais, gras=True)
+            tx, ty, an = (q.x, q.y, q.ancre) if q else essais[0]
+            P.occuper(PLACE.Boite(px - 3.4, py - 3.4, px + 3.4, py + 3.4))
+            loin = abs(ty - py) > 24 or (an == "start" and tx - px > 12) or (an == "end" and px - tx > 12)
+            fil = f'<path class="cote" d="M{px:.1f} {py:.1f}L{tx + (-3 if an == "start" else 3 if an == "end" else 0):.1f} {ty - 4:.1f}"/>' if loin else ""
+            return (f'<g class="mq {cls}">{fil}<circle cx="{px:.1f}" cy="{py:.1f}" r="3.4"/>'
+                    f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{an}">{txt}</text></g>')
         wm = res["w_max"]
         sur_bord_haut = wm["y"] >= b * 0.97
         s += marque(wm["x"], wm["y"], f"w = {r(wm['valeur'] * 1000)} mm", "mq-w", 0, 18 if sur_bord_haut else -9)
@@ -333,14 +352,15 @@ def _feuille(res: Dict, o: Dict) -> List:
     nom_m, ref_m = METHODES[res["methode"]]
     g = o["g"]
     wm, ce, mt, mm = res["w_max"], res["centre"], res["Mxy_max"], res["M_max"]
+    D_ecrit = C.saisie(D, 0, C.dec_resultat(D, 4))                # (la même écriture sur sa ligne et dans la flèche : « 19,23 kN·m »)
     donnees = [A.ligne("D", "rigidité de flexion de la plaque", "E·t³/(12·(1 − ν²))", f"{n(res['E'], 0)} × {n(t)}³ / (12 × (1 − {n(res['nu'])}²)) / 1000000",
-                       r(D, 3), "kN·m", "Kirchhoff", False, "D"),
+                       D_ecrit, "kN·m", "Kirchhoff", False, "D"),
                A.ligne("L", "petit côté", "min(a ; b)", f"min({n(res['a'])} ; {n(res['b'])})", r(L), "m", "", False, "L")]
     fle = [A.ligne("α", f"coefficient de flèche ({nom_m})", "", "", r(wm["alpha"], 5), "", ref_m, False, "alpha"),
-           A.ligne("w_max", f"flèche maximale · {_pos(wm)}", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
+           A.ligne("w_max", f"flèche maximale · {_pos(wm)}", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {D_ecrit} × 1000",
                    r(wm["valeur"] * 1000), "mm", "", g == "w", "w_max")]
     for e in res["libres"]:
-        fle.append(A.ligne("w", f"flèche du bord libre {NOM_COTE[e['cote']]}", "α·q·L⁴/D", f"{n(e['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
+        fle.append(A.ligne("w", f"flèche du bord libre {NOM_COTE[e['cote']]}", "α·q·L⁴/D", f"{n(e['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {D_ecrit} × 1000",
                            r(e["w"] * 1000), "mm", "", False, f"w_{e['cote']}"))
     mom = [A.ligne("M_x", "moment au centre, sens x", "β_x·q·L²", f"{n(ce['beta_x'], 5)} × {n(q)} × {n(L)}²", r(ce["Mx"]), "kN·m/m", ref_m, False, "Mx"),
            A.ligne("M_y", "moment au centre, sens y", "β_y·q·L²", f"{n(ce['beta_y'], 5)} × {n(q)} × {n(L)}²", r(ce["My"]), "kN·m/m", ref_m, False, "My")]
@@ -371,10 +391,10 @@ def _feuille(res: Dict, o: Dict) -> List:
                            f"6 × √({vx}² + {vy}² − {vx} × {vy} + 3 × {vxy}²) × 1000 / {n(t)}²", r(vm["sigma"], 1), "MPa",
                            "EN 1993-1-1 § 6.2.1(5)" if o["mat"] == "acier" else "", False, "von_mises"))
     k = res["controles"]
-    ctl = [A.ligne("convergence", "écart en recalculant avec la moitié des termes", "", "", f"{max(k['convergence_w'], k['convergence_M']):.1e}".replace(".", ",").replace("e", "·10^"), "",
+    ctl = [A.ligne("convergence", "écart en recalculant avec la moitié des termes", "", "", C.puissance(max(k["convergence_w"], k["convergence_M"]), 1), "",
                    "flèche et moments", False, "conv")]
     if "navier" in k:
-        ctl.append(A.ligne("Navier", "double série de sinus, au centre : écart avec Lévy", "", "", f"{max(k['navier']['ecart_w'], k['navier']['ecart_M']):.1e}".replace(".", ",").replace("e", "·10^"),
+        ctl.append(A.ligne("Navier", "double série de sinus, au centre : écart avec Lévy", "", "", C.puissance(max(k["navier"]["ecart_w"], k["navier"]["ecart_M"]), 1),
                            "", "T. & W.-K. § 28", False, "navier"))
     return [("Données", "", donnees), ("Flèche", "w = α·q·L⁴/D", fle), ("Moments", "M = β·q·L² · par mètre de largeur", mom), ("Force de coin", "", coin), ("Contrainte", "", con),
             ("Contrôles du calcul", "", ctl)]
@@ -382,10 +402,11 @@ def _feuille(res: Dict, o: Dict) -> List:
 
 def _hypotheses(o: Dict, res: Optional[Dict]) -> List[str]:
     bd = o["bords"]
-    h = [f"Plaque {r(o['a'])} × {r(o['b'])} m, épaisseur {r(o['t'], 1)} mm, charge uniforme q = {r(o['q'])} kN/m².",
+    h = [f"Plaque {C.saisie(o['a'], 2)} × {C.saisie(o['b'], 2)} m, épaisseur {C.saisie(o['t'], 1)} mm, charge uniforme q = {C.saisie(o['q'], 2)} kN/m².",
          "Bords : " + ", ".join(f"{NOM_COTE[c]} {NOM_BORD[bd[c]]}" for c in ("x0", "xa", "y0", "yb")) + "."]
     nom = {"acier": "Acier", "beton": f"Béton {o.get('classe', '')}", "alu": "Aluminium", "autre": "Matériau saisi"}[o["mat"]]
-    h.append(f"{nom} : E = {r(o['E'], 0)} MPa, ν = {r(o['nu'], 2)} ({m(o['ref'])}).")
+    E_txt = C.saisie(o["E"]) if o["mat"] == "autre" else r(o["E"], 0)          # (saisi, ou lu d'un tableau : l'E_cm d'un béton, au MPa)
+    h.append(f"{nom} : E = {E_txt} MPa, ν = {C.saisie(o['nu'])} ({m(o['ref'])}).")
     h.append("Plaque mince élastique isotrope (Kirchhoff-Love), petites flèches, coins maintenus.")
     if res:
         h.append(f"Méthode : {METHODES[res['methode']][0]} ({METHODES[res['methode']][1]}).")
@@ -413,7 +434,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         tableau = f'<div class="rdm rdm-plaques">{A.refus("Données hors du domaine", C.esc(str(ex)) + ".")}<div class="rdm-d">{_bords_bloc(o)}</div></div>'
         return dict(base, tableau=tableau, bande="")
     hyp = _hypotheses(o, res)
-    entete = A.entete_impression(titre, f"{r(o['a'])} × {r(o['b'])} m", hyp)
+    entete = A.entete_impression(titre, f"{C.saisie(o['a'], 2)} × {C.saisie(o['b'], 2)} m", hyp)
     feuille = (A.bloc("Feuille de calcul", f'<ul class="rdm-hyp">{"".join(f"<li>{h}</li>" for h in hyp)}</ul>{A.feuille(_feuille(res, o))}', "rdm-feuille"))
     tableau = (f'<div class="rdm rdm-plaques">{entete}<div class="rdm-g"><figure class="rdm-dessin">{dessin(o, res)}</figure>'
                '<p class="rdm-aide">Carte et lignes de niveau de la flèche. Points : flèche maximale ; moment le plus fort de chaque bord encastré (kN·m/m).</p></div>'
@@ -429,7 +450,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         bande = A.bande(r(mm["valeur"]), "kN·m/m", "M_max", "plus grand moment principal", f"en {_pos(mm)} · σ = 6·M/t² = {r(res['sigma_max'], 1)} MPa", av)
     elif o["g"] == "sigma":
         vm = f" · von Mises : {r(res['von_mises']['sigma'], 1)} MPa" if "von_mises" in res else ""
-        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {r(o['t'], 1)} mm{vm}", av)
+        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {C.saisie(o['t'], 1)} mm{vm}", av)
     else:
         rapport = f" · {FL.rapport_fleche(fleche_rapportee(res))}" if abs(wm["valeur"]) > 1e-12 else ""
         bande = A.bande(r(wm["valeur"] * 1000), "mm", "w_max", "flèche maximale", f"en {_pos(wm)}{rapport} · α = {r(wm['alpha'], 5)}", av)

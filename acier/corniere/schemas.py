@@ -76,6 +76,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # le kit de dessin partagé
     Dessin, Feuille, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu, _text, vers_svg)
+from acier import ecriture as EC
 from acier.formats import F, f0
 from acier.assemblages import ed_saisi as ES
 from acier.soudures.schemas import _bb, _etendre, _extent, _fleche, _label, _tw, options_schemas   # briques partagées
@@ -118,17 +119,16 @@ def _num(x: float, nd: int) -> str:
 
 
 def _kn(x: float) -> str:
-    """Un effort en kN : deux décimales, sans zéro inutile (35 kN, 14,25 kN, 42,76 kN)."""
-    t = _num(x, 2)
-    if "," in t:
-        t = t.rstrip("0").rstrip(",")
-    return t + " kN"
+    """Un effort CALCULÉ en kN : deux décimales, comme l'écran et la note (35,00 kN, 14,25 kN, 42,76 kN) — lot DH, étape 5
+    (S3, 6 : une grandeur, une écriture ; avant « 35 kN » à côté de « 35,00 kN »)."""
+    return _num(x, 2) + " kN"
 
 
 def _kn_saisi(x: float) -> str:
     """La réaction R, une SAISIE : écrite telle que saisie (« 35,125 kN » ; deux décimales écrivaient « 35,13 » — lot DH,
-    étape 4, K5.3a), par l'écrivain des saisies relues du moteur (``acier/assemblages/ed_saisi.saisie``)."""
-    return ES.saisie(x) + " kN"
+    étape 4, K5.3a), par l'écrivain des saisies relues du moteur (``acier/assemblages/ed_saisi.saisie``), et avec au moins les
+    deux décimales de son champ (« 35,00 kN » — étape 5, S3, 6)."""
+    return ES.saisie(x, 2) + " kN"
 
 
 def _entraxe(g: Dict, anc: Dict) -> str:
@@ -147,8 +147,9 @@ def _pct(t: float) -> str:
 
 
 def _symbole_sigma(mat: Dict) -> str:
-    """Le nom de la limite en contrainte, sans indice brut : σadm (ELS) ou fy/γM0 (ELU)."""
-    return "σadm" if mat.get("etat_limite", "ELS") == "ELS" else "fy/γM0"
+    """Le nom de la limite en contrainte : σ_adm (ELS) ou f_y/γ_M0 (ELU) — un indice se note « _ » dans un dessin ; ses
+    peintres l'abaissent (la note A3 l'écrit en ligne, comme ses formules : ``note_a3_plan.en_ligne``)."""
+    return "σ_adm" if mat.get("etat_limite", "ELS") == "ELS" else "f_y/γ_M0"
 
 
 def _hach(cls, pts, pas):
@@ -561,7 +562,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     if not hist:
         uV = g["uV"]
         _piece(s, [_path(["ael"], [[(uV, ya), (uV, yv(-1.3 * fs))]]),
-                   _text(["tx2"], uV - 0.25 * fs, yv(-1.3 * fs) + (0.9 * fs if A else -0.3 * fs), "uV", 0.9 * fs, "end")], sel("uV"))
+                   _text(["tx2"], uV - 0.25 * fs, yv(-1.3 * fs) + (0.9 * fs if A else -0.3 * fs), "u_V", 0.9 * fs, "end")], sel("uV"))
     # --- les sections 1 à 4 : traits orange à travers l'aile, prolongés au-delà de la face extérieure (1, 2) ou dans
     #     l'angle (3, 4) jusqu'à leur pastille ; congé étroit : la pastille de la section au nu est décalée d'un cran
     etag = r < 1.9 * fs
@@ -595,9 +596,9 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _dim_sel(S, dict(id="Yer", side="L", a=yv(e), b=yv(Y), o1=0.0, o2=0.0, sym="Ye+r", val=Y - e, lvl=1), None)
         _dim_sel(S, dict(id="YH", side="L", a=yv(e / 2.0), b=yv(Y), o1=0.0, o2=0.0, sym="YH", val=Y - e / 2.0, lvl=1), None)
     elif A:
-        _dim_sel(S, dict(id="bras", side="L", a=yv(g["yc"]), b=yv(Y), o1=0.0, o2=0.0, sym="Y − yc", val=Y - g["yc"], lvl=1), sel("yc"))
+        _dim_sel(S, dict(id="bras", side="L", a=yv(g["yc"]), b=yv(Y), o1=0.0, o2=0.0, sym="Y − y_c", val=Y - g["yc"], lvl=1), sel("yc"))
     else:
-        _dim_sel(S, dict(id="bras", side="L", a=yv(Y), b=yv(haut - g["yc"]), o1=0.0, o2=0.0, sym="ya − c", val=haut - g["yc"] - Y, lvl=1), sel("yc"))
+        _dim_sel(S, dict(id="bras", side="L", a=yv(Y), b=yv(haut - g["yc"]), o1=0.0, o2=0.0, sym="y_a − c", val=haut - g["yc"] - Y, lvl=1), sel("yc"))
     _dim_sel(S, dict(id="Y", side="L", a=yv(0.0), b=yv(Y), o1=0.0, o2=0.0, sym="Y", val=Y, ecrit=ES.saisie(Y), lvl=1), sel("Y"))
     _dim_sel(S, dict(id="haut", side="L", a=yv(0.0), b=yv(haut), o1=0.0, o2=0.0, sym="haut", val=haut, lvl=1), sel("profil"))
     if poutre:
@@ -610,7 +611,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _dim_sel(S, dict(id="Xe", side=cote_x, a=e + r, b=X, o1=yv(0.0), o2=yv(0.0), sym="Xe", val=X - r - e, lvl=1), None)
         _dim_sel(S, dict(id="Xer", side=cote_x, a=e, b=X, o1=yv(0.0), o2=yv(0.0), sym="Xe+r", val=X - e, lvl=1), None)
     else:
-        _dim_sel(S, dict(id="bras_x", side=cote_x, a=g["uV"], b=X, o1=yv(0.0), o2=yv(0.0), sym="X − uV", val=X - g["uV"], lvl=1), sel("uV"))
+        _dim_sel(S, dict(id="bras_x", side=cote_x, a=g["uV"], b=X, o1=yv(0.0), o2=yv(0.0), sym="X − u_V", val=X - g["uV"], lvl=1), sel("uV"))
     _dim_sel(S, dict(id="X", side=cote_x, a=0.0, b=X, o1=yv(0.0), o2=yv(0.0), sym="X", val=X, ecrit=ES.saisie(X), lvl=1), sel("X"))
     _dim_sel(S, dict(id="larg", side=cote_x, a=0.0, b=larg, o1=yv(0.0), o2=yv(0.0), sym="larg", val=larg, lvl=1), sel("profil"))
     _dim_sel(S, dict(id="e", side="R", a=yv(0.0), b=yv(e), o1=larg, o2=larg, sym="e", val=e, lvl=1, out="lo" if A else "hi"), sel("profil"))
@@ -650,7 +651,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
         _piece(S.g, rv, sel("profil"))
     # --- la profondeur d'ancrage, cotée dans le support : du côté de la tige où aucune étiquette ne gêne (la
     #     résultante C, les cotes des rangées), en s'éloignant de la tige au besoin
-    txt_p = f"hef = {ES.saisie(prof)}" if not traversant else f"ép. = {ES.saisie(prof)}"
+    txt_p = f"h_ef = {ES.saisie(prof)}" if not traversant else f"ép. = {ES.saisie(prof)}"
     w_p = _tw(txt_p, fs)
     boites = _boites(s + S.g, fs)
     cand = []
@@ -830,7 +831,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
     _piece(S.g, [_group(["dm"], [ext, dln] + labs)], sel("n"))
     if g["a"] is not None:
         _dim_sel(S, dict(id="Leff", side=cote_L, a=fz(max(0.0, L / 2 - L_eff / 2)), b=fz(min(L, L / 2 + L_eff / 2)), o1=yu(e + r), o2=yu(e + r),
-                         sym="Leff", val=L_eff, lvl=1), sel("a"))
+                         sym="L_eff", val=L_eff, lvl=1), sel("a"))
     _dim_sel(S, dict(id="L", side=cote_L, a=0.0, b=Ld, o1=yu(0.0), o2=yu(0.0), sym="L", val=L, ecrit=ES.saisie(L), lvl=1), sel("L"))
     _dim_sel(S, dict(id="haut", side="L", a=yv(0.0), b=yv(haut), o1=0.0, o2=0.0, sym="haut", val=haut, lvl=1), sel("profil"))
     _dim_sel(S, dict(id="larg", side="L", a=yu(0.0), b=yu(larg), o1=0.0, o2=0.0, sym="larg", val=larg, lvl=1), sel("profil"))
@@ -1126,15 +1127,18 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True) 
         s.append(_path(["axe"], [[(xb - 0.35 * fs, y), (xb, y)], [(xb + wb, y), (xb + wb + 0.35 * fs, y)]]))
         s.append(_text(["tx2"], xb - 0.55 * fs, y + 0.3 * fs, "0" if t_ == 0 else _num(t_ * s_lim, 1), 0.85 * fs, "end"))
         s.append(_text(["tx2"], xb + wb + 0.55 * fs, y + 0.3 * fs, txt, 0.85 * fs, "start"))
-    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 2.1 * fs, "σéq N/mm²", 0.85 * fs))
-    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 0.9 * fs, f"taux σéq / {_symbole_sigma(mat)}", 0.85 * fs))
+    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 2.1 * fs, "σ_éq N/mm²", 0.85 * fs))
+    s.append(_text(["tx2"], xb + wb / 2, y_b1 - 0.9 * fs, f"taux σ_éq / {_symbole_sigma(mat)}", 0.85 * fs))
     # --- ce que c'est, en trois lignes sous le dessin : des contraintes de poutre, l'enveloppe des positions, le coin
     #     prolongé, la déformée (combinaison, u max réel, amplification), pas un calcul par éléments finis
     ex = _extent(s, fs) or (0.0, 0.0, 1.0, 1.0)
     x0, y_bas = ex[0], ex[3]
     s.append(_text(["tx2"], x0, y_bas + 1.9 * fs, "σ = M·ζ/W + N/A, τ = V/A (poutre, classeur) · enveloppe des positions", 0.85 * fs, "start"))
     s.append(_text(["tx2"], x0, y_bas + 3.2 * fs, "coin : sections 2 et 4 prolongées · pas un calcul par éléments finis", 0.85 * fs, "start"))
-    s.append(_text(["tx2"], x0, y_bas + 4.5 * fs, f"déformée élastique · {df['combinaison']['libelle']} · u max = {_num(df['u_max'], 2)} mm · × {_num(amp, 0)}",
+    # (27/12/2026, réunion de l'étape 5 — le dernier nom de la liste d'attente du juge des nombres) u max est CALCULÉ : trois
+    # chiffres utiles au moins (« 0,0812 mm » ; deux décimales écrivaient « 0,08 », 1,5 % à côté pour qui relit l'amplification)
+    s.append(_text(["tx2"], x0, y_bas + 4.5 * fs,
+                   f"déformée élastique · {df['combinaison']['libelle']} · u max = {EC.calculee(df['u_max'], 2)} mm · × {_num(amp, 0)}",
                    0.85 * fs, "start"))
     aria = (f"Contraintes de von Mises sur la cornière {sec['designation']} (configuration {cfg}) : le maillage de l'enveloppe, déformé "
             f"(déformée élastique de la combinaison gouvernante amplifiée × {_num(amp, 0)}, contour d'origine en tirets), chaque maille "
@@ -1171,7 +1175,7 @@ def legende(res: Dict, cle: str) -> str:
                 f"une courbe par position de la charge {pos_x} (aile horizontale) et de l'ancrage {pos_y} (aile "
                 f"verticale, extrêmes en trait fin), l'enveloppe en gras et remplie jusqu'à Mmax, M1 à M4 et Mmax · {signe}")
     if cle == "contraintes":
-        return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} · σéq par maille, enveloppe des positions, limite {_symbole_sigma(mat)} = "
+        return (f"{conf} · {LIBELLES_MODE[mode]} · {etat} · σéq par maille, enveloppe des positions, limite {_symbole_sigma(mat).replace('_', '')} = "
                 f"{_num(mat['sigma_adm'], 1)} N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), "
                 f"le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du "
                 f"bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison "

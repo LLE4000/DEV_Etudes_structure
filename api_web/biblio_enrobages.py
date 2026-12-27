@@ -61,8 +61,8 @@ NBSP = C.NBSP
 
 
 def _fr(x) -> str:
-    """Un nombre de la feuille : au dixième au plus, sans zéro inutile (30 ; 29,5 ; 24,9)."""
-    return C.nb(float(x), 1)
+    """Un nombre de la feuille : au dixième au plus, sans zéro inutile (30 ; 29,5 ; 24,9 ; 1 250)."""
+    return C.saisie(float(x), 0, 1)
 
 
 def _q(x, unite: str) -> str:
@@ -83,7 +83,7 @@ def _entier(L, cle: str, defaut: int, mini: float, maxi: float) -> int:
     sens d'arrondi n'est sûr, Ø/2 et Ø_étrier se retirant de la distance à l'axe)."""
     v = L.nombre(cle, defaut, mini, maxi)
     if float(v) != int(v):
-        L.messages.append(f"« {cle} » ignoré : « {C.nb(v, 3)} » n'est pas un nombre entier de millimètres")
+        L._dit(cle, f"ignoré : « {C.saisie(v)} » n'est pas un nombre entier de millimètres")
         L.out[cle] = defaut
         return defaut
     L.out[cle] = int(v)
@@ -651,7 +651,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     extrait = ex_feu if ex_feu is not None else ex_dur
     avert_tous = [a["message"] for a in res["avertissements"]]
     # la bande : ce qui se lit à côté de la valeur ; les conditions d'emploi sont sous le dessin et sous le tableau
-    avert = [C.esc(a["message"]) for a in res["avertissements"] if a["code"] not in A_SOUS_DESSIN]
+    avert = [C.phrase(a["message"]) for a in res["avertissements"] if a["code"] not in A_SOUS_DESSIN]
     sources = [EN.SOURCE_DUR] + ([f["source"]] if f else []) + [EN.NOTE_XA]
     gouv = EN.GOUVERNANTS[res["gouvernant"]]
     s = res["durabilite"]["classe_structurale"]
@@ -659,7 +659,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     sym_ext = "étrier" if element in EN.ELEMENTS_A_ETRIER else "nappe ext."
     cle_dim = DIMENSIONS[element][0]
     ou = C.esc(moteur.get("_ou") or "")                      # (la note d'une poutre) la section dont la barre gouverne
-    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.nb(p[cle_dim], 2)}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
+    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.saisie(p[cle_dim])}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
               f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · {ou + ' : ' if ou else ''}Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
               + f" · Δc<sub>dev</sub>{NBSP}{p['delta_dev']}" + (f" · {C.esc(f['duree'])}" if f else "") + f" — {gouv}")
     nom = NOMS[element].lower()
@@ -682,7 +682,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     return {"titre": "Enrobages et feu", "barre": barre, "tableau": tableau,
             "bande": bande,
             "pourquoi": B._pourquoi(f"Enrobage nominal · {NOMS[element]} {p['exposition']} {p['classe']}",
-                                    "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.esc(a) for a in avert_tous], nd=1),
+                                    "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.phrase(a) for a in avert_tous], nd=1),
             "sources": B._sources(*sources),
             "fiche": B._fiche(f"Enrobage {nom} {p['exposition']} {p['classe']}" + (f" {f['duree']}" if f else ""), "c_nom", res["c_nom"], "mm",
                               {k: v for k, v in p.items() if k not in ("couple", "memoire")},

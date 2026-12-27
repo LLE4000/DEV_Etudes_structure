@@ -37,6 +37,7 @@ from acier.assemblages import ed_saisi as ES
 from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
+from . import notation as NO
 from acier.assemblages import materiau as MT
 from .entrees import (defaults, efforts_a_l_axe, exiger_dimensions, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI,
                       PERIM_TOUT, fck_de, acier_epaisseur)
@@ -511,7 +512,9 @@ def compute(u0=None, materiau=None):
     if geo_ok and R.FC_Rd and N_ > 2 * min(R.FC_Rd.values()) and M_res > 1e-6:
         al("comp_dom", "Compression supérieure à 2·FC,Rd d'une paroi : le modèle de la Table 6.7 (niveau 1) "
            "ne s'applique plus, le niveau 2 renseigne.", False, ["N_Ed"],
-           f"N = {ES.saisie(u.N_Ed, 0)} kN > 2·FC,Rd = {F(2 * min(R.FC_Rd.values()) / 1e3, 0)} kN", elems=["efforts"])
+           # (27/12/2026, réunion de l'étape 5 — le dernier nom de la liste d'attente des milliers) « 2·FC,Rd = 2 267 kN », comme
+           # l'effort saisi qui le précède (« N = 3 000 kN ») : « 2267 » se lisait à côté de lui
+           f"N = {ES.saisie(u.N_Ed, 0)} kN > 2·FC,Rd = {ES.EC.milliers(F(2 * min(R.FC_Rd.values()) / 1e3, 0))} kN", elems=["efforts"])
     R.eta1, R.eta2 = eta1, eta2
 
     # --------------------------------------------------------- vérifications
@@ -593,7 +596,7 @@ def compute(u0=None, materiau=None):
        "FT,Rd = min(2·Mpl,1/m ; mode 3)/n par tige, sans effet de levier (béton d'ancrage dans le verdict)"
        if rg and rg["levier_exclu"] else
        "FT,Rd = min(mode 1 ; mode 2 ; mode 3)/n par tige ; mode 1 sans effet de levier si Lb > Lb*",
-       (f"rangée {rg['cle']} ({rg['classe']}) : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
+       (f"rangée {NO.rangee_lisible(rg['cle'])} · {rg['classe']} : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
         f"Σleff,2 = {F(rg['leff2'], 0)} mm, Lb = {F(rg['Lb'], 0)} / Lb* = {F(min(rg['Lb_star'], 9999), 0)} mm, "
         f"mode {rg['mode']} ; FT1 = {F(rg['FT1'] / 1e3, 0)}, FT2 = "
         f"{('∞' if rg['FT2'] == CP.INF else F(rg['FT2'] / 1e3, 0))}, FT3 = {F(rg['FT3'] / 1e3, 0)} kN") if rg else "", 1)
@@ -872,7 +875,7 @@ def compute(u0=None, materiau=None):
     eclatement = bool(tend) and u.typ_a == TYPE_TETE and c_min <= 0.5 * u.hef + 1e-9
     if c_min < 1.5 * u.hef:
         al("fend", "Bord du massif à moins de 1,5·hef : fendage (EN 1992-4 §7.2.1.7) et, pour une tige à tête à "
-           "moins de 0,5·hef du bord, éclatement latéral (§7.2.1.8) à justifier — le moteur ne les calcule pas.",
+           "moins de 0,5·hef du bord, éclatement latéral (§7.2.1.8) à justifier — non calculés ici.",
            False, ["bc_u", "lc_u", "hef"],
            f"c = {F(c_min, 0)} mm < 1,5·hef = {F(1.5 * u.hef, 0)} mm"
            + (f" (et ≤ 0,5·hef = {F(0.5 * u.hef, 0)} mm)" if c_min <= 0.5 * u.hef + 1e-9 else ""),

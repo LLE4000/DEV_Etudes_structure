@@ -299,6 +299,24 @@ k_c,90 d'un feuillu à 1,5, γ_M d'un feuillu à 1,25, une essence d'un autre ty
   w_g,v, w_g, w_q,m, w_q,v, w_q) sont reprises dans la formule suivante ; le moteur le NOMME (« repris » dans la formule),
   l'écran et la note écrivent leur résultat comme la substitution qui les reprend — « w_g,v = … = 0,138 mm », puis
   « w_g = 2,85 + 0,138 = 2,988 mm » (avant : « 0,14 mm » sur la ligne, « + 0,138 » à la suivante).
+- **Toute valeur reprise** (étape 5, décision du bureau du 23/12/2026) : la règle va de g_pp aux flèches — « g_pp = … =
+  0,2596 kN/m », puis « g = 3 + 0,2596 » (avant : « 0,260 » sur la ligne) ; p_d, M_d, V_d, σ_m,crit, w_inst, w_fin… Le
+  moteur les nomme en LISANT ses formules (`moteur._nommer_repris` : même symbole, même valeur), plus une liste tenue à la
+  main : `repris` vaut « formule » quand une formule reprend le résultat, « taux » quand seul le taux η = E/R le reprend.
+  L'écran écrit η : les deux s'y écrivent à la précision de la substitution. La note n'écrit pas la formule de η, sa ligne
+  suivante est le verdict : un résultat repris par le seul taux s'y écrit comme dans son verdict. Les tableaux et les
+  verdicts gardent la précision d'un résultat (« p_d 11,900 kN/m » au tableau des combinaisons). Aucune valeur ne change.
+  Contrôles : `tests/test_api_web_bois.py` et `tests/test_note_bois.py` relisent chaque valeur sur sa ligne et dans
+  celle qui la reprend ; le moteur qui ne nomme plus rien les fait rougir.
+- **« k_mod » s'écrit avec tout son indice** (étape 5) : la colonne des combinaisons et les phrases « Gouvernée par… » de la
+  note l'imprimaient « kₘod » (un indice de plusieurs lettres veut ses accolades, « $k_{mod}$ »). Contrôle :
+  `tests/test_point_decimal_notes.py` lit les sources de toutes les notes.
+- **Une longueur tapée se relit telle quelle dans les phrases** (étape 5, trouvé en lisant les notes des cas de référence) :
+  l'entraxe 0,625 m de l'avis d'effet système se lisait « 0,62 m », une contre-flèche de 22,25 mm « 22,2 mm », un débord de
+  37,5 mm « 38 mm », un appui de 412,5 mm « 412 mm ». Ces phrases, et ce qui se déduit exactement d'une saisie (2·h, L − a),
+  passent par `moteur._saisie`, COPIE NOMMÉE d'`acier.ecriture.saisie` (`tests/test_api_web_ecritures.py` § 1 ter les lie) ; les
+  milliers à l'espace fine (« l_1 ≥ 2·h = 1 120 mm »). Contrôle : `tests/test_poutre_bois_moteur.py`, sept phrases et trois
+  mutations.
 
 Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : « Saisie refusée : la charge variable Q doit
 rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE
@@ -316,3 +334,16 @@ d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque 
   `tests/test_poutre_bois_moteur.py` § 1.
 - **Une note d'avant** portait ψ₂ = 0 dans le fichier : elle s'ouvre avec 0,2, et un avis le dit une fois en tête du résultat
   (`donnees.PSI2_ANCIENS`). Toute autre valeur qui contredit la nature reste refusée.
+
+## 14 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La portée** a deux décimales au moins partout, dans son champ aussi (« L 4,00 m ») ; la bande de l'en-tête écrit M_d, V_d et R avec
+  les deux décimales des résultats ; G et Q calculés comme sur leur ligne (« 0,35 kN/m »).
+- « Non couvert » remplace « Non couvert par ce module » ; l'avis d'une note d'avant dit « le calcul des poutres bois a été refait ».
+- **Un refus répète la saisie exacte**, avec ses milliers : « la portée L doit rester entre 0,5 et 30 m (reçu : 12 345 678) » (avant :
+  « 1,23457e+07 »), « (reçu : 30,0000001) » (avant : « 30 », la borne elle-même), « un groupe de champs est attendu (reçu : une liste) »
+  (avant : « list »). `bois/poutre/entree.exacte` et `repete` sont les COPIES NOMMÉES d'`acier.ecriture`, comme `signe` : les sources du bois
+  n'importent que la bibliothèque standard (`tests/test_poutre_bois_moteur.py` § 13) ; liées par `tests/test_api_web_ecritures.py` § 1 ter.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

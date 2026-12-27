@@ -665,6 +665,11 @@ class PlanPrincipe:
             t = [(v.viewbox[2] * s, v.viewbox[3] * s + TITRE_VUE) for _, v in self.vues]
             cand = self._dispositions(t, zw, zh)
             if cand:
+                self._ranger(s)
+                t_ranges = [(v.viewbox[2] * s, v.viewbox[3] * s + TITRE_VUE) for _, v in self.vues]
+                if t_ranges != t:                   # une légende sous une vue : elle compte dans sa hauteur
+                    t, cand = t_ranges, self._dispositions(t_ranges, zw, zh)
+            if cand:
                 def aire(c):
                     xs = [x for i, x, y in c[1]] + [x + t[i][0] for i, x, y in c[1]]
                     ys = [y for i, x, y in c[1]] + [y + t[i][1] for i, x, y in c[1]]
@@ -672,6 +677,10 @@ class PlanPrincipe:
                 nom, slots = max(cand, key=aire)
                 return dnm, s, nom, slots, t
         return None
+
+    def _ranger(self, s):
+        """Ranger les étiquettes des vues à l'échelle ``s`` retenue (pt par mm) — la note A3 (``acier/assemblages/
+        note_a3_plan.plan_a3``) ; la note A4 garde ses vues telles quelles."""
 
     # --- rendu
     def construire(self, d):

@@ -80,6 +80,10 @@ VERSION = 5
 # (les libellés : « Dalle pleine » et « Prédalle », demande du propriétaire du 13/11/2026 — c'étaient « Dalle CSP » et
 #  « Prédalle + dalle CSP », les libellés courts du 09/11/2026 ; les clés de l'état ne changent pas)
 TYPES_DALLE = (("coulee", "Dalle pleine"), ("predalle", "Prédalle"))
+# la référence dite au survol de « Méthode » (une prédalle : vrai) ; « modules/dalle.py v2.2 » reste celle du moteur, dans ses
+# sorties (``MO.REFERENCE``) — lot DH, étape 5 : aucun chemin de fichier à l'écran, comme la poutre
+REFERENCES_ECRAN = {False: "calcul des dalles en béton armé du bureau, repris tel quel",
+                    True: "calcul des prédalles en béton armé du bureau, repris tel quel"}
 TYPES_TXT = dict(TYPES_DALLE)
 # les clés que le SITE ajoute à une dalle et que les moteurs ne lisent pas (api_web/dalle_positions.CLES_SITE les
 # retire de la copie envoyée au moteur : tests/test_api_web_dalles_fusion.py lie les deux copies)
@@ -259,7 +263,7 @@ def normaliser(etat: Dict) -> Dict:
     if liste is None or liste == []:
         return nouvel_etat()
     if not isinstance(liste, list):
-        raise ValueError(f"note illisible : « {cle} » doit être une liste (reçu {type(liste).__name__})")
+        raise ValueError(f"note illisible : « {cle} » doit être une liste (reçu {RF.repete(liste)})")
     version = etat.get("version")
     lue = version if isinstance(version, int) and not isinstance(version, bool) else 0
     d_avant = lue < VERSION               # d'avant la règle de position du 13/11/2026 : l'avis « regle »
@@ -454,9 +458,7 @@ def saisi(x: float) -> str:
         ent, _, dec = C.nb(x, 6).partition(",")
         signe, ent = (ent[0], ent[1:]) if ent[:1] in ("-", C.MOINS) else ("", ent)
         return signe + f"{int(ent):,}".replace(",", C.NBSP) + ("," + dec if dec else "")
-    m, e = f"{x:.2e}".split("e")
-    exposant = str(int(e)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return f"{m.replace('.', ',')} × 10{exposant}"
+    return C.puissance(x, 2, " × ")
 
 
 def nom_saisi(valeur, quoi: str, vide_admis: bool) -> str:
@@ -503,12 +505,12 @@ def _nombre(cle: str, valeur):
     if (x <= mini) if exclu else (x < mini):
         borne = (f"entre {C.nb(mini)} et {C.nb(maxi)}{unite}" if maxi is not None and not site
                  else (f"plus de {C.nb(mini)}{unite}" if exclu else f"au moins {C.nb(mini)}{unite}"))
-        raise _Refus(f"{nom} : {borne} (bornes du module), pas {saisi(x)}{unite}")
+        raise _Refus(f"{nom} : {borne}, pas {saisi(x)}{unite}")
     if maxi is not None and x > maxi:
         if site:
             raise _Refus(f"{nom} : au plus {C.nb(maxi)}{unite}, l'épaisseur maximale d'une dalle (au-delà, la saisie n'a "
                          f"pas de sens), pas {saisi(x)}{unite}")
-        raise _Refus(f"{nom} : entre {C.nb(mini)} et {C.nb(maxi)}{unite} (bornes du module), pas {saisi(x)}{unite}")
+        raise _Refus(f"{nom} : entre {C.nb(mini)} et {C.nb(maxi)}{unite}, pas {saisi(x)}{unite}")
     if entier:
         if x != int(x):
             # (DE-07, audit du 28/11/2026 : « un nombre entier de cm », plus « un nombre entier cm »)
@@ -829,9 +831,9 @@ AIDE_AXE = ("Du parement à l'axe des barres, là où elles sont posées (le des
             "haute des couches principales qu'elle croise (la base, ou un renfort plus épais) : son dessus + ½ Ø. Un treillis "
             "soudé : ses fils de répartition soudés sur les porteurs, les renforts de la direction principale posés sur le "
             "treillis. Une valeur saisie l'impose. Le calcul y ajoute le jeu de pose et arrondit (Options).")
-AIDE_TYPE = ("Dalle pleine : toute l'épaisseur est coulée sur place (moteur beton/dalle). Prédalle : la partie basse h_p est "
+AIDE_TYPE = ("Dalle pleine : toute l'épaisseur est coulée sur place. Prédalle : la partie basse h_p est "
              "préfabriquée, la base inférieure de la direction principale y est posée en fond de moule — un treillis soudé y est "
-             "en entier, ses deux directions de fils —, les autres couches inférieures sur la prédalle (moteur beton/predalle). "
+             "en entier, ses deux directions de fils —, les autres couches inférieures sur la prédalle. "
              "Changer de type garde les sections, les armatures et les positions saisies ; vers la prédalle, h_p prend 6 cm "
              "(borné à l'épaisseur).")
 AIDE_RENFORT = ("Un renfort : treillis, barres Ø/e ou n barres ; 3 Ø12 par défaut, posées dans le plan de la base — sur un "
@@ -896,7 +898,7 @@ def _options(d: Dict, espacements: Sequence[int] = ESPACEMENTS, pas_couture: Opt
            "0,6 + 1 (jeu) = 4,6 → 5,0 cm »). Le dessin les montre à leur position réelle.")
     arr = ("Le pas auquel l'axe de calcul est arrondi, vers l'intérieur (plus loin du parement), une fois, à la fin : "
            "4,6 → 5,0 cm au pas de 0,5 cm.")
-    return (E.ligne_methode(_MO(d).REFERENCE)
+    return (E.ligne_methode(REFERENCES_ECRAN[est_predalle(d)])
             + C.ligne2(("γ<sub>s</sub> acier ELS", C.num(["gamma_s"], d["gamma_s"], "", mini=EN.GAMMA_S_MIN, maxi=EN.GAMMA_S_MAX),
                         AIDE_GAMMA_S),
                        ("Jeu de pose", C.num(["jeu_premier_lit"], d["jeu_premier_lit"], "cm", mini=0),
@@ -1348,9 +1350,9 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
         # (la barre dont c'est le recouvrement, quand ce n'est pas la couture : la base, plus grosse et plus espacée)
         r += f" · base Ø{C.nb(f['d'])}" if f.get("barre") == "base" else ""
     elif k == "l0":
-        parts = ["l₀", "max(α6·l_b,rqd ; l₀,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
+        parts = ["l_0", "max(α_6·l_b,rqd ; l_0,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
     elif k == "l_couture":
-        parts = ["l (de chaque côté)", f"⌈l₀⌉ au {C.nb(t['pas'])} cm", f"⌈{C.fr(t['l0'] / 10, 1)}⌉"]
+        parts = ["l (de chaque côté)", f"⌈l_0⌉ au {C.nb(t['pas'])} cm", f"⌈{C.fr(t['l0'] / 10, 1)}⌉"]
         r = f"{C.nb(f['resultat'])} cm · {C.nb(f['total'])} cm en tout"
     else:                                                         # pragma: no cover — une formule nouvelle du moteur
         parts = [k, " · ".join(f"{s} = {x}" for s, x in t.items())]
@@ -1470,7 +1472,7 @@ def _avertissements(r: Dict, i: Optional[int] = None) -> str:
             out += C.message(ENROBAGE_NUL)
         elif a["code"] != "d_utile_negatif":      # (d ≤ 0 : la ligne de la face le dit, en rouge — PC.comparaison)
             # (« grave » : ceux du site que l'audit du 28/11/2026 a ajoutés — api_web/dalle_positions.avertissements_positions)
-            out += C.message(C.esc(a["message"]), grave=bool(a.get("grave")))
+            out += C.message(AP.message_html(a), grave=bool(a.get("grave")))
     if confondues:
         s = r["sections"][i]
         faces = " et ".join("inférieures" if a["face"] == "inf" else "supérieures" for a in confondues)

@@ -83,9 +83,10 @@ import xml.etree.ElementTree as ET
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
 import pymupdf  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 from reportlab.pdfgen import canvas  # noqa: E402
 
@@ -118,11 +119,9 @@ def f0(x):
 
 
 def kn(x):
-    """Un effort comme le dessin l'écrit : deux décimales sans zéro inutile, « kN »."""
-    t = fr(x, 2)
-    if "," in t:
-        t = t.rstrip("0").rstrip(",")
-    return t + " kN"
+    """Un effort comme le dessin l'écrit : deux décimales, « kN » (lot DH, étape 5 — SUIT : S3, 6, une grandeur, une écriture ;
+    avant, sans zéro inutile : « R = 35 kN » à côté de « 35,00 kN »)."""
+    return fr(x, 2) + " kN"
 
 
 # ------------------------------------------------------------------ les cas
@@ -233,7 +232,8 @@ def tailles_px(svg):
     """La plus petite et la plus grande taille de texte du SVG, en pixels dans la toile de l'établi."""
     vb = svg.split('viewBox="', 1)[1].split('"', 1)[0].split()
     k = min(TOILE[0] / float(vb[2]), TOILE[1] / float(vb[3]))
-    fs = [float(x) for x in re.findall(r'font-size="([0-9.]+)"', svg)]
+    # (les textes ; un indice abaissé — un ``tspan`` — se lit avec son symbole : étape 5 du lot DH, « h_ef », « σ_éq »)
+    fs = [float(x) for x in re.findall(r'<text\b[^>]* font-size="([0-9.]+)"', svg)]
     return min(fs) * k, max(fs) * k
 
 
@@ -815,8 +815,14 @@ def fautes_contraintes(mod, res):
         f.append(f"barre de couleur : les N/mm² à gauche manquent ({gauche}, « σéq N/mm² »)")
     if "pas un calcul par éléments finis" not in tx or "coin : sections 2 et 4 prolongées" not in tx:
         f.append("la mention « coin : sections 2 et 4 prolongées · pas un calcul par éléments finis » manque")
-    if f"déformée élastique · {df['combinaison']['libelle']} · u max = {fr(df['u_max'], 2)} mm · × {fr(amp, 0)}" not in tx:
-        f.append("la mention de la déformée (combinaison, u max, amplification) manque")
+    # (27/12/2026, réunion de l'étape 5) u max, une valeur CALCULÉE : deux décimales au moins, et trois chiffres utiles ou la
+    # valeur exacte — dit ici sans l'écrivain du moteur (« 0,08 mm » pour 0,0812 rougit)
+    m_u = re.search(re.escape(f"déformée élastique · {df['combinaison']['libelle']} · u max = ") + r"(\d+,(\d{2,})) mm · × "
+                    + re.escape(fr(amp, 0)), tx)
+    lu_u = float(m_u.group(1).replace(",", ".")) if m_u else None
+    if lu_u is None or abs(lu_u - df["u_max"]) > 0.5 * 10 ** -len(m_u.group(2)) + 1e-12 or not (
+            len(m_u.group(1).replace(",", "").lstrip("0")) >= 3 or abs(lu_u - df["u_max"]) <= 1e-9 * max(1.0, df["u_max"])):
+        f.append(f"la mention de la déformée (combinaison, u max à trois chiffres utiles, amplification) manque : {m_u and m_u.group(0)}")
     return f
 
 
@@ -854,7 +860,12 @@ for nom, r in RES.items():
         except ET.ParseError as ex:
             fautes.append(f"{v['cle']} : SVG mal formé ({ex})")
             continue
-        if root.get("id") != f"t_{v['cle']}" or not root.get("viewBox") or root.get("role") != "img":
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une vue de l'écran porte ses COMPOSITIONS quand un seul dessin ne
+        #  se lit pas partout, ``dessin_kit.compositions`` ; sur la cornière réécrite le 25/12, c'est le cas des quatre vues. Le
+        #  cadre est alors celui de chaque composition, et la toile de l'établi lit la LARGE ; la composition étroite et ses
+        #  9 px sont jugées par tests/test_dessins_ecran.py)
+        compos = CD.compositions(v["svg"])
+        if root.get("id") != f"t_{v['cle']}" or root.get("role") != "img" or not all(re.match(r'\s*<svg\b[^>]*\sviewBox="', x) for x in compos.values()):
             fautes.append(f"{v['cle']} : id/viewBox/role")
         if re.search(r'="[^"]*\b(nan|inf|NaN|Infinity)\b', v["svg"]):
             fautes.append(f"{v['cle']} : valeur indéfinie")
@@ -863,7 +874,7 @@ for nom, r in RES.items():
             fautes.append(f"{v['cle']} : indice « _ » brut : {re.findall(r'>[^<]*\\w_\\w[^<]*<', corps)[:2]}")
         if "impossible" in v["svg"]:
             fautes.append(f"{v['cle']} : secours")
-        px_min, px_max = tailles_px(v["svg"])
+        px_min, px_max = tailles_px(compos["l"])
         if not 12.5 <= px_max <= 13.5 or px_min < 10.0:
             fautes.append(f"{v['cle']} : texte de {px_min:.1f} à {px_max:.1f} px")
         leg = v["legende"]
@@ -882,7 +893,7 @@ chk("les titres courts sont Coupe, Moments, Contraintes, Élévation ; les titre
 chk("la légende de la coupe nomme les bras du classeur en historique, X − uV et Y − yc en équilibre, ya − c en B, l'état limite et R",
     "Xe, Xe+r, Ye, Ye+r, YH" in SC.legende(r0, "coupe") and "X − uV et Y − yc" in SC.legende(RES["A équilibre"], "coupe")
     and "ya − c" in SC.legende(RES["B Y = 85"], "coupe") and "ELS : R = 42,76 kN" in SC.legende(r0, "coupe")
-    and "ELU : R = 60 kN" in SC.legende(RES["ELU R = 60"], "coupe") and "cheville mécanique Ø16, profondeur 100" in SC.legende(r0, "coupe")
+    and "ELU : R = 60,00 kN" in SC.legende(RES["ELU R = 60"], "coupe") and "cheville mécanique Ø16, profondeur 100" in SC.legende(r0, "coupe")
     and "boulon traversant" in SC.legende(RES["traversant, 2 rondelles"], "coupe") and "poutre en béton" in SC.legende(RES["A sur poutre"], "coupe"))
 chk("la légende des contraintes donne la limite (σadm 236,7 en ELS ; fy/γM0 355 en ELU) et dit « pas un calcul par éléments finis » ; "
     "celle des moments dit le côté et le signe (B : M < 0, M angle) ; celle de l'élévation l'entraxe, e₁, L eff et les coupures",
@@ -1170,7 +1181,8 @@ for nom in ("A historique avec jeux", "B Y = 85", "B chargée (144 %)"):
         buf = io.BytesIO()
         c = canvas.Canvas(buf, pagesize=landscape(A4))
         for i, v in enumerate(DC.vues(r)):
-            peindre_svg(c, v["svg"], 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)
+            # (26/12/2026, réunion de l'étape 5 — la suite SUIT : d'une vue à compositions, une note peint la LARGE)
+            peindre_svg(c, CD.compositions(v["svg"])["l"], 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)
         c.showPage()
         for i, (cle, _, _, _) in enumerate(SC.VUES):
             peindre(_D(c), SC.FONCTIONS[cle](r, interactif=False), 20 + (i % 2) * 400, 40 + (i // 2) * 260, 380, 240)

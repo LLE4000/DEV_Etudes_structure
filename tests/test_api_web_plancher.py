@@ -700,7 +700,7 @@ chk("compact : chaque vue porte son en-tête technique — le titre, le plancher
     all('class="et-ent"' in v.get("entete", "") and _texte(OP.resume_plancher(cas(e))) in _texte(v["entete"])
         and "3 objet(s) · 250 kN d'engins et d'étançons (charges de service)" in _texte(v["entete"]) for v in r["vues"])
     # (24/11/2026 : la légende du dessin est au survol de l'en-tête — un attribut title —, plus une ligne : etabli_compact.entete)
-    and re.match(r'<div class="et-ent"><div class="et-ent-t"(?: title="[^"]*")?><div class="l1"><b>PLAN DU PLANCHER</b>', r["vues"][0]["entete"])
+    and re.match(r'<div class="et-ent"><div class="et-ent-t"(?: title="[^"]*")?><div class="l1"><b>Plan du plancher</b>', r["vues"][0]["entete"])
     and 'class="lg"' not in r["vues"][0]["entete"], r["vues"][0].get("entete"))
 # (24/12/2026, le contrôle SUIT : « Conforme, attention » → « À vérifier », la zone fissurée ; sans elle, V_Rd = 200 kN, « Conforme »)
 # (25/12/2026, lot 3 — la suite SUIT : le mot d'un cas seul se lit dans la TÊTE, à droite de son nom ; l'en-tête des résultats ne le redit

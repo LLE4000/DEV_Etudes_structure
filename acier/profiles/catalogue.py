@@ -13,6 +13,8 @@ import os
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as ECR
+
 from .familles import FAMILLES, GROUPES
 
 _DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "donnees")
@@ -225,21 +227,28 @@ def legacy(familles: Optional[Sequence[str]] = None) -> Dict[str, Dict]:
 # ------------------------------------------------------------------ formatage
 def formater(v, cle: str, decimales: Optional[int] = None) -> str:
     """Nombre en français (virgule, espace fine des milliers), décimales de
-    la colonne ou imposées ; « — » si absent. Une DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée :
-    au moins les décimales de sa colonne, celles de la valeur jusqu'au millième — un PRS personnalisé saisi
-    « t_f = 12,125 » s'écrivait « 12,1 » (lot DH, étape 4, P11 — constat C15 ; les dimensions du catalogue ont une
-    décimale au plus : leur écriture ne change pas)."""
+    la colonne ou imposées ; « — » si absent. Une DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée,
+    jusqu'au millième, comme sur le dessin — « h = 80 », « t_w = 3,8 », un PRS personnalisé saisi « t_f = 12,125 » (lot DH,
+    étape 4, P11 — constat C15) ; la fiche écrivait « 80,0 » à côté du dessin « h = 80 » (étape 5, reliquat 61 c ; les
+    colonnes du TABLEAU, elles, s'alignent : ``api_web.catalogue._valeur``). Le signe « − » et les milliers : l'écrivain du moteur (``acier.ecriture`` ;
+    étape 5 : la position du centre de cisaillement d'un U s'écrivait « -37,1 mm »)."""
     if v is None:
         return "—"
     n = DECIMALES.get(cle, 2) if decimales is None else decimales
     if abs(v) < 0.5 * 10 ** (-n):
         v = 0.0                                   # jamais « -0,0 »
     if cle == "Iw" and v >= 1e5:
-        return f"{v / 1e3:,.1f}".replace(",", " ").replace(".", ",") + " ×10³"
+        return _ecrit(v / 1e3, 1) + " ×10³"
     if decimales is None and GROUPE_DE.get(cle) == "Dimensions":
-        n = max(n, decimales_dimension(v))
-    s = f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
-    return s
+        n = decimales_dimension(v)
+    return _ecrit(v, n)
+
+
+def _ecrit(v: float, n: int) -> str:
+    """« 1 943,4 », « −37,1 » : ``n`` décimales (l'arrondi du tableau, ``consultation.lignes_tableau``), les milliers séparés par
+    l'espace fine insécable, le signe « − »."""
+    ent, _, dec = f"{v:.{n}f}".partition(".")
+    return ECR.signe(ECR.grouper(ent) + ("," + dec if dec else ""))
 
 
 def decimales_dimension(v: float) -> int:

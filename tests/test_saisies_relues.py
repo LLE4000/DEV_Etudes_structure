@@ -103,11 +103,18 @@ EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMB
 #  (a) un « = » AVANT lui dans son voisinage, et un opérateur qui le lie à un nombre d'un côté (« = 52,69/35,13 »,
 #      « = 1,5 × 35,13 », « = |35,13| × 10³ / 4500 ») ;
 #  (b) lié à un nombre de CHAQUE côté — un terme au milieu d'une formule longue, dont le « = » est hors de son voisinage
-#      (« … − 1)/12) + 10,13 × 50/(118,5 × 3) ») ;
+#      (« … − 1)/12) + 10,13 × 50/(118,5 × 3) ») — ET un « = » avant lui dans son TEXTE ENTIER, sans deux-points entre les
+#      deux (lot DH, étape 5, S3 point 4 — reliquat 55 ; décision du bureau du 23/12/2026 : sans lui, trois efforts dits l'un
+#      après l'autre passaient pour une formule, « NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN », « Efforts 125 − ⟦⟧ − 20 ») ;
 #  (c) au DÉBUT de son texte, l'opérateur collé (la case des valeurs remplacées d'une note A3, « 420,1/1661 » ;
 #      la suite d'une formule coupée) — « 200,1 / 523,4 kN », l'Ed et le Rd d'une vérification, a ses espaces ;
 #  (d) lié à un nombre à gauche, un opérateur à la FIN de son texte (une formule coupée après l'opérateur,
-#      « … + 300,1 × » ⏎ « 0,3997 »).
+#      « … + 300,1 × » ⏎ « 0,3997 ») ;
+#  (e) lié à un nombre de chaque côté dans LA SUITE D'UNE FORMULE COUPÉE, seule sur sa ligne (27/12/2026, réunion de l'étape 5 —
+#      la sonde se trompait : depuis qu'une formule trop longue d'une note A3 se coupe devant un opérateur au lieu de se réduire,
+#      sa suite est un texte à elle, sans « = » : « 1)/12) + 10,13 × 50/(118,5 × 3) », « 145/204 938 541 + 30,13 × 10⁶ × »).
+#      Reconnue à ce que son texte ENTIER n'a aucune lettre, et porte un « × » ET un autre opérateur (/ + −) : ni les cotes d'une
+#      pièce (« 300 × 430,5 × 15 »), ni des efforts dits l'un après l'autre (« 12 + 7,5 + 7 », « 300 / 125 / 5 ») n'en sont une.
 # Mesuré sur la passe ENTIÈRE du 19/12/2026 (924 lieux jugés, tous les modules) : seules les 9 substitutions de la
 # cornière, qui entre dans EFFORTS_SUBSTITUES, changent de sort ; aucun lieu d'un autre module. Ni un libellé (« NEd 300 ·
 # Mx 50 · My 30 », « E1 · 45 kN » : le « · » entre deux espaces sépare), ni la ligne d'une vérification (« Cisaillement
@@ -116,18 +123,45 @@ EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMB
 _FIN_NOMBRE = r"[\d)|²³]"                     # la fin d'un nombre (ou d'un groupe) à gauche
 _OPERATEUR = r"(?:\s*[/×+−]\s*|·)"             # un opérateur, ou le « · » collé
 _DEBUT_NOMBRE = r"[(|√]*[−-]?\d"               # le début d'un nombre (ou d'un groupe) à droite
+SUBSTITUTION_B = _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧[)|²³]*" + _OPERATEUR + _DEBUT_NOMBRE                                # (b)
+_EGAL_AVANT = re.compile(r"=[^:]*\Z")
 SUBSTITUTION = "|".join("(?:" + forme + ")" for forme in (
     r"\A(?=[^⟦]*=)[\s\S]*?(?:" + _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧|⟦⟧[)|²³]*" + _OPERATEUR + _DEBUT_NOMBRE + ")",   # (a)
-    _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧[)|²³]*" + _OPERATEUR + _DEBUT_NOMBRE,                                        # (b)
     r"\A[(|]*⟦⟧[)|²³]*[/×·]" + _DEBUT_NOMBRE,                                                                       # (c)
     _FIN_NOMBRE + _OPERATEUR + r"[(|]*⟦⟧[)|²³]*\s*[/×+−]\s*\Z"))                                                    # (d)
-# les cas de la règle (voisinage, excusé ?) : les formes RÉELLES d'une substitution, puis ce qui n'en est pas une — les trois
-# contre-exemples du reliquat 44 d'abord
+
+
+def suite_de_formule(entier: str) -> bool:
+    """La forme (e) : le texte entier est-il la SUITE d'une formule coupée — aucune lettre, un « × » et un autre opérateur ?"""
+    return not any(c.isalpha() for c in entier) and "×" in entier and bool(re.search(r"[/+−]", entier))
+
+
+def substitution(voisinage: str, entier: str = None) -> bool:
+    """Le nombre « ⟦⟧ » est-il pris dans une formule numérique ? Les formes (a), (c), (d) se lisent sur son ``voisinage`` ; un
+    terme au milieu d'une formule demande en plus, dans son TEXTE ENTIER (``entier``, où il est remplacé par « ⟦⟧ » ; à défaut,
+    le voisinage), un « = » avant lui (b), ou que ce texte, donné, soit la suite d'une formule coupée (e)."""
+    if re.search(SUBSTITUTION, voisinage):
+        return True
+    if not re.search(SUBSTITUTION_B, voisinage):
+        return False
+    return bool(_EGAL_AVANT.search((entier or voisinage).partition("⟦⟧")[0])) or (entier is not None and suite_de_formule(entier))
+
+
+# les cas de la règle (voisinage, excusé ?[, texte entier]) : les formes RÉELLES d'une substitution, puis ce qui n'en est pas
+# une — les trois contre-exemples du reliquat 44 d'abord, puis ceux du reliquat 55 (des efforts dits l'un après l'autre)
 CAS_SUBSTITUTION = [
     ("= ⟦⟧/1835", True), ("ψ = 1 − 1,5 × ⟦⟧ / 4722,6", True), ("= ⟦⟧ × 10³/(453,4 − 12,7)", True),
     ("= 5 × ⟦⟧/1550 × 10³", True), ("= 52,69/⟦⟧", True), ("= 1,5 × ⟦⟧", True), ("= ⟦⟧ × (85 − 15/2)/10³", True),
     ("A = |⟦⟧| × 10³ / 4500", True), ("= √(⟦⟧² + 3 × 7,8²)", True), ("M = ⟦⟧·0,5", True),
-    ("1)/12) + ⟦⟧ × 50/(108,6 × 4)", True), ("⟦⟧/(0,84 × 151/1) + 1,068", True), ("10³) × 10³/(270 − 13) + ⟦⟧ ×", True),
+    ("1)/12) + ⟦⟧ × 50/(108,6 × 4)", True, "σ = 200,1 × 10³/(2 × (270 − 1)/12) + ⟦⟧ × 50/(108,6 × 4) = 12,3 N/mm²"),
+    ("⟦⟧/(0,84 × 151/1) + 1,068", True), ("10³) × 10³/(270 − 13) + ⟦⟧ ×", True),
+    ("1)/12) + ⟦⟧ × 50/(118,5 × 3)", True, "1)/12) + ⟦⟧ × 50/(118,5 × 3)"),                    # (e) la suite d'une formule coupée
+    ("145/204 938 541 + ⟦⟧ × 10⁶ ×", True, "145/204 938 541 + ⟦⟧ × 10⁶ ×"),
+    ("1)/12) + ⟦⟧ × 50/(118,5 × 3)", False),                                                  # … jamais sans son texte entier
+    ("300 × ⟦⟧ × 15", False, "300 × ⟦⟧ × 15"), ("12 + ⟦⟧ + 7", False, "12 + ⟦⟧ + 7"), ("300 / ⟦⟧ / 5", False, "300 / ⟦⟧ / 5"),
+    ("Platine 300 × ⟦⟧ × 15 + 2", False, "Platine 300 × ⟦⟧ × 15 + 2"),
+    ("NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN", False), ("Efforts 125 − ⟦⟧ − 20", False), ("R1 + R2 : 12 + ⟦⟧ + 7 kN", False),
+    ("MEd : 300 / ⟦⟧ / 5 kN", False, "L = 6,00 m, NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN"),
     ("efforts (⟦⟧)", False), ("(5,5 ; ⟦⟧)", False), ("V_Ed = ⟦⟧ − V_Rd", False),
     ("Cisaillement brut ⟦⟧ / 523,4 kN 38,2 %", False), ("Traction nette — ⟦⟧ / 839,2 kN 2,4 %", False),
     ("⟦⟧ / 613,3 kN", False), ("η = ⟦⟧ kN / 613,3 kN = 0,204", False), ("VEd = ⟦⟧ kN ≤ 0,5·Vpl,N,Rd : ρ = 1", False),
@@ -148,7 +182,7 @@ JUSTIFIES = [
     # la longueur de flambement s'écrit par commun.metres, la saisie quand elle tombe sur le millimètre (« L cr = 1,0 ×
     # 4,005 = 4,005 m ») ; elle excusait « 4,00 m » à côté de « L = 4,005 m ».
     # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
-    *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
+    *[(module, champs, r"", RAISON_SUBSTITUTION, substitution) for module, champs in EFFORTS_SUBSTITUES],
     # (lot DH, étape 4, R10 — décision du bureau du 18/12/2026) l'entrée « Ed ≤ Rd » du choix de profilé est SORTIE : l'Ed
     # que le moteur NOMME saisi (« ed_saisi ») s'écrit tel que saisi dans la ligne d'une vérification, la table de sa
     # fenêtre, la fin de chapitre et la case Ed de la note (« N Ed 420,125 ≤ … ») ; elle n'excusait que des efforts
@@ -228,15 +262,33 @@ JUSTIFIES = [
 ]
 
 
+# (lot DH, étape 5, S3 point 4 ; reliquat 54) les trois derniers lieux du registre qui ne sont PAS des relectures, chacun par son NOM
+JUSTIFIES += [
+    ("garde_corps", "methode/fleche_val", r"^$",
+     "un TAUX, seul dans la case η d'un tableau de la note (« CHS 48,3×2,5 · 2,82 · 100 % ») : η = w·x/(H + d_h) est proportionnel à "
+     "x, il en suit les sondes ; écrit en % entier comme tout taux, ce n'est pas la limite (H + d_h)/x relue — elle s'écrit « /100,125 »",
+     r"^⟦⟧ ?%$"),
+    ("saf", "dalle/Ly", r"^$",
+     "la cote de l'AUTRE côté de la dalle (L_x = 10,00 m) sur les cartes des moments de la note : chaque cote de L_y s'écrit "
+     "exactement, à une autre place du même dessin (``nommer_les_seuls`` le compte)", r"^⟦⟧ \(la saisie, exacte, à une autre place\)$"),
+    ("saf", "grue/plots/b", r"^$",
+     "le côté a d'un plot, le PREMIER nombre de son étiquette « a × b × h » sur les cartes de la note (« 2,00 × 2,005 × 0,35 ») : b est "
+     "le deuxième, écrit exactement ; le rang du nombre bouge avec le dessin", r"^⟦⟧ × [\d,]+ × [\d,]+$"),
+]
+
+
 VOISIN = 24                           # le voisinage d'un nombre écrit : 24 caractères de part et d'autre, au plus
+AVANT = 60                            # où se cherchent ses deux mots : 60 caractères avant lui, un nombre y comptant pour un
 
 
-def justifie(module: str, gabarit: str, mots: str, voisinage: str = ""):
-    """La raison qui justifie un lieu (son champ, les mots qui précèdent le nombre, son voisinage), ou None."""
+def justifie(module: str, gabarit: str, mots: str, voisinage: str = "", entier: str = None):
+    """La raison qui justifie un lieu (son champ, les mots qui précèdent le nombre, son voisinage, son texte entier), ou None.
+    Le voisinage d'une entrée : une expression, ou une fonction (``substitution``) qui lit aussi le texte entier."""
     for j in JUSTIFIES:
         m, g, e, r = j[:4]
         v = j[4] if len(j) > 4 else None
-        if m == module and re.fullmatch(g, gabarit) and re.search(e, mots) and (v is None or re.search(v, voisinage)):
+        if m == module and re.fullmatch(g, gabarit) and re.search(e, mots) \
+                and (v is None or (v(voisinage, entier) if callable(v) else re.search(v, voisinage))):
             return r
     return None
 
@@ -406,22 +458,36 @@ _RENVOI_APRES = re.compile(r"^(?:\.\d|[-–:]\d|\(\d|\))")
 
 
 def lieux(items) -> dict:
-    """{lieu: (écrit, valeur, voisinage)} : chaque nombre d'une liste de (chemin, surface, texte) — un renvoi de norme ôté.
+    """{lieu: (écrit, valeur, voisinage, texte entier)} : chaque nombre d'une liste de (chemin, surface, texte) — un renvoi de norme ôté.
     Un LIEU : le chemin, la surface, les deux mots qui précèdent le nombre, et son rang parmi les nombres de même voisinage
     (son identité ne change pas) ; le VOISINAGE : le texte qui l'entoure, ``VOISIN`` caractères de part et d'autre au plus,
-    le nombre remplacé par « ⟦⟧ » (ce que lit une entrée de ``JUSTIFIES``)."""
+    le nombre remplacé par « ⟦⟧ » (ce que lit une entrée de ``JUSTIFIES``) ; le TEXTE ENTIER, de même.
+    LES DEUX MOTS se cherchent dans les ``AVANT`` caractères qui précèdent le nombre, UN NOMBRE Y COMPTANT POUR UN (27/12/2026,
+    réunion de l'étape 5 — la sonde se trompait) : comptée en caractères bruts, la fenêtre reculait d'un cran quand la saisie
+    s'écrivait un chiffre plus long (« 10,005 » pour « 10,00 »), un mot en sortait, et les cotes d'un plan — toutes lues à la
+    suite des mêmes mots, « P4 P4 10,005 10,005 10,00 10,00 » — changeaient de rang : la cote de L_y était jugée à la place de
+    celle de L_x."""
     out, rangs = {}, collections.Counter()
     for ch, surface, t in items:
+        avant = []                                           # les nombres déjà lus de ce texte : (début, fin)
         for m in _NOMBRE.finditer(t or ""):
+            debut, reste = m.start(), AVANT                  # (où la fenêtre commence ; ce qu'il lui reste à prendre)
+            for a, b in reversed(avant):
+                if reste <= debut - b:                       # elle finit dans le texte qui sépare deux nombres
+                    break
+                reste -= debut - b + 1                       # ce texte, puis le nombre : UN caractère
+                debut = a
+            debut = max(0, debut - reste)
+            avant.append((m.start(), m.end()))
             if _RENVOI_AVANT.search(t[max(0, m.start() - 12):m.start()]) or _RENVOI_APRES.match(t[m.end():m.end() + 3]):
                 continue
-            mots = _MOT.findall(t[max(0, m.start() - 60):m.start()])[-2:]
+            mots = _MOT.findall(t[debut:m.start()])[-2:]
             sig = (ch, surface, " ".join(mots))
             rangs[sig] += 1
             v = valeur(m.group(1))
             if v is not None:
                 voisin = t[max(0, m.start() - VOISIN):m.start()] + "⟦⟧" + t[m.end():m.end() + VOISIN]
-                out[sig + (rangs[sig],)] = (m.group(1), v, voisin)
+                out[sig + (rangs[sig],)] = (m.group(1), v, voisin, t[:m.start()] + "⟦⟧" + t[m.end():])
     return out
 
 
@@ -453,6 +519,21 @@ def juger(avant: dict, sonde: dict, apres: dict, b: Decimal, sonde_v: Decimal, p
             if v != p and abs(v - p) <= d:
                 out.append((k, e))
     return out
+
+
+SEUL, AILLEURS = "⟦⟧", " (la saisie, exacte, à une autre place)"
+
+
+def nommer_les_seuls(apres: dict, sonde: dict, sonde_v: Decimal, p: Decimal) -> dict:
+    """``apres``, le voisinage d'un nombre SEUL dans son bloc dit par ce que le COMPTE prouve (lot DH, étape 5 ; reliquat 54). La cote
+    d'un dessin n'a pas de mot qui la nomme : son lieu n'est que son RANG, et le rang bouge avec le dessin — « 10,00 » lu au rang d'une
+    cote de L_y est la cote de L_x. Quand la saisie s'écrit EXACTEMENT, seule dans son bloc sur la même surface, autant de fois que sous
+    la sonde, aucune de ses relectures n'est fausse : le voisinage devient « ⟦⟧ (la saisie, exacte, à une autre place) », ce que lit une
+    entrée de ``JUSTIFIES``. Une cote de moins (« 10,00 » POUR 10,005), et le lieu garde son voisinage nu : il reste une faute."""
+    def seuls(lus, v):
+        return collections.Counter(k[:3] for k, x in lus.items() if x[1] == v and x[2] == SEUL)
+    n_s, n_p = seuls(sonde, sonde_v), seuls(apres, p)
+    return {k: (x[:2] + (SEUL + AILLEURS,) + x[3:] if x[2] == SEUL and n_s[k[:3]] and n_p[k[:3]] >= n_s[k[:3]] else x) for k, x in apres.items()}
 
 
 def _cas_du_juge() -> list:
@@ -619,7 +700,7 @@ def differentiel(modules=None, progres=print):
                 if montre is not None and valeur(montre) != pv and not any(k == k_champ for _i, k in vues_du_champ[g]):
                     vues_du_champ[g].add((i_d, k_champ))
                     faute(k_champ, f"{ou} : le champ montre « {montre} »")
-                apres = lieux(_texte(cle, r, r["etat"], avec_note))
+                apres = nommer_les_seuls(lieux(_texte(cle, r, r["etat"], avec_note)), sonde, sonde_v, pv)
                 vues = juger(avant, sonde, apres, b, sonde_v, pv)
                 if vues and confirme is None:
                     # la SECONDE sonde (b ± 2D) : un écho la suit aussi ; une rencontre de rang, rarement
@@ -630,7 +711,7 @@ def differentiel(modules=None, progres=print):
                     if k not in confirme[0] or confirme[0][k][1] != confirme[1]:
                         comptes["lieux écartés par la seconde sonde"] += 1
                         continue
-                    if justifie(cle, g, k[2], apres[k][2]):
+                    if justifie(cle, g, k[2], apres[k][2], apres[k][3]):
                         comptes["lieux justifiés (JUSTIFIES)"] += 1
                         continue
                     k_faute = f"{cle} · {k[1]} · champ {g} · « {k[2]} » (δ = {d})"
@@ -655,9 +736,27 @@ def main(argv) -> int:
         vu = [e for _k, e in juger(lieux([("x", "écran", av)]), lieux([("x", "écran", so)]), lieux([("x", "écran", ap)]),
                                    b, sv, pv)]
         chk(f"le juge : {nom}", vu == att, vu)
-    for voisinage, excuse in CAS_SUBSTITUTION:
-        chk(f"SUBSTITUTION : « {voisinage} » {'excusé' if excuse else 'jugé'}",
-            bool(re.search(SUBSTITUTION, voisinage)) == excuse)
+    # une cote seule dans son bloc : son rang bouge, son compte non (« L_x 10,00 » au rang de « L_y 10,005 »)
+    def cotes(*xs):
+        return lieux([("p.7", "note", x) for x in xs])
+    _so, _p = cotes("0", "10,00", "11,00", "11,00"), Decimal("10.005")
+    _bon, _faux = cotes("10,00", "156", "10,005", "10,005"), cotes("10,00", "156", "10,00", "10,005")
+    chk("une cote SEULE dans son bloc : la saisie écrite exactement autant de fois que sous la sonde → « 10,00 », au rang d'une autre, est nommé ; "
+        "une cote de moins (« 10,00 » pour 10,005) → il reste jugé",
+        all(x[2] == SEUL + AILLEURS for x in nommer_les_seuls(_bon, _so, Decimal(11), _p).values())
+        and all(x[2] == SEUL for x in nommer_les_seuls(_faux, _so, Decimal(11), _p).values())
+        and justifie("saf", "dalle/Ly", "", SEUL + AILLEURS) is not None and justifie("saf", "dalle/Ly", "", SEUL) is None, (_bon, _faux))
+    for voisinage, excuse, *entier in CAS_SUBSTITUTION:
+        chk(f"SUBSTITUTION : « {entier[0] if entier else voisinage} » {'excusé' if excuse else 'jugé'}",
+            substitution(voisinage, *entier) == excuse)
+    # les cotes d'un plan, lues à la suite des mêmes mots : leurs lieux ne dépendent pas de la longueur des nombres écrits
+    def rangs(nombre):
+        return sorted(k[2:] for k in lieux([("plan", "écran", "Plot P4 " + " ".join([nombre] * 12) + " m")]))
+    chk("LES DEUX MOTS d'un lieu : douze cotes à la suite de « Plot P4 » gardent ces deux mots et leurs rangs, écrites « 10,00 » ou "
+        "« 10,005 » (comptée en caractères bruts, la fenêtre perdait « Plot » à la dixième, plus tôt pour un nombre plus long)",
+        rangs("10,00") == rangs("10,005") == [("Plot P4", i) for i in range(1, 13)], (rangs("10,00"), rangs("10,005")))
+    _loin = lieux([("x", "écran", "Hauteur utile de la section " + "· " * 30 + "12,5 mm")])
+    chk("… et un nombre à plus de 60 caractères de tout mot n'en porte toujours aucun", [k[2] for k in _loin] == [""], list(_loin))
     modules = [a for a in argv if not a.startswith("-")] or None
     fautes, exemples, comptes = differentiel(modules)
     print(f"     {comptes['champs']} champs sondés ({comptes['champs sans sonde (la sonde est refusée)']} sans sonde) ; "

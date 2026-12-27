@@ -39,6 +39,7 @@ sys.path.insert(0, RACINE)
 
 from beton.fondation_grue import ecriture as W  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from beton.fondation_grue import ecarts as EC  # noqa: E402
 from api_web import fondation_grue as FG  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.fondation_grue import conception as CO  # noqa: E402
@@ -197,7 +198,8 @@ def fautes_resultat(mod, etat, cas):
     if len(geo) > 1 and ((False, cle_geo, f"Géométrie : {len(geo)} contrôles non respectés") not in avis or any(c["texte"] not in fen_geo for c in geo)):
         faute("« à regarder » ne dit pas les contrôles de géométrie", (avis, fen_geo[:200]))
     for phrase in r["non_verifies"]:
-        if (False, "", texte(C.esc(phrase[:1].upper() + phrase[1:]))) not in avis:
+        # (réunion de l'étape 5 — la suite SUIT : la ligne écrit ses symboles avec leur indice, ``_ecart_html`` ; avant, le texte échappé)
+        if (False, "", texte(FG._ecart_html(phrase[:1].upper() + phrase[1:]))) not in avis:
             faute("« à regarder » ne dit pas ce que rien ne vérifie", (phrase, avis))
     # --- les blocs du classeur
     bl = blocs_html(h)
@@ -299,7 +301,7 @@ def fautes_resultat(mod, etat, cas):
             for e, li in zip(r["ecarts"], bl[n][5]):
                 if not li["nom"].startswith(e["code"] + " ·") and li["nom"] != e["code"]:
                     faute(f"le code de l'écart {e['code']}", li["nom"])
-                if texte(html.escape(e["titre"])) not in li["cmp"]:
+                if texte(FG._ecart_html(e["titre"])) not in li["cmp"]:
                     faute(f"le titre de l'écart {e['code']}", li["cmp"])
                 if isinstance(e["classeur"], float) and isinstance(e["redemontre"], float):
                     suite = li["cmp"].split("—")[-1]
@@ -541,11 +543,19 @@ def ligne_formule(fx):
     l'écriture commune à l'écran et à la note (``ecriture.py`` ; tests/test_fondation_grue_moteur.py relit ce qu'elle
     imprime)."""
     parts, res = W.morceaux(fx)
-    return " ".join((" = ".join(texte(C.symb_math(p)) for p in parts) + " = " + res + (" " + fx["cellule"] if fx.get("cellule") else "")).split())
+    # (lot DH, étape 5 : les milliers d'un terme séparés comme ceux du résultat — « 0,1708 × 1 200 × 12,96 », commun.terme_fx)
+    return " ".join((" = ".join(texte(C.terme_fx(p)) for p in parts) + " = " + res + (" " + fx["cellule"] if fx.get("cellule") else "")).split())
 
 
 def lignes_fx(frag):
     return [texte(re.sub(r"</span>", " </span>", x)) for x in re.findall(r'<div class="fx">(.*?)</div>', frag, re.S)]
+
+
+chk("chaque symbole des écarts (ecarts.SYMBOLES) a sa notation à l'écran, avec son indice (« RA max » : R<sub>A,max</sub>) ; l'appui soulevé « RB = » aussi",
+    {a for a, _b in FG.SYMBOLES_ECARTS} == set(EC.SYMBOLES) | {"RB = "}
+    and FG._ecart_html(f"{EC.RA_MAX} = 5 kN ; {EC.M_MAX_EQ} ; {EC.OMEGA_INF} ; support : RB = −6 kN")
+    == "R<sub>A,max</sub> = 5 kN ; M<sub>max,éq</sub> ; Ω<sub>inf</sub> ; support : R<sub>B</sub> = −6 kN",
+    FG._ecart_html(f"{EC.RA_MAX} = 5 kN ; {EC.M_MAX_EQ} ; {EC.OMEGA_INF} ; support : RB = −6 kN"))
 
 
 def fautes_fenetres(mod, etat, cas):
@@ -591,7 +601,7 @@ def fautes_fenetres(mod, etat, cas):
     if r["ecarts"]:
         w = fenetre(volets, "ecarts") or ""
         for e in r["ecarts"]:
-            if texte(html.escape(e["message"])) not in texte(w) or texte(html.escape(e["titre"])) not in texte(w) or (e.get("cellule") or "") not in texte(w):
+            if texte(FG._ecart_html(e["message"])) not in texte(w) or texte(FG._ecart_html(e["titre"])) not in texte(w) or (e.get("cellule") or "") not in texte(w):
                 fautes.append((cas, "écart", e["code"]))
     # le contrôle avant export : 8 pieux sur semelles, le fichier pour RBAR (chaque valeur qui part et d'où elle vient, ce
     # qui bloque) ; les autres schémas, l'ancien fichier (une ligne par armature, sa valeur exportée)
@@ -1123,7 +1133,8 @@ MUTATIONS_ECRAN = [
     # (25/12/2026 — l'écran refait : ce qui reste à regarder, une ligne par point sous le verdict ; le taux écrit de ce qui gouverne)
     ("rien n'est plus dit « à regarder » sous le verdict", '    points = _points_a_regarder(r)\n    n_geo =', '    points = []\n    n_geo =', tous_resultats),
     ("une vérification « PAS OK » n'est plus en rouge sous le verdict", 'VERIFICATION, v["etat"] == MO.NOK, v["cle"])', 'VERIFICATION, False, v["cle"])', tous_resultats),
-    ("la ligne d'une vérification à regarder n'ouvre plus son calcul", 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)', 'out += C.avis(C.esc(C.majuscule(texte)), grave=grave)', tous_resultats),
+    ("la ligne d'une vérification à regarder n'ouvre plus son calcul", 'out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave, calcul=cle)',
+     'out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave)', tous_resultats),
     ("plusieurs contrôles de géométrie : seul le premier est dit", "out += C.avis(f\"Géométrie : {n_geo} contrôles non respectés\", calcul=cle)", "out += C.avis(f\"Géométrie : 1 contrôles non respectés\", calcul=cle)", tous_resultats),
     ("le taux écrit de ce qui gouverne est le plus fort, pas celui de la vérification nommée", 'None if t["taux"] is None else C.pct(t["taux"]), _niv(t), t["cle"])',
      'C.pct(r["taux_max"]), _niv(t), t["cle"])', tous_resultats),
@@ -1139,13 +1150,13 @@ MUTATIONS_ECRAN = [
     ("changer de schéma perd le chantier et la grue", 'for cle in ("projet", "grue", "beton", "acier", "conception"):', 'for cle in ("beton", "acier", "conception"):', fautes_elements),
     ("reprendre un classeur écrase le nom", '            f = MO.exemple(valeur)\n            f["nom"] = nom', "            f = MO.exemple(valeur)", fautes_elements),
     ("ajouter une fondation oublie le schéma de celle qui est ouverte", 'fs.append(MO.nouvelle_fondation(_fondation(etat)["type"], _nom_libre(fs)))', "fs.append(MO.nouvelle_fondation(S8, _nom_libre(fs)))", fautes_elements),
-    ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
+    ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
      lambda m: fautes_fenetres(m, G_, "GWW")),
-    ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"])', '            g = _groupe(v["nom"], v["formules"][:1])', lambda m: fautes_fenetres(m, G_, "GWW")),
+    ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"], noms=noms)', '            g = _groupe(v["nom"], v["formules"][:1], noms=noms)', lambda m: fautes_fenetres(m, G_, "GWW")),
     ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_cote_u(v, 'valeur')}\"", "\"valeur\": f\"{a} = {_cote_u(v, 'limite')}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
     ("la fenêtre des cas de la grue écrit le maximum de la première position partout", "g, mx = t[\"geometrie\"], t[\"max\"]", "g, mx = t[\"geometrie\"], r[\"tableau_cas\"][0][\"max\"]",
      lambda m: fautes_fenetres(m, G_, "GWW")),
-    ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{C.symb_math(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),
+    ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{_ecart_html(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),
     ("l'en-tête d'une vue porte les sollicitations de la première pièce", 'el = next((e for e in r["elements"] if "mv_" + e["cle"] == cle), None)',
      'el = r["elements"][0] if cle != "plan" else None', lambda m: fautes_entetes(m, G_, "GWW")),
     ("le nom de la fondation n'est plus échappé dans le résultat", 'nom = C.esc(f.get("nom") or "Fondation")', 'nom = f.get("nom") or "Fondation"', fautes_echappement),
@@ -1222,6 +1233,77 @@ TEMOIN = ("# (retirer : une icône sur la ligne du nom — le chemin finit par �
 mt = mutant(FG, *TEMOIN)
 temoin_rouge = [t for t, _, _, c in MUTATIONS_ECRAN if rouge(lambda c=c: c(mt))]
 chk("le témoin (un commentaire changé) n'est vu rouge par AUCUN de ces contrôles : les rouges viennent bien des mutations", not temoin_rouge, temoin_rouge)
+
+# ------------------------------------------------------------------ les diagrammes à la tablette tenue debout
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) à la tablette tenue debout, l'en-tête d'une vue prend deux lignes
+# dès qu'il est long (la poutre secondaire de la variante à 8 pieux) : la place du dessin perd 50 px, et ses plus petits textes
+# tombaient à 8,8 px. La feuille « debout » se compose pour la place BASSE (dessin_formats.DEBOUT_BASSE).
+from api_web import dessin_formats as DFO  # noqa: E402
+
+
+def tailles_debout():
+    """{(classeur, vue): la taille à l'écran (px) du plus petit texte de la composition « debout », sur la place basse}."""
+    out = {}
+    for ex_ in ("BASE", "GWW", "VAR4", "VAR8"):
+        for v_ in req(action="calculer", etat=note(exemple=ex_))["vues"]:
+            if v_["cle"] != "plan":
+                m_ = re.search(r'<svg class="dx-m[^"]*" viewBox="[^"]*"[^>]*>.*?</svg>', v_["svg"], re.S)
+                out[(ex_, v_["cle"])] = round(DFO.taille(m_.group(0), DFO.DEBOUT_BASSE), 2) if m_ else None
+    return out
+
+
+_debout = tailles_debout()
+chk(f"les diagrammes M et V, tablette tenue debout : aucun texte sous {DFO.PETIT:g} px sur la place BASSE (en-tête de deux lignes) — "
+    f"{len(_debout)} vues des quatre classeurs", len(_debout) >= 7 and all(t_ is not None and t_ >= DFO.PETIT for t_ in _debout.values()), _debout)
+_k_debout = FG.K_MAX_DEBOUT
+FG.K_MAX_DEBOUT = 1.0
+try:
+    _debout_mut = tailles_debout()
+finally:
+    FG.K_MAX_DEBOUT = _k_debout
+chk("les diagrammes, tablette debout : MUTATION — le corps de la feuille ne grandit plus : la garde voit des textes sous 9 px",
+    any(t_ is not None and t_ < DFO.PETIT for t_ in _debout_mut.values()), _debout_mut)
+
+# ------------------------------------------------------------------ la légende des diagrammes au téléphone
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) au téléphone, dans la police de secours, la dernière ligne de la
+# légende — « enveloppe de toutes les positions et de tous les cas de la grue », en gras — sortait de la feuille de 15 px : le schéma,
+# partagé avec la note, l'écrit d'une ligne. L'écran la replie à sa largeur PRUDENTE (fondation_grue._replier_enveloppe).
+PHRASE_ENVELOPPE = "enveloppe de toutes les positions et de tous les cas de la grue"
+
+
+def fins_enveloppe(compo):
+    """{(classeur, vue): (la fin PRUDENTE la plus à droite des lignes « enveloppe … » de la composition ``compo``, la largeur de sa
+    feuille, ses lignes)} — la légende de l'enveloppe est le dernier texte de la scène."""
+    out = {}
+    for ex_ in ("BASE", "GWW", "VAR4", "VAR8"):
+        for v_ in req(action="calculer", etat=note(exemple=ex_))["vues"]:
+            m_ = None if v_["cle"] == "plan" else re.search(r'<svg class="dx-%s[^"]*" viewBox="([^"]*)"[^>]*>(.*?)</svg>' % compo, v_["svg"], re.S)
+            if not m_ or ">" + FG.ENVELOPPE not in m_.group(2):
+                continue
+            corps_ = m_.group(2)
+            suite_ = corps_[corps_.rindex("<text", 0, corps_.index(">" + FG.ENVELOPPE)):]
+            lignes_ = re.findall(r'<text x="([-\d.]+)" y="[-\d.]+" font-size="([\d.]+)"[^>]*>([^<]*)</text>', suite_)
+            out[(ex_, v_["cle"])] = (round(max(float(x_) + C.largeur_ecran(html.unescape(s_), float(fs_), True) for x_, fs_, s_ in lignes_), 1),
+                                     float(m_.group(1).split()[2]), [html.unescape(s_) for _, _, s_ in lignes_])
+    return out
+
+
+_etroites, _larges = fins_enveloppe("e"), fins_enveloppe("l")
+chk(f"la légende « enveloppe … » au téléphone : sa largeur prudente tient dans la feuille (marge de droite comprise) — {len(_etroites)} vues "
+    "des quatre classeurs ; la phrase longue y est repliée en deux lignes, sans un mot perdu",
+    len(_etroites) >= 7 and all(fin_ <= large_ - SC.MD + 0.05 for fin_, large_, _ in _etroites.values())
+    and any(len(li_) == 2 for _, _, li_ in _etroites.values())
+    and all(" ".join(li_) in (PHRASE_ENVELOPPE, FG.ENVELOPPE) for _, _, li_ in _etroites.values()), _etroites)
+chk("la légende « enveloppe … » sur la feuille large (PC) : une seule ligne, comme dans la note",
+    len(_larges) >= 7 and all(len(li_) == 1 and fin_ <= large_ - SC.MD + 0.05 for fin_, large_, li_ in _larges.values()), _larges)
+_replier = FG._replier_enveloppe
+FG._replier_enveloppe = lambda sc, largeur: sc
+try:
+    _etroites_mut = fins_enveloppe("e")
+finally:
+    FG._replier_enveloppe = _replier
+chk("la légende « enveloppe … » au téléphone : MUTATION — l'écran ne la replie plus : la garde la voit sortir de la feuille",
+    any(fin_ > large_ for fin_, large_, _ in _etroites_mut.values()), _etroites_mut)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -50,6 +50,11 @@ def _fines(x):
     return x
 
 
+def espaces(h):
+    """Une valeur tient à son unité par une insécable dans le tableau d'une fenêtre (commun.case_valeur) : lue comme une espace."""
+    return h.replace(C.NBSP, " ")
+
+
 def req(**k):
     return _fines(json.loads(R.traiter(json.dumps({"module": "armatures", **k}))))
 
@@ -166,7 +171,7 @@ for attendu in ("π × 12² / 4", "113,1 mm²", "7 860 × 113,1 × 10⁻⁶", "0
                 "100 / 4", "25,0 cm", "400 / 452", f"88{C.NBSP}%"):
     chk(f"la fenêtre de la retenue écrit « {attendu} »", attendu in ck)
 chk("… le tableau de la fenêtre : A_s,req = 400 mm² face à A_s = 452 mm², taux 88 %",
-    "A<sub>s,req</sub> = 400 mm²" in ck and "A<sub>s</sub> = 452 mm²" in ck and f'<span class="chip p">88{C.NBSP}%</span>' in ck)
+    "A<sub>s,req</sub> = 400 mm²" in espaces(ck) and "A<sub>s</sub> = 452 mm²" in espaces(ck) and f'<span class="chip p">88{C.NBSP}%</span>' in ck)
 
 # ---------------------------------------------------------------------------------------------------------- 4. saisies
 print("\n=== 4 · Les saisies, les refus")
@@ -193,7 +198,7 @@ e = saisir(saisir(saisir(etat0, "d", "40")["etat"], "n", "1")["etat"], "As_req",
 ck = e["volets"].split('id="ck-opt"')[0]
 chk("1Ø40 face à 1 257 mm² : l'en-tête, la ligne, la fenêtre et le message écrivent 1 256,6 mm² < 1 257 mm²",
     ">1 256,6<small>mm²</small>" in e["resultat"] and "1Ø40 · 1 256,6 mm²" in e["resultat"] and "1 256,6 mm² &lt; 1 257 mm² requis" in e["resultat"]
-    and "A<sub>s</sub> = 1 256,6 mm²" in ck and "1 257 / 1 256,6" in ck and "1 257 mm² &lt; 1 257" not in e["resultat"], e["resultat"][:400])
+    and "A<sub>s</sub> = 1 256,6 mm²" in espaces(ck) and "1 257 / 1 256,6" in ck and "1 257 mm² &lt; 1 257" not in e["resultat"], e["resultat"][:400])
 chk("… et la section requise s'écrit avec l'espace des milliers (« 1 257 », non « 1257 »)",
     "A<sub>s,req</sub> = 1 257 mm²" in e["resultat"] and "1257" not in e["resultat"] + e["phrase"] + ck)
 e = saisir(etat0, "As_req", "1000000")
@@ -279,7 +284,7 @@ for champs, nom, d, col in DISPOSITIONS:
     u = "mm²" if col[0] == "n" and "mode" not in champs else "mm²/m"
     ck = x["volets"].split('id="ck-opt"')[0]
     masse = LIGNES[T.DIAMETRES.index(d)][11]
-    if not (f">{att}<small>{u}</small>" in x["resultat"] and f"{nom} · {att} {u}" in x["resultat"] and f"A<sub>s</sub> = {att} {u}" in ck
+    if not (f">{att}<small>{u}</small>" in x["resultat"] and f"{nom} · {att} {u}" in x["resultat"] and f"A<sub>s</sub> = {att} {u}" in espaces(ck)
             and f"{masse} kg/m" in x["resultat"]):
         fautes.append((nom, att, masse))
 chk(f"{len(DISPOSITIONS)} dispositions (coins, colonnes 100/n, espacements fixes, libre) : l'en-tête, la ligne « Retenue », la fenêtre "

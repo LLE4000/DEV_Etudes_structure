@@ -192,7 +192,7 @@ chk("UN tableau, deux groupes : « Profilés » (les pièces qui se choisissent)
 dm = ref["elements"][0]["detail"]
 chk("chaque ligne est sur la même grille — nom, section, taux ; critère, comparaison, jauge — et dit ce qu'elle compare, en clair : pour le "
     "montant, « Flèche », sa valeur face à sa limite (les nombres du moteur)",
-    len(lignes_h) == len(ref["elements"]) and lignes_h[0][5:] == ("Flèche", f"{C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm")
+    len(lignes_h) == len(ref["elements"]) and lignes_h[0][5:] == ("Flèche", f"{C.fr(dm['fleche'], 2)} ≤ {C.saisie(dm['fleche_lim'], 0, 1)} mm")
     and lignes_h[1][5] == "Contrainte" and all(" ≤ " in l[6] for l in lignes_h) and all(l[1] and l[2] and l[4].endswith("%") and l[5] for l in lignes_h),
     lignes_h[:2])
 fen = re.findall(r'id="ck-(s\d)".*?<tbody>(.*?)</tbody>', r["volets"], re.S)
@@ -215,7 +215,7 @@ chk("le dessin garde sur sa feuille blanche les couleurs CLAIRES de la charte, d
 chk("chaque vue d'écran porte son NOM en tête, et rien d'autre : ni le type, ni l'acier, ni les charges n'y sont redits (ils se lisent à gauche "
     "et sur le dessin — une information, un endroit) ; l'élévation seule dit le geste (« touchez une cote ou une pièce »)",
     [v["cle"] for v in r["vues"]] == ["elevation", "coupe", "pied", "section"]
-    and all(v["entete"].startswith(f'<div class="l1"><b>{v["titre"].upper()}</b>') and C.esc(ref["type_libelle"]) not in v["entete"]
+    and all(v["entete"].startswith(f'<div class="l1"><b>{C.esc(v["titre"])}</b>') and C.esc(ref["type_libelle"]) not in v["entete"]
             and "kN" not in v["entete"] and ref["acier"]["nuance"] not in v["entete"] for v in r["vues"])
     and G.GESTE in r["vues"][0]["entete"] and not any(G.GESTE in v["entete"] for v in r["vues"][1:]), [v["entete"] for v in r["vues"]])
 e = G.nouvel_etat()

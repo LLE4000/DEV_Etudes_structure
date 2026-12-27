@@ -28,6 +28,5 @@
 .fl-vue .vtab td { border-bottom-color: #EEF1F5; white-space: nowrap; }
 .fl-vue .vtab td.nm { font-weight: 650; }
 .fl-vue .vtab td, .fl-vue .vtab th { padding-left: 7px; padding-right: 7px; }
-.fl-vue .vtab td:last-child, .fl-vue .vtab th:last-child { padding-right: 2px; }
 .fl-vue .vtab tr.on td { background: #EEF2FD; }
 .fl-vue .vtab tr.on td:first-child { box-shadow: inset 3px 0 0 #2B4BCF; }

@@ -42,6 +42,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from acier.barre import ecriture as W  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
@@ -97,6 +98,14 @@ def barre(**k):
 def texte(h):
     """Ce qu'on LIT d'un fragment : sans balises, les entités rendues, les espaces insécables ramenées à des espaces."""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", h)).replace("\u00a0", " ").replace("\u202f", " ").split())
+
+
+def dits(f):
+    """Une formule du moteur telle que la fenêtre l'écrit (lot DH, étape 5) : ses morceaux et son résultat, les milliers séparés, un
+    effort, un moment ou une contrainte ENTIERS au dixième, comme au tableau de la fenêtre (« 58,0 kN »)."""
+    parts, res = W.morceaux(f)
+    res = re.sub(r"^([−\d\u202f]+)(?=[ \u00a0](?:kN|kN·m|N/mm²)$)", r"\1,0", C.milliers(res))
+    return [C.milliers(p).replace("\u202f", " ") for p in parts], res.replace("\u202f", " ").replace("\u00a0", " ")
 
 
 def cartes(h):
@@ -228,7 +237,7 @@ for k, x in r["methodes"].items():
             if f["gabarit"] == "taux":
                 continue
             n += 1
-            parts, res = W.morceaux(f)
+            parts, res = dits(f)
             if res not in t or parts[2] not in t:
                 absentes.append((v["id"], cle, res))
 # (lot B : en flexion simple, la méthode ELS n'écrit plus que la ligne du déversement des classeurs — ses P_cr, qui ne servaient pas, ne
@@ -360,7 +369,7 @@ REFUS = [("travees/0", "-1", "portée"), ("travees/0", "abc", "n'est pas un nomb
          ("historique/tolerance", True, "Champ inconnu"), ("mode", "libre", "mode inconnu"),
          ("modele", "arc", "modèle inconnu"), ("inconnu", "1", "Champ inconnu"), ("cas/9/N", "1", "introuvable"), ("travees/+", "1", "poutre continue"),
          ("nom", "N" * 61, "au plus 60"), ("cas/1/nom", "Exploitation2", "au plus 12"),
-         ("appuis/ss", "-3", "de 0 à 2000 mm"), ("appuis/ss", "2500", "de 0 à 2000 mm"), ("appuis/c", "abc", "n'est pas un nombre"),
+         ("appuis/ss", "-3", f"de 0 à 2{C.FINE}000 mm"), ("appuis/ss", "2500", f"de 0 à 2{C.FINE}000 mm"), ("appuis/c", "abc", "n'est pas un nombre"),
          ("appuis/mode", "soude", "inconnu"), ("cas/0/charges/0/ss", "50", "Champ inconnu")]
 faux = []
 for chemin, valeur, mot in REFUS:
@@ -515,7 +524,7 @@ for L in ra["lieux"]:
         for cle in v["formules"]:
             if par[cle]["gabarit"] == "taux":
                 continue
-            parts, res = W.morceaux(par[cle])
+            parts, res = dits(par[cle])
             if res not in t or parts[-1] not in t:
                 manques.append((L["nom"], cle, res))
     # (lot C, C4 — le harnais suit : la fenêtre d'un lieu ne montre que SES formules et messages ; les hypothèses du bloc sont dans
@@ -553,8 +562,9 @@ chk("… la fenêtre du lieu : la raison (« Sans raidisseur : F_Ed = 675,0 kN >
     "et le flambement du raidisseur",
     "Sans raidisseur : F Ed = 675,0 kN > F Rd = 585,2 kN" in tf and "raidisseur, écrasement au contact" in tf and "raidisseur, flambement" in tf
     and "585,2 kN" in tf and "775,5 kN" in tf and "2 plats 140 × 15 mm" in tf, tf[:300])
-vb = next(x for x in rep["vues"] if x["cle"] == "barre")["svg"]
-vt = next(x for x in rep["vues"] if x["cle"] == "taux")["svg"]
+# (lot DH, étape 5, la suite SUIT, ici et plus bas : un dessin porte ses compositions — ce qui se compte se compte sur celle du PC)
+vb = CD.pc(next(x for x in rep["vues"] if x["cle"] == "barre")["svg"])
+vt = CD.pc(next(x for x in rep["vues"] if x["cle"] == "taux")["svg"])
 chk("… le dessin de la barre porte le raidisseur (un plat debout à 2,00 m) et sa légende ; la vue des taux, une barre par lieu avec ses plats",
     vb.count(f'fill="{DB.RAIDISSEUR}"') == 2 and "raidisseur transversal : une paire de plats" in html.unescape(vb)
     and "Charge à 2,00 m · 2 plats 140 × 15" in html.unescape(vt) and "Âme et raidisseurs" in vt and "Appui A" in vt
@@ -747,7 +757,7 @@ for fam in P.FAMILLES:
 chk(f"chacune des {len(P.FAMILLES)} familles du module a sa section dessinée et son résultat : un I ou un H avec h, b, t_w, t_f ; un tube carré ou "
     "rectangulaire avec h, b, t ; un tube rond avec d et t (il n'a ni h ni b) ; (lot C, C1b) UPN, UPE et L en efforts imposés",
     not sans_dessin and len(P.FAMILLES) == 20 and P.FAMILLES_EFFORTS == ("UPN", "UPE", "L"), sans_dessin[:3])
-svg = REPONSES["la note neuve"]["vues"][0]["svg"]
+svg = CD.pc(REPONSES["la note neuve"]["vues"][0]["svg"])
 env = r0["statique"]["enveloppes"]["ec3"]
 chk("le dessin de la barre porte les charges de chaque cas (5 kN/m), la portée, et les extrêmes des enveloppes du moteur (M 66,7 kN·m ; V ± 44,5 kN)",
     svg.count("5 kN/m") == 2 and "L = 6,00 m" in svg and f">{C.fr(max(env['M_max']), 1)}<" in svg and f">{C.fr(max(env['V_max']), 1)}<" in svg
@@ -776,15 +786,18 @@ def recouvrements(dessin):
 
 # (trouvé à l'œil sur une capture du harnais, 14/11/2026 : sur une poutre continue, le minimum de V tombe au milieu de la
 #  barre — sa cote « −81,4 » passait sur la légende des maintiens, écrite juste sous le diagramme)
-DESSINS = {titre: rep["vues"][0]["svg"] for titre, rep in REPONSES.items() if rep["vues"][0]["cle"] == "barre"}
-DESSINS["trois travées, trois cas, une ponctuelle"] = enchainer(e0, ("modele", "continue"), ("travees/+", 1), ("cas/1/charges/+", "P"), ("cas/+", 1))["vues"][0]["svg"]
-DESSINS["une console"] = enchainer(e0, ("modele", "console"))["vues"][0]["svg"]
-DESSINS["bi-encastrée, deux ponctuelles et un couple"] = enchainer(e0, ("modele", "bi_enc"), ("cas/0/charges/+", "P"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "1"),
-                                                                   ("cas/1/charges/+", "P"), ("cas/1/charges/2/type", "C"))["vues"][0]["svg"]
-dessus = {titre: recouvrements(d) for titre, d in DESSINS.items()}
-chk(f"dans le dessin d'une barre, aucun texte n'en recouvre un autre — {len(DESSINS)} barres : la neuve, une poutre continue à trois cas, trois travées avec "
-    "une ponctuelle (la cote du minimum de V ne passe pas sur la légende des maintiens), une console, une bi-encastrée à deux ponctuelles et un couple",
-    len(DESSINS) >= 6 and all(len(boites(d)) >= 10 for d in DESSINS.values()) and not any(dessus.values()), {k: v[:3] for k, v in dessus.items() if v})
+COMPOSES = {titre: rep["vues"][0]["svg"] for titre, rep in REPONSES.items() if rep["vues"][0]["cle"] == "barre"}
+COMPOSES["trois travées, trois cas, une ponctuelle"] = enchainer(e0, ("modele", "continue"), ("travees/+", 1), ("cas/1/charges/+", "P"), ("cas/+", 1))["vues"][0]["svg"]
+COMPOSES["une console"] = enchainer(e0, ("modele", "console"))["vues"][0]["svg"]
+COMPOSES["bi-encastrée, deux ponctuelles et un couple"] = enchainer(e0, ("modele", "bi_enc"), ("cas/0/charges/+", "P"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "1"),
+                                                                    ("cas/1/charges/+", "P"), ("cas/1/charges/2/type", "C"))["vues"][0]["svg"]
+DESSINS = {titre: CD.pc(d) for titre, d in COMPOSES.items()}
+dessus = {f"{titre} · {n}": recouvrements(d) for titre, s_ in COMPOSES.items() for n, d in CD.compositions(s_).items()}
+chk(f"dans le dessin d'une barre, aucun texte n'en recouvre un autre, dans aucune de ses compositions (PC, tablette debout, téléphone) — {len(DESSINS)} barres : "
+    "la neuve, une poutre continue à trois cas, trois travées avec une ponctuelle (la cote du minimum de V ne passe pas sur la légende des maintiens), une "
+    "console, une bi-encastrée à deux ponctuelles et un couple",
+    len(DESSINS) >= 6 and len(dessus) >= 2 * len(DESSINS) and all(len(boites(d)) >= 10 for d in DESSINS.values()) and not any(dessus.values()),
+    {k: v[:3] for k, v in dessus.items() if v})
 # (demande du propriétaire, 14/11/2026 : « l'effort tranchant il retombe à 0 […] là tu l'arrêtes en l'air ») — chaque
 # trait d'enveloppe (M et V, ses deux courbes) PART de l'axe et Y RETOMBE : son premier et son dernier point sont sur
 # l'axe du diagramme, à l'abscisse des extrémités de la barre, et le trait monte puis descend à la verticale
@@ -812,7 +825,7 @@ chk(f"le diagramme de l'effort tranchant (et celui du moment) RETOMBE À ZÉRO a
     {k: v for k, v in _fermes.items() if not v})
 bande = texte(REPONSES["la note neuve"]["vues"][0]["entete"])
 chk("l'en-tête d'une vue : le profilé et l'acier, la barre en une ligne, ses maintiens, et les plus grands efforts de calcul",
-    "BARRE ET EFFORTS · IPE 300 · S235" in bande and "Deux appuis · 6,00 m · 2 cas de charge, 2 charges" in bande and "Maintiens : complet à 3,00 m" in bande
+    "Barre et efforts · IPE 300 · S235" in bande and "Deux appuis · 6,00 m · 2 cas de charge, 2 charges" in bande and "Maintiens : complet à 3,00 m" in bande
     and "66,7 kN·m" in bande and "44,5 kN" in bande, bande)
 tx = next(v["svg"] for v in REPONSES["une barre nue que la méthode historique refuse (IPE 300, 6 m sans maintien)"]["vues"] if v["cle"] == "taux")
 chk("la vue « Taux » : une barre par vérification, la méthode en titre, le taux écrit ; un taux qui dépasse est rouge",
@@ -854,11 +867,11 @@ Lr = next(L for L in ar["lieux"] if L["genre"] == "charge")
 vr = next(x for x in ar["verifications"] if x["id"] == Lr["base"] + "-R")
 fen = re.search(rf'<div class="flyout calcul" id="ck-{re.escape(PR.fenetre("ame", Lr["base"]))}">(.*?)</div></div></div>', rr["volets"], re.S)
 tf = texte(fen.group(1)) if fen else ""
-chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
+chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1 950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
     "la fenêtre l'écrit « 458,3 kN » dans le tableau ET au bout de la formule (elle écrivait « 458,3 » au tableau et « 458,2 » dans la formule : "
     "deux arrondis)",
     rr["ok"] and vr["limite"] == 458.25 and Lr["raidisseur"]["designation"] == "2 plats 90 × 15 mm" and "N c,Rd = 458,3 kN" in tf
-    and "N c,Rd = A c ·f y,p /γ M0 = 1950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
+    and "N c,Rd = A c ·f y,p /γ M0 = 1 950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
 resultats = [f["resultat"] for el in (rr["etat"]["elements"][0], req(action="calculer", etat=note(lourde))["etat"]["elements"][0], e0["elements"][0], POTEAU)
              for bloc_ in list(moteur(el)["methodes"].values()) + [moteur(el)["ame"]] for f in bloc_["calcul"]
              if isinstance(f["resultat"], (int, float)) and not isinstance(f["resultat"], bool)]
@@ -909,7 +922,7 @@ def lot_a():
     P._RESULTATS.clear()
     hd = req(action="calculer", etat=note(barre(nuance="S460")))
     t = texte(hd["resultat"]) if hd.get("ok") else ""
-    tx = next(x for x in hd["vues"] if x["cle"] == "taux")["svg"] if hd.get("ok") else ""
+    tx = CD.pc(next(x for x in hd["vues"] if x["cle"] == "taux")["svg"]) if hd.get("ok") else ""
     nv = req(action="nouveau")
     return [
         ("une barre en S460 se calcule (la méthode ELS est hors de son domaine, NBN B 51-001 : AE235 à AE355) ; sa méthode dit "
@@ -990,7 +1003,7 @@ def nom_els():
     hi_ = saisir(nv["etat"], "methodes", "historique")
     ef_ = enchainer(nv["etat"], ("mode", "efforts"), ("efforts/elu/My", "60"), ("efforts/service/My", "42"))
     hd_ = saisir(nv["etat"], "nuance", "S460")
-    tx_ = next(x for x in nv["vues"] if x["cle"] == "taux")["svg"]
+    tx_ = CD.pc(next(x for x in nv["vues"] if x["cle"] == "taux")["svg"])
     tout = [visible(r_[k]) for r_ in (nv, hi_, ef_, hd_) for k in ("resultat", "donnees", "volets")] + [visible(v["svg"]) for r_ in (nv, hi_, ef_, hd_)
                                                                                                          for v in r_["vues"]]
     restes = [m_.group(0) for t_ in tout for m_ in re.finditer(r".{0,40}[Hh]istorique.{0,30}", t_)]
@@ -2209,13 +2222,16 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
                                                                       "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,86 m"),
     # (lot DH, K5.2 — le contrôle suit : l'abscisse d'une flèche au bout d'un débord tombe sur le millimètre, elle s'écrit comme la
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
-    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),) + NU24, "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
-    "un débord de 0,05 m": ((("debords/1", "0.05"),) + NU24, "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une petite flèche garde trois chiffres utiles, « 0,668 mm », « 0,267 mm »,
+    #  « 0,00535 mm » (décision du bureau du 23/12/2026, part E3b : ``profil_mots.fleche_mm``) ; ces trois barres de la relecture du
+    #  24/12 l'écrivaient à une décimale, « 0,7 », « 0,3 », « 0,0 mm »)
+    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),) + NU24, "0,668 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
+    "un débord de 0,05 m": ((("debords/1", "0.05"),) + NU24, "0,267 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
     # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT : un débord de 0,1234 m est REFUSÉ, l'état inchangé ; voir plus bas)
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
     # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
     # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
-    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),) + NU24, "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),) + NU24, "0,00535 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
 }
 ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
 AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
@@ -2223,10 +2239,12 @@ _PIED24 = re.compile(r'<div class="pinfos pf-fleche"><div class="mass" title="([
 
 
 def pied24(etat):
-    """(le gras du pied tel qu'on le lit, le gras brut, le survol) ; None sans ligne de flèche — dans le résultat ENTIER de l'écran."""
+    """(le gras du pied tel qu'on le lit, le gras brut, le survol) ; None sans ligne de flèche — dans le résultat ENTIER de l'écran.
+    (étape 5, E3 — la suite SUIT : l'indice d'une travée est abaissé à l'écran, « L = L<sub>2</sub> = 3,00 m », comme son dessin ;
+    il se lit « L2 », sans blanc.)"""
     P._RESULTATS.clear()
     m_ = _PIED24.search(P.resultat(etat)["resultat"])
-    return (texte(m_.group(2)), html.unescape(m_.group(2)), html.unescape(m_.group(1))) if m_ else None
+    return (texte(re.sub(r"</?sub>", "", m_.group(2))), html.unescape(m_.group(2)), html.unescape(m_.group(1))) if m_ else None
 
 
 def fleche_ecran():
@@ -2243,12 +2261,13 @@ def fleche_ecran():
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 3,1 mm · L/963, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
-         "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
+         "« 0,00535 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m ») ; l'indice de la travée abaissé (L<sub>2</sub>)",
+         not faux_ and "L<sub>2</sub>" in lus_["CIP, continue 6 + 3 m, 120 kN à 7,50 m"][1], faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
          "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
          d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
-         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L1\u00a0=\u00a06,00\u00a0m"
+         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L<sub>1</sub>\u00a0=\u00a06,00\u00a0m"
          and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]
@@ -2323,6 +2342,85 @@ for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
         P._RESULTATS.clear()
     chk(f"mutation « {nom_} » : {len(rouges_)} contrôle(s) rougissent", bool(rouges_), rouges_)
 chk("témoin : sans mutation, les contrôles de la flèche au pied sont verts", all(ok_ for _n, ok_, _i in fleche_ecran()))
+
+print("=== 25. (27/12/2026, réunion de l'étape 5) les têtes des volets de contraintes : chaque titre finit avant son lieu, tous à la même "
+      "taille — et sa mutation")
+# Le harnais a TROUVÉ, avec la police de secours, au PC : « Contrainte équivalente » / « x = 4,48 m » se touchent (encre commune).
+# Le titre était compté à la taille de l'ancien écran et à 0,58 corps par lettre, quand l'écran l'écrit 1,1 fois plus grand.
+TETE25 = re.compile(r'<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="(start|end)" font-size="([\d.]+)" fill="[^"]*" font-family="[^"]*"'
+                    r'( font-weight="650")?[^>]*>(.*?)</text>')
+ETATS25 = {
+    "la barre neuve": (),
+    "une barre de 24 m (« x = 12,00 m »)": (("travees/0", "24"),),
+    "un PRS (les deux méthodes, deux rangées)": (("prs", "prs"), ("prs/b1", "420"), ("prs/t1", "12"), ("prs/hw", "1180"), ("prs/tw", "8"), ("prs/b2", "160"),
+                                                  ("prs/t2", "40"), ("prs/a", "5,25"), ("prs/bords", "oxycoupes")),
+}
+
+
+def tetes_volets(svg):
+    """[(composition, titre, sa taille, son lieu, la taille du lieu, la place entre la fin du titre et le début du lieu)] des
+    volets d'un dessin des contraintes de l'écran, à la largeur PRUDENTE de ses textes (``dessin_profil.largeur_ecran``)."""
+    out = []
+    for cl, corps in re.findall(r'<svg class="(dx-[lme])[^"]*"[^>]*>(.*?)</svg>', svg, re.S):
+        textes = [(float(x), anc, float(fs), bool(gras), re.sub(r"<[^>]+>", "", t)) for x, _y, anc, fs, gras, t in TETE25.findall(corps)]
+        lieux = sorted(t for t in textes if t[1] == "end" and not t[3] and t[4].startswith("x ="))
+        for x, anc, fs, gras, t in textes:
+            if anc != "start" or not gras or t not in DP.TITRES_VOLETS.values():
+                continue
+            lieu = next((l_ for l_ in lieux if l_[0] > x), None)
+            if lieu:
+                out.append((cl, t, fs, lieu[4], lieu[2], lieu[0] - DP.largeur_ecran(lieu[4], lieu[2]) - x - DP.largeur_ecran(t, fs, True)))
+    return out
+
+
+def tetes25():
+    """[(nom, vrai ?, info)] : les contrôles des têtes de volets, rejoués sous la mutation."""
+    out = []
+    for nom_, saisies_ in ETATS25.items():
+        P._RESULTATS.clear()
+        e_ = req(action="nouveau")
+        for ch_, v_ in saisies_:
+            e_ = saisir(e_["etat"], ch_, v_)
+        svg_ = next(v_["svg"] for v_ in e_["vues"] if v_["cle"] == "contraintes")
+        tetes_ = tetes_volets(svg_)
+        serres_ = [(cl_, t_, l_, round(place_, 2)) for cl_, t_, _fs, l_, fl_, place_ in tetes_ if place_ < DP.ECART_LIEU * fl_ - 1e-6]
+        out.append((f"{nom_} : chaque titre finit {DP.ECART_LIEU} corps avant son lieu, à leur largeur prudente ({len(tetes_)} têtes, ses compositions)",
+                    len(tetes_) >= 6 and {"dx-l", "dx-e"} <= {x_[0] for x_ in tetes_} and not serres_, serres_[:4]))
+        tailles_ = {cl_: sorted({fs_ for c_, _t, fs_, *_r in tetes_ if c_ == cl_}) for cl_ in {x_[0] for x_ in tetes_}}
+        out.append((f"{nom_} : dans un dessin, tous les titres ont la même taille", all(len(v_) == 1 for v_ in tailles_.values()), tailles_))
+        petits_ = [(cl_, t_, fs_, fl_) for cl_, t_, fs_, _l, fl_, _p in tetes_ if fs_ <= fl_]
+        out.append((f"{nom_} : un titre reste plus grand que son lieu", not petits_, petits_[:4]))
+    return out
+
+
+for nom_, ok_, info_ in tetes25():
+    chk(nom_, ok_, info_)
+_vraie25 = DP.reduction_titres
+try:
+    DP.reduction_titres = lambda rangees, largeur, E: 1.0
+    rouges_ = [n_ for n_, ok_, _i in tetes25() if not ok_]
+except Exception as err_:  # noqa: BLE001 — une mutation qui fait planter l'écran est vue
+    rouges_ = [f"exception : {err_}"]
+finally:
+    DP.reduction_titres = _vraie25
+    P._RESULTATS.clear()
+chk(f"mutation « les titres à la taille de l'ancien calcul (sans la réduction commune) » : {len(rouges_)} contrôle(s) rougissent",
+    len(rouges_) >= 3 and all("finit" in n_ for n_ in rouges_), rouges_)
+chk("témoin : sans mutation, les contrôles des têtes de volets sont verts", all(ok_ for _n, ok_, _i in tetes25()))
+# la note garde ses titres : à SA mesure et à SES tailles, aucun ne déborde (la réduction vaut 1 — ses dessins, à l'octet, ceux d'avant)
+P._RESULTATS.clear()
+el25 = req(action="nouveau")["etat"]["elements"][0]
+r25 = P.calculer(el25)
+s25 = MO.section_de(r25["barre"])
+reductions25 = {}
+for k_, x_ in r25["methodes"].items():
+    for v_ in x_.get("verifications") or ():
+        # (comme la note : les volets du chapitre de CHAQUE vérification — un ou deux —, à la largeur de sa colonne, 8 % près)
+        volets_ = NPV.avec_valeurs(v_, DP.volets_du_bloc(k_, v_, DP.volets(k_, x_, s25)))
+        for larg_ in (NPV.LARGEUR_CONTRAINTES, 0.92 * NPV.LARGEUR_CONTRAINTES, 1.08 * NPV.LARGEUR_CONTRAINTES) if volets_ else ():
+            reductions25[(k_, v_["id"], larg_)] = DP.reduction_titres([volets_], larg_, NPV.ecriture_contraintes(volets_, larg_))
+chk("la note : à sa mesure et à ses tailles, la réduction des titres vaut 1 pour les volets de chaque chapitre (ses dessins ne changent pas)",
+    len(reductions25) >= 6 and all(v_ == 1.0 for v_ in reductions25.values()), {k_: v_ for k_, v_ in reductions25.items() if v_ != 1.0} or len(reductions25))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

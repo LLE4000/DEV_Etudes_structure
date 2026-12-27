@@ -30,6 +30,7 @@ from plancher.charges import operations as OP  # noqa: E402
 from plancher.charges import repartiteurs_bois as RB  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 import api_web.plancher as W  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 
 OK, KO = [], []
 E18 = " · Ergon 2018"
@@ -207,9 +208,12 @@ def zones_ecrites(phrase):
 
 
 def bandeau(e):
-    """Les couleurs du bandeau de l'écran, de gauche à droite."""
+    """Les couleurs du bandeau de l'écran, de gauche à droite. (26/12/2026, réunion de l'étape 5 — la suite SUIT : le bandeau est composé pour
+    chaque feuille (PC, tablette, téléphone — part E2b) ; ses couleurs se lisent dans UNE composition, et les trois disent la même chose.)"""
     s = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"].split("<p class")[0]
-    return re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', s), lu(s)
+    peint = [re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', c) for c in CD.compositions(CD.dessin(s)).values()]
+    assert len(peint) == 3 and peint[0] == peint[1] == peint[2], [len(p) for p in peint]
+    return peint[0], lu(s)
 
 
 def taux_flexion(L, w, M_Rd, a, P):
@@ -302,7 +306,7 @@ def b04_filiere_partagee():
     b = balaye(e)
     coul, _ = bandeau(e)
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"].split("<p class")[0]
-    points = [m.split() for m in re.findall(r'<polyline points="([^"]+)"', svg)]
+    points = [m.split() for m in re.findall(r'<polyline points="([^"]+)"', CD.pc(CD.dessin(svg)))]     # (la courbe d'UNE composition, celle du PC)
     return (b["zones"] == [[3.6, 3.6]] and {p["statut"] for p in b["points"]} == {"ok", "refus"}
             and coul.count(VERT) == 1 and coul.count(ROUGE) == 72 and [len(x) for x in points] == [1], (b["zones"], coul.count(VERT), points[:2]))
 

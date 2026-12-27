@@ -50,12 +50,16 @@ import types
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages import corrections as CO  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_poteau as PT  # noqa: E402
+from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
+import ecarts_dessin as ED  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = int(os.environ.get("TIRAGES", "40"))       # jeux tirés au hasard par configuration (partie 3)
@@ -394,7 +398,7 @@ for cle, chemin in POTEAU.items():
         and [k for o, k, _s in rub if o] == ["as"] and [k for _o, k, s_ in rub if s_] == ["op"], (titres, rub))
     tete = don.split('data-sec="pt"')[0]
     chk(f"{cle} : le cas d'appui est en tête (section Assemblage), en segments « Sur l'aile / Dans l'âme »",
-        'data-chemin="v/appui"' in tete and tete.count('data-chemin="v/appui"') == 2 and 'data-valeur="Âme du poteau">Dans l&#x27;âme<' in tete
+        'data-chemin="v/appui"' in tete and tete.count('data-chemin="v/appui"') == 2 and 'data-valeur="Âme du poteau">Dans l\'âme<' in LU.nu(tete)
         and 'select data-chemin="type"' in tete)
     e = etat_de(cle, {"appui": AME})
     don = A.resultat(e)["donnees"]
@@ -446,10 +450,13 @@ for cle in POTEAU:
         # « Paramètres retenus »
         with faux_st(ER) as fs:
             ER._parametres_retenus(R)
-        ecran_ = [t for t in fs.tables if t[1] == ("Paramètre", "Valeur")][0][2]
-        site = [[str(a), str(b)] for a, b in cfg.parametres(R)]
+        # (23/12/2026, le harnais SUIT : les milliers et les unités du site — « 24 500 mm² » —, le reste au caractère près)
+        ecran_ = [[A.net(x) for x in li] for t in fs.tables if t[1] == ("Paramètre", "Valeur") for li in t[2]]
+        site = [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
         n_par += 1
-        if ecran_ != site:
+        # (réunion de l'étape 5, la suite SUIT : le site écrit un nombre négatif avec le signe moins, « −110,0 mm » (``commun._signe``),
+        #  l'écran Streamlit avec le trait d'union du clavier — la même valeur : ``LU.meme`` compare les mots et les VALEURS)
+        if not LU.meme(ecran_, site):
             e_par.append((nom, ecarts(ecran_, site)[:2]))
         # l'onglet Vérifications : repli Périmètre, Tableau 3.3, répartition par boulon, légende des ailes
         with faux_st(ER) as fs:
@@ -460,8 +467,8 @@ for cle in POTEAU:
         # CHAQUE fenêtre de calcul (``assemblages.perimetre``)
         vm = A.perimetre(cfg_r, R)
         n_per += 1
-        if list(A.non_reverifies(cfg_r, R)) != non or any(C.esc(s) not in vm for s in sans + non):
-            e_per.append((nom, "périmètre", [s[:40] for s in sans + non if C.esc(s) not in vm][:2]))
+        if list(A.non_reverifies(cfg_r, R)) != non or any(A.math_html(s) not in vm for s in sans + non):
+            e_per.append((nom, "périmètre", [s[:40] for s in sans + non if A.math_html(s) not in vm][:2]))
         cap33 = [t for t in fs.textes if isinstance(t, str) and t.startswith("e ≥ 1,2·d0")]
         geo = A._volet_geometrie(cfg_r, R, [])
         pied33 = sans_balises(geo.split('class="ck-autres">')[1].split("</div>")[0]) if R.dist else ""
@@ -574,7 +581,9 @@ if AppTest:
 # =====================================================================================================================
 print("\n=== 5. Ce que le site affiche = le moteur ===")
 # (établi compact, 12/11/2026 : le taux est au bout de la PREMIÈRE ligne ; une ligne d'information y dit « hors verdict » en mots)
-RX_EL = re.compile(r'<div class="el vc( gov)?" data-calcul="([^"]+)"[^>]*><div class="l1"><b>([^<]+)</b>.*?'
+# (26/12/2026, réunion de l'étape 5 : le nom d'une ligne se lit jusqu'à son </b> — un nom à indice, « f<sub>jd</sub> », n'était plus LU du tout
+#  par la règle qui s'arrêtait à la première balise ; tests/test_api_web_assemblages_pied.py l'a trouvé sur le pied de poteau)
+RX_EL = re.compile(r'<div class="el vc( gov)?" data-calcul="([^"]+)"[^>]*><div class="l1"><b>((?:(?!</b>).)+)</b>.*?'
                    r'<span class="(?:pct|et-mot) (\w)"[^>]*>([^<]+)</span></div><div class="l2">')
 for cle in POTEAU:
     cfg = A.CONFIGS[cle]
@@ -591,9 +600,9 @@ for cle in POTEAU:
         r = A.resultat(e)
         lignes = RX_EL.findall(r["resultat"])
         attendu = [f"{C.pc(A.taux(eta))}{C.NBSP}%" for _g, eta, _ok, _p in cfg.S.taux_par_element(R)]
-        noms = [C.esc(g) for g, *_ in A._groupes(cfg, R)]           # les pièces de synthese.ELEMENTS
+        noms = [g for g, *_ in A._groupes(cfg, R)]                  # les pièces de synthese.ELEMENTS
         trouve = [(b, t) for _g, _c, b, _n, t in lignes][:len(attendu)]
-        if [t for _, t in trouve] != attendu or [b for b, _ in trouve] != noms:
+        if [t for _, t in trouve] != attendu or [LU.nu(b) for b, _ in trouve] != noms:
             defauts.append((nom, "lignes", trouve, attendu))
         # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé »)
         # (25/12/2026, lot 3 — la suite SUIT : le même principe jusqu'au bout, une information se lit UNE fois. Le MOT du verdict est dans la
@@ -609,16 +618,16 @@ for cle in POTEAU:
             defauts.append((nom, "mot et taux de tête", tete_v and tete_v.group(1), mot_v and mot_v.groups()))
         gov = [x for x in lignes if x[0]]
         att_gov = "Géométrie" if geometrie_gouverne(R) else (R.gov.grp if R.gov is not None else None)
-        if att_gov is not None and (len(gov) != 1 or gov[0][2] != C.esc(att_gov)):
+        if att_gov is not None and (len(gov) != 1 or LU.nu(gov[0][2]) != att_gov):
             defauts.append((nom, "ligne gouvernante", gov))
         pot = [x for x in lignes if x[2] == "Poteau porteur"]
         if pot and f"{'aile' if R.aile else 'âme'}</span>" not in r["resultat"].split("<b>Poteau porteur</b>")[1][:400]:
             defauts.append((nom, "cas d'appui sur la ligne du poteau"))
         for c in R.checks:
             if c.active:
-                ed, rd, un = cfg.S.ed_rd(c)
+                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-                if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+                if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
                 _aide, lf = cfg.formules(R, c)
                 if not lf or lf[-1]["parts"][0] != "η" or lf[-1]["res"] != f"{C.pc(A.taux(c.eta, 1))} %" or C.lignes_fx(lf) not in fen:
@@ -640,15 +649,16 @@ for cle in POTEAU:
         #  près — les attributs des groupes sont gardés par tests/test_dessin_assemblages.py)
         opt.interactive, opt.poignees, opt.editables, opt.locked = True, True, el["cotation"] >= 1, None
         vues = {v["cle"]: v for v in r["vues"]}
-        _nu = lambda svg: re.sub(r"<g[^>]*>", "<g>", svg)  # noqa: E731
+        # (réunion de l'étape 5, la suite SUIT : un dessin de l'écran est composé pour chaque feuille — ``ecarts_dessin`` dit ce qui le
+        #  sépare de celui du moteur, feuille par feuille ; comme la suite poutre-poutre, qui avait suivi sur sa branche)
         for k, f in (("elevation", M.elevation), ("plan", M.plan), ("coupe", M.coupe_aa)):
-            if _nu(vues[k]["svg"]) != _nu(f(R, opt).svg(identifiant=f"asm_{k}")):
-                defauts.append((nom, "dessin", k))
+            if separent := ED.ecarts_dessin(vues[k]["svg"], f(R, opt).svg(identifiant=f"asm_{k}"), f"asm_{k}"):
+                defauts.append((nom, "dessin", k, separent))
         if list(vues) != ["elevation", "plan", "coupe"]:
             defauts.append((nom, "vues", list(vues)))
         # les limites de la méthode (methode.limites(ame)) : au pied de chaque fenêtre de calcul
         lim = ecran(cle, "methode").limites(R.ame)
-        pied = "<b>Non revérifiés ici</b> : " + C.esc(" ; ".join(lim)) + "."
+        pied = "<b>Non revérifiés ici</b> : " + A.math_html(" ; ".join(lim)) + "."
         if r["volets"].count(pied) != len(A._groupes(A.pour(cfg, R), R)) or not lim:
             defauts.append((nom, "limites de la méthode", r["volets"].count(pied)))
         hyp = r["volets"].split('class="ck-hyp">')[1].split("</div>")[0]
@@ -703,7 +713,9 @@ R = r_de(etat_de("doubles_cornieres_poteau"))
 vol = A.resultat(etat_de("doubles_cornieres_poteau"))["volets"]
 mat = PT.YDC.matrice_cornieres(R)
 chk("cornières : la fenêtre Cornières porte la matrice aile A · aile B (E_d / R_d de synthese.matrice_cornieres)",
-    "Cornières — aile A / aile B" in vol and mat and all(f"{x['A']['Ed']} / {x['A']['Rd']}" in vol for x in mat if x["A"])
+    # (réunion de l'étape 5, la suite SUIT : la case d'un tableau lie le nombre à son unité — ``commun.case_valeur`` : « 99,7 kN » ne se coupe pas)
+    "Cornières — aile A / aile B" in vol and mat and all(C.case_valeur(PP._cellule_aile(x["A"]))[1] in vol and LU.meme_valeur(PP._cellule_aile(x["A"]), x["A"]["Ed"])
+                                                          and f" / {A.net(x['A']['Rd'])}" in PP._cellule_aile(x["A"]) for x in mat if x["A"])
     and C.esc(PT.LEGENDE_AILES) in vol)
 chk("cornières : la répartition élastique par boulon du groupe S est dans la fenêtre Boulons",
     "Répartition élastique par boulon · groupe S" in vol and all(C.fr(b.f, 2) in vol for b in R.tabS))
@@ -714,16 +726,16 @@ chk("plat d'âme : la répartition élastique par boulon du groupe est dans la f
 e = etat_de("plat_ame_poteau")
 r = A.resultat(e)
 chk("plat d'âme sur l'aile : pas de ligne « Poteau porteur » (aucune vérification active), et le pied des fenêtres de calcul "
-    "dit pourquoi", "<b>Poteau porteur</b>" not in r["resultat"] and C.esc(PT.PERIMETRE_AILE_PA) in r["volets"])
+    "dit pourquoi", "<b>Poteau porteur</b>" not in r["resultat"] and A.math_html(PT.PERIMETRE_AILE_PA) in r["volets"])
 A.modifier(e, ["v", "appui"], AME)
 r = A.resultat(e)
 chk("plat d'âme dans l'âme : la ligne « Poteau porteur » paraît (cisaillement local), sans le texte de l'aile",
-    "<b>Poteau porteur</b>" in r["resultat"] and C.esc(PT.PERIMETRE_AILE_PA) not in r["volets"])
+    "<b>Poteau porteur</b>" in r["resultat"] and A.math_html(PT.PERIMETRE_AILE_PA) not in r["volets"])
 R = r_de(etat_de("platine_about_poteau", {"N_Ed": 80}))
 vol = A.resultat(etat_de("platine_about_poteau", {"N_Ed": 80}))["volets"]
 chk("platine en traction sur l'aile : tronçon en T de l'aile du poteau et âme en traction transversale dans la fenêtre "
     "Poteau porteur", R.aile and all(c.active for c in R.checks if c.key in ("tfP", "twtP"))
-    and all(C.esc(PT.YPB.court(c)) in vol.split('id="ck-poteau-porteur"')[1].split('class="flyout')[0] for c in R.checks if c.key in ("tfP", "twtP")))
+    and all(A.math_html(PT.YPB.court(c)) in vol.split('id="ck-poteau-porteur"')[1].split('class="flyout')[0] for c in R.checks if c.key in ("tfP", "twtP")))
 
 # =====================================================================================================================
 print("\n=== 6. La saisie ===")

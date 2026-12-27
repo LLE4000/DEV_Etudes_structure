@@ -54,6 +54,7 @@
 /* le tableau des armatures : serré comme l'image (seize colonnes tiennent dans la toile du PC à 1 440 px), la masse au milieu */
 .db-arm { font-size: 11.5px; }
 .db-arm th, .db-arm td { padding: 0 3px; height: 30px; }
+.db-arm :is(th, td):last-child { padding-right: 7px; }
 /* PC et tablette : les chiffres prennent la taille que la largeur de la toile permet (10 à 12 px) — mesuré à 1 440 px :
    674 px de tableau pour 632 px de toile à 11,5 px ; ils tiennent à 11,2 px. Plus étroit, le tableau défile (Ø figés). */
 @media (min-width: 701px) {
@@ -100,7 +101,6 @@
 .db-verdict .chip.xl small { font-size: 12.5px; color: var(--ink-2); opacity: 1; }
 .db-verdict .chip.xl small:last-child { margin: 0 0 0 4px; }
 .db-verdict .chip.xl small sub { font-size: 9px; }
-.db-verdict .gov { overflow-wrap: anywhere; }
 .db-v { align-items: center; }
 .db-v[data-calcul] { cursor: pointer; }
 .db-vig { flex: none; min-width: 52px; height: 46px; padding: 0 10px; border-radius: 11px; background: var(--bg-sunken); display: grid;
@@ -133,7 +133,7 @@
 .db-illisible b { color: #B91C1C; }
 .db-illisible svg.i { color: #B91C1C !important; }
 .db-err { font-size: 12px; color: #7F1D1D; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 7px; padding: 6px 9px;
-  overflow-wrap: anywhere; text-align: left; }
+  text-align: left; }
 .db-vig.db-r { color: var(--nok); }
 .db-regle { font-size: 12px; line-height: 1.45; color: var(--ink-2); padding: 3px 0; }
 .db-regle b { color: var(--ink); margin-right: 4px; }

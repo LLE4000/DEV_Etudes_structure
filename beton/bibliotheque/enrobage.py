@@ -46,6 +46,7 @@ deux : le calcul est refait pour chaque couple (Ø de la barre, Ø de son étrie
 """
 import math
 
+from beton import refus as RF
 from beton.bibliotheque import feu as FEU
 
 SOURCE_DUR = "EN 1992-1-1:2004 §4.4.1 (tableaux 4.2, 4.3N, 4.4N) ; NBN EN 1992-1-1 ANB ; NBN B 15-001 (classes EI, EE, ES) via NIT 260 tableaux 20-21"
@@ -70,7 +71,7 @@ EXPOSITIONS = (
 EXPO_CLES = tuple(e[0] for e in EXPOSITIONS)
 COLONNES_4_4N = ("X0", "XC1", "XC2/XC3", "XC4", "XD1/XS1", "XD2/XS2", "XD3/XS3")
 LIBELLES_BELGES = {"X0": "—", "XC1": "EI", "XC2/XC3": "EE1, EE2", "XC4": "EE3", "XD1/XS1": "ES2", "XD2/XS2": "ES1, ES3", "XD3/XS3": "EE4, ES4"}
-NOTE_XA = "XA (attaque chimique) et XF (gel-dégel) : prendre la plus grande valeur exigée pour les autres classes (NIT 260, tableau 20, note 1) — hors du moteur."
+NOTE_XA = "XA (attaque chimique) et XF (gel-dégel) : prendre la plus grande valeur exigée pour les autres classes (NIT 260, tableau 20, note 1) — non calculées ici."
 
 # ---------------------------------------------------------------------------------------------- tableau 4.4N (mm)
 C_MIN_DUR = {
@@ -134,8 +135,7 @@ def _fck(classe: str) -> int:
 
 def _n(x) -> str:
     """Un nombre dans une expression écrite (« 50 − 10 − 8 ») : entier s'il l'est, sinon au dixième, virgule décimale."""
-    v = round(float(x), 1)
-    return str(int(v)) if v == int(v) else f"{v:.1f}".replace(".", ",")
+    return RF.nombre(round(float(x), 1))
 
 
 def normaliser(params: dict) -> dict:

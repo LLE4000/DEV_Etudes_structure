@@ -21,9 +21,10 @@ formules par groupe, peu de prose). Chaque garantie rougit si on la retire :
      (soudure, ancrages — efforts, résistances et taux, platine en flexion) ; le résultat de
      chaque formule est CALÉ À DROITE de la colonne ; le RÉCAPITULATIF ; la CONCLUSION avec le
      cas gouvernant et la masse ; identification ; l'ancienne prose a disparu.
-  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3600 »),
-     coupe A-A, plan (« L₁ ») en page 1 ; platine en plan et coupe sur la fixation en page 2 ;
-     le cartouche porte l'échelle et les limites composées.
+  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3 600 »)
+     et plan (« L₁ ») en page 1 ; platine en plan, coupe sur la fixation et coupe A-A en page 2 ;
+     AUCUN texte de dessin sous 6 pt, aucun qui en touche un autre ou sorte de sa vue (lot DH,
+     étape 5) ; le cartouche porte l'échelle et les limites composées.
   6. PAGE 2 : DÉTAILS ET MÉTHODE — les montants un à un avec leur cas, la section et la
      BIBLIOTHÈQUE (le plus léger qui tient), la soudure (vue et formules du module Soudures),
      les sections de ``methode.py`` de la méthode choisie (un fragment de chaque, pas celui de
@@ -37,6 +38,7 @@ formules par groupe, peu de prose). Chaque garantie rougit si on la retire :
 Lancement : python3 tests/test_garde_corps_note.py (depuis la racine).
 """
 import os
+import re
 import sys
 import time
 
@@ -46,10 +48,13 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
+from acier import etiquettes as ETQ  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
+from outils_notes import juge_dessins as JD  # noqa: E402
 
 OK, KO = [], []
 
@@ -93,7 +98,7 @@ ET_ = ET.nouvel_etat()
 INFOS = {"nom_projet": "Résidence des Tilleuls", "partie": "Balcons", "indice": "B"}
 
 # ================================================================
-print("\n=== 1. Forme : deux pages, aucun débordement, douze cas ===")
+print("\n=== 1. Forme : deux pages, aucun débordement, seize cas ===")
 CAS = [("défaut", cas()),
        ("L lisses continue", cas("L", "lisses", geometrie={"forme": "L"}, montant={"section": {"nom": "RHS 60x40x3"}}, lisse={"appuis": "continue"})),
        ("U plat boulons", cas("U", "barreaudage", geometrie={"forme": "U", "fin": "mur", "troncons": [{"L": 2100, "s_max": 1200, "entraxes": [1200, 900]}, {"L": 1500, "s_max": 1000, "entraxes": []},
@@ -108,21 +113,52 @@ CAS = [("défaut", cas()),
        ("latéral L plat boulons", cas("latéral L", geometrie={"forme": "L"}, montant={"section": {"nom": "Plat 60x12"}},
                                       fixation={"type": "laterale", "platine": {"bp": 200.0, "lp": 160.0, "tp": 10.0, "d_h": 60.0},
                                                 "ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "ex": 140.0, "ey": 90.0}})),
+       # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des textes des dessins au corpus entier) un U sur fixation latérale :
+       # l'élévation et le plan se partagent la première colonne, et le plan s'y imprimait à 5,45 pt (5,47 à l'ELS)
+       ("U latéral eurocode", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"}, methode={"mode": "eurocode"})),
+       ("U latéral", cas("U lat", geometrie={"forme": "U"}, fixation={"type": "laterale"})),
+       # … le même à lisses : la vue en plan ne se lit pas dans son partage (5,99 pt), elle reçoit la place qu'il lui faut ; et un U de
+       # 36 m, un montant par mètre : ni l'élévation ni le plan ne se lisent dans la colonne, le bloc passe en page de suite
+       ("U lisses latéral", cas("U lisses", "lisses", geometrie={"forme": "U"}, fixation={"type": "laterale"})),
+       ("U de 36 m", cas("U 36 m", geometrie={"forme": "U", "troncons": [{"L": 12000, "s_max": 1000, "entraxes": []} for _ in range(3)]})),
        ("sans montant", cas("loggia", geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})),
        ("rampant industriel", cas("escalier", geometrie={"pente": 32.0}, charges={"categorie": "ind"}, methode={"fleche_mode": "mm", "fleche_val": 30.0}))]
 PDF = {}
+# (lot DH, étape 5, E2) les textes que le peintre des dessins pose, à leur taille imprimée : [(cas, texte, taille)]
+POSES = []
+_peindre = RP._peindre_texte
+RP._peindre_texte = lambda c_, x, y, txt, police, taille, *a: (POSES.append((nom, txt, taille)), _peindre(c_, x, y, txt, police, taille, *a))[1]
+VUES = {}
+ESSAIS = {}                              # (27/12/2026) ce que la recherche de la taille d'une vue a coûté de compositions
+_vue = NT._a_l_echelle
+
+
+def _vue_comptee(composer, w, h, ecran):
+    n = [0]
+    rendu = _vue(lambda papier: (n.__setitem__(0, n[0] + 1), composer(papier))[1], w, h, ecran)
+    ESSAIS[(nom, len(VUES))] = n[0]
+    return VUES.setdefault((nom, len(VUES)), (rendu, w, h))[0]
+
+
+NT._a_l_echelle = _vue_comptee
+# (27/12/2026, réunion de l'étape 5) les vues PEINTES, par leur scène : la recherche de la place qu'il faut à une vue
+# (``note.Calcul.besoin``) en compose d'autres, dans des places où elle ne se lit pas — elles ne sont jamais imprimées
+PEINTES = set()
+_scene = NT.peindre_scene
+NT.peindre_scene = lambda d_, v_, *a, **k: (PEINTES.add(id(v_)), _scene(d_, v_, *a, **k))[1]
 for nom, c in CAS:
-    t0 = time.time()
+    t0 = time.process_time()             # (le temps du calcul, pas celui d'une machine chargée)
     pdf = NT.generer_note(ET_, c, INFOS)
-    dt = time.time() - t0
+    dt = time.process_time() - t0
     PDF[nom] = pdf
     doc = pymupdf.open(stream=pdf, filetype="pdf")
     # (le harnais suit — audit du 28/11/2026) la note dit plus : le déversement des barreaux plats (GC-13), la soudure d'un plat d'angle
     # par ses cordons (GC-04), une ligne d'efforts par pièce de la fixation quand elles gouvernent sous deux cas (GC-10, GC-E08) —
     # une colonne qui ne tient plus passe en PAGE DE SUITE (page 3, le mécanisme du 09/11/2026), jamais tronquée
     chk(f"{nom} : 2 pages A4 paysage (3 avec une page de suite : {NT.derniers_reports or 'aucune'}), sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
-        doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
+        doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < {"défaut": 4.5, "U de 36 m": 12.0}.get(nom, 2.5),
         f"pages {doc.page_count} ; avertissements {NT.derniers_avertissements} ; {dt:.1f} s")
+RP._peindre_texte, NT._a_l_echelle, NT.peindre_scene = _peindre, _vue, _scene
 
 # ================================================================
 print("\n=== 2. Page 1 : les hypothèses d'abord ===")
@@ -173,8 +209,8 @@ def spans(pdf: bytes, page: int, taille_min: float):
 
 p2 = norm(texte(PDF["défaut"], 1))
 s2 = serre(texte(PDF["défaut"], 1))
-bruts1 = [t for t in spans(PDF["défaut"], 0, 5.0) if "_" in t]
-chk("aucun symbole brut (« q_h », « W_el », « s_trib », « σ_adm », « e_x »…) dans le texte de la page 1 — seules les cotes des dessins, plus petites, gardent leur notation",
+bruts1 = [t for t in spans(PDF["défaut"], 0, 0.0) if "_" in t]
+chk("aucun symbole brut (« q_h », « W_el », « s_trib », « σ_adm », « e_x »…) dans le texte de la page 1, cotes des dessins comprises",
     not bruts1, str(bruts1)[:200])
 chk("… ni dans la prose de méthode de la page 2 : « M/W_el », « ±e_x/2 », « b_eff·t_p² », « A_v », « N_t » sont composés jusque dans les mots",
     all(k not in p2 for k in ("W_el", "e_x/2", "b_eff", "A_v", "N_t", "l_p ;", "γ_F", "h_p/2")))
@@ -190,14 +226,17 @@ bloc_m = s1[i_m:i_l]
 chk("… ses groupes dans l'ordre CHARGES → SOLLICITATIONS → CONTRAINTES → FLÈCHE → TAUX",
     all(k in bloc_m for k in ("CHARGES", "SOLLICITATIONS", "CONTRAINTES", "FLÈCHE", "TAUX"))
     and bloc_m.index("CHARGES") < bloc_m.index("SOLLICITATIONS") < bloc_m.index("CONTRAINTES") < bloc_m.index("FLÈCHE") < bloc_m.index("TAUX"))
-chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ, ηeq, ηf) = 63,7 %",
-    "P1 = qh·strib = 0,5 × 900/103 = 0,45 kN" in p1 and "M1 = P1·H = 0,45 × 1100/103 = 0,495 kN·m" in p1 and "σ = M1/Wel,y = 0,495 × 106/5425 = 91,2 N/mm²" in p1
-    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 11003/ 3 × 210000 × 135622 = 7,01 mm" in p1 and "η = max ητ, ηeq, ηf = max 0,0183, 0,5827, 0,6373 = 63,7 %" in p1)
+chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ ; ηeq ; ηf) = 63,7 %",
+    # (lot DH, étape 5, S3 points 7 et 10 — le harnais SUIT : les milliers des formules à l'espace fine, « 1100/10³ », « 5425 »,
+    # « 210000 » ; un résultat garde trois chiffres utiles, « Mh = 0,051 kN·m », le nombre que la ligne suivante reprend ; les
+    # arguments d'un max se séparent par « ; », la virgule est décimale : avant, « max 0,0183, 0,5827, 0,6373 »)
+    "P1 = qh·strib = 0,5 × 900/103 = 0,45 kN" in p1 and "M1 = P1·H = 0,45 × 1 100/103 = 0,495 kN·m" in p1 and "σ = M1/Wel,y = 0,495 × 106/5 425 = 91,2 N/mm²" in p1
+    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 1 1003/ 3 × 210 000 × 135 622 = 7,01 mm" in p1 and "η = max ητ ; ηeq ; ηf = max 0,0183 ; 0,5827 ; 0,6373 = 63,7 %" in p1)
 chk("… chaque taux SOUS sa contrainte : σ, τ, ητ = τ/τadm = 1,66/90,5, σeq = √(σ² + 3τ²) = 91,3, ηeq = σeq/σadm = 91,3/156,7 = 58,3 % (pas de ησ : σeq ≥ σ, même limite), "
     "puis f, fadm, ηf, puis η",
     bloc_m.index("σ=M1/Wel,y") < bloc_m.index("τ=V/Av") < bloc_m.index("ητ=τ/τadm=1,66/90,5=1,8%") < bloc_m.index("σeq=σ2+3·τ2=91,22+3×1,662=91,3N/mm²")
     < bloc_m.index("ηeq=σeq/σadm=91,3/156,7=58,3%") < bloc_m.index("f=P1·H3") < bloc_m.index("fadm=H/x=1100/100=11mm") < bloc_m.index("ηf=f/fadm=7,01/11=63,7%")
-    < bloc_m.index("η=maxητ,ηeq,ηf") and "ησ=" not in bloc_m and "/160" not in s1)
+    < bloc_m.index("η=maxητ;ηeq;ηf") and "ησ=" not in bloc_m and "/160" not in s1)
 w1 = mots(PDF["défaut"], 0)
 y_p1 = next((w[1] for w in w1 if w[4] == "P1"), None)
 x_res = max((w[2] for w in w1 if y_p1 is not None and abs(w[1] - y_p1) < 2.5 and w[4] == "kN"), default=0.0)
@@ -206,7 +245,7 @@ x_eta = max((w[2] for w in w1 if y_eta is not None and abs(w[1] - y_eta) < 2.5 a
 chk("… la valeur « = 0,45 kN » suit le calcul sur la ligne (x < 480 pt) ; seul le taux « = 58,3 % » est calé à droite de la colonne 2 (x ≥ 555 pt)",
     y_p1 is not None and 0 < x_res < 480.0 and y_eta is not None and x_eta >= 555.0, f"x1 valeur = {x_res:.0f}, x1 taux = {x_eta:.0f}")
 chk("2 · MAIN COURANTE — RHS 50×30×3, η 8 %, L = 900 mm sur deux appuis, Mh = qh·L²/8, σ = Mh/Wel,z, f = 5·qh·L⁴/(384·E·Iz)",
-    "η8%2·MAINCOURANTE—RHS50×30×3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,051 kN·m" in p1
+    "η8%2·MAINCOURANTE—RHS50×30×3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,0506 kN·m" in p1
     and "σ = Mh/Wel,z" in p1 and "L4/ 384·E·Iz" in p1)
 chk("3 · BARREAUX — Plat 30×8, η 78 % (déversement, GC-13 : 99/(0,811 × 156,7) ; 63 % avant, σ_eq seule), L = 950 mm, eb = 110 mm, M = Qr·L/4, Mcr, λLT, f = Qr·L³/(48·E·I)",
     "η78%3·BARREAUX—Plat30×8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
@@ -242,9 +281,49 @@ chk("identification : projet, partie, indice B", "Résidence des Tilleuls" in p1
 
 # ================================================================
 print("\n=== 5. Dessins peints ===")
-chk("page 1 : élévation (M1, L = 3600, H = 1100), coupe A-A, vue en plan (L₁)", all(k in p1 for k in ("M1", "L = 3600", "H = 1100", "Coupe A-A", "Vue en plan")) and "L₁" in p1)
-chk("page 2 : platine en plan (e_x = 100, l_p = 150, b_p = 150) et coupe sur la fixation (a 4, t_p 10, h_p 50)",
-    all(k in p2 for k in ("e_x = 100", "l_p = 150", "b_p = 150", "a 4", "t_p 10", "h_p 50")))
+# (lot DH, étape 5, E2 — le harnais suit, réponse du propriétaire du 19/12/2026 : « textes lisibles à l'impression, placés sans
+# chevauchement ») l'élévation prend toute la largeur de sa colonne, le plan dessous ; la coupe A-A est en page 2 ; les symboles des
+# dessins ont leur indice (avant : « e_x = 100 », « h_p 50 », imprimés à 3 pt)
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les cotes aussi écrivent leurs milliers, « L = 3 600 », avant « L = 3600 »)
+chk("page 1 : élévation (M1, L = 3 600, H = 1 100) et vue en plan (L₁) ; la coupe A-A est annoncée en page 2",
+    all(k in p1 for k in ("Élévation", "M1", "L = 3 600", "H = 1 100", "Vue en plan")) and "L₁" in p1 and "Coupe A-A" not in p1 and "(coupeA-Aetdétailsp.2)" in s1)
+chk("page 2 : platine en plan (ex = 100, lp = 150, bp = 150), coupe sur la fixation (a 4, tp 10, hp = 50), coupe A-A (main courante, montant, lisse basse)",
+    all(k in p2 for k in ("ex = 100", "lp = 150", "bp = 150", "a 4", "tp 10", "hp = 50", "RHS 50×30×3 · main courante", "RHS 50×30×3 · montant", "· lisse basse"))
+    and "COUPEA-A" in s2)
+petits = sorted((round(t, 2), n, txt) for n, txt, t in POSES if t < 6.0)
+chk("le plancher d'une vue de la note est celui que la garde des dessins mesure (note.TEXTE_MINI = juge_dessins.PLUS_PETIT)",
+    NT.TEXTE_MINI == JD.PLUS_PETIT["garde_corps"] <= 0.985 * NT.TEXTE_DESSIN, (NT.TEXTE_MINI, JD.PLUS_PETIT["garde_corps"]))
+chk(f"aucun texte de dessin sous 6 pt dans les {len(CAS)} notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
+    not petits and len(POSES) > 600, petits[:6])
+chk("aucun symbole brut dans les dessins (« q_h », « e_x ») : chacun a son indice", not [x for n_ in PDF for pg in (0, 1) for x in spans(PDF[n_], pg, 0.0) if re.search(r"[A-Za-zα-ω]_[A-Za-z0-9]", x)
+                                                                                         and n_ not in ("latéral", "latéral L plat boulons")])
+touche, dehors, essais = [], [], []
+for (n_, _i), ((v, hz, imprime), w, h) in VUES.items():
+    if id(v) not in PEINTES:
+        essais.append((n_, v.aria[:30], round(imprime, 2)))
+        continue
+    pt = min((w - 2 * NT.MARGE_VUE) / v.viewbox[2], (hz - 2 * NT.MARGE_VUE) / v.viewbox[3])
+    lg = RP.largeur_note(pt)
+    touche += [(n_, v.aria[:30], x) for x in ETQ.chevauchements(v, lg, pt)]
+    dehors += [(n_, v.aria[:30], x) for x in ETQ.hors_de_la_vue(v, lg)] + ([(n_, v.aria[:30], "plus haute que sa place", hz, h)] if hz > h + 0.01 else [])
+chk(f"les {len(VUES) - len(essais)} vues PEINTES de ces notes ({len(essais)} autres composées à l'essai, jamais imprimées) : aucun texte n'en touche un autre, aucun ne sort de sa vue, aucune ne dépasse sa place",
+    not touche and not dehors and len(VUES) - len(essais) > 60, (touche[:4], dehors[:4]))
+# (27/12/2026) … et une vue que la recherche de place a REFUSÉE (sous ``TEXTE_MINI``) n'est jamais peinte : c'est le défaut
+# que la garde des dessins a trouvé sur le corpus entier — la vue en plan d'un garde-corps en U à 5,45 pt
+refusees = sorted({n_ for n_, _a, i_ in essais if i_ < NT.TEXTE_MINI})
+chk("aucune vue peinte n'imprime ses textes sous note.TEXTE_MINI (la vue en plan d'un U en fixation latérale était peinte à 5,45 pt)",
+    not [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI],
+    [(n_, v.aria[:30], round(i_, 2)) for (n_, _i), ((v, _hz, i_), _w, _h) in VUES.items() if id(v) in PEINTES and i_ < NT.TEXTE_MINI][:4])
+# … la recherche d'une taille s'arrête à son SOMMET (``note.PLUS_GRAND``) : le U en fixation latérale se lit dans son PREMIER
+# partage (avant : 5,47 pt après 54 compositions, la recherche était passée à côté de 6,08 pt), et aucune recherche ne court
+chk(f"le plan d'un U en fixation latérale se lit dans son premier partage : aucune place refusée ; les refusées : {refusees}",
+    refusees == ["U de 36 m", "U lisses latéral"], refusees)
+chk(f"aucune recherche de taille ne dépasse 45 compositions (la plus longue : {max(ESSAIS.values())} ; avant la borne : 62, et une vue de 585 037 × 770 582)",
+    max(ESSAIS.values()) <= 45, sorted(ESSAIS.items(), key=lambda e: -e[1])[:3])
+chk("« U lisses latéral » : le partage refusé, la vue en plan reçoit la place qu'il lui faut — deux pages, rien en page de suite",
+    pymupdf.open(stream=PDF["U lisses latéral"], filetype="pdf").page_count == 2)
+chk("« U de 36 m » : ni l'élévation ni le plan ne se lisent dans la colonne — les dessins passent en page de suite, à leur grandeur",
+    pymupdf.open(stream=PDF["U de 36 m"], filetype="pdf").page_count == 3 and "DESSINS" in serre(texte(PDF["U de 36 m"], 2)))
 chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant « ÉCHELLE DE L'ÉLÉVATION », hors de sa case), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
     "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLE" in s2 and "(élévation)" in p2 and "ÉCHELLEDEL'ÉLÉVATION" not in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
 
@@ -332,9 +411,9 @@ chk("sans montant : titre « barreaudage vertical de mur à mur » (pas « sur m
     "Garde-corps — barreaudage vertical de mur à mur" in pSM and "sur montants" not in pSM and pSM.count("Ancrage de la main courante dans le mur") == 0
     and "Platine rigide" not in pSM2 and "ANCRAGE" not in serre(texte(PDF["sans montant"], 1)).replace("DÉTAILDEL'ANCRAGE", ""))
 pRp, sRp = norm(texte(PDF["rampant industriel"], 0)), serre(texte(PDF["rampant industriel"], 0))
-chk("rampant industriel : « rampant, pente 32° (entraxes mesurés suivant la pente) », qh = 0,30 kN/m d'origine EN ISO 14122-3 à confirmer, flèche ≤ 30 mm (fadm = 30 mm), « Élévation · rampant »",
+chk("rampant industriel : « rampant, pente 32° (entraxes mesurés suivant la pente) », qh = 0,30 kN/m d'origine EN ISO 14122-3 à confirmer, flèche ≤ 30 mm (fadm = 30 mm), « Élévation · rampant, pente 32°, entraxes suivant la pente »",
     "rampant, pente 32° (entraxes mesurés suivant la pente)" in pRp and "qh 0,30 kN/m charge linéaire horizontale sur la main courante plateforme industrielle (machines) — EN ISO 14122-3, 0,3 kN/m à confirmer" in pRp
-    and "flèche≤30mm" in sRp and "fadm = 30 mm" in pRp and "Élévation · rampant" in pRp)
+    and "flèche≤30mm" in sRp and "fadm = 30 mm" in pRp and "Élévation" in pRp and "rampant, pente 32°, entraxes suivant la pente" in pRp)
 
 
 # ================================================================
@@ -378,6 +457,45 @@ def mutant(obj, nom, valeur):
         yield
     finally:
         setattr(obj, nom, ancien)
+
+
+def ctl_place(c) -> tuple:
+    """(les pages, la plus petite taille PEINTE, la plus petite taille composée, la plus longue recherche) de la note du cas ``c``."""
+    vues, peintes, plus_longue = [], set(), [0]
+    vrai_e, vrai_p = NT._a_l_echelle, NT.peindre_scene
+
+    def a_l_echelle(composer, w, h, ecran):
+        n = [0]
+        rendu = vrai_e(lambda papier: (n.__setitem__(0, n[0] + 1), composer(papier))[1], w, h, ecran)
+        vues.append((id(rendu[0]), rendu[2]))
+        plus_longue[0] = max(plus_longue[0], n[0])
+        return rendu
+    with mutant(NT, "_a_l_echelle", a_l_echelle), mutant(NT, "peindre_scene", lambda d_, v_, *a, **k: (peintes.add(id(v_)), vrai_p(d_, v_, *a, **k))[1]):
+        pages = pymupdf.open(stream=NT.generer_note(ET_, c, INFOS), filetype="pdf").page_count
+    return pages, min(i for v, i in vues if v in peintes), min(i for _v, i in vues), plus_longue[0]
+
+
+print("\n=== La recherche d'une taille est bornée (27/12/2026, réunion de l'étape 5) ===")
+u_lat, u_lisses = dict(CAS)["U latéral"], dict(CAS)["U lisses latéral"]
+pl = ctl_place(u_lat)
+chk(f"« U latéral » : deux pages, toutes ses vues composées se lisent ({pl[2]:.2f} pt au moins), {pl[3]} compositions au plus par recherche",
+    pl[0] == 2 and pl[2] >= NT.TEXTE_MINI and pl[3] <= 45, pl)
+with mutant(NT, "PLUS_GRAND", 1e9):
+    pm = ctl_place(u_lat)
+chk(f"mutation « recherche sans borne » : la vue en plan ne se lit plus dans son partage ({pm[2]:.2f} pt) et la recherche court ({pm[3]} compositions)",
+    pm[2] < NT.TEXTE_MINI and pm[3] > 45, pm)
+pl = ctl_place(u_lisses)
+chk(f"« U lisses latéral » : le partage refusé ({pl[2]:.2f} pt), la place redonnée — peint à {pl[1]:.2f} pt, deux pages",
+    pl[0] == 2 and pl[2] < NT.TEXTE_MINI <= pl[1], pl)
+with mutant(NT.Calcul, "lisible", lambda self, cle, w, h: True):
+    pm = ctl_place(u_lisses)
+chk(f"mutation « toute place est bonne » (l'ancienne conduite) : la vue en plan est peinte à {pm[1]:.2f} pt, sous note.TEXTE_MINI",
+    pm[1] < NT.TEXTE_MINI, pm)
+with mutant(NT.Calcul, "besoin", lambda self, cle, w, h: None):
+    pm = ctl_place(u_lisses)
+chk(f"aucune place ne suffit (« besoin » forcé à None) : les vues gardent leur grandeur, la colonne déborde et la mise en page s'en charge — "
+    f"rien n'est peint sous note.TEXTE_MINI ({pm[1]:.2f} pt, {pm[0]} pages ; avant : la vue restait dans son partage, à 5,99 pt)",
+    pm[1] >= NT.TEXTE_MINI, pm)
 
 
 def ctl_verification_note() -> bool:

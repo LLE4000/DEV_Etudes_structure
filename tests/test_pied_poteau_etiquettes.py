@@ -22,7 +22,8 @@ Garanties (chacune rougit si on retire la correction) :
      place ;
   3. MUTATIONS : ``_place`` qui rend toujours son premier candidat (le placement d'avant) fait rougir BM2, VAL-M2 et les deux
      calculs manuels ; ``poser_an`` qui laisse « AN » à sa première place, le défaut, la grande dalle et un calcul manuel ;
-     ``poser_efforts`` qui laisse l'étiquette des efforts à sa place, VAL-M1 et la rangée tendue.
+     ``poser_efforts`` qui laisse l'étiquette des efforts à sa place, VAL-M1 et la rangée tendue — sur la scène d'avant la
+     passe commune ; celle-ci (étape 5 du lot DH) les range toutes, même placées ainsi.
 
 Lancement : python3 tests/test_pied_poteau_etiquettes.py
 """
@@ -38,6 +39,8 @@ registre.module("assemblages")
 from api_web import assemblages as A  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import entrees as E_, moteur as MC, schemas as SC, note_a3 as NA3  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.manuel import moteur as MM, schemas as SM  # noqa: E402
+from acier.etiquettes import ranger  # noqa: E402
+from rdm.placement import largeur_prudente  # noqa: E402
 
 OK, KO = [], []
 INFOS = {"nom_projet": "Essai", "partie": "A1", "indice": "A", "date": "12/12/2026"}
@@ -69,9 +72,15 @@ def cadres(corps, dx=0.0, dy=0.0):
     return eti, ron
 
 
+def peint(dessin):
+    """La vue telle que les peintres la posent, écran et note : ses étiquettes rangées ensemble (lot DH, étape 5 —
+    ``acier/etiquettes.py``, appelé par ``vers_svg`` et par les notes)."""
+    return ranger(dessin, largeur_prudente, 7.0 / dessin.fs)
+
+
 def fautes(dessin):
     """Ce que l'œil verrait : deux cadres d'étiquettes chiffrées qui se recouvrent, une rondelle sur un cadre."""
-    eti, ron = cadres(dessin.corps)
+    eti, ron = cadres(peint(dessin).corps)
     chiffrees = [(c, t) for c, t, ch in eti if ch]
     out = []
     for i, (a, ta) in enumerate(chiffrees):
@@ -154,20 +163,22 @@ chk(f"le balayage voit des étiquettes : {n_t} tiges tendues, BM2 et VAL-M2 comp
 # ================================================================
 print("\n=== 2. Une étiquette qui ne gêne rien reste où elle était ===")
 # (24/12/2026, la suite SUIT la raideur d'une tige : au défaut, C 343 → 332 kN et sa résultante s'écarte de l'axe ; au-dessus d'elle,
-#  l'étiquette toucherait la rondelle de la tige (200 ; 200) et passe dessous. Rien ne gêne à N = 350 kN : tout y garde sa place.)
-for quoi, R0, textes, dyC in (("N = 350 kN : « C = 375 kN » au-dessus de la résultante, « T = 25 kN » sous sa tige — les places d'avant",
-                               MC.compute(dict(N_Ed=350)), {"C = 375 kN", "T = 25 kN"}, -0.75),
-                              ("défaut complet : « C = 332 kN » sous la résultante — au-dessus, elle toucherait une tige —, « T = 30 kN » et "
-                               "« T = 2 kN » sous les leurs", PAR_NOM["défaut (vérification complète)"],
-                               {"C = 332 kN", "T = 30 kN", "T = 2 kN"}, 1.55)):
+#  l'étiquette toucherait la rondelle de la tige (200 ; 200) et passe dessous. Étape 5 du lot DH — SUIT : C et T s'écrivent au dixième,
+#  comme les résultats de l'écran ; plus large, « C = 375,1 kN » (N = 350 kN) toucherait elle aussi une rondelle. Rien ne gêne à
+#  N = 500 kN : tout y garde sa place.)
+for quoi, R0, textes, dyC in (("N = 500 kN : « C = 514,8 kN » au-dessus de la résultante, « T = 14,8 kN » sous sa tige — les places d'avant",
+                               MC.compute(dict(N_Ed=500)), {"C = 514,8 kN", "T = 14,8 kN"}, -0.75),
+                              ("défaut complet : « C = 331,9 kN » sous la résultante — au-dessus, elle toucherait une tige —, « T = 30,3 kN » et "
+                               "« T = 1,6 kN » sous les leurs", PAR_NOM["défaut (vérification complète)"],
+                               {"C = 331,9 kN", "T = 30,3 kN", "T = 1,6 kN"}, 1.55)):
     d0 = SC.plan(R0, SC.options_ecran(R0))
     fs0 = d0.fs
     pos = {p["enfants"][1]["txt"]: (p["x"], p["y"]) for p in d0.corps
            if p["t"] == "g" and "calc" in p["cls"] and p["enfants"][1].get("txt", "")[:4] in ("C = ", "T = ")}
     tg = [t for t in R0.tiges if t["T"] > 1e-6]
     rw = R0.d_w / 2
-    attendu = {"C = " + SC.F(R0.C, 0) + " kN": (R0.xC, -R0.yC + dyC * fs0)}
-    attendu.update({"T = " + SC.F(t["T"], 0) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
+    attendu = {"C = " + SC.F(R0.C, 1) + " kN": (R0.xC, -R0.yC + dyC * fs0)}
+    attendu.update({"T = " + SC.F(t["T"], 1) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
     chk(quoi, set(pos) == set(attendu) == textes and all(abs(pos[k][0] - attendu[k][0]) < 1e-9 and abs(pos[k][1] - attendu[k][1]) < 1e-9
                                                          for k in attendu), f"{pos} ≠ {attendu}")
 places = []
@@ -181,43 +192,64 @@ chk("les deux défauts : l'étiquette des efforts de l'écran à sa place, au-de
 
 # ================================================================
 print("\n=== 3. Mutation : le placement d'avant (toujours le premier candidat) ===")
-place = SC._place
+place, passe = SC._place, peint
+CAS_1 = [(n, PAR_NOM[n]) for n in ("exemple BM2", "exemple VAL-M2")]
+CAS_2 = [(n, PAR_NOM[n]) for n in ("exemple VAL-M1", "grille 4 files × 2 à wx = 450, N = -300, Mx = 0")]
 try:
     SC._place = SM._place = lambda S, candidats, *a: candidats[0]
-    mut = balayer([(n, PAR_NOM[n]) for n in ("exemple BM2", "exemple VAL-M2")])
+    rangees = balayer(CAS_1)
+    peint = lambda d: d                                  # noqa: E731  (la scène d'avant la passe commune)
+    mut = balayer(CAS_1)
 finally:
     SC._place = SM._place = place
-# (24/12/2026, la suite SUIT la raideur d'une tige : BM2, T 166 → 157 kN et C 1015 → 978 kN)
-chk("sans la correction, BM2 (4 « T = 157 kN » et « C = 978 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
+    peint = passe
+# (24/12/2026, la suite SUIT la raideur d'une tige : BM2, T 166 → 157 kN et C 1015 → 978 kN ; étape 5 du lot DH : au dixième)
+chk("sans la correction, BM2 (4 « T = 156,9 kN » et « C = 977,6 kN ») et VAL-M2 (« T = 25,0 kN ») rougissent",
     any(k.startswith("exemple BM2") for k in mut) and any(k.startswith("exemple VAL-M2") for k in mut)
-    and any("C = 978 kN" in f for k, v in mut.items() for f in v) and any("T = 157 kN" in f for k, v in mut.items() for f in v),
-    " ; ".join(mut)[:300])
+    and any(f.startswith("« C = 977,6 kN »") for k, v in mut.items() for f in v) and any("T = 156,9 kN" in f for k, v in mut.items() for f in v)
+    and any("T = 25,0 kN" in f for k, v in mut.items() if k.startswith("exemple VAL-M2") for f in v),
+    [f for v in mut.values() for f in v if "C =" in f][:4])
+chk("les mêmes places, la passe commune en plus (ce que peignent l'écran et la note) : aucune ne se couvre", not rangees, " ; ".join(rangees)[:300])
+# (réunion de l'étape 5, 26/12/2026 : comme plus haut, chaque mutation se lit sur la scène d'AVANT la passe commune ; avec elle,
+#  rien ne se couvre — elle écarte « AN » et les étiquettes du calcul manuel comme les autres)
 poser = SC.poser_an
+CAS_AN = [(n, PAR_NOM[n]) for n in ("défaut (vérification complète)", "grande dalle, Mx = 40", "calcul manuel, disposition libre")]
 try:
     SC.poser_an = lambda S, bouts, ordre, fs, cercles, poses: poser(S, bouts, ordre[:1], fs, [], [])
-    mut = balayer([(n, PAR_NOM[n]) for n in ("défaut (vérification complète)", "grande dalle, Mx = 40", "calcul manuel, disposition libre")])
+    rangees = balayer(CAS_AN)
+    peint = lambda d: d                                  # noqa: E731
+    mut = balayer(CAS_AN)
 finally:
     SC.poser_an = poser
+    peint = passe
 # (le dessin a l'axe y vers le bas : la tige (200 ; −200) y est en (200, 200))
-chk("« AN » à sa place d'avant : sous la tige (200 ; −200) au cas par défaut, sous « C = 101 kN » sur une grande dalle, sur « T = 4,1 kN » "
+chk("« AN » à sa place d'avant : sous la tige (200 ; −200) au cas par défaut, sous « C = 101,4 kN » sur une grande dalle, sur « T = 4,1 kN » "
     "au calcul manuel", any("« AN » sous la tige (200, 200)" in f for k, v in mut.items() if k.startswith("défaut") for f in v)
-    and any("AN" in f and "C = 101 kN" in f for k, v in mut.items() if k.startswith("grande dalle") for f in v)
+    and any("AN" in f and "C = 101,4 kN" in f for k, v in mut.items() if k.startswith("grande dalle") for f in v)
     and any("AN" in f and "T = 4,1 kN" in f for k, v in mut.items() if "libre" in k for f in v), str(mut)[:900])
+chk("« AN » à sa place d'avant, la passe commune en plus : elle ne couvre plus rien", not rangees, " ; ".join(rangees)[:300])
 place = SC._place
+CAS_M = [(n, PAR_NOM[n]) for n in ("calcul manuel, disposition libre", "calcul manuel, HEB 260")]
 try:
     SC._place = SM._place = lambda S, candidats, *a: candidats[0]
-    mut = balayer([(n, PAR_NOM[n]) for n in ("calcul manuel, disposition libre", "calcul manuel, HEB 260")])
+    rangees = balayer(CAS_M)
+    peint = lambda d: d                                  # noqa: E731
+    mut = balayer(CAS_M)
 finally:
     SC._place = SM._place = place
+    peint = passe
 chk("sans la correction, au calcul manuel, « T = 4,1 kN » et « m = 56 » se couvrent, « m = 31 » passe sous un boulon",
     any("m = 56" in f and "T = 4,1 kN" in f for k, v in mut.items() if "libre" in k for f in v)
     and any("« m = 31 » sous la tige" in f for k, v in mut.items() if "HEB" in k for f in v), str(mut)[:600])
+chk("le calcul manuel placé comme avant, la passe commune en plus : rien ne se couvre", not rangees, " ; ".join(rangees)[:300])
 poser = SC.poser_efforts
 try:
     SC.poser_efforts = SM.poser_efforts = lambda S, u, fs, y, *a: SC.etiquette_efforts(S, u, fs, 0, y)
-    mut = balayer([(n, PAR_NOM[n]) for n in ("exemple VAL-M1", "grille 4 files × 2 à wx = 450, N = -300, Mx = 0")])
+    peint = lambda d: d                                  # noqa: E731
+    mut = balayer(CAS_2)
 finally:
     SC.poser_efforts = SM.poser_efforts = poser
+    peint = passe
 chk("sans la correction, l'étiquette des efforts de l'écran couvre les « T = » des tiges du haut (VAL-M1, rangée "
     "tendue de 4 files)", any(k.startswith("exemple VAL-M1 · écran") for k in mut)
     and any(k.startswith("grille 4 files") for k in mut), " ; ".join(mut)[:300])

@@ -425,7 +425,8 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
   s'écrivent tels que saisis (« 65,125 T », jamais « 65 T » ni « 65.125 T »). Le moteur NOMME le côté d'une comparaison
   qui est une saisie (`formules._verif(…, saisie=…)` : le pas des étriers, la capacité du pieu) ; l'écran et la note
   écrivent le côté CALCULÉ avec les décimales qui l'en départagent (`api_web/commun.ecart`) : « pas 150,2 ≤ pas max
-  150,4 mm », jamais « pas 150 ≤ pas max 150 mm ».
+  150,4 mm », jamais « pas 150 ≤ pas max 150 mm ». Deux valeurs que six décimales ne séparent pas s'écrivent égales, aux
+  décimales de leur ligne (`decimales_relation`, 24/12/2026).
 - **Une grandeur, une écriture** (`beton/fondation_grue/nombres.py`). `exacte` pour ce qui se déduit exactement d'une
   saisie (d = h − enrobage : « 832,3 mm » partout, dans la formule de Ω comme dans l'écart E7) ; `metres`, la copie
   NOMMÉE de `commun.metres`, pour une abscisse (le maximum du moment, « x = 0,955 m ») ; `resultat` pour un résultat
@@ -435,6 +436,10 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
   `acier.ecriture.saisie` (la virgule, les milliers, le signe « − »). La hauteur utile au centre de gravité de DEUX lits
   (l'écart E17) est une moyenne pondérée, CALCULÉE : un résultat au dixième de mm (`resultat(dG, ND_HAUTEUR)`,
   « 632,1 mm »), jamais l'écriture d'une valeur exacte (« 632,069 mm »).
+- **Les milliers des termes** (étape 5, décision du bureau du 23/12/2026) : « RA,max = (1 004 × (6 + 0,45) …) = 1 057,8 kN »,
+  comme le tableau des charges — les termes d'une formule restaient collés (« 1004 ») à côté de résultats groupés ; le kit
+  les groupe (`acier.substitution.fmt`), `ecriture.relire` les relisait déjà. Dans la note, les arguments d'un max se séparent
+  par « ; » (`ndc_pdf/riche.arguments`) : « max(69/3 ; 34/3 + …) », comme « max(|M_max| ; |M_min|) » de la même page.
 - **Le symbole et son indice d'un tenant** : R max, RA max, RB max, M max, M max éq, V max, Ω inf, Ω étriers sont des
   constantes de `ecarts.py`, l'indice attaché par une espace insécable ; un message replié ne les sépare plus.
 - **Aucun repère interne dans une phrase.** La cellule du classeur reste dans la colonne de la comparaison qui nomme la
@@ -493,3 +498,12 @@ vont de 240 à 270 cm.
 Contrôle : `tests/test_fondation_grue_pieces_longues.py`. Il refait la limite à la main, puis tient la relation générale :
 la plus petite et la plus grande valeur acceptées de chaque champ des trois schémas, et 510 fondations tirées à graine
 fixe, se calculent toutes ; ce que la saisie refuse, elle le refuse en français.
+
+## 14. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **σ'_b, σ'_v0** : un symbole avec une prime porte son indice (`commun.symb_math`) — « √(M_max/(μ·b·σ'_b)) » se lisait avec son tiret bas.
+- Plus de mention d'un module ni d'un fichier dans les textes (la colonne « classeur » et ses cellules restent : elles comparent au
+  classeur, par nature) ; les refus répètent la saisie telle que tapée.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

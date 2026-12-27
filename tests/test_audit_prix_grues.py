@@ -775,7 +775,9 @@ MUTATIONS = [
     ("PG-16", "api_web/prix_grues_rapport.py", "ECART_ECUSSON = 8.0", "ECART_ECUSSON = 0.0"),
     ("PG-17", "api_web/prix_grues_commun.py", '    if nd and "," in t:\n        t = C.saisie(x, nd, nd)\n', ""),
     ("PG-17", "api_web/prix_grues_rapport.py", '("Poste", 158, "left"), ("Qté", 60, "right")', '("Poste", 178, "left"), ("Qté", 40, "right")'),
-    ("PG-18", "api_web/prix_grues.py", '    return str(t).replace("&", "&amp;").replace("<", "&lt;")', "    return C.esc(t)"),
+    # (27/12/2026, réunion de l'étape 5 — la suite SUIT) l'infobulle d'une ligne de liste est dite en texte par l'ÉTABLI
+    # (``commun.en_texte``, pour tous les modules) : c'est lui que la mutation abîme ; l'échappement propre aux grues est parti
+    ("PG-18", "api_web/etabli_compact.py", "C.esc(C.en_texte(d).strip())", "C.esc(d.strip())"),
     ("PG-19", "api_web/prix_grues.py", "    if auto:\n        x = C.lire_auto(v)", "    if True:\n        x = C.lire_auto(v)"),
     ("PG-19", "api_web/prix_grues.py", '        if x is not None and x != int(x):\n            raise ValueError("un nombre entier de butées")',
      "        if False:\n            pass"),

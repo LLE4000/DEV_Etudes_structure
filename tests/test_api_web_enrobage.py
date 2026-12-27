@@ -481,7 +481,7 @@ def bout_a_bout(el):
     l_dur = texte(re.search(r'<b>Durabilité</b>(.*?)</div>', Rh, re.S).group(1))
     if not (comme_ecran(nombre(l_dur.rsplit("·", 1)[1].replace("mm", "")), st_dur) and st_dur == st_cnd):
         e.append(f"ligne durabilité « {l_dur} » ≠ écran {st_dur}")
-    fx = {texte(m.group(1)): texte(m.group(2)) for m in re.finditer(r'<div class="fx"><span class="s">(.*?)</span>.*?<span class="r">(.*?)</span></div>', V, re.S)}
+    fx = {texte(m.group(1)): texte(m.group(2)) for m in re.finditer(r'<div class="fx"><span class="s">(.*?)</span>.*?<span class="r">(.*?)</span></span></div>', V, re.S)}
     for sym, st_v in (("cmin,dur", st_cmd), ("cmin,b", st_cmb), ("cmin", st_cmin), ("cnom,dur", st_cnd), ("cnom", st_ret)):
         if not comme_ecran(nombre(fx[sym].replace("mm", "")), st_v):
             e.append(f"fenêtre {sym} {fx[sym]} ≠ écran {st_v}")

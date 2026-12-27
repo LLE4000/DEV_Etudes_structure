@@ -15,6 +15,12 @@ fondations de grue, ``beton/fondation_grue/ecriture.decimales_saisie``), et l'é
   (« -1,50 ») devient le signe moins « − » (U+2212) ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). ``saisie``
   le pose ; les soudures l'appellent (``acier/soudures/affichage.signe``) ; les autres textes du moteur l'appellent à
   leur tour (étape 4, chaque part dans ses modules). Jamais dans la VALEUR d'un champ, que le moteur relit (« - »).
+- ``exacte(x)`` et ``repete(x)`` (lot DH, étape 5 — K4.5, reliquats 52 et 10) : la valeur qu'un REFUS répète, sans
+  l'arrondir (« R = −20,5 kN », « t = 5,5 mm ≥ d/2 = 5 mm ») ; UNE source pour les moteurs de l'acier et de la section
+  quelconque ; ``beton/refus.repete`` en est la COPIE NOMMÉE (les moteurs béton ne chargent pas ``acier/``), liée valeur
+  par valeur par tests/test_saisies_beton.py.
+- ``calculee(x, nd, seuil=3)`` et ``decimales_utiles`` : une valeur CALCULÉE — ``nd`` décimales au moins, et trois chiffres
+  utiles (étape 5, décision du bureau du 23/12/2026 : « M = 0,0675 kN·m », plus « 0,07 »).
 
 Sur ``acier.formats.nb`` (appelé, jamais modifié). Bibliothèque standard seule : le moteur tourne dans le navigateur.
 ``api_web/commun.saisie`` et ``commun._signe`` (l'écran) en sont les COPIES NOMMÉES, liées valeur par valeur par
@@ -23,6 +29,9 @@ charge chaque module, le mettrait dans l'empreinte de TOUS les modules (site/web
 leurs pastilles « Vérifié » tomberaient sans qu'un calcul ait changé (la raison des copies nommées ``acier.formats.fixe``
 et ``nb``).
 """
+import math
+import numbers
+
 from acier.formats import F as _F, nb as _nb
 
 FINE = "\u202f"                         # espace fine insécable : entre les milliers
@@ -38,13 +47,23 @@ def signe(s: str) -> str:
     return s[1:] if not s.strip("-0,") else MOINS + s[1:]
 
 
-def _grouper(ent: str) -> str:
+def grouper(ent: str) -> str:
     """La partie entière en tranches de trois chiffres, séparées par l'espace fine insécable (le signe gardé devant)."""
     moins, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
     tranches = []
     while len(chiffres) > 3:
         chiffres, tranches = chiffres[:-3], [chiffres[-3:]] + tranches
     return moins + FINE.join([chiffres] + tranches)
+
+
+def milliers(s: str) -> str:
+    """Un nombre ÉCRIT (« 1437,9 », « −4300,0 »), ses milliers à l'espace fine insécable (« 1 437,9 », « −4 300,0 ») ; tout
+    autre texte (« — », « > 999 % ») tel quel. Lot DH, étape 5, S3 point 10 (décision du bureau du 23/12/2026) : les termes
+    des formules se lisaient « 1004 × … = 1 057,8 kN » à côté du tableau qui écrit « 1 004 »."""
+    s = str(s)
+    tete = s[:1] if s[:1] in ("-", MOINS) else ""
+    ent, virgule, d = s[len(tete):].partition(",")
+    return tete + grouper(ent) + virgule + d if ent.isdigit() else s
 
 
 def saisie(x, nd: int = 0, dec: int = 3) -> str:
@@ -59,7 +78,49 @@ def saisie(x, nd: int = 0, dec: int = 3) -> str:
     ent, virgule, d = s.partition(",")
     if nd > 0:
         virgule, d = ",", d.ljust(int(nd), "0")
-    return signe(_grouper(ent) + virgule + d)
+    return signe(grouper(ent) + virgule + d)
+
+
+# ------------------------------------------------------------------ LA VALEUR QU'UN REFUS RÉPÈTE (lot DH, étape 5)
+# Un refus répétait la saisie de trois façons : à la façon de Python (rdm/section_formes : « t = 5.5 mm ≥ d/2 = 5 mm », « reçu
+# -20 mm »), par la cornière (``acier/corniere/entree._lu``), par les moteurs béton (``beton/refus.repete``). Une seule.
+CHIFFRES_EXACTS = 12                    # les chiffres significatifs d'une valeur répétée : ceux qu'un double garde sûrement
+NON_FINIE = "une valeur non finie"
+
+
+def exacte(x) -> str:
+    """Un nombre répété par un refus, jamais arrondi à une valeur admise (« f_y = 355 : pas une nuance » pour
+    355,0000001 — audit du 28/11/2026, COR-E14) : douze chiffres significatifs, sans zéros inutiles, les milliers à l'espace
+    fine, le signe « − » — « 5,5 », « 5 000,5 », « −20 », « 355,0000001 » ; « » sans valeur, « — » si non finie."""
+    if x is None:
+        return ""
+    if isinstance(x, numbers.Integral):                     # (un entier se répète entier, si long soit-il)
+        return signe(grouper(str(int(x))))
+    v = float(x)
+    if v != v or v in (float("inf"), float("-inf")):
+        return "—"
+    entiers = len(f"{abs(v):.0f}") if abs(v) >= 1.0 else 1
+    return saisie(v, 0, max(0, CHIFFRES_EXACTS - entiers))
+
+
+def repete(x, longueur: int = 60) -> str:
+    """La valeur REFUSÉE telle qu'un message la répète : un nombre (``exacte``) ; « une valeur non finie » ; un texte entre
+    « » (coupé à ``longueur`` caractères, la coupure dite) ; vrai ou faux ; « rien » ; une liste, un objet — jamais le
+    texte de Python (« 2.5 », « 'abc' », « nan », « None »)."""
+    if x is None:
+        return "rien"
+    if isinstance(x, bool):
+        return "vrai" if x else "faux"
+    if isinstance(x, numbers.Real):
+        t = exacte(x)
+        return NON_FINIE if t == "—" else t
+    if isinstance(x, str):
+        return f"« {x if len(x) <= longueur else x[:longueur] + '…'} »"
+    if isinstance(x, (list, tuple)):
+        return "une liste"
+    if isinstance(x, dict):
+        return "un objet"
+    return f"« {type(x).__name__} »"
 
 
 def decimales(x, nd: int = 0, dec: int = 3) -> int:
@@ -67,6 +128,51 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
     moins que ``nd``) — k = 100,125 : 3 ; γM2 = 1,375 à deux décimales au moins : 3 ; 1,35 : 2. Une valeur absente ou non
     finie : ``nd``."""
     return max(int(nd), len(saisie(x, nd, dec).partition(",")[2]))
+
+
+# ------------------------------------------------------------------ UNE PETITE VALEUR CALCULÉE GARDE TROIS CHIFFRES UTILES
+# (lot DH, étape 5, S3 point 7 — décision du bureau du 23/12/2026, reliquat 61 e) Un nombre fixe de décimales perd une petite
+# valeur : 0,0675 kN·m à deux décimales s'écrivait « 0,07 », 3,7 % d'écart pour qui relit le calcul à la main ; une flèche de
+# 0,00686 mm, « 0,007 ». UNE règle : ``nd`` décimales au moins, et assez pour ``CHIFFRES`` chiffres significatifs quand
+# ``nd`` en laisserait moins de ``seuil`` — trois pour l'écrivain des efforts (``acier/soudures/affichage.nombre``,
+# ``effort``) et pour une FORMULE (le kit des substitutions : la ligne suivante reprend le résultat) ; deux pour un résultat
+# seul dans un tableau ou une phrase (le plancher, le béton, la flèche du choix de profilé), où seule une valeur réduite à UN
+# chiffre utile (ou à « 0,0 ») était perdue — mesuré au corpus des notes.
+CHIFFRES = 3                            # chiffres utiles d'une petite valeur calculée
+MAXI_UTILES = 6                         # un millionième et moins : le bruit ou le plancher d'un calcul nul (« 0,00 »)
+EXACTE = 1e-9                           # relatif : l'écriture EST la valeur (0,2 s'écrit « 0,20 », jamais « 0,200 »)
+
+
+def chiffres_utiles(s) -> int:
+    """Les chiffres significatifs d'un nombre ÉCRIT : « 0,0675 » en a 3, « 0,07 » un, « 0,00 » aucun, « 12,30 » quatre."""
+    return len("".join(c for c in str(s) if c.isdigit()).lstrip("0"))
+
+
+def decimales_utiles(x, nd: int, seuil: int = CHIFFRES) -> int:
+    """Les décimales qui écrivent la valeur CALCULÉE ``x`` : ``nd``, ou plus quand ``nd`` ne lui laisserait pas ``seuil``
+    chiffres significatifs — alors ``CHIFFRES`` : 0,0675 → 4 ; 0,825 → 3 ; 12,345 → 2 (``nd`` = 2). On s'arrête à la première
+    écriture exacte (0,2 → 2). ``nd`` pour une valeur nulle, absente, non finie, ou d'un millionième au plus (``MAXI_UTILES``
+    décimales) : le bruit d'un calcul nul (1e-13 s'écrit « 0,00 »), le plancher d'une géométrie dégénérée (le bras nul d'un
+    boulon posé sur le cordon, 1e-6 mm au moteur, s'écrit « 0 mm »)."""
+    nd = int(nd)
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return nd
+    if not math.isfinite(v) or abs(v) <= 10.0 ** -MAXI_UTILES:
+        return nd
+    for d in range(nd, MAXI_UTILES + 1):
+        s = _F(v, d)
+        if chiffres_utiles(s) >= (seuil if d == nd else CHIFFRES) or abs(lu(s) - v) <= EXACTE * max(1.0, abs(v)):
+            return d
+    return nd
+
+
+def calculee(x, nd: int, seuil: int = CHIFFRES) -> str:
+    """Une valeur CALCULÉE écrite : ``decimales_utiles`` décimales, la virgule, le signe « − » — ``calculee(0.0675, 2)`` :
+    « 0,0675 » ; ``calculee(-0.825, 2)`` : « −0,825 » ; ``calculee(12.345, 2)`` : « 12,35 » ; ``calculee(0.2, 2)`` : « 0,20 » ;
+    ``calculee(0.808, 1, 2)`` : « 0,808 » ; ``calculee(2.84, 1, 2)`` : « 2,8 ». « — » si elle manque ou n'est pas finie."""
+    return signe(_F(x, decimales_utiles(x, nd, seuil)))
 
 
 # ------------------------------------------------------------------ UNE RELATION ÉCRITE DIT CELLE DU MOTEUR
@@ -116,3 +222,28 @@ def relation(a, b, nd: int = 1):
     while rel == ">" and d < MAXI_ECART and _F(a, d) == _F(b, d):
         d += 1
     return rel, signe(_F(a, d)), signe(_F(b, d))
+
+
+SUR_LE_MM = 1e-6          # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre (api_web.commun.SUR_LE_MM)
+
+
+# ---- les longueurs ENREGISTRÉES hors du millimètre (lot DH, étape 5, reliquat 62)
+# Depuis le 19/12/2026 une longueur ou une position du choix de profilé et du plancher se SAISIT au millimètre (au-delà, elle est
+# refusée). Une note enregistrée avant en garde une à 6,0049 m : elle s'ouvre, elle se calcule sur cette valeur (rien ne la change),
+# elle est NOMMÉE à l'écran (« … — à ressaisir ») et jamais écrite arrondie (« 6,00 m »). La note ouverte les dit ici
+# (``retenir_hors_mm``, à chaque relecture) ; ``metres`` les reconnaît. COPIE NOMMÉE pour l'écran
+# (``api_web/commun.py``, qui n'importe pas le moteur) : tests/test_etats_anciens.py les lie.
+HORS_MM = set()
+
+
+def retenir_hors_mm(longueurs) -> list:
+    """Retient les longueurs (m) hors du millimètre parmi ``longueurs`` — à la place de celles d'avant — et les rend."""
+    HORS_MM.clear()
+    HORS_MM.update(round(float(x), 9) for x in longueurs if isinstance(x, (int, float)) and not isinstance(x, bool)
+                   and x == x and abs(x) != float("inf") and abs(1000.0 * x - round(1000.0 * x)) > SUR_LE_MM)
+    return sorted(HORS_MM)
+
+
+def hors_mm(x: float) -> bool:
+    """La valeur est-elle une longueur ENREGISTRÉE hors du millimètre de la note ouverte ?"""
+    return round(float(x), 9) in HORS_MM

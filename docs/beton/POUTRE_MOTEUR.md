@@ -468,3 +468,26 @@ plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
   32 → 37 mm. Contrôle : `tests/test_audit2_poutre.py`.
 - **BETO-11 — « Ajouter une poutre » reprend les options de la poutre ouverte** : `docs/site/MODELES_DIMENSIONNEMENT.md`
   § 7.
+
+## 11 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Les efforts saisis** s'écrivent tels que tapés dans la bande de l'en-tête (« M_inf 120 kN·m », non « 120,0 ») ; le pas des étriers
+  « 30 » comme dans leur résumé (non « 30,0 ») ; s_max comme les autres longueurs saisies ou rondes.
+- **Les symboles** des dispositions constructives portent leur indice (« ρ_w », « s_l,max »).
+- **Les refus** répètent la saisie telle que tapée ; les textes ne nomment plus de module (« n'est pas une nuance proposée »).
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 12 · La note : le signe, les petites contraintes, les symboles, les milliers (lot DH, étape 5, décision du bureau du 23/12/2026)
+
+- **Le signe « − »** d'une valeur négative (« d = −2,0 cm ≤ 0 », « espacement entre barres : −19 mm ») : `ndc_pdf/data.fn`, par
+  l'écrivain du signe (`acier.ecriture.signe`).
+- **Une petite contrainte garde trois chiffres utiles** : « τ = 0,0716 N/mm² », jamais « 0,07 » (`data.petite`).
+- **Les symboles des observations et du verdict de l'effort tranchant se composent** comme dans les formules (« y_G »,
+  « A_s,req », « τ_adm,IV ») : la planche recopiait le texte de l'écran sans ses indices (`note_dalle.compose`), et le verdict
+  écrivait « τadm,IV » à plat sous le symbole composé (`ndc_pdf/data.py`).
+- **Les milliers à l'espace fine** dans les formules et les phrases : « A_s,max = 0,04 · 200 · 400 = 3 200 mm² ».
+- Le jeu d'essai figé du kit, étalon de `NOTE_DE_CALCUL.pdf`, ne change pas.
+
+Contrôles : `tests/test_ecritures_kit.py` (les écrivains, à l'octet), `tests/test_point_decimal_notes.py` (les notes rendues).

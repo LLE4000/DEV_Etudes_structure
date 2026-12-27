@@ -535,8 +535,10 @@ def compute(u0=None, materiau=None):
        "FT,Rd = min(FT,1 ; FT,2 ; FT,3) ; FT,1 = (8n − 2ew)·Mpl,1/(2mn − ew(m + n)) ; "
        "FT,2 = (2·Mpl,2 + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; Mpl = 0,25·Σleff·tp²·f/γ",
        "m = " + F(R.m_T, 1) + " mm ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
-       + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
-       + " ; FT,1 = " + F(R.FT1, 1) + " ; FT,2 = " + F(R.FT2, 1) + " ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
+       # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des saisies relues) Σl_eff VAUT la hauteur de la platine dans les
+       # détails courants : écrite comme elle (« 430,5 mm », jamais « 431 »)
+       + ES.selon(R.leff_T, R.h_p, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
+       + " ; FT,1 = " + F(R.FT1, 1) + " kN ; FT,2 = " + F(R.FT2, 1) + " kN ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
     ck("pp", "Platine", "Poinçonnement sous la tête ou l'écrou (traction)" + ty, dv(NT, R.n_b),
        RS.Bp_Rd(R.d_m, mn(R.t_p * R.fu_L, R.tw_P * R.fu_P), gT), "kN", T34, "EC", NT > 0,
        "Bp,Rd = 0,6·π·dm·tp·fu/γ (pièce la plus faible sous la tête ou l'écrou)", "dm = " + F(R.d_m, 1) + " mm")
@@ -567,7 +569,7 @@ def compute(u0=None, materiau=None):
     ck("pdP", "Poutre principale", "Pression diamétrale – âme de la poutre principale", V, R.n_b * R.Fbi_P, "kN",
        T34 + " ; " + SCI_GRP + " (élément porteur)", "EC", True,
        "VRd = ns·Fb,Rd ; Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)",
-       "αb = " + F(R.abi_P, 3) + " ; k1 = " + F(R.k1_P, 2) + " ; Fb,Rd = " + F(R.Fbi_P, 1) + " kN" + TR.mention(R, "b"), 1)
+       "αb = " + F(R.abi_P, 3) + " ; k1 = " + F(R.k1_P, 3) + " ; Fb,Rd = " + F(R.Fbi_P, 1) + " kN" + TR.mention(R, "b"), 1)
     ck("vlP", "Poutre principale", "Cisaillement local de l'âme porteuse – section brute", V / 2,
        dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN",
        SCI_SUP + " (âme chargée d'un seul côté)", "COMP", True,

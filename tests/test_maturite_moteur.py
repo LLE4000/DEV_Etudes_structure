@@ -841,7 +841,8 @@ def controles(m):
             ENm.normaliser({"temperature": {"T": -25}})
         except ValueError as x:
             msg = str(x)
-        v("8 · le message d'un refus nomme le champ et la borne (« temperature/T : -25 est sous le minimum -20 »)", msg == "temperature/T : -25 est sous le minimum -20", msg)
+        # (lot DH, étape 5 : le signe « − » à la source, et les milliers — ``beton.refus.nombre`` ; l'écran posait le signe après coup)
+        v("8 · le message d'un refus nomme le champ et la borne (« temperature/T : −25 est sous le minimum −20 »)", msg == "temperature/T : \u221225 est sous le minimum \u221220", msg)
         v("8 · une date se lit JJ/MM/AAAA ou AAAA-MM-JJ et se garde AAAA-MM-JJ ; vide = sans date",
           ENm.normaliser({"date": "02/11/2026"})["date"] == "2026-11-02" and ENm.normaliser({"date": "2026-11-02"})["date"] == "2026-11-02"
           and ENm.normaliser({"date": "  "})["date"] is None and ENm.normaliser({"date": None})["date"] is None)
@@ -1096,7 +1097,8 @@ chk("le tableau « Données météo » de l'écran Streamlit se colle tel quel (
 syn = RL.synthese(RL.lire(releve([10.0, None, 12.0, 11.0, 9.0, 9.0, 9.0], "mmmppxx")))
 chk("ce que le relevé contient, tel qu'il est écrit : 7 jours — 3 mesurés, 2 prévus, 2 prolongés, 1 sans donnée —, T moy 10,0 (des jours qui portent une "
     "température), de 9 à 12 °C ; None sans aucune température",
-    syn == {"n_jours": 7, "n_mes": 3, "n_prev": 2, "n_extra": 2, "n_nan": 1, "T_moy": 60.0 / 6.0, "T_min": 9.0, "T_max": 12.0}
+    syn == {"n_jours": 7, "n_mes": 3, "n_prev": 2, "n_extra": 2, "n_nan": 1, "T_moy": 60.0 / 6.0, "T_min": 9.0, "T_max": 12.0,
+            "T_min_saisi": False, "T_max_saisi": True}
     and RL.synthese(RL.lire("—\n—")) is None, syn)
 
 # ====================================================================== 11. la météo du lieu : le plan et la lecture

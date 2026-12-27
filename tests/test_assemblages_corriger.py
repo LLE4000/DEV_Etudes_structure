@@ -199,7 +199,9 @@ print("\n=== 3. L'écran : plus de gros taux, « À corriger » en tête, les bo
 
 
 def texte(h):
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : l'écran écrit ses indices en vrai, « h<sub>p</sub> » ; un indice se lit
+    #  collé à son symbole, « hp », comme l'œil le lit)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"</?su[bp]>", "", h)))).strip()
 
 
 RX_RET = re.compile(r'<button type="button" class="asm-ret[^"]*" data-agir data-chemin="(v/[^"]+)" data-valeur="([^"]*)"')
@@ -245,9 +247,12 @@ def fautes_ecran(cle, modifs, module=AC):
         f.append(f"{res.count('class=\"asm-def\"')} défauts écrits, {len(defauts)} nommés par le moteur")
     c = A.pour(cfg, R)
     for d in defauts:
+        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le bloc écrit le titre d'un défaut dans la notation de l'écran,
+        #  ``A.math_html`` — « e₁ », « p₁ » en indice —, et non plus tel que le moteur le nomme ; il se compte comme il s'écrit)
         titre = AC.dire_defaut(c, R, d)[0]
-        if res.count(C.esc(titre)) != 1:
-            f.append(f"« {titre} » est écrit {res.count(C.esc(titre))} fois (une alerte dite dans le bloc n'est pas redite)")
+        ecrit = A.math_html(titre)
+        if res.count(ecrit) != 1:
+            f.append(f"« {titre} » est écrit {res.count(ecrit)} fois (une alerte dite dans le bloc n'est pas redite)")
     # chaque bouton : la valeur part par le chemin du champ, et le défaut de SON paragraphe tombe
     blocs = re.findall(r'<div class="asm-def" data-defaut="([^"]+)">(.*?)</div></div>|<div class="asm-def" data-defaut="([^"]+)"><p>.*?</p></div>', res, re.S)
     n_boutons = 0

@@ -37,10 +37,18 @@ import { SEUIL } from "./compact.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const TOLERANCE_PX = 9;          // une accroche prend à cette distance du pointeur
+const PAS_ACCROCHE = 7;          // … et jamais à plus de sept pas de la grille
 const TOLERANCE_ANGLE = 4;       // … et une accroche d'angle à 4°
 const arrondi = (v) => Math.round(v * 1e4) / 1e4;
 const fr = (v, nd = 2) => arrondi(v).toFixed(nd).replace(".", ",").replace(/^-(0,?0*)$/, "$1").replace("-", "−");
 const lire = (el, cle) => { try { return JSON.parse(el.dataset[cle]); } catch (e) { return null; } };
+
+// la PORTÉE d'une accroche, dans l'unité du dessin (kx : unités du dessin par pixel d'écran ; ech : unités du dessin par unité de la
+// valeur) : TOLERANCE_PX à l'écran, et jamais plus de PAS_ACCROCHE pas de la grille. (27/12/2026, réunion de l'étape 5 — le
+// harnais a TROUVÉ : au téléphone le plan du Générateur SAF est dessiné plus petit pour que ses textes se lisent, 18 px par mètre
+// au lieu de 26 ; 9 px y font un demi-mètre, et entre l'axe de la dalle et l'accroche du bord il ne restait aucune place libre où
+// poser le châssis au doigt. Sept pas : 0,35 m au pas de 5 cm, la portée qu'avait le téléphone avant — rien ne change ailleurs.)
+export const portee = (kx, ech, pas = 0) => { const t = Math.abs(TOLERANCE_PX * kx / ech); return pas ? Math.min(t, PAS_ACCROCHE * pas) : t; };
 
 // la valeur accrochée : une accroche proche l'emporte, sinon la grille (origine o), dans les bornes
 export function accrocher(brut, { pas = 0, o = 0, accroches = [], tol = 0, min = null, max = null } = {}) {
@@ -116,7 +124,7 @@ export function cablerPlan({ bench, stage, envoyer, ouvrirRubrique, ouvrirSelect
   // ------------------------------------------------------------------ déplacer, tourner
   function valeurs(g, ev) {
     const { d, kx, ky } = g;
-    const tol = TOLERANCE_PX * kx / d.ech;
+    const tol = portee(kx, d.ech, d.pas);
     const out = {};
     if (d.x !== undefined) out.x = accrocher(d.x + (ev.clientX - g.x0) * kx / d.ech, { pas: d.pas, o: d.ox || 0, accroches: d.ax || [], tol, min: d.min, max: d.max });
     if (d.y !== undefined) out.y = accrocher(d.y - (ev.clientY - g.y0) * ky / d.ech, { pas: d.pas, o: d.oy || 0, accroches: d.ay || [], tol, min: d.min, max: d.max });

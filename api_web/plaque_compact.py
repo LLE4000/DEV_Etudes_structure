@@ -191,9 +191,9 @@ def formulaire(cle1: str, titre1: str, resume1: str, s1: str, s2: str, n_section
 def bande(s: Dict) -> List[Tuple[str, str, str, str]]:
     """La bande des efforts d'une section : les quatre moments et V — des SAISIES, écrites telles que saisies (« 15,125 »,
     jamais « 15,1 » ; la bande les pose telles quelles : api_web/etabli_compact._valeur_bande — lot DH, étape 4, K5.3c)."""
-    return [("M", "x,inf", C.saisie(s["Mx_inf"], 1), "kN·m"), ("M", "x,sup", C.saisie(s["Mx_sup"], 1), "kN·m"),
-            ("M", "y,inf", C.saisie(s["My_inf"], 1), "kN·m"), ("M", "y,sup", C.saisie(s["My_sup"], 1), "kN·m"),
-            ("V", "", C.saisie(s["V"], 1), "kN")]
+    return [("M", "x,inf", C.saisie(s["Mx_inf"]), "kN·m"), ("M", "x,sup", C.saisie(s["Mx_sup"]), "kN·m"),
+            ("M", "y,inf", C.saisie(s["My_inf"]), "kN·m"), ("M", "y,sup", C.saisie(s["My_sup"]), "kN·m"),
+            ("V", "", C.saisie(s["V"]), "kN")]
 
 
 def vues(sections: Sequence[Dict], element: Dict, dessin, prefixe: str, sous_titre: str, legendes: Dict[str, str]) -> List[Dict]:
@@ -207,13 +207,13 @@ def vues(sections: Sequence[Dict], element: Dict, dessin, prefixe: str, sous_tit
     out = []
     for i, s in enumerate(sections):
         nom = s["nom"] if not s["nom"].lower().startswith("section") else s["titre"]
-        for cle, titre, court, svg in (("c", "Coupes", "Coupe", dessin.svg_coupe), ("p", "Plan des armatures", "Plan", dessin.svg_plan)):
+        for cle, titre, court, svg in (("c", "Coupes", "Coupe", dessin.coupe_ecran), ("p", "Plan des armatures", "Plan", dessin.plan_ecran)):
             ent = E.entete(s["titre"], f"{sous_titre} · principale {s['principale'].upper()}", [], bande(s))
             out.append({"cle": f"{cle}{i}", "titre": f"{titre} · {s['titre']}", "court": f"{court} {nom}"[:24],
                         "svg": svg(f"{prefixe}_{cle}{i}", s, element, i), "entete": ent, "legende": legendes[cle]})
     if len(sections) > 1:
         out.append({"cle": "toutes", "titre": "Toutes les sections", "court": "Toutes",
-                    "svg": dessin.svg_toutes(f"{prefixe}_toutes", sections, element),
+                    "svg": dessin.toutes_ecran(f"{prefixe}_toutes", sections, element),
                     "entete": E.entete("Toutes les sections", f"{sous_titre} · {len(sections)} sections à la même échelle",
                                        [], None),
                     "legende": legendes["c"]})

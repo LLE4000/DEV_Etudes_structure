@@ -340,3 +340,11 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
 - **Les contrôles** : `tests/test_predalle_joint.py` (cas calculés à la main, 8 mutations du module) ; la parité de
   `tests/test_predalle_moteur.py` compare la pleine prédalle (`pleine()`), et les formules de la longueur se recalculent
   depuis leurs seuls termes.
+
+## 11 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les avertissements de la prédalle se posent par `dalle_predalle.message_html`, comme ceux de la dalle : les symboles y ont leur
+  indice ; les refus répètent la saisie telle que tapée ; les textes ne nomment plus de module.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

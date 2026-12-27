@@ -296,22 +296,29 @@ Chaque contrôle a été vu rougir quand on retire sa correction (mutations jou�
 ## Les repères internes à l'écran : `tests/test_reperes_ecrans.py` (22/12/2026)
 
 La garde des notes (`tests/test_sans_taux_valeurs.py`) ne lit que les notes PDF. Celle-ci lit ce que l'œil lit à
-l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque cas de
-référence du bois, du sol, de l'âge du béton, du flambement, du Prix des grues, du catalogue et du choix de profilé, et
-chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 textes, une vingtaine de secondes) :
+l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque PAS de chaque
+cas de référence des VINGT modules (sept seulement avant l'étape 5, et l'état final seul), et chaque rubrique de chaque
+bibliothèque telle qu'elle s'ouvre (cinq minutes ; `… test_reperes_ecrans.py bois sol` : une passe restreinte) :
 
     /usr/bin/python3.12 tests/test_reperes_ecrans.py
 
 - les motifs sont ceux du juge commun des notes (`tests/outils_notes/juge_sans_taux._REPERES`, importés, jamais
   copiés) : une décision, un chemin `x/y.py`, un module nommé, « l'outil », « l'application », « Streamlit » ;
-- ce qui n'est PAS un repère se nomme PAR NATURE (`EXCLUSIONS` : le module OEDOMÉTRIQUE, une couche « sans module »,
-  le texte d'un lien « Ouvrir le module … ») ; une exclusion qui ne sert plus rougit ;
+- ceux que les notes seules lisaient y entrent aussi (`REPERES_NOTES`, étape 5) : « module » au sens de l'outil, une cellule
+  de classeur dans la prose ; et deux de plus (« l'écran » pris pour l'ancien outil, le nom d'une classe d'erreur de Python
+  devant une phrase) ;
+- ce qui n'est PAS un repère se nomme PAR NATURE et par module (`EXCLUSIONS` : le module de déformation d'une couche de sol, une
+  couche « sans module », le module de torsion, le texte d'un lien « Ouvrir le module … », la colonne « calcul · classeur
+  G136:G139 » de la grue, les codes d'écart et le nom des quatre classeurs) ; une exclusion qui ne sert plus rougit ;
 - deux motifs PROPRES à l'écran s'ajoutent, nommés (`MOTIFS_ECRAN`) : un chemin du dépôt de toute extension, un chemin
   d'un module du dépôt sans extension — le juge ne voit qu'un `x/y.py`, et le regard sur les captures a trouvé
   « acier/donnees/profiles.json », « acier/resistances.Fv_Rd »… (jamais dans une adresse « https://… ») ;
-- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10), et un
-  repère CONNU qui n'est pas à la part aussi (`A_TRANCHER` : la provenance du catalogue livré, sa méta) ; une entrée
-  qui ne sert plus rougit ;
+- trois motifs de la reprise du 24/12/2026 : « le moteur » (le mot du développeur pour le code qui calcule), le NOM d'un fichier du
+  dépôt sans son dossier — lu sur le texte dont chaque indice est re-marqué : la règle des symboles faisait de « beton_classes.json »
+  un « beton » suivi d'un indice, qu'aucun motif ne voyait —, et le texte anglais de Python : la garde pose huit mauvais fichiers dans
+  chacun des six champs qui lisent un fichier ;
+- plus rien « hors périmètre » ni « à trancher » (étape 5) : la provenance du catalogue livré se dit sans le chemin de ses
+  fichiers (`acier/profiles/consultation._sans_chemin`) ;
 - trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
   un chemin du dépôt rendu à la source des cotes d'un boulon) ;
 - les deux motifs propres lisent aussi la note de la Section quelconque (`tests/test_api_web_biblio_sections_note.py`,
@@ -371,3 +378,241 @@ Resserrées au même Traitement (constats de relecture « gardes » 5 à 8) : un
 taux n'excuse que la valeur de SON symbole (`juge_sans_taux._exception`), jamais la ligne entière ; la remontée vers
 l'en-tête d'une colonne s'arrête au tableau d'au-dessus ; la garde des saisies relues rougit quand le routeur refuse un
 départ de `DEPARTS_EN_PLUS` ; celle des notes sans les taux, quand une version versée de son cliquet n'est plus lisible.
+
+## Le corpus des notes voit chaque note : `tests/test_sonde_notes.py` (23/12/2026)
+
+Les quatre gardes de classe des notes jugent un CORPUS : les notes que les suites et les cas de référence demandent,
+relevées par la sonde (`tests/outils_notes/sonde.py`). Une note qui n'y entre pas n'est jugée par personne, et les
+gardes restent vertes. Mesuré le 23/12/2026 : 291 entrées manquaient — 52 états de dalle et de poutre que leurs suites
+essaient par `document(etat, infos, chemin)` (l'appel du dedans, `Style.build`, ne se copie pas), la note du plancher à
+PLUSIEURS cas (`note_cas` la compose lui-même), et les notes des cas de référence de dix modules (deux seulement étaient
+joués). Jugées pour la première fois : aucune valeur coupée de son « = », aucun point décimal, aucun taux dans une note
+sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents), la coupe de la dalle d'abord.
+
+    /usr/bin/python3.12 tests/test_sonde_notes.py     # une quinzaine de secondes, sans jouer le corpus
+
+- les cas de référence de TOUS les modules sont joués (`sources.REFERENCES` = les modules de `cas.py`) ;
+- une fonction qui fait la note sans être son générateur (`note_dalle.document`, `note_poutre.document`,
+  `biblio_sections_note.rendre`) est relevée comme lui (`sources.EQUIVALENTS`) ; un générateur qui ne se copie pas est
+  donné par son nom (`sources.nom_de`) quand aucun appel du dedans ne porte la note ;
+- une note qu'aucune entrée ne porte est PERDUE : la sonde la nomme (`notes_perdues` du manifeste) et la garde du corpus
+  rougit (`gardes.controler_corpus`) — un générateur dont les entrées ne se copient pas et qui n'en appelle aucun autre,
+  un PDF du site qu'aucun générateur relevé n'a fait. Ce qui n'est pas une note du site se nomme, avec sa raison
+  (`sources.PAS_DES_NOTES`) ;
+- mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
+  retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Où une ligne de l'écran finit (lot DH, étape 5, E1, 23/12/2026)
+
+La règle est dans `docs/site/MODULES_SITE.md`, § 4 octies ; la mesure avant et après, dans
+`docs/site/mesures/2026-12-24_lignes_de_l_ecran.md`. Quatre contrôles, chacun son étage :
+
+| ce qui est gardé | contrôle | durée |
+|---|---|---|
+| la règle en JavaScript est celle des notes, phrase par phrase (17 659 phrases, 15 mutations) | `tests/test_coupures_js.py` | 1 min |
+| la ligne de calcul a un seul compositeur ; aucun mot coupé par la feuille de style (liste fermée) ; un avertissement à plusieurs points est une liste, mêmes mots que le moteur (relus par l'écrivain de l'écran : un indice n'est pas un écart) | `tests/test_ligne_calcul.py` | 1 min |
+| l'observateur (`js/lignes.js`) seul : 11 phrases à 31 largeurs et un tableau de calcul à 63 (une case corrigée rétrécit les autres) ; élargie, resserrée, cachée puis montrée, copiée, sélectionnée, réécrite, au repos, une police arrivée après le texte | `verifier_site.js … lignes:observateur` | 10 s |
+| les lignes telles qu'elles sont PEINTES, sur chaque écran que les cas de référence ouvrent, à cinq formats (320 px mesuré) ; au repos, l'observateur ne se relance pas | `verifier_site.js … lignes:<clé>` | 1 à 5 min par module |
+
+    node site/web/verifier_site.js http://127.0.0.1:8770 <captures> lignes:poutre
+    LIGNES=tout …                      chaque cas de référence (sinon ceux qui, ensemble, montrent presque tout)
+    LIGNES_FORMATS=tel LIGNES_RELEVE=<dossier> …    un format ; chaque faute dans un fichier
+    LIGNES_TEXTES=<dossier> …          ce que chaque écran dit, blancs normalisés : deux sites se comparent texte à texte
+
+- le bloc « lignes » lit les boîtes par lui-même : il se joue tel quel sur un site qui n'a pas l'observateur, et rougit ;
+- il ouvre UNE page pour ses cinq formats (le moteur démarre une fois) et ne relit pas deux fois le même texte à la même largeur ;
+- un rouge se lit « [état · endroit] « fin de la ligne » ⏎ « début de la suivante » (la règle, l'élément) » : la correction est dans le
+  texte ou dans la mise en page du module, jamais dans le contrôle ;
+- **au passage complet**, `outils/parcours_parallele.py` joue « lignes » éclaté, un morceau par écran.
+
+## Rien ne sort de sa boîte : le bloc « boites » du harnais, `tests/test_feuilles_boites.py` (24/12/2026)
+
+La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4 ; l'avant et l'après, les mutations : `docs/site/mesures/2026-12-24_boites_de_l_ecran.md`.
+Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
+
+**Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
+(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
+tableau hors de la fenêtre (ou qu'on ne voit jamais entière entre les deux colonnes qui restent) ; une étiquette du site tronquée (ou une
+pastille avalée par les points d'un nom, ou le choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte
+hors de sa boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
+l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
+
+- Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`, et le plus riche d'entre eux avec un nom d'un seul mot
+  dans chaque champ de nom), l'accueil, les projets, l'équipe, les paramètres, les trois bibliothèques. Dans chacun : chaque rubrique,
+  chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque menu, les bulles d'aide, les plus longs messages.
+- Largeurs : 1 440, 1 280, 1 180, 1 024, 820 et 390 px ; 320 px est mesuré (ligne « MESURE »), sans bloquer.
+- Il se joue en morceaux : `boites:<clé>` (`outils/parcours_parallele.py`, `ECLATES`) ; `--module <clé>` le joue avec le reste.
+- Pour le lire en détail : `BOITES_RELEVE=<dossier>` écrit chaque faute (où, quel texte, de combien) ; `BOITES_PHOTOS=<dossier>` prend une
+  capture de chaque écran lu ; `BOITES_FORMATS=390` ne joue que cette largeur ; `BOITES=tout` joue tous les cas de référence, `BOITES=noms`
+  seulement l'écran au nom d'un seul mot.
+
+**`tests/test_feuilles_boites.py`** (sans navigateur, une seconde) tient les sources : la liste FERMÉE des règles qui écourtent un
+nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) et la colonne des champs (`--ch`)
+sans largeur figée ; l'observateur unique (`veillerBoites`) ; les menus et les champs longs ; les segments. Une étiquette qu'on coupe de
+nouveau y rougit avant le navigateur.
+
+## Les textes des dessins des notes : une place, une taille, une case (lot DH, étape 5, 23/12/2026)
+
+La garde `tests/test_textes_dessins.py` lit l'encre de chaque texte sur le PDF de chaque note du corpus. Deux règles y entrent
+(`tests/outils_notes/juge_dessins.py`), et trois contrôles rapides gardent les dessins à leur source :
+
+- **« texte hors de sa case »** : chaque case d'un cartouche est une zone déclarée au point d'écriture
+  (`ndc_pdf/releve_textes.py` : cartouche du kit A3, garde-corps, plancher, fondation de grue) ; un texte dont l'encre en
+  sort de plus de 0,5 pt est une faute (« ÉCHELLE DE L'ÉLÉVATION » en sortait de 5,2 pt).
+- **Le plus petit texte de dessin de chaque GENRE de note** (`plus_petit`, `PLUS_PETIT`) : un plancher en points, qui ne fait que
+  monter. Un indice se lit avec son symbole : il est mis à part. La garde imprime la taille mesurée de chaque genre, et rougit
+  si l'une descend sous son plancher ou si un genre nouveau n'en a pas.
+- `tests/test_etiquettes.py` : la passe commune des dessins du kit (`acier/etiquettes.py`) — les règles sur des scènes d'essai, puis
+  la FAMILLE des vues de la cornière, du garde-corps, des soudures et des assemblages, à l'écran et à l'échelle de la note : 0
+  refus, 0 chevauchement ; les copies de la notation d'un indice liées à `ndc_pdf/mathx.py`.
+- `tests/test_plancher_charges_dessin.py` et `tests/test_dessins_saf.py` : les plans du plancher et de la SAF (états du parcours et
+  états durs, à la taille de la note et du téléphone ; la zone où la portée se saisit suit son texte ; rien hors de la feuille), et le
+  liseré d'un texte, imprimé dans sa couleur.
+- `tests/test_garde_corps_schemas.py`, § 9 bis : chaque vue sur son papier ; aucun trait sur le nom d'une charge ; un écran étroit écrit
+  tout ce que l'écran large écrit (les charges, la règle des cas).
+
+Chacun joue ses mutations en mémoire (la règle de place éteinte, la recherche de place qui échoue, les surfaces d'appui oubliées,
+le liseré peint en noir…). Ce que la garde a mesuré, avant et après, et les mutations qui la font rougir :
+`docs/site/mesures/2026-12-24_dessins_des_notes.md`.
+
+    /usr/bin/python3.12 tests/test_etiquettes.py
+    /usr/bin/python3.12 tests/test_plancher_charges_dessin.py
+    /usr/bin/python3.12 tests/test_dessins_saf.py
+
+## Les dessins de l'écran : le bloc « dessins » du harnais et sa suite (lot DH, étape 5, 23/12/2026)
+
+La règle, la méthode et les décisions : `docs/site/DESSINS_ECRAN.md` ; la mesure avant et après :
+`docs/site/mesures/2026-12-24_dessins_ecran.md`.
+
+- **Au navigateur**, `node site/web/verifier_site.js <adresse> <dossier> dessins[:<clé>]` (`site/web/outils/verifier_dessins.js`, le juge
+  `juge_dessins.js`) : chaque vue SVG de chaque module et de chaque bibliothèque, au PC, à la tablette et au téléphone, jugée sur ses
+  PIXELS — un texte qui en touche un autre, qu'un fond ou un trait cache, noyé dans ce qu'il recouvre, hors du dessin, sous 9 px. Les
+  états : `tests/etats_dessins_ecran.py` (les cas de référence dont le dessin diffère, et des cas construits) ; les cas construits se
+  rejouent avec une police de secours. À chaque module, cinq TÉMOINS prouvent que le juge voit (un texte cloné et décalé de 0,3 em, un
+  fond peint après un texte…) ; au premier état, une pièce cliquable de chaque sorte répond et le zoom garde la composition. Découpé par
+  module (`outils/parcours_parallele.py`).
+- **Sans navigateur**, `tests/test_dessins_ecran.py` : la taille de chaque texte de chaque composition ; les boîtes des lettres
+  (`tests/boites_dessin.py`, les vraies lettres d'Inter) — aucun texte n'en touche un autre, ne sort du dessin, n'est couvert ni traversé
+  par un trait peint après lui ; les mêmes pièces d'une composition à l'autre, la vignette, les copies nommées entre Python, CSS et
+  JavaScript, les cas qui ont coûté ; ses mutations dans la suite même.
+- **Une suite qui lit un dessin** passe par `tests/compositions_dessin.py` : un dessin porte jusqu'à trois compositions, un trait s'y
+  compte sur UNE (`pc`), une phrase repliée s'y relit d'un trait (`phrases`).
+
+    /usr/bin/python3.12 tests/test_dessins_ecran.py             # trois à quatre minutes ; « … bois sol » : ces modules ; « … mutations » : elles seules
+    /usr/bin/python3.12 tests/etats_dessins_ecran.py --liste    # les états que le harnais ouvre
+
+## Une grandeur, une écriture par écran : `tests/test_ecritures_ecran.py` (étape 5, 23/12/2026)
+
+La garde des nombres (`tests/test_point_decimal.py`) lit un nombre à la fois ; celle-ci lit un ÉCRAN : tout ce que l'œil y
+lit — données, résultats, vues, dessins, tableaux, fenêtres de calcul, champs compris — à chaque pas des cas de référence des
+vingt modules, dans chaque rubrique des bibliothèques et dans vingt et un de leurs états (`ETATS_BIB` : des saisies au-delà de mille, à virgule ou
+négatives, chaque élément au feu — la page d'arrivée seule cachait « N_Ed,fi / N_Rd » sans indices et « 1250 / 60,29 » ; 24/12/2026). Cinq
+règles (`tests/outils_gardes/regle_grandeur.py`) :
+
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py            # une dizaine de minutes
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules (« bibliotheques »)
+
+1. la même GRANDEUR — même symbole, même unité, même valeur — ne s'écrit que d'UNE façon : « V_Ed 125 » dans le champ et
+   « 125,0 » dans la bande, « L = 7,2 m » et « 7,20 m », « kNm » et « kN·m », « MPa » et « N/mm² » rougissent. La lecture
+   marque l'indice d'un symbole qu'il soit écrit par `<sub>` ou par un tspan abaissé, lit un champ comme « symbole = valeur
+   unité », une cellule qui suit celle de son symbole aussi, et laisse les expressions (« γ_c = 1 · 30 / 1,5 ») ;
+2. un SYMBOLE porte son indice : ni « VEd », ni le tiret bas de la notation interne (« h − y_G ») ;
+3. un RÉSULTAT n'a pas les décimales d'une saisie : trois au moins et cinq chiffres significatifs au moins, hors d'une
+   saisie de l'état, du terme d'une formule et d'un résultat repris dans la formule suivante ;
+4. un nombre d'au moins quatre chiffres a l'espace de ses milliers partout, dessins compris : « 0,04 × 1000 × 200 = 8 000 mm² »
+   rougit. La règle est celle de l'écran (`commun.milliers`, appelée par `commun.terme_fx` dans toute ligne de calcul et par
+   `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »). La garde lit
+   aussi les formules sans elle (`regle_grandeur.colles`) : une garde qui n'appelle que la règle qu'elle garde ne voit pas ses
+   erreurs — « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date (trouvé à la reprise du 24/12/2026) ;
+5. dans un min() ou un max(), les arguments se séparent par « ; » : la virgule est décimale. « max(1 017 − 24,5 × 0,45 − 1 004,
+   515,29 − … ) » se lisait « 1 004,515 » (24/12/2026 : fondations de grue, garde-corps, assemblages, soudures ; les autres écrans et
+   les notes A3 avaient déjà le « ; »). `commun.arguments`, appelée par `commun.terme_fx`, est liée à la règle de la note.
+
+Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
+temps est dans `EN_ATTENTE`, que la fusion VIDE. **Vidée le 26/12/2026 (réunion de l'étape 5)** : la garde a alors trouvé quatre
+croisements qu'aucune part ne pouvait voir seule, corrigés à la source — bois : « q = 0,8 kN/m » sur sa ligne de calcul à côté de
+« 0,80 » au dessin (`api_web/bois._repris` : jamais moins de décimales qu'ailleurs sur l'écran) ; cornière : « R 35 kN » au résumé de
+la section à côté de « 35,00 » ; garde-corps : « Z = 10,296 kN » repris « 10,3/2 » (`acier/garde_corps/formules._reprises`) ; éclisses :
+« compression 1556,4 kN » sur un dessin (`eclisses/schemas.py`, `ecriture.milliers`). Et un cinquième, trouvé par la suite du
+plancher : le NOM d'une fiche cité dans une phrase (« Plaque de grue composite · 1000 × 1000 ») y prenait l'espace des milliers,
+à côté du même nom écrit tel quel dans la liste — `commun.phrase(…, noms=…)` l'écrit comme sa fiche le porte. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
+(« déduit de qc et fs », sous un tableau du sol, leur échappait). Huit témoins de mutation dans la suite même, un écran léger chacun (la bande
+des assemblages à une décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers, la
+cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max(), le champ d'une bibliothèque sans
+ses milliers, ses avertissements du feu sans leurs indices). La mesure avant et après :
+`docs/site/mesures/2026-12-23_ecritures_ecran.md`.
+
+## Un texte tapé se lit tel quel : `tests/test_noms_tapes.py` (réunion de l'étape 5, 27/12/2026)
+
+Depuis l'étape 5 l'écran écrit les symboles du moteur avec leur indice. Un nom que l'utilisateur TAPE n'est pas un symbole. Le défaut a
+été trouvé à l'ŒIL, sur une photo de l'état final — le bloc « Note entière » du taux d'armature lisait « POUTRE » et un indice « B12 » ;
+aucun contrôle ne le voyait, et la version en ligne écrivait le nom tel quel. La suite (seize secondes, sans navigateur) :
+
+- **le balayage** : chaque module du registre, sa note neuve (un élément de plus quand il sait en ajouter), chaque champ de TEXTE que
+  l'écran donne à taper (`data-sorte="texte"`) rempli d'un nom à tiret bas par l'action « modifier » ; rien de ce que le module rend
+  (résultat, données, vues, fenêtres) ne porte ce nom avec un indice, et le balayage n'est pas vide (65 champs, 20 modules) ;
+- **les briques** : `symb_math(s, noms)`, `ligne_verif(…, noms=)`, `etabli_compact.entete(…, noms=)` — le nom tel quel, les symboles à
+  côté de lui indexés, la sortie d'avant à l'octet près sans `noms` ;
+- **le refus** : ce qu'il cite entre guillemets n'est ni indexé ni renommé (`commun.refus`, `commun.refus_html`) ; le bandeau de la
+  page est la copie de cette règle, liée par `tests/test_site_js.py` (§ 13) ;
+- **deux mutations** : sans `noms`, le balayage retrouve le défaut dans les quatre modules où il se lisait (taux, maturité, sol,
+  fondations de grue) ; le routeur sans la règle des citations rend « t_w » pour la saisie « tw ».
+
+Reste connu : la note PDF du profilé (`docs/site/SUITE_DU_CHANTIER.md`, § 3).
+
+## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
+
+Un état enregistré avant une règle s'ouvre, calcule comme avant et se lit juste. Construits par le moteur, ouverts avant et
+après : le même calcul au bit.
+- plancher : les textes des anciens gabarits (`plancher/charges/migration.py`), remplacés mot pour mot, jamais un texte retouché ;
+- choix de profilé et plancher : une longueur gardée hors du millimètre (6,0049 m) nommée à l'ouverture, écrite « 6,0049 »
+  partout — jamais « 6,00 ».
+
+## Le signe « − » à l'écran, et une cote seule (étape 5, 23/12/2026)
+
+- `tests/outils_gardes/regle_signe.py` : un nombre négatif ne s'écrit pas au trait d'union (« -200 mm »). La règle est UNE,
+  lue par la garde de l'écran (`tests/test_point_decimal.py`) et par le juge des notes ; les valeurs des CHAMPS et des attributs,
+  lues par des machines, gardent « - ». Elle avait 66 lieux à l'écran (assemblages, catalogue, sol, une bibliothèque).
+- La même garde PROVOQUE des refus : la Section quelconque (tube trop épais, rayons, secteur, perçage), les bornes du flambement,
+  du catalogue, du sol, les positions de la dalle — ce qu'un utilisateur fait paraître en tapant. Elle y lit aussi la FAÇON DE
+  PYTHON (`FACON_PYTHON`) : l'exposant (« 1,23457e+06 », que la virgule posée après coup cachait à la règle du point ; vu au bois)
+  et la valeur reçue telle que Python l'écrit (« 'abc' », « list »). Sans registre ; trois témoins rouges, quatre verts. Depuis le
+  24/12/2026, elle tape aussi dans chaque champ de nombre des bibliothèques (« « As_req » ramené dans 0 à 1000000 »).
+- `tests/test_saisies_relues.py` : une cote SEULE dans son bloc n'a pas de mot qui la nomme ; elle ne se juge plus sur son rang, qui
+  bouge avec le dessin, mais sur le COMPTE des écritures exactes (`nommer_les_seuls`) — « 10,00 » lu au rang de L_y = 10,005 est la
+  cote de L_x tant que chaque cote de L_y est écrite « 10,005 ». Une seule manque, et la faute revient.
+
+## Les écritures des notes que les gardes lisent (lot DH, étape 5, 23/12/2026)
+
+Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes, mesuré au corpus complet avant d'entrer
+(2 860 documents), ses cas rejoués sans corpus, et sa mutation.
+
+- **`tests/test_point_decimal_notes.py`** juge aussi, dans le PDF rendu :
+  - un **symbole à indice** imprimé avec son tiret bas (« M_x », « k_mod ») — 9 385 lieux mesurés ; et le même symbole **composé à
+    moitié**, la suite de son indice posée sur la ligne (« kₘod », « m », « R » en indice puis « d ») : lu sur les textes POSÉS, le
+    texte du PDF ne le dit pas — 64 lieux mesurés (bois, SAF), aucun faux ; ou écrit **à plat** (« mRd ») dans une note du kit, qui
+    compose les siens (une note A3 les écrit tous en ligne, c'est sa règle) — 284 lieux mesurés (plancher, SAF, dalle, poutre),
+    aucun faux ;
+  - le **signe moins au trait d'union** : la règle unique de l'écran et des notes, `tests/outils_gardes/regle_signe.py`
+    (`regle_signe.CAS` rejoués par les deux) ; l'étalon du kit exclu par son nom ;
+  - les **nombres calculés** (`tests/outils_notes/juge_nombres.py`), qui relit les SAISIES de l'entrée pour ne jamais juger
+    une saisie : une petite valeur réduite à un chiffre utile (« M = 0,07 kN·m », « 0,0 mm (L/> 100 000) »), la même grandeur à
+    deux précisions (« V = 0,51 » et « 0,514 »), une valeur calculée aux décimales d'une saisie (« 95,0018 limite »,
+    « 1 028,571 »), une valeur d'au moins quatre chiffres sans l'espace de ses milliers (« = 1057,8 kN »). Les écritures voulues
+    à autant de chiffres sont nommées avec leur raison (`VOULUES`) ; le jeu d'essai figé du kit est exclu par son genre.
+- **`tests/test_ecritures_kit.py`** (neuf, quelques secondes) fige à l'octet les écrivains du kit des formules — trois chiffres
+  utiles, les milliers à l'espace fine, les arguments d'un min ou d'un max séparés par « ; » (la virgule est décimale), une valeur
+  que seul le bruit du calcul sépare de sa limite — et leurs lecteurs, avec leurs mutations.
+- **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`) et le code
+  d'un essai du cahier des charges (« (T14 : … »).
+- **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`, `PAS_ENCORE_MILLIERS`) nomment ce qu'une autre part de l'étape corrige en
+  même temps ; un cliquet (`gardes.controler_cliquet`) les fait rétrécir : au-dessus du plus bas versé, ou un genre où le
+  juge ne trouve plus rien au corpus complet, la garde rougit. La réunion de l'étape les a vidées (27/12/2026) : les trois listes
+  sont `{}`, et le cliquet les y tient.
+- **La bande 95–100 % sans les taux** : un état construit dans la bande par module (`test_note_corniere`,
+  `test_note_soudures`, `test_note_assemblages`, `test_note_profil`), dit et coloré comme le même élément vers 55 %
+  (`note_cas_outils.ecarts_bande`). Un calcul qui sortirait l'état de la bande fait rougir le cas : on retrouve une charge.
+- **Une valeur reprise du bois** : `test_api_web_bois` et `test_note_bois` relisent chaque valeur sur sa ligne et dans
+  celle qui la reprend, depuis les formules du moteur.
+- **`tests/test_saisies_relues.py`** : une substitution au milieu d'une formule (forme b) demande un « = » avant le nombre dans
+  son TEXTE ENTIER, sans deux-points entre les deux ; « NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN » n'est plus excusé.

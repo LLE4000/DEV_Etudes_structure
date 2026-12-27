@@ -40,6 +40,7 @@ from saf.fondation_grue import scia as SC
 from saf.fondation_grue import verification as V
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import dessin_saf as DS
 from . import etabli_compact as E
 from . import saf_armatures as SA
@@ -586,8 +587,9 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
         prop = (f"{C.esc(c['constructeur'])} · entraxes {SS.dimension((ch['a'], ch['b']))} · appuis : "
                 + (f"{C.esc(ch['dims'])} ({C.esc(ch['forme'])}), {C.fr(ch['aire'], 4)}{C.NBSP}m²" if not ch["impose"] else "platine non indiquée")
                 + (f" · {C.esc(ch['note_fondation'])}" if ch["note_fondation"] else ""))
-        rows.append({"nom": _libelle_chassis(c), "col": SS.dimension((ch['a'], ch['b'])), "taux": None, "niveau": "c",
-                     "cur": cur == c["id"], "opt": False, "prop": prop, "etat": "sans platine" if ch["impose"] else ""})
+        # (« sans platine » sous les entraxes : dans une pastille à côté d'eux, il les recouvrait)
+        rows.append({"nom": _libelle_chassis(c), "col": SS.dimension((ch['a'], ch['b'])) + ("<small>sans platine</small>" if ch["impose"] else ""),
+                     "taux": None, "niveau": "c", "cur": cur == c["id"], "opt": False, "prop": prop})
     filtres = ('<input type="search" class="pk-cherche" data-cherche="1" placeholder="Chercher un châssis" aria-label="Chercher un châssis" spellcheck="false">'
                + "".join(f'<button type="button" class="fchip{" on" if k in retenus else ""}" data-famille="{C.esc(k)}">{C.esc(k)}</button>'
                          for k in constructeurs))
@@ -913,10 +915,13 @@ def resultat(etat: Dict) -> Dict:
         volets += SA.fenetre(el, fer, ef) + SB.fenetre(el, fer, ef)
     donnees = arbre(etat, calc, s, carnet)
     if el["vue"]["carte"] == "armatures" and fer is not None and not fer.get("hors_domaine"):
-        svg = DS.plan(el, calc["modele"], None, armatures={"ef": ef, "fer": fer, "face": el["vue"]["face"]})
+        champ, mots = None, {"armatures": {"ef": ef, "fer": fer, "face": el["vue"]["face"]}}
     else:
-        champ = SR.champ(el, calc, s)
-        svg = DS.plan(el, calc["modele"], champ, legende=el["vue"]["carte"] != "aucune")
+        champ, mots = SR.champ(el, calc, s), {"legende": el["vue"]["carte"] != "aucune"}
+    # (lot DH, étape 5) le plan, ses trois compositions : au téléphone, ses textes faisaient 5 px (docs/site/DESSINS_ECRAN.md) ; une carte
+    # est longue à peindre : chaque composition part près de la taille qu'il lui faut
+    svg = DF.composer("saf", "Plan de la fondation", lambda ident, k: DS.plan(el, calc["modele"], champ, ident=ident, texte=k, **mots),
+                      departs=(1.04, 1.46, 2.7))
     vues = [{"cle": "plan", "titre": "Plan", "court": "Plan", "entete": SR.entete(el, calc, s), "echelle": False, "svg": svg}]
     # (le résumé de la note et sa pastille : le sol ET les armatures de chaque fondation)
     synth_note = [synthese_note(f, calc if i == etat["actif"] else calculer(f), x) for i, (f, x) in enumerate(zip(etat["fondations"], synth))]

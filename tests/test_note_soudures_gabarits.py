@@ -201,7 +201,8 @@ chk(f"C5 partielle : les inerties écrites sont celles du recalcul à la main (I
 _, r, rd = juger(cas("C2", {"l": 6000.0, "troncons": tr(30)}, {"N": 100.0}), False, "")
 tab = next(b for b in rd.page.chapitres if b.cle == "cordons").lignes[0]
 chk("trente tronçons : une ligne par cordon au tableau (« cordon 1 · 30 tronçons »), la somme de leurs longueurs, le plus grand de leurs taux", [x[0] for x in tab.lignes] ==
-    ["cordon 1 · 30 tronçons", "cordon 2 · 30 tronçons", "Σ"] and [x[1:3] for x in tab.lignes] == [["1800", "1500"]] * 2 + [["3600", "3000"]] and tab.lignes[0][-1] == r["taux_texte"],
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le tableau de la note sépare ses milliers, « 1 800 », espace fine insécable)
+    ["cordon 1 · 30 tronçons", "cordon 2 · 30 tronçons", "Σ"] and [x[1:3] for x in tab.lignes] == [["1\u202f800", "1\u202f500"]] * 2 + [["3\u202f600", "3\u202f000"]] and tab.lignes[0][-1] == r["taux_texte"],
     tab.lignes)
 chk("d'où vient « a = 1 » d'une pénétration p 6 : la note le dit (« trois lignes : 1/6, 2/3 et 1/6 de sa gorge ») ; jamais pour des cordons d'angle",
     "en a trois : 1/6, 2/3 et 1/6 de sa gorge" in DV.ou_groupe(DV.resultat(c5p, ET.verifier(c5p))) and "1/6" not in DV.ou_groupe(DV.resultat(c5a, ET.verifier(c5a))))

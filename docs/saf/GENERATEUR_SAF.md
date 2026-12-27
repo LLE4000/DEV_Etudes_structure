@@ -508,7 +508,8 @@ parité avec SCIA) : ils ne sont pas codés.
 
 - **La saisie relue telle que saisie** : dimensions, efforts et limite du sol s'écrivent tels que saisis (« 49,0333 kPa »,
   « 0,049033 MPa ») ; dans une ligne qui compare une saisie à une valeur calculée, le côté calculé prend les décimales
-  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ».
+  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ». Deux valeurs que six décimales ne séparent pas sont
+  égales et s'écrivent égales (24/12/2026 : le châssis tourné de 90° et décentré écrivait « 0,500000 m ≥ 0,50 m »).
 - **Un effort calculé n'est pas une saisie** : M⁺, M⁻ et V à d d'une bande sont CALCULÉS par le générateur ; ils
   s'écrivent au dixième (`saf_armatures.effort`), la même écriture dans l'en-tête de la bande, la ligne de l'effort
   tranchant et les formules du moteur Dalles (`dalle._formule(f, effort, effort_v)`) — « M⁺ = 71,6 kN·m » puis
@@ -524,6 +525,13 @@ parité avec SCIA) : ils ne sont pas codés.
   ne charge pas `acier` : il tourne seul dans le navigateur), liée valeur par valeur par `tests/test_saisies_beton.py`.
 - **« Le calcul », jamais « le module »** : « Écart calcul / SCIA », « SCIA ÷ calcul », « Valeurs calculées », « la valeur
   calculée », « la plage admise » ; aucun renvoi de paragraphe interne dans le texte.
+- **Étape 5** (décision du bureau du 23/12/2026) : le tableau des bandes de la note ne titre plus « (T14 : …) », le code d'un essai
+  du cahier des charges ; « m_x max » ne se coupe plus en fin de ligne ; les symboles des hypothèses se composent
+  (`note_saf`, `ndc_pdf/riche.auto`) ; le moment résistant d'un treillis porte tout son indice, « m_Rd » (il s'imprimait « m »,
+  « R » en indice, puis « d » sur la ligne : un indice de plusieurs lettres veut ses accolades, « m_{Rd} ») ; les verdicts des
+  contrôles et les titres des cartes composent aussi leurs symboles (« mRd », « As,néc », « dmin », « τadm,I »
+  s'écrivaient à plat sous « m_Rd » composé). La note dit « le calcul des dalles », comme l'écran, plus « moteur Dalles », un nom
+  du code.
 - **Rien de coupé en silence** : le nom, les messages et l'avis de la note s'écrivent en entier ; le nom d'une grue
   au-delà de 60 caractères finit par « … ».
 
@@ -723,3 +731,29 @@ une encoche, le plus grand M (là où la bande est entière) était écrit à c�
   la note ne l'écrivait nulle part. La page « Principe d'armatures » l'écrit devant d, par la phrase de la fenêtre de calcul
   (`saf_armatures.lits`, une seule source) : « Lits : x contre l'enrobage (9 cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm. »
 - Le contrôle change 25 saisies qui entrent dans le calcul et les cherche une à une dans la note : c'était la seule absente.
+
+## 15. Les étiquettes du plan et des diagrammes (lot DH, étape 5, 23/12/2026)
+
+- **Le plan** (`api_web/dessin_saf.py`, classe `Etiquettes`) : les noms des bandes, les cotes, « P1 » à « P4 », β, la valeur de la
+  limite et la valeur pointée se placent à la FIN, ensemble, à leur taille finale — la première place qui ne touche ni un texte,
+  ni une surface d'appui, ni un trait. Un nom de bande dont le bout est sous une surface d'appui va au-delà d'elle, sur son
+  axe (« BX1 » et « BY2 » se cachaient) ; la valeur de la limite ne traverse plus sa ligne ni le bord d'un plot ; l'origine x, y est à
+  l'écart des cotes ; rien ne s'écrit sur l'échelle des couleurs ni hors de la feuille (« σ max 1,38 kg/cm² » était coupé au bord).
+  La distance d'une plaque au bord se compare à son minimum au micron près : un châssis tourné de 90° donnait 0,49999999999, écrit
+  « 0,500000 ». Écran et note par le même code.
+- **Les diagrammes** (`dessin_efforts_saf.py`) : « treillis haut −48,6 » s'écrivait sur la barre de la zone chargée ; le nom d'un
+  trait cherche sa place le long de lui ; le « d » d'une abscisse où V se lit est à côté de son trait. « m_Rd » s'écrit avec son
+  indice.
+- **Le liseré** des étiquettes (le contour blanc qui les détache de la carte) s'imprime en blanc : la note le peignait en NOIR,
+  une ombre sous chaque texte (`ndc_pdf/svg.py`).
+- **Le contrôle** : `tests/test_dessins_saf.py` (dix-huit états, quatre dalles calculées ; mutations en mémoire).
+
+## 16. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les textes ne nomment plus ni module ni fichier ; les refus répètent la saisie telle que tapée.
+- **Justifiés par leur nom** (`tests/test_saisies_relues.py`) : sur les cartes de la note, « 10,00 » au rang d'une cote de L_y est la cote
+  de L_x, et « 2,00 » d'une étiquette de plot « 2,00 × 2,005 × 0,35 » est son côté a : la garde COMPTE maintenant les écritures exactes
+  d'une cote seule (`nommer_les_seuls`) au lieu de suivre son rang.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

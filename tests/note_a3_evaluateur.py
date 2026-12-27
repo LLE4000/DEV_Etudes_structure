@@ -30,7 +30,9 @@ import re
 from acier.substitution import terme
 from acier.note_a3 import developpement as D
 
-_NOMBRE = re.compile(r"(?<![\w,.])(\d+(?:,\d+)?)")
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les termes sans espace, « 1438 », s'écrivent « 1 438 ») les milliers à
+# l'espace fine insécable, comme un lecteur les lit
+_NOMBRE = re.compile(r"(?<![\w,.])(\d{1,3}(?:\u202f\d{3})+(?:,\d+)?|\d+(?:,\d+)?)")
 _ENV = dict(sqrt=math.sqrt, min=min, max=max, abs=abs, pi=math.pi)
 
 
@@ -60,7 +62,7 @@ def en_python(texte):
 
 
 def valeur_imprimee(s):
-    return float(s.replace(",", "."))
+    return float(s.replace("\u202f", "").replace(",", "."))
 
 
 def _delta(s):
@@ -354,6 +356,9 @@ def lire(chk):
     chk("« 190 × 10 × 355/(1,27 × √3 × 1)/10³ » et « 6,25 × 10⁶/170² »",
         abs(Expression("190 × 10 × 355/(1,27 × √3 × 1)/10³").valeur() - 190 * 10 * 355 / (1.27 * math.sqrt(3)) / 1000) < 1e-9
         and abs(Expression("6,25 × 10⁶/170²").valeur() - 6.25e6 / 170 ** 2) < 1e-9)
+    chk("les milliers à l'espace fine : « 1 437,9 × 210 000/(3 × 1 100³) » = 1437,9 × 210000/(3 × 1100³), trois nombres et un facteur",
+        abs(Expression("1\u202f437,9 × 210\u202f000/(3 × 1\u202f100³)").valeur() - 1437.9 * 210000 / (3 * 1100 ** 3)) < 1e-12
+        and Expression("1\u202f437,9 × 210\u202f000/(3 × 1\u202f100³)").nombres == ["1\u202f437,9", "210\u202f000", "3", "1\u202f100"])
 
 
 def mutations(echantillon, chk, minimum=1000):

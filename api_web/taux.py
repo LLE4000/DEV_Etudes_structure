@@ -50,9 +50,8 @@ NOM_DEFAUT = "P1"
 # ne sont jamais enregistrées) : l'avis d'ouverture d'une ancienne note, ce qui a suivi une saisie
 CLE_AVIS = "avis_ouverture"
 CLE_SUIVI = "suivi"
-AVIS = {"v1": ("Cette note vient de l'ancien module « Taux d'armature » : ses poutres ont gardé leur nom et sont devenues la "
-               "poutre type du nouveau module (le quantitatif est refait sur la norme : étriers, talons, recouvrements) — "
-               "ressaisir leurs armatures.")}
+AVIS = {"v1": ("Ancienne note « Taux d'armature » : ses poutres ont gardé leur nom et sont devenues des poutres types ; le "
+               "quantitatif est refait sur la norme (étriers, talons, recouvrements) — ressaisir leurs armatures.")}
 
 
 def _note(**champs) -> Dict:
@@ -348,11 +347,13 @@ DECIMALES = {"m": 3, "kg": 2, "kg/m": 3, "kg/m³": 1, "m³": 3, "cm²": 1, "cm":
 
 def _res(x: float, unite: str) -> str:
     """Un RÉSULTAT de formule et son unité : longueurs au millimètre, masses au centième de kg, masses linéiques au
-    gramme par mètre, le taux au dixième ; un nombre sans unité entier s'écrit entier (un nombre de cours), sinon au
+    gramme par mètre (quatre chiffres au plus : « 15,45 kg/m »), le taux au dixième ; un nombre sans unité entier s'écrit entier (un nombre de cours), sinon au
     millième (un quotient)."""
     if not unite:
         return C.fr(x, 0) if float(x).is_integer() else C.fr(x, 3)
-    return C.qte(x, unite, DECIMALES.get(unite, 2))
+    if unite == "m":
+        return _m(x)                                # (« 17,82 m », « 6,245 m » : deux décimales, trois s'il le faut)
+    return C.qte(x, unite, C.dec_resultat(x, DECIMALES.get(unite, 2)))
 
 
 def _v(x: float) -> str:
@@ -456,7 +457,7 @@ def _rubrique_poutre(p: Dict) -> str:
     s += f'<div class="hint tx-forme-n">{C.esc(EN.LIBELLES_FORME[p["forme"]].capitalize())}</div>'
     s += C.ligne2(("b largeur", C.num(["b"], p["b"], "cm"), "La largeur de l'âme."),
                   ("h hauteur", C.num(["h"], p["h"], "cm"), "La hauteur totale de la poutre."))
-    s += C.ligne2(("L longueur", C.num(["L"], p["L"], "m"), "La longueur de la poutre, d'about à about. Ce qui se compte depuis l'about "
+    s += C.ligne2(("L longueur", C.num(["L"], p["L"], "m", nd=2), "La longueur de la poutre, d'about à about. Ce qui se compte depuis l'about "
                    "droit (les abscisses au-delà de L/2 : la fin d'un renfort, la limite d'une zone) garde sa distance à l'about droit."),
                   ("c enrobage", C.num(["enrobage"], p["enrobage"], "cm"), "L'enrobage des aciers, aux faces ET aux abouts : une barre filante "
                    "mesure L − 2c, un cadre a le contour hors tout à l'enrobage."))
@@ -595,9 +596,9 @@ def _rubrique_hypotheses(p: Dict) -> str:
     s += C.ligne2(("l<sub>com</sub>", C.num(["recouvrements", "l_com"], r["l_com"], "m"), "La longueur commerciale des barres : une barre "
                    "plus longue est faite de plusieurs, qui se recouvrent."),
                   ("k × Ø", C.num(["recouvrements", "k"], r["k"], "Ø"), "La longueur d'un recouvrement, en diamètres."))
-    s += C.ligne2(("ρ<sub>c</sub> béton", C.num(["rho_beton"], p["rho_beton"], "kg/m³"), "La masse volumique du béton armé (la masse du béton)."),
-                  ("ρ<sub>s</sub> acier", C.num(["rho_acier"], p["rho_acier"], "kg/m³"), "La masse volumique de l'acier : la masse linéique "
-                   "d'une barre en vient (π·Ø²/4·ρ_s)."))
+    s += C.ligne("ρ<sub>c</sub> béton", C.num(["rho_beton"], p["rho_beton"], "kg/m³"), "", "La masse volumique du béton armé (la masse du béton).")
+    s += C.ligne("ρ<sub>s</sub> acier", C.num(["rho_acier"], p["rho_acier"], "kg/m³"), "", "La masse volumique de l'acier : la masse linéique "
+                 "d'une barre en vient (π·Ø²/4·ρ_s).")
     return s
 
 
@@ -809,7 +810,8 @@ def _bloc_note(etat: Dict, resultats: List[Dict]) -> str:
     ok = [r for r in resultats if "totaux" in r]
     sn = MO.synthese_note(ok)
     rows = "".join(C.ligne_verif(p.get("nom") or f"P{i + 1}", f"{C.qte(r['totaux']['masse_majoree'], 'kg', 1)} · {C.qte(r['beton']['volume'], 'm³', 3)}",
-                                 None, "c", etat_txt=C.qte(r["totaux"]["taux_majore"], "kg/m³", 1).replace(C.NBSP, " "))
+                                 None, "c", etat_txt=C.qte(r["totaux"]["taux_majore"], "kg/m³", 1).replace(C.NBSP, " "),
+                                 noms=(p.get("nom"),))                           # (le nom d'une poutre est TAPÉ : tel quel)
                    for i, (p, r) in enumerate(zip(etat["poutres"], resultats)) if "totaux" in r)
     ef = (f"{sn['n']} poutres · {C.qte(sn['masse_majoree'], 'kg', 1)} d'acier majoré pour {C.qte(sn['volume'], 'm³', 3)} · "
           f"{C.qte(sn['longueur'], 'm', 2)} de poutres")
@@ -832,7 +834,7 @@ def _methode() -> str:
 def _hyps(r: Dict) -> List[str]:
     p, t, rec = r["poutre"], r["totaux"], r["poutre"]["recouvrements"]
     o = _origine_txt(p)
-    return [f"Poutre <b>{C.esc(p['nom'] or 'Poutre')}</b> · {C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c = {C.qte(p['enrobage'], 'cm', 1)}"
+    return [f"Poutre <b>{C.esc(p['nom'] or 'Poutre')}</b> · {C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c = {C.nb(p['enrobage'])}{C.NBSP}cm"
             + (f" · {C.esc(o)}" if o else ""),
             f"ρ<sub>s</sub> = {_saisie(p['rho_acier'], 'kg/m³')} · ρ<sub>c</sub> = {_saisie(p['rho_beton'], 'kg/m³')} · majoration "
             f"{C.nb(t['majoration'])}{C.NBSP}% (chutes et ligatures)",
@@ -848,7 +850,7 @@ def _volets(r: Dict, nom: str) -> str:
     sous = f"{_dims(r['poutre'])} · un quantitatif : aucune vérification"
     # 0 · les repères du bordereau et les totaux (le verdict et le bloc « Acier par famille » l'ouvrent)
     lignes = [{"nom": f"Repère {x['repere']}", "sous": C.esc(f"{x['designation']} · {x['position']} · {x['libelle']}"),
-               "formule": f"l = {C.qte(x['l_unitaire'], 'm', 3)}", "valeur": f"{x['n']} × l = {C.qte(x['l_totale'], 'm', 2)}",
+               "formule": f"l = {_m(x['l_unitaire'])}", "valeur": f"{x['n']} × l = {C.qte(x['l_totale'], 'm', 2)}",
                "limite": C.qte(x["masse"], "kg", 2), "taux": _part(x["part"]), "niveau": "c"} for x in r["reperes"]]
     lignes.append({"nom": "Total", "sous": f"majoration {C.nb(t['majoration'])}{C.NBSP}% : {C.qte(t['masse_majoree'], 'kg', 2)}", "formule": "Σ repères",
                    "valeur": C.qte(t["longueur"], "m", 2), "limite": C.qte(t["masse"], "kg", 2), "taux": None, "niveau": "c",
@@ -900,7 +902,7 @@ def _volets(r: Dict, nom: str) -> str:
 # ------------------------------------------------------------------ les vues
 def _entete(r: Dict, titre: str, legende: str) -> str:
     p, t = r["poutre"], r["totaux"]
-    sous = f"{C.esc(p['nom'] or 'Poutre')} · {C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c{C.NBSP}={C.NBSP}{C.qte(p['enrobage'], 'cm', 1)}"
+    sous = f"{C.esc(p['nom'] or 'Poutre')} · {C.esc(EN.LIBELLES_FORME[p['forme']])} · {_dims(p)} · c{C.NBSP}={C.NBSP}{C.nb(p['enrobage'])}{C.NBSP}cm"
     lignes = []
     o = _origine_txt(p)
     if o:
@@ -914,7 +916,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
 def _vues(r: Dict, ident: str) -> List[Dict]:
     out = []
     for v in DT.vues(r, ident):
-        v["entete"] = _entete(r, v["titre"].upper(), v["legende"])
+        v["entete"] = _entete(r, v["titre"], v["legende"])
         out.append(v)
     return out
 
@@ -935,7 +937,7 @@ def resultat(etat: Dict) -> Dict:
     o = _origine_txt(p)
     msgs = "".join(C.message(C.esc(a)) for a in avis)
     if o:
-        msgs += C.message(f"<b>Poutre {C.esc(o)}</b> (module « Poutres béton armé ») : ses sections sont devenues les tronçons ; "
+        msgs += C.message(f"<b>Poutre {C.esc(o)}</b> (Poutres béton armé) : ses sections sont devenues les tronçons ; "
                           "régler ici où s'arrêtent les barres, les zones d'étriers, les retours."
                           + "".join(f"<br>{x}" for x in (_majoration_txt(p), _retour_txt(p)) if x))
     if suivis:

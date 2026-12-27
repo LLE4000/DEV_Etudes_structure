@@ -19,10 +19,10 @@
 //     d'un calcul neuf (moteur/apercus/<clé>.json) ou le dernier enregistrement d'une note rouverte, montré neutre ;
 //     body[data-ecran] dit l'état : demarrage, apercu, pret, erreur.
 import * as N from "./notes.js";
-import { toast, retirerToast, esc, telecharger, garderGrec, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
+import { toast, retirerToast, phrase as composer, montrerChoisi, esc, telecharger, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
   SUITE_APERCU, ACTIONS_SANS_MOTEUR, texteEchecDemarrage, valeurSaisie, motRefus, segmentAEnvoyer, viderAuFocus } from "./commun.js";
 import * as GB from "./gabarit.js";
-import { cablerToile } from "./toile.js";
+import { cablerToile, vignetteDe } from "./toile.js";
 import { recupererMeteo } from "./meteo.js";
 import { SONDE, marquer, marquerUneFois } from "./sonde.js";
 import { cablerCompact } from "./compact.js";
@@ -174,7 +174,8 @@ export function ouvrirEtabli(hote, ctx) {
       ctx.titre(`${note.nom || N.MODULES[MODULE].nom} · Stab Méthodes`);
       const fil = [note.chantier, note.dossier].filter(Boolean).join(" › ");
       $("#fil-chantier").textContent = fil || "Sans projet";
-      $("#fil-m").textContent = [provisoire ? "" : identite(), fil || "Sans projet", N.MODULES[MODULE].nom].filter(Boolean).join(" · ");
+      document.querySelectorAll("#fil-chantier, #fil-m").forEach((e) => e.toggleAttribute("data-sans-projet", !fil));      // (un mot du site : jamais coupé — css/site.css)
+      $("#fil-m").textContent = [provisoire ? "" : identite(), fil || "Sans projet"].filter(Boolean).join(" · ");      // (comme au PC : seul un nom tapé y finit par « … »)
       const ind = $("#et-ind");
       ind.textContent = identite();
       ind.dataset.provisoire = provisoire ? "1" : "";
@@ -244,7 +245,10 @@ export function ouvrirEtabli(hote, ctx) {
         return true;
       }
       const r = N.RAISONS[b.raison] || N.RAISONS.indisponible;
-      direEnregistrement("echec", "", "Non enregistré", ` : ${r.court}`, `Non enregistré : ${r.long}`);
+      // (27/12/2026) l'échec en DEUX moitiés insécables, « Non enregistré : » puis sa raison : dans la barre du haut il se replie
+      // entre elles, jamais ailleurs (deux lignes au plus — css/site.css)
+      const lie = (t) => t.replace(/ /g, "\u00a0");
+      direEnregistrement("echec", "", lie("Non enregistré"), `\u00a0: ${lie(r.court)}`, `Non enregistré : ${r.long}`);
       alerteEchec = `Non enregistré : ${r.long}. ${SUITE[b.raison] || SUITE.indisponible}`;
       if (alerteDite !== b.raison) {
         alerteDite = b.raison;
@@ -354,7 +358,7 @@ export function ouvrirEtabli(hote, ctx) {
       note.resume = r.resume;
       if (note.module !== MODULE) note.module = MODULE;
       const v = (r.vues || []).find((x) => /^\s*<svg/.test(x.svg || ""));
-      note.vignette = v ? v.svg : "";
+      note.vignette = v ? vignetteDe(v.svg) : "";
       const etait = provisoire;
       provisoire = false;
       if (!N.ecrire(note, { date: etait || date })) {
@@ -468,7 +472,7 @@ export function ouvrirEtabli(hote, ctx) {
       if (note.module !== MODULE) note.module = MODULE;
       // la vignette de l'accueil : le premier DESSIN (une vue peut être un tableau, illisible en vignette)
       const v = (r.vues || []).find((x) => /^\s*<svg/.test(x.svg || ""));
-      note.vignette = v ? v.svg : "";
+      note.vignette = v ? vignetteDe(v.svg) : "";
       // une note provisoire ne s'écrit qu'à la première action qui la modifie ; une note écrite garde ses caches à jour, et
       // sa date n'avance qu'à une vraie modification
       if (provisoire ? MODIFIENT.has(action) : true) enregistrer({ date: provisoire || date });
@@ -510,7 +514,6 @@ export function ouvrirEtabli(hote, ctx) {
       if (ouvert) ouvrir(ouvert.id, $(`#resultat [data-calcul="${ouvert.id.slice(3)}"]`), true);
       afficherVues(r.vues || [], r.phrase || "");
       afficherDonnees(r.elements || "", r.donnees, apercu);
-      [$("#resultat"), $("#volets"), $("#donnees")].forEach(garderGrec);
     }
     // l'APERÇU d'un calcul neuf (S4-D7, C12) : la réponse « nouveau » calculée à la construction (construire.py, un
     // processus neuf par module) — égale à la première réponse du moteur —, peinte pendant qu'il démarre, sans toucher la note
@@ -667,7 +670,6 @@ export function ouvrirEtabli(hote, ctx) {
       const saisieS = saisieEnCours(stage);
       const defS = [...stage.querySelectorAll(".view .sheet")].map((x) => [x.closest(".view").dataset.vue, x.scrollTop]);
       onglets.innerHTML = vues.map((v) => `<button type="button" data-vue="${esc(v.cle)}" class="${v.cle === vueCourante ? "on" : ""}">${esc(v.court)}</button>`).join("");
-      image(marquerDebord);
       const date = new Date().toLocaleDateString("fr-BE");
       const cart = `<div class="cart"><div><span>Note</span><b data-cart="nom">${esc(note.nom || "")}</b></div><div><span>Chantier</span><b data-cart="chantier">${esc(note.chantier || "—")}</b></div>`
         + `<div class="ind"><span>Indice</span><b>${esc(note.indice || "A")}</b></div><div class="dt"><span>Date</span><b>${date}</b></div>`
@@ -676,21 +678,11 @@ export function ouvrirEtabli(hote, ctx) {
       stage.innerHTML = vues.map((v, i) => `<div class="view${v.cle === vueCourante ? " on" : ""}" data-vue="${esc(v.cle)}"><div class="sheet">${titreVue(v)}`
         + `${i === 0 && phrase ? `<div class="sphrase">${phrase}</div>` : ""}`
         + `<div class="draw${estDessin(v) ? " dessin" : " bloc"}">${v.svg}</div>${cart}</div></div>`).join("");
-      garderGrec(stage);
       defS.forEach(([k, t]) => { const f = stage.querySelector(`.view[data-vue="${CSS.escape(k)}"] .sheet`); if (f && t) f.scrollTop = t; });
       reprendreSaisie(stage, saisieS);
       toile.vue(vueCourante);
     }
 
-    // trop de vues pour la largeur : la bande défile, son bord droit s'estompe (on devine la suite)
-    function marquerDebord() {
-      const o = $("#vues");
-      o.classList.toggle("defile", o.scrollWidth > o.clientWidth + 1);
-    }
-    // (à chaque changement de taille de la bande, transitions comprises : la toile anime sa marge quand un cadre se replie)
-    const bandeVues = new ResizeObserver(() => { if (!fini()) marquerDebord(); });
-    bandeVues.observe($("#vues"));
-    signal.addEventListener("abort", () => bandeVues.disconnect(), { once: true });
     // (téléphone) le message de la page (#et-alerte) se pose sous le bas RÉEL des onglets : le bandeau du démarrage les
     // agrandit — à 118 px fixes, le message les recouvrait (revue S4, ecrans-alerte-couvre-onglets) ; .mtabs est collée
     // sous l'en-tête (sticky) : son bas ne bouge qu'avec sa taille
@@ -709,6 +701,7 @@ export function ouvrirEtabli(hote, ctx) {
       if (!bench.querySelector(`#vues [data-vue="${CSS.escape(k)}"]`)) return;
       vueCourante = k;
       bench.querySelectorAll("[data-vue]").forEach((e) => e.classList.toggle("on", e.dataset.vue === vueCourante));
+      montrerChoisi($("#vues"));
       toile.vue(vueCourante);
     }
     $("#vues").addEventListener("click", (ev) => {
@@ -729,7 +722,7 @@ export function ouvrirEtabli(hote, ctx) {
         b.setAttribute("aria-pressed", b.dataset.onglet === t ? "true" : "false");
       });
       fermerVolets();
-      if (t === "dessin") image(() => toile.vue(vueCourante));
+      if (t === "dessin") image(() => { montrerChoisi($("#vues")); toile.vue(vueCourante); });
     }
     function onglet(t) {
       montrerOnglet(t);
@@ -793,7 +786,13 @@ export function ouvrirEtabli(hote, ctx) {
     }
 
     $("#donnees").addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" && ev.target.matches("input[data-chemin]")) ev.target.blur();
+      // (Entrée valide un champ, même quand son texte est long et passe à la ligne : commun.texte_long)
+      if (ev.key === "Enter" && ev.target.matches("input[data-chemin], .field.long > textarea")) { ev.preventDefault(); ev.target.blur(); }
+    }, { signal });
+    // (un texte d'une ligne reste d'une ligne, même collé : ses retours deviennent des espaces)
+    $("#donnees").addEventListener("input", (ev) => {
+      const z = ev.target;
+      if (z.matches(".field.long > textarea") && /\n/.test(z.value)) z.value = z.value.replace(/\s*\n\s*/g, " ");
     }, { signal });
     // un TABLEAU collé (copié dans Excel : des tabulations ou plusieurs lignes) dans un champ qui porte data-coller part au
     // moteur EN UNE FOIS, au chemin data-coller (le « Générateur SAF » : les réactions P1 à P4, un jeu par ligne)
@@ -986,14 +985,21 @@ export function ouvrirEtabli(hote, ctx) {
       bench.classList.add("fly");
       document.documentElement.classList.toggle("volet-ouvert", telephone.matches);
       if (ancre && ancre.classList.contains("el")) ancre.classList.add("sel");
+      // (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) la fenêtre est placée AVANT que ses textes ne se replient
+      // (js/lignes.js passe à l'image suivante) : la ligne du bas du sélecteur du bois prenait une ligne de plus, et la fenêtre
+      // sortait de l'écran de 7 px. Sa hauteur est donc BORNÉE à la place qui reste sous elle : c'est la liste qui cède
+      f.style.maxHeight = "";
       if (ancre && !f.classList.contains("calcul") && !telephone.matches) {
         const b = bench.getBoundingClientRect(), a = ancre.getBoundingClientRect();
-        f.style.top = Math.max(10, Math.min(a.top - b.top - 12, b.height - f.offsetHeight - 10)) + "px";
+        const haut = Math.max(10, Math.min(a.top - b.top - 12, b.height - f.offsetHeight - 10));
+        f.style.top = haut + "px";
+        f.style.maxHeight = Math.max(120, b.height - haut - 10) + "px";
       }
       const l = f.querySelector(".pk-list");
       if (l) {
-        const r = l.querySelector(".pk-row");
-        l.scrollTop = (r ? r.offsetHeight : 34) * (+f.dataset.debut || 0);
+        // (la rangée du début, à sa place : un nom sur deux lignes en fait de hauteurs différentes)
+        const r = l.querySelectorAll(".pk-row")[+f.dataset.debut || 0];
+        l.scrollTop = r ? r.offsetTop - l.offsetTop : 0;
       }
     }
 
@@ -1005,7 +1011,6 @@ export function ouvrirEtabli(hote, ctx) {
       const ancien = document.getElementById(`pk-${role}`);
       if (ancien) ancien.remove();
       $("#volets").insertAdjacentHTML("beforeend", r.html);
-      garderGrec(document.getElementById(`pk-${role}`));
       ouvrir(`pk-${role}`, ancre);
     }
 
@@ -1097,7 +1102,7 @@ export function ouvrirEtabli(hote, ctx) {
       ev.preventDefault();
       ev.stopPropagation();
       if (aideOuverte === a) { fermerAide(); return; }
-      bulle.textContent = a.title;
+      bulle.innerHTML = composer(a.title);      // (« f_yd = f_yk / γ_s » : ses symboles comme l'écran)
       bulle.style.left = "0px";
       bulle.style.top = "0px";
       bulle.hidden = false;

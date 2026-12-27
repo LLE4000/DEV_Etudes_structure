@@ -73,20 +73,20 @@ const T = 1762862400000;                         // un instant fixe pour les heu
 // ---- les initiales
 out.initiales = {
   valides: ["lle", "L.L.E", " a b ", "ÉB", "J2", "ABCDE", "ABCDEF", "", "a-b_c", "<b>", "L L"].map((t) => E.initialesValides(t)),
-  proposees: [["Louis Lejeune", []], ["Jean-Marc Dupont", []], ["Louis", []], ["Anne Van den Berg", []], ["Louis Lejeune", ["LLE"]], ["Élodie Brun", []], ["  ", []],
-              ["Louis Lejeune", ["LLE", "LL", "LLJ", "LOL", "LLEJ"]]].map(([n, p]) => E.proposerInitiales(n, p)),
-  emails: ["a@b.be", "a@b", "a b@c.be", "", "louis.lejeune@bureau.example"].map((t) => E.emailValide(t)),
+  proposees: [["Luc Lemoine", []], ["Jean-Marc Dupont", []], ["Luc", []], ["Anne Van den Berg", []], ["Luc Lemoine", ["LLE"]], ["Élodie Brun", []], ["  ", []],
+              ["Luc Lemoine", ["LLE", "LL", "LLM", "LUL", "LLEM"]]].map(([n, p]) => E.proposerInitiales(n, p)),
+  emails: ["a@b.be", "a@b", "a b@c.be", "", "luc.lemoine@bureau.example"].map((t) => E.emailValide(t)),
 };
 
 // ---- l'équipe : se présenter, ajouter, refuser, modifier, retirer
 jouer("equipe", new Memoire(), (mem) => {
   const avant = { etat: E.equipe().etat, moi: E.moi(), sig: E.signature() };
-  const a = E.ajouter({ nom: "  Louis   Lejeune ", email: "louis@bureau.example" }, { estMoi: true });
+  const a = E.ajouter({ nom: "  Luc   Lemoine ", email: "luc@bureau.example" }, { estMoi: true });
   const b = E.ajouter({ nom: "Marie Durand", initiales: "md" });
   const refus = {
     sansNom: E.ajouter({ nom: " " }), initialesPrises: E.ajouter({ nom: "Lucie Lebon", initiales: "LLE" }),
     initialesLongues: E.ajouter({ nom: "Paul", initiales: "ABCDEF" }), email: E.ajouter({ nom: "Paul Martin", email: "paul@" }),
-    emailPris: E.ajouter({ nom: "Luc Petit", email: "LOUIS@bureau.example" }),
+    emailPris: E.ajouter({ nom: "Luc Petit", email: "LUC@bureau.example" }),
   };
   const propose = E.ajouter({ nom: "Lucie Lebon" });                // LLE est pris : une autre proposition, libre
   const modif = E.modifier(b.membre.id, { initiales: "MDU", couleur: 5 }), modifRefus = E.modifier(b.membre.id, { initiales: "LLE" });
@@ -101,7 +101,7 @@ jouer("equipe", new Memoire(), (mem) => {
 });
 
 // ---- la pastille : des initiales dans un rond, un nom piégé rendu comme du texte, « ? » sans signature
-out.pastille = { moi: E.pastille({ id: "x", ini: "LLE", nom: "Louis Lejeune", c: 3 }), piege: E.pastille({ ini: "AB", nom: '<img src=x onerror=alert(1)>"', c: 99 }),
+out.pastille = { moi: E.pastille({ id: "x", ini: "LLE", nom: "Luc Lemoine", c: 3 }), piege: E.pastille({ ini: "AB", nom: '<img src=x onerror=alert(1)>"', c: 99 }),
                  inconnu: E.pastille(null), membre: E.pastille({ id: "m", nom: "Marie Durand", initiales: "MD", couleur: 2 }, "lg"),
                  refuse: E.pastille({ ini: "<script>", nom: "X", c: 1 }) };
 
@@ -109,7 +109,7 @@ out.pastille = { moi: E.pastille({ id: "x", ini: "LLE", nom: "Louis Lejeune", c:
 jouer("notes", new Memoire(), (mem) => {
   const anonyme = N.nouvelle({ module: "poutre", nom: "Sans auteur", chantier: "Réalex" });
   N.ecrire(anonyme);
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   const n = N.nouvelle({ module: "poutre", nom: "Poutres R+1", chantier: "Réalex", dossier: "Étude de la dalle" });
   const ok = N.ecrire(n);
   const cree = J.lire().map((e) => [e.k, e.q && e.q.ini, e.n && e.n.nom, e.p, e.s]);
@@ -132,7 +132,7 @@ jouer("notes", new Memoire(), (mem) => {
 
 // ---- le journal : une modification plus tard (une autre demi-heure) fait une ligne ; puis les suivantes l'avancent
 jouer("journal", new Memoire(), () => {
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   const note = { id: "n1", nom: "Dalle", module: "dalle", chantier: "Réalex", dossier: "" };
   J.noter("note.creee", { note, quand: T });
   const a = J.noter("note.modifiee", { note, quand: T + 5 * 60000 });              // 5 min après la création : rien de plus
@@ -167,7 +167,7 @@ jouer("journal_plein", new Memoire((k) => (k === "stab.journal.v1" ? new DOMExce
 
 // ---- les projets : ceux des notes, ceux du registre ; créer, sous-projets, renommer (les notes suivent), supprimer
 jouer("projets", new Memoire(), (mem) => {
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   const note = (nom, chantier, dossier, modifie) => { const n = N.nouvelle({ module: "poutre", nom, chantier, dossier }); N.ecrire(n); const x = N.lire(n.id); x.modifie = modifie; N.ecrire(x, { date: false }); return n.id; };
   const a = note("Poutres R+1", "Réalex", "Étude de la dalle", T + 3000), b = note("Dalle R+1", "réalex ", "étude  de la dalle", T + 4000), c = note("Garde-corps", "Réalex", "", T + 1000);
   const d = note("Libre", "", "", T + 500), e = note("Semelles", "Tour Sud", "Fondations", T + 2000);
@@ -201,7 +201,7 @@ jouer("projets", new Memoire(), (mem) => {
 const abime = '{"realex":{"nom":"Réalex","sous":["A"';
 jouer("abime", new Memoire(() => null, { "stab.projets.v1": abime, "stab.equipe.v1": "[1,2]" }), (mem) => {
   const lus = { projets: P.modele().projets.length, equipe: E.equipe().etat };
-  const c = P.creer("Nouveau"), a = E.ajouter({ nom: "Louis Lejeune" });
+  const c = P.creer("Nouveau"), a = E.ajouter({ nom: "Luc Lemoine" });
   const copies = [...mem.m.keys()].filter((k) => k.includes(".illisible."));
   return { lus, c: c.ok, a: a.ok, copies: copies.map((k) => k.split(".illisible.")[0]).sort(), textes: copies.map((k) => mem.getItem(k)).sort(), apres: P.modele().projets.map((p) => p.nom) };
 });
@@ -214,7 +214,7 @@ jouer("abime_sans_copie", new Memoire((k) => (k.includes(".illisible.") ? new DO
 globalThis.localStorage = new Memoire();
 E.ajouter({ nom: "Marie Durand" }, { estMoi: true });
 const fichier = (auteur) => ({ name: "x.stab", text: async () => JSON.stringify({ format: "stab", version: 1, note: { module: "poutre", nom: "Reçue", chantier: "Réalex", etat: { poutres: [] }, auteur } }) });
-const r1 = await N.importer(fichier({ id: "ailleurs", ini: "lle", nom: "Louis Lejeune", c: 4 }));
+const r1 = await N.importer(fichier({ id: "ailleurs", ini: "lle", nom: "Luc Lemoine", c: 4 }));
 const r2 = await N.importer(fichier({ ini: "<script>alert(1)</script>", nom: "<img onerror=x>", c: "rouge" }));
 const r3 = await N.importer(fichier({ ini: "AB", nom: "x".repeat(500), c: 42, html: "<b>" }));
 out.importer = { auteur: r1.auteur, par: r1.par && r1.par.ini, piege: r2.auteur, borne: [r3.auteur.ini, r3.auteur.nom.length, r3.auteur.c, Object.keys(r3.auteur).sort()],
@@ -222,20 +222,20 @@ out.importer = { auteur: r1.auteur, par: r1.par && r1.par.ini, piege: r2.auteur,
 
 // ---- les RÔLES : le premier inscrit est administrateur ; lui seul nomme ; il en reste toujours un
 jouer("roles", new Memoire(), (mem) => {
-  const a = E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre, c = E.ajouter({ nom: "Paul Martin" }).membre;
+  const a = E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre, c = E.ajouter({ nom: "Paul Martin" }).membre;
   // (trois inscriptions dans la même milliseconde : on leur rend des dates d'inscription distinctes)
   const r0 = JSON.parse(mem.getItem("stab.equipe.v1")); r0.membres[a.id].cree = 1000; r0.membres[b.id].cree = 2000; r0.membres[c.id].cree = 3000; mem.setItem("stab.equipe.v1", JSON.stringify(r0));
   const roles = () => E.equipe().membres.map((m) => [m.initiales, m.role]);
   const depart = roles(), moiAdmin = E.estAdmin();
   const inconnu = E.nommer(b.id, "chef"), absent = E.nommer("personne", "admin");
   const n1 = E.nommer(b.id, "admin"), deux = roles(), encore = E.nommer(b.id, "admin");
-  const n2 = E.nommer(a.id, "membre"), apres = roles();             // Louis se retire le rôle : Marie reste administrateur
-  const refus = E.nommer(c.id, "admin"), louisAdmin = E.estAdmin(); // Louis n'est plus administrateur : il ne nomme plus
+  const n2 = E.nommer(a.id, "membre"), apres = roles();             // Luc se retire le rôle : Marie reste administrateur
+  const refus = E.nommer(c.id, "admin"), lucAdmin = E.estAdmin(); // Luc n'est plus administrateur : il ne nomme plus
   E.choisirMoi(b.id);
   const dernier = E.nommer(b.id, "membre"), toujours = roles();     // le dernier administrateur ne peut pas se retirer
   E.retirer(b.id);                                                  // l'administrateur quitte l'équipe : le premier inscrit le devient
   const releve = roles(), ecrit = Object.values(JSON.parse(mem.getItem("stab.equipe.v1")).membres).map((m) => m.role).sort();
-  return { depart, moiAdmin, inconnu, absent, n1: n1.ok, deux, encore: encore.inchange === true, n2: n2.ok, apres, refus, louisAdmin, dernier, toujours, releve, ecrit, libelles: E.ROLES };
+  return { depart, moiAdmin, inconnu, absent, n1: n1.ok, deux, encore: encore.inchange === true, n2: n2.ok, apres, refus, lucAdmin, dernier, toujours, releve, ecrit, libelles: E.ROLES };
 });
 // un registre d'AVANT les rôles (aucun champ « role »), et un rôle piégé : un seul administrateur, le plus ancien inscrit
 jouer("roles_anciens", new Memoire(() => null, { "stab.equipe.v1": JSON.stringify({ moi: "m2", membres: {
@@ -245,7 +245,7 @@ jouer("roles_anciens", new Memoire(() => null, { "stab.equipe.v1": JSON.stringif
 // ---- les MODULES VÉRIFIÉS : un administrateur, pour UNE version du module ; la marque tombe quand le calcul change
 jouer("verifications", new Memoire(), (mem) => {
   const mods = VF.modules(), sansPersonne = VF.verifier("poutre"), etat0 = VF.etat("poutre");
-  const a = E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre;
+  const a = E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre;
   const v1 = VF.verifier("poutre"), e1 = VF.etat("poutre"), d1 = VF.dire("poutre");
   const refus = ["predalle", "inconnu", "__proto__", "toString", ""].map((k) => VF.verifier(k).ok);
   E.choisirMoi(b.id);                                               // Marie est membre : ni vérifier, ni retirer
@@ -263,23 +263,23 @@ jouer("verifications", new Memoire(), (mem) => {
            e3: [e3.etat, e3.version === e3.actuelle], nb3, ret, e4, ret2, journal, phrase: J.phrase(J.lire()[0]), versions: VS.VERSIONS, cles: [...mem.m.keys()].sort() };
 });
 // un registre des vérifications réécrit à la main : rien de mal formé ne fait une marque
-const VP = VS.VERSIONS.poutre, SIG = { id: "x", ini: "LLE", nom: "Louis Lejeune", c: 0 };
+const VP = VS.VERSIONS.poutre, SIG = { id: "x", ini: "LLE", nom: "Luc Lemoine", c: 0 };
 jouer("verifications_piegees", new Memoire(() => null, { "stab.verifications.v1": JSON.stringify({
   poutre: { par: { ini: "<script>", nom: "x" }, t: 1, version: VP }, dalle: { par: SIG, t: "hier", version: VS.VERSIONS.dalle },
   soudures: { par: SIG, t: 5, version: "pas une empreinte" }, bois: { par: SIG, t: 5, version: VS.VERSIONS.bois }, corniere: null, inconnu: { par: SIG, t: 5, version: VP },
   predalle: { par: SIG, t: 5, version: VP } }) }), () => ({ etats: Object.fromEntries(["poutre", "dalle", "soudures", "bois", "corniere", "inconnu", "predalle"].map((k) => [k, VF.etat(k).etat])),
   tous: VF.tous().filter((m) => m.etat !== "non").map((m) => m.cle) }));
 jouer("verifications_abimees", new Memoire(() => null, { "stab.verifications.v1": "[1,2" }), (mem) => {
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   const avant = VF.etat("poutre").etat, v = VF.verifier("poutre");
   return { avant, ok: v.ok, copies: [...mem.m.keys()].filter((k) => k.startsWith("stab.verifications.v1.illisible.")).map((k) => mem.getItem(k)), apres: VF.etat("poutre").etat };
 });
 // ARGENT puis OR (14/11/2026) : un administrateur, la marque est argentée ; un DEUXIÈME administrateur, différent, la rend dorée
 jouer("verifications_or", new Memoire(), (mem) => {
-  const a = E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre, c = E.ajouter({ nom: "Paul Martin" }).membre;
+  const a = E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true }).membre, b = E.ajouter({ nom: "Marie Durand" }).membre, c = E.ajouter({ nom: "Paul Martin" }).membre;
   const nomme = E.nommer(b.id, "admin").ok;
-  const v1 = VF.verifier("poutre"), e1 = VF.etat("poutre"), signeLouis = VF.aSigne(e1, a), signeMarie = VF.aSigne(e1, b);
-  const v1b = VF.verifier("poutre"), e1b = VF.etat("poutre"), lignes1 = JSON.parse(mem.getItem(VF.CLE)).poutre.length;   // Louis encore : il ne compte qu'une fois
+  const v1 = VF.verifier("poutre"), e1 = VF.etat("poutre"), signeLuc = VF.aSigne(e1, a), signeMarie = VF.aSigne(e1, b);
+  const v1b = VF.verifier("poutre"), e1b = VF.etat("poutre"), lignes1 = JSON.parse(mem.getItem(VF.CLE)).poutre.length;   // Luc encore : il ne compte qu'une fois
   E.choisirMoi(b.id);
   const v2 = VF.verifier("poutre"), e2 = VF.etat("poutre"), d2 = VF.dire("poutre"), nb2 = VF.tous().filter((m) => m.etat === "verifie").length;
   E.choisirMoi(c.id);
@@ -292,7 +292,7 @@ jouer("verifications_or", new Memoire(), (mem) => {
   E.choisirMoi(b.id);
   VF.verifier("poutre");
   const ret = VF.retirer("poutre"), e5 = VF.etat("poutre"), apres = Object.hasOwn(JSON.parse(mem.getItem(VF.CLE)), "poutre");
-  return { nomme, v1: [v1.ok, v1.niveau], e1: [e1.etat, e1.niveau, e1.pars.map((p) => p.ini)], signes: [signeLouis, signeMarie], v1b: [v1b.ok, v1b.niveau],
+  return { nomme, v1: [v1.ok, v1.niveau], e1: [e1.etat, e1.niveau, e1.pars.map((p) => p.ini)], signes: [signeLuc, signeMarie], v1b: [v1b.ok, v1b.niveau],
            e1b: [e1b.etat, e1b.niveau, e1b.pars.length], lignes1, v2: [v2.ok, v2.niveau], e2: [e2.etat, e2.niveau, e2.pars.map((p) => p.ini), e2.par.ini, e2.t >= e1b.t],
            d2, nb2, membre: [membre.ok, e2m], lignes2, e3: [e3.etat, e3.niveau, e3.par.ini], v3: v3.niveau, e4: [e4.etat, e4.niveau, e4.pars.map((p) => p.ini)], lignes3,
            ret: ret.ok, e5: [e5.etat, e5.niveau, e5.pars.length], apres };
@@ -312,7 +312,7 @@ out.marques = { sansDocument: MQ.marquer() === undefined, sansRacine: MQ.marquer
 
 // ---- la RECHERCHE de l'accueil : modules, bibliothèques, projets, sous-projets, notes
 jouer("recherche", new Memoire(), () => {
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   P.creer("Réalex"); P.creerSous("Réalex", "Étude de la dalle"); P.creer("Dalton & fils");
   const n = N.nouvelle({ module: "dalle", nom: "Dalle R+2", chantier: "Réalex", dossier: "Étude de la dalle" }); N.ecrire(n);
   const idx = A.indexRecherche(N.toutes());
@@ -326,7 +326,7 @@ jouer("recherche", new Memoire(), () => {
 // ---- (lot 6) le GABARIT DU BUREAU : ce que la page « Paramètres » garde — les écarts à l'usine, par module, signés
 jouer("gabarit", new Memoire(), (mem) => {
   const vide = { lire: GB.lire("dalle"), dernier: GB.dernier() };
-  E.ajouter({ nom: "Louis Lejeune" }, { estMoi: true });
+  E.ajouter({ nom: "Luc Lemoine" }, { estMoi: true });
   const ok = GB.ecrire("dalle", { jeu_premier_lit: 0.5, pas_couture: 10 }, T);
   const lu = GB.lire("dalle"), autre = GB.lire("poutre"), d = GB.dernier();
   const usine = GB.ecrire("dalle", {}, T + 1);
@@ -335,7 +335,7 @@ jouer("gabarit", new Memoire(), (mem) => {
 jouer("gabarit_abime", new Memoire(() => null, { "stab.gabarit.v1": "[1, 2]" }), (mem) => ({ lire: GB.lire("dalle"), ecrit: GB.ecrire("dalle", { arrondi: 1 }, T),
   copies: [...mem.m.keys()].filter((k) => k.startsWith("stab.gabarit.v1.illisible.")).length, lu: GB.lire("dalle") }));
 jouer("gabarit_plein", new Memoire(() => new Error("QuotaExceededError")), () => ({ ecrit: GB.ecrire("dalle", { arrondi: 1 }, T), lu: GB.lire("dalle") }));
-out.gabarit_journal = ["gabarit.change", "gabarit.usine"].map((k) => { const p = J.phrase({ t: T, q: { ini: "LLE", nom: "Louis Lejeune" }, k, n: null, p: "", s: "", de: "", x: "Dalles béton armé" });
+out.gabarit_journal = ["gabarit.change", "gabarit.usine"].map((k) => { const p = J.phrase({ t: T, q: { ini: "LLE", nom: "Luc Lemoine" }, k, n: null, p: "", s: "", de: "", x: "Dalles béton armé" });
   return [p.qui, p.verbe, p.objet]; });
 console.log(JSON.stringify(out));
 """ % json.dumps("file://" + JS + "/")
@@ -353,21 +353,21 @@ print("\n=== 1 · L'équipe")
 I = D.get("initiales", {})
 chk("initiales : 1 à 5 lettres ou chiffres, mises en capitales, points et espaces retirés ; six lettres, rien, ou une balise : refusées",
     I.get("valides") == ["LLE", "LLE", "AB", "ÉB", "J2", "ABCDE", "", "", "ABC", "", "LL"], I.get("valides"))
-chk("initiales PROPOSÉES d'après le nom : Louis Lejeune → LLE (l'initiale du prénom, deux lettres du nom), Jean-Marc Dupont → JMD, un seul mot → "
+chk("initiales PROPOSÉES d'après le nom : Luc Lemoine → LLE (l'initiale du prénom, deux lettres du nom), Jean-Marc Dupont → JMD, un seul mot → "
     "trois lettres ; des initiales déjà prises : une autre proposition, libre",
-    I.get("proposees", [None] * 8)[:4] == ["LLE", "JMD", "LOU", "AVDB"] and I["proposees"][4] not in ("LLE", "") and I["proposees"][5] == "ÉBR"
-    and I["proposees"][6] == "" and I["proposees"][7] not in ("LLE", "LL", "LLJ", "LOL", "LLEJ", ""), I.get("proposees"))
+    I.get("proposees", [None] * 8)[:4] == ["LLE", "JMD", "LUC", "AVDB"] and I["proposees"][4] not in ("LLE", "") and I["proposees"][5] == "ÉBR"
+    and I["proposees"][6] == "" and I["proposees"][7] not in ("LLE", "LL", "LLM", "LUL", "LLEM", ""), I.get("proposees"))
 chk("e-mail : une adresse plausible (a@b.be) ; « a@b », un espace, rien : non", I.get("emails") == [True, False, False, False, True], I.get("emails"))
 Q = D.get("equipe", {})
 chk("équipe vide : personne ne s'est présenté — pas de « moi », pas de signature", Q.get("avant") == {"etat": "absente", "moi": None, "sig": None}, Q.get("avant"))
 chk("se présenter : le nom (espaces resserrés), l'e-mail, les initiales proposées (LLE), une teinte ; la signature porte les initiales et le nom, pas l'e-mail",
-    (Q.get("a") or {}).get("ok") is True and Q["a"]["membre"]["nom"] == "Louis Lejeune" and Q["a"]["membre"]["initiales"] == "LLE"
-    and Q["a"]["membre"]["email"] == "louis@bureau.example" and Q.get("moi") == "LLE"
-    and set(Q.get("sig") or {}) == {"id", "ini", "nom", "c"} and Q["sig"]["ini"] == "LLE" and Q["sig"]["nom"] == "Louis Lejeune", (Q.get("a"), Q.get("sig")))
+    (Q.get("a") or {}).get("ok") is True and Q["a"]["membre"]["nom"] == "Luc Lemoine" and Q["a"]["membre"]["initiales"] == "LLE"
+    and Q["a"]["membre"]["email"] == "luc@bureau.example" and Q.get("moi") == "LLE"
+    and set(Q.get("sig") or {}) == {"id", "ini", "nom", "c"} and Q["sig"]["ini"] == "LLE" and Q["sig"]["nom"] == "Luc Lemoine", (Q.get("a"), Q.get("sig")))
 R = Q.get("refus", {})
 chk("fiches refusées, avec le champ et la raison : sans nom ; initiales déjà prises (dit par qui) ; six lettres ; e-mail incomplet ; e-mail déjà pris (sans la casse)",
     all(R.get(k, {}).get("ok") is False for k in ("sansNom", "initialesPrises", "initialesLongues", "email", "emailPris"))
-    and R["sansNom"]["champ"] == "nom" and R["initialesPrises"]["champ"] == "initiales" and "Louis Lejeune" in R["initialesPrises"]["erreur"]
+    and R["sansNom"]["champ"] == "nom" and R["initialesPrises"]["champ"] == "initiales" and "Luc Lemoine" in R["initialesPrises"]["erreur"]
     and R["initialesLongues"]["champ"] == "initiales" and R["email"]["champ"] == "email" and R["emailPris"]["champ"] == "email", R)
 chk("deux membres ne portent jamais les mêmes initiales : « Lucie Lebon » reçoit une proposition autre que LLE ; modifier vers LLE est refusé",
     Q.get("propose") not in (None, "", "LLE") and (Q.get("modifRefus") or {}).get("ok") is False and (Q.get("modif") or {}).get("initiales") == "MDU"
@@ -379,7 +379,7 @@ chk("« Je suis… » : un autre membre devient la personne du poste (sa signatu
     Q.get("autre") is True and (Q.get("sig2") or {}).get("ini") == "MDU" and Q.get("moiRetire") is None and Q.get("cles") == ["stab.equipe.v1"], (Q.get("sig2"), Q.get("moiRetire"), Q.get("cles")))
 PA = D.get("pastille", {})
 chk("la pastille : les initiales dans un rond de la teinte du membre, son nom en infobulle ; « ? » pour un auteur inconnu",
-    'class="avatar c3 n3"' in PA.get("moi", "") and ">LLE</span>" in PA["moi"] and 'title="Louis Lejeune"' in PA["moi"]
+    'class="avatar c3 n3"' in PA.get("moi", "") and ">LLE</span>" in PA["moi"] and 'title="Luc Lemoine"' in PA["moi"]
     and 'class="avatar c2 n2 lg"' in PA.get("membre", "") and ">MD</span>" in PA["membre"] and "inconnu" in PA.get("inconnu", "") and ">?</span>" in PA["inconnu"], PA)
 chk("pastille piégée : un nom « <img onerror> » est écrit comme du TEXTE (échappé), une teinte hors palette revient à 0, des initiales « <script> » : auteur inconnu",
     "<img" not in PA.get("piege", "<img") and "&lt;img" in PA["piege"] and 'class="avatar c0 n2"' in PA["piege"] and "inconnu" in PA.get("refuse", "") and "<script" not in PA["refuse"], PA)
@@ -462,8 +462,8 @@ AS = D.get("abime_sans_copie", {})
 chk("si la copie échoue, RIEN n'est écrit : le registre abîmé reste intact, le geste est refusé et le dit",
     AS.get("ok") is False and "pas pu être enregistré" in str(AS.get("erreur")) and AS.get("intact") is True and AS.get("cles") == ["stab.projets.v1"], AS)
 IM = D.get("importer", {})
-chk("un .stab reçu : la signature de son auteur est gardée (LLE, Louis Lejeune) et celui qui l'importe signe la dernière main ; le journal dit « a importé »",
-    (IM.get("auteur") or {}).get("ini") == "LLE" and IM["auteur"]["nom"] == "Louis Lejeune" and IM["auteur"]["c"] == 4 and IM.get("par") == "MDU"
+chk("un .stab reçu : la signature de son auteur est gardée (LLE, Luc Lemoine) et celui qui l'importe signe la dernière main ; le journal dit « a importé »",
+    (IM.get("auteur") or {}).get("ini") == "LLE" and IM["auteur"]["nom"] == "Luc Lemoine" and IM["auteur"]["c"] == 4 and IM.get("par") == "MDU"
     and IM.get("journal") == [["note.importee", "MDU"]] * 3, IM)
 chk("un .stab piégé : des initiales « <script> » → pas d'auteur gardé (celui qui importe devient l'auteur) ; un nom de 500 caractères est borné, "
     "une teinte hors palette revient à 0, aucune autre clé n'est gardée",
@@ -478,7 +478,7 @@ chk("un administrateur nomme un autre administrateur (le redire ne change rien) 
     RO.get("n1") is True and RO.get("deux") == [["LLE", "admin"], ["MDU", "admin"], ["PMA", "membre"]] and RO.get("encore") is True
     and (RO.get("inconnu") or {}).get("ok") is False and (RO.get("absent") or {}).get("ok") is False, (RO.get("deux"), RO.get("inconnu"), RO.get("absent")))
 chk("SEUL un administrateur change un rôle : celui qui s'est retiré le sien ne nomme plus personne (la raison est dite)",
-    RO.get("n2") is True and RO.get("apres") == [["LLE", "membre"], ["MDU", "admin"], ["PMA", "membre"]] and RO.get("louisAdmin") is False
+    RO.get("n2") is True and RO.get("apres") == [["LLE", "membre"], ["MDU", "admin"], ["PMA", "membre"]] and RO.get("lucAdmin") is False
     and (RO.get("refus") or {}).get("ok") is False and "Seul un administrateur" in RO["refus"]["erreur"], (RO.get("apres"), RO.get("refus")))
 chk("il reste TOUJOURS un administrateur : le dernier ne peut pas se retirer le rôle ; s'il quitte l'équipe, le premier inscrit le devient — et c'est ÉCRIT",
     (RO.get("dernier") or {}).get("ok") is False and "toujours un administrateur" in RO["dernier"]["erreur"] and RO.get("toujours") == RO.get("apres")
@@ -499,7 +499,7 @@ chk("un administrateur déclare un module vérifié : son nom, la date, et la VE
     (VE.get("v1") or {}).get("ok") is True and VE["v1"]["par"]["ini"] == "LLE" and set(VE["v1"]["par"]) == {"id", "ini", "nom", "c"}
     and VE["v1"]["version"] == VE["versions"]["poutre"] and (VE.get("e1") or {}).get("etat") == "verifie" and VE["e1"]["version"] == VE["e1"]["actuelle"]
     and VE["d1"]["court"] == "Vérifié" and re.fullmatch(r"LLE · \d\d/\d\d/\d{4}", VE["d1"]["qui"]) is not None
-    and "vérifié par Louis Lejeune" in VE["d1"]["long"] and "Chaque note reste à relire" in VE["d1"]["long"], (VE.get("v1"), VE.get("d1")))
+    and "vérifié par Luc Lemoine" in VE["d1"]["long"] and "Chaque note reste à relire" in VE["d1"]["long"], (VE.get("v1"), VE.get("d1")))
 chk("ce qui ne se vérifie pas : un module absorbé par un autre (prédalle), un nom inconnu, « __proto__ », « toString », rien",
     VE.get("refus") == [False] * 5, VE.get("refus"))
 chk("SEUL un administrateur vérifie ou retire une vérification : un membre est refusé (la raison est dite) et rien ne change",
@@ -512,10 +512,10 @@ chk("le CALCUL du module change (une autre empreinte) : la marque TOMBE d'elle-m
 chk("revérifier pose la version du jour ; retirer la vérification rend le module « à vérifier » (le refaire ne change rien)",
     VE.get("v2") is True and VE.get("e3") == ["verifie", True] and VE.get("nb3") == [["poutre", "Poutres béton armé", "LLE"]]
     and (VE.get("ret") or {}).get("ok") is True and VE.get("e4") == "non" and (VE.get("ret2") or {}).get("inchange") is True, (VE.get("e3"), VE.get("nb3"), VE.get("ret"), VE.get("ret2")))
-chk("chaque vérification laisse sa ligne au journal : « Louis Lejeune a vérifié le module Poutres béton armé », « … a retiré la vérification du module … » ; "
+chk("chaque vérification laisse sa ligne au journal : « Luc Lemoine a vérifié le module Poutres béton armé », « … a retiré la vérification du module … » ; "
     "un geste refusé n'en laisse pas",
     [x for x in VE.get("journal", []) if x[0].startswith("module.")] == [["module.retire", "LLE", "Poutres béton armé"]] + [["module.verifie", "LLE", "Poutres béton armé"]] * 2
-    and VE.get("phrase") == {"qui": "Louis Lejeune", "verbe": "a retiré la vérification du module", "objet": "Poutres béton armé", "lieu": "", "suite": ""}
+    and VE.get("phrase") == {"qui": "Luc Lemoine", "verbe": "a retiré la vérification du module", "objet": "Poutres béton armé", "lieu": "", "suite": ""}
     and VE.get("cles") == ["stab.equipe.v1", "stab.journal.v1", "stab.verifications.v1"], (VE.get("journal"), VE.get("phrase"), VE.get("cles")))
 VP_ = D.get("verifications_piegees", {})
 chk("un registre des vérifications réécrit à la main : une signature « <script> », une date qui n'en est pas une, une version qui n'est pas une empreinte, "
@@ -534,7 +534,7 @@ chk("le MÊME administrateur revérifie : il ne compte qu'une fois — la marque
 chk("OR : un DEUXIÈME administrateur, différent, vérifie la même version — la marque est dorée, « Vérifié deux fois · LLE, MDU · la date », "
     "les deux noms dans la phrase ; le module compte une fois",
     VO.get("v2") == [True, "or"] and VO.get("e2") == ["verifie", "or", ["LLE", "MDU"], "LLE", True] and (VO.get("d2") or {}).get("court") == "Vérifié deux fois"
-    and re.fullmatch(r"LLE, MDU · \d\d/\d\d/\d{4}", VO["d2"]["qui"]) is not None and "vérifié par Louis Lejeune et Marie Durand" in VO["d2"]["long"]
+    and re.fullmatch(r"LLE, MDU · \d\d/\d\d/\d{4}", VO["d2"]["qui"]) is not None and "vérifié par Luc Lemoine et Marie Durand" in VO["d2"]["long"]
     and "relue par deux administrateurs" in VO["d2"]["long"] and "Chaque note reste à relire" in VO["d2"]["long"] and VO.get("nb2") == 1 and VO.get("lignes2") == 2,
     (VO.get("v2"), VO.get("e2"), VO.get("d2"), VO.get("nb2"), VO.get("lignes2")))
 chk("un MEMBRE ne fait pas l'or : refusé, la marque ne change pas",
@@ -613,9 +613,9 @@ chk("gabarit abîmé (un tableau) : lu comme vide, jamais écrasé sans copie (u
     "écrit, et on le sait (faux)",
     GBA.get("lire") is None and GBA.get("ecrit") is True and GBA.get("copies") == 1 and GBA.get("lu") == {"arrondi": 1}
     and GBP.get("ecrit") is False and GBP.get("lu") is None, (GBA, GBP))
-chk("le journal dit le geste : « Louis Lejeune a changé le gabarit du bureau : Dalles béton armé » ; « … a rendu aux valeurs d'usine le gabarit : … »",
-    D.get("gabarit_journal") == [["Louis Lejeune", "a changé le gabarit du bureau :", "Dalles béton armé"],
-                                 ["Louis Lejeune", "a rendu aux valeurs d'usine le gabarit :", "Dalles béton armé"]], D.get("gabarit_journal"))
+chk("le journal dit le geste : « Luc Lemoine a changé le gabarit du bureau : Dalles béton armé » ; « … a rendu aux valeurs d'usine le gabarit : … »",
+    D.get("gabarit_journal") == [["Luc Lemoine", "a changé le gabarit du bureau :", "Dalles béton armé"],
+                                 ["Luc Lemoine", "a rendu aux valeurs d'usine le gabarit :", "Dalles béton armé"]], D.get("gabarit_journal"))
 
 # ================================================================================================ 4 · les sources
 print("\n=== 4 · Les sources")
@@ -694,18 +694,18 @@ chk("l'ACCUEIL porte les projets (le champ qui en crée un, la liste, « Tout vo
     "chaque repère une seule fois ; la pastille de la personne mène à l'équipe",
     not une_fois(ACC, ACC_IDS) and re.search(r'<a class="btn ghost sm" href="projets">Tout voir', ACC) is not None
     and re.search(r'<a class="btn ghost sm" href="equipe">Équipe', ACC) is not None and '<a class="bu-moi" id="moi" href="equipe"' in ACC
-    and 'placeholder="Nouveau projet : le nom du chantier"' in ACC, une_fois(ACC, ACC_IDS))
+    and 'placeholder="Nouveau projet : nom du chantier"' in ACC, une_fois(ACC, ACC_IDS))
 PRJ_IDS = ["pj-fil", "importer", "ouvrir-nouvelle", "pj", "pj-arbre", "pj-champ-form", "pj-champ", "pj-champ-creer", "pj-noeuds", "pj-liste", "pj-volet",
            "nouvelle", "nn-chantier", "nn-dossier", "nn-nom", "nn-creer", "icones", "toast"]
-chk("la page PROJETS : l'arbre et son champ « Chercher ou créer un projet », la liste, le volet, « Nouvelle note », l'import — chaque repère une fois ; "
+chk("la page PROJETS : l'arbre et son champ « Chercher ou créer », la liste, le volet, « Nouvelle note », l'import — chaque repère une fois ; "
     "UNE barre pour les trois formats (.top.bu-top, pas d'en-tête .mhead à part) : le fil, l'import et « Nouvelle note » restent au téléphone",
     not une_fois(PRJ, PRJ_IDS) and '<header class="top bu-top">' in PRJ and 'class="mhead"' not in PRJ
-    and '<div class="proj bu-proj" id="pj" data-vue="arbre">' in PRJ and 'placeholder="Chercher ou créer un projet"' in PRJ
+    and '<div class="proj bu-proj" id="pj" data-vue="arbre">' in PRJ and 'placeholder="Chercher ou créer"' in PRJ
     and PRJ.count("data-theme-toggle") == 2, (une_fois(PRJ, PRJ_IDS), PRJ.count("data-theme-toggle")))
 EQU_IDS = ["eq-nb", "eq-moi", "eq-titre", "eq-membres", "eq-form", "eq-nom", "eq-ini", "eq-email", "eq-erreur", "eq-filtre", "eq-journal", "icones", "toast"]
 chk("la page ÉQUIPE : moi, les membres, le formulaire d'ajout (nom, initiales, e-mail), le journal — chaque repère une fois ; l'e-mail est un champ "
     "d'adresse, facultatif ; la page dit où l'équipe est enregistrée (ce navigateur)",
-    not une_fois(EQU, EQU_IDS) and re.search(r'<input id="eq-email" type="email"[^>]*placeholder="adresse e-mail \(facultatif\)"', EQU) is not None
+    not une_fois(EQU, EQU_IDS) and re.search(r'<input id="eq-email" type="email"[^>]*placeholder="e-mail \(facultatif\)"', EQU) is not None
     and "enregistrés <b>dans ce navigateur</b>" in EQU, une_fois(EQU, EQU_IDS))
 chk("« Nouvelle note » (accueil et projets, la même fenêtre) : Projet, Sous-projet, Nom de la note — les projets et sous-projets connus sont proposés",
     all(re.search(r'<label><span>Projet</span><input id="nn-chantier" list="nn-chantiers"', h) and re.search(r'<label><span>Sous-projet</span><input id="nn-dossier" list="nn-dossiers"', h)
@@ -773,7 +773,7 @@ chk("l'accueil a sa RECHERCHE (modules, projets, notes) : un vrai champ dans un 
     "départ, le raccourci Ctrl K annoncé ; « Reprendre » mène à toutes les notes (« Tout voir »)",
     not une_fois(ACC, ["ac-recherche-form", "ac-recherche", "ac-resultats"]) and _cherche is not None
     and re.search(r'<form class="bigsearch" id="ac-recherche-form" role="search" autocomplete="off">', _cherche.group(0)) is not None
-    and re.search(r'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher un module, un projet, une note…"[^>]*aria-controls="ac-resultats"', _cherche.group(0)) is not None
+    and re.search(r'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher…"[^>]*aria-controls="ac-resultats"', _cherche.group(0)) is not None
     and re.search(r'<div class="bu-resultats" id="ac-resultats" role="listbox"[^>]* hidden></div>', _cherche.group(0)) is not None and '<span class="kbd" aria-hidden="true">Ctrl K</span>' in _cherche.group(0)
     and re.search(r'<span class="h2">Reprendre</span><span class="muted" id="nb-notes"></span><a class="btn ghost sm" href="projets">Tout voir', ACC) is not None
     and len(re.findall(r'<a class="btn ghost sm" href="projets">Tout voir', ACC)) == 2, une_fois(ACC, ["ac-recherche-form", "ac-recherche", "ac-resultats"]))

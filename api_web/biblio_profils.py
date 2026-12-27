@@ -225,7 +225,7 @@ def _texte(cle: str, valeur: str, vide: str = "") -> str:
 
 
 def _borne(cle: str, valeur: Optional[float], unite: str) -> str:
-    v = "" if valeur is None else C.nb(valeur, 6)
+    v = C.valeur_champ(valeur)
     u = f'<span class="u">{C.esc(unite)}</span>' if unite else ""
     return f'<div class="field bib-borne"><input data-param="{C.esc(cle)}" inputmode="decimal" value="{C.esc(v)}" placeholder="—">{u}</div>'
 
@@ -266,10 +266,10 @@ def _texte_filtre(f: Dict) -> str:
     s, u = _symbole_unite(f["cle"])
     u = f"{NBSP}{u}" if u else ""
     if f["min"] is not None and f["max"] is not None:
-        return f"{C.nb(f['min'], 6)} ≤ {s} ≤ {C.nb(f['max'], 6)}{u}"
+        return f"{C.saisie(f['min'], 0, 6)} ≤ {s} ≤ {C.saisie(f['max'], 0, 6)}{u}"
     if f["min"] is not None:
-        return f"{s} ≥ {C.nb(f['min'], 6)}{u}"
-    return f"{s} ≤ {C.nb(f['max'], 6)}{u}"
+        return f"{s} ≥ {C.saisie(f['min'], 0, 6)}{u}"
+    return f"{s} ≤ {C.saisie(f['max'], 0, 6)}{u}"
 
 
 def _pastilles_posees(r: Dict) -> str:
@@ -325,7 +325,7 @@ def _barre_profils(r: Dict, n: int, montres: int) -> str:
     """La barre compacte : la recherche, les séries courantes, « Filtres » et « Affichage », ce qui est posé, le nombre
     de profilés ; puis les familles."""
     corps_f, bornes = _filtres(r)
-    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · 100×100 · L 50…")}</span>'
+    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · L 50")}</span>'
           + BB._champ("courants", "", BB._case("courants", r["courants"], "Séries courantes", CO.AIDE_COURANTS))
           + f'<span class="bib-p bib-p-menu">{_menu("filtres", "filter", "Filtres", corps_f, str(bornes) if bornes else "")}</span>'
           + f'<span class="bib-p bib-p-menu">{_menu("affichage", "layout-grid", "Affichage", _affichage(r, n, montres))}</span>'
@@ -581,7 +581,7 @@ def rendre(params: Dict, hote: str) -> Dict:
                          [BB._texte_brut(s) for s in sources], texte="—")
         return {"titre": "Profilés", "barre": barre, "tableau": tableau, "bande": _apercu_vide(r), "pourquoi": pourquoi,
                 "sources": BB._sources(*sources), "fiche": fiche, "params": L.out, "message": L.message()}
-    phrase = f"{C.esc(D.legende(p))} — " + " · ".join(
+    phrase = f"{C.phrase(D.legende(p))} — " + " · ".join(
         f"{CW.symbole(c)} = {CAT.formater(p[c], c)}{NBSP}{C.esc(CAT.UNITE.get(c, ''))}" for c in ("A", "Iy", "Wpl_y", "Iz") if p.get(c) is not None)
     termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau"}
               for _g, props in CO.fiche(p) for c, _lib, _val, u, _a in props]

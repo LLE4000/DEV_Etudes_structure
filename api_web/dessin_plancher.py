@@ -18,7 +18,7 @@ place d'un dessin ; leurs styles sont dans site/web/css/modules/plancher.css.
 """
 import html
 import re
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import dessin as DS
@@ -27,6 +27,7 @@ from plancher.charges import operations as OP
 from plancher.charges import symboles as SY
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ORANGE, ORANGE_F = DS.ORANGE, DS.ORANGE_F
 VERT_FONCE, VERT_PALE = "#15803d", "#dcfce7"          # --att et --ok-bg de la charte
@@ -34,6 +35,16 @@ SEUILS_SITE = (0.95, 1.0)                              # le code couleur du site
 _TITRE = re.compile(r"<title>.*?</title>", re.S)
 _INTERACTION = re.compile(r'\s(?:class="ed(?: [a-z]+)?"|data-(?:group|drag|drag2|dsym|dsym2|key|sym|action)="[^"]*")')
 _RACINE = re.compile(r"<svg ([^>]*?)>", re.S)
+# (lot DH, étape 5) chaque dessin a trois compositions (``dessin_formats``) : la taille de ses textes est DEMANDÉE au dessin partagé,
+# avant qu'il place ses étiquettes. Avant la fusion de l'étape 5, il ne la prend pas encore : une seule composition.
+COMPOSE = hasattr(DS, "facteur")
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : au téléphone, les graduations du bandeau et les noms du plan dessous à
+#  8,9 px.) Une vue qui se compose elle-même (« .chp-vue » : le bandeau du balayage, le plan dessous) garde 4 px de chaque côté de la
+#  feuille — css/modules/plancher.css, « padding: 2px 4px 6px » ; copie NOMMÉE, tests/test_plancher_charges_dessin.py la lie. Le bandeau
+#  et le plan du téléphone étaient composés pour la feuille entière : 358 px, pour 350.
+MARGE_VUE = 8.0
+# le plan SOUS le bandeau du balayage : la feuille, moins le bandeau et sa phrase (css/modules/plancher.css, .chp-bal-p)
+SOUS_BANDEAU = (((640.0, 490.0), (690.0, 370.0)), ((710.0, 360.0),), tuple((l - MARGE_VUE, h) for l, h in DF.ETROITES))
 
 
 def echapper(x):
@@ -64,12 +75,17 @@ def _habiller(svg: str, prefixe: str, ancien: str, titre: str) -> str:
     return _RACINE.sub(racine, s, count=1)
 
 
+def _ecran(prefixe: str, titre: str, dessiner: Callable[[str, float], str], feuilles=DF.FEUILLES) -> str:
+    """Un dessin, ses trois compositions : ``dessiner(préfixe, k)``, ``k`` ce dont ses textes grossissent."""
+    return DF.composer(prefixe, titre, dessiner, feuilles) if COMPOSE else dessiner(prefixe, 1.0)
+
+
 def _rayon_etiquette(ctx: Dict) -> None:
     """Le nom d'un engin s'écrit sous son symbole, à ``rayon_etiquette`` (mm écran) de son centre ; etat.contexte_dessin
     le place à |dy| + 900 mm, ce qui le faisait chevaucher les étiquettes « P1 · 45 kN » des appuis du bas (capture du
     07/11/2026). Le site le descend sous la plus basse de ces étiquettes, avec la taille de texte du plan (k)."""
     v = DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1))
-    k = max(1.0, v.largeur_svg / DS.LARGEUR_REF)
+    k = DS.facteur(ctx, v) if COMPOSE else max(1.0, v.largeur_svg / DS.LARGEUR_REF)
     for en in ctx.get("engins", []):
         _, cy = v.s(en["x"], en["y"])
         bas = 0.0
@@ -80,24 +96,28 @@ def _rayon_etiquette(ctx: Dict) -> None:
         en["rayon_etiquette"] = max(en.get("rayon_etiquette", 1600), bas + 60 + DS.FS_S * k)
 
 
-def plan(ctx: Dict, prefixe: str) -> str:
+def plan(ctx: Dict, prefixe: str, feuilles=DF.FEUILLES) -> str:
     """Le plan du plancher à l'échelle (mm), statique : appuis, éléments teintés par leur taux, engins à l'échelle de
     leur fiche, semelles et charges par appui, plateaux et aires efficaces, filières, charges réparties, cotes."""
-    c = echapper(dict(ctx))
-    c["impression"] = True
-    c["seuils"] = SEUILS_SITE
-    _rayon_etiquette(c)
-    svg, _, _ = DS.plan(c)
-    return _habiller(_legende_plan(svg, c), prefixe, "chp_", "Plan du plancher")
+    base = DS.FS_S * max(1.0, DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1)).largeur_svg / DS.LARGEUR_REF)
+
+    def dessiner(ident: str, k: float) -> str:
+        c = echapper(dict(ctx))
+        c["impression"] = True
+        c["seuils"] = SEUILS_SITE
+        c["texte"] = k * base                                     # (le plus petit corps voulu, en mm du dessin)
+        _rayon_etiquette(c)
+        svg, _, _ = DS.plan(c)
+        return _habiller(_legende_plan(svg, c), ident, "chp_", "Plan du plancher")
+    return _ecran(prefixe, "Plan du plancher", dessiner, feuilles)
 
 
 def _legende_plan(svg: str, ctx: Dict) -> str:
     """La légende des symboles du plan (celle que l'écran d'origine écrit sous son plan : semelle, plateau, aire efficace,
     filière, couleurs des éléments), dessinée avec les MÊMES symboles, sur une ligne de plus au bas du dessin."""
     v = DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1))
-    k = max(1.0, v.largeur_svg / DS.LARGEUR_REF)
-    y_appui = DS.OY + v.H + (280 if v.sens == 1 else 1000) + 290 + 330 * k        # la ligne « ● appui » de dessin.plan
-    y = y_appui + 380 * k
+    k = DS.facteur(ctx, v)
+    y = DS.y_appuis(ctx, v, k) + 380 * k                       # sous la ligne « ● appui » de dessin.plan
     fs, s = DS.FS_S * k, 170 * k
     ns = DS.NS
     items = [(f'<rect x="{{x}}" y="{{y}}" width="{s:.0f}" height="{s:.0f}" fill="{DS.NOIR}"/>', s, "semelle"),
@@ -111,32 +131,46 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
              (f'<rect x="{{x}}" y="{{y}}" width="{1.6 * s:.0f}" height="{s:.0f}" fill="{DS.ROUGE_F}" stroke="{DS.ROUGE}" stroke-width="1" {ns}/>',
               1.6 * s, "&gt; 100 %")]
     gap, esp = 90 * k, 330 * k
-    total = sum(w + gap + len(t.replace("&gt;", ">")) * fs * 0.56 + esp for _, w, t in items) - esp
-    sc = min(1.0, (v.largeur_svg - 600) / total)
-    x = max(300.0, DS.OX if DS.OX + total * sc <= v.largeur_svg - 300 else 300.0)
-    out = [f'<g transform="translate({x:.0f} {y:.0f}) scale({sc:.4f})">']
-    cx = 0.0
+    # (lot DH, étape 5) elle se REPLIE à la largeur du dessin, à la taille de ses textes : réduite pour tenir sur une ligne, elle ne se
+    # lisait plus sur un plan étroit
+    rangs, larges = [[]], [0.0]
     for forme, w, t in items:
-        h = s if "filière" not in t else 0.55 * s
-        out.append(forme.format(x=f"{cx:.0f}", y=f"{-0.36 * fs - h / 2:.0f}"))
-        cx += w + gap
-        out.append(f'<text x="{cx:.0f}" y="0" font-size="{fs:.0f}" fill="{DS.GRIS}">{t}</text>')
-        cx += len(t.replace("&gt;", ">")) * fs * 0.56 + esp
-    out.append("</g>")
+        l = w + gap + len(t.replace("&gt;", ">")) * fs * 0.56
+        if rangs[-1] and larges[-1] + esp + l > v.largeur_svg - 600:
+            rangs.append([])
+            larges.append(0.0)
+        cx = larges[-1] + (esp if rangs[-1] else 0.0)
+        rangs[-1].append((forme, w, t, cx))
+        larges[-1] = cx + l
+    x = max(300.0, DS.OX if DS.OX + max(larges) <= v.largeur_svg - 300 else 300.0)
+    out = []
+    for n, rang in enumerate(rangs):
+        y += 1.55 * fs if n else 0.0
+        out.append(f'<g transform="translate({x:.0f} {y:.0f})">')
+        for forme, w, t, cx in rang:
+            h = s if "filière" not in t else 0.55 * s
+            out.append(forme.format(x=f"{cx:.0f}", y=f"{-0.36 * fs - h / 2:.0f}"))
+            out.append(f'<text x="{cx + w + gap:.0f}" y="0" font-size="{fs:.0f}" fill="{DS.GRIS}">{t}</text>')
+        out.append("</g>")
     h_neuf = y + 260 * k
-    svg = re.sub(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', lambda m: f'viewBox="0 0 {m.group(1)} {max(float(m.group(2)), h_neuf):.0f}"', svg, count=1)
+    # (l'origine de la feuille : au-dessus de 0 quand le dessin monte, à gauche de 0 quand sa cote grandit — ``dessin.plan``)
+    svg = re.sub(r'viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"',
+                 lambda m: f'viewBox="{m.group(1)} {m.group(2)} {m.group(3)} {max(float(m.group(4)), h_neuf - float(m.group(2))):.0f}"', svg, count=1)
     return svg.replace("</svg>", "".join(out) + "</svg>", 1)
 
 
 def coupe(ctx: Dict, prefixe: str) -> str:
     """La coupe transversale sous un appui : éléments voisins, couche de compression, plateau, semelle, charge,
     diffusion à 45° et aire efficace."""
-    return _habiller(DS.coupe(echapper(dict(ctx))), prefixe, "cpc_", "Coupe sous l'appui")
+    titre = "Coupe sous l'appui"
+    return _ecran(prefixe, titre, lambda ident, k: _habiller(DS.coupe(dict(echapper(dict(ctx)), k=k)), ident, "cpc_", titre))
 
 
 def bandeau(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, prefixe: str) -> str:
     """Le bandeau du balayage : taux du plancher entier selon la position de l'engin, position actuelle, la pire."""
-    return _habiller(DS.balayage(points, pire, x_actuel, L), prefixe, "bal_", "Balayage de la position de l'engin")
+    titre = "Balayage de la position de l'engin"
+    large = tuple(tuple((l - MARGE_VUE, 1e9) for l, _h in places) for places in DF.FEUILLES)   # (sa hauteur est libre)
+    return _ecran(prefixe, titre, lambda ident, k: _habiller(DS.balayage(points, pire, x_actuel, L, **({"k": k} if COMPOSE else {})), ident, "bal_", titre), large)
 
 
 def pictogramme(gabarit: Dict, w: int = 84, h: int = 54) -> str:
@@ -153,8 +187,8 @@ def vue_methode(gabarits: Optional[Dict[str, Dict]] = None, dispo: Optional[Dict
     out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que le calcul vérifie, et la référence de chaque règle.</p>'
     for sec in MET.sections(params) if params is not None else MET.SECTIONS:
         out += f'<h4>{C.esc(sec["titre"])}</h4>' + "".join(f"<p>{C.symb_math(_fr_txt(p))}</p>" for p in sec["paragraphes"])
-    out += f'<h4>Références</h4><p>{C.esc(" · ".join(MET.REFERENCES))}</p>'
-    out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.esc(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"
+    out += f'<h4>Références</h4><p>{C.symb_math(" · ".join(MET.REFERENCES))}</p>'
+    out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.symb_math(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"
     if gabarits is not None:
         out += "<h4>Bibliothèque et sources</h4>" + _tableau_bibliotheque(gabarits, dispo or {}, hourdis or {})
     return out + "</div>"
@@ -169,6 +203,10 @@ def _nombre(x, ecrire) -> str:
     return ecrire(x)
 
 
+# un texte du moteur posé dans la page (la source d'une fiche : « f_m,k », « M_Rd, V_Rd ») : ses symboles avec leur indice
+_dit = getattr(C, "phrase", C.symb_math)           # (``commun.phrase`` : part E3 de la même étape)
+
+
 def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hourdis: Dict[str, Dict]) -> str:
     """Les données de bibliothèque (engins, plateaux, hourdis, profilés de filière) et leurs SOURCES — le tableau de
     l'onglet Méthode de l'écran d'origine, avec la vignette de chaque engin."""
@@ -176,32 +214,31 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
     for nom, g in gabarits.items():
         app = ", ".join(f"{a['nom']} ({C.nb(a['dx'])} ; {C.nb(a['dy'])}) m {C.saisie(a['a'] * 1e3)} × {C.saisie(a['b'] * 1e3)}" for a in g["appuis"])
         typ = f"engin · {g.get('type_appuis', '')}" + (" · générique" if g.get("generique") else " · fiche du fichier")
-        lignes.append((f'<span class="chp-pic">{pictogramme(g, 60, 38)}</span>', nom, typ, app, g.get("source") or "—"))
+        lignes.append((f'<span class="chp-pic">{pictogramme(g, 60, 38)}</span>', nom, typ, app, _dit(g.get("source") or "—")))
     for nom, d in dispo.items():
         if d.get("type") == "plateau":
             # lot B (brief v12 § 19.2) : une donnée illisible d'une fiche (fichier modifié à la main : f = « abc ») est écrite
             # telle quelle, entre guillemets — la vue s'affiche (elle levait ValueError et l'écran entier tombait)
             f = OP.resistance_plateau(d, lambda v: f"f = {_nombre(v, C.nb)} MPa")
             dims = " × ".join(_nombre(d.get(k, 0), C.saisie) for k in ("A", "Bp", "t"))
-            lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", d.get("source") or "—"))
+            lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", _dit(d.get("source") or "—")))
         elif d.get("origine") == "fiche":
             sec = d.get("section", {})
-            txt = sec.get("profil") or f"rectangle {C.nb(sec.get('b'))} × {C.nb(sec.get('h'))} mm sur champ"
-            lignes.append(("", nom, "filière · fiche du fichier", f"{txt} · {d.get('materiau', '')}", d.get("source") or "—"))
+            txt = sec.get("profil") or f"rectangle {C.saisie(sec.get('b'))} × {C.saisie(sec.get('h'))} mm sur champ"
+            lignes.append(("", nom, "filière · fiche du fichier", f"{txt} · {d.get('materiau', '')}", _dit(d.get("source") or "—")))
     for nom, d in hourdis.items():
         if d.get("catalogue"):                 # une variante d'un catalogue de fabricant : une ligne par catalogue, plus bas
             continue
         lignes.append(("", nom, "hourdis" + (" · générique" if d.get("generique", True) else " · fiche du fichier"),
-                       f"M_Rd {C.nb(d.get('M_Rd') or 0)} · V_Rd {C.nb(d.get('V_Rd') or 0)} ({d.get('nature', 'Rd')})", d.get("source") or "—"))
+                       f"M_Rd {C.saisie(d.get('M_Rd') or 0)} · V_Rd {C.saisie(d.get('V_Rd') or 0)} ({d.get('nature', 'Rd')})", _dit(d.get("source") or "—")))
     for k in BIB.resume_catalogues(hourdis):
         lignes.append(("", k["titre"], "hourdis · catalogue du fabricant",
                        f"{len(k['profils'])} profils ({k['profils'][0]} à {k['profils'][-1]}), {k['variantes']} variantes · M_Rd "
-                       f"{C.nb(k['M_min'])} à {C.nb(k['M_max'])} kN·m · V_Rd {C.nb(k['V_min'])} à {C.nb(k['V_max'])} kN par élément ({k['nature']})",
-                       f"{k['document']} — transcrit dans {k['fichier']}"))
-    lignes.append(("", "Profilés", "filières · catalogue", "IPE, HEA, HEB (I_y, W_el, masse)",
-                   "catalogue des profilés du site"))
+                       f"{C.saisie(k['M_min'])} à {C.saisie(k['M_max'])} kN·m · V_Rd {C.saisie(k['V_min'])} à {C.saisie(k['V_max'])} kN par élément ({k['nature']})",
+                       C.esc(f"{k['document']} — transcrit dans {k['fichier']}")))
+    lignes.append(("", "Profilés", "filières · catalogue", "IPE, HEA, HEB (I_y, W_el, masse)", "catalogue des profilés du site"))
     corps = "".join(f'<tr><td class="chp-pc">{pic}</td><td><b>{C.esc(nom)}</b><span>{C.esc(typ)}</span></td><td>{C.symb_math(contenu)}</td>'
-                    f'<td class="chp-src">{C.esc(src)}</td></tr>' for pic, nom, typ, contenu, src in lignes)
+                    f'<td class="chp-src">{src}</td></tr>' for pic, nom, typ, contenu, src in lignes)
     return (f'<p class="chp-meth">Les fiches livrées sont GÉNÉRIQUES et nommées comme telles : '
             f'chaque valeur porte sa source ; une charge par appui absente vaut 0 et bloque le calcul.</p>'
             f'<table class="vtab chp-tab"><thead><tr><th></th><th>Fiche</th><th>Contenu</th><th>Source</th></tr></thead><tbody>{corps}</tbody></table>')

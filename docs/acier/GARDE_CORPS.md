@@ -379,8 +379,9 @@ en lignes « libellé · valeur » (garde-corps, hauteur — avec la descente d_
 H + d_h en latéral —, montants — « aucun : la main courante porte de mur à mur » sans
 montant —, main courante, barreaux, lisse basse, acier, VÉRIFICATION et ses limites, fixation) ;
 les QUATRE CHARGES, une à une — le symbole et la valeur sur la première ligne, le nom dessous,
-l'origine en gris — et la règle des cas distincts ; les dessins (élévation et coupe A-A côte à
-côte, vue en plan). Puis 1 · MONTANT, 2 · MAIN COURANTE, le RÉCAPITULATIF (barres de taux),
+l'origine en gris — et la règle des cas distincts ; les dessins (depuis le 23/12/2026, § 16 :
+l'élévation sur toute la largeur de la colonne, la vue en plan dessous ou au bas d'une autre
+colonne ; la coupe A-A est en page 2). Puis 1 · MONTANT, 2 · MAIN COURANTE, le RÉCAPITULATIF (barres de taux),
 3 · BARREAUX, 4 · ANCRAGE, la CONCLUSION : chaque élément porte sa pastille η, son cas
 gouvernant et les autres cas avec leur taux, une ligne de données (H, s_trib, L, appuis), puis
 ses formules développées par GROUPE dans l'ordre de lecture — charges → sollicitations →
@@ -392,8 +393,8 @@ sien. En latéral : « ANCRAGE — platine
 latérale en nez de dalle », P (arrachement), z = e_x, Z = M/z + P/2, m = e_y/2 − b/2 − 0,8·a·√2.
 Sans montant : « 1 · MAIN COURANTE » porteuse sur L de mur à mur, puis « ANCRAGE — main
 courante ancrée dans les murs » avec H et V de chaque mur.
-Page 2 · DÉTAILS ET MÉTHODE : platine en plan et coupe sur la fixation (ou vue de face et coupe
-horizontale), les montants un à un avec leur cas, la section et la bibliothèque, la soudure
+Page 2 · DÉTAILS ET MÉTHODE : la coupe A-A, la platine en plan et la coupe sur la fixation (ou
+vue de face et coupe horizontale), les montants un à un avec leur cas, la section et la bibliothèque, la soudure
 (vue et formules par groupe ; les deux cordons C8 par leurs formules), la méthode choisie —
 avec la section « Ancrage latéral » quand la fixation l'est —, les références, le cartouche avec
 l'échelle de l'élévation.
@@ -629,7 +630,7 @@ ci-dessous).
    n'est pas retouchée et que les longueurs n'ont pas changé : L/100, 1 mm, L/100 ; 300, 3,6 mm, 300.
 2. **Une saisie se relit telle que saisie** (K4.4/K5.3b, D1–D4 a) : « 10,5 », « 30,5° », « 110,125 », « 4,125 » partout —
    écran, dessins, note ; une LIMITE saisie dans une ligne de vérification (N_Rd, V_Rd en Eurocode, f_adm en mm) aussi ;
-   les substitutions des formules sans milliers (« 1100/100 »), la prose et les tableaux avec (« 1 100 mm »). Les efforts
+   les milliers à l'espace fine partout — les formules aussi depuis l'étape 5 (« 1 100/100 »). Les efforts
    CALCULÉS par l'écrivain de la vue des soudures (``acier/soudures/affichage.effort``, reliquat 30) : « V = 0,675 kN »
    partout sur la page. Les longueurs en m tirées d'une saisie en mm par la règle des mètres (reliquat 18) :
    « 3,62 m en 4 travées de 0,905 m ».
@@ -686,6 +687,18 @@ ci-dessous).
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides. Corrigé le 24/12/2026 (§ 13
     déplaçait ces lignes, et une note de plus tombait dans ce cas) : un cinquième de ligne sous |f| (`note.formules`), plus aucun
     indice caché ; les 93 entrées sortent du registre par leur outil, sur le corpus complet.
+
+12. **Lot DH, étape 5 (décision du bureau du 23/12/2026) : les petites valeurs calculées.** Les efforts (ligne « Gouverne »,
+    vues, tableau des montants) gardent trois chiffres utiles par l'écrivain des soudures (`affichage.effort`) : « M = 0,0675
+    kN·m », plus « 0,07 » ; « V = 0,514 kN » partout, plus « 0,51 » à côté de « 0,514 ». Un résultat de formule garde trois
+    chiffres utiles au moins (`acier.substitution.imprime`) : « f = 0,00686 mm », plus « 0,007 » ; « M_h = 0,0506 kN·m », la
+    valeur que la ligne suivante reprend, plus « 0,051 » ; « τ∥ = 0,703 N/mm² », plus « 0,7 ». Le terme qui le reprend dans la
+    ligne du taux suit (`formules._arr`). Une largeur d'influence CALCULÉE (7 200 mm en sept travées : 7200/7) s'écrit
+    « 1 029 » dans les formules, plus « 1028,571 », les trois décimales d'une saisie (`formules._s`). Les formules écrivent leurs
+    milliers à l'espace fine, comme les phrases et les tableaux. Aucun
+    calcul ne change. La note composait mal un message qui portait déjà un symbole composé (« σ_adm = f_y/1,5 » brut en
+    fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`). Les arguments d'un max s'y séparent par « ; » : « η = max(0,0183 ;
+    0,5827 ; 0,6373) », plus « max(0,0183, 0,5827, 0,6373) » où la virgule est aussi décimale (`riche.arguments`).
 
 ## 12 · Second audit du 23/12/2026 — charges, main courante, pièce d'angle, saisies, conclusion
 
@@ -889,3 +902,66 @@ Aucun cas de référence ne change : aucun n'a de fixation refusée. Contrôle :
 à sa place — « Soudure | gorge a = 2 mm | — | Non vérifiée » ; une platine refusée garde ses DEUX lignes, « Ancrages » et
 « Platine » (plus « Platine et ancrages · non vérifiés », qui se coupait) ; le motif se lit une fois, en rouge, sous
 « Calcul impossible », et le détail du moteur suit dans « tout le calcul ».*
+
+## 16 · Lot DH, étape 5 — les dessins de la note, lisibles à l'impression (décision du bureau du 19/12/2026)
+
+« Textes lisibles à l'impression, placés sans chevauchement. » Aucun calcul, aucun taux ne change : la place et la taille des
+dessins, et l'écriture de leurs symboles.
+
+1. **Ce qui n'allait pas.** Les textes de l'élévation s'imprimaient à 3 pt (« q_h » de 1 mm de haut) sur les 304 notes du
+   corpus, les vues étant réduites de l'écran à une demi-colonne ; les symboles s'y lisaient « q_h », « b_p » avec leur tiret
+   bas ; et dans les blocs de calcul, l'indice z de f_z passait sous la barre du radical de la ligne suivante (93 notes).
+2. **Chaque vue se compose À SA TAILLE IMPRIMÉE** (`note._a_l_echelle`, `schemas.Papier`) : la vue reçoit le corps de ses
+   textes — celui qui s'imprime à 6,1 pt dans la place qu'elle a —, range ses cotes à cette taille, abrège une chaîne
+   d'entraxes égaux (« 8 × 900 »), et la passe commune (`acier/etiquettes.py`) range ensemble ce qui reste. Aucun texte de
+   dessin sous 6 pt ; un indice, comme dans les formules, à 0,70 de son symbole.
+3. **La place.** L'élévation prend toute la largeur de la colonne 1 ; la vue en plan va dessous, ou au bas de la colonne 2 ou
+   3 quand il y reste de la place (`Note.plan`) ; la coupe A-A est en page 2, à côté de la soudure ; la section, à gauche de
+   son tableau. Aucune page de plus : mêmes pages sur les 47 états de la grille mesurés (un sur cinq), une de moins sur une note
+   d'essai (panneaux en L, fixation soudée, Eurocode : trois pages, puis deux).
+   **Quand le partage de la colonne ne suffit pas** (27/12/2026, contrôle final de la réunion : la vue en plan d'un garde-corps
+   en U en fixation latérale s'imprimait à 5,45 pt, trouvée par la garde des dessins sur le corpus entier). Deux causes, deux
+   corrections. (a) La recherche de la taille d'une vue (`_a_l_echelle`) passait à côté d'une taille qui s'y lisait (6,08 pt)
+   et courait vers une vue toute en texte (« 585 037 × 770 582 ») : elle est BORNÉE — `PLUS_GRAND` fois la taille de départ —
+   et rend son sommet. Le U en fixation latérale se lit dans son premier partage. (b) Une vue qui ne se lit vraiment pas dans
+   son partage reçoit la hauteur qu'il lui faut (`Calcul.lisible`, `Calcul.besoin`) ; si aucune hauteur de la colonne ne
+   suffit (un garde-corps de 36 m), les deux vues gardent leur grandeur, la colonne déborde et le bloc passe en page de suite,
+   où la place ne manque pas ; la vue en plan ne part au bas d'une autre colonne que si elle s'y lit. `TEXTE_MINI` (6,0 pt)
+   est le plancher que la garde mesure (`juge_dessins.PLUS_PETIT`) ; `tests/test_garde_corps_note.py` lie les deux et rejoue
+   un U en fixation latérale (premier partage), un U à lisses (partage refusé, place redonnée) et un U de 36 m (page de
+   suite), avec leurs mutations. Mesuré sur 99 géométries extrêmes (trois formes, trois fixations, trois types, jusqu'à 36 m
+   et un montant tous les 400 mm) : aucune vue peinte sous 6 pt, aucun débordement ; les temps sont dans la mesure datée
+   `docs/site/mesures/2026-12-27_registres_notes_reunion_etape5.md`.
+4. **Les symboles** des dessins s'écrivent comme dans les formules de la même page (q abaissé h), et la légende des charges
+   sous l'élévation les relit.
+5. **L'interligne des formules** suit l'encre de ses lignes (`ndc_pdf/riche.descendre`) : la barre d'un radical ne touche plus
+   l'indice de la ligne du dessus. Les 93 entrées du registre des textes de dessin sortent. L'encre d'une ligne dont le résultat
+   est calé à droite compte TOUTE la ligne (27/12/2026 : le « p » de t_p² passait encore sous la barre du radical suivant —
+   `Note.formules` ne gardait que l'encre du résultat).
+6. **Un refus** (« e_x/2 − h_p/2 = 10 mm < d₀/2 + a·√2 ») s'écrit composé et replié, au bandeau, à la place des dessins et à la
+   conclusion ; la longueur tributaire CALCULÉE d'un montant, au millimètre (« 1 029 », avant « 1 028,571 »).
+7. **À l'écran**, les vues gardent leur dessin ; deux étiquettes qui s'y touchaient (« b 30 » sur « P » en fixation latérale, une
+   chaîne d'entraxes sur « L = 12300 ») se dégagent par la même passe. Aucun trait ne barre plus le nom d'une charge : la cote e_b
+   se prend entre deux barreaux dont les attaches montent à l'écart des noms, et « q_h », « q_v » s'écrivent sur la première charge
+   que ni le repère A-A ni l'axe d'un angle ne traverse. Un écran étroit compose ses vues sur le même papier que la note ; il n'a pas
+   son tableau CHARGES à côté : `Papier(…, page=False)` écrit sous la vue les valeurs des charges et la règle des cas.
+8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
+   chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille — regelée une fois, à la réunion des
+   parts de l'étape 5 : son en-tête dit la raison et la date —, `tests/test_etiquettes.py`.
+
+## 17 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : une charge (q_h, q_v, Q_r, q_r, P, Q) s'écrit telle que saisie, deux décimales au moins —
+  `charges.DECIMALES` le dit une fois, pour le champ, le panneau, l'en-tête, le dessin et la note : « q_h 0,5 kN/m » se lisait à côté
+  de « q_h = 0,50 kN/m ». Les symboles des en-têtes gardent leur indice (« q_h », non « qh »).
+- **Justifié par son nom** (`tests/test_saisies_relues.py`) : dans la note, le « 100 % » d'une case η du tableau des profilés est un
+  TAUX — η = w·x/(H + d_h), proportionnel à la limite x saisie —, pas la saisie relue ; elle s'écrit « /100,125 ».
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`), à l'écran comme dans la note
+depuis la réunion de l'étape 5 (« 1 100/100,125 », § 11, point 12). Un résultat REPRIS s'écrit dans la ligne qui le reprend comme sur la
+sienne (`formules._reprises`, trouvé par la garde à la réunion : « Z = 10,296 kN » puis « F_t = Z/n = 10,3/2 »). Un résultat CALCULÉ
+écrit à trois décimales ou plus s'arrête à quatre chiffres significatifs (`formules._quatre_au_plus`, décision 7 bis, 27/12/2026 :
+« Z = 10,3 kN », et la ligne qui le reprend l'écrit de même) ; une ligne SANS calcul dit une saisie et garde ses décimales
+(« f_adm = 10,125 mm », la flèche admissible tapée ; au-delà du millième, « 10,1234 », elle suit la règle des formules — l'écran
+tombait). L'épaisseur que la table des aciers refuse se redit comme saisie (« S235 laminé de 1 234 567,5 mm », `etat.acier`). La règle, ses écrivains et sa garde sont communs à tout le site :
+`docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -113,7 +113,11 @@ fondation non conforme dit « Non conforme », comme son en-tête (avant « Donn
   aucun résultat ne rend `pfoot` ni la légende) et le contrôle commun du harnais (`verifier_site.js`, chaque module).
 - **Fenêtre de calcul** : `C.fenetre_calcul(id, titre, sous_titre, hypothèses, lignes, détail, pied, colonnes)` —
   hypothèses en pastilles, tableau vérification/formule/valeur/limite/taux, puis le **détail des formules**
-  `C.lignes_fx` : « symbole = expression = valeurs substituées = résultat », comme une note faite à la main.
+  `C.lignes_fx` : « symbole = expression = valeurs substituées = résultat », comme une note faite à la main. Une ligne qui ne
+  vient pas de `lignes_fx` (un symbole propre au module, une cellule de classeur) passe par le même compositeur,
+  `C.ligne_fx(morceaux, résultat, niveau=, fin=)` : jamais un « = » écrit à la main (§ 4 octies).
+- **Un avertissement à plusieurs points** : `C.points(tête, textes, écrire)` — une liste, un point par ligne, les mêmes
+  mots ; ce que des points voisins répètent devant leur « : » se dit une fois (« À regarder » d'une fondation de grue).
 - **Sélecteur** : `C.selecteur(…, unite, etoile, pastille)` — trié par ordre de grandeur, le retenu (✓) et l'optimal
   (★, le plus léger qui tient) marqués.
 - **Télécharger** un fichier propre au module : `C.bouton_telecharger(quoi, libellé)` et la fonction
@@ -204,6 +208,36 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   `libelle`, le texte MONTRÉ (`data-choix` garde la clé `nom`) ; la bande d'`api_web/etabli_compact.py` (`entete`)
   accepte une valeur déjà écrite (un texte, échappé tel quel ; un nombre s'écrit toujours `C.fr(v, nd)`) ; le kit de
   dessin des doubles cornières (`schemas.Feuille.valeur`) écrit `d["ecrit"]` dans `dim` et `tag` quand il est donné.
+- **Une grandeur, UNE écriture par écran** (lot DH, étape 5 ; décision du bureau du 23/12/2026). La même grandeur — même
+  symbole, même unité, même valeur — s'écrit d'une seule façon dans les données, les résultats, les vues, les dessins et les
+  fenêtres d'un écran. Une SAISIE s'écrit partout avec les décimales de SON champ, plus celles qu'on a tapées : le champ les
+  reçoit par `C.num(…, nd=2)`, le texte par `C.saisie(x, 2)` — le même `nd` (« q_h 0,50 kN/m », « L = 4,00 m », « R = 52,50 kN »,
+  un effort en kN ou en kN·m sans décimale ajoutée, γ_M à deux décimales dans les assemblages, à une dans le flambement). Un
+  symbole garde son indice, une unité son écriture (« kN·m », « N/mm² »). Une valeur CALCULÉE n'a jamais les décimales d'une
+  saisie : un résultat s'écrit avec celles de son unité (`C.dec_resultat(x, nd)` en ôte une quand la valeur est grande :
+  « 18,96 kg/m », non « 18,964 ») ; le terme d'une formule garde celles qu'il faut pour refaire le calcul.
+  Un champ a UN écrivain, `C.valeur_champ(valeur, dec, entier, nd)` : `C.num` et les champs des bibliothèques l'appellent.
+  `tests/test_ecritures_ecran.py` relit chaque pas des cas de référence et les bibliothèques, et rougit ; ses exceptions sont
+  NOMMÉES (docs/TESTS.md).
+- **Les symboles d'un texte** : `C.phrase(t)` pose dans la page une PHRASE du moteur (une hypothèse, un avertissement, la règle
+  d'une valeur), échappée, chaque symbole avec son indice — qu'il y soit écrit « V_ELS » ou « VEd ». Elle est faite de
+  `C.indices(t)` (la notation des moteurs de l'acier, « fub/γM2 » → « f_ub/γ_M2 » ; un jeu FERMÉ de symboles, `C.SYMBOLES`,
+  plus ceux que leur forme dit : aucun mot français, sigle, nuance ni unité n'y passe) puis de `C.symb_math(t)`. Un texte
+  TAPÉ par l'utilisateur ne passe jamais par elle : `C.esc`. `C.milliers(t)` groupe les milliers d'un texte du moteur
+  (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme, une désignation, une date ni une édition (« mai 2018 »,
+  « Ergon 2018 ») ; `C.terme_fx(t)`, qui sépare aussi par « ; » les arguments d'un min() ou d'un max()
+  (`C.arguments` : la virgule est décimale), écrit ainsi chaque morceau d'une ligne de calcul (« 0,04 × 1 000 × 200 = 8 000 mm² » :
+  « 1000 » s'y lisait à côté de « 8 000 »).
+- **Ni « le moteur », ni un nom de fichier, ni un texte de Python là où l'utilisateur lit** : l'écran nomme la chose (« le calcul des
+  dalles », « la liste du bureau »). Un mauvais fichier choisi — un PDF, une photo, un autre JSON — est refusé par une phrase du site
+  (« ce n'est pas un fichier JSON »), jamais par « Expecting value: line 1 column 1 ». `tests/test_reperes_ecrans.py` lit les motifs
+  partout et provoque ces refus dans chaque champ de fichier.
+- **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur), `beton.refus.repete(v)` et
+  `bois.poutre.entree.repete(v)` (ses copies nommées, liées par un test) — la virgule, le signe « − », les milliers, jamais
+  `repr` ni l'exposant de Python (« 1,23457e+07 »).
+- **Un état enregistré hors du millimètre** : une longueur gardée 6,0049 m (avant la règle du millimètre) calcule comme avant ;
+  à l'ouverture, l'écran la NOMME (« Longueur enregistrée au-delà du millimètre : portée, 6,0049 m — à ressaisir. ») et
+  l'écrit avec ses décimales, jamais arrondie (`C.retenir_hors_mm`, `C.longueurs_a_ressaisir`).
 - Ce qu'elle garantit est figé à l'octet par `tests/test_api_web_ecritures.py` — dont les champs relus par le routeur :
   s_s « 201 » → « 200,5 », c « 21 » → « 20,5 », C_d « 1,13 » → « 1,125 », une travée « 6,005 » → « 6,0049 » (choix de
   profilé) ; un niveau « -0,38 » → « -0,375 » (fondations de grue) ; l'enrobage « 5,12 » → « 5,125 » (SAF) ; HSC « 39 » →
@@ -221,6 +255,8 @@ C.saisie(6.005, 2, 3)    # « 6,005 » (deux décimales écrivaient « 6,00 » :
 C.saisie(6.0004, 2, 3)   # « 6,00 »
 C.saisie(1234.5, 1, 3)   # « 1 234,5 » (espace fine insécable, comme C.fr)
 C.saisie(-0.375, 1, 3)   # « −0,375 » ; le champ de la même valeur : C.num(…, -0.375, …) montre « -0,375 »
+C.num(["q_h"], 0.5, "kN/m", nd=2)   # le champ montre « 0,50 », le texte écrit C.saisie(0.5, 2) : « 0,50 »
+C.phrase("V_ELS/(d·e), fub ≤ 800 N/mm²")   # « V<sub>ELS</sub>/(d·e), f<sub>ub</sub> ≤ 800 N/mm² »
 C.selecteur(role, titre, sous, "", [{"nom": "CHS 88.9x4", "libelle": "CHS 88,9×4", …}], debut, "kg/m")  # montré / clé
 C.num(["appuis", "ss"], 200.5, "mm", dec=0)   # le champ montre « 200,5 » (avant : « 201 »)
 C.metres(6.125)          # « 6,125 » (une saisie, un appui : « x = 6,13 m » s'écrivait à côté de « L = 6,125 m »)
@@ -282,6 +318,14 @@ C.chip(None, "c")                # « — »
 **`C.symb_math`** : toutes les lettres grecques (minuscules, majuscules, ϕ ϑ ϵ), la barre combinante (λ̄), une lettre
 grecque dans l'indice, ⊥ et ∥ : `C.symb_math("χ_LT · λ̄_LT · M_Rd,θ · σ_⊥")` → χ<sub>LT</sub> · λ̄<sub>LT</sub> ·
 M<sub>Rd,θ</sub> · σ<sub>⊥</sub>.
+
+**Un texte TAPÉ se lit tel quel** (27/12/2026). Le nom d'une poutre, d'un sondage, d'un objectif, d'un cas n'est pas un symbole :
+« POUTRE_B12 » ne devient pas « POUTRE » et son indice. Qui écrit un texte où un nom tapé peut paraître le NOMME :
+`C.symb_math(s, noms=(nom,))`, `C.ligne_verif(nom, …, noms=(nom,))`, `E.entete(…, noms=[…])` — les symboles du moteur à côté de lui gardent
+leur indice. Un MESSAGE DE REFUS cite la saisie entre guillemets (« Date illisible « P_12 » ») : ce qui est entre guillemets reste tel
+quel, le reste est nommé puis indexé (`C.refus` dans le routeur, `C.refus_html` — la règle que le bandeau de la page copie,
+`js/commun.js`, `phrase`). `tests/test_noms_tapes.py` balaie tous les modules : chaque champ de texte reçoit un nom à tiret bas, et rien
+de ce que le module rend ne le porte avec un indice.
 
 **`C.verdict_valeur(x, unité, titre, comparaison="", niv="c", nd=1, symbole="", calcul="", classe="")`** — le verdict
 d'une valeur qui n'est PAS un pourcentage (kg/m³, mm²…), du même dessin que le verdict d'un taux : la valeur en grand
@@ -641,6 +685,37 @@ ouvert d'un calcul à l'autre). Le détail : l'en-tête de `plan.js`, et `docs/s
 
 **Un .zip** : `telecharger` peut rendre `application/zip` (`commun.TYPES_BINAIRES`), en base64 comme un PDF ; un bouton
 `data-avec-note="1"` fait d'abord charger le paquet de la note PDF (l'archive la contient).
+
+### 4 octies. Où une ligne de l'écran finit (23/12/2026, lot DH, étape 5)
+
+**La règle est celle des notes** (`ndc_pdf/coupures.py`, K1.1) : une valeur ne se sépare pas de son « = », un nombre de son
+unité ou de ce qu'il compte (« 5 montants »), une désignation de son numéro (« § 6.2.5 », « tableau 3.3 ») ; une ligne ne
+commence ni par « · » ni par une ponctuation ; aucun mot, aucun nombre n'est coupé en deux. Un groupe plus large que sa boîte se
+coupe devant un « = » d'abord, puis à une espace ; une formule d'un seul tenant, en dernier, après un « · » ou un « / ». Avant :
+« M<sub>Ed</sub> = » ⏎ « 40,85 kN·m » dans presque toutes les fenêtres de calcul au téléphone, « 5, » ⏎ « 5 cm » dans la dalle.
+
+Trois pièces, et rien à faire dans un module :
+
+- **à la source, la ligne de calcul** : `commun.ligne_fx`, le seul compositeur ; chaque « = » est dans le même morceau que ce qui
+  le suit (`.eg`), une ligne de suite commence donc par « = » ;
+- **partout ailleurs, un observateur** : `site/web/js/lignes.js`, posé une fois sur la page par `js/app.js`. Il MESURE d'abord : une
+  boîte dont les lignes finissent bien garde son texte à l'octet près ; pour les autres il écrit des insécables (U+00A0) là où
+  la règle interdit de couper, un gluon sans largeur (U+2060) après le trait d'un mot que le navigateur coupait, une césure sans
+  largeur (U+200B) après le signe d'une formule trop longue. Il n'ajoute aucun élément, n'élargit ni un tableau ni une fenêtre, relit
+  les colonnes qu'une correction a rétrécies, rend le texte d'origine quand la largeur ou la police change et à la copie, et ne touche
+  ni un champ, ni un dessin, ni un texte sélectionné ;
+- **la règle en JavaScript** : `site/web/js/coupures.js`, copie nommée de `ndc_pdf/coupures.py`, liée par `tests/test_coupures_js.py`.
+  Changer la règle, c'est changer les deux, et le test le dit.
+
+**Dans un module, donc** : écrire le texte comme il se lit, avec des espaces ordinaires ou les insécables de `C.qte` ; ne jamais
+relire un texte de l'écran par une égalité (`e.textContent === …`) — garder ce qu'on a écrit dans une variable ; ne poser ni
+`overflow-wrap` ni `word-break` (liste fermée dans `tests/test_ligne_calcul.py` : un nom tapé, une adresse, un nom de fichier).
+**Ce que l'observateur ne peut pas faire** : à côté d'une pastille posée dans une phrase (`display: inline-flex`), le navigateur coupe
+quoi qu'on écrive — une pastille suit une valeur, elle ne précède jamais un « = » hors d'une ligne de calcul. Un bloc qui commence
+par « = » (les valeurs sous leur formule, dans une bibliothèque) passe à la ligne d'un seul tenant : c'est voulu.
+
+Se vérifier : `node site/web/verifier_site.js http://127.0.0.1:<port> <captures> lignes:<clé>` (les cinq formats, chaque écran), et
+`lignes:observateur` (l'observateur seul, sans moteur, une dizaine de secondes).
 
 ## 5. Les règles
 

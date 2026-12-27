@@ -45,6 +45,7 @@ sys.path.insert(0, RACINE_MOTEUR)
 
 import numpy as np  # noqa: E402
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import registre as REG  # noqa: E402
 from api_web import routeur  # noqa: E402
@@ -88,6 +89,11 @@ def txt(h):
 
 def f0(r):
     return r["etat"]["fondations"][0]
+
+
+def plan(r):
+    """Le plan de l'écran, sa composition du PC (lot DH, étape 5 : le dessin en porte trois, une par feuille)."""
+    return CD.pc(r["vues"][0]["svg"])
 
 
 def pdf_texte(octets):
@@ -158,7 +164,7 @@ def rapides():
         and fr(gov["sigma_max"] / V.KG_CM2, 2) == "1,12" and r["resume"]["niveau"] == "r"
         and r["resume"]["taux"] == C.pct(gov["sigma_max"] / (0.5 * V.KG_CM2))
         and 'chip xl' not in r["resultat"] and 'class="verdict' not in r["resultat"] and '<section class="et-bloc nok" data-theme="0">' in r["resultat"]
-        and "Sol Non conforme" in res and "Méthode du bureau · moteur Dalles" not in res and "pfoot" not in r["resultat"]
+        and "Sol Non conforme" in res and "Méthode du bureau ·" not in res and "pfoot" not in r["resultat"]
         and re.findall(r'<span class="n">([^<]+)</span><span class="e">', r["resultat"]) == ["Sol", "Équilibre", "Contrôles", "Armatures"]
         and re.findall(r'<li class="[a-z]*"><span class="n">\d</span><span class="t">([^<]+)</span>', r["resultat"])
         == ["Données", "Vérification", "SAF", "Efforts SCIA", "Note"], (res[:300], r["resume"]))
@@ -182,7 +188,7 @@ def rapides():
         "le détail des contrôles (fenêtre s1)",
         r["resultat"].count('<div class="el vc" data-calcul="s1" title="Voir le détail">') == 2 and 'class="sf-ctl' not in r["resultat"]
         and r["resultat"].count('<span class="et-mot p">OK</span>') >= 2, re.findall(r'<div class="el[^>]*>', r["resultat"]))
-    svg = r["vues"][0]["svg"]
+    svg = plan(r)
     glisser = json.loads(H.unescape(re.search(r'<g class="sf-chassis" data-plan-glisser="([^"]+)"', svg).group(1)))
     tourner = json.loads(H.unescape(re.search(r'data-plan-tourner="([^"]+)"', svg).group(1)))
     chk("le plan se manipule : le châssis porte ce que son déplacement règle (grue/position, e_x et e_y de départ, la grille 5 cm, les accroches — "
@@ -193,6 +199,16 @@ def rapides():
         and tourner["chemin"] == "grue/beta" and {0.0, 45.0, 90.0} <= set(tourner["accroches"]) and tourner["cible"] == ".sf-chassis"
         and all(f'"chemin":"{c}"' in H.unescape(svg) for c in ("dalle/Lx", "dalle/Ly")) and svg.count('class="sf-appui"') == 4
         and all(f">{t}</text>" in svg for t in ("P1", "P2", "P3", "P4", "BX1", "BX2", "BY1", "BY2")), (glisser, tourner))
+    # (27/12/2026, réunion de l'étape 5 — le parcours du navigateur l'a trouvé au téléphone) sous des PLOTS coulés (2 × 2 m sous chaque
+    # pied, dalle de 10 × 10 m), l'accroche « au plus près du bord » s'arrête au plot : à e = 1,00 m le calcul aboutit ; à 1,25 m — la
+    # plaque à la distance mini, l'accroche d'avant — un plot sort de la dalle et le calcul est refusé
+    rp = mod(mod(mod(r["etat"], ["dalle", "Lx"], "10")["etat"], ["dalle", "Ly"], "10")["etat"], ["grue", "plots", "type"], "coule")
+    gp = json.loads(H.unescape(re.search(r'<g class="sf-chassis" data-plan-glisser="([^"]+)"', plan(rp)).group(1)))
+    au_bord, trop = (txt(mod(rp["etat"], ["grue", "position"], [e, e])["resultat"]) for e in (1.0, 1.25))
+    chk("sous des plots coulés, l'accroche du bord compte le PLOT : ± 1,00 m (plus ± 1,25 m, la plaque à la distance mini) — à cette place le "
+        "calcul aboutit ; 25 cm plus loin, « Un plot sort de la dalle »",
+        {-1.0, 1.0} <= set(gp["ax"]) and {-1.0, 1.0} <= set(gp["ay"]) and not {-1.25, 1.25} & (set(gp["ax"]) | set(gp["ay"]))
+        and "Un plot sort de la dalle" not in au_bord and "Un plot sort de la dalle" in trop, (gp["ax"], gp["ay"], au_bord[:120], trop[:120]))
     png = base64.b64decode(re.search(r'href="data:image/png;base64,([^"]+)"', svg).group(1))
     ent = r["vues"][0]["entete"]
     menus = re.findall(r'<select data-agir="1" data-chemin="(vue/[a-z]+)"[^>]*>(.*?)</select>', ent, re.S)
@@ -200,7 +216,7 @@ def rapides():
     chk("U8 / U3 la barre du centre, sur UNE ligne : la carte (Contrainte, Tassement, Armatures, Sans carte), le cas et le k (« Enveloppe des "
         "cas », « Enveloppe des k » en tête et choisis) — plus d'onglets ; la carte, une image PNG découpée au contour, est l'ENVELOPPE des 16 cas "
         "et des 3 k cochés SCIA : son maximum est celui du moteur, pointé en kg/cm²",
-        png[:8] == b"\x89PNG\r\n\x1a\n" and f"σ max {fr(gov['sigma_max'] / V.KG_CM2, 2)} kg/cm²" in svg and 'clip-path="url(#saf_dalle)"' in svg
+        png[:8] == b"\x89PNG\r\n\x1a\n" and f"σ max {fr(gov['sigma_max'] / V.KG_CM2, 2)} kg/cm²" in svg and 'clip-path="url(#safl_dalle)"' in svg and 'id="safl_dalle"' in svg
         and ent.startswith('<div class="et-ent sf-ent sf-barre">') and "<br" not in ent and 'class="l1"' not in ent
         and "vue/onglet" not in ent and [c for c, _ in menus] == ["vue/carte", "vue/cas", "vue/k"]
         and premiers["vue/cas"] == ("", " selected", "Enveloppe des cas") and premiers["vue/k"] == ("", " selected", "Enveloppe des k")
@@ -219,7 +235,7 @@ def rapides():
             SR.enveloppe_champs([x for x in calc["par_k"] if x["k"] == 10.0], "3.a")[0].reshape(d3.ny + 1, d3.nnx))]}) > 1, coins)
     # la carte « Armatures » (lot 5, § 5.1) : le principe sur le plan, « Bas · Haut » à la place des listes cas et k
     ra_ = mod(type_, ["vue", "carte"], "armatures")
-    ent_a, svg_a = ra_["vues"][0]["entete"], ra_["vues"][0]["svg"]
+    ent_a, svg_a = ra_["vues"][0]["entete"], plan(ra_)
     fer_t = M.armatures(PR.lire(el), calc)
     bas = [x for x in fer_t["renforts"] if x["face"] == "inf"]
     rh_ = mod(ra_["etat"], ["vue", "face"], "sup")
@@ -230,7 +246,7 @@ def rapides():
         '<g class="sf-armatures">' in svg_a and svg_a.count('class="sf-renfort"') == len(bas) > 0 and 'class="sf-rouge"' in svg_a
         and f">{bas[0]['rep']} · {bas[0]['n']} Ø{bas[0]['d']}</text>" in svg_a and 'class="sf-arm-leg"' in svg_a
         and re.findall(r'data-chemin="vue/face" data-valeur="([a-z]+)"', ent_a) == ["inf", "sup"] and "vue/cas" not in ent_a and "vue/k" not in ent_a
-        and rh_["vues"][0]["svg"].count('class="sf-renfort"') == len(haut) and f"{haut[0]['rep']} · " in rh_["vues"][0]["svg"]
+        and plan(rh_).count('class="sf-renfort"') == len(haut) and f"{haut[0]['rep']} · " in plan(rh_)
         and "bas ou haut" in (q(action="modifier", etat=type_, chemin=["vue", "face"], valeur="milieu")["message"] or "").lower(),
         (len(bas), len(haut), svg_a.count('class="sf-renfort"')))
     rmx = q(action="modifier", etat=type_, chemin=["vue", "carte"], valeur="m_inf_x")
@@ -283,7 +299,7 @@ def rapides():
         and '<g class="sf-iso"' not in mod(type_, ["vue", "carte"], "w")["vues"][0]["svg"], svg.count("sf-iso"))
     # (l'échelle monte jusqu'à la limite quand la contrainte reste dessous : le poids propre seul, 0,13 kg/cm² sous 0,50 — le trait
     # de la limite est EN HAUT de la barre, pas au-dessus d'elle)
-    s0 = r0["vues"][0]["svg"]
+    s0 = plan(r0)
     cadre = re.search(r'<rect x="[-\d.]+" y="([-\d.]+)" width="[-\d.]+" height="([-\d.]+)" fill="none" stroke="#8793a1"', s0)
     lim0 = re.search(r'<line class="sf-lim" x1="[-\d.]+" y1="([-\d.]+)"', s0)
     chk("U7 sans réaction (0,13 kg/cm² sous la limite de 0,50) : l'échelle va de 0 à la LIMITE — son trait noir est en haut de la barre",
@@ -386,7 +402,7 @@ def rapides():
     chk("B1 choisir le 132 HC : appuis « Réels » d'office — l'écran lit 0,58 × 0,40 m à 45°, aire 0,2320 m², a × b 4,60 × 4,60 m, la note de la "
         "bibliothèque sur la partie centrale (dans l'aide ⓘ du châssis) ; quatre surfaces d'appui sur le plan",
         f0(r132)["grue"]["chassis"] == "liebherr-132hc-chassis-4600" and f0(r132)["grue"]["appuis"] == "reels" and "0,58 × 0,40 m à 45° · 0,2320 m²" in d132
-        and "a × b 4,60 × 4,60 m" in d132 and r132["vues"][0]["svg"].count('class="sf-appui"') == 4
+        and "a × b 4,60 × 4,60 m" in d132 and plan(r132).count('class="sf-appui"') == 4
         and BIB.chassis("liebherr-132hc-chassis-4600")["fondation"]["note"][:40] in H.unescape(r132["donnees"]), d132[d132.find("Châssis"):][:400])
     r132r = mod(r132["etat"], ["grue", "appuis"], "rectangle")
     chk("B5 132 HC, appuis « Rectangle » d'un clic : 0,50 × 0,50 m à 45° par défaut (l'orientation de la platine), marqués « saisie » ; « Réels » "
@@ -396,7 +412,7 @@ def rapides():
         and "0,58 × 0,40 m à 45°" in txt(mod(r132r["etat"], ["grue", "appuis"], "reels")["donnees"]), txt(r132r["donnees"])[300:700])
     r290 = q(action="choisir", etat=type_, role="chassis", nom="Liebherr Châssis 290 HC – 6,0 m × 6,0 m – pieds à vis")
     r290b = mod(r290["etat"], ["options", "rond"], "48")
-    pts48 = re.findall(r'<polygon class="sf-appui" points="([^"]+)"', r290b["vues"][0]["svg"])
+    pts48 = re.findall(r'<polygon class="sf-appui" points="([^"]+)"', plan(r290b))
     chk("B2 290 HC sur pieds à vis : « Ø 0,50 m → carré 0,443 m » par défaut ; l'option « 48 côtés » dessine des polygones de 48 sommets, aire 0,1958 m²",
         "Ø 0,50 m → carré 0,443 m" in txt(r290["donnees"]) and "Ø 0,50 m en 48 côtés · 0,1958 m²" in txt(r290b["donnees"])
         and len(pts48) == 4 and all(len(p.split()) == 48 for p in pts48), txt(r290b["donnees"])[300:600])
@@ -779,7 +795,9 @@ MUTATIONS = [
      "la carte d'un seul cas au lieu de l'enveloppe"),
     ("saf_resultat.py", '''        ks = [r for r in par_k if r["k"] in scia] or list(par_k)''', '''        ks = list(par_k)''',
      "l'enveloppe qui prend aussi les k non cochés « SCIA »"),
-    ("dessin_saf.py", '''        out.append(_iso(v, champ, ident))''', '''        pass''', "la ligne noire σ = limite oubliée sur le plan"),
+    # (réunion de l'étape 5 — la suite a TROUVÉ : la cible de cette mutation ne se lisait plus dans la source depuis que la ligne noire
+    #  rend aussi ses étiquettes (« et ») — « texte absent ou répété », une garde qui dormait)
+    ("dessin_saf.py", '''        out.append(_iso(v, champ, ident, et))''', '''        pass''', "la ligne noire σ = limite oubliée sur le plan"),
     ("saf.py", '''                p_["a"], p_["b"], p_["h"] = PR.PLOTS_DEFAUT[valeur]''', '''                pass''',
      "les plots préfabriqués gardent les dimensions des plots coulés (2,00 m au lieu de 2,50 m)"),
     ("dessin_saf.py", '''        maxi = max(maxi, float(champ["limite"]))''', '''        pass''', "l'échelle qui ne monte pas jusqu'à la limite"),
@@ -807,8 +825,10 @@ MUTATIONS = [
     ("dessin_saf.py", '''        bon = ctl["plaques_dedans"][i] and ctl["distances"][i] >= g["dmin"] - G.TOLERANCE
         coul, fond = (APPUI, APPUI_FOND) if bon else (ROUGE, ROUGE_FOND)''', '''        coul, fond = (APPUI, APPUI_FOND)''',
      "une plaque hors de la dalle dessinée en orange"),
-    ("dessin_saf.py", '''        ax.update((round(x0 + g["dmin"] + (mx - px0) - cx, 4), round(x1 - g["dmin"] - (px1 - mx) - cx, 4)))''', '''        pass''',
+    ("dessin_saf.py", '''        ax.update((round(bx0 - cx, 4), round(bx1 - cx, 4)))''', '''        pass''',
      "l'accroche « plaque à la distance mini » perdue"),
+    ("dessin_saf.py", '''            bx0, bx1 = max(bx0, x0 + (mx - qx0)), min(bx1, x1 - (qx1 - mx))''', '''            pass''',
+     "l'accroche du bord qui ne compte plus les plots (elle pose le châssis où un plot sort de la dalle)"),
     # (03/12/2026 : le détail de la ligne sort de sol._detail_w — en cote, il dit aussi la profondeur d'assise du sondage)
     ("sol.py", '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
      '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
@@ -816,7 +836,8 @@ MUTATIONS = [
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
     ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',
      '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
-    ("saf.py", '''legende=el["vue"]["carte"] != "aucune")''', '''legende=False)''', "la place de la légende perdue quand le calcul est impossible"),
+    # (réunion de l'étape 5 — même constat : la légende se dit maintenant dans les réglages de la composition)
+    ("saf.py", '''{"legende": el["vue"]["carte"] != "aucune"}''', '''{"legende": False}''', "la place de la légende perdue quand le calcul est impossible"),
     ("dessin_saf.py", '''            (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy''', '''            pass
         ux, uy''', "le nom d'une bande écrit sous la légende, châssis tourné"),

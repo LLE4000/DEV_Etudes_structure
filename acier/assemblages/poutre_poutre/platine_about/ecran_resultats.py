@@ -226,7 +226,7 @@ def _parametres_retenus(R):
          ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + ES.saisie(R.a_w, 1) + " mm)"]]
     if N(R.u.N_Ed) > 0:
         g += [["Tronçon en T : m / n / ew", F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm"],
-              ["Tronçon en T : Σleff", F(R.leff_T, 0) + " mm"]]
+              ["Tronçon en T : Σleff", ES.selon(R.leff_T, R.h_p, 0) + " mm"]]         # (comme la ligne du moteur : la hauteur saisie)
     with st.expander("Paramètres retenus"):
         st.markdown(tableau_md(["Paramètre", "Valeur"], g))
 

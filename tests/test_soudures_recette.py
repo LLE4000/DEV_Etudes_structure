@@ -593,7 +593,8 @@ constater(L3, "PDF : le taux publié", texte_publie(eta3), texte_publie(eta3) if
 #  signe moins ; avant, « V_y = −50,0 kN » dans une ligne d'efforts)
 constater(L3, "PDF : V_y signé (−50 kN, dans la phrase du titre)", "signé", "signé" if re.search(r"Vy −50\b", pdf3) else "sans signe")
 constater(L3, "écran : le taux publié", texte_publie(eta3), texte_publie(eta3) if publie(ecr3, texte_publie(eta3)) else "absent")
-constater(L3, "écran : V_y signé", "signé", "signé" if re.search(r"[−-]50,0", ecr3) else "sans signe")
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : un effort SAISI s'écrit comme son champ, « V_y = −50 kN » (E3) ; avant, « −50,0 »)
+constater(L3, "écran : V_y signé", "signé", "signé" if re.search(r"V<sub>y</sub></span> <span class=\"eg\"><span class=\"eq\">=</span> <span class=\"r\">−50 kN<", ecr3) else "sans signe")
 
 # ====================================================================== 4. rotation + translation ; flexion biaxiale
 print("\n=== 4. Rotation rigide de 30° (C, charges, R) et translation (+1 000 ; −500) ; flexion biaxiale à gorges inégales ===")

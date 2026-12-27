@@ -214,7 +214,7 @@ chk("bétons, C30/37, α_cc = 1, γ_c = 1,5 → f_cd = 20,0 MPa, la case f_cd al
 o = B.consulter("aciers", {"vue": "treillis", "treillis": "10/10/100/100"})
 chk("aciers, treillis 10/10/100/100 → A_s ≈ 785 mm²/m dans CHAQUE sens (la bande et ses données clés), sa masse, sa source (la liste des treillis du bureau)",
     valeur(o) == "785" and texte(o["bande"]).count("785") >= 2 and "12,33" in o["bande"] and B.SOURCE_TREILLIS.split(" (")[0] in o["sources"]
-    and "Ø_l/Ø_t/e_l/e_t" in o["sources"], (valeur(o), o["sources"][:200]))
+    and "Ø<sub>l</sub>/Ø<sub>t</sub>/e<sub>l</sub>/e<sub>t</sub>" in o["sources"], (valeur(o), o["sources"][:200]))
 o1, o2 = B.consulter("sections", {"d": "16", "n": "3"}), B.consulter("sections", {"mode": "nappe", "d": "12", "espacement": "e15"})
 chk("sections, 3Ø16 → 603 mm² ; Ø12 tous les 150 mm → 754 mm²/m — la case allumée et la bande disent le même nombre, la masse avec son unité",
     valeur(o1) == "603" and allumee(o1)[2] == "603" and valeur(o2) == "754" and allumee(o2)[2] == "754"

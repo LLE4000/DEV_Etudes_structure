@@ -148,7 +148,7 @@ neg = C.ligne_res("Traction", "IPE 200", -2, "p")
 chk("ligne_res : un taux NÉGATIF laisse la jauge vide (width:0%, plus « width:-2% » qui l'affichait pleine)",
     'style="width:0%"' in neg and "width:-" not in neg, neg[-160:])
 chk("ligne_res : la jauge est bornée à 100 % (140 % → width:100%)", 'style="width:100%"' in C.ligne_res("a", "b", 140, "r"))
-chk("ligne_res : le taux négatif reste ÉCRIT tel quel (« -2 % »)", f">-2{NB}%<" in neg)
+chk("ligne_res : le taux négatif reste ÉCRIT, au vrai signe moins (« −2 % »)", f">−2{NB}%<" in neg)
 gros = C.ligne_res("Cordon", "a = 3", 12345678, "r")
 chk("ligne_res : un taux énorme s'écrit « > 999 % » et sa valeur exacte au survol",
     f">&gt;{NB}999{NB}%<" in gros and f'title="12{FN}345{FN}678{NB}%"' in gros and "12345678" not in gros, gros[-200:])
@@ -275,6 +275,25 @@ chk("case(desactive=True) et zone_texte(desactive=True) : disabled",
     'data-sorte="case" checked disabled>' in C.case(["c"], True, "x", desactive=True)
     and 'spellcheck="false" disabled>' in C.zone_texte(["z"], "a", desactive=True) and "field area locked" in C.zone_texte(["z"], "a", desactive=True))
 
+# ------------------------------------------------------------------ 7 bis. ce qui tient dans sa boîte (lot DH, étape 5)
+CASES = [      # (la case du tableau, son HTML attendu, elle se replie ?) — « ~ » : une espace insécable
+    ("A<sub>s</sub>~=~402 mm²", "A<sub>s</sub> =~402~mm²", False), ("21,4 kNm", "21,4~kNm", False), ("≤ 1,0", "≤~1,0", False),
+    ("η &lt; 12,5 %", "η &lt;~12,5~%", False), ("A0 · plan 1/25 · détails 1/10", "A0 · plan 1/25 · détails 1/10", True),
+    ("mer. 25/11 vers 4 h", "mer. 25/11 vers 4~h", False), ('<span title="a = 1 b">3 travées</span>', '<span title="a = 1 b">3~travées</span>', False), ("min 48,4 · max 119 mm", "min 48,4 · max 119~mm", True),
+]
+_t = lambda x: x.replace("~", C.NBSP)
+_lu = [(C.case_valeur(_t(a)), ("tx" if long_ else "", _t(b))) for a, b, long_ in CASES]
+chk("case_valeur : un nombre reste avec son unité et avec le signe qui l'annonce ; elle se replie DEVANT ce signe ; les attributs intacts",
+    all(a == b for a, b in _lu), [x for x in _lu if x[0] != x[1]])
+chk("colonne_texte : une formule (le détail la redonne) ou une information, qui reste au téléphone avec son titre",
+    [C.colonne_texte(x) for x in ("Formule", "", "l<sub>z</sub>/e")] == ['class="fo"', 'class="fo"', 'class="fo inf" data-titre="lz/e"']
+    and 'class="fo inf" data-titre="Cellule">Cellule<' in C.fenetre_calcul("x", "t", "s", [], [], "", colonnes=("Élément", "Cellule", "Valeur", "Limite", "État")))
+_g = C.choix_groupes(["p"], "L 200×200×20 du catalogue", [(None, ["L 200×200×20 du catalogue", "court"])])
+chk("menu : le cadre d'un choix simple et d'un choix groupé est le même ; un long libellé s'y écrit entier (data-lu), un court non",
+    'data-lu="L 200×200×20 du catalogue"' in _g and _g.startswith('<div class="field select" data-lu=') and C.choix(["p"], "a", [("a", "court")]).startswith('<div class="field select"><select'))
+chk("texte_long : la même donnée (chemin, sorte texte) qu'un champ d'une ligne, sur la hauteur de son texte",
+    all(x in C.texte_long(["s"], "a" * 60) for x in ('data-chemin="s" data-sorte="texte"', 'rows="3"', "field text long")) and "&lt;b&gt;" in C.texte_long(["s"], "<b>"))
+
 # ------------------------------------------------------------------ 8. la rétro-compatibilité : sorties par défaut
 print("\n=== sorties par défaut (version précédente, au caractère près)")
 REFERENCES = [
@@ -287,8 +306,8 @@ REFERENCES = [
     ('ligne_res', ('Montant', 'RHS <b>', 63.7, 'p', 'm', 'montant', True, 'plus léger'), '<div class="el gov" data-calcul="m" title="Voir le calcul"><div class="l1"><b>Montant</b><button class="prof" data-pk="montant" title="Choisir"><span class="leger" title="plus léger">{star}</span><span>RHS <b></span>{chevron-down}</button></div><div class="l2"><div class="bar"><b class="p" style="width:63.7%"></b></div><span class="pct p">63,7\xa0%</span></div></div>'),
     ('ligne_res', ('Lisse', '—', None, 'c'), '<div class="el"><div class="l1"><b>Lisse</b><span class="prof"><span>—</span></span></div><div class="l2"><div class="bar"><b class="c" style="width:0%"></b></div><span class="pct c">à compléter</span></div></div>'),
     ('ligne_res', ('Lisse', '—', 140, 'r'), '<div class="el"><div class="l1"><b>Lisse</b><span class="prof"><span>—</span></span></div><div class="l2"><div class="bar"><b class="r" style="width:100%"></b></div><span class="pct r">140\xa0%</span></div></div>'),
-    ('num', (['geometrie', 'H'], 1100.0, 'mm'), '<div class="field"><input data-chemin="geometrie/H" data-sorte="nombre" inputmode="decimal" value="1\u202f100"><span class="u">mm</span></div>'),
-    ('num', (['a'], 12.5, '', 3, False, True, 0, 10), '<div class="field locked">{lock}<input data-chemin="a" data-sorte="nombre" inputmode="decimal" value="12,5" data-min="0" data-max="10" disabled></div>'),
+    ('num', (['geometrie', 'H'], 1100.0, 'mm'), '<div class="field" style="--n:5"><input data-chemin="geometrie/H" data-sorte="nombre" inputmode="decimal" value="1\u202f100"><span class="u">mm</span></div>'),
+    ('num', (['a'], 12.5, '', 3, False, True, 0, 10), '<div class="field locked" style="--n:4">{lock}<input data-chemin="a" data-sorte="nombre" inputmode="decimal" value="12,5" data-min="0" data-max="10" disabled></div>'),
     ('num', (['n'], 4, 'barres', 3, True), '<div class="field"><input data-chemin="n" data-sorte="entier" inputmode="decimal" value="4"><span class="u">barres</span></div>'),
     ('num', (['x'], None, 'cm'), '<div class="field"><input data-chemin="x" data-sorte="nombre" inputmode="decimal" value=""><span class="u">cm</span></div>'),
     ('texte', (['nom'], 'G1 <Terrasse>', 'ex. G1'), '<div class="field text"><input data-chemin="nom" data-sorte="texte" value="G1 &lt;Terrasse&gt;" placeholder="ex. G1"></div>'),
@@ -300,7 +319,7 @@ REFERENCES = [
     ('fenetre_calcul', ('m', 'Titre', 'sous', ['h1'], [{'nom': 'N', 'formule': 'f', 'valeur': '1', 'limite': '2', 'taux': 50, 'niveau': 'p', 'gov': True}], '<div>d</div>', '<p>pied</p>'), '<div class="flyout calcul" id="ck-m"><div class="fl-h"><div><b>Titre</b><span>sous</span></div><button class="pcoll" data-fermer="1" title="Fermer">{x}</button></div><div class="ck-hyp"><span>h1</span></div><div class="ck-body"><table class="vtab"><thead><tr><th>Vérification</th><th class="fo">Formule</th><th class="n">Valeur</th><th class="n">Limite</th><th class="n">Taux</th></tr></thead><tbody><tr class="gov"><td class="nm">N</td><td class="fo">f</td><td class="n v">1</td><td class="n">2</td><td class="n"><span class="chip p">50\xa0%</span></td></tr></tbody></table><div class="ck-sub">Le détail du calcul</div><div class="ck-cols"><div>d</div></div><p>pied</p></div></div>'),
     ('selecteur', ('montant', 'Titre', 'sous', '<b>f</b>', [{'nom': 'IPE 80', 'col': '6,0', 'taux': 63, 'niveau': 'p', 'cur': True, 'opt': False, 'prop': 'p'}, {'nom': 'IPE 100', 'col': '8,1', 'taux': 40, 'niveau': 'p', 'cur': False, 'opt': True}], 0, 'kg/m'), '<div class="flyout picker" id="pk-montant" data-pk="montant" data-debut="0"><div class="fl-h"><div><b>Titre</b><span>sous</span></div><button class="pcoll" data-fermer="1" title="Fermer">{x}</button></div><div class="filters"><b>f</b></div><div class="pk-list"><button class="pk-row cur" data-choix="IPE 80" data-prop="p"><span class="mk">{check}</span><span class="nm">IPE 80</span><span class="kg">6,0</span><span class="chip p">63\xa0%</span></button><button class="pk-row opt" data-choix="IPE 100" data-prop=""><span class="mk">{star}</span><span class="nm">IPE 100</span><span class="kg">8,1</span><span class="chip p">40\xa0%</span></button></div><div class="pk-prop">p</div><div class="fl-foot"><span>{check}retenu</span><span>{star}le plus léger qui tient</span><span>kg/m · taux</span></div></div>'),
     ('selecteur', ('d', 'T', 's', '', [], 0, 'kg/m³', 'aucun optimal'), '<div class="flyout picker" id="pk-d" data-pk="d" data-debut="0"><div class="fl-h"><div><b>T</b><span>s</span></div><button class="pcoll" data-fermer="1" title="Fermer">{x}</button></div><div class="filters"></div><div class="pk-list"><div class="pk-vide">Aucune section dans cette sélection.</div></div><div class="pk-prop"></div><div class="fl-foot"><span>{check}retenu</span><span>{star}aucun optimal</span><span>kg/m³ · taux</span></div></div>'),
-    ('lignes_fx', ([{'parts': ['σ_Rd', 'f_y / γ_M0', '235 / 1,0'], 'res': '235 N/mm²', 'niveau': ''}, {'parts': ['η', 'a / b'], 'res': '63 %', 'niveau': 'p'}],), '<div class="fx"><span class="s">σ<sub>Rd</sub></span><span class="eq">=</span><span>f<sub>y</sub> / γ<sub>M0</sub></span><span class="eq">=</span><span>235 / 1,0</span><span class="eq">=</span><span class="r">235 N/mm²</span></div><div class="fx"><span class="s">η</span><span class="eq">=</span><span>a / b</span><span class="eq">=</span><span class="chip p">63 %</span></div>'),
+    ('lignes_fx', ([{'parts': ['σ_Rd', 'f_y / γ_M0', '235 / 1,0'], 'res': '235 N/mm²', 'niveau': ''}, {'parts': ['η', 'a / b'], 'res': '63 %', 'niveau': 'p'}],), '<div class="fx"><span class="s">σ<sub>Rd</sub></span> <span class="eg"><span class="eq">=</span> <span>f<sub>y</sub> / γ<sub>M0</sub></span></span> <span class="eg"><span class="eq">=</span> <span>235 / 1,0</span></span> <span class="eg"><span class="eq">=</span> <span class="r">235 N/mm²</span></span></div><div class="fx"><span class="s">η</span> <span class="eg"><span class="eq">=</span> <span>a / b</span></span> <span class="eg"><span class="eq">=</span> <span class="chip p">63 %</span></span></div>'),
     ('symb_math', ('W_el,y = q_h · τ_adm,I · f_ck,cube',), 'W<sub>el,y</sub> = q<sub>h</sub> · τ<sub>adm,I</sub> · f<sub>ck,cube</sub>'),
     ('fr', (1234.56, 2), '1\u202f234,56'),
     ('fr', (0.4, 0), '0'),
@@ -395,7 +414,7 @@ def refus(r, *mots):
 
 
 r0 = tel(faux_module(), quoi="json")
-chk("routeur : un module sans telecharger → {ok: false, erreur} en français", refus(r0, "aucun fichier") and set(r0) == {"ok", "erreur"}, r0)
+chk("routeur : un module sans telecharger → {ok: false, erreur} en français", refus(r0, "Aucun fichier") and set(r0) == {"ok", "erreur"}, r0)
 r1 = tel(rendu(FAUX), quoi="pdf")
 chk("routeur : un « quoi » inconnu (le module rend None) → « Fichier inconnu : « pdf » »", refus(r1, "Fichier inconnu", "« pdf »"), r1)
 r1b = tel(faux_module(lambda e, q: (_ for _ in ()).throw(ValueError("Rien à exporter : la note est vide."))), quoi="json")
@@ -422,7 +441,7 @@ chk("routeur : une note abîmée → refus lisible", refus(abime, "ne se relit p
 # (le garde-corps fait sa note PDF depuis le 09/11/2026 et le taux d'armature son bordereau depuis le 10/11/2026 : le
 # module SANS telecharger est désormais le flambement)
 reel = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "telecharger", "quoi": "json"})))
-chk("routeur : un vrai module sans telecharger (flambement) → refus en français, sans trace", refus(reel, "aucun fichier") and "trace" not in reel, reel)
+chk("routeur : un vrai module sans telecharger (flambement) → refus en français, sans trace", refus(reel, "Aucun fichier") and "trace" not in reel, reel)
 # la poutre a une note PDF (quoi = « note ») : un autre fichier demandé est refusé en français, sans trace
 reel = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "telecharger", "quoi": "json"})))
 chk("routeur : la poutre, un fichier qu'elle ne rend pas → refus en français, sans trace", refus(reel, "Fichier inconnu") and "trace" not in reel, reel)
@@ -476,7 +495,7 @@ def controles_envoi(rt):
     out.append(("routeur : transmettre sans état part d'une note neuve", vu.get("neuf") == {"version": 1, "x": 0}, vu))
     # ---- les refus : toujours {ok: false, erreur} en français, jamais une exception
     r = envoi(faux_module(), CIBLE, rt, vers="cible")
-    out.append(("routeur : un module sans transmettre → refus en français", refus(r, "n'envoie rien") and set(r) == {"ok", "erreur"}, r))
+    out.append(("routeur : un module sans transmettre → refus en français", refus(r, "Rien à envoyer") and set(r) == {"ok", "erreur"}, r))
     out.append(("routeur : destination absente, vide ou qui n'est pas un texte → refus",
                 all(refus(envoi(emetteur(lambda e, v: NOTE), CIBLE, rt, **q), "pas précisé") for q in ({}, {"vers": "  "}, {"vers": 3}, {"vers": None})), ""))
     r = envoi(emetteur(lambda e, v: _leve(ValueError("Donner une longueur à chaque section."))), CIBLE, rt, vers="cible")
@@ -531,7 +550,7 @@ for nom_, cond_, info_ in controles_envoi(R):
 # de vrais modules : celui qui n'envoie rien, et la poutre (ses refus ; l'envoi complet est contrôlé avec le module
 # « Taux d'armature » : tests/test_poutre_taux.py et tests/test_api_web_taux.py)
 reel = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "transmettre", "vers": "taux"})))
-chk("routeur : un vrai module sans transmettre (flambement) → refus en français, sans trace", refus(reel, "n'envoie rien") and "trace" not in reel, reel)
+chk("routeur : un vrai module sans transmettre (flambement) → refus en français, sans trace", refus(reel, "Rien à envoyer") and "trace" not in reel, reel)
 reel = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "transmettre", "vers": "taux"})))
 chk("routeur : une poutre dont les sections n'ont pas de longueur → refus qui dit quoi donner, sans trace",
     refus(reel, "longueur", "section") and "trace" not in reel, reel)

@@ -50,7 +50,7 @@ NOM_DEFAUT = "P1"               # « P1 », « P2 »… : court, comme « V1 » 
 # L'AVIS dit UNE fois à l'ouverture : ``normaliser`` (une note d'avant) ou ``modifier`` (un changement de type de bois)
 # le posent sous CLE_AVIS ; ``resultat`` le montre en tête du résultat et le RETIRE de l'état.
 CLE_AVIS = "avis_ouverture"
-AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Poutres bois » a été refait sur l'Eurocode 5, les données sont à ressaisir "
+AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul des poutres bois a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
 CLES_AVIS = ("v1", "v1_nom", "section", "psi2")
@@ -162,7 +162,7 @@ def normaliser(etat: Dict) -> Dict:
     version = etat.get("version")
     if version != VERSION:
         if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-            raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+            raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
         return _depuis_ancienne(etat, poutres)
     out = {"version": VERSION, "poutres": []}
     for i, p in enumerate(poutres):
@@ -335,9 +335,9 @@ def _nd(x: float, nd: int, sig: int = 2) -> int:
 
 
 def _n(x: Optional[float], unite: str = "") -> str:
-    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au millième, flèches au
-    centième de millimètre (les longueurs en mm entières), sections entières, coefficients à trois décimales — et
-    toujours deux chiffres significatifs."""
+    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au centième, au millième s'il le faut
+    (« q = 0,80 kN/m » comme sur le dessin, « p_d = 2,105 kN/m » : lot DH, étape 5), flèches au centième de millimètre (les
+    longueurs en mm entières), sections entières, coefficients à trois décimales — et toujours deux chiffres significatifs."""
     if x is None:
         return "—"
     if unite == "mm":
@@ -345,6 +345,8 @@ def _n(x: Optional[float], unite: str = "") -> str:
     if unite == "":
         return C.nb(round(x, _nd(x, 3)), _nd(x, 3))
     nd = DECIMALES.get(unite, 2)
+    if unite == "kN/m":
+        return C.saisie(x, _nd(x, 2), _nd(x, nd))
     return C.fr(x, _nd(x, nd) if nd else 0)
 
 
@@ -372,6 +374,16 @@ def _v(x: float) -> str:
         nd = _nd(x, 4, 4)
         s = C.nb(round(x, nd), nd)
     return f"({s})" if x < 0 else s
+
+
+def _repris(x: float, unite: str) -> str:
+    """Un résultat REPRIS par une ligne suivante, sur SA ligne : à la précision de la substitution (``_v`` : « 0,138 », jamais « 0,14 »
+    puis « 0,138 » — S3 point 8), et jamais avec MOINS de décimales que le même résultat ailleurs sur l'écran (``_n``) : « q = 0,80
+    kN/m » dans la fenêtre comme sur le dessin et dans les données, « V_d = 14,40 kN » comme au résultat — une grandeur, une écriture par
+    écran (S3 point 6). Réunion de l'étape 5 : les deux décisions du 23/12/2026 se croisaient sur les zéros de fin (« 0,8 » à côté de
+    « 0,80 », quarante grandeurs sur les cas de référence) ; la ligne suivante reprend le même nombre, sans ses zéros (« 1,5 × 0,8 »)."""
+    v, n = _v(x), _n(x, unite)
+    return n if "," in n and n.rstrip("0").rstrip(",") == v.strip("()") else v
 
 
 def _pct(t: Optional[float]) -> str:
@@ -438,20 +450,14 @@ def _menu_essences(p: Dict) -> str:
         opts = "".join(f'<option value="{C.esc(k)}"{" selected" if k == p["essence"] else ""}>{C.esc(D.LIBELLES_ESSENCE[k])}</option>'
                        for k in D.CLES_ESSENCE if D.TYPE_ESSENCE[k] == typ)
         groupes += f'<optgroup label="{C.esc(GROUPES_ESSENCES[typ])}">{opts}</optgroup>'
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["essence"])}" data-sorte="choix">{groupes}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["essence"], groupes, D.LIBELLES_ESSENCE[p["essence"]])
 
 
 def _menu_classes(p: Dict) -> str:
     """Le menu des QUALITÉS : les classes de résistance du type de l'essence, chacune suivie des qualités de classement
     visuel qui y mènent pour cette essence (« C24 · ST-II (NF B 52-001-1) · S10 (DIN 4074-1) » — le moteur les nomme)."""
-    typ = D.TYPE_ESSENCE[p["essence"]]
-    opts = ""
-    for c in D.classes_du_type(typ):
-        q = D.qualites(p["essence"], c)
-        opts += f'<option value="{C.esc(c)}"{" selected" if c == p["classe"] else ""}>{C.esc(" · ".join((c,) + q))}</option>'
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["classe"])}" data-sorte="choix">{opts}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.choix(["classe"], p["classe"], [(c, " · ".join((c,) + D.qualites(p["essence"], c)))
+                                             for c in D.classes_du_type(D.TYPE_ESSENCE[p["essence"]])])
 
 
 def _bouton_section(r: Dict) -> str:
@@ -477,7 +483,7 @@ def _rubrique_poutre(p: Dict, r: Dict) -> str:
                      "y est recalculée avec vos charges (taux, ✓ la retenue, ★ la plus légère qui tient).", full=True)
     else:
         s += C.ligne2(("b", C.num(["b"], p["b"], "mm"), A["b"]), ("h", C.num(["h"], p["h"], "mm"), A["h"]))
-    s += C.ligne("portée", C.num(["L"], p["L"], "m"), "L", A["L"])
+    s += C.ligne("portée", C.num(["L"], p["L"], "m", nd=2), "L", A["L"])
     s += C.aide(f"A = {C.qte(geo['A'] / 100, 'cm²', 1)} · W = {C.qte(geo['W'] / 1e3, 'cm³', 1)} · I = {C.qte(geo['I'] / 1e4, 'cm⁴', 0)} · "
                 f"{C.qte(r['masse_lineique'], 'kg/m', 2)}")
     return s
@@ -487,12 +493,12 @@ def _rubrique_charges(p: Dict, r: Dict) -> str:
     ch, rc, co = p["charges"], r["charges"], r["coefficients"]
     s = C.ligne("Saisie en", C.segments(["charges", "mode"], ch["mode"], SEGMENTS_MODE), "", A["charges/mode"], full=True)
     if ch["mode"] == "surfacique":
-        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²"), A["charges/g"]),
-                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²"), A["charges/q"]))
+        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²", nd=2), A["charges/g"]),
+                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²", nd=2), A["charges/q"]))
         s += C.ligne("entraxe", C.num(["charges", "entraxe"], ch["entraxe"], "m"), "e", A["charges/entraxe"])
-        s += C.aide(f"G = {C.qte(rc['G'], 'kN/m', 3)} · Q = {C.qte(rc['Q'], 'kN/m', 3)}")
+        s += C.aide(f"G = {_nu(rc['G'], 'kN/m')} · Q = {_nu(rc['Q'], 'kN/m')}")
     else:
-        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m"), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m"), A["charges/Q"]))
+        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m", nd=2), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m", nd=2), A["charges/Q"]))
     s += C.ligne("Nature Q", C.choix(["charges", "nature"], ch["nature"], [(k, D.LIBELLES_NATURE[k]) for k in D.CLES_NATURE]), "",
                  A["charges/nature"] + " Elles se saisissent alors dans les Hypothèses.", full=True)
     libre = " · à saisir dans les Hypothèses" if co["nature_libre"] else ""
@@ -541,8 +547,8 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     p = _poutre(etat)
     r = r or MO.verifier(p)
     geo, rc, ap = r["geometrie"], r["charges"], p["appui"]
-    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {C.nb(p['L'])} m"
-    r2 = f"G {C.nb(round(rc['G'], 3))} · Q {C.nb(round(rc['Q'], 3))} kN/m"
+    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {_L(geo)}"
+    r2 = f"G {_n(rc['G'], 'kN/m')} · Q {_n(rc['Q'], 'kN/m')} kN/m"
     r3 = f"a {C.nb(ap['a'])} mm · {dict(SEGMENTS_MAINTIEN)[p['maintien']['type']].lower()}"
     r4 = f"service {p['service']} · {FL.limite(p['lim_inst'])} · {FL.limite(p['lim_fin'])}"
     return (C.section(1, "Poutre", r1, _rubrique_poutre(p, r), True, "po")
@@ -681,9 +687,9 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
 
 def _hypotheses_html(r: Dict) -> str:
     """Au pied du résultat, REPLIÉES sous une ligne (``commun.hypotheses``, charte E27) : les hypothèses du moteur, puis ce
-    que le module ne couvre pas."""
+    qui n'est pas couvert."""
     lignes = [_symb(h) for h in r["hypotheses"]]
-    non = "<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + "."
+    non = C.points("<b>Non couvert</b>", r["non_couvert"], _symb)
     return C.hypotheses(lignes + [non])
 
 
@@ -698,9 +704,12 @@ def _fx(f: Dict) -> Dict:
     if f["cle"] == "taux":
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
     if f.get("repris"):
-        # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
-        # substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais « 0,14 » puis « 0,138 »)
-        return {"parts": parts, "res": f"{_v(f['resultat'])}{C.NBSP}{f['unite']}" if f["unite"] else _v(f["resultat"]), "niveau": ""}
+        # (reliquat 12, D4 a ; étape 5, S3 point 8) un résultat REPRIS dans une formule suivante ou dans le taux (le moteur le
+        # nomme) : à la précision de la substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais
+        # « 0,14 » puis « 0,138 »)
+        # — et, à la réunion de l'étape 5, jamais moins de décimales qu'ailleurs sur l'écran (``_repris``)
+        ecrit = _repris(f["resultat"], f["unite"])
+        return {"parts": parts, "res": f"{ecrit}{C.NBSP}{f['unite']}" if f["unite"] else ecrit, "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
 
@@ -752,7 +761,7 @@ def _pied(r: Dict) -> str:
     """Le pied d'une fenêtre : les hypothèses du moteur, ce qui n'est pas couvert."""
     hyp = "".join(f"<li>{_symb(h)}</li>" for h in r["hypotheses"])
     return (f'<div class="ck-autres bo-pied"><b>Hypothèses</b><ul>{hyp}</ul>'
-            f'<b>Non couvert par ce module</b> : {_symb(" ; ".join(r["non_couvert"]))}.</div>')
+            f'{C.points("<b>Non couvert</b>", r["non_couvert"], _symb)}</div>')
 
 
 def _blocs_de(r: Dict, v: Dict) -> List[str]:
@@ -817,7 +826,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     d'appui R_d). La combinaison qui gouverne, l'appui et le maintien sont écrits sur les dessins eux-mêmes ; la légende
     est au survol (le propriétaire, 24/11/2026 : trois lignes au plus au-dessus du dessin)."""
     geo, ch, co, ef = r["geometrie"], r["charges"], r["coefficients"], r["efforts"]
-    bande = [("M", "d", ef["M_d"], "kN·m"), ("V", "d", ef["V_d"], "kN"), ("R", "d", ef["R"], "kN")]
+    bande = [("M", "d", ef["M_d"], "kN·m", 2), ("V", "d", ef["V_d"], "kN", 2), ("R", "d", ef["R"], "kN", 2)]      # (comme les résultats)
     pp = "" if ch["poids_propre_compte"] else " · poids propre non compté"
     # court, pour tenir sur SA ligne à côté de la bande des efforts (au PC comme au téléphone) ; chaque quantité d'un seul
     # tenant (« g 0,67 » ne se coupe pas en fin de ligne) ; le sous-titre est celui de la tête des résultats
@@ -837,7 +846,7 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
              f"w inst. {_n(fl['w_inst'], 'mm')} mm · w net,fin {_n(fl['w_net_fin'], 'mm')} mm · limites en tirets · flexion et effort tranchant"),
             ("section", "Section", DB.section, True,
              "section à l'échelle, cotes en mm · fil du bois · maintien latéral · contraintes de calcul et leurs limites")]
-    return [{"cle": cle, "titre": titre, "court": titre, "svg": fn(f"{ident}_{cle}", r), "entete": _entete(r, titre.upper(), legende),
+    return [{"cle": cle, "titre": titre, "court": titre, "svg": DB.ecran(fn, f"{ident}_{cle}", r), "entete": _entete(r, titre, legende),
              "legende": legende, "echelle": echelle} for cle, titre, fn, echelle, legende in vues]
 
 

@@ -146,8 +146,9 @@ chk("hauteur 300 : état, cote du dessin, η baisse sous 40 %", cas_actif(at)["p
     and ("η = 2" in eta(at) or "η = 3" in eta(at)), eta(at))
 at.number_input(key="sdr_w_params_h").set_value(200.0); run(at)
 at.number_input(key="sdr_w_efforts_V").set_value(130.0); run(at)
-chk("V = 130 kN : Non conforme, η > 100 %, flèche « V = 130,0 kN » sur le dessin",
-    "Non conforme" in pastille(at) and cas_actif(at)["efforts"]["V"] == 130.0 and "V = 130,0 kN" in md(at))
+# (lot DH, étape 5, la suite SUIT : une saisie s'écrit telle que tapée, sur le dessin aussi — « V = 130,0 kN » avant)
+chk("V = 130 kN : Non conforme, η > 100 %, flèche « V = 130 kN » sur le dessin",
+    "Non conforme" in pastille(at) and cas_actif(at)["efforts"]["V"] == 130.0 and "V = 130 kN" in md(at))
 at.number_input(key="sdr_w_efforts_V").set_value(60.0); run(at)
 at.checkbox(key="sdr_w_params_retours").check(); run(at)
 chk("retours d'angle : longueur efficace entière (200 mm), η 61 → 55 % (l'exemple de l'étude)",

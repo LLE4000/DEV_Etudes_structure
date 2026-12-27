@@ -48,6 +48,7 @@ from beton.dalle import moteur as MO  # noqa: E402
 from modules import export_pdf as EP  # noqa: E402
 from modules import export_pdf_dalle as EPD  # noqa: E402
 from ndc_pdf import data as ND  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 
 OK, KO = [], []
 
@@ -313,7 +314,9 @@ for nom, e in CAS.items():
                     n_ecran += 1
                     if f"{C.fr(x, 0).replace(C.FINE, ' ')}" not in html_:
                         ecran.append((nom, s["nom"], v["cle"], x))
-                    if C.fr(x, 0).replace(C.FINE, "") != ND.fn(x, 0):
+                    # (lot DH, étape 5, S3 point 10 — le harnais SUIT : la note écrit aussi ses milliers à l'espace fine, le même
+                    # texte que l'écran, à l'octet ; avant, « 1125 » dans la note)
+                    if C.fr(x, 0) != ND.fn(x, 0):
                         ecarts_arrondi.append((nom, v["cle"], x))
 chk(f"l'écran montre les mêmes A_s,néc et A_s ({n_ecran} chiffres) et le même état de chaque section que la planche",
     not ecran, ecran[:3])
@@ -368,7 +371,9 @@ def s5_bout_en_bout():
         fh.write(N.pdf(e_s5, {"nom_projet": nom_s5}))
     pdf_ = subprocess.run(["pdftotext", "-layout", os.path.join(tmp_, "s5.pdf"), "-"], capture_output=True, text=True).stdout
     shutil.rmtree(tmp_, ignore_errors=True)
-    leg_ = re.findall(r"X · Ø10/100 · axe à \d+ · sur [^<]+", P.resultat(copy.deepcopy(e_s5))["vues"][0]["svg"])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la coupe est composée pour chaque feuille (PC, tablette, téléphone — part E2b) ;
+    #  sa légende se lit UNE fois dans UNE composition, celle du PC)
+    leg_ = re.findall(r"X · Ø10/100 · axe à \d+ · sur [^<]+", CD.pc(CD.dessin(P.resultat(copy.deepcopy(e_s5))["vues"][0]["svg"])))
     e_ = r_["sections"][0]["faces"]["inf_x"]["couches"][0]["e"]
     passe = (e_ == 7.0 and g_["d_inf_x"] == 13.0 and round(g_["As_req_inf_x"]) == 513
              and [c["e"] for c in pls_[0]["R"]["dirs"]["x"]["geo_inf"]["couches"]] == [7.0] and not ecarts_parite(e_s5)
@@ -446,21 +451,27 @@ sec, pl = planche("CSP · acier excessif (Ø40/100 en bas)")
 vd = sec["verifs"][1]["verdicts"][0]
 vb = ND.construire_sections_dalle(N.resultats(CAS["CSP · acier excessif (Ø40/100 en bas)"]))[0]["verifs"][1]["verdicts"][0]
 chk("acier excessif : le verdict dit A_s > A_s,max (le générateur seul écrirait « A_s < requise », faux)",
-    vd["etat"] == "ko" and "12566 mm² > section d'armature maximale : 8000 mm² (acier excessif)" in vd["texte"].replace(C.NBSP, " ")
+    vd["etat"] == "ko" and "12 566 mm² > section d'armature maximale : 8 000 mm² (acier excessif)" in vd["texte"].replace(C.NBSP, " ").replace(C.FINE, " ")
     and "<" in vb["texte"], (vd, vb["texte"]))
 sec, pl = planche("CSP · d utile ≤ 0 (axe saisi au-delà de h)")
 vd = sec["verifs"][1]["verdicts"][0]
 # (les fils Y saisis à 21 cm sur h = 20 : leur axe de calcul ⌈21 + 1⌉ = 22,0 ; d = 20 − 22 = −2,0 cm — avant la règle du 13/11/2026 :
 #  21 + 0, d = −1,0)
 chk("d utile ≤ 0 : le verdict dit d = −2,0 cm ≤ 0 (position des couches incompatible), en rouge",
-    vd["etat"] == "ko" and "d = -2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " "), vd)
+    vd["etat"] == "ko" and "d = −2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " "), vd)
 # (13/11/2026) au-delà de 100 % aussi : la raison est dans le verdict de la face — l'observation qui la répétait est
 # retirée (l'écran la dit dans la ligne rouge, api_web/plaque_compact.comparaison)
 sec, pl = planche("CSP · d utile ≤ 0 au-delà de 100 % (moment sur la face)")
 vd = sec["verifs"][1]["verdicts"][0]
 chk("d utile ≤ 0 AU-DELÀ de 100 % (un moment sur la face) : le verdict dit encore d = −2,0 cm ≤ 0, et aucune observation ne le répète",
-    vd["etat"] == "ko" and "d = -2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " ")
+    vd["etat"] == "ko" and "d = −2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " ")
     and not any("d utile ≤ 0" in o for o in N.observations_de(sec)), (vd, N.observations_de(sec)))
+# (lot DH, étape 5 — vu en relisant les notes ; la poutre l'a depuis l'audit F1) la formule prend d = 0,1 cm comme le moteur : elle se
+# recalcule. Avant : « 10·10⁶ / (333,3 · 0,9 · -20) = 33333 mm² »
+_as = next(it[2] for it in sec["verifs"][1]["items"] if it[0] == "f" and it[1] == "Acier requis")
+_n = [float(x.replace("\u202f", "").replace(",", ".")) for x in re.findall(r"\d[\d\u202f]*(?:,\d+)?", _as)]
+chk("d utile ≤ 0 : « A_s,req = 10·10⁶ / (333,3 · 0,9 · 1) = 33 333 mm² » — la formule écrite redonne son résultat",
+    r"0,9 \cdot 1}" in _as and "−" not in _as and abs(_n[0] * 10 ** _n[2] / (_n[3] * _n[4] * _n[5]) - _n[6]) < 1e-3 * _n[6], (_as, _n))
 
 sec, pl = planche("CSP neuve (sans effort)")
 chk("une section sans aucun effort n'est jamais « Vérifié » : « Données incomplètes » (l'écran aussi)",
@@ -710,16 +721,26 @@ for s_ in secs_b:
 chk("le dessinateur des planches à observations dessine la coupe même du kit (LARGEUR_ETIQUETTES = la place que "
     "styles.planche donne aux étiquettes) : mêmes textes aux mêmes places", textes_coupe(secs_a) == textes_coupe(secs_b)
     and len(textes_coupe(secs_a)) > 10, "")
-vrai_min = dict(N.COUPE_MIN)
+# (lot DH, étape 5 — SUIT : une coupe tassée ne suffit plus à faire chevaucher ses étiquettes, elles se rangent ensemble dans
+#  l'ordre des barres, ``section._ranger_libelles`` ; la mutation est ce rangement éteint — chaque libellé à la hauteur de
+#  sa barre —, dans la même coupe tassée puis dans une dalle de 12 cm à sa taille)
+vrai_min, vrai_rang = dict(N.COUPE_MIN), SEC._ranger_libelles
+serree = cas((["type"], "predalle"), (["h"], 45), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6), (S0 + ["V"], 30), (F("sup_x") + ["+"], 1))
+mince = cas((["type"], "predalle"), (["h"], 12), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6), (S0 + ["V"], 30), (F("sup_x") + ["+"], 1))
 N.COUPE_MIN.update({1: (40.0, 0.0), 2: (80.0, 0.0)})
 try:
-    ch_, _ = chevauchements_coupe(cas((["type"], "predalle"), (["h"], 45), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6),
-                                      (S0 + ["V"], 30), (F("sup_x") + ["+"], 1)), 3)
+    ch_, _ = chevauchements_coupe(serree, 3)
 finally:
     N.COUPE_MIN.clear()
     N.COUPE_MIN.update(vrai_min)
-chk("mutation · COUPE_MIN trop petit : la coupe tassée sous ses observations, ses étiquettes se chevauchent — le contrôle rougit",
-    bool(ch_), ch_)
+chk("une coupe tassée sous ses observations (COUPE_MIN trop petit) : ses étiquettes, rangées ensemble, ne se chevauchent pas", not ch_, ch_[:3])
+SEC._ranger_libelles = lambda libelles, bas, haut: [y for y, *_h in libelles]
+try:
+    muets = [chevauchements_coupe(c_, 0)[0] for c_ in (serree, mince)]
+finally:
+    SEC._ranger_libelles = vrai_rang
+chk("mutation · le rangement des libellés éteint (chacun à la hauteur de sa barre) : ils se chevauchent — le contrôle rougit",
+    all(muets), [m_[:2] for m_ in muets])
 # le dernier recours : des observations trop longues pour le panneau passent en fin de planche ; la planche qui déborde
 # alors se POURSUIT sur une page suivante (« Section A (suite) »), en deux colonnes — et la garde compte ses pages : le
 # sommaire annonce chaque section à sa page. MUTATION : sans la suite (``planche_suite`` faux, le kit d'avant), la planche

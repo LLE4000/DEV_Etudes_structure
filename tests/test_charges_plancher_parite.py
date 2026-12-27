@@ -353,13 +353,21 @@ def fmt_du_site(x, nd=2) -> str:
 
 
 _h = ET.cas_actif(W.exemple("hourdis"))
+# (26/12/2026, réunion de l'étape 5 — la parité a TROUVÉ : l'étape 5 (E3b, S3 point 7) fait garder ses chiffres utiles à une petite
+#  valeur CALCULÉE — « 7,2 » où zéro décimale la réduisait à « 7 », « 0,0432 » où une décimale écrivait « 0,0 »
+#  (``acier.ecriture.decimales_utiles``, au seuil de deux chiffres) — sans avoir nommé l'écart avec l'écran d'origine. Il l'est ici,
+#  avec ses témoins ; partout où les décimales demandées laissent deux chiffres utiles, les deux écrivains restent égaux)
 chk("écart nommé, ce qu'il couvre et rien de plus : « n × b m » d'un tenant au site, à l'espace ordinaire à l'écran ; "
-    "« −1 234,50 » / « -1 234,50 » ; un demi vers l'extérieur (172,5 → « 173 ») / au pair (« 172 ») ; « 0,00 » / « -0,00 »",
+    "« −1 234,50 » / « -1 234,50 » ; un demi vers l'extérieur (172,5 → « 173 ») / au pair (« 172 ») ; « 0,00 » / « -0,00 » ; "
+    "une petite valeur calculée garde ses chiffres utiles (« 7,2 » / « 7 », « 0,0432 » / « 0,0 »)",
     "\u00a0×\u00a0" in OP.resume_plancher(_h) and "\u00a0m · " in OP.resume_plancher(_h)
     and a_l_ecran(OP.resume_plancher(_h)) == CP._resume_plancher(_h, None)
     and OP.fmt(-1234.5) == "\u22121\u202f234,50" and fmt_du_site(-1234.5) == FMT_ECRAN(-1234.5) == "-1 234,50"
     and (OP.fmt(172.5, 0), FMT_ECRAN(172.5, 0)) == ("173", "172") and (OP.fmt(-0.0), FMT_ECRAN(-0.0)) == ("0,00", "-0,00")
-    and all(fmt_du_site(x, nd) == FMT_ECRAN(x, nd) for x in (0.0, 1.0, 7.2, 12.34, 1234.567, -3.25, 1e6) for nd in (0, 2)),
+    and all(fmt_du_site(x, nd) == FMT_ECRAN(x, nd) for x in (0.0, 1.0, 7.2, 12.34, 1234.567, -3.25, 1e6) for nd in (0, 2)
+            if nd == 2 or abs(x) >= 10 or float(x).is_integer())
+    and (fmt_du_site(7.2, 0), FMT_ECRAN(7.2, 0)) == ("7,2", "7") and (fmt_du_site(-3.25, 0), FMT_ECRAN(-3.25, 0)) == ("-3,25", "-3")
+    and (OP.fmt(0.0432, 1), FMT_ECRAN(0.0432, 1)) == ("0,0432", "0,0"),
     (OP.resume_plancher(_h), CP._resume_plancher(_h, None), OP.fmt(172.5, 0), OP.fmt(-0.0)))
 CP._fmt = fmt_du_site
 

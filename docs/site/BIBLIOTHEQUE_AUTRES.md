@@ -698,3 +698,18 @@ entière, disait « à signaler au bureau ».
 (0,02 à 0,04 mm). A, I et G restent ceux du catalogue (à 2·10⁻⁴) ; W du côté du bout de l'aile, 0,04 à 0,13 % de plus que lui. Le
 catalogue ne change pas, une cornière de la rubrique Poutres non plus. Tenu par `tests/test_rdm_section_libre.py` § 4 (le calcul à la main ;
 la boucle du polygone nominal, seule différence avec le catalogue).
+
+## 17 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La feuille de calcul des poutres écrit le calcul du RAPPORT de flèche** qu'elle publie (reliquat 6) : « L₂/|f₂| = 2 000 / 2,62 = L/763 »,
+  « 2·L/|f_max| = 2 × 6 000 / 771,43 = L/16 » pour une console. |f| garde les deux décimales de sa ligne, et n'en prend une de plus que
+  s'il la faut pour retrouver le rapport publié (`biblio_poutres._groupe_rapport`).
+- **L'exemple d'une fiche** écrit ses données d'une façon : une charge entière (« P = 20 kN »), une longueur à deux décimales.
+- **Les refus de la Section quelconque** (tube trop épais, rayons, secteur, perçage…) répètent la saisie avec la virgule et le signe
+  « − » (`acier.ecriture`) — « t = 5.5 mm », « r_int = 12.5 mm » se lisaient ; `tests/test_point_decimal.py` les provoque.
+- **Une saisie, la même écriture dans le champ et dans la feuille** (24/12/2026) : L, a, b et q à deux décimales au moins, plus celles qu'on a tapées
+  (« 6,00 m », « 6,005 m » — la feuille écrivait « 6,01 ») ; E, I et ν tels que tapés, l'E_cm d'un béton au MPa ; D = E·t³/(12·(1 − ν²)) à quatre
+  chiffres (« 19,23 kN·m », décision 7 bis). Un début de charge après sa fin : « « charge 1, début » remis à 0, la fin au bout de la poutre ».
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

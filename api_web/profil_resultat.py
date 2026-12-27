@@ -15,6 +15,7 @@ comparaison (« cmp ») et les paramètres à confirmer (« ac »). Chaque formu
 
 Ce fichier MET EN FORME ce que le moteur a calculé et nommé : il ne calcule rien.
 """
+import re
 from typing import Dict, List, Optional, Tuple
 
 from acier.barre import ec3_interaction as EI
@@ -24,6 +25,7 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import etabli_compact as E
+from . import fleche as FL
 from . import profil_mots as M
 from . import profil_saisie as S
 
@@ -339,18 +341,22 @@ def pied(r: Dict) -> str:
     if not (fl and fl.get("valeur")):
         return ""
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` : la ligne se lit à la fin du corps)
-    rapport = f" · {C.esc(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
-    return C.infos(("Flèche de service", f'{C.fr(abs(fl["valeur"]), 1)}{N}mm{rapport}',
+    rapport = f" · {FL.html(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
+    return C.infos(("Flèche de service", f'{M.fleche_mm(fl)}{N}mm{rapport}',
                     f'Flèche de service la plus défavorable ({fl["combinaison"]}, à {M.m(fl["x"])} m) : une information, elle n\'est pas vérifiée'),
                    classe="pf-fleche")
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
+_ENTIER = re.compile(r"^([−\d\u202f]+)(?=[ \u00a0](?:kN|kN·m|N/mm²)$)")
+
+
 def _fx(bloc: Dict, symboles=None) -> str:
     """Une formule : « symbole = formule = valeurs = résultat » (acier/barre/ecriture)."""
     parts, res = W.morceaux(bloc, symboles)
-    h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(p)}</span>' for p in parts[1:])
-    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span></div>'
+    # un effort, un moment, une contrainte au dixième, comme au tableau de la fenêtre (« F_Rd = 58,0 kN » : le détail écrivait « 58 kN »)
+    res = _ENTIER.sub(lambda m: C.fr(C.lire_nombre(m.group(1)), 1), C.milliers(res))
+    return C.ligne_fx([M.sub(parts[0])] + [M.sub(C.milliers(p)) for p in parts[1:]], C.esc(res))
 
 
 GABARITS_P = ("P_cr", "PE")            # les formules de la méthode ELS qui ne parlent que de l'effort normal P

@@ -122,11 +122,19 @@ export function cablerBientot(signal) {
 }
 
 let minuterie = null;
+// le dernier message DIT : on ne relit jamais l'écran (js/lignes.js peut y lier un nombre à son unité par une insécable)
+let dit = "";
 // les messages RETENUS pendant la fermeture d'un écran (js/app.js, C1) : le champ qui perd le focus à la fermeture peut
 // dire « Valeur refusée » dans un corps qui va être remplacé ; app.js les retient, puis les rend à l'écran suivant
 let retenus = null;
 export function retenirToasts() { retenus = []; }
 export function lacherToasts() { const r = retenus || []; retenus = null; return r; }
+// Un refus écrit ses symboles comme l'écran : « N_Ed est l'effort de compression… » s'y lisait avec son tiret bas. COPIE NOMMÉE de
+// api_web/commun._SYMBOLE (tests/test_site_js.py les lie) ; « esc » passe d'abord, rien de tapé ne devient une balise.
+const SYMBOLE = /([A-Za-zΑ-Ωα-ωϐϑϕϖϰϱϵØøℓ][\u0300-\u036f]*(?:&#39;|′)?)_([A-Za-z0-9éèàùêçΑ-Ωα-ωϐϑϕϖϰϱϵØø⊥∥]+(?:,[A-Za-z0-9éèàùêçΑ-Ωα-ωϐϑϕϖϰϱϵØø⊥∥]+)*)/g;
+// (27/12/2026) ce qu'un refus CITE entre guillemets est ce que l'utilisateur a tapé (« Date illisible « P_12 » ») : tel quel, sans
+// indice — api_web/commun.refus_html est la même règle, le même test les lie
+export const phrase = (t) => esc(t).split(/(«[^«»]*»)/).map((m, i) => (i % 2 ? m : m.replace(SYMBOLE, "$1<sub>$2</sub>"))).join("");
 // (duree_ms : un message qui doit rester plus longtemps à l'écran — l'échec d'un plan PDF, que l'on doit pouvoir lire en
 //  entier et rapporter ; sans elle, 2,6 s, et 7 s pour une erreur. Infinity : un message TENU, qui ne s'efface pas seul —
 //  l'attente d'un plan PDF, jusqu'au message suivant ; son écran le retire s'il se ferme avant : retirerToast)
@@ -134,7 +142,8 @@ export function toast(texte, erreur = false, duree_ms = 0) {
   if (retenus) { retenus.push([texte, !!erreur]); return; }
   const t = document.getElementById("toast");
   if (!t) { if (erreur) alert(texte); return; }
-  t.textContent = texte;
+  dit = texte;
+  t.innerHTML = phrase(texte);
   t.classList.toggle("erreur", !!erreur);
   t.hidden = false;
   clearTimeout(minuterie);
@@ -143,7 +152,7 @@ export function toast(texte, erreur = false, duree_ms = 0) {
 // un message tenu s'en va — s'il est encore celui qu'on voit (un autre l'a peut-être remplacé depuis)
 export function retirerToast(texte) {
   const t = document.getElementById("toast");
-  if (!t || t.hidden || !texte || t.textContent !== texte) return;
+  if (!t || t.hidden || !texte || dit !== texte) return;
   clearTimeout(minuterie);
   t.hidden = true;
 }
@@ -202,43 +211,204 @@ export const PLAFOND_TAUX = 999;
 export function texteTaux(t) {
   const x = typeof t === "number" ? t : (typeof t === "string" && t.trim() ? Number(t) : NaN);
   if (!Number.isFinite(x)) return { texte: "", titre: "" };
-  const [ent, dec] = String(x).split(".");
+  // (réunion de l'étape 5 — tests/test_site_js.py a TROUVÉ les deux copies séparées : le moteur écrit le signe moins « − » d'un nombre
+  //  (commun._signe, les écritures de l'écran), cette fonction gardait le trait d'union)
+  const [ent, dec] = String(x).replace(/^-/, "\u2212").split(".");
   const fr = (e) => `${e}${dec ? "," + dec : ""}\u00a0%`;
   if (x <= PLAFOND_TAUX) return { texte: fr(ent), titre: "" };
   return { texte: `>\u00a0${PLAFOND_TAUX}\u00a0%`, titre: fr(ent.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")) };
 }
 
-// ------------------------------------------------------------------ les lettres grecques dans un texte en capitales
-// La charte écrit en capitales les en-têtes de tableau et les titres de groupe (.vtab th, .elgrp, .kicker…) : η y
-// devenait « H » et σ « Σ ». Un symbole n'est pas un mot : chaque suite de lettres grecques d'un texte en capitales
-// passe dans un <span class="gr"> qui garde sa casse (css/site.css). On lit la casse CALCULÉE, ainsi une feuille de
-// module qui met un titre en capitales est couverte aussi.
-const GREC = /[Ͱ-Ͽἀ-῿]+/g;
-export function garderGrec(racine) {
-  if (!racine) return 0;
-  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
-  const noeuds = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) {
-    GREC.lastIndex = 0;
-    if (GREC.test(n.data) && n.parentElement && !n.parentElement.closest(".gr")
-        && getComputedStyle(n.parentElement).textTransform === "uppercase") noeuds.push(n);
+// ------------------------------------------------------------------ la casse d'une unité, d'un symbole dans un texte en capitales
+// Les feuilles écrivent en capitales les en-têtes de tableau et les titres de groupe (.vtab th, .ck-t, .kicker…) : « s = 28 ·
+// t = 15 mm » s'y lisait « S = 28 · T = 15 MM », « k [kN/m³] » « K [KN/M³] » (une autre grandeur), η « H », σ « Σ ». Une unité, un
+// symbole n'est pas un mot : dans un texte en capitales, ce qui n'est pas un MOT passe dans un <bdi class="casse"> qui garde sa
+// casse (css/site.css ; <bdi> : aucune règle du site ne vise cet élément, il n'a pas de style à lui). Un mot : trois lettres et
+// plus d'une même casse (ou une majuscule initiale), ou l'un des petits mots du français ; il porte ses traits d'union et ses
+// apostrophes (« l'aile », « porte-à-faux »). Tout le reste garde sa casse : une lettre seule (x, k), deux lettres (mm, kg), un
+// mélange (kN, MPa), un chiffre, « / », « · » ou « ² » dedans (kN·m, c/t, 2e), une lettre grecque, ce qui est écrit en indice, un mot
+// court devant « = » (hef = 100). (Lot DH, étape 5, E1b, 23/12/2026 ; avant : les seules lettres grecques, et aux seuls établis.
+// Le bloc « boites » de verifier_site.js le vérifie par SA liste d'unités et de symboles.)
+const PETITS_MOTS = new Set("à au ce ça de du en et il la le mi ne ni nu on ou où sa se si un".split(" "));
+const ELISIONS = new Set("l d n s c j m t qu jusqu lorsqu puisqu quelqu presqu".split(" "));
+// des symboles écrits comme des mots (trois lettres et plus, une seule casse)
+const PAS_DES_MOTS = new Set(("rad mrad bar cos sin tan cot log exp adm eff req réq néc fck fyk fyd fcd hef wel wpl iyy izz avz avy beff leff ieff").split(" "));
+const UN_MOT = /^(?:\p{Lu}?\p{Ll}{2,}|\p{Lu}{2,})$/u, GRECQUE = /[\u0370-\u03ff\u1f00-\u1fff]/, MINUSCULE = /\p{Ll}/u;
+function estUnMot(t) {
+  return t.split("-").every((x) => {
+    const m = x.split(/['’]/), fin = m.pop();
+    if (!m.every((e) => ELISIONS.has(e.toLowerCase()) || UN_MOT.test(e))) return false;
+    if (PETITS_MOTS.has(fin.toLowerCase())) return true;
+    return fin.length >= 3 && UN_MOT.test(fin) && !PAS_DES_MOTS.has(fin.toLowerCase()) && !GRECQUE.test(fin);
+  });
+}
+// les morceaux [début, fin[ d'un texte en capitales qui gardent leur casse ; ``suite`` : le texte se prolonge en indice (« f<sub>y</sub> »)
+export function horsDesMots(texte, suite = false) {
+  const out = [];
+  const re = /[^\s\u00a0\u202f]+/g;
+  for (let m = re.exec(texte); m; m = re.exec(texte)) {
+    if (!MINUSCULE.test(m[0])) continue;
+    // la ponctuation qui entoure un mot n'est pas de lui : « (mm) », « Portée, », « aile : »
+    const g = /^[([{«"“'’¿¡]*/.exec(m[0])[0].length, d = /[)\]}»"”'’.,;:!?…]*$/.exec(m[0].slice(g))[0].length;
+    const mot = m[0].slice(g, m[0].length - d), i = m.index + g, fin = i + mot.length;
+    if (!mot || !MINUSCULE.test(mot)) continue;
+    const symbole = (suite && fin === texte.length) || (mot.length <= 4 && /^[\s\u00a0\u202f]*[=≤≥<>≈]/.test(texte.slice(fin)));
+    if (symbole || !estUnMot(mot)) out.push([i, fin]);
   }
-  for (const n of noeuds) {
-    const f = document.createDocumentFragment();
+  return out;
+}
+// les sélecteurs des règles qui répondent à ``test``, lus dans les feuilles de la page (celle d'un module aussi), une fois par jeu
+// de feuilles
+function regleLue(test) {
+  let lu = { cle: null, sel: "" };
+  return () => {
+    const feuilles = [...document.styleSheets].map((f) => { try { return [f.href, f.cssRules]; } catch (e) { return [f.href, []]; } });
+    const cle = feuilles.map(([h, r]) => `${h || ""}#${r.length}`).join("|");
+    if (cle !== lu.cle) {
+      const sel = [];
+      const lire = (regles) => { for (const r of regles) { if (r.selectorText && !/::/.test(r.selectorText) && r.style && test(r)) sel.push(r.selectorText); if (r.cssRules && r.cssRules.length) lire(r.cssRules); } };
+      feuilles.forEach(([, r]) => lire(r));
+      lu = { cle, sel: sel.join(", ") };
+    }
+    return lu.sel;
+  };
+}
+const titresEnCapitales = regleLue((r) => r.style.textTransform === "uppercase");
+const HORS_CASSE = ".casse, svg, script, style, textarea, select, [contenteditable]";
+export function garderCasse(racine) {
+  const sel = racine && titresEnCapitales();
+  if (!sel) return 0;
+  const dessus = racine.closest(sel), noeuds = new Set();
+  for (const titre of [...(dessus ? [racine] : []), ...racine.querySelectorAll(sel)]) {
+    const w = document.createTreeWalker(titre, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (MINUSCULE.test(t.data)) noeuds.add(t);
+  }
+  let n = 0;
+  for (const t of noeuds) {
+    const p = t.parentElement;
+    if (!p || p.closest(HORS_CASSE)) continue;
+    const parts = p.closest("sub, sup") ? [[0, t.data.length]] : horsDesMots(t.data, !!t.nextSibling && /^SU[BP]$/.test(t.nextSibling.nodeName));
+    if (!parts.length) continue;
+    const style = getComputedStyle(p);
+    if (style.textTransform !== "uppercase") continue;
+    // (dans une boîte flexible ou une grille, un texte est UNE case : il le reste)
+    const f = /flex|grid/.test(style.display) ? document.createElement("bdi") : document.createDocumentFragment();
     let i = 0;
-    n.data.replace(GREC, (m, pos) => {
-      f.append(n.data.slice(i, pos));
-      const s = document.createElement("span");
-      s.className = "gr";
-      s.textContent = m;
+    for (const [a, b] of parts) {
+      if (a > i) f.append(t.data.slice(i, a));
+      const s = document.createElement("bdi");
+      s.className = "casse";
+      s.textContent = t.data.slice(a, b);
       f.append(s);
-      i = pos + m.length;
-      return m;
-    });
-    f.append(n.data.slice(i));
-    n.replaceWith(f);
+      i = b;
+    }
+    if (i < t.data.length) f.append(t.data.slice(i));
+    t.replaceWith(f);
+    n++;
   }
-  return noeuds.length;
+  return n;
+}
+// ------------------------------------------------------------------ un cadre qui défile de côté le montre
+// Un tableau se replie par ses colonnes de texte (css/charte.css, .vtab) ; quand il reste plus large que son cadre — un catalogue
+// au téléphone —, ou quand une bande d'onglets, de pastilles dépasse sa ligne, « data-bords » dit au cadre de quel côté est la suite :
+// « d » (à droite), « g » (à gauche), « gd ». La feuille (css/site.css, [data-bords]) ombre ce bord ; d'un tableau, elle garde la
+// première et la dernière colonne à l'écran. Les cadres sont ceux que les feuilles font défiler : lus dans leurs règles.
+const DEFILE = new Set(["auto", "scroll"]);
+const defilants = regleLue((r) => DEFILE.has(r.style.overflowX));
+const cadres = new Map();            // un cadre suivi → ce qu'il contient (observé avec lui)
+function direBords(c) {
+  const reste = c.scrollWidth - c.clientWidth;
+  const bords = reste > 1 ? (c.scrollLeft > 1 ? "g" : "") + (c.scrollLeft < reste - 1 ? "d" : "") : "";
+  if (bords === (c.dataset.bords || "")) return;
+  if (!bords) { delete c.dataset.bords; return; }
+  // (les colonnes gardées à l'écran se posent au bord du cadre, par-dessus sa marge : sans elle, la suite se voyait à côté d'elles)
+  if (!c.dataset.bords) { const s = getComputedStyle(c); c.style.setProperty("--marge-g", s.paddingLeft); c.style.setProperty("--marge-d", s.paddingRight); }
+  c.dataset.bords = bords;
+}
+// Un tableau de calcul se replie d'abord par ses colonnes de TEXTE. S'il déborde encore quand elles sont au plus étroit, ses cases de
+// valeurs se replient aussi, chacune devant son « = » : « data-serre » (css/charte.css, .vtab). On le mesure quand sa fenêtre s'ouvre
+// (avant qu'elle ne se peigne) et quand la largeur de son cadre change ; à largeur égale, jamais deux fois.
+let largeurs = new WeakMap();        // un tableau → la largeur de son cadre quand on l'a mesuré
+const aSerrer = (c) => [...c.children].filter((t) => t.matches("table.vtab") && c.clientWidth && largeurs.get(t) !== c.clientWidth);
+function serrer(c) {
+  for (const t of aSerrer(c)) {
+    largeurs.set(t, c.clientWidth);
+    delete t.dataset.serre;
+    const s = getComputedStyle(c), place = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (Math.max(t.offsetWidth, t.scrollWidth) > place + 1) t.dataset.serre = "1";
+  }
+}
+const tailles = typeof ResizeObserver === "function" ? new ResizeObserver((l) => {
+  const vus = new Set();
+  for (const { target: e } of l) vus.add(cadres.has(e) ? e : e.parentElement);
+  for (const c of vus) if (c && cadres.has(c)) {
+    direBords(c);
+    if (aSerrer(c).length) requestAnimationFrame(() => serrer(c));      // (à l'image suivante : changer ici une taille observée la relancerait)
+  }
+}) : null;
+function suivreCadres(racine) {
+  const sel = tailles && defilants();
+  if (!sel) return;
+  for (const c of cadres.keys()) if (!c.isConnected) { cadres.get(c).forEach((x) => tailles.unobserve(x)); tailles.unobserve(c); cadres.delete(c); }
+  const dessus = racine.closest(sel);
+  for (const c of [...(dessus ? [dessus] : []), ...racine.querySelectorAll(sel)]) {
+    if (!cadres.has(c)) { tailles.observe(c); cadres.set(c, []); }
+    const dedans = [...c.children].slice(0, 40), avant = cadres.get(c);
+    if (dedans.length === avant.length && dedans.every((x, i) => x === avant[i])) continue;
+    avant.forEach((x) => { if (!dedans.includes(x) && !cadres.has(x)) tailles.unobserve(x); });
+    dedans.forEach((x) => tailles.observe(x));
+    cadres.set(c, dedans);
+  }
+}
+
+// Le choix allumé d'une bande qui défile de côté (les vues d'un dessin, le menu d'une bibliothèque, une rangée d'options) s'y voit
+// ENTIER, hors du bord estompé : « Section » allumé au bout d'une bande restée au début ne disait plus quelle vue on regarde.
+const ESTOMPE = 28;                  // (la largeur du bord estompé : css/site.css, [data-bords] — tests/test_feuilles_boites.py)
+export function montrerChoisi(bande) {
+  const on = bande && bande.querySelector(".on");
+  if (!on || bande.scrollWidth <= bande.clientWidth + 1) return;
+  const b = bande.getBoundingClientRect(), o = on.getBoundingClientRect(), marge = ESTOMPE + 4;
+  if (o.width + 2 * marge > b.width) bande.scrollLeft += (o.left + o.right - b.left - b.right) / 2;      // (trop large pour ses deux marges : au milieu)
+  else if (o.left < b.left + marge) bande.scrollLeft -= b.left + marge - o.left;
+  else if (o.right > b.right - marge) bande.scrollLeft += o.right - b.right + marge;
+}
+
+// un texte long prend la hauteur de son texte (commun.texte_long ; css/site.css, « field-sizing ») : ce que fait ceci dans un
+// navigateur qui ne connaît pas cette propriété
+const hauteurs = typeof ResizeObserver === "function" && !CSS.supports("field-sizing", "content")
+  ? new ResizeObserver((l) => l.forEach(({ target: t }) => { if (t.scrollHeight) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } })) : null;
+const LONGS = ".field.long > textarea";
+function suivreLongs(racine) { if (hauteurs) racine.querySelectorAll(LONGS).forEach((t) => hauteurs.observe(t)); }
+
+// UN observateur, posé une fois sur le corps de la page (js/app.js) : établis, bibliothèques, paramètres, bureau, éditeurs. Il passe
+// avant que l'écran ne se peigne ; ses propres écritures ne le relancent pas.
+let veille = null;
+export function veillerBoites(racine) {
+  if (veille || typeof MutationObserver !== "function") return;
+  veille = new MutationObserver((l) => {
+    const neufs = new Set(), ouvertes = new Set();
+    for (const m of l) {
+      if (m.type === "characterData") neufs.add(m.target.parentElement);
+      else if (m.type === "attributes") { if (m.target.matches(".flyout.on")) ouvertes.add(m.target); }
+      else for (const x of m.addedNodes) neufs.add(x.nodeType === 1 ? x : m.target);
+    }
+    for (const e of neufs) if (e && e.nodeType === 1 && e.isConnected && !e.closest("svg")) { garderCasse(e); suivreCadres(e); suivreLongs(e); }
+    if (ouvertes.size) for (const c of cadres.keys()) if ([...ouvertes].some((f) => f.contains(c))) serrer(c);
+    veille.takeRecords();
+  });
+  veille.observe(racine, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  // (la police du site arrive : les largeurs changent)
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { largeurs = new WeakMap(); for (const c of cadres.keys()) serrer(c); });
+  document.addEventListener("scroll", (ev) => { if (cadres.has(ev.target)) direBords(ev.target); }, { capture: true, passive: true });
+  // un choix long s'écrit par-dessus son menu (commun.choix, « data-lu ») : il suit le choix, sans attendre le calcul
+  document.addEventListener("change", (ev) => {
+    const f = ev.target.matches && ev.target.matches("select") && ev.target.closest(".field.select[data-lu]");
+    if (f && ev.target.selectedOptions[0]) f.dataset.lu = ev.target.selectedOptions[0].textContent;
+  }, { capture: true });
+  if (hauteurs) document.addEventListener("input", (ev) => { const t = ev.target; if (t.matches && t.matches(LONGS)) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } });
+  garderCasse(racine);
+  suivreCadres(racine);
+  suivreLongs(racine);
 }
 
 // ------------------------------------------------------------------ le manifeste du moteur (moteur/manifeste.json)

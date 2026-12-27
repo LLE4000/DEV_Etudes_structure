@@ -338,15 +338,21 @@ def ecarts(o) -> list:
         if o["erreurs"] != ([msg] if msg else []):
             out.append(("message du profilé personnalisé", o["erreurs"], msg))
     # h) Méthode et sources
-    m = CO.methode_et_sources()
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le site n'écrit plus le chemin d'un fichier du dépôt dans « Calcul » et
+    #  « Contrôle croisé » (``consultation._sans_chemin``, part E3) ; l'écran Streamlit, gelé, écrit la méta telle quelle. La parité se
+    #  lit donc en deux temps : l'écran porte la phrase de la MÉTA, et le module en rend le même texte, les chemins seuls en moins)
+    m, brut = CO.methode_et_sources(), CAT.meta()
     phrases = [f"**Source unique** : `{m['fichier']}` (version {m['version']}, {m['date']}, {m['nombre']} profilés). Conventions : {m['conventions']}.",
                "**Dimensions** :\n" + "\n".join(f"- {s}" for s in m["sources"]),
-               f"**Calcul** : {m['calcul']}. **Contrôle croisé** : {m['controle']}.",
+               f"**Calcul** : {brut['calcul']}. **Contrôle croisé** : {brut['controle']}.",
                "**Définitions** :\n" + "\n".join(f"- **{lib}** — {t}" for _c, lib, t in m["definitions"]),
                "**Familles** :\n" + "\n".join(f"- **{f}** — {lib} · {n} · {d}" for f, lib, n, d in m["familles"])]
     manque = [x[:40] for x in phrases if x not in o["md"]]
     if manque:
         out.append(("méthode et sources", manque))
+    sans = {k: CO._sans_chemin(brut[k]) for k in ("calcul", "controle")}
+    if any(m[k] != sans[k] or re.search(r"[\w-]+/[\w.-]+\.(?:md|py|json)\b|\b(?:acier|docs|tools)/", m[k]) for k in sans):
+        out.append(("méthode et sources : le module rend la méta, les chemins du dépôt seuls en moins", {k: m[k][:80] for k in sans}))
     return out
 
 

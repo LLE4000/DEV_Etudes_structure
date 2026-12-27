@@ -17,6 +17,8 @@ from dataclasses import replace
 
 from acier.note_a3.dessins import Dessinateur
 from acier.assemblages.note_a3_mots import vocabulaire
+from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import largeur_note
+from acier.etiquettes import ranger
 
 PAPIER = "A3 paysage"
 # les symboles des dessins et des notations écrits comme les formules de la note (indice en ligne, comme hT ou zp)
@@ -81,8 +83,17 @@ TEXTE_MIN_PT = 6.1
 PT_PAR_MM = 72 / 25.4
 
 
+def ranger_note(dessin, echelle):
+    """Le dessin tel que la note l'imprime à ``echelle`` (points par mm de la scène) : ses étiquettes rangées ENSEMBLE à leur
+    taille finale, dans la police de la note, une étiquette sans place en légende sous la vue (lot DH, étape 5, K1.2 et
+    K1.4 : ``acier/etiquettes.py``). Une seule mécanique pour la colonne du dessin et le plan de principe, les assemblages
+    et les cornières."""
+    return ranger(dessin, largeur_note(echelle), echelle, ajuster=True)
+
+
 def texte_minimal(dessin, fmin):
-    """``dessin`` dont aucun texte n'est plus petit que ``fmin`` (mm de la scène)."""
+    """``dessin`` dont aucun texte n'est plus petit que ``fmin`` (mm de la scène) — AVANT le rangement de ses étiquettes
+    (``ranger_note``) : plus aucune taille ne change après."""
     def grandir(el):
         if el.get("t") == "text" and el.get("size") and el["size"] < fmin:
             el = dict(el, size=fmin)
@@ -103,6 +114,9 @@ def plan_a3(plan):
         def _vues(self, dnm):
             fmin = TEXTE_MIN_PT / PT_PAR_MM * dnm
             return [(titre, dessin_note(texte_minimal(vue, fmin))) for titre, vue in super()._vues(dnm)]
+
+        def _ranger(self, s):
+            self.vues = [(titre, ranger_note(vue, s)) for titre, vue in self.vues]
 
     PlanA3.__name__ = PlanA3.__qualname__ = plan.__name__ + "A3"
     return PlanA3
@@ -138,6 +152,9 @@ class DessinateurSchemas(Dessinateur):
 
     def plus_petit_texte(self, dessin):
         return plus_petit_texte(dessin)
+
+    def ranger(self, dessin, echelle):
+        return ranger_note(dessin, echelle)
 
     def peindre(self, d, dessin, x, y, w, h):
         self._peindre(d, dessin, x, y, w, h, marge=self.marge)

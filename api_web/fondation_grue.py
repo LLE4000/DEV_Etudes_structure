@@ -43,6 +43,7 @@ from beton.fondation_grue import ouvrage as O
 from beton.fondation_grue import schemas as SC
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import etabli_compact as E
 
 MODULE = "fondation_grue"
@@ -679,7 +680,7 @@ def _rubrique_conception(f: Dict) -> str:
     out += _titre("Barres scellées (perfos)")
     out += C.aide(C.esc(AIDES_CONCEPTION["perfos"]))
     out += L("longueur", n("perfos/longueur_mm"), "") + L("dont scellée", n("perfos/scelle_mm"), "")
-    out += L("remarque", _texte(f, b + "perfos/remarque"), "", full=True)
+    out += L("remarque", C.texte_long((b + "perfos/remarque").split("/"), EN.lire(f, b + "perfos/remarque")), "", full=True)
     out += _titre("Niveaux")
     out += C.aide(C.esc(AIDES_CONCEPTION["niveaux"]))
     for cle, nom in (("dessus_m", "dessus des poutres"), ("recepage_m", "recépage des pieux")):
@@ -788,13 +789,11 @@ def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
 def decimales_relation(a: Optional[float], b: Optional[float], nd: int) -> int:
     """Les décimales communes (``nd`` au moins) auxquelles deux valeurs CALCULÉES différentes ne s'écrivent pas égales
     (« 203,4 > 203,2 », jamais « 203 > 203 ») : écrites aux mêmes décimales, leur ordre écrit est celui des valeurs, et
-    une relation stricte se lit. ``nd`` quand elles sont égales, ou l'une absente."""
+    une relation stricte se lit. ``nd`` quand elles sont égales, l'une absente, ou quand aucune décimale ne les sépare (l'écart est
+    celui de l'arithmétique : « 203 ≤ 203 », jamais « 203,000000 ≤ 203,000000 »)."""
     if a is None or b is None or a == b:
         return nd
-    d = nd
-    while d < C.ECART_DECIMALES_MAX and C.fr(a, d) == C.fr(b, d):
-        d += 1
-    return d
+    return next((d for d in range(nd, C.ECART_DECIMALES_MAX + 1) if C.fr(a, d) != C.fr(b, d)), nd)
 
 
 def cellule(c: Dict) -> str:
@@ -956,7 +955,7 @@ def _avis_a_regarder(r: Dict) -> str:
                 out += C.avis(f"Géométrie : {n_geo} contrôles non respectés", calcul=cle)
                 dit = True
             continue
-        out += C.avis(C.esc(C.majuscule(texte)), grave=grave, calcul=cle)
+        out += C.avis(_ecart_html(C.majuscule(texte)), grave=grave, calcul=cle)          # (chaque symbole avec son indice : étape 5, E3)
     return out
 
 
@@ -1033,7 +1032,7 @@ def _blocs(r: Dict) -> str:
             else:
                 cmp_ = C.esc(EC.LIBELLES_GRAVITE.get(e["gravite"], ""))
             bloc = next((_nom_bloc(b) for b in r["blocs"] if b["cle"] == e["bloc"]), "")
-            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
+            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{_ecart_html(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
                       "le calcul reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
@@ -1087,21 +1086,21 @@ def _export(r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
-def _fx(fx: Dict) -> str:
+def _fx(fx: Dict, noms=()) -> str:
     """Une formule du classeur : « symbole = expression = valeurs = résultat », puis la CELLULE dont elle reproduit la
     valeur. Le gabarit et ses termes viennent du moteur ; ``ecriture`` les écrit, comme dans la note PDF (le test relit
-    la chaîne imprimée)."""
+    la chaîne imprimée). ``noms`` : les noms TAPÉS des cas de la grue, que le libellé d'une colonne cite (« M_hor,éq — A.a
+    (LEVAGE_1.a-B/A) ») : lus tels quels."""
     parts, res = W.morceaux(fx)
-    h = f'<span class="s">{C.symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{C.symb_math(p)}</span>' for p in parts[1:])
-    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
-    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span>{cel}</div>'
+    cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
+    return C.ligne_fx([C.symb_math(parts[0], noms)] + [C.terme_fx(p) for p in parts[1:]], C.esc(res), fin=cel)
 
 
-def _groupe(titre: str, formules: Sequence[Dict], sous: str = "") -> str:
+def _groupe(titre: str, formules: Sequence[Dict], sous: str = "", noms=()) -> str:
     if not formules:
         return ""
     st = f'<span class="ck-comb">{C.esc(sous)}</span>' if sous else ""
-    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{"".join(_fx(f) for f in formules)}</div>'
+    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{"".join(_fx(f, noms) for f in formules)}</div>'
 
 
 def _hyps(r: Dict) -> List[str]:
@@ -1141,6 +1140,20 @@ def texte_pied(r: Dict) -> str:
     return f"Formules, unités et arrondis{nb}: ceux des {r['reference']}. {cellules}"
 
 
+# Les symboles des ÉCARTS tels que le moteur les écrit (``ecarts.SYMBOLES`` : « RA max », « Ω inf », d'un tenant pour la note ; et « RB = »
+# d'un appui soulevé) → la notation des formules du même écran (« R_A,max », « Ω_inf ») : la même grandeur s'y lisait de deux façons (lot
+# DH, étape 5 ; tests/test_api_web_fondation_grue.py lie les deux listes)
+SYMBOLES_ECARTS = ((EC.M_MAX_EQ, "M_max,éq"), (EC.M_MAX, "M_max"), (EC.V_MAX, "V_max"), (EC.RA_MAX, "R_A,max"), (EC.RB_MAX, "R_B,max"),
+                   (EC.R_MAX, "R_max"), (EC.OMEGA_INF, "Ω_inf"), (EC.OMEGA_ETRIERS, "Ω_étriers"), ("RB = ", "R_B = "))
+
+
+def _ecart_html(texte: str) -> str:
+    """Le titre ou la phrase d'un écart, posé dans la page : échappé, chaque symbole avec son indice."""
+    for brut, sym in SYMBOLES_ECARTS:
+        texte = re.sub(rf"(?<!\w){re.escape(brut)}(?!\w)" if brut[-1] != " " else rf"(?<!\w){re.escape(brut)}", sym, texte)
+    return C.symb_math(texte)
+
+
 def _pied_fenetre(r: Dict) -> str:
     return (f'<div class="ck-autres fg-pied">{C.esc(texte_pied(r))}{C.NBSP}; '
             f'les écarts relevés sont dans le bloc « Écarts ».</div>')
@@ -1152,18 +1165,18 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
         niv = "r" if e["change_verdict"] else NIVEAUX_GRAVITE.get(e["gravite"], "c")
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
-        lignes.append({"nom": f"{C.esc(e['code'])} · {C.esc(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
+        lignes.append({"nom": f"{C.esc(e['code'])} · {_ecart_html(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
                        "valeur": f"{_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}" if e.get("classeur") is not None else "—",
                        "limite": f"{_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
-        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
+        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {_ecart_html(e["titre"])}</div><div class="fg-msg">{_ecart_html(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
     return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {len(r['ecarts'])} point(s)", hyps,
                             lignes, detail, pied, colonnes=("Écart", "Cellule", "Classeur", "Redémontré", "Effet"))
 
 
 def _liste(titre: str, items) -> str:
-    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>'
+    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{_ecart_html(x)}</li>" for x in items)}</ul></div>'
             if items else "")
 
 
@@ -1177,12 +1190,9 @@ def _fenetre_export(r: Dict, nom: str, hyps: List[str]) -> str:
     mots = {MO.OK: ("p", "OK"), MO.WARN: ("v", "LIMITE"), MO.NOK: ("r", "PAS OK"), MO.INFO: ("c", "prescription")}
     lignes = [{"nom": C.esc(li["element"]), "sous": "", "formule": C.esc(li["poste"]), "valeur": C.esc(li["valeur"]), "limite": C.esc(li["cellules"] or "—"),
                "niveau": mots[li["etat"]][0], "etat_txt": mots[li["etat"]][1]} for li in ctl["lignes"]]
-
-    def liste(titre, items):
-        return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>' if items else ""
-    detail = (liste("Ce qui bloque l'export", ctl["bloquants"]) + liste("À regarder avant d'envoyer", ctl["a_regarder"])
-              + liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
-              + liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + liste("Écarts relevés dans le classeur", ctl["ecarts"]))
+    detail = (_liste("Ce qui bloque l'export", ctl["bloquants"]) + _liste("À regarder avant d'envoyer", ctl["a_regarder"])
+              + _liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
+              + _liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + _liste("Écarts relevés dans le classeur", ctl["ecarts"]))
     etat = "prêt à partir" if ctl["pret"] else "bloqué"
     pied = ('<div class="ck-autres fg-pied">Les valeurs exportées sont celles du calcul : l\'export ne recalcule rien. Le fichier RBAR porte les modèles '
             'de poutre (palette › modèles › « Importer JSON… »), les types de pieux et de massifs, l\'implantation en mm et le tableau des armatures.</div>')
@@ -1227,8 +1237,8 @@ def _fenetre_cas(r: Dict, nom: str, hyps: List[str]) -> str:
         lignes.append({"nom": f"CAS {C.esc(t['sous_cas'])}", "sous": C.esc(p.get("texte", "")), "formule": f"L = {C.fr(g['L'], 2)}{C.NBSP}m",
                        "valeur": f"M = {_nu(mx['M_max']['valeur'], 'kN·m')}", "limite": f"V = {_nu(mx['V_max']['valeur'], 'kN')}",
                        "niveau": "c", "etat_txt": _colonne(mx["M_max"])})
-        corps = "".join(f'<div class="fx"><span class="s">{C.symb_math(sym)}</span><span class="eq">=</span><span class="r">{_nu(mx[k]["valeur"], u)}</span>'
-                        f'<span class="fg-cel">{C.esc(_colonne(mx[k]))}</span></div>' for k, sym, u in GRANDEURS_CAS if k in mx)
+        corps = "".join(C.ligne_fx([C.symb_math(sym)], _nu(mx[k]["valeur"], u), fin=f' <span class="fg-cel">{C.esc(_colonne(mx[k]))}</span>')
+                        for k, sym, u in GRANDEURS_CAS if k in mx)
         detail += (f'<div class="ck-g"><div class="ck-t">CAS {C.esc(t["sous_cas"])}<span class="ck-comb">feuille « {C.esc(t["feuille"])} » · '
                    f'{len(t["colonnes"])} colonnes</span></div>{corps}</div>')
     pied = ('<div class="ck-autres fg-pied">Chaque position de tolérance est calculée pour chaque cas de la grue dans les huit orientations (A/B, B/A, '
@@ -1239,7 +1249,7 @@ def _fenetre_cas(r: Dict, nom: str, hyps: List[str]) -> str:
                             lignes, detail, pied, colonnes=("Position", "Portée", "Moment max", "Tranchant max", "Colonne qui gouverne M"))
 
 
-def _volets(r: Dict, nom: str) -> str:
+def _volets(r: Dict, nom: str, noms=()) -> str:
     """Les fenêtres de calcul : une par vérification (son tableau, les sollicitations de sa pièce, ses formules), une
     par valeur calculée (τ), « tout le calcul » de chaque bloc (s<i>), les écarts, le contrôle avant export et, pour
     les 8 pieux sur semelles, les cas de la grue."""
@@ -1248,16 +1258,16 @@ def _volets(r: Dict, nom: str) -> str:
     out = ""
     for i, b in enumerate(r["blocs"]):
         base = f"{C.esc(b['nom'])} · {C.esc(b['piece'])}"
-        soll = _groupe("Sollicitations", b["sollicitations"], b["nom"])
+        soll = _groupe("Sollicitations", b["sollicitations"], b["nom"], noms)
         tout = soll
         for v in b["verifications"]:
-            g = _groupe(v["nom"], v["formules"])
+            g = _groupe(v["nom"], v["formules"], noms=noms)
             tout += g
             out += C.fenetre_calcul(v["cle"], f"{nom} · {C.esc(_court(v).lower())}", base, hyps, [_ligne_tableau(v, True)], soll + g, pied)
         for k, info in enumerate(b["informations"]):
             if "formule" not in info:
                 continue
-            g = _groupe(info["nom"], [info["formule"]])
+            g = _groupe(info["nom"], [info["formule"]], noms=noms)
             tout += g
             niv = NIVEAUX_ETAT[info["etat"]]
             ligne = {"nom": C.symb_math(info["nom"]), "sous": C.esc(info.get("texte") or ""), "formule": C.symb_math(W.litteral(info["formule"])),
@@ -1304,8 +1314,50 @@ def _entete(r: Dict, titre: str, legende: str, cle: str) -> str:
 
 def _vues(r: Dict, ident: str) -> List[Dict]:
     """La vue en plan puis, pour chaque poutre et chaque semelle, son schéma et ses diagrammes M et V."""
-    return [{"cle": cle, "titre": titre, "court": court, "svg": SC.svg(scene, f"{ident}_{cle}", titre), "entete": _entete(r, titre.upper(), legende, cle),
-             "legende": legende, "echelle": echelle} for cle, titre, court, echelle, scene, legende in SC.vues(r)]
+    return [{"cle": cle, "titre": titre, "court": court, "svg": _dessin(r, cle, f"{ident}_{cle}", titre), "entete": _entete(r, titre, legende, cle),
+             "legende": legende, "echelle": echelle} for cle, titre, court, echelle, legende in SC.liste(r)]
+
+
+K_MAX_DEBOUT = 1.3             # le corps de la feuille de la tablette debout grandit au plus de 30 % pour tenir la règle des 9 px
+ENVELOPPE = "enveloppe de toutes les positions"     # (le début de la dernière ligne de la légende : schemas.diagrammes)
+
+
+def _replier_enveloppe(sc, largeur: float):
+    """(écran) La dernière ligne de la légende des diagrammes — « enveloppe de toutes les positions et de tous les cas de la grue »,
+    en gras — repliée quand sa largeur PRUDENTE (``C.largeur_ecran``) passe la marge de droite de la feuille ; la scène, rendue.
+
+    (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : au téléphone, dans la police de secours, cette ligne sortait
+    de la feuille de 15 px. Le schéma, partagé avec la note, l'écrit d'une ligne : sa feuille de 660 la tient, celle de 440 non.
+    Le repli se fait ici tant que ``beton/fondation_grue/schemas.py`` ne se touche pas ; sa place est dans le schéma.)"""
+    i = next((i for i, it in enumerate(sc.items) if it[0] == "texte" and it[3].startswith(ENVELOPPE)), None)
+    if i is None:
+        return sc
+    _, x, y, s, taille, ancre, couleur, gras, angle = sc.items[i]
+    lignes = C.replier(s, largeur - SC.MD - x, taille, gras)
+    if len(lignes) > 1:
+        pas = 1.35 * taille
+        sc.items[i:i + 1] = [("texte", x, y + n * pas, ligne, taille, ancre, couleur, gras, angle) for n, ligne in enumerate(lignes)]
+        cx, cy, cl, ch = sc.cadre
+        sc.cadre = (cx, cy, cl, ch + (len(lignes) - 1) * pas)
+    return sc
+
+
+def _dessin(r: Dict, cle: str, ident: str, titre: str) -> str:
+    """(étape 5, E2b) Une vue de l'écran, ses trois compositions (``dessin_formats``) : le plan, ses textes agrandis pour chaque
+    feuille ; les diagrammes, sur la feuille de chacune (``schemas.Feuille``)."""
+    if cle == "plan":
+        def plan(nom: str, places) -> str:
+            return DF.assez_grand(lambda k: SC.svg(SC.plan(r, k, ecran=True), f"{ident}_{nom}", titre), places, k_max=2.4)
+        return DF.deux(ident, titre, plan("l", DF.PC), plan("e", DF.ETROITES), moyen=plan("m", DF.DEBOUT))
+
+    def mv(nom: str, feuille, k: float = 1.0) -> str:
+        sc = SC.scene(r, cle, SC.Feuille(feuille.largeur, feuille.fs * k, feuille.hauteur))
+        return SC.svg(_replier_enveloppe(sc, feuille.largeur), f"{ident}_{nom}", titre)
+    # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : à la tablette tenue debout, l'en-tête d'une vue prend deux
+    #  lignes dès qu'il est long (la poutre secondaire de la variante à 8 pieux) ; la place du dessin perd 50 px de haut, et ses plus
+    #  petits textes tombaient à 8,8 px. La feuille se compose pour la place BASSE : son corps grandit jusqu'à la règle des 9 px.)
+    debout = DF.assez_grand(lambda k: mv("m", SC.FEUILLE_DEBOUT, k), DF.DEBOUT_BASSE, k_max=K_MAX_DEBOUT)
+    return DF.deux(ident, titre, mv("l", SC.FEUILLE_LARGE), mv("e", SC.FEUILLE_ETROITE), moyen=debout)
 
 
 def _calculer(f: Dict) -> Dict:
@@ -1351,7 +1403,7 @@ def resultat(etat: Dict) -> Dict:
                             redit=_niv_res(r) == resume["niveau"])
     statut = C.statut(resume["niveau"]) if len(resultats) > 1 else ""
     corps = f'<div class="pbody">{tete}{_avis_a_regarder(r)}{_verdict(r)}<div class="et-blocs">{_blocs(r)}</div></div>{pied}'
-    return {"resultat": corps, "volets": _volets(r, nom), "vues": _vues(r, f"fg{etat['actif']}"), "phrase": "", "statut_html": statut,
+    return {"resultat": corps, "volets": _volets(r, nom, [c.get("nom") for c in f["charges"].get("cas") or ()]), "vues": _vues(r, f"fg{etat['actif']}"), "phrase": "", "statut_html": statut,
             "resume": resume, "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 
 

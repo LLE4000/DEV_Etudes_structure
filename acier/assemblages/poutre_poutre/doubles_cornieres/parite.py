@@ -30,17 +30,24 @@ VOCABULAIRE_K26 = (("hypothèse de l'outil", "hypothèse de la méthode"), ("vé
                    ("domaine de l'outil", "domaine de la méthode"))
 _DESIGNATION = re.compile(r"\bL\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?\b")
 _PINCE = re.compile(r"(?<=Valeur actuelle )-\d+(?:,\d+)?")      # la valeur d'une pince (T2), et elle seule
+# (lot DH, étape 5, E3 — nommé à la réunion du 26/12/2026 : la parité l'a TROUVÉ, l'écart n'avait pas été nommé) LES EFFORTS
+# DU TRONÇON EN T : le site écrit chaque effort avec son unité (« FT,1 = 236 kN ; FT,2 = 513 kN ; FT,3 = 847 kN » — une valeur
+# porte son unité), le corrigé une seule unité pour les trois (« FT,1 = 236 ; FT,2 = 513 ; FT,3 = 847 kN »). Seules les
+# VALEURS se lisent ainsi : la formule de la même ligne (« FT,1 = (8n − 2ew)·Mpl/… ; FT,2 = … ») n'est pas touchée.
+_EFFORT_T = re.compile(r"(?<=FT,[12] = )(-?\d[\d,]*)(?= ; FT,[23] = )")     # « -913 » compris : un tronçon dégénéré
 
 
 def lu_par_le_site(x, ecrit=False):
     """Une valeur du corrigé (ou de l'oracle) lue avec les écarts NOMMÉS du vocabulaire du site : « l'outil » → « la
-    méthode » (K2.6) et le signe « − » de la valeur d'une pince (T2) partout ; avec ``ecrit`` (un texte écrit : l'export
+    méthode » (K2.6), le signe « − » de la valeur d'une pince (T2) et l'unité de chaque effort du tronçon en T (E3)
+    partout ; avec ``ecrit`` (un texte écrit : l'export
     texte), la désignation d'une cornière par l'écrivain commun (K4.7). Récursif sur les dictionnaires et les listes ;
     seules les chaînes changent."""
     if isinstance(x, str):
         if ecrit:
             x = _DESIGNATION.sub(lambda m: ecrite(m.group(0)), x)
         x = _PINCE.sub(lambda m: signe(m.group(0)), x)
+        x = _EFFORT_T.sub(r"\1 kN", x)
         for a, b in VOCABULAIRE_K26:
             x = x.replace(a, b)
         return x

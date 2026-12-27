@@ -95,8 +95,8 @@ def ed(c, nd: int) -> str:
 def saisie(x, nd: int = 0) -> str:
     """Une SAISIE relue dans un texte du moteur des assemblages (le bandeau des efforts de la note, une hypothèse, un
     cartouche, un texte de dessin) : les décimales de la saisie (``acier.ecriture.decimales`` : ``nd`` au moins, trois au
-    plus — « VEd 200,125 kN », « hc 190,5 mm », « γM2 1,375 ») — sans milliers, comme tout nombre des notes et des
-    dessins (« NEd 1567,4 kN ») —, le signe moins « − » (``acier.ecriture.signe``). « — » si non finie. Lot DH, étape 4,
+    plus — « VEd 200,125 kN », « hc 190,5 mm », « γM2 1,375 »), les milliers à l'espace fine comme tout nombre des notes
+    (« NEd 1 567,4 kN » ; lot DH, étape 5, S3 point 10), le signe moins « − » (``acier.ecriture.signe``). « — » si non finie. Lot DH, étape 4,
     K5.3a : ``F(x, 1)`` écrivait « 200,1 », ``F(x, 0)`` « 191 » pour 190,5."""
     try:
         v = float(x)
@@ -104,7 +104,7 @@ def saisie(x, nd: int = 0) -> str:
         return "—"
     if not math.isfinite(v):
         return "—"
-    return EC.signe(F(v, EC.decimales(v, nd, 3)))
+    return EC.signe(EC.milliers(F(v, EC.decimales(v, nd, 3))))
 
 
 def nombre(x, nd: int) -> str:
@@ -124,4 +124,6 @@ def ed_rd(c):
     # saisi à côté d'un Rd au dixième pouvait se lire faux (« 468,01 kN · 468,0 kN · 100 % » pour VRd,g = 468,0174 : OK) :
     # le Rd prend alors les décimales qui disent la relation du moteur (« 468,02 » ; ``acier.ecriture.decimales_ecart``)
     nr = EC.decimales_ecart(c.Rd, EC.lu(e), nd, F) if getattr(c, "ed_saisi", False) else nd
-    return e, F(c.Rd, nr), ("" if c.unit == "-" else c.unit)
+    # (27/12/2026, réunion de l'étape 5 — trouvé par la garde du point décimal, règle du signe moins) une résistance NÉGATIVE
+    # (aucun boulon ne loge dans la semelle d'un IPE 80 : la section nette l'est) s'écrivait au trait d'union, « > -116,3 kN »
+    return e, EC.signe(F(c.Rd, nr)), ("" if c.unit == "-" else c.unit)

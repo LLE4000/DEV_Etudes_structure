@@ -8,6 +8,7 @@ Rien n'est calculé ici ; les titres des vérifications, leurs critères et leur
 import re
 from typing import Dict, Optional
 
+from acier import ecriture as EC
 from acier.barre import ame as AMEB
 from acier.barre import combinaisons as CO
 from acier.barre import ec3_deversement as DV
@@ -63,7 +64,7 @@ AIDE_DEBORD = "Débord : la distance du bout de la barre au bord de l'appui de r
 # le champ s_s ou c vide (non saisi) : il se vide comme il se remplit (api_web/commun.num, auto), et dit le sens du vide — le calcul à
 # la borne 0, comme l'aide (« à saisir » n'est dit que par une décision impossible : la borne suffit souvent)
 SS_VIDE = "borne 0"
-MODES = (("chargee", "Barre chargée", "Appuis, charges, maintiens : le module fait la statique et les combinaisons."),
+MODES = (("chargee", "Barre chargée", "Appuis, charges, maintiens : la statique et les combinaisons sont calculées."),
          ("efforts", "Efforts imposés", f"Les efforts sont donnés : ceux de service pour la {minuscule(METHODES['historique'])}, ceux de calcul pour l'Eurocode."))
 MODELES = (("appuis", "Deux appuis"), ("console", "Console"), ("enc_app", "Encastrée – appuyée"), ("bi_enc", "Bi-encastrée"),
            ("continue", "Continue"))
@@ -99,7 +100,7 @@ MCR_RETENU = (("annexe_E", "Formule", "M_cr par la formule de l'annexe E ANB, tr
 EXPRESSIONS = (("6.10", "6.10"), ("6.10ab", "6.10a/b", "(6.10a) et (6.10b) : l'enveloppe des deux."))
 VARIANTES_DEV = (("classeurs", "Classeurs", "Les classeurs « Déversement » du bureau (NBN B 51-002, tableaux 11 et 12)."),
                  ("fascicule", "Fascicule p. 19", "La semelle comprimée du fascicule (doc p. 19) : variante."))
-INTRODUCTIONS = (("auto", "auto", "Le type que le module déduit de la géométrie."),
+INTRODUCTIONS = (("auto", "auto", "Le type déduit de la géométrie."),
                  ("a", "a", "(a) Sur une semelle, reprise par le cisaillement de l'âme."),
                  ("b", "b", "(b) Transmise d'une semelle à l'autre."),
                  ("c", "c", "(c) Près d'une extrémité non raidie."))
@@ -290,6 +291,15 @@ def rapport_fleche(fl: Dict, travees) -> str:
     return FL.rapport_fleche(fl, travees)
 
 
+def fleche_mm(fl: Dict) -> str:
+    """La valeur de la flèche (mm, sans signe), le même texte à l'écran (``profil_resultat.pied``) et dans la note
+    (``note_profil_page.fleche``) : une décimale (« 10,5 ») ; une petite flèche garde trois chiffres utiles (« 0,808 mm
+    (L/3 714) », « 0,0213 mm (L/> 100 000) » — à une décimale, « 0,8 » et « 0,0 » ; lot DH, étape 5, décision du bureau du
+    23/12/2026 : ``acier.ecriture.decimales_utiles``)."""
+    v = abs(fl["valeur"])
+    return C.fr(v, EC.decimales_utiles(v, 1, 2))
+
+
 def taux_txt(t: Optional[float]) -> str:
     """« 92 % » ; « > 999 % » au-delà ; « — » sans taux."""
     if t is None:
@@ -404,7 +414,7 @@ def comparaison(v: Dict, court: bool = True) -> str:
     0,549 ≤ 1 » (``court``) ou son critère entier ; une vérification sans taux dit son critère, ou son premier message."""
     crit = v.get("critere") or ""
     if v.get("taux") is None or v.get("valeur") is None:
-        return sub(crit) if crit else C.esc((v.get("messages") or [""])[0])
+        return sub(crit) if crit else sub((v.get("messages") or [""])[0])
     signe = "≤" if v["statut"] != RE.NOK and v["taux"] <= 1.0 else "&gt;"      # un taux > 1 pour information (non couvert) : « > »
     g, _, d = crit.partition(" ≤ ")
     if not v["unite"] and abs((v["limite"] or 0.0) - 1.0) < 1e-12:

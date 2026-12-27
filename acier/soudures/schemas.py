@@ -29,7 +29,7 @@ Rien n'est recalculé ici : géométrie, cordons, efforts, point gouvernant et
 taux viennent de ``etat.verifier``. Pureté : aucun Streamlit, aucun moteur.
 """
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
@@ -37,16 +37,18 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
     _section_I, _text, vers_svg)
 
 from acier.profiles.designation import ecrite
+from rdm import placement as PL
 
 from . import configurations as CF
 from . import trace as TR
-from .affichage import effort, gorge_soudure, saisie, taux_texte
+from .affichage import effort, est_saisie, gorge_soudure, saisie, taux_texte
 
 S2 = math.sqrt(2.0)
 # Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
 # Le calcul intègre l'arc exact (``arc.py``) : ce pas ne touche aucun résultat (avant le 03/12/2026, le dessin joignait
 # les cordes du calcul — affiner le dessin aurait changé les taux).
 PAS_DESSIN_DEG = 3.0
+PX_TEXTE = 9.0                   # px : le plus petit texte d'un dessin de l'écran (api_web/dessin_formats.PETIT) — l'écart lisible s'y mesure
 
 
 def _lignes(res: Dict) -> List[Dict]:
@@ -83,23 +85,35 @@ def options_schemas(lvl: int = 2) -> Options:
     return Options(lvl=lvl, interactive=False, cartouche=False, realiste=True)
 
 
+@dataclass
+class OptionsTexte(Options):
+    """(l'écran ; lot DH, étape 5) Les options des schémas et ``texte``, le facteur de la taille de leurs textes : une petite
+    toile (le téléphone, la tablette debout) les veut plus gros par rapport à la pièce. La note garde 1."""
+    texte: float = 1.0
+
+
 # ====================================================================== briques
-def _fs(w: float) -> float:
-    """Taille de police de la scène, comme le kit : lisible quelle que soit l'étendue du dessin."""
-    return max((w + 260.0) / 34.0, 9.0)
+def _fs(w: float, opt: Optional[Options] = None) -> float:
+    """Taille de police de la scène, comme le kit : lisible quelle que soit l'étendue du dessin. ``opt.texte``
+    (``OptionsTexte``, l'écran) la multiplie : la vue se construit autour — cotes, marges, symboles."""
+    return max((w + 260.0) / 34.0, 9.0) * getattr(opt, "texte", 1.0)
 
 
 # Les légendes des efforts sont SIGNÉES (constat du cahier, 03/12/2026) : la valeur dans la convention du symbole qu'elle
 # suit, le sens de la flèche donnant la direction. Avant, la valeur absolue : en C8, V_y = −50 kN s'imprimait
 # « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ». (lot DH, étape 3, P7) Un
 # effort SAISI se relit tel que saisi (``affichage.effort`` : 80,125 kN s'écrivait « 80,1 kN ») ; le signe, par la seule
-# fonction du module qui le pose (``affichage.signe``, appelée par ``effort``).
+# fonction du module qui le pose (``affichage.signe``, appelée par ``effort``). (lot DH, étape 5) Comme son champ, sans zéro
+# ajouté : le même écran écrivait « 60 kN » dans la phrase et « 60,0 kN » sous le dessin ; un effort tourné dans le repère du
+# joint, lui, est un résultat (une ou deux décimales).
 def _kn(v: float) -> str:
-    return effort(v / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
+    x = v / 1e3
+    return (saisie(x) if est_saisie(x) else effort(x, 2 if abs(v) < 10e3 else 1)) + " kN"      # (0,45 kN, pas 0,5)
 
 
 def _knm(v: float) -> str:
-    return effort(v / 1e6, 2) + " kN·m"
+    x = v / 1e6
+    return (saisie(x) if est_saisie(x) else effort(x, 2)) + " kN·m"
 
 
 def _tw(txt, fs) -> float:
@@ -147,6 +161,40 @@ def _extent(prims, fs) -> Optional[Tuple[float, float, float, float]]:
     if not xs:
         return None
     return min(xs), min(ys), max(xs), max(ys)
+
+
+# ce qu'une étiquette ne recouvre pas : les efforts, les marques, les symboles de soudure, les noms (une pièce, un cordon passent sous
+# son fond blanc)
+OCCUPENT = {"fz", "fzh", "fzl", "gv", "gvd", "mkg", "dl", "dm", "tx", "tx2", "txw", "fl2", "wsy", "wst"}
+
+
+def _placeur(prims, fs) -> PL.Placeur:
+    """Les places déjà prises d'une vue (``rdm.placement``), à l'échelle de ses étiquettes : le fond de chacune compte."""
+    pl = PL.Placeur(lambda t, taille, _gras: _tw(t, taille) + 0.6 * taille, pt=PX_TEXTE / fs)
+    for p in prims:
+        if not set(p.get("cls") or ()) & OCCUPENT:
+            continue
+        if p["t"] == "path":                                     # un trait oblique : par petits bouts, pas par sa boîte
+            for (x0, y0), (x1, y1) in ((q, r) for l in p["lignes"] for q, r in zip(l, l[1:])):
+                n = max(1, int(math.hypot(x1 - x0, y1 - y0) / (0.5 * fs)))
+                for k in range(n):
+                    xs, ys = [x0 + (x1 - x0) * (k + d) / n for d in (0, 1)], [y0 + (y1 - y0) * (k + d) / n for d in (0, 1)]
+                    pl.occuper(PL.Boite(min(xs), min(ys), max(xs), max(ys)))
+            continue
+        e = _extent([p], fs)
+        if e:
+            textes = [q for q in ([p] if p["t"] == "text" else p.get("enfants") or []) if q["t"] == "text"]
+            pl.occuper(PL.Boite(*e), fs if textes else 0.0, str(textes[0]["txt"]) if textes else "")
+    return pl
+
+
+def _libre(prims, txt, fs, candidats):
+    """(x, y) de l'étiquette ``txt`` : la première place libre de ``candidats`` ; aucune : la première qui ne couvre aucun autre
+    texte ; à défaut la première (lot DH, étape 5 : le taux du gousset par défaut cachait le nom de sa charge)."""
+    p = _placeur(prims, fs).placer(txt, fs, [(x, y, "middle") for x, y in candidats], haut=1.05, bas=0.37)
+    if p:
+        return p.x, p.y
+    return next(((x, y) for x, y, _a, _b, gene in p.essais if not gene), candidats[0])
 
 
 def _bb(bb0: Dict, prims, fs, marge=0.4) -> Dict:
@@ -252,15 +300,20 @@ def _normal(s, p, vers_soi, txt, fs, etiq=None):
         _label(s, *(etiq or (x - r - _tw(txt, fs) / 2 - 0.7 * fs, y - 0.9 * fs)), txt, fs)
 
 
-def _gouvernant(s, res, X, Y, fs, loin=None):
+def _accroches(fs, *points):
+    """Les flèches des symboles de soudure, avant qu'ils se posent — (x, y, côté) chacun : ni le taux ni « G » ne s'y mettent (lot DH,
+    étape 5 : la pointe tombait sur le « ◉ » d'un tube sur sa platine). Des places prises, jamais dessinées."""
+    return [_path(["wsy"], [[(x, y), (x + 1.7 * sx * fs, y + 1.5 * sy * fs)]]) for x, y, (sx, sy) in points]
+
+
+def _gouvernant(s, res, X, Y, fs, loin=None, pris=()):
     """Le point gouvernant ◉ et son taux : l'étiquette s'écarte du centre des gorges G (ou de ``loin``),
-    vers l'extérieur du groupe, pour ne pas couvrir les cordons."""
+    vers l'extérieur du groupe, pour ne pas couvrir les cordons. ``pris`` : des places prises en plus (``_accroches``)."""
     g = res.get("gouvernant")
     if not g or "point" not in g:
         return
     x, y = X(g["point"]), Y(g["point"])
-    s.append(_circle(["gv"], x, y, 0.5 * fs))
-    s.append(_circle(["gvd"], x, y, 0.2 * fs))
+    marque = [_circle(["gv"], x, y, 0.5 * fs), _circle(["gvd"], x, y, 0.2 * fs)]
     pr = res.get("proprietes") or {}
     gx, gy = loin if loin else ((X((pr["xG"], pr["yG"], 0.0)), Y((pr["xG"], pr["yG"], 0.0))) if "xG" in pr else (x - 1.0, y + 1.0))
     dx, dy = x - gx, y - gy
@@ -275,9 +328,12 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
         if abs(dx) >= abs(dy):
             return x + dx * (0.6 * fs + w / 2 + 0.5 * fs), y + dy * 0.6 * fs + 0.34 * fs
         return x + dx * 0.4 * fs, y + dy * (1.3 * fs) + 0.34 * fs + (0.5 * fs if dy > 0 else 0.0)
-    lx, ly = pos(dx, dy)
-    if r_ref is not None and math.hypot(lx - r_ref[0], ly - r_ref[1]) < 4.5 * fs:     # trop près des flèches d'effort : de l'autre côté
-        lx, ly = pos(-dx, -dy)
+    p = pos(dx, dy)
+    ordre = [(-dx, -dy), (dx, dy)] if r_ref is not None and math.hypot(p[0] - r_ref[0], p[1] - r_ref[1]) < 4.5 * fs else [(dx, dy), (-dx, -dy)]
+    # (trop près des flèches d'effort : d'abord de l'autre côté ; puis tout autour)
+    lx, ly = _libre([*s, *pris], txt, fs, [pos(*q) for q in ordre] + [pos(*q) for q in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
+                    + [(x + sx * (w / 2 + 0.8 * fs), y + sy * 2.4 * fs) for sx in (1, -1) for sy in (1, -1)])
+    s += marque
     _label(s, lx, ly, txt, fs)
 
 
@@ -290,6 +346,15 @@ def _trait_coupe(s, p, q, fs, nom="A"):
     for (x, y), sg in ((p, -1), (q, +1)):
         s.append(_path(["fl2"], [[(x + sg * ux * 0.1 * fs, y + sg * uy * 0.1 * fs), (x + sg * ux * 1.2 * fs, y + sg * uy * 1.2 * fs)]]))
         s.append(_text(["tx"], x + sg * ux * 1.9 * fs, y + sg * uy * 1.9 * fs + 0.34 * fs, nom, fs))
+
+
+def _trait_sous_efforts(s, e, X, y, x1, x2, fs, long):
+    """Le trait de coupe horizontal qui passe au point de référence : ses lettres au-delà de l'effort horizontal qui court sur lui
+    (lot DH, étape 5 : « A » s'écrivait sur la pointe de « H »)."""
+    rx, d = X(e.reference), long + 3.0 * fs
+    if e.Vx:
+        x1, x2 = (x1, max(x2, rx + d)) if e.Vx > 0 else (min(x1, rx - d), x2)
+    _trait_coupe(s, (x1, y), (x2, y), fs)
 
 
 def _hach(cls, pts, pas=None):
@@ -323,8 +388,6 @@ def _symbole(S, s, ax, ay, fs, jon: Dict, vers=(+1, +1)):
     """Symbole de soudure accroché en (ax, ay) : flèche, ligne de référence coudée du côté ``vers``,
     puis le symbole élémentaire — triangle (cordon d'angle, « a … »), demi-V (pénétration partielle,
     « s p »), V (pleine pénétration) — et sa désignation."""
-    sx, sy = vers
-    ex, ey = ax + sx * 1.7 * fs, ay + sy * 1.5 * fs
     typ = jon.get("type", "angle")
     if typ == "angle":
         txt = "a " + saisie(jon["a"])
@@ -333,6 +396,13 @@ def _symbole(S, s, ax, ay, fs, jon: Dict, vers=(+1, +1)):
     else:
         txt = "pleine pénétration"
     wt = _tw(txt, fs)
+    # du côté voulu, sinon à la première place libre : plus loin, puis de l'autre côté (le triangle et le texte, d'un bloc)
+    essais = [(sx, sy, k) for sx, sy in (vers, (vers[0], -vers[1]), (-vers[0], vers[1]), (-vers[0], -vers[1])) for k in (1.0, 2.0)]
+    pl = _placeur(s + S.g, fs)
+    bloc = lambda sx, sy, k: (ax + sx * (1.7 * k * fs + (wt + 2.5 * fs) / 2), ay + sy * 1.5 * k * fs - 0.55 * fs)           # noqa: E731
+    boite = lambda c: PL.Boite(c[0] - (wt + 2.5 * fs) / 2, c[1] - 1.05 * fs, c[0] + (wt + 2.5 * fs) / 2, c[1] + 0.37 * fs)   # noqa: E731
+    sx, sy, k = next((q for q in essais if pl.libre(boite(bloc(*q)), fs)), essais[0])
+    ex, ey = ax + sx * 1.7 * k * fs, ay + sy * 1.5 * k * fs
     if sx > 0:
         tx = ex + wt + 0.9 * fs
         fin = tx + 1.6 * fs
@@ -450,46 +520,65 @@ def _bandes(s, res, X, Y):
         s.append(_path(["wbx"], [[(X(c["p1"]), Y(c["p1"])), (X(c["p2"]), Y(c["p2"]))]]))
 
 
-def _efforts_joint(s, e, X, Y, fs, long) -> List[str]:
-    """Les six composantes au point de référence R dans la vue du plan de joint : flèches à
-    étiquette courte (le symbole), et la liste des valeurs pour le bloc sous le dessin."""
+# LES EFFORTS D'UN GABARIT, sous le nom et au signe de leur CHAMP (lot DH, étape 5) : composante du moteur, dans le repère du joint
+# → (le nom saisi, le signe de la saisie). Avant, la vue de face d'un profilé écrivait les noms du repère du joint : « Vz 60, Vy 35,5 »
+# dans la phrase, « V_y = 60 kN · V_x = 35,5 kN » sous le dessin — « V_y », deux efforts différents sur le même écran. Les cordons libres
+# (C8) se saisissent dans le repère du joint : leurs noms sont les siens. COPIE NOMMÉE des ``Efforts(…)`` de ``configurations``, liée
+# par tests/test_soudures_schemas.py (chaque effort saisi seul).
+_PROFILE = {"Vx": ("V_y", 1), "Vy": ("V_z", 1), "Mx": ("M_y", 1), "My": ("M_z", 1), "Mz": ("T", 1)}
+NOMS_SAISIS = {"C4": {"Vx": ("H", 1), "Vy": ("V", -1)}, "C5": _PROFILE, "C6": _PROFILE}
+
+
+def _efforts_joint(s, e, X, Y, fs, long, config: str = "") -> List[str]:
+    """Les six composantes au point de référence R dans la vue du plan de joint : flèches à étiquette courte (le symbole : celui du
+    champ de ``config``, ``NOMS_SAISIS``), et la liste des valeurs pour le bloc sous le dessin."""
+    noms = NOMS_SAISIS.get(config, {})
+    nom = lambda c: noms[c][0] if c in noms else (c[0] + "_" + c[1:] if len(c) > 1 else c)        # noqa: E731
+    dit = lambda c, ecrire: f"{nom(c)} = {ecrire(getattr(e, c) * (noms[c][1] if c in noms else 1))}"  # noqa: E731
     rx, ry = X(e.reference), Y(e.reference)
     s.append(_path(["mkg"], [[(rx - 0.6 * fs, ry), (rx + 0.6 * fs, ry)], [(rx, ry - 0.6 * fs), (rx, ry + 0.6 * fs)]]))
     items = []
     sx = (1 if e.Vx > 0 else -1) if abs(e.Vx) > 0 else 0
     sy = (-1 if e.Vy > 0 else 1) if abs(e.Vy) > 0 else 0          # y du moteur vers le haut, de la scène vers le bas
     if sx:
-        _fleche(s, (rx + sx * 0.3 * fs, ry), (rx + sx * long, ry), "V_x", fs, etiq=(rx + sx * (long + 1.6 * fs), ry + 0.34 * fs))
-        items.append("V_x = " + _kn(e.Vx))
+        _fleche(s, (rx + sx * 0.3 * fs, ry), (rx + sx * long, ry), nom("Vx"), fs, etiq=(rx + sx * (long + 1.6 * fs), ry + 0.34 * fs))
+        items.append(dit("Vx", _kn))
     if sy:
-        _fleche(s, (rx, ry + sy * 0.3 * fs), (rx, ry + sy * long), "V_y", fs, etiq=(rx, ry + sy * (long + 1.2 * fs) + 0.34 * fs))
-        items.append("V_y = " + _kn(e.Vy))
+        _fleche(s, (rx, ry + sy * 0.3 * fs), (rx, ry + sy * long), nom("Vy"), fs, etiq=(rx, ry + sy * (long + 1.2 * fs) + 0.34 * fs))
+        items.append(dit("Vy", _kn))
     if abs(e.N) > 0:
         _normal(s, (rx, ry), e.N > 0, "N", fs, etiq=(rx - 1.4 * fs, ry - 1.3 * fs))
         items.append("N = " + _kn(e.N) + (" ⊙ (arrachement)" if e.N > 0 else " ⊗ (compression)"))
     if abs(e.Mx) > 0:                                               # vecteur M_x à l'opposé de la flèche V_y
         y0 = ry - 2.2 * fs if sy > 0 else ry + 2.2 * fs
-        _vecteur_moment(s, (rx, y0), (1 if e.Mx > 0 else -1, 0), "M_x", fs, long * 0.7)
-        items.append("M_x = " + _knm(e.Mx))
+        _vecteur_moment(s, (rx, y0), (1 if e.Mx > 0 else -1, 0), nom("Mx"), fs, long * 0.7)
+        items.append(dit("Mx", _knm))
     if abs(e.My) > 0:                                               # vecteur M_y à l'opposé de la flèche V_x
         x0 = rx - 2.2 * fs if sx > 0 else rx + 2.2 * fs
-        _vecteur_moment(s, (x0, ry), (0, -1 if e.My > 0 else 1), "M_y", fs, long * 0.7)
-        items.append("M_y = " + _knm(e.My))
+        _vecteur_moment(s, (x0, ry), (0, -1 if e.My > 0 else 1), nom("My"), fs, long * 0.7)
+        items.append(dit("My", _knm))
     if abs(e.Mz) > 0:
         r = 1.5 * fs
-        _arc_moment(s, (rx, ry), r, 1 if e.Mz > 0 else -1, "M_z", fs, etiq=(rx - r - 1.4 * fs, ry + 0.34 * fs))
-        items.append("M_z = " + _knm(e.Mz))
+        _arc_moment(s, (rx, ry), r, 1 if e.Mz > 0 else -1, nom("Mz"), fs, etiq=(rx - r - 1.4 * fs, ry + 0.34 * fs))
+        items.append(dit("Mz", _knm))
     return items
 
 
-def _marque_G(s, res, X, Y, fs):
+# les places du nom « G », autour de sa marque (en tailles de texte) : contre elle, puis au-delà de l'arc de M_z
+PLACES_G = ((1.05, -0.95), (-1.05, -0.95), (1.05, 1.15), (-1.05, 1.15), (2.3, -1.9), (2.3, 1.9), (-2.3, 1.9), (-2.3, -1.9), (0.0, 2.7), (0.0, -2.7))
+
+
+def _marque_G(s, res, X, Y, fs, pris=()):
+    """La marque du centre des gorges et son nom, à la première place libre autour d'elle (lot DH, étape 5 : « G » s'écrivait sur la
+    pointe de l'arc de M_z, gris sur rouge)."""
     pr = res.get("proprietes") or {}
     if "xG" not in pr:
         return
     x, y = X((pr["xG"], pr["yG"], 0.0)), Y((pr["xG"], pr["yG"], 0.0))
+    lx, ly = _libre([*s, *pris], "G", 0.9 * fs, [(x + dx * fs, y + (dy + 0.34) * fs) for dx, dy in PLACES_G])
     s.append(_circle(["mkg"], x, y, 0.45 * fs))
     s.append(_path(["mkg"], [[(x - 0.8 * fs, y), (x + 0.8 * fs, y)], [(x, y - 0.8 * fs), (x, y + 0.8 * fs)]]))
-    s.append(_text(["tx2"], x + 0.7 * fs, y - 0.6 * fs, "G", 0.9 * fs, "start"))
+    _label(s, lx, ly, "G", 0.9 * fs, cls=("dl",))
 
 
 def _proj_plan():
@@ -552,7 +641,7 @@ def c1_joint(res, opt):
     X, Y = _proj_plan()
     xa0, xb1 = -0.6 * L, 1.6 * L
     bb0 = dict(x1=xa0, x2=xb1, y1=-0.75 * b, y2=0.75 * b)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(xa0, -0.75 * b, L - xa0, 1.5 * b, {"L"}, 0.55 * fs)))      # plat A, continue à gauche
     s.append(_path(["hd"], [[(L, -b / 2), (L, b / 2)]]))                                            # son bout, caché sous B
@@ -585,7 +674,7 @@ def c1_coupe(res, opt):
     pc = res["pieces"]
     b, tA, tB, a = pc["b"], pc["tA"], pc["tB"], pc["a"]
     bb0 = dict(x1=-0.75 * b, x2=0.75 * b, y1=-tB, y2=tA)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     A = [(-0.75 * b, 0), (0.75 * b, 0), (0.75 * b, tA), (-0.75 * b, tA)]
     B = [(-b / 2, -tB), (b / 2, -tB), (b / 2, 0), (-b / 2, 0)]
@@ -613,7 +702,7 @@ def c2_coupe(res, opt):
     jon = _jon(pc)
     w = max(60.0, 3.0 * tB, 2.5 * (jon["a"] * S2 if jon["type"] == "angle" else jon["p"]) + tB) + 20
     bb0 = dict(x1=-w, x2=w, y1=-hB, y2=tA)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     A = _rect_rompu(-w, 0, 2 * w, tA, {"L", "R"}, 0.55 * fs)
     s.append(_poly(["pp"], A)); s.append(_hach(["ht"], A))
@@ -643,7 +732,7 @@ def c2_joint(res, opt):
     m = max(40.0, 0.25 * l)
     wy = max(50.0, 3 * tB, 0.3 * l)
     bb0 = dict(x1=-m, x2=l + m, y1=-wy, y2=wy)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-m, -wy, l + 2 * m, 2 * wy, {"L", "R"}, 0.55 * fs)))
     s.append(_rect(["ps"], 0, -tB / 2, l, tB))
@@ -684,7 +773,7 @@ def c3_elevation(res, opt):
     prof = pot["h"] if pot else 15.0
     marge = max(40.0, 0.35 * h)
     bb0 = dict(x1=-prof, x2=Lc, y1=-h / 2 - marge, y2=h / 2 + marge)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     _support_cote(s, fs, pot, bb0["y1"], bb0["y2"])
     s.append(_poly(["ps"], _rect_rompu(0, -h / 2, Lc, h, {"R"}, 0.55 * fs)))                  # le plat, continue à droite
@@ -735,7 +824,7 @@ def c3_plan(res, opt):
         bp, hp = max(120.0, 4 * t + 60), 15.0
         sec = _rect_rompu(-bp / 2, 0, bp, hp, {"L", "R"}, 4.0)
     bb0 = dict(x1=-bp / 2, x2=bp / 2, y1=-Lv, y2=hp)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], sec)); s.append(_hach(["ht"], sec))
     B = _rect_rompu(-t / 2, -Lv, t, Lv, {"T"}, 0.45 * fs)
@@ -761,7 +850,7 @@ def c3_face(res, opt):
     bp = pot["b"] if pot else max(120.0, 4 * t + 60)
     marge = max(40.0, 0.3 * h)
     bb0 = dict(x1=-bp / 2, x2=bp / 2, y1=-h / 2 - marge, y2=h / 2 + marge)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 120)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 120, opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-bp / 2, bb0["y1"], bp, bb0["y2"] - bb0["y1"], {"T", "B"}, 0.55 * fs)))
     if pot:
@@ -789,7 +878,7 @@ def c4_joint(res, opt):
     marge = max(40.0, 0.25 * by)
     xs0 = bx / 2 - bp / 2
     bb0 = dict(x1=min(xs0, -25.0), x2=max(xb1, bx + 25), y1=-by - marge, y2=marge)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(xs0, bb0["y1"], bp, bb0["y2"] - bb0["y1"], {"T", "B"}, 0.55 * fs)))    # l'aile (ou l'appui)
     if pot:
@@ -797,14 +886,16 @@ def c4_joint(res, opt):
                                 [(bx / 2 + pot["tw"] / 2, bb0["y1"] + 2), (bx / 2 + pot["tw"] / 2, bb0["y2"] - 2)]]))
     s.append(_poly(["ps"], [(X((x, y)), Y((x, y))) for x, y in Bp]))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (xs0 - 1.0 * fs, -by / 2), (max(xb1, xs0 + bp) + 1.0 * fs, -by / 2), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    _trait_sous_efforts(s, res["efforts"], X, -by / 2, xs0 - 1.0 * fs, max(xb1, xs0 + bp) + 1.0 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     c = (res.get("cordons") or [None])[0]
+    symbole = ((X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2, (-1, -1)) if c else None
+    pris = _accroches(fs, symbole) if c else ()
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
     if c:
-        _symbole(S, s, (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2, fs, {"type": "angle", "a": pc["a"]}, vers=(-1, -1))
+        _symbole(S, s, *symbole[:2], fs, {"type": "angle", "a": pc["a"]}, vers=symbole[2])
     S.dim(dict(id="bx", side="B", a=0, b=bx, o1=0, o2=0, sym="b_x", val=bx, lvl=1))
     S.dim(dict(id="by", side="R", a=-by, b=0, o1=xb1, o2=xb1, sym="b_y", val=by, lvl=1))
     S.dim(dict(id="xV", side="T", a=0, b=pc["xV"], o1=-by, o2=-pc["yV"], sym="x_V", val=pc["xV"], lvl=2))
@@ -823,7 +914,7 @@ def c4_coupe(res, opt):
     prof = pot["h"] if pot else 15.0
     marge = max(40.0, 0.3 * by)
     bb0 = dict(x1=-prof, x2=t + 30, y1=-by - marge, y2=marge)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 200)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 200, opt)
     s = []
     _support_cote(s, fs, pot, bb0["y1"], bb0["y2"])
     B = [(0, -by), (t, -by), (t, 0), (0, 0)]
@@ -850,21 +941,24 @@ def c5_face(res, opt):
     X, Y = _proj_plan()
     pl = pc["platine"]
     bb0 = dict(x1=min(x for x, _ in pl), x2=max(x for x, _ in pl), y1=-max(y for _, y in pl), y2=-min(y for _, y in pl))
-    fs = _fs(bb0["x2"] - bb0["x1"] + 100)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 100, opt)
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     sec = [(x, y - h / 2) for x, y in _section_I(b, h, tw, tf, r)]       # section coupée, centrée
     s.append(_poly(["ps"], sec)); s.append(_hach(["ht"], sec))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (bb0["x1"] - 1.2 * fs, 0), (bb0["x2"] + 1.2 * fs, 0), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     jf, jw = _jon(pc, "jonction_semelles"), _jon(pc, "jonction_ame")
-    _symbole(S, s, b / 2 * 0.6, -h / 2 - (jf["a"] * S2 if jf["type"] == "angle" else 2.0), fs, jf, vers=(+1, -1))
+    symboles = [(b / 2 * 0.6, -h / 2 - (jf["a"] * S2 if jf["type"] == "angle" else 2.0), (+1, -1))]
     if any(c["nom"].startswith("âme") for c in res.get("cordons", [])):
-        _symbole(S, s, tw / 2 + (jw["a"] * S2 if jw["type"] == "angle" else 1.0), h * 0.33, fs, jw, vers=(+1, +1))
+        symboles.append((tw / 2 + (jw["a"] * S2 if jw["type"] == "angle" else 1.0), h * 0.33, (+1, +1)))
+    pris = _accroches(fs, *symboles)
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    for (x, y, vers), jon in zip(symboles, (jf, jw)):
+        _symbole(S, s, x, y, fs, jon, vers=vers)
     S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=-b / 2, o2=-b / 2, sym="h", val=h, lvl=1))
     S.dim(dict(id="b", side="T", a=-b / 2, b=b / 2, o1=-h / 2, o2=-h / 2, sym="b", val=b, lvl=1))
     S.dim(dict(id="bpl", side="B", a=bb0["x1"], b=bb0["x2"], o1=bb0["y2"], o2=bb0["y2"], sym="b_pl", val=bb0["x2"] - bb0["x1"], lvl=2))
@@ -883,7 +977,7 @@ def c5_elevation(res, opt):
     Lv = max(1.2 * h, 160.0)
     pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
     bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 60)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
     s = []
     P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
     s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
@@ -940,7 +1034,7 @@ def c6_face(res, opt):
     X, Y = _proj_plan()
     pl = pc["platine"]
     bb0 = dict(x1=min(x for x, _ in pl), x2=max(x for x, _ in pl), y1=-max(y for _, y in pl), y2=-min(y for _, y in pl))
-    fs = _fs(bb0["x2"] - bb0["x1"] + 100)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 100, opt)
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     t = float(rec.get("t", 0) or 0)
@@ -951,14 +1045,15 @@ def c6_face(res, opt):
         s.append(_poly(["pp"], inn))
         s.append(_path(["ht"], [l for l in _hachures(ext) if not _dans(inn, ((l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2))]))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (bb0["x1"] - 1.2 * fs, 0), (bb0["x2"] + 1.2 * fs, 0), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     jon = _jon(pc)
     px, py = max(ext, key=lambda q: q[0] + q[1])                       # le point bas-droit du pourtour
     z = (jon["a"] * S2 if jon["type"] == "angle" else 2.0) * 0.7
+    pris = _accroches(fs, (px + z, py + z, (+1, +1)))
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
     _symbole(S, s, px + z, py + z, fs, jon, vers=(+1, +1))
     if _est_rond(rec):
         S.dim(dict(id="d", side="T", a=-rec["d"] / 2, b=rec["d"] / 2, o1=0, o2=0, sym="d", val=rec["d"], lvl=1))
@@ -981,7 +1076,7 @@ def c6_elevation(res, opt):
     Lv = max(1.2 * w, 140.0)
     pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
     bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 60)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
     s = []
     P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
     s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
@@ -1033,7 +1128,7 @@ def c7_joint(res, opt):
     X, Y = _proj_plan()
     L = max(1.2 * b, 120.0)
     bb0 = dict(x1=-L, x2=L, y1=-b / 2, y2=b / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-L, -b / 2, L, b, {"L"}, 0.55 * fs)))
     s.append(_poly(["ps"], _rect_rompu(0, -b / 2, L, b, {"R"}, 0.55 * fs)))
@@ -1109,7 +1204,7 @@ def c8_joint(res, opt):
         xs, ys = [0.0, 100.0], [0.0, 60.0]
     m = max(40.0, 0.25 * max(max(xs) - min(xs), max(ys) - min(ys), 1.0))
     bb0 = dict(x1=min(xs) - m, x2=max(xs) + m, y1=min(ys) - m, y2=max(ys) + m)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_rect(["bg"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     _bandes(s, res, X, Y)
@@ -1120,7 +1215,7 @@ def c8_joint(res, opt):
         txt = (c.get("chaine") or c["nom"]) + " · a " + saisie(gorge_soudure(c))
         d = c["a"] * S2 + 0.9 * fs
         s.append(_text(["txw"], mx_ + nx * d + nx * _tw(txt, 0.9 * fs) / 2, my_ + ny * d + ny * 0.5 * fs + 0.34 * fs, txt, 0.9 * fs))
-    items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs)
+    items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs, res.get("config") or "")
     _label(s, X(e.reference) - 1.3 * fs, Y(e.reference) + 1.6 * fs, "R", fs, cls=("dl",))
     _gouvernant(s, res, X, Y, fs)
     _marque_G(s, res, X, Y, fs)
@@ -1148,6 +1243,26 @@ def vues(res: Dict, opt: Optional[Options] = None) -> List[Tuple[str, str, Dessi
         return []
     opt = opt or options_schemas()
     return [(cle, titre, fn(res, opt)) for cle, titre, fn in VUES[res["config"]]]
+
+
+def _etiquette_seule(p: Dict) -> bool:
+    """Un texte, ou un groupe qui ne porte qu'un texte et son fond (une cote porte aussi ses lignes)."""
+    return p["t"] == "text" or (p["t"] == "g" and all(q["t"] == "rect" or _etiquette_seule(q) for q in p["enfants"]))
+
+
+def vue_principale(res: Dict, texte: float = 1.0) -> Optional[Tuple[str, str, Dessin]]:
+    """La vue principale d'un résultat (l'écran : la vue « Assemblage » d'un gabarit), ses textes multipliés par ``texte`` ;
+    None pour un refus."""
+    if "efforts" not in res or "pieces" not in res:
+        return None
+    o = options_schemas()
+    cle, titre, fn = VUES[res["config"]][0]
+    d = fn(res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
+    # (l'écran) les étiquettes — un texte, son fond — après tous les traits, ceux des cotes compris : la ligne d'attache d'une cote passait
+    # sur « N = 40 kN », l'axe A–A sur « pleine pénétration »
+    etiquettes = [p for p in d.corps + d.cotes if _etiquette_seule(p)]
+    d.corps, d.cotes = [p for p in d.corps if not _etiquette_seule(p)], [p for p in d.cotes if not _etiquette_seule(p)] + etiquettes
+    return cle, titre, d
 
 
 def svg(dessin: Dessin, identifiant: str = "sdr") -> str:

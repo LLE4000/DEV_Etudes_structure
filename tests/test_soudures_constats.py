@@ -48,6 +48,18 @@ from api_web import soudures as S  # noqa: E402
 
 OK, KO = [], []
 
+# (lot DH, étape 5, E2 — le harnais SUIT) le kit de dessin compose l'indice d'un symbole (« V_y » : le y plus petit et abaissé, comme
+# dans les formules) : cette suite lit les légendes À PLAT, « V_y = −50,0 kN »
+_svg_compose = SC.svg
+
+
+def _a_plat(*a, **k):
+    svg = re.sub(r'<tspan dy="[\d.]+" font-size="[\d.]+">([^<]*)</tspan>', r"_\1", _svg_compose(*a, **k))
+    return re.sub(r'<tspan dy="-[\d.]+">([^<]*)</tspan>', r"\1", svg)
+
+
+SC.svg = _a_plat
+
 
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
@@ -113,7 +125,7 @@ r_axe, r_perp = ctl_oblique()
 
 def ok_axe(r):
     return (r["statut"] == ET.IMPOSSIBLE and r["taux_max"] is None
-            and any("autour de l'axe des cordons" in m and "direction (0,71 ; 0,71)" in m for m in r["messages"]))
+            and any("autour de l'axe des cordons" in m and "direction (0,707 ; 0,707)" in m for m in r["messages"]))
 
 
 def ok_perp(r):
@@ -124,7 +136,7 @@ def ok_perp(r):
 
 
 chk("P0 · segment OBLIQUE (0,0)→(100,100), a 5, M_x = M_y = 1 kN·m (moment selon l'axe du cordon) — avant : 0,0 % « ok » (NON "
-    "conservatif) ; après : REFUS, « moment autour de l'axe des cordons, direction (0,71 ; 0,71) »", ok_axe(r_axe), (r_axe["statut"], r_axe["messages"]))
+    "conservatif) ; après : REFUS, « moment autour de l'axe des cordons, direction (0,707 ; 0,707) »", ok_axe(r_axe), (r_axe["statut"], r_axe["messages"]))
 chk(f"P0 · même segment, M_x = 1, M_y = −1 kN·m (moment ⊥ à la ligne) — avant : 77,20 % (le double) ; après : "
     f"{ETA_PERP * 100:.2f} % = forme fermée √2·(6·|M|/l²)/(a·360), f = {F_PERP:.1f} N/mm", ok_perp(r_perp), (r_perp["taux_max"], ETA_PERP))
 
@@ -155,7 +167,7 @@ DEUX = [segment("a", 0, 0, 60, 60), segment("b", 100, 100, 180, 180)]
 rd_axe = ET.verifier(c8(DEUX, Mx=1, My=1))
 bF2, bM2, _, _ = bilan(c8(DEUX, Mx=1, My=-1, N=20))
 chk("P0 · deux cordons COLINÉAIRES obliques : moment selon leur axe refusé avec sa direction, moment ⊥ et N résolus (bilan ≤ 10⁻¹²)",
-    rd_axe["statut"] == ET.IMPOSSIBLE and any("direction (0,71 ; 0,71)" in m for m in rd_axe["messages"]) and bF2 < 1e-12 and bM2 < 1e-12,
+    rd_axe["statut"] == ET.IMPOSSIBLE and any("direction (0,707 ; 0,707)" in m for m in rd_axe["messages"]) and bF2 < 1e-12 and bM2 < 1e-12,
     (rd_axe["messages"], bF2, bM2))
 VERT = [segment("v", 0, -100, 0, 100)]
 rv_my = ET.verifier(c8(VERT, My=1))
@@ -176,7 +188,7 @@ try:
 except ValueError as e:
     refus_pt = str(e)
 chk("P0 · torsion M_z sur un groupe d'inertie polaire nulle : refus « direction (0 ; 0 ; 1) » ; flexion d'un groupe réduit à un point : "
-    "refus avec la direction du moment", "direction (0 ; 0 ; 1)" in refus_tz and "direction (0,71 ; 0,71)" in refus_pt, (refus_tz, refus_pt))
+    "refus avec la direction du moment", "direction (0 ; 0 ; 1)" in refus_tz and "direction (0,707 ; 0,707)" in refus_pt, (refus_tz, refus_pt))
 chk("P0 · ligne() : (I_x, I_y, I_xy) d'une ligne oblique → direction (1/√2 ; 1/√2), I₀ = I_x + I_y ; un rectangle → None (inversible)",
     G.ligne(50.0, 50.0, 50.0) is not None and pres(G.ligne(50.0, 50.0, 50.0)[0][0], 1 / math.sqrt(2)) and pres(G.ligne(50.0, 50.0, 50.0)[1], 100.0)
     and G.ligne(100.0, 40.0, 0.0) is None)
@@ -265,8 +277,10 @@ def lu(h: str) -> str:
 
 
 t_c = lu(html_c)
-chk("C2 · l'écran : σ⊥ SIGNÉE (−280,0), le plafond en traction « max(σ⊥, 0) », le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
-    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "σ⊥ −280,0" in t_c and "σc = 280,0 ≤ 360,0" in t_c and "max(−280, 0)" in t_c and "77,8 %" in t_c
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : les arguments d'une fonction se séparent par « ; » — la virgule est celle des
+#  décimales, « max(−280 ; 0) » et non « max(−280, 0) » — E3)
+chk("C2 · l'écran : σ⊥ SIGNÉE (−280,0), le plafond en traction « max(σ⊥ ; 0) », le verdict « σc = 280,0 ≤ 360,0 » à 77,8 % — avant : "
+    "« |σ⊥| = 280,0 > 259,2 » à 108 %", "σ⊥ −280,0" in t_c and "σc = 280,0 ≤ 360,0" in t_c and "max(−280 ; 0)" in t_c and "77,8 %" in t_c
     and "|σ⊥|" not in t_c, re.findall(r"σ⊥[^·]{0,30}|σc = [^N]{0,30}", t_c)[:4])
 _directionnelle = K.directionnelle
 
@@ -438,13 +452,14 @@ r_sig = ET.verifier(c8([segment("bas", -50, -100, 50, -100), segment("verticale"
 svg_sig = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig))
 r_sig2 = ET.verifier(c8([segment("v", 0, -100, 0, 100)], Vy=-50, Mz=-5))
 svg_sig2 = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig2))
-chk("C5 · légendes SIGNÉES (signe « − ») : C8 V_y −50, M_z +5 → « V_y = −50,0 kN », « M_z = 5,00 kN·m » ; M_z −5 → « M_z = −5,00 kN·m » — "
+# (lot DH, étape 5, le test SUIT : un effort saisi s'écrit comme son champ, « −50 », plus « −50,0 »)
+chk("C5 · légendes SIGNÉES (signe « − ») : C8 V_y −50, M_z +5 → « V_y = −50 kN », « M_z = 5 kN·m » ; M_z −5 → « M_z = −5 kN·m » — "
     "avant : « V_y = 50,0 kN » et « M_z = 5,00 kN·m » (valeurs absolues)",
-    "V_y = −50,0 kN" in svg_sig and "M_z = 5,00 kN·m" in svg_sig and "M_z = −5,00 kN·m" in svg_sig2 and "V_y = 50,0 kN" not in svg_sig,
+    "V_y = −50 kN" in svg_sig and "M_z = 5 kN·m" in svg_sig and "M_z = −5 kN·m" in svg_sig2 and "V_y = 50 kN" not in svg_sig,
     re.findall(r"[VM]_[xyz] = [^<·]*", svg_sig + svg_sig2)[:6])
 svg_c3 = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(ET.verifier(ET.nouveau_cas("C3"))))
-chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élévation écrit la valeur SAISIE, « V = 60,0 kN » (jamais « −60,0 »)",
-    "V = 60,0 kN" in svg_c3 and "V = −60,0 kN" not in svg_c3, re.findall(r"V = [^<]*", svg_c3)[:3])
+chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élévation écrit la valeur SAISIE, « V = 60 kN » (jamais « −60 »)",
+    "V = 60 kN" in svg_c3 and "V = −60 kN" not in svg_c3, re.findall(r"V = [^<]*", svg_c3)[:3])
 
 
 def kn_avant(v):
@@ -455,7 +470,7 @@ def kn_avant(v):
 svg_m = mutation(SC, "_kn", kn_avant, lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig)))
 svg_m2 = mutation(SC, "taux_texte", lambda t, nbsp=False: f"{t * 100:.0f} %", lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sur)))
 chk("C5 · MUTATIONS « valeur absolue » et « entier au pair » (les anciennes écritures) : « V_y = 50,0 kN » et « ◉ 100 % » reviennent — "
-    "les contrôles des légendes et du marqueur rougissent", "V_y = 50,0 kN" in svg_m and "V_y = −50,0 kN" not in svg_m
+    "les contrôles des légendes et du marqueur rougissent", "V_y = 50,0 kN" in svg_m and "V_y = −50 kN" not in svg_m
     and "◉ 100 %" in svg_m2 and "◉ 100,04 %" not in svg_m2)
 chk("C5 · UN jeu de seuils de couleur (celui du site, 0,95 / 1,0) : affichage.bande ≡ api_web.commun.niveau sur un balayage ; l'encart "
     "(dessin.couleur_taux) et la carte des taux le suivent — avant : 0,85 au moteur et au PDF, 0,95 à l'écran, 0,70 dans l'encart",

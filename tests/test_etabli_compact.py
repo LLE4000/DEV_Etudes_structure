@@ -309,6 +309,14 @@ def ctl_pieges():
 chk("compact : un nom piégé (« <img src=x onerror=alert(1)> », un guillemet qui fermerait l'attribut, « & ') ne produit ni balise ni "
     "attribut — échappé dans le champ, la liste, les titres et la confirmation ; le navigateur relit le nom exact", *ctl_pieges())
 
+# (26/12/2026, réunion de l'étape 5 — trouvé au navigateur : le menu « Modèles » de la maturité montrait « 50 % de f<sub>ck</sub> »,
+#  puis, l'indice composé, « f  ck » : la ligne d'un menu est une rangée dont chaque morceau est écarté de 8 px)
+_a0, _a1 = E.action('data-x="1"', "plus", "a < b & c"), E.action('data-x="1"', "plus", "50 % de f_ck", compose=True)
+chk("action d'un menu : son texte est ÉCHAPPÉ (jamais une balise) ; « compose » écrit l'indice d'un texte du moteur, dans UN <span> — un "
+    "seul morceau de la rangée après l'icône, l'indice contre sa lettre",
+    _a0.endswith("</svg>a &lt; b &amp; c</button>") and _a1.endswith("</svg><span>50 % de f<sub>ck</sub></span></button>")
+    and E.action('data-x="1"', "plus", "50 % de f<sub>ck</sub>").endswith("50 % de f&lt;sub&gt;ck&lt;/sub&gt;</button>"), (_a0[-60:], _a1[-70:]))
+
 # ------------------------------------------------------------------ 6. la tête des résultats : un titre, plus de champ
 t0 = E.tete_resultats("Dalle &amp; 1", "100 × 20 cm · C30/37 · B500")
 chk("tete_resultats(nom, dims) : le titre d'avant (<b>nom</b>, <span>dims</span>), sans champ — le nom se modifie à UN endroit, la ligne de l'élément",
@@ -484,8 +492,8 @@ chk("exporter() et ligne_export() : le bouton « Exporter » (data-menu), puis u
 _js_compact = open(os.path.join(RACINE, "site", "web", "js", "compact.js"), encoding="utf-8").read()
 chk("le menu « Exporter » vit dans la colonne des résultats : js/compact.js y ouvre et y ferme les menus comme dans les données — "
     "un fichier téléchargé le referme aussi ; "
-    "css/etabli.css garde ses lignes à deux étages (la hauteur fixe des menus tactiles ne les écrase pas) et tourne son chevron "
-    "vers le haut (il s'ouvre au-dessus)",
+    "css/etabli.css garde ses lignes à deux étages (aucune ligne d'un menu n'a de hauteur figée, au doigt non plus) et tourne son "
+    "chevron vers le haut (il s'ouvre au-dessus)",
     "const zonesMenus = [donnees, elt, resultat]" in _js_compact
     and re.search(r'if \(resultat\) resultat\.addEventListener\("click", \(ev\) => \{\s*const mb = ev\.target\.closest\("\[data-menu\]"\);'
                   r'\s*if \(mb\) \{ ev\.stopImmediatePropagation\(\); basculerMenu\(mb\); return; \}', _js_compact) is not None
@@ -493,7 +501,8 @@ chk("le menu « Exporter » vit dans la colonne des résultats : js/compact.js y
     #  l'écoute du document, à la capture, passe avant lui — le harnais « exporter » l'a trouvé le 12/11/2026)
     and re.search(r'document\.addEventListener\("click", \(ev\) => \{\s*if \(resultat && resultat\.contains\(ev\.target\) '
                   r'&& ev\.target\.closest\("\.et-mn-l button"\)\) fermerMenus\(\);\s*\}, \{ capture: true, signal \}\);', _js_compact) is not None
-    and re.search(r'\[data-etabli="compact"\]\s*\.et-exp-l\s+button\.et-exp-i\s*\{[^}]*height:\s*auto', _css_et) is not None
+    and len(re.findall(r"\.et-mn-l button\s*\{[^}]*min-height:", _css_et)) == 3
+    and re.search(r"\.et-(?:mn-l button|exp-l button\.et-exp-i)\s*\{[^}]*(?<![-\w])height:", _css_et) is None
     and re.search(r"\.et-exp-b\s*>\s*svg\.i:last-child\s*\{[^}]*rotate\(180deg\)", _css_et) is not None)
 muter("une ligne d'export éteinte reste allumée", E.ligne_export, '{"" if actif else " disabled"}', '{""}', ctl_exporter)
 muter("le texte d'une ligne d'export non échappé", E.ligne_export, "<small>{C.esc(texte)}</small>", "<small>{texte}</small>", ctl_exporter)

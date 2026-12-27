@@ -589,10 +589,10 @@ def ple14_moteur():
         textes += [t for v in res.get("verifications", []) for t in (v["objet"], v["methode"])]
         fautifs += [t for t in textes if t and (ME.a_la_francaise(t) != t or RPT.fautes(t))]
     msg = calc(hors).get("message") or ""
-    return not fautifs and "hors du plancher (x = -20,00 m" in msg, (fautifs[:3], msg[:120])
+    return not fautifs and "hors du plancher (x = −20,00 m" in msg, (fautifs[:3], msg[:120])          # (le signe « − » : étape 5)
 
 
-essai("PL-E14 · les textes du MOTEUR composés à la virgule à la source (γQ = 1,5 ; y = 3,74 m ; x = -20,00 m) : le "
+essai("PL-E14 · les textes du MOTEUR composés à la virgule à la source (γQ = 1,5 ; y = 3,74 m ; x = −20,00 m) : le "
       "convertisseur après coup ne change plus rien", ple14_moteur)
 
 

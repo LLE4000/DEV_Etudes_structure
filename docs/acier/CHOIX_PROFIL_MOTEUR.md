@@ -278,6 +278,31 @@ Corrigé (contrôles dans `tests/test_audit_flambement_catalogue.py`, chacun rou
   mutations de la campagne qui visaient l'ancien texte (`EPAISSEUR_LIMITE`, `FY_EPAIS`) visent le nouveau (le harnais
   suit).
 
+### Lot DH, étape 5 (décision du bureau du 23/12/2026) — les petites valeurs calculées
+
+- **La flèche de service** : une décimale ; une petite flèche garde trois chiffres utiles — « 0,808 mm (L/3 714) »,
+  « 0,0213 mm (L/> 100 000) », plus « 0,8 mm » ni « 0,0 mm ». UNE écriture pour l'écran et la note :
+  `api_web/profil_mots.fleche_mm` (avant : une décimale recopiée dans la note).
+- **Une formule de la barre** garde les décimales de son gabarit, celles du tableau (`acier/barre/ecriture.nombre` : « la
+  formule écrit le chiffre que le tableau écrit ») ; ses termes ont cinq chiffres significatifs (inchangé). Ses milliers sont
+  à l'espace fine, comme au tableau (« N_b,z,Rd = … = 1 457 kN », `acier.ecriture.milliers`), à l'écran et dans la note.
+- **La torsion du raidisseur** : cinq décimales — « I_T/I_p = 0,00905 ≥ 5,3·f_y,p/E = 0,00896 » ; à quatre, le critère se
+  lisait « 0,009 » contre « 0,009 ».
+
 ### Audit du 28/11/2026 — choix à trancher par le bureau
 
 Aucun pour ce moteur.
+
+## 10. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : chaque longueur et chaque abscisse saisie (portées, débords, points vérifiés, charges, tronçons
+  de N, maintiens, L_y, L_z, L_c) a deux décimales au moins DANS SON CHAMP aussi (« 6,00 »), comme dans les textes, le dessin et la
+  note ; la base d'un rapport de flèche porte l'indice de sa travée (« L = L₂ = 6,00 m », `fleche.html`).
+- **M_Ed imposé** se dit à une décimale dans l'hypothèse de l'âme (`acier/barre/ame.py`), comme l'effort de la vérification.
+- **Une note enregistrée avant la règle du millimètre** (reliquat 62) calcule sur sa longueur d'origine ; l'écran la nomme en tête
+  des résultats (« Longueur enregistrée au-delà du millimètre : portée, 6,0049 m — à ressaisir. ») et l'écrit « 6,0049 », jamais
+  « 6,00 » : `profil._longueurs` nomme chaque longueur, `acier.ecriture.retenir_hors_mm` les retient. Contrôle : un état construit,
+  ouvert avant et après, même calcul au bit (`tests/test_etats_anciens.py`).
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

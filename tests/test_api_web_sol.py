@@ -19,6 +19,7 @@ from urllib.parse import unquote
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
 from api_web import sol as M  # noqa: E402
@@ -119,8 +120,9 @@ chk(f"le graphique de diffusion porte la profondeur d'influence du moteur ({C.fr
     f"profondeur d'influence {C.fr(d['z_influence'], 2)} m" in texte(dif) and "20 % · σ' v0" in texte(dif)   # v0 en indice (tspan)
     and "σ'<tspan" in dif and "_v0" not in dif)
 kb = R.k_fonction_B(res["resultats"][0]["bas"], res["resultats"][0]["haut"], 2.0, 2.0, 150.0, 1.0, None, 0.2)
-chk("le graphique k(B) trace les 18 largeurs du moteur (k_fonction_B) : 18 points sur la borne basse",
-    r0["vues"][2]["svg"].count('r="2.6"') == 18 and len(kb["B"]) == 18)
+# (lot DH, étape 5, la suite SUIT, ici et aux contrôles des dessins : un dessin porte ses compositions, tests/compositions_dessin.py)
+chk("le graphique k(B) trace les 18 largeurs du moteur (k_fonction_B) : 18 points sur la borne basse, dans chaque composition",
+    all(s_.count('r="2.6"') == 18 for s_ in CD.compositions(r0["vues"][2]["svg"]).values()) and len(kb["B"]) == 18)
 
 # ================================================================== 2. les modes 3 à 6
 print("\n=== 2. Les modes 3 à 6")
@@ -273,6 +275,16 @@ rp = mod(e0, ["sondages", 0, "colle"], "Profondeur (m);qc (MPa);fs (kPa)\n" + pt
 chk("un essai dont les dernières mesures n'ont pas de frottement (l'écran Streamlit PLANTE au découpage) : un message, pas d'exception",
     rp["ok"] and ("découpage automatique échoue" in rp["donnees"] or "Aucune couche" in rp["donnees"] or "Remplir" in rp["donnees"]))
 
+# (lot DH, étape 5) les messages de sol/, dont les fichiers ne changent pas, dits dans les mots du site : sans l'ancien écran, sans nom de
+# fonction ; l'ancien texte est LU dans le moteur, jamais recopié
+from sol import imports as SI  # noqa: E402
+dits = [M._dit(R.decoupage_impossible(0.2)), M._dit(SI.PDF_REFUSE), M._dit(R.EXPORT_COUCHES_IMPOSSIBLE),
+        M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
+    "un refus déjà juste ne change pas",
+    not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
+    and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "sondage illisible dans le fichier" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
+
 # ================================================================== 5. le fichier de l'écran Streamlit
 print("\n=== 5. Reprendre le fichier « Enregistrer » de l'écran Streamlit")
 payload = {"version": "v5.0", "soundings": [{"id": 1, "nom": "P1"}, {"id": 4, "nom": "P4"}], "orders": {"1": [1, 2], "4": [3]},
@@ -332,7 +344,8 @@ for k in range(60):
     if not math.isclose(s_aff, det["sigma_v0_assise"], rel_tol=1e-12, abs_tol=1e-9):
         fautes.append(("σv0(D)", s_aff, det["sigma_v0_assise"]))
     vol = req(module="sol", action="calculer", etat=e)["volets"]
-    if f"{C.fr(det['sigma_v0_assise'], 2)} kPa" not in vol or f"{C.fr(det['q_net_kPa'], 2)} kPa" not in vol:
+    # (lot DH, étape 5 : « 132 kPa », « 104,4 kPa » — les mêmes écritures que le dessin des contraintes)
+    if f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa" not in vol or f"{C.saisie(det['q_net_kPa'], 0, 2)} kPa" not in vol:
         fautes.append(("affichage", k))
     if det["w_m"] > 1e-12 and f"{C.fr(det['q_net_kPa'], 1)} / {C.fr(det['w_m'], 5)}" not in vol:
         fautes.append(("k = q_net / w", k))
@@ -383,9 +396,59 @@ e_r = mod(e0, ["mode"], "rapide")["etat"]
 rr = mod(e_r, ["rapide", "q"], "1e308")
 chk("k = q / w : q = 1e308 refusé avec un message (l'écran Streamlit affichait « inf », le site levait une OverflowError)",
     rr["ok"] and "vraisemblance" in (rr["message"] or ""), rr.get("message") or rr.get("erreur"))
+# (lot DH, étape 5, reliquat 57) les bornes se disent AVANT le moteur, dans l'écriture du site : pour CHAQUE clé bornée du moteur, le
+# refus de l'écran est le sien, au signe « − » et à la virgule près — une borne ajoutée au moteur et oubliée ici rougit
+from sol import qc_seul as QS  # noqa: E402
+
+
+def _refus_de(fonction, *a):
+    try:
+        fonction(*a)
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def _fondation_avec(cle, v):
+    """La fondation dont la valeur ``cle`` du moteur (« B », « couche.h », « import.seuil », « plat.E ») vaut ``v``."""
+    f = copy.deepcopy(e0["fondations"][0])
+    bloc, _, k = cle.rpartition(".")
+    if bloc == "couche":
+        f["sondages"][0]["couches"][0][k] = v
+    elif bloc == "import":
+        f["sondages"][0]["import"] = {"nom": "x", "points": [[1.0, 1.0, 10.0]], k: v}
+    elif bloc:
+        f[bloc] = dict(f.get(bloc) or {}, **{k: v})
+    else:
+        f[k] = v
+    return f
+
+
+ecarts, dits = [], 0
+for cle, (lo, hi) in R.BORNES.items():
+    essais = ([lo - 0.125, lo - 20.5] if lo is not None else []) + ([hi + 0.125, hi + 20.5] if hi is not None else [])
+    for v in essais:
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        dits += 1
+        if not m or e != m.replace("saisi : -", "saisi : −"):
+            ecarts.append((cle, v, m, e))
+    for v in (2.0e6, -2.0e6):
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        if m.split("(saisi")[0] != e.split("(saisi")[0].replace("\u202f", " ") or "saisi : " + ("−" if v < 0 else "") + "2\u202f000\u202f000)" not in e:
+            ecarts.append((cle, v, m, e))
+for (k, nom), v in ((p, v) for p in M.RAPPORTS_QC for v in (0.125, 20.5)):
+    m, e = _refus_de(QS.lire_a, v, nom), _refus_de(M._refuser_hors_bornes, {"qc_seul": {k: v}})
+    dits += 1
+    if not m or m != e:
+        ecarts.append((k, v, m, e))
+chk(f"les refus de bornes ({dits} valeurs, {len(R.BORNES)} champs) : l'écran les dit avant le moteur, mot pour mot, au signe « − »",
+    dits > 50 and not ecarts, ecarts[:3])
+rr = mod(e0, ["B"], "-20,5")
+chk("« −20,5 » tapé dans la largeur : le refus répète « saisi : −20,5 » (avant : « saisi : -20,5 »)",
+    rr["ok"] and "(saisi : −20,5)" in (rr["message"] or "") and rr["etat"] == e0, rr.get("message") or rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"q": 1e308, "B": 1e308, "L": 1e308}]})
 chk("une note .stab aux nombres démesurés : erreur lisible (ValueError nommant le champ), plus de ZeroDivisionError",
-    rr["ok"] is False and rr["erreur"].startswith("ValueError") and "vraisemblance" in rr["erreur"], rr.get("erreur"))
+    rr["ok"] is False and "Error" not in rr["erreur"] and "vraisemblance" in rr["erreur"], rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"sondages": [{"couches": [{"h": 1}], "points": [[1, 1e300, 2]]}]}]})
 chk("des mesures CPT démesurées dans une note : refusées (« mesure illisible »)", rr["ok"] is False and "mesure illisible" in rr["erreur"],
     rr.get("erreur"))
@@ -401,8 +464,12 @@ ok_ent = R.depuis_payload({"version": "v5.0", "soundings": [{"id": 1.0, "nom": "
 chk("un identifiant de sondage écrit 1.0 (entier en flottant) reste accepté, comme int() de l'écran", ok_ent["sondages"][0]["id"] == 1
     and ok_ent["sondages"][0]["couches"][0]["h"] == 4.0)
 vues0 = {v["cle"]: v["svg"] for v in r0["vues"]}
-chk("les légendes de l'écran Streamlit sous ses graphiques : diffusion (« À gauche le profil… ») et k(B) (« À sol identique… »)",
-    "À gauche le profil, à droite les contraintes" in texte(vues0["diffusion"]) and "À sol identique, k varie fortement" in texte(vues0["kb"]))
+# (lot DH, étape 5, la suite SUIT : les phrases écrites SOUS les graphiques répétaient la légende de leur vue — ôtées)
+legendes0 = {v["cle"]: v["legende"] for v in r0["vues"]}
+chk("chaque graphique dit ce qu'il montre une fois, dans la légende de sa vue : diffusion (« le calcul s'arrête où… ») et k(B) (« à sol identique… ») ; "
+    "plus de phrase dessous",
+    "le calcul s'arrête où Δσ croise le critère" in legendes0["diffusion"] and "à sol identique, k varie" in legendes0["kb"]
+    and "À gauche le profil" not in texte(vues0["diffusion"]) and "À sol identique" not in texte(vues0["kb"]), legendes0)
 fautes = []
 for m in ("cpt", "rapide", "theories", "abaque", "plat"):
     e_m = mod(e0, ["mode"], m)["etat"]
@@ -434,9 +501,20 @@ for k_, s_ in enumerate(deux["fondations"][0]["sondages"]):
     s_["id"], s_["nom"] = k_ + 1, f"S{k_ + 1}"
 rr = req(module="sol", action="calculer", etat=deux)
 sv = next(v["svg"] for v in rr["vues"] if v["cle"] == "sondages")
-bords = [float(a) + float(b) for a, b in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#[0-9a-f]+" stroke="#000"', sv)]
-chk("vue « Sondages » : les colonnes restent à gauche de la marge des repères (assise, nappe ne les chevauchent plus)",
-    bords and max(bords) <= 580 and "assise D = 1 m" in texte(sv) and "nappe" in texte(sv), (max(bords) if bords else None))
+
+
+def marge_des_reperes(svg):
+    """(le bord droit de la dernière colonne, le bord gauche du premier repère de la marge) d'une composition large — un repère estimé à
+    0,62 de sa taille par signe : plus large que l'encre."""
+    bords = [float(a) + float(b) for a, b in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#[0-9a-f]+" stroke="#000"', svg)]
+    reperes = [float(x_) - (0.62 * float(fs) * len(t_) if ancre == "end" else 0.0)
+               for x_, ancre, fs, t_ in re.findall(r'<text x="([\d.]+)"[^>]*text-anchor="(\w+)" font-size="([\d.]+)"[^>]*>((?:assise|nappe)[^<]*)', svg)]
+    return max(bords, default=1e9), min(reperes, default=-1e9)
+
+
+marges = {n: marge_des_reperes(s_) for n, s_ in CD.compositions(sv).items() if n != "e"}
+chk("vue « Sondages » : les colonnes restent à gauche de la marge des repères (assise, nappe ne les chevauchent plus), au PC et à la tablette",
+    marges and all(a < b for a, b in marges.values()) and "assise 1 m" in texte(sv) and "nappe" in texte(sv), marges)
 
 inc = fondation([[(2.0, "Limon (loess)", 20.0, 18.0), (2.0, "—", 0.0, 19.0), (16.0, "Sable dense", 80.0, 20.0)]])
 rr = req(module="sol", action="calculer", etat=inc)
@@ -505,7 +583,7 @@ chk("chaque vue porte son en-tête technique : le titre et ce qu'elle dessine, l
     "pas de bande d'efforts (k n'est pas un effort)",
     all('class="et-ent"' in v["entete"] and "et-eff" not in v["entete"] for v in r0["vues"])
     and all("Sondage CPT · semelle 2 × 2 m à D = 1 m · q = 150 kPa" in t_ and f"k = {texte(C.fr(x['k_bas'], 2))} MN/m³ ({pos0.lower()})" in t_ for t_ in ENT)
-    and ENT[0].startswith("DIFFUSION ·") and ENT[3].startswith("À ENCODER DANS SCIA · " + pos0), ENT)
+    and ENT[0].startswith("Diffusion ·") and ENT[3].startswith("À encoder dans SCIA · " + pos0), ENT)
 chk("plus de cadre « Dans cette note » ; une fondation seule : pas de statut de note", r0["elements"] == "" and r0["statut_html"] == "")
 deux_f = req(module="sol", action="ajouter", etat=e0)
 chk("deux fondations : la note dit son statut", deux_f["statut_html"] != "" and deux_f["etat"]["actif"] == 1, deux_f["statut_html"])
@@ -1083,13 +1161,12 @@ chk("en cote, chaque ligne « À encoder dans SCIA » dit la profondeur d'assise
     and "· assise à" not in texte(req(module="sol", action="calculer", etat=e13)["resultat"])
     and all("assise à" not in l_[1] for l_ in M.page_resultats(e13)["blocs"][0]["lignes"]), [l_[1] for l_ in pg13["blocs"][0]["lignes"]])
 snd13 = next(v for v in rc13["vues"] if v["cle"] == "sondages")
-chk("la vue « Sondages » cale les colonnes sur leur cote : l'assise y est UN trait (« assise à la cote 78,50 »), chaque sondage porte la cote de son "
-    "terrain ; en profondeur, le dessin d'avant (« même échelle des profondeurs », « assise D = 2,22 m »)",
-    "calés sur leur cote" in snd13["svg"] and snd13["svg"].count("assise à la cote 78,50") == 1 and all(C.fr(t_, 2) in snd13["svg"] for t_ in TERRAINS)
-    and snd13["legende"].startswith("calés sur leur cote")
-    and "même échelle des profondeurs" in next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages")
-    and "assise D = 2,22 m" in next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages"), snd13["legende"])
 snd_p = next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages")
+chk("la vue « Sondages » cale les colonnes sur leur cote : l'assise y est UN trait (« assise 78,50 »), chaque sondage porte la cote de son "
+    "terrain ; en profondeur, le dessin d'avant (« même échelle des profondeurs », « assise 2,22 m »)",
+    "calés sur leur cote" in snd13["svg"] and CD.pc(snd13["svg"]).count("assise 78,50") == 1 and all(C.fr(t_, 2) in snd13["svg"] for t_ in TERRAINS)
+    and snd13["legende"].startswith("calés sur leur cote")
+    and "même échelle des profondeurs" in snd_p and "assise 2,22 m" in snd_p, (snd13["legende"], re.findall(r">(assise[^<]*)<", snd13["svg"] + snd_p)))
 
 
 def tetes(svg):
@@ -1100,7 +1177,7 @@ def tetes(svg):
     return [par_x[x_] for x_ in sorted(par_x)]
 
 
-t13, tp13 = tetes(snd13["svg"]), tetes(snd_p)
+t13, tp13 = tetes(CD.pc(snd13["svg"])), tetes(CD.pc(snd_p))
 chk("… ce que l'ŒIL y voit : en cote, le haut de chaque colonne descend de ce que son terrain a de moins que le plus haut (CPT03, 80,90) — 18, 35 et "
     "38 cm, à l'échelle du dessin ; en profondeur, les quatre colonnes partent du même trait",
     len(t13) == 4 and t13[2] == min(t13) and t13[2] < t13[0] < t13[1] < t13[3]
@@ -1113,6 +1190,13 @@ chk("… et l'axe s'y lit en COTES (« Cote [m] », des niveaux ronds : 80, 78, 
 ra13 = mod(rc13["etat"], ["cotes", "assise"], "78")
 chk("la cote de l'assise change (78,00) : chaque profondeur suit (2,72 / 2,55 / 2,90 / 2,52 m)",
     ra13["message"] is None and M.calculer(ra13["etat"]["fondations"][0])["res"]["assises"] == [2.72, 2.55, 2.9, 2.52])
+# (lot DH, étape 5, point 10 bis) une profondeur qui se déduit de deux cotes saisies s'écrit comme elles : « 0,88 m » se lisait à côté
+# de « −0,875 » (la cote) et de « D = 0,875 m » (la semelle) — les données, le détail d'un sondage et la ligne à encoder
+rm13 = mod(rc13["etat"], ["cotes", "assise"], "78,125")
+_tm13 = texte(rm13["donnees"]) + " " + texte(rm13["resultat"])
+chk("une assise au MILLIMÈTRE (cote 78,125 sous 80,72 / 80,55 / 80,90 / 80,52) : la profondeur s'écrit comme les cotes, partout « 2,595 m » — ni « 2,60 », "
+    "ni « 2,59 »", rm13["message"] is None and "assise à 2,595 m sous ce terrain" in _tm13 and "· assise à 2,595 m" in texte(rm13["resultat"])
+    and not re.search(r"assise à 2,(?:59|60|6)(?!\d)", _tm13), re.findall(r"assise à [\d,]+ m", _tm13)[:8])
 rdc = mod(rc13["etat"], ["sondages", 1, "redecouper"], 1)
 chk("« Redécouper l'essai » en cote : l'aperçu coupe ce sondage à SA profondeur (2,05 m), pas à celle de la fondation",
     "assise de la fondation · 2,05 m" in texte(apercu_de(rdc)) and "· 2,22 m" not in texte(apercu_de(rdc)), texte(apercu_de(rdc))[:400])
@@ -1135,7 +1219,7 @@ chk("un terrain SOUS l'assise (CPT02 à 78,00 pour une assise à 78,50) : la sai
 chk("les refus : un mode inconnu, une cote qui n'est pas un nombre, une cote hors de ±10 000 m, un sondage qui n'existe pas — chacun avec sa raison, la note intacte",
     mod(rc13["etat"], ["cotes", "mode"], "x")["message"] == "Assise : « sous le terrain » ou « en cote »"
     and (mod(rc13["etat"], ["cotes", "assise"], "abc")["message"] or "").startswith("Saisie refusée")
-    and "entre −10000 et 10000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
+    and "entre −10\u202f000 et 10\u202f000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
     and mod(rc13["etat"], ["cotes", "terrains", "9"], "80")["message"] == "Sondage inconnu"
     and mod(rc13["etat"], ["cotes", "assise"], "abc")["etat"] == rc13["etat"], mod(rc13["etat"], ["cotes", "assise"], "20000")["message"])
 rcp = mod(rc13["etat"], ["sondages", 2, "copie"], 1)
@@ -1275,6 +1359,62 @@ with mute(M, "VALEUR_UNIQUE", ""):
     chk("mutation « pourquoi une valeur unique n'est plus dit » : le contrôle rougit", pied_sol(neuf())[1] != replis_n)
 with mute(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.message(x) for x in lignes if x)):
     chk("mutation « les explications reviennent en clair sous les blocs » : le contrôle rougit", pied_sol(neuf())[1] is None and len(pied_sol(neuf())[0]) == 5)
+
+print("=== (27/12/2026, réunion de l'étape 5) la coupe : « TN » ne s'écrit pas sur « D = … » — et sa mutation")
+# Le harnais a TROUVÉ, au téléphone, avec la police de secours : « D = 0,25 » / « TN » se touchent (encre commune) sous un radier de 40 m
+# assis à 0,25 m. « TN », posé le dernier, n'avait que deux places : prises l'une par « D = 0,25 », l'autre par le dessin, il
+# retombait sur la première. Il est posé avant « D = … », qui a ses douze places et une de plus.
+import types  # noqa: E402
+
+
+def boites_coupe(rep):
+    """{composition : {texte : (x1, y1, x2, y2)}} de « TN » et de « D = … » dans la coupe d'une réponse, à leur largeur PRUDENTE."""
+    out = {}
+    svg_ = next(v_["svg"] for v_ in rep["vues"] if v_["cle"] == "coupe")
+    for cl_, corps_ in re.findall(r'<svg class="(dx-[lme])[^"]*"[^>]*>(.*?)</svg>', svg_, re.S):
+        for attrs_, t_ in re.findall(r"<text ([^>]*)>(.*?)</text>", corps_, re.S):
+            t_ = re.sub(r"<[^>]+>", "", t_)
+            if t_ != "TN" and not t_.startswith("D = "):
+                continue
+            a_ = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs_))
+            fs_, x_, y_ = float(a_["font-size"]), float(a_["x"]), float(a_["y"])
+            w_ = C.largeur_ecran(t_, fs_, "font-weight" in a_)
+            x0_ = x_ if a_.get("text-anchor") == "start" else (x_ - w_ if a_.get("text-anchor") == "end" else x_ - w_ / 2)
+            out.setdefault(cl_, {})[t_] = (x0_, y_ - 0.8 * fs_, x0_ + w_, y_ + 0.2 * fs_)
+    return out
+
+
+def tn_sur_d(etat):
+    """Les compositions de la coupe de ``etat`` où « TN » et « D = … » se recouvrent ; et le nombre de compositions lues."""
+    rep_ = req(module="sol", action="calculer", etat=copy.deepcopy(etat))
+    b_ = boites_coupe(rep_)
+    sur_ = [cl_ for cl_, d_ in b_.items() for t_, bd_ in d_.items() if t_ != "TN" and "TN" in d_
+            and bd_[0] < d_["TN"][2] and d_["TN"][0] < bd_[2] and bd_[1] < d_["TN"][3] and d_["TN"][1] < bd_[3]]
+    return sur_, sum(1 for d_ in b_.values() if len(d_) == 2)
+
+
+e_rad = neuf()["etat"]
+for ch_, v_ in (("L", "60"), ("B", "40"), ("D", "0,25"), ("q", "35")):
+    e_rad = mod(e_rad, [ch_], v_)["etat"]
+ETATS_TN = {"un radier de 40 m assis à 0,25 m": e_rad, "la note neuve": neuf()["etat"],
+            "une semelle de 0,2 m assise à 4,875 m": mod(mod(neuf()["etat"], ["B"], "0,2")["etat"], ["D"], "4,875")["etat"]}
+for nom_, e_ in ETATS_TN.items():
+    sur_, lues_ = tn_sur_d(e_)
+    chk(f"la coupe, {nom_} : « TN » et « D = … » ne se recouvrent dans aucune de ses compositions ({lues_} lues, à la largeur prudente)",
+        lues_ >= 2 and not sur_, (lues_, sur_))
+src_ds = open(DS.__file__, encoding="utf-8").read()
+ligne_tn = '    etiquettes.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))\n'
+fin_ds = "    out += etiquettes\n    return _svg(ident, LW, max(bas), \"\".join(out), \"Coupe de la semelle sur le profil\", _hachures(ident))\n"
+chk("la source à muter : la ligne de « TN » et la fin de la coupe y sont, une fois chacune", src_ds.count(ligne_tn) == 1 and src_ds.count(fin_ds) == 1,
+    (src_ds.count(ligne_tn), src_ds.count(fin_ds)))
+mute_ds = types.ModuleType("api_web.dessin_sol")
+mute_ds.__file__, mute_ds.__package__ = DS.__file__, "api_web"
+exec(compile(src_ds.replace(ligne_tn, "").replace(fin_ds, ligne_tn + fin_ds), DS.__file__, "exec"), mute_ds.__dict__)
+with mute(M, "DS", mute_ds):
+    sur_, lues_ = tn_sur_d(e_rad)
+chk("mutation « TN posé le dernier » : sous le radier, « TN » retombe sur « D = 0,25 » — le contrôle rougit", bool(sur_), (lues_, sur_))
+sur_, lues_ = tn_sur_d(e_rad)
+chk("témoin : la mutation retirée, la coupe du radier est de nouveau bonne", lues_ >= 2 and not sur_, (lues_, sur_))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -23,7 +23,8 @@ Rien n'est recalculé ici : tout vient de ``R`` (moteur).
 import math
 
 from acier.js import N, mn, mx, js_str
-from acier.formats import F, f0
+from acier import ecriture as EC
+from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partagé
     Options, Feuille, Dessin,
     _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I)
@@ -74,6 +75,12 @@ def _etiquette(S, x, y, txt, cls=("dl", "calc"), size=None):
     hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
     hit["rx"] = 0.2 * fs
     return _group(list(cls), [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0)
+
+
+def kn(x) -> str:
+    """Un effort CALCULÉ du dessin (C, T) : au dixième, les milliers séparés, comme les résultats de l'écran et la note (lot
+    DH, étape 5 : « T = 50 kN » à côté de « T = 49,6 kN »)."""
+    return EC.saisie(x, 1, 1) + " kN"
 
 
 def compression_etiquetee(R):
@@ -311,7 +318,7 @@ def plan(R, opt):
     poses = []
     if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        txtC = "C = " + F(R.C, 0) + " kN"
+        txtC = "C = " + kn(R.C)
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
                           (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, [(t["x"], -t["y"], rw) for t in R.tiges], [],
@@ -332,7 +339,7 @@ def plan(R, opt):
         if t["T"] > 1e-6:
             X, Y = t["x"], -t["y"]
             yl = Y - rw - 0.5 * fs if t["y"] >= 0 else Y + rw + 1.25 * fs
-            txtT = "T = " + F(t["T"], 0) + " kN"
+            txtT = "T = " + kn(t["T"])
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
             # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était. Quatre rangées serrées, toutes tendues : à
@@ -520,6 +527,9 @@ elevation = coupe_aa                 # l'« élévation » de la famille : la co
 
 
 # -------------------------------------------------------------------- domaine
+LEGENDE_DOMAINE = ("niveau 2 : domaine exact (information)", "niveau 1 : Table 6.7, interaction linéaire (verdict)")
+
+
 def domaine(R, opt=None):
     """Le diagramme (Mx, My) à N = NEd : frontière exacte du niveau 2 (bloc
     fjd, tiges tendues à leur résistance), losange du niveau 1 (Table 6.7,
@@ -543,7 +553,7 @@ def domaine(R, opt=None):
     corps.append(_path(["axe"], [[(-E, 0), (E, 0)], [(0, -E), (0, E)]]))
     k = pas
     while k < E:
-        lab = f0(k)
+        lab = EC.saisie(k)                      # (un pas de 0,25 kN·m s'écrivait « 0,2 »)
         corps.append(_text([], k, 1.15 * fs, lab, 0.75 * fs))
         corps.append(_text([], -k, 1.15 * fs, "−" + lab, 0.75 * fs))
         corps.append(_text([], -1.2 * fs, -k + 0.28 * fs, lab, 0.75 * fs))
@@ -555,16 +565,17 @@ def domaine(R, opt=None):
         corps.append(_poly(["d1"], [(m1["x+"], 0), (0, -m1["y+"]), (-m1["x-"], 0), (0, m1["y-"])]))
     corps.append(_circle(["pt"], mx_, -my_, 0.32 * fs))
     corps.append(_text(["tx"], mx_ + 1.9 * fs, -my_ - 0.45 * fs, "MEd", 0.85 * fs))
-    corps.append(_text(["tx"], E - 2.4 * fs, -0.5 * fs, "Mx (kNm)", 0.85 * fs))
-    corps.append(_text(["tx"], 2.6 * fs, -E + 0.9 * fs, "My (kNm)", 0.85 * fs))
+    corps.append(_text(["tx"], E - 2.4 * fs, -0.5 * fs, "M_x (kN·m)", 0.85 * fs))
+    corps.append(_text(["tx"], 2.6 * fs, -E + 0.9 * fs, "M_y (kN·m)", 0.85 * fs))
     y0 = E + 1.7 * fs
+    # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : chaque ligne de la légende était CENTRÉE sur une largeur
+    #  estimée au nombre de ses lettres — les deux débuts ne s'alignaient pas — et la dernière sortait du dessin par le bas, de la
+    #  descente de ses lettres (2,6 px au PC). Elles s'ancrent à gauche, au même x, et le dessin descend de 0,4·fs.)
     corps.append(_path(["d2"], [[(-E, y0), (-E + 2.2 * fs, y0)]]))
-    corps.append(_text([], -E + 2.6 * fs + 0.56 * 0.75 * fs * 22, y0 + 0.28 * fs,
-                       "niveau 2 : domaine exact (information)", 0.75 * fs))
+    corps.append(_text([], -E + 2.8 * fs, y0 + 0.28 * fs, LEGENDE_DOMAINE[0], 0.75 * fs, anchor="start"))
     corps.append(_path(["d1"], [[(-E, y0 + 1.5 * fs), (-E + 2.2 * fs, y0 + 1.5 * fs)]]))
-    corps.append(_text([], -E + 2.6 * fs + 0.56 * 0.75 * fs * 27, y0 + 1.78 * fs,
-                       "niveau 1 : Table 6.7, interaction linéaire (verdict)", 0.75 * fs))
-    vb = (-E - 2.6 * fs, -E - 1.4 * fs, 2 * E + 4.2 * fs, 2 * E + 5.0 * fs)
+    corps.append(_text([], -E + 2.8 * fs, y0 + 1.78 * fs, LEGENDE_DOMAINE[1], 0.75 * fs, anchor="start"))
+    vb = (-E - 2.6 * fs, -E - 1.4 * fs, 2 * E + 4.2 * fs, 2 * E + 5.4 * fs)
     return Dessin(viewbox=vb, corps=corps, cotes=[], cartouche=[],
                   aria="Domaine résistant (Mx, My) du pied de poteau à N donné", fs=fs)
 

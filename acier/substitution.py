@@ -16,6 +16,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from acier import ecriture as EC
 from acier.formats import F, pct
 
 INF = 1e8
@@ -31,30 +32,43 @@ class Sub:
     vals: dict = field(default_factory=dict)
     res: float = 0.0
     unit: str = ""
-    nd: int = None          # décimales du résultat (None : automatique ; -1 : pourcentage)
+    nd: int = None          # décimales du résultat, au moins (None : automatique ; -1 : pourcentage) — ``imprime``
 
 
 # --- formatage ----------------------------------------------------------
 def decimales(v):
-    """Décimales d'affichage : entier → 0 ; sinon quatre chiffres significatifs."""
+    """Décimales d'affichage : entier → 0 ; sinon quatre chiffres significatifs, quatre décimales au plus — davantage quand
+    elles laisseraient moins de trois chiffres utiles à une petite valeur (0,00686 : « 0,00686 », jamais « 0,0069 » ;
+    I_T/I_p = 0,00905 contre 0,00896, jamais « 0,009 » contre « 0,009 » : lot DH, étape 5, S3 point 7,
+    ``acier.ecriture.decimales_utiles``)."""
     if v is None or not math.isfinite(v):
         return 0
     if abs(v - round(v)) < 1e-9:
         return 0
     if v == 0:
         return 0
-    return max(0, min(4, 3 - int(math.floor(math.log10(abs(v))))))
+    nd = max(0, min(4, 3 - int(math.floor(math.log10(abs(v))))))
+    return EC.decimales_utiles(v, nd) if nd == 4 else nd
 
 
 def fmt(v, nd=None):
-    """Un nombre tel qu'il est imprimé (virgule, sans zéros inutiles)."""
+    """Un nombre tel qu'il est imprimé : la virgule, sans zéros inutiles, les milliers à l'espace fine insécable comme dans
+    les tableaux (« 1 004 » ; lot DH, étape 5, S3 point 10)."""
     if v is None or not math.isfinite(v):
         return "—"
     nd = decimales(v) if nd is None else nd
     s = F(v, nd)
     if "," in s:
         s = s.rstrip("0").rstrip(",")
-    return s.replace("-", "−")
+    return EC.milliers(s).replace("-", "−")
+
+
+def imprime(v, nd):
+    """Un RÉSULTAT à ``nd`` décimales au moins, tel que ``resultat`` l'imprime, et à trois chiffres utiles au moins (lot DH,
+    étape 5, S3 point 7) : la flèche d'une console, 0,00686 mm à trois décimales, s'imprimait « 0,007 mm » ; M_h = 0,050625
+    kN·m, « 0,051 » sur sa ligne et « 0,0506 » dans σ = M_h/W, la ligne suivante — la ligne qui REPREND un résultat le porte à
+    quatre chiffres (``terme``) : la sienne en garde trois (``acier.ecriture.decimales_utiles``)."""
+    return fmt(v, nd if nd is None or nd < 0 or v is None else EC.decimales_utiles(v, nd))
 
 
 def terme(v):
@@ -64,7 +78,7 @@ def terme(v):
 
 def nombre(s):
     """La valeur d'un nombre imprimé."""
-    return float(s.replace("−", "-").replace(",", "."))
+    return float(s.replace("−", "-").replace(EC.FINE, "").replace(",", "."))
 
 
 _IDENT = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(])")
@@ -77,12 +91,13 @@ _FONCTIONS = {"sqrt", "min", "max", "abs", "pi"}
 _KILO = "\u2063\u2063"
 _PI = re.compile(r"(?<!\w)pi(?!\w)")                 # la constante seule : « H_pied » ne devient pas « H_πed »
 _MOINS_UNAIRE = re.compile(r"(^|[(,]\s*)-(?=\S)")    # un moins en tête, après « ( » ou « , » : le vrai signe moins
+_CONSTANTE = re.compile(r"(?<![\w.,])\d{4,}(?![\w.])")   # une constante du gabarit (« 22000*((fck + 8)/10)**0.3 »)
 
 
 def _habiller(expr, numerique):
     """Opérateurs et constantes en typographie : ** → exposant (², ³, ⁴, ^1,5 ; tout autre exposant « ^ » :
     « d^α », « (d/c1)^0,2 », que l'évaluateur des notes relit), sqrt → √, abs → | |, * → · (littéral) ou ×
-    (numérique), point décimal → virgule, facteurs d'unités → 10³ / 10⁶."""
+    (numérique), point décimal → virgule, facteurs d'unités → 10³ / 10⁶, milliers d'une constante à l'espace fine."""
     expr = expr.replace("**1.5", "^1,5").replace("**2", "²").replace("**3", "³").replace("**4", "⁴")
     expr = expr.replace("**", "^")
     expr = re.sub(r"sqrt\(3\)", "√3", expr)
@@ -91,6 +106,7 @@ def _habiller(expr, numerique):
     expr = _PI.sub("π", expr)
     expr = re.sub(r"(?<![A-Za-z])(\d+)\.(\d+)", r"\1,\2", expr)
     expr = expr.replace("1e6", "10⁶").replace(_KILO, "10³")
+    expr = _CONSTANTE.sub(lambda m: EC.milliers(m.group(0)), expr)
     expr = expr.replace("*", " × " if numerique else "·")
     expr = expr.replace(" - ", " − ")
     expr = _MOINS_UNAIRE.sub(lambda m: m.group(1) + "−", expr)
@@ -148,7 +164,7 @@ def numerique(s):
 def resultat(s):
     if s.nd == -1:
         return pct(s.res, 1)
-    return fmt(s.res, s.nd) + (" " + s.unit if s.unit else "")
+    return imprime(s.res, s.nd) + (" " + s.unit if s.unit else "")
 
 
 def morceaux(s):
@@ -161,7 +177,7 @@ def morceaux(s):
     parts = [s.nom]
     if lit != s.nom:
         parts.append(lit)
-    if num != lit and num != fmt(s.res, s.nd):
+    if num != lit and num != imprime(s.res, s.nd):
         parts.append(num)
     return parts, resultat(s)
 

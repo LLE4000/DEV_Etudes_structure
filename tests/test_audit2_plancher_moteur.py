@@ -28,6 +28,8 @@ from plancher.charges import operations as OP  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 
@@ -80,6 +82,13 @@ def pages(e) -> list:
     pdf = NT.generer_note(e, W._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         return [" ".join(pg.get_text().split()) for pg in doc]
+
+
+def ecrit(phrase: str, page: str) -> bool:
+    """La phrase du moteur se lit dans la page de la note, à la notation près. (Réunion de l'étape 5, 26/12/2026 — la suite SUIT : la note
+    COMPOSE ses symboles, « V_Rd » s'imprime V avec son indice et se relit « VRd », un nombre a l'espace de ses milliers ; la phrase et la
+    page se comparent sans l'indice ni les blancs, ``lu_ecran.sans_notation``.)"""
+    return LU.sans_notation(phrase) in LU.sans_notation(page)
 
 
 def etancon(P, x, y, sem="150", k=0):
@@ -488,7 +497,7 @@ def b03_textes():
             and "Zone fissurée H4 non vérifié V Ed = 145,11 kN" in r_,
             "fenêtre": "V Ed (x) = V A − (γ G ·w G + γ Q ·w Q )·a = 157,82 − (1,35 × 4,94 + 1,5 × 1,20) × 1,5 = 145,11 kN" in v
             and "V lim = 0,43·V Rd = 0,43 × 173,00 = 74,39 kN" in v and "M lim = 0,54·M Rd = 0,54 × 233,00 = 125,82 kN·m" in v,
-            "méthode": "La V_Rd du catalogue vaut en zone non fissurée" in p2 and "0,54·M_Rd" in p2 and "0,43·V_Rd" in p2,
+            "méthode": ecrit("La V_Rd du catalogue vaut en zone non fissurée", p2) and ecrit("0,54·M_Rd", p2) and ecrit("0,43·V_Rd", p2),
             "bibliothèque": "zone fissurée sous une charge concentrée" in bib}
     return all(dits.values()), (dits, r_[:500], v[v.find("Zone fissurée · "):][:600])
 
@@ -710,7 +719,9 @@ def b08_zone_fissuree():
     V_, T = VA - w * 1.01, 42 * 0.3 * 3.19 / 4.2
     return (len(v) == 1 and v[0]["objet"] == "H4" and pres(v[0]["M_Ed"], VA * 1.01 - w * 1.01 ** 2 / 2) and pres(v[0]["T_Ed"], T) and pres(v[0]["V_ET"], 54.1, 2e-3)
             and pres(v[0]["E"], V_ + 54.1, 2e-3) and V_ < 0.43 * 99 < v[0]["E"] and ecran(e) == (99, "À vérifier")
-            and "38,19 + 54,09 = 92,28 kN" in fen and "9,57 × 10³ × 367 / (2 × 29 × (1149,6 − 29)) = 54,09 kN" in fen
+            # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la fenêtre sépare les milliers de ses valeurs comme ceux de son résultat,
+            #  « 1 149,6 », la règle 4 des écritures de l'écran ; elle écrivait « 1149,6 »)
+            and "38,19 + 54,09 = 92,28 kN" in fen and "9,57 × 10³ × 367 / (2 × 29 × (1 149,6 − 29)) = 54,09 kN" in fen
             and not lignes(calc(etat("4,2")), "zone_fissuree") and not lignes(calc(etat(poses=())), "zone_fissuree")), \
         (v, ecran(e), fen[fen.find("Zone fissurée"):][:700])
 
@@ -763,8 +774,9 @@ def b08_ecran():
     r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
     dits = {"liste": "Torsion H4 150 % V Ed + V ET = 138,07 kN" in r_, "étançon": "Tôle 600 × 600 × 30 150 % porté par H4" in r_,
             "T_Ed": "T Ed = |Σ γ·R·e| = |−16,75 − 0,31| = 17,06 kN·m" in v,
-            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1157,2 − 34,4)) = 58,49 kN" in v,
-            "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
+            # (26/12/2026 — la suite SUIT : les milliers séparés, « 1 157,2 »)
+            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1 157,2 − 34,4)) = 58,49 kN" in v,
+            "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": ecrit("V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed", p2)}
     cas = W._cas(e)
     c = W._calculer(e, cas)
     prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
@@ -1503,7 +1515,8 @@ def c12_poids_et_torsion():
             f"torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kN·m, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
     cles = pages(note(*hourdis("10", "SP 400-5"), *etancon("58", "2,3", "4,5", "300"), *TOLE))[0]
     return (all(v[0] for v in vus.values()) and vus["393"][1] < vus["1500"][1] and "3,60 m, masse 33,722 kg/m" in fil and "masse 84,8 kg" in pages(e)[1]
-            and all(x.replace(",0 mm", " mm") in p1 for x in dits) and "Σb_w" not in cles), (vus, [x for x in dits if x.replace(",0 mm", " mm") not in p1], p1[-900:])
+            and all(ecrit(x.replace(",0 mm", " mm"), p1) for x in dits) and not ecrit("Σb_w", cles)), \
+        (vus, [x for x in dits if not ecrit(x.replace(",0 mm", " mm"), p1)], p1[-900:])
 
 
 essai("CROI-12 · la masse des répartiteurs, et les âmes, T_Ed et V_ET d'un hourdis posé, se lisent dans la note (avant : ni l'une ni les autres)", c12_poids_et_torsion)
@@ -1656,9 +1669,13 @@ def r_balayage():
     b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
     dit = "Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle."
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"]
-    t, peint = nu(svg), re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', svg.split("<p class")[0])
+    # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le bandeau est composé pour chaque feuille (PC, tablette, téléphone — part E2b) ; ses
+    #  26 positions se lisent dans CHAQUE composition, et non une fois dans tout le fragment, qui en porte maintenant trois)
+    t = nu(svg)
+    peint = {k: re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', c) for k, c in CD.compositions(CD.dessin(svg)).items()}
     return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t.replace("&#x27;", "'") and dit in pages(e)[1] and "ocre : à vérifier" in t
-            and peint == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
+            and peint and all(p == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 for p in peint.values())
+            and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
 
 
 essai("RÉUNION · balayage de l'exemple : avant « Aucune position admissible » sous un cas « À vérifier · 96 % » → après les positions à vérifier nommées, à l'écran "

@@ -6,7 +6,8 @@ unique).
 Sous-ensemble SVG couvert, celui qu'émettent les modules de dessin de
 l'application : ``rect``, ``circle``, ``line``, ``polygon``, ``polyline``,
 ``path`` (M L H V Z, arcs A échantillonnés, courbes C Q échantillonnées,
-``fill-rule`` evenodd), ``text`` (``text-anchor``, ``font-weight``, ``dy``),
+``fill-rule`` evenodd), ``text`` (``text-anchor``, ``font-weight``, ``dy`` ;
+``stroke`` : le liseré clair qui détache ses lettres du dessin),
 ``g`` avec ``transform`` (translate, rotate, matrix, scale, composés),
 ``fill`` / ``stroke`` / ``stroke-width`` / ``stroke-dasharray`` / ``opacity``.
 Un ``fill="url(#motif)"`` est peint en HACHURES (lignes du motif, découpées
@@ -33,7 +34,7 @@ from typing import Dict, List, Optional, Tuple
 
 from reportlab.lib.colors import Color, HexColor
 
-from .fonts import draw_text, register_all, string_width
+from .fonts import draw_text, register_all, split_runs, string_width
 from . import releve_textes as RT
 
 _NUM = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -534,12 +535,35 @@ def _texte(ctx: _Ctx, el, m: Mat, fill):
     ancre = el.get("text-anchor", "start")
     align = {"middle": "center", "end": "right"}.get(ancre, "left")
     ang = m.angle()
+    lisere = _couleur(el.get("stroke"), None, ctx.motifs)
     c.saveState()
     c.translate(x, y)
     if abs(ang) > 0.5:
         c.rotate(ang)
-    draw_text(c, 0.0, 0.0, txt, f, taille, fill if fill is not None else HexColor("#000000"), align)
+    if lisere is not None:
+        _lisere(c, txt, f, taille, lisere, _f(el, "stroke-width", 1.0) * m.echelle(), align)
+    # (``fill="none"`` : le liseré seul — il s'imprimait en NOIR sous le texte, une ombre ; étape 5 du lot DH)
+    if (el.get("fill") or "").strip().lower() != "none":
+        draw_text(c, 0.0, 0.0, txt, f, taille, fill if fill is not None else HexColor("#000000"), align)
     c.restoreState()
+
+
+def _lisere(c, txt: str, police: str, taille: float, couleur, epaisseur: float, align: str) -> None:
+    """Le contour des lettres d'un texte (``stroke`` d'un ``text`` : le liseré clair qui le détache du dessin), sans leur
+    aplat. Ce n'est pas un texte de plus : il ne passe pas par ``draw_text`` (le relevé des gardes ne le compte pas)."""
+    runs = split_runs(txt, police)
+    w = sum(string_width(t, f, taille) for t, f in runs)
+    c.setStrokeColor(couleur)
+    c.setLineWidth(epaisseur)
+    c.setLineJoin(1)
+    to = c.beginText({"center": -w / 2.0, "right": -w}.get(align, 0.0), 0.0)
+    to.setCharSpace(0)
+    to.setTextRenderMode(1)
+    for t, f in runs:
+        to.setFont(f, taille)
+        to.textOut(t)
+    to.setTextRenderMode(0)
+    c.drawText(to)
 
 
 # ---------------------------------------------------------------- textes à parties (``riche``)
@@ -594,6 +618,17 @@ def _texte_riche(ctx: _Ctx, el, m: Mat, fill):
     c.translate(x, y)
     if abs(ang) > 0.5:
         c.rotate(ang)
+    lisere, xl = _couleur(el.get("stroke"), None, ctx.motifs), x0
+    if lisere is not None:
+        for (t, corps, dy, _s), w in zip(parties, largeurs):
+            c.saveState()
+            c.translate(xl, -dy * e)
+            _lisere(c, t, f, corps * e, lisere, _f(el, "stroke-width", 1.0) * e, "left")
+            c.restoreState()
+            xl += w
+    if (el.get("fill") or "").strip().lower() == "none":
+        c.restoreState()
+        return
     for (t, corps, dy, sur), w in zip(parties, largeurs):
         draw_text(c, x0, -dy * e, t, f, corps * e, couleur, "left")
         if sur:

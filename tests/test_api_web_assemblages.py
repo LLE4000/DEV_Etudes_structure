@@ -53,10 +53,12 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier import registre as RG  # noqa: E402
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages import corrections as CO  # noqa: E402
+import ecarts_dessin as ED  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = int(os.environ.get("TIRAGES", "70"))       # jeux tirés au hasard par configuration (partie 3)
@@ -416,10 +418,13 @@ for cle in POUTRE_POUTRE:
             continue
         with faux_st(ER) as fs:
             ER._parametres_retenus(R)
-        ecran_ = [t for t in fs.tables if t[1] == ("Paramètre", "Valeur")][0][2]
-        site = [[str(a), str(b)] for a, b in cfg.parametres(R)]
+        # (23/12/2026, le harnais SUIT : les milliers et les unités du site — « 6 050 mm² » —, le reste au caractère près)
+        ecran_ = [[A.net(x) for x in li] for t in fs.tables if t[1] == ("Paramètre", "Valeur") for li in t[2]]
+        site = [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
         n_par += 1
-        if ecran_ != site:
+        # (réunion de l'étape 5, la suite SUIT : le site écrit un nombre négatif avec le signe moins, « −26,0 mm » (``commun._signe``),
+        #  l'écran Streamlit avec le trait d'union du clavier — la même valeur : ``LU.meme`` compare les mots et les VALEURS)
+        if not LU.meme(ecran_, site):
             ecarts_par.append((cle, nom, ecarts(ecran_, site)[:2]))
 import api_web.assemblages_pied as PIED  # noqa: E402
 import importlib  # noqa: E402
@@ -532,13 +537,10 @@ if AppTest:
 # =====================================================================================================================
 print("\n=== 5. Ce que le site affiche = le moteur ===")
 # (établi compact, 12/11/2026 : le taux est au bout de la PREMIÈRE ligne ; une ligne d'information y dit « hors verdict » en mots)
-RX_EL = re.compile(r'<div class="el vc( gov)?" data-calcul="([^"]+)"[^>]*><div class="l1"><b>([^<]+)</b>.*?'
+# (26/12/2026, réunion de l'étape 5 : le nom d'une ligne se lit jusqu'à son </b> — un nom à indice, « f<sub>jd</sub> », n'était plus LU du tout
+#  par la règle qui s'arrêtait à la première balise ; tests/test_api_web_assemblages_pied.py l'a trouvé sur le pied de poteau)
+RX_EL = re.compile(r'<div class="el vc( gov)?" data-calcul="([^"]+)"[^>]*><div class="l1"><b>((?:(?!</b>).)+)</b>.*?'
                    r'<span class="(?:pct|et-mot) (\w)"[^>]*>([^<]+)</span></div><div class="l2">')
-
-
-def _nu(svg):
-    """Un dessin sans les attributs de ses groupes : ses formes et ses textes, ceux du moteur."""
-    return re.sub(r"<g[^>]*>", "<g>", svg)
 
 
 for cle in POUTRE_POUTRE:
@@ -556,7 +558,7 @@ for cle in POUTRE_POUTRE:
         attendu = [(nom_g, f"{C.pc(A.taux(eta))}{C.NBSP}%") for nom_g, eta, _ok, _p in cfg.S.taux_par_element(R)]
         trouve = [(b, t) for _g, _c, b, _n, t in lignes][:len(attendu)]
         noms = [g for g, *_ in A._groupes(cfg, R)]
-        if [t for _, t in trouve] != [t for _, t in attendu] or [b for b, _ in trouve] != [b.replace("'", "&#x27;") for b in noms]:
+        if [t for _, t in trouve] != [t for _, t in attendu] or [LU.nu(b) for b, _ in trouve] != noms:
             defauts.append((nom, "lignes", trouve, attendu))
         # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé »)
         # (25/12/2026, lot 3 — la suite SUIT : le même principe jusqu'au bout, une information se lit UNE fois. Le MOT du verdict est dans la
@@ -572,14 +574,14 @@ for cle in POUTRE_POUTRE:
             defauts.append((nom, "mot et taux de tête", tete_v and tete_v.group(1), mot_v and mot_v.groups()))
         gov = [x for x in lignes if x[0]]
         att_gov = "Géométrie" if geometrie_gouverne(R) else (R.gov.grp if R.gov is not None else None)
-        if att_gov is not None and (len(gov) != 1 or gov[0][2] != C.esc(att_gov)):
+        if att_gov is not None and (len(gov) != 1 or LU.nu(gov[0][2]) != att_gov):
             defauts.append((nom, "ligne gouvernante", gov))
         # chaque vérification active : sa ligne (E_d, R_d) dans la fenêtre de sa pièce
         for c in R.checks:
             if c.active:
-                ed, rd, un = cfg.S.ed_rd(c)
+                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-                if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+                if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
         # les alertes du moteur, une par message — sauf celles que le bloc « À corriger » dit déjà, avec leurs retouches
         # (26/11/2026, le harnais SUIT : un assemblage non vérifié s'ouvre sur ses défauts de géométrie)
@@ -599,9 +601,13 @@ for cle in POUTRE_POUTRE:
         #  près — les attributs des groupes sont gardés par tests/test_dessin_assemblages.py)
         opt.interactive, opt.poignees, opt.editables, opt.locked = True, True, el["cotation"] >= 1, None
         vues = {v["cle"]: v for v in r["vues"]}
+        # (lot DH, étape 5, 26/12/2026, la suite SUIT : à l'écran, un nom se peint APRÈS tous les traits (``dessin_kit.noms_dessus`` :
+        #  l'attache d'une cote passait sur le nombre d'une autre) et un dessin trop petit pour une feuille y est refait autour de
+        #  textes de 9 px (``dessin_kit.composition``). Le dessin du moteur reste, au caractère près, celui de chaque feuille où il se
+        #  lit ; ailleurs, chaque texte et chaque tracé sont les siens — tests/ecarts_dessin.py, l'outil des trois suites des assemblages)
         for k, f in (("elevation", M.elevation), ("plan", M.plan), ("droite", M.vue_droite)):
-            if _nu(vues[k]["svg"]) != _nu(f(R, opt).svg(identifiant=f"asm_{k}")):
-                defauts.append((nom, "dessin", k))
+            if separent := ED.ecarts_dessin(vues[k]["svg"], f(R, opt).svg(identifiant=f"asm_{k}"), f"asm_{k}"):
+                defauts.append((nom, "dessin", k, separent))
         if list(vues) != ["elevation", "plan", "droite"]:
             defauts.append((nom, "vues", list(vues)))
     chk(f"{cle} : taux de tête, lignes par pièce (taux de synthese.taux_par_element), gouvernante, E_d / R_d de chaque "
@@ -622,7 +628,7 @@ for cle in POUTRE_POUTRE:
     nr = cfg.non_reverifies
     chk(f"{cle} : ce que la vérification ne couvre PAS (les {len(nr)} « non revérifiés » de l'écran Streamlit) reste écrit, au pied "
         "de chaque fenêtre de calcul — l'onglet Méthode qui les portait est retiré",
-        len(nr) >= 4 and r["volets"].count("<b>Non revérifiés ici</b> : " + C.esc(" ; ".join(nr)) + ".") == len(A._groupes(cfg, R)),
+        len(nr) >= 4 and r["volets"].count("<b>Non revérifiés ici</b> : " + A.math_html(" ; ".join(nr)) + ".") == len(A._groupes(cfg, R)),
         r["volets"].count("Non revérifiés ici"))
     niveaux = []
     for n in (0, 1, 2):
@@ -651,7 +657,9 @@ R = r_de(etat_de("doubles_cornieres"))
 vol = A.resultat(etat_de("doubles_cornieres"))["volets"]
 mat = PP.YDC.matrice_cornieres(R)
 chk("doubles cornières : la fenêtre Cornières porte la matrice aile A · aile B (E_d / R_d de synthese.matrice_cornieres)",
-    "Cornières — aile A / aile B" in vol and all(f"{x['A']['Ed']} / {x['A']['Rd']}" in vol for x in mat if x["A"]))
+    # (réunion de l'étape 5, la suite SUIT : la case d'un tableau lie le nombre à son unité — ``commun.case_valeur`` : « 99,7 kN » ne se coupe pas)
+    "Cornières — aile A / aile B" in vol and all(C.case_valeur(PP._cellule_aile(x["A"]))[1] in vol and LU.meme_valeur(PP._cellule_aile(x["A"]), x["A"]["Ed"])
+                                                  and f" / {A.net(x['A']['Rd'])}" in PP._cellule_aile(x["A"]) for x in mat if x["A"]))
 e = etat_de("platine_beton")
 A.modifier(e, ["v", "mode"], A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1])        # la vérification complète
 # (24/12/2026, le harnais SUIT la raideur des tiges : sous Mx = 50, le défaut, le béton d'ancrage passe de 107,7 à 95,9 %)
@@ -672,7 +680,7 @@ chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 es
     and "hors périmètre" in res.split("Ancrages")[1][:200]
     # (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — l'en-tête du bloc dit « À vérifier »,
     #  et le message « À vérifier — … » la nomme, une seule fois)
-    and "<b>À vérifier</b> — béton d&#x27;ancrage à 105,1 %" in res.replace("\u202f", " ").replace("\xa0", " ")
+    and "<b>À vérifier</b> — béton d'ancrage à 105,1 %" in LU.nu(res).replace("\u202f", " ").replace("\xa0", " ")
     and len(re.findall(r"105,1", res)) == 1
     and "en information, hors verdict" not in res
     # (25/12/2026, lot 3 — la suite SUIT : « À vérifier » est le mot de la TÊTE ; l'en-tête du bloc ne le redit pas)
@@ -1002,7 +1010,7 @@ for cle in A.ordre():
     e = A.nouvel_etat(); A.modifier(e, ["type"], cle)
     r = A.resultat(e)
     out[cle] = r["resume"]
-locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules"}
+locaux = {"acier", "api_web", "beton", "plancher", "sol", "bois", "flambement", "outils", "modules", "rdm"}
 # (AVANT ne blanchit jamais un module interdit : ``interdits`` se lit sur tous les modules chargés, sans cette soustraction)
 tiers = sorted({m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names) - locaux - {"numpy", "__main__"} - (AVANT - INTERDITS - {"numpy"}))
 print(json.dumps({"res": out, "refus": sorted(set(refus)), "interdits": sorted(INTERDITS & {m.split(".")[0] for m in sys.modules}), "tiers": tiers}))
@@ -1241,7 +1249,8 @@ chk("compact : chaque vue porte son en-tête technique — le titre et la config
     all('class="et-ent"' in v.get("entete", "") and f"<span>· {C.esc(cfg0.court)}</span>" in v["entete"] for v in r["vues"])
     and f'<div class="l2">Principale {_u0["prof_P"]} · {_u0["nu_P"]}</div>' in _ent0
     and f'<div class="l3">Secondaire {_u0["prof_S"]} · {_u0["nu_S"]}</div>' in _ent0
-    and 'class="et-eff"' in _ent0 and "125,0" in _txt(_ent0) and "kN" in _txt(_ent0)
+    # (23/12/2026, le harnais SUIT : V_Ed s'y écrit comme dans son champ, « 125 », plus « 125,0 »)
+    and 'class="et-eff"' in _ent0 and re.search(r"125\s*kN", _txt(_ent0)) and "125,0" not in _txt(_ent0)
     and "N<sub>Ed</sub>" not in _ent0 and A.entete_vue(cfg0, _u0, R0)[1] == [f"Principale {A.piece_txt(_u0, 'P')}",
                                                                       f"Secondaire {A.piece_txt(_u0, 'S')}"], _ent0)
 _up = dict(_u0, prof_P=PERSO, nu_S=PERSO)
@@ -1442,7 +1451,7 @@ chk("plat d'âme tp = 300 mm : la tête dit « Calcul impossible », la ligne de
     v9 == "plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm)" and 'class="verdict' not in r9
     and re.search(r'<span class="vd r"><i>.*?</i>Calcul impossible</span>', r9, re.S) is not None and r9.count("Calcul impossible") == 1, v9)
 chk("… un autre calcul impossible garde « Données incomplètes » et son motif",
-    A.motif_impossible("ValueError : x") == "Données incomplètes : ValueError : x")
+    A.motif_impossible("ValueError : x") == "Données incomplètes : x" and A.motif_impossible("TypeError : x") == "Données incomplètes : TypeError : x")
 _mi0 = A.motif_impossible
 A.motif_impossible = lambda err: "Données incomplètes : " + err          # l'affichage d'avant : le message brut
 try:
@@ -1474,7 +1483,7 @@ CAS_VIRGULE = [
     ("platine_about_poteau", None, {"tp_u": "10,5"}, ["290 × 220 × 10,5", "290×220×10,5"]),
     ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5 mm"]),
     ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
-    ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kNm"]),
+    ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kN·m"]),
     # (intégration du lot B, point 24 : « tc = 11 » pour 10,5 mm — l'arrondi à l'entier d'une épaisseur saisie ; « tc = 10,5 mm »)
     ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
 ]
@@ -1562,7 +1571,19 @@ from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as _MDC  # 
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as _MDC2  # noqa: E402
 from acier import js as JS_  # noqa: E402
 _au_point = lambda x, dec=3: JS_.js_str(x)  # noqa: E731
-for nom, mod, sous in [("phrase de l'en-tête (acier/projet.description, « :g »)", PJ_, None),
+# (26/12/2026, réunion de l'étape 5 — la suite a TROUVÉ une garde qui dormait : la phrase de l'en-tête écrit ses EFFORTS par ``EC.saisie``
+#  depuis les écritures de l'écran (part E3), et plus par ``nb`` ; muter ``nb`` n'y changeait plus que les dimensions du pied, qu'aucun des
+#  deux cas joués ne portait — la mutation ne rougissait plus rien. Deux mutations, une par écrivain : les dimensions (``nb``, sur le pied) et
+#  les efforts (``EC.saisie``, ci-dessous))
+import types  # noqa: E402
+_ec = PJ_.EC
+PJ_.EC = types.SimpleNamespace(saisie=lambda v, *a, **k: JS_.js_str(v))
+try:
+    rouge = ctl_virgule(CAS_VIRGULE[-2:]) != []
+finally:
+    PJ_.EC = _ec
+chk("mutation « efforts de la phrase de l'en-tête (acier/projet.description, EC.saisie) au point » : le contrôle rougit", rouge)
+for nom, mod, sous in [("dimensions du pied dans la phrase de l'en-tête (acier/projet.description, « platine 500×500×25.5 »)", PJ_, "platine_beton"),
                        ("en-tête de la note du pied, calcul manuel (« Platine 500×500×25.5 »)", _NM, "platine_beton"),
                        ("pièces et fenêtres des attaches poutre–poutre (api_web/assemblages_poutre)", PP, "plat_ame"),
                        ("texte du plat d'âme (« plat 190x100x10.5 »)", _TPA, "plat_ame"),

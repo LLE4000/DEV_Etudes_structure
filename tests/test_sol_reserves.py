@@ -28,11 +28,12 @@ import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
 from api_web import commun as C  # noqa: E402
 from api_web import note_saf as NS  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from api_web import sol as M  # noqa: E402
 from sol import theorie as ST  # noqa: E402
 
@@ -333,9 +334,13 @@ chk("à la main : Is = 1,122 ; 1,532 ; 2,105 pour L/B = 1 ; 2 ; 5 (formule ferm�
     all(abs(Is(a)[0] - b) < 6e-4 and abs(Is(a)[0] - Is(a)[1]) < 1e-4 for a, b in ((1, 1.122), (2, 1.532), (5, 2.105)))
     and round(100 * (Is(2)[0] / 1.12 - 1)) == 37 and round(100 * (Is(5)[0] / 1.12 - 1)) == 88, [Is(a) for a in (1, 2, 5)])
 rc, rl = note(((["mode"], "theories"),)), note(((["mode"], "theories"), (["theories", "L"], "10")))
-compte = {nom: [texte(x).count("semelle carrée") for x in (r_["resultat"], r_["volets"], r_["vues"][0]["svg"])] for nom, r_ in (("2 × 2", rc), ("2 × 10", rl))}
-chk("« semelle carrée » sur les deux lignes élastiques dès que L ≠ B — dans la liste, la fenêtre de calcul et le dessin ; rien pour un carré ; les valeurs ne changent pas (15,61 et 12,26)",
-    compte == {"2 × 2": [0, 0, 0], "2 × 10": [2, 2, 2]} and all(f"{k} MN/m³" in texte(rl["resultat"]) for k in ("15,61", "12,26"))
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : le dessin de l'écran porte ses COMPOSITIONS, ``dessin_kit.compositions`` ; le
+#  mot s'y compte dans CHACUNE — deux fois, comme dans la liste — et non sur leur somme)
+compte = {nom: [texte(x).count("semelle carrée") for x in (r_["resultat"], r_["volets"], *CD.compositions(r_["vues"][0]["svg"]).values())]
+          for nom, r_ in (("2 × 2", rc), ("2 × 10", rl))}
+chk("« semelle carrée » sur les deux lignes élastiques dès que L ≠ B — dans la liste, la fenêtre de calcul et chaque composition du dessin ; rien pour un carré ; "
+    "les valeurs ne changent pas (15,61 et 12,26)",
+    len(compte["2 × 10"]) >= 3 and set(compte["2 × 2"]) == {0} and set(compte["2 × 10"]) == {2} and all(f"{k} MN/m³" in texte(rl["resultat"]) for k in ("15,61", "12,26"))
     and texte(rl["resultat"]).count("massif homogène semi-infini · semelle carrée") == 2, compte)
 
 print("\n=== 6. La relecture du 24/12/2026 : un k à une seule borne, un geste qui ne change pas k, l'arrondi d'une limite")

@@ -22,7 +22,7 @@ le côté qui commande le plus d'acier**, et la règle est écrite (ici, dans le
 | `beton/taux/saisie.py` | les gestes de l'écran : ajouter une ligne de barres, un type, une ligne, une zone (la suite) ; la limite de deux zones jointives qui suit ; la longueur qui fait suivre la moitié droite ; le type employé qui ne se retire pas |
 | `beton/taux/depuis_poutre.py` | `convertir(poutre_ba, longueurs, date)` : recevoir une poutre dimensionnée dans « Poutres béton armé » (§ 6.2 de la conception) |
 | `api_web/taux.py` | l'écran (établi compact) : rubriques, résultats, fenêtres de calcul, `telecharger(etat, "bordereau")` |
-| `api_web/dessin_taux.py` | les vues : élévation, coupe(s), bordereau ; deux variantes par dessin (`.tx-large`, `.tx-etroit`) |
+| `api_web/dessin_taux.py` | les vues : élévation, coupe(s), bordereau ; trois compositions par dessin (PC, tablette debout, téléphone : `api_web/dessin_formats.py`, `docs/site/DESSINS_ECRAN.md`) |
 
 ## 2 · La poutre
 
@@ -188,3 +188,13 @@ max(10 Ø ; 70 mm). Réglé à 15 cm, il manque environ 2 % de l'acier que la po
 celui par défaut, est gardé dans `origine`, et le message de provenance l'écrit s'il diffère de ce qui est compté ici :
 « Retour d'étrier de la poutre : 15 cm ; ici max(10 Ø ; 70 mm). » Aucun calcul ne change. Preuve :
 `tests/test_audit2_poutre.py`.
+
+## 11 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une longueur** s'écrit avec deux décimales, trois s'il le faut (« L = 7,20 m », « l = 6,245 m »), dans son champ aussi ; **une masse**
+  avec quatre chiffres au plus (« 15,45 kg/m ») ; l'enrobage tel que saisi (« c = 3 cm »).
+- « L_Ø » (la longueur des barres d'un diamètre) porte son indice ; l'avis d'une ancienne note ne nomme plus de module ; les refus
+  répètent la saisie telle que tapée.
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -138,9 +138,10 @@ def _item(f: Dict):
     termes = {t["symbole"]: t["valeur"] for t in f["termes"]}
     expr = _gabarit(f["gabarit"], lambda t: t)
     vals = _gabarit(f["gabarit"], lambda t: _val(termes[t]))
-    # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
-    # substitution, comme l'écran (api_web/bois._fx) — « w_g = 2,85 + 0,138 = 2,988 mm »
-    res = (_val(f["resultat"]) if f.get("repris") else _fmt(f["resultat"], f["unite"])) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
+    # (reliquat 12, D4 a ; étape 5, S3 point 8) un résultat REPRIS dans une formule suivante (le moteur le nomme) : à la
+    # précision de la substitution, comme l'écran (api_web/bois._fx) — « w_g = 2,85 + 0,138 = 2,988 mm » ; repris par le seul
+    # taux, que la note n'écrit pas : à celle de son verdict, la ligne qui le suit
+    res = (_val(f["resultat"]) if f.get("repris") == MO.REPRIS_FORMULE else _fmt(f["resultat"], f["unite"])) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
     return ("e", None, [sym, expr, vals], res)
 
 
@@ -210,7 +211,7 @@ def _dessin(r: Dict) -> Callable:
                 d.line(xx, y0 + 2, xx, y0 + bh - 2, "#C9B48F", 0.5)
         d.t(x0 + bw / 2, y0 + bh + 5, f"b = {_fixe(b, 0 if b.is_integer() else 1)}", S.f_b, 6.2, S.mut, "center")
         d.t(x0 - 4, y0 + bh / 2 - 2, f"h = {_fixe(h, 0 if h.is_integer() else 1)}", S.f_b, 6.2, S.mut, "right")
-        d.t(x + ws / 2, y + 2, "section · mm", S.f_v, 5.4, S.mut, "center", track=1.0)
+        d.t(x + ws / 2, y + 2, "section · mm", S.f_v, 6.0, S.mut, "center", track=0.8)
         # ---- le schéma, à droite
         xs0, xs1 = x + ws + 14, x + w - 6
         ym = y + hc * 0.46
@@ -237,7 +238,7 @@ def _dessin(r: Dict) -> Callable:
         d.t((xs0 + xs1) / 2, ym - 28, f"L = {_saisie(L, 2)} m", S.f_b, 6.4, S.mut, "center")
         maintien = {"continu": "fibre comprimée maintenue en continu", "appuis": "maintien latéral aux appuis seulement",
                     "entretoises": f"entretoises tous les {_saisie(dv['entraxe'] / 1000.0, 2)} m" if dv.get("entraxe") else "entretoises"}[dv["type"]]
-        d.t((xs0 + xs1) / 2, y + 2, d.fit(maintien, S.f_b, 5.6, xs1 - xs0), S.f_b, 5.6, S.mut, "center")
+        d.t((xs0 + xs1) / 2, y + 2, d.fit(maintien, S.f_b, 6.0, xs1 - xs0), S.f_b, 6.0, S.mut, "center")
     return dessin
 
 
@@ -293,11 +294,12 @@ def _verifs(r: Dict) -> List[Dict]:
 
     # 1 · les charges et les combinaisons : g (et g_pp), le tableau des combinaisons, les formules de celle qui gouverne l'ELU
     items = _items(r, ["charges"], sauf=("q",) if not r["charges"]["mode"] == "surfacique" else ())
-    cols = [("Combinaison", 0.36 * COL_W, "left"), ("$k_mod$", 0.14 * COL_W, "right"), ("$p_d$ (kN/m)", 0.17 * COL_W, "right"),
+    cols = [("Combinaison", 0.36 * COL_W, "left"), ("$k_{mod}$", 0.14 * COL_W, "right"), ("$p_d$ (kN/m)", 0.17 * COL_W, "right"),
             ("$M_d$ (kN·m)", 0.17 * COL_W, "right"), ("$V_d$ (kN)", 0.16 * COL_W, "right")]
     lignes = [[("lab", c["nom"], c["cle"] == k_elu), ("num", _fixe(c["kmod"], 2)), ("num", _fmt(c["p_d"], "kN/m")), ("num", _fmt(c["M_d"], "kN·m")),
                ("num", _fmt(c["V_d"], "kN"))] for c in r["combinaisons"]]
-    items.append(("tab", cols, lignes, f"ELU, NBN EN 1990 (6.10) ; k_mod de l'action la plus courte (§3.1.3(2)) ; en gras, la combinaison qui gouverne l'ELU."))
+    items.append(("tab", cols, lignes, RI.auto("ELU, NBN EN 1990 (6.10) ; k_mod de l'action la plus courte (§3.1.3(2)) ; en gras, la combinaison qui "
+                                               "gouverne l'ELU.")))
     items += _items(r, [f"combinaison_{k_elu}"], sauf=("kmod",))
     verif("Charges et combinaisons", items)
     # 2 · la flexion, avec le déversement
@@ -305,14 +307,14 @@ def _verifs(r: Dict) -> List[Dict]:
     k = v["combinaison"]
     items = _items(r, ["section"], sauf=("A", "I")) + _items(r, ["deversement"]) + _items(r, [f"flexion_{k}"])
     if k != k_elu:
-        items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+        items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
     verif("Flexion et déversement — §6.1.6, §6.3.3", items, [_verdict(r, v)])
     # 3 · le cisaillement
     v = par_cle["cisaillement"]
     k = v["combinaison"]
     items = _items(r, [f"cisaillement_{k}"])
     if k != k_elu:
-        items.insert(0, ("pr", f"Gouverné par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+        items.insert(0, ("pr", f"Gouverné par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
     verif("Cisaillement — §6.1.7", items, [_verdict(r, v)])
     # 4 · la compression à l'appui
     if "appui" in par_cle:
@@ -320,7 +322,7 @@ def _verifs(r: Dict) -> List[Dict]:
         k = v["combinaison"]
         items = _items(r, ["appui", f"appui_{k}"])
         if k != k_elu:
-            items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+            items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
         verif("Compression à l'appui — §6.1.5", items, [_verdict(r, v)])
     else:
         verif("Compression à l'appui — §6.1.5", [("pr", "Non vérifiée : retirée de la note (la réaction d'appui est à vérifier par ailleurs).")])
@@ -333,7 +335,7 @@ def _verifs(r: Dict) -> List[Dict]:
     # pas couvert, les normes — des lignes grises ; les hypothèses générales du moteur (la poutre sur deux appuis, les deux
     # combinaisons, l'effort tranchant à l'axe, les flèches, l'essence écrite) sont dites par la planche elle-même
     items = [("pr", RI.auto(h)) for h in r["hypotheses"] if not h.startswith(HYPOTHESES_GENERALES)]
-    items.append(("pr", "Non couvert : " + " ; ".join(r["non_couvert"]) + "."))
+    items.append(("pr", RI.auto("Non couvert : " + " ; ".join(r["non_couvert"]) + ".")))
     items.append(("pr", RI.auto(r["reference"] + ".")))
     verif("Hypothèses", items)
     return out

@@ -27,6 +27,7 @@ bois sur une dalle, et le site refusait la note).
 """
 import math
 import os
+import re
 import tempfile
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -34,8 +35,10 @@ from typing import Dict, List, Optional
 from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
+from ndc_pdf import riche as RI
 from ndc_pdf.fonts import string_width
-from ndc_pdf.kit import Doc, Frame, chip, mix
+from ndc_pdf.kit import Doc, Frame, chip, hx, mix
+from ndc_pdf.mathx import MathStyle
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 
@@ -46,7 +49,7 @@ from . import methode as ME
 from . import operations as OP
 from . import resistances as RS
 from . import verification as V
-from .peintre import peindre_svg
+from .peintre import a_la_taille, boite_svg, peindre_svg
 
 A4L = landscape(A4)
 M, BAS, GAP = 22, 40, 12
@@ -82,7 +85,7 @@ def legende(part_tranchant: float) -> str:
           "l'annexe C, sinon 100 %")
     return LEGENDE.replace("tranchant 100 % sur l'élément chargé", p3)
 FAMILLES = OP.FAMILLES_SITE
-LEGENDE = ("Flexion et tranchant : efforts de calcul γG·G + γQ·Q contre les résistances de calcul du catalogue (nature Rd), "
+LEGENDE = ("Flexion et tranchant : efforts de calcul γ_G·G + γ_Q·Q contre les résistances de calcul du catalogue (nature Rd), "
            "ou efforts de service contre les valeurs admissibles (nature service) ; tranchant 100 % sur l'élément chargé.")
 NOTATIONS = ("M_Ed, V_Ed : efforts sollicitants · M_Rd, V_Rd : résistances · η : taux · E, R : effet et résistance d'une ligne · "
              "P : charge de service par appui, φ : coefficient dynamique · a, b : semelle · c : bande plastique (EN 1993-1-8 §6.2.5).")
@@ -118,8 +121,11 @@ A_RENSEIGNER = _MANQUE[0]    # (lot DH, étape 4, reliquat 50) l'UNE écriture d
 
 def _src(s) -> str:
     """Une source citée dans une phrase, sans son point final (la phrase en met un : jamais « .. ») ; absente : « à
-    renseigner » (reliquat 50 : une seule écriture de la donnée absente, plus « — »)."""
-    return (str(s or "").strip().rstrip(".") or A_RENSEIGNER)
+    renseigner » (reliquat 50 : une seule écriture de la donnée absente, plus « — »). Les symboles plats du texte d'un gabarit
+    (« fy = 225 MPa …, γM0 = 1,00 : f = fy/γM0 ») s'y nomment avec leur indice, que la note compose comme les autres (étape 5,
+    S3 point 5) ; le gabarit lui-même et l'écran ne changent pas."""
+    t = str(s or "").strip().rstrip(".") or A_RENSEIGNER
+    return re.sub(r"\bfy\b", "f_y", t).replace("γM0", "γ_M0")
 
 
 def _valeur_unite(x, unite: str, ecrire) -> str:
@@ -156,15 +162,13 @@ class Calcul:
         self.avis = ET.avis(etat, cas, self.index)   # fiches d'acier au f enregistré au-dessus de la table, pièces à la même place
         self.ctx = ET.contexte_dessin(etat, cas, self.res, self.plancher, self.index)
         self.ctx["impression"] = True             # sans poignées ni invites de clic, sans halo de sélection
-        self.svg_plan = DS.plan(self.ctx)[0]
-        self.svg_coupe = DS.coupe(ET.contexte_coupe(etat, cas, self.res, self.plancher, self.index)) if self.index["empreintes"] else ""
-        self.svg_balayage = ""
+        self.ctx_coupe = ET.contexte_coupe(etat, cas, self.res, self.plancher, self.index) if self.index["empreintes"] else None
+        self.balayage = None
         engins = [c["ref"] for c in cas["charges"] if c["type"] == "engin"]
         if engins and self.res["statut"] != "refus":
             b = V.balayer(self.plancher, self.charges, self.reps, engins[0], self.params)
             x_act = next(c["x"] for c in cas["charges"] if c["ref"] == engins[0])
-            self.svg_balayage = DS.balayage(b["points"], b["pire"], x_act, self.plancher.L)
-            self.balayage = b
+            self.balayage, self.x_balayage = b, x_act
         self.taux_familles = {}
         for fam, _ in FAMILLES:
             ts = [v["taux"] for v in self.res.get("verifications", []) if v["famille"] == fam and v["taux"] is not None
@@ -177,7 +181,7 @@ class Calcul:
         pl, p = self.cas["plancher"], self.plancher
         if pl["type"] == "hourdis":
             h = pl["hourdis"]
-            ch = (f" + couche de compression {EC.saisie(h['chape']['epaisseur'] * 1e3)} mm (fck(t) {EC.saisie(h['chape']['fck_t'])} MPa)"
+            ch = (f" + couche de compression {EC.saisie(h['chape']['epaisseur'] * 1e3)} mm (f_ck(t) {EC.saisie(h['chape']['fck_t'])} MPa)"
                   if h.get("chape", {}).get("oui") else "")
             typ = (h.get("type_cat") or "").split(" · ")[0] or "Hourdis"
             if not typ.lower().startswith("hourdis"):
@@ -196,9 +200,9 @@ class Calcul:
         d = pl[pl["type"]]
         extra = f" · prédalle {EC.saisie(d['b_predalle'], 2)} m, joints {'armés' if d.get('joints_armes') else 'non armés'}" if pl["type"] == "predalle" else ""
         return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · h {EC.saisie(d['h'] * 1e3)} mm, "
-                f"d {EC.saisie(d['d'] * 1e3)} mm · {d['beton']}" + (f" (fck(t) {EC.saisie(d['fck_t'])} MPa)" if d.get("fck_t") else "")
-                + f" · As {EC.saisie(d['As_inf'])} mm²/m, fyk {EC.saisie(d['fyk'])} MPa, γs {EC.saisie(d['gamma_s'])} "
-                  f"(fyd {EC.resultat(RS.fyd(p.fyk, p.gamma_s), 1)} MPa)"
+                f"d {EC.saisie(d['d'] * 1e3)} mm · {d['beton']}" + (f" (f_ck(t) {EC.saisie(d['fck_t'])} MPa)" if d.get("fck_t") else "")
+                + f" · A_s {EC.saisie(d['As_inf'])} mm²/m, f_yk {EC.saisie(d['fyk'])} MPa, γ_s {EC.saisie(d['gamma_s'])} "
+                  f"(f_yd {EC.resultat(RS.fyd(p.fyk, p.gamma_s), 1)} MPa)"
                 + extra + f" · présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
 
     def ligne_charges(self) -> str:
@@ -302,10 +306,43 @@ def _reunir(lignes: List, familles) -> List:
     return out
 
 
-class Note:
+class _Textes:
+    """Les textes des deux pages, leurs symboles indicés COMPOSÉS (lot DH, étape 5, S3 point 5 ; règle : l'indice d'une
+    grandeur s'écrit dans la note comme l'écran l'écrit) : « M_Ed », « W_el », « t_y » que le moteur et la méthode
+    écrivent s'impriment en symboles avec leur indice (``ndc_pdf.riche.auto``) — avant, avec leur tiret bas. Un texte
+    replié suit LA règle des coupures du texte riche (× + − ouvrent la ligne suivante), comme les notes du béton, du bois
+    et du garde-corps."""
+
+    def ms(self, col) -> MathStyle:
+        """Le style mathématique d'un texte de la couleur ``col`` : symboles en italique, mots et nombres en romain."""
+        st = self._ms.get(str(col))
+        if st is None:
+            st = MathStyle(var="Carlito-Italic", rom="Carlito", num="Carlito", op="Carlito", ink=hx(col), accent=hx(self.S.acc),
+                           rule=hx(col), res="Carlito-Bold", res_color=hx(col), tight=0.88)
+            self._ms[str(col)] = st
+        return st
+
+    def tx(self, d, x, y, s, f, size, col, align="left"):
+        """Un texte d'une ligne (un en-tête de colonne, une donnée)."""
+        r = RI.auto(str(s))
+        if "$" in r:
+            RI.texte(d, x, y, r, f, size, col, self.ms(col), align)
+        else:
+            d.t(x, y, s, f, size, col, align)
+
+    def plier(self, s, f, size, largeur) -> List:
+        """Les lignes d'un texte replié dans ``largeur`` (à poser par ``poser``)."""
+        return RI.envelopper(RI.auto(str(s)), f, size, self.ms(self.S.ink), largeur)
+
+    def poser(self, d, x, y, ligne, f, size, col):
+        RI.dessiner(d, x, y, ligne, f, size, col, self.ms(col))
+
+
+class Note(_Textes):
     """Page 1 · CALCUL."""
 
     def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0):
+        self._ms: Dict = {}
         self.C, self.doc, self.k = calc, doc_meta, k
         self.S = Encre()
         self.warnings: List[str] = []
@@ -332,17 +369,19 @@ class Note:
         xs, x = [], fr.x
         for ent, w, al in cols:
             xs.append(x)
-            d.t(x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, S_TAB_H, S.mut, al)
+            self.tx(d, x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, S_TAB_H, S.mut, al)
             x += w
         fr.down(2.5)
         d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
         for cells in lignes:
+            # une cellule SEULE (« aucune charge posée ») a la largeur du tableau : elle ne se replie pas dans sa 1re colonne
+            colonnes = cols if len(cells) > 1 else [("", sum(w for _e, w, _a in cols), "left")]
             rendus, n_max = [], 1
-            for (ent, w, al), cell in zip(cols, cells):
+            for (ent, w, al), cell in zip(colonnes, cells):
                 style, txt = cell[0], cell[1]
                 if style in ("lab", "ref"):
                     size = st * 0.87 if style == "ref" else st
-                    ls = d.wrap(txt, S.f_b, size, w - 4)
+                    ls = self.plier(txt, "Carlito-Bold" if style == "lab" and len(cell) > 2 and cell[2] else S.f_b, size, w - 4)
                     n_max = max(n_max, len(ls))
                     rendus.append((style, ls, cell))
                 else:
@@ -350,14 +389,14 @@ class Note:
             h = lead * n_max + 1.2
             fr.down(lead - 1.8)
             y = fr.y
-            for (ent, w, al), (style, ls, cell), xx in zip(cols, rendus, xs):
+            for (ent, w, al), (style, ls, cell), xx in zip(colonnes, rendus, xs):
                 if style == "lab":
                     f = "Carlito-Bold" if (len(cell) > 2 and cell[2]) else S.f_b
                     for i, l in enumerate(ls):
-                        d.t(xx, y - i * lead, l, f, st, S.ink)
+                        self.poser(d, xx, y - i * lead, l, f, st, S.ink)
                 elif style == "ref":
                     for i, l in enumerate(ls):
-                        d.t(xx, y - i * lead, l, S.f_b, st * 0.87, S.mut)
+                        self.poser(d, xx, y - i * lead, l, S.f_b, st * 0.87, S.mut)
                 elif style == "num":
                     d.t(xx + w - 3, y, ls[0], S.f_b, st, S.ink, "right")
                 elif style == "eta":
@@ -371,11 +410,21 @@ class Note:
             fr.down(h - (lead - 1.8))
             d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
         if note:
-            fr.down(st * 1.3)
-            d.t(fr.x, fr.y, d.fit(note, S.f_b, st * 0.9, fr.w), S.f_b, st * 0.9, S.mut)
+            for ln in self.plier(note, S.f_b, st * 0.9, fr.w):
+                fr.down(st * 1.3)
+                self.poser(d, fr.x, fr.y, ln, S.f_b, st * 0.9, S.mut)
         fr.down(2)
 
     # --- bandeau
+    def replie(self, d, x, y, s, size, largeur) -> float:
+        """Un texte du bandeau, replié sous sa première ligne (jamais tronqué, étape 5) : rend la ligne de base de sa
+        dernière ligne."""
+        S = self.S
+        for i, ln in enumerate(self.plier(s, S.f_b, size, largeur)):
+            y -= size * 1.3 if i else 0
+            self.poser(d, x, y, ln, S.f_b, size, S.ink)
+        return y
+
     def bandeau(self, d):
         S, C, doc = self.S, self.C, self.doc
         res, cas = C.res, C.cas
@@ -394,8 +443,9 @@ class Note:
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
         x = M + w + 8
+        y_bas = y
         if res["statut"] == "refus":
-            d.t(x, y, d.fit(res["message"], S.f_b, 8, W - M - x), S.f_b, 8, S.ink)
+            y_bas = self.replie(d, x, y, res["message"], 8, W - M - x)
         else:
             t1 = "η max " + _pct(res["taux_max"])
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
@@ -411,29 +461,29 @@ class Note:
                     pieces.append(("   ", S.f_b, S.ink))
             wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
             xr = W - M - wt
-            d.t(x, y, d.fit(t2, S.f_b, 8, xr - x - 6), S.f_b, 8, S.ink)
+            y_bas = self.replie(d, x, y, t2, 8, xr - x - 6)
             for t, f, cc in pieces:
                 d.t(xr, y, t, f, 8, cc)
                 xr += d.w(t, f, 8)
+        y = y_bas
         nv = res.get("non_verifies") or []
+        reserves = []
         if nv:
-            y -= 10
-            d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
             objets = [{"zone_fissuree": "zone fissurée ", "torsion": "torsion "}.get(v["famille"], "") + ME.a_la_francaise(v["objet"])
                       + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
-            d.t(M + 9, y, d.fit(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — "
-                                 + " ; ".join(objets), S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
-        for a in C.avis:            # une fiche d'acier au f enregistré au-dessus de la table (etat.avis_materiau)
+            reserves.append(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — " + " ; ".join(objets))
+        reserves += ["À vérifier — " + a for a in C.avis]     # une fiche d'acier au f enregistré au-dessus de la table (etat.avis_materiau)
+        for txt in reserves:
             y -= 10
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
-            d.t(M + 9, y, d.fit("À vérifier — " + a, S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
+            y = self.replie(d, M + 9, y, txt, 6.8, W - 2 * M - 12)
         # le plancher, puis les charges : repliés sur toute la largeur (LA règle des coupures du kit), jamais tronqués
         # (lot DH, étape 3 : « Charges : E1 … (P1 45, P2… » s'écrit en entier) ; les colonnes commencent dessous
         y -= 12 - S_DATA * 1.4
         for txt in (C.ligne_plancher(), C.ligne_charges()):
-            for ln in d.wrap(txt, S.f_b, S_DATA, W - 2 * M) or [""]:
+            for ln in self.plier(txt, S.f_b, S_DATA, W - 2 * M):
                 y -= S_DATA * 1.4
-                d.t(M, y, ln, S.f_b, S_DATA, S.ink)
+                self.poser(d, M, y, ln, S.f_b, S_DATA, S.ink)
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
@@ -449,23 +499,23 @@ class Note:
         tordus = [v for v in C.res.get("verifications", []) if v["famille"] == "torsion" and v["taux"] is not None]
         textes += [ME.phrase_torsion(max(tordus, key=lambda v: v["taux"]))] if tordus else []
         for h in textes:
-            lignes.extend(d.wrap("• " + ME.a_la_francaise(h), S.f_b, self.s_hyp, fr.w))
+            lignes.extend(self.plier("• " + ME.a_la_francaise(h), S.f_b, self.s_hyp, fr.w))
         h_hyp = 13 + len(lignes) * self.s_hyp * 1.3 + 4
-        h_coupe = 78 if C.svg_coupe else 0
-        dispo = fr.room() - h_hyp - 13 - (13 if C.svg_coupe else 0) - 6
+        h_coupe = 78 if C.ctx_coupe else 0
+        dispo = fr.room() - h_hyp - 13 - (13 if C.ctx_coupe else 0) - 6
         hp = max(80.0, dispo - h_coupe)
         self.titre(d, fr, "PLAN — appuis A et B, taux par élément")
         fr.down(hp)
-        self.echelle_plan = peindre_svg(d.c, C.svg_plan, fr.x, fr.y, fr.w, hp - 2)
-        if C.svg_coupe:
+        self.echelle_plan = peindre_svg(d.c, a_la_taille(lambda t: DS.plan({**C.ctx, "texte": t})[0], fr.w, hp - 2), fr.x, fr.y, fr.w, hp - 2)
+        if C.ctx_coupe:
             self.titre(d, fr, "COUPE SOUS L'APPUI SÉLECTIONNÉ")
             fr.down(h_coupe)
-            peindre_svg(d.c, C.svg_coupe, fr.x, fr.y, fr.w, h_coupe - 2)
+            peindre_svg(d.c, a_la_taille(lambda t: DS.coupe({**C.ctx_coupe, "k": t / 15.0}), fr.w, h_coupe - 2), fr.x, fr.y, fr.w, h_coupe - 2)
         self.titre(d, fr, "HYPOTHÈSES")
         fr.down(3)
         for l in lignes:
             fr.down(self.s_hyp * 1.3)
-            d.t(fr.x, fr.y, l, S.f_b, self.s_hyp, S.mut)
+            self.poser(d, fr.x, fr.y, l, S.f_b, self.s_hyp, S.mut)
 
     # --- colonne 2 : éléments et charges
     def table_elements(self, d, fr):
@@ -530,7 +580,7 @@ class Note:
                 rows.append([("lab", c["ref"], True), ("ref", f"stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.dimension((c['lx'], c['ly']), 'm', 2)}"),
                              ("num", f"{EC.saisie(c['x0'], 2)} · {EC.saisie(c['y0'], 2)}"), ("num", _fmt(c["q"] * c["lx"] * c["ly"], 0)), ("ref", "—")])
         if not rows:
-            rows = [[("ref", "aucune charge posée"), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", "")]]
+            rows = [[("ref", "aucune charge posée")]]
         w = fr.w
         cols = [("RÉF", 30, "left"), ("CHARGE", w - 30 - 46 - 34 - 56, "left"), ("x · y (m)", 46, "right"), ("P (kN)", 34, "right"),
                 ("RÉPARTITEUR", 56, "left")]
@@ -565,7 +615,7 @@ class Note:
             rows = [[("ref", "—"), ("ref", "aucune ligne"), ("ref", ""), ("ref", ""), ("ref", "")]]
         w = fr.w
         cols = [("FAMILLE", 38, "left"), ("OBJET", w - 38 - 40 - 40 - 32, "left"), ("E", 40, "right"), ("R", 40, "right"), ("η", 32, "right")]
-        self.table(d, fr, "VÉRIFICATIONS — répartiteurs, effets locaux, joints, information", cols, rows)
+        self.table(d, fr, "VÉRIFICATIONS — répartiteurs, effets locaux, joints", cols, rows)
 
     def conclusion(self, d, x, w):
         S, C = self.S, self.C
@@ -576,24 +626,32 @@ class Note:
             txt = res["message"]
         elif res.get("gouverne"):
             g = res["gouverne"]
-            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.nom_ligne(g)}. "
-                   + ("Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
-                      "réduction de charge à étudier." if res["statut"] == "nok" else
-                      "À vérifier avant de conclure — " + " ".join(ME.a_la_francaise(x) for x in OP.a_verifier(res)) if res.get("a_verifier") else
-                      "Le plancher porte les charges posées, avec les répartiteurs décrits."))
+            # (étape 5, vu sur la note neuve) la conclusion ne nomme que ce que le cas porte : sans charge ni répartiteur, elle
+            # disait quand même « les charges posées, avec les répartiteurs décrits ». (Second audit) un cas « à vérifier » dit
+            # d'abord ce qui reste à vérifier, avant de conclure
+            posees = bool(C.cas["charges"])
+            quoi = "les charges posées" if posees else "son poids propre et les charges présentes"
+            if res["statut"] == "nok":
+                dit = f"Le plancher ne porte pas {quoi}" + (" en l'état : répartiteur, filière, déplacement de l'engin ou réduction de "
+                                                            "charge à étudier." if posees else " : portée ou élément à revoir.")
+            elif res.get("a_verifier"):
+                dit = "À vérifier avant de conclure — " + " ".join(ME.a_la_francaise(x) for x in OP.a_verifier(res))
+            else:
+                dit = f"Le plancher porte {quoi}" + (", avec les répartiteurs décrits." if C.cas["repartiteurs"] else ".")
+            txt = f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.nom_ligne(g)}. {dit}"
         else:
             txt = "Aucune charge posée."
         nv = [v for v in res.get("non_verifies") or [] if res["statut"] == "nok" or not v.get("a_verifier")]
         if nv:
             txt += f" {len(nv)} ligne(s) restent non vérifiées (paramètre à transcrire ou donnée absente) : la conformité est sous cette réserve."
-        lignes = d.wrap(txt, S.f_b, 6.6, w - 16)
+        lignes = self.plier(txt, S.f_b, 6.6, w - 16)
         h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
         y0 = BAS
         d.box(x, y0, w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
         d.t(x + 8, y0 + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
         yy = y0 + h - 11 - 9
         for l in lignes:
-            d.t(x + 8, yy, l, S.f_b, 6.6, S.ink)
+            self.poser(d, x + 8, yy, l, S.f_b, 6.6, S.ink)
             yy -= 6.6 * 1.3
         return h
 
@@ -613,8 +671,9 @@ class Note:
         hc = self.conclusion(d, x3, w3)
         f3.bottom = BAS + hc + 6
         self.table_verifs(d, f3)
-        d.t(M, 24, d.fit(legende(self.C.params.part_tranchant_element), S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
-        d.t(M, 16.5, d.fit(NOTATIONS, S.f_b, 5.6, W - 2 * M), S.f_b, 5.6, S.mut)
+        pied = [ln for t in (legende(self.C.params.part_tranchant_element), NOTATIONS) for ln in self.plier(t, S.f_b, 5.6, W - 2 * M)]
+        for i, ln in enumerate(pied):                 # (repliées, jamais tronquées : la dernière ligne à 16,5 pt du bas)
+            self.poser(d, M, 16.5 + 7.5 * (len(pied) - 1 - i), ln, S.f_b, 5.6, S.mut)
         for f in (f1, f2, f3):
             if f.overflow() > 1.0:
                 self.warnings.append(f"page 1, colonne {f.x:.0f} : {f.overflow():.0f} pt")
@@ -630,10 +689,11 @@ def _masse(d: Dict, unite: str) -> str:
 CART_H = 40
 
 
-class Methode:
+class Methode(_Textes):
     """Page 2 · MÉTHODE ET DÉTAIL."""
 
     def __init__(self, calc: Calcul, doc_meta: Dict, k: float = 1.0, echelle_plan: Optional[float] = None):
+        self._ms: Dict = {}
         self.C, self.doc, self.k = calc, doc_meta, k
         self.S = Encre()
         self.warnings: List[str] = []
@@ -650,9 +710,10 @@ class Methode:
 
     def paragraphe(self, d, fr, txt, col=None, gras=False):
         S = self.S
-        for l in d.wrap(txt, "Carlito-Bold" if gras else S.f_b, self.s, fr.w):
+        f = "Carlito-Bold" if gras else S.f_b
+        for l in self.plier(txt, f, self.s, fr.w):
             fr.down(self.s * 1.32)
-            d.t(fr.x, fr.y, l, "Carlito-Bold" if gras else S.f_b, self.s, col or S.ink)
+            self.poser(d, fr.x, fr.y, l, f, self.s, col or S.ink)
         fr.down(self.s * 0.5)
 
     def section(self, d, fr, sec):
@@ -697,13 +758,15 @@ class Methode:
 
     def balayage(self, d, fr):
         C = self.C
-        if not C.svg_balayage:
+        if not C.balayage:
             return
         self.titre(d, fr, "BALAYAGE DE POSITION DE L'ENGIN")
-        h = fr.w * 150.0 / 900.0 + 4
+        b = C.balayage
+        svg = a_la_taille(lambda t: DS.balayage(b["points"], b["pire"], C.x_balayage, C.plancher.L, k=t / 10.0), fr.w, 1e6)
+        h = 4 + 4 + (fr.w - 4) * boite_svg(svg)[3] / boite_svg(svg)[2]
         fr.down(h)
-        peindre_svg(d.c, C.svg_balayage, fr.x, fr.y, fr.w, h - 2)
-        self.paragraphe(d, fr, OP.legende_balayage(C.balayage))
+        peindre_svg(d.c, svg, fr.x, fr.y, fr.w, h - 2)
+        self.paragraphe(d, fr, OP.legende_balayage(b))
 
     @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
@@ -733,12 +796,13 @@ class Methode:
             cw = w * part
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
             # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
-            #  pour eux ; une autre case doit tenir)
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
+            #  pour eux ; une autre case doit tenir ; chaque CASE est déclarée au relevé)
+            with RT.zone("cartouche", d.c, x, y0, cw, h):
+                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
+                d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
+                if l2:
+                    d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
             x += cw
 
     def construire(self, d):
@@ -749,7 +813,7 @@ class Methode:
         d.t(W - M, y, TITRE + " · cas " + self.C.cas["nom"], S.f_b, 7.6, S.mut, "right")
         y -= 16
         d.t(M, y, "MÉTHODE ET DÉTAIL", S.f_h, 13.5, S.ink)
-        d.t(W - M, y, "Références : " + " · ".join(ME.REFERENCES), S.f_b, 6.2, S.mut, "right")
+        self.tx(d, W - M, y, "Références : " + " · ".join(ME.REFERENCES), S.f_b, 6.2, S.mut, "right")
         y -= 7
         d.line(M, y, W - M, y, S.ink, 1.0)
         top = y - 6

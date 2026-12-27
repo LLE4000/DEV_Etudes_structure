@@ -41,8 +41,10 @@ import types
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import bois as B  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from api_web import dessin_formats as DF  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from bois.poutre import donnees as D  # noqa: E402
 from bois.poutre import moteur as MO  # noqa: E402
@@ -329,7 +331,7 @@ def controle_resultat(mod, etat, cas):
             f.append(f"{cas} : hypothèse absente du volet « {h[:40]} »")
         if cle_h in dehors:
             f.append(f"{cas} : hypothèse écrite hors du volet « {h[:40]} »")
-    if "Non couvert par ce module" not in dedans or any(C.symb_math(x) not in dedans for x in r["non_couvert"]) or "Noncouvertparcemodule" in dehors:
+    if "<b>Non couvert</b>" not in dedans or any(C.symb_math(x) not in dedans for x in r["non_couvert"]) or "<b>Non couvert</b>" in REPLI.sub("", res):
         f.append(f"{cas} : ce qui n'est pas couvert n'est pas écrit dans le volet, sous le résultat")
     # (25/11/2026 : plus de cadre au pied du résultat ; la masse et le poids propre se lisent à la FIN du corps — commun.infos ;
     #  25/12/2026, le contrôle SUIT : le volet replié vient après eux, et finit le corps)
@@ -497,9 +499,9 @@ chk("le cadre Données offre TOUS les champs de la poutre (29 chemins, section s
 # la saisie surfacique, les entretoises, la section sur mesure : leurs champs n'apparaissent que quand ils jouent
 d0 = r0["donnees"]
 d_surf = saisir(e0, "charges/mode", "surfacique")
-chk("kN/m : G et Q ; kN/m² : g_s, q_s et l'entraxe, avec les charges linéaires qu'ils donnent (0,600 et 0,800 kN/m)",
+chk("kN/m : G et Q ; kN/m² : g_s, q_s et l'entraxe, avec les charges linéaires qu'ils donnent (0,60 et 0,80 kN/m, comme au dessin)",
     'data-chemin="charges/G"' in d0 and 'data-chemin="charges/g"' not in d0 and 'data-chemin="charges/entraxe"' in d_surf["donnees"]
-    and 'data-chemin="charges/G"' not in d_surf["donnees"] and f"G = 0,600{C.NBSP}kN/m · Q = 0,800{C.NBSP}kN/m" in d_surf["donnees"])
+    and 'data-chemin="charges/G"' not in d_surf["donnees"] and f"G = 0,60{C.NBSP}kN/m · Q = 0,80{C.NBSP}kN/m" in d_surf["donnees"])
 d_ent = saisir(e0, "maintien/type", "entretoises")
 chk("l'entraxe des entretoises n'apparaît que pour ce maintien ; la rubrique dit alors l_ef, λ_rel,m et k_crit",
     'data-chemin="maintien/entraxe"' in d_ent["donnees"] and 'data-chemin="maintien/entraxe"' not in d0 and "λ<sub>rel,m</sub>" in d_ent["donnees"]
@@ -745,15 +747,17 @@ class Balises(HTMLParser):
 
 
 def fautes_balises(h):
+    # (lot DH, étape 5, la suite SUIT) la feuille de style des compositions d'un dessin, mot pour mot, est la seule permise
     b = Balises()
-    b.feed(h)
+    b.feed(h.replace(f"<style>{DF.STYLE}</style>", ""))
     b.close()
     return b.fautes
 
 
 dangers = {k: fautes_balises(h) for k, h in dict(fragments, neuve="".join((r0["resultat"], r0["volets"], r0["donnees"]))).items()}
 chk("aucun fragment ne porte de script, de gestionnaire « on…= », de lien ni de ressource externe (les balises lues une à une, le nom piégé compris)",
-    not any(dangers.values()) and fautes_balises('<p onclick="x">') and fautes_balises('<a href="https://exemple.be">x</a>') and fautes_balises("<script>1</script>"),
+    not any(dangers.values()) and fautes_balises('<p onclick="x">') and fautes_balises('<a href="https://exemple.be">x</a>') and fautes_balises("<script>1</script>")
+    and fautes_balises("<style>@import url(//exemple.be/x.css)</style>") and not re.search(r"@import|url\(", DF.STYLE),
     {k: v[:3] for k, v in dangers.items() if v})
 
 
@@ -817,7 +821,8 @@ def fenetre(volets, ident):
 
 
 def lignes_tableau(volets, ident):
-    return re.findall(r'<tr class="(gov)?"><td class="nm">(.*?)</td><td class="fo">(.*?)</td><td class="n v">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td></tr>',
+    # (« tx » : une case longue, qui se replie dans sa colonne — commun.case_valeur)
+    return re.findall(r'<tr class="(gov)?"><td class="nm">(.*?)</td><td class="fo">(.*?)</td><td class="n v(?: tx)?">(.*?)</td><td class="n(?: tx)?">(.*?)</td><td class="n">(.*?)</td></tr>',
                       fenetre(volets, ident), re.S)
 
 
@@ -835,7 +840,8 @@ def fautes_tableaux(mod, etat, cas):
             f.append(f"{cas} {v['cle']} : {len(rows)} ligne(s) de tableau pour {len(det)}")
             continue
         for row, d in zip(rows, det):
-            val, lim = re.search(rf"= ({NOMBRE})", sans_indices(row[3])), re.search(rf"= ({NOMBRE})", sans_indices(row[4]))
+            # (une valeur tient à son « = » par une espace insécable)
+            val, lim = (re.search(rf"= ({NOMBRE})", sans_indices(x).replace(C.NBSP, " ")) for x in (row[3], row[4]))
             if not val or not lim or not affiche(val.group(1), d["valeur"]) or not affiche(lim.group(1), d["limite"]) or pct_txt(d["taux"]) not in row[5]:
                 f.append(f"{cas} {v['cle']} : tableau « {texte(row[3])} / {texte(row[4])} / {texte(row[5])} » ≠ {d['valeur']} / {d['limite']} / {d['taux']}")
             if bool(row[0]) != (d["combinaison"] == v["combinaison"]):
@@ -971,12 +977,13 @@ chk("les dessins écrivent les nombres du moteur : L, a, g, q, R_d, ±V_d, M_d e
     "k_crit·f_m,d, τ_d, f_v,d ; le platelage du seul maintien continu, les lamelles du seul lamellé-collé", not fdz, fdz[:3])
 svg_gl = resultat_module(B, ETATS["lamellé-collé GL24h 120 × 400 sur 8 m"])["vues"][2]["svg"]
 chk("la section d'un lamellé-collé 120 × 400 montre ses 10 lamelles horizontales (9 plans de collage), pas les cernes d'un bois massif",
-    len(re.findall(rf'<line [^>]*stroke="{B.DB.VEINE}" stroke-width="0.9"', svg_gl)) == 9 and "<circle" not in svg_gl and "<circle" in vues[2]["svg"])
+    # (lot DH, étape 5, la suite SUIT, ici et aux deux contrôles suivants : un dessin porte ses compositions, tests/compositions_dessin.py)
+    len(re.findall(rf'<line [^>]*stroke="{B.DB.VEINE}" stroke-width="0.9"', CD.pc(svg_gl))) == 9 and "<circle" not in svg_gl and "<circle" in vues[2]["svg"])
 grand = resultat_module(B, etat_avec(standard=False, b=400.0, h=2500.0, L=3.0, appui__a=600.0, appui__debord=500.0))["vues"][0]["svg"]
 chk("une poutre très haute sur une portée courte (400 × 2 500 sur 3 m, a = 600, débord 500) : le schéma est réduit et le DIT ; la note neuve ne dit rien",
-    "dessin réduit pour la lisibilité" in grand and "la hauteur de la poutre" in grand and "la longueur d'appui" in grand and "le débord" in grand
+    all(m in CD.phrases(grand) for m in ("dessin réduit pour la lisibilité", "la hauteur de la poutre", "la longueur d'appui", "le débord"))
     and "dessin réduit" not in vues[0]["svg"])
-ids = [re.search(r'<svg id="([^"]+)"', v["svg"]).group(1) for v in vues]
+ids = [CD.identifiant(v["svg"]) for v in vues]
 chk("chaque dessin a son identifiant, propre à la poutre ouverte (deux dessins d'une page ne se mêlent pas)", ids == ["bo0_schema", "bo0_deformee", "bo0_section"], ids)
 
 # ====================================================================== 9 bis. l'écran n'écrit aucune valeur de norme
@@ -1107,8 +1114,11 @@ MUTATIONS = [
     ("les valeurs substituées arrondies à deux chiffres (la réévaluation ne retombe plus sur le résultat)",
      "        nd = _nd(x, 4, 4)\n        s = C.nb(round(x, nd), nd)", "        nd = _nd(x, 1, 1)\n        s = C.nb(round(x, nd), nd)", lambda m: controle_formules(m, e0, "neuve")[0]),
     ("le résultat d'une formule pris dans une autre unité (kN·m écrits en N·mm)",
-     'return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}',
-     'return {"parts": parts, "res": _nu(f["resultat"] * (1e6 if f["unite"] == "kN·m" else 1), f["unite"]), "niveau": ""}', lambda m: controle_formules(m, e0, "neuve")[0]),
+     # (étape 5, S3 point 8 — le harnais SUIT : M_d, repris dans σ_m,d, s'écrit à la précision de la substitution ; réunion de
+     #  l'étape 5 : par ``_repris``, qui ne lui donne jamais moins de décimales qu'ailleurs sur l'écran)
+     'ecrit = _repris(f["resultat"], f["unite"])',
+     'ecrit = _repris(f["resultat"] * (1e6 if f["unite"] == "kN·m" else 1), f["unite"])',
+     lambda m: controle_formules(m, e0, "neuve")[0]),
     ("le tableau d'une fenêtre met en avant la combinaison qui ne gouverne pas",
      "lignes = _lignes_tableau(r, v, lambda vv, c: c == vv[\"combinaison\"])", "lignes = _lignes_tableau(r, v, lambda vv, c: c != vv[\"combinaison\"])",
      lambda m: fautes_tableaux(m, E_G, "G seule")),
@@ -1136,7 +1146,7 @@ MUTATIONS = [
     ("le sélecteur écrit la masse d'une autre colonne (l'aire)", '"col": C.fr(c["masse"], 2)', '"col": C.fr(c["A"] / 100, 2)', lambda m: fautes_selecteur(m, e0, "massif")),
     ("l'étoile de la ligne de flexion annonce la section retenue",
      "    opt = MO.optimal(p)\n    leger = (", "    opt = next((c for c in MO.candidats_sections(p) if c[\"retenue\"]), None)\n    leger = (", lambda m: controle_resultat(m, e0, "neuve")),
-    ("la bande de l'en-tête écrit V_d à la place de M_d", 'bande = [("M", "d", ef["M_d"], "kN·m")', 'bande = [("M", "d", ef["V_d"] * 2, "kN·m")', lambda m: fautes_entete(m, e0, "neuve")),
+    ("la bande de l'en-tête écrit V_d à la place de M_d", 'bande = [("M", "d", ef["M_d"], "kN·m", 2)', 'bande = [("M", "d", ef["V_d"] * 2, "kN·m", 2)', lambda m: fautes_entete(m, e0, "neuve")),
     ("la fin du résultat écrit la masse au mètre à la place de la masse de la pièce", "f'{C.qte(r[\"masse\"], \"kg\", 1)} ·", "f'{C.qte(r[\"masse_lineique\"], \"kg\", 1)} ·",
      lambda m: controle_resultat(m, e0, "neuve")),
     ("les avertissements du moteur ne sont plus rendus", 'messages = "".join(C.message(_message(a)) for a in r["avertissements"])', 'messages = ""',
@@ -1194,9 +1204,115 @@ chk("reliquat 12 : un résultat REPRIS (le moteur le nomme) s'écrit à la préc
     "« w q = 3,405 + 0,1649 = 3,57 mm »",
     re.search(r"= 0,138 mm", t_neuf) is not None and "2,85 + 0,138 = 2,988 mm" in t_neuf and "3,405 + 0,1649 = 3,57 mm" in t_neuf
     and "0,14 mm" not in t_neuf, t_neuf[:200])
-_repris = [f["cle"] for b in MO.verifier(B._poutre(e_neuf))["calcul"] for f in b["formules"] if f.get("repris")]
-chk("… le moteur nomme repris les six composantes des flèches (w_g,m, w_g,v, w_g, w_q,m, w_q,v, w_q), et elles seules",
-    sorted(set(_repris)) == sorted({"w_g_m", "w_g_v", "w_g", "w_q_m", "w_q_v", "w_q"}), _repris)
+
+
+# (lot DH, étape 5, S3 point 8 — décision du bureau du 23/12/2026) TOUTE valeur reprise, de g_pp aux flèches : le moteur les nomme
+# d'après ses propres formules (avant : une liste de six, tenue à la main — « g_pp = 0,250 kN/m » puis « g = 1 + 0,2505 »)
+def reprises_mal_ecrites(etat) -> list:
+    """Les valeurs du calcul écrites autrement sur leur ligne que dans une ligne qui les reprend : [(symbole, sur sa ligne, dans
+    la suivante)] — relu sur les fenêtres de calcul (``bois._fx``), depuis les formules du moteur, sans croire « repris »."""
+    formules = [f for b in MO.verifier(B._poutre(etat))["calcul"] for f in b["formules"]]
+    ecrits = {(f["symbole"], f["resultat"]): B._fx(f)["res"] for f in formules if f["gabarit"] is not None and f["cle"] != "taux"}
+    out = []
+    for f in formules:
+        for t in (f["termes"] if f["gabarit"] is not None else []):
+            vu = ecrits.get((t["symbole"], t["valeur"]))
+            if vu is not None and _sans_zeros(vu.split(C.NBSP)[0]) != _sans_zeros(B._v(t["valeur"])):
+                out.append((t["symbole"], vu, B._v(t["valeur"])))
+    return out
+
+
+def _sans_zeros(x: str) -> str:
+    """Un nombre écrit, sans ses zéros de fin ni ses parenthèses : « 0,80 » et « 0,8 » sont le même nombre. (Réunion de l'étape 5 — la suite
+    SUIT : une valeur reprise garde sur SA ligne les décimales qu'elle a ailleurs sur l'écran, « q = 0,80 kN/m » comme le dessin et les
+    données — la garde « une grandeur, une écriture par écran » lisait « 0,8 » à côté de « 0,80 » —, et la ligne suivante reprend le même
+    nombre, « 1,5 × 0,8 ». Ce contrôle garde son objet : jamais « 0,14 » puis « 0,138 ».)"""
+    x = x.strip("()")
+    return x.rstrip("0").rstrip(",") if "," in x else x
+
+
+ETATS_REPRIS = {"la note neuve": e_neuf, "L = 4,005 m, Q = 1,125 kN/m": r_L["etat"], "en surfacique, q = 2,125 kN/m²": r_s["etat"],
+                "des entretoises (déversement)": saisir(saisir(e_neuf, "maintien/type", "entretoises")["etat"], "maintien/entraxe", "1,7")["etat"]}
+_mal = {n_: reprises_mal_ecrites(e_) for n_, e_ in ETATS_REPRIS.items()}
+_repris = {f["cle"] for e_ in ETATS_REPRIS.values() for b in MO.verifier(B._poutre(e_))["calcul"] for f in b["formules"] if f.get("repris")}
+chk(f"S3 point 8 : toute valeur reprise s'écrit de la même façon sur sa ligne et dans celle qui la reprend ({len(_repris)} grandeurs, "
+    "de g_pp à w_lim, sur quatre poutres) — « g_pp = 0,2505 kN/m » puis « g = 1 + 0,2505 »",
+    not any(_mal.values()) and {"g_pp", "g", "p_d", "V_d", "M_d", "w_inst", "w_fin", "lim_inst", "w_g_m"} <= _repris,
+    ({k_: v_[:4] for k_, v_ in _mal.items()}, sorted(_repris)))
+_vrai = MO._nommer_repris
+MO._nommer_repris = lambda blocs: blocs
+try:
+    _mal_mute = reprises_mal_ecrites(e_neuf)
+finally:
+    MO._nommer_repris = _vrai
+chk(f"mutation : le moteur ne nomme plus aucune valeur reprise → le contrôle rougit ({[x[0] for x in _mal_mute][:6]})", len(_mal_mute) >= 4, _mal_mute)
+# (réunion de l'étape 5) … et jamais MOINS de décimales qu'ailleurs sur l'écran : la ligne de calcul d'une valeur reprise s'écrit comme le
+# dessin, les données et le résultat quand seuls des zéros de fin les séparent
+_f = {f["cle"]: B._fx(f)["res"] for b in MO.verifier(B._poutre(e_neuf))["calcul"] for f in b["formules"] if f["gabarit"] is not None}
+chk("réunion : « q = 0,80 kN/m » sur sa ligne de calcul comme sur le dessin (la part E3b seule écrivait « 0,8 ») ; « g_pp = 0,06953 kN/m » "
+    "garde la précision de la ligne qui la reprend",
+    _f["q"] == f"0,80{C.NBSP}kN/m" and "q = 0,80 kN/m" in _plat(next(v["svg"] for v in req(action="calculer", etat=e_neuf)["vues"] if v["cle"] == "schema"))
+    and _f["g_pp"] == f"0,06953{C.NBSP}kN/m", (_f.get("q"), _f.get("g_pp")))
+_vrai_r = B._repris
+B._repris = lambda x, unite: B._v(x)
+try:
+    _q_mute = B._fx(next(f for b in MO.verifier(B._poutre(e_neuf))["calcul"] for f in b["formules"] if f["cle"] == "q"))["res"]
+finally:
+    B._repris = _vrai_r
+chk(f"mutation : la valeur reprise écrite à la seule précision de la substitution (« {_q_mute} ») → le contrôle rougit", _q_mute != f"0,80{C.NBSP}kN/m", _q_mute)
+
+# ------------------------------------------------------------------ les textes des dessins tiennent dans leur feuille
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, avec la police de secours) une valeur de charge longue, à droite de sa
+# bande, sortait de la feuille large (« q = 38,125 kN/m », 11 px) ; la légende de la déformée, repliée sur 90 % de sa largeur,
+# sortait de la feuille du téléphone. La garde : aucun texte ne dépasse son cadre à sa largeur PRUDENTE (outils_gardes.sorties).
+from outils_gardes import sorties as SO  # noqa: E402
+from api_web import dessin_bois as DB  # noqa: E402
+
+ETATS_SERRES = {                       # (les états « durs » du contrôle des dessins : tests/etats_dessins_ecran.py)
+    "note neuve": (),
+    "lame de 27 × 400, 1 m": (("standard", "mesure"), ("b", "27"), ("h", "400"), ("L", "1")),
+    "poutre de 12 m, charges de 45,75 et 38,125 kN/m, débord": (("standard", "mesure"), ("b", "300"), ("h", "900"), ("L", "12"), ("charges/G", "45,75"),
+                                                                ("charges/Q", "38,125"), ("appui/debord", "450"), ("appui/a", "240")),
+    "contre-flèche de 25 mm, charge surfacique": (("contre_fleche", "25"), ("L", "6"), ("charges/mode", "surfacique")),
+}
+
+
+def dessins_serres():
+    """{état: {vue: (textes sortis, textes jugés)}} des états serrés."""
+    out = {}
+    for nom_, pas in ETATS_SERRES.items():
+        r_ = req(action="nouveau")
+        for ch_, v_ in pas:
+            r_ = saisir(r_["etat"], ch_, v_)
+        if not pas:
+            r_ = req(action="calculer", etat=r_["etat"])
+        out[nom_] = {v_["cle"]: SO.textes_sortis(v_["svg"]) for v_ in r_["vues"]}
+    return out
+
+
+SERRES = dessins_serres()
+chk("les dessins : aucun texte ne sort de sa feuille à sa largeur PRUDENTE (quatre états serrés, trois vues, leurs compositions)",
+    all(len(vues_) == 3 and all(n_ > 10 and not sortis_ for sortis_, n_ in vues_.values()) for vues_ in SERRES.values()),
+    {(e_, v_): s_[:3] for e_, vues_ in SERRES.items() for v_, (s_, _n) in vues_.items() if s_})
+_r12 = req(action="nouveau")
+for ch_, v_ in ETATS_SERRES["poutre de 12 m, charges de 45,75 et 38,125 kN/m, débord"]:
+    _r12 = saisir(_r12["etat"], ch_, v_)
+_large12 = re.search(r'<svg class="dx-l[^"]*"[^>]*>(.*?)</svg>', _r12["vues"][0]["svg"], re.S).group(1)
+_neuf = re.search(r'<svg class="dx-l[^"]*"[^>]*>(.*?)</svg>', req(action="calculer", etat=req(action="nouveau")["etat"])["vues"][0]["svg"], re.S).group(1)
+chk("le schéma, feuille large : une valeur de charge courte reste à droite de sa bande ; une longue (« q = 38,125 kN/m ») s'écrit au-dessus des bandes",
+    bool(re.search(r'text-anchor="start"[^>]*>q = [\d,]+ kN/m<', _neuf)) and bool(re.search(r'text-anchor="start"[^>]*>g = [\d,]+ kN/m<', _neuf))
+    and bool(re.search(r'text-anchor="start"[^>]*>q = 38,125 kN/m<', _large12)) and bool(re.search(r'text-anchor="end"[^>]*>g = [\d,]+ kN/m<', _large12)))
+for nom_, mod_, attr_, faux_ in (("les valeurs toujours à droite de leur bande", DB, "valeurs_dessus", lambda F_, x2_, textes_: F_.etroite),
+                                 ("les légendes repliées sur 90 % de leur largeur", C, "replier",
+                                  (lambda vrai_: lambda t_, l_, fs_, gras_=False, aux_points=False: vrai_(t_, l_ / 0.9, fs_, gras_, aux_points))(C.replier))):
+    _vrai = getattr(mod_, attr_)
+    setattr(mod_, attr_, faux_)
+    try:
+        _mut = dessins_serres()
+    finally:
+        setattr(mod_, attr_, _vrai)
+    chk(f"les dessins : MUTATION « {nom_} » — la garde voit un texte sortir de sa feuille",
+        any(s_ for vues_ in _mut.values() for s_, _n in vues_.values()), "rien vu")
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

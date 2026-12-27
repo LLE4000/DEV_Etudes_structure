@@ -224,13 +224,16 @@ def dessin(scene) -> tuple:
     """Ce qu'un dessin MONTRE : sa description et les mots de ses textes (triés, sans les « · »). (lot DH, étape 4, P9,
     22/12/2026 — le harnais suit) l'espion le reconnaissait à son objet (``id``) : depuis K1.5, la note redessine la vue
     en plan et la section à la taille IMPRIMÉE de leurs textes, pour la zone où elles se posent — un objet neuf par mise
-    en page, le même dessin ; ses textes peuvent changer de place (une rangée, la légende à gauche), pas de mots."""
-    mots = []
+    en page, le même dessin ; ses textes peuvent changer de place (une rangée, la légende à gauche), pas de mots.
+    (étape 5, E2, 23/12/2026 — le harnais suit) toutes les vues sont composées à l'échelle de leur place : une cote s'y écrit
+    « H = 1100 » ou « H 1100 », une chaîne d'entraxes « 800 800 800 » ou « 3 × 800 » selon la place qu'elle a — ce qu'elle
+    MONTRE est l'ensemble de ses mots, sans le signe égal ni le compte des intervalles égaux."""
+    mots = set()
 
     def visite(p):
         if isinstance(p, dict):
             if p.get("t") == "text" and p.get("txt"):
-                mots.extend(w for w in str(p["txt"]).split() if w != "·")
+                mots.update(w for w in re.sub(r"^\d+ × (?=\d+(?:,\d+)?$)", "", str(p["txt"])).split() if w not in ("·", "="))
             for v in p.values():
                 if isinstance(v, (list, dict)):
                     visite(v)
@@ -457,7 +460,12 @@ def main():
         # désormais, aucune ne déborde de plus (clé « regels »)
         # (les trois parts réunies et relues, 24/12/2026 — la suite suit) 152 → 153 : 6 des 240 états de la part « charges » (147) reviennent
         # dans leurs deux pages, aucun n'en sort ; les lignes du levier ne s'écrivent que là où il agit
-        not ecarts_a and len(tenaient) == 153, ecarts_a[:4])
+        # (réunion de l'étape 5, 26/12/2026 — la suite suit) 153 → 175 : les dessins de la note sont recomposés pour se lire à
+        # l'impression (part E1 : l'élévation en grand, le plan en troisième colonne, la coupe A-A en page 2) ; 22 notes en L ou en U,
+        # surtout soudées, y regagnent leurs deux pages, aucune n'en sort ; les 175 empreintes changent (écritures de la part E3b).
+        # Relu sur « barreaudage · L · séparées · soudee · els », texte et images des deux notes : rien n'a disparu que les deux
+        # légendes de charges redites sous les dessins (leurs valeurs sont au tableau des charges) et la tête de la page 3
+        not ecarts_a and len(tenaient) == 175, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "

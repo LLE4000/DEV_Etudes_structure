@@ -322,7 +322,9 @@ def controle_ecran(nom, c, ecran=None):
             or not lus[0].startswith("<b>Méthode</b> : ") or "à la température saisie (celle de l'air à défaut de celle du béton)" not in lus[0]
             or C.esc(m["materiau"]["durcissement"]["libelle"]) not in lus[0] or C.esc(m["materiau"]["durcissement"]["source"]) not in lus[0]
             or C.esc(m["materiau"]["loi"]["source"]) not in lus[0]
-            or not lus[1].startswith("<b>Non couvert</b> : ") or any(C.symb_math(x) not in lus[1] for x in m["non_couvert"])
+            # (réunion de l'étape 5, 26/12/2026) « Non couvert » est une LISTE, un point par ligne (commun.points) : les mêmes mots
+            or lus[1] != C.points("<b>Non couvert</b>", m["non_couvert"], C.symb_math) or any(C.symb_math(x) not in lus[1] for x in m["non_couvert"])
+            or (len(m["non_couvert"]) > 1 and lus[1].count("<li>") != len(m["non_couvert"]))
             or "<b>Méthode</b>" in dehors or "<b>Non couvert</b>" in dehors or not res[repli.end():].startswith("</div>")):
         fautes.append(f"{nom} : la méthode et ce qui n'est pas couvert ne sont pas repliés sous UNE ligne (2), à la fin du corps")
     # la courbe : chaque objectif atteint dans l'horizon porte son étiquette
@@ -506,13 +508,13 @@ chk("les six modèles d'objectif, chacun avec sa source au survol",
 aide_loi = html.unescape(A._aide_loi())
 k5 = {"nbn": L.k_nbn(5.0), "ec2": L.k_ec2(5.0), "e45": L.k_arrhenius(5.0, 45.0)}
 chk("l'aide de la loi k(T) est exacte : « plus prudente que (B.10) » (0,45 < 0,479 à 5 °C), jamais « la plus prudente » (0,369 pour 45 kJ/mol) ; "
-    "elle dit que la loi belge compte encore sous 0 °C (0,3 à 0 °C), où le tableau de la norme s'arrête (−5 °C) et jusqu'où le module le "
-    "prolonge (−10 °C), et qu'une E_a haute rend le tableau belge optimiste — ses nombres sont ceux des tables du moteur",
+    "elle dit que la loi belge compte encore sous 0 °C (0,3 à 0 °C), où le tableau de la norme s'arrête (−5 °C) et jusqu'où il est "
+    "prolongé (−10 °C), et qu'une E_a haute rend le tableau belge optimiste — ses nombres sont ceux des tables du moteur",
     abs(k5["nbn"] - 0.45) < 1e-12 and abs(k5["ec2"] - 0.4787) < 5e-5 and abs(k5["e45"] - 0.3691) < 5e-5 and k5["e45"] < k5["nbn"] < k5["ec2"]
     and L.k_nbn(-3.0) > 0.0 == L.k_ec2(-3.0)
     and "plus prudente que (B.10) par temps froid" in aide_loi and "la plus prudente" not in aide_loi
     and abs(L.k_nbn(0.0) - 0.30) < 1e-12 and L.K_NBN_NORME[0][0] == -5.0 and L.T_NUL_NBN == -10.0 and (L.EA_MIN, L.EA_MAX) == (20.0, 60.0)
-    and "(0,3 à 0 °C ; le tableau de la norme s'arrête à −5 °C, le module le prolonge jusqu'à 0 à −10 °C)" in aide_loi
+    and "(0,3 à 0 °C ; le tableau de la norme s'arrête à −5 °C, prolongé ici jusqu'à 0 à −10 °C)" in aide_loi
     and "le tableau belge peut alors être optimiste" in aide_loi and "(20 à 60 kJ/mol)" in aide_loi, aide_loi[-520:])
 
 # La relecture des captures du 11/11/2026 — six points de finition, chacun figé ici.
@@ -861,6 +863,10 @@ def sondes10():
         "T constante : résumé, en-têtes, fenêtre, tableau jour par jour":
             "8,125 °C constante" in t_T and "Jour 0 constante 8,125 °C · constante" in t_T and "La température constante 8,125 °C" in t_T
             and " 0 8,125 constante " in t_T and not re.search(r"(?<![\d,])8,1(?![\d])", t_T.replace("T moy 8,1", "").replace("min 8,1", "").replace("max 8,1", "")),
+        "la bande d'une température CONSTANTE : la saisie, une fois — ni moyenne, ni minimum, ni maximum (lot DH, étape 5, point 10 bis)":
+            "T 8,125 °C constante · loi" in t_T and not re.search(r"T moy|(?<!\w)(?:min|max) 8,1", t_T),
+        "la bande d'un RELEVÉ : le minimum et le maximum mesurés tels que saisis, la moyenne calculée à une décimale":
+            bool(re.search(r"T moy \d+,\d °C · min [\d,]+ °C · max [\d,]+ °C", t_rel)) and "7,125 °C" in (re.search(r"T moy .*? loi", t_rel) or [""])[0],
         "le T d'un jour MESURÉ tel que saisi, d'une PRÉVISION à une décimale":
             "05/11/2026 7,125 mesuré" in t_rel and "7,125 °C · mesuré" in t_rel and "06/11/2026 7,1 prévision" in t_rel
             and "7,1 °C · prévision" in t_rel,
@@ -903,6 +909,47 @@ for nom, mod_, attr, faux in (("le T d'un jour toujours en résultat", M, "t_sai
     finally:
         setattr(mod_, attr, vrai)
     chk(f"§ 10 — témoin de mutation « {nom} » : la sonde le voit", not all(vu.values()), [k for k, v in vu.items() if not v])
+
+# ------------------------------------------------------------------ 11. le titre de l'axe horizontal tient dans sa feuille
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) au téléphone, avec la police de secours, « Jour depuis le bétonnage
+# (0 : le jour du bétonnage) · » sortait du dessin : sa largeur se comptait à 92 % de la taille écrite. Elle est la PRUDENTE
+# (C.largeur_ecran, à la taille écrite), et le titre se coupe devant sa parenthèse.
+def titres_axe(dates):
+    """[(vue, largeur de la feuille, [(ligne, x)])] : les lignes du titre de l'axe horizontal de chaque composition des deux
+    graphiques (le texte gras de 15,5, centré, non tourné)."""
+    e = req(module="age", action="nouveau")["etat"]
+    r = req(module="age", action="modifier", etat=e, chemin=["date"], valeur="05/11/2026") if dates else req(module="age", action="calculer", etat=e)
+    out = []
+    for v in r["vues"][:2]:
+        for W, corps in re.findall(r'<svg class="dx-[lme] age-graphe" viewBox="0 0 (\d+) \d+"[^>]*>(.*?)</svg>', v["svg"], re.S):
+            out.append((v["cle"], float(W), [(t, float(x)) for x, t in re.findall(
+                r'<text x="([\d.]+)" y="[\d.]+" text-anchor="middle" font-size="15.5"[^>]*font-weight="650">([^<]*)</text>', corps)]))
+    return out
+
+
+def titres_sortis(dates):
+    return [(vue, W, t) for vue, W, ls in titres_axe(dates) for t, x in ls
+            if x - C.largeur_ecran(t, DA.T_TITRE, True) / 2 < 0 or x + C.largeur_ecran(t, DA.T_TITRE, True) / 2 > W]
+
+
+T11 = {d: titres_axe(d) for d in (False, True)}
+chk("§ 11 — le titre de l'axe horizontal est écrit dans les six compositions (deux graphiques, trois feuilles), avec et sans dates",
+    all(len(T11[d]) == 6 and all(ls for _v, _W, ls in T11[d]) for d in T11), {d: [(v, W, len(ls)) for v, W, ls in T11[d]] for d in T11})
+chk("§ 11 — aucune ligne du titre ne sort de sa feuille, à la largeur PRUDENTE de la taille écrite (la police de secours)",
+    not titres_sortis(False) and not titres_sortis(True), titres_sortis(False) + titres_sortis(True))
+chk("§ 11 — une ligne du titre ne finit jamais sur « · » ; au téléphone, il se coupe devant sa parenthèse",
+    not [t for d in T11 for _v, _W, ls in T11[d] for t, _x in ls if t.rstrip().endswith("·")]
+    and [t for v, W, ls in T11[True] if v == "temperatures" and W == DA.LARGEUR_ETROITE for t, _x in ls]
+    == ["Jour depuis le bétonnage", "(0 : le jour du bétonnage) · dates"],
+    [ls for v, W, ls in T11[True] if W == DA.LARGEUR_ETROITE])
+_vrai11 = DA.lignes_titre_x
+DA.lignes_titre_x = lambda x, texte, largeur: C.replier(texte, 2 * min(x, largeur - x) - 8, DA.T_TITRE * 0.92, True)
+try:
+    _mut11 = titres_sortis(True)
+finally:
+    DA.lignes_titre_x = _vrai11
+chk("§ 11 — témoin de mutation « la largeur comptée à 92 % » : la garde voit la ligne sortir de la feuille du téléphone",
+    any(W == DA.LARGEUR_ETROITE for _v, W, _t in _mut11), _mut11)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -959,3 +959,19 @@ sans majoration ; 32,5 → 33, avec). Même oubli pour le γ_s de la poutre : la
 c_min,b y donnait 17 mm sans dire « 25 − 8 ». La règle commence désormais par le calcul — « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ;
 25 − 8) = 17 mm, au nu de l'armature la plus extérieure » —, de même pour c_nom,feu (« a_sd − Ø/2 − Ø_étrier = 65 − 6 − 8 = 51 mm »)
 et pour les termes de la formule (5.7) d'un poteau, qui n'avaient que leur référence.
+
+## 10. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La règle et les sources d'une valeur** (« calculée · α_cc · f_ck / γ_c ») portent les indices de leurs symboles (`commun.phrase`) ; un
+  coefficient entier garde sa décimale (« α_1 = 1,0 ») ; plus de chemin de fichier, de module ni d'écran d'origine dans les aides.
+- **Les refus** des calculateurs (poutres, plaques, sections) répètent la saisie telle que tapée, avec la virgule et le signe « − ».
+- **Un champ des bibliothèques montre la valeur gardée**, par l'écrivain des champs du site (`commun.valeur_champ`) : « 1 250 mm », « 6,005 m »
+  (avant : « 1250 », et « 6,01 » pour 6,005 : deux décimales au plus). Les textes de la même page l'écrivent de même : « F_v,Ed / F_v,Rd = 1 250 /
+  326,80 », « 1 000 ≤ I_y ≤ 20 000,5 cm⁴ », « M_Ed = 1 250 kN·m », « b = 1 250 mm », L, q, E et I des poutres et des plaques.
+- **Un message nomme le champ**, pas la clé de l'adresse : « « A_s requis » ramené dans 0 à 1 000 000 » (avant : « « As_req » ramené dans 0 à 1000000 ») —
+  `biblio_beton.NOMS_PARAMETRES`.
+- Les avertissements du feu (« μ_fi = N_Ed,fi / N_Rd », « M_0Ed,fi / N_0Ed,fi ≤ e_max », « A_s < 0,04·A_c ») ont leurs indices, dans la bande et dans la
+  fenêtre « Pourquoi ? » ; la flèche d'une travée dit « L = L₂ = 2,00 m ».
+
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

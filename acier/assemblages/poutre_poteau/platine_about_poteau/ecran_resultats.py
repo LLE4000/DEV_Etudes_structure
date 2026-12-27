@@ -265,7 +265,7 @@ def _parametres_retenus(R):
     if N(u.N_Ed) > 0:
         g += [["Tronçon en T de la PLATINE : m / n / ew",
                F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm — Σleff = "
-               + F(R.leff_T, 0) + " mm → FT,Rd = " + F(R.FT_Rd, 1) + " kN"]]
+               + ES.selon(R.leff_T, R.h_p, 0) + " mm → FT,Rd = " + F(R.FT_Rd, 1) + " kN"]]     # (comme la ligne du moteur : la hauteur saisie)
         if R.aile:
             g += [["Tronçon en T de l'AILE DU POTEAU : m / n / ew",
                    F(R.m_fP, 1) + " / " + F(R.n_fP, 1) + " / " + F(R.ew_fP, 2) + " mm — Σleff = "

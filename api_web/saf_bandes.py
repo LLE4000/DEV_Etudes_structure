@@ -11,21 +11,23 @@ chargée (le premier à égalité).
 
 Ce fichier ne calcule rien : il CHOISIT parmi les vérifications du moteur Dalles (la hauteur, les deux faces de la bande,
 l'effort tranchant — la direction perpendiculaire est celle des autres bandes et des cartes) et les met en mots."""
+import re
 from typing import Callable, Dict, List
 
 from saf.fondation_grue import sections as SBM
 
 from . import commun as C
 from . import dessin_efforts_saf as DE
+from . import dessin_formats as DF
 from . import saf_armatures as SA
 
 N = C.NBSP
 FACES_TXT = {"inf": "bas", "sup": "haut"}
 
-PIED = ("La bande est calculée par le moteur des dalles comme une section b × h, avec ce que le principe y pose : le "
+PIED = ("La bande est calculée comme une dalle, section b × h, avec ce que le principe y pose : le "
         "treillis de chaque face et le renfort qui gouverne (n barres dans la bande, à l'axe du treillis de sa direction). "
-        "M⁺ et M⁻ sont pris dans la même section (ils ne sont pas au même endroit de la bande : côté sécurité). Le moteur "
-        "Dalles y applique toute sa méthode, dont le minimum 0,25·A<sub>s,req</sub> de la face opposée et le maximum "
+        "M⁺ et M⁻ sont pris dans la même section (ils ne sont pas au même endroit de la bande : côté sécurité). Le calcul "
+        "des dalles s'y applique en entier, dont le minimum 0,25·A<sub>s,req</sub> de la face opposée et le maximum "
         "0,04·b·h ; h est lu au cm inférieur (d côté sécurité), A<sub>s,min</sub> au cm supérieur. "
         "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h équivaut à d<sub>min</sub> = h<sub>u,min</sub> ≤ d = h − y<sub>G</sub> : "
         "la ligne Hauteur du principe.")
@@ -134,12 +136,12 @@ def niveau(v: Dict) -> str:
 
 
 # ------------------------------------------------------------------ l'écran : la fenêtre de calcul d'une direction
-def _figure(bd: Dict, s: Dict, fer: Dict, w: float = 380.0) -> str:
+def _figure(bd: Dict, s: Dict, fer: Dict, w: float = 380.0, h: float = 160.0) -> str:
     """Le diagramme de couverture de la bande ``bd`` (sa section ``s``)."""
     ech = fer.get("echelle") or {}
     nom_sens = "x" if bd["nom"].startswith("BX") else "y"
     barres = {r["rep"]: SA.barres(r).replace(N, " ") for r in fer["renforts"] if r["type"] == "bande" and r["bande"] == bd["nom"]}
-    return DE.couverture(bd, s["couverture"], ech.get(f"inf_{nom_sens}", 1.0), ech.get(f"sup_{s['sens']}", 1.0), w, 160.0, barres)
+    return DE.couverture(bd, s["couverture"], ech.get(f"inf_{nom_sens}", 1.0), ech.get(f"sup_{s['sens']}", 1.0), w, h, barres)
 
 
 def _bande(ef: Dict, nom: str) -> Dict:
@@ -149,6 +151,26 @@ def _bande(ef: Dict, nom: str) -> Dict:
 def _legende(ef: Dict, w: float = 380.0) -> str:
     """La légende du diagramme de couverture (avec la zone grise des plots coulés, s'il y en a)."""
     return DE.legende_couverture(w, any(bool(b["dans_plot"].any()) for b in ef["bandes"]))
+
+
+def _legende_ecran(ef: Dict) -> str:
+    """La légende du diagramme à l'écran : les mêmes traits et les mêmes mots que celle de la note (``_legende``), en texte de la page —
+    il se replie à la largeur de la fenêtre (dessinée d'une ligne, elle s'écrivait en 6,5 px au téléphone)."""
+    cadres = {"line": 'x1="1" y1="5" x2="15" y2="5"', "rect": 'x="1" y="1" width="14" height="8"'}
+    out = ""
+    for forme, attributs, mot in re.findall(r"<(line|rect) ([^>]*?)/><text[^>]*>(.*?)</text>", _legende(ef)):
+        style = " ".join(a for a in re.findall(r'[-\w]+="[^"]*"', attributs) if a.split("=")[0] in ("stroke", "stroke-width", "stroke-dasharray", "fill"))
+        out += f'<span><svg viewBox="0 0 16 10" aria-hidden="true"><{forme} {cadres[forme]} {style}/></svg>{mot}</span>'
+    return f'<div class="sf-leg">{out}</div>'
+
+
+LARGE, ETROIT = (380.0, 160.0), (256.0, 150.0)          # (l'écran : le diagramme d'une fenêtre, au PC et à la tablette ; au téléphone, ses textes à 9 px)
+
+
+def _figure_ecran(ident: str, titre: str, bd: Dict, s: Dict, fer: Dict) -> str:
+    """Le diagramme de couverture à l'écran, ses deux compositions (``dessin_formats``, docs/site/DESSINS_ECRAN.md) : la largeur de la
+    fenêtre choisit."""
+    return DF.deux(ident, titre, *(_figure(bd, s, fer, *t) for t in (LARGE, ETROIT)))
 
 
 def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
@@ -175,19 +197,21 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                 if plusieurs:
                     li = dict(li, nom=f"{C.esc(nom)} · {li['nom']}")
                 lignes.append(li)
+            # (la couverture d'une bande : une fois, avec sa première section — et composée pour chaque feuille, ``dessin_formats``)
+            figure = "" if s["bande"] in dessinees else _figure_ecran("sf_couv_" + s["bande"], f"Bande {nom}", _bande(ef, s["bande"]), s, fer)
             detail += (f'<div class="ck-g sf-pleine"><div class="ck-t">Bande {C.esc(nom)} · b × h = {s["b"]}{C.NBSP}×{C.NBSP}{s["h"]}{C.NBSP}cm · '
                        f'{efforts_txt(s)}</div><div class="hint">{C.esc(" · ".join(x for x in (armatures_txt(s), origine_txt(s)) if x))}</div>'
-                       + ("" if s["bande"] in dessinees else f'<div class="sf-couv">{_legende(ef)}{_figure(_bande(ef, s["bande"]), s, fer)}</div>')
+                       + (f'<div class="sf-couv">{_legende_ecran(ef)}{figure}</div>' if figure else "")
                        + "</div>")
-            dessinees.add(s["bande"])                     # (la couverture d'une bande : une fois, avec sa première section)
+            dessinees.add(s["bande"])
             for v in s["verifications"]:
                 detail += (f'<div class="ck-g"><div class="ck-t">{C.esc((nom + " · ") if plusieurs else "")}{C.esc(titre_verif(v))}</div>'
                            f'{C.lignes_fx(lignes_verif(s, v))}</div>')
             if not hyps:
                 hyps = D._hypotheses(s["resultat"]["dalle"], s["resultat"]["materiaux"])
         ok = [s for _, s in gr["sections"] if not s.get("hors")]
-        sous = (f"b × h = {ok[0]['b']}{C.NBSP}×{C.NBSP}{ok[0]['h']}{C.NBSP}cm · {efforts_txt(ok[0])} · moteur Dalles" if len(ok) == 1
-                else f"{len(gr['sections'])} bandes · moteur Dalles")
+        sous = (f"b × h = {ok[0]['b']}{C.NBSP}×{C.NBSP}{ok[0]['h']}{C.NBSP}cm · {efforts_txt(ok[0])} · calcul des dalles" if len(ok) == 1
+                else f"{len(gr['sections'])} bandes · calcul des dalles")
         out += C.fenetre_calcul(gr["ident"], f"Bandes {C.esc(gr['nom'])} · section de calcul", sous, hyps, lignes, detail,
                                 pied=C.aide(PIED))
     return out
@@ -201,7 +225,7 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
     largeur de la colonne, ``riche(html)`` rend un texte riche de la note (ses indices composés), ``tex(s)`` une formule."""
     out: List[Dict] = []
     dessinees = set()
-    intro = riche("Chaque bande est calculée par le moteur des dalles comme une section b × h — ses formules sont "
+    intro = riche("Chaque bande est calculée comme une dalle, section b × h — ses formules sont "
                   "celles de la note des dalles. " + PIED.split(". ", 1)[1])
     leg = figure(_legende(ef, largeur), "Couverture : légende")
     for gr in groupes(fer, ef):

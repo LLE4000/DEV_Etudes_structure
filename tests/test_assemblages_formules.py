@@ -74,8 +74,9 @@ chk("bv_S : |NEd| et facteurs d'unités 10³, η = FEd/FRd",
 chk("la substitution ρ borne à 0 comme le moteur (cas VEd = 900)",
     all(formules.verifier(s)[0] for c, subs in formules.toutes(moteur.compute(dict(V_Ed=900))) for s in subs if s.nom == "ρ"))
 s = formules.Sub("x", "a*b/1000", dict(a=("a", 2.5), b=("b", 1000.0)), 2.5, "kN")
-chk("rendu : « x = a·b = 2,5 × 1000/10³ = 2,5 kN » (facteur d'unité hors forme littérale)",
-    formules.rendre(s) == "x = a·b = 2,5 × 1000/10³ = 2,5 kN", formules.rendre(s))
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les milliers d'une formule à l'espace fine, « 1 000 », « 6 433² »)
+chk("rendu : « x = a·b = 2,5 × 1 000/10³ = 2,5 kN » (facteur d'unité hors forme littérale)",
+    formules.rendre(s) == "x = a·b = 2,5 × 1\u202f000/10³ = 2,5 kN", formules.rendre(s))
 
 print("\n=== 2. Notation et références ===")
 ec = notation.ec
@@ -149,8 +150,8 @@ chk("refs_fusionnees sans doublon", synthese.refs_fusionnees(["Tab. 3.4 · MSB P
 # parenthèses (« −244,2² » se lit −(244,2²) : la note A3 du joint par éclisses imprimait une valeur remplacée fausse
 # pour une âme dont la section nette n'existe pas) ; un exposant quelconque s'écrit « ^ » (« d^α », « (d/c1)^0,2 »)
 _neg = formules.Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", -244.2), t=("τ", 6433.0)), 11144.5, "MPa")
-chk("un terme négatif élevé à une puissance s'écrit entre parenthèses : « √((−244,2)² + 3 × 6433²) »",
-    "√((−244,2)² + 3 × 6433²)" in formules.rendre(_neg), formules.rendre(_neg))
+chk("un terme négatif élevé à une puissance s'écrit entre parenthèses : « √((−244,2)² + 3 × 6 433²) »",
+    "√((−244,2)² + 3 × 6\u202f433²)" in formules.rendre(_neg), formules.rendre(_neg))
 _exp = formules.Sub("V0", "k9*d**a*c1**1.5", dict(k9=("k9", 1.7), d=("d", 24), a=("α", 0.1073), c1=("c1", 250)), 0.0, "N")
 chk("un exposant quelconque s'écrit « ^ » : « V0 = k9·d^α·c1^1,5 = 1,7 × 24^0,1073 × 250^1,5 »",
     formules.rendre(_exp).startswith("V0 = k9·d^α·c1^1,5 = 1,7 × 24^0,1073 × 250^1,5"), formules.rendre(_exp))

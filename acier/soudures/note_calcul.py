@@ -39,8 +39,14 @@ LECTURES = (("directionnelle", "EC3 directionnelle"), ("simplifiee", "EC3 simpli
             ("bureau_equiv", "fvw,d/γF (indicatif)"))
 
 
+_BALISE = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
 def _sans_html(t: str) -> str:
-    return html.unescape(t).replace("<b>", "").replace("</b>", "")
+    """Un texte de l'ÉCRAN écrit comme la note : ses balises retirées, puis ses entités dites — dans cet ordre, pour qu'un
+    « < » du texte ne soit jamais pris pour une balise. La note écrit ses symboles en ligne (« Vy ») : l'indice de l'écran
+    (« V<sub>y</sub> », étape 5) s'imprimait tel quel dans le bandeau des deux plats symétriques (réunion du 26/12/2026)."""
+    return html.unescape(_BALISE.sub("", t))
 
 
 def calcule(res: Dict) -> bool:
@@ -176,15 +182,21 @@ def reunir(controles: List[Dict]) -> List[Dict]:
 
 
 _INDICE = re.compile(r"(?<=[^\W\d_])_(?=[^\W_])")
-# (lot DH, étape 4, P8 — reliquat 40) les moments du moteur écrits avec leur indice, « M_x », « M_y », « M_z » (l'écran
-# les écrit Mₓ, ``api_web/soudures._texte_indices``) : la note les écrit EN LIGNE, « Mx », comme tous ses symboles
-# (« Mz,G », « My,R ») ; l_eff : à l'étape 5 (la famille)
-_MOMENT = re.compile(r"(?<!\w)M_([xyz])(?!\w)")
+# un symbole du moteur écrit avec son indice, « M_x », « l_eff », « f_vw,d » (l'écran le compose, Mₓ :
+# ``api_web/soudures._texte_indices``) : la note l'écrit EN LIGNE, « Mx », « fvw,d », comme tous ses symboles (« Mz,G »,
+# « My,R ») — lot DH, étape 4, P8 (reliquat 40 : les moments), puis étape 5 (S3 point 5 : tous). Un symbole d'une lettre
+# seulement : un nom saisi (« plat_A ») reste tel quel.
+_SYMBOLE = re.compile(r"(?<!\w)([^\W\d_])_([^\W_]+(?:,[^\W_]+)*)")
+# la longueur d'un cordon est « L » et « Leff » dans la note (son tableau des cordons, « Leff = L − 2a ») ; le moteur et
+# l'écran la nomment l et l_eff : un seul nom par document
+_LONGUEUR = re.compile(r"(?<!\w)l(_eff)?(?= (?:[=<>≤≥]|− 2a))")
 
 
 def ecrire(texte: str) -> str:
-    """Un texte du moteur tel que la note l'écrit : ses moments « M_x » en ligne, « Mx » (``_MOMENT``)."""
-    return _MOMENT.sub(r"M\1", texte)
+    """Un texte du moteur tel que la note l'écrit : ses symboles en ligne (« M_x » → « Mx », « f_vw,d » → « fvw,d »), la
+    longueur d'un cordon par ses noms de la note (« l = 500 mm, l_eff = 480 mm » → « L = 500 mm, Leff = 480 mm »)."""
+    t = _LONGUEUR.sub(lambda m: "Leff" if m.group(1) else "L", texte)
+    return _SYMBOLE.sub(r"\1\2", t)
 
 
 # ------------------------------------------------------------------ la conclusion

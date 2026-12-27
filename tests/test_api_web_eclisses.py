@@ -60,10 +60,10 @@ from api_web import note_assemblages as NA  # noqa: E402
 CLE = "eclisses"
 CFG = A.CONFIGS[CLE]
 from acier.assemblages.poutre_poutre.eclisses import formules as FEC_M  # noqa: E402
-MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M}
-# les mots que la règle des indices de la carte laisse tels quels, SANS ceux que ce joint lui ajoute ; les symboles de ce joint dont
-# l'indice est un mot
-STOP_SEULS = frozenset(A._STOP) - AC.MOTS
+MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M, "commun": C}
+# les quatorze mots des formules de ce joint que la règle des indices écrivait comme des symboles (24/12/2026) ; les symboles de ce
+# joint dont l'indice est un mot
+MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
 SYMBOLES = {"fub", "tfo", "zsup", "zinf", "nrive", "ntrous", "xmax", "ymax", "Ant", "Anv", "Anet", "Inet", "Wnet", "Lcr"}
 
 
@@ -102,13 +102,14 @@ def avec_combi(N, V, Md):
     return etat
 
 
-def mots_abimes(mots):
-    """Les mots français que les fenêtres de calcul écrivent comme des symboles (« r » indice « ive »), la règle des indices
-    connaissant ``mots`` : le joint neuf ; un HEB 500 en traction, des plats dehors et dedans, fourrure, sept rangées d'âme, service
-    vérifié ; quatre files."""
-    garde, out = set(A._STOP), set()
-    A._STOP.clear()
-    A._STOP.update(STOP_SEULS | mots)
+def mots_abimes(ouverte=False):
+    """Les mots français que les fenêtres de calcul écrivent comme des symboles (« r » indice « ive ») : le joint neuf ; un HEB 500 en
+    traction, des plats dehors et dedans, fourrure, sept rangées d'âme, service vérifié ; quatre files. ``ouverte`` : sous la règle
+    d'AVANT le jeu fermé (``commun._est_symbole`` — tout mot court en minuscules y était un symbole, sauf ceux d'une liste) : ce que
+    le jeu fermé garde, et la preuve que ce contrôle voit ces mots."""
+    garde, out = C._est_symbole, set()
+    if ouverte:
+        C._est_symbole = lambda base, reste, autres=(): garde(base, reste, autres) or (reste.isalpha() and reste.islower() and len(base + reste) <= 5)
     try:
         for chg in ({}, {"v/prof_P": "HEB 500", "v/boulon_u": "M12", "v/dis_s": E.DEUX, "v/bpi_s": "110", "v/els": "Oui", "v/t_fo": "6", "v/hp_w": "390",
                          "v/nr_w": "7", "v/p1_w": "58", "v/combis/0/N": "300"},
@@ -116,8 +117,7 @@ def mots_abimes(mots):
             v = A.resultat(neuf(**chg))["volets"]
             out |= {b_ + s_ for b_, s_ in re.findall(r"([A-Za-zÀ-ÿ])<sub>([a-zà-ÿ]{2,})</sub>", v)}
     finally:
-        A._STOP.clear()
-        A._STOP.update(garde)
+        C._est_symbole = garde
     return out - SYMBOLES
 
 
@@ -324,14 +324,17 @@ def controles():
                                 and re.search(r"(?<![\w,])" + re.escape(sym) + r"(?![\w])", lit)]
     c("4 · aucune formule de l'écran (défaut et exemples publiés) ne nomme deux nombres d'un même symbole", not doubles,
       doubles[:4])
-    abimes_, restent_ = mots_abimes(frozenset()), mots_abimes(AC.MOTS)
+    # (réunion de l'étape 5 — la suite SUIT : la liste de mots de la carte est devenue le jeu fermé de la règle commune ; le contrôle
+    #  mesure la même chose, contre la règle ouverte d'avant)
+    abimes_, restent_ = mots_abimes(ouverte=True), mots_abimes()
     c("4 · les mots des formules s'écrivent comme des mots : « section nette », « assemblage long », « les deux rives » — quatorze s'écrivaient comme des symboles "
-      "(« n » indice « ette »), aucun autre ne reste", not restent_ and abimes_ == AC.MOTS, (sorted(restent_), sorted(abimes_ ^ AC.MOTS)))
+      "(« n » indice « ette »), aucun ne reste ; sous la règle ouverte d'avant, ces quatorze-là au moins", not restent_ and MOTS <= abimes_,
+      (sorted(restent_), sorted(MOTS - abimes_)))
     c("4 · la fenêtre des boulons d'âme porte le tableau SIGNÉ des efforts par boulon (12 boulons, côté · rangée / colonne, Fx, Fz, F), le plus chargé en gras : 35,16 kN",
       "Effort de chaque boulon d'âme sur les éclisses · ELU 1 · gravitaire" in tv and vol.count("à gauche · ") == 6 and vol.count("à droite · ") == 6
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
     c("4 · les paramètres retenus : longueurs déduites, part de l'âme (7,1 % du moment, 20,1 % de l'effort normal), excentricité e = 75,0 mm, Mj,Rd",
-      all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kNm = 37 % de Mpl,Rd = 261,4 kNm")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
+      all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kN·m = 37 % de M pl,Rd = 261,4 kN·m")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
     # (relecture, R-03) un plat de 10 en haut, de 20 en bas : le sens le plus faible est M < 0, qui tend le plat du haut — à la main :
     # 0,9 × (280 − 2 × 22) × 10 × 360/1,25 = 611,7 kN × 0,257 = 157,2 kN·m ; sous M > 0, sa compression : 280 × 10 × 235 = 658 kN, 169,1 kN·m
     Rg = R_de(neuf(**{"v/sym": "Non", "v/tpe_s": "10", "v/nr_s": "5", "v/tpe_i": "20", "v/nr_i": "5", "v/combis/0/V": "20", "v/combis/0/M": "40"}))
@@ -356,7 +359,7 @@ def controles():
     lig3 = NO.lignes_entete(R3)[2]
     c("4 · trois combinaisons de même nom : 50 · 9 · 97 % chacune sur sa ligne, V 185 et M 20 dans la bande des vues, dans l'en-tête de la note (« la plus "
       "chargée ») et dans le tableau des boulons d'âme (68,04 kN) ; « ELU 3 (n° 3) » les distingue, menu des efforts dessinés compris",
-      [C.pct(x.eta) for x in R3.cas] == [50, 9, 97] and [x[2] for x in A.entete_vue(CFG, u_de(e), R3)[2]] == ["185,0", "20,0"]
+      [C.pct(x.eta) for x in R3.cas] == [50, 9, 97] and [x[2] for x in A.entete_vue(CFG, u_de(e), R3)[2]] == ["185", "20"]     # (étape 5, la suite SUIT : un effort saisi s'écrit comme dans son champ)
       and all(f"ELU 3 (n° {i_}) {t_} % N 0 · V {v_} · M {m_} — " in res3 for i_, v_, m_, t_ in ((1, 88, "22,88", 50), (2, 15, 5, 9), (3, 185, 20, 97)))
       and "VEd 185,0 kN" in lig3 and "ELU 3 (n° 3) — la plus chargée de 3 combinaisons" in lig3
       and "Effort de chaque boulon d'âme sur les éclisses · ELU 3 (n° 3)" in tv3 and "<b>68,04</b>" in r3["volets"]
@@ -406,7 +409,7 @@ def controles():
       and "14,6 kN" in ef["svg"], ef["legende"])
     sous, lig, bande = A.entete_vue(CFG, u_de(etat), R)
     c("5 · l'en-tête des vues : « Éclisses », les poutres et leur acier, les boulons ; la bande porte V et M de la combinaison la plus chargée",
-      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88,0", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))
+      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))     # (V tel que saisi : lot DH, étape 5)
 
     # ============================================================== 6. le prédimensionnement à l'écran
     c("6 · vérifié : le bloc « Prédimensionnement » suit les vérifications, il dit ce qu'une solution garde (« efforts, profilé et aciers gardés »)",
@@ -433,12 +436,12 @@ def controles():
     e = neuf(**{"v/prof_P": "HEM 200", "v/nu_P": "S355", "v/nu_s": "S355", "v/nu_w": "S355", "v/dis_s": E.INT, "v/combis/0/V": "20", "v/combis/0/M": "260"})
     sel = net(A.selecteur(e, "solution"))
     c("6 · HEM 200, M = 260 : aucune solution — le meilleur joint essayé est nommé, avec ce qui y reste au-delà de 100 % (2 × 75 × 40 à 260/0,13 = 2 000 kN)",
-      "Aucune solution avec ce profilé. Au mieux, avec 68 M20 · semelles 2 × 8 · âme 2 × 1 : Couvre-joints · intérieurs – traction reste à 139 % (2000,0 kN > 1434,8 kN)." in sel, sel[:420])
+      "Aucune solution avec ce profilé. Au mieux, avec 68 M20 · semelles 2 × 8 · âme 2 × 1 : Couvre-joints · intérieurs – traction reste à 139 % (2 000,0 kN > 1 434,8 kN)." in sel, sel[:420])      # (étape 5, la suite SUIT : les milliers séparés)
     e = neuf(**{"v/e1_s": "20"})
     rc = A.resultat(e)
     boutons = re.findall(r'class="asm-ret[^"]*" data-agir data-chemin="([^"]+)" data-valeur="([^"]+)"', rc["resultat"])
     c("6 · une pince trop courte (e1 = 20 mm) : le résultat s'ouvre sur « À corriger · 1 défaut de géométrie », nomme la pince et sa limite, et propose « e1 20 → 30 mm »",
-      "À corriger 1 défaut de géométrie" in net(rc["resultat"]) and "20,0 mm < 1,2·d0 = 26,4 mm" in net(rc["resultat"]) and ("v/e1_s", "30") in boutons
+      "À corriger 1 défaut de géométrie" in net(rc["resultat"]) and "20,0 mm < 1,2·d 0 = 26,4 mm" in net(rc["resultat"]) and ("v/e1_s", "30") in boutons
       and net(rc["resultat"]).index("À corriger") < net(rc["resultat"]).index("Vérifications"), boutons)
     A.modifier(e, ["v", "e1_s"], "30")
     c("6 · … la retouche appliquée, le joint est conforme", R_de(e).verified and "À corriger" not in net(A.resultat(e)["resultat"]))
@@ -751,7 +754,9 @@ MUTATIONS = [
     ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
-    ("continuite", "\"nette\", ", "", "« section nette » écrite comme un symbole", "4 ·"),
+    # (réunion de l'étape 5 — la suite SUIT : la liste de mots de la carte, que cette mutation amputait de « nette », est devenue le jeu
+    #  FERMÉ de la règle commune ; la même faute s'y écrit en rouvrant la règle — tout mot court redevient un symbole)
+    ("commun", "    return base in _GREC and len(reste) <= 5\n", "    return len(mot) <= 5\n", "« section nette » écrite comme un symbole (la règle rouverte)", "4 ·"),
     ("continuite", "cl.pire.limite + \" (semelle \" + cl.pire.semelle + \")\"", "cl.pos.limite + \" (semelle \" + cl.pos.semelle + \")\"", "la limite de M > 0 écrite sous un Mj,Rd de M < 0", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
     ("continuite", "[\"id_rep\", (\"aide\", C.esc(DOMAINE))]", "[\"id_rep\"]", "le domaine d'emploi effacé", "2 ·"),

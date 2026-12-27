@@ -292,3 +292,9 @@ class Textes:
         if cm is None or cm[i] is None:
             return any(page["etiquettes"][j]["zone"] == "cartouche" for j in ln[5])
         return page["etiquettes"][cm[i][0]]["zone"] == "cartouche"
+
+    def zone(self, page, ln, i):
+        """La zone de l'étiquette qui porte le caractère ``i`` de la ligne lue ``ln`` (« dessin », « cartouche »,
+        « calcul ») ; None quand la ligne ne se reconstruit pas ou que le caractère est une espace."""
+        cm = self._carte(page, ln)
+        return None if cm is None or cm[i] is None else page["etiquettes"][cm[i][0]]["zone"]

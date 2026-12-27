@@ -17,6 +17,7 @@ son « z » v-v (I_u, I_v, i_u, i_v du catalogue), comme dans acier/flambement/s
 """
 from typing import Dict, Optional
 
+from acier import ecriture as ECR
 from acier.profiles import catalogue as CAT
 
 from .resultat import fr
@@ -76,9 +77,9 @@ def saisie(forme: str, fabrication: str, nom: str = "section saisie", **propriet
     hors catalogue. ``A``, ``Iy``, ``Iz``, ``iy``, ``iz`` sont obligatoires ; le reste vaut None s'il manque (la
     vérification qui en a besoin le dit)."""
     if forme not in FORMES:
-        raise ValueError(f"forme inconnue : {forme!r}")
+        raise ValueError(f"forme inconnue : {ECR.repete(forme)}")
     if fabrication not in FABRICATIONS:
-        raise ValueError(f"fabrication inconnue : {fabrication!r}")
+        raise ValueError(f"fabrication inconnue : {ECR.repete(fabrication)}")
     # « a » : la gorge des cordons d'angle d'un CAISSON soudé (mm) — la ligne « soudures épaisses » du tableau 6.2 la lit
     # (ec3_flambement.courbes_caisson ; audit du 28/11/2026, BSF-09)
     connues = set(DIMENSIONS) | {c for c, _, _ in _PROPRIETES + _AXES[False]} | {"A_ame", "A_ailes", "cf_tf", "cw_tw", "a"}

@@ -245,13 +245,6 @@ def _nEd(x: float) -> str:
     return C.saisie(x, 0)
 
 
-def _nEd_bande(x: float) -> str:
-    """N_Ed SAISI dans la bande de l'en-tête des vues, passé comme un texte déjà écrit (``etabli_compact.entete``) : une
-    décimale au moins, comme les efforts de la bande (« 500,0 »), plus si la saisie en a (« 500,125 » — la bande écrivait
-    « 500,1 », C.fr à une décimale ; lot DH, étape 4, P11, comme la bande des assemblages)."""
-    return C.saisie(x, 1)
-
-
 def _L(x: float) -> str:
     """La longueur SAISIE de la barre, en mètres : telle que saisie (``commun.saisie(x, 2)`` : « 4,00 », « 4,005 » —
     deux décimales écrivaient « 4,00 » pour 4,005 ; lot DH, étape 4, P11)."""
@@ -334,7 +327,7 @@ def _axe_form(a: str, ax: Dict, r: Optional[Dict], nom_axe: str, fab: str, L: fl
     elif ax["appuis"] == "k":
         s += L_("coefficient", C.num(["axes", a, "k"], ax["k"], "", dec=4), "k", "L_cr = k·L (0,85 de pratique pour encastrée–articulée…).")
     elif ax["appuis"] == "L":
-        s += L_("longueur", C.num(["axes", a, "Lcr"], ax["Lcr"], "m", dec=4), "L<sub>cr</sub>", "Saisie directement, en mètres.")
+        s += L_("longueur", C.num(["axes", a, "Lcr"], ax["Lcr"], "m", dec=4, nd=2), "L<sub>cr</sub>", "Saisie directement, en mètres.")
     lcr = EN.longueur_flambement(ax, L)
     if torsion and lcr < L:                      # (24/12/2026) la case n'est offerte que là où elle change L_T
         s += C.case(["axes", a, EN.TORSION], bool(ax.get(EN.TORSION)),
@@ -370,7 +363,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
           + L_("Nuance", C.segments(["nuance"], b["nuance"], [(n, n) for n in NUANCES]), full=True)
           + C.aide(fy_txt))
     s2 = (L_("compression", C.num(["N"], b["N"], "kN"), "N<sub>Ed</sub>", "Valeur de calcul à l'ELU ; compression positive.")
-          + L_("longueur", C.num(["L"], b["L"], "m", dec=4), "L", "Longueur d'épure entre les appuis d'extrémité."))
+          + L_("longueur", C.num(["L"], b["L"], "m", dec=4, nd=2), "L", "Longueur d'épure entre les appuis d'extrémité."))
     noms_axes = SE.NOMS_AXES[fab]
     secs_axes = ""
     for i, a in enumerate(("y", "z")):
@@ -378,8 +371,8 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
         lcr = EN.longueur_flambement(ax, b["L"])
         resume = f"{C.esc(EN.LIB_APPUIS[ax['appuis']].split(' · ')[0])} · L<sub>cr</sub> {_lcr(lcr)} m"
         secs_axes += C.section(3 + i, f"Flambement autour de {noms_axes[i]}", resume, _axe_form(a, ax, r, noms_axes[i], fab, b["L"]), False, f"ax{a}")
-    s5 = (C.ligne2(("γ<sub>M0</sub>", C.num(["gamma_M0"], b["gamma_M0"], ""), "Résistance de la section, §6.2.4 ; ANB belge : 1,0."),
-                   ("γ<sub>M1</sub>", C.num(["gamma_M1"], b["gamma_M1"], ""), "Flambement, §6.3.1 ; ANB belge : 1,0."))
+    s5 = (C.ligne2(("γ<sub>M0</sub>", C.num(["gamma_M0"], b["gamma_M0"], "", nd=1), "Résistance de la section, §6.2.4 ; ANB belge : 1,0."),
+                   ("γ<sub>M1</sub>", C.num(["gamma_M1"], b["gamma_M1"], "", nd=1), "Flambement, §6.3.1 ; ANB belge : 1,0."))
           + C.aide("E = 210 000 N/mm² · f<sub>y</sub> selon l'épaisseur, option a de l'ANB belge (3.2.1(1))"
                    + (f" : {C.esc(sec['source_fy'])}" if sec else "")
                    + " · ε de chaque paroi avec la f<sub>y</sub> de son épaisseur · courbes du Tableau 6.2 selon le profilé, l'axe et "
@@ -660,7 +653,9 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             nb = _Rd(r, min(v["limite"] for v in r["verifications"]))
             gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else ("torsion" if r["gouvernant"] == "T" else "section")
             lcr = " / ".join(_lcr(r["axes"][a]["Lcr"]) for a in ("y", "z"))
-        lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
+        # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : un nom d'un seul mot très long élargissait la première colonne, que le
+        #  tableau garde à l'écran quand il défile ; « Profilé · nuance » ne tenait plus entre elle et le taux — C.nom_tape le replie)
+        lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.nom_tape(b.get("nom") or f"Barre {i + 1}")}</td>'
                    f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_L(b["L"])}</td>'
                    f'<td class="n">{lcr}</td><td class="n">{nb}</td><td>{gv}</td><td class="n">{chip}</td></tr>')
     return (f'<div class="fl-vue"><table class="vtab"><thead><tr><th>Barre</th><th>Profilé · nuance</th><th class="n">N<sub>Ed</sub> kN</th>'
@@ -697,12 +692,12 @@ def _classe_txt(sec: Dict) -> str:
 
 def _entete(titre: str, r: Dict, b: Dict, legende: str = "") -> str:
     """L'en-tête technique d'une vue : le profilé et sa nuance ; la longueur de la barre ; la longueur de flambement et la
-    courbe de chaque axe ; à droite, l'effort de compression. Les lignes sont du TEXTE : « Lcr », sans indice."""
+    courbe de chaque axe ; à droite, l'effort de compression. Les lignes sont du TEXTE, leurs symboles en « L_cr » (l'en-tête abaisse l'indice)."""
     lignes = [f"L = {_L(b['L'])} m"]
     if r.get("axes"):
-        lignes.append(" · ".join(f"{ax['nom']} : Lcr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"]))
-                      + (f" · torsion : LT {_lcr(r['torsion']['Lcr'])} m" if r["torsion"] else ""))
-    return E.entete(titre.upper(), f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd_bande(b["N"]), "kN")], legende)
+        lignes.append(" · ".join(f"{ax['nom']} : L_cr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"]))
+                      + (f" · torsion : L_T {_lcr(r['torsion']['Lcr'])} m" if r["torsion"] else ""))
+    return E.entete(titre, f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd(b["N"]), "kN")], legende)
 
 
 def resultat(etat: Dict) -> Dict:
@@ -730,7 +725,7 @@ def resultat(etat: Dict) -> Dict:
                  f'<div class="els">' + C.ligne_res("Section", C.esc(_nom(r["profil"])), None, "c", pk="profil") + '</div>'
                  + C.message("Choisissez un autre profilé dans le sélecteur, ou une autre nuance.", True))
         volets = ""
-        vues.append({"cle": "section", "titre": f"Section {_nom(p['nom'])}", "court": "Section", "svg": DF.section("fl_section", p, r, _fiche(p, r)),
+        vues.append({"cle": "section", "titre": f"Section {_nom(p['nom'])}", "court": "Section", "svg": DF.section_ecran("fl_section", p, r, _fiche(p, r)),
                      "legende": r["motif"], "entete": _entete("Section", r, b, r["motif"])})
     else:
         niv = C.niveau(r["taux_max"])
@@ -781,13 +776,13 @@ def resultat(etat: Dict) -> Dict:
         pt = " et de la torsion" if r["torsion"] else ""
         # (titre de l'en-tête, ce qu'on lit sur le dessin — en texte, sans indice : « tf », pas « t_f »)
         for cle, titre, court, svg, legende, ent, lu, echelle in (
-                ("barre", f"Barre {nom}", "Barre", DF.barre("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
+                ("barre", f"Barre {nom}", "Barre", DF.barre_ecran("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
                  "Barre", "le mode de flambement dans chaque plan, sa longueur de flambement et son taux", True),
-                ("section", f"Section {_nom(p['nom'])}", "Section", DF.section("fl_section", p, r, _fiche(p, r)),
+                ("section", f"Section {_nom(p['nom'])}", "Section", DF.section_ecran("fl_section", p, r, _fiche(p, r)),
                  f"{_classe_txt(sec)} · courbes {ay['courbe']} ({ay['nom']}) et {az['courbe']} ({az['nom']}) · {regle}",
                  "Section", f"{_classe_txt(sec)} en compression · {regle.replace('_', '')}", True),
                 # un graphique : pas de « mm · à l'échelle » (site/web/js/etabli.js)
-                ("courbes", "Courbes de flambement", "Courbes χ", DF.courbes("fl_courbes", r),
+                ("courbes", "Courbes de flambement", "Courbes χ", DF.courbes_ecran("fl_courbes", r),
                  f"χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe{pt}",
                  "Courbes de flambement", f"χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe{pt}", False)):
             v = {"cle": cle, "titre": titre, "court": court, "svg": svg, "legende": legende, "entete": _entete(ent, r, b, lu)}

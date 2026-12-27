@@ -28,7 +28,7 @@
 .bib-puces .fchip { height: 24px; padding: 0 6px; font-size: 12px; }
 .bib-puces .bib-grp-t { font-size: 10px; letter-spacing: .02em; margin-right: 0; }
 /* les deux menus : posés sous la barre, à sa gauche (css/bibliotheque.css, .bib-plus-c) */
-.bib-p-menu .bib-plus-c { width: min(660px, 100%); }
+@media (min-width: 701px) { .bib-p-menu .bib-plus-c { width: min(660px, 100%); } }      /* (au téléphone, il va d'un bord à l'autre : css/bibliotheque.css) */
 .bib-plus-c .bib-filtre { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0 0 8px; border-left: 0; }
 .bib-plus-c .bib-filtre + .bib-filtre { border-left: 0; padding-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .bib-plus-c .bib-p .field.select select { max-width: 300px; }
@@ -116,7 +116,7 @@
   .bib-pf > .bib-pf-h { gap: 10px; }
   .bib-pf .bib-vig { display: grid; width: 44px; height: 44px; padding: 2px; border-radius: 8px; }
   .bib-pf-n .bib-val { font-size: 20px; }
-  .bib-pf-f, .bib-pf-d { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bib-pf-f, .bib-pf-d { font-size: 12px; line-height: 1.25; }
   .bib-pf > .bib-pf-des, .bib-pf > .bib-pf-p { display: none; }
   .bib-pf-ag { height: 40px; padding: 0 12px; }
   .bib-pf-ag .bib-pf-lg { display: none; }
@@ -417,7 +417,7 @@
 /* « Références et hypothèses » : les formules (une ligne par terme sur deux rangs), les hypothèses, les documents */
 .brs-f .fo-repli-c > .bbl-h:first-child { margin-top: 6px; }
 .brs-termes { display: flex; flex-direction: column; }
-.brs-t { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.brs-t { padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .brs-t1 { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
 .brs-t1 .s { flex: none; min-width: 52px; font-weight: 700; color: var(--ink); }
 .brs-t1 .s sub { font-size: 8.5px; }
@@ -459,7 +459,9 @@
   .brs-mat thead th.k b { font-size: 11.5px; }
   .brs-mat thead th.k small { font-size: 8.5px; }
   /* (2 px de côté, pas 3 : à 390 px, la matrice dépassait son cadre de 1,2 px — mesuré le 01/12/2026) */
-  .brs-mat th.nm { padding: 0 2px; font-size: 12px; }
+  .brs-mat th.nm { padding: 0 2px 0 8px; font-size: 12px; }
+  .brs-mat thead th.nm .u { white-space: normal; }
+  .brs-mat :is(td, thead th.k):last-child { padding-right: 5px; }
   .brs-mat td { height: 46px; }
   .brs-liste th, .brs-liste td { padding: 0 5px; }
   .brs-t2 { padding-left: 0; }

@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
+from acier import ecriture as ECR
 from . import geometrie as G
 
 # pas de la grille de Saint-Venant : épaisseur minimale / 20 — erreur +0,12 % sur le rectangle 100 × 10 contre la série
@@ -52,7 +53,7 @@ FAMILLES: Dict[str, Dict] = {
               "description": "Série extra-légère des HE, hors norme de dimensions pour certains tonnages."},
     "HL":    {"libelle": "Poutrelles HL (très larges ailes)", "groupe": "I/H", "norme": "EN 10365:2017",
               "dims": ("h", "b", "tw", "tf", "r"), "forme": "I", "courant": False,
-              "description": "Poutrelles de grande hauteur à très larges ailes (920 à 1100 mm)."},
+              "description": "Poutrelles de grande hauteur à très larges ailes (920 à 1 100 mm)."},
     "HD":    {"libelle": "Poteaux HD (larges ailes)", "groupe": "I/H", "norme": "EN 10365:2017",
               "dims": ("h", "b", "tw", "tf", "r"), "forme": "I", "courant": False,
               "description": "Poteaux à larges ailes, séries lourdes jusqu'à 1 299 kg/m."},
@@ -141,7 +142,7 @@ def contours(famille: str, dims: Dict[str, float]) -> List[np.ndarray]:
         return [G.contour_rectangle(d["b"], d["h"])]
     if forme == "plein_rond":
         return [G.cercle(d["d"] / 2)]
-    raise ValueError(f"forme inconnue : {forme!r}")
+    raise ValueError(f"forme inconnue : {ECR.repete(forme)}")
 
 
 def rayons(famille: str, t: float):

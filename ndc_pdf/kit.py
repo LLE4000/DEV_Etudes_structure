@@ -33,6 +33,7 @@ class Frame:
         self.x, self.top, self.w, self.bottom = x, top, w, bottom
         self.y = top
         self.min_y = top
+        self.encre = (None, [])         # (y, profil d'encre) de la dernière ligne riche posée (``riche.descendre``)
 
     @property
     def x1(self):

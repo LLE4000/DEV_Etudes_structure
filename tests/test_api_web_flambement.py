@@ -18,6 +18,7 @@ sys.path.insert(0, RACINE)
 from acier.flambement import entree as EN  # noqa: E402
 from acier.flambement import moteur as MO  # noqa: E402
 from acier.flambement import section as SE  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dessin_flambement as DF  # noqa: E402
 from api_web import flambement as F  # noqa: E402
@@ -101,16 +102,17 @@ chk("fenêtre : le tableau des quatre vérifications, la gouvernante marquée", 
 # la f_y de calcul (la plus petite), l'ε de chaque paroi et la classe de chaque paroi avec SON ε (brief § 7.1)
 rh = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="HEB 300")]))
 vh = texte(rh["volets"])
-# (le texte des lignes « symbole = formule = valeurs = résultat » : chaque « = » sépare deux cases, sans blanc)
-for frag in ("fyf=semelle · S235 · t = 19 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm=225 N/mm²",
-             "fyw=âme · S235 · t = 11 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), t ≤ 16 mm=235 N/mm²",
-             "fy=min(fyf ; fyw), fy de calcul de la section=min(225 ; 235)=225 N/mm²", "εf=√(235 / fyf)=√(235 / 225)=1,022",
-             "εw=√(235 / fyw)=√(235 / 235)=1,000", "≤ 9·εf = 9,20 · classe 1", "≤ 33·εw = 33,00 · classe 1", "14 909 × 225 / 1,0"):
+# (le texte des lignes « symbole = formule = valeurs = résultat » : lot DH, étape 5 — le harnais SUIT le balisage de
+#  commun.ligne_fx, chaque « = » est entre deux espaces)
+for frag in ("fyf = semelle · S235 · t = 19 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm = 225 N/mm²",
+             "fyw = âme · S235 · t = 11 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), t ≤ 16 mm = 235 N/mm²",
+             "fy = min(fyf ; fyw), fy de calcul de la section = min(225 ; 235) = 225 N/mm²", "εf = √(235 / fyf) = √(235 / 225) = 1,022",
+             "εw = √(235 / fyw) = √(235 / 235) = 1,000", "≤ 9·εf = 9,20 · classe 1", "≤ 33·εw = 33,00 · classe 1", "14 909 × 225 / 1,0"):
     chk(f"HEB 300 S235, fenêtre de calcul paroi par paroi : « {frag} »", frag in vh, vh[vh.find("Matériau"):][:700])
 ri = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="IPE 600", nuance="S460")]))
 vi = texte(ri["volets"])
 chk("IPE 600 S460 classe 4 : λ̄_p de l'âme avec ε_w (t_w = 12 mm, f_y = 460), N_c,Rd avec la f_y de calcul 440",
-    "(c/t) / (28,4·εw·√kσ)=42,83 / (28,4 × 0,715 × √4)" in vi and "> 42·εw = 30,02 · classe 4" in vi and "× 440 / 1,0" in vi,
+    "(c/t) / (28,4·εw·√kσ) = 42,83 / (28,4 × 0,715 × √4)" in vi and "> 42·εw = 30,02 · classe 4" in vi and "× 440 / 1,0" in vi,
     vi[vi.find("Matériau"):][:900])
 
 # ------------------------------------------------------------------ 3. le cadre Données
@@ -170,6 +172,23 @@ r = req(action="calculer", etat=e)
 chk("cornière : axes u-u et v-v dans les sections, le résultat, la fenêtre et les dessins", "Flambement autour de u-u" in r["donnees"]
     and "Flambement v-v" in r["resultat"] and "N<sub>b,v,Rd</sub>" in r["volets"] and "u · courbe b" in r["vues"][1]["svg"])
 chk("cornière : torsion, flexion-torsion et attaches non prises en compte, DIT dans le résultat", "annexe BB.1.2" in r["resultat"])
+
+
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) les noms « y » et « z » des axes LÉGERS d'une cornière, en
+# italique fin, s'écrivaient du gris pâle de leurs traits : un à deux tiers de leur encre se perdait sur le blanc
+def contraste_blanc(hexa):
+    """Le rapport de contraste (WCAG) d'une couleur « #RRGGBB » sur le blanc."""
+    def lin(c):
+        c = c / 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    lum = sum(k * lin(int(hexa[i:i + 2], 16)) for k, i in ((0.2126, 1), (0.7152, 3), (0.0722, 5)))
+    return 1.05 / (lum + 0.05)
+
+
+_noms_legers = re.findall(r'<text[^>]*fill="(#[0-9A-Fa-f]{6})"[^>]*font-style="italic"[^>]*>([yz])</text>', r["vues"][1]["svg"])
+chk("cornière : les noms « y » et « z » des axes légers se lisent (contraste d'au moins 3 sur le blanc) dans chaque composition du croquis",
+    len(_noms_legers) >= 2 and {t for _c, t in _noms_legers} == {"y", "z"} and all(contraste_blanc(c) >= 3 for c, _t in _noms_legers),
+    [(c, t, round(contraste_blanc(c), 2)) for c, t in _noms_legers][:4])
 e = modif(e0, ["famille"], "HD")["etat"]
 e = modif(e, ["profil"], "HD 400x1086.0")["etat"]
 r = req(action="calculer", etat=e)
@@ -236,6 +255,12 @@ chk("la saisie va à la barre ouverte seulement", b["etat"]["barres"][1]["N"] ==
 chk("le résumé de la note : sa barre la plus chargée (P2)", b["resume"]["gouvernant"].startswith("P2") and b["resume"]["niveau"] == "r")
 chk("deux barres : la vue « Toutes les barres » (tableau, la barre ouverte surlignée)", b["vues"][-1]["cle"] == "note" and '<tr class="on">' in b["vues"][-1]["svg"]
     and b["vues"][-1]["svg"].count("<tr class=") == 2)
+# (27/12/2026, réunion de l'étape 5 — le parcours du navigateur l'a trouvé) un nom d'un seul mot très long se replie dans sa case
+# (C.nom_tape : <bdi class="nt">) ; il élargissait la première colonne, que le tableau garde à l'écran quand il défile
+long = modif(b["etat"], ["nom"], "POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2")
+chk("la vue « Toutes les barres » replie un nom d'un seul mot très long (<bdi class=\"nt\">) ; un nom ordinaire sort tel quel",
+    '<td class="nm"><bdi class="nt">POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2</bdi></td>' in long["vues"][-1]["svg"]
+    and '<td class="nm">P1</td>' in long["vues"][-1]["svg"], re.findall(r'<td class="nm">.*?</td>', long["vues"][-1]["svg"]))
 dup = req(action="dupliquer", etat=b["etat"])
 chk("copier : « P2 (copie) », mêmes données", dup["etat"]["barres"][2]["nom"] == "P2 (copie)" and dup["etat"]["barres"][2]["N"] == 1500)
 act = req(action="activer", etat=dup["etat"], index=0)
@@ -254,7 +279,8 @@ chk("noms suivants : P2 puis P3", [x["nom"] for x in r["etat"]["barres"]] == ["P
 # ------------------------------------------------------------------ 8. les dessins
 v = {x["cle"]: x for x in r0["vues"]}
 chk("trois vues : la barre, la section, les courbes χ (une quatrième « Toutes » à partir de deux barres)", list(v) == ["barre", "section", "courbes"])
-sv = v["barre"]["svg"]
+# (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions — ses traits se comptent sur celle du PC, tests/compositions_dessin.py)
+sv = CD.pc(v["barre"]["svg"])
 chk("la barre : deux plans, N_Ed en tête, L = 4 000 coté, L_cr de chaque axe, η de chaque axe dans sa bande",
     "Flambement autour de y-y" in sv and "Flambement autour de z-z" in sv and sv.count("500 kN") == 2 and "L = 4\u202f000" in sv
     and sv.count("L<tspan") >= 2 and "η = 45 %" in sv and "η = 63 %" in sv)
@@ -270,7 +296,7 @@ chk("mode encastré–encastré et console : 1 − cos 2πξ, 1 − cos πξ/2",
 sv = v["section"]["svg"]
 chk("la section : contour, hachures, axes y et z avec leur courbe, cotes h et b, fiche du calcul", "y · courbe b" in sv and "z · courbe c" in sv
     and "h = 190" in sv and "b = 200" in sv and "LE CALCUL" in sv and sv.count("<line") > 40)
-sv = v["courbes"]["svg"]
+sv = CD.pc(v["courbes"]["svg"])
 chk("les courbes χ : cinq courbes, Euler, le point de chaque axe et celui de la torsion", sv.count("α = ") == 5 and "Euler" in sv and sv.count('r="7"') == 3
     and "0,878" in sv and "0,628" in sv and C.fr(m0["torsion"]["chi"], 3) in sv and "torsion · courbe c" in sv)
 chk("les courbes χ ne se disent pas « à l'échelle » (« echelle »: false, lu par site/web/js/etabli.js) ; la barre et la section si",
@@ -475,7 +501,7 @@ for chemin, v, mot in ((["L"], "1e200", "comprise entre"), (["L"], "1e-300", "co
 for abime in ({"barres": [{"N": 1e308}]}, {"barres": [{"L": 1e200}]}, {"barres": [{"axes": {"y": {"appuis": "L", "Lcr": 1e300}}}]}):
     out = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "calculer", "etat": abime})))
     chk(f"note abîmée {str(abime)[:50]} : refusée avec le motif, pas d'« OverflowError »", not out.get("ok") and "Overflow" not in out.get("erreur", "")
-        and "ValueError" in out.get("erreur", ""), out.get("erreur"))
+        and "Error" not in out.get("erreur", "Error"), out.get("erreur"))
 r = req(action="calculer", etat={"version": 1, "barres": [dict(EN.nouvelle_barre(), nom=None)], "actif": 0})
 chk("un nom absent (null) se relit vide, pas « None »", r["etat"]["barres"][0]["nom"] == "")
 for L, prof in ((0.01, "HEB 300"), (100.0, "IPE 80"), (0.3, "HEM 1000")):
@@ -491,7 +517,7 @@ for L, prof in ((0.01, "HEB 300"), (100.0, "IPE 80"), (0.3, "HEM 1000")):
 e = modif(e0, ["famille"], "L")["etat"]
 e["barres"][0]["profil"] = "L 100x100x10"
 r = req(action="calculer", etat=e)
-larg = [float(x) for x in re.findall(r'<rect x="[^"]+" y="0" width="([0-9.]+)" height="4000" fill="' + DF.ACIER, r["vues"][0]["svg"])]
+larg = [float(x) for x in re.findall(r'<rect x="[^"]+" y="0" width="([0-9.]+)" height="4000" fill="' + DF.ACIER, CD.pc(r["vues"][0]["svg"]))]
 chk("cornière L 100×100×10 : autour de u-u la barre a sa largeur selon v (≈ √2·h = 141 mm), autour de v-v selon u (≈ 71 mm + t)",
     len(larg) == 2 and 135 < larg[0] < 142 and 70 < larg[1] < 80, larg)
 TETE = re.search(r'<div class="et-rp mot redit">.*?</div><span>.*?</span></div>', r0["resultat"], re.S).group(0)
@@ -540,10 +566,10 @@ chk("la longueur de flambement de chaque axe est sur sa ligne ; la ligne gouvern
 chk("la ligne qui gouverne ouvre la même fenêtre ; il n'y a qu'UNE fenêtre de calcul", GOV is not None and r0["volets"].count('id="ck-') == 1)
 chk("chaque vue porte son en-tête technique : le titre, le profilé et la nuance, L, la longueur de flambement et la courbe de chaque axe ; "
     "à droite l'effort N_Ed (une fois, dans la bande)",
-    all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>BARRE</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
-    and "COURBES DE FLAMBEMENT" in r0["vues"][2]["entete"]
+    all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>Barre</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
+    and "Courbes de flambement" in r0["vues"][2]["entete"]
     and all("L = 4,00 m" in texte(x["entete"]) and "y-y : Lcr 4,00 m, courbe b · z-z : Lcr 4,00 m, courbe c" in texte(x["entete"])
-            and x["entete"].count('<div class="et-eff"><span><i>N</i><sub>Ed</sub><b>500,0</b><small>kN</small></span></div>') == 1 for x in r0["vues"]),
+            and x["entete"].count('<div class="et-eff"><span><i>N</i><sub>Ed</sub><b>500</b><small>kN</small></span></div>') == 1 for x in r0["vues"]),
     r0["vues"][0].get("entete"))
 chk("aucun en-tête n'écrit un indice brut (« N_Ed », « L_cr », « t_f ») : ses lignes sont du texte", not any("_" in texte(x["entete"]) for x in r0["vues"]),
     [texte(x["entete"]) for x in r0["vues"]])
@@ -584,7 +610,7 @@ def sonde_saisies():
 def lus_saisies(r):
     """Ce que l'écran écrit de L, L_cr et N_Ed pour la sonde (L = 4,005 m, N_Ed = 500,125 kN, bi-articulée)."""
     ent = [plat(v["entete"]) for v in r["vues"]]
-    svg = plat(r["vues"][0]["svg"])
+    svg = plat(CD.pc(r["vues"][0]["svg"]))
     return {
         "tête": "NEd = 500,125 kN · L = 4,005 m" in plat(r["resultat"]),
         "lignes Lcr": plat(r["resultat"]).count("Lcr 4,005 m") == 2,
@@ -593,7 +619,7 @@ def lus_saisies(r):
         "rubrique 2": "NEd 500,125 kN · L 4,005 m" in plat(r["donnees"]),
         "rubriques des axes": plat(r["donnees"]).count("Articulée – articulée · Lcr 4,005 m") == 2,
         "aide des axes": plat(r["donnees"]).count("k = 1,0 · Lcr = 4,005 m") == 2,
-        "fenêtre": plat(r["volets"]).count("k·L=1,0 × 4,005=4,005 m") == 2,
+        "fenêtre": plat(r["volets"]).count("k·L = 1,0 × 4,005 = 4,005 m") == 2,
         "en-têtes": all("L = 4,005 m" in x and "y-y : Lcr 4,005 m, courbe b · z-z : Lcr 4,005 m, courbe c" in x for x in ent),
         "bande": all(v["entete"].count("<b>500,125</b>") == 1 for v in r["vues"]),
         "dessin N": svg.count("NEd = 500,125 kN") == 2,
@@ -617,18 +643,18 @@ chk("une longueur de flambement CALCULÉE hors du millimètre s'écrit à deux d
     "telle quelle (4,005 / (2 + 1) = 1,335 m) — commun.metres",
     "0,7 × 4,005=2,80 m" in plat(rk["volets"]).replace(" = ", "=") and "4,005 / (2 + 1)=1,335 m" in plat(rk["volets"]).replace(" = ", "=")
     and "y-y : Lcr 2,80 m, courbe b · z-z : Lcr 1,335 m, courbe c" in plat(rk["vues"][0]["entete"]), plat(rk["volets"])[-900:])
-chk("une saisie ronde garde son écriture d'avant : « L = 4,00 m », bande « 500,0 », dessin « N_Ed = 500 kN »",
-    "L = 4,00 m" in plat(r0["vues"][0]["entete"]) and "<b>500,0</b>" in r0["vues"][0]["entete"]
+# (lot DH, étape 5 — « une grandeur, une écriture par écran » : la bande suit le champ, le dessin et la tête, « 500 », plus « 500,0 »)
+chk("une saisie ronde s'écrit d'une seule façon : « L = 4,00 m », « 500 kN » dans la bande comme sur le dessin",
+    "L = 4,00 m" in plat(r0["vues"][0]["entete"]) and "<b>500</b>" in r0["vues"][0]["entete"] and "500,0" not in r0["vues"][0]["entete"]
     and re.search(r"N ?Ed = 500 kN", plat(r0["vues"][0]["svg"])))
-chk("N_Ed est écrit par l'écrivain commun des saisies (commun.saisie), la bande à une décimale au moins",
+chk("N_Ed est écrit par l'écrivain commun des saisies (commun.saisie), la bande comprise",
     F._nEd(12500) == f"12{C.FINE}500" and F._nEd(500.125) == "500,125" and F._nEd(500) == "500"
-    and all(F._nEd(x) == C.saisie(x, 0) and F._nEd_bande(x) == C.saisie(x, 1) for x in (0, 1, 99.5, 500, 500.125, 1234.5, 12500, 0.0005)))
+    and all(F._nEd(x) == C.saisie(x, 0) for x in (0, 1, 99.5, 500, 500.125, 1234.5, 12500, 0.0005)))
 chk("L s'écrit par commun.saisie, L_cr par commun.metres (copies nommées : aucune)",
     all(F._L(x) == C.saisie(x, 2) and F._lcr(x) == C.metres(x) for x in (4, 4.005, 4.0004, 2.8035, 1.335, 12.5)))
 # témoins de mutation : la garde voit chaque retour en arrière
 for nom, cible, faux in (("L_cr à deux décimales (C.fr)", "_lcr", lambda x: C.fr(x, 2)),
                          ("L à deux décimales (C.fr)", "_L", lambda x: C.fr(x, 2)),
-                         ("la bande reçoit le nombre (C.fr à une décimale)", "_nEd_bande", lambda x: x),
                          ("N_Ed arrondi à l'entier", "_nEd", lambda x: C.fr(x, 0))):
     vrai = getattr(F, cible)
     setattr(F, cible, faux)

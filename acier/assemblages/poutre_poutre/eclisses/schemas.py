@@ -13,6 +13,7 @@ couvre-joints de chaque semelle leur effort et sa part par boulon. Rien n'y est 
 """
 import math
 
+from acier import ecriture as EC
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
 from ..doubles_cornieres.schemas import (            # kit partagé
@@ -219,7 +220,7 @@ def efforts(R, opt, cas=None):
             if b is pire:
                 s.append(_circle(["gv"], x, y, R.d_0 / 2 + 2))
                 s.append(_circle(["gvd"], x, y, 2.2))
-                txt = F(b["f"], 1) + " kN"
+                txt = EC.milliers(F(b["f"], 1)) + " kN"
                 s.append(_path(["ax"], [[(x + R.d_0 / 2 + 3, y), (X + 0.9 * fs, y)]]))
                 _etiquette(s, X + 1.4 * fs + S.tw(txt) / 2, y + 0.35 * fs, txt, fs)
                 S.ex["x2"] = max(S.ex["x2"], X + 1.8 * fs + S.tw(txt))
@@ -236,7 +237,9 @@ def efforts(R, opt, cas=None):
             _fleche(s, (a, y), (b_, y), fs)
         # son étiquette AU-DESSUS (semelle supérieure) ou AU-DESSOUS du dessin, centrée : à côté des flèches, elle
         # doublait la largeur du dessin, qui devenait illisible au téléphone et dans la colonne de la note
-        txt = ("traction " if Fs >= 0 else "compression ") + F(abs(Fs), 1) + " kN · " + F(abs(Fs) / gs.nb, 1) + " kN par boulon"
+        # (réunion de l'étape 5) les milliers à l'espace fine, comme les cotes et les tableaux : « compression 1 556,4 kN »
+        txt = (("traction " if Fs >= 0 else "compression ") + EC.milliers(F(abs(Fs), 1)) + " kN · " + EC.milliers(F(abs(Fs) / gs.nb, 1))
+               + " kN par boulon")
         cote, demi = ("T" if X_ == "s" else "B"), S.tw(txt) * 0.54
         p = S.pos(cote, S.slot(cote, -demi, demi))
         _etiquette(s, 0, p + (0.3 if cote == "B" else -0.1) * fs, txt, fs)

@@ -29,6 +29,7 @@ la raison est dite et le mode reste).
 """
 import copy
 import math
+import re
 
 from acier.assemblages.pied_poteau.platine_beton import (benchmark as BCO, calcul as CA, entrees as E, formules as FO,
                                                         geometrie as GE, notation as NO, schemas as SCO, synthese as YCO)
@@ -36,12 +37,16 @@ from acier.assemblages.pied_poteau.platine_beton.manuel import (benchmark as BMA
                                                                schemas as SMA, synthese as YMA)
 from acier.bibliotheques import DB, PERSO, find
 from acier import ecriture as EC
-from acier.formats import F, pct, nb
+from acier.formats import pct
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import commun as C
 from acier.assemblages import ed_saisi as ES
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 INF = float("inf")
 
@@ -353,7 +358,7 @@ def parametres_manuel(R) -> list:
             ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = " + F(R.fcd, 1) + " MPa, fjd = βj·fcd·√(Ac1/Ac0) = " + F(R.fjd, 1) + " MPa"],
             ["Bras : cordon déduit", "0,8·a·√2 = " + F(R.cord, 1) + " mm"],
             ["Raideurs de la répartition", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm (" + ("avec" if R.levier else "sans") + " effet de levier)"],
-            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + ES.selon(R.Mx_o, u.Mx_Ed, 1) + " kNm, My = " + ES.selon(R.My_o, u.My_Ed, 1) + " kNm à l'axe de la platine"],
+            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + _selon(R.Mx_o, u.Mx_Ed, 1) + " kNm, My = " + _selon(R.My_o, u.My_Ed, 1) + " kNm à l'axe de la platine"],
             ["Longueur d'allongement Lb = 8d + tg + tp + 0,6d", F(R.Lb, 0) + " mm"],
             ["Résistance d'un boulon (acier)", "Ft,Rd = " + F(R.Ft_EC3 / 1e3, 1) + " kN ; NRd,s = " + F(R.N_Rd_s / 1e3, 1) + " kN ; F2,vb,Rd = " + F(R.F2vb / 1e3, 1) + " kN"]]
 
@@ -364,7 +369,7 @@ def repartition(R) -> dict:
     out = {"intro": "La répartition élastique (platine rigide, lit sans traction, tiges tendues) donne l'effort de "
                     "chaque tige — c'est elle qui alimente les vérifications d'EN 1992-4. Le domaine (Mx, My) compare "
                     "le niveau 1 (verdict) et le niveau 2 (information).",
-           "titre_domaine": "Domaine résistant (Mx, My) à N = " + F(R.u.N_Ed, 0) + " kN"}
+           "titre_domaine": "Domaine résistant (M_x, M_y) à N = " + C.saisie(N(R.u.N_Ed)) + " kN"}
     lignes = []
     for nom, lab in (("x+", "Mx > 0 (comprime y > 0)"), ("x-", "Mx < 0"), ("y+", "My > 0 (comprime x > 0)"),
                      ("y-", "My < 0")):
@@ -416,7 +421,7 @@ def efforts_manuel(R) -> dict:
         ["Zone comprimée", F(R.A_c / 100, 0) + " cm² sur " + F(R.A_eff / 100, 0) + " cm² d'appui"],
         ["Traction totale ΣT", F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN)"],
         ["Raideurs", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm"],
-        ["Torsion autour du centre du groupe", ES.selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
+        ["Torsion autour du centre du groupe", _selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
     return out
 
 
@@ -456,47 +461,46 @@ def mot_information(R, grp: str) -> str:
 
 # ================================================================== la mise en forme (HTML du site)
 def _cellule(x) -> str:
-    """Une cellule : un texte (échappé) ou un taux (η, vérifié) en pastille de couleur."""
+    """Une cellule : un texte (ses symboles indicés, échappé) ou un taux (η, vérifié) en pastille de couleur."""
     if isinstance(x, tuple):
         eta, ok = x
         return C.chip(A.taux(A.eta_vu(eta, ok), 1), "r" if not ok else C.niveau(A.eta_vu(eta)))
-    return C.esc(x)
+    return A.math_html(x)
 
 
 def _entete(h: str) -> str:
-    """Un en-tête de table : le texte de l'écran, ses symboles indicés (« FT,Rd » → F<sub>T,Rd</sub>)."""
-    for brut, joli in (("FT,Rd", "F<sub>T,Rd</sub>"), ("Ft,Rd", "F<sub>t,Rd</sub>"), ("Σleff,1 / Σleff,2", "Σl<sub>eff,1</sub> / Σl<sub>eff,2</sub>"),
-                       ("leff", "l<sub>eff</sub>"), ("σvm", "σ<sub>vm</sub>"), ("Mpl", "M<sub>pl</sub>"), ("tp ", "t<sub>p</sub> "),
-                       ("Lb / Lb*", "L<sub>b</sub> / L<sub>b</sub>*")):
-        if brut in h:
-            return C.esc(h.replace(brut, "\0")).replace("\0", joli)
-    return C.esc(h)
+    """Un en-tête de table : le texte de l'écran, ses symboles indicés (« FT,Rd » → F<sub>T,Rd</sub>) — la règle du module."""
+    return A.math_html(h)
 
 
 def _table(entetes, lignes, droite=()) -> str:
     """Un tableau du module, qui défile de côté plutôt que de déborder."""
-    return ('<div class="asm-defile">' + A.tableau([_entete(h) for h in entetes], [[_cellule(x) for x in li] for li in lignes],
-                                                  droite=droite, classe="asm-tab") + "</div>")
+    return A.tableau([_entete(h) for h in entetes], [[_cellule(x) for x in li] for li in lignes], droite=droite, classe="asm-tab")
+
+
+_EPAISSEUR = re.compile(r"(?<= = )([\d,\u202f]+ mm)(?=$| \()")
 
 
 def _table_kv(lignes) -> str:
-    """Un tableau « libellé · valeur » du calcul à la main (les lignes fortes en gras)."""
-    tr = "".join(f'<tr class="{"fort" if fort else ""}"><td>{C.esc(a)}</td><td>{C.esc(b)}</td></tr>' for a, b, fort in lignes)
+    """Un tableau « libellé · valeur » du calcul à la main (les lignes fortes en gras) ; une épaisseur (« t_N = 4,0 mm ») sans zéro de
+    fin, comme sur la ligne de son critère (« t_N = 4 mm ≤ t_p = 25 mm »)."""
+    tr = "".join(f'<tr class="{"fort" if fort else ""}"><td>{A.math_html(a)}</td>'
+                 f'<td>{A.math_html(_EPAISSEUR.sub(lambda m: A.donnee(m.group(1)), b))}</td></tr>' for a, b, fort in lignes)
     return f'<table class="vtab asm-tab asm-kv"><tbody>{tr}</tbody></table>'
 
 
 def _etat_html(d) -> str:
     """L'épaisseur requise et ses critères : la ligne d'état, puis une pastille par critère (t / tp)."""
     if not d["actif"]:
-        return C.message(C.esc(d["note"]))
-    crit = "".join(f'<span>{C.esc(nom)} <b class="pct {"r" if not ok else C.niveau(A.eta_vu(r))}">{C.pc(A.taux(A.eta_vu(r, ok)))}{C.NBSP}%</b></span>'
+        return C.message(A.math_html(d["note"]))
+    crit = "".join(f'<span>{A.math_html(nom)} <b class="pct {"r" if not ok else C.niveau(A.eta_vu(r))}">{C.pc(A.taux(A.eta_vu(r, ok)))}{C.NBSP}%</b></span>'
                    for nom, r, ok in d["criteres"])
-    return (f'<div class="asm-etat {"p" if d["ok"] else "r"}"><b>{C.esc(d["titre"])}</b><span>{C.esc(d["complement"])}</span></div>'
+    return (f'<div class="asm-etat {"p" if d["ok"] else "r"}"><b>{A.math_html(d["titre"])}</b><span>{A.math_html(d["complement"])}</span></div>'
             f'<div class="asm-crit">{crit}</div>')
 
 
 def _bloc(titre, corps, large=True) -> str:
-    return f'<div class="ck-g{" asm-large" if large else ""}"><div class="ck-t">{C.esc(titre)}</div>{corps}</div>'
+    return f'<div class="ck-g{" asm-large" if large else ""}"><div class="ck-t">{A.math_html(titre)}</div>{corps}</div>'
 
 
 def bloc_platine(R) -> str:
@@ -509,12 +513,12 @@ def bloc_platine(R) -> str:
         D = detail_main(R)
         for cle in ("tendus", "sections"):
             titre, ent, lignes, cap = D[cle]
-            corps = (_table(ent, lignes, droite=tuple(range(1, len(ent)))) if lignes else "") + C.aide(C.esc(cap))
+            corps = (_table(ent, lignes, droite=tuple(range(1, len(ent)))) if lignes else "") + C.aide(A.math_html(cap))
             out += _bloc(titre, corps)
         for cle in ("console", "trous"):
             titre, lignes = D[cle]
             out += _bloc(titre, _table_kv(lignes), large=False)
-        return out + f'<div class="ck-g asm-large">{C.aide(C.esc(D["pied"]))}</div>'
+        return out + f'<div class="ck-g asm-large">{C.aide(A.math_html(D["pied"]))}</div>'
     d = platine_complet(R)
     out = _bloc("Épaisseur de la platine — le calcul à la main", _etat_html(d))
     if not d["actif"]:
@@ -522,7 +526,7 @@ def bloc_platine(R) -> str:
     for cle in ("comprime", "tendu"):
         titre, lignes = d[cle]
         out += _bloc(titre, _table_kv(lignes), large=False)
-    return out + f'<div class="ck-g asm-large">{C.aide(C.esc(d["navier"]))}</div>'
+    return out + f'<div class="ck-g asm-large">{C.aide(A.math_html(d["navier"]))}</div>'
 
 
 def bloc_tiges(R) -> str:
@@ -530,10 +534,10 @@ def bloc_tiges(R) -> str:
     if CA.est_manuel_R(R):
         d = efforts_manuel(R)
         titre, ent, lignes, cap = d["boulons"]
-        return _bloc(titre, _table(ent, lignes, droite=(2, 3, 4, 6)) + C.aide(C.esc(cap)))
+        return _bloc(titre, _table(ent, lignes, droite=(2, 3, 4, 6)) + C.aide(A.math_html(cap)))
     d = repartition(R)
     titre, ent, lignes, cap = d["tiges"]
-    out = _bloc(titre, _table(ent, lignes, droite=(3, 4, 5, 6)) + C.aide(C.esc(cap)))
+    out = _bloc(titre, _table(ent, lignes, droite=(3, 4, 5, 6)) + C.aide(A.math_html(cap)))
     titre, ent, lignes = d["rangees"]
     return out + _bloc(titre, _table(ent, lignes, droite=(2, 3, 4, 6)))
 
@@ -542,19 +546,19 @@ def bloc_pied(R) -> str:
     """La fenêtre Pied (vérification complète) : le domaine résistant par direction, niveaux 1 et 2."""
     d = repartition(R)
     ent, lignes = d["directions"]
-    return _bloc(d["titre_domaine"], _table(ent, lignes, droite=(1, 3)) + C.aide(C.esc(d["niveaux"])))
+    return _bloc(d["titre_domaine"], _table(ent, lignes, droite=(1, 3)) + C.aide(A.math_html(d["niveaux"])))
 
 
 def vue_repartition(R) -> str:
     """La vue « Répartition » (onglet Répartition de la vérification complète)."""
     d = repartition(R)
     ent, lignes = d["directions"]
-    out = f'<p class="asm-note">{C.esc(d["intro"])}</p><h5>{C.esc(d["titre_domaine"])}</h5>'
-    out += _table(ent, lignes, droite=(1, 3)) + f'<p class="asm-note">{C.esc(d["niveaux"])}</p>'
+    out = f'<p class="asm-note">{A.math_html(d["intro"])}</p><h5>{A.math_html(d["titre_domaine"])}</h5>'
+    out += _table(ent, lignes, droite=(1, 3)) + f'<p class="asm-note">{A.math_html(d["niveaux"])}</p>'
     titre, ent, lignes, cap = d["tiges"]
-    out += f"<h4>{C.esc(titre)}</h4>" + _table(ent, lignes, droite=(3, 4, 5, 6)) + f'<p class="asm-note">{C.esc(cap)}</p>'
+    out += f"<h4>{A.math_html(titre)}</h4>" + _table(ent, lignes, droite=(3, 4, 5, 6)) + f'<p class="asm-note">{A.math_html(cap)}</p>'
     titre, ent, lignes = d["rangees"]
-    out += f"<h4>{C.esc(titre)}</h4>" + _table(ent, lignes, droite=(2, 3, 4, 6))
+    out += f"<h4>{A.math_html(titre)}</h4>" + _table(ent, lignes, droite=(2, 3, 4, 6))
     return out
 
 
@@ -562,10 +566,10 @@ def vue_efforts(R) -> str:
     """La vue « Efforts des tiges » (onglet du calcul manuel)."""
     d = efforts_manuel(R)
     titre, ent, lignes, cap = d["boulons"]
-    out = (f'<p class="asm-note">{C.esc(d["intro"])}</p><h4>{C.esc(titre)}</h4>' + _table(ent, lignes, droite=(2, 3, 4, 6))
-           + f'<p class="asm-note">{C.esc(cap)}</p>')
+    out = (f'<p class="asm-note">{A.math_html(d["intro"])}</p><h4>{A.math_html(titre)}</h4>' + _table(ent, lignes, droite=(2, 3, 4, 6))
+           + f'<p class="asm-note">{A.math_html(cap)}</p>')
     titre, g = d["repartition"]
-    return out + f"<h4>{C.esc(titre)}</h4>" + A.tableau(["Grandeur", "Valeur"], [[C.esc(a), f"<b>{C.esc(b)}</b>"] for a, b in g],
+    return out + f"<h4>{A.math_html(titre)}</h4>" + A.tableau(["Grandeur", "Valeur"], [[A.math_html(a), f"<b>{A.math_html(b)}</b>"] for a, b in g],
                                                         droite=(1,), classe="asm-tab asm-cle")
 
 
@@ -588,8 +592,8 @@ def _vues(S, complet):
                ("coupe_aa", "Coupe A-A", "Coupe A-A", S.coupe_aa(R, opt), "coupe selon x : platine, mortier, tiges, massif"),
                ("coupe_bb", "Coupe B-B", "Coupe B-B", S.coupe_bb(R, opt), "coupe selon y")]
         if complet:
-            out.append(("domaine", "Domaine résistant (Mx, My)", "Domaine", S.domaine(R),
-                        f"à N = {F(R.u.N_Ed, 0)} kN · niveau 1 (verdict) et niveau 2 (information)"))
+            out.append(("domaine", "Domaine résistant, deux moments", "Domaine", S.domaine(R),
+                        f"à N = {C.saisie(N(R.u.N_Ed))} kN · niveau 1 (verdict) et niveau 2 (information)"))
             out.append(("repartition", "Répartition", "Répartition", _Doc(vue_repartition(R)),
                         "efforts des tiges, tronçons en T, domaine par direction"))
         else:
@@ -702,7 +706,7 @@ def table_elements(u) -> str:
     """Les éléments soudés : une carte par élément (type, profilé, position, rotation, dimensions d'une section sans
     catalogue), « Ajouter un élément soudé »."""
     cartes = ""
-    profils = [(p, p) for p in [PERSO] + [x["n"] for x in DB["profils"]]]
+    profils = [(p, A.libelle_option(p)) for p in [PERSO] + [x["n"] for x in DB["profils"]]]
     for i, e in enumerate(u["elems"]):
         ch = ["v", "elems", i]
         perso = e["type"] != E.TYPE_I or e["prof"] == PERSO
@@ -719,7 +723,7 @@ def table_elements(u) -> str:
                    f'<span class="muted">· ({C.nb(e["x"])} ; {C.nb(e["y"])})</span>'
                    f'<span class="asm-fin">{_moins(ch + ["-"], "Retirer cet élément")}</span></div>{corps}</div>')
     vide = "" if u["elems"] else C.message("Aucun élément soudé : rien ne porte sur la platine (vérification impossible).", grave=True)
-    return (C.aide(C.esc(AIDES_MA["ÉLÉMENTS"].split(". Rotation")[0] + ".")) + vide
+    return (C.aide(A.math_html(AIDES_MA["ÉLÉMENTS"].split(". Rotation")[0] + ".")) + vide
             + (f'<div class="secards">{cartes}</div>' if cartes else "") + _ajout(["v", "elems", "+"], "Ajouter un élément soudé"))
 
 
@@ -737,8 +741,14 @@ def table_raidisseurs(u) -> str:
         cartes += (f'<div class="secard"><div class="sh2"><span class="indice">R{i + 1}</span>{C.esc(r["dir"])} · '
                    f'L {C.nb(r["L"])} × t {C.nb(r["t"])}<span class="muted">· ({C.nb(r["x"])} ; {C.nb(r["y"])})</span>'
                    f'<span class="asm-fin">{_moins(ch + ["-"], "Retirer ce raidisseur")}</span></div>{corps}</div>')
-    return (C.aide(C.esc(AIDES_MA["RAIDISSEURS"])) + (f'<div class="secards">{cartes}</div>' if cartes else "")
+    return (C.aide(A.math_html(AIDES_MA["RAIDISSEURS"])) + (f'<div class="secards">{cartes}</div>' if cartes else "")
             + _ajout(["v", "raid", "+"], "Ajouter un raidisseur"))
+
+
+def _selon(x, saisie, nd: int) -> str:
+    """Un moment ramené à l'axe de la platine : la saisie quand il la vaut (« 50 », comme son champ), à ``nd`` décimales sinon."""
+    s = A._nombre(saisie)
+    return C.saisie(x) if ES.egal(x, s) else F(x, nd)
 
 
 def _resume_efforts(u) -> str:
@@ -747,7 +757,7 @@ def _resume_efforts(u) -> str:
                        ("Vx_Ed", "V<sub>x</sub>", "kN"), ("Vy_Ed", "V<sub>y</sub>", "kN"), ("T_Ed", "T", "kN·m")):
         x = N(u.get(k))
         if x or k == "N_Ed":
-            morceaux.append(f"{sym} {C.nb(x or 0)}")
+            morceaux.append(f"{sym} {C.saisie(x or 0)}")
     return " · ".join(morceaux)
 
 
@@ -762,7 +772,7 @@ def _beton_resume(u) -> str:
 def _coefficients(u, complet) -> list:
     """Les premiers items de la rubrique « Options » : les coefficients partiels, puis l'acier personnalisé."""
     items = ([("grp", "Coefficients partiels"), "g_M0", "g_M2", "g_c"] + (["g_Mc"] if complet else [])
-             + ["a_cc", "C_f", ("aide", C.esc(AIDES_CO["COEFF. γ"]))])
+             + ["a_cc", "C_f", ("aide", A.math_html(AIDES_CO["COEFF. γ"]))])
     if E.acier_perso(u):
         items += [("grp", "Acier personnalisé"), "fy_u", "fu_u", "bw_u"]
     return items
@@ -775,7 +785,7 @@ def _sections_manuel(u, R, el):
     return [
         ("as", "Assemblage", f"calcul manuel · {C.esc(AFFICHAGE['crit'].get(u.get('crit'), '')).lower()} · "
                              f"{C.esc(AFFICHAGE['appui'].get(u.get('appui'), '')).lower()}",
-         ["id_rep", "mode", ("aide", C.esc(etat_bascule(u))), "crit", "appui"], True),
+         ["id_rep", "mode", ("aide", A.math_html(etat_bascule(u))), "crit", "appui"], True),
         ("pl", "Platine", _platine_resume(u),
          ["bp_u", "lp_u", "tp_u", "nu_pl", ("grp", "Soudure sur les éléments", NOTE_GORGE_MA), "a_w"], True),
         ("bo", "Boulons", f"{n_t} × {C.esc(u.get('ancr') or '')} {C.esc(u.get('classe') or '')} · {C.esc(E.ancrage_txt(u, True))}",
@@ -786,7 +796,7 @@ def _sections_manuel(u, R, el):
         ("be", "Béton et massif", _beton_resume(u),
          ["beton", "bc_u", "lc_u", "hc_u", ("grp", "Mortier de calage"), "t_g", "f_g"], False),
         ("ef", "Efforts ELU", _resume_efforts(u),
-         ["N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", ("aide", C.esc(AIDES_CO["EFFORTS ELU"])),
+         ["N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", ("aide", A.math_html(AIDES_CO["EFFORTS ELU"])),
           ("grp", "Point d'application"), "xN", "yN"], True),
         A.section_options(cfg, u, el, _coefficients(u, False), libelle_visserie="Visserie", aide_visserie=AIDES_MA["visserie"]),
     ]
@@ -812,7 +822,7 @@ def _sections_complet(u, R, el):
         ("be", "Béton et massif", _beton_resume(u),
          ["beton", "fiss", "bc_u", "lc_u", "hc_u", ("grp", "Mortier de calage"), "t_g", "f_g"], False),
         ("ef", "Efforts ELU", _resume_efforts(u),
-         ["N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", ("aide", C.esc(AIDES_CO["EFFORTS ELU"]))], True),
+         ["N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", ("aide", A.math_html(AIDES_CO["EFFORTS ELU"]))], True),
         A.section_options(cfg, u, el, _coefficients(u, True), libelle_visserie="Visserie", aide_visserie=AIDES_CO["visserie"]),
     ]
 
@@ -876,7 +886,7 @@ def _modifier_liste(cle, nouveau, normal):
             if champ_ == "rot" and x not in (0, 90):
                 return "Rotation : 0° ou 90°"
             if champ_ not in POSITIONS and x < 0:
-                return f"{champ_} : une dimension positive ou nulle est attendue (« {valeur} »)"
+                return f"{champ_} : une dimension positive ou nulle est attendue (« {EC.repete(x)} »)"      # (« −20,5 » : le nombre lu)
             e[champ_] = x
         else:
             return f"Champ inconnu : {champ_}"
@@ -931,7 +941,7 @@ def _action_grille(cfg, el, reste, valeur):
     if k in ("nx", "ny") and (x < 1 or x != int(x)):
         return "Un nombre entier ≥ 1 de files ou de rangées est attendu"
     if k in ("nx", "ny") and x > GRILLE_MAXI:
-        return f"Grille : {GRILLE_MAXI} files ou rangées au plus (« {valeur} »)"
+        return f"Grille : {GRILLE_MAXI} files ou rangées au plus (« {EC.repete(x)} »)"
     if x < 0:
         return "Un entraxe positif ou nul est attendu"
     g[k] = int(x) if k in ("nx", "ny") else float(x)
@@ -971,11 +981,11 @@ def _piece(R, u, grp):
     if grp in ("Béton", "Appui"):
         return f"{C.esc(u.get('beton'))} · f<sub>jd</sub> = {C.fr(R.fjd, 1)} N/mm²", ""
     if grp == "Ancrages":
-        return C.esc(f"{E.ancrage_txt(u, True)} · hef {C.nb(N(u.get('hef')))} mm"), ""
+        return A.math_html(f"{E.ancrage_txt(u, True)} · hef {C.nb(N(u.get('hef')))} mm"), ""
     if grp == "Soudure":
         return f"a = {C.nb(N(u.get('a_w')))} mm", ""
     if grp == "Trous":
-        return C.esc(f"{u.get('ancr')} · d0 = {C.nb(R.d0)} mm"), ""
+        return A.math_html(f"{u.get('ancr')} · d0 = {C.nb(R.d0)} mm"), ""
     if grp == "Pied":
         return "N + M<sub>x</sub> + M<sub>y</sub> · Tab. 6.7", ""
     return "", ""
@@ -996,8 +1006,8 @@ def lignes_resultat(R, u) -> dict:
         r = t / tp
         ok = t <= tp + 1e-9
         # (établi compact : ce que le critère compare — l'épaisseur qu'il demande face à celle de la platine)
-        quoi = f't<sub>{k}</sub> = {"∞" if t == INF else C.fr(t, 1)} mm {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.fr(tp, 1)} mm'
-        out += C.ligne_verif(nom[0].upper() + nom[1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
+        quoi = f't<sub>{k}</sub> = {"∞ mm" if t == INF else A.donnee(C.fr(t, 1) + " mm")} {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.saisie(tp)} mm'
+        out += C.ligne_verif(A.indices(nom[0].upper() + nom[1:]), quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
                              calcul="platine")
     return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : ses critères (t / t_p)">{out}</div>'}
 
@@ -1007,7 +1017,7 @@ def hypotheses(R, u) -> list:
     manuel = CA.est_manuel_R(R)
     n = R.get("n_t") or len(R.get("tiges") or [])
     h = [f"{'Boulons' if manuel else 'Tiges'} <b>{n} × {C.esc(u.get('ancr'))} {C.esc(u.get('classe'))}</b> · d<sub>0</sub> = "
-         f"{C.nb(R.d0)} mm · A<sub>s</sub> = {C.nb(R.As)} mm² · f<sub>ub</sub> = {C.nb(R.f_ub)} N/mm²",
+         f"{C.nb(R.d0)} mm · A<sub>s</sub> = {C.nb(R.As)} mm² · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²",
          f"Béton {C.esc(u.get('beton'))} · f<sub>ck</sub> = {C.nb(R.fck)} · f<sub>cd</sub> = {C.fr(R.fcd, 1)} · f<sub>jd</sub> = "
          f"{C.fr(R.fjd, 1)} N/mm² · γ<sub>c</sub> = {C.nb(N(u.get('g_c')))}"]
     if manuel:
@@ -1125,7 +1135,7 @@ COMMUN = dict(E=E, calculer=CA.compute, N=NO, formules=lambda R, c: A.lignes_tex
               actions={"grille": _action_grille}, sur_saisie={"mode": _changer_mode, **{k: _dimension(k) for k in E.A_SAISIR}},
               aides=aides, refus=refus_tables,
               hypotheses=hypotheses, blocs_tete=blocs_tete, blocs=blocs, lignes_resultat=lignes_resultat,
-              legende_33=C.esc(LEGENDE_33),
+              legende_33=A.math_html(LEGENDE_33),
               selecteurs={"ancr": {"rendre": sel_tige, "choisir": A._choisir_liste("ancr", "boulons")},
                           "prof_c": {"rendre": A.sel_profil("prof_c", "Poteau · profilé"), "choisir": A._choisir_liste("prof_c", "profils")}})
 

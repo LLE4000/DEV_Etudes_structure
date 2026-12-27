@@ -19,6 +19,7 @@ import time
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from acier.barre import prs as PR  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
@@ -187,8 +188,8 @@ chk("ouvert, le plus léger : le résultat le dit, plus de bouton", "est le plus
 chk("sans borne, pas d'étoile au résultat (le plus léger de onze familles serait une petite cornière)",
     "plus léger" not in texte(M.resultat(E0)["resultat"]) and "cat-leger" not in M.resultat(E0)["donnees"])
 e4, msg = saisir(e, (["filtres", "1", "cle"], "Iy"))
-chk("une propriété filtrée deux fois : refusée, avec la raison (l'écran Streamlit ne garderait que la seconde)",
-    msg and "déjà filtrée" in msg and "Streamlit" in msg and e4 == e, msg)
+chk("une propriété filtrée deux fois : refusée, avec la raison et le filtre qui la porte (étape 5 : sans parler de l'ancien écran)",
+    msg and "déjà filtrée (filtre 1)" in msg and "Streamlit" not in msg and e4 == e, msg)
 e4, msg = saisir(e, (["filtres", "0", "min"], "beaucoup"))
 chk("une borne illisible : refusée", msg and e4 == e)
 e4, msg = saisir(e, (["filtres", "0", "max"], ""))
@@ -212,8 +213,9 @@ for n in ("IPE 300", "HEA 300", "HEB 300"):
     M.choisir_section(e, "compare", n)
 res = M.resultat(e)
 vc = vue(res, "comparaison")
+# (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions — les trois sections se comptent sur celle du PC)
 chk("trois profilés comparés : la vue « Comparaison · 3 », sections à la même échelle", vc and vc["court"] == "Comparaison · 3"
-    and vc["svg"].count('fill="url(#cat_comp_h)"') == 3)
+    and len(re.findall(r'fill="url\(#cat_comp\w*_h\)"', CD.pc(CD.dessin(vc["svg"])))) == 3)
 comp = [CAT.par_nom()[n] for n in ("IPE 300", "HEA 300", "HEB 300")]
 lignes_c = CO.comparaison(comp, CO.colonnes_comparaison(M._vue(r0(e))["cols"]))
 lv = lignes_vues(vc["svg"])
@@ -348,11 +350,10 @@ for q in tous:
                 pires.append((round(ec, 5), q["nom"], li["cle"], sub, x, v))
 chk(f"CHAQUE formule écrite avec ses valeurs ({n_fx} lignes, {len(tous)} profilés) redonne la valeur du catalogue à 0,2 % près",
     n_fx > 13000 and not pires and not ratees, (pires[:2], ratees[:2]))
-# (audit du 28/11/2026, FC-15 — le harnais suit : le résultat d'une formule s'écrit dans la fenêtre avec le signe « − »
-#  (M.moins), comme ses valeurs substituées ; ce contrôle attendait le trait d'union de CAT.formater, « y_s = -40,2 mm »
-#  pour l'UPN 200. La FICHE garde CAT.formater, en parité avec l'écran Streamlit)
+# (lot DH, étape 5, reliquat 57 — le contrôle suit : CAT.formater écrit « − » lui-même, la fiche et la fenêtre se lisent pareil ;
+#  avant, « y_s = -40,2 » dans la fiche de l'UPN 200 et « −40,2 » dans sa fenêtre)
 chk("le résultat écrit au bout de chaque formule est la valeur de la fiche, avec son unité",
-    all(li["res"] == M.moins(CAT.formater(q[li["cle"]], li["cle"])) + M._u(li["cle"]) for q in tous[::40] for _t, ls in M.formules(q) for li in ls))
+    all(li["res"] == CAT.formater(q[li["cle"]], li["cle"]) + M._u(li["cle"]) for q in tous[::40] for _t, ls in M.formules(q) for li in ls))
 q = CAT.par_nom()["L 100x65x8"]
 iu = next(li for _t, ls in M.formules(q) for li in ls if li["cle"] == "Iv")["parts"][2]
 chk("un I_yz négatif s'écrit entre parenthèses avant d'être élevé au carré (sinon « −42,2² » se lirait −(42,2²))",
@@ -367,9 +368,10 @@ chk("les lignes « Profilé » et « Méthode et sources » ouvrent leur fenêtr
 chk("la fenêtre de calcul n'a pas de tableau de vérification (un catalogue ne vérifie rien)", 'class="vtab"' not in res["volets"])
 m = CO.methode_et_sources()
 chk("« Méthode et sources » : sources, conventions (en indices), calcul, contrôle, chaque définition, chaque famille",
-    all(C.esc(s) in res["volets"] for s in m["sources"]) and C.esc(m["calcul"]) in res["volets"] and C.esc(m["controle"]) in res["volets"]
-    and "W<sub>el</sub>" in res["volets"] and all(C.esc(t) in res["volets"] for _c, _l, t in m["definitions"])
-    and all(C.esc(d) in res["volets"] for _f, _l, _n, d in m["familles"]))
+    # (étape 5 : chaque phrase du moteur passe par ``commun.phrase`` — ses symboles ont leur indice —, sans le chemin d'un fichier)
+    all(C.phrase(s) in res["volets"] for s in m["sources"]) and C.phrase(m["calcul"]) in res["volets"] and C.phrase(m["controle"]) in res["volets"]
+    and "W<sub>el</sub>" in res["volets"] and all(C.phrase(t) in res["volets"] for _c, _l, t in m["definitions"])
+    and all(C.phrase(d) in res["volets"] for _f, _l, _n, d in m["familles"]) and not re.search(r"acier/|docs/|\.py\b", m["calcul"] + m["controle"]))
 
 # ====================================================================== 5. les sélecteurs
 print("\n=== 5. Sélecteurs ===")
@@ -481,16 +483,16 @@ chk("un chemin que l'écran n'envoie pas (rang absent, « ² », vide, texte) : 
 e, msg = saisir(E0, (["perso", "dims", "PRS", "h"], "1e300"))
 e2, msg2 = saisir(E0, (["perso", "dims", "PRS", "h"], "10 000"), (["perso", "+"], 1))
 chk("dimension au-delà de 10 m : refusée (l'écran Streamlit calcule jusqu'à déborder : 1e300 mm le fait tomber) ; 10 m admis",
-    msg == "h doit valoir au plus 10 000 mm" and e == E0 and not msg2 and r0(e2)["fiche"] == "PRS 10000x200x8x12", (msg, msg2))
+    msg == f"h doit valoir au plus 10{C.FINE}000 mm" and e == E0 and not msg2 and r0(e2)["fiche"] == "PRS 10000x200x8x12", (msg, msg2))
 for abime, quoi in (({"recherches": [{"persos": [{"famille": "PRS", "dims": {"h": float("inf"), "b": 200, "tw": 8, "tf": 12}}]}]}, "nombre fini"),
-                    ({"recherches": [{"persos": [{"famille": "PRS", "dims": {"h": 20000, "b": 200, "tw": 8, "tf": 12}}]}]}, "au plus 10 000 mm"),
+                    ({"recherches": [{"persos": [{"famille": "PRS", "dims": {"h": 20000, "b": 200, "tw": 8, "tf": 12}}]}]}, f"au plus 10{C.FINE}000 mm"),
                     ({"recherches": [{"filtres": [{"cle": "Iy", "min": float("nan")}]}]}, "nombre fini"),
                     ({"recherches": [{"filtres": [{"cle": "Iy", "max": float("inf")}]}]}, "nombre fini"),
                     ({"recherches": [{"familles": "IPE"}]}, "une liste est attendue"),
                     ({"recherches": [{"colonnes": 5}]}, "une liste est attendue")):
     out = json.loads(R.traiter(json.dumps({"module": "catalogue", "action": "calculer", "etat": abime}, allow_nan=True)))
     chk(f"note abîmée ({quoi}) : erreur lisible, pas d'exception Python", out["ok"] is False and quoi in out["erreur"]
-        and out["erreur"].startswith("ValueError"), out.get("erreur"))
+        and "Error" not in out["erreur"], out.get("erreur"))
 e = M.normaliser({"recherches": [{"perso": {"forme": "PRS", "dims": {"PRS": {"h": float("inf"), "b": 1e300, "tw": 9, "tf": 12}}}},
                                  {"compare": ["IPE 80", "IPE 80", "IPE 100"]}]})
 chk("note abîmée : formulaire hors bornes → valeurs proposées ; comparaison sans doublon",
@@ -498,7 +500,7 @@ chk("note abîmée : formulaire hors bornes → valeurs proposées ; comparaison
     and e["recherches"][1]["compare"] == ["IPE 80", "IPE 100"], e["recherches"][0]["perso"]["dims"]["PRS"])
 # une borne se vide au clavier : le champ part comme texte (l'établi refuse un nombre vide), garde son unité
 e, _ = saisir(E0, (["filtres", "0", "cle"], "Iy"), (["filtres", "0", "min"], "1 500"), (["filtres", "0", "max"], "9000"))
-champ = re.search(r'<div class="field"><input data-chemin="filtres/0/min"[^>]*>(<span class="u">[^<]*</span>)?', M.resultat(e)["donnees"])
+champ = re.search(r'<div class="field"[^>]*><input data-chemin="filtres/0/min"[^>]*>(<span class="u">[^<]*</span>)?', M.resultat(e)["donnees"])
 chk("borne de filtre : champ facultatif (texte, « — » quand vide), clavier décimal, unité cm⁴",
     champ and 'data-sorte="texte"' in champ.group(0) and 'placeholder="—"' in champ.group(0) and 'inputmode="decimal"' in champ.group(0)
     and "cm⁴" in champ.group(0), champ and champ.group(0))
@@ -567,14 +569,14 @@ def _prs_perso_ecrit(e0):
                (["perso", "dims", "PRS", "tf"], "12,125"), (["perso", "+"], 1))[0]
     res = M.resultat(e)
     sec = vue(res, "section")
-    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"]),
-            "légende": sec.get("legende") or ""}
+    # (lot DH, étape 5 : la vue n'a plus de légende — un doublon du dessin coté, règle du 01/12/2026)
+    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"])}
 
 
 _ecrits = _prs_perso_ecrit(E0)
 _vus = {s: [x for x in ("400,5", "8,125", "12,125") if x not in t] for s, t in _ecrits.items()}
 _arrondis = {s: re.findall(r"(?<![\d,])(?:8,1[23]?|12,1[23]?|400,[0-46-9]|401)(?![\d,])", t) for s, t in _ecrits.items()}
-chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau, le dessin et sa légende écrivent "
+chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau et le dessin écrivent "
     "chaque dimension telle que saisie, aucune arrondie", not any(_vus.values()) and not any(_arrondis.values()), (_vus, _arrondis))
 _n0 = D._n
 D._n = lambda x: f"{float(x):.2f}".rstrip("0").rstrip(".").replace(".", ",")

@@ -59,8 +59,8 @@ def longueur_efficace(l: float, gauche: float, droite: float) -> float:
 def _ecrasement(bois: Dict, P: float, gamma_Q: float, b: float, l: float, l_ef: float, kc90: float, **de_plus) -> Dict:
     """La ligne « écrasement » : γ_Q·P (kN) sur b × l_ef (mm)."""
     return dict(E=gamma_Q * P * 1e3 / (b * l_ef), R=kc90 * bois["fc90_d"], critere=ECRASEMENT, bois=bois, P=P, b=b, l=l, l_ef=l_ef, kc90=kc90,
-                methode=f"écrasement du bois sous la semelle (EN 1995-1-1 §6.1.5) : γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + "
-                        f"{EC.dimension((2, BD.MAJORATION_APPUI), 'mm')} au plus, γQ = {nb(gamma_Q)} sur la charge", **de_plus)
+                methode=f"écrasement du bois sous la semelle (EN 1995-1-1 §6.1.5) : γ_Q·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + "
+                        f"{EC.dimension((2, BD.MAJORATION_APPUI), 'mm')} au plus, γ_Q = {nb(gamma_Q)} sur la charge", **de_plus)
 
 
 def ecrasement_plateau(pl: Plateau, a: float, b: float, P: float, gamma_Q: float) -> List[Dict]:
@@ -147,5 +147,5 @@ def filiere(fil: Filiere, portees: Sequence[Empreinte], morceaux: Sequence[Dict]
         pire.update(decalee=True, methode=f"{pire['methode']} ; {DECALEE}")
     return [pire,
             dict(E=tau, R=bois["fv_d"], critere=CISAILLEMENT, bois=bois, V=V, b=b, h=h, sous=ref, k_cr=BD.K_CR,
-                 methode=f"cisaillement du bois (EN 1995-1-1 §6.1.7) : {nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/(k_cr·b·h) ≤ f_v,d, k_cr = {nb(BD.K_CR)}, "
-                         f"V à la distance h du bord de la semelle, réactions étalées sur chaque élément, γQ = {nb(gamma_Q)} sur les charges")]
+                 methode=f"cisaillement du bois (EN 1995-1-1 §6.1.7) : {nb(BD.COEF_TAU_RECTANGLE)}·γ_Q·V/(k_cr·b·h) ≤ f_v,d, k_cr = {nb(BD.K_CR)}, "
+                         f"V à la distance h du bord de la semelle, réactions étalées sur chaque élément, γ_Q = {nb(gamma_Q)} sur les charges")]

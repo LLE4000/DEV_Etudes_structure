@@ -129,9 +129,11 @@ def plat(t: str) -> str:
 
 
 def formule(fx) -> str:
-    """Une formule telle qu'elle doit se relire : ses morceaux joints par « = », son résultat, puis sa cellule."""
+    """Une formule telle qu'elle doit se relire : ses morceaux joints par « = », son résultat, puis sa cellule. (Lot DH, étape 5 —
+    le harnais SUIT : les arguments d'un max se séparent par « ; », comme dans « max(|M_max| ; |M_min|) » de la même page ; le
+    moteur les écrit « max(a, b) », et la note composait cette virgule à côté des virgules décimales.)"""
     parts, res = W.morceaux(fx)
-    return plat(" = ".join(parts + [res])) + (fx.get("cellule") or "")
+    return plat(" = ".join(parts[:1] + [re.sub(r",\s+", " ; ", p) for p in parts[1:]] + [res])) + (fx.get("cellule") or "")
 
 
 def pages_de(octets):
@@ -480,9 +482,10 @@ chk("Greenwood, à la lettre : « Lc = 600 cm C34 », « a = 25 cm C35 », « ca
 # (lot DH, étape 4, K4.3 — le harnais SUIT : l'abscisse x du moment maximal a UNE écriture, la règle des mètres
 #  (beton/fondation_grue/nombres.metres : deux décimales hors du millimètre), dans le terme comme dans l'étiquette ; avant
 #  « × 1,1596 » (quatre chiffres significatifs du terme) → après « × 1,16 » ; le résultat ne change pas)
-chk("Greenwood, à la lettre : « = 1032,4 × 1,16 − 24,5 × 1,162 /2 − 1004 × 1,16 − 0,45 = 468,3 kN·m » (le moment de la poutre "
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : les termes ont leurs milliers, « 1 032,4 », « 1 004 », avant « 1032,4 », « 1004 »)
+chk("Greenwood, à la lettre : « = 1 032,4 × 1,16 − 24,5 × 1,162 /2 − 1 004 × 1,16 − 0,45 = 468,3 kN·m » (le moment de la poutre "
     "support au sommet exact, refait à la main, sans cellule) et « néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165) »",
-    "= 1032,4 × 1,16 − 24,5 × 1,162 /2 − 1004 × 1,16 − 0,45 = 468,3 kN·m" in p1 and "468,3 kN·m C94" not in p1
+    "= 1 032,4 × 1,16 − 24,5 × 1,162 /2 − 1 004 × 1,16 − 0,45 = 468,3 kN·m" in p1 and "468,3 kN·m C94" not in p1
     and "néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165)" in p1, p1[p1.find("M max — "):][:400])
 tv = " ".join(O.norm(t) for t in pages_de(NOTES["variante 4 pieux"]))
 chk("variante 4 pieux : l'écart E16 se lit — le classeur retient 72,6 kN·m, l'enveloppe donne 76,3 kN·m (tableau des positions, dessin, bloc Écarts)",

@@ -57,7 +57,7 @@ def _scalaire(x, ou: str):
         return x
     if isinstance(x, str):
         return x.strip()[:TEXTE_MAX]
-    raise ValueError(f"{ou} : valeur illisible ({type(x).__name__})")
+    raise ValueError(f"{ou} : valeur illisible")
 
 
 def _liste(x, ou: str, maxi: int) -> list:
@@ -147,7 +147,7 @@ def relire(f) -> Dict:
 def relire_toutes(x) -> List[Dict]:
     """Les fiches d'une note relue (``normaliser`` des modules) : une liste, chaque fiche relue strictement."""
     if not isinstance(x, list):
-        raise ValueError(f"note illisible : « fiches » doit être une liste (reçu {type(x).__name__})")
+        raise ValueError("note illisible : « fiches » doit être une liste")
     if len(x) > MAX_FICHES:
         raise ValueError(f"note illisible : au plus {MAX_FICHES} fiches")
     return [relire(f) for f in x]

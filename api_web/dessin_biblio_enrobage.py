@@ -19,9 +19,11 @@ from html import escape
 
 from beton.bibliotheque import enrobage as EN
 
+from . import dessin_formats as DF
 from .dessin_enrobage import TOLERANCE, Toile, _boite, _f, _indice, _mm, _renvois
 from .dessin_poutre import ACIER, BETON, COTE, EFFORT, ENCRE
 
+PLACES = ((330.0, 220.0),)                       # px : la place du croquis dans la feuille de calcul (css/bibliotheque.css, .bib-calc-s svg)
 TITRES = {"poutre": "Détail d'angle de la poutre", "poteau": "Détail d'angle du poteau", "dalle": "Coupe de la dalle",
           "voile": "Coupe horizontale du voile"}
 
@@ -38,14 +40,15 @@ def _grandeurs(res: dict) -> tuple:
     return (float(p["phi"]), float(res["phi_ext"]), float(res["c_nom"]), float(d["delta_dev"]), float(d["c_min"]), a, a_sd, r)
 
 
-def _angle(ident: str, res: dict) -> str:
-    """Poutre, poteau : le détail d'angle de la coupe (deux parements, l'étrier qui contourne la barre d'angle)."""
+def _angle(ident: str, res: dict, k: float = 1.0) -> str:
+    """Poutre, poteau : le détail d'angle de la coupe (deux parements, l'étrier qui contourne la barre d'angle) ; ``k`` :
+    l'agrandissement des textes."""
     d, e, c, dd, c_min, a_ex, a_sd, duree = _grandeurs(res)
     pas = d + max(d, 20.0)                                       # convention de dessin : l'entraxe des barres dessinées
     xc0 = c + e + d / 2                                          # l'axe de la barre d'angle : a_réel
     W = max(120.0, xc0 + pas + d / 2 + max(40.0, d))
     H = W
-    u = 1.2 * H / 23
+    u = k * 1.2 * H / 23
     T = Toile(u)
     g = T.g
     sw = u * 0.085
@@ -117,8 +120,9 @@ def _angle(ident: str, res: dict) -> str:
     return _boite(ident, T, -gauche, haut, W + droite, H + bas, TITRES[res["entree"]["element"]], c)
 
 
-def _face(ident: str, res: dict) -> str:
-    """Dalle, voile : la coupe de la face exposée, les barres principales en rangée derrière la nappe extérieure."""
+def _face(ident: str, res: dict, k: float = 1.0) -> str:
+    """Dalle, voile : la coupe de la face exposée, les barres principales en rangée derrière la nappe extérieure ; ``k`` :
+    l'agrandissement des textes."""
     d, e, c, dd, c_min, a_ex, _, duree = _grandeurs(res)
     pas = d + max(d, 20.0)                                       # convention de dessin : l'entraxe des barres dessinées
     xc0 = c + e + d / 2                                          # l'axe des barres principales
@@ -126,7 +130,7 @@ def _face(ident: str, res: dict) -> str:
     x0 = max(30.0, 1.2 * pas)
     W = x0 + 2 * pas + d / 2 + max(30.0, d)
     H = max(0.65 * W, c + e + d + max(50.0, 1.5 * d))
-    u = max(W, 1.3 * H) / 13.5
+    u = k * max(W, 1.3 * H) / 13.5
     T = Toile(u)
     g = T.g
     tir = f"{_f(u * 0.5)} {_f(u * 0.3)}"
@@ -174,8 +178,10 @@ def _face(ident: str, res: dict) -> str:
     T.txt(W / 2, H + 1.25 * u, "parement exposé", 0.8, couleur=COTE, italique=True)
     chiffres = " + ".join([_mm(c)] + [v for _, v in EN.jusqu_a_l_axe(res)]) + f" = {_mm(a_reel)}"
     axe = "/2" if e <= 0 else _indice("", "ext", "/2" if res["lit_inferieur"] else " + Ø/2", u)
-    t_a_long = _indice("a", "réel", " = c", u) + _indice("", "nom", " + Ø", u) + axe + f" = {chiffres}"
-    T.txt(W / 2, H + 2.75 * u, t_a_long, 0.9)
+    # (sur deux lignes, la formule puis ses nombres : d'un tenant, elle élargissait le dessin et rapetissait tous ses textes)
+    lignes_a = (_indice("a", "réel", " = c", u) + _indice("", "nom", " + Ø", u) + axe, f"= {chiffres}")
+    for i, t in enumerate(lignes_a):
+        T.txt(W / 2, H + (2.75 + 1.4 * i) * u, t, 0.9)
     # ---- les renvois, en marge droite
     renvois = [((xs[-1] + d / 2 * 0.7, yc - d / 2 * 0.7), f"barre Ø{_mm(d)}", ENCRE)]
     if e > 0:
@@ -187,12 +193,13 @@ def _face(ident: str, res: dict) -> str:
     # ---- la boîte
     gauche = max(T.largeur(t, 0.9) for _, _, t, _, _ in gauches) - xt + 0.8 * u
     droite = max(T.largeur(t, 0.95) for _, t, _ in renvois) + 3.0 * u
-    larg_a = T.largeur(t_a_long, 0.9) / 2 - W / 2
-    return _boite(ident, T, -max(gauche, larg_a + u), haut, W + max(droite, larg_a + u), H + 3.5 * u,
+    larg_a = max(T.largeur(t, 0.9) for t in lignes_a) / 2 - W / 2
+    return _boite(ident, T, -max(gauche, larg_a + u), haut, W + max(droite, larg_a + u), H + 4.9 * u,
                   TITRES[res["entree"]["element"]], c)
 
 
 def detail(ident: str, res: dict) -> str:
     """Le dessin de l'enrobage d'un élément (le résultat de ``beton/bibliotheque/enrobage.calculer``) : le détail
     d'angle d'une poutre ou d'un poteau, la coupe de la face exposée d'une dalle ou d'un voile."""
-    return _angle(ident, res) if res["entree"]["element"] in ("poutre", "poteau") else _face(ident, res)
+    vue = _angle if res["entree"]["element"] in ("poutre", "poteau") else _face
+    return DF.assez_grand(lambda k: vue(ident, res, k), PLACES, k_max=4.0)

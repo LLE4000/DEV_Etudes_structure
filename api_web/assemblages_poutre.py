@@ -21,13 +21,17 @@ from acier.assemblages.poutre_poutre.plat_ame import (benchmark as BPA, entrees 
 from acier.assemblages.poutre_poutre.platine_about import (benchmark as BPB, entrees as EPB, formules as FPB,
                                                           moteur as MPB, notation as NPB, schemas as SPB,
                                                           synthese as YPB)
+from acier.assemblages import ed_saisi as ES
 from acier.bibliotheques import DB, ORI_P, ORI_S, PERSO, find
-from acier.formats import F, nb
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import commun as C
 from acier.profiles.designation import ecrite
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.NON_REVERIFIES de chaque configuration ; le test les relit dans le source et les compare)
@@ -144,9 +148,9 @@ def resume_poutres(u):
 
 
 def resume_efforts(u, cles=("V_Ed", "N_Ed", "M_Ed", "H_Ed")):
-    noms = {"V_Ed": "V", "N_Ed": "N", "M_Ed": "M", "H_Ed": "H"}
-    out = [f"{noms[k]} {C.nb(N(u.get(k)))}" for k in cles if k in u and (k == "V_Ed" or N(u.get(k)))]
-    return " · ".join(out) + " kN"
+    # (lot DH, étape 5) chaque effort avec SON unité : « V 350 · M 10 kN » donnait au moment l'unité de l'effort
+    noms = {"V_Ed": ("V", "kN"), "N_Ed": ("N", "kN"), "H_Ed": ("H", "kN"), "M_Ed": ("M", "kN·m")}
+    return " · ".join(f"{noms[k][0]} {C.saisie(N(u.get(k)))}{C.NBSP}{noms[k][1]}" for k in cles if k in u and (k == "V_Ed" or N(u.get(k))))
 
 
 def boulons_items(u):
@@ -351,7 +355,7 @@ def _piece_dc(R, u, grp):
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
         return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
-        return C.esc(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
+        return A.math_html(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre secondaire":
         return piece_profil(u, "S")
     if grp == "Poutre principale":
@@ -365,8 +369,9 @@ def _cellule_aile(x):
     if x is None:
         return "—"
     c = x["c"]
-    un = f" {C.esc(x['unit'])}" if x["unit"] else ""
-    return f'{C.esc(x["Ed"])} / {C.esc(x["Rd"])}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
+    un = f" {C.esc(A.unite(x['unit']))}" if x["unit"] else ""
+    ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else A.net(x["Ed"])          # (un Ed saisi : comme dans son champ, A.ed_rd)
+    return f'{C.esc(ed)} / {C.esc(A.net(x["Rd"]))}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
 
 
 def matrice_cornieres(R, Y):
@@ -379,8 +384,8 @@ def matrice_cornieres(R, Y):
     for x in ls:
         refs = Y.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
-        lignes.append([f"<b>{C.esc(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
-                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), C.esc(refs)])
+        lignes.append([f"<b>{A.math_html(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
+                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])
     return ('<div class="ck-g asm-large"><div class="ck-t">Cornières — aile A / aile B</div>'
             + A.tableau(["Vérification", "Aile A : E<sub>d</sub> / R<sub>d</sub> · η", "Aile B : E<sub>d</sub> / R<sub>d</sub> · η",
                          "max", "Réf."], lignes, droite=(1, 2, 3), classe="asm-tab asm-mat")
@@ -444,7 +449,9 @@ def _parametres_pb(R):
          ["Gorge de pleine résistance recommandée", F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w, 1) + " mm)"]]
     if N(R.u.N_Ed) > 0:
         g += [["Tronçon en T : m / n / ew", F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm"],
-              ["Tronçon en T : Σleff", F(R.leff_T, 0) + " mm"]]
+              # (27/12/2026, réunion de l'étape 5 — trouvé par la garde des saisies relues) Σl_eff VAUT la hauteur de la platine
+              # dans les détails courants : écrite comme elle (« 430,5 mm », jamais « 431 »), comme la ligne du moteur
+              ["Tronçon en T : Σleff", ES.selon(R.leff_T, R.h_p, 0) + " mm"]]
     return g
 
 

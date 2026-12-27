@@ -76,7 +76,16 @@ def verifier_tous(etat) -> list:
 def _ecriture():
     from acier.soudures import affichage as A
     cas = [(A.signe("-1,50"), "−1,50"), (A.signe("-0,00"), "0,00"), (A.signe("2,5"), "2,5"), (A.signe("—"), "—"),
-           (A.nombre(-1.5, 2), "−1,50"), (A.nombre(1.0, 2), "1,00"), (A.nombre(-0.004, 2), "0,00"), (A.nombre(98.1, 1), "98,1"),
+           (A.nombre(-1.5, 2), "−1,50"), (A.nombre(1.0, 2), "1,00"), (A.nombre(-1e-9, 2), "0,00"), (A.nombre(98.1, 1), "98,1"),
+           # (lot DH, étape 5, S3 point 7 — décision du bureau du 23/12/2026) une petite valeur calculée garde trois chiffres
+           # utiles : « 0,07 » pour 0,0675 perdait 3,7 % ; l'écriture s'arrête quand elle est exacte (« 0,20 », « −0,004 »)
+           (A.nombre(0.0675, 2), "0,0675"), (A.nombre(0.825, 2), "0,825"), (A.nombre(12.345, 2), "12,35"), (A.nombre(0.2, 2), "0,20"),
+           (A.nombre(-0.004, 2), "−0,004"), (A.nombre(0.51429, 2), "0,514"), (A.effort(0.0675, 2), "0,0675"),
+           (A.effort(80.125, 1), "80,125"), (A.effort(70.7107, 2), "70,71"), (A.signee(0.0675), "+0,0675"),
+           # un taux garde SA règle : une décimale (deux au seuil), jamais trois chiffres utiles
+           (A.taux_texte(0.0067), "0,7 %"), (A.taux_texte(0.0004), "0,0 %"), (A.taux_texte(0.9996), "99,96 %"),
+           # (S3 point 7 bis) une valeur CALCULÉE comparée à une limite : au dixième, plus pour dire sa relation à la limite
+           (A.ecart(75.66371, 128.4), "75,7"), (A.ecart(127.96371, 128.0), "127,96"), (A.ecart(128.04371, 128.0), "128,04"),
            (A.saisie(37.5), "37,5"), (A.saisie(100.125), "100,125"), (A.saisie(-20.0), "−20"), (A.saisie(6.0), "6"),
            (A.ecart(29.996, 30.0), "29,996"), (A.ecart(27.5, 30.0), "27,5"), (A.ecart(30.0, 30.0), "30"),
            (A.ecart(2.125, 3.0), "2,125"), (A.ecart(30.0004, 30.0), "30,0004"),

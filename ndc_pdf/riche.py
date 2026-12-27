@@ -62,11 +62,34 @@ def _racines(s):
             i = m
 
 
+_RE_ARGUMENT = re.compile(r"(?<!\w)(max|min)\(|\(|\)|,\s+")
+
+
+def arguments(s):
+    """Dans un min() ou un max(), les arguments séparés par « ; » : la virgule décimale ne s'y confond plus — « η = max(0,0183, 0,5827,
+    0,6373) » (garde-corps), « max(69/3, 34/3 + 200/2/450/100) » (fondations de grue). La règle des notes A3 de l'acier
+    (``acier/note_a3/developpement._sep``) et de la note du bois, que les deux notes du kit des substitutions ne suivaient pas
+    (lot DH, étape 5) ; l'écran a la sienne (``api_web/commun.arguments``). Une virgule hors d'un min ou d'un max reste."""
+    pile = []
+
+    def un(m):
+        t = m.group(0)
+        if t[0] == ",":
+            return " ; " if pile and pile[-1] else t
+        if t == ")":
+            del pile[-1:]
+        else:
+            pile.append(m.group(1))
+        return t
+    return _RE_ARGUMENT.sub(un, s or "")
+
+
 def tex(s):
-    """La notation des substitutions (« W_el,y », « P₁ », « t_p² », « 10⁶ », « √(…) ») en mini-LaTeX."""
+    """La notation des substitutions (« W_el,y », « P₁ », « t_p² », « 10⁶ », « √(…) ») en mini-LaTeX ; les arguments d'un min ou
+    d'un max séparés par « ; » (``arguments``)."""
     if not s:
         return ""
-    s = _racines(s)
+    s = _racines(arguments(s))
     s = _RE_SUP.sub(lambda m: "^{" + m.group(1).translate(_SUP) + "}", s)
     s = _RE_SUB.sub(lambda m: "_{" + m.group(1).translate(_SUB) + "}", s)
     s = _RE_EXP.sub(r"^{\1}", s)
@@ -79,10 +102,20 @@ _RE_AUTO = re.compile(r"(?<![\w$])([^\W\d_]{1,3}_" + _RUN + r"(?:/[^\W\d_]{1,3}_
 
 def auto(s):
     """Compose, dans un texte ordinaire, les symboles indicés qu'il contient — un mot entier
-    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »)."""
-    if not s or "_" not in s or "$" in s:
+    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »).
+
+    Un texte qui porte DÉJÀ un segment composé (« … flèche ≤ (H + $d_h$)/100 ») garde ce segment et compose les autres
+    symboles autour (lot DH, étape 5, S3 point 5 : avant, un seul « $ » laissait tout le texte brut — la méthode du
+    garde-corps en fixation latérale imprimait « σ_adm = f_y/1,5 », « W_el », « A_v »)."""
+    if not s or "_" not in s:
         return s
-    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", s)
+    if "$" not in s:
+        return _composer(s)
+    return "".join("$" + t + "$" if comp else _composer(t) for comp, t in segments(s))
+
+
+def _composer(t):
+    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", t)
 
 
 # ------------------------------------------------------------------ texte riche
@@ -249,7 +282,7 @@ def paragraphe(d, fr, s, font, size, col, ms, lead=1.32, indent=0, max_lignes=No
     if max_lignes:
         lignes = lignes[:max_lignes]
     for l in lignes:
-        fr.down(size * lead)
+        descendre(fr, size * lead, profil_ligne(l, font, size, ms, fr.x + indent), size)
         dessiner(d, fr.x + indent, fr.y, l, font, size, col, ms)
     return len(lignes)
 
@@ -351,10 +384,54 @@ def _lignes(parts, res, ms, size, avail, retrait, couper):
 def lignes_suite(parts, res, ms, size, avail, retrait=8.0, couper=False):
     """Les lignes d'une substitution « a = b = c = r » repliée sur ses « = » (``formule_calee``, cale « suite ») : la
     première, puis les suivantes — chacune commence par « = » et se pose en retrait de ``retrait``. ``parts`` et ``res``
-    en mini-LaTeX ; ``avail`` : la largeur disponible ; ``couper`` : comme ``formule_calee``. Celui qui doit connaître la
-    HAUTEUR d'une substitution avant de la poser (une colonne qui bascule) compte ces lignes : ce sont celles que
-    ``formule_calee`` dessine."""
+    en mini-LaTeX ; ``avail`` : la largeur disponible ; ``couper`` : comme ``formule_calee``. Ce sont les lignes que
+    ``formule_calee`` dessine ; celui qui doit connaître la HAUTEUR d'une substitution avant de la poser (une colonne qui
+    bascule) la demande à ``hauteur_suite``."""
     return [t for t, _dx in _lignes(parts, res, ms, size, avail, retrait, couper)]
+
+
+JEU_ENCRE = 0.14                # (corps) le blanc gardé entre l'encre d'une ligne et celle de la suivante
+JEU_ETIQUETTE = 0.28            # … et sous une étiquette ou un filet : plus, sinon la barre d'un radical la souligne
+
+
+def avance(dessus, dessous, pas, size, jeu=JEU_ENCRE):
+    """L'avance d'une ligne à la suivante : ``pas``, ou plus quand l'encre de l'une toucherait celle de l'autre — une barre de
+    radical sous un indice, sous une étiquette (lot DH, étape 5, E2 ; reliquat 56 : l'interligne était fixe). ``dessus`` et
+    ``dessous`` : les profils des deux lignes (``mathx.profil``) ; seuls comptent les signes qui se surplombent."""
+    besoin = max((bas + haut for a0, a1, _h, bas in dessus for b0, b1, haut, _b in dessous if a0 < b1 + 0.4 and b0 < a1 + 0.4), default=0.0)
+    return max(pas, besoin + jeu * size)
+
+
+def descendre(fr, pas, profil, size):
+    """Le cadre avance d'une ligne (``avance``), dont ``profil`` est l'encre, sous celle qu'on vient d'y poser."""
+    y_prec, dessus = fr.encre
+    if y_prec == fr.y:
+        fr.down(avance(dessus, profil, pas, size))
+    else:                                       # autre chose l'a précédée (une étiquette, un filet) : rien ne pend sous lui
+        fr.down(avance([(fr.x, fr.x1, 0.0, 0.0)], profil, pas, size, JEU_ETIQUETTE))
+    fr.encre = (fr.y, profil)
+    return fr.y
+
+
+def profil_ligne(ligne, font, size, ms, x=0.0):
+    """L'encre d'une ligne de jetons (``envelopper``) posée en ``x`` : son texte et ses symboles composés."""
+    out, sp = [], string_width(" ", font, size)
+    for i, (comp, t, esp) in enumerate(ligne):
+        w = _w((comp, t, esp), font, size, ms)
+        out += M.profil(noeud(t), ms, size, x) if comp else [(x, x + w, *M.encre_texte(t, size))]
+        x += w + (sp if esp and i < len(ligne) - 1 else 0.0)
+    return out
+
+
+def hauteur_suite(parts, res, ms, size, avail, retrait=8.0, couper=False, lead=1.36):
+    """La HAUTEUR que ``formule_calee`` (cale « suite ») prend pour poser cette substitution : ses lignes, et ce que l'encre
+    d'un radical leur ajoute."""
+    h, dessus = 0.0, None
+    for t, dx in _lignes(parts, res, ms, size, avail, retrait, couper):
+        dessous = M.profil(noeud(t), ms, size, dx)
+        h += avance(dessus or [(0.0, avail, 0.0, 0.0)], dessous, size * lead, size, JEU_ENCRE if dessus else JEU_ETIQUETTE)
+        dessus = dessous
+    return h
 
 
 def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8, lead=1.36, min_size=5.0, gap=6.0, cale="droite",
@@ -382,7 +459,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
             wl = w(l, sz, msr)
             if wl > avail - dx:
                 sz = max(min_size, sz * (avail - dx) / wl)
-            fr.down(size * lead)
+            descendre(fr, size * lead, M.profil(noeud(l), msr, sz, fr.x + indent + dx), size)
             if RT.ACTIF is not None and k_rel is not None:
                 RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
             M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, msr, sz)
@@ -414,7 +491,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         wl = w(l, sz)
         if wl > avail - dx:
             sz = max(min_size, sz * (avail - dx) / wl)
-        fr.down(size * lead)
+        descendre(fr, size * lead, M.profil(noeud(l), ms, sz, fr.x + indent + dx), size)
         if RT.ACTIF is not None and k_rel is not None:
             RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
         M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, ms, sz)

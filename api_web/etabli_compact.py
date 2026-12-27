@@ -12,12 +12,10 @@ ENDROIT dans les trois écrans (docs/site/REFONTE_ETABLI.md, « Un seul établi 
 
 Ce fichier ne calcule rien et ne choisit rien : chaque module lui donne ses noms, ses dimensions, ses lignes et ses états
 déjà mis en mots ; il en fait le balisage que js/compact.js et css/etabli.css lisent."""
-import re
 from typing import NamedTuple, Optional, Sequence, Tuple
 
 from . import commun as C
 
-_SANS_BALISES = re.compile(r"<[^>]+>")   # les dimensions sont du HTML (« · 25 × 50 cm ») ; un title veut du texte
 
 
 class Genre(NamedTuple):
@@ -48,10 +46,15 @@ def menu(items: str, titre: str, bouton: Optional[str] = None, classe: str = "")
             f'<div class="et-mn-l" role="menu" hidden>{items}</div></div>')
 
 
-def action(attrs: str, icone: str, texte: str, danger: bool = False, actif: bool = True) -> str:
-    """Une action d'un menu « ⋯ » ; ``attrs`` : ce que js/etabli.js lit (data-chemin + data-valeur, data-renommer…)."""
+def action(attrs: str, icone: str, texte: str, danger: bool = False, actif: bool = True, compose: bool = False) -> str:
+    """Une action d'un menu « ⋯ » ; ``attrs`` : ce que js/etabli.js lit (data-chemin + data-valeur, data-renommer…). ``texte`` est
+    un TEXTE, échappé ici ; ``compose`` : un texte du MOTEUR dont les symboles prennent leur indice (« 50 % de f_ck », ``C.phrase``)
+    — jamais un fragment déjà composé : ses balises se liraient dans le menu (réunion du 26/12/2026). Composé, il tient dans UN
+    <span> : la ligne du menu écarte ses morceaux (css/etabli.css, ``.et-mn-l button`` : flex, 8 px), et l'indice, morceau à part,
+    se lisait loin de sa lettre (« f  ck », mesuré au navigateur)."""
+    ecrit = f"<span>{C.phrase(texte)}</span>" if compose else C.esc(texte)
     return (f'<button type="button" role="menuitem" class="{"danger" if danger else ""}" {attrs}{"" if actif else " disabled"}>'
-            f'{C.icon(icone)}{C.esc(texte)}</button>')
+            f'{C.icon(icone)}{ecrit}</button>')
 
 
 def ligne_export(attrs: str, icone: str, titre: str, texte: str = "", actif: bool = True) -> str:
@@ -177,7 +180,7 @@ def arbre_compact(genre: Genre, elements: Sequence[Tuple[str, str, bool]], actif
         on = i == actif
         etat_i = f" ({ETATS_TXT[etats[i]]})" if etats else ""
         items += (f'<button type="button" role="menuitemradio" aria-checked="{"true" if on else "false"}" class="et-elt-i{" on" if on else ""}" '
-                  f'data-activer="{i}" title="{"Ouvert" if on else f"Ouvrir {genre.ce}"} : {C.esc(n)} {C.esc(_SANS_BALISES.sub("", d).strip())}{etat_i}">'
+                  f'data-activer="{i}" title="{"Ouvert" if on else f"Ouvrir {genre.ce}"} : {C.esc(n)} {C.esc(C.en_texte(d).strip())}{etat_i}">'
                   f'{C.icon("check") if on else "<span class=\"ic\"></span>"}{C.icon("lock") if v else ""}'
                   f'<span class="nom{f" et-n-{etats[i]}" if etats else ""}">{C.esc(n)}</span><span class="dim">{d}</span></button>')
     items += action('data-ajouter="1"', "plus", f"Ajouter {genre.un}")
@@ -212,7 +215,7 @@ def _valeur_bande(v, nd) -> str:
 
 
 def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[Sequence[Tuple[str, str, float, str]]],
-           legende: str = "") -> str:
+           legende: str = "", noms=()) -> str:
     """L'en-tête technique d'une vue : TROIS lignes au plus — ``titre`` en capitales et ``sous_titre`` (du HTML du
     module : la section et sa qualité, « 75 × 225 mm · C24 épicéa »), puis ``lignes`` (deux au plus, du texte) — et, à
     droite, la bande compacte des efforts, une fois, sans couleur d'alerte. ``bande`` : ``(symbole, indice, valeur,
@@ -222,12 +225,13 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     None : pas de bande. ``legende`` (texte, ce
     qu'on lit sur le dessin) n'est plus une ligne : elle est au survol de l'en-tête (le propriétaire, 24/11/2026 : « au-dessus du dessin, le nom de la section, la qualité,
     c'est tout — trois lignes maximum » ; la poutre béton armé est le modèle). Plus de deux lignes : refusé — c'est le
-    module qui a trop à dire, et son test le voit."""
+    module qui a trop à dire, et son test le voit. ``noms`` : les textes TAPÉS que les ``lignes`` citent (le nom d'un objectif) —
+    ils se lisent tels quels (``commun.symb_math``)."""
     lignes = [t for t in lignes if t]
     if len(lignes) > LIGNES_ENTETE_MAX:
         raise ValueError(f"En-tête de vue « {titre} » : {len(lignes)} lignes sous le titre, {LIGNES_ENTETE_MAX} au plus")
     l1 = f'<div class="l1"><b>{C.esc(titre)}</b><span>· {sous_titre}</span></div>'
-    corps = "".join(f'<div class="l{k + 2}">{C.esc(t)}</div>' for k, t in enumerate(lignes))
+    corps = "".join(f'<div class="l{k + 2}">{C.symb_math(t, noms)}</div>' for k, t in enumerate(lignes))     # (« L_cr » : L<sub>cr</sub>)
     survol = f' title="{C.esc(legende)}"' if legende else ""
     eff = ""
     if bande is not None:

@@ -246,8 +246,10 @@ verdict = FG.resultat(copy.deepcopy(e))["resultat"]
 pdf = texte_pdf(NF.pdf(copy.deepcopy(e), {}))
 chk("FG-02 · GWW contre une paroi de pieux sécants (RB max 1 101,4 kN) : avant, nulle part dans « ce qui n'est pas couvert » "
     "ni dans « À regarder » ; après, à l'écran (À regarder), au contrôle avant export et dans la note (ne couvre pas, conclusion)",
-    # (25/12/2026 — la suite SUIT : à l'écran, la phrase est UNE ligne sous le verdict, sa première lettre en capitale)
-    r["non_verifies"] == [phrase] and phrase in FG._a_regarder(r) and f'<span>{phrase[:1].upper() + phrase[1:]}</span></div>' in verdict
+    # (25/12/2026 — la suite SUIT : à l'écran, la phrase est UNE ligne sous le verdict, sa première lettre en capitale ; étape 5 : ses
+    #  symboles avec leur indice)
+    r["non_verifies"] == [phrase] and phrase in FG._a_regarder(r) and "reçoit R<sub>B,max</sub> = 1\u202f101,4 kN" in FG._ecart_html(phrase)
+    and f'<span>{FG._ecart_html(phrase[:1].upper() + phrase[1:])}</span></div>' in verdict
     and phrase[:1].upper() + phrase[1:] in XP.controle(r)["a_regarder"]
     and plat("la paroi de pieux sécants du côté b (elle reçoit RB max = 1101,4 kN par poutre support)") in pdf
     and plat(phrase) in pdf, (r["non_verifies"], FG._a_regarder(r)))

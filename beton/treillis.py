@@ -16,6 +16,8 @@ aucune valeur recopiée. Ajouter un treillis : un tuple (Øl, Øt, el, et) dans 
 """
 import math
 
+from beton import refus as RF
+
 # (Ø longitudinal mm, Ø transversal mm, espacement long. mm, espacement transv. mm)
 TREILLIS_STANDARDS = [
     (5, 5, 150, 150),      # As = 131 mm²/m
@@ -88,5 +90,5 @@ def est_canonique(des) -> bool:
 def fils(des: str):
     """(Øl, Øt, el, et) d'une désignation canonique, en mm ; ValueError sinon."""
     if not est_canonique(des):
-        raise ValueError(f"treillis : désignation « Øl/Øt/el/et » attendue (reçu {des!r})")
+        raise ValueError(f"treillis : désignation « Øl/Øt/el/et » attendue (reçu {RF.repete(des)})")
     return parse_designation(des)

@@ -69,6 +69,10 @@ from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, developpem
                                                       pieces as PI, predim as PR, synthese as Y, texte as T, verifs as VE)
 from acier.assemblages import note_kit as NK  # noqa: E402
 
+# (26/12/2026, réunion de l'étape 5 — la suite SUIT : une ligne du moteur sépare ses milliers, « F = … = 1 107,69 kN », « 1 800 × 0,5227 »,
+#  « 1 856 mm² » (part E3b) ; les contrôles 23, 27 et 30 de la relecture du 24/12, écrits sans elle, attendent maintenant l'espace fine)
+FINE = "\u202f"
+
 PAQUET = "acier.assemblages.poutre_poutre.eclisses"
 MODULES = (B, E, FO, MO, M, PI, PR, Y, T, VE)
 # ce qu'une solution du prédimensionnement a le droit de changer : les boulons, les groupes, les plats — rien d'autre
@@ -669,7 +673,7 @@ def _bras_des_plats(c):
       pres(a144.ck["stn_f"].Ed, 144e3 / 195) and pres(a144.ck["sbl_f"].Ed, 144e3 / 130), (a144.ck["stn_f"].Ed, a144.ck["sbl_f"].Ed))
     L = {k: [FO.rendre(s_) for ligne in FO.lignes(a144, a144.ck[k]) for s_ in ligne] for k in ("bv_f", "cti_f")}
     c("23 · le bras se lit et se refait : « z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm », « F = MEd/z = 144 × 10³/130 = 1107,69 kN »",
-      all(x in L["cti_f"] for x in ("z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm", "F = MEd/z = 144 × 10³/130 = 1107,69 kN"))
+      all(x in L["cti_f"] for x in ("z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm", f"F = MEd/z = 144 × 10³/130 = 1{FINE}107,69 kN"))
       and "z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm" in L["bv_f"], L["cti_f"][:2])
     # la relation générale : à l'axe du joint, les efforts des couvre-joints, chacun à sa VRAIE distance de l'axe, équilibrent N
     # et au moins M — chaque profilé du catalogue avec quatre des neuf couples de dispositions, cinq efforts ; une fois sur deux
@@ -711,10 +715,10 @@ def _bras_des_plats(c):
     L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["bv_i"]) for s_ in ligne]
     c("23 · … et la part se refait à la main : zsup, zinf, z, puis « F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = … + 1800 × 0,5227 = 940,78 kN »",
       L[:3] == ["zsup = h/2 + tp/2 = 220/2 + 20/2 = 120 mm", "zinf = h/2 − tf − tp,i/2 = 220/2 − 25 − 40/2 = 65 mm", "z = zsup + zinf = 120 + 65 = 185 mm"]
-      and L[3] == "F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = 0 × 10³/185 + 1800 × 0,5227 = 940,78 kN", L[:4])
+      and L[3] == f"F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = 0 × 10³/185 + 1{FINE}800 × 0,5227 = 940,78 kN", L[:4])
     L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["bv_s"]) for s_ in ligne]
     c("23 · … en haut aussi, à la distance de l'autre semelle : « F = −MEd/z + NEd·(1 − Aw/A)·zinf/(zsup + zinf) = … + 1800 × 0,2831 = 509,59 kN »",
-      L[3] == "F = −MEd/z + NEd·(1 − Aw/A)·zinf/(zsup + zinf) = 0 × 10³/185 + 1800 × 0,2831 = 509,59 kN" and pres(1800 * 0.2831, N1 * 65 / 185, 1e-4), L[:4])
+      L[3] == f"F = −MEd/z + NEd·(1 − Aw/A)·zinf/(zsup + zinf) = 0 × 10³/185 + 1{FINE}800 × 0,2831 = 509,59 kN" and pres(1800 * 0.2831, N1 * 65 / 185, 1e-4), L[:4])
     # deux plats dehors, 160 × 10 en haut et 160 × 40 en bas (relecture, R-01). À la main, HEA 160 : A = 2 × 160 × 9 + 134 × 6 + (4 − π) × 15²
     # = 3 877 mm² ; 600 × (1 − 804/3 877) = 475,6 kN ; zsup = 76 + 5 = 81, zinf = 76 + 20 = 96 mm ; en haut 475,6 × 96/177 = 257,9 kN
     N2 = 600 * (1 - 804 / (2 * 160 * 9 + 134 * 6 + (4 - math.pi) * 15 ** 2))
@@ -841,13 +845,13 @@ def _contours_de_bloc(c):
       and bloc.vals.endswith("deux bandes entre les files"), (R.gov.key, R.eta_max, bloc.vals))
     L = [FO.rendre(s_) for ligne in FO.lignes(R, bloc) for s_ in ligne]
     c("27 · … les deux aires se refont : « 2 × (55 − 18) × 8 = 592 mm² », « 4 × (35 + (2 − 1) × 50 − (2 − 0,5) × 18) × 8 = 1856 mm² »",
-      any("2 × (55 − 18) × 8 = 592 mm²" in x for x in L) and any("4 × (35 + (2 − 1) × 50 − (2 − 0,5) × 18) × 8 = 1856 mm²" in x for x in L), L)
+      any("2 × (55 − 18) × 8 = 592 mm²" in x for x in L) and any(f"4 × (35 + (2 − 1) × 50 − (2 − 0,5) × 18) × 8 = 1{FINE}856 mm²" in x for x in L), L)
     R = M.compute(dict(E.defaults(), prof_P="HEA 300", hp_w=160, tp_w=8, nr_w=2, nc_w=2, p1_w=100, p2_w=60, e2b_w=50, e2_w=40, combis=cas(400, 60, 20)))
     L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["ecb"]) for s_ in ligne]
     Vb_, Nw_ = (360 * 608 / 1.25 + 235 * 2144 / math.sqrt(3)) / 1000, 400 * R.kN_w
     c("27 · éclisses d'âme 160 × 8 sous N = 400 : les deux rives, 466,0 kN (650,3 par le bloc entre les rangées) — l'interaction, ses aires et le nom "
       "du contour sont écrits", pres(R.ck["ecb"].eta, 60 / R.ame.Vb + Nw_ / Vb_) and R.ck["ecb"].vals == "deux rives sous Nw" and not subs_ko(R)
-      and any(x == "Ant,N = 2·2·(e1 − d0/2)·tp = 2 × 2 × (30 − 22/2) × 8 = 608 mm²" for x in L) and any("= 2144 mm²" in x for x in L), (R.ck["ecb"].vals, L))
+      and any(x == "Ant,N = 2·2·(e1 − d0/2)·tp = 2 × 2 × (30 − 22/2) × 8 = 608 mm²" for x in L) and any(f"= 2{FINE}144 mm²" in x for x in L), (R.ck["ecb"].vals, L))
     rng, faux_, vus_ = random.Random(27), [], collections.Counter()
     for _ in range(150):
         u, R = joint_admis(rng, combis=cas(200, 60, 10))
@@ -949,7 +953,8 @@ def _un_nom_par_effort(c):
     L = {k: [FO.rendre(s_) for ligne in FO.lignes(a144, a144.ck[k]) for s_ in ligne] for k in ("cti_f", "stn_f", "cbi_f")}
     c("30 · HEM 200, M = 144 : F = 1 107,7 kN est l'effort des couvre-joints (bras 130), Ff = 738,5 kN celui de la semelle (bras 195), Fi celui d'un demi-plat — les "
       "mêmes noms dans les lignes, la note A3, ses combinaisons et ses notations (« effort de la semelle F » avant)",
-      "F = MEd/z = 144 × 10³/130 = 1107,69 kN" in L["cti_f"] and "Ff = MEd/(h − tf) = 144 × 10³/(220 − 25) = 738,46 kN" in L["stn_f"] and "Fi = |F|/2 = 1107,69/2 = 553,85 kN" in L["cbi_f"]
+      f"F = MEd/z = 144 × 10³/130 = 1{FINE}107,69 kN" in L["cti_f"] and "Ff = MEd/(h − tf) = 144 × 10³/(220 − 25) = 738,46 kN" in L["stn_f"]
+      and f"Fi = |F|/2 = 1{FINE}107,69/2 = 553,85 kN" in L["cbi_f"]
       and "effort F des couvre-joints partagé entre les n boulons" in DV.developpement(a144, a144.ck["bv_f"]).ou and N3.REF_COMBINAISONS.endswith("F : effort des couvre-joints d'une semelle")
       and "F : effort des couvre-joints d'une semelle ; Ff : effort de la semelle" in NT.NOTATIONS, (L, NT.NOTATIONS))
     mixte = dict(HEM, sym="Non", dis_s=E.EXT, tpe_s=20, bpe_s=206, dis_i=E.INT, **{k + "_i": HEM[k + "_s"] for k in ("tpi", "bpi", "w", "nr", "e1", "e1b", "p1")})
