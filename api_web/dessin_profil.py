@@ -320,14 +320,18 @@ def _marque_c(x: float, y: float, u: float) -> str:
 
 
 def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, a_droite: bool = False, k: float = 1.0,
-                petit: float = 3.3) -> str:
+                petit: float = 3.3, mesure: Optional[Callable[[str, float, bool], float]] = None) -> str:
     """Le CROQUIS COTÉ d'un PRS, à l'échelle (mm) : ses trois plats hachurés, les quatre cordons (côté s = a·√2), les axes
     y-y et z-z PAR LE CENTRE DE GRAVITÉ (un PRS monosymétrique ne l'a pas à mi-hauteur), le centre de gravité G et le
     centre de cisaillement C — chacun une lettre ET un symbole ; les cotes h, b₁, b₂ et les repères t₁, h_w × t_w, a,
     t₂ ; « mm » et la méthode sous le croquis. ``s`` : la section du moteur (acier/barre/prs.section_prs) ; ``largeur`` :
     la largeur du dessin (None : celle de la vue) ; ``tableau`` : [(symbole, valeur, unité, origine)] écrit dessous (la
     vue « Section » de l'écran : api_web/profil_prs.proprietes) — sans lui, le croquis seul (la note écrit son tableau) ;
-    ``a_droite``, ``k``, ``petit`` : comme ``section`` (les compositions de l'écran, étape 5, E2b).
+    ``a_droite``, ``k``, ``petit`` : comme ``section`` (les compositions de l'écran, étape 5, E2b) ; ``mesure(texte, taille,
+    gras)`` : la largeur du NOM pour le cadre du dessin — l'écran passe la prudente (``largeur_ecran``), la note garde
+    l'estimation au nombre de lettres avec laquelle sa figure est composée.
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : au nombre de ses lettres, le nom « PRS 1232×420×8×12×160×40 »
+    comptait 100 u ; la police de secours en écrit 115 : il sortait du dessin de 11 px, au PC et au téléphone.)
     Repère du dessin : x vers la droite depuis le plan de l'âme, y = −z (z depuis la face inférieure, vers le haut)."""
     p = s["prs"]
     b1, t1, hw, tw, b2, t2 = (float(p[k]) for k in ("b1", "t1", "hw", "tw", "b2", "t2"))
@@ -337,8 +341,8 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, 
     boites: List[Tuple[float, float, float, float]] = []      # (x1, y1, x2, y2) des textes et des marques : le cadre du dessin
     g: List[str] = []
 
-    def texte(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", rot=False, brut=False):
-        w = len(_visible(t)) * LARGEUR_CAR * fs * (1.12 if gras else 1.0)
+    def texte(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", rot=False, brut=False, large=None):
+        w = large if large is not None else len(_visible(t)) * LARGEUR_CAR * fs * (1.12 if gras else 1.0)
         x1 = x - w / 2 if ancre == "middle" else (x - w if ancre == "end" else x)
         boites.append((x - 0.8 * fs, y - w / 2, x + 0.2 * fs, y + w / 2) if rot else (x1, y - 0.8 * fs, x1 + w, y + 0.2 * fs))
         g.append(_txt(x, y, t, fs, ancre=ancre, couleur=couleur, gras=gras, extra=extra, brut=brut))
@@ -396,8 +400,14 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, 
                  f'<polyline points="{_f(xp)},{_f(yp)} {_f(xr - 0.8 * u)},{_f(yt)} {_f(xr)},{_f(yt)}" fill="none" stroke="{COTE}" stroke-width="{_f(0.18 * u)}"/>')
         texte(xr + 0.8 * u, yt + 0.36 * fs, t, fs, ancre="start")
     # le nom au-dessus ; sous le croquis, la légende des symboles, puis « mm » et la méthode
-    texte(0.0, yc1 - 14 * u, ecrite(s["nom"]), 6.4 * u, gras=True)
-    texte(0.0, yc1 - 8 * u, "PRS monosymétrique" if s["monosymetrique"] else "PRS bisymétrique", 3.9 * u, couleur=MUET)
+    # (à l'écran, un nom plus large que le croquis reste dans le cadre des cotes : il glisse vers la droite, où la place est libre, au
+    #  lieu d'élargir le dessin vers la gauche — ses textes y perdaient 3 % de leur taille)
+    nom, x_nom, w_nom = ecrite(s["nom"]), 0.0, None
+    if mesure:
+        w_nom = mesure(nom, 6.4 * u, True)
+        x_nom = max(0.0, min(b[0] for b in boites) + w_nom / 2)
+    texte(x_nom, yc1 - 14 * u, nom, 6.4 * u, gras=True, large=w_nom)
+    texte(x_nom, yc1 - 8 * u, "PRS monosymétrique" if s["monosymetrique"] else "PRS bisymétrique", 3.9 * u, couleur=MUET)
     yl = max(yc2 + 12 * u, yt + 6 * u)
     x0 = -bm / 2 - 8 * u
     g.append(_marque_g(x0 + 1.7 * u, yl - 1.3 * u, u))
@@ -422,7 +432,13 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, 
         texte(x0, y, "PROPRIÉTÉS", petit * u, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"', brut=True)
         fs, pas = 4.1 * u, 6.4 * u
         y += 2.0 * u
-        largeur_t = 58 * u + max(largeur_ecran(o, 3.6 * u) * 0.86 for *_r, o in tableau)
+        # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : la colonne des origines commençait à 12,5 u de celle
+        #  des unités, quelle que soit l'unité : « N/mm² » touchait « t₁ = 12 mm, tableau 3.3 ANB », à 1,5 px — à la tablette,
+        #  avec Inter. Elle commence après la plus large des unités, à sa largeur PRUDENTE. La largeur du tableau reste à 0,86 de
+        #  celle de sa plus longue origine : à sa largeur prudente entière, les textes du téléphone passaient sous 9 px — avec la
+        #  police de secours, « annexe E ANB, semelle haute comprimée » finit au bord du dessin, sans en sortir : le juge le garde.)
+        x_or = 45 * u + max(12.5 * u, max((largeur_ecran(un, 3.6 * u) for _s, _v, un, _o in tableau if un), default=0.0) + 1.2 * u)
+        largeur_t = x_or + 0.5 * u + max(largeur_ecran(o, 3.6 * u) * 0.86 for *_r, o in tableau)
         g.append(_ligne(x0, y, x0 + largeur_t, y, GRILLE, 0.25 * u))
         y += pas
         for sym, val, unite, origine in tableau:
@@ -430,7 +446,7 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, 
             texte(x0 + 43.5 * u, y - 1.6 * u, val, fs, ancre="end", gras=True, brut=True)
             if unite:
                 texte(x0 + 45 * u, y - 1.6 * u, unite, 3.6 * u, ancre="start", couleur=MUET, brut=True)
-            texte(x0 + 57.5 * u, y - 1.6 * u, origine, 3.6 * u, ancre="start", couleur=MUET)
+            texte(x0 + x_or, y - 1.6 * u, origine, 3.6 * u, ancre="start", couleur=MUET)
             g.append(_ligne(x0, y + 0.4 * u, x0 + largeur_t, y + 0.4 * u, GRILLE, 0.16 * u))
             y += pas
         boites.append((x0, y, x0 + largeur_t, y))
@@ -447,8 +463,8 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, 
 def section_prs_ecran(s: Dict, ident: str, tableau) -> str:
     """(étape 5, E2b) Le croquis coté d'un PRS à l'écran : ses deux compositions (son tableau à droite, ou dessous)."""
     return DF.deux(ident, f"Section {ecrite(s['nom'])} à l'échelle, G et C repérés",
-                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_l", tableau, True, k, 3.8), DF.LARGES, 1.0, 1.6),
-                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_e", tableau, False, k, 3.8), DF.ETROITES, 1.0, 1.8))
+                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_l", tableau, True, k, 3.8, largeur_ecran), DF.LARGES, 1.0, 1.6),
+                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_e", tableau, False, k, 3.8, largeur_ecran), DF.ETROITES, 1.0, 1.8))
 
 
 # ------------------------------------------------------------------ les CONTRAINTES dans la section (mise à jour 1, étape 2)
@@ -650,9 +666,35 @@ def _corps_titre(vo: Dict, w: float) -> float:
     return min(T_TITRE, T_TITRE * (w - largeur_gras(vo.get("lieu") or "", T_LIEU) * 0.8 - 6.0) / largeur_gras(vo["titre"], T_TITRE))
 
 
+ECART_LIEU = 0.5                 # entre la fin d'un titre et le début de son lieu, au moins : en corps du lieu
+REDUCTION_TITRES = 0.7           # les titres d'une rangée ne rapetissent pas au-delà (un titre plus long : une faute du dessin)
+
+
 def largeur_volet(n: int, largeur: float, au_plus: float = 150.0) -> float:
     """La largeur d'un volet d'une rangée de ``n`` sur ``largeur`` (un seul garde la largeur d'un volet de trois)."""
     return min((largeur - ECART_VOLETS * (n - 1)) / n, au_plus)
+
+
+def reduction_titres(rangees: Sequence[Sequence[Dict]], largeur: float, E: Ecriture) -> float:
+    """Ce dont les titres des volets d'un dessin rapetissent, TOUS ENSEMBLE — un dessin garde des titres de même taille, d'une
+    rangée à l'autre — pour que chacun, à sa taille FINALE et à la mesure de ``E``, finisse ``ECART_LIEU`` avant son lieu
+    (1 : rien). ``rangees`` : les volets de chaque rangée, sur ``largeur``.
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : ``_corps_titre`` compte à la taille de l'ancien écran et à 0,58
+    corps par lettre ; l'écran écrit ses textes 1,1 fois plus grands : avec la police de secours, « Contrainte équivalente »
+    finissait 4 unités APRÈS le début de « x = 4,48 m », au PC.)"""
+    lieu = E.taille(T_LIEU)
+
+    def deborde(k: float) -> bool:
+        for volets in rangees:
+            w = largeur_volet(len(volets), largeur, E.volet)
+            if any(vo.get("lieu") and E.largeur(vo["titre"], E.taille(_corps_titre(vo, w) * k), True) + E.largeur(vo["lieu"], lieu, False)
+                   + ECART_LIEU * lieu > w for vo in volets):
+                return True
+        return False
+    k = 1.0
+    while k > REDUCTION_TITRES and deborde(k):
+        k -= 0.02
+    return k
 
 
 def etendue_tailles(volets: Sequence[Dict], largeur: float) -> Tuple[float, float]:
@@ -673,10 +715,10 @@ def etendue_tailles(volets: Sequence[Dict], largeur: float) -> Tuple[float, floa
     return min(tailles), max(tailles)
 
 
-def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: "_Textes") -> List[str]:
-    """UN VOLET, depuis l'abscisse ``xo``, sur la largeur ``w`` : sa tête (son titre, son lieu à droite, un filet), la
-    coupe peinte, le diagramme. Ses textes sont posés par ``T``, la règle de place libre de sa rangée (les lignes de plus
-    qu'ils prennent y sont comptées). ``vo`` = {"genre", "titre", "lieu", "limite": (symbole, valeur), et les grandeurs du
+def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: "_Textes", corps: float) -> List[str]:
+    """UN VOLET, depuis l'abscisse ``xo``, sur la largeur ``w`` : sa tête (son titre au corps ``corps``, son lieu à droite, un
+    filet), la coupe peinte, le diagramme. Ses textes sont posés par ``T``, la règle de place libre de sa rangée (les lignes de
+    plus qu'ils prennent y sont comptées). ``vo`` = {"genre", "titre", "lieu", "limite": (symbole, valeur), et les grandeurs du
     genre ; "valeur" : la valeur à écrire quand l'appelant la donne — la note, celle de la vérification} :
         « sigma » : "N" (N, > 0 : compression), "My" (N·mm, > 0 : fibre haute comprimée) ; et "sigma" (N/mm²) quand la
                     formule de la vérification amplifie la contrainte (φ, PE) : le profil est mis à l'échelle de cette valeur ;
@@ -687,7 +729,6 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
                     forme de σ(z), à l'échelle de la formule).
     Ses textes à leur taille et dans leur écriture FINALES (``T.E``), chacun sur une place libre."""
     lim, x_fin, E, m = vo["limite"], xo + w, T.E, T.E.pas
-    corps = _corps_titre(vo, w)
     g = [_txt(xo, 8.0 * m, vo["titre"], T.taille(corps), "start", ENCRE, True, indice=T.taille(INDICE * corps))]
     T.occuper(xo, 8.0 * m, vo["titre"], corps, "start", True)
     if vo.get("lieu"):
@@ -777,18 +818,22 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
     return g
 
 
-def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float, E: Ecriture = ECRAN) -> Tuple[List[str], float]:
+def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float, E: Ecriture = ECRAN, k_titres: Optional[float] = None) -> Tuple[List[str], float]:
     """Les éléments d'UNE rangée de volets côte à côte sur ``largeur`` (un filet entre deux), et sa hauteur. Un seul volet garde la
-    largeur d'un volet de trois : il ne s'étire pas. Ses textes : une règle de place libre pour toute la rangée (``_Textes``)."""
+    largeur d'un volet de trois : il ne s'étire pas. Ses textes : une règle de place libre pour toute la rangée (``_Textes``).
+    ``k_titres`` : la réduction des titres du dessin (``reduction_titres``) ; None : celle de cette rangée seule."""
     n, ligne = len(volets), LIGNE_LIMITE * E.pas
     w = largeur_volet(n, largeur, E.volet)
     hs = Coupe(s, 0.0, 0.0, hs, PART_COUPE * w).hs                # (un profilé large : sa coupe est moins haute, le dessin aussi)
+
+    k_titres = reduction_titres([volets], largeur, E) if k_titres is None else k_titres
+    corps = [_corps_titre(vo, w) * k_titres for vo in volets]
 
     def poser(decale: float) -> Tuple[List[str], _Textes]:
         T = _Textes(E)
         g_: List[str] = []
         for i, vo in enumerate(volets):
-            g_ += _volet(s, vo, i * (w + ECART_VOLETS), w, hs, decale, T)
+            g_ += _volet(s, vo, i * (w + ECART_VOLETS), w, hs, decale, T, corps[i])
         return g_, T
     # (des lignes de plus : sous un volet, la rangée grandit ; au-dessus, TOUTE la rangée descend d'autant — ses coupes restent
     #  alignées. Une première passe les compte, la rangée assez bas pour qu'aucune ne bute sur la tête des volets ; la seconde
@@ -824,10 +869,11 @@ def contraintes_rangees(ident: str, s: Dict, rangees: Sequence[Tuple[str, Sequen
     if len(rangees) == 1:
         return contraintes(ident, s, rangees[0][1], largeur, hs, ecriture)
     g, y = [], 0.0
+    k_titres = reduction_titres([volets for _nom, volets in rangees], largeur, ecriture)
     for nom, volets in rangees:
         g.append(_txt(0.0, y + 9.0 * ecriture.pas, nom, ecriture.taille(8.0), "start", MUET, True))
         y += 13.0 * ecriture.pas
-        r, H = _rangee(s, volets, largeur, hs, ecriture)
+        r, H = _rangee(s, volets, largeur, hs, ecriture, k_titres)
         g.append(f'<g transform="translate(0 {y:.2f})">{"".join(r)}</g>')
         y += H + 6.0
     return _svg_contraintes(ident, largeur, y - 6.0, "".join(g))

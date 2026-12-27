@@ -1360,6 +1360,62 @@ with mute(M, "VALEUR_UNIQUE", ""):
 with mute(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.message(x) for x in lignes if x)):
     chk("mutation « les explications reviennent en clair sous les blocs » : le contrôle rougit", pied_sol(neuf())[1] is None and len(pied_sol(neuf())[0]) == 5)
 
+print("=== (27/12/2026, réunion de l'étape 5) la coupe : « TN » ne s'écrit pas sur « D = … » — et sa mutation")
+# Le harnais a TROUVÉ, au téléphone, avec la police de secours : « D = 0,25 » / « TN » se touchent (encre commune) sous un radier de 40 m
+# assis à 0,25 m. « TN », posé le dernier, n'avait que deux places : prises l'une par « D = 0,25 », l'autre par le dessin, il
+# retombait sur la première. Il est posé avant « D = … », qui a ses douze places et une de plus.
+import types  # noqa: E402
+
+
+def boites_coupe(rep):
+    """{composition : {texte : (x1, y1, x2, y2)}} de « TN » et de « D = … » dans la coupe d'une réponse, à leur largeur PRUDENTE."""
+    out = {}
+    svg_ = next(v_["svg"] for v_ in rep["vues"] if v_["cle"] == "coupe")
+    for cl_, corps_ in re.findall(r'<svg class="(dx-[lme])[^"]*"[^>]*>(.*?)</svg>', svg_, re.S):
+        for attrs_, t_ in re.findall(r"<text ([^>]*)>(.*?)</text>", corps_, re.S):
+            t_ = re.sub(r"<[^>]+>", "", t_)
+            if t_ != "TN" and not t_.startswith("D = "):
+                continue
+            a_ = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs_))
+            fs_, x_, y_ = float(a_["font-size"]), float(a_["x"]), float(a_["y"])
+            w_ = C.largeur_ecran(t_, fs_, "font-weight" in a_)
+            x0_ = x_ if a_.get("text-anchor") == "start" else (x_ - w_ if a_.get("text-anchor") == "end" else x_ - w_ / 2)
+            out.setdefault(cl_, {})[t_] = (x0_, y_ - 0.8 * fs_, x0_ + w_, y_ + 0.2 * fs_)
+    return out
+
+
+def tn_sur_d(etat):
+    """Les compositions de la coupe de ``etat`` où « TN » et « D = … » se recouvrent ; et le nombre de compositions lues."""
+    rep_ = req(module="sol", action="calculer", etat=copy.deepcopy(etat))
+    b_ = boites_coupe(rep_)
+    sur_ = [cl_ for cl_, d_ in b_.items() for t_, bd_ in d_.items() if t_ != "TN" and "TN" in d_
+            and bd_[0] < d_["TN"][2] and d_["TN"][0] < bd_[2] and bd_[1] < d_["TN"][3] and d_["TN"][1] < bd_[3]]
+    return sur_, sum(1 for d_ in b_.values() if len(d_) == 2)
+
+
+e_rad = neuf()["etat"]
+for ch_, v_ in (("L", "60"), ("B", "40"), ("D", "0,25"), ("q", "35")):
+    e_rad = mod(e_rad, [ch_], v_)["etat"]
+ETATS_TN = {"un radier de 40 m assis à 0,25 m": e_rad, "la note neuve": neuf()["etat"],
+            "une semelle de 0,2 m assise à 4,875 m": mod(mod(neuf()["etat"], ["B"], "0,2")["etat"], ["D"], "4,875")["etat"]}
+for nom_, e_ in ETATS_TN.items():
+    sur_, lues_ = tn_sur_d(e_)
+    chk(f"la coupe, {nom_} : « TN » et « D = … » ne se recouvrent dans aucune de ses compositions ({lues_} lues, à la largeur prudente)",
+        lues_ >= 2 and not sur_, (lues_, sur_))
+src_ds = open(DS.__file__, encoding="utf-8").read()
+ligne_tn = '    etiquettes.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))\n'
+fin_ds = "    out += etiquettes\n    return _svg(ident, LW, max(bas), \"\".join(out), \"Coupe de la semelle sur le profil\", _hachures(ident))\n"
+chk("la source à muter : la ligne de « TN » et la fin de la coupe y sont, une fois chacune", src_ds.count(ligne_tn) == 1 and src_ds.count(fin_ds) == 1,
+    (src_ds.count(ligne_tn), src_ds.count(fin_ds)))
+mute_ds = types.ModuleType("api_web.dessin_sol")
+mute_ds.__file__, mute_ds.__package__ = DS.__file__, "api_web"
+exec(compile(src_ds.replace(ligne_tn, "").replace(fin_ds, ligne_tn + fin_ds), DS.__file__, "exec"), mute_ds.__dict__)
+with mute(M, "DS", mute_ds):
+    sur_, lues_ = tn_sur_d(e_rad)
+chk("mutation « TN posé le dernier » : sous le radier, « TN » retombe sur « D = 0,25 » — le contrôle rougit", bool(sur_), (lues_, sur_))
+sur_, lues_ = tn_sur_d(e_rad)
+chk("témoin : la mutation retirée, la coupe du radier est de nouveau bonne", lues_ >= 2 and not sur_, (lues_, sur_))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

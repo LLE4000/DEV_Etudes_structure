@@ -766,17 +766,25 @@ def largeur_ecran(texte: str, fs: float, gras: bool = False) -> float:
     return fs * sum(LARGEUR_ECRAN[_sorte_ecran(ch)][g] for ch in str(texte))
 
 
-def replier(texte: str, largeur: float, fs: float, gras: bool = False) -> List[str]:
+def replier(texte: str, largeur: float, fs: float, gras: bool = False, aux_points: bool = False) -> List[str]:
     """Les lignes d'un texte replié aux espaces, chacune au plus ``largeur`` (estimée par ``largeur_ecran``) ; un mot plus
-    large que la ligne reste seul sur la sienne."""
-    lignes: List[str] = []
-    for mot in str(texte).split(" "):
-        essai = f"{lignes[-1]} {mot}" if lignes else mot
-        if lignes and largeur_ecran(essai, fs, gras) <= largeur:
-            lignes[-1] = essai
-        else:
-            lignes.append(mot)
-    return lignes
+    large que la ligne reste seul sur la sienne. ``aux_points`` : un texte trop large se coupe d'abord APRÈS ses « · » (le
+    point finit sa ligne), et aux espaces seulement dans un morceau qui ne tient pas — « … à la portée · » / « flexion et
+    effort tranchant », plutôt qu'un mot seul sur la dernière ligne."""
+    def remplir(pieces: Sequence[str]) -> List[str]:
+        lignes: List[str] = []
+        for p in pieces:
+            essai = f"{lignes[-1]} {p}" if lignes else p
+            if lignes and largeur_ecran(essai, fs, gras) <= largeur:
+                lignes[-1] = essai
+            else:
+                lignes.append(p)
+        return lignes
+    t = str(texte)
+    if aux_points and " · " in t and largeur_ecran(t, fs, gras) > largeur:
+        m = t.split(" · ")
+        return [li for bloc in remplir([x + " ·" for x in m[:-1]] + m[-1:]) for li in remplir(bloc.split(" "))]
+    return remplir(t.split(" "))
 
 
 def rappel_jeu(jeu_cm: float, pas_cm: float, sujet: str = "Barres dessinées") -> str:

@@ -557,6 +557,50 @@ plan = DD.svg_plan("t", s0, ref["dalle"])
 chk("plan : les deux nappes, leurs espacements cotés et le repère (principale Y)",
     all(t in plan for t in ("Armature inférieure", "Armature supérieure", ">100<", "direction principale : Y")), plan[:200])
 
+
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) une cote trop courte pour porter son nombre l'écrit À CÔTÉ de sa
+# ligne : la marge de droite du plan suit la largeur PRUDENTE de ce nombre (dessin_dalle.debord_plan). Elle était fixe : avec
+# la police de secours, plus large, « 100 » sortait de 3,8 px du plan d'une bande de 2 m. Dalle et prédalle : la même vue.
+def cotes_sorties(svg_):
+    """Dans chaque composition d'un plan, les nombres écrits à côté de leur cote (ancre « start », sans rotation) dont la
+    largeur prudente dépasse le cadre : [(composition, nombre, dépassement)] ; et le compte de ces nombres."""
+    import xml.etree.ElementTree as ET
+    sorties, vus = [], 0
+
+    def voir(e, dx, cadre, nom):
+        nonlocal vus
+        tr = re.match(r"translate\(([-\d.]+)", e.get("transform") or "")
+        if e.tag.endswith("svg") and e.get("viewBox"):
+            x0_, _y, w_, _h = (float(v_) for v_ in e.get("viewBox").split())
+            cadre, nom, dx = x0_ + w_, e.get("class") or "seul", 0.0
+        if e.tag.endswith("text"):
+            if e.get("text-anchor") == "start" and not e.get("transform") and re.fullmatch(r"[\d\u202f,]+", e.text or ""):
+                vus += 1
+                droite = dx + float(e.get("x")) + C.largeur_ecran(e.text, float(e.get("font-size")), True)
+                if droite > cadre:
+                    sorties.append((nom, e.text, round(droite - cadre, 1)))
+            return
+        for f_ in e:
+            voir(f_, dx + (float(tr.group(1)) if tr else 0.0), cadre, nom)
+    voir(ET.fromstring(svg_), 0.0, 0.0, "")
+    return sorties, vus
+
+
+_b200 = saisir(nouveau()["etat"], "b", "200")
+_pd200 = saisir(_b200["etat"], "type", "predalle")
+_plans = {"dalle": next(v_["svg"] for v_ in _b200["vues"] if v_["cle"] == "p0"), "prédalle": next(v_["svg"] for v_ in _pd200["vues"] if v_["cle"] == "p0")}
+_sorties = {k_: cotes_sorties(v_) for k_, v_ in _plans.items()}
+chk("plan d'une bande de 2 m (dalle et prédalle, chaque composition de l'écran) : « 100 », écrit à côté de sa cote, tient dans "
+    "le dessin à sa largeur prudente", all(vus_ >= 2 and not so_ for so_, vus_ in _sorties.values()), _sorties)
+_debord = DD.debord_plan
+DD.debord_plan = lambda s_, cote_, b_mm_, u_: 2.6 * u_
+try:
+    _mut_plan = cotes_sorties(DD.svg_plan("t", large["sections"][0], large["dalle"]))[0]
+finally:
+    DD.debord_plan = _debord
+chk("plan : MUTATION — la marge fixe d'avant (2,6 u) remise : la garde voit « 100 » sortir du dessin ; la marge d'aujourd'hui le tient",
+    any(t_ == "100" for _c, t_, _d in _mut_plan) and not cotes_sorties(DD.svg_plan("t", large["sections"][0], large["dalle"]))[0], _mut_plan)
+
 # ------------------------------------------------------------------ 11. le site affiche le moteur, sur des dalles tirées au sort
 rng = random.Random(20261107)
 fautes = []

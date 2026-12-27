@@ -12,6 +12,8 @@ Ce que la suite prouve, sur les états du parcours du module et trois états dur
   2. chaque appui, charge, filière et engin a son nom sur le plan ;
   3. les textes des trois dessins de la note s'impriment à ``TEXTE_DESSIN`` (6,1 pt) au moins, à toute largeur de colonne ;
   4. MUTATION (en mémoire) : la règle de place éteinte (chaque étiquette à sa première place) rougit.
+  5. (27/12/2026) la cote de portée garde de l'air au-dessus de ses capitales ; le bandeau du balayage et le plan dessous se composent
+     pour leur place RÉELLE (la feuille moins les marges de « .chp-vue » : copie nommée de la feuille de style) — une MUTATION chacun.
 
     /usr/bin/python3.12 tests/test_plancher_charges_dessin.py
 """
@@ -25,7 +27,11 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+sys.path.insert(0, ICI)
 
+import compositions_dessin as CD  # noqa: E402
+from api_web import dessin_formats as DF  # noqa: E402
+from api_web import dessin_plancher as DPL  # noqa: E402
 from api_web import plancher as PLW  # noqa: E402
 from api_web import routeur  # noqa: E402
 from plancher.charges import dessin as DS  # noqa: E402
@@ -165,6 +171,66 @@ def main():
     ko, _r, _a = balayer(ecran, note)
     DS._Etiquettes._place = place
     chk("MUTATION : la règle de place éteinte (chaque étiquette à sa première place) rougit", len(ko) >= 3, list(ko)[:4])
+    # ---- (27/12/2026, réunion de l'étape 5) la cote de portée a de l'air au-dessus d'elle ; le balayage se compose pour sa place RÉELLE
+    cote = re.compile(r'<text x="[-\d.]+" y="([-\d.]+)" font-size="([\d.]+)"[^>]*>L = [^<]*</text>')
+
+    def sans_air(ctxs):
+        """[(taille demandée, corps, air en corps)] des cotes « L = … m » dont les capitales (0,73 du corps) sont à moins d'un dixième
+        de corps du haut de la feuille."""
+        ko = []
+        for ctx in ctxs:
+            for t in (0.0, 400.0, 900.0):
+                svg = DS.plan({**ctx, "texte": t})[0]
+                haut = float(re.search(r'viewBox="[-\d.]+ ([-\d.]+) ', svg).group(1))
+                ko += [(t, fs, round((y - 0.73 * fs - haut) / fs, 3)) for y, fs in ((float(a), float(b)) for a, b in cote.findall(svg))
+                       if y - 0.73 * fs - haut < 0.1 * fs]
+        return ko
+    ko, lues = sans_air(ecran), sum(len(cote.findall(DS.plan(c)[0])) for c in ecran)
+    # (la portée se cote en haut quand les éléments portent dans le sens 1 : la moitié des plans)
+    chk(f"la cote de portée garde un dixième de corps d'air au-dessus de ses capitales, à trois tailles ({lues} plans)", lues >= 7 and not ko, ko[:4])
+    air, DS.AIR_HAUT = DS.AIR_HAUT, 0.75
+    try:
+        ko = sans_air(ecran)
+    finally:
+        DS.AIR_HAUT = air
+    chk("MUTATION : l'air d'avant (0,75 du corps : 0,02 au-dessus des capitales) rougit", bool(ko), ko[:3])
+
+    css = open(os.path.join(RACINE, "site", "web", "css", "modules", "plancher.css"), encoding="utf-8").read()
+    m = re.search(r"\.sheet \.draw > \.chp-vue \{[^}]*padding:\s*[\d.]+px ([\d.]+)px [\d.]+px;", css)
+    marge = 2 * float(m.group(1)) if m else None
+    chk("copie NOMMÉE : MARGE_VUE = les deux marges de côté d'une vue composée (« .chp-vue », css/modules/plancher.css)", marge == DPL.MARGE_VUE,
+        (marge, DPL.MARGE_VUE))
+    # les places RÉELLES : la feuille moins ces marges (le bandeau, de hauteur libre) ; le plan dessous : mesurées, et le téléphone de même
+    reelles = {"bandeau": [[(l - (marge or 0), 1e9) for l, _h in places] for places in DF.FEUILLES],
+               "plan": [DPL.SOUS_BANDEAU[0], DPL.SOUS_BANDEAU[1], [(l - (marge or 0), h) for l, h in DF.ETROITES]]}
+
+    def petits_du_balayage(etats):
+        """(vues lues, [(état, bandeau | plan, composition, px)] des compositions dont un texte fait moins de 9 px à sa place réelle)."""
+        ko, n = [], 0
+        for i, e in enumerate(etats):
+            r = json.loads(routeur.traiter(json.dumps({"module": "plancher", "action": "calculer", "etat": copy.deepcopy(e)})))
+            for v in r.get("vues") or []:
+                if v["cle"] != "balayage":
+                    continue
+                n += 1
+                h, j, svgs = v["svg"], v["svg"].find("<svg"), []
+                while j >= 0:
+                    svgs.append(CD.ferme(h[j:]))
+                    j = h.find("<svg", j + len(svgs[-1]))
+                for quoi, s in zip(("bandeau", "plan"), svgs):
+                    for c, morceau in CD.compositions(s).items():
+                        px = DF.taille(morceau, reelles[quoi]["lme".index(c)])
+                        ko += [(i, quoi, c, round(px, 2))] if px < DF.PETIT - 0.05 else []
+        return n, ko
+    etats = [r["etat"] for r in PLW.PARCOURS if r.get("action") == "calculer"] + durs()
+    n, ko = petits_du_balayage(etats)
+    chk(f"le balayage ({n} vues : le bandeau, le plan dessous, leurs trois compositions) : aucun texte sous 9 px à sa place réelle", n >= 3 and not ko, ko[:6])
+    marge_vue, DPL.MARGE_VUE = DPL.MARGE_VUE, 0.0
+    try:
+        _n, ko = petits_du_balayage(etats)
+    finally:
+        DPL.MARGE_VUE = marge_vue
+    chk("MUTATION : le bandeau composé pour la feuille entière (358 px au téléphone, pour 350) rougit", any(q == "bandeau" and c == "e" for _i, q, c, _p in ko), ko[:4])
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     return 1 if KO else 0
 

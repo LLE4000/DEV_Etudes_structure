@@ -164,10 +164,11 @@ JUSTIFIES = {
     **{("acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py", "_hachures", sorte):
        "dessin : les hachures à 45° d'un polygone, l'étendue de ses sommets ; aucune valeur publiée"
        for sorte in ("max", "min")},
-    **{(f"api_web/{fic}.py", "_plan", "min"):
-       "dessin : la paire de barres voisines la plus proche du milieu de la vue, pour coter leur espacement (exact) ; aucun "
-       "extrême publié"
-       for fic in ("dessin_dalle", "dessin_predalle")},
+    # (27/12/2026, réunion de l'étape 5 — la suite SUIT : ce « min » se lisait deux fois, dans le ``_plan`` de la dalle et dans
+    #  celui de la prédalle ; il vit désormais dans la seule ``dessin_dalle.entre_barres``, que la prédalle appelle)
+    ("api_web/dessin_dalle.py", "entre_barres", "min"):
+        "dessin : la paire de barres voisines la plus proche du milieu de la vue, pour coter leur espacement (exact) ; aucun "
+        "extrême publié",
     ("api_web/saf.py", "_ecrire", "any"):
         "contrôle : chaque épaisseur essayée par « Proposer » a sa ligne avant d'être gardée ; aucun extrême",
     ("saf/fondation_grue/proposition.py", "meilleure", "min"):

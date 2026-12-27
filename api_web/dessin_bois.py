@@ -214,7 +214,10 @@ def _lignes(x: float, y: float, texte: str, taille: float, couleur: str, F: Feui
     """Un texte centré en ``x``, replié à la largeur de la feuille : (svg, l'ordonnée de sa dernière ligne)."""
     large = 2 * min(x, F.largeur - x) - 10.0
     out = ""
-    for n, ligne in enumerate(C.replier(texte, large, taille * 0.9, gras)):          # (0,9 : la table est prudente de 12 %)
+    # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : la largeur se comptait à 90 % de la taille écrite (« la table est
+    #  prudente de 12 % » — pour Inter) ; avec la police de secours, au téléphone, la légende de la déformée sortait de la feuille.
+    #  Elle se compte à la taille écrite, et la ligne se coupe d'abord après ses « · ».)
+    for n, ligne in enumerate(C.replier(texte, large, taille, gras, aux_points=True)):
         y += taille * pas if n else 0.0
         out += _txt(x, y, C.esc(ligne), taille, couleur=couleur, gras=gras)
     return out, y
@@ -225,6 +228,14 @@ def _lamelles(r: Dict) -> int:
     if r["materiau"]["type"] != D.LAMELLE:
         return 0
     return max(2, round(r["geometrie"]["h"] / D.EPAISSEUR_LAMELLE))
+
+
+def valeurs_dessus(F: Feuille, x2: float, textes: Sequence[str]) -> bool:
+    """Les valeurs des charges s'écrivent-elles AU-DESSUS de leurs bandes ? Sur la feuille étroite, toujours ; sur la large, dès
+    qu'une valeur ne tient pas à droite de sa bande, à sa largeur PRUDENTE.
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : à droite de sa bande, une valeur longue (« q = 38,125 kN/m ») sortait
+    de la feuille large avec la police de secours, de 11 px.)"""
+    return F.etroite or any(x2 + 14 + C.largeur_ecran(t, 14.5, True) > F.largeur - 2 for t in textes)
 
 
 def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float, F: Feuille) -> Tuple[str, float]:
@@ -238,25 +249,25 @@ def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float, F: Feuille) -
     HT = 60.0
     hq = max(14.0, HT * q / total) if q > 0 else 0.0
     hg = max(14.0, HT * g / total) if g > 0 else 0.0
-    out, y = "", y_haut + (14.0 if F.etroite else 0.0)
+    # (lot DH, étape 4, P11 — K5.3d/K4.9, D4 a) q en mode linéique EST la saisie Q : telle que gardée (« 1,125 ») ;
+    # g (poids propre compris) et q = q_s·e sont des résultats
+    bandes = [(hb, teinte, couleur, f"{nom} = {C.saisie(valeur, 2) if nom == 'q' and ch['mode'] != 'surfacique' else _v(valeur, 2)} kN/m")
+              for valeur, hb, teinte, couleur, nom in ((q, hq, TEINTE_Q, ROUGE, "q"), (g, hg, TEINTE_G, ARDOISE, "g")) if hb > 0]
+    dessus = valeurs_dessus(F, x2, [t for *_, t in bandes])
+    out, y = "", y_haut + (14.0 if dessus else 0.0)
     y_nom, x_nom = y_haut + 4.0, x1
     n = 17 if not F.etroite else 13
-    for valeur, hb, teinte, couleur, nom in ((q, hq, TEINTE_Q, ROUGE, "q"), (g, hg, TEINTE_G, ARDOISE, "g")):
-        if hb <= 0:
-            continue
+    for hb, teinte, couleur, t in bandes:
         out += f'<rect x="{_f(x1)}" y="{_f(y)}" width="{_f(x2 - x1)}" height="{_f(hb)}" fill="{teinte}"/>'
         out += _ligne(x1, y, x2, y, couleur, 1.6)
         for i in range(n):
             xa = x1 + (x2 - x1) * i / (n - 1)
             out += _fleche(xa, y, y + hb, couleur, 1.1, min(7.0, hb * 0.55))
-        # (lot DH, étape 4, P11 — K5.3d/K4.9, D4 a) q en mode linéique EST la saisie Q : telle que gardée (« 1,125 ») ;
-        # g (poids propre compris) et q = q_s·e sont des résultats
-        txt = C.saisie(valeur, 2) if nom == "q" and ch["mode"] != "surfacique" else _v(valeur, 2)
-        if F.etroite:
-            out += _txt(x_nom, y_nom, f"{nom} = {txt} kN/m", 14.5, "start" if x_nom == x1 else "end", couleur, True)
+        if dessus:
+            out += _txt(x_nom, y_nom, t, 14.5, "start" if x_nom == x1 else "end", couleur, True)
             x_nom = x2
         else:
-            out += _txt(x2 + 14, y + hb / 2 + 5, f"{nom} = {txt} kN/m", 14.5, "start", couleur, True)
+            out += _txt(x2 + 14, y + hb / 2 + 5, t, 14.5, "start", couleur, True)
         y += hb
     return out, y
 

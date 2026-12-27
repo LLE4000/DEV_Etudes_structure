@@ -469,6 +469,31 @@ def coupe_ecran(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> st
 
 
 # ------------------------------------------------------------------ le plan des nappes
+def entre_barres(s: Dict, cote: str, dk: str, b_mm: float, u: float) -> Optional[Tuple[float, float]]:
+    """Les deux barres de la base ``dk`` de la nappe ``cote`` que le plan COTE : les plus proches du milieu de la vue (leurs
+    abscisses dans la vue) ; None quand la vue en montre moins de deux."""
+    x0, W = fenetre(b_mm)
+    c = s["faces"][f"{cote}_{dk}"]["couches"][0]
+    ps = [p - x0 for p in positions(c, b_mm, 0) if c["d"] / 2 + 0.1 * u < p - x0 < W - c["d"] / 2 - 0.1 * u]
+    if len(ps) < 2:
+        return None
+    k = min(range(len(ps) - 1), key=lambda n: abs((ps[n] + ps[n + 1]) / 2 - W / 2))
+    return ps[k], ps[k + 1]
+
+
+def debord_plan(s: Dict, cote: str, b_mm: float, u: float) -> float:
+    """La place que le plan de la nappe ``cote`` prend À DROITE de sa vue : la cote de l'espacement de ses barres X, dont le
+    nombre s'écrit à côté de sa ligne quand elle est trop courte pour le porter (« 100 » entre deux barres à 100 mm, sur
+    une bande de 2 m).
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : cette marge était fixe, 2,6 u ; avec la police de secours,
+    plus large, « 100 » sortait de 3,8 px du plan. Elle vient désormais de la largeur PRUDENTE du nombre, 0,25 u d'air.)"""
+    e = entre_barres(s, cote, "x", b_mm, u)
+    if not e:
+        return 0.0
+    w = _couchee(e[1] - e[0], _mm(e[1] - e[0]), 0.8, u)
+    return max(2.6 * u, 1.45 * u + w)
+
+
 def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None, large: float = 0.0,
           dy: float = 0.0) -> Tuple[str, float]:
     """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` : la
@@ -502,12 +527,10 @@ def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float,
     # les cotes : la vue en haut, l'espacement de la base X à droite, celui de la base Y dessous
     g.append(_cote_h(0, W, -1.0 * u, _texte_vue(b_mm, W), u))
     for dk in ("x", "y"):
-        c = s["faces"][f"{cote}_{dk}"]["couches"][0]
-        ps = [p - x0 for p in positions(c, b_mm, 0) if c["d"] / 2 + 0.1 * u < p - x0 < W - c["d"] / 2 - 0.1 * u]
-        if len(ps) < 2:
+        e = entre_barres(s, cote, dk, b_mm, u)
+        if not e:
             continue
-        k = min(range(len(ps) - 1), key=lambda i: abs((ps[i] + ps[i + 1]) / 2 - W / 2))
-        a, b = ps[k], ps[k + 1]
+        a, b = e
         if dk == "x":
             g.append(_attache(W + 0.15 * u, W - a, W + 1.1 * u, W - a, u) + _attache(W + 0.15 * u, W - b, W + 1.1 * u, W - b, u)
                      + _cote_v(W + 0.8 * u, W - b, W - a, _mm(b - a), u, droite=True))
@@ -552,12 +575,12 @@ def svg_plan(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: float
     if colonnes == 2:
         g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
         g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
-        largeur, bas = 2 * W + gap + 3.4 * u, h2
+        largeur, bas = 2 * W + gap + 0.8 * u + debord_plan(s, "sup", b_mm, u), h2      # (la nappe supérieure est à droite)
         y_rep = h1 + 2.8 * u                        # le repère, sous la légende de la nappe inférieure
     else:
         g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
         g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
-        largeur, bas = large + 0.8 * u, h1 + 4.4 * u + h2
+        largeur, bas = max(large, W + max(debord_plan(s, c, b_mm, u) for c in ("inf", "sup"))) + 0.8 * u, h1 + 4.4 * u + h2
         y_rep = bas + 2.8 * u
     rep = _repere(0.3 * u, y_rep, u, p)
     haut = max(y_rep + 0.8 * u, bas)

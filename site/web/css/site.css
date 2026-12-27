@@ -777,6 +777,14 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 
 /* ================================================================ téléphone : 700 px et moins */
 @media (max-width: 700px) {
+  /* (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : Données béton, Enrobage, Tableau des armatures et Catalogue, les pages
+     sans établi, ne laissaient que 332 px au dessin sur un téléphone de 390 px, quand ses compositions sont faites pour 358 — celles
+     des pages à établi (css/etabli.css) : « parement exposé » y tombait à 8,5 px, la masse d'un diamètre à 8,4 px.)
+     La toile et la feuille d'un DESSIN serrent leurs côtés : 6 px, le filet de la feuille, 9 px — 358 px de dessin. Un tableau, un
+     texte (« .draw.bloc ») gardent leurs 18 px. La charte (css/charte.css, la copie de la maquette) donne 10 et 18 px : elle se
+     surcharge ici, pas chez elle. tests/test_dessins_ecran.py lie ces marges à dessin_formats.ETROITES. */
+  .stage { padding-left: 6px; padding-right: 6px; }
+  .sheet .draw.dessin { padding-left: 9px; padding-right: 9px; }
   /* l'en-tête : retour, nom de la note (on le change en le touchant), taux, menu des actions */
   .mtop { gap: 4px; padding: 0 4px; }
   .mtop .btn.icon { width: 44px; height: 44px; flex: none; }

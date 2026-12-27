@@ -508,12 +508,19 @@
 .et-bloc .el.vc { padding: 7px 12px 8px; gap: 3px; border-bottom: 0; border-top: 1px solid var(--line); }
 .el.vc.fixe { cursor: default; }
 /* la 1ʳᵉ ligne garde ses trois colonnes (site.css permet aux autres résultats de les empiler) : le nom, la pièce, le taux au bout.
-   Quand la place manque, le nom et la pièce se replient DANS leur colonne, la pièce d'abord ; rien ne se coupe : aucune des deux ne
-   descend sous son mot le plus long (min-content — à 0, « Décoffrage » se lisait « Décoffrag » ⏎ « e » à côté d'une pièce longue :
-   le parcours des lignes l'a trouvé à la réunion, 27/12/2026) */
+   Quand la place manque, le nom et la pièce se replient DANS leur colonne : la PIÈCE cède d'abord, jusqu'à son mot le plus long
+   (min-content) ; le nom ne cède qu'ensuite, et ne se coupe dans un mot que s'il est, seul, plus long que la ligne — un nom tapé
+   d'un seul mot.
+   (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, deux fois. À 0 pour les deux et 1 pour 2, « Décoffrage » se lisait
+   « Décoffrag » ⏎ « e » à côté d'une pièce longue (parcours des lignes, âge du béton). Corrigé par « min-content » sur le nom
+   aussi : le nom « POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2 » ne cédait plus du tout et sortait du bloc « Note entière » du taux
+   d'armature à 1 280 px (parcours des boîtes). La pièce cède la première ; le nom garde le droit de céder.
+   DIX MILLIONS pour un : une boîte flexible partage le manque au prorata, elle ne connaît pas « d'abord ». À mille pour un, le nom
+   perdait encore 3/64 px à côté d'une pièce de 600 px — assez pour couper « Décoffrage » (mesuré). À dix millions, sa part tombe
+   sous le 1/64 px que le navigateur sait compter : zéro.) */
 .el.vc .l1 { gap: 8px; min-height: 22px; flex-wrap: nowrap; }
-.el.vc .l1 b { font-size: 12.5px; line-height: 1.25; flex: 1 1 auto; min-width: min-content; white-space: normal; }
-.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: min-content; flex: 0 2 auto; font-size: 11.5px; }
+.el.vc .l1 b { font-size: 12.5px; line-height: 1.25; flex: 1 1 auto; min-width: 0; white-space: normal; }
+.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: min-content; flex: 0 10000000 auto; font-size: 11.5px; }
 .el.vc .l1 .pct { flex: none; min-width: 40px; text-align: right; font-size: 12.5px; font-weight: 650; color: var(--ink); }
 .el.vc .l1 .pct.f { color: var(--att); } .el.vc .l1 .pct.v { color: var(--vrf); } .el.vc .l1 .pct.r { color: var(--nok); }
 .el.vc .l2 { gap: 10px; }

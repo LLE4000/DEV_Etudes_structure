@@ -527,6 +527,9 @@ elevation = coupe_aa                 # l'« élévation » de la famille : la co
 
 
 # -------------------------------------------------------------------- domaine
+LEGENDE_DOMAINE = ("niveau 2 : domaine exact (information)", "niveau 1 : Table 6.7, interaction linéaire (verdict)")
+
+
 def domaine(R, opt=None):
     """Le diagramme (Mx, My) à N = NEd : frontière exacte du niveau 2 (bloc
     fjd, tiges tendues à leur résistance), losange du niveau 1 (Table 6.7,
@@ -565,13 +568,14 @@ def domaine(R, opt=None):
     corps.append(_text(["tx"], E - 2.4 * fs, -0.5 * fs, "M_x (kN·m)", 0.85 * fs))
     corps.append(_text(["tx"], 2.6 * fs, -E + 0.9 * fs, "M_y (kN·m)", 0.85 * fs))
     y0 = E + 1.7 * fs
+    # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : chaque ligne de la légende était CENTRÉE sur une largeur
+    #  estimée au nombre de ses lettres — les deux débuts ne s'alignaient pas — et la dernière sortait du dessin par le bas, de la
+    #  descente de ses lettres (2,6 px au PC). Elles s'ancrent à gauche, au même x, et le dessin descend de 0,4·fs.)
     corps.append(_path(["d2"], [[(-E, y0), (-E + 2.2 * fs, y0)]]))
-    corps.append(_text([], -E + 2.6 * fs + 0.56 * 0.75 * fs * 22, y0 + 0.28 * fs,
-                       "niveau 2 : domaine exact (information)", 0.75 * fs))
+    corps.append(_text([], -E + 2.8 * fs, y0 + 0.28 * fs, LEGENDE_DOMAINE[0], 0.75 * fs, anchor="start"))
     corps.append(_path(["d1"], [[(-E, y0 + 1.5 * fs), (-E + 2.2 * fs, y0 + 1.5 * fs)]]))
-    corps.append(_text([], -E + 2.6 * fs + 0.56 * 0.75 * fs * 27, y0 + 1.78 * fs,
-                       "niveau 1 : Table 6.7, interaction linéaire (verdict)", 0.75 * fs))
-    vb = (-E - 2.6 * fs, -E - 1.4 * fs, 2 * E + 4.2 * fs, 2 * E + 5.0 * fs)
+    corps.append(_text([], -E + 2.8 * fs, y0 + 1.78 * fs, LEGENDE_DOMAINE[1], 0.75 * fs, anchor="start"))
+    vb = (-E - 2.6 * fs, -E - 1.4 * fs, 2 * E + 4.2 * fs, 2 * E + 5.4 * fs)
     return Dessin(viewbox=vb, corps=corps, cotes=[], cartouche=[],
                   aria="Domaine résistant (Mx, My) du pied de poteau à N donné", fs=fs)
 

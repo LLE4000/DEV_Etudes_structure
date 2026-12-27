@@ -41,8 +41,8 @@ from typing import Dict, List, Optional, Tuple
 
 from . import commun as C
 from . import dalle_nappes as NAP
-from .dessin_dalle import (_cote_v, cotes_de_cote, dispositions_toutes, ecran, en_tete_section, entrees_plan, legende_nappes, marges, piece,
-                           poser_blocs, rappel_replie)
+from .dessin_dalle import (_cote_v, cotes_de_cote, debord_plan, dispositions_toutes, ecran, en_tete_section, entre_barres, entrees_plan,
+                           legende_nappes, marges, piece, poser_blocs, rappel_replie)
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
@@ -443,12 +443,10 @@ def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float,
         g.append(piece(i, f"{cote}_{dk}-{j}", barres))
     g.append(_cote_h(0, W, -1.0 * u, _texte_vue(b_mm, W), u))
     for dk in ("x", "y"):
-        c = s["faces"][f"{cote}_{dk}"]["couches"][0]
-        ps = [p - x0 for p in positions(c, b_mm, 0) if c["d"] / 2 + 0.1 * u < p - x0 < W - c["d"] / 2 - 0.1 * u]
-        if len(ps) < 2:
+        e = entre_barres(s, cote, dk, b_mm, u)
+        if not e:
             continue
-        k = min(range(len(ps) - 1), key=lambda i: abs((ps[i] + ps[i + 1]) / 2 - W / 2))
-        a, b = ps[k], ps[k + 1]
+        a, b = e
         if dk == "x":
             g.append(_attache(W + 0.15 * u, W - a, W + 1.1 * u, W - a, u) + _attache(W + 0.15 * u, W - b, W + 1.1 * u, W - b, u)
                      + _cote_v(W + 0.8 * u, W - b, W - a, _mm(b - a), u, droite=True))
@@ -495,11 +493,11 @@ def svg_plan(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: fl
     if colonnes == 2:
         g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
         g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
-        largeur, bas = 2 * W + gap + 3.4 * u, max(h1, h2)
+        largeur, bas = 2 * W + gap + 0.8 * u + debord_plan(s, "sup", b_mm, u), max(h1, h2)   # (dessin_dalle.debord_plan)
     else:
         g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
         g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
-        largeur, bas = large + 0.8 * u, h1 + 4.4 * u + h2
+        largeur, bas = max(large, W + max(debord_plan(s, c, b_mm, u) for c in ("inf", "sup"))) + 0.8 * u, h1 + 4.4 * u + h2
     y_rep = bas + 2.8 * u
     rep = _repere(0.3 * u, y_rep, u, p, largeur - 1.4 * u)
     haut = y_rep + 0.8 * u

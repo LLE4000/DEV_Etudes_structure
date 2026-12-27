@@ -314,15 +314,30 @@ def _marge(etiquettes: Sequence[str], au_moins: float) -> float:
     return max(au_moins, 8.0 + max((_largeur(t, T_GRAD) for t in etiquettes), default=0.0) + 8.0 + 1.5 * T_TITRE)
 
 
+def lignes_titre_x(x: float, texte: str, largeur: float) -> List[str]:
+    """Les lignes du titre de l'axe horizontal, centré en ``x`` : UNE quand elle tient dans la feuille ; sinon il se coupe DEVANT
+    sa parenthèse (« Jour depuis le bétonnage » / « (0 : le jour du bétonnage) · dates »), et aux espaces seulement après.
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : la largeur se comptait à 92 % de la taille écrite ; avec la police
+    de secours, au téléphone, la ligne sortait du dessin de 5 px, et elle finissait sur un « · » avec « dates » seul dessous.
+    La largeur est désormais la PRUDENTE, à la taille écrite.)"""
+    dispo = 2 * min(x, largeur - x) - 8
+    if C.largeur_ecran(texte, T_TITRE, True) <= dispo:
+        return [texte]
+    tete, par, queue = texte.partition(" (")
+    if par and all(C.largeur_ecran(t, T_TITRE, True) <= dispo for t in (tete, "(" + queue)):
+        return [tete, "(" + queue]
+    return C.replier(texte, dispo, T_TITRE, True)
+
+
 def _titre_x(x: float, y: float, texte: str, largeur: float) -> str:
     """Le titre de l'axe horizontal, sur deux lignes quand la feuille est étroite ; ``y`` : sa dernière ligne."""
-    lignes = C.replier(texte, 2 * min(x, largeur - x) - 8, T_TITRE * 0.92, True)
+    lignes = lignes_titre_x(x, texte, largeur)
     return "".join(_txt(x, y - 19 * (len(lignes) - 1 - i), li, T_TITRE, "middle", ENCRE, True) for i, li in enumerate(lignes))
 
 
 def _pied(texte: str, x: float, largeur: float, date: bool) -> float:
     """La hauteur sous le tracé : les graduations, les dates s'il y en a, le titre de l'axe sur ses lignes."""
-    return (66.0 if date else 50.0) + 19 * (len(C.replier(texte, 2 * min(x, largeur - x) - 8, T_TITRE * 0.92, True)) - 1)
+    return (66.0 if date else 50.0) + 19 * (len(lignes_titre_x(x, texte, largeur)) - 1)
 
 
 def _nom_indexe(t: str) -> str:

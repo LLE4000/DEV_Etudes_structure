@@ -172,6 +172,23 @@ r = req(action="calculer", etat=e)
 chk("cornière : axes u-u et v-v dans les sections, le résultat, la fenêtre et les dessins", "Flambement autour de u-u" in r["donnees"]
     and "Flambement v-v" in r["resultat"] and "N<sub>b,v,Rd</sub>" in r["volets"] and "u · courbe b" in r["vues"][1]["svg"])
 chk("cornière : torsion, flexion-torsion et attaches non prises en compte, DIT dans le résultat", "annexe BB.1.2" in r["resultat"])
+
+
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) les noms « y » et « z » des axes LÉGERS d'une cornière, en
+# italique fin, s'écrivaient du gris pâle de leurs traits : un à deux tiers de leur encre se perdait sur le blanc
+def contraste_blanc(hexa):
+    """Le rapport de contraste (WCAG) d'une couleur « #RRGGBB » sur le blanc."""
+    def lin(c):
+        c = c / 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    lum = sum(k * lin(int(hexa[i:i + 2], 16)) for k, i in ((0.2126, 1), (0.7152, 3), (0.0722, 5)))
+    return 1.05 / (lum + 0.05)
+
+
+_noms_legers = re.findall(r'<text[^>]*fill="(#[0-9A-Fa-f]{6})"[^>]*font-style="italic"[^>]*>([yz])</text>', r["vues"][1]["svg"])
+chk("cornière : les noms « y » et « z » des axes légers se lisent (contraste d'au moins 3 sur le blanc) dans chaque composition du croquis",
+    len(_noms_legers) >= 2 and {t for _c, t in _noms_legers} == {"y", "z"} and all(contraste_blanc(c) >= 3 for c, _t in _noms_legers),
+    [(c, t, round(contraste_blanc(c), 2)) for c, t in _noms_legers][:4])
 e = modif(e0, ["famille"], "HD")["etat"]
 e = modif(e, ["profil"], "HD 400x1086.0")["etat"]
 r = req(action="calculer", etat=e)

@@ -2343,6 +2343,85 @@ for nom_, objet_, attr_, fabrique_ in MUTATIONS24:
     chk(f"mutation « {nom_} » : {len(rouges_)} contrôle(s) rougissent", bool(rouges_), rouges_)
 chk("témoin : sans mutation, les contrôles de la flèche au pied sont verts", all(ok_ for _n, ok_, _i in fleche_ecran()))
 
+print("=== 25. (27/12/2026, réunion de l'étape 5) les têtes des volets de contraintes : chaque titre finit avant son lieu, tous à la même "
+      "taille — et sa mutation")
+# Le harnais a TROUVÉ, avec la police de secours, au PC : « Contrainte équivalente » / « x = 4,48 m » se touchent (encre commune).
+# Le titre était compté à la taille de l'ancien écran et à 0,58 corps par lettre, quand l'écran l'écrit 1,1 fois plus grand.
+TETE25 = re.compile(r'<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="(start|end)" font-size="([\d.]+)" fill="[^"]*" font-family="[^"]*"'
+                    r'( font-weight="650")?[^>]*>(.*?)</text>')
+ETATS25 = {
+    "la barre neuve": (),
+    "une barre de 24 m (« x = 12,00 m »)": (("travees/0", "24"),),
+    "un PRS (les deux méthodes, deux rangées)": (("prs", "prs"), ("prs/b1", "420"), ("prs/t1", "12"), ("prs/hw", "1180"), ("prs/tw", "8"), ("prs/b2", "160"),
+                                                  ("prs/t2", "40"), ("prs/a", "5,25"), ("prs/bords", "oxycoupes")),
+}
+
+
+def tetes_volets(svg):
+    """[(composition, titre, sa taille, son lieu, la taille du lieu, la place entre la fin du titre et le début du lieu)] des
+    volets d'un dessin des contraintes de l'écran, à la largeur PRUDENTE de ses textes (``dessin_profil.largeur_ecran``)."""
+    out = []
+    for cl, corps in re.findall(r'<svg class="(dx-[lme])[^"]*"[^>]*>(.*?)</svg>', svg, re.S):
+        textes = [(float(x), anc, float(fs), bool(gras), re.sub(r"<[^>]+>", "", t)) for x, _y, anc, fs, gras, t in TETE25.findall(corps)]
+        lieux = sorted(t for t in textes if t[1] == "end" and not t[3] and t[4].startswith("x ="))
+        for x, anc, fs, gras, t in textes:
+            if anc != "start" or not gras or t not in DP.TITRES_VOLETS.values():
+                continue
+            lieu = next((l_ for l_ in lieux if l_[0] > x), None)
+            if lieu:
+                out.append((cl, t, fs, lieu[4], lieu[2], lieu[0] - DP.largeur_ecran(lieu[4], lieu[2]) - x - DP.largeur_ecran(t, fs, True)))
+    return out
+
+
+def tetes25():
+    """[(nom, vrai ?, info)] : les contrôles des têtes de volets, rejoués sous la mutation."""
+    out = []
+    for nom_, saisies_ in ETATS25.items():
+        P._RESULTATS.clear()
+        e_ = req(action="nouveau")
+        for ch_, v_ in saisies_:
+            e_ = saisir(e_["etat"], ch_, v_)
+        svg_ = next(v_["svg"] for v_ in e_["vues"] if v_["cle"] == "contraintes")
+        tetes_ = tetes_volets(svg_)
+        serres_ = [(cl_, t_, l_, round(place_, 2)) for cl_, t_, _fs, l_, fl_, place_ in tetes_ if place_ < DP.ECART_LIEU * fl_ - 1e-6]
+        out.append((f"{nom_} : chaque titre finit {DP.ECART_LIEU} corps avant son lieu, à leur largeur prudente ({len(tetes_)} têtes, ses compositions)",
+                    len(tetes_) >= 6 and {"dx-l", "dx-e"} <= {x_[0] for x_ in tetes_} and not serres_, serres_[:4]))
+        tailles_ = {cl_: sorted({fs_ for c_, _t, fs_, *_r in tetes_ if c_ == cl_}) for cl_ in {x_[0] for x_ in tetes_}}
+        out.append((f"{nom_} : dans un dessin, tous les titres ont la même taille", all(len(v_) == 1 for v_ in tailles_.values()), tailles_))
+        petits_ = [(cl_, t_, fs_, fl_) for cl_, t_, fs_, _l, fl_, _p in tetes_ if fs_ <= fl_]
+        out.append((f"{nom_} : un titre reste plus grand que son lieu", not petits_, petits_[:4]))
+    return out
+
+
+for nom_, ok_, info_ in tetes25():
+    chk(nom_, ok_, info_)
+_vraie25 = DP.reduction_titres
+try:
+    DP.reduction_titres = lambda rangees, largeur, E: 1.0
+    rouges_ = [n_ for n_, ok_, _i in tetes25() if not ok_]
+except Exception as err_:  # noqa: BLE001 — une mutation qui fait planter l'écran est vue
+    rouges_ = [f"exception : {err_}"]
+finally:
+    DP.reduction_titres = _vraie25
+    P._RESULTATS.clear()
+chk(f"mutation « les titres à la taille de l'ancien calcul (sans la réduction commune) » : {len(rouges_)} contrôle(s) rougissent",
+    len(rouges_) >= 3 and all("finit" in n_ for n_ in rouges_), rouges_)
+chk("témoin : sans mutation, les contrôles des têtes de volets sont verts", all(ok_ for _n, ok_, _i in tetes25()))
+# la note garde ses titres : à SA mesure et à SES tailles, aucun ne déborde (la réduction vaut 1 — ses dessins, à l'octet, ceux d'avant)
+P._RESULTATS.clear()
+el25 = req(action="nouveau")["etat"]["elements"][0]
+r25 = P.calculer(el25)
+s25 = MO.section_de(r25["barre"])
+reductions25 = {}
+for k_, x_ in r25["methodes"].items():
+    for v_ in x_.get("verifications") or ():
+        # (comme la note : les volets du chapitre de CHAQUE vérification — un ou deux —, à la largeur de sa colonne, 8 % près)
+        volets_ = NPV.avec_valeurs(v_, DP.volets_du_bloc(k_, v_, DP.volets(k_, x_, s25)))
+        for larg_ in (NPV.LARGEUR_CONTRAINTES, 0.92 * NPV.LARGEUR_CONTRAINTES, 1.08 * NPV.LARGEUR_CONTRAINTES) if volets_ else ():
+            reductions25[(k_, v_["id"], larg_)] = DP.reduction_titres([volets_], larg_, NPV.ecriture_contraintes(volets_, larg_))
+chk("la note : à sa mesure et à ses tailles, la réduction des titres vaut 1 pour les volets de chaque chapitre (ses dessins ne changent pas)",
+    len(reductions25) >= 6 and all(v_ == 1.0 for v_ in reductions25.values()), {k_: v_ for k_, v_ in reductions25.items() if v_ != 1.0} or len(reductions25))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

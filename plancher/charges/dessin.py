@@ -169,6 +169,9 @@ def _etiquette(k, x, y, t, sel=False):
             + _texte(x + 120 * k, y + 240 * k, t, FS_S * k, NOIR))
 
 
+AIR_HAUT = 0.85                 # × le corps : du pied de la cote du haut au bord de la feuille (les capitales montent à 0,73)
+
+
 class _Etiquettes:
     """LES ÉTIQUETTES DU PLAN, rangées ENSEMBLE et peintes APRÈS toutes les formes (lot DH, étape 5, E2). Avant, chacune se
     posait à sa place sans connaître les autres, et la case blanche d'un appui couvrait le nom d'un engin, d'un mur ou d'une
@@ -328,7 +331,10 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     haut_noms = y_nom - 1.2 * fs_s * max(noms, default=0) - 0.75 * fs_s
     y_ligne = OY - max(420.0, OY - (y_ab - 0.72 * fs if v.sens == 1 else haut_noms) + 45 + 0.2 * fs)
     y_haut = y_ligne - 4 - 0.2 * fs
-    monte = max(0.0, 0.75 * fs + 20 - y_haut) if opt.get("cotes", True) else 0.0
+    # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : à 0,75·fs, la feuille s'arrêtait à 0,02·fs du haut des
+    #  capitales et des chiffres de la cote — à 16 éléments sur 14,5 m, « L = 14,50 m » en sortait de 0,6 px. 0,85·fs : un
+    #  dixième de corps d'air.)
+    monte = max(0.0, AIR_HAUT * fs + 20 - y_haut) if opt.get("cotes", True) else 0.0
     # à gauche : la cote qui se lit de bas en haut, ses lettres vers la gauche de sa ligne — la feuille s'élargit de même
     # (``gauche``) : au téléphone, à 16 éléments sur 14,5 m, elles sortaient de la feuille
     gauche = max(0.0, 0.8 * fs + 20 - x_texte) if opt.get("cotes", True) else 0.0

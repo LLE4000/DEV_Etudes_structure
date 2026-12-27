@@ -1234,6 +1234,77 @@ mt = mutant(FG, *TEMOIN)
 temoin_rouge = [t for t, _, _, c in MUTATIONS_ECRAN if rouge(lambda c=c: c(mt))]
 chk("le témoin (un commentaire changé) n'est vu rouge par AUCUN de ces contrôles : les rouges viennent bien des mutations", not temoin_rouge, temoin_rouge)
 
+# ------------------------------------------------------------------ les diagrammes à la tablette tenue debout
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) à la tablette tenue debout, l'en-tête d'une vue prend deux lignes
+# dès qu'il est long (la poutre secondaire de la variante à 8 pieux) : la place du dessin perd 50 px, et ses plus petits textes
+# tombaient à 8,8 px. La feuille « debout » se compose pour la place BASSE (dessin_formats.DEBOUT_BASSE).
+from api_web import dessin_formats as DFO  # noqa: E402
+
+
+def tailles_debout():
+    """{(classeur, vue): la taille à l'écran (px) du plus petit texte de la composition « debout », sur la place basse}."""
+    out = {}
+    for ex_ in ("BASE", "GWW", "VAR4", "VAR8"):
+        for v_ in req(action="calculer", etat=note(exemple=ex_))["vues"]:
+            if v_["cle"] != "plan":
+                m_ = re.search(r'<svg class="dx-m[^"]*" viewBox="[^"]*"[^>]*>.*?</svg>', v_["svg"], re.S)
+                out[(ex_, v_["cle"])] = round(DFO.taille(m_.group(0), DFO.DEBOUT_BASSE), 2) if m_ else None
+    return out
+
+
+_debout = tailles_debout()
+chk(f"les diagrammes M et V, tablette tenue debout : aucun texte sous {DFO.PETIT:g} px sur la place BASSE (en-tête de deux lignes) — "
+    f"{len(_debout)} vues des quatre classeurs", len(_debout) >= 7 and all(t_ is not None and t_ >= DFO.PETIT for t_ in _debout.values()), _debout)
+_k_debout = FG.K_MAX_DEBOUT
+FG.K_MAX_DEBOUT = 1.0
+try:
+    _debout_mut = tailles_debout()
+finally:
+    FG.K_MAX_DEBOUT = _k_debout
+chk("les diagrammes, tablette debout : MUTATION — le corps de la feuille ne grandit plus : la garde voit des textes sous 9 px",
+    any(t_ is not None and t_ < DFO.PETIT for t_ in _debout_mut.values()), _debout_mut)
+
+# ------------------------------------------------------------------ la légende des diagrammes au téléphone
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) au téléphone, dans la police de secours, la dernière ligne de la
+# légende — « enveloppe de toutes les positions et de tous les cas de la grue », en gras — sortait de la feuille de 15 px : le schéma,
+# partagé avec la note, l'écrit d'une ligne. L'écran la replie à sa largeur PRUDENTE (fondation_grue._replier_enveloppe).
+PHRASE_ENVELOPPE = "enveloppe de toutes les positions et de tous les cas de la grue"
+
+
+def fins_enveloppe(compo):
+    """{(classeur, vue): (la fin PRUDENTE la plus à droite des lignes « enveloppe … » de la composition ``compo``, la largeur de sa
+    feuille, ses lignes)} — la légende de l'enveloppe est le dernier texte de la scène."""
+    out = {}
+    for ex_ in ("BASE", "GWW", "VAR4", "VAR8"):
+        for v_ in req(action="calculer", etat=note(exemple=ex_))["vues"]:
+            m_ = None if v_["cle"] == "plan" else re.search(r'<svg class="dx-%s[^"]*" viewBox="([^"]*)"[^>]*>(.*?)</svg>' % compo, v_["svg"], re.S)
+            if not m_ or ">" + FG.ENVELOPPE not in m_.group(2):
+                continue
+            corps_ = m_.group(2)
+            suite_ = corps_[corps_.rindex("<text", 0, corps_.index(">" + FG.ENVELOPPE)):]
+            lignes_ = re.findall(r'<text x="([-\d.]+)" y="[-\d.]+" font-size="([\d.]+)"[^>]*>([^<]*)</text>', suite_)
+            out[(ex_, v_["cle"])] = (round(max(float(x_) + C.largeur_ecran(html.unescape(s_), float(fs_), True) for x_, fs_, s_ in lignes_), 1),
+                                     float(m_.group(1).split()[2]), [html.unescape(s_) for _, _, s_ in lignes_])
+    return out
+
+
+_etroites, _larges = fins_enveloppe("e"), fins_enveloppe("l")
+chk(f"la légende « enveloppe … » au téléphone : sa largeur prudente tient dans la feuille (marge de droite comprise) — {len(_etroites)} vues "
+    "des quatre classeurs ; la phrase longue y est repliée en deux lignes, sans un mot perdu",
+    len(_etroites) >= 7 and all(fin_ <= large_ - SC.MD + 0.05 for fin_, large_, _ in _etroites.values())
+    and any(len(li_) == 2 for _, _, li_ in _etroites.values())
+    and all(" ".join(li_) in (PHRASE_ENVELOPPE, FG.ENVELOPPE) for _, _, li_ in _etroites.values()), _etroites)
+chk("la légende « enveloppe … » sur la feuille large (PC) : une seule ligne, comme dans la note",
+    len(_larges) >= 7 and all(len(li_) == 1 and fin_ <= large_ - SC.MD + 0.05 for fin_, large_, li_ in _larges.values()), _larges)
+_replier = FG._replier_enveloppe
+FG._replier_enveloppe = lambda sc, largeur: sc
+try:
+    _etroites_mut = fins_enveloppe("e")
+finally:
+    FG._replier_enveloppe = _replier
+chk("la légende « enveloppe … » au téléphone : MUTATION — l'écran ne la replie plus : la garde la voit sortir de la feuille",
+    any(fin_ > large_ for fin_, large_, _ in _etroites_mut.values()), _etroites_mut)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:500])

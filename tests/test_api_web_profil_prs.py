@@ -38,8 +38,10 @@ from api_web import dessin_profil  # noqa: E402,F401
 from api_web import profil  # noqa: E402,F401
 from api_web import profil_prs  # noqa: E402,F401
 from api_web import profil_saisie  # noqa: E402,F401
+from api_web import dessin_formats as DF  # noqa: E402
 from api_web import registre as REG  # noqa: E402
 from api_web import routeur as R  # noqa: E402
+from outils_gardes import sorties as SO  # noqa: E402
 
 OK, KO = [], []
 LARGEUR_CAR = 0.56          # (la place d'un caractère, en tailles de police : celle que le croquis compte, dessin_profil.LARGEUR_CAR)
@@ -81,6 +83,7 @@ class Ecran:
         return self.r["etat"]["elements"][0]
 
 
+UNITES_PRS = ("cm²", "mm", "cm³", "cm⁴", "cm⁶", "N/mm²")          # les unités du tableau des propriétés d'un PRS
 PRS_B = (("b1", "300"), ("t1", "30"), ("hw", "540"), ("tw", "15"), ("b2", "200"), ("t2", "30"), ("a", "6"))
 PRS_A = (("b1", "300"), ("t1", "30"), ("hw", "540"), ("tw", "15"), ("b2", "300"), ("t2", "30"), ("a", "6"))
 
@@ -369,6 +372,32 @@ def controles():
     c("6 · un profilé du catalogue choisi pour une barre PRS : le PRS est effacé", ch2.get("ok") and ch2["etat"]["elements"][0]["prs"] is None
       and ch2["etat"]["elements"][0]["profil"] == "IPE 330", ch2.get("erreur"))
     c("6 · le module déclare son carnet (la bibliothèque voyage avec la requête)", "profil" in REG.carnets(), REG.carnets())
+
+    # ---------------------------------------------------------------- 7. le croquis à l'écran tient dans son cadre
+    # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, avec la police de secours puis avec Inter) le nom d'un PRS élancé,
+    # compté au nombre de ses lettres, sortait du cadre de 11 px ; « N/mm² » touchait l'origine écrite à sa droite
+    lg = ecran_prs((("b1", "420"), ("t1", "12"), ("hw", "1180"), ("tw", "8"), ("b2", "160"), ("t2", "40"), ("a", "5,25")), bords="oxycoupes")
+    sec = next(v for v in lg.r["vues"] if v["cle"] == "section")["svg"]
+    sortis, juges = SO.textes_sortis(sec)
+    noms = [x for x in sortis if x[1].startswith("PRS ")]
+    c("7 · le croquis à l'écran : le nom « PRS 1232×420×8×12×160×40 » ne sort pas de son cadre, à sa largeur PRUDENTE (ses deux compositions)",
+      juges > 100 and sec.count(">PRS 1232×420×8×12×160×40<") == 2 and not noms, (juges, noms))
+    compos = {cl: re.search(r'<svg class="%s[^"]*" viewBox="[^"]*"[^>]*>.*?</svg>' % cl, sec, re.S).group(0) for cl in ("dx-l", "dx-e")}
+    serrees = []
+    for cl, corps in compos.items():
+        rangs = {}
+        for x, y, fs, t in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="start" font-size="([\d.]+)"[^>]*>([^<]*)</text>', corps):
+            rangs.setdefault(y, []).append((float(x), float(fs), html.unescape(t)))
+        for y, ts in rangs.items():
+            ts.sort()
+            for (x1, fs1, t1), (x2, _fs2, t2) in zip(ts, ts[1:]):
+                if t1 in UNITES_PRS and x1 + DP.largeur_ecran(t1, fs1) + 0.25 * fs1 > x2:
+                    serrees.append((cl, t1, t2, round(x2 - x1 - DP.largeur_ecran(t1, fs1), 1)))
+    c("7 · le tableau des propriétés : chaque unité (« N/mm² », « cm⁴ ») finit avant l'origine écrite à sa droite, à sa largeur prudente",
+      sum(corps.count(">N/mm²<") for corps in compos.values()) == 8 and not serrees, serrees[:3])
+    tailles = {"dx-l": DF.taille(compos["dx-l"], DF.LARGES), "dx-e": DF.taille(compos["dx-e"], DF.ETROITES)}
+    c("7 · le croquis garde ses textes à 9 px au moins sur ses places (PC et tablette ; téléphone)", all(t >= DF.PETIT for t in tailles.values()),
+      {k: round(v, 2) for k, v in tailles.items()})
     return out
 
 
@@ -422,6 +451,10 @@ MUTATIONS = [
     ("api_web.dessin_profil", "G sans sa lettre", '    texte(-2.6 * u, -zg - 2.0 * u, "G", 4.4 * u, ancre="end", gras=True)\n', ''),
     ("api_web.dessin_profil", "la lettre C posée sur celle de G", '    texte(2.6 * u, -zc - 2.0 * u, "C", 4.4 * u, ancre="start"', '    texte(-2.6 * u, -zg - 2.0 * u, "C", 4.4 * u, ancre="end"'),
     ("api_web.dessin_profil", "« mm » plus dit sous le croquis", '"Cotes en mm · trois plats', '"Cotes · trois plats'),
+    ("api_web.dessin_profil", "le nom du PRS compté au nombre de ses lettres à l'écran (il sort du cadre avec la police de secours)",
+     'section_prs(s, None, f"{ident}_l", tableau, True, k, 3.8, largeur_ecran)', 'section_prs(s, None, f"{ident}_l", tableau, True, k, 3.8)'),
+    ("api_web.dessin_profil", "la colonne des origines à 12,5 u des unités, quelle que soit l'unité (« N/mm² » la touche)",
+     'x_or = 45 * u + max(12.5 * u, max((largeur_ecran(un, 3.6 * u) for _s, _v, un, _o in tableau if un), default=0.0) + 1.2 * u)', 'x_or = 57.5 * u'),
     ("api_web.profil", "le sélecteur d'un PRS ouvre le catalogue", '        return _selecteur_prs(etat, el)\n', '        pass\n'),
     ("api_web.profil", "la vue Section d'un PRS lit le catalogue", '    if el.get("prs"):\n        s = PP.section(el)', '    if False:\n        s = PP.section(el)'),
     ("api_web.profil", "le carnet plus déclaré (la bibliothèque ne voyage plus)", "CARNET = True\n", "CARNET = False\n"),

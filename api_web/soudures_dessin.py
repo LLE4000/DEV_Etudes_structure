@@ -35,6 +35,7 @@ ENCARTS = {"elevation": {False: (190, 290, 10, 10), True: (116, 176, 8, -8)}, "c
 RESERVES = {False: (56, 34), True: (64, 58)}
 BARRE = 50                       # px : la barre du téléphone posée sur le haut de la toile (le dessin commence dessous)
 HALO = 3.0                       # px : le liseré blanc d'un texte écrit SUR le dessin (une ligne d'action, un bord y passent)
+BORD_ENCART = 6.0                # px : entre un texte d'un encart et son bord, ou le texte voisin, au moins
 
 
 def _n(v: float) -> str:
@@ -666,16 +667,38 @@ def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float, lab
                + pe.fleche(a, b, ROUGE, 11, epais=2.4, tirets="7 4") + texte + "</g>")
 
 
+def fleches_charge(sc: Dict, k: float) -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Les flèches que ``_charge`` trace dans le plan (Vx, Vy), du point R à leur pointe : [(R, pointe)] en mm."""
+    ch = sc.get("charge")
+    if not ch or ch["vide"] or sc["sorte"] not in ("plat", "libre", "gabarit"):
+        return []
+    R, lg = ch["R"], SC.LONGUEUR_CHARGE * k
+    v = {c["cle"]: (1 if c["valeur"] > 0 else -1) for c in ch["composantes"]}
+    return ([(tuple(R), (R[0] + v["Vx"] * lg, R[1]))] if "Vx" in v else []) + ([(tuple(R), (R[0], R[1] + v["Vy"] * lg))] if "Vy" in v else [])
+
+
 def _axes(out: List[str], pe: Peintre, sc: Dict, cad: Dict, k: float) -> None:
+    """Le repère (x →, y ↑, z ⊙). Le nom d'un axe est au bout de sa flèche — ou à côté, à 12 px, quand la flèche d'un effort
+    passe sur cette place.
+    (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : le repère d'une pièce plane est AU POINT DE CHARGE ; la flèche
+    rouge d'un effort V_x positif court le long de l'axe x et passait sur son nom, gris sur rouge, illisible — aux trois
+    formats, déjà en ligne.)"""
     n = sc["noms_axes"]
     if sc["sorte"] in ("tube", "profil"):
         o = (cad["x1"] + 40 * k, cad["y1"] + 46 * k)
     else:
         o = (0.0, 0.0) if sc["sorte"] in ("plat", "libre") else (cad["x1"] + 40 * k, cad["y1"] + 46 * k)
     L = 30 * k
+    fl = fleches_charge(sc, k)
+
+    def libre(p) -> bool:
+        return not any(min(a[0], b[0]) - 8 * k <= p[0] <= max(a[0], b[0]) + 8 * k and min(a[1], b[1]) - 8 * k <= p[1] <= max(a[1], b[1]) + 8 * k
+                       for a, b in fl)
+    px = next((p for p in ((o[0] + L + 8 * k, o[1]), (o[0] + L + 8 * k, o[1] + 12 * k)) if libre(p)), (o[0] + L + 8 * k, o[1]))
+    py = next((p for p in ((o[0], o[1] + L + 9 * k), (o[0] + 12 * k, o[1] + L + 9 * k)) if libre(p)), (o[0], o[1] + L + 9 * k))
     out.append(f'<g aria-hidden="true">{pe.fleche(o, (o[0] + L, o[1]), "#8B95A7", 8, epais=1.2)}{pe.fleche(o, (o[0], o[1] + L), "#8B95A7", 8, epais=1.2)}'
-               f'{pe.texte((o[0] + L + 8 * k, o[1]), n[0], 11.5, "fill=" + chr(34) + "#6E7480" + chr(34) + " font-weight=" + chr(34) + "700" + chr(34))}'
-               f'{pe.texte((o[0], o[1] + L + 9 * k), n[1], 11.5, "fill=" + chr(34) + "#6E7480" + chr(34) + " font-weight=" + chr(34) + "700" + chr(34))}'
+               f'{pe.texte(px, n[0], 11.5, "fill=" + chr(34) + "#6E7480" + chr(34) + " font-weight=" + chr(34) + "700" + chr(34))}'
+               f'{pe.texte(py, n[1], 11.5, "fill=" + chr(34) + "#6E7480" + chr(34) + " font-weight=" + chr(34) + "700" + chr(34))}'
                f'{pe.cercle((o[0] + L + 8 * k, o[1] - 16 * k), 5.5, "fill=" + chr(34) + "#fff" + chr(34) + " stroke=" + chr(34) + "#8B95A7" + chr(34) + " stroke-width=" + chr(34) + "1.2" + chr(34) + " vector-effect=" + chr(34) + "non-scaling-stroke" + chr(34))}'
                f'{pe.cercle((o[0] + L + 8 * k, o[1] - 16 * k), 1.6, "fill=" + chr(34) + "#8B95A7" + chr(34))}'
                f'{pe.texte((o[0] + L + 18 * k, o[1] - 16 * k), n[2], 11.5, "fill=" + chr(34) + "#6E7480" + chr(34) + " font-weight=" + chr(34) + "700" + chr(34), "start")}</g>')
@@ -834,6 +857,7 @@ def encart_elevation(d: Dict, sc: Dict, eff: bool, tel: bool = False) -> str:
     trait = lambda x1, y1, x2, y2, col, w: f'<line x1="{_n(x1)}" y1="{_n(y1)}" x2="{_n(x2)}" y2="{_n(y2)}" stroke="{col}" stroke-width="{w}"/>'  # noqa: E731
     tube = lambda x, y, w, h: f'<rect x="{_n(x)}" y="{_n(y)}" width="{_n(w)}" height="{_n(h)}" fill="#D2DAE2" stroke="#15181F"/>'  # noqa: E731
     xz, yz = (34.0, 101.0) if tel else (57.0, 141.0)              # la cote de la hauteur : à gauche du montant
+    z_dessous = False                                             # « Z ↑ » passe-t-il sous la flèche de l'effort (téléphone)
     if pose == "paroi":                                           # un montant couché, contre une paroi : sa cote dessous
         xp, ya = (16.0, 92.0) if tel else (22.0, 148.0)
         x2 = W - 14.0
@@ -858,7 +882,14 @@ def encart_elevation(d: Dict, sc: Dict, eff: bool, tel: bool = False) -> str:
             s_ = 1.0 if fx > 0 else -1.0
             effort = f"{nom} {SP.nbs(fx / 1e3)} kN"
             # (l'effort avec son indice, « F_x +1 kN », comme le dessin que cet encart accompagne et la phrase : ``_texte_effort``)
-            xe, ye, ancre = (W - 5, ht - 8, ' text-anchor="end"') if tel else (104, 50, "")
+            # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, avec la police de secours : « F_x +125,375 kN », écrit depuis
+            #  x = 104 quelle que soit sa longueur, sortait de l'encart de 8 px au PC ; au téléphone, ancré à droite, il venait toucher
+            #  « Z ↑ ». À sa largeur PRUDENTE : il finit au bord de l'encart quand il n'y tient pas, et « Z ↑ » lui laisse sa ligne.)
+            large_effort = C.largeur_ecran(effort, fs, True)
+            xe, ye, ancre = (W - 5, ht - 8, ' text-anchor="end"') if tel or 104 + large_effort > W - BORD_ENCART else (104, 50, "")
+            if not tel and ancre:
+                xe, ye = W - BORD_ENCART, 50
+            z_dessous = tel and W - 5 - large_effort < 8 + C.largeur_ecran("Z ↑", fs, True) + BORD_ENCART
             out.append(trait(a, ht, b - 6 * s_, ht, ROUGE, "2.2") + poly([(b, ht), (b - 9 * s_, ht - 4.5), (b - 9 * s_, ht + 4.5)], ROUGE)
                        + f'<text x="{_n(xe)}" y="{_n(ye)}" font-size="{_n(fs)}" font-weight="700" fill="{ROUGE}"{ancre}>{_texte_effort(effort, fs)[0]}</text>')
     wz, hz = max(SC.largeur_texte(zt, fz), 38.0 if tel else 54.0), (18.0 if tel else 22.0)
@@ -867,5 +898,7 @@ def encart_elevation(d: Dict, sc: Dict, eff: bool, tel: bool = False) -> str:
                f'<rect x="{_n(xz - wz / 2)}" y="{_n(yz - hz / 2)}" width="{_n(wz)}" height="{_n(hz)}" rx="{_n(hz * 0.27)}" fill="#FFF7D6" stroke="#C9B95A"/>'
                f'<text x="{_n(xz)}" y="{_n(yz)}" font-size="{_n(fz)}" text-anchor="middle" dominant-baseline="central" fill="#6B5A00" font-weight="700" data-sd-echo="z">{C.esc(zt)}</text></g>')
     ya_ = 13 + 12 * len(lignes) + 2 if tel else 40                # les axes du chantier : Z sous le titre, X au bas
+    if z_dessous:                                                 # (… ou sous la flèche de l'effort, quand celui-ci prend la ligne)
+        ya_ = ht + 14
     out.append(t(8 if tel else 16, H - 5 if tel else 282, "X →", ("#6E7480", 700)) + t(8 if tel else 14, ya_, "Z ↑", ("#6E7480", 700)))
     return _encart("elevation", titre, tel, "".join(out))

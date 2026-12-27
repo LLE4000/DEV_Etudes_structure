@@ -763,6 +763,10 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
     xb = (fx0 + fx1) / 2
     etiquettes.append(etiquette(f"B = {nombre(B, SAISIE)} m", 12.5, [(xb, yb - 7, "middle"), (xb, yb + 17, "middle"), (xb, yb + 33, "middle"), (fx0 - 10, yb + 5, "end"),
                                                                     (xb, yb + 49, "middle")]))
+    # (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : « TN », posé le dernier, n'avait que deux places ; sous un radier de
+    #  40 m assis à 0,25 m, au téléphone, « D = 0,25 » avait pris la première et le dessin la seconde : « TN » s'écrivait SUR « D = 0,25 ».
+    #  « TN » est posé avant « D = … », qui a douze places et une de plus au-dessus de lui, à gauche de la pression.)
+    etiquettes.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))
     if D > 0:
         xk = fx0 - jeu - 18
         if xk - 24 < xg - 40 or Y(D) - Y(0) < C.largeur_ecran(f"D = {nombre(D, SAISIE)}", 12.5, True) + 4:
@@ -771,7 +775,7 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
             etiquettes.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
                                                                                 (xk + 6, Y(D) + 34, "end"), (xk + 6, Y(D) + 50, "end"), (xk, Y(0) - 8, "middle"),
                                                                                 (xk, Y(0) - 24, "middle"), (4.0, Y(0) - 12, "start"), (xg + 4, Y(0) - 9, "start"),
-                                                                                (xg + 4, Y(0) - 25, "start"), (4.0, Y(z_bas) + 20, "start")]))
+                                                                                (xg + 4, Y(0) - 25, "start"), (4.0, Y(0) - 27, "start"), (4.0, Y(z_bas) + 20, "start")]))
         else:
             out.append(_cote_v(xk, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
             P.occuper(PL.Boite(xk - 20, Y(0), xk + 5, Y(D)))
@@ -787,7 +791,6 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
         lib = "profil interrompu — k surestimé" if c.get("tronque") else "profondeur d'influence"
         etiquettes.append(etiquette(lib, 11.5 if e else 12, [(xg + 8, yi - 7, "start"), (xg + 8, yi + 17, "start"), (xd - 8, yi - 7, "end"), (xd - 8, yi + 17, "end"),
                                                       (xg + 8, yi + 33, "start"), (xg + 8, yi - 23, "start")], coul))
-    etiquettes.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))
     out += etiquettes
     return _svg(ident, LW, max(bas), "".join(out), "Coupe de la semelle sur le profil", _hachures(ident))
 

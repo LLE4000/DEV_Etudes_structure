@@ -1317,6 +1317,30 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
              "legende": legende, "echelle": echelle} for cle, titre, court, echelle, legende in SC.liste(r)]
 
 
+K_MAX_DEBOUT = 1.3             # le corps de la feuille de la tablette debout grandit au plus de 30 % pour tenir la règle des 9 px
+ENVELOPPE = "enveloppe de toutes les positions"     # (le début de la dernière ligne de la légende : schemas.diagrammes)
+
+
+def _replier_enveloppe(sc, largeur: float):
+    """(écran) La dernière ligne de la légende des diagrammes — « enveloppe de toutes les positions et de tous les cas de la grue »,
+    en gras — repliée quand sa largeur PRUDENTE (``C.largeur_ecran``) passe la marge de droite de la feuille ; la scène, rendue.
+
+    (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : au téléphone, dans la police de secours, cette ligne sortait
+    de la feuille de 15 px. Le schéma, partagé avec la note, l'écrit d'une ligne : sa feuille de 660 la tient, celle de 440 non.
+    Le repli se fait ici tant que ``beton/fondation_grue/schemas.py`` ne se touche pas ; sa place est dans le schéma.)"""
+    i = next((i for i, it in enumerate(sc.items) if it[0] == "texte" and it[3].startswith(ENVELOPPE)), None)
+    if i is None:
+        return sc
+    _, x, y, s, taille, ancre, couleur, gras, angle = sc.items[i]
+    lignes = C.replier(s, largeur - SC.MD - x, taille, gras)
+    if len(lignes) > 1:
+        pas = 1.35 * taille
+        sc.items[i:i + 1] = [("texte", x, y + n * pas, ligne, taille, ancre, couleur, gras, angle) for n, ligne in enumerate(lignes)]
+        cx, cy, cl, ch = sc.cadre
+        sc.cadre = (cx, cy, cl, ch + (len(lignes) - 1) * pas)
+    return sc
+
+
 def _dessin(r: Dict, cle: str, ident: str, titre: str) -> str:
     """(étape 5, E2b) Une vue de l'écran, ses trois compositions (``dessin_formats``) : le plan, ses textes agrandis pour chaque
     feuille ; les diagrammes, sur la feuille de chacune (``schemas.Feuille``)."""
@@ -1325,9 +1349,14 @@ def _dessin(r: Dict, cle: str, ident: str, titre: str) -> str:
             return DF.assez_grand(lambda k: SC.svg(SC.plan(r, k, ecran=True), f"{ident}_{nom}", titre), places, k_max=2.4)
         return DF.deux(ident, titre, plan("l", DF.PC), plan("e", DF.ETROITES), moyen=plan("m", DF.DEBOUT))
 
-    def mv(nom: str, feuille) -> str:
-        return SC.svg(SC.scene(r, cle, feuille), f"{ident}_{nom}", titre)
-    return DF.deux(ident, titre, mv("l", SC.FEUILLE_LARGE), mv("e", SC.FEUILLE_ETROITE), moyen=mv("m", SC.FEUILLE_DEBOUT))
+    def mv(nom: str, feuille, k: float = 1.0) -> str:
+        sc = SC.scene(r, cle, SC.Feuille(feuille.largeur, feuille.fs * k, feuille.hauteur))
+        return SC.svg(_replier_enveloppe(sc, feuille.largeur), f"{ident}_{nom}", titre)
+    # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : à la tablette tenue debout, l'en-tête d'une vue prend deux
+    #  lignes dès qu'il est long (la poutre secondaire de la variante à 8 pieux) ; la place du dessin perd 50 px de haut, et ses plus
+    #  petits textes tombaient à 8,8 px. La feuille se compose pour la place BASSE : son corps grandit jusqu'à la règle des 9 px.)
+    debout = DF.assez_grand(lambda k: mv("m", SC.FEUILLE_DEBOUT, k), DF.DEBOUT_BASSE, k_max=K_MAX_DEBOUT)
+    return DF.deux(ident, titre, mv("l", SC.FEUILLE_LARGE), mv("e", SC.FEUILLE_ETROITE), moyen=debout)
 
 
 def _calculer(f: Dict) -> Dict:

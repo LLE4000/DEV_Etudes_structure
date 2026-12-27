@@ -622,7 +622,9 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-svg .sq-zone-plus { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .sq-svg .sq-zone-moins { fill: url(#sq-hachures); stroke: var(--nok); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .sq-svg .sq-et { fill: var(--ink-2); font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.sq-svg .sq-et-ax { fill: var(--ink-4); font-weight: 500; }
+/* (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : « O », « y », « z » en --ink-4, contraste 1,85 sur le blanc,
+   ne se lisaient pas ; --ink-3 : 3,0. Les axes, eux, restent pâles.) */
+.sq-svg .sq-et-ax { fill: var(--ink-3); font-weight: 500; }
 .sq-svg .sq-num { fill: var(--ink-3); font-weight: 650; }
 .sq-svg .sq-g-pt { fill: var(--panel); stroke: var(--sq-g); stroke-width: 2; }
 .sq-svg .sq-et-g { fill: var(--sq-g); font-weight: 750; }

@@ -910,6 +910,47 @@ for nom, mod_, attr, faux in (("le T d'un jour toujours en résultat", M, "t_sai
         setattr(mod_, attr, vrai)
     chk(f"§ 10 — témoin de mutation « {nom} » : la sonde le voit", not all(vu.values()), [k for k, v in vu.items() if not v])
 
+# ------------------------------------------------------------------ 11. le titre de l'axe horizontal tient dans sa feuille
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ) au téléphone, avec la police de secours, « Jour depuis le bétonnage
+# (0 : le jour du bétonnage) · » sortait du dessin : sa largeur se comptait à 92 % de la taille écrite. Elle est la PRUDENTE
+# (C.largeur_ecran, à la taille écrite), et le titre se coupe devant sa parenthèse.
+def titres_axe(dates):
+    """[(vue, largeur de la feuille, [(ligne, x)])] : les lignes du titre de l'axe horizontal de chaque composition des deux
+    graphiques (le texte gras de 15,5, centré, non tourné)."""
+    e = req(module="age", action="nouveau")["etat"]
+    r = req(module="age", action="modifier", etat=e, chemin=["date"], valeur="05/11/2026") if dates else req(module="age", action="calculer", etat=e)
+    out = []
+    for v in r["vues"][:2]:
+        for W, corps in re.findall(r'<svg class="dx-[lme] age-graphe" viewBox="0 0 (\d+) \d+"[^>]*>(.*?)</svg>', v["svg"], re.S):
+            out.append((v["cle"], float(W), [(t, float(x)) for x, t in re.findall(
+                r'<text x="([\d.]+)" y="[\d.]+" text-anchor="middle" font-size="15.5"[^>]*font-weight="650">([^<]*)</text>', corps)]))
+    return out
+
+
+def titres_sortis(dates):
+    return [(vue, W, t) for vue, W, ls in titres_axe(dates) for t, x in ls
+            if x - C.largeur_ecran(t, DA.T_TITRE, True) / 2 < 0 or x + C.largeur_ecran(t, DA.T_TITRE, True) / 2 > W]
+
+
+T11 = {d: titres_axe(d) for d in (False, True)}
+chk("§ 11 — le titre de l'axe horizontal est écrit dans les six compositions (deux graphiques, trois feuilles), avec et sans dates",
+    all(len(T11[d]) == 6 and all(ls for _v, _W, ls in T11[d]) for d in T11), {d: [(v, W, len(ls)) for v, W, ls in T11[d]] for d in T11})
+chk("§ 11 — aucune ligne du titre ne sort de sa feuille, à la largeur PRUDENTE de la taille écrite (la police de secours)",
+    not titres_sortis(False) and not titres_sortis(True), titres_sortis(False) + titres_sortis(True))
+chk("§ 11 — une ligne du titre ne finit jamais sur « · » ; au téléphone, il se coupe devant sa parenthèse",
+    not [t for d in T11 for _v, _W, ls in T11[d] for t, _x in ls if t.rstrip().endswith("·")]
+    and [t for v, W, ls in T11[True] if v == "temperatures" and W == DA.LARGEUR_ETROITE for t, _x in ls]
+    == ["Jour depuis le bétonnage", "(0 : le jour du bétonnage) · dates"],
+    [ls for v, W, ls in T11[True] if W == DA.LARGEUR_ETROITE])
+_vrai11 = DA.lignes_titre_x
+DA.lignes_titre_x = lambda x, texte, largeur: C.replier(texte, 2 * min(x, largeur - x) - 8, DA.T_TITRE * 0.92, True)
+try:
+    _mut11 = titres_sortis(True)
+finally:
+    DA.lignes_titre_x = _vrai11
+chk("§ 11 — témoin de mutation « la largeur comptée à 92 % » : la garde voit la ligne sortir de la feuille du téléphone",
+    any(W == DA.LARGEUR_ETROITE for _v, W, _t in _mut11), _mut11)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

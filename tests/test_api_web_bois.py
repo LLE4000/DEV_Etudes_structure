@@ -1261,6 +1261,59 @@ finally:
     B._repris = _vrai_r
 chk(f"mutation : la valeur reprise écrite à la seule précision de la substitution (« {_q_mute} ») → le contrôle rougit", _q_mute != f"0,80{C.NBSP}kN/m", _q_mute)
 
+# ------------------------------------------------------------------ les textes des dessins tiennent dans leur feuille
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, avec la police de secours) une valeur de charge longue, à droite de sa
+# bande, sortait de la feuille large (« q = 38,125 kN/m », 11 px) ; la légende de la déformée, repliée sur 90 % de sa largeur,
+# sortait de la feuille du téléphone. La garde : aucun texte ne dépasse son cadre à sa largeur PRUDENTE (outils_gardes.sorties).
+from outils_gardes import sorties as SO  # noqa: E402
+from api_web import dessin_bois as DB  # noqa: E402
+
+ETATS_SERRES = {                       # (les états « durs » du contrôle des dessins : tests/etats_dessins_ecran.py)
+    "note neuve": (),
+    "lame de 27 × 400, 1 m": (("standard", "mesure"), ("b", "27"), ("h", "400"), ("L", "1")),
+    "poutre de 12 m, charges de 45,75 et 38,125 kN/m, débord": (("standard", "mesure"), ("b", "300"), ("h", "900"), ("L", "12"), ("charges/G", "45,75"),
+                                                                ("charges/Q", "38,125"), ("appui/debord", "450"), ("appui/a", "240")),
+    "contre-flèche de 25 mm, charge surfacique": (("contre_fleche", "25"), ("L", "6"), ("charges/mode", "surfacique")),
+}
+
+
+def dessins_serres():
+    """{état: {vue: (textes sortis, textes jugés)}} des états serrés."""
+    out = {}
+    for nom_, pas in ETATS_SERRES.items():
+        r_ = req(action="nouveau")
+        for ch_, v_ in pas:
+            r_ = saisir(r_["etat"], ch_, v_)
+        if not pas:
+            r_ = req(action="calculer", etat=r_["etat"])
+        out[nom_] = {v_["cle"]: SO.textes_sortis(v_["svg"]) for v_ in r_["vues"]}
+    return out
+
+
+SERRES = dessins_serres()
+chk("les dessins : aucun texte ne sort de sa feuille à sa largeur PRUDENTE (quatre états serrés, trois vues, leurs compositions)",
+    all(len(vues_) == 3 and all(n_ > 10 and not sortis_ for sortis_, n_ in vues_.values()) for vues_ in SERRES.values()),
+    {(e_, v_): s_[:3] for e_, vues_ in SERRES.items() for v_, (s_, _n) in vues_.items() if s_})
+_r12 = req(action="nouveau")
+for ch_, v_ in ETATS_SERRES["poutre de 12 m, charges de 45,75 et 38,125 kN/m, débord"]:
+    _r12 = saisir(_r12["etat"], ch_, v_)
+_large12 = re.search(r'<svg class="dx-l[^"]*"[^>]*>(.*?)</svg>', _r12["vues"][0]["svg"], re.S).group(1)
+_neuf = re.search(r'<svg class="dx-l[^"]*"[^>]*>(.*?)</svg>', req(action="calculer", etat=req(action="nouveau")["etat"])["vues"][0]["svg"], re.S).group(1)
+chk("le schéma, feuille large : une valeur de charge courte reste à droite de sa bande ; une longue (« q = 38,125 kN/m ») s'écrit au-dessus des bandes",
+    bool(re.search(r'text-anchor="start"[^>]*>q = [\d,]+ kN/m<', _neuf)) and bool(re.search(r'text-anchor="start"[^>]*>g = [\d,]+ kN/m<', _neuf))
+    and bool(re.search(r'text-anchor="start"[^>]*>q = 38,125 kN/m<', _large12)) and bool(re.search(r'text-anchor="end"[^>]*>g = [\d,]+ kN/m<', _large12)))
+for nom_, mod_, attr_, faux_ in (("les valeurs toujours à droite de leur bande", DB, "valeurs_dessus", lambda F_, x2_, textes_: F_.etroite),
+                                 ("les légendes repliées sur 90 % de leur largeur", C, "replier",
+                                  (lambda vrai_: lambda t_, l_, fs_, gras_=False, aux_points=False: vrai_(t_, l_ / 0.9, fs_, gras_, aux_points))(C.replier))):
+    _vrai = getattr(mod_, attr_)
+    setattr(mod_, attr_, faux_)
+    try:
+        _mut = dessins_serres()
+    finally:
+        setattr(mod_, attr_, _vrai)
+    chk(f"les dessins : MUTATION « {nom_} » — la garde voit un texte sortir de sa feuille",
+        any(s_ for vues_ in _mut.values() for s_, _n in vues_.values()), "rien vu")
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:400])

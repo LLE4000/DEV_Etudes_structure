@@ -43,6 +43,12 @@ les mêmes cotes (`api_web/dessin_formats.py`) :
 - Les identifiants (motifs, dégradés, `url(#…)`) sont ceux de chaque composition.
 - Un dessin partagé avec une note (cornière, assemblages, garde-corps, plancher, Générateur SAF) garde son dessin de note : seule la
   taille de ses textes change à l'écran (`api_web/dessin_kit.py`, `api_web/dessin_plancher.py`, `api_web/saf.py`).
+- Au téléphone, la place est la même — 358 px — sur une page à établi (`css/etabli.css`) et sur une page sans (Données béton, Enrobage,
+  Tableau des armatures, Catalogue) : le bloc du téléphone de `css/site.css` y serre la toile et les côtés d'un DESSIN, que la charte
+  laisse à 10 et 18 px (332 px : « parement exposé » tombait à 8,5 px). `css/charte.css` est la copie de la maquette, réécrite à chaque
+  construction : elle se surcharge dans `site.css`. `tests/test_dessins_ecran.py` lie ces marges à `ETROITES`. Une vue du plancher
+  (`.chp-vue`) garde 4 px de chaque côté : `dessin_plancher.MARGE_VUE`, liée à `css/modules/plancher.css` par
+  `tests/test_plancher_charges_dessin.py`.
 - La VIGNETTE d'une note (l'accueil) est la composition du PC, seule (`js/toile.js`, `vignetteDe`).
 - Le PLEIN ÉCRAN montre le dessin ENTIER : un dessin plus haut que le téléphone y rétrécit, et on y zoome (pincer, la molette) ; ses
   textes n'y sont pas jugés à leur taille, tout le reste l'est.
@@ -103,8 +109,18 @@ Ce qui a été décidé, dessin par dessin :
   juge, à un format (il tourne d'un module à l'autre) : un texte cloné et décalé de 0,3 em, un fond peint après un texte, une tache de sa
   couleur dessous, un texte rapetissé, un texte poussé dehors — chacun doit rougir. Un module s'ouvre UNE fois : la même page passe du PC
   à la tablette, au téléphone, puis à la police de secours, par les commandes que Playwright donne lui-même au navigateur.
+- **Les preuves du juge** (27/12/2026), jouées avec les témoins : trois règles nées de ses erreurs, chacune rouge sans elle. Un texte
+  SOUS LE PLI d'une boîte qui défile n'est pas « hors » — on y arrive en faisant défiler (la fenêtre de calcul d'un téléphone) ; le
+  même, dans une boîte qui ne défile pas, l'est. Un texte PÂLI par le bord estompé d'une boîte qui défile de côté (`css/site.css`,
+  `[data-bords]` : la coupe d'un hourdis au téléphone) n'est pas « noyé » : il est relu au milieu de l'écran, comme un texte caché ; le
+  même, là où rien ne défile, l'est. Une cote fine tournée d'un quart de tour n'est pas « cachée » pour une fraction de pixel entre
+  ses deux photos : le cœur d'un texte se cherche à un pixel près. Et le reflet d'un décor (`aria-hidden="true"` : le relief d'un
+  boulon) n'est pas jugé.
 - **Les gestes**, au premier état de chaque module et à chaque format : une pièce cliquable de chaque sorte (une armature, une cote qui se
   tape, un profilé, un champ, le prix d'un poste) se touche où l'œil la voit, son clic répond ; le zoom agrandit et garde la composition.
+  La sonde cherche un point de la pièce sur la grille de sa boîte, puis au milieu de chacun de ses traits (une pièce faite de traits
+  fins : les barres d'une nappe), et le vise au pixel ENTIER : le doigt se pose au pixel, et le milieu d'un trait de cote d'un
+  demi-pixel, « sur la pièce » à une fraction de pixel, ne se touche pas (l'élévation du taux d'armature, 27/12/2026).
 - **Regarder, essayer** : `DESSINS_PHOTOS=1` garde la photo de chaque dessin jugé ; `DESSINS_ETATS='-dur-|-ref-00$'` ne joue que ces états ;
   `DESSINS_BREF=1`, les vues aux trois formats seulement (ni plein écran, ni fenêtre étroite, ni police de secours).
 - **Sans navigateur** : `tests/test_dessins_ecran.py` — la taille de chaque texte de chaque composition ; LES BOÎTES DES LETTRES
@@ -125,6 +141,9 @@ Un cas construit nouveau s'ajoute à `DURS` ; une saisie que le moteur refuse fa
 - Une vue qui est un TABLEAU (coupe de bibliothèque, « Catalogue » du plancher) n'est pas un dessin : ses textes suivent la page.
 - **Générateur SAF** (24/12/2026) : un trait fin passe encore sur trois noms de la carte — l'isobare « 0,50 kg/cm² », et « BY2 » et « P3 »
   au téléphone : l'ordre de ses traits est dans `api_web/dessin_saf.py`. La suite les nomme à chaque passage (`TRAVERSES`) sans rougir.
+- **Fondations de grue**, légende des diagrammes : au téléphone, la ligne « enveloppe de toutes les positions et de tous les cas de la
+  grue » est repliée par l'ÉCRAN (`api_web/fondation_grue._replier_enveloppe`) ; le schéma, partagé avec la note, l'écrit d'une
+  ligne. Sa place est dans le schéma (`beton/fondation_grue/schemas.py`), quand ce fichier pourra se toucher.
 - **Une étiquette posée sur la pièce** n'est pas une faute pour les juges (aucun texte n'en touche un autre) : « a 4 » couvre un trou de la
   platine du garde-corps ; au téléphone, « N ELS = … » couvre l'ancrage du milieu de la cornière. Leurs places sont dans leurs schémas,
   partagés avec les notes.

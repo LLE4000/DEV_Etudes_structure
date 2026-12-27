@@ -3,7 +3,8 @@
 (« dessins:<clé> », site/web/outils/verifier_dessins.js) ; ici, ce qui se lit dans le SVG que le moteur rend :
 
 1. LES COPIES NOMMÉES entre deux langages : les seuils du juge de l'écran et de celui des notes, la plus petite taille d'un texte,
-   la largeur qui choisit la composition, les encarts et les réserves des soudures, le corps des textes de la bibliothèque.
+   la largeur qui choisit la composition, la place que la feuille laisse au dessin sur un téléphone (avec et sans établi), les encarts
+   et les réserves des soudures, le corps des textes de la bibliothèque.
 2. LA TAILLE : aucun texte sous 9 px, au PC, à la tablette et au téléphone, sur chaque dessin des cas de référence et des cas
    construits (tests/etats_dessins_ecran.py), ceux des fenêtres de calcul et des cadres compris ; les cas construits sont acceptés par
    le moteur.
@@ -96,11 +97,35 @@ JUGE = lire("site", "web", "outils", "juge_dessins.js")
 SOUD = lire("site", "web", "css", "modules", "soudures.css")
 AUTRES = lire("site", "web", "css", "bibliotheque-autres.css")
 SAF = lire("site", "web", "css", "modules", "saf.css")
+CHARTE = lire("site", "web", "css", "charte.css")
+ETABLI = lire("site", "web", "css", "etabli.css")
+SITE = lire("site", "web", "css", "site.css")
+TELEPHONE = 390.0                # (px) le téléphone du contrôle (site/web/outils/verifier_dessins.js, FORMATS.telephone)
 
 
-def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
+def places_du_telephone(charte=CHARTE, etabli=ETABLI, site=SITE):
+    """{la mise en page : la largeur (px) qu'elle laisse au dessin sur le téléphone} : l'écran, moins les côtés de la toile, le filet de
+    la feuille et les côtés du dessin. « avec établi » : etabli.css ; « sans établi » (Données béton, Enrobage, Tableau des armatures,
+    Catalogue) : le filet de la charte, les côtés que le bloc du téléphone de site.css lui surcharge. None : une règle n'est plus lue."""
+    def px(css, motif):
+        m = re.search(motif, css)
+        return float(m.group(1)) if m else None
+    tel = site[site.index("téléphone : 700 px et moins"):] if "téléphone : 700 px et moins" in site else ""
+    lus = {"avec établi (etabli.css)": (px(etabli, r'\[data-etabli="compact"\] \.stage \{ padding: [\d.]+px ([\d.]+)px [\d.]+px; \}'),
+                                        px(etabli, r'\[data-etabli="compact"\] \.sheet \{ border: ([\d.]+);'),
+                                        px(etabli, r'\[data-etabli="compact"\] \.sheet \.draw \{ padding: [\d.]+px ([\d.]+)px [\d.]+px; \}')),
+           "sans établi (site.css, 700 px au plus)": (px(tel, r"\n  \.stage \{ padding-left: ([\d.]+)px; padding-right: \1px; \}"),
+                                                     px(charte, r"\n\.sheet \{[^}]*border: ([\d.]+)px solid"),
+                                                     px(tel, r"\n  \.sheet \.draw\.dessin \{ padding-left: ([\d.]+)px; padding-right: \1px; \}"))}
+    return {nom: None if None in v else TELEPHONE - 2 * sum(v) for nom, v in lus.items()}
+
+
+def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE, charte=CHARTE, etabli=ETABLI, site=SITE):
     """Les copies qui divergent : [« quoi : ici / là »]."""
     ko = []
+    for mise_en_page, l in places_du_telephone(charte, etabli, site).items():
+        if l != DF.ETROITES[0][0]:
+            ko.append(f"ETROITES {DF.ETROITES[0][0]} px : la feuille {mise_en_page} laisse {l} px au dessin sur un téléphone de {TELEPHONE:.0f} px")
     for nom in ("COTE_A_COTE", "DESSUS", "VISIBLE"):
         if abs((constante(juge, nom) or 0) - getattr(JN, nom)) > 1e-12:
             ko.append(f"{nom} : juge de l'écran {constante(juge, nom)}, juge des notes {getattr(JN, nom)}")
@@ -359,6 +384,9 @@ def main(modules):
     print("— 5. les mutations")
     chk("mutation : un seuil du juge changé (VISIBLE 0,5) → rouge", bool(copies(juge=JUGE.replace("const VISIBLE = 0.85", "const VISIBLE = 0.5"))))
     chk("mutation : un encart élargi dans la feuille de style → rouge", bool(copies(soud=SOUD.replace("width: 190px !important", "width: 230px !important"))))
+    chk("mutation : la toile du téléphone rendue à ses marges d'avant (10 px de côté, sans établi : 332 px de dessin pour 358) → rouge",
+        bool(copies(site=SITE.replace("  .stage { padding-left: 6px; padding-right: 6px; }", "  .stage { padding-left: 10px; padding-right: 10px; }")
+                    .replace("  .sheet .draw.dessin { padding-left: 9px; padding-right: 9px; }", "  .sheet .draw.dessin { padding-left: 18px; padding-right: 18px; }"))))
     chk("mutation : le seuil du téléphone déplacé dans la feuille de style du dessin → rouge", bool(copies(style=DF.STYLE.replace("480px", "400px"))))
     s = next(x for x in tous if 'class="dx' in x[:200])
     chk("mutation : les textes de la composition du téléphone à 80 % → rouge", bool(petits(rapetisser(s, 0.8))), "aucun texte sous 9 px")

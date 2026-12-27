@@ -38,8 +38,13 @@ _RACINE = re.compile(r"<svg ([^>]*?)>", re.S)
 # (lot DH, étape 5) chaque dessin a trois compositions (``dessin_formats``) : la taille de ses textes est DEMANDÉE au dessin partagé,
 # avant qu'il place ses étiquettes. Avant la fusion de l'étape 5, il ne la prend pas encore : une seule composition.
 COMPOSE = hasattr(DS, "facteur")
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ : au téléphone, les graduations du bandeau et les noms du plan dessous à
+#  8,9 px.) Une vue qui se compose elle-même (« .chp-vue » : le bandeau du balayage, le plan dessous) garde 4 px de chaque côté de la
+#  feuille — css/modules/plancher.css, « padding: 2px 4px 6px » ; copie NOMMÉE, tests/test_plancher_charges_dessin.py la lie. Le bandeau
+#  et le plan du téléphone étaient composés pour la feuille entière : 358 px, pour 350.
+MARGE_VUE = 8.0
 # le plan SOUS le bandeau du balayage : la feuille, moins le bandeau et sa phrase (css/modules/plancher.css, .chp-bal-p)
-SOUS_BANDEAU = (((640.0, 490.0), (690.0, 370.0)), ((710.0, 360.0),), DF.ETROITES)
+SOUS_BANDEAU = (((640.0, 490.0), (690.0, 370.0)), ((710.0, 360.0),), tuple((l - MARGE_VUE, h) for l, h in DF.ETROITES))
 
 
 def echapper(x):
@@ -164,7 +169,7 @@ def coupe(ctx: Dict, prefixe: str) -> str:
 def bandeau(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, prefixe: str) -> str:
     """Le bandeau du balayage : taux du plancher entier selon la position de l'engin, position actuelle, la pire."""
     titre = "Balayage de la position de l'engin"
-    large = tuple(tuple((l, 1e9) for l, _h in places) for places in DF.FEUILLES)   # (sa hauteur est libre)
+    large = tuple(tuple((l - MARGE_VUE, 1e9) for l, _h in places) for places in DF.FEUILLES)   # (sa hauteur est libre)
     return _ecran(prefixe, titre, lambda ident, k: _habiller(DS.balayage(points, pire, x_actuel, L, **({"k": k} if COMPOSE else {})), ident, "bal_", titre), large)
 
 

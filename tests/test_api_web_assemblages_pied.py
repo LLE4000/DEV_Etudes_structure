@@ -1396,6 +1396,22 @@ if os.environ.get("CONTRAT_SEPT"):
         chk(f"contrat commun avec une note neuve « {cle}{' (vérification complète)' if mode else ''} » : {fin[-1] if fin else '?'}",
             p.returncode == 0, [li for li in p.stdout.splitlines() if li.startswith("KO")][:2] or p.stderr[-300:])
 
+# (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ) la légende du DOMAINE : chaque ligne se centrait sur une largeur
+# estimée au nombre de ses lettres (les deux débuts ne s'alignaient pas) et la dernière sortait du dessin par le bas, de la descente
+# de ses lettres. Les deux lignes s'ancrent à gauche, au même x, et tiennent dans le dessin — à la largeur PRUDENTE de l'écran.
+def legende_domaine(R_):
+    """[(ancre, x, tient en largeur, tient en hauteur)] des lignes de la légende du domaine de ``R_``."""
+    d = PI.SCO.domaine(R_)
+    x0, y0, w, h = d.viewbox
+    return [(p["anchor"], round(p["x"], 6), p["x"] + C.largeur_ecran(p["txt"], p["size"]) <= x0 + w, p["y"] + 0.3 * p["size"] <= y0 + h)
+            for p in d.corps if p.get("t") == "text" and p["txt"] in PI.SCO.LEGENDE_DOMAINE]
+
+
+LEG_DOM = [(nom, legende_domaine(R)) for nom, R, _u, _e in COMPLETS]
+chk(f"la légende du domaine : deux lignes ancrées à gauche, au même x, dans le dessin en largeur et en hauteur ({len(LEG_DOM)} résultats complets)",
+    bool(LEG_DOM) and all(len(ls) == 2 and {a for a, *_ in ls} == {"start"} and len({x for _a, x, *_ in ls}) == 1 and all(l and h for *_, l, h in ls)
+                         for _nom, ls in LEG_DOM), [x for x in LEG_DOM if not all(l and h for *_, l, h in x[1])][:2])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:200])

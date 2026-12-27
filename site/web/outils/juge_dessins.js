@@ -18,7 +18,10 @@
 // en vert (là où D et V diffèrent, le texte SE VOIT) ; F, la même encore, ses textes transparents (ce qu'il y a dessous) ; S₀, S₁…, les textes SEULS (tout le reste caché, sans halo, fond
 // transparent), les voisins jamais dans la même photo — l'encre réelle de chaque texte, telle que le navigateur la peint.
 // Une photo se fait là où le texte est à l'écran : un dessin plus grand que sa fenêtre est lu en plusieurs fois, et un texte
-// qu'une barre collante de la page couvre est relu au milieu de l'écran avant d'être dit caché.
+// qu'une barre collante de la page couvre, ou que pâlit le bord estompé d'une boîte qui défile de côté, est relu au milieu de l'écran
+// avant d'être dit caché ou noyé.
+// La photo des textes seuls et celle de la scène se superposent à UN pixel près (un texte tourné, peint seul, tombe à une fraction de
+// pixel de lui-même) : le cœur d'un texte se cherche à la superposition où il se voit le mieux.
 //
 // Une SCÈNE : les SVG d'une même feuille (.draw) — un encart posé sur le dessin principal compte avec lui —, sinon le SVG
 // seul. Un SVG sans texte (une icône, un pictogramme) n'est pas une scène.
@@ -88,6 +91,16 @@ function relever({ racine = '', voisin = 0.5 } = {}) {
           cases, b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))] });
       }
     }
+    // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : le JUGE se trompait. Le REFLET clair d'une lettre en relief (la
+    //  tête d'un boulon : « M12 », « 4.6 ») est un décor, déclaré tel par son dessin (aria-hidden sur le <text> lui-même), décalé de
+    //  6 % sous la lettre : blanc sur une tête claire, il comptait pour un tiers de l'encre de la lettre, dite « noyée » à 31-33 %,
+    //  alors qu'elle se lit. La copie DÉCOR d'un doublé n'est pas un texte à lire : elle reste peinte, elle n'est pas jugée.)
+    const decor = (x) => hote.querySelector(`[data-jd="${x.id}"]`).getAttribute('aria-hidden') === 'true';
+    for (const a of [...textes]) {
+      if (!decor(a)) continue;
+      const lu = textes.find((z) => z !== a && !decor(z) && z.t === a.t && Math.abs(z.em - a.em) < 0.1 && Math.hypot(z.b[0] - a.b[0], z.b[1] - a.b[1]) < Math.max(0.3, 0.1 * a.em));
+      if (lu) { hote.querySelector(`[data-jd="${a.id}"]`).removeAttribute('data-jd'); textes.splice(textes.indexOf(a), 1); }
+    }
     if (!textes.length) return;
     // un DOUBLÉ : le même texte, à la même taille, au même point — ou décalé d'un reflet (moins de 10 % de sa taille : les lettres en
     // relief d'une tête de boulon) — UN texte (ses copies se photographient avec lui)
@@ -146,6 +159,7 @@ function placer(ids) {
       vu = inter(vu, r); coupe = inter(coupe, r);
     }
     // (une boîte FIXE — la toile en plein écran — n'est coupée par aucune de celles qui la portent)
+    let passeX = false, passeY = false;                         // une boîte qui défile pour de bon dans ce sens a été passée
     for (let e = svg[svg.length - 1].parentElement, fixe = false; e && !fixe && e !== document.body && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
       fixe = cs.position === 'fixed';
@@ -153,7 +167,13 @@ function placer(ids) {
       const r = e.getBoundingClientRect();
       vu = inter(vu, r);
       // (une boîte qui DÉFILE ne perd rien dans ce sens ; « hidden » et « clip » perdent)
-      const perdX = /hidden|clip/.test(cs.overflowX), perdY = /hidden|clip/.test(cs.overflowY);
+      // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : le JUGE se trompait. AU-DELÀ d'une boîte qui défile pour de
+      //  bon, une boîte « hidden » ne coupe que la fenêtre de celle-ci : le texte y revient quand on la fait défiler. La fenêtre de
+      //  calcul du téléphone — « .ck-body » défile dans « .flyout », overflow: hidden — portait le diagramme d'une bande SOUS son pli :
+      //  ses textes, lus sans défiler, étaient dits « hors du dessin » — et sur PC « treillis 47,5 », à cheval sur le pli, à 0,6 px.)
+      const perdX = !passeX && /hidden|clip/.test(cs.overflowX), perdY = !passeY && /hidden|clip/.test(cs.overflowY);
+      passeX = passeX || (/auto|scroll/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 1);
+      passeY = passeY || (/auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 1);
       coupe = [perdX ? Math.max(coupe[0], r.left) : coupe[0], perdY ? Math.max(coupe[1], r.top) : coupe[1], perdX ? Math.min(coupe[2], r.right) : coupe[2], perdY ? Math.min(coupe[3], r.bottom) : coupe[3]];
     }
     return { id, cases, o: [m.e, m.f], b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))], vu, coupe };
@@ -224,7 +244,7 @@ async function compter({ photos, clip, textes, paires, COTE, DESSUS, CONTRASTE, 
     const I = S[T.k];
     const lettres = [];
     const encre = new Map();           // indice de pixel → alpha (l'encre du texte, sans double compte entre deux lettres)
-    let coeur = 0, vu = 0, perdu = 0;
+    const coeurs = [];                 // [x, y] des pixels du cœur
     for (const c of T.cases) {
       const x0 = Math.max(0, Math.floor(px(c[0]) - 1.5 * ex)), x1 = Math.min(L - 1, Math.ceil(px(c[2]) + 1.5 * ex)), y0 = Math.max(0, Math.floor(py(c[1]) - 1)), y1 = Math.min(H - 1, Math.ceil(py(c[3]) + 1));
       let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
@@ -236,17 +256,33 @@ async function compter({ photos, clip, textes, paires, COTE, DESSUS, CONTRASTE, 
         const p = y * L + x;
         if (encre.has(p)) continue;
         encre.set(p, a);
-        if (a >= 178) {                // (70 % : le cœur d'un trait de lettre)
-          coeur += 1;
-          if (Math.max(Math.abs(D.data[i] - V.data[i]), Math.abs(D.data[i + 1] - V.data[i + 1]), Math.abs(D.data[i + 2] - V.data[i + 2])) >= 40) {
-            vu += 1;
-            const d = lum(D, i), f = lum(F, i);
-            if (Math.max(d, f) / Math.min(d, f) < CONTRASTE) perdu += 1;
-          }
-        }
+        if (a >= 178) coeurs.push([x, y]);   // (70 % : le cœur d'un trait de lettre)
       }
       if (bx1 >= 0) lettres.push([bx0 / ex, by0 / ey, (bx1 + 1) / ex, (by1 + 1) / ey]);
     }
+    // le cœur SE VOIT là où la scène change quand le texte est teint (D ≠ V) ; il est NOYÉ là où ce qu'on voit n'a pas de contraste.
+    // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : le JUGE se trompait. La photo du texte SEUL, sur un fond
+    //  transparent, et celle de la scène ne se superposent pas toujours au pixel : la cote « h = 320 » d'un UPN, tournée d'un quart de
+    //  tour et fine — 11,5 px en plein écran au téléphone —, tombait 0,66 pixel à côté d'elle-même, et un trait de lettre de deux
+    //  pixels perdait ainsi 22 % de son cœur : « caché », alors que rien ne la couvre. Le cœur se cherche donc à UN pixel près : la
+    //  superposition, parmi les neuf, où il se voit le mieux. Ce qui couvre vraiment un texte — un fond, un trait — le couvre encore
+    //  après un pas d'un pixel : le témoin « caché » en fait la preuve à chaque passage.)
+    const coeur = coeurs.length;
+    let vu = -1, perdu = 0;
+    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      let v = 0, p = 0;
+      for (const [x0, y0] of coeurs) {
+        const x = x0 + dx, y = y0 + dy;
+        if (x < 0 || x >= L || y < 0 || y >= H) continue;
+        const i = (y * L + x) * 4;
+        if (Math.max(Math.abs(D.data[i] - V.data[i]), Math.abs(D.data[i + 1] - V.data[i + 1]), Math.abs(D.data[i + 2] - V.data[i + 2])) < 40) continue;
+        v += 1;
+        const d = lum(D, i), f = lum(F, i);
+        if (Math.max(d, f) / Math.min(d, f) < CONTRASTE) p += 1;
+      }
+      if (v > vu) { vu = v; perdu = p; }
+    }
+    vu = Math.max(vu, 0);
     lus.set(T.id, { lettres, encre, em: T.em });
     // hors : l'encre du texte photographié sans aucune coupe, au-delà de ce qui le coupe
     let hors = 0, depasse = 0;
@@ -350,10 +386,18 @@ async function lire(pg, juge, { racine = '', details = false, tout = false } = {
         textes: tous.map((x) => ({ id: x.id, em: par.get(x.id).em, k: par.get(x.id).k, cases: x.cases, coupe: x.coupe })) });
       for (const x of r.textes) {
         if (!ids.has(x.id)) continue;
-        // caché : relu, LUI au milieu de l'écran, avant d'être dit (une barre collante de la page a pu passer dessus)
-        if (x.cache !== null && x.cache > 1 - VISIBLE && x.id !== cible) { if (!vues.has(x.id)) vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
+        // caché, ou noyé : relu, LUI au milieu de l'écran, avant d'être dit — une barre collante de la page a pu passer dessus, ou le
+        // BORD ESTOMPÉ d'une boîte qui défile de côté (css/site.css, [data-bords] : le signal qu'il y a une suite).
+        // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : le JUGE se trompait. La coupe d'un hourdis garde 560 px au
+        //  téléphone et défile dans son cadre ; ses cotes de droite, « 47 », passaient sous les 28 px estompés du bord : PÂLIES, pas
+        //  couvertes — « noyé à 37 % », et seul un texte « caché » était relu. Un texte noyé pour de bon, sur une tache de sa couleur,
+        //  le reste au milieu de l'écran : le témoin « noyé » en fait la preuve à chaque passage.)
+        const mal = (q) => (q.cache !== null && q.cache > 1 - VISIBLE) || (q.noye !== null && q.noye > NOYE);
+        if (mal(x) && x.id !== cible) { if (!vues.has(x.id)) vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
+        // (des deux lectures, celle où il se voit le mieux : sans faute, puis noyé, puis caché — et, à faute égale, la moindre)
+        const note = (q) => (q.cache === null ? Infinity : q.cache > 1 - VISIBLE ? 2 + q.cache : q.noye !== null && q.noye > NOYE ? 1 + q.noye : q.cache);
         const av = vues.get(x.id);
-        const y = av && av.cache !== null && (x.cache === null || av.cache < x.cache) ? av : x;
+        const y = av && note(av) < note(x) ? av : x;
         mesures.set(x.id, y);
         reste = reste.filter((i) => i !== x.id);
         const T = par.get(x.id);

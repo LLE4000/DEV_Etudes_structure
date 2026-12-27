@@ -62,7 +62,11 @@ const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
   document.querySelectorAll('[data-jd-temoin]').forEach((e) => { if (e.dataset.jdTemoin === 'ajout') e.remove(); else { e.setAttribute('style', e.dataset.jdStyle || ''); e.removeAttribute('data-jd-temoin'); } });
   if (!quoi) return '';
   const affiche = (x) => { for (let e = x; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false; return x.checkVisibility(VIS); };
-  const t = [...document.querySelectorAll(`${racine} svg text`)].find((x) => x.textContent.trim().length > 2 && affiche(x) && !x.getAttribute('transform')
+  // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : la SONDE se trompait. Le premier texte du plan du Générateur SAF
+  //  est le HALO de « BX1 » — son contour blanc, sans remplissage, que le juge ne lit pas : les cinq témoins posés sur lui restaient
+  //  « PAS VU ». Le témoin se pose sur un texte que le juge LIT : rempli, comme dans juge_dessins.relever)
+  const rempli = (x) => { const cs = getComputedStyle(x); return cs.fill !== 'none' && cs.fill !== 'transparent' && parseFloat(cs.fillOpacity) !== 0; };
+  const t = [...document.querySelectorAll(`${racine} svg text`)].find((x) => x.textContent.trim().length > 2 && affiche(x) && rempli(x) && !x.getAttribute('transform')
     && x.getBoundingClientRect().width > 12);
   if (!t) return '';
   const em = parseFloat(getComputedStyle(t).fontSize), b = t.getBBox();
@@ -96,6 +100,78 @@ async function preuvesDuJuge({ pg, juge, racine, verif, dit }) {
   await poserTemoin(pg, racine, '');
   verif(`${dit} · le juge fait ses preuves : un texte cloné et décalé de 0,3 em, un fond peint après un texte, une tache de sa couleur dessous, un texte hors du dessin, un texte de 6 px — chacun est vu`,
     vues.every((x) => x.endsWith(' vu')), vues.join(' ; '));
+}
+// un texte SOUS LE PLI d'une boîte qui défile — elle-même dans une boîte qui coupe : la fenêtre de calcul d'un téléphone — n'est pas
+// « hors » : on y arrive en faisant défiler ; le même, dans une boîte qui ne défile pas, est perdu. ``defile`` : null retire la preuve
+const poserPli = (pg, defile) => pg.evaluate((defile) => {
+  const vieux = document.getElementById('jd-pli');
+  if (vieux) vieux.remove();
+  if (defile === null) return;
+  const d = document.body.appendChild(document.createElement('div'));
+  d.id = 'jd-pli';
+  d.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:120px;overflow:hidden;background:#fff;z-index:2147483647';
+  d.innerHTML = `<div style="height:120px;overflow:${defile ? 'auto' : 'hidden'}"><div style="height:101px"></div>`
+    + '<svg viewBox="0 0 300 60" width="300" height="60" style="display:block"><text x="20" y="30" font-size="14" fill="#111111">sous le pli</text></svg><div style="height:200px"></div></div>';
+}, defile);
+async function preuveDuPli({ pg, juge, verif, dit }) {
+  const hors = async (defile) => {
+    await poserPli(pg, defile);
+    const r = await JD.jugerPage(pg, juge, { racine: '#jd-pli' });
+    return r.length === 1 && r[0].textes === 1 ? r[0].fautes.map((f) => f.motif).join(',') || 'aucune faute' : `scènes lues : ${r.length}`;
+  };
+  const a = await hors(true), z = await hors(false);
+  await poserPli(pg, null);
+  verif(`${dit} · le juge fait ses preuves : un texte sous le pli d'une boîte qui défile n'est pas « hors » ; le même, dans une boîte qui ne défile pas, l'est`,
+    a === 'aucune faute' && z === 'hors', `elle défile : ${a} ; elle ne défile pas : ${z}`);
+}
+// un texte sous le BORD ESTOMPÉ d'une boîte qui défile de côté (css/site.css, [data-bords] : 28 px, le signal qu'il y a une suite) est
+// pâli, pas perdu : ramené au milieu de la boîte, il est net ; le même, dans une boîte où rien ne défile, reste sous le voile — et il
+// est dit. Le voile de la preuve est PLAT (il reste 0,32 de l'encre sur les 28 px du bord) et son texte rouge : chaque pixel de son
+// cœur se voit encore (rouge contre le vert dont le juge le teint) et n'a plus son contraste — « noyé » en entier, « caché » en rien,
+// le cas que le juge disait sans le relire. ``defile`` : null retire la preuve
+const poserBord = (pg, defile) => pg.evaluate((defile) => {
+  const vieux = document.getElementById('jd-bord');
+  if (vieux) vieux.remove();
+  if (defile === null) return;
+  const d = document.body.appendChild(document.createElement('div'));
+  d.id = 'jd-bord';
+  d.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:60px;background:#fff;z-index:2147483647';
+  const masque = 'linear-gradient(90deg, #000 calc(100% - 28px), rgba(0, 0, 0, 0.32) calc(100% - 28px))', large = defile ? 900 : 300;
+  d.innerHTML = `<div style="width:300px;overflow-x:auto;-webkit-mask-image:${masque};mask-image:${masque}">`
+    + `<svg viewBox="0 0 ${large} 60" width="${large}" height="60" style="display:block"><text x="277" y="34" font-size="14" fill="#ff0000">47</text></svg></div>`;
+}, defile);
+async function preuveDuBord({ pg, juge, verif, dit }) {
+  const lu = async (defile) => {
+    await poserBord(pg, defile);
+    const r = await JD.jugerPage(pg, juge, { racine: '#jd-bord' });
+    return r.length === 1 && r[0].textes === 1 ? r[0].fautes.map((f) => f.motif).join(',') || 'aucune faute' : `scènes lues : ${r.length}`;
+  };
+  const a = await lu(true), z = await lu(false);
+  await poserBord(pg, null);
+  verif(`${dit} · le juge fait ses preuves : un texte pâli par le bord estompé d'une boîte qui défile de côté n'est pas « noyé » ; le même, là où rien ne défile, l'est`,
+    a === 'aucune faute' && z === 'noyé', `elle défile : ${a} ; rien ne défile : ${z}`);
+}
+// la cote d'un UPN, tournée d'un quart de tour et fine (11,5 px, comme en plein écran au téléphone) : peinte SEULE sur un fond
+// transparent, elle tombe à une fraction de pixel de sa place dans la scène ; le juge cherche son cœur à UN pixel près et ne la dit
+// pas « cachée ». (Sans cette recherche, ce montage est dit caché à 21 % aux deux formats : mesuré le 27/12/2026. Ce qui couvre un
+// texte pour de bon le couvre encore un pixel plus loin : le témoin « caché » des preuves le montre.) ``pose`` : false retire la preuve
+const poserPixel = (pg, pose) => pg.evaluate((pose) => {
+  const vieux = document.getElementById('jd-pixel');
+  if (vieux) vieux.remove();
+  if (!pose) return;
+  const d = document.body.appendChild(document.createElement('div'));
+  d.id = 'jd-pixel';
+  d.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:500px;background:#fff;z-index:2147483647';
+  d.innerHTML = '<svg viewBox="0 0 255.102 637.755" width="200" height="500" style="display:block">'
+    + '<text x="138.073" y="486.43" text-anchor="middle" font-size="14.72" fill="#15181F" transform="rotate(-90 138.073 486.43)">h = 320</text></svg>';
+}, pose);
+async function preuveDuPixel({ pg, juge, verif, dit }) {
+  await poserPixel(pg, true);
+  const r = await JD.jugerPage(pg, juge, { racine: '#jd-pixel' });
+  await poserPixel(pg, false);
+  const lu = r.length === 1 && r[0].textes === 1 ? r[0].fautes.map((f) => f.motif).join(',') || 'aucune faute' : `scènes lues : ${r.length}`;
+  verif(`${dit} · le juge fait ses preuves : une cote fine, tournée d'un quart de tour, n'est pas « cachée » pour une fraction de pixel entre ses deux photos`,
+    lu === 'aucune faute', lu);
 }
 
 // ---------------------------------------------------------------- juger ce qui est à l'écran ; tenir le compte
@@ -142,13 +218,18 @@ async function jouerGestes(pg, cdp, F, compte) {
   }
   for (const [sorte, reponse] of Object.entries(REPONSES)) {
     // la pièce se touche où l'œil la voit : un point de sa boîte tombe sur elle
+    // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : la SONDE se trompait, une seconde fois. Elle visait un point
+    //  à une FRACTION de pixel : le milieu d'un trait de cote de 0,5 px — la pièce « béton » de l'élévation du taux d'armature, dont
+    //  le corps est sous ses zones — est « sur elle » pour ``elementFromPoint``, et le doigt, que le navigateur pose au pixel entier,
+    //  tombe à côté : « son clic ne répond pas », à la tablette et au téléphone seulement. Elle vise désormais un pixel ENTIER : ce
+    //  qu'elle lit est ce qu'elle touche, à la souris comme au doigt. Le contrôle des gestes du taux rougit sans cet arrondi.)
     const p = await pg.evaluate(([sorte, VIS]) => {
       const tous = [...document.querySelectorAll(`#stage .view.on .draw [${sorte}]`)].filter((e) => e.checkVisibility(VIS) && e.getBoundingClientRect().width > 0);
       for (const e of tous.slice(0, 12)) {
         e.scrollIntoView({ block: 'center', behavior: 'instant' });
         const r = e.getBoundingClientRect();
         for (let k = 0; k < 81; k += 1) {
-          const i = (k * 40) % 81, x = r.left + r.width * ((i % 9) + 0.5) / 9, y = r.top + r.height * (Math.floor(i / 9) + 0.5) / 9, z = document.elementFromPoint(x, y);
+          const i = (k * 40) % 81, x = Math.round(r.left + r.width * ((i % 9) + 0.5) / 9), y = Math.round(r.top + r.height * (Math.floor(i / 9) + 0.5) / 9), z = document.elementFromPoint(x, y);
           if (z && z.closest(`[${sorte}]`) === e) return { x, y, nom: e.getAttribute(sorte).slice(0, 60) };
         }
         // (27/12/2026, réunion de l'étape 5 — ni « suit » ni « a trouvé » : la SONDE se trompait. Une pièce faite de TRAITS FINS — les
@@ -158,7 +239,7 @@ async function jouerGestes(pg, cdp, F, compte) {
         for (const f of [...e.querySelectorAll('*')].slice(0, 40)) {
           const q = f.getBoundingClientRect();
           if (!q.width && !q.height) continue;
-          const x = q.left + q.width / 2, y = q.top + q.height / 2, z = document.elementFromPoint(x, y);
+          const x = Math.round(q.left + q.width / 2), y = Math.round(q.top + q.height / 2), z = document.elementFromPoint(x, y);
           if (z && z.closest(`[${sorte}]`) === e) return { x, y, nom: e.getAttribute(sorte).slice(0, 60) };
         }
       }
@@ -260,7 +341,7 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         for (const v of siennes) {
           await ouvrirVue(v);
           const res = await juger('#stage', v);
-          if (!prouve && format === temoin && res.some((r) => r.textes > 2)) { prouve = true; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
+          if (!prouve && format === temoin && res.some((r) => r.textes > 2)) { prouve = true; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); await preuveDuPli({ pg, juge, verif, dit }); await preuveDuBord({ pg, juge, verif, dit }); await preuveDuPixel({ pg, juge, verif, dit }); }
         }
         if (!police && !BREF && (x === etats[0] || x === etats[etats.length - 1])) {
           const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);

@@ -456,8 +456,11 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]], etr
         # cornière : y-y et z-z en léger, u-u et v-v (axes principaux) en couleur
         g.append(_ligne(x0 - 5 * u, 0, x1 + 5 * u, 0, GRIS, 0.16 * u, tiret))
         g.append(_ligne(0, y0 - 5 * u, 0, y1 + 5 * u, GRIS, 0.16 * u, tiret))
-        g.append(_txt(x1 + 6 * u, 0.36 * fs, "y", 0.9 * fs, ancre="start", couleur=GRIS, extra=' font-style="italic"'))
-        g.append(_txt(1.4 * u, y0 - 6 * u, "z", 0.9 * fs, ancre="start", couleur=GRIS, extra=' font-style="italic"'))
+        # (27/12/2026, réunion de l'étape 5 — le juge des dessins a TROUVÉ : écrits du gris des traits légers (GRIS, contraste 2,2
+        #  sur le blanc), en italique fin, « y » et « z » se perdaient — un à deux tiers de leur encre sous le contraste 2. Les
+        #  traits restent légers ; les noms prennent le gris des axes, AXE : 3,9.)
+        g.append(_txt(x1 + 6 * u, 0.36 * fs, "y", 0.9 * fs, ancre="start", couleur=AXE, extra=' font-style="italic"'))
+        g.append(_txt(1.4 * u, y0 - 6 * u, "z", 0.9 * fs, ancre="start", couleur=AXE, extra=' font-style="italic"'))
         # (le « z » compte dans ce que le dessin occupe : le nom du profilé se pose au-dessus de lui, pas dessus)
         occupe(x1 + 6 * u, 0.36 * fs, "start", 0.6 * fs)
         occupe(1.4 * u, y0 - 6 * u, "start", 0.6 * fs)

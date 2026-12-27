@@ -208,6 +208,30 @@ chk("un nom tapé d'un seul mot, sans espace où passer à la ligne, se coupe au
     C.nom_tape("Poutre P12 <a>") == "Poutre P12 &lt;a&gt;" and C.nom_tape("POUTRE_B12_NIVEAU_PLUS_1") == '<bdi class="nt">POUTRE_B12_NIVEAU_PLUS_1</bdi>'
     and any(s == ".nt" and "overflow-wrap: anywhere" in d for s, d, _ in _site)
     and any(".et-rp b" in s and ".et-bloc-t .n" in s and "overflow-wrap: break-word" in d for s, d, _ in _site))
+# (27/12/2026, réunion de l'étape 5 — le harnais a TROUVÉ, deux fois : « Décoffrag » ⏎ « e » à côté d'une pièce longue (lignes:age),
+#  puis, corrigé trop fort, un nom d'un seul mot sorti du bloc « Note entière » (boites:taux). La règle qui tient les deux, ici liée :
+#  le harnais la MESURE, cette suite refuse qu'elle se défasse)
+_l1 = {s: d for n, s, d, m in _partout if n == "etabli.css" and not m and s in (".el.vc .l1 b", ".el.vc .l1 .prof")}
+
+
+def piece_d_abord(regles_):
+    """La 1ʳᵉ ligne d'un résultat (.el.vc .l1) : la pièce cède AVANT le nom — au moins un million de fois plus : au prorata d'une
+    boîte flexible, la part du nom doit tomber sous le 1/64 px que le navigateur compte — sans descendre sous son mot le plus long ;
+    le nom garde le droit de céder (un nom tapé d'un seul mot, plus long que la ligne)."""
+    nom, piece = regles_.get(".el.vc .l1 b", ""), regles_.get(".el.vc .l1 .prof", "")
+    fn, fp = (re.search(r"flex:\s*\d+\s+(\d+)\s+auto", d) for d in (nom, piece))
+    return bool(fn and fp and int(fn.group(1)) >= 1 and int(fp.group(1)) >= 1_000_000 * int(fn.group(1))
+                and re.search(r"min-width:\s*0\s*;", nom) and re.search(r"min-width:\s*min-content\s*;", piece))
+
+
+chk("dans la 1ʳᵉ ligne d'un résultat, la pièce cède avant le nom, jamais sous son mot le plus long ; le nom garde le droit de céder",
+    piece_d_abord(_l1), _l1)
+chk("mutation · le nom ne cède plus (min-content, l'état du 27/12 au matin) : un nom d'un seul mot sortirait de son bloc — le contrôle rougit",
+    not piece_d_abord({**_l1, ".el.vc .l1 b": _l1.get(".el.vc .l1 b", "").replace("min-width: 0;", "min-width: min-content;")}))
+chk("mutation · la pièce ne cède que mille fois plus que le nom : il perd 3/64 px, « Décoffrag » ⏎ « e » (mesuré) — le contrôle rougit",
+    not piece_d_abord({**_l1, ".el.vc .l1 .prof": _l1.get(".el.vc .l1 .prof", "").replace("flex: 0 10000000 auto", "flex: 0 1000 auto")}))
+chk("mutation · la pièce peut descendre sous son mot le plus long (min-width: 0) : « C30/37 » se couperait — le contrôle rougit",
+    not piece_d_abord({**_l1, ".el.vc .l1 .prof": _l1.get(".el.vc .l1 .prof", "").replace("min-width: min-content;", "min-width: 0;")}))
 _retirer = [(n, s, d.strip()[:120]) for n in CSS for s, d, _m in regles(CSS[n]) if re.search(r"grid-template-columns:[^;]*\b24px\s*(;|$)", d)]
 chk("la colonne du bouton « retirer » a sa largeur (--moins : 24 px, 44 px au doigt) : aucune grille ne la fige à 24 px",
     len([1 for _n, s, d, _m in _partout if s == ":root" and "--moins:" in d]) == 3 and not _retirer, _retirer)
