@@ -1063,6 +1063,31 @@ cas de charge avec un indice quand il porte un tiret bas (« LEVAGE_1 » : « LE
 lui, écrit tout nom tapé tel quel (`tests/test_noms_tapes.py`). Les autres notes relues (assemblages, bois, cornière, dalle, fondations de
 grue, garde-corps, plancher, poutre, Générateur SAF, soudures) l'écrivent tel quel.
 
+**Reliquats relevés pendant la réunion de l'étape 5 (27/12/2026), non traités.** Chacun est à INSTRUIRE avant d'être corrigé
+(la liste dit où regarder, elle ne vaut pas mesure) :
+
+- *Garde-corps, la note.* Le placement des étiquettes (`rdm/placement.placer`, partagé par plusieurs modules) croît comme
+  le carré de leur nombre — de l'ordre de 100 ms par composition de la vue en plan à 37 montants — et la recherche de la
+  taille des textes zigzague près du but (des sommets à 5,98–6,00 pt, sous son seuil de recherche, que sa boucle finale
+  accepte). Un petit garde-corps coûte plus qu'en ligne (mesure du 27/12/2026, G).
+- *Garde-corps.* Une ligne de formule sans gabarit qui répète une valeur calculée ≥ 10 garde trois décimales ; le bloc
+  « À vérifier · 89 % » ; les lignes I_x / I_y du groupe de soudures face aux axes du dessin ; « Plus léger qui tient » ne
+  compte pas la platine (7 cas sur 60 relevés).
+- *Assemblages, éclisses.* Quand aucun boulon ne loge dans la semelle, le moteur écrit une résistance NÉGATIVE
+  (« −116,3 kN ») : seul son signe a été corrigé. C'est un choix de modèle : à voir avec le bureau.
+- *Cornière.* « u max » s'écrit à trois chiffres significatifs.
+- *Notes, le kit.* Il retire des zéros significatifs (« 0,07 »).
+- *Dalle.* L'écran écrit « Hauteur 78 % », que sa note PDF ne reprend pas ainsi.
+- *Plancher.* Le mot d'en-tête du refus P-8. *Enrobage.* Les textes de sa page.
+- *Sol.* Deux corrections relevées dans `sol/rigidite.py`, fichier protégé tant que Streamlit le lit : elles attendent
+  l'étape 3 de la migration.
+- *Tests.* Lier chaque clé de `OU_COMPLETER` à un message du moteur ; `_pas_encore()` du juge du point n'a plus d'objet
+  depuis que sa liste est vide.
+- *Doublons vus au passage* (étape 5 de la migration) : `api_web/dessin_predalle.py` répète des aides de
+  `dessin_dalle.py` ; `dessin_profil.largeur_ecran` répète `commun.largeur_ecran` ; `_saisi` du sol face à
+  `EC.repete`. Après l'étape 3 : le pli de la légende de l'enveloppe des grues peut descendre dans
+  `beton/fondation_grue/schemas.py`.
+
 ## 4. Les questions à trancher par l'ingénieur
 
 1. ~~Poutre, cisaillement (S1)~~ — tranché le 09/11 : on ne change pas (remarque gardée, § 1).
