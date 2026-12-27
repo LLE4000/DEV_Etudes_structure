@@ -33,7 +33,8 @@ de sécante douteux est remplacé par une bissection. M_cr = λ_cr·max|M_y|.
 
 Deux chargements PROPORTIONNELS ont le même M_cr (λ_cr est inversement proportionnel au chargement) : le résultat est
 gardé sous la signature du chargement ramené à max|M_y| = 1 — 1,35·G et 1,00·G, ou G et Q de même forme, ne se
-calculent qu'une fois.
+calculent qu'une fois. Cette mémoire ne vit que LE TEMPS D'UNE BARRE (``oublier``, que ``moteur.verifier`` appelle en
+entrant) : la signature est arrondie, et deux chargements qu'elle confond n'ont le même M_cr qu'à 10⁻¹² près.
 
 Contrôles (tests/test_barre_ec3_barre.py) : la formule fermée du moment constant ; les valeurs d'un solveur
 indépendant (numpy/scipy) pour la charge répartie et la charge centrale, aux trois niveaux d'application ; la console
@@ -58,6 +59,14 @@ _GARDES: Dict[Tuple, float] = {}
 # quatre points de Gauss sur [0 ; 1] : (abscisse, poids)
 _G4 = ((0.5 - 0.5 * 0.8611363115940526, 0.5 * 0.3478548451374538), (0.5 - 0.5 * 0.3399810435848563, 0.5 * 0.6521451548625461),
        (0.5 + 0.5 * 0.3399810435848563, 0.5 * 0.6521451548625461), (0.5 + 0.5 * 0.8611363115940526, 0.5 * 0.3478548451374538))
+
+
+def oublier() -> None:
+    """Vide la mémoire des chargements résolus : le résultat d'une barre ne dépend QUE de cette barre. (27/12/2026, trouvé
+    par le témoin d'identité.) Gardée d'une barre à l'autre, elle rendait à une barre le M_cr d'un chargement d'une AUTRE
+    barre, de même signature à dix décimales : 10⁻¹² d'écart, assez pour qu'à égalité de taux la combinaison nommée
+    déterminante change selon ce qui avait été calculé avant dans la même séance (tests/test_barre_moteur.py)."""
+    _GARDES.clear()
 
 
 def moment_constant(L: float, EIz: float, EIw: float, GIt: float, zj: float = 0.0) -> float:
