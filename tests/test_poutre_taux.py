@@ -613,8 +613,11 @@ def mutant(src, nom, paquet, avant, apres, fichier=None):
     return m
 
 
+# (28/12/2026, migration, étape 4 — la suite SUIT : la masse volumique n'est plus ÉCRITE dans ce moteur, il DÉSIGNE celle des
+#  armatures communes (beton/donnees/armatures.MASSE_VOLUMIQUE). La mutation vise la ligne qui la désigne ; le commentaire de
+#  cette ligne a changé avec elle, la mutation témoin aussi.)
 MUT_MOTEUR = (
-    ("masse volumique 7 800 au lieu de 7 850", "RHO_ACIER = 7850.0", "RHO_ACIER = 7800.0"),
+    ("masse volumique 7 800 au lieu de 7 850", "RHO_ACIER = ARM.MASSE_VOLUMIQUE", "RHO_ACIER = 7800.0"),
     ("masse linéique : π·Ø²/2", "(d_mm / 1000.0) ** 2 / 4.0", "(d_mm / 1000.0) ** 2 / 2.0"),
     ("cadre : un seul retour", "l_cm = 2.0 * (w + haut) + 2.0 * retour", "l_cm = 2.0 * (w + haut) + retour"),
     ("cadre : le contour compté une fois", "l_cm = 2.0 * (w + haut) + 2.0 * retour", "l_cm = (w + haut) + 2.0 * retour"),
@@ -639,7 +642,7 @@ for nom, avant, apres in MUT_MOTEUR:
 chk(f"{len(MUT_MOTEUR)} mutations du moteur (masse linéique, cadre, épingle, cours, latérales, majoration, volume, arrondi, "
     "pondération par les longueurs) : toutes rejetées", not survivants, survivants)
 chk("la mutation témoin (un commentaire) n'est pas rejetée : les rejets viennent bien des mutations",
-    not rejets_moteur(mutant(SRC_T, "beton.poutre.taux_mutant", "beton.poutre", "# kg/m³ — masse volumique de l'acier", "# kg/m³ — masse volumique")))
+    not rejets_moteur(mutant(SRC_T, "beton.poutre.taux_mutant", "beton.poutre", "kg/m³ — masse volumique de l'acier des armatures", "kg/m³ — masse volumique")))
 
 MUT_ECRAN = (
     ("la tête montre le taux brut (97 au lieu de 100)", '<b>{C.fr(tp["taux"], 0)}{C.NBSP}kg/m³</b>', '<b>{C.fr(tp["taux_brut"], 0)}{C.NBSP}kg/m³</b>'),
