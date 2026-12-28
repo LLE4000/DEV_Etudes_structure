@@ -8,8 +8,8 @@ retiré le 27/12/2026 — ``tests/test_predalle_moteur.py`` garde ce que ce mote
 - ``entree``  : la peau préfabriquée (h_pre, bornes de l'écran), les défauts de l'écran prédalle, la normalisation
   (le reste est contrôlé par le moteur des dalles) ;
 - ``moteur``  : la règle prédalle des axes automatiques, le calcul (celui du moteur des dalles, ``beton/dalle``, sur les
-  axes figés — comme la note PDF de l'écran), les avertissements propres à la prédalle, le sélecteur de la nappe de base ;
-- ``fichier`` : la lecture d'un fichier de l'écran Streamlit (« predalle_ba.json »).
+  axes figés — comme la note PDF de l'écran), les avertissements propres à la prédalle, le sélecteur de la nappe de base.
+
 La base des treillis soudés est ``beton/treillis.py`` (partagée avec les dalles).
 """
 from .moteur import (  # noqa: F401 — l'API

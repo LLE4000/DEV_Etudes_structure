@@ -356,10 +356,8 @@ def _relire_site(s) -> Dict:
 
 
 def normaliser(etat) -> Dict:
-    """L'état reçu de l'écran (ou d'un fichier .stab, ou d'un fichier JSON de l'écran d'origine) relu : clés
-    manquantes complétées, types contrôlés ; une note illisible lève une erreur claire."""
-    if isinstance(etat, dict) and etat.get("module") == "charges_plancher" and "etat" in etat:
-        etat = etat["etat"]
+    """L'état reçu de l'écran (ou d'un fichier .stab) relu : clés manquantes complétées, types contrôlés ; une note
+    illisible lève une erreur claire."""
     if etat is None or etat == {}:
         return nouvel_etat()
     if not isinstance(etat, dict) or not isinstance(etat.get("cas"), list) or not etat["cas"]:
@@ -947,7 +945,7 @@ def _saisie_filiere(etat: Dict, cas: Dict, i: int, ch: List, v) -> Optional[str]
 
 
 def _note(etat: Dict, ch: List, v) -> Optional[str]:
-    """Les saisies de la NOTE : brouillons des fiches, leur enregistrement, un fichier de l'écran d'origine."""
+    """Les saisies de la NOTE : brouillons des fiches, leur enregistrement."""
     s = etat["site"]
     cas = _cas(etat)
     if ch == ["nom_fiche_hourdis"]:
@@ -959,23 +957,6 @@ def _note(etat: Dict, ch: List, v) -> Optional[str]:
             return "Donner un nom à la fiche"
         ET.ajouter_fiche_hourdis(etat, cas, nom)
         s["nom_fiche_hourdis"] = ""
-        return None
-    if ch == ["ouvrir"]:
-        if not isinstance(v, dict) or "texte" not in v:
-            return "Fichier illisible"
-        try:
-            data = json.loads(str(v["texte"]).lstrip("﻿"))
-        except ValueError:
-            # audit du 28/11/2026 (PL-E15) : le message de json, en anglais, était rendu tel quel
-            return "Fichier illisible : ce n'est pas un fichier JSON des charges sur plancher"
-        try:
-            neuf = normaliser(ET.charger(data))
-        except ValueError as e:
-            return f"Fichier refusé : {e}"
-        except (KeyError, TypeError, AttributeError):          # (un JSON d'une autre forme : le texte de Python n'est pas un message)
-            return "Fichier refusé : ce n'est pas un cas « Charges sur plancher »"
-        etat.clear()
-        etat.update(neuf)
         return None
     if ch[0] == "fiche_engin":
         fe = s["fiche_engin"]
@@ -1510,11 +1491,7 @@ def _sec_affichage(etat: Dict, cas: Dict, calc: Dict) -> str:
     engins = [c["ref"] for c in cas["charges"] if c["type"] == "engin"]
     if engins:
         s += L("Engin balayé", C.choix(["site", "balaye"], _balaye(cas), [(r, r) for r in engins]), full=True)
-    s += (_grp("Identification de la note PDF", AIDE_IDENTIFICATION)
-          + '<div class="grp">Fichier d\'une note précédente</div>'
-          + C.fichier(["note", "ouvrir"], "Ouvrir un fichier JSON des charges sur plancher", ".json")
-          + C.aide("Le fichier « Enregistrer » d'une note précédente (tous les cas et les fiches ajoutées) remplace cette note."))
-    return s
+    return s + _grp("Identification de la note PDF", AIDE_IDENTIFICATION)
 
 
 def _appui_coupe(cas: Dict, refs: List[str]) -> str:
@@ -2968,20 +2945,18 @@ def exemple(sorte: str = "hourdis") -> Dict:
 
 def _parcours() -> List[Dict]:
     """Les requêtes propres au module (api_web/parcours.py) : les chemins que la note neuve n'ouvre pas — engins,
-    plateaux, filières, sélecteurs, proposition, balayage, fiches, fichier de l'écran Streamlit."""
+    plateaux, filières, sélecteurs, proposition, balayage, fiches."""
     h, d, p = exemple("hourdis"), exemple("dalle"), exemple("predalle")
     nok = copy.deepcopy(h)
     _faire(nok, (["appuis", 4, "repartiteur"], "aucun"), (["filieres", 0, "-"], "1"))
     prop = copy.deepcopy(nok)
     _faire(prop, (["proposition", "+"], "1"))
-    fichier = {"nom": "c.json", "texte": ET.texte_json({k: v for k, v in h.items() if k != "site"})}
     out = [{"action": "calculer", "etat": x} for x in (h, d, p, nok, prop)]
     out += [{"action": "selecteur", "etat": h, "role": r} for r in ("rep-0", "rep-4", "fil-0")]
     out += [{"action": "selecteur", "etat": d, "role": "rep-0"}, {"action": "selecteur", "etat": h, "role": "fil-0", "familles": ["IPE"]}]
     out += [{"action": "choisir", "etat": h, "role": "rep-0", "nom": SANS}, {"action": "choisir", "etat": h, "role": "fil-0", "nom": "HEB 160"},
             {"action": "choisir", "etat": d, "role": "rep-1", "nom": "Tôle 800 × 800 × 20"}]
     out += [{"action": "modifier", "etat": prop, "chemin": ["proposition", "appliquer"], "valeur": "1"},
-            {"action": "modifier", "etat": h, "chemin": ["note", "ouvrir"], "valeur": fichier},
             {"action": "modifier", "etat": h, "chemin": ["charges", 0, "dupliquer"], "valeur": "1"},
             {"action": "modifier", "etat": h, "chemin": ["charges", 0, "angle"], "valeur": "90"},
             {"action": "modifier", "etat": h, "chemin": ["selection"], "valeur": "rep:T1"},

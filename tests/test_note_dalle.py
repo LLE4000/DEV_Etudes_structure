@@ -13,8 +13,8 @@
   PDF lu par pdftotext disent le même axe, le même d, le même A_s,req — une mutation le garde) ; la coupe dessine
   chaque couche à l'axe du calcul ; le verdict d'une nappe non conforme sous 100 % (acier excessif, d ≤ 0) dit pourquoi ;
   l'état « Données incomplètes » ; les observations de l'écran (avertissements, périmètre de la prédalle et de la dalle CSP) ;
-- la traduction est l'inverse de la lecture d'un fichier Streamlit (beton/dalle/fichier.lire) : l'aller-retour garde
-  chaque grandeur ;
+- le lecteur des fichiers de l'ancienne application (beton/dalle/fichier.py) est retiré (28/12/2026) : la traduction des
+  valeurs reste tenue par la PARITÉ du § 1 ;
 - le PDF sort (garde + une planche par section, tous types), pdftotext y lit les noms et les chiffres ; le routeur le
   rend en base 64 ;
 - la note se fait dans les conditions du navigateur (fontTools, accélérateurs C, streamlit, numpy, matplotlib refusés ;
@@ -43,7 +43,6 @@ from api_web import dalle_positions as POS  # noqa: E402
 from api_web import note_dalle as N  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.dalle import entree as EN  # noqa: E402
-from beton.dalle import fichier as FI  # noqa: E402
 from beton.dalle import moteur as MO  # noqa: E402
 from modules import export_pdf as EP  # noqa: E402
 from modules import export_pdf_dalle as EPD  # noqa: E402
@@ -898,30 +897,13 @@ if captures:                                          # les PDF des cas, à rega
         with open(os.path.join(captures, re.sub(r"[^\w]+", "_", nom)[:60] + ".pdf"), "wb") as f:
             f.write(N.pdf(CAS[nom], {"nom_projet": nom}))
 
-# ---------------------------------------------------------------- 7. la traduction = l'inverse de la lecture d'un fichier Streamlit
-chk("les types de couche de l'écran Streamlit : une source (EN.LIBELLES_TYPES), l'inverse de la lecture (FI.TYPES_ECRAN)",
-    {v: k for k, v in EN.LIBELLES_TYPES.items()} == FI.TYPES_ECRAN, (EN.LIBELLES_TYPES, FI.TYPES_ECRAN))
-ecarts = []
-for nom, e in CAS.items():
-    for di, d in enumerate(e["dalles"]):
-        dalles, vals = N.valeurs(d, 1)
-        lu = FI.lire({"dalles": dalles, "values": vals})
-        if lu["remarques"]:
-            ecarts.append((nom, "remarques", lu["remarques"][:2]))
-        # (les axes du fichier sont des axes de CALCUL — ceux que le générateur utilise, jeu de pose et arrondi compris : relus,
-        #  ils vont au moteur sans jeu ni arrondi de plus ; ces deux réglages-là ne se comparent pas)
-        a, b = P._calculer(d), MO.verifier(dict(lu["dalles"][0], jeu_premier_lit=0.0, arrondi=0.0))
-        for sa, sb in zip(a["sections"], b["sections"]):
-            for k, x in sb["grandeurs"].items():
-                if k in ("jeu_premier_lit", "arrondi"):
-                    continue
-                y = sa["grandeurs"][k]
-                if (isinstance(x, float) and not proche(x, y)) or (not isinstance(x, float) and x != y):
-                    ecarts.append((nom, sa["nom"], k, x, y))
-            if sans_joint(sa) != sb["statut"]:         # (un fichier Streamlit est relu en dalle : sans joint)
-                ecarts.append((nom, sa["nom"], "statut"))
-chk("aller-retour : relues par la lecture d'un fichier de l'écran Streamlit (beton/dalle/fichier.lire), les valeurs "
-    "traduites redonnent chaque grandeur du site (sans remarque)", not ecarts, ecarts[:3])
+# ---------------------------------------------------------------- 7. le lecteur des fichiers de l'ancienne application est retiré
+# (28/12/2026, migration, étape 4 — la suite SUIT : deux contrôles relisaient les valeurs traduites par beton/dalle/fichier.lire,
+#  le lecteur des fichiers de l'ancienne application, retiré sur décision du propriétaire. La traduction N.valeurs reste tenue
+#  par la PARITÉ du § 1 : le calcul que la planche fait de ces valeurs est celui du moteur du site, grandeur par grandeur.)
+chk("le lecteur des fichiers de l'ancienne application n'existe plus (beton/dalle/fichier.py, beton/predalle/fichier.py)",
+    not os.path.exists(os.path.join(RACINE, "beton", "dalle", "fichier.py"))
+    and not os.path.exists(os.path.join(RACINE, "beton", "predalle", "fichier.py")))
 
 # ---------------------------------------------------------------- 8. MUTATIONS : chaque complément est gardé
 def mutation(nom, appliquer, controle):

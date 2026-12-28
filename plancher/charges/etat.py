@@ -16,7 +16,6 @@ Positions en MÈTRES dans le repère MOTEUR (x le long de la portée depuis A,
 y en travers depuis le bord haut) ; dimensions des plateaux en mm.
 """
 import copy
-import json
 from typing import Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
@@ -24,7 +23,6 @@ from acier.formats import F, mm_fr, nb
 
 from . import bibliotheque as BIB
 from . import ecriture as EC
-from . import migration
 from . import modele as M
 from . import repartiteurs as RP
 from .parametres import Parametres
@@ -738,35 +736,3 @@ def ajouter_charge(etat, cas, typ: str) -> str:
                                "lx": 2.4, "ly": 1.2, "q": 15.0})
     cas["selection"] = f"charge:{ref}"
     return ref
-
-
-# ---------------------------------------------------------------- fichier
-def payload(etat: Dict) -> Dict:
-    return {"module": "charges_plancher", "version": VERSION, "etat": copy.deepcopy(etat)}
-
-
-def charger(data: Dict) -> Dict:
-    if data.get("module") != "charges_plancher" or "etat" not in data:
-        raise ValueError("Ce fichier n'est pas un cas « Charges sur plancher ».")
-    e = data["etat"]
-    base = nouvel_etat()
-    base.update({k: v for k, v in e.items() if k in ("actif", "cas", "fiches")})
-    base["fiches"] = {**{"engins": [], "repartiteurs": [], "hourdis": []}, **(e.get("fiches") or {})}
-    if not base["cas"]:
-        base["cas"] = [nouveau_cas("C1")]
-    for cas in base["cas"]:
-        ref = cas_neutre(cas.get("nom", "C"))       # les valeurs NEUTRES, jamais celles du type d'un cas neuf
-        for k, v in ref.items():
-            cas.setdefault(k, v)
-        for k, v in ref["plancher"].items():
-            cas["plancher"].setdefault(k, v)
-        for k, v in ref["plancher"]["hourdis"].items():      # une clé du hourdis venue après le fichier (e_chape…)
-            cas["plancher"]["hourdis"].setdefault(k, v)
-        for k, v in ref["params"].items():
-            cas["params"].setdefault(k, v)
-    migration.migrer(base)                                   # (les textes de gabarit d'avant le 19/12/2026, mot pour mot)
-    return base
-
-
-def texte_json(etat: Dict) -> str:
-    return json.dumps(payload(etat), indent=1, ensure_ascii=False)

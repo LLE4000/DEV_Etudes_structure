@@ -1300,20 +1300,6 @@ def b19_etats():
     return not ko and round(100 * calc(h)["taux_max"]) == 125 and round(100 * calc(d)["taux_max"]) == 146, (len(ko), ko[:3])
 
 
-def b19_ancien_fichier():
-    """Un fichier JSON de l'écran d'origine (« Fichier → Ouvrir ») avec γ_Q = 0,5 : il s'ouvre, sans taux ; γ_Q corrigé, 125 %."""
-    e = ET.nouvel_etat()
-    h = note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "3,6", "4,8"), tole("600 × 600 × 30"))
-    e["cas"] = [{k: v for k, v in cas(h).items() if k != "site"}]
-    e["fiches"] = copy.deepcopy(h["fiches"])
-    e["cas"][0]["params"]["gamma_Q"] = 0.5
-    n = W.nouvel_etat()
-    m = W.modifier(n, ["note", "ouvrir"], {"nom": "ancien.json", "texte": json.dumps(ET.payload(e))})
-    ok, info = muette(n, "γQ : au moins 1 (saisi : 0,5)")
-    W._faire(n, (["params", "gamma_Q"], "1,5"))
-    return m is None and ok and W.resultat(n)["resume"]["taux"] == 125, (m, info, W.resultat(n)["resume"])
-
-
 def b19_deux_cas():
     """Deux cas, le second avec γ_Q = 0,5 : le premier garde son résultat à l'écran, le résumé de la NOTE n'a pas de taux."""
     h = note(*hourdis("7,2", "SP 200-6X"), *etancon("20", "3,6", "4,2"), tole("600 × 600 × 30"))
@@ -1347,7 +1333,6 @@ def b19_saine():
 essai("19 · γQ 0,5, avant 125 % → « Conforme · 67 % » ; d 0,35 sous h 0,20, avant 146 → 68 %… → après aucun taux, le message de la saisie", b19_etats)
 essai("19 · chaque valeur que l'écran borne, hors borne dans le fichier, sur les trois planchers : jamais un taux ; corrigée, le résultat revient",
       b19_tous_les_champs)
-essai("19 · un fichier de l'écran d'origine, γQ 0,5 : il s'ouvre, sans taux jusqu'à la correction", b19_ancien_fichier)
 essai("19 · deux cas dont un à corriger : le résumé de la note n'a pas de taux", b19_deux_cas)
 essai("19 · une note saine enregistrée puis rouverte rend le même écran ; un 0 facultatif se relit « non renseigné »", b19_saine)
 

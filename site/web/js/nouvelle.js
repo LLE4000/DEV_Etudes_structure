@@ -55,7 +55,7 @@ export function cablerNouvelleNote({ signal, naviguer }) {
   return { ouvrir, fermer };
 }
 
-// L'import d'un fichier .stab (ou d'un enregistrement Streamlit) : la note s'enregistre, puis s'ouvre.
+// L'import d'un fichier .stab : la note s'enregistre, puis s'ouvre.
 export function cablerImport({ signal, naviguer }) {
   const champ = document.getElementById("importer");
   if (!champ) return;

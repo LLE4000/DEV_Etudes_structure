@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Rigidité du sol — ce que l'ÉCRAN Streamlit ``modules/rigidite_sol.py`` v5.0 calculait (retiré le 27/12/2026).
 
-L'écran tenait son état dans ``st.session_state`` (clés ``rs_*``, ``snd<id>_*`` : celles de ses fichiers, que
-``depuis_payload`` relit) et calculait dans ses fonctions d'affichage (``_resultats_profil``, ``_resultats_theories``…).
+L'écran tenait son état dans ``st.session_state`` (clés ``rs_*``, ``snd<id>_*``) et calculait dans ses fonctions
+d'affichage (``_resultats_profil``, ``_resultats_theories``…). Ses fichiers « raideur_sol.json » ne se relisent plus
+(migration, étape 4, 28/12/2026 : le site n'ouvre plus les fichiers de l'ancienne application).
 Ce fichier en est l'EXTRACTION : mêmes expressions, dans le même ordre d'opérations, sur un état écrit en dictionnaires.
 tests/test_sol_moteur.py garde chaque nombre affiché et chaque série tracée du jour du retrait, quand ils étaient ceux
 de l'écran au bit près (parité gelée).
@@ -586,60 +587,6 @@ def plat(B: float, L: float, alpha: float, E: float, mortier: bool, tg: float, E
             keq = 1.0 / (1.0 / kc + 1.0 / kg)
     return {"B": B, "L": L, "alpha": alpha, "E": E, "mortier": bool(mortier), "tg": tg, "Eg": Eg, "hc_m": hc, "kc": kc,
             "kg": kg, "keq": keq, "tg_m": tg_m, "etat": "ok" if keq > 0 else "nok"}
-
-
-# ------------------------------------------------------------------ le fichier « 💾 Enregistrer » de l'écran
-_LIGNE_DEFAUT = {"h": 1.0, "type": "—", "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0}   # setdefault de _render_layer_row
-
-
-def depuis_payload(payload: dict, nom: str = "F1") -> dict:
-    """Une fondation lue dans le fichier JSON de l'écran (raideur_sol.json, _payload) : les valeurs scalaires de la
-    session (rs_*, snd<id>_*), l'ordre des couches de chaque sondage. Ce que l'écran n'y enregistre PAS est perdu à la
-    relecture, ici comme dans l'écran : les mesures brutes d'un CPT importé (liste, non scalaire). Un sondage sans
-    couche reçoit une couche par défaut (l'écran n'en afficherait aucune et n'offrirait plus de bouton pour en ajouter).
-    ValueError si le fichier n'est pas celui de l'écran ou porte une valeur hors de ses bornes."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("values"), dict) or "soundings" not in payload:
-        raise ValueError("ce fichier n'est pas une ancienne fondation enregistrée (raideur_sol.json)")
-    v = payload["values"]
-    modes = {lib: k for k, lib in MODES}
-    f = {"nom": nom, "mode": modes.get(v.get("rs_mode"), "cpt")}
-    for k, cle in (("B", "rs_B"), ("L", "rs_L"), ("D", "rs_D"), ("q", "rs_q"), ("nappe", "rs_nappe"), ("nu", "rs_nu"),
-                   ("nappe_active", "rs_nappe_active"), ("critere", "rs_critere"), ("q_net", "rs_q_net"),
-                   ("position", "rs_pos_scia")):
-        f[k] = v.get(cle, FONDATION_DEFAUT[k])
-    f["sondages"] = []
-    ordres = payload.get("orders") or {}
-    sondages = payload.get("soundings") or []
-    if not isinstance(ordres, dict) or not isinstance(sondages, list):
-        raise ValueError("liste des sondages ou ordre des couches illisible")
-    for s in sondages:
-        # le fichier de l'écran : {"id": entier, "nom": texte} ; un autre contenu est refusé avec un message lisible
-        ident = s.get("id") if isinstance(s, dict) else None
-        lisible = (not isinstance(ident, bool)) and (isinstance(ident, int) or (isinstance(ident, float) and ident.is_integer())
-                                                      or (isinstance(ident, str) and ident.strip().isdigit()))
-        if not lisible:
-            raise ValueError(f"sondage illisible dans le fichier : {s!r}")
-        sid = int(ident)
-        lids = ordres.get(str(sid), [])
-        if not isinstance(lids, list) or any(isinstance(x, bool) or not isinstance(x, int) for x in lids):
-            raise ValueError(f"ordre des couches du sondage {sid} illisible : {lids!r}")
-        couches = []
-        for lid in lids:
-            c = {k: v.get(f"snd{sid}_layer_{lid}_{k}", d) for k, d in _LIGNE_DEFAUT.items()}
-            for k in ("M_haut", "Ic", "sbt"):
-                c[k] = v.get(f"snd{sid}_layer_{lid}_{k}")
-            couches.append(c)
-        f["sondages"].append({"id": sid, "nom": v.get(f"snd{sid}_nom", s.get("nom")), "source": v.get(f"snd{sid}_source") or "",
-                              "nappe": v.get(f"snd{sid}_nappe"), "points": [], "import": None, "colle": "",
-                              "couches": couches or [nouvelle_couche()]})
-    if not f["sondages"]:
-        f["sondages"] = [nouveau_sondage(1, "CPT01")]
-    f["rapide"] = {"q": v.get("rs3_q", RAPIDE_DEFAUT["q"]), "w": v.get("rs3_w", RAPIDE_DEFAUT["w"])}
-    f["theories"] = {k: v.get(f"rs4_{k}", d) for k, d in THEORIES_DEFAUT.items()}
-    f["abaque"] = {"B": v.get("rs5_B", ABAQUE_DEFAUT["B"]), "w_ref": v.get("rs_w_ref", ABAQUE_DEFAUT["w_ref"])}
-    f["plat"] = {"B": v.get("rs6_B", 200.0), "L": v.get("rs6_L", 200.0), "alpha": v.get("rs6_a", 0.5), "E": v.get("rs6_E", 30.0),
-                 "mortier": bool(v.get("rs6_grout", False)), "tg": v.get("rs6_tg", 20.0), "Eg": v.get("rs6_Eg", 20.0)}
-    return normaliser(f)
 
 
 # ------------------------------------------------------------------ la relecture d'une fondation

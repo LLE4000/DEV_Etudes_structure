@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """La MIGRATION des notes de soudures : version 1 → version 2 (04/12/2026).
 
-Une note (un fichier .stab, une note gardée par le navigateur, un JSON de l'écran Streamlit) porte ``version``. La version
+Une note (un fichier .stab, une note gardée par le navigateur) porte ``version``. La version
 2 change des résultats publiés (le constat de chaque part du chantier RS4) : une note de la version 1 reste LISIBLE, elle
 est RECALCULÉE selon la version 2, et chaque cas garde sa CONVENTION D'ORIGINE identifiable —
 ``cas["origine"] = {"version": 1, "conventions": [...]}`` — pour que l'écran et la note puissent dire « recalculée selon

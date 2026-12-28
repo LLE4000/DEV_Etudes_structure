@@ -23,8 +23,8 @@ fichiers que l'écran écrivait (« 💾 Enregistrer »), relevés avant son ret
      et de couches — gelés.
   6. L'import d'un essai (GEF, CSV) : aperçu, tableau découpé, « Remplir le tableau » (couches, nappe, nom), exports CSV
      — gelés.
-  7. Le fichier de l'écran (raideur_sol.json), relevé avant son retrait, relu par le moteur ; les défauts du moteur =
-     l'état de l'écran neuf.
+  7. Les défauts du moteur = l'état de l'écran neuf, gelés (les fichiers raideur_sol.json de l'écran ne se relisent
+     plus : migration, étape 4, 28/12/2026).
   8. Format et domaine : JSON strict, normalisation idempotente, saisies hors des bornes de l'écran REFUSÉES.
   9. Mutations : neuf altérations du moteur, chacune DOIT sortir du gel.
  10. Pureté : le moteur se charge et calcule dans un sous-processus où streamlit, pandas, numpy, matplotlib… sont
@@ -851,52 +851,19 @@ colle2 = R.lire_tableau_colle("Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(f
 chk("un tableau collé avec son en-tête est lu comme le CSV de l'écran (parse_csv)",
     colle2["points"] == [list(p) for p in I.parse_csv(("Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(f"{z / 10};{z / 5};{z}" for z in range(1, 9))).encode(), "X")["points"]])
 
-# ================================================================== 7. le fichier de l'écran, les défauts
-print("\n=== 7. Le fichier de l'écran (raideur_sol.json) et les défauts ===")
-# (27/12/2026 : les fichiers étaient écrits ici par l'écran — RS._payload(), l'écran exécuté avec un faux « st » ; ils ont été
-#  relevés tels quels avant son retrait, pour l'écran neuf, pour chacun des modes 3 à 6 et pour chaque note de cette suite.
-#  Le site les relit toujours : « Reprendre un ancien fichier ».)
-with open(os.path.join(RACINE, "tests", "parite_gelee", "sol_fichiers.json"), encoding="utf-8") as fh:
-    FICHIERS_ECRAN = json.load(fh)
-neuve = R.depuis_payload(copy.deepcopy(FICHIERS_ECRAN["neuf"]), "F1")
-att = R.nouvelle_fondation()
-chk("nouvelle_fondation() = l'écran neuf (enregistré par « 💾 Enregistrer » et relu) : mode 1, 2 × 2 m à 1 m, q = 150 kPa, nappe "
-    "décochée à 3 m, critère 20 %, ν = 0,30, pression nette, centre, CPT01 et ses trois couches", not ecarts(neuve, att), ecarts(neuve, att)[:4])
-defauts = {cle_m: R.depuis_payload(copy.deepcopy(FICHIERS_ECRAN["modes"][cle_m]))[cle_m] for cle_m in ("rapide", "theories", "abaque", "plat")}
-chk("les valeurs initiales des widgets des modes 3 à 6 = défauts du moteur (q 150, w 20 ; E 25, B 2, L 2, ν 0,30 ; B 2, w_réf 20 ; "
-    "200 × 200 mm, α 0,5, E 30 GPa, sans mortier, 20 mm, 20 GPa)",
-    defauts == {"rapide": R.RAPIDE_DEFAUT, "theories": R.THEORIES_DEFAUT, "abaque": R.ABAQUE_DEFAUT, "plat": R.PLAT_DEFAUT}, defauts)
-fautes = []
-NOTES = CAS + [(g["nom"], g) for g in CAS_MODES]
-for (desc, f), (desc_ecran, payload) in zip(NOTES, FICHIERS_ECRAN["notes"]):
-    if desc != desc_ecran:
-        fautes.append((desc, f"le fichier relevé est celui de « {desc_ecran} »"))
-        continue
-    lu = R.depuis_payload(copy.deepcopy(payload), f["nom"])
-    att = copy.deepcopy(f)
-    for s in att["sondages"]:
-        s["points"] = []                                       # l'écran n'enregistre pas les mesures brutes (liste)
-    # DÉFAUT de l'écran : les clés des modes 3 à 6 (rs3_*, rs4_*, rs5_B, rs6_*) ne commencent pas par un préfixe du
-    # module (« snd », « rs_ », « sol_ ») : « 💾 Enregistrer » ne les écrit pas, la relecture rend les valeurs initiales
-    att["rapide"], att["theories"], att["plat"] = dict(R.RAPIDE_DEFAUT), dict(R.THEORIES_DEFAUT), dict(R.PLAT_DEFAUT)
-    att["abaque"]["B"] = R.ABAQUE_DEFAUT["B"]
-    d = ecarts(lu, att)
-    if d:
-        fautes.append((desc, d[:3]))
-chk(f"{len(CAS) + len(CAS_MODES)} notes enregistrées par l'écran (_payload) et relues par le moteur : tout revient, sauf les "
-    "mesures brutes d'un CPT et les champs des modes 3 à 6 (DÉFAUT REPRODUIT : clés rs3_, rs4_, rs5_B, rs6_ hors des préfixes "
-    "du module), que l'écran n'enregistre pas", not fautes and len(NOTES) == len(FICHIERS_ECRAN["notes"]), fautes[:3])
-p5 = FICHIERS_ECRAN["notes"][len(CAS) + 5][1]["values"]
-chk("DÉFAUT de l'écran, constaté : son fichier ne porte ni rs3_q, ni rs4_E, ni rs5_B, ni rs6_B (mais porte rs_w_ref)",
-    not any(k in p5 for k in ("rs3_q", "rs3_w", "rs4_E", "rs5_B", "rs6_B", "rs6_grout")) and "rs_w_ref" in p5)
-for mauvais in ({"x": 1}, [], {"values": {}, "soundings": [{"id": 1, "nom": "A"}], "orders": {"1": [1]},
-                                       "values_": 0}, {"version": "v5.0", "soundings": [], "orders": {}, "values": {"rs_B": -1.0}}):
-    try:
-        R.depuis_payload(mauvais)
-        ok = isinstance(mauvais, dict) and "values" in mauvais and "rs_B" not in mauvais["values"]
-    except ValueError:
-        ok = True
-    chk(f"fichier étranger ou hors bornes refusé avec un message ({str(mauvais)[:50]})", ok)
+# ================================================================== 7. les défauts
+print("\n=== 7. Les défauts du moteur : ceux de l'écran neuf, gelés ===")
+# (27/12/2026 : les fichiers de l'écran — RS._payload() — avaient été relevés avant son retrait et étaient relus ici par le
+#  moteur. 28/12/2026, migration, étape 4 : le site n'ouvre plus les fichiers de l'ancienne application ; leur lecteur
+#  (rigidite.depuis_payload) et leur relevé (parite_gelee/sol_fichiers.json) sont retirés. Ce que la relecture prouvait —
+#  nouvelle_fondation() et les valeurs initiales des modes 3 à 6 sont celles de l'écran neuf — était vert jusqu'au commit
+#  d'avant le retrait du lecteur : ces défauts sont gelés tels quels, par une révision écrite du gel.)
+chk("nouvelle_fondation() = l'écran neuf : mode 1, 2 × 2 m à 1 m, q = 150 kPa, nappe décochée à 3 m, critère 20 %, ν = 0,30, pression "
+    "nette, centre, CPT01 et ses trois couches — gelée", GEL.tenir("défauts · fondation neuve", R.nouvelle_fondation()))
+chk("les valeurs initiales des modes 3 à 6 (q 150, w 20 ; E 25, B 2, L 2, ν 0,30 ; B 2, w_réf 20 ; 200 × 200 mm, α 0,5, E 30 GPa, sans "
+    "mortier, 20 mm, 20 GPa) — gelées",
+    GEL.tenir("défauts · modes 3 à 6", {"rapide": R.RAPIDE_DEFAUT, "theories": R.THEORIES_DEFAUT, "abaque": R.ABAQUE_DEFAUT, "plat": R.PLAT_DEFAUT}))
+chk("le lecteur des fichiers de l'ancien écran est retiré du moteur (le site ne les ouvre plus)", not hasattr(R, "depuis_payload"))
 
 # ================================================================== 8. format et domaine
 print("\n=== 8. Format et domaine de l'écran ===")

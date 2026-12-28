@@ -58,7 +58,7 @@ def nouvel_etat() -> Dict:
 
 
 # l'état : 2 depuis le 13/11/2026 (lot 3, la règle de position commune, beton/position.py) — une note d'une version plus
-# petite (ou un fichier Streamlit) est relue avec son jeu de pose porté à 1 cm au moins et l'arrondi par défaut, et
+# petite est relue avec son jeu de pose porté à 1 cm au moins et l'arrondi par défaut, et
 # l'avis « regle » le dit une fois, à l'ouverture (CLE_AVIS, que ``resultat`` dit et retire)
 VERSION = 2
 CLE_AVIS = "avis_ouverture"
@@ -75,16 +75,19 @@ def _jeu_du_bureau(p) -> Dict:
     return dict(p, jeu_premier_lit=P.jeu_note_d_avant(p.get("jeu_premier_lit")))
 
 
+ANCIEN_FICHIER = ("Cette note vient d'un ancien fichier « poutre_ba.json », que le site n'ouvre plus : "
+                  "ses poutres sont à ressaisir dans une note neuve.")
+
+
 def normaliser(etat: Dict) -> Dict:
-    """L'état reçu de l'écran relu par le moteur ; une poutre illisible (fichier abîmé) lève une erreur claire. Un
-    fichier de l'écran Streamlit ouvert sur le site arrive tel quel ({"streamlit": {"beams", "values"}}, js/notes.js) :
-    il est traduit ici, une fois (api_web/poutre_streamlit.py). Une note d'avant (version < VERSION) : ``_jeu_du_bureau``
-    et l'avis « regle »."""
-    if isinstance(etat, dict) and isinstance(etat.get("streamlit"), dict):
-        from . import poutre_streamlit as PS
-        etat = PS.depuis_streamlit(etat["streamlit"])
+    """L'état reçu de l'écran relu par le moteur ; une poutre illisible (fichier abîmé) lève une erreur claire. Une
+    note d'avant (version < VERSION) : ``_jeu_du_bureau`` et l'avis « regle ». Une note née de l'import d'un ancien
+    fichier « poutre_ba.json » et jamais ouverte depuis porte encore ce fichier ({"streamlit": …}) : le site ne le
+    traduit plus (28/12/2026) — elle est REFUSÉE avec son message, jamais remplacée sans un mot par une note neuve."""
     poutres = etat.get("poutres") if isinstance(etat, dict) else None
     if not poutres:
+        if isinstance(etat, dict) and isinstance(etat.get("streamlit"), dict):
+            raise ValueError(ANCIEN_FICHIER)
         return nouvel_etat()
     version = etat.get("version")
     d_avant = not (isinstance(version, int) and not isinstance(version, bool) and version >= VERSION)

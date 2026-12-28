@@ -158,7 +158,7 @@ def nouvel_etat() -> Dict:
 
 
 def normaliser(etat: Dict) -> Dict:
-    """L'état reçu (navigateur, fichier .stab, JSON de l'écran Streamlit) relu par le moteur (``etat.depuis_json`` :
+    """L'état reçu (navigateur, fichier .stab) relu par le moteur (``etat.depuis_json`` :
     clés manquantes complétées, configuration contrôlée), puis le tableau des cordons libres relu comme l'écran
     Streamlit le relit à chaque affichage. Une note abîmée lève une erreur claire."""
     if not isinstance(etat, dict) or not isinstance(etat.get("cas"), list) or not etat["cas"]:
@@ -522,9 +522,6 @@ def _ecrire(etat: Dict, chemin: List, valeur):
             raise _Refus("Champ d'identification inconnu")
         etat.setdefault("identification", {"projet": "", "partie": "", "indice": "0"})[chemin[1]] = str(valeur or "")
         return
-    if tete == "import":
-        _importer(etat, valeur)
-        return
     cas = _cas(etat)
     neuf = SP.sorte(cas) == "neuf"
     if neuf and tete in ("efforts", "params"):
@@ -827,18 +824,6 @@ SANS_GORGE = "Pleine pénétration : sans gorge, la pièce gouverne (son épaiss
 def _a_gorge(p: Dict) -> List[Dict]:
     """Les cordons libres qui ont une gorge ou une pénétration : une PLEINE pénétration n'en a pas, elle vaut la pièce."""
     return [el for el in p.get("elements") or [] if LB.soudure_de(el) not in LB.ENTIERES]
-
-
-def _importer(etat: Dict, valeur) -> None:
-    """Le bouton « Ouvrir » de l'écran Streamlit : un fichier JSON du module (tous ses cas) remplace la note."""
-    if not isinstance(valeur, dict) or not isinstance(valeur.get("texte"), str):
-        raise _Refus("Fichier illisible")
-    try:
-        neuf = normaliser(ET.depuis_json(valeur["texte"].lstrip("﻿")))
-    except (ValueError, TypeError, KeyError) as e:
-        raise _Refus(f"Fichier invalide : {e}") from None
-    etat.clear()
-    etat.update(neuf)
 
 
 # ------------------------------------------------------------------ nombres et symboles
@@ -2774,7 +2759,6 @@ PARCOURS = [
     {"action": "modifier", "chemin": ["methode", "mode"], "valeur": K.ELS, "etat": _etat_demo("C2", jonction="pleine")},
     {"action": "modifier", "chemin": ["params", "poteau_famille"], "valeur": "HEA", "etat": _etat_demo("C4")},
     {"action": "modifier", "chemin": ["params", "profil_famille"], "valeur": "RHS-F", "etat": _etat_demo("C6")},
-    {"action": "modifier", "chemin": ["import"], "valeur": {"nom": "soudures_cas.json", "texte": ET.vers_json(_etat_demo("C1"))}},
     # (04/12/2026, l'écran « phrase ») les tuiles, les bords, les passes, deux plats, le montant posé, les arcs, les doublons
     {"action": "modifier", "chemin": ["prereglage"], "valeur": "c_gauche"},
     {"action": "modifier", "chemin": ["prereglage"], "valeur": "cercle"},

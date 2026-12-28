@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "08a61c1888ef7b9af2575a18ec46d3d4222a42e776906b3346f0dd2a2e04eba7",
+ "sha256": "3c4a7287673b376f5c4293c319d65cae39d6e873b4194a20ab324dc38efb14a0",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -331,7 +331,6 @@
   "beton/bibliotheque/feu.py",
   "beton/dalle/__init__.py",
   "beton/dalle/entree.py",
-  "beton/dalle/fichier.py",
   "beton/dalle/moteur.py",
   "beton/donnees/__init__.py",
   "beton/donnees/ancrages.py",
@@ -378,7 +377,6 @@
   "beton/poutre/taux.py",
   "beton/predalle/__init__.py",
   "beton/predalle/entree.py",
-  "beton/predalle/fichier.py",
   "beton/predalle/joint.py",
   "beton/predalle/moteur.py",
   "beton/refus.py",
@@ -545,14 +543,14 @@
   "flambement": "fe192c79704aa969",
   "fondation_grue": "7c075260558686df",
   "garde_corps": "bcf7a76bd94d52f7",
-  "plancher": "ee9843d0691655af",
+  "plancher": "e923535f49e390fe",
   "poutre": "9900b3d079016062",
   "prix_grues": "9116a2876bd1427a",
   "profil": "c9d23d5007d26df2",
   "saf": "17afe6099ca954b2",
-  "sol": "0d4bf749cc87f93d",
-  "soudures": "bbe8178f37f0e132",
+  "sol": "fed30d79092f69ee",
+  "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "037b4fe0f0c04989"
+ "version": "5341ffaa644af03d"
 }

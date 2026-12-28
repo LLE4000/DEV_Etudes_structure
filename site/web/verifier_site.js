@@ -3721,7 +3721,7 @@ const principal = async () => {
   // données (un glisser, non), et une ligne choisie éclaire sa pièce ; la sélection survit au calcul ; « Annuler » et
   // « Rétablir » ; chaque vérification (deux lignes) ouvre SA fenêtre de détail ; une note sans effort dit « Données
   // incomplètes », jamais « Conforme » ; la note PDF se fait dans le navigateur ; le .stab garde son nom (pas de .json) ;
-  // un enregistrement Streamlit s'ouvre ; « Enregistrer comme note… » nomme, range et écrit ; les colonnes se replient et
+  // un enregistrement de l'ancienne application est refusé ; « Enregistrer comme note… » nomme, range et écrit ; les colonnes se replient et
   // se redimensionnent.
   //   filtre « pilote »
   if (!FILTRE || FILTRE === 'pilote') {
@@ -4233,23 +4233,25 @@ const principal = async () => {
       const w2 = await g.$eval('.panel.left', (x) => x.getBoundingClientRect().width);
       verif('pilote : la poignée élargit les données de 80 px, et la largeur se garde au rechargement', Math.abs(w1 - w0 - 80) <= 2 && Math.abs(w2 - w1) <= 1, JSON.stringify({ w0, w1, w2 }));
       await g.dblclick('.bench > .et-poignee[data-poignee="g"]');
-      // un enregistrement de l'écran Streamlit (poutre_ba.json) s'ouvre : une note du site, la poutre traduite
+      // (28/12/2026, migration, étape 4 — le harnais SUIT : il tenait « un enregistrement Streamlit (poutre_ba.json) s'ouvre en
+      //  note du site ». Le site n'ouvre plus les fichiers de l'ancienne application, décision du propriétaire : le même fichier
+      //  est maintenant REFUSÉ, le site dit pourquoi, aucune note ne s'écrit et la note ouverte reste à l'écran.)
       const fst = path.join(OUT, 'poutre_ba.json');
       fs.writeFileSync(fst, JSON.stringify({ version: '2.39', beams: [{ id: 1, nom: 'Poutre 1', sections: [{ id: 1, nom: 'A' }] }],
         values: { b1_b: 25, b1_h: 55, b1_beton: 'C25/30', b1_sec1_M_inf: 95, b1_sec1_V: 50, b1_sec1_nlits_inf: 2, b1_sec1_n_as_inf: 3, 'b1_sec1_ø_as_inf': 16 } }));
-      m0 = await montage(g);
-      await Promise.all([g.waitForNavigation(), g.setInputFiles('#ouvrir', fst)]);
-      await pretEcran(g, { apres: m0, exigerPret: true });
-      await tranquille();
-      const st = await g.evaluate(() => { const id = new URLSearchParams(location.search).get('note'); const n = JSON.parse(localStorage.getItem('stab.notes.v1'))[id];
-        return { nom: n.nom, p: n.etat && n.etat.poutres && n.etat.poutres[0] }; });
-      verif('pilote : un enregistrement Streamlit (poutre_ba.json) s\'ouvre en note du site, la poutre traduite',
-        st.nom === 'poutre_ba' && st.p && st.p.b === 25 && st.p.beton === 'C25/30' && st.p.sections[0].inf.length === 2, JSON.stringify(st).slice(0, 200));
+      const stAv = { notes: await nNotes(), url: g.url() };
+      await g.setInputFiles('#ouvrir', fst);
+      await g.waitForFunction(() => { const t = document.getElementById('toast'); return !!t && t.checkVisibility() && /Import impossible/.test(t.textContent); },
+        null, { timeout: 15000 }).catch(() => {});
+      const st = { toast: await lireToast(), notes: await nNotes(), url: g.url(), nom: await g.inputValue('#nom-note') };
+      verif('pilote : un enregistrement de l\'ancienne application (poutre_ba.json) est refusé — le site dit pourquoi, aucune note ne s\'écrit, la note ouverte reste',
+        st.toast.vu && st.toast.erreur && /Import impossible : ce fichier n'est pas une note \.stab du site/.test(st.toast.texte)
+        && st.notes === stAv.notes && st.url === stAv.url && st.nom === 'Poutres R+2', JSON.stringify({ stAv, st }).slice(0, 400));
       // rouverte depuis l'accueil, la note est reprise (aucune nouvelle note ne s'écrit)
       await ouvrir(g, `${BASE}/index.html`);
       const avant = await nNotes();
       m0 = await montage(g);
-      await Promise.all([g.waitForNavigation(), g.click('#recentes .rcard >> nth=1')]);
+      await Promise.all([g.waitForNavigation(), g.click('#recentes .rcard >> nth=0')]);
       await pretEcran(g, { apres: m0, exigerPret: true });
       verif('pilote : rouverte depuis « Reprendre », la note est la même (aucune autre ne s\'écrit)',
         (await nNotes()) === avant && (await g.inputValue('#nom-note')) === 'Poutres R+2' && (await g.$eval(LIGNE, (x) => x.dataset.elements)) === '2');

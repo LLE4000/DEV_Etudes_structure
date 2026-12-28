@@ -228,43 +228,28 @@ except Exception:  # noqa: BLE001
 chk("sans fontTools, avec le Pillow factice et les seules polices du paquet : la note se fait",
     out.get("pdf") == "%PDF-" and out.get("pil", "").startswith(os.path.join(RACINE, "site", "note_pdf")) and out.get("fonttools") is False, out)
 
-# 7. un enregistrement de l'écran Streamlit (poutre_ba.json) s'ouvre sur le site : l'aller-retour garde le calcul
+# 7. un enregistrement de l'ancienne application (poutre_ba.json) ne s'ouvre plus sur le site
+# (28/12/2026, migration, étape 4 — la suite SUIT : elle tenait l'aller-retour valeurs() → depuis_streamlit() et la traduction
+#  par le routeur. Le lecteur est retiré, décision du propriétaire ; ce que la note PDF tire de valeurs() reste tenu plus haut :
+#  ses résultats sont ceux du moteur.)
+from api_web import poutre as PO  # noqa: E402
 from api_web import poutre_streamlit as PS  # noqa: E402
-ecarts = []
-for nom, e in CAS.items():
-    if len(e["poutres"]) > 1:
-        continue
-    p = EN.normaliser(e["poutres"][0])
-    beams, vals = PS.valeurs(p)
-    vals = {**vals, **{k + "_raw": str(v) for k, v in vals.items() if isinstance(v, float)}, "version_app": "1.2.41"}
-    e2 = PS.depuis_streamlit({"version": "2.39", "beams": beams, "values": vals})
-    a, b = MO.verifier(p), MO.verifier(e2["poutres"][0])
-    for sa, sb in zip(a["sections"], b["sections"]):
-        for k, x in sa["grandeurs"].items():
-            y = sb["grandeurs"][k]
-            if isinstance(x, float) and not proche(x, y) or (not isinstance(x, float) and x != y):
-                ecarts.append((nom, sa["nom"], k, x, y))
-        if sa["statut"] != sb["statut"] or len(a["sections"]) != len(b["sections"]):
-            ecarts.append((nom, sa["nom"], "statut"))
-chk("aller-retour par un fichier Streamlit (poutre_ba.json) : chaque grandeur du calcul est retrouvée", not ecarts, ecarts[:3])
-r = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "calculer",
-                                     "etat": {"streamlit": {"beams": [{"id": 1, "nom": "P1", "sections": [{"id": 1, "nom": "A"}, {"id": 2, "nom": "B"}]}],
-                                                            "values": {"b1_b": 25, "b1_h": 50, "b1_sec1_M_inf": 90, "b1_sec2_M_sup": 60,
-                                                                       "b1_sec1_shear_n_lines": 1, "b1_sec1_shear_line0_type": "Étriers (3 brins)",
-                                                                       "b1_sec1_shear_line0_d": 8}}}})))
-pt = r["etat"]["poutres"][0] if r.get("ok") else {}
-chk("le routeur traduit un fichier Streamlit au premier calcul (deux sections ; un cadre à 3 brins = étrier + épingle)",
-    r.get("ok") and [s_["nom"] for s_ in pt["sections"]] == ["A", "B"] and pt["b"] == 25.0
-    and [x["type"] for x in pt["sections"][0]["etriers"]] == ["etrier", "epingle"], r.get("erreur") or pt)
-for mauvais in ({"beams": "x", "values": {}}, {"beams": [], "values": {"autre": 1}}, {"beams": [{"id": "z"}], "values": {"b1_b": 20}}):
-    try:
-        PS.depuis_streamlit(mauvais)
-        chk(f"un fichier qui n'en est pas un est refusé ({str(mauvais)[:40]})", False)
-    except ValueError as err:
-        # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le refus ne nomme plus « Streamlit », un nom du dedans (part E3) ; il dit
-        #  « ancienne note « Poutre en béton armé » »)
-        chk(f"un fichier qui n'en est pas un est refusé avec un message ({str(mauvais)[:40]})",
-            "ancienne note « Poutre en béton armé »" in str(err) or "aucune poutre" in str(err), err)
+ANCIEN = {"streamlit": {"beams": [{"id": 1, "nom": "P1", "sections": [{"id": 1, "nom": "A"}]}],
+                        "values": {"b1_b": 25, "b1_h": 50, "b1_sec1_M_inf": 90}}}
+refus = [json.loads(R.traiter(json.dumps({"module": "poutre", "action": a, "etat": ANCIEN, **plus})))
+         for a, plus in (("calculer", {}), ("modifier", {"chemin": ["poutres", 0, "b"], "valeur": "30"}),
+                         ("telecharger", {"quoi": "note_pdf", "infos": {}}))]
+chk("une note née de l'import d'un ancien fichier et jamais ouverte depuis (son état porte encore le fichier) n'est plus "
+    "traduite : elle est REFUSÉE à chaque action, avec son message — jamais remplacée sans un mot par une note neuve",
+    all(not r.get("ok") and (r.get("erreur") or "").endswith(PO.ANCIEN_FICHIER) for r in refus) and refus[0]["erreur"] == PO.ANCIEN_FICHIER
+    and "poutre_ba.json" in PO.ANCIEN_FICHIER
+    and "Traceback" not in json.dumps(refus[0].get("erreur")), [r.get("erreur") or r.get("ok") for r in refus])
+neuve = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "nouveau"})))
+vides = [json.loads(R.traiter(json.dumps({"module": "poutre", "action": "calculer", "etat": e}))) for e in ({}, {"poutres": []})]
+chk("un état sans poutre et sans ancien fichier reste une note neuve (la règle générale) ; le traducteur est retiré, valeurs() "
+    "reste (la note PDF)", all(r.get("ok") and r["etat"] == neuve["etat"] for r in vides)
+    and not hasattr(PS, "depuis_streamlit") and not hasattr(PS, "est_streamlit") and callable(PS.valeurs) and PS.valeurs is NP.valeurs,
+    [r.get("erreur") for r in vides])
 
 # ---------------------------------------------------------------- la COUPE DESSINÉE de la planche = la géométrie du moteur
 # On espionne le canevas pendant le dessin de chaque coupe (cercles, rectangles arrondis) et on relit les positions en mm

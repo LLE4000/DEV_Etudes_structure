@@ -11,12 +11,6 @@
 "données · nom_section_suivant(B)": "798640599597df7a",
 "données · nouvelle_dalle": "1d90f8fd04db1168",
 "données · nouvelle_section et renfort": "453d85a611c886c6",
-"fichier · dalle 1 et section 1 absentes : l'écran les recrée (dalle 1 neuve en tête, section A en tête)": "f59dda2094416326",
-"fichier · fichier v1 (test_dalle_bidir) : M_inf → Mx_inf, couches → direction X, renfort compris": "e9397949b109e3d7",
-"fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 22.0, principale « x » minuscule, noms": "4b313e2e8c1c2e71",
-"fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs": "ed82c2f5ba1683fe",
-"fichier · une dalle qui n'est pas un objet est sautée, comme l'écran": "48a8e815a4019565",
-"fichier · « dalles » n'est pas une liste : la dalle 1 neuve, comme l'écran": "112e0ef58445443e",
 "parité · note 01 · défauts de l'écran (nouvelle_dalle)": "07228ed5f5eb7922",
 "parité · note 02 · bidirectionnelle complète : Mx 28/12, My 35/9, V 60 (test_dalle_bidir)": "04d1632d32b007f9",
 "parité · note 03 · même dalle, direction principale X": "c5b30381e24b597b",
@@ -103,5 +97,26 @@
 "sélecteur · trois sections · section 2 · sup_x": "20a51a2dd2d8bf04",
 "sélecteur · y_G saisis · section 1 · inf_x": "608658114bd69f75"
 },
-"revisions": []
+"revisions": [
+{
+"quand": "28/12/2026",
+"raison": "Migration, étape 4 (4-A2) : le site n'ouvre plus les fichiers de l'ancienne application (il ne proposait déjà plus ceux des dalles depuis le 13/11/2026). Le lecteur beton/dalle/fichier.py est retiré : les empreintes de ce qu'il rendait de six fichiers de l'écran quittent le gel. Aucune empreinte du calcul ne change.",
+"cles": [
+"(retirée) fichier · dalle 1 et section 1 absentes : l'écran les recrée (dalle 1 neuve en tête, section A en tête)",
+"(retirée) fichier · fichier v1 (test_dalle_bidir) : M_inf → Mx_inf, couches → direction X, renfort compris",
+"(retirée) fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 22.0, principale « x » minuscule, noms",
+"(retirée) fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs",
+"(retirée) fichier · une dalle qui n'est pas un objet est sautée, comme l'écran",
+"(retirée) fichier · « dalles » n'est pas une liste : la dalle 1 neuve, comme l'écran"
+],
+"avant": {
+"fichier · dalle 1 et section 1 absentes : l'écran les recrée (dalle 1 neuve en tête, section A en tête)": "f59dda2094416326",
+"fichier · fichier v1 (test_dalle_bidir) : M_inf → Mx_inf, couches → direction X, renfort compris": "e9397949b109e3d7",
+"fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 22.0, principale « x » minuscule, noms": "4b313e2e8c1c2e71",
+"fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs": "ed82c2f5ba1683fe",
+"fichier · une dalle qui n'est pas un objet est sautée, comme l'écran": "48a8e815a4019565",
+"fichier · « dalles » n'est pas une liste : la dalle 1 neuve, comme l'écran": "112e0ef58445443e"
+}
+}
+]
 }

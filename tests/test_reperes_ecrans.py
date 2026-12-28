@@ -109,10 +109,13 @@ FICHIERS_DU_DEPOT = frozenset(f for d, ds, fs in os.walk(RACINE) if not ds.__set
                               for f in fs if _NOM_FICHIER.fullmatch(f))
 OPT = re.compile(r"<option\b[^>]*>(.*?)</option>", re.S)
 # les champs qui LISENT un fichier (``C.fichier``), et ce qu'on peut y poser par erreur
-FICHIERS_LUS = (("soudures", ("import",)), ("plancher", ("note", "ouvrir")), ("sol", ("streamlit",)), ("sol", ("sondages", 0, "fichier")),
-                ("prix_grues", ("base", "importer")), ("age", ("temperature", "fichier")))
+# (28/12/2026, migration, étape 4 — la suite SUIT : trois champs ouvraient un fichier de l'ancienne application — « import » des
+#  soudures, « note/ouvrir » du plancher, « streamlit » du sol — et sont retirés avec leurs lecteurs, décision du propriétaire ;
+#  le mauvais fichier « raideur_sol.json » n'avait de sens que pour le troisième. Restent les trois champs qui lisent une DONNÉE.)
+FICHIERS_LUS = (("sol", ("sondages", 0, "fichier")), ("prix_grues", ("base", "importer")), ("age", ("temperature", "fichier")))
+CHAMPS_RETIRES = (("soudures", ("import",)), ("plancher", ("note", "ouvrir")), ("sol", ("streamlit",)))
 MAUVAIS = (("x.json", "pas du json"), ("x.json", "{\"a\": 1}"), ("x.json", "[1, 2]"), ("rapport.pdf", "%PDF-1.4"), ("x.gef", "abc"), ("x.docx", "PK"),
-           ("x.csv", "a;b\n1;2"), ("raideur_sol.json", "{\"values\": {}, \"soundings\": [{\"nom\": 3}]}"))
+           ("x.csv", "a;b\n1;2"))
 PYTHON_ANGLAIS = re.compile(r"Expecting|\bline \d+|\bcolumn \d+|\bchar \d+|PyMuPDF|\bobject\b|\binvalid\b|not supported|\bNone\b|\bTrue\b|\bFalse\b|"
                             r"[\[{]\'|\bdict\b|\blist\b|\bstr\b")
 
@@ -237,8 +240,17 @@ if __name__ == "__main__":
             ou = f"{mod_} · {'/'.join(map(str, ch_))} · {nom_f}"
             lire([("message", m)], mod_, ou, f_, {})
             f_ += [(ou, "message", "texte de Python", x.group(0), m[:200]) for x in PYTHON_ANGLAIS.finditer(m)]
+    # (28/12/2026 : le seuil était « au moins 20 » sur 48 essais ; mesuré sur les trois champs restants, CHAQUE mauvais fichier est
+    #  refusé avec un message — 21 sur 21 —, et le contrôle l'exige désormais)
     chk(f"un mauvais fichier choisi est refusé dans les mots du site ({len(FICHIERS_LUS)} champs, {len(MAUVAIS)} fichiers) : ni texte anglais de Python, "
-        "ni ancien écran, ni nom d'outil", n_ >= 20 and not f_, f_[:6] or n_)
+        "ni ancien écran, ni nom d'outil", n_ == len(FICHIERS_LUS) * len(MAUVAIS) and not f_, f_[:6] or n_)
+    inconnus_ = []
+    for mod_, ch_ in CHAMPS_RETIRES:
+        r = RJ.req(mod_, {"action": "nouveau"})
+        r = RJ.req(mod_, {"action": "modifier", "etat": r["etat"], "chemin": list(ch_), "valeur": {"nom": "x.json", "texte": "{}"}})
+        inconnus_.append(r.get("message") or r.get("erreur") or r.get("info") or "")
+    chk("les trois champs qui ouvraient un fichier de l'ancienne application n'existent plus : « Champ inconnu », dans les mots du site",
+        len(inconnus_) == 3 and all(m.startswith("Champ inconnu") and not PYTHON_ANGLAIS.search(m) for m in inconnus_), inconnus_)
     # témoins de mutation : un repère rendu à l'écran, la garde le voit
     from api_web import prix_grues_commun as PGC  # noqa: E402
     from api_web import catalogue as CAT  # noqa: E402

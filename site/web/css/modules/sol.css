@@ -40,7 +40,6 @@
 
 /* l'import d'un essai */
 .sol-import { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.sol-reprise { display: flex; flex-direction: column; gap: 4px; }
 .sol-attente { gap: 8px; border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
 .sol-attente .sh2 { font-weight: 500; align-items: flex-start; }
 .sol-attente .sh2 svg.i { width: 15px; height: 15px; color: var(--accent); flex: none; margin-top: 1px; }

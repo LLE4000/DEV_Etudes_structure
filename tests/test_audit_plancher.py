@@ -720,9 +720,10 @@ essai("K5.3c · une saisie en mètres écrite en millimètres (h, d, chape), une
 
 # ------------------------------------------------------------------ PL-E15 · messages en anglais ou trompeurs
 print("\n=== PL-E15 · messages lisibles ===")
-essai("PL-E15 · ouvrir « {pas du json » : avant « Expecting property name enclosed in double quotes… » → après « Fichier "
-      "illisible : ce n'est pas un fichier JSON… »",
-      lambda: (lambda m: (bool(m) and "Expecting" not in m and "ce n'est pas un fichier JSON" in m, m))(
+# (28/12/2026, migration, étape 4 — la suite SUIT : l'essai « ouvrir « {pas du json » » tenait le message d'un fichier JSON
+#  illisible ; l'ouverture d'un fichier de l'ancienne application est retirée, le champ avec elle)
+essai("PL-E15 · le champ « note/ouvrir » n'existe plus : aucun message de Python ne peut plus en sortir",
+      lambda: (lambda m: (bool(m) and "Expecting" not in m and "inconnu" in m, m))(
           W.modifier(W.nouvel_etat(), ["note", "ouvrir"], {"texte": "{pas du json"})))
 
 

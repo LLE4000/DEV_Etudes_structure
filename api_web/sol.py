@@ -15,7 +15,7 @@ l'écran Streamlit).
 L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des poutres — 12/11/2026) : à gauche la ligne
 de la fondation ouverte (son nom, la liste, copier, supprimer) et ses rubriques en accordéon — « Fondation » (la méthode
 et ce qu'elle demande : la semelle et sa charge, ou les champs du mode), « Sondages » et un sondage par rubrique, puis
-les rubriques secondaires (options de calcul, reprise d'un fichier Streamlit, fiche mémo) ; au centre les vues sous leur
+les rubriques secondaires (options de calcul, fiche mémo) ; au centre les vues sous leur
 en-tête technique ; à droite la tête, le k en grand, puis des blocs — « À encoder dans SCIA », « Zonage de la dalle »,
 ou celui de la méthode. k n'est pas VÉRIFIÉ, il est calculé : une ligne dit une valeur, jamais un taux.
 """
@@ -197,8 +197,8 @@ def _refuser_hors_bornes(f: Dict) -> None:
 # disait (lot DH, étape 5 — le texte affiché n'a pas changé ; tests/test_reperes_ecrans.py les provoque). Reste la valeur Python
 # d'une lecture ratée, qu'on ne montre pas.
 def _dit(e) -> str:
-    """Un refus de sol/ tel que l'écran l'écrit : sans valeur Python (« sondage illisible dans le fichier : {'id': None} »)."""
-    return re.sub(r"( illisible(?: dans le fichier)?) : [\[{'\d].*$", r"\1", str(e))
+    """Un refus de sol/ tel que l'écran l'écrit : sans valeur Python (« identifiant de sondage illisible : 'x' »)."""
+    return re.sub(r"( illisible) : [\[{'\d].*$", r"\1", str(e))
 
 
 RAPPORTS_QC = (("a_bas", "Module bas / qc"), ("a_haut", "Module haut / qc"))   # les deux rapports M / qc d'un essai sans frottement
@@ -572,32 +572,10 @@ def _ecrire(f: Dict, ch: List, valeur) -> Optional[str]:
         f[k0] = _case(valeur)
     elif len(ch) == 2 and k0 in BLOCS and ch[1] in f[k0]:
         f[k0][ch[1]] = _case(valeur) if isinstance(f[k0][ch[1]], bool) else _nombre(valeur)
-    elif ch == ["streamlit"]:
-        return _reprendre_streamlit(f, valeur)
     elif k0 == "sondages":
         return _ecrire_sondage(f, ch[1:], valeur)
     else:
         return f"Champ inconnu : {'/'.join(map(str, ch))}"
-    return None
-
-
-def _reprendre_streamlit(f: Dict, valeur) -> Optional[str]:
-    """« 📂 Ouvrir » de l'écran Streamlit : son fichier raideur_sol.json remplace la fondation ouverte (son nom gardé)."""
-    if not isinstance(valeur, dict) or "texte" not in valeur:
-        return "Fichier illisible"
-    try:
-        payload = json.loads(valeur["texte"])
-    except (ValueError, TypeError):
-        return "Fichier refusé : ce n'est pas un fichier JSON"          # (le message de json est en anglais)
-    try:
-        g = R.depuis_payload(payload, f.get("nom") or "F1")
-    except ValueError as e:
-        return f"Fichier refusé : {_dit(e)}"
-    except (KeyError, TypeError):
-        return "Fichier refusé : enregistrement incomplet"
-    f.clear()
-    f.update(g)
-    f["trace"] = 0
     return None
 
 
@@ -1820,13 +1798,6 @@ def _section_options(n: int, f: Dict) -> str:
     return C.section(n, "Options de calcul", resume, corps, False, "op", secondaire=True)
 
 
-def _section_reprise(n: int) -> str:
-    """Reprendre le fichier « Enregistrer » de l'écran Streamlit : une rubrique secondaire (on n'y vient qu'une fois)."""
-    corps = (f'<div class="sol-reprise">{C.fichier(["streamlit"], "Reprendre un ancien fichier", ".json")}'
-             f'<span class="hint">Un fichier raideur_sol.json enregistré avant le site : il remplace cette fondation.</span></div>')
-    return C.section(n, "Reprendre un ancien fichier (raideur_sol.json)", "", corps, False, "rs", secondaire=True)
-
-
 def _section_memo(n: int) -> str:
     return C.section(n, "Fiche mémo", "ce que k est, et ce qu'il n'est pas", f'<div class="sol-memo">{MEMO}</div>', False, "me", secondaire=True)
 
@@ -1834,7 +1805,7 @@ def _section_memo(n: int) -> str:
 def formulaire(f: Dict, c: Dict) -> str:
     """Les rubriques de la fondation ouverte : 1 « Fondation » (la méthode et ce qu'elle demande, seule ouverte), puis —
     sondage, profil — 2 « Sondages » et un sondage par rubrique ; enfin les rubriques secondaires : options de calcul,
-    reprise d'un fichier Streamlit, fiche mémo. Le nom de la fondation se modifie sur sa ligne, en tête de la colonne."""
+    fiche mémo. Le nom de la fondation se modifie sur sa ligne, en tête de la colonne."""
     if f["mode"] in ("cpt", "profil"):
         res = c["res"]
         par_index = {r["index"]: r for r in res["resultats"]}
@@ -1847,8 +1818,8 @@ def formulaire(f: Dict, c: Dict) -> str:
         for i, s in enumerate(f["sondages"]):
             out += _section_sondage(n + i, f, i, s, par_index.get(i))
         n += len(f["sondages"])
-        return out + _section_options(n, f) + _section_reprise(n + 1) + _section_memo(n + 2)
-    return _section_fondation(f, None) + _section_reprise(2) + _section_memo(3)
+        return out + _section_options(n, f) + _section_memo(n + 1)
+    return _section_fondation(f, None) + _section_memo(2)
 
 
 def _dims(f: Dict, c: Dict) -> str:
@@ -2621,10 +2592,6 @@ PARCOURS = [
     {"action": "modifier", "chemin": ["sondages", "0", "import", "h_min"], "valeur": "2", "etat": _etat_avec_import()},
     {"action": "modifier", "chemin": ["trace"], "valeur": "1", "etat": _etat_deux_sondages()},
     {"action": "modifier", "chemin": ["sondages", "1", "-"], "valeur": 1, "etat": _etat_deux_sondages()},
-    {"action": "modifier", "chemin": ["streamlit"], "valeur": {"nom": "raideur_sol.json", "texte": json.dumps(
-        {"version": "v5.0", "soundings": [{"id": 1, "nom": "CPT01"}], "orders": {"1": [1]},
-         "values": {"rs_mode": "2. Profil de sol saisi à la main", "rs_B": 3.0, "snd1_nom": "CPT01", "snd1_layer_1_h": 12.0,
-                    "snd1_layer_1_type": "Sable dense", "snd1_layer_1_M": 60.0, "snd1_layer_1_gamma": 20.0}})}},
     {"action": "modifier", "chemin": ["B"], "valeur": "0,1"},
     # (03/12/2026) l'essai sans frottement, le découpage vérifié, les couches en lignes, la pression brute
     {"action": "modifier", "chemin": ["sondages", "0", "colle"], "valeur": _essai_qc_demo()},
