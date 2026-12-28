@@ -169,6 +169,23 @@ Et, sur ce même commit, quand l'écran était encore exécuté par les suites d
     d'erreur du rapport de Streamlit, retirée — sa liste rétrécit, comme elle le demande ; `test_site_web.py` cherchait
     « bientôt » dans le titre du bouton « Note PDF » grisé, qui dit maintenant « Ce module n'a pas encore de note PDF ».
     La sixième, `test_sonde_notes.py`, est le point 6, déjà corrigé quand la batterie a fini. Les six sont vertes.
+11. **Le corpus des notes SUIT, lui aussi** — trouvé par les dix gardes du corpus, jouées en dernier (§ I) : quatre
+    rougissaient, pour les deux mêmes causes.
+    - `test_assemblages_note.py` ne donnait plus AUCUNE note au corpus (« chaque source en donne ») : ses seules notes du
+      corpus venaient de sa partie « Depuis l'application », le bouton « Générer PDF » de l'écran. Ce qu'elle contrôle
+      encore — la note A4 des doubles cornières — n'est pas une note que le site imprime. Elle sort de la liste des
+      sources (`tests/outils_notes/sources.py`), son exception nommée avec elle.
+    - 40 documents attendus n'étaient plus rendus : les notes que seules les COMPARAISONS avec Streamlit généraient (le
+      rapport de la page projet, le bouton « Note » des soudures, le bouton « Générer PDF » des assemblages). 28 sont, à
+      l'octet près, une note que le site génère toujours et qui reste au corpus. Les 12 autres sont les impressions
+      propres au bouton de l'écran : pour les soudures, le texte de la note du site à la date près (la comparaison,
+      verte sur `a5c3cf62`, et sa mutation) ; pour les doubles cornières, la note A3 du cas par défaut telle que le
+      bouton de l'écran la demandait. Aucune note que le site imprime n'a quitté le corpus.
+    - 5 documents neufs y entrent : les notes des contrôles relogés du point 7 (4 de la dalle, 1 de la poutre).
+
+    La liste des documents attendus (`tests/donnees/registres/corpus_notes.json`) est réécrite par son outil
+    (`ecrire_registres.py --documents --accepter-perdus`) : 3 359 → 3 324 documents, les 31 refus inchangés. Aucun
+    registre de fautes d'une garde ne bouge.
 
 ## F. Le code du site : ce qui ne pouvait plus marcher, ce qui renvoyait vers Streamlit
 
@@ -202,6 +219,106 @@ Rien de ce que le site calcule ne change. Ce qui change à l'écran : trois text
   l'application, synchroniser le dépôt partagé l'en effacerait. L'outil refuse désormais de pousser sans la réponse
   « l'application en ligne est arrêtée : oui ».
 
+## G. La comptabilité des contrôles : 2 026 noms ne sont plus verts dans leur suite, chacun est classé
+
+Le lanceur garde, pour chaque suite verte, le NOM de chacun de ses contrôles (les mesures neutralisées : « # pages »).
+Les noms d'avant sont ceux des suites vertes sur `a5c3cf62` — pour les dix gardes du corpus, ceux de leur passage de
+l'étape 2 (27/12/2026, le même code aux documents près) ; les noms d'après, ceux de la batterie de fin de cette étape
+(§ I). Chaque nom qui n'est plus vert dans sa suite est rangé par une règle écrite ; aucun n'est resté sans règle. Les
+dix gardes du corpus gardent leurs 642 noms, un pour un.
+
+- noms de contrôles verts avant : **22 927** dans 313 suites ; après : **21 583** dans 301 suites ;
+- **2 026** noms ne sont plus verts dans leur suite, **682** y sont nés ;
+- suites sans noms relevés (elles n'en écrivent pas ; leur compte de contrôles est inchangé) : `test_soudures_gestes`
+  (118), `test_soudures_phrase` (193), `test_soudures_scene` (262).
+
+| ce qu'est devenu le contrôle | noms |
+|---|---:|
+| relogé sur la note du site, sous le même nom | 30 |
+| gelé ou réécrit dans la même suite : la même propriété sous un nom ajusté (apparié à un contrôle né) | 552 |
+| réuni dans un contrôle gelé de la même suite (plusieurs comparaisons en direct, une empreinte ou un relevé) | 69 |
+| garde-fou de la comparaison en direct (tolérance, couverture, version de l'écran), sans objet une fois gelée | 9 |
+| mutation de la comparaison en direct, ou d'un texte de l'écran | 6 |
+| copie nommée d'un fichier d'écran : le fichier parti, le site est la seule source | 40 |
+| l'écran Streamlit lui-même, piloté par AppTest (page, champs, boutons, onglets, navigation, kit d'interface) | 978 |
+| une fonction que seul Streamlit offrait | 338 |
+| propre à la note que l'écran imprimait : la note du site est faite autrement | 4 |
+| **total** | **2 026** |
+
+| suite | avant | après | perdus | relogés | gelés ou réécrits | réunis dans un gel | garde-fous du direct | mutations du direct | copies nommées | écran | fonction propre | note de l'écran |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `age_beton_meteo` (retirée) | 67 | 0 | 67 |  |  |  |  |  |  |  | 67 |  |
+| `api_web_assemblages` | 233 | 213 | 26 |  | 5 | 3 |  | 2 | 10 | 6 |  |  |
+| `api_web_assemblages_pied` | 134 | 129 | 18 |  | 11 | 1 |  |  | 5 | 1 |  |  |
+| `api_web_assemblages_poteau` | 142 | 132 | 32 |  | 21 | 3 |  |  | 2 | 6 |  |  |
+| `api_web_eclisses` | 113 | 113 | 1 |  | 1 |  |  |  |  |  |  |  |
+| `api_web_soudures` | 236 | 206 | 125 |  | 68 | 52 |  |  | 5 |  |  |  |
+| `armatures_moteur` | 120 | 105 | 15 |  |  |  |  |  |  | 15 |  |  |
+| `assemblages_bibliotheques` | 27 | 28 | 1 |  | 1 |  |  |  |  |  |  |  |
+| `assemblages_cloture` | 62 | 62 | 2 |  | 2 |  |  |  |  |  |  |  |
+| `assemblages_interface` (retirée) | 83 | 0 | 83 | 1 |  |  |  |  |  | 80 | 2 |  |
+| `assemblages_kit` | 83 | 24 | 61 |  | 2 |  |  |  |  | 59 |  |  |
+| `assemblages_note` | 49 | 45 | 5 |  | 1 |  |  |  |  | 2 | 2 |  |
+| `assemblages_rapport` (retirée) | 29 | 0 | 29 |  |  |  |  |  |  |  | 29 |  |
+| `assemblages_regression` | 10 | 9 | 1 |  |  |  |  |  |  |  | 1 |  |
+| `assemblages_texte` (retirée) | 12 | 0 | 12 |  |  |  |  |  |  |  | 12 |  |
+| `audit_corniere` | 50 | 46 | 4 |  |  |  |  |  |  |  | 4 |  |
+| `audit_flambement_catalogue` | 36 | 32 | 5 |  | 1 |  |  |  |  |  | 4 |  |
+| `catalogue_moteur` | 67 | 44 | 33 |  | 7 | 10 |  |  | 11 |  | 5 |  |
+| `charges_plancher_ecran` (retirée) | 75 | 0 | 75 |  |  |  |  |  |  | 74 | 1 |  |
+| `charges_plancher_moteur` | 116 | 116 | 6 |  | 6 |  |  |  |  |  |  |  |
+| `charges_plancher_parite` | 44 | 45 | 10 |  | 10 |  |  |  |  |  |  |  |
+| `choix_profil_moteur` (retirée) | 120 | 0 | 120 |  |  |  |  |  |  |  | 120 |  |
+| `dalle_bidir` | 56 | 13 | 43 | 13 |  |  |  |  |  | 24 | 5 | 1 |
+| `dalle_moteur` | 170 | 170 | 95 |  | 93 |  | 2 |  |  |  |  |  |
+| `designation` | 21 | 21 | 1 |  | 1 |  |  |  |  |  |  |  |
+| `doubles_cornieres_poteau_ecran` | 98 | 29 | 69 |  |  |  |  |  |  | 61 | 8 |  |
+| `enrobage_moteur` | 107 | 106 | 41 |  | 38 |  |  |  | 3 |  |  |  |
+| `flambement_moteur` | 143 | 144 | 2 |  | 2 |  |  |  |  |  |  |  |
+| `fumee_pages` (retirée) | 31 | 0 | 31 |  |  |  |  |  |  | 31 |  |  |
+| `gamma_m1_une_valeur` | 16 | 16 | 1 |  | 1 |  |  |  |  |  |  |  |
+| `garde_corps_ecran` (retirée) | 68 | 0 | 68 |  |  |  |  |  |  | 68 |  |  |
+| `maturite_moteur` | 208 | 209 | 12 |  | 12 |  |  |  |  |  |  |  |
+| `navigation_accueil` (retirée) | 35 | 0 | 35 |  |  |  |  |  |  | 35 |  |  |
+| `note_a3` | 117 | 111 | 12 |  | 5 |  |  | 2 |  | 4 | 1 |  |
+| `pied_poteau_ecran` | 79 | 22 | 58 |  | 1 |  |  |  |  | 54 | 3 |  |
+| `plat_ame_ecran` | 49 | 13 | 36 |  |  |  |  |  |  | 33 | 3 |  |
+| `plat_ame_poteau_ecran` | 94 | 27 | 67 |  |  |  |  |  |  | 60 | 7 |  |
+| `platine_about_ecran` | 77 | 21 | 56 |  |  |  |  |  |  | 52 | 4 |  |
+| `platine_about_moteur` | 92 | 89 | 3 |  |  |  |  | 1 |  | 1 | 1 |  |
+| `platine_about_poteau_ecran` | 98 | 26 | 72 |  |  |  |  |  |  | 65 | 7 |  |
+| `platine_about_poteau_moteur` | 126 | 123 | 3 |  |  |  |  | 1 |  | 1 | 1 |  |
+| `platine_manuelle` | 86 | 81 | 5 |  |  |  |  |  |  |  | 5 |  |
+| `platine_manuelle_ecran` | 69 | 11 | 59 |  | 1 |  |  |  |  | 54 | 4 |  |
+| `poutre_audit` (retirée) | 17 | 0 | 17 | 8 |  |  |  |  |  | 9 |  |  |
+| `poutre_moteur` | 131 | 127 | 96 |  | 91 |  | 3 |  |  | 2 |  |  |
+| `predalle` (retirée) | 32 | 0 | 32 | 8 |  |  |  |  |  | 21 |  | 3 |
+| `predalle_moteur` | 153 | 152 | 92 |  | 89 |  | 3 |  |  |  |  |  |
+| `projet_assemblages` | 72 | 7 | 66 |  |  |  |  |  |  | 42 | 24 |  |
+| `rapport_projet` | 32 | 25 | 8 |  |  |  |  |  |  | 4 | 4 |  |
+| `sol_import` | 50 | 38 | 14 |  |  |  |  |  |  |  | 14 |  |
+| `sol_interface` (retirée) | 40 | 0 | 40 |  |  |  |  |  |  | 40 |  |  |
+| `sol_moteur` | 118 | 115 | 84 |  | 79 |  | 1 |  | 4 |  |  |  |
+| `soudures_ecran` (retirée) | 52 | 0 | 52 |  |  |  |  |  |  | 52 |  |  |
+| `tableau_profiles_ecran` (retirée) | 22 | 0 | 22 |  |  |  |  |  |  | 22 |  |  |
+| `taille_du_code` | 20 | 21 | 3 |  | 3 |  |  |  |  |  |  |  |
+| **total** | | | **2 026** | **30** | **552** | **69** | **9** | **6** | **40** | **978** | **338** | **4** |
+
+Les fonctions que seul Streamlit offrait, par sujet : l'ancien moteur du choix de profilé (124) ; la lecture météo de
+l'ancien écran « Âge du béton » (67) ; le rapport détaillé de trois pages (31) ; l'export texte (28) ; le modèle de la
+page projet (ordre, verrou, variante, duplication, fichiers) (24) ; les textes de méthode (23) ; la lecture d'un rapport
+PDF de sondage (14) ; le rapport de projet de la page projet (13) ; les préférences enregistrées du catalogue (5) ; la
+reprise de l'ancien format « v1 » de l'écran (5) ; l'export texte et le texte de méthode (4).
+
+Les 682 noms nés : 527 sont l'autre moitié d'un contrôle gelé ou réécrit, appariés par la ressemblance des deux noms (25
+autres contrôles gelés ou réécrits ont été rapprochés à la lecture : leur autre moitié est dans la liste qui suit) ; les
+125 autres, par suite : `api_web_assemblages` 1, `api_web_assemblages_pied` 2, `api_web_assemblages_poteau` 1,
+`api_web_enrobage` 1, `api_web_sol` 1, `api_web_soudures` 33, `catalogue_moteur` 3, `charges_plancher_moteur` 5,
+`charges_plancher_parite` 1, `dalle_moteur` 3, `designation` 1, `enrobage_moteur` 7, `flambement_moteur` 2,
+`imports_resolus` 6, `maturite_moteur` 4, `note_a3` 1, `note_assemblages` 1, `parite_gelee` 38, `poutre_moteur` 1,
+`predalle_moteur` 4, `projet_assemblages` 1, `rapport_projet` 1, `site_web` 1, `sol_import` 2, `sol_moteur` 2,
+`taille_du_code` 2.
+
 ## H. Les versions des modules : 14 changent, 6 restent
 
 La version d'un module est l'empreinte de ce que son calcul charge (`site/web/construire.py`, `versions_modules`) ; une
@@ -216,6 +333,64 @@ calculs chargent — en-têtes, registre des assemblages, messages de la rigidit
 Les marques « Vérifié » posées sur ces 14 modules tombent à la mise en ligne. Ce qu'ils calculent n'a pas changé — le
 témoin d'identité (§ I) et les gels (§ B) le disent —, mais une marque certifie la relecture d'un code précis : elle se
 repose. Les étapes 4 à 7 de la migration toucheront encore ces fichiers ; les marques se reposent à la fin.
+
+## I. Les contrôles de fin
+
+Tous sur le code de cette étape, avant la mise en ligne.
+
+- **L'environnement sans Streamlit.** Un environnement Python neuf, installé depuis le seul `requirements.txt` de cette
+  étape : numpy 2.5.5, reportlab 5.1.0, pymupdf 2.3, pypdf 7.4.2, fonttools 4.69.1, pillow 13.0.0, matplotlib 3.11.2,
+  scipy 1.18.1, openpyxl 3.1.5 — ni streamlit ni pandas. reportlab y est à la version de la machine de mesure (5.1.0) :
+  les empreintes des notes PDF du témoin d'identité tiennent au rendu de cette version (le reliquat « versions des
+  bibliothèques » de `SUITE_DU_CHANTIER.md`).
+- **La batterie, dans cet environnement** : 291 suites vertes sur 291, 21 514 contrôles, aucun échec. Le lanceur ne
+  rejoue que les suites dont un fichier lu a changé ; pour que CHAQUE suite ait été jouée sans Streamlit installé, les
+  52 qu'il disait inchangées ont été rejouées de force : 4 175 contrôles, aucun échec. Après la mise à jour du corpus
+  (§ E, 11), il a rejoué les 58 suites qu'elle touche ou qu'il rejoue toujours : même total, aucun échec.
+- **Les dix gardes du corpus des notes**, par le lanceur, dans le même environnement : les dix vertes sur le corpus
+  régénéré — 642 contrôles, aucun échec ; 3 324 documents jugés, 31 refus attendus. À leur premier passage, quatre
+  rougissaient pour deux mêmes causes : la liste des notes attendues SUIT le retrait (§ E, 11).
+- **Le témoin d'identité** (étape 2 : 22 témoins, 62 568 réponses dont 4 941 notes PDF) : ses 23 suites sont dans la
+  batterie, vertes — chaque réponse enregistrée sur la version en ligne est rendue à l'identique.
+- **La parité gelée** : les quinze lignes « parité gelée (…) : N empreintes du site sont celles du jour du retrait »
+  vertes dans la batterie ; la garde `tests/test_parite_gelee.py` verte (sceaux, comptes, cette mesure).
+- **Le navigateur**, aux trois formats (PC, tablette, téléphone), sur le site reconstruit : le parcours complet, 95
+  morceaux joués quatre à la fois — 94 verts, 8 643 contrôles ; un rouge, classé ci-dessous.
+- **Les contrôles relogés** (§ E, 7) : 26 mutations de la note, 26 rouges.
+- **Les rouges rencontrés en chemin**, tous classés :
+  - six suites à la première batterie sans Streamlit (§ E, 10) — cinq SUIVENT le code du site, une était déjà
+    corrigée ; aucune n'a trouvé de défaut du site ;
+  - quatre gardes du corpus des notes (§ E, 11) — le corpus SUIT : une source vide, 40 notes des comparaisons avec
+    l'écran ; aucune note du site n'a quitté le corpus ;
+  - un morceau du navigateur, « dessins · bibliothèque Acier · PC · boulons » : le juge des dessins a dit le texte
+    « dm n.r. » (boulon précontraint M22, classe 10.9) « hors du dessin », sans dépassement mesuré. **Ni l'un ni
+    l'autre : le juge s'est trompé, sous la surcharge de la machine.** Une construction du site tournait à côté, dans
+    une autre copie de travail, pendant ce morceau (charge de 15 sur quatre cœurs). Le même dessin est vert, dans le
+    même passage, à la police de secours, à la tablette et au téléphone ; son code n'a pas changé depuis l'étape 1, où
+    le passage complet était vert (95 sur 95) ; le morceau rejoué SEUL, machine au calme, est vert : 25 contrôles sur
+    25. La règle est écrite (`docs/TESTS.md`, « Le parcours du navigateur EN MORCEAUX ») : rien d'autre ne tourne sur
+    la machine pendant un passage.
+
+## J. Les lignes de code : les tests à part
+
+Mesuré avec `outils/taille_du_code.py` (une ligne de code porte une instruction : ni vide, ni commentaire, ni
+docstring), face à la mesure du 27/12/2026 prise au départ de la migration (`docs/site/TAILLE_DU_CODE.md`, qui porte le
+tableau par module).
+
+| | départ de la migration | Streamlit retiré | écart |
+|---|---:|---:|---:|
+| le site (ce que la page charge) | 162 263 | 162 160 | −103 |
+| le code que seul Streamlit chargeait | 20 597 | 0 | −20 597 |
+| le code que seuls des tests chargeaient | 589 | 0 | −589 |
+| outils, maquettes, scripts des docs | 18 191 | 17 029 | −1 162 |
+| **le code, hors tests** | **201 640** | **179 189** | **−22 451 (−11,1 %)** |
+| les tests, à part | 157 268 | 148 482 | −8 786 (−5,6 %) |
+
+Le site lui-même ne bouge presque pas (−103 lignes : 87 aux assemblages — l'assembleur de l'écran dans
+`acier/rapport_projet.py`, le registre —, 8 à la rigidité du sol, 8 au code commun) : ce premier temps retire ce que
+la page ne chargeait pas. Ce que le site porte encore de Streamlit — des définitions que plus rien n'appelle — part au
+second temps (§ K) ; la réduction du site lui-même est l'objet des étapes 4 à 6 (une bibliothèque par sujet, les
+doublons, le rangement).
 
 ## K. Ce qui reste
 
