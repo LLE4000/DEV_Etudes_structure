@@ -739,3 +739,27 @@ vide). La suite lit l'arbre de syntaxe de chaque fichier Python suivi par git �
 `import a.b` ou `from a.b import c` dont le premier nom est un paquet du dépôt mène à un fichier, à un paquet qui contient
 du code (un dossier réduit à son `__pycache__` n'en est pas un), ou à un nom que le paquet définit ; et qu'aucun fichier
 n'importe `streamlit`. Elle sait rougir (un petit dépôt fabriqué, cinq imports cassés nommés avec leur ligne).
+
+## Une donnée, un lecteur ; une liste commune, une écriture : `tests/test_bibliotheques_sources.py` (28/12/2026)
+
+L'étape 4 de la migration réunit ce que plusieurs modules écrivaient chacun (`docs/site/MIGRATION_ETAPE_4.md` § 3). La
+suite empêche le retour des copies. Elle lit l'arbre de syntaxe des fichiers Python suivis par git, hors `tests/` et
+`outils/`, et compare les objets chargés :
+
+- **un fichier de données, un lecteur** : le registre `LECTEURS` nomme, pour chacun des onze fichiers JSON du code, le
+  fichier qui l'ouvre ; tout autre fichier qui écrit ce nom dans son code (docstrings exclues) rougit. Les exceptions
+  sont nommées avec leur raison — une seule est un second lecteur (`rdm/section_profils.py`, qui ne charge pas numpy) ;
+- **le béton** : la poutre, la dalle, la prédalle et leurs notes désignent la même table ; les listes des ancrages, du
+  pied de poteau, du générateur SAF et de la maturité sont figées (contenu, ordre, type) et prises dans le tableau 3.1 ;
+  aucun fichier n'écrit trois noms de classes à la suite, sauf la table R'wk du classeur des fondations de grue ;
+- **les armatures** : nuances, listes de diamètres communes et masse volumique figées ; les modules désignent le MÊME
+  objet (`is`) ; les douze listes de diamètres que le site propose sont dans la série du tableau des armatures du
+  bureau ; le registre `LISTES_DE_DIAMETRES` compte les listes écrites dans `beton/` et `saf/`, fichier par fichier —
+  une liste nouvelle s'y inscrit avec sa raison, ou se désigne ;
+- **l'acier, le bois** : les trois écrans lisent les nuances par la même fonction ; chaque liste de nuances est prise
+  dans la table `acier/materiaux.py` ; les bois du plancher sont des classes de `bois/poutre/donnees.py` ;
+- **les constantes physiques** écrites dans plusieurs moteurs (le module de l'acier, sa masse volumique) valent partout
+  la même chose, au type près.
+
+Elle sait rougir : neuf contrôles sur des sources fabriquées (un second lecteur, une liste recopiée, une constante qui
+diverge). Les registres d'exceptions ne peuvent que se vider : y ajouter une ligne demande une raison écrite.

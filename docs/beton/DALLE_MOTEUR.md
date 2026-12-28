@@ -50,7 +50,7 @@ bit près (99,6 % des comparaisons ; le reste est relu dans les pourcentages de 
 ```python
 from beton.dalle import moteur as M
 
-M.classes_beton() -> dict                       # beton_classes.json (copie)
+M.classes_beton() -> dict                       # beton_classes.json (copie ; lecteur : beton/donnees/classes.py)
 M.nouvelle_dalle() -> dict                      # « Dalle 1 », bande 100 × 20 cm, C30/37, B500, enrobage 3, principale Y, γs 1,5
 M.nouvelle_section(nom="A") -> dict             # sans sollicitation, un treillis 10/10/100/100 sur chacune des quatre nappes
 M.nouvelle_couche(base=True) -> dict            # base : treillis 10/10/100/100 ; renfort (bouton ＋) : 3 Ø12 « n barres »

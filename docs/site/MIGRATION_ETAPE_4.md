@@ -32,33 +32,48 @@ gardes du corpus 30 min, le navigateur 76 min). Pendant le navigateur, rien d'au
 
 ## 3. 4-A1 · Une bibliothèque par sujet
 
-**Le constat** (relevé du 28/12/2026). La même liste, écrite plusieurs fois :
+**La règle, en deux phrases.** Un fichier de données a UN lecteur. Une liste que plusieurs modules proposent est
+écrite UNE fois, et chaque module la DÉSIGNE (le même objet, pas une copie).
 
-| sujet | aujourd'hui | la source unique |
+**On ne change PAS ce que chaque écran propose.** Là où deux modules offrent des listes différentes (neuf diamètres ici,
+onze là), les deux listes existent, NOMMÉES. Une liste propre à UN module reste chez lui, avec sa raison. Une liste qui
+est un morceau d'un tableau publié se désigne par ses deux bouts (`plage("C20/25", "C50/60")`) : le nom fautif casse au
+chargement, pas à l'écran.
+
+**Le relevé** (28/12/2026, sur la version en ligne `c381c494`), et ce qui est fait :
+
+| sujet | ce qui était écrit plusieurs fois | la source unique |
 |---|---|---|
-| béton | `beton_classes.json` lu par six lecteurs (poutre, dalle « une copie », les deux notes PDF, les charges sur plancher, la bibliothèque) ; la liste C20/25 … C50/60 écrite trois fois (platine sur béton, ancrages, fondation de grue du SAF) ; deux tables à part (maturité, fondation de grue) | `beton/donnees` : un lecteur, et le tableau 3.1 de l'EC2 (`ec2.CLASSES_3_1`) maître des NOMS et de fck |
-| armatures | huit listes de diamètres (poutre et dalle : les mêmes neuf ; taux et fondation de grue : les mêmes onze ; le tableau, les ancrages, les étriers, les candidats de la dalle) | `beton/bibliotheque/fers.py` : des listes NOMMÉES, que chaque module désigne |
-| acier | `acier/materiaux.py` (la table, inchangée) ; trois listes de nuances écrites à part (barre, assemblages, soudures) | `acier/materiaux.py` |
-| boulons | `acier/tiges.py`, `acier/boulonnerie.py`, deux listes dans les assemblages, la fixation du garde-corps | `acier/boulonnerie.py` et `acier/tiges.py` |
-| profilés | `acier/profiles/catalogue.py` et son fichier ; les sections du garde-corps à part | `acier/profiles` |
-| bois | `bois/poutre/donnees.py` ; deux listes de classes écrites à part dans la fondation de grue | `bois/poutre/donnees.py` |
+| béton | `beton_classes.json` ouvert par CINQ fichiers (la poutre, la dalle, leurs deux notes PDF, les charges sur plancher) ; la liste C20/25 … C50/60 écrite trois fois (ancrages, pied de poteau, générateur SAF) ; huit lignes du tableau 3.1 recopiées (maturité) | `beton/donnees/classes.py` : le lecteur (`lues`, `table`), les noms du tableau 3.1 (`NOMS_3_1`, `RESISTANCES_3_1`, `plage`) |
+| armatures | les nuances B400/B500 écrites quatre fois ; les neuf diamètres des barres deux fois (poutre, dalle) ; les onze de la série EN 10080 deux fois (taux, fondations de grue) ; 7 850 kg/m³ deux fois ; γ_c deux fois | `beton/donnees/armatures.py` (`NUANCES`, `DIAMETRES_COURANTS`, `DIAMETRES_EN_10080`, `MASSE_VOLUMIQUE`) ; γ_c : `beton/donnees/ec2.py` |
+| acier | la lecture des nuances de la bibliothèque écrite trois fois (soudures, garde-corps, plancher — ce dernier rouvrait le fichier à chaque appel) | `acier/bibliotheques.nuances()` ; les valeurs restent celles de LA table, `acier/materiaux.py`, inchangée |
+| boulons | rien : `acier/donnees/bibliotheques.json` (lu par `acier/bibliotheques.py`), `acier/boulonnerie.py` et `acier/tiges.py` se tiennent déjà par leurs tests | — |
+| profilés | rien à réunir : `acier/donnees/profiles.json` a son lecteur (`acier/profiles/catalogue.py`) ; UN second lecteur est gardé et inscrit, celui de la bibliothèque RDM (le catalogue charge numpy, que son chemin de calcul n'a pas) | — |
+| bois | rien : le plancher lisait déjà ses bois dans `bois/poutre/donnees.py` | — |
 
-**La règle.** On ne change PAS ce que chaque écran propose : là où deux modules offrent des listes différentes (neuf
-diamètres ici, onze là), la bibliothèque porte les deux listes, NOMMÉES, et chaque module désigne la sienne. Une liste
-qui est un sous-ensemble d'une table (les classes de béton d'un module) se déduit de la table par une règle écrite, et
-un test lie les deux.
+*Deux lignes du plan d'origine étaient fausses, et le relevé les a corrigées : il n'y a pas de classes de bois dans les
+fondations de grue (« C24 », « C25 » y sont des cases du classeur du bureau), et les boulons du garde-corps viennent
+déjà de la bibliothèque des assemblages.*
 
-**Le gain.** Peu de lignes (une centaine). Le vrai gain : un seul endroit à changer, et ce que la page « Bibliothèque »
-montre est ce que les modules utilisent.
+**Ce qui reste écrit plusieurs fois, et pourquoi.** Le module de l'acier (210 000 N/mm², huit moteurs) et sa masse
+volumique : des constantes physiques que personne ne changera ; les réunir toucherait huit fichiers, dont un que la
+migration ne modifie pas (`acier/garde_corps/membres.py`). Elles sont TENUES : le test refuse qu'une copie diverge. Les
+tableaux de la NIT 260 (ancrages) et la gamme d'un producteur gardent les diamètres de LEUR source ; R'wk par classe
+(fondations de grue) est la table du classeur du bureau.
 
-**Le piège connu.** Une note PDF se fabrique dans le navigateur avec les seuls fichiers que son module DÉCLARE
-(`api_web/note_cas.py`) : un lecteur déplacé doit y être déclaré, sinon la note casse dans le navigateur et nulle part
-ailleurs. Dix suites de notes rejouent la leur « comme dans le navigateur » (avec ces seuls fichiers) ; le navigateur
-lui-même (les morceaux des notes PDF) le contrôle en dernier, avant toute mise en ligne.
+**Le gain.** Peu de lignes (le compte est dans la mesure). Le vrai gain : un seul endroit à changer — ajouter une
+classe de béton, un diamètre, une nuance — et un test qui refuse le retour des copies.
+
+**Le piège, vérifié.** Le paquet que le navigateur reçoit est fait des fichiers que le parcours de chaque module
+charge (`site/web/construire.py`) : un fichier nouveau y entre seul, s'il est importé au chargement — les deux nouveaux
+y sont (487 → 489 fichiers). Les listes de fichiers DÉCLARÉES à la main ne concernent que les notes du gabarit A3
+(`api_web/note_cas.py`) : aucune n'a bougé.
+
+**La garde** : `tests/test_bibliotheques_sources.py` (`docs/TESTS.md`).
 
 **La preuve.** Aucune réponse ne change : le témoin d'identité (62 568 réponses, dont 4 941 notes PDF au pixel), la
-parité gelée, les dix gardes du corpus, la batterie, le navigateur. Une liste réunie garde son contenu ET son ordre :
-un test par liste le fige (il rougit si la liste d'un module bouge).
+parité gelée, les dix gardes du corpus, la batterie, le navigateur. La mesure datée :
+`mesures/2026-12-28_bibliotheques.md`.
 
 ## 4. 4-A2 · Les lecteurs des fichiers de l'ancienne application partent
 
@@ -186,3 +201,5 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
 ## 9. Journal
 
 - 28/12/2026 — plan écrit. Rien n'est commencé.
+- 28/12/2026 — 4-A1 : le relevé refait dans le code corrige deux lignes du plan (§ 3) ; les sources uniques et leur
+  garde sont écrites.
