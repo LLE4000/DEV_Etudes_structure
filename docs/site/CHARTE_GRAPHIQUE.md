@@ -12,9 +12,9 @@ partout, qu'on ait une charte graphique […] et si je veux la modifier, j'arriv
 taille de police. Les 27 autres feuilles du site (`site/web/css/*.css`, `site/web/css/modules/*.css`) écrivent le NOM
 d'un jeton — `font-size: var(--t-texte)` —, jamais sa valeur.
 
-Avant le 28/12/2026 : 1 179 tailles (39 valeurs différentes) et 619 graisses écrites en dur dans 28 feuilles, et la
-charte en DEUX fichiers (`site/maquettes/charte.css`, que la construction recopiait dans le site). Il n'en reste
-qu'un, et 1625 déclarations passent par ses 24 jetons.
+Avant le 28/12/2026 : 1 179 tailles (38 valeurs différentes) et 607 graisses écrites dans 28 feuilles, presque toutes
+en dur, et la charte en DEUX fichiers (`site/maquettes/charte.css`, que la construction recopiait dans le site). Il
+n'en reste qu'un, et 1625 déclarations passent par ses 24 jetons.
 
 ## 2. Changer une chose
 

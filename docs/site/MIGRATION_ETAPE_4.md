@@ -128,11 +128,11 @@ feuilles communes et oubliait les dix-neuf feuilles des modules, `css/modules/` 
 `charte.css` porte déjà les couleurs (une trentaine, clair et sombre), les deux familles de police, les rayons, les
 ombres. Ce qu'elle ne tient PAS :
 
-- les TAILLES : 1 179 déclarations `font-size`, dont 1 043 hors de la charte, 39 valeurs, aucune nommée (12 px ×179,
+- les TAILLES : 1 179 déclarations `font-size`, dont 1 043 hors de la charte, 38 valeurs, aucune nommée (12 px ×179,
   12,5 px ×177, 11,5 px ×169, 11 px ×131, 13 px ×106, 10,5 px ×97 : ces six-là font les trois quarts) ; 1 104
   sélecteurs différents en portent une, et le NOM d'un sélecteur ne dit pas son rôle (742 sur 1 179 ne se rangent sous
   aucun mot : titre, libellé, aide, tableau, bouton…) — les rôles ne se déduisent pas, ils se décident ;
-- les GRAISSES : 619 déclarations (527 hors de la charte) — 650 ×169, 600 ×161, 700 ×139, 500 ×82, 750 ×35… alors que
+- les GRAISSES : 607 déclarations (527 hors de la charte) — 650 ×169, 600 ×161, 700 ×139, 500 ×82, 750 ×35… alors que
   le site ne sert que CINQ graisses (`site/web/outils/polices.py` : un fichier pour 400, un pour 450–550, un pour
   600–649, un pour 650–799, un pour 800–900) : 650, 700 et 750 s'écrivent avec le même fichier ;
 - les FAMILLES : trois écrites en dur (une police à chasse fixe, celle des symboles de formule, un « Inter » sans le
@@ -194,7 +194,7 @@ Pour le second temps, le harnais reçoit un mode « photos figées » (horloge f
 deux passages sur le même code donnent zéro photo différente.
 
 **Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les 180 écarts dans ses marches
-(39 tailles vers une douzaine), réunir les graisses qu'un même fichier sert (650, 700 et 750), écrire les sept
+(38 tailles vers une douzaine), réunir les graisses qu'un même fichier sert (650, 700 et 750), écrire les sept
 raccourcis `font:` avec des jetons, donner aux dessins la police du site. Chaque écran touché est photographié avant
 et après, aux trois formats ; les photos vont au propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
 
