@@ -475,6 +475,12 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   entrent encore par elle — les deux assembleurs se réunissent à cette étape.
 - **Étape 6** (ranger les dossiers) : `modules/` ne contient plus que trois générateurs de notes, à déplacer ; le sort de
   `site/maquettes/`.
+- **Étape 7** (relire tout le code) : les COMMENTAIRES et les en-têtes qui racontent encore l'écran Streamlit — plus de
+  400 lignes dans quelque 130 fichiers de code hors tests (relevé du 28/12/2026). La plupart disent d'où vient un
+  calcul : une histoire, qui reste. Une vingtaine parlent au présent d'un écran qui n'existe plus (« l'écran Streamlit
+  reste inchangé », une copie « liée à l'original par » une suite retirée : les en-têtes d'`api_web/assemblages*.py`,
+  d'`api_web/soudures.py`, de `beton/treillis.py`). Aucun effet sur le calcul ni sur l'écran ; ils se relisent fichier
+  par fichier à cette étape, pas par un balayage.
 - Les documents gardent leurs mentions de Streamlit comme histoire ; une note datée du 28/12/2026 ouvre ceux qui le
   décrivaient comme vivant.
 

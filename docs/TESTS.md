@@ -259,6 +259,18 @@ lui ; mutation : aucun morceau seul). Les morceaux se nomment aussi après une o
 Mesure du même passage : 16 morceaux en 864 s, 3 à la fois, puis les deux morceaux seuls en 436 s — **1 300 s (22 min)**
 au lieu de 1 860 s d'une traite.
 
+**Rien d'autre ne tourne sur la machine pendant un passage complet** (28/12/2026, retrait de Streamlit). Le passage du
+retrait — 95 morceaux, quatre à la fois, 4 554 s — a rendu un rouge : « dessins · bibliothèque Acier · PC · boulons »,
+le texte « dm n.r. » dit « hors du dessin » sans dépassement mesuré (le juge n'a pas trouvé l'encre du texte là où il
+l'attendait). Une construction du site tournait à côté, dans une autre copie de travail, pendant ce morceau : charge de
+15 sur 4 cœurs. Le même dessin était vert dans le même passage à la police de secours, à la tablette et au téléphone ;
+son code n'avait pas changé depuis le passage vert de l'étape précédente ; rejoué SEUL, machine au calme : 25/0. Ni le
+site ni le harnais : le juge des dessins, sous la surcharge. Les quatre navigateurs d'un passage chargent déjà la
+machine à eux seuls (charge de 11 à 13 sur 4 cœurs) : pendant qu'il tourne, on ne construit pas, on ne joue pas de
+suite, on n'analyse rien à côté. Un morceau rouge se rejoue seul (`… -j 1 <morceau>`) avant d'être classé. Reste à
+instruire à l'audit : le juge relit un texte « caché » ou « noyé » avant de le dire, pas un texte dont il n'a pas
+trouvé l'encre.
+
 ### Mesure
 
 Recompte du 18/11/2026 (lot C des barres) : **165 suites** `tests/test_*.py` (159 à la batterie du lot B, 17/11/2026 :

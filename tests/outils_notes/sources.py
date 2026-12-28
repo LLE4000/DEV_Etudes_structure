@@ -10,11 +10,14 @@ import sys
 
 DATE_FIXE = (2026, 12, 16)      # la date des notes du corpus (une note ne change pas d'un jour à l'autre)
 
-# les neuf suites des notes A3 (la sonde NA7 du 14/12/2026 les jouait déjà) et les suites des autres notes (les douze
-# de l'inventaire du 15/12/2026, la grille du garde-corps, la note de la Bibliothèque)
+# les suites des notes A3 (la sonde NA7 du 14/12/2026 les jouait déjà) et les suites des autres notes (les douze de
+# l'inventaire du 15/12/2026, la grille du garde-corps, la note de la Bibliothèque).
+# (28/12/2026, migration vers le seul site, étape 3 — la sonde SUIT : ``test_assemblages_note`` n'est plus une source. Ses
+#  seules notes du corpus venaient de sa partie « Depuis l'application » — le bouton « Générer PDF » de l'écran Streamlit et
+#  ``note_a3.note_seule`` —, partie avec l'écran ; ce qu'elle contrôle encore, la note A4 des doubles cornières, n'est pas
+#  une note que le site imprime. La garde du corpus l'a vu : « chaque source en donne » rougissait.)
 SUITES_A3 = ("test_note_a3", "test_note_a3_substitutions", "test_note_corniere", "test_note_a3_relecture",
-             "test_note_profil", "test_note_soudures", "test_note_assemblages", "test_assemblages_note",
-             "test_soudures_note")
+             "test_note_profil", "test_note_soudures", "test_note_assemblages", "test_soudures_note")
 SUITES_AUTRES = ("test_note_garde_corps", "test_garde_corps_note", "test_note_garde_corps_grille",
                  "test_note_fondation_grue", "test_api_web_prix_grues", "test_note_identification", "test_note_plancher",
                  "test_charges_plancher_note", "test_note_dalle", "test_note_bois", "test_note_poutre",
@@ -99,9 +102,9 @@ def objet(x):
 PAS_DES_NOTES = {
     ("test_note_dalle", "ndc_pdf.styles:Style.build"):
         "la suite construit elle-même les planches d'un état déjà relevé, pour comparer deux dessinateurs de la coupe",
-    ("test_assemblages_note", "ndc_pdf.styles:Style.build"):
-        "le rapport A4 détaillé des doubles cornières (écran Streamlit, aucun chemin dans le site : voir ESSAIS)",
 }
+# (28/12/2026, étape 3) l'exception de ``test_assemblages_note`` (sa note A4 des doubles cornières, aucun chemin dans le
+# site) part avec la suite, qui n'est plus une source du corpus.
 # les ESSAIS DE MISE EN PAGE (lot DH, étape 3, décision R4 du 18/12/2026) : un générateur appelé pour MESURER une variante
 # de mise en page — un PDF temporaire, rendu pour lire ses avertissements de débordement, effacé aussitôt — ne fait pas une
 # NOTE : personne ne le lit, et il déborde quand la variante essayée ne tient pas (c'est ce qu'il mesure). Ses appels ne
