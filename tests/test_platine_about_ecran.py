@@ -13,7 +13,9 @@ Chaque garantie rougit si on la retire :
      semelles de la vue en plan.
   6. NOTE : 2 pages A4 paysage sans débordement (défaut + cas figés),
      échelle normalisée, cartouche PLATINE + visserie + rédacteur, γM0 ANB ;
-     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts de la charte).
+     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts de la charte) ; sur les
+     cas figés : aucun segment perdu, un § du guide toujours précédé de
+     « MSB P5 », une fois par ligne ; les GROUPES des entrées sans note morte.
 
 Lancement : python3 tests/test_platine_about_ecran.py
 """
@@ -177,6 +179,33 @@ for nom, cas in REF.items():
         nb += 1
         print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
 chk(f"les {len(REF)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
+# (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Quatre contrôles de la partie « Charte »
+# ne tenaient pas à l'écran Streamlit : ils lisent les entrées du module et les hypothèses de sa note, que le site garde.
+# Ils sont rétablis tels quels.
+chk("GROUPES sans note morte", not any(g_.get("note") for g_ in entrees.GROUPES))
+pertes, trop = [], []
+for nom, cas in REF.items():
+    Rc = moteur.compute(cas["inp"])
+    segs = note.segments_hypotheses(Rc)
+    ls = note.lignes_hypotheses(Rc)
+    txt = " ".join(ls)
+    if len(ls) > 3 or any(len(l) > 110 for l in ls):
+        trop.append((nom, [len(l) for l in ls]))
+    for s in segs:
+        formes = [s] if isinstance(s, str) else list(s)
+        if not any(f[1:] in txt for f in formes):
+            pertes.append((nom, formes[-1][:30]))
+chk(f"HYPOTHÈSES des {len(REF)} cas figés : ≤ 3 lignes ≤ 110, aucun segment perdu", not trop and not pertes,
+    str(trop + pertes))
+import re  # noqa: E402
+_msb_nu = re.compile(r"(?<!MSB P5 )§(4\.2|3\.2|2\.)")
+nus = [(nom, l) for nom, cas in REF.items() for l in note.lignes_hypotheses(moteur.compute(cas["inp"])) if _msb_nu.search(l)]
+nus += [("variante", l) for l in l_elu + l_ty + l_ty2 if _msb_nu.search(l)]
+chk(f"HYPOTHÈSES : aucun renvoi au guide sans « MSB P5 » ({len(REF)} cas figés + variantes)", not nus, str(nus[:3]))
+doubles = [(nom, l) for nom, cas in REF.items() for l in note.lignes_hypotheses(moteur.compute(cas["inp"]))
+           if l.count("MSB P5") > 1]
+chk(f"HYPOTHÈSES : « MSB P5 » au plus une fois par ligne ({len(REF)} cas figés ; la variante tying k = 0,5 en "
+    "garde deux, faute de place, écart écrit)", not doubles and l_ty[1].count("MSB P5") == 2, str(doubles[:3]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

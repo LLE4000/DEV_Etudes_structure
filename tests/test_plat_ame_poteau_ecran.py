@@ -3,7 +3,7 @@
 
 (27/12/2026, migration vers le seul site, étape 3) L'écran Streamlit de ce module est retiré avec
 l'application. Les parties de cette suite qui le pilotaient (AppTest : navigation, écran, charte, bascule «
-appui », source unique, benchmark, prédimensionnement et exports, contrat du module d'écran et rapport de
+appui », source unique, onglet Benchmark, prédimensionnement et exports, contrat du module d'écran et rapport de
 projet, étanchéité, Tableau 3.3 non conforme) sont parties avec lui ; restent les contrôles du code que le
 site garde.
 
@@ -13,6 +13,8 @@ Chaque garantie rougit si on la retire :
      planche du plan de principe.
   7. NOTE : 2 pages A4 paysage sans débordement (les deux appuis + les 18 cas
      figés), HYPOTHÈSES ≤ 3 × 110, cartouche POTEAU · POUTRE avec l'appui.
+  8. BANC DE VALIDATION : chaque ligne de chaque cas à son écart annoncé, le
+     nombre de valeurs publiées, les vérifications sans exemple nommées.
   9 bis. Le registre déclare le module ; la description du projet lit ses profilés.
 
 Lancement : python3 tests/test_plat_ame_poteau_ecran.py
@@ -174,6 +176,25 @@ nh = [nom for nom, cas in REF.items()
       if not (1 <= len(note.lignes_hypotheses(moteur.compute(cas["inp"]))) <= (4 if nom == "grugeage_double" else 3)
               and all(len(l) <= 110 for l in note.lignes_hypotheses(moteur.compute(cas["inp"]))))]
 chk("HYPOTHÈSES de tous les cas figés : ≤ 3 lignes de ≤ 110", not nh, str(nh))
+
+# ================================================================
+print("\n=== 8. Le banc de validation ===")
+# (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) L'onglet « Benchmark » de l'écran Streamlit
+# est parti, mais ces contrôles-ci ne le lisaient pas : ils rejouent le banc du module (benchmark.py, la preuve du moteur,
+# que le dépôt garde). Ils sont rétablis tels quels ; la suite du moteur n'en contrôle que le statut et le pire écart.
+from acier.assemblages.poutre_poteau.plat_ame_poteau import benchmark  # noqa: E402
+
+B = benchmark.run_bench()
+chk("un contrôle par cas de benchmark : chaque ligne de chaque cas est à son écart annoncé",
+    all(r["st"] in ("OK", "Écart expliqué") for b in B["bench"] for r in b["rows"])
+    and all(r["st"] == "OK" for c in B["valid"] for r in c["rows"]),
+    str([(b["id"], r["lab"][:40], r["st"]) for b in B["bench"] for r in b["rows"]
+         if r["st"] not in ("OK", "Écart expliqué")][:3]))
+chk("BM1 (héritage) : les dix valeurs publiées, pire écart 0,76 %",
+    len(B["bench"][0]["rows"]) == 10 and B["worst"] <= 0.01, str(B["worst"]))
+# lot de clôture (27/11/2026, L11) : le harnais suit — le poinçonnement de l'âme du poteau, ajouté, n'a pas d'exemple publié
+chk("huit « vérifications sans exemple publié consulté » sont nommées (le poinçonnement ajouté par le lot)",
+    len(benchmark.NOCOVER) == 8 and any("Poinçonnement" in str(x) for x in benchmark.NOCOVER))
 
 # ================================================================
 print("\n=== 9 bis. Le registre et la description du projet ===")

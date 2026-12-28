@@ -8,7 +8,8 @@
      unique du site (acier/materiaux.py) ; le corrigé garde ceux du tableau 3.1
      de l'EN, que la Belgique n'admet pas.
   2. COMPTES : 90 profilés, 6 aciers, 8 boulons, 4 classes, 18 cornières,
-     8 ailes, 5 épaisseurs.
+     8 ailes, 5 épaisseurs ; « Grande aile côté » n'est demandée que pour
+     les cinq cornières à ailes inégales (et « Personnalisé »).
   3. CROISEMENT avec le catalogue du dépôt (acier/donnees/profiles.json) : mêmes
      h, b, tw, tf, r sur les 31 profilés communs ; aire recalculée
      A = 2·b·tf + (h − 2tf)·tw + (4 − π)·r² à moins de 1 % de l'aire
@@ -59,6 +60,19 @@ for k, n in (("profils", 90), ("aciers", 6), ("boulons", 8), ("classes", 4),
     chk(f"{k} : {n}", len(DB[k]) == n, str(len(DB[k])))
 chk("« Personnalisé » n'est pas une entrée de bibliothèque",
     all(x["n"] != PERSO for k in ("profils", "aciers", "cornieres") for x in DB[k]))
+# (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Ce contrôle vivait dans la suite de l'écran
+# Streamlit des doubles cornières (tests/test_assemblages_interface.py, retirée) sans rien lui devoir : il lit la règle de
+# visibilité des entrées (champ_visible), que le site applique. Il est rétabli ici, auprès des 18 cornières qu'il compte.
+from acier.assemblages.poutre_poutre.doubles_cornieres import entrees as _E_DC  # noqa: E402
+
+_u0 = _E_DC.defaults()
+inegales = sorted(c["n"] for c in DB["cornieres"] if _E_DC.champ_visible(dict(_u0, corn_u=c["n"]), "orient"))
+chk("« Grande aile côté » pour les 5 cornières inégales de DB.cornieres et Personnalisé seulement — jamais en "
+    "prédim (cornière proposée à ailes égales : le moteur ignore l'orientation)",
+    inegales == sorted(["L100x75x8", "L120x80x8", "L120x80x10", "L150x90x10", "L150x100x10"])
+    and len(DB["cornieres"]) == 18 and _E_DC.champ_visible(dict(_u0, corn_u="Personnalisé"), "orient")
+    and not _E_DC.champ_visible(dict(_u0, corn_u="L150x90x10", mode_calc="PRÉDIMENSIONNEMENT"), "orient"),
+    str(inegales))
 
 print("\n=== 3. Croisement avec le catalogue des profilés (acier/donnees/profiles.json) ===")
 from acier.profiles import catalogue as CATALOGUE  # noqa: E402

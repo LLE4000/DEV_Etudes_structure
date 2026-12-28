@@ -6,6 +6,10 @@ l'application. Les parties de cette suite qui le pilotaient (AppTest : navigatio
 benchmark et exports, projet, étanchéité, charte ergonomique, Tableau 3.3 non conforme) sont parties avec lui ;
 restent les contrôles du code que le site garde.
 
+(28/12/2026) Cinq contrôles des parties « Projet » et « Charte ergonomique » ne tenaient pas à l'écran — ils lisaient
+seulement leurs entrées dans sa session — : la ligne qui décrit un pied, le rédacteur au cartouche, les lignes
+d'hypothèses de la note. Ils sont rétablis ici sur les valeurs par défaut du moteur (parties 5 et 7).
+
 Chaque garantie rougit si on la retire :
   4. DESSINS : SVG valides (3 vues × écran/fabrication + domaine) ; la
      répartition est dessinée (zone comprimée, axe neutre, résultante,
@@ -14,7 +18,10 @@ Chaque garantie rougit si on la retire :
      (polygone) et niveau 1 (losange).
   5. NOTE : 2 pages A4 paysage sans débordement (défaut + cas figés),
      échelle normalisée, cartouche TIGES + visserie, conclusion EC3 / EC2 /
-     EC2-4 avec γM0 ANB et αcc.
+     EC2-4 avec γM0 ANB et αcc ; le rédacteur au cartouche du plan ;
+     HYPOTHÈSES : les trois lignes exactes du défaut, les variantes, et sur
+     les cas figés ≤ 3 lignes ≤ 110 sans segment perdu.
+  7. PROJET : la ligne qui décrit un pied (profilé, platine, massif, efforts).
 
 Lancement : python3 tests/test_pied_poteau_ecran.py
 """
@@ -30,7 +37,9 @@ import pymupdf  # noqa: E402
 
 from acier.assemblages.pied_poteau.platine_beton import (moteur,  # noqa: E402
                                                           schemas, note)
-from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, PERIM_TOUT)  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, TYPE_ETA,  # noqa: E402
+                                                                 PERIM_TOUT, MODE_COMPLET, defaults)
+from acier import projet as modele  # noqa: E402
 
 OK, KO = [], []
 
@@ -143,6 +152,49 @@ for nom, cas in CAS.items():
         nb += 1
         print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
 chk(f"les {len(CAS)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
+# (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Les contrôles qui suivent vivaient dans la
+# partie « Charte ergonomique », partie avec l'écran Streamlit parce que ses entrées étaient LUES dans sa session ; leur
+# sujet — le cartouche et les hypothèses de la note — est du code que le site garde. Ils sont rétablis sur les valeurs par
+# défaut du moteur : les mêmes entrées, les mêmes lignes attendues au caractère près. L'export texte, lui, est parti.
+Rr = moteur.compute(dict(id_red="J. Dupont"))
+pr = pymupdf.open(stream=note.generer_note(Rr, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
+                                                "indice": "0"}), filetype="pdf")
+chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) (amendement 3)",
+    "J.Dupont" in pr[1].get_text().replace(" ", ""))
+chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11), ≤ 110 caractères ; « Aire efficace EC3 §6.2.5 » gardé",
+    note.lignes_hypotheses(R0) == [
+        "Périmètre EN 1993-1-8 : platine, tiges, poteau, cordons, appui fjd ; béton d'ancrage EN 1992-4 en information.",
+        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 32 kN.",
+        "Verdict niveau 1 ; tiges coulées (ψM,N = 1) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."],
+    str(note.lignes_hypotheses(R0)))
+chk("variantes : périmètre complet (ligne 1), crosse et scellée (ligne 3)",
+    note.lignes_hypotheses(moteur.compute(dict(perim=PERIM_TOUT)))[0]
+    == "Périmètre complet : EN 1993-1-8 et EN 1992-4, béton d'ancrage dans le verdict."
+    and note.lignes_hypotheses(moteur.compute(dict(typ_a=TYPE_CROSSE)))[2]
+    == "Verdict niveau 1 ; tiges à crosse (adhérence) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."
+    and "tiges scellées (ETA)" in note.lignes_hypotheses(moteur.compute(dict(typ_a=TYPE_ETA)))[2])
+pertes, trop = [], []
+for nom, cas in CAS.items():
+    Rc = moteur.compute(cas)
+    ls = note.lignes_hypotheses(Rc)
+    if len(ls) > 3 or any(len(x) > 110 for x in ls):
+        trop.append(nom)
+    txt = " ".join(ls)
+    for sg in note.segments_hypotheses(Rc):
+        formes = [sg] if isinstance(sg, str) else list(sg)
+        if not any(f[1:] in txt for f in formes):
+            pertes.append((nom, formes[-1][:30]))
+chk(f"les {len(CAS)} cas figés : ≤ 3 lignes ≤ 110, aucun segment perdu (2 pages sans débordement : section 5)",
+    not trop and not pertes, str([trop, pertes]))
+
+# ================================================================
+print("\n=== 7. Projet ===")
+# (28/12/2026, rétabli de même) la ligne qui décrit un pied — celle de la liste du projet Streamlit, que le site écrit
+# sous le titre de son premier dessin (api_web/assemblages.phrase) et au récapitulatif du document.
+_ligne = modele.description(dict(defaults(), mode=MODE_COMPLET))
+chk("la liste décrit un pied : profilé, platine, massif, N, Mx, My, Vy",
+    _ligne.startswith("HEA 300 · platine 500×500×25 · massif 900×900")
+    and "Mx = 50 kNm" in _ligne and "Vy = 40 kN" in _ligne, _ligne)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
