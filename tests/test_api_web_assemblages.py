@@ -315,7 +315,10 @@ chk("un assemblage neuf = ce que donnait « Créer » de la page projet Streamli
     not diff_neuf and PIED.CA.est_manuel_R(A.calculer(A.CONFIGS["platine_beton"],
                                                       {"values": A.nouvel_assemblage("platine_beton", "A1")["values"]})[0]),
     diff_neuf)
-for cle in POUTRE_POUTRE:
+# (28/12/2026, étape 3, second temps — la suite SUIT : l'alias ``entrees.VISSERIE_DEFAUT`` des attaches à une rangée, que seuls
+#  leurs écrans Streamlit lisaient, est parti. Le contrôle reste là où ``entrees`` porte SA valeur — celle que la note
+#  imprime quand le champ est vide — : les deux platines d'about.)
+for cle in ("platine_about", "platine_about_poteau"):
     chk(f"{cle} : visserie par défaut = entrees.VISSERIE_DEFAUT", A.VISSERIE_DEFAUT == A.CONFIGS[cle].E.VISSERIE_DEFAUT)
 
 ecarts_par, n_par = [], 0
@@ -1408,7 +1411,6 @@ chk(f"… un seul formateur : acier.formats.nb et .fixe écrivent comme commun._
 chk("mutation « la copie du moteur écrit au point » : le contrôle de la copie rougit",
     _ecarts_copie(lambda x, d=3: FMT_.nb(x, d).replace(",", ".")) != [])
 from acier.assemblages.pied_poteau.platine_beton.manuel import note as _NM  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as _MDC  # noqa: E402
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as _MDC2  # noqa: E402
 from acier import js as JS_  # noqa: E402
 _au_point = lambda x, dec=3: JS_.js_str(x)  # noqa: E731
@@ -1440,44 +1442,9 @@ for nom, mod, sous in [("dimensions du pied dans la phrase de l'en-tête (acier/
         mod.nb = avant
     chk(f"mutation « {nom} au point » : le contrôle rougit", rouge)
 
-# … et les libellés du PRÉDIMENSIONNEMENT (« M20, 3 rangées, plat 190 × 10 », liste des propositions de l'écran) : le même
-# formateur. Aucune proposition n'a aujourd'hui de décimale (pinces au multiple de 5, épaisseurs et ailes du catalogue) :
-# contrôle direct, sur une proposition à décimales.
-from acier.js import AttrDict as _AD  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import moteur as _MPA1  # noqa: E402
-from acier.assemblages.poutre_poutre.platine_about import moteur as _MPB1  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import moteur as _MPA2  # noqa: E402
-from acier.assemblages.poutre_poteau.platine_about_poteau import moteur as _MPB2  # noqa: E402
-from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as _MDC2  # noqa: E402
-_MOTEURS_PREDIM = [("plat d'âme", _MPA1), ("platine d'about", _MPB1), ("doubles cornières", _MDC),
-                   ("plat d'âme sur poteau", _MPA2), ("platine d'about sur poteau", _MPB2),
-                   ("doubles cornières sur poteau", _MDC2)]
-_PROPOSITION = _AD(b={"n": "M20"}, n=3, hp=190.5, prop=_AD(tp=10.5, bp=150.5, leg=100.5, tC=10.5))
-
-
-def ctl_libelles_predim():
-    ec = []
-    for nom, mod in _MOTEURS_PREDIM:
-        txt = mod.solution_label(_PROPOSITION)
-        if hasattr(mod, "nom_cornière_proposee"):
-            txt += " | " + mod.nom_cornière_proposee(_PROPOSITION)
-        if _POINT.search(txt) or "10,5" not in txt:
-            ec.append(f"{nom} : « {txt} »")
-    return ec
-
-
-ec = ctl_libelles_predim()
-chk("lot B : les libellés du prédimensionnement des six attaches s'écrivent à la virgule (« M20, 3 rangées, plat 190,5 × "
-    "10,5 », « L100,5x100,5x10,5 »)", not ec, ec)
-for nom, mod in _MOTEURS_PREDIM:
-    avant = mod.nb
-    mod.nb = _au_point
-    try:
-        rouge = ctl_libelles_predim() != []
-    finally:
-        mod.nb = avant
-    chk(f"mutation « libellé du prédimensionnement ({nom}) au point » : le contrôle rougit", rouge)
-
+# (28/12/2026, étape 3 de la migration, second temps — la suite SUIT : les libellés du prédimensionnement des moteurs,
+#  ``solution_label`` et ``nom_cornière_proposee``, n'étaient lus que par la liste des propositions de l'écran Streamlit ;
+#  ils sont partis avec lui, leur contrôle « lot B » et ses six mutations aussi. Les propositions du SITE ont le leur :)
 # (25/11/2026) les PROPOSITIONS de l'écran (leur nom dans la liste, leur géométrie sous la liste) : le même formateur — une
 # pince ou une épaisseur à décimale s'écrit à la virgule
 _PO_ = sys.modules["api_web.assemblages_poteau"]

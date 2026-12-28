@@ -45,7 +45,7 @@ import math
 
 from acier.bibliotheques import DB, PERSO, find, idx
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
-from acier.formats import F, f0, nb
+from acier.formats import F, f0
 from acier.resultats import Verification, Alerte, Pince
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
@@ -65,9 +65,6 @@ MSB3 = "MSB Part 5 §3.2 (fin plate)"
 MSB_TY = "MSB Part 5 §2.3 (tying)"
 P358_SUP = "SCI P358 Check 10 (élément support chargé d'un seul côté)"
 SCI_AME = "SCI P358 Check 14"
-
-GROUPES_VERIF = ("Boulons", "Plat d'âme", "Poutre portée", "Poteau porteur",
-                 "Soudure")
 
 
 def _profil_P(R):
@@ -816,7 +813,7 @@ def predim(u, R, Mabs):
 
 
 # =========================================================================
-#  apply_solution / solution_label
+#  apply_solution
 # =========================================================================
 def apply_solution(u0, r):
     """Recopie une solution du prédimensionnement dans les saisies et
@@ -828,9 +825,3 @@ def apply_solution(u0, r):
     u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 4 rangées, plat 290 × 10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, plat " + nb(r.hp) + " × "
-            + nb(r.prop.tp))

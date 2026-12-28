@@ -406,25 +406,7 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
     return cv.svg()
 
 
-# ====================================================================== carte des taux (HTML)
-def carte_taux(res: Dict) -> str:
-    """Les cordons tels que nommés avec leur taux en barre colorée (HTML sans Streamlit)."""
-    ch = res.get("chaines") or []
-    if not ch:
-        return '<div style="font-size:12px;color:#6b7280">aucun cordon utile</div>'
-    out = ['<table style="width:100%;border-collapse:collapse;font-size:12px">']
-    for c in sorted(ch, key=lambda k: -k["taux"]):
-        t = c["taux"]
-        col = couleur_taux(t)
-        out.append(f'<tr><td style="padding:3px 4px;white-space:nowrap"><b>{c["nom"]}</b> <span style="color:#6b7280">a{_fmt(c["a"], 0)} · '
-                   f'{_fmt(c["l_eff"], 0)} mm eff.</span></td>'
-                   f'<td style="width:45%;padding:3px 4px"><div style="height:7px;background:#f1f3f5;border-radius:3px;overflow:hidden">'
-                   f'<div style="height:100%;width:{min(t, 1) * 100:.0f}%;background:{col}"></div></div></td>'
-                   f'<td style="padding:3px 4px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:{col};font-weight:600">{taux_texte(t)}</td></tr>')
-    out.append("</table>")
-    return "".join(out)
-
-
+# ====================================================================== la légende des dessins
 def legende() -> str:
     return ("Pièces au trait fort, sections hachurées, lignes de rupture où la pièce continue · cordons en bande ocre à leur taille a·√2, "
             "symbole de soudure EN 22553 (a : gorge, s : pénétration), interrompu gris : cordon qui ne compte pas · ◉ point gouvernant et son taux · "

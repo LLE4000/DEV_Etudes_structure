@@ -41,8 +41,6 @@ TITRE_NOTE = "Note de calcul — " + TITRE_GARDE
 TITRE_RECAP = "Récapitulatif des soudures"
 SUFFIXE_BUREAU = " · Note de calcul"            # la garde d'un document A3 (celle des assemblages, des cornières)
 STATUTS = NC.STATUTS
-# ce que l'écran Streamlit dit de la note (l'aide du bouton « 📄 Note ») : la phrase du gabarit — pas de plan
-AIDE_PDF = DOC.aide_pdf(plan=False)
 
 
 class Calcul:

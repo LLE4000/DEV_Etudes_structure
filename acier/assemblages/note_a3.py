@@ -20,10 +20,7 @@ vues, mêmes échelles normalisées (la plus grande qui fait tenir les trois vue
 paysage » — TOUJOURS sur sa propre page, après le calcul, sans aucun calcul dessus (« il y a évidemment une deuxième
 page avec le plan de production. Il ne faut pas tout contracter en un. » ; ``note_a3_plan`` : les dessins de la note
 et le plan sur l'A3).
-
-Un assemblage SEUL (le bouton « Note PDF » de l'écran Streamlit de son type) est un document d'un assemblage : la
-même règle (``note_seule``) — le site et Streamlit impriment la même note."""
-import importlib
+"""
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -39,11 +36,6 @@ TYPES = ("doubles_cornieres", "plat_ame", "platine_about", "eclisses", "plat_ame
          "platine_about_poteau", "platine_beton")
 
 
-# ce que l'écran Streamlit d'un type dit de sa note (l'aide du bouton « 📄 PDF », l'onglet « Note ») : la phrase du
-# gabarit, avec le plan de principe (une source pour toutes les notes acier : ``acier/note_a3/document.aide_pdf``)
-AIDE_PDF = DOC.aide_pdf(plan=True)
-
-
 def en_a3(types) -> bool:
     """Le document de ces assemblages (``types`` : leurs clés) est-il en A3 ? Oui s'il n'y en a que de convertis."""
     types = list(types)
@@ -55,13 +47,6 @@ def generateur(dossier: str, cle: str, a3: bool) -> str:
     (``a3``, la règle ``en_a3``) ou non : son ``note_a3`` quand le document est en A3, son ``note`` sinon.
     L'assembleur du document l'importe par cette seule règle (``api_web/note_assemblages.module_note``)."""
     return dossier + (".note_a3" if a3 and cle in TYPES else ".note")
-
-
-def note_seule(dossier: str, cle: str):
-    """Le générateur de la note d'un assemblage SEUL — le bouton « Note PDF » de l'écran Streamlit de la configuration
-    ``cle`` (son paquet : ``dossier``) : un document de cet assemblage, donc la règle ``en_a3([cle])``, celle du site
-    pour la même note (``api_web/note_assemblages.module_note``)."""
-    return importlib.import_module(generateur(dossier, cle, en_a3([cle])))
 
 
 def ligne_recap(T, R) -> dict:

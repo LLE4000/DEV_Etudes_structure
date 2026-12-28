@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Le document d'un PROJET d'assemblages, ses PIÈCES COMMUNES : la garde et son sommaire (``garde``,
 ``lignes_sommaire``, ``ligne_recap_sommaire``), le RÉCAPITULATIF (``_recap`` : une ligne par assemblage — profilés,
-efforts, taux maximal, vérification dimensionnante, état ; ``pages_recap``), le papier (``en_a3``, ``papier``) et ce que
+efforts, taux maximal, vérification dimensionnante, état ; ``pages_recap``), le papier (``papier``) et ce que
 chaque note reçoit (``infos_note``, ``etat_de``, ``titre_de``, ``mode_de``).
 
 L'ASSEMBLEUR du document est la note du site, ``api_web/note_assemblages.document`` : il dessine la garde et le
@@ -36,12 +36,6 @@ LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, 
 ETATS = {"ok": "Vérifié", "att": "Sous réserve", "av": "À vérifier", "ko": "Non vérifié", "err": "Calcul impossible"}
 CAP_RECAP = RC.PAR_PAGE            # assemblages par page du récapitulatif (le kit : deux lignes chacun)
 TITRE_RECAP = "Récapitulatif des assemblages"
-
-
-def en_a3(projet) -> bool:
-    """Le rapport de ce projet est-il en A3 ? (tous ses assemblages d'un type converti : ``note_a3.en_a3``)"""
-    from acier.assemblages.note_a3 import en_a3 as regle
-    return regle(e.get("type") for e in modele.entrees(projet))
 
 
 def papier(a3):

@@ -31,9 +31,6 @@ from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partag
 from .entrees import TYPE_CROSSE, TYPE_ETA
 from acier.assemblages import ed_saisi as ES
 
-# Cote du dessin → clé d'entrée (édition directe sur le dessin)
-CLE_PAR_COTE = {"bp": "bp_u", "lp": "lp_u", "tp": "tp_u", "wx": "w_x", "wy": "w_y",
-                "hef": "hef", "tg": "t_g", "dh": "d_h", "bc": "bc_u", "lc": "lc_u", "aw": "a_w"}
 
 # Plan de principe : grandeurs calculées admises, et répartition des cotes
 # entre les trois vues (jamais deux fois la même cote sur la planche)
@@ -578,18 +575,3 @@ def domaine(R, opt=None):
     vb = (-E - 2.6 * fs, -E - 1.4 * fs, 2 * E + 4.2 * fs, 2 * E + 5.4 * fs)
     return Dessin(viewbox=vb, corps=corps, cotes=[], cartouche=[],
                   aria="Domaine résistant (Mx, My) du pied de poteau à N donné", fs=fs)
-
-
-def cotes_modifiables(dessin):
-    """Les cotes cliquables (clé, symbole, id) dans l'ordre de pose."""
-    out = []
-
-    def rec(prims):
-        for p in prims:
-            if p.get("t") == "g":
-                if p.get("key"):
-                    out.append((p["key"], p.get("sym") or "", p.get("id") or ""))
-                rec(p.get("enfants") or [])
-
-    rec(dessin.cotes)
-    return out

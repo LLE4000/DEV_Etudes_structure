@@ -63,7 +63,6 @@ def defaults():
     return d
 
 
-CLES = tuple(defaults().keys())
 LISTES = ("combis",)
 
 # Clés passées par N() en tête de compute()

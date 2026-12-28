@@ -30,7 +30,6 @@ TABLES = [
     ("soudure", "Cordons poteau / platine",
      [("w", "Contrainte équivalente"), ("wp", "Contrainte normale σ⊥"), ("wa", "Gorge minimale")]),
 ]
-ORDRE = tuple(t[0] for t in TABLES)
 COURT = {k: l for _, _, ls in TABLES for k, l in ls}
 # Les critères de l'épaisseur requise : la clé de ``R.plaque["t_" + clé]`` et son nom à l'écran (Streamlit et site) ;
 # « S » n'existe que quand une tige de coin tire (vérification « pts »)

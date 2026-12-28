@@ -225,7 +225,7 @@ def figeable(src, mod=A):
     u, v, R, e = chemin_site(src, mod)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: u.get(k) for k in E.CLES if k not in E.LISTES}, "vides": v, "erreur": e,
+    return {"saisies": {k: u.get(k) for k in E.defaults() if k not in E.LISTES}, "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 

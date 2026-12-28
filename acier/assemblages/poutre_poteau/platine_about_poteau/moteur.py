@@ -55,7 +55,7 @@ import math
 
 from acier.bibliotheques import DB, PERSO, find, idx
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, js_str
-from acier.formats import F, f0, nb
+from acier.formats import F, f0
 from acier.resultats import Verification, Alerte, Pince
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
@@ -78,8 +78,6 @@ SCI_AME = "SCI P358 Check 14"
 TAB64 = "EN 1993-1-8 Tableau 6.4 (aile de poteau non raidie)"
 K_CIS = 1.27             # cisaillement brut de la platine : flexion nominale dans son plan (MSB P5 §2.2)
 
-GROUPES_VERIF = ("Boulons", "Platine d'about", "Poutre portée", "Poteau porteur",
-                 "Soudure")
 DETAIL_SEUL = frozenset({"wa"})          # minimum de détail : jamais dimensionnant s'il passe
 
 
@@ -94,7 +92,6 @@ def _profil_P(R):
 def _first_ge(liste, v):
     c = sum(1 for x in liste if x < v)
     return min(c, len(liste) - 1)
-
 
 
 # =========================================================================
@@ -876,7 +873,7 @@ def predim(u, R):
 
 
 # =========================================================================
-#  apply_solution / solution_label
+#  apply_solution
 # =========================================================================
 def apply_solution(u0, r):
     """Recopie une solution du prédimensionnement dans les saisies et
@@ -888,9 +885,3 @@ def apply_solution(u0, r):
     u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 4 rangées, platine 290 × 220 × 10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, platine " + nb(r.hp) + " × "
-            + nb(r.prop.bp) + " × " + nb(r.prop.tp))

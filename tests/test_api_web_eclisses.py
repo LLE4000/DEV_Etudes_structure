@@ -149,7 +149,7 @@ def controles():
     cat = [a.id for f in RG.FAMILLES for a in f.assemblages]
     c("1 · le joint par éclisses est au registre du SITE, dans la famille poutre–poutre, après ses trois attaches — et PAS au catalogue Streamlit",
       fam["poutre_poutre"][-1] == CLE and CLE not in cat and len(cat) == 7 and RG.trouver(CLE)[1].etat == "site"
-      and not RG.trouver(CLE)[1].disponible and CLE not in [a.id for a in RG.disponibles()], (fam, cat))
+      and not RG.trouver(CLE)[1].disponible, (fam, cat))
     c("1 · huit configurations sur le site, dans l'ordre du registre ; le joint en quatrième", A.ordre().index(CLE) == 3 and len(A.ordre()) == 8, A.ordre())
     etat = neuf()
     r = A.resultat(etat)

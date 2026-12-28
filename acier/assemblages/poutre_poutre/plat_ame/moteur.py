@@ -33,7 +33,7 @@ from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
 from acier.assemblages import frottement as FR
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
-from acier.formats import F, f0, nb
+from acier.formats import F, f0
 from acier.resultats import Verification, Alerte, Pince, EffortBoulon
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
@@ -43,9 +43,6 @@ S3 = math.sqrt(3)
 E_BS = 205000.0                 # module d'Young de BS 5950-1 (courbe Table 17)
 T34 = "EN 1993-1-8 Tableau 3.4"
 MSB3 = "MSB Part 5 §3.2 (fin plate)"
-
-GROUPES_VERIF = ("Boulons", "Plat d'âme", "Poutre secondaire",
-                 "Poutre principale", "Soudure")
 
 
 def _first_ge(liste, v):
@@ -721,7 +718,7 @@ def predim(u, R, Mabs):
 
 
 # =========================================================================
-#  apply_solution / solution_label
+#  apply_solution
 # =========================================================================
 def apply_solution(u0, r):
     """Recopie une solution du prédimensionnement dans les saisies et
@@ -733,9 +730,3 @@ def apply_solution(u0, r):
     u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 3 rangées, plat 190 × 10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, plat " + nb(r.hp) + " × "
-            + nb(r.prop.tp))

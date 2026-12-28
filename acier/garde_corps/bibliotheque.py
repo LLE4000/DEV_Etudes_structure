@@ -185,16 +185,6 @@ def libelle(sec: Dict) -> str:
     return txt
 
 
-def dimensions_texte(sec: Dict) -> str:
-    """Les dimensions en clair : « Ø 48,3 × 3,2 », « 60 × 40 × 3 », « 50 × 10 »."""
-    d = sec["dims"]
-    if sec["forme"] in ("creux_rond", "plein_rond"):
-        return (f"Ø {d['d']:g}" + (f" × {d['t']:g}" if "t" in d else "")).replace(".", ",")
-    if sec["forme"] == "creux_rect":
-        return f"{d['h']:g} × {d['b']:g} × {d['t']:g}".replace(".", ",")
-    return f"{d['h']:g} × {d['b']:g}".replace(".", ",")
-
-
 def contours(sec: Dict):
     """Les contours (mm) de la section, pour les dessins — ceux du calcul."""
     return F.contours(sec["famille"], sec["dims"])

@@ -42,7 +42,6 @@ from acier.assemblages import materiau as MT
 from .entrees import (defaults, efforts_a_l_axe, exiger_dimensions, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI,
                       PERIM_TOUT, fck_de, acier_epaisseur)
 
-GROUPES_VERIF = ("Pied", "Béton", "Ancrages", "Platine", "Tiges", "Poteau", "Soudure")
 DETAIL_SEUL = frozenset({"wa"})          # minimum de détail : jamais dimensionnant s'il passe
 INFO_SEUL = frozenset({"fc2", "bet"})    # information : ni dimensionnant, ni dans le verdict
 ANCRAGE_BETON = frozenset({"cone", "pull", "edge", "pry", "cv"})   # EN 1992-4 : information hors périmètre complet

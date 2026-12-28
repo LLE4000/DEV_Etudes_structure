@@ -66,7 +66,7 @@ APPUI_EC3 = "Aire efficace EN 1993-1-8 (bande c autour des parois)"
 APPUI_PLEIN = "Toute la platine (platine rigide, comme les logiciels d'ancrage)"
 APPUIS = [APPUI_EC3, APPUI_PLEIN]
 
-# Annotation de FABRICATION, hors moteur et hors CLES : composition de la
+# Annotation de FABRICATION, hors moteur : composition de la
 # boulonnerie par tige (cartouche du plan de principe), même mécanisme que
 # les assemblages poutre–poutre.
 VISSERIE_DEFAUT = "1 rondelle + 1 écrou + 1 contre-écrou"
@@ -150,7 +150,6 @@ def efforts_a_l_axe(u):
     return True
 
 
-CLES = tuple(defaults().keys())
 # Les clés du calcul manuel qui sont des LISTES (boulons, éléments soudés,
 # raidisseurs) : hors widgets, copiées telles quelles.
 LISTES = ("tiges", "elems", "raid")

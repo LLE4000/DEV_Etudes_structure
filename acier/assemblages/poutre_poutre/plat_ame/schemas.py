@@ -21,12 +21,6 @@ from ..doubles_cornieres.schemas import (            # kit partagé
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
 
-# Cote du dessin → clé d'entrée (édition directe sur le dessin)
-CLE_PAR_COTE = {"e2b": "e2b_u", "p2": "p2_u", "gh": "g_h", "c": "l_n",
-                "dcs": "d_nt", "dci": "d_nb", "hp": "hp_u", "zp": "z_C",
-                "e1": "e1_u", "p1": "p1_u", "bp": "bp_u", "dz": "d_top",
-                "aw": "a_w", "tp": "tp_u"}
-
 
 # Plan de principe : grandeurs calculées admises, et répartition des cotes
 FABRICATION_CALC = frozenset({"ztp", "bS", "e2p", "twS"})
@@ -352,18 +346,3 @@ def vue_droite(R, opt):
                val=R.b_S, lvl=1, calc=1))
     S.name("T", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
     return S.finish(s, None, "Vue de droite : plat par la tranche et coupe de la portée")
-
-
-def cotes_modifiables(dessin):
-    """Les cotes cliquables (clé, symbole, id) dans l'ordre de pose."""
-    out = []
-
-    def rec(prims):
-        for p in prims:
-            if p.get("t") == "g":
-                if p.get("key"):
-                    out.append((p["key"], p.get("sym") or "", p.get("id") or ""))
-                rec(p.get("enfants") or [])
-
-    rec(dessin.cotes)
-    return out

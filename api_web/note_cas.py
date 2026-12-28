@@ -58,13 +58,11 @@ AIDE_IDENTIFICATION = ("L'en-tête et le cartouche de la note PDF portent le nom
 
 
 # le PEINTRE DES SCÈNES du kit des notes — ``rapport.peindre`` des doubles cornières, que les notes des soudures, des
-# garde-corps et des cornières d'appui réemploient — et le fichier qu'il importe. Jusqu'au 25/11/2026 ce ``texte.py``
-# arrivait par le paquet du MOTEUR : l'écran des assemblages l'importait pour son onglet « Note », retiré ce jour-là.
-# Chaque note le déclare donc elle-même, par cette liste (une seule : les trois notes la citent). Trouvé par la sonde
-# « comme dans le navigateur » de tests/test_note_soudures.py, test_note_garde_corps.py et test_note_corniere.py : le
-# fichier était chargé sans être déclaré.
-PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",
-                                   "acier/assemblages/poutre_poutre/doubles_cornieres/texte.py")
+# garde-corps et des cornières d'appui réemploient. Chaque note le déclare elle-même, par cette liste (une seule : les
+# trois notes la citent). (28/12/2026 : il importait ``texte.py``, l'export texte du rapport détaillé de l'écran
+# Streamlit, que la liste déclarait avec lui ; le rapport et l'export sont partis, le peintre n'importe plus que les
+# dessins du moteur.)
+PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",)
 # le gabarit A3 des notes acier (acier/note_a3, son kit) : les notes des cornières et des soudures le chargent
 KIT_A3: Tuple[str, ...] = tuple("acier/note_a3/" + f for f in (
     "__init__.py", "cartouche.py", "composer.py", "conclusion.py", "dessins.py", "developpement.py", "document.py",

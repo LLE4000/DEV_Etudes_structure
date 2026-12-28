@@ -192,17 +192,6 @@ def preferences() -> Dict:
     return d
 
 
-def enregistrer_preferences(d: Dict) -> None:
-    """Écrit le fichier des préférences (ce que la page garde par défaut)."""
-    propre = {k: d.get(k, PREFS_DEFAUT[k]) for k in PREFS_DEFAUT}
-    with open(CHEMIN_PREFS, "w", encoding="utf-8") as fh:
-        json.dump(propre, fh, ensure_ascii=False, indent=1)
-
-
-def retablir_preferences() -> None:
-    enregistrer_preferences(PREFS_DEFAUT)
-
-
 # ------------------------------------------------------------------ forme ancienne
 def legacy(familles: Optional[Sequence[str]] = None) -> Dict[str, Dict]:
     """Les enregistrements sous la forme de l'ancien ``profiles_test.json``

@@ -31,7 +31,7 @@ import math
 from acier.bibliotheques import DB, PERSO, find, idx
 from acier.assemblages import materiau as MT
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
-from acier.formats import F, f0, nb
+from acier.formats import F, f0
 from acier.resultats import Verification, Alerte, Pince
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
@@ -51,7 +51,6 @@ MSB_TY = "MSB Part 5 §2.3 (tying)"
 K_ROT = SCI.K_ROT        # un boulon ne porte pas plus de 0,8·Fv,Rd (SCI P358 Check 8 ; MSB P5 §2.2.4)
 K_CIS = 1.27             # cisaillement brut de la platine : flexion nominale dans son plan (MSB P5 §2.2)
 
-GROUPES_VERIF = ("Boulons", "Platine", "Poutre secondaire", "Poutre principale", "Soudure")
 DETAIL_SEUL = frozenset({"wa"})          # minimum de détail : jamais dimensionnant s'il passe
 
 
@@ -779,7 +778,7 @@ def predim(u, R):
 
 
 # =========================================================================
-#  apply_solution / solution_label
+#  apply_solution
 # =========================================================================
 def apply_solution(u0, r):
     """Recopie une solution du prédimensionnement dans les saisies et
@@ -791,9 +790,3 @@ def apply_solution(u0, r):
     u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 3 rangées, platine 190 × 150 × 10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, platine " + nb(r.hp) + " × "
-            + nb(r.prop.bp) + " × " + nb(r.prop.tp))
