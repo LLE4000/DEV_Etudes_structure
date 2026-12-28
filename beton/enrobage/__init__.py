@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Enrobage du béton (EN 1992-1-1 §4.4.1 et EN 1992-1-2 méthode tabulée), sans Streamlit : le calcul extrait de l'écran
-``modules/enrobage.py`` (VERSION 2.0), qui reste la référence de parité (``tests/test_enrobage_moteur.py``).
+"""Enrobage du béton (EN 1992-1-1 §4.4.1 et EN 1992-1-2 méthode tabulée) : le calcul extrait de l'écran Streamlit
+``modules/enrobage.py`` (VERSION 2.0), retiré le 27/12/2026 — ``tests/test_enrobage_moteur.py`` garde ce que ce moteur donnait ce jour-là, quand il avait la parité avec l'écran (parité gelée).
 
     from beton.enrobage import moteur
     res = moteur.calculer(moteur.nouvel_element())

@@ -3,11 +3,11 @@
 recherche, filtres numériques, séries courantes, profilés personnalisés, tri), les lignes du tableau, le compteur, la
 fiche d'un profilé, la comparaison, le profilé personnalisé, les réglages (défauts livrés, toutes les familles…).
 
-Extrait MOT POUR MOT de l'écran Streamlit ``modules/tableau_profiles.py`` (version 1.0), qui reste la RÉFÉRENCE : chaque
+Extrait MOT POUR MOT de l'écran Streamlit ``modules/tableau_profiles.py`` (version 1.0, retiré le 27/12/2026) : chaque
 fonction reprend l'expression de l'écran, dans le même ordre (le site ``api_web/catalogue.py`` l'appelle dans le
-navigateur, où ni Streamlit ni pandas n'existent). La preuve est ``tests/test_catalogue_moteur.py`` : l'écran est
-rejoué par le vrai Streamlit (AppTest) sur des dizaines d'états et ce module donne les mêmes listes, les mêmes
-nombres, les mêmes textes, les mêmes fichiers exportés.
+navigateur). ``tests/test_catalogue_moteur.py`` garde ce que ce module donnait le jour du retrait, quand le vrai
+Streamlit (AppTest) rejouait l'écran sur des dizaines d'états et que les listes, les nombres, les textes et les fichiers
+exportés étaient les mêmes (parité gelée).
 
 Ce qui n'est PAS dans l'écran et que le site ajoute est rangé à part et nommé : ``refus_du_site`` (une saisie que
 l'écran ramène en silence à une autre valeur, ou qui le fait tomber, est refusée avec un message),

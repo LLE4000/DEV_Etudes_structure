@@ -517,9 +517,10 @@ def controles():
       [A._repere(x, i) for i, x in enumerate(e["assemblages"])][:2] == ["J1", "J1 (copie)"] and len(e["assemblages"]) == 3 and all(x["type"] == CLE for x in e["assemblages"]))
 
     # ============================================================== 9. la note PDF
-    c("9 · le générateur de la note est celui du paquet du joint (registre : « dossier »), sous-classe du gabarit de la famille",
-      NA.module_note(CLE) is NO and issubclass(NO.Note, NP.Note) and RG.trouver(CLE)[1].dossier == "acier.assemblages.poutre_poutre.eclisses"
-      and RG.trouver("plat_ame")[1].dossier == "acier.assemblages.poutre_poutre.plat_ame")
+    # (27/12/2026, la suite SUIT : « dossier » — le paquet déduit du module d'écran Streamlit — est devenu le champ « paquet »)
+    c("9 · le générateur de la note est celui du paquet du joint (registre : « paquet »), sous-classe du gabarit de la famille",
+      NA.module_note(CLE) is NO and issubclass(NO.Note, NP.Note) and RG.trouver(CLE)[1].paquet == "acier.assemblages.poutre_poutre.eclisses"
+      and RG.trouver("plat_ame")[1].paquet == "acier.assemblages.poutre_poutre.plat_ame")
     d0 = E.defaults()
     batterie = {"défaut": d0, "note du bureau": dict(d0, **B.BUREAU), "extérieur + intérieur": dict(d0, dis_s=E.DEUX, nf_s="4", nr_s=3, w_s=130, p2_s=55, bpi_s=110),
                 "semelles différentes, cat. B, service": dict(d0, sym="Non", dis_i=E.DEUX, nr_i=3, tpe_i=12, els="Oui", cat="B", classe="10.9"),

@@ -1,26 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Tests du RAPPORT de projet d'assemblages (lots 2 et 3) : page(s) de garde
-+ récapitulatif + notes assemblées + signets.
+"""Le DOCUMENT d'une note d'assemblages : page(s) de garde et sommaire + récapitulatif + notes assemblées + signets.
+
+(27/12/2026, migration vers le seul site, étape 3.) Cette suite contrôlait le RAPPORT de la page projet de Streamlit
+(``rapport_projet.generer_rapport``), retiré avec l'application. Le site compose le même document
+(``api_web/note_assemblages.document``, par le routeur comme le navigateur) avec les MÊMES fonctions de
+acier/rapport_projet.py — ``lignes_sommaire``, ``pages_recap``, ``ligne_recap_sommaire``, ``garde``, ``_recap``,
+``infos_note``, ``etat_de`` : la suite contrôle désormais ce document-là, sur les mêmes assemblages et avec les mêmes
+attentes. Deux points sont partis avec ce que seul Streamlit offrait : la page d'erreur d'un assemblage dont le calcul
+échoue (le site REFUSE une telle note : tests/test_note_assemblages.py § 5) et le bouton 📄 de la page projet
+(docs/site/mesures/2026-12-27_retrait_streamlit.md en tient le compte). Les numéros sont ceux d'avant le retrait.
 
 Chaque garantie rougit si on la retire :
-  1. RAPPORT : trois assemblages (un par type) → 1 garde portrait, 1 page de
+  1. DOCUMENT : trois assemblages (un par type) → 1 garde, 1 page de
      récapitulatif, puis la note de chacun (pages comptées sur les PDF
-     produits) ; sommaire avec repères, pastilles et numéros de page exacts ;
+     produits) ; sommaire avec repères et numéros de page exacts ;
      récapitulatif (repère, type, profilés, taux, dimensionnante, état) ; un
      signet par partie ; le cartouche de chaque note porte le repère.
   2. DÉBORDEMENT : quatorze assemblages → le sommaire continue sur une
      deuxième page de garde, les numéros de page en tiennent compte.
-  3. ERREUR : un assemblage dont le calcul échoue donne une page d'erreur et
-     une pastille « calcul impossible », le rapport sort quand même.
-  4. PAGE PROJET : 📄 génère le rapport (pages, nom de fichier) ; le bouton de
-     téléchargement disparaît dès que le projet change (pas de rapport périmé).
-  5. PROJET MIXTE (lot 5) : les SEPT types du registre dans un même rapport —
+  5. NOTE MIXTE (lot 5) : les SEPT types du registre dans un même document —
      8 signets aux bonnes pages, le cas d'appui dans la ligne de chaque attache
      poutre–poteau, et un récapitulatif à DEUX lignes par assemblage où ni le
      type, ni les profilés, ni la dimensionnante ne sortent coupés.
   La garde Poutre/Dalle reste identique : tests/test_export_pdf_ndc.py.
 
-  (12/12/2026, lot NA3, le harnais SUIT) Les huit types sont en A3 : TOUT rapport
+  (12/12/2026, lot NA3, le harnais SUIT) Les huit types sont en A3 : TOUT document
   est ENTIER en A3 paysage (garde, récapitulatif, notes) ; la note d'un
   assemblage a ses pages de calcul puis son plan de principe ; le sommaire de
   la garde ne donne que le titre et la page (la description, le taux et l'état
@@ -29,6 +33,9 @@ Chaque garantie rougit si on la retire :
 
 Lancement : python3 tests/test_rapport_projet.py (depuis la racine).
 """
+import base64
+import copy
+import json
 import os
 import re
 import sys
@@ -38,11 +45,15 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
-from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from acier import projet as modele  # noqa: E402
 from acier import rapport_projet as rp  # noqa: E402
 from acier import registre  # noqa: E402
+from api_web import registre as registre_site  # noqa: E402
+from api_web import routeur as RT  # noqa: E402
+
+registre_site.module("assemblages")
+from api_web import assemblages as A  # noqa: E402
+from api_web import note_assemblages as NA  # noqa: E402
 
 OK, KO = [], []
 
@@ -53,24 +64,39 @@ def compact(s):
     return re.sub(r"\s+", "", s)
 
 
-def dls(at):
-    return {d.key for d in at.get("download_button")}
-
-
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom
           + (f"   [{info}]" if info and not cond else ""))
 
 
-def defauts(type_id, **surcharge):
-    m = registre.charger(registre.trouver(type_id)[1])
-    u = {k: m.ecran_saisie.valeur_widget(k, v) for k, v in m.defaults().items()}
-    u.update(surcharge)
-    return u
+def asm(cle, rep, **saisies):
+    """Un assemblage de la configuration ``cle``, au repère ``rep``, saisi comme à l'écran du site (``modifier``)."""
+    e = {"version": 1, "assemblages": [A.nouvel_assemblage(cle, rep)], "actif": 0}
+    for k, v in saisies.items():
+        msg = A.modifier(e, ["v", k], v)
+        assert msg is None, (cle, k, v, msg)
+    return e["assemblages"][0]
 
 
-INFOS = {"nom_projet": "Reamenagement", "partie": "Hall", "date": "30/10/2026", "indice": "B"}
+def note_de(els):
+    """La note du site qui porte ces assemblages."""
+    return {"version": 1, "assemblages": [copy.deepcopy(e) for e in els], "actif": 0}
+
+
+def document(els, infos=None):
+    """Le PDF de la note, par le routeur (comme le navigateur)."""
+    r = json.loads(RT.traiter(json.dumps({"module": "assemblages", "action": "telecharger", "etat": note_de(els),
+                                          "quoi": "note_pdf", "infos": infos if infos is not None else INFOS_SITE})))
+    assert r.get("ok"), r.get("erreur")
+    return base64.b64decode(r["fichier"]["base64"])
+
+
+# les informations de la note telles que le site les porte, et telles que le document les lit (``infos_projet``)
+INFOS_SITE = {"nom": "Hall", "chantier": "Reamenagement", "date": "30/10/2026", "indice": "B"}
+INFOS = NA.infos_projet(INFOS_SITE)
+chk("les informations de la note du site donnent celles du document (projet, partie, date, indice)",
+    INFOS == {"nom_projet": "Reamenagement", "partie": "Hall", "date": "30/10/2026", "indice": "B"}, str(INFOS))
 
 
 def a3_paysage(doc):
@@ -89,17 +115,14 @@ def debuts(pages, premiere=3):
 
 # ================================================================
 print("=== 1. Rapport : garde + récapitulatif + notes + signets ===")
-p = modele.nouveau()
-modele.ajouter(p, "platine_about", defauts("platine_about", V_Ed=180))
-modele.ajouter(p, "plat_ame", defauts("plat_ame"))
-modele.ajouter(p, "doubles_cornieres", defauts("doubles_cornieres", V_Ed=400))
-elems = rp.notes(p, INFOS)
+els = [asm("platine_about", "A1", V_Ed=180), asm("plat_ame", "A2"), asm("doubles_cornieres", "A3", V_Ed=400)]
+elems = NA.elements(note_de(els), INFOS)
 pages = [n for (_e, _info, _pdf, n) in elems]
 infos_ = [info for (_e, info, _pdf, _n) in elems]
 chk("trois notes produites, trois pages chacune aujourd'hui (deux de calcul, le plan de principe), états ok / ok / ko, "
     "taux et dimensionnante", pages == [3, 3, 3] and infos_[2]["etat"] == "ko" and infos_[0]["etat"] in ("ok", "att")
     and infos_[1]["etat"] in ("ok", "att") and infos_[2]["eta"] > 1 and infos_[2]["gov"], f"{pages} {infos_}")
-pdf = rp.generer_rapport(p, INFOS)
+pdf = document(els)
 doc = pymupdf.open(stream=pdf, filetype="pdf")
 chk("pages = 1 garde + 1 récapitulatif + Σ notes", doc.page_count == 2 + sum(pages), str(doc.page_count))
 chk("toutes les pages en A3 paysage : garde, récapitulatif, notes", a3_paysage(doc))
@@ -125,14 +148,11 @@ chk("un signet par partie, sur la première page de chacune",
 chk("chaque note porte son repère dans son en-tête (partie · repère)",
     all(f"Hall · A{i + 1}" in doc[d - 1].get_text() for i, d in enumerate(D1)), doc[2].get_text()[:200])
 chk("métadonnées du PDF", doc.metadata.get("title") == "Note de calcul — Assemblages métalliques")
-chk("infos de la note sans partie projet : le repère seul", rp.infos_note({"nom_projet": "X"}, modele.entrees(p)[0])["partie"] == "A1")
+chk("infos de la note sans partie projet : le repère seul", rp.infos_note({"nom_projet": "X"}, elems[0][0])["partie"] == "A1")
 
 # ================================================================
 print("\n=== 2. Débordement du sommaire ===")
-p2 = modele.nouveau()
-for i in range(14):
-    modele.ajouter(p2, "plat_ame", defauts("plat_ame"))
-pdf2 = rp.generer_rapport(p2, INFOS)
+pdf2 = document([asm("plat_ame", f"A{i + 1}") for i in range(14)])
 doc2 = pymupdf.open(stream=pdf2, filetype="pdf")
 g1, g2 = doc2[0].get_text(), doc2[1].get_text()
 # (10/12/2026, le harnais SUIT) quatorze plats d'âme, un type converti : le rapport est ENTIER en A3 paysage
@@ -152,78 +172,20 @@ chk("récapitulatif page 3, première note page 4, numéros et signets cohérent
 chk("le récapitulatif est bien page 3", "Récapitulatifdesassemblages" in compact(doc2[2].get_text()))
 
 # ================================================================
-print("\n=== 3. Un assemblage dont le calcul échoue ===")
-p3 = modele.nouveau()
-modele.ajouter(p3, "plat_ame", defauts("plat_ame"))
-modele.ajouter(p3, "platine_about", defauts("platine_about"))
-m_pab = registre.charger(registre.trouver("platine_about")[1])
-_compute = m_pab.compute
-
-
-def _casse(u):
-    raise ZeroDivisionError("division par zéro simulée")
-
-
-m_pab.compute = _casse
-try:
-    pdf3 = rp.generer_rapport(p3, INFOS)
-finally:
-    m_pab.compute = _compute
-doc3 = pymupdf.open(stream=pdf3, filetype="pdf")
-n_a1 = doc3.get_toc()[2][2] - doc3.get_toc()[1][2]
-chk(f"le rapport sort : garde + récapitulatif + note A1 ({n_a1} p.) + page d'erreur A2 (1 p., A3 paysage)",
-    doc3.page_count == 3 + n_a1 and "CALCULIMPOSSIBLE" in compact(doc3[-1].get_text())
-    and "ZeroDivisionError" in doc3[-1].get_text() and a3_paysage(doc3))
-chk(f"sommaire : page {3 + n_a1} pour A2 ; récapitulatif : « CALCUL IMPOSSIBLE »",
-    f"page {3 + n_a1}" in doc3[0].get_text() and doc3.get_toc()[2][2] == 3 + n_a1
-    and "CALCUL IMPOSSIBLE" in doc3[1].get_text() and "—" in doc3[1].get_text())
-
-# ================================================================
-print("\n=== 4. Page projet : 📄 Générer PDF ===")
-at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=300)
-at.session_state["page"] = "Assemblages métalliques"
-at.run()
-chk("projet vide : 📄 désactivé", at.button(key="prj_btn_pdf").disabled)
-at.button(key="asm_btn_open_platine_about").click(); at.run()
-at.button(key="pab_btn_retour").click(); at.run()
-at.button(key="prj_btn_nouveau").click(); at.run()
-at.button(key="asm_btn_open_plat_ame").click(); at.run()
-at.button(key="fpl_btn_retour").click(); at.run()
-at.session_state["nom_projet"] = "Reamenagement"; at.session_state["partie"] = "Hall"
-at.session_state["indice"] = "B"; at.session_state["date"] = "30/10/2026"
-at.run()
-at.button(key="prj_btn_pdf").click(); at.run()
-octets = at.session_state.get("prj_pdf_bytes")
-p4 = modele.nouveau()
-modele.ajouter(p4, "platine_about", defauts("platine_about"))
-modele.ajouter(p4, "plat_ame", defauts("plat_ame"))
-n4 = 2 + sum(n for (_e, _i, _p, n) in rp.notes(p4, INFOS))
-chk(f"📄 : rapport généré, {n4} pages (garde, récapitulatif, deux notes A3), sans exception", not at.exception
-    and bool(octets) and pymupdf.open(stream=octets, filetype="pdf").page_count == n4, str(at.exception)[:200])
-chk("bouton de téléchargement présent", "prj_btn_pdf_dl" in dls(at))
-at.button(key="prj_btn_dup_1").click(); at.run()
-chk("le projet change → le rapport périmé n'est plus proposé", "prj_btn_pdf_dl" not in dls(at)
-    and at.session_state.get("prj_pdf_bytes"))
-chk("nom de fichier du rapport", modele.nom_fichier({"nom_projet": "Reamenagement", "partie": "Hall", "date": "30/10/2026",
-                                                     "indice": "B"}, ".pdf") == "REA_Assemblages Hall#B_30-10-2026.pdf")
-
-# ================================================================
 print("\n=== 5. Projet MIXTE : les SEPT types assemblés (lot 5) ===")
 # Le harnais SUIT : il n'assemblait que trois types sur quatre. Un rapport
 # réel mélange les sept — deux familles de poutre et le pied de poteau.
 TYPES = [a.id for f in registre.FAMILLES for a in f.assemblages]
-pm = modele.nouveau()
-for t in TYPES:
-    modele.ajouter(pm, t, defauts(t))
-INFOS_M = {"nom_projet": "Halle logistique Valens", "partie": "Ossature niveau 1",
-           "date": "02/11/2026", "indice": "A"}
-elems_m = rp.notes(pm, INFOS_M)
+els_m = [asm(t, f"A{i + 1}") for i, t in enumerate(TYPES)]
+INFOS_M_SITE = {"nom": "Ossature niveau 1", "chantier": "Halle logistique Valens", "date": "02/11/2026", "indice": "A"}
+INFOS_M = NA.infos_projet(INFOS_M_SITE)
+elems_m = NA.elements(note_de(els_m), INFOS_M)
 pages_m = [n for (_e, _i, _p, n) in elems_m]
 chk("sept notes produites — leurs pages de calcul puis le plan de principe : trois pages, deux pour la platine sur "
     "poteau et le pied de poteau (une page de calcul) —, aucun calcul impossible",
     len(elems_m) == 7 and pages_m == [3, 3, 3, 3, 3, 2, 2]
     and all(i["etat"] in ("ok", "att") for (_e, i, _p, _n) in elems_m), str(pages_m))
-pdfm = rp.generer_rapport(pm, INFOS_M)
+pdfm = document(els_m, INFOS_M_SITE)
 docm = pymupdf.open(stream=pdfm, filetype="pdf")
 chk(f"{2 + sum(pages_m)} pages : 1 garde + 1 récapitulatif + les sept notes, toutes en A3 paysage",
     docm.page_count == 2 + sum(pages_m) and a3_paysage(docm), str(docm.page_count))
@@ -256,9 +218,6 @@ chk("récapitulatif : le titre long du type n'est plus coupé",
 chk("chaque note porte son repère dans son en-tête",
     all(f"Ossature niveau 1 · A{i + 1}" in docm[d - 1].get_text() for i, d in enumerate(DM)),
     str([i + 1 for i, d in enumerate(DM) if f"Ossature niveau 1 · A{i + 1}" not in docm[d - 1].get_text()]))
-chk("le rapport mixte s'enregistre et se relit (nom de fichier du projet)",
-    modele.nom_fichier(INFOS_M, ".pdf") == "HAL_Assemblages Ossature niveau 1#A_02-11-2026.pdf",
-    modele.nom_fichier(INFOS_M, ".pdf"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

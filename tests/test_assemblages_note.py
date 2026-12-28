@@ -39,7 +39,7 @@ sys.path.insert(0, RACINE)
 import pymupdf  # noqa: E402
 
 from acier.formats import F, pct  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, note, synthese, texte  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, note, synthese  # noqa: E402
 
 OK, KO = [], []
 
@@ -56,7 +56,7 @@ with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du_corrige as _corrige  # noqa: E402
+from parite_double_corniere import materiau_du_corrige as _corrige  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 SCRATCH = os.environ.get("TMPDIR", "/tmp")
 
@@ -108,14 +108,18 @@ chk("Tableau 3.3 : chaque ligne avec sa valeur et son minimum",
     all(F(x.val, 1) in t and F(x.min, 1) in t for x in R.dist) and "TAB.3.3" in s.upper())
 chk("hypothèses : z et MS", F(R.zeff, 1) in t and F(R.M_S, 2) in t)
 chk("identification et cartouche", "Halle A" in t and "P3/S7" in t and "Bureaud'ÉtudesValens" in s and "21/09/2026" in t)
-# Amendement 3 (un chk par module) : le rédacteur saisi figure à la page 1 et dans l'export texte, et un champ vide
-# n'y est pas imprimé — les doubles cornières l'imprimaient déjà, sans contrôle (consolidation, point 11).
+# Amendement 3 (un chk par module) : le rédacteur saisi figure à la page 1, et un champ vide n'y est pas imprimé — les
+# doubles cornières l'imprimaient déjà, sans contrôle (consolidation, point 11).
+# (27/12/2026, migration vers le seul site, étape 3 : la moitié « export texte » du contrôle est partie avec l'export, que
+#  seul l'écran Streamlit offrait ; la moitié « un champ vide n'est pas imprimé » se lit désormais à la page 1.)
 Rr = moteur.compute(dict(id_red="J. Dupont"))
-pr = pymupdf.open(stream=note.generer_note(Rr, {"nom_projet": "", "partie": "", "date": "01/11/2026", "indice": "0",
-                                                "visserie": "1 rondelle + 1 écrou"}), filetype="pdf")
-chk("le rédacteur saisi figure à la page 1 et dans l'export texte (amendement 3, un chk par module)",
-    "J.Dupont" in pr[0].get_text().replace(" ", "") and "J. Dupont" in texte.construire_texte(Rr)
-    and "Rédacteur" in texte.construire_texte(Rr) and "Rédacteur" not in texte.construire_texte(moteur.compute(dict())))
+doc_red = {"nom_projet": "", "partie": "", "date": "01/11/2026", "indice": "0", "visserie": "1 rondelle + 1 écrou"}
+pr = pymupdf.open(stream=note.generer_note(Rr, doc_red), filetype="pdf")
+avec_red = pr[0].get_text().splitlines()
+sans_red = pymupdf.open(stream=note.generer_note(moteur.compute(dict()), doc_red), filetype="pdf")[0].get_text().splitlines()
+chk("le rédacteur saisi figure à la page 1, et un rédacteur vide n'y laisse rien : une ligne de différence, la sienne "
+    "(amendement 3, un chk par module)", [x for x in avec_red if x not in sans_red] == ["J. Dupont"]
+    and len(avec_red) == len(sans_red) + 1, str([x for x in avec_red if x not in sans_red])[:200])
 chk("pied de page en 2 lignes : références (MSB P5) et notations abrégées",
     "EC3 = EN 1993-1-8 sauf indication" in t and "MSB P5" in t
     and "hc, zc : hauteur et position des cornières" in t)
@@ -206,9 +210,6 @@ for nom, (inp, _a) in var.items():
             doubles.append((nom, x))
 chk("HYPOTHÈSES : aucun renvoi au guide sans « MSB P5 » (31 cas + variantes)", not nus, str(nus[:3]))
 chk("HYPOTHÈSES : « MSB P5 » au plus une fois par ligne (31 cas + variantes)", not doubles, str(doubles[:3]))
-chk("l'export texte et le rapport détaillé gardent leurs propres lignes d'hypothèses (corrigés figés)",
-    texte.lignes_hypotheses(R)[0].startswith("Assemblage nominalement articulé")
-    and len(texte.lignes_hypotheses(R)) == 6)
 # --- phrases supprimées le 21/09/2026 : elles ne reviennent pas
 chk("plus de géométrie détaillée en tête (elle est cotée page 2)",
     "e1/p1" not in t and "hc 190 – zc 50" not in t and "gA 55 – p3" not in t)
@@ -276,32 +277,6 @@ Rv = moteur.compute(dict())
 pv = pymupdf.open(stream=note.generer_note(Rv, {}), filetype="pdf")[1].get_text()
 chk("sans visserie fournie, le cartouche porte la composition par défaut",
     "par boulon : 1 rondelle + 1 écrou" in pv)
-
-print("\n=== 4. Depuis l'application ===")
-from streamlit.testing.v1 import AppTest  # noqa: E402
-at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-at.session_state["page"] = "Assemblages métalliques"
-at.session_state["asm_courant"] = "doubles_cornieres"
-at.run()
-at.button(key="asm_btn_pdf").click(); at.run()
-chk("« Générer PDF » produit la note", not at.exception and bool(at.session_state.get("asm_pdf_bytes")), str(at.exception))
-if at.session_state.get("asm_pdf_bytes"):
-    da = pymupdf.open(stream=at.session_state["asm_pdf_bytes"], filetype="pdf")
-    # (NA2, relecture du 10/12/2026 — le harnais SUIT : le bouton d'un type converti imprime la note du site, en A3
-    #  paysage, note_a3.note_seule ; le plan de principe est sa dernière page, ou partage la dernière page de calcul)
-    from acier.assemblages.note_a3 import note_seule as _ns
-    d_a3 = pymupdf.open(stream=_ns("acier.assemblages.poutre_poutre.doubles_cornieres", "doubles_cornieres")
-                        .generer_note(moteur.compute(dict()), {}), filetype="pdf")
-    chk("note de l'application : la note A3 du site (pages du générateur A3), statut du moteur, plan de principe avec "
-        "la visserie de l'écran",
-        da.page_count == d_a3.page_count >= 2 and "VÉRIFIÉ" in da[0].get_text()
-        and all(abs(p.rect.width - 1190.55) < 1 for p in da)
-        and "par boulon : 1 rondelle + 1 écrou" in da[da.page_count - 1].get_text())
-at.session_state["asm_ui_onglet"] = "Note"; at.run()
-at.button(key="asm_btn_pdf_detail").click(); at.run()
-chk("onglet Note : le rapport détaillé (3 pages) reste disponible",
-    not at.exception and bool(at.session_state.get("asm_pdf_detail_bytes"))
-    and pymupdf.open(stream=at.session_state["asm_pdf_detail_bytes"], filetype="pdf").page_count == 3, str(at.exception))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -1,43 +1,45 @@
 # -*- coding: utf-8 -*-
 """La famille POUTRE–POTEAU du module « Assemblages métalliques » du site (api_web/assemblages_poteau.py) : plat
 d'âme soudé, doubles cornières, platine d'about partielle — sur l'aile ou dans l'âme du poteau. Ce que le site calcule
-et affiche est ce que calcule et affiche l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il protège.
+et affiche est ce que calculait et affichait l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il protège.
+
+(27/12/2026, migration vers le seul site, étape 3) Les écrans Streamlit sont retirés. Les parties 2 et 3 comparaient le
+site à leurs fichiers, résultat par résultat : elles comparent maintenant le site à l'EMPREINTE de ce qu'il donnait sur
+ces mêmes jeux quand la comparaison était verte (``tests/parite_gelee``, commit a5c3cf62). La partie 4 pilotait
+l'application Streamlit elle-même (AppTest) : elle est partie avec elle.
 
   1. Les trois configurations : enregistrées avec LEUR moteur (acier/assemblages/poutre_poteau/…), rubriques pensées
      (Assemblage et le cas d'appui en tête · Poteau et poutre, avec la position et le grugeage · la pièce · Boulons ·
      Efforts ELU · Options), chaque champ que l'écran Streamlit montre est dans le cadre Données (entrees.champ_visible),
      aile et âme — sans la bascule « Mode », avec les règles du prédimensionnement (Options).
-  2. Les copies NOMMÉES de l'écran Streamlit, rejouées avec un faux « st » sur des dizaines de résultats (aile, âme,
-     traction, tying, cornières soudées) : PERIMETRE_AILE, « paramètres retenus », ce qui est sans objet et non
-     revérifié (repli Périmètre → le pied de chaque fenêtre de calcul), la règle du Tableau 3.3, la légende de la
-     matrice des ailes, les tableaux de répartition par boulon.
-  3. La parité du calcul (fichier → saisies → moteur), chemin de l'écran Streamlit et chemin du site, au bit près,
-     sur des jeux qui couvrent les deux cas d'appui, la traction et le tying, les cornières soudées, les profilés
-     personnalisés vides, et des notes enregistrées en mode prédimensionnement (le site les relit en vérification,
-     la proposition du moteur recopiée — ce que fait « Appliquer » dans l'écran Streamlit).
-  4. L'écran Streamlit LUI-MÊME (AppTest) : les trois écrans poutre–poteau (fpc_, dcc_, pac_), des jeux chargés dans
-     leur état comme le fait « Ouvrir » ; leur résultat a l'empreinte de celui du site.
+  2. Ce que le site tenait de l'écran Streamlit, GELÉ sur des dizaines de résultats (aile, âme, traction, tying,
+     cornières soudées) : « paramètres retenus », ce qui est sans objet et non revérifié (le pied de chaque fenêtre de
+     calcul), la règle du Tableau 3.3, les tableaux de répartition par boulon ; la légende de la matrice des ailes.
+  3. La parité du calcul (fichier → saisies → moteur) : le chemin du site donne l'empreinte GELÉE — celle du chemin
+     de l'écran Streamlit le jour de son retrait —, au bit près, sur des jeux qui couvrent les deux cas d'appui, la
+     traction et le tying, les cornières soudées, les profilés personnalisés vides, et des notes enregistrées en
+     mode prédimensionnement (le site les relit en vérification, la proposition du moteur recopiée — ce que faisait
+     « Appliquer » dans l'écran Streamlit).
+  4. (partie retirée avec l'application Streamlit)
   5. Ce que le site affiche = le moteur : verdict, une ligne par pièce, la gouvernante, E_d / R_d dans chaque fenêtre,
      détail des formules et ligne η, alertes, les trois dessins (élévation, plan, coupe A-A) au caractère près — la
-     toile ne porte QU'EUX —, les limites de methode.limites(ame) au pied des fenêtres, le bloc des solutions, matrice
+     toile ne porte QU'EUX —, les limites de la méthode (aile, âme) au pied des fenêtres, le bloc des solutions, matrice
      des ailes, répartition par boulon, hypothèses (« poteau », « poutre portée »).
   6. La saisie : cas d'appui, refus (rangées 2,4, γ = 0, V vide, recoupe négative…), configuration changée (la pièce
      porteuse et le grugeage d'une poutre ne suivent pas sur un poteau ; le cas d'appui suit dans la famille).
   7. Les sélecteurs (poteau, poutre portée, boulon, cornière, solutions VÉRIFIÉES) et l'échappement.
-  8. Mutations : abîmer une copie nommée, le calcul de 10⁻⁷, le périmètre des fenêtres, une proposition qui change le
-     cas d'appui fait rougir.
+  8. Mutations : abîmer ce que le gel tient, le calcul de 10⁻⁷, le périmètre des fenêtres, une proposition qui change
+     le cas d'appui fait rougir.
 
 (25/11/2026, revue de l'écran demandée par le propriétaire : la toile ne garde que les dessins ; les onglets Prédim,
 Note, Méthode et Validation et le MODE prédimensionnement sont retirés ; les propositions, vérifiées par le calcul
 complet, s'ouvrent du résultat — leur suite : tests/test_assemblages_predim.py. Le harnais SUIT.)
 
-    /usr/bin/python3.12 tests/test_api_web_assemblages_poteau.py        (streamlit requis pour 2 et 4)
+    /usr/bin/python3.12 tests/test_api_web_assemblages_poteau.py
 """
-import contextlib
 import copy
 import html
 import importlib
-import io
 import json
 import logging
 import os
@@ -60,10 +62,11 @@ from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 import ecarts_dessin as ED  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
-TIRAGES = int(os.environ.get("TIRAGES", "40"))       # jeux tirés au hasard par configuration (partie 3)
-CAS_ECRAN = int(os.environ.get("CAS_ECRAN", "10"))   # jeux rejoués dans l'écran Streamlit (partie 4)
+TIRAGES = 40                                         # jeux tirés au hasard par configuration (partie 3) : ceux du gel
+GEL = Gel("api_web_assemblages_poteau")
 
 
 
@@ -104,12 +107,12 @@ REGLES_PREDIM = {"eta_c", "k_e1", "k_p1", "k_e2"}
 POTEAU = {"plat_ame_poteau": "acier.assemblages.poutre_poteau.plat_ame_poteau",
           "doubles_cornieres_poteau": "acier.assemblages.poutre_poteau.doubles_cornieres_poteau",
           "platine_about_poteau": "acier.assemblages.poutre_poteau.platine_about_poteau"}
-PREFIXES = {"plat_ame_poteau": "fpc_", "doubles_cornieres_poteau": "dcc_", "platine_about_poteau": "pac_"}
 REFS = {"plat_ame_poteau": "ref_fpc.json", "doubles_cornieres_poteau": "ref_dcc.json", "platine_about_poteau": "ref_pac.json"}
 AME = "Âme du poteau"
 
 
 def ecran(cle, nom):
+    """Un fichier du paquet d'une configuration (entrees, moteur, synthese, benchmark)."""
     return importlib.import_module(f"{POTEAU[cle]}.{nom}")
 
 
@@ -137,8 +140,9 @@ def _x(v):
     return repr(v) if isinstance(v, float) else v
 
 
-def empreinte(R):
-    """Tout ce que l'écran montre d'un résultat, flottants en repr (égalité AU BIT)."""
+def empreinte(R, _x=_x):
+    """Tout ce que l'écran montre d'un résultat, flottants en repr (égalité AU BIT) ; ``_x`` : l'écriture d'un flottant
+    (le gel les prend bruts : il a la sienne, la même sur toute machine)."""
     if R is None:
         return None
     d = {"eta_max": _x(R.eta_max), "verified": R.verified, "statut": R.statut, "geo_ok": R.get("geo_ok"),
@@ -230,41 +234,10 @@ def jeux(cle, n, graine=1):
     return out
 
 
-# ------------------------------------------------------------------ le chemin de l'écran Streamlit, sans écran
-def chemin_streamlit(cle, src):
-    """Ce que fait l'écran Streamlit d'un fichier : entrees.charger_json, chaque clé par carte.valeur_widget
-    (ecrire_entrees), puis interface.show : carte.dimensions_vides, carte.provisoire, compute."""
-    from acier.assemblages import carte as kit
-    D = ecran(cle, "ecran_saisie").D
-    cfg = A.CONFIGS[cle]
-    brut = cfg.E.charger_json(src)
-    compute = ecran(cle, "interface").compute
-    u = {k: kit.valeur_widget(D, k, brut.get(k)) for k in cfg.E.CLES}
-    # (25/11/2026) le site n'a plus de MODE prédimensionnement (les propositions s'ouvrent du résultat) : une note
-    # enregistrée dans ce mode y est relue avec la proposition du moteur RECOPIÉE (``assemblages.sans_mode_predim``) —
-    # ce que fait le bouton « Appliquer » de l'onglet Prédim de l'écran Streamlit (``moteur.apply_solution``)
-    if cfg.E.mode_predim(u):
-        try:
-            vides_ = kit.dimensions_vides(D, u)
-            pd = compute(kit.provisoire(D, u) if vides_ else u).get("pd")
-        except Exception:  # noqa: BLE001
-            pd = None
-        if pd is not None and pd.get("pick") is not None and pd.pick.get("prop"):
-            b2 = cfg.E.charger_json(cfg.predim["moteur"].apply_solution(u, pd.pick))
-            u = {k: kit.valeur_widget(D, k, b2.get(k)) for k in u}
-        else:
-            u = dict(u, mode_calc=cfg.E.MODE_VERIF)
-    vides = kit.dimensions_vides(D, u)
-    try:
-        R = compute(kit.provisoire(D, u) if vides else u)
-        err = None
-    except Exception as e:  # noqa: BLE001
-        R, err = None, type(e).__name__
-    return u, sorted(vides), R, err
-
+# ------------------------------------------------------------------ le chemin du site
 
 def en_predim(cle, src):
-    """La note ``src`` est-elle enregistrée en mode prédimensionnement ? (L'écran Streamlit y reste ; le site l'en sort.)"""
+    """La note ``src`` est-elle enregistrée en mode prédimensionnement ? (L'écran Streamlit y restait ; le site l'en sort.)"""
     cfg = A.CONFIGS[cle]
     return bool(cfg.E.mode_predim(cfg.E.charger_json(src)))
 
@@ -279,81 +252,26 @@ def chemin_site(cle, src):
     return el["values"], sorted(vides), R, (err.split(" :")[0] if err else None)
 
 
-def comparer_parite(cle, cas):
-    out = []
-    for nom, src in cas:
-        u1, v1, R1, e1 = chemin_streamlit(cle, src)
-        u2, v2, R2, e2 = chemin_site(cle, src)
-        if u2 is None:
-            out.append((nom, "le site refuse le fichier", e2))
-            continue
-        du = [k for k in u1 if _x(u1[k]) != _x(u2.get(k))]
-        if du:
-            out.append((nom, "saisies", [(k, u1[k], u2.get(k)) for k in du[:3]]))
-        if v1 != v2:
-            out.append((nom, "dimensions vides", v1, v2))
-        if e1 != e2:
-            out.append((nom, "erreur", e1, e2))
-        d = ecarts(empreinte(R1), empreinte(R2))
-        if d:
-            out.append((nom, "résultat", d[:3]))
-    return out
+def figeable(cle, src):
+    """Ce que la parité comparait du chemin du site, en valeurs que le gel prend : les saisies, les dimensions vides,
+    l'erreur, l'empreinte du résultat — ou le refus du fichier (aucun le jour du gel)."""
+    u, v, R, e = chemin_site(cle, src)
+    if u is None:
+        return {"refus": e}
+    return {"saisies": {k: u.get(k) for k in A.CONFIGS[cle].E.CLES}, "vides": v, "erreur": e,
+            "resultat": empreinte(R, _x=lambda x: x)}
 
 
-# ------------------------------------------------------------------ un faux « st » pour rejouer l'écran
-class FauxSt:
-    """Un « st » qui enregistre au lieu d'afficher (les tableaux arrivent par tableau_md, remplacé)."""
-
-    def __init__(self):
-        self.tables, self.textes, self.expanders = [], [], []
-
-    def markdown(self, x="", *a, **k):
-        (self.tables if isinstance(x, tuple) else self.textes).append(x)
-
-    caption = markdown
-
-    def columns(self, spec, **k):
-        return [self] * (spec if isinstance(spec, int) else len(spec))
-
-    def container(self, *a, **k):
-        return self
-
-    def expander(self, titre="", *a, **k):
-        self.expanders.append(titre)
-        return self
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def button(self, *a, **k):
-        return False
-
-    def __getattr__(self, nom):
-        return lambda *a, **k: None
+def comparer_parite(cle, cas, noter=True):
+    """Les jeux dont le chemin du site n'a plus l'empreinte GELÉE (celle du chemin de l'écran Streamlit le jour de son
+    retrait) ; ``noter=False`` : une mutation, qui rejoue des jeux déjà comptés."""
+    return [(nom, "empreinte") for nom, src in cas
+            if not (GEL.tenir if noter else GEL.egal)(f"parite/{cle}/{nom}", figeable(cle, src))]
 
 
-@contextlib.contextmanager
-def faux_st(ER):
-    """ecran_resultats avec un faux « st » ; tableau_md rend ses lignes ; les briques de ui_commun qui écriraient
-    dans le vrai streamlit sont remplacées par des enregistreurs (le repli Périmètre, le Tableau 3.3, la légende)."""
-    fs = FauxSt()
-    fs.perimetre = []
-    noms = ("st", "tableau_md", "bloc_alerte", "expander_perimetre", "tableau_33_replie", "legende_natures")
-    avant = {n: getattr(ER, n, None) for n in noms}
-    ER.st = fs
-    ER.tableau_md = lambda h, rows, **k: ("TAB", tuple(h), [[str(x) for x in r] for r in rows])
-    ER.bloc_alerte = lambda *a, **k: None
-    ER.expander_perimetre = lambda non, sans, *a, **k: fs.perimetre.append((list(non), list(sans)))
-    ER.tableau_33_replie = lambda ok, rendre, *a, **k: rendre()
-    ER.legende_natures = lambda *a, **k: None
-    try:
-        yield fs
-    finally:
-        for n, v in avant.items():
-            setattr(ER, n, v)
+def parametres_site(cfg, R):
+    """Les « paramètres retenus » que le site écrit (les milliers et les unités du site, nets)."""
+    return [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
 
 
 # =====================================================================================================================
@@ -362,11 +280,14 @@ chk("le fichier d'aide n'a pas de MODULE ; ses trois configurations sont au regi
     not hasattr(PT, "MODULE") and [c for c in A.ordre() if c in POTEAU] == list(POTEAU))
 for cle, chemin in POTEAU.items():
     cfg = A.CONFIGS[cle]
-    chk(f"{cle} : le moteur est celui de la configuration (entrees, compute, synthese, benchmark ; les limites de "
-        "methode.limites ; le moteur des propositions) — ni texte de méthode ni export texte à l'écran",
+    # (27/12/2026, étape 3 de la migration : les limites étaient comparées à ``methode.limites(ame)`` de Streamlit ;
+    #  elles sont GELÉES, aile puis âme)
+    chk(f"{cle} : le moteur est celui de la configuration (entrees, compute, synthese, benchmark ; les limites de la "
+        "méthode, gelées ; le moteur des propositions) — ni texte de méthode ni export texte à l'écran",
         cfg.E is ecran(cle, "entrees") and cfg.calculer is ecran(cle, "moteur").compute and cfg.S is ecran(cle, "synthese")
         and cfg.bench is ecran(cle, "benchmark") and cfg.famille == "poutre_poteau" and cfg.predim["moteur"] is ecran(cle, "moteur")
-        and all(cfg.non_reverifies(types.SimpleNamespace(ame=a)) == tuple(ecran(cle, "methode").limites(a)) for a in (False, True))
+        and GEL.tenir(f"limites/{cle}", [list(cfg.non_reverifies(types.SimpleNamespace(ame=a))) for a in (False, True)])
+        and all(cfg.non_reverifies(types.SimpleNamespace(ame=a)) for a in (False, True))
         and not hasattr(cfg, "methode") and not hasattr(cfg, "T"))
     vus_ko = []
     for nom, v in (("aile", {}), ("âme", {"appui": AME}), ("note enregistrée en prédim", {"mode_calc": cfg.E.MODE_PREDIM}),
@@ -419,24 +340,23 @@ chk("cornières soudées des deux côtés : pas de section Boulons, une section 
     'data-sec="bo"' not in don and 'data-sec="so"' in don and 'data-chemin="visserie"' not in don)
 
 # =====================================================================================================================
-print("\n=== 2. Les copies nommées de l'écran Streamlit (faux « st ») ===")
-chk("PERIMETRE_AILE du plat d'âme = plat_ame_poteau/ecran_resultats.PERIMETRE_AILE",
-    PT.PERIMETRE_AILE_PA == ecran("plat_ame_poteau", "ecran_resultats").PERIMETRE_AILE)
-chk("PERIMETRE_AILE des cornières = doubles_cornieres_poteau/ecran_resultats.PERIMETRE_AILE",
-    PT.PERIMETRE_AILE_DC == ecran("doubles_cornieres_poteau", "ecran_resultats").PERIMETRE_AILE)
+print("\n=== 2. La parité gelée : ce que le site tenait de l'écran Streamlit ===")
+# (27/12/2026, migration vers le seul site, étape 3) Cette section rejouait les fichiers d'écran de Streamlit avec un
+# faux « st » et comparait ce qu'ils écrivaient à ce que le site écrit, résultat par résultat. Les écrans sont retirés ;
+# ce que le site écrit sur ces mêmes résultats est GELÉ (l'empreinte du jour où la comparaison était verte).
+# Deux contrôles de COPIES NOMMÉES sont partis avec les écrans (PERIMETRE_AILE du plat d'âme et des cornières =
+# ecran_resultats.PERIMETRE_AILE), et la part « dimensions provisoires = ecran_saisie.DIMENSIONS » du contrôle des
+# options : le site n'est plus la copie de ces textes, il en est la source.
 for cle in POTEAU:
-    es = ecran(cle, "ecran_saisie")
     cfg = A.CONFIGS[cle]
-    chk(f"{cle} : options affichées du cas d'appui et de la nature de N_Ed = les options du moteur ; dimensions "
-        "provisoires = ecran_saisie.DIMENSIONS",
+    chk(f"{cle} : options affichées du cas d'appui et de la nature de N_Ed = les options du moteur",
         set(cfg.affichage["appui"]) == set(cfg.E.CHAMPS["appui"]["o"]) and set(cfg.affichage["nat_N"]) == set(cfg.E.CHAMPS["nat_N"]["o"])
-        and "mode_calc" not in cfg.affichage and cfg.dimensions == es.D.DIMENSIONS)
+        and "mode_calc" not in cfg.affichage)
 chk("cornières : options affichées de la grande aile = les options du moteur",
     set(A.CONFIGS["doubles_cornieres_poteau"].affichage["orient"]) == set(A.CONFIGS["doubles_cornieres_poteau"].E.CHAMPS["orient"]["o"]))
 
 CAS2 = {cle: jeux(cle, 22, graine=2) for cle in POTEAU}
 for cle in POTEAU:
-    ER = ecran(cle, "ecran_resultats")
     cfg = A.CONFIGS[cle]
     e_par, e_per, e_33, e_tab, e_leg = [], [], [], [], []
     n_par = n_per = n_ame = n_aile = 0
@@ -448,54 +368,42 @@ for cle in POTEAU:
         n_ame += bool(R.ame)
         n_aile += bool(R.aile)
         # « Paramètres retenus »
-        with faux_st(ER) as fs:
-            ER._parametres_retenus(R)
-        # (23/12/2026, le harnais SUIT : les milliers et les unités du site — « 24 500 mm² » —, le reste au caractère près)
-        ecran_ = [[A.net(x) for x in li] for t in fs.tables if t[1] == ("Paramètre", "Valeur") for li in t[2]]
-        site = [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
         n_par += 1
-        # (réunion de l'étape 5, la suite SUIT : le site écrit un nombre négatif avec le signe moins, « −110,0 mm » (``commun._signe``),
-        #  l'écran Streamlit avec le trait d'union du clavier — la même valeur : ``LU.meme`` compare les mots et les VALEURS)
-        if not LU.meme(ecran_, site):
-            e_par.append((nom, ecarts(ecran_, site)[:2]))
-        # l'onglet Vérifications : repli Périmètre, Tableau 3.3, répartition par boulon, légende des ailes
-        with faux_st(ER) as fs:
-            ER.onglet_verifications(R)
-        non, sans = fs.perimetre[0]
+        if not GEL.tenir(f"parametres/{cle}/{nom}", parametres_site(cfg, R)):
+            e_par.append(nom)
+        # le périmètre (non revérifiés, sans objet) écrit au pied de CHAQUE fenêtre de calcul (``assemblages.perimetre``)
         cfg_r = A.pour(cfg, R)
-        # (25/11/2026) l'onglet « Méthode » de la toile, qui portait ce périmètre, est retiré : il est écrit au pied de
-        # CHAQUE fenêtre de calcul (``assemblages.perimetre``)
         vm = A.perimetre(cfg_r, R)
         n_per += 1
-        if list(A.non_reverifies(cfg_r, R)) != non or any(A.math_html(s) not in vm for s in sans + non):
-            e_per.append((nom, "périmètre", [s[:40] for s in sans + non if A.math_html(s) not in vm][:2]))
-        cap33 = [t for t in fs.textes if isinstance(t, str) and t.startswith("e ≥ 1,2·d0")]
+        if (not GEL.tenir(f"perimetre/{cle}/{nom}", sans_balises(vm))
+                or any(A.math_html(s) not in vm for s in A.non_reverifies(cfg_r, R))):
+            e_per.append(nom)
+        # la règle du Tableau 3.3, au pied de la fenêtre Géométrie
         geo = A._volet_geometrie(cfg_r, R, [])
         pied33 = sans_balises(geo.split('class="ck-autres">')[1].split("</div>")[0]) if R.dist else ""
-        if R.dist and (len(cap33) != 1 or not pied33.startswith(cap33[0].rstrip("."))):
-            e_33.append((nom, cap33, pied33[:120]))
-        rep = [x for x in fs.expanders if x.startswith("Répartition élastique par boulon – ")]
-        site_rep = [t for t, tab in (cfg.tableaux_boulons(R) if cfg.tableaux_boulons else [])]
-        if [x.split(" – ", 1)[1] for x in rep] != site_rep:
-            e_tab.append((nom, rep, site_rep))
+        if not GEL.tenir(f"tableau33/{cle}/{nom}", pied33) or (R.dist and not pied33.startswith("e ≥ 1,2·d0")):
+            e_33.append((nom, pied33[:120]))
+        # la répartition élastique par boulon : les titres de ses tableaux
+        if not GEL.tenir(f"repartition/{cle}/{nom}", [t for t, tab in (cfg.tableaux_boulons(R) if cfg.tableaux_boulons else [])]):
+            e_tab.append(nom)
         if cle == "doubles_cornieres_poteau" and PT.YDC.matrice_cornieres(R):
-            if PT.LEGENDE_AILES not in fs.textes or C.esc(PT.LEGENDE_AILES) not in PT.matrice_cornieres(R):
+            if C.esc(PT.LEGENDE_AILES) not in PT.matrice_cornieres(R):
                 e_leg.append(nom)
     chk(f"{cle} : les jeux couvrent l'aile ({n_aile}) et l'âme ({n_ame})", n_aile >= 5 and n_ame >= 5)
-    chk(f"{cle} : « Paramètres retenus » = ce qu'écrit ecran_resultats._parametres_retenus ({n_par} résultats)",
+    chk(f"{cle} : « Paramètres retenus » = ce qu'écrivait ecran_resultats._parametres_retenus ({n_par} résultats gelés)",
         n_par >= 20 and not e_par, e_par[:2])
-    chk(f"{cle} : Périmètre — non revérifiés (methode.limites) et sans objet (dont l'aile du poteau) = le repli de "
-        f"l'écran, dits au pied des fenêtres de calcul ({n_per} résultats)", n_per >= 20 and not e_per, e_per[:2])
-    chk(f"{cle} : la règle du Tableau 3.3 de la fenêtre Géométrie = la légende de l'écran", not e_33, e_33[:2])
-    chk(f"{cle} : répartition élastique par boulon = les tableaux de l'onglet Vérifications", not e_tab, e_tab[:2])
+    chk(f"{cle} : Périmètre — non revérifiés (les limites de la méthode) et sans objet (dont l'aile du poteau) = le repli "
+        f"de l'écran, dits au pied des fenêtres de calcul ({n_per} résultats gelés)", n_per >= 20 and not e_per, e_per[:2])
+    chk(f"{cle} : la règle du Tableau 3.3 de la fenêtre Géométrie = la légende de l'écran (gelée)", not e_33, e_33[:2])
+    chk(f"{cle} : répartition élastique par boulon = les tableaux de l'onglet Vérifications (titres gelés)", not e_tab, e_tab[:2])
     if cle == "doubles_cornieres_poteau":
-        chk("cornières : la légende de la matrice des ailes = celle de l'écran (aile A sur le POTEAU)", not e_leg, e_leg[:3])
+        chk("cornières : la légende de la matrice des ailes (aile A sur le POTEAU) est écrite sous la matrice", not e_leg, e_leg[:3])
 
 # (25/11/2026 : l'onglet « Validation » de la toile est retiré — les bancs de comparaison sont rejoués par les suites du
 # dépôt, à chaque modification : tests/test_*_poteau*.py ; le contrôle des décimales de la vue n'a plus d'objet)
 
 # =====================================================================================================================
-print("\n=== 3. La parité du calcul : fichier → saisies → moteur (écran Streamlit / site) ===")
+print("\n=== 3. La parité du calcul : fichier → saisies → moteur (le site contre l'empreinte gelée de l'écran Streamlit) ===")
 logging.disable(logging.CRITICAL)
 CAS = {}
 total = 0
@@ -524,59 +432,6 @@ for cle in POTEAU:
         all(etats[k] > 0 for k in ("vérifié", "non vérifié", "à compléter", "prédim", "âme", "traction"))
         and etats["en mode prédim"] == 0, etats)
 print(f"     ({total} jeux comparés)")
-
-# =====================================================================================================================
-print("\n=== 4. L'écran Streamlit lui-même (AppTest, l'application réelle) ===")
-try:
-    from streamlit.testing.v1 import AppTest
-except ImportError:                                               # pragma: no cover
-    AppTest = None
-    chk("streamlit est installé (python3.12)", False)
-if AppTest:
-    for cle, pre in PREFIXES.items():
-        es = ecran(cle, "ecran_saisie")
-        cfg = A.CONFIGS[cle]
-        at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-        at.session_state["page"] = "Assemblages métalliques"
-        with contextlib.redirect_stderr(io.StringIO()):
-            at.run()
-            at.button(key=f"asm_btn_open_{cle}").click()
-            at.run()
-        ouvert = not at.exception and at.session_state["asm_courant"] == cle
-        chk(f"{cle} : l'écran Streamlit s'ouvre depuis la page projet", ouvert, at.exception)
-        if not ouvert:
-            continue
-        # (sans les notes en mode prédimensionnement : l'écran Streamlit y reste, le site les en sort — leur parité est
-        #  celle du bouton « Appliquer », contrôlée plus haut par ``chemin_streamlit``)
-        bons = [c for c in CAS[cle] if not en_predim(cle, c[1]) and not chemin_site(cle, c[1])[1] and chemin_site(cle, c[1])[3] is None]
-        cas = bons[:CAS_ECRAN // 2] + [c for c in bons if c[1].get("appui") == AME][:CAS_ECRAN - CAS_ECRAN // 2]
-        diffs, vus, ames = [], 0, 0
-        for nom, src in cas:
-            brut = cfg.E.charger_json(src)
-            for k in cfg.E.CLES:                                  # interface.ecrire_entrees : ce que fait « Ouvrir »
-                at.session_state[pre + k] = es.valeur_widget(k, brut.get(k))
-            at.session_state[f"_{pre}R"] = None
-            with contextlib.redirect_stderr(io.StringIO()):
-                at.run()
-            R_ecran = at.session_state[f"_{pre}R"]
-            R_site = chemin_site(cle, src)[2]
-            vus += R_ecran is not None
-            ames += bool(R_ecran is not None and R_ecran.ame)
-            d = ecarts(empreinte(R_ecran), empreinte(R_site))
-            if d or at.exception:
-                diffs.append((nom, d[:3], at.exception))
-        chk(f"{cle} : {vus} jeux chargés dans l'écran Streamlit (dont {ames} dans l'âme), son résultat a l'empreinte de "
-            "celui du site", vus == len(cas) and len(cas) >= min(CAS_ECRAN, 6) and ames >= 2 and not diffs, diffs[:2])
-        # le cas d'appui basculé au clavier : même résultat
-        at.session_state[pre + "appui"] = AME
-        at.session_state[pre + "V_Ed"] = 150.0
-        with contextlib.redirect_stderr(io.StringIO()):
-            at.run()
-        e = etat_de(cle, cas[-1][1] if cas else {})
-        A.modifier(e, ["v", "appui"], AME)
-        A.modifier(e, ["v", "V_Ed"], "150")
-        chk(f"{cle} : « Âme du poteau » et « V_Ed = 150 » saisis : même résultat à l'écran et sur le site",
-            not at.exception and not ecarts(empreinte(at.session_state[f"_{pre}R"]), empreinte(r_de(e))))
 
 # =====================================================================================================================
 print("\n=== 5. Ce que le site affiche = le moteur ===")
@@ -656,8 +511,8 @@ for cle in POTEAU:
                 defauts.append((nom, "dessin", k, separent))
         if list(vues) != ["elevation", "plan", "coupe"]:
             defauts.append((nom, "vues", list(vues)))
-        # les limites de la méthode (methode.limites(ame)) : au pied de chaque fenêtre de calcul
-        lim = ecran(cle, "methode").limites(R.ame)
+        # les limites de la méthode (aile ou âme ; gelées en partie 1) : au pied de chaque fenêtre de calcul
+        lim = list(cfg.non_reverifies(R))
         pied = "<b>Non revérifiés ici</b> : " + A.math_html(" ; ".join(lim)) + "."
         if r["volets"].count(pied) != len(A._groupes(A.pour(cfg, R), R)) or not lim:
             defauts.append((nom, "limites de la méthode", r["volets"].count(pied)))
@@ -871,17 +726,15 @@ print("\n=== 8. Mutations : les contrôles rougissent ===")
 
 
 def rejoue_parametres(cle, cas):
-    ER = ecran(cle, "ecran_resultats")
+    """Le nombre de résultats dont les « paramètres retenus » n'ont plus l'empreinte gelée (sans rien noter)."""
     cfg = A.CONFIGS[cle]
     n = 0
-    for _nom, src in cas:
+    for nom, src in cas:
         el = A.normaliser({"assemblages": [{"type": cle, "values": src}]})["assemblages"][0]
         R, vides, err = A.calculer(cfg, el)
         if R is None or vides:
             continue
-        with faux_st(ER) as fs:
-            ER._parametres_retenus(R)
-        n += [t for t in fs.tables if t[1] == ("Paramètre", "Valeur")][0][2] != [[str(a), str(b)] for a, b in cfg.parametres(R)]
+        n += not GEL.egal(f"parametres/{cle}/{nom}", parametres_site(cfg, R))
     return n
 
 
@@ -891,18 +744,18 @@ try:
     n = rejoue_parametres("platine_about_poteau", CAS2["platine_about_poteau"])
 finally:
     A.CONFIGS["platine_about_poteau"].parametres = p0
-chk(f"mutation « paramètres retenus sans le tronçon en T de l'aile » : la copie nommée rougit ({n} résultats)", n > 0)
+chk(f"mutation « paramètres retenus sans le tronçon en T de l'aile » : le gel rougit ({n} résultats)", n > 0)
 p0 = A.CONFIGS["doubles_cornieres_poteau"].parametres
 A.CONFIGS["doubles_cornieres_poteau"].parametres = lambda R: [[a, b.replace(" mm (Tab. 6.4)", " mm")] for a, b in p0(R)]
 try:
     n = rejoue_parametres("doubles_cornieres_poteau", CAS2["doubles_cornieres_poteau"])
 finally:
     A.CONFIGS["doubles_cornieres_poteau"].parametres = p0
-chk(f"mutation « une référence retirée d'un paramètre » : la copie nommée rougit ({n} résultats)", n > 0)
+chk(f"mutation « une référence retirée d'un paramètre » : le gel rougit ({n} résultats)", n > 0)
 mot0 = A.CONFIGS["plat_ame_poteau"].calculer
 A.CONFIGS["plat_ame_poteau"].calculer = lambda u: mot0(dict(u, V_Ed=(u.get("V_Ed") or 0) * 1.0000001))
 try:
-    n = len(comparer_parite("plat_ame_poteau", CAS["plat_ame_poteau"][:15]))
+    n = len(comparer_parite("plat_ame_poteau", CAS["plat_ame_poteau"][:15], noter=False))
 finally:
     A.CONFIGS["plat_ame_poteau"].calculer = mot0
 chk(f"mutation « V_Ed × 1,0000001 » : l'empreinte au bit près rougit ({n} jeux)", n > 0)
@@ -918,7 +771,7 @@ pe0 = A.perimetre
 A.perimetre = lambda cfg, R: ""
 try:
     r = A.resultat(etat_de("platine_about_poteau", {"appui": AME}))
-    lim = ecran("platine_about_poteau", "methode").limites(True)
+    lim = list(A.CONFIGS["platine_about_poteau"].non_reverifies(types.SimpleNamespace(ame=True)))
     rouge = "<b>Non revérifiés ici</b> : " + C.esc(" ; ".join(lim)) + "." not in r["volets"]
 finally:
     A.perimetre = pe0
@@ -943,6 +796,10 @@ finally:
     A._RECHERCHE.clear()
 chk("mutation « une proposition qui change le cas d'appui » : le contrôle des solutions rougit", rouge)
 chk("… et sans la mutation, il reste vert", fautes_solutions("platine_about_poteau") == [])
+
+# =====================================================================================================================
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 400)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

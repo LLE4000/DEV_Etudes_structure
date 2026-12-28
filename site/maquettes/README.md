@@ -1,8 +1,11 @@
 # Maquettes du site « Stab Méthodes »
 
 Les maquettes servent à **valider l'apparence** du futur site (stab-methodes.be) avant de le construire.
-Rien n'y est inventé : les dessins et les chiffres sont produits par le **moteur Python du dépôt**
-(le même que l'écran Streamlit), extraits le 06/11/2026.
+Rien n'y est inventé : les dessins et les chiffres ont été produits par le **moteur Python du dépôt**, extraits le
+06/11/2026 (`donnees.json`). **Cet extrait est figé** : son extracteur (`extraire_donnees.py`) a été retiré le 27/12/2026
+avec l'application Streamlit — il pilotait l'écran Streamlit des poutres, et ne tournait déjà plus sur le moteur du
+garde-corps d'aujourd'hui (mesuré le 28/12/2026 : `tableau_gc` s'arrêtait). Les maquettes montrent l'apparence validée ce
+jour-là ; le calcul vivant est celui du site (`site/web`).
 
 | Page | Ce qu'elle montre |
 |---|---|
@@ -33,16 +36,15 @@ lune bascule le thème.
 **L'aperçu cliquable** réunit les six pages en une seule (`apercu.py`), à ouvrir au téléphone comme au PC ; son thème
 suit celui de l'appareil.
 
-**D'où viennent les chiffres de la poutre.** Du module poutre de Streamlit (`modules/poutre.py`), piloté sans écran :
-son calcul est mêlé à son écran, et deux grandeurs (τ et s_th) n'existent que dans le code d'écran — l'extracteur les
-recalcule et les compare aux états du module (une divergence arrête l'extraction). Avant le vrai site, ce calcul doit
-devenir un moteur nommé et testé, comme celui du garde-corps.
+**D'où viennent les chiffres de la poutre.** De l'ancien module poutre de Streamlit (`modules/poutre.py`, retiré le
+27/12/2026), piloté sans écran le 06/11/2026. Depuis, ce calcul est devenu un moteur nommé et testé
+(`beton/poutre/moteur.py`), celui du site.
 
 ## Les fichiers
 
-- `extraire_donnees.py` : appelle le moteur et écrit `donnees.json` (dessins SVG, taux, éléments, profilés triés par
-  masse pour chaque élément, les formules de « Voir le calcul », la première page de la vraie note pour l'indice old).
-  Le code couleur (rouge, vert foncé, vert pâle) vient du statut du moteur : aucun seuil n'est recopié.
+- `donnees.json` : l'extrait du moteur du 06/11/2026, figé (dessins SVG, taux, éléments, profilés triés par masse pour
+  chaque élément, les formules de « Voir le calcul », la première page de la vraie note pour l'indice old). Le code
+  couleur (rouge, vert foncé, vert pâle) vient du statut du moteur : aucun seuil n'est recopié.
 - `charte.css` : la charte (couleurs, typographie, composants). C'est elle que le vrai site reprendra.
 - `construire.py` : les composants communs (barre, volet des modules, lignes de résultat, fenêtre de calcul,
   sélecteur, établi…) et les pages accueil, projets, garde-corps, équipe ; `page_poutre.py` et `page_parametres.py` :
@@ -62,8 +64,7 @@ devenir un moteur nommé et testé, comme celui du garde-corps.
 ## Régénérer
 
 ```bash
-python3.12 site/maquettes/extraire_donnees.py   # le moteur s'écrit en Python 3.12
-python3 site/maquettes/construire.py            # le générateur se lit aussi en 3.11
+python3 site/maquettes/construire.py            # depuis donnees.json (figé) ; le générateur se lit aussi en 3.11
 node site/maquettes/captures.js <dossier_des_captures>
 python3 site/maquettes/apercu.py <apercu.html>
 node site/maquettes/parcours_apercu.js <apercu.html> <dossier_des_captures>

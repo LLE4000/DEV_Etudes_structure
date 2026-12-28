@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Poutre en béton armé (méthode du bureau), sans Streamlit : le calcul extrait de l'écran
-``modules/poutre.py`` v2.40, qui reste la référence de parité (``tests/test_poutre_moteur.py``).
+"""Poutre en béton armé (méthode du bureau) : le calcul extrait de l'écran Streamlit ``modules/poutre.py`` v2.40,
+retiré le 27/12/2026 — ``tests/test_poutre_moteur.py`` garde ce que ce moteur donnait ce jour-là, quand il avait la parité avec l'écran (parité gelée).
 
     from beton.poutre import moteur
     res = moteur.verifier(moteur.nouvelle_poutre())

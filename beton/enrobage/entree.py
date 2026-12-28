@@ -16,8 +16,8 @@ inconnue, largeur absente du tableau, clé inconnue…) lève ``ValueError`` ave
 Un garde-fou du site s'y ajoute (écart voulu) : Ø ≤ 60 mm, Ø étrier ≤ 40 mm (donnees.DIAM_*_MAX) — l'écran n'a pas de
 maximum, mais au-delà la saisie est absurde (et 10⁴⁰⁰ ferait déborder les flottants du calcul).
 
-Les effets de bord de ``appliquer`` sont ceux des widgets SANS clé de l'écran, dont Streamlit calcule l'identité avec
-leurs paramètres (prouvé par l'AppTest dans ``tests/test_enrobage_moteur.py``) :
+Les effets de bord de ``appliquer`` sont ceux des widgets SANS clé de l'écran Streamlit, qui calculait leur identité avec
+leurs paramètres (l'AppTest le prouvait jusqu'au retrait du 27/12/2026 ; ``tests/test_enrobage_moteur.py`` en garde les pas) :
 - « Classe structurale » a pour index par défaut la classe proposée pour l'exposition : changer d'exposition la REMET à
   cette classe quand la classe proposée change (X0 → XC1 : S1 → S2), et la GARDE quand elle est la même (XC2/XC3 → XC4,
   toutes deux S4) ;

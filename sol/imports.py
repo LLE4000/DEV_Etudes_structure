@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Import de sondages CPT — EXTRAIT de modules/sol_import.py v1.0, sans la lecture des PDF.
+"""Import de sondages CPT : le GEF, le CSV/TXT et les exports CSV (bibliothèque standard seule).
 
-Le GEF, le CSV/TXT et les exports CSV sont le code du module, octet pour octet (tests/test_sol_moteur.py compare chaque
-fonction sur des dizaines de fichiers et rougit au premier écart). La lecture des PDF (courbes vectorielles ou tableau)
-a besoin de PyMuPDF, absent du navigateur : elle n'est PAS extraite ; ``importer`` refuse un .pdf avec un message qui
-renvoie vers le GEF, le CSV ou l'écran Streamlit. Bibliothèque standard seule.
+Né extrait de modules/sol_import.py v1.0 (l'écran Streamlit, retiré le 27/12/2026 avec l'application) : ce fichier en
+est désormais la SEULE source ; tests/test_sol_moteur.py garde ce que chaque fonction donnait ce jour-là sur des dizaines
+de fichiers (parité gelée). La lecture des PDF (courbes vectorielles ou tableau) avait besoin de PyMuPDF, absent du
+navigateur : elle n'a pas été extraite ; ``importer`` refuse un .pdf avec un message qui renvoie vers le GEF ou le CSV.
 """
 # =============================================================
 #  sol_import.py — Import de sondages CPT SANS intelligence artificielle
@@ -336,8 +336,7 @@ RF_MAX_PLAUSIBLE = 12.0      # %
 # =============================================================
 #  5. AIGUILLAGE ET EXPORT
 # =============================================================
-PDF_REFUSE = ("Un rapport PDF ne se lit pas ici (la lecture des courbes vectorielles a besoin de PyMuPDF) : "
-              "importer le fichier GEF ou CSV du bureau d'essais, ou lire le PDF dans l'écran Streamlit.")
+PDF_REFUSE = "Un rapport PDF ne se lit pas ici : importer le fichier GEF ou CSV du bureau d'essais, ou recopier ses valeurs."
 
 
 def importer(contenu: bytes, nom_fichier: str, **kw):

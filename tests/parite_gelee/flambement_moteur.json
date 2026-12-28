@@ -1,0 +1,10 @@
+{
+"suite": "flambement_moteur",
+"commit": "a5c3cf62",
+"quand": "28/12/2026",
+"quoi": "empreintes de ce que le site donne sur les cas de la parité avec Streamlit",
+"cas": {
+"parité · ec3_buckling_chi": "9c14629cd743daac"
+},
+"revisions": []
+}

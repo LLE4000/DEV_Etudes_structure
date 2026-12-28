@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Rigidité du sol — ce que l'ÉCRAN Streamlit ``modules/rigidite_sol.py`` v5.0 calcule, sans Streamlit.
+"""Rigidité du sol — ce que l'ÉCRAN Streamlit ``modules/rigidite_sol.py`` v5.0 calculait (retiré le 27/12/2026).
 
-L'écran tient son état dans ``st.session_state`` (clés ``rs_*``, ``snd<id>_*``) et calcule dans ses fonctions
-d'affichage (``_resultats_profil``, ``_resultats_theories``…). Ce fichier en est l'EXTRACTION : mêmes expressions, dans
-le même ordre d'opérations, sur un état écrit en dictionnaires. tests/test_sol_moteur.py rejoue l'écran avec un faux
-« st » et compare chaque nombre affiché et chaque série tracée, au bit près.
+L'écran tenait son état dans ``st.session_state`` (clés ``rs_*``, ``snd<id>_*`` : celles de ses fichiers, que
+``depuis_payload`` relit) et calculait dans ses fonctions d'affichage (``_resultats_profil``, ``_resultats_theories``…).
+Ce fichier en est l'EXTRACTION : mêmes expressions, dans le même ordre d'opérations, sur un état écrit en dictionnaires.
+tests/test_sol_moteur.py garde chaque nombre affiché et chaque série tracée du jour du retrait, quand ils étaient ceux
+de l'écran au bit près (parité gelée).
 
 Une FONDATION (un élément de la note du site ; dans Streamlit, tout l'état du module) :
 
@@ -264,9 +265,8 @@ def _attente(s: dict, nappe_defaut: float, origine: str) -> dict:
 
 def decoupage_impossible(h_min: float) -> str:
     return (f"Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de {h_min:g} m".replace(".", ",")
-            + ", n'ont pas d'indice Ic (frottement nul ou absent, ou qc inférieur à la contrainte en place). L'écran Streamlit "
-              "s'arrête sur une erreur au même endroit (sol_theorie.profil_depuis_cpt). Réduire l'épaisseur minimale, ou retirer "
-              "ces dernières lignes du fichier.")
+            + ", n'ont pas d'indice Ic (frottement nul ou absent, ou qc inférieur à la contrainte en place). Réduire "
+              "l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
 
 
 def decouper(points, nappe, seuil=0.25, h_min=0.50, nu=0.30) -> list:
@@ -347,7 +347,7 @@ def csv_couches(nom: str, couches: list) -> str:
 
 
 EXPORT_COUCHES_IMPOSSIBLE = ("Export des couches impossible : une couche au moins n'a pas de module (pas d'indice Ic, faute de "
-                             "frottement fs). L'écran Streamlit plante au même endroit (sol_import.couches_vers_csv).")
+                             "frottement fs).")
 
 
 # ------------------------------------------------------------------ modes 1 et 2 : le calcul du profil
@@ -599,7 +599,7 @@ def depuis_payload(payload: dict, nom: str = "F1") -> dict:
     couche reçoit une couche par défaut (l'écran n'en afficherait aucune et n'offrirait plus de bouton pour en ajouter).
     ValueError si le fichier n'est pas celui de l'écran ou porte une valeur hors de ses bornes."""
     if not isinstance(payload, dict) or not isinstance(payload.get("values"), dict) or "soundings" not in payload:
-        raise ValueError("ce fichier n'est pas un enregistrement de l'écran « Raideur élastique des sols »")
+        raise ValueError("ce fichier n'est pas une ancienne fondation enregistrée (raideur_sol.json)")
     v = payload["values"]
     modes = {lib: k for k, lib in MODES}
     f = {"nom": nom, "mode": modes.get(v.get("rs_mode"), "cpt")}

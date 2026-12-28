@@ -11,11 +11,15 @@ CE QUI EST COMPTÉ
   notes — ``acier/**/note.py``, ``plancher/charges/note.py``, ``modules/export_pdf*.py``… —, ``ndc_pdf/``,
   ``site/note_pdf/``), le JavaScript et les feuilles de style de ``site/web``, et la construction des pages
   (``site/web/construire.py``, ``site/maquettes/construire.py``) ;
-- HORS DU SITE, compté à part : l'ancien logiciel Streamlit — le code que LUI SEUL charge (les écrans de ``modules/``,
-  ``streamlit_app.py``, leurs morceaux d'interface restés dans ``acier/``) —, le code que seuls des TESTS chargent (l'ancien
-  moteur du choix de profilé, une aide de parité), les OUTILS (lanceur, outils, maquettes, scripts des docs) et les TESTS
-  (``tests/``, le harnais du navigateur). Le code des bibliothèques déposées (``site/web/vendor/``) n'est pas le nôtre :
-  il n'est pas compté.
+- HORS DU SITE, compté à part : les OUTILS (lanceur, outils, maquettes, scripts des docs) et les TESTS (``tests/``, le
+  harnais du navigateur). Le code des bibliothèques déposées (``site/web/vendor/``) n'est pas le nôtre : il n'est pas
+  compté. Deux autres groupes ont existé jusqu'au 27/12/2026 — l'ancien logiciel Streamlit (le code que LUI SEUL
+  chargeait : les écrans de ``modules/``, ``streamlit_app.py``, leurs morceaux d'interface dans ``acier/``) et le code
+  que seuls des TESTS chargeaient (l'ancien moteur du choix de profilé, une aide de parité). L'application Streamlit est
+  retirée (migration vers le seul site, étape 3) : ces deux groupes sont VIDES. Leurs règles restent — un fichier de
+  ``modules/`` ou d'``acier/`` que la page ne charge pas y retomberait, et ``tests/test_taille_du_code.py`` le refuse :
+  ce serait du code que rien ne charge. Un groupe vide n'a plus de ligne au tableau ; ``--comparer`` la garde tant que
+  la mesure de référence en avait, et le retrait se lit dans la colonne des écarts.
 
 Chaque fichier de code suivi tombe dans UN groupe — un module de l'accueil, les bibliothèques, le code commun, ou l'un
 des groupes hors du site ; un fichier qu'aucune règle ne range fait échouer le comptage (``ValueError``) : le tableau ne
@@ -78,8 +82,9 @@ GROUPES = (
     ("bibliotheques", "Bibliothèques (béton, acier, autres)"),
     ("commun", "Code commun (écran, note PDF, construction)"),
 )
-HORS_SITE = (("streamlit", "Ancien logiciel Streamlit, le code que lui seul charge (hors site)"),
-             ("tests_seuls", "Code que seuls des tests chargent : ancien moteur du choix de profilé, aide de parité (hors site)"),
+# (les deux premiers : VIDES depuis le retrait de l'application Streamlit, le 27/12/2026 — voir l'en-tête)
+HORS_SITE = (("streamlit", "Ancien logiciel Streamlit, le code que lui seul chargeait (hors site, retiré le 27/12/2026)"),
+             ("tests_seuls", "Code que seuls des tests chargeaient : ancien moteur du choix de profilé, aide de parité (hors site, retiré le 27/12/2026)"),
              ("outils", "Outils, maquettes et scripts des docs (hors site)"),
              ("tests", "Tests (hors site)"))
 
@@ -140,11 +145,13 @@ REGLES = (
 # HORS DU SITE (un fichier de code suivi que la page ne charge pas) : la première règle qui reconnaît le chemin le range
 REGLES_HORS_SITE = (
     ("tests", _R(r"^(tests/.+\.py|site/web/verifier_[\w-]+\.js|outils/oracle_[\w-]+\.js)$")),
-    # (l'ancien moteur du choix de profilé, que le site ne charge plus depuis le lot 6 des barres, et l'aide de parité des
-    # doubles cornières : seuls des tests les importent — tests/test_taille_du_code.py le vérifie)
+    # (l'ancien moteur du choix de profilé, que le site ne chargeait plus depuis le lot 6 des barres, et l'aide de parité
+    # des doubles cornières : seuls des tests les importaient. Retirés le 27/12/2026 avec l'application Streamlit — le
+    # groupe est vide, tests/test_taille_du_code.py le vérifie)
     ("tests_seuls", _R(r"^(acier/choix_profil/.+\.py|acier/assemblages/poutre_poutre/doubles_cornieres/parite\.py)$")),
-    # (ce qui reste de modules/ et d'acier/ hors du site : les écrans Streamlit et leurs morceaux d'interface — aucun
-    # fichier du site ne les importe, tests/test_taille_du_code.py le vérifie)
+    # (ce qui resterait de modules/ et d'acier/ hors du site : c'étaient les écrans Streamlit et leurs morceaux
+    # d'interface, retirés le 27/12/2026. Le groupe est vide et doit le rester — un fichier qui y retombe est du code
+    # que rien ne charge, tests/test_taille_du_code.py le refuse)
     ("streamlit", _R(r"^(modules/[^/]+\.py|streamlit_app\.py|acier/.+\.py)$")),
     # (le lanceur des tests et son suivi, les outils, les maquettes, les scripts des docs et des captures, la référence
     # livrée de la bibliothèque des châssis de grue, que le site ne charge pas)
@@ -287,7 +294,8 @@ def _nb(n: int) -> str:
 
 def tableau(m: dict, ref: dict = None, titre_ref: str = "") -> str:
     """Le tableau Markdown : chaque module de l'accueil, le code commun, le total du site ; puis, à part, hors du site.
-    Avec ``ref`` (une mesure d'avant), une colonne « écart » en lignes de code."""
+    Avec ``ref`` (une mesure d'avant), une colonne « écart » en lignes de code. Un groupe hors du site qui n'a plus un
+    seul fichier n'a pas de ligne — sauf face à une référence qui en avait : son retrait se lit alors dans l'écart."""
     total = [sum(m[cle][k] for cle, _ in GROUPES) for k in range(3)]
     m = dict(m, total=total)
     if ref is not None:
@@ -306,7 +314,8 @@ def tableau(m: dict, ref: dict = None, titre_ref: str = "") -> str:
     tete = "| Module | Lignes de code | Avec commentaires | Fichiers" + (f" | Écart depuis {titre_ref}" if ref else "") + " |"
     sep = "|---|---:|---:|---:" + ("|---:" if ref else "") + "|"
     return "\n".join([tete, sep] + [ligne(cle, nom) for cle, nom in GROUPES] + [ligne("total", "Total du site", True)]
-                     + [ligne(cle, nom) for cle, nom in HORS_SITE])
+                     + [ligne(cle, nom) for cle, nom in HORS_SITE
+                        if m[cle][2] or (ref is not None and ref.get(cle, [0])[0])])
 
 
 def _historique() -> list:

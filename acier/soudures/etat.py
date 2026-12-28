@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """L'état d'une étude de soudures : des cas (configuration, paramètres,
 efforts, méthode), la vérification complète d'un cas, le fichier JSON.
-Une seule source : ``st.session_state["sdr"]`` à l'écran est ce dictionnaire.
+Une seule source : l'écran du site (``api_web/soudures.py``) tient ce dictionnaire.
 """
 import copy
 import json

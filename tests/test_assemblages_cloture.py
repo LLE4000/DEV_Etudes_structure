@@ -39,11 +39,9 @@ from acier.assemblages import sci as SCI  # noqa: E402
 from acier.assemblages.poutre_poutre.platine_about import moteur as PA, benchmark as B_PA, note as N_PA  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import moteur as PL, entrees as E_PL, note as N_PL  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import methode as ME_PL, ecran_saisie as ES_PL  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as DC, note as N_DC  # noqa: E402
 from acier.assemblages.poutre_poteau.platine_about_poteau import moteur as PAP, entrees as E_PAP, note as N_PAP  # noqa: E402
 from acier.assemblages.poutre_poteau.plat_ame_poteau import moteur as PLP, entrees as E_PLP, note as N_PLP  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import methode as ME_PLP, ecran_saisie as ES_PLP  # noqa: E402
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as DCP, entrees as E_DCP, note as N_DCP  # noqa: E402
 
 OK, KO = [], []
@@ -439,12 +437,13 @@ chk("le plat d'âme poutre–poutre par défaut garde ses trois lignes, maintien
     str(N_PL.lignes_hypotheses(Rdef)))
 
 import inspect as _insp  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import schemas as SC_PL, ecran_saisie as ES_PL2, notation as NT_PL  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import schemas as SC_PL, notation as NT_PL  # noqa: E402
+# (27/12/2026, étape 3 de la migration) le libellé « zc » des deux cartes de saisie de Streamlit est parti avec elles
 chk("notation (A7) : « zp » est celui du SCI P358 (face d'appui → PREMIÈRE file) ; la position verticale du plat (z_C) "
-    "s'écrit « zc », comme aux doubles cornières — saisie, dessin, légende ; le dessin cote zp à côté de z à deux files",
-    ES_PL2._LIBELLE["z_C"] == "zc" and ES_PLP._LIBELLE["z_C"] == "zc" and "zc : position du plat" in NT_PL.NOTATIONS
+    "s'écrit « zc », comme aux doubles cornières — dessin, légende ; le dessin cote zp à côté de z à deux files",
+    "zc : position du plat" in NT_PL.NOTATIONS
     and "zp : position" not in NT_PL.NOTATIONS and 'id="zc"' in _insp.getsource(SC_PL) and 'sym="zp", val=R.g_B' in _insp.getsource(SC_PL),
-    f"{ES_PL2._LIBELLE.get('z_C')} | {NT_PL.NOTATIONS[:120]}")
+    NT_PL.NOTATIONS[:120])
 # A1 (second contrôleur) : « reporter la justification de l'articulation dans le verdict de la note révisée ». Le
 # détail éprouvé TENU s'écrit à la conclusion (``note_kit.phrase_articulation``, valeurs nommées par le moteur) ; non
 # tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà. Mesuré sur 192 notes (exemples du dossier
@@ -471,11 +470,11 @@ chk("plat d'âme par défaut : la phrase nomme la plus petite pince, 2d, la gorg
 # ================================================================
 print("\n=== 9. Aide : la gorge de pleine résistance, la même formule partout (défaut D4) ===")
 FORMULE = "tp·fy·βw·γM2/(√2·fu·γM0)"
-textes = {"aide de la saisie (poutre)": ES_PL.AIDES["a_w"], "aide de la saisie (poteau)": ES_PLP.AIDES["a_w"],
-          "méthode (poutre)": ME_PL.METHODE, "méthode (poteau)": ME_PLP.METHODE,
-          "champ (poutre)": " ".join(str(c.get("h") or "") for c in E_PL.CHAMPS.values()),
+# (27/12/2026, étape 3 de la migration) quatre des six textes étaient ceux de Streamlit (l'aide de ses deux cartes, ses
+# deux rubriques Méthode) : restent les deux aides de champ, celles que le site écrit
+textes = {"champ (poutre)": " ".join(str(c.get("h") or "") for c in E_PL.CHAMPS.values()),
           "champ (poteau)": " ".join(str(c.get("h") or "") for c in E_PLP.CHAMPS.values())}
-chk("les six textes écrivent a ≥ " + FORMULE + " — le diviseur « 2 » de l'ancienne rédaction (0,39·tp en S355) a "
+chk("les deux aides de champ écrivent a ≥ " + FORMULE + " — le diviseur « 2 » de l'ancienne rédaction (0,39·tp en S355) a "
     "disparu ; c'est la formule du moteur (mecanique.a_pleine_resistance_plat : 0,55·tp en S355 avec les fu de l'EN)",
     all(FORMULE in t and "γM2/(2·fu·γM0)" not in t for t in textes.values())
     and pres(MEC.a_pleine_resistance_plat(10, 355, 0.9, 510, 1.25, 1.0), 10 * 355 * 0.9 * 1.25 / (math.sqrt(2) * 510), 1e-12),

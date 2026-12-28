@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Dalle en béton armé (méthode du bureau), sans Streamlit : le calcul extrait de l'écran ``modules/dalle.py`` v2.2
-(dalle bidirectionnelle), qui reste la référence de parité (``tests/test_dalle_moteur.py``).
+"""Dalle en béton armé (méthode du bureau) : le calcul extrait de l'écran Streamlit ``modules/dalle.py`` v2.2 (dalle
+bidirectionnelle), retiré le 27/12/2026 — ``tests/test_dalle_moteur.py`` garde ce que ce moteur donnait ce jour-là, quand il avait la parité avec l'écran (parité gelée).
 
     from beton.dalle import moteur
     res = moteur.verifier(moteur.nouvelle_dalle())

@@ -5,13 +5,19 @@ de poteau, ses deux modes), au GABARIT PARTAGÉ des notes acier
 (``acier/note_a3`` : la feuille, la mise en page, la composition, le contrat du développement) dont les assemblages
 sont un client : ``acier/assemblages/note_a3.py`` (le document), ``note_a3_textes.py`` (les textes),
 ``note_a3_plan.py`` (les dessins), le ``note_a3.py`` de chaque variante, et leur branchement au site
-(``api_web/note_assemblages.py``) et au rapport de projet de Streamlit (``acier/rapport_projet.py``).
+(``api_web/note_assemblages.py``, qui compose son document avec ``acier/rapport_projet.py``).
+
+(27/12/2026, migration vers le seul site, étape 3.) Les écrans Streamlit sont retirés : les contrôles qui lisaient leur
+source ou rejouaient leurs boutons sont partis avec eux (docs/site/mesures/2026-12-27_retrait_streamlit.md en tient le
+compte) ; la comparaison « le rapport de projet de Streamlit a le même texte que le site, page à page » est GELÉE
+(``tests/parite_gelee``, commit a5c3cf62) — le document du site est comparé à l'empreinte de ce qu'il donnait quand
+elle était verte.
 
 Chaque garantie rougit si on la retire :
   1. LA RÈGLE DU DOCUMENT (une source : ``note_a3.TYPES``) : un document est en A3 si et seulement si TOUS ses
      assemblages sont d'un type converti — depuis le lot NA3 (12/12/2026), les HUIT le sont : tout document est en
      A3 ; le générateur d'une configuration est son ``note_a3`` (``generer_note``, la signature de la note A4), pour le
-     site, le rapport de projet de Streamlit et le bouton « Note PDF » de chaque écran Streamlit.
+     site.
   2. AUCUNE VÉRIFICATION, AUCUNE FORMULE RETIRÉE, sur le cas par défaut et sur CHAQUE exemple publié des huit types,
      avec et sans les taux : chaque vérification active du moteur a son bloc (et aucune inactive), groupé par
      élément ; chaque ligne que le moteur écrit (``developpement.colonnes`` : « symbole = formule » | « = valeurs
@@ -22,15 +28,15 @@ Chaque garantie rougit si on la retire :
      ligne « Sans objet » n'existe plus ; les limites (« fy/γM0 = 355/1,00 ») sont celles que le moteur nomme.
   4. LE DOCUMENT ENTIER : une note du site est ENTIÈRE en A3 paysage (garde, récapitulatif, notes, plans) — celle des
      huit types (et du pied de poteau dans ses deux modes) comme celle de deux assemblages —, ses pages d'assemblage
-     sont celles du générateur A3 seul ; le rapport de projet de Streamlit suit la même règle (mêmes formats, même
-     texte page à page que le site). Sa garde n'a pas de légende des couleurs (son sommaire n'a pas de pastille, NA4),
+     sont celles du générateur A3 seul ; parité GELÉE avec le rapport de projet de Streamlit (mêmes formats, même
+     texte page à page). Sa garde n'a pas de légende des couleurs (son sommaire n'a pas de pastille, NA4),
      le fichier commun des gardes (``ndc_pdf/styles.py`` : notes béton et bois) gardant la sienne.
   5. MUTATIONS : une ligne de calcul retirée, une règle du document qui laisserait un type en A4 (le document
      retomberait entier dans l'ancien format), l'option « sans taux » qui n'atteindrait plus la note A3 — chacune
      rougit son contrôle.
   6. LA RELECTURE NA2 (10/12/2026) : chacun des douze constats corrigés a son contrôle, qui rougit sur ad36ab4 — les
      taux écrits par la règle de l'écran du site (aux bords des bandes), une décimale dans le récapitulatif du
-     document, les limites « 355/1,00 = 355,0 », la note d'un assemblage seul de Streamlit, aucune cote illisible
+     document, les limites « 355/1,00 = 355,0 », aucune cote illisible
      (cas gelés ; les textes qui se touchent : tests/test_textes_dessins.py, lot DH du 16/12/2026), aucun « % » sans
      les taux, le récapitulatif aux nombres des blocs, une
      notation (FEd, AT, ecol, la nuance d'une pièce personnalisée), une géométrie impossible dite par une phrase, « >
@@ -61,11 +67,8 @@ Chaque garantie rougit si on la retire :
   10 à 12. LES CORNIÈRES, LE CHOIX DE PROFILÉ, LES SOUDURES (lot NA4) au même gabarit : chaque ligne du moteur imprimée,
      la colonne grise du dessin, les pages.
   13. LEUR BRANCHEMENT (NA4 5/7) : la note du site est ENTIÈRE en A3 paysage et, page à page, celle du générateur A3
-     seul ; le bouton « 📄 Note » de l'écran Streamlit des soudures fait la même note que le site, page à page ; les
-     écrans Streamlit des cornières et du choix de profilé n'ont pas de bouton PDF, l'ancienne note A4 des cornières
-     n'est plus chargée ; l'aide du bouton est UNE phrase du gabarit ; la construction du site relève les fichiers de
-     chaque note A3 et son paquet les porte. Trois mutations (les cornières rebranchées sur l'A4, un bouton Streamlit qui
-     ferait une autre note, l'aide d'avant) rougissent.
+     seul ; la construction du site relève les fichiers de chaque note A3 et son paquet les porte. Une mutation (les
+     cornières rebranchées sur l'A4) rougit.
   15. LE RESSERREMENT AU PLUS PRÈS (la décision 3 du 12/12/2026 — la mise en page se resserre, les espaces seulement —
      exécutée au plus près le 14/12/2026) : la suite des airs, 0,9 … 0,2 au dixième ; chaque note de ce fichier et les
      trois barres « méthode ELS seule » que la ligne de la flèche resserrait (NA6) : une note resserrée l'est au PLUS
@@ -98,6 +101,9 @@ import pymupdf  # noqa: E402
 
 from acier.formats import pct  # noqa: E402
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
+
+GEL = Gel("note_a3")
 from acier.assemblages import note_a3 as A3, note_a3_mots as MOTS, note_a3_textes as TX  # noqa: E402
 from acier.note_a3 import composer as CO, developpement as D, sans_taux as ST, taux as TA  # noqa: E402
 from acier.note_a3.developpement import Directions, Sub, Texte  # noqa: E402
@@ -157,28 +163,29 @@ def note_site(*els, taux=True):
 print("— 1. La règle du document : A3 si et seulement si tous les assemblages sont convertis — les huit le sont")
 TOUS = A.ordre()
 CONVERTIS = tuple(TOUS)
-# (les écrans Streamlit : le joint par éclisses est un assemblage du site seul, sans écran ni bouton « Note PDF »)
+# (le catalogue que Streamlit calculait : tous sauf le joint par éclisses, un assemblage du site seul — la parité
+#  gelée avec son rapport de projet, au point 3, porte sur ces types)
 ECRANS_ST = tuple(k for k in TOUS if RG.trouver(k)[1].disponible)
 chk("les HUIT types sont convertis (note_a3.TYPES : toutes les configurations du registre du site)",
     sorted(A3.TYPES) == sorted(TOUS) and len(TOUS) == 8, (A3.TYPES, TOUS))
 chk("en_a3 : vrai pour chaque type seul et pour les huit ensemble ; faux pour un document vide ou un type inconnu",
     all(A3.en_a3([k]) for k in TOUS) and A3.en_a3(TOUS) and not A3.en_a3([]) and not A3.en_a3(["plat_ame", "inconnu"]))
 chk("generateur : « note_a3 » pour chacun des huit dans un document en A3",
-    all(A3.generateur(RG.trouver(k)[1].dossier, k, True) == RG.trouver(k)[1].dossier + ".note_a3" for k in TOUS))
+    all(A3.generateur(RG.trouver(k)[1].paquet, k, True) == RG.trouver(k)[1].paquet + ".note_a3" for k in TOUS))
 mal = []
 for k in TOUS:
-    chemin = os.path.join(RACINE, *RG.trouver(k)[1].dossier.split(".")) + os.sep + "note_a3.py"
-    m = importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3") if os.path.exists(chemin) else None
+    chemin = os.path.join(RACINE, *RG.trouver(k)[1].paquet.split(".")) + os.sep + "note_a3.py"
+    m = importlib.import_module(RG.trouver(k)[1].paquet + ".note_a3") if os.path.exists(chemin) else None
     if m is None or not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
         mal.append(k)
 chk("chaque type a son note_a3.py (generer_note, son TYPE nommé par sa clé)", not mal, mal)
-d_pa = RG.trouver("plat_ame")[1].dossier
-chk("le site et Streamlit tirent le générateur de la MÊME règle (module_note, rapport_projet._note_de) — une note du "
-    "site est en A3 quel que soit le type",
-    all(NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__ == RG.trouver(k)[1].dossier + ".note_a3"
+d_pa = RG.trouver("plat_ame")[1].paquet
+# (27/12/2026, étape 3 de la migration : la moitié « Streamlit tire le générateur de la même règle,
+#  rapport_projet._note_de » est partie avec ses écrans)
+chk("le site tire le générateur de la règle du document (module_note) — une note du site est en A3 quel que soit le "
+    "type",
+    all(NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__ == RG.trouver(k)[1].paquet + ".note_a3"
         for k in TOUS)
-    and all(RP._note_de(RG.charger(RG.trouver(k)[1]), k, True).__name__ == RG.trouver(k)[1].dossier + ".note_a3"
-            for k in ECRANS_ST)
     and NA.a3_de({"assemblages": [asm(k, f"A{i + 1}") for i, k in enumerate(TOUS)]}))
 
 
@@ -346,7 +353,7 @@ chk("sans les taux : plus un seul pourcentage", not fautes["pourcent"], fautes["
 
 
 # ===================================================================== 3. le document entier
-print("— 3. Le document entier : en A3 paysage, quels que soient ses types ; Streamlit imprime le même")
+print("— 3. Le document entier : en A3 paysage, quels que soient ses types ; parité gelée avec le rapport de Streamlit")
 DC, PA = asm("doubles_cornieres", "A1"), asm("plat_ame", "A2")
 for taux in (True, False):
     t_ = "avec" if taux else "sans"
@@ -384,22 +391,21 @@ chk(f"les HUIT types (et le pied de poteau dans ses deux modes, {len(HUIT)} asse
     f"A3 paysage (garde, récapitulatif, {sum(n8)} pages de notes et de plans)",
     sorted(set(types8)) == sorted(TOUS) and all(est(x, A3_PT) for x in f8) and len(f8) > sum(n8), (types8, f8[:3]))
 chk("… la note de chaque assemblage y est celle de son générateur A3 seul, page à page", all(egales), egales)
-# Streamlit : le rapport de projet suit la même règle, même texte que le site page à page (les types qui ont un
-# écran Streamlit : tous sauf le joint par éclisses, un assemblage du site seul)
+# Streamlit : son rapport de projet suivait la même règle, même texte que le site page à page (les types de son
+# catalogue : tous sauf le joint par éclisses, un assemblage du site seul).
+# (27/12/2026, migration vers le seul site, étape 3) ``rapport_projet.generer_rapport`` est retiré avec ses écrans : les
+# deux comparaisons sont GELÉES — le document du site est comparé à l'empreinte de ce qu'il donnait quand elles étaient
+# vertes (``tests/parite_gelee``). Le contrôle de la page d'erreur est parti : seul le rapport de Streamlit en dessinait
+# une, le site refuse la note d'un assemblage dont le calcul échoue (tests/test_note_assemblages.py § 5).
 ST_ = [el for el in HUIT if el["type"] in ECRANS_ST]
-for els, nom_ in (((DC, PA), "de deux assemblages"), (ST_, f"des {len(ST_)} assemblages des écrans Streamlit")):
-    pr = {"assemblages": [{"id": i + 1, "type": el["type"], "values": copy.deepcopy(el["values"]),
-                           "visserie": el["visserie"]} for i, el in enumerate(els)], "suivant": len(els) + 1}
-    st_ = RP.generer_rapport(pr, NA.infos_projet(INFOS))
+for els, nom_ in (((DC, PA), "de deux assemblages"), (ST_, f"des {len(ST_)} assemblages du catalogue de Streamlit")):
     si_ = note_site(*els)
-    chk(f"Streamlit (rapport de projet), document {nom_} : mêmes formats (A3 paysage) et même texte que le site, page "
-        "à page", formats(st_) == formats(si_) and all(est(x, A3_PT) for x in formats(st_))
-        and [plat(x) for x in textes(st_)] == [plat(x) for x in textes(si_)], (formats(st_)[:3], formats(si_)[:3]))
-chk("une page d'erreur prend le papier des notes (A3 paysage dans un rapport en A3, A4 paysage sinon)",
-    est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x", RP.papier(True)))[0], A3_PT)
-    and est(formats(RP._page_erreur({"type": "plat_ame", "values": {}}, "x"))[0], (A4_PT[1], A4_PT[0])))
+    chk(f"parité gelée avec Streamlit (rapport de projet), document {nom_} : mêmes formats (A3 paysage) et même texte "
+        "que le site, page à page", all(est(x, A3_PT) for x in formats(si_))
+        and GEL.tenir(f"rapport de projet · document {nom_}", [formats(si_), [plat(x) for x in textes(si_)]]),
+        formats(si_)[:3])
 # la garde d'un document A3 : sans la légende des couleurs, son sommaire n'a pas de pastille (relecture NA3, constat 10 ;
-# NA4) — le site et Streamlit ; le récapitulatif garde la sienne (ses pastilles) ; le fichier commun des gardes
+# NA4) ; le récapitulatif garde la sienne (ses pastilles) ; le fichier commun des gardes
 # (ndc_pdf/styles.py, lu par les notes béton et bois) ne change pas : la garde A4 et le style gardent la leur
 from acier.note_a3 import document as DOC_G  # noqa: E402
 from ndc_pdf.kit import Doc as Doc_G  # noqa: E402
@@ -424,9 +430,9 @@ def garde_ndc(legende=None):
         return d2_[0].get_text()
 
 
-g_site, g_st = legende_garde(doc8), legende_garde(st_)          # (st_ : le rapport de Streamlit ci-dessus)
-chk("la garde d'un document A3 n'a pas de légende des couleurs (son sommaire n'a pas de pastille) — site et Streamlit ; "
-    "le récapitulatif garde la sienne", g_site == g_st == (False, True), (g_site, g_st))
+g_site = legende_garde(doc8)
+chk("la garde d'un document A3 n'a pas de légende des couleurs (son sommaire n'a pas de pastille) ; le récapitulatif "
+    "garde la sienne", g_site == (False, True), g_site)
 chk("… le fichier commun des gardes ne change pas : la garde des notes béton et bois garde sa légende, le style aussi "
     "(la garde A3 en dessine une COPIE sans légende : acier/note_a3/document.garde)",
     Style_G.LEGENDE_GARDE.startswith(LEGENDE_A3) and Encre_G().LEGENDE_GARDE == Style_G.LEGENDE_GARDE
@@ -535,20 +541,8 @@ chk("C3 · chaque limite : le coefficient partiel à deux décimales, la limite 
     "imprimée ainsi", not mal_lim and lim_pap.get("fy/γM0 = 355/1,00") == "= 355,0 N/mm²"
     and "355/1,00" in t_pap and "199,2" in t_pap and "345/(√3 × 1,00)" in t_pap, (mal_lim[:3], list(lim_pap.items())[:2]))
 
-# C4 — un assemblage seul, dans Streamlit : la note du site (la même règle du document)
-note_seule = getattr(A3, "note_seule", None)
-c4 = []
-for k in ECRANS_ST:
-    dossier = RG.trouver(k)[1].dossier
-    with open(os.path.join(RACINE, *dossier.split("."), "interface.py"), encoding="utf-8") as fh:
-        src = fh.read()
-    site = NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__
-    if ("from .note import generer_note" in src or f'note_seule(__package__, "{k}")' not in src or note_seule is None
-            or note_seule(dossier, k).__name__ != site or not site.endswith(".note_a3") or "pdf_help=AIDE_PDF" not in src):
-        c4.append(k)
-chk(f"C4 · le bouton « Note PDF » de chacun des {len(ECRANS_ST)} écrans Streamlit imprime la note du site "
-    "(note_a3.note_seule : A3), plus l'ancienne A4 ; l'aide du bouton dit l'A3 (note_a3.AIDE_PDF)",
-    not c4 and len(ECRANS_ST) == 7 and "A3 paysage" in A3.AIDE_PDF, c4)
+# C4 — (un assemblage seul, dans Streamlit : le bouton « Note PDF » de chaque écran imprimait la note du site —
+# contrôle parti avec les écrans, 27/12/2026, étape 3 de la migration)
 
 # C6, C9 — les cas GELÉS des quatre variantes (et le plat d'âme M30 10.9 tp 20) : (C5, « aucun texte ne chevauche un
 # autre » au seuil de 0,8 pt, est REMPLACÉ le 16/12/2026 par la garde de classe tests/test_textes_dessins.py, qui lit
@@ -1695,14 +1689,13 @@ chk("mutation — les limites tues : le contrôle du chapitre 1 rougit",
 
 
 # ===================================================================== 13. le branchement des trois modules (NA4 5/7)
-print("— 13. Les cornières, le choix de profilé et les soudures branchés : le site, Streamlit, l'aide du bouton et le "
-      "paquet de la note disent la même note A3")
+print("— 13. Les cornières, le choix de profilé et les soudures branchés : le site et le paquet de la note disent la "
+      "même note A3")
 sys.path.insert(0, os.path.join(RACINE, "site", "web"))
 try:
     import construire as K_SITE  # noqa: E402
 finally:
     sys.path.pop(0)
-from acier.corniere import note as A4_CO  # noqa: E402  (l'ancienne note A4 des cornières : du code mort, la mutation)
 from api_web import corniere as S_CO, note_cas as NCAS, note_corniere as NC_CO, note_profil as NP_PR  # noqa: E402
 
 MODULES13 = {"corniere": S_CO, "profil": P_PR, "soudures": S_SO}
@@ -1753,83 +1746,36 @@ def fautes_site(cas13):
 f13 = fautes_site(CAS13)
 chk(f"le site ({len(CAS13)} notes : la note riche du relevé et le défaut de chaque module) : la note des cornières, du "
     "choix de profilé et des soudures est ENTIÈRE en A3 paysage, page à page celle du générateur A3 seul", not f13, f13)
+
+
+def note_a4_(etat_ou_cornieres, infos=None, chemin=None):
+    """(mutation) Une note au format d'AVANT : une page A4 paysage, la signature du générateur. L'ancienne note A4 des
+    cornières (acier/corniere/note.py, du code mort) servait ici ; elle est retirée le 27/12/2026 avec l'application
+    Streamlit (migration vers le seul site, étape 3)."""
+    from reportlab.pdfgen import canvas
+    t_ = io.BytesIO()
+    c_ = canvas.Canvas(t_, pagesize=(A4_PT[1], A4_PT[0]))
+    c_.drawString(72, 72, "note au format A4")
+    c_.showPage()
+    c_.save()
+    return t_.getvalue()
+
+
 _vrai_gn = N3_CO.generer_note
-N3_CO.generer_note = A4_CO.generer_note                          # le site rebranché sur l'ancienne note A4
+N3_CO.generer_note = note_a4_                                    # le site rebranché sur une note A4
 try:
     f13m = fautes_site(CAS13[1:2])
 finally:
     N3_CO.generer_note = _vrai_gn
-chk("mutation — les cornières rebranchées sur leur ancienne note A4 : le contrôle « tout en A3 » rougit",
+chk("mutation — les cornières rebranchées sur une note A4 (le format d'avant) : le contrôle « tout en A3 » rougit",
     f13m and "A3" in f13m[0][2], f13m)
 
-# Streamlit : le bouton « 📄 Note » des soudures fait la note du cas actif par le même générateur (son appel, lu dans
-# modules/soudures.py, est rejoué ici tel quel) ; même texte que le site, page à page (la date que Streamlit ne passe pas
-# exceptée) — les cas d'un seul cas : le C du bureau, deux plats symétriques, le montant CHS
-SRC_ST = {k_: open(os.path.join(RACINE, "modules", f_), encoding="utf-8").read()
-          for k_, f_ in (("soudures", "soudures.py"), ("corniere", "corniere.py"), ("profil", "choix_profile.py"))}
-APPEL_ST = ('NT.generer_note(etat, cas, {"nom_projet": ident.get("projet", ""), "partie": ident.get("partie", ""), '
-            '"indice": ident.get("indice", "0")})')
-DATE13 = re.compile(r"\b\d\d/\d\d/\d{4}\b")
-
-
-def bouton_st(etat):
-    """Le bouton « 📄 Note » de l'écran Streamlit des soudures, son appel tel quel (``APPEL_ST``)."""
-    cas, ident = etat["cas"][etat.get("actif", 0)], etat.get("identification") or {}
-    return eval(APPEL_ST, {"NT": N3_SO, "etat": etat, "cas": cas, "ident": ident})
-
-
-def ecarts_st(cas_st):
-    out_ = []
-    for nom_, e_ in cas_st:
-        e_ = S_SO.normaliser(copy.deepcopy(e_))
-        e_["identification"] = {"projet": INFOS["chantier"], "partie": INFOS["nom"], "indice": INFOS["indice"]}
-        st_ = [DATE13.sub("date", x) for x in textes(bouton_st(copy.deepcopy(e_)))]
-        si_ = [DATE13.sub("date", x) for x in textes(site_("soudures", e_))]
-        if st_ != si_:
-            out_.append((nom_, len(st_), len(si_)))
-    return out_
-
-
-CAS_ST = [(n_, dict(CAS_SO)[n_]) for n_ in ("défaut", "deux plats", "montant CHS")]
-e_st = ecarts_st(CAS_ST)
-appel = re.sub(r"\s+", " ", SRC_ST["soudures"]).replace("( ", "(")
-chk("Streamlit — soudures : le bouton « 📄 Note » appelle le générateur A3 (acier/soudures/note.py) ; sa note est celle "
-    "du site, même texte page à page (le C du bureau, deux plats symétriques, le montant CHS)",
-    "from acier.soudures import note as NT" in SRC_ST["soudures"] and APPEL_ST in appel and not e_st, e_st)
-_vrai_gn_so = N3_SO.generer_note
-N3_SO.generer_note = lambda etat, cas=None, infos=None, chemin=None: _vrai_gn_so(etat, cas, dict(infos or {}, sans_taux=True), chemin)
-try:
-    e_st_m = ecarts_st(CAS_ST[:1])
-finally:
-    N3_SO.generer_note = _vrai_gn_so
-chk("mutation — le bouton Streamlit qui ferait une autre note (sans les taux) : la parité rougit", bool(e_st_m), e_st_m)
+# (27/12/2026, étape 3 de la migration : les contrôles « Streamlit — soudures : le bouton 📄 Note … », sa mutation,
+#  « Streamlit — cornières et choix de profilé : leur écran n'a pas de bouton PDF », « l'aide du bouton PDF est UNE
+#  phrase du gabarit » et sa mutation sont partis avec les écrans dont ils lisaient la source)
 # ce que chaque note charge, relevé comme la construction du site le relève (un sous-processus par module, comme dans
 # le navigateur : site/web/construire.releve_note)
 rel13 = K_SITE.releve_note(list(MODULES13))["par_module"]
-chk("Streamlit — cornières et choix de profilé : leur écran n'a pas de bouton PDF (aucun chemin vers une note, A4 ou "
-    "A3) ; l'ancienne note A4 des cornières n'est plus appelée hors des tests (code mort, gardé jusqu'à la validation "
-    "en ligne)",
-    all("download_button" not in SRC_ST[k_] and "generer_note" not in SRC_ST[k_] and "pdf" not in SRC_ST[k_].lower()
-        for k_ in ("corniere", "profil"))
-    and not [f_ for f_ in rel13["corniere"]["depot"] if f_ in ("acier/corniere/note.py", "acier/corniere/methode.py")])
-
-
-# l'aide du bouton : UNE phrase pour toutes les notes acier (acier/note_a3/document.aide_pdf), lue par les écrans
-# Streamlit des assemblages (avec le plan de principe) et des soudures (sans plan) ; aucun texte n'annonce l'ancienne note
-def fautes_aide(src):
-    f_ = [] if "help=NT.AIDE_PDF" in src else ["l'aide du bouton « 📄 Note » n'est pas NT.AIDE_PDF"]
-    return f_ + [f"« {m_} »" for m_ in ("A4", "deux pages", "2 pages", "méthode et détail") if m_ in src]
-
-
-fa_ = fautes_aide(SRC_ST["soudures"])
-chk("l'aide du bouton PDF est UNE phrase du gabarit (« " + DOC_G.aide_pdf(False) + " ») : les assemblages la lisent avec "
-    "le plan de principe, les soudures sans ; l'écran Streamlit des soudures n'annonce plus « deux pages »",
-    A3.AIDE_PDF == DOC_G.aide_pdf(True) and N3_SO.AIDE_PDF == DOC_G.aide_pdf(False)
-    and A3.AIDE_PDF.startswith(DOC_G.AIDE) and "A3 paysage" in DOC_G.AIDE and not fa_, fa_)
-fa_m = fautes_aide(SRC_ST["soudures"].replace("help=NT.AIDE_PDF", 'help="Note de calcul PDF en deux pages : calcul, '
-                                                                  'méthode et détail"'))
-chk("mutation — l'aide d'avant (« deux pages … méthode et détail ») : le contrôle rougit", len(fa_m) >= 2, fa_m)
-
 # le paquet de la note (site/web/construire.py) : la construction RELÈVE ce que chaque note A3 charge — le développement
 # du moteur, les fichiers de la note, le kit — et le paquet construit (note.zip, à côté de moteur.zip) les porte
 ATTENDUS13 = {"corniere": ("acier/corniere/developpement.py", "acier/corniere/note_a3.py", "acier/corniere/note_a3_plan.py",
@@ -2230,6 +2176,8 @@ finally:
     CP15.secours = vrai_secours15
 chk(f"mutation — la règle des coupures sans son repli de secours (un groupe trop large reste entier) : la ligne sort de sa "
     f"colonne de {deb15_m:.0f} pt, le contrôle rougit", deb15_m > 0.5, deb15_m)
+
+conclure(chk, GEL, 2)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

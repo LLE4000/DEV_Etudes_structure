@@ -42,7 +42,7 @@ with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du_corrige as _corrige  # noqa: E402
+from parite_double_corniere import materiau_du_corrige as _corrige  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 
 print("=== 1. Substitutions numériques ===")

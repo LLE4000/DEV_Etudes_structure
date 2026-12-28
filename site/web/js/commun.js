@@ -455,7 +455,7 @@ export const ACTIONS_SANS_MOTEUR = '[data-action="exporter"], [data-action="impr
 export function texteEchecDemarrage(e, moteur) {
   const m = String((e && e.message) || e || "").trim().replace(/[.\s]+$/, "");
   if (moteur && moteur.perime) return `${m}.`;
-  return `Le moteur n'a pas pu démarrer : ${m || "raison inconnue"}. Si cela persiste, utilisez Streamlit.`;
+  return `Le moteur n'a pas pu démarrer : ${m || "raison inconnue"}.`;
 }
 export function bandeauDemarrage({ texte = TEXTE_DEMARRAGE, signal } = {}) {
   const noeuds = [];

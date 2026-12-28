@@ -53,7 +53,7 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from acier.assemblages import trous as TR  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du_corrige  # noqa: E402
+from parite_double_corniere import materiau_du_corrige  # noqa: E402
 from acier.bibliotheques import DB, PERSO, find  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import commun as C  # noqa: E402

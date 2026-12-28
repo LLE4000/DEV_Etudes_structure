@@ -1,42 +1,33 @@
 # -*- coding: utf-8 -*-
-"""Rapport d'un PROJET d'assemblages : page(s) de garde — bandeau, cartouche,
-sommaire avec pastille et numéro de page —, un RÉCAPITULATIF (une ligne par
-assemblage : profilés, efforts, taux maximal, vérification dimensionnante,
-état), puis la note de chaque assemblage telle que son module la produit, le
-tout assemblé en un seul PDF avec un signet par partie. Sans Streamlit :
-``generer_rapport(projet, infos)`` rend les octets.
+"""Le document d'un PROJET d'assemblages, ses PIÈCES COMMUNES : la garde et son sommaire (``garde``,
+``lignes_sommaire``, ``ligne_recap_sommaire``), le RÉCAPITULATIF (``_recap`` : une ligne par assemblage — profilés,
+efforts, taux maximal, vérification dimensionnante, état ; ``pages_recap``), le papier (``en_a3``, ``papier``) et ce que
+chaque note reçoit (``infos_note``, ``etat_de``, ``titre_de``, ``mode_de``).
 
-La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) :
-même bandeau, même cartouche, même sommaire ; les numéros de page sont
-calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le sommaire continue sur une
-deuxième page de garde au-delà de onze lignes. En A3, sans la légende des couleurs : son sommaire n'a pas de
-pastille (``garde`` : celle du gabarit des notes acier, ``acier/note_a3/document.garde``).
+L'ASSEMBLEUR du document est la note du site, ``api_web/note_assemblages.document`` : il dessine la garde et le
+récapitulatif avec ces pièces, y joint la note de chaque assemblage, pose un signet par partie. Jusqu'au 27/12/2026 ce
+fichier portait aussi l'assembleur de l'écran Streamlit (``generer_rapport``, ``notes``) : il est parti avec les écrans.
 
-Une entrée dont le calcul ou la note échoue ne fait pas échouer le rapport :
-elle y figure par une page d'erreur et une pastille « calcul impossible ».
+La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) : même bandeau, même cartouche,
+même sommaire ; les numéros de page sont calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le
+sommaire continue sur une deuxième page de garde au-delà de onze lignes. En A3, sans la légende des couleurs : son
+sommaire n'a pas de pastille (``garde`` : celle du gabarit des notes acier, ``acier/note_a3/document.garde``).
 
-Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un rapport dont TOUS les
+Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un document dont TOUS les
 assemblages sont d'un type converti (``note_a3.en_a3``) est ENTIER en A3 paysage — garde, sommaire, récapitulatif
-(``papier``), la note A3 de chaque assemblage (``_note_de`` : la règle ``note_a3.generateur``), une page d'erreur.
-Depuis le lot NA3 (12/12/2026), les huit types sont convertis : tout rapport est en A3. La branche de l'ancien format
-(garde et récapitulatif A4 portrait, notes A4 paysage) reste écrite — un document ne mélange pas les formats — mais
-aucun type ne la prend plus.
+(``papier``), la note A3 de chaque assemblage. Depuis le lot NA3 (12/12/2026), les huit types sont convertis : tout
+document est en A3. La branche de l'ancien format (garde et récapitulatif A4 portrait, notes A4 paysage) reste écrite —
+un document ne mélange pas les formats — mais aucun type ne la prend plus.
 """
-import importlib
-import os
-import tempfile
 from datetime import datetime
 
-from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.pagesizes import A4
 
 from acier import registre
 from acier import projet as modele
 from acier.note_a3 import recapitulatif as RC
-from ndc_pdf import data as ndc_data
-from ndc_pdf.kit import Doc
-from ndc_pdf.styles import Encre
 
-A4P, A4L = A4, landscape(A4)
+A4P = A4
 TITRE = "Assemblages métalliques"
 BUREAU = "Bureau d'Études Valens · Note de calcul"
 LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, ou à vérifier   ·   "
@@ -45,20 +36,6 @@ LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, 
 ETATS = {"ok": "Vérifié", "att": "Sous réserve", "av": "À vérifier", "ko": "Non vérifié", "err": "Calcul impossible"}
 CAP_RECAP = RC.PAR_PAGE            # assemblages par page du récapitulatif (le kit : deux lignes chacun)
 TITRE_RECAP = "Récapitulatif des assemblages"
-
-
-def _module(type_id):
-    t = registre.trouver(type_id)
-    if not t or not t[1].disponible:
-        raise ValueError(f"Type d'assemblage inconnu : {type_id}")
-    return registre.charger(t[1])
-
-
-def _note_de(m, cle=None, a3=False):
-    """Le générateur de la note de l'assemblage dont ``m`` est l'écran (``cle`` : sa configuration) : son ``note.py``,
-    ou son ``note_a3.py`` dans un rapport en A3 (``a3`` ; la règle : ``note_a3.generateur``)."""
-    from acier.assemblages.note_a3 import generateur
-    return importlib.import_module(generateur(m.__name__.rsplit(".", 1)[0], cle, a3))
 
 
 def en_a3(projet) -> bool:
@@ -125,55 +102,6 @@ def etat_de(R):
     return "ko"
 
 
-def _page_erreur(e, message, page=A4L):
-    """Une page qui dit pourquoi la note manque : A4 paysage, ou ``page`` (A3 paysage dans un rapport en A3)."""
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="erreur_assemblage_")
-    os.close(fd)
-    S = Encre()
-    d = Doc(chemin, page, title="Note de calcul")
-    d.new_page(page)
-    d.t(S.margin, d.H - 48, f"{modele.repere(e) or '—'} — {titre_de(e['type'])}", S.f_h, 14, S.ink)
-    d.t(S.margin, d.H - 72, "CALCUL IMPOSSIBLE", S.f_v, 8, S.ko, track=1.6)
-    d.t(S.margin, d.H - 92, d.fit(message, S.f_b, 9, d.W - 2 * S.margin), S.f_b, 9, S.mut)
-    d.t(S.margin, d.H - 110, "Ouvrir l'assemblage dans l'application pour corriger ses données.", S.f_b, 9, S.mut)
-    d.save()
-    with open(chemin, "rb") as fh:
-        data = fh.read()
-    os.remove(chemin)
-    return data
-
-
-def notes(projet, infos):
-    """``[(entrée, info, octets, nb_pages), …]`` dans l'ordre du projet ;
-    ``info`` = ``{"etat", "eta", "gov"}`` (taux maximal et vérification
-    dimensionnante, None / message en cas d'échec)."""
-    # pymupdf est chargé ICI, pas en tête du module : la garde et le récapitulatif
-    # (lignes_sommaire, _recap…) servent aussi la note du site, dans un navigateur
-    # qui n'a pas pymupdf (api_web/note_assemblages.py) — sans effet sur le rapport
-    import pymupdf
-    a3 = en_a3(projet)
-    out = []
-    for e in modele.entrees(projet):
-        try:
-            m = _module(e["type"])
-            u = {k: m.ecran_saisie.valeur_widget(k, (e.get("values") or {}).get(k)) for k in m.CLES}
-            R = m.compute(u)
-            mod = _note_de(m, e["type"], a3)
-            pdf = mod.generer_note(R, infos_note(infos, e))
-            info = {"etat": etat_de(R), "eta": float(R.eta_max or 0.0), "gov": R.gov.label if R.gov else ""}
-            if a3 and hasattr(mod, "TYPE"):         # un rapport en A3 : taux et dimensionnante comme dans la note
-                from acier.assemblages.note_a3 import ligne_recap
-                info.update(ligne_recap(mod.TYPE, R))
-        except Exception as exc:  # noqa: BLE001 — le rapport doit sortir, l'erreur s'y lit
-            message = f"{type(exc).__name__}: {exc}"
-            # (la page d'erreur prend le papier des notes : A3 paysage dans un rapport en A3, A4 paysage sinon)
-            pdf = _page_erreur(e, message, papier(True)) if a3 else _page_erreur(e, message)
-            info = {"etat": "err", "eta": None, "gov": message}
-        n = pymupdf.open(stream=pdf, filetype="pdf").page_count
-        out.append((e, info, pdf, n))
-    return out
-
-
 def _couleur(style, etat):
     return {"ok": style.ok, "att": style.att, "av": style.att, "ko": style.ko}.get(etat, style.mut)
 
@@ -225,44 +153,3 @@ def _recap(S, d, doc, elems):
         elements.append(RC.Element([modele.repere(e) or "—", titre_de(e["type"])], eta, ETATS[info["etat"]], info["etat"],
                                    modele.description(e.get("values") or {}), info.get("gov") or ""))
     return RC.dessiner(S, d, doc, TITRE_RECAP, COLONNES_RECAP, elements, sans, legende=LEGENDE, par_page=CAP_RECAP)
-
-
-def generer_rapport(projet, infos):
-    """Le rapport (bytes) : garde(s), récapitulatif, notes ; signets."""
-    import pymupdf                    # chargé ici : voir notes()
-    infos = infos or {}
-    elems = notes(projet, infos)
-    S = Encre()
-    a3 = en_a3(projet)
-    lignes = lignes_sommaire(elems, S, a3)
-    n_recap = pages_recap(len(elems))
-    avant = ligne_recap_sommaire(n_recap, "Taux de travail et vérification dimensionnante de chaque assemblage", a3)
-    doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-    doc_meta["bureau"], doc_meta["titre"] = BUREAU, TITRE
-
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
-    os.close(fd)
-    page = papier(a3)
-    d = Doc(chemin, page, title=f"Note de calcul — {TITRE}")
-    d.new_page(page)
-    n_garde = garde(S, d, doc_meta, lignes, avant, a3)
-    n_recap_dessine = _recap(S, d, doc_meta, elems)
-    d.save()
-    with open(chemin, "rb") as fh:
-        tete = fh.read()
-    os.remove(chemin)
-    assert n_recap_dessine == n_recap, "le sommaire et le récapitulatif ne comptent pas les mêmes pages"
-
-    out = pymupdf.open()
-    out.insert_pdf(pymupdf.open(stream=tete, filetype="pdf"))
-    toc = [[1, "Récapitulatif", n_garde + 1]] if n_recap else []
-    page = n_garde + n_recap + 1
-    for (e, info, pdf, n), lg in zip(elems, lignes):
-        out.insert_pdf(pymupdf.open(stream=pdf, filetype="pdf"))
-        toc.append([1, lg["titre"], page])
-        page += n
-    out.set_toc(toc)
-    out.set_metadata({"title": f"Note de calcul — {TITRE}", "author": "Bureau d'Études Valens"})
-    data = out.tobytes(garbage=3, deflate=True)
-    out.close()
-    return data

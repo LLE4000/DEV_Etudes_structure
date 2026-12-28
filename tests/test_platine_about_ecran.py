@@ -1,40 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Écran, dessins et note du module platine d'about (AppTest, application
-réelle).
+"""Dessins et note du module platine d'about.
+
+(27/12/2026, migration vers le seul site, étape 3) L'écran Streamlit de ce module est retiré avec
+l'application. Les parties de cette suite qui le pilotaient (AppTest : navigation, écran, source unique,
+prédimensionnement, benchmark et exports, étanchéité, Tableau 3.3 non conforme, charte) sont parties avec lui ;
+restent les contrôles du code que le site garde.
 
 Chaque garantie rougit si on la retire :
-  1. NAVIGATION : la carte « Platine d'about (hauteur partielle) » est
-     DISPONIBLE sur la page de sélection, « Ouvrir » mène au module.
-  2. ÉCRAN : titre court + barre d'outils partagée, deux colonnes, colonne
-     du dessin FIGÉE (CSS sticky, conteneur pab_col_dessin), deux composants,
-     carte par objet à droite rendue par le kit (mode en segmented_control,
-     « Dessin interactif » en tête du dessin, visserie au cartouche) SANS la
-     géométrie (elle vit sur le dessin) ; nature de NEd seulement si NEd > 0 ;
-     onglet Vérifications : légende, périmètre et Tableau 3.3 dans des replis.
-  3. SOURCE UNIQUE : un message du dessin (cote, glissement vertical,
-     panneau) écrit dans pab_<clé> et recalcule ; VEd = 450 → NON VÉRIFIÉ ;
-     NEd > 0 fait apparaître la nature, Tying fait apparaître γMu.
-  4. PRÉDIM : solutions cliquables, « Appliquer » recopie et repasse en
-     VÉRIFICATION.
   5. DESSINS : SVG valides (3 vues × écran/fabrication) ; la portée ne
      glisse QUE verticalement (pas de jeu gh) ; renvois de perçage, zt ;
-     répartition des cotes SANS doublon sur le plan de principe ;
-     composant : glissement vertical seul pris en charge.
+     répartition des cotes SANS doublon sur le plan de principe ; les
+     semelles de la vue en plan.
   6. NOTE : 2 pages A4 paysage sans débordement (défaut + cas figés),
      échelle normalisée, cartouche PLATINE + visserie + rédacteur, γM0 ANB ;
-     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts de la charte).
-  7. BENCHMARK dans l'application : VALIDÉ ; exemple chargé ; exports (le
-     rédacteur saisi figure dans l'export texte).
-  8. ÉTANCHÉITÉ : aucune clé asm_ / fpl_ / béton créée.
-  9. CHARTE : rien ne se perd (66 clés), aides ≤ 160 et seulement depuis
-     AIDES, libellés ≤ 22 / 16 / 20, options ≤ 28, aucune ligne d'objet > 4,
-     4 « ? » au défaut, HYPOTHÈSES sur les 13 cas figés sans segment perdu.
+     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts de la charte) ; sur les
+     cas figés : aucun segment perdu, un § du guide toujours précédé de
+     « MSB P5 », une fois par ligne ; les GROUPES des entrées sans note morte.
 
 Lancement : python3 tests/test_platine_about_ecran.py
 """
 import json
 import os
-import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -43,11 +29,8 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
-from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from acier.assemblages import carte  # noqa: E402
-from acier.assemblages.poutre_poutre.platine_about import (interface, ecran_saisie, ecran_resultats,  # noqa: E402
-                                                           entrees, moteur, schemas, note, texte)
+from acier.assemblages.poutre_poutre.platine_about import (entrees, moteur, schemas, note)  # noqa: E402
 
 OK, KO = [], []
 
@@ -57,141 +40,6 @@ def chk(nom, cond, info=""):
     print(("  OK    " if cond else "  ECHEC ") + nom
           + (f"   [{info}]" if info and not cond else ""))
 
-
-def md(at):
-    return "\n".join(str(m.value) for m in at.markdown) + "\n" + "\n".join(str(c.value) for c in at.caption)
-
-
-def run(at):
-    at.run()
-    if at.exception:
-        chk("aucune exception", False, str(at.exception[0].message)[:200])
-    return at
-
-
-def cles_widgets(at):
-    return {w.key for w in list(at.number_input) + list(at.selectbox) + list(at.text_input) + list(at.checkbox)
-            + list(at.segmented_control) if w.key}
-
-
-def expanders(at):
-    return [str(x.label) for x in at.expander]
-
-
-def message(at, changes, t):
-    derniers = at.session_state["pab_ui_dernier_clic"]
-    if derniers.get("pab_cmp_elev") != t:
-        derniers["pab_cmp_elev"] = t
-        for k, v in changes.items():
-            at.session_state["pab_" + k] = ecran_saisie.valeur_widget(k, v)
-
-
-# ================================================================
-print("=== 1. Navigation ===")
-at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-at.session_state["page"] = "Assemblages métalliques"
-run(at)
-chk("la carte « Platine d'about (hauteur partielle) » est sur la page de sélection, ouvrable",
-    "Platine d'about (hauteur partielle)" in md(at)
-    and any(b.key == "asm_btn_open_platine_about" for b in at.button))
-at.button(key="asm_btn_open_platine_about").click(); run(at)
-chk("« Ouvrir » mène au module", not at.exception and at.session_state["asm_courant"] == "platine_about")
-chk("en-tête du module", "platine d'about de hauteur partielle" in md(at))
-
-# ================================================================
-print("\n=== 2. Écran ===")
-cles = [k for k in at.session_state.to_dict() if k.startswith("pab_") and k[4:] in interface.CLES]
-chk(f"les {len(interface.CLES)} clés d'entrée existent en session", len(cles) == len(interface.CLES), str(len(cles)))
-t = md(at)
-chk("cas par défaut : ASSEMBLAGE VÉRIFIÉ, 51,7 % (stabilité du grugeage), dimensionnante nommée comme dans la note",
-    "ASSEMBLAGE VÉRIFIÉ" in t and "NON VÉRIFIÉ" not in t and "51,7 %" in t
-    and "Grugeage – stabilité (c)" in t)
-chk("taux par élément : Boulons, Platine, Portée, Porteuse, Soudure",
-    all(x in t for x in ("Boulons", "Platine", "Portée", "Porteuse", "Soudure")))
-chk("deux composants empilés dans la colonne figée (CSS sticky sur pab_col_dessin)",
-    len(at.get("component_instance")) == 2 and "position: sticky" in t and "st-key-pab_col_dessin" in t)
-w = cles_widgets(at)
-donnees = {k for k in w if k.startswith("pab_") and k[4:] in interface.CLES}
-chk("la géométrie ne se règle QUE sur le dessin (aucune cote dans la carte)",
-    not donnees & {"pab_" + k for k in ecran_saisie.GEOMETRIE_DESSIN}, str(sorted(donnees)))
-chk("carte par objet : mode, profilés, nuance de la platine, boulons, rangées, efforts, visserie",
-    {"pab_mode_calc", "pab_prof_P", "pab_prof_S", "pab_nu_pl", "pab_boulon_u", "pab_n1_u",
-     "pab_V_Ed", "pab_N_Ed", "pab_visserie", "pab_g_M0"} <= w)
-chk("la nature de NEd n'apparaît qu'avec NEd > 0 (au défaut NEd = 0 : une compression n'a pas de nature)",
-    "pab_nat_N" not in w and at.session_state["pab_nat_N"] == entrees.NAT_ELU)
-chk("γMu n'apparaît qu'en tying", "pab_g_Mu" not in w)
-chk("le mode est un segmented_control (clé pab_mode_calc, valeurs brutes inchangées)",
-    any(x.key == "pab_mode_calc" for x in at.segmented_control)
-    and at.session_state["pab_mode_calc"] == "VÉRIFICATION")
-chk("« Dessin interactif » en tête de la colonne dessin (clé pab_ui_composant), titre court et barre partagée",
-    "pab_ui_composant" in w and "Platine d'about partielle" in t and "version 1.0" in t
-    and {"pab_btn_retour", "pab_btn_home", "pab_btn_save_dl", "pab_btn_pdf", "pab_btn_reset"}
-    <= {b.key for b in list(at.button) + list(at.get("download_button"))})
-chk("plus de bouton ❔ ni de cellule Version", not any(b.key == "pab_btn_version" for b in at.button)
-    and "Version 1.0" not in t)
-chk("onglet par défaut : Vérifications (groupe de boulons) ; Tableau 3.3 replié, verdict dans le titre",
-    at.session_state["pab_ui_onglet"] == "Vérifications"
-    and "Groupe : cisaillement et pression diam." in t and "Pinces et entraxes (Tab. 3.3) : conforme" in expanders(at))
-chk("la limite « flexion TRANSVERSALE de l'âme porteuse » est écrite en clair (expander Périmètre)",
-    "flexion TRANSVERSALE de l'âme porteuse" in t
-    # (7 sans objet depuis le lot de clôture : la flexion dans le plan d'une platine courte, « pip », inactive ici)
-    and any(x.startswith("Périmètre de la vérification — 5 non revérifiés · 7 sans objet") for x in expanders(at)))
-chk("légende des natures après les tables, références dans un repli",
-    "formule de l'Eurocode" in t and "Légende et références" in expanders(at)
-    and "Références : EC3 = EN 1993-1-8" in t)
-chk("colonne Réf. sans commentaire interne", "même modèle que" not in t)
-# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »
-chk("le texte de l'ancien bouton ❔ vit dans Méthode « Ce que la méthode vérifie » ; « Données de bibliothèque » ajouté",
-    "#### Ce que la méthode vérifie" in ecran_resultats.METHODE and "tying §2.3" in ecran_resultats.METHODE
-    and "#### Données de bibliothèque" in ecran_resultats.METHODE)
-
-# ================================================================
-print("\n=== 3. Source unique ===")
-message(at, {"V_Ed": 450}, 1001); run(at)
-chk("message du dessin : VEd = 450 → NON VÉRIFIÉ", "ASSEMBLAGE NON VÉRIFIÉ" in md(at))
-message(at, {"V_Ed": 125, "hp_u": 140}, 1002); run(at)
-chk("hp = 140 → alerte bloquante pince basse, « Localiser » disponible",
-    "pince basse" in md(at) and any(b.key == "pab_btn_al_e1bot" for b in at.button))
-at.button(key="pab_btn_al_e1bot").click(); run(at)
-chk("chip d'alerte : hp modifiable sur place", any(x.key == "pab_fix_hp_u" for x in at.number_input))
-at.number_input(key="pab_fix_hp_u").set_value(190.0); run(at)
-chk("la chip écrit dans la source unique et le blocage disparaît",
-    float(at.session_state["pab_hp_u"]) == 190.0 and "pince basse" not in md(at))
-message(at, {"d_top": 10}, 1003); run(at)
-chk("glissement vertical Δz → clé écrite, recalcul", float(at.session_state["pab_d_top"]) == 10.0
-    and not at.exception)
-message(at, {"d_top": 0}, 1004); run(at)
-at.number_input(key="pab_N_Ed").set_value(60.0); run(at)
-chk("NEd = 60 > 0 : la nature de NEd apparaît dans la carte (ELU / Tying), γMu toujours absent",
-    "pab_nat_N" in cles_widgets(at) and "pab_g_Mu" not in cles_widgets(at))
-at.selectbox(key="pab_nat_N").set_value("Tying (accidentel)"); run(at)
-chk("nature Tying : γMu apparaît dans les paramètres avancés (4e case de COEFF. γ)",
-    "pab_g_Mu" in cles_widgets(at) and at.session_state["pab_nat_N"] == "Tying (accidentel)")
-at.number_input(key="pab_N_Ed").set_value(0.0); run(at)
-chk("NEd = 0 : nature et γMu disparaissent, la valeur de la nature reste en session (fichier conservé)",
-    "pab_nat_N" not in cles_widgets(at) and "pab_g_Mu" not in cles_widgets(at)
-    and at.session_state["pab_nat_N"] == "Tying (accidentel)")
-at.session_state["pab_nat_N"] = entrees.NAT_ELU; run(at)
-
-# ================================================================
-print("\n=== 4. Prédim ===")
-at.segmented_control(key="pab_mode_calc").set_value("PRÉDIMENSIONNEMENT"); run(at)
-chk("bandeau prédimensionnement", "Mode prédimensionnement" in md(at))
-chk("en prédim : Taux cible · Ø minimal · Ø maximal dans la rangée d'en-tête, plus de caption « ◆ pilotés »",
-    {"pab_eta_c", "pab_pd_dmin", "pab_pd_dmax"} <= cles_widgets(at) and "◆ pilotés par la proposition" not in md(at))
-at.session_state["pab_ui_onglet"] = "Prédim"; run(at)
-boutons = [b for b in at.button if b.key and b.key.startswith("pab_btn_sol_")]
-chk("solutions proposées cliquables", len(boutons) >= 1)
-retenue = [b for b in boutons if b.type == "primary"]
-(retenue[0] if retenue else boutons[0]).click(); run(at)
-lu = {k: at.session_state.get("pab_" + k) for k in interface.CLES}
-Rl = moteur.compute(lu)
-chk("« Appliquer » : VÉRIFICATION + platine et boulons recopiés, vérifiés",
-    at.session_state["pab_mode_calc"] == "VÉRIFICATION" and Rl.verified
-    and 8 <= float(at.session_state["pab_tp_u"]) <= Rl.tp_max + 1e-9)
-at.button(key="pab_btn_reset").click(); run(at)
-chk("réinitialiser : retour aux défauts", float(at.session_state["pab_hp_u"]) == 190.0
-    and float(at.session_state["pab_p3_u"]) == 90.0)
 
 # ================================================================
 print("\n=== 5. Dessins ===")
@@ -210,10 +58,6 @@ svg_ec = schemas.elevation(R0, schemas.options_ecran(R0)).svg()
 chk("élévation écran : glissement vertical seul exposé (data-drag2 sans data-drag), poignées n1",
     'data-drag2="d_top"' in svg_ec and "data-drag=" not in svg_ec
     and 'data-action="n1_u:+1"' in svg_ec and 'data-action="n1_u:-1"' in svg_ec)
-with open("acier/composants/svg_cliquable/static/index.html", encoding="utf-8") as fh:
-    js = fh.read()
-chk("composant : les pièces à glissement vertical seul sont prises en charge",
-    "g.ed[data-drag], g.ed[data-drag2]" in js and "kx ? Math.max" in js)
 sd = schemas.vue_droite(R0, schemas.options_fabrication(schemas.EXCLURE_DROITE, 12))
 face = next(p for p in sd.corps if p["t"] == "poly" and "pp" in p["cls"])
 xs = sorted(pt[0] for pt in face["pts"])
@@ -270,16 +114,6 @@ chk("vue en plan : semelle de la porteuse entière (± bP/2), semelle de la port
     semelles_dessus_ok(R0) and semelles_dessus_ok(moteur.compute(dict(d_nb=40, l_n=60)))
     and semelles_dessus_ok(moteur.compute(dict(prof_P="IPE 300", d_top=50, d_nt=0, l_n=0, z_C=55)))
     and semelles_dessus_ok(moteur.compute(dict(l_n=300))))
-g = ecran_resultats._panneaux(R0, entrees.defaults())
-chk("fenêtres d'objet : titres courts, libellés LIBELLE (une forme par clé), aides AIDES",
-    [g[k]["titre"] for k in ("G", "bolts", "beamS", "beamP", "plate", "weld", "efforts")]
-    == ["Groupe", "Boulons", "Poutre secondaire", "Poutre principale", "Platine", "Soudure", "Efforts"]
-    and all(c["lab"] == ecran_saisie.LIBELLE[c["key"]] for grp in g.values() for c in grp["champs"])
-    and all(c["help"] == ecran_saisie.AIDES.get(c["key"]) for grp in g.values() for c in grp["champs"]))
-chk("fenêtre Platine sans a_w (doublon retiré) ; Soudure le garde ; Poutre secondaire reçoit Δz, dc,sup, dc,inf, c",
-    "a_w" not in {c["key"] for c in g["plate"]["champs"]} and [c["key"] for c in g["weld"]["champs"]] == ["a_w"]
-    and {"d_top", "d_nt", "d_nb", "l_n", "lt_ok", "r_n"} <= {c["key"] for c in g["beamS"]["champs"]})
-
 # ================================================================
 print("\n=== 6. Note (2 pages) ===")
 R = moteur.compute(dict(id_projet="Halle A", id_rep="P3/S9", id_red="J. Dupont"))
@@ -345,102 +179,9 @@ for nom, cas in REF.items():
         nb += 1
         print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
 chk(f"les {len(REF)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
-
-# ================================================================
-print("\n=== 7. Benchmark et exports dans l'application ===")
-at.session_state["pab_ui_onglet"] = "Benchmark"; run(at)
-chk("onglet Benchmark : exemple publié + calculs manuels, statut VALIDÉ",
-    all(x in md(at) for x in ("BM1", "VAL-A", "VAL-B", "Benchmark du module : VALIDÉ")))
-at.button(key="pab_btn_bm_0").click(); run(at)
-chk("« Charger ces données » : l'exemple publié dans l'outil (VEd = 550, tying 275, hp = 430)",
-    float(at.session_state["pab_V_Ed"]) == 550.0 and float(at.session_state["pab_hp_u"]) == 430.0
-    # (lot de clôture du 27/11/2026, A9 : le chaînage d'une attache poutre–poutre ne vérifie pas l'âme porteuse — le
-    #  statut le dit ; le harnais suit)
-    and at.session_state["pab_nat_N"] == "Tying (accidentel)"
-    and "ASSEMBLAGE À VÉRIFIER (âme porteuse sous la traction non vérifiée)" in md(at))
-at.button(key="pab_btn_reset").click(); run(at)
-at.button(key="pab_btn_pdf").click(); run(at)
-# (12/12/2026, lot NA3, le harnais SUIT : le bouton imprime la note A3 du site — deux pages de calcul, le plan de principe)
-chk("« Générer PDF » depuis l'application : la note A3 (3 pages A3 paysage : deux de calcul, le plan de principe)",
-    bool(at.session_state.get("pab_pdf_bytes"))
-    and [(round(pg.rect.width), round(pg.rect.height))
-         for pg in pymupdf.open(stream=at.session_state["pab_pdf_bytes"], filetype="pdf")] == [(1191, 842)] * 3)
-at.session_state["pab_ui_onglet"] = "Note"; run(at)
-code = "\n".join(str(c.value) for c in at.code)
-chk("onglet Note : export texte avec statut, groupe et références",
-    # (le groupe de boulons suit le SCI P358, Check 8, depuis le lot de clôture : sa référence est « P358 Ch. 8 »)
-    "PLATINE D'ABOUT" in code and "VÉRIFIÉ" in code and "Tableau 3.3 : conforme" in code
-    and "P358 Ch. 8" in code)
-chk("le rédacteur saisi figure dans l'export texte (amendement 3 : un champ saisi et jamais lu)",
-    "Rédacteur : J. Dupont" in texte.construire_texte(moteur.compute(dict(id_red="J. Dupont")))
-    and "Rédacteur" not in texte.construire_texte(moteur.compute(dict())))
-at.session_state["pab_ui_onglet"] = "Méthode"; run(at)
-chk("onglet Méthode : ce que la méthode vérifie, modèle, tying, ANB belge, bibliothèque, limites",
-    all(x in md(at) for x in ("Ce que la méthode vérifie", "Modèle mécanique", "Tying", "Annexe nationale belge",
-                              "Données de bibliothèque", "Limites du modèle")))
-
-# ================================================================
-print("\n=== 8. Étanchéité ===")
-fuites = [k for k in at.session_state.to_dict()
-          if k.startswith(("b1_", "dal", "pre", "asm_", "fpl_")) and k != "asm_courant"]
-chk("aucune clé asm_ / fpl_ / béton créée par le module", not fuites, str(fuites[:5]))
-at.button(key="pab_btn_retour").click(); run(at)
-chk("◀ Assemblages ramène à la sélection", "asm_courant" not in at.session_state.to_dict())
-
-# ================================================================
-print("\n=== 9. Charte (les contrôles du kit sur la platine d'about) ===")
-D = ecran_saisie.D
-u0 = entrees.defaults()
-R0 = moteur.compute(dict(u0))
-cles_carte = carte.cles_carte(D)
-cles_fenetres = {c["key"] for grp in ecran_resultats._panneaux(R0, u0).values() for c in grp["champs"]}
-attendues = set(entrees.CHAMPS) | set(ecran_saisie.GEOMETRIE_DESSIN) | {"ui_niveau", "ui_composant"}
-atteignables = cles_carte | set(ecran_saisie.GEOMETRIE_DESSIN) | cles_fenetres | set(ecran_resultats.CLES_TETE_DESSIN)
-manquantes = sorted(attendues - atteignables)
-chk("rien ne se perd : les 66 clés de CHAMPS ∪ GEOMETRIE_DESSIN ∪ {ui_niveau, ui_composant} ont une destination",
-    len(attendues) == 66 and not manquantes, f"{len(attendues)} clés, manquantes {manquantes}")
-chk("la visserie reste atteignable (cartouche) ; ONGLETS inchangés",
-    "visserie" in cles_carte and ecran_resultats.ONGLETS == ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode"))
-chk("GEOMETRIE_DESSIN ∩ carte = ∅", not (cles_carte & set(ecran_saisie.GEOMETRIE_DESSIN)))
-sans_aide = [k for k in entrees.CHAMPS if k not in D.AIDES and carte.aide(D, k) is not None]
-longues = [k for k, v in D.AIDES.items() if len(v) > 160]
-chk("aide(k) is None hors AIDES ; toute aide ≤ 160", not sans_aide and not longues, str(sans_aide + longues))
-chk("aucun « ? » sur Nuance, Profilé, Boulon, Classe, dimensions, efforts, identification",
-    not ({"nu_P", "nu_S", "nu_pl", "prof_P", "prof_S", "boulon_u", "classe", "hP_u", "hS_u",
-          "V_Ed", "N_Ed", "n1_u", "id_rep", "id_red"} & set(D.AIDES)))
-trop = [(k, v) for k, v in D.LIBELLE.items() if len(v) > 22]
-r4 = [(k, D.LIBELLE[k]) for genre, cles in carte.rangees(D) if genre == "objet" and len(cles) == 4
-      for k in cles if len(D.LIBELLE[k]) > 16]
-r3 = [(k, D.LIBELLE[k]) for genre, cles in carte.rangees(D) if (genre == "suite" or len(cles) == 3)
-      for k in cles if len(D.LIBELLE[k]) > 20]
-chk("LIBELLE ≤ 22 partout, ≤ 16 dans une rangée de 4, ≤ 20 dans une rangée de 3 ou une continuation",
-    not trop and not r4 and not r3, str(trop + r4 + r3))
-
-
-def _mot(v):
-    t = re.match(r"[A-Za-zÀ-ÿ]+", v)
-    return bool(t) and len(t.group(0)) >= 3
-
-
-chk("capitale initiale des mots ; unités tirées de UNITE (VEd (kN), hp (mm), Rayon grugeage (mm))",
-    not [v for v in D.LIBELLE.values() if _mot(v) and v[:1] != v[:1].upper()]
-    and D.LIBELLE["V_Ed"] == "VEd (kN)" and D.LIBELLE["hp_u"] == "hp (mm)" and D.LIBELLE["r_n"] == "Rayon grugeage (mm)"
-    and D.LIBELLE["n1_u"] == "Rangées n1 (2 files)")
-longues = [(k, o) for k, f in entrees.CHAMPS.items() for o in (f.get("o") or []) if len(carte.affiche(D, k, o)) > 28]
-chk("options affichées ≤ 28 ; AFFICHAGE ⊂ options brutes ; Nature de NEd → ELU / Tying, valeurs brutes inchangées",
-    not longues and all(set(v) <= set(entrees.CHAMPS[k]["o"]) for k, v in D.AFFICHAGE.items())
-    and carte.affiche(D, "nat_N", entrees.NAT_ELU) == "ELU" and carte.affiche(D, "nat_N", entrees.NAT_TYING) == "Tying"
-    and entrees.NAT_TYING == "Tying (accidentel)" and entrees.MODE_VERIF == "VÉRIFICATION", str(longues))
-chk("aucune ligne d'objet > 4 widgets ; ↳ PLATINE et ↳ groupe à une case",
-    not [c for g_, c in carte.rangees(D) if g_ == "objet" and len(c) > 4]
-    and any(g_ == "suite" and c == ["nu_pl"] for g_, c in carte.rangees(D))
-    and any(g_ == "suite" and c == ["n1_u"] for g_, c in carte.rangees(D)))
-vis = carte.aides_visibles(D, u0)
-chk("« ? » visibles dans la carte au défaut ≤ 4 (mode, trou, catégorie, EFFORTS ELU)",
-    len(vis) <= 4 and set(vis) == {"mode_calc", "trou", "cat", "EFFORTS ELU"}, str(vis))
-chk("grugeage nommé c / dc,sup / dc,inf dans GROUPES (vue) et LIBELLE",
-    "dc,sup" in entrees.CHAMPS["d_nt"]["l"] and "dc,inf" in entrees.CHAMPS["d_nb"]["l"]
-    and D.LIBELLE["l_n"] == "c (mm)" and D.LIBELLE["d_nt"] == "dc,sup (mm)")
+# (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Quatre contrôles de la partie « Charte »
+# ne tenaient pas à l'écran Streamlit : ils lisent les entrées du module et les hypothèses de sa note, que le site garde.
+# Ils sont rétablis tels quels.
 chk("GROUPES sans note morte", not any(g_.get("note") for g_ in entrees.GROUPES))
 pertes, trop = [], []
 for nom, cas in REF.items():
@@ -465,26 +206,6 @@ doubles = [(nom, l) for nom, cas in REF.items() for l in note.lignes_hypotheses(
            if l.count("MSB P5") > 1]
 chk(f"HYPOTHÈSES : « MSB P5 » au plus une fois par ligne ({len(REF)} cas figés ; la variante tying k = 0,5 en "
     "garde deux, faute de place, écart écrit)", not doubles and l_ty[1].count("MSB P5") == 2, str(doubles[:3]))
-
-
-# ================================================================
-# Consolidation du 01/11/2026, point 6 : le Tableau 3.3 NON CONFORME — un contrôle par module. L'expander
-# s'ouvre d'office (le verdict est dans son titre) et « Localiser » sélectionne l'alerte de la pince.
-print("\n=== 10. Tableau 3.3 NON CONFORME ===")
-at33 = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-at33.session_state["page"] = "Assemblages métalliques"
-run(at33)
-at33.button(key="asm_btn_open_platine_about").click(); run(at33)
-at33.session_state["pab_hp_u"] = 140.0
-run(at33)
-e33 = [x for x in at33.expander if str(x.label).startswith("Pinces et entraxes (Tab. 3.3)")]
-chk("hp = 140 mm → « Pinces et entraxes (Tab. 3.3) : NON CONFORME », expander ouvert d'office",
-    bool(e33) and str(e33[0].label) == "Pinces et entraxes (Tab. 3.3) : NON CONFORME" and e33[0].proto.expanded,
-    str([str(x.label) for x in e33]))
-at33.button(key="pab_btn_dist_e1p").click(); run(at33)
-chk("« Localiser » de la ligne NON OK sélectionne son alerte (e1bot) ; sa rangée dit « Masquer »",
-    at33.session_state["pab_ui_alerte"] == "e1bot" and at33.button(key="pab_btn_al_e1bot").label == "Masquer",
-    str(at33.session_state["pab_ui_alerte"]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

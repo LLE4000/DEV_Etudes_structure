@@ -1,30 +1,35 @@
 # -*- coding: utf-8 -*-
-"""Tests du module « Soudures » du site (api_web/soudures.py) — et sa PARITÉ avec l'écran Streamlit.
+"""Tests du module « Soudures » du site (api_web/soudures.py) — et sa PARITÉ GELÉE avec l'écran Streamlit.
 
-Le calcul est le même par construction (les deux écrans appellent ``acier.soudures.etat.verifier``) ; ce qui peut
-diverger, c'est l'ÉTAT que chaque écran donne au moteur et ce qu'il AFFICHE. Ces tests le prouvent en exécutant
-l'écran Streamlit RÉEL (``modules.soudures.show``) avec un faux « st » qui enregistre chaque widget, chaque texte, et
-qui sait déclencher les rappels (on_change), les boutons, le tableau des cordons libres et l'ouverture d'un fichier :
+Jusqu'au 27/12/2026, cette suite exécutait l'écran Streamlit RÉEL (``modules.soudures.show``, avec un faux « st » qui
+enregistrait chaque widget, chaque texte, et déclenchait les rappels, les boutons, le tableau des cordons libres et
+l'ouverture d'un fichier), et comparait les deux écrans : le calcul est le même par construction (les deux appelaient
+``acier.soudures.etat.verifier``) ; ce qui pouvait diverger, c'était l'ÉTAT que chaque écran donnait au moteur et ce
+qu'il AFFICHAIT. L'écran est retiré (migration vers le seul site, étape 3). Ce que la comparaison prouvait est gardé par
+le GEL (tests/parite_gelee) : sur les mêmes cas, tirés des mêmes graines, ce que le site donne a l'empreinte prise le jour
+du retrait — quand la suite d'origine était verte.
 
-  A. COPIES NOMMÉES : les libellés, aides et options que le site recopie sont ceux de l'écran (lecture de son source).
-  B. PARITÉ DU CALCUL : sur des cas tirés au hasard dans chaque configuration, l'état relu par les deux écrans est le
-     même, le moteur rend les mêmes nombres AU BIT PRÈS, et les deux écrans affichent les mêmes chiffres (taux,
-     quatre lectures, messages et leur gravité, tableau des cordons, détail par point, efforts réduits, formules).
-  C. PARITÉ DE LA SAISIE : mêmes champs (et mêmes minimums) par configuration et par variante ; chaque saisie, case,
-     menu, bouton (+ Cas, copier, supprimer, k Eurocode, revenir à 100), le tableau des cordons libres et le fichier
-     JSON mènent au MÊME état dans les deux écrans — sauf les écarts VOULUS, nommés et vérifiés ici.
+  A. LA RELECTURE d'une ligne du tableau des cordons libres (400 lignes, cellules vides et NaN) : gelée. (Les copies
+     nommées — libellés, aides, options recopiés de l'écran — n'ont plus d'original : le site est leur source.)
+  B. LE CALCUL ET L'AFFICHAGE : sur des cas tirés au hasard dans chaque configuration, l'état relu, le résultat du moteur
+     AU BIT PRÈS et ce que la carte affiche (taux, quatre lectures, messages et leur gravité, tableau des cordons, détail
+     par point, efforts réduits, formules) sont gelés ; ce que le site écrit reste comparé au MOTEUR (le taux par la règle
+     du module, la couleur du statut, les réserves et les messages).
+  C. LA SAISIE : les champs du site, leurs minimums et les options de leurs menus, par configuration et par variante ;
+     les 1 328 saisies que la parité jouait dans l'écran (relevées avant son retrait :
+     tests/parite_gelee/soudures_saisies.json), les boutons (+ Cas, copier, supprimer, k Eurocode, revenir à 100), le
+     tableau des cordons libres et le fichier JSON — l'état que le site en tire est gelé ; les écarts VOULUS d'alors
+     restent écrits, côté site.
   D. LE SITE AFFICHE CE QUE LE MOTEUR CALCULE : verdict, lignes, fenêtres de calcul, sélecteurs (✓ retenu, ★ optimal),
      refus d'une saisie hors domaine, note abîmée refusée, échappement, écriture française.
-  E. MUTATIONS : chaque garantie ci-dessus rougit quand on casse la copie qu'elle surveille.
+  E. MUTATIONS : chaque garantie ci-dessus rougit quand on casse ce qu'elle surveille.
 
 Lancement : python3.12 tests/test_api_web_soudures.py (depuis la racine du dépôt).
 """
-import ast
 import contextlib
 import copy
 import dataclasses
 import html
-import io
 import json
 import os
 import random
@@ -32,7 +37,6 @@ import re
 import sys
 import types
 import warnings
-from decimal import Decimal
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
@@ -52,11 +56,10 @@ from api_web import soudures_carte as SCT  # noqa: E402
 
 from outils_gardes import lu_ecran as LE  # noqa: E402  (tests/ est le dossier du script : sys.path[0] avant l'insertion de la racine)
 
-import modules.liaison as LI  # noqa: E402
-import modules.soudures as MS  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
-P = MS.P
+GEL = Gel("api_web_soudures")
 
 
 def chk(nom, cond, info=""):
@@ -72,12 +75,6 @@ def sans_blanc(s: str) -> str:
     return re.sub(r"[\s   ]+", "", html.unescape(s))
 
 
-def chiffre(s: str) -> str:
-    """Une cellule de nombre, comparable d'un écran à l'autre : sans blancs, le signe « − » du site (typographique)
-    lu comme le « - » de l'écran Streamlit."""
-    return sans_blanc(s).replace("−", "-")
-
-
 def texte(h: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", h))).strip()
 
@@ -87,185 +84,6 @@ NOMBRE = re.compile(r"−?-?\d[\d   ]*(?:,\d+)?")
 
 def nombres(s: str):
     return [sans_blanc(x).replace("−", "-") for x in NOMBRE.findall(html.unescape(re.sub(r"<[^>]+>", " ", s)))]
-
-
-def meme_nombre(st: str, site: str, brut=None) -> bool:
-    """Le même nombre affiché par les deux écrans. Deux écarts seulement sont permis, ceux des deux règles d'écriture :
-    - le DEMI exact : le site arrondit demi vers l'extérieur comme les formules du moteur (commun.fr), l'écran
-      Streamlit au pair (format Python) — 1 122,5 s'écrit « 1 123 » sur le site et « 1 122 » dans Streamlit : le
-      chiffre de Streamlit est alors PAIR et celui du site le dépasse d'une unité du dernier rang, en valeur absolue ;
-      quand la valeur brute ``brut`` est connue, elle doit être un demi EXACT à ce rang (sa valeur binaire) ;
-    - le signe d'un zéro : Streamlit écrit « -0,0 », le site jamais ;
-    - (lot DH, étape 3, P7) la SAISIE RELUE : une valeur qui tombe sur le millième (une saisie, ou ce qui s'en déduit
-      exactement : ``affichage.est_saisie``) s'écrit telle quelle sur le site (« 78,75 », « 100,5 ») quand Streamlit
-      l'arrondit (« 79 », « 101 ») — permis seulement si la valeur brute est connue, que le site l'écrit EXACTEMENT et que
-      l'écriture de Streamlit en est l'arrondi.
-    Tout autre écart (un chiffre de plus, un rang, un signe) reste un écart."""
-    a, b = chiffre(st), chiffre(site)
-    if a == b:
-        return True
-    if a.lstrip("-") == b.lstrip("-"):
-        return not a.strip("-0,")                         # le seul signe permis : celui d'un zéro
-    if brut is not None and AF.est_saisie(brut) and re.fullmatch(r"-?\d+(,\d+)?", a) and re.fullmatch(r"-?\d+(,\d+)?", b):
-        va, vb = Decimal(a.replace(",", ".")), Decimal(b.replace(",", "."))
-        if vb == Decimal(repr(round(float(brut), 3))) and abs(va - vb) <= Decimal("0.5").scaleb(-len(a.partition(",")[2])):
-            return True
-    nd = len(a.partition(",")[2])
-    if nd != len(b.partition(",")[2]) or not re.fullmatch(r"-?\d+(,\d+)?", a) or not re.fullmatch(r"-?\d+(,\d+)?", b):
-        return False
-    ua, ub = int(a.replace(",", "").lstrip("-")), int(b.replace(",", "").lstrip("-"))
-    meme_signe = a.startswith("-") == b.startswith("-") or ua == 0
-    if brut is not None:
-        d = abs(Decimal(float(brut))).scaleb(nd)
-        if d - int(d) != Decimal("0.5"):
-            return False
-    return meme_signe and ua % 2 == 0 and ub == ua + 1
-
-
-def memes_nombres(st, site, bruts=None) -> bool:
-    bruts = bruts or [None] * len(st)
-    return len(st) == len(site) == len(bruts) and all(meme_nombre(x, y, z) for x, y, z in zip(st, site, bruts))
-
-
-# ====================================================================== le faux « st »
-class Relance(Exception):
-    """st.rerun()."""
-
-
-class Session(dict):
-    def __getattr__(self, k):
-        try:
-            return self[k]
-        except KeyError:
-            raise AttributeError(k) from None
-
-    def __setattr__(self, k, v):
-        self[k] = v
-
-
-class FauxSt:
-    """Un « st » qui EXÉCUTE l'écran : chaque widget prend sa valeur de session (ou sa valeur par défaut), est
-    enregistré avec son rappel ; les textes sont enregistrés ; un bouton est « cliqué » s'il est dans ``clics`` ;
-    le tableau des cordons libres passe par ``editeur`` ; st.rerun lève Relance."""
-
-    def __init__(self):
-        self.session_state = Session()
-        self.clics, self.editeur, self.fichier = set(), None, None
-        self.widgets, self.textes = {}, []
-        noop = (lambda *a, **k: None)
-        self.column_config = types.SimpleNamespace(SelectboxColumn=noop, TextColumn=noop, NumberColumn=noop)
-
-    def _w(self, sorte, label, key, defaut, **kw):
-        self.widgets[key] = dict(sorte=sorte, label=label, **kw)
-        if key not in self.session_state:
-            self.session_state[key] = defaut
-        return self.session_state[key]
-
-    def markdown(self, body="", unsafe_allow_html=False, **_):
-        self.textes.append(("md", str(body)))
-
-    def caption(self, body="", **_):
-        self.textes.append(("caption", str(body)))
-
-    def warning(self, body="", **_):
-        self.textes.append(("warning", str(body)))
-
-    def error(self, body="", **_):
-        self.textes.append(("error", str(body)))
-
-    def toast(self, body="", **_):
-        self.textes.append(("toast", str(body)))
-
-    def columns(self, spec, **_):
-        return [contextlib.nullcontext() for _ in range(spec if isinstance(spec, int) else len(spec))]
-
-    def tabs(self, noms):
-        return [contextlib.nullcontext() for _ in noms]
-
-    def container(self, **_):
-        return contextlib.nullcontext()
-
-    def expander(self, label, expanded=False, **_):
-        self.textes.append(("exp", label))
-        return contextlib.nullcontext()
-
-    def rerun(self):
-        raise Relance()
-
-    def number_input(self, label, value=None, step=None, format=None, key=None, on_change=None, args=(), help=None, min_value=None,
-                     max_value=None, width=None):
-        return self._w("nombre", label, key, value, step=step, on_change=on_change, args=args, min_value=min_value, max_value=max_value, help=help)
-
-    def text_input(self, label, value="", key=None, on_change=None, args=(), help=None, width=None, **_):
-        return self._w("texte", label, key, value, on_change=on_change, args=args, help=help)
-
-    def selectbox(self, label, options, index=0, format_func=str, key=None, on_change=None, args=(), help=None, label_visibility=None, width=None):
-        return self._w("menu", label, key, list(options)[index], options=list(options), format_func=format_func, on_change=on_change, args=args, help=help)
-
-    def segmented_control(self, label, options, default=None, format_func=str, key=None, on_change=None, args=(), help=None, selection_mode="single",
-                          width=None):
-        return self._w("segments", label, key, default, options=list(options), format_func=format_func, on_change=on_change, args=args, help=help)
-
-    def radio(self, label, options, format_func=str, index=0, key=None, on_change=None, args=(), horizontal=False, label_visibility=None):
-        return self._w("radio", label, key, list(options)[index], options=list(options), format_func=format_func, on_change=on_change, args=args)
-
-    def checkbox(self, label, value=False, key=None, on_change=None, args=(), help=None):
-        return self._w("case", label, key, value, on_change=on_change, args=args, help=help)
-
-    def pills(self, label, options, default=None, key=None, on_change=None, selection_mode="single", **_):
-        return self._w("pastilles", label, key, list(default or []), options=list(options), on_change=on_change, args=())
-
-    def button(self, label, key=None, **_):
-        self.widgets[key] = dict(sorte="bouton", label=label)
-        return key in self.clics
-
-    def download_button(self, label, data=None, file_name=None, key=None, **_):
-        self.widgets[key] = dict(sorte="telecharger", label=label, data=data, file_name=file_name)
-        return False
-
-    def file_uploader(self, label, type=None, key=None, **_):
-        self.widgets[key] = dict(sorte="fichier", label=label)
-        return self.fichier
-
-    def data_editor(self, df, key=None, **_):
-        self.widgets[key] = dict(sorte="tableau", df=df)
-        return self.editeur(df.copy()) if self.editeur else df
-
-
-F = FauxSt()
-MS.st = F
-LI.st = F
-
-
-def rendre(clics=(), editeur=None, fichier=None):
-    """Un affichage de l'écran Streamlit ; les relances (st.rerun) sont rejouées comme le ferait Streamlit."""
-    F.clics, F.editeur, F.fichier = set(clics), editeur, fichier
-    for _ in range(8):
-        F.widgets, F.textes = {}, []
-        try:
-            MS.show()
-            break
-        except Relance:
-            F.clics, F.editeur, F.fichier = set(), None, None
-    else:  # pragma: no cover
-        raise RuntimeError("l'écran Streamlit relance sans fin")
-    F.clics, F.editeur, F.fichier = set(), None, None
-
-
-def charger(etat: dict):
-    """Une note ouverte dans l'écran Streamlit comme par son bouton « Ouvrir » (ET.depuis_json), puis affichée."""
-    F.session_state.clear()
-    MS.REGISTRE.clear()
-    F.session_state["sdr"] = ET.depuis_json(json.dumps(etat))
-    rendre()
-
-
-def etat_st() -> dict:
-    return F.session_state["sdr"]
-
-
-def cas_st() -> dict:
-    return ET.cas_actif(etat_st())
 
 
 # ====================================================================== tirage de cas
@@ -332,7 +150,7 @@ def tirer(rng: random.Random, cfg: str) -> dict:
     return e
 
 
-# ====================================================================== lecture des deux écrans
+# ====================================================================== lecture de l'écran du site
 def comparable(res: dict) -> dict:
     """Ce que le moteur rend, sous une forme comparable AU BIT (les objets du moteur dépliés)."""
     e = res.get("efforts")
@@ -343,39 +161,6 @@ def comparable(res: dict) -> dict:
             "efforts": None if e is None else (e.Vx, e.Vy, e.N, e.Mx, e.My, e.Mz, tuple(e.reference)),
             "methode": None if m is None else dataclasses.astuple(m), "acier": {k: v for k, v in (res.get("acier") or {}).items() if k not in ("A", "B")},
             "beta_Lw": res.get("beta_Lw"), "n_pleine": res.get("n_pleine"), "pleine": res.get("pleine")}
-
-
-def lecture_streamlit(res: dict) -> dict:
-    """Ce que l'écran Streamlit vient d'afficher : η, les quatre lectures, les messages, les tableaux, les formules."""
-    out = {"eta": None, "barres": [], "warnings": [], "puces": [], "cordons": [], "points": [], "efforts": None, "formules": []}
-    en_formules = en_carte = False
-    for sorte, t in F.textes:
-        if sorte == "md" and 'class="sdr-eta"' in t:
-            m = re.search(r"η = (\d+) %", t)
-            out["eta"] = int(m.group(1)) if m else None
-            out["barres"] = [(lab, int(v)) for lab, v in re.findall(r'<div class="sdr-row(?: sel)?"><span>(.*?)(?: ◀)?</span>.*?<span class="sdr-v"[^>]*>(\d+) %</span>', t)]
-            en_carte = True                      # les messages suivent la carte RÉSULTAT (_carte_resultat)
-            continue
-        if en_carte and sorte == "warning":
-            out["warnings"].append(t)
-            continue
-        if en_carte and sorte == "caption" and t.startswith("• "):
-            out["puces"].append(t[2:])
-            continue
-        en_carte = False
-        if sorte == "md" and "<th class='n'>a (mm)</th>" in t:
-            out["cordons"] = re.findall(r"<tr><td><b>(.*?)</b></td><td class='n'>(.*?)</td><td class='n'>(.*?)</td><td class='n'>(.*?)</td><td>(.*?)</td>"
-                                        r"<td class='n'>(.*?)</td><td class='n [^']*'>(\d+) %</td><td>(.*?)</td></tr>", t)
-        elif sorte == "md" and "<th>point</th>" in t:
-            out["points"] = re.findall(r"<tr class='g?'><td>(.*?)</td><td>(.*?)</td>" + r"<td class='n'>(.*?)</td>" * 5
-                                       + r"<td class='n [^']*'>(\d+) %</td>" * 4 + "</tr>", t)
-        elif sorte == "caption" and t.startswith("Au point de référence"):
-            out["efforts"] = t
-        elif sorte == "exp" and t.startswith("Les formules"):
-            en_formules = True
-        elif en_formules and sorte == "md" and t.startswith("**"):
-            out["formules"] += [x for x in t.split("  \n")[1:]]
-    return out
 
 
 def taux_lu(titre: str, texte: str) -> str:
@@ -439,6 +224,14 @@ def fr_msg(m: str) -> str:
     return re.sub(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(?<!fig\. )(\d+)\.(\d+)(?![\d.])", r"\1,\2", m)
 
 
+def grave_oracle(m: str) -> bool:
+    """L'oracle du test pour la GRAVITÉ d'un message du moteur : le tri de l'écran Streamlit (``_carte_resultat`` de
+    modules/soudures.py : un avertissement pour un refus, un dépassement, un cordon qui ne compte pas, des tronçons qui ne
+    tiennent pas ; une simple note sinon), recopié ici le jour de son retrait (27/12/2026) — écrit indépendamment de
+    api_web/soudures.message_grave. Avant : lu sur l'écran lui-même (ses ``st.warning``)."""
+    return m.startswith("Refus") or "DÉPASSÉ" in m or "ne compte pas" in m or "ne tiennent pas" in m
+
+
 def eta_ecrit(t: float) -> str:
     """Le taux qu'un œil lit sur le site (03/12/2026, constat 5 : la règle unique du module, ``affichage.taux_texte``) ;
     au-delà de 999 %, la valeur exacte au survol, celle que la brique met dans son attribut title (``taux_lu``)."""
@@ -457,99 +250,67 @@ def fx_nombres(h: str):
     return [tuple(nombres(x)[:-1]) for x in re.findall(r'<div class="fx">(.*?)</div>', h)]
 
 
-# ====================================================================== A. copies nommées
-titre("A · Les copies nommées sont celles de l'écran Streamlit")
-SRC = open("modules/soudures.py", encoding="utf-8").read()
-ARBRE = ast.parse(SRC)
-CHAINES = {n.value for n in ast.walk(ARBRE) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-DICTS = []
-for n in ast.walk(ARBRE):
-    if isinstance(n, ast.Dict):
-        try:
-            DICTS.append(ast.literal_eval(n))
-        except ValueError:
-            pass
-chk("MODES, CRITERES, JONCTION_AIDE, COTES_C4 : ceux de l'écran", S.MODES == MS.MODES and S.CRITERES == MS.CRITERES and S.JONCTION_AIDE == MS.JONCTION_AIDE
-    and S.COTES_C4 == tuple(MS.COTES_C4))
-chk("l'aide des tronçons est celle de l'écran", S.TRONCONS_AIDE in CHAINES)
-chk("l'aide du tableau des cordons libres est celle de l'écran", S.C8_AIDE in CHAINES)
-chk("frontaux, semelles, pénétration, gravité : les options de l'écran", all(d in DICTS for d in (S.FRONTAUX, S.SEMELLES, S.PENETRATIONS, S.G_OPTIONS)),
-    [d for d in (S.FRONTAUX, S.SEMELLES, S.PENETRATIONS, S.G_OPTIONS) if d not in DICTS])
-chk("élément libre relu comme l'écran : mêmes colonnes", set(S.COORDS_SEGMENT + S.COORDS_ARC) <= CHAINES)
-# la relecture d'une ligne du tableau : celle de l'écran, ligne par ligne, cellules vides comprises
+# ====================================================================== A. la relecture du tableau des cordons libres
+# (27/12/2026, migration vers le seul site, étape 3) Les copies nommées — MODES, CRITERES, JONCTION_AIDE, COTES_C4, les
+# aides des tronçons et du tableau, les options (frontaux, semelles, pénétration, gravité), les colonnes d'un élément
+# libre — étaient comparées au source de l'écran Streamlit (modules/soudures.py) : l'écran est retiré, le site est leur
+# source, ces cinq contrôles sont partis avec lui. La relecture d'une ligne du tableau, elle, est un COMPORTEMENT : elle
+# était celle de l'écran sur 400 lignes tirées au hasard ; elle est gelée sur les mêmes lignes.
+titre("A · La relecture d'une ligne du tableau des cordons libres — parité gelée avec l'écran Streamlit")
 rng = random.Random(7)
 NAN = float("nan")
-ecarts = []
+relues = []
 for i in range(400):
     row = {"type": rng.choice(["segment", "arc", None, "autre"]), "nom": rng.choice(["", "c1", None, NAN, 3])}
     for k in S.COORDS_SEGMENT + S.COORDS_ARC + ("a", "l"):
         row[k] = rng.choice([None, NAN, round(rng.uniform(-200, 200), 1), 0.0])
     row["cote"] = rng.choice([1, -1, 1.0, -1.0, None, NAN, 2, 0])
     row["n"] = rng.choice([None, NAN, 0, 3, 5.0])
-    if S.element_depuis_ligne(row) != MS.elements_depuis_lignes([row])[0]:
-        ecarts.append(row)
-chk("une ligne du tableau des cordons libres est relue comme l'écran le fait (400 lignes, cellules vides et NaN)", not ecarts, ecarts[:2])
+    relues.append(S.element_depuis_ligne(row))
+chk("une ligne du tableau des cordons libres est relue comme l'écran Streamlit le faisait (400 lignes, cellules vides et NaN) — "
+    "parité gelée", GEL.tenir("A · la relecture de 400 lignes du tableau des cordons libres", relues))
 
 
-# ====================================================================== B. parité du calcul et de l'affichage
-def parite_cas(etat: dict) -> list:
-    """Le même cas dans les deux écrans : les écarts (liste vide = parité)."""
+# ====================================================================== B. parité gelée du calcul et de l'affichage
+def site_du_cas(etat: dict):
+    """Un cas sur le site : (ses écarts au MOTEUR — liste vide = aucun —, ce que la parité comparait, à geler).
+
+    Jusqu'au 27/12/2026, la même note était ouverte dans l'écran Streamlit et comparée : l'état relu, le résultat du
+    moteur au bit près, puis chaque chiffre affiché. L'écran est retiré : ce que le site donne — l'état, le résultat du
+    moteur, la lecture de la carte (taux, niveau, quatre lectures, messages et gravité, tableau des cordons, détail par
+    point), les efforts réduits et les formules — est GELÉ sur les mêmes cas ; les contrôles du site contre le moteur
+    restent, ici."""
     out = []
-    charger(etat)
-    e_st = etat_st()
     try:
         e_site = S.normaliser(copy.deepcopy(etat))
     except ValueError as x:
-        return [f"le site refuse la note : {x}"]
-    c_st, c_site = ET.cas_actif(e_st), ET.cas_actif(e_site)
-    if c_st != c_site:
-        out.append(f"états différents : {json.dumps(c_st, ensure_ascii=False)[:300]} ≠ {json.dumps(c_site, ensure_ascii=False)[:300]}")
-    res_st, res_site = ET.verifier(c_st), ET.verifier(c_site)
-    a, b = comparable(res_st), comparable(res_site)
-    if a != b:
-        out.append("résultats du moteur différents : " + ", ".join(k for k in a if a[k] != b[k]))
-    rs = lecture_streamlit(res_st)
+        return [f"le site refuse la note : {x}"], {"refus": str(x)}
+    c_site = ET.cas_actif(e_site)
+    res_site = ET.verifier(c_site)
     r = S.resultat(e_site)
     rw = lecture_site(r)
     t = res_site.get("taux_max")
     # (04/12/2026, constat 1) un verdict INTERROMPU (« à corriger », sans point gouvernant : un doublon) n'affiche aucun
     # taux, comme un refus
     if res_site["statut"] == ET.REFUS or not res_site.get("gouvernant"):
-        if rw["eta"] is not None or rs["eta"] is not None:
+        if rw["eta"] is not None:
             out.append("calcul impossible ou interrompu : un taux est affiché")
-    else:
-        if rs["eta"] != int(f"{t * 100:.0f}"):
-            out.append(f"η Streamlit {rs['eta']} ≠ {t * 100:.2f}")
-        # (03/12/2026, constats 4 et 5) le site écrit le taux par la règle UNIQUE du module (affichage.taux_texte : une
-        # décimale) et colore le verdict par le STATUT du moteur ; l'écran Streamlit garde l'entier (écart voulu, nommé :
-        # le taux lu des deux côtés reste à moins d'un point)
-        if rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.niveau_cas(res_site):
-            out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
-        if abs(float(rw["eta"].replace(",", ".")) - rs["eta"]) > 1:
-            out.append(f"η site {rw['eta']} et Streamlit {rs['eta']} s'écartent")
-    # les quatre lectures (lot DH, étape 3, P7 : le site écrit la saisie k à la française, « ELS bureau k = 141,2 » ; l'écran
-    # Streamlit garde son point, « 141.2 » — comparés à l'écriture française près, ``fr_msg``)
-    if [fr_msg(lab) for lab, _ in rs["barres"]] != [html.unescape(x[0]) for x in rw["lectures"]]:
-        out.append(f"quatre lectures : {rs['barres']} ≠ {rw['lectures']}")
-    for (lab, vs), (_, sel, niv, vw) in zip(rs["barres"], rw["lectures"]):
-        if abs(float(vw.replace(",", ".")) - vs) > 1:
-            out.append(f"lecture {lab} : {vs} ≠ {vw}")
-    # les messages : les mêmes, avec la même gravité (le refus passe dans le verdict du site)
-    msgs_st = rs["warnings"] + rs["puces"]
-    if sorted(msgs_st) != sorted(res_st.get("messages", [])):  # la carte RÉSULTAT les montre tous, une fois
-        out.append("Streamlit n'affiche pas tous les messages (lecture du faux st)")
+    # (03/12/2026, constats 4 et 5) le site écrit le taux par la règle UNIQUE du module (affichage.taux_texte : une
+    # décimale) et colore le verdict par le STATUT du moteur
+    elif rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.niveau_cas(res_site):
+        out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
+    # les messages : ceux du moteur, avec leur gravité (le refus passe dans le verdict du site)
     site = {m: g for g, m in rw["messages"]}
     if rw["raison"] is not None:
         site[rw["raison"]] = True
     # (03/12/2026, constat 4) le site dit en avertissement les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok », hors
-    # résistance) ; un message qu'une réserve reprend n'est pas répété ; la PORTÉE se dit à la fin (écart voulu : l'écran
-    # Streamlit ne montre que les messages)
+    # résistance) ; un message qu'une réserve reprend n'est pas répété ; la PORTÉE se dit à la fin
     rs_ = reserves_oracle(res_site)
     attendu = {fr_msg(c["texte"]): True for c in rs_}
-    attendu.update({fr_msg(m): (m in rs["warnings"]) for m in res_st.get("messages", []) if not any(m in c["texte"] for c in rs_)})
+    attendu.update({fr_msg(m): grave_oracle(m) for m in res_site.get("messages", []) if not any(m in c["texte"] for c in rs_)})
     if res_site.get("portee") and res_site["statut"] != ET.REFUS:
         attendu[res_site["portee"]] = False
-    if res_st["statut"] == ET.REFUS and not res_st.get("messages"):
+    if res_site["statut"] == ET.REFUS and not res_site.get("messages"):
         attendu["données manquantes"] = True
     # (lot DH, étape 5) le site pose l'indice d'un symbole (« f_y/γ_M0 ») et l'espace des milliers : la même phrase, sans sa notation
     site, attendu = ({LE.sans_notation(m): g for m, g in x.items()} for x in (site, attendu))
@@ -557,66 +318,51 @@ def parite_cas(etat: dict) -> list:
         out.append(f"messages : {sorted(set(site) ^ set(attendu))[:3]}")
     elif any(site[m] != attendu[m] for m in attendu if m != LE.sans_notation(rw["raison"] or "")):
         out.append("gravité des messages différente")
-    # le tableau des cordons
-    if len(rs["cordons"]) != len(rw["cordons"]):
-        out.append(f"tableau des cordons : {len(rs['cordons'])} ≠ {len(rw['cordons'])} lignes")
-    for cs, cw, ch in zip(rs["cordons"], rw["cordons"], res_site.get("chaines", [])):
-        nom, a_, l_, le, nat, f, eta, pos = cs
-        if (html.unescape(cw[0]), html.unescape(cw[1]), html.unescape(cw[2])) != (html.unescape(nom), nat, pos) \
-                or not memes_nombres((a_, l_, le, f), cw[3:7], [ch[k] for k in ("a", "l", "l_eff", "f_max")]) \
-                or int(eta) != int(f"{ch['taux'] * 100:.0f}") or sans_blanc(cw[8]) != sans_blanc(AF.taux_texte(ch["taux"])):
-            out.append(f"cordon {nom} : {cs} ≠ {cw}")
-    # le détail par point
-    if len(rs["points"]) != len(rw["points"]):
-        out.append(f"détail par point : {len(rs['points'])} ≠ {len(rw['points'])} lignes")
-    for ps, pw, pt in zip(rs["points"], rw["points"], res_site.get("points", [])):
-        if (html.unescape(ps[0]), ps[1]) != (html.unescape(pw[0]), pw[1]) or not memes_nombres(ps[2:7], pw[2:7], [pt[k] for k in ("f", "sigma_perp", "tau_perp", "tau_par", "sigma_c")]):
-            out.append(f"point {ps[:3]} ≠ {pw[:3]}")
+    # le tableau des cordons et le détail par point : chaque taux écrit par la règle du module
+    for cw, ch in zip(rw["cordons"], res_site.get("chaines", [])):
+        if sans_blanc(cw[8]) != sans_blanc(AF.taux_texte(ch["taux"])):
+            out.append(f"cordon {cw[0]} : taux {cw[8]}")
+    for pw, pt in zip(rw["points"], res_site.get("points", [])):
         for k, cle in enumerate(("taux_directionnelle", "taux_simplifiee", "taux_bureau", "taux")):
-            if int(ps[7 + k]) != int(f"{pt[cle] * 100:.0f}") or sans_blanc(pw[7 + k]) != sans_blanc(AF.taux_texte(pt[cle])):
-                out.append(f"point {ps[:2]} : {cle}")
-    # les efforts réduits au point de référence (cadre Efforts)
-    if rs["efforts"] is not None:
-        m = re.search(r"Au point de référence.*?</div>", r["donnees"])
-        # (lot DH, étape 5, S3 6) un effort au millième juste s'écrit tel que saisi, « 80 » ; Streamlit garde « 80,0 » : la même VALEUR
-        a, b = nombres(rs["efforts"]), nombres(m.group(0)) if m else []
-        if len(a) != len(b) or not all(LE.meme_valeur(x, y) for x, y in zip(a, b)):
-            out.append("efforts réduits différents")
-    # les formules du point gouvernant : chacune dans la fenêtre de calcul du cordon gouvernant
-    g = res_site.get("gouvernant")
-    if g and rs["formules"]:
-        i_g = next(i for i, c in enumerate(res_site["chaines"]) if c["nom"] == S._chaine_de(res_site).get(g["cordon"]))
-        # (04/12/2026, l'écran « phrase ») les formules du point gouvernant sont dans la carte, volet « Pourquoi » (« le calcul
-        # écrit comme à la main ») : avant, la fenêtre de calcul du cordon gouvernant (le harnais SUIT)
-        del i_g
-        lignes_site = set(fx_nombres(r["resultat"]))
-        for li in rs["formules"]:
-            n = tuple(nombres(li.split(" = ", 1)[1])[:-1]) if " = " in li else ()
-            if n and n not in lignes_site:
-                out.append(f"formule absente du site : {li}")
+            if sans_blanc(pw[7 + k]) != sans_blanc(AF.taux_texte(pt[cle])):
+                out.append(f"point {pw[:2]} : {cle}")
+    # les efforts réduits au point de référence (cadre Efforts) et les formules de la carte : leurs nombres
+    m = re.search(r"Au point de référence.*?</div>", r["donnees"])
+    return out, {"etat": c_site, "moteur": comparable(res_site), "ecran": rw, "efforts": nombres(m.group(0)) if m else None,
+                 "formules": sorted(set(fx_nombres(r["resultat"])))}
+
+
+def parite_cas(cle: str, etat: dict, mutation=False) -> list:
+    """Les écarts d'un cas (liste vide = parité) : ceux du site au moteur, et celui du site à son GEL, pris sous ``cle``
+    le jour du retrait de l'écran Streamlit. ``mutation`` : la clé est rejouée sans être notée (``GEL.egal``)."""
+    out, objet = site_du_cas(etat)
+    if not (GEL.egal if mutation else GEL.tenir)(cle, objet):
+        out.append(f"le site ne donne plus ce que donnait l'écran Streamlit (gel « {cle} »)")
     return out
 
 
-titre("B · Les deux écrans, sur des cas tirés au hasard : même état, même calcul au bit près, mêmes chiffres affichés")
+titre("B · Sur des cas tirés au hasard : l'état, le calcul au bit près, les chiffres affichés — parité gelée avec l'écran Streamlit")
 rng = random.Random(20261107)
 N_PAR_CONFIG = 25
 for cfg in CF.CONFIGS:
     ecarts, refus = [], 0
     for i in range(N_PAR_CONFIG):
         e = tirer(rng, cfg)
-        x = parite_cas(e)
+        x = parite_cas(f"B · {cfg} · cas {i + 1}", e)
         refus += ET.verifier(ET.cas_actif(ET.depuis_json(json.dumps(e))))["statut"] == ET.REFUS
         if x:
             ecarts.append((i, x[:3]))
-    chk(f"{cfg} : {N_PAR_CONFIG} cas ({refus} calcul(s) impossible(s)) — états, résultats du moteur et affichages identiques", not ecarts, ecarts[:2])
+    chk(f"{cfg} : {N_PAR_CONFIG} cas ({refus} calcul(s) impossible(s)) — états, résultats du moteur et affichages : parité gelée "
+        "avec l'écran Streamlit", not ecarts, ecarts[:2])
 # un cas « deux élements » : le résumé de la note est celui du cas le plus chargé, partout
 e = tirer(random.Random(3), "C3")
 e["cas"].append(tirer(random.Random(4), "C5")["cas"][0])
 e["actif"] = 1
-chk("une note à deux cas : même parité sur le cas ouvert", not parite_cas(e), parite_cas(e)[:2])
+x = parite_cas("B · une note à deux cas", e)
+chk("une note à deux cas : même parité sur le cas ouvert", not x, x[:2])
 
 
-# ====================================================================== C. parité de la saisie
+# ====================================================================== C. parité gelée de la saisie
 def champs_site(donnees: str) -> dict:
     """Les champs du cadre Données du site : chemin → (sorte, minimum, options)."""
     out = {}
@@ -634,56 +380,6 @@ def champs_site(donnees: str) -> dict:
     for chemin, opts in re.findall(r'<select data-chemin="([^"]+)" data-sorte="choix"[^>]*>(.*?)</select>', donnees, re.S):
         out[html.unescape(chemin)]["options"] = [html.unescape(x) for x in re.findall(r'<option value="([^"]*)"', opts)]
     return out
-
-
-def vers_site(cle: str, w: dict):
-    """Le chemin du site qui répond au widget ``cle`` de l'écran Streamlit (None : pas un champ)."""
-    if w.get("on_change") is MS._ecrire:
-        return "/".join(str(c) for c in w["args"][0])
-    if cle == P + "w_config":
-        return "config"
-    if cle == P + "w_cotes":
-        return "params/cotes"
-    if cle.startswith(P + "w_elements_"):
-        return "params/elements"
-    m = re.fullmatch(re.escape(P) + r"w_(troncons\w*)_on", cle)
-    if m:
-        return f"params/{m.group(1)}/on"
-    m = re.fullmatch(re.escape(P) + r"id_(projet|partie|indice)", cle)
-    if m:
-        return f"identification/{m.group(1)}"
-    return None
-
-
-def depuis_site(chemin: str) -> str:
-    """Un chemin du site ramené au champ de l'écran Streamlit qui fait la même chose."""
-    if chemin in ("params/poteau_famille",):
-        return "params/poteau"
-    if chemin == "params/profil_famille":
-        return "params/profil"
-    if re.fullmatch(r"params/cotes/\w+", chemin):
-        return "params/cotes"
-    if chemin.startswith("params/elements/"):
-        return "params/elements"
-    return chemin
-
-
-BOUTONS_SITE = {"methode/k_eurocode": P + "btn_kq", "methode/k_bureau": P + "btn_k100", "import": P + "btn_open"}
-# les écarts VOULUS de disposition (le champ existe sur le site, montré quand il sert) : C7 en pleine pénétration, la
-# pénétration p et « deux faces » ne servent ni au calcul ni au dessin (configurations.c7, schemas.c7_coupe)
-CACHES_VOULUS = {("C7", "pleine"): {"params/p", "params/deux_faces"}}
-# les champs de Streamlit que le site ne montre PAS, voulu (09/11/2026, R2) : l'identification de la note PDF est celle
-# de la note du site (nom, chantier, indice, date — api_web/note_cas.py) ; l'état la garde pour l'aller-retour Streamlit
-RETIRES_DU_SITE = {"identification/projet", "identification/partie", "identification/indice"}
-# les champs du site que l'écran Streamlit n'a PAS, voulus (04/12/2026, l'écran « phrase », cahier de l'écran) : la feuille
-# des préréglages (« Où sont les cordons », § 4.2 — ses tuiles posent des cordons libres) ; l'édition du référentiel figée
-# dans la note (RS4 : une note garde l'édition de la norme avec laquelle elle a été calculée) ; le plafond σ⊥ aussi en
-# compression (RS4 : une convention interne, plus sévère que l'EC3, éteinte par défaut). Aucun champ de Streamlit n'est retiré.
-AJOUTS_VOULUS = {"prereglage", "referentiel/edition", "methode/plafond_compression",
-                 # (cordons libres) la gorge UNIQUE (« même gorge » : une valeur pour tous les cordons, cahier § 4.4 — la gorge
-                 # de chaque cordon reste à son chemin) ; les épaisseurs des pièces (la borne de bonne pratique 0,7·t_min des
-                 # gorges proposées, f_y d'une pleine pénétration)
-                 "a", "params/tA", "params/tB"}
 
 
 def variantes(cfg: str):
@@ -715,233 +411,141 @@ def variantes(cfg: str):
     return out
 
 
-titre("C · Mêmes champs, mêmes minimums, mêmes options — configuration par configuration, variante par variante")
+# (27/12/2026, migration vers le seul site, étape 3) Jusqu'au retrait de l'écran, trois contrôles par variante comparaient ses
+# widgets aux champs du site : mêmes champs — aux écarts VOULUS près : C7 en pleine pénétration cache p et « deux faces »
+# (ils ne servent ni au calcul ni au dessin) ; l'identification de la note PDF est celle de la note du site ; la feuille
+# des préréglages, l'édition du référentiel, le plafond σ⊥ en compression, la gorge unique et les épaisseurs des pièces des
+# cordons libres sont des ajouts du site —, mêmes minimums (min_value de l'écran, MINIMUMS, data-min), mêmes options des
+# menus. Les champs du site — chemin, sorte, minimum, options — sont gelés ; le minimum écrit dans la page reste comparé
+# à celui que le site applique.
+titre("C · Les champs du site, leurs minimums, les options de leurs menus — configuration par configuration, variante par variante")
 for cfg in CF.CONFIGS:
     for nom_v, e in variantes(cfg):
-        charger(e)
-        st_ch = {}
-        for cle, w in F.widgets.items():
-            ch = vers_site(cle, w)
-            if ch is not None:
-                st_ch[ch] = (cle, w)
         site = champs_site(S.resultat(S.normaliser(copy.deepcopy(e)))["donnees"])
-        site_ch = {depuis_site(c) for c in site if c not in BOUTONS_SITE and not c.endswith("/+") and not c.endswith("/-")}
-        manque = set(st_ch) - site_ch - CACHES_VOULUS.get((cfg, nom_v), set()) - RETIRES_DU_SITE
-        invente = site_ch - set(st_ch) - {"nom"} - ({"params/elements"} if cfg == "C8" else set()) - AJOUTS_VOULUS
-        if "nom" not in st_ch:
-            invente.discard("nom")
-        chk(f"{cfg} · {nom_v} : chaque champ de l'écran Streamlit est sur le site, et rien d'autre", not manque and not invente,
-            f"manque {sorted(manque)} · inventé {sorted(invente)}")
-        # les minimums (number_input min_value) : ceux du site (data-min et refus)
+        chk(f"{cfg} · {nom_v} : parité gelée avec l'écran Streamlit — les champs du site, leurs minimums et les options de leurs menus",
+            GEL.tenir(f"C · champs · {cfg} · {nom_v}", site), sorted(site)[:6])
+        # les minimums : ce que la page écrit (data-min) est ce que le site applique (MINIMUMS) — hors des cordons libres
+        # et de leur gorge unique, qui ont leurs propres bornes
         mins = []
-        for ch, (cle, w) in st_ch.items():
-            if w["sorte"] != "nombre":
-                continue
-            m_st = w.get("min_value")
-            m_site = site.get(ch, {}).get("min")
+        for ch, d in site.items():
             k = tuple(ch.split("/"))
-            m_nom = S.MINIMUMS.get(("troncons", k[-1]) if k[0] == "params" and k[1].startswith("troncons") else k)
-            if ch in CACHES_VOULUS.get((cfg, nom_v), set()):
+            if d["sorte"] not in ("nombre", "entier") or k[:2] == ("params", "elements") or k == ("a",):
                 continue
-            if (m_st is None) != (m_nom is None) or (m_st is not None and (float(m_st) != float(m_nom) or m_site != float(m_st))):
-                mins.append((ch, m_st, m_nom, m_site))
-        chk(f"{cfg} · {nom_v} : les minimums des champs sont ceux de l'écran (MINIMUMS, data-min)", not mins, mins)
-        # les options des menus
-        opts = []
-        for ch, (cle, w) in st_ch.items():
-            if w["sorte"] in ("menu", "segments") and ch in site and ch not in ("params/poteau", "params/profil"):
-                if [str(o) for o in w["options"]] != site[ch]["options"]:
-                    opts.append((ch, w["options"], site[ch]["options"]))
-        chk(f"{cfg} · {nom_v} : les options des menus sont celles de l'écran", not opts, opts)
+            m_nom = S.MINIMUMS.get(("troncons", k[-1]) if k[0] == "params" and k[1].startswith("troncons") else k)
+            if (d["min"] is None) != (m_nom is None) or (m_nom is not None and d["min"] != float(m_nom)):
+                mins.append((ch, d["min"], m_nom))
+        chk(f"{cfg} · {nom_v} : les minimums écrits dans la page (data-min) sont ceux que le site applique (MINIMUMS)", not mins, mins)
 reachables = set()
 for fam in S._familles("I/H"):
     reachables |= {n for n, r in CAT.par_nom().items() if r["famille"] == fam}
 chk("support : les deux menus du site (famille, puis taille) atteignent exactement la liste de l'écran", reachables == set(I_H))
 
-
-def valeur_neuve(w: dict, cur):
-    """Une autre valeur, dans le domaine du champ."""
-    if w["sorte"] == "case":
-        return [not bool(cur)]
-    if w["sorte"] in ("menu", "segments", "radio"):
-        return [o for o in w["options"] if o != cur][:4]
-    if w["sorte"] == "texte":
-        return ["Essai <b>&amp; « x »"]
-    entier = isinstance(w.get("step"), int)
-    mini = w.get("min_value")
-    x = float(cur or 0.0)
-    vals = [x * 1.37 + 2.0, max(x - 1.0, mini if mini is not None else x - 1.0)]
-    return [int(round(v)) if entier else round(v, 2) for v in vals]
-
-
-def vers_saisie(w: dict, v):
-    """Ce que l'écran du site envoie pour la valeur v : le texte tapé (virgule), l'option, la case."""
-    if w["sorte"] == "case":
-        return bool(v)
-    if w["sorte"] == "nombre":
-        return C.nb(v, 6)
-    return str(v)
-
-
-def appliquer_st(cle: str, w: dict, v):
-    F.session_state[cle] = v
-    w["on_change"](*w.get("args", ()))
-
-
-titre("C · Chaque saisie mène au même état dans les deux écrans (rappels de l'écran Streamlit exécutés)")
+# (27/12/2026, étape 3) Les saisies que la parité jouait dans l'écran Streamlit — pour chaque champ de l'écran, ses valeurs
+# d'essai (une autre option, la case inversée, un texte piégé, deux nombres dans le domaine du champ), rappels de l'écran
+# exécutés — ont été RELEVÉES avant son retrait, écrites comme le site les reçoit (tests/parite_gelee/soudures_saisies.json).
+# Sur chacune, l'écran et le site menaient au même état : l'état que le site en tire est gelé, variante par variante.
+with open(os.path.join(RACINE, "tests", "parite_gelee", "soudures_saisies.json"), encoding="utf-8") as fh:
+    SAISIES = json.load(fh)["saisies"]
+titre("C · Chaque saisie relevée dans l'écran Streamlit mène au même état qu'alors — parité gelée")
 for cfg in CF.CONFIGS:
     n_essais, ecarts = 0, []
     for nom_v, e in variantes(cfg):
-        charger(e)
-        base = copy.deepcopy(etat_st())
-        widgets = dict(F.widgets)
-        for cle, w in widgets.items():
-            ch = vers_site(cle, w)
-            if ch is None or ch.startswith("params/elements") or w.get("on_change") is None:
-                continue
-            charger(base)
-            cur = F.session_state.get(cle)
-            if ch == "params/cotes":
-                essais = [(c, [x for x in cur if x != c] if c in cur else cur + [c]) for c in S.COTES_C4]
-            else:
-                essais = [(None, v) for v in valeur_neuve(w, cur)]
-            for cote, v in essais:
-                # l'écran rechargé avant chaque saisie : _cfg, _on et _cotes sont des fermetures sur le cas affiché, et
-                # le changement de configuration resynchronise les clés des widgets (modules/liaison.py)
-                charger(base)
-                ww = F.widgets[cle]
-                appliquer_st(cle, ww, v)
-                e_site = S.normaliser(copy.deepcopy(base))
-                if cote is not None:
-                    msg = S.modifier(e_site, ["params", "cotes", cote], cote not in cur)
-                else:
-                    msg = S.modifier(e_site, ch.split("/"), vers_saisie(w, v))
-                n_essais += 1
-                a, b = etat_st(), e_site
-                if msg or ET.cas_actif(a) != ET.cas_actif(b) or a.get("identification") != b.get("identification"):
-                    ecarts.append((nom_v, ch, v, msg or json.dumps(ET.cas_actif(a), ensure_ascii=False)[:200]))
-        F.session_state["sdr"] = base
-    chk(f"{cfg} : {n_essais} saisies (nombres, cases, menus, côtés, tronçons, configuration, identification) — même état", not ecarts, ecarts[:3])
+        etats = []
+        for ch, v in SAISIES[cfg].get(nom_v, []):
+            e_site = S.normaliser(copy.deepcopy(e))
+            msg = S.modifier(e_site, ch.split("/"), v)
+            n_essais += 1
+            if msg:
+                ecarts.append((nom_v, ch, v, msg))
+            etats.append([ch, v, ET.cas_actif(e_site), e_site.get("identification")])
+        if not GEL.tenir(f"C · saisies · {cfg} · {nom_v}", etats):
+            ecarts.append((nom_v, "l'état après une saisie n'est plus celui du gel"))
+    chk(f"{cfg} : {n_essais} saisies (nombres, cases, menus, côtés, tronçons, configuration, identification) — parité gelée avec "
+        "l'écran Streamlit, même état", n_essais > 0 and not ecarts, ecarts[:3])
+chk("les saisies relevées sont toutes rejouées : aucune configuration ni variante du relevé laissée de côté",
+    {c: sorted(v) for c, v in SAISIES.items()} == {c: sorted(n for n, _ in variantes(c)) for c in CF.CONFIGS},
+    {c: sorted(set(v) ^ {n for n, _ in variantes(c)}) for c, v in SAISIES.items()})
 
-titre("C · Les boutons de l'écran : ＋ Cas, copier, supprimer, choisir le cas, k Eurocode, revenir à 100, ouvrir un fichier")
+titre("C · Les boutons : ＋ Cas, copier, supprimer, choisir le cas, k Eurocode, revenir à 100, ouvrir un fichier — parité gelée")
 e0 = tirer(random.Random(11), "C5")
 e0["cas"][0]["methode"].update(mode=K.ELS, k=80.0, gamma_F=1.35)
-for bouton, action in ((P + "btn_new", ("ajouter", None)), (P + "btn_copy", ("dupliquer", None)), (P + "btn_kq", ["methode", "k_eurocode"]),
-                       (P + "btn_k100", ["methode", "k_bureau"])):
-    charger(e0)
-    rendre(clics={bouton})
+for bouton, action in (("btn_new", ("ajouter", None)), ("btn_copy", ("dupliquer", None)), ("btn_kq", ["methode", "k_eurocode"]),
+                       ("btn_k100", ["methode", "k_bureau"])):
     e_site = S.normaliser(copy.deepcopy(e0))
     if isinstance(action, tuple):
         S.gerer_elements(e_site, *action)
     else:
         S.modifier(e_site, action, 1)
-    a = json.loads(json.dumps(etat_st()))
-    if bouton.endswith("btn_new"):
-        # « ＋ Cas » : le site nomme le cas COURT (« S2 » : il tient dans la ligne de l'élément d'une tablette), l'écran
-        # « Cas 2 · Console fléchie »
-        chk("« ＋ Cas » : le site nomme le cas court (« S2 »), l'écran Streamlit « Cas 2 · Console fléchie »",
-            a["cas"][-1]["nom"] == "Cas 2 · Console fléchie" and e_site["cas"][-1]["nom"] == "S2", (a["cas"][-1]["nom"], e_site["cas"][-1]["nom"]))
+    if bouton == "btn_new":
+        # « ＋ Cas » : le site nomme le cas COURT (« S2 » : il tient dans la ligne de l'élément d'une tablette) ; l'écran
+        # Streamlit le nommait « Cas 2 · Console fléchie »
+        chk("« ＋ Cas » : le site nomme le cas court (« S2 ») — l'écran Streamlit le nommait « Cas 2 · Console fléchie »",
+            e_site["cas"][-1]["nom"] == "S2", e_site["cas"][-1]["nom"])
         # (04/12/2026, l'écran « phrase », décision § 18.2 : ÉCART VOULU) le cas ajouté par le site est NEUF — la feuille des
-        # préréglages, sans pièce ni cordon ni charge, la méthode du cas ouvert gardée ; l'écran Streamlit ajoute la console
-        # C3 et ses efforts par défaut. La note est comparée hors du cas ajouté ; le cas neuf, à ce qu'il doit être.
+        # préréglages, sans pièce ni cordon ni charge, la méthode du cas ouvert gardée ; l'écran Streamlit ajoutait la console
+        # C3 et ses efforts par défaut. La note est gelée hors du cas ajouté ; le cas neuf est comparé à ce qu'il doit être.
         neuf = e_site["cas"][-1]
         chk("« ＋ Cas » (écart voulu) : le site ajoute un cas NEUF — aucun cordon, aucune charge, « Où sont les cordons ? », la méthode gardée",
             neuf["config"] == "C8" and not neuf["params"]["elements"] and not any(neuf["efforts"].values()) and (neuf.get("ecran") or {}).get("neuf")
             and neuf["methode"] == e_site["cas"][0]["methode"], json.dumps(neuf, ensure_ascii=False)[:200])
-        a["cas"], e_site["cas"] = a["cas"][:-1], e_site["cas"][:-1]
-        a["actif"] = e_site["actif"] = 0
-    chk(f"bouton {bouton[len(P):]} : même note dans les deux écrans", a["cas"] == e_site["cas"] and a["actif"] == e_site["actif"],
-        json.dumps(a["cas"][-1], ensure_ascii=False)[:200])
+        e_site["cas"] = e_site["cas"][:-1]
+        e_site["actif"] = 0
+    chk(f"bouton {bouton} : parité gelée avec l'écran Streamlit, même note",
+        GEL.tenir(f"C · bouton {bouton}", {"cas": e_site["cas"], "actif": e_site["actif"]}), json.dumps(e_site["cas"][-1], ensure_ascii=False)[:200])
 e2 = copy.deepcopy(e0)
 e2["cas"] += [tirer(random.Random(12), "C1")["cas"][0], tirer(random.Random(13), "C8")["cas"][0]]
 for actif in range(3):
     e2["actif"] = actif
-    charger(e2)
-    rendre(clics={P + "btn_del"})
     e_site = S.normaliser(copy.deepcopy(e2))
     S.gerer_elements(e_site, "supprimer", actif)
-    # l'écran Streamlit ne relit le tableau d'un cas C8 qu'en l'affichant : la note est comparée relue (la relecture
-    # est celle de l'écran, prouvée en A et en C8)
-    st_relu = S.normaliser(copy.deepcopy(etat_st()))
-    chk(f"supprimer le cas ouvert n° {actif + 1} sur 3 : même note et même cas ouvert", st_relu["cas"] == e_site["cas"] and st_relu["actif"] == e_site["actif"],
-        (st_relu["actif"], e_site["actif"]))
-charger(e2)
-w = F.widgets[P + "sel_cas"]
-F.session_state[P + "sel_cas"] = w["options"][2]
-w["on_change"]()                                   # le rappel _sel de l'écran (menu des cas)
-e_site = S.normaliser(copy.deepcopy(e2))
+    chk(f"supprimer le cas ouvert n° {actif + 1} sur 3 : parité gelée avec l'écran Streamlit, même note et même cas ouvert",
+        GEL.tenir(f"C · supprimer le cas ouvert n° {actif + 1} sur 3", {"cas": e_site["cas"], "actif": e_site["actif"]}), e_site["actif"])
+e_site = S.normaliser(dict(copy.deepcopy(e2), actif=0))
 S.gerer_elements(e_site, "activer", 2)
-chk("choisir le 3ᵉ cas : même cas ouvert", etat_st()["actif"] == e_site["actif"] == 2)
+chk("choisir le 3ᵉ cas : même cas ouvert", e_site["actif"] == 2, e_site["actif"])
 # ouvrir un fichier JSON de l'écran (tous ses cas)
 fichier = ET.vers_json(e2)
-charger(e0)
-F.session_state[P + "ouvrir"] = True
-rendre(fichier=io.BytesIO(fichier.encode("utf-8")))
 e_site = S.normaliser(copy.deepcopy(e0))
 msg = S.modifier(e_site, ["import"], {"nom": "soudures_essai.json", "texte": fichier})
-rendre()
-chk("ouvrir un fichier JSON de l'écran : la même note dans les deux écrans", msg is None and json.loads(json.dumps(etat_st())) == e_site, msg)
+chk("ouvrir un fichier JSON de l'écran : parité gelée avec l'écran Streamlit, la même note",
+    msg is None and GEL.tenir("C · ouvrir un fichier JSON de l'écran", e_site), msg)
 msg = S.modifier(e_site, ["import"], {"nom": "x.json", "texte": "﻿" + fichier})
 chk("ouvrir un fichier JSON avec BOM (utf-8-sig, comme l'écran) : accepté", msg is None, msg)
 
-titre("C · Le tableau des cordons libres (C8) : chaque édition de l'écran a son équivalent sur le site")
+titre("C · Le tableau des cordons libres (C8) : chaque édition de l'écran a son équivalent sur le site — parité gelée")
 e8 = ET.nouvel_etat()
 ET.changer_config(e8["cas"][0], "C8")
 e8["cas"][0]["params"]["elements"].append(dict(CF.ELEMENT_ARC, nom="arc 3", r=40.0))
-
-
-def editer(fn):
-    def ed(df):
-        fn(df)
-        return df
-    return ed
-
-
-def ajouter_ligne(df):
-    df.loc[len(df)] = [None] * len(df.columns)
-
-
+# (chaque édition du tableau de l'écran — une cellule changée, une ligne ajoutée ou retirée — et son équivalent sur le site)
 EDITIONS = [
-    ("gorge de la 1re ligne", editer(lambda df: df.__setitem__("a", [7.5] + list(df["a"][1:]))), [(["params", "elements", "0", "a"], "7,5")]),
-    ("x₂ de la 2e ligne", editer(lambda df: df.loc.__setitem__((1, "x2"), 80.0)), [(["params", "elements", "1", "x2"], "80")]),
-    ("nom de la 1re ligne", editer(lambda df: df.loc.__setitem__((0, "nom"), "gousset")), [(["params", "elements", "0", "nom"], "gousset")]),
-    ("côté de la 1re ligne", editer(lambda df: df.loc.__setitem__((0, "cote"), 1)), [(["params", "elements", "0", "cote"], "1")]),
-    ("tronçons de la 3e ligne", editer(lambda df: df.loc.__setitem__((2, "n"), 4)), [(["params", "elements", "2", "troncons", "n"], "4")]),
-    ("longueur de tronçon", editer(lambda df: df.loc.__setitem__((2, "l"), 35.0)), [(["params", "elements", "2", "troncons", "l"], "35")]),
-    ("rayon de l'arc", editer(lambda df: df.loc.__setitem__((2, "r"), 55.0)), [(["params", "elements", "2", "r"], "55")]),
-    ("une ligne neuve (cellules vides)", editer(ajouter_ligne), [(["params", "elements", "+"], "segment")]),
-    ("retirer la 1re ligne", lambda df: df.drop(index=0).reset_index(drop=True), [(["params", "elements", "0", "-"], 1)]),
+    ("gorge de la 1re ligne", [(["params", "elements", "0", "a"], "7,5")]),
+    ("x₂ de la 2e ligne", [(["params", "elements", "1", "x2"], "80")]),
+    ("nom de la 1re ligne", [(["params", "elements", "0", "nom"], "gousset")]),
+    ("côté de la 1re ligne", [(["params", "elements", "0", "cote"], "1")]),
+    ("tronçons de la 3e ligne", [(["params", "elements", "2", "troncons", "n"], "4")]),
+    ("longueur de tronçon", [(["params", "elements", "2", "troncons", "l"], "35")]),
+    ("rayon de l'arc", [(["params", "elements", "2", "r"], "55")]),
+    ("une ligne neuve (cellules vides)", [(["params", "elements", "+"], "segment")]),
+    ("retirer la 1re ligne", [(["params", "elements", "0", "-"], 1)]),
 ]
-for nom, ed, ops in EDITIONS:
-    charger(e8)
-    rendre(editeur=ed)
-    rendre()
+for nom, ops in EDITIONS:
     e_site = S.normaliser(copy.deepcopy(e8))
     msgs = [S.modifier(e_site, ch, v) for ch, v in ops]
-    a = cas_st()["params"]["elements"]
     b = ET.cas_actif(e_site)["params"]["elements"]
-    chk(f"C8 · {nom} : mêmes cordons libres", not any(msgs) and a == b, (msgs, json.dumps(a, ensure_ascii=False)[:250], json.dumps(b, ensure_ascii=False)[:250]))
-# l'écart VOULU : un segment devenu arc a r = 0 dans l'écran Streamlit (il le refuse ensuite) ; le site lui donne le
-# rayon et les angles par défaut d'un arc
-charger(e8)
-rendre(editeur=editer(lambda df: df.loc.__setitem__((0, "type"), "arc")))
-rendre()
-res_st = ET.verifier(cas_st())
+    chk(f"C8 · {nom} : parité gelée avec l'écran Streamlit, mêmes cordons libres", not any(msgs) and GEL.tenir(f"C · C8 · {nom}", b),
+        (msgs, json.dumps(b, ensure_ascii=False)[:250]))
+# les écarts VOULUS d'alors : un segment devenu arc gardait r = 0 dans l'écran Streamlit (qui le refusait ensuite) ; le site
+# lui donne le rayon et les angles par défaut d'un arc
 e_site = S.normaliser(copy.deepcopy(e8))
 S.modifier(e_site, ["params", "elements", "0", "type"], "arc")
 el_site = ET.cas_actif(e_site)["params"]["elements"][0]
-chk("C8 · un segment devenu arc : l'écran Streamlit lui laisse r = 0 (défaut écrit) ; le site lui donne r = 50 et 0 → 360°",
-    cas_st()["params"]["elements"][0]["r"] == 0.0 and el_site["r"] == CF.ELEMENT_ARC["r"] and el_site["ang2"] == CF.ELEMENT_ARC["ang2"],
-    (cas_st()["params"]["elements"][0], el_site))
-charger(e8)
-rendre(editeur=editer(lambda df: df.loc.__setitem__((2, "type"), "segment")))
-rendre()
+chk("C8 · un segment devenu arc : le site lui donne r = 50 et 0 → 360° (l'écran Streamlit lui laissait r = 0, défaut écrit)",
+    el_site["r"] == CF.ELEMENT_ARC["r"] and el_site["ang2"] == CF.ELEMENT_ARC["ang2"], el_site)
 e_site = S.normaliser(copy.deepcopy(e8))
 S.modifier(e_site, ["params", "elements", "2", "type"], "segment")
-a, b = cas_st()["params"]["elements"][2], ET.cas_actif(e_site)["params"]["elements"][2]
-chk("C8 · un arc devenu segment : l'écran Streamlit en fait un segment de longueur nulle (0 ; 0) → (0 ; 0) ; le site lui donne "
-    "le segment par défaut (0 ; 0) → (100 ; 0)", (a["x1"], a["y1"], a["x2"], a["y2"]) == (0.0, 0.0, 0.0, 0.0)
-    and (b["x1"], b["y1"], b["x2"], b["y2"]) == tuple(CF.ELEMENT_SEGMENT[k] for k in S.COORDS_SEGMENT), (a, b))
+b = ET.cas_actif(e_site)["params"]["elements"][2]
+chk("C8 · un arc devenu segment : le site lui donne le segment par défaut (0 ; 0) → (100 ; 0) (l'écran Streamlit en faisait un "
+    "segment de longueur nulle)", (b["x1"], b["y1"], b["x2"], b["y2"]) == tuple(CF.ELEMENT_SEGMENT[k] for k in S.COORDS_SEGMENT), b)
 chk("C8 · deux cordons du même nom : refusé sur le site (l'écran Streamlit mêle leurs résultats, défaut écrit)",
     S.modifier(S.normaliser(copy.deepcopy(e8)), ["params", "elements", "1", "nom"], "cordon 1") is not None)
 
@@ -1182,16 +786,19 @@ def mutant(obj, nom, valeur):
         setattr(obj, nom, ancien)
 
 
-def parite_globale(n=3, cfgs=None) -> int:
+def parite_globale(n=3, cfgs=None, mutation=False) -> int:
+    """Le nombre d'écarts sur ``n`` cas par configuration (graine fixe) ; chaque cas a sa clé au gel, au nom de la liste des
+    configurations jouées. ``mutation`` : les clés sont rejouées sans être notées."""
     r_ = random.Random(424242)
     total = 0
     for cfg in cfgs or CF.CONFIGS:
-        for _ in range(n):
-            total += len(parite_cas(tirer(r_, cfg)))
+        for i in range(n):
+            total += len(parite_cas(f"E · {'+'.join(cfgs or ['toutes'])} × {n} · {cfg} · cas {i + 1}", tirer(r_, cfg), mutation))
     return total
 
 
-chk("sans mutation, la parité tient (contrôle du contrôle)", parite_globale(2) == 0)
+chk("sans mutation, la parité tient (contrôle du contrôle)",
+    parite_globale(2) + parite_globale(3, ["C8"]) + parite_globale(3, ["C1", "C6", "C7"]) == 0)
 with mutant(S, "acier_du_cas", lambda cas: (ET.acier_cordon(cas["params"]), "")):
     chk("mutation : l'écran calcule l'acier sans la configuration (la plus grande épaisseur pour les deux pièces) → le contrôle de l'acier affiché rougit",
         bool(ctl_aciers_affiches()))
@@ -1199,9 +806,9 @@ with mutant(ET, "texte_fy", lambda ac: "t ≤ 16 mm"):
     chk("mutation : la bande de f_y toujours « t ≤ 16 mm » → le contrôle de l'acier affiché rougit", bool(ctl_aciers_affiches()))
 vrai_ligne = S.element_depuis_ligne
 with mutant(S, "element_depuis_ligne", lambda row: dict(vrai_ligne(row), cote=-1)):
-    chk("mutation : la relecture des cordons libres met côté −1 → la parité C8 rougit", parite_globale(3, ["C8"]) > 0)
+    chk("mutation : la relecture des cordons libres met côté −1 → la parité C8 rougit", parite_globale(3, ["C8"], True) > 0)
 with mutant(S, "nature_chaine", lambda c: "l − 2a"):
-    chk("mutation : la nature des cordons écrite toujours « l − 2a » → le tableau des cordons rougit", parite_globale(3, ["C1", "C6", "C7"]) > 0)
+    chk("mutation : la nature des cordons écrite toujours « l − 2a » → le tableau des cordons rougit", parite_globale(3, ["C1", "C6", "C7"], True) > 0)
 def cas_fixe(cfg, methode=None, **params):
     e_ = ET.nouvel_etat()
     ET.changer_config(e_["cas"][0], cfg)
@@ -1211,14 +818,16 @@ def cas_fixe(cfg, methode=None, **params):
 
 
 CAS_MESSAGES = [cas_fixe("C5", a_w=2.5), cas_fixe("C1", a=2.5), cas_fixe("C3", {"mode": K.ELS}), cas_fixe("C3", troncons={"n": 2, "l": 40.0})]
-chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) : parité sans mutation", sum(len(parite_cas(x)) for x in CAS_MESSAGES) == 0)
+chk("les cas à messages (cordons qui ne comptent pas, refus, ELS, espacement) : parité sans mutation",
+    sum(len(parite_cas(f"E · cas à messages {i + 1}", x)) for i, x in enumerate(CAS_MESSAGES)) == 0)
 # (03/12/2026, constat 4) les avertissements en couleur sont les RÉSERVES du moteur (ses contrôles qui ne sont pas « ok ») : un
 # message qu'une réserve reprend n'est plus répété ; la mutation porte sur elles (avant : ``message_grave``, qui ne colore plus que
 # les messages restants)
 # (04/12/2026, l'écran « phrase ») les réserves se disent dans le volet « Contrôles » de la carte, une ligne par contrôle : la
 # mutation les retire (la carte ne garde que la famille « Résistance »)
 with mutant(SCT, "FAMILLES", ((CT.RESISTANCE, "Résistance"),)):
-    chk("mutation : plus aucune réserve dite (la carte ne liste plus les contrôles) → la parité des messages rougit", sum(len(parite_cas(x)) for x in CAS_MESSAGES) > 0)
+    chk("mutation : plus aucune réserve dite (la carte ne liste plus les contrôles) → la parité des messages rougit",
+        sum(len(parite_cas(f"E · cas à messages {i + 1}", x, True)) for i, x in enumerate(CAS_MESSAGES)) > 0)
 # (lot DH, étape 3, P7) le moteur écrit ses nombres à la française au moment où il compose (``acier/soudures/affichage.py``) :
 # le filet de la carte (``texte_fr``) n'a plus rien à rattraper — le neutraliser ne change plus la parité. La mutation porte
 # donc sur la SOURCE : un résultat du moteur remis au point (``affichage.F`` à l'anglaise) → des messages au point, que
@@ -1232,7 +841,7 @@ with mutant(AF, "F", lambda x, n=1: f"{x:.{n}f}"):
     chk("mutation : un message du moteur remis au point à sa source (affichage.F à l'anglaise : « 98.1 N/mm² ») → rouge",
         len(TSF.anglais(_RES_MESSAGES())) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
-    chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"]) > 0)
+    chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"], True) > 0)
 mins = dict(S.MINIMUMS)
 S.MINIMUMS[("params", "a")] = 0.5
 e = console()
@@ -1250,12 +859,10 @@ def gerer_mute(etat, action, index=None):
 
 
 with mutant(S, "gerer_elements", gerer_mute):
-    charger(e0)
-    rendre(clics={P + "btn_new"})
     e_site = S.normaliser(copy.deepcopy(e0))
     S.gerer_elements(e_site, "ajouter")
-    chk("mutation : « ＋ Cas » ne garde plus la méthode → la comparaison au bouton de l'écran rougit (la méthode du cas ajouté diffère)",
-        etat_st()["cas"][-1]["methode"] != e_site["cas"][-1]["methode"])
+    chk("mutation : « ＋ Cas » ne garde plus la méthode → le contrôle de la méthode gardée rougit (la méthode du cas ajouté diffère)",
+        e_site["cas"][-1]["methode"] != e_site["cas"][0]["methode"])
 vrai_methode = S._methode
 
 
@@ -1264,11 +871,10 @@ def methode_mutee(cas, k, valeur):
     if k == "k_eurocode":
         cas["methode"]["k"] = round(cas["methode"]["k"])
 with mutant(S, "_methode", methode_mutee):
-    charger(e0)
-    rendre(clics={P + "btn_kq"})
     e_site = S.normaliser(copy.deepcopy(e0))
     S.modifier(e_site, ["methode", "k_eurocode"], 1)
-    chk("mutation : k Eurocode arrondi à l'unité → la comparaison au bouton de l'écran rougit", etat_st()["cas"] != e_site["cas"])
+    chk("mutation : k Eurocode arrondi à l'unité → la comparaison au gel du bouton rougit",
+        not GEL.egal("C · bouton btn_kq", {"cas": e_site["cas"], "actif": e_site["actif"]}))
 # les parenthèses ont UNE écriture depuis le lot NA4 4/7 (constat 12 de NA3) : la règle du moteur partagé
 # (acier/substitution.parentheses), que la forme numérique de chaque substitution suit — l'écran ne les remet plus
 from acier import substitution as SUB  # noqa: E402
@@ -1618,5 +1224,6 @@ with mutant(MT_K26, "SECTIONS", _sections_l_outil):
     chk("mutation « l'outil vérifie la pièce élastiquement » remis dans la vue Méthode : le contrôle K2.6 rougit",
         any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S._vue_methode())), reperes_methode(S._vue_methode()))
 
+conclure(chk, GEL, 305)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

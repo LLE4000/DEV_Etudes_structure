@@ -1,20 +1,24 @@
 # -*- coding: utf-8 -*-
 """La famille PIED DE POTEAU du module « Assemblages métalliques » du site (api_web/assemblages_pied.py) : platine sur
-béton, calcul « platine à la main » et vérification complète. Ce que le site calcule et affiche est ce que calcule et
-affiche l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il protège.
+béton, calcul « platine à la main » et vérification complète. Ce que le site calcule et affiche est ce que calculait et
+affichait l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il protège.
+
+(27/12/2026, migration vers le seul site, étape 3) Les écrans Streamlit sont retirés. Les parties 2 et 3 comparaient le
+site à leurs fichiers, résultat par résultat : elles comparent maintenant le site à l'EMPREINTE de ce qu'il donnait sur
+ces mêmes jeux quand la comparaison était verte (``tests/parite_gelee``, commit a5c3cf62). La partie 4 pilotait
+l'application Streamlit elle-même (AppTest) : elle est partie avec elle.
 
   1. La configuration et son cadre Données : chaque champ que l'écran Streamlit montre (entrees.champ_visible) est
      dans le cadre, et seulement lui, dans les deux modes (ETA, tube, profilé et acier personnalisés) ; les tables
      du calcul à la main (boulons, éléments, raidisseurs) et la grille à poser.
-  2. Les copies NOMMÉES de l'écran Streamlit, rejouées avec un faux « st » : options courtes, aides, périmètre,
-     état de la bascule, boulon ajouté, grille posée, « l'épaisseur de la platine, le calcul à la main »
-     (bloc_platine, bloc_etat, detail_main), paramètres retenus, répartition, efforts des tiges, cas « Charger ces
-     données », légende du Tableau 3.3, bascule de mode (ecran_saisie.changer_mode).
-  3. La parité du calcul (fichier → saisies → moteur), chemin de l'écran Streamlit et chemin du site, au bit près,
-     sur des jeux qui couvrent les deux modes : boulons, éléments de chaque type, raidisseurs, rotations, critère,
-     appui, point d'application, grilles, tube, ETA, périmètre complet, profilé personnalisé vide.
-  4. L'écran Streamlit LUI-MÊME (AppTest, préfixe ppb_) : des jeux des deux modes chargés comme le fait « Ouvrir » ;
-     son résultat a l'empreinte de celui du site.
+  2. Ce que le site tenait de l'écran Streamlit, GELÉ : état de la bascule, boulon ajouté, grille posée,
+     « l'épaisseur de la platine, le calcul à la main » (l'état, ses critères, le détail), paramètres retenus,
+     répartition, efforts des tiges, cas « Charger ces données », bascule de mode.
+  3. La parité du calcul (fichier → saisies → moteur) : le chemin du site donne l'empreinte GELÉE — celle du chemin
+     de l'écran Streamlit le jour de son retrait —, au bit près, sur des jeux qui couvrent les deux modes : boulons,
+     éléments de chaque type, raidisseurs, rotations, critère, appui, point d'application, grilles, tube, ETA,
+     périmètre complet, profilé personnalisé vide.
+  4. (partie retirée avec l'application Streamlit)
   5. Ce que le site affiche = le moteur : verdict, lignes par pièce, lignes d'information grises, les quatre
      critères de l'épaisseur, E_d / R_d dans chaque fenêtre, détail des formules et ligne η, alertes, dessins (plan,
      coupes, domaine) au caractère près, vues Efforts / Répartition — ni Note, ni Méthode, ni Validation (25/11/2026 :
@@ -24,18 +28,16 @@ affiche l'écran Streamlit ; chaque contrôle rougit si l'on retire ce qu'il pro
      inconnu), grille, bascule de mode acceptée ou refusée (raison dite, note intacte), exemples, réinitialisation,
      visserie par défaut de l'attache, configuration changée.
   7. Les sélecteurs (tige, poteau) et l'échappement.
-  8. Mutations : abîmer une copie nommée ou le calcul fait rougir.
+  8. Mutations : abîmer ce que le gel tient ou le calcul fait rougir.
   9. (CONTRAT_SEPT=1) Le contrat commun (tests/test_api_web_modules.py) rejoué avec une note neuve de CHACUNE des
      configurations du site (les sept du catalogue et le joint par éclisses), et du pied de poteau en vérification
      complète.
 
-    /usr/bin/python3.12 tests/test_api_web_assemblages_pied.py        (streamlit requis pour 2 et 4)
+    /usr/bin/python3.12 tests/test_api_web_assemblages_pied.py
 """
-import contextlib
 import copy
 import html
 import importlib
-import io
 import json
 import logging
 import math
@@ -56,10 +58,11 @@ from api_web import assemblages_pied as PI  # noqa: E402
 from api_web import commun as C  # noqa: E402
 import ecarts_dessin as ED  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
-TIRAGES = int(os.environ.get("TIRAGES", "40"))       # jeux tirés au hasard (partie 3)
-CAS_ECRAN = int(os.environ.get("CAS_ECRAN", "8"))    # jeux rejoués dans l'écran Streamlit, par mode (partie 4)
+TIRAGES = 40                                         # jeux tirés au hasard (partie 3) : ceux du gel
+GEL = Gel("api_web_assemblages_pied")
 PAQ = "acier.assemblages.pied_poteau.platine_beton"
 E = PI.E
 CFG = A.CONFIGS["platine_beton"]
@@ -68,10 +71,6 @@ CFG = A.CONFIGS["platine_beton"]
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("OK   " if cond else "ÉCHEC ") + nom + (f"   [{str(info)[:300]}]" if info and not cond else ""))
-
-
-def ecran(nom):
-    return importlib.import_module(f"{PAQ}.{nom}")
 
 
 def etat_de(values=None, **el):
@@ -105,9 +104,10 @@ def _x(v):
     return repr(v) if isinstance(v, float) else v
 
 
-def empreinte(R):
+def empreinte(R, _x=_x):
     """Tout ce que l'écran montre d'un résultat, flottants en repr (égalité AU BIT) ; le pied y ajoute l'épaisseur
-    requise et ses critères, l'effort de chaque tige."""
+    requise et ses critères, l'effort de chaque tige. ``_x`` : l'écriture d'un flottant (le gel les prend bruts : il a
+    la sienne, la même sur toute machine)."""
     if R is None:
         return None
     d = {"eta_max": _x(R.eta_max), "verified": R.verified, "statut": R.statut, "geo_ok": R.get("geo_ok"),
@@ -209,23 +209,6 @@ def jeux(n, graine=1):
     return out + [(f"tirage {i}", tirage(rng)) for i in range(n)]
 
 
-def chemin_streamlit(src):
-    """Ce que fait l'écran Streamlit d'un fichier : entrees.charger_json, chaque clé par carte.valeur_widget (les
-    listes telles quelles), puis interface.show : carte.dimensions_vides, carte.provisoire, compute."""
-    from acier.assemblages import carte as kit
-    es = ecran("ecran_saisie")
-    brut = E.charger_json(src)
-    D = es.description(brut)
-    u = {k: es.valeur_widget(k, brut.get(k)) for k in E.CLES}
-    vides = kit.dimensions_vides(D, u)
-    try:
-        R = ecran("interface").compute(kit.provisoire(D, u) if vides else u)
-        err = None
-    except Exception as e:  # noqa: BLE001
-        R, err = None, type(e).__name__
-    return u, sorted(vides), R, err
-
-
 def chemin_site(src, mod=A):
     try:
         e = mod.normaliser({"assemblages": [{"type": "platine_beton", "values": src}], "actif": 0})
@@ -236,107 +219,30 @@ def chemin_site(src, mod=A):
     return el["values"], sorted(vides), R, (err.split(" :")[0] if err else None)
 
 
-def comparer_parite(cas, mod=A):
-    out = []
-    for nom, src in cas:
-        u1, v1, R1, e1 = chemin_streamlit(src)
-        u2, v2, R2, e2 = chemin_site(src, mod)
-        if u2 is None:
-            out.append((nom, "le site refuse le fichier", e2))
-            continue
-        du = [k for k in u1 if k not in E.LISTES and _x(u1[k]) != _x(u2.get(k))]
-        if du:
-            out.append((nom, "saisies", [(k, u1[k], u2.get(k)) for k in du[:3]]))
-        if v1 != v2:
-            out.append((nom, "dimensions vides", v1, v2))
-        if e1 != e2:
-            out.append((nom, "erreur", e1, e2))
-        d = ecarts(empreinte(R1), empreinte(R2))
-        if d:
-            out.append((nom, "résultat", d[:3]))
-    return out
+def figeable(src, mod=A):
+    """Ce que la parité comparait du chemin du site, en valeurs que le gel prend : les saisies (hors listes), les
+    dimensions vides, l'erreur, l'empreinte du résultat — ou le refus du fichier (aucun le jour du gel)."""
+    u, v, R, e = chemin_site(src, mod)
+    if u is None:
+        return {"refus": e}
+    return {"saisies": {k: u.get(k) for k in E.CLES if k not in E.LISTES}, "vides": v, "erreur": e,
+            "resultat": empreinte(R, _x=lambda x: x)}
 
 
-# ------------------------------------------------------------------ le faux « st »
-class FauxSt:
-    """Un « st » qui enregistre au lieu d'afficher ; les tableaux arrivent par les fonctions remplacées."""
-
-    def __init__(self, etat=None):
-        self.tables, self.textes, self.statuts = [], [], []
-        self.session_state = etat if etat is not None else {}
-
-    def markdown(self, x="", *a, **k):
-        self.textes.append(x)
-
-    caption = markdown
-
-    def columns(self, spec, **k):
-        return [self] * (spec if isinstance(spec, int) else len(spec))
-
-    def container(self, *a, **k):
-        return self
-
-    expander = container
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def button(self, *a, **k):
-        return False
-
-    def __getattr__(self, nom):
-        return lambda *a, **k: None
+def comparer_parite(cas, mod=A, noter=True):
+    """Les jeux dont le chemin du site n'a plus l'empreinte GELÉE (celle du chemin de l'écran Streamlit le jour de son
+    retrait) ; ``noter=False`` : une mutation, qui rejoue des jeux déjà comptés."""
+    return [(nom, "empreinte") for nom, src in cas
+            if not (GEL.tenir if noter else GEL.egal)(f"parite/{nom}", figeable(src, mod))]
 
 
-@contextlib.contextmanager
-def faux_st(M, etat=None):
-    """Le module d'écran ``M`` avec un faux « st » : tableau_html / tableau_md rendent leurs lignes, taux_html rend
-    (« η », taux, vérifié), bloc_statut_ligne s'enregistre."""
-    fs = FauxSt(etat)
-    noms = ("st", "tableau_html", "tableau_md", "taux_html", "bloc_statut_ligne")
-    avant = {n: getattr(M, n) for n in noms if hasattr(M, n)}
-    M.st = fs
-    if "tableau_html" in avant:
-        M.tableau_html = lambda h, rows, **k: fs.tables.append(("HTML", [plat(x) for x in h], [list(r) for r in rows])) or ""
-    if "tableau_md" in avant:
-        M.tableau_md = lambda h, rows, **k: fs.tables.append(("MD", [plat(x) for x in h], [[str(x) for x in r] for r in rows])) or ""
-    if "taux_html" in avant:
-        M.taux_html = lambda eta, ok, gras=False: ("η", eta, bool(ok))
-    if "bloc_statut_ligne" in avant:
-        M.bloc_statut_ligne = lambda etat_, titre, comp, elements: fs.statuts.append((etat_, titre, comp, list(elements)))
-    try:
-        yield fs
-    finally:
-        for n, v in avant.items():
-            setattr(M, n, v)
-
-
-def cellules(rows):
-    """Les cellules d'un tableau de l'écran Streamlit, comparables à celles du site : texte, ou (η, vérifié)."""
-    out = []
-    for r in rows:
-        li = []
-        for x in r:
-            li.append((x[1], x[2]) if isinstance(x, tuple) and x and x[0] == "η" else plat(x))
-        out.append(li)
-    return out
-
-
-def site_kv(lignes):
-    return [[a, b] for a, b, _f in lignes]
-
-
-def dans(texte, textes):
-    """L'écran Streamlit dit-il ce texte du site ? (23/12/2026, le harnais SUIT : mêmes mots, mêmes valeurs, chacun dans son écriture —
-    « 1 190,51 kN·m/m » ici, « 1190,51 kNm/m » là : ``outils_gardes/lu_ecran.meme``)"""
-    return any(isinstance(t, str) and LU.meme(texte, t) for t in textes)
+def hors_gel(prefixe, cas, lire, noter=True):
+    """Les noms des cas (nom, R, saisies, état) dont ce que le site donne (``lire(R, saisies)``) n'a plus l'empreinte
+    gelée sous ``prefixe/nom``."""
+    return [nom for nom, R, u, _e in cas if not (GEL.tenir if noter else GEL.egal)(f"{prefixe}/{nom}", lire(R, u))]
 
 
 logging.disable(logging.CRITICAL)
-ES, ER, EM = ecran("ecran_saisie"), ecran("ecran_resultats"), ecran("manuel.ecran")
 
 # =====================================================================================================================
 print("=== 1. La configuration et son cadre Données ===")
@@ -410,20 +316,14 @@ chk("le menu Configuration nomme l'attache « Platine sur béton » (son nom cou
     ">Pied de poteau · Platine sur béton<" in dm)
 
 # =====================================================================================================================
-print("\n=== 2. Les copies nommées de l'écran Streamlit ===")
-chk("options courtes = ecran_saisie.AFFICHAGE ; types d'élément = manuel/ecran.AFF_TYPES ; dimensions par type",
-    PI.AFFICHAGE == ES.AFFICHAGE and PI.AFF_TYPES == EM.AFF_TYPES and PI.DIMS_ELEM == EM.DIMS_PAR_TYPE)
-chk("aides = ecran_saisie.AIDES (vérification complète) et AIDES_MANUEL (calcul manuel), entrée par entrée",
-    # (23/12/2026, le harnais SUIT : « calculé par l'outil » est un repère interne — le site écrit « calculé »)
-    all(ES.AIDES[k].replace(" par l'outil", "") == v for k, v in PI.AIDES_CO.items())
-    and all(ES.AIDES_MANUEL[k].replace(" par l'outil", "") == v for k, v in PI.AIDES_MA.items()),
-    [k for k, v in PI.AIDES_MA.items() if ES.AIDES_MANUEL.get(k) != v])
-# (25/11/2026 : les « natures » des formules n'étaient dites que dans l'onglet Méthode de la toile, retiré avec lui)
-chk("périmètre, critères, vocabulaire, légendes du plan = les constantes de l'écran",
-    PI.NON_REVERIFIES == ER.NON_REVERIFIES and PI.NON_VERIFIES == EM.NON_VERIFIES
-    and PI.CRITERES_NOMS == EM.CRITERES_NOMS and PI.LIBELLE_MODE == ES.LIBELLE_MODE
-    and PI.LEGENDE_PLAN_CO == ER.CAPTION_LEGENDE and PI.LEGENDE_PLAN_MA == EM.CAPTION_LEGENDE
-    and PI.GRILLE_DEFAUT == {"nx": 2, "ny": 2, "wx": 400.0, "wy": 400.0})
+print("\n=== 2. La parité gelée : ce que le site tenait de l'écran Streamlit ===")
+# (27/12/2026, migration vers le seul site, étape 3) Cette section rejouait les fichiers d'écran de Streamlit avec un
+# faux « st » et comparait ce qu'ils écrivaient à ce que le site donne, résultat par résultat. Les écrans sont retirés ;
+# ce que le site donne sur ces mêmes résultats est GELÉ (l'empreinte du jour où la comparaison était verte).
+# Cinq contrôles de COPIES NOMMÉES sont partis avec les écrans (options courtes, aides, périmètre et vocabulaire, note de
+# la gorge, légende du Tableau 3.3 = les constantes de ecran_saisie, ecran_resultats et manuel/ecran) : le site n'est
+# plus la copie de ces textes, il en est la source.
+chk("la grille à poser par défaut : 2 × 2 tiges, entraxes de 400 mm", PI.GRILLE_DEFAUT == {"nx": 2, "ny": 2, "wx": 400.0, "wy": 400.0})
 
 CAS2 = jeux(40, graine=2)
 RESULTATS = []                     # (nom, R, u) des jeux calculables sans dimensions vides
@@ -436,145 +336,55 @@ for nom, src in CAS2:
 MANUELS = [x for x in RESULTATS if PI.CA.est_manuel_R(x[1])]
 COMPLETS = [x for x in RESULTATS if not PI.CA.est_manuel_R(x[1])]
 
-# la note de la fenêtre Soudure du calcul manuel, l'état de la bascule
-R0, u0 = MANUELS[0][1], MANUELS[0][2]
-with faux_st(EM):
-    note_gorge = EM._panneaux(R0, u0)["weld"]["note"]
-chk("la note de la gorge (calcul manuel) = la fenêtre Soudure de l'écran", note_gorge == PI.NOTE_GORGE_MA, note_gorge)
-d_bascule = [nom for nom, R, u, _e in RESULTATS + [("libre", None, dict(E.defaults(), raid=[E.raidisseur_defaut()]), None)]
-             if PI.etat_bascule(u) != EM.etat_bascule(u)]
-chk(f"l'état de la bascule = manuel/ecran.etat_bascule ({len(RESULTATS) + 1} dispositions)", not d_bascule, d_bascule[:3])
-
-# le boulon ajouté, la grille posée
-diff_aj = []
-for nom, R, u, _e in MANUELS[:25] + [("vide", None, dict(E.defaults(), tiges=[]), None)]:
-    etat = {"ppb_tiges": copy.deepcopy(u["tiges"])}
-    with faux_st(EM, etat):
-        EM._ajouter_boulon(u)
-    if etat["ppb_tiges"][-1] != PI.ajouter_boulon(u):
-        diff_aj.append((nom, etat["ppb_tiges"][-1], PI.ajouter_boulon(u)))
-chk("« Ajouter un boulon » = manuel/ecran._ajouter_boulon (au bord bas, à droite du dernier)", not diff_aj, diff_aj[:2])
-diff_gr = []
-for g in ({"nx": 2, "ny": 2, "wx": 400.0, "wy": 400.0}, {"nx": 3, "ny": 2, "wx": 360.0, "wy": 300.0}, {"nx": 1, "ny": 4, "wx": 0.0, "wy": 420.0}):
-    etat = {"ppb_ui_gx": g["nx"], "ppb_ui_gy": g["ny"], "ppb_ui_gwx": g["wx"], "ppb_ui_gwy": g["wy"]}
-    with faux_st(EM, etat):
-        EM._poser_grille()
-    if etat["ppb_tiges"] != PI.poser_grille(g):
-        diff_gr.append(g)
-chk("« Poser la grille » = manuel/ecran._poser_grille", not diff_gr, diff_gr)
+# l'état de la bascule, le boulon ajouté, la grille posée
+BASCULES = RESULTATS + [("libre", None, dict(E.defaults(), raid=[E.raidisseur_defaut()]), None)]
+d_bascule = hors_gel("etat_bascule", BASCULES, lambda R, u: PI.etat_bascule(u))
+chk(f"l'état de la bascule = ce que donnait manuel/ecran.etat_bascule ({len(BASCULES)} dispositions gelées)", not d_bascule, d_bascule[:3])
+AJOUTS = MANUELS[:25] + [("vide", None, dict(E.defaults(), tiges=[]), None)]
+diff_aj = hors_gel("ajouter_boulon", AJOUTS, lambda R, u: PI.ajouter_boulon(u))
+chk("« Ajouter un boulon » = ce que faisait manuel/ecran._ajouter_boulon (au bord bas, à droite du dernier ; "
+    f"{len(AJOUTS)} dispositions gelées)", not diff_aj, diff_aj[:2])
+diff_gr = [g for g in ({"nx": 2, "ny": 2, "wx": 400.0, "wy": 400.0}, {"nx": 3, "ny": 2, "wx": 360.0, "wy": 300.0}, {"nx": 1, "ny": 4, "wx": 0.0, "wy": 420.0})
+           if not GEL.tenir(f"poser_grille/{g['nx']}x{g['ny']}", PI.poser_grille(g))]
+chk("« Poser la grille » = ce que faisait manuel/ecran._poser_grille (trois grilles gelées)", not diff_gr, diff_gr)
 
 # l'épaisseur de la platine, le calcul à la main
-diff_pl = []
-for nom, R, u, _e in COMPLETS:
-    with faux_st(ER) as fs:
-        ER.bloc_platine(R)
-    d = PI.platine_complet(R)
-    if not d["actif"]:
-        if not dans(d["note"], fs.textes):
-            diff_pl.append((nom, "note"))
-        continue
-    etat_, titre, comp, elems = fs.statuts[0]
-    if not LU.meme((titre, comp), (d["titre"], d["complement"])) or not LU.meme([(a, _x(b), c) for a, b, c in elems], [(a, _x(b), c) for a, b, c in d["criteres"]]):
-        diff_pl.append((nom, "état", titre, d["titre"]))
-    tabs = [t[2] for t in fs.tables]
-    for i, cle in enumerate(("comprime", "tendu")):
-        if not LU.meme(cellules(tabs[i]), site_kv(d[cle][1])) or not dans("**" + d[cle][0] + "**", fs.textes):
-            diff_pl.append((nom, cle, ecarts(cellules(tabs[i]), site_kv(d[cle][1]))[:2]))
-    if not dans(d["navier"], fs.textes):
-        diff_pl.append((nom, "Navier"))
-chk(f"vérification complète : « l'épaisseur de la platine, le calcul à la main » = ecran_resultats.bloc_platine "
-    f"({len(COMPLETS)} résultats)", len(COMPLETS) >= 8 and not diff_pl, diff_pl[:2])
-diff_mn = []
-for nom, R, u, _e in MANUELS:
-    with faux_st(EM) as fs:
-        actif = EM.bloc_etat(R)
-        if actif:
-            EM.detail_main(R)
+diff_pl = hors_gel("platine_complet", COMPLETS, lambda R, u: PI.platine_complet(R))
+chk(f"vérification complète : « l'épaisseur de la platine, le calcul à la main » = ce qu'écrivait "
+    f"ecran_resultats.bloc_platine ({len(COMPLETS)} résultats gelés)", len(COMPLETS) >= 8 and not diff_pl, diff_pl[:2])
+
+
+def platine_manuel_figee(R, u=None):
+    """L'état de l'épaisseur requise (ses quatre critères) et, quand il est actif, le détail comme à la main."""
     d = PI.platine_manuel(R)
-    if not d["actif"]:
-        if actif or not dans(d["note"], fs.textes):
-            diff_mn.append((nom, "note"))
-        continue
-    etat_, titre, comp, elems = fs.statuts[0]
-    if not LU.meme((titre, comp), (d["titre"], d["complement"])) or not LU.meme([(a, _x(b), c) for a, b, c in elems], [(a, _x(b), c) for a, b, c in d["criteres"]]):
-        diff_mn.append((nom, "état", titre, d["titre"]))
-    D = PI.detail_main(R)
-    tabs = list(fs.tables)
-    for cle in ("tendus", "sections"):
-        titre_t, ent, lignes, cap = D[cle]
-        if not dans("**" + titre_t + "**", fs.textes) or not dans(cap, fs.textes):
-            diff_mn.append((nom, cle, "titre ou légende"))
-        if lignes:
-            t = tabs.pop(0)
-            if not LU.meme(t[1], ent) or not LU.meme(cellules(t[2]), lignes):
-                diff_mn.append((nom, cle, t[1], ent, ecarts(cellules(t[2]), lignes)[:2]))
-    for cle in ("console", "trous"):
-        titre_t, lignes = D[cle]
-        t = tabs.pop(0)
-        if not dans("**" + titre_t + "**", fs.textes) or not LU.meme(cellules(t[2]), site_kv(lignes)):
-            diff_mn.append((nom, cle, ecarts(cellules(t[2]), site_kv(lignes))[:2]))
-    if not dans(D["pied"], fs.textes):
-        diff_mn.append((nom, "légende finale"))
-chk(f"calcul manuel : l'épaisseur requise et ses quatre critères = manuel/ecran.bloc_etat, le détail comme à la main "
-    f"(boulon par boulon, face par face, bande comprimée, trous) = detail_main ({len(MANUELS)} résultats)",
+    return {"etat": d, "detail": PI.detail_main(R) if d["actif"] else None}
+
+
+diff_mn = hors_gel("platine_manuel", MANUELS, platine_manuel_figee)
+chk(f"calcul manuel : l'épaisseur requise et ses quatre critères = ce qu'écrivait manuel/ecran.bloc_etat, le détail comme "
+    f"à la main (boulon par boulon, face par face, bande comprimée, trous) = detail_main ({len(MANUELS)} résultats gelés)",
     len(MANUELS) >= 15 and not diff_mn, diff_mn[:2])
 
-# paramètres retenus, répartition, efforts des tiges
-diff_par = []
-for nom, R, u, _e in RESULTATS:
-    M = EM if PI.CA.est_manuel_R(R) else ER
-    with faux_st(M) as fs:
-        M._parametres_retenus(R)
-    site = (PI.parametres_manuel if M is EM else PI.parametres_complet)(R)
-    if not LU.meme(fs.tables[0][2], [[str(a), str(b)] for a, b in site]):
-        diff_par.append((nom, ecarts(fs.tables[0][2], site)[:2]))
-chk(f"« Paramètres retenus » des deux modes = _parametres_retenus de l'écran ({len(RESULTATS)} résultats)",
-    not diff_par, diff_par[:2])
-diff_rep = []
-for nom, R, u, _e in COMPLETS:
-    with faux_st(ER) as fs:
-        ER.onglet_repartition(R)
-    d = PI.repartition(R)
-    t_dir, t_tig, t_ran = fs.tables[:3]
-    if not (LU.meme(cellules(t_dir[2]), d["directions"][1]) and LU.meme(t_dir[1], d["directions"][0]) and LU.meme(cellules(t_tig[2]), d["tiges"][2])
-            and LU.meme(t_tig[1], d["tiges"][1]) and LU.meme(cellules(t_ran[2]), d["rangees"][2]) and LU.meme(t_ran[1], d["rangees"][1])):
-        diff_rep.append((nom, ecarts(cellules(t_tig[2]), d["tiges"][2])[:2]))
-    if not all(dans(x, fs.textes) for x in (d["intro"], d["niveaux"], d["tiges"][3], "##### " + d["titre_domaine"])):
-        diff_rep.append((nom, "textes"))
-chk(f"la répartition (domaine par direction, tiges, rangées) = ecran_resultats.onglet_repartition ({len(COMPLETS)} résultats)",
-    not diff_rep, diff_rep[:2])
-diff_eff = []
-for nom, R, u, _e in MANUELS:
-    with faux_st(EM) as fs:
-        EM.onglet_efforts(R)
-    d = PI.efforts_manuel(R)
-    t_b, t_r = fs.tables[:2]
-    if not (LU.meme(cellules(t_b[2]), d["boulons"][2]) and LU.meme(t_b[1], d["boulons"][1]) and LU.meme(t_r[2], [[a, b] for a, b in d["repartition"][1]])):
-        diff_eff.append((nom, ecarts(cellules(t_b[2]), d["boulons"][2])[:2]))
-    if not dans(d["intro"], fs.textes) or not dans(d["boulons"][3], fs.textes):
-        diff_eff.append((nom, "textes"))
-chk(f"les efforts des tiges (calcul manuel) = manuel/ecran.onglet_efforts ({len(MANUELS)} résultats)", not diff_eff, diff_eff[:2])
 
-# légende du Tableau 3.3, cas « Charger ces données », bascule de mode
-with faux_st(ER) as fs:
-    avant33 = ER.tableau_33_replie
-    ER.tableau_33_replie = lambda ok, rendre, **k: rendre()
-    try:
-        ER._tableau_33(COMPLETS[0][1])
-    finally:
-        ER.tableau_33_replie = avant33
-chk("la légende du Tableau 3.3 (fenêtre Géométrie) = ecran_resultats._tableau_33", PI.LEGENDE_33 in fs.textes, fs.textes[-1:])
-charges = {}
-for M, cas in ((ER, list(ecran("benchmark").BENCH) + list(ecran("benchmark").VALID)), (EM, list(ecran("manuel.benchmark").CAS))):
-    for c in cas:
-        pris = []
-        with faux_st(M, {}):
-            M._charger(c["inp"], pris.append)
-        charges[c["id"]] = pris[0]
+# paramètres retenus, répartition, efforts des tiges
+def parametres_site(R, u=None):
+    return [[str(a), str(b)] for a, b in (PI.parametres_manuel if PI.CA.est_manuel_R(R) else PI.parametres_complet)(R)]
+
+
+diff_par = hors_gel("parametres", RESULTATS, parametres_site)
+chk(f"« Paramètres retenus » des deux modes = ce qu'écrivait _parametres_retenus de l'écran ({len(RESULTATS)} résultats gelés)",
+    not diff_par, diff_par[:2])
+diff_rep = hors_gel("repartition", COMPLETS, lambda R, u: PI.repartition(R))
+chk(f"la répartition (domaine par direction, tiges, rangées) = ce qu'écrivait ecran_resultats.onglet_repartition "
+    f"({len(COMPLETS)} résultats gelés)", not diff_rep, diff_rep[:2])
+diff_eff = hors_gel("efforts", MANUELS, lambda R, u: PI.efforts_manuel(R))
+chk(f"les efforts des tiges (calcul manuel) = ce qu'écrivait manuel/ecran.onglet_efforts ({len(MANUELS)} résultats gelés)",
+    not diff_eff, diff_eff[:2])
+
+# cas « Charger ces données », bascule de mode
 site_ex = {i: d for i, _lab, d in PI.exemples()}
-chk(f"« Charger ces données dans l'outil » : les {len(charges)} cas des deux onglets Benchmark = ceux du site (mode compris)",
-    charges.keys() == site_ex.keys() and all(charges[k] == site_ex[k] for k in charges) and len(charges) >= 6,
-    [k for k in charges if charges[k] != site_ex.get(k)])
+chk(f"« Charger ces données dans l'outil » : les {len(site_ex)} cas du site = ceux des deux onglets Benchmark de l'écran "
+    "(mode compris ; gelés)", GEL.tenir("exemples", site_ex) and len(site_ex) >= 6, sorted(site_ex))
 diff_b = []
 for nom, src in [("défaut", E.defaults()), ("grille 3×2", dict(E.defaults(), tiges=PI.poser_grille({"nx": 3, "ny": 2, "wx": 360, "wy": 300}))),
                  ("deux éléments", dict(E.defaults(), elems=[E.element_defaut(), E.element_defaut(E.TYPE_PLAT)])),
@@ -584,29 +394,20 @@ for nom, src in [("défaut", E.defaults()), ("grille 3×2", dict(E.defaults(), t
     e = etat_de(src)
     u = copy.deepcopy(A._actif(e)["values"])
     cible = E.MODE_MANUEL if E.est_complet(u) else E.MODE_COMPLET
-    etat = {"ppb_" + k: v for k, v in u.items()}
-    etat["ppb_ui_mode_prec"], etat["ppb_mode"] = u["mode"], cible
-    ecrit = {}
-    with faux_st(ES, etat):
-        ES.changer_mode(lambda: dict(u), lambda v: ecrit.update({k: ES.valeur_widget(k, v.get(k)) for k in E.CLES}))
     msg = A.modifier(e, ["v", "mode"], cible)
     v_site = A._actif(e)["values"]
-    if ecrit:
-        if msg or ecarts(empreinte(A.CONFIGS["platine_beton"].calculer(ecrit)), empreinte(r_de(e))) or \
-                [k for k in E.CLES if k not in E.LISTES and _x(ecrit[k]) != _x(v_site[k])]:
-            diff_b.append((nom, "acceptée", msg))
-    else:
-        raison = etat.get("_ppb_toast", "")
-        if not msg or msg != raison or v_site != u:
-            diff_b.append((nom, "refusée", msg, raison))
-chk("la bascule de mode = ecran_saisie.changer_mode : reprise de la disposition (manuel ↔ complet), refus avec la même "
-    "raison et la note intacte quand la disposition n'est pas régulière", not diff_b, diff_b[:2])
+    # acceptée : les saisies reprises et leur résultat ; refusée : la raison dite — et la note intacte
+    fige = {"message": msg, "valeurs": v_site, "resultat": None if msg else empreinte(r_de(e), _x=lambda x: x)}
+    if not GEL.tenir(f"bascule_mode/{nom}", fige) or (msg and v_site != u):
+        diff_b.append((nom, "refusée" if msg else "acceptée", msg))
+chk("la bascule de mode = ce que faisait ecran_saisie.changer_mode : reprise de la disposition (manuel ↔ complet), refus "
+    "avec la même raison et la note intacte quand la disposition n'est pas régulière (six cas gelés)", not diff_b, diff_b[:2])
 
 # (25/11/2026 : l'onglet « Validation » de la toile est retiré — les bancs de comparaison (VAL-A, VAL-B, VAL-M1 à VAL-M4,
 # la validation croisée) sont rejoués par les suites du dépôt à chaque modification ; le contrôle de la vue n'a plus d'objet)
 
 # =====================================================================================================================
-print("\n=== 3. La parité du calcul : fichier → saisies → moteur (écran Streamlit / site) ===")
+print("\n=== 3. La parité du calcul : fichier → saisies → moteur (le site contre l'empreinte gelée de l'écran Streamlit) ===")
 CAS = jeux(TIRAGES)
 diff = comparer_parite(CAS)
 etats = {"manuel": 0, "complet": 0, "vérifié": 0, "non vérifié": 0, "à compléter": 0, "erreur": 0, "raidisseurs": 0, "deux éléments": 0}
@@ -624,45 +425,6 @@ for _nom, src in CAS:
 chk(f"{len(CAS)} jeux, même empreinte au bit près ({etats})", not diff, diff[:3])
 chk("les jeux couvrent les deux modes, vérifié, non vérifié, à compléter, raidisseurs, plusieurs éléments",
     all(etats[k] > 0 for k in ("manuel", "complet", "vérifié", "non vérifié", "à compléter", "raidisseurs", "deux éléments")), etats)
-
-# =====================================================================================================================
-print("\n=== 4. L'écran Streamlit lui-même (AppTest, l'application réelle) ===")
-try:
-    from streamlit.testing.v1 import AppTest
-except ImportError:                                               # pragma: no cover
-    AppTest = None
-    chk("streamlit est installé (python3.12)", False)
-if AppTest:
-    at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-    at.session_state["page"] = "Assemblages métalliques"
-    with contextlib.redirect_stderr(io.StringIO()):
-        at.run()
-        at.button(key="asm_btn_open_platine_beton").click()
-        at.run()
-    ouvert = not at.exception and at.session_state["asm_courant"] == "platine_beton"
-    chk("l'écran Streamlit du pied de poteau s'ouvre depuis la page projet", ouvert, at.exception)
-    if ouvert:
-        def sans_vide(nom_src):
-            _u, v, R, err = chemin_site(nom_src[1])
-            return R is not None and not v and not err
-        bons = [c for c in CAS if sans_vide(c)]
-        cas = ([c for c in bons if not E.est_complet(E.charger_json(c[1]))][:CAS_ECRAN]
-               + [c for c in bons if E.est_complet(E.charger_json(c[1]))][:CAS_ECRAN])
-        diffs, vus = [], 0
-        for nom, src in cas:
-            brut = E.charger_json(src)
-            for k in E.CLES:                                      # interface.ecrire_entrees : ce que fait « Ouvrir »
-                at.session_state["ppb_" + k] = ES.valeur_widget(k, brut.get(k))
-            at.session_state["_ppb_R"] = None
-            with contextlib.redirect_stderr(io.StringIO()):
-                at.run()
-            R_ecran = at.session_state["_ppb_R"]
-            vus += R_ecran is not None
-            d = ecarts(empreinte(R_ecran), empreinte(chemin_site(src)[2]))
-            if d or at.exception:
-                diffs.append((nom, d[:3], at.exception))
-        chk(f"{vus} jeux (deux modes) chargés dans l'écran Streamlit, son résultat a l'empreinte de celui du site",
-            vus == len(cas) and len(cas) >= min(2 * CAS_ECRAN, 10) and not diffs, diffs[:2])
 
 # =====================================================================================================================
 print("\n=== 5. Ce que le site affiche = le moteur ===")
@@ -1021,7 +783,7 @@ else:
         (R1.dist_ok, R1.geo_ok, A.eta_R(R1)))
 
 # =====================================================================================================================
-print("\n=== 8. Mutations : chaque copie protégée rougit ===")
+print("\n=== 8. Mutations : ce que le gel tient rougit ===")
 B = copy.deepcopy
 
 
@@ -1036,31 +798,21 @@ def mute(nom, cible, attr, nouveau, controle):
 
 
 def ctrl_ajout():
-    u = B(MANUELS[0][2])
-    etat = {"ppb_tiges": B(u["tiges"])}
-    with faux_st(EM, etat):
-        EM._ajouter_boulon(u)
-    return etat["ppb_tiges"][-1] == PI.ajouter_boulon(u)
+    return not hors_gel("ajouter_boulon", AJOUTS[:1], lambda R, u: PI.ajouter_boulon(u), noter=False)
 
 
 mute("boulon ajouté à 50 mm du bord", PI, "ajouter_boulon", lambda u: dict(x=0.0, y=-(500 / 2 - 50.0)), ctrl_ajout)
 
 
 def ctrl_platine():
-    R = MANUELS[0][1]
-    with faux_st(EM) as fs:
-        EM.bloc_etat(R)
-    return fs.statuts[0][1:3] == (PI.platine_manuel(R)["titre"], PI.platine_manuel(R)["complement"])
+    return not hors_gel("platine_manuel", MANUELS[:1], platine_manuel_figee, noter=False)
 
 
 mute("critère gouvernant mal nommé", PI, "CRITERES_NOMS", dict(PI.CRITERES_NOMS, T="tronçon en T"), ctrl_platine)
 
 
 def ctrl_param():
-    R = COMPLETS[0][1]
-    with faux_st(ER) as fs:
-        ER._parametres_retenus(R)
-    return fs.tables[0][2] == [[str(a), str(b)] for a, b in PI.parametres_complet(R)]
+    return not hors_gel("parametres", COMPLETS[:1], parametres_site, noter=False)
 
 
 mute("une ligne de paramètre retirée", PI, "parametres_complet", lambda R, f=PI.parametres_complet: f(R)[:-1], ctrl_param)
@@ -1130,7 +882,7 @@ class Abime:
         return A.calculer(cfg, el)
 
 
-chk("mutation « N_Ed × 1,0000001 » : le comparateur de parité rougit", bool(comparer_parite(CAS[:6], Abime())))
+chk("mutation « N_Ed × 1,0000001 » : la parité gelée rougit", bool(comparer_parite(CAS[:6], Abime(), noter=False)))
 
 # =====================================================================================================================
 print("\n=== 10. Lot B : « À vérifier » — un contrôle HORS périmètre au-delà de 100 % (brief v12 § 19.1 point 4) ===")
@@ -1411,6 +1163,10 @@ LEG_DOM = [(nom, legende_domaine(R)) for nom, R, _u, _e in COMPLETS]
 chk(f"la légende du domaine : deux lignes ancrées à gauche, au même x, dans le dessin en largeur et en hauteur ({len(LEG_DOM)} résultats complets)",
     bool(LEG_DOM) and all(len(ls) == 2 and {a for a, *_ in ls} == {"start"} and len({x for _a, x, *_ in ls}) == 1 and all(l and h for *_, l, h in ls)
                          for _nom, ls in LEG_DOM), [x for x in LEG_DOM if not all(l and h for *_, l, h in x[1])][:2])
+
+# =====================================================================================================================
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 280)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -29,7 +29,6 @@ from urllib.parse import quote
 
 from sol import cotes as CO
 from sol import frottement as FR
-from sol import imports as SI
 from sol import lecture as LE
 from sol import qc_seul as Q
 from sol import rigidite as R
@@ -193,19 +192,13 @@ def _refuser_hors_bornes(f: Dict) -> None:
             raise ValueError(f"{nom} : entre {C.saisie(Q.A_MIN)} et {C.saisie(Q.A_MAX)} (saisi : {_saisi(v)})")
 
 
-# Les fichiers de sol/ ne changent pas ; quatre de leurs messages parlent de l'ancien écran, d'un outil absent du navigateur ou du nom
-# d'une fonction (« L'écran Streamlit s'arrête sur une erreur au même endroit (sol_theorie.profil_depuis_cpt). ») : l'écran les dit
-# dans ses mots, le sens gardé (lot DH, étape 5 ; tests/test_reperes_ecrans.py les provoque)
-_ANCIEN_ECRAN = re.compile(r" L'écran Streamlit [^.]*\(sol_\w+\.\w+\)\.")
-
-
+# (27/12/2026) Quatre messages de sol/ parlaient de l'ancien écran Streamlit, d'un outil absent du navigateur (PyMuPDF) ou du nom
+# d'une fonction, et l'écran les redisait ici dans ses mots : l'application est retirée, sol/ les écrit lui-même comme l'écran les
+# disait (lot DH, étape 5 — le texte affiché n'a pas changé ; tests/test_reperes_ecrans.py les provoque). Reste la valeur Python
+# d'une lecture ratée, qu'on ne montre pas.
 def _dit(e) -> str:
-    """Un refus de sol/ tel que l'écran l'écrit : sans l'ancien écran, sans nom de fonction ni valeur Python."""
-    t = str(e)
-    if t == SI.PDF_REFUSE:
-        return "Un rapport PDF ne se lit pas ici : importer le fichier GEF ou CSV du bureau d'essais, ou recopier ses valeurs."
-    t = _ANCIEN_ECRAN.sub("", t).replace("un enregistrement de l'écran « Raideur élastique des sols »", "une ancienne fondation enregistrée (raideur_sol.json)")
-    return re.sub(r"( illisible(?: dans le fichier)?) : [\[{'\d].*$", r"\1", t)
+    """Un refus de sol/ tel que l'écran l'écrit : sans valeur Python (« sondage illisible dans le fichier : {'id': None} »)."""
+    return re.sub(r"( illisible(?: dans le fichier)?) : [\[{'\d].*$", r"\1", str(e))
 
 
 RAPPORTS_QC = (("a_bas", "Module bas / qc"), ("a_haut", "Module haut / qc"))   # les deux rapports M / qc d'un essai sans frottement

@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Moteur « Enrobage » (beton/enrobage) : la PARITÉ avec l'écran Streamlit modules/enrobage.py (VERSION 2.0), qui reste
-la référence. Chaque contrôle rougit si l'on retire ce qu'il protège.
+"""Moteur « Enrobage » (beton/enrobage) : la PARITÉ GELÉE avec l'écran Streamlit modules/enrobage.py (VERSION 2.0), la
+référence d'origine. Chaque contrôle rougit si l'on retire ce qu'il protège.
+
+(27/12/2026, migration vers le seul site, étape 3) L'écran est retiré avec l'application. Jusque-là cette suite relisait
+ses tableaux dans son source, comparait ses trois fonctions à celles du moteur (au bit près), exécutait show() avec un
+faux « st » sur plus de 10 000 éléments et pilotait le vrai écran pas à pas (AppTest). Ce qu'elle prouvait est gardé
+ainsi : les tableaux, les valeurs des trois fonctions sur toute la grille, le résultat ENTIER du moteur sur chaque élément
+en parité et les effets de bord des saisies sont comparés à leur empreinte de ce jour-là (tests/parite_gelee).
 
 TROIS ÉCARTS VOULUS avec l'écran Streamlit depuis le 10/11/2026 (lot Q, docs/site/LOT_Q_QUATRE_MODULES.md § 4 : le site
 ne reproduit plus une valeur fausse). Ils sont NOMMÉS (``ECARTS_VOULUS``), la parité les EXCLUT — et seulement eux —, et
@@ -18,39 +24,32 @@ Et un QUATRIÈME depuis l'audit du 23/12/2026 (SECT-07) :
 Tout le reste de la parité est gardé (durabilité, poutres, dalles sans étrier, voiles jusqu'à R120 sans étrier, feu
 non vérifié, effets de bord des widgets).
 
-  1. Données : chaque tableau et chaque liste du moteur est RELU dans le source du module (arbre syntaxique, sans
-     l'importer) ; les trois fonctions de calcul (a_feu, c_durabilite, c_feu) sont les siennes, mot pour mot (arbres
-     syntaxiques comparés).
-  2. Fonctions : a_feu, c_durabilite et c_feu du moteur et du module donnent les MÊMES valeurs, de même type, au bit
-     près, sur toute la grille utile (classes, durées, variantes, Ø et Ø d'étrier de 0 à 60 mm, pairs et impairs).
-  3. Écran (faux « st ») : show() est exécuté avec un faux st qui ENREGISTRE ce que l'écran afficherait et répond aux
-     widgets ; des espions relèvent les flottants exacts passés et rendus par les trois fonctions. Plus de 10 000
-     éléments : les widgets (libellés, options, index par défaut, aides, bornes), chaque encadré (titre, valeur,
-     état), chaque ligne de markdown, chaque caption — égaux à ce que le moteur calcule, écrit au format de l'écran.
+  1. Données : chaque tableau du moteur (ils étaient RELUS dans le source du module et comparés) : gelé ; les deux
+     tableaux des écarts voulus D1 et D2, face à ce que l'écran portait (relevé ici).
+  2. Fonctions : a_feu, c_durabilite et c_feu sur toute la grille utile (classes, durées, variantes, Ø et Ø d'étrier de
+     0 à 60 mm, pairs et impairs) — valeurs ET types : gelés (elles donnaient celles du module, au bit près).
+  3. Parité gelée : plus de 6 000 éléments, par lots de 100 — tout ce que le moteur en calcule (l'écran en affichait les
+     widgets, les encadrés, les lignes et les flottants) ; les éléments touchés par un écart voulu, contre la norme.
   4. Couverture : chaque type, durée, variante, terme gouvernant c_min, feu couvert (= 0 et < 0), écart feu /
      durabilité de 2 mm pile (encadré) et de 2,5 mm (pas d'encadré), égalité c_nom,dur = c_nom,feu (la durabilité
      gouverne), demi-millimètres.
-  5. AppTest (le VRAI écran Streamlit) : défauts, effets de bord des widgets sans clé (classe structurale, largeur au
-     feu) rejoués pas à pas et comparés à ``appliquer`` ; résultats affichés comparés au moteur.
+  5. Les effets de bord des saisies (classe structurale, largeur au feu), pas à pas, par ``appliquer`` : gelés (le VRAI
+     écran Streamlit les rejouait par AppTest).
   6. À la main : quelques éléments recalculés ici avec l'EN 1992-1-1 §4.4.1 et les tableaux de l'écran.
   7. Mutations : on abîme le moteur (une valeur de tableau, la borne à 0, ≥ devenu >, ≤ 2 devenu < 2, Δc_dev oublié,
-     effet de bord retiré ou forcé) : la parité DOIT rougir ; et chaque écart voulu REVENU (la table de l'écran pour les
-     poteaux, 45 mm pour un voile R180, l'étrier retiré d'une dalle, une valeur inventée à R240) fait rougir son contrôle.
+     effet de bord retiré ou forcé) : la parité gelée DOIT rougir ; et chaque écart voulu REVENU (la table de l'écran pour
+     les poteaux, 45 mm pour un voile R180, l'étrier retiré d'une dalle, une valeur inventée à R240) fait rougir son contrôle.
   8. Format : normalisation (défauts, ValueError hors du domaine de l'écran), JSON, saisie.
   9. Pureté : le moteur se charge et calcule dans un sous-processus où sys.meta_path REFUSE streamlit, numpy, pandas…
      sous Python 3.12 et 3.13 (celui de Pyodide) s'il est installé.
 
-    /usr/bin/python3.12 tests/test_enrobage_moteur.py       (streamlit requis pour 2, 3, 5 et 7)
+    /usr/bin/python3.12 tests/test_enrobage_moteur.py
 """
-import ast
 import contextlib
-import copy
 import inspect
 import json
-import logging
 import os
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -59,14 +58,16 @@ import textwrap
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from beton.bibliotheque import feu as FEU  # noqa: E402
 from beton.enrobage import donnees as D  # noqa: E402
 from beton.enrobage import entree as EN  # noqa: E402
 from beton.enrobage import moteur as M  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
-SOURCE_MODULE = os.path.join(RACINE, "modules", "enrobage.py")
+GEL = Gel("enrobage_moteur")
 
 
 def chk(nom, cond, info=""):
@@ -81,20 +82,24 @@ def meme(a, b):
     return type(a) is type(b) and a == b
 
 
-# =================================================================== 1. les données, relues dans le source
-print("\n=== 1. Données : tableaux, listes et fonctions relus dans modules/enrobage.py ===")
-with open(SOURCE_MODULE, encoding="utf-8") as f:
-    ARBRE = ast.parse(f.read())
-LUS = {}
-for n in ARBRE.body:
-    if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
-        try:
-            LUS[n.targets[0].id] = ast.literal_eval(n.value)
-        except ValueError:
-            pass
+# =================================================================== 1. les données : gelées
+print("\n=== 1. Données : les tableaux du moteur — gelés (ils étaient relus dans modules/enrobage.py) ===")
+
+
+def en_ordre(x):
+    """Un tableau écrit AVEC l'ordre de ses clés (le gel trie les clés d'un dictionnaire) : des couples [clé, valeur]."""
+    return [[k, en_ordre(v)] for k, v in x.items()] if isinstance(x, dict) else x
+
+
+# (27/12/2026 : chaque tableau était RELU dans le source du module — arbre syntaxique, sans l'importer — et comparé,
+#  valeurs et ordre des clés ; le module retiré, ils sont gelés tels qu'ils lui étaient égaux)
 for nom in ("EXPOSITION_INFO", "CLASSE_STRUCTURALE_DEFAULT", "C_MIN_DUR", "R_LEVELS", "FEU_DALLE", "FEU_POUTRE"):
-    chk(f"{nom} du moteur = celui du module (valeurs, ordre des clés)",
-        nom in LUS and LUS[nom] == getattr(D, nom) and list(LUS[nom]) == list(getattr(D, nom)), (LUS.get(nom), getattr(D, nom)))
+    chk(f"{nom} du moteur était celui du module (valeurs, ordre des clés) : gelé", GEL.tenir(f"données · {nom}", en_ordre(getattr(D, nom))))
+# … et les deux tableaux que le moteur NE REPREND PAS de l'écran (écarts voulus D1 et D2) : ce que l'écran portait, relevé
+# de son source le 27/12/2026
+ECRAN_POTEAU = {"R30": [(200, 25), (300, 25)], "R60": [(200, 25), (300, 25)], "R90": [(200, 31), (300, 25), (400, 25)],
+                "R120": [(250, 40), (350, 35), (450, 35)], "R180": [(350, 45), (450, 40)], "R240": [(400, 50), (450, 40)]}
+ECRAN_VOILE = {"R30": 10, "R60": 10, "R90": 25, "R120": 35, "R180": 45, "R240": 55}
 
 # ------------------------- les ÉCARTS VOULUS avec l'écran Streamlit : trois depuis le 10/11/2026, D9 depuis le 24/12/2026
 ECARTS_VOULUS = {
@@ -110,12 +115,12 @@ POTEAU_NORME = {"R30": [(200, 32), (300, 27)], "R60": [(250, 46), (350, 40)], "R
 VOILE_NORME = {"R30": 10, "R60": 10, "R90": 25, "R120": 35, "R180": 50, "R240": 60}
 chk("écart voulu D1 : FEU_POTEAU = la colonne μ_fi = 0,7 du tableau 5.2a (transcrite ici), LUE dans beton/bibliotheque/feu.py — ce n'est plus la table de l'écran",
     D.FEU_POTEAU == POTEAU_NORME == {r: [(b, a) for b, a, _ in FEU.POTEAU_5_2A[r]["mu07"]] for r in D.R_LEVELS}
-    and LUS["FEU_POTEAU"] != D.FEU_POTEAU and list(D.FEU_POTEAU) == D.R_LEVELS, D.FEU_POTEAU)
+    and ECRAN_POTEAU != D.FEU_POTEAU and list(D.FEU_POTEAU) == D.R_LEVELS, D.FEU_POTEAU)
 chk("… ce que l'écran portait sous le libellé « μ_fi = 0,7 » : la colonne μ_fi = 0,2 du tableau (R90 : 200/31, 300/25 ; R120 : 250/40, 350/35 ; R180 : 350/45)",
-    all([tuple(v) for v in LUS["FEU_POTEAU"][r]][:len(FEU.POTEAU_5_2A[r]["mu02"])] == [(b, a) for b, a, _ in FEU.POTEAU_5_2A[r]["mu02"]] for r in ("R90", "R120", "R180")))
+    all(ECRAN_POTEAU[r][:len(FEU.POTEAU_5_2A[r]["mu02"])] == [(b, a) for b, a, _ in FEU.POTEAU_5_2A[r]["mu02"]] for r in ("R90", "R120", "R180")))
 chk("écart voulu D2 : FEU_VOILE = le tableau 5.4, μ_fi = 0,7, une face (transcrit ici), LU dans feu.py ; il ne diffère de l'écran qu'à R180 (45 → 50) et R240 (55 → 60)",
     D.FEU_VOILE == VOILE_NORME == {r: FEU.VOILE_5_4[r]["mu07_1"][1] for r in D.R_LEVELS}
-    and {r: (LUS["FEU_VOILE"][r], D.FEU_VOILE[r]) for r in D.R_LEVELS if LUS["FEU_VOILE"][r] != D.FEU_VOILE[r]} == {"R180": (45, 50), "R240": (55, 60)})
+    and {r: (ECRAN_VOILE[r], D.FEU_VOILE[r]) for r in D.R_LEVELS if ECRAN_VOILE[r] != D.FEU_VOILE[r]} == {"R180": (45, 50), "R240": (55, 60)})
 chk("les deux tables que l'écran et la norme partagent sont liées au moteur du feu : FEU_DALLE = tableau 5.8 (une direction), FEU_POUTRE = tableau 5.5",
     D.FEU_DALLE == {r: FEU.DALLE_5_8[r]["une"][0] for r in D.R_LEVELS} and D.FEU_POUTRE == {r: [(b, a) for b, a, _ in FEU.POUTRE_5_5[r]] for r in D.R_LEVELS})
 chk("écart voulu D6 : seuls la poutre et le poteau ont un étrier à retirer de a", D.TYPES_A_ETRIER == ("Poutre", "Poteau"))
@@ -141,10 +146,11 @@ def controle_voulu(el) -> list:
     la table des dalles de l'écran, et l'enchaînement de l'écran SANS l'étrier pour une dalle ou un voile (c_feu,min
     = max(a − Ø/2 − Ø_étrier ; 0) ; c_nom,feu = c_feu,min + Δc_dev ; c_nom = max(durabilité ; feu)) : les écarts avec ce
     que le moteur rend ([] : identique). La durabilité est celle de l'écran, recalculée de même — avec, pour D9, le Ø de
-    l'étrier dans le maximum (il ne change rien tant que la barre est la plus grosse)."""
+    l'étrier dans le maximum (il ne change rien tant que la barre est la plus grosse). (27/12/2026 : les tableaux de l'écran
+    étaient relus dans son source ; ce sont ceux du moteur, gelés au § 1 tels qu'ils lui étaient égaux.)"""
     res = M.calculer(el)
     d, f = res["durabilite"], res["feu"]
-    cmd = LUS["C_MIN_DUR"][el["classe_struct"]][list(LUS["EXPOSITION_INFO"]).index(el["classe_expo"])]
+    cmd = D.C_MIN_DUR[el["classe_struct"]][list(D.EXPOSITION_INFO).index(el["classe_expo"])]
     cmin = max(el["diam_barre"], el["diam_etrier"], cmd, 10)
     cnd = cmin + el["delta_dev"]
     e = []
@@ -164,11 +170,11 @@ def controle_voulu(el) -> list:
     if el["type"] == "Poteau":
         a, etrier = dict(POTEAU_NORME[el["r"]])[el["b_min"]], el["diam_etrier"]
     elif el["type"] == "Poutre":                                 # (D9 : la table des poutres est celle de l'écran)
-        a, etrier = dict(LUS["FEU_POUTRE"][el["r"]])[el["b_min"]], el["diam_etrier"]
+        a, etrier = dict(D.FEU_POUTRE[el["r"]])[el["b_min"]], el["diam_etrier"]
     elif el["type"] == "Voile":
         a, etrier = VOILE_NORME[el["r"]], 0
     else:
-        a, etrier = LUS["FEU_DALLE"][el["r"]], 0
+        a, etrier = D.FEU_DALLE[el["r"]], 0
     cmin_f = max(a - el["diam_barre"] / 2.0 - etrier, 0.0)
     cnom_f = cmin_f + el["delta_dev"]
     attendu_ = (a, cmin_f, cnom_f, max(cnd, cnom_f), "durabilite" if cnd >= cnom_f else "feu", abs(cnd - cnom_f) <= 2, cmin_f <= 0)
@@ -176,264 +182,49 @@ def controle_voulu(el) -> list:
     if recu != attendu_ or f["sans_valeur"] or f["diam_etrier"] != etrier:
         e.append(f"{el['type']} {el['r']} : moteur {recu} ≠ norme {attendu_}")
     return e
-chk("EXPO_CLASSES = les clés de EXPOSITION_INFO, dans l'ordre", D.EXPO_CLASSES == list(LUS["EXPOSITION_INFO"]))
-chk("CLASSES_STRUCTURALES = les clés de C_MIN_DUR, dans l'ordre", D.CLASSES_STRUCTURALES == list(LUS["C_MIN_DUR"]))
-FONCTIONS_MODULE = {n.name: n for n in ARBRE.body if isinstance(n, ast.FunctionDef)}
+chk("EXPO_CLASSES = les clés de EXPOSITION_INFO, dans l'ordre", D.EXPO_CLASSES == list(D.EXPOSITION_INFO))
+chk("CLASSES_STRUCTURALES = les clés de C_MIN_DUR, dans l'ordre", D.CLASSES_STRUCTURALES == list(D.C_MIN_DUR))
 
-
-class SansD(ast.NodeTransformer):
-    """« D.FEU_DALLE » (le moteur lit ses tableaux dans donnees) → « FEU_DALLE » (le module les a en global)."""
-    def visit_Attribute(self, n):
-        self.generic_visit(n)
-        if isinstance(n.value, ast.Name) and n.value.id == "D":
-            return ast.copy_location(ast.Name(id=n.attr, ctx=n.ctx), n)
-        return n
-
-
-for nom in ("a_feu", "c_durabilite", "c_feu"):
-    moteur = SansD().visit(ast.parse(textwrap.dedent(inspect.getsource(getattr(M, nom)))).body[0])
-    chk(f"{nom} : la fonction du moteur est celle du module, mot pour mot (arbres syntaxiques égaux)",
-        ast.dump(moteur) == ast.dump(FONCTIONS_MODULE[nom]))
-
-# =================================================================== le module, importé (streamlit requis)
-try:
-    logging.disable(logging.WARNING)
-    import streamlit as st  # noqa: F401
-    from modules import enrobage as E
-    from modules import navigation as NAV
-except Exception as e:  # noqa: BLE001
-    E = None
-    print(f"     (streamlit absent : parité écran non jouée — {e})")
-
-
-# =================================================================== 2. les fonctions, au bit près
+# =================================================================== 2. les fonctions : gelées, valeurs et types
+# (27/12/2026 : les trois fonctions étaient celles du module, mot pour mot — arbres syntaxiques comparés —, et donnaient
+#  les mêmes valeurs, de même type, au bit près ; le module retiré, leurs valeurs sont gelées — écrites par repr() : un
+#  flottant y est exact, un entier s'y distingue d'un flottant, un tuple d'une liste)
 DIAMS = list(range(6, 61))
 ETRIERS = list(range(0, 21))
-if E is not None:
-    print("\n=== 2. Fonctions : a_feu, c_durabilite, c_feu du moteur = celles du module, au bit près ===")
-    n, n_voulus, ecarts = 0, 0, []
-    for t in D.TYPES + ["Autre"]:
-        for r in D.R_LEVELS + ["R15"]:
-            for v in [None] + EN.variantes(t, r) + [(999, 7)]:
-                n += 1
-                if t == "Poteau" and r in D.R_LEVELS and (v is None or not POTEAU_NORME[r]):
-                    # écart voulu D1 : sans largeur choisie, la première variante est celle du tableau 5.2a (μ_fi = 0,7) ;
-                    # R240 : la liste est vide, la fonction de l'écran rend (0, "") quelle que soit la largeur passée — le
-                    # moteur ne l'appelle d'ailleurs pas dans ce cas (calculer : « non couvert par le tableau »)
-                    n_voulus += 1
-                    att = (POTEAU_NORME[r][0][1], f"Poteau exposé sur >1 face, μ_fi≈0,7, b_min={POTEAU_NORME[r][0][0]} mm (tab. 5.2a).") if POTEAU_NORME[r] else (0, "")
-                    if not meme(M.a_feu(t, r, v), att):
-                        ecarts.append(("D1", t, r, v, M.a_feu(t, r, v), att))
-                elif t == "Voile" and r in ("R180", "R240"):
-                    n_voulus += 1               # écart voulu D2 : 50 et 60 mm
-                    if not meme(M.a_feu(t, r, v), (VOILE_NORME[r], E.a_feu(t, r, v)[1])):
-                        ecarts.append(("D2", t, r, v, M.a_feu(t, r, v)))
-                elif not meme(M.a_feu(t, r, v), E.a_feu(t, r, v)):
-                    ecarts.append((t, r, v, M.a_feu(t, r, v), E.a_feu(t, r, v)))
-    chk(f"a_feu : {n} appels (types, durées, variantes, cas hors liste) identiques à l'écran, sauf les {n_voulus} des écarts voulus D1 et D2 — "
-        "qui rendent la valeur de la norme", not ecarts and n_voulus == 6 + 1 + 2 * 2, ecarts[:3])
-    n, ecarts = 0, []
-    for s in D.CLASSES_STRUCTURALES:
-        for x in D.EXPO_CLASSES:
-            for d in DIAMS + [6.5, 20.0]:
-                for dd in D.DELTAS_DEV:
-                    n += 1
-                    if not meme(M.c_durabilite(s, x, d, dd), E.c_durabilite(s, x, d, dd)):
-                        ecarts.append((s, x, d, dd))
-    chk(f"c_durabilite : {n} appels identiques (valeurs et types)", not ecarts, ecarts[:3])
-    A_TOUS = sorted({0} | set(D.FEU_DALLE.values()) | set(D.FEU_VOILE.values())
-                    | {a for t in (D.FEU_POTEAU, D.FEU_POUTRE) for vs in t.values() for _, a in vs})
-    n, ecarts = 0, []
-    for a in A_TOUS:
-        for d in DIAMS:
-            for e in ETRIERS:
-                for dd in D.DELTAS_DEV:
-                    n += 1
-                    if not meme(M.c_feu(a, d, e, dd), E.c_feu(a, d, e, dd)):
-                        ecarts.append((a, d, e, dd))
-    chk(f"c_feu : {n} appels identiques (toutes les distances a des tableaux, Ø 6–60, Ø étrier 0–20)", not ecarts, ecarts[:3])
+print("\n=== 2. Fonctions : a_feu, c_durabilite, c_feu — gelées (elles donnaient les valeurs du module, au bit près) ===")
+n, n_voulus, ecarts, valeurs = 0, 0, [], []
+for t in D.TYPES + ["Autre"]:
+    for r in D.R_LEVELS + ["R15"]:
+        for v in [None] + EN.variantes(t, r) + [(999, 7)]:
+            n += 1
+            recu = M.a_feu(t, r, v)
+            valeurs.append(repr((t, r, v, recu)))
+            if t == "Poteau" and r in D.R_LEVELS and (v is None or not POTEAU_NORME[r]):
+                # écart voulu D1 : sans largeur choisie, la première variante est celle du tableau 5.2a (μ_fi = 0,7) ;
+                # R240 : la liste est vide, la fonction rend (0, "") quelle que soit la largeur passée — le moteur ne
+                # l'appelle d'ailleurs pas dans ce cas (calculer : « non couvert par le tableau »)
+                n_voulus += 1
+                att = (POTEAU_NORME[r][0][1], f"Poteau exposé sur >1 face, μ_fi≈0,7, b_min={POTEAU_NORME[r][0][0]} mm (tab. 5.2a).") if POTEAU_NORME[r] else (0, "")
+                if not meme(recu, att):
+                    ecarts.append(("D1", t, r, v, recu, att))
+            elif t == "Voile" and r in ("R180", "R240"):
+                n_voulus += 1               # écart voulu D2 : 50 et 60 mm
+                if not meme(recu[0], VOILE_NORME[r]):
+                    ecarts.append(("D2", t, r, v, recu))
+chk(f"a_feu : {n} appels (types, durées, variantes, cas hors liste) : gelés — ils étaient identiques à l'écran, sauf les {n_voulus} des "
+    "écarts voulus D1 et D2, qui rendent la valeur de la norme", not ecarts and n_voulus == 6 + 1 + 2 * 2 and GEL.tenir("fonctions · a_feu", valeurs),
+    ecarts[:3])
+valeurs = [repr((s_, x, d, dd, M.c_durabilite(s_, x, d, dd))) for s_ in D.CLASSES_STRUCTURALES for x in D.EXPO_CLASSES
+           for d in DIAMS + [6.5, 20.0] for dd in D.DELTAS_DEV]
+chk(f"c_durabilite : {len(valeurs)} appels (valeurs et types) : gelés — ils étaient identiques à l'écran", GEL.tenir("fonctions · c_durabilite", valeurs))
+A_TOUS = sorted({0} | set(D.FEU_DALLE.values()) | set(D.FEU_VOILE.values())
+                | {a for t in (D.FEU_POTEAU, D.FEU_POUTRE) for vs in t.values() for _, a in vs})
+valeurs = [repr((a, d, e, dd, M.c_feu(a, d, e, dd))) for a in A_TOUS for d in DIAMS for e in ETRIERS for dd in D.DELTAS_DEV]
+chk(f"c_feu : {len(valeurs)} appels (toutes les distances a des tableaux, Ø 6–60, Ø étrier 0–20) : gelés — ils étaient identiques à l'écran",
+    GEL.tenir("fonctions · c_feu", valeurs))
 
 
-# =================================================================== 3. l'écran, rejoué avec un faux st
-class FauxSt:
-    """Un « st » qui ENREGISTRE ce que l'écran afficherait et répond aux widgets avec les valeurs de l'élément."""
-
-    def __init__(self, reponses):
-        self.rep, self.ev = reponses, []
-
-    def _ctx(self):
-        return contextlib.nullcontext()
-
-    def markdown(self, body="", unsafe_allow_html=False, **_):
-        self.ev.append(("md", str(body)))
-
-    def caption(self, body="", **_):
-        self.ev.append(("caption", str(body)))
-
-    def columns(self, spec, **_):
-        return [self._ctx() for _ in range(spec if isinstance(spec, int) else len(spec))]
-
-    def expander(self, label, expanded=False, **_):
-        self.ev.append(("exp", label, expanded))
-        return self._ctx()
-
-    def divider(self):
-        self.ev.append(("divider",))
-
-    def selectbox(self, label, options, index=0, format_func=str, help=None, **_):
-        options = list(options)
-        self.ev.append(("selectbox", label, [format_func(o) for o in options], index, help))
-        voulu = self.rep[label]
-        trouve = [o for o in options if o == voulu]
-        if not trouve:  # le moteur répond une valeur que l'écran ne propose pas : écart enregistré
-            self.ev.append(("hors_liste", label, voulu))
-        return trouve[0] if trouve else options[0]
-
-    def radio(self, label, options, index=0, horizontal=False, help=None, **_):
-        self.ev.append(("radio", label, list(options), index, horizontal, help))
-        return next(o for o in options if o == self.rep[label])
-
-    def number_input(self, label, value=None, step=None, min_value=None, help=None, **_):
-        self.ev.append(("number_input", label, value, step, min_value, help))
-        return self.rep[label]
-
-    def checkbox(self, label, value=False, **_):
-        self.ev.append(("checkbox", label, value))
-        return self.rep[label]
-
-    def select_slider(self, label, options, value=None, **_):
-        self.ev.append(("select_slider", label, list(options), value))
-        return self.rep[label]
-
-
-L_TYPE, L_POS, L_D, L_DE, L_DEV = ("Type d'élément", "Position dans l'ouvrage", "Ø max armatures principales [mm]",
-                                   "Ø étrier / cadre [mm]", "Tolérance d'exécution Δc_dev [mm]")
-L_EXPO, L_STRUCT, L_R, L_B = "Classe d'exposition", "Classe structurale", "Durée de résistance requise", "Largeur minimale de l'élément b [mm]"
-
-
-def reponses(el):
-    v = next((x for x in EN.variantes(el["type"], el["r"]) if x[0] == el["b_min"]), None)  # pas M._variante : il se mute
-    return {L_TYPE: el["type"], L_POS: el["position"], L_D: el["diam_barre"], L_DE: el["diam_etrier"], L_DEV: el["delta_dev"],
-            L_EXPO: el["classe_expo"], L_STRUCT: el["classe_struct"], D.LIBELLE_FEU: el["feu"], L_R: el["r"], L_B: v}
-
-
-def ecran(el):
-    """show() du module sur l'élément : (événements, encadrés, espions)."""
-    faux = FauxSt(reponses(el))
-    blocs, espions = [], {"c_durabilite": [], "c_feu": [], "a_feu": []}
-    vrais = {k: getattr(E, k) for k in ("st", "_bloc", "c_durabilite", "c_feu", "a_feu")}
-
-    def espion(nom):
-        def f(*a):
-            r = vrais[nom](*a)
-            espions[nom].append((a, r))
-            return r
-        return f
-    E.st, E._bloc = faux, (lambda left, right="", etat="ok": blocs.append((left, right, etat)))
-    for k in espions:
-        setattr(E, k, espion(k))
-    vrai_nav = NAV.bouton_accueil
-    NAV.bouton_accueil = lambda key, **kw: faux.ev.append(("accueil", key))
-    try:
-        E.show()
-    finally:
-        for k, v in vrais.items():
-            setattr(E, k, v)
-        NAV.bouton_accueil = vrai_nav
-    return faux.ev, blocs, espions
-
-
-GOUV = {"durabilite": "durabilité", "feu": "feu"}
-
-
-def attendu(res):
-    """Ce que l'écran DOIT afficher pour ce résultat du moteur : les widgets, les encadrés, le markdown, les captions —
-    écrits avec les formats du module (:.0f…) à partir des seuls nombres du moteur."""
-    el, d, f, x = res["element"], res["durabilite"], res["feu"], res["exposition"]
-    wid = [("selectbox", L_TYPE, D.TYPES, 0, None), ("selectbox", L_POS, D.POSITIONS, 0, None),
-           ("number_input", L_D, D.DIAM_BARRE_DEFAUT, 2, D.DIAM_BARRE_MIN, None),
-           ("number_input", L_DE, D.DIAM_ETRIER_DEFAUT, 2, D.DIAM_ETRIER_MIN, D.AIDE_ETRIER),
-           ("radio", L_DEV, D.DELTAS_DEV, 0, True, D.AIDE_DELTA_DEV),
-           ("selectbox", L_EXPO, [f"{k} — {D.EXPOSITION_INFO[k][0]}" for k in D.EXPO_CLASSES], 0, None),
-           ("selectbox", L_STRUCT, D.CLASSES_STRUCTURALES, D.CLASSES_STRUCTURALES.index(d["classe_structurale_proposee"]), D.AIDE_CLASSE_STRUCT),
-           ("checkbox", D.LIBELLE_FEU, False)]
-    if el["feu"]:
-        wid.append(("select_slider", L_R, D.R_LEVELS, D.R_DEFAUT))
-        if el["type"] in D.TYPES_VARIANTES:
-            wid.append(("selectbox", L_B, [f"b ≥ {b} mm  →  a = {a} mm" for b, a in EN.variantes(el["type"], el["r"])], 0, D.AIDE_LARGEUR))
-    blocs = [(f"{x['classe']} — {x['titre']}", "", "info"), ("A — Durabilité", f"c_nom = {d['c_nom']:.0f} mm", "ok")]
-    md = ["## 🧱 " + D.TITRE, f"**Mécanisme** : {x['description']}", f"**Quand la choisir** : {x['quand']}", f"*Exemples* : {x['exemples']}",
-          "### Résultats",
-          f"- c_min,dur = **{d['c_min_dur']} mm** (classe {d['classe_structurale']} / {d['classe_exposition']})  \n"
-          f"- c_min,b = **{d['c_min_b']:.0f} mm** (= Ø barre)  \n"
-          f"- c_min = max(c_min,b ; c_min,dur ; 10) = **{d['c_min']:.0f} mm**  \n"
-          f"- Δc_dev = **{d['delta_dev']} mm**  \n"
-          f"- **c_nom,durabilité = {d['c_nom']:.0f} mm**"]
-    cap = [D.CAPTION_TITRE] + ([D.CAPTION_FEU] if el["feu"] else [])
-    if f is not None and f["sans_valeur"]:
-        # (un poteau R240 : hors parité, écart voulu D1 — l'écran n'a pas d'équivalent à « non couvert par le tableau »)
-        blocs.append((f"B — Feu ({f['r']})", "non couvert par le tableau", "ok"))
-    elif f is not None:
-        blocs.append((f"B — Feu ({f['r']})", f"c_nom = {f['c_nom']:.0f} mm", "ok"))
-        cap.append(f["note"])
-        md.append(f"- Distance à l'axe requise a = **{f['a']:.0f} mm**  \n"
-                  f"- c_feu,min = a − Ø/2 − Ø_étrier = {f['a']:.0f} − {f['demi_barre']:.0f} − {f['diam_etrier']:.0f} = **{f['c_min']:.0f} mm**  \n"
-                  f"- Δc_dev = **{f['delta_dev']} mm**  \n"
-                  f"- **c_nom,feu = {f['c_nom']:.0f} mm**")
-        if f["couvert"]:
-            blocs.append(("Distance à l'axe couverte par la durabilité", "feu non dimensionnant", "info"))
-    else:
-        blocs.append(("B — Feu", "non vérifié", "info"))
-        md.append(D.INVITE_FEU)
-    blocs.append(("C — Enrobage nominal retenu", f"c_nom = {res['c_nom']:.0f} mm", "ok"))
-    md.append(f"Valeur gouvernée par la **{GOUV[res['gouvernant']]}**.")
-    if res["proches"]:
-        blocs.append(("Durabilité et feu proches", "vérifier le cas réel", "warn"))
-    blocs.append(D.GUIDE_REGLE + ("info",))
-    md += [D.GUIDE_INTRO, D.GUIDE_CLASSES, D.GUIDE_PLUSIEURS]
-    return wid, blocs, md, cap
-
-
-def comparer(el):
-    """Les écarts entre le moteur et l'écran du module pour un élément ([] : identiques)."""
-    res = M.calculer(el)
-    ev, blocs, esp = ecran(el)
-    wid, blocs_att, md_att, cap_att = attendu(res)
-    ecarts = []
-    widgets = [e for e in ev if e[0] in ("selectbox", "radio", "number_input", "checkbox", "select_slider")]
-    if widgets != wid:
-        ecarts.append(f"widgets : écran {widgets} ≠ attendu {wid}")
-    if blocs != blocs_att:
-        ecarts.append(f"encadrés : écran {blocs} ≠ moteur {blocs_att}")
-    md = [e[1] for e in ev if e[0] == "md"]
-    if md != md_att:
-        ecarts.append(f"markdown : écran {[m for m in md if m not in md_att]} ≠ moteur {[m for m in md_att if m not in md]}")
-    cap = [e[1] for e in ev if e[0] == "caption"]
-    if cap != cap_att:
-        ecarts.append(f"captions : écran {cap} ≠ moteur {cap_att}")
-    # les flottants exacts passés et rendus par les fonctions du module, pendant show()
-    d, f = res["durabilite"], res["feu"]
-    (args_d, ret_d), = esp["c_durabilite"]
-    if not (meme(ret_d, (d["c_min_dur"], d["c_min_b"], d["c_min"], d["c_nom"])) and args_d == (el["classe_struct"], el["classe_expo"], el["diam_barre"], el["delta_dev"])):
-        ecarts.append(f"c_durabilite : écran {args_d} → {ret_d} ≠ moteur {d}")
-    if f is None:
-        if esp["c_feu"] or esp["a_feu"]:
-            ecarts.append("l'écran calcule le feu, pas le moteur")
-    else:
-        if not esp["c_feu"]:
-            ecarts.append("le moteur calcule le feu, pas l'écran")
-        else:
-            (args_a, ret_a), = esp["a_feu"]
-            (args_f, ret_f), = esp["c_feu"]
-            if not (meme(ret_a, (f["a"], f["note"])) and meme(ret_f, (f["c_min"], f["c_nom"]))
-                    and args_f == (f["a"], el["diam_barre"], el["diam_etrier"], el["delta_dev"])):
-                ecarts.append(f"feu : écran a_feu{args_a} → {ret_a}, c_feu{args_f} → {ret_f} ≠ moteur {f}")
-    c_ecran = max(ret_d[3], esp["c_feu"][0][1][1] if esp["c_feu"] else 0.0)
-    if not meme(res["c_nom"], c_ecran):
-        ecarts.append(f"c_nom : moteur {res['c_nom']!r} ≠ max de l'écran {c_ecran!r}")
-    return ecarts, res
-
-
+# =================================================================== 3. la parité gelée, élément par élément
 def element(**k):
     return EN.normaliser({**EN.nouvel_element(), "b_min": None, **k})
 
@@ -530,178 +321,132 @@ def faits(el, res):
     return out
 
 
-if E is not None:
-    print("\n=== 3. Écran : show() rejoué avec un faux st, comparé au moteur ===")
-    CAS, BORNES = grille()
-    PARITE = [el for el in CAS if ecart_voulu(el) is None]          # la parité stricte avec l'écran
-    VOULUS = [el for el in CAS if ecart_voulu(el) is not None]      # les trois écarts voulus, tenus contre la norme
-    n_ok, ecarts_tous, COUV = 0, [], set()
-    for el in PARITE:
-        ecarts, res = comparer(el)
+print("\n=== 3. Parité gelée : chaque élément, par lots de 100 (l'écran les affichait, show() rejoué avec un faux st) ===")
+CAS, BORNES = grille()
+PARITE = [el for el in CAS if ecart_voulu(el) is None]          # la parité stricte avec l'écran
+VOULUS = [el for el in CAS if ecart_voulu(el) is not None]      # les trois écarts voulus, tenus contre la norme
+LOTS = [(i, PARITE[i:i + 100]) for i in range(0, len(PARITE), 100)]
+
+
+def cle_lot(i, lot):
+    return f"parité · éléments {i + 1:05d} à {i + len(lot):05d}"
+
+
+def lot_calcule(lot):
+    """Un lot tel qu'on le fige : chaque élément et TOUT ce que le moteur en calcule."""
+    return [[el, M.calculer(el)] for el in lot]
+
+
+ecarts_tous, COUV = [], set()
+for i, lot in LOTS:
+    calcule = lot_calcule(lot)
+    for el, res in calcule:
         COUV |= faits(el, res)
-        if ecarts:
-            ecarts_tous.append((el, ecarts))
-        else:
-            n_ok += 1
-    chk(f"{len(PARITE)} éléments en PARITÉ : widgets, encadrés, markdown, captions et flottants de l'écran = moteur ({n_ok} identiques)",
-        not ecarts_tous, ecarts_tous[:2])
-    par_ecart, ecarts_voulus = {k: 0 for k in ECARTS_VOULUS}, []
-    for el in VOULUS:
-        par_ecart[ecart_voulu(el)] += 1
-        ecarts = controle_voulu(el)
-        COUV |= faits(el, M.calculer(el))
-        if ecarts:
-            ecarts_voulus.append((el, ecarts))
-    chk(f"{len(VOULUS)} éléments touchés par un ÉCART VOULU ({', '.join(f'{k} : {v}' for k, v in par_ecart.items())}) : "
-        "le moteur = la norme, recalculée ici (colonnes transcrites, étrier non retiré d'une dalle ou d'un voile)",
-        not ecarts_voulus and all(par_ecart.values()), ecarts_voulus[:2])
-    for k, v in ECARTS_VOULUS.items():
-        print(f"         écart voulu {k} — {v} : {par_ecart[k]} éléments")
-    # … et ces éléments sont bien des ÉCARTS : l'écran, lui, afficherait autre chose (sinon l'exclusion ne servirait à rien)
-    temoins = {"D1": element(type="Poteau", feu=True, r="R30", b_min=300), "D2": element(type="Voile", feu=True, r="R180", diam_etrier=0),
-               "D6": element(type="Dalle", feu=True, r="R90", diam_etrier=8),
-               "D9": element(type="Poutre", diam_barre=10, diam_etrier=16, classe_expo="XC1", classe_struct="S1")}
-    chk("un témoin de chaque écart voulu : l'écran Streamlit affiche bien AUTRE CHOSE que le moteur (poteau R30 b ≥ 300 : 25 mm contre 27 ; "
-        "voile R180 : 45 contre 50 ; dalle R90, étrier 8 : c_feu,min 12 contre 20 ; poutre Ø10, étrier 16 : c_nom 20 contre 26)",
-        all(ecart_voulu(el) == k and comparer(el)[0] and not controle_voulu(el) for k, el in temoins.items())
-        and M.calculer(temoins["D1"])["feu"]["a"] == 27 and M.calculer(temoins["D2"])["feu"]["a"] == 50 and M.calculer(temoins["D6"])["feu"]["c_min"] == 20.0
-        and M.calculer(temoins["D9"])["c_nom"] == 26 and E.c_durabilite("S1", "XC1", 10, 10)[3] == 20)
-    chk("D9 : la règle et le nom du terme disent l'étrier quand c'est lui, la barre sinon (inchangés)",
-        [(t["nom"], t["valeur"], "étrier" in t["regle"]) for el in (temoins["D9"], element()) for t in M.calculer(el)["termes"] if t["cle"] == "c_min_b"]
-        == [("adhérence (= Ø étrier)", 16, True), ("adhérence (= Ø barre)", 20, False)])
-    for desc, el in BORNES:
-        ecarts, res = comparer(el)
-        COUV |= faits(el, res)
-        chk(f"borne · {desc} → c_nom {res['c_nom']!r} ({res['gouvernant']}, proches {res['proches']})", not ecarts and ecart_voulu(el) is None, ecarts[:3])
-    chk("au moins 10 000 éléments passés, dont plus de 6 000 en parité stricte avec l'écran", len(CAS) >= 10000 and len(PARITE) > 6000, (len(CAS), len(PARITE)))
+    if not GEL.tenir(cle_lot(i, lot), calcule):
+        ecarts_tous.append(cle_lot(i, lot))
+chk(f"{len(PARITE)} éléments en PARITÉ GELÉE ({len(LOTS)} lots) : durabilité, feu, enrobage retenu, terme gouvernant, avertissements — ce que "
+    "le moteur donnait le jour du retrait, où l'écran affichait les mêmes widgets, encadrés, lignes et flottants", not ecarts_tous, ecarts_tous[:3])
+par_ecart, ecarts_voulus = {k: 0 for k in ECARTS_VOULUS}, []
+for el in VOULUS:
+    par_ecart[ecart_voulu(el)] += 1
+    ecarts = controle_voulu(el)
+    COUV |= faits(el, M.calculer(el))
+    if ecarts:
+        ecarts_voulus.append((el, ecarts))
+chk(f"{len(VOULUS)} éléments touchés par un ÉCART VOULU ({', '.join(f'{k} : {v}' for k, v in par_ecart.items())}) : "
+    "le moteur = la norme, recalculée ici (colonnes transcrites, étrier non retiré d'une dalle ou d'un voile)",
+    not ecarts_voulus and all(par_ecart.values()), ecarts_voulus[:2])
+for k, v in ECARTS_VOULUS.items():
+    print(f"         écart voulu {k} — {v} : {par_ecart[k]} éléments")
+# … et ces éléments sont bien des ÉCARTS : l'écran, lui, affichait autre chose (sinon l'exclusion ne servirait à rien) — ses
+# deux tableaux relevés au § 1, et ses fonctions c_feu et c_durabilite, qui sont celles du moteur (§ 2) : c'est
+# l'enchaînement de l'écran qui différait (l'étrier retiré de a pour une dalle ; la barre seule dans c_min,b)
+temoins = {"D1": element(type="Poteau", feu=True, r="R30", b_min=300), "D2": element(type="Voile", feu=True, r="R180", diam_etrier=0),
+           "D6": element(type="Dalle", feu=True, r="R90", diam_etrier=8),
+           "D9": element(type="Poutre", diam_barre=10, diam_etrier=16, classe_expo="XC1", classe_struct="S1")}
+chk("un témoin de chaque écart voulu : l'écran Streamlit affichait bien AUTRE CHOSE que le moteur (poteau R30 b ≥ 300 : 25 mm contre 27 ; "
+    "voile R180 : 45 contre 50 ; dalle R90, étrier 8 : c_feu,min 12 contre 20 ; poutre Ø10, étrier 16 : c_nom 20 contre 26)",
+    all(ecart_voulu(el) == k and not controle_voulu(el) for k, el in temoins.items())
+    and dict(ECRAN_POTEAU["R30"])[300] == 25 and ECRAN_VOILE["R180"] == 45 and M.c_feu(D.FEU_DALLE["R90"], 20, 8, 10)[0] == 12.0
+    and M.calculer(temoins["D1"])["feu"]["a"] == 27 and M.calculer(temoins["D2"])["feu"]["a"] == 50 and M.calculer(temoins["D6"])["feu"]["c_min"] == 20.0
+    and M.calculer(temoins["D9"])["c_nom"] == 26 and M.c_durabilite("S1", "XC1", 10, 10)[3] == 20)
+chk("D9 : la règle et le nom du terme disent l'étrier quand c'est lui, la barre sinon (inchangés)",
+    [(t["nom"], t["valeur"], "étrier" in t["regle"]) for el in (temoins["D9"], element()) for t in M.calculer(el)["termes"] if t["cle"] == "c_min_b"]
+    == [("adhérence (= Ø étrier)", 16, True), ("adhérence (= Ø barre)", 20, False)])
+for desc, el in BORNES:
+    res = M.calculer(el)
+    COUV |= faits(el, res)
+    chk(f"borne · {desc} → c_nom {res['c_nom']!r} ({res['gouvernant']}, proches {res['proches']}) : gelée",
+        GEL.tenir(f"borne · {desc}", [el, res]) and ecart_voulu(el) is None)
+chk("au moins 10 000 éléments passés, dont plus de 6 000 en parité gelée", len(CAS) >= 10000 and len(PARITE) > 6000, (len(CAS), len(PARITE)))
 
-    print("\n=== 4. Couverture : ce que les cas atteignent réellement ===")
-    ATTENDUS = (["terme c_min_b", "terme c_min_dur", "égalité c_min,b = c_min,dur", "plancher 10 mm atteint",
-                 "gouvernant durabilite", "gouvernant feu", "c_feu,min nul pile", "c_feu,min négatif borné",
-                 "égalité c_nom,dur = c_nom,feu", "écart 2 pile", "écart 2,5", "demi-millimètre", "arrondi au pair de l'écran (x,5 → pair)"]
-                + [f"Δc_dev {x}" for x in D.DELTAS_DEV]
-                + [f"feu {t} {r}" for t in D.TYPES for r in D.R_LEVELS]
-                + [f"variante {t} {r} {b}" for t in D.TYPES_VARIANTES for r in D.R_LEVELS for b, _ in EN.variantes(t, r)]
-                + ["poteau non couvert par le tableau"])
-    manque = [a for a in ATTENDUS if a not in COUV]
-    chk(f"les cas atteignent les {len(ATTENDUS)} situations attendues (termes, gouvernants, bornes, durées, variantes)",
-        not manque, manque)
-    chk("le plancher de 10 mm ne gouverne jamais SEUL (c_min,dur ≥ 10 dans tout le tableau) : il n'est atteint qu'à égalité",
-        "terme plancher" not in COUV and min(min(v) for v in D.C_MIN_DUR.values()) == 10)
-
-
-# =================================================================== 5. AppTest : le vrai écran Streamlit
-def lire_bloc(h):
-    """L'encadré HTML de _bloc → (titre, valeur, état)."""
-    gauche = re.search(r'<div style="font-weight:700;">(.*?)</div>', h, re.S)
-    droite = re.search(r"white-space:nowrap;'>(.*?)</div>", h, re.S)
-    icone = re.search(r'<div style="font-size:20px;line-height:1;">(.*?)</div>', h, re.S)
-    etats = {v: k for k, v in E.C_ICONES.items()}
-    return (gauche.group(1) if gauche else "", droite.group(1) if droite else "", etats.get(icone.group(1) if icone else "", "?"))
+print("\n=== 4. Couverture : ce que les cas atteignent réellement ===")
+ATTENDUS = (["terme c_min_b", "terme c_min_dur", "égalité c_min,b = c_min,dur", "plancher 10 mm atteint",
+             "gouvernant durabilite", "gouvernant feu", "c_feu,min nul pile", "c_feu,min négatif borné",
+             "égalité c_nom,dur = c_nom,feu", "écart 2 pile", "écart 2,5", "demi-millimètre", "arrondi au pair de l'écran (x,5 → pair)"]
+            + [f"Δc_dev {x}" for x in D.DELTAS_DEV]
+            + [f"feu {t} {r}" for t in D.TYPES for r in D.R_LEVELS]
+            + [f"variante {t} {r} {b}" for t in D.TYPES_VARIANTES for r in D.R_LEVELS for b, _ in EN.variantes(t, r)]
+            + ["poteau non couvert par le tableau"])
+manque = [a for a in ATTENDUS if a not in COUV]
+chk(f"les cas atteignent les {len(ATTENDUS)} situations attendues (termes, gouvernants, bornes, durées, variantes)",
+    not manque, manque)
+chk("le plancher de 10 mm ne gouverne jamais SEUL (c_min,dur ≥ 10 dans tout le tableau) : il n'est atteint qu'à égalité",
+    "terme plancher" not in COUV and min(min(v) for v in D.C_MIN_DUR.values()) == 10)
 
 
-def appli():
-    import sys as _s
-    _s.path.insert(0, "/home/user/DEV_Etudes_structure")
-    from modules import enrobage
-    enrobage.show()
+
+# =================================================================== 5. les effets de bord des saisies, pas à pas
+print("\n=== 5. Les effets de bord des saisies (appliquer), pas à pas — gelés (le VRAI écran les rejouait par AppTest) ===")
+compares = {"parite": 0, "voulus": 0}
 
 
-def etat_apptest(at):
-    """L'élément que l'écran affiche (valeurs des widgets) et ses encadrés de résultat."""
-    sb = {s.label: s.value for s in at.selectbox}
-    el = {"type": sb[L_TYPE], "position": sb[L_POS], "diam_barre": at.number_input[0].value,
-          "diam_etrier": at.number_input[1].value, "delta_dev": at.radio[0].value, "classe_expo": sb[L_EXPO],
-          "classe_struct": sb[L_STRUCT], "feu": at.checkbox[0].value}
-    if el["feu"]:
-        el["r"] = at.select_slider[0].value
-        el["b_min"] = sb[L_B][0] if L_B in sb else None
-    blocs = [lire_bloc(m.value) for m in at.markdown if m.value.lstrip().startswith("<div style=\"background:")]
-    return el, blocs
-
-
-if E is not None:
-    print("\n=== 5. AppTest : le VRAI écran Streamlit, pas à pas, contre le moteur ===")
-    from streamlit.testing.v1 import AppTest
-
-    def sel(at, label):
-        return next(s for s in at.selectbox if s.label == label)
-
-    compares = {"parite": 0, "voulus": 0}
-
-    def rejouer(sequence, appliquer=EN.appliquer):
-        """Joue ``sequence`` [(champ, valeur), …] sur le vrai écran ET sur le moteur ; rend la liste des écarts."""
-        at = AppTest.from_function(appli, default_timeout=30).run()
-        el = EN.nouvel_element()
-        ecarts = []
-        for k, (champ, valeur) in enumerate([(None, None)] + list(sequence)):
-            if champ is not None:
-                if champ == "feu":
-                    at.checkbox[0].set_value(valeur).run()
-                elif champ == "r":
-                    at.select_slider[0].set_value(valeur).run()
-                elif champ == "b_min":
-                    # (la variante de l'ÉCRAN : pour un poteau, ses couples ne sont plus ceux du moteur — écart voulu D1)
-                    ecran_ = {"Poutre": E.FEU_POUTRE, "Poteau": E.FEU_POTEAU}[el["type"]][el["r"]]
-                    sel(at, L_B).set_value(next(tuple(v) for v in ecran_ if v[0] == valeur)).run()
-                elif champ == "diam_barre":
-                    at.number_input[0].set_value(valeur).run()
-                elif champ == "diam_etrier":
-                    at.number_input[1].set_value(valeur).run()
-                elif champ == "delta_dev":
-                    at.radio[0].set_value(valeur).run()
-                else:
-                    sel(at, {"type": L_TYPE, "position": L_POS, "classe_expo": L_EXPO, "classe_struct": L_STRUCT}[champ]).set_value(valeur).run()
-                el = appliquer(el, champ, valeur)
-            if at.exception:
-                return [f"exception de l'écran : {at.exception}"]
-            if ecart_voulu(el) is not None:
-                # un pas touché par un écart voulu (D1, D2, D6, D9) : l'écran et le moteur ne disent plus la même chose —
-                # le pas est joué des deux côtés, pas comparé ; le moteur y est tenu contre la norme
-                ecarts += [f"pas {k} ({champ} = {valeur!r}), écart voulu : {x}" for x in controle_voulu(el)]
-                compares["voulus"] += 1
-                continue
-            compares["parite"] += 1
-            vu, blocs = etat_apptest(at)
-            attendu_el = {c: el[c] for c in vu}
-            if vu != attendu_el:
-                ecarts.append(f"pas {k} ({champ} = {valeur!r}) : écran {vu} ≠ moteur {attendu_el}")
-            _, blocs_att, _, _ = attendu(M.calculer(el))
-            if blocs != blocs_att:
-                ecarts.append(f"pas {k} ({champ} = {valeur!r}) : encadrés écran {blocs} ≠ moteur {blocs_att}")
-        return ecarts
-
-    SEQ_STRUCT = [("classe_expo", "XC1"), ("classe_struct", "S5"), ("classe_expo", "XC2/XC3"), ("classe_struct", "S6"),
-                  ("classe_expo", "XC4"), ("classe_expo", "XD1/XS1"), ("classe_struct", "S3"), ("classe_expo", "XD2/XS2"),
-                  ("classe_expo", "XD3/XS3"), ("classe_expo", "X0")]
-    # (jusqu'au 10/11/2026 la séquence passait par un poteau R30 → R60, seul cas de l'écran où deux durées ont la même
-    #  liste de largeurs ; les poteaux sont sortis de la parité — écart voulu D1 — : la largeur « gardée quand la liste
-    #  est la même » est tenue par une durée re-saisie à l'identique, et la séquence finit par les pas des écarts voulus)
-    SEQ_FEU = [("feu", True), ("b_min", 200), ("r", "R90"), ("b_min", 300), ("r", "R90"), ("diam_barre", 25), ("diam_etrier", 10),
-               ("delta_dev", 5), ("type", "Dalle"), ("diam_etrier", 0), ("r", "R240"), ("type", "Poutre"), ("type", "Voile"), ("r", "R120"),
-               ("delta_dev", 0), ("position", "Extérieur"), ("r", "R180"), ("type", "Poteau"), ("r", "R30"), ("b_min", 300), ("r", "R60")]
-    # (le premier pas est un écart voulu depuis le 24/12/2026 — D9 : barre Ø7 sous l'étrier Ø8 par défaut)
-    SEQ_DIAM = [("diam_barre", 7), ("diam_etrier", 0), ("diam_barre", 9), ("diam_barre", 41), ("classe_expo", "XC4"), ("delta_dev", 0),
-                ("feu", True), ("r", "R240"), ("b_min", 700), ("diam_etrier", 12)]
-    for nom, seq in (("classe structurale remise à la classe proposée quand elle change, gardée sinon (10 pas)", SEQ_STRUCT),
-                     ("largeur au feu remise à la première variante quand la liste change, gardée sinon (21 pas, dont 7 d'écarts voulus)", SEQ_FEU),
-                     ("Ø, Δc_dev, R240 et la plus grande largeur (10 pas, dont 1 d'écart voulu)", SEQ_DIAM)):
-        ecarts = rejouer(seq)
-        chk(f"AppTest · {nom} : widgets et encadrés de l'écran = moteur à chaque pas", not ecarts, ecarts[:3])
-    chk("AppTest : 36 pas comparés à l'écran en parité, 8 pas d'écarts voulus (dalle avec étrier, voile R240 et R180, poteau, étrier plus gros "
-        "que la barre) tenus contre la norme", compares == {"parite": 36, "voulus": 8}, compares)
-    # l'écart VOULU : décocher puis recocher le feu — l'écran oublie la durée et la largeur (widgets effacés), le site
-    # les garde (docs/beton/ENROBAGE_MOTEUR.md § 5) ; le contrôle rougit si l'écran change de comportement
-    at = AppTest.from_function(appli, default_timeout=30).run()
-    at.checkbox[0].check().run()
-    at.select_slider[0].set_value("R120").run()
-    at.checkbox[0].uncheck().run()
-    at.checkbox[0].check().run()
+def rejouer(sequence, appliquer=EN.appliquer):
+    """Joue ``sequence`` [(champ, valeur), …] sur le moteur ; rend (l'élément et son résultat à chaque pas en parité, les
+    écarts des pas touchés par un écart voulu — tenus contre la norme)."""
     el = EN.nouvel_element()
-    for c, v in (("feu", True), ("r", "R120"), ("feu", False), ("feu", True)):
-        el = EN.appliquer(el, c, v)
-    chk("écart voulu : l'écran remet R60 après décocher / recocher le feu, le moteur garde R120",
-        at.select_slider[0].value == "R60" and el["r"] == "R120", (at.select_slider[0].value, el["r"]))
+    etats, ecarts = [], []
+    for k, (champ, valeur) in enumerate([(None, None)] + list(sequence)):
+        if champ is not None:
+            el = appliquer(el, champ, valeur)
+        if ecart_voulu(el) is not None:
+            # un pas touché par un écart voulu (D1, D2, D6, D9) : l'écran et le moteur ne disaient plus la même chose —
+            # le moteur y est tenu contre la norme
+            ecarts += [f"pas {k} ({champ} = {valeur!r}), écart voulu : {x}" for x in controle_voulu(el)]
+            compares["voulus"] += 1
+            continue
+        compares["parite"] += 1
+        etats.append([k, champ, valeur, el, M.calculer(el)])
+    return etats, ecarts
+
+
+SEQ_STRUCT = [("classe_expo", "XC1"), ("classe_struct", "S5"), ("classe_expo", "XC2/XC3"), ("classe_struct", "S6"),
+              ("classe_expo", "XC4"), ("classe_expo", "XD1/XS1"), ("classe_struct", "S3"), ("classe_expo", "XD2/XS2"),
+              ("classe_expo", "XD3/XS3"), ("classe_expo", "X0")]
+# (jusqu'au 10/11/2026 la séquence passait par un poteau R30 → R60, seul cas de l'écran où deux durées ont la même
+#  liste de largeurs ; les poteaux sont sortis de la parité — écart voulu D1 — : la largeur « gardée quand la liste
+#  est la même » est tenue par une durée re-saisie à l'identique, et la séquence finit par les pas des écarts voulus)
+SEQ_FEU = [("feu", True), ("b_min", 200), ("r", "R90"), ("b_min", 300), ("r", "R90"), ("diam_barre", 25), ("diam_etrier", 10),
+           ("delta_dev", 5), ("type", "Dalle"), ("diam_etrier", 0), ("r", "R240"), ("type", "Poutre"), ("type", "Voile"), ("r", "R120"),
+           ("delta_dev", 0), ("position", "Extérieur"), ("r", "R180"), ("type", "Poteau"), ("r", "R30"), ("b_min", 300), ("r", "R60")]
+# (le premier pas est un écart voulu depuis le 24/12/2026 — D9 : barre Ø7 sous l'étrier Ø8 par défaut)
+SEQ_DIAM = [("diam_barre", 7), ("diam_etrier", 0), ("diam_barre", 9), ("diam_barre", 41), ("classe_expo", "XC4"), ("delta_dev", 0),
+            ("feu", True), ("r", "R240"), ("b_min", 700), ("diam_etrier", 12)]
+SEQUENCES = (("classe structurale remise à la classe proposée quand elle change, gardée sinon (10 pas)", SEQ_STRUCT),
+             ("largeur au feu remise à la première variante quand la liste change, gardée sinon (21 pas, dont 7 d'écarts voulus)", SEQ_FEU),
+             ("Ø, Δc_dev, R240 et la plus grande largeur (10 pas, dont 1 d'écart voulu)", SEQ_DIAM))
+for nom, seq in SEQUENCES:
+    etats, ecarts = rejouer(seq)
+    chk(f"pas à pas · {nom} : l'élément et son résultat à chaque pas — ceux du jour du retrait, où l'écran montrait les mêmes widgets et les "
+        "mêmes encadrés", not ecarts and GEL.tenir(f"séquence · {nom}", etats), ecarts[:3])
+chk("pas à pas : 36 pas en parité gelée, 8 pas d'écarts voulus (dalle avec étrier, voile R240 et R180, poteau, étrier plus gros que la barre) "
+    "tenus contre la norme", compares == {"parite": 36, "voulus": 8}, compares)
+# l'écart VOULU : décocher puis recocher le feu — l'écran oubliait la durée et la largeur (widgets effacés : il remettait R60),
+# le site les garde (docs/beton/ENROBAGE_MOTEUR.md § 5)
+el = EN.nouvel_element()
+for c, v in (("feu", True), ("r", "R120"), ("feu", False), ("feu", True)):
+    el = EN.appliquer(el, c, v)
+chk("écart voulu : après décocher / recocher le feu, le moteur garde R120 (l'écran remettait R60)", el["r"] == "R120", el["r"])
 
 # =================================================================== 6. à la main
 print("\n=== 6. À la main (EN 1992-1-1 §4.4.1, tableaux de l'écran) ===")
@@ -773,61 +518,70 @@ def remplace(objet, nom, valeur):
         setattr(objet, nom, vrai)
 
 
-if E is not None:
-    print("\n=== 7. Mutations : la parité DOIT rougir ===")
-    # (retirer le plancher de 10 mm est une mutation ÉQUIVALENTE : c_min,dur ≥ 10 dans tout le tableau, le plancher ne
-    # change jamais rien — la section 4 le prouve ; elle n'est donc pas jouée ici)
-    CAS_M = [el for desc, el in BORNES] + PARITE[::7]
-
-    def rougit():
-        return sum(1 for el in CAS_M if comparer(el)[0])
-    for desc, objet, nom, valeur in (
-            ("une distance du tableau 5.5 changée (R90, b ≥ 200 : 45 → 44)", D, "FEU_POUTRE",
-             {**D.FEU_POUTRE, "R90": [(150, 55), (200, 44), (300, 40), (400, 35)]}),
-            ("une case de c_min,dur changée (S4 / XC4 : 30 → 25)", D, "C_MIN_DUR", {**D.C_MIN_DUR, "S4": [15, 20, 25, 25, 35, 40, 45]}),
-            ("la borne à 0 de c_feu,min retirée", M, "c_feu", mutant(M.c_feu, "max(a_mm - diam_barre / 2.0 - diam_etrier, 0.0)",
-                                                                       "a_mm - diam_barre / 2.0 - diam_etrier")),
-            ("Ø/2 devenu Ø//2 (entier)", M, "c_feu", mutant(M.c_feu, "diam_barre / 2.0", "diam_barre // 2")),
-            ("Δc_dev oublié dans c_nom,dur", M, "c_durabilite", mutant(M.c_durabilite, "c_min + delta_dev", "c_min")),
-            ("à égalité, le feu gouverne (≥ devenu >)", M, "calculer", mutant(M.calculer, "cnom_d >= cnom_f", "cnom_d > cnom_f")),
-            ("l'encadré « proches » à moins de 2 mm (≤ devenu <)", M, "calculer", mutant(M.calculer, "<= 2)", "< 2)")),
-            ("le feu calculé même non coché", M, "calculer", mutant(M.calculer, 'if el["feu"] and el["r"]:', 'if el["r"]:')),
-            ("la largeur retenue ignorée (toujours la première)", M, "_variante", lambda el: (EN.variantes(el["type"], el["r"]) or [None])[0])):
-        with remplace(objet, nom, valeur):
-            n = rougit()
-        chk(f"mutation · {desc} → {n} élément(s) en écart", n > 0)
-    # --- chaque écart voulu REVENU (le défaut d'hier) fait rougir son contrôle contre la norme
-    def voulus_rouges(elements):
-        n = 0
-        for el in elements:
-            try:
-                n += bool(controle_voulu(el))
-            except (ValueError, KeyError):      # une largeur de la norme absente de la table abîmée : refusée, c'est rougir aussi
-                n += 1
-        return n
-    ecran_poteau = {r: [tuple(v) for v in LUS["FEU_POTEAU"][r]] for r in D.R_LEVELS}
-    for desc, objet, nom, valeur, touches in (
-            ("D1 revenu : FEU_POTEAU remis à la table de l'écran (colonne μ_fi = 0,2)", D, "FEU_POTEAU", ecran_poteau, "D1"),
-            ("D1 : une case de la colonne μ_fi = 0,7 changée (R90 : 350/43)", D, "FEU_POTEAU", {**D.FEU_POTEAU, "R90": [(350, 43), (450, 40)]}, "D1"),
-            ("D1 : une valeur inventée pour un poteau R240 (450/40, la variante de l'écran)", D, "FEU_POTEAU", {**D.FEU_POTEAU, "R240": [(450, 40)]}, "D1"),
-            ("D2 revenu : voiles R180 et R240 à 45 et 55 mm", D, "FEU_VOILE", {**D.FEU_VOILE, "R180": 45, "R240": 55}, "D2"),
-            ("D6 revenu : l'étrier de nouveau retiré de a pour une dalle ou un voile", D, "TYPES_A_ETRIER", ("Poutre", "Poteau", "Dalle", "Voile"), "D6"),
-            ("D9 revenu : c_min,b = Ø de la barre, l'étrier plus gros oublié", M, "armature_b", lambda el: ("barre", el["diam_barre"]), "D9")):
-        elements = [el for el in VOULUS if ecart_voulu(el) == touches][::5]
-        with remplace(objet, nom, valeur):
-            n = voulus_rouges(elements)
-        chk(f"mutation · {desc} → {n} élément(s) de l'écart voulu {touches} en écart avec la norme", n > 0 and voulus_rouges(elements) == 0)
-    for desc, mut in (("la classe structurale jamais remise à la classe proposée", mutant(EN.appliquer, "if D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ",
-                                                                                            "if False and D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ", EN)),
-                      ("la classe structurale TOUJOURS remise", mutant(EN.appliquer, "if D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ",
-                                                                       "if True or D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ", EN)),
-                      ("la largeur TOUJOURS remise", mutant(EN.appliquer, "if nouvelles != anciennes:", "if True:", EN)),
-                      ("la largeur jamais remise", mutant(EN.appliquer, "if nouvelles != anciennes:", "if False:", EN))):
+print("\n=== 7. Mutations : la parité gelée DOIT rougir ===")
+# (retirer le plancher de 10 mm est une mutation ÉQUIVALENTE : c_min,dur ≥ 10 dans tout le tableau, le plancher ne
+# change jamais rien — la section 4 le prouve ; elle n'est donc pas jouée ici)
+def rougit():
+    """Le nombre de bornes et de lots que le moteur (abîmé) ne rend plus comme le gel ; un moteur qui casse rougit aussi."""
+    n = 0
+    for cle, calcule in [(f"borne · {desc}", lambda el=el: [el, M.calculer(el)]) for desc, el in BORNES] + \
+                        [(cle_lot(i, lot), lambda lot=lot: lot_calcule(lot)) for i, lot in LOTS]:
         try:
-            n = len(rejouer(SEQ_STRUCT if "structurale" in desc else SEQ_FEU, appliquer=mut))
-        except (ValueError, StopIteration):  # une largeur jamais remise sort du tableau : refusée, c'est rougir aussi
-            n = 1
-        chk(f"mutation · {desc} → l'AppTest rougit ({n} écart(s))", n > 0)
+            n += not GEL.egal(cle, calcule())
+        except Exception:  # noqa: BLE001
+            n += 1
+    return n
+
+
+for desc, objet, nom, valeur in (
+        ("une distance du tableau 5.5 changée (R90, b ≥ 200 : 45 → 44)", D, "FEU_POUTRE",
+         {**D.FEU_POUTRE, "R90": [(150, 55), (200, 44), (300, 40), (400, 35)]}),
+        ("une case de c_min,dur changée (S4 / XC4 : 30 → 25)", D, "C_MIN_DUR", {**D.C_MIN_DUR, "S4": [15, 20, 25, 25, 35, 40, 45]}),
+        ("la borne à 0 de c_feu,min retirée", M, "c_feu", mutant(M.c_feu, "max(a_mm - diam_barre / 2.0 - diam_etrier, 0.0)",
+                                                                   "a_mm - diam_barre / 2.0 - diam_etrier")),
+        ("Ø/2 devenu Ø//2 (entier)", M, "c_feu", mutant(M.c_feu, "diam_barre / 2.0", "diam_barre // 2")),
+        ("Δc_dev oublié dans c_nom,dur", M, "c_durabilite", mutant(M.c_durabilite, "c_min + delta_dev", "c_min")),
+        ("à égalité, le feu gouverne (≥ devenu >)", M, "calculer", mutant(M.calculer, "cnom_d >= cnom_f", "cnom_d > cnom_f")),
+        ("l'encadré « proches » à moins de 2 mm (≤ devenu <)", M, "calculer", mutant(M.calculer, "<= 2)", "< 2)")),
+        ("le feu calculé même non coché", M, "calculer", mutant(M.calculer, 'if el["feu"] and el["r"]:', 'if el["r"]:')),
+        ("la largeur retenue ignorée (toujours la première)", M, "_variante", lambda el: (EN.variantes(el["type"], el["r"]) or [None])[0])):
+    with remplace(objet, nom, valeur):
+        n = rougit()
+    chk(f"mutation · {desc} → {n} borne(s) ou lot(s) hors du gel", n > 0)
+# --- chaque écart voulu REVENU (le défaut d'hier) fait rougir son contrôle contre la norme
+def voulus_rouges(elements):
+    n = 0
+    for el in elements:
+        try:
+            n += bool(controle_voulu(el))
+        except (ValueError, KeyError):      # une largeur de la norme absente de la table abîmée : refusée, c'est rougir aussi
+            n += 1
+    return n
+for desc, objet, nom, valeur, touches in (
+        ("D1 revenu : FEU_POTEAU remis à la table de l'écran (colonne μ_fi = 0,2)", D, "FEU_POTEAU", ECRAN_POTEAU, "D1"),
+        ("D1 : une case de la colonne μ_fi = 0,7 changée (R90 : 350/43)", D, "FEU_POTEAU", {**D.FEU_POTEAU, "R90": [(350, 43), (450, 40)]}, "D1"),
+        ("D1 : une valeur inventée pour un poteau R240 (450/40, la variante de l'écran)", D, "FEU_POTEAU", {**D.FEU_POTEAU, "R240": [(450, 40)]}, "D1"),
+        ("D2 revenu : voiles R180 et R240 à 45 et 55 mm", D, "FEU_VOILE", {**D.FEU_VOILE, "R180": 45, "R240": 55}, "D2"),
+        ("D6 revenu : l'étrier de nouveau retiré de a pour une dalle ou un voile", D, "TYPES_A_ETRIER", ("Poutre", "Poteau", "Dalle", "Voile"), "D6"),
+        ("D9 revenu : c_min,b = Ø de la barre, l'étrier plus gros oublié", M, "armature_b", lambda el: ("barre", el["diam_barre"]), "D9")):
+    elements = [el for el in VOULUS if ecart_voulu(el) == touches][::5]
+    with remplace(objet, nom, valeur):
+        n = voulus_rouges(elements)
+    chk(f"mutation · {desc} → {n} élément(s) de l'écart voulu {touches} en écart avec la norme", n > 0 and voulus_rouges(elements) == 0)
+for desc, mut in (("la classe structurale jamais remise à la classe proposée", mutant(EN.appliquer, "if D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ",
+                                                                                        "if False and D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ", EN)),
+                  ("la classe structurale TOUJOURS remise", mutant(EN.appliquer, "if D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ",
+                                                                   "if True or D.CLASSE_STRUCTURALE_DEFAULT[valeur] != ", EN)),
+                  ("la largeur TOUJOURS remise", mutant(EN.appliquer, "if nouvelles != anciennes:", "if True:", EN)),
+                  ("la largeur jamais remise", mutant(EN.appliquer, "if nouvelles != anciennes:", "if False:", EN))):
+    nom_seq, seq = SEQUENCES[0] if "structurale" in desc else SEQUENCES[1]
+    try:
+        etats, ecarts = rejouer(seq, appliquer=mut)
+        n = len(ecarts) + (not GEL.egal(f"séquence · {nom_seq}", etats))
+    except (ValueError, StopIteration):  # une largeur jamais remise sort du tableau : refusée, c'est rougir aussi
+        n = 1
+    chk(f"mutation · {desc} → le pas à pas rougit ({n} écart(s))", n > 0)
+chk("après les mutations, le moteur intact redonne la parité gelée", rougit() == 0)
 
 # =================================================================== 8. format
 print("\n=== 8. Format : normalisation, JSON, saisie ===")
@@ -918,6 +672,10 @@ for py in interpretes:
 if len(sorties) > 1:
     # (les RÉSULTATS : la bibliothèque standard qu'un interprète a déjà chargée au départ n'est pas la même d'une version à l'autre)
     chk("résultats identiques sous les deux interprètes", None not in sorties and all(sorties[0][k] == sorties[1][k] for k in ("c_nom", "feu")), sorties)
+
+# =================================================================== la parité gelée : le bilan
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 70)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

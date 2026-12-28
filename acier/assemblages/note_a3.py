@@ -8,10 +8,9 @@ d'âme et la platine d'about, poutre–poutre et poutre–poteau, le joint par �
 modes) — tout document d'assemblages sort en A3.
 
 Un document ne MÉLANGE pas les formats (``en_a3``) : un type qui n'aurait pas sa note A3 garderait TOUT son document
-dans l'ancienne A4 (aucun aujourd'hui). La règle est lue par les deux assembleurs du document — le rapport de projet
-de Streamlit (``acier/rapport_projet.py``) et la note du site (``api_web/note_assemblages.py``) —, qui appellent le
-MÊME générateur : le ``note_a3.py`` voisin du ``note.py`` du type (``generer_note(R, infos, chemin)``, la signature de
-la note A4).
+dans l'ancienne A4 (aucun aujourd'hui). La règle est lue par l'assembleur du document, la note du site
+(``api_web/note_assemblages.py``), qui appelle le générateur du type : le ``note_a3.py`` voisin de son ``note.py``
+(``generer_note(R, infos, chemin)``, la signature de la note A4).
 
 La note A3 d'un assemblage (``generer``) suit le GABARIT A3 des notes acier (``acier/note_a3`` : le kit partagé,
 dont les assemblages sont un client — décisions du 12/12/2026 : le dessin coté prend la colonne grise de la page 1,
@@ -53,9 +52,8 @@ def en_a3(types) -> bool:
 
 def generateur(dossier: str, cle: str, a3: bool) -> str:
     """Le MODULE qui fait la note de la configuration ``cle`` (son paquet : ``dossier``) dans un document en A3
-    (``a3``, la règle ``en_a3``) ou non : son ``note_a3`` quand le document est en A3, son ``note`` sinon. Les deux
-    assembleurs du document l'importent par cette seule règle (``rapport_projet._note_de``,
-    ``api_web/note_assemblages.module_note``)."""
+    (``a3``, la règle ``en_a3``) ou non : son ``note_a3`` quand le document est en A3, son ``note`` sinon.
+    L'assembleur du document l'importe par cette seule règle (``api_web/note_assemblages.module_note``)."""
     return dossier + (".note_a3" if a3 and cle in TYPES else ".note")
 
 

@@ -1,5 +1,7 @@
 # Flambement — moteur `acier/flambement` et module du site
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 > **NOUVEAU CALCUL, À VALIDER PAR LE BUREAU.** L'écran Streamlit `modules/flambement.py` n'a aucun calcul : il
 > affiche « Page en construction ». Ce moteur n'est donc pas extrait d'un écran existant, il est **écrit** ici,
 > d'après l'EN 1993-1-1 §6.3.1 et l'ANB belge. Le site le dit en tête de chaque résultat et dans chaque fenêtre de

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Enrobage du béton — les DONNÉES de l'écran Streamlit ``modules/enrobage.py`` (VERSION 2.0), la référence de parité,
+"""Enrobage du béton — les DONNÉES de l'écran Streamlit ``modules/enrobage.py`` (VERSION 2.0, retiré le 27/12/2026),
 recopiées telles quelles : classes d'exposition et leurs textes, classe structurale par défaut, tableau c_min,dur, tableaux
 feu (distance à l'axe « a ») des DALLES et des POUTRES, listes des widgets, textes d'aide, captions et guide des classes.
 
-``tests/test_enrobage_moteur.py`` relit ces valeurs DANS le fichier du module (arbre syntaxique, sans l'importer) et dans
-ce que son écran affiche (rejoué avec un faux ``st`` et avec l'AppTest de Streamlit) : une copie qui diverge rougit.
+``tests/test_enrobage_moteur.py`` garde ces valeurs telles qu'elles étaient le jour du retrait, quand la suite les
+relisait dans le fichier de l'écran et dans ce qu'il affichait (parité gelée) : une valeur qui change rougit.
 Les écarts de ces tableaux avec l'EN 1992-1-1 / l'EN 1992-1-2 relevés à l'extraction sont REPRODUITS (parité) et écrits
 dans ``docs/beton/ENROBAGE_MOTEUR.md`` § 6 — on ne les corrige pas ici.
 
