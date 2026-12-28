@@ -45,7 +45,8 @@ suit celui de l'appareil.
 - `donnees.json` : l'extrait du moteur du 06/11/2026, figé (dessins SVG, taux, éléments, profilés triés par masse pour
   chaque élément, les formules de « Voir le calcul », la première page de la vraie note pour l'indice old). Le code
   couleur (rouge, vert foncé, vert pâle) vient du statut du moteur : aucun seuil n'est recopié.
-- `charte.css` : la charte (couleurs, typographie, composants). C'est elle que le vrai site reprendra.
+- la charte (couleurs, typographie, composants) n'est plus ici : son seul fichier est `site/web/css/charte.css`, celui
+  du site, que ces pages lisent (28/12/2026 — jusque-là le site recopiait le fichier `charte.css` de ce dossier).
 - `construire.py` : les composants communs (barre, volet des modules, lignes de résultat, fenêtre de calcul,
   sélecteur, établi…) et les pages accueil, projets, garde-corps, équipe ; `page_poutre.py` et `page_parametres.py` :
   les deux autres pages, bâties sur ces composants ; `dessin_poutre.py` : la coupe d'une poutre à l'échelle (la hauteur

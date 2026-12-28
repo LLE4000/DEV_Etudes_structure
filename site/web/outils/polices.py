@@ -13,7 +13,7 @@ Ce que l'outil écrit :
 - ``site/web/polices/<nom>-<graisse>[i].<empreinte>.woff2`` : l'empreinte du contenu est dans le NOM (l'adresse change avec le
   fichier ; ``_headers`` la garde un an) ;
 - ``site/web/polices/LICENCE-Inter.txt`` n'est PAS écrit ici : c'est le texte de la licence, posé une fois ;
-- le bloc entre les deux repères « polices » de ``site/maquettes/charte.css`` (la construction la copie dans css/charte.css).
+- le bloc entre les deux repères « polices » de ``site/web/css/charte.css`` (le seul fichier de la charte, depuis le 28/12/2026).
 
 Les fichiers ne se refont que si la liste des signes ou des graisses change (tests/test_polices_site.py le dit). Outil de poste :
 fontTools et brotli, jamais chargés par le site ni par la construction.
@@ -26,7 +26,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(ICI)
-CHARTE = os.path.join(os.path.dirname(WEB), "maquettes", "charte.css")
+CHARTE = os.path.join(WEB, "css", "charte.css")
 DOSSIER = os.path.join(WEB, "polices")
 SOURCE = "/usr/share/fonts/opentype/inter"
 

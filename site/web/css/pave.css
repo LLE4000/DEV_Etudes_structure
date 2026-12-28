@@ -81,10 +81,10 @@
 .pave-vir { font-size: 28px; padding-bottom: 10px; }
 .pave-sig { font-size: 25px; }
 /* les mots : leur taille suit la largeur du pavé (16 px à 366 px, moins sur un téléphone étroit) */
-.pave-annuler, .pave-suivant, .pave-ok { font-size: 16px; font-size: min(16px, 4.4cqi); }
-.pave-annuler { background: transparent; border-color: var(--line-strong); color: var(--ink-2); font-weight: 600; }
-.pave-suivant { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); font-weight: 650; }
-.pave-ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; font-size: min(17px, 4.6cqi); }
+.pave-annuler, .pave-suivant, .pave-ok { font-size: var(--t-titre-3); font-size: min(16px, 4.4cqi); }
+.pave-annuler { background: transparent; border-color: var(--line-strong); color: var(--ink-2); font-weight: var(--g-demi); }
+.pave-suivant { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); font-weight: var(--g-fort); }
+.pave-ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: var(--g-gras); font-size: 17px; font-size: min(17px, 4.6cqi); }
 
 /* l'appui se voit (data-appui : js/pave.js, au doigt comme à la souris ; :active ne suffit pas sur iOS) */
 .pave-t:active, .pave-t[data-appui] { background: var(--accent-soft); border-color: var(--accent-line); }
@@ -120,7 +120,7 @@
   .pave-sig { font-size: 22px; }
   .pave-t svg { width: 21px; height: 21px; }
   .pave-annuler, .pave-suivant { font-size: 15px; font-size: min(15px, 4.2cqi); }
-  .pave-ok { font-size: 16px; font-size: min(16px, 4.4cqi); }
+  .pave-ok { font-size: var(--t-titre-3); font-size: min(16px, 4.4cqi); }
   @container pave (min-width: 600px) {
     .pave-grille {
       max-width: 760px;

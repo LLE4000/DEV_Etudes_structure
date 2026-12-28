@@ -4,7 +4,7 @@ DE NIVEAU que le code de l'écran peut poser sur une jauge qui porte un taux a s
 
 Le défaut d'origine : la jauge d'une ligne « LIMITE » des fondations de grue (FGE-05) était INVISIBLE — l'écran lui posait
 la classe « v » (MO.WARN → « v », api_web/fondation_grue.py ; « À vérifier » dans api_web/commun.STATUTS), et la charte
-(site/web/css/charte.css, la copie de site/maquettes/charte.css que la construction pose) ne colorait que « .bar b.r »,
+(site/web/css/charte.css) ne colorait que « .bar b.r »,
 « .bar b.f » et « .bar b.p ». La jauge se dessinait dans la couleur de sa piste. Les règles des niveaux que la charte ne
 connaît pas vivent dans site/web/css/site.css (« v » : .status.v, .chip.v, .pct.v… et la jauge).
 

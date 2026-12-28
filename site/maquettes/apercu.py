@@ -29,7 +29,7 @@ def css_theme_systeme(css: str) -> str:
 
 
 def construire_apercu() -> str:
-    css = css_theme_systeme(open(os.path.join(ICI, "charte.css"), encoding="utf-8").read())
+    css = css_theme_systeme(open(os.path.join(ICI, "..", "web", "css", "charte.css"), encoding="utf-8").read())
     vues, scripts = "", ""
     for i, (cle, fn) in enumerate(VUES):
         _titre, corps, script = fn()

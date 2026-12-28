@@ -259,7 +259,7 @@ Confirmés tels quels le 13/11/2026 (« c'est bon comme tu as fait ; dans le pir
 harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures/2026-12-24_boites_de_l_ecran.md`.*
 
 1. **Un tableau large se replie par sa colonne de TEXTE** (la vérification, la description, le cas) — jamais un nombre sans son
-   unité, et la colonne TAUX reste à l'écran. À la source : `.vtab` (`site/maquettes/charte.css`), et `commun.case_valeur`, qui dit si
+   unité, et la colonne TAUX reste à l'écran. À la source : `.vtab` (`site/web/css/charte.css`), et `commun.case_valeur`, qui dit si
    une valeur est un nombre ou une phrase. Une valeur reste d'un tenant tant qu'un texte peut se replier ; quand les textes sont au plus
    étroit et que le tableau déborde encore, elle se replie devant son « = » (`js/commun.js`, `serrer`). Aucune colonne n'a de largeur
    figée. Au téléphone, une colonne d'INFORMATION (le cas, la cellule, la référence : ni la formule, ni un nombre) passe

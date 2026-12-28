@@ -42,7 +42,7 @@ def lire(*chemin):
 _spec = importlib.util.spec_from_file_location("polices", os.path.join(WEB, "outils", "polices.py"))
 PO = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(PO)
-CHARTE = lire(RACINE, "site", "maquettes", "charte.css")
+CHARTE = lire(WEB, "css", "charte.css")
 
 
 # ------------------------------------------------------------------ 1. les fichiers et leurs règles
@@ -91,8 +91,8 @@ DOSSIER = os.path.join(WEB, "polices")
 NOMS = sorted(os.listdir(DOSSIER))
 _f = fautes_fichiers(CHARTE, DOSSIER, NOMS)
 chk(f"les {len(regles(CHARTE))} règles de la charte visent chacune un fichier du site, au nom porteur de son empreinte ; aucun fichier en trop", not _f, _f)
-chk("css/charte.css (publiée) porte les mêmes règles que la charte des maquettes",
-    [r[:4] for r in regles(lire(WEB, "css", "charte.css"))] == [r[:4] for r in regles(CHARTE)], "reconstruire le site")
+# (le contrôle « css/charte.css (publiée) porte les mêmes règles que la charte des maquettes » est parti le 28/12/2026 avec
+#  la copie : la charte lue ici EST celle que le site publie)
 chk("les règles viennent de l'outil : mêmes familles, styles et graisses que FICHES, dans l'ordre",
     [(a, b, " ".join(map(str, sorted({*g})))) for a, b, g, _u, _t in regles(CHARTE)] == [(fam, st, " ".join(map(str, sorted({int(x) for x in g.split()})))) for fam, _s, _n, g, st in PO.FICHES])
 _lic = lire(DOSSIER, "LICENCE-Inter.txt")

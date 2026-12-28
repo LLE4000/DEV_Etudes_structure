@@ -225,8 +225,8 @@ if re.search(r"(?:^|\})\s*\.nt \{", _site):
     COUPENT[("site.css", ".nt")] = "un nom tapé d'un seul mot, dans une case de tableau (commun.nom_tape)"
 r_ = regles_qui_coupent(FEUILLES)
 chk(f"overflow-wrap, word-break : la liste fermée ({len(COUPENT)} règles), chacune encore là", r_ == set(COUPENT), {"en trop": sorted(r_ - set(COUPENT)), "disparues": sorted(set(COUPENT) - r_)})
-chk("la charte du site est la copie de sa source (site/maquettes/charte.css : la construction la recopie)",
-    lire("site/maquettes/charte.css") == lire("site/web/css/charte.css"))
+# (le contrôle « la charte du site est la copie de sa source » est parti le 28/12/2026 avec la copie : la charte n'a plus
+#  qu'un fichier, site/web/css/charte.css — tests/test_charte_ecran.py § 4)
 fx_ = re.findall(r"\.fx[^{}]*\{[^{}]*\}", FEUILLES["charte.css"])
 chk("la ligne de calcul se replie entre ses morceaux (.fx : flex-wrap), un morceau peut se replier dedans (.eg : min-width 0)",
     any("flex-wrap: wrap" in x for x in fx_) and any(x.startswith(".fx .eg {") and "min-width: 0" in x for x in fx_), fx_)

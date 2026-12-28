@@ -302,7 +302,7 @@ C.qte(None, "kN")             # « — »
 largeur CSS négative l'affichait pleine) ; au-delà de 999 %, le taux s'écrit **« > 999 % »** et sa valeur exacte est
 au survol (`title`), comme `acier.formats.pct` — un nombre de huit chiffres cassait la pastille. La jauge porte la
 couleur de son NIVEAU : chaque classe que l'écran peut poser sur une jauge qui porte un taux a sa règle
-« .bar b.<classe> » avec un fond — r, f, p dans la charte (`css/charte.css`, la copie de la maquette) ; « v » (À
+« .bar b.<classe> » avec un fond — r, f, p dans la charte (`css/charte.css`) ; « v » (À
 vérifier, une ligne LIMITE des fondations de grue) et « c » (une part donnée pour information, l'enrobage d'un essai au
 feu) dans `css/site.css`. Décision du 17/12/2026 : la jauge d'une ligne LIMITE se dessinait dans la couleur de sa piste,
 invisible. Garde : `tests/test_jauges_couleurs.py` (toutes les classes que `ligne_res` et `ligne_verif` peuvent

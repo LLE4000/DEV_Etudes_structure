@@ -198,7 +198,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 // La PASTILLE d'une signature (ou d'un membre) : ses initiales dans un rond de sa teinte ; sans signature, un rond
 // neutre « ? » (quelqu'un qui ne s'est pas présenté). ``cls`` : une taille (« sm », « lg », « xl ») ou rien. La classe
-// « avatar » est celle de la charte (site/maquettes/charte.css) ; « n4 », « n5 » : quatre ou cinq lettres, le rond s'allonge.
+// « avatar » est celle de la charte (css/charte.css) ; « n4 », « n5 » : quatre ou cinq lettres, le rond s'allonge.
 export function pastille(s, cls = "") {
   const sig = s && s.initiales ? signatureDe(s) : signaturePropre(s);
   if (!sig) return `<span class="avatar inconnu${cls ? ` ${cls}` : ""}" title="Quelqu'un qui ne s'est pas présenté sur ce poste" aria-label="Auteur inconnu">?</span>`;

@@ -3,7 +3,7 @@
 
 /* ---------------------------------------------------------------- les données */
 /* un sous-titre dans une rubrique : la pièce dont on saisit les dimensions ou les armatures */
-.fg-st { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 10.5px; font-weight: 650; letter-spacing: .07em;
+.fg-st { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .07em;
   text-transform: uppercase; color: var(--ink-3); }
 .rows > .fg-st:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
@@ -12,27 +12,27 @@
 .fg-cas { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; padding: 7px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-sm);
   background: var(--bg-sunken); }
 .fg-cas-h { display: grid; grid-template-columns: minmax(0, 5.2em) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.fg-cas-h .field.text input { font-weight: 600; }
+.fg-cas-h .field.text input { font-weight: var(--g-demi); }
 .fg-cas-h .seg.full button { padding: 0 6px; }
 .fg-cas-h .fg-ret { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0;
   border-radius: var(--r-sm); background: none; color: var(--ink-3); cursor: pointer; }
 .fg-cas-h .fg-ret:hover { color: var(--nok); background: var(--panel); }
 .fg-cas-h .fg-ret svg.i { width: 15px; height: 15px; }
 .fg-cas-v { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 6px; align-items: center; }
-.fg-cas-v > label { font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.fg-cas-v > label { font-size: var(--t-texte-s); font-weight: var(--g-fort); color: var(--ink-2); }
 .fg-cas-v .field { min-width: 0; }
 
 /* ---------------------------------------------------------------- le résultat */
 /* l'état que le CLASSEUR donne à une vérification, quand ce n'est pas « OK » : LIMITE, A VERIFIER, PAS OK */
-.fg-mot { font-weight: 700; white-space: nowrap; }
+.fg-mot { font-weight: var(--g-gras); white-space: nowrap; }
 .fg-mot.v { color: var(--vrf); }
 .fg-mot.r { color: var(--nok); }
 /* les valeurs que le classeur calcule sans les vérifier, au pied d'un bloc */
 .fg-infos { padding: 4px 12px 8px; border-top: 1px solid var(--line); }
 .fg-infos .hint { margin: 3px 0 0; }
 /* « Cas de la grue : ce qui gouverne » : un lien au pied du bloc de la poutre support */
-.fg-lien { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px;
-  font-weight: 600; color: var(--accent); cursor: pointer; text-align: left; }
+.fg-lien { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-texte-s);
+  font-weight: var(--g-demi); color: var(--accent); cursor: pointer; text-align: left; }
 .fg-lien svg.i { width: 14px; height: 14px; flex: none; }
 .fg-lien:hover { text-decoration: underline; }
 /* l'export : « Contrôler l'export », puis un bouton par fichier */
@@ -43,10 +43,10 @@ body[data-module="fondation_grue"] .el.vc .l2 .cmp { white-space: normal; }
 
 /* ---------------------------------------------------------------- les fenêtres de calcul */
 /* la CELLULE du classeur dont une ligne reproduit la valeur : une étiquette discrète en fin de ligne */
-.fg-cel { margin-left: 4px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 16px;
+.fg-cel { margin-left: 4px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-size: var(--t-mini); font-weight: var(--g-demi); line-height: 16px;
   color: var(--ink-3); background: var(--bg-sunken); font-style: normal; white-space: nowrap; }
-.fg-msg { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
-.fg-li { margin: 2px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.fg-msg { font-size: var(--t-texte); line-height: 1.5; color: var(--ink-2); }
+.fg-li { margin: 2px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: var(--t-texte); line-height: 1.45; color: var(--ink-2); }
 .ck-autres.fg-pied { line-height: 1.45; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* ---------------------------------------------------------------- au doigt (tablette, téléphone) */

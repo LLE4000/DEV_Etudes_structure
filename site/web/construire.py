@@ -4,7 +4,7 @@
 - les pages : l'accueil (index.html) et l'établi de chaque module du registre (api_web/registre.py : un fichier
   api_web/<clé>.py qui déclare MODULE est un module ; son établi est <PAGE>.html) ; js/modules.js, la même liste pour
   les scripts de l'écran ;
-- la charte : css/charte.css est la COPIE de site/maquettes/charte.css (celle que le bureau a validée) ;
+- la charte : css/charte.css, son SEUL fichier (jusqu'au 28/12/2026 la construction y recopiait celle des maquettes) ;
 - le PAQUET DU MOTEUR, moteur/moteur.zip : les fichiers Python que le site exécute (api_web, le moteur de chaque
   module, leurs données), relevés en faisant tourner l'API sur des cas variés, bibliothèques lourdes refusées.
   Le paquet est reproductible (dates fixes, ordre trié) : tests/test_site_web.py le reconstruit et le compare ;
@@ -1244,8 +1244,9 @@ def construire(dossier: str = ICI, modules=None) -> dict:
     """Écrit tout dans ``dossier`` (le site lui-même, ou une copie à part pour vérifier un module pendant que d'autres
     se construisent) ; le paquet du moteur est relevé sur ``modules`` (tous par défaut). Rend le manifeste.
 
-    L'ordre compte (C7) : tout ce qui fait la version d'abord — la charte, js/modules.js, la favicon, les paquets, le
-    manifeste, les aperçus —, PUIS la version, PUIS les pages (qui la portent), puis le manifeste réécrit avec elle."""
+    L'ordre compte (C7) : tout ce qui fait la version d'abord — js/modules.js, la favicon, les paquets, le manifeste,
+    les aperçus —, PUIS la version, PUIS les pages (qui la portent), puis le manifeste réécrit avec elle. La charte
+    (css/charte.css) n'est pas écrite ici : c'est un fichier fixe, son seul fichier depuis le 28/12/2026."""
     dossier = os.path.abspath(dossier)
     if dossier != ICI:
         os.makedirs(dossier, exist_ok=True)
@@ -1258,7 +1259,6 @@ def construire(dossier: str = ICI, modules=None) -> dict:
         lien = os.path.join(dossier, "vendor")      # le cœur Python (15 Mo) n'est pas recopié : un lien suffit
         if not os.path.exists(lien):
             os.symlink(os.path.join(ICI, "vendor"), lien)
-    shutil.copyfile(os.path.join(MAQUETTES, "charte.css"), os.path.join(dossier, "css", "charte.css"))
     ecrire(os.path.join(dossier, "js", "modules.js"), modules_js())
     ecrire(os.path.join(dossier, "favicon.svg"), favicon())
     rel = releve(modules)
