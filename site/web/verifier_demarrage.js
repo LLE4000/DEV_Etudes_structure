@@ -2118,9 +2118,15 @@ function noteAvecValeur(notes, module, chemin, valeur) {
           await p2.goBack({ timeout: 20000 }).catch(() => null);
           let sig;
           try { sig = await pretEcran(p2, avant, { chemin: '/' }); } catch (e) { sig = `rien : ${String(e.message).split('\n')[0]}`; }
-          const parties = (await journal(p2, avant.journal)).filter((e) => e.sens === 'envoye' && e.type === 'requete' && e.module === 'poutre' && e.action === 'modifier' && e.t >= geste.t)
-            .map((e) => { try { return JSON.parse(e.requete); } catch (x) { return {}; } });
+          const envoyees = (await journal(p2, avant.journal)).filter((e) => e.sens === 'envoye' && e.type === 'requete' && e.module === 'poutre' && e.action === 'modifier' && e.t >= geste.t);
+          const parties = envoyees.map((e) => { try { return JSON.parse(e.requete); } catch (x) { return {}; } });
           const portee = parties.find((q) => (q.chemin || []).join('/') === champ.chemin && valeurNombre(q.valeur) === v);
+          // (28/12/2026) la réponse à CETTE requête est LIVRÉE avant qu'on lise la note : apresLivraisons() ne compte que les
+          // réponses déjà REÇUES. Quand le moteur met plus de 0,6 s à répondre (quatre navigateurs à la fois), la note était
+          // lue avant sa réponse — elle valait encore la saisie d'avant — et le contrôle rougissait à tort (passage complet
+          // du 28/12/2026, vert rejoué seul). Mesuré, réponse retardée de 1,5 s : rouge sans cette attente (la note relue
+          // 5 s plus tard porte la bonne valeur), vert avec. Le verdict, lui, ne change pas : sans requête partie, rien n'attend.
+          if (portee) await p2.waitForFunction((id) => window.__livrees.some((l) => l.id === id), envoyees[parties.indexOf(portee)].id, { timeout: 20000 }).catch(() => {});
           await apresLivraisons(p2);
           await lire(p2, () => { window.__retarder = null; });
           const notes = (await lire(p2, () => window.__notes())) || {};
