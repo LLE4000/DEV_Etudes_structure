@@ -63,7 +63,8 @@ APPELS = {
     "acier/note_a3/cartouche.py": 2,
     "acier/note_a3/feuille.py": 1,
     "acier/note_a3/recapitulatif.py": 2,
-    "acier/rapport_projet.py": 1,
+    # (28/12/2026, étape 3 de la migration : « acier/rapport_projet.py » 1 → 0 — son seul appel était la page d'erreur du
+    #  rapport de projet de Streamlit, retirée avec lui)
     "acier/soudures/note_a3_textes.py": 4,
     "api_web/biblio_sections_note.py": 1,
     "api_web/note_fondation_grue.py": 8,

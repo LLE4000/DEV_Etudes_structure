@@ -310,13 +310,18 @@ try:
     R.decouper([tuple(p) for p in I.importer(dict(FICHIERS)[PLANTAGES[0]].encode(), PLANTAGES[0])["points"]], 3.0)
     chk("decouper() : le plantage devient une ValueError qui dit pourquoi et que faire", False)
 except ValueError as e:
+    # (28/12/2026, étape 3 de la migration — la suite SUIT : le message ne renvoie plus vers l'écran Streamlit, retiré ; il
+    #  dit quoi faire sur le site, et c'est le texte que l'écran du site affichait déjà)
     chk("decouper() : le plantage devient une ValueError qui dit pourquoi et que faire (réduire l'épaisseur minimale, retirer les "
-        "dernières lignes)", "Ic" in str(e) and "épaisseur minimale" in str(e) and "Streamlit" in str(e), str(e))
+        "dernières lignes)", "Ic" in str(e) and "épaisseur minimale" in str(e) and "dernières lignes" in str(e)
+        and "Streamlit" not in str(e), str(e))
 try:
     I.importer(b"%PDF-1.4", "rapport.pdf")
     chk("un PDF est refusé par le moteur avec un message (PyMuPDF absent du navigateur)", False)
 except ValueError as e:
-    chk("un PDF est refusé par le moteur avec un message qui renvoie vers le GEF, le CSV ou Streamlit", "GEF" in str(e) and "Streamlit" in str(e))
+    # (28/12/2026, la suite SUIT de même : l'import d'un PDF d'essai n'existe pas sur le site — le refus dit quoi importer)
+    chk("un PDF est refusé par le moteur avec un message qui renvoie vers le GEF ou le CSV, ou à la recopie des valeurs",
+        str(e) == I.PDF_REFUSE and "GEF" in str(e) and "CSV" in str(e) and "recopier" in str(e) and "Streamlit" not in str(e), str(e))
 
 # ================================================================== 3. à la main
 print("\n=== 3. À la main ===")

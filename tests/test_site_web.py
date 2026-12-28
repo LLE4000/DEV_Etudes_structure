@@ -394,7 +394,11 @@ for k in ETABLIS:
         len(_pdf) == 3 and (('data-note-pdf="1"' in _corps) == (k in SW.NOTE_PDF))
         and all(g_ == (k not in SW.NOTE_PDF) for g_ in _grise)
         and all(('data-action="pdf"' in a_) == (k in SW.NOTE_PDF or i_ > 0) for i_, (a_, _) in enumerate(_pdf))
-        and all(("bientôt" in a_ + c_) == (k not in SW.NOTE_PDF) for a_, c_ in _pdf[:2]), (_corps, _pdf))
+        # (28/12/2026, étape 3 de la migration — la suite SUIT : le titre du bouton du haut disait « La note PDF arrive
+        #  bientôt sur le site ; elle reste dans Streamlit. » ; il dit « Ce module n'a pas encore de note PDF »
+        #  (construire.PDF_BIENTOT). L'étiquette « bientôt » du menu ⋯ reste.)
+        and ((f'title="{SW.PDF_BIENTOT}"' in _pdf[0][0]) == (k not in SW.NOTE_PDF)) and "Streamlit" not in _pdf[0][0]
+        and (("bientôt" in _pdf[1][1]) == (k not in SW.NOTE_PDF)), (_corps, _pdf))
 # 5 ter. la BIBLIOTHÈQUE d'une note (docs/site/BIBLIOTHEQUES.md § 2.4) : le bouton « Bibliothèque » (barre du haut et menu ⋯ du
 # téléphone) et le panneau #et-bibliotheque — le gabarit de la page de la bibliothèque, les identifiants que js/biblio.js et
 # js/biblio_note.js cherchent, la feuille css/bibliotheque.css — dans la page d'un module qui sait préremplir sa bibliothèque
@@ -430,6 +434,16 @@ chk("accueil : la carte de CHAQUE module ouvre le calcul lui-même (lien direct,
 # la note PROVISOIRE pour tout module (js/etabli.js) : plus de condition sur l'établi compact ; une note absente le dit ; la
 # date n'avance qu'à une vraie modification (notes.ecrire(…, {date}))
 _ETABLI_JS = open(os.path.join(WEB, "js", "etabli.js"), encoding="utf-8").read()
+# (28/12/2026, étape 3 de la migration : Streamlit est retiré) les textes qui renvoyaient vers lui sont réécrits, et tenus
+# ici — la phrase d'un module sans note PDF est UNE phrase, dite au titre du bouton grisé (construire.PDF_BIENTOT) et au
+# message du clic (js/etabli.js) : deux langages, deux copies, ce contrôle les lie ; le bandeau du moteur qui ne démarre
+# pas (js/commun.js) ne propose plus de secours, « Recharger » reste son bouton
+_COMMUN_JS = open(os.path.join(WEB, "js", "commun.js"), encoding="utf-8").read()
+chk("un module sans note PDF : le message du clic (js/etabli.js) dit la phrase du titre du bouton grisé (construire.PDF_BIENTOT) ; "
+    "ni elle, ni le bandeau du moteur qui ne démarre pas (js/commun.js) ne renvoient vers Streamlit",
+    _ETABLI_JS.count(f'toast("{SW.PDF_BIENTOT}.")') == 1 and SW.PDF_BIENTOT == "Ce module n'a pas encore de note PDF"
+    and '`Le moteur n\'a pas pu démarrer : ${m || "raison inconnue"}.`' in _COMMUN_JS
+    and not re.search("streamlit", _ETABLI_JS + _COMMUN_JS, re.I))
 chk("etabli.js : la note est provisoire pour TOUT module (sans nom ni chantier demandés), une note demandée absente le dit avec « Importer .stab », "
     "la date n'avance qu'à une action qui modifie et change l'état",
     re.search(r'provisoire = !\["nom", "chantier", "dossier"\]\.some', _ETABLI_JS) is not None and "COMPACT && !" not in _ETABLI_JS

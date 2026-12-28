@@ -171,20 +171,20 @@ chk("les HUIT types sont convertis (note_a3.TYPES : toutes les configurations du
 chk("en_a3 : vrai pour chaque type seul et pour les huit ensemble ; faux pour un document vide ou un type inconnu",
     all(A3.en_a3([k]) for k in TOUS) and A3.en_a3(TOUS) and not A3.en_a3([]) and not A3.en_a3(["plat_ame", "inconnu"]))
 chk("generateur : « note_a3 » pour chacun des huit dans un document en A3",
-    all(A3.generateur(RG.trouver(k)[1].dossier, k, True) == RG.trouver(k)[1].dossier + ".note_a3" for k in TOUS))
+    all(A3.generateur(RG.trouver(k)[1].paquet, k, True) == RG.trouver(k)[1].paquet + ".note_a3" for k in TOUS))
 mal = []
 for k in TOUS:
-    chemin = os.path.join(RACINE, *RG.trouver(k)[1].dossier.split(".")) + os.sep + "note_a3.py"
-    m = importlib.import_module(RG.trouver(k)[1].dossier + ".note_a3") if os.path.exists(chemin) else None
+    chemin = os.path.join(RACINE, *RG.trouver(k)[1].paquet.split(".")) + os.sep + "note_a3.py"
+    m = importlib.import_module(RG.trouver(k)[1].paquet + ".note_a3") if os.path.exists(chemin) else None
     if m is None or not (callable(getattr(m, "generer_note", None)) and m.TYPE.cle == k):
         mal.append(k)
 chk("chaque type a son note_a3.py (generer_note, son TYPE nommé par sa clé)", not mal, mal)
-d_pa = RG.trouver("plat_ame")[1].dossier
+d_pa = RG.trouver("plat_ame")[1].paquet
 # (27/12/2026, étape 3 de la migration : la moitié « Streamlit tire le générateur de la même règle,
 #  rapport_projet._note_de » est partie avec ses écrans)
 chk("le site tire le générateur de la règle du document (module_note) — une note du site est en A3 quel que soit le "
     "type",
-    all(NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__ == RG.trouver(k)[1].dossier + ".note_a3"
+    all(NA.module_note(k, NA.a3_de({"assemblages": [asm(k, "A1")]})).__name__ == RG.trouver(k)[1].paquet + ".note_a3"
         for k in TOUS)
     and NA.a3_de({"assemblages": [asm(k, f"A{i + 1}") for i, k in enumerate(TOUS)]}))
 

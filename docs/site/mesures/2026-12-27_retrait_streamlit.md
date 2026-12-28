@@ -142,6 +142,31 @@ Et, sur ce même commit, quand l'écran était encore exécuté par les suites d
 5. **Un contrôle écrit pendant ce retrait prenait un dossier vide pour un paquet** (`test_audit_flambement_catalogue.py`,
    FC-06) : un dossier réduit à son cache `__pycache__` n'est pas un paquet. Rouge dans une seule copie de travail
    réutilisée, corrigé avant toute mise en ligne.
+6. **La sonde du corpus des notes relevait un générateur retiré** (`tests/outils_notes/sources.py`) : le rapport de la
+   page projet de Streamlit (`acier.rapport_projet.generer_rapport`). La sonde SUIT : sa ligne part. La garde, le sommaire
+   et le récapitulatif restent au corpus par le document du site, qui les dessine avec les mêmes fonctions.
+7. **Des contrôles du CONTENU d'une note étaient partis avec des suites d'écran** — trouvé par la comptabilité des
+   contrôles (§ G). Trois suites d'écran (poutre, dalle, prédalle) contrôlaient aussi la note imprimée. 29 de ces
+   contrôles valent pour la note du site et y sont RELOGÉS, sous le même nom : 8 dans `tests/test_note_poutre.py`, 21
+   dans `tests/test_note_dalle.py` (13 pour la dalle, 8 pour la prédalle). Contre-épreuve : 26 mutations de la note (un
+   texte, une section, un format de page), 26 font rougir leur contrôle.
+8. **Un contrôle trop large**, trouvé par cette contre-épreuve : « tranchant sans étriers : τ contre τ_adm,I » acceptait
+   aussi « τ_adm,II », dont le texte cherché est le début. Le contrôle d'origine avait la même faiblesse. Resserré dans
+   les deux contrôles du tranchant (dalle et prédalle).
+9. **Vingt contrôles ne tenaient pas à l'écran** — trouvé par un crible de la même comptabilité : pour chaque suite
+   d'avant, les contrôles dont l'expression ne dépend d'aucun fichier retiré, ou seulement de valeurs LUES dans la session
+   de l'écran. Ils étaient partis avec une partie de suite alors que leur sujet est du code que le site garde. Rétablis
+   sous leur nom, sur les valeurs par défaut du moteur : le banc de validation des trois attaches sur poteau (10) ; pour
+   le pied de poteau, la ligne qui le décrit, le rédacteur au cartouche et les hypothèses de la note (5) ; pour la
+   platine d'about, les hypothèses de la note et ses entrées (4) ; la visibilité de « Grande aile côté » (1, relogé
+   dans `tests/test_assemblages_bibliotheques.py`).
+10. **Six suites rouges à la batterie jouée sans Streamlit installé** (§ I), toutes classées — aucune n'a trouvé de défaut
+    du site. Cinq SUIVENT le code du site : `test_note_a3.py` et `test_note_a3_relecture.py` lisaient le champ `dossier`
+    du registre, devenu `paquet` (§ F) ; `test_sol_moteur.py` exigeait le mot « Streamlit » dans deux messages de la
+    rigidité du sol, qui disent désormais quoi faire sur le site ; `test_troncatures.py` comptait l'appel de la page
+    d'erreur du rapport de Streamlit, retirée — sa liste rétrécit, comme elle le demande ; `test_site_web.py` cherchait
+    « bientôt » dans le titre du bouton « Note PDF » grisé, qui dit maintenant « Ce module n'a pas encore de note PDF ».
+    La sixième, `test_sonde_notes.py`, est le point 6, déjà corrigé quand la batterie a fini. Les six sont vertes.
 
 ## F. Le code du site : ce qui ne pouvait plus marcher, ce qui renvoyait vers Streamlit
 
@@ -174,3 +199,18 @@ Rien de ce que le site calcule ne change. Ce qui change à l'écran : trois text
 - **Publication** (`outils/publication/synchroniser_depuis_dev.yml`, `docs/PUBLICATION.md`) : ce dépôt ne contenant plus
   l'application, synchroniser le dépôt partagé l'en effacerait. L'outil refuse désormais de pousser sans la réponse
   « l'application en ligne est arrêtée : oui ».
+
+## H. Les versions des modules : 14 changent, 6 restent
+
+La version d'un module est l'empreinte de ce que son calcul charge (`site/web/construire.py`, `versions_modules`) ; une
+marque « Vérifié » posée sur une version tombe quand cette version change. Le retrait touche des fichiers que les
+calculs chargent — en-têtes, registre des assemblages, messages de la rigidité du sol — sans toucher à un calcul :
+
+| | modules |
+|---|---|
+| version changée (14) | assemblages, catalogue des profilés, cornières, dalles et prédalles, données béton, enrobage, fondations de grues, garde-corps, charges sur plancher, poutres béton armé, générateur SAF, rigidité du sol, soudures, taux d'armature |
+| version identique (6) | maturité du béton, tableau des armatures, poutres bois, flambement, prix des grues, choix de profilé |
+
+Les marques « Vérifié » posées sur ces 14 modules tombent à la mise en ligne. Ce qu'ils calculent n'a pas changé — le
+témoin d'identité (§ I) et les gels (§ B) le disent —, mais une marque certifie la relecture d'un code précis : elle se
+repose. Les étapes 4 à 7 de la migration toucheront encore ces fichiers ; les marques se reposent à la fin.

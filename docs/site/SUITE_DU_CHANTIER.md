@@ -954,7 +954,7 @@ renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est
 |---|---|---|
 | 1 | Réunir l'étape 5 de l'affichage avec la version en ligne | **faite**, en ligne le 27/12/2026 (`0cdfccef`) |
 | 2 | Poser un témoin d'identité : des milliers de réponses enregistrées par module | **faite** le 27/12/2026 : `docs/TESTS.md`, « Le témoin d'identité » ; 62 568 réponses dont 4 941 notes PDF |
-| 3 | Supprimer Streamlit — d'abord la liste des écarts entre Streamlit et le site, à trancher (`MIGRATION_STREAMLIT.md`) | à faire |
+| 3 | Supprimer Streamlit — d'abord la liste des écarts entre Streamlit et le site, à trancher (`MIGRATION_STREAMLIT.md`) | **premier temps fait** le 28/12/2026 : l'application et ses 101 fichiers sont retirés, la parité avec elle est gelée (`MIGRATION_STREAMLIT.md` § 8 ; la mesure `mesures/2026-12-27_retrait_streamlit.md`). Second temps, à faire : les définitions que plus rien n'appelle dans les fichiers partagés |
 | 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | à faire |
 | 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | à faire |
 | 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | à faire |
