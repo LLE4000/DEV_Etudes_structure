@@ -474,8 +474,8 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
 - **Étape 4** (une bibliothèque par sujet, un nom de clé par grandeur) : les lecteurs d'anciens fichiers Streamlit encore
   ouverts par le site (`api_web/poutre_streamlit.py`, « Reprendre un ancien fichier » de la rigidité du sol — leur
   départ est confirmé par le propriétaire, 28/12/2026 ; ce que la note PDF de la poutre lit du même fichier reste),
-  et ceux des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle plus mais
-  par lesquels trois suites construisent encore leurs cas.
+  et ceux des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle
+  plus mais par lesquels trois suites construisent encore leurs cas.
 - **Étape 5** (les doublons) : les mises en page A4 des notes d'assemblages que le site n'imprime plus, la copie
   `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note, et l'ancienne entrée des notes des poutres
   et des dalles (`generer_rapport_pdf`) : le site assemble ces notes lui-même, mais le corpus des notes et deux suites
@@ -496,4 +496,7 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   `solution_label`) : ce sont des études datées, elles se trient avec les autres documents en fin de migration.
 - **L'audit qui suit la migration** : 385 définitions (1 772 lignes) n'étaient déjà plus atteintes AVANT le retrait et
   ne doivent rien à Streamlit — le relevé et sa méthode : `mesures/2026-12-28_code_mort_streamlit.md`, § A et § C.
+  Deux points relevés au second temps s'y ajoutent (même mesure, § D, 4 et 5) : le NOM d'un document du corpus des
+  notes ne devrait pas dépendre de la liste des fichiers que sa note déclare au navigateur ; et les contrôles du
+  démarrage qui lisent une réponse retenue juste après un geste sont à relire — une course y a été prouvée, et corrigée.
 

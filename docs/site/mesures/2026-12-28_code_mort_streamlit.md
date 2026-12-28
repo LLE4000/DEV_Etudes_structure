@@ -212,8 +212,10 @@ corrigé (§ D, 5) suit dans un commit à part.
   manifeste — où les empreintes des aperçus des vingt modules ne bougent pas —, la table des versions
   (`js/versions.js`) et le timbre de version des 28 pages. Aucun autre fichier JavaScript, aucune feuille de style.
 - **La comptabilité des noms de contrôles** (`lancer_tests.py --comparer`, face aux témoins du premier temps) :
-  13 noms perdus, 4 nés, aucun déplacé, dans quatre suites — chacun attendu et classé au § E. Les 287 autres suites
-  gardent tous leurs noms.
+  21 583 noms avant, 21 574 après, sur les 301 suites (la batterie et les dix gardes) : 13 perdus, 4 nés, aucun
+  déplacé, dans quatre suites — chacun attendu et classé au § E. Les 297 autres suites gardent tous leurs noms.
+- **Un dernier passage sur l'arbre versé**, le harnais corrigé compris : la batterie (291 suites, 21 505 contrôles) et
+  les dix gardes, vertes.
 
 ## G. Les versions des modules : 9 changent, 11 restent
 
