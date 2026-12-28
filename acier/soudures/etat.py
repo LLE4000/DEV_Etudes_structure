@@ -14,7 +14,7 @@ import numpy as np
 from acier import ecriture as ECR
 from acier import materiaux as MA
 from acier.formats import mm_fr
-from acier.bibliotheques import DB
+from acier.bibliotheques import nuances  # noqa: F401 — relue aussi par l'écran (ET.nuances)
 from acier.resistances import fu_bw_cordon
 
 from . import configurations as CF
@@ -124,10 +124,6 @@ def depuis_json(texte: str) -> Dict:
 
 
 # ------------------------------------------------------------------ aciers
-def nuances() -> Dict[str, Dict]:
-    return {a["n"]: a for a in DB["aciers"]}
-
-
 # Une pièce d'épaisseur inconnue (cordons libres) : f_u de la bande 3 < t ≤ 40 mm, commune à tous les tableaux de
 # l'ANB repris (3.3, 3.4, 3.8 à 3.11) — la plus petite f_u jusqu'à 100 mm (tableau 3.3 ANB : « < 3 » 360/430/510, « ≥ 3
 # ≤ 100 » 360/410/470) ; pas de f_y : sans épaisseur, aucune pleine pénétration ne se vérifie.

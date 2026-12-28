@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "d33a9b1da73932c8687427749c033b8725ac96816316eb5b8ec9378daded2f60",
+ "sha256": "08a61c1888ef7b9af2575a18ec46d3d4222a42e776906b3346f0dd2a2e04eba7",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -336,6 +336,8 @@
   "beton/donnees/__init__.py",
   "beton/donnees/ancrages.py",
   "beton/donnees/ancrages_recouvrements.json",
+  "beton/donnees/armatures.py",
+  "beton/donnees/classes.py",
   "beton/donnees/consultation.py",
   "beton/donnees/ec2.py",
   "beton/donnees/hourdis/ergon_2018.json",
@@ -552,5 +554,5 @@
   "soudures": "bbe8178f37f0e132",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "4bed54800e30cc0f"
+ "version": "037b4fe0f0c04989"
 }

@@ -31,12 +31,14 @@ NIT elle-même dit ses tableaux approximatifs au-delà de 32 mm. Précontrainte,
 """
 import math
 
+from beton.donnees import armatures as ARM
+from beton.donnees import classes as CB
 from beton.donnees import ec2 as EC
 
 SOURCE = "EN 1992-1-1:2004 §8.4.2–8.4.4 (ancrage), §8.7.3 (recouvrement), §8.8 (Ø > 32 mm) ; NBN EN 1992-1-1 ANB (γ_c 1,5, γ_s 1,15)"
 CONTROLE = "NIT 260 (CSTC, mars 2017), tableaux 24 et 25 — B500, bonnes conditions d'adhérence, arrondi au cm"
 
-GAMMA_C = 1.5                 # tableau 2.1N, ELU durable et transitoire
+GAMMA_C = EC.GAMMA_C          # 1,5 — tableau 2.1N, ELU durable et transitoire
 GAMMA_S = EC.GAMMA_S          # 1,15
 ALPHA_CT = 1.0                # §3.1.6(2)P, valeur recommandée
 FCK_LIMITE_FBD = 60.0         # §8.4.2(2) : f_ctk,0,05 limité à la valeur de C60/75 pour f_bd
@@ -47,8 +49,8 @@ CONDITIONS = (("bonnes", "bonnes conditions d'adhérence"), ("mediocres", "autre
 SOLLICITATIONS = (("traction", "barre tendue"), ("compression", "barre comprimée"))
 FORMES = (("droit", "barre droite"), ("courbe", "crochet, coude ou boucle"))
 DIAMETRES = (6, 8, 10, 12, 14, 16, 20, 25, 32, 40, 50)                       # les lignes des tableaux de la NIT 260
-CLASSES = ("C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60")   # leurs colonnes
-NUANCES = (400, 500)
+CLASSES = CB.plage("C20/25", "C50/60")                                              # leurs colonnes
+NUANCES = ARM.NUANCES
 ALPHA_MIN = 0.7               # borne basse de α2, α3, α5 et de leur produit
 ALPHA6_MIN, ALPHA6_MAX = 1.0, 1.5
 LB_MIN = {"traction": (0.3, 10.0, 100.0), "compression": (0.6, 10.0, 100.0)}   # (part de l_b,rqd, × Ø, mm)

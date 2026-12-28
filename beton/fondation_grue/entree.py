@@ -18,6 +18,7 @@ ce que le plan demande et que le calcul ne fixe pas. Le calcul ne les lit pas ; 
 import copy
 
 from acier import ecriture as EC
+from beton.donnees import armatures as ARM
 
 from . import classeur as K
 from . import conception as CO
@@ -43,7 +44,7 @@ ETATS_CAS = (SERVICE, HORS)
 LIBELLES_ETAT_CAS = {SERVICE: "en service", HORS: "hors service"}
 PIEDS = ("A", "B", "C", "D")
 
-DIAMETRES = (6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40)
+DIAMETRES = ARM.DIAMETRES_EN_10080  # Ø des barres (mm) : la série des aciers à béton
 NOM_MAX = 60
 TEXTE_MAX = 80
 N_CAS_MAX = 12

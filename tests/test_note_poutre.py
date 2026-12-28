@@ -87,7 +87,7 @@ P.gerer_elements(CAS["deux poutres (γs différents)"], "ajouter")
 P.modifier(CAS["deux poutres (γs différents)"], ["gamma_s"], "1,5")
 P.modifier(CAS["deux poutres (γs différents)"], S0 + ["M_inf"], 95)
 
-BETON = NP._beton()
+BETON = EN.classes_beton()
 
 # 1. la parité : le calcul de la planche Streamlit = le moteur du site
 ecarts = []

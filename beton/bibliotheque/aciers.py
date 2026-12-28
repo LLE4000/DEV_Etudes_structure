@@ -11,13 +11,14 @@ f_yk de 400 à 600 MPa (§3.2.2(3)P) ; E_s = 200 GPa (§3.2.7(4)) ; masse volumi
 La division f_yd = f_yk / γ_s est celle du moteur des poutres (``beton/poutre/moteur.materiaux``), par
 ``beton/donnees/consultation.aciers`` : elle n'est pas refaite ici.
 """
+from beton.donnees import armatures as ARM
 from beton.donnees import ec2 as EC
 
 SOURCE = "EN 1992-1-1:2004 §3.2.2, §3.2.7 et annexe C, tableau C.1"
 E_S = EC.E_S                            # 200 GPa
-MASSE_VOLUMIQUE = 7850.0                # kg/m³, §3.2.7(3) (le tableau des armatures du bureau prend 7 860)
+MASSE_VOLUMIQUE = ARM.MASSE_VOLUMIQUE   # 7 850 kg/m³, §3.2.7(3) (le tableau des armatures du bureau prend 7 860)
 FYK_MIN, FYK_MAX = 400, 600             # §3.2.2(3)P : domaine d'application
-NUANCES = (400, 500)                    # celles des modules béton (beton/poutre/entree.NUANCES)
+NUANCES = ARM.NUANCES                   # B400 et B500 : celles des modules béton
 
 # classe → (k minimal, k maximal (None : sans), ε_uk minimal en %)
 DUCTILITE = {

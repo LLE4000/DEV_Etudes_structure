@@ -140,7 +140,7 @@ e3["dalles"][1]["gamma_s"] = 1.15                                     # une note
 CAS["deux dalles, γs différents (note relue)"] = P.normaliser(e3)
 CAS["deux dalles, γs différents (note relue)"].pop(P.CLE_AVIS, None)
 
-BETON = N._beton()
+BETON = EN.classes_beton()
 N_SECTIONS = sum(len(d["sections"]) for e in CAS.values() for d in e["dalles"])
 
 

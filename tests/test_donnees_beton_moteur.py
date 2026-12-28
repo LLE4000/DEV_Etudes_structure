@@ -26,6 +26,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
 from beton.donnees import ancrages as AN  # noqa: E402
+from beton.donnees import classes as CB  # noqa: E402
 from beton.donnees import consultation as K  # noqa: E402
 from beton.donnees import ec2 as EC  # noqa: E402
 from beton.poutre import entree as PE  # noqa: E402
@@ -200,7 +201,7 @@ for nom, ab in (("f_ctm avec 0,31 au lieu de 0,30", Abime(fctm=lambda f: 0.31 * 
     chk(f"mutation « {nom} » : la confrontation au tableau 3.1 rougit", ecarts_3_1(ab) - ECARTS_IMPRIMES, "aucun écart")
 chk("mutation « l'écart imprimé non déclaré » : la confrontation rougit", ecarts_3_1(EC) != set())
 # le fichier des classes abîmé : classes() suit le fichier (la consultation n'a pas de copie à elle)
-lu = PE._classes_lues()
+lu = CB.lues()
 garde = copy.deepcopy(lu)
 try:
     lu["C30/37"]["alpha_b"] = 99.0

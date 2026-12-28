@@ -30,7 +30,7 @@ from acier import ecriture as EC
 from acier import materiaux as MA
 from acier.barre.longueurs import metres
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
-from acier.bibliotheques import DB
+from acier.bibliotheques import nuances  # noqa: F401 — relue aussi par l'écran (ET.nuances)
 
 from acier.formats import f_ecart
 from acier.soudures import affichage as AF
@@ -123,10 +123,6 @@ def depuis_json(texte: str) -> Dict:
 
 
 # ------------------------------------------------------------------ aciers
-def nuances() -> Dict[str, Dict]:
-    return {a["n"]: a for a in DB["aciers"]}
-
-
 def acier(meth: Dict, sec: Optional[Dict] = None, t: Optional[float] = None, produit: str = "lamine", piece: str = "") -> Dict:
     """La nuance du garde-corps pour UNE pièce : f_y et f_u de SON épaisseur (NBN EN 1993-1-1 ANB:2018 3.2.1(1),
     option a ; tableaux 3.3 ANB à 3.11 ANB, acier/materiaux.py) — la section ``sec`` (``BI.epaisseur`` : la paroi d'un

@@ -27,12 +27,12 @@ Unités : °C, jours, MPa, kJ/mol. Méthode, sources et preuves : ``docs/beton/M
 import math
 
 from beton import refus as RF
+from beton.donnees import classes as CB
 
 # ------------------------------------------------------------------ les classes de béton
 # EN 1992-1-1:2004, tableau 3.1 (et NBN EN 206, classes de résistance à la compression) : f_ck sur cylindre, f_ck,cube
 # sur cube de 150 mm, en MPa. Le rapport f_ck/f_ck,cube (0,78 à 0,83) ramène un cube au cylindre.
-CLASSES = {"C16/20": (16.0, 20.0), "C20/25": (20.0, 25.0), "C25/30": (25.0, 30.0), "C30/37": (30.0, 37.0),
-           "C35/45": (35.0, 45.0), "C40/50": (40.0, 50.0), "C45/55": (45.0, 55.0), "C50/60": (50.0, 60.0)}
+CLASSES = {n: tuple(float(v) for v in CB.RESISTANCES_3_1[n]) for n in CB.plage("C16/20", "C50/60")}
 DELTA_FCM = 8.0            # f_cm = f_ck + 8 MPa — EN 1992-1-1:2004, tableau 3.1
 AGE_REFERENCE_J = 28.0     # l'âge de référence de (3.2), en jours
 SEUIL_INDICATIF_J = 3.0    # §3.1.2(5) : f_ck(t) = f_cm(t) − 8 vaut pour 3 < t < 28 j ; en deçà, « à confirmer par essais »

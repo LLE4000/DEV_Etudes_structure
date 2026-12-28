@@ -133,7 +133,7 @@ def _dalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> dict:
         return f"dal{did}_{base}"
     nom = str(vals.get(f"meta_dalle_nom_{did}", d["nom"]))
     beton = vals.get(kd("beton"), E.BETON_DEFAUT)
-    if beton not in E._classes_lues():
+    if beton not in E.classes_beton():
         remarques.append(f"{kd('beton')} : {RF.repete(beton)} inconnue, lue {E.BETON_DEFAUT} (comme l'écran)")
         beton = E.BETON_DEFAUT
     try:

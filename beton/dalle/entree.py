@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Dalle en béton armé — l'ENTRÉE : les listes, les bornes et les valeurs par défaut de l'écran Streamlit
-(``modules/dalle.py`` v2.2, la référence de parité), les classes de béton (``beton_classes.json``, source unique, à la
-racine du dépôt) et le contrôle d'une dalle.
+(``modules/dalle.py`` v2.2, la référence de parité), les classes de béton (``beton_classes.json``, lu par le seul
+``beton/donnees/classes.py``) et le contrôle d'une dalle.
 
 Le format complet (entrée et sortie) est décrit dans la docstring de ``beton/dalle/moteur.py``.
 
@@ -13,22 +13,19 @@ illisibles ou nuls lus « automatique », treillis illisible lu 0 mm²/m…), li
 La seule substitution reproduite est celle que l'écran applique à une saisie VALIDE : un enrobage nul est lu 3,0 cm.
 """
 import copy
-import functools
-import json
 import math
-import os
 from string import ascii_uppercase
 
 from beton import position as P
 from beton import treillis as TR
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
-
-CHEMIN_CLASSES = os.path.join(os.path.dirname(__file__), "..", "..", "beton_classes.json")
+from beton.donnees import armatures as ARM
+from beton.donnees import classes as CB
 
 # ---- les listes de l'écran (modules/dalle.py) ----
-DIAMETRES = (6, 8, 10, 12, 16, 20, 25, 32, 40)      # DIAM_OPTS : Ø des barres (mm)
+DIAMETRES = ARM.DIAMETRES_COURANTS                  # DIAM_OPTS : Ø des barres (mm)
 MAX_COUCHES = 4                                     # base + 3 renforts par face et par direction
-NUANCES = (400, 500)                                # « Qualité acier (B) »
+NUANCES = ARM.NUANCES                               # « Qualité acier (B) »
 DIRECTIONS = ("x", "y")                             # DIR_KEYS
 FACES = ("inf_x", "sup_x", "inf_y", "sup_y")        # FACES_DIR : face × direction (le « which » de l'écran)
 # les types de couche : code du moteur ↔ libellé de l'écran (TYPES_ARMATURE)
@@ -72,16 +69,8 @@ CLES_COUCHE = frozenset(COUCHE_BASE)
 
 
 # ============================================================ les classes de béton
-@functools.lru_cache(maxsize=1)
-def _classes_lues() -> dict:
-    """Le fichier lu une fois (lecture seule : le moteur ne le modifie jamais)."""
-    with open(CHEMIN_CLASSES, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def classes_beton() -> dict:
-    """Les classes de béton de l'application, lues dans ``beton_classes.json`` (une copie)."""
-    return copy.deepcopy(_classes_lues())
+# le tableau du bureau (``beton_classes.json``), une COPIE ; le moteur lit ``CB.lues()``
+classes_beton = CB.table
 
 
 # ============================================================ dalles, sections, couches par défaut
@@ -240,8 +229,8 @@ def normaliser(dalle: dict) -> dict:
          "b": _entier(_val(dalle, "b", D["b"]), "b", minimum=B_MIN, maximum=B_MAX),
          "h": _entier(_val(dalle, "h", D["h"]), "h", minimum=H_MIN, maximum=H_MAX)}
     beton = _val(dalle, "beton", D["beton"])
-    if beton not in _classes_lues():
-        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(_classes_lues())})")
+    if beton not in CB.lues():
+        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(CB.lues())})")
     d["beton"] = beton
     d["fyk"] = _entier(_val(dalle, "fyk", D["fyk"]), "fyk", permis=NUANCES)
     d["enrobage"] = _nombre(_val(dalle, "enrobage", D["enrobage"]), "enrobage", maximum=ENROBAGE_MAX)

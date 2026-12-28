@@ -52,6 +52,12 @@ def find(liste, n):
     raise ValueError(f"Enregistrement inconnu : {ECR.repete(n)}")
 
 
+def nuances():
+    """Les aciers de la bibliothèque, par leur nom : {"S235": {"n", "bw"}, …} — les enregistrements mêmes de ``DB``,
+    en lecture seule (f_y et f_u : ``acier(nom, t)``)."""
+    return {a["n"]: a for a in DB["aciers"]}
+
+
 def acier(nom, t, produit="lamine"):
     """L'acier ``nom`` pour une pièce d'épaisseur nominale ``t`` (mm) : {"n", "fy", "fu", "bw"} — f_y et f_u de la
     table unique (acier/materiaux.py, tableaux 3.3 ANB à 3.12 ANB, selon l'épaisseur et le produit : « lamine »,

@@ -30,7 +30,9 @@ Unités : Ø en mm, longueurs de section en cm (b, h, c, retour, pas), longueurs
 """
 import math
 
-RHO_ACIER = 7850.0   # kg/m³ — masse volumique de l'acier des armatures (modules/poutre.py RHO_ACIER ; EN 10080 : 7,85 kg/dm³)
+from beton.donnees import armatures as ARM
+
+RHO_ACIER = ARM.MASSE_VOLUMIQUE   # 7 850 kg/m³ — masse volumique de l'acier des armatures (EN 10080 : 7,85 kg/dm³)
 
 # les réglages de l'option (« Paramètres avancés » de l'écran Streamlit), et leurs bornes
 DEFAUTS = {"majoration": 5.0,   # % — chutes, ligatures, recouvrements : « taux_arm_major_pct »

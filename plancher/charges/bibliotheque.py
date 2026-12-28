@@ -18,6 +18,7 @@ import json
 import os
 from typing import Dict, List, Optional, Tuple
 
+from acier import bibliotheques as BQ
 from acier import materiaux as MA
 from acier.formats import F
 from beton.hourdis import catalogue as KH
@@ -26,17 +27,11 @@ from . import resistances as RS
 from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS, TOLERANCE_LARGEUR
 
 _ICI = os.path.dirname(os.path.abspath(__file__))
-_RACINE = os.path.dirname(os.path.dirname(_ICI))
 _DONNEES = os.path.join(os.path.dirname(_ICI), "donnees")
 
 
 def _lire(nom):
     with open(os.path.join(_DONNEES, nom), "r", encoding="utf-8") as fh:
-        return json.load(fh)
-
-
-def _lire_racine(nom):
-    with open(os.path.join(_RACINE, nom), "r", encoding="utf-8") as fh:
         return json.load(fh)
 
 
@@ -148,9 +143,8 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
 
 
 # ---------------------------------------------------------------- filières (profilés de l'application)
-def aciers() -> Dict[str, Dict]:
-    """Les nuances de la bibliothèque des aciers (leurs NOMS : f_y et f_u se lisent selon l'épaisseur, ``fy_piece``)."""
-    return {a["n"]: a for a in _lire_racine(os.path.join("acier", "donnees", "bibliotheques.json"))["aciers"]}
+# les nuances de la bibliothèque des aciers (leurs NOMS : f_y et f_u se lisent selon l'épaisseur, ``fy_piece``)
+aciers = BQ.nuances
 
 
 E_ACIER = 210000.0                                    # MPa, EN 1993-1-1 §3.2.6

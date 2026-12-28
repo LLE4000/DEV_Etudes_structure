@@ -37,6 +37,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from beton.donnees import classes as CB  # noqa: E402
 from beton.poutre import entree as E  # noqa: E402
 from beton.poutre import moteur as M  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
@@ -241,8 +242,8 @@ def cas(debut):
 # ------------------------------------------------------------------ 1. données
 print("=== 1. Données : classes de béton, défauts du module ===")
 FICHIER = json.loads(lire("beton_classes.json"))
-chk("classes_beton() rend beton_classes.json, lu depuis le paquet (beton/poutre/../../)",
-    M.classes_beton() == FICHIER and os.path.samefile(E.CHEMIN_CLASSES, os.path.join(RACINE, "beton_classes.json")))
+chk("classes_beton() rend beton_classes.json, lu par le lecteur unique (beton/donnees/classes.py)",
+    M.classes_beton() == FICHIER and os.path.samefile(CB.CHEMIN, os.path.join(RACINE, "beton_classes.json")))
 copie = M.classes_beton()
 copie["C30/37"]["alpha_b"] = 1.0
 chk("classes_beton() rend une copie : la modifier ne change pas le calcul",

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Poutre en béton armé — l'ENTRÉE : les listes et les valeurs par défaut du module Streamlit
 (``modules/poutre.py`` v2.40, la référence de parité), les classes de béton (``beton_classes.json``,
-source unique, à la racine du dépôt) et le contrôle d'une poutre.
+lu par le seul ``beton/donnees/classes.py``) et le contrôle d'une poutre.
 
 Le format complet (entrée et sortie) est décrit dans la docstring de ``beton/poutre/moteur.py``.
 
@@ -14,10 +14,7 @@ substitution silencieuse : le module, lui, en fait plusieurs quand il relit un f
 une saisie VALIDE de son écran : un enrobage nul est lu 3,0 cm (voir ``geometrie.enrobage_de_calcul``).
 """
 import copy
-import functools
-import json
 import math
-import os
 from string import ascii_uppercase
 
 from beton import position as P
@@ -28,11 +25,11 @@ from beton.dalle.entree import GAMMA_S_MAX, GAMMA_S_MIN  # noqa: F401 — réexp
 
 from . import taux as T
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
-
-CHEMIN_CLASSES = os.path.join(os.path.dirname(__file__), "..", "..", "beton_classes.json")
+from beton.donnees import armatures as ARM
+from beton.donnees import classes as CB
 
 # ---- les listes de l'écran (modules/poutre.py) ----
-DIAMETRES = (6, 8, 10, 12, 16, 20, 25, 32, 40)  # DIAM_OPTS : Ø des barres longitudinales (mm)
+DIAMETRES = ARM.DIAMETRES_COURANTS              # DIAM_OPTS : Ø des barres longitudinales (mm)
 DIAMETRES_ETRIERS = (6, 8, 10, 12)              # SHEAR_DIAM_OPTS : Ø des étriers et des épingles (mm)
 MAX_LITS = 4                                    # MAX_LITS : lits par face
 # ---- les bornes HAUTES (audit du 28/11/2026, F14 : aucune ; 10⁵ barres rendaient 16 Mo, V = 10³⁰⁸ levait une division
@@ -43,7 +40,7 @@ N_LATERALES_MAX = 20                            # site : barres de peau par face
 DIMENSION_MAX = 500.0                           # site : b, h (cm) — une poutre de 5 m
 JEU_MAX = 20.0                                  # site : jeu de pose, jeu entre lits (cm)
 SOLLICITATION_MAX = 1e5                         # site : M (kN·m), V (kN) — la borne des dalles (api_web/dalle.py)
-NUANCES = (400, 500)                            # « Qualité acier (B) » : fyk (N/mm²)
+NUANCES = ARM.NUANCES                           # « Qualité acier (B) » : fyk (N/mm²)
 BRINS = {"etrier": 2, "epingle": 1}             # _brins_from_type : un étrier = 2 brins, une épingle = 1
 # les libellés admis pour le type d'une ligne d'effort tranchant (ceux du module compris)
 _TYPES = {"etrier": "etrier", "étrier": "etrier", "epingle": "epingle", "épingle": "epingle"}
@@ -108,18 +105,9 @@ CLES_LATERALES = frozenset({"n", "d"})
 
 
 # ============================================================ les classes de béton
-@functools.lru_cache(maxsize=1)
-def _classes_lues() -> dict:
-    """Le fichier lu une fois (lecture seule : le moteur ne le modifie jamais)."""
-    with open(CHEMIN_CLASSES, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def classes_beton() -> dict:
-    """Les classes de béton de l'application, lues dans ``beton_classes.json`` :
-    ``{"C30/37": {"fck", "fck_cube", "tau_lim", "alpha_b", "mu_a500", "mu_a400"}, …}``.
-    Rend une copie : la modifier ne touche pas ce que le moteur utilise."""
-    return copy.deepcopy(_classes_lues())
+# le tableau du bureau (``beton_classes.json``) : ``{"C30/37": {"fck", "fck_cube", "tau_lim", "alpha_b", "mu_a500",
+# "mu_a400"}, …}`` — une COPIE (la modifier ne touche pas ce que le moteur utilise) ; le moteur lit ``CB.lues()``
+classes_beton = CB.table
 
 
 # ============================================================ poutres et sections par défaut
@@ -368,8 +356,8 @@ def normaliser(poutre: dict) -> dict:
     p["b"] = _nombre(_val(poutre, "b", DEFAUTS_POUTRE["b"]), "b", strict=True, maximum=DIMENSION_MAX)
     p["h"] = _nombre(_val(poutre, "h", DEFAUTS_POUTRE["h"]), "h", strict=True, maximum=DIMENSION_MAX)
     beton = _val(poutre, "beton", DEFAUTS_POUTRE["beton"])
-    if beton not in _classes_lues():
-        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(_classes_lues())})")
+    if beton not in CB.lues():
+        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(CB.lues())})")
     p["beton"] = beton
     p["fyk"] = _entier(_val(poutre, "fyk", DEFAUTS_POUTRE["fyk"]), "fyk", permis=NUANCES)
     gs = _nombre(_val(poutre, "gamma_s", DEFAUTS_POUTRE["gamma_s"]), "gamma_s", strict=True)

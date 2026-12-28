@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Les rubriques du module « Données béton » : ce que chaque tableau MONTRE, lu à sa source — jamais recopié.
 
-    classes()   les classes de béton du bureau (``beton_classes.json``, lu par ``beton/poutre/entree.classes_beton``),
+    classes()   les classes de béton du bureau (``beton_classes.json``, lu par ``beton/donnees/classes.py``),
                 avec, pour chacune, les grandeurs du tableau 3.1 de l'EN 1992-1-1 (``ec2.py``) et celles de la méthode du
                 bureau (α_b, μ du fichier ; τ_adm des trois bandes, calculés par ``beton/poutre/moteur.materiaux``)
     aciers()    les nuances d'acier des modules béton (``beton/poutre/entree.NUANCES``), f_yd de la méthode du bureau
@@ -22,9 +22,10 @@ from beton.armatures import tableau as T
 from beton.poutre import entree as PE
 from beton.poutre import moteur as PM
 
+from . import classes as CB
 from . import ec2 as EC
 
-FICHIER_CLASSES = "beton_classes.json"
+FICHIER_CLASSES = CB.FICHIER
 SOURCE_BUREAU = "méthode du bureau (poutre, dalle, prédalle)"
 
 # --------------------------------------------------------------------------------------------- classes de béton
@@ -61,7 +62,7 @@ def materiaux(classe: str, fyk: int, gamma_s: float) -> dict:
 def _classes() -> tuple:
     out = []
     gamma_bureau = PE.DEFAUTS_POUTRE["gamma_s"]
-    for nom, d in PE.classes_beton().items():
+    for nom, d in CB.lues().items():
         fck = float(d["fck"])
         m = materiaux(nom, PE.NUANCES[-1], gamma_bureau)
         out.append({"nom": nom, "fck": fck, "fck_cube": float(d["fck_cube"]),

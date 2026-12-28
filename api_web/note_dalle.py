@@ -43,7 +43,6 @@ réunies dans un seul document.
 import base64
 import copy
 import html
-import json
 import os
 import re
 from datetime import datetime
@@ -55,7 +54,6 @@ from beton.dalle import moteur as MO
 from . import dalle_positions as POS
 from . import dalle_predalle as AP
 
-RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ETAT_INCOMPLET = "Données incomplètes"
 PARTIE = "Dalles en béton armé"
 # la tolérance de ``ecarts`` (relative) : les deux calculs font les mêmes opérations sur les mêmes flottants
@@ -82,12 +80,6 @@ LARGEUR_ETIQUETTES = 96
 # des « = » (``Style.cases_align``)
 SYMBOLE_COLLE = 1.0
 EGALITES_ALIGNEES = False
-
-
-def _beton() -> Dict:
-    """Les classes de béton : le fichier que lisent le moteur du site et l'écran Streamlit (``beton_classes.json``)."""
-    with open(os.path.join(RACINE, "beton_classes.json"), encoding="utf-8") as f:
-        return json.load(f)
 
 
 def _axe(x: float) -> str:
@@ -248,7 +240,7 @@ def resultats(etat: Dict) -> List[Dict]:
     la note ne sort pas."""
     from modules import export_pdf_dalle as EPD
     from . import dalle as DL
-    beton = _beton()
+    beton = EN.classes_beton()
     out = []
     for di, d in enumerate(etat["dalles"]):
         r = DL._calculer(d)
