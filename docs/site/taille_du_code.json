@@ -1482,6 +1482,144 @@
      363
     ]
    }
+  },
+  {
+   "date": "2026-12-28",
+   "commit": "26bc6adc",
+   "etiquette": "migration, étape 3, second temps : les définitions que seul Streamlit appelait quittent les fichiers gardés",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     4085,
+     6023,
+     13
+    ],
+    "dalle": [
+     5367,
+     8302,
+     21
+    ],
+    "plancher": [
+     6880,
+     9590,
+     25
+    ],
+    "fondation_grue": [
+     5848,
+     8059,
+     21
+    ],
+    "taux": [
+     2273,
+     3206,
+     9
+    ],
+    "enrobage": [
+     1095,
+     1575,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1150,
+     1616,
+     10
+    ],
+    "profil": [
+     11642,
+     17467,
+     41
+    ],
+    "catalogue": [
+     2285,
+     3294,
+     9
+    ],
+    "corniere": [
+     4145,
+     6324,
+     16
+    ],
+    "flambement": [
+     1510,
+     2149,
+     8
+    ],
+    "assemblages": [
+     28258,
+     40675,
+     147
+    ],
+    "soudures": [
+     14231,
+     19486,
+     38
+    ],
+    "garde_corps": [
+     6474,
+     8991,
+     15
+    ],
+    "bois": [
+     2417,
+     3652,
+     11
+    ],
+    "sol": [
+     5318,
+     7534,
+     12
+    ],
+    "saf": [
+     7135,
+     9989,
+     28
+    ],
+    "prix_grues": [
+     5718,
+     7155,
+     22
+    ],
+    "bibliotheques": [
+     12138,
+     16307,
+     44
+    ],
+    "commun": [
+     28709,
+     40719,
+     135
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     17029,
+     21303,
+     100
+    ],
+    "tests": [
+     148427,
+     189916,
+     363
+    ]
+   }
   }
  ]
 }
