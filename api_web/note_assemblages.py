@@ -1,24 +1,21 @@
 # -*- coding: utf-8 -*-
-"""La NOTE DE CALCUL PDF du module « Assemblages métalliques » sur le site : le RAPPORT DE PROJET de l'écran Streamlit
-(``acier/rapport_projet.py``, bouton « Générer PDF » de la page projet) — garde avec sommaire, récapitulatif, puis la
-note de CHAQUE assemblage de la note — fait dans le navigateur (Pyodide).
+"""La NOTE DE CALCUL PDF du module « Assemblages métalliques » : le document d'un projet — garde avec sommaire,
+récapitulatif, puis la note de CHAQUE assemblage de la note — fait dans le navigateur (Pyodide). C'est l'ancien rapport
+de projet de l'écran Streamlit, dont ce fichier est depuis le 27/12/2026 le SEUL assembleur.
 
 Rien n'est réécrit :
 
 - la note de chaque assemblage est celle de son générateur VALIDÉ (``acier/assemblages/<famille>/<configuration>/
   note_a3.py``, ``generer_note(R, infos)`` ; celle du pied de poteau prend elle-même le mode de l'assemblage, calculé
   « à la main » ou vérifié en entier), sur le résultat ``R`` que l'écran du site affiche (``assemblages._bilan`` :
-  le moteur de l'écran Streamlit, parité prouvée par tests/test_api_web_assemblages*.py) ;
+  le moteur d'origine, parité gelée par tests/test_api_web_assemblages*.py) ;
 - la garde, le sommaire et le récapitulatif sont dessinés par les fonctions de ``rapport_projet`` (``lignes_sommaire``,
   ``pages_recap``, ``_recap``, ``infos_note``, ``etat_de``) et le kit ``ndc_pdf`` (``Style.garde_lignes``) ;
-- seule la RÉUNION des PDF change : Streamlit les met bout à bout avec pymupdf, absent du navigateur ; le site les
-  réunit en Python pur (``api_web/pdf_reunion.py``), pages recopiées octet pour octet.
+- les PDF sont réunis en Python pur (``api_web/pdf_reunion.py``), pages recopiées octet pour octet : pymupdf, qui les
+  mettait bout à bout dans Streamlit, est absent du navigateur.
 
-COPIE NOMMÉE : ``document`` reprend le déroulé de ``rapport_projet.generer_rapport`` (garde, récapitulatif, notes,
-signets, titre, auteur), et ``module_note`` la règle de ``rapport_projet._note_de`` (le fichier ``note.py`` voisin de
-l'écran de la configuration) sans charger cet écran, qui importe streamlit. ``tests/test_note_assemblages.py`` les
-lie : pour une même note, le PDF du site et celui de Streamlit ont le même texte page à page, les mêmes signets, le
-même titre et le même auteur.
+``tests/test_note_assemblages.py`` garde ce que ce document donnait le jour du retrait de Streamlit, quand il avait,
+page à page, le texte, les signets, le titre et l'auteur du rapport de l'écran (parité gelée).
 
 Ce que le site change, pour que la note dise les chiffres de l'écran (décision de l'ingénieur du 09/11/2026, S4) :
 
@@ -41,7 +38,7 @@ Ce que le site change, pour que la note dise les chiffres de l'écran (décision
 Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : une note dont TOUS les
 assemblages sont d'un type converti (``a3_de`` : la règle ``note_a3.en_a3``) est ENTIÈRE en A3 paysage — garde,
 sommaire, récapitulatif (``rapport_projet.papier``) et la note A3 de chaque assemblage (``module_note(clé, a3)`` : la
-règle ``note_a3.generateur``, celle de ``rapport_projet._note_de``). Depuis le lot NA3 (12/12/2026), les huit types
+règle ``note_a3.generateur``). Depuis le lot NA3 (12/12/2026), les huit types
 sont convertis : toute note du site est en A3. La branche A4 (garde et récapitulatif A4 portrait, notes A4 paysage)
 reste écrite — un document ne mélange pas les formats — mais aucun type ne la prend plus.
 
@@ -63,27 +60,24 @@ from . import assemblages as A
 from . import commun as C
 from . import pdf_reunion as PR
 
-# le sous-titre de la ligne « Récapitulatif » du sommaire (rapport_projet.generer_rapport : la même phrase) ; et celui
-# de la note SANS les taux
+# le sous-titre de la ligne « Récapitulatif » du sommaire ; et celui de la note SANS les taux
 SOUS_TITRE_RECAP = "Taux de travail et vérification dimensionnante de chaque assemblage"
 SOUS_TITRE_RECAP_SANS_TAUX = "État et vérification dimensionnante de chaque assemblage"
-# l'auteur du document (rapport_projet.generer_rapport : set_metadata)
+# l'auteur du document
 AUTEUR = "Bureau d'Études Valens"
 # le nom d'une note sans nom : celui du fichier et le projet de la garde
 TITRE = "Assemblages"
 
 
 def module_note(cle: str, a3: bool = False):
-    """Le générateur de la note d'une configuration : le ``note.py`` voisin de son écran Streamlit (la règle de
-    ``rapport_projet._note_de``), importé SANS l'écran — ou, pour un assemblage du site seul, celui de son paquet
-    (``registre.Assemblage.dossier``) ; dans une note en A3 (``a3``, voir ``a3_de``), son ``note_a3.py`` (la règle
-    ``note_a3.generateur``)."""
+    """Le générateur de la note d'une configuration : le ``note.py`` de son paquet (``registre.Assemblage.paquet``) ;
+    dans une note en A3 (``a3``, voir ``a3_de``), son ``note_a3.py`` (la règle ``note_a3.generateur``)."""
     from acier import registre as RG
     from acier.assemblages.note_a3 import generateur
     a = RG.trouver(cle)
     if not a:
         raise ValueError(f"configuration inconnue : {cle}")
-    return importlib.import_module(generateur(a[1].dossier, cle, a3))
+    return importlib.import_module(generateur(a[1].paquet, cle, a3))
 
 
 def a3_de(etat: Dict) -> bool:
@@ -155,8 +149,8 @@ def sans_taux(etat: Dict) -> bool:
 
 
 def elements(etat: Dict, infos: Dict) -> List:
-    """``[(entrée, info, octets de sa note, nombre de pages)]`` dans l'ordre de la note (la forme de
-    ``rapport_projet.notes``) ; ValueError si un assemblage ne peut pas partir (``_motif``)."""
+    """``[(entrée, info, octets de sa note, nombre de pages)]`` dans l'ordre de la note ; ValueError si un assemblage
+    ne peut pas partir (``_motif``)."""
     from acier import rapport_projet as RP
     from acier.assemblages.note_kit import SANS_TAUX
     calc, refus = [], []
@@ -182,8 +176,7 @@ def elements(etat: Dict, infos: Dict) -> List:
 
 def document(etat: Dict, infos: Dict) -> bytes:
     """Le PDF de la note (``infos`` : celles du projet Streamlit, ``infos_projet``) : garde(s) et sommaire,
-    récapitulatif, la note de chaque assemblage ; un signet par partie. COPIE NOMMÉE du déroulé de
-    ``rapport_projet.generer_rapport`` (voir l'en-tête)."""
+    récapitulatif, la note de chaque assemblage ; un signet par partie."""
     from acier import rapport_projet as RP
     from ndc_pdf import data as ndc_data
     from ndc_pdf.kit import Doc

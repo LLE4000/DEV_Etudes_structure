@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """Le TAUX d'un assemblage — une source pour l'écran du site (``api_web/assemblages.py`` : ``eta_R``, la tête du
-résultat, ses couleurs), le document du site (``api_web/note_assemblages.info_recap``), le rapport de projet de
-Streamlit (``acier/rapport_projet.notes``) et la note A3 (``note_a3_textes.taux_max`` : le bandeau, la dernière ligne
-du récapitulatif).
+résultat, ses couleurs), le document du site (``api_web/note_assemblages.info_recap``) et la note A3
+(``note_a3_textes.taux_max`` : le bandeau, la dernière ligne du récapitulatif).
 
 Le taux d'un assemblage est son η max, borné à 100 % quand sa vérification gouvernante est vérifiée (``eta_vu``) ;
 une pince ou un entraxe NON conforme du Tableau 3.3 le porte au moins à son propre rapport (``taux_distance``) — la

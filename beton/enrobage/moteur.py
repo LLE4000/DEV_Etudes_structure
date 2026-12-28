@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Enrobage du béton — le CALCUL, extrait de l'écran Streamlit ``modules/enrobage.py`` (VERSION 2.0), qui reste la
-référence : ``a_feu``, ``c_durabilite`` et ``c_feu`` sont ses fonctions, mot pour mot ; ``calculer`` enchaîne ce que
-sa fonction ``show()`` fait de leurs résultats (le maximum, le gouvernant, les deux encadrés d'information) et NOMME
+"""Enrobage du béton — le CALCUL, extrait de l'écran Streamlit ``modules/enrobage.py`` (VERSION 2.0, retiré le
+27/12/2026) : ``a_feu``, ``c_durabilite`` et ``c_feu`` sont ses fonctions, mot pour mot ; ``calculer`` enchaîne ce que
+sa fonction ``show()`` faisait de leurs résultats (le maximum, le gouvernant, les deux encadrés d'information) et NOMME
 chaque terme avec sa règle. Bibliothèque standard seule (le site le fait tourner dans le navigateur).
 
 TROIS ÉCARTS VOULUS avec l'écran Streamlit depuis le 10/11/2026 (lot Q : ce module masqué ne montre plus une valeur

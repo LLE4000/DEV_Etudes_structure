@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Poutre en béton armé — le MOTEUR, sans Streamlit : bibliothèque standard seule (math, json, os),
 Python 3.12 et 3.13 (donc Pyodide 0.29). Extrait du module Streamlit ``modules/poutre.py`` v2.40
-(APP_VERSION 1.2.41), qui reste la RÉFÉRENCE : ``tests/test_poutre_moteur.py`` prouve, cas par cas,
-que ce moteur rend les mêmes grandeurs, les mêmes états et les mêmes pourcentages que son écran.
+(APP_VERSION 1.2.41), retiré le 27/12/2026 : ``tests/test_poutre_moteur.py`` garde, cas par cas, ce que
+ce moteur rendait ce jour-là — les grandeurs, les états et les pourcentages de son écran (parité gelée).
 Formules, provenance de chaque grandeur et preuve de parité : ``docs/beton/POUTRE_MOTEUR.md``.
 
 API

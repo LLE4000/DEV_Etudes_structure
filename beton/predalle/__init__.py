@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Prédalle en béton armé (méthode du bureau), sans Streamlit : le calcul extrait de l'écran ``modules/predalle.py``
-v1.1, qui reste la référence de parité (``tests/test_predalle_moteur.py``).
+"""Prédalle en béton armé (méthode du bureau) : le calcul extrait de l'écran Streamlit ``modules/predalle.py`` v1.1,
+retiré le 27/12/2026 — ``tests/test_predalle_moteur.py`` garde ce que ce moteur donnait ce jour-là, quand il avait la parité avec l'écran (parité gelée).
 
     from beton.predalle import moteur
     res = moteur.verifier(moteur.nouvelle_predalle())

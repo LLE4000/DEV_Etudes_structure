@@ -240,7 +240,8 @@ try:
     SI.importer(b"%PDF-1.4\n", "rapport.pdf")
     chk("un rapport PDF est refusé, avec un message qui oriente vers le GEF ou le CSV", False)
 except ValueError as e:
-    chk("un rapport PDF est refusé, avec un message qui oriente vers le GEF ou le CSV", str(e) == SI.PDF_REFUSE and "GEF" in str(e) and "CSV" in str(e), str(e))
+    chk("un rapport PDF est refusé, avec un message qui oriente vers le GEF ou le CSV",
+        str(e) == SI.PDF_REFUSE and "GEF" in str(e) and "CSV" in str(e) and "Streamlit" not in str(e) and "PyMuPDF" not in str(e), str(e))
 
 print()
 print("=" * 72)

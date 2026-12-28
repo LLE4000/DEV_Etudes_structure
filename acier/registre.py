@@ -2,14 +2,16 @@
 """Registre déclaratif des assemblages métalliques : famille → assemblages.
 
 Ajouter un assemblage = ajouter un dossier sous ``acier/assemblages/<famille>/``
-et une entrée ici. La page de sélection (``modules/assemblages.py``) lit ce
-registre ; elle n'est jamais modifiée.
+et une entrée ici. Le site lit ce registre (``api_web/assemblages.py``,
+``api_web/note_assemblages.py``).
 
 Chaque entrée porte : identifiant, titre, description courte, vignette (petit
-SVG propre à l'assemblage), état (« disponible » / « à venir ») et le point
-d'entrée de l'interface (module + fonction ``show``).
+SVG propre à l'assemblage), état et le PAQUET de l'assemblage (son moteur, sa note).
+
+(27/12/2026) Les écrans Streamlit sont retirés : une entrée ne désigne plus de module
+d'interface (``module``, ``entree``, ``charger``) ; ``dossier`` — le paquet déduit de ce
+module — est devenu le champ ``paquet``, écrit pour chaque assemblage.
 """
-import importlib
 from dataclasses import dataclass
 
 
@@ -19,21 +21,14 @@ class Assemblage:
     titre: str
     pitch: str
     vignette: str
-    etat: str = "disponible"          # « disponible » | « à venir »
-    module: str = ""                  # chemin pointé du module d'interface
-    entree: str = "show"
+    etat: str = "disponible"          # « disponible » (le catalogue d'origine) | « site » (né sur le site, ``SITE``)
     court: str = ""                   # nom court (≤ 18) du sélecteur de la barre d'outils ; ``titre``
                                       # reste celui du catalogue, du sommaire et des signets du rapport
-    paquet: str = ""                  # le paquet du moteur d'un assemblage SANS écran Streamlit (``SITE``)
+    paquet: str = ""                  # le paquet de l'assemblage : son moteur, sa note
 
     @property
     def disponible(self):
-        return self.etat == "disponible" and bool(self.module)
-
-    @property
-    def dossier(self):
-        """Le paquet de l'assemblage (son moteur, sa note) : celui de son écran Streamlit, sinon ``paquet``."""
-        return self.module.rsplit(".", 1)[0] if self.module else self.paquet
+        return self.etat == "disponible" and bool(self.paquet)
 
 
 @dataclass(frozen=True)
@@ -226,7 +221,7 @@ FAMILLES = (
                       "de la poutre portée et sur l'âme de la porteuse — EN 1993-1-8.",
                 vignette=vignette_doubles_cornieres(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poutre.doubles_cornieres.interface",
+                paquet="acier.assemblages.poutre_poutre.doubles_cornieres",
             ),
             Assemblage(
                 id="plat_ame",
@@ -236,7 +231,7 @@ FAMILLES = (
                       "boulonné à l'âme de la poutre portée — EN 1993-1-8, ANB belge.",
                 vignette=vignette_plat_ame(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poutre.plat_ame.interface",
+                paquet="acier.assemblages.poutre_poutre.plat_ame",
             ),
             Assemblage(
                 id="platine_about",
@@ -246,7 +241,7 @@ FAMILLES = (
                       "boulonnée sur l'âme de la porteuse (2 files) — EN 1993-1-8, ANB belge, tying.",
                 vignette=vignette_platine_about(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poutre.platine_about.interface",
+                paquet="acier.assemblages.poutre_poutre.platine_about",
             ),
         ),
     ),
@@ -263,7 +258,7 @@ FAMILLES = (
                       "boulonné à l'âme de la poutre portée — EN 1993-1-8, ANB belge, tying.",
                 vignette=vignette_plat_ame_poteau(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poteau.plat_ame_poteau.interface",
+                paquet="acier.assemblages.poutre_poteau.plat_ame_poteau",
             ),
             Assemblage(
                 id="doubles_cornieres_poteau",
@@ -273,7 +268,7 @@ FAMILLES = (
                       "ou dans son âme, et sur l'âme de la poutre portée — EN 1993-1-8, tying.",
                 vignette=vignette_doubles_cornieres_poteau(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poteau.doubles_cornieres_poteau.interface",
+                paquet="acier.assemblages.poutre_poteau.doubles_cornieres_poteau",
             ),
             Assemblage(
                 id="platine_about_poteau",
@@ -283,7 +278,7 @@ FAMILLES = (
                       "sur l'aile du poteau ou dans son âme (2 files) — EN 1993-1-8, ANB belge, tying.",
                 vignette=vignette_platine_about_poteau(),
                 etat="disponible",
-                module="acier.assemblages.poutre_poteau.platine_about_poteau.interface",
+                paquet="acier.assemblages.poutre_poteau.platine_about_poteau",
             ),
         ),
     ),
@@ -301,16 +296,15 @@ FAMILLES = (
                       "grille régulière — ANB belge.",
                 vignette=vignette_pied_poteau(),
                 etat="disponible",
-                module="acier.assemblages.pied_poteau.platine_beton.interface",
+                paquet="acier.assemblages.pied_poteau.platine_beton",
             ),
         ),
     ),
 )
 
 
-# Les assemblages du SITE seul, sans écran Streamlit, rangés à la suite de leur famille : le catalogue Streamlit
-# (``FAMILLES``, ``disponibles``) ne les voit pas — il ne montre que ce qu'il sait ouvrir ; le site les lit par
-# ``familles_site``. État « site » : ni « disponible » (pas de module d'interface), ni « à venir ».
+# Les assemblages NÉS SUR LE SITE (ils n'ont jamais eu d'écran Streamlit), rangés à la suite de leur famille : le
+# catalogue d'origine (``FAMILLES``, ``disponibles``) ne les compte pas ; le site lit le tout par ``familles_site``.
 SITE = {
     "poutre_poutre": (
         Assemblage(
@@ -344,8 +338,3 @@ def trouver(identifiant):
 
 def disponibles():
     return [a for f in FAMILLES for a in f.assemblages if a.disponible]
-
-
-def charger(assemblage):
-    """Le module d'interface de l'assemblage (import paresseux)."""
-    return importlib.import_module(assemblage.module)

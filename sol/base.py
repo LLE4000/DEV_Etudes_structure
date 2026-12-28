@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Base de données des sols (contexte belge) — COPIE CONFORME de modules/sol_base.py v2.0.
+"""Base de données des sols (contexte belge).
 
-Le module Streamlit « Rigidité du sol » (modules/rigidite_sol.py) reste la référence ; ce fichier en est l'extraction
-pour le moteur sans Streamlit (``sol``), qui tourne aussi dans le navigateur. Le code ci-dessous est celui du module,
-octet pour octet hors de cet en-tête : tests/test_sol_moteur.py compare la table, chaque type et chaque fonction, et
-rougit au premier écart. Une correction se fait dans les DEUX fichiers, ou pas du tout.
+Née copie conforme de modules/sol_base.py v2.0 (l'écran Streamlit « Rigidité du sol », retiré le 27/12/2026 avec
+l'application) : ce fichier en est désormais la SEULE source. tests/test_sol_moteur.py garde ce qu'il donnait ce
+jour-là (la table, chaque type, chaque fonction : parité gelée).
 """
 # =============================================================
 #  sol_base.py — Base de données des sols (contexte belge)
