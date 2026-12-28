@@ -31,9 +31,11 @@ ce retrait est `docs/site/MIGRATION_STREAMLIT.md` (§ 6, cochée au § 8 du mêm
 | **en tout** | **101** |
 
 Restent, parce que le site les charge : `modules/export_pdf.py`, `modules/export_pdf_dalle.py` et `modules/treillis.py`
-(les notes PDF des poutres, des dalles et des prédalles), les lecteurs des anciens fichiers (`api_web/poutre_streamlit.py`,
-`beton/dalle/fichier.py`, `beton/predalle/fichier.py`, la reprise d'un `raideur_sol.json`) et `Tableau armature.png`.
-Leur sort se décide aux étapes suivantes de la migration.
+(les notes PDF des poutres, des dalles et des prédalles), les lecteurs des anciens fichiers que le site ouvre encore
+(`api_web/poutre_streamlit.py`, la reprise d'un `raideur_sol.json`) et `Tableau armature.png`. Restent aussi les lecteurs
+des anciens fichiers des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`) : le site ne
+les appelle plus, mais trois suites construisent leurs cas par eux. Leur sort se décide aux étapes suivantes de la
+migration (`docs/site/MIGRATION_STREAMLIT.md`, § 8.4).
 
 ## B. La parité gelée : 15 gels, 3 733 empreintes
 
@@ -214,3 +216,17 @@ calculs chargent — en-têtes, registre des assemblages, messages de la rigidit
 Les marques « Vérifié » posées sur ces 14 modules tombent à la mise en ligne. Ce qu'ils calculent n'a pas changé — le
 témoin d'identité (§ I) et les gels (§ B) le disent —, mais une marque certifie la relecture d'un code précis : elle se
 repose. Les étapes 4 à 7 de la migration toucheront encore ces fichiers ; les marques se reposent à la fin.
+
+## K. Ce qui reste
+
+- **Le second temps de cette étape** : les définitions que plus aucun code du site n'atteint dans les fichiers partagés.
+  Relevé du 28/12/2026, par analyse des appels depuis l'entrée du navigateur (`api_web.routeur.traiter`) et le code de
+  niveau module : 171 définitions, 2 163 lignes, étaient atteintes avant le retrait et ne le sont plus — dont 63
+  (721 lignes) dans les bancs de validation des assemblages, que leurs suites rejouent et qui restent ; les 108 autres
+  (1 442 lignes) se relisent une à une : ce qui sert encore une suite ou le corpus des notes reste, et son étape est
+  dite (`docs/site/MIGRATION_STREAMLIT.md`, § 8.4). Vérifié et mis en ligne à part.
+- **Les marques « Vérifié »** de 14 modules, à reposer à la fin de la migration (§ H).
+- **L'hypothèse sur l'application des collègues** (question Q0, jamais tranchée) et la règle qui en découle — arrêter
+  l'application en ligne AVANT toute synchronisation du dépôt partagé : `docs/site/MIGRATION_STREAMLIT.md`, § 8.1 et § 8.2.
+- **Ce que Streamlit faisait et que le site ne fait pas**, et ce qui reste de lui dans le dépôt jusqu'aux étapes 4 à 6 :
+  le même document, § 8.3 et § 8.4. Ces deux listes n'ont qu'une source ; cette mesure ne les recopie pas.

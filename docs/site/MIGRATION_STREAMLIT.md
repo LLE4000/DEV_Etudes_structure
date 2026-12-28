@@ -428,7 +428,7 @@ fichiers partagés (§ 2.18).
 | Q9 | Les unités d'affichage et le champ « Partie » ne sont pas portés. | § 8.3 |
 | Q10 | Les trois textes sont réécrits : le moteur qui ne démarre pas ne propose plus de secours, un module sans note PDF le dit sans renvoyer ailleurs, le refus d'un PDF d'essai dit quoi importer. Les autres mentions sont de l'histoire, datée. | la mesure, § F |
 | Q11 | **Accepté** : le registre des assemblages désigne le paquet de chaque configuration (`paquet`), plus son écran. Les versions de quatorze modules changent (en-têtes et messages : aucun calcul) ; les marques « Vérifié » posées avant la migration tombent et se reposent à la fin de la migration. | la mesure, § H |
-| Q12 | `acier/choix_profil` est retiré ; l'aide de parité des doubles cornières vit avec les suites (`tests/parite_double_corniere.py`). Les lecteurs `beton/dalle/fichier.py` et `beton/predalle/fichier.py` partent au second temps. | — |
+| Q12 | `acier/choix_profil` est retiré ; l'aide de parité des doubles cornières vit avec les suites (`tests/parite_double_corniere.py`). Les lecteurs `beton/dalle/fichier.py` et `beton/predalle/fichier.py` RESTENT pour l'instant : plus aucun code du site ne les appelle, mais trois suites (dalle, prédalle, leur note) construisent leurs cas en relisant des fichiers de l'ancien écran. Ils partent à l'étape 4, quand ces cas seront réécrits avec les nouvelles clés. | § 8.4 |
 | Q13 | Inchangé : PRS, comparaison et export restent dans la page masquée du catalogue. | § 8.3 |
 
 ### 8.2 La liste de contrôle du § 6, ligne par ligne
@@ -462,12 +462,17 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
 ### 8.4 Ce qui reste de Streamlit dans le dépôt, et quand cela part
 
 - **Le second temps de cette étape** : les définitions que plus rien n'appelle dans les fichiers partagés (§ 2.18) — les
-  textes « Méthode », l'export du texte, le rapport détaillé, les fonctions du projet que seul l'écran appelait, les
-  entrées `generer_rapport_pdf` des notes, les lecteurs des anciens fichiers des dalles.
+  textes « Méthode », l'export du texte, le rapport détaillé des doubles cornières, les fonctions du projet que seul
+  l'écran appelait, les libellés de son prédimensionnement, l'écriture des préférences du catalogue. Chacune est relue
+  avant de partir ; ce qui sert encore une suite ou un banc de validation reste, et son étape est dite ci-dessous.
 - **Étape 4** (une bibliothèque par sujet, un nom de clé par grandeur) : les lecteurs d'anciens fichiers Streamlit encore
-  ouverts par le site (`api_web/poutre_streamlit.py`, « Reprendre un ancien fichier » de la rigidité du sol).
+  ouverts par le site (`api_web/poutre_streamlit.py`, « Reprendre un ancien fichier » de la rigidité du sol), et ceux
+  des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle plus mais
+  par lesquels trois suites construisent encore leurs cas.
 - **Étape 5** (les doublons) : les mises en page A4 des notes d'assemblages que le site n'imprime plus, la copie
-  `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note.
+  `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note, et l'ancienne entrée des notes des poutres
+  et des dalles (`generer_rapport_pdf`) : le site assemble ces notes lui-même, mais le corpus des notes et deux suites
+  entrent encore par elle — les deux assembleurs se réunissent à cette étape.
 - **Étape 6** (ranger les dossiers) : `modules/` ne contient plus que trois générateurs de notes, à déplacer ; le sort de
   `site/maquettes/`.
 - Les documents gardent leurs mentions de Streamlit comme histoire ; une note datée du 28/12/2026 ouvre ceux qui le
