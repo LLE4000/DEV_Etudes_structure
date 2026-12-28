@@ -1620,6 +1620,144 @@
      363
     ]
    }
+  },
+  {
+   "date": "2026-12-28",
+   "commit": "de74faf0",
+   "etiquette": "migration, étape 4, livraison 4-A1 : une bibliothèque par sujet (un lecteur par fichier de données, les listes communes écrites une fois)",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     4075,
+     6007,
+     13
+    ],
+    "dalle": [
+     5356,
+     8284,
+     21
+    ],
+    "plancher": [
+     6870,
+     9574,
+     25
+    ],
+    "fondation_grue": [
+     5849,
+     8060,
+     21
+    ],
+    "taux": [
+     2274,
+     3207,
+     9
+    ],
+    "enrobage": [
+     1095,
+     1575,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1174,
+     1705,
+     12
+    ],
+    "profil": [
+     11642,
+     17467,
+     41
+    ],
+    "catalogue": [
+     2285,
+     3294,
+     9
+    ],
+    "corniere": [
+     4145,
+     6324,
+     16
+    ],
+    "flambement": [
+     1510,
+     2149,
+     8
+    ],
+    "assemblages": [
+     28259,
+     40676,
+     147
+    ],
+    "soudures": [
+     14229,
+     19482,
+     38
+    ],
+    "garde_corps": [
+     6472,
+     8987,
+     15
+    ],
+    "bois": [
+     2417,
+     3652,
+     11
+    ],
+    "sol": [
+     5318,
+     7534,
+     12
+    ],
+    "saf": [
+     7136,
+     9990,
+     28
+    ],
+    "prix_grues": [
+     5718,
+     7155,
+     22
+    ],
+    "bibliotheques": [
+     12141,
+     16310,
+     44
+    ],
+    "commun": [
+     28711,
+     40725,
+     135
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     17029,
+     21303,
+     100
+    ],
+    "tests": [
+     148729,
+     190330,
+     364
+    ]
+   }
   }
  ]
 }
