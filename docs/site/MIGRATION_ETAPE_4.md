@@ -123,16 +123,38 @@ l'étape 7 (la relecture de tout le code), où les vingt versions bougent de tou
 
 ## 5. 4-C · La charte de l'écran
 
-**Le constat** (neuf feuilles, 5 455 lignes ; relevé du 28/12/2026). `site/web/css/charte.css` porte déjà les couleurs
-(une trentaine, clair et sombre), les deux familles de police, les rayons, les ombres — utilisés 1 441 fois. Ce qu'elle
-ne tient PAS :
+**Le constat** (relevé du 28/12/2026, REFAIT le même jour sur les 28 feuilles : le premier ne lisait que les neuf
+feuilles communes et oubliait les dix-neuf feuilles des modules, `css/modules/` — 8 237 lignes au lieu de 5 455).
+`charte.css` porte déjà les couleurs (une trentaine, clair et sombre), les deux familles de police, les rayons, les
+ombres. Ce qu'elle ne tient PAS :
 
-- les TAILLES : 758 déclarations `font-size`, 35 valeurs différentes, aucune nommée (11,5 px ×102, 12 px ×101,
-  12,5 px ×98, 13 px ×77, 11 px ×73, 10,5 px ×64…) ;
-- les GRAISSES : 351 déclarations, sept valeurs (650, 700, 600, 500, 750, 400, 450) ;
-- les FAMILLES : douze fois « Inter » ou « Inter Display » écrits en dur au lieu du jeton ;
-- 117 couleurs écrites en dur hors de la charte (58 couleurs) ;
-- à relever encore : les tailles écrites dans les dessins (le SVG que le moteur produit) et dans le JavaScript.
+- les TAILLES : 1 179 déclarations `font-size`, dont 1 043 hors de la charte, 39 valeurs, aucune nommée (12 px ×179,
+  12,5 px ×177, 11,5 px ×169, 11 px ×131, 13 px ×106, 10,5 px ×97 : ces six-là font les trois quarts) ; 1 104
+  sélecteurs différents en portent une, et le NOM d'un sélecteur ne dit pas son rôle (742 sur 1 179 ne se rangent sous
+  aucun mot : titre, libellé, aide, tableau, bouton…) — les rôles ne se déduisent pas, ils se décident ;
+- les GRAISSES : 619 déclarations (527 hors de la charte) — 650 ×169, 600 ×161, 700 ×139, 500 ×82, 750 ×35… alors que
+  le site ne sert que CINQ graisses (`site/web/outils/polices.py` : un fichier pour 400, un pour 450–550, un pour
+  600–649, un pour 650–799, un pour 800–900) : 650, 700 et 750 s'écrivent avec le même fichier ;
+- les FAMILLES : trois écrites en dur (une police à chasse fixe, celle des symboles de formule, un « Inter » sans le
+  jeton) et sept raccourcis `font:` qui en nomment une — les douze « Inter » que le premier relevé comptait sont les
+  règles `@font-face`, qui décrivent les fichiers servis et ne sont pas des écritures en dur ;
+- **les DESSINS ne suivent pas la police du site.** Les dessins que le moteur produit nomment leur police eux-mêmes :
+  quinze constantes `POLICE` et quatre écritures en dur, sept écritures différentes. Dix modules écrivent leurs
+  dessins dans la police du SYSTÈME (`system-ui,Arial` : maturité, poutres bois, catalogue, dalle, poutre, prédalle,
+  sol, armatures ; flambement et profilé, à une variante près) — le texte d'un dessin n'est donc pas le même d'un
+  appareil à l'autre —, cinq dans Inter (les coupes et le taux d'armature, le générateur SAF, le plancher, les
+  soudures, les fondations de grue), un dans la police des notes (les efforts du générateur SAF), et aucune règle de
+  la charte ne les réunit. Les réunir se VOIT : second temps ;
+- **la charte existe en deux fichiers** : `site/maquettes/charte.css` est la source, `site/web/css/charte.css` sa
+  copie (tenue par un test). Un seul fichier suffit : à réunir ici ;
+- les COULEURS : 583 déclarations en portent une en dur, 176 couleurs différentes (le premier relevé, sur neuf
+  feuilles, en comptait 117). 225 valent un jeton du thème clair (`#2B4BCF`, `#0D1525`…) — ce sont surtout les dessins
+  sur leur feuille blanche, voulus identiques dans les deux thèmes : les faire passer au jeton du thème les changerait
+  au thème sombre. Il leur faut des jetons « de la feuille », qui ne changent pas avec le thème (un seul existe,
+  `--paper`) ;
+- le JavaScript de l'écran n'écrit aucune taille ni aucune graisse (il relit celles du navigateur) ; les 28 pages
+  chargent toutes la charte, avant toute autre feuille ;
+- à relever encore : les tailles écrites dans les dessins que le moteur produit.
 
 **Le but.** `charte.css` est le SEUL endroit où s'écrit une taille, une famille, une graisse, une couleur. Changer la
 police des titres : une ligne. Un document d'une page (`docs/site/CHARTE_GRAPHIQUE.md`) dit quel jeton gouverne quoi.
@@ -146,7 +168,7 @@ police des titres : une ligne. Un document d'une page (`docs/site/CHARTE_GRAPHIQ
   second temps, et elle ne peut que rétrécir.
 - Les couleurs : seules passent au jeton celles qui rendent la même couleur dans les DEUX thèmes (un `#2b4bcf` écrit en
   dur ne suit pas le thème sombre : le remplacer par `var(--accent)` le changerait). Les autres vont au registre.
-- **La preuve, complète et sans navigateur** : les neuf feuilles d'après, une fois chaque jeton remplacé par sa valeur,
+- **La preuve, complète et sans navigateur** : les 28 feuilles d'après, une fois chaque jeton remplacé par sa valeur,
   sont les feuilles d'avant — déclaration pour déclaration. Un outil le calcule (les jetons de taille, de graisse et de
   famille ne dépendent pas du thème : le remplacement est exact). Elle couvre TOUS les états, y compris ceux qu'aucun
   parcours n'affiche.
@@ -160,7 +182,7 @@ l'heure affichée, des transitions saisies en vol, le lissage des lettres. D'où
 Pour le second temps, le harnais reçoit un mode « photos figées » (horloge figée, transitions coupées), accepté quand
 deux passages sur le même code donnent zéro photo différente.
 
-**Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les écarts dans les rôles (35
+**Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les écarts dans les rôles (39
 tailles vers une douzaine). Chaque écran touché est photographié avant et après, aux trois formats ; les photos vont au
 propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
 
@@ -230,3 +252,9 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   de la masse volumique visait, par son texte, la ligne que 4-A1 a réécrite). Corrigée dans un commit à part.
 - 28/12/2026 — 4-A2 : faite (§ 4). Quatre changements visibles au lieu d'un, une note de poutre jamais rouverte
   refusée plutôt que vidée, le piège de `beton/position.py`. Décision : 4-A1 et 4-A2 vont en ligne ensemble (§ 2).
+- 28/12/2026 — 4-A1 et 4-A2 : contrôlées ensemble, sur l'arbre qui porte les deux (`cafa6eee`) — la batterie (292
+  suites vertes sur 292), les dix gardes du corpus, les 23 suites du témoin d'identité, le navigateur (95 morceaux
+  verts sur 95, les mêmes noms de contrôles qu'à l'étape 3 à un près : le refus de l'ancien fichier de poutre). Le
+  détail : `mesures/2026-12-28_anciens_fichiers.md`, § E. Elles vont en ligne avec ce commit.
+- 28/12/2026 — 4-C : le relevé refait sur les 28 feuilles corrige le constat (§ 5). Le premier n'en lisait que neuf
+  et prenait les règles `@font-face` pour des polices écrites en dur.
