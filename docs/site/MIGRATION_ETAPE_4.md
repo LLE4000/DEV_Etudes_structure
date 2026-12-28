@@ -1,0 +1,188 @@
+# Migration, étape 4 : une bibliothèque par sujet, une charte graphique, un nom de clé par grandeur — le plan
+
+Plan écrit le 28/12/2026, au lendemain de l'étape 3 (Streamlit retiré : `MIGRATION_STREAMLIT.md`, § 8). Il dit ce que
+l'étape 4 livre, dans quel ordre, et — avant tout — comment on PROUVE que rien d'autre ne change. C'est un plan : il se
+corrige en cours de route, et chaque livraison laisse sa mesure datée dans `mesures/`.
+
+## 1. Ce que le propriétaire a demandé (26/12/2026)
+
+- « Une bibliothèque de matériaux […] que tout soit bien organisé, avec des beaux noms de clés, qu'il n'y ait pas de
+  doublons. »
+- « Que la police soit définie pour les titres, les sous-titres et tout ça partout, qu'on ait une charte graphique […]
+  et la charte graphique, si je veux la modifier, j'arrive à la modifier facilement. »
+- « Dans le visuel et dans les calculs, on garde tout exactement la même chose. »
+- Les clés peuvent être renommées (« si c'est la meilleure des solutions »), et le site n'a plus à ouvrir les fichiers
+  de l'ancienne application (confirmé le 28/12/2026).
+
+## 2. Cinq livraisons, chacune contrôlée puis mise en ligne à part
+
+| | livraison | ce que l'utilisateur voit | la preuve |
+|---|---|---|---|
+| 4-A1 | une bibliothèque par sujet (béton, armatures, acier, boulons, profilés, bois) | rien | témoin d'identité, parité gelée, corpus des notes, navigateur |
+| 4-A2 | les lecteurs des fichiers de l'ancienne application partent | une rubrique en moins (rigidité du sol), un fichier de l'ancienne application n'est plus ouvert | les mêmes, et la comparaison des deux arbres réponse par réponse, la rubrique ôtée |
+| 4-C | la charte de l'écran : tailles, familles, graisses nommées en un seul endroit | rien au premier temps ; le second temps (l'échelle resserrée) se montre en photos AVANT | l'équivalence des feuilles une fois les jetons remplacés par leur valeur, puis le navigateur |
+| 4-D | la charte des notes PDF : familles et tailles nommées en un seul module | rien | témoin d'identité (le texte et les pixels de 4 941 notes), corpus |
+| 4-B | un seul nom de clé par grandeur | rien (une note déjà enregistrée par le site se rouvre) | les parcours du témoin traduits par la table des renommages, ce qui se LIT identique |
+
+L'ordre va du moins risqué au plus risqué : 4-A1, 4-A2, 4-C, 4-D, 4-B. Les versions des modules touchés changent à
+chaque livraison (leurs marques « Vérifié » tombent ; elles se reposent à la fin de la migration).
+
+Un tour de contrôle complet coûte environ trois heures de machine (mesuré à l'étape 3 : la batterie 85 min, les dix
+gardes du corpus 30 min, le navigateur 76 min). Pendant le navigateur, rien d'autre ne tourne (`docs/TESTS.md`).
+
+## 3. 4-A1 · Une bibliothèque par sujet
+
+**Le constat** (relevé du 28/12/2026). La même liste, écrite plusieurs fois :
+
+| sujet | aujourd'hui | la source unique |
+|---|---|---|
+| béton | `beton_classes.json` lu par six lecteurs (poutre, dalle « une copie », les deux notes PDF, les charges sur plancher, la bibliothèque) ; la liste C20/25 … C50/60 écrite trois fois (platine sur béton, ancrages, fondation de grue du SAF) ; deux tables à part (maturité, fondation de grue) | `beton/donnees` : un lecteur, et le tableau 3.1 de l'EC2 (`ec2.CLASSES_3_1`) maître des NOMS et de fck |
+| armatures | huit listes de diamètres (poutre et dalle : les mêmes neuf ; taux et fondation de grue : les mêmes onze ; le tableau, les ancrages, les étriers, les candidats de la dalle) | `beton/bibliotheque/fers.py` : des listes NOMMÉES, que chaque module désigne |
+| acier | `acier/materiaux.py` (la table, inchangée) ; trois listes de nuances écrites à part (barre, assemblages, soudures) | `acier/materiaux.py` |
+| boulons | `acier/tiges.py`, `acier/boulonnerie.py`, deux listes dans les assemblages, la fixation du garde-corps | `acier/boulonnerie.py` et `acier/tiges.py` |
+| profilés | `acier/profiles/catalogue.py` et son fichier ; les sections du garde-corps à part | `acier/profiles` |
+| bois | `bois/poutre/donnees.py` ; deux listes de classes écrites à part dans la fondation de grue | `bois/poutre/donnees.py` |
+
+**La règle.** On ne change PAS ce que chaque écran propose : là où deux modules offrent des listes différentes (neuf
+diamètres ici, onze là), la bibliothèque porte les deux listes, NOMMÉES, et chaque module désigne la sienne. Une liste
+qui est un sous-ensemble d'une table (les classes de béton d'un module) se déduit de la table par une règle écrite, et
+un test lie les deux.
+
+**Le gain.** Peu de lignes (une centaine). Le vrai gain : un seul endroit à changer, et ce que la page « Bibliothèque »
+montre est ce que les modules utilisent.
+
+**Le piège connu.** Une note PDF se fabrique dans le navigateur avec les seuls fichiers que son module DÉCLARE
+(`api_web/note_cas.py`) : un lecteur déplacé doit y être déclaré, sinon la note casse dans le navigateur et nulle part
+ailleurs. Dix suites de notes rejouent la leur « comme dans le navigateur » (avec ces seuls fichiers) ; le navigateur
+lui-même (les morceaux des notes PDF) le contrôle en dernier, avant toute mise en ligne.
+
+**La preuve.** Aucune réponse ne change : le témoin d'identité (62 568 réponses, dont 4 941 notes PDF au pixel), la
+parité gelée, les dix gardes du corpus, la batterie, le navigateur. Une liste réunie garde son contenu ET son ordre :
+un test par liste le fige (il rougit si la liste d'un module bouge).
+
+## 4. 4-A2 · Les lecteurs des fichiers de l'ancienne application partent
+
+Décision du propriétaire (28/12/2026) : le site n'ouvre plus les fichiers enregistrés par l'ancienne application.
+Les notes enregistrées par le SITE continuent de s'ouvrir.
+
+- **Rigidité du sol** : la rubrique « Reprendre un ancien fichier (raideur_sol.json) » quitte l'écran
+  (`api_web/sol.py`), son lecteur aussi (`sol/rigidite.py`). C'est le SEUL changement visible de l'étape 4-A.
+- **Poutre** : `est_streamlit` et `depuis_streamlit` (`api_web/poutre_streamlit.py`), l'entrée `etat["streamlit"]`
+  (`api_web/poutre.py`) et `depuisStreamlit` (`site/web/js/notes.js`). ATTENTION : `poutre_streamlit.valeurs` RESTE —
+  elle traduit l'état du site pour le générateur de la note PDF.
+- **Dalles et prédalles** : `beton/dalle/fichier.py`, `beton/predalle/fichier.py` — le site ne les appelle plus depuis
+  le 13/11/2026 ; trois suites y construisent leurs cas, à réécrire avec les clés du site.
+- **Charges sur plancher, soudures** : à relire (« Importer un ancien fichier » des soudures : fichier de l'ancienne
+  application, ou ancien format du site ? Un ancien format du SITE reste lu).
+- Les migrations des notes du site d'une version à l'autre (`VERSION` de chaque module, `tests/test_etats_anciens.py`)
+  ne sont PAS concernées : elles restent.
+
+**La preuve.** Les réponses de l'écran du sol changent (une rubrique en moins) : son témoin d'identité est regelé, avec
+sa raison. Avant de le regeler, les deux arbres sont rejoués côte à côte sur les mêmes parcours
+(`tests/test_identite.py --contre`) : chaque réponse nouvelle doit être l'ancienne, la rubrique ôtée — et rien d'autre.
+Les parcours qui passaient PAR la rubrique sont retirés, comptés et nommés. `notes.js` change : le harnais est relu
+avant d'être lancé (les contrôles qui ouvrent un fichier), puis joué aux trois formats.
+
+## 5. 4-C · La charte de l'écran
+
+**Le constat** (neuf feuilles, 5 455 lignes ; relevé du 28/12/2026). `site/web/css/charte.css` porte déjà les couleurs
+(une trentaine, clair et sombre), les deux familles de police, les rayons, les ombres — utilisés 1 441 fois. Ce qu'elle
+ne tient PAS :
+
+- les TAILLES : 758 déclarations `font-size`, 35 valeurs différentes, aucune nommée (11,5 px ×102, 12 px ×101,
+  12,5 px ×98, 13 px ×77, 11 px ×73, 10,5 px ×64…) ;
+- les GRAISSES : 351 déclarations, sept valeurs (650, 700, 600, 500, 750, 400, 450) ;
+- les FAMILLES : douze fois « Inter » ou « Inter Display » écrits en dur au lieu du jeton ;
+- 117 couleurs écrites en dur hors de la charte (58 couleurs) ;
+- à relever encore : les tailles écrites dans les dessins (le SVG que le moteur produit) et dans le JavaScript.
+
+**Le but.** `charte.css` est le SEUL endroit où s'écrit une taille, une famille, une graisse, une couleur. Changer la
+police des titres : une ligne. Un document d'une page (`docs/site/CHARTE_GRAPHIQUE.md`) dit quel jeton gouverne quoi.
+
+**Premier temps — rien ne change à l'écran.**
+- Une échelle de RÔLES (titre de page, titre de rubrique, libellé, valeur, aide, tableau, pastille… une douzaine),
+  dont chaque jeton vaut la taille aujourd'hui la plus fréquente pour ce rôle. Les graisses de même (normal, moyen,
+  fort, titre).
+- Chaque déclaration dont la valeur EST celle de son rôle passe au jeton. Celles qui s'en écartent gardent leur valeur
+  et entrent dans un registre des ÉCARTS (le sélecteur, la valeur, le rôle voisin) : c'est la liste de travail du
+  second temps, et elle ne peut que rétrécir.
+- Les couleurs : seules passent au jeton celles qui rendent la même couleur dans les DEUX thèmes (un `#2b4bcf` écrit en
+  dur ne suit pas le thème sombre : le remplacer par `var(--accent)` le changerait). Les autres vont au registre.
+- **La preuve, complète et sans navigateur** : les neuf feuilles d'après, une fois chaque jeton remplacé par sa valeur,
+  sont les feuilles d'avant — déclaration pour déclaration. Un outil le calcule (les jetons de taille, de graisse et de
+  famille ne dépendent pas du thème : le remplacement est exact). Elle couvre TOUS les états, y compris ceux qu'aucun
+  parcours n'affiche.
+- **La garde** : une suite refuse une taille, une graisse ou une famille écrite en dur hors de `charte.css`, sauf au
+  registre des écarts — qui ne peut pas grandir.
+- Puis le navigateur, pour l'œil, aux trois formats et dans les deux thèmes.
+
+**Les photos ne sont pas la preuve.** Mesuré le 28/12/2026 (`mesures/2026-12-28_code_mort_streamlit.md`, § D, 6) : deux
+passages du navigateur sur le même JavaScript et les mêmes feuilles ne donnent que 545 photos identiques sur 1 375 —
+l'heure affichée, des transitions saisies en vol, le lissage des lettres. D'où la preuve par les feuilles ci-dessus.
+Pour le second temps, le harnais reçoit un mode « photos figées » (horloge figée, transitions coupées), accepté quand
+deux passages sur le même code donnent zéro photo différente.
+
+**Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les écarts dans les rôles (35
+tailles vers une douzaine). Chaque écran touché est photographié avant et après, aux trois formats ; les photos vont au
+propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
+
+## 6. 4-D · La charte des notes PDF
+
+**Le constat.** Hors de la table des polices (`ndc_pdf/fonts.py`), 140 noms de police sont écrits en dur dans 24
+fichiers (« Carlito-Bold » ×77, « Carlito » ×25, « Helvetica » ×26, « Carlito-Italic » ×7) ; la même constante
+`BOLD = "Carlito-Bold"` est écrite six fois. Les tailles sont presque toutes déjà NOMMÉES, mais par fichier
+(`ndc_pdf/styles.Style` pour la planche A4, `acier/note_a3/mise_en_page.py` pour les notes A3, et les mêmes constantes
+recopiées dans deux notes d'assemblages) ; une quarantaine sont écrites en dur à côté d'un nom de police.
+
+**Le but.** Un module (`ndc_pdf/charte.py`) : les familles (texte, gras, italique, formules) en UN endroit ; les tailles
+par rôle, pour chaque gabarit de note (planche A4, note A3). Les fichiers qui nomment une police y renvoient. Avec la
+charte de l'écran, cela fait DEUX endroits en tout — une feuille pour l'écran, un module pour le PDF — et un document.
+
+**Ce qui ne change pas.** Aucune valeur. Les générateurs validés des notes des poutres et des dalles
+(`modules/export_pdf*.py`, fichiers protégés) ne sont touchés que pour NOMMER leur police ; leur calcul et leur mise en
+page ne bougent pas.
+
+**La preuve.** Le témoin d'identité tient le texte ET les pixels de 4 941 notes ; le corpus (3 324 documents) et ses
+dix gardes ; les suites des notes « comme dans le navigateur » (le module de la charte doit être déclaré aux notes).
+
+## 7. 4-B · Un seul nom de clé par grandeur
+
+**Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules).
+
+| grandeur | les noms d'aujourd'hui | le nom retenu |
+|---|---|---|
+| classe de béton | `beton` (dalle, poutre, plancher, fondation de grue, SAF) ; `classe` (maturité, données béton) | `beton` |
+| nuance d'acier | `nuance` (flambement, choix de profilé, garde-corps) ; `nu_C`, `nu_P`, `nu_S` (assemblages) ; `nuance_A`, `nuance_B` (soudures) ; `materiau` (plancher) | `nuance`, suffixée par la pièce quand il y en a plusieurs |
+| boulon | `boulon_u` (assemblages) ; `boulon` (garde-corps) | `boulon` |
+| classe de boulon | `classe` (assemblages, garde-corps) — le même mot que la classe de béton et la classe de bois | `classe_boulon` |
+| profilé | `profil` (cornière, flambement, choix de profilé) ; `prof_P`, `prof_S`, `corn_u` (assemblages) ; `section.nom` (garde-corps) | `profil`, suffixé par la pièce |
+| classe de bois | `classe` (poutres bois) | `bois` |
+| acier d'armature | `fyk` (dalle, poutre, plancher) ; `acier` = « BE500 » (fondation de grue) ; `nuance` = 500 (données béton) | `fyk` |
+
+Quinze à vingt renommages, dans huit modules. Les quelque 90 cotes des assemblages (`e1S_u`, `p2_P`…) gardent leur
+nom : elles viennent du moteur d'origine, les renommer toucherait huit moteurs ligne par ligne pour un gain de lecture
+seulement. Leur convention (les suffixes) est écrite dans la documentation.
+
+**La méthode.**
+- Une TABLE des renommages par module (ancien chemin → nouveau), écrite une fois. Elle sert trois fois : au code (les
+  remplacements se font depuis elle), au MIGRATEUR commun (une note enregistrée par le site avant le renommage se
+  rouvre : une ligne par clé, appliquée à l'ouverture, avec la version de l'état qui monte d'un cran), et à la preuve.
+- Le propriétaire a dit qu'un lecteur des anciennes notes n'est pas exigé. Il est gardé quand même : il coûte une ligne
+  par clé et protège les notes du bureau.
+
+**La preuve** (prévue par `docs/TESTS.md`, « Le témoin d'identité »). Les pas enregistrés du témoin nomment les
+clés : la table les traduit. Ce qui se LIT à l'écran et dans les notes (`lu`) doit rester identique ; l'empreinte entière
+(`h`) change, puisque l'état rendu porte les nouveaux noms : elle est comparée APRÈS avoir ramené la réponse nouvelle
+aux anciens noms par la table inverse, puis le témoin est regelé avec sa raison. Le harnais du navigateur et ses
+sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être lancés.
+
+## 8. Ce qui n'est PAS dans l'étape 4
+
+- L'écriture des noms de profilés (« L100x100x10 » ici, « L 120x120x15 » là) : l'unifier CHANGE un texte affiché —
+  à proposer au propriétaire après la migration, avec les autres améliorations.
+- Les doublons de code (assemblages, dalle et prédalle, notes PDF) : étape 5. Le rangement des dossiers et les bancs
+  de validation expédiés au navigateur : étape 6. Les commentaires qui décrivent encore l'ancien écran : étape 7.
+
+## 9. Journal
+
+- 28/12/2026 — plan écrit. Rien n'est commencé.
