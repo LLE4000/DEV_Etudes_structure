@@ -1,5 +1,7 @@
 # Charges sur plancher — document de référence (moteur, lot 1 · écran, lot 2 · note, lot 3)
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 > **Défaut NON CONSERVATIF de P-3 — CORRIGÉ le 28/11/2026 (audit, F4 et PL-E03).** Avec une part du tranchant
 > `part_tranchant_element` **< 1** et aucun voisin qui reçoive une part de l'annexe C (hourdis « posés », parts
 > absentes, parts « 0:1 », plancher d'un élément, voisins hors du plancher), le moteur ne donnait à l'élément chargé que

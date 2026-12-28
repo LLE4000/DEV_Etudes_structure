@@ -90,7 +90,7 @@ def R_de(el):
 
 
 def module(cle):
-    return importlib.import_module(RG.trouver(cle)[1].dossier + ".note_a3")
+    return importlib.import_module(RG.trouver(cle)[1].paquet + ".note_a3")
 
 
 def note(cle, R, sans=False):

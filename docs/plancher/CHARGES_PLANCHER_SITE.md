@@ -1,5 +1,7 @@
 # Charges sur plancher — le module du site « Stab Méthodes »
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 Le module `plancher` du site (`api_web/plancher.py`, établi `charges-plancher`) donne au navigateur ce que l'écran
 Streamlit `modules/charges_plancher.py` offre : les mêmes données, le même calcul, les mêmes chiffres. L'écran Streamlit
 reste la référence et le secours ; il n'est pas modifié.

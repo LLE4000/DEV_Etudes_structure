@@ -87,7 +87,7 @@ def compute(u0=None, materiau=None):
     u.V_Ed = abs(u.V_Ed)
     Mabs = abs(u.M_Ed)
     # CORRECTIONS du 25/11/2026 (docs/assemblages/ECARTS_ET_CORRECTIONS.md §7) : appliquées partout, SAUF quand le
-    # calcul est rejoué sur le corrigé de référence (``parite.materiau_du_corrige`` : son matériau ET ses formules,
+    # calcul est rejoué sur le corrigé de référence (``tests/parite_double_corniere.materiau_du_corrige`` : son matériau ET ses formules,
     # pour que la parité avec le HTML continue de valider tout ce qui n'a pas changé) — passé en argument, ou posé
     # à la place de la table du site par les suites qui comparent au corrigé. Aucun scalaire de plus dans ``R`` en
     # mode corrigé : l'instantané garde sa forme.

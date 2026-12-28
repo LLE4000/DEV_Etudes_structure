@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """Moteur « Flambement » (acier/flambement) : flambement par flexion d'une barre comprimée, EN 1993-1-1 §6.3.1.
 
-NOUVEAU CALCUL : l'écran Streamlit modules/flambement.py n'a AUCUN calcul (« Page en construction ») ; il n'y a donc pas
-d'écran dont reproduire les chiffres. La seule expression de flambement que l'application Streamlit porte déjà est
-ec3_buckling_chi (modules/choix_profile.py, option « Vérifier flambement ») : le moteur est prouvé IDENTIQUE à elle, au
-bit près. Le reste est contrôlé contre des valeurs publiées et des calculs à la main. Chaque contrôle rougit si l'on
-retire ce qu'il protège (§6, mutations).
+NOUVEAU CALCUL : l'écran Streamlit modules/flambement.py n'avait AUCUN calcul (« Page en construction ») ; il n'y avait donc
+pas d'écran dont reproduire les chiffres. La seule expression de flambement que l'application Streamlit portait était
+ec3_buckling_chi (modules/choix_profile.py, option « Vérifier flambement ») : le moteur a été prouvé IDENTIQUE à elle, au
+bit près. (27/12/2026, migration vers le seul site, étape 3 : l'application est retirée ; ce que le moteur donne sur les
+cas de cette parité est comparé à son empreinte de ce jour-là — tests/parite_gelee.) Le reste est contrôlé contre des
+valeurs publiées et des calculs à la main. Chaque contrôle rougit si l'on retire ce qu'il protège (§6, mutations).
 
   1. La norme : f_y selon l'épaisseur, option a de l'ANB belge (NBN EN 1993-1-1 ANB:2018 3.2.1(1) : tableaux 3.3 ANB,
      3.4 ANB, 3.8 ANB à 3.11 ANB — paliers 16, 40, 63, 80 mm, selon le produit), ε, λ₁ = 93,9·ε (éq. 6.50), Tableau 6.1
@@ -21,9 +22,9 @@ retire ce qu'il protège (§6, mutations).
      (IPE 600 et IPE 550 S235 : âme de classe 4 avec son ε, de classe 3 avec celui de la section).
      Le flambement par TORSION d'un I ou d'un H (§ 6.3.1.4 ; audit du 23/12/2026, BARR-03) : IPE A 300 S235, 849 kN, 8 m, trois
      maintiens d'axe faible = 150,4 % à la main ; la règle de L_T ; les U, cornières et tubes inchangés.
-  4. Parité : ec3_buckling_chi de l'écran Streamlit (faux « st ») sur plus de 600 cas (profilés du catalogue, longueurs,
-     nuances, courbes) — χ, λ̄, N_cr et N_b,Rd ÉGAUX (==) à ceux du moteur. Et le choix de profilé (acier/barre) : la même barre
-     en I ou en H y a le même taux, vérification par vérification (200 tirages).
+  4. Parité gelée : plus de 600 cas (profilés du catalogue, longueurs, nuances, courbes) — χ, λ̄, N_cr et N_b,Rd du moteur,
+     qui étaient ÉGAUX (==) à ceux de ec3_buckling_chi de l'écran Streamlit. Et le choix de profilé (acier/barre) : la même
+     barre en I ou en H y a le même taux, vérification par vérification (200 tirages).
   5. Domaine : saisies refusées avec un message (traction, longueurs nulles ou absurdes, k et N démesurés, γ < 1,
      maintiens) — le calcul aboutit aux bornes du domaine, sans débordement ; hors du domaine du module
      (t > 80 mm), tube rond de classe 4 ; couverture (chaque courbe, chaque classe atteintes par le catalogue).
@@ -36,7 +37,6 @@ retire ce qu'il protège (§6, mutations).
     /usr/bin/python3.12 tests/test_flambement_moteur.py
 """
 import copy
-import importlib.util
 import inspect
 import math
 import os
@@ -45,19 +45,21 @@ import re
 import subprocess
 import sys
 import textwrap
-import types
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from acier.flambement import entree as EN  # noqa: E402
 from acier.flambement import moteur as MO  # noqa: E402
 from acier.flambement import normes as NO  # noqa: E402
 from acier.flambement import section as SE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
+GEL = Gel("flambement_moteur")
 
 
 def _message(f):
@@ -376,31 +378,16 @@ def controles_torsion():
     return out
 
 
-# ------------------------------------------------------------------ 4. parité avec l'écran Streamlit (ec3_buckling_chi)
-def ecran_choix_profile():
-    """modules/choix_profile.py chargé avec un faux « streamlit » (le module ne fait que décorer une fonction au
-    chargement) : sa fonction ec3_buckling_chi, telle quelle."""
-    st = types.ModuleType("streamlit")
-    st.cache_data = lambda f=None, **k: f if f else (lambda g: g)
-    ancien = sys.modules.get("streamlit")
-    sys.modules["streamlit"] = st
-    try:
-        spec = importlib.util.spec_from_file_location("ecran_choix_profile", os.path.join(RACINE, "modules", "choix_profile.py"))
-        m = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(m)
-    finally:
-        if ancien is None:
-            del sys.modules["streamlit"]
-        else:
-            sys.modules["streamlit"] = ancien
-    return m
-
-
+# ------------------------------------------------------------------ 4. parité gelée avec l'écran Streamlit (ec3_buckling_chi)
+# (27/12/2026 : modules/choix_profile.py était chargé ici avec un faux « streamlit », et sa fonction ec3_buckling_chi appelée,
+#  telle quelle, sur chaque axe : χ, λ̄, N_cr et N_b,Rd du moteur lui étaient ÉGAUX (==) — à 10⁻¹² en classe 4, où le moteur
+#  emploie A_eff. L'écran retiré, les valeurs du moteur sur ces cas sont gelées.)
 def parite():
-    m = ecran_choix_profile()
+    """Les axes de la parité : (nombre d'axes, dont hors classe 4, ce que le moteur en dit — ce qu'on donnait à la fonction de
+    l'écran : A ou A_eff en cm², I, L_cr, f_y, α ; et ce qu'elle rendait à l'identique : χ, λ̄, N_cr, N_b,Rd)."""
     alea = random.Random(20261107)
     noms = [p["nom"] for p in CAT.profils() if p["famille"] in SE.FABRICATION]
-    n, ecarts, n_moteur = 0, [], 0
+    n, n_moteur, axes = 0, 0, []
     for _ in range(320):
         nom = alea.choice(noms)
         nuance = alea.choice(list(NO.NUANCES))
@@ -414,30 +401,13 @@ def parite():
         fy = r["section"]["fy"]
         for a in ("y", "z"):
             ax = r["axes"][a]
-            I = ax["I"]
-            # A de l'écran : l'aire de la section (cm²) ; en classe 4, le moteur emploie A_eff — on passe A_eff à l'écran
+            # A de l'écran : l'aire de la section (cm²) ; en classe 4, le moteur emploie A_eff — on passait A_eff à l'écran
             A_cm2 = r["section"]["A_eff"] / 100.0 if r["section"]["classe"] == 4 else p["A"]
-            e = m.ec3_buckling_chi(A_cm2, I, ax["Lcr"], fy=fy, alpha=ax["alpha"])
-            Nb = e["chi"] * (A_cm2 * 1e2) * fy / b["gamma_M1"]           # la ligne de l'écran, N
             n += 1
-            if r["section"]["classe"] == 4:
-                ok = proche(e["chi"], ax["chi"], 1e-12) and proche(e["lambdabar"], ax["lambdabar"], 1e-12)
-            else:
-                n_moteur += 1
-                ok = (e["chi"] == ax["chi"] and e["lambdabar"] == ax["lambdabar"] and e["Ncr_N"] == ax["Ncr_N"]
-                      and Nb == ax["NbRd_N"])
-            if not ok:
-                ecarts.append((nom, nuance, a, e, ax["chi"], ax["NbRd"]))
-    return n, n_moteur, ecarts, m
-
-
-def parite_menu(m):
-    """Le menu de l'écran (« a0 (0.13) », … « d (0.76) ») : ses α sont ceux du Tableau 6.1 du moteur ; relu dans le
-    SOURCE (le dictionnaire est local à show())."""
-    src = open(os.path.join(RACINE, "modules", "choix_profile.py"), encoding="utf-8").read()
-    import re
-    menu = dict((k, float(v)) for k, v in re.findall(r'"(a0|a|b|c|d) \(([0-9.]+)\)":', src))
-    return menu
+            n_moteur += r["section"]["classe"] != 4
+            axes.append([nom, nuance, b["N"], L, a, r["section"]["classe"], A_cm2, ax["I"], ax["Lcr"], fy, ax["alpha"],
+                         ax["chi"], ax["lambdabar"], ax["Ncr_N"], ax["NbRd_N"]])
+    return n, n_moteur, axes
 
 
 # ------------------------------------------------------------------ 4 bis. le module et le choix de profilé disent le même taux
@@ -675,14 +645,15 @@ def main():
     for nom, ok, info in controles():
         chk(nom, ok, info)
 
-    print("4. Parité avec l'écran Streamlit (modules/choix_profile.py, ec3_buckling_chi)")
-    n, n_moteur, ecarts, m = parite()
-    chk(f"ec3_buckling_chi = le moteur : {n} axes calculés, dont {n_moteur} AU BIT PRÈS (χ, λ̄, N_cr, N_b,Rd ==) ; classe 4 à 10⁻¹²",
-        n >= 600 and n_moteur >= 400 and not ecarts, ecarts[:2])
-    menu = parite_menu(m)
-    chk("le menu des courbes de l'écran (« a0 (0.13) » … « d (0.76) ») = le Tableau 6.1 du moteur", menu == NO.ALPHA, menu)
-    chk("ec3_buckling_chi rend None pour L_cr ≤ 0 ; le moteur REFUSE L ≤ 0 avec un message (pas de résultat muet)",
-        m.ec3_buckling_chi(10, 100, 0, 235) is None and EN.verifier_valeur("L", 0) and EN.verifier_valeur("Lcr", -1))
+    print("4. Parité gelée avec l'écran Streamlit (modules/choix_profile.py, ec3_buckling_chi)")
+    n, n_moteur, axes = parite()
+    chk(f"ec3_buckling_chi = le moteur : {n} axes calculés, dont {n_moteur} hors classe 4 — χ, λ̄, N_cr, N_b,Rd : gelés (ils étaient "
+        "ÉGAUX, ==, à ceux de l'écran ; à 10⁻¹² en classe 4)", n >= 600 and n_moteur >= 400 and GEL.tenir("parité · ec3_buckling_chi", axes))
+    # (le menu était relu dans le source de l'écran ; ses cinq valeurs, relevées avant son retrait)
+    menu = {"a0": 0.13, "a": 0.21, "b": 0.34, "c": 0.49, "d": 0.76}
+    chk("le menu des courbes de l'écran (« a0 (0.13) » … « d (0.76) ») = le Tableau 6.1 du moteur", menu == NO.ALPHA, NO.ALPHA)
+    chk("le moteur REFUSE L ≤ 0 avec un message (pas de résultat muet : ec3_buckling_chi rendait None pour L_cr ≤ 0)",
+        bool(EN.verifier_valeur("L", 0) and EN.verifier_valeur("Lcr", -1)))
     n, bascules, ecarts, refaits = accord_choix_profil()
     chk(f"BARR-03 · {n} I et H comprimés (0 à 4 maintiens d'axe faible, torsion tenue ou non) : le taux de chaque vérification et le verdict "
         f"sont ceux du choix de profilé (efforts imposés, N seul), à 10⁻¹² ; {bascules} que la seule flexion laissait à 99 % sont non conformes ; "
@@ -766,6 +737,9 @@ def main():
         sortie = p.stdout.strip()
         chk(f"{os.path.basename(py)} : le moteur calcule sans streamlit, pandas, matplotlib, scipy, reportlab (refusés)",
             p.returncode == 0 and sortie.endswith("[]"), (sortie, p.stderr[-400:]))
+
+    print("La parité gelée : le bilan")
+    conclure(chk, GEL, 1)
 
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Prédalle en béton armé — le MOTEUR, sans Streamlit : bibliothèque standard seule, Python 3.12 et 3.13 (donc
-Pyodide 0.29). Extrait de l'écran Streamlit ``modules/predalle.py`` v1.1, qui reste la RÉFÉRENCE :
-``tests/test_predalle_moteur.py`` prouve, cas par cas, que ce moteur rend les mêmes grandeurs, les mêmes états et les
-mêmes pourcentages que son écran. Méthode, provenance, preuve : ``docs/beton/PREDALLE_MOTEUR.md``.
+Pyodide 0.29). Extrait de l'écran Streamlit ``modules/predalle.py`` v1.1, retiré le 27/12/2026 :
+``tests/test_predalle_moteur.py`` garde, cas par cas, ce que ce moteur rendait ce jour-là — les grandeurs, les états et
+les pourcentages de son écran (parité gelée). Méthode, provenance, preuve : ``docs/beton/PREDALLE_MOTEUR.md``.
 
-CE QU'EST L'ÉCRAN PRÉDALLE. L'en-tête de ``modules/predalle.py`` le dit : une « copie adaptée » de l'écran Dalle
+CE QU'ÉTAIT L'ÉCRAN PRÉDALLE. L'en-tête de ``modules/predalle.py`` le disait : une « copie adaptée » de l'écran Dalle
 (``modules/dalle.py``), « AUCUNE formule nouvelle » ; ce qui change est « la GÉOMÉTRIE DES COUCHES, rien d'autre ». Le
-code le confirme ligne à ligne (le calcul ``_dimensionnement_compute_states`` est le même, mot pour mot) : la seule
+code le confirmait ligne à ligne (le calcul ``_dimensionnement_compute_states`` était le même, mot pour mot) : la seule
 différence de calcul est ``_auto_dist_couche``, l'axe AUTOMATIQUE d'une couche :
 
   - couche 1 (base) INFÉRIEURE de la direction PRINCIPALE : DANS la peau préfabriquée, en fond de moule —
@@ -15,10 +15,11 @@ différence de calcul est ``_auto_dist_couche``, l'axe AUTOMATIQUE d'une couche 
     SUR la prédalle — h_pre + demi-Ø arrondi au 0,5 cm supérieur ;
   - couches SUPÉRIEURES : la règle de la dalle (enrobage + demi-Ø arrondi + jeu premier lit, depuis le dessus).
 
-Ce moteur fait donc EXACTEMENT ce que fait l'écran pour sa note PDF (``_valeurs_pour_export``) : il FIGE l'axe
+Ce moteur fait donc EXACTEMENT ce que faisait l'écran pour sa note PDF (``_valeurs_pour_export``) : il FIGE l'axe
 effectif de chaque couche (l'automatique de la prédalle, ou l'axe saisi) puis confie le calcul au moteur des dalles
 (``beton/dalle``, extrait de ``modules/dalle.py`` et prouvé contre lui). Une seule copie des formules ; la parité avec
-``modules/predalle.py`` est prouvée DIRECTEMENT (le test rejoue l'écran prédalle, pas l'écran dalle).
+``modules/predalle.py`` était prouvée DIRECTEMENT (le test rejouait l'écran prédalle, pas l'écran dalle) : c'est elle
+qui est gelée.
 
 API
 ---

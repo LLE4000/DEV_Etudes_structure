@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Noyau de calcul géotechnique — COPIE CONFORME de modules/sol_theorie.py v1.0.
+"""Noyau de calcul géotechnique (bibliothèque standard seule).
 
-Extraction pour le moteur sans Streamlit (``sol``) : le code ci-dessous est celui du module, octet pour octet hors de cet
-en-tête (bibliothèque standard seule). tests/test_sol_moteur.py rejoue chaque fonction des deux fichiers sur des
-centaines d'entrées et exige des flottants IDENTIQUES au bit près. Une correction se fait dans les DEUX fichiers.
+Né copie conforme de modules/sol_theorie.py v1.0 (l'écran Streamlit, retiré le 27/12/2026 avec l'application) : ce
+fichier en est désormais la SEULE source. tests/test_sol_moteur.py garde, au bit près, ce que chaque fonction donnait
+ce jour-là sur des centaines d'entrées (parité gelée).
 """
 # =============================================================
 #  sol_theorie.py — Noyau de calcul géotechnique (aucune dépendance

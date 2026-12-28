@@ -1,5 +1,7 @@
 # Tableau des armatures — le moteur sans Streamlit
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Livré le 07/11/2026. Moteur `beton/armatures/` : bibliothèque standard seule (`math`), Python 3.12 et 3.13 (donc
 Pyodide 0.29.5). Il recalcule le tableau que l'écran Streamlit `modules/tableau_armatures.py` affiche — une IMAGE,
 « Tableau armature.png » — et le met au service d'une question (une section requise). L'écran Streamlit reste la

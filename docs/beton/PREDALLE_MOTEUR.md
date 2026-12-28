@@ -1,5 +1,7 @@
 # Prédalle béton armé — le moteur sans Streamlit et le module du site
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Livré le 07/11/2026. Moteur `beton/predalle/` : bibliothèque standard seule, Python 3.12 et 3.13 (donc Pyodide 0.29.5).
 Extrait de l'écran Streamlit `modules/predalle.py` v1.1, qui reste la **référence** ; la preuve de parité est
 `tests/test_predalle_moteur.py`. Le module du site est `api_web/predalle.py` (dessins : `api_web/dessin_predalle.py`,

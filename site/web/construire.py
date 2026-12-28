@@ -560,7 +560,7 @@ def page_accueil() -> str:
                 t += (f'<a class="tile" href="{ADRESSES[k]}" data-module="{k}"><span class="modic {fam}">{MQ.MOD[k]}</span>'
                       f'<span class="nm">{MQ.esc(n)}</span>{marque_verifie(k)}</a>')
             else:
-                t += (f'<div class="tile bientot" title="Ce module n\'est pas encore sur le site (il reste dans Streamlit)">'
+                t += (f'<div class="tile bientot" title="Ce module n\'est pas encore sur le site">'
                       f'<span class="modic {fam}">{MQ.MOD[k]}</span><span class="nm">{MQ.esc(n)}</span><span class="tag draft">bientôt</span></div>')
         grille = f'<div class="tiles fam-b">{cartes[0]}<div class="tiles">{t}</div></div>' if cartes else f'<div class="tiles">{t}</div>'
         tuiles += f'<div class="famille" data-fam="{fam}"><div class="kicker">{nom_fam}</div>{grille}</div>'
@@ -742,7 +742,7 @@ def _bouton(icone: str, libelle: str, attrs: str, cls: str = "btn") -> str:
     return f'<button type="button" class="{cls}"{attrs}>{MQ.icon(icone)}<span class="lbl">{libelle}</span></button>'
 
 
-PDF_BIENTOT = "La note PDF arrive bientôt sur le site (elle reste dans Streamlit)"
+PDF_BIENTOT = "Ce module n'a pas encore de note PDF"
 
 
 def boutons_note_pdf(actif: bool) -> dict:

@@ -173,7 +173,7 @@ soudures, taux) ; un module ABSORBÉ compte pour celui qui le sert (`site/web/co
 - celles qui le TOUCHENT : les autres suites qui lisent ses fichiers, ses consommateurs (11 : le SAF et ses cinq suites
   saf_grue_*, la poutre, les données béton, sol_interface, reference_garde) ;
 - et il NE JOUE PAS les TRANSVERSALES — celles qui lisent les fichiers de plus de la moitié des modules (41 : test_site_web,
-  test_api_web_modules, test_apercus, test_reference_refonte, test_moteur_partage, les écrans Streamlit, les suites qui
+  test_api_web_modules, test_apercus, test_reference_refonte, test_moteur_partage, les suites qui
   importent construire.py…) : il les nomme, `--avec-transversales` les ajoute.
 
 Le témoin s'applique comme d'habitude : une suite du module dont rien n'a bougé est INCHANGÉE. Sans témoin (une copie
@@ -258,6 +258,18 @@ désormais (`tests/test_parcours_parallele.py` : « demarrage » commence quand 
 lui ; mutation : aucun morceau seul). Les morceaux se nomment aussi après une option (`… -j 1 sonde demarrage`).
 Mesure du même passage : 16 morceaux en 864 s, 3 à la fois, puis les deux morceaux seuls en 436 s — **1 300 s (22 min)**
 au lieu de 1 860 s d'une traite.
+
+**Rien d'autre ne tourne sur la machine pendant un passage complet** (28/12/2026, retrait de Streamlit). Le passage du
+retrait — 95 morceaux, quatre à la fois, 4 554 s — a rendu un rouge : « dessins · bibliothèque Acier · PC · boulons »,
+le texte « dm n.r. » dit « hors du dessin » sans dépassement mesuré (le juge n'a pas trouvé l'encre du texte là où il
+l'attendait). Une construction du site tournait à côté, dans une autre copie de travail, pendant ce morceau : charge de
+15 sur 4 cœurs. Le même dessin était vert dans le même passage à la police de secours, à la tablette et au téléphone ;
+son code n'avait pas changé depuis le passage vert de l'étape précédente ; rejoué SEUL, machine au calme : 25/0. Ni le
+site ni le harnais : le juge des dessins, sous la surcharge. Les quatre navigateurs d'un passage chargent déjà la
+machine à eux seuls (charge de 11 à 13 sur 4 cœurs) : pendant qu'il tourne, on ne construit pas, on ne joue pas de
+suite, on n'analyse rien à côté. Un morceau rouge se rejoue seul (`… -j 1 <morceau>`) avant d'être classé. Reste à
+instruire à l'audit : le juge relit un texte « caché » ou « noyé » avant de le dire, pas un texte dont il n'a pas
+trouvé l'encre.
 
 ### Mesure
 
@@ -677,3 +689,53 @@ de l'affichage. Il envoie ce que l'écran peut demander : un menu ne reçoit que
 reportlab : si l'une change, les témoins se reposent SUR LE COMMIT qui les a versés (un arbre de travail à ce commit,
 `--regeler --raison "pymupdf x → y"`), puis leurs fichiers sont reportés. Hors de la clé du corpus des notes
 (`tests/outils_notes/corpus.py`, `IDENTITE`) : il ne fait aucune note du corpus.
+
+## La parité gelée : ce que l'écran Streamlit donnait, gardé après son retrait (étape 3 de la migration, 28/12/2026)
+
+Les suites de parité comparaient, cas par cas, le site à l'écran Streamlit. L'application est retirée du dépôt (dernier
+commit qui la contient : `a5c3cf62`) ; ce que ces suites prouvaient est gardé ainsi — la mesure, la contre-épreuve et les
+chiffres : `docs/site/mesures/2026-12-27_retrait_streamlit.md`.
+
+**Un gel** — `tests/parite_gelee/<suite>.json` : pour chaque cas de la parité, l'EMPREINTE de ce que le site donnait le jour
+du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze gels, 3 733 empreintes. L'outil
+(`tests/parite_gelee/__init__.py`) :
+
+    from parite_gelee import Gel, conclure
+    GEL = Gel("dalle_moteur")
+    chk("cas 12 : parité gelée", GEL.tenir("parité · cas 12", resultat))    # tout le résultat du moteur, d'un bloc
+    chk("mutation … : vue", not GEL.egal("parité · cas 12", resultat_abime))  # une mutation se juge contre le gel
+    conclure(chk, GEL, 95)                                                    # avant la ligne RÉSULTAT
+
+- l'empreinte est sans perte : flottants bit à bit, 1 ≠ 1.0 ≠ True, −0.0 ≠ 0.0, ordre des clés indifférent ; ce qui ne
+  s'écrit pas sans ambiguïté (des octets, une date, un objet) est REFUSÉ ;
+- `conclure` rougit si une empreinte diffère, si une clé du gel n'a pas été rejouée (un cas perdu), si une clé jouée
+  n'est pas au gel (un cas né sans décision), ou si la suite joue moins de cas que son minimum ;
+- sans son fichier, une suite S'ARRÊTE : elle ne passe pas à vide.
+
+**Un relevé** — là où l'écran était lui-même la donnée (ce qu'il affichait, ce qu'il écrivait, ses états), ce qu'il donnait
+est gardé tel quel : six fichiers du même dossier, chacun avec `quoi`, `commit`, `releve`.
+
+**Un regel se décide.** Un gel ne s'écrit qu'une fois. Changer une empreinte, c'est dire que le site ne donne plus ce que
+l'écran donnait : cela demande une raison écrite, gardée dans le fichier avec les empreintes d'avant.
+
+    GEL_PARITE=regeler GEL_RAISON="…" /usr/bin/python3.12 tests/test_dalle_moteur.py    # les empreintes qui diffèrent
+    GEL_VOIR="parité · cas 12" /usr/bin/python3.12 tests/test_dalle_moteur.py           # écrire l'objet d'une clé, à comparer à celui d'un arbre d'avant
+
+**La garde** — `tests/test_parite_gelee.py` : l'outil (ce qu'une empreinte distingue, ce qu'elle refuse, un gel joué dans un
+dossier provisoire : gel manquant, bit changé, clé oubliée, clé inconnue, regel sans raison) ; les FICHIERS — le dossier
+tient exactement les quinze gels et les six relevés, et chacun a son SCEAU : l'empreinte de son premier jour, les révisions
+défaites. Un gel ou un relevé modifié à la main, un regel passé sans que la garde soit mise à jour, rougissent. Chaque gel
+est ouvert par UNE suite, qui le conclut une fois ; la mesure datée nomme chaque gel avec son nombre d'empreintes.
+
+**La contre-épreuve.** Un gel n'a de valeur que pris sur le code d'avant : les suites adaptées ont été rejouées dans un
+arbre de travail du commit `a5c3cf62` (`git worktree add`, puis `tests/` remplacé par celui d'aujourd'hui) — 18 suites,
+2 440 contrôles verts, les quinze gels reproduits. C'est la marche à suivre pour vérifier un gel plus tard.
+
+## Un import mène à un fichier : `tests/test_imports_resolus.py` (28/12/2026)
+
+Un fichier retiré laisse des imports derrière lui. Sous un `try`, dans un `if` ou dans une fonction, ils ne font rien
+rougir : la section qui en dépendait saute en silence (c'est arrivé : 25 contrôles de `test_api_web_enrobage.py`, verts à
+vide). La suite lit l'arbre de syntaxe de chaque fichier Python suivi par git — sans rien exécuter — et exige que chaque
+`import a.b` ou `from a.b import c` dont le premier nom est un paquet du dépôt mène à un fichier, à un paquet qui contient
+du code (un dossier réduit à son `__pycache__` n'en est pas un), ou à un nom que le paquet définit ; et qu'aucun fichier
+n'importe `streamlit`. Elle sait rougir (un petit dépôt fabriqué, cinq imports cassés nommés avec leur ligne).

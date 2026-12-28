@@ -15,9 +15,10 @@ fasse exactement ce que fait l'écran d'origine :
 - ``resume_plancher``, ``barres``, ``non_verifies``, ``total_charges``, ``appuis_engin``, ``balayage`` : les résumés
   et les tableaux que l'écran compose (``_resume_plancher``, ``_carte_resultat``, ``_etape_charges``, ``_balayage``).
 
-La PARITÉ est prouvée par tests/test_charges_plancher_parite.py : l'écran d'origine est exécuté avec un faux module
-d'écran qui enregistre au lieu d'afficher, sur de nombreux cas, et chaque sortie est comparée à celle d'ici au bit
-près ; des mutations de ce fichier font rougir le test. Les défauts de l'écran d'origine sont REPRODUITS ici (on
+La PARITÉ est gardée par tests/test_charges_plancher_parite.py : jusqu'au retrait de l'écran d'origine (27/12/2026),
+il était exécuté avec un faux module d'écran qui enregistrait au lieu d'afficher, sur de nombreux cas, et chaque sortie
+était comparée à celle d'ici au bit près ; ces sorties sont gelées (tests/parite_gelee), et des mutations de ce fichier
+font toujours rougir le test. Les défauts de l'écran d'origine sont REPRODUITS ici (on
 extrait, on ne réécrit pas) et écrits dans docs/plancher/CHARGES_PLANCHER_SITE.md ; c'est au site de refuser une
 saisie que l'écran d'origine ramenait en silence à une valeur fausse.
 

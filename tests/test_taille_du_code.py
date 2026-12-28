@@ -7,11 +7,12 @@ réduction du code module par module).
 2. Le SITE est entièrement rangé : chaque fichier que la page charge tombe dans un groupe (un fichier sans règle lève
    ValueError — le tableau ne peut pas oublier du code) ; un fichier inventé hors des règles est bien refusé ; la note PDF
    ENTIÈRE est du site (chaque fichier du dépôt que ``note.zip`` expédie — les générateurs ne sont pas du Streamlit).
-3. Le TABLEAU dit le total du site = la somme des modules et du code commun ; hors du site, à part : le code que seul
-   Streamlit charge, celui que seuls des tests chargent, les outils, les tests ; chaque ligne de code suivie (hors des
-   bibliothèques déposées) est comptée UNE fois.
-4. HORS DU SITE, les groupes disent vrai : aucun fichier du site n'importe un fichier rangé « Streamlit » ; aucun fichier
-   hors des tests n'importe un fichier rangé « seuls des tests » (relevé sur l'arbre des imports).
+3. Le TABLEAU dit le total du site = la somme des modules et du code commun ; hors du site, à part : les outils, les
+   tests ; chaque ligne de code suivie (hors des bibliothèques déposées) est comptée UNE fois. Un groupe vide n'a pas de
+   ligne, sauf face à une mesure de référence qui en avait (son retrait se lit dans l'écart).
+4. HORS DU SITE, les groupes disent vrai : « Streamlit » et « seuls des tests » sont VIDES depuis le retrait de
+   l'application Streamlit (27/12/2026, migration vers le seul site, étape 3) et doivent le rester — un fichier de
+   modules/ ou d'acier/ que la page ne charge pas est du code que rien ne charge.
 5. L'HISTORIQUE (``docs/site/taille_du_code.json``) : des mesures datées, la première est celle d'avant l'unification ;
    la règle de compte a changé le 28/11/2026, et ``--comparer`` compare à la première mesure de la même règle.
 
@@ -129,10 +130,13 @@ with warnings.catch_warnings():
     m = T.mesurer()
 tab = T.tableau(m)
 total = sum(m[c][0] for c, _ in T.GROUPES)
-chk("le total du site = la somme des modules et du code commun ; hors du site à part (Streamlit seul, seuls des tests, "
-    "outils, tests), hors du total",
-    f"**{T._nb(total)}**" in tab and all(nom in tab for _, nom in T.GROUPES + T.HORS_SITE)
-    and all(m[c][0] > 0 for c, _ in T.HORS_SITE), tab[-600:])
+# (27/12/2026, étape 3 de la migration — la suite SUIT : « Streamlit seul » et « seuls des tests » sont vides, un groupe
+#  vide n'a plus de ligne)
+chk("le total du site = la somme des modules et du code commun ; hors du site à part (outils, tests), hors du total ; un "
+    "groupe hors du site n'a sa ligne que s'il a des fichiers",
+    f"**{T._nb(total)}**" in tab and all(nom in tab for _, nom in T.GROUPES)
+    and all((nom in tab) == (m[c][2] > 0) for c, nom in T.HORS_SITE)
+    and all(m[c][0] > 0 for c in ("outils", "tests")), tab[-600:])
 chk("chaque module de l'accueil a du code (aucun groupe vide : une règle qui ne reconnaîtrait plus ses fichiers se voit)",
     all(m[c][0] > 0 for c, _ in T.GROUPES), [c for c, _ in T.GROUPES if m[c][0] == 0])
 code_suivi = [f for f in suivis if f.endswith(T.CODE) and not T.TIERS.search(f)]
@@ -189,17 +193,23 @@ def importes(chemin):
 groupes_hs = {f: T.groupe_hors_site(f) for f in suivis if f not in dans_site and f.endswith(".py")}
 streamlit = {f for f, g in groupes_hs.items() if g == "streamlit"}
 tests_seuls = {f for f, g in groupes_hs.items() if g == "tests_seuls"}
-fautifs_site = sorted((f, i) for f in dans_site if f.endswith(".py") for i in importes(f) & streamlit)
-chk(f"« Streamlit » ne range que du code que lui seul charge : aucun des fichiers du site n'importe l'un des {len(streamlit)} "
-    "fichiers du groupe (les écrans de modules/, streamlit_app.py, les écrans et morceaux d'interface d'acier/)",
-    len(streamlit) >= 50 and "streamlit_app.py" in streamlit and not fautifs_site, fautifs_site[:5])
-hors_tests = [f for f in suivis if f.endswith(".py") and groupes_hs.get(f) not in ("tests", "tests_seuls")
-              and not f.startswith("tests/")]
-fautifs_tests = sorted((f, i) for f in hors_tests for i in importes(f) & tests_seuls)
-chk(f"« seuls des tests » dit vrai : les {len(tests_seuls)} fichiers du groupe (acier/choix_profil, l'aide de parité des doubles "
-    "cornières) ne sont importés par aucun fichier hors des tests",
-    {"acier/choix_profil/__init__.py", "acier/assemblages/poutre_poutre/doubles_cornieres/parite.py"} <= tests_seuls
-    and not fautifs_tests, fautifs_tests[:5])
+# (27/12/2026, migration vers le seul site, étape 3 — la suite SUIT : les deux groupes rangeaient le code que seul
+#  Streamlit chargeait, 66 fichiers, et celui que seuls des tests chargeaient, 5 fichiers ; l'application est retirée. Les
+#  deux contrôles « aucun fichier du site ne les importe » deviennent « ils sont vides » : la règle attrape-tout de
+#  modules/ et d'acier/ fait de ce groupe la garde du code que rien ne charge.)
+chk("« Streamlit » est VIDE depuis le retrait de l'application : plus aucun fichier de modules/ ni d'acier/ que la page ne "
+    "charge pas (un fichier qui y retombe est du code que rien ne charge) ; streamlit_app.py n'existe plus",
+    not streamlit and "streamlit_app.py" not in SUIVIS, sorted(streamlit)[:5])
+chk("« seuls des tests » est VIDE lui aussi : l'ancien moteur du choix de profilé est retiré, l'aide de parité des doubles "
+    "cornières est rangée dans tests/", not tests_seuls and "tests/parite_double_corniere.py" in SUIVIS
+    and not any(x.startswith("acier/choix_profil/") for x in SUIVIS), sorted(tests_seuls)[:5])
+ref_ = T.reference(T._historique())
+tab_c = T.tableau(m, ref_["groupes"], "essai")
+chk("face à la première mesure de la règle, le tableau GARDE la ligne des deux groupes vidés : le retrait de Streamlit se "
+    "lit dans la colonne des écarts (« −" + T._nb(ref_["groupes"]["streamlit"][0]) + " »)",
+    all(nom in tab_c for c, nom in T.HORS_SITE) and ref_["groupes"]["streamlit"][0] > 15000
+    and "−" + T._nb(ref_["groupes"]["streamlit"][0]) in tab_c and "−" + T._nb(ref_["groupes"]["tests_seuls"][0]) in tab_c,
+    tab_c[-700:])
 chk("le relevé des imports voit un import réel (contrôle du relevé lui-même : api_web/note_dalle.py importe "
     "modules/export_pdf_dalle.py, qui importe modules/treillis.py)",
     "modules/export_pdf_dalle.py" in importes("api_web/note_dalle.py")

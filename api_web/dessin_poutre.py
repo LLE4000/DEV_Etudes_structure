@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """La COUPE d'une poutre en béton armé, dessinée à l'échelle (mm) à partir de la
 géométrie que le module poutre a calculée — b, h, enrobage, étrier, et la distance de chaque lit (parement → axe) telle
-que modules/poutre.py la retient. Les barres d'un lit sont réparties également entre les branches de l'étrier : c'est une
+que le moteur des poutres la retient. Les barres d'un lit sont réparties également entre les branches de l'étrier : c'est une
 convention de dessin, pas une donnée de calcul.
 
 Le style suit les dessins du garde-corps : traits noirs, béton gris clair, cotes fines, efforts en rouge. La coupe de
 l'écran des poutres n'est PLUS celle-ci : c'est api_web/coupe_ba.py (cadres multiples, lits à leur position réelle). Ce
 fichier garde les COULEURS partagées (les dessins d'enrobage et de la bibliothèque : dessin_enrobage.py,
-dessin_biblio_enrobage.py, dessin_biblio_hourdis.py) et la coupe des maquettes (site/maquettes/extraire_donnees.py) —
+dessin_biblio_enrobage.py, dessin_biblio_hourdis.py) et la coupe des maquettes (site/maquettes/dessin_poutre.py la
+charge ; l'extracteur qui s'en servait est parti le 27/12/2026 avec l'écran Streamlit qu'il pilotait) —
 audit du 28/11/2026, PF-16 : la phrase d'avant disait que le site dessinait avec ce fichier.
 """
 from html import escape

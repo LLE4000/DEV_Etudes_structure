@@ -1,5 +1,7 @@
 # Maturité du béton — le moteur et le module du site
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Refait le 10/11/2026 (Lot Q) sur la conception `docs/site/LOT_Q_QUATRE_MODULES.md` § 2. Moteur `beton/maturite/` :
 bibliothèque standard seule (plus de numpy), Python 3.12 et 3.13 (donc Pyodide). Il ne reproduit PLUS l'écran
 Streamlit `modules/age_beton.py` (dont les défauts restent relevés dans `docs/site/DEFAUTS_STREAMLIT.md`) : il date la

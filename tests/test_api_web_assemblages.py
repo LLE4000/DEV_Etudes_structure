@@ -1,21 +1,23 @@
 # -*- coding: utf-8 -*-
 """Le module « Assemblages métalliques » du site (api_web/assemblages.py et ses aides par famille) : ce que l'écran du
-site calcule et affiche est ce que calcule l'écran Streamlit. Chaque contrôle rougit si l'on retire ce qu'il protège.
+site calcule et affiche est ce que calculait l'écran Streamlit. Chaque contrôle rougit si l'on retire ce qu'il protège.
+
+(27/12/2026, migration vers le seul site, étape 3) Les écrans Streamlit sont retirés. Les parties 2 et 3 comparaient le
+site à leurs fichiers, jeu par jeu : elles comparent maintenant le site à l'EMPREINTE de ce qu'il donnait sur ces mêmes
+jeux quand la comparaison était verte (``tests/parite_gelee``, commit a5c3cf62). La partie 4 pilotait l'application
+Streamlit elle-même (AppTest) : elle est partie avec elle.
 
   1. Le registre : MODULE / PAGE, les sept configurations dans l'ordre du registre des assemblages, chacune calcule.
-  2. Les copies NOMMÉES de l'écran Streamlit (le site ne peut pas importer ses fichiers d'écran, qui chargent
-     streamlit) : valeur_widget = carte.valeur_widget, les dimensions provisoires = ecran_saisie.DIMENSIONS, les
-     listes « non revérifiés » = ecran_resultats.NON_REVERIFIES, les « paramètres retenus » et le « détail de la
-     solution retenue » = ce que _parametres_retenus et onglet_predim ÉCRIVENT (rejoués avec un faux « st »).
-  3. La parité du calcul (fichier → saisies → moteur), sans écran, sur plusieurs centaines de jeux : les jeux de
-     référence (tests/ref_*.json), les exemples publiés, et des tirages au hasard (profilés du catalogue ou
-     personnalisés, dimensions vides, textes « 12,5 », options inconnues, prédimensionnement). Le chemin de l'écran
-     Streamlit (carte.valeur_widget → carte.dimensions_vides → carte.provisoire → compute) et celui du site
-     (normaliser → calculer) donnent la MÊME empreinte : chaque vérification (E_d, R_d, η, active, vérifiée), les
-     alertes, les pinces, le statut — au bit près (repr des flottants).
-  4. L'écran Streamlit LUI-MÊME (AppTest, l'application réelle) : pour les trois attaches poutre–poutre, des jeux
-     chargés dans son état comme le fait « Ouvrir » ; le résultat qu'il calcule (``_fpl_R``, ``_asm_R``,
-     ``_pab_R``) a l'empreinte de celui du site.
+  2. Ce que le site tenait des fichiers d'écran de Streamlit, GELÉ : valeur_widget (chaque champ, 20 saisies), un
+     assemblage neuf (ses saisies, son résultat), les « paramètres retenus » et la phrase d'information du pied de
+     poteau.
+  3. La parité du calcul (fichier → saisies → moteur) sur plusieurs centaines de jeux : les jeux de référence
+     (tests/ref_*.json), les exemples publiés, et des tirages au hasard (profilés du catalogue ou personnalisés,
+     dimensions vides, textes « 12,5 », options inconnues, prédimensionnement). Le chemin du site (normaliser →
+     calculer) donne l'empreinte GELÉE — celle du chemin de l'écran Streamlit le jour de son retrait : les saisies,
+     les dimensions vides, chaque vérification (E_d, R_d, η, active, vérifiée), les alertes, les pinces, le statut
+     — au bit près.
+  4. (partie retirée avec l'application Streamlit)
   5. Ce que le site AFFICHE = le moteur : verdict, une ligne par pièce (taux de synthese.taux_par_element), les
      E_d / R_d de chaque vérification dans sa fenêtre, les dessins (SVG identiques à ceux des schémas du moteur),
      la note texte, la méthode, la validation (benchmark rejoué).
@@ -26,16 +28,14 @@ site calcule et affiche est ce que calcule l'écran Streamlit. Chaque contrôle 
   8. Les sélecteurs (boulon, profilés, cornière, solutions du prédimensionnement) : triés, retenu ✓, optimal ★,
      taux recalculés par le moteur ; un choix change les saisies comme l'écran Streamlit.
   9. Échappement : un texte saisi n'entre jamais brut dans un fragment.
- 10. Mutations : le comparateur de parité ROUGIT si l'on abîme valeur_widget ou les dimensions provisoires.
+ 10. Mutations : la parité gelée ROUGIT si l'on abîme valeur_widget ou les dimensions provisoires.
  11. Pureté : le module se charge et calcule dans un sous-processus où streamlit, pandas, reportlab, matplotlib,
      scipy, PIL, fitz sont REFUSÉS — c'est le chemin du navigateur.
 
-    /usr/bin/python3.12 tests/test_api_web_assemblages.py        (streamlit requis pour 2 et 4)
+    /usr/bin/python3.12 tests/test_api_web_assemblages.py
 """
-import contextlib
 import copy
 import html
-import io
 import json
 import logging
 import os
@@ -59,10 +59,11 @@ from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
-TIRAGES = int(os.environ.get("TIRAGES", "70"))       # jeux tirés au hasard par configuration (partie 3)
-CAS_ECRAN = int(os.environ.get("CAS_ECRAN", "12"))   # jeux rejoués dans l'écran Streamlit (partie 4)
+TIRAGES = 70                                         # jeux tirés au hasard par configuration (partie 3) : ceux du gel
+GEL = Gel("api_web_assemblages")
 
 
 
@@ -104,13 +105,6 @@ TOUS = dict(POUTRE_POUTRE, plat_ame_poteau="acier.assemblages.poutre_poteau.plat
             doubles_cornieres_poteau="acier.assemblages.poutre_poteau.doubles_cornieres_poteau",
             platine_about_poteau="acier.assemblages.poutre_poteau.platine_about_poteau",
             platine_beton="acier.assemblages.pied_poteau.platine_beton")
-PREFIXES = {"plat_ame": "fpl_", "doubles_cornieres": "asm_", "platine_about": "pab_"}
-
-
-def ecran(cle, nom):
-    """Un fichier d'écran Streamlit d'une configuration (ecran_saisie, ecran_resultats, interface)."""
-    import importlib
-    return importlib.import_module(f"{TOUS[cle]}.{nom}")
 
 
 def etat_de(cle, values=None, **el):
@@ -131,8 +125,9 @@ def _x(v):
     return repr(v) if isinstance(v, float) else v
 
 
-def empreinte(R):
-    """Tout ce que l'écran montre d'un résultat, flottants en repr (égalité AU BIT)."""
+def empreinte(R, _x=_x):
+    """Tout ce que l'écran montre d'un résultat, flottants en repr (égalité AU BIT) ; ``_x`` : l'écriture d'un flottant
+    (le gel les prend bruts : il a la sienne, la même sur toute machine)."""
     if R is None:
         return None
     d = {"eta_max": _x(R.eta_max), "verified": R.verified, "statut": R.statut, "geo_ok": R.get("geo_ok"),
@@ -219,44 +214,10 @@ def jeux(cle, n, graine=1):
     return out
 
 
-# ------------------------------------------------------------------ le chemin de l'écran Streamlit, sans écran
-def chemin_streamlit(cle, src):
-    """Ce que fait l'écran Streamlit d'un fichier : entrees.charger_json, chaque clé par carte.valeur_widget
-    (ecrire_entrees), puis interface.show : carte.dimensions_vides, carte.provisoire, compute."""
-    from acier.assemblages import carte as kit
-    es = ecran(cle, "ecran_saisie")
-    cfg = A.CONFIGS[cle]
-    D = es.description(cfg.E.charger_json(src)) if hasattr(es, "description") else es.D
-    brut = cfg.E.charger_json(src)
-    compute = ecran(cle, "interface").compute                    # le calcul que l'écran appelle, importé par lui
-    u = {k: kit.valeur_widget(D, k, brut.get(k)) for k in cfg.E.CLES if k not in cfg.listes}
-    for k in cfg.listes:
-        u[k] = brut.get(k)
-    # (25/11/2026) le site n'a plus de MODE prédimensionnement (les propositions s'ouvrent du résultat) : une note
-    # enregistrée dans ce mode y est relue avec la proposition du moteur RECOPIÉE (``assemblages.sans_mode_predim``) —
-    # ce que fait le bouton « Appliquer » de l'onglet Prédim de l'écran Streamlit (``moteur.apply_solution``)
-    if cfg.predim and getattr(cfg.E, "mode_predim", lambda u: False)(u):
-        try:
-            vides_ = kit.dimensions_vides(D, u)
-            pd = compute(kit.provisoire(D, u) if vides_ else u).get("pd")
-        except Exception:  # noqa: BLE001
-            pd = None
-        if pd is not None and pd.get("pick") is not None and pd.pick.get("prop"):
-            b2 = cfg.E.charger_json(cfg.predim["moteur"].apply_solution(u, pd.pick))
-            u = {k: (b2.get(k) if k in cfg.listes else kit.valeur_widget(D, k, b2.get(k))) for k in u}
-        else:
-            u = dict(u, mode_calc=cfg.E.MODE_VERIF)
-    vides = kit.dimensions_vides(D, u)
-    try:
-        R = compute(kit.provisoire(D, u) if vides else u)
-        err = None
-    except Exception as e:  # noqa: BLE001
-        R, err = None, type(e).__name__
-    return u, sorted(vides), R, err
-
+# ------------------------------------------------------------------ le chemin du site
 
 def en_predim(cle, src):
-    """La note ``src`` est-elle enregistrée en mode prédimensionnement ? (L'écran Streamlit y reste ; le site l'en sort.)"""
+    """La note ``src`` est-elle enregistrée en mode prédimensionnement ? (L'écran Streamlit y restait ; le site l'en sort.)"""
     cfg = A.CONFIGS[cle]
     return bool(cfg.predim) and getattr(cfg.E, "mode_predim", lambda u: False)(cfg.E.charger_json(src))
 
@@ -271,26 +232,21 @@ def chemin_site(cle, src, mod=A):
     return el["values"], sorted(vides), R, (err.split(" :")[0] if err else None)
 
 
-def comparer_parite(cle, cas, mod=A):
-    """Les écarts entre le chemin de l'écran Streamlit et celui du site, sur une liste de jeux."""
-    out = []
-    for nom, src in cas:
-        u1, v1, R1, e1 = chemin_streamlit(cle, src)
-        u2, v2, R2, e2 = chemin_site(cle, src, mod)
-        if u2 is None:
-            out.append((nom, "le site refuse le fichier", e2))
-            continue
-        du = [k for k in u1 if k not in A.CONFIGS[cle].listes and _x(u1[k]) != _x(u2.get(k))]
-        if du:
-            out.append((nom, "saisies", [(k, u1[k], u2.get(k)) for k in du[:3]]))
-        if v1 != v2:
-            out.append((nom, "dimensions vides", v1, v2))
-        if e1 != e2:
-            out.append((nom, "erreur", e1, e2))
-        d = ecarts(empreinte(R1), empreinte(R2))
-        if d:
-            out.append((nom, "résultat", d[:3]))
-    return out
+def figeable(cle, src, mod=A):
+    """Ce que la parité comparait du chemin du site, en valeurs que le gel prend : les saisies (hors listes), les
+    dimensions vides, l'erreur, l'empreinte du résultat — ou le refus du fichier (aucun le jour du gel)."""
+    u, v, R, e = chemin_site(cle, src, mod)
+    if u is None:
+        return {"refus": e}
+    return {"saisies": {k: x for k, x in u.items() if k not in A.CONFIGS[cle].listes}, "vides": v, "erreur": e,
+            "resultat": empreinte(R, _x=lambda x: x)}
+
+
+def comparer_parite(cle, cas, mod=A, noter=True):
+    """Les jeux dont le chemin du site n'a plus l'empreinte GELÉE (celle du chemin de l'écran Streamlit le jour de son
+    retrait) ; ``noter=False`` : une mutation, qui rejoue des jeux déjà comptés."""
+    return [(nom, "empreinte") for nom, src in cas
+            if not (GEL.tenir if noter else GEL.egal)(f"parite/{cle}/{nom}", figeable(cle, src, mod))]
 
 
 # =====================================================================================================================
@@ -320,140 +276,76 @@ for cle in A.ordre():
         and r["resume"]["niveau"] == A.niveau_R(R), (r["resume"], len(dessins)))
 
 # =====================================================================================================================
-print("\n=== 2. Les copies nommées de l'écran Streamlit ===")
-from acier.assemblages import carte as KIT  # noqa: E402
+print("\n=== 2. La parité gelée : ce que le site tenait des écrans Streamlit ===")
+# (27/12/2026, migration vers le seul site, étape 3) Cette section comparait le site aux fichiers d'écran de Streamlit :
+# valeur_widget à carte.valeur_widget, un assemblage neuf à « Créer » de la page projet, les « paramètres retenus » et la
+# phrase d'information à ce que les écrans écrivaient (rejoués avec un faux « st »). Les écrans sont retirés ; ce que le
+# site en tenait est GELÉ : les mêmes jeux, l'empreinte de ce qu'il donnait quand la comparaison était verte.
+# Dix contrôles de COPIES NOMMÉES sont partis avec les écrans (les dimensions provisoires = ecran_saisie.DIMENSIONS, sept
+# configurations ; « non revérifiés » = ecran_resultats.NON_REVERIFIES, trois attaches) : le site n'est plus la copie de
+# ces listes, il en est la source.
+import api_web.assemblages_pied as PIED  # noqa: E402
 
 rng = random.Random(7)
-ecarts_vw = []
+ecarts_vw, n_vw = [], 0
 for cle in TOUS:
-    es = ecran(cle, "ecran_saisie")
-    D = es.D
     cfg = A.CONFIGS[cle]
+    rendus = []
     for k, f in cfg.E.CHAMPS.items():
         essais = [None, "", " ", "abc", "12,5", "1e3", 0, -3, 7.25, "7", True, "Oui", "Non", "nan"]
         if f["t"] == "s":
             essais += list(f["o"]) + ["inconnue", 2, 2.0, "2.0"]
         for v in essais + [rng.uniform(-100, 1000) for _ in range(3)]:
-            a, b = KIT.valeur_widget(D, k, v), A.valeur_widget(cfg, k, v)
-            if _x(a) != _x(b):
-                ecarts_vw.append((cle, k, v, a, b))
-chk("valeur_widget du site = carte.valeur_widget de l'écran Streamlit (7 configurations, chaque champ, 20 saisies)",
-    not ecarts_vw, ecarts_vw[:4])
-for cle in TOUS:
-    chk(f"{cle} : les dimensions provisoires = ecran_saisie.DIMENSIONS", A.CONFIGS[cle].dimensions == ecran(cle, "ecran_saisie").D.DIMENSIONS,
-        (A.CONFIGS[cle].dimensions, ecran(cle, "ecran_saisie").D.DIMENSIONS))
+            rendus.append((k, v, A.valeur_widget(cfg, k, v)))
+    n_vw += len(rendus)
+    if not GEL.tenir(f"valeur_widget/{cle}", rendus):
+        ecarts_vw.append(cle)
+chk(f"valeur_widget du site rend ce que rendait carte.valeur_widget de l'écran Streamlit (7 configurations, chaque champ, "
+    f"20 saisies : {n_vw} valeurs gelées)", not ecarts_vw and n_vw > 2000, (ecarts_vw, n_vw))
 diff_neuf = []
 for cle in TOUS:
-    es = ecran(cle, "ecran_saisie")
     cfg = A.CONFIGS[cle]
-    creer = {k: es.valeur_widget(k, v) for k, v in cfg.E.defaults().items()}      # projet_ui.creer
-    creer["id_rep"] = "A1"
     neuf = A.nouvel_assemblage(cle, "A1")["values"]
-    d = [k for k in creer if k not in cfg.listes and _x(creer[k]) != _x(neuf[k])]
-    R1 = ecran(cle, "interface").compute(creer)
     R2 = A.calculer(cfg, {"values": neuf})[0]
-    if d or ecarts(empreinte(R1), empreinte(R2)):
-        diff_neuf.append((cle, d[:3], ecarts(empreinte(R1), empreinte(R2))[:2]))
-chk("un assemblage neuf = « Créer » de la page projet Streamlit (projet_ui.creer : defaults() mis en forme des widgets), "
-    "7 configurations, même résultat — le pied de poteau neuf s'ouvre sur le calcul à la main", not diff_neuf, diff_neuf)
-for cle, copie in (("plat_ame", PP.NON_REVERIFIES_PA), ("doubles_cornieres", PP.NON_REVERIFIES_DC), ("platine_about", PP.NON_REVERIFIES_PB)):
-    chk(f"{cle} : « non revérifiés » = ecran_resultats.NON_REVERIFIES", tuple(copie) == tuple(ecran(cle, "ecran_resultats").NON_REVERIFIES))
+    if not GEL.tenir(f"neuf/{cle}", {"saisies": {k: v for k, v in neuf.items() if k not in cfg.listes},
+                                     "resultat": empreinte(R2, _x=lambda x: x)}):
+        diff_neuf.append(cle)
+chk("un assemblage neuf = ce que donnait « Créer » de la page projet Streamlit (defaults() mis en forme des widgets), "
+    "7 configurations, mêmes saisies, même résultat — le pied de poteau neuf s'ouvre sur le calcul à la main",
+    not diff_neuf and PIED.CA.est_manuel_R(A.calculer(A.CONFIGS["platine_beton"],
+                                                      {"values": A.nouvel_assemblage("platine_beton", "A1")["values"]})[0]),
+    diff_neuf)
+for cle in POUTRE_POUTRE:
     chk(f"{cle} : visserie par défaut = entrees.VISSERIE_DEFAUT", A.VISSERIE_DEFAUT == A.CONFIGS[cle].E.VISSERIE_DEFAUT)
-
-
-class FauxSt:
-    """Un « st » qui enregistre au lieu d'afficher (les tableaux arrivent par tableau_md, remplacé)."""
-
-    def __init__(self):
-        self.tables, self.textes = [], []
-
-    def markdown(self, x="", *a, **k):
-        (self.tables if isinstance(x, tuple) else self.textes).append(x)
-
-    caption = markdown
-
-    def columns(self, spec, **k):
-        return [self] * (spec if isinstance(spec, int) else len(spec))
-
-    def container(self, *a, **k):
-        return self
-
-    expander = container
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def button(self, *a, **k):
-        return False
-
-    def __getattr__(self, nom):
-        return lambda *a, **k: None
-
-
-@contextlib.contextmanager
-def faux_st(ER):
-    """ecran_resultats avec un faux « st », tableau_md qui rend ses lignes, bloc_alerte muet."""
-    fs = FauxSt()
-    avant = (ER.st, ER.tableau_md, getattr(ER, "bloc_alerte", None))
-    ER.st = fs
-    ER.tableau_md = lambda h, rows, **k: ("TAB", tuple(h), [[str(x) for x in r] for r in rows])
-    ER.bloc_alerte = lambda *a, **k: None
-    try:
-        yield fs
-    finally:
-        ER.st, ER.tableau_md, ER.bloc_alerte = avant
-
 
 ecarts_par, n_par = [], 0
 for cle in POUTRE_POUTRE:
-    ER = ecran(cle, "ecran_resultats")
     cfg = A.CONFIGS[cle]
     for nom, src in jeux(cle, 25, graine=2):
         el = A.normaliser({"assemblages": [{"type": cle, "values": src}]})["assemblages"][0]
         R, vides, err = A.calculer(cfg, el)
         if R is None or vides:
             continue
-        with faux_st(ER) as fs:
-            ER._parametres_retenus(R)
-        # (23/12/2026, le harnais SUIT : les milliers et les unités du site — « 6 050 mm² » —, le reste au caractère près)
-        ecran_ = [[A.net(x) for x in li] for t in fs.tables if t[1] == ("Paramètre", "Valeur") for li in t[2]]
-        site = [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
         n_par += 1
-        # (réunion de l'étape 5, la suite SUIT : le site écrit un nombre négatif avec le signe moins, « −26,0 mm » (``commun._signe``),
-        #  l'écran Streamlit avec le trait d'union du clavier — la même valeur : ``LU.meme`` compare les mots et les VALEURS)
-        if not LU.meme(ecran_, site):
-            ecarts_par.append((cle, nom, ecarts(ecran_, site)[:2]))
-import api_web.assemblages_pied as PIED  # noqa: E402
-import importlib  # noqa: E402
+        if not GEL.tenir(f"parametres/{cle}/{nom}", [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]):
+            ecarts_par.append((cle, nom))
 ecarts_inf, n_inf = [], 0
 for nom, src in jeux("platine_beton", 12, graine=3):
     el = A.normaliser({"assemblages": [{"type": "platine_beton", "values": src}]})["assemblages"][0]
     R, vides, err = A.calculer(A.CONFIGS["platine_beton"], el)
     if R is None or vides:
         continue
-    manuel = PIED.CA.est_manuel_R(R)
-    ER = importlib.import_module(TOUS["platine_beton"] + (".manuel.ecran" if manuel else ".ecran_resultats"))
-    fs = FauxSt()
-    avant = ER.st
-    ER.st = fs
-    try:
-        ER.information(R)
-    finally:
-        ER.st = avant
-    ecran_ = "".join(fs.textes).replace("en tête de la carte", "(section Assemblage)")
     n_inf += 1
-    if ecran_ != PIED.note_information(R):
-        ecarts_inf.append((nom, manuel, ecran_[:80], PIED.note_information(R)[:80]))
-chk(f"pied de poteau : la phrase d'information = ecran_resultats.information / manuel.ecran.information ({n_inf} résultats, "
-    "« en tête de la carte » devient « (section Assemblage) »)", n_inf >= 8 and not ecarts_inf, ecarts_inf[:2])
-chk(f"« Paramètres retenus » = ce qu'écrit ecran_resultats._parametres_retenus ({n_par} résultats, trois attaches)",
+    if not GEL.tenir(f"information/{nom}", PIED.note_information(R)):
+        ecarts_inf.append(nom)
+chk(f"pied de poteau : la phrase d'information = ce qu'écrivaient ecran_resultats.information / manuel.ecran.information "
+    f"({n_inf} résultats gelés ; « en tête de la carte » y est devenu « (section Assemblage) »)", n_inf >= 8 and not ecarts_inf,
+    ecarts_inf[:2])
+chk(f"« Paramètres retenus » = ce qu'écrivait ecran_resultats._parametres_retenus ({n_par} résultats gelés, trois attaches)",
     n_par > 60 and not ecarts_par, ecarts_par[:2])
 
 # =====================================================================================================================
-print("\n=== 3. La parité du calcul : fichier → saisies → moteur (écran Streamlit / site) ===")
+print("\n=== 3. La parité du calcul : fichier → saisies → moteur (le site contre l'empreinte gelée de l'écran Streamlit) ===")
 logging.disable(logging.CRITICAL)
 CAS = {}
 total, couverture = 0, {}
@@ -483,56 +375,6 @@ for cle in POUTRE_POUTRE:
         "que le site relit en vérification (aucun de ses calculs ne reste dans ce mode)",
         all(e[k] > 0 for k in ("vérifié", "non vérifié", "à compléter", "prédim")) and e["en mode prédim"] == 0, e)
 print(f"     ({total} jeux comparés)")
-
-# =====================================================================================================================
-print("\n=== 4. L'écran Streamlit lui-même (AppTest, l'application réelle) ===")
-try:
-    from streamlit.testing.v1 import AppTest
-except ImportError:                                               # pragma: no cover
-    AppTest = None
-    chk("streamlit est installé (python3.12)", False)
-if AppTest:
-    for cle, pre in PREFIXES.items():
-        es = ecran(cle, "ecran_saisie")
-        cfg = A.CONFIGS[cle]
-        at = AppTest.from_file(os.path.join(RACINE, "streamlit_app.py"), default_timeout=240)
-        at.session_state["page"] = "Assemblages métalliques"
-        with contextlib.redirect_stderr(io.StringIO()):
-            at.run()
-            at.button(key=f"asm_btn_open_{cle}").click()
-            at.run()
-        ouvert = not at.exception and at.session_state["asm_courant"] == cle
-        chk(f"{cle} : l'écran Streamlit s'ouvre depuis la page projet", ouvert, at.exception)
-        if not ouvert:
-            continue
-        # (sans les notes en mode prédimensionnement : l'écran Streamlit y reste, le site les en sort — leur parité est
-        #  celle du bouton « Appliquer », contrôlée plus haut par ``chemin_streamlit``)
-        cas = [c for c in CAS[cle] if not en_predim(cle, c[1]) and not chemin_site(cle, c[1])[1]
-               and chemin_site(cle, c[1])[3] is None][:CAS_ECRAN]
-        diffs, vus = [], 0
-        for nom, src in cas:
-            brut = cfg.E.charger_json(src)
-            for k in cfg.E.CLES:                                  # interface.ecrire_entrees : ce que fait « Ouvrir »
-                at.session_state[pre + k] = es.valeur_widget(k, brut.get(k))
-            at.session_state[f"_{pre}R"] = None
-            with contextlib.redirect_stderr(io.StringIO()):
-                at.run()
-            R_ecran = at.session_state[f"_{pre}R"]
-            R_site = chemin_site(cle, src)[2]
-            vus += R_ecran is not None
-            d = ecarts(empreinte(R_ecran), empreinte(R_site))
-            if d or at.exception:
-                diffs.append((nom, d[:3], at.exception))
-        chk(f"{cle} : {vus} jeux chargés dans l'écran Streamlit, son résultat a l'empreinte de celui du site",
-            vus == len(cas) and len(cas) >= min(CAS_ECRAN, 8) and not diffs, diffs[:2])
-        # une saisie au clavier : le widget rend un flottant, le site le même
-        at.session_state[pre + "V_Ed"] = 210.0
-        with contextlib.redirect_stderr(io.StringIO()):
-            at.run()
-        e = etat_de(cle, cas[-1][1] if cas else {})
-        A.modifier(e, ["v", "V_Ed"], "210")
-        chk(f"{cle} : « V_Ed = 210 » saisi au clavier : même résultat à l'écran et sur le site",
-            not ecarts(empreinte(at.session_state[f"_{pre}R"]), empreinte(r_de(e))))
 
 # =====================================================================================================================
 print("\n=== 5. Ce que le site affiche = le moteur ===")
@@ -924,7 +766,7 @@ for cle in POUTRE_POUTRE:
         "<img" not in frag and frag.count("&lt;img src=x onerror=alert(1)&gt;") >= 3, frag.count("&lt;img"))
 
 # =====================================================================================================================
-print("\n=== 10. Mutations : le comparateur de parité rougit ===")
+print("\n=== 10. Mutations : la parité gelée rougit ===")
 
 
 class Mutant:
@@ -940,14 +782,14 @@ for nom_m, mutation in (("valeur_widget sans la virgule française", lambda cfg,
                         ("valeur_widget qui garde une option inconnue", lambda cfg, k, v: (str(v) if cfg.E.CHAMPS.get(k, {}).get("t") == "s" and v is not None else vw0(cfg, k, v)))):
     A.valeur_widget = mutation
     try:
-        n = len(comparer_parite("plat_ame", CAS["plat_ame"]))
+        n = len(comparer_parite("plat_ame", CAS["plat_ame"], noter=False))
     finally:
         A.valeur_widget = vw0
     chk(f"mutation « {nom_m} » : la parité rougit ({n} jeux en écart)", n > 0)
 ac0 = A.a_calculer
 A.a_calculer = lambda cfg, u: u
 try:
-    n = len(comparer_parite("doubles_cornieres", CAS["doubles_cornieres"]))
+    n = len(comparer_parite("doubles_cornieres", CAS["doubles_cornieres"], noter=False))
 finally:
     A.a_calculer = ac0
 chk(f"mutation « dimensions vides non remplacées par les provisoires » : la parité rougit ({n} jeux en écart)", n > 0)
@@ -962,7 +804,7 @@ chk("mutation « saisie sans refus » : le contrôle des refus rougit (rangées 
 mot0 = A.CONFIGS["platine_about"].calculer
 A.CONFIGS["platine_about"].calculer = lambda u: mot0(dict(u, V_Ed=(u.get("V_Ed") or 0) * 1.0000001))
 try:
-    n = len(comparer_parite("platine_about", CAS["platine_about"][:15]))
+    n = len(comparer_parite("platine_about", CAS["platine_about"][:15], noter=False))
 finally:
     A.CONFIGS["platine_about"].calculer = mot0
 chk(f"mutation « V_Ed × 1,0000001 » : l'empreinte au bit près rougit ({n} jeux)", n > 0)
@@ -1462,7 +1304,7 @@ finally:
 chk("mutation « refus affiché brut (« Données incomplètes : HorsTable : … ») » : le contrôle rougit", rouge)
 
 # =====================================================================================================================
-print("\n=== 14. Lot B : une dimension décimale s'écrit à la virgule (écran, fenêtres, vues, texte, note PDF) ===")
+print("\n=== 14. Lot B : une dimension décimale s'écrit à la virgule (écran, fenêtres, vues, note PDF) ===")
 # « platine 500×500×260.5 » (en-tête du pied, signalé par la contre-vérification) : les dimensions saisies ou proposées
 # passent par le formateur de l'écran (acier.formats.nb, dont api_web.commun.nb est un nom), jamais par js_str ni « :g ».
 # Seuls restent à point les renvois de clause (« Tab. 6.4 ») et les classes (« 8.8 ») : ce sont ceux de la note entière.
@@ -1478,10 +1320,12 @@ CAS_VIRGULE = [
     ("platine_beton", COMPLET_PIED, {"tp_u": "25,5", "w_x": "400,5", "bc_u": "900,5"},
      ["500×500×25,5", "wx = 400,5", "massif 900,5×900"]),
     ("plat_ame", None, {"tp_u": "10,5", "a_w": "5,5", "V_Ed": "125,5"}, ["190 × 100 × 10,5", "a = 5,5 mm", "V = 125,5 kN"]),
-    ("platine_about", None, {"tp_u": "10,5", "p3_u": "90,5"}, ["190 × 150 × 10,5", "p3 = 90,5 mm"]),
+    # (27/12/2026, étape 3 de la migration : « p3 = 90,5 mm » et « hc = 290,5 mm » étaient les écritures de l'export
+    #  texte, parti avec Streamlit ; le plan de la note écrit « p3 = 90,5 », la vue « hc = 290,5 »)
+    ("platine_about", None, {"tp_u": "10,5", "p3_u": "90,5"}, ["190 × 150 × 10,5", "p3 = 90,5"]),
     ("plat_ame_poteau", None, {"tp_u": "10,5"}, ["290 × 100 × 10,5", "290×100×10,5"]),
     ("platine_about_poteau", None, {"tp_u": "10,5"}, ["290 × 220 × 10,5", "290×220×10,5"]),
-    ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5 mm"]),
+    ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5"]),
     ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
     ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kN·m"]),
     # (intégration du lot B, point 24 : « tc = 11 » pour 10,5 mm — l'arrondi à l'entier d'une épaisseur saisie ; « tc = 10,5 mm »)
@@ -1499,10 +1343,8 @@ def _sorties(e):
     r = A.resultat(e)
     out = {k: _textes_html(r.get(k, "")) for k in ("resultat", "volets", "statut_html", "donnees", "elements")}
     out["vues"] = " ".join(_textes_html(v.get("svg", "")) + " " + _textes_html(v.get("entete", "")) for v in r["vues"])
-    el = A._actif(e)
-    R = A.calculer(A._cfg(el), el)[0]
-    # (l'export texte du moteur — l'écran Streamlit le montre ; le site ne le montre plus, 25/11/2026)
-    out["texte"] = importlib.import_module(A.pour(A._cfg(el), R).S.__name__.rsplit(".", 1)[0] + ".texte").construire_texte(R)
+    # (27/12/2026, étape 3 de la migration : l'export texte du moteur, que seul l'écran Streamlit montrait, est parti
+    #  avec lui ; il n'est plus lu ici)
     doc = pymupdf.open(stream=NA_.document(e, {"nom_projet": "Essai"}), filetype="pdf")
     out["pdf"] = " ".join(" ".join(p.get_text() for p in doc).split())
     return {k: " ".join(v.replace(" ", " ").split()) for k, v in out.items()}
@@ -1537,7 +1379,7 @@ def ctl_virgule(cas=CAS_VIRGULE):
 
 ec = ctl_virgule()
 chk(f"lot B : les dimensions et efforts décimaux s'écrivent à la virgule dans l'en-tête, les pièces, les fenêtres, les "
-    f"vues, le texte et la note PDF des {len(set(c[0] for c in CAS_VIRGULE))} assemblages (« platine 500×500×25,5 », "
+    f"vues et la note PDF des {len(set(c[0] for c in CAS_VIRGULE))} assemblages (« platine 500×500×25,5 », "
     f"« hc 190,5 », « V = 125,5 kN ») ; à point, seuls les renvois de clause", not ec, ec[:4])
 # formats.nb / formats.fixe : copies NOMMÉES de commun._nb / commun._fixe (le moteur n'importe pas l'écran, et l'écran
 # n'importe pas acier/formats.py : il entrerait dans l'empreinte de tous les modules) — ce contrôle les lie. (lot DH,
@@ -1566,7 +1408,6 @@ chk(f"… un seul formateur : acier.formats.nb et .fixe écrivent comme commun._
 chk("mutation « la copie du moteur écrit au point » : le contrôle de la copie rougit",
     _ecarts_copie(lambda x, d=3: FMT_.nb(x, d).replace(",", ".")) != [])
 from acier.assemblages.pied_poteau.platine_beton.manuel import note as _NM  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import texte as _TPA  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as _MDC  # noqa: E402
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as _MDC2  # noqa: E402
 from acier import js as JS_  # noqa: E402
@@ -1586,8 +1427,9 @@ chk("mutation « efforts de la phrase de l'en-tête (acier/projet.description, E
 for nom, mod, sous in [("dimensions du pied dans la phrase de l'en-tête (acier/projet.description, « platine 500×500×25.5 »)", PJ_, "platine_beton"),
                        ("en-tête de la note du pied, calcul manuel (« Platine 500×500×25.5 »)", _NM, "platine_beton"),
                        ("pièces et fenêtres des attaches poutre–poutre (api_web/assemblages_poutre)", PP, "plat_ame"),
-                       ("texte du plat d'âme (« plat 190x100x10.5 »)", _TPA, "plat_ame"),
-                       ("cornière personnalisée (« L100.5x100x10.5 »)", _MDC, "doubles_cornieres"),
+                       # (27/12/2026, étape 3 de la migration : la mutation « cornière personnalisée (« L100.5x100x10.5 ») »
+                       #  du moteur des doubles cornières poutre–poutre ne se lisait que dans l'export texte ; elle est
+                       #  partie avec lui — la cornière personnalisée reste tenue sur poteau, ci-dessous)
                        # (intégration du lot B, point 24) la cornière personnalisée et son épaisseur (« tc = 10,5 mm ») sur poteau
                        ("cornière personnalisée sur poteau (« L100.5x100x10.5 », « tc = 10.5 »)", _MDC2, "doubles_cornieres_poteau")]:
     avant = mod.nb
@@ -1786,6 +1628,10 @@ try:
 finally:
     A.C.avis = _avis0
 chk("mutation vue rouge : sans calcul, la raison revient dans un cadre « verdict »", any("saisie refusée" in x for x in _r) and any("dimension vide" in x for x in _r), _r)
+
+# =====================================================================================================================
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 500)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

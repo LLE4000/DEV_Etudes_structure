@@ -1,0 +1,98 @@
+{
+ "quoi": "Ce que l'écran Streamlit des charges de plancher (modules/charges_plancher.py) donnait, et que le site ne redonne pas tel quel : les exceptions qui l'arrêtaient, sa phrase du balayage, les notes où il proposait d'autres filières que le site, les textes qu'il affichait, ce que ses formulaires lisaient et écrivaient, ses listes. Relevé sur l'écran exécuté une dernière fois par tests/test_charges_plancher_parite.py du commit ci-dessous (44 contrôles verts) ; les listes, dans son texte.",
+ "commit": "a5c3cf62",
+ "releve": "28/12/2026",
+ "arrets": {
+  "madrier 600 × 200 sous un pied 300 × 300 (l'écran s'arrête)": ["ValueError", "Empreinte plus grande que le plateau."],
+  "parts annexe C « 0:0,5 » lues {0: 0} par l'écran (division par zéro)": ["ZeroDivisionError", "float division by zero"]
+ },
+ "resume_hourdis": "Hourdis générique 200 · L 7,20 m · 8 × 1,20 m · Clavetés",
+ "phrases_balayage": {
+  "proposition trouvée (étançon de 120 kN sans filière)": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "proposition trouvée (étançon de 90 kN)": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "seconde proposition (filière F1p0 déjà appliquée)": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "exemple hourdis": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "exemple dalle": "Positions admissibles du centre de l'engin : de 1,53 à 3,44 m par pas de 10 cm (20 positions sur 20).",
+  "valeurs admissibles de service": "Positions admissibles du centre de l'engin : de 2,35 à 4,85 m par pas de 10 cm (18 positions sur 26).",
+  "appui d'engin exactement sur un joint entre éléments": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 2": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 4": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 5": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 7": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 9": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 14": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 20": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.",
+  "hasard n° 24": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
+ },
+ "phrases_balayage_ecart": {
+  "deux zones": "Positions admissibles du centre de l'engin : de 0,00 à 7,20 m par pas de 10 cm (22 positions sur 73).",
+  "répartiteur exigé partout": "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
+ },
+ "appuis_bord": [
+  ["P1", "45.0", "Tôle acier S235 · 600 × 600 × 30", "—", "—"],
+  ["P2", "45.0", "Tôle acier S235 · 600 × 600 × 30", "—", "—"],
+  ["P3", "5.0", "Tôle acier S235 · 600 × 600 × 30", "H4", "38 %"],
+  ["P4", "5.0", "Tôle acier S235 · 600 × 600 × 30", "H4", "38 %"]
+ ],
+ "propositions_autres": ["proposition trouvée (étançon de 90 kN)", "hasard n° 4", "hasard n° 5", "hasard n° 7", "hasard n° 24", "hasard n° 28"],
+ "textes_proposition": {
+  "proposition trouvée (étançon de 120 kN sans filière)": ["Proposition : IPE 330 × 3,60 m sous T1 → pire taux du système 96 % (H2). Taux montés chez les voisins : H3 70 → 81 %, H6 64 → 76 %."],
+  "proposition trouvée (étançon de 90 kN)": ["Proposition : IPE 200 × 2,40 m sous T1 → pire taux du système 96 % (H2). Taux montés chez les voisins : H4 96 → 96 %, H5 96 → 96 %."],
+  "seconde proposition (filière F1p0 déjà appliquée)": ["Proposition : HEA 140 × 3,60 m sous E1.P1, E1.P2 → pire taux du système 100 % (HEA 140 · 3,60 m). Taux montés chez les voisins : H5 95 → 100 %, H6 67 → 95 %."],
+  "appui d'engin exactement sur un joint entre éléments": ["Proposition : IPE 180 × 2,40 m sous E1.P3, E1.P4 → pire taux du système 95 % (H3). Taux montés chez les voisins : H3 80 → 95 %."],
+  "hasard n° 2": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 4": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 5": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 7": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 9": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 12": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 15": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (0 essais)."],
+  "hasard n° 20": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (0 essais)."],
+  "hasard n° 24": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 25": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 26": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (284 essais)."],
+  "hasard n° 28": ["Aucune filière du catalogue ne ramène tout le système sous 100 % (497 essais)."]
+ },
+ "propositions_ecarts": {
+  "essieu": {"cas": "C1", "filieres": [{"id": "F1p0", "longueur": 4.8, "nom": "IPE 550", "orientation": "y", "x": 4.325, "y": 5.775}, {"id": "F1p1", "longueur": 4.8, "nom": "IPE 550", "orientation": "y", "x": 4.325, "y": 3.825}, {"id": "F1p2", "longueur": 4.8, "nom": "IPE 550", "orientation": "y", "x": 1.255, "y": 5.775}, {"id": "F1p3", "longueur": 4.8, "nom": "IPE 550", "orientation": "y", "x": 1.255, "y": 3.825}], "gouverne": {"famille": "flexion", "objet": "H4", "taux": 0.9914793470597807}, "repartiteurs": {"E1.R1": {"id": "F1p0", "type": "filiere"}, "E1.R2": {"id": "F1p1", "type": "filiere"}, "E1.R3": {"id": "F1p2", "type": "filiere"}, "E1.R4": {"id": "F1p3", "type": "filiere"}}, "taux_max": 0.9914793470597807, "taux_montes": [{"apres": 0.676671946369252, "avant": 0.21555421875, "nom": "H2"}, {"apres": 0.9467378177074639, "avant": 0.21555421874999997, "nom": "H3"}, {"apres": 0.9467378177009058, "avant": 0.21555421874999986, "nom": "H6"}, {"apres": 0.6766719463672237, "avant": 0.2155542187500002, "nom": "H7"}], "texte": "IPE 550 × 4,80 m sous E1.R1, E1.R2, E1.R3, E1.R4", "trouve": true},
+  "filiere_posee": {"cas": "C1", "filieres": [{"id": "F2p0", "longueur": 2.4, "nom": "IPE 120", "orientation": "y", "x": 3.6, "y": 6.6}], "gouverne": {"famille": "flexion", "objet": "H6", "taux": 0.9870132415067908}, "repartiteurs": {"T2": {"id": "F2p0", "type": "filiere"}}, "taux_max": 0.9870132415067908, "taux_montes": [{"apres": 0.6348229786488235, "avant": 0.46356676785906986, "nom": "H5"}, {"apres": 0.5391271895131586, "avant": 0.36787097872340463, "nom": "H7"}], "texte": "IPE 120 × 2,40 m sous T2", "trouve": true}
+ },
+ "seconde_proposition": {"trouve": true, "ids": ["F1p0", "F1p0", "F1p1"], "filieres": [["IPE 330", 6.7, 4.8, 3.6], ["HEA 140", 1.25, 7.32, 3.6], ["HEA 140", 5.95, 7.32, 3.6]]},
+ "parts": [
+  ["0:0.5, 1:0.25", "{\"0\": 0.5, \"1\": 0.25}"],
+  ["0:0.5;1:0.25", "{\"0\": 0.5, \"1\": 0.25}"],
+  ["0:0,5", "{\"0\": 0.0}"],
+  ["", "null"],
+  ["  ", "null"],
+  ["0:0.5, 1", "{\"0\": 0.5}"],
+  ["a:b", "ValueError"],
+  ["0:1:2", "ValueError"],
+  ["2:0.1, 0:0.8", "{\"0\": 0.8, \"2\": 0.1}"],
+  ["0 : 0.6 ; 1 : 0.2", "{\"0\": 0.6, \"1\": 0.2}"],
+  ["0:-0.5", "{\"0\": -0.5}"],
+  ["1:0.5", "{\"1\": 0.5}"]
+ ],
+ "fiches_repartiteurs": [
+  ["Plateau azobé 800", [{"A": 800.0, "Bp": 800.0, "E": 12000.0, "f": 18.0, "masse": 30.0, "materiau": "Azobé", "nom": "Plateau azobé 800", "source": "fiche 2026", "t": 80.0, "type": "plateau"}]],
+  ["Tôle S355", [{"A": 600.0, "Bp": 600.0, "E": 210000.0, "f": 355.0, "masse": 0.0, "materiau": "S355", "nom": "Tôle S355", "source": "", "t": 25.0, "type": "plateau"}]],
+  ["OSB sans f", [{"A": 1250.0, "Bp": 625.0, "E": 4000.0, "f": null, "masse": 8.0, "materiau": "OSB", "nom": "OSB sans f", "source": "", "t": 18.0, "type": "plateau"}]],
+  ["Madrier C24 75×225", [{"E": 11000.0, "f": 14.8, "masse": 8.0, "materiau": "Bois C24", "nom": "Madrier C24 75×225", "section": {"b": 75.0, "h": 225.0}, "source": "EN 338", "type": "filiere"}]],
+  ["HEB 200 S355", [{"E": 210000.0, "f": 355.0, "masse": 61.3, "materiau": "S355", "nom": "HEB 200 S355", "section": {"profil": "HEB 200"}, "source": "", "type": "filiere"}]],
+  ["  Espace  ", [{"E": 210000.0, "f": 235.0, "masse": 0.0, "materiau": "S235", "nom": "Espace", "section": {"b": 100.0, "h": 300.0}, "source": "", "type": "filiere"}]]
+ ],
+ "fiches_engins": [
+  ["Grue X 12 t", [{"appuis": [{"P": 0.0, "a": 0.3, "b": 0.3, "dx": 2.3, "dy": -2.3, "nom": "P1", "phi": 1.0}, {"P": 0.0, "a": 0.3, "b": 0.3, "dx": 2.3, "dy": 2.3, "nom": "P2", "phi": 1.0}, {"P": 0.0, "a": 0.3, "b": 0.3, "dx": -2.3, "dy": -2.3, "nom": "P3", "phi": 1.0}, {"P": 0.0, "a": 0.3, "b": 0.3, "dx": -2.3, "dy": 2.3, "nom": "P4", "phi": 1.0}], "generique": false, "nom": "Grue X 12 t", "silhouette": {"fleche": 4.0, "largeur": 2.5, "longueur": 5.5}, "source": "doc 2026 p. 4", "type_appuis": "pieds"}]],
+  ["Nacelle Y", [{"appuis": [{"P": 22.5, "a": 0.2, "b": 0.25, "dx": 1.0, "dy": -0.5, "nom": "R1", "phi": 1.4}, {"P": 18.0, "a": 0.2, "b": 0.25, "dx": -1.0, "dy": 0.5, "nom": "R2", "phi": 1.0}], "generique": false, "nom": "Nacelle Y", "silhouette": {"fleche": 0.0, "largeur": 1.2, "longueur": 2.5}, "source": "", "type_appuis": "roues"}]],
+  ["Chenillard", [{"appuis": [{"P": 80.0, "a": 0.4, "b": 0.4, "dx": 0.0, "dy": 0.0, "nom": "S1", "phi": 1.0}], "generique": false, "nom": "Chenillard", "silhouette": {"fleche": 1.5, "largeur": 2.2, "longueur": 4.0}, "source": "x", "type_appuis": "chenilles"}]]
+ ],
+ "listes": {
+  "TYPES": {"hourdis": "Hourdis", "dalle": "Dalle BA", "predalle": "Prédalle"},
+  "ETATS_H": {"poses": "Posés", "clavetes": "Clavetés", "chapes": "Chapés"},
+  "FAMILLES": [["flexion", "Flexion"], ["tranchant", "Tranchant"], ["local", "Local"], ["plateau", "Plateaux"], ["filiere", "Filières"], ["joint", "Joints"]],
+  "MATERIAUX": ["S235", "S355", "Bois C24", "Azobé", "OSB", "Autre"],
+  "RECTANGLE": "— rectangle b × h —",
+  "FY": {"S235": 235.0, "S355": 355.0},
+  "APPUIS_DEFAUT": [{"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P2", "dx": 2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P3", "dx": -2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}],
+  "CHASSIS_DEFAUT": {"longueur": 5.0, "largeur": 2.4, "fleche": 3.0}
+ }
+}

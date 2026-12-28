@@ -1,5 +1,13 @@
-streamlit
+# Ce que les SUITES, les OUTILS et les notes PDF du dépôt chargent au-delà de la bibliothèque standard.
+# Le SITE n'installe rien : il calcule dans le navigateur (Pyodide), avec les paquets que site/web expédie.
+# (27/12/2026) streamlit et pandas sont partis avec l'application Streamlit ; numpy, qui n'arrivait que par eux,
+# est nommé — avec ce que les suites et les outils chargeaient déjà sans que ce fichier le dise.
+numpy
 reportlab
-matplotlib
-pandas
 pymupdf
+pypdf
+fonttools
+pillow
+matplotlib
+scipy
+openpyxl

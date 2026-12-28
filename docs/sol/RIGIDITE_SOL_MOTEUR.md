@@ -1,5 +1,7 @@
 # Rigidité du sol — le moteur sans Streamlit et le module du site
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 L'écran Streamlit `modules/rigidite_sol.py` v5.0 (« Raideur élastique des sols », avec `sol_base.py`, `sol_theorie.py`,
 `sol_import.py`) reste la **référence** et le **secours** : il n'est pas modifié. Son calcul est extrait dans le paquet
 `sol/` (bibliothèque standard seule), qui tourne aussi dans le navigateur (Pyodide) ; le site « Stab Méthodes » le met en
@@ -848,8 +850,10 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
 - **Une profondeur déduite de deux cotes, une limite de couche** s'écrivent comme les saisies dont elles se déduisent (`sol._prof`) :
   « assise à 0,875 m sous ce terrain » — « 0,88 m » se lisait à côté de « −0,875 » et de « D = 0,875 m ». La profondeur d'influence et le
   profil sans module, intégrés tranche par tranche, gardent deux décimales.
-- **Les messages de `sol/`** qui parlent de l'ancien écran, d'un outil absent du navigateur ou d'une fonction (« L'écran Streamlit s'arrête
-  sur une erreur au même endroit… ») passent par `api_web/sol._dit`, dans les mots du site ; les fichiers de `sol/` ne changent pas.
+- **Les messages de `sol/`** qui parlaient de l'ancien écran, d'un outil absent du navigateur ou d'une fonction (« L'écran Streamlit
+  s'arrête sur une erreur au même endroit… ») passaient par `api_web/sol._dit`, dans les mots du site. Depuis le retrait de Streamlit
+  (27/12/2026), `sol/` écrit lui-même ces mots — le texte affiché est le même, tenu par `tests/test_api_web_sol.py` — et `_dit` ne
+  retire plus que la valeur Python d'une lecture ratée.
 - **σ'_v0** porte son indice dans les phrases du calcul ; ν = 0,3 partout (« 0,30 » se lisait dans les aides).
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses

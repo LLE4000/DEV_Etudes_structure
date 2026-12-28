@@ -423,3 +423,51 @@ Chaque étape de la migration ajoutera sa mesure ; l'écart se lit depuis l'audi
 - **Les tests comptent 157 268 lignes**, à part : dont 918 pour le témoin d'identité (ses outils et ses 23 suites ; ses
   2,9 Mo de parcours et d'empreintes sont des données, pas du code).
 
+
+## Mesure du 28/12/2026 — migration, étape 3, premier temps : Streamlit retiré (commit bb52b81c)
+
+L'application Streamlit est retirée du dépôt (`docs/site/mesures/2026-12-27_retrait_streamlit.md`) : ses écrans, ses
+suites, ses outils. Le tableau se lit face à la mesure du 27/12/2026, le départ de la migration ; les deux groupes vidés
+gardent leur ligne, le retrait se lit dans la colonne des écarts.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le 2026-12-27 (départ de la migration) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 4 085 | 6 023 | 13 | — |
+| Dalles et prédalles | 5 367 | 8 302 | 21 | — |
+| Charges sur plancher | 6 993 | 9 717 | 25 | — |
+| Fondations de grues | 5 848 | 8 059 | 21 | — |
+| Taux d'armature | 2 273 | 3 206 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 150 | 1 616 | 10 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 293 | 3 307 | 9 | — |
+| Cornières | 4 151 | 6 335 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 29 406 | 42 090 | 148 | −87 |
+| Soudures | 14 247 | 19 506 | 38 | — |
+| Garde-corps | 6 481 | 9 001 | 15 | — |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 318 | 7 534 | 12 | −8 |
+| Générateur SAF | 7 135 | 9 989 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 138 | 16 307 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 830 | 40 902 | 135 | −8 |
+| **Total du site** | **162 160** | **229 719** | **649** | **−103** |
+| Ancien logiciel Streamlit, le code que lui seul chargeait (hors site, retiré le 27/12/2026) | 0 | 0 | 0 | −20 597 |
+| Code que seuls des tests chargeaient : ancien moteur du choix de profilé, aide de parité (hors site, retiré le 27/12/2026) | 0 | 0 | 0 | −589 |
+| Outils, maquettes et scripts des docs (hors site) | 17 029 | 21 303 | 100 | −1 162 |
+| Tests (hors site) | 148 482 | 189 982 | 363 | −8 786 |
+
+À lire :
+
+- **Hors tests, le dépôt perd 22 451 lignes de code (−11,1 %)** : 201 640 → 179 189. Le code que seul Streamlit
+  chargeait (20 597 lignes, 66 fichiers) et celui que seuls des tests chargeaient (589) sont à zéro ; les outils perdent
+  1 162 lignes (les scripts de captures de l'écran, l'extracteur des maquettes).
+- **Le site ne bouge presque pas** (−103 lignes) : ce premier temps retire ce que la page ne chargeait pas. Le second
+  temps (les définitions que plus rien n'appelle dans les fichiers gardés) puis les étapes 4 à 6 réduisent le site
+  lui-même.
+- **Les tests, à part : 148 482 lignes** (−8 786, −5,6 %) : les 14 suites d'écran retirées et les parties d'écran des
+  suites adaptées en moins ; la parité gelée en plus (son outil, sa garde — ses empreintes sont des données, pas du
+  code).

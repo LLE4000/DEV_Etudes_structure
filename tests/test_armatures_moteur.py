@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Moteur « Tableau des armatures » (beton/armatures) : la PARITÉ avec l'écran Streamlit modules/tableau_armatures.py,
-qui reste la référence. Chaque contrôle rougit si l'on retire ce qu'il protège.
+"""Moteur « Tableau des armatures » (beton/armatures) : la PARITÉ avec le tableau du bureau, « Tableau armature.png »
+(racine du dépôt). Chaque contrôle rougit si l'on retire ce qu'il protège.
 
-L'écran Streamlit ne calcule rien : il affiche une IMAGE, « Tableau armature.png » (racine du dépôt). La parité se
-prouve donc en trois temps, indépendants :
+L'écran Streamlit modules/tableau_armatures.py ne calculait rien : il affichait cette IMAGE. (27/12/2026, migration vers
+le seul site, étape 3 : il est retiré avec l'application ; les contrôles qui l'exécutaient — un faux « st », puis le vrai
+par AppTest : un titre, le bouton Accueil, UNE image, aucun champ, le JPEG que Streamlit servait — sont partis avec
+lui.) L'image reste la référence, et la parité se prouve en trois temps, indépendants :
 
-  1. L'ÉCRAN : modules/tableau_armatures.show() est exécuté avec un faux « st » qui enregistre au lieu d'afficher, puis
-     avec le vrai (AppTest) : un titre, le bouton Accueil, UNE image — ce fichier, cette légende — et aucun champ.
-     Les octets que Streamlit SERT sont captés (il recode le PNG en JPEG, qualité 90) ; le PNG est épinglé par son
-     empreinte SHA-256 : si le bureau remplace l'image, ce test rougit et dit qu'il faut la retranscrire.
-  2. L'IMAGE LUE DANS SES PIXELS — le PNG du dépôt ET le JPEG que l'écran sert : la transcription écrite ici (180
-     nombres du corps, 669 glyphes, et l'en-tête) est relue — grille repérée par ses traits, glyphes découpés par
-     projection, chaque glyphe comparé aux modèles moyens de chaque chiffre ; chacun doit être plus proche du chiffre
-     transcrit que de tout autre (la pire marge est imprimée). Mutations : un seul chiffre faux de la transcription
-     (corps, masse, en-tête) est dénoncé.
+  1. L'IMAGE : le PNG est épinglé par son empreinte SHA-256 : si le bureau remplace l'image, ce test rougit et dit
+     qu'il faut la retranscrire.
+  2. L'IMAGE LUE DANS SES PIXELS : la transcription écrite ici (180 nombres du corps, 669 glyphes, et l'en-tête) est
+     relue — grille repérée par ses traits, glyphes découpés par projection, chaque glyphe comparé aux modèles moyens
+     de chaque chiffre ; chacun doit être plus proche du chiffre transcrit que de tout autre (la pire marge est
+     imprimée). Mutations : un seul chiffre faux de la transcription (corps, masse, en-tête) est dénoncé.
   3. LE MOTEUR = LA TRANSCRIPTION, au chiffre près : 120 sections de n barres, 12 masses linéiques (trois décimales),
      48 sections par mètre à espacement fixe ; l'en-tête (100/n à une décimale ; 15, 30, 35, 40 cm ; ρ = 7 860). Le
      tableau marqué du moteur (calculer) et chaque case servie au sélecteur portent les mêmes nombres. Mutations du
@@ -26,11 +25,10 @@ barres qui se chevauchent) ; la normalisation (refus clairs) ; le format JSON ; 
 (le moteur se charge et calcule dans un sous-processus où sys.meta_path REFUSE streamlit, numpy, pandas, PIL,
 matplotlib, sous Python 3.12 et sous 3.13 — celui de Pyodide — s'il est installé : résultats identiques).
 
-    /usr/bin/python3.12 tests/test_armatures_moteur.py      (numpy et PIL pour la lecture des pixels, streamlit pour AppTest)
+    /usr/bin/python3.12 tests/test_armatures_moteur.py      (numpy et PIL pour la lecture des pixels)
 """
 import copy
 import hashlib
-import importlib
 import io
 import json
 import math
@@ -40,7 +38,6 @@ import re
 import shutil
 import subprocess
 import sys
-import types
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
@@ -88,129 +85,17 @@ for _j, _e in enumerate(("15", "30", "35", "40")):
 
 
 # ====================================================================================================================
-print("=== 1 · L'écran Streamlit : ce qu'il pose (faux st), puis ce qu'il sert (AppTest) ===")
+print("=== 1 · L'image du bureau : celle qui a été transcrite ===")
 # ====================================================================================================================
-class _Bloc:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-
-class FauxSt(types.ModuleType):
-    """Un faux module streamlit qui ENREGISTRE chaque appel ; tout appel imprévu est enregistré aussi (et rendu inerte) :
-    on voit ainsi tout ce que l'écran demande."""
-
-    def __init__(self):
-        super().__init__("streamlit")
-        self.appels = []
-        self.session_state = {}
-        self.query_params = {}
-
-    def columns(self, spec, **k):
-        self.appels.append(("columns", (spec,), k))
-        return [_Bloc() for _ in (spec if isinstance(spec, (list, tuple)) else range(spec))]
-
-    def button(self, *a, **k):
-        self.appels.append(("button", a, k))
-        return False
-
-    def __getattr__(self, nom):
-        if nom.startswith("__"):
-            raise AttributeError(nom)
-
-        def f(*a, **k):
-            self.appels.append((nom, a, k))
-        return f
-
-
-def ecran_faux():
-    """L'écran exécuté avec le faux st ; tout est rétabli ensuite (sys.modules ET les attributs du paquet « modules »,
-    sans quoi « from modules import tableau_armatures » retrouverait la version au faux st)."""
-    st = FauxSt()
-    cles = ("streamlit", "modules.navigation", "modules.tableau_armatures")
-    sauve = {k: sys.modules.get(k) for k in cles}
-    sys.modules["streamlit"] = st
-    for k in cles[1:]:
-        sys.modules.pop(k, None)
-    try:
-        importlib.import_module("modules.tableau_armatures").show()
-    finally:
-        paquet = sys.modules.get("modules")
-        for k, v in sauve.items():
-            if v is None:
-                sys.modules.pop(k, None)
-                if paquet is not None and "." in k and hasattr(paquet, k.split(".")[1]):
-                    delattr(paquet, k.split(".")[1])
-            else:
-                sys.modules[k] = v
-                if paquet is not None and "." in k:
-                    setattr(paquet, k.split(".")[1], v)
-    return st.appels
-
-
-appels = ecran_faux()
-noms = [a[0] for a in appels]
-images = [a for a in appels if a[0] == "image"]
-chk("l'écran pose une seule image", len(images) == 1, noms)
-img = images[0] if images else ("image", ("",), {})
-chk("… ce fichier : « Tableau armature.png » (T.IMAGE, à la racine du dépôt)", img[1][:1] == (T.IMAGE,) and os.path.isfile(IMAGE), img[1])
-chk("… cette légende (T.LEGENDE_IMAGE, reprise sur le site)", img[2].get("caption") == T.LEGENDE_IMAGE, img[2])
-titres = [a[1][0] for a in appels if a[0] == "markdown" and a[1] and str(a[1][0]).startswith("##")]
-chk("le titre : « Tableau des sections d’armatures » (T.TITRE_ECRAN, repris comme titre de la vue Tableau du site)",
-    titres == ["## 📊 Tableau des sections d’armatures"] and titres == [f"## 📊 {T.TITRE_ECRAN}"], titres)
-SAISIES = {"number_input", "text_input", "selectbox", "radio", "slider", "checkbox", "toggle", "multiselect", "data_editor",
-           "text_area", "select_slider", "file_uploader", "segmented_control", "pills", "download_button"}
-chk("aucun champ de saisie : il n'y a rien d'autre à reprendre que l'image", not (set(noms) & SAISIES), set(noms) & SAISIES)
-chk("seul bouton : « 🏠 Accueil » (la navigation, que la barre du site remplace)",
-    [a[1][0] for a in appels if a[0] == "button"] == ["🏠 Accueil"], [a for a in appels if a[0] == "button"])
-chk("rien d'autre : colonnes, titre, séparateur, bouton, image", sorted(set(noms)) == ["button", "columns", "image", "markdown"], sorted(set(noms)))
-
 with open(IMAGE, "rb") as fh:
     OCTETS_PNG = fh.read()
 chk("l'image du dépôt est celle qui a été transcrite (SHA-256 épinglé) — sinon : la retranscrire",
     hashlib.sha256(OCTETS_PNG).hexdigest() == SHA256_IMAGE, hashlib.sha256(OCTETS_PNG).hexdigest())
 
-OCTETS_SERVIS = None
-try:
-    import logging
-
-    from streamlit.runtime.memory_media_file_storage import MemoryMediaFileStorage
-    from streamlit.testing.v1 import AppTest
-except Exception:  # noqa: BLE001
-    AppTest = None
-if AppTest is None:
-    print("  (streamlit absent : l'exécution réelle de l'écran est sautée)")
-else:
-    logging.getLogger("streamlit").setLevel(logging.CRITICAL)
-    servis = []
-    _charger = MemoryMediaFileStorage.load_and_get_id
-
-    def _espion(self, donnees, mimetype, kind, filename=None):
-        servis.append((donnees, mimetype))
-        return _charger(self, donnees, mimetype, kind, filename)
-    MemoryMediaFileStorage.load_and_get_id = _espion
-    try:
-        at = AppTest.from_string(f"import os, sys\nsys.path.insert(0, {RACINE!r})\nos.chdir({RACINE!r})\n"
-                                 "from modules import tableau_armatures\ntableau_armatures.show()\n", default_timeout=60)
-        at.run()
-    finally:
-        MemoryMediaFileStorage.load_and_get_id = _charger
-    chk("AppTest : l'écran réel s'exécute sans exception", not at.exception, [e.message for e in at.exception][:2])
-    ims = at.get("image")
-    chk("AppTest : il rend une image, avec la légende T.LEGENDE_IMAGE",
-        len(ims) == 1 and [i.caption for i in ims[0].proto.imgs] == [T.LEGENDE_IMAGE], [str(i.proto)[:200] for i in ims])
-    chk("AppTest : aucun champ ; un bouton « 🏠 Accueil »", not (at.number_input or at.selectbox or at.text_input or at.radio or at.checkbox)
-        and [b.label for b in at.button] == ["🏠 Accueil"], [b.label for b in at.button])
-    chk("AppTest : Streamlit SERT l'image recodée en JPEG (qualité 90, sans transparence) — c'est elle qu'on relit aussi",
-        len(servis) == 1 and servis[0][1] == "image/jpeg" and isinstance(servis[0][0], bytes), [(type(d).__name__, m) for d, m in servis])
-    if servis and isinstance(servis[0][0], bytes):
-        OCTETS_SERVIS = servis[0][0]
 
 
 # ====================================================================================================================
-print("\n=== 2 · La transcription relue dans les pixels (le PNG du dépôt, le JPEG servi) ===")
+print("\n=== 2 · La transcription relue dans les pixels (le PNG du dépôt) ===")
 # ====================================================================================================================
 try:
     import numpy as np
@@ -347,7 +232,7 @@ GLYPHES_ATTENDUS = sum(len(t) for li in LIGNES for t in li)
 if np is None or Image is None:
     chk("numpy et PIL sont installés pour relire l'image (python3.12 du bureau)", False)
 else:
-    sources = [("PNG du dépôt", OCTETS_PNG)] + ([("JPEG servi par Streamlit", OCTETS_SERVIS)] if OCTETS_SERVIS else [])
+    sources = [("PNG du dépôt", OCTETS_PNG)]      # (jusqu'au 27/12/2026 : et le JPEG que l'écran Streamlit servait)
     for nom_src, octets in sources:
         rgb = charger(octets)
         chk(f"{nom_src} : {TAILLE_IMAGE[0]} × {TAILLE_IMAGE[1]} px", (rgb.shape[1], rgb.shape[0]) == TAILLE_IMAGE, rgb.shape)

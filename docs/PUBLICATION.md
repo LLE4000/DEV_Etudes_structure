@@ -1,5 +1,16 @@
 # Publication : du dépôt de développement au dépôt partagé
 
+> **ATTENTION — 27/12/2026 : le dépôt de développement ne contient PLUS l'application Streamlit** (retirée à l'étape 3 de
+> la migration vers le seul site, `docs/site/MIGRATION_STREAMLIT.md` § 8 ; dernier commit qui la contient : `a5c3cf62`).
+> La synchronisation décrite ci-dessous remplacerait donc l'application des collègues par un dépôt SANS application :
+> Streamlit Community Cloud ne pourrait plus la démarrer. **Elle ne se lance qu'après la décision du bureau d'arrêter
+> l'application en ligne.** Le fichier `outils/publication/synchroniser_depuis_dev.yml` refuse désormais de pousser tant
+> que sa case « application_arretee » ne vaut pas « oui ». Tant que le dépôt partagé n'est pas synchronisé, l'application
+> des collègues qui en est déployée n'est pas touchée par ce retrait. Le SITE, lui, ne se publie pas par ce chemin :
+> Cloudflare Pages sert `site/web` depuis la branche de production de ce dépôt.
+>
+> Le reste de ce document est celui du 04/11/2026, gardé tel quel.
+
 *Écrit le 04/11/2026, à la question du bureau : « peut-on transférer tout le dépôt
 de développement vers le dépôt partagé avec les collègues, en un clic ? »*
 

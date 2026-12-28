@@ -275,15 +275,22 @@ rp = mod(e0, ["sondages", 0, "colle"], "Profondeur (m);qc (MPa);fs (kPa)\n" + pt
 chk("un essai dont les dernières mesures n'ont pas de frottement (l'écran Streamlit PLANTE au découpage) : un message, pas d'exception",
     rp["ok"] and ("découpage automatique échoue" in rp["donnees"] or "Aucune couche" in rp["donnees"] or "Remplir" in rp["donnees"]))
 
-# (lot DH, étape 5) les messages de sol/, dont les fichiers ne changent pas, dits dans les mots du site : sans l'ancien écran, sans nom de
-# fonction ; l'ancien texte est LU dans le moteur, jamais recopié
+# (lot DH, étape 5) les messages de sol/ dits dans les mots du site : sans l'ancien écran, sans nom de fonction.
+# (27/12/2026, la suite SUIT : Streamlit retiré, sol/ écrit lui-même ces mots — l'écran ne les redit plus, il n'ôte que la valeur
+#  Python d'une lecture ratée ; le texte AFFICHÉ est celui d'avant, tenu ci-dessous sur ses trois phrases entières)
 from sol import imports as SI  # noqa: E402
-dits = [M._dit(R.decoupage_impossible(0.2)), M._dit(SI.PDF_REFUSE), M._dit(R.EXPORT_COUCHES_IMPOSSIBLE),
-        M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+bruts = [R.decoupage_impossible(0.2), SI.PDF_REFUSE, R.EXPORT_COUCHES_IMPOSSIBLE]
+dits = [M._dit(t) for t in bruts] + [M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
 chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
     "un refus déjà juste ne change pas",
     not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
     and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "sondage illisible dans le fichier" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
+chk("… et sol/ les écrit lui-même ainsi : les trois phrases affichées le jour du retrait de Streamlit, au mot près",
+    dits[:3] == bruts and bruts == [
+        "Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de 0,2 m, n'ont pas d'indice Ic (frottement nul ou absent, "
+        "ou qc inférieur à la contrainte en place). Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.",
+        "Un rapport PDF ne se lit pas ici : importer le fichier GEF ou CSV du bureau d'essais, ou recopier ses valeurs.",
+        "Export des couches impossible : une couche au moins n'a pas de module (pas d'indice Ic, faute de frottement fs)."], bruts)
 
 # ================================================================== 5. le fichier de l'écran Streamlit
 print("\n=== 5. Reprendre le fichier « Enregistrer » de l'écran Streamlit")

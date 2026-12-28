@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Dalle en béton armé — le MOTEUR, sans Streamlit : bibliothèque standard seule (math, json, os), Python 3.12 et 3.13
-(donc Pyodide 0.29). Extrait de l'écran Streamlit ``modules/dalle.py`` v2.2 (dalle BIDIRECTIONNELLE), qui reste la
-RÉFÉRENCE : ``tests/test_dalle_moteur.py`` prouve, cas par cas, que ce moteur rend les mêmes grandeurs, les mêmes états
-et les mêmes pourcentages que son écran. Méthode, provenance de chaque grandeur, preuve de parité :
+(donc Pyodide 0.29). Extrait de l'écran Streamlit ``modules/dalle.py`` v2.2 (dalle BIDIRECTIONNELLE), retiré le
+27/12/2026 : ``tests/test_dalle_moteur.py`` garde, cas par cas, ce que ce moteur rendait ce jour-là — les grandeurs, les
+états et les pourcentages de son écran (parité gelée). Méthode, provenance de chaque grandeur, preuve de parité :
 ``docs/beton/DALLE_MOTEUR.md``.
 
 API

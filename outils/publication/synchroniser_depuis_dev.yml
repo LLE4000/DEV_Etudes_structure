@@ -6,6 +6,12 @@
 # celui de la branche main du dépôt de développement (public : aucun jeton à créer ;
 # le GITHUB_TOKEN du dépôt suffit pour pousser sur lui-même).
 #
+# ATTENTION (27/12/2026) : le dépôt de développement ne contient PLUS l'application Streamlit (retirée à l'étape 3 de
+# la migration vers le seul site). Synchroniser remplacerait l'application des collègues par un dépôt SANS application :
+# Streamlit Community Cloud ne pourrait plus la démarrer. Le travail refuse donc de pousser tant que la case
+# « application_arretee » ne vaut pas « oui » — à ne répondre qu'après la décision du bureau d'arrêter l'application en
+# ligne (docs/site/MIGRATION_STREAMLIT.md § 6, point 8 ; docs/PUBLICATION.md).
+#
 # Effets, à connaître avant de cliquer (docs/PUBLICATION.md) :
 #  - l'historique du dépôt partagé est REMPLACÉ par celui du dépôt dev (les deux
 #    n'ont aucun ancêtre commun) : les collègues qui ont cloné doivent re-cloner ;
@@ -22,6 +28,10 @@ on:
         description: "Branche du dépôt de développement à publier"
         required: true
         default: "main"
+      application_arretee:
+        description: "L'application Streamlit en ligne est-elle arrêtée ? (le dépôt de développement ne la contient plus) — oui / non"
+        required: true
+        default: "non"
 
 permissions:
   contents: write
@@ -30,6 +40,13 @@ jobs:
   synchroniser:
     runs-on: ubuntu-latest
     steps:
+      - name: Refuser tant que l'application en ligne n'est pas arrêtée
+        if: ${{ github.event.inputs.application_arretee != 'oui' }}
+        run: |
+          echo "Le dépôt de développement ne contient plus l'application Streamlit : synchroniser l'effacerait du dépôt partagé."
+          echo "Relancer avec « application_arretee = oui » une fois l'application en ligne arrêtée (docs/PUBLICATION.md)."
+          exit 1
+
       - name: Récupérer le dépôt partagé
         uses: actions/checkout@v4
         with:

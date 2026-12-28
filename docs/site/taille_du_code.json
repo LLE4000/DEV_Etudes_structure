@@ -1344,6 +1344,144 @@
      373
     ]
    }
+  },
+  {
+   "date": "2026-12-28",
+   "commit": "bb52b81c",
+   "etiquette": "migration, étape 3, premier temps : Streamlit retiré (les écrans, leurs suites, les outils de captures)",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     4085,
+     6023,
+     13
+    ],
+    "dalle": [
+     5367,
+     8302,
+     21
+    ],
+    "plancher": [
+     6993,
+     9717,
+     25
+    ],
+    "fondation_grue": [
+     5848,
+     8059,
+     21
+    ],
+    "taux": [
+     2273,
+     3206,
+     9
+    ],
+    "enrobage": [
+     1095,
+     1575,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1150,
+     1616,
+     10
+    ],
+    "profil": [
+     11642,
+     17467,
+     41
+    ],
+    "catalogue": [
+     2293,
+     3307,
+     9
+    ],
+    "corniere": [
+     4151,
+     6335,
+     16
+    ],
+    "flambement": [
+     1510,
+     2149,
+     8
+    ],
+    "assemblages": [
+     29406,
+     42090,
+     148
+    ],
+    "soudures": [
+     14247,
+     19506,
+     38
+    ],
+    "garde_corps": [
+     6481,
+     9001,
+     15
+    ],
+    "bois": [
+     2417,
+     3652,
+     11
+    ],
+    "sol": [
+     5318,
+     7534,
+     12
+    ],
+    "saf": [
+     7135,
+     9989,
+     28
+    ],
+    "prix_grues": [
+     5718,
+     7155,
+     22
+    ],
+    "bibliotheques": [
+     12138,
+     16307,
+     44
+    ],
+    "commun": [
+     28830,
+     40902,
+     135
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     17029,
+     21303,
+     100
+    ],
+    "tests": [
+     148482,
+     189982,
+     363
+    ]
+   }
   }
  ]
 }

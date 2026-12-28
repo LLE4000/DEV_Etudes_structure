@@ -18,7 +18,7 @@ qu'il soit dit « Normal » ou « Surdimensionné ». Les trous normaux sont ceu
   (Tableau 3.6) : même traitement d'une saisie plus grande. Plus grand encore que le trou SURDIMENSIONNÉ de l'EN 1090-2
   (``jeu_surdimensionne``), rien ne le couvre, ni 0,8 ni ks = 0,85 : l'attache reste à vérifier en catégorie C aussi.
 
-Les doubles cornières poutre–poutre rejouées sur le corrigé de référence (``parite.materiau_du_corrige``) gardent la
+Les doubles cornières poutre–poutre rejouées sur le corrigé de référence (``tests/parite_double_corniere.materiau_du_corrige``) gardent la
 règle du corrigé, sur le mot ; ailleurs elles suivent ce fichier, comme les cinq autres.
 
 Pur : bibliothèque standard seulement."""

@@ -7,6 +7,11 @@ docs/acier/CORNIERE_MOTEUR.md § 15).
 Les défauts non conservatifs d'abord (F7 et COR-E01 : le talon hors de la poutre en A ; COR-E02 : la cornière longue ;
 F3 : l'entraxe minimal p₂), puis les autres (COR-E04 à COR-E16, F8, F9).
 
+(27/12/2026, migration vers le seul site, étape 3 : acier/corniere/methode.py — le résumé de méthode et les références
+de l'ancienne note A4, que seul l'écran Streamlit montrait — est retiré avec l'application. Quatre contrôles lisaient ces
+textes (F3 « les références de la note », les deux premiers de COR-E11, F8) : ils sont partis avec eux ; les mêmes
+corrections restent tenues sur le moteur, l'écran du site et la note A3.)
+
     /usr/bin/python3.12 tests/test_audit_corniere.py
 """
 import copy
@@ -21,7 +26,6 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.corniere import entree as EN  # noqa: E402
-from acier.corniere import methode as ME  # noqa: E402
 from acier.corniere import moteur as MO  # noqa: E402
 from acier.corniere import schemas as SC  # noqa: E402
 from api_web import corniere as K  # noqa: E402
@@ -125,7 +129,6 @@ chk("F3 · entraxe 40 mm avec d0 = 18 — avant : admis (40 ≥ 2,2·d0 = 39,6) 
 chk("F3 · entraxe 43,2 mm (= 2,4·d0) — admis avant comme après", refus(dict(C0, entraxe=43.2)) is None)
 chk("F3 · l'aide de l'entraxe lit la constante du moteur (« s ≥ 2,4·d0 ») — avant : « 2,2·d0 » recopié en dur",
     "s ≥ 2,4·d0" in K.formulaire(K.nouvel_etat()) and "2,2·d0" not in K.formulaire(K.nouvel_etat()), None)
-chk("F3 · les références de la note : « s ≥ 2,4·d0 » — avant « s ≥ 2,2·d0 »", any("s ≥ 2,4·d0" in x for x in ME.REFERENCES), ME.REFERENCES)
 
 # ====================================================================== COR-E04 — l'aide de dy selon le mode
 print("\n=== COR-E04 — l'aide de dy : la traction historique ne lit pas dy ===")
@@ -204,24 +207,14 @@ chk("COR-E10 · R_ELU = 0 averti aussi ; R_ELU vide (auto 52,5), R_ELU = 60 et l
     and "R_ELU_faible" not in codes(MO.verifier(dict(C0, R_ELU=60.0))) and "R_ELU_faible" not in codes(MO.verifier(dict(C0, R_ELU=20.0, etat_limite="ELU"))))
 
 # ====================================================================== COR-E11 — les textes de méthode
-print("\n=== COR-E11 — textes de méthode : l'accord, les jeux nuls ===")
+print("\n=== COR-E11 — les jeux nuls ===")
 c_e11 = dict(C0, profil="L 40x40x4", X=30.0, dx=2.0, Y=28.0, dy=0.0, d=6.0, R=1.0, n=1, L=100.0)
 r_e11 = MO.verifier(c_e11)
-txt = " ".join(ME.resume(r_e11))
-chk("COR-E11 · n = 1 — avant : « 1 ancrage qui se partagent R » ; après : « 1 ancrage qui reprend R et la traction H »",
-    "1 ancrage qui reprend R" in txt and "1 ancrage qui se partagent" not in txt, txt[:200])
-chk("COR-E11 · dy = 0 — avant : « ancrage à Y ± 0 » (note) ; après : « ancrage à Y » sans jeu écrit", "± 0" not in txt and "ancrage à Y —" in txt, txt)
 hyp = next(h for h in r_e11["hypotheses"] if h.startswith("Jeux"))
 chk("COR-E11 · l'hypothèse des jeux — avant : « ancrage à Y − 0, Y, Y + 0 » ; après : « ancrage à Y, sans jeu »",
     "Y − 0" not in hyp and "ancrage à Y, sans jeu" in hyp, hyp)
 leg = SC.legende(r_e11, "moments")
 chk("COR-E11 · la légende des moments (écran et note) — avant : « de l'ancrage Y ± 0 » ; après : « Y, sans jeu »", "± 0" not in leg and "Y, sans jeu" in leg, leg)
-
-# ====================================================================== F8 — le résumé de méthode : la courbe de l'ancrage
-print("\n=== F8 — le résumé de méthode dit la courbe par position de l'ancrage ===")
-l3 = ME.resume(R0)[2]
-chk("F8 · la cornière neuve (dy = 5) — avant : « une courbe par position de la charge et l'enveloppe » ; après : « de la charge (aile "
-    "horizontale) et de l'ancrage (aile verticale) »", "de l'ancrage (aile verticale)" in l3 and len(ME.resume(R0)) <= ME.LIGNES_RESUME, l3)
 
 # ====================================================================== COR-E12 — les fenêtres de calcul
 print("\n=== COR-E12 — fenêtres de calcul : symbole répété, valeurs négatives ===")

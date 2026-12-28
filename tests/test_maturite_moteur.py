@@ -18,22 +18,23 @@
   9. Le format : JSON strict, « symbole = expression = valeurs = résultat » recalculé à partir des seuls termes, les
      invariants sur une grille et des tirages.
  10. Le relevé saisi (collé, lu dans un fichier) : formats, refus, aller-retour.
- 11. La météo du lieu (beton/maturite/meteo.py) : le PLAN des appels et la LECTURE des réponses, contre les fonctions de
-     l'écran Streamlit (_plages_endpoints, meteo_journaliere, meteo_horaire, geocode_open_meteo) rejouées avec un faux
-     « requests » (tests/faux_open_meteo.py, au format documenté d'Open-Meteo — le vrai service n'est jamais appelé) :
-     mêmes adresses, mêmes paramètres un à un, mêmes températures (à 1e-12 près : la moyenne de la prolongation n'est
-     plus celle de numpy), mêmes refus ; et des mutations du plan et de la lecture.
+ 11. La météo du lieu (beton/maturite/meteo.py) : le PLAN des appels et la LECTURE des réponses, sur un faux service
+     (tests/faux_open_meteo.py, au format documenté d'Open-Meteo — le vrai service n'est jamais appelé). Jusqu'au
+     27/12/2026 (migration vers le seul site, étape 3), chaque scénario était rejoué par les fonctions de l'écran
+     Streamlit (_plages_endpoints, meteo_journaliere, meteo_horaire, geocode_open_meteo) avec un faux « requests », et
+     comparé : mêmes adresses, mêmes paramètres un à un, mêmes températures (à 1e-12 près), mêmes refus. L'écran est
+     retiré avec l'application : ce que le site demande et lit sur ces scénarios est comparé à son empreinte de ce
+     jour-là (tests/parite_gelee) ; et des mutations du plan et de la lecture, que ce gel rejette.
  12. La pureté : le moteur se charge et calcule dans un sous-processus où numpy, streamlit, matplotlib, pandas,
      requests, scipy sont REFUSÉS à l'import.
  13. Les mutations : chaque défaut plausible glissé dans une copie du moteur est rejeté par les contrôles 1 à 9.
 
-    /usr/bin/python3.12 tests/test_maturite_moteur.py     (streamlit, matplotlib et pandas requis pour le § 11 seul)
+    /usr/bin/python3.12 tests/test_maturite_moteur.py
 """
 import ast
 import copy
 import datetime as _dt
 import json
-import logging
 import math
 import os
 import random
@@ -53,8 +54,10 @@ from beton.maturite import lois as L  # noqa: E402
 from beton.maturite import meteo as MT  # noqa: E402
 from beton.maturite import moteur as M  # noqa: E402
 from beton.maturite import releve as RL  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
+GEL = Gel("maturite_moteur")
 
 
 def chk(nom, cond, info=""):
@@ -1103,337 +1106,290 @@ chk("ce que le relevé contient, tel qu'il est écrit : 7 jours — 3 mesurés, 
 
 # ====================================================================== 11. la météo du lieu : le plan et la lecture
 # Le module du site n'appelle jamais Open-Meteo : le moteur fait le PLAN (meteo.plan), le navigateur fait les appels et
-# rend les réponses BRUTES, que le moteur LIT (meteo.lire_*). Ici, pour chaque scénario, l'écran Streamlit va chercher sa
-# météo (geocode_open_meteo, meteo_journaliere, meteo_horaire) chez un faux « requests » ; le site fait son plan, et le
-# même faux service (tests/faux_open_meteo.py, au format documenté) rend les réponses que le navigateur rendrait. On
-# compare les APPELS (adresse, paramètres un à un et dans l'ordre) et ce qui est LU, refus compris. (La lecture de la
-# météo est GARDÉE de l'écran Streamlit ; seul le CALCUL de maturité ne s'y compare plus.)
-try:
-    logging.disable(logging.WARNING)
-    import modules.age_beton as AB  # noqa: E402
-except ImportError as e:  # pragma: no cover — la parité de la météo EXIGE le module
-    AB = None
-    chk("streamlit, matplotlib, pandas et modules/age_beton.py se chargent (indispensables au § 11)", False, e)
+# rend les réponses BRUTES, que le moteur LIT (meteo.lire_*). Ici, pour chaque scénario, le site fait son plan, et un faux
+# service (tests/faux_open_meteo.py, au format documenté) rend les réponses que le navigateur rendrait. Les APPELS
+# (adresse, paramètres un à un et dans l'ordre) et ce qui est LU, refus compris, sont comparés au gel du 27/12/2026 : ce
+# jour-là, l'écran Streamlit allait chercher sa météo sur les mêmes scénarios (geocode_open_meteo, meteo_journaliere,
+# meteo_horaire, chez un faux « requests ») et le site demandait et lisait comme lui. (La lecture de la météo était
+# GARDÉE de l'écran Streamlit ; seul le CALCUL de maturité ne s'y comparait plus.)
 J = lambda n: (AUJ_M + _dt.timedelta(days=n)).isoformat()  # noqa: E731 — un jour relatif au jour des récupérations
-TOL_METEO = 1e-12          # la moyenne de la prolongation : somme / nombre, et non plus numpy.mean
+TOL_METEO = 1e-12          # la relecture du relevé écrit par la météo
 
 
-def date_figee(a: _dt.date):
-    """Un module datetime de substitution dont date.today() est figé (l'écran partage les dates selon ce jour)."""
-    class DateFixe(_dt.date):
-        @classmethod
-        def today(cls):
-            return cls(a.year, a.month, a.day)
-    return types.SimpleNamespace(date=DateFixe, timedelta=_dt.timedelta, datetime=_dt.datetime)
+print("\n=== 11. La météo du lieu : le plan des appels et la lecture des réponses — la parité gelée avec l'écran ===")
 
 
-def _ecran_meteo(faux_requests, f):
-    """Une fonction météo de l'écran, appelée avec le faux « requests » ; les caches vidés."""
-    vrai = (AB._dt, AB._req if AB._HAS_REQUESTS else None, AB._HAS_REQUESTS)
-    AB._req, AB._HAS_REQUESTS = faux_requests, True
-    for g in (AB.meteo_journaliere, AB.meteo_horaire, AB.geocode_open_meteo):
-        g.clear()
-    try:
-        return f()
-    finally:
-        AB._dt, AB._HAS_REQUESTS = vrai[0], vrai[2]
-        if vrai[1] is not None:
-            AB._req = vrai[1]
+def en_texte(x):
+    """Les dates d'une structure écrites en texte (AAAA-MM-JJ) : ce que le gel sait figer."""
+    if isinstance(x, _dt.date):
+        return x.isoformat()
+    if isinstance(x, dict):
+        return {k: en_texte(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [en_texte(v) for v in x]
+    return x
 
 
-if AB is not None:
-    print("\n=== 11. La météo du lieu : le plan des appels et la lecture des réponses, contre l'écran (faux requests) ===")
-    chk("les adresses d'Open-Meteo et les constantes sont celles de l'écran (archive, prévisions, géocodage ; retard 6 j, horizon 16 j)",
-        (MT.ADRESSES["archive"], MT.ADRESSES["prevision"], MT.RETARD_ARCHIVE_J, MT.HORIZON_PREVISION_J)
-        == (AB.URL_ARCHIVE, AB.URL_FORECAST, AB.RETARD_ARCHIVE_J, AB.HORIZON_PREVISION_J)
-        and 'geocoding-api.open-meteo.com/v1/search"' in lire("modules", "age_beton.py").replace(MT.ADRESSES["geocodage"], "geocoding-api.open-meteo.com/v1/search"))
-    # 11.1 les plages : _plages_endpoints, sur une grille de dates (passé lointain, à cheval, récent, futur, au-delà, bornes)
-    mal, n = [], 0
-    for auj in (_dt.date(2026, 11, 7), _dt.date(2026, 2, 28), _dt.date(2024, 12, 31)):
-        for a in range(-130, 30, 3):
-            for b in (0, 1, 2, 5, 6, 7, 9, 15, 16, 17, 22, 40, 90):
-                d0 = auj + _dt.timedelta(days=a)
-                d1 = d0 + _dt.timedelta(days=b)
-                n += 1
-                if MT.plages(d0, d1, auj) != AB._plages_endpoints(d0, d1, auj):
-                    mal.append((auj, d0, d1))
-    for auj in (_dt.date(2026, 11, 7),):                       # les bornes exactes : J−6 (recente), J+16 (horizon)
-        for d0, d1 in ((J(-6), J(-6)), (J(-7), J(-7)), (J(-7), J(-6)), (J(16), J(16)), (J(17), J(17)), (J(-6), J(16)), (J(-30), J(-7))):
+chk("les adresses d'Open-Meteo et les constantes étaient celles de l'écran (archive, prévisions, géocodage ; retard 6 j, horizon 16 j) : gelées",
+    GEL.tenir("météo · adresses et constantes", [MT.ADRESSES, MT.RETARD_ARCHIVE_J, MT.HORIZON_PREVISION_J])
+    and (MT.RETARD_ARCHIVE_J, MT.HORIZON_PREVISION_J) == (6, 16), (MT.RETARD_ARCHIVE_J, MT.HORIZON_PREVISION_J))
+# 11.1 les plages : sur une grille de dates (passé lointain, à cheval, récent, futur, au-delà, bornes) — l'écran les partageait
+# par _plages_endpoints, comparée période par période
+grille, n = [], 0
+for auj in (_dt.date(2026, 11, 7), _dt.date(2026, 2, 28), _dt.date(2024, 12, 31)):
+    for a in range(-130, 30, 3):
+        for b in (0, 1, 2, 5, 6, 7, 9, 15, 16, 17, 22, 40, 90):
+            d0 = auj + _dt.timedelta(days=a)
+            d1 = d0 + _dt.timedelta(days=b)
             n += 1
-            if MT.plages(_dt.date.fromisoformat(d0), _dt.date.fromisoformat(d1), auj) != AB._plages_endpoints(_dt.date.fromisoformat(d0), _dt.date.fromisoformat(d1), auj):
-                mal.append((d0, d1))
-    chk(f"plages : le partage archive / prévisions / prolongation est celui de l'écran ({n} périodes, bornes J−6 et J+16 comprises)", not mal, mal[:3])
+            grille.append([auj, d0, d1, MT.plages(d0, d1, auj)])
+for auj in (_dt.date(2026, 11, 7),):                       # les bornes exactes : J−6 (recente), J+16 (horizon)
+    for d0, d1 in ((J(-6), J(-6)), (J(-7), J(-7)), (J(-7), J(-6)), (J(16), J(16)), (J(17), J(17)), (J(-6), J(16)), (J(-30), J(-7))):
+        n += 1
+        grille.append([auj, d0, d1, MT.plages(_dt.date.fromisoformat(d0), _dt.date.fromisoformat(d1), auj)])
+chk(f"plages : le partage archive / prévisions / prolongation était celui de l'écran ({n} périodes, bornes J−6 et J+16 comprises) : gelé",
+    GEL.tenir("météo · plages", en_texte(grille)))
 
-    def scenario(lieu, debut, fin, auj, nulls=(), nulls_h=()):
-        """L'écran et le site sur un même scénario : (appels, lu) de chaque côté, et les refus."""
-        d0, d1 = _dt.date.fromisoformat(debut), _dt.date.fromisoformat(fin)
-        # l'écran : un faux requests sur le faux service
-        srv_e = FO.FauxService(auj, nulls, nulls_h)
-        ecran_ = {"appels": None, "geo": None, "j": None, "h": None, "refus": None}
 
-        def f():
-            AB._dt = date_figee(auj)
-            ecran_["geo"] = AB.geocode_open_meteo(lieu)
-            if ecran_["geo"] is None:
-                return
-            lat, lon, _ = ecran_["geo"]
+def scenario(lieu, debut, fin, auj, nulls=(), nulls_h=()):
+    """Le site sur un scénario : ses appels (adresses, paramètres un à un et dans l'ordre), ce qu'il lit, ses refus ; et
+    son plan (None : impossible)."""
+    d0, d1 = _dt.date.fromisoformat(debut), _dt.date.fromisoformat(fin)
+    # le site : le plan, ce que le navigateur rend, la lecture
+    srv_s = FO.FauxService(auj, nulls, nulls_h)
+    site = {"appels": None, "geo": None, "j": None, "h": None, "refus": None}
+    try:
+        p = MT.plan(lieu, d0, d1, auj)
+    except ValueError as x:
+        site["refus"] = str(x)
+        p = None
+        # le site ne demande RIEN quand le plan est impossible ; l'écran, lui, géocodait avant de refuser : seul le
+        # géocodage est joué ici, comme il l'était pour lui être comparé
+        code, geo = srv_s.reponse(MT.ADRESSES["geocodage"], {"name": lieu, **MT.GEOCODAGE})
+        site["geo"] = MT.lire_geocodage(geo)
+    if p is not None:
+        v = FO.recuperer(p, srv_s)
+        site["geo"] = MT.lire_geocodage(v["geocodage"])
+        if site["geo"] is not None:
             try:
-                ecran_["j"] = AB.meteo_journaliere(lat, lon, debut, fin)
-            except RuntimeError as x:
-                ecran_["refus"] = str(x)
-            ecran_["h"] = AB.meteo_horaire(lat, lon, debut, fin)
-        _ecran_meteo(FO.FauxRequests(srv_e), f)
-        ecran_["appels"] = srv_e.appels
-        # le site : le plan, ce que le navigateur rend, la lecture
-        srv_s = FO.FauxService(auj, nulls, nulls_h)
-        site = {"appels": None, "geo": None, "j": None, "h": None, "refus": None}
-        try:
-            p = MT.plan(lieu, d0, d1, auj)
-        except ValueError as x:
-            site["refus"] = str(x)
-            p = None
-            # le site ne demande RIEN quand le plan est impossible ; l'écran, lui, a géocodé avant de refuser : seul le
-            # géocodage est attendu dans son journal
-            code, geo = srv_s.reponse(MT.ADRESSES["geocodage"], {"name": lieu, **MT.GEOCODAGE})
-            site["geo"] = MT.lire_geocodage(geo)
-        if p is not None:
-            v = FO.recuperer(p, srv_s)
-            site["geo"] = MT.lire_geocodage(v["geocodage"])
-            if site["geo"] is not None:
-                try:
-                    site["j"] = MT.lire_journalier(p, v["reponses"])
-                except ValueError as x:
-                    site["refus"] = str(x)
-                pos = {"latitude": site["geo"]["latitude"], "longitude": site["geo"]["longitude"]}
-                ph = MT.plan(None, d0, d1, auj, horaire=True, position=pos)
-                site["h"] = MT.lire_horaire(ph, FO.recuperer(ph, srv_s)["reponses"])
-        site["appels"] = srv_s.appels
-        return ecran_, site, p
+                site["j"] = MT.lire_journalier(p, v["reponses"])
+            except ValueError as x:
+                site["refus"] = str(x)
+            pos = {"latitude": site["geo"]["latitude"], "longitude": site["geo"]["longitude"]}
+            ph = MT.plan(None, d0, d1, auj, horaire=True, position=pos)
+            site["h"] = MT.lire_horaire(ph, FO.recuperer(ph, srv_s)["reponses"])
+    site["appels"] = [(u, list(q.items())) for u, q in srv_s.appels]
+    return site, p
 
-    SCEN = [("Bruxelles, Belgique", J(-60), J(-31), AUJ_M, (), ()), ("Bruxelles, Belgique", J(-20), J(0), AUJ_M, (J(-12),), ()),
-            ("Namur", J(-3), J(10), AUJ_M, (), (J(2),)), ("Namur", J(3), J(14), AUJ_M, (), ()),
-            ("Bruxelles", J(-4), J(30), AUJ_M, (J(13), J(16)), ()), ("Vaduz", J(-6), J(16), AUJ_M, (), ()),
-            ("Bruxelles", J(-7), J(-7), AUJ_M, (), ()), ("Bruxelles", J(16), J(20), AUJ_M, (), ()),
-            ("Liège", J(-10), J(0), AUJ_M, (), ()),                                          # lieu introuvable (le faux ne le connaît pas)
-            ("Bruxelles", J(17), J(25), AUJ_M, (), ()),                                       # entièrement au-delà de l'horizon : refus
-            ("Bruxelles", J(10), J(30), AUJ_M, tuple(J(k) for k in range(10, 17)), ()),       # rien d'exploitable pour prolonger : refus
-            ("Namur", "2026-02-20", "2026-03-20", _dt.date(2026, 3, 2), (), ("2026-02-25",))]
-    rng = random.Random(20261107)
-    for k in range(18):                                                                      # des tirages (graine fixe)
-        auj = AUJ_M + _dt.timedelta(days=rng.randint(-400, 0))
-        a = rng.randint(-150, 20)
-        nul = tuple((auj + _dt.timedelta(days=a + rng.randint(0, 30))).isoformat() for _ in range(rng.randint(0, 3)))
-        SCEN.append((rng.choice(["Bruxelles, Belgique", "Namur", "Vaduz"]), (auj + _dt.timedelta(days=a)).isoformat(),
-                     (auj + _dt.timedelta(days=a + rng.randint(0, 60))).isoformat(), auj, nul, nul[:1]))
+SCEN = [("Bruxelles, Belgique", J(-60), J(-31), AUJ_M, (), ()), ("Bruxelles, Belgique", J(-20), J(0), AUJ_M, (J(-12),), ()),
+        ("Namur", J(-3), J(10), AUJ_M, (), (J(2),)), ("Namur", J(3), J(14), AUJ_M, (), ()),
+        ("Bruxelles", J(-4), J(30), AUJ_M, (J(13), J(16)), ()), ("Vaduz", J(-6), J(16), AUJ_M, (), ()),
+        ("Bruxelles", J(-7), J(-7), AUJ_M, (), ()), ("Bruxelles", J(16), J(20), AUJ_M, (), ()),
+        ("Liège", J(-10), J(0), AUJ_M, (), ()),                                          # lieu introuvable (le faux ne le connaît pas)
+        ("Bruxelles", J(17), J(25), AUJ_M, (), ()),                                       # entièrement au-delà de l'horizon : refus
+        ("Bruxelles", J(10), J(30), AUJ_M, tuple(J(k) for k in range(10, 17)), ()),       # rien d'exploitable pour prolonger : refus
+        ("Namur", "2026-02-20", "2026-03-20", _dt.date(2026, 3, 2), (), ("2026-02-25",))]
+rng = random.Random(20261107)
+for k in range(18):                                                                      # des tirages (graine fixe)
+    auj = AUJ_M + _dt.timedelta(days=rng.randint(-400, 0))
+    a = rng.randint(-150, 20)
+    nul = tuple((auj + _dt.timedelta(days=a + rng.randint(0, 30))).isoformat() for _ in range(rng.randint(0, 3)))
+    SCEN.append((rng.choice(["Bruxelles, Belgique", "Namur", "Vaduz"]), (auj + _dt.timedelta(days=a)).isoformat(),
+                 (auj + _dt.timedelta(days=a + rng.randint(0, 60))).isoformat(), auj, nul, nul[:1]))
 
-    def comparer_meteo(sc):
-        lieu, debut, fin, auj, nulls, nulls_h = sc
-        e_, s_, p = scenario(lieu, debut, fin, auj, nulls, nulls_h)
-        out = []
-        # les appels : mêmes adresses, mêmes paramètres, dans le même ordre (le site ne demande rien si le plan est impossible)
-        att = [(u, list(q.items())) for u, q in e_["appels"]]
-        lu = [(u, list(q.items())) for u, q in s_["appels"]]
-        if p is not None and att != lu:
-            out.append(f"appels : écran {att[:2]} … ≠ site {lu[:2]} …")
-        if p is None and (lu != att[:1] or not s_["refus"]):
-            out.append(f"plan impossible : le site devait refuser sans autre appel que le géocodage ({lu})")
-        # le lieu
-        if (e_["geo"] is None) != (s_["geo"] is None) or (e_["geo"] and (e_["geo"][0], e_["geo"][1], e_["geo"][2])
-                                                         != (s_["geo"]["latitude"], s_["geo"]["longitude"], s_["geo"]["label"])):
-            out.append(f"géocodage : {e_['geo']} ≠ {s_['geo']}")
-        # le journalier (à 1e-12 près : la moyenne de la prolongation), et les refus des deux côtés
-        if (e_["refus"] is None) != (s_["refus"] is None):
-            out.append(f"refus : écran {e_['refus']!r} / site {s_['refus']!r}")
-        elif e_["j"] is not None or s_["j"] is not None:
-            out += ecarts(s_["j"], e_["j"], "journalier", tol=TOL_METEO)
-        # le détail horaire : une période sans jour servi rend, à l'écran, une série vide (sans appel) ; le site refuse le
-        # plan (le bouton est grisé, le message dit pourquoi) — les deux ne montrent rien
-        if s_["h"] is None and e_["h"] == {"h_times": [], "h_temps": []}:
-            pass
-        elif e_["h"] is not None or s_["h"] is not None:
-            out += ecarts(s_["h"], e_["h"], "horaire")
-        return out, e_, s_
+def cle_scen(k, sc, quoi="scénario"):
+    return f"météo · {quoi} {k + 1:02d} · {sc[0]} · {sc[1]} → {sc[2]} (le {sc[3].isoformat()})"
 
-    mal, vus = [], set()
-    for sc in SCEN:
-        d, e_, s_ = comparer_meteo(sc)
-        if d:
-            mal.append((sc[:3], d[:2]))
-        j = e_["j"]
-        vus |= {"lieu introuvable" for _ in [0] if e_["geo"] is None} | {"refus de l'écran" for _ in [0] if e_["refus"]}
-        if j:
-            vus |= {"jours prolongés" for _ in [0] if j["n_extra"]} | {"jours prévus" for _ in [0] if any(j["d_prev"])}
-            vus |= {"jour sans donnée" for _ in [0] if any(math.isnan(t) for t in j["d_temps"])}
-            vus |= {"archive et prévisions" for _ in [0] if len([u for u, _ in e_["appels"] if "daily" in str(_)]) >= 2}
-        if e_["h"] and any(math.isnan(t) for t in e_["h"]["h_temps"]):
-            vus.add("heure sans valeur")
-    chk(f"{len(SCEN)} scénarios : mêmes appels (adresses, paramètres un à un et dans l'ordre), même lieu trouvé, mêmes températures "
-        "journalières (à 1e-12 près) et horaires, mêmes refus — le site lit les réponses comme l'écran", not mal, mal[:2])
-    manque = {"lieu introuvable", "refus de l'écran", "jours prolongés", "jours prévus", "jour sans donnée", "archive et prévisions", "heure sans valeur"} - vus
-    chk("les scénarios atteignent : lieu introuvable, refus, jours prolongés, prévus, sans donnée, archive et prévisions, heure sans valeur",
-        not manque, manque)
-    # 11.2 la chaîne : les températures lues → le relevé de la note → relu, ce sont celles que l'écran a reçues
-    mal = []
-    for sc in SCEN:
-        e_, s_, p = scenario(*sc)
-        if s_["j"] and not s_["refus"]:
-            rel = RL.lire(MT.releve(s_["j"]))
-            att = {"dates": e_["j"]["d_dates"], "temps": e_["j"]["d_temps"], "prev": e_["j"]["d_prev"], "extra": e_["j"]["d_extra"]}
-            if ecarts({k: rel[k] for k in att}, att, tol=TOL_METEO):
-                mal.append(sc[:3])
-    chk("le relevé écrit par la météo se relit en exactement les jours, températures (à 1e-12) et sources que l'écran a reçus", not mal, mal[:2])
-    # 11.3 les refus propres au site : réponse mal formée, trouée, en nombre faux — un message, jamais une lecture de travers
-    p = MT.plan("Bruxelles", J(-10), J(0), AUJ_M)
-    bon = FO.recuperer(p, FO.FauxService(AUJ_M))["reponses"]
-    abimes = []
-    r1 = copy.deepcopy(bon); r1[0]["daily"]["temperature_2m_mean"][2] = "12,5"
-    r2 = copy.deepcopy(bon); r2[0]["daily"]["time"].pop(); r2[0]["daily"]["temperature_2m_mean"].pop()
-    r3 = copy.deepcopy(bon); r3[1]["daily"]["time"][0] = "07/11/2026"
-    r4 = copy.deepcopy(bon); r4[0]["daily"]["temperature_2m_mean"].pop()
-    r5 = copy.deepcopy(bon); r5[0]["daily"]["temperature_2m_mean"][0] = True
-    for nom, reps, etape, motif in (("une température en texte", r1, "lire", "« 12,5 » n'est pas une température"),
-                                    ("un jour manquant entre l'archive et les prévisions", r2, "releve", f"le {_dt.date.fromisoformat(J(-7)):%d/%m/%Y} manque"),
-                                    ("une date au mauvais format", r3, "lire", "instant « 07/11/2026 »"),
-                                    ("des listes de longueurs différentes", r4, "lire", "ne se répondent pas"),
-                                    ("un booléen pour température", r5, "lire", "« True » n'est pas une température"),
-                                    ("une réponse de moins", bon[:1], "lire", "devait rendre 2 réponse(s), il en a rendu 1"),
-                                    ("pas de réponses", None, "lire", "il en a rendu aucune")):
-        try:
-            j = MT.lire_journalier(p, reps)
-            if etape == "releve":
-                MT.releve(j)
-            abimes.append(f"{nom} : accepté")
-        except ValueError as x:
-            if motif not in str(x):
-                abimes.append(f"{nom} : message « {x} » (attendu : « {motif} »)")
-    chk("7 réponses mal formées (texte, jour manquant, date, longueurs, booléen, nombre de réponses) sont refusées, chacune avec le message qui "
-        "dit ce qui ne va pas (le jour qui manque, la valeur illisible…)", not abimes, abimes)
-    # 11.3 bis : une réponse dont les JOURS ne sont pas ceux demandés — le relevé commencerait un autre jour que le coulage,
-    # et tous les âges glisseraient sans un mot (une archive décalée d'un jour, la veille du coulage — un jour chaud AVANT le
-    # coulage compterait : non conservatif —, un détail horaire d'une autre année ; une date qui n'existe pas)
-    d0 = _dt.date.fromisoformat(p["debut"])
-    r6 = copy.deepcopy(bon); r6[0]["daily"]["time"].pop(0); r6[0]["daily"]["temperature_2m_mean"].pop(0)
-    r7 = copy.deepcopy(bon); r7[0]["daily"]["time"].insert(0, (d0 - _dt.timedelta(days=1)).isoformat()); r7[0]["daily"]["temperature_2m_mean"].insert(0, 30.0)
-    r8 = copy.deepcopy(bon); r8[0]["daily"]["time"][0] = "2026-02-30"
-    r9 = copy.deepcopy(bon); r9[1]["daily"]["time"] = r9[1]["daily"]["time"][::-1]; r9[1]["daily"]["temperature_2m_mean"] = r9[1]["daily"]["temperature_2m_mean"][::-1]
-    ph = MT.plan(None, d0, _dt.date.fromisoformat(p["fin"]), AUJ_M, horaire=True, position={"latitude": 50.85045, "longitude": 4.34878})
-    bon_h = FO.recuperer(ph, FO.FauxService(AUJ_M))["reponses"]
-    h1 = copy.deepcopy(bon_h); h1[0]["hourly"]["time"] = [x.replace("2026-", "2025-", 1) for x in h1[0]["hourly"]["time"]]
-    h2 = copy.deepcopy(bon_h); h2[0]["hourly"]["time"][5] = h2[0]["hourly"]["time"][5][:11] + "25:00"
-    abimes = []
-    for nom, lire_, reps, motif in (
-            ("l'archive commence un jour plus tard", MT.lire_journalier, r6, f"le {d0:%d/%m/%Y} manque"),
-            ("l'archive rend la veille du coulage", MT.lire_journalier, r7, f"hors des dates demandées (archive : le {d0 - _dt.timedelta(days=1):%d/%m/%Y}"),
-            ("un 30 février", MT.lire_journalier, r8, "instant impossible « 2026-02-30 »"),
-            ("des prévisions dans le désordre", MT.lire_journalier, r9, "les jours ne se suivent pas"),
-            ("un détail horaire d'une autre année", MT.lire_horaire, h1, "hors des dates demandées"),
-            ("une 25e heure", MT.lire_horaire, h2, "instant impossible")):
-        try:
-            lire_(ph if lire_ is MT.lire_horaire else p, reps)
-            abimes.append(f"{nom} : accepté")
-        except ValueError as x:
-            if motif not in str(x):
-                abimes.append(f"{nom} : message « {x} » (attendu : « {motif} »)")
-    chk("6 réponses dont les jours ne sont pas ceux demandés (archive décalée d'un jour, veille du coulage, 30 février, jours dans le "
-        "désordre, horaire d'une autre année, 25e heure) sont refusées en français, chacune avec le jour en cause — le relevé commence "
-        "toujours au coulage", not abimes, abimes)
-    chk("une réponse conforme (les jours demandés, exactement) est lue : le relevé commence au coulage et va jour par jour jusqu'à la fin",
-        MT.lire_journalier(p, bon)["d_dates"][0] == p["debut"] and MT.lire_journalier(p, bon)["d_dates"][-1] == p["fin"]
-        and len(MT.lire_horaire(ph, bon_h)["h_times"]) == 24 * len(MT.lire_journalier(p, bon)["d_dates"]))
-    for mal_p, attendu in (((None, J(0), J(5)), "lieu"), (("Namur", J(5), J(0)), "précède"), (("Namur", J(-500), J(0)), "400"),
-                           (("Namur", J(17), J(30)), "horizon")):
-        try:
-            MT.plan(*mal_p, AUJ_M)
-            chk(f"plan impossible ({attendu}) : refusé", False, "accepté")
-        except ValueError as x:
-            chk(f"plan impossible ({attendu}) : refusé, avec un message en français", attendu in str(x), str(x))
-    # 11.4 ce que la note garde : réduit, relu strictement, et la récupération se relit à l'identique hors ligne
-    v = FO.recuperer(p, FO.FauxService(AUJ_M))
-    rec = MT.enregistrement(p, v["geocodage"], v["reponses"], "2026-11-07T10:05")
-    chk("la note garde la récupération réduite à ce qui est lu (instants et températures), et la relit à l'identique",
-        set(rec["reponses"][0]) == {"daily"} and set(rec["reponses"][0]["daily"]) == {"time", "temperature_2m_mean"}
-        and MT.normaliser(json.loads(json.dumps(rec))) == rec
-        and ecarts(MT.lire_journalier(MT.plan_enregistre(rec), rec["reponses"]), MT.lire_journalier(p, v["reponses"])) == [])
-    refus = []
-    for nom, f_ in (("clé inconnue", lambda r: r.update(x=1)), ("lieu trouvé sans latitude", lambda r: r["geocodage"].pop("latitude")),
-                    ("latitude 120°", lambda r: r["geocodage"].update(latitude=120)), ("jour de récupération illisible", lambda r: r.update(aujourdhui="hier")),
-                    ("une réponse de trop", lambda r: r["reponses"].append(r["reponses"][0])),
-                    ("une température en texte", lambda r: r["reponses"][0]["daily"]["temperature_2m_mean"].__setitem__(0, "x")),
-                    ("heure de récupération illisible", lambda r: r.update(recupere="07/11/2026")),
-                    ("détail horaire sans réponses", lambda r: r.update(horaire={"aujourdhui": "2026-11-07", "recupere": "2026-11-07T10:06", "reponses": []}))):
-        r_ = copy.deepcopy(rec)
-        f_(r_)
-        try:
-            MT.normaliser(r_)
-            refus.append(f"{nom} : accepté")
-        except ValueError:
-            pass
-    chk("8 récupérations gardées abîmées (un .stab venu d'ailleurs) sont refusées par la relecture stricte", not refus, refus)
-    rec_h = dict(copy.deepcopy(rec), horaire=MT.enregistrement_horaire(ph, bon_h, "2026-11-07T10:06"))
-    chk("une note qui garde le détail horaire tel que reçu se relit à l'identique", MT.normaliser(json.loads(json.dumps(rec_h))) == rec_h)
-    refus = []
-    for nom, f_ in (("détail horaire d'une autre année", lambda r: r["horaire"]["reponses"][0]["hourly"].update(time=h1[0]["hourly"]["time"])),
-                    ("journalier qui commence un jour plus tard", lambda r: [r["reponses"][0]["daily"][k].pop(0) for k in ("time", "temperature_2m_mean")])):
-        r_ = copy.deepcopy(rec_h)
-        f_(r_)
-        try:
-            MT.normaliser(r_)
-            refus.append(f"{nom} : accepté")
-        except ValueError as x:
-            if "temperature/meteo" not in str(x):
-                refus.append(f"{nom} : message « {x} »")
-    chk("une note dont la récupération gardée porte des jours non demandés (horaire d'une autre année, journalier décalé) est refusée à la relecture",
-        not refus, refus)
-    # 11.4 bis la minimale horaire comptée dès une heure : ce qui sert l'alerte de gel du moteur
-    h = MT.lire_horaire(ph, bon_h)
-    jour0 = p["debut"]
-    mins = MT.minimales_apres(h)
-    apres = MT.minimales_apres(h, f"{jour0}T14:00")
-    chk("minimales_apres : la plus basse valeur horaire de chaque jour (celle des extrêmes) ; comptée dès 14 h le premier jour, les heures d'avant n'y entrent pas",
-        all(mins[d] == MT.extremes_horaires(h)[d][0] for d in mins) and len(mins) == 11
-        and apres[jour0] == min(FO.t_heure(d0, hh) for hh in range(14, 24)) and apres[jour0] > mins[jour0]
-        and all(apres[d] == mins[d] for d in mins if d != jour0), (mins[jour0], apres[jour0]))
 
-    # 11.5 mutations : un défaut plausible du plan ou de la lecture, glissé dans meteo.py, fait rougir la parité
-    def _prevision_large(p_, reps):
-        j_ = MT_LIRE(p_, reps)
-        auj_ = _dt.date.fromisoformat(p_["aujourdhui"])
-        return dict(j_, d_prev=[x or _dt.date.fromisoformat(d) >= auj_ for d, x in zip(j_["d_dates"], j_["d_prev"])])
+def hors_gel(k, sc):
+    """Vide si le site rend sur ce scénario ce qui est gelé (sans noter la clé : les mutations) ; sinon ce qui le dit."""
+    return [] if GEL.egal(cle_scen(k, sc), scenario(*sc)[0]) else [f"hors du gel : {cle_scen(k, sc)}"]
 
-    def _geo_sans_region(rep):
-        g = MT_GEO(rep)
-        return g and dict(g, label=", ".join(x for x in (g["nom"], g["pays"]) if x))
-    MT_LIRE, MT_GEO = MT.lire_journalier, MT.lire_geocodage
-    MUT_METEO = [("archive fiable jusqu'à J−5 au lieu de J−6", [(MT, "RETARD_ARCHIVE_J", 5)]),
-                 ("horizon des prévisions 15 j au lieu de 16", [(MT, "HORIZON_PREVISION_J", 15)]),
-                 ("prolongation sur les 4 derniers jours au lieu de 5", [(MT, "JOURS_PROLONGATION", 4)]),
-                 ("fuseau UTC au lieu de « auto »", [(MT, "FUSEAU", "UTC")]),
-                 ("géocodage : deux résultats demandés", [(MT, "GEOCODAGE", {"count": 2, "language": "fr"})]),
-                 ("variable journalière : le maximum au lieu de la moyenne", [(MT, "JOURNALIER", {"daily": "temperature_2m_max"})]),
-                 ("prévision dès le jour de la récupération (≥ au lieu de >)", [(MT, "lire_journalier", _prevision_large)]),
-                 ("nom du lieu sans sa région", [(MT, "lire_geocodage", _geo_sans_region)])]
-    vues = []
-    for nom, patchs in MUT_METEO:
-        anciens = [(mod, att, getattr(mod, att)) for mod, att, _ in patchs]
-        for mod, att, val in patchs:
+
+mal, vus = [], set()
+for k, sc in enumerate(SCEN):
+    s_, p = scenario(*sc)
+    if not GEL.tenir(cle_scen(k, sc), s_):
+        mal.append(sc[:3])
+    j = s_["j"]
+    vus |= {"lieu introuvable" for _ in [0] if s_["geo"] is None} | {"refus" for _ in [0] if s_["refus"]}
+    if j:
+        vus |= {"jours prolongés" for _ in [0] if j["n_extra"]} | {"jours prévus" for _ in [0] if any(j["d_prev"])}
+        vus |= {"jour sans donnée" for _ in [0] if any(math.isnan(t) for t in j["d_temps"])}
+        vus |= {"archive et prévisions" for _ in [0] if len([u for u, q in s_["appels"] if "daily" in str(q)]) >= 2}
+    if s_["h"] and any(math.isnan(t) for t in s_["h"]["h_temps"]):
+        vus.add("heure sans valeur")
+chk(f"{len(SCEN)} scénarios : les appels (adresses, paramètres un à un et dans l'ordre), le lieu trouvé, les températures "
+    "journalières et horaires, les refus — ce que le site demandait et lisait le jour du retrait, où il lisait les réponses comme l'écran",
+    not mal, mal[:2])
+manque = {"lieu introuvable", "refus", "jours prolongés", "jours prévus", "jour sans donnée", "archive et prévisions", "heure sans valeur"} - vus
+chk("les scénarios atteignent : lieu introuvable, refus, jours prolongés, prévus, sans donnée, archive et prévisions, heure sans valeur",
+    not manque, manque)
+# 11.2 la chaîne : les températures lues → le relevé de la note → relu, ce sont celles qui ont été lues (et celles que
+# l'écran recevait : gelées)
+mal = []
+for k, sc in enumerate(SCEN):
+    s_, p = scenario(*sc)
+    if s_["j"] and not s_["refus"]:
+        rel = RL.lire(MT.releve(s_["j"]))
+        lu = {q: rel[q] for q in ("dates", "temps", "prev", "extra")}
+        att = {"dates": s_["j"]["d_dates"], "temps": s_["j"]["d_temps"], "prev": s_["j"]["d_prev"], "extra": s_["j"]["d_extra"]}
+        if ecarts(lu, att, tol=TOL_METEO) or not GEL.tenir(cle_scen(k, sc, "relevé relu du scénario"), lu):
+            mal.append(sc[:3])
+chk("le relevé écrit par la météo se relit en exactement les jours, températures (à 1e-12) et sources lus — ceux que l'écran recevait "
+    "(gelés)", not mal, mal[:2])
+# 11.3 les refus propres au site : réponse mal formée, trouée, en nombre faux — un message, jamais une lecture de travers
+p = MT.plan("Bruxelles", J(-10), J(0), AUJ_M)
+bon = FO.recuperer(p, FO.FauxService(AUJ_M))["reponses"]
+abimes = []
+r1 = copy.deepcopy(bon); r1[0]["daily"]["temperature_2m_mean"][2] = "12,5"
+r2 = copy.deepcopy(bon); r2[0]["daily"]["time"].pop(); r2[0]["daily"]["temperature_2m_mean"].pop()
+r3 = copy.deepcopy(bon); r3[1]["daily"]["time"][0] = "07/11/2026"
+r4 = copy.deepcopy(bon); r4[0]["daily"]["temperature_2m_mean"].pop()
+r5 = copy.deepcopy(bon); r5[0]["daily"]["temperature_2m_mean"][0] = True
+for nom, reps, etape, motif in (("une température en texte", r1, "lire", "« 12,5 » n'est pas une température"),
+                                ("un jour manquant entre l'archive et les prévisions", r2, "releve", f"le {_dt.date.fromisoformat(J(-7)):%d/%m/%Y} manque"),
+                                ("une date au mauvais format", r3, "lire", "instant « 07/11/2026 »"),
+                                ("des listes de longueurs différentes", r4, "lire", "ne se répondent pas"),
+                                ("un booléen pour température", r5, "lire", "« True » n'est pas une température"),
+                                ("une réponse de moins", bon[:1], "lire", "devait rendre 2 réponse(s), il en a rendu 1"),
+                                ("pas de réponses", None, "lire", "il en a rendu aucune")):
+    try:
+        j = MT.lire_journalier(p, reps)
+        if etape == "releve":
+            MT.releve(j)
+        abimes.append(f"{nom} : accepté")
+    except ValueError as x:
+        if motif not in str(x):
+            abimes.append(f"{nom} : message « {x} » (attendu : « {motif} »)")
+chk("7 réponses mal formées (texte, jour manquant, date, longueurs, booléen, nombre de réponses) sont refusées, chacune avec le message qui "
+    "dit ce qui ne va pas (le jour qui manque, la valeur illisible…)", not abimes, abimes)
+# 11.3 bis : une réponse dont les JOURS ne sont pas ceux demandés — le relevé commencerait un autre jour que le coulage,
+# et tous les âges glisseraient sans un mot (une archive décalée d'un jour, la veille du coulage — un jour chaud AVANT le
+# coulage compterait : non conservatif —, un détail horaire d'une autre année ; une date qui n'existe pas)
+d0 = _dt.date.fromisoformat(p["debut"])
+r6 = copy.deepcopy(bon); r6[0]["daily"]["time"].pop(0); r6[0]["daily"]["temperature_2m_mean"].pop(0)
+r7 = copy.deepcopy(bon); r7[0]["daily"]["time"].insert(0, (d0 - _dt.timedelta(days=1)).isoformat()); r7[0]["daily"]["temperature_2m_mean"].insert(0, 30.0)
+r8 = copy.deepcopy(bon); r8[0]["daily"]["time"][0] = "2026-02-30"
+r9 = copy.deepcopy(bon); r9[1]["daily"]["time"] = r9[1]["daily"]["time"][::-1]; r9[1]["daily"]["temperature_2m_mean"] = r9[1]["daily"]["temperature_2m_mean"][::-1]
+ph = MT.plan(None, d0, _dt.date.fromisoformat(p["fin"]), AUJ_M, horaire=True, position={"latitude": 50.85045, "longitude": 4.34878})
+bon_h = FO.recuperer(ph, FO.FauxService(AUJ_M))["reponses"]
+h1 = copy.deepcopy(bon_h); h1[0]["hourly"]["time"] = [x.replace("2026-", "2025-", 1) for x in h1[0]["hourly"]["time"]]
+h2 = copy.deepcopy(bon_h); h2[0]["hourly"]["time"][5] = h2[0]["hourly"]["time"][5][:11] + "25:00"
+abimes = []
+for nom, lire_, reps, motif in (
+        ("l'archive commence un jour plus tard", MT.lire_journalier, r6, f"le {d0:%d/%m/%Y} manque"),
+        ("l'archive rend la veille du coulage", MT.lire_journalier, r7, f"hors des dates demandées (archive : le {d0 - _dt.timedelta(days=1):%d/%m/%Y}"),
+        ("un 30 février", MT.lire_journalier, r8, "instant impossible « 2026-02-30 »"),
+        ("des prévisions dans le désordre", MT.lire_journalier, r9, "les jours ne se suivent pas"),
+        ("un détail horaire d'une autre année", MT.lire_horaire, h1, "hors des dates demandées"),
+        ("une 25e heure", MT.lire_horaire, h2, "instant impossible")):
+    try:
+        lire_(ph if lire_ is MT.lire_horaire else p, reps)
+        abimes.append(f"{nom} : accepté")
+    except ValueError as x:
+        if motif not in str(x):
+            abimes.append(f"{nom} : message « {x} » (attendu : « {motif} »)")
+chk("6 réponses dont les jours ne sont pas ceux demandés (archive décalée d'un jour, veille du coulage, 30 février, jours dans le "
+    "désordre, horaire d'une autre année, 25e heure) sont refusées en français, chacune avec le jour en cause — le relevé commence "
+    "toujours au coulage", not abimes, abimes)
+chk("une réponse conforme (les jours demandés, exactement) est lue : le relevé commence au coulage et va jour par jour jusqu'à la fin",
+    MT.lire_journalier(p, bon)["d_dates"][0] == p["debut"] and MT.lire_journalier(p, bon)["d_dates"][-1] == p["fin"]
+    and len(MT.lire_horaire(ph, bon_h)["h_times"]) == 24 * len(MT.lire_journalier(p, bon)["d_dates"]))
+for mal_p, attendu in (((None, J(0), J(5)), "lieu"), (("Namur", J(5), J(0)), "précède"), (("Namur", J(-500), J(0)), "400"),
+                       (("Namur", J(17), J(30)), "horizon")):
+    try:
+        MT.plan(*mal_p, AUJ_M)
+        chk(f"plan impossible ({attendu}) : refusé", False, "accepté")
+    except ValueError as x:
+        chk(f"plan impossible ({attendu}) : refusé, avec un message en français", attendu in str(x), str(x))
+# 11.4 ce que la note garde : réduit, relu strictement, et la récupération se relit à l'identique hors ligne
+v = FO.recuperer(p, FO.FauxService(AUJ_M))
+rec = MT.enregistrement(p, v["geocodage"], v["reponses"], "2026-11-07T10:05")
+chk("la note garde la récupération réduite à ce qui est lu (instants et températures), et la relit à l'identique",
+    set(rec["reponses"][0]) == {"daily"} and set(rec["reponses"][0]["daily"]) == {"time", "temperature_2m_mean"}
+    and MT.normaliser(json.loads(json.dumps(rec))) == rec
+    and ecarts(MT.lire_journalier(MT.plan_enregistre(rec), rec["reponses"]), MT.lire_journalier(p, v["reponses"])) == [])
+refus = []
+for nom, f_ in (("clé inconnue", lambda r: r.update(x=1)), ("lieu trouvé sans latitude", lambda r: r["geocodage"].pop("latitude")),
+                ("latitude 120°", lambda r: r["geocodage"].update(latitude=120)), ("jour de récupération illisible", lambda r: r.update(aujourdhui="hier")),
+                ("une réponse de trop", lambda r: r["reponses"].append(r["reponses"][0])),
+                ("une température en texte", lambda r: r["reponses"][0]["daily"]["temperature_2m_mean"].__setitem__(0, "x")),
+                ("heure de récupération illisible", lambda r: r.update(recupere="07/11/2026")),
+                ("détail horaire sans réponses", lambda r: r.update(horaire={"aujourdhui": "2026-11-07", "recupere": "2026-11-07T10:06", "reponses": []}))):
+    r_ = copy.deepcopy(rec)
+    f_(r_)
+    try:
+        MT.normaliser(r_)
+        refus.append(f"{nom} : accepté")
+    except ValueError:
+        pass
+chk("8 récupérations gardées abîmées (un .stab venu d'ailleurs) sont refusées par la relecture stricte", not refus, refus)
+rec_h = dict(copy.deepcopy(rec), horaire=MT.enregistrement_horaire(ph, bon_h, "2026-11-07T10:06"))
+chk("une note qui garde le détail horaire tel que reçu se relit à l'identique", MT.normaliser(json.loads(json.dumps(rec_h))) == rec_h)
+refus = []
+for nom, f_ in (("détail horaire d'une autre année", lambda r: r["horaire"]["reponses"][0]["hourly"].update(time=h1[0]["hourly"]["time"])),
+                ("journalier qui commence un jour plus tard", lambda r: [r["reponses"][0]["daily"][k].pop(0) for k in ("time", "temperature_2m_mean")])):
+    r_ = copy.deepcopy(rec_h)
+    f_(r_)
+    try:
+        MT.normaliser(r_)
+        refus.append(f"{nom} : accepté")
+    except ValueError as x:
+        if "temperature/meteo" not in str(x):
+            refus.append(f"{nom} : message « {x} »")
+chk("une note dont la récupération gardée porte des jours non demandés (horaire d'une autre année, journalier décalé) est refusée à la relecture",
+    not refus, refus)
+# 11.4 bis la minimale horaire comptée dès une heure : ce qui sert l'alerte de gel du moteur
+h = MT.lire_horaire(ph, bon_h)
+jour0 = p["debut"]
+mins = MT.minimales_apres(h)
+apres = MT.minimales_apres(h, f"{jour0}T14:00")
+chk("minimales_apres : la plus basse valeur horaire de chaque jour (celle des extrêmes) ; comptée dès 14 h le premier jour, les heures d'avant n'y entrent pas",
+    all(mins[d] == MT.extremes_horaires(h)[d][0] for d in mins) and len(mins) == 11
+    and apres[jour0] == min(FO.t_heure(d0, hh) for hh in range(14, 24)) and apres[jour0] > mins[jour0]
+    and all(apres[d] == mins[d] for d in mins if d != jour0), (mins[jour0], apres[jour0]))
+
+# 11.5 mutations : un défaut plausible du plan ou de la lecture, glissé dans meteo.py, fait rougir la parité gelée
+def _prevision_large(p_, reps):
+    j_ = MT_LIRE(p_, reps)
+    auj_ = _dt.date.fromisoformat(p_["aujourdhui"])
+    return dict(j_, d_prev=[x or _dt.date.fromisoformat(d) >= auj_ for d, x in zip(j_["d_dates"], j_["d_prev"])])
+
+def _geo_sans_region(rep):
+    g = MT_GEO(rep)
+    return g and dict(g, label=", ".join(x for x in (g["nom"], g["pays"]) if x))
+MT_LIRE, MT_GEO = MT.lire_journalier, MT.lire_geocodage
+MUT_METEO = [("archive fiable jusqu'à J−5 au lieu de J−6", [(MT, "RETARD_ARCHIVE_J", 5)]),
+             ("horizon des prévisions 15 j au lieu de 16", [(MT, "HORIZON_PREVISION_J", 15)]),
+             ("prolongation sur les 4 derniers jours au lieu de 5", [(MT, "JOURS_PROLONGATION", 4)]),
+             ("fuseau UTC au lieu de « auto »", [(MT, "FUSEAU", "UTC")]),
+             ("géocodage : deux résultats demandés", [(MT, "GEOCODAGE", {"count": 2, "language": "fr"})]),
+             ("variable journalière : le maximum au lieu de la moyenne", [(MT, "JOURNALIER", {"daily": "temperature_2m_max"})]),
+             ("prévision dès le jour de la récupération (≥ au lieu de >)", [(MT, "lire_journalier", _prevision_large)]),
+             ("nom du lieu sans sa région", [(MT, "lire_geocodage", _geo_sans_region)])]
+vues = []
+for nom, patchs in MUT_METEO:
+    anciens = [(mod, att, getattr(mod, att)) for mod, att, _ in patchs]
+    for mod, att, val in patchs:
+        setattr(mod, att, val)
+    trouve = None
+    try:
+        for k, sc in enumerate(SCEN):
+            try:
+                d = hors_gel(k, sc)
+            except Exception as x:  # noqa: BLE001 — une mutation qui fait planter est vue aussi
+                d = [f"{type(x).__name__} : {x}"]
+            if d:
+                trouve = (sc[:3], d[0])
+                break
+    finally:
+        for mod, att, val in anciens:
             setattr(mod, att, val)
-        trouve = None
-        try:
-            for sc in SCEN:
-                try:
-                    d = comparer_meteo(sc)[0]
-                except Exception as x:  # noqa: BLE001 — une mutation qui fait planter est vue aussi
-                    d = [f"{type(x).__name__} : {x}"]
-                if d:
-                    trouve = (sc[:3], d[0])
-                    break
-        finally:
-            for mod, att, val in anciens:
-                setattr(mod, att, val)
-        vues.append(trouve is not None)
-        chk(f"mutation météo « {nom} » : vue par la parité" + (f" ({str(trouve[1])[:70]})" if trouve else ""), trouve is not None)
-    chk(f"les {len(MUT_METEO)} mutations de la météo rougissent toutes ; après elles, la parité est intacte",
-        all(vues) and not comparer_meteo(SCEN[1])[0])
+    vues.append(trouve is not None)
+    chk(f"mutation météo « {nom} » : vue par la parité gelée" + (f" ({str(trouve[1])[:70]})" if trouve else ""), trouve is not None)
+chk(f"les {len(MUT_METEO)} mutations de la météo rougissent toutes ; après elles, la parité est intacte",
+    all(vues) and not any(hors_gel(k, sc) for k, sc in enumerate(SCEN)))
 
 # ====================================================================== 12. la pureté
 print("\n=== 12. Pureté : le moteur se charge et calcule SANS numpy (refusé à l'import), ni streamlit, ni matplotlib ===")
@@ -1615,6 +1571,10 @@ chk(f"les {len(MUTATIONS)} mutations (une par formule, table ou règle : référ
 chk("la mutation témoin (un commentaire) n'est rejetée par aucun contrôle : les rejets viennent bien des mutations", not rejets(TEMOIN[1]))
 chk("après les mutations, le moteur chargé est intact (mêmes résultats)",
     json.loads(json.dumps([M.calculer(e) for e in COULAGES])) == attendu["res"] and sys.modules["beton.maturite.lois"] is L and PAQUET.moteur is M)
+
+# ====================================================================== la parité gelée : le bilan
+print("\n=== La parité gelée (la météo du § 11) : le bilan ===")
+conclure(chk, GEL, 50)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

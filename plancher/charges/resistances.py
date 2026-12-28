@@ -1,13 +1,11 @@
 # -*- coding: utf-8 -*-
 """Résistances du plancher (§ 2 et § 3 de l'étude).
 
-- Béton armé (dalle, prédalle) : les formules de ``modules/poutre.py`` et
-  ``modules/dalle.py`` INVERSÉES — M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d),
-  V_adm = τadm,I·0,75·b·h — sur les classes de ``beton_classes.json``. Ces
-  formules existent dans ``poutre.py`` à l'intérieur d'une fonction liée à
-  l'état Streamlit : elles sont RECOPIÉES ici, nommées, et le test
-  ``tests/test_charges_plancher_moteur.py`` les lie au texte de
-  ``poutre.py`` (copie tenue = vue, R2).
+- Béton armé (dalle, prédalle) : les formules des poutres et des dalles
+  INVERSÉES — M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d), V_adm = τadm,I·0,75·b·h —
+  sur les classes de ``beton_classes.json``. Elles sont RECOPIÉES ici, nommées,
+  et ``tests/test_charges_plancher_moteur.py`` les lie à leur source, le moteur
+  des poutres (``beton/poutre/moteur.py`` : mêmes valeurs au bit près).
 - Hourdis : résistances de catalogue avec leur nature (P-1) : valeurs de
   CALCUL (M_Rd, V_Rd), comparées à des efforts ELU — γG sur les poids
   propres, γQ sur les charges de chantier (P-2, tranché le 02/11/2026) —
@@ -60,29 +58,29 @@ def Ecm(fck: float) -> float:
     return 22.0 * ((fck + 8.0) / 10.0) ** 0.3 * 1.0e3
 
 
-# ---------------------------------------------------------------- formules BA de l'application (copie nommée)
+# ---------------------------------------------------------------- formules BA du moteur des poutres (copie nommée)
 def fyd(fyk: float, gamma_s: float) -> float:
-    """fyd = fyk / γs — poutre.py : ``fyd = fyk / gamma_s``."""
+    """fyd = fyk / γs."""
     return fyk / gamma_s
 
 
 def hu_min_cm(M_kNm: float, alpha_b: float, b_cm: float, mu: float) -> float:
-    """poutre.py : ``math.sqrt((m * 1e6) / (alpha_b * b * 10 * mu_val)) / 10`` (cm)."""
+    """hᵤ,min = √(M·10⁶ / (α_b·b·10·μ)) / 10 (cm)."""
     return math.sqrt((M_kNm * 1e6) / (alpha_b * b_cm * 10 * mu)) / 10 if M_kNm > 0 else 0.0
 
 
 def as_req_mm2(M_kNm: float, fyd_: float, d_cm: float) -> float:
-    """poutre.py : ``(M * 1e6) / (fyd * 0.9 * d * 10)`` (mm²)."""
+    """As,req = M·10⁶ / (fyd·0,9·d·10) (mm²)."""
     return (M_kNm * 1e6) / (fyd_ * 0.9 * d_cm * 10) if M_kNm > 0 else 0.0
 
 
 def tau_N_mm2(V_kN: float, b_cm: float, h_cm: float) -> float:
-    """poutre.py : ``V * 1e3 / (0.75 * b * h * 100)``."""
+    """τ = V·10³ / (0,75·b·h·100) (N/mm²)."""
     return V_kN * 1e3 / (0.75 * b_cm * h_cm * 100)
 
 
 def tau_adm_I(fck_cube: float) -> float:
-    """poutre.py : ``tau_1 = 0.016 * fck_cube / 1.05`` — seuil « pas besoin d'étriers »."""
+    """τ_adm,I = 0,016·fck,cube / 1,05 — seuil « pas besoin d'étriers »."""
     return 0.016 * fck_cube / 1.05
 
 

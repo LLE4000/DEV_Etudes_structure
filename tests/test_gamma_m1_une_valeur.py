@@ -19,6 +19,10 @@ vérifié » avec 1,10, 95,3 % « vérifié » avec 1,00.
    change) ; aucun texte offert à la lecture n'écrit plus 1,10 sous le nom de l'annexe ;
 2. l'effet, contre le recalcul ; 3. une note enregistrée garde sa valeur, et ne la dit plus « ANB ».
 
+(27/12/2026, migration vers le seul site, étape 3 : le choix de profilé — acier/choix_profil, le moteur du seul écran
+Streamlit — et les textes de l'onglet « Méthode », que seul Streamlit montrait, sont retirés avec l'application ; ils
+sortent de la relation du point 1, qui porte sur ce que le site offre à la lecture.)
+
     /usr/bin/python3.12 tests/test_gamma_m1_une_valeur.py
 """
 import importlib
@@ -32,11 +36,10 @@ sys.path.insert(0, RACINE)
 os.chdir(RACINE)
 
 from acier.assemblages import gamma_m1 as GM  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import entrees as EPP, methode as MPP, note as NPP  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import entrees as EPP, note as NPP  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import entrees as EEC, moteur as MEC, note as NEC  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import entrees as EPA, methode as MPA, moteur as PLA, note as NPA  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import entrees as EPA, moteur as PLA, note as NPA  # noqa: E402
 from acier.barre import parametres as PA  # noqa: E402
-from acier.choix_profil import entree as CPE  # noqa: E402
 from acier.flambement import entree as FLE  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 
@@ -56,7 +59,6 @@ def pres(a, b, tol):
 print("=== une seule valeur, une seule source ===")
 TABLE = PA.jeu({})["gamma_M1"]
 defauts = {"barres (table)": PA.valeur("gamma_M1"), "flambement": FLE.nouvelle_barre()["gamma_M1"],
-           "choix de profilé": CPE.nouvel_element()["gamma_M1"],
            **{f"assemblage {cle}": cfg.E.defaults()["g_M1"] for cle, cfg in A.CONFIGS.items() if "g_M1" in cfg.E.defaults()}}
 chk("la valeur de l'annexe belge est 1,00, « lue sur le texte » (6.1(1)B)",
     TABLE == 1.0 and PA.PARAMETRES["gamma_M1"]["statut"] == PA.POINTE and "ANB:2018, 6.1(1)B" in PA.PARAMETRES["gamma_M1"]["source"])
@@ -76,10 +78,9 @@ finally:
 chk("les trois assemblages LISENT la table : 1,05 dans la table les met à 1,05, et leur aide le dit",
     suivent == [1.05] * 3 + ["NBN EN 1993-1-1 ANB:2018, 6.1(1)B (bâtiments) : 1,05."] * 3, suivent)
 
-lus = {"aide plat d'âme": EPA.CHAMPS["g_M1"]["h"], "aide plat sur poteau": EPP.CHAMPS["g_M1"]["h"], "aide éclisses": EEC.CHAMPS["g_M1"]["h"],
-       "méthode plat d'âme": MPA.METHODE, "méthode plat sur poteau": MPP.METHODE}
+lus = {"aide plat d'âme": EPA.CHAMPS["g_M1"]["h"], "aide plat sur poteau": EPP.CHAMPS["g_M1"]["h"], "aide éclisses": EEC.CHAMPS["g_M1"]["h"]}
 dit = re.compile(r"γM1\W{0,6}=?\W{0,3}1,10|ANB[^.;]{0,30}1,10")
-chk("les aides et les méthodes disent 1,00 : plus aucune n'écrit 1,10 sous le nom de l'annexe",
+chk("les aides disent 1,00 : plus aucune n'écrit 1,10 sous le nom de l'annexe",
     all(GM.AIDE == t for k, t in lus.items() if k.startswith("aide")) and GM.AIDE.endswith(" : 1,00.")
     and not [k for k, t in lus.items() if dit.search(t)], [k for k, t in lus.items() if dit.search(t)])
 

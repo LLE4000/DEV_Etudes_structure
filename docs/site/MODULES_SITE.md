@@ -719,6 +719,12 @@ Se vérifier : `node site/web/verifier_site.js http://127.0.0.1:<port> <captures
 
 ## 5. Les règles
 
+*(28/12/2026) Streamlit est retiré du dépôt (décision du propriétaire du 26/12/2026 ; `MIGRATION_STREAMLIT.md` § 8). Les
+règles 1 et 2 se lisent désormais ainsi : **le site est la seule application.** Un calcul extrait d'un écran Streamlit est
+tenu par sa PARITÉ GELÉE (`docs/TESTS.md`) : on ne le change pas en silence — une correction s'écrit avec sa raison (regel
+motivé) et un test qui documente l'ancien et le nouveau résultat. Au § 2, « la parité du moteur avec l'écran Streamlit »
+est cette parité gelée, et `modules/*.py` ne contient plus d'écran. Un module NEUF n'a rien à extraire : règle 3.*
+
 1. **Parité fonctionnelle avec Streamlit** : chaque champ, option, résultat, avertissement et dessin de l'écran
    Streamlit existe sur le site (l'organisation peut et doit être meilleure). La note PDF : le générateur validé de
    Streamlit, porté tel quel (§ 4 quinquies ; la poutre : `api_web/note_poutre.py`) ; tant qu'un module n'est pas dans

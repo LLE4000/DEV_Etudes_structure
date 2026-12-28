@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """L'état d'une étude de garde-corps : des cas (type, géométrie, charges, sections,
 remplissage, fixation, méthode), la VÉRIFICATION complète d'un cas, la bibliothèque des
-candidats pour chaque élément, le fichier JSON. Une seule source : ``st.session_state["gc"]``
-à l'écran est ce dictionnaire.
+candidats pour chaque élément, le fichier JSON. Une seule source : l'écran du site
+(``api_web/garde_corps.py``) tient ce dictionnaire.
 
 Un cas :
 - ``type`` : le type de garde-corps du menu (``types.py``) — il fixe le système et le remplissage ;

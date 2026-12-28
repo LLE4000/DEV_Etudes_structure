@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """L'API du site pour les DONNÉES BÉTON (api_web/donnees_beton.py), vérifiée en Python ordinaire : chaque valeur
 AFFICHÉE est celle de sa source, lue ici indépendamment du module (le fichier, la norme transcrite, l'écran Streamlit
-de référence, l'image du bureau) — jamais à travers lui.
+de référence — retiré le 27/12/2026 : ses tableaux, relevés avant, sont transcrits ici —, l'image du bureau) — jamais à
+travers lui.
 
 1. Une note neuve : une consultation, la rubrique « Classes de béton », le statut « Consultation ».
 2. Classes de béton : les cases EN 1992-1-1 = le tableau 3.1 PUBLIÉ (transcrit dans tests/test_donnees_beton_moteur.py) ;
@@ -10,7 +11,7 @@ de référence, l'image du bureau) — jamais à travers lui.
 3. Aciers : f_yk, f_yd (bureau 1,5 ; EN 1992-1-1 1,15), E_s, ε_yd.
 4. Tableau des armatures : les 12 × 15 cases et les masses = l'image du bureau (transcription de
    tests/test_armatures_moteur.py, relue dans ses pixels) ; la lecture « par mètre » ; le dessin des diamètres.
-5. Enrobages : c_min,dur et la classe proposée = l'écran Streamlit modules/enrobage.py (lu dans son texte) ; c_nom
+5. Enrobages : c_min,dur et la classe proposée = l'écran Streamlit modules/enrobage.py (relevé dans son texte) ; c_nom
    recalculé ici ; la coupe ; le feu — dalle et poutre : les tableaux de l'écran ; voile et poteau : la NORME, transcrite
    ici (écarts voulus D1 et D2 avec l'écran depuis le 10/11/2026) ; un poteau R240 : « non couvert », en rouge, sans
    nombre ; le bandeau qui renvoie à la Bibliothèque › Enrobages › Calcul.
@@ -107,9 +108,26 @@ NORME = _assignations("tests/test_donnees_beton_moteur.py", {"TABLEAU_3_1"})["TA
 _L = {li.split(";")[0]: [float(x.replace(",", ".")) for x in li.split(";")[1:]] for li in NORME.splitlines()}
 PUBLIE = {f"C{int(a)}/{int(b)}": {k: v[i] for k, v in _L.items()} for i, (a, b) in enumerate(zip(_L["fck"], _L["fck_cube"]))}
 IMAGE = [li.split(";") for li in _assignations("tests/test_armatures_moteur.py", {"TRANSCRIPTION"})["TRANSCRIPTION"].splitlines()]
-ECRAN = _assignations("modules/enrobage.py", {"C_MIN_DUR", "CLASSE_STRUCTURALE_DEFAULT", "FEU_DALLE", "FEU_VOILE", "FEU_POTEAU",
-                                              "FEU_POUTRE", "R_LEVELS"})
-ECRAN["EXPO"] = list(_assignations("modules/enrobage.py", {"EXPOSITION_INFO"})["EXPOSITION_INFO"])
+# L'écran Streamlit des enrobages (modules/enrobage.py), la référence d'origine du bureau : ses tableaux, RELEVÉS dans son
+# texte au commit a5c3cf62, le jour de son retrait (27/12/2026, migration vers le seul site, étape 3). Avant, la suite les
+# lisait dans le fichier à chaque passage ; la transcription les garde comme source indépendante du module : c_min,dur
+# (une ligne par classe structurale, une colonne par classe d'exposition), la classe proposée, les distances à l'axe au
+# feu (dalle ; voile ; poutre et poteau : (b_min, a)). FEU_VOILE et FEU_POTEAU portent les valeurs FAUSSES d'alors (D1 et
+# D2, plus bas) : elles ne servent qu'à prouver que le site ne les montre plus.
+ECRAN = {
+    "EXPO": ["X0", "XC1", "XC2/XC3", "XC4", "XD1/XS1", "XD2/XS2", "XD3/XS3"],
+    "CLASSE_STRUCTURALE_DEFAULT": {"X0": "S1", "XC1": "S2", "XC2/XC3": "S4", "XC4": "S4", "XD1/XS1": "S5", "XD2/XS2": "S5", "XD3/XS3": "S6"},
+    "C_MIN_DUR": {"S1": [10, 10, 10, 15, 20, 25, 30], "S2": [10, 10, 15, 20, 25, 30, 35], "S3": [10, 15, 20, 25, 30, 35, 40],
+                  "S4": [15, 20, 25, 30, 35, 40, 45], "S5": [20, 25, 30, 35, 40, 45, 50], "S6": [25, 30, 35, 40, 45, 50, 55]},
+    "R_LEVELS": ["R30", "R60", "R90", "R120", "R180", "R240"],
+    "FEU_DALLE": {"R30": 10, "R60": 20, "R90": 30, "R120": 40, "R180": 55, "R240": 65},
+    "FEU_VOILE": {"R30": 10, "R60": 10, "R90": 25, "R120": 35, "R180": 45, "R240": 55},
+    "FEU_POTEAU": {"R30": [(200, 25), (300, 25)], "R60": [(200, 25), (300, 25)], "R90": [(200, 31), (300, 25), (400, 25)],
+                   "R120": [(250, 40), (350, 35), (450, 35)], "R180": [(350, 45), (450, 40)], "R240": [(400, 50), (450, 40)]},
+    "FEU_POUTRE": {"R30": [(80, 25), (120, 20), (160, 15), (200, 15)], "R60": [(120, 40), (160, 35), (200, 30), (300, 25)],
+                   "R90": [(150, 55), (200, 45), (300, 40), (400, 35)], "R120": [(200, 65), (240, 60), (300, 55), (500, 50)],
+                   "R180": [(240, 80), (300, 70), (400, 65), (600, 60)], "R240": [(280, 90), (350, 80), (500, 75), (700, 70)]},
+}
 
 
 # ------------------------------------------------------------------ les contrôles (réutilisés par les mutations)
