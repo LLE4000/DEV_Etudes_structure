@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Maquettes du site « Stab Méthodes » : la page Paramètres — les valeurs du BUREAU, puis celles de chaque module. Une
 note peut changer une valeur pour elle seule (le champ porte alors « modifié »), sans toucher à celle du bureau. Les valeurs
-affichées sont les valeurs par défaut des moteurs (module poutre, moteur garde-corps), lues par extraire_donnees.py.
+affichées sont les valeurs par défaut des moteurs (module poutre, moteur garde-corps), lues le 06/11/2026 (donnees.json).
 """
 from construire import D, FAMILLES, MOD, esc, icon, ligne, mnav, nb, num, rail, seg, sel
 

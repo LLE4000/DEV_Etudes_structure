@@ -15,8 +15,9 @@
   6. Dessins : à l'échelle (l'étrier, la barre, c_nom, c_min relus dans le SVG en mm), tableaux (la case retenue).
   7. Sécurité et robustesse : échappement d'un nom piégé partout, notes abîmées refusées clairement, saisies absurdes
      (Ø énorme, 10⁴⁰⁰, « false » dans la case du feu, nom fleuve, rang illisible) refusées avec un message.
-  8. BOUT À BOUT : l'écran Streamlit d'origine (modules/enrobage.py rejoué avec un faux st) et le site (routeur.traiter)
-     affichent les mêmes valeurs, sur 20 cas, à l'arrondi de l'écran près ; le contrôle sait rougir.
+  8. BOUT À BOUT : ce que l'écran Streamlit d'origine affichait (modules/enrobage.py, retiré le 27/12/2026 avec
+     l'application ; RELEVÉ sur lui une dernière fois : tests/parite_gelee/enrobage_ecran.json) et ce que le site affiche
+     (routeur.traiter) sont les mêmes valeurs, sur 20 cas, à l'arrondi de l'écran près ; le contrôle sait rougir.
   9. Ce que la relecture du 07/11/2026 a ajouté : l'hypothèse du tableau feu dans les Données, μ_fi seulement pour les
      poteaux et les voiles, des règles sans doublon, Δc_dev avec les armatures, les bornes des champs Ø.
  10. Depuis le 10/11/2026 (lot Q) : le module est masqué et ne montre plus une valeur fausse — le BANDEAU qui renvoie à la
@@ -383,74 +384,16 @@ chk("un « actif » hors de la liste est ramené au dernier élément", e["actif
 chk("une note sans élément est une note neuve", W.normaliser({"version": 1}) == W.nouvel_etat())
 
 # =================================================================== 8. bout à bout : l'écran Streamlit = le site
-# Le site passe par le moteur extrait ; ici, on lit ce que l'écran Streamlit D'ORIGINE affiche (modules/enrobage.py rejoué
-# avec un faux st) et ce que le SITE affiche (routeur.traiter → fragments HTML), et on les compare valeur par valeur, à
-# l'arrondi d'affichage de l'écran près (:.0f, au pair — défaut D7 : le site affiche la valeur exacte).
-print("\n=== 8. Bout à bout : l'écran Streamlit d'origine rejoué = ce que le site affiche ===")
-try:
-    import contextlib
-    import logging
-    logging.disable(logging.WARNING)
-    from modules import enrobage as E_ST
-    from modules import navigation as NAV
-except Exception as ex:  # noqa: BLE001
-    E_ST = None
-    print(f"     (streamlit absent : comparaison bout à bout non jouée — {ex})")
-
-
-class FauxSt:
-    """Un « st » qui répond aux widgets avec les valeurs de l'élément et ENREGISTRE ce que l'écran affiche."""
-
-    def __init__(self, rep):
-        self.rep, self.ev = rep, []
-
-    def markdown(self, body="", **_):
-        self.ev.append(("md", str(body)))
-
-    def caption(self, body="", **_):
-        self.ev.append(("cap", str(body)))
-
-    def columns(self, spec, **_):
-        return [contextlib.nullcontext() for _ in range(spec if isinstance(spec, int) else len(spec))]
-
-    def expander(self, *a, **k):
-        return contextlib.nullcontext()
-
-    def divider(self):
-        pass
-
-    def selectbox(self, label, options, index=0, format_func=str, **_):
-        options = list(options)
-        self.ev.append(("sel", label, [format_func(o) for o in options], index))
-        return next((o for o in options if o == self.rep.get(label)), options[index])
-
-    def radio(self, label, options, **_):
-        return self.rep[label]
-
-    def number_input(self, label, **_):
-        return self.rep[label]
-
-    def checkbox(self, label, **_):
-        return self.rep[label]
-
-    def select_slider(self, label, **_):
-        return self.rep[label]
-
-
-def ecran_streamlit(el):
-    v = next((x for x in EN.variantes(el["type"], el["r"]) if x[0] == el["b_min"]), None)
-    rep = {"Type d'élément": el["type"], "Position dans l'ouvrage": el["position"], "Ø max armatures principales [mm]": el["diam_barre"],
-           "Ø étrier / cadre [mm]": el["diam_etrier"], "Tolérance d'exécution Δc_dev [mm]": el["delta_dev"],
-           "Classe d'exposition": el["classe_expo"], "Classe structurale": el["classe_struct"], D.LIBELLE_FEU: el["feu"],
-           "Durée de résistance requise": el["r"], "Largeur minimale de l'élément b [mm]": v}
-    faux, blocs = FauxSt(rep), []
-    vrais = (E_ST.st, E_ST._bloc, NAV.bouton_accueil)
-    E_ST.st, E_ST._bloc, NAV.bouton_accueil = faux, (lambda l, r="", e="ok": blocs.append((l, r, e))), (lambda *a, **k: None)
-    try:
-        E_ST.show()
-    finally:
-        E_ST.st, E_ST._bloc, NAV.bouton_accueil = vrais
-    return faux.ev, blocs
+# (27/12/2026, migration vers le seul site, étape 3) L'écran Streamlit D'ORIGINE (modules/enrobage.py) est retiré avec l'application.
+# Jusque-là il était rejoué ici avec un faux « st » — et la section se SAUTAIT en silence quand son import échouait. Ce qu'il
+# affichait sur chacun des 25 cas — ses lignes de résultat, ses légendes, ses menus, ses encadrés — a été RELEVÉ sur lui une
+# dernière fois, au commit a5c3cf62 (tests/parite_gelee/enrobage_ecran.json). On lit ce relevé et ce que le SITE affiche
+# (routeur.traiter → fragments HTML), et on les compare valeur par valeur, à l'arrondi d'affichage de l'écran près (:.0f, au
+# pair — défaut D7 : le site affiche la valeur exacte).
+print("\n=== 8. Bout à bout : ce que l'écran Streamlit d'origine affichait (relevé) = ce que le site affiche ===")
+with open(os.path.join(RACINE, "tests", "parite_gelee", "enrobage_ecran.json"), encoding="utf-8") as fh:
+    RELEVE = json.load(fh)
+ECRAN, EXPOSITIONS = RELEVE["cas"], RELEVE["classes_exposition"]      # par cas : ses lignes, sa légende du feu, ses encadrés ; le menu, commun
 
 
 def comme_ecran(x, texte_ecran):
@@ -458,8 +401,8 @@ def comme_ecran(x, texte_ecran):
     return f"{x:.0f}" == texte_ecran
 
 
-def bout_a_bout(el):
-    ev, blocs = ecran_streamlit(el)
+def bout_a_bout(nom, el):
+    ev, blocs = ECRAN[nom]["ev"], ECRAN[nom]["blocs"]        # ce que l'écran affichait sur ce cas : relevé
     out = json.loads(R.traiter(json.dumps({"module": "enrobage", "action": "calculer", "etat": {"version": 1, "actif": 0, "elements": [el]}})))
     if not out["ok"]:
         return [out["erreur"]]
@@ -514,62 +457,62 @@ def bout_a_bout(el):
         e.append("« feu non vérifié » ≠ écran")
     if any(l.startswith("Durabilité et feu proches") for l, _, _ in blocs) != ("Durabilité et feu proches" in texte(Rh)):
         e.append("encadré « proches » ≠ écran")
-    sel = {x[1]: x[2] for x in ev if x[0] == "sel"}
-    if not all(html.escape(o, quote=True) in out["donnees"] for o in sel["Classe d'exposition"]):
+    if not all(html.escape(o, quote=True) in out["donnees"] for o in EXPOSITIONS):
         e.append("options d'exposition ≠ écran")
     return e
 
 
-if E_ST is not None:
-    def el_(**k):
-        return EN.normaliser({**EN.nouvel_element("E1"), "b_min": None, **k})
-    BOUT = [("défaut (X0/S1, Ø20, feu non vérifié)", el_()),
-            ("XC1 / S2, Ø12", el_(classe_expo="XC1", classe_struct="S2", diam_barre=12)),
-            ("poutre R90 b ≥ 150, XC4 : le feu gouverne", el_(classe_expo="XC4", classe_struct="S4", feu=True, r="R90", b_min=150)),
-            ("poutre R90 b ≥ 400 : la durabilité gouverne", el_(classe_expo="XC4", classe_struct="S4", feu=True, r="R90", b_min=400)),
-            ("égalité 35 / 35", el_(classe_expo="XC4", classe_struct="S4", diam_etrier=0, feu=True, r="R60", b_min=160)),
-            ("écart 2 mm pile (encadré « proches »)", el_(classe_expo="XC4", classe_struct="S4", diam_etrier=7, feu=True, r="R90", b_min=200)),
-            ("écart 2,5 mm (pas d'encadré)", el_(classe_expo="XC4", classe_struct="S4", diam_barre=21, diam_etrier=7, feu=True, r="R90", b_min=200)),
-            ("dalle R30 : c_feu,min nul pile", el_(type="Dalle", diam_etrier=0, feu=True, r="R30")),
-            ("dalle R30 Ø25 : c_feu,min négatif borné", el_(type="Dalle", diam_barre=25, diam_etrier=0, feu=True, r="R30")),
-            ("voile R120, XD3/XS3 S6, sans étrier", el_(type="Voile", classe_expo="XD3/XS3", classe_struct="S6", feu=True, r="R120", diam_barre=12, diam_etrier=0)),
-            ("poutre R60 Ø25 étrier 8 : 19,5 affiché « 20 » par l'écran", el_(diam_barre=25, diam_etrier=8, feu=True, r="R60", b_min=120)),
-            ("poutre R60 Ø25 étrier 9 : 18,5 affiché « 18 » par l'écran", el_(diam_barre=25, diam_etrier=9, feu=True, r="R60", b_min=120)),
-            ("poutre R240 b ≥ 280, Δc_dev 0, Ø32 étrier 12, XD2/XS2", el_(feu=True, r="R240", b_min=280, delta_dev=0, diam_barre=32, diam_etrier=12,
-                                                                        classe_expo="XD2/XS2", classe_struct="S5")),
-            ("Δc_dev 5, Ø40 : c_min,b gouverne", el_(delta_dev=5, diam_barre=40, classe_expo="XC2/XC3", classe_struct="S4")),
-            ("Ø6, étrier 0 : le plancher à égalité", el_(diam_barre=6, diam_etrier=0)),
-            ("poutre R240 b ≥ 700, extérieur, XC4/S3", el_(feu=True, r="R240", b_min=700, position="Extérieur", classe_expo="XC4", classe_struct="S3")),
-            ("dalle R180 Ø11 sans étrier : 59,5 (feu)", el_(type="Dalle", feu=True, r="R180", diam_barre=11, diam_etrier=0, classe_expo="XD1/XS1", classe_struct="S5")),
-            ("poutre R30 b ≥ 80, Ø7 : 25,5 (feu)", el_(feu=True, r="R30", b_min=80, diam_barre=7, diam_etrier=6)),
-            ("poutre R30 b ≥ 200, Ø60 étrier 40 (les bornes)", el_(feu=True, r="R30", b_min=200, diam_barre=60, diam_etrier=40,
-                                                                 classe_expo="XC1", classe_struct="S6")),
-            ("voile R120 Ø13 Δc_dev 5, sans étrier : 33,5 (feu)", el_(type="Voile", feu=True, r="R120", diam_barre=13, diam_etrier=0, delta_dev=5))]
-    for nom, el in BOUT:
-        ec = bout_a_bout(el)
-        chk(f"bout à bout · {nom} : verdict, décomposition, lignes, fenêtres, encadrés = écran Streamlit", not ec, ec)
-    # LES TROIS ÉCARTS VOULUS avec l'écran Streamlit depuis le 10/11/2026 (docs/site/LOT_Q_QUATRE_MODULES.md § 4) : sur ces
-    # cas — et ceux-là seulement — le site n'affiche plus ce que l'écran affiche ; le bout à bout le CONSTATE (il rougit
-    # sur eux), et la section 10 les tient contre la norme
-    VOULUS = [("D1 · poteau R120 b ≥ 350, Ø25", el_(type="Poteau", diam_barre=25, feu=True, r="R120", b_min=350)),
-              ("D1 · poteau R30 b ≥ 300, Ø60 étrier 40", el_(type="Poteau", feu=True, r="R30", b_min=300, diam_barre=60, diam_etrier=40, classe_expo="XC1", classe_struct="S6")),
-              ("D2 · voile R240, XD3/XS3 S6, sans étrier", el_(type="Voile", classe_expo="XD3/XS3", classe_struct="S6", feu=True, r="R240", diam_barre=12, diam_etrier=0)),
-              ("D6 · voile R60, Ø16, étrier 8", el_(type="Voile", diam_barre=16, feu=True, r="R60")),
-              ("D6 · dalle R180 Ø11 étrier 5", el_(type="Dalle", feu=True, r="R180", diam_barre=11, diam_etrier=5, classe_expo="XD1/XS1", classe_struct="S5"))]
-    for nom, el in VOULUS:
-        try:
-            ec = bout_a_bout(el)
-        except (KeyError, StopIteration, AttributeError) as ex:     # l'écran n'a même plus la largeur ou le libellé du site
-            ec = [f"{type(ex).__name__}"]
-        chk(f"écart voulu avec l'écran Streamlit depuis le 10/11/2026 · {nom} : le site n'affiche plus ce que l'écran affiche (le bout à bout le voit)", bool(ec), ec)
-    # le contrôle sait rougir : un site qui afficherait 1 mm de plus sur c_min,dur serait vu
-    vrai = W._synthese
-    W._synthese = lambda res: vrai({**res, "durabilite": {**res["durabilite"], "c_min_dur": res["durabilite"]["c_min_dur"] + 1}})
+def el_(**k):
+    return EN.normaliser({**EN.nouvel_element("E1"), "b_min": None, **k})
+BOUT = [("défaut (X0/S1, Ø20, feu non vérifié)", el_()),
+        ("XC1 / S2, Ø12", el_(classe_expo="XC1", classe_struct="S2", diam_barre=12)),
+        ("poutre R90 b ≥ 150, XC4 : le feu gouverne", el_(classe_expo="XC4", classe_struct="S4", feu=True, r="R90", b_min=150)),
+        ("poutre R90 b ≥ 400 : la durabilité gouverne", el_(classe_expo="XC4", classe_struct="S4", feu=True, r="R90", b_min=400)),
+        ("égalité 35 / 35", el_(classe_expo="XC4", classe_struct="S4", diam_etrier=0, feu=True, r="R60", b_min=160)),
+        ("écart 2 mm pile (encadré « proches »)", el_(classe_expo="XC4", classe_struct="S4", diam_etrier=7, feu=True, r="R90", b_min=200)),
+        ("écart 2,5 mm (pas d'encadré)", el_(classe_expo="XC4", classe_struct="S4", diam_barre=21, diam_etrier=7, feu=True, r="R90", b_min=200)),
+        ("dalle R30 : c_feu,min nul pile", el_(type="Dalle", diam_etrier=0, feu=True, r="R30")),
+        ("dalle R30 Ø25 : c_feu,min négatif borné", el_(type="Dalle", diam_barre=25, diam_etrier=0, feu=True, r="R30")),
+        ("voile R120, XD3/XS3 S6, sans étrier", el_(type="Voile", classe_expo="XD3/XS3", classe_struct="S6", feu=True, r="R120", diam_barre=12, diam_etrier=0)),
+        ("poutre R60 Ø25 étrier 8 : 19,5 affiché « 20 » par l'écran", el_(diam_barre=25, diam_etrier=8, feu=True, r="R60", b_min=120)),
+        ("poutre R60 Ø25 étrier 9 : 18,5 affiché « 18 » par l'écran", el_(diam_barre=25, diam_etrier=9, feu=True, r="R60", b_min=120)),
+        ("poutre R240 b ≥ 280, Δc_dev 0, Ø32 étrier 12, XD2/XS2", el_(feu=True, r="R240", b_min=280, delta_dev=0, diam_barre=32, diam_etrier=12,
+                                                                    classe_expo="XD2/XS2", classe_struct="S5")),
+        ("Δc_dev 5, Ø40 : c_min,b gouverne", el_(delta_dev=5, diam_barre=40, classe_expo="XC2/XC3", classe_struct="S4")),
+        ("Ø6, étrier 0 : le plancher à égalité", el_(diam_barre=6, diam_etrier=0)),
+        ("poutre R240 b ≥ 700, extérieur, XC4/S3", el_(feu=True, r="R240", b_min=700, position="Extérieur", classe_expo="XC4", classe_struct="S3")),
+        ("dalle R180 Ø11 sans étrier : 59,5 (feu)", el_(type="Dalle", feu=True, r="R180", diam_barre=11, diam_etrier=0, classe_expo="XD1/XS1", classe_struct="S5")),
+        ("poutre R30 b ≥ 80, Ø7 : 25,5 (feu)", el_(feu=True, r="R30", b_min=80, diam_barre=7, diam_etrier=6)),
+        ("poutre R30 b ≥ 200, Ø60 étrier 40 (les bornes)", el_(feu=True, r="R30", b_min=200, diam_barre=60, diam_etrier=40,
+                                                             classe_expo="XC1", classe_struct="S6")),
+        ("voile R120 Ø13 Δc_dev 5, sans étrier : 33,5 (feu)", el_(type="Voile", feu=True, r="R120", diam_barre=13, diam_etrier=0, delta_dev=5))]
+for nom, el in BOUT:
+    ec = bout_a_bout(nom, el)
+    chk(f"bout à bout · {nom} : verdict, décomposition, lignes, fenêtres, encadrés = écran Streamlit", not ec, ec)
+# LES TROIS ÉCARTS VOULUS avec l'écran Streamlit depuis le 10/11/2026 (docs/site/LOT_Q_QUATRE_MODULES.md § 4) : sur ces
+# cas — et ceux-là seulement — le site n'affiche plus ce que l'écran affiche ; le bout à bout le CONSTATE (il rougit
+# sur eux), et la section 10 les tient contre la norme
+VOULUS = [("D1 · poteau R120 b ≥ 350, Ø25", el_(type="Poteau", diam_barre=25, feu=True, r="R120", b_min=350)),
+          ("D1 · poteau R30 b ≥ 300, Ø60 étrier 40", el_(type="Poteau", feu=True, r="R30", b_min=300, diam_barre=60, diam_etrier=40, classe_expo="XC1", classe_struct="S6")),
+          ("D2 · voile R240, XD3/XS3 S6, sans étrier", el_(type="Voile", classe_expo="XD3/XS3", classe_struct="S6", feu=True, r="R240", diam_barre=12, diam_etrier=0)),
+          ("D6 · voile R60, Ø16, étrier 8", el_(type="Voile", diam_barre=16, feu=True, r="R60")),
+          ("D6 · dalle R180 Ø11 étrier 5", el_(type="Dalle", feu=True, r="R180", diam_barre=11, diam_etrier=5, classe_expo="XD1/XS1", classe_struct="S5"))]
+for nom, el in VOULUS:
     try:
-        ec = bout_a_bout(BOUT[2][1])
-    finally:
-        W._synthese = vrai
-    chk("le contrôle bout à bout rougit si le site affiche c_min,dur faux d'1 mm", any("c_min,dur" in x for x in ec), ec)
+        ec = bout_a_bout(nom, el)
+    except (KeyError, StopIteration, AttributeError) as ex:     # l'écran n'a même plus la largeur ou le libellé du site
+        ec = [f"{type(ex).__name__}"]
+    chk(f"écart voulu avec l'écran Streamlit depuis le 10/11/2026 · {nom} : le site n'affiche plus ce que l'écran affiche (le bout à bout le voit)", bool(ec), ec)
+# le contrôle sait rougir : un site qui afficherait 1 mm de plus sur c_min,dur serait vu
+vrai = W._synthese
+W._synthese = lambda res: vrai({**res, "durabilite": {**res["durabilite"], "c_min_dur": res["durabilite"]["c_min_dur"] + 1}})
+try:
+    ec = bout_a_bout(*BOUT[2])
+finally:
+    W._synthese = vrai
+chk("le contrôle bout à bout rougit si le site affiche c_min,dur faux d'1 mm", any("c_min,dur" in x for x in ec), ec)
+chk("le relevé de l'écran est rejoué en entier : ses 25 cas, aucun de plus, aucun de moins",
+    len(ECRAN) == 25 and list(ECRAN) == [n for n, _ in BOUT + VOULUS])
 
 # =================================================================== 9. ce que la relecture a ajouté
 print("\n=== 9. Relecture : hypothèses du feu, règles, tolérance ===")

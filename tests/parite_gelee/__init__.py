@@ -17,9 +17,15 @@ Une empreinte est un SHA-256 (16 caractères) de l'objet écrit de façon canoni
 
 Le gel ne se refait pas : sa référence n'existe plus. Un changement VOULU du calcul se porte ainsi, cas par cas :
 ``GEL_PARITE=regeler GEL_RAISON="…" python3 tests/test_<suite>.py`` remplace les seules empreintes qui diffèrent et
-écrit la raison, la date et les clés touchées dans le fichier (``revisions``) — la revue les lit.
+écrit dans le fichier (``revisions``) la raison, la date, les clés touchées et l'empreinte qu'avait chacune AVANT — la
+revue les lit, et le gel du premier jour se retrouve toujours en défaisant les révisions (``origine``).
 
-Ce fichier n'est pas une suite (pas de « test_ » devant son nom) ; ``tests/test_parite_gelee.py`` le garde.
+À côté des gels, le dossier porte des RELEVÉS : ce que les écrans affichaient ou écrivaient et que le site ne recalcule
+pas (leurs saisies, leurs fichiers, leurs phrases), copié sur eux une dernière fois. Chaque relevé dit ``quoi``, à quel
+``commit`` et quel jour (``releve``).
+
+Ce fichier n'est pas une suite (pas de « test_ » devant son nom) ; ``tests/test_parite_gelee.py`` le garde : il tient le
+SCEAU de chaque gel du premier jour et de chaque relevé — un fichier refait ou retouché sans révision écrite le rougit.
 """
 import hashlib
 import json
@@ -115,11 +121,14 @@ class Gel:
                           "quoi": "empreintes de ce que le site donne sur les cas de la parité avec Streamlit",
                           "cas": dict(sorted(self.joues.items())), "revisions": []})
         elif self.mode == "regeler":
-            touchees = sorted(k for k, e in self.joues.items() if self.gele.get(k) != e) + [f"(retirée) {k}" for k in manquantes]
-            if touchees:
+            changees = sorted(k for k, e in self.joues.items() if self.gele.get(k) != e)
+            if changees or manquantes:
                 f = dict(self.fichier, cas=dict(sorted(self.joues.items())))
+                # « avant » : l'empreinte qu'avait chaque clé touchée (None : la clé est neuve) — de quoi défaire la révision
                 f["revisions"] = list(self.fichier.get("revisions") or []) + [
-                    {"quand": time.strftime("%d/%m/%Y"), "raison": os.environ["GEL_RAISON"].strip(), "cles": touchees}]
+                    {"quand": time.strftime("%d/%m/%Y"), "raison": os.environ["GEL_RAISON"].strip(),
+                     "cles": changees + [f"(retirée) {k}" for k in manquantes],
+                     "avant": {k: self.gele.get(k) for k in changees + manquantes}}]
                 self._ecrire(f)
             manquantes = []
         return len(self.joues), list(self.ecarts), manquantes
@@ -128,6 +137,19 @@ class Gel:
         with open(self.chemin, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(f, fh, ensure_ascii=False, indent=0, sort_keys=False)
             fh.write("\n")
+
+
+def origine(fichier):
+    """Les empreintes du PREMIER jour d'un gel (le contenu de son fichier) : celles d'aujourd'hui, les révisions défaites
+    de la dernière à la première."""
+    cas = dict(fichier["cas"])
+    for revision in reversed(fichier.get("revisions") or []):
+        for cle, e in revision["avant"].items():
+            if e is None:
+                cas.pop(cle, None)
+            else:
+                cas[cle] = e
+    return cas
 
 
 def conclure(chk, gel, minimum):

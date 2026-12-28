@@ -160,8 +160,13 @@ print("\n=== FC-06 · acier/choix_profil n'est plus : retiré avec l'application
 #  16 mm, option a de l'ANB — : ils sont partis ; la même règle est tenue, pour le site, par acier/materiaux.fy et le module Barres.)
 imports = [n for n in sorted(os.listdir(os.path.join(RACINE, "api_web"))) if n.endswith(".py")
            and re.search(r"acier\.choix_profil|acier import choix_profil", doc("api_web", n))]
+# « n'existe plus » : plus AUCUN fichier de code sous acier/choix_profil. Le dossier peut rester dans une copie de travail qui
+# a connu le paquet, réduit au cache de Python (__pycache__, non versionné) : ce n'est pas un paquet, et le contrôle ne doit pas
+# rougir sur lui (28/12/2026 : il rougissait dans une copie réutilisée, pas dans une copie neuve).
+restes = sorted(os.path.relpath(os.path.join(d, n), RACINE) for d, _, ns in os.walk(os.path.join(RACINE, "acier", "choix_profil"))
+                for n in ns if not n.endswith(".pyc"))
 chk("FC-06 · aucun fichier api_web/*.py n'importe acier.choix_profil, et le paquet n'existe plus (avant : « le module du site » "
-    "api_web/profil.py)", not imports and not os.path.exists(os.path.join(RACINE, "acier", "choix_profil")), imports)
+    "api_web/profil.py)", not imports and not restes, (imports, restes))
 
 # ====================================================================== FC-08 · les cornières de la bibliothèque des assemblages
 print("\n=== FC-08 · cornières inégales : la limite dite, la bibliothèque croisée ===")

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Maquettes du site « Stab Méthodes » : assemble les pages statiques (accueil, projets, module
 garde-corps) à partir des COMPOSANTS de la charte (charte.css) et des DONNÉES RÉELLES du moteur
-(donnees.json, extraites par extraire_donnees.py). Les fonctions de ce fichier préfigurent les
+(donnees.json : l'extrait du 06/11/2026, figé — son extracteur est parti avec Streamlit). Les fonctions de ce fichier préfigurent les
 composants React du site : barre de navigation, barre du haut, champ, pastille, carte, établi.
 Chaque page rend (titre, corps, script) : page() en fait un fichier, apercu.py les réunit en une page.
 
