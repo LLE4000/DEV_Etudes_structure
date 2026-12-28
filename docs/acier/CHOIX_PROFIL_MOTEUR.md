@@ -1,5 +1,7 @@
 # Moteur « Choix de profilé » — `acier/choix_profil`
 
+*(28/12/2026) ARCHIVE. Ce moteur (`acier/choix_profil/`) et sa suite sont retirés du dépôt avec l'application Streamlit, dont il gardait la parité (dernier commit qui les contient : `a5c3cf62`). Le Choix de profilé du site est le moteur des barres : `docs/acier/BARRES_ACIER.md`. Ce document reste comme histoire.*
+
 > **Moteur de parité avec l'écran Streamlit `modules/choix_profile.py`. Le site ne le charge plus** : le module
 > « Choix de profilé » du site est `acier/barre` (`docs/acier/BARRES_ACIER.md`) — `api_web/profil.py` importe
 > `acier.barre`, aucun fichier de `api_web/` n'importe `acier.choix_profil`, et l'archive embarquée du site n'en

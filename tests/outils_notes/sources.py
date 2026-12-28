@@ -32,8 +32,7 @@ REFERENCES = ("saf", "prix_grues", "poutre", "dalle", "garde_corps", "corniere",
 # liste (``api_web.note_bois.pdf`` plutôt que ``bois.poutre.note.generer_note`` qu'il appelle) ; un appel extérieur
 # qui a fait une note A3 n'est pas gardé (la note A3 l'est, à son générateur) — SAUF un DOCUMENT (a3 = DOCUMENT) : le
 # document des assemblages que le site télécharge (garde, sommaire, RÉCAPITULATIF, puis la note A3 de chaque
-# assemblage) et le rapport de projet qui partage sa garde et son récapitulatif (constat de relecture du 16/12/2026 :
-# ces pages n'étaient dans aucun document du corpus). Un document est relevé en plus des notes A3 qu'il contient ; seules
+# assemblage — constat de relecture du 16/12/2026 : ces pages n'étaient dans aucun document du corpus). Un document est relevé en plus des notes A3 qu'il contient ; seules
 # SES pages (garde, sommaire, récapitulatif : la toile qu'il peint lui-même) forment le document du corpus — ses notes
 # A3 le sont déjà, à leur générateur.
 DOCUMENT = "document"
@@ -61,8 +60,10 @@ ENTREES = (
     ("poutre", "modules.export_pdf", "generer_rapport_pdf", False),
     ("dalle", "modules.export_pdf_dalle", "generer_rapport_pdf", False),
     ("assemblages", "api_web.note_assemblages", "document", DOCUMENT),
-    ("assemblages", "acier.rapport_projet", "generer_rapport", DOCUMENT),
 )
+# (28/12/2026, migration vers le seul site, étape 3) ``acier.rapport_projet.generer_rapport`` — le rapport de la page projet de
+# Streamlit — est retiré avec elle : il n'est plus relevé. Sa garde, son sommaire et son récapitulatif sont ceux du document
+# du site (les mêmes fonctions de ``acier/rapport_projet.py``), qui reste au corpus.
 # les fonctions qui font la note SANS être son générateur (``document(etat, infos, chemin)`` : la note construite, pas
 # encore écrite, dont une suite lit les planches et les débords ; ``rendre(document, infos)`` : la note ET ce qu'elle a
 # imprimé) sont relevées comme l'appel du générateur qui les enveloppe — « module:fonction » → l'attribut de ce

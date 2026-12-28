@@ -1,5 +1,7 @@
 # Soudures sur le site « Stab Méthodes »
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 > **Relecture indépendante du 07/11/2026** — aucun défaut **non conservatif** trouvé : sur 25 cas choisis à la main
 > (chaque configuration, chaque jonction, Eurocode directionnelle / simplifiée / ELS, cas à la limite η = 0,95 · 0,9499 ·
 > 0,995 · 1,000 · 1,004, efforts nuls et énormes, cordons qui ne comptent pas, calculs impossibles), le site passé par

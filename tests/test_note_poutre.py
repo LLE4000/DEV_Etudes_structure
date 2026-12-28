@@ -473,6 +473,44 @@ chk("note · une planche qui déborde se poursuit sur une page suivante — deux
     and garde_p == [len(pages_p)] and d_p.n == 1 + len(pages_p) and bool(d_m.warnings),
     (d_p.warnings, pages_p, garde_p, d_p.n, d_m.warnings))
 
+# ---------------------------------------------------------------- ce que l'audit de l'ÉCRAN contrôlait de la note
+# (28/12/2026, migration vers le seul site, étape 3) tests/test_poutre_audit.py pilotait l'écran Streamlit de la poutre et
+# lisait la note sortie de son bouton (audit du 15/09/2026 : I-2, la formule du pas théorique se recalcule telle qu'elle est
+# imprimée ; I-4, la note est compacte, aucune ligne clé-valeur ne répète un résultat). L'écran est retiré ; ces contrôles
+# portaient sur la PLANCHE, que le site imprime par le même générateur : ils sont rejoués ici sur la note du site, sous leurs
+# noms. (La comptabilité des contrôles du retrait les avait trouvés sans équivalent :
+# docs/site/mesures/2026-12-27_retrait_streamlit.md, § G. C-1 — la famille la plus exigeante gouverne la hauteur — est un
+# cas de la parité gelée du moteur, tests/test_poutre_moteur.py ; I-1 ne concernait que la case de l'écran.)
+import re  # noqa: E402
+import pymupdf  # noqa: E402
+
+e_audit = cas((["b"], 30), (["h"], 60), (S0 + ["M_inf"], 180), (S0 + ["V"], 230), (S0 + ["inf", 0, "d"], 25))
+fd_a, chemin_a = tempfile.mkstemp(suffix=".pdf")
+os.close(fd_a)
+d_audit = NP.document(e_audit, {"nom_projet": "Audit"}, chemin_a)
+d_audit.save()
+doc_audit = pymupdf.open(chemin_a)
+chk("génération PDF sans exception", doc_audit.page_count == 2, doc_audit.page_count)
+tp_a = doc_audit[1].get_text()
+doc_audit.close()
+os.remove(chemin_a)
+m_a = re.search(r"sth\s*=\s*([\d,]+)\s*·\s*([\d,]+)\s*·\s*([\d,]+)\s*/\s*([\d,]+)\s*·\s*10\s*3\s*=\s*([\d,]+)\s*cm", tp_a)
+chk("ligne « Pas théorique » lisible dans la note", m_a is not None, repr(tp_a[tp_a.find("Pas th"):tp_a.find("Pas th") + 80]))
+if m_a:
+    f_a = [float(x.replace(",", ".")) for x in m_a.groups()]
+    calc_a, imprime_a = f_a[0] * f_a[1] * f_a[2] / (f_a[3] * 1e3), f_a[4]
+    chk(f"I-2 : la formule imprimée reproduit le résultat imprimé ({calc_a:.2f} ≈ {imprime_a})", abs(calc_a - imprime_a) <= 0.1,
+        f"{calc_a:.2f} vs {imprime_a}")
+i_ha = tp_a.find("Vérification de la hauteur")
+bloc_ha = tp_a[i_ha:i_ha + 260]
+chk("I-4 : le critère « ≤/> h = … » tient dans la deuxième formule",
+    i_ha >= 0 and re.search(r"hu,min \+ d1 = [\d,]+ \+ [\d,]+ = [\d,]+ cm\s*[≤>]\s*h\s*=\s*\d+ cm", bloc_ha) is not None, repr(bloc_ha[:200]))
+chk("I-4 : plus de ligne clé-valeur « Hauteur minimale de la poutre » isolée", bloc_ha.count("Hauteur minimale de la poutre") == 1,
+    bloc_ha.count("Hauteur minimale de la poutre"))
+chk("I-4 : plus de lignes clé-valeur « Acier minimal » dans les blocs d'armatures", "Armatures" in tp_a and "Acier minimal" not in tp_a)
+chk("I-4 : « Acier requis » ne subsiste que comme libellé de formule (2 blocs)", tp_a.count("Acier requis") == 2, tp_a.count("Acier requis"))
+chk("la note ne déborde pas", not d_audit.warnings, d_audit.warnings)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:200])

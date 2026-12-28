@@ -1,5 +1,7 @@
 # Soudures — document de référence
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Livré le 04/11/2026, complété le 05/11/2026 (types de jonction, schémas sur le kit des
 assemblages, formules dans la note). Page « Soudures » (tuile Acier), moteur
 `acier/soudures/`, étude de conception `docs/acier/SOUDURES_ETUDE.md`.*

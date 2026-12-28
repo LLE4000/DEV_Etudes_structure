@@ -1,5 +1,7 @@
 # Dalle béton armé — le moteur sans Streamlit
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 > **⚠ Défaut NON CONSERVATIF de l'écran Streamlit, reproduit (parité) et signalé à l'écran du site.** Les nappes X et
 > Y d'une même face sont calculées **au même niveau** : l'axe automatique ne dépend que de l'enrobage et du Ø de la
 > couche, si bien que les deux treillis inférieurs par défaut sont tous deux à 3,5 cm du parement. Posées l'une sur

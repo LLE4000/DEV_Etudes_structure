@@ -1,5 +1,7 @@
 # Défauts de l'écran Streamlit relevés en portant les modules sur le site
 
+*(28/12/2026) Les écrans Streamlit décrits ici sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce relevé reste utile pour ce qu'il dit du SITE : chaque défaut « reproduit » l'est encore par le moteur du site tant qu'il n'est pas corrigé — et le corriger demande désormais un regel motivé de la parité gelée (`docs/TESTS.md`), puisque c'est changer ce que le site donnait le jour du retrait.*
+
 *Relevé du 07/11/2026, à la construction du site « Stab Méthodes » (site/web). Chaque module a été extrait de son écran Streamlit puis relu par un second agent indépendant, qui a comparé ce que le site AFFICHE à ce que l'écran Streamlit affiche, cas par cas.*
 
 La règle du site (docs/site/MODULES_SITE.md §5) : **on extrait, on ne réécrit pas.** Chaque défaut ci-dessous est REPRODUIT sur le site (les chiffres restent ceux de l'écran Streamlit, la parité est prouvée par les tests), SIGNALÉ à l'écran du site (en rouge quand il est non conservatif) et ÉCRIT en tête de la doc du moteur. Rien n'est corrigé en silence : c'est au bureau de trancher, d'abord dans l'écran Streamlit (modules/…), puis le moteur du site suit — ses tests de parité diront exactement ce qui change.

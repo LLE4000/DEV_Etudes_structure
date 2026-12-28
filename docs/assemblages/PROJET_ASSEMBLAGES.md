@@ -1,5 +1,7 @@
 # Projet d'assemblages métalliques — organisation et règles
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Plan validé le 30/10/2026, livré par lots. Lot 1 : page Projet, liste,
 création, menu ⋯, sélecteur, fichier projet. Lot 2 : rapport (page de garde +
 notes assemblées). Lot 3 : tableau récapitulatif, « créer à partir de »,

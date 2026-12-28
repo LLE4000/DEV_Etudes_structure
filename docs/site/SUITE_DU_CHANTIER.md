@@ -1002,6 +1002,8 @@ Puis, déjà SIGNALÉS à l'écran mais en attente d'arbitrage : ~~anciennes not
 des poteaux et voiles (ancien module Enrobage, a trop faible de 15 à 25 mm), taux d'armature, maturité (décoffrage trop
 tôt), cornière (longitudinale = transversale), catalogue (PRS), sol (k), plancher, flambement, choix de profilé (D1, D2,
 D3, D5, D7), prédalle (couches basses croisées). Règle : Streamlit d'abord, puis le site suit.
+*(28/12/2026 : Streamlit retiré, la règle devient « le site seul » — `MODULES_SITE.md` § 5 ; ces défauts sont ceux que le
+site REPRODUIT encore, et chaque correction est un regel motivé de la parité gelée.)*
 
 ## 2. Ensuite : les fonctions demandées
 

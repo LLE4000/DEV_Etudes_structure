@@ -1,5 +1,7 @@
 # Enrobage du béton — le moteur sans Streamlit
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Livré le 07/11/2026, relu le même jour. Moteur `beton/enrobage/` : bibliothèque standard seule, Python 3.12 et 3.13
 (donc Pyodide 0.29.5). Extrait de l'écran Streamlit `modules/enrobage.py` (VERSION 2.0), qui reste la **référence** et
 n'a pas été modifié ; la preuve de parité est `tests/test_enrobage_moteur.py`, la parité bout à bout (écran Streamlit

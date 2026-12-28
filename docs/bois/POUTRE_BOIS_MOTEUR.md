@@ -1,5 +1,7 @@
 # Poutre bois — le moteur selon l'Eurocode 5, et le module du site
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Refait le 10/11/2026 (lot Q, `docs/site/LOT_Q_QUATRE_MODULES.md` § 1). Le moteur calcule selon la norme ; il ne
 reproduit plus l'écran Streamlit `modules/poutre_bois.py`, dont les flèches étaient 1 000 fois trop grandes et dont
 quatre vérifications étaient non conservatives (le relevé de ses défauts reste dans `docs/site/DEFAUTS_STREAMLIT.md`).*

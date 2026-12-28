@@ -1,5 +1,7 @@
 # Assemblages métalliques sur le site « Stab Méthodes » — moteur, écran, parité
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 > **Défauts NON CONSERVATIFS de l'écran Streamlit** (reproduits par le moteur, que le site importe tel quel ; le site
 > les REFUSE, à la saisie comme à la relecture d'une note — §5 et §9) :
 >

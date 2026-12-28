@@ -1067,6 +1067,84 @@ chk("ce que la note de la dalle charge de plus que celle de la poutre, hors des 
     "modules/export_pdf_dalle.py et modules/treillis.py (à ajouter au paquet de la note), aucun fichier de reportlab de plus",
     hors_paquets == ["modules/export_pdf_dalle.py", "modules/treillis.py"] and not rl_plus, (hors_paquets, rl_plus))
 
+# ---------------------------------------------------------------- ce que les suites d'ÉCRAN contrôlaient de la note
+# (28/12/2026, migration vers le seul site, étape 3) tests/test_dalle_bidir.py (§ 3 et 3b) et tests/test_predalle.py (§ 4)
+# pilotaient les écrans Streamlit de la dalle et de la prédalle et lisaient la note sortie de leur bouton. Les écrans sont
+# retirés ; ces contrôles portaient sur la PLANCHE, que le site imprime par le même kit : ils sont rejoués ici sur la note du
+# site, sous leurs noms — avec les chiffres du site (ses nappes se croisent : décision du 09/11/2026). (La comptabilité des
+# contrôles du retrait les avait trouvés sans équivalent : docs/site/mesures/2026-12-27_retrait_streamlit.md, § G.)
+# Non rejoués, parce que la note du site ne les connaît pas : « garde + UNE planche par section » d'une prédalle (sa planche
+# se poursuit sur une page de suite, contrôlé plus haut), son titre « Prédalle 1 » (le site imprime le nom donné à la dalle),
+# le coulé en place négatif (refusé dès la saisie : tests/test_predalle_moteur.py), l'ancien format « v1 » de l'écran.
+import pymupdf  # noqa: E402
+
+BLOCS_NOTE = ("Vérification de la hauteur", "Armatures inférieures — direction principale",
+              "Armatures inférieures — direction secondaire", "Armatures supérieures — direction principale",
+              "Armatures supérieures — direction secondaire", "Vérification de l'effort tranchant")
+
+
+def planches_lues(etat):
+    """(la note du site ouverte par pymupdf, le texte de ses planches à la suite)."""
+    doc_ = pymupdf.open(stream=N.pdf(etat, {"nom_projet": "Essai"}), filetype="pdf")
+    return doc_, "\n".join(doc_[i_].get_text() for i_ in range(1, doc_.page_count))
+
+
+def en_ordre(texte, morceaux):
+    """Chaque morceau est dans le texte, et ils s'y suivent dans cet ordre."""
+    places = [texte.find(m_) for m_ in morceaux]
+    return places[0] >= 0 and all(a_ < b_ for a_, b_ in zip(places, places[1:]))
+
+
+quatre = cas((S0 + ["Mx_inf"], 28), (S0 + ["My_inf"], 35), (S0 + ["My_sup"], 9), (S0 + ["Mx_sup"], 12), (S0 + ["V"], 60))
+doc_q, t_q = planches_lues(quatre)
+chk("génération PDF sans exception", doc_q.page_count >= 2, doc_q.page_count)
+chk("garde + UNE planche par section (v2.1)", doc_q.page_count == 2, doc_q.page_count)
+chk("garde en portrait, planche en paysage",
+    doc_q[0].rect.height > doc_q[0].rect.width and doc_q[1].rect.width > doc_q[1].rect.height, (doc_q[0].rect, doc_q[1].rect))
+chk("ordre : hauteur, inf P, inf S, sup P, sup S, tranchant", en_ordre(t_q, BLOCS_NOTE), [t_q.find(b_) for b_ in BLOCS_NOTE])
+chk("titres sans lettre — elle vit dans les libellés de moments (Y avant X)", "direction Y (principale)" not in t_q
+    and en_ordre(t_q, ("Moment inférieur Y", "Moment inférieur X", "Moment supérieur Y", "Moment supérieur X")))
+chk("les 4 moments et V max sur la planche", all(v_ in t_q for v_ in ("28,0", "12,0", "35,0", "9,0", "60,0")))
+chk("coupe : bande de 1,00 m", "bande = 1,00 m" in t_q)
+chk("directions différentes : deux schémas titrés par direction",
+    "Direction principale : Y" in t_q and "Direction secondaire : X" in t_q and "filants : dir. X" in t_q)
+# (« adm,I » qui n'est pas le début de « adm,II », « adm,III » ou « adm,IV » : le contrôle d'origine cherchait « adm,I »
+# seul, et l'aurait trouvé dans les trois autres — vu à la contre-épreuve des contrôles relogés, 28/12/2026)
+ADM_I = re.compile(r"adm,I(?![IV])")
+chk("tranchant SANS étriers : τ contre τ_adm,I seulement", ADM_I.search(t_q) is not None and "adm,II" not in t_q
+    and "Étrier" not in t_q and "Pas théorique" not in t_q)
+g_q = P._calculer(quatre["dalles"][0])["sections"][0]["grandeurs"]
+as_p, as_s = ND.fn(g_q["As_req_inf_y"], 0), ND.fn(g_q["As_req_inf_x"], 0)
+chk(f"Aₛ,req indépendants dans la note ({as_p} principale / {as_s} secondaire)", as_p != as_s and f"= {as_p} mm" in t_q
+    and f"= {as_s} mm" in t_q, (as_p, as_s))
+chk("échelle NORMALISÉE, juste sur l'A4 (1:25, plus de 1:21)", "éch. horiz. 1:25" in t_q)
+_doc, t_u = planches_lues(cas((F("inf_x") + [0, "dist"], "3,5"), (F("sup_x") + [0, "dist"], "3,5"), base=quatre))
+chk("directions identiques : un seul schéma combiné", "Directions Y et X (identiques)" in t_u and "Direction secondaire" not in t_u)
+_doc, t_x = planches_lues(cas((["dir_principale"], "X"), base=quatre))
+chk("X principale aussi dans la note (moments X avant Y, schémas retitrés)",
+    en_ordre(t_x, ("Moment inférieur X", "Moment inférieur Y")) and "Direction principale : X" in t_x and "Direction secondaire : Y" in t_x)
+
+pre_q = cas((["type"], "predalle"), (["h"], 22), (S0 + ["Mx_inf"], 30), (S0 + ["My_inf"], 30), (S0 + ["Mx_sup"], 12),
+            (S0 + ["My_sup"], 9), (S0 + ["V"], 60), (F("inf_y") + ["+"], 1), (F("inf_y") + [1, "n"], 3), (F("inf_y") + [1, "d"], 12))
+doc_p, t_p = planches_lues(pre_q)
+chk("génération PDF sans exception", doc_p.page_count >= 2 and pre_q["dalles"][0]["h_pre"] == 6.0
+    and pre_q["dalles"][0]["sections"][0]["faces"]["inf_y"]["couches"][1]["type"] == "n_barres", doc_p.page_count)
+chk("DIMENSIONS : dont prédalle préf. 6 cm / dont coulé en place 16 cm",
+    re.search(r"dont prédalle préf\.\s*6 cm\s*dont coulé en place\s*16 cm", t_p) is not None)
+chk("coupe : « prédalle : 6 cm » écrit DANS la zone teintée des deux schémas, et le pied détaille préfabriqué / coulé",
+    doc_p[1].get_text().count("prédalle : 6 cm") == 2 and "prédalle préf. : 6 cm · coulé en place : 16 cm" in t_p,
+    doc_p[1].get_text().count("prédalle : 6 cm"))
+chk("ordre de la note inchangé (hauteur, inf P, inf S, sup P, sup S, tranchant)", en_ordre(t_p, BLOCS_NOTE),
+    [t_p.find(b_) for b_ in BLOCS_NOTE])
+g_p = P._calculer(pre_q["dalles"][0])["sections"][0]["grandeurs"]
+d_pp, d_ps = ND.fn(g_p["d_inf_y"], 1), ND.fn(g_p["d_inf_x"], 1)
+chk(f"chaque direction garde SON d dans la note ({d_pp} principale / {d_ps} secondaire)", d_pp != d_ps and f"{d_pp} cm" in t_p
+    and f"{d_ps} cm" in t_p, (d_pp, d_ps))
+chk("les deux schémas titrés (directions différentes par construction)",
+    "Direction principale : Y" in t_p and "Direction secondaire : X" in t_p and "identiques" not in t_p)
+chk("renfort « 3 Ø12 » dans la note", "+ 3 Ø12" in t_p and "Inf. Y : 3 Ø12" in t_p)
+chk("tranchant sans étriers (τ_adm,I)", ADM_I.search(t_p) is not None and "adm,II" not in t_p and "Étrier" not in t_p)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:200])

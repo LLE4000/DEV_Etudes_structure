@@ -1,5 +1,7 @@
 # Garde-corps — document de référence
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`). Ce que ce document dit de l'écran Streamlit, de son fichier (`modules/…`) et d'une parité rejouée « en direct » décrit l'état d'avant ; la parité est désormais GELÉE — `docs/TESTS.md`, « La parité gelée », et `docs/site/mesures/2026-12-27_retrait_streamlit.md`.*
+
 *Version 3.2, livrée le 06/11/2026 (versions 3 et 3.1 le 05/11/2026, version 2 le 05/11/2026,
 version 1 le 04/11/2026). Page
 « Garde-corps » (tuile Autres), moteur `acier/garde_corps/`, étude de conception
