@@ -20,10 +20,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
-from acier import materiaux as MA  # noqa: E402
 from acier.barre import ec3_classe as BC  # noqa: E402
-from acier.choix_profil import calcul as CPC  # noqa: E402
-from acier.choix_profil import moteur as CPM  # noqa: E402
 from acier.flambement import entree as EN  # noqa: E402
 from acier.flambement import moteur as MO  # noqa: E402
 from acier.flambement import section as SE  # noqa: E402
@@ -157,36 +154,14 @@ for neuve in ({"barres": []}, {"barres": None}, {"version": 1}):
     chk(f"FC-05 · note {neuve} : une note NEUVE (inchangé)", out.get("ok") and out["etat"] == F.nouvel_etat(), out.get("erreur"))
 
 # ====================================================================== FC-06 · la fiche du moteur « Choix de profil »
-print("\n=== FC-06 · acier/choix_profil n'est plus le moteur du site ===")
+print("\n=== FC-06 · acier/choix_profil n'est plus : retiré avec l'application Streamlit ===")
+# (27/12/2026, migration vers le seul site, étape 3 : acier/choix_profil — le moteur que seul l'écran Streamlit chargeait depuis
+#  le 28/11/2026 — est retiré avec l'application, sa fiche avec lui. Les quatre contrôles FC-07 portaient sur lui — f_y réduite dès
+#  16 mm, option a de l'ANB — : ils sont partis ; la même règle est tenue, pour le site, par acier/materiaux.fy et le module Barres.)
 imports = [n for n in sorted(os.listdir(os.path.join(RACINE, "api_web"))) if n.endswith(".py")
            and re.search(r"acier\.choix_profil|acier import choix_profil", doc("api_web", n))]
-fiche_cp = plat(doc("docs", "acier", "CHOIX_PROFIL_MOTEUR.md"))
-chk("FC-06 · aucun fichier api_web/*.py n'importe acier.choix_profil ; la fiche le dit en tête et renvoie au module Barres (avant : "
-    "« le module du site » api_web/profil.py)", not imports and "Le site ne le charge plus" in fiche_cp[:1500]
-    and "docs/acier/BARRES_ACIER.md" in fiche_cp[:1500] and "## 8. Historique" in fiche_cp, imports)
-
-# ====================================================================== FC-07 · f_y des parois épaisses (Choix de profil)
-print("\n=== FC-07 · Choix de profil : f_y réduite dès 16 mm (option a de l'ANB) ===")
-
-
-def avert(nom, acier="S235"):
-    el = CPM.EN.nouvel_element()
-    el.update(familles=[nom.split()[0]], My=100.0, acier=acier, profil=nom)
-    return {a["code"]: a["message"] for a in CPM.verifier(el)["avertissements"]}
-
-
-a = avert("HEB 300")
-chk("FC-07 · HEB 300 S235 (t_f = 19 mm) : « fy_epaisseur » dit 225 N/mm² (tableau 3.3 ANB, 16 < t ≤ 40 mm), +4,4 % (avant : aucun avertissement)",
-    "225 N/mm²" in a.get("fy_epaisseur", "") and "4,4 %" in a["fy_epaisseur"] and "16 < t ≤ 40 mm" in a["fy_epaisseur"], a.get("fy_epaisseur"))
-a = avert("HD 400x592.0", "S355")
-chk("FC-07 · HD 400x592.0 S355 (t_f = 72,3 mm) : 325 N/mm² (avant : 335, la copie FY_EPAIS du tableau 3.1)", "325 N/mm²" in a.get("fy_epaisseur", "")
-    and "335" not in a["fy_epaisseur"], a.get("fy_epaisseur"))
-chk("FC-07 · HEA 200 (t_f = 10 mm) : aucun avertissement (inchangé)", "fy_epaisseur" not in avert("HEA 200"))
-t_max = {n: max(CPC.profil(n).get("tf") or 0.0, CPC.profil(n).get("tw") or 0.0) for n in CPC._profils()}
-n16 = sum(1 for t in t_max.values() if MA.fy("S235", t) < 235.0)
-chk(f"FC-07 · {n16} des {len(t_max)} profilés de l'écran ont une f_y réduite en S235 (avant : l'avertissement en couvrait 39, ceux de plus de 40 mm) ; "
-    "la fiche le dit (D3)", n16 == 162 and sum(1 for t in t_max.values() if t > 40.0) == 39 and "162 profilés" in fiche_cp
-    and not hasattr(CPM, "FY_EPAIS"), n16)
+chk("FC-06 · aucun fichier api_web/*.py n'importe acier.choix_profil, et le paquet n'existe plus (avant : « le module du site » "
+    "api_web/profil.py)", not imports and not os.path.exists(os.path.join(RACINE, "acier", "choix_profil")), imports)
 
 # ====================================================================== FC-08 · les cornières de la bibliothèque des assemblages
 print("\n=== FC-08 · cornières inégales : la limite dite, la bibliothèque croisée ===")

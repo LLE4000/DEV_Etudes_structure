@@ -1,41 +1,34 @@
 # -*- coding: utf-8 -*-
-"""Moteur « Poutre béton armé » (beton/poutre) : la PARITÉ avec l'écran Streamlit modules/poutre.py v2.40,
-qui reste la référence. Chaque contrôle rougit si l'on retire ce qu'il protège.
+"""Moteur « Poutre béton armé » (beton/poutre) : la PARITÉ GELÉE avec l'écran Streamlit modules/poutre.py v2.40, la
+référence d'origine. Chaque contrôle rougit si l'on retire ce qu'il protège.
 
-  1. Données : classes_beton() est beton_classes.json ; nouvelle_poutre(), nouvelle_section() et
-     nom_section_suivant() sont les défauts du module, LUS dans son état (_ensure_global_defaults,
-     _init_beams_if_needed, _ensure_defaults_for_beam, _add_section, _next_section_name).
+(27/12/2026, migration vers le seul site, étape 3) L'écran est retiré avec l'application. Jusque-là cette suite chargeait
+chaque poutre dans l'état du module, exécutait son calcul et son code d'écran, et comparait tout au moteur à 1e-9 près.
+Ce qu'elle prouvait est gardé ainsi : sur les mêmes poutres (les 75 cas, bornes exactes comprises), la sortie ENTIÈRE du
+moteur est comparée à son empreinte de ce jour-là, où chaque grandeur était celle du module (tests/parite_gelee).
+
+  1. Données : classes_beton() est beton_classes.json ; nouvelle_poutre(), nouvelle_section() et nom_section_suivant()
+     étaient les défauts du module, lus dans son état : gelés.
   2. À la main : deux sections recalculées ici avec les formules du bureau, écrites en N et en mm.
-  3. Parité (plus de 40 poutres, sections multiples) : chaque poutre est chargée dans l'état du module piloté
-     SANS écran, puis on compare au moteur :
-       a) toutes les grandeurs et les six états de _dimensionnement_compute_states ;
-       b) _get_dist_lit (chaque lit), _layers_geometry (y_G calculé), _shear_lines_total_Ast_mm2,
-          _stirrup_diam_mm, _shear_lines_summary ;
-       c) ce que l'ÉCRAN affiche : render_dimensionnement_right est exécuté avec un faux « st » qui
-          enregistre au lieu d'afficher et un espion sur open_bloc_left_right — titre, état et POURCENTAGE
-          EXACT (flottant) de chaque bloc, d'où τ et s_lim que le module ne calcule QUE dans son code
-          d'écran ; la ligne « τ = … ≤ τ_adm_… → … » (bande et besoin) ; s_th et s_max tronqués ; la
-          ligne « hᵤ,min + d₁ » ; l'icône d'état de chaque section et de la poutre.
-     Tolérance 1e-9 relative ; l'écart maximal observé est imprimé.
+  3. Parité gelée (plus de 40 poutres, sections multiples) : toutes les grandeurs, la géométrie des lits, les états, les
+     taux, les motifs, le statut et la vérification gouvernante de chaque poutre.
   4. Couverture : chaque bande de τ, chaque état, chaque motif de non-conformité, chaque terme de As,min,
      les bornes exactes (≤ et non <)… sont effectivement atteints par les cas.
-  5. Sélecteur d'armatures : chaque disposition est repassée par le module.
+  5. Sélecteur d'armatures : chaque disposition (aire, taux, états) gelée, et ce qu'elle dégrade relu par verifier().
   6. Format : JSON, normalisation (défauts, ValueError hors du domaine de l'écran), avertissement.
   7. Pureté : le moteur se charge et calcule dans un sous-processus où sys.meta_path REFUSE streamlit,
      pandas, reportlab (et numpy, matplotlib, scipy, pymupdf) et n'y charge que la bibliothèque standard,
      sous Python 3.12 et sous 3.13 (celui de Pyodide) s'il est installé — résultats identiques.
+  9. Taux d'armature simplifié (l'option de l'écran) : gelé, cas par cas.
 
-    /usr/bin/python3.12 tests/test_poutre_moteur.py       (streamlit requis pour la parité)
+    /usr/bin/python3.12 tests/test_poutre_moteur.py
 """
 import ast
-import contextlib
 import copy
 import json
-import logging
 import math
 import os
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -46,8 +39,10 @@ sys.path.insert(0, RACINE)
 
 from beton.poutre import entree as E  # noqa: E402
 from beton.poutre import moteur as M  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
 
 OK, KO = [], []
+GEL = Gel("poutre_moteur")
 
 
 def lire(*chemin):
@@ -253,69 +248,26 @@ copie["C30/37"]["alpha_b"] = 1.0
 chk("classes_beton() rend une copie : la modifier ne change pas le calcul",
     M.classes_beton() == FICHIER and M.verifier(M.nouvelle_poutre())["materiaux"]["alpha_b"] == FICHIER["C30/37"]["alpha_b"])
 
-try:
-    logging.disable(logging.WARNING)
-    import streamlit as st  # noqa: E402
-    import modules.poutre as P  # noqa: E402
-    P.BETON_DATA = json.loads(lire("beton_classes.json"))
-except ImportError as e:  # pragma: no cover — la parité EXIGE le module
-    st = P = None
-    chk("streamlit et modules/poutre.py se chargent (indispensables à la parité)", False, e)
-
-if P is not None:
-    KB, KS = P.KB, P.KS
-    ENTETE = lire("modules", "poutre.py")[:200]
-    chk(f"la référence de parité est bien celle du moteur : {M.REFERENCE}",
-        "VERSION 2.40" in ENTETE and P.APP_VERSION == "1.2.41", (ENTETE[:60], P.APP_VERSION))
-    chk("les listes du moteur sont celles du module (Ø, Ø d'étriers, lits par face)",
-        list(E.DIAMETRES) == P.DIAM_OPTS and list(E.DIAMETRES_ETRIERS) == P.SHEAR_DIAM_OPTS and E.MAX_LITS == P.MAX_LITS)
-
-    def lire_section(sid):
-        """Une section telle que l'état du module la porte, au format du moteur."""
-        ss = st.session_state
-        lits = {face: [{"n": ss[KS(f"n_as_{face}" + ("" if j == 1 else f"_l{j}"), 1, sid)],
-                        "d": ss[KS(f"ø_as_{face}" + ("" if j == 1 else f"_l{j}"), 1, sid)]}
-                       for j in range(1, ss[KS(f"nlits_{face}", 1, sid)] + 1)] for face in ("inf", "sup")}
-        return {"nom": ss[f"meta_b1_nom_{sid}"], "M_inf": ss[KS("M_inf", 1, sid)], "M_sup": ss[KS("M_sup", 1, sid)],
-                "V": ss[KS("V", 1, sid)], "inf": lits["inf"], "sup": lits["sup"],
-                "etriers": [{"type": {"Étrier": "etrier", "Épingle": "epingle"}[ss[KS(f"shear_line{i}_type", 1, sid)]],
-                             "d": ss[KS(f"shear_line{i}_d", 1, sid)]} for i in range(ss[KS("shear_n_lines", 1, sid)])],
-                "pas": ss[KS("shear_pas", 1, sid)], "yG_inf": None, "yG_sup": None}
-
-    st.session_state.clear()
-    P._ensure_global_defaults()
-    P._init_beams_if_needed()
-    ss = st.session_state
-    defaut_module = {"nom": ss["meta_beam_nom_1"], "b": ss[KB("b", 1)], "h": ss[KB("h", 1)], "beton": ss[KB("beton", 1)],
-                     "fyk": ss[KB("fyk", 1)], "gamma_s": ss["gamma_s"], "enrobage": ss[KB("enrobage_beton", 1)],
-                     "jeu_premier_lit": ss["jeu_enrobage_cm"], "jeu_entre_lits": ss["jeu_entre_lits_cm"],
-                     "sections": [lire_section(1)]}
-    # (la règle de position du 13/11/2026, beton/position.py : le jeu de pose du bureau vaut 1 cm — le module disait 0 —
-    #  et l'arrondi est une clé nouvelle ; le jeu entre lits vaut 2,5 cm — le module disait 1 cm, sous le minimum de
-    #  l'EC2 8.2(2) pour deux lits Ø16, décision du propriétaire du 13/11/2026 ; tout le reste est l'état du module)
-    neuve = M.nouvelle_poutre()
-    chk("nouvelle_poutre() : le jeu de pose du bureau (1 cm) et l'arrondi (0,5 cm) de la règle du 13/11/2026 ; le jeu entre "
-        "lits de 2,5 cm (le module : 1 cm)",
-        neuve["jeu_premier_lit"] == 1.0 and neuve["arrondi"] == 0.5 and defaut_module["jeu_premier_lit"] == 0.0
-        and neuve["jeu_entre_lits"] == 2.5 and defaut_module["jeu_entre_lits"] == 1.0,
-        (neuve["jeu_premier_lit"], neuve.get("arrondi"), neuve["jeu_entre_lits"], defaut_module["jeu_entre_lits"]))
-    neuve = {k: v for k, v in neuve.items() if k not in ("jeu_premier_lit", "arrondi", "jeu_entre_lits")}
-    defaut_module.pop("jeu_premier_lit")
-    defaut_module.pop("jeu_entre_lits")
-    chk("nouvelle_poutre() = l'état du module au premier affichage (20 × 40, C30/37, B500, γs 1,5, 2Ø16, étrier Ø10…), "
-        "hors jeu de pose, arrondi et jeu entre lits", not ecarts_json(neuve, defaut_module), ecarts_json(neuve, defaut_module))
-    P._add_section(1)
-    chk("nouvelle_section() = la section que le bouton ➕ du module ajoute, et nom_section_suivant() = sa lettre",
-        not ecarts_json(M.nouvelle_section(M.nom_section_suivant(M.nouvelle_poutre())), lire_section(2)),
-        ecarts_json(M.nouvelle_section(M.nom_section_suivant(M.nouvelle_poutre())), lire_section(2)))
-    for noms in (["A", "B", "D"], ["B"], [chr(65 + i) for i in range(26)], [" A ", "C"]):
-        st.session_state.beams[0]["sections"] = [{"id": i + 1, "nom": n} for i, n in enumerate(noms)]
-        for i, n in enumerate(noms):
-            st.session_state[f"meta_b1_nom_{i + 1}"] = n
-        attendu = P._next_section_name(1)
-        obtenu = M.nom_section_suivant({"sections": [{"nom": n} for n in noms]})
-        chk(f"nom_section_suivant({noms if len(noms) < 5 else 'A…Z'}) = {attendu!r} comme _next_section_name",
-            obtenu == attendu, obtenu)
+# (27/12/2026 : ces défauts étaient LUS dans l'état du module — _ensure_global_defaults, _init_beams_if_needed,
+#  _ensure_defaults_for_beam, _add_section, _next_section_name — et comparés ; le module retiré, ils sont gelés)
+chk("les listes du moteur étaient celles du module (Ø, Ø d'étriers, lits par face) : gelées",
+    GEL.tenir("données · listes", [list(E.DIAMETRES), list(E.DIAMETRES_ETRIERS), E.MAX_LITS]))
+# (la règle de position du 13/11/2026, beton/position.py : le jeu de pose du bureau vaut 1 cm — le module disait 0 —
+#  et l'arrondi est une clé nouvelle ; le jeu entre lits vaut 2,5 cm — le module disait 1 cm, sous le minimum de
+#  l'EC2 8.2(2) pour deux lits Ø16, décision du propriétaire du 13/11/2026 ; tout le reste était l'état du module)
+neuve = M.nouvelle_poutre()
+chk("nouvelle_poutre() : le jeu de pose du bureau (1 cm) et l'arrondi (0,5 cm) de la règle du 13/11/2026 ; le jeu entre "
+    "lits de 2,5 cm (le module : 1 cm)", neuve["jeu_premier_lit"] == 1.0 and neuve["arrondi"] == 0.5 and neuve["jeu_entre_lits"] == 2.5,
+    (neuve["jeu_premier_lit"], neuve.get("arrondi"), neuve["jeu_entre_lits"]))
+neuve = {k: v for k, v in neuve.items() if k not in ("jeu_premier_lit", "arrondi", "jeu_entre_lits")}
+chk("nouvelle_poutre() était l'état du module au premier affichage (20 × 40, C30/37, B500, γs 1,5, 2Ø16, étrier Ø10…), "
+    "hors jeu de pose, arrondi et jeu entre lits : gelée", GEL.tenir("données · nouvelle_poutre", neuve) and neuve["b"] == 20 and neuve["h"] == 40)
+chk("nouvelle_section() était la section que le bouton ➕ du module ajoutait, et nom_section_suivant() sa lettre : gelées",
+    GEL.tenir("données · nouvelle_section", M.nouvelle_section(M.nom_section_suivant(M.nouvelle_poutre()))))
+for noms in (["A", "B", "D"], ["B"], [chr(65 + i) for i in range(26)], [" A ", "C"]):
+    obtenu = M.nom_section_suivant({"sections": [{"nom": n} for n in noms]})
+    chk(f"nom_section_suivant({noms if len(noms) < 5 else 'A…Z'}) = {obtenu!r} comme _next_section_name : gelé",
+        GEL.tenir(f"données · nom_section_suivant({'/'.join(noms)})", obtenu), obtenu)
 
 # ------------------------------------------------------------------ 2. à la main
 print("\n=== 2. Contrôles à la main (formules du bureau écrites en N et en mm) ===")
@@ -392,228 +344,14 @@ tau2 = 120e3 / (0.75 * 300 * 600)
 chk(f"H2 τ = {fr(tau2, 4)} N/mm² entre τ_adm,I et τ_adm,II = 0,032·37/1,05 : bande II, état ok",
     proche(g2["tau"], tau2) and g2["bande_tau"] == "II" and proche(g2["tau_lim"], 0.032 * 37 / 1.05))
 
-# ------------------------------------------------------------------ 3. parité
-ICONES = {"🟢": "ok", "🟡": "warn", "🔴": "nok"}
-BESOINS = {"Pas besoin d’étriers": "pas_d_etriers", "Besoin d’étriers": "etriers",
-           "Besoin de barres inclinées et d’étriers": "barres_inclinees_et_etriers", "Pas acceptable": "inacceptable"}
-LIMITES = {"I": "τ_adm_I", "II": "τ_adm_II", "IV": "τ_adm_IV", "hors": "τ_adm_IV"}
-TAU_MODULE = {"τ_adm_I": "tau_1", "τ_adm_II": "tau_2", "τ_adm_IV": "tau_4"}
-RE_TAU = re.compile(r"^τ = (\d+\.\d\d) N/mm² ≤ (τ_adm_(?:I|II|IV)) = (\d+\.\d\d) N/mm² → (.+)$")
-RE_HMIN = re.compile(r"^Hauteur minimale de la poutre : hᵤ,min \+ d₁ = ([\d,]+) \+ ([\d,]+) = \*\*([\d,]+) cm\*\*$")
-# grandeur du moteur ↔ clé de _dimensionnement_compute_states
-CORRESPONDANCE = (
-    ("beton", "beton"), ("fyk", "fyk"), ("gamma_s", "gamma_s"), ("fyd", "fyd"), ("alpha_b", "alpha_b"), ("mu", "mu_val"),
-    ("fctm", "fctm"), ("b", "b"), ("h", "h"), ("M_inf", "M_inf_val"), ("M_sup", "M_sup_val"), ("V", "V_val"),
-    ("dist_lit1_inf", "dist_l1_inf"), ("dist_lit1_sup", "dist_l1_sup"), ("yG_inf", "e_cdg_inf"), ("yG_sup", "e_cdg_sup"),
-    ("d_inf", "d_utile_inf"), ("d_sup", "d_utile_sup"), ("d_cisaillement", "d_utile_shear"),
-    ("geometrie_inf_ok", "geom_inf_ok"), ("geometrie_sup_ok", "geom_sup_ok"), ("geometrie_cisaillement_ok", "geom_shear_ok"),
-    ("M_hauteur", "M_max"), ("hu_min", "hmin_calc"), ("yG_hauteur", "e_cdg_gov"), ("h_min", "h_min_poutre"),
-    ("tau_1", "tau_1"), ("tau_2", "tau_2"), ("tau_4", "tau_4"),
-    ("As_min_ec", "As_min_ec"), ("As_min_plancher", "As_min_plancher"), ("As_min_base", "As_min_formula"), ("As_max", "As_max"),
-    ("As_req_inf", "As_formule_inf"), ("As_req_sup", "As_formule_sup"), ("As_req_inf", "As_req_inf_final"),
-    ("As_req_sup", "As_req_sup_final"), ("As_min_inf", "As_min_inf_eff"), ("As_min_sup", "As_min_sup_eff"),
-    ("As_inf", "As_inf_total"), ("As_sup", "As_sup_total"))
-
-
-class FauxSt:
-    """Un « st » qui ENREGISTRE ce que l'écran du module afficherait. L'état reste le vrai st.session_state ;
-    les widgets rendent leur valeur de session (rien n'est saisi)."""
-
-    def __init__(self):
-        self.ev = []
-        self.session_state = st.session_state
-
-    def markdown(self, body="", unsafe_allow_html=False, help=None, **_):
-        self.ev.append(("md", str(body), help or ""))
-
-    def expander(self, label, expanded=False, **_):
-        self.ev.append(("exp", label))
-        return contextlib.nullcontext()
-
-    def container(self, **_):
-        return contextlib.nullcontext()
-
-    def columns(self, spec, **_):
-        return [contextlib.nullcontext() for _ in range(spec if isinstance(spec, int) else len(spec))]
-
-    def _widget(self, *_, key=None, **__):
-        return self.session_state.get(key) if key else None
-
-    selectbox = text_input = number_input = checkbox = _widget
-
-    def button(self, *_, **__):
-        return False
-
-
-def charger(p, position="distance"):
-    """L'état du module pour la poutre p (au format du moteur), puis le début d'un run de son écran
-    (_ensure_global_defaults, _init_beams_if_needed : défauts, migrations, coercitions). La position de chaque lit est
-    celle du moteur, en surcharge (``position`` : « distance », l'axe de calcul ; « reel », la position réelle — les
-    armatures de peau du taux, que le module compte entre les lits 1 comme le moteur)."""
-    ss = st.session_state
-    ss.clear()
-    P._ensure_global_defaults()
-    P._init_beams_if_needed()
-    geos = [x["geometrie"] for x in M.verifier(p)["sections"]]
-    ss.beams[0]["sections"] = [{"id": i + 1, "nom": s["nom"]} for i, s in enumerate(p["sections"])]
-    ss["meta_beam_nom_1"] = p["nom"]
-    ss["gamma_s"], ss["jeu_enrobage_cm"], ss["jeu_entre_lits_cm"] = p["gamma_s"], p["jeu_premier_lit"], p["jeu_entre_lits"]
-    for cle_module, cle in (("b", "b"), ("h", "h"), ("beton", "beton"), ("fyk", "fyk"), ("enrobage_beton", "enrobage")):
-        ss[KB(cle_module, 1)] = p[cle]
-    for i, s in enumerate(p["sections"]):
-        sid = i + 1
-        ss[f"meta_b1_nom_{sid}"] = s["nom"]
-        for k in ("M_inf", "M_sup", "V"):
-            ss[KS(k, 1, sid)] = s[k]
-        for face in ("inf", "sup"):
-            ss[KS(f"nlits_{face}", 1, sid)] = len(s[face])
-            for j, lit in enumerate(s[face], start=1):
-                suf = "" if j == 1 else f"_l{j}"
-                ss[KS(f"n_as_{face}{suf}", 1, sid)] = lit["n"]
-                ss[KS(f"ø_as_{face}{suf}", 1, sid)] = lit["d"]
-                # la POSITION du lit : la règle du 13/11/2026 (beton/position.py — position réelle, jeu de pose,
-                # arrondi), que le module ne connaît pas ; il reçoit l'axe de calcul du moteur par la surcharge de son
-                # écran (« distance axe lit », comme la note PDF : api_web/poutre_streamlit.valeurs) — la parité porte
-                # alors sur tout le reste (formules, états, écran), au bit près ; les positions sont prouvées à la main
-                cle = f"enrob_calc_{face}" if j == 1 else f"dist_{face}_l{j}"
-                ss[KS(f"{cle}_override", 1, sid)] = True
-                ss[KS(cle, 1, sid)] = geos[i][face]["lits"][j - 1][position]
-            if s[f"yG_{face}"] is not None:  # le champ « CDG (cm) » saisi à la française
-                ss[KS(f"ycdg_{face}", 1, sid)] = repr(float(s[f"yG_{face}"])).replace(".", ",")
-        ss[KS("shear_n_lines", 1, sid)] = len(s["etriers"])
-        for j, e in enumerate(s["etriers"]):
-            ss[KS(f"shear_line{j}_type", 1, sid)] = {"etrier": "Étrier", "epingle": "Épingle"}[e["type"]]
-            ss[KS(f"shear_line{j}_d", 1, sid)] = e["d"]
-        ss[KS("shear_pas", 1, sid)] = s["pas"]
-    P._ensure_global_defaults()
-    P._init_beams_if_needed()
-
-
-def module(p):
-    """Le module sur la poutre p : son calcul, section par section, puis ce que son écran affiche."""
-    charger(p)
-    calc = []
-    for sid, s in enumerate(p["sections"], start=1):
-        r = P._dimensionnement_compute_states(1, sid, P.BETON_DATA)
-        calc.append({"r": r, "Ast": P._shear_lines_total_Ast_mm2(1, sid), "d_etrier": P._stirrup_diam_mm(1, sid),
-                     "resume": P._shear_lines_summary(1, sid), "pas": float(st.session_state[KS("shear_pas", 1, sid)]),
-                     "dist": {f: [P._get_dist_lit(1, sid, f, j) for j in range(1, len(s[f]) + 1)] for f in ("inf", "sup")},
-                     "yG_auto": {f: P._layers_geometry(1, sid, f, use_manual=False)[1] for f in ("inf", "sup")},
-                     "impose": {f: not st.session_state.get(KS(f"ycdg_auto_{f}", 1, sid), True) for f in ("inf", "sup")}})
-    faux = FauxSt()
-    vrai_st, vrai_bloc = P.st, P.open_bloc_left_right
-
-    def espion(left, right="", etat="ok", pct=None):
-        faux.ev.append(("bloc", left, right, etat, pct))
-        return vrai_bloc(left, right, etat, pct)
-
-    P.st, P.open_bloc_left_right = faux, espion
-    try:
-        P.render_dimensionnement_right(P.BETON_DATA)
-    finally:
-        P.st, P.open_bloc_left_right = vrai_st, vrai_bloc
-    titre_poutre, ecrans = None, []
-    for ev in faux.ev:
-        if ev[0] == "exp":
-            if titre_poutre is None:
-                titre_poutre = ev[1]
-            else:
-                ecrans.append({"titre": ev[1], "blocs": [], "md": []})
-        elif ecrans:
-            ecrans[-1]["blocs" if ev[0] == "bloc" else "md"].append(ev[1:])
-    for c, e in zip(calc, ecrans):
-        c["ecran"] = e
-    return titre_poutre, calc
-
-
-def comparer(es, md, ecarts):
-    """Une section du moteur (es) contre le module (md : calcul et écran) ; les écarts vont dans ``ecarts``."""
-    def cmp(nom, a, b):
-        if not egal(a, b):
-            ecarts.append(f"{es['nom']}.{nom} : moteur {a!r} ≠ module {b!r}")
-    g, r, geo = es["grandeurs"], md["r"], es["geometrie"]
-    for cle_m, cle_r in CORRESPONDANCE:
-        cmp(cle_m, g[cle_m], r[cle_r])
-    for face in ("inf", "sup"):
-        cmp(f"d_calc_{face}", g[f"d_calc_{face}"], max(r[f"d_utile_{face}"], 0.1))
-        cmp(f"besoin_{face}", g[f"besoin_{face}"], max(r[f"As_req_{face}_final"], r[f"As_min_{face}_eff"]))
-        cmp(f"libelle_{face}", geo[face]["libelle"], r[f"{face}_detail"])
-        cmp(f"yG_calcule_{face}", g[f"yG_calcule_{face}"], md["yG_auto"][face])
-        cmp(f"yG_impose_{face}", g[f"yG_impose_{face}"], md["impose"][face])
-        cmp(f"lits_{face}", len(geo[face]["lits"]), len(md["dist"][face]))
-        for j, (lit, dist) in enumerate(zip(geo[face]["lits"], md["dist"][face]), start=1):
-            cmp(f"distance lit {j} {face}", lit["distance"], dist)
-    # les noms que le moteur AJOUTE doivent désigner ce que le module a retenu
-    fh = g["face_hauteur"]
-    cmp("face_hauteur (M, y_G de la famille retenue par le module)",
-        (0.0, g["yG_inf"]) if fh is None else (g[f"M_{fh}"], g[f"yG_{fh}"]), (r["M_max"], r["e_cdg_gov"]))
-    for face, opp in (("inf", "sup"), ("sup", "inf")):
-        terme = {"ec": r["As_min_ec"], "plancher": r["As_min_plancher"], "opposee": 0.25 * r[f"As_formule_{opp}"]}
-        cmp(f"As_min_terme_{face} (le terme égal à As,min du module)", terme[g[f"As_min_terme_{face}"]], r[f"As_min_{face}_eff"])
-        cmp(f"lits {face} : Σ As du lit = As de la face", sum(x["As"] for x in geo[face]["lits"]), r[f"As_{face}_total"])
-    for x in es["verifications"]:
-        cmp(f"motifs {x['cle']} (vides si et seulement si l'état est ok)", not x["motifs"], x["etat"] == "ok")
-    cmp("d_calc_cisaillement", g["d_calc_cisaillement"], max(r["d_utile_shear"], 0.1))
-    cmp("Ast", g["Ast"], md["Ast"])
-    cmp("d_etrier", g["d_etrier"], md["d_etrier"])
-    cmp("resume étriers", geo["etriers"]["resume"], md["resume"])
-    cmp("pas", g["pas"], md["pas"])
-    v = {x["cle"]: x for x in es["verifications"]}
-    for cle, cle_r in (("hauteur", "etat_h"), ("inf", "etat_inf"), ("sup", "etat_sup"), ("tau", "etat_tau"), ("pas", "etat_pas")):
-        cmp(f"état {cle}", v[cle]["etat"] if cle in v else "ok", r[cle_r])
-    cmp("statut", es["statut"], r["etat_global"])
-    # ---- l'écran
-    e = md["ecran"]
-    cmp("icône de la section", es["statut"], ICONES.get(e["titre"][:1]))
-    cmp("titre de la section", f"Section {es['nom']}", e["titre"][2:])
-    cmp("blocs", [x["nom"] for x in es["verifications"]], [b[0] for b in e["blocs"]])
-    blocs = {b[0]: b for b in e["blocs"]}
-    rien = (None, "", None, float("nan"))
-    for x in es["verifications"]:
-        _, droite, etat, pct = blocs.get(x["nom"], rien)
-        cmp(f"% {x['cle']}", x["taux"], pct / 100.0)
-        cmp(f"état affiché {x['cle']}", x.get("etat_bande", x["etat"]), etat)
-        if x["cle"] == "hauteur":
-            cmp("bandeau hauteur", f"{g['beton']} • Section {g['b']:.0f}×{g['h']:.0f} cm", droite)
-        if x["cle"] in ("inf", "sup"):
-            cmp(f"bandeau {x['cle']}", f"B{int(g['fyk'])} • {x['libelle']} ({x['limite']:.0f} mm²)", droite)
-        if x["cle"] == "pas":
-            cmp("bandeau des étriers", geo["etriers"]["resume"], droite)
-    lignes = {}
-    for body, aide in e["md"]:
-        if RE_TAU.match(body):
-            lignes["tau"] = RE_TAU.match(body).groups()
-        elif RE_HMIN.match(body):
-            lignes["hmin"] = RE_HMIN.match(body).groups()
-        elif body.startswith("**Pas théorique = "):
-            lignes["s_th"] = (body[len("**Pas théorique = "):].split(" ")[0], re.search(r"→ s,th = ([\d,]+) cm", aide).group(1))
-        elif body.startswith("**Pas maximal = "):
-            lignes["s_max"] = body[len("**Pas maximal = "):].split(" ")[0]
-        elif body.startswith("**Asw = "):
-            lignes["Asw"] = body[len("**Asw = "):].split(" ")[0]
-    cmp("ligne hᵤ,min + d₁ = …", (P._fr(g["hu_min"], 1), P._fr(g["yG_hauteur"], 1), P._fr(g["h_min"], 1)), lignes.get("hmin"))
-    if g["V"] > 0:
-        tau_txt, nom_lim, _, besoin_txt = lignes.get("tau", ("", "τ_adm_I", "", ""))
-        cmp("bande de τ", LIMITES[g["bande_tau"]], nom_lim)
-        cmp("besoin (τ)", g["besoin_tau"], BESOINS.get(besoin_txt))
-        cmp("τ_adm de la bande", g["tau_lim"], r[TAU_MODULE[nom_lim]])
-        cmp("τ (code d'écran)", g["tau"], blocs.get(M.NOMS["tau"], rien)[3] / 100.0 * r[TAU_MODULE[nom_lim]])
-        cmp("τ affiché", f"{g['tau']:.2f}", tau_txt)
-        cmp("s_lim (code d'écran)", g["s_lim"], md["pas"] / (blocs.get(M.NOMS["pas"], rien)[3] / 100.0))
-        cmp("s_th tronqué (écran, aide)", (f"{g['s_th_tronque']:.1f}", P._fr(g["s_th_tronque"], 1)), lignes.get("s_th"))
-        cmp("s_max tronqué", f"{g['s_max_tronque']:.1f}", lignes.get("s_max"))
-        cmp("Asw affiché", f"{g['Ast']:.0f}", lignes.get("Asw"))
-    else:
-        cmp("sans V : ni τ ni étriers à l'écran", [k for k in ("tau", "s_th", "s_max", "Asw") if k in lignes], [])
-
-
-def faits(p, res, titre_poutre, calc):
-    """Ce que le cas atteint (couverture), lu dans les sorties CONTRÔLÉES contre le module."""
+# ------------------------------------------------------------------ 3. parité gelée
+def faits(p, res):
+    """Ce que le cas atteint (couverture), lu dans la sortie du moteur — celle que la parité gelée tient."""
     out = {f"béton {p['beton']}", f"B{p['fyk']}", f"γs {p['gamma_s']}", f"enrobage {p['enrobage']}",
-           f"jeu 1 {p['jeu_premier_lit']}", f"jeu L {p['jeu_entre_lits']}", f"poutre {ICONES.get(titre_poutre[:1])}"}
+           f"jeu 1 {p['jeu_premier_lit']}", f"jeu L {p['jeu_entre_lits']}", f"poutre {res['statut']}"}
     if len(p["sections"]) > 1:
         out.add("plusieurs sections")
-    for s, es, md in zip(p["sections"], res["sections"], calc):
+    for s, es in zip(p["sections"], res["sections"]):
         g = es["grandeurs"]
         v = {x["cle"]: x for x in es["verifications"]}
         out |= {f"lits {len(s['inf'])}", f"lits {len(s['sup'])}", f"statut {es['statut']}", f"hauteur {g['face_hauteur']}"}
@@ -622,7 +360,7 @@ def faits(p, res, titre_poutre, calc):
         out |= {f"motif {m}" for x in v.values() for m in x["motifs"]}
         out |= {f"état {k} {x['etat']}" for k, x in v.items()} | {f"taux {k} > 1" for k, x in v.items() if x["taux"] > 1}
         out |= {f"As,min {g[f'As_min_terme_{f}']}" for f in ("inf", "sup")}
-        out |= {f"y_G imposé {f}" for f in ("inf", "sup") if md["impose"][f]}
+        out |= {f"y_G imposé {f}" for f in ("inf", "sup") if g[f"yG_impose_{f}"]}
         if not s["M_inf"] and not s["M_sup"]:
             out.add("sans moment")
         if not s["V"]:
@@ -632,9 +370,8 @@ def faits(p, res, titre_poutre, calc):
             out.add("s_lim = s_th" if g["s_th"] < g["s_max"] else "s_lim = s_max")
             if v["tau"]["etat_bande"] != v["tau"]["etat"]:
                 out.add("écran τ ≠ état (d = 0)")
-        blocs = {b[0]: b for b in md["ecran"]["blocs"]}
-        for x in v.values():  # une borne exacte : le pourcentage vaut 100 % pile et l'état reste « ok » (≤, pas <)
-            if blocs[x["nom"]][3] == 100.0 and x["etat"] != "nok":
+        for x in v.values():  # une borne exacte : le taux vaut 1 pile et l'état reste « ok » (≤, pas <)
+            if x["taux"] == 1.0 and x["etat"] != "nok":
                 out.add(f"borne {x['cle']}" + (f" {g['bande_tau']}" if x["cle"] == "tau" else ""))
     if res["avertissements"]:
         out |= {f"avertissement {a['code']}" for a in res["avertissements"]}
@@ -649,126 +386,92 @@ def avec(p, **sections):
     return q
 
 
-if P is not None:
-    print("\n=== 3. Parité avec modules/poutre.py, cas par cas (calcul + écran) ===")
-    # les bornes EXACTES, construites avec le module lui-même : pas = s_lim, h = h_min, τ = τ_adm,I/II/IV
-    base = cas("pas trop grand")
-    charger(base)
-    r0 = P._dimensionnement_compute_states(1, 1, P.BETON_DATA)
-    d_sh = max(r0["d_utile_shear"], 0.1)                               # le code d'écran du module, mot pour mot
-    pas_th = P._shear_lines_total_Ast_mm2(1, 1) * r0["fyd"] * (d_sh * 10.0) / (100 * 1e3) / 10.0
-    CAS.append(("borne exacte : pas = s_th (construit avec le module)", avec(base, pas=min(pas_th, min(0.75 * d_sh, 30.0)))))
-    CAS.append(("borne exacte : h = h_min (construit avec le module)", avec(base, h=r0["h_min_poutre"])))
-    for bande, k in (("I", 0.016), ("II", 0.032), ("IV", 0.064)):
-        cible, den = k * 37 / 1.05, 0.75 * 30.0 * 50.0 * 100
-        V0 = cible * den / 1e3
-        essais = [V0]
-        for sens in (math.inf, -math.inf):
-            V = V0
-            for _ in range(64):
-                V = math.nextafter(V, sens)
-                essais.append(V)
-        V = next((x for x in essais if x * 1e3 / den == cible), None)
-        if V is not None:
-            CAS.append((f"borne exacte : τ = τ_adm,{bande} (V = {V!r})", avec(base, V=V, pas=5.0)))
-        else:
-            print(f"     (aucun V flottant ne donne τ = τ_adm,{bande} exactement pour 30 × 50 : borne non construite)")
+print("\n=== 3. Parité gelée avec modules/poutre.py, cas par cas (grandeurs, états, taux) ===")
+# les bornes EXACTES : pas = s_lim et h = h_min ont été construits le jour du retrait avec le module lui-même (son code
+# d'écran, mot pour mot) — ses deux valeurs sont écrites ici au bit près ; τ = τ_adm,I/II/IV se construit sans lui
+base = cas("pas trop grand")
+CAS.append(("borne exacte : pas = s_th (construit avec le module)", avec(base, pas=float.fromhex("0x1.d7d348bd51d05p+3"))))
+CAS.append(("borne exacte : h = h_min (construit avec le module)", avec(base, h=float.fromhex("0x1.45968cbef3070p+5"))))
+for bande, k in (("I", 0.016), ("II", 0.032), ("IV", 0.064)):
+    cible, den = k * 37 / 1.05, 0.75 * 30.0 * 50.0 * 100
+    V0 = cible * den / 1e3
+    essais = [V0]
+    for sens in (math.inf, -math.inf):
+        V = V0
+        for _ in range(64):
+            V = math.nextafter(V, sens)
+            essais.append(V)
+    V = next((x for x in essais if x * 1e3 / den == cible), None)
+    if V is not None:
+        CAS.append((f"borne exacte : τ = τ_adm,{bande} (V = {V!r})", avec(base, V=V, pas=5.0)))
+    else:
+        print(f"     (aucun V flottant ne donne τ = τ_adm,{bande} exactement pour 30 × 50 : borne non construite)")
 
-    COMPAREES = {c for _, c in CORRESPONDANCE} | {"inf_detail", "sup_detail", "etat_global", "etat_h", "etat_inf",
-                                                  "etat_sup", "etat_tau", "etat_pas"}
-    charger(M.nouvelle_poutre())
-    rendues = set(P._dimensionnement_compute_states(1, 1, P.BETON_DATA))
-    chk(f"chacune des {len(rendues)} clés rendues par _dimensionnement_compute_states est comparée au moteur",
-        rendues == COMPAREES, sorted(rendues ^ COMPAREES))
-    COUV = set()
-    for k, (desc, p) in enumerate(CAS):
-        res = M.verifier(p)
-        titre_poutre, calc = module(p)
-        ecarts = []
-        for es, md in zip(res["sections"], calc):
-            comparer(es, md, ecarts)
-        # la poutre : statut (icône du module), taux maximal et vérification gouvernante (le plus grand % de l'écran)
-        if not egal(res["statut"], ICONES.get(titre_poutre[:1])):
-            ecarts.append(f"statut de la poutre : moteur {res['statut']} ≠ module {titre_poutre}")
-        pcts = [(md["ecran"]["titre"][2:], b[0], b[3]) for md in calc for b in md["ecran"]["blocs"]]
-        gouv = max(pcts, key=lambda x: x[2])
-        if not (egal(res["taux_max"], gouv[2] / 100.0) and (f"Section {res['gouvernant']['section']}", res["gouvernant"]["nom"]) == gouv[:2]):
-            ecarts.append(f"gouvernant : moteur {res['gouvernant']} ≠ écran {gouv}")
-        COUV |= faits(p, res, titre_poutre, calc)
-        n_g = sum(len(es["grandeurs"]) for es in res["sections"])
-        chk(f"cas {k + 1:02d} · {desc} — {len(p['sections'])} section(s), {n_g} grandeurs, états, % de l'écran",
-            not ecarts, ecarts[:6])
-    chk(f"{len(CAS)} poutres ({sum(len(p['sections']) for _, p in CAS)} sections) comparées : au moins 40",
-        len(CAS) >= 40)
-    print(f"     {ECART['n']} comparaisons numériques : {ECART['bit']} identiques au bit près, écart relatif maximal "
-          f"{ECART['max']:.2e} (tolérance {TOL:g})")
-    chk("l'écart relatif maximal reste sous 1e-9 (c'est le même calcul)", ECART["max"] <= TOL, ECART["max"])
+COUV = set()
+for k, (desc, p) in enumerate(CAS):
+    res = M.verifier(p)
+    COUV |= faits(p, res)
+    n_g = sum(len(es["grandeurs"]) for es in res["sections"])
+    chk(f"cas {k + 1:02d} · {desc} — {len(p['sections'])} section(s), {n_g} grandeurs, états, taux : ce que le moteur donnait "
+        "le jour du retrait", GEL.tenir(f"parité · cas {k + 1:02d} · {desc}", {"poutre": p, "resultat": res}))
+chk(f"{len(CAS)} poutres ({sum(len(p['sections']) for _, p in CAS)} sections) tenues par le gel : au moins 40",
+    len(CAS) >= 40)
 
-    print("\n=== 4. Couverture : ce que les cas atteignent réellement ===")
-    ATTENDUS = (
-        ["bande I", "bande II", "bande IV", "bande hors", "V = 0", "sans moment", "plusieurs sections"]
-        + [f"état {k} {e}" for k in ("hauteur", "inf", "sup", "pas") for e in ("ok", "nok")]
-        + ["état tau ok", "état tau warn", "état tau nok", "statut ok", "statut warn", "statut nok",
-           "poutre ok", "poutre warn", "poutre nok"]
-        + [f"motif {m}" for m in ("hauteur_insuffisante", "d_utile_negatif", "acier_insuffisant", "acier_excessif",
-                                  "barres_inclinees", "cisaillement_excessif", "pas_trop_grand")]
-        + [f"taux {k} > 1" for k in ("hauteur", "inf", "sup", "tau", "pas")]
-        + ["As,min ec", "As,min plancher", "As,min opposee", "s_lim = s_th", "s_lim = s_max",
-           "hauteur inf", "hauteur sup", "hauteur None", "écran τ ≠ état (d = 0)"]
-        + ["lits 1", "lits 2", "lits 3", "lits 4", "epingle", "3 lignes"] + [f"étrier Ø{d}" for d in E.DIAMETRES_ETRIERS]
-        + [f"béton {b}" for b in CL] + ["B400", "B500", "γs 1.15", "γs 1.35", "γs 1.5"]
-        + ["enrobage 0.0", "enrobage 2.5", "enrobage 4.0", "enrobage 5.0", "jeu 1 0.5", "jeu 1 1.0", "jeu L 0.0",
-           "jeu L 2.0", "jeu L 2.5", "y_G imposé inf", "y_G imposé sup", "avertissement enrobage_nul"]
-        + ["borne pas", "borne hauteur", "borne tau I", "borne tau II", "borne tau IV"])
-    manque = [a for a in ATTENDUS if a not in COUV]
-    chk(f"les cas atteignent les {len(ATTENDUS)} situations attendues (bandes, états, motifs, termes, bornes…)",
-        not manque, manque)
+print("\n=== 4. Couverture : ce que les cas atteignent réellement ===")
+ATTENDUS = (
+    ["bande I", "bande II", "bande IV", "bande hors", "V = 0", "sans moment", "plusieurs sections"]
+    + [f"état {k} {e}" for k in ("hauteur", "inf", "sup", "pas") for e in ("ok", "nok")]
+    + ["état tau ok", "état tau warn", "état tau nok", "statut ok", "statut warn", "statut nok",
+       "poutre ok", "poutre warn", "poutre nok"]
+    + [f"motif {m}" for m in ("hauteur_insuffisante", "d_utile_negatif", "acier_insuffisant", "acier_excessif",
+                              "barres_inclinees", "cisaillement_excessif", "pas_trop_grand")]
+    + [f"taux {k} > 1" for k in ("hauteur", "inf", "sup", "tau", "pas")]
+    + ["As,min ec", "As,min plancher", "As,min opposee", "s_lim = s_th", "s_lim = s_max",
+       "hauteur inf", "hauteur sup", "hauteur None", "écran τ ≠ état (d = 0)"]
+    + ["lits 1", "lits 2", "lits 3", "lits 4", "epingle", "3 lignes"] + [f"étrier Ø{d}" for d in E.DIAMETRES_ETRIERS]
+    + [f"béton {b}" for b in CL] + ["B400", "B500", "γs 1.15", "γs 1.35", "γs 1.5"]
+    + ["enrobage 0.0", "enrobage 2.5", "enrobage 4.0", "enrobage 5.0", "jeu 1 0.5", "jeu 1 1.0", "jeu L 0.0",
+       "jeu L 2.0", "jeu L 2.5", "y_G imposé inf", "y_G imposé sup", "avertissement enrobage_nul"]
+    + ["borne pas", "borne hauteur", "borne tau I", "borne tau II", "borne tau IV"])
+manque = [a for a in ATTENDUS if a not in COUV]
+chk(f"les cas atteignent les {len(ATTENDUS)} situations attendues (bandes, états, motifs, termes, bornes…)",
+    not manque, manque)
 
-    print("\n=== 5. Sélecteur d'armatures : chaque disposition repassée par le module ===")
+print("\n=== 5. Sélecteur d'armatures : chaque disposition gelée (elle était repassée par le module) ===")
 
-    def non_conformes(p_, i_, face_):
-        """Ce que verifier() dit non conforme dans une section, hors de l'acier et du lit de la face que l'on choisit."""
-        r_ = M.verifier(p_)["sections"][i_]
-        return ({v["cle"] for v in r_["verifications"] if v["etat"] == M.NOK and v["cle"] != face_}
-                | {it["cle"] for it in r_["dispositions"]["items"] if it["etat"] == "nok" and not (it["face"] == face_ and it["cle"] in ("lit", "cadre"))})
+def non_conformes(p_, i_, face_):
+    """Ce que verifier() dit non conforme dans une section, hors de l'acier et du lit de la face que l'on choisit."""
+    r_ = M.verifier(p_)["sections"][i_]
+    return ({v["cle"] for v in r_["verifications"] if v["etat"] == M.NOK and v["cle"] != face_}
+            | {it["cle"] for it in r_["dispositions"]["items"] if it["etat"] == "nok" and not (it["face"] == face_ and it["cle"] in ("lit", "cadre"))})
 
-    for desc, nom, face in (("V1 du site", "A", "inf"), ("V1 du site", "B", "sup"), ("même travée en B400", "A", "inf"),
-                            ("audit C-1", "A", "inf"), ("y_G imposés", "A", "sup"), ("cinq sections", "E", "sup")):
-        p = cas(desc)
-        cands = M.candidats_armatures(p, nom, face)
-        sid = [s["nom"] for s in p["sections"]].index(nom) + 1
-        ecarts = []
-        for c in cands:
-            q = copy.deepcopy(p)
-            q["sections"][sid - 1][face] = [{"n": c["n"], "d": c["d"]}]
-            charger(q)
-            r = P._dimensionnement_compute_states(1, sid, P.BETON_DATA)
-            for nom_c, a, b in (("aire", c["aire"], r[f"As_{face}_total"]),
-                                ("taux", c["taux"], max(r[f"As_req_{face}_final"], r[f"As_min_{face}_eff"]) / r[f"As_{face}_total"]),
-                                ("état", c["etat"], r[f"etat_{face}"]), ("statut", c["statut_section"], r["etat_global"]),
-                                ("distance", c["distance"], P._get_dist_lit(1, sid, face, 1)), ("yG", c["yG"], r[f"e_cdg_{face}"])):
-                if not egal(a, b):
-                    ecarts.append(f"{c['nom']}.{nom_c} : {a!r} ≠ {b!r}")
-        couples = [(c["n"], c["d"]) for c in cands]
-        forme = (len(cands) == 30 and sorted(couples) == [(n, d) for n in range(2, 7) for d in (10, 12, 16, 20, 25, 32)]
-                 and all(d in P.DIAM_OPTS for _, d in couples)
-                 and [c["aire"] for c in cands] == sorted(c["aire"] for c in cands))
-        # (le harnais SUIT, audit du 23/12/2026, BETO-05 : l'optimal ne rend rien non conforme. Dans ces six cas, la plus petite
-        #  aire « ok » convient : elle le reste. Ce qu'une disposition dégrade est relu ici par verifier(), sur une copie)
-        premier_ok = next((c for c in cands if c["ok"]), None)
-        avant = non_conformes(p, sid - 1, face)
-        for c in cands:
-            q = copy.deepcopy(p)
-            q["sections"][sid - 1][face] = [{"n": c["n"], "d": c["d"]}]
-            if set(c["degrade"]) != non_conformes(q, sid - 1, face) - avant:
-                ecarts.append(f"{c['nom']}.degrade : {c['degrade']}")
-        actuel = p["sections"][sid - 1][face]
-        retenue = [f"{x['n']}Ø{x['d']}" for x in actuel if len(actuel) == 1 and 2 <= x["n"] <= 6 and x["d"] in M.CANDIDATS_D]
-        marques = (sum(c["optimal"] for c in cands) == (premier_ok is not None) and (premier_ok is None or premier_ok["optimal"])
-                   and [c["nom"] for c in cands if c["retenue"]] == retenue)
-        chk(f"sélecteur {p['nom']} · section {nom} · {face} : 30 dispositions (n 2…6, Ø 10…32) triées par aire, "
-            f"optimal = {premier_ok['nom'] if premier_ok else 'aucune'} ; aire, taux, états identiques au module",
-            not ecarts and forme and marques, (ecarts[:4], forme, marques))
+for desc, nom, face in (("V1 du site", "A", "inf"), ("V1 du site", "B", "sup"), ("même travée en B400", "A", "inf"),
+                        ("audit C-1", "A", "inf"), ("y_G imposés", "A", "sup"), ("cinq sections", "E", "sup")):
+    p = cas(desc)
+    cands = M.candidats_armatures(p, nom, face)
+    sid = [s["nom"] for s in p["sections"]].index(nom) + 1
+    ecarts = []
+    tenu = GEL.tenir(f"sélecteur · {p['nom']} · section {nom} · {face}", cands)
+    couples = [(c["n"], c["d"]) for c in cands]
+    forme = (len(cands) == 30 and sorted(couples) == [(n, d) for n in range(2, 7) for d in (10, 12, 16, 20, 25, 32)]
+             and all(d in E.DIAMETRES for _, d in couples)
+             and [c["aire"] for c in cands] == sorted(c["aire"] for c in cands))
+    # (le harnais SUIT, audit du 23/12/2026, BETO-05 : l'optimal ne rend rien non conforme. Dans ces six cas, la plus petite
+    #  aire « ok » convient : elle le reste. Ce qu'une disposition dégrade est relu ici par verifier(), sur une copie)
+    premier_ok = next((c for c in cands if c["ok"]), None)
+    avant = non_conformes(p, sid - 1, face)
+    for c in cands:
+        q = copy.deepcopy(p)
+        q["sections"][sid - 1][face] = [{"n": c["n"], "d": c["d"]}]
+        if set(c["degrade"]) != non_conformes(q, sid - 1, face) - avant:
+            ecarts.append(f"{c['nom']}.degrade : {c['degrade']}")
+    actuel = p["sections"][sid - 1][face]
+    retenue = [f"{x['n']}Ø{x['d']}" for x in actuel if len(actuel) == 1 and 2 <= x["n"] <= 6 and x["d"] in M.CANDIDATS_D]
+    marques = (sum(c["optimal"] for c in cands) == (premier_ok is not None) and (premier_ok is None or premier_ok["optimal"])
+               and [c["nom"] for c in cands if c["retenue"]] == retenue)
+    chk(f"sélecteur {p['nom']} · section {nom} · {face} : 30 dispositions (n 2…6, Ø 10…32) triées par aire, "
+        f"optimal = {premier_ok['nom'] if premier_ok else 'aucune'} ; aire, taux, états : ceux du jour du retrait",
+        not ecarts and forme and marques and tenu, (ecarts[:4], forme, marques, tenu))
 
 # ------------------------------------------------------------------ 6. format
 print("\n=== 6. Format : JSON, normalisation, domaine de l'écran ===")
@@ -948,102 +651,55 @@ if len(interpretes) == 1:
     print("     (python3.13 absent : le calcul sous la version de Pyodide n'est pas rejoué sur cette machine)")
 
 print("\n=== 8. Hauteur sans plafond (09/11/2026 : un voile de 3 m et plus se calcule comme une poutre) ===")
-# L'écran Streamlit plafonnait « Haut. (cm) » à 300 : un voile de 3 m et plus était refusé. Le vrai écran (AppTest)
-# reçoit ici une poutre de 4 m : le champ la garde, sans erreur, et le moteur du site la calcule aussi.
-try:
-    from streamlit.testing.v1 import AppTest
-except ImportError:
-    AppTest = None
-if AppTest is None:
-    print("     (streamlit absent : l'écran n'est pas rejoué)")
-else:
-    APP = ("import sys\nsys.path.insert(0, %r)\nimport streamlit as st\nfrom modules import poutre\n"
-           "if 'b1_h' not in st.session_state:\n    st.session_state['b1_h'] = 400\n    st.session_state['b1_b'] = 250\n"
-           "poutre.show()\n" % RACINE)
-    at = AppTest.from_string(APP, default_timeout=120)
-    at.run()
-    hauts = [n for n in at.number_input if n.label == "Haut. (cm)"]
-    larges = [n for n in at.number_input if n.label == "Larg. (cm)"]
-    chk("l'écran Streamlit garde une hauteur de 400 cm (plus de plafond à 300), sans erreur",
-        not at.exception and hauts and hauts[0].value == 400 and hauts[0].max is None,
-        ([str(e.value)[:200] for e in at.exception], [(n.value, n.max) for n in hauts]))
-    chk("l'écran Streamlit garde une largeur de 250 cm (plus de plafond à 200), sans erreur",
-        not at.exception and larges and larges[0].value == 250 and larges[0].max is None,
-        ([str(e.value)[:200] for e in at.exception], [(n.value, n.max) for n in larges]))
+# L'écran Streamlit plafonnait « Haut. (cm) » à 300, puis ne l'a plus fait (09/11/2026) ; il est retiré : reste le moteur du site.
 p4 = M.verifier(E.normaliser(poutre("VOILE", [sec("A", 900, 0, 600, ((2, 16),))], b=25, h=400)))
 chk("le moteur du site calcule une poutre de 4 m (h = 400 cm)", p4["sections"][0]["geometrie"] is not None)
 p5 = M.verifier(E.normaliser(poutre("LARGE", [sec("A", 900, 0, 600, ((2, 16),))], b=250, h=60)))
 chk("le moteur du site calcule une poutre de 2,50 m de large (b = 250 cm)", p5["sections"][0]["geometrie"] is not None)
 
 # ------------------------------------------------------------------ 9. le taux d'armature simplifié (option)
-print("\n=== 9. Taux d'armature simplifié : beton/poutre/taux.py = l'option de l'écran Streamlit, rejouée ===")
-# L'option « Taux d'armature » du module (_taux_armature_section, _section_poids_vol, _beam_totals) rejouée sur chaque
-# cas, avec trois jeux de réglages et des longueurs de section (certaines absentes) ; les cadres sont posés aux MÊMES
-# barres dans les deux écrans : toute la largeur, ou — dès 4 barres au lit 1 inférieur — un second cadre intérieur
-# (barres 2 à n − 1) ; une épingle sur la barre du milieu. Les contrôles À LA MAIN sont dans tests/test_poutre_taux.py.
-from beton.poutre import taux as TA  # noqa: E402
+print("\n=== 9. Taux d'armature simplifié : beton/poutre/taux.py, l'option de l'écran Streamlit — gelé ===")
+# L'option « Taux d'armature » du module (_taux_armature_section, _section_poids_vol, _beam_totals) était rejouée sur chaque
+# cas, avec trois jeux de réglages et des longueurs de section (certaines absentes) ; les cadres posés aux MÊMES barres dans
+# les deux écrans : toute la largeur, ou — dès 4 barres au lit 1 inférieur — un second cadre intérieur (barres 2 à n − 1) ;
+# une épingle sur la barre du milieu. Le module retiré, ce que le moteur en donnait est gelé, cas par cas. Les contrôles À
+# LA MAIN sont dans tests/test_poutre_taux.py.
+REGLAGES_TA = ({}, {"majoration": 0.0, "retour": 8.0, "arrondi": 1}, {"majoration": 12.5, "retour": 15.0, "arrondi": 10})
+ecarts_ta, n_sec_ta, n_poutres_ta, n_int_ta, n_peau_ta = [], 0, 0, 0, 0
+for k, (desc, p0) in enumerate(CAS):
+    regl = REGLAGES_TA[k % len(REGLAGES_TA)]
+    p = copy.deepcopy(p0)
+    for s in p["sections"]:
+        n1, fermes = s["inf"][0]["n"], 0
+        for e in s["etriers"]:
+            e.pop("de", None)
+            e.pop("a", None)
+            if e["type"] == "etrier":
+                fermes += 1
+                if fermes == 2 and n1 >= 4:      # le second cadre : intérieur
+                    e["de"], e["a"] = 2, n1 - 1
+                    n_int_ta += 1
+    longueurs = [round(1.5 + 0.75 * ((k + i) % 5), 2) if (k + i) % 4 else None for i in range(len(p["sections"]))]
+    for s, lg in zip(p["sections"], longueurs):
+        if lg:
+            s["longueur"] = lg
+    p["taux"] = dict(regl, actif=True)
+    res = M.verifier(p)["taux_armature"]
+    n_sec_ta += len(res["sections"])
+    n_peau_ta += sum(any(x["famille"] == "laterales" for x in sec["lignes"]) for sec in res["sections"])
+    n_poutres_ta += res["poutre"] is not None
+    if not GEL.tenir(f"taux · cas {k + 1:02d} · {desc}", {"poutre": p, "taux": res}):
+        ecarts_ta.append(desc)
+chk(f"taux d'armature : {n_sec_ta} sections ({n_int_ta} avec un cadre intérieur, {n_peau_ta} avec des armatures de peau) et "
+    f"{n_poutres_ta} poutres, trois jeux de réglages — masse majorée, volume, taux arrondi et totaux de la poutre : ceux du "
+    "jour du retrait, où ils étaient ceux du module à 1e-9 près",
+    not ecarts_ta and n_sec_ta >= 40 and n_poutres_ta >= 20 and n_int_ta >= 3 and n_peau_ta >= 5,
+    (ecarts_ta[:3], n_sec_ta, n_poutres_ta, n_int_ta, n_peau_ta))
+chk("option éteinte : la clé « taux_armature » est absente du moteur", "taux_armature" not in M.verifier(cas("V1 du site")))
 
-if P is not None:
-    REGLAGES_TA = ({}, {"majoration": 0.0, "retour": 8.0, "arrondi": 1}, {"majoration": 12.5, "retour": 15.0, "arrondi": 10})
-    ecarts_ta, n_sec_ta, n_poutres_ta, n_int_ta, n_peau_ta = [], 0, 0, 0, 0
-    for k, (desc, p0) in enumerate(CAS):
-        regl = REGLAGES_TA[k % len(REGLAGES_TA)]
-        p = copy.deepcopy(p0)
-        for s in p["sections"]:
-            n1, fermes = s["inf"][0]["n"], 0
-            for e in s["etriers"]:
-                e.pop("de", None)
-                e.pop("a", None)
-                if e["type"] == "etrier":
-                    fermes += 1
-                    if fermes == 2 and n1 >= 4:      # le second cadre : intérieur
-                        e["de"], e["a"] = 2, n1 - 1
-                        n_int_ta += 1
-        longueurs = [round(1.5 + 0.75 * ((k + i) % 5), 2) if (k + i) % 4 else None for i in range(len(p["sections"]))]
-        for s, lg in zip(p["sections"], longueurs):
-            if lg:
-                s["longueur"] = lg
-        p["taux"] = dict(regl, actif=True)
-        res = M.verifier(p)["taux_armature"]
-        charger(p0, "reel")              # (les armatures de peau se comptent aux positions RÉELLES des lits 1)
-        ss = st.session_state
-        ss["taux_arm_show_app"] = True
-        r = TA.reglages(regl)
-        ss["taux_arm_major_pct"], ss["taux_retour_etrier_cm"], ss["taux_arrondi_kgm3"] = r["majoration"], r["retour"], r["arrondi"]
-        for i, (s, lg) in enumerate(zip(p["sections"], longueurs)):
-            sid, n1 = i + 1, s["inf"][0]["n"]
-            ss[KS("longueur_m", 1, sid)] = lg or 0.0
-            for j, e in enumerate(s["etriers"]):
-                if e["type"] == "epingle":
-                    de = a = (n1 + 1) // 2
-                else:
-                    de, a = e.get("de", 1), e.get("a", n1)
-                ss[KS(f"shear_line{j}_from", 1, sid)], ss[KS(f"shear_line{j}_to", 1, sid)] = de, a
-        for i, sec in enumerate(res["sections"]):
-            n_sec_ta += 1
-            n_peau_ta += any(x["famille"] == "laterales" for x in sec["lignes"])
-            ta_mod, _md = P._taux_armature_section(1, i + 1)
-            poids_mod, vol_mod = P._section_poids_vol(1, i + 1)
-            if not (proche(sec["masse_majoree"], poids_mod) and proche(sec["volume"], vol_mod) and proche(sec["taux"], ta_mod)):
-                ecarts_ta.append(f"{desc} / {sec['nom']} : moteur ({sec['masse_majoree']!r}, {sec['volume']!r}, {sec['taux']!r}) "
-                                 f"≠ module ({poids_mod!r}, {vol_mod!r}, {ta_mod!r})")
-        tot = P._beam_totals(1)
-        tp = res["poutre"]
-        if (tot is None) != (tp is None):
-            ecarts_ta.append(f"{desc} : poutre moteur {tp!r} ≠ module {tot!r}")
-        elif tot is not None:
-            n_poutres_ta += 1
-            if not all(proche(x, y) for x, y in zip((tp["longueur"], tp["masse"], tp["volume"], tp["taux"]), tot)):
-                ecarts_ta.append(f"{desc} : poutre moteur {(tp['longueur'], tp['masse'], tp['volume'], tp['taux'])!r} ≠ module {tot!r}")
-            if not proche(tp["taux"], P._taux_armature_global(1)):
-                ecarts_ta.append(f"{desc} : taux global {tp['taux']!r} ≠ {P._taux_armature_global(1)!r}")
-    chk(f"taux d'armature : {n_sec_ta} sections ({n_int_ta} avec un cadre intérieur, {n_peau_ta} avec des armatures de peau) et "
-        f"{n_poutres_ta} poutres, trois jeux de réglages — masse majorée, volume, taux arrondi et totaux de la poutre égaux à "
-        "ceux du module, à 1e-9 près", not ecarts_ta and n_sec_ta >= 40 and n_poutres_ta >= 20 and n_int_ta >= 3 and n_peau_ta >= 5,
-        (ecarts_ta[:3], n_sec_ta, n_poutres_ta, n_int_ta, n_peau_ta))
-    charger(cas("V1 du site"))
-    chk("option éteinte dans le module : aucun taux (None) — comme la clé « taux_armature », absente du moteur",
-        P._taux_armature_section(1, 1) == (None, None) and P._beam_totals(1) is None and "taux_armature" not in M.verifier(cas("V1 du site")))
+# ------------------------------------------------------------------ la parité gelée : le bilan
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 150)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

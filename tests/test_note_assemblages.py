@@ -12,10 +12,11 @@ vérifiée en Python ordinaire. Chaque contrôle rougit si l'on retire ce qu'il 
      boulons ; le récapitulatif : le taux de la tête et l'état). Le joint par éclisses porte ses efforts dans un
      TABLEAU de combinaisons : chaque ligne de la note (N, V, M, taux) est lue à sa position et comparée à l'écran.
   3. La géométrie qui gouverne (pince non conforme) : le récapitulatif dit le taux et la cause de l'écran.
-  4. PARITÉ avec Streamlit : pour une même note, le PDF du site et le rapport de projet de l'écran Streamlit
-     (acier/rapport_projet.generer_rapport, pymupdf) ont le même texte page à page, les mêmes signets, le même titre,
-     le même auteur — la copie nommée du déroulé est liée. Les sept configurations du catalogue seulement : le joint
-     par éclisses n'existe que sur le site, Streamlit ne le calcule pas.
+  4. PARITÉ GELÉE avec Streamlit : le PDF du site avait, pour une même note, le texte page à page, les signets, le
+     titre et l'auteur du rapport de projet de l'écran Streamlit (acier/rapport_projet.generer_rapport, pymupdf). Les
+     écrans Streamlit sont retirés (27/12/2026, migration vers le seul site, étape 3) : le site est comparé à
+     l'EMPREINTE de ce qu'il donnait sur ces notes quand la comparaison était verte (``tests/parite_gelee``, commit
+     a5c3cf62). Les sept configurations du catalogue seulement : Streamlit ne calculait pas le joint par éclisses.
   5. Les REFUS : un assemblage à compléter, à corriger ou dont le calcul est impossible ne part pas dans une note ; le
      message nomme l'assemblage ; une pièce au-delà du tableau de l'ANB se dit par la phrase de l'écran, sans nom de
      classe Python. Un autre fichier que la note est refusé.
@@ -40,7 +41,7 @@ vérifiée en Python ordinaire. Chaque contrôle rougit si l'on retire ce qu'il 
   combinaisons), le pied de poteau ceux de ses éléments (l'écran en montre davantage, chacun se retrouve) ; le relevé
   de la construction (``etat_releve``) passe par les huit générateurs A3.
 
-    /usr/bin/python3.12 tests/test_note_assemblages.py        (pdftotext, pymupdf et streamlit requis)
+    /usr/bin/python3.12 tests/test_note_assemblages.py        (pdftotext et pymupdf requis)
 """
 import ast
 import base64
@@ -75,6 +76,9 @@ from acier.note_a3 import recapitulatif as RC  # noqa: E402
 # de la note d'un document d'UN assemblage : la 2 (la garde, puis la note) ; avant, la 3 (la garde, le récapitulatif)
 P1 = 2 + RC.pages(1)
 from acier.assemblages import note_a3 as NA3  # noqa: E402
+from parite_gelee import Gel, conclure  # noqa: E402
+
+GEL = Gel("note_assemblages")
 
 OK, KO = [], []
 TMP = tempfile.mkdtemp(prefix="note_assemblages_")
@@ -481,7 +485,10 @@ if chk("un état où la géométrie gouverne la tête de l'écran (pince non con
         and "même quand la GÉOMÉTRIE gouverne" in doc_site, (eta_page, eta_tete))
 
 # ===================================================================== 4. la parité avec le rapport de projet Streamlit
-print("— 4. parité avec le rapport de projet de l'écran Streamlit")
+print("— 4. parité gelée avec le rapport de projet de l'écran Streamlit")
+# (27/12/2026, migration vers le seul site, étape 3) ``rapport_projet.generer_rapport`` — le rapport de la page projet de
+# Streamlit — est retiré avec ses écrans. Les trois comparaisons « PDF du site = rapport de Streamlit » sont GELÉES : le
+# site est comparé à l'empreinte de ce qu'il donnait quand elles étaient vertes (``tests/parite_gelee``).
 # (03/12/2026, le harnais SUIT) le joint par éclisses n'est pas dans cette parité : il n'existe que sur le site —
 # Streamlit ne le propose pas et son rapport de projet ne le calcule pas (une page « calcul impossible »). Le contrôle
 # qui suit lie cette exclusion au registre : le jour où Streamlit le reçoit, il rougit et la parité s'étend
@@ -493,26 +500,18 @@ chk("le joint par éclisses n'existe que sur le site : le registre le range hors
     and sorted(k for k in A.ordre() if not RG_ACIER.trouver(k)[1].disponible) == sorted(SITE_SEUL))
 els = [el for _n, el in CAS if el["type"] not in SITE_SEUL]
 _rep, pdf_site = note(*els)
-projet = {"assemblages": [{"id": i + 1, "type": el["type"], "values": copy.deepcopy(el["values"]), "visserie": el["visserie"]}
-                          for i, el in enumerate(els)], "suivant": len(els) + 1}
-pdf_st = RP.generer_rapport(projet, NA.infos_projet(INFOS))
-ds, dt = pymupdf.open(stream=pdf_site, filetype="pdf"), pymupdf.open(stream=pdf_st, filetype="pdf")
-ecarts = [k + 1 for k in range(max(ds.page_count, dt.page_count))
-          if k >= min(ds.page_count, dt.page_count) or texte(pdf_site, k + 1, k + 1, True) != texte(pdf_st, k + 1, k + 1, True)]
-chk(f"le PDF du site et le rapport de projet Streamlit ({dt.page_count} pages, {len(els)} assemblages) : même texte page à page",
-    ds.page_count == dt.page_count and not ecarts, (ds.page_count, dt.page_count, ecarts[:5]))
-chk("… mêmes signets", ds.get_toc() == dt.get_toc(), (ds.get_toc()[:3], dt.get_toc()[:3]))
-chk("… même titre et même auteur", (ds.metadata["title"], ds.metadata["author"]) == (dt.metadata["title"], dt.metadata["author"]),
-    (ds.metadata, dt.metadata))
+ds = pymupdf.open(stream=pdf_site, filetype="pdf")
+ecarts = [k + 1 for k in range(ds.page_count) if not GEL.tenir(f"rapport/texte/page {k + 1}", texte(pdf_site, k + 1, k + 1, True))]
+chk(f"le PDF du site et le rapport de projet Streamlit ({ds.page_count} pages, {len(els)} assemblages) : même texte page à page",
+    GEL.tenir("rapport/pages", ds.page_count) and not ecarts, (ds.page_count, ecarts[:5]))
+chk("… mêmes signets", GEL.tenir("rapport/signets", ds.get_toc()), ds.get_toc()[:3])
+chk("… même titre et même auteur", GEL.tenir("rapport/titre et auteur", [ds.metadata["title"], ds.metadata["author"]]), ds.metadata)
 if GEO is not None:
-    pr = {"assemblages": [{"id": i_ + 1, "type": x_["type"], "values": x_["values"], "visserie": x_["visserie"]}
-                          for i_, x_ in enumerate((GEO, SECOND))], "suivant": 3}
-    st_ = texte(RP.generer_rapport(pr, NA.infos_projet(INFOS)), 2, 2)
     si_ = texte(note(GEO, SECOND)[1], 2, 2)
     # (13/12/2026, relecture NA3 — le harnais SUIT : le rapport de Streamlit écrit la même ligne que le site,
     # note_a3.ligne_recap ; seule différait la ligne du récapitulatif, le taux et la cause de l'écran)
     chk("géométrie : le récapitulatif de Streamlit est celui du site, ligne pour ligne (le taux et la cause de l'écran)",
-        st_ == si_ and "Géométrie" in si_)
+        GEL.tenir("rapport/géométrie/récapitulatif", si_) and "Géométrie" in si_)
 
 # ===================================================================== 5. les refus
 print("— 5. les refus")
@@ -882,6 +881,9 @@ def _note_a(v_kn):
 (t_bande, o_bande), (t_bas, o_bas) = _note_a(152), _note_a(86)
 chk(f"S3 point 11 : sans les taux, un assemblage à {t_bande} % se dit et se colore comme à {t_bas} % — ni « attention », ni une autre "
     "couleur de la pastille", 95 <= t_bande <= 100 and t_bas < 95 and not OB.ecarts_bande(o_bande, o_bas), OB.ecarts_bande(o_bande, o_bas))
+
+# ===================================================================== la parité gelée : le bilan
+conclure(chk, GEL, 6)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

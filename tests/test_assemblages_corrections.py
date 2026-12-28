@@ -39,7 +39,7 @@ sys.path.insert(0, RACINE)
 
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, formules  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du_corrige  # noqa: E402
+from parite_double_corniere import materiau_du_corrige  # noqa: E402
 
 OK, KO = [], []
 

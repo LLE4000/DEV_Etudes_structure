@@ -3,11 +3,14 @@
 vérification, balayage, dimensionnement, bibliothèque, pureté).
 
 Garanties, chacune rougit si on retire ce qu'elle verrouille :
-  1. COPIE TENUE des formules BA : les expressions de ``modules/poutre.py``
-     sont retrouvées MOT POUR MOT dans son texte, et les inversions de
-     ``resistances.py`` les retournent exactement (hᵤ,min(M_adm,béton) = d,
-     As,req(M_adm,acier) = As, τ(V_adm) = τ) ; l'exemple du § 2.1 de
-     l'étude (64,0 · 34,9 · 84,6) est retrouvé.
+  1. COPIE TENUE des formules BA : chaque fonction de ``resistances.py``,
+     appelée avec les grandeurs d'une poutre calculée par le MOTEUR des
+     poutres (beton/poutre/moteur.py), rend sa valeur au bit près — jusqu'au
+     27/12/2026, les expressions étaient retrouvées mot pour mot dans le
+     texte de l'écran Streamlit ``modules/poutre.py``, retiré depuis — ; les
+     inversions de ``resistances.py`` les retournent exactement
+     (hᵤ,min(M_adm,béton) = d, As,req(M_adm,acier) = As, τ(V_adm) = τ) ;
+     l'exemple du § 2.1 de l'étude (64,0 · 26,7 · 84,6) est retrouvé.
   2. Classes de béton : arrondi vers le bas de fck(t), Ecm du Tableau 3.1.
   3. Hourdis : nature Rd → M_adm = M_Rd et coefficients γG / γQ sur les
      efforts (ELU, P-2 tranché le 02/11/2026), service → valeur telle
@@ -49,6 +52,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from beton.poutre import entree as EP  # noqa: E402
+from beton.poutre import moteur as PM  # noqa: E402
 from plancher.charges import modele as M  # noqa: E402
 from plancher.charges import resistances as RS  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
@@ -73,14 +78,29 @@ def verif(res, famille, objet=None):
 
 
 # 1. copie tenue des formules BA
-with open("modules/poutre.py", "r", encoding="utf-8") as fh:
-    src = fh.read()
-for frag in ("fyd = fyk / gamma_s", "math.sqrt((m * 1e6) / (alpha_b * b * 10 * mu_val)) / 10",
-             "(M_inf_val * 1e6) / (fyd * 0.9 * d_calc_inf * 10)", "V_val * 1e3 / (0.75 * b * h * 100)",
-             "tau_1 = 0.016 * fck_cube / 1.05"):
-    chk(f"poutre.py porte « {frag[:34]}… »", frag in src)
-# (24/12/2026, CROI-10) la copie tenue porte aussi la VALEUR du coefficient : 1,5 à l'écran d'origine des poutres, et ici
-chk("γs du plancher = le « coefficient acier ELS » de poutre.py (1,5)", M.GAMMA_S == 1.5 and 'st.session_state.get("gamma_s", 1.5)' in src, M.GAMMA_S)
+# (27/12/2026, migration vers le seul site, étape 3) Jusque-là, les cinq expressions étaient retrouvées MOT POUR MOT dans le
+# texte de l'écran Streamlit des poutres (modules/poutre.py), d'où le plancher les avait recopiées. L'écran est retiré : la
+# source vivante de ces formules est le MOTEUR des poutres (beton/poutre/moteur.py). La copie du plancher lui est tenue par
+# la VALEUR, au bit près : sur trois poutres que le moteur calcule, chaque fonction du plancher, appelée avec les grandeurs
+# du moteur, rend la sienne (b, h en cm ; M en kN·m ; V en kN).
+POUTRES_BA = []
+for b_, h_, beton_, m_inf, m_sup, v_ in ((30.0, 60.0, "C30/37", 180.0, 0.0, 120.0), (20.0, 40.0, "C25/30", 45.0, 60.0, 35.0),
+                                         (40.0, 80.0, "C40/50", 650.0, 120.0, 400.0)):
+    p_ = EP.nouvelle_poutre()
+    p_.update(b=b_, h=h_, beton=beton_)
+    p_["sections"][0].update(M_inf=m_inf, M_sup=m_sup, V=v_)
+    POUTRES_BA.append(PM.verifier(p_)["sections"][0]["grandeurs"])
+for frag, grandeur, copie in (
+        ("fyd = fyk / γs", "fyd", lambda g: RS.fyd(g["fyk"], g["gamma_s"])),
+        ("hᵤ,min = √(M·10⁶ / (α_b·b·10·μ)) / 10", "hu_min", lambda g: RS.hu_min_cm(g["M_hauteur"], g["alpha_b"], g["b"], g["mu"])),
+        ("As,req = M·10⁶ / (fyd·0,9·d·10)", "As_req_inf", lambda g: RS.as_req_mm2(g["M_inf"], g["fyd"], g["d_calc_inf"])),
+        ("τ = V·10³ / (0,75·b·h·100)", "tau", lambda g: RS.tau_N_mm2(g["V"], g["b"], g["h"])),
+        ("τ_adm,I = 0,016·fck,cube / 1,05", "tau_1", lambda g: RS.tau_adm_I(g["fck_cube"]))):
+    ecarts = [(g[grandeur], copie(g)) for g in POUTRES_BA if not g[grandeur] > 0 or copie(g) != g[grandeur]]
+    chk(f"le moteur des poutres porte « {frag} » : la copie du plancher rend sa valeur au bit près (trois poutres)", not ecarts, ecarts)
+# (24/12/2026, CROI-10) la copie tenue porte aussi la VALEUR du coefficient : 1,5 au moteur des poutres, et ici
+chk("γs du plancher = le « coefficient acier ELS » du moteur des poutres (1,5)",
+    M.GAMMA_S == 1.5 == EP.DEFAUTS_POUTRE["gamma_s"] == EP.nouvelle_poutre()["gamma_s"], (M.GAMMA_S, EP.DEFAUTS_POUTRE["gamma_s"]))
 v = RS.BETON["C30/37"]
 f = RS.fyd(500.0, M.GAMMA_S)
 mb = RS.m_adm_beton_kNm(v["alpha_b"], v["mu_a500"], 100.0, 17.0)

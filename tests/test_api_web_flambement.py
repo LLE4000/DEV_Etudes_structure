@@ -328,9 +328,9 @@ chk("un « actif » illisible ramène à la première barre", r.get("ok") and r[
 # Le module n'a pas d'écran Streamlit de référence (« Page en construction »). Les chiffres que le SITE affiche sont donc
 # comparés à un calcul refait ici de bout en bout, SANS le moteur (catalogue brut, f_y de l'option a de l'ANB — tableaux 3.3
 # ANB, 3.4 ANB, 3.8 ANB, 3.10 ANB —, Tableaux 5.2, 6.1, 6.2, EN 1993-1-5 §4.4), et χ, λ̄ à ceux d'ec3_buckling_chi, la seule fonction de flambement de l'application Streamlit
-# (modules/choix_profile.py, chargée avec un faux « streamlit »), avec la même aire, la même courbe et le même f_y.
-import importlib.util  # noqa: E402
-import types  # noqa: E402
+# (modules/choix_profile.py), avec la même aire, la même courbe et le même f_y. (27/12/2026, migration vers le seul site,
+# étape 3 : l'application est retirée ; la suite y chargeait la fonction avec un faux « streamlit ». Ses valeurs sur les cas
+# ci-dessous ont été RELEVÉES avant — tests/parite_gelee/flambement_chi_ecran.json —, la comparaison reste, à 1e-12.)
 
 from acier.profiles import catalogue as CAT  # noqa: E402
 
@@ -422,24 +422,8 @@ def a_la_main(nom, nu, N, L, ky, kz):
     return out
 
 
-def ecran_choix_profile():
-    st = types.ModuleType("streamlit")
-    st.cache_data = lambda f=None, **k: f if f else (lambda g: g)
-    ancien = sys.modules.get("streamlit")
-    sys.modules["streamlit"] = st
-    try:
-        spec = importlib.util.spec_from_file_location("ecran_choix_profile_site", os.path.join(RACINE, "modules", "choix_profile.py"))
-        m = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(m)
-    finally:
-        if ancien is None:
-            del sys.modules["streamlit"]
-        else:
-            sys.modules["streamlit"] = ancien
-    return m
-
-
-ECRAN = ecran_choix_profile()
+with open(os.path.join(RACINE, "tests", "parite_gelee", "flambement_chi_ecran.json"), encoding="utf-8") as fh:
+    CHI_ECRAN = {tuple(cas_): v_ for cas_, v_ in json.load(fh)["cas"]}
 APPUIS_K = {1.0: "AA", 0.7: "EA", 0.5: "EE", 2.0: "EL"}
 CAS_MAIN = [  # profilé, nuance, N_Ed (kN), L (m), k_y, k_z — courants, extrêmes, chaque famille, chaque classe, chaque courbe
     ("HEA 200", "S235", 500, 4.0, 1.0, 1.0), ("HEA 200", "S235", 500, 4.0, 1.0, 0.5), ("HEB 300", "S355", 2500, 6.0, 0.7, 1.0),
@@ -469,9 +453,10 @@ for cas in CAS_MAIN:
     attendu += [f"Nb,T,Rd = {C.fr(ref['T']['Nb'], 1)} kN"] if "T" in ref else []
     attendu = [x.replace("\u202f", " ") for x in attendu]
     manque = [x for x in attendu if x not in tab and x not in vol]
-    # ec3_buckling_chi de l'écran Streamlit, avec la même aire (A_eff), la même inertie, la même courbe, le même f_y
-    ecran = [ECRAN.ec3_buckling_chi(ref["Aeff"] / 100, ref[a]["I"], ref[a]["Lcr"], fy=ref["fy"], alpha=ALPHA_MAIN[ref[a]["courbe"]]) for a in ("y", "z")]
-    ecart_ecran = [a for a, x in zip("yz", ecran) if abs(x["chi"] - ref[a]["chi"]) > 1e-12 or abs(x["lambdabar"] - ref[a]["lb"]) > 1e-12]
+    # ec3_buckling_chi de l'écran Streamlit, avec la même aire (A_eff), la même inertie, la même courbe, le même f_y :
+    # (χ, λ̄) par axe, relevés avant son retrait — un cas absent du relevé est un écart
+    ecran = CHI_ECRAN.get(cas, {})
+    ecart_ecran = [a for a in "yz" if a not in ecran or abs(ecran[a][0] - ref[a]["chi"]) > 1e-12 or abs(ecran[a][1] - ref[a]["lb"]) > 1e-12]
     t_aff = r["resume"]["taux"]
     cl = ref["classe"] if not nom.startswith("L ") or ref["classe"] == 4 else "1 à 3"
     chk(f"chiffres affichés = calcul à la main = ec3_buckling_chi : {nom} {nu}, N {C.nb(N)} kN, L {C.nb(L)} m, k {C.nb(ky)}/{C.nb(kz)} "

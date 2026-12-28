@@ -58,7 +58,6 @@ APPELS = {
     "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 8,
     "acier/assemblages/poutre_poutre/eclisses/note.py": 2,
     "acier/assemblages/poutre_poutre/plat_ame/note.py": 9,
-    "acier/corniere/note.py": 11,
     "acier/corniere/note_a3_textes.py": 4,
     "acier/garde_corps/note.py": 8,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
     "acier/note_a3/cartouche.py": 2,
@@ -82,15 +81,15 @@ APPELS = {
 # LES DÉCOUPES : {fichier: découpes à borne constante} — mesurée le 18/12/2026, après la case « CHARGES » du plancher
 # (``charges_courtes`` : un libellé court et complet) ; elle ne fait que RÉTRÉCIR. Ce qui reste, par part de l'étape 4 :
 # le garde-corps (message de refus à 90 caractères, colonne CRITÈRE à 24, la liste des montants à 16 lignes : P9), la
-# cornière (légendes à 3 et 2 lignes de acier/corniere/note.py : CODE MORT, l'ancienne note A4, gardée jusqu'à ce que
-# l'A3 soit validée en ligne — décision du bureau du 19/12/2026, étape 4, P8), les assemblages (les efforts par boulon du
+# cornière (légendes à 3 et 2 lignes de acier/corniere/note.py, l'ancienne note A4 : CODE MORT depuis l'A3, gardé par la
+# décision du bureau du 19/12/2026, étape 4, P8 — RETIRÉ le 27/12/2026 avec l'application Streamlit, migration vers le
+# seul site, étape 3 : ses 11 appels et ses 2 découpes sortent des deux listes), les assemblages (les efforts par boulon du
 # rapport : les 12 PLUS sollicités, annoncés « 12 plus sollicités sur n » ; P8), le plancher (les 12 éléments les plus
 # sollicités, une sélection DITE : P10), la note A3 (un avertissement de mise en page, jamais posé). (P8, 19/12/2026 : le
 # segment d'un refus des assemblages et le critère du dessin des soudures ne se coupent plus ; P10, 19/12/2026 : le pied
 # et la légende du plan des fondations de grue, les messages et l'avis du SAF non plus.)
 DECOUPES = {
     "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py": 1,
-    "acier/corniere/note.py": 2,
     "acier/garde_corps/note.py": 0,         # (P9, étape 4, reliquat 42 : 3 → 0 — le message replié, le critère et les montants
                                             #  entiers ; D14)
     "acier/note_a3/mise_en_page.py": 1,

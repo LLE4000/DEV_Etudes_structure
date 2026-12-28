@@ -1,21 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-Tests de l'import de sondages (modules/sol_import.py) — sans aucune IA.
+Tests de l'import de sondages (sol/imports.py) — sans aucune IA.
 
-Le test le plus important est celui du PDF vectoriel : on FABRIQUE un
-rapport CPT dont on connaît la vérité terrain, on le relit par le code,
-et on vérifie qu'on retrouve la courbe au millième de pour cent près.
+Le GEF, le CSV/TXT, les contrôles de plausibilité, le rééchantillonnage, les exports et l'aiguillage.
+
+(27/12/2026, migration vers le seul site, étape 3 : ces contrôles visaient modules/sol_import.py, dont sol/imports.py
+est l'extrait — le même code hors la lecture des PDF, que tests/test_sol_moteur.py comparait fonction par fonction. Le
+module est retiré avec l'application. La lecture d'un rapport PDF — courbes vectorielles, recalage des axes, garde-fou
+sur l'échelle de fs — n'existait que dans l'écran Streamlit : ses contrôles sont partis avec elle ; le site refuse un
+.pdf et renvoie vers le GEF ou le CSV, ce qui est contrôlé au § 5. Le profil de référence que la suite relisait d'un
+PDF fabriqué est désormais écrit en CSV, depuis la même vérité terrain, et relu par l'import du site.)
 
 Lancer :  python3 tests/test_sol_import.py
 """
-import io
-import math
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from modules import sol_import as SI  # noqa: E402
+from sol import imports as SI  # noqa: E402
+from sol import theorie as ST  # noqa: E402
 
 OK, KO = [], []
 
@@ -147,17 +151,13 @@ chk("CSV normal → aucun avertissement de plausibilité",
 # =====================================================================
 print()
 print("=" * 72)
-print(" 3. PDF VECTORIEL — reconstruction d'une courbe connue")
+print(" 3. UN PROFIL CONNU — écrit en CSV, relu, classé")
 print("=" * 72)
-
-from reportlab.lib.pagesizes import A4                      # noqa: E402
-from reportlab.lib.units import mm                          # noqa: E402
-from reportlab.pdfgen import canvas as rlc                  # noqa: E402
 
 random.seed(7)
 COUCHES = [(0.0, 1.5, 1.4), (1.5, 5.0, 2.2), (5.0, 9.0, 12.0), (9.0, 20.0, 3.1)]
 DZ = 0.02
-FACTEUR_FS = 25.0        # fs tracé agrandi, comme dans beaucoup de rapports
+FACTEUR_FS = 25.0        # une échelle de fs fausse : 25 fois trop grande
 
 
 def verite():
@@ -172,99 +172,22 @@ def verite():
 VRAI = verite()
 
 
-def fabrique_pdf():
-    W, H = A4
-    X0, Y0, PW, PH = 45 * mm, 30 * mm, 70 * mm, 210 * mm
-    QC_MAX, Z_MAX = 25.0, 20.0
-    buf = io.BytesIO()
-    c = rlc.Canvas(buf, pagesize=A4)
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(X0, Y0 + PH + 26 * mm, "SONDAGE AU PENETROMETRE STATIQUE")
-    c.setLineWidth(0.8)
-    c.rect(X0, Y0, PW, PH)
-    c.setFont("Helvetica", 7)
-    for q in range(0, int(QC_MAX) + 1, 5):
-        x = X0 + PW * q / QC_MAX
-        c.setLineWidth(0.25); c.line(x, Y0, x, Y0 + PH)
-        c.drawCentredString(x, Y0 + PH + 4, str(q))
-    for z in range(0, int(Z_MAX) + 1, 2):
-        y = Y0 + PH - PH * z / Z_MAX
-        c.setLineWidth(0.25); c.line(X0, y, X0 + PW, y)
-        c.drawRightString(X0 - 4, y - 2, str(z))
-    c.setLineWidth(0.7); c.setStrokeColorRGB(0.12, 0.29, 0.53)
-    p = c.beginPath()
-    for i, (z, q) in enumerate(VRAI):
-        x = X0 + PW * min(q, QC_MAX) / QC_MAX
-        y = Y0 + PH - PH * z / Z_MAX
-        p.moveTo(x, y) if i == 0 else p.lineTo(x, y)
-    c.drawPath(p, stroke=1, fill=0)
-    c.setStrokeColorRGB(0.72, 0.25, 0.15)
-    p2 = c.beginPath()
-    for i, (z, q) in enumerate(VRAI):
-        fs = q * (2.5 if q < 5 else 0.6) / 100.0
-        x = X0 + PW * min(fs * FACTEUR_FS, QC_MAX) / QC_MAX
-        y = Y0 + PH - PH * z / Z_MAX
-        p2.moveTo(x, y) if i == 0 else p2.lineTo(x, y)
-    c.drawPath(p2, stroke=1, fill=0)
-    c.save()
-    return buf.getvalue()
+def csv_du_profil(facteur_fs=1.0):
+    """La vérité terrain écrite en CSV (fs = 2,5 % de qc dans les sols fins, 0,6 % dans le sable ; en kPa)."""
+    lignes = ["Profondeur (m);qc (MPa);fs (kPa)"]
+    for z, q in VRAI:
+        lignes.append(f"{z!r};{q!r};{q * (2.5 if q < 5 else 0.6) / 100.0 * 1000.0 * facteur_fs!r}")
+    return ("\n".join(lignes) + "\n").encode()
 
 
-PDF = fabrique_pdf()
-an = SI.analyser_pdf(PDF)
-cal = an["calibration"]
-chk("cadre du graphique détecté", cal["x0"] < cal["x1"] and cal["y0"] < cal["y1"])
-chk("traits de grille trouvés", cal["n_grille_v"] >= 2 and cal["n_grille_h"] >= 2,
-    f"{cal['n_grille_v']}×{cal['n_grille_h']}")
-chk("recalage automatique des deux axes", cal["auto_x"] and cal["auto_y"])
-chk("recalage exact (R² = 1)", cal["r2x"] > 0.99999 and cal["r2y"] > 0.99999,
-    f"R²x={cal['r2x']:.8f} R²y={cal['r2y']:.8f}")
-chk("aucun avertissement de recalage", not an["avertissements"])
-chk("deux courbes candidates", len(an["courbes"]) == 2)
+snd = SI.parse_csv(csv_du_profil(), "CPT01")
+chk("le profil de référence (1 001 points) est relu tel qu'il est écrit : profondeurs, qc, fs",
+    len(snd["points"]) == len(VRAI) == 1001 and not snd["avertissements"]
+    and all(p[0] == z and p[1] == q and abs(p[2] - q * (2.5 if q < 5 else 0.6) * 10.0) < 1e-9 for p, (z, q) in zip(snd["points"], VRAI)),
+    (len(snd["points"]), snd["avertissements"][:2]))
 
-snd = SI.extraire_courbe(an, idx_qc=0, idx_fs=1, nom="CPT01", facteur_fs=FACTEUR_FS)
-
-
-def interp(serie, z):
-    if z <= serie[0][0]:
-        return serie[0][1]
-    if z >= serie[-1][0]:
-        return serie[-1][1]
-    lo, hi = 0, len(serie) - 1
-    while hi - lo > 1:
-        m = (lo + hi) // 2
-        if serie[m][0] <= z:
-            lo = m
-        else:
-            hi = m
-    z0, q0 = serie[lo][0], serie[lo][1]
-    z1, q1 = serie[hi][0], serie[hi][1]
-    return q0 if z1 == z0 else q0 + (q1 - q0) * (z - z0) / (z1 - z0)
-
-
-BORNES = (1.5, 5.0, 9.0)
-ecarts = [abs(interp(snd["points"], z) - v) / max(v, .01) * 100
-          for (z, v) in VRAI if all(abs(z - b) > 0.10 for b in BORNES)]
-moy = sum(ecarts) / len(ecarts)
-chk(f"reconstruction fidèle de qc (écart moyen {moy:.5f} %)", moy < 0.01, f"{moy:.5f} %")
-chk("nombre de points conservé", len(snd["points"]) == len(VRAI),
-    f"{len(snd['points'])} / {len(VRAI)}")
-
-# =====================================================================
-print()
-print(" Garde-fou sur le rapport de frottement")
-sans = SI.extraire_courbe(an, idx_qc=0, idx_fs=1, nom="X")          # facteur oublié
-chk("échelle de fs fausse → Rf hors plage détecté",
-    sans["rf_median"] > SI.RF_MAX_PLAUSIBLE
-    and any("frottement" in a for a in sans["avertissements"]),
-    f"Rf = {sans['rf_median']:.1f} %")
-chk("échelle de fs juste → aucun avertissement",
-    SI.RF_MIN_PLAUSIBLE <= snd["rf_median"] <= SI.RF_MAX_PLAUSIBLE
-    and not snd["avertissements"],
-    f"Rf = {snd['rf_median']:.2f} %")
-
-# la classification doit suivre : c'est tout l'enjeu du garde-fou
-from modules import sol_theorie as ST                        # noqa: E402
+# la classification doit suivre l'échelle de fs
+sans = SI.parse_csv(csv_du_profil(FACTEUR_FS), "X")           # une échelle 25 fois trop grande
 c_faux = ST.profil_depuis_cpt(sans["points"], nappe_m=4.0)
 c_bon = ST.profil_depuis_cpt(snd["points"], nappe_m=4.0)
 chk("échelle fausse → sol mal classé (organique à tort)",
@@ -275,35 +198,6 @@ chk("échelle juste → aucun sol organique dans ce profil",
 chk("échelle juste → couche sableuse identifiée entre 5 et 9 m",
     any(c["Ic"] is not None and c["Ic"] < 2.05 and c["z0"] < 9.0 < c["z1"] + 1e-9
         or (c["Ic"] is not None and c["Ic"] < 2.05) for c in c_bon))
-
-# =====================================================================
-print()
-print(" Robustesse du recalage")
-c2 = dict(cal); c2["ax"] = None
-try:
-    SI.extraire_courbe(an, calib=c2)
-    chk("recalage incomplet rejeté", False)
-except ValueError:
-    chk("recalage incomplet rejeté", True)
-
-c3 = dict(cal); c3["ax"] = cal["ax"] * 2.0
-chk("recalage manuel effectivement appliqué",
-    abs(interp(SI.extraire_courbe(an, calib=c3, nom="X")["points"], 6.0)
-        - 2 * interp(snd["points"], 6.0)) > 1.0)
-
-try:
-    SI._affine([(10.0, 5.0), (10.0, 7.0)])
-    chk("repères confondus rejetés", False)
-except ValueError:
-    chk("repères confondus rejetés", True)
-
-buf = io.BytesIO()
-cv = rlc.Canvas(buf); cv.drawString(100, 700, "Rapport sans graphique"); cv.save()
-try:
-    SI.analyser_pdf(buf.getvalue())
-    chk("PDF sans courbe → message orientant vers le GEF", False)
-except ValueError as e:
-    chk("PDF sans courbe → message orientant vers le GEF", "GEF" in str(e))
 
 # =====================================================================
 print()
@@ -341,6 +235,12 @@ try:
     chk("extension inconnue rejetée", False)
 except ValueError:
     chk("extension inconnue rejetée", True)
+# (27/12/2026 : l'écran Streamlit lisait les courbes d'un rapport PDF ; le site le refuse, et dit quoi fournir)
+try:
+    SI.importer(b"%PDF-1.4\n", "rapport.pdf")
+    chk("un rapport PDF est refusé, avec un message qui oriente vers le GEF ou le CSV", False)
+except ValueError as e:
+    chk("un rapport PDF est refusé, avec un message qui oriente vers le GEF ou le CSV", str(e) == SI.PDF_REFUSE and "GEF" in str(e) and "CSV" in str(e), str(e))
 
 print()
 print("=" * 72)

@@ -6,13 +6,17 @@ Le moteur ne devait pas changer : pour chacun des 31 cas de référence
 commit 52b5e4e), on compare au corrigé chaque grandeur nommée par le moteur —
 scalaires, Ed / Rd / η / statut de chaque vérification, vérification
 dimensionnante, alertes (message, explication, champs, cotes), Tableau 3.3,
-efforts par boulon, prédimensionnement — puis les cinq exports texte.
+efforts par boulon, prédimensionnement.
+
+(27/12/2026, migration vers le seul site, étape 3) Les cinq exports texte du corrigé ne sont plus rejoués :
+l'export texte n'existait que dans Streamlit, il est parti avec lui (les nombres qu'il écrivait sont ceux des
+31 cas ci-dessus).
 
 Le test imprime « RÉGRESSION CALCUL : 0 différence » ou liste chaque
 différence. Il rougit si on retire une grandeur ou si une valeur bouge.
 
 Lot A (16/11/2026) : le corrigé garde SON matériau (EN 1993-1-1 tableau 3.1,
-sans épaisseur), que le test lui donne (``parite.materiau_du_corrige``) ;
+sans épaisseur), que le test lui donne (``parite_double_corniere.materiau_du_corrige``) ;
 les notes du site prennent la table belge (tableau 3.3 ANB) — écart nommé,
 prouvé par tests/test_assemblages_parite.py §4. Trois NOTES du site sont
 figées sur cette table (tests/ref_doubles_cornieres.json : note neuve, IPE 600
@@ -29,7 +33,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, parite, texte  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import moteur  # noqa: E402
+import parite_double_corniere as parite  # noqa: E402
 
 OK, KO = [], []
 
@@ -57,18 +62,6 @@ for cas in REF["cas"]:
     if [v["key"] for v in cas["attendu"]["verifications"]] != [c.key for c in R.checks]:
         diffs.append(cas["id"] + " : liste des vérifications différente")
 chk(f"{len(REF['cas'])} cas, {n_tot} grandeurs comparées", n_tot > 20000 and not diffs, " || ".join(diffs[:5]))
-
-print("\n=== Exports texte ===")
-for ident, versions in REF["exports_texte"].items():
-    inputs = {c["id"]: c["inputs"] for c in REF["cas"]}[ident] if ident != "defaut" else {}
-    R = moteur.compute(inputs, CORRIGE)
-    for nom, complet in (("essentiel", False), ("complet", True)):
-        if nom in versions:
-            t = texte.construire_texte(R, complet)
-            # (K2.6, K4.7 : le texte écrit du site, « la méthode », « L100×100×10 » — le contrôle SUIT)
-            if t.strip() != parite.lu_par_le_site(versions[nom], ecrit=True).strip():
-                diffs.append(f"export {ident} {nom} : texte différent")
-chk("les exports texte du corrigé sont reproduits", not any(d.startswith("export") for d in diffs))
 
 print("\n=== Notes du SITE (table belge) : trois cas figés (tests/ref_doubles_cornieres.json) ===")
 # Le corrigé tourne sur SON matériau : sans ces cas, aucune valeur d'une NOTE des doubles cornières poutre–poutre

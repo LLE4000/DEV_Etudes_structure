@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Tests du noyau géotechnique (modules/sol_theorie.py).
+Tests du noyau géotechnique (sol/theorie.py).
+
+(27/12/2026, migration vers le seul site, étape 3 : ces contrôles visaient modules/sol_theorie.py, dont sol/theorie.py
+était la copie conforme — tests/test_sol_moteur.py le prouvait fonction par fonction, au bit près. Le module est retiré
+avec l'application ; sa copie est devenue la seule source, et c'est elle qui est contrôlée ici.)
 
 Ces contrôles ne dépendent d'aucune bibliothèque externe : ils opposent
 l'implémentation à des VALEURS EXACTES et à des propriétés de premier
@@ -13,7 +17,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from modules import sol_theorie as ST  # noqa: E402
+from sol import theorie as ST  # noqa: E402
 
 OK, KO = [], []
 

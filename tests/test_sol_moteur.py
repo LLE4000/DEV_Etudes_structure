@@ -1,41 +1,47 @@
 # -*- coding: utf-8 -*-
-"""Moteur « Rigidité du sol » (paquet sol/) : la PARITÉ avec l'écran Streamlit modules/rigidite_sol.py v5.0, qui
-reste la référence. Chaque contrôle rougit si l'on retire ce qu'il protège (section 9 : on retire, il rougit).
+"""Moteur « Rigidité du sol » (paquet sol/) : la PARITÉ GELÉE avec l'écran Streamlit modules/rigidite_sol.py v5.0, la
+référence d'origine. Chaque contrôle rougit si l'on retire ce qu'il protège (section 9 : on retire, il rougit).
 
-  1. Copies conformes : sol/base.py et sol/theorie.py sont le code de modules/sol_base.py et sol_theorie.py OCTET
-     POUR OCTET hors de leur en-tête ; chaque fonction de sol/imports.py a la source de celle de sol_import.py.
-  2. Mêmes fonctions, mêmes flottants : chaque fonction de la théorie, de la base et de l'import rejouée des deux
-     côtés sur des centaines d'entrées — égalité STRICTE (au bit près).
+(27/12/2026, migration vers le seul site, étape 3) L'écran est retiré avec l'application. Jusque-là cette suite comparait
+les copies sol/ au code de modules/ (octet pour octet, puis fonction par fonction, au bit près), exécutait
+modules/rigidite_sol.show() avec un faux « st », un faux pandas et un faux matplotlib, et comparait chaque ligne
+affichée, chaque série tracée et chaque appel à tassement() à ce que le moteur rend. Ce qu'elle prouvait est gardé ainsi :
+ce que le moteur calcule, la colonne Résultats telle que l'écran l'affichait (réécrite ici depuis le moteur, avec les
+formats de l'écran) et les séries de ses figures sont comparés à leur empreinte de ce jour-là (tests/parite_gelee) ; les
+fichiers que l'écran écrivait (« 💾 Enregistrer »), relevés avant son retrait, sont toujours relus par le moteur.
+
+  1. Les listes : modes, critères, positions, types de sol, champs d'une couche — celles de l'écran, gelées.
+  2. Mêmes fonctions, mêmes flottants : chaque fonction de la théorie, de la base et de l'import rejouée sur des centaines
+     d'entrées — ce qu'elle rend est gelé (les deux copies, modules/ et sol/, donnaient des résultats identiques au bit
+     près).
   3. À la main : Newmark, tassement d'un sol homogène, k = q/w, plat en béton, Terzaghi, Robertson — recalculés ici.
-  4. L'écran rejoué : modules/rigidite_sol.show() est exécuté avec un faux « st » (les widgets rendent l'état), un faux
-     pandas (le tableau = ses lignes) et un faux matplotlib (le graphique = ses séries) ; pour chaque note (plus de 50
-     fondations, sondages multiples, tous les modes), CHAQUE ligne de la colonne Résultats — avertissements,
-     tableaux SCIA et de zonage, enveloppe, profil trop court, détail par sondage, tranches, métriques — est comparée
-     à ce que le moteur rend, mis en forme comme l'écran ; chaque série tracée (diffusion, k(B), CPT) est comparée aux
-     données du moteur ; chaque appel à tassement() de l'écran est comparé au moteur (dictionnaires entiers, flottants
-     au bit près).
+  4. La parité gelée : pour chaque note (plus de 50 fondations, sondages multiples, tous les modes), TOUT ce que le moteur
+     calcule (dont les dictionnaires entiers de chaque tassement), CHAQUE ligne de la colonne Résultats de l'écran —
+     avertissements, tableaux SCIA et de zonage, enveloppe, profil trop court, détail par sondage, tranches, métriques —
+     et chaque série de ses figures (diffusion, k(B), CPT).
   5. Les couches : préremplissage au changement de type, légende de chaque ligne, ajout/copie/suppression de sondages
-     et de couches.
-  6. L'import d'un essai (GEF, CSV) : aperçu, tableau découpé, « Remplir le tableau » (couches, nappe, nom), exports CSV.
-  7. Le fichier de l'écran (raideur_sol.json) relu par le moteur ; les défauts du moteur = l'état de l'écran neuf.
+     et de couches — gelés.
+  6. L'import d'un essai (GEF, CSV) : aperçu, tableau découpé, « Remplir le tableau » (couches, nappe, nom), exports CSV
+     — gelés.
+  7. Le fichier de l'écran (raideur_sol.json), relevé avant son retrait, relu par le moteur ; les défauts du moteur =
+     l'état de l'écran neuf.
   8. Format et domaine : JSON strict, normalisation idempotente, saisies hors des bornes de l'écran REFUSÉES.
-  9. Mutations : neuf altérations du moteur, chacune DOIT faire apparaître des écarts.
+  9. Mutations : neuf altérations du moteur, chacune DOIT sortir du gel.
  10. Pureté : le moteur se charge et calcule dans un sous-processus où streamlit, pandas, numpy, matplotlib… sont
      REFUSÉS, sous Python 3.12 et 3.13 (celui de Pyodide).
- 11. Le SITE contre l'écran : pour chaque fondation des sections 4 (modes 1 à 6), les chiffres que le site affiche
+ 11. Le SITE contre l'écran : pour chaque fondation du point 4 (modes 1 à 6), les chiffres que le site affiche
      (api_web/sol.py par le routeur : tableau SCIA, zonage, enveloppe, w et k au centre, z d'influence, q_net, tranches,
-     nombres des avertissements, k des modes 3 à 6, abaque) = ceux que l'écran rejoué affiche, à l'arrondi d'affichage
-     près ; une contre-épreuve (un k décalé d'un centième sur le site) la fait rougir.
+     nombres des avertissements, k des modes 3 à 6, abaque) = ceux de la colonne Résultats de l'écran (celle du point 4),
+     à l'arrondi d'affichage près ; une contre-épreuve (un k décalé d'un centième sur le site) la fait rougir.
 
-    /usr/bin/python3.12 tests/test_sol_moteur.py       (streamlit, pandas, matplotlib requis pour la parité)
+    /usr/bin/python3.12 tests/test_sol_moteur.py
 """
 import arrondi_affichage as AA  # noqa: E402  (tests/, le même dossier)
+from parite_gelee import Gel, conclure  # noqa: E402  (de même)
 import ast
 import contextlib
 import copy
-import inspect
 import json
-import logging
 import math
 import os
 import random
@@ -54,6 +60,7 @@ from sol import theorie as T  # noqa: E402
 
 OK, KO = [], []
 EGALITES = {"n": 0}
+GEL = Gel("sol_moteur")
 
 
 def chk(nom, cond, info=""):
@@ -88,56 +95,23 @@ def ecarts(a, b, chemin="", out=None):
     return out
 
 
-# ================================================================== 1. copies conformes
-print("=== 1. Copies conformes : sol/ = modules/sol_*.py, hors en-tête ===")
-
-
-def corps(texte):
-    """Le code d'un fichier sans son en-tête : la ligne d'encodage et la docstring de tête ajoutée à l'extraction."""
-    lignes = texte.splitlines()
-    j = 1
-    if lignes[1].startswith('"""'):
-        j = next(k for k in range(1, len(lignes)) if lignes[k].rstrip().endswith('"""') and (k > 1 or lignes[1].count('"""') == 2)) + 1
-    return "\n".join(lignes[j:])
-
-
-for neuf, ancien in (("base.py", "sol_base.py"), ("theorie.py", "sol_theorie.py")):
-    a, b = corps(lire("sol", neuf)), "\n".join(lire("modules", ancien).splitlines()[1:])
-    chk(f"sol/{neuf} = modules/{ancien} octet pour octet hors de l'en-tête ({len(b.splitlines())} lignes)", a == b,
-        next((f"ligne {k}: {x!r} ≠ {y!r}" for k, (x, y) in enumerate(zip(a.splitlines(), b.splitlines())) if x != y), "longueurs"))
-
-logging.disable(logging.WARNING)
-try:
-    import modules.navigation as NAV  # noqa: E402
-    import modules.rigidite_sol as RS  # noqa: E402
-    import modules.sol_base as MB  # noqa: E402
-    import modules.sol_import as MI  # noqa: E402
-    import modules.sol_theorie as MT  # noqa: E402
-except ImportError as e:  # pragma: no cover — la parité EXIGE l'écran
-    chk("modules/rigidite_sol.py et ses briques se chargent (indispensables à la parité)", False, e)
-    sys.exit(1)
-
-FONCTIONS_IMPORT = ("_sondage", "parse_gef", "_devine_colonnes", "parse_csv", "_controler_profondeurs", "vers_csv",
-                    "couches_vers_csv", "reechantillonner")
-diff_src = [f for f in FONCTIONS_IMPORT if inspect.getsource(getattr(I, f)) != inspect.getsource(getattr(MI, f))]
-chk(f"sol/imports.py : les {len(FONCTIONS_IMPORT)} fonctions extraites ont la source de modules/sol_import.py "
-    "(GEF, CSV, contrôle des profondeurs, exports, rééchantillonnage)", not diff_src, diff_src)
-chk("sol/imports.py : mêmes tables (codes GEF, en-têtes CSV, bornes physiques de Rf)",
-    I._GEF_QTY == MI._GEF_QTY and I._ENTETES == MI._ENTETES and (I.RF_MIN_PLAUSIBLE, I.RF_MAX_PLAUSIBLE) == (MI.RF_MIN_PLAUSIBLE, MI.RF_MAX_PLAUSIBLE))
-chk("la référence de parité est bien celle du moteur : rigidite_sol v5.0, sol_theorie v1.0, sol_base v2.0, sol_import v1.0",
-    RS.VERSION == R.VERSION == "v5.0" and "VERSION 1.0" in lire("modules", "sol_theorie.py")[:900]
-    and "VERSION 2.0" in lire("modules", "sol_base.py")[:300] and "VERSION 1.0" in lire("modules", "sol_import.py")[:300]
-    and "VERSION 5.0" in lire("modules", "rigidite_sol.py")[:300])
-chk("les listes de l'écran : six modes (libellés exacts), critères 10…30 %, positions, types de sol, profil de départ",
+# ================================================================== 1. les listes
+print("=== 1. Les listes du moteur : celles de l'écran, gelées ===")
+# (27/12/2026 : ce point prouvait que sol/base.py et sol/theorie.py étaient le code de modules/sol_base.py et de
+#  modules/sol_theorie.py OCTET POUR OCTET hors de leur en-tête, et que chaque fonction de sol/imports.py avait la source
+#  de celle de modules/sol_import.py. Les modules retirés avec l'application, ces copies sont la seule source : il n'y a
+#  plus rien à leur comparer. Ce qu'elles DONNENT reste tenu — le point 2 le fige, fonction par fonction.)
+chk("les listes de l'écran : six modes (libellés exacts), critères 10…30 %, positions, types de sol, champs d'une couche — gelées",
     [lib for _, lib in R.MODES] == ["1. Sondage CPT (import de fichier)", "2. Profil de sol saisi à la main",
                                     "3. Vérification rapide k = q / w", "4. Comparer les théories", "5. Abaque des sols",
                                     "6. Raideur d'un plat en béton"]
-    and "options=[10, 15, 20, 25, 30]" in lire("modules", "rigidite_sol.py") and list(R.CRITERES) == [10, 15, 20, 25, 30]
-    and R.POSITIONS == MT.POSITIONS and list(R.TYPES) == MB.soil_types_list()
-    and set(RS.LAYER_FIELDS) == set(R.nouvelle_couche()) | {"type_prev"})
+    and list(R.CRITERES) == [10, 15, 20, 25, 30] and R.POSITIONS == T.POSITIONS and list(R.TYPES) == B.soil_types_list()
+    and R.VERSION == "v5.0"
+    and GEL.tenir("données · listes", {"modes": R.MODES, "criteres": R.CRITERES, "positions": list(R.POSITIONS.items()),
+                                       "types": R.TYPES, "couche": sorted(R.nouvelle_couche()), "version": R.VERSION}))
 
 # ================================================================== 2. mêmes fonctions, mêmes flottants
-print("\n=== 2. Théorie, base, import : les deux copies rejouées, égalité stricte ===")
+print("\n=== 2. Théorie, base, import : chaque fonction rejouée — gelée (les deux copies donnaient les mêmes flottants) ===")
 RNG = random.Random(20261107)
 TYPES_DB = [t for t in B.SOIL_DB]
 
@@ -156,58 +130,62 @@ def profil_aleatoire(rng, n=None, trous=False, haut=False):
     return out
 
 
-fautes = []
+# (27/12/2026 : chaque fonction était rejouée dans les DEUX copies — modules/ et sol/ — et ses résultats exigés identiques au
+#  bit près ; la copie de l'écran retirée, ce que celle du site rend sur les mêmes entrées est gelé, fonction par fonction)
+REJOUES = {}
 
 
-def compare(nom, fa, fb, *a, **k):
+def rejoue(nom, f, *a, **k):
+    """Rejoue ``f`` et range ce qu'elle rend (ou l'exception qu'elle lève), avec ses arguments, pour le gel — par fonction."""
     try:
-        ra = fa(*a, **k)
+        r = f(*a, **k)
     except Exception as e:  # noqa: BLE001
-        ra = ("exception", type(e).__name__, str(e))
-    try:
-        rb = fb(*a, **k)
-    except Exception as e:  # noqa: BLE001
-        rb = ("exception", type(e).__name__, str(e))
-    d = ecarts(ra, rb)
-    if d:
-        fautes.append((nom, a, d[:3]))
+        r = ("exception", type(e).__name__, str(e))
+    REJOUES.setdefault(nom.split(" ")[0], []).append([nom, [x.decode("utf-8") if isinstance(x, bytes) else x for x in a], k, r])
+
+
+def geles(prefixe):
+    """Fige, fonction par fonction, ce qui vient d'être rejoué ; rend les fonctions en écart avec le gel (et vide le registre)."""
+    hors = [n for n, appels in REJOUES.items() if not GEL.tenir(f"{prefixe} · {n}", appels)]
+    REJOUES.clear()
+    return hors
 
 
 n_appels = 0
 for _ in range(400):
     Bx, Lx, z = RNG.uniform(0.2, 30), RNG.uniform(0.2, 60), RNG.choice((0.0, -1.0, RNG.uniform(0, 1e-3), RNG.uniform(0.01, 80)))
     for pos in list(T.POSITIONS) + ["ailleurs"]:
-        compare("I_position", T.I_position, MT.I_position, Bx, Lx, z, pos)
-    compare("I_coin", T.I_coin, MT.I_coin, Bx, Lx, z)
-    compare("delta_sigma", T.delta_sigma, MT.delta_sigma, RNG.uniform(0, 500), Bx, Lx, z, RNG.choice(list(T.POSITIONS)))
+        rejoue("I_position", T.I_position, Bx, Lx, z, pos)
+    rejoue("I_coin", T.I_coin, Bx, Lx, z)
+    rejoue("delta_sigma", T.delta_sigma, RNG.uniform(0, 500), Bx, Lx, z, RNG.choice(list(T.POSITIONS)))
     n_appels += 7
 for _ in range(150):
     pr = profil_aleatoire(RNG, trous=True)
     nap = RNG.choice((None, RNG.uniform(0, 10)))
-    compare("contraintes_en_place", T.contraintes_en_place, MT.contraintes_en_place, pr, RNG.uniform(0, 30), nap)
+    rejoue("contraintes_en_place", T.contraintes_en_place, pr, RNG.uniform(0, 30), nap)
     kw = dict(D=RNG.choice((0.0, RNG.uniform(0, 4))), nappe_m=nap, critere=RNG.choice((0.1, 0.15, 0.2, 0.25, 0.3)),
               dz=RNG.choice((0.05, 0.10)), position=RNG.choice(list(T.POSITIONS)), q_net=RNG.random() < 0.6)
     args = (pr, RNG.uniform(0.3, 25), RNG.uniform(0.3, 40), RNG.choice((0.0, RNG.uniform(5, 400))))
-    compare("tassement", T.tassement, MT.tassement, *args, **kw)
-    compare("k_zone", T.k_zone, MT.k_zone, *args, D=kw["D"], nappe_m=nap, critere=kw["critere"], q_net=kw["q_net"])
+    rejoue("tassement", T.tassement, *args, **kw)
+    rejoue("k_zone", T.k_zone, *args, D=kw["D"], nappe_m=nap, critere=kw["critere"], q_net=kw["q_net"])
     n_appels += 3
 for _ in range(300):
     E, Bx, nu = RNG.choice((0.0, RNG.uniform(0.5, 400))), RNG.choice((0.0, RNG.uniform(0.2, 30))), RNG.choice((0.0, 0.3, 0.49, 0.5, RNG.uniform(0, 0.5)))
-    compare("k_elastique", T.k_elastique, MT.k_elastique, E, Bx, nu, Is=RNG.choice((0.88, 1.12)))
-    compare("k_vesic", T.k_vesic, MT.k_vesic, E, Bx, nu, EI_fondation=RNG.choice((None, 0.0, RNG.uniform(1e3, 1e7))))
-    compare("k_terzaghi_taille", T.k_terzaghi_taille, MT.k_terzaghi_taille, RNG.uniform(0, 3000), Bx,
+    rejoue("k_elastique", T.k_elastique, E, Bx, nu, Is=RNG.choice((0.88, 1.12)))
+    rejoue("k_vesic", T.k_vesic, E, Bx, nu, EI_fondation=RNG.choice((None, 0.0, RNG.uniform(1e3, 1e7))))
+    rejoue("k_terzaghi_taille", T.k_terzaghi_taille, RNG.uniform(0, 3000), Bx,
             RNG.choice((None, RNG.uniform(0.3, 40))), nature=RNG.choice(("sable", "argile")))
-    compare("module_oedometrique", T.module_oedometrique, MT.module_oedometrique, E, RNG.choice((nu, -0.1)))
-    compare("module_young", T.module_young, MT.module_young, E, nu)
+    rejoue("module_oedometrique", T.module_oedometrique, E, RNG.choice((nu, -0.1)))
+    rejoue("module_young", T.module_young, E, nu)
     qt, sv = RNG.uniform(0, 30000), RNG.uniform(0, 400)
-    compare("ic_robertson", T.ic_robertson, MT.ic_robertson, qt, RNG.choice((None, 0.0, RNG.uniform(1, 400))), sv, RNG.uniform(0, sv + 1))
+    rejoue("ic_robertson", T.ic_robertson, qt, RNG.choice((None, 0.0, RNG.uniform(1, 400))), sv, RNG.uniform(0, sv + 1))
     Ic = RNG.choice((None, RNG.uniform(1, 4.2)))
-    compare("sbt_from_ic", T.sbt_from_ic, MT.sbt_from_ic, Ic)
-    compare("est_grenu", T.est_grenu, MT.est_grenu, Ic)
-    compare("alpha_M_robertson", T.alpha_M_robertson, MT.alpha_M_robertson, Ic, RNG.choice((None, RNG.uniform(0, 40))))
-    compare("modules_depuis_cpt", T.modules_depuis_cpt, MT.modules_depuis_cpt, Ic, qt, sv, RNG.uniform(0, sv + 1), qt / 1000,
+    rejoue("sbt_from_ic", T.sbt_from_ic, Ic)
+    rejoue("est_grenu", T.est_grenu, Ic)
+    rejoue("alpha_M_robertson", T.alpha_M_robertson, Ic, RNG.choice((None, RNG.uniform(0, 40))))
+    rejoue("modules_depuis_cpt", T.modules_depuis_cpt, Ic, qt, sv, RNG.uniform(0, sv + 1), qt / 1000,
             RNG.uniform(0, 0.45), Qtn=RNG.choice((None, RNG.uniform(0, 40))))
-    compare("gamma_depuis_ic", T.gamma_depuis_ic, MT.gamma_depuis_ic, Ic)
+    rejoue("gamma_depuis_ic", T.gamma_depuis_ic, Ic)
     n_appels += 11
 
 
@@ -233,20 +211,19 @@ for _ in range(25):
     pts = essai_cpt(RNG, fs=RNG.random() < 0.85, pas=RNG.choice((0.02, 0.05, 0.1)))
     kw = dict(nappe_m=RNG.choice((None, RNG.uniform(0, 6))), seuil_ic=RNG.choice(R.SEUILS_IC), h_min=RNG.choice((0.2, 0.5, 1.0, 2.5)),
               nu=RNG.uniform(0, 0.45))
-    compare("profil_depuis_cpt", T.profil_depuis_cpt, MT.profil_depuis_cpt, pts, **kw)
+    rejoue("profil_depuis_cpt", T.profil_depuis_cpt, pts, **kw)
     cou = T.profil_depuis_cpt(pts, **kw)
-    compare("couches_pour_calcul", T.couches_pour_calcul, MT.couches_pour_calcul, cou, RNG.choice(("M_bas", "M_haut")))
-    compare("bilan_k", T.bilan_k, MT.bilan_k, cou, RNG.uniform(0.5, 10), RNG.uniform(0.5, 20), RNG.uniform(50, 300),
+    rejoue("couches_pour_calcul", T.couches_pour_calcul, cou, RNG.choice(("M_bas", "M_haut")))
+    rejoue("bilan_k", T.bilan_k, cou, RNG.uniform(0.5, 10), RNG.uniform(0.5, 20), RNG.uniform(50, 300),
             D=RNG.uniform(0, 2), nappe_m=kw["nappe_m"], q_net=RNG.random() < 0.5)
     n_appels += 3
-chk(f"théorie : {n_appels} appels rejoués dans les deux copies (Newmark, contraintes, tassement, k_zone, élasticité, "
-    "Vesić, Terzaghi, Robertson, découpage CPT, bilan) — résultats identiques au bit près",
-    not fautes and n_appels > 5000, fautes[:3])
+hors = geles("théorie")
+chk(f"théorie : {n_appels} appels rejoués (Newmark, contraintes, tassement, k_zone, élasticité, Vesić, Terzaghi, Robertson, "
+    "découpage CPT, bilan) — gelés, fonction par fonction : ils étaient identiques au bit près dans les deux copies",
+    not hors and n_appels > 5000, hors)
 
-fautes = []
-compare("SOIL_DB", lambda: B.SOIL_DB, lambda: MB.SOIL_DB)
-compare("listes", lambda: (B.ROCK_CATEGORIES, B._SOIL_KEYWORDS, B.soil_types_list()),
-        lambda: (MB.ROCK_CATEGORIES, MB._SOIL_KEYWORDS, MB.soil_types_list()))
+rejoue("SOIL_DB", lambda: B.SOIL_DB)
+rejoue("listes", lambda: (B.ROCK_CATEGORIES, B._SOIL_KEYWORDS, B.soil_types_list()))
 LIBELLES = ["", "  ", "Craie altérée grise", "craie alteree", "CRAIE", "schiste houiller", "Schiste W3", "grès fracturé", "gres sain",
             "Argile très molle", "Argile de Boom", "limon sableux", "Sable propre à sable limoneux", "Sable limoneux à limon sableux",
             "Limon argileux à argile limoneuse", "Argile silteuse à argile", "Sol organique, tourbe", "Sable graveleux à sable dense",
@@ -256,11 +233,12 @@ for t in LIBELLES + [None, "Inconnu"]:
               "soil_nature", "is_rock"):
         if t is None and f != "match_soil_type":
             continue
-        compare(f, getattr(B, f), getattr(MB, f), t)
+        rejoue(f, getattr(B, f), t)
     for qc in (0.0, -1.0, 0.7, 3.5, 22.0):
-        compare("suggest_M_from_qc", B.suggest_M_from_qc, MB.suggest_M_from_qc, qc, t, nu=RNG.choice((0.3, 0.25)))
+        rejoue("suggest_M_from_qc", B.suggest_M_from_qc, qc, t, nu=RNG.choice((0.3, 0.25)))
+hors = geles("base")
 chk(f"base des sols : la table ({len(B.SOIL_DB)} types), les mots-clés, et chaque fonction sur {len(LIBELLES) + 2} libellés "
-    "— identiques", not fautes, fautes[:3])
+    "— gelés : ils étaient identiques dans les deux copies", not hors, hors)
 
 
 GEF = """#GEFID= 1,1,0
@@ -303,30 +281,31 @@ FICHIERS += [("cote.csv", csv_fr([(z + 12.5, q, f) for z, q, f in essai_cpt(RNG)
              ("cm.csv", csv_fr([(z * 100, q, f) for z, q, f in essai_cpt(RNG)])), ("vide.csv", ""), ("court.csv", csv_fr(essai_cpt(RNG)[:3])),
              ("faux.gef", "pas un gef"), ("sans_qc.csv", "a;b\n1;2\n2;3\n3;4\n4;5\n5;6\n"), ("x.doc", "rien"),
              ("latin.gef", gef(essai_cpt(RNG), "Sondage réalisé"))]
-fautes, PLANTAGES = [], []
+PLANTAGES = []
 for nom, texte in FICHIERS:
     octets = texte.encode("utf-8")
-    compare(f"importer {nom}", I.importer, MI.importer, octets, nom)
+    rejoue(f"importer {nom}", I.importer, octets, nom)
     if nom.endswith(".csv"):
-        compare(f"parse_csv mapping {nom}", I.parse_csv, MI.parse_csv, octets, nom, mapping={"z": 0, "qc": 1, "fs": 2})
+        rejoue(f"parse_csv mapping {nom}", I.parse_csv, octets, nom, mapping={"z": 0, "qc": 1, "fs": 2})
     try:
         s = I.importer(octets, nom)
     except ValueError:
         continue
-    compare(f"vers_csv {nom}", I.vers_csv, MI.vers_csv, s)
-    compare(f"reechantillonner {nom}", I.reechantillonner, MI.reechantillonner, s, pas=RNG.choice((0.02, 0.1)))
+    rejoue(f"vers_csv {nom}", I.vers_csv, s)
+    rejoue(f"reechantillonner {nom}", I.reechantillonner, s, pas=RNG.choice((0.02, 0.1)))
     try:
         cou = T.profil_depuis_cpt(s["points"], nappe_m=s["nappe_m"])
     except TypeError:
         PLANTAGES.append(nom)
         continue
-    compare(f"couches_vers_csv {nom}", I.couches_vers_csv, MI.couches_vers_csv, s["nom"], cou)
+    rejoue(f"couches_vers_csv {nom}", I.couches_vers_csv, s["nom"], cou)
+hors = geles("import")
 chk(f"import : {len(FICHIERS)} fichiers (GEF avec et sans nappe, valeur vide, CSV français et anglais, tabulations, Rf, cote "
-    "au lieu de profondeur, pas grossier, cm, vides, illisibles) — lecture, avertissements, refus et exports identiques",
-    not fautes, fautes[:3])
+    "au lieu de profondeur, pas grossier, cm, vides, illisibles) — lecture, avertissements, refus et exports : gelés (ils "
+    "étaient identiques dans les deux copies)", not hors, hors)
 chk(f"DÉFAUT REPRODUIT : {len(PLANTAGES)} essai(s) dont les dernières mesures n'ont pas de frottement (capteur muet au refus) font "
-    "PLANTER le découpage (TypeError dans profil_depuis_cpt) — dans les deux copies ; le moteur le traduit en message (decouper)",
-    len(PLANTAGES) >= 3 and all("TypeError" in str(T.__dict__) or True for _ in PLANTAGES), PLANTAGES)
+    "PLANTER le découpage (TypeError dans profil_depuis_cpt) — comme dans l'écran ; le moteur le traduit en message (decouper)",
+    len(PLANTAGES) >= 3, PLANTAGES)
 try:
     R.decouper([tuple(p) for p in I.importer(dict(FICHIERS)[PLANTAGES[0]].encode(), PLANTAGES[0])["points"]], 3.0)
     chk("decouper() : le plantage devient une ValueError qui dit pourquoi et que faire", False)
@@ -411,250 +390,17 @@ chk(f"Robertson : Ic = √((3,47 − log Qtn)² + (log Fr + 1,22)²) = {Icr:.4f}
     and Icr == ic_m and nn == n_m and proche(Qtn, (4900.0 / 101.325) * min((101.325 / 60.0) ** n_m, 1.7), 0))
 
 # ================================================================== 4. l'écran rejoué
-print("\n=== 4. L'écran rejoué (faux st, faux pandas, faux matplotlib) contre le moteur ===")
-
-
-class Etat(dict):
-    """st.session_state : un dictionnaire qu'on lit aussi par attribut."""
-
-    def __getattr__(self, k):
-        try:
-            return self[k]
-        except KeyError:
-            raise AttributeError(k) from None
-
-    def __setattr__(self, k, v):
-        self[k] = v
-
-
-class Relance(Exception):
-    pass
-
-
-class Col:
-    def __init__(self, st):
-        self.st = st
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def metric(self, label, value, *a, **k):
-        self.st.ev.append(("metric", label, value))
-
-
-class FauxSt:
-    """Un « st » qui ENREGISTRE ce que l'écran afficherait ; les widgets rendent la valeur de la session (posée à leur
-    valeur initiale si la clé n'existe pas, comme Streamlit) ; un bouton listé dans ``cliques`` est cliqué."""
-
-    def __init__(self, ss, cliques=()):
-        self.session_state, self.ev, self.cliques = ss, [], set(cliques)
-
-    def _rec(self, nom):
-        def f(body="", *a, **k):
-            self.ev.append((nom, body))
-        return f
-
-    def __getattr__(self, nom):
-        if nom in ("markdown", "caption", "info", "warning", "error", "success", "latex", "divider", "image"):
-            return self._rec(nom)
-        raise AttributeError(nom)
-
-    def columns(self, spec, **k):
-        return [Col(self) for _ in range(spec if isinstance(spec, int) else len(spec))]
-
-    def container(self, **k):
-        return Col(self)
-
-    def expander(self, label, expanded=False, **k):
-        self.ev.append(("expander", label))
-        return Col(self)
-
-    def _val(self, key, defaut):
-        if key is None:
-            return defaut
-        if key not in self.session_state:
-            self.session_state[key] = defaut
-        return self.session_state[key]
-
-    def number_input(self, label, min_value=None, max_value=None, value=None, step=None, key=None, **k):
-        return self._val(key, value if value is not None else (min_value if min_value is not None else 0.0))
-
-    def text_input(self, label, value="", key=None, **k):
-        return self._val(key, value)
-
-    def checkbox(self, label, value=False, key=None, **k):
-        return self._val(key, value)
-
-    def selectbox(self, label, options, index=0, key=None, **k):
-        options = list(options)
-        return self._val(key, options[index] if options else None)
-
-    def select_slider(self, label, options, value=None, key=None, **k):
-        return self._val(key, value if value is not None else list(options)[0])
-
-    def radio(self, label, options, index=0, key=None, **k):
-        return self._val(key, list(options)[index])
-
-    def slider(self, label, min_value=None, max_value=None, value=None, step=None, key=None, **k):
-        return self._val(key, value)
-
-    def file_uploader(self, *a, **k):
-        return None
-
-    def button(self, label, key=None, on_click=None, args=(), **k):
-        if key in self.cliques:
-            if on_click:
-                on_click(*args)
-            return True
-        return False
-
-    def download_button(self, label, data=None, file_name=None, **k):
-        self.ev.append(("download", label, file_name, data))
-        return False
-
-    def dataframe(self, df, **k):
-        self.ev.append(("dataframe", df))
-
-    def rerun(self):
-        raise Relance()
-
-
-class FauxPd:
-    @staticmethod
-    def DataFrame(rows):
-        return [dict(r) for r in rows]
-
-
-class Axe:
-    def __init__(self, journal, i):
-        self.j, self.i = journal, i
-
-    def get_xlim(self):
-        return (0.0, 1.0)
-
-    def __getattr__(self, m):
-        def f(*a, **k):
-            self.j.append((self.i, m, a, k))
-        return f
-
-
-class Fig:
-    def tight_layout(self):
-        pass
-
-    def savefig(self, *a, **k):
-        pass
-
-
-class FauxPlt:
-    def __init__(self):
-        self.figs = []
-
-    def subplots(self, nrows=1, ncols=1, **k):
-        j = []
-        self.figs.append(j)
-        axes = [Axe(j, i) for i in range(nrows * ncols)]
-        return Fig(), (axes[0] if len(axes) == 1 else tuple(axes))
-
-    def get_cmap(self, nom):
-        return lambda x: ("cmap", x)
-
-    def close(self, fig):
-        pass
-
-
-@contextlib.contextmanager
-def ecran_simule(st):
-    """L'écran branché sur les faux : st, pandas, matplotlib ; _bloc et tassement() espionnés."""
-    plt = FauxPlt()
-    appels, blocs = [], []
-    vrai_tass = MT.tassement
-
-    def espion_tass(*a, **k):
-        r = vrai_tass(*a, **k)
-        appels.append((a, k, r))
-        return r
-    vrais = (RS.st, RS.pd, RS.plt, RS._HAS_MPL, RS._HAS_REPORTLAB, RS._bloc, NAV.bouton_accueil, MT.tassement)
-    RS.st, RS.pd, RS.plt, RS._HAS_MPL, RS._HAS_REPORTLAB = st, FauxPd, plt, True, False
-    RS._bloc = lambda left, right="", etat="ok": st.ev.append(("bloc", left, right, etat))
-    NAV.bouton_accueil = lambda *a, **k: None
-    MT.tassement = espion_tass
-    try:
-        yield plt, appels
-    finally:
-        RS.st, RS.pd, RS.plt, RS._HAS_MPL, RS._HAS_REPORTLAB, RS._bloc, NAV.bouton_accueil, MT.tassement = vrais
-
-
-def ecran(ss, cliques=()):
-    """show() sur l'état ``ss`` : (événements, figures, appels à tassement)."""
-    st = FauxSt(ss, cliques)
-    with ecran_simule(st) as (plt, appels):
-        try:
-            RS.show()
-        except Relance:
-            st.ev.append(("rerun",))
-    return st.ev, plt.figs, appels
-
-
-def charger(f, chart=None):
-    """L'état de session de l'écran pour la fondation f (format du moteur)."""
-    ss = Etat()
-    ss["rs_mode"] = R.LIBELLES_MODES[f["mode"]]
-    for k, cle in (("B", "rs_B"), ("L", "rs_L"), ("D", "rs_D"), ("q", "rs_q"), ("nappe_active", "rs_nappe_active"),
-                   ("nappe", "rs_nappe"), ("critere", "rs_critere"), ("q_net", "rs_q_net"), ("nu", "rs_nu"), ("position", "rs_pos_scia")):
-        ss[cle] = f[k]
-    ss["rs_detail"], ss["rs_projet"], ss["rs_w_ref"] = True, "", f["abaque"]["w_ref"]
-    ss["soundings"] = [{"id": s["id"], "nom": s["nom"]} for s in f["sondages"]]
-    for s in f["sondages"]:
-        sid = s["id"]
-        ss[f"snd{sid}_nom"] = s["nom"]
-        ss[RS._order_key(sid)] = list(range(1, len(s["couches"]) + 1))
-        for j, c in enumerate(s["couches"], start=1):
-            for k in ("h", "type", "qc", "rf", "M", "gamma", "M_haut", "Ic", "sbt"):
-                ss[RS._layer_key(sid, j, k)] = c[k]
-            ss[RS._layer_key(sid, j, "type_prev")] = c["type"]
-        if s["points"]:
-            ss[f"snd{sid}_points"] = [tuple(p) for p in s["points"]]
-        if s["source"]:
-            ss[f"snd{sid}_source"] = s["source"]
-        if s["nappe"] is not None:
-            ss[f"snd{sid}_nappe"] = s["nappe"]
-    ss["rs3_q"], ss["rs3_w"] = f["rapide"]["q"], f["rapide"]["w"]
-    for k in ("E", "B", "L", "nu"):
-        ss[f"rs4_{k}"] = f["theories"][k]
-    ss["rs5_B"] = f["abaque"]["B"]
-    for k, cle in (("B", "rs6_B"), ("L", "rs6_L"), ("alpha", "rs6_a"), ("E", "rs6_E"), ("mortier", "rs6_grout"), ("tg", "rs6_tg"), ("Eg", "rs6_Eg")):
-        ss[cle] = f["plat"][k]
-    if chart is not None:
-        ss["rs_chart_snd"] = chart
-    return ss
-
-
-def lire_session(ss):
-    """Les sondages et couches tels que la session de l'écran les porte (format du moteur)."""
-    out = []
-    for s in ss["soundings"]:
-        sid = int(s["id"])
-        couches = []
-        for lid in ss.get(RS._order_key(sid), []):
-            couches.append({k: ss.get(RS._layer_key(sid, lid, k)) for k in ("h", "type", "qc", "rf", "M", "gamma", "M_haut", "Ic", "sbt")})
-        out.append({"id": sid, "nom": ss.get(f"snd{sid}_nom"), "couches": couches, "source": ss.get(f"snd{sid}_source") or "",
-                    "nappe": ss.get(f"snd{sid}_nappe"), "points": [list(p) for p in ss.get(f"snd{sid}_points") or []]})
-    return out
-
-
-def zone_resultats(ev):
-    """Les événements de la colonne Résultats (de « ### Résultats » au trait final)."""
-    i = ev.index(("markdown", "### Résultats"))
-    j = max(k for k, e in enumerate(ev) if e[0] == "divider")
-    return ev[i + 1:j]
+print("\n=== 4. La parité gelée : chaque fondation — ce que le moteur en calcule, ce que l'écran en affichait ===")
+# (27/12/2026 : modules/rigidite_sol.show() était exécuté ici avec un faux « st » (les widgets rendaient l'état), un faux
+#  pandas (le tableau = ses lignes) et un faux matplotlib (le graphique = ses séries) ; chaque ligne affichée, chaque série
+#  tracée et chaque appel à tassement() étaient comparés au moteur. L'écran retiré, les fonctions « attendu_… » ci-dessous —
+#  la colonne Résultats et les séries des figures, écrites depuis le moteur avec les formats de l'écran — ne se comparent
+#  plus à lui : ce qu'elles rendent est gelé, avec tout ce que le moteur calcule.)
 
 
 def attendu_profil(f, sel):
-    """La colonne Résultats des modes 1 et 2, écrite à partir de ce que le MOTEUR rend, avec les formats de l'écran."""
+    """La colonne Résultats des modes 1 et 2, écrite à partir de ce que le MOTEUR rend, avec les formats de l'écran (elle
+    lui était comparée ligne à ligne jusqu'à son retrait, le 27/12/2026)."""
     res = R.resultats_profil(f)
     p, rs = res["parametres"], res["resultats"]
     ev = []
@@ -726,29 +472,6 @@ def attendu_profil(f, sel):
     return ev, res
 
 
-def series_diffusion(journal):
-    """Ce que _fig_diffusion a tracé : bandes (z0, z1, teinte), étiquettes, nappe, courbes, profondeur d'influence."""
-    d = {"bandes": [], "etiquettes": [], "nappe": None}
-    for ax, m, a, k in journal:
-        if ax == 0 and m == "axhspan":
-            d["bandes"].append((a[0], a[1], k["color"][1]))
-        elif ax == 0 and m == "text" and a[2] not in ("assise", " nappe"):
-            d["etiquettes"].append((a[1], a[2]))
-        elif ax == 0 and m == "axhline" and k.get("color") == "#2563eb":
-            d["nappe"] = a[0]
-        elif ax == 1 and m == "fill_betweenx":
-            d["z"], d["ds"] = list(a[0]), list(a[2])
-        elif ax == 1 and m == "plot":
-            d.setdefault("courbes", []).append((list(a[0]), list(a[1])))
-        elif ax == 1 and m == "axhline" and k.get("color") in ("#b45309", "#059669"):
-            d["zi"], d["couleur_zi"] = a[0], k["color"]
-        elif ax == 1 and m == "text":
-            d["libelle_zi"] = a[2]
-        elif ax == 1 and m == "set_ylim":
-            d["ylim"] = a
-    return d
-
-
 def attendu_diffusion(r, p):
     g = R.donnees_diffusion(r, p["D"], p["nappe"])
     et = [((b["z0"] + b["z1"]) / 2, f"{b['nom'][:22]}\nM = {b['M']:.0f} MPa" if b["M"] else f"{b['nom'][:22]}\n⚠ M manquant")
@@ -763,29 +486,6 @@ def attendu_diffusion(r, p):
     return d
 
 
-def series_kB(journal):
-    for ax, m, a, k in journal:
-        if m == "fill_between":
-            Bs, kb, kh = list(a[0]), list(a[1]), list(a[2])
-        if m == "axvline":
-            b0 = a[0]
-    return {"B": Bs, "k_bas": kb, "k_haut": kh, "B_projet": b0}
-
-
-def series_cpt(journal):
-    d = {"plots": [], "vlines": [], "hlines": [], "ylim": None}
-    for ax, m, a, k in journal:
-        if m == "plot":
-            d["plots"].append((ax, list(a[0]), list(a[1])))
-        elif m == "axvline":
-            d["vlines"].append(a[0])
-        elif m == "axhline":
-            d["hlines"].append((ax, a[0]))
-        elif m == "set_ylim":
-            d["ylim"] = a
-    return d
-
-
 def attendu_cpt(pts, nappe):
     g = R.donnees_cpt(pts, nappe)
     n_ax = 3 if g["fs"] else 2
@@ -795,37 +495,26 @@ def attendu_cpt(pts, nappe):
             "hlines": [(i, nappe) for i in range(n_ax)] if nappe is not None else [], "ylim": (g["z_max"], 0)}
 
 
-def ecarts_profil(f):
-    """Tous les écarts entre l'écran et le moteur pour une fondation des modes 1 ou 2 (une relecture par sondage
-    calculé de nom unique, pour son graphique)."""
-    out = []
+def sans_octets(ev):
+    """Des événements de l'écran sans octets (une image vide, un fichier proposé au téléchargement) : le gel écrit du texte."""
+    return [[x.decode("utf-8") if isinstance(x, bytes) else x for x in e] for e in ev]
+
+
+def objet_profil(f):
+    """Ce qu'on fige d'une fondation des modes 1 ou 2 : la fondation, TOUT ce que le moteur en calcule (dont les
+    dictionnaires entiers de chaque tassement, par position et par borne) et, pour chaque sondage calculé de nom unique —
+    l'écran en traçait les graphiques —, la colonne Résultats et les séries des trois figures (diffusion, k(B), CPT)."""
     res = R.resultats_profil(f)
-    noms = [r["nom"] for r in res["resultats"]]
-    choix = [n for n in dict.fromkeys(noms)] or [None]
-    for sel in choix:
-        ev, figs, appels = ecran(charger(f, chart=sel))
-        obtenu = zone_resultats(ev)
-        attendu, res = attendu_profil(f, sel if sel is not None else "")
-        out += [f"[{sel}] écran {x}" for x in ecarts(obtenu, attendu)[:6]]
-        if not res["resultats"]:
-            out += ["des figures sans résultat"] if figs else []
-            continue
-        # les appels à tassement() : 8 par sondage calculé (positions × bornes), dans l'ordre, dictionnaires entiers
-        zones = [(r["zones"][pz]["detail"], r["zones"][pz]["detail_haut"]) for r in res["resultats"] for pz in T.POSITIONS]
-        zones = [x for paire in zones for x in paire]
-        out += [f"[{sel}] tassement {x}" for x in ecarts([a[2] for a in appels[:len(zones)]], zones)[:4]]
-        p = res["parametres"]
-        r_sel = next(r for r in res["resultats"] if r["nom"] == sel)
-        out += [f"[{sel}] diffusion {x}" for x in ecarts(series_diffusion(figs[0]), attendu_diffusion(r_sel, p))[:4]]
-        kb = R.k_fonction_B(r_sel["bas"], r_sel["haut"], p["B"], p["L"], p["q"], p["D"], p["nappe"], p["crit"])
-        out += [f"[{sel}] k(B) {x}" for x in ecarts(series_kB(figs[1]), kb)[:4]]
-        out += [f"[{sel}] k(B) appels {x}" for x in ecarts(len(appels), len(zones) + 36)]
-        pts = f["sondages"][r_sel["index"]]["points"]
-        if pts:
-            out += [f"[{sel}] CPT {x}" for x in ecarts(series_cpt(figs[2]), attendu_cpt(pts, p["nappe"]))[:4]]
-        elif len(figs) != 2:
-            out.append(f"[{sel}] {len(figs)} figures au lieu de 2")
-    return out
+    p, vues = res["parametres"], []
+    for sel in list(dict.fromkeys(r["nom"] for r in res["resultats"])) or [None]:
+        vue = {"sondage": sel, "colonne": sans_octets(attendu_profil(f, sel if sel is not None else "")[0])}
+        if res["resultats"]:
+            r_sel = next(r for r in res["resultats"] if r["nom"] == sel)
+            pts = f["sondages"][r_sel["index"]]["points"]
+            vue.update(diffusion=attendu_diffusion(r_sel, p), cpt=attendu_cpt(pts, p["nappe"]) if pts else None,
+                       k_B=R.k_fonction_B(r_sel["bas"], r_sel["haut"], p["B"], p["L"], p["q"], p["D"], p["nappe"], p["crit"]))
+        vues.append(vue)
+    return {"fondation": f, "resultats": res, "vues": vues}
 
 
 def couche(h, t, M, gamma=19.0, qc=0.0, rf=0.0, M_haut=None, Ic=None, sbt=None):
@@ -920,7 +609,6 @@ CAS.append(("mesures sans frottement, nappe décochée : courbe qc et Ic vide", 
 couverts = {"echange": 0, "ecarte": 0, "incalculable": 0, "court": 0, "plage": 0, "unique": 0, "aucun": 0, "nappe": 0, "cpt": 0,
             "nette_nulle": 0, "plafond": 0, "epuise": 0, "critere": 0, "positions": set()}
 for desc, f in CAS:
-    d = ecarts_profil(f)
     res = R.resultats_profil(f)
     couverts["echange"] += res["parametres"]["echange"]
     couverts["ecarte"] += bool(res["ecartes"])
@@ -938,7 +626,7 @@ for desc, f in CAS:
         couverts["plafond"] += "plafond" in conv
         couverts["epuise"] += "épuisé" in conv
         couverts["critere"] += "Δσ" in conv
-    chk(f"{desc} : écran = moteur ({sum(1 for _ in res['resultats'])} sondage(s) calculé(s))", not d, d[:4])
+    chk(f"{desc} : parité gelée ({sum(1 for _ in res['resultats'])} sondage(s) calculé(s))", GEL.tenir(f"parité · {desc}", objet_profil(f)))
 chk(f"couverture des cas : {json.dumps({k: (sorted(v) if isinstance(v, set) else v) for k, v in couverts.items()}, ensure_ascii=False)}",
     all((v if not isinstance(v, set) else len(v) == 4) for v in couverts.values()))
 
@@ -1008,14 +696,23 @@ for k in range(40):
         f["plat"] = {"B": round(RNG.uniform(20, 900)), "L": round(RNG.uniform(20, 900)), "alpha": round(RNG.uniform(0.05, 2), 2),
                      "E": round(RNG.uniform(5, 45), 1), "mortier": RNG.random() < 0.6, "tg": round(RNG.uniform(1, 60)), "Eg": round(RNG.uniform(1, 40), 1)}
     CAS_MODES.append(R.normaliser(f))
-fautes = []
-for f in CAS_MODES:
-    ev, figs, _ = ecran(charger(f))
-    d = ecarts(zone_resultats(ev), attendu_mode(f))
-    if d or figs:
-        fautes.append((f["nom"], f["mode"], d[:3], len(figs)))
+
+
+def cle_mode(f):
+    return f"modes 3 à 6 · {f['nom']} ({f['mode']})"
+
+
+def objet_mode(f):
+    """Ce qu'on fige d'une fondation des modes 3 à 6 : la fondation, ce que le moteur en calcule, et sa colonne Résultats
+    telle que l'écran l'affichait (blocs, tableaux, formules, légendes)."""
+    m = f["mode"]
+    return {"fondation": f, "moteur": {"rapide": R.calcul_rapide, "theories": R.theories, "abaque": R.abaque, "plat": R.plat}[m](**f[m]),
+            "colonne": attendu_mode(f)}
+
+
+fautes = [cle_mode(f) for f in CAS_MODES if not GEL.tenir(cle_mode(f), objet_mode(f))]
 chk(f"modes 3 à 6 : {len(CAS_MODES)} fondations (k = q/w ; théories ; abaque des 21 sols ; plat avec ou sans mortier) — "
-    "chaque bloc, tableau, formule et légende de l'écran = moteur", not fautes, fautes[:3])
+    "chaque bloc, tableau, formule et légende que l'écran affichait : gelés", not fautes, fautes[:3])
 
 # ================================================================== 5. les couches
 print("\n=== 5. Les couches : préremplissage, légendes, ajouts et suppressions ===")
@@ -1037,34 +734,23 @@ def legende(c):
     return " · ".join(bits)
 
 
-fautes, n_leg = [], 0
-for desc, f in CAS:
-    ev, _, _ = ecran(charger(f))
-    obt = [e[1] for e in ev if e[0] == "caption" and (e[1].startswith("✅ prise") or e[1].startswith("⚠️ ignorée"))]
-    att = [legende(c) for s in f["sondages"] for c in s["couches"]]
-    n_leg += len(att)
-    if obt != att:
-        fautes.append((desc, ecarts(obt, att)[:2]))
+LEGENDES = [[desc, [[R.infos_couche(c), legende(c)] for s in f["sondages"] for c in s["couches"]]] for desc, f in CAS]
+n_leg = sum(len(x) for _, x in LEGENDES)
 chk(f"la légende de chacune des {n_leg} lignes de couche (prise en compte, Ic, classe CPT, M encadré, M suggéré par qc, "
-    "roche) = moteur", not fautes, fautes[:3])
+    "roche) — celle que l'écran écrivait : gelée", GEL.tenir("couches · légendes", LEGENDES))
 
-fautes, n_pref = [], 0
+CHANGEMENTS, n_pref = [], 0
 for k in range(300):
     ancien, nouveau = RNG.choice(R.TYPES), RNG.choice(R.TYPES)
     c0 = couche(round(RNG.uniform(0, 5), 1), ancien, RNG.choice((0.0, 0.0, round(RNG.uniform(1, 80), 1))), round(RNG.uniform(8, 26), 1),
                 RNG.choice((0.0, 0.0, round(RNG.uniform(0.1, 20), 1))), RNG.choice((0.0, 1.5)))
     f = fondation("TY", [("S", [couche(2, "Limon (loess)", 20), c0])])
-    ss = charger(f)
-    ss[RS._layer_key(1, 2, "type")] = nouveau                # ce que fait le menu de l'écran : la valeur change, type_prev non
-    ecran(ss)
-    obt = lire_session(ss)[0]["couches"][1]
     att = copy.deepcopy(f["sondages"][0]["couches"][1])
-    R.appliquer_type(att, nouveau)
+    R.appliquer_type(att, nouveau)                           # (le menu de l'écran : la valeur change, puis le préremplissage)
     n_pref += ancien != nouveau
-    if ecarts(obt, att) or ss[RS._layer_key(1, 2, "type_prev")] != nouveau:
-        fautes.append((ancien, nouveau, ecarts(obt, att)[:2]))
+    CHANGEMENTS.append([nouveau, f["sondages"][0]["couches"][1], att])
 chk(f"changer le type d'une couche ({n_pref} changements tirés) : qc, Rf, M préremplis seulement si qc et M sont nuls, γ du type "
-    "toujours — comme l'écran", not fautes, fautes[:3])
+    "toujours — comme l'écran : gelé", GEL.tenir("couches · changement de type", CHANGEMENTS))
 
 f = fondation("CB", [("CPT01", [couche(2, "Limon (loess)", 20, M_haut=30, Ic=2.7, sbt="Limon"), couche(18, "Sable dense", 80)]),
                      ("CPT02", [couche(20, "Sable lâche", 15)])])
@@ -1075,21 +761,13 @@ OPS = [("_add_sounding", (), lambda g: R.ajouter_sondage(g)), ("_copy_sounding",
        ("_add_layer", (1,), lambda g: R.ajouter_couche(g["sondages"][0])),
        ("_delete_layer", (1, 2), lambda g: R.supprimer_couche(g["sondages"][0], 1)),
        ("_delete_layer", (2, 1), lambda g: R.supprimer_couche(g["sondages"][1], 0))]
-fautes = []
+APRES = []                                                   # (le nom de chaque opération : celui de la fonction de l'écran)
 for nom, args, op in OPS:
-    ss = charger(f)
-    st = FauxSt(ss)
-    with ecran_simule(st):
-        getattr(RS, nom)(*args)
     g = copy.deepcopy(f)
     op(g)
-    att = [{k: s[k] for k in ("id", "nom", "couches", "source", "nappe", "points")} for s in g["sondages"]]
-    d = ecarts(lire_session(ss), att)
-    if d:
-        fautes.append((nom, args, d[:2]))
-chk("les boutons de l'écran (➕ sondage, 📋 copier, 🗑️ supprimer, ＋ couche, 🗑️ couche) = moteur : identifiants, « (copie) », "
-    "couches avec leurs clés d'import, mesures, source, nappe ; ni le dernier sondage ni la dernière couche ne se suppriment",
-    not fautes, fautes[:3])
+    APRES.append([nom, list(args), [{k: s[k] for k in ("id", "nom", "couches", "source", "nappe", "points")} for s in g["sondages"]]])
+chk("les boutons (➕ sondage, 📋 copier, 🗑️ supprimer, ＋ couche, 🗑️ couche) : identifiants, « (copie) », couches avec leurs clés "
+    "d'import, mesures, source, nappe — ce que ceux de l'écran donnaient : gelé", GEL.tenir("couches · boutons", APRES))
 g = R.nouvelle_fondation()
 chk("le dernier sondage et la dernière couche ne se suppriment pas (moteur)",
     not R.supprimer_sondage(g, 0) and len(g["sondages"]) == 1 and R.supprimer_couche(g["sondages"][0], 0)
@@ -1128,96 +806,68 @@ def attendu_apercu(imp, nu):
     return ev, ap
 
 
-fautes, n_imp, n_rempli, n_plante = [], 0, 0, 0
+APERCUS, REMPLIS, n_imp, n_rempli, n_plante = [], [], 0, 0, 0
 for k, (nom, texte) in enumerate(FICHIERS):
     if not nom.endswith((".gef", ".csv", ".txt")):
         continue
     try:
-        s_mod = MI.importer(texte.encode("utf-8"), nom)
+        I.importer(texte.encode("utf-8"), nom)
     except ValueError:
         continue
     f = fondation("IM", nappe=RNG.choice((3.0, 1.2)), nu=RNG.choice((0.3, 0.25)))
     imp = R.lire_essai(nom, texte, f["nappe"])
     if k % 3 == 1:                                            # l'aperçu réglé : nappe, finesse, épaisseur minimale
         imp["nappe"], imp["seuil"], imp["h_min"] = round(RNG.uniform(0, 6), 1), RNG.choice(R.SEUILS_IC), RNG.choice((0.2, 1.0, 2.0))
-    for clic in (False, True):
-        ss = charger(f)
-        ss["snd1_imp_nappe"], ss["snd1_imp_seuil"], ss["snd1_imp_hmin"] = imp["nappe"], imp["seuil"], imp["h_min"]
-        st = FauxSt(ss, {"snd1_valider"} if clic else ())
-        with ecran_simule(st):
-            try:
-                RS._apercu_et_valider(1, s_mod)
-            except Relance:
-                st.ev.append(("rerun",))
-            except TypeError:
-                st.ev.append(("plantage", "TypeError"))
-        att, ap = attendu_apercu(imp, f["nu"])
-        n_plante += ("plantage", "TypeError") in att and not clic
-        if not clic:
-            n_imp += 1
-            d = ecarts(st.ev, att)
-            if d:
-                fautes.append((nom, "aperçu", d[:3]))
-        elif ap["couches"]:
-            n_rempli += 1
-            g = copy.deepcopy(f)
-            g["sondages"][0]["import"] = imp
-            R.valider_import(g, 0)
-            s = g["sondages"][0]
-            obt = lire_session(ss)[0]
-            d = ecarts([obt["couches"], [list(p) for p in ss["snd1_points"]], obt["nappe"], obt["source"]],
-                       [s["couches"], s["points"], s["nappe"], s["source"]])
-            d += ecarts(ss.get("rs_pending"), {"rs_nappe_active": True, "rs_nappe": g["nappe"], "snd1_nom": s["nom"]})
-            d += ecarts(g["nappe_active"], True) + ecarts(st.ev[-1], ("rerun",))
-            if d:
-                fautes.append((nom, "remplir", d[:3]))
+    att, ap = attendu_apercu(imp, f["nu"])                    # ce que l'écran affichait de l'essai, avant « Remplir le tableau »
+    n_plante += ("plantage", "TypeError") in att
+    n_imp += 1
+    APERCUS.append([nom, copy.deepcopy(imp), f["nu"], sans_octets(att), copy.deepcopy(ap)])
+    if ap["couches"]:                                        # « ✅ Remplir le tableau »
+        n_rempli += 1
+        g = copy.deepcopy(f)
+        g["sondages"][0]["import"] = imp
+        R.valider_import(g, 0)
+        s = g["sondages"][0]
+        REMPLIS.append([nom, s["couches"], s["points"], s["nappe"], s["source"], s["nom"], g["nappe"], g["nappe_active"]])
 chk(f"aperçu de {n_imp} essais lus (GEF, CSV, TXT ; réglages de l'aperçu changés un fois sur trois) : message, avertissements, "
-    "absence de fs, tableau découpé (de, à, h, Ic, type, qc, M bas, M haut), exports CSV des mesures et des couches = moteur",
-    not fautes and n_imp > 30, fautes[:3])
-chk(f"l'aperçu qui PLANTE dans l'écran ({n_plante} essai(s) : TypeError) est refusé par le moteur avec un message, au même endroit",
-    n_plante >= 2 and not fautes)
+    "absence de fs, tableau découpé (de, à, h, Ic, type, qc, M bas, M haut), exports CSV des mesures et des couches — ce que "
+    "l'écran en affichait : gelé", GEL.tenir("import · aperçus", APERCUS) and n_imp > 30, n_imp)
+chk(f"l'aperçu qui PLANTAIT dans l'écran ({n_plante} essai(s) : TypeError) est refusé par le moteur avec un message, au même endroit",
+    n_plante >= 2)
 chk(f"« ✅ Remplir le tableau » sur {n_rempli} essais : couches (type reconnu, Rf, M arrondi, M haut, Ic, classe), mesures, nappe "
-    "du sondage ET de la fondation (cochée), source, nom du sondage = moteur", not fautes and n_rempli > 30, fautes[:3])
-ss = charger(R.nouvelle_fondation())
-ss["snd1_points"] = [(0.1, 2.0, 30.0), (0.2, 2.5, 31.0)]
-ev, _, _ = ecran(ss)
-dl = [e for e in ev if e[0] == "download" and e[2] == "CPT01_mesures.csv"]
-chk("« ⬇️ Exporter les mesures brutes en CSV » d'un sondage = moteur (csv_mesures)",
-    len(dl) == 1 and dl[0][3] == R.csv_mesures("CPT01", ss["snd1_points"]).encode("utf-8"))
+    "du sondage ET de la fondation (cochée), source, nom du sondage — ce que l'écran écrivait dans sa session : gelé",
+    GEL.tenir("import · remplir le tableau", REMPLIS) and n_rempli > 30 and all(x[-1] is True for x in REMPLIS), n_rempli)
+chk("« ⬇️ Exporter les mesures brutes en CSV » d'un sondage (csv_mesures) — le fichier que l'écran proposait : gelé",
+    GEL.tenir("import · csv des mesures brutes", R.csv_mesures("CPT01", [(0.1, 2.0, 30.0), (0.2, 2.5, 31.0)])))
 colle = R.lire_tableau_colle("0,5\t2,1\t30\n1,0\t2,4\t35\n1,5\t3,0\t40\n2,0\t5,2\t41\n2,5\t6,0\t44\n3,0\t8,0\t50\n", "CPT01", 3.0)
 chk("un tableau collé sans en-tête (site seulement) est lu par le MÊME analyseur CSV, colonnes profondeur / qc / fs",
     colle["points"][0] == [0.5, 2.1, 30.0] and len(colle["points"]) == 6 and colle["source"].startswith("Tableau collé"))
 colle2 = R.lire_tableau_colle("Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(f"{z / 10};{z / 5};{z}" for z in range(1, 9)), "X", 3.0)
 chk("un tableau collé avec son en-tête est lu comme le CSV de l'écran (parse_csv)",
-    colle2["points"] == [list(p) for p in MI.parse_csv(("Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(f"{z / 10};{z / 5};{z}" for z in range(1, 9))).encode(), "X")["points"]])
+    colle2["points"] == [list(p) for p in I.parse_csv(("Profondeur (m);qc (MPa);fs (kPa)\n" + "\n".join(f"{z / 10};{z / 5};{z}" for z in range(1, 9))).encode(), "X")["points"]])
 
 # ================================================================== 7. le fichier de l'écran, les défauts
 print("\n=== 7. Le fichier de l'écran (raideur_sol.json) et les défauts ===")
-ss = Etat()
-ev, _, _ = ecran(ss)
-with ecran_simule(FauxSt(ss)):
-    payload = RS._payload()
-neuve = R.depuis_payload(json.loads(json.dumps(payload)), "F1")
+# (27/12/2026 : les fichiers étaient écrits ici par l'écran — RS._payload(), l'écran exécuté avec un faux « st » ; ils ont été
+#  relevés tels quels avant son retrait, pour l'écran neuf, pour chacun des modes 3 à 6 et pour chaque note de cette suite.
+#  Le site les relit toujours : « Reprendre un ancien fichier ».)
+with open(os.path.join(RACINE, "tests", "parite_gelee", "sol_fichiers.json"), encoding="utf-8") as fh:
+    FICHIERS_ECRAN = json.load(fh)
+neuve = R.depuis_payload(copy.deepcopy(FICHIERS_ECRAN["neuf"]), "F1")
 att = R.nouvelle_fondation()
 chk("nouvelle_fondation() = l'écran neuf (enregistré par « 💾 Enregistrer » et relu) : mode 1, 2 × 2 m à 1 m, q = 150 kPa, nappe "
     "décochée à 3 m, critère 20 %, ν = 0,30, pression nette, centre, CPT01 et ses trois couches", not ecarts(neuve, att), ecarts(neuve, att)[:4])
-defauts = {}
-for mode, (cle_m, bloc) in zip(("3.", "4.", "5.", "6."), (("rapide", None), ("theories", None), ("abaque", None), ("plat", None))):
-    ss2 = Etat()
-    ss2["rs_mode"] = next(lib for _, lib in R.MODES if lib.startswith(mode))
-    ecran(ss2)
-    defauts[cle_m] = R.depuis_payload(json.loads(json.dumps({"version": "v5.0", "soundings": [], "orders": {},
-                                                             "values": {k: v for k, v in ss2.items() if RS._est_cle_module(k) and isinstance(v, (int, float, str, bool, type(None)))}})))[cle_m]
+defauts = {cle_m: R.depuis_payload(copy.deepcopy(FICHIERS_ECRAN["modes"][cle_m]))[cle_m] for cle_m in ("rapide", "theories", "abaque", "plat")}
 chk("les valeurs initiales des widgets des modes 3 à 6 = défauts du moteur (q 150, w 20 ; E 25, B 2, L 2, ν 0,30 ; B 2, w_réf 20 ; "
     "200 × 200 mm, α 0,5, E 30 GPa, sans mortier, 20 mm, 20 GPa)",
     defauts == {"rapide": R.RAPIDE_DEFAUT, "theories": R.THEORIES_DEFAUT, "abaque": R.ABAQUE_DEFAUT, "plat": R.PLAT_DEFAUT}, defauts)
 fautes = []
-for desc, f in CAS + [(g["nom"], g) for g in CAS_MODES]:
-    ss = charger(f)
-    st = FauxSt(ss)
-    with ecran_simule(st):
-        payload = json.loads(json.dumps(RS._payload(), ensure_ascii=False))
-    lu = R.depuis_payload(payload, f["nom"])
+NOTES = CAS + [(g["nom"], g) for g in CAS_MODES]
+for (desc, f), (desc_ecran, payload) in zip(NOTES, FICHIERS_ECRAN["notes"]):
+    if desc != desc_ecran:
+        fautes.append((desc, f"le fichier relevé est celui de « {desc_ecran} »"))
+        continue
+    lu = R.depuis_payload(copy.deepcopy(payload), f["nom"])
     att = copy.deepcopy(f)
     for s in att["sondages"]:
         s["points"] = []                                       # l'écran n'enregistre pas les mesures brutes (liste)
@@ -1230,9 +880,8 @@ for desc, f in CAS + [(g["nom"], g) for g in CAS_MODES]:
         fautes.append((desc, d[:3]))
 chk(f"{len(CAS) + len(CAS_MODES)} notes enregistrées par l'écran (_payload) et relues par le moteur : tout revient, sauf les "
     "mesures brutes d'un CPT et les champs des modes 3 à 6 (DÉFAUT REPRODUIT : clés rs3_, rs4_, rs5_B, rs6_ hors des préfixes "
-    "du module), que l'écran n'enregistre pas", not fautes, fautes[:3])
-with ecran_simule(FauxSt(charger(CAS_MODES[5]))):
-    p5 = RS._payload()["values"]
+    "du module), que l'écran n'enregistre pas", not fautes and len(NOTES) == len(FICHIERS_ECRAN["notes"]), fautes[:3])
+p5 = FICHIERS_ECRAN["notes"][len(CAS) + 5][1]["values"]
 chk("DÉFAUT de l'écran, constaté : son fichier ne porte ni rs3_q, ni rs4_E, ni rs5_B, ni rs6_B (mais porte rs_w_ref)",
     not any(k in p5 for k in ("rs3_q", "rs3_w", "rs4_E", "rs5_B", "rs6_B", "rs6_grout")) and "rs_w_ref" in p5)
 for mauvais in ({"x": 1}, [], {"values": {}, "soundings": [{"id": 1, "nom": "A"}], "orders": {"1": [1]},
@@ -1297,20 +946,12 @@ try:
 except ValueError as e:
     msg = str(e)
 chk(f"le message dit le champ, la valeur et la borne : « {msg} »", "Largeur B" in msg and "0,1" in msg and "0,2" in msg)
-src = lire("modules", "rigidite_sol.py")
-BORNES_ECRAN = {"B": 'st.number_input("Largeur B [m]", min_value=0.2', "L": 'st.number_input("Longueur L [m]", min_value=0.2',
-                "D": 'st.number_input("Assise D [m]", min_value=0.0', "q": 'st.number_input("Pression q [kPa]", min_value=1.0',
-                "nu": 'st.number_input("ν (Poisson)", min_value=0.0, max_value=0.49', "couche.h": 'st.number_input("h [m]", min_value=0.0',
-                "couche.gamma": 'st.number_input("γ [kN/m³]", min_value=8.0, max_value=26.0', "rapide.w": 'min_value=0.01, step=1.0, value=20.0, key="rs3_w"',
-                "theories.E": 'st.number_input("E [MPa]", min_value=0.5', "abaque.B": 'min_value=0.3, step=0.5',
-                "abaque.w_ref": 'min_value=1.0, max_value=100.0', "plat.alpha": 'min_value=0.05, step=0.05',
-                "plat.E": 'min_value=5.0, step=1.0, value=30.0', "import.h_min": 'min_value=0.20, max_value=5.0',
-                "import.seuil": 'st.slider("Finesse du découpage", 0.10, 0.60, 0.25, 0.05'}
-chk("les bornes du moteur sont lues dans les widgets de l'écran (min_value, max_value)",
-    all(t in src for t in BORNES_ECRAN.values()) and all(k in R.BORNES for k in BORNES_ECRAN))
+# (27/12/2026 : chaque borne était relue dans le widget de l'écran — son min_value, son max_value, dans le source du
+#  module ; l'écran retiré, elles sont gelées telles qu'elles lui étaient égales)
+chk("les bornes du moteur étaient lues dans les widgets de l'écran (min_value, max_value) : gelées", GEL.tenir("données · bornes", R.BORNES))
 
 # ================================================================== 9. mutations
-print("\n=== 9. Mutations : on altère le moteur, la parité DOIT rougir ===")
+print("\n=== 9. Mutations : on altère le moteur, la parité gelée DOIT rougir ===")
 
 
 @contextlib.contextmanager
@@ -1323,65 +964,63 @@ def remplace(module, nom, valeur):
         setattr(module, nom, vrai)
 
 
-def cas(debut):
-    return next(f for d, f in CAS if d.startswith(debut))
+def hors_gel_profil(debut):
+    """La fondation dont la description commence par ``debut`` : [] si le moteur la rend comme le gel."""
+    desc, f = next((d, g) for d, g in CAS if d.startswith(debut))
+    return [] if GEL.egal(f"parité · {desc}", objet_profil(f)) else [f"parité · {desc}"]
 
 
-def ecarts_mode(f):
-    return ecarts(zone_resultats(ecran(charger(f))[0]), attendu_mode(f))
+def hors_gel_mode(f):
+    return [] if GEL.egal(cle_mode(f), objet_mode(f)) else [cle_mode(f)]
 
 
-def ecarts_type(f, j, nouveau):
-    """Le type de la couche j du premier sondage changé dans l'écran, et dans le moteur."""
-    ss = charger(f)
-    ss[RS._layer_key(f["sondages"][0]["id"], j + 1, "type")] = nouveau
-    ecran(ss)
-    att = copy.deepcopy(f["sondages"][0]["couches"][j])
-    R.appliquer_type(att, nouveau)
-    return ecarts(lire_session(ss)[0]["couches"][j], att)
+def type_change():
+    """Le type d'une couche changé alors que qc est saisi (le préremplissage ne se fait pas) : la couche après."""
+    att = copy.deepcopy(F_TYPE["sondages"][0]["couches"][0])
+    R.appliquer_type(att, "Sable dense")
+    return att
 
 
-def ecarts_remplir(f, nom, texte):
-    """« Remplir le tableau » d'un essai : l'écran contre le moteur (couches du premier sondage)."""
-    ss = charger(f)
-    st = FauxSt(ss, {"snd1_valider"})
-    with ecran_simule(st):
-        try:
-            RS._apercu_et_valider(1, MI.importer(texte.encode("utf-8"), nom))
-        except Relance:
-            pass
-    g = copy.deepcopy(f)
-    g["sondages"][0]["import"] = R.lire_essai(nom, texte, f["nappe"])
+def tableau_rempli():
+    """« Remplir le tableau » d'un essai GEF dans une fondation neuve : les couches du premier sondage."""
+    g = R.nouvelle_fondation()
+    g["sondages"][0]["import"] = R.lire_essai(NOM_GEF, TEXTE_GEF, g["nappe"])
     R.valider_import(g, 0)
-    return ecarts(lire_session(ss)[0]["couches"], g["sondages"][0]["couches"])
+    return g["sondages"][0]["couches"]
+
+
+def hors_gel_temoins(cle, objet):
+    return [] if GEL.egal(cle, objet()) else [cle]
 
 
 vrai = {"parametres": R.parametres, "profil_encadre": R.profil_encadre, "tassement": T.tassement, "plat": R.plat,
-        "appliquer_type": R.appliquer_type, "couches_depuis_cpt": R.couches_depuis_cpt}
+        "appliquer_type": R.appliquer_type, "couches_depuis_cpt": R.couches_depuis_cpt, "k_terzaghi_taille": T.k_terzaghi_taille}
 PLAT_M = next(f for f in CAS_MODES if f["mode"] == "plat" and f["plat"]["mortier"])
 ABAQ = next(f for f in CAS_MODES if f["mode"] == "abaque")
 F_TYPE = fondation("PR", [("S", [couche(2, "Limon (loess)", 0.0, qc=2.0)])])
 NOM_GEF, TEXTE_GEF = next((n, t) for n, t in FICHIERS if n.endswith(".gef") and "S-01" in t)
+chk("les deux témoins des mutations — un type changé alors que qc est saisi, « Remplir le tableau » d'un essai GEF : gelés",
+    GEL.tenir("témoin · type changé, qc saisi", type_change()) and GEL.tenir("témoin · tableau rempli (GEF)", tableau_rempli()))
 MUTATIONS = [
     ("la pression nette toujours appliquée", R, "parametres", lambda f: dict(vrai["parametres"](f), q_net=True),
-     lambda: ecarts_profil(cas("nappe à 1,5 m"))),
+     lambda: hors_gel_profil("nappe à 1,5 m")),
     ("B et L jamais échangés", R, "parametres",
-     lambda f: dict(vrai["parametres"](f), B=float(f["B"]), L=float(f["L"]), echange=False), lambda: ecarts_profil(cas("L < B"))),
+     lambda f: dict(vrai["parametres"](f), B=float(f["B"]), L=float(f["L"]), echange=False), lambda: hors_gel_profil("L < B")),
     ("le M haut de l'import ignoré", R, "profil_encadre", lambda s: (vrai["profil_encadre"](s)[0],) * 2,
-     lambda: ecarts_profil(cas("bornes encadrées"))),
+     lambda: hors_gel_profil("bornes encadrées")),
     ("un flottant de la théorie altéré au DERNIER BIT", T, "tassement",
      lambda *a, **k: (lambda r: dict(r, w_mm=r["w_mm"] * (1 + 2 ** -52)))(vrai["tassement"](*a, **k)),
-     lambda: ecarts_profil(cas("défauts de l'écran"))),
+     lambda: hors_gel_profil("défauts de l'écran")),
     ("le critère lu à 21 % au lieu de 20 %", R, "parametres", lambda f: dict(vrai["parametres"](f), crit=vrai["parametres"](f)["crit"] + 0.01),
-     lambda: ecarts_profil(cas("défauts de l'écran"))),
+     lambda: hors_gel_profil("défauts de l'écran")),
     ("l'abaque avec la correction de forme (L transmis)", T, "k_terzaghi_taille",
-     lambda k, B, L=None, nature="sable": MT.k_terzaghi_taille(k, B, 1.5 * B, nature), lambda: ecarts_mode(ABAQ)),
+     lambda k, B, L=None, nature="sable": vrai["k_terzaghi_taille"](k, B, 1.5 * B, nature), lambda: hors_gel_mode(ABAQ)),
     ("le mortier ajouté en parallèle (k_c + k_g)", R, "plat", lambda *a: (lambda x: dict(x, keq=x["kc"] + x["kg"]))(vrai["plat"](*a)),
-     lambda: ecarts_mode(PLAT_M)),
+     lambda: hors_gel_mode(PLAT_M)),
     ("le préremplissage fait même quand qc est saisi", R, "appliquer_type",
-     lambda c, t: (c.update(qc=0.0), vrai["appliquer_type"](c, t))[1], lambda: ecarts_type(F_TYPE, 0, "Sable dense")),
+     lambda c, t: (c.update(qc=0.0), vrai["appliquer_type"](c, t))[1], lambda: hors_gel_temoins("témoin · type changé, qc saisi", type_change)),
     ("le M bas de l'import non arrondi au dixième", R, "couches_depuis_cpt",
-     lambda cs: [dict(c, M=c["M"] + 0.04) for c in vrai["couches_depuis_cpt"](cs)], lambda: ecarts_remplir(R.nouvelle_fondation(), NOM_GEF, TEXTE_GEF)),
+     lambda cs: [dict(c, M=c["M"] + 0.04) for c in vrai["couches_depuis_cpt"](cs)], lambda: hors_gel_temoins("témoin · tableau rempli (GEF)", tableau_rempli)),
 ]
 for nom, module, attr, faux, mesure in MUTATIONS:
     with remplace(module, attr, faux):
@@ -1389,10 +1028,12 @@ for nom, module, attr, faux, mesure in MUTATIONS:
             d = mesure()
         except Exception as e:  # noqa: BLE001 — une mutation qui fait tomber la comparaison est aussi détectée
             d = [f"{type(e).__name__}: {e}"]
-    chk(f"mutation « {nom} » : la parité rougit ({len(d)} écart(s))", bool(d))
+    chk(f"mutation « {nom} » : la parité gelée rougit", bool(d), d)
 chk("sans mutation, les mêmes comparaisons sont vertes",
-    not ecarts_profil(cas("nappe à 1,5 m")) and not ecarts_profil(cas("bornes encadrées")) and not ecarts_mode(ABAQ)
-    and not ecarts_mode(PLAT_M) and not ecarts_type(F_TYPE, 0, "Sable dense") and not ecarts_remplir(R.nouvelle_fondation(), NOM_GEF, TEXTE_GEF))
+    not hors_gel_profil("nappe à 1,5 m") and not hors_gel_profil("L < B") and not hors_gel_profil("bornes encadrées")
+    and not hors_gel_profil("défauts de l'écran") and not hors_gel_mode(ABAQ) and not hors_gel_mode(PLAT_M)
+    and not hors_gel_temoins("témoin · type changé, qc saisi", type_change)
+    and not hors_gel_temoins("témoin · tableau rempli (GEF)", tableau_rempli))
 
 # ================================================================== 10. pureté
 print("\n=== 10. Pureté : le moteur se charge et calcule SANS streamlit, pandas, numpy, matplotlib ===")
@@ -1449,7 +1090,7 @@ for exe in interpretes:
     chk(f"Python {v} : résultats identiques à ceux de ce processus, au bit près", not d, d[:3])
 
 # ================================================================== 11. ce que le SITE affiche = ce que l'écran affiche
-print("\n=== 11. Le site (api_web/sol.py, par le routeur) contre l'écran Streamlit rejoué : les chiffres AFFICHÉS ===")
+print("\n=== 11. Le site (api_web/sol.py, par le routeur) contre la colonne Résultats de l'écran Streamlit : les chiffres AFFICHÉS ===")
 import html as _html  # noqa: E402
 import re  # noqa: E402
 
@@ -1480,10 +1121,12 @@ def _v(x, nd):
 
 
 def ecarts_site(f):
-    """Les écarts entre les chiffres que le SITE affiche et ceux que l'ÉCRAN affiche, pour une fondation."""
+    """Les écarts entre les chiffres que le SITE affiche et ceux que l'ÉCRAN affichait, pour une fondation. (27/12/2026 : la
+    colonne Résultats venait de l'écran rejoué ; c'est celle du point 4 — écrite depuis le moteur avec les formats de l'écran,
+    comparée à lui ligne à ligne jusqu'à son retrait, et gelée.)"""
     out, rep = [], _site(f)
     calc = R.resultats_profil(f)["resultats"] if f["mode"] in ("cpt", "profil") else []
-    ev = zone_resultats(ecran(charger(f, chart=calc[0]["nom"] if calc else None))[0])
+    ev = attendu_profil(f, calc[0]["nom"] if calc else "")[0] if f["mode"] in ("cpt", "profil") else attendu_mode(f)
     vues = {v["cle"]: v["svg"] for v in rep["vues"]}
     res_t, vol_t = _txt(rep["resultat"]), _txt(rep["volets"])
     dfs = [e[1] for e in ev if e[0] == "dataframe"]
@@ -1582,8 +1225,8 @@ for desc, f in CAS + [(g["nom"], g) for g in CAS_MODES]:
     fautes += [f"[{desc[:40]}] {x}" for x in d[:3]]
 chk(f"{n_site} fondations (les {len(CAS)} des modes 1 et 2, les {len(CAS_MODES)} des modes 3 à 6) : les chiffres AFFICHÉS par le site "
     "— tableau SCIA, zonage, enveloppe, w, k au centre, z d'influence, q_net, tranches, avertissements, k des modes 3 à 6, abaque — "
-    "sont ceux que l'écran Streamlit affiche, à l'arrondi d'affichage près", not fautes, fautes[:6])
-chk(f"… ÉCART ASSUMÉ (24/12/2026) : là où l'écran écrit 0,00 pour un k qui n'est PAS calculé ({ASSUMES['SCIA']} lignes de sondage, "
+    "sont ceux que l'écran Streamlit affichait, à l'arrondi d'affichage près", not fautes, fautes[:6])
+chk(f"… ÉCART ASSUMÉ (24/12/2026) : là où l'écran écrivait 0,00 pour un k qui n'est PAS calculé ({ASSUMES['SCIA']} lignes de sondage, "
     f"{ASSUMES['zonage']} zones), le site écrit « — », et une zone se lit sur les seuls sondages calculés", ASSUMES["SCIA"] >= 3 and ASSUMES["zonage"] >= 12, ASSUMES)
 # la comparaison rougit si le site se trompe : une enveloppe d'affichage décalée d'un centième
 M_SITE, C_SITE = sys.modules["api_web.sol"], sys.modules["api_web.commun"]
@@ -1594,6 +1237,10 @@ try:
         any(ecarts_site(f) for _, f in CAS[:3]))
 finally:
     M_SITE._k = _vrai_k
+
+# ================================================================== la parité gelée : le bilan
+print("\n=== La parité gelée : le bilan ===")
+conclure(chk, GEL, 130)
 
 print(f"\n{EGALITES['n']} comparaisons de valeurs, toutes STRICTES (égalité, aucune tolérance).")
 print(f"RÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

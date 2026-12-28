@@ -60,7 +60,7 @@ from acier.assemblages import note_a3_textes as TX_A  # noqa: E402
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC, benchmark as B_DC,  # noqa: E402
                                                                developpement as DV_DC)
-from acier.assemblages.poutre_poutre.doubles_cornieres.parite import materiau_du_corrige  # noqa: E402
+from parite_double_corniere import materiau_du_corrige  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import moteur as M_PA, benchmark as B_PA, developpement as DV_PA  # noqa: E402
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (moteur as M_DCP, benchmark as B_DCP,  # noqa: E402
                                                                       developpement as DV_DCP)
