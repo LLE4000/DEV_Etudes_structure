@@ -427,10 +427,6 @@ hd = BIB.hourdis_depuis(th["SP 200-4-2X · Ergon 2018"], L=7.2, n_elements=4) if
 chk("bibliothèque : un Hourdis construit depuis la fiche Ergon porte l'épaisseur exigée (0,05 m)",
     hd is not None and hd.e_chape == 0.05 and hd.M_Rd_chape == 141.0 and hd.V_Rd_chape is None)
 from plancher.charges import etat as ET  # noqa: E402
-vieux = ET.payload(ET.nouvel_etat())
-del vieux["etat"]["cas"][0]["plancher"]["hourdis"]["e_chape"]
-chk("fichier d'avant le catalogue (sans e_chape) : ET.charger complète la clé à vide (aucune condition d'épaisseur)",
-    "e_chape" in ET.charger(vieux)["cas"][0]["plancher"]["hourdis"] and ET.charger(vieux)["cas"][0]["plancher"]["hourdis"]["e_chape"] is None)
 cas = {}
 Hx = M.Hourdis(nom="SP", L=7.2, n_elements=8, I=1.05e-3, M_Rd=90.0, V_Rd=95.0, p_loc_adm=0.7, q_presentes=1.0,
                parts_annexe_C={0: 0.52, 1: 0.24})

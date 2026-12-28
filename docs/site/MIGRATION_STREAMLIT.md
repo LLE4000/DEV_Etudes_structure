@@ -64,6 +64,7 @@ contrôles et la durée sont ceux du dernier témoin.
   même générateur de note, transmission vers Taux d'armature, refus des saisies absurdes.
 - Manque : les **unités d'affichage** (aucun chiffre n'en dépend) — **à trancher** (Q9) ; écrire au format Streamlit —
   **abandonné** si la décision Q4 garde la seule ouverture.
+  *(28/12/2026 : l'ouverture des `poutre_ba.json` est elle aussi retirée — étape 4, § 8.4.)*
 - Écarts voulus : S1 gardé (décision du 09/11/2026) ; moment négatif refusé.
 - Disparaît : 1 768 lignes (2 734).
 - Tests : `poutre_moteur` (A, 131), `poutre_audit` (E, 17 — ses contrôles I-2 et I-4 portent sur la note PDF du site :
@@ -158,7 +159,8 @@ contrôles et la durée sont ceux du dernier témoin.
 
 - Streamlit : import GEF/CSV/TXT **et PDF vectoriel** (PyMuPDF), aperçu, k encadré et zoné, modes 1 à 6, trois CSV,
   JSON, **note PDF** (reportlab et trois figures matplotlib).
-- Site : tout, sauf la note PDF et l'import PDF ; il relit `raideur_sol.json` ; les trois CSV sont là.
+- Site : tout, sauf la note PDF et l'import PDF ; il relit `raideur_sol.json` (*jusqu'au 28/12/2026 : étape 4,
+  § 8.4*) ; les trois CSV sont là.
   `sol/base.py` et `sol/theorie.py` sont des copies conformes des fichiers de l'écran (à l'en-tête près) ;
   `sol/imports.py` n'est qu'un extrait de `sol_import.py`, sans le PDF.
 - Manque : la **note PDF** — **à trancher** (Q5 ; à porter : moyen, une note `ndc_pdf` sur les dessins SVG du site, comme
@@ -303,7 +305,8 @@ le dit (non vérifié à ce jour). Partent aussi : `streamlit_app.py`, `assets/`
 
 **Ce qui reste** (à ne pas retirer avec Streamlit) : reportlab (la note) ; matplotlib, numpy et scipy (les outils de
 validation `tools/validation_*.py`, des scripts des docs, des tests) ; pymupdf (28 suites et un outil le lisent) ;
-`Tableau armature.png` ; l'ouverture des anciens `poutre_ba.json` par le site (une fonction du SITE, § 2.2) ; les copies
+`Tableau armature.png` ; l'ouverture des anciens `poutre_ba.json` par le site (une fonction du SITE, § 2.2 — *retirée à
+l'étape 4, le 28/12/2026*) ; les copies
 nommées liées à l'écran par un test, qui deviennent la source unique (leur test de liaison part).
 **`requirements.txt` doit alors NOMMER numpy** : 18 fichiers du moteur expédié l'importent (`acier/soudures` ×6,
 `acier/profiles/familles` et `geometrie`, le Générateur SAF ×9, `plancher/charges/repartiteurs`) ainsi que 16 suites,
@@ -476,6 +479,10 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   départ est confirmé par le propriétaire, 28/12/2026 ; ce que la note PDF de la poutre lit du même fichier reste),
   et ceux des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle
   plus mais par lesquels trois suites construisent encore leurs cas.
+  **FAIT le 28/12/2026 (livraison 4-A2)** : ces lecteurs sont retirés, et avec eux l'ouverture d'un fichier JSON de
+  l'ancien écran des charges sur plancher et l'import d'un ancien fichier des soudures, relevés en relisant le code ;
+  `api_web/poutre_streamlit.py` ne garde que `valeurs` (la note PDF). Le compte et la preuve :
+  `mesures/2026-12-28_anciens_fichiers.md`.
 - **Étape 5** (les doublons) : les mises en page A4 des notes d'assemblages que le site n'imprime plus, la copie
   `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note, et l'ancienne entrée des notes des poutres
   et des dalles (`generer_rapport_pdf`) : le site assemble ces notes lui-même, mais le corpus des notes et deux suites

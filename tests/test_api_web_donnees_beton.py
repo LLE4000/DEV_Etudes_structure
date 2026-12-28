@@ -42,6 +42,7 @@ from api_web import donnees_beton as D  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.armatures import tableau as T  # noqa: E402
 from beton.donnees import ancrages as AN  # noqa: E402
+from beton.donnees import classes as CB  # noqa: E402
 from beton.donnees import consultation as K  # noqa: E402
 from beton.donnees import ec2 as EC  # noqa: E402
 from beton.enrobage import donnees as ED  # noqa: E402
@@ -559,7 +560,7 @@ def avec(objet, nom, valeur, faire):
 
 chk("mutation « f_ctm × 1,05 » : les cases EN 1992-1-1 ne sont plus le tableau publié (le contrôle rougit)",
     avec(EC, "fctm", lambda fck: 1.05 * 0.30 * fck ** (2 / 3), lambda: ecarts_classes(req(action="nouveau"), "ec2")))
-lu_ = PE._classes_lues()
+lu_ = CB.lues()
 sauve = copy.deepcopy(lu_)
 try:
     lu_["C25/30"]["mu_a400"] = 0.2

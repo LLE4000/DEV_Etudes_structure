@@ -13,6 +13,8 @@ Un gel ne se refait pas — sa référence, l'écran, n'existe plus. Cette suite
   3. LES FICHIERS du dossier : chaque gel et chaque relevé est connu d'ici, bien formé, daté, au commit du retrait — et
      porte son SCEAU du premier jour. Un gel refait (« rm » puis « geler »), une empreinte ou un relevé retouchés à la
      main rougissent ici ; seul un regel motivé, écrit dans le fichier, passe (ses révisions se défont jusqu'au sceau).
+     Un relevé dont le CODE qu'il tenait est retiré part avec lui : il reste inscrit ici (``RELEVES_RETIRES`` : son sceau,
+     le jour, la raison) et son fichier n'est plus au dossier — il se retrouve dans l'historique, sous ce sceau.
   4. LES SUITES : chaque gel est ouvert par UNE suite, qui le conclut (``conclure``) ; chaque relevé est lu par une suite.
   5. LA MESURE datée du retrait (``docs/site/mesures/2026-12-27_retrait_streamlit.md``) nomme chaque gel avec son nombre
      d'empreintes, et chaque relevé.
@@ -65,8 +67,15 @@ RELEVES = {
     "enrobage_ecran": "902e5f8e92c8d1ba",
     "flambement_chi_ecran": "1dceb85a4123ac0e",
     "plancher_ecran": "e38f5d33daba81f7",
-    "sol_fichiers": "2269f6868a9d62c2",
     "soudures_saisies": "d020ff0d7440a68e",
+}
+# LES RELEVÉS RETIRÉS : (sceau du premier jour, jour du retrait, raison). Un relevé ne tient plus rien quand le code qu'il
+# tenait est retiré ; il ne s'efface pas en silence pour autant — son sceau reste ici, et le fichier se retrouve dans
+# l'historique (au commit c381c494, sous ce sceau).
+RELEVES_RETIRES = {
+    "sol_fichiers": ("2269f6868a9d62c2", "28/12/2026",
+                     "Migration, étape 4 (4-A2) : le site n'ouvre plus les fichiers de l'ancienne application, décision du propriétaire. "
+                     "Ce relevé tenait la lecture d'un fichier raideur_sol.json (sol/rigidite.depuis_payload), retirée avec son champ."),
 }
 MESURE = os.path.join(RACINE, "docs", "site", "mesures", "2026-12-27_retrait_streamlit.md")
 RETRAIT = datetime.date(2026, 12, 27)
@@ -278,7 +287,12 @@ for nom, sceau in RELEVES.items():
 chk(f"chaque relevé dit d'abord QUOI (une phrase), à quel commit ({PG.COMMIT}) et quel jour il a été pris sur l'écran, puis porte ses données",
     not mal, mal)
 chk("AUCUN relevé n'a été retouché : chacun a son sceau du jour du relevé (son écran n'existe plus pour le refaire)", not mal and not retouches, retouches)
-sceaux = [s for _, s in GELS.values()] + list(RELEVES.values())
+retires_mal = {nom: (sceau, quand, raison[:40]) for nom, (sceau, quand, raison) in RELEVES_RETIRES.items()
+               if not (re.fullmatch(r"[0-9a-f]{16}", sceau) and jour(quand) and jour(quand) >= RETRAIT and len(raison.strip()) >= 60)
+               or nom in RELEVES or nom in GELS or os.path.exists(os.path.join(PG.DOSSIER, nom + ".json"))}
+chk(f"un relevé RETIRÉ reste inscrit — son sceau du premier jour, le jour, la raison — et son fichier n'est plus au dossier "
+    f"({len(RELEVES_RETIRES)} : {', '.join(RELEVES_RETIRES)})", bool(RELEVES_RETIRES) and not retires_mal, retires_mal)
+sceaux = [s for _, s in GELS.values()] + list(RELEVES.values()) + [s for s, _, _ in RELEVES_RETIRES.values()]
 chk("les sceaux sont tous différents (deux fichiers ne se couvrent pas l'un l'autre)", len(set(sceaux)) == len(sceaux))
 
 # le contrôle sait rougir : une empreinte retouchée à la main, sans révision, casse le sceau ; écrite en révision, elle passe
@@ -324,7 +338,7 @@ if os.path.isfile(MESURE):
 lignes = mesure.split("\n")
 absents = [nom for nom, (nombre, _) in GELS.items()
            if not any(f"`{nom}.json`" in li and re.search(rf"\|\s*{nombre}\s*\|", li) for li in lignes)]
-absents += [nom for nom in RELEVES if f"`{nom}.json`" not in mesure]
+absents += [nom for nom in list(RELEVES) + list(RELEVES_RETIRES) if f"`{nom}.json`" not in mesure]   # (une mesure datée ne se réécrit pas)
 chk("docs/site/mesures/2026-12-27_retrait_streamlit.md existe, cite le commit du retrait, et nomme chaque gel sur une ligne qui porte son "
     "nombre d'empreintes du premier jour, et chaque relevé", bool(mesure) and PG.COMMIT in mesure and not absents, absents or "mesure absente")
 

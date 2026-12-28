@@ -7,8 +7,8 @@ bidirectionnelle), retiré le 27/12/2026 — ``tests/test_dalle_moteur.py`` gard
 
 - ``entree``  : listes, bornes et valeurs par défaut de l'écran, classes de béton, normalisation ;
 - ``moteur``  : couches (treillis, barres, n barres), centre de gravité, calcul des sections, vérifications, sélecteur
-  de la nappe de base — et le FORMAT complet (entrée, sortie) dans sa docstring ;
-- ``fichier`` : la lecture d'un fichier de l'écran Streamlit (« dalle_ba.json », migration v1 comprise).
+  de la nappe de base — et le FORMAT complet (entrée, sortie) dans sa docstring.
+
 La base des treillis soudés est ``beton/treillis.py`` (partagée avec les prédalles).
 """
 from .moteur import (  # noqa: F401 — l'API

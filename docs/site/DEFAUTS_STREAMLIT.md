@@ -377,6 +377,7 @@ Le site ne reproduit plus cet écran depuis le 10/11/2026 (docs/site/LOT_Q_QUATR
 - Case « Détail des calculs » : le site montre toujours le détail dans la fenêtre de calcul.
 - « Réinitialiser » : le site crée une note neuve.
 - Enregistrement AU FORMAT raideur_sol.json : le site relit ce fichier mais enregistre son .stab.
+  *(28/12/2026, migration, étape 4 : le site ne relit plus ce fichier.)*
 - La position de référence SCIA ne se choisit pas dans le cadre Résultat (il n'a pas de champ) mais en section 2.
 - Une erreur de lecture d'un fichier d'essai s'affiche en toast (passager), là où Streamlit laisse un st.error dans l'expander.
 

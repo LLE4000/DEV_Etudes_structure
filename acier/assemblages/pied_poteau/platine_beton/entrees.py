@@ -16,6 +16,7 @@ from acier.bibliotheques import DB, PERSO, noms
 from acier.js import N
 from acier.assemblages import materiau as MT
 from acier.assemblages import ed_saisi as ES
+from beton.donnees import classes as CB
 
 FORME_I = "Profilé en I ou H"
 FORME_RHS = "Profil creux rectangulaire ou carré (RHS / SHS)"
@@ -23,7 +24,7 @@ TYPE_TETE = "Tige à tête (ou plaque d'ancrage)"
 TYPE_CROSSE = "Tige à crosse (adhérence)"
 TYPE_ETA = "Tige post-installée (valeurs de l'ETA)"
 OUI, NON = "Oui", "Non"
-BETONS = ["C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60"]
+BETONS = list(CB.plage("C20/25", "C50/60"))
 
 # PÉRIMÈTRE de la vérification. Par défaut, l'EN 1993-1-8 seule décide :
 # platine (épaisseur), tiges (acier), poteau, cordons, béton d'APPUI (fjd) ;

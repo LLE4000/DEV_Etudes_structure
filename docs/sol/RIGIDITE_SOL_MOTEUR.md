@@ -161,14 +161,15 @@ Le contrat commun (`tests/test_api_web_modules.py sol`) : 17 OK, parcours de 200
 | Détail par sondage (tassement, q_net, z d'influence, k, arrêt, formules, tranches, h sans module) | fenêtre de calcul de chaque sondage (positions, formules substituées, tranches, arrêt) et fenêtre « Zonage » |
 | Modes 3 à 6 : champs, bloc, formules, tableaux, avertissements, légendes | section 2 du mode, verdict, lignes, fenêtre de calcul ; vues « q = k·w », « Comparaison » et « Diffusion » (sol homogène), « Graphique » et « Tableau » de l'abaque, « Coupe » du plat |
 | Fiche mémo, pied de page | section « Fiche mémo », messages du résultat |
-| 💾 Enregistrer / 📂 Ouvrir (raideur_sol.json) | le fichier .stab du site ; « Reprendre un fichier de l'écran Streamlit » relit raideur_sol.json |
+| 💾 Enregistrer / 📂 Ouvrir (raideur_sol.json) | le fichier .stab du site (la reprise d'un `raideur_sol.json` est retirée le 28/12/2026 : migration, étape 4) |
 | Nouveaux sur le site (dessins seulement) | vue « Coupe » (semelle sur le profil, à l'échelle, profondeur d'influence) et vue « Sondages » (côte à côte) |
 
 **Non couvert sur le site** : l'import d'un PDF à courbes vectorielles (PyMuPDF n'existe pas dans le navigateur : le
 bouton accepte GEF, CSV, TXT et renvoie le PDF vers l'écran Streamlit) ; la note PDF (hors périmètre du site, bouton
 grisé) ; le champ « Nom du projet » (seulement repris dans la note PDF ; le site a le nom de la note) ; la case « Détail des
 calculs » (le site montre toujours le détail, dans la fenêtre de calcul) ; « Réinitialiser » (le site crée une note neuve) ;
-l'enregistrement AU FORMAT de l'écran (le site relit raideur_sol.json mais enregistre son .stab). Pas de sélecteur
+l'enregistrement AU FORMAT de l'écran (le site enregistre son .stab ; depuis le 28/12/2026 il ne relit plus
+raideur_sol.json). Pas de sélecteur
 trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le type de sol est une description du terrain).
 
 ## 5 · Défauts constatés dans l'écran Streamlit (reproduits par le moteur, écrits ici)
@@ -663,7 +664,8 @@ plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rappo
   l'écran d'origine : le site écrit la saisie (« 7,15 »), l'écran l'écrivait au dixième (« 7,2 »).
 
 **Les mots de l'écran (K2.6, même décision).** La rubrique « Reprise de Streamlit » devient « Reprendre un ancien fichier
-(raideur_sol.json) » (la fonction reste) ; l'aide de l'import, le message du plafond de calcul et les légendes des deux
+(raideur_sol.json) » (la fonction reste — *jusqu'au 28/12/2026 : la rubrique et son lecteur sont retirés, migration,
+étape 4*) ; l'aide de l'import, le message du plafond de calcul et les légendes des deux
 tableaux ne nomment plus l'écran d'origine ni un fichier de la doc. Le « module OEDOMÉTRIQUE » et une couche « sans
 module » sont des grandeurs, nommées comme telles par la garde de l'écran (tests/test_reperes_ecrans.py).
 

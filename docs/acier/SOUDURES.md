@@ -862,7 +862,8 @@ ancienne note C7 et l'onglet d'un angle qui n'est pas droit ; et deux de chaque 
 - **Les milliers** d'une ligne du moteur sont groupés (« I_x = 1 857,4 cm⁴ », « max(1 527, 0)/259,2 »).
 - Reste VOULU, et nommé dans la garde : la bulle au survol écrit ses contraintes à une décimale, la carte à deux (la
   spécification de l'écran, dite dans `api_web/soudures_carte.py`).
-- « Importer un ancien fichier (.json) » : le nom de l'écran d'origine ne se lit plus.
+- « Importer un ancien fichier (.json) » : le nom de l'écran d'origine ne se lit plus. *(28/12/2026, migration,
+  étape 4 : le bouton et son lecteur sont retirés ; une note du site, version 1 comprise, se relit toujours.)*
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

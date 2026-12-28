@@ -7,7 +7,7 @@ Choisir un type de hourdis COPIE les valeurs de sa fiche dans le cas (``etat.app
 gabarit livré a perdu ses repères internes le 19/12/2026 (« depuis la fiche du fabricant (P-1) … »), la source d'une filière du
 catalogue son chemin de fichier le 23/12/2026 : une note enregistrée avant garde l'ancien, à l'écran et dans sa note PDF.
 
-La règle, à l'OUVERTURE d'une note (``api_web/plancher.normaliser`` et le fichier de l'écran d'origine, ``etat.charger``) :
+La règle, à l'OUVERTURE d'une note (``api_web/plancher.normaliser``) :
 un texte ÉGAL MOT POUR MOT à un ancien gabarit est remplacé par celui d'aujourd'hui, lu dans la fiche livrée — jamais un
 texte que l'utilisateur a retouché, ne serait-ce que d'une espace ; jamais un filtre à l'affichage. Aucune valeur ne
 change : le calcul d'une note migrée est le même, au bit près (tests/test_etats_anciens.py)."""

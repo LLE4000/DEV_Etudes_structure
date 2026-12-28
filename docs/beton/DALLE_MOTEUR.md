@@ -39,7 +39,7 @@ son écran est l'établi compact des trois modules béton armé, aux places de l
 | `beton/treillis.py` | la base des treillis soudés (Øl/Øt/el/et), copie TENUE de `modules/treillis.py` (l'écran reste inchangé) : mêmes treillis, mêmes fonctions, mêmes résultats au bit près ; plus `est_canonique` et `fils`. Le module Prédalles l'emploiera |
 | `beton/dalle/entree.py` | les listes, bornes et défauts de l'écran, les classes de béton (`beton_classes.json`, lu depuis le paquet), la normalisation stricte d'une dalle |
 | `beton/dalle/moteur.py` | les couches, le centre de gravité, le calcul d'une section, les vérifications dans l'ordre de l'écran, les avertissements, le sélecteur de la nappe de base — et le **format complet** (entrée, sortie) dans sa docstring |
-| `beton/dalle/fichier.py` | la lecture d'un fichier de l'écran (« 💾 Enregistrer » : `dalle_ba.json`, migration v1 → v2 comprise), avec ce que l'écran y remplace en silence |
+| ~~`beton/dalle/fichier.py`~~ | RETIRÉ le 28/12/2026 (migration, étape 4) : il lisait un fichier de l'écran (« 💾 Enregistrer » : `dalle_ba.json`) ; le site n'ouvre plus les fichiers de l'ancienne application |
 | `tests/test_dalle_moteur.py` | données, contrôles à la main, parité (calcul, couches, écran, note PDF, fichier), couverture, sélecteur, fichiers, format, pureté, **mutations** (169 contrôles, 5 s) |
 
 Chaque fonction reprend l'expression de l'écran **dans le même ordre d'opérations** : les flottants sont identiques au
@@ -50,7 +50,7 @@ bit près (99,6 % des comparaisons ; le reste est relu dans les pourcentages de 
 ```python
 from beton.dalle import moteur as M
 
-M.classes_beton() -> dict                       # beton_classes.json (copie)
+M.classes_beton() -> dict                       # beton_classes.json (copie ; lecteur : beton/donnees/classes.py)
 M.nouvelle_dalle() -> dict                      # « Dalle 1 », bande 100 × 20 cm, C30/37, B500, enrobage 3, principale Y, γs 1,5
 M.nouvelle_section(nom="A") -> dict             # sans sollicitation, un treillis 10/10/100/100 sur chacune des quatre nappes
 M.nouvelle_couche(base=True) -> dict            # base : treillis 10/10/100/100 ; renfort (bouton ＋) : 3 Ø12 « n barres »
@@ -58,9 +58,6 @@ M.nom_section_suivant(dalle) -> str             # la première lettre libre (A, 
 M.normaliser(dalle) -> dict                     # complétée et contrôlée ; ValueError hors du domaine de l'écran
 M.verifier(dalle) -> dict                       # le calcul de toutes les sections
 M.candidats_base(dalle, i_section, face, familles=None) -> list   # face = "inf_x" | "sup_x" | "inf_y" | "sup_y"
-
-from beton.dalle import fichier
-fichier.lire(payload) -> {"dalles": [...], "gamma_s", "jeu_premier_lit", "remarques": [...]}
 ```
 
 **Entrée** (cm, kN, kN·m par bande ; Ø et espacements en mm ; une clé absente ou `null` prend le défaut de l'écran) :
@@ -176,7 +173,7 @@ synchronisations des champs « Dist. axe » et « CDG », puis compare au moteur
   chaque dalle ;
 - **la note PDF** : `modules/export_pdf_dalle._compute_section`, seconde copie du calcul dans l'écran ;
 - **le fichier** : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/dalle/fichier.py`,
-  redonne la note.
+  redonne la note (*28/12/2026 : ce lecteur est retiré ; ses six empreintes ont quitté le gel par une révision écrite*).
 
 **79 notes, 88 dalles, 135 sections** : 47 cas écrits (défauts, bidirectionnelle complète, principale X, renforts en
 « n barres » posés à l'automatique et à 8 cm, audit C-1, barres partout, les cinq bétons, B400, γs 1,0 / 1,15 / 1,5 /

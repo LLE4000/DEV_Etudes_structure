@@ -24,7 +24,7 @@ est relu dans les pourcentages de l'écran, à 3·10⁻¹⁶ près).
 ```python
 from beton.poutre import moteur as M
 
-M.classes_beton() -> dict                       # beton_classes.json (copie)
+M.classes_beton() -> dict                       # beton_classes.json (copie ; lecteur : beton/donnees/classes.py)
 M.nouvelle_poutre() -> dict                     # « Poutre 1 », 20 × 40, C30/37, B500, γs 1,5, une section « A »
 M.nouvelle_section(nom="A") -> dict             # 2Ø16 / 2Ø16, un étrier Ø10, pas 30 cm, sans sollicitation
 M.nom_section_suivant(poutre) -> str            # la première lettre libre (A, B, …, Z, AA…)

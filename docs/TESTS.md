@@ -697,7 +697,9 @@ commit qui la contient : `a5c3cf62`) ; ce que ces suites prouvaient est gardé a
 chiffres : `docs/site/mesures/2026-12-27_retrait_streamlit.md`.
 
 **Un gel** — `tests/parite_gelee/<suite>.json` : pour chaque cas de la parité, l'EMPREINTE de ce que le site donnait le jour
-du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze gels, 3 733 empreintes. L'outil
+du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze gels, 3 733 empreintes (3 721 depuis le
+28/12/2026 : quatorze empreintes de ce qu'un lecteur d'ancien fichier relisait sont parties avec lui, deux sont nées
+pour tenir les défauts du moteur du sol — des révisions écrites, chacune avec sa raison). L'outil
 (`tests/parite_gelee/__init__.py`) :
 
     from parite_gelee import Gel, conclure
@@ -713,7 +715,9 @@ du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze g
 - sans son fichier, une suite S'ARRÊTE : elle ne passe pas à vide.
 
 **Un relevé** — là où l'écran était lui-même la donnée (ce qu'il affichait, ce qu'il écrivait, ses états), ce qu'il donnait
-est gardé tel quel : six fichiers du même dossier, chacun avec `quoi`, `commit`, `releve`.
+est gardé tel quel : cinq fichiers du même dossier, chacun avec `quoi`, `commit`, `releve`. Ils étaient six le jour du
+retrait : `sol_fichiers.json` est parti le 28/12/2026 avec le lecteur qu'il tenait. Un relevé RETIRÉ reste inscrit dans la
+garde (`RELEVES_RETIRES` : son sceau du premier jour, le jour, la raison) ; son fichier se retrouve dans l'historique.
 
 **Un regel se décide.** Un gel ne s'écrit qu'une fois. Changer une empreinte, c'est dire que le site ne donne plus ce que
 l'écran donnait : cela demande une raison écrite, gardée dans le fichier avec les empreintes d'avant.
@@ -723,9 +727,10 @@ l'écran donnait : cela demande une raison écrite, gardée dans le fichier avec
 
 **La garde** — `tests/test_parite_gelee.py` : l'outil (ce qu'une empreinte distingue, ce qu'elle refuse, un gel joué dans un
 dossier provisoire : gel manquant, bit changé, clé oubliée, clé inconnue, regel sans raison) ; les FICHIERS — le dossier
-tient exactement les quinze gels et les six relevés, et chacun a son SCEAU : l'empreinte de son premier jour, les révisions
-défaites. Un gel ou un relevé modifié à la main, un regel passé sans que la garde soit mise à jour, rougissent. Chaque gel
-est ouvert par UNE suite, qui le conclut une fois ; la mesure datée nomme chaque gel avec son nombre d'empreintes.
+tient exactement les quinze gels et les cinq relevés, et chacun a son SCEAU : l'empreinte de son premier jour, les
+révisions défaites. Un gel ou un relevé modifié à la main, un regel passé sans que la garde soit mise à jour,
+rougissent. Chaque gel est ouvert par UNE suite, qui le conclut une fois ; la mesure datée nomme chaque gel avec son
+nombre d'empreintes.
 
 **La contre-épreuve.** Un gel n'a de valeur que pris sur le code d'avant : les suites adaptées ont été rejouées dans un
 arbre de travail du commit `a5c3cf62` (`git worktree add`, puis `tests/` remplacé par celui d'aujourd'hui) — 18 suites,
@@ -739,3 +744,27 @@ vide). La suite lit l'arbre de syntaxe de chaque fichier Python suivi par git �
 `import a.b` ou `from a.b import c` dont le premier nom est un paquet du dépôt mène à un fichier, à un paquet qui contient
 du code (un dossier réduit à son `__pycache__` n'en est pas un), ou à un nom que le paquet définit ; et qu'aucun fichier
 n'importe `streamlit`. Elle sait rougir (un petit dépôt fabriqué, cinq imports cassés nommés avec leur ligne).
+
+## Une donnée, un lecteur ; une liste commune, une écriture : `tests/test_bibliotheques_sources.py` (28/12/2026)
+
+L'étape 4 de la migration réunit ce que plusieurs modules écrivaient chacun (`docs/site/MIGRATION_ETAPE_4.md` § 3). La
+suite empêche le retour des copies. Elle lit l'arbre de syntaxe des fichiers Python suivis par git, hors `tests/` et
+`outils/`, et compare les objets chargés :
+
+- **un fichier de données, un lecteur** : le registre `LECTEURS` nomme, pour chacun des onze fichiers JSON du code, le
+  fichier qui l'ouvre ; tout autre fichier qui écrit ce nom dans son code (docstrings exclues) rougit. Les exceptions
+  sont nommées avec leur raison — une seule est un second lecteur (`rdm/section_profils.py`, qui ne charge pas numpy) ;
+- **le béton** : la poutre, la dalle, la prédalle et leurs notes désignent la même table ; les listes des ancrages, du
+  pied de poteau, du générateur SAF et de la maturité sont figées (contenu, ordre, type) et prises dans le tableau 3.1 ;
+  aucun fichier n'écrit trois noms de classes à la suite, sauf la table R'wk du classeur des fondations de grue ;
+- **les armatures** : nuances, listes de diamètres communes et masse volumique figées ; les modules désignent le MÊME
+  objet (`is`) ; les douze listes de diamètres que le site propose sont dans la série du tableau des armatures du
+  bureau ; le registre `LISTES_DE_DIAMETRES` compte les listes écrites dans `beton/` et `saf/`, fichier par fichier —
+  une liste nouvelle s'y inscrit avec sa raison, ou se désigne ;
+- **l'acier, le bois** : les trois écrans lisent les nuances par la même fonction ; chaque liste de nuances est prise
+  dans la table `acier/materiaux.py` ; les bois du plancher sont des classes de `bois/poutre/donnees.py` ;
+- **les constantes physiques** écrites dans plusieurs moteurs (le module de l'acier, sa masse volumique) valent partout
+  la même chose, au type près.
+
+Elle sait rougir : neuf contrôles sur des sources fabriquées (un second lecteur, une liste recopiée, une constante qui
+diverge). Les registres d'exceptions ne peuvent que se vider : y ajouter une ligne demande une raison écrite.

@@ -299,13 +299,17 @@ W._faire(e, (["plancher", "hourdis", "M_Rd"], "90"), (["plancher", "hourdis", "V
 chk("« Garder ces valeurs comme fiche » : la fiche de hourdis entre au catalogue du fichier et devient le type",
     e["fiches"]["hourdis"][0]["M_Rd"] == 90.0 and cas(e)["plancher"]["hourdis"]["type_cat"] == "SP 200 · 2026")
 
-# le fichier de l'écran Streamlit
+# le fichier de l'ancienne application ne s'ouvre plus
+# (28/12/2026, migration, étape 4 — la suite SUIT : elle tenait « Ouvrir un fichier JSON des charges sur plancher », retiré avec son
+#  lecteur, décision du propriétaire)
 h = W.exemple("hourdis")
-texte = ET.texte_json({k: v for k, v in h.items() if k != "site"})
 e = W.nouvel_etat()
-chk("un fichier JSON de l'écran Streamlit s'ouvre (tous les cas, les fiches)", mod(e, ["note", "ouvrir"], {"nom": "c.json", "texte": texte}) is None
-    and cas(e)["nom"] == "C1 levage en rive" and json.dumps(W._calculer(e, cas(e))["res"], sort_keys=True) == json.dumps(W._calculer(h, cas(h))["res"], sort_keys=True))
-chk("un fichier qui n'est pas du module est refusé, la note reste", "refusé" in mod(e, ["note", "ouvrir"], {"nom": "x.json", "texte": '{"module": "poutre"}'}))
+avant_ = json.dumps(e, sort_keys=True)
+chk("le champ « note/ouvrir » n'existe plus : un fichier de l'ancienne application est refusé comme tout champ inconnu, la note intacte",
+    "inconnu" in (mod(e, ["note", "ouvrir"], {"nom": "c.json", "texte": "{}"}) or "") and json.dumps(e, sort_keys=True) == avant_
+    and not any(hasattr(ET, n_) for n_ in ("charger", "payload", "texte_json")), mod(e, ["note", "ouvrir"], {"nom": "c.json", "texte": "{}"}))
+chk("aucun champ de fichier ne propose plus d'ouvrir un fichier JSON", "Ouvrir un fichier JSON" not in json.dumps(W.resultat(h), ensure_ascii=False)
+    and 'data-chemin="note/ouvrir"' not in json.dumps(W.resultat(h), ensure_ascii=False))
 
 # chaque champ affiché pointe l'état : le réécrire avec sa valeur ne change rien (sur les notes complètes)
 CHAMPS = re.compile(r'<input data-chemin="([^"]+)" data-sorte="(nombre|entier|texte)"[^>]*?value="([^"]*)"')
@@ -431,7 +435,11 @@ chk("une note d'avant le catalogue (sans e_chape, M_Rd_chape, fck_exigee) est co
     h_av["e_chape"] is None and not h_av["M_Rd_chape"] and h_av["chape"]["fck_exigee"] == 25.0
     and ET.nouvel_etat()["cas"][0]["plancher"]["hourdis"]["e_chape"] == 0.05,
     (h_av.get("e_chape"), h_av.get("M_Rd_chape"), h_av["chape"].get("fck_exigee")))
-chk("le format de fichier de l'écran Streamlit est relu tel quel", W.normaliser(ET.payload(ET.nouvel_etat()))["cas"][0]["nom"] == "C1")
+try:
+    W.normaliser({"module": "charges_plancher", "version": 1, "etat": ET.nouvel_etat()})
+    chk("le format de fichier de l'ancienne application n'est plus déballé : une note sans liste de cas est illisible", False)
+except ValueError as err_:
+    chk("le format de fichier de l'ancienne application n'est plus déballé : une note sans liste de cas est illisible", "illisible" in str(err_), err_)
 rq = req(action="calculer", etat=W.exemple("dalle"))
 chk("par le routeur : réponse complète", rq.get("ok") and rq["resume"]["niveau"] in ("p", "f", "r"))
 
@@ -625,15 +633,6 @@ vm = next(v for v in W.resultat(e)["vues"] if v["cle"] == "methode")
 contenu = json.dumps(vm, ensure_ascii=False)
 chk("méthode : UNE ligne pour le catalogue (« Hourdis Ergon 2018 », 7 profils, 53 variantes), pas une par variante",
     "Hourdis Ergon 2018" in contenu and "53 variantes" in contenu and "SP 150-5X" not in contenu, contenu[:200])
-# un fichier d'avant le catalogue (sans e_chape) s'ouvre ; l'épaisseur exigée est vide (aucune condition)
-vieux = {k: v for k, v in W.exemple("hourdis").items() if k != "site"}
-for c_ in vieux["cas"]:
-    c_["plancher"]["hourdis"].pop("e_chape", None)
-e = W.nouvel_etat()
-chk("un fichier d'avant le catalogue (sans e_chape) s'ouvre ; e_chape complété à vide",
-    mod(e, ["note", "ouvrir"], {"nom": "v.json", "texte": ET.texte_json(vieux)}) is None
-    and cas(e)["plancher"]["hourdis"]["e_chape"] is None)
-
 # ------------------------------------------------------------------ l'établi compact (la mise en forme des poutres, 12/11/2026)
 import html as _html  # noqa: E402
 

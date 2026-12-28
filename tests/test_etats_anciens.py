@@ -80,9 +80,6 @@ chk("le MÊME calcul, le même écran : la note d'avant et la même note au text
 for retouche in (P1 + " ", P1.replace("Renseigner", "Renseigner :"), "Fiche du fabricant, page 12"):
     r = RJ.req("plancher", {"action": "calculer", "etat": avec_source(generique, retouche)})
     chk(f"un texte retouché reste le sien (« …{retouche[-24:]} »)", r.get("ok") and ET.cas_actif(r["etat"])["plancher"]["hourdis"]["source"] == retouche)
-fichier = json.loads(ET.texte_json(avec_source(generique, P1)))
-chk("le fichier de l'écran d'origine passe par la même porte (etat.charger)",
-    ET.cas_actif(ET.charger(fichier))["plancher"]["hourdis"]["source"] == NOUVEAU)
 note_ancienne = avec_source(generique, P1)
 anciens, MIG.ANCIENS = MIG.ANCIENS, {}
 r = RJ.req("plancher", {"action": "calculer", "etat": note_ancienne})

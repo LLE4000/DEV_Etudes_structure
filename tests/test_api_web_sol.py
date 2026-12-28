@@ -280,11 +280,13 @@ chk("un essai dont les dernières mesures n'ont pas de frottement (l'écran Stre
 #  Python d'une lecture ratée ; le texte AFFICHÉ est celui d'avant, tenu ci-dessous sur ses trois phrases entières)
 from sol import imports as SI  # noqa: E402
 bruts = [R.decoupage_impossible(0.2), SI.PDF_REFUSE, R.EXPORT_COUCHES_IMPOSSIBLE]
-dits = [M._dit(t) for t in bruts] + [M._dit("sondage illisible dans le fichier : {'id': None}"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+# (28/12/2026, la suite SUIT : « sondage illisible dans le fichier » était le refus du lecteur de raideur_sol.json, retiré —
+#  le refus qui porte encore une valeur Python est celui d'un identifiant de sondage, à l'ouverture d'une note)
+dits = [M._dit(t) for t in bruts] + [M._dit("identifiant de sondage illisible : 'x'"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
 chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
     "un refus déjà juste ne change pas",
     not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
-    and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "sondage illisible dans le fichier" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
+    and "0,2 m, n'ont pas d'indice Ic" in dits[0] and dits[3] == "identifiant de sondage illisible" and dits[4] == "Largeur B : au moins 0,2 (saisi : −20,5)", dits)
 chk("… et sol/ les écrit lui-même ainsi : les trois phrases affichées le jour du retrait de Streamlit, au mot près",
     dits[:3] == bruts and bruts == [
         "Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de 0,2 m, n'ont pas d'indice Ic (frottement nul ou absent, "
@@ -292,20 +294,15 @@ chk("… et sol/ les écrit lui-même ainsi : les trois phrases affichées le jo
         "Un rapport PDF ne se lit pas ici : importer le fichier GEF ou CSV du bureau d'essais, ou recopier ses valeurs.",
         "Export des couches impossible : une couche au moins n'a pas de module (pas d'indice Ic, faute de frottement fs)."], bruts)
 
-# ================================================================== 5. le fichier de l'écran Streamlit
-print("\n=== 5. Reprendre le fichier « Enregistrer » de l'écran Streamlit")
-payload = {"version": "v5.0", "soundings": [{"id": 1, "nom": "P1"}, {"id": 4, "nom": "P4"}], "orders": {"1": [1, 2], "4": [3]},
-           "values": {"rs_mode": "2. Profil de sol saisi à la main", "rs_B": 3.0, "rs_L": 5.0, "rs_q": 220.0, "rs_nappe_active": True, "rs_nappe": 1.5,
-                      "snd1_nom": "P1", "snd1_layer_1_h": 2.0, "snd1_layer_1_type": "Limon (loess)", "snd1_layer_1_M": 20.0,
-                      "snd1_layer_2_h": 10.0, "snd1_layer_2_type": "Sable dense", "snd1_layer_2_M": 70.0, "snd4_nom": "P4",
-                      "snd4_layer_3_h": 8.0, "snd4_layer_3_type": "Argile ferme / raide", "snd4_layer_3_M": 30.0}}
-r = mod(e0, ["streamlit"], {"nom": "raideur_sol.json", "texte": json.dumps(payload)})
-att = R.depuis_payload(payload, "F1")
-chk("le fichier raideur_sol.json de l'écran remplace la fondation ouverte, relu par le moteur (depuis_payload), son nom gardé",
-    moteur_de(r["etat"]["fondations"][0]) == att and r["etat"]["fondations"][0]["mode"] == "profil")
-chk("un fichier qui n'est pas celui de l'écran est refusé avec un message ; la note reste intacte",
-    mod(e0, ["streamlit"], {"nom": "x.json", "texte": "{\"a\": 1}"})["etat"] == e0
-    and "Fichier refusé" in mod(e0, ["streamlit"], {"nom": "x.json", "texte": "pas du json"})["message"])
+# ================================================================== 5. le fichier de l'ancienne application
+print("\n=== 5. Le fichier « raideur_sol.json » de l'ancienne application ne s'ouvre plus")
+# (28/12/2026, migration, étape 4 : le site n'ouvre plus les fichiers de l'application Streamlit — décision du propriétaire.
+#  La rubrique « Reprendre un ancien fichier » et son lecteur sont retirés ; la suite SUIT : elle tenait l'ouverture.)
+r = mod(e0, ["streamlit"], {"nom": "raideur_sol.json", "texte": json.dumps({"version": "v5.0", "soundings": [], "orders": {}, "values": {}})})
+chk("le champ « streamlit » n'existe plus : un fichier de l'ancienne application est refusé comme tout champ inconnu, la note intacte",
+    r["ok"] and r["message"] == "Champ inconnu : streamlit" and r["etat"] == e0 and not hasattr(R, "depuis_payload"), r.get("message"))
+chk("aucune rubrique, aucun champ de fichier ne propose plus de reprendre un ancien fichier",
+    "Reprendre un ancien fichier" not in r0["donnees"] and 'data-chemin="streamlit"' not in r0["donnees"] and "raideur_sol" not in r0["donnees"])
 
 # ================================================================== 6. les cas de l'écran : avertissements, statuts
 print("\n=== 6. Les avertissements de l'écran et le statut de la note")
@@ -459,17 +456,6 @@ chk("une note .stab aux nombres démesurés : erreur lisible (ValueError nommant
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"sondages": [{"couches": [{"h": 1}], "points": [[1, 1e300, 2]]}]}]})
 chk("des mesures CPT démesurées dans une note : refusées (« mesure illisible »)", rr["ok"] is False and "mesure illisible" in rr["erreur"],
     rr.get("erreur"))
-for payload, mot in (({"version": "v5.0", "soundings": [None], "values": {}}, "sondage illisible"),
-                     ({"version": "v5.0", "soundings": [{"id": "x"}], "values": {}}, "sondage illisible"),
-                     ({"version": "v5.0", "soundings": [{"id": 1}], "orders": {"1": "abc"}, "values": {}}, "ordre des couches"),
-                     ({"version": "v5.0", "soundings": "abc", "values": {}}, "illisible")):
-    rr = mod(e0, ["streamlit"], {"nom": "raideur_sol.json", "texte": json.dumps(payload)})
-    chk(f"fichier Streamlit abîmé ({mot}) : refusé en français, la fondation reste intacte",
-        rr["ok"] and (rr["message"] or "").startswith("Fichier refusé") and mot in rr["message"] and "NoneType" not in rr["message"]
-        and rr["etat"] == e0, rr.get("message"))
-ok_ent = R.depuis_payload({"version": "v5.0", "soundings": [{"id": 1.0, "nom": "A"}], "orders": {"1": [1]}, "values": {"snd1_layer_1_h": 4.0}})
-chk("un identifiant de sondage écrit 1.0 (entier en flottant) reste accepté, comme int() de l'écran", ok_ent["sondages"][0]["id"] == 1
-    and ok_ent["sondages"][0]["couches"][0]["h"] == 4.0)
 vues0 = {v["cle"]: v["svg"] for v in r0["vues"]}
 # (lot DH, étape 5, la suite SUIT : les phrases écrites SOUS les graphiques répétaient la légende de leur vue — ôtées)
 legendes0 = {v["cle"]: v["legende"] for v in r0["vues"]}
@@ -536,12 +522,12 @@ RUB = lambda h: re.findall(r'<div class="sec( open)?" data-sec="([^"]+)"( data-s
 SEC2 = ' data-secondaire="1"'
 chk("la colonne de gauche est celle de l'établi compact : la ligne de la fondation ouverte, puis ses rubriques",
     'class="et-arbre et-arbre-c" data-fondationsol="0"' in d0 and d0.count('data-chemin="nom"') == 1, d0[:200])
-chk("sondage CPT, UN sondage : « Fondation » et le sondage (ouverts : c'est là qu'on colle l'essai), sans rubrique « Sondages », puis trois "
-    "rubriques secondaires (options de calcul, reprise de Streamlit, fiche mémo)",
-    RUB(d0) == [(" open", "fo", ""), (" open", "s1", ""), ("", "op", SEC2), ("", "rs", SEC2), ("", "me", SEC2)], RUB(d0))
+chk("sondage CPT, UN sondage : « Fondation » et le sondage (ouverts : c'est là qu'on colle l'essai), sans rubrique « Sondages », puis deux "
+    "rubriques secondaires (options de calcul, fiche mémo)",
+    RUB(d0) == [(" open", "fo", ""), (" open", "s1", ""), ("", "op", SEC2), ("", "me", SEC2)], RUB(d0))
 d2s = mod(e0, ["sondages", "+"], 1)["donnees"]
 chk("… DEUX sondages : la rubrique « Sondages » (leur k, lequel est dessiné) revient, et les sondages sont repliés",
-    RUB(d2s) == [(" open", "fo", ""), ("", "so", ""), ("", "s1", ""), ("", "s2", ""), ("", "op", SEC2), ("", "rs", SEC2), ("", "me", SEC2)]
+    RUB(d2s) == [(" open", "fo", ""), ("", "so", ""), ("", "s1", ""), ("", "s2", ""), ("", "op", SEC2), ("", "me", SEC2)]
     and 'data-chemin="trace"' in d2s and 'data-chemin="trace"' not in d0, RUB(d2s))
 chk("… « Ajouter un sondage » reste atteignable avec un seul sondage : dans les actions de sa rubrique",
     d0.count('data-chemin="sondages/+"') == 1 and d2s.count('data-chemin="sondages/+"') == 3, (d0.count('data-chemin="sondages/+"'), d2s.count('data-chemin="sondages/+"')))
@@ -555,8 +541,8 @@ for m_, champs in (("rapide", ("rapide/q", "rapide/w")), ("theories", ("theories
                    ("abaque", ("abaque/B", "abaque/w_ref")), ("plat", ("plat/B", "plat/L", "plat/alpha", "plat/E", "plat/mortier"))):
     rm = mod(e0, ["mode"], m_)
     fo = re.split(r'<div class="sec(?: open)?" data-sec=', rm["donnees"])[1]              # la première rubrique, entière
-    chk(f"mode {m_} : ses champs sont dans la rubrique « Fondation », sous la méthode ; deux rubriques secondaires ; un bloc, une fenêtre",
-        RUB(rm["donnees"]) == [(" open", "fo", ""), ("", "rs", SEC2), ("", "me", SEC2)] and 'data-chemin="mode"' in fo
+    chk(f"mode {m_} : ses champs sont dans la rubrique « Fondation », sous la méthode ; une rubrique secondaire ; un bloc, une fenêtre",
+        RUB(rm["donnees"]) == [(" open", "fo", ""), ("", "me", SEC2)] and 'data-chemin="mode"' in fo
         and all(f'data-chemin="{k}"' in fo for k in champs) and re.findall(r'id="ck-(\w+)"', rm["volets"]) == ["s0"]
         and rm["resultat"].count('<section class="et-bloc inc" data-theme="0">') == 1 and 'class="et-tout" data-calcul="s0"' in rm["resultat"]
         and all('class="et-ent"' in v.get("entete", "") for v in rm["vues"]), (RUB(rm["donnees"]), re.findall(r'id="ck-(\w+)"', rm["volets"])))

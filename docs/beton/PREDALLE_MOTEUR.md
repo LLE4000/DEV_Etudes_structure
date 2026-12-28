@@ -31,7 +31,7 @@ l'établi compact des trois modules béton armé, aux places de la poutre (`api_
 |---|---|
 | `beton/predalle/entree.py` | la peau préfabriquée (`h_pre`, bornes de l'écran : 3 cm à min(15 ; h − 1)), les défauts de l'écran prédalle (« Prédalle 1 », h = 22, peau 6), la normalisation ; le reste est contrôlé par le moteur des dalles |
 | `beton/predalle/moteur.py` | la RÈGLE PRÉDALLE des axes automatiques, le calcul (celui du moteur des dalles sur les axes figés), les avertissements propres à la prédalle, le sélecteur de la nappe de base — et le format (entrée, sortie) dans sa docstring |
-| `beton/predalle/fichier.py` | la lecture d'un fichier de l'écran (« 💾 Enregistrer » : `predalle_ba.json`, migration v1 comprise), avec ce que l'écran y remplace en silence |
+| ~~`beton/predalle/fichier.py`~~ | RETIRÉ le 28/12/2026 (migration, étape 4) : il lisait un fichier de l'écran (« 💾 Enregistrer » : `predalle_ba.json`) ; le site n'ouvre plus les fichiers de l'ancienne application |
 | `tests/test_predalle_moteur.py` | données, contrôles à la main, parité (calcul, couches, écran, note PDF, fichier), couverture, sélecteur, fichiers, format, pureté, **mutations** |
 | `api_web/predalle.py`, `api_web/dessin_predalle.py`, `site/web/css/modules/predalle.css` | le module du site : saisie, résultat, fenêtres de calcul, sélecteur, coupes et plan à l'échelle |
 | `api_web/plaque_compact.py`, `api_web/etabli_compact.py` | l'établi compact partagé avec les dalles (et, pour les briques, la poutre) : arborescence, rubriques, nappes et couches, en-tête des vues, un bloc par section |
@@ -91,9 +91,6 @@ M.distance_auto(c, rang, face, principale, enrobage, jeu, h_pre) -> float
 M.pose(face, rang, principale) -> "predalle" | "sur_predalle" | "superieure"
 M.verifier(predalle) -> dict         # le calcul de toutes les sections
 M.candidats_base(predalle, i_section, face, familles=None) -> list   # l'axe de chaque candidat recalculé par la règle prédalle
-
-from beton.predalle import fichier
-fichier.lire(payload) -> {"predalles": [...], "gamma_s", "jeu_premier_lit", "remarques": [...]}
 ```
 
 **Entrée** : celle du moteur des dalles (`DALLE_MOTEUR.md` §2) plus `"h_pre"` (cm). **Sortie** de `verifier` : celle du
@@ -122,7 +119,8 @@ ses fonctions de défauts, de migration et de synchronisation des champs), puis 
    `open_bloc_left_right` — titre, texte de droite, état, **pourcentage exact** de chaque bloc, lignes et infobulles ;
 4. la note PDF : ce que l'écran lui envoie (`_valeurs_pour_export`, axes figés au centième) relu par
    `modules/export_pdf_dalle._compute_section` ;
-5. le fichier : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/predalle/fichier.py`.
+5. le fichier : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/predalle/fichier.py`
+   (*28/12/2026 : ce lecteur est retiré ; ses sept empreintes ont quitté le gel par une révision écrite*).
 
 **Résultats (07/11/2026, 152 contrôles au vert)** : 72 notes (80 prédalles, 115 sections : les cas de `tests/test_predalle.py`, la peau à ses
 bornes, chaque béton, B400, γs 1 / 1,15 / 2, jeu premier lit, enrobage nul, bandes de 20 à 500 cm, h de 5 à 100 cm,
@@ -153,7 +151,7 @@ saisi ignoré. Un témoin (le moteur rechargé sans altération) reste vert.
 | bandeaux Hauteur, quatre nappes (principale d'abord), Effort tranchant si V > 0 : état, %, A_s,req / A_s,min / A_s,max / A_s fourni et leurs infobulles, « d utile ≤ 0 » | résultat : verdict, une ligne par vérification (taux, couleur, nappe), groupées par section ; fenêtre de calcul par section : hypothèses, tableau, formules substituées (axes compris) |
 | icônes d'état de chaque section et de chaque prédalle | taux et couleur de chaque section (carte, groupe du résultat) et de chaque prédalle (liste de la note) |
 | ⚙️ γs, jeu premier lit (communs à la note) | section « Méthode » : γs et jeu communs à toutes les prédalles de la note |
-| 💾 Enregistrer / 📂 Ouvrir (JSON) | le .stab du site ; et « Ouvrir un fichier Streamlit » (predalle_ba.json) avec ce que l'écran remplaçait en silence |
+| 💾 Enregistrer / 📂 Ouvrir (JSON) | le .stab du site (la reprise d'un `predalle_ba.json` est retirée : l'écran le 13/11/2026, le lecteur le 28/12/2026) |
 | 🔄 Réinitialiser, 🏠 Accueil, infos projet (nom, partie, date, indice) | nouvelle note, accueil, et le cartouche de la note du site (nom, chantier, indice, date) |
 | (rien) | sélecteur de la nappe de base trié par section au mètre (✓ retenue, ★ la plus petite qui tient, axe recalculé) ; étoile sur chaque ligne ; coupes et plan à l'échelle ; avertissements ; verdict qui nomme la vérification NON conforme ; périmètre vérifié écrit sous le résultat et dans chaque fenêtre de calcul ; pictogramme de pose de chaque couche |
 

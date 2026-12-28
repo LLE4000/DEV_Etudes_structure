@@ -15,26 +15,16 @@
 - Effets locaux : EN 1992-1-1 §6.7 (pression localisée) et §6.4
   (poinçonnement), en ELU avec γQ sur la charge (P-9).
 """
-import json
 import math
-import os
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.formats import nb
 from beton.dalle import moteur as MD
+from beton.donnees import classes as CB
 
 from .modele import Hourdis, DalleBA, Chape, RD, SERVICE
 
-_RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_CHEMIN_BETON = os.path.join(_RACINE, "beton_classes.json")
-
-
-def _charger_beton():
-    with open(_CHEMIN_BETON, "r", encoding="utf-8") as fh:
-        return json.load(fh)
-
-
-BETON = _charger_beton()
+BETON = CB.table()
 """Classes de béton de l'application : fck, fck_cube, tau_lim, alpha_b, mu_a500, mu_a400."""
 
 

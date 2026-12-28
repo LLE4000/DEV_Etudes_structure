@@ -39,8 +39,6 @@ Ce que le site fait de plus que les écrans Streamlit, sans changer un chiffre :
   qui sort de la peau, couches croisées sur la prédalle) et ceux de la géométrie saisie (audit du 28/11/2026 :
   api_web/dalle_positions.avertissements_positions — une couche dans l'enrobage, deux couches qui se traversent, un y_G
   imposé hors de ses couches, une armature supérieure dans la peau d'une prédalle) ;
-- la reprise d'un fichier de l'écran Streamlit — « dalle_ba.json » OU celui de l'écran prédalle, le type déduit du
-  fichier — avec ce que l'écran y remplaçait en silence ;
 - un verdict qui, dans une dalle non conforme, nomme une vérification NON conforme (gouvernante()) ;
 - des bornes contre l'absurde, que l'écran n'a pas (SOLLICITATION_MAX, EN.H_MAX pour les longueurs saisies, NOM_MAX).
 """
@@ -109,7 +107,7 @@ def espacements_relus(x) -> List[int]:
 # l'était déjà)
 CLES_ANCIENNES = ("empilement",)
 # L'AVIS d'une note dont les chiffres changent parce que ses nappes sont désormais posées l'une sur l'autre : dit UNE
-# fois, à l'ouverture. ``normaliser`` (une note d'avant) ou la reprise d'un fichier Streamlit le posent sous CLE_AVIS ;
+# fois, à l'ouverture. ``normaliser`` (une note d'avant) le pose sous CLE_AVIS ;
 # ``resultat`` le montre en tête du résultat (C.message, un avis comme ceux du moteur, pas une erreur) et le RETIRE de
 # l'état : la note rendue, enregistrée par l'écran, est dans la forme d'aujourd'hui et ne le redit pas.
 CLE_AVIS = "avis_ouverture"
@@ -520,7 +518,7 @@ def _nombre(cle: str, valeur):
 
 
 def _bornes_site(d: Dict) -> None:
-    """Les bornes propres au site (voir SOLLICITATION_MAX) sur une dalle relue (fichier .stab, fichier Streamlit) :
+    """Les bornes propres au site (voir SOLLICITATION_MAX) sur une dalle relue (note enregistrée, fichier .stab) :
     ValueError claire."""
     if d["jeu_premier_lit"] > EN.H_MAX:
         raise ValueError(f"jeu de pose de {saisi(d['jeu_premier_lit'])} cm : au plus {EN.H_MAX} cm")
@@ -1532,8 +1530,8 @@ def resultat(etat: Dict) -> Dict:
     """Le résultat de la dalle ouverte, par le moteur de son type : la tête (le nom, modifiable là — § 1 —, et les
     dimensions, la peau dite pour une prédalle), un bloc par section (les formules mises en mots par le module du type :
     ce module-ci, ou l'aide prédalle), les avertissements, le périmètre d'une prédalle, les vues (dessin_dalle ou
-    dessin_predalle), et le résumé de la note. L'avis d'ouverture (CLE_AVIS : une note d'avant, un fichier Streamlit dont
-    les chiffres changent avec les nappes posées l'une sur l'autre) est dit en tête du résultat, une fois : il est RETIRÉ
+    dessin_predalle), et le résumé de la note. L'avis d'ouverture (CLE_AVIS : une note d'avant dont les chiffres
+    changent avec les nappes posées l'une sur l'autre) est dit en tête du résultat, une fois : il est RETIRÉ
     de ``etat`` (la note rendue ne le porte pas) ; de même l'avis des noms coupés à la relecture (CLE_NOMS). Les avis
     partent aussi dans « avis » (la liste) : js/etabli.js les dit dans le message de la page là où le résultat ne se voit
     pas à l'ouverture (le téléphone s'ouvre sur l'onglet Données)."""

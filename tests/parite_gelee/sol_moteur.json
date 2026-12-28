@@ -20,6 +20,8 @@
 "couches · légendes": "caf0f09a231fe043",
 "données · bornes": "8da4317ef7e5617b",
 "données · listes": "9970ffc7aef5489c",
+"défauts · fondation neuve": "f24b96a0c88930af",
+"défauts · modes 3 à 6": "17b6ee9e0b37b24c",
 "import · aperçus": "3ea7b5212d8a89ac",
 "import · couches_vers_csv": "5d8717f86b08b6d9",
 "import · csv des mesures brutes": "c9b16f3678efbfa2",
@@ -144,5 +146,18 @@
 "témoin · tableau rempli (GEF)": "1c4f917a18118eba",
 "témoin · type changé, qc saisi": "82016284c81d5e1e"
 },
-"revisions": []
+"revisions": [
+{
+"quand": "28/12/2026",
+"raison": "Migration, étape 4 (4-A2) : le site n'ouvre plus les fichiers de l'ancienne application. Le lecteur rigidite.depuis_payload et le relevé sol_fichiers.json partent ; les défauts du moteur, tenus jusque-là égaux au fichier de l'écran neuf relu (contrôle vert au commit 1888376d), sont gelés tels quels sous deux clés neuves.",
+"cles": [
+"défauts · fondation neuve",
+"défauts · modes 3 à 6"
+],
+"avant": {
+"défauts · fondation neuve": null,
+"défauts · modes 3 à 6": null
+}
+}
+]
 }

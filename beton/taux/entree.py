@@ -38,6 +38,7 @@ leurs repères.
 import copy
 import math
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
+from beton.donnees import armatures as ARM
 
 # ---- les formes de section : la clé → son libellé ; les talons que chaque forme porte
 FORMES = ("rectangulaire", "talon_gauche", "talon_droit", "deux_talons")
@@ -52,7 +53,7 @@ FAMILLES = ("inf", "sup", "peau")
 LIBELLES_FAMILLE = {"inf": "inférieur", "sup": "supérieur", "peau": "de peau"}
 RETOURS = (0, 1, 2)
 # Ø des barres (mm) : la série des aciers à béton (EN 10080 ; NBN A 24-302)
-DIAMETRES = (6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40)
+DIAMETRES = ARM.DIAMETRES_EN_10080
 
 # ---- les étriers
 FORMES_LIGNE = ("cadre", "cadre_interieur", "epingle")

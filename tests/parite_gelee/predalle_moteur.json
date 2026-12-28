@@ -13,13 +13,6 @@
 "données · nom_section_suivant(B)": "798640599597df7a",
 "données · nouvelle_predalle": "c13a146ae160ad1b",
 "données · nouvelle_section et renfort": "453d85a611c886c6",
-"fichier · audit I-5 : peau de 12 cm sur 8 cm, ramenée à 7 cm par l'écran (relevé)": "77eab1367352889b",
-"fichier · fichier du module Dalle ouvert ici : seuls les noms et γs sont repris (relevé)": "ad0f9ea636aef86d",
-"fichier · fichier v1 : M_inf → Mx_inf, couches → direction X (secondaire : sur la peau), renfort compris": "fe2c3774193f6c25",
-"fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 24.0, peau 7,5, principale « x » minuscule, noms": "acdc9ab1374484d3",
-"fichier · peau nulle : calculée 6 cm (« or 6.0 »), comme l'écran (relevé)": "3376cb30fecbd3a6",
-"fichier · prédalle 1 et section 1 absentes : l'écran les recrée": "5fd628b3530b49cb",
-"fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs": "9919f579eb901472",
 "parité · note 01 · défauts de l'écran (nouvelle_predalle)": "76c8e4abeb2dc04f",
 "parité · note 02 · test_predalle 1 : Mx = My = 30, sup 12 / 9, V 60 (h 22, peau 6, Y principale)": "81946a691aeceaa0",
 "parité · note 03 · test_predalle 2 : renfort inférieur principal 3 Ø12 posé SUR la prédalle": "f0bdbc40fdc0cf91",
@@ -100,5 +93,28 @@
 "sélecteur · test_predalle 3 · section 1 · inf_x": "815a5ea8bf25fce5",
 "sélecteur · trois sections · section 2 · sup_y": "daa10ba45eed5179"
 },
-"revisions": []
+"revisions": [
+{
+"quand": "28/12/2026",
+"raison": "Migration, étape 4 (4-A2) : le site n'ouvre plus les fichiers de l'ancienne application (il ne proposait déjà plus ceux des dalles depuis le 13/11/2026). Le lecteur beton/predalle/fichier.py est retiré : les empreintes de ce qu'il rendait de six fichiers de l'écran quittent le gel. Aucune empreinte du calcul ne change.",
+"cles": [
+"(retirée) fichier · audit I-5 : peau de 12 cm sur 8 cm, ramenée à 7 cm par l'écran (relevé)",
+"(retirée) fichier · fichier du module Dalle ouvert ici : seuls les noms et γs sont repris (relevé)",
+"(retirée) fichier · fichier v1 : M_inf → Mx_inf, couches → direction X (secondaire : sur la peau), renfort compris",
+"(retirée) fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 24.0, peau 7,5, principale « x » minuscule, noms",
+"(retirée) fichier · peau nulle : calculée 6 cm (« or 6.0 »), comme l'écran (relevé)",
+"(retirée) fichier · prédalle 1 et section 1 absentes : l'écran les recrée",
+"(retirée) fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs"
+],
+"avant": {
+"fichier · audit I-5 : peau de 12 cm sur 8 cm, ramenée à 7 cm par l'écran (relevé)": "77eab1367352889b",
+"fichier · fichier du module Dalle ouvert ici : seuls les noms et γs sont repris (relevé)": "ad0f9ea636aef86d",
+"fichier · fichier v1 : M_inf → Mx_inf, couches → direction X (secondaire : sur la peau), renfort compris": "fe2c3774193f6c25",
+"fichier · fichier v1 avec texte saisi « 31,5 », b = 120, h = 24.0, peau 7,5, principale « x » minuscule, noms": "acdc9ab1374484d3",
+"fichier · peau nulle : calculée 6 cm (« or 6.0 »), comme l'écran (relevé)": "3376cb30fecbd3a6",
+"fichier · prédalle 1 et section 1 absentes : l'écran les recrée": "5fd628b3530b49cb",
+"fichier · saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs": "9919f579eb901472"
+}
+}
+]
 }

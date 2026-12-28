@@ -106,6 +106,8 @@ moteurs, inchangés) : le type est déduit du fichier.
 d'import (`api_web/dalle.py`, `api_web/predalle.py`) — le bureau n'a aucune ancienne note à reprendre. Le chemin
 `fichier_streamlit` est refusé comme tout champ inconnu, la note intacte. Les lecteurs `beton/dalle/fichier.py` et
 `beton/predalle/fichier.py` restent (la note PDF et le moteur prédalle en lisent encore des fonctions).
+*Révision du 28/12/2026 (migration, étape 4)* : plus rien ne les appelait — ni le site, ni la note PDF, ni le moteur
+des prédalles — ; les deux lecteurs sont retirés.
 
 ### 2.2 Le sélecteur et les champs
 

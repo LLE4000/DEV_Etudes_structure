@@ -742,6 +742,13 @@ est cette parité gelée, et `modules/*.py` ne contient plus d'écran. Un module
    hachures, échelle) comme `acier/garde_corps/schemas.py` et `api_web/dessin_poutre.py` ; les nombres alignés ; rien
    de coupé ; le français du bureau (pas d'anglicisme, pas de jargon de développeur).
 6. **Noms en français** (comme le dépôt), commentaires et docstrings en français.
+7. **Une donnée a UN lecteur, une liste commune a UNE écriture** (28/12/2026, étape 4 de la migration). Les classes de
+   béton se lisent par `beton/donnees/classes.py` (`lues`, `table`, `plage("C20/25", "C50/60")`) ; les nuances, les
+   diamètres communs et la masse volumique des armatures sont dans `beton/donnees/armatures.py` ; les nuances d'acier
+   de la bibliothèque par `acier/bibliotheques.nuances()`, les valeurs par `acier/materiaux.py` ; les profilés par
+   `acier/profiles/catalogue.py` ; les bois par `bois/poutre/donnees.py`. Un module DÉSIGNE ces listes, il ne les
+   recopie pas ; une liste qui n'est qu'à lui reste chez lui, avec sa raison. `tests/test_bibliotheques_sources.py`
+   refuse un second lecteur ou une liste recopiée (`docs/TESTS.md`).
 
 ## 6. Se vérifier avant de rendre
 

@@ -684,7 +684,6 @@ for nom, gestes in DEPARTS:
     for b in re.findall(r'<(?:button|input)[^>]*data-chemin="[^>]*>', r["donnees"] + r["resultat"]):
         v = re.search(r'data-valeur="([^"]*)"', b) or re.search(r'value="([^"]*)"', b)
         offerts.setdefault(html.unescape(re.search(r'data-chemin="([^"]*)"', b).group(1)), []).append(html.unescape(v.group(1)) if v else "1")
-    offerts.pop("import", None)
     for ch, vs in offerts.items():
         for v in dict.fromkeys(vs if ch in ("prereglage", "config") else vs[:3]):
             e = json.loads(json.dumps(e0))

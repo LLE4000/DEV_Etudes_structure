@@ -7,7 +7,7 @@ Formules, provenance de chaque grandeur et preuve de parité : ``docs/beton/POUT
 
 API
 ---
-    classes_beton() -> dict                      les classes de béton (beton_classes.json)
+    classes_beton() -> dict                      les classes de béton (beton_classes.json, une copie)
     nouvelle_poutre() -> dict                    une poutre aux valeurs par défaut du module
     nouvelle_section(nom="A") -> dict            une section aux valeurs par défaut du module
     nom_section_suivant(poutre) -> str           la première lettre libre (A, B, …, Z, AA…)
@@ -123,6 +123,7 @@ import math
 
 from beton import position as P
 from beton import refus as RF
+from beton.donnees import classes as CB
 
 from . import dispositions as DI
 from . import entree as E
@@ -181,7 +182,7 @@ def tronque_mm(x_cm: float) -> float:
 
 def materiaux(p: dict) -> dict:
     """Les matériaux d'une poutre NORMALISÉE — lectures de _dimensionnement_compute_states."""
-    bd = E._classes_lues()[p["beton"]]
+    bd = CB.lues()[p["beton"]]
     fck_cube = bd["fck_cube"]
     fyk = float(p["fyk"])
     gamma_s = float(p["gamma_s"])

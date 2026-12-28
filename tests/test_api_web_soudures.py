@@ -503,14 +503,15 @@ for actif in range(3):
 e_site = S.normaliser(dict(copy.deepcopy(e2), actif=0))
 S.gerer_elements(e_site, "activer", 2)
 chk("choisir le 3ᵉ cas : même cas ouvert", e_site["actif"] == 2, e_site["actif"])
-# ouvrir un fichier JSON de l'écran (tous ses cas)
-fichier = ET.vers_json(e2)
+# (28/12/2026, migration, étape 4 — la suite SUIT : « Importer un ancien fichier (.json) » ouvrait un fichier de l'ancienne
+#  application ; le bouton et son lecteur d'écran sont retirés, décision du propriétaire. L'empreinte de la note obtenue quitte
+#  le gel par une révision écrite. Une note du site se relit toujours par etat.depuis_json : S.normaliser.)
 e_site = S.normaliser(copy.deepcopy(e0))
-msg = S.modifier(e_site, ["import"], {"nom": "soudures_essai.json", "texte": fichier})
-chk("ouvrir un fichier JSON de l'écran : parité gelée avec l'écran Streamlit, la même note",
-    msg is None and GEL.tenir("C · ouvrir un fichier JSON de l'écran", e_site), msg)
-msg = S.modifier(e_site, ["import"], {"nom": "x.json", "texte": "﻿" + fichier})
-chk("ouvrir un fichier JSON avec BOM (utf-8-sig, comme l'écran) : accepté", msg is None, msg)
+avant_ = json.dumps(e_site, sort_keys=True)
+msg = S.modifier(e_site, ["import"], {"nom": "soudures_essai.json", "texte": ET.vers_json(e2)})
+chk("le champ « import » n'existe plus : un fichier de l'ancienne application est refusé comme tout champ inconnu, la note intacte",
+    bool(msg) and json.dumps(e_site, sort_keys=True) == avant_ and not hasattr(S, "_importer")
+    and "Importer un ancien fichier" not in json.dumps(S.resultat(e_site), ensure_ascii=False), msg)
 
 titre("C · Le tableau des cordons libres (C8) : chaque édition de l'écran a son équivalent sur le site — parité gelée")
 e8 = ET.nouvel_etat()
@@ -1224,6 +1225,6 @@ with mutant(MT_K26, "SECTIONS", _sections_l_outil):
     chk("mutation « l'outil vérifie la pièce élastiquement » remis dans la vue Méthode : le contrôle K2.6 rougit",
         any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S._vue_methode())), reperes_methode(S._vue_methode()))
 
-conclure(chk, GEL, 305)
+conclure(chk, GEL, 300)      # (28/12/2026 : 305 empreintes au premier jour, 304 depuis le retrait de l'import d'un ancien fichier)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

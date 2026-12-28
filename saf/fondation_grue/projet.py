@@ -16,12 +16,13 @@ from typing import Dict, List, Optional, Tuple
 
 from beton import refus as RF
 from beton.dalle import moteur as DALLE
+from beton.donnees import classes as CB
 
 from . import chassis as CH
 from . import geometrie as G
 from . import positions as PO
 
-BETONS = ("C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60")
+BETONS = CB.plage("C20/25", "C50/60")
 NU = 0.2
 GAMMA_BETON = 25.0               # kN/m³
 K_DEFAUT = ((2.0, True), (5.0, True), (10.0, True), (20.0, False), (30.0, False))   # (k en MN/m³, coché « SCIA »)

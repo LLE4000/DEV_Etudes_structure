@@ -9,8 +9,8 @@ clés de _dimensionnement_compute_states, chaque couche, chaque face, les pource
 prouvait est gardé ainsi : sur les mêmes notes (bornes exactes comprises), la sortie ENTIÈRE du moteur est comparée à
 son empreinte de ce jour-là, où chaque grandeur était celle de l'écran (tests/parite_gelee). La seconde copie du calcul
 (la note PDF, modules/export_pdf_dalle._compute_section) reste comparée au moteur, sur les valeurs que le site traduit,
-par tests/test_note_dalle.py. Le fichier que l'écran écrivait n'existe plus ; la lecture de ses anciens fichiers
-(beton/dalle/fichier.py, que le site ne propose plus depuis le 13/11/2026) est gelée elle aussi.
+par tests/test_note_dalle.py. Le fichier que l'écran écrivait n'existe plus, et son lecteur (beton/dalle/fichier.py)
+est retiré depuis le 28/12/2026 (migration, étape 4).
 
   1. Données : classes de béton ; les défauts de l'écran (ils étaient LUS dans son état) : gelés ; la base des treillis
      (beton/treillis.py) rend exactement ce que rend modules/treillis.py, fonction par fonction.
@@ -20,7 +20,7 @@ par tests/test_note_dalle.py. Le fichier que l'écran écrivait n'existe plus ; 
   4. Couverture : chaque état, chaque motif, chaque terme de Aₛ,min, chaque type de couche, chaque famille qui
      gouverne la hauteur, les bornes exactes (≤ et non <)… sont effectivement atteints.
   5. Sélecteur de la nappe de base : chaque nappe proposée (elle était repassée par l'écran) : gelée.
-  6. Fichiers de l'écran : migration v1 → v2, saisies que l'écran remplaçait en silence (relevées), refus : gelés.
+  6. Les fichiers de l'ancienne application ne se lisent plus (le lecteur est retiré).
   7. Format : JSON, normalisation (défauts, ValueError hors du domaine de l'écran), avertissements, formules
      recalculées depuis leurs seuls termes, grandeurs documentées.
   8. Pureté : le moteur se charge et calcule dans un sous-processus où sys.meta_path REFUSE streamlit, pandas,
@@ -47,7 +47,7 @@ sys.path.insert(0, RACINE)
 
 from beton import treillis as TRB  # noqa: E402
 from beton.dalle import entree as E  # noqa: E402
-from beton.dalle import fichier as FI  # noqa: E402
+from beton.donnees import classes as CB  # noqa: E402
 from beton.dalle import moteur as M  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
 
@@ -263,8 +263,8 @@ def cas(debut):
 # ------------------------------------------------------------------ 1. données
 print("=== 1. Données : classes de béton, défauts de l'écran, base des treillis ===")
 FICHIER = json.loads(lire("beton_classes.json"))
-chk("classes_beton() rend beton_classes.json, lu depuis le paquet (beton/dalle/../../)",
-    M.classes_beton() == FICHIER and os.path.samefile(E.CHEMIN_CLASSES, os.path.join(RACINE, "beton_classes.json")))
+chk("classes_beton() rend beton_classes.json, lu par le lecteur unique (beton/donnees/classes.py)",
+    M.classes_beton() == FICHIER and os.path.samefile(CB.CHEMIN, os.path.join(RACINE, "beton_classes.json")))
 copie = M.classes_beton()
 copie["C30/37"]["alpha_b"] = 1.0
 chk("classes_beton() rend une copie : la modifier ne change pas le calcul",
@@ -473,47 +473,12 @@ fams = M.candidats_base(cas("défauts")[0], 0, "inf_y", ["treillis"])
 chk("le filtre des familles : « treillis » seul ne propose que les dix treillis de la base",
     [c["nom"] for c in fams] == [f"Treillis {x}" for x in TRB.liste_choix()])
 
-print("\n=== 6. Fichiers de l'écran : migration v1 → v2, saisies remplacées en silence — gelés ===")
-# (27/12/2026 : chaque fichier était OUVERT par l'écran — _load_from_payload, un run, ses synchronisations — et la lecture du
-#  moteur comparée à l'état obtenu ; l'écran retiré, ce que beton/dalle/fichier.lire en rendait est gelé)
-
-V1 = {"dalles": [{"id": 1, "nom": "Dalle 1", "sections": [{"id": 1, "nom": "A"}]}],
-      "values": {"dal1_sec1_M_inf": 28.0, "dal1_sec1_M_sup": 12.0, "dal1_sec1_V": 55.0, "dal1_sec1_ncouches_inf": 2,
-                 "dal1_sec1_arm_type_inf_c1": "Treillis", "dal1_sec1_treillis_inf_c1": "10/10/100/100",
-                 "dal1_sec1_arm_type_inf_c2": "Barres", "dal1_sec1_ø_barres_inf_c2": 12, "dal1_sec1_esp_barres_inf_c2": 150,
-                 "dal1_sec1_ncouches_sup": 1, "dal1_sec1_treillis_sup_c1": "8/8/150/150", "gamma_s": 1.5}}
-PIEGES = [("fichier v1 (test_dalle_bidir) : M_inf → Mx_inf, couches → direction X, renfort compris", V1, False)]
-v1b = copy.deepcopy(V1)
-v1b["values"].update({"dal1_sec1_M_inf_raw": "31,5", "dal1_b": 120, "dal1_h": 22.0, "dal1_dir_principale": "x",
-                      "meta_dalle_nom_1": "Plancher haut", "meta_dal1_nom_1": "Travée"})
-PIEGES.append(("fichier v1 avec texte saisi « 31,5 », b = 120, h = 22.0, principale « x » minuscule, noms", v1b, False))
-deux = {"dalles": [{"id": 3, "nom": "Sans dalle 1", "sections": [{"id": 2, "nom": "B"}]}], "values": {"dal3_sec2_My_inf": 12.0}}
-PIEGES.append(("dalle 1 et section 1 absentes : l'écran les recrée (dalle 1 neuve en tête, section A en tête)", deux, False))
-neg = {"dalles": [{"id": 1, "nom": "D", "sections": [{"id": 1, "nom": "A"}]}],
-       "values": {"dal1_sec1_Mx_inf": 20.0, "dal1_sec1_Mx_inf_raw": "-20,00", "dal1_sec1_V": 30.0, "dal1_beton": "C16/20",
-                  "dal1_fyk": 450, "dal1_sec1_arm_type_inf_x_c1": "Grille", "dal1_sec1_ø_barres_sup_y_c1": 14,
-                  "dal1_sec1_dist_axe_inf_y_c1": "abc", "dal1_sec1_dist_auto_inf_y_c1": False,
-                  "dal1_sec1_ycdg_sup_x": "0", "dal1_sec1_ycdg_auto_sup_x": False, "dal1_sec1_esp_barres_inf_x_c1": 7,
-                  "dal1_sec1_ncouches_sup_y": 9}}
-PIEGES.append(("saisies que l'écran remplace en silence (négatif, classe, nuance, type, Ø, axe, y_G, bornes) : mêmes valeurs", neg, True))
-# « dalles » qui n'est pas une liste (ou des dalles qui ne sont pas des objets) : l'écran repart de la dalle 1 neuve
-PIEGES.append(("« dalles » n'est pas une liste : la dalle 1 neuve, comme l'écran", {"dalles": 5, "values": {"dal1_sec1_V": 12.0}}, False))
-PIEGES.append(("une dalle qui n'est pas un objet est sautée, comme l'écran", {"dalles": [5, "x", {"id": 2, "nom": "D2"}]}, False))
-for desc, payload, remarques in PIEGES:
-    lu = FI.lire(copy.deepcopy(payload))
-    chk(f"{desc} — {len(lu['dalles'])} dalle(s)", GEL.tenir(f"fichier · {desc}", lu["dalles"]) and bool(lu["remarques"]) == remarques,
-        lu["remarques"][:3])
-lu = FI.lire(neg)
-chk("… et chaque remplacement silencieux de l'écran est relevé (négatif, classe, nuance, type, Ø, axe, y_G)",
-    len(lu["remarques"]) >= 7, lu["remarques"])
-for nom, payload in (("treillis illisible", {"values": {"dal1_sec1_treillis_inf_x_c1": "10/10/abc/100"}}),
-                     ("largeur hors des bornes de l'écran", {"values": {"dal1_b": 800}}),
-                     ("pas un fichier de dalle", [1, 2])):
-    try:
-        FI.lire(payload)
-        chk(f"fichier : {nom} → ValueError (le moteur ne peut pas le représenter)", False)
-    except ValueError as e_:
-        chk(f"fichier : {nom} → ValueError (« {str(e_)[:70]}… »)", True)
+print("\n=== 6. Les fichiers de l'ancienne application ne se lisent plus ===")
+# (27/12/2026 : ce que beton/dalle/fichier.lire rendait de six fichiers de l'écran était gelé ici. 28/12/2026, migration,
+#  étape 4 : le site n'ouvre plus les fichiers de l'ancienne application — il ne proposait déjà plus ceux-ci depuis le
+#  13/11/2026 ; le lecteur est retiré et ses empreintes quittent le gel, par une révision écrite. La suite SUIT.)
+chk("beton/dalle/fichier.py est retiré : le paquet ne porte plus de lecteur des fichiers de l'ancienne application",
+    not os.path.exists(os.path.join(RACINE, "beton", "dalle", "fichier.py")))
 
 # ------------------------------------------------------------------ 7. format
 print("\n=== 7. Format : JSON, normalisation, domaine de l'écran, formules ===")
@@ -652,18 +617,17 @@ try:
 except ImportError:
     refus = True
 sys.path.insert(0, sys.argv[1])
-from beton.dalle import moteur as M, fichier as F
+from beton.dalle import moteur as M
 dalles = json.loads(sys.stdin.read())
 sortie = {"refus": refus, "version": list(sys.version_info[:2]), "res": [M.verifier(d) for d in dalles],
-          "cands": M.candidats_base(dalles[1], 0, "inf_y"), "fichier": F.lire({"values": {"dal1_sec1_M_inf": 12.0}})}
+          "cands": M.candidats_base(dalles[1], 0, "inf_y")}
 charges = {m.split(".")[0] for m in set(sys.modules) - avant}
 sortie["tiers"] = sorted(charges - set(sys.stdlib_module_names) - {"beton"})
 sortie["interdits"] = sorted(m for m in sys.modules if m.split(".")[0] in INTERDITS)
 print(json.dumps(sortie))
 '''
 dalles = [d for _, ds in CAS for d in ds]
-attendu = {"res": json.loads(json.dumps(tous)), "cands": json.loads(json.dumps(M.candidats_base(dalles[1], 0, "inf_y"))),
-           "fichier": json.loads(json.dumps(FI.lire({"values": {"dal1_sec1_M_inf": 12.0}})))}
+attendu = {"res": json.loads(json.dumps(tous)), "cands": json.loads(json.dumps(M.candidats_base(dalles[1], 0, "inf_y")))}
 interpretes = [sys.executable] + [x for x in (shutil.which("python3.13"), "/usr/bin/python3.13")
                                   if x and os.path.exists(x) and os.path.realpath(x) != os.path.realpath(sys.executable)][:1]
 for exe in interpretes:
@@ -674,9 +638,9 @@ for exe in interpretes:
     out = json.loads(pr.stdout)
     v = ".".join(map(str, out["version"]))
     chk(f"Python {v} : streamlit, pandas, reportlab, numpy, modules/… REFUSÉS par sys.meta_path, et le moteur calcule quand même "
-        f"({len(out['res'])} dalles, le sélecteur, la lecture d'un fichier)", out["refus"] and not out["interdits"], (out["refus"], out["interdits"]))
+        f"({len(out['res'])} dalles, le sélecteur)", out["refus"] and not out["interdits"], (out["refus"], out["interdits"]))
     chk(f"Python {v} : le moteur n'a chargé que la bibliothèque standard", not out["tiers"], out["tiers"])
-    diff = ecarts_json({"res": out["res"], "cands": out["cands"], "fichier": out["fichier"]}, attendu)
+    diff = ecarts_json({"res": out["res"], "cands": out["cands"]}, attendu)
     chk(f"Python {v} : résultats identiques à ceux de ce processus", not diff, diff[:3])
 if len(interpretes) == 1:
     print("     (python3.13 absent : le calcul sous la version de Pyodide n'est pas rejoué sur cette machine)")
@@ -750,7 +714,7 @@ chk("après les mutations, le moteur intact redonne la parité gelée (les mutan
 
 # ------------------------------------------------------------------ la parité gelée : le bilan
 print("\n=== La parité gelée : le bilan ===")
-conclure(chk, GEL, 95)
+conclure(chk, GEL, 90)      # (28/12/2026 : 98 empreintes au premier jour, 92 depuis le retrait du lecteur des anciens fichiers)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

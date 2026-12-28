@@ -83,7 +83,7 @@ dans Pyodide).
 |---|---|
 | sélecteur de cas, ＋ Cas, ⧉, 🗑️, nom du cas | liste « Cas de cette note » (ouvrir, ajouter, copier, supprimer) ; section 1 « Nom » |
 | 💾 Enregistrer (JSON) | le fichier `.stab` du site porte toute la note (cas et fiches) — voir § 5 |
-| 📂 Ouvrir (JSON) | section 7 « Ouvrir un fichier JSON du module » (même format que l'écran) |
+| 📂 Ouvrir (JSON) | retiré le 28/12/2026 (migration, étape 4) : le site n'ouvre plus les fichiers de l'ancienne application ; une note se rouvre par son `.stab` |
 | 📄 Note PDF | hors périmètre (bouton grisé du site) |
 | vue Plan / Coupe / Balayage, cases Cotes, Aires efficaces, Taux par élément | vues « Plan », « Coupe », « Balayage » de la toile ; cases en section 7 |
 | plan cliquable : glisser un engin, une charge, un plateau, une filière | champs x, y (rotation) de chaque charge (section 3), décalage Δx, Δy de chaque plateau, x, y de chaque filière (section 4) |

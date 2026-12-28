@@ -137,8 +137,9 @@ l'autre) — à étudier plus tard. Regel des références de la poutre : le cha
   pose désormais barres et cadres aux positions du moteur (x0, x1 de chaque cadre), chaque observation des
   dispositions a sa ligne (et sa justification), et une planche qui ne peut pas tout montrer refuse de se faire au lieu
   de tronquer en silence. Figé par `tests/test_note_poutre.py` (quatre coupes dessinées et mesurées, mutations).
-- **Fichiers** : le `.stab` part en binaire (jamais « .stab.json ») ; un enregistrement de l'écran Streamlit
-  (`poutre_ba.json`) s'ouvre sur le site (aller-retour vérifié grandeur par grandeur).
+- **Fichiers** : le `.stab` part en binaire (jamais « .stab.json »). *Révision du 28/12/2026 (migration, étape 4)* :
+  un enregistrement de l'ancienne application (`poutre_ba.json`) ne s'ouvre plus sur le site ; l'import le refuse et
+  dit pourquoi, et une note qui porte encore un tel fichier est refusée avec son message.
 
 ## 5. Ce qui n'est pas couvert
 

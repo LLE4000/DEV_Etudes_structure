@@ -27,7 +27,6 @@ planches sont réunies dans un seul document.
 """
 import base64
 import copy
-import json
 import os
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -37,7 +36,6 @@ from beton.poutre import moteur as MO
 
 from .poutre_streamlit import valeurs  # noqa: F401 — la traduction vers l'écran Streamlit (un seul endroit)
 
-RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ETAT_INCOMPLET = "Données incomplètes"
 TITRE_OBSERVATIONS = "Observations"         # (le mot de la note des dalles, api_web/note_dalle.py)
 TITRE_SOLLICITATIONS = "SOLLICITATIONS (ELS)"
@@ -105,17 +103,12 @@ def _verdict_site(v_pdf: Dict, v: Dict, rs: Dict) -> None:
     v_pdf["verdicts"] = [dict(etat="ko", texte=ND._unites_insecables(txt))]
 
 
-def _beton() -> Dict:
-    with open(os.path.join(RACINE, "beton_classes.json"), encoding="utf-8") as f:
-        return json.load(f)
-
-
 def resultats(etat: Dict) -> List[Dict]:
     """Les planches de la note (les payloads de ``ndc_pdf.data.construire_sections``) : celles du PDF Streamlit, une
     par section de chaque poutre, complétées des clés du site (abscisses et étiquettes des lits, latérales,
     dispositions, état)."""
     from modules import export_pdf as EP
-    beton = _beton()
+    beton = EN.classes_beton()
     out = []
     for bi, p in enumerate(etat["poutres"]):
         p = EN.normaliser(p)

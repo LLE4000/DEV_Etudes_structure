@@ -7,7 +7,7 @@
 
 API
 ---
-    classes_beton() -> dict                       les classes de béton (beton_classes.json)
+    classes_beton() -> dict                       les classes de béton (beton_classes.json, une copie)
     nouvelle_dalle() / nouvelle_section(nom) / nouvelle_face() / nouvelle_couche(base)
     nom_section_suivant(dalle) -> str             la première lettre libre (A, B, …, Z, AA…)
     normaliser(dalle) -> dict                     copie complétée et contrôlée (ValueError sinon)
@@ -99,6 +99,7 @@ import math
 
 from beton import position as P
 from beton import refus as RF
+from beton.donnees import classes as CB
 from beton import treillis as TR
 
 from . import entree as E
@@ -165,7 +166,7 @@ def ordre_faces(principale: str) -> tuple:
 # ============================================================ matériaux
 def materiaux(d: dict) -> dict:
     """Les matériaux d'une dalle NORMALISÉE — lectures de _dimensionnement_compute_states."""
-    bd = E._classes_lues()[d["beton"]]
+    bd = CB.lues()[d["beton"]]
     fck_cube = bd["fck_cube"]
     alpha_b = bd["alpha_b"]
     fyk = float(int(d["fyk"]))

@@ -517,3 +517,89 @@ définitions (`docs/site/mesures/2026-12-28_code_mort_streamlit.md`). Le tableau
 - **Les tests, à part : 148 427 lignes** (−55) : les contrôles des définitions retirées.
 - **Ce qui réduit encore le site** : les étapes 4 à 6 (une bibliothèque par sujet, les doublons, le rangement), puis
   l'audit — 385 définitions que plus rien n'atteignait déjà avant le retrait y sont inscrites.
+
+## Mesure du 28/12/2026 — migration, étape 4, livraison 4-A1 : une bibliothèque par sujet (commit de74faf0)
+
+Un fichier de données a un lecteur, et une liste que plusieurs modules proposent est écrite une fois
+(`docs/site/mesures/2026-12-28_bibliotheques.md`). Le tableau se lit face à la mesure de l'étape 3.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis l'étape 3 (commit 26bc6adc) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 4 075 | 6 007 | 13 | −10 |
+| Dalles et prédalles | 5 356 | 8 284 | 21 | −11 |
+| Charges sur plancher | 6 870 | 9 574 | 25 | −10 |
+| Fondations de grues | 5 849 | 8 060 | 21 | +1 |
+| Taux d'armature | 2 274 | 3 207 | 9 | +1 |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | +24 |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 145 | 6 324 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 259 | 40 676 | 147 | +1 |
+| Soudures | 14 229 | 19 482 | 38 | −2 |
+| Garde-corps | 6 472 | 8 987 | 15 | −2 |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 318 | 7 534 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | +1 |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 141 | 16 310 | 44 | +3 |
+| Code commun (écran, note PDF, construction) | 28 711 | 40 725 | 135 | +2 |
+| **Total du site** | **160 739** | **227 984** | **650** | **−2** |
+| Outils, maquettes et scripts des docs (hors site) | 17 029 | 21 303 | 100 | — |
+| Tests (hors site) | 148 729 | 190 330 | 364 | +302 |
+
+À lire :
+
+- **Hors tests, le compte ne bouge pas** : 177 770 → 177 768 (−2). Ce n'est pas le but de cette livraison : chaque
+  copie retirée d'un module (la poutre −10, la dalle −11, le plancher −10) est remplacée par UNE source, écrite une
+  fois dans les données béton (+24, deux fichiers neufs). Le gain est ailleurs : ajouter une classe de béton, un
+  diamètre ou une nuance se fait en un endroit, et un test refuse le retour des copies.
+- **Les tests, à part : 148 729 lignes** (+302) : la garde des sources uniques (`tests/test_bibliotheques_sources.py`).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 177 768 (−23 872, −11,8 %).
+
+## Mesure du 28/12/2026 — migration, étape 4, livraison 4-A2 : les lecteurs des anciens fichiers partent (commit cafa6eee)
+
+Le site n'ouvre plus les fichiers enregistrés par l'ancienne application : leurs lecteurs, leurs champs et leurs
+boutons partent (`docs/site/mesures/2026-12-28_anciens_fichiers.md`). Le tableau se lit face à la livraison 4-A1.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis 4-A1 (commit de74faf0) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 969 | 5 874 | 13 | −106 |
+| Dalles et prédalles | 4 963 | 7 784 | 19 | −393 |
+| Charges sur plancher | 6 819 | 9 515 | 25 | −51 |
+| Fondations de grues | 5 849 | 8 060 | 21 | — |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 145 | 6 324 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 259 | 40 676 | 147 | — |
+| Soudures | 14 215 | 19 465 | 38 | −14 |
+| Garde-corps | 6 472 | 8 987 | 15 | — |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 247 | 7 447 | 12 | −71 |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 141 | 16 310 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 690 | 40 700 | 135 | −21 |
+| **Total du site** | **160 083** | **227 163** | **648** | **−656** |
+| Outils, maquettes et scripts des docs (hors site) | 17 029 | 21 303 | 100 | — |
+| Tests (hors site) | 148 558 | 190 176 | 364 | −171 |
+
+À lire :
+
+- **Hors tests : 177 768 → 177 112 (−656).** Tout vient du site : les deux lecteurs des dalles et des prédalles
+  (−393, deux fichiers), le traducteur de l'ancien fichier de poutre (−106), la reprise de l'ancien fichier du sol
+  (−71), l'ouverture du fichier JSON du plancher (−51), l'import des soudures (−14), et ce que l'écran commun portait
+  pour eux (−21).
+- **Les tests, à part : 148 558 lignes** (−171) : les contrôles des lecteurs partis sont remplacés par ceux de leur
+  refus, plus courts.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 177 112 (−24 528, −12,2 %) ; les tests, à part :
+  157 268 → 148 558.

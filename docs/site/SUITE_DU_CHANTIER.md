@@ -955,7 +955,7 @@ renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est
 | 1 | Réunir l'étape 5 de l'affichage avec la version en ligne | **faite**, en ligne le 27/12/2026 (`0cdfccef`) |
 | 2 | Poser un témoin d'identité : des milliers de réponses enregistrées par module | **faite** le 27/12/2026 : `docs/TESTS.md`, « Le témoin d'identité » ; 62 568 réponses dont 4 941 notes PDF |
 | 3 | Supprimer Streamlit — d'abord la liste des écarts entre Streamlit et le site, à trancher (`MIGRATION_STREAMLIT.md`) | **faite** le 28/12/2026, en deux temps mis en ligne à part : l'application et ses 101 fichiers sont retirés, la parité avec elle est gelée (`MIGRATION_STREAMLIT.md` § 8 ; la mesure `mesures/2026-12-27_retrait_streamlit.md`) ; puis les 123 définitions que plus rien n'appelait dans les fichiers gardés (la mesure `mesures/2026-12-28_code_mort_streamlit.md`) |
-| 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | à faire |
+| 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | **en cours** depuis le 28/12/2026, en cinq livraisons : les deux premières (4-A1, une bibliothèque par sujet ; 4-A2, le site n'ouvre plus les fichiers de l'ancienne application) sont contrôlées et vont en ligne ensemble le 28/12/2026 ; restent la charte de l'écran, celle des notes PDF, puis les noms de clés — le plan est `MIGRATION_ETAPE_4.md` |
 | 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | à faire |
 | 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | à faire |
 | 7 | Relire tout le code, norme par norme | à faire |
@@ -963,6 +963,31 @@ renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est
 Ensuite : un nouvel audit d'optimisation, les améliorations des modules et de la mise en page, puis les comptes en ligne.
 Les lignes de code se comptent avec `outils/taille_du_code.py`, les TESTS À PART (demande du 26/12/2026) ; une mesure est
 ajoutée à `taille_du_code.json` à la fin de chaque étape.
+
+**Ce que les étapes 5 à 7 peuvent retirer : un relevé du 28/12/2026, donné au propriétaire le même jour.** Un ordre de
+grandeur, pas un engagement — le plan de l'étape 5 refera le relevé avant d'écrire.
+
+- *Les répétitions* (étape 5). Dans le Python hors tests et le JavaScript de l'écran (183 700 lignes de code), environ
+  5 600 lignes appartiennent à un bloc de six lignes consécutives écrit aussi ailleurs (3,1 %), dont 4 500 dans les
+  assemblages métalliques — les configurations y ont été écrites en parallèle (`moteur.py`, `schemas.py`,
+  `entrees.py`, `note.py`, `synthese.py`) — et 500 dans `api_web` (les dessins de la dalle et de la prédalle). Compté
+  par fonction : 43 groupes de fonctions au corps identique (785 lignes en trop), 65 groupes de même structure
+  (1 408). Ce compte ne voit pas deux codes qui se ressemblent sans se répéter ligne à ligne : c'est le travail du plan.
+- *Ce qui sort du site sans être supprimé* (étape 6). Les `benchmark.py` des assemblages, expédiés au navigateur sans
+  y servir : environ 2 000 lignes, qui rejoignent les tests.
+- *`site/maquettes/`* (étape 6, et la charte de l'étape 4). Ce dossier n'est PAS mort : la construction du site y prend
+  les icônes et les noms des modules (`construire.py`, 572 lignes, comptées dans le site), et `charte.css` y est la
+  SOURCE dont `site/web/css/charte.css` est la copie — 800 lignes comptées deux fois, une au site, une aux outils. Ce
+  qui peut partir : cette seconde copie (un seul fichier de charte) et le générateur des maquettes lui-même, s'il ne
+  sert plus (environ 400 lignes) — 1 200 lignes au plus. *Le chiffre de « 5 000 lignes de maquettes » dit d'abord au
+  propriétaire était faux : il comptait les pages HTML que le générateur fabrique ; corrigé le jour même.*
+- *Ce que plus rien n'atteint* (étape 7 et audit) : les 385 définitions relevées à l'étape 3, 1 772 lignes, à relire
+  une à une.
+- *L'estimation dite au propriétaire* : l'étape 5 retire 4 000 à 7 000 lignes ; à la fin de l'étape 7, le code hors
+  tests passerait de 177 000 lignes à 165 000 – 170 000 (4 à 7 % de moins). Diviser par deux n'est pas à portée sans
+  retirer des fonctions : l'essentiel du code est du contenu unique (formules, écrans, dessins, notes). Le seul endroit
+  où un gain plus fort est plausible, ce sont les assemblages ; il se chiffre avant de s'y engager, parce que c'est du
+  calcul.
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
