@@ -449,7 +449,7 @@
      "plancher/sens": "2 · 8169cab3831a",
      "plancher/type": "3 · 1e0d9456157d"
     },
-    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir"],
+    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer"],
     "vues": [
      {
       "cle": "plan",
@@ -593,7 +593,7 @@
      "plancher/sens": "2 · 8169cab3831a",
      "plancher/type": "3 · 1e0d9456157d"
     },
-    "actions": ["chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir"],
+    "actions": ["chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer"],
     "vues": [
      {
       "cle": "plan",
@@ -1325,7 +1325,7 @@
      "selection": "5 · 76e37f5909f7",
      "site/balaye": "1 · b5b76a4693c1"
     },
-    "actions": ["calcul:el-1", "calcul:el-4", "calcul:el-6", "calcul:filiere", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:filieres/0/-", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
+    "actions": ["calcul:el-1", "calcul:el-4", "calcul:el-6", "calcul:filiere", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:filieres/0/-", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
     "vues": [
      {
       "cle": "plan",
@@ -1781,7 +1781,7 @@
      "selection": "4 · cdb507571dee",
      "site/balaye": "1 · b5b76a4693c1"
     },
-    "actions": ["calcul:dalle", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3"],
+    "actions": ["calcul:dalle", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3"],
     "vues": [
      {
       "cle": "plan",
@@ -1940,7 +1940,7 @@
      "plancher/type": "3 · 1e0d9456157d",
      "selection": "1 · 35b0cc4c2738"
     },
-    "actions": ["chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir"],
+    "actions": ["chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer"],
     "vues": [
      {
       "cle": "plan",
@@ -2644,7 +2644,7 @@
      "selection": "5 · 76e37f5909f7",
      "site/balaye": "1 · b5b76a4693c1"
     },
-    "actions": ["calcul:el-1", "calcul:el-6", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "chemin:proposition/+", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
+    "actions": ["calcul:el-1", "calcul:el-6", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:proposition/+", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
     "vues": [
      {
       "cle": "plan",
@@ -3070,7 +3070,7 @@
      "plancher/sens": "2 · 8169cab3831a",
      "plancher/type": "3 · 1e0d9456157d"
     },
-    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir"],
+    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer"],
     "vues": [
      {
       "cle": "plan",
@@ -3519,7 +3519,7 @@
      "plancher/type": "3 · 1e0d9456157d",
      "selection": "2 · 8ccc743a6f36"
     },
-    "actions": ["calcul:el-3", "calcul:el-4", "calcul:local", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "chemin:proposition/+", "pk:rep-0", "pk:rep-1"],
+    "actions": ["calcul:el-3", "calcul:el-4", "calcul:local", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:proposition/+", "pk:rep-0", "pk:rep-1"],
     "vues": [
      {
       "cle": "plan",
@@ -4227,7 +4227,7 @@
      "selection": "5 · 76e37f5909f7",
      "site/balaye": "1 · b5b76a4693c1"
     },
-    "actions": ["calcul:el-1", "calcul:el-4", "calcul:el-6", "calcul:filiere", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:filieres/0/-", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
+    "actions": ["calcul:el-1", "calcul:el-4", "calcul:el-6", "calcul:filiere", "calcul:joint", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:charges/2/-", "chemin:charges/2/dupliquer", "chemin:filieres/0/-", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3", "pk:rep-4"],
     "vues": [
      {
       "cle": "plan",
@@ -4653,7 +4653,7 @@
      "plancher/sens": "2 · 8169cab3831a",
      "plancher/type": "3 · 1e0d9456157d"
     },
-    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir"],
+    "actions": ["calcul:el-6", "chemin:charges/+", "chemin:charges/+engin", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_hourdis/enregistrer", "chemin:note/fiche_rep/enregistrer"],
     "vues": [
      {
       "cle": "plan",

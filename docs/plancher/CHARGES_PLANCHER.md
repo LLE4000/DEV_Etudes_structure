@@ -302,8 +302,8 @@ silhouette, appuis avec positions, empreintes, charges, φ, source) ; l'onglet R
 rectangle b × h posé sur champ — plateau azobé, madrier C24, profilé, plaque de grue) ; l'onglet
 Plancher garde les valeurs saisies d'un hourdis comme **fiche du catalogue** (« ＋ Fiche de
 hourdis », P-1 : un catalogue transcrit sert de défaut, le bureau indique les siennes). Les fiches
-ajoutées voyagent avec le fichier JSON du cas (`💾 Enregistrer` / `📂 Ouvrir`, `etat.charger`
-contrôle le module et la version).
+ajoutées voyagent avec la note (son fichier `.stab`). *28/12/2026 (migration, étape 4)* : le
+fichier JSON de l'ancien écran (`💾 Enregistrer` / `📂 Ouvrir`) et son lecteur sont retirés.
 
 **Deux décisions d'écran prises le 02/11/2026, chacune tenue par un test :**
 

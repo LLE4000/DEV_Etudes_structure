@@ -105,7 +105,7 @@
     },
     "verrous": [],
     "menus": {},
-    "actions": ["chemin:config", "chemin:import", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -276,7 +276,7 @@
      "params/nuance_B": "6 · ddc32f44cec0",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -454,7 +454,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -630,7 +630,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -808,7 +808,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -919,7 +919,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -1083,7 +1083,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -1272,7 +1272,7 @@
      "params/poteau_famille": "12 · 8eff73d7f7e6",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",
@@ -1481,7 +1481,7 @@
      "params/semelles": "2 · 30fd0ef41e33",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage", "pk:profil"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage", "pk:profil"],
     "vues": [
      {
       "cle": "assemblage",
@@ -1730,7 +1730,7 @@
      "params/nuance_B": "6 · ddc32f44cec0",
      "referentiel/edition": "2 · 308e21fe5292"
     },
-    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "actions": ["chemin:config", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
     "vues": [
      {
       "cle": "assemblage",

@@ -16,10 +16,15 @@ corrige en cours de route, et chaque livraison laisse sa mesure datée dans `mes
 
 ## 2. Cinq livraisons, chacune contrôlée puis mise en ligne à part
 
+*Révision du 28/12/2026 : 4-A1 et 4-A2 sont mises en ligne ENSEMBLE (un seul parcours du navigateur, sur l'arbre qui
+porte les deux). 4-A1 ne change rien de ce qui se voit : seule, elle n'apportait rien en ligne, et un parcours de
+moins épargne une heure et demie de machine ; les marques « Vérifié » tombent une fois au lieu de deux. Chacune garde
+ses commits, sa batterie et sa mesure datée.*
+
 | | livraison | ce que l'utilisateur voit | la preuve |
 |---|---|---|---|
 | 4-A1 | une bibliothèque par sujet (béton, armatures, acier, boulons, profilés, bois) | rien | témoin d'identité, parité gelée, corpus des notes, navigateur |
-| 4-A2 | les lecteurs des fichiers de l'ancienne application partent | une rubrique en moins (rigidité du sol), un fichier de l'ancienne application n'est plus ouvert | les mêmes, et la comparaison des deux arbres réponse par réponse, la rubrique ôtée |
+| 4-A2 | les lecteurs des fichiers de l'ancienne application partent | QUATRE choses (relevé du 28/12/2026, § 4) : une rubrique en moins (rigidité du sol), un groupe en moins (charges sur plancher), un bouton en moins (soudures), et « Ouvrir » refuse un fichier de poutre de l'ancienne application | les mêmes, et la comparaison des deux arbres réponse par réponse, l'élément retiré ôté |
 | 4-C | la charte de l'écran : tailles, familles, graisses nommées en un seul endroit | rien au premier temps ; le second temps (l'échelle resserrée) se montre en photos AVANT | l'équivalence des feuilles une fois les jetons remplacés par leur valeur, puis le navigateur |
 | 4-D | la charte des notes PDF : familles et tailles nommées en un seul module | rien | témoin d'identité (le texte et les pixels de 4 941 notes), corpus |
 | 4-B | un seul nom de clé par grandeur | rien (une note déjà enregistrée par le site se rouvre) | les parcours du témoin traduits par la table des renommages, ce qui se LIT identique |
@@ -80,23 +85,41 @@ parité gelée, les dix gardes du corpus, la batterie, le navigateur. La mesure 
 Décision du propriétaire (28/12/2026) : le site n'ouvre plus les fichiers enregistrés par l'ancienne application.
 Les notes enregistrées par le SITE continuent de s'ouvrir.
 
-- **Rigidité du sol** : la rubrique « Reprendre un ancien fichier (raideur_sol.json) » quitte l'écran
-  (`api_web/sol.py`), son lecteur aussi (`sol/rigidite.py`). C'est le SEUL changement visible de l'étape 4-A.
-- **Poutre** : `est_streamlit` et `depuis_streamlit` (`api_web/poutre_streamlit.py`), l'entrée `etat["streamlit"]`
-  (`api_web/poutre.py`) et `depuisStreamlit` (`site/web/js/notes.js`). ATTENTION : `poutre_streamlit.valeurs` RESTE —
-  elle traduit l'état du site pour le générateur de la note PDF.
-- **Dalles et prédalles** : `beton/dalle/fichier.py`, `beton/predalle/fichier.py` — le site ne les appelle plus depuis
-  le 13/11/2026 ; trois suites y construisent leurs cas, à réécrire avec les clés du site.
-- **Charges sur plancher, soudures** : à relire (« Importer un ancien fichier » des soudures : fichier de l'ancienne
-  application, ou ancien format du site ? Un ancien format du SITE reste lu).
-- Les migrations des notes du site d'une version à l'autre (`VERSION` de chaque module, `tests/test_etats_anciens.py`)
-  ne sont PAS concernées : elles restent.
+**FAIT le 28/12/2026.** Le plan annonçait UN changement visible ; la relecture du code en a trouvé quatre, tous de la
+même décision :
 
-**La preuve.** Les réponses de l'écran du sol changent (une rubrique en moins) : son témoin d'identité est regelé, avec
-sa raison. Avant de le regeler, les deux arbres sont rejoués côte à côte sur les mêmes parcours
-(`tests/test_identite.py --contre`) : chaque réponse nouvelle doit être l'ancienne, la rubrique ôtée — et rien d'autre.
-Les parcours qui passaient PAR la rubrique sont retirés, comptés et nommés. `notes.js` change : le harnais est relu
-avant d'être lancé (les contrôles qui ouvrent un fichier), puis joué aux trois formats.
+- **Rigidité du sol** : la rubrique « Reprendre un ancien fichier (raideur_sol.json) » quitte l'écran
+  (`api_web/sol.py`), son lecteur aussi (`sol/rigidite.depuis_payload`) ; la fiche mémo prend son numéro.
+- **Charges sur plancher** : le groupe « Fichier d'une note précédente » et son bouton « Ouvrir un fichier JSON des
+  charges sur plancher » quittent l'écran — c'était le fichier « Enregistrer » de l'ancien écran
+  (`plancher/charges/etat` : `payload`, `charger`, `texte_json`, retirés).
+- **Soudures** : le bouton « Importer un ancien fichier (.json) » quitte l'écran, avec `api_web/soudures._importer`.
+- **Poutre** : `est_streamlit` et `depuis_streamlit` (`api_web/poutre_streamlit.py`) et `depuisStreamlit`
+  (`site/web/js/notes.js`) partent : « Ouvrir » répond « ce fichier n'est pas une note .stab du site ».
+  `poutre_streamlit.valeurs` RESTE — elle traduit l'état du site pour le générateur de la note PDF.
+  **Trouvé en relisant** : le site gardait un fichier importé TEL QUEL dans la note, et ne le traduisait qu'à sa
+  première ouverture. Une note importée et jamais ouverte depuis porte donc encore le fichier ; elle se serait rouverte
+  VIDE, sans un mot. Elle est REFUSÉE, avec son message (`api_web/poutre.ANCIEN_FICHIER`) : « Cette note vient d'un
+  ancien fichier « poutre_ba.json », que le site n'ouvre plus : ses poutres sont à ressaisir dans une note neuve. »
+- **Dalles et prédalles** : `beton/dalle/fichier.py`, `beton/predalle/fichier.py` sont retirés — plus rien ne les
+  appelait depuis le 13/11/2026, hors trois suites.
+- Les migrations des notes du site d'une version à l'autre (`VERSION` de chaque module, `tests/test_etats_anciens.py`)
+  ne sont PAS concernées : elles restent, et une note du site se rouvre comme avant.
+
+**La preuve.** Les réponses de trois écrans changent : leurs témoins d'identité sont regelés, chacun avec sa raison.
+AVANT de les regeler, l'arbre d'avant et l'arbre d'après ont été rejoués côte à côte sur les mêmes parcours, et
+chaque écart rangé au caractère près (un outil de travail fait pour cela : `tests/test_identite.py --contre` montre
+les écarts un à un, pas leur compte) — 8 621 réponses, dont 884 notes PDF : chaque réponse nouvelle est l'ancienne,
+l'élément retiré ôté, et rien d'autre. Aucun parcours du témoin ne passait PAR un champ retiré (l'explorateur ne fait
+aucun geste sur un champ de fichier) : les parcours sont les mêmes, à l'unité près. Le harnais du navigateur a été
+relu avant d'être lancé : son contrôle qui ouvrait un `poutre_ba.json` tient désormais le REFUS. Le compte, les écarts
+et les contrôles de fin : `mesures/2026-12-28_anciens_fichiers.md`.
+
+**Le piège, payé une fois.** `api_web/commun.py` charge `beton/position.py` pour TOUS les modules, et une docstring
+compte dans la version d'un module (seuls les commentaires `#` et les lignes vides n'y comptent pas). Une phrase
+corrigée dans cette docstring a changé les VINGT versions à la première construction — vingt marques « Vérifié »
+seraient tombées en ligne. Vue avant tout commit : la phrase est revenue à son texte, et sa correction attend
+l'étape 7 (la relecture de tout le code), où les vingt versions bougent de toute façon.
 
 ## 5. 4-C · La charte de l'écran
 
@@ -203,3 +226,7 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
 - 28/12/2026 — plan écrit. Rien n'est commencé.
 - 28/12/2026 — 4-A1 : le relevé refait dans le code corrige deux lignes du plan (§ 3) ; les sources uniques et leur
   garde sont écrites.
+- 28/12/2026 — 4-A1 : la batterie complète trouve une suite à faire suivre (`tests/test_poutre_taux.py` : sa mutation
+  de la masse volumique visait, par son texte, la ligne que 4-A1 a réécrite). Corrigée dans un commit à part.
+- 28/12/2026 — 4-A2 : faite (§ 4). Quatre changements visibles au lieu d'un, une note de poutre jamais rouverte
+  refusée plutôt que vidée, le piège de `beton/position.py`. Décision : 4-A1 et 4-A2 vont en ligne ensemble (§ 2).

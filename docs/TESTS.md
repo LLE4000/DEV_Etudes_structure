@@ -697,7 +697,9 @@ commit qui la contient : `a5c3cf62`) ; ce que ces suites prouvaient est gardé a
 chiffres : `docs/site/mesures/2026-12-27_retrait_streamlit.md`.
 
 **Un gel** — `tests/parite_gelee/<suite>.json` : pour chaque cas de la parité, l'EMPREINTE de ce que le site donnait le jour
-du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze gels, 3 733 empreintes. L'outil
+du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze gels, 3 733 empreintes (3 721 depuis le
+28/12/2026 : quatorze empreintes de ce qu'un lecteur d'ancien fichier relisait sont parties avec lui, deux sont nées
+pour tenir les défauts du moteur du sol — des révisions écrites, chacune avec sa raison). L'outil
 (`tests/parite_gelee/__init__.py`) :
 
     from parite_gelee import Gel, conclure
@@ -713,7 +715,9 @@ du retrait, quand la comparaison avec l'écran était verte sur ce cas. Quinze g
 - sans son fichier, une suite S'ARRÊTE : elle ne passe pas à vide.
 
 **Un relevé** — là où l'écran était lui-même la donnée (ce qu'il affichait, ce qu'il écrivait, ses états), ce qu'il donnait
-est gardé tel quel : six fichiers du même dossier, chacun avec `quoi`, `commit`, `releve`.
+est gardé tel quel : cinq fichiers du même dossier, chacun avec `quoi`, `commit`, `releve`. Ils étaient six le jour du
+retrait : `sol_fichiers.json` est parti le 28/12/2026 avec le lecteur qu'il tenait. Un relevé RETIRÉ reste inscrit dans la
+garde (`RELEVES_RETIRES` : son sceau du premier jour, le jour, la raison) ; son fichier se retrouve dans l'historique.
 
 **Un regel se décide.** Un gel ne s'écrit qu'une fois. Changer une empreinte, c'est dire que le site ne donne plus ce que
 l'écran donnait : cela demande une raison écrite, gardée dans le fichier avec les empreintes d'avant.
@@ -723,9 +727,10 @@ l'écran donnait : cela demande une raison écrite, gardée dans le fichier avec
 
 **La garde** — `tests/test_parite_gelee.py` : l'outil (ce qu'une empreinte distingue, ce qu'elle refuse, un gel joué dans un
 dossier provisoire : gel manquant, bit changé, clé oubliée, clé inconnue, regel sans raison) ; les FICHIERS — le dossier
-tient exactement les quinze gels et les six relevés, et chacun a son SCEAU : l'empreinte de son premier jour, les révisions
-défaites. Un gel ou un relevé modifié à la main, un regel passé sans que la garde soit mise à jour, rougissent. Chaque gel
-est ouvert par UNE suite, qui le conclut une fois ; la mesure datée nomme chaque gel avec son nombre d'empreintes.
+tient exactement les quinze gels et les cinq relevés, et chacun a son SCEAU : l'empreinte de son premier jour, les
+révisions défaites. Un gel ou un relevé modifié à la main, un regel passé sans que la garde soit mise à jour,
+rougissent. Chaque gel est ouvert par UNE suite, qui le conclut une fois ; la mesure datée nomme chaque gel avec son
+nombre d'empreintes.
 
 **La contre-épreuve.** Un gel n'a de valeur que pris sur le code d'avant : les suites adaptées ont été rejouées dans un
 arbre de travail du commit `a5c3cf62` (`git worktree add`, puis `tests/` remplacé par celui d'aujourd'hui) — 18 suites,

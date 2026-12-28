@@ -164,7 +164,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -309,7 +309,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/import/seuil": "11 · a22fef4157c1"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider"],
     "vues": [
      {
       "cle": "import",
@@ -436,7 +436,7 @@
     "menus": {
      "mode": "5 · 97383e311537"
     },
-    "actions": ["calcul:s0", "chemin:streamlit"],
+    "actions": ["calcul:s0"],
     "vues": [
      {
       "cle": "theories",
@@ -509,7 +509,7 @@
     "menus": {
      "mode": "5 · 97383e311537"
     },
-    "actions": ["calcul:s0", "chemin:streamlit"],
+    "actions": ["calcul:s0"],
     "vues": [
      {
       "cle": "plat",
@@ -630,7 +630,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -773,7 +773,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -914,7 +914,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1053,7 +1053,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1194,7 +1194,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1335,7 +1335,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1516,7 +1516,7 @@
      "position": "4 · 4daed317bc20",
      "trace": "2 · b35800e69f81"
     },
-    "actions": ["calcul:s0", "calcul:s1", "calcul:sd1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/-", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/1/-", "chemin:sondages/1/copie", "chemin:sondages/1/couches/+", "chemin:sondages/1/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "calcul:sd1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/-", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/1/-", "chemin:sondages/1/copie", "chemin:sondages/1/couches/+", "chemin:sondages/1/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1663,7 +1663,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -1870,7 +1870,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/couches/1/type": "23 · 1d04d1c75bd7"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/1/-", "chemin:sondages/0/couches/1/prudent", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/1/-", "chemin:sondages/0/couches/1/prudent", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -2010,7 +2010,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider"],
     "vues": [
      {
       "cle": "import",
@@ -2190,7 +2190,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -2370,7 +2370,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/couches/2/type": "23 · 1d04d1c75bd7"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -2544,7 +2544,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -2721,7 +2721,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider"],
     "vues": [
      {
       "cle": "import",
@@ -2839,7 +2839,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:q_net", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:q_net", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -3010,7 +3010,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -3157,7 +3157,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider"],
     "vues": [
      {
       "cle": "import",
@@ -3316,7 +3316,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/import/seuil": "11 · a22fef4157c1"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/import/annuler", "chemin:sondages/0/import/valider"],
     "vues": [
      {
       "cle": "import",
@@ -3497,7 +3497,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -3679,7 +3679,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/couches/1/type": "23 · 1d04d1c75bd7"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/1/-", "chemin:sondages/0/couches/1/prudent", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/1/-", "chemin:sondages/0/couches/1/prudent", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -3850,7 +3850,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -3971,7 +3971,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -4153,7 +4153,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/couches/2/type": "23 · 1d04d1c75bd7"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/couches/2/organique", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/couches/2/organique", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -4335,7 +4335,7 @@
      "position": "4 · 4daed317bc20",
      "sondages/0/couches/2/type": "23 · 1d04d1c75bd7"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/couches/2/-", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -4486,7 +4486,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier"],
     "vues": [
      {
       "cle": "diffusion",
@@ -4655,7 +4655,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -4831,7 +4831,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -5065,7 +5065,7 @@
      "position": "4 · 4daed317bc20",
      "trace": "2 · b35800e69f81"
     },
-    "actions": ["calcul:s0", "calcul:s1", "calcul:sd1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/-", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:sondages/1/-", "chemin:sondages/1/copie", "chemin:sondages/1/couches/+", "chemin:sondages/1/fichier", "chemin:sondages/1/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "calcul:sd1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/-", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:sondages/1/-", "chemin:sondages/1/copie", "chemin:sondages/1/couches/+", "chemin:sondages/1/fichier", "chemin:sondages/1/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -5197,7 +5197,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
@@ -5373,7 +5373,7 @@
      "mode": "5 · 97383e311537",
      "position": "4 · 4daed317bc20"
     },
-    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper", "chemin:streamlit"],
+    "actions": ["calcul:s0", "calcul:s1", "chemin:ouverte", "chemin:sondages/+", "chemin:sondages/0/copie", "chemin:sondages/0/couches/+", "chemin:sondages/0/fichier", "chemin:sondages/0/redecouper"],
     "vues": [
      {
       "cle": "diffusion",
