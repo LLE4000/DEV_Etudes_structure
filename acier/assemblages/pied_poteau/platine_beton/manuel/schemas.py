@@ -37,10 +37,6 @@ from acier.assemblages import ed_saisi as ES
 
 T_MIN_ETIQ = 0.5                      # kN : en dessous, le boulon est dessiné détendu (ni effort, ni bras)
 
-# Cote du dessin → clé d'entrée (édition directe sur le dessin). « dh » y manquait alors que la coupe
-# émet la cote dh (key d_h) : le dict est de nouveau la liste des cotes éditables (31/10/2026).
-CLE_PAR_COTE = {"bp": "bp_u", "lp": "lp_u", "tp": "tp_u", "tg": "t_g", "bc": "bc_u", "lc": "lc_u", "aw": "a_w",
-                "hef": "hef", "dh": "d_h"}
 EXCLURE_PLAN = frozenset({"bc", "lc"})
 EXCLURE_AA = frozenset({"bp", "hef"})
 EXCLURE_BB = frozenset({"lp", "tp", "tg", "aw", "dh"})
@@ -452,17 +448,3 @@ def coupe_bb(R, opt):
 
 
 elevation = coupe_aa
-
-
-def cotes_modifiables(dessin):
-    out = []
-
-    def rec(prims):
-        for p in prims:
-            if p.get("t") == "g":
-                if p.get("key"):
-                    out.append((p["key"], p.get("sym") or "", p.get("id") or ""))
-                rec(p.get("enfants") or [])
-
-    rec(dessin.cotes)
-    return out

@@ -21,7 +21,6 @@ TABLES = [
     ("appui", "Appui sur le béton — information",
      [("bet", "Pression maximale ≤ fjd"), ("ncp", "Compression N ≤ fjd·Aeff")]),
 ]
-ORDRE = tuple(t[0] for t in TABLES)
 COURT = {k: l for _, _, ls in TABLES for k, l in ls}
 
 ELEMENTS = [("Platine", "Platine"), ("Trous", "Trous"), ("Tiges", "Tiges"), ("Appui", "Appui")]

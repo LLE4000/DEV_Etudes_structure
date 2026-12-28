@@ -64,9 +64,6 @@ MSB_TY = "MSB Part 5 §2.3 (tying)"
 P358_SUP = "SCI P358 (élément support chargé d'un seul côté)"
 TAB64 = "EN 1993-1-8 Tableau 6.4 (aile de poteau non raidie)"
 
-GROUPES_VERIF = ("Boulons", "Cornières", "Poutre portée", "Poteau porteur",
-                 "Soudures")
-
 
 def _profil_P(R):
     """Les cinq dimensions du POTEAU en dictionnaire, comme l'appel de
@@ -1082,7 +1079,7 @@ def predim(u, R, Mabs):
 
 
 # =========================================================================
-#  apply_solution / solution_label
+#  apply_solution
 # =========================================================================
 def apply_solution(u0, r):
     """Recopie une solution du prédimensionnement dans les saisies (source
@@ -1103,14 +1100,3 @@ def apply_solution(u0, r):
         u["corn_u"] = PERSO; u["k1_u"] = p.leg; u["k2_u"] = p.leg; u["kt_u"] = p.tC; u["kr_u"] = p.rC
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 4 rangées, L100x100x10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, L" + nb(r.prop.leg) + "x"
-            + nb(r.prop.leg) + "x" + nb(r.prop.tC))
-
-
-def nom_cornière_proposee(r):
-    """« L100x100x10 » pour une ligne du prédimensionnement."""
-    return "L" + nb(r.prop.leg) + "x" + nb(r.prop.leg) + "x" + nb(r.prop.tC)

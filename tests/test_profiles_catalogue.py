@@ -235,13 +235,16 @@ orig = CAT.CHEMIN_PREFS
 try:
     with tempfile.TemporaryDirectory() as d:
         CAT.CHEMIN_PREFS = os.path.join(d, "prefs.json")
+        # (28/12/2026, étape 3, second temps — la suite SUIT : l'ÉCRITURE du fichier, que seule la page Streamlit faisait
+        #  — « enregistrer », « rétablir » —, est partie avec elle ; le site LIT le fichier livré, la lecture reste tenue)
         p0 = CAT.preferences()
-        CAT.enregistrer_preferences({**p0, "colonnes": ["h", "Iy", "truc"], "familles": ["IPE", "XXX"], "tri": "masse"})
+        with open(CAT.CHEMIN_PREFS, "w", encoding="utf-8") as fh:
+            json.dump({**p0, "colonnes": ["h", "Iy", "truc"], "familles": ["IPE", "XXX"], "tri": "masse"}, fh)
         p1 = CAT.preferences()
-        chk("préférences : enregistrées puis relues, colonnes et familles inconnues écartées",
+        chk("préférences : relues du fichier, colonnes et familles inconnues écartées",
             p1["colonnes"] == ["h", "Iy"] and p1["familles"] == ["IPE"] and p1["tri"] == "masse")
-        CAT.retablir_preferences()
-        chk("rétablir : retour aux défauts", CAT.preferences()["colonnes"] == CAT.DEFAUT_COLONNES)
+        os.remove(CAT.CHEMIN_PREFS)
+        chk("sans fichier : les défauts", CAT.preferences()["colonnes"] == CAT.DEFAUT_COLONNES)
 finally:
     CAT.CHEMIN_PREFS = orig
 chk("le fichier de préférences livré est lisible et porte les défauts du bureau", isinstance(CAT.preferences()["colonnes"], list))

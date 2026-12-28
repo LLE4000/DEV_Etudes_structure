@@ -31,12 +31,6 @@ from acier.resultats import Alerte
 
 K = 1.5
 MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"
-# la règle dans l'onglet Méthode des quatre attaches qui l'ont (« {UNE_RANGEE} » dans leurs ``methode.py``)
-METHODE = """à UNE seule rangée (recouvrement simple), `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2` et des
-  rondelles sous la tête et sous l'écrou (§3.6.1(10))"""
-# … et celle des deux plats d'âme (« {UNE_FILE} »)
-METHODE_FILE = """une seule FILE sous `NEd` (ELU) : `Fb,hor,Rd` sans ce plafond, comme le
-  SCI P358 ; statut « À VÉRIFIER » quand le plafond ferait dépasser 100 %"""
 
 
 def plafond(fu, d, t, gM2):

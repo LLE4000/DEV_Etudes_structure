@@ -27,7 +27,6 @@ T34 = "EN 1993-1-8 Tableau 3.4"
 P398 = "SCI P398 §4.3"
 G_BS, G_CJ, G_SE = "Boulons de semelle", "Couvre-joints", "Semelles"
 G_BA, G_EC, G_AM, G_ELS = "Boulons d'âme", "Éclisses d'âme", "Âme", "Service"
-GROUPES_VERIF = (G_BS, G_CJ, G_SE, G_BA, G_EC, G_AM, G_ELS)
 K_BRUT = 1.27                # cisaillement brut d'un plat fléchi : A_v = h·t/1,27 (SCI P398 étape 5 ; ECCS n°126)
 LIMITE_ELS = 1.5             # usage du bureau : f_y/1,5 en service
 # les couvre-joints d'une semelle à l'axe de la poutre (``modele.distance_plats``) : leur distance, et leur bras quand

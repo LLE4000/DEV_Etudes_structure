@@ -20,7 +20,6 @@ Le format (documentation d'Open-Meteo : open-meteo.com/en/docs, /en/docs/histori
   J−92 (« past_days ») ; un excès de demandes : HTTP 429.
 
     FauxService(aujourdhui)          le service ; .reponse(url, params) → (code HTTP, JSON) ; .appels : le journal
-    FauxRequests(service)            remplace ``requests`` dans l'écran Streamlit (modules/age_beton._req)
     recuperer(plan, service)         ce que le NAVIGATEUR (site/web/js/meteo.js) rendrait au module pour ce plan
 """
 import datetime as _dt
@@ -103,26 +102,6 @@ class FauxService:
             tete["daily_units"] = {"time": "iso8601", p["daily"]: "°C"}
             tete["daily"] = {"time": [d.isoformat() for d in jours], p["daily"]: [None if d.isoformat() in self.nulls else t_jour(d, lat) for d in jours]}
         return 200, tete
-
-
-class FauxReponse:
-    def __init__(self, code, contenu):
-        self.status_code = code
-        self.ok = code < 400
-        self._c = contenu
-
-    def json(self):
-        return self._c
-
-
-class FauxRequests:
-    """``requests`` pour l'écran Streamlit : ``get(url, params, timeout)`` interroge le faux service."""
-
-    def __init__(self, service):
-        self.service = service
-
-    def get(self, url, params=None, timeout=None):
-        return FauxReponse(*self.service.reponse(url, params))
 
 
 def recuperer(plan: dict, service: FauxService) -> dict:

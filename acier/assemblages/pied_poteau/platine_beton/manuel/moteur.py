@@ -54,7 +54,6 @@ from . import elements as EL
 from . import console as CO
 from .conversion import disposition_reguliere
 
-GROUPES_VERIF = ("Platine", "Trous", "Tiges", "Appui")
 INFO_SEUL = frozenset({"ta", "tv", "tvn", "bet", "ncp"})      # information : hors verdict
 # ce qui, hors du verdict, au-delà de 100 %, met la platine « À VÉRIFIER » (brief v12 § 19.1 point 4) : (mot, clés).
 # À VÉRIFIER (propriétaire) : « fjd du mode manuel » — l'hypothèse prudente prend les DEUX contrôles d'appui, la

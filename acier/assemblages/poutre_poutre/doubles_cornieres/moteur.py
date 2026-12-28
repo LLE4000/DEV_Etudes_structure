@@ -3,7 +3,7 @@
 
 Transcription fonction par fonction du moteur de référence (1er ``<script>``
 du HTML, objet ``DC``) : ``compute``, ``bolt_table``, ``predim``,
-``apply_solution``, ``solution_label``. Les noms de grandeurs sont ceux du
+``apply_solution``. Les noms de grandeurs sont ceux du
 JavaScript — ce sont les clés du corrigé de parité. Aucune formule n'a été
 « modernisée » : là où un choix de modèle paraît discutable, il est consigné
 dans ``docs/assemblages/ECARTS_ET_CORRECTIONS.md``, pas corrigé ici.
@@ -40,9 +40,6 @@ from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 S3 = math.sqrt(3)
 T34 = "EN 1993-1-8 Tableau 3.4"
 MSB = "MSB Part 5"
-
-GROUPES_VERIF = ("Boulons", "Cornières", "Poutre secondaire",
-                 "Poutre principale", "Soudures")
 
 
 def _first_ge(liste, v):
@@ -810,14 +807,3 @@ def apply_solution(u0, r):
         u["corn_u"] = PERSO; u["k1_u"] = p.leg; u["k2_u"] = p.leg; u["kt_u"] = p.tC; u["kr_u"] = p.rC
     TR.reporter(u, r)
     return u
-
-
-def solution_label(r):
-    """« M20, 3 rangées, L100x100x10 »."""
-    return (r.b["n"] + ", " + js_str(r.n) + " rangées, L" + nb(r.prop.leg) + "x"
-            + nb(r.prop.leg) + "x" + nb(r.prop.tC))
-
-
-def nom_cornière_proposee(r):
-    """« L100x100x10 » pour une ligne du prédimensionnement."""
-    return "L" + nb(r.prop.leg) + "x" + nb(r.prop.leg) + "x" + nb(r.prop.tC)

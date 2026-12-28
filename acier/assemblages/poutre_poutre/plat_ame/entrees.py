@@ -25,14 +25,9 @@ from acier.bibliotheques import DB, PERSO, noms
 from acier.assemblages import trous as TR
 from acier.assemblages import ductilite as DU
 from acier.assemblages import gamma_m1 as GM
-from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
-
-# Annotation de FABRICATION, hors moteur et hors CLES : composition de la
-# boulonnerie par boulon (même mécanisme que le module doubles cornières).
-VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def defaults():
@@ -60,8 +55,6 @@ def defaults():
         "pd_dmin": "M16", "pd_dmax": "M24",
     }
 
-
-CLES = tuple(defaults().keys())          # 67 clés
 
 # Clés passées par N() en tête de compute()
 NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "g_h", "hp_u", "tp_u", "bp_u",

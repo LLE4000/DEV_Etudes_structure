@@ -33,7 +33,7 @@
      {"ligne": 123, "fonction": "mm_fr", "texte": "_MM_POINT.sub('\\\\1,\\\\2', str(texte))", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/garde_corps/bibliotheque.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 182, "fonction": "libelle", "texte": "¤ · ⟦:.Nf⟧ kg/m", "retiree_par": "hors plan"}]},
-  {"cle": "acier/garde_corps/bibliotheque.py · :g", "n": 9, "retiree_par": "hors plan ×9", "occurrences": [
+  {"cle": "acier/garde_corps/bibliotheque.py · :g", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
      {"ligne": 71, "fonction": "_nom_stock", "texte": "Plat ⟦:g⟧x¤", "retiree_par": "hors plan"},
      {"ligne": 71, "fonction": "_nom_stock", "texte": "Plat ¤x⟦:g⟧", "retiree_par": "hors plan"},
      {"ligne": 73, "fonction": "_nom_stock", "texte": "Rond Ø⟦:g⟧", "retiree_par": "hors plan"},
@@ -41,13 +41,9 @@
      {"ligne": 75, "fonction": "_nom_stock", "texte": "Tube Ø¤x⟦:g⟧", "retiree_par": "hors plan"},
      {"ligne": 76, "fonction": "_nom_stock", "texte": "Caisson ⟦:g⟧x¤x¤", "retiree_par": "hors plan"},
      {"ligne": 76, "fonction": "_nom_stock", "texte": "Caisson ¤x⟦:g⟧x¤", "retiree_par": "hors plan"},
-     {"ligne": 76, "fonction": "_nom_stock", "texte": "Caisson ¤x¤x⟦:g⟧", "retiree_par": "hors plan"},
-     {"ligne": 192, "fonction": "dimensions_texte", "texte": "Ø ⟦:g⟧", "retiree_par": "hors plan"}]},
-  {"cle": "acier/garde_corps/bibliotheque.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
-     {"ligne": 182, "fonction": "libelle", "texte": "f'{sec['nom']} · {sec['masse']:.2f} kg/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 192, "fonction": "dimensions_texte", "texte": "(f'Ø {d['d']:g}' + (f' × {d['t']:g}' if 't' in d else '')).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 194, "fonction": "dimensions_texte", "texte": "f'{d['h']:g} × {d['b']:g} × {d['t']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 195, "fonction": "dimensions_texte", "texte": "f'{d['h']:g} × {d['b']:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+     {"ligne": 76, "fonction": "_nom_stock", "texte": "Caisson ¤x¤x⟦:g⟧", "retiree_par": "hors plan"}]},
+  {"cle": "acier/garde_corps/bibliotheque.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
+     {"ligne": 182, "fonction": "libelle", "texte": "f'{sec['nom']} · {sec['masse']:.2f} kg/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/garde_corps/charges.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 199, "fonction": "phrase.f", "texte": "f'{v:.{nd}f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/garde_corps/etat.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
@@ -68,8 +64,8 @@
      {"ligne": 119, "fonction": "Debord.__new__", "texte": "page ¤, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
      {"ligne": 119, "fonction": "Debord.__new__", "texte": "page ¤, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
   {"cle": "acier/garde_corps/note.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
-     {"ligne": 246, "fonction": "_fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 254, "fonction": "_g", "texte": "f'{float(v):g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+     {"ligne": 262, "fonction": "_fmt", "texte": "f'{x:,.{nd}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 270, "fonction": "_g", "texte": "f'{float(v):g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/materiaux.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 164, "fonction": "_lire", "texte": "épaisseur invalide : ⟦!r⟧", "retiree_par": "hors plan"}]},
   {"cle": "acier/materiaux.py · :g", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
@@ -89,7 +85,7 @@
   {"cle": "acier/profiles/consultation.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 168, "fonction": "texte_tableau", "texte": "str(v).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/profiles/familles.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
-     {"ligne": 226, "fonction": "calculer", "texte": "Saint-Venant, différences finies, pas ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
+     {"ligne": 224, "fonction": "calculer", "texte": "Saint-Venant, différences finies, pas ⟦:g⟧ mm", "retiree_par": "hors plan"}]},
   {"cle": "acier/soudures/dessin.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 33, "fonction": "_fmt", "texte": "f'{v:,.{n}f}'.replace(',', ' ').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/substitution.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
@@ -138,9 +134,9 @@
   {"cle": "api_web/routeur.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 86, "fonction": "consulter", "texte": "bibliothèque inconnue : ⟦!r⟧ (¤)", "retiree_par": "hors plan"}]},
   {"cle": "api_web/sol.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
-     {"ligne": 1040, "fonction": "_texte_fr", "texte": "re.sub('(\\\\d)\\\\.(\\\\d)', '\\\\1,\\\\2', str(t))", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 2549, "fonction": "_essai_qc_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 2567, "fonction": "_essai_fs_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+     {"ligne": 1033, "fonction": "_texte_fr", "texte": "re.sub('(\\\\d)\\\\.(\\\\d)', '\\\\1,\\\\2', str(t))", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 2542, "fonction": "_essai_qc_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 2560, "fonction": "_essai_fs_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "api_web/soudures.py · →,", "n": 1, "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré) ×1", "occurrences": [
      {"ligne": 1482, "fonction": "texte_fr", "texte": "_DECIMALE.sub('\\\\1,\\\\2', msg)", "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)"}]},
   {"cle": "api_web/soudures_phrase.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
@@ -184,9 +180,9 @@
   {"cle": "beton/predalle/joint.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 355, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "beton/predalle/moteur.py · :g", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
-     {"ligne": 216, "fonction": "_avertissements", "texte": "¤ · armature inférieure ¤ (base, dans la prédalle) : posée à ¤ cm, Ø⟦:g⟧ ; le dessus des ¤ (¤ cm) sort de la peau de ¤ c", "retiree_par": "hors plan"}]},
+     {"ligne": 217, "fonction": "_avertissements", "texte": "¤ · armature inférieure ¤ (base, dans la prédalle) : posée à ¤ cm, Ø⟦:g⟧ ; le dessus des ¤ (¤ cm) sort de la peau de ¤ c", "retiree_par": "hors plan"}]},
   {"cle": "beton/predalle/moteur.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
-     {"ligne": 146, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+     {"ligne": 147, "fonction": "_fr", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "beton/taux/moteur.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
      {"ligne": 177, "fonction": "_metres", "texte": "(f'{x:.2f}' if abs(x * 100 - round(x * 100)) < 1e-06 else f'{x:.3f}').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
      {"ligne": 496, "fonction": "_c", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
@@ -225,7 +221,7 @@
      {"ligne": 839, "fonction": "Methode.construire", "texte": "page 2, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
      {"ligne": 839, "fonction": "Methode.construire", "texte": "page 2, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
   {"cle": "plancher/charges/operations.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
-     {"ligne": 334, "fonction": "phrase_proposition", "texte": "Proposition : ¤ → pire taux du système ⟦:.Nf⟧ % (¤). Taux montés chez les voisins : ¤.", "retiree_par": "hors plan"}]},
+     {"ligne": 335, "fonction": "phrase_proposition", "texte": "Proposition : ¤ → pire taux du système ⟦:.Nf⟧ % (¤). Taux montés chez les voisins : ¤.", "retiree_par": "hors plan"}]},
   {"cle": "rdm/geometrie_plane.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
      {"ligne": 277, "fonction": "Arc.__repr__", "texte": "Arc(c=¤, r=¤, t0=⟦:g⟧°, dt=¤°)", "retiree_par": "hors plan"},
      {"ligne": 277, "fonction": "Arc.__repr__", "texte": "Arc(c=¤, r=¤, t0=¤°, dt=⟦:g⟧°)", "retiree_par": "hors plan"}]},
@@ -273,10 +269,10 @@
      {"ligne": 752, "fonction": "normaliser_sondage", "texte": "identifiant de sondage illisible : ⟦!r⟧", "retiree_par": "hors plan"},
      {"ligne": 789, "fonction": "normaliser", "texte": "critère de profondeur d'influence : ⟦!r⟧ (10, 15, 20, 25 ou 30 %)", "retiree_par": "hors plan"}]},
   {"cle": "sol/rigidite.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
-     {"ligne": 266, "fonction": "decoupage_impossible", "texte": "Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de ⟦:g⟧ m", "retiree_par": "hors plan"},
+     {"ligne": 267, "fonction": "decoupage_impossible", "texte": "Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de ⟦:g⟧ m", "retiree_par": "hors plan"},
      {"ligne": 662, "fonction": "lire_nombre", "texte": "¤ : hors de toute vraisemblance, au plus 1 000 000 dans l'unité du champ (saisi : ⟦:g⟧)", "retiree_par": "hors plan"}]},
   {"cle": "sol/rigidite.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
-     {"ligne": 266, "fonction": "decoupage_impossible", "texte": "f'Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de {h_min:g} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
+     {"ligne": 267, "fonction": "decoupage_impossible", "texte": "f'Le découpage automatique échoue sur ce sondage : ses dernières mesures, sur moins de {h_min:g} m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
      {"ligne": 647, "fonction": "_fr", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
      {"ligne": 662, "fonction": "lire_nombre", "texte": "f\"{nom} : hors de toute vraisemblance, au plus 1 000 000 dans l'unité du champ (saisi : {v:g})\".replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "sol/theorie.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [

@@ -53,11 +53,6 @@ from ..dessin import marge_poteau, nom_portee, nom_poteau, section_poteau
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
 
-# Cote du dessin → clé d'entrée (édition directe sur le dessin)
-CLE_PAR_COTE = {"hp": "hp_u", "zp": "z_C", "e1": "e1_u", "p1": "p1_u",
-                "c": "l_n", "dcs": "d_nt", "dci": "d_nb",
-                "aw": "a_w", "tp": "tp_u", "p3": "p3_u", "bp": "bp_u",
-                "rec": "rec_S", "jlat": "j_lat"}
 
 # Plan de principe : grandeurs calculées admises, et répartition des cotes —
 # chaque cote n'est portée qu'UNE fois sur la planche de la page 2. La
@@ -495,18 +490,3 @@ def coupe_aa(R, opt):
                    val=R.libre_droit, lvl=1, calc=1))
     S.name("T", 0, nom_poteau(R))
     return S.finish(s, None, "Coupe A-A : platine en vraie grandeur et coupe de la poutre portée")
-
-
-def cotes_modifiables(dessin):
-    """Les cotes cliquables (clé, symbole, id) dans l'ordre de pose."""
-    out = []
-
-    def rec(prims):
-        for p in prims:
-            if p.get("t") == "g":
-                if p.get("key"):
-                    out.append((p["key"], p.get("sym") or "", p.get("id") or ""))
-                rec(p.get("enfants") or [])
-
-    rec(dessin.cotes)
-    return out

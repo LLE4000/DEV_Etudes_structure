@@ -108,8 +108,6 @@ FAMILLES: Dict[str, Dict] = {
               "description": "Barre ronde pleine."},
 }
 GROUPES = ["I/H", "U", "L", "creux", "plein"]
-LIBELLE_DIM = {"h": "h (mm)", "b": "b (mm)", "tw": "tw (mm)", "tf": "tf (mm)", "r": "r (mm)", "r1": "r1 (mm)",
-               "r2": "r2 (mm)", "t": "t (mm)", "d": "d (mm)"}
 
 
 def pente_upn(h: float) -> float:

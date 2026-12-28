@@ -90,7 +90,8 @@ APPELS = {
 # segment d'un refus des assemblages et le critère du dessin des soudures ne se coupent plus ; P10, 19/12/2026 : le pied
 # et la légende du plan des fondations de grue, les messages et l'avis du SAF non plus.)
 DECOUPES = {
-    "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py": 1,
+    # (28/12/2026, étape 3, second temps : la découpe du rapport détaillé des doubles cornières — « 12 plus sollicités
+    #  sur n » — est partie avec lui ; le fichier ne porte plus que le peintre des scènes, qui ne coupe rien)
     "acier/garde_corps/note.py": 0,         # (P9, étape 4, reliquat 42 : 3 → 0 — le message replié, le critère et les montants
                                             #  entiers ; D14)
     "acier/note_a3/mise_en_page.py": 1,

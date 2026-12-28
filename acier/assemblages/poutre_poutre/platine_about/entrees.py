@@ -36,7 +36,7 @@ MODE_PREDIM = "PRÉDIMENSIONNEMENT"
 NAT_ELU = "ELU fondamental"
 NAT_TYING = "Tying (accidentel)"
 
-# Annotation de FABRICATION, hors moteur et hors CLES : composition de la
+# Annotation de FABRICATION, hors moteur : composition de la
 # boulonnerie par boulon (même mécanisme que les deux autres assemblages).
 VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
 
@@ -68,14 +68,9 @@ def defaults():
     }
 
 
-CLES = tuple(defaults().keys())
-
 # La gorge de PLEINE RÉSISTANCE que l'aide du champ « Gorge a » recommande (MSB P5 §2.2), CALCULÉE par la règle de
-# l'avis a_rec sur la table du site, avec les γ d'une note neuve — aucun coefficient recopié (l'écran du site,
-# la carte Streamlit et la rubrique Méthode la lisent ici)
+# l'avis a_rec sur la table du site, avec les γ d'une note neuve — aucun coefficient recopié (l'écran du site la lit ici)
 PLEINE_RESISTANCE = MT.texte_pleine_resistance(defaults()["g_M2"], defaults()["g_M0"])
-# la phrase de la rubrique Méthode sur les coefficients du guide (fu de l'EN, option a de l'ANB)
-GUIDE_PLEINE_RESISTANCE = MT.texte_guide_pleine_resistance(defaults()["g_M2"], defaults()["g_M0"])
 
 # Clés passées par N() en tête de compute()
 NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "hp_u", "tp_u", "bp_u", "z_C",

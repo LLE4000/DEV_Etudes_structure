@@ -79,6 +79,11 @@ forme numérique de chaque substitution et les chaînes écrites à la main (l'�
 
 ## Le branchement (NA4 5/7)
 
+*(28/12/2026) Les écrans Streamlit sont retirés du dépôt (dernier commit qui les contient : `a5c3cf62`) : ce que cette
+section dit de leurs boutons décrit l'état d'avant. L'aide de leur bouton « PDF » (`document.aide_pdf`, `document.AIDE`,
+les deux `AIDE_PDF`) et la note d'un assemblage seul (`note_a3.note_seule`) sont parties au second temps du retrait —
+`docs/site/mesures/2026-12-28_code_mort_streamlit.md`.*
+
 - **Un générateur par module, appelé partout** : le bouton « Note PDF » du site (le routeur : `api_web/note_corniere.pdf`,
   `api_web/note_profil.pdf`, `api_web/note_cas.pdf` → `generer_document` des soudures), le rapport de projet de
   Streamlit (les assemblages) et le bouton « 📄 Note » de l'écran Streamlit des soudures (`generer_note`, le cas actif).
@@ -667,6 +672,8 @@ quotients et 366 lignes de somme prouvés par l'évaluateur indépendant, aucun 
   fois en brouillon (`rapport._essai`, un fichier temporaire effacé) pour lire ses débordements ; ce format n'a aucun
   chemin dans le site (l'interface Streamlit seule). Le corpus des notes ne relève plus ces brouillons
   (`tests/outils_notes/sources.ESSAIS`) : leurs trois documents sortent de la suite, avec leur raison.
+  *(28/12/2026) Ce rapport détaillé est parti avec l'écran, au second temps du retrait : `rapport._essai`, la liste
+  `sources.ESSAIS` et son test de pile aussi. La règle n'a plus d'objet aujourd'hui.*
 
 *Preuves* : `tests/test_coupures.py` (les paires et la mutation de la valeur écrite par son calcul ; l'exception, ses
 cas et deux mutations) ; les cas des deux juges (`juge_coupures.CAS`, `juge_sans_taux.CAS`) ; `tests/test_troncatures.py`

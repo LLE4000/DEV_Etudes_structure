@@ -134,11 +134,14 @@ rec(schemas.elevation(Rw, schemas.Options(lvl=2, interactive=True)).cotes)
 rec(schemas.plan(Rw, schemas.Options(lvl=2, interactive=True)).cotes)
 ATTENDUES = set("Lc zc e1S p1S e1botS e1b he e2b gh ln dnt dnb dtop z e1P p1P e1botP ztP gA p3 bA bB tc twS e2A e2B p2S p2P aS aP lhS".split())
 chk("les 31 cotes identifiées existent toutes", ATTENDUES <= ids, str(sorted(ATTENDUES - ids)))
+# (28/12/2026, étape 3, second temps : la table ``schemas.CLE_PAR_COTE``, que seul le panneau des cotes de l'écran Streamlit
+#  lisait, est partie avec lui ; les clés que le DESSIN rend modifiables — celles que le site édite — sont attendues ici)
+CLES_MODIFIABLES = set("e2b_u p2_S lh_S g_h l_n e1S_u p1S_u LC_u z_C d_nt d_nb e1P_u p1P_u d_top a_S gA_u p2_P a_P lh_P".split())
 chk("18 cotes modifiables (clé d'entrée) hors mode édition, 13 calculées",
-    keys == set(schemas.CLE_PAR_COTE.values()) - {"lh_P"} and len(schemas.COTES_CALCULEES) == 13, str(sorted(keys)))
+    keys == CLES_MODIFIABLES - {"lh_P"} and len(schemas.COTES_CALCULEES) == 13, str(sorted(keys)))
 rec(schemas.plan(Rw, schemas.Options(lvl=2, interactive=True, editables=True)).cotes)
 chk("mode édition, cornières soudées : l'étiquette des retours ℓh des ailes A s'ajoute (19 clés)",
-    keys == set(schemas.CLE_PAR_COTE.values()) and len(keys) == 19, str(sorted(keys)))
+    keys == CLES_MODIFIABLES and len(keys) == 19, str(sorted(keys)))
 chk("le SVG est un document XML valide (élévation et plan)",
     ET.fromstring(e0.svg()) is not None and ET.fromstring(p0.svg()) is not None)
 svg1 = schemas.elevation(R0, schemas.Options(lvl=1, interactive=True)).svg()
@@ -153,8 +156,6 @@ Rp = moteur.compute(dict(mode_calc="PRÉDIMENSIONNEMENT"))
 svgp = schemas.elevation(Rp, schemas.options_ecran(Rp, 2)).svg()
 chk("prédimensionnement : Lc verrouillée (pas de data-key), gh reste modifiable",
     'data-key="LC_u"' not in svgp and 'data-key="g_h"' in svgp)
-chk("cotes_modifiables() liste les cotes cliquables dans l'ordre de pose",
-    [k for k, _, _ in schemas.cotes_modifiables(e0)][:3] == ["e2b_u", "g_h", "l_n"])
 # --- notation Eurocode, mode édition, poignées
 svg_ec = schemas.elevation(R0, schemas.options_ecran(R0, 1)).svg()
 chk("notation Eurocode par défaut : hc = 190, c = 150, dc,sup 50, zc 50 ; plus de « Lc », « ln », « dnt »",

@@ -54,12 +54,6 @@ NOTATION_EC = {"Lc": "hc", "ln": "c", "dnt": "dc,sup", "dnb": "dc,inf", "déc.":
 GROUPES_BOULONS = {"S": dict(n1="n1S_u", n2="n2S_u", titre="Groupe S – âme de la poutre secondaire"),
                    "P": dict(n1="n1P_u", n2="n2P_u", titre="Groupe P – âme de la poutre principale (par cornière)")}
 
-# Cotes du dessin → clé d'entrée (les 18 cotes modifiables)
-CLE_PAR_COTE = {"e2b": "e2b_u", "p2S": "p2_S", "lhS": "lh_S", "gh": "g_h", "ln": "l_n",
-                "e1S": "e1S_u", "p1S": "p1S_u", "Lc": "LC_u", "zc": "z_C", "dnt": "d_nt",
-                "dnb": "d_nb", "e1P": "e1P_u", "p1P": "p1P_u", "dtop": "d_top", "aS": "a_S",
-                "gA": "gA_u", "p2P": "p2_P", "aP": "a_P",
-                "lhP": "lh_P"}       # étiquette du mode édition (retours des cordons A)
 COTES_CALCULEES = ("e2B", "z", "bB", "e1botS", "e1b", "he", "e1botP", "ztP", "e2A", "p3",
                    "bA", "tc", "twS")
 
@@ -1042,21 +1036,6 @@ def vue_droite(R, opt):
                val=R.b_S, lvl=1, calc=1))
     S.name("T", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
     return S.finish(s, None, "Vue de droite : ailes A et perçage du groupe P")
-
-
-def cotes_modifiables(dessin):
-    """Les cotes cliquables d'un dessin : ``[(clé, symbole, id), …]`` dans
-    l'ordre de pose (pour le panneau des cotes)."""
-    out = []
-
-    def rec(prims):
-        for p in prims:
-            if p["t"] == "g":
-                if p.get("key"):
-                    out.append((p["key"], p.get("sym"), p.get("id")))
-                rec(p["enfants"])
-    rec(dessin.cotes)
-    return out
 
 
 # ------------------------------------------------------------ style résolu

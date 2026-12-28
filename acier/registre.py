@@ -304,7 +304,7 @@ FAMILLES = (
 
 
 # Les assemblages NÉS SUR LE SITE (ils n'ont jamais eu d'écran Streamlit), rangés à la suite de leur famille : le
-# catalogue d'origine (``FAMILLES``, ``disponibles``) ne les compte pas ; le site lit le tout par ``familles_site``.
+# catalogue d'origine (``FAMILLES``) ne les compte pas ; le site lit le tout par ``familles_site``.
 SITE = {
     "poutre_poutre": (
         Assemblage(
@@ -334,7 +334,3 @@ def trouver(identifiant):
             if a.id == identifiant:
                 return f, a
     return None
-
-
-def disponibles():
-    return [a for f in FAMILLES for a in f.assemblages if a.disponible]

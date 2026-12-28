@@ -239,6 +239,9 @@ contrôles et la durée sont ceux du dernier témoin.
   `rapport_projet.generer_rapport`, `export_pdf*.generer_rapport_pdf` et `registre.disponibles` sont aussi NOMMÉES par le
   site (docstrings, copies nommées) : **chacune est à vérifier une à une avant retrait**. Elles sont dans des fichiers
   de calcul : leur retrait fait tomber la marque « Vérifié » du module ; il se fait dans l'étape du module.
+  *(28/12/2026) Fait, au second temps du retrait. Ce relevé approché est remplacé par un relevé sur l'arbre de
+  syntaxe : 171 définitions (2 163 lignes) n'étaient plus atteintes, dont 63 de bancs de validation, gardés ; 123
+  définitions sont parties — `mesures/2026-12-28_code_mort_streamlit.md`.*
 - **Des textes du site qui citent Streamlit** : 49 chaînes Python hors docstrings dans 16 fichiers expédiés (relevé sur
   l'arbre de syntaxe ; `api_web/sol.py` 10, `enrobage` 5, `catalogue`, `dalle`, `plancher`, `soudures`, `sol/rigidite`
   4 chacun…) et 3 textes JavaScript lus par l'utilisateur. Trois RENVOIENT vers Streamlit et doivent changer quoi
@@ -409,9 +412,10 @@ les anciennes notes. C'est l'étape 3 du plan en sept étapes (`SUITE_DU_CHANTIE
 scripts de captures, l'extracteur des maquettes, 14 suites d'écran). Le dernier commit qui la contient est
 **`a5c3cf62`** (`a5c3cf6270685a2d2f589bca0fcef71a831efbdf`) : tout y reste lisible et exécutable. Ce que le site
 calcule, affiche et imprime n'a pas changé — la preuve, les chiffres et la comptabilité des contrôles sont dans la
-mesure datée `mesures/2026-12-27_retrait_streamlit.md`. Le retrait se fait en deux temps, vérifiés et mis en ligne à
-part : d'abord les fichiers, les suites et les textes (ce document) ; ensuite les définitions devenues mortes dans les
-fichiers partagés (§ 2.18).
+mesure datée `mesures/2026-12-27_retrait_streamlit.md`. Le retrait s'est fait en deux temps, vérifiés et mis en ligne à
+part : d'abord les fichiers, les suites et les textes (en ligne le 28/12/2026, commit `d1b4fad6`) ; ensuite les
+définitions que plus rien n'appelait dans les fichiers gardés (§ 2.18) — 123 définitions, 1 779 lignes dans 48
+fichiers, le 28/12/2026 : sa mesure datée est `mesures/2026-12-28_code_mort_streamlit.md`.
 
 ### 8.1 Les questions du § 5
 
@@ -421,13 +425,13 @@ fichiers partagés (§ 2.18).
 | Q1 | Dans ce dépôt, l'arrêt est décidé (26/12/2026). La transition des collègues — prévenir, arrêter l'application en ligne — reste au bureau. | § 8.2, ligne 8 |
 | Q2 | Sans objet : il n'y a plus d'écran Streamlit à corriger. | — |
 | Q3 | **Oui** : « le site seul ; une erreur se corrige avec sa raison écrite et un test qui documente l'ancien et le nouveau résultat ». | `MODULES_SITE.md` § 5 |
-| Q4 | Rien de neuf n'est porté. Les lecteurs d'anciens fichiers qui existent restent pour l'instant (poutre, rigidité du sol, plancher, soudures) ; ils partiront avec le renommage des clés (étape 4) si le propriétaire le confirme. Ouvrir un fichier Streamlit du garde-corps : en attente. | § 8.3 |
+| Q4 | Rien de neuf n'est porté. Les lecteurs d'anciens fichiers qui existent restent pour l'instant (poutre, rigidité du sol, plancher, soudures) ; ils partent à l'étape 4 — **confirmé par le propriétaire le 28/12/2026** : le site n'ouvrira plus les fichiers enregistrés par l'ancienne application (refaire une note ne le gêne pas, 26/12/2026) ; les notes enregistrées par le SITE continuent de s'ouvrir. Ouvrir un fichier Streamlit du garde-corps : sans objet après cette décision. | § 8.3, § 8.4 |
 | Q5, Q6 | Rigidité du sol : ni la note PDF ni l'import d'un PDF d'essai ne sont portés. Le refus d'un PDF dit désormais quoi faire sur le site (importer le GEF ou le CSV, ou recopier les valeurs). | § 8.3 ; `sol/imports.PDF_REFUSE` |
-| Q7 | Assemblages : l'ordre, le verrou, le glisser sur le dessin, le rapport détaillé de trois pages, l'export du texte, l'ouverture d'un projet JSON ne sont pas portés. Leurs fonctions, que seul Streamlit appelait, partent au second temps du retrait ; elles restent au commit `a5c3cf62`. | § 8.3 |
+| Q7 | Assemblages : l'ordre, le verrou, le glisser sur le dessin, le rapport détaillé de trois pages, l'export du texte, l'ouverture d'un projet JSON ne sont pas portés. Leurs fonctions, que seul Streamlit appelait, sont parties au second temps du retrait (28/12/2026) ; elles restent au commit `a5c3cf62`. | § 8.3 |
 | Q8 | **Oui.** La forme choisie : chaque suite de parité garde ses cas et gèle, cas par cas, l'empreinte de ce que le SITE donnait le jour du retrait, quand la comparaison avec l'écran était verte sur ce cas (`tests/parite_gelee/<suite>.json`, quinze gels, 3 733 empreintes) ; là où l'écran était lui-même la donnée, ce qu'il donnait est relevé tel quel (six fichiers). Pas de `tests/donnees/streamlit_gel/` : geler les sorties de l'écran aurait demandé de garder de quoi les comparer à celles du site, c'est-à-dire la moitié de chaque suite d'écran. La contre-épreuve le vaut : les suites adaptées, rejouées sur le commit `a5c3cf62`, y sont vertes — le gel est bien celui du code d'avant. | `docs/TESTS.md`, « La parité gelée » |
 | Q9 | Les unités d'affichage et le champ « Partie » ne sont pas portés. | § 8.3 |
 | Q10 | Les trois textes sont réécrits : le moteur qui ne démarre pas ne propose plus de secours, un module sans note PDF le dit sans renvoyer ailleurs, le refus d'un PDF d'essai dit quoi importer. Les autres mentions sont de l'histoire, datée. | la mesure, § F |
-| Q11 | **Accepté** : le registre des assemblages désigne le paquet de chaque configuration (`paquet`), plus son écran. Les versions de quatorze modules changent (en-têtes et messages : aucun calcul) ; les marques « Vérifié » posées avant la migration tombent et se reposent à la fin de la migration. | la mesure, § H |
+| Q11 | **Accepté** : le registre des assemblages désigne le paquet de chaque configuration (`paquet`), plus son écran. Les versions de quatorze modules changent (en-têtes et messages : aucun calcul) ; les marques « Vérifié » posées avant la migration tombent et se reposent à la fin de la migration. Le second temps change la version de neuf modules (des définitions retirées, des commentaires : aucun calcul), dont deux que le premier n'avait pas touchés (flambement, choix de profilé) : seize modules sur vingt ont changé de version depuis le commit `a5c3cf62` ; la maturité du béton, les armatures, la poutre bois et les prix des grues gardent la leur. | la mesure, § H |
 | Q12 | `acier/choix_profil` est retiré ; l'aide de parité des doubles cornières vit avec les suites (`tests/parite_double_corniere.py`). Les lecteurs `beton/dalle/fichier.py` et `beton/predalle/fichier.py` RESTENT pour l'instant : plus aucun code du site ne les appelle, mais trois suites (dalle, prédalle, leur note) construisent leurs cas en relisant des fichiers de l'ancien écran. Ils partent à l'étape 4, quand ces cas seront réécrits avec les nouvelles clés. | § 8.4 |
 | Q13 | Inchangé : PRS, comparaison et export restent dans la page masquée du catalogue. | § 8.3 |
 
@@ -455,26 +459,31 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
 - **Rigidité du sol** : la note PDF ; l'import du PDF d'un rapport d'essai (Q5, Q6).
 - **Assemblages** : l'ordre et le verrou, le glisser sur le dessin, le rapport détaillé de trois pages des doubles
   cornières, l'export du texte, les textes « Méthode », l'ouverture d'un ancien projet JSON (Q7).
-- **Garde-corps** : ouvrir un fichier enregistré par Streamlit (Q4).
+- **Garde-corps** : ouvrir un fichier enregistré par Streamlit (Q4) — *abandonné le 28/12/2026 : le propriétaire a
+  confirmé que le site n'ouvrira plus les fichiers de l'ancienne application (§ 8.1, Q4).*
 - **Poutre et dalles** : les unités d'affichage, le champ « Partie » (Q9).
 - **Charges sur plancher** : la légende du plateau sur la ligne d'appui.
 
 ### 8.4 Ce qui reste de Streamlit dans le dépôt, et quand cela part
 
-- **Le second temps de cette étape** : les définitions que plus rien n'appelle dans les fichiers partagés (§ 2.18) — les
-  textes « Méthode », l'export du texte, le rapport détaillé des doubles cornières, les fonctions du projet que seul
-  l'écran appelait, les libellés de son prédimensionnement, l'écriture des préférences du catalogue. Chacune est relue
-  avant de partir ; ce qui sert encore une suite ou un banc de validation reste, et son étape est dite ci-dessous.
+- **Le second temps de cette étape est FAIT (28/12/2026)** : les définitions que plus rien n'appelait dans les fichiers
+  gardés sont parties — les textes « Méthode », l'export du texte et le rapport détaillé des doubles cornières, le
+  modèle de la page projet, les tables du panneau des cotes, les libellés du prédimensionnement de l'écran, l'écriture
+  des préférences du catalogue (123 définitions ; `mesures/2026-12-28_code_mort_streamlit.md`). Ce qui sert encore une
+  suite, le corpus des notes ou un banc de validation est resté ; son étape est dite ci-dessous.
 - **Étape 4** (une bibliothèque par sujet, un nom de clé par grandeur) : les lecteurs d'anciens fichiers Streamlit encore
-  ouverts par le site (`api_web/poutre_streamlit.py`, « Reprendre un ancien fichier » de la rigidité du sol), et ceux
-  des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle plus mais
-  par lesquels trois suites construisent encore leurs cas.
+  ouverts par le site (`api_web/poutre_streamlit.py`, « Reprendre un ancien fichier » de la rigidité du sol — leur
+  départ est confirmé par le propriétaire, 28/12/2026 ; ce que la note PDF de la poutre lit du même fichier reste),
+  et ceux des dalles et des prédalles (`beton/dalle/fichier.py`, `beton/predalle/fichier.py`), que le site n'appelle
+  plus mais par lesquels trois suites construisent encore leurs cas.
 - **Étape 5** (les doublons) : les mises en page A4 des notes d'assemblages que le site n'imprime plus, la copie
   `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note, et l'ancienne entrée des notes des poutres
   et des dalles (`generer_rapport_pdf`) : le site assemble ces notes lui-même, mais le corpus des notes et deux suites
   entrent encore par elle — les deux assembleurs se réunissent à cette étape.
 - **Étape 6** (ranger les dossiers) : `modules/` ne contient plus que trois générateurs de notes, à déplacer ; le sort de
-  `site/maquettes/`.
+  `site/maquettes/` ; les bancs de validation des assemblages (`benchmark.py` des huit configurations et leurs textes
+  d'exemple : 66 définitions que seules des suites rejouent encore), à ranger hors des dossiers que le site charge ; le
+  fichier `doubles_cornieres/rapport.py`, qui ne porte plus que le peintre des scènes des notes, à renommer.
 - **Étape 7** (relire tout le code) : les COMMENTAIRES et les en-têtes qui racontent encore l'écran Streamlit — plus de
   400 lignes dans quelque 130 fichiers de code hors tests (relevé du 28/12/2026). La plupart disent d'où vient un
   calcul : une histoire, qui reste. Une vingtaine parlent au présent d'un écran qui n'existe plus (« l'écran Streamlit
@@ -482,5 +491,12 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   d'`api_web/soudures.py`, de `beton/treillis.py`). Aucun effet sur le calcul ni sur l'écran ; ils se relisent fichier
   par fichier à cette étape, pas par un balayage.
 - Les documents gardent leurs mentions de Streamlit comme histoire ; une note datée du 28/12/2026 ouvre ceux qui le
-  décrivaient comme vivant.
+  décrivaient comme vivant. Les études des assemblages (`docs/assemblages/POUTRE_POTEAU.md` et les documents de chaque
+  configuration) nomment encore des définitions parties au second temps (`CLE_PAR_COTE`, `cotes_modifiables`,
+  `solution_label`) : ce sont des études datées, elles se trient avec les autres documents en fin de migration.
+- **L'audit qui suit la migration** : 385 définitions (1 772 lignes) n'étaient déjà plus atteintes AVANT le retrait et
+  ne doivent rien à Streamlit — le relevé et sa méthode : `mesures/2026-12-28_code_mort_streamlit.md`, § A et § C.
+  Deux points relevés au second temps s'y ajoutent (même mesure, § D, 4 et 5) : le NOM d'un document du corpus des
+  notes ne devrait pas dépendre de la liste des fichiers que sa note déclare au navigateur ; et les contrôles du
+  démarrage qui lisent une réponse retenue juste après un geste sont à relire — une course y a été prouvée, et corrigée.
 

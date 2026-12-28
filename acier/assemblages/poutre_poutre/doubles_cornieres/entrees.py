@@ -23,7 +23,6 @@ Les conditions d'affichage sont des fonctions du dictionnaire des saisies
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
 from acier.assemblages import materiau as MT
-from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -57,8 +56,6 @@ def defaults():
         "pd_dmin": "M16", "pd_dmax": "M24",
     }
 
-
-CLES = tuple(defaults().keys())          # 84 clés, dans l'ordre du moteur
 
 # Clés passées par N() en tête de compute() (nombre, 0 si vide)
 NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "g_h", "LC_u", "z_C", "mu_s",
@@ -292,14 +289,6 @@ def groupes_visibles(u):
 def champ_visible(u, k):
     """Le champ ``k`` est-il affiché dans la configuration ``u`` ?"""
     return any(f["k"] == k for _, fs in groupes_visibles(u) for f in fs)
-
-
-# Annotation de FABRICATION, hors moteur et hors CLES (la parité fige les 84
-# entrées du corrigé) : composition de la boulonnerie par boulon — rondelles
-# et écrous. Saisie libre (carte, repli « Cartouche (note et plan) »),
-# enregistrée avec le calcul (interface.py) et portée au cartouche du plan
-# de principe (note.py).
-VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def charger_json(objet):

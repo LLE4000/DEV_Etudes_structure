@@ -471,3 +471,49 @@ gardent leur ligne, le retrait se lit dans la colonne des écarts.
 - **Les tests, à part : 148 482 lignes** (−8 786, −5,6 %) : les 14 suites d'écran retirées et les parties d'écran des
   suites adaptées en moins ; la parité gelée en plus (son outil, sa garde — ses empreintes sont des données, pas du
   code).
+
+## Mesure du 28/12/2026 — migration, étape 3, second temps : les définitions que seul Streamlit appelait (commit 26bc6adc)
+
+Dans les fichiers que le site garde, les définitions que seuls les écrans Streamlit appelaient sont retirées : 123
+définitions (`docs/site/mesures/2026-12-28_code_mort_streamlit.md`). Le tableau se lit face à la mesure du premier temps.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le premier temps (commit bb52b81c) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 4 085 | 6 023 | 13 | — |
+| Dalles et prédalles | 5 367 | 8 302 | 21 | — |
+| Charges sur plancher | 6 880 | 9 590 | 25 | −113 |
+| Fondations de grues | 5 848 | 8 059 | 21 | — |
+| Taux d'armature | 2 273 | 3 206 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 150 | 1 616 | 10 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | −8 |
+| Cornières | 4 145 | 6 324 | 16 | −6 |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 258 | 40 675 | 147 | −1 148 |
+| Soudures | 14 231 | 19 486 | 38 | −16 |
+| Garde-corps | 6 474 | 8 991 | 15 | −7 |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 318 | 7 534 | 12 | — |
+| Générateur SAF | 7 135 | 9 989 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 138 | 16 307 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 709 | 40 719 | 135 | −121 |
+| **Total du site** | **160 741** | **227 940** | **648** | **−1 419** |
+| Outils, maquettes et scripts des docs (hors site) | 17 029 | 21 303 | 100 | — |
+| Tests (hors site) | 148 427 | 189 916 | 363 | −55 |
+
+À lire :
+
+- **Hors tests, 1 419 lignes de code en moins (−0,8 %)** : 179 189 → 177 770. Depuis le départ de la migration :
+  201 640 → 177 770, soit 23 870 lignes de code en moins (−11,8 %).
+- **Le site lui-même : 162 160 → 160 741** (−1 419, un fichier de moins). Les assemblages métalliques en perdent 1 148
+  (le rapport détaillé des doubles cornières, le texte de l'onglet « Méthode » des attaches sur poteau, les tables du
+  panneau des cotes), le code commun 121 (dont 115 au modèle de la page projet), les charges sur plancher 113 (l'état
+  de l'ancien écran), les soudures 16, le catalogue 8, le garde-corps 7, les cornières 6. Commentaires et lignes vides
+  compris, ce sont 1 779 lignes de fichier.
+- **Les tests, à part : 148 427 lignes** (−55) : les contrôles des définitions retirées.
+- **Ce qui réduit encore le site** : les étapes 4 à 6 (une bibliothèque par sujet, les doublons, le rangement), puis
+  l'audit — 385 définitions que plus rien n'atteignait déjà avant le retrait y sont inscrites.
