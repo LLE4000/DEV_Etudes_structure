@@ -36,8 +36,8 @@ def plats_semelle(g):
 def donnees(R):
     """Les données de l'assemblage en trois ou quatre lignes (export texte, en-tête de la note)."""
     u, w = R.u, R.ame
-    L = ["Poutres : " + str(u.prof_P) + " " + str(u.nu_P) + " ; jeu g = " + nb(u.g_j) + " mm ; " + js_str(R.n_boulons)
-         + " boulons " + R.boulon + " " + str(u.classe) + ", catégorie " + str(u.cat)]
+    L = ["Poutres : " + str(u.profil_P) + " " + str(u.nuance_P) + " ; jeu g = " + nb(u.g_j) + " mm ; " + js_str(R.n_boulons)
+         + " boulons " + R.boulon + " " + str(u.classe_boulon) + ", catégorie " + str(u.cat)]
     for X, g in R.grp.items():
         if R.sym and X == "i":
             continue

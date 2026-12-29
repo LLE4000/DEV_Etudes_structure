@@ -60,6 +60,9 @@ from api_web import commun as C  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
+# (étape 4-B, 29/12/2026) le gel a figé les saisies sous leurs noms d'AVANT (« nu_P », « g_M2 », « classe »…) et il ne se refait pas :
+# on les lui présente sous ces noms-là, par la table du routeur lue à l'envers ; les valeurs, elles, sont celles du site d'aujourd'hui
+from noms_d_avant import champ_d_avant, saisies_d_avant  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = 70                                         # jeux tirés au hasard par configuration (partie 3) : ceux du gel
@@ -179,8 +182,8 @@ def tirage(cle, rng):
             d[k] = round(x, rng.choice([0, 1])) if abs(x) > 2 else round(x, 2)
             if rng.random() < 0.15:
                 d[k] = str(d[k]).replace(".", ",")              # un fichier écrit à la française
-    if rng.random() < 0.15 and "prof_S" in d:
-        d["prof_S"] = PERSO
+    if rng.random() < 0.15 and "profil_S" in d:
+        d["profil_S"] = PERSO
         if rng.random() < 0.5:                                    # dimensions vides : vérification suspendue
             for x in ("hS_u", "bS_u", "twS_u", "tfS_u"):
                 d[x] = None
@@ -238,7 +241,7 @@ def figeable(cle, src, mod=A):
     u, v, R, e = chemin_site(cle, src, mod)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: x for k, x in u.items() if k not in A.CONFIGS[cle].listes}, "vides": v, "erreur": e,
+    return {"saisies": saisies_d_avant({k: x for k, x in u.items() if k not in A.CONFIGS[cle].listes}), "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 
@@ -296,7 +299,7 @@ for cle in TOUS:
         if f["t"] == "s":
             essais += list(f["o"]) + ["inconnue", 2, 2.0, "2.0"]
         for v in essais + [rng.uniform(-100, 1000) for _ in range(3)]:
-            rendus.append((k, v, A.valeur_widget(cfg, k, v)))
+            rendus.append((champ_d_avant(k), v, A.valeur_widget(cfg, k, v)))
     n_vw += len(rendus)
     if not GEL.tenir(f"valeur_widget/{cle}", rendus):
         ecarts_vw.append(cle)
@@ -307,7 +310,7 @@ for cle in TOUS:
     cfg = A.CONFIGS[cle]
     neuf = A.nouvel_assemblage(cle, "A1")["values"]
     R2 = A.calculer(cfg, {"values": neuf})[0]
-    if not GEL.tenir(f"neuf/{cle}", {"saisies": {k: v for k, v in neuf.items() if k not in cfg.listes},
+    if not GEL.tenir(f"neuf/{cle}", {"saisies": saisies_d_avant({k: v for k, v in neuf.items() if k not in cfg.listes}),
                                      "resultat": empreinte(R2, _x=lambda x: x)}):
         diff_neuf.append(cle)
 chk("un assemblage neuf = ce que donnait « Créer » de la page projet Streamlit (defaults() mis en forme des widgets), "
@@ -578,11 +581,11 @@ print("\n=== 6. La saisie : acceptée comme le widget, refusée quand Streamlit 
 e = etat_de("plat_ame")
 for chemin, v, attendu in ((["v", "V_Ed"], "150", 150.0), (["v", "V_Ed"], "1 250,5", 1250.5), (["v", "tp_u"], 12, 12.0),
                            (["v", "n1_u"], "4", 4.0), (["v", "n2_u"], "2", "2"), (["v", "lt_ok"], False, "Non"),
-                           (["v", "N_Ed"], "-40", -40.0), (["v", "classe"], "10.9", "10.9")):
+                           (["v", "N_Ed"], "-40", -40.0), (["v", "classe_boulon"], "10.9", "10.9")):
     msg = A.modifier(e, chemin, v)
     chk(f"plat d'âme : « {v} » dans {chemin[-1]} → {attendu!r}", msg is None and A._actif(e)["values"][chemin[-1]] == attendu, msg)
 refus = ((["v", "n1_u"], "2,4", "rangées 2,4 (Streamlit : 2 en silence)"), (["v", "n1_u"], "0", "rangées 0 (Streamlit : 1)"),
-         (["v", "g_M2"], "0", "γ_M2 = 0 (Streamlit : vérifié à 60 %)"), (["v", "V_Ed"], "", "V_Ed vide (Streamlit : 0)"),
+         (["v", "gamma_M2"], "0", "γ_M2 = 0 (Streamlit : vérifié à 60 %)"), (["v", "V_Ed"], "", "V_Ed vide (Streamlit : 0)"),
          (["v", "tp_u"], "-10", "épaisseur négative (Streamlit : η = 10⁹)"), (["v", "hp_u"], "-190", "hauteur négative (Streamlit : erreur)"),
          (["v", "boulon_u"], "M99", "boulon inconnu"), (["v", "V_Ed"], "abc", "nombre illisible"), (["v", "inconnu"], "1", "champ inconnu"),
          (["type"], "rien", "configuration inconnue"), (["cotation"], "5", "niveau de cotation inconnu"),
@@ -595,25 +598,25 @@ for chemin, v, quoi in refus:
 from acier.assemblages.poutre_poutre.plat_ame import entrees as EPA, moteur as MPA  # noqa: E402
 u0 = EPA.defaults()
 chk("le défaut existe dans le moteur : rangées 2,4 → 2 rangées, γ_M2 = 0 → « vérifié », V_Ed vide → 0",
-    MPA.compute(dict(u0, n1_u=2.4)).n_1 == 2 and MPA.compute(dict(u0, g_M2=0)).verified
+    MPA.compute(dict(u0, n1_u=2.4)).n_1 == 2 and MPA.compute(dict(u0, gamma_M2=0)).verified
     and MPA.compute(dict(u0, V_Ed=None)).eta_max < MPA.compute(u0).eta_max)
 # effets de bord
 e = etat_de("plat_ame")
-A.modifier(e, ["v", "prof_S"], "IPE 360")
-A.modifier(e, ["v", "prof_S"], PERSO)
+A.modifier(e, ["v", "profil_S"], "IPE 360")
+A.modifier(e, ["v", "profil_S"], PERSO)
 u = A._actif(e)["values"]
 ipe = [p for p in DB["profils"] if p["n"] == "IPE 360"][0]
 chk("profilé « Personnalisé » : ses dimensions partent de la pièce quittée (Streamlit : vides, vérification suspendue)",
     (u["hS_u"], u["bS_u"], u["twS_u"], u["tfS_u"], u["rS_u"]) == (ipe["h"], ipe["b"], ipe["tw"], ipe["tf"], ipe["r"])
     and not A.calculer(A.CONFIGS["plat_ame"], A._actif(e))[1])
-A.modifier(e, ["v", "nu_pl"], PERSO)
+A.modifier(e, ["v", "nuance_pl"], PERSO)
 # lot A (16/11/2026) : le harnais suit — la reprise lisait f_y et f_u nominaux dans la bibliothèque (510, l'ancienne
 # table) ; elle reprend maintenant ce que le calcul RETENAIT pour la pièce, selon son épaisseur (tableau 3.3 ANB)
 chk("acier « Personnalisé » : f_y, f_u, β_w partent de ceux que le calcul retenait pour le plat quitté "
     "(S355, 10 mm : 355 / 470 / 0,9 — tableau 3.3 ANB)", (u["fy_u"], u["fu_u"], u["bw_u"]) == (355.0, 470.0, 0.9),
     (u["fy_u"], u["fu_u"], u["bw_u"]))
 e_P = etat_de("plat_ame")
-A.modifier(e_P, ["v", "nu_P"], PERSO)
+A.modifier(e_P, ["v", "nuance_P"], PERSO)
 u_P = A._actif(e_P)["values"]
 chk("… et pour la porteuse HEA 400 S355 (tf = 19 mm) : f_y = 345 retenu, pas 355 nominal (le moteur le nomme : "
     "l'écran ne relit pas la table)", (u_P["fy_u"], u_P["fu_u"]) == (345.0, 470.0), (u_P["fy_u"], u_P["fu_u"]))
@@ -642,18 +645,18 @@ chk("« Rétablir les valeurs par défaut » (🔄 de Streamlit) : défauts et v
     A._actif(e)["values"] == attendu and A._actif(e)["visserie"] == A.VISSERIE_DEFAUT)
 # le menu Configuration
 e = etat_de("plat_ame")
-A.modifier(e, ["v", "prof_S"], "IPE 400")
+A.modifier(e, ["v", "profil_S"], "IPE 400")
 A.modifier(e, ["v", "V_Ed"], "180")
 A.modifier(e, ["v", "id_rep"], "P12")
 A.modifier(e, ["type"], "platine_about")
 u = A._actif(e)["values"]
 chk("Configuration → platine d'about (même famille) : profilés, efforts et repère suivent, le reste aux défauts",
-    A._actif(e)["type"] == "platine_about" and u["prof_S"] == "IPE 400" and u["V_Ed"] == 180.0 and u["id_rep"] == "P12"
+    A._actif(e)["type"] == "platine_about" and u["profil_S"] == "IPE 400" and u["V_Ed"] == 180.0 and u["id_rep"] == "P12"
     and u["tp_u"] == A.valeur_widget(A.CONFIGS["platine_about"], "tp_u", A.CONFIGS["platine_about"].E.defaults()["tp_u"]))
 A.modifier(e, ["type"], "platine_beton")
 u = A._actif(e)["values"]
 chk("Configuration → pied de poteau (autre famille) : seuls le repère et les efforts communs suivent",
-    A._actif(e)["type"] == "platine_beton" and u["id_rep"] == "P12" and "prof_S" not in u)
+    A._actif(e)["type"] == "platine_beton" and u["id_rep"] == "P12" and "profil_S" not in u)
 
 # =====================================================================================================================
 print("\n=== 7. La note : les assemblages ===")
@@ -715,14 +718,14 @@ for cle in POUTRE_POUTRE:
         and [n for c, _o, n, *_ in rows if c] == [u["boulon_u"]] and [n for _c, o, n, *_ in rows if o] == [opt], rows[:3])
     A.choisir_section(e, "boulon", "M16")
     chk(f"{cle} : choisir M16 → boulon_u = M16", A._actif(e)["values"]["boulon_u"] == "M16")
-    html_p = A.selecteur(e, "prof_S", ["IPE"])
+    html_p = A.selecteur(e, "profil_S", ["IPE"])
     noms = [n for _c, _o, n, *_ in RX_PK.findall(html_p)]
     ipe = sorted([p for p in DB["profils"] if p["n"].startswith("IPE ")], key=lambda p: p["h"])
     chk(f"{cle} : sélecteur de profilés (famille IPE) trié par hauteur", noms == [p["n"] for p in ipe], noms[:4])
-    A.choisir_section(e, "prof_S", "IPE 330")
-    chk(f"{cle} : choisir IPE 330 → prof_S", A._actif(e)["values"]["prof_S"] == "IPE 330")
+    A.choisir_section(e, "profil_S", "IPE 330")
+    chk(f"{cle} : choisir IPE 330 → profil_S", A._actif(e)["values"]["profil_S"] == "IPE 330")
     try:
-        A.choisir_section(e, "prof_S", "IPE 999")
+        A.choisir_section(e, "profil_S", "IPE 999")
         chk(f"{cle} : un profilé inconnu est refusé", False)
     except ValueError:
         chk(f"{cle} : un profilé inconnu est refusé", True)
@@ -742,7 +745,7 @@ for cle in POUTRE_POUTRE:
     chk(f"{cle} : choisir une solution la recopie — l'assemblage est vérifié, au taux annoncé ; efforts, profilés et niveaux "
         "inchangés ; toujours en vérification",
         R2.verified and abs(R2.eta_max - s2.eta) < 1e-9 and v2["mode_calc"] == cfg.E.MODE_VERIF and v2 != u
-        and all(v2[k] == u[k] for k in ("V_Ed", "prof_P", "prof_S", "nu_P", "nu_S", "z_C", "d_top", "d_nt", "l_n") if k in u),
+        and all(v2[k] == u[k] for k in ("V_Ed", "profil_P", "profil_S", "nuance_P", "nuance_S", "z_C", "d_top", "d_nt", "l_n") if k in u),
         (R2.statut, R2.eta_max, s2.eta))
     try:
         A.choisir_section(e, "solution", "solution inconnue")
@@ -826,7 +829,7 @@ def _reprise_nominale(cfg, u, k, ancien):
 A._reprendre_acier = _reprise_nominale
 try:
     e_m = etat_de("plat_ame")
-    A.modifier(e_m, ["v", "nu_P"], PERSO)
+    A.modifier(e_m, ["v", "nuance_P"], PERSO)
     rouge = A._actif(e_m)["values"]["fy_u"] != 345.0
 finally:
     A._reprendre_acier = ra0
@@ -894,7 +897,7 @@ for cle in A.ordre():
             faux.append((cle, nom, r))
 chk("aucune donnée par défaut, d'exemple publié ni de cas de référence n'est refusée à la relecture", not faux, faux[:3])
 for values, quoi in (({"V_Ed": None}, "V_Ed vide (Streamlit : 0, « vérifié » à 60 %)"),
-                     ({"g_M2": 0}, "γ_M2 = 0 (Streamlit : boulons à 0 %, « vérifié »)"),
+                     ({"gamma_M2": 0}, "γ_M2 = 0 (Streamlit : boulons à 0 %, « vérifié »)"),
                      ({"n1_u": 2.4}, "rangées 2,4 (Streamlit : 2)"), ({"tp_u": -10}, "épaisseur négative")):
     rep = _calc_note("plat_ame", values)
     R_st = MPA.compute(dict(EPA.defaults(), **values))
@@ -904,7 +907,7 @@ for values, quoi in (({"V_Ed": None}, "V_Ed vide (Streamlit : 0, « vérifié »
         and rep["etat"]["assemblages"][0]["values"][next(iter(values))] == A.valeur_widget(A.CONFIGS["plat_ame"], next(iter(values)), values[next(iter(values))]),
         (rep.get("resume"), rep.get("erreur")))
 chk("le défaut existe : le moteur calcule ces notes « vérifiées » (V vide, γ_M2 = 0)",
-    MPA.compute(dict(EPA.defaults(), V_Ed=None)).verified and MPA.compute(dict(EPA.defaults(), g_M2=0)).verified)
+    MPA.compute(dict(EPA.defaults(), V_Ed=None)).verified and MPA.compute(dict(EPA.defaults(), gamma_M2=0)).verified)
 sr0 = A.saisies_refusees
 A.saisies_refusees = lambda cfg, u: []
 try:
@@ -990,10 +993,10 @@ ecarts_cd = []
 for cle in POUTRE_POUTRE:
     cfg = A.CONFIGS[cle]
     variantes = [{}, {"cat": "B"}, {"cat": "C"}, {"trou": "Surdimensionné", "d0_u": 24.0},
-                 {"prof_P": PERSO, "prof_S": PERSO, "nu_pl": PERSO}, {"N_Ed": 50.0}]
+                 {"profil_P": PERSO, "profil_S": PERSO, "nuance_pl": PERSO}, {"N_Ed": 50.0}]
     if cle == "doubles_cornieres":
         variantes += [{"fix_P": "Soudée"}, {"fix_S": "Soudée"}, {"fix_P": "Soudée", "fix_S": "Soudée", "trou": "Surdimensionné"},
-                      {"corn_u": PERSO, "nu_C": PERSO}]
+                      {"corn_u": PERSO, "nuance_C": PERSO}]
     for v in variantes:
         e = etat_de(cle)
         u = A._actif(e)["values"]
@@ -1054,7 +1057,7 @@ for cle, attendu in RUBRIQUES.items():
     chk(f"compact · {cle} : Assemblage · {'Poteau et poutre' if 'poteau' in cle else 'Poutres'} · la pièce d'attache · Boulons · "
         "Efforts ELU · Options — le GRUGEAGE est dans la rubrique des poutres (plus de rubrique à part)",
         [k for _o, k, _s in _rub(dd)] == attendu and 'data-sec="gr"' not in dd
-        and all(f'data-chemin="v/{k}"' in pt for k in ("prof_P", "nu_P", "prof_S", "nu_S", "d_nt", "d_nb", "l_n", "r_n", "lt_ok"))
+        and all(f'data-chemin="v/{k}"' in pt for k in ("profil_P", "nuance_P", "profil_S", "nuance_S", "d_nt", "d_nb", "l_n", "r_n", "lt_ok"))
         and "Grugeage" in pt, [k for _o, k, _s in _rub(dd)])
 A.modifier(e, ["nom"], "R7")
 chk("compact : le nom saisi sur la ligne de l'élément est le REPÈRE de l'assemblage (values.id_rep)",
@@ -1092,15 +1095,15 @@ _u0 = A._actif(e)["values"]
 chk("compact : chaque vue porte son en-tête technique — le titre et la configuration, UNE ligne par pièce avec son "
     "acier (« Principale HEA 400 · S355 », « Secondaire HEA 300 · S355 »), les efforts non nuls dans la bande",
     all('class="et-ent"' in v.get("entete", "") and f"<span>· {C.esc(cfg0.court)}</span>" in v["entete"] for v in r["vues"])
-    and f'<div class="l2">Principale {_u0["prof_P"]} · {_u0["nu_P"]}</div>' in _ent0
-    and f'<div class="l3">Secondaire {_u0["prof_S"]} · {_u0["nu_S"]}</div>' in _ent0
+    and f'<div class="l2">Principale {_u0["profil_P"]} · {_u0["nuance_P"]}</div>' in _ent0
+    and f'<div class="l3">Secondaire {_u0["profil_S"]} · {_u0["nuance_S"]}</div>' in _ent0
     # (23/12/2026, le harnais SUIT : V_Ed s'y écrit comme dans son champ, « 125 », plus « 125,0 »)
     and 'class="et-eff"' in _ent0 and re.search(r"125\s*kN", _txt(_ent0)) and "125,0" not in _txt(_ent0)
     and "N<sub>Ed</sub>" not in _ent0 and A.entete_vue(cfg0, _u0, R0)[1] == [f"Principale {A.piece_txt(_u0, 'P')}",
                                                                       f"Secondaire {A.piece_txt(_u0, 'S')}"], _ent0)
-_up = dict(_u0, prof_P=PERSO, nu_S=PERSO)
+_up = dict(_u0, profil_P=PERSO, nuance_S=PERSO)
 chk("en-tête : un profilé saisi dimension par dimension s'écrit « personnalisé », un acier saisi « acier personnalisé »",
-    A.piece_txt(_up, "P") == f"personnalisé · {_u0['nu_P']}" and A.piece_txt(_up, "S") == f"{_u0['prof_S']} · acier personnalisé",
+    A.piece_txt(_up, "P") == f"personnalisé · {_u0['nuance_P']}" and A.piece_txt(_up, "S") == f"{_u0['profil_S']} · acier personnalisé",
     (A.piece_txt(_up, "P"), A.piece_txt(_up, "S")))
 # (25/12/2026, lot 3 — la suite SUIT : un assemblage seul dit son mot dans la TÊTE, à droite de son repère ; l'en-tête des résultats, trente
 #  pixels au-dessus, ne le redit plus — comme le bois, la cornière, le flambement)
@@ -1166,7 +1169,7 @@ def aides_perso():
     out = []
     for cle in A.ordre():
         e_ = {"version": 1, "assemblages": [A.nouvel_assemblage(cle)], "actif": 0}
-        k_ = next(k for k in ("nu_pl", "nu_C", "nu_S", "nu_w") if k in A.CONFIGS[cle].E.CHAMPS)   # (« nu_w » : les éclisses du joint)
+        k_ = next(k for k in ("nuance_pl", "nuance_C", "nuance_S", "nuance_w") if k in A.CONFIGS[cle].E.CHAMPS)   # (« nuance_w » : les éclisses du joint)
         assert A.modifier(e_, ["v", k_], PERSO) is None
         dd = A.resultat(e_)["donnees"]
         n_ = 0
@@ -1448,7 +1451,7 @@ for nom, mod, sous in [("dimensions du pied dans la phrase de l'en-tête (acier/
 # (25/11/2026) les PROPOSITIONS de l'écran (leur nom dans la liste, leur géométrie sous la liste) : le même formateur — une
 # pince ou une épaisseur à décimale s'écrit à la virgule
 _PO_ = sys.modules["api_web.assemblages_poteau"]
-_V_PROP = dict(n1_u=3, n2_u=2, n1S_u=3, n2S_u=1, n1P_u=3, n2P_u=1, boulon_u="M20", classe="HR", hp_u=190.5, bp_u=150.5, tp_u=10.5,
+_V_PROP = dict(n1_u=3, n2_u=2, n1S_u=3, n2S_u=1, n1P_u=3, n2P_u=1, boulon_u="M20", classe_boulon="HR", hp_u=190.5, bp_u=150.5, tp_u=10.5,
                a_w=5.5, e1_u=40.5, p1_u=60.5, e2b_u=40.5, p2_u=60.5, p3_u=90.5, corn_u="L100x100x10", LC_u=190.5, e1S_u=40.5,
                p1S_u=60.5, gA_u=45.5, fix_S="Boulonnée", fix_P="Boulonnée", orient="")
 

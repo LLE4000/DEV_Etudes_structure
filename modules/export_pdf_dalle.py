@@ -50,6 +50,7 @@ from reportlab.platypus import (
     Paragraph, Spacer, Table, TableStyle,
     KeepTogether, PageBreak, Flowable,
 )
+from ndc_pdf import charte as CHARTE
 
 # Briques graphiques partagées avec la note Poutre (import sans effet
 # de bord : export_pdf.py n'est pas modifié).
@@ -571,7 +572,7 @@ class SlabDrawing(Flowable):
             cdg_cross(h_cm - geo_sup["e_cdg"])
 
         # ---- Cotes b / h (vraies dimensions) ----
-        c.setStrokeColor(P["dim"]); c.setFillColor(P["dim"]); c.setLineWidth(0.6); c.setFont("Helvetica", 7.5)
+        c.setStrokeColor(P["dim"]); c.setFillColor(P["dim"]); c.setLineWidth(0.6); c.setFont(CHARTE.BASE, 7.5)
         yb = y0 - 10
         c.setDash(); c.line(x0, yb, x0 + sw, yb)
         for xx2 in (x0, x0 + sw):
@@ -585,7 +586,7 @@ class SlabDrawing(Flowable):
         c.drawCentredString(0, 0, f"h = {fn(h_cm,0)} cm"); c.restoreState()
 
         # ---- Légende (sous la coupe, deux colonnes) ----
-        c.setFont("Helvetica", 7.4)
+        c.setFont(CHARTE.BASE, 7.4)
         col_w = (self.width - pad_l) / 2.0
         for j, (lab, colr) in enumerate(rows):
             colonne = j // n_lines
@@ -694,7 +695,7 @@ def b_arm(R, cw, which):
 
     app = Formula(Row([_t("A", sub="s,req"), _t(" = "),
         Frac(Row(Row(sci_tokens(M * 1e6)).items), Row([_t(f"{fn(R['fyd'],1)} · 0,9 · {fn(d*10,0)}")])),
-        _t("  =  "), txt(f"{fn(Ar,0)} mm", font="Helvetica-Bold", sup="2")]))
+        _t("  =  "), txt(f"{fn(Ar,0)} mm", font=CHARTE.BASE_GRAS, sup="2")]))
 
     # 'On prend' : couches + section par mètre + section sur la bande
     choix = f"{geo['detail']} ({fn(geo['As_pm'],0)} mm{s2()}/m)"
@@ -704,7 +705,7 @@ def b_arm(R, cw, which):
     asmin_f = _asmin_formula(R, which)
     asmax_f = Formula(Row([
         _t("A", sub="s,max"), _t(f" = 0,04 · {fn(R['b']*10,0)} · {fn(R['h']*10,0)} = "),
-        txt(f"{fn(R['As_max'],0)} mm", font="Helvetica-Bold", sup="2")]))
+        txt(f"{fn(R['As_max'],0)} mm", font=CHARTE.BASE_GRAS, sup="2")]))
 
     moment_label = "Moment inférieur" if which == "inf" else "Moment supérieur"
     body = [fline(moment_label,

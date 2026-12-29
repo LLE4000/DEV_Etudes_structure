@@ -54,7 +54,7 @@ NON_REVERIFIES_PB = ("flexion TRANSVERSALE de l'âme porteuse sous la traction d
 # au survol du « i » ; le cadre Données porte une forme courte, qui tient sur sa ligne.
 LIBELLES = {
     "id_projet": ("", "Projet"), "id_rep": ("", "Repère"), "id_red": ("", "Rédacteur"), "id_date": ("", "Date"),
-    "prof_P": ("", "Profilé"), "nu_P": ("", "Nuance"), "prof_S": ("", "Profilé"), "nu_S": ("", "Nuance"),
+    "profil_P": ("", "Profilé"), "nuance_P": ("", "Nuance"), "profil_S": ("", "Profilé"), "nuance_S": ("", "Nuance"),
     "hP_u": ("h", "hauteur"), "bP_u": ("b", "largeur"), "twP_u": ("t<sub>w</sub>", "âme"), "tfP_u": ("t<sub>f</sub>", "semelle"),
     "rP_u": ("r", "congé"),
     "hS_u": ("h", "hauteur"), "bS_u": ("b", "largeur"), "twS_u": ("t<sub>w</sub>", "âme"), "tfS_u": ("t<sub>f</sub>", "semelle"),
@@ -63,8 +63,8 @@ LIBELLES = {
     "d_nt": ("d<sub>c,sup</sub>", "en haut"), "d_nb": ("d<sub>c,inf</sub>", "en bas"), "l_n": ("c", "longueur"),
     "r_n": ("r", "rayon (exécution)"), "lt_ok": ("", "Secondaire maintenue au déversement"),
     "hp_u": ("h<sub>p</sub>", "hauteur"), "tp_u": ("t<sub>p</sub>", "épaisseur"), "bp_u": ("b<sub>p</sub>", "largeur"),
-    "z_C": ("z<sub>p</sub>", "sous le dessus"), "nu_pl": ("", "Nuance"), "a_w": ("a", "gorge (double)"),
-    "boulon_u": ("", "Boulon"), "classe": ("", "Classe"), "trou": ("", "Trou"), "d0_u": ("d<sub>0</sub>", "trou imposé"),
+    "z_C": ("z<sub>p</sub>", "sous le dessus"), "nuance_pl": ("", "Nuance"), "a_w": ("a", "gorge (double)"),
+    "boulon_u": ("", "Boulon"), "classe_boulon": ("", "Classe"), "trou": ("", "Trou"), "d0_u": ("d<sub>0</sub>", "trou imposé"),
     "filet": ("", "Filetage dans le plan de cisaillement"), "cat": ("", "Catégorie"),
     "mu_s": ("μ", "frottement"), "k_s": ("k<sub>s</sub>", "trou (Tab. 3.6)"), "k_ser": ("", "ELS / ELU"),
     "n1_u": ("n<sub>1</sub>", "rangées"), "n2_u": ("n<sub>2</sub>", "files"), "p1_u": ("p<sub>1</sub>", "entraxe vertical"),
@@ -72,16 +72,16 @@ LIBELLES = {
     "e2b_u": ("e<sub>2,b</sub>", "about → 1re file"), "p3_u": ("p<sub>3</sub>", "entraxe des files"),
     "V_Ed": ("V<sub>Ed</sub>", "tranchant"), "N_Ed": ("N<sub>Ed</sub>", "normal"),
     "M_Ed": ("M<sub>Ed</sub>", "moment"), "H_Ed": ("H<sub>Ed</sub>", "horizontal"), "nat_N": ("", "Nature"),
-    "g_M0": ("γ<sub>M0</sub>", "sections"), "g_M1": ("γ<sub>M1</sub>", "instabilités"),
-    "g_M2": ("γ<sub>M2</sub>", "boulons"), "g_M2n": ("γ<sub>M2</sub>", "sections nettes"),
-    "g_M3": ("γ<sub>M3</sub>", "ELU"), "g_M3s": ("γ<sub>M3,ser</sub>", "ELS"),
-    "g_Mu": ("γ<sub>Mu</sub>", "tying"),
+    "gamma_M0": ("γ<sub>M0</sub>", "sections"), "gamma_M1": ("γ<sub>M1</sub>", "instabilités"),
+    "gamma_M2": ("γ<sub>M2</sub>", "boulons"), "gamma_M2n": ("γ<sub>M2</sub>", "sections nettes"),
+    "gamma_M3": ("γ<sub>M3</sub>", "ELU"), "gamma_M3s": ("γ<sub>M3,ser</sub>", "ELS"),
+    "gamma_Mu": ("γ<sub>Mu</sub>", "tying"),
     "opt_blf": ("", "Appliquer β<sub>Lf</sub> (joints longs)"), "expo": ("", "Assemblage exposé aux intempéries"),
     "fy_u": ("f<sub>y</sub>", "limite élastique"), "fu_u": ("f<sub>u</sub>", "résistance"), "bw_u": ("β<sub>w</sub>", "corrélation"),
     "eta_c": ("η", "taux cible"), "k_e1": ("e<sub>1</sub>", "= k · d<sub>0</sub>"), "k_p1": ("p<sub>1</sub>", "= k · d<sub>0</sub>"),
     "k_e2": ("e<sub>2</sub>", "= k · d<sub>0</sub>"), "pd_dmin": ("", "Ø min"), "pd_dmax": ("", "Ø max"),
     # doubles cornières
-    "fix_P": ("", "Ailes A"), "fix_S": ("", "Ailes B"), "corn_u": ("", "Cornière"), "nu_C": ("", "Nuance"),
+    "fix_P": ("", "Ailes A"), "fix_S": ("", "Ailes B"), "corn_u": ("", "Cornière"), "nuance_C": ("", "Nuance"),
     "orient": ("", "Grande aile"), "k1_u": ("", "grande aile"), "k2_u": ("", "petite aile"), "kt_u": ("t<sub>c</sub>", "épaisseur"),
     "kr_u": ("r<sub>c</sub>", "congé"), "LC_u": ("h<sub>c</sub>", "hauteur"), "z_C@dc": ("z<sub>c</sub>", "sous le dessus"),
     "n1S_u": ("n<sub>1</sub>", "rangées"), "n2S_u": ("n<sub>2</sub>", "files"), "p1S_u": ("p<sub>1</sub>", "entraxe vertical"),
@@ -111,7 +111,7 @@ def dimensions(E, corniere=False):
     d = E.defaults()
     out = {}
     for X in ("P", "S"):
-        p = find(DB["profils"], d["prof_" + X])
+        p = find(DB["profils"], d["profil_" + X])
         out.update({f"h{X}_u": p["h"], f"b{X}_u": p["b"], f"tw{X}_u": p["tw"], f"tf{X}_u": p["tf"]})
     if corniere:
         c = find(DB["cornieres"], d["corn_u"])
@@ -129,13 +129,13 @@ def vues_poutre(S):
         opt.interactive, opt.poignees, opt.editables, opt.locked = True, True, niveau >= 1, None
         u = R.u
         return [("elevation", "Élévation", "Élévation", S.elevation(R, opt), "rotule à la face de l'âme porteuse"),
-                ("plan", "Vue en plan", "Plan", S.plan(R, opt), f"{u.prof_S} sur {u.prof_P}"),
+                ("plan", "Vue en plan", "Plan", S.plan(R, opt), f"{u.profil_S} sur {u.profil_P}"),
                 ("droite", "Vue de droite", "Droite", S.vue_droite(R, opt), "âme de la poutre porteuse")]
     return vues
 
 
 def profil(u, X):
-    return "personnalisé" if u.get("prof_" + X) == PERSO else str(u.get("prof_" + X))
+    return "personnalisé" if u.get("profil_" + X) == PERSO else str(u.get("profil_" + X))
 
 
 def grugee(u) -> bool:
@@ -154,15 +154,15 @@ def resume_efforts(u, cles=("V_Ed", "N_Ed", "M_Ed", "H_Ed")):
 
 
 def boulons_items(u):
-    return [("duo", "boulon_u", "classe"), "trou", "cat", "filet"] + A.d0_items(u) + [("duo", "mu_s", "k_s"), "k_ser"]
+    return [("duo", "boulon_u", "classe_boulon"), "trou", "cat", "filet"] + A.d0_items(u) + [("duo", "mu_s", "k_s"), "k_ser"]
 
 
 def items_poutres(*position):
     """Les deux poutres, chacune avec son acier sur UNE ligne (« Principale HEA 400 · S355 ») ; leurs dimensions quand
     le profilé est « Personnalisé », deux par ligne ; la position ; puis le GRUGEAGE de la secondaire (le propriétaire,
     25/11/2026 : « poutre et grugeage, ça pourrait être regroupé ensemble […] comme ça on définit un peu la géométrie »)."""
-    return ([("profil", "Principale", "prof_P", "nu_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u",
-             ("profil", "Secondaire", "prof_S", "nu_S"), ("duo", "hS_u", "bS_u"), ("duo", "twS_u", "tfS_u"), "rS_u"]
+    return ([("profil", "Principale", "profil_P", "nuance_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u",
+             ("profil", "Secondaire", "profil_S", "nuance_S"), ("duo", "hS_u", "bS_u"), ("duo", "twS_u", "tfS_u"), "rS_u"]
             + list(position) + [("grp", "Grugeage de la secondaire", AIDE_GRUGEAGE)] + GRUGEAGE)
 
 
@@ -176,11 +176,11 @@ def coefficients(*cles):
 
 
 def piece_profil(u, X):
-    return C.esc(profil(u, X).replace("personnalisé", "Personnalisé")), "prof_" + X
+    return C.esc(profil(u, X).replace("personnalisé", "Personnalisé")), "profil_" + X
 
 
 def boulons_texte(R, u, n):
-    return C.esc(f"{n} {R.boulon} · {u.get('classe')}")
+    return C.esc(f"{n} {R.boulon} · {u.get('classe_boulon')}")
 
 
 # ------------------------------------------------------------------ les propositions : leurs mots
@@ -199,7 +199,7 @@ def nom_plat(v) -> str:
 def detail_plat(v) -> str:
     p2 = f" / p2 {nb(N(v.get('p2_u')))}" if int(N(v.get("n2_u"))) == 2 else ""
     return (f"{_i(v, 'n1_u')} rangées × {_i(v, 'n2_u')} file{'s' if int(N(v.get('n2_u'))) > 1 else ''} {v.get('boulon_u')} "
-            f"{v.get('classe')} · plat {nb(N(v.get('hp_u')))} × {nb(N(v.get('bp_u')))} × {nb(N(v.get('tp_u')))} mm · "
+            f"{v.get('classe_boulon')} · plat {nb(N(v.get('hp_u')))} × {nb(N(v.get('bp_u')))} × {nb(N(v.get('tp_u')))} mm · "
             f"gorge a {nb(N(v.get('a_w')))} · e1 {nb(N(v.get('e1_u')))} / p1 {nb(N(v.get('p1_u')))} / e2 {nb(N(v.get('e2b_u')))}{p2} mm")
 
 
@@ -222,7 +222,7 @@ def detail_cornieres(v) -> str:
     g = [f"groupe S {_i(v, 'n1S_u')} × {_i(v, 'n2S_u')}" if bS else f"ailes B soudées (a {nb(N(v.get('a_S')))})",
          f"groupe P {_i(v, 'n1P_u')} × {_i(v, 'n2P_u')} par cornière" if bP else f"ailes A soudées (a {nb(N(v.get('a_P')))})"]
     inegale = f" (grande aile {AFFICHAGE['orient'].get(v.get('orient'), '')})" if _inegale(v) else ""
-    boulon = f" · {v.get('boulon_u')} {v.get('classe')}" if (bS or bP) else ""
+    boulon = f" · {v.get('boulon_u')} {v.get('classe_boulon')}" if (bS or bP) else ""
     pinces = (f" · e1 {nb(N(v.get('e1S_u')))} / p1 {nb(N(v.get('p1S_u')))} / e2 {nb(N(v.get('e2b_u')))}" if (bS or bP) else "")
     trusquinage = f" · gA {nb(N(v.get('gA_u')))}" if bP else ""
     return f"{' · '.join(g)}{boulon} · 2 {ecrite(v.get('corn_u') or '')}{inegale} · hc {nb(N(v.get('LC_u')))}{pinces}{trusquinage} mm"
@@ -242,7 +242,7 @@ def nom_platine(v) -> str:
 
 
 def detail_platine(v) -> str:
-    return (f"2 files × {_i(v, 'n1_u')} rangées {v.get('boulon_u')} {v.get('classe')} · platine {nb(N(v.get('hp_u')))} × "
+    return (f"2 files × {_i(v, 'n1_u')} rangées {v.get('boulon_u')} {v.get('classe_boulon')} · platine {nb(N(v.get('hp_u')))} × "
             f"{nb(N(v.get('bp_u')))} × {nb(N(v.get('tp_u')))} mm · gorge a {nb(N(v.get('a_w')))} · e1 {nb(N(v.get('e1_u')))} / "
             f"p1 {nb(N(v.get('p1_u')))} / p3 {nb(N(v.get('p3_u')))} mm")
 
@@ -254,12 +254,12 @@ def _sections_pa(u, R, el):
         ("as", "Assemblage", C.esc(cfg.court), ["id_rep"], True),
         ("pt", "Poutres", resume_poutres(u), items_poutres(("duo", "d_top", "g_h")), True),
         ("pl", "Plat d'âme", f"{C.nb(N(u.get('hp_u')))} × {C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('tp_u')))} · a {C.nb(N(u.get('a_w')))}",
-         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nu_pl", "a_w")], False),
-        ("bo", "Boulons", f"{C.nb(N(u.get('n1_u')))} × {u.get('n2_u')} {u.get('boulon_u')} {u.get('classe')}",
+         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nuance_pl", "a_w")], False),
+        ("bo", "Boulons", f"{C.nb(N(u.get('n1_u')))} × {u.get('n2_u')} {u.get('boulon_u')} {u.get('classe_boulon')}",
          boulons_items(u) + [("grp", "Groupe · plat et âme de la portée"), ("duo", "n1_u", "n2_u"), ("duo", "p1_u", "p2_u"),
                              ("duo", "e1_u", "e2b_u")], True),
         ("ef", "Efforts ELU", resume_efforts(u, ("V_Ed", "N_Ed", "M_Ed")), [("duo", "V_Ed", "N_Ed"), "M_Ed"], True),
-        A.section_options(cfg, u, el, coefficients("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s", ("grp", "Modèle"),
+        A.section_options(cfg, u, el, coefficients("gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", ("grp", "Modèle"),
                                                    "opt_blf", "expo")),
     ]
 
@@ -267,7 +267,7 @@ def _sections_pa(u, R, el):
 def _parametres_pa(R):
     """Les paramètres retenus de l'écran Streamlit (plat_ame/ecran_resultats._parametres_retenus) — copie nommée."""
     return [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
-            ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
+            ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nuance_pl)],
             ["Excentricité z : face de l'âme porteuse → centre du groupe", F(R.zeff, 1) + " mm"],
             ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
             ["Modèle", R.mod],
@@ -320,15 +320,15 @@ def _sections_dc(u, R, el):
         ("as", "Assemblage", C.esc(cfg.court), ["id_rep", FIXATION, "fix_P", "fix_S"], True),
         ("pt", "Poutres", resume_poutres(u), items_poutres(("duo", "d_top", "g_h")), True),
         ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
-         [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
+         [("profil", "Cornière", "corn_u", "nuance_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
     if bolt_S or bolt_P:                          # (les deux ailes soudées : aucun boulon, rien ne les juge — entrees.un_boulon)
-        secs.append(("bo", "Boulons", f"{u.get('boulon_u')} {u.get('classe')}", boulons_items(u) + groupes, True))
+        secs.append(("bo", "Boulons", f"{u.get('boulon_u')} {u.get('classe_boulon')}", boulons_items(u) + groupes, True))
     if not (bolt_S and bolt_P):
         secs.append(("so", "Soudures", "cordons d'angle", [("duo", "a_P", "lh_P"), ("duo", "a_S", "lh_S")], True))
     secs += [
         ("ef", "Efforts ELU", resume_efforts(u), [("duo", "V_Ed", "N_Ed"), ("duo", "H_Ed", "M_Ed")], True),
-        A.section_options(cfg, u, el, coefficients("g_M0", "g_M2", "g_M2n", "g_M3", "g_M3s", ("grp", "Modèle"), "opt_exc",
+        A.section_options(cfg, u, el, coefficients("gamma_M0", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", ("grp", "Modèle"), "opt_exc",
                                                    "k_rot", "opt_blf", "expo"), avec_visserie=bolt_S or bolt_P),
     ]
     return secs
@@ -353,7 +353,7 @@ def _parametres_dc(R):
 def _piece_dc(R, u, grp):
     if grp == "Boulons":
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
-        return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
+        return C.esc(f"{R.boulon} {u.get('classe_boulon')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
         return A.math_html(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre secondaire":
@@ -425,11 +425,11 @@ def _sections_pb(u, R, el):
         ("as", "Assemblage", C.esc(cfg.court), ["id_rep"], True),
         ("pt", "Poutres", resume_poutres(u), items_poutres("d_top"), True),
         ("pl", "Platine d'about", f"{C.nb(N(u.get('hp_u')))} × {C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('tp_u')))} · a {C.nb(N(u.get('a_w')))}",
-         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nu_pl", "a_w")], False),
-        ("bo", "Boulons", f"2 × {C.nb(N(u.get('n1_u')))} {u.get('boulon_u')} {u.get('classe')}",
+         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nuance_pl", "a_w")], False),
+        ("bo", "Boulons", f"2 × {C.nb(N(u.get('n1_u')))} {u.get('boulon_u')} {u.get('classe_boulon')}",
          boulons_items(u) + [("grp", "Groupe · 2 files, 1 plan"), ("duo", "n1_u", "p3_u"), ("duo", "p1_u", "e1_u")], True),
         ("ef", "Efforts ELU", resume_efforts(u, ("V_Ed", "N_Ed")), [("duo", "V_Ed", "N_Ed"), "nat_N"], True),
-        A.section_options(cfg, u, el, coefficients("g_M0", "g_M2", "g_M2n", "g_Mu", "g_M3", "g_M3s", ("grp", "Modèle"),
+        A.section_options(cfg, u, el, coefficients("gamma_M0", "gamma_M2", "gamma_M2n", "gamma_Mu", "gamma_M3", "gamma_M3s", ("grp", "Modèle"),
                                                    "opt_blf", "expo")),
     ]
 
@@ -437,7 +437,7 @@ def _sections_pb(u, R, el):
 def _parametres_pb(R):
     """Les paramètres retenus de l'écran Streamlit (platine_about/ecran_resultats._parametres_retenus)."""
     g = [["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
-         ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nu_pl)],
+         ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(R.u.nuance_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],

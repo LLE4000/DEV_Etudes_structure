@@ -46,7 +46,7 @@ def chk(nom, cond, info=""):
 
 
 with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as fh:
-    REF = json.load(fh)
+    REF = parite.corrige_lu(json.load(fh))
 CORRIGE = parite.materiau_du_corrige(REF)
 
 print("=== Résultats du moteur : 31 cas de référence ===")

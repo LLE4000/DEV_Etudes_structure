@@ -21,6 +21,7 @@ from grues.prix import base as B
 from grues.prix import calcul as K
 from grues.prix import ecussons as E
 from grues.prix import valeurs as V
+from ndc_pdf import charte as CHARTE
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, hx, mix
 
@@ -29,7 +30,7 @@ from . import prix_grues_textes as TX
 
 A4 = (595.28, 841.89)
 MARGE = 38.0
-F, FB = "Carlito", "Carlito-Bold"
+F, FB = CHARTE.TEXTE, CHARTE.GRAS
 INK, MUT, RULE, ACC, FOND = "#1b2333", "#5d6678", "#d9dee7", "#2f54d6", "#f3f5f9"
 COULEURS = {E.A_JOUR: "#1f8a4c", E.PAS_A_JOUR: "#c0392b", E.A_VERIFIER: "#c46a00", E.MANQUANT: "#c0392b", E.CORRIGE: "#2563c9",
             E.DEMANDE: "#5b6f8f"}

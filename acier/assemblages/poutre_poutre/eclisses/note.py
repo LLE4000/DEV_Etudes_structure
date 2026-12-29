@@ -75,14 +75,14 @@ class _Synthese:
 
 def _prof(R):
     u = R.u
-    if u.prof_P == PERSO:
+    if u.profil_P == PERSO:
         return "h " + ES.saisie(R.h_P, 0) + " b " + ES.saisie(R.b_P, 0) + " tw " + ES.saisie(R.tw_P, 1) + " tf " + ES.saisie(R.tf_P, 1)
-    return str(u.prof_P)
+    return str(u.profil_P)
 
 
 def _plats(R, g):
     """« 1 × 280 × 15 ext. S235 · L 290 » : les couvre-joints d'une semelle, leur nuance, leur longueur déduite."""
-    return texte.plats_semelle(g) + " " + str(R.u["nu_" + g.K]) + " · L " + nb(g.Lp)
+    return texte.plats_semelle(g) + " " + str(R.u["nuance_" + g.K]) + " · L " + nb(g.Lp)
 
 
 def _groupe(g):
@@ -94,10 +94,10 @@ def lignes_entete(R):
     (elle est cotée sur le plan de principe)."""
     u, w, s, i = R.u, R.ame, R.grp.s, R.grp.i
     cj = ("Couvre-joints " + _plats(R, s)) if R.sym else ("Couvre-joints sup. " + _plats(R, s) + " · inf. " + _plats(R, i))
-    l1 = ("Poutres " + _prof(R) + " " + str(u.nu_P) + " · jeu " + nb(u.g_j) + " mm    |    " + cj
-          + "    |    Éclisses 2 × " + nb(w.Lp) + " × " + nb(w.hp) + " × " + nb(w.tp) + " " + str(u.nu_w))
+    l1 = ("Poutres " + _prof(R) + " " + str(u.nuance_P) + " · jeu " + nb(u.g_j) + " mm    |    " + cj
+          + "    |    Éclisses 2 × " + nb(w.Lp) + " × " + nb(w.hp) + " × " + nb(w.tp) + " " + str(u.nuance_w))
     sem = ("Semelles " + _groupe(s)) if R.sym else ("Semelles sup. " + _groupe(s) + " · inf. " + _groupe(i))
-    l2 = (js_str(R.n_boulons) + " boulons " + R.boulon + " " + str(u.classe) + " cat. " + str(u.cat) + " · trous Ø" + ES.saisie(R.d_0, 0)
+    l2 = (js_str(R.n_boulons) + " boulons " + R.boulon + " " + str(u.classe_boulon) + " cat. " + str(u.cat) + " · trous Ø" + ES.saisie(R.d_0, 0)
           + "    |    " + sem + " par côté    |    Âme " + js_str(w.nr) + " rangées × " + js_str(w.nc) + " colonnes par côté")
     if not R.cas:
         return l1, l2, "Aucune combinaison d'efforts"
@@ -128,10 +128,10 @@ def segments_hypotheses(R):
              else ("sections vérifiées sous le moment de l'axe du joint", "sections sous le moment de l'axe"))]
     if str(u.cat) != "A":
         seg.append("précontraints cat. " + str(u.cat) + " : μ " + ES.saisie(N(u.mu_s), 2) + " · ks " + ES.saisie(N(u.k_s), 2)
-                   + " · γM3 " + ES.saisie(N(u.g_M3), 2))
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
-    if abs(N(u.g_M2) - N(u.g_M2n)) > 1e-9:
-        seg.append((g + " (boulons) · γM2,net " + ES.saisie(N(u.g_M2n), 2) + " (sections nettes)", g + " · γM2,net " + ES.saisie(N(u.g_M2n), 2)))
+                   + " · γM3 " + ES.saisie(N(u.gamma_M3), 2))
+    g = "γM0 " + ES.saisie(N(u.gamma_M0), 2) + " · " + GM.texte(u.gamma_M1) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2)
+    if abs(N(u.gamma_M2) - N(u.gamma_M2n)) > 1e-9:
+        seg.append((g + " (boulons) · γM2,net " + ES.saisie(N(u.gamma_M2n), 2) + " (sections nettes)", g + " · γM2,net " + ES.saisie(N(u.gamma_M2n), 2)))
     else:
         seg.append((g + " (boulons, sections nettes)", g))
     return seg
@@ -508,10 +508,10 @@ class PlanPrincipeEC(PlanPrincipe):
         # (le rédacteur saisi est porté au cartouche — charte du 31/10/2026, §6 ; un champ vide n'est pas imprimé)
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), u.id_red) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – joint par éclisses", ident or "—", 0.16),
-                 ("POUTRES", _prof(R) + " " + str(u.nu_P), "jeu " + nb(u.g_j) + " mm", 0.105),
+                 ("POUTRES", _prof(R) + " " + str(u.nuance_P), "jeu " + nb(u.g_j) + " mm", 0.105),
                  ("COUVRE-JOINTS", ("" if R.sym else "sup. ") + _plats(R, s), "" if R.sym else "inf. " + _plats(R, i), 0.19),
-                 ("ÉCLISSES D'ÂME", "2 × " + nb(w.Lp) + " × " + nb(w.hp) + " × " + nb(w.tp), str(u.nu_w), 0.12),
-                 ("FIXATIONS", js_str(R.n_boulons) + " boulons " + R.boulon + " " + str(u.classe) + " – trous Ø" + ES.saisie(R.d_0, 0)
+                 ("ÉCLISSES D'ÂME", "2 × " + nb(w.Lp) + " × " + nb(w.hp) + " × " + nb(w.tp), str(u.nuance_w), 0.12),
+                 ("FIXATIONS", js_str(R.n_boulons) + " boulons " + R.boulon + " " + str(u.classe_boulon) + " – trous Ø" + ES.saisie(R.d_0, 0)
                   + " – cat. " + str(u.cat), vis, 0.21),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

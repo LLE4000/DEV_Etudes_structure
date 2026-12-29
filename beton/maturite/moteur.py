@@ -494,7 +494,7 @@ def _essai(e: dict, p: dict, fck: float, s: float) -> dict:
     x = e["essai"]
     fcm = fck + L.DELTA_FCM
     cube = x["eprouvette"] == "cube"
-    rapport = L.rapport_cube(e["classe"]) if cube else 1.0
+    rapport = L.rapport_cube(e["beton"]) if cube else 1.0
     f_cyl = x["mpa"] * rapport
     seg = L.segment(x["age"], p["ks"], p["k_fin"], p["f0"])
     tT = _te(p, x["age"])
@@ -506,7 +506,7 @@ def _essai(e: dict, p: dict, fck: float, s: float) -> dict:
            "s_cale": None, "r_cale": None, "calage_refuse": None, "caler": x["caler"], "cale": False}
     fx = []
     if cube:
-        fx += [_f("rapport_cube", "f_ck/f_ck,cube", [("f_ck", fck, "MPa"), ("f_ck,cube", L.CLASSES[e["classe"]][1], "MPa")], rapport),
+        fx += [_f("rapport_cube", "f_ck/f_ck,cube", [("f_ck", fck, "MPa"), ("f_ck,cube", L.CLASSES[e["beton"]][1], "MPa")], rapport),
                _f("f_cyl", "f_mes", [("f_cube", x["mpa"], "MPa"), ("f_ck/f_ck,cube", rapport, "")], f_cyl, "MPa")]
     fx += [_f("t_T_a", "t_T", [("t_T,d", seg["t_T_debut"], "j"), ("k", seg["k"], ""), ("t", x["age"], "j"), ("t_d", seg["debut"], "j")], tT, "j"),
            _f("beta" if tT < L.AGE_REFERENCE_J else "beta_28", "β_cc", [("s", s, ""), ("t_T", tT, "j")], beta),
@@ -617,7 +617,7 @@ def _base(e: dict):
     """Ce dont tout dépend : (avertissements, f_ck, le durcissement choisi, le profil, l'essai, le s RETENU — celui du
     durcissement, ou celui que l'essai donne quand on cale la courbe sur lui)."""
     avert = []
-    fck = L.fck_classe(e["classe"])
+    fck = L.fck_classe(e["beton"])
     dur = L.durcissement(e["durcissement"])
     p = _profil(e, avert)
     p["marge"] = e["marge"]
@@ -629,14 +629,14 @@ def calculer(coulage: dict) -> dict:
     """Tout ce que l'écran montre pour un coulage (voir la docstring du module)."""
     e = EN.normaliser(coulage)
     avert, fck, dur, p, essai, s = _base(e)
-    fck_cube = L.CLASSES[e["classe"]][1]
+    fck_cube = L.CLASSES[e["beton"]][1]
     fcm = fck + L.DELTA_FCM
     fx_m = [_f("fcm", "f_cm", [("f_ck", fck, "MPa")], fcm, "MPa")]
     if dur["mode"] == "ciment":
         fx_m.append(_f("r_de_s", "r", [("s", dur["s"], "")], dur["r"]))
     else:
         fx_m.append(_f("s_de_r", "s", [("r", dur["r"], "")], dur["s"]))
-    materiau = {"classe": e["classe"], "fck": fck, "fck_cube": fck_cube, "fcm": fcm, "s": s, "r": L.r_de_s(s), "cale": bool(essai and essai["cale"]),
+    materiau = {"classe": e["beton"], "fck": fck, "fck_cube": fck_cube, "fcm": fcm, "s": s, "r": L.r_de_s(s), "cale": bool(essai and essai["cale"]),
                 "durcissement": dur,
                 "loi": {"mode": e["loi"]["mode"], "libelle": L.LOIS[e["loi"]["mode"]]["libelle"], "source": L.LOIS[e["loi"]["mode"]]["source"],
                         "Ea_kJ": e["loi"]["Ea_kJ"] if e["loi"]["mode"] == "perso" else None},
@@ -686,7 +686,7 @@ def calculer(coulage: dict) -> dict:
             lim = fck if o["base"] == "fck" else fcm
             cible = _saisie_ou_fr(o["cible"], o["mode"] == "mpa")     # saisie en MPa ; calculée en % de f_ck
             avert.append({"code": "non_atteignable", "niveau": GRAVE, "message":
-                          f"« {o['nom']} » : la cible ({cible} MPa) dépasse {quoi} = {_fr(lim, 0)} MPa du {e['classe']} — non "
+                          f"« {o['nom']} » : la cible ({cible} MPa) dépasse {quoi} = {_fr(lim, 0)} MPa du {e['beton']} — non "
                           "atteignable avec cette classe."})
         elif o["etat"] == "jamais":
             avert.append({"code": "jamais", "niveau": GRAVE, "message":
@@ -808,7 +808,7 @@ def candidats_classes(coulage: dict) -> list:
                     "atteignable": o["atteignable"], "instant": o["instant"], "indicatif": o["indicatif"], "prudent": o["prudent"],
                     "age_prevu": o["age_prevu"], "f_prevu": o["f_prevu"], "taux": o["taux"], "etat": o["etat"],
                     "ok": (o["etat"] in ("ok", "attention")) if date else o["t"] is not None,
-                    "retenue": classe == e["classe"], "optimal": False})
+                    "retenue": classe == e["beton"], "optimal": False})
     if date:
         for c in out:
             if c["ok"]:

@@ -141,24 +141,24 @@ def compute(u0=None, materiau=None):
     R.ck = {}
     R.pred = u.mode_calc == MODE_PREDIM
     for X in ("P", "S"):
-        if u["prof_" + X] == PERSO:
+        if u["profil_" + X] == PERSO:
             p = dict(h=N(u["h" + X + "_u"]), b=N(u["b" + X + "_u"]),
                      tw=N(u["tw" + X + "_u"]), tf=N(u["tf" + X + "_u"]),
                      r=N(u["r" + X + "_u"]))
         else:
-            p = find(DB["profils"], u["prof_" + X])
+            p = find(DB["profils"], u["profil_" + X])
         for d in ("h", "b", "tw", "tf", "r"):
             R[d + "_" + X] = p[d]
     # ---- aciers : f_y et f_u de CHAQUE pièce selon son épaisseur (tableau 3.3 ANB) — profilés : max(tf, tw) ;
     # platine : le prédimensionnement le lit à ses épaisseurs (MT.T_PREDIM), la vérification à l'épaisseur retenue
     perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
-    for X, cle, piece in (("P", "nu_P", "poutre principale"), ("S", "nu_S", "poutre secondaire")):
+    for X, cle, piece in (("P", "nuance_P", "poutre principale"), ("S", "nuance_S", "poutre secondaire")):
         MT.poser(R, X, u[cle], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, cle, piece)
     # la f_y de l'ÂME portée à SA propre épaisseur : l'exigence de PLEINE RÉSISTANCE (a/tw, MSB P5 §2.2) serait moins
     # sévère avec la plus petite f_y du profilé (max(tf, tw)) — elle prend celle de la paroi soudée
-    R.fy_wS = MT.lire(u.nu_S, MT.t_ame(R.tf_S, R.tw_S), perso, materiau, "poutre secondaire")["fy"]
-    MT.poser(R, "L", u.nu_pl, MT.T_PREDIM, perso, materiau, "nu_pl", "platine")
-    cl = find(DB["classes"], u.classe)
+    R.fy_wS = MT.lire(u.nuance_S, MT.t_ame(R.tf_S, R.tw_S), perso, materiau, "poutre secondaire")["fy"]
+    MT.poser(R, "L", u.nuance_pl, MT.T_PREDIM, perso, materiau, "nuance_pl", "platine")
+    cl = find(DB["classes"], u.classe_boulon)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
     pd = R.pd = predim(u, R)
@@ -172,7 +172,7 @@ def compute(u0=None, materiau=None):
     R.n_1 = ret(u.n1_u, pd.n); R.p_1 = ret(u.p1_u, pd.p1); R.e_1 = ret(u.e1_u, pd.e1)
     R.p_3 = ret(u.p3_u, pd.p3)
     R.h_p = ret(u.hp_u, pd.hp); R.t_p = ret(u.tp_u, pd.tp)
-    MT.poser(R, "L", u.nu_pl, R.t_p, perso, materiau, "nu_pl", "platine")
+    MT.poser(R, "L", u.nuance_pl, R.t_p, perso, materiau, "nuance_pl", "platine")
     R.b_p = ret(u.bp_u, pd.bp); R.a_w = ret(u.a_w, pd.a)
     R.n_1 = max(1, js_round(R.n_1)); R.n_2 = 2
     bo = find(DB["boulons"], R.boulon)
@@ -184,7 +184,7 @@ def compute(u0=None, materiau=None):
     R.tying = u.nat_N == NAT_TYING
     R.N_elu = NEd if not R.tying else 0         # traction combinée avec VEd
     R.N_ty = NEd if R.tying else 0              # force de chaînage, vérifiée seule
-    gM0 = u.g_M0; gM2 = u.g_M2; gM2n = u.g_M2n; gMu = u.g_Mu
+    gM0 = u.gamma_M0; gM2 = u.gamma_M2; gM2n = u.gamma_M2n; gMu = u.gamma_Mu
 
     # ---- géométrie
     R.n_b = 2 * R.n_1
@@ -243,8 +243,8 @@ def compute(u0=None, materiau=None):
     R.rec_a = R.a_w >= R.a_detail - TOL_GORGE
     R.Lw1 = SCI.leff_cordon(R.h_p, R.a_w)       # longueur efficace d'UN cordon : hp − 2a (EN 1993-1-8 §4.5.1(1))
     botLim = R.h_S - (u.d_nb if u.d_nb > 0 else tfrS); sumC = u.z_C + R.h_p
-    prP = ["prof_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.prof_P == PERSO else ["prof_P"]
-    prS = ["prof_S", "hS_u", "tfS_u", "rS_u", "twS_u"] if u.prof_S == PERSO else ["prof_S"]
+    prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
+    prS = ["profil_S", "hS_u", "tfS_u", "rS_u", "twS_u"] if u.profil_S == PERSO else ["profil_S"]
     ln_req = (R.b_P - R.tw_P) / 2 - R.t_p
     AL = [
         dict(id="e1bot", c=R.e1bot < m12, b=1,
@@ -301,7 +301,7 @@ def compute(u0=None, materiau=None):
              w="hp − 2a = " + f0(R.h_p) + " − 2 × " + f0(R.a_w) + " = " + F(R.Lw1, 0) + " mm < max(30 ; 6 × " + f0(R.a_w) + ") = " + F(mx(30, 6 * R.a_w), 0) + " mm."),
         dict(id="tp_duct", c=not R.rec_tp, b=0,
              m="Platine trop épaisse pour la ductilité de l'articulation : la rotation doit venir de la déformation de la platine, pas des boulons — articulation à justifier.",
-             f=["tp_u", "boulon_u", "nu_pl", "classe"], d=["tp"], e=["plate"],
+             f=["tp_u", "boulon_u", "nuance_pl", "classe_boulon"], d=["tp"], e=["plate"],
              w="tp = " + ES.saisie(R.t_p) + " mm > 0,36·d·√(fub/fy) = 0,36 × " + f0(d) + " × √(" + f0(R.f_ub) + "/" + f0(R.fy_L) + ") = " + F(R.tp_max, 1) + " mm (EN 1993-1-8 §6.4.2(2) ; ECCS n°126)."),
         dict(id="tp_min", c=R.t_p < 8, b=0,
              m="Platine de moins de 8 mm : déconseillée (déformation au soudage, dommages au transport) — MSB P5 §2.1 recommande 10 ou 12 mm.",
@@ -329,7 +329,7 @@ def compute(u0=None, materiau=None):
              w="Lj = (n1 − 1)·p1 = " + f0((R.n_1 - 1) * R.p_1) + " mm > 15·d = " + f0(15 * d) + " mm."),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
-             f=["cat", "classe"], d=[], e=[], w=""),
+             f=["cat", "classe_boulon"], d=[], e=[], w=""),
     ]
     R.alerts = [Alerte(id=a["id"], msg=a["m"], block=bool(a["b"]), fields=list(a["f"]),
                        dims=list(a["d"]), elems=list(a["e"]), why=a["w"],
@@ -482,7 +482,7 @@ def compute(u0=None, materiau=None):
         R.checks.append(c)
         R.ck[key] = c
 
-    catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     fv_g = "βLf·Fv,Rd" if R.bLf < 1 else "Fv,Rd"       # la formule du groupe porte βLf quand il réduit
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ty = " (tying : fu/γMu)" if R.tying else ""
@@ -704,7 +704,7 @@ def predim(u, R):
     V = u.V_Ed
     i1 = idx(DB["boulons"], u.pd_dmin); i2 = idx(DB["boulons"], u.pd_dmax)
     imin = min(i1, i2); imax = max(i1, i2)
-    gM0 = u.g_M0; gM2 = u.g_M2; gM2n = u.g_M2n
+    gM0 = u.gamma_M0; gM2 = u.gamma_M2; gM2n = u.gamma_M2n
     fuw, bww = RS.fu_bw_cordon(R.fu_L, R.bw_L, R.fu_S, R.bw_S)
     a_s = mx(3, math.ceil(coef_pleine_resistance(R.fy_wS, fuw, bww, gM2, gM0) * R.tw_S - 1e-9))
     for i, b in enumerate(DB["boulons"]):

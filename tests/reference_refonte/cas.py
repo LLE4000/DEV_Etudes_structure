@@ -215,7 +215,7 @@ cas("bois", "entretoises à 1,25 m (45 × 245 sur 5 m)", REF,
     [neuf(), act("choisir", role="section", nom="45 × 245"), mod("L", "5"), mod("maintien/type", "entretoises"), mod("maintien/entraxe", "1,25")],
     {"taux": [137, 138]})
 cas("bois", "lamellé-collé GL24h 140 × 560 sur 8 m (G = 3, Q = 4 kN/m, appui de 160 mm)", REF,
-    [neuf(), mod("classe", "GL24h"), act("choisir", role="section", nom="140 × 560"), mod("L", "8"), mod("charges/G", "3"), mod("charges/Q", "4"),
+    [neuf(), mod("bois", "GL24h"), act("choisir", role="section", nom="140 × 560"), mod("L", "8"), mod("charges/G", "3"), mod("charges/Q", "4"),
      mod("appui/a", "160")], {"niveau": "p", "sans_message": True}, selecteurs=True)
 cas("bois", "l'appui gouverne (100 × 300 sur 3 m, 8 + 12 kN/m, a = 40 mm)", REF,
     [neuf(), act("choisir", role="section", nom="100 × 300"), mod("L", "3"), mod("charges/G", "8"), mod("charges/Q", "12"), mod("appui/a", "40")],
@@ -225,7 +225,7 @@ cas("bois", "chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm) : feu
     [neuf(), mod("essence", "chene"), act("choisir", role="section", nom="100 × 200"), mod("L", "5"), mod("charges/G", "2"), mod("charges/Q", "3"),
      mod("appui/a", "120")], {"niveau": "r", "sans_message": True}, selecteurs=True)
 cas("bois", "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis (ρ_k = 800 : k_h = 1)", REF,
-    [neuf(), mod("essence", "azobe"), mod("classe", "D70"), mod("standard", "mesure"), mod("b", "100"), mod("h", "120"), mod("L", "2"), mod("charges/G", "5"),
+    [neuf(), mod("essence", "azobe"), mod("bois", "D70"), mod("standard", "mesure"), mod("b", "100"), mod("h", "120"), mod("L", "2"), mod("charges/G", "5"),
      mod("charges/Q", "5"), mod("maintien/type", "appuis")], {})
 cas("bois", "chevron de toiture 63 × 175 à 60 cm, 3,50 m, classe de service 2, neige (court terme)", REF,
     [neuf(), act("choisir", role="section", nom="63 × 175"), mod("L", "3,5"), mod("service", "2"), mod("charges/mode", "surfacique"), mod("charges/g", "0,9"),
@@ -237,7 +237,7 @@ cas("bois", "effet système (45 × 220 à 60 cm d'entraxe)", REF,
 cas("bois", "nature « autre » : instantané, ψ₂ = 0,5", REF, [neuf(), mod("charges/nature", "autre"), mod("charges/duree", "instantane"), mod("charges/psi2", "0,5")],
     {"sans_message": True})
 cas("bois", "lamellé cambré GL28c 160 × 640 sur 10 m (G = 4, Q = 5 kN/m, appui 200 mm, contre-flèche 20 mm)", REF,
-    [neuf(), mod("classe", "GL28c"), act("choisir", role="section", nom="160 × 640"), mod("L", "10"), mod("charges/G", "4"), mod("charges/Q", "5"),
+    [neuf(), mod("bois", "GL28c"), act("choisir", role="section", nom="160 × 640"), mod("L", "10"), mod("charges/G", "4"), mod("charges/Q", "5"),
      mod("appui/a", "200"), mod("contre_fleche", "20")], {"sans_message": True})
 cas("bois", "section sur mesure 62,5 × 187,5", REF, [neuf(), mod("standard", "mesure"), mod("b", "62,5"), mod("h", "187,5")], {"sans_message": True})
 cas("bois", "portée de 0,2 m refusée (PARCOURS)", LIM, [neuf(), mod("L", "0,2")], {"message": True})
@@ -257,7 +257,7 @@ cas("bois", "appuis rapprochés (100 × 300 sur 0,65 m) : k_c,90 ramené à 1, e
 cas("bois", "compression d'appui retirée de la note : la ligne reste, « non vérifié »", LIM, [neuf(), mod("appui/verifier", False)], {"avis": "retirée de la"})
 cas("bois", "très au-delà (12 m, 20 + 30 kN/m : plus de 999 %)", LIM, [neuf(), mod("L", "12"), mod("charges/G", "20"), mod("charges/Q", "30")],
     {"niveau": "r"})
-cas("bois", "du massif au lamellé-collé : la section 75 × 225 gardée sur mesure, l'avis", LIM, [neuf(), mod("classe", "GL24h")], {"avis": "sur mesure"})
+cas("bois", "du massif au lamellé-collé : la section 75 × 225 gardée sur mesure, l'avis", LIM, [neuf(), mod("bois", "GL24h")], {"avis": "sur mesure"})
 cas("bois", "note v1 (copie de l'écran Streamlit) rouverte : les noms gardés, l'avis d'ouverture", LIM, [calc(BO.NOTE_V1)],
     {"avis": "les données sont à ressaisir", "elements": 2})
 cas("bois", "poutres ajoutée, copiée, la première supprimée", LIM,
@@ -399,7 +399,7 @@ cas("age", "le dernier objectif ne se retire pas", LIM, [neuf(), mod("objectifs/
 cas("age", "météo : lieu introuvable (PARCOURS)", LIM, [calc(AGE._etat_meteo()), mod("temperature/meteo", AGE._meteo_exemple(trouve=False))],
     {"message": True})
 cas("age", "note du module d'avant relue (noms gardés)", LIM, [calc(AGE.NOTE_V1)], {"elements": 2})
-cas("age", "coulage ajouté", LIM, [neuf(), act("ajouter"), mod("classe", "C40/50")], {"elements": 2})
+cas("age", "coulage ajouté", LIM, [neuf(), act("ajouter"), mod("beton", "C40/50")], {"elements": 2})
 
 # ====================================================================== tableau des armatures
 cas("armatures", "note neuve", REF, [neuf()], selecteurs=True, fichiers=True)
@@ -592,7 +592,7 @@ cas("assemblages", "note enregistrée en mode prédimensionnement, relue en vér
 cas("assemblages", "effort tranchant nul", LIM, [neuf(), mod("v/V_Ed", "0")])
 cas("assemblages", "effort illisible refusé", LIM, [neuf(), mod("v/V_Ed", "beaucoup")], {"message": True})
 cas("assemblages", "longueur de cornière vidée refusée", LIM, [neuf(), mod("v/LC_u", "")], {"message": True})
-cas("assemblages", "profilé personnalisé, hauteur vidée (à compléter)", LIM, [neuf(), mod("v/prof_S", "Personnalisé"), mod("v/hS_u", "")],
+cas("assemblages", "profilé personnalisé, hauteur vidée (à compléter)", LIM, [neuf(), mod("v/profil_S", "Personnalisé"), mod("v/hS_u", "")],
     {"niveau": "c"})
 cas("assemblages", "note relue avec V_Ed vide (verdict suspendu)", LIM, [calc(_relue_sans_V())], {"niveau": "c"})
 cas("assemblages", "pinces trop courtes (e1 = 10 mm)", LIM, [neuf(), mod("v/e1S_u", "10")])
@@ -613,14 +613,14 @@ cas("assemblages", "eclisses : chargé près de 100 % (M = 95 kN·m)", REF, _ECL
 cas("assemblages", "eclisses : M = 120 kN·m, la solution qui garde les M20 recopiée (36 M20 · semelles 2 × 3 · âme 3 × 2)", REF,
     _ECL + [mod("v/combis/0/M", "120"), mod("solution", "36 M20 · semelles 2 × 3 · âme 3 × 2")], {"taux": [85, 92]})
 cas("assemblages", "eclisses : semelles différentes (extérieur + intérieur en bas), catégorie C, service vérifié", REF,
-    _ECL + [mod("v/sym", False), mod("v/dis_i", "Extérieur + intérieur"), mod("v/w_i", "140"), mod("v/cat", "C"), mod("v/classe", "10.9"),
+    _ECL + [mod("v/sym", False), mod("v/dis_i", "Extérieur + intérieur"), mod("v/w_i", "140"), mod("v/cat", "C"), mod("v/classe_boulon", "10.9"),
             mod("v/els", True)], {"niveau": "pf"})
 cas("assemblages", "eclisses : traction N = 300 kN et compression N = −300 kN", REF,
     _ECL + [mod("v/combis/0/N", "300"), mod("v/combis/1/N", "-300")], {"niveau": "pf"})
 cas("assemblages", "eclisses : pince trop courte (e1 = 20 mm), à corriger", LIM, _ECL + [mod("v/e1_s", "20")], {"niveau": "r"})
 cas("assemblages", "eclisses : M = 400 kN·m, V = 300 kN, aucune solution (la poutre ne suffit pas)", LIM,
     _ECL + [mod("v/combis/0/M", "400"), mod("v/combis/0/V", "300")], {"niveau": "r"}, selecteurs=True)
-cas("assemblages", "eclisses : IPE 80, aucun boulon ne loge dans la semelle", LIM, _ECL + [mod("v/prof_P", "IPE 80")], {"niveau": "r"})
+cas("assemblages", "eclisses : IPE 80, aucun boulon ne loge dans la semelle", LIM, _ECL + [mod("v/profil_P", "IPE 80")], {"niveau": "r"})
 cas("assemblages", "eclisses : moment illisible refusé", LIM, _ECL + [mod("v/combis/0/M", "beaucoup")], {"message": True})
 cas("assemblages", "eclisses : la dernière combinaison ne se retire pas", LIM, _ECL + [mod("v/combis/1/-", 1), mod("v/combis/0/-", 1)],
     {"message": True})

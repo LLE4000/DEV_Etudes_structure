@@ -49,13 +49,13 @@ def _fv_rd(R):
     u = R.u
     kj, vj = TR.terme(R, "v")
     return Sub("Fv,Rd", "av*fub*A/gM2/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
-                                                        gM2=("γM2", u.g_M2), **vj), R.Fv_Rd, "kN")
+                                                        gM2=("γM2", u.gamma_M2), **vj), R.Fv_Rd, "kN")
 
 
 def _bearing(R, K, t_sym, t, fu, div):
     """Les deux résistances de pression diamétrale et l'interaction."""
     u = R.u
-    base = dict(fu=("fu", fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.g_M2))
+    base = dict(fu=("fu", fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.gamma_M2))
     kt, vt = TR.terme(R, "b")
     base.update(vt)
     fbv = Sub("Fb,ver,Rd", UR.gabarit(R, K, "k1v", "abv", kt),
@@ -109,8 +109,8 @@ def _bloc(R, nom, Ant, Anv, fu, fy, mult):
     u = R.u
     m = "2*" if mult == 2 else ""
     return Sub(nom, f"{m}(0.5*fu*Ant/gM2n + fy*Anv/(sqrt(3)*gM0))/1000",
-               dict(fu=("fu", fu), Ant=("Ant", Ant), gM2n=("γM2", u.g_M2n), fy=("fy", fy), Anv=("Anv", Anv),
-                    gM0=("γM0", u.g_M0)), None, "kN")
+               dict(fu=("fu", fu), Ant=("Ant", Ant), gM2n=("γM2", u.gamma_M2n), fy=("fy", fy), Anv=("Anv", Anv),
+                    gM0=("γM0", u.gamma_M0)), None, "kN")
 
 
 def lignes(R, c):
@@ -129,10 +129,10 @@ def lignes(R, c):
         frd = Sub("FRd", "kr*FvRd*bLf", dict(kr=("k", u.k_rot), FvRd=("Fv,Rd", R.Fv_Rd), bLf=("βLf", R.bLf_P)), c.Rd, "kN")
         L = [[_fv_rd(R), frd], [fz, fx, f], [_eta(c, "FEd/FRd", dict(FEd=("FEd", c.Ed), FRd=("FRd", c.Rd)))]]
     elif k == "bt_P":
-        ft = Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.g_M2)), R.Ft_Rd, "kN")
+        ft = Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.gamma_M2)), R.Ft_Rd, "kN")
         bp = Sub("Bp,Rd", "0.6*pi*dm*min(tc*fuC, twP*fuP)/gM2/1000",
                  dict(dm=("dm", R.d_m), tc=("tc", R.t_C), fuC=("fu,c", R.fu_C), twP=("tw,P", R.tw_P), fuP=("fu,P", R.fu_P),
-                      gM2=("γM2", u.g_M2)), R.Bp_Rd, "kN")
+                      gM2=("γM2", u.gamma_M2)), R.Bp_Rd, "kN")
         vals = dict(NEd=("NEd", max(NEd, 0)), n=("n", R.n_P), H=("HEd", H), z=("z", R.zeff), p3=("p3", R.p_3))
         t = "NEd/(2*n) + H*z/(p3*n)"
         if R.n1_P > 1:
@@ -145,7 +145,7 @@ def lignes(R, c):
                   dict(FvEd=("Fv,Ed", R.F_P), FvRd=("Fv,Rd", R.Fv_Rd), bLf=("βLf", R.bLf_P), FtEd=("Ft,Ed", R.Ft_P),
                        FtRd=("Ft,Rd", R.Ft_Rd)), c.eta, "", -1)]]
     elif k in ("gl_S", "gl_P"):
-        catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+        catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
         fp = Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN")
         if k == "gl_S":
             fs = Sub("Fs,Rd", "ks*2*mu*FpC/gM3", dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C),
@@ -167,13 +167,13 @@ def lignes(R, c):
         L = _pd(R, c, "P", "tw", R.tw_P, R.fu_P, "P", 1)
     elif k in ("cgB", "cgA"):
         L = [[Sub("VRd,g", "2*hc*tc*fy/(1.27*sqrt(3)*gM0)/1000",
-                  dict(hc=("hc", R.L_C), tc=("tc", R.t_C), fy=("fy", R.fy_C), gM0=("γM0", u.g_M0)), c.Rd, "kN")],
+                  dict(hc=("hc", R.L_C), tc=("tc", R.t_C), fy=("fy", R.fy_C), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")],
              [_eta(c, "V/VRd", dict(V=("VEd", V), VRd=("VRd,g", c.Rd)))]]
     elif k in ("cnB", "cnA"):
         n1 = R.n1_S if k == "cnB" else R.n1_P
         av = Sub("Av,net", "tc*(hc - n1*d0)", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), n1=("n1", n1), d0=("d0", d0)),
                  R.t_C * (R.L_C - n1 * d0), "mm²", 0)
-        L = [[av, Sub("VRd,n", "2*Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", av.res), fu=("fu", R.fu_C), gM2n=("γM2", u.g_M2n)), c.Rd, "kN")],
+        L = [[av, Sub("VRd,n", "2*Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", av.res), fu=("fu", R.fu_C), gM2n=("γM2", u.gamma_M2n)), c.Rd, "kN")],
              [_eta(c, "V/VRd", dict(V=("VEd", V), VRd=("VRd,n", c.Rd)))]]
     elif k in ("cbB", "cbA"):
         X = "S" if k == "cbB" else "P"
@@ -193,25 +193,25 @@ def lignes(R, c):
         L = [[ant, anv], [b, _eta(c, "V/VRd", dict(V=("VEd", V), VRd=("Veff,2,Rd", c.Rd)))]]
     elif k == "flB":
         wel = Sub("Wel", "tc*hc**2/6", dict(tc=("tc", R.t_C), hc=("hc", R.L_C)), R.t_C * R.L_C * R.L_C / 6, "mm³", 0)
-        mrd = Sub("MRd", "Wel*fy/gM0/1e6", dict(Wel=("Wel", wel.res), fy=("fy", R.fy_C), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
+        mrd = Sub("MRd", "Wel*fy/gM0/1e6", dict(Wel=("Wel", wel.res), fy=("fy", R.fy_C), gM0=("γM0", u.gamma_M0)), c.Rd, "kNm")
         med = Sub("MEd", "V/2*z/1000 + M/2", dict(V=("VEd", V), z=("z", R.zeff), M=("|MEd,parasite|", Mabs)), c.Ed, "kNm")
         L = [[wel, mrd], [med, _eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("MRd", c.Rd)))]]
     elif k == "flA":
         bras = ("gA", R.g_A) if R.bolt_P else ("bA", R.b_A)
         med = Sub("MEd", "V/2*(g - tc/2)/1000", dict(V=("VEd", V), g=bras, tc=("tc", R.t_C)), c.Ed, "kNm")
-        mrd = Sub("MRd", "tc*hc**2/6*fy/gM0/1e6", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), fy=("fy", R.fy_C), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
+        mrd = Sub("MRd", "tc*hc**2/6*fy/gM0/1e6", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), fy=("fy", R.fy_C), gM0=("γM0", u.gamma_M0)), c.Rd, "kNm")
         L = [[med, mrd], [_eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("MRd", c.Rd)))]]
     elif k == "tsA" and R.get("corrections") and not R.bolt_P:
         # C5 : ailes A soudées, une rotule plastique au talon
         mpl = Sub("Mpl", "0.25*hc*tc**2*fy/gM0/1e6", dict(hc=("hc", R.L_C), tc=("tc", R.t_C), fy=("fy", R.fy_C),
-                                                         gM0=("γM0", u.g_M0)), R.Mpl_wA, "kNm")
+                                                         gM0=("γM0", u.gamma_M0)), R.Mpl_wA, "kNm")
         mm = Sub("m", "bA - tc - 0.8*rc", dict(bA=("bA", R.b_A), tc=("tc", R.t_C), rc=("rc", R.r_C)), R.m_wA, "mm", 1)
         nrd = Sub("NRd", "2*Mpl*1000/m", dict(Mpl=("Mpl", R.Mpl_wA), m=("m", R.m_wA)), c.Rd, "kN")
         nt = Sub("NT", "2*qn*Lw/1000", dict(qn=("qn", R.qn_P), Lw=("ΣL", R.Lw_P)), c.Ed, "kN")
         L = [[mpl, mm], [nt, nrd], [_eta(c, "NT/NRd", dict(NT=("NT", c.Ed), NRd=("NRd", c.Rd)))]]
     elif k == "tsA":
         mpl = Sub("Mpl", "0.25*leff*tc**2*fy/gM0/1e6", dict(leff=("Σleff", R.leff_T), tc=("tc", R.t_C), fy=("fy", R.fy_C),
-                                                          gM0=("γM0", u.g_M0)), R.Mpl_T, "kNm")
+                                                          gM0=("γM0", u.gamma_M0)), R.Mpl_T, "kNm")
         f1 = Sub("FT,1", "(8*n - 2*ew)*Mpl*1000/(2*m*n - ew*(m + n))",
                  dict(n=("n", R.n_T), ew=("ew", R.ew_T), Mpl=("Mpl", R.Mpl_T), m=("m", R.m_T)), R.FT_1, "kN")
         f2 = Sub("FT,2", "(2*Mpl*1000 + n*SFt)/(m + n)", dict(Mpl=("Mpl", R.Mpl_T), n=("n", R.n_T), SFt=("ΣFt,Rd", R.SFt_T), m=("m", R.m_T)), R.FT_2, "kN")
@@ -224,31 +224,31 @@ def lignes(R, c):
     elif k in ("tnB", "tnS"):
         if k == "tnB":
             nu = Sub("Nu,Rd", "2*0.9*tc*(hc - n1*d0)*fu/gM2n/1000", dict(tc=("tc", R.t_C), hc=("hc", R.L_C), n1=("n1", R.n1_S),
-                                                                       d0=("d0", d0), fu=("fu", R.fu_C), gM2n=("γM2", u.g_M2n)), c.Rd, "kN")
+                                                                       d0=("d0", d0), fu=("fu", R.fu_C), gM2n=("γM2", u.gamma_M2n)), c.Rd, "kN")
         else:
             nu = Sub("Nu,Rd", "0.9*tw*(hc - n1*d0)*fu/gM2n/1000", dict(tw=("tw", R.tw_S), hc=("hc", R.L_C), n1=("n1", R.n1_S),
-                                                                     d0=("d0", d0), fu=("fu", R.fu_S), gM2n=("γM2", u.g_M2n)), c.Rd, "kN")
+                                                                     d0=("d0", d0), fu=("fu", R.fu_S), gM2n=("γM2", u.gamma_M2n)), c.Rd, "kN")
         L = [[nu], [_eta(c, "NEd/NuRd", dict(NEd=("NEd", NEd), NuRd=("Nu,Rd", c.Rd)))]]
     elif k == "tbB":
         Ah = R.Ant_B / R.t_C
         eB = mn(R.e1_S, R.e1bot_S)
         v1 = Sub("Veff,1,Rd (cas 1)", "(fu*2*tc*(n1 - 1)*(p1 - d0)/gM2n + fy*4*tc*Ah/(sqrt(3)*gM0))/1000",
-                 dict(fu=("fu", R.fu_C), tc=("tc", R.t_C), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0), gM2n=("γM2", u.g_M2n),
-                      fy=("fy", R.fy_C), Ah=("Ant/tc", Ah), gM0=("γM0", u.g_M0)), R.Vt1_B, "kN")
+                 dict(fu=("fu", R.fu_C), tc=("tc", R.t_C), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0), gM2n=("γM2", u.gamma_M2n),
+                      fy=("fy", R.fy_C), Ah=("Ant/tc", Ah), gM0=("γM0", u.gamma_M0)), R.Vt1_B, "kN")
         v2 = Sub("Veff,1,Rd (cas 2)", "(fu*2*tc*(e1 + (n1 - 1)*p1 - (n1 - 0.5)*d0)/gM2n + fy*2*tc*Ah/(sqrt(3)*gM0))/1000",
                  dict(fu=("fu", R.fu_C), tc=("tc", R.t_C), e1=("e1,min", eB), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0),
-                      gM2n=("γM2", u.g_M2n), fy=("fy", R.fy_C), Ah=("Ant/tc", Ah), gM0=("γM0", u.g_M0)), R.Vt2_B, "kN")
+                      gM2n=("γM2", u.gamma_M2n), fy=("fy", R.fy_C), Ah=("Ant/tc", Ah), gM0=("γM0", u.gamma_M0)), R.Vt2_B, "kN")
         L = [[v1], [v2, _eta(c, "NEd/min(V1, V2)", dict(NEd=("NEd", NEd), V1=("cas 1", R.Vt1_B), V2=("cas 2", R.Vt2_B)))]]
     elif k == "tbS":
         Ah = R.Ant_S / R.tw_S
         v1 = Sub("Veff,1,Rd (cas 1)", "(fu*tw*(n1 - 1)*(p1 - d0)/gM2n + fy*2*tw*Ah/(sqrt(3)*gM0))/1000",
-                 dict(fu=("fu", R.fu_S), tw=("tw", R.tw_S), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0), gM2n=("γM2", u.g_M2n),
-                      fy=("fy", R.fy_S), Ah=("Ant/tw", Ah), gM0=("γM0", u.g_M0)), R.Vt1_S, "kN")
+                 dict(fu=("fu", R.fu_S), tw=("tw", R.tw_S), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0), gM2n=("γM2", u.gamma_M2n),
+                      fy=("fy", R.fy_S), Ah=("Ant/tw", Ah), gM0=("γM0", u.gamma_M0)), R.Vt1_S, "kN")
         L = [[v1]]
         if R.cas_g > 0:
             v2 = Sub("Veff,1,Rd (cas 2)", "(fu*tw*(e1b + (n1 - 1)*p1 - (n1 - 0.5)*d0)/gM2n + fy*tw*Ah/(sqrt(3)*gM0))/1000",
                      dict(fu=("fu", R.fu_S), tw=("tw", R.tw_S), e1b=("e1,b", R.e1b_S), n1=("n1", R.n1_S), p1=("p1", R.p1_S), d0=("d0", d0),
-                          gM2n=("γM2", u.g_M2n), fy=("fy", R.fy_S), Ah=("Ant/tw", Ah), gM0=("γM0", u.g_M0)), R.Vt2_S, "kN")
+                          gM2n=("γM2", u.gamma_M2n), fy=("fy", R.fy_S), Ah=("Ant/tw", Ah), gM0=("γM0", u.gamma_M0)), R.Vt2_S, "kN")
             L.append([v2, _eta(c, "NEd/min(V1, V2)", dict(NEd=("NEd", NEd), V1=("cas 1", R.Vt1_S), V2=("cas 2", R.Vt2_S)))])
         else:
             L.append([_eta(c, "NEd/V1", dict(NEd=("NEd", NEd), V1=("Veff,1,Rd", c.Rd)))])
@@ -261,12 +261,12 @@ def lignes(R, c):
                      dict(AT=("A,T", R.A_Tee), b=("b", R.b_S), tf=("tf", R.tf_S), tw=("tw", R.tw_S), r=("r", R.r_S)), R.Av_S, "mm²", 0)
         else:
             av = Sub("Av", "tw*hT", dict(tw=("tw", R.tw_S), hT=("h − dc,sup − dc,inf", R.h_T)), R.Av_S, "mm²", 0)
-        L = [[av, Sub("VRd,g", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_S), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kN")],
+        L = [[av, Sub("VRd,g", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_S), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")],
              [_eta(c, "V/VRd", dict(V=("VEd", V), VRd=("VRd,g", c.Rd)))]]
     elif k == "vnS":
         avn = R.Av_S - R.n1_S * d0 * R.tw_S
         L = [[Sub("Av,net", "Av - n1*d0*tw", dict(Av=("Av", R.Av_S), n1=("n1", R.n1_S), d0=("d0", d0), tw=("tw", R.tw_S)), avn, "mm²", 0),
-              Sub("VRd,n", "Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", avn), fu=("fu", R.fu_S), gM2n=("γM2", u.g_M2n)), c.Rd, "kN")],
+              Sub("VRd,n", "Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", avn), fu=("fu", R.fu_S), gM2n=("γM2", u.gamma_M2n)), c.Rd, "kN")],
              [_eta(c, "V/VRd", dict(V=("VEd", V), VRd=("VRd,n", c.Rd)))]]
     elif k == "vbS":
         ant = Sub("Ant", "tw*(e2b + (n2 - 1)*p2 - (n2 - 0.5)*d0)",
@@ -288,9 +288,9 @@ def lignes(R, c):
         subs = [Sub("Wel,N", None, {}, R.W_N, "mm³", 0)]
         if V > 0.5 * R.VRd_gS:
             subs.append(Sub("ρ", "max(0, 1 - (2*V/Vpl - 1)**2)", dict(V=("VEd", V), Vpl=("Vpl,N,Rd", R.VRd_gS)), R.rho_N, "", 3))
-            mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0), rho=("ρ", R.rho_N)), c.Rd, "kNm")
+            mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0), rho=("ρ", R.rho_N)), c.Rd, "kNm")
         else:
-            mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
+            mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0)), c.Rd, "kNm")
         L = [[med] + subs, [mrd, _eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mv,N,Rd", c.Rd)))]]
     elif k == "m2":
         v2 = dict(V=("VEd", V), gh=("gh", u.g_h), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S))
@@ -316,12 +316,12 @@ def lignes(R, c):
                                                             eb=("eb", R.eb_P)), R.Av_P, "mm²", 0)
         else:
             av = Sub("Av", "tw*hc", dict(tw=("tw", R.tw_P), hc=("hc", R.L_C)), R.Av_P, "mm²", 0)
-        L = [[av, Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_P), fy=("fy", R.fy_P), gM0=("γM0", u.g_M0)), c.Rd, "kN")],
+        L = [[av, Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_P), fy=("fy", R.fy_P), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")],
              [_eta(c, "V/2/VRd", dict(V=("VEd", V), VRd=("VRd", c.Rd)))]]
     elif k == "vnP":
         avn = R.Av_P - R.n1_P * d0 * R.tw_P
         L = [[Sub("Av,net", "Av - n1*d0*tw", dict(Av=("Av", R.Av_P), n1=("n1", R.n1_P), d0=("d0", d0), tw=("tw", R.tw_P)), avn, "mm²", 0),
-              Sub("VRd,n", "Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", avn), fu=("fu", R.fu_P), gM2n=("γM2", u.g_M2n)), c.Rd, "kN")],
+              Sub("VRd,n", "Avn*fu/(sqrt(3)*gM2n)/1000", dict(Avn=("Av,net", avn), fu=("fu", R.fu_P), gM2n=("γM2", u.gamma_M2n)), c.Rd, "kN")],
              [_eta(c, "V/2/VRd", dict(V=("VEd", V), VRd=("VRd,n", c.Rd)))]]
     elif k in ("wS", "wP"):
         X = k[1]
@@ -329,7 +329,7 @@ def lignes(R, c):
         w2 = 0 if X == "S" else max(NEd, 0) / 2
         w3 = R.M_S / 2 if X == "S" else R.M_P
         lh = u["lh_" + X]
-        fv = Sub("fvw,d", "fu/(sqrt(3)*bw*gM2)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gM2=("γM2", u.g_M2)), R["fvw_" + X], "MPa")
+        fv = Sub("fvw,d", "fu/(sqrt(3)*bw*gM2)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gM2=("γM2", u.gamma_M2)), R["fvw_" + X], "MPa")
         fw = Sub("Fw,Rd", "fvwd*a", dict(fvwd=("fvw,d", R["fvw_" + X]), a=("a", u["a_" + X])), R["Fw_" + X], "N/mm")
         base = dict(Lw=("ΣL", R["Lw_" + X]), Iw=("Ip", R["Iw_" + X]))
         qz = Sub("qz", "V/2*1000/Lw + M3*1e6*(lh - xg)/Iw", dict(V=("VEd", V), M3=("M", w3), lh=("ℓh", lh), xg=("xg", R["xg_" + X]), **base), R["qz_" + X], "N/mm")

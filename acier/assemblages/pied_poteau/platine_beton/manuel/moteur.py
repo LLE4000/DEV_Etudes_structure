@@ -85,7 +85,7 @@ def a_verifier_manuel(R):
         if ko:
             parts.append(mot + " " + a_pct(max(c.eta for c in ko), 1))
     return " ; ".join(x for x in ((", ".join(parts) + ", hors calcul manuel") if parts else "",
-                                  CP.raison_cisaillee("boulon", R.u.classe, R.f_yb, R.V_t_ec3)) if x)
+                                  CP.raison_cisaillee("boulon", R.u.classe_boulon, R.f_yb, R.V_t_ec3)) if x)
 
 
 def hypothese_appui(R):
@@ -152,7 +152,7 @@ def compute(u0=None, materiau=None):
     R.pred = False
     R.perim_ec3 = True
     R.info_keys = INFO_SEUL
-    gM0, gM2, gc = u.g_M0 or 1.0, u.g_M2 or 1.25, u.g_c or 1.5
+    gM0, gM2, gc = u.gamma_M0 or 1.0, u.gamma_M2 or 1.25, u.gamma_c or 1.5
     elastique = u.crit == CRIT_ELAS
     plein = u.appui == APPUI_PLEIN
     R.elastique, R.plein = elastique, plein
@@ -176,14 +176,14 @@ def compute(u0=None, materiau=None):
     # -------------------------------------------------------------- aciers
     # f_y ET f_u de la platine selon son épaisseur (tableau 3.3 ANB) ; le balayage relit f_y à chaque épaisseur
     perso = _perso(u)
-    MT.enregistrer(R, "p", acier_epaisseur(u.nu_pl, u.tp_u, perso, materiau, "platine"), u.nu_pl, "nu_pl", "platine")
+    MT.enregistrer(R, "p", acier_epaisseur(u.nuance_pl, u.tp_u, perso, materiau, "platine"), u.nuance_pl, "nuance_pl", "platine")
     bo = find(DB["boulons"], u.ancr)
-    cl = find(DB["classes"], u.classe)
+    cl = find(DB["classes"], u.classe_boulon)
     R.d_a, R.As, R.d0 = bo["d"], bo["As"], bo["d0"]
     R.d_w = bo.get("dw", 2 * bo["d"])
     R.f_ub, R.f_yb = cl["fub"], cl["fyb"]
     R.Ft_EC3 = CP.tige_traction_EC3(R.f_ub, R.As, gM2)
-    R.N_Rd_s, R.g_Ms_N = CP.tige_traction_EN1992_4(R.As, R.f_ub, R.f_yb)
+    R.N_Rd_s, R.gamma_Ms_N = CP.tige_traction_EN1992_4(R.As, R.f_ub, R.f_yb)
     R.Ft_anc = min(R.Ft_EC3, R.N_Rd_s)
     R.F2vb, R.alpha_b = CP.tige_cisaillement_EC3(R.f_yb, R.f_ub, R.As, gM2)
     R.Lb = 8 * R.d_a + u.t_g + u.tp_u + 0.6 * R.d_a
@@ -501,7 +501,7 @@ def compute(u0=None, materiau=None):
         """Tout ce qui dépend de l'épaisseur : bande c, aire d'appui,
         raideurs, répartition, tronçons en T, sections, console, et la
         faisabilité des quatre critères."""
-        S = dict(tp=tp, fy=acier_epaisseur(u.nu_pl, tp, perso, materiau, "platine")["fy"], ok=False,
+        S = dict(tp=tp, fy=acier_epaisseur(u.nuance_pl, tp, perso, materiau, "platine")["fy"], ok=False,
                  inf=(True, True, True, True))
         fy = S["fy"]
         lim = fy / gM0
@@ -750,12 +750,12 @@ def compute(u0=None, materiau=None):
        "Aeff = parois élargies de c, découpées par la platine", f"c = {F(R.c, 1)} mm ; Aeff = {F(S['A_bandes'] / 100, 0)} cm²")
     if R.soulevement and R.T_max > R.Ft_anc / 1e3 + 1e-9:
         al("tige_info", "Un boulon dépasse sa résistance en traction (acier), hors du verdict de la platine — à "
-           "vérifier : les ancrages relèvent de leur logiciel.", False, ["ancr", "classe"],
+           "vérifier : les ancrages relèvent de leur logiciel.", False, ["ancr", "classe_boulon"],
            f"T max = {F(R.T_max, 1)} kN > {F(R.Ft_anc / 1e3, 1)} kN", elems=["anchors"])
-    if CP.raison_cisaillee("boulon", u.classe, R.f_yb, R.V_t_ec3):
+    if CP.raison_cisaillee("boulon", u.classe_boulon, R.f_yb, R.V_t_ec3):
         al("cis_fyb", "Boulon cisaillé d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
-           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
-           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe_boulon"],
+           f"classe {u.classe_boulon} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     if R.eq_ok and R.pmax > R.fjd + 1e-9:
         al("fjd_info", "La pression sous la platine dépasse fjd, hors du verdict de la platine — à vérifier : le "
            "béton d'appui relève de la vérification complète.", False, ["beton", "bc_u", "lc_u"],

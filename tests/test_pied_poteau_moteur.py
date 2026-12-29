@@ -242,7 +242,7 @@ chk("rigidité : Sj,ini > 0, seuil 30·E·Ic/Lc, pied semi-rigide pour tp = 25 e
 
 # ================================================================
 print("\n=== 5. Configurations ===")
-Rr = compute(dict(forme=FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450, tp_u=20,
+Rr = compute(dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450, tp_u=20,
                   n_ay=3, w_x=350, w_y=360, N_Ed=-150, Mx_Ed=40, My_Ed=0, Vy_Ed=0, bc_u=1200, lc_u=1200))
 chk("RHS 250 × 250 × 10, six tiges : coins en haut et en bas, ext au milieu ; soulèvement avec moment",
     Rr.forme == "RHS" and sorted(t["classe"] for t in Rr.tiges) == ["coin"] * 4 + ["ext"] * 2 and Rr.eq_ok
@@ -250,7 +250,7 @@ chk("RHS 250 × 250 × 10, six tiges : coins en haut et en bas, ext au milieu ; 
 Ri = compute(dict(w_x=120, w_y=180))
 chk("tiges entre les ailes : classe int, alerte « int », tronçon en T non raidi", all(t["classe"] == "int" for t in Ri.tiges)
     and any(a.id == "int" for a in Ri.alerts) and Ri.rangees and Ri.rangees[0]["classe"] == "int")
-Rd = compute(dict(forme=FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, w_x=100, w_y=100))
+Rd = compute(dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, w_x=100, w_y=100))
 chk("tige dans le vide du tube → géométrie invalide (alerte bloquante)", any(a.id == "dedans" and a.block for a in Rd.alerts)
     and not Rd.geo_ok and not Rd.verified)
 Rm = compute(dict(bc_u=400))
@@ -279,7 +279,7 @@ chk("tige post-installée (ETA) : arrachement combiné §7.2.1.6 — N⁰Rk,p = 
     and any(a.id == "eta_info" for a in Re_.alerts))
 Re2 = compute(dict(typ_a=TYPE_ETA, eta_tau=12, eta_nrks=150, eta_vrks=80))
 chk("ETA : NRk,s et VRk,s saisis remplacent les valeurs calculées (mêmes γMs)",
-    pres(Re2.N_Rd_s, 150e3 / Re2.g_Ms_N, 1e-9) and pres(Re2.VRd_s0, 80e3 / Re2.g_Ms_V, 1e-9))
+    pres(Re2.N_Rd_s, 150e3 / Re2.gamma_Ms_N, 1e-9) and pres(Re2.VRd_s0, 80e3 / Re2.gamma_Ms_V, 1e-9))
 chk("sans ETA : le cône garde k1 = 7,7 (fissuré) et l'arrachement de la tête", pres(R0.cone["k1"], 7.7, 1e-12)
     and R0.ck["pull"].label.startswith("Arrachement de la tête"))
 from acier.assemblages.pied_poteau.platine_beton import benchmark as BM  # noqa: E402
@@ -348,12 +348,12 @@ except MA.HorsTable as e:
 chk("acier_epaisseur : au-delà du tableau (300 mm) → refus nommé", bool(_refus) and "platine" in _refus, str(_refus))
 LA.jouer(chk, compute, mutations=[LA.MUTATIONS[0], LA.MUTATIONS[1], LA.MUTATION_REGLE_PIED], attendus=[
     ("note neuve (HEA 300, platine 25 mm S355)", {}, {"c": (14, LA.FY_S355, LA.FU_S355), "p": (25, LA.FY_S355_40, LA.FU_S355)}),
-    ("poteau HEB 300 (tf = 19 mm)", dict(prof_c="HEB 300"), {"c": (19, LA.FY_S355_40, LA.FU_S355)}),
-    ("S460 N/NL, platine 25 mm (tableau 3.4 ANB : 440, l'ancienne règle disait 450)", dict(nu_c="S460 N/NL", nu_pl="S460 N/NL"),
+    ("poteau HEB 300 (tf = 19 mm)", dict(profil_c="HEB 300"), {"c": (19, LA.FY_S355_40, LA.FU_S355)}),
+    ("S460 N/NL, platine 25 mm (tableau 3.4 ANB : 440, l'ancienne règle disait 450)", dict(nuance_c="S460 N/NL", nuance_pl="S460 N/NL"),
      {"p": (25, LA.FY_S460_40, LA.FU_S460)}),
     ("platine 70 mm S355 (325, l'ancienne règle disait 335)", dict(tp_u=70), {"p": (70, LA.FY_S355_80, LA.FU_S355)}),
 ], ligne_fu=("note neuve", {}, "w"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "p", 290, 420,
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "p", 290, 420,
           "platine de 25 mm : la réduction historique du module, −10 MPa de 16 à 40 mm, sur la valeur saisie"),
    hors_table=(dict(tp_u=300), "platine"))
 
@@ -436,7 +436,7 @@ chk("Tableau 6.6 — le cas par défaut ne change pas (tiges de coin : 2 × 0,25
 chk("crosse — classe 8.8 (fyb = 640) : refus « crosse_fyb » ; classe 5.6 (fyb = 300) : admise ; une tige à tête 8.8 : "
     "pas concernée",
     "crosse_fyb" in compute(dict(typ_a=TYPE_CROSSE)).bloquant and not compute(dict(typ_a=TYPE_CROSSE)).verified
-    and "crosse_fyb" not in ids(compute(dict(typ_a=TYPE_CROSSE, classe="5.6"))) and "crosse_fyb" not in ids(R0))
+    and "crosse_fyb" not in ids(compute(dict(typ_a=TYPE_CROSSE, classe_boulon="5.6"))) and "crosse_fyb" not in ids(R0))
 # --- statut : torsion, fendage, éclatement latéral ; la raison n'existe que sur un pied vérifié
 Rt = compute(dict(Vx_Ed=0, Vy_Ed=0, T_Ed=20, bc_u=3000, lc_u=3000))
 Rvt = compute(dict(T_Ed=20, bc_u=3000, lc_u=3000))

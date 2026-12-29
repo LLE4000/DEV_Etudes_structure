@@ -575,7 +575,7 @@ def controles(m):
         v("4 · une cible en % est TOUJOURS comparée à la caractéristique (sa base est forcée à « fck » dès la normalisation) : 40 % de 30 = 12 MPa → le même âge que B",
           c["base"] == "fck" and c["cible"] == 12.0 and pres(c["t"], b["t"], 1e-12) and r2["entree"]["objectifs"][2]["base"] == "fck")
         e3 = copy.deepcopy(e2)
-        e3["classe"] = "C40/50"
+        e3["beton"] = "C40/50"
         r3 = Mm.calculer(e3)
         v("4 · les objectifs en % suivent la classe (40 % de C40/50 = 16 MPa) ; en MPa ils sont fixes (12 MPa, atteints plus tôt avec une classe plus forte)",
           r3["objectifs"][2]["cible"] == 16.0 and r3["objectifs"][0]["cible"] == 12.0 and r3["objectifs"][1]["t"] < b["t"])
@@ -782,19 +782,19 @@ def controles(m):
         d = Mm.nouvel_element()
         v("8 · le coulage NEUF : C30/37, béton à durcissement moyen, midi sans date, 20 °C constante, loi belge, marge 3 °C, un objectif « Décoffrage » à 70 % "
           "de f_ck non daté, aucun essai",
-          d["classe"] == "C30/37" and d["durcissement"] == {"mode": "beton", "ciment": "N", "beton": "moyen", "r": 0.30} and d["date"] is None
+          d["beton"] == "C30/37" and d["durcissement"] == {"mode": "beton", "ciment": "N", "beton": "moyen", "r": 0.30} and d["date"] is None
           and d["heure"] == 12 and d["temperature"]["mode"] == "constante" and d["temperature"]["T"] == 20.0 and d["loi"]["mode"] == "nbn"
           and d["marge"] == 3.0 and d["objectifs"] == [{"nom": "Décoffrage", "mode": "pct", "pct": 70.0, "mpa": 21.0, "base": "fck", "age": None}]
           and d["essai"]["actif"] is False and d["nom"] == "Coulage 1", d)
         v("8 · normaliser : {} donne le coulage neuf ; idempotente ; une clé absente prend son défaut ; le coulage reçu n'est pas modifié",
-          ENm.normaliser({}) == d and ENm.normaliser(ENm.normaliser(d)) == ENm.normaliser(d) and ENm.normaliser({"classe": "C40/50"})["heure"] == 12
+          ENm.normaliser({}) == d and ENm.normaliser(ENm.normaliser(d)) == ENm.normaliser(d) and ENm.normaliser({"beton": "C40/50"})["heure"] == 12
           and ENm.normaliser({"objectifs": [{"nom": "X"}]})["objectifs"][0]["pct"] == 70.0
-          and ENm.normaliser({"classe": "C40/50", "objectifs": [{}]})["objectifs"][0]["mpa"] == 28.0)
+          and ENm.normaliser({"beton": "C40/50", "objectifs": [{}]})["objectifs"][0]["mpa"] == 28.0)
         avant = copy.deepcopy(d)
         Mm.calculer(d)
         Mm.candidats_classes(d)
         v("8 · calculer et candidats_classes ne modifient pas le coulage reçu", d == avant)
-        REFUS = (("classe inconnue", {"classe": "C12/15"}), ("classe C55/67", {"classe": "C55/67"}), ("nom trop long", {"nom": "x" * 81}), ("nom en nombre", {"nom": 3}),
+        REFUS = (("classe inconnue", {"beton": "C12/15"}), ("classe C55/67", {"beton": "C55/67"}), ("nom trop long", {"nom": "x" * 81}), ("nom en nombre", {"nom": 3}),
                  ("durcissement inconnu", {"durcissement": {"mode": "vite"}}), ("ciment inconnu", {"durcissement": {"ciment": "X"}}),
                  ("béton inconnu", {"durcissement": {"beton": "très lent"}}), ("r sous 0,15", {"durcissement": {"r": 0.149}}), ("r au-dessus de 0,70", {"durcissement": {"r": 0.701}}),
                  ("r en texte", {"durcissement": {"r": "0,3"}}), ("clé de durcissement inconnue", {"durcissement": {"s": 0.3}}),
@@ -814,7 +814,7 @@ def controles(m):
                  ("E_a 60,1", {"loi": {"Ea_kJ": 60.1}}), ("essai : case en texte", {"essai": {"actif": "oui"}}), ("essai : âge 0,09", {"essai": {"age": 0.09}}),
                  ("essai : âge 366", {"essai": {"age": 366.0}}), ("essai : 0,4 MPa", {"essai": {"mpa": 0.4}}), ("essai : 150,1 MPa", {"essai": {"mpa": 150.1}}),
                  ("essai : éprouvette inconnue", {"essai": {"eprouvette": "prisme"}}), ("essai : caler en nombre", {"essai": {"caler": 1}}),
-                 ("clé inconnue", {"beton": "C30/37"}), ("clé de l'ancien format", {"ciment": "N"}), ("coulage non objet", None), ("coulage liste", [1]))
+                 ("clé inconnue", {"classe": "C30/37"}), ("clé de l'ancien format", {"ciment": "N"}), ("coulage non objet", None), ("coulage liste", [1]))
         acceptes = []
         for nom, champ in REFUS:
             try:
@@ -881,7 +881,7 @@ def controles(m):
         cas = [("neuf", Mm.nouvel_element())]
         for i in range(60):
             e = Mm.nouvel_element()
-            e["classe"] = rng.choice(list(CLASSES_NORME))
+            e["beton"] = rng.choice(list(CLASSES_NORME))
             e["durcissement"].update(mode=rng.choice(("ciment", "beton", "r")), ciment=rng.choice("RNS"), beton=rng.choice(list(R_BETON)), r=round(rng.uniform(0.15, 0.7), 3))
             e["date"] = rng.choice([None, "2026-11-02", "2026-10-30", "2026-11-06"])
             e["heure"] = rng.randint(0, 23)
@@ -1525,7 +1525,7 @@ MUTATIONS = [
     ("la prolongation sur TOUT le relevé au lieu des cinq derniers jours", [("lois", "JOURS_PROLONGATION = 5 ", "JOURS_PROLONGATION = 500 ")]),
     ("la date tronquée au jour", [("moteur", "    n = math.ceil(heures - 1e-6) if plafond else math.floor(heures + 0.5)", "    n = 24 * math.floor(t)")]),
     ("l'instant arrondi à l'heure INFÉRIEURE", [("moteur", "    n = math.ceil(heures - 1e-6) if plafond else", "    n = math.floor(heures) if plafond else")]),
-    ("le cube non converti en cylindre", [("moteur", "    rapport = L.rapport_cube(e[\"classe\"]) if cube else 1.0", "    rapport = 1.0")]),
+    ("le cube non converti en cylindre", [("moteur", "    rapport = L.rapport_cube(e[\"beton\"]) if cube else 1.0", "    rapport = 1.0")]),
     ("la base moyenne et la base caractéristique confondues (β requis)", [("lois", "        return (cible + DELTA_FCM) / fcm", "        return cible / fcm")]),
     ("la base moyenne et la base caractéristique confondues (résistance à un âge)",
      [("lois", "    if base == \"fck\":\n        return fck_t(t_T, fck, s)", "    if base == \"fck\":\n        return fcm_t(t_T, fck, s)")]),

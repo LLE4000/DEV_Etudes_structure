@@ -32,6 +32,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from ndc_pdf import charte as CHARTE
 from ndc_pdf import fonts as FT
 from ndc_pdf.kit import hx
 from ndc_pdf.svg import largeur_texte
@@ -51,7 +52,7 @@ _INDICE = re.compile(r"(?<=[^\W\d_])_(?=[^\W_])")      # l'indice d'un symbole d
 INK, MUT, GRIS_F = "#15181F", "#6E7480", "#EEF0F4"
 CORDON, CORDON_C = "#B07A1E", "#FBF3E2"     # ocre : le cordon efficace (plein) ; ses bouts non efficaces (hachés)
 ROUGE, TEAL, VIOLET, DOUBLON = "#9C3341", "#1D6F66", "#5B4A8A", "#B4293A"
-POLICE, POLICE_G = "Carlito", "Carlito-Bold"
+POLICE, POLICE_G = CHARTE.TEXTE, CHARTE.GRAS
 
 
 class Toile:

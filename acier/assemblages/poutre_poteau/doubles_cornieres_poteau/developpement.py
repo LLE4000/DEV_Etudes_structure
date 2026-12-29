@@ -39,12 +39,12 @@ def vue(R):
 
 def _gB(R):
     """Le γ des boulons et des cordons : γM2 à l'ELU, γMu en chaînage."""
-    return ("γMu", R.u.g_Mu) if R.tying else ("γM2", R.u.g_M2)
+    return ("γMu", R.u.gamma_Mu) if R.tying else ("γM2", R.u.gamma_M2)
 
 
 def _gT(R):
     """Le γ des sections nettes en traction : γM2 (net) à l'ELU, γMu en chaînage."""
-    return ("γMu", R.u.g_Mu) if R.tying else gamma_net(R.u)
+    return ("γMu", R.u.gamma_Mu) if R.tying else gamma_net(R.u)
 
 
 def _pdP(R, c):
@@ -74,7 +74,7 @@ def _bt_P(R, c):
 def _gl_P(R, c):
     u = R.u
     catB = u.cat == "B"
-    g3 = ("γM3,ser", u.g_M3s) if catB else ("γM3", u.g_M3)
+    g3 = ("γM3,ser", u.gamma_M3s) if catB else ("γM3", u.gamma_M3)
     ks = u.k_ser if catB else 1
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN"),
               Sub("Fs,Rd", "ks*mu*(FpC - 0.8*FtEd*kser)/gM3",
@@ -89,7 +89,7 @@ def _gl_P(R, c):
 def _tsA(R, c):
     u = R.u
     f = ("fu", R.fu_C) if R.tying else ("fy", R.fy_C)
-    g = _gB(R) if R.tying else ("γM0", u.g_M0)
+    g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
     if R.bolt_P:
         dev = FAMILLE.developpement(vue(R), c)
         autres = {"Mpl": Sub("Mpl", "0.25*leff*tc**2*f/g/1e6", dict(leff=("Σleff", R.leff_T), tc=("tc", R.t_C), f=f, g=g),
@@ -148,7 +148,7 @@ def _tb(R, c):
         ah = Sub("Ah", "e2 - 0.5*d0", dict(e2=(e2_sym, e2), d0=("d0", d0)), ah_v, "mm")
     m = "2*" if k == 2 else ""
     v = dict(fu=("fu", fu), t=(t_sym, t), n1=("n1", n1), p1=("p1", p1), d0=("d0", d0), g=_gT(R), fy=("fy", fy), Ah=("Ah", ah_v),
-             gM0=("γM0", u.g_M0))
+             gM0=("γM0", u.gamma_M0))
     lignes = [ah, Sub("Veff,1,Rd (cas 1)", "(fu*" + m + "t*(n1 - 1)*(p1 - d0)/g + fy*" + ("4" if k == 2 else "2")
                       + "*t*Ah/(sqrt(3)*gM0))/1000", v, N1, "kN")]
     if cas2:
@@ -165,10 +165,10 @@ def _tb(R, c):
 
 def _bvT_S(R, c):
     u = R.u
-    gm = dict(gM2=("γM2", u.g_M2), gMu=("γMu", u.g_Mu))
+    gm = dict(gM2=("γM2", u.gamma_M2), gMu=("γMu", u.gamma_Mu))
     kj, vj = TR.terme(R, "v")
     lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
-                                                                 gMu=("γMu", u.g_Mu), **vj), 2 * R.Fv_Rd_u, "kN"),
+                                                                 gMu=("γMu", u.gamma_Mu), **vj), 2 * R.Fv_Rd_u, "kN"),
               B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(gm, Fbh=("Fb,hor,Rd", R.Fbh_S)), R.FbT_S, "kN"),
               B.reprise("Fb,hor,Rd (aile B)", R.Fbh_B, "kN", "pdB"),
@@ -177,14 +177,14 @@ def _bvT_S(R, c):
                                                      FbB=("2·Fb,hor,u (ailes B)", R.FbT_B)), c.Rd, "kN"),
               Sub("NEd/n", "N/n", dict(N=("NEd", R.N_ty), n=("n", R.n_S)), c.Ed, "kN")]
     ou = ("Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, dans le plan de l'âme portée — elle cisaille les "
-          + str(R.n_S) + " boulons S (2 plans) et les appuie à l'horizontale (γMu = " + ES.saisie(u.g_Mu, 2) + ")")
+          + str(R.n_S) + " boulons S (2 plans) et les appuie à l'horizontale (γMu = " + ES.saisie(u.gamma_Mu, 2) + ")")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Par boulon", "NEd/n", "FRd,u"))
 
 
 def _tfP(R, c):
     u = R.u
     f = ("fu,P", R.fu_P) if R.tying else ("fy,P", R.fy_P)
-    g = _gB(R) if R.tying else ("γM0", u.g_M0)
+    g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
     m, e, n = R.m_P, R.e_P_fl, R.n_Pf
     mpl2 = 0.25 * R.leff2_P * R.tf_P * R.tf_P * (f[1] / g[1]) / 1e6        # Mpl,2 de ``mecanique.troncon_T`` (kNm)
     if R.n2_P > 1:
@@ -224,7 +224,7 @@ def _tfP(R, c):
 def _twtP(R, c):
     u = R.u
     f = ("fu,P", R.fu_P) if R.tying else ("fy,P", R.fy_P)
-    g = _gB(R) if R.tying else ("γM0", u.g_M0)
+    g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
     lignes = [Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", 1), beff=("beff,t,wc", R.leff1_P), tw=("tw,P", R.tw_P), f=f,
                                                          g=g), c.Rd, "kN"),
               Sub("NT", "2*nP*Ft", dict(nP=("nP", R.n_P), Ft=("Ft,Ed", R.Ft_P)), c.Ed, "kN")]
@@ -244,10 +244,10 @@ def _ppP(R, c):
 def _wt(R, c):
     u = R.u
     X = c.key[-1]
-    fvwu = R["fuw_" + X] / (S3 * R["bww_" + X] * u.g_Mu)                  # ``resistances.fvw_d`` avec γMu
+    fvwu = R["fuw_" + X] / (S3 * R["bww_" + X] * u.gamma_Mu)                  # ``resistances.fvw_d`` avec γMu
     lignes = [FAMILLE.groupe_cordons(R, X)[0],
               Sub("qt", "N*1000/(2*Lw)", dict(N=("NEd", R.N_ty), Lw=("ΣL", R["Lw_" + X])), c.Ed, "N/mm"),
-              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gMu=("γMu", u.g_Mu)),
+              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R["fuw_" + X]), bw=("βw", R["bww_" + X]), gMu=("γMu", u.gamma_Mu)),
                   fvwu, "N/mm²", 1),
               Sub("Fw,Rd,u", "fvwu*a", dict(fvwu=("fvw,u", fvwu), a=("a", u["a_" + X])), c.Rd, "N/mm")]
     ou = "Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, sur les cordons " + X + " (γMu)"

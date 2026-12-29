@@ -102,21 +102,21 @@ def compute(u0=None, materiau=None):
     R.bolt_P = u.fix_P == BOULONNEE
     R.bolt_S = u.fix_S == BOULONNEE
     for X in ("P", "S"):
-        if u["prof_" + X] == PERSO:
+        if u["profil_" + X] == PERSO:
             p = dict(h=N(u["h" + X + "_u"]), b=N(u["b" + X + "_u"]),
                      tw=N(u["tw" + X + "_u"]), tf=N(u["tf" + X + "_u"]),
                      r=N(u["r" + X + "_u"]))
         else:
-            p = find(DB["profils"], u["prof_" + X])
+            p = find(DB["profils"], u["profil_" + X])
         for d in ("h", "b", "tw", "tf", "r"):
             R[d + "_" + X] = p[d]
     # ---- aciers : f_y et f_u de CHAQUE pièce selon son épaisseur (tableau 3.3 ANB) — profilés : max(tf, tw) ;
     # cornières : le prédimensionnement les lit à ses épaisseurs (MT.T_PREDIM), la vérification à l'épaisseur retenue
     perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
     for X, piece in (("P", "poutre principale"), ("S", "poutre secondaire")):
-        MT.poser(R, X, u["nu_" + X], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, "nu_" + X, piece)
-    MT.poser(R, "C", u.nu_C, MT.T_PREDIM, perso, materiau, "nu_C", "cornières")
-    cl = find(DB["classes"], u.classe)
+        MT.poser(R, X, u["nuance_" + X], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, "nuance_" + X, piece)
+    MT.poser(R, "C", u.nuance_C, MT.T_PREDIM, perso, materiau, "nuance_C", "cornières")
+    cl = find(DB["classes"], u.classe_boulon)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
     pd = R.pd = predim(u, R, Mabs)
@@ -142,7 +142,7 @@ def compute(u0=None, materiau=None):
     R.b_B = pd.leg if R.pred else (kc["a2"] if u.orient == ORI_P else kc["a1"])
     R.t_C = pd.tC if R.pred else kc["t"]
     R.r_C = pd.rC if R.pred else kc["r"]
-    MT.poser(R, "C", u.nu_C, R.t_C, perso, materiau, "nu_C", "cornières")
+    MT.poser(R, "C", u.nuance_C, R.t_C, perso, materiau, "nuance_C", "cornières")
     if R.pred:
         R.corn_txt = "L" + nb(pd.leg) + "x" + nb(pd.leg) + "x" + nb(pd.tC) + " (proposée)"
     elif u.corn_u == PERSO:
@@ -160,7 +160,7 @@ def compute(u0=None, materiau=None):
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed; NEd = u.N_Ed; H = abs(u.H_Ed)
-    gM0 = u.g_M0; gM2 = u.g_M2; gM2n = u.g_M2n
+    gM0 = u.gamma_M0; gM2 = u.gamma_M2; gM2n = u.gamma_M2n
 
     # ---- géométrie
     R.g_B = u.g_h + R.e2b_S; R.z_S = R.g_B + (R.n2_S - 1) * u.p2_S / 2
@@ -247,8 +247,8 @@ def compute(u0=None, materiau=None):
     # ---- alertes
     tfrP = R.tf_P + R.r_P; gap = R.h_P - u.d_top - R.h_S; tfrS = R.tf_S + R.r_S; m12 = 1.2 * d0
     botLim = R.h_S - (u.d_nb if u.d_nb > 0 else tfrS); sumC = u.z_C + R.L_C
-    prP = ["prof_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.prof_P == PERSO else ["prof_P"]
-    prS = ["prof_S", "hS_u", "tfS_u", "rS_u"] if u.prof_S == PERSO else ["prof_S"]
+    prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
+    prS = ["profil_S", "hS_u", "tfS_u", "rS_u"] if u.profil_S == PERSO else ["profil_S"]
     cA = R.bolt_P and R.g_A - d0 / 2 < R.t_C + R.r_C
     cB = R.bolt_S and R.g_B - d0 / 2 < R.t_C + R.r_C
     AL = [
@@ -329,7 +329,7 @@ def compute(u0=None, materiau=None):
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and juge, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
-             f=["cat", "classe"], d=[], e=[], w=""),
+             f=["cat", "classe_boulon"], d=[], e=[], w=""),
     ]
     if cor:
         AL += [
@@ -525,7 +525,7 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
-    ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     long_P = cor and R.bLf_P < 1                 # la formule du groupe P porte βLf quand il réduit (le corrigé garde son texte)
     P10 = "SCI P358 Check 10 (un seul côté chargé)"
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
@@ -722,23 +722,23 @@ def predim(u, R, Mabs):
             e1 = ceil5(u.k_e1 * d0); p1 = ceil5(u.k_p1 * d0); e2 = ceil5(u.k_e2 * d0)
             Lc = 2 * e1 + (n - 1) * p1
             geom = bool(Lc <= hav and imin <= i <= imax)
-            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.g_M2) / 1000, k_v); Lj = (n - 1) * p1
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.gamma_M2) / 1000, k_v); Lj = (n - 1) * p1
             bLf = mx(0.75, 1 - (Lj - 15 * d) / (200 * d)) if (u.opt_blf == "Oui" and Lj > 15 * d) else 1
             Mz = V * (u.g_h + e2) / 1000 + Mabs; Fz = V / n
             Fx = abs(u.N_Ed) / n + dv(Mz * 1000 * 6, p1 * n * (n + 1)); Fs = hyp(Fz, Fx)
             e1b = u.z_C + e1 - u.d_nt
             Fbv = (mn(2.8 * e2 / d0 - 1.7, 2.5) * mn(e1b / (3 * d0), p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             Fbh = (mn(2.8 * e1b / d0 - 1.7, 1.4 * p1 / d0 - 1.7, 2.5) * mn(e2 / (3 * d0), dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             FP = hyp(V / 2 / n, H / 2 / n)
-            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             e = AttrDict(
                 bS=dv(Fs, 2 * Fv * bLf) if R.bolt_S else 0,
                 pdS=hyp(dv(Fz, Fbv), dv(Fx, Fbh)) if R.bolt_S else 0,
                 bP=dv(FP, u.k_rot * Fv * bLf) if R.bolt_P else 0,
                 pdP=dv(FP, FbP) if R.bolt_P else 0,
-                vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.g_M2) / 1000)) if (R.bolt_P and u.N_Ed > 0) else 0)
+                vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.gamma_M2) / 1000)) if (R.bolt_P and u.N_Ed > 0) else 0)
             eta = mx(e.bS, e.pdS, e.bP, e.pdP, e.vt); ok = bool(geom and eta <= u.eta_c)
             rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, e1=e1, p1=p1, e2=e2, Lc=Lc, geom=geom, Fz=Fz, Fx=Fx,
                                  e=e, eta=eta, ok=ok, score=(n * 100 + i + 1) if ok else 9999,
@@ -747,15 +747,15 @@ def predim(u, R, Mabs):
     for r in rows:
         if r[key] < pick[key]:
             pick = r
-    gM0 = u.g_M0; gM2n = u.g_M2n; anyB = R.bolt_S or R.bolt_P
+    gM0 = u.gamma_M0; gM2n = u.gamma_M2n; anyB = R.bolt_S or R.bolt_P
     legs = [a[0] for a in DB["ailes"]]
 
     def cleat_for(pk):
         d0 = pk.d0; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
         fbv = mn(2.8 * pk.e2 / d0 - 1.7, 2.5) * mn(pk.e1 / (3 * d0), pk.p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbv = dv(fbv, u.g_M2) / 1000 * pk.k_b
+        fbv = dv(fbv, u.gamma_M2) / 1000 * pk.k_b
         fbh = mn(2.8 * pk.e1 / d0 - 1.7, 1.4 * pk.p1 / d0 - 1.7, 2.5) * mn(pk.e2 / (3 * d0), dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbh = dv(fbh, u.g_M2) / 1000 * pk.k_b
+        fbh = dv(fbh, u.gamma_M2) / 1000 * pk.k_b
         reqs = [["Pression diamétrale ailes B (effort par cornière = F/2)", hyp(dv(pk.Fz / 2, fbv), dv(pk.Fx / 2, fbh)) if R.bolt_S else 0],
                 ["Pression diamétrale ailes A", hyp(dv(V / 2 / n, fbv), dv(H / 2 / n, fbh)) if R.bolt_P else 0],
                 ["Cisaillement section brute", dv(V * 1000 * 1.27 * S3 * gM0, 2 * Lc * R.fy_C)],

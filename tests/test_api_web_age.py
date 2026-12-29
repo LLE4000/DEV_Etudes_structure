@@ -154,7 +154,7 @@ m0 = M.calculer(EN.nouvel_element("Coulage 1"))
 o0 = m0["objectifs"][0]
 v0 = re.search(r'<div class="verdict age-v"[^>]*>.*?</div></div>', r0["resultat"], re.S)
 chk("la note neuve se calcule : C30/37, béton à durcissement moyen, 20 °C constante, « Décoffrage » à 70 % de f_ck non daté",
-    r0["ok"] and r0["etat"]["coulages"][0]["classe"] == "C30/37" and r0["etat"]["coulages"][0]["durcissement"]["beton"] == "moyen"
+    r0["ok"] and r0["etat"]["coulages"][0]["beton"] == "C30/37" and r0["etat"]["coulages"][0]["durcissement"]["beton"] == "moyen"
     and r0["etat"]["coulages"][0]["objectifs"][0]["age"] is None, r0.get("erreur"))
 chk("le verdict se lit d'un coup d'œil : « J + 10,8 » (10,73 j au dixième supérieur, sans « j » redit), « Décoffrage · 21 MPa », la variante prudente du moteur (J + 12,2)",
     v0 and "J +10,8Décoffrage" in texte(v0.group(0)) and "Décoffrage · 21 MPa" in texte(v0.group(0)) and abs(o0["t"] - 10.73) < 0.01
@@ -193,10 +193,10 @@ CAS = {
     "non atteignable (40 MPa sur un C30/37) et jamais (−15 °C en loi EC2)": coulage(
         temperature__T=-15.0, loi__mode="ec2", objectifs=[objectif("Trop haut", mode="mpa", mpa=40.0), objectif("Gelé", age=5.0)]),
     "essai cube calé, Arrhenius 45 kJ/mol, C25/30 lent": coulage(
-        classe="C25/30", durcissement__beton="lent", loi__mode="perso", loi__Ea_kJ=45.0, temperature__T=12.0, date="2026-12-28", heure=18,
+        beton="C25/30", durcissement__beton="lent", loi__mode="perso", loi__Ea_kJ=45.0, temperature__T=12.0, date="2026-12-28", heure=18,
         essai__actif=True, essai__age=7.0, essai__mpa=18.0, essai__caler=True, objectifs=[objectif("Décoffrage", age=10.0), objectif("100 %", pct=100.0)]),
     "r connu 0,40, objectif daté non tenu (C20/25, 5 °C)": coulage(
-        classe="C20/25", durcissement__mode="r", durcissement__r=0.40, temperature__T=5.0, objectifs=[objectif("Désétaiement", pct=80.0, age=4.0)]),
+        beton="C20/25", durcissement__mode="r", durcissement__r=0.40, temperature__T=5.0, objectifs=[objectif("Désétaiement", pct=80.0, age=4.0)]),
     "météo importée (Bruxelles, décoffrage à J + 3)": A._etat_meteo(True)["coulages"][0],
 }
 
@@ -432,7 +432,7 @@ chk("chaque ligne qui annonce un calcul a sa fenêtre (o0, o1, s0, s1, gel, s2)"
 # ------------------------------------------------------------------ 4. les saisies
 print("\n=== 4. Les saisies : chaque champ relié, les refus, les effets de bord ===")
 e0 = r0["etat"]
-RELIES = [("classe", "C35/45", lambda c: c["classe"] == "C35/45"),
+RELIES = [("beton", "C35/45", lambda c: c["beton"] == "C35/45"),
           ("durcissement/choix", "beton:rapide", lambda c: c["durcissement"]["mode"] == "beton" and c["durcissement"]["beton"] == "rapide"),
           ("durcissement/choix", "ciment:S", lambda c: c["durcissement"]["mode"] == "ciment" and c["durcissement"]["ciment"] == "S"),
           ("durcissement/choix", "r", lambda c: c["durcissement"]["mode"] == "r"),
@@ -457,8 +457,8 @@ for ch, v, cond in RELIES:
 chk(f"{len(RELIES)} saisies reliées à l'état (nombres à la française, segments, cases, menus, objectifs, modèles) sans message", not mal, mal)
 e2 = saisir(saisir(e0, "objectifs/+", "hors_gel")["etat"], "objectifs/0/age", "3")["etat"]
 chk("un objectif en MPa est fixe, un objectif en % suit la classe (C30/37 → C40/50 : 21 → 28 MPa)",
-    M.calculer(saisir(e2, "classe", "C40/50")["etat"]["coulages"][0])["objectifs"][0]["cible"] == 28.0
-    and M.calculer(saisir(e2, "classe", "C40/50")["etat"]["coulages"][0])["objectifs"][1]["cible"] == 5.0)
+    M.calculer(saisir(e2, "beton", "C40/50")["etat"]["coulages"][0])["objectifs"][0]["cible"] == 28.0
+    and M.calculer(saisir(e2, "beton", "C40/50")["etat"]["coulages"][0])["objectifs"][1]["cible"] == 5.0)
 e_mpa = saisir(saisir(e0, "objectifs/0/mode", "mpa")["etat"], "objectifs/0/mpa", "18")["etat"]
 chk("de la cible en MPa à la cible en % : 18 MPa du C30/37 → 60 % ; en %, la base est forcée à la caractéristique",
     saisir(e_mpa, "objectifs/0/mode", "pct")["etat"]["coulages"][0]["objectifs"][0]["pct"] == 60.0
@@ -472,7 +472,7 @@ REFUS = [("temperature/T", "-25", "Température : −25 est sous le minimum −2
          ("essai/mpa", "200", "Résistance mesurée"), ("essai/age", "0", "Âge de l'essai"), ("heure", "25", "Heure de fin du bétonnage"),
          ("heure", "7,5", "heure entière"), ("date", "32/13/2026", "date illisible"), ("temperature/T", "douze", "nombre illisible"),
          ("nom", "x" * 81, "Nom trop long"), ("objectifs/0/nom", "y" * 41, "Objectif 1, nom"), ("objectifs/0/-", "1", "au moins un objectif"),
-         ("objectifs/+", "inconnu", "modèle d'objectif inconnu"), ("objectifs/7/nom", "x", "objectif inconnu"), ("classe", "C99/99", "Classe"),
+         ("objectifs/+", "inconnu", "modèle d'objectif inconnu"), ("objectifs/7/nom", "x", "objectif inconnu"), ("beton", "C99/99", "Classe"),
          ("durcissement/choix", "beton:tres_lent", "Durcissement"), ("inconnu", "1", "champ inconnu"), ("essai/actif", "peut-être", "case à cocher")]
 mal = []
 for ch, v, mot in REFUS:
@@ -655,15 +655,15 @@ opt = [c["classe"] for c in ca1 if c["optimal"]]
 chk("avec un âge prévu (15 MPa caractéristiques à J + 7) : ★ la plus petite classe qui tient (le moteur), les taux en pastille",
     len(opt) == 1 and re.search(rf'class="pk-row[^"]* opt"[^>]*data-choix="{re.escape(opt[0])}"', sel1) and "chip" in sel1, opt)
 ch1 = req(module="age", action="choisir", etat=copy.deepcopy(e_d), role="classe", nom=opt[0])
-chk("un clic retient la classe ; l'objectif en % la suit", ch1["ok"] and ch1["etat"]["coulages"][0]["classe"] == opt[0], ch1.get("erreur"))
+chk("un clic retient la classe ; l'objectif en % la suit", ch1["ok"] and ch1["etat"]["coulages"][0]["beton"] == opt[0], ch1.get("erreur"))
 chk("la ligne du premier objectif ouvre le sélecteur (data-pk « classe »)", 'data-pk="classe"' in bloc(r0["resultat"], 0))
 
 # ------------------------------------------------------------------ 6. la note d'avant, l'échappement
 print("\n=== 6. La note d'avant, plusieurs coulages, l'échappement ===")
 v1 = calc(A.NOTE_V1)
 chk("une note d'avant (version 1) : les noms des coulages gardés, les coulages neufs, l'avis dit une fois (puis retiré de l'état)",
-    [c["nom"] for c in v1["etat"]["coulages"]] == ["Voile R+1", "Dalle R+2"] and v1["etat"]["coulages"][0]["classe"] == "C30/37"
-    and v1["etat"]["coulages"][1]["classe"] == "C30/37" and "avis" in v1 and "refait sur la norme" in v1["avis"][0] and A.CLE_AVIS not in v1["etat"]
+    [c["nom"] for c in v1["etat"]["coulages"]] == ["Voile R+1", "Dalle R+2"] and v1["etat"]["coulages"][0]["beton"] == "C30/37"
+    and v1["etat"]["coulages"][1]["beton"] == "C30/37" and "avis" in v1 and "refait sur la norme" in v1["avis"][0] and A.CLE_AVIS not in v1["etat"]
     and "avis" not in calc(v1["etat"]), v1.get("avis"))
 chk("une note d'une version plus récente est refusée avec un message lisible",
     not req(module="age", action="calculer", etat={"version": 3, "coulages": [{}]})["ok"])

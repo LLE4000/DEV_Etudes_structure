@@ -8,7 +8,7 @@ l'objet comparé par les tests de parité — et un format d'échange commode
 (JSON) pour rejouer un calcul hors interface.
 
 Les ÉCARTS NOMMÉS (``materiau_du_corrige`` pour le matériau, ``lu_par_le_site``
-pour le vocabulaire) sont les seules différences admises avec le corrigé.
+pour le vocabulaire, ``corrige_lu`` pour les noms des saisies) sont les seules différences admises avec le corrigé.
 
 Ce fichier n'est pas une suite (pas de « test_ » devant son nom) : c'est l'appui des suites qui rejouent le corrigé.
 (27/12/2026, migration vers le seul site, étape 3) Il vivait dans le paquet du moteur
@@ -21,6 +21,7 @@ import re
 from acier.assemblages import materiau as MT
 from acier.ecriture import signe
 from acier.profiles.designation import ecrite
+from api_web.routeur import RENOMMAGES
 
 # (lot DH, étape 4, P8) LES ÉCARTS NOMMÉS DU VOCABULAIRE, comme celui du matériau (``materiau_du_corrige``). Le corrigé
 # garde le vocabulaire de l'outil de référence ; le site écrit « la méthode » où il écrivait « l'outil » (K2.6, décision
@@ -40,6 +41,33 @@ _PINCE = re.compile(r"(?<=Valeur actuelle )-\d+(?:,\d+)?")      # la valeur d'un
 # porte son unité), le corrigé une seule unité pour les trois (« FT,1 = 236 ; FT,2 = 513 ; FT,3 = 847 kN »). Seules les
 # VALEURS se lisent ainsi : la formule de la même ligne (« FT,1 = (8n − 2ew)·Mpl/… ; FT,2 = … ») n'est pas touchée.
 _EFFORT_T = re.compile(r"(?<=FT,[12] = )(-?\d[\d,]*)(?= ; FT,[23] = )")     # « -913 » compris : un tronçon dégénéré
+
+
+# (étape 4-B, 29/12/2026) LES NOMS DES SAISIES, écart NOMMÉ comme les précédents. Le corrigé — et la page HTML que rejoue
+# l'oracle — gardent les noms de l'outil de référence (« nu_P », « prof_S », « g_M2 », « classe ») ; le site les a renommés
+# (une grandeur, un nom : docs/site/MIGRATION_ETAPE_4.md § 7). La table est celle du routeur, la SEULE : une saisie qu'elle
+# ne nomme pas garde son nom des deux côtés.
+NOMS_DU_SITE = {a.rsplit("/", 1)[1]: n for a, n in RENOMMAGES["assemblages"].items() if a.count("/") == 3}
+NOMS_DU_CORRIGE = {n: a for a, n in NOMS_DU_SITE.items()}
+
+
+def saisies(u, noms=NOMS_DU_SITE):
+    """Des saisies sous d'autres NOMS, les valeurs intactes : celles du corrigé sous les noms du site (par défaut), ou
+    celles du site sous les noms du corrigé (``NOMS_DU_CORRIGE`` : ce qu'on envoie à la page HTML de l'oracle)."""
+    return {noms.get(k, k): v for k, v in u.items()}
+
+
+def corrige_lu(ref):
+    """Le corrigé (le fichier entier), ou la réponse de l'oracle (une liste de cas), relu sous les noms du site : ses
+    saisies (``valeurs_par_defaut``, ``inputs`` de chaque cas) et les champs que NOMMENT ses alertes. Rien d'autre ne
+    change — ni une valeur, ni un texte."""
+    if isinstance(ref, dict):
+        ref["valeurs_par_defaut"] = saisies(ref["valeurs_par_defaut"])
+    for c in ref["cas"] if isinstance(ref, dict) else ref:
+        c["inputs"] = saisies(c["inputs"])
+        for al in c["attendu"]["alertes"]:
+            al["champs"] = [NOMS_DU_SITE.get(k, k) for k in al["champs"]]
+    return ref
 
 
 def lu_par_le_site(x, ecrit=False):

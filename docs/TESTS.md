@@ -801,3 +801,52 @@ change de forme : il ne trouve plus rien, et rien n'est en faute. Le relevé des
 n'en voyait ainsi plus que 8 sur 10 et restait vert. C'est la comptabilité des noms (`lancer_tests.py --comparer`) qui
 l'a montré, parce que le nom de ce contrôle dit ce qu'il a lu. D'où deux habitudes : un contrôle qui relève dit
 COMBIEN il a relevé, dans son nom ; et après un changement d'écriture, la comptabilité se lit ligne à ligne.
+
+## Les polices des notes PDF s'écrivent à un endroit : `tests/test_charte_pdf.py` (29/12/2026)
+
+La charte des notes PDF (`docs/site/CHARTE_GRAPHIQUE.md`, § 8) : les polices des notes, par rôle, et les tailles de
+leurs gabarits sont des noms de `ndc_pdf/charte.py`. La suite lit le code avec le lecteur de Python (`ast`), pas par
+une recherche de texte : une chaîne égale à un nom de police est vue où qu'elle soit écrite.
+
+- **la charte** : chaque rôle nomme une police que les notes savent écrire (une clé de `fonts.FONTS`, ou une police
+  de base du format PDF) ; chaque taille est un nombre de points ; un nom n'y est défini qu'une fois ; le module ne
+  lit rien, pour que toute note puisse le lire ;
+- **les fichiers** : hors de la charte et de la table des fichiers de police, aucun n'écrit un nom de police. Un
+  fichier exempté l'est PAR SON NOM, avec sa raison, dans `tests/donnees/registres/charte_pdf.json` ;
+- **les tables de tailles** (la planche A4, les notes A3, les tableaux des deux notes d'assemblages) lisent la charte,
+  et chaque taille de la charte est lue ;
+- **les tailles écrites à l'appel** (un nombre juste après une police, dans un fichier qui lit le paquet des notes)
+  sont comptées fichier par fichier dans le registre, qui ne peut que rétrécir et qui dit vrai ;
+- **le document** donne chaque rôle et chaque taille avec sa valeur, et le nombre de tailles écrites à l'appel ;
+- **la preuve sait voir** : un nom remis en dur est vu à sa ligne, une taille de plus aussi.
+
+Ce que cette suite ne dit PAS : que les notes n'ont pas changé. C'est le témoin d'identité qui le dit
+(`tests/test_identite_*.py` : le texte et les pixels de 4 941 notes).
+
+## Une grandeur, un nom — et les notes d'avant : `tests/test_cles_renommees.py` (29/12/2026)
+
+Le 29/12/2026, 27 clés d'état de cinq modules ont changé de NOM, jamais de valeur (`docs/site/MIGRATION_ETAPE_4.md`,
+§ 7). Une note enregistrée avant porte les anciens noms : `api_web.routeur.RENOMMAGES` les donne — UNE table — et
+`renommer` la lit avant chaque `normaliser` d'un état reçu. La suite tient la table et ce qu'elle achète :
+
+- **la table** : chaque ligne nomme une clé qui existe (le nom d'aujourd'hui est dans l'état d'usine, celui d'avant
+  n'y est plus), sans chaîne ni collision ; le document la recopie ligne pour ligne ;
+- **une note d'avant s'ouvre comme la même note d'aujourd'hui** : la réponse ENTIÈRE est égale, sur des valeurs hors
+  usine (quatre modules et les huit configurations d'assemblage) ; neuf notes d'avant écrites à la main — le seul
+  relevé des anciens noms qui ne vienne pas de la table — sont relues avec leurs valeurs ;
+- **chaque ligne porte** : retirée, la note d'avant est refusée (Maturité, Données béton, poutre en bois) ou, pire,
+  relue à la valeur d'usine sans un mot (un assemblage, un garde-corps : une poutre S235 relue S355) ;
+- **`renommer`** : le nom d'aujourd'hui garde sa valeur, un état abîmé est rendu tel quel, rien d'autre n'est touché ;
+- **les trois lectures** d'un état reçu — le calcul, le fichier à télécharger, l'envoi — passent par la table ;
+- **un libellé ne se tire pas du nom d'une clé** : l'écran des assemblages écrit γM0, γM2,net… Le défaut est né du
+  renommage (« γ mma_M0 ») ; ce sont les photos figées qui l'ont trouvé, aucune suite de module.
+
+`tests/noms_d_avant.py` (pas une suite) lit la table À L'ENVERS. Il sert à cette suite, pour écrire les notes d'avant,
+et aux témoins qui ne se refont pas : le gel de parité (`tests/parite_gelee`) a figé les saisies des assemblages sous
+leurs noms d'avant, et trois suites (`tests/test_api_web_assemblages.py`, `…_pied.py`, `…_poteau.py`) les lui
+présentent sous ces noms — les valeurs, elles, sont celles du site d'aujourd'hui. Le corrigé figé des doubles cornières
+se lit de même (`tests/parite_double_corniere.py`).
+
+Ce que cette suite ne dit PAS : que l'écran et les notes n'ont pas changé. Ce sont les photos figées
+(`tests/test_reference_refonte.py`) et le témoin d'identité (`tests/test_identite_*.py`) qui le disent ; la mesure
+`docs/site/mesures/2026-12-29_cles_renommees.md` en donne les chiffres.

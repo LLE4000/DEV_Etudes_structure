@@ -74,7 +74,7 @@ chk("…et les quatre anciennes lignes n'ont pas bougé (aucune clé « appui »
         for t in ("doubles_cornieres", "plat_ame", "platine_about"))
     and lignes["platine_beton"].startswith("calcul manuel · HEA 300 · platine 500×500×25"),
     str(lignes["platine_beton"]))
-u_creux = dict(defauts("platine_beton"), mode="Vérification complète", forme="Profil creux rectangulaire ou carré (RHS / SHS)", prof_c="HEA 300", h_u=250, b_u=150, t_u=8)
+u_creux = dict(defauts("platine_beton"), mode="Vérification complète", forme="Profil creux rectangulaire ou carré (RHS / SHS)", profil_c="HEA 300", h_u=250, b_u=150, t_u=8)
 chk("un poteau creux se nomme par ses cotes, pas par le profilé resté dans le champ ; un I, par son profilé",
     modele.description(u_creux).startswith("RHS 250×150×8 · platine ") and modele.description(dict(u_creux, forme="Profilé en I ou H")).startswith("HEA 300 · platine "),
     modele.description(u_creux))

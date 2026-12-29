@@ -58,11 +58,11 @@ def pres(a, b, tol):
 
 # ================================================================
 print("=== 1. Exemple publié : MSB Part 5 §3.4 (fin plate) ===")
-WE = dict(prof_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nu_S="S275",
-          prof_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nu_P="S275",
-          nu_pl="S275", d_top=60, d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
-          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe="8.8",
-          n1_u=5, n2_u=2, p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, g_M1=1.0)
+WE = dict(profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
+          profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nuance_P="S275",
+          nuance_pl="S275", d_top=60, d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
+          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe_boulon="8.8",
+          n1_u=5, n2_u=2, p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, gamma_M1=1.0)
 R = calcul_main(WE)
 
 
@@ -162,7 +162,7 @@ chk("cisaillement local âme porteuse : Av = tw·hp = 11 × 190 = 2090 mm², Ed 
 chk("cas par défaut VÉRIFIÉ, dimensionnante = pression diamétrale de l'âme",
     R0.verified and R0.gov.key == "pdS")
 # (24/12/2026, CROI-04 : le harnais suit — 1,10, de mémoire → 1,00, la valeur du texte ; tests/test_gamma_m1_une_valeur.py)
-chk("γM1 par défaut = 1,00 (ANB belge)", R0.u.g_M1 == 1.0)
+chk("γM1 par défaut = 1,00 (ANB belge)", R0.u.gamma_M1 == 1.0)
 
 print("\n=== 3. Plat LONG selon le SCI P358 (Check 3 et Check 4) — règle retenue le 27/11/2026 ===")
 # LE HARNAIS SUIT : il figeait la courbe BS 5950-1 des profilés laminés (pb, E = 205 000), sans le 0,6, avec le bras z.
@@ -190,7 +190,7 @@ chk("résistance : min(Wel·χLT·fy/(0,6·γM1) = 80,87 ; Wel·fy/γM0 = 59,40)
     RL.ck["plt"].active and pres(RL.Mb_LT, 216000 * chi * 275 / 0.6 / 1e6, 1e-12)
     and pres(RL.ck["plt"].Rd, 59.4, 1e-12) and pres(RL.ck["plt"].Ed, 38.5, 1e-12), f"{RL.Mb_LT} {RL.ck['plt'].Rd}")
 # le déversement GOUVERNE sur un plat mince et très long : tp = 8, gh = 100 (zp = 140), γM1 = 1,10
-RLg = calcul_main(dict(WE, tp_u=8, g_h=100, bp_u=250, g_M1=1.1))
+RLg = calcul_main(dict(WE, tp_u=8, g_h=100, bp_u=250, gamma_M1=1.1))
 _lb = 2.8 * math.sqrt(140 * 360 / (1.5 * 64)) / (math.pi * math.sqrt(210000 / 275))
 _ph = 0.5 * (1 + 0.76 * (_lb - 0.2) + _lb * _lb)
 _ch = 1 / (_ph + math.sqrt(_ph * _ph - _lb * _lb))
@@ -198,7 +198,7 @@ chk("plat de 8 mm, zp = 140, γM1 = 1,10 : le déversement gouverne — Wel·χL
     "= 44,5 kNm < Wel·fy = 47,52 kNm ; avec γM1 = 1,0 le plafond élastique reprend la main",
     pres(RLg.chi_LT, _ch, 1e-12) and pres(RLg.ck["plt"].Rd, 172800 * _ch * 275 / (0.6 * 1.1) / 1e6, 1e-12)
     and RLg.ck["plt"].Rd < 172800 * 275 / 1e6
-    and pres(calcul_main(dict(WE, tp_u=8, g_h=100, bp_u=250, g_M1=1.0)).ck["plt"].Rd, 172800 * 275 / 1e6, 1e-12),
+    and pres(calcul_main(dict(WE, tp_u=8, g_h=100, bp_u=250, gamma_M1=1.0)).ck["plt"].Rd, 172800 * 275 / 1e6, 1e-12),
     f"{RLg.chi_LT} {RLg.ck['plt'].Rd}")
 chk("MEd imposé : le diagramme n'est plus triangulaire, le 0,6 n'est PAS appliqué (coefficient 1)",
     calcul_main(dict(WE, g_h=40, bp_u=190, M_Ed=5)).k_tri == 1.0 and RL.k_tri == 0.6)
@@ -270,10 +270,10 @@ for i in range(200):
             d_nt=rng.choice([0, 30, 50]), d_nb=rng.choice([0, 40]), l_n=rng.choice([0, 100, 150]),
             V_Ed=rng.choice([0, 50, 125, 400, 900]), N_Ed=rng.choice([-60, 0, 80]),
             M_Ed=rng.choice([0, 5]), boulon_u=rng.choice(["M12", "M16", "M20", "M24"]),
-            classe=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
+            classe_boulon=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
             trou=rng.choice(["Normal", "Surdimensionné"]),
-            prof_S=rng.choice(["IPE 200", "HEA 300", "HEB 500"]),
-            prof_P=rng.choice(["HEA 400", "HEB 600"])))
+            profil_S=rng.choice(["IPE 200", "HEA 300", "HEB 500"]),
+            profil_P=rng.choice(["HEA 400", "HEB 600"])))
     except Exception as e:  # noqa: BLE001
         nerr += 1
         if nerr == 1:
@@ -315,14 +315,14 @@ print("\n=== 8. Lot A : f_y et f_u de chaque pièce selon SON épaisseur (tablea
 # poutre principale HEA 400 (tf = 19 mm) → f_y = 345 ; f_u = 470 partout (3 à 100 mm).
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "L": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("plat de 20 mm", dict(tp_u=20), {"L": (20, LA.FY_S355_40, LA.FU_S355)}),
     ("plat de 70 mm S355", dict(tp_u=70), {"L": (70, LA.FY_S355_80, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "pdS"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "plat de 20 mm, f_y et f_u saisis tels quels"),
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "plat de 20 mm, f_y et f_u saisis tels quels"),
    hors_table=(dict(tp_u=300), "plat"))
 
 # ================================================================

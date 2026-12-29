@@ -47,11 +47,11 @@ def lignes_entete(R):
     """L'en-tête compact : objets, attaches, efforts — la géométrie détaillée
     est cotée sur le plan de principe."""
     u = R.u
-    l1 = ("Poteau " + R.nom_c + " " + str(u.nu_c)
-          + "    |    Platine " + nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl)
+    l1 = ("Poteau " + R.nom_c + " " + str(u.nuance_c)
+          + "    |    Platine " + nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nuance_pl)
           + "    |    Massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " "
           + str(u.beton) + (" fissuré" if u.fiss == OUI else " non fissuré"))
-    l2 = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " (" + js_str(int(u.n_ax)) + " files × "
+    l2 = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " (" + js_str(int(u.n_ax)) + " files × "
           + js_str(int(u.n_ay)) + " rangées, " + nb(N(u.w_x)) + " × " + nb(N(u.w_y)) + ") · "
           + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0)
           + "    |    Mortier " + ES.saisie(u.t_g, 0) + " mm, " + ES.saisie(u.f_g, 0) + " MPa"
@@ -86,8 +86,8 @@ def segments_hypotheses(R):
             "platine rigide, ΣT = " + F(R.T_tot, 0) + " kN",
             "verdict niveau 1",
             tiges,
-            "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2) + " · γMc "
-            + ES.saisie(N(u.g_Mc), 2)]
+            "γM0 " + ES.saisie(N(u.gamma_M0), 2) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2) + " · γc " + ES.saisie(N(u.gamma_c), 2) + " · γMc "
+            + ES.saisie(N(u.gamma_Mc), 2)]
 
 
 def lignes_hypotheses(R):
@@ -261,7 +261,7 @@ class PlanPrincipePB(PlanPrincipe):
     def _cartouche(self, d, dnm):
         R, doc = self.R, self.doc
         u = R.u
-        fix = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – trous Ø" + F(R.d0, 0)
+        fix = ("Tiges " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " – trous Ø" + F(R.d0, 0)
                + " – " + js_str(int(u.n_ax)) + " × " + js_str(int(u.n_ay)) + " (" + nb(N(u.w_x)) + " × "
                + nb(N(u.w_y)) + ") · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0))
         vis = "par tige : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
@@ -269,9 +269,9 @@ class PlanPrincipePB(PlanPrincipe):
         # défaut (charte du 31/10/2026, amendement 3) ; un champ vide n'est pas imprimé.
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), u.get("id_red")) if x)
         cases = [("ASSEMBLAGE", "Pied de poteau – platine sur béton", ident or "—", 0.185),
-                 ("POTEAU · MASSIF", R.nom_c + " " + str(u.nu_c),
+                 ("POTEAU · MASSIF", R.nom_c + " " + str(u.nuance_c),
                   "massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton), 0.165),
-                 ("PLATINE", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl),
+                 ("PLATINE", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nuance_pl),
                   "mortier " + ES.saisie(u.t_g, 0) + " mm · cordons a " + ES.saisie(u.a_w, 0), 0.165),
                  ("TIGES D'ANCRAGE", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),

@@ -41,6 +41,7 @@ from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 
 from . import dessin as DS
 from . import ecriture as EC
@@ -317,8 +318,8 @@ class _Textes:
         """Le style mathématique d'un texte de la couleur ``col`` : symboles en italique, mots et nombres en romain."""
         st = self._ms.get(str(col))
         if st is None:
-            st = MathStyle(var="Carlito-Italic", rom="Carlito", num="Carlito", op="Carlito", ink=hx(col), accent=hx(self.S.acc),
-                           rule=hx(col), res="Carlito-Bold", res_color=hx(col), tight=0.88)
+            st = MathStyle(var=CHARTE.ITALIQUE, rom=CHARTE.TEXTE, num=CHARTE.TEXTE, op=CHARTE.TEXTE, ink=hx(col), accent=hx(self.S.acc),
+                           rule=hx(col), res=CHARTE.GRAS, res_color=hx(col), tight=0.88)
             self._ms[str(col)] = st
         return st
 
@@ -381,7 +382,7 @@ class Note(_Textes):
                 style, txt = cell[0], cell[1]
                 if style in ("lab", "ref"):
                     size = st * 0.87 if style == "ref" else st
-                    ls = self.plier(txt, "Carlito-Bold" if style == "lab" and len(cell) > 2 and cell[2] else S.f_b, size, w - 4)
+                    ls = self.plier(txt, CHARTE.GRAS if style == "lab" and len(cell) > 2 and cell[2] else S.f_b, size, w - 4)
                     n_max = max(n_max, len(ls))
                     rendus.append((style, ls, cell))
                 else:
@@ -391,7 +392,7 @@ class Note(_Textes):
             y = fr.y
             for (ent, w, al), (style, ls, cell), xx in zip(colonnes, rendus, xs):
                 if style == "lab":
-                    f = "Carlito-Bold" if (len(cell) > 2 and cell[2]) else S.f_b
+                    f = CHARTE.GRAS if (len(cell) > 2 and cell[2]) else S.f_b
                     for i, l in enumerate(ls):
                         self.poser(d, xx, y - i * lead, l, f, st, S.ink)
                 elif style == "ref":
@@ -402,11 +403,11 @@ class Note(_Textes):
                 elif style == "eta":
                     ok = cell[2]
                     gras = len(cell) > 3 and cell[3]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold" if (gras or not ok) else S.f_b, st,
+                    d.t(xx + w - 3, y, ls[0], CHARTE.GRAS if (gras or not ok) else S.f_b, st,
                         S.ok if ok else S.ko, "right")
                 elif style == "st":
                     col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cell[2]]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold", st, col, "right")
+                    d.t(xx + w - 3, y, ls[0], CHARTE.GRAS, st, col, "right")
             fr.down(h - (lead - 1.8))
             d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
         if note:
@@ -448,8 +449,8 @@ class Note(_Textes):
             y_bas = self.replie(d, x, y, res["message"], 8, W - M - x)
         else:
             t1 = "η max " + _pct(res["taux_max"])
-            d.t(x, y, t1, "Carlito-Bold", 8.6, col)
-            x += d.w(t1, "Carlito-Bold", 8.6) + 5
+            d.t(x, y, t1, CHARTE.GRAS, 8.6, col)
+            x += d.w(t1, CHARTE.GRAS, 8.6) + 5
             g = res.get("gouverne")
             t2 = f"— gouverne : {g['famille']} · {ME.nom_ligne(g)}" if g else "— aucune charge"
             pieces = []
@@ -457,7 +458,7 @@ class Note(_Textes):
                 if fam in C.taux_familles:
                     t = C.taux_familles[fam]
                     pieces.append((lab + " ", S.f_b, S.ink))
-                    pieces.append((_pct(t), "Carlito-Bold", S.ok if t <= 1.0 else S.ko))
+                    pieces.append((_pct(t), CHARTE.GRAS, S.ok if t <= 1.0 else S.ko))
                     pieces.append(("   ", S.f_b, S.ink))
             wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
             xr = W - M - wt
@@ -710,7 +711,7 @@ class Methode(_Textes):
 
     def paragraphe(self, d, fr, txt, col=None, gras=False):
         S = self.S
-        f = "Carlito-Bold" if gras else S.f_b
+        f = CHARTE.GRAS if gras else S.f_b
         for l in self.plier(txt, f, self.s, fr.w):
             fr.down(self.s * 1.32)
             self.poser(d, fr.x, fr.y, l, f, self.s, col or S.ink)
@@ -800,7 +801,7 @@ class Methode(_Textes):
             #  pour eux ; une autre case doit tenir ; chaque CASE est déclarée au relevé)
             with RT.zone("cartouche", d.c, x, y0, cw, h):
                 d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
+                d.t(x + 6, y0 + h - 21, d.fit(str(l1), CHARTE.GRAS, 6.6, cw - 12, libre=i == 0), CHARTE.GRAS, 6.6, S.ink)
                 if l2:
                     d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
             x += cw

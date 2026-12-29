@@ -41,6 +41,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "gîte de plancher 63 × 175 C24 à 40 cm d'entraxe, 3,60 m, 1,2 + 2,0 kN/m² (habitation) : valeurs qui ne se voient plus [\"0,480\", \"0,525\", \"0,709\", \"0,800\", \"1,54\"]", "chargée près de 100 % (Q = 2,06 kN/m : flèche finale nette) : valeurs qui ne se voient plus [\"0,670\", \"0,904\", \"1,15\", \"1,54\", \"2,060\"]", "G seule gouverne toute la note (2,5 m, G = 7, Q = 1 kN/m : flexion, k_mod permanent) : valeurs qui ne se voient plus [\"1,000\", \"1,15\", \"1,54\", \"11,044\", \"7,070\"]", "G seule gouverne l'ELU, la flèche finale la note (G = 3, Q = 0,5 kN/m) : valeurs qui ne se voient plus [\"0,500\", \"1,15\", \"1,54\", \"3,070\"]", "déversement : 45 × 245 sur 5 m, maintenue aux appuis seulement (k_crit = 0,398) : valeurs qui ne se voient plus [\"0,645\", \"0,800\", \"0,871\", \"1,15\", \"1,54\", \"9,56\"]", "entretoises à 1,25 m (45 × 245 sur 5 m) : valeurs qui ne se voient plus [\"0,645\", \"0,800\", \"0,871\", \"0,936\", \"1,15\", \"1,54\"]", "lamellé-collé GL24h 140 × 560 sur 8 m (G = 3, Q = 4 kN/m, appui de 160 mm) : valeurs qui ne se voient plus [\"10,486\", \"1120\", \"4,000\"]", "l'appui gouverne (100 × 300 sur 3 m, 8 + 12 kN/m, a = 40 mm) : valeurs qui ne se voient plus [\"1,15\", \"1,54\", \"10,967\", \"12,000\", \"28,967\"]", "chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm) : feuillu, k_c,90 = 1, la flexion ne tient pas : valeurs qui ne se voient plus [\"2,870\", \"3,000\", \"7,370\"]", "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis (ρ_k = 800 : k_h = 1) : valeurs qui ne se voient plus [\"14,403\", \"5,000\", \"535,29\"]", "chevron de toiture 63 × 175 à 60 cm, 3,50 m, classe de service 2, neige (court terme) : valeurs qui ne se voient plus [\"0,300\", \"0,540\", \"0,585\", \"0,790\", \"1,15\", \"1,240\"]", "classe de service 3 (k_mod 0,5 et 0,65, k_def 2 : la flèche finale passe de 56 à 92 %) : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"0,96\"]", "effet système (45 × 220 à 60 cm d'entraxe) : valeurs qui ne se voient plus [\"0,900\", \"0,941\", \"1,15\", \"1,200\", \"1,270\", \"1,54\", \"3,070\"]", "nature « autre » : instantané, ψ₂ = 0,5 : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"2,12\"]", "lamellé cambré GL28c 160 × 640 sur 10 m (G = 4, Q = 5 kN/m, appui 200 mm, contre-flèche 20 mm) : valeurs qui ne se voient plus [\"1280\", \"13,470\", \"5,000\", \"5,970\"]", "section sur mesure 62,5 × 187,5 : valeurs qui ne se voient plus [\"0,648\", \"0,800\", \"0,875\", \"1,15\", \"1,54\", \"11 719\"]", "portée de 0,2 m refusée (PARCOURS) : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "charge variable négative refusée : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "appui de 20 mm (valeur minimale admise) : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "appui de 19 mm refusé : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "ψ₂ = 0,7 refusé en habitation (fixé par la nature de Q) : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "entretoises à 9 m sur une portée de 4 m refusées : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "sans charge variable (Q = 0 : la combinaison G + Q disparaît) : valeurs qui ne se voient plus [\"0,000\", \"0,670\", \"0,904\", \"1,15\"]", "aucune charge (G = Q = 0, poids propre non compté) : 0 %, et c'est dit : valeurs qui ne se voient plus [\"0,000\", \"1,15\"]", "appuis rapprochés (100 × 300 sur 0,65 m) : k_c,90 ramené à 1, et c'est dit : valeurs qui ne se voient plus [\"0,724\", \"0,800\", \"0,977\"]", "compression d'appui retirée de la note : la ligne reste, « non vérifié » : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\"]", "très au-delà (12 m, 20 + 30 kN/m : plus de 999 %) : valeurs qui ne se voient plus [\"1,15\", \"1,54\", \"1168,2\", \"13884,7\", \"1922,5\", \"20,070\", \"2331,4\", \"27,094\", \"30,000\", \"43389,8\", \"48753,8\", \"6957,4\", \"72,094\"]", "du massif au lamellé-collé : la section 75 × 225 gardée sur mesure, l'avis : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\"]", "note v1 (copie de l'écran Streamlit) rouverte : les noms gardés, l'avis d'ouverture : avis changés", "note v1 (copie de l'écran Streamlit) rouverte : les noms gardés, l'avis d'ouverture : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "poutres ajoutée, copiée, la première supprimée : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "note sans poutre : une note neuve : valeurs qui ne se voient plus [\"0,670\", \"0,800\", \"0,904\", \"1,15\", \"1,54\"]", "note abîmée (« poutres » n'est pas une liste) : erreur changé", "note d'une version plus récente refusée : erreur changé"]
+  },
+  {
+   "date": "2026-12-29",
+   "raison": "étape 4-B (29/12/2026) : une grandeur, un nom — des clés d'état renommées (api_web.routeur.RENOMMAGES ; docs/site/MIGRATION_ETAPE_4.md § 7). Seuls des NOMS changent : les clés de l'état, les chemins des champs, des menus et des verrous, les rôles des sélecteurs de profilé. Aucune valeur : la photo d'avant, traduite par la table, est identique à celle-ci au caractère près",
+   "ecarts": ["note neuve : etat changé", "gîte de plancher 63 × 175 C24 à 40 cm d'entraxe, 3,60 m, 1,2 + 2,0 kN/m² (habitation) : etat changé", "chargée près de 100 % (Q = 2,06 kN/m : flèche finale nette) : etat changé", "G seule gouverne toute la note (2,5 m, G = 7, Q = 1 kN/m : flexion, k_mod permanent) : etat changé", "G seule gouverne l'ELU, la flèche finale la note (G = 3, Q = 0,5 kN/m) : etat changé", "déversement : 45 × 245 sur 5 m, maintenue aux appuis seulement (k_crit = 0,398) : etat changé", "entretoises à 1,25 m (45 × 245 sur 5 m) : etat changé", "lamellé-collé GL24h 140 × 560 sur 8 m (G = 3, Q = 4 kN/m, appui de 160 mm) : etat changé", "l'appui gouverne (100 × 300 sur 3 m, 8 + 12 kN/m, a = 40 mm) : etat changé", "chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm) : feuillu, k_c,90 = 1, la flexion ne tient pas : etat changé", "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis (ρ_k = 800 : k_h = 1) : etat changé", "chevron de toiture 63 × 175 à 60 cm, 3,50 m, classe de service 2, neige (court terme) : etat changé", "classe de service 3 (k_mod 0,5 et 0,65, k_def 2 : la flèche finale passe de 56 à 92 %) : etat changé", "effet système (45 × 220 à 60 cm d'entraxe) : etat changé", "nature « autre » : instantané, ψ₂ = 0,5 : etat changé", "lamellé cambré GL28c 160 × 640 sur 10 m (G = 4, Q = 5 kN/m, appui 200 mm, contre-flèche 20 mm) : etat changé", "section sur mesure 62,5 × 187,5 : etat changé", "portée de 0,2 m refusée (PARCOURS) : etat changé", "charge variable négative refusée : etat changé", "appui de 20 mm (valeur minimale admise) : etat changé", "appui de 19 mm refusé : etat changé", "ψ₂ = 0,7 refusé en habitation (fixé par la nature de Q) : etat changé", "entretoises à 9 m sur une portée de 4 m refusées : etat changé", "sans charge variable (Q = 0 : la combinaison G + Q disparaît) : etat changé", "aucune charge (G = Q = 0, poids propre non compté) : 0 %, et c'est dit : etat changé", "appuis rapprochés (100 × 300 sur 0,65 m) : k_c,90 ramené à 1, et c'est dit : etat changé", "compression d'appui retirée de la note : la ligne reste, « non vérifié » : etat changé", "très au-delà (12 m, 20 + 30 kN/m : plus de 999 %) : etat changé", "du massif au lamellé-collé : la section 75 × 225 gardée sur mesure, l'avis : etat changé", "note v1 (copie de l'écran Streamlit) rouverte : les noms gardés, l'avis d'ouverture : etat changé", "poutres ajoutée, copiée, la première supprimée : etat changé", "note sans poutre : une note neuve : etat changé"]
   }
  ],
  "cas": [
@@ -449,6 +454,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -456,7 +462,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -471,10 +476,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -506,7 +511,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
     "selecteurs": {
      "section": [
       ["Section · bois massif C24", "26"],
@@ -941,6 +946,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/duree": "moyen",
      "charges/entraxe": "0,4",
      "charges/g": "1,20",
@@ -949,7 +955,6 @@
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
      "charges/q": "2,00",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -964,10 +969,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -999,7 +1004,7 @@
       "nombres": "0,70 110,3 14,77 175 175 2 814 2,46 321,6 63 63 9,62 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "63x175", "b": 63.0, "h": 175.0, "L": 3.6, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 1.2, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "63x175", "b": 63.0, "h": 175.0, "L": 3.6, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 1.2, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -1407,6 +1412,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "2,06",
      "charges/duree": "moyen",
@@ -1414,7 +1420,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -1429,10 +1434,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -1464,7 +1469,7 @@
       "nombres": "1,06 12,62 14,77 168,8 2,46 225 225 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 2.06, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 2.06, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -1872,6 +1877,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "7,00",
      "charges/Q": "1,00",
      "charges/duree": "moyen",
@@ -1879,7 +1885,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -1894,10 +1899,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -1929,7 +1934,7 @@
       "nombres": "1,58 1,85 11,08 11,78 168,8 225 225 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 2.5, "charges": {"mode": "lineaire", "G": 7.0, "Q": 1.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 2.5, "charges": {"mode": "lineaire", "G": 7.0, "Q": 1.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -2337,6 +2342,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "3,00",
      "charges/Q": "0,50",
      "charges/duree": "moyen",
@@ -2344,7 +2350,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -2359,10 +2364,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -2394,7 +2399,7 @@
       "nombres": "1,10 1,85 11,08 13,10 168,8 225 225 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 3.0, "Q": 0.5, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 3.0, "Q": 0.5, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -2805,6 +2810,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -2812,7 +2818,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -2827,10 +2832,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -2862,7 +2867,7 @@
       "nombres": "1,05 110,3 14,38 2,46 245 245 4 990 45 45 450,2 5 515 5,88 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "45x245", "b": 45.0, "h": 245.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "appuis", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "45x245", "b": 45.0, "h": 245.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "appuis", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -3272,6 +3277,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -3279,7 +3285,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -3295,10 +3300,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -3330,7 +3335,7 @@
       "nombres": "1 250 1 740 1,05 110,3 12,68 14,38 2,46 245 245 45 45 450,2 5 515 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "45x245", "b": 45.0, "h": 245.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "entretoises", "entraxe": 1.25}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "45x245", "b": 45.0, "h": 245.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "entretoises", "entraxe": 1.25}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -3340,7 +3345,7 @@
     "niveau": "p",
     "sans_message": true
    },
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["classe"], "valeur": "GL24h"}, {"action": "choisir", "role": "section", "nom": "140 × 560"}, {"action": "modifier", "chemin": ["L"], "valeur": "8"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "3"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "4"}, {"action": "modifier", "chemin": ["appui", "a"], "valeur": "160"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["bois"], "valeur": "GL24h"}, {"action": "choisir", "role": "section", "nom": "140 × 560"}, {"action": "modifier", "chemin": ["L"], "valeur": "8"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "3"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "4"}, {"action": "modifier", "chemin": ["appui", "a"], "valeur": "160"}],
    "photo": {
     "messages": [null, null, null, null, null, null, null],
     "resume": {
@@ -3732,6 +3737,7 @@
      "appui/a": "160",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "GL24h",
      "charges/G": "3,00",
      "charges/Q": "4,00",
      "charges/duree": "moyen",
@@ -3739,7 +3745,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "GL24h",
      "contre_fleche": "0",
      "essence": "lamelle",
      "gamma_G": "1,35",
@@ -3754,10 +3759,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "8 · b7459c12f2a5",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "8 · b7459c12f2a5",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -3789,7 +3794,7 @@
       "nombres": "1,20 11,46 140 140 15,47 2,24 204 885 560 560 7 317,3 784,0 GL24h"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "classe": "GL24h", "standard": true, "section": "140x560", "b": 140.0, "h": 560.0, "L": 8.0, "charges": {"mode": "lineaire", "G": 3.0, "Q": 4.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 160.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "bois": "GL24h", "standard": true, "section": "140x560", "b": 140.0, "h": 560.0, "L": 8.0, "charges": {"mode": "lineaire", "G": 3.0, "Q": 4.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 160.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
     "selecteurs": {
      "section": [
       ["Section · lamellé-collé GL24h", "67"],
@@ -4208,6 +4213,7 @@
      "appui/a": "40",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "8,00",
      "charges/Q": "12,00",
      "charges/duree": "moyen",
@@ -4215,7 +4221,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -4230,10 +4235,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -4265,7 +4270,7 @@
       "nombres": "1 500,0 100 100 14,77 2,46 21,73 22 500 3,24 300 300 300,0 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "100x300", "b": 100.0, "h": 300.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 8.0, "Q": 12.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 40.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "100x300", "b": 100.0, "h": 300.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 8.0, "Q": 12.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 40.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -4671,6 +4676,7 @@
      "appui/a": "120",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "D30",
      "charges/G": "2,00",
      "charges/Q": "3,00",
      "charges/duree": "moyen",
@@ -4678,7 +4684,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "D30",
      "contre_fleche": "0",
      "essence": "chene",
      "gamma_G": "1,35",
@@ -4693,10 +4698,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "8 · dabf97f4bd3a",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "8 · dabf97f4bd3a",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -4728,7 +4733,7 @@
       "nombres": "100 100 18,46 2,06 2,40 200 200 200,0 34,54 6 667 666,7 D30"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "chene", "classe": "D30", "standard": true, "section": "100x200", "b": 100.0, "h": 200.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 2.0, "Q": 3.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 120.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "chene", "bois": "D30", "standard": true, "section": "100x200", "b": 100.0, "h": 200.0, "L": 5.0, "charges": {"mode": "lineaire", "G": 2.0, "Q": 3.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 120.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0},
     "selecteurs": {
      "section": [
       ["Section · bois feuillu D30", "26"],
@@ -4746,7 +4751,7 @@
    "nom": "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis (ρ_k = 800 : k_h = 1)",
    "sorte": "référence",
    "attendu": {},
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["essence"], "valeur": "azobe"}, {"action": "modifier", "chemin": ["classe"], "valeur": "D70"}, {"action": "modifier", "chemin": ["standard"], "valeur": "mesure"}, {"action": "modifier", "chemin": ["b"], "valeur": "100"}, {"action": "modifier", "chemin": ["h"], "valeur": "120"}, {"action": "modifier", "chemin": ["L"], "valeur": "2"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "5"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "5"}, {"action": "modifier", "chemin": ["maintien", "type"], "valeur": "appuis"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["essence"], "valeur": "azobe"}, {"action": "modifier", "chemin": ["bois"], "valeur": "D70"}, {"action": "modifier", "chemin": ["standard"], "valeur": "mesure"}, {"action": "modifier", "chemin": ["b"], "valeur": "100"}, {"action": "modifier", "chemin": ["h"], "valeur": "120"}, {"action": "modifier", "chemin": ["L"], "valeur": "2"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "5"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "5"}, {"action": "modifier", "chemin": ["maintien", "type"], "valeur": "appuis"}],
    "photo": {
     "messages": [null, null, null, null, null, null, null, null, null, null],
     "resume": {
@@ -5153,6 +5158,7 @@
      "appui/debord": "0",
      "appui/verifier": true,
      "b": "100",
+     "bois": "D70",
      "charges/G": "5,00",
      "charges/Q": "5,00",
      "charges/duree": "moyen",
@@ -5160,7 +5166,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "D70",
      "contre_fleche": "0",
      "essence": "azobe",
      "gamma_G": "1,35",
@@ -5176,10 +5181,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "8 · dabf97f4bd3a",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "8 · dabf97f4bd3a",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -5211,7 +5216,7 @@
       "nombres": "1 440 100 100 120 120 120,0 2 040 2,69 240,0 3,08 30,01 43,08 D70"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "azobe", "classe": "D70", "standard": false, "section": "75x225", "b": 100.0, "h": 120.0, "L": 2.0, "charges": {"mode": "lineaire", "G": 5.0, "Q": 5.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "appuis", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "azobe", "bois": "D70", "standard": false, "section": "75x225", "b": 100.0, "h": 120.0, "L": 2.0, "charges": {"mode": "lineaire", "G": 5.0, "Q": 5.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "appuis", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -5639,6 +5644,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/duree": "court",
      "charges/entraxe": "0,6",
      "charges/g": "0,90",
@@ -5647,7 +5653,6 @@
      "charges/poids_propre": true,
      "charges/psi2": "0",
      "charges/q": "0,50",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -5662,10 +5667,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -5697,7 +5702,7 @@
       "nombres": "0,44 110,3 16,62 175 175 2 814 2,77 321,6 5,91 63 63 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "63x175", "b": 63.0, "h": 175.0, "L": 3.5, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 0.9, "q": 0.5, "entraxe": 0.6, "poids_propre": true, "nature": "neige", "duree": "court", "psi2": 0.0}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 2, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "63x175", "b": 63.0, "h": 175.0, "L": 3.5, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 0.9, "q": 0.5, "entraxe": 0.6, "poids_propre": true, "nature": "neige", "duree": "court", "psi2": 0.0}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 2, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -6105,6 +6110,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -6112,7 +6118,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -6127,10 +6132,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -6162,7 +6167,7 @@
       "nombres": "0,56 12,00 168,8 2,00 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 3, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 3, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -6596,6 +6601,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/duree": "moyen",
      "charges/entraxe": "0,6",
      "charges/g": "1,50",
@@ -6604,7 +6610,6 @@
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
      "charges/q": "2,00",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -6619,10 +6624,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -6654,7 +6659,7 @@
       "nombres": "1,39 16,25 16,91 2,71 220 220 3 993 363,0 45 45 99,0 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "45x220", "b": 45.0, "h": 220.0, "L": 4.0, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.6, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": true, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "45x220", "b": 45.0, "h": 220.0, "L": 4.0, "charges": {"mode": "surfacique", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.6, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": true, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -7059,6 +7064,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "instantane",
@@ -7066,7 +7072,6 @@
      "charges/nature": "autre",
      "charges/poids_propre": true,
      "charges/psi2": "0,5",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -7081,10 +7086,10 @@
     },
     "verrous": [],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -7116,7 +7121,7 @@
       "nombres": "0,56 168,8 20,31 225 225 3,38 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "autre", "duree": "instantane", "psi2": 0.5}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "autre", "duree": "instantane", "psi2": 0.5}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -7125,7 +7130,7 @@
    "attendu": {
     "sans_message": true
    },
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["classe"], "valeur": "GL28c"}, {"action": "choisir", "role": "section", "nom": "160 × 640"}, {"action": "modifier", "chemin": ["L"], "valeur": "10"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "4"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "5"}, {"action": "modifier", "chemin": ["appui", "a"], "valeur": "200"}, {"action": "modifier", "chemin": ["contre_fleche"], "valeur": "20"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["bois"], "valeur": "GL28c"}, {"action": "choisir", "role": "section", "nom": "160 × 640"}, {"action": "modifier", "chemin": ["L"], "valeur": "10"}, {"action": "modifier", "chemin": ["charges", "G"], "valeur": "4"}, {"action": "modifier", "chemin": ["charges", "Q"], "valeur": "5"}, {"action": "modifier", "chemin": ["appui", "a"], "valeur": "200"}, {"action": "modifier", "chemin": ["contre_fleche"], "valeur": "20"}],
    "photo": {
     "messages": [null, null, null, null, null, null, null, null],
     "resume": {
@@ -7518,6 +7523,7 @@
      "appui/a": "200",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "GL28c",
      "charges/G": "4,00",
      "charges/Q": "5,00",
      "charges/duree": "moyen",
@@ -7525,7 +7531,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "GL28c",
      "contre_fleche": "20",
      "essence": "lamelle",
      "gamma_G": "1,35",
@@ -7540,10 +7545,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "8 · b7459c12f2a5",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "8 · b7459c12f2a5",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -7575,7 +7580,7 @@
       "nombres": "1 024,0 1,47 10 922,7 15,41 160 160 17,92 2,24 349 525 640 640 GL28c"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "classe": "GL28c", "standard": true, "section": "160x640", "b": 160.0, "h": 640.0, "L": 10.0, "charges": {"mode": "lineaire", "G": 4.0, "Q": 5.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 200.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 20.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "bois": "GL28c", "standard": true, "section": "160x640", "b": 160.0, "h": 640.0, "L": 10.0, "charges": {"mode": "lineaire", "G": 4.0, "Q": 5.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 200.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 20.0}], "actif": 0}
    }
   },
   {
@@ -7983,6 +7988,7 @@
      "appui/debord": "0",
      "appui/verifier": true,
      "b": "62,5",
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -7990,7 +7996,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -8006,10 +8011,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -8041,7 +8046,7 @@
       "nombres": "0,79 11,33 117,2 14,77 187,5 187,5 2,46 3 433 366,2 62,5 62,5 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": false, "section": "75x225", "b": 62.5, "h": 187.5, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": false, "section": "75x225", "b": 62.5, "h": 187.5, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -8448,6 +8453,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -8455,7 +8461,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -8470,10 +8475,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -8505,7 +8510,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -8912,6 +8917,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -8919,7 +8925,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -8934,10 +8939,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -8969,7 +8974,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -9376,6 +9381,7 @@
      "appui/a": "20",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -9383,7 +9389,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -9398,10 +9403,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -9433,7 +9438,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 20.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 20.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -9840,6 +9845,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -9847,7 +9853,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -9862,10 +9867,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -9897,7 +9902,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -10304,6 +10309,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -10311,7 +10317,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -10326,10 +10331,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -10361,7 +10366,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -10770,6 +10775,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -10777,7 +10783,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -10793,10 +10798,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -10828,7 +10833,7 @@
       "nombres": "0,56 1 000 1 450 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "entretoises", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "entretoises", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -11182,6 +11187,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,00",
      "charges/duree": "moyen",
@@ -11189,7 +11195,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -11204,10 +11209,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -11239,7 +11244,7 @@
       "nombres": "0,24 1,85 11,08 168,8 2,86 225 225 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -11576,6 +11581,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,00",
      "charges/Q": "0,00",
      "charges/duree": "moyen",
@@ -11583,7 +11589,6 @@
      "charges/nature": "A",
      "charges/poids_propre": false,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -11598,10 +11603,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -11633,7 +11638,7 @@
       "nombres": "0,00 0,00 1,85 11,08 168,8 225 225 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.0, "Q": 0.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": false, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.0, "Q": 0.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": false, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -12048,6 +12053,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -12055,7 +12061,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -12070,10 +12075,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -12105,7 +12110,7 @@
       "nombres": "0,053 0,077 1 500,0 100 100 14,77 2,46 22 500 300 300 300,0 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "100x300", "b": 100.0, "h": 300.0, "L": 0.65, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "100x300", "b": 100.0, "h": 300.0, "L": 0.65, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -12441,6 +12446,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": false,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -12448,7 +12454,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -12463,10 +12468,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -12498,7 +12503,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": false, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": false, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -12905,6 +12910,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "20,00",
      "charges/Q": "30,00",
      "charges/duree": "moyen",
@@ -12912,7 +12918,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -12927,10 +12932,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -12962,7 +12967,7 @@
       "nombres": "14,77 168,8 2 050,67 2,46 225 225 57,39 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 12.0, "charges": {"mode": "lineaire", "G": 20.0, "Q": 30.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 12.0, "charges": {"mode": "lineaire", "G": 20.0, "Q": 30.0, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -12971,7 +12976,7 @@
    "attendu": {
     "avis": "sur mesure"
    },
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["classe"], "valeur": "GL24h"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["bois"], "valeur": "GL24h"}],
    "photo": {
     "messages": [null, null],
     "resume": {
@@ -13365,6 +13370,7 @@
      "appui/debord": "0",
      "appui/verifier": true,
      "b": "75",
+     "bois": "GL24h",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -13372,7 +13378,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "GL24h",
      "contre_fleche": "0",
      "essence": "lamelle",
      "gamma_G": "1,35",
@@ -13388,10 +13393,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "8 · b7459c12f2a5",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "8 · b7459c12f2a5",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -13423,7 +13428,7 @@
       "nombres": "0,56 16,90 168,8 2,24 225 225 6,65 632,8 7 119 75 75 GL24h"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "classe": "GL24h", "standard": false, "section": "80x200", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "lamelle", "bois": "GL24h", "standard": false, "section": "80x200", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {
@@ -13832,6 +13837,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -13839,7 +13845,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -13854,10 +13859,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -13889,7 +13894,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "Solive du séjour", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}, {"nom": "Chevêtre", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 1},
+    "etat": {"version": 2, "poutres": [{"nom": "Solive du séjour", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}, {"nom": "Chevêtre", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 1},
     "elements": [
      {
       "phrase": "",
@@ -14370,6 +14375,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -14377,7 +14383,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -14392,10 +14397,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -14427,7 +14432,7 @@
       "nombres": "0,42 14,77 168,8 2,46 225 225 3,74 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P2", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}, {"nom": "P2 (copie)", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 1},
+    "etat": {"version": 2, "poutres": [{"nom": "P2", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}, {"nom": "P2 (copie)", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 3.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 1},
     "elements": [
      {
       "phrase": "",
@@ -14908,6 +14913,7 @@
      "appui/a": "100",
      "appui/debord": "0",
      "appui/verifier": true,
+     "bois": "C24",
      "charges/G": "0,60",
      "charges/Q": "0,80",
      "charges/duree": "moyen",
@@ -14915,7 +14921,6 @@
      "charges/nature": "A",
      "charges/poids_propre": true,
      "charges/psi2": "0,3",
-     "classe": "C24",
      "contre_fleche": "0",
      "essence": "epicea",
      "gamma_G": "1,35",
@@ -14930,10 +14935,10 @@
     },
     "verrous": ["charges/duree", "charges/psi2"],
     "menus": {
+     "bois": "12 · 8b92d2245916",
      "charges/duree": "5 · a03e71e7b6d8",
      "charges/mode": "2 · 49b51c4460d1",
      "charges/nature": "9 · c5bad9cec8ba",
-     "classe": "12 · 8b92d2245916",
      "essence": "13 · 2b076290d146",
      "lim_fin": "5 · e2ceb0f2b66b",
      "lim_inst": "6 · af0282f5b759",
@@ -14965,7 +14970,7 @@
       "nombres": "0,56 14,77 168,8 2,46 225 225 6,65 632,8 7 119 75 75 C24"
      }
     ],
-    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "classe": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
+    "etat": {"version": 2, "poutres": [{"nom": "P1", "essence": "epicea", "bois": "C24", "standard": true, "section": "75x225", "b": 75.0, "h": 225.0, "L": 4.0, "charges": {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": true, "nature": "A", "duree": "moyen", "psi2": 0.3}, "appui": {"verifier": true, "a": 100.0, "debord": 0.0}, "maintien": {"type": "continu", "entraxe": 1.0}, "service": 1, "gamma_G": 1.35, "gamma_Q": 1.5, "systeme": false, "lim_inst": 300, "lim_fin": 250, "contre_fleche": 0.0}], "actif": 0}
    }
   },
   {

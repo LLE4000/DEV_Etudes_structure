@@ -45,11 +45,11 @@ def lignes_entete(R):
     détaillée (elle est cotée sur le plan de principe)."""
     u = R.u
     grugee = bool(N(u.d_nt) or N(u.d_nb))
-    l1 = ("Poteau " + _prof(R, "P") + " " + u.nu_P + " · appui : " + str(R.appui).lower()
-          + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
+    l1 = ("Poteau " + _prof(R, "P") + " " + u.nuance_P + " · appui : " + str(R.appui).lower()
+          + "    |    Poutre portée " + _prof(R, "S") + " " + u.nuance_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
-          + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
+          + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nuance_pl)
+    l2 = ("Boulons " + R.boulon + " " + u.classe_boulon + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe " + js_str(R.n_1) + " × " + js_str(R.n_2) + " (1 plan)"
           + "    |    Soudure double a " + ES.saisie(R.a_w, 0))
@@ -96,14 +96,14 @@ def segments_hypotheses(R):
     if R.tying:
         seg.append(("tying : force de chaînage seule, fu/γMu (" + MSB + "§2.3)",
                     "tying : NEd seul, fu/γMu (" + MSB + "§2.3)",
-                    "tying : NEd seul, γMu " + ES.saisie(N(u.g_Mu), 2)))
+                    "tying : NEd seul, γMu " + ES.saisie(N(u.gamma_Mu), 2)))
     seg.append(("au poteau : VEd·e = " + F(R.M_col, 1) + " kNm à reporter au calcul d'élément",
                 "au poteau VEd·e = " + F(R.M_col, 1) + " kNm",
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
     seg.append(("cordons sur hp − 2a, un par face (§4.5.1, §4.5.3.3)", "cordons hp − 2a (§4.5.1)"))
-    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
+    suffixe = " · γM3 " + ES.saisie(N(u.gamma_M3), 2) if u.cat != "A" else ""
+    g = "γM0 " + ES.saisie(N(u.gamma_M0), 2) + " · " + GM.texte(u.gamma_M1) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2)
+    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.gamma_M2), N(u.gamma_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
     if s_:
@@ -166,15 +166,15 @@ class PlanPrincipePP(PlanPrincipe):
     def _cartouche(self, d, dnm):
         R, doc = self.R, self.doc
         u = R.u
-        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
+        fix = ("Boulons " + R.boulon + " " + u.classe_boulon + " – trous Ø" + ES.saisie(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + ES.saisie(R.a_w, 0))
         vis = "par boulon : " + UR.visserie(R, doc.get("visserie"))
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – plat d'âme soudé",
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
-                 ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
-                  "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("PLAT", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
+                 ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nuance_P,
+                  "S : " + _prof(R, "S") + " " + u.nuance_S, 0.165),
+                 ("PLAT", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nuance_pl,
                   "zc " + ES.saisie(N(u.z_C), 0) + " mm"
                   + (" · recoupe " + ES.saisie(N(u.rec_S), 0) + " mm" if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", fix, vis, 0.245),

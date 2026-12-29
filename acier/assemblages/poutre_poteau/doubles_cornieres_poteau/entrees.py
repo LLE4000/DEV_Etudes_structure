@@ -15,7 +15,7 @@
 
 Les 88 clés sont celles du grand frère poutre–poutre ``doubles_cornieres``
 (84), MOINS ``d_top`` (un poteau n'a pas de dessus), PLUS les cinq clés de la
-famille poutre–poteau : ``appui`` (la clé centrale), ``nat_N``, ``g_Mu``,
+famille poutre–poteau : ``appui`` (la clé centrale), ``nat_N``, ``gamma_Mu``,
 ``rec_S`` et ``j_lat`` — `docs/assemblages/POUTRE_POTEAU.md` §10.6.
 
 Coefficients partiels : défauts de l'ANNEXE NATIONALE BELGE (NBN EN
@@ -52,23 +52,23 @@ def defaults():
         "id_projet": "", "id_rep": "", "id_red": "", "id_date": "",
         "mode_calc": MODE_VERIF, "appui": APPUI_AILE,
         "fix_P": BOULONNEE, "fix_S": BOULONNEE,
-        "prof_P": "HEB 300", "hP_u": None, "bP_u": None, "twP_u": None,
-        "tfP_u": None, "rP_u": None, "nu_P": "S355",
-        "prof_S": "IPE 400", "hS_u": None, "bS_u": None, "twS_u": None,
-        "tfS_u": None, "rS_u": None, "nu_S": "S355",
+        "profil_P": "HEB 300", "hP_u": None, "bP_u": None, "twP_u": None,
+        "tfP_u": None, "rP_u": None, "nuance_P": "S355",
+        "profil_S": "IPE 400", "hS_u": None, "bS_u": None, "twS_u": None,
+        "tfS_u": None, "rS_u": None, "nuance_S": "S355",
         "d_nt": 0, "d_nb": 0, "l_n": 0, "r_n": 10, "lt_ok": "Oui",
         "g_h": 10, "rec_S": 0, "j_lat": 5,
         "corn_u": "L100x100x10", "k1_u": None, "k2_u": None, "kt_u": None,
-        "kr_u": None, "orient": ORI_P, "LC_u": 290, "z_C": 40, "nu_C": "S355",
-        "boulon_u": "M20", "classe": "8.8", "trou": "Normal", "d0_u": None,
+        "kr_u": None, "orient": ORI_P, "LC_u": 290, "z_C": 40, "nuance_C": "S355",
+        "boulon_u": "M20", "classe_boulon": "8.8", "trou": "Normal", "d0_u": None,
         "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1, "k_ser": 1,
         "n1S_u": 4, "n2S_u": 1, "p1S_u": 70, "p2_S": 60, "e1S_u": 40,
         "e2b_u": 40, "n1P_u": 4, "n2P_u": 1, "p1P_u": 70, "p2_P": 60,
         "e1P_u": 40, "gA_u": 50,
         "a_P": 5, "lh_P": 0, "a_S": 5, "lh_S": 40,
         "V_Ed": 200, "N_Ed": 0, "H_Ed": 0, "M_Ed": 0, "nat_N": NAT_ELU,
-        "g_M0": 1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25, "g_M3s": 1.1,
-        "g_Mu": 1.1,
+        "gamma_M0": 1, "gamma_M2n": 1.25, "gamma_M2": 1.25, "gamma_M3": 1.25, "gamma_M3s": 1.1,
+        "gamma_Mu": 1.1,
         "opt_exc": "Non", "k_rot": 0.8, "opt_blf": "Non", "expo": "Non",
         "fy_u": None, "fu_u": None, "bw_u": None,
         "eta_c": 0.9, "k_e1": 1.6, "k_p1": 2.7, "k_e2": 1.8,
@@ -80,8 +80,8 @@ def defaults():
 NUM = ["d_nt", "d_nb", "l_n", "r_n", "g_h", "rec_S", "j_lat", "LC_u", "z_C",
        "mu_s", "k_s", "k_ser", "n1S_u", "n2S_u", "p1S_u", "p2_S", "e1S_u",
        "e2b_u", "n1P_u", "n2P_u", "p1P_u", "p2_P", "e1P_u", "gA_u", "a_P",
-       "lh_P", "a_S", "lh_S", "V_Ed", "N_Ed", "H_Ed", "M_Ed", "g_M0", "g_M2n",
-       "g_M2", "g_M3", "g_M3s", "g_Mu", "k_rot", "eta_c", "k_e1", "k_p1",
+       "lh_P", "a_S", "lh_S", "V_Ed", "N_Ed", "H_Ed", "M_Ed", "gamma_M0", "gamma_M2n",
+       "gamma_M2", "gamma_M3", "gamma_M3s", "gamma_Mu", "k_rot", "eta_c", "k_e1", "k_p1",
        "k_e2"]
 
 # Champs remplacés par la proposition en mode prédimensionnement (◆)
@@ -114,11 +114,11 @@ def un_boulon(u):
 
 
 def perso_P(u):
-    return u.get("prof_P") == PERSO
+    return u.get("profil_P") == PERSO
 
 
 def perso_S(u):
-    return u.get("prof_S") == PERSO
+    return u.get("profil_S") == PERSO
 
 
 def perso_C(u):
@@ -154,7 +154,7 @@ def _soude_S(u):
 
 
 def _acier_perso(u):
-    return PERSO in (u.get("nu_P"), u.get("nu_S"), u.get("nu_C"))
+    return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_C"))
 
 
 def mode_predim(u):
@@ -225,11 +225,11 @@ GROUPES = [
                h="Aile : les ailes A portent sur la face extérieure d'une aile, de part et d'autre de l'âme du poteau. "
                  "Âme : les ailes A portent sur l'âme, entre les ailes.")]),
     dict(t="Poteau porteur",
-         f=[_c("prof_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
-           [_c("nu_P", "Nuance d'acier", "s", ACIERS)]),
+         f=[_c("profil_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
+           [_c("nuance_P", "Nuance d'acier", "s", ACIERS)]),
     dict(t="Poutre portée et grugeage",
-         f=[_c("prof_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
-           [_c("nu_S", "Nuance d'acier", "s", ACIERS),
+         f=[_c("profil_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
+           [_c("nuance_S", "Nuance d'acier", "s", ACIERS),
             _c("d_nt", "Profondeur du grugeage supérieur dc,sup", un="mm",
                h="0 = semelle supérieure non grugée. Un poteau n'oblige pas à gruger : le grugeage sert à passer une platine de tête, un gousset ou un raidisseur."),
             _c("d_nb", "Profondeur du grugeage inférieur dc,inf", un="mm"),
@@ -251,9 +251,9 @@ GROUPES = [
             _c("LC_u", "Hauteur des cornières hc", un="mm",
                h="Recommandation des guides : hc ≥ 0,6·h de la portée (maintien en torsion)."),
             _c("z_C", "Dessus de la poutre portée → dessus des cornières zc", un="mm"),
-            _c("nu_C", "Nuance d'acier", "s", ACIERS)]),
+            _c("nuance_C", "Nuance d'acier", "s", ACIERS)]),
     dict(t="Boulons", si=un_boulon,
-         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
+         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe_boulon", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
                h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
@@ -296,11 +296,11 @@ GROUPES = [
                h="ELU fondamental : NEd est combiné avec VEd, résistances fy/γM0 et γM2. Tying : force de "
                  "chaînage accidentelle, vérifiée SEULE, résistances ultimes fu/γMu (MSB Part 5 §2.3).")]),
     dict(t="Coefficients partiels",
-         f=[_c("g_M0", "γM0", un="-"),
-            _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
-            _c("g_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
-            _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-"),
-            _c("g_Mu", "γMu – tying (situation accidentelle)", un="-", si=_tying_N,
+         f=[_c("gamma_M0", "γM0", un="-"),
+            _c("gamma_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
+            _c("gamma_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
+            _c("gamma_M3", "γM3 – glissement ELU", un="-"), _c("gamma_M3s", "γM3,ser – glissement ELS", un="-"),
+            _c("gamma_Mu", "γMu – tying (situation accidentelle)", un="-", si=_tying_N,
                h="1,1 : valeur des guides (MSB P5 §2.3, SCI P358) ; l'EN 1993-1-8 ne la fixe pas — à confirmer pour la Belgique.")]),
     dict(t="Options du modèle mécanique",
          f=[_c("opt_exc", "Excentricité gA reprise par chaque groupe P dans son plan", "s", OUI_NON,

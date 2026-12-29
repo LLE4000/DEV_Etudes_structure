@@ -281,7 +281,7 @@ def refus(f):
 chk("PBB-16 · « Rapport r » 0,1 : avant « 0.1 est sous le minimum 0.15 », après « 0,1 est sous le minimum 0,15 »",
     refus(lambda: EN.normaliser({"durcissement": {"r": 0.1}})) == "durcissement/r : 0,1 est sous le minimum 0,15")
 chk("PBB-16 · une classe hors liste : avant « 'C55/67' n'est pas un choix », après « « C55/67 » n'est pas un choix »",
-    refus(lambda: EN.normaliser({"classe": "C55/67"})).startswith("classe : « C55/67 » n'est pas un choix"))
+    refus(lambda: EN.normaliser({"beton": "C55/67"})).startswith("beton : « C55/67 » n'est pas un choix"))
 chk("PBB-16 · l'heure 7,5 : avant « reçu 7.5 », après « reçu 7,5 »", refus(lambda: EN.normaliser({"heure": 7.5})).endswith("(reçu 7,5)"))
 chk("PBB-16 · ancien module, XF1 : avant « 'XF1' n'est pas proposé par l'écran », après « « XF1 » n'est pas proposé » (aucun écran nommé)",
     refus(lambda: EE.normaliser({"classe_expo": "XF1"})).startswith("classe_expo : « XF1 » n'est pas proposé (")

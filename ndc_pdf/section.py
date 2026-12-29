@@ -11,12 +11,13 @@ import math
 from reportlab.lib.colors import HexColor, Color
 from .fonts import draw_text, string_width
 from . import releve_textes as RT
+from . import charte as CHARTE
 
 
 class SectionStyle:
     def __init__(self, mode="technique", ink="#141414", accent="#B3341F",
-                 muted="#8A8A8A", panel=None, hatch=None, font="Heros",
-                 font_bold="Heros-Bold", mono="Mono", arrows="arrow",
+                 muted="#8A8A8A", panel=None, hatch=None, font=CHARTE.KIT,
+                 font_bold=CHARTE.KIT_GRAS, arrows="arrow",
                  show_hatch=True, show_d=True, label_size=6.6, dim_size=6.4,
                  concrete=None, bar="#141414", rule_w=0.9, title=None,
                  leader_side="right", concrete_texture=False, steel=False,
@@ -29,7 +30,7 @@ class SectionStyle:
         self.hatch = HexColor(hatch) if isinstance(hatch, str) else (hatch or self.muted)
         self.concrete = HexColor(concrete) if isinstance(concrete, str) else concrete
         self.bar = HexColor(bar) if isinstance(bar, str) else bar
-        self.font, self.font_bold, self.mono = font, font_bold, mono
+        self.font, self.font_bold = font, font_bold
         self.arrows = arrows          # arrow | slash | dot
         self.show_hatch = show_hatch
         self.show_d = show_d

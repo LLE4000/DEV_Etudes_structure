@@ -242,16 +242,16 @@ print("\n=== 3 · R2 : les copies nommées, liées")
 MODULES = ("poutre_poutre.plat_ame", "poutre_poutre.doubles_cornieres", "poutre_poutre.platine_about", "poutre_poteau.plat_ame_poteau",
            "poutre_poteau.doubles_cornieres_poteau", "poutre_poteau.platine_about_poteau")
 defs = {m: importlib.import_module(f"acier.assemblages.{m}.entrees").defaults() for m in MODULES}
-chk("γ_M3 = 1,25 et γ_M3,ser = 1,10 de la rubrique = les défauts g_M3 et g_M3s des six moteurs d'assemblage (et γ_M2 = leur g_M2)",
-    all(d["g_M3"] == BO.GAMMA_M3 and d["g_M3s"] == BO.GAMMA_M3_SER and d["g_M2"] == GM2 for d in defs.values()), {m: (d["g_M3"], d["g_M3s"]) for m, d in defs.items()})
+chk("γ_M3 = 1,25 et γ_M3,ser = 1,10 de la rubrique = les défauts gamma_M3 et gamma_M3s des six moteurs d'assemblage (et γ_M2 = leur gamma_M2)",
+    all(d["gamma_M3"] == BO.GAMMA_M3 and d["gamma_M3s"] == BO.GAMMA_M3_SER and d["gamma_M2"] == GM2 for d in defs.values()), {m: (d["gamma_M3"], d["gamma_M3s"]) for m, d in defs.items()})
 from acier.assemblages.poutre_poutre.plat_ame import moteur as PA  # noqa: E402
 u = dict(defs["poutre_poutre.plat_ame"], filet="Non")
 Rp = PA.compute(u)
 chk("α_v = 0,6 dans la tige = la règle du moteur du plat d'âme (filet « Non ») : son F_v,Rd (M20 8.8, A) = celui de la rubrique",
-    Rp.a_v == BO.ALPHA_V_TIGE and abs(Rp.Fv_Rd - BO.resistances(u["boulon_u"], u["classe"], u["g_M2"], "tige")["Fv_Rd"]) < 1e-9, (Rp.a_v, Rp.Fv_Rd))
+    Rp.a_v == BO.ALPHA_V_TIGE and abs(Rp.Fv_Rd - BO.resistances(u["boulon_u"], u["classe_boulon"], u["gamma_M2"], "tige")["Fv_Rd"]) < 1e-9, (Rp.a_v, Rp.Fv_Rd))
 from acier.assemblages.poutre_poutre.platine_about import moteur as PL  # noqa: E402
 lies = []
-for cat, gam in (("C", "g_M3"), ("B", "g_M3s")):
+for cat, gam in (("C", "gamma_M3"), ("B", "gamma_M3s")):
     u = dict(defs["poutre_poutre.platine_about"], cat=cat, N_Ed=60.0, mu_s=0.3, k_ser=1)
     R = PL.compute(u)
     fs = BO.Fs_Rd(u["k_s"], 1, u["mu_s"], R.Fp_C, u[gam], R.Ft_Ed)

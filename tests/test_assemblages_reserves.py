@@ -93,11 +93,11 @@ def colle(t):
 print("=== 1. L'âme porteuse sous NEd : la même réserve pour la traction et la compression ===")
 E_PP, E_DP = A.CONFIGS["plat_ame_poteau"].E, A.CONFIGS["doubles_cornieres_poteau"].E
 MOT = "âme porteuse sous NEd : flexion hors plan non vérifiée"
-IPE330 = dict(prof_P="IPE 330", prof_S="IPE 300", d_nt=35.0, l_n=100.0, z_C=40.0, V_Ed=30.0, n1_u=3.0, p1_u=55.0, e1_u=40.0, hp_u=190.0,
+IPE330 = dict(profil_P="IPE 330", profil_S="IPE 300", d_nt=35.0, l_n=100.0, z_C=40.0, V_Ed=30.0, n1_u=3.0, p1_u=55.0, e1_u=40.0, hp_u=190.0,
               tp_u=10.0, a_w=6.0, e2b_u=45.0, bp_u=100.0)
 AMES = {"plat_ame": (IPE330, 140.0, 95.0), "plat_ame_poteau": (dict(appui=E_PP.APPUI_AME, V_Ed=40.0), 300.0, 89.5),
-        "doubles_cornieres": (dict(prof_P="IPE 400", prof_S="IPE 300", d_nt=40.0, V_Ed=40.0), 100.0, None),
-        "doubles_cornieres_poteau": (dict(appui=E_DP.APPUI_AME, prof_P="HEB 300", prof_S="IPE 270", corn_u="L80x80x8", gA_u=45.0,
+        "doubles_cornieres": (dict(profil_P="IPE 400", profil_S="IPE 300", d_nt=40.0, V_Ed=40.0), 100.0, None),
+        "doubles_cornieres_poteau": (dict(appui=E_DP.APPUI_AME, profil_P="HEB 300", profil_S="IPE 270", corn_u="L80x80x8", gA_u=45.0,
                                           LC_u=200.0, n1P_u=3.0, n1S_u=3.0, p1P_u=60.0, p1S_u=60.0, e1P_u=40.0, e1S_u=40.0, e2b_u=35.0,
                                           z_C=35.0, V_Ed=40.0, boulon_u="M16"), 120.0, None)}
 fautes = []
@@ -163,9 +163,9 @@ chk(f"prédimensionnement sous une compression : chaque solution proposée porte
 # ================================================================================================ 2 · la visserie à une rangée
 print("=== 2. Une seule rangée : la note et son cartouche demandent la même visserie (§3.6.1(10)) ===")
 MOT_R = "rondelles sous la tête et sous l'écrou"
-UNE = {"plat_ame": dict(prof_P="IPE 500", prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=40.0, e1_u=60.0, hp_u=120.0, bp_u=150.0,
+UNE = {"plat_ame": dict(profil_P="IPE 500", profil_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=40.0, e1_u=60.0, hp_u=120.0, bp_u=150.0,
                         tp_u=10.0, z_C=55.0, a_w=6.0, V_Ed=30.0),
-       "plat_ame_poteau": dict(prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=45.0, e1_u=60.0, hp_u=120.0, bp_u=160.0, tp_u=10.0,
+       "plat_ame_poteau": dict(profil_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=45.0, e1_u=60.0, hp_u=120.0, bp_u=160.0, tp_u=10.0,
                                V_Ed=30.0),
        "doubles_cornieres": dict(n1P_u=1.0, n1S_u=2.0, LC_u=130.0, V_Ed=20.0),
        "doubles_cornieres_poteau": dict(n1P_u=1.0, n1S_u=2.0, LC_u=130.0, V_Ed=20.0)}
@@ -253,7 +253,7 @@ for cle in CORNIERES:
             essais += 1
             if vue(e) != ref or f'data-chemin="v/{f["k"]}"' in A.resultat(e)["donnees"]:
                 fautes.append((cle, f["k"], x, vue(e)[:2]))
-    e = etat(cle, fix_P=S, fix_S=S, V_Ed=60.0, boulon_u="M20", d0_u=18.0, cat="C", mu_s=0.6, classe="4.6", trou="Surdimensionné")
+    e = etat(cle, fix_P=S, fix_S=S, V_Ed=60.0, boulon_u="M20", d0_u=18.0, cat="C", mu_s=0.6, classe_boulon="4.6", trou="Surdimensionné")
     try:
         t = note(e)                                                       # (la note partait refusée : un d0 que l'écran ne montre pas)
     except ValueError as err:
@@ -266,8 +266,8 @@ chk(f"aucune saisie de boulon n'y change rien : ni statut, ni taux, ni avis, ni 
 fautes = []
 for cle in CORNIERES:
     for v in ({"fix_P": S}, {"fix_S": S}, {}):                            # un groupe boulonné suffit : ses saisies sont jugées
-        for k, x, dit in (("d0_u", 18.0, "refus"), ("mu_s", 0.6, "mu_haut"), ("classe", "4.6", "cat_cl"), ("trou", "Surdimensionné", "d0_manq")):
-            s = vue(etat(cle, **dict(v, V_Ed=60.0, **dict({"cat": "C"} if k in ("mu_s", "classe") else {}, **{k: x}))))
+        for k, x, dit in (("d0_u", 18.0, "refus"), ("mu_s", 0.6, "mu_haut"), ("classe_boulon", "4.6", "cat_cl"), ("trou", "Surdimensionné", "d0_manq")):
+            s = vue(etat(cle, **dict(v, V_Ed=60.0, **dict({"cat": "C"} if k in ("mu_s", "classe_boulon") else {}, **{k: x}))))
             if (k not in dict(s[1])) if dit == "refus" else (dit not in s[2][1]):
                 fautes.append((cle, v, k, s[:2]))
 chk("un seul groupe boulonné : son trou, sa classe, μ sont jugés comme avant", not fautes, fautes[:3])
@@ -289,9 +289,9 @@ chk(f"relation générale, six attaches : un champ refusé à l'ouverture d'une 
 # ================================================================================================ 4 · une seule file sous NEd
 print("=== 4. Une seule file sous NEd (ELU) : le calcul ne change pas ; le statut dit quand le plafond ferait dépasser 100 % ===")
 FILE = "une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10)"
-TROIS = dict(prof_S="IPE 300", nu_S="S355", n1_u=3.0, n2_u="1", p1_u=70.0, e1_u=40.0, hp_u=220.0, e2b_u=50.0, bp_u=110.0, tp_u=10.0, z_C=40.0,
+TROIS = dict(profil_S="IPE 300", nuance_S="S355", n1_u=3.0, n2_u="1", p1_u=70.0, e1_u=40.0, hp_u=220.0, e2b_u=50.0, bp_u=110.0, tp_u=10.0, z_C=40.0,
              V_Ed=10.0)
-PLATS = {"plat_ame_poteau": TROIS, "plat_ame": dict(TROIS, prof_P="IPE 500", d_nt=40.0, l_n=110.0, z_C=45.0)}
+PLATS = {"plat_ame_poteau": TROIS, "plat_ame": dict(TROIS, profil_P="IPE 500", d_nt=40.0, l_n=110.0, z_C=45.0)}
 fautes = []
 for cle, v in PLATS.items():
     for N in (265.0, -265.0):
@@ -315,7 +315,7 @@ def avec_plafond(R, n1):
     même avec 1,5·fu·d·t/γM2 dans le sens de NEd)."""
     d, d0, out = R.d_b, R.d_0, []
     for t, fu, e1, e2 in ((R.t_p, R.fu_L, min(R.e_1, R.e1bot), R.e2_p), (R.tw_S, R.fu_S, R.e1b_S, R.e2b)):
-        f = fu * d * t / R.u.g_M2 / 1e3
+        f = fu * d * t / R.u.gamma_M2 / 1e3
         v = min([2.8 * e2 / d0 - 1.7, 2.5]) * min([e1 / 3 / d0, R.f_ub / fu, 1] + ([R.p_1 / 3 / d0 - 0.25] if n1 > 1 else [])) * f
         h = min([2.8 * e1 / d0 - 1.7, 2.5] + ([1.4 * R.p_1 / d0 - 1.7] if n1 > 1 else [])) * min(e2 / 3 / d0, R.f_ub / fu, 1) * f
         v = min(v, 1.5 * f) if n1 == 1 else v
@@ -328,11 +328,11 @@ for _ in range(500):
     cle = rng.choice(list(PLATS))
     n1, n2 = rng.choice([1, 2, 2, 3, 3]), rng.choice(["1", "1", "1", "2"])
     e1, p1 = 40.0, rng.choice([60.0, 70.0])
-    v = dict(prof_S=rng.choice(["IPE 300", "IPE 330", "IPE 400"]), nu_S=rng.choice(["S235", "S355", "S355"]), boulon_u=rng.choice(["M16", "M20", "M20"]),
-             classe=rng.choice(["8.8", "10.9"]), n1_u=float(n1), n2_u=n2, p1_u=p1, p2_u=70.0, e1_u=e1, hp_u=2 * e1 + (n1 - 1) * p1, e2b_u=50.0,
+    v = dict(profil_S=rng.choice(["IPE 300", "IPE 330", "IPE 400"]), nuance_S=rng.choice(["S235", "S355", "S355"]), boulon_u=rng.choice(["M16", "M20", "M20"]),
+             classe_boulon=rng.choice(["8.8", "10.9"]), n1_u=float(n1), n2_u=n2, p1_u=p1, p2_u=70.0, e1_u=e1, hp_u=2 * e1 + (n1 - 1) * p1, e2b_u=50.0,
              tp_u=rng.choice([10.0, 15.0]), a_w=8.0, z_C=45.0, V_Ed=float(rng.choice([2, 8])), bp_u=110.0 if n2 == "1" else 180.0)
     if cle == "plat_ame":
-        v.update(prof_P="IPE 600", d_nt=45.0, l_n=120.0)
+        v.update(profil_P="IPE 600", d_nt=45.0, l_n=120.0)
     R0 = calcul(cle, **v)                                                # (l'effort, en part du cisaillement des boulons)
     v["N_Ed"] = rng.choice([-1, 1]) * rng.choice([0.0, 0.3, 0.7, 0.85, 0.9, 0.95]) * R0.n_b * R0.Fv_Rd
     if cle == "plat_ame_poteau":

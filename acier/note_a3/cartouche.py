@@ -10,6 +10,7 @@ feuille).
   note « — suite », le projet et la partie, un filet) — la page 1 porte le bandeau du client."""
 from acier.note_a3.feuille import M
 from ndc_pdf import releve_textes as RT
+from ndc_pdf import charte as CHARTE
 
 
 # les champs LIBRES d'un cartouche (décision D6 du 17/12/2026 ; constat de relecture du 18/12/2026) : (rang de la case,
@@ -32,7 +33,7 @@ def peindre_cartouche(d, S, cases, x0, y0, w, h, libres=LIBRES):
             d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
         with RT.zone("cartouche", d.c, x, y0, cw, h):          # (chaque CASE est déclarée : son texte n'en sort pas)
             d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
+            gras = S.f_h if lab == "ÉCHELLE" else CHARTE.GRAS
             d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12, libre=(i, 1) in libres),
                 gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
             if l2:

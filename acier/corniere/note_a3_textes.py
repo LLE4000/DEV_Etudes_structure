@@ -37,6 +37,7 @@ from acier.note_a3.page import Bloc, Groupe, Page
 from acier.note_a3.taux import pct_vu
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from . import developpement as DV
 from . import entree as E
 from . import moteur as MO
@@ -63,7 +64,7 @@ NOTATIONS = ("Notations : s : distance au dos de l'autre aile ; t, b : épaisseu
              "bnet) ; X, Y : charge et axe d'ancrage, Δx, Δy les jeux de la combinaison (± dx, ± dy), X′, Y′ leurs positions ; "
              "H : traction totale des ancrages = C, compression du mur ; M > 0 : face du congé tendue ; coupe : sections "
              "1 à 4 en orange, R la réaction (X ± dx en tirets).")
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 
 
 def titre(v):

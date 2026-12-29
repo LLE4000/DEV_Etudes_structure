@@ -121,12 +121,12 @@ def compute(u0=None, materiau=None):
     R.aile = not R.ame                      # cas (a) : attache sur l'aile
     R.appui = APPUI_AME if R.ame else u.appui
     for X in ("P", "S"):
-        if u["prof_" + X] == PERSO:
+        if u["profil_" + X] == PERSO:
             p = dict(h=N(u["h" + X + "_u"]), b=N(u["b" + X + "_u"]),
                      tw=N(u["tw" + X + "_u"]), tf=N(u["tf" + X + "_u"]),
                      r=N(u["r" + X + "_u"]))
         else:
-            p = find(DB["profils"], u["prof_" + X])
+            p = find(DB["profils"], u["profil_" + X])
         for d in ("h", "b", "tw", "tf", "r"):
             R[d + "_" + X] = p[d]
     # ---- aciers : f_y et f_u de CHAQUE pièce selon son épaisseur (tableau 3.3 ANB) — profilés (poteau, poutre
@@ -134,9 +134,9 @@ def compute(u0=None, materiau=None):
     # vérification à l'épaisseur retenue
     perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
     for X, piece in (("P", "poteau"), ("S", "poutre portée")):
-        MT.poser(R, X, u["nu_" + X], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, "nu_" + X, piece)
-    MT.poser(R, "C", u.nu_C, MT.T_PREDIM, perso, materiau, "nu_C", "cornières")
-    cl = find(DB["classes"], u.classe)
+        MT.poser(R, X, u["nuance_" + X], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, "nuance_" + X, piece)
+    MT.poser(R, "C", u.nuance_C, MT.T_PREDIM, perso, materiau, "nuance_C", "cornières")
+    cl = find(DB["classes"], u.classe_boulon)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
     pd = R.pd = predim(u, R, Mabs)
@@ -163,7 +163,7 @@ def compute(u0=None, materiau=None):
     R.b_B = pd.leg if R.pred else (kc["a2"] if u.orient == ORI_P else kc["a1"])
     R.t_C = pd.tC if R.pred else kc["t"]
     R.r_C = pd.rC if R.pred else kc["r"]
-    MT.poser(R, "C", u.nu_C, R.t_C, perso, materiau, "nu_C", "cornières")
+    MT.poser(R, "C", u.nuance_C, R.t_C, perso, materiau, "nuance_C", "cornières")
     if R.pred:
         R.corn_txt = "L" + nb(pd.leg) + "x" + nb(pd.leg) + "x" + nb(pd.tC) + " (proposée)"
     elif u.corn_u == PERSO:
@@ -177,7 +177,7 @@ def compute(u0=None, materiau=None):
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed; H = abs(u.H_Ed)
-    gM0 = u.g_M0; gM2 = u.g_M2; gM2n = u.g_M2n; gMu = u.g_Mu
+    gM0 = u.gamma_M0; gM2 = u.gamma_M2; gM2n = u.gamma_M2n; gMu = u.gamma_Mu
 
     # ---- effort normal : ELU fondamental (combiné à VEd) ou TYING (seul)
     R.tying = bool(u.nat_N == NAT_TYING and u.N_Ed > 0)
@@ -304,14 +304,14 @@ def compute(u0=None, materiau=None):
     drow("P_eP", "P – pince au bout d'aile du poteau e = (bP − p3)/2" + (" − p2" if R.n2_P > 1 else ""),
          (R.b_P - R.p_3) / 2 - (R.n2_P - 1) * u.p2_P, 1.2,
          R.tf_P, "e", R.bolt_P and R.aile,
-         ["gA_u", "prof_P"] + cornF, ["eP"])
+         ["gA_u", "profil_P"] + cornF, ["eP"])
     R.dist_ok = all(x.ok for x in R.dist)
 
     # ---- alertes
     tfrS = R.tf_S + R.r_S; m12 = 1.2 * d0
     botLim = R.h_S - (u.d_nb if u.d_nb > 0 else tfrS); sumC = u.z_C + R.L_C
-    prP = ["prof_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.prof_P == PERSO else ["prof_P"]
-    prS = ["prof_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u"] if u.prof_S == PERSO else ["prof_S"]
+    prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
+    prS = ["profil_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u"] if u.profil_S == PERSO else ["profil_S"]
     cA = R.bolt_P and R.g_A - d0 / 2 < R.t_C + R.r_C
     cB = R.bolt_S and R.g_B2 - d0 / 2 < R.t_C + R.r_C
     AL = [
@@ -399,7 +399,7 @@ def compute(u0=None, materiau=None):
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
         dict(id="N_tying", c=R.tying, b=0,
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec les résistances ultimes et γMu (MSB Part 5 §2.3). En cas (a), le tronçon en T de l'aile du poteau et l'âme du poteau en traction transversale s'ajoutent.",
-             f=["N_Ed", "nat_N", "g_Mu"], d=[], e=[],
+             f=["N_Ed", "nat_N", "gamma_Mu"], d=[], e=[],
              w="NEd = " + ES.saisie(u.N_Ed, 1) + " kN ; γMu = " + ES.saisie(gMu, 2) + "."),
         dict(id="HEd", c=H > 0.1 * V and H > 0, b=0,
              m="HEd > 10 % de VEd : la flexion hors plan des cornières sous HEd n'est pas couverte par le modèle – étude spécifique à prévoir.",
@@ -409,7 +409,7 @@ def compute(u0=None, materiau=None):
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and bool(boulons), b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
-             f=["cat", "classe"], d=[], e=[], w=""),
+             f=["cat", "classe_boulon"], d=[], e=[], w=""),
         dict(id="V_inv", c=R.V_inverse, b=0,
              m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
              f=["V_Ed"], d=[], e=[], w=""),
@@ -621,7 +621,7 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
-    ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ty = " (tying : fu/γMu)" if R.tying else ""
     nomP = "aile" if R.aile else "âme"
@@ -949,15 +949,15 @@ def predim(u, R, Mabs):
             e1 = ceil5(u.k_e1 * d0); p1 = ceil5(u.k_p1 * d0); e2 = ceil5(u.k_e2 * d0)
             Lc = 2 * e1 + (n - 1) * p1
             geom = bool(Lc <= hav and imin <= i <= imax)
-            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.g_M2) / 1000, k_v); Lj = (n - 1) * p1
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.gamma_M2) / 1000, k_v); Lj = (n - 1) * p1
             bLf = mx(0.75, 1 - (Lj - 15 * d) / (200 * d)) if (u.opt_blf == "Oui" and Lj > 15 * d) else 1
             Mz = V * (u.g_h + e2) / 1000 + Mabs; Fz = V / n
             Fx = Nx / n + dv(Mz * 1000 * 6, p1 * n * (n + 1)); Fs = hyp(Fz, Fx)
             e1b = u.z_C + e1 - u.d_nt
             Fbv = (mn(2.8 * e2 / d0 - 1.7, 2.5) * mn(e1b / (3 * d0), p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             Fbh = (mn(2.8 * e1b / d0 - 1.7, 1.4 * p1 / d0 - 1.7, 2.5) * mn(e2 / (3 * d0), dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             FP = hyp(V / 2 / n, H / 2 / n)
             # gauge p3 proposé : le plus grand des trois minima (usuel 90,
             # Tab. 3.3, dégagement du congé du poteau sur l'AILE), au 5 supérieur
@@ -967,13 +967,13 @@ def predim(u, R, Mabs):
             if ame:
                 p3 = mn(p3, 5 * math.floor(geo_b["p3_maxP"] / 5))
             FbP = (mn(1.4 * p3 / d0 - 1.7, 2.5) * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1)
-                   * R.fu_P * d * t_appui / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_P * d * t_appui / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             e = AttrDict(
                 bS=dv(Fs, 2 * Fv * bLf) if R.bolt_S else 0,
                 pdS=MEC.interaction_pd(Fz, Fx, Fbv, Fbh) if R.bolt_S else 0,
                 bP=dv(FP, u.k_rot * Fv * bLf) if R.bolt_P else 0,
                 pdP=dv(FP, FbP) if R.bolt_P else 0,
-                vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.g_M2) / 1000))
+                vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.gamma_M2) / 1000))
                 if (R.bolt_P and Nx > 0) else 0)
             eta = mx(e.bS, e.pdS, e.bP, e.pdP, e.vt); ok = bool(geom and eta <= u.eta_c)
             rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, e1=e1, p1=p1, e2=e2, Lc=Lc, p3=p3, geom=geom,
@@ -984,7 +984,7 @@ def predim(u, R, Mabs):
     for r in rows:
         if r[key] < pick[key]:
             pick = r
-    gM0 = u.g_M0; gM2n = u.g_M2n; anyB = R.bolt_S or R.bolt_P
+    gM0 = u.gamma_M0; gM2n = u.gamma_M2n; anyB = R.bolt_S or R.bolt_P
     legs = [a[0] for a in DB["ailes"]]
     # en cas (b), l'aile A ne peut pas dépasser la partie droite de l'âme
     leg_max = (demi_droit - R.tw_S / 2) if ame else INF
@@ -992,9 +992,9 @@ def predim(u, R, Mabs):
     def cleat_for(pk):
         d0 = pk.d0; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
         fbv = mn(2.8 * pk.e2 / d0 - 1.7, 2.5) * mn(pk.e1 / (3 * d0), pk.p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbv = dv(fbv, u.g_M2) / 1000 * pk.k_b
+        fbv = dv(fbv, u.gamma_M2) / 1000 * pk.k_b
         fbh = mn(2.8 * pk.e1 / d0 - 1.7, 1.4 * pk.p1 / d0 - 1.7, 2.5) * mn(pk.e2 / (3 * d0), dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbh = dv(fbh, u.g_M2) / 1000 * pk.k_b
+        fbh = dv(fbh, u.gamma_M2) / 1000 * pk.k_b
         reqs = [["Pression diamétrale ailes B (effort par cornière = F/2)",
                  hyp(dv(pk.Fz / 2, fbv), dv(pk.Fx / 2, fbh)) if R.bolt_S else 0],
                 ["Pression diamétrale ailes A", hyp(dv(V / 2 / n, fbv), dv(H / 2 / n, fbh)) if R.bolt_P else 0],

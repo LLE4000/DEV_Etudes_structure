@@ -94,7 +94,7 @@ chk("rond : l'emprise contient (0 ; 0) et pas (30 ; 0) pour Ø20",
     EL.dedans(EL.normaliser(dict(element_defaut(TYPE_ROND), d=20)), 0, 0) and not EL.dedans(EL.normaliser(dict(element_defaut(TYPE_ROND), d=20)), 30, 0))
 d = CV.disposition_reguliere(defaults())
 chk("la disposition par défaut est une grille 2 × 2 de 400 × 400 autour du HEA 300 : vérification complète possible",
-    d["ok"] and d["params"]["n_ax"] == 2 and d["params"]["n_ay"] == 2 and pres(d["params"]["w_x"], 400, 1e-9) and d["params"]["prof_c"] == "HEA 300")
+    d["ok"] and d["params"]["n_ax"] == 2 and d["params"]["n_ay"] == 2 and pres(d["params"]["w_x"], 400, 1e-9) and d["params"]["profil_c"] == "HEA 300")
 u6 = dict(tiges=tiges((-200, -200), (200, -200), (-200, 0), (200, 0), (-200, 200), (200, 200)))
 chk("six boulons en 2 files × 3 rangées : grille reconnue (n_ay = 3)", CV.disposition_reguliere(u6)["params"]["n_ay"] == 3)
 u_irr = dict(tiges=tiges((-200, -200), (200, -200), (-200, 200), (150, 200)))
@@ -104,7 +104,7 @@ chk("un raidisseur : vérification complète impossible, raison dite",
 v = CV.vers_manuel(dict(defaults(), mode=MODE_COMPLET, n_ax=2, n_ay=2, w_x=400, w_y=400))
 chk("complet → manuel : les quatre boulons de la grille, le profilé à l'axe",
     sorted((t["x"], t["y"]) for t in v["tiges"]) == sorted((x, y) for x, y in ((-200, -200), (200, -200), (-200, 200), (200, 200)))
-    and v["elems"][0]["prof"] == "HEA 300" and v["mode"] == MODE_MANUEL)
+    and v["elems"][0]["profil"] == "HEA 300" and v["mode"] == MODE_MANUEL)
 anc = charger_json({"bp_u": 500, "n_ax": 2})
 chk("un fichier d'avant le mode manuel (sans clé « mode ») s'ouvre en vérification complète", anc["mode"] == MODE_COMPLET)
 chk("un fichier neuf garde son mode", charger_json({"mode": MODE_MANUEL})["mode"] == MODE_MANUEL)
@@ -404,10 +404,10 @@ import lot_a_materiau as LA  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402
 LA.jouer(chk, MM.compute, mutations=[LA.MUTATIONS[0], LA.MUTATION_REGLE_PIED], attendus=[
     ("note neuve (calcul à la main, platine 25 mm S355)", {}, {"p": (25, LA.FY_S355_40, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB : 440, l'ancienne règle disait 450)", dict(nu_pl="S460 N/NL"), {"p": (25, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB : 440, l'ancienne règle disait 450)", dict(nuance_pl="S460 N/NL"), {"p": (25, LA.FY_S460_40, LA.FU_S460)}),
     ("platine 70 mm S355 (325, l'ancienne règle disait 335)", dict(tp_u=70), {"p": (70, LA.FY_S355_80, LA.FU_S355)}),
 ], ligne_fu=("Vy = 200 kN, pression diamétrale", dict(N_Ed=0, Mx_Ed=0, My_Ed=0, Vx_Ed=0, Vy_Ed=200), "pb"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "p", 290, 420,
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "p", 290, 420,
           "platine de 25 mm : la réduction historique du module, −10 MPa de 16 à 40 mm, sur la valeur saisie"),
    hors_table=(dict(tp_u=300), "platine"))
 

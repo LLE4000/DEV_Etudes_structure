@@ -6,7 +6,7 @@ La poutre (mm, m, kN/m, kN/m²) ::
 
     {"nom": "P1",
      "essence": "epicea",                              # donnees.ESSENCES : l'essence, du même TYPE que la classe (écrite, pas calculée)
-     "classe": "C24",                                  # EN 338 (C14 … C50 résineux, D18 … D70 feuillus) ou EN 14080 (GL…) : fixe le TYPE
+     "bois": "C24",                                    # EN 338 (C14 … C50 résineux, D18 … D70 feuillus) ou EN 14080 (GL…) : fixe le TYPE
      "standard": true, "section": "75x225",            # une section standard du type du bois …
      "b": 75.0, "h": 225.0,                            # … ou sur mesure (standard : false) ; toujours la section effective
      "L": 4.0,                                         # la portée entre axes des appuis (m)
@@ -42,12 +42,12 @@ from typing import Dict, List, Optional, Tuple
 
 from . import donnees as D
 
-CLES = ("nom", "essence", "classe", "standard", "section", "b", "h", "L", "charges", "appui", "maintien", "service", "gamma_G",
+CLES = ("nom", "essence", "bois", "standard", "section", "b", "h", "L", "charges", "appui", "maintien", "service", "gamma_G",
         "gamma_Q", "systeme", "lim_inst", "lim_fin", "contre_fleche")
 CLES_GROUPES = {"charges": ("mode", "G", "Q", "g", "q", "entraxe", "poids_propre", "nature", "duree", "psi2"),
                 "appui": ("verifier", "a", "debord"),
                 "maintien": ("type", "entraxe")}
-LIBELLES = {"nom": "le nom", "essence": "l'essence", "classe": "la classe de résistance", "standard": "le choix « section standard »",
+LIBELLES = {"nom": "le nom", "essence": "l'essence", "bois": "la classe de résistance", "standard": "le choix « section standard »",
             "section": "la section standard", "charges": "les charges", "appui": "l'appui", "maintien": "le maintien latéral",
             "service": "la classe de service", "systeme": "l'effet système", "lim_inst": "la limite de flèche instantanée",
             "lim_fin": "la limite de flèche finale", "charges/mode": "le mode de saisie des charges",
@@ -243,11 +243,11 @@ def normaliser(poutre: Dict) -> Dict:
         raise ValueError(f"Le nom : un texte est attendu (reçu : {repete(nom)})")
     if len(nom) > D.NOM_MAX:
         raise ValueError(f"Le nom est trop long : {len(nom)} caractères (au plus {D.NOM_MAX})")
-    classe = lire("classe")
+    classe = lire("bois")
     if not isinstance(classe, str) or classe not in D.CLASSES:
         raise ValueError(f"La classe de résistance : {repete(classe)} n'est pas proposée ({', '.join(D.CLASSES)})")
     typ = D.CLASSES[classe]["type"]
-    out = {"nom": nom, "essence": essence_de(poutre.get("essence"), classe), "classe": classe, "standard": _case(lire("standard"), "standard")}
+    out = {"nom": nom, "essence": essence_de(poutre.get("essence"), classe), "bois": classe, "standard": _case(lire("standard"), "standard")}
 
     # la section : standard (du type du bois) ou sur mesure ; b et h sont toujours la section effective
     section = poutre.get("section")

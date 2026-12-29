@@ -71,7 +71,7 @@ def etat_avec(**champs):
     """Une note neuve dont la poutre reçoit ``champs`` (relue par le moteur : hors domaine, ValueError)."""
     e = B._note(**champs)
     p = e["poutres"][0]
-    if p["standard"] and ("section" in champs or "classe" in champs):
+    if p["standard"] and ("section" in champs or "bois" in champs):
         p["b"] = p["h"] = None
     if "charges__nature" in champs and champs["charges__nature"] != "autre":
         p["charges"]["duree"] = p["charges"]["psi2"] = None
@@ -236,7 +236,7 @@ def controle_resultat(mod, etat, cas):
     # (25/12/2026 — la suite SUIT : la tête porte aussi le MOT du verdict, à droite du nom — ``VERDICT`` le lit)
     tete = re.search(r'<div class="et-rp mot(?: redit)?"><div class="l"><b>(.*?)</b><span class="vd .*?</span></div><span>(.*?)</span></div>', res, re.S)
     # (24/11/2026) la qualité du bois : la classe et l'essence quand elle est précisée (« C24 épicéa »)
-    qualite = p["classe"] + (f" {r['materiau']['essence_dite']}" if r["materiau"]["essence_dite"] else "")
+    qualite = p["bois"] + (f" {r['materiau']['essence_dite']}" if r["materiau"]["essence_dite"] else "")
     attendu_tete = f"{r['geometrie']['designation']} · {qualite} · L {C.fr(p['L'], 2)}{C.NBSP}m"
     if not tete or html.unescape(tete.group(1)) != (p["nom"] or "Poutre") or html.unescape(tete.group(2)) != attendu_tete:
         f.append(f"{cas} : tête « {tete and tete.groups()} » ≠ « {attendu_tete} »")
@@ -385,7 +385,7 @@ ETATS = {
     "G seule gouverne toute la note (2,5 m, G = 7, Q = 1)": etat_avec(L=2.5, charges__G=7.0, charges__Q=1.0),
     "déversement (45 × 245 sur 5 m, aux appuis)": etat_avec(section="45x245", L=5.0, maintien__type="appuis"),
     "entretoises à 1,25 m": etat_avec(section="45x245", L=5.0, maintien__type="entretoises", maintien__entraxe=1.25),
-    "lamellé-collé GL24h 120 × 400 sur 8 m": etat_avec(classe="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0),
+    "lamellé-collé GL24h 120 × 400 sur 8 m": etat_avec(bois="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0),
     "l'appui gouverne (a = 40 mm)": etat_avec(section="100x300", L=3.0, charges__G=8.0, charges__Q=12.0, appui__a=40.0),
     "classe de service 3": etat_avec(service=3),
     "sur mesure 62,5 × 187,5": etat_avec(standard=False, b=62.5, h=187.5),
@@ -398,9 +398,9 @@ ETATS = {
     "près de 100 % (Q = 2,06 kN/m)": etat_avec(charges__Q=2.06),
     "très au-delà (12 m, 20 + 30 kN/m)": etat_avec(L=12.0, charges__G=20.0, charges__Q=30.0),
     # (24/11/2026) les feuillus : un chêne D30 à l'appui (k_c,90 = 1,0, pas de majoration), un azobé D70 bas (ρ_k > 700 : k_h = 1)
-    "chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm)": etat_avec(essence="chene", classe="D30", section="100x200", L=5.0, charges__G=2.0,
+    "chêne D30 100 × 200 sur 5 m (G = 2, Q = 3, appui de 120 mm)": etat_avec(essence="chene", bois="D30", section="100x200", L=5.0, charges__G=2.0,
                                                                             charges__Q=3.0, appui__a=120.0),
-    "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis": etat_avec(essence="azobe", classe="D70", standard=False, b=100.0, h=120.0, L=2.0,
+    "azobé D70 sur mesure 100 × 120 sur 2 m, maintenu aux appuis": etat_avec(essence="azobe", bois="D70", standard=False, b=100.0, h=120.0, L=2.0,
                                                                          charges__G=5.0, charges__Q=5.0, maintien__type="appuis"),
 }
 for nom_cas, etat in ETATS.items():
@@ -438,9 +438,9 @@ print("\n=== 3. Chaque champ relié : modifier → l'état → le calcul")
 P = lambda e: e["poutres"][e["actif"]]  # noqa: E731
 CHAMPS = [  # (chemin, saisie, lecture dans l'état, valeur attendue, ce que le calcul doit montrer)
     ("L", "4,5", lambda p: p["L"], 4.5, lambda r: r["geometrie"]["L_mm"] == 4500.0),
-    ("classe", "C30", lambda p: p["classe"], "C30", lambda r: r["materiau"]["fm_k"] == 30.0),
+    ("bois", "C30", lambda p: p["bois"], "C30", lambda r: r["materiau"]["fm_k"] == 30.0),
     # (24/11/2026) un chêne pour une poutre en C24 : la classe devient D30 ; la section 75 × 225, que les feuillus proposent aussi, reste standard
-    ("essence", "chene", lambda p: (p["essence"], p["classe"], p["standard"], p["section"]), ("chene", "D30", True, "75x225"),
+    ("essence", "chene", lambda p: (p["essence"], p["bois"], p["standard"], p["section"]), ("chene", "D30", True, "75x225"),
      lambda r: r["materiau"]["type"] == "feuillu" and r["materiau"]["fm_k"] == 30.0 and r["appui"]["kc90"] == 1.0),
     ("charges/G", "1,2", lambda p: p["charges"]["G"], 1.2, lambda r: r["charges"]["G"] == 1.2),
     ("charges/Q", "1,5", lambda p: p["charges"]["Q"], 1.5, lambda r: r["charges"]["q"] == 1.5),
@@ -490,7 +490,7 @@ chk(f"{len(CHAMPS_D_UN_ETAT)} champs de plus, ceux qui n'existent que dans un é
 relies = {c[0] for c in CHAMPS} | {c[1] for c in CHAMPS_D_UN_ETAT} | {"standard"}
 champs_donnees = set(re.findall(r'data-chemin="([^"]+)"', "".join(resultat_module(B, e)["donnees"] for e in (
     e0, etat_avec(standard=False), etat_avec(charges__mode="surfacique"), etat_avec(maintien__type="entretoises")))))
-attendus = {"nom", "essence", "classe", "standard", "b", "h", "L", "charges/mode", "charges/G", "charges/Q", "charges/g", "charges/q", "charges/entraxe",
+attendus = {"nom", "essence", "bois", "standard", "b", "h", "L", "charges/mode", "charges/G", "charges/Q", "charges/g", "charges/q", "charges/entraxe",
             "charges/nature", "charges/poids_propre", "charges/duree", "charges/psi2", "appui/a", "appui/debord", "appui/verifier", "maintien/type",
             "maintien/entraxe", "service", "gamma_G", "gamma_Q", "systeme", "lim_inst", "lim_fin", "contre_fleche"}
 chk("le cadre Données offre TOUS les champs de la poutre (29 chemins, section standard par le sélecteur) et aucun autre ; chacun est dans une des deux "
@@ -515,20 +515,20 @@ d_std = saisir(saisir(d_b["etat"], "h", "240")["etat"], "standard", "standard")
 chk("retour à « Standard » depuis 80 × 240 : la section standard la plus proche (100 × 200), b et h la suivent",
     P(d_std["etat"])["standard"] is True and P(d_std["etat"])["section"] == "100x200" and (P(d_std["etat"])["b"], P(d_std["etat"])["h"]) == (100.0, 200.0), P(d_std["etat"]))
 # le bois qui change de type
-d_gl = saisir(e0, "classe", "GL24h")
+d_gl = saisir(e0, "bois", "GL24h")
 pg = P(d_gl["etat"])
 chk("du massif au lamellé-collé : la section 75 × 225 GARDE ses dimensions, en « sur mesure » (elle n'existe pas en lamellé) ; l'AVIS le dit une fois, "
     "en tête du résultat et dans « avis », et n'est pas gardé dans l'état",
-    not d_gl["message"] and pg["classe"] == "GL24h" and pg["standard"] is False and (pg["b"], pg["h"]) == (75.0, 225.0) and pg["section"] == "80x200"
+    not d_gl["message"] and pg["bois"] == "GL24h" and pg["standard"] is False and (pg["b"], pg["h"]) == (75.0, 225.0) and pg["section"] == "80x200"
     and len(d_gl.get("avis", [])) == 1 and "75 × 225" in d_gl["avis"][0] and "lamellé-collé" in d_gl["avis"][0] and C.esc(d_gl["avis"][0]) in d_gl["resultat"]
     and B.CLE_AVIS not in d_gl["etat"] and "avis" not in req(action="calculer", etat=d_gl["etat"]), (pg, d_gl.get("avis")))
-d_c30 = saisir(e0, "classe", "C30")
+d_c30 = saisir(e0, "bois", "C30")
 chk("dans le même type (C24 → C30), rien d'autre ne bouge et aucun avis n'est dit",
     P(d_c30["etat"])["standard"] is True and P(d_c30["etat"])["section"] == "75x225" and "avis" not in d_c30)
-d_200 = saisir(etat_avec(section="100x200"), "classe", "GL28c")
+d_200 = saisir(etat_avec(section="100x200"), "bois", "GL28c")
 chk("une section que les deux types proposent (100 × 200) reste standard quand le bois change de type, sans avis",
     P(d_200["etat"])["standard"] is True and P(d_200["etat"])["section"] == "100x200" and "avis" not in d_200, P(d_200["etat"]))
-d_retour = saisir(d_gl["etat"], "classe", "C24")
+d_retour = saisir(d_gl["etat"], "bois", "C24")
 chk("retour au massif depuis le lamellé sur mesure 75 × 225 : la section reste sur mesure (rien n'est deviné), la réserve redevient 75 × 225",
     P(d_retour["etat"])["standard"] is False and P(d_retour["etat"])["section"] == "75x225" and "avis" not in d_retour, P(d_retour["etat"]))
 menu_e = re.search(r'<select data-chemin="essence" data-sorte="choix">(.*?)</select>', d0, re.S).group(1)
@@ -541,7 +541,7 @@ chk("le menu « Essence » est groupé : les 7 résineux massifs (EN 338), les 5
 
 def options_classe(donnees):
     """[(classe, choisie ?, libellé)] du menu « Qualité » du cadre Données."""
-    menu = re.search(r'<select data-chemin="classe" data-sorte="choix">(.*?)</select>', donnees, re.S).group(1)
+    menu = re.search(r'<select data-chemin="bois" data-sorte="choix">(.*?)</select>', donnees, re.S).group(1)
     return [(c_, bool(s_), html.unescape(t_)) for c_, s_, t_ in re.findall(r'<option value="([^"]+)"( selected)?>([^<]*)</option>', menu)]
 
 
@@ -555,18 +555,18 @@ pc_ = P(d_chene["etat"])
 oc_c = options_classe(d_chene["donnees"])
 chk("un chêne pour la poutre en C24 : la classe devient D30 (le défaut des feuillus), la section 75 × 225 reste standard sans avis ; le menu « Qualité » n'offre "
     "plus que les 8 classes D, « D30 · NF B 52-001-1:2018 » choisie ; la tête et la liste disent « D30 chêne » ; k_c,90 = 1 à l'appui (pas de majoration)",
-    not d_chene["message"] and (pc_["essence"], pc_["classe"], pc_["standard"], pc_["section"]) == ("chene", "D30", True, "75x225") and "avis" not in d_chene
+    not d_chene["message"] and (pc_["essence"], pc_["bois"], pc_["standard"], pc_["section"]) == ("chene", "D30", True, "75x225") and "avis" not in d_chene
     and [o[0] for o in oc_c] == list(D.classes_du_type("feuillu")) and next(o[2] for o in oc_c if o[1]) == "D30 · NF B 52-001-1:2018"
     and f"75 × 225 · D30 chêne · L 4,00{C.NBSP}m" in html.unescape(d_chene["resultat"]) and "· 75 × 225 · D30 chêne" in html.unescape(d_chene["donnees"])
     and MO.verifier(pc_)["appui"]["kc90"] == 1.0 and "feuillu : pas de majoration" in d_chene["volets"], (pc_, oc_c[:3]))
 d_lam = saisir(d_chene["etat"], "essence", "lamelle")
 pl_ = P(d_lam["etat"])
 chk("du chêne au lamellé-collé : la classe devient GL24h, la section garde ses dimensions en « sur mesure » (75 × 225 n'existe pas en lamellé) et l'avis le dit",
-    not d_lam["message"] and (pl_["essence"], pl_["classe"], pl_["standard"], pl_["b"], pl_["h"]) == ("lamelle", "GL24h", False, 75.0, 225.0)
+    not d_lam["message"] and (pl_["essence"], pl_["bois"], pl_["standard"], pl_["b"], pl_["h"]) == ("lamelle", "GL24h", False, 75.0, 225.0)
     and len(d_lam.get("avis", [])) == 1 and "lamellé-collé" in d_lam["avis"][0], pl_)
-d_D = saisir(e0, "classe", "D40")
+d_D = saisir(e0, "bois", "D40")
 chk("une classe D choisie pour un épicéa : l'essence devient « feuillu (non précisée) » — rien n'est deviné ; une essence inconnue est refusée, la poutre intacte",
-    P(d_D["etat"])["essence"] == "feuillu" and P(d_D["etat"])["classe"] == "D40" and "non précisée" in html.unescape(d_D["donnees"])
+    P(d_D["etat"])["essence"] == "feuillu" and P(d_D["etat"])["bois"] == "D40" and "non précisée" in html.unescape(d_D["donnees"])
     and (lambda o: o["ok"] and "Essence" in o["message"] and o["etat"] == e0)(req(action="modifier", etat=copy.deepcopy(e0), chemin=["essence"], valeur="teck")), P(d_D["etat"]))
 # la nature de Q et ses verrous
 chk("nature « A · habitation » : la ligne discrète dit « moyen terme (1 semaine à 6 mois) · k_mod = 0,8 · ψ₂ = 0,3 » ; la durée et ψ₂ sont LUS et verrouillés",
@@ -599,7 +599,7 @@ REFUS = [
     ("charges/Q", "-3", ("charge variable Q", "0 et 200")), ("charges/G", "300", ("charge permanente G",)), ("appui/a", "10", ("longueur d'appui a", "20 et 600")),
     ("appui/a", "4000", ("longueur d'appui",)), ("gamma_G", "0,9", ("γ_G", "1 et 1,5")), ("gamma_Q", "2,5", ("γ_Q",)), ("contre_fleche", "-1", ("contre-flèche",)),
     ("charges/psi2", "0,7", ("ψ₂", "habitation", "autre")), ("charges/duree", "court", ("durée", "court terme", "autre")), ("service", "4", ("classe de service",)),
-    ("service", "1,5", ("Choix illisible",)), ("lim_inst", "275", ("flèche instantanée",)), ("classe", "D99", ("classe de résistance",)),
+    ("service", "1,5", ("Choix illisible",)), ("lim_inst", "275", ("flèche instantanée",)), ("bois", "D99", ("classe de résistance",)),
     ("essence", "teck", ("Essence",)),           # (24/11/2026 : « D30 » n'est plus hors domaine — l'essence suit le type de la classe)
     ("charges/nature", "vent", ("nature",)), ("maintien/type", "libre", ("maintien",)), ("charges/mode", "ponctuelle", ("mode",)),
     ("systeme", "oui", ("vrai ou faux",)), ("b", "80", ("largeur b", "section standard")), ("section", "80x160", ("80 × 160", "bois massif")),
@@ -618,7 +618,7 @@ e_ent = saisir(e0, "maintien/type", "entretoises")["etat"]
 m_e = req(action="modifier", etat=copy.deepcopy(e_ent), chemin=["maintien", "entraxe"], valeur="9")
 chk("un entraxe d'entretoises plus grand que la portée est refusé (9 m sur 4 m), le champ nommé",
     m_e["etat"] == e_ent and "entraxe des entretoises" in m_e["message"] and "portée" in m_e["message"], m_e["message"])
-m_gl = req(action="modifier", etat=copy.deepcopy(e0), chemin=["classe"], valeur="GL99")
+m_gl = req(action="modifier", etat=copy.deepcopy(e0), chemin=["bois"], valeur="GL99")
 chk("un refus pendant un changement de bois ne laisse ni la poutre modifiée ni un avis en attente", m_gl["etat"] == e0 and "avis" not in m_gl and m_gl["message"], m_gl.get("message"))
 chk("les champs ne portent pas de bornes locales (data-min, data-max) : c'est le moteur qui refuse et dit le domaine", "data-min" not in d0 and "data-max" not in d0)
 m_psi = req(action="modifier", etat=copy.deepcopy(e0), chemin=["charges", "psi2"], valeur="0,3")
@@ -1138,7 +1138,7 @@ MUTATIONS = [
      lambda m: (lambda e, msg, _: msg or e["poutres"][0]["charges"]["psi2"] != 0.8)(*modifier_mutant(m, e0, "charges/nature", "E"))),
     ("le bois qui change de type prend la section standard la plus proche SANS le dire (dimensions changées en silence)",
      '        if p["standard"]:\n            p["standard"] = False\n            etat[CLE_AVIS] = "section"\n', "",
-     lambda m: (lambda e, msg, rep: (e["poutres"][0]["b"], e["poutres"][0]["h"]) != (75.0, 225.0) and "avis" not in rep)(*modifier_mutant(m, e0, "classe", "GL24h"))),
+     lambda m: (lambda e, msg, rep: (e["poutres"][0]["b"], e["poutres"][0]["h"]) != (75.0, 225.0) and "avis" not in rep)(*modifier_mutant(m, e0, "bois", "GL24h"))),
     ("le sélecteur présente les sections dans l'ordre inverse (la plus lourde d'abord)", '"prop": prop(c)} for c in cands]', '"prop": prop(c)} for c in reversed(cands)]',
      lambda m: fautes_selecteur(m, e0, "massif")),
     ("le sélecteur marque ★ la section retenue", '"cur": c["retenue"], "opt": c["optimal"], "prop": prop(c)} for c in cands]',

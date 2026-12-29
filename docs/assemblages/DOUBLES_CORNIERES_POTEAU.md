@@ -32,7 +32,7 @@ publiée du tronçon en T (modes 1 / 2 / 3). Ce qui change :
 | décalage `d_top` (Δz) | oui | **retirée** — un poteau n'a pas de dessus ; le dessin trace un tronçon rompu |
 | grugeage | 50 mm par défaut | **0 par défaut** (rien n'obstrue au-dessus ni en dessous) ; tout le bloc s'active à l'identique dès qu'on grugue |
 | tying | absent | **présent** : `nat_N`, `γMu`, et les boulons du groupe S en **cisaillement** (la force de chaînage est dans le plan de l'âme portée) |
-| clés neuves | — | `appui`, `nat_N`, `g_Mu`, `rec_S` (recoupe des semelles), `j_lat` (jeu latéral) |
+| clés neuves | — | `appui`, `nat_N`, `gamma_Mu`, `rec_S` (recoupe des semelles), `j_lat` (jeu latéral) |
 | alertes retirées | — | `P_web`, `dnt_min`, `dnb_min`, `ln_min`, `gap_neg` (toutes fausses pour un poteau) |
 | alertes neuves | — | `p3_congeP`, `p3_libreP`, `bA_congeP`, `aile_poutre` (bloquantes), `ame_hp`, `n2P_T`, `N_tying` |
 | clés de session | 84 (`asm_`) | **88** (`dcc_`) |

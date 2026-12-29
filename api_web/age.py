@@ -68,7 +68,7 @@ MOTS_JOURS = {"mesure": ("mesuré", "mesurés"), "prevision": ("prévu", "prévu
 JOURS_SEMAINE = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 COURT_BETON = {"rapide": "rapide", "moyen": "moyen", "lent": "lent"}
 # les noms des champs, pour les messages (le moteur nomme le chemin : « temperature/T : −25 est sous le minimum −20 »)
-NOMS_CHAMPS = {"nom": ("Nom", ""), "classe": ("Classe", ""), "durcissement/mode": ("Durcissement", ""), "durcissement/r": ("Rapport r", ""),
+NOMS_CHAMPS = {"nom": ("Nom", ""), "beton": ("Classe", ""), "durcissement/mode": ("Durcissement", ""), "durcissement/r": ("Rapport r", ""),
                "date": ("Fin du bétonnage", ""), "heure": ("Heure de fin du bétonnage", "h"), "temperature/mode": ("Températures", ""),
                "temperature/T": ("Température", "°C"), "temperature/lieu": ("Lieu", ""), "temperature/releve": ("Relevé", ""),
                "temperature/debut": ("Début de la météo", ""), "temperature/fin": ("Fin de la météo", ""), "marge": ("Marge sur les prévisions", "°C"),
@@ -79,7 +79,7 @@ NOMS_OBJECTIF = {"nom": ("nom", ""), "mode": ("cible", ""), "pct": ("cible", "% 
 _CHEMIN_OBJECTIF = re.compile(r"^objectifs/(\d+)/(\w+)$")
 NOMBRES = ("temperature/T", "marge", "loi/Ea_kJ", "essai/age", "essai/mpa", "durcissement/r")
 CASES = ("essai/actif", "essai/caler")
-CHOIX = ("classe", "temperature/mode", "loi/mode", "essai/eprouvette")
+CHOIX = ("beton", "temperature/mode", "loi/mode", "essai/eprouvette")
 
 # un relevé d'exemple (le parcours de l'écran ; les notes d'exemple du gel) : six jours d'automne à Namur, une ligne sans
 # donnée, deux jours de prévision et deux prolongés
@@ -473,7 +473,7 @@ def _objectif(c: Dict, ch: List[str], valeur) -> Optional[str]:
     """Les saisies d'un objectif : l'ajouter (« objectifs/+ » : « nouveau » ou un modèle), le retirer (« objectifs/i/- »,
     jamais le dernier), son nom, sa cible (le mode, la valeur), la résistance à laquelle elle se compare, son âge prévu
     (vide : non daté). D'un mode de cible à l'autre, la cible garde sa valeur en MPa (70 % de f_ck du C30/37 → 21 MPa)."""
-    fck = L.fck_classe(c["classe"])
+    fck = L.fck_classe(c["beton"])
     objs = c["objectifs"]
     if ch == ["objectifs", "+"]:
         if len(objs) >= EN.MAX_OBJECTIFS:
@@ -607,7 +607,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
         raise ValueError(f"choix inconnu : {role} = {nom}")
     c = _coulage(etat)
     br = c.get(BROUILLON)
-    neuf = EN.normaliser(dict(_moteur(c), classe=nom))
+    neuf = EN.normaliser(dict(_moteur(c), beton=nom))
     if br is not None:
         neuf[BROUILLON] = br
     etat["coulages"][etat["actif"]] = neuf
@@ -788,8 +788,8 @@ HEURES = [(h, f"{h} h" + (" (midi)" if h == 12 else "")) for h in range(24)]
 def _rubrique_beton(c: Dict, r: Dict) -> str:
     m = r["materiau"]
     du = m["durcissement"]
-    s = C.ligne("Classe", C.choix(["classe"], c["classe"], [(k, k) for k in L.CLASSES]), "",
-                f"{c['classe']} : f_ck = {C.nb(m['fck'])} MPa (cylindre), f_ck,cube = {C.nb(m['fck_cube'])} MPa, f_cm = f_ck + "
+    s = C.ligne("Classe", C.choix(["beton"], c["beton"], [(k, k) for k in L.CLASSES]), "",
+                f"{c['beton']} : f_ck = {C.nb(m['fck'])} MPa (cylindre), f_ck,cube = {C.nb(m['fck_cube'])} MPa, f_cm = f_ck + "
                 f"{C.nb(L.DELTA_FCM)} = {C.nb(m['fcm'])} MPa (EN 1992-1-1, tableau 3.1).", full=True)
     s += C.ligne("Durcissement", _menu_durcissement(c), "", _aide_durcissement(), full=True)
     if c["durcissement"]["mode"] == "r":
@@ -960,7 +960,7 @@ def _carte_objectif(i: int, o: Dict, ro: Dict, seul: bool) -> str:
 
 def _rubrique_objectifs(c: Dict, r: Dict) -> str:
     objs = c["objectifs"]
-    cartes = "".join(_carte_objectif(i, o, dict(r["objectifs"][i], classe=c["classe"]), len(objs) == 1) for i, o in enumerate(objs))
+    cartes = "".join(_carte_objectif(i, o, dict(r["objectifs"][i], classe=c["beton"]), len(objs) == 1) for i, o in enumerate(objs))
     if len(objs) >= EN.MAX_OBJECTIFS:
         return cartes + C.aide(f"{EN.MAX_OBJECTIFS} objectifs au plus par coulage.")
     modeles = "".join(E.action(f'data-chemin="objectifs/+" data-valeur="{C.esc(k)}" title="{C.esc(src)}"', "plus",
@@ -1015,7 +1015,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     c = _coulage(etat)
     r = r or M.calculer(_moteur(c))
     m, tp = r["materiau"], r["temperature"]
-    r1 = f"{C.esc(c['classe'])} · {_dur_court(m)}" + (f" · {_date_fr(c['date'])}" if c["date"] else "")
+    r1 = f"{C.esc(c['beton'])} · {_dur_court(m)}" + (f" · {_date_fr(c['date'])}" if c["date"] else "")
     n = len(c["objectifs"])
     r3 = f"{n} objectif{'s' if n > 1 else ''}"
     r4 = f"{C.esc(m['loi']['libelle'])} · ΔT {C.nb(c['marge'])}{NB}°C" + (" · essai" if c["essai"]["actif"] else "")

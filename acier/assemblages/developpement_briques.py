@@ -38,7 +38,7 @@ S3 = math.sqrt(3)
 def gamma_net(u):
     """Le symbole du coefficient des sections nettes : « γM2 » quand il vaut γM2 (cas courant), « γM2,net » sinon
     (exemple britannique : 1,1 pour les sections nettes, 1,25 pour les boulons)."""
-    return ("γM2" if abs(u.g_M2n - u.g_M2) < 1e-12 else "γM2,net", u.g_M2n)
+    return ("γM2" if abs(u.gamma_M2n - u.gamma_M2) < 1e-12 else "γM2,net", u.gamma_M2n)
 
 
 # --- limites ------------------------------------------------------------------------------------------------------
@@ -63,27 +63,27 @@ def designation(objet, profil, nuance, fy, fu):
 def limites_acier(piece, fy, fu, u):
     """Les trois limites d'une pièce d'acier : fy/γM0 (flexion, traction brute), fy/(√3·γM0) (cisaillement),
     fu/γM2 (section nette, bloc)."""
-    g0 = coef("γM0", u.g_M0)
+    g0 = coef("γM0", u.gamma_M0)
     gn = coef(*gamma_net(u))
-    return [Limite(piece, "flexion, traction", SubFixe("fy/γM0", "fy/gM0", dict(fy=("fy", fy), gM0=g0), fy / u.g_M0,
+    return [Limite(piece, "flexion, traction", SubFixe("fy/γM0", "fy/gM0", dict(fy=("fy", fy), gM0=g0), fy / u.gamma_M0,
                                                        "N/mm²", 1)),
             Limite(piece, "cisaillement", SubFixe("fy/(√3·γM0)", "fy/(sqrt(3)*gM0)", dict(fy=("fy", fy), gM0=g0),
-                                                  fy / (S3 * u.g_M0), "N/mm²", 1)),
+                                                  fy / (S3 * u.gamma_M0), "N/mm²", 1)),
             Limite(piece, "section nette, bloc", SubFixe("fu/" + gn[0], "fu/gM2n", dict(fu=("fu", fu), gM2n=gn),
-                                                         fu / u.g_M2n, "N/mm²", 1))]
+                                                         fu / u.gamma_M2n, "N/mm²", 1))]
 
 
 def limite_boulons(R, piece, traction=False):
     """Les boulons : αv·fub/γM2 (cisaillement, par plan) et, s'ils sont tendus, 0,9·fub/γM2."""
     u = R.u
-    g2 = coef("γM2", u.g_M2)
+    g2 = coef("γM2", u.gamma_M2)
     kj, vj = TR.terme(R, "v")                      # (M12 à 2 mm de jeu : × 0,85, §3.6.1(5))
     out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2" + ("·" + vj["kj"][0] if kj else ""), "av*fub/gM2" + kj,
                                                             dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2, **vj),
-                                                            TR.fv(R.a_v * R.f_ub / u.g_M2, R.get("k_jeu", 1)), "N/mm²", 1))]
+                                                            TR.fv(R.a_v * R.f_ub / u.gamma_M2, R.get("k_jeu", 1)), "N/mm²", 1))]
     if traction:
         out.append(Limite(piece, "traction", SubFixe("0,9·fub/γM2", "0.9*fub/gM2", dict(fub=("fub", R.f_ub), gM2=g2),
-                                                     0.9 * R.f_ub / u.g_M2, "N/mm²", 1)))
+                                                     0.9 * R.f_ub / u.gamma_M2, "N/mm²", 1)))
     return out
 
 
@@ -105,7 +105,7 @@ def boulon_le_plus_sollicite(tab):
 
 def fv_rd(R, g=None, g_sym="γM2", nom="Fv,Rd", res=None):
     """Fv,Rd = αv·fub·A/γM2 (Tableau 3.4), par plan — × 0,85 pour un M12 à 2 mm de jeu (§3.6.1(5), ``trous``)."""
-    g = R.u.g_M2 if g is None else g
+    g = R.u.gamma_M2 if g is None else g
     kj, vj = TR.terme(R, "v")
     return Sub(nom, "av*fub*A/g/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis), g=(g_sym, g), **vj),
                R.Fv_Rd if res is None else res, "kN")
@@ -207,7 +207,7 @@ def portance(R, K, t_sym, t, fu, e1, p1, n1, e2, p2, n2, p3=None, fu_sym="fu", e
            + (["p2/(3*d0) - 0.25"] if n2 > 1 else []) + ["fub/fu", "1"])
     k1h = ([] if e1 is None else ["2.8*e1/d0 - 1.7"]) + (["1.4*p1/d0 - 1.7"] if n1 > 1 else []) + ["2.5"]
 
-    base = dict(fu=(fu_sym, fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.g_M2))
+    base = dict(fu=(fu_sym, fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.gamma_M2))
     kt, vt = TR.terme(R, "b")
     base.update(vt)
 
@@ -245,7 +245,7 @@ def bloc(nom, Ant, Anv, fu, fy, u, res, mult=1, gn=None):
     m = "2*" if mult == 2 else ""
     return Sub(nom, m + "(0.5*fu*Ant/gM2n + fy*Anv/(sqrt(3)*gM0))/1000",
                dict(fu=("fu", fu), Ant=("Ant", Ant), gM2n=gn or gamma_net(u), fy=("fy", fy), Anv=("Anv", Anv),
-                    gM0=("γM0", u.g_M0)), res, "kN")
+                    gM0=("γM0", u.gamma_M0)), res, "kN")
 
 
 def aire_cisaillement_poutre(R, k_double):

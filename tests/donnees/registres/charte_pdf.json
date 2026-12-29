@@ -1,0 +1,34 @@
+{
+ "lire": "python3 tests/test_charte_pdf.py --registre. (1) « exemptes » : les fichiers qui écrivent encore un nom de police hors de la charte des notes PDF (ndc_pdf/charte.py), chacun avec sa raison. (2) « tailles » : par fichier qui lit le paquet des notes, le nombre de tailles écrites à l'appel (un nombre juste après une police) ; elles appartiennent à la mise en page d'UNE note, et beaucoup sont la même fonction recopiée d'une note à l'autre (elles se réunissent à l'étape 5). Ce registre ne peut que rétrécir (tests/test_charte_pdf.py).",
+ "exemptes": {
+  "ndc_pdf/build.py": "l'outil de démonstration du kit (« dix palettes », python -m ndc_pdf.build) : aucune note du site ne le lit ; à trancher à l'étape 7, avec le code que rien n'atteint"
+ },
+ "tailles": {
+  "acier/assemblages/pied_poteau/platine_beton/manuel/note.py": 4,
+  "acier/assemblages/pied_poteau/platine_beton/note.py": 4,
+  "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 28,
+  "acier/assemblages/poutre_poutre/eclisses/note.py": 10,
+  "acier/assemblages/poutre_poutre/plat_ame/note.py": 28,
+  "acier/corniere/note_a3_plan.py": 4,
+  "acier/corniere/note_a3_textes.py": 15,
+  "acier/garde_corps/note.py": 30,
+  "acier/note_a3/cartouche.py": 7,
+  "acier/note_a3/mise_en_page.py": 2,
+  "acier/note_a3/recapitulatif.py": 9,
+  "acier/soudures/note.py": 1,
+  "acier/soudures/note_a3_textes.py": 14,
+  "api_web/biblio_sections_note.py": 5,
+  "api_web/note_dalle.py": 1,
+  "api_web/note_fondation_grue.py": 20,
+  "api_web/note_profil_page.py": 15,
+  "api_web/note_saf.py": 21,
+  "api_web/prix_grues_rapport.py": 37,
+  "bois/poutre/note.py": 7,
+  "modules/export_pdf.py": 6,
+  "modules/export_pdf_dalle.py": 2,
+  "ndc_pdf/styles.py": 29,
+  "plancher/charges/note.py": 24
+ },
+ "total": 323,
+ "raisons": {}
+}

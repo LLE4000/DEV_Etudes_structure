@@ -338,7 +338,7 @@ BORNES = {
 DEFAUTS = {
     "nom": "P1",
     "essence": ESSENCE_DEFAUT,
-    "classe": CLASSE_DEFAUT,
+    "bois": CLASSE_DEFAUT,
     "standard": True,
     "section": SECTION_DEFAUT[MASSIF],
     "b": 75.0,

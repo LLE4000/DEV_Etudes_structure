@@ -800,14 +800,14 @@ def elevation(R, opt):
         S.poignees(xt + 0.5 * fs + S.largeur_poignees(txtS) / 2, (yb1 + ybl) / 2, "S", "n1S_u", txtS, "boltsS" in hot)
     if R.bolt_P:
         S.poignees(-xf - 16 - 0.5 * fs - S.largeur_poignees(txtP) / 2, (yp1 + ypl) / 2, "P", "n1P_u", txtP, "boltsP" in hot)
-    nomS = "Poutre secondaire" if u.prof_S == PERSO else u.prof_S
+    nomS = "Poutre secondaire" if u.profil_S == PERSO else u.profil_S
     S.name("T", xE - S.tw(nomS) / 2, nomS)
-    S.name("B", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
+    S.name("B", 0, "Poutre principale" if u.profil_P == PERSO else u.profil_P)
     L = []
     if opt.lvl >= 1 and opt.cartouche:
-        L.append("Cornières : 2 × " + S.designation(R.corn_txt) + " – " + u.nu_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
+        L.append("Cornières : 2 × " + S.designation(R.corn_txt) + " – " + u.nuance_C + " – " + S.sym("Lc") + " " + f0(R.L_C) + " mm")
         if R.bolt_S or R.bolt_P:
-            L.append("Boulons " + R.boulon + " – classe " + u.classe + " – trous d0 " + f0(R.d_0) + " mm"
+            L.append("Boulons " + R.boulon + " – classe " + u.classe_boulon + " – trous d0 " + f0(R.d_0) + " mm"
                      + (" – groupe S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S else "")
                      + (" – groupe P : 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")" if R.bolt_P else ""))
         if not R.bolt_S:
@@ -1034,7 +1034,7 @@ def vue_droite(R, opt):
                key="LC_u", lvl=1))
     S.dim(dict(id="bS", side="B", a=-R.b_S / 2, b=R.b_S / 2, o1=yt + R.h_S, o2=yt + R.h_S, sym="bS",
                val=R.b_S, lvl=1, calc=1))
-    S.name("T", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
+    S.name("T", 0, "Poutre principale" if u.profil_P == PERSO else u.profil_P)
     return S.finish(s, None, "Vue de droite : ailes A et perçage du groupe P")
 
 

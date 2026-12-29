@@ -42,6 +42,7 @@ from .kit import Doc, Frame, hx, mix, sym, formula, kv_lignes, kv_rows, chip, ta
 from .section import SectionStyle, draw_section
 from . import data as D
 from . import releve_textes as RT
+from . import charte as CHARTE
 
 A4L = landscape(A4)
 
@@ -54,15 +55,15 @@ class Style:
     panel, acc, concrete = "#F3F4F7", "#33415C", "#E5E7EE"
     ok, att, ko = "#2E7D46", "#8A6B1F", "#9C3341"
     # --- polices (communes)
-    f_h, f_b, f_v = "Poppins-Medium", "Carlito", "Poppins-Medium"
-    m_var, m_rom, m_res = "Carlito-Italic", "Carlito", "Carlito-Bold"
+    f_h, f_b, f_v = CHARTE.TITRE, CHARTE.TEXTE, CHARTE.TITRE
+    m_var, m_rom, m_res = CHARTE.ITALIQUE, CHARTE.TEXTE, CHARTE.GRAS
     frac, cases, tight, cases_align = "inline", "rule", 0.88, True
-    min_form = 6.0
+    min_form = CHARTE.A4_FORMULE_MIN
     # la place du symbole d'une ligne clé-valeur des vérifications (« Moment inférieur Y  M_y,inf  35,0 kNm »), en
     # fraction de la colonne ; 1.0 : collé à sa valeur (la note des dalles, 13/11/2026 — extension rétro-compatible)
     sym_col_v = 0.52
     # --- corps
-    s_form, s_kv, s_lab, s_verd, s_tit = 8.0, 7.8, 6.3, 7.3, 9.8
+    s_form, s_kv, s_lab, s_verd, s_tit = CHARTE.A4_FORMULE, CHARTE.A4_LIGNE, CHARTE.A4_LIBELLE, CHARTE.A4_VERDICT, CHARTE.A4_TITRE
     # --- grille
     margin = 28
     coupe_w = 292
@@ -81,7 +82,7 @@ class Style:
     planche_suite = False
     # une substitution repliée (élément « e ») : l'interligne, le retrait de ses lignes de suite ; un tableau (« tab »)
     lead_e, retrait_e = 1.36, 9.0
-    s_tab, lead_tab = 6.6, 8.6
+    s_tab, lead_tab = CHARTE.A4_TABLEAU, 8.6
     # pt : ce qu'une colonne peut dépasser sa marge du bas sans que ce soit dit (``d.warnings``) — invisible, la marge
     # fait 28 pt. Une planche qui se poursuit ne passe à la page suivante qu'au-delà : elle tient sur une page
     # exactement quand l'ancienne planche ne débordait pas.
@@ -425,7 +426,7 @@ class Style:
         """Les lignes du texte d'un verdict, repliées dans sa bande — moins la place de son mot de droite, s'il en a un ;
         des lignes de jetons quand le texte est riche (``k["riche"]``), du texte sinon."""
         size = self.s_verd
-        wd = d.w(k["cale"], "Carlito-Bold", size) + 10 if k.get("cale") else 0.0
+        wd = d.w(k["cale"], CHARTE.GRAS, size) + 10 if k.get("cale") else 0.0
         if k.get("riche"):
             return RI.envelopper(k["texte"], self.f_b, size, self._ms_col(self.ink), fr.w - 15 - wd)
         return d.wrap(k["texte"], self.f_b, size, fr.w - 15 - wd)
@@ -446,7 +447,7 @@ class Style:
             else:
                 d.t(fr.x + 9, t - size * (1.02 + i * 1.28), ln, S.f_b, size, S.ink)
         if k.get("cale"):
-            d.t(fr.x1 - 6, t - size * 1.02, k["cale"], "Carlito-Bold", size, col, "right")
+            d.t(fr.x1 - 6, t - size * 1.02, k["cale"], CHARTE.GRAS, size, col, "right")
         fr.down(h)
         return fr.y
 

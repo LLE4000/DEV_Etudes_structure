@@ -41,11 +41,11 @@ E_AIRE = ("La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A
 # --- rP sont donc libres (ils ne servent qu'au dessin et, en cas (b), au
 # --- cisaillement local — inactif ici).
 WE = dict(appui=APPUI_AILE,
-          prof_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nu_S="S275",
-          prof_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nu_P="S275",
-          nu_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
-          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe="8.8",
-          n1_u=5, n2_u="2", p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, g_M1=1.0)
+          profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
+          profil_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nuance_P="S275",
+          nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
+          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe_boulon="8.8",
+          n1_u=5, n2_u="2", p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, gamma_M1=1.0)
 
 # --- BM2 : le cas par défaut (appui sur l'aile) — aucune entrée à forcer
 BM2 = {}
@@ -311,11 +311,11 @@ BENCH = [
 
 # Exemple 2 du SCI P358 (plats d'âme, p. 152-159) : chaînage de 175 kN, poutre 406×178×74 UKB S275 sur l'ÂME d'un
 # poteau 305×305×137 UKC S275, plat 290×100×10, 4 M20 8.8 sur une file, soudures de 8 mm (a = 5,6).
-SCI_2 = dict(appui=APPUI_AME, prof_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nu_P="S275",
-             prof_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nu_S="S275",
-             nu_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50, hp_u=290, tp_u=10, bp_u=100, boulon_u="M20",
-             classe="8.8", n1_u=4, n2_u=1, p1_u=70, e1_u=40, e2b_u=40, a_w=5.6, V_Ed=0, N_Ed=175,
-             nat_N="Tying (accidentel)", g_Mu=1.1, g_M2n=1.1)
+SCI_2 = dict(appui=APPUI_AME, profil_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nuance_P="S275",
+             profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
+             nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50, hp_u=290, tp_u=10, bp_u=100, boulon_u="M20",
+             classe_boulon="8.8", n1_u=4, n2_u=1, p1_u=70, e1_u=40, e2b_u=40, a_w=5.6, V_Ed=0, N_Ed=175,
+             nat_N="Tying (accidentel)", gamma_Mu=1.1, gamma_M2n=1.1)
 SRC_SCI = dict(
     titre="SCI P358 — Joints in Steel Construction: Simple Joints to Eurocode 3 — Fin plates, Worked example 2 "
           "(beam to column web, tying resistance)",

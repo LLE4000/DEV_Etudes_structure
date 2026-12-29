@@ -148,8 +148,8 @@ DURS = {
         ("cinq objectifs aux noms longs, serrés", [NEUF] + _mods(
             ("objectifs/0/nom", "Décoffrage des joues de poutre"), ("objectifs/+", "hors_gel"), ("objectifs/+", "reprise"), ("objectifs/+", "pct50"), ("objectifs/+", "pct70"),
             ("temperature/T", "12,5"), ("date", "2026-11-05"), ("heure", "7"))),
-        ("C50/60, 5 °C, marge de 5 °C", [NEUF] + _mods(("classe", "C50/60"), ("temperature/T", "5"), ("marge", "5"), ("objectifs/+", "pct100"))),
-        ("C16/20 à 40 °C", [NEUF] + _mods(("classe", "C16/20"), ("temperature/T", "40"), ("objectifs/+", "pct100"), ("objectifs/+", "reprise"))),
+        ("C50/60, 5 °C, marge de 5 °C", [NEUF] + _mods(("beton", "C50/60"), ("temperature/T", "5"), ("marge", "5"), ("objectifs/+", "pct100"))),
+        ("C16/20 à 40 °C", [NEUF] + _mods(("beton", "C16/20"), ("temperature/T", "40"), ("objectifs/+", "pct100"), ("objectifs/+", "reprise"))),
     ],
     "armatures": [
         ("nappe serrée : e = 5 cm, Ø40", [NEUF] + _mods(("mode", "nappe"), ("d", "40"), ("n", "20"))),

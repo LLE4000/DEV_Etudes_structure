@@ -105,7 +105,7 @@ chk("SCI Check 8 : Fb,Rd ≤ 0,8·Fv,Rd → n·Fb,Rd ; sinon 0,8·n·Fv,Rd — l
     and SCI.groupe_boulons(100, [85, 80, 95], 6) == (6 * 80, "n·Fb,Rd (plus petite pression diamétrale)")
     and SCI.groupe_boulons(100, [85, 81, 95], 6) == (0.8 * 6 * 100, "0,8·n·Fv,Rd (cisaillement des boulons)"))
 # l'élément PORTEUR entre dans le minimum : âme porteuse de 5 mm S235 sous une platine de 10 mm S355
-_Rm = calcul_main(dict(prof_P=PERSO, hP_u=390, bP_u=300, twP_u=5, tfP_u=19, rP_u=27, nu_P="S275"))
+_Rm = calcul_main(dict(profil_P=PERSO, hP_u=390, bP_u=300, twP_u=5, tfP_u=19, rP_u=27, nuance_P="S275"))
 chk("l'élément porteur entre dans le minimum (âme porteuse de 5 mm : Fb,Rd,2 = 2,5·0,659·430·20·5/1,25 = 56,7 kN "
     "< 0,8·Fv,Rd = 75,3 → 6 × 56,7 = 340,1 kN)",
     pres(_Rm.Fbi_P, 2.5 * (60 / 66 - 0.25) * 430 * 20 * 5 / 1.25 / 1000, 1e-12) and _Rm.Fb_min == _Rm.Fbi_P
@@ -147,13 +147,13 @@ chk("rupture de bloc : la formule affichée nomme e1,min et l'écrit", "e1,min" 
     and "e1,min = 35,0 mm" in Rd_.ck["pcb"].vals, Rd_.ck["pcb"].vals)
 # le PRÉDIMENSIONNEMENT allonge la pince basse dès que hp ≥ 0,6·h commande : sa « rupture de bloc » compte le même plan
 from acier.assemblages.poutre_poutre.platine_about.entrees import MODE_PREDIM as _MP  # noqa: E402
-Rp_ = calcul_main(dict(prof_S="IPE 600", prof_P="HEA 800", nu_pl="S235", V_Ed=600, d_nt=45, l_n=160, mode_calc=_MP))
+Rp_ = calcul_main(dict(profil_S="IPE 600", profil_P="HEA 800", nuance_pl="S235", V_Ed=600, d_nt=45, l_n=160, mode_calc=_MP))
 _pk = Rp_.pd.pick
 _blo = next(q[1] for q in _pk.prop.reqs if q[0] == "Rupture de bloc")
 chk("prédimensionnement (IPE 600 sur HEA 800, platine S235, VEd = 600) : pince basse plus longue que la haute, et "
     "l'épaisseur nécessaire au bloc est celle du plan e1 + (n1 − 1)·p1",
-    Rp_.e1bot > Rp_.e_1 and pres(_blo, 600e3 / (2 * (Rp_.k_bloc * Rp_.fu_L * (_pk.e2 - 0.5 * _pk.b["d0"]) / Rp_.u.g_M2n
-                                                 + Rp_.fy_L * (_pk.e1 + (_pk.n - 1) * _pk.p1 - (_pk.n - 0.5) * _pk.b["d0"]) / S3 / Rp_.u.g_M0)), 1e-9),
+    Rp_.e1bot > Rp_.e_1 and pres(_blo, 600e3 / (2 * (Rp_.k_bloc * Rp_.fu_L * (_pk.e2 - 0.5 * _pk.b["d0"]) / Rp_.u.gamma_M2n
+                                                 + Rp_.fy_L * (_pk.e1 + (_pk.n - 1) * _pk.p1 - (_pk.n - 0.5) * _pk.b["d0"]) / S3 / Rp_.u.gamma_M0)), 1e-9),
     f"{Rp_.e_1} {Rp_.e1bot} {_blo}")
 # TRONÇON EN T d'une platine à UNE rangée (correction du 25/11/2026, audit) : Σleff ne dépasse jamais hp
 R1_ = calcul_main(dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, d_nt=0, l_n=0, d_top=60))
@@ -280,10 +280,10 @@ for i in range(300):
             d_nt=rng.choice([0, 30, 50]), d_nb=rng.choice([0, 40]), l_n=rng.choice([0, 100, 150]),
             V_Ed=rng.choice([0, 50, 125, 400, 900]), N_Ed=rng.choice([-60, 0, 80]),
             nat_N=rng.choice(["ELU fondamental", "Tying (accidentel)"]),
-            boulon_u=rng.choice(["M12", "M16", "M20", "M24", "M30"]), classe=rng.choice(["4.6", "8.8", "10.9"]),
+            boulon_u=rng.choice(["M12", "M16", "M20", "M24", "M30"]), classe_boulon=rng.choice(["4.6", "8.8", "10.9"]),
             cat=rng.choice(["A", "B", "C"]), trou=rng.choice(["Normal", "Surdimensionné"]),
-            prof_S=rng.choice(["IPE 200", "HEA 300", "HEB 500", "IPE 600"]),
-            prof_P=rng.choice(["HEA 400", "HEB 600", "IPE 300"]),
+            profil_S=rng.choice(["IPE 200", "HEA 300", "HEB 500", "IPE 600"]),
+            profil_P=rng.choice(["HEA 400", "HEB 600", "IPE 300"]),
             mode_calc=rng.choice(["VÉRIFICATION", "PRÉDIMENSIONNEMENT"])))
     except Exception as e:  # noqa: BLE001
         nerr += 1
@@ -330,14 +330,14 @@ print("\n=== 9. Lot A : f_y et f_u de chaque pièce selon SON épaisseur (tablea
 # poutre principale HEA 400 (tf = 19 mm) → f_y = 345 ; f_u = 470 partout (3 à 100 mm).
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "L": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("platine de 20 mm", dict(tp_u=20), {"L": (20, LA.FY_S355_40, LA.FU_S355)}),
     ("platine de 70 mm S355", dict(tp_u=70), {"L": (70, LA.FY_S355_80, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "pcn"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "platine de 20 mm, f_y et f_u saisis tels quels"),
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "platine de 20 mm, f_y et f_u saisis tels quels"),
    hors_table=(dict(tp_u=300), "platine"))
 
 # reprise A2 (NON CONSERVATIF au commit de base) : la gorge de PLEINE RÉSISTANCE prend la f_y de l'ÂME à t = t_w,

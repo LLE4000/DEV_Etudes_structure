@@ -237,21 +237,21 @@
  },
  "WE_finplate": {
   "inp": {
-   "prof_S": "Personnalisé",
+   "profil_S": "Personnalisé",
    "hS_u": 547,
    "bS_u": 210,
    "twS_u": 9,
    "tfS_u": 15.7,
    "rS_u": 24,
-   "nu_S": "S275",
-   "prof_P": "Personnalisé",
+   "nuance_S": "S275",
+   "profil_P": "Personnalisé",
    "hP_u": 800,
    "bP_u": 300,
    "twP_u": 15,
    "tfP_u": 30,
    "rP_u": 27,
-   "nu_P": "S275",
-   "nu_pl": "S275",
+   "nuance_P": "S275",
+   "nuance_pl": "S275",
    "d_top": 60,
    "d_nt": 0,
    "d_nb": 0,
@@ -268,7 +268,7 @@
    "e1_u": 40,
    "e2b_u": 40,
    "V_Ed": 350,
-   "g_M1": 1.0
+   "gamma_M1": 1.0
   },
   "eta_max": 0.7776733171357232,
   "gov": "pcg",
@@ -1026,7 +1026,7 @@
  "cat_C": {
   "inp": {
    "cat": "C",
-   "classe": "10.9",
+   "classe_boulon": "10.9",
    "mu_s": 0.4,
    "e1_u": 35,
    "p1_u": 60
@@ -1277,8 +1277,8 @@
  },
  "petit": {
   "inp": {
-   "prof_S": "IPE 200",
-   "prof_P": "IPE 300",
+   "profil_S": "IPE 200",
+   "profil_P": "IPE 300",
    "hp_u": 110,
    "z_C": 35,
    "n1_u": 2,
@@ -1415,8 +1415,8 @@
  },
  "gros": {
   "inp": {
-   "prof_S": "HEB 500",
-   "prof_P": "HEB 600",
+   "profil_S": "HEB 500",
+   "profil_P": "HEB 600",
    "hp_u": 340,
    "n1_u": 5,
    "V_Ed": 600,

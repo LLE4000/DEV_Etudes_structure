@@ -106,12 +106,12 @@ def _base(cle):
 def _sub(d, u):
     """Une substitution du moteur (``R.subs`` : données simples) au contrat du gabarit : ses termes à quatre chiffres
     significatifs (les décimales fixes de la note A4 tombent), γM2 des sections nettes nommé γM2,net quand il diffère."""
-    net = abs(u.g_M2n - u.g_M2) > 1e-12
+    net = abs(u.gamma_M2n - u.gamma_M2) > 1e-12
     vals = {}
     for k, v in d["vals"].items():
         # (étape 5, S3 point 5) « n_trous » du moteur, que l'écran compose, s'écrit en ligne, « ntrous », comme « γM2,net »
         sym, x = v[0].replace("_", ""), v[1]
-        if net and sym == "γM2" and x == u.g_M2n:
+        if net and sym == "γM2" and x == u.gamma_M2n:
             sym = "γM2,net"
         vals[k] = (sym, x)
     if d.get("lit"):                    # une somme terme à terme : la forme littérale du moteur (« Σx² + Σy² »)
@@ -240,17 +240,17 @@ def limites(R):
     """« Limites » : les poutres, les couvre-joints de chaque semelle, les éclisses d'âme (fy/γM0, fy/(√3·γM0),
     fu/γM2,net), les boulons (αv·fub/γM2, par plan)."""
     u = R.u
-    out = B.limites_acier(B.designation("Poutres", u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u)
+    out = B.limites_acier(B.designation("Poutres", u.profil_P, u.nuance_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u)
     for g in ([R.grp.s] if R.sym else [R.grp.s, R.grp.i]):
         de = "" if R.sym else " – semelle " + g.qui
         for p, nom in (("e", "Couvre-joint extérieur"), ("i", "Demi-plats intérieurs")):
             if not g["a_" + p]:
                 continue
             fy, fu = g["fy_" + p], g["fu_" + p]
-            piece = B.designation(nom + de, "", u["nu_" + g.K], fy, fu) + ", tp = " + D.fmt(g["t" + p]) + " mm"
+            piece = B.designation(nom + de, "", u["nuance_" + g.K], fy, fu) + ", tp = " + D.fmt(g["t" + p]) + " mm"
             out += B.limites_acier(piece, fy, fu, u)
     w = R.ame
-    out += B.limites_acier(B.designation("Éclisses d'âme", "", u.nu_w, w.fy, w.fu) + ", tp = " + D.fmt(w.tp) + " mm",
+    out += B.limites_acier(B.designation("Éclisses d'âme", "", u.nuance_w, w.fy, w.fu) + ", tp = " + D.fmt(w.tp) + " mm",
                            w.fy, w.fu, u)
-    out += B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe))
+    out += B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe_boulon))
     return out

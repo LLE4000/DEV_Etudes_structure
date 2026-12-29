@@ -60,10 +60,10 @@ DEPART = {"garde_corps": [("charges/Q", "0,1")], "soudures": [("prereglage", "re
           "poutre": [("b", "30"), ("h", "60"), ("sections/0/M_inf", "40"), ("sections/0/V", "50")],
           "dalle": [("sections/0/My_inf", "10"), ("sections/0/V", "20")]}
 # un élément par NIVEAU : les saisies qui y mènent depuis la note neuve
-ACIER_HORS_TABLE = [("v/prof_P", "Personnalisé"), ("v/hP_u", "900"), ("v/bP_u", "400"), ("v/twP_u", "260"), ("v/tfP_u", "260"), ("v/rP_u", "20")]
+ACIER_HORS_TABLE = [("v/profil_P", "Personnalisé"), ("v/hP_u", "900"), ("v/bP_u", "400"), ("v/twP_u", "260"), ("v/tfP_u", "260"), ("v/rP_u", "20")]
 ETATS = {
     "assemblages": {"p": [], "f": [("v/V_Ed", "150")], "v": [("v/V_Ed", "-60")], "r": [("v/V_Ed", "400")], "x": ACIER_HORS_TABLE,
-                    "c": [("v/prof_P", "Personnalisé"), ("v/hP_u", "")]},
+                    "c": [("v/profil_P", "Personnalisé"), ("v/hP_u", "")]},
     "plancher": {"p": [], "f": [("plancher/q_presentes", "1,8")], "r": [("charges/+", "lineaire")],
                  "c": [("plancher/hourdis/type_cat", "Hourdis générique 200 · à renseigner")]},
     "garde_corps": {"p": [], "f": [("charges/Qr", "0,62")], "v": [("charges/Q", "0")], "r": [("charges/Qr", "1")], "x": [("fixation/soudure/a", "2")]},

@@ -61,8 +61,8 @@ POTEAU = FAMILLE.Porteur(nom=_nom, piece=_piece, bord=lambda R: "sans pince vert
 def _f_g(R):
     u = R.u
     if R.tying:
-        return ("fu,P", R.fu_P), ("γMu", u.g_Mu)
-    return ("fy,P", R.fy_P), ("γM0", u.g_M0)
+        return ("fu,P", R.fu_P), ("γMu", u.gamma_Mu)
+    return ("fy,P", R.fy_P), ("γM0", u.gamma_M0)
 
 
 def _tfP(R, c):
@@ -106,14 +106,14 @@ def _ahP(R, c):
     else:
         eta1 = ((R.n_1 - 1) * R.p_1 - R.n_1 * R.d_0 / 2.0) / d2
         b1, g1 = R.p_3 / d2, R.d_0 / d2
-        mpl = R.fu_P * R.tw_P * R.tw_P / (4 * u.g_Mu)
+        mpl = R.fu_P * R.tw_P * R.tw_P / (4 * u.gamma_Mu)
         brut = eta1 + 1.5 * math.sqrt(1 - b1) * math.sqrt(1 - g1)          # le signe de FRd,u (``sci``)
         dd = dict(d2=("ℓ", d2))
         lignes += [Sub("η1", "((n1 - 1)*p1 - n1*d0/2)/d2", dict(dd, n1=("n1", R.n_1), p1=("p1", R.p_1), d0=("d0", R.d_0)),
                        eta1, ""),
                    Sub("β1", "p3/d2", dict(dd, p3=("p3", R.p_3)), b1, ""),
                    Sub("γ1", "d0/d2", dict(dd, d0=("d0", R.d_0)), g1, ""),
-                   Sub("Mpl", "fu*tw**2/(4*gMu)", dict(fu=("fu,P", R.fu_P), tw=("tw,P", R.tw_P), gMu=("γMu", u.g_Mu)), mpl,
+                   Sub("Mpl", "fu*tw**2/(4*gMu)", dict(fu=("fu,P", R.fu_P), tw=("tw,P", R.tw_P), gMu=("γMu", u.gamma_Mu)), mpl,
                        "N·mm/mm")]
         if brut > 0:
             lignes.append(Sub("FRd,u", "8*Mpl/(1 - b1)*(eta1 + 1.5*sqrt(1 - b1)*sqrt(1 - g1))/1000",
@@ -126,7 +126,7 @@ def _ahP(R, c):
 
 
 # le poinçonnement hors chaînage : γM2 (EN 1993-1-8 Tableau 3.4, celui des boulons)
-DEVELOPPEMENTS = dict(FAMILLE.developpements(POTEAU, lambda R: ("γM2", R.u.g_M2)), tfP=_tfP, twtP=_twtP, ahP=_ahP)
+DEVELOPPEMENTS = dict(FAMILLE.developpements(POTEAU, lambda R: ("γM2", R.u.gamma_M2)), tfP=_tfP, twtP=_twtP, ahP=_ahP)
 
 
 def developpement(R, c):

@@ -46,14 +46,14 @@ def lignes_entete(R):
     détaillée (elle est cotée sur le plan de principe)."""
     u = R.u
     grugee = bool(N(u.d_nt) or N(u.d_nb))
-    l1 = ("Poteau " + _prof(R, "P") + " " + u.nu_P + " · appui : " + str(R.appui).lower()
-          + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
+    l1 = ("Poteau " + _prof(R, "P") + " " + u.nuance_P + " · appui : " + str(R.appui).lower()
+          + "    |    Poutre portée " + _prof(R, "S") + " " + u.nuance_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
-          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C + " · hc " + nb(R.L_C))
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nuance_C + " · hc " + nb(R.L_C))
     # une aile soudée n'a pas de boulons : sa gorge (24/12/2026 — « Boulons M20 … Groupe S 4 × 1 · soudée » les décrivait
     # encore ; les mots des cornières poutre–poutre)
     if R.bolt_S or R.bolt_P:
-        b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
+        b = ("Boulons " + R.boulon + " " + u.classe_boulon + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
              + (" surdim." if R.k_trou != 1 else ""))
     else:
         b = "Cornières soudées"
@@ -129,13 +129,13 @@ def segments_hypotheses(R):
     if R.tying:
         seg.append(("tying : force de chaînage seule, fu/γMu (" + MSB + "§2.3)",
                     "tying : NEd seul, fu/γMu (" + MSB + "§2.3)",
-                    "tying : NEd seul, γMu " + ES.saisie(N(u.g_Mu), 2)))
+                    "tying : NEd seul, γMu " + ES.saisie(N(u.gamma_Mu), 2)))
     seg.append(("au poteau : VEd·e = " + F(R.M_col, 1) + " kNm à reporter au calcul d'élément",
                 "au poteau VEd·e = " + F(R.M_col, 1) + " kNm",
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
-    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + GM.mention("gamma_M0", u.g_M0) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
+    suffixe = " · γM3 " + ES.saisie(N(u.gamma_M3), 2) if u.cat != "A" else ""
+    g = "γM0 " + ES.saisie(N(u.gamma_M0), 2) + GM.mention("gamma_M0", u.gamma_M0) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2)
+    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.gamma_M2), N(u.gamma_M2n))))
     return seg
 
 
@@ -197,7 +197,7 @@ class PlanPrincipePP(PlanPrincipe):
         u = R.u
         fix = []
         if R.bolt_S or R.bolt_P:
-            fix.append("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0))
+            fix.append("Boulons " + R.boulon + " " + u.classe_boulon + " – trous Ø" + ES.saisie(R.d_0, 0))
         if R.bolt_S:
             fix.append("S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S))
         else:
@@ -211,9 +211,9 @@ class PlanPrincipePP(PlanPrincipe):
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – doubles cornières",
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
-                 ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
-                  "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C,
+                 ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nuance_P,
+                  "S : " + _prof(R, "S") + " " + u.nuance_S, 0.165),
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nuance_C,
                   "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm"
                   + (" · recoupe " + ES.saisie(N(u.rec_S), 0) if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", " – ".join(fix), vis, 0.245),

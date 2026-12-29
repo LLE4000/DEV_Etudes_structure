@@ -111,7 +111,7 @@ def mots_abimes(ouverte=False):
     if ouverte:
         C._est_symbole = lambda base, reste, autres=(): garde(base, reste, autres) or (reste.isalpha() and reste.islower() and len(base + reste) <= 5)
     try:
-        for chg in ({}, {"v/prof_P": "HEB 500", "v/boulon_u": "M12", "v/dis_s": E.DEUX, "v/bpi_s": "110", "v/els": "Oui", "v/t_fo": "6", "v/hp_w": "390",
+        for chg in ({}, {"v/profil_P": "HEB 500", "v/boulon_u": "M12", "v/dis_s": E.DEUX, "v/bpi_s": "110", "v/els": "Oui", "v/t_fo": "6", "v/hp_w": "390",
                          "v/nr_w": "7", "v/p1_w": "58", "v/combis/0/N": "300"},
                     {"v/dis_s": E.DEUX, "v/bpi_s": "110", "v/boulon_u": "M16", "v/nf_s": "4", "v/w_s": "95", "v/p2_s": "50", "v/combis/0/N": "300"}):
             v = A.resultat(neuf(**chg))["volets"]
@@ -166,7 +166,7 @@ def controles():
     # ============================================================== 2. le cadre Données
     etats = {"défaut": {}, "semelles différentes": {"v/sym": False}, "intérieur": {"v/dis_s": E.INT}, "extérieur + intérieur, 4 files": {"v/dis_s": E.DEUX, "v/nf_s": "4"},
              "inférieure à 4 files": {"v/sym": False, "v/nf_i": "4", "v/dis_i": E.INT}, "catégorie B": {"v/cat": "B"}, "catégorie C": {"v/cat": "C"},
-             "service": {"v/els": True}, "profilé personnalisé": {"v/prof_P": PERSO}, "acier personnalisé": {"v/nu_w": PERSO}}
+             "service": {"v/els": True}, "profilé personnalisé": {"v/profil_P": PERSO}, "acier personnalisé": {"v/nuance_w": PERSO}}
     ecarts = {}
     for nom, chg in etats.items():
         e = neuf(**chg)
@@ -254,7 +254,7 @@ def controles():
     e = neuf()
     v0 = dict(u_de(e))
     msgs = {k: A.modifier(e, k.split("/"), x) for k, x in (("v/nr_s", "9"), ("v/nr_s", "2,5"), ("v/nc_w", "6"), ("v/nr_w", "0"), ("v/tpe_s", "-5"),
-                                                            ("v/g_M2", "0"), ("v/dis_s", "Dessus"), ("v/g_j", ""), ("v/inconnu", "1"))}
+                                                            ("v/gamma_M2", "0"), ("v/dis_s", "Dessus"), ("v/g_j", ""), ("v/inconnu", "1"))}
     c("3 · refus : 9 rangées, 2,5 rangées, 6 colonnes, 0 rangée, épaisseur négative, γ nul, option inconnue, jeu vide, champ inconnu — saisies intactes",
       all(msgs.values()) and u_de(e) == v0 and "8 au plus" in msgs["v/nr_s"] or "entier" in msgs["v/nr_s"], msgs)
     c("3 · … et le message de la borne nomme le champ : « rangées par côté : 8 au plus »", A.modifier(e, ["v", "nr_s"], "9") == "rangées par côté : 8 au plus (« 9 »)")
@@ -424,16 +424,16 @@ def controles():
     Rs = R_de(e)
     c("6 · sous M = 120, V = 150, le joint du bureau est refusé ; « Appliquer » la solution conseillée le rend conforme (M20, 36 boulons), efforts et profilé gardés",
       not R_de(avec_combi(0, 150, 120)).verified and Rs.verified and u_de(e)["boulon_u"] == "M20" and Rs.n_boulons == 36
-      and u_de(e)["combis"] == [{"nom": "ELU 1 · gravitaire", "N": 0.0, "V": 150.0, "M": 120.0}] and u_de(e)["prof_P"] == "HEA 280", (Rs.statut, Rs.n_boulons))
+      and u_de(e)["combis"] == [{"nom": "ELU 1 · gravitaire", "N": 0.0, "V": 150.0, "M": 120.0}] and u_de(e)["profil_P"] == "HEA 280", (Rs.statut, Rs.n_boulons))
     c("6 · une solution inconnue est refusée", "Solution refusée" in (A.modifier(neuf(), ["solution"], "999 M99") or ""))
     # (relecture, R-02) des demi-plats intérieurs : la file écartée de leur bord, « Proposer » trouve ce que l'écran vérifie
-    e = neuf(**{"v/prof_P": "IPE 360", "v/dis_s": E.DEUX, "v/combis/0/V": "12", "v/combis/0/M": "72"})
+    e = neuf(**{"v/profil_P": "IPE 360", "v/dis_s": E.DEUX, "v/combis/0/V": "12", "v/combis/0/M": "72"})
     sel, X = net(A.selecteur(e, "solution")), A.propositions(CFG, u_de(e))
     A.modifier(e, ["solution"], AC.nom_solution(X.solutions[0].u) if X.solutions else "aucune")
     c("6 · IPE 360, « Extérieur + intérieur », M = 72 : quatre solutions, « 22 M16 · semelles 2 × 2 · âme 3 × 1 » d'abord (« aucun boulon ne loge » avant) ; "
       "« Appliquer » donne un joint conforme", "22 M16 · semelles 2 × 2 · âme 3 × 1" in sel and "Aucune solution" not in sel and len(X.solutions) == 4 and R_de(e).verified,
       (sel[:300], R_de(e).statut))
-    e = neuf(**{"v/prof_P": "HEM 200", "v/nu_P": "S355", "v/nu_s": "S355", "v/nu_w": "S355", "v/dis_s": E.INT, "v/combis/0/V": "20", "v/combis/0/M": "260"})
+    e = neuf(**{"v/profil_P": "HEM 200", "v/nuance_P": "S355", "v/nuance_s": "S355", "v/nuance_w": "S355", "v/dis_s": E.INT, "v/combis/0/V": "20", "v/combis/0/M": "260"})
     sel = net(A.selecteur(e, "solution"))
     c("6 · HEM 200, M = 260 : aucune solution — le meilleur joint essayé est nommé, avec ce qui y reste au-delà de 100 % (2 × 75 × 40 à 260/0,13 = 2 000 kN)",
       "Aucune solution avec ce profilé. Au mieux, avec 68 M20 · semelles 2 × 8 · âme 2 × 1 : Couvre-joints · intérieurs – traction reste à 139 % (2 000,0 kN > 1 434,8 kN)." in sel, sel[:420])      # (étape 5, la suite SUIT : les milliers séparés)
@@ -457,8 +457,8 @@ def controles():
       selp.startswith("Profilés qui conviennent · poutres") and "HEA 450" in selp and "sans solution" in selp, selp[:300])
     if offert:
         CR.choisir_profil(CFG, u_de(e), "HEA 450")
-    c("6 · le profilé retenu arrive avec SA solution : le joint est conforme", u_de(e)["prof_P"] == "HEA 450" and R_de(e).verified, R_de(e).statut)
-    e = neuf(**{"v/prof_P": "IPE 80"})
+    c("6 · le profilé retenu arrive avec SA solution : le joint est conforme", u_de(e)["profil_P"] == "HEA 450" and R_de(e).verified, R_de(e).statut)
+    e = neuf(**{"v/profil_P": "IPE 80"})
     rs = net(A.resultat(e)["resultat"])
     c("6 · IPE 80 : aucun boulon ne loge dans la semelle — c'est dit, sans proposer de profilé de la même famille",
       "Aucun boulon (M12 à M36) ne loge dans la semelle" in rs and 'data-pk="profil_solution"' not in A.resultat(e)["resultat"], rs[:300])
@@ -484,12 +484,12 @@ def controles():
 
     # ============================================================== 8. le changement de configuration
     e = A.normaliser({"version": 1, "assemblages": [A.nouvel_assemblage("plat_ame")], "actif": 0})
-    for k, x in (("v/id_red", "LL"), ("v/classe", "10.9"), ("v/id_rep", "P3"), ("v/prof_P", "HEB 300")):
+    for k, x in (("v/id_red", "LL"), ("v/classe_boulon", "10.9"), ("v/id_rep", "P3"), ("v/profil_P", "HEB 300")):
         A.modifier(e, k.split("/"), x)
     A.modifier(e, ["type"], CLE)
     c("8 · un plat d'âme devient un joint par éclisses : son repère, son rédacteur et la classe de ses boulons suivent ; le profilé repart du défaut du joint (HEA 280)",
-      (u_de(e)["id_rep"], u_de(e)["id_red"], u_de(e)["classe"], u_de(e)["prof_P"]) == ("P3", "LL", "10.9", "HEA 280")
-      and e["assemblages"][0]["cas_vu"] == AC.CAS_GOUVERNANT and e["assemblages"][0]["visserie"] == E.VISSERIE_DEFAUT and R_de(e) is not None, u_de(e)["prof_P"])
+      (u_de(e)["id_rep"], u_de(e)["id_red"], u_de(e)["classe_boulon"], u_de(e)["profil_P"]) == ("P3", "LL", "10.9", "HEA 280")
+      and e["assemblages"][0]["cas_vu"] == AC.CAS_GOUVERNANT and e["assemblages"][0]["visserie"] == E.VISSERIE_DEFAUT and R_de(e) is not None, u_de(e)["profil_P"])
     # les PINCES du prédimensionnement (k·d0) sont propres à chaque configuration : elles ne suivent pas. Une note neuve
     # s'ouvre en doubles cornières (e1 = 1,6·d0) ; passée à « Éclisses » par le menu, elle cherchait ses solutions avec
     # 1,6·d0 et proposait autre chose que le même joint ajouté à la note — le harnais navigateur l'a montré (03/12/2026)
@@ -523,13 +523,13 @@ def controles():
       and RG.trouver("plat_ame")[1].paquet == "acier.assemblages.poutre_poutre.plat_ame")
     d0 = E.defaults()
     batterie = {"défaut": d0, "note du bureau": dict(d0, **B.BUREAU), "extérieur + intérieur": dict(d0, dis_s=E.DEUX, nf_s="4", nr_s=3, w_s=130, p2_s=55, bpi_s=110),
-                "semelles différentes, cat. B, service": dict(d0, sym="Non", dis_i=E.DEUX, nr_i=3, tpe_i=12, els="Oui", cat="B", classe="10.9"),
+                "semelles différentes, cat. B, service": dict(d0, sym="Non", dis_i=E.DEUX, nr_i=3, tpe_i=12, els="Oui", cat="B", classe_boulon="10.9"),
                 "lourd (4 files, 8 combinaisons)": dict(d0, sym="Non", dis_s=E.DEUX, dis_i=E.DEUX, nf_s="4", nf_i="4", nr_s=4, nr_i=4, w_s=130, w_i=130, p2_s=55,
-                                                         p2_i=55, bpi_s=110, bpi_i=110, nr_w=3, nc_w=4, els="Oui", cat="C", classe="10.9",
+                                                         p2_i=55, bpi_s=110, bpi_i=110, nr_w=3, nc_w=4, els="Oui", cat="C", classe_boulon="10.9",
                                                          combis=[dict(nom=f"ELU {i + 1} · combinaison au nom assez long", N=10.0 * i, V=88.0 - 20 * i, M=22.88 * (1 - i / 3))
                                                                  for i in range(8)]),
                 "non vérifié": dict(d0, combis=cas(300, 260, 140), e1_s=20), "sans combinaison": dict(d0, combis=[]),
-                "profilé personnalisé": dict(d0, prof_P=PERSO, hP_u=300, bP_u=200, twP_u=9, tfP_u=14, rP_u=18, bpe_s=200, w_s=110, hp_w=220)}
+                "profilé personnalisé": dict(d0, profil_P=PERSO, hP_u=300, bP_u=200, twP_u=9, tfP_u=14, rP_u=18, bpe_s=200, w_s=110, hp_w=220)}
     infos = {"nom_projet": "Essai", "partie": "J1", "date": "03/12/2026", "indice": "A", "visserie": ""}
     bilan, textes = {}, {}
     for nom, u in batterie.items():
@@ -592,7 +592,7 @@ def controles():
       "restent, la résistance du joint et la part de l'âme (« Iw/I = 0,071 ») s'écrivent sans pourcentage",
       not restes and "OK" in textes[("défaut", True)][0] and "Mj,Rd = 96,7 kNm < Mpl,Rd" in re.sub(r"\s+", " ", textes[("défaut", True)][0])
       and all("Iw/I = 0,071" in re.sub(r"\s+", " ", textes[("défaut", s_)][0]) for s_ in (False, True)), restes)
-    faible = M.compute(dict(d0, boulon_u="M12", classe="4.6", nr_s=1, e1_s=30, e1b_s=30))
+    faible = M.compute(dict(d0, boulon_u="M12", classe_boulon="4.6", nr_s=1, e1_s=30, e1b_s=30))
     tf_ = {s_: re.sub(r"\s+", " ", " ".join(texte_pdf(NO.generer_note(faible, dict(infos, **{SANS_TAUX: s_})))[:-1])) for s_ in (False, True)}
     c("9 · un joint sous le quart de la résistance de la poutre : son avis s'imprime ENTIER, avec ou sans les taux (« Mj,Rd = … kNm < 0,25·Mpl,Rd = … kNm »)",
       all("Joint sous le quart de la résistance de la poutre (avis)" in tf_[s_] and re.search(r"Mj,Rd = [\d,]+ kNm < 0,25·Mpl,Rd = [\d,]+ kNm", tf_[s_]) for s_ in (False, True))
@@ -665,7 +665,7 @@ def controles_champs():
 
     etats = {"défaut": {}, "semelles différentes": {"v/sym": False}, "intérieur": {"v/dis_s": E.INT}, "extérieur + intérieur, 4 files": {"v/dis_s": E.DEUX, "v/nf_s": "4"},
              "inférieure à 4 files": {"v/sym": False, "v/nf_i": "4", "v/dis_i": E.INT}, "catégorie B": {"v/cat": "B"}, "catégorie C": {"v/cat": "C"},
-             "service": {"v/els": True}, "profilé personnalisé": {"v/prof_P": PERSO}, "acier personnalisé": {"v/nu_w": PERSO}}
+             "service": {"v/els": True}, "profilé personnalisé": {"v/profil_P": PERSO}, "acier personnalisé": {"v/nuance_w": PERSO}}
     complements = {"profilé personnalisé": (("hP_u", 300), ("bP_u", 200), ("twP_u", 9), ("tfP_u", 14), ("rP_u", 18), ("bpe_s", 200), ("w_s", 110), ("hp_w", 220)),
                    "acier personnalisé": (("fy_u", 300), ("fu_u", 450))}
     vivants, vus = {}, set()
@@ -750,7 +750,7 @@ MUTATIONS = [
     ("continuite", "    return _table_efforts(R, R.cas_de.get(\"bv_w\", R.cas_gouv))\n", "    return _table_efforts(R, 0)\n", "le tableau des boulons d'une autre combinaison", "4 ·"),
     ("continuite", "    cas = vu if 0 <= vu < len(R.cas) else None\n", "    cas = None\n", "la vue Efforts sourde à la combinaison choisie", "5 ·"),
     ("continuite", "    retouchables=RETOUCHABLES, grilles=GRILLES,", "    retouchables=frozenset(), grilles=GRILLES,", "aucune retouche proposée", "6 ·"),
-    ("continuite", "    return \"prof_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),
+    ("continuite", "    return \"profil_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),
     ("continuite", "    if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith((\"els_se\", \"els_am\")):\n", "    if False:\n", "la poutre jamais nommée quand elle bloque", "6 ·"),
     ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
@@ -761,7 +761,7 @@ MUTATIONS = [
     ("continuite", "cl.pire.limite + \" (semelle \" + cl.pire.semelle + \")\"", "cl.pos.limite + \" (semelle \" + cl.pos.semelle + \")\"", "la limite de M > 0 écrite sous un Mj,Rd de M < 0", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
     ("continuite", "[\"id_rep\", (\"aide\", C.esc(DOMAINE))]", "[\"id_rep\"]", "le domaine d'emploi effacé", "2 ·"),
-    ("continuite", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\"})", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\", \"k_e1\", \"k_p1\", \"k_e2\"})",
+    ("continuite", "\"gamma_M2n\", \"gamma_M3\", \"gamma_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\"})", "\"gamma_M2n\", \"gamma_M3\", \"gamma_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\", \"k_e1\", \"k_p1\", \"k_e2\"})",
      "les pinces du prédimensionnement héritées d'une autre configuration", "8 ·"),
     ("carte", "    dessins = cfg.vues(R, niveau, _hl(R), el) if getattr(cfg, \"vues_avec_etat\", False) else cfg.vues(R, niveau, _hl(R))\n",
      "    dessins = cfg.vues(R, niveau, _hl(R))\n", "l'état d'écran non passé aux vues", "5 ·"),

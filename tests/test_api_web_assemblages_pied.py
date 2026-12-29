@@ -59,6 +59,9 @@ from api_web import commun as C  # noqa: E402
 import ecarts_dessin as ED  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
+# (étape 4-B, 29/12/2026) le gel a figé les saisies sous leurs noms d'AVANT (« nu_P », « g_M2 », « classe »…) et il ne se refait pas :
+# on les lui présente sous ces noms-là, par la table du routeur lue à l'envers ; les valeurs, elles, sont celles du site d'aujourd'hui
+from noms_d_avant import saisies_d_avant  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = 40                                         # jeux tirés au hasard (partie 3) : ceux du gel
@@ -143,7 +146,7 @@ def element_tire(rng):
     e = E.element_defaut(t)
     e.update(x=rng.choice([0, 0, 0, 20, -40]), y=rng.choice([0, 0, 0, 30, -25]), rot=rng.choice([0, 0, 90]))
     if t == E.TYPE_I:
-        e["prof"] = rng.choice(["HEA 200", "HEA 300", "HEB 240", "IPE 300", PERSO])
+        e["profil"] = rng.choice(["HEA 200", "HEA 300", "HEB 240", "IPE 300", PERSO])
     e.update(h=rng.choice([140, 200, 260]), b=rng.choice([100, 150, 200]), t=rng.choice([6, 8, 10]), d=rng.choice([60, 120, 160]),
              tw=rng.choice([7, 9]), tf=rng.choice([10, 14]), r=rng.choice([0, 12]))
     return e
@@ -177,14 +180,14 @@ def tirage(rng):
             d["forme"] = E.FORME_RHS
             d.update(h_u=rng.choice([200, 250]), b_u=rng.choice([200, 150]), t_u=rng.choice([8, 10, None]))
         elif rng.random() < 0.15:
-            d["prof_c"] = PERSO
+            d["profil_c"] = PERSO
             if rng.random() < 0.5:
                 d.update(h_u=None, b_u=None, tw_u=None, tf_u=None)       # vides : vérification suspendue
             else:
                 p = rng.choice(DB["profils"])
                 d.update(h_u=p["h"], b_u=p["b"], tw_u=p["tw"], tf_u=p["tf"], r_u=p["r"])
         else:
-            d["prof_c"] = rng.choice(["HEA 200", "HEA 300", "HEB 300", "HEB 400", "IPE 400"])
+            d["profil_c"] = rng.choice(["HEA 200", "HEA 300", "HEB 300", "HEB 400", "IPE 400"])
     else:
         bp, lp = float(str(d["bp_u"]).replace(",", ".")), float(str(d["lp_u"]).replace(",", "."))
         if rng.random() < 0.5:
@@ -225,7 +228,7 @@ def figeable(src, mod=A):
     u, v, R, e = chemin_site(src, mod)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: u.get(k) for k in E.defaults() if k not in E.LISTES}, "vides": v, "erreur": e,
+    return {"saisies": saisies_d_avant({k: u.get(k) for k in E.defaults() if k not in E.LISTES}), "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 
@@ -264,10 +267,10 @@ def champs_du_cadre(e):
 ecarts_cadre = []
 etats_cadre = {"manuel": neuf(), "complet": neuf(True)}
 for nom, ch in (("manuel ETA", {"typ_a": E.TYPE_ETA}), ("manuel crosse", {"typ_a": E.TYPE_CROSSE}),
-                ("manuel acier perso", {"nu_pl": PERSO}), ("complet ETA", {"mode": E.MODE_COMPLET, "typ_a": E.TYPE_ETA}),
+                ("manuel acier perso", {"nuance_pl": PERSO}), ("complet ETA", {"mode": E.MODE_COMPLET, "typ_a": E.TYPE_ETA}),
                 ("complet RHS", {"mode": E.MODE_COMPLET, "forme": E.FORME_RHS}),
-                ("complet profilé perso", {"mode": E.MODE_COMPLET, "prof_c": PERSO, "h_u": 300, "b_u": 300, "tw_u": 9, "tf_u": 14, "r_u": 27}),
-                ("complet acier perso", {"mode": E.MODE_COMPLET, "nu_c": PERSO, "fy_u": 300, "fu_u": 430, "bw_u": 0.8})):
+                ("complet profilé perso", {"mode": E.MODE_COMPLET, "profil_c": PERSO, "h_u": 300, "b_u": 300, "tw_u": 9, "tf_u": 14, "r_u": 27}),
+                ("complet acier perso", {"mode": E.MODE_COMPLET, "nuance_c": PERSO, "fy_u": 300, "fu_u": 430, "bw_u": 0.8})):
     etats_cadre[nom] = etat_de(dict(E.defaults(), **ch))
 for nom, e in etats_cadre.items():
     u = A._actif(e)["values"]
@@ -285,8 +288,8 @@ chk("calcul manuel : huit rubriques pensées (Assemblage, Platine, Boulons, Él�
                            "Efforts ELU", "Options"], secs_m)
 chk("vérification complète : sept rubriques (Poteau et Tiges d'ancrage à la place des tables)",
     secs_c == ["Assemblage", "Poteau", "Platine", "Tiges d'ancrage", "Béton et massif", "Efforts ELU", "Options"], secs_c)
-for nom_, d_, coefs in (("calcul manuel", dm, ("g_M0", "g_M2", "g_c", "a_cc", "C_f")),
-                        ("vérification complète", dc, ("g_M0", "g_M2", "g_Mc", "g_c", "a_cc", "C_f"))):
+for nom_, d_, coefs in (("calcul manuel", dm, ("gamma_M0", "gamma_M2", "gamma_c", "a_cc", "C_f")),
+                        ("vérification complète", dc, ("gamma_M0", "gamma_M2", "gamma_Mc", "gamma_c", "a_cc", "C_f"))):
     rub = re.findall(r'<div class="sec( open)?" data-sec="([^"]+)"( data-secondaire="1")?>', d_)
     op = d_.split('data-sec="op"')[1]
     chk(f"{nom_} : « Options », la dernière rubrique et la seule secondaire, porte les coefficients, la note (taux affichés "
@@ -307,7 +310,7 @@ chk("la table des boulons : une ligne par boulon (x, y, retirer), « Ajouter un 
     dm.count('data-chemin="v/tiges/') == 4 * 3 + 1 and 'data-chemin="grille/poser"' in dm
     and all(f'data-chemin="grille/{k}"' in dm for k in ("nx", "ny", "wx", "wy")) and "grille/poser" not in dc)
 chk("les éléments : type (noms courts AFF_TYPES), profilé, x, y, rotation ; un tube montre ses dimensions",
-    'data-chemin="v/elems/0/prof"' in dm and ">Profilé I/H<" in dm and 'data-chemin="v/elems/0/rot"' in dm
+    'data-chemin="v/elems/0/profil"' in dm and ">Profilé I/H<" in dm and 'data-chemin="v/elems/0/rot"' in dm
     and 'data-chemin="v/elems/0/h"' not in dm
     and 'data-chemin="v/elems/0/t"' in A.resultat(etat_de(dict(E.defaults(), elems=[E.element_defaut(E.TYPE_RHS)])))["donnees"])
 chk("l'aide « ? » d'un champ est celle de la carte Streamlit du mode (AIDES / AIDES_MANUEL)",
@@ -384,20 +387,20 @@ chk(f"les efforts des tiges (calcul manuel) = ce qu'écrivait manuel/ecran.ongle
 # cas « Charger ces données », bascule de mode
 site_ex = {i: d for i, _lab, d in PI.exemples()}
 chk(f"« Charger ces données dans l'outil » : les {len(site_ex)} cas du site = ceux des deux onglets Benchmark de l'écran "
-    "(mode compris ; gelés)", GEL.tenir("exemples", site_ex) and len(site_ex) >= 6, sorted(site_ex))
+    "(mode compris ; gelés)", GEL.tenir("exemples", {i: saisies_d_avant(d) for i, d in site_ex.items()}) and len(site_ex) >= 6, sorted(site_ex))
 diff_b = []
 for nom, src in [("défaut", E.defaults()), ("grille 3×2", dict(E.defaults(), tiges=PI.poser_grille({"nx": 3, "ny": 2, "wx": 360, "wy": 300}))),
                  ("deux éléments", dict(E.defaults(), elems=[E.element_defaut(), E.element_defaut(E.TYPE_PLAT)])),
                  ("tube RHS", dict(E.defaults(), elems=[dict(E.element_defaut(E.TYPE_RHS), h=200, b=150, t=8)])),
-                 ("profilé perso", dict(E.defaults(), elems=[dict(E.element_defaut(), prof=PERSO, h=280, b=260, tw=9, tf=15)])),
-                 ("complet → manuel", dict(E.defaults(), mode=E.MODE_COMPLET, n_ax=3, n_ay=2, w_x=380, w_y=420, prof_c="HEB 300"))]:
+                 ("profilé perso", dict(E.defaults(), elems=[dict(E.element_defaut(), profil=PERSO, h=280, b=260, tw=9, tf=15)])),
+                 ("complet → manuel", dict(E.defaults(), mode=E.MODE_COMPLET, n_ax=3, n_ay=2, w_x=380, w_y=420, profil_c="HEB 300"))]:
     e = etat_de(src)
     u = copy.deepcopy(A._actif(e)["values"])
     cible = E.MODE_MANUEL if E.est_complet(u) else E.MODE_COMPLET
     msg = A.modifier(e, ["v", "mode"], cible)
     v_site = A._actif(e)["values"]
     # acceptée : les saisies reprises et leur résultat ; refusée : la raison dite — et la note intacte
-    fige = {"message": msg, "valeurs": v_site, "resultat": None if msg else empreinte(r_de(e), _x=lambda x: x)}
+    fige = {"message": msg, "valeurs": saisies_d_avant(v_site), "resultat": None if msg else empreinte(r_de(e), _x=lambda x: x)}
     if not GEL.tenir(f"bascule_mode/{nom}", fige) or (msg and v_site != u):
         diff_b.append((nom, "refusée" if msg else "acceptée", msg))
 chk("la bascule de mode = ce que faisait ecran_saisie.changer_mode : reprise de la disposition (manuel ↔ complet), refus "
@@ -624,11 +627,11 @@ chk("un raidisseur s'ajoute ; « -y » s'écrit « −y » (comme l'écran)", u[
 avant = copy.deepcopy(A._actif(e))
 for chemin, v, quoi in ((["v", "elems", 0, "d"], "-10", "dimension négative"), (["v", "raid", 0, "L"], "-5", "raidisseur négatif (Streamlit : 0 en silence)"),
                         (["v", "elems", 0, "rot"], "45", "rotation 45°"), (["v", "elems", 0, "type"], "Cornière", "type inconnu"),
-                        (["v", "elems", 0, "prof"], "HEA 999", "profilé inconnu"), (["v", "raid", 0, "dir"], "+z", "sens inconnu"),
+                        (["v", "elems", 0, "profil"], "HEA 999", "profilé inconnu"), (["v", "raid", 0, "dir"], "+z", "sens inconnu"),
                         (["v", "tiges", 0, "x"], "abc", "nombre illisible"), (["v", "tiges", 9, "x"], "1", "ligne inconnue"),
                         (["grille", "nx"], "0", "grille : 0 file"), (["grille", "ny"], "2,5", "grille : 2,5 rangées"),
                         (["grille", "wx"], "-1", "grille : entraxe négatif"), (["v", "N_Ed"], "", "N_Ed vide (Streamlit : 0)"),
-                        (["v", "g_M0"], "0", "γ_M0 = 0"), (["v", "tp_u"], "-25", "épaisseur négative")):
+                        (["v", "gamma_M0"], "0", "γ_M0 = 0"), (["v", "tp_u"], "-25", "épaisseur négative")):
     msg = A.modifier(e, chemin, v)
     chk(f"refus : {quoi}", bool(msg) and A._actif(e) == avant, msg)
 for i in range(len(u["elems"])):
@@ -648,11 +651,11 @@ chk("bascule refusée (deux éléments) : la raison de l'écran est dite, le mod
     msg == "Vérification complète impossible : un seul élément soudé est admis." and A._actif(e)["values"]["mode"] == E.MODE_MANUEL, msg)
 e = neuf(True)
 A.modifier(e, ["v", "n_ax"], "3")
-A.modifier(e, ["v", "prof_c"], "HEB 300")
+A.modifier(e, ["v", "profil_c"], "HEB 300")
 A.modifier(e, ["v", "mode"], E.MODE_MANUEL)
 u = A._actif(e)["values"]
 chk("bascule vers le calcul manuel : la grille 3 × 2 devient six boulons, le HEB 300 un élément à l'axe",
-    len(u["tiges"]) == 6 and u["elems"][0]["prof"] == "HEB 300" and u["raid"] == [])
+    len(u["tiges"]) == 6 and u["elems"][0]["profil"] == "HEB 300" and u["raid"] == [])
 chk("grille dans la vérification complète : « Poser » refusé (files et rangées y sont des champs)",
     bool(A.modifier(neuf(True), ["grille", "poser"], 1)))
 e = neuf()
@@ -703,9 +706,9 @@ for complet in (False, True):
     A.choisir_section(e, "ancr", "M20")
     chk(f"{'complet' if complet else 'manuel'} : choisir M20 l'écrit dans les saisies", A._actif(e)["values"]["ancr"] == "M20")
 e = neuf(True)
-h = A.selecteur(e, "prof_c", ["HEB"])
-A.choisir_section(e, "prof_c", "HEB 260")
-chk("le sélecteur du poteau (complet) : HEB triés par hauteur, choisir HEB 260", ">HEB 260<" in h and A._actif(e)["values"]["prof_c"] == "HEB 260")
+h = A.selecteur(e, "profil_c", ["HEB"])
+A.choisir_section(e, "profil_c", "HEB 260")
+chk("le sélecteur du poteau (complet) : HEB triés par hauteur, choisir HEB 260", ">HEB 260<" in h and A._actif(e)["values"]["profil_c"] == "HEB 260")
 PIEGE = '<img src=x onerror=alert(1)>'
 fuites = []
 for complet in (False, True):
@@ -824,10 +827,10 @@ mute("bascule sans reprise de la disposition", PI.CV, "vers_manuel", lambda u: d
 # f_y avec la valeur de SAISIE équivalente que le moteur nomme (entrees.acier_epaisseur : « fy_saisie »), puis la
 # règle du « Personnalisé » (−10 MPa de 16 à 40 mm, −20 au-delà) rend la f_y retenue avant le passage. Mesuré au
 # commit de base f3a5f6d : platine 25 mm S355, 345 → 335 (taux 79,25 → 80,375 %).
-REPRISES = [("platine 25 mm S355 (calcul à la main)", False, "nu_pl", "p", {}, 345.0, 355.0),
-            ("platine 25 mm S355 (vérification complète)", True, "nu_pl", "p", {}, 345.0, 355.0),
-            ("platine 70 mm S355 (63 < t ≤ 80 : 325)", False, "nu_pl", "p", {"tp_u": "70"}, 325.0, 345.0),
-            ("poteau HEB 300 S355, tf = 19 mm (vérification complète)", True, "nu_c", "c", {"prof_c": "HEB 300"}, 345.0, 355.0)]
+REPRISES = [("platine 25 mm S355 (calcul à la main)", False, "nuance_pl", "p", {}, 345.0, 355.0),
+            ("platine 25 mm S355 (vérification complète)", True, "nuance_pl", "p", {}, 345.0, 355.0),
+            ("platine 70 mm S355 (63 < t ≤ 80 : 325)", False, "nuance_pl", "p", {"tp_u": "70"}, 325.0, 345.0),
+            ("poteau HEB 300 S355, tf = 19 mm (vérification complète)", True, "nuance_c", "c", {"profil_c": "HEB 300"}, 345.0, 355.0)]
 
 
 def reprises_pied():
@@ -898,10 +901,10 @@ from acier.assemblages.pied_poteau.platine_beton.manuel import moteur as PM_M  #
 from acier.formats import F  # noqa: E402
 
 RAISON_55 = "béton d'ancrage à 105,1 %, hors périmètre EC3"
-MANUEL_TIGES = dict(ancr="M12", classe="4.6", Mx_Ed=75, tp_u=30)       # traction des tiges 237,9 %
+MANUEL_TIGES = dict(ancr="M12", classe_boulon="4.6", Mx_Ed=75, tp_u=30)       # traction des tiges 237,9 %
 MANUEL_FJD = dict(beton="C25/30", N_Ed=2000, tp_u=30)                    # pression sous la platine 102,6 % de fjd
 # tiges hors de l'échelle de l'écran : l'ancien formateur F(η·100) écrivait « tiges à 1059,4 % » (contre-vérification 2)
-MANUEL_TIGES_999 = dict(ancr="M12", classe="4.6", Mx_Ed=210, tp_u=60)
+MANUEL_TIGES_999 = dict(ancr="M12", classe_boulon="4.6", Mx_Ed=210, tp_u=60)
 
 
 def complet55():

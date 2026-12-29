@@ -112,7 +112,7 @@ def semelles_dessus_ok(R):
 chk("vue en plan : semelle de la porteuse entière (± bP/2), semelle de la portée depuis la fin du grugeage supérieur, "
     "dans le champ — défaut, grugé en bas, porteuse étroite sans grugeage, grugeage long",
     semelles_dessus_ok(R0) and semelles_dessus_ok(moteur.compute(dict(d_nb=40, l_n=60)))
-    and semelles_dessus_ok(moteur.compute(dict(prof_P="IPE 300", d_top=50, d_nt=0, l_n=0, z_C=55)))
+    and semelles_dessus_ok(moteur.compute(dict(profil_P="IPE 300", d_top=50, d_nt=0, l_n=0, z_C=55)))
     and semelles_dessus_ok(moteur.compute(dict(l_n=300))))
 # ================================================================
 print("\n=== 6. Note (2 pages) ===")
@@ -145,7 +145,7 @@ chk("HYPOTHÈSES : textes exacts de la charte (défaut : NEd = 0, grugeage, cat 
 l_elu = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, cat="B")))
 l_ty = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, p3_u=140, bp_u=200, hp_u=180,
                                                    n1_u=2, p1_u=80, e1_u=50)))
-l_ty2 = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, d_nt=0, l_n=0, cat="B", g_M2n=1.2)))
+l_ty2 = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, d_nt=0, l_n=0, cat="B", gamma_M2n=1.2)))
 # Point 10 de la consolidation (01/11/2026) : un § du guide porte TOUJOURS « MSB P5 » (un § nu est de l'EN 1993-1-8) ;
 # le paquetage (lexicographique, « MSB P5 » une fois par ligne si possible) garde les formes longues des cordons.
 chk("HYPOTHÈSES : variantes (NEd ELU cat B ; tying k = 0,5 ; tying sans grugeage, γM2 ≠ γM2,net)",

@@ -23,9 +23,9 @@ E_ARR = "Arrondis intermédiaires de la source (αb = 0,61 pour 0,606 ; Fv,Rd = 
 E_AIRE = "La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A = 2b·tf + (h − 2tf)·tw + (4 − π)·r² = 11729 mm² (+0,25 %), d'où Av = 6030 au lieu de 6001 mm²."
 E_BLOC = "Hypothèse différente sur Anv : le chapitre « fin plate » de la source (§3.2.5.1) retire (n1 − 1)·d0 pour une poutre non grugée ; l'outil applique la règle du chapitre « double angle web cleats » (§4.2.3.1) : (n1 − 0,5)·d0, côté sécurité. Formule non modifiée ; la ligne suivante reproduit l'hypothèse de la source."
 
-IPEA = dict(prof_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nu_S="S275", nu_C="S275",
-            prof_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nu_P="S275", d_top=60,
-            d_nt=0, d_nb=0, l_n=0, g_h=10, boulon_u="M20", classe="8.8", z_C=50, e2b_u=40)
+IPEA = dict(profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275", nuance_C="S275",
+            profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nuance_P="S275", d_top=60,
+            d_nt=0, d_nb=0, l_n=0, g_h=10, boulon_u="M20", classe_boulon="8.8", z_C=50, e2b_u=40)
 
 
 def mix(*ds):
@@ -65,7 +65,7 @@ SRC = dict(
 def _bm4_anv_source(R):
     u = R.u
     anv = R.tw_S * (R.e1b_S + (R.n1_S - 1) * R.p1_S - (R.n1_S - 1) * R.d_0)
-    return (dv(0.5 * R.fu_S * R.Ant_S, u.g_M2n) + dv(R.fy_S * anv / S3, u.g_M0)) / 1000
+    return (dv(0.5 * R.fu_S * R.Ant_S, u.gamma_M2n) + dv(R.fy_S * anv / S3, u.gamma_M0)) / 1000
 
 
 BENCH = [
@@ -89,13 +89,13 @@ BENCH = [
              ["p. 5-77", "Âme – cisaillement section nette VRd,n", 956, rd("vnS"), "kN", E_AIRE],
              ["p. 5-77", "Âme – rupture de bloc VRd,b", 501, rd("vbS"), "kN", ""]]),
     dict(id="BM2", titre="§4.4 même exemple – résistances en traction (tying FEd = 370 kN), p. 5-80 à 5-82. Le guide utilise γMu = 1,1 sur fu : reproduit avec γM2 (sections nettes) = 1,1",
-         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, g_M2n=1.1)), rows=[
+         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, gamma_M2n=1.1)), rows=[
              ["p. 5-80", "Cornières – rupture de bloc en traction, cas 1", 2060, va("Vt1_B"), "kN", ""],
              ["p. 5-81", "Cornières – rupture de bloc en traction, cas 2", 2195, va("Vt2_B"), "kN", ""],
              ["p. 5-82", "Âme – traction section nette", 944, rd("tnS"), "kN", ""],
              ["p. 5-82", "Âme – rupture de bloc en traction, cas 1", 927, rd("tbS"), "kN", ""]]),
     dict(id="BM3", titre="§4.4 même exemple – tronçon en T équivalent des cornières (tying), p. 5-78 à 5-79. Le guide utilise fu/γMu : reproduit avec un acier de cornière personnalisé fy = fu = 430 MPa et γM0 = γM2 = 1,1",
-         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, nu_C=PERSO, fy_u=430, fu_u=430, bw_u=0.85, g_M0=1.1, g_M2=1.1)), rows=[
+         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, nuance_C=PERSO, fy_u=430, fu_u=430, bw_u=0.85, gamma_M0=1.1, gamma_M2=1.1)), rows=[
              ["p. 5-79", "Traction d'un boulon Ft,Rd,u", 160, va("Ft_Rd"), "kN", ""],
              ["p. 5-78", "Longueur efficace Σleff", 430, va("leff_T"), "mm", ""],
              ["p. 5-78", "Moment plastique Mpl,1,Rd,u", 4.2, va("Mpl_T"), "kNm", ""],
@@ -141,7 +141,7 @@ VALID = [
         ["Âme porteuse – résistance au cisaillement local", 595.7655777132654, 595.765577713265, rd("vlP"), "kN"],
         ["Ailes B – moment résistant élastique dans leur plan", 21.359166666666663, 21.3591666666667, rd("flB"), "kNm"]]),
     dict(id="VAL-B", titre="Cas par défaut modifié : ailes B soudées (a = 5 mm, retours 40 mm), NEd = 50 kN, HEd = 20 kN, boulons 10.9 catégorie C",
-         inp=dict(fix_S="Soudée", N_Ed=50, H_Ed=20, cat="C", classe="10.9", a_S=5, lh_S=40), rows=[
+         inp=dict(fix_S="Soudée", N_Ed=50, H_Ed=20, cat="C", classe_boulon="10.9", a_S=5, lh_S=40), rows=[
         ["Cordons S – longueur totale par cornière", 270, 270, va("Lw_S"), "mm"],
         ["Cordons S – position du centre de gravité", 5.925925925925926, 5.92592592592593, va("xg_S"), "mm"],
         ["Cordons S – inertie polaire (par unité de gorge), intégration numérique", 1326768.5162685185, 1326768.51851852, va("Iw_S"), "mm³"],

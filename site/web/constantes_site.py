@@ -229,7 +229,7 @@ for ch, v in ((["nom"], "Linteau chêne"), (["essence"], "chene"), (["L"], "3"),
               (["charges", "nature"], "C"), (["charges", "poids_propre"], False), (["appui", "a"], "120"), (["maintien", "type"], "appuis")):
     assert B.modifier(etat, ch, v) is None, ch
 B.gerer_elements(etat, "ajouter")
-for ch, v in ((["nom"], "Poutre GL"), (["classe"], "GL28c"), (["standard"], "mesure"), (["b"], "140"), (["h"], "450"), (["L"], "6"),
+for ch, v in ((["nom"], "Poutre GL"), (["bois"], "GL28c"), (["standard"], "mesure"), (["b"], "140"), (["h"], "450"), (["L"], "6"),
               (["charges", "G"], "3"), (["charges", "Q"], "5"), (["charges", "nature"], "B"), (["maintien", "type"], "entretoises"),
               (["maintien", "entraxe"], "2,5"), (["service"], "2"), (["systeme"], True), (["appui", "verifier"], False),
               (["contre_fleche"], "10"), (["lim_inst"], "400"), (["lim_fin"], "300")):

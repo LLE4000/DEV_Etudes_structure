@@ -22,6 +22,7 @@ from ndc_pdf import coupures as CP
 from ndc_pdf.kit import Doc, Frame, chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
+from ndc_pdf import charte as CHARTE
 from acier.formats import F, pct, nb
 from acier.js import N, js_str
 from acier.bibliotheques import PERSO
@@ -40,7 +41,7 @@ M = 22
 BAS = 40
 GAP = 12
 LARG = (210, 262, None)
-S_TAB, S_TAB_H, S_REF, S_FORM, S_DATA = 6.5, 5.6, 5.6, 6.0, 7.0
+S_TAB, S_TAB_H, S_REF, S_FORM, S_DATA = CHARTE.ASM_TABLEAU, CHARTE.ASM_ENTETE, CHARTE.ASM_REFERENCE, CHARTE.ASM_FORMULE, CHARTE.ASM_DONNEES
 LEAD_TAB = 8.8
 
 TITRE = "Assemblage poutre–poutre — plat d'âme soudé (fin plate)"
@@ -49,10 +50,10 @@ VARIANTES = ("toutes", "eta")
 
 def _prof(R, X):
     u = R.u
-    if u["prof_" + X] == PERSO:
+    if u["profil_" + X] == PERSO:
         return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
                 + " tf " + ES.saisie(R["tf_" + X], 1))
-    return u["prof_" + X]
+    return u["profil_" + X]
 
 
 def lignes_entete(R):
@@ -60,10 +61,10 @@ def lignes_entete(R):
     détaillée (elle est cotée sur le plan de principe)."""
     u = R.u
     grugee = bool(N(u.d_nt) or N(u.d_nb))
-    l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
-          + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
-          + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
+    l1 = ("Principale " + _prof(R, "P") + " " + u.nuance_P
+          + "    |    Secondaire " + _prof(R, "S") + " " + u.nuance_S + (" · grugée" if grugee else "")
+          + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nuance_pl)
+    l2 = ("Boulons " + R.boulon + " " + u.classe_boulon + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe " + js_str(R.n_1) + " × " + js_str(R.n_2) + " (1 plan)"
           + "    |    Soudure double a " + ES.saisie(R.a_w, 0))
@@ -88,9 +89,9 @@ def segments_hypotheses(R):
     if R.cas_g > 0:
         seg.append(("grugeage : flexion de la section réduite (MSB P5 §4.2.4)", "grugeage : section réduite (MSB P5 §4.2.4)"))
     seg.append(("cordons sur hp − 2a, un par face (§4.5.1, §4.5.3.3)", "cordons hp − 2a (§4.5.1)"))
-    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
+    suffixe = " · γM3 " + ES.saisie(N(u.gamma_M3), 2) if u.cat != "A" else ""
+    g = "γM0 " + ES.saisie(N(u.gamma_M0), 2) + " · " + GM.texte(u.gamma_M1) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2)
+    seg.append(tuple(f + suffixe for f in coefficients(g, N(u.gamma_M2), N(u.gamma_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
     if s_:
@@ -279,7 +280,7 @@ class Note:
             y = fr.y
             for (ent, w, al), (style, ls, cell), xx in zip(cols, rendus, xs):
                 if style == "lab":
-                    f = S.f_b if not (len(cell) > 2 and cell[2] == "gov") else "Carlito-Bold"
+                    f = S.f_b if not (len(cell) > 2 and cell[2] == "gov") else CHARTE.GRAS
                     for i, l in enumerate(ls):
                         d.t(xx, y - i * LEAD_TAB, l, f, S_TAB, S.ink)
                 elif style == "ref":
@@ -289,11 +290,11 @@ class Note:
                     d.t(xx + w - 3, y, ls[0], S.f_b, S_TAB, S.ink, "right")
                 elif style == "eta":
                     ok, gov = cell[2], (len(cell) > 3 and cell[3])
-                    d.t(xx + w - 3, y, verdict(ok) if self.sans_taux else ls[0], "Carlito-Bold" if (gov or not ok) else S.f_b,
+                    d.t(xx + w - 3, y, verdict(ok) if self.sans_taux else ls[0], CHARTE.GRAS if (gov or not ok) else S.f_b,
                         S_TAB, S.ok if ok else S.ko, "right")
                 elif style == "st":
                     ok = cell[2]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold", S_TAB, S.ok if ok else S.ko, "right")
+                    d.t(xx + w - 3, y, ls[0], CHARTE.GRAS, S_TAB, S.ok if ok else S.ko, "right")
             fr.down(h - (LEAD_TAB - 1.8))
             d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
         fr.down(2)
@@ -323,8 +324,8 @@ class Note:
         x = M + w + 8
         if not self.sans_taux:
             t1 = "η max " + self.taux_assemblage()
-            d.t(x, y, t1, "Carlito-Bold", 8.6, col)
-            x += d.w(t1, "Carlito-Bold", 8.6) + 5
+            d.t(x, y, t1, CHARTE.GRAS, 8.6, col)
+            x += d.w(t1, CHARTE.GRAS, 8.6) + 5
         t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.dimensionnant()) if R.gov else ""
         if not R.geo_ok:
             t2 += " · géométrie non valide"
@@ -339,7 +340,7 @@ class Note:
         t2 = self.texte_libre(t2)
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else self.SYN.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), CHARTE.GRAS, S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
@@ -381,7 +382,7 @@ class Note:
         y -= S_DATA * 1.35
         d.t(M, y, d.fit(l2, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
         y -= S_DATA * 1.45
-        d.t(M, y, l3, "Carlito-Bold", S_DATA, S.ink)
+        d.t(M, y, l3, CHARTE.GRAS, S_DATA, S.ink)
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
@@ -488,8 +489,8 @@ class Note:
         fr.down(9)
         d.box(fr.x, fr.y - 1.4, 1.6, 6.4, fill=S.ok if c.ok else S.ko)
         lab = self.libelle_formule(c)
-        d.t(fr.x + 5, fr.y, lab, "Carlito-Bold", 6.3, S.ink)
-        wl = d.w(lab, "Carlito-Bold", 6.3)
+        d.t(fr.x + 5, fr.y, lab, CHARTE.GRAS, 6.3, S.ink)
+        wl = d.w(lab, CHARTE.GRAS, 6.3)
         d.t(fr.x + 5 + wl + 4, fr.y, d.fit("— " + self.ref(c.ref), S.f_b, S_REF, fr.w - wl - 12), S.f_b, S_REF, S.mut)
         for l in bloc:
             fr.down(S_FORM * 1.25)
@@ -603,13 +604,13 @@ class PlanPrincipeFP(PlanPrincipe):
         from ..doubles_cornieres.note import _fmt_echelle
         R, doc = self.R, self.doc
         u = R.u
-        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
+        fix = ("Boulons " + R.boulon + " " + u.classe_boulon + " – trous Ø" + ES.saisie(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + ES.saisie(R.a_w, 0))
         vis = "par boulon : " + UR.visserie(R, doc.get("visserie"))
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – plat d'âme soudé", ident or "—", 0.185),
-                 ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("PLAT", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
+                 ("POUTRES", "P : " + _prof(R, "P") + " " + u.nuance_P, "S : " + _prof(R, "S") + " " + u.nuance_S, 0.165),
+                 ("PLAT", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nuance_pl,
                   "zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),

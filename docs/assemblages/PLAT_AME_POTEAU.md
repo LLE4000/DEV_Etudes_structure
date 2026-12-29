@@ -24,7 +24,7 @@ publiées aux écarts exacts du grand frère (pire écart 0,76 %). Ce qui change
 | décalage `d_top` (Δz) | oui | **retirée** — un poteau n'a pas de dessus ; le dessin trace un tronçon rompu |
 | grugeage | 50 mm par défaut | **0 par défaut** (rien n'obstrue au-dessus ni en dessous) ; tout le bloc s'active à l'identique dès qu'on grugue |
 | tying | absent | **présent** : `nat_N`, `γMu`, et les boulons en **cisaillement** (la force de chaînage est dans le plan du plat) |
-| clés neuves | — | `appui`, `nat_N`, `g_Mu`, `rec_S` (recoupe des semelles), `j_lat` (jeu latéral) |
+| clés neuves | — | `appui`, `nat_N`, `gamma_Mu`, `rec_S` (recoupe des semelles), `j_lat` (jeu latéral) |
 | alertes retirées | — | `pl_web`, `dnt_min`, `dnb_min`, `ln_min`, `gap_neg` (toutes fausses pour un poteau) |
 | alertes neuves | — | `aile_poutre` (bloquante), `b1_long`, `ame_hp`, `N_tying` |
 | clés de session | 67 (`fpl_`) | **71** (`fpc_`) |

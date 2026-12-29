@@ -60,7 +60,7 @@ PERIMETRE_AILE_DC = ("Aile du poteau : l'attache est centrée sur l'âme du pote
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
 # Le libellé LONG et l'aide de chaque champ restent ceux de l'écran Streamlit (entrees.GROUPES, « i » au survol).
 LIBELLES = PP.libelles(
-    appui=("", "Appui"), prof_P=("", "Profilé"), prof_S=("", "Profilé"),
+    appui=("", "Appui"), profil_P=("", "Profilé"), profil_S=("", "Profilé"),
     g_h=("g<sub>h</sub>", "jeu à l'about"), rec_S=("r<sub>c</sub>", "recoupe"),
     j_lat=("j", "jeu latéral"), lt_ok=("", "Poutre portée maintenue au déversement"),
     p3_u=("p<sub>3</sub>", "entraxe des files"), a_w=("a", "gorge (double)"),
@@ -104,8 +104,8 @@ def items_pieces(*position):
     « Personnalisé », deux par ligne) ; la poutre portée et sa position — en cas (b), la recoupe des semelles et le jeu
     latéral (entrees.champ_visible) — ; puis son GRUGEAGE (le propriétaire, 25/11/2026 : « je mettrai grugeage avec,
     comme ça on définit un peu la géométrie »)."""
-    return ([("profil", "Poteau", "prof_P", "nu_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u",
-             ("profil", "Poutre", "prof_S", "nu_S"), ("duo", "hS_u", "bS_u"), ("duo", "twS_u", "tfS_u"), "rS_u"]
+    return ([("profil", "Poteau", "profil_P", "nuance_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u",
+             ("profil", "Poutre", "profil_S", "nuance_S"), ("duo", "hS_u", "bS_u"), ("duo", "twS_u", "tfS_u"), "rS_u"]
             + list(position) + [("duo", "rec_S", "j_lat"),
                                 ("grp", "Grugeage de la poutre", PP.AIDE_GRUGEAGE + " Un poteau n'oblige pas à gruger.")]
             + PP.GRUGEAGE)
@@ -124,7 +124,7 @@ def vues_poteau(S):
         opt.interactive, opt.poignees, opt.editables, opt.locked = True, True, niveau >= 1, None
         u = R.u
         cas = "sur l'aile du poteau" if R.aile else "dans l'âme du poteau, entre les ailes"
-        return [("elevation", "Élévation", "Élévation", S.elevation(R, opt), f"{u.prof_S} {cas}"),
+        return [("elevation", "Élévation", "Élévation", S.elevation(R, opt), f"{u.profil_S} {cas}"),
                 ("plan", "Vue en plan", "Plan", S.plan(R, opt), "coupe horizontale au niveau des boulons"),
                 ("coupe", "Coupe A-A", "Coupe A-A", S.coupe_aa(R, opt), "regard le long de la poutre portée")]
     return vues
@@ -143,12 +143,12 @@ def _sections_pa(u, R, el):
         ("as", "Assemblage", resume_assemblage(cfg, u), items_assemblage(), True),
         ("pt", "Poteau et poutre", resume_pieces(u), items_pieces("g_h"), True),
         ("pl", "Plat d'âme", f"{C.nb(N(u.get('hp_u')))} × {C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('tp_u')))} · a {C.nb(N(u.get('a_w')))}",
-         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nu_pl", "a_w")], False),
-        ("bo", "Boulons", f"{C.nb(N(u.get('n1_u')))} × {u.get('n2_u')} {u.get('boulon_u')} {u.get('classe')}",
+         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nuance_pl", "a_w")], False),
+        ("bo", "Boulons", f"{C.nb(N(u.get('n1_u')))} × {u.get('n2_u')} {u.get('boulon_u')} {u.get('classe_boulon')}",
          PP.boulons_items(u) + [("grp", "Groupe · plat et âme de la portée (1 plan)"), ("duo", "n1_u", "n2_u"),
                                 ("duo", "p1_u", "p2_u"), ("duo", "e1_u", "e2b_u")], True),
         ("ef", "Efforts ELU", PP.resume_efforts(u, ("V_Ed", "N_Ed", "M_Ed")), [("duo", "V_Ed", "N_Ed"), "M_Ed", "nat_N"], True),
-        A.section_options(cfg, u, el, PP.coefficients("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s", "g_Mu",
+        A.section_options(cfg, u, el, PP.coefficients("gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", "gamma_Mu",
                                                       ("grp", "Modèle"), "opt_blf", "expo")),
     ]
 
@@ -160,7 +160,7 @@ def _parametres_pa(R):
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
          ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
-         ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
+         ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nuance_pl)],
          ["Excentricité z : face d'appui du poteau → centre du groupe", F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
          ["Modèle", R.mod],
@@ -205,7 +205,7 @@ A.enregistrer(A.Config(
     formules=lambda R, c: A.lignes_texte(R, c, FPA.textes), parametres=_parametres_pa, piece=_piece_pa,
     non_reverifies=lambda R: tuple(MEPA.limites(R.ame)), dimensions=PP.dimensions(EPA),
     sans_objet=sans_objet_aile(PERIMETRE_AILE_PA, "toutes les vérifications locales de l'aile du poteau : "),
-    noms_aciers=NOMS_ACIERS, titres_profils={"prof_S": "Poutre portée · profilé", "prof_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
+    noms_aciers=NOMS_ACIERS, titres_profils={"profil_S": "Poutre portée · profilé", "profil_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
     tableaux_boulons=lambda R: [("groupe", R.tab)],
     predim={"moteur": MPA, "genre": "plat", "nom": PP.nom_plat, "detail": PP.detail_plat}))
 
@@ -229,15 +229,15 @@ def _sections_dc(u, R, el):
         ("as", "Assemblage", resume_assemblage(cfg, u), items_assemblage(FIXATION, "fix_P", "fix_S"), True),
         ("pt", "Poteau et poutre", resume_pieces(u), items_pieces("g_h"), True),
         ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
-         [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
+         [("profil", "Cornière", "corn_u", "nuance_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
     if bolt_S or bolt_P:
-        secs.append(("bo", "Boulons", f"{u.get('boulon_u')} {u.get('classe')}", PP.boulons_items(u) + groupes, True))
+        secs.append(("bo", "Boulons", f"{u.get('boulon_u')} {u.get('classe_boulon')}", PP.boulons_items(u) + groupes, True))
     if not (bolt_S and bolt_P):
         secs.append(("so", "Soudures", "cordons d'angle", [("duo", "a_P", "lh_P"), ("duo", "a_S", "lh_S")], True))
     secs += [
         ("ef", "Efforts ELU", PP.resume_efforts(u), [("duo", "V_Ed", "N_Ed"), ("duo", "H_Ed", "M_Ed"), "nat_N"], True),
-        A.section_options(cfg, u, el, PP.coefficients("g_M0", "g_M2", "g_M2n", "g_M3", "g_M3s", "g_Mu", ("grp", "Modèle"),
+        A.section_options(cfg, u, el, PP.coefficients("gamma_M0", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", "gamma_Mu", ("grp", "Modèle"),
                                                       "opt_exc", "k_rot", "opt_blf", "expo"),
                           avec_visserie=bolt_S or bolt_P),
     ]
@@ -289,7 +289,7 @@ def _parametres_dc(R):
 def _piece_dc(R, u, grp):
     if grp == "Boulons":
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
-        return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
+        return C.esc(f"{R.boulon} {u.get('classe_boulon')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
         return A.math_html(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre portée":
@@ -336,7 +336,7 @@ A.enregistrer(A.Config(
     parametres=_parametres_dc, piece=_piece_dc, non_reverifies=lambda R: tuple(MEDC.limites(R.ame)),
     dimensions=PP.dimensions(EDC, corniere=True),
     sans_objet=sans_objet_aile(PERIMETRE_AILE_DC, "cisaillement local de l'aile du poteau : "),
-    noms_aciers=NOMS_ACIERS, titres_profils={"prof_S": "Poutre portée · profilé", "prof_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
+    noms_aciers=NOMS_ACIERS, titres_profils={"profil_S": "Poutre portée · profilé", "profil_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
     regle_33="e ≥ 1,2·d<sub>0</sub> ; p<sub>1</sub> ≥ 2,2·d<sub>0</sub> ; p<sub>2</sub> et p<sub>3</sub> ≥ 2,4·d<sub>0</sub>",
     tableaux_boulons=lambda R: ([("groupe S", R.tabS)] if R.bolt_S else []) + ([("groupe P (une cornière)", R.tabP)] if R.bolt_P and R.M_P > 0 else []),
     selecteurs={"corniere": {"rendre": PP._sel_corniere, "choisir": A._choisir_liste("corn_u", "cornieres")}},
@@ -351,15 +351,15 @@ def _sections_pb(u, R, el):
         ("as", "Assemblage", resume_assemblage(cfg, u), items_assemblage(), True),
         ("pt", "Poteau et poutre", resume_pieces(u), items_pieces(), True),
         ("pl", "Platine d'about", f"{C.nb(N(u.get('hp_u')))} × {C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('tp_u')))} · a {C.nb(N(u.get('a_w')))}",
-         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nu_pl", "a_w")], False),
-        ("bo", "Boulons", f"2 × {C.nb(N(u.get('n1_u')))} {u.get('boulon_u')} {u.get('classe')}",
+         [("duo", "hp_u", "bp_u"), ("duo", "tp_u", "z_C"), ("duo", "nuance_pl", "a_w")], False),
+        ("bo", "Boulons", f"2 × {C.nb(N(u.get('n1_u')))} {u.get('boulon_u')} {u.get('classe_boulon')}",
          PP.boulons_items(u) + [("grp", "Groupe · 2 files sur le poteau, 1 plan",
                                  "Les deux files sont symétriques par rapport à l'âme du poteau ; l'écrou dégage son congé : "
                                  "p<sub>3</sub> ≥ t<sub>w,P</sub> + 2·r<sub>P</sub> + d<sub>w</sub>."),
                                 ("duo", "n1_u", "p3_u"), ("duo", "p1_u", "e1_u")],
          True),
         ("ef", "Efforts ELU", PP.resume_efforts(u, ("V_Ed", "N_Ed")), [("duo", "V_Ed", "N_Ed"), "nat_N"], True),
-        A.section_options(cfg, u, el, PP.coefficients("g_M0", "g_M2", "g_M2n", "g_Mu", "g_M3", "g_M3s", ("grp", "Modèle"),
+        A.section_options(cfg, u, el, PP.coefficients("gamma_M0", "gamma_M2", "gamma_M2n", "gamma_Mu", "gamma_M3", "gamma_M3s", ("grp", "Modèle"),
                                                       "opt_blf", "expo")),
     ]
 
@@ -370,7 +370,7 @@ def _parametres_pb(R):
     g = [["Cas d'appui", str(R.appui) + (" — les deux files sont symétriques par rapport à l'âme du poteau"
                                          if R.aile else " — la platine porte sur l'âme, entre les ailes")],
          ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
-         ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
+         ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nuance_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],
@@ -438,6 +438,6 @@ A.enregistrer(A.Config(
     affichage=AFFICHAGE, segments=SEGMENTS, formules=lambda R, c: A.lignes_texte(R, c, FPB.textes),
     parametres=_parametres_pb, piece=_piece_pb, non_reverifies=lambda R: tuple(MEPB.limites(R.ame)),
     dimensions=PP.dimensions(EPB), noms_aciers=NOMS_ACIERS,
-    titres_profils={"prof_S": "Poutre portée · profilé", "prof_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
+    titres_profils={"profil_S": "Poutre portée · profilé", "profil_P": "Poteau · profilé"}, noms_pieces=NOMS_PIECES,
     regle_33="e ≥ 1,2·d<sub>0</sub> ; p<sub>1</sub> ≥ 2,2·d<sub>0</sub> ; p<sub>3</sub> (p<sub>2</sub> du tableau) ≥ 2,4·d<sub>0</sub>",
     predim={"moteur": MPB, "genre": "platine", "nom": PP.nom_platine, "detail": PP.detail_platine}))

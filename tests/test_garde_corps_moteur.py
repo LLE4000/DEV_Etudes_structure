@@ -301,7 +301,7 @@ plK = rK["fixation"]["platine"]
 # avant, seul le cas 1+2 était joué, Z = (495000 − 450·25)/75 = 6450 N, moins que les cas distincts (6600 N)
 chk("cumul : la platine garde le cas 1 seul (q_v favorable retirée) : Z = M/z = 6600 N, autant qu'en cas distincts (et non 6450 N avec N = 0,45 kN)",
     plK["cas_charge"] == "1" and pres(plK["Z"], 495000 / 75.0))
-rB = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "boulon": "M12", "classe": "8.8"}}))
+rB = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "type": "boulon", "boulon": "M12", "classe_boulon": "8.8"}}))
 pb = rB["fixation"]["platine"]
 chk("boulon M12 8.8 (Tab. 3.4) : F_t,Rd = 0,9·800·84,3/1,25 = 48,5 kN, /1,5 en ELS ; interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd)",
     pres(pb["FtRd"], 0.9 * 800 * 84.3 / 1.25 / 1.5) and pres(pb["FvRd"], 0.6 * 800 * 84.3 / 1.25 / 1.5) and pres(pb["inter"], pb["Fv"] / pb["FvRd"] + pb["Ft"] / (1.4 * pb["FtRd"])))

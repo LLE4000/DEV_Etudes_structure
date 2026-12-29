@@ -41,14 +41,14 @@ from acier.note_a3.sans_taux import SANS_TAUX, masquer_taux, sans_taux, verdict 
 from acier.assemblages import ed_saisi as ES
 
 
-def coefficients(tete, g_M2, g_M2n, tete_net=None):
+def coefficients(tete, gamma_M2, gamma_M2n, tete_net=None):
     """Les formes du segment des coefficients partiels (trois modules
     poutre-poutre), de la plus longue à la plus courte : ``tete``
     (« γM0 1,00 · γM2 1,25 ») suivie de ce que couvre γM2 ; quand γM2,net
     diffère, il est écrit à part, et ``tete_net`` remplace ``tete`` dans la
     forme courte (platine d'about : sans « (ANB) »)."""
-    if abs(g_M2 - g_M2n) > 1e-9:
-        net = " · γM2,net " + ES.saisie(g_M2n, 2)
+    if abs(gamma_M2 - gamma_M2n) > 1e-9:
+        net = " · γM2,net " + ES.saisie(gamma_M2n, 2)
         return (tete + " (boulons, soudures)" + net + " (nettes)", (tete_net or tete) + net)
     return (tete + " (boulons, soudures, sections nettes)", tete + " (boulons, soudures, nettes)", tete)
 

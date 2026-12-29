@@ -71,8 +71,8 @@ CLES_ANCRAGES = ("tableau", "ligne")
 # ------------------------------------------------------------------ l'état : des consultations
 def _neuve(nom: str) -> Dict:
     return {"nom": nom, "rubrique": RUBRIQUES[0][0],
-            "classes": {"groupe": K.GROUPES_CLASSES[0][0], "classe": PE.BETON_DEFAUT},
-            "aciers": {"nuance": PE.DEFAUTS_POUTRE["fyk"]},
+            "classes": {"groupe": K.GROUPES_CLASSES[0][0], "beton": PE.BETON_DEFAUT},
+            "aciers": {"fyk": PE.DEFAUTS_POUTRE["fyk"]},
             "armatures": {"lecture": LECTURES[0][0], "d": AM.DEFAUT["d"]},
             "enrobages": {"tableau": TABLEAUX_ENROBAGE[0][0], "classe_expo": EXPO_DEFAUT, "classe_struct": STRUCT_DEFAUT,
                           "diam_barre": ED.DIAM_BARRE_DEFAUT, "delta_dev": ED.DELTAS_DEV[0], "r": ED.R_DEFAUT},
@@ -108,8 +108,8 @@ PARCOURS = ([{"action": "modifier", "etat": _etat("enrobages", enrobages__tablea
 
 # les choix permis, rubrique par rubrique : (sous-clé, valeurs permises, conversion du texte reçu de l'écran)
 def _permis() -> Dict:
-    return {"classes": {"groupe": [g for g, _ in K.GROUPES_CLASSES], "classe": K.noms_classes()},
-            "aciers": {"nuance": list(PE.NUANCES)},
+    return {"classes": {"groupe": [g for g, _ in K.GROUPES_CLASSES], "beton": K.noms_classes()},
+            "aciers": {"fyk": list(PE.NUANCES)},
             "armatures": {"lecture": [k for k, _ in LECTURES], "d": list(T.DIAMETRES)},
             "enrobages": {"tableau": [k for k, _ in TABLEAUX_ENROBAGE], "classe_expo": list(ED.EXPO_CLASSES),
                           "classe_struct": list(ED.CLASSES_STRUCTURALES), "diam_barre": list(DIAMETRES_ENROBAGE),
@@ -419,7 +419,7 @@ def _src(texte: str) -> str:
 
 # ================================================================== rubrique 1 · classes de béton
 def _classe(c: Dict) -> Dict:
-    return next(x for x in K.classes() if x["nom"] == c["classes"]["classe"])
+    return next(x for x in K.classes() if x["nom"] == c["classes"]["beton"])
 
 
 def _k_tau() -> List:
@@ -498,7 +498,7 @@ def _r_classes(c: Dict) -> Dict:
 # ================================================================== rubrique 2 · aciers d'armature
 def _r_aciers(c: Dict) -> Dict:
     lignes = K.aciers()
-    x = next(a for a in lignes if a["nuance"] == c["aciers"]["nuance"])
+    x = next(a for a in lignes if a["nuance"] == c["aciers"]["fyk"])
     gb, ge = C.nb(K.GAMMA_S_BUREAU), C.nb(EC.GAMMA_S)
     cols = K.COLONNES_ACIERS
     h1 = ('<th class="nm" rowspan="2">Nuance</th><th class="grp" colspan="1">Caractéristique</th>'
@@ -877,12 +877,12 @@ def _rangs(c: Dict):
     Chaque rangée porte ``cible`` : le choix qu'elle écrit (« classes/classe », valeur)."""
     rub = c["rubrique"]
     if rub == "classes":
-        rows = [{"nom": x["nom"], "col": C.fr(x["fck"], 0), "cur": x["nom"] == c["classes"]["classe"], "cible": ("classes/classe", x["nom"]),
+        rows = [{"nom": x["nom"], "col": C.fr(x["fck"], 0), "cur": x["nom"] == c["classes"]["beton"], "cible": ("classes/beton", x["nom"]),
                  "prop": f"f<sub>ck</sub> = {C.qte(x['fck'], 'MPa', 0)} · f<sub>ck,cube</sub> = {C.qte(x['fck_cube'], 'MPa', 0)} · "
                          f"E<sub>cm</sub> = {C.qte(x['Ecm'], 'GPa', 0)} · α<sub>b</sub> = {C.nb(x['alpha_b'])}"} for x in K.classes()]
         return "classes", "Classe de béton", "les classes du bureau · un clic l'ouvre", rows, "f<sub>ck</sub> MPa"
     if rub == "aciers":
-        rows = [{"nom": x["nom"], "col": C.fr(x["fyk"], 0), "cur": x["nuance"] == c["aciers"]["nuance"], "cible": ("aciers/nuance", x["nuance"]),
+        rows = [{"nom": x["nom"], "col": C.fr(x["fyk"], 0), "cur": x["nuance"] == c["aciers"]["fyk"], "cible": ("aciers/fyk", x["nuance"]),
                  "prop": f"f<sub>yd</sub> = {C.qte(x['fyd_bureau'], 'MPa', 0)} (bureau) · {C.qte(x['fyd_ec2'], 'MPa', 0)} (EN 1992-1-1)"}
                 for x in K.aciers()]
         return "aciers", "Nuance d'acier", "les nuances des calculs béton", rows, "f<sub>yk</sub> MPa"
@@ -941,11 +941,11 @@ def formulaire(etat: Dict, rendu: Dict) -> str:
     # 2 · les choix de la rubrique
     if rub == "classes":
         s2 = (L("Colonnes", C.segments(["classes", "groupe"], c["classes"]["groupe"], [("ec2", "EN 1992-1-1"), ("bureau", "Bureau")]), full=True)
-              + L("Classe", C.choix(["classes", "classe"], c["classes"]["classe"], [(n, n) for n in K.noms_classes()]), full=True))
-        resume2 = f"{C.esc(c['classes']['classe'])} · {'EN 1992-1-1' if c['classes']['groupe'] == 'ec2' else 'bureau'}"
+              + L("Classe", C.choix(["classes", "beton"], c["classes"]["beton"], [(n, n) for n in K.noms_classes()]), full=True))
+        resume2 = f"{C.esc(c['classes']['beton'])} · {'EN 1992-1-1' if c['classes']['groupe'] == 'ec2' else 'bureau'}"
     elif rub == "aciers":
-        s2 = L("Nuance", C.segments(["aciers", "nuance"], c["aciers"]["nuance"], [(n, f"B{n}") for n in PE.NUANCES]), full=True)
-        resume2 = f"B{c['aciers']['nuance']}"
+        s2 = L("Nuance", C.segments(["aciers", "fyk"], c["aciers"]["fyk"], [(n, f"B{n}") for n in PE.NUANCES]), full=True)
+        resume2 = f"B{c['aciers']['fyk']}"
     elif rub == "armatures":
         s2 = (L("Lecture", C.segments(["armatures", "lecture"], c["armatures"]["lecture"], LECTURES), full=True)
               + L("Diamètre", C.choix(["armatures", "d"], c["armatures"]["d"],
@@ -1012,7 +1012,7 @@ def _resume_ancrages(c: Dict) -> str:
 def _resume_court(c: Dict) -> str:
     """Ce que dit une consultation dans la liste de la note, sans la rendre entière : la rubrique et son choix."""
     rub = c["rubrique"]
-    choix = {"classes": c["classes"]["classe"], "aciers": f"B{c['aciers']['nuance']}", "armatures": f"Ø{c['armatures']['d']}",
+    choix = {"classes": c["classes"]["beton"], "aciers": f"B{c['aciers']['fyk']}", "armatures": f"Ø{c['armatures']['d']}",
              "enrobages": (f"{c['enrobages']['classe_expo']} · {c['enrobages']['classe_struct']}" if c["enrobages"]["tableau"] == "durabilite"
                            else f"feu {c['enrobages']['r']}"),
              "ancrages": _resume_ancrages(c)}[rub]

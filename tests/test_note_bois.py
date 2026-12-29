@@ -86,10 +86,10 @@ def note(*poutres):
 SOLIVE = ((["nom"], "Solive S1"), (["charges", "mode"], "surfacique"), (["charges", "g"], "1,8"), (["charges", "q"], "2,5"), (["charges", "entraxe"], "0,5"))
 CHENE = ((["nom"], "Linteau chêne"), (["essence"], "chene"), (["L"], "3"), (["charges", "G"], "4"), (["charges", "Q"], "6"), (["charges", "nature"], "C"),
          (["charges", "poids_propre"], False), (["appui", "a"], "120"), (["maintien", "type"], "appuis"))
-GL = ((["nom"], "Poutre GL"), (["classe"], "GL28c"), (["standard"], "mesure"), (["b"], "140"), (["h"], "450"), (["L"], "6"), (["charges", "G"], "3"),
+GL = ((["nom"], "Poutre GL"), (["bois"], "GL28c"), (["standard"], "mesure"), (["b"], "140"), (["h"], "450"), (["L"], "6"), (["charges", "G"], "3"),
       (["charges", "Q"], "5"), (["charges", "nature"], "B"), (["maintien", "type"], "entretoises"), (["maintien", "entraxe"], "2,5"), (["service"], "2"),
       (["systeme"], True), (["appui", "verifier"], False), (["contre_fleche"], "10"), (["lim_inst"], "400"), (["lim_fin"], "300"))
-AZOBE = ((["nom"], "Azobé"), (["essence"], "azobe"), (["classe"], "D70"), (["standard"], "mesure"), (["b"], "100"), (["h"], "120"), (["L"], "2"),
+AZOBE = ((["nom"], "Azobé"), (["essence"], "azobe"), (["bois"], "D70"), (["standard"], "mesure"), (["b"], "100"), (["h"], "120"), (["L"], "2"),
          (["charges", "G"], "5"), (["charges", "Q"], "5"), (["maintien", "type"], "appuis"))
 G_SEULE = ((["nom"], "Panne G seule"), (["charges", "Q"], "0"))
 LIMITE = ((["nom"], "À la limite"), (["L"], "4,85"))

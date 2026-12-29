@@ -103,21 +103,21 @@
  },
  "WE_tying": {
   "inp": {
-   "prof_S": "Personnalisé",
+   "profil_S": "Personnalisé",
    "hS_u": 547,
    "bS_u": 210,
    "twS_u": 9,
    "tfS_u": 15.7,
    "rS_u": 24,
-   "nu_S": "S275",
-   "prof_P": "Personnalisé",
+   "nuance_S": "S275",
+   "profil_P": "Personnalisé",
    "hP_u": 800,
    "bP_u": 300,
    "twP_u": 15,
    "tfP_u": 30,
    "rP_u": 27,
-   "nu_P": "S275",
-   "nu_pl": "S275",
+   "nuance_P": "S275",
+   "nuance_pl": "S275",
    "d_top": 60,
    "d_nt": 0,
    "d_nb": 0,
@@ -127,7 +127,7 @@
    "tp_u": 12,
    "bp_u": 200,
    "boulon_u": "M20",
-   "classe": "8.8",
+   "classe_boulon": "8.8",
    "n1_u": 6,
    "p1_u": 70,
    "e1_u": 40,
@@ -136,7 +136,7 @@
    "V_Ed": 550,
    "N_Ed": 275,
    "nat_N": "Tying (accidentel)",
-   "g_Mu": 1.1
+   "gamma_Mu": 1.1
   },
   "checks": {
    "bg": [
@@ -243,21 +243,21 @@
  },
  "WE_elu": {
   "inp": {
-   "prof_S": "Personnalisé",
+   "profil_S": "Personnalisé",
    "hS_u": 547,
    "bS_u": 210,
    "twS_u": 9,
    "tfS_u": 15.7,
    "rS_u": 24,
-   "nu_S": "S275",
-   "prof_P": "Personnalisé",
+   "nuance_S": "S275",
+   "profil_P": "Personnalisé",
    "hP_u": 800,
    "bP_u": 300,
    "twP_u": 15,
    "tfP_u": 30,
    "rP_u": 27,
-   "nu_P": "S275",
-   "nu_pl": "S275",
+   "nuance_P": "S275",
+   "nuance_pl": "S275",
    "d_top": 60,
    "d_nt": 0,
    "d_nb": 0,
@@ -267,7 +267,7 @@
    "tp_u": 12,
    "bp_u": 200,
    "boulon_u": "M20",
-   "classe": "8.8",
+   "classe_boulon": "8.8",
    "n1_u": 6,
    "p1_u": 70,
    "e1_u": 40,
@@ -276,7 +276,7 @@
    "V_Ed": 550,
    "N_Ed": 275,
    "nat_N": "ELU fondamental",
-   "g_Mu": 1.1
+   "gamma_Mu": 1.1
   },
   "checks": {
    "bg": [
@@ -806,7 +806,7 @@
  "M24_109_catC": {
   "inp": {
    "boulon_u": "M24",
-   "classe": "10.9",
+   "classe_boulon": "10.9",
    "cat": "C",
    "n1_u": 2,
    "p1_u": 65,
@@ -1028,7 +1028,7 @@
  },
  "S235_mince": {
   "inp": {
-   "nu_pl": "S235",
+   "nuance_pl": "S235",
    "tp_u": 8,
    "a_w": 4
   },
@@ -1355,9 +1355,9 @@
  },
  "alertes_HEB": {
   "inp": {
-   "prof_P": "HEB 500",
-   "prof_S": "IPE 360",
-   "nu_S": "S235",
+   "profil_P": "HEB 500",
+   "profil_S": "IPE 360",
+   "nuance_S": "S235",
    "tp_u": 15,
    "a_w": 3
   },

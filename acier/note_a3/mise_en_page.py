@@ -46,6 +46,7 @@ import dataclasses
 from ndc_pdf.kit import Frame, mix
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from acier.note_a3.cartouche import bandeau_suite
 from acier.note_a3.dessins import T_MIN, tailler
 from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite, ecriture
@@ -53,18 +54,18 @@ from acier.note_a3.page import Figure, FinSansTaux, Limites, Sens, Tableau, Tabl
 from acier.note_a3.sans_taux import verdict
 from acier.note_a3 import tableau_calcul as TC
 
-S_CORPS, LEAD = 7.6, 9.4     # les lignes de calcul (l'interligne des notes du bureau : une page quand c'est possible)
-S_TITRE = 10.0               # le titre d'un chapitre (et son verdict)
-S_REF = 6.5                  # la référence, les notes
-S_GROUPE = 8.2               # le titre d'un groupe (élément physique)
-S_TAB, LEAD_TAB = 7.3, 9.6   # les petits tableaux
-S_SECTION = 7.0              # les titres de section de la colonne grise (ÉLÉVATION…)
-S_HYP, LEAD_HYP = 6.9, 8.9   # les hypothèses
+S_CORPS, LEAD = CHARTE.A3_CORPS, 9.4         # les lignes de calcul (l'interligne des notes du bureau : une page quand c'est possible)
+S_TITRE = CHARTE.A3_TITRE                    # le titre d'un chapitre (et son verdict)
+S_REF = CHARTE.A3_REFERENCE                  # la référence, les notes
+S_GROUPE = CHARTE.A3_GROUPE                  # le titre d'un groupe (élément physique)
+S_TAB, LEAD_TAB = CHARTE.A3_TABLEAU, 9.6     # les petits tableaux
+S_SECTION = CHARTE.A3_SECTION                # les titres de section de la colonne grise (ÉLÉVATION…)
+S_HYP, LEAD_HYP = CHARTE.A3_HYPOTHESES, 8.9  # les hypothèses
 X_MILIEU = 0.43              # le début de la colonne « = valeurs remplacées », en fraction de la largeur
 W_UNITE = 30                 # la colonne des unités, à droite du résultat
 G_SENS = 46                  # la colonne « sens » du tableau des deux directions
 ESPACE_BLOC = 6              # entre deux chapitres
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 TITRE_HYPOTHESES = "Hypothèses"
 TITRE_RECAP = "Récapitulatif"
 RECAP_MIN = 3                # un récapitulatif coupé garde au moins trois lignes de chaque côté

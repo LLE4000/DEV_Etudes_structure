@@ -38,15 +38,15 @@ def description(values):
     """Ligne courte d'une entrée : profilés et efforts (liste, sommaire)."""
     u = values or {}
     morceaux = []
-    if isinstance(u.get("combis"), list) and u.get("prof_P") and not u.get("prof_S"):
+    if isinstance(u.get("combis"), list) and u.get("profil_P") and not u.get("profil_S"):
         # joint par éclisses : UN profilé, des deux côtés, et un tableau de combinaisons
         n = len(u["combis"])
-        morceaux.append(f"{u.get('prof_P')} éclissé · {n} combinaison{'s' if n > 1 else ''}")
-    elif u.get("prof_S") or u.get("prof_P"):
+        morceaux.append(f"{u.get('profil_P')} éclissé · {n} combinaison{'s' if n > 1 else ''}")
+    elif u.get("profil_S") or u.get("profil_P"):
         appui = APPUI_COURT.get(str(u.get("appui") or ""))
-        morceaux.append(f"{u.get('prof_S') or '?'} sur {u.get('prof_P') or '?'}"
+        morceaux.append(f"{u.get('profil_S') or '?'} sur {u.get('profil_P') or '?'}"
                         + (f" ({appui})" if appui else ""))
-    elif u.get("prof_c") or u.get("bp_u"):
+    elif u.get("profil_c") or u.get("bp_u"):
         # pied de poteau : profilé (ou éléments soudés du calcul manuel), platine, massif
         def _n(k):
             # la dimension comme son champ l'écrit, à la virgule (« 260,5 », jamais « 260.5 » : lot B)
@@ -61,15 +61,15 @@ def description(values):
             for e in elems:
                 t = str(e.get("type") or "")
                 if t.startswith("Profilé en I"):
-                    noms.append(str(e.get("prof") or "I"))
+                    noms.append(str(e.get("profil") or "I"))
                 else:
                     noms.append(t.split(" (")[0].lower())
             prof = "calcul manuel · " + (" + ".join(noms) if noms else "aucun élément")
             n_b = len([t for t in (u.get("tiges") or []) if isinstance(t, dict)])
             morceaux.append(f"{prof} · platine {_n('bp_u')}×{_n('lp_u')}×{_n('tp_u')} · {n_b} boulons {u.get('ancr') or ''}")
         else:
-            prof = u.get("prof_c") if u.get("prof_c") and u.get("prof_c") != "Personnalisé" else "Poteau"
-            if str(u.get("forme") or "").startswith("Profil creux"):        # (``prof_c`` garde le profilé d'avant)
+            prof = u.get("profil_c") if u.get("profil_c") and u.get("profil_c") != "Personnalisé" else "Poteau"
+            if str(u.get("forme") or "").startswith("Profil creux"):        # (``profil_c`` garde le profilé d'avant)
                 prof = f"RHS {_n('h_u')}×{_n('b_u')}×{_n('t_u')}"
             morceaux.append(f"{prof} · platine {_n('bp_u')}×{_n('lp_u')}×{_n('tp_u')} · massif {_n('bc_u')}×{_n('lc_u')}")
     for cle, lab in (("V_Ed", "V"), ("N_Ed", "N"), ("M_Ed", "M"), ("Mx_Ed", "Mx"), ("My_Ed", "My"),

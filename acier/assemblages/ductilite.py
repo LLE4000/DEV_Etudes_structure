@@ -130,7 +130,7 @@ def alertes(R, d):
     if r["ok"]:
         return []
     qui_p, qui_w = "plat " + _nuance(R, "L"), "poutre " + _nuance(R, "S")
-    champs = ["tp_u", "boulon_u", "nu_pl", "nu_S"]
+    champs = ["tp_u", "boulon_u", "nuance_pl", "nuance_S"]
     if not r["couvert"]:
         return [dict(id="duct_nc", c=True, b=0,
                      m="Ductilité de l'attache : règle " + REF + " non couverte au-delà du S355 — à justifier "

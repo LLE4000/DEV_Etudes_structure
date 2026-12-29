@@ -145,7 +145,7 @@ def _solution(cfg, s, conseillee: bool, gardee: bool) -> str:
 
 
 def piece_en_cause(cfg, X) -> Optional[str]:
-    """Sans solution : le PROFILÉ qu'il faut changer (« prof_S » la pièce portée, « prof_P » la porteuse), d'après la
+    """Sans solution : le PROFILÉ qu'il faut changer (« profil_S » la pièce portée, « profil_P » la porteuse), d'après la
     vérification qui bloque dans le meilleur candidat ; None quand c'est la géométrie de base qui est refusée (aucun
     profilé plus haut n'y change rien : c'est elle qu'il faut corriger). Une configuration qui n'a qu'un profilé le
     dit elle-même (``predim["piece_en_cause"]`` : le joint par éclisses)."""
@@ -155,9 +155,9 @@ def piece_en_cause(cfg, X) -> Optional[str]:
         return None
     b = X.blocage
     if b is None or b.gov is None:
-        return "prof_S"                           # rien ne tient dans la hauteur disponible : une poutre plus haute
+        return "profil_S"                           # rien ne tient dans la hauteur disponible : une poutre plus haute
     porteuse = A.pour(cfg, b.R).S.ELEMENTS[3][0]
-    return "prof_P" if b.gov.grp == porteuse else "prof_S"
+    return "profil_P" if b.gov.grp == porteuse else "profil_S"
 
 
 def _candidats(cle: str, u: Dict, familles=None) -> List:
@@ -212,9 +212,9 @@ def sel_profils(cfg, u: Dict, familles=None) -> str:
     chacun avec SA meilleure solution vérifiée et son taux (★ le plus petit qui convient) — ou, en rouge, ce qui y
     bloque encore. La liste s'arrête après ``PROFILS_TROUVES`` profilés qui conviennent."""
     X = A.propositions(cfg, u)
-    cle = piece_en_cause(cfg, X) or "prof_S"
+    cle = piece_en_cause(cfg, X) or "profil_S"
     # (le nom de la pièce : celui du sélecteur de son profilé — « Poteau · profilé » pour une attache sur poteau)
-    nom_piece = getattr(cfg, "titres_profils", {}).get(cle) or ("Poutre secondaire · profilé" if cle == "prof_S" else "Poutre principale · profilé")
+    nom_piece = getattr(cfg, "titres_profils", {}).get(cle) or ("Poutre secondaire · profilé" if cle == "profil_S" else "Poutre principale · profilé")
     # SEULS les profilés qui conviennent sont listés (sept lignes rouges « 999 % » pour une verte n'apprenaient rien) ;
     # ceux qu'on a essayés sans succès sont comptés, et le premier dit pourquoi (souvent : une poutre plus haute heurte
     # la semelle de la porteuse — une géométrie que la recherche ne touche pas)
@@ -251,7 +251,7 @@ def choisir_profil(cfg, u: Dict, nom: str) -> None:
     """Le profilé retenu dans « Profilés qui conviennent » : il remplace celui de la pièce en cause, et SA meilleure
     solution vérifiée est recopiée (boulons, pièce d'attache, gorge)."""
     find(DB["profils"], nom)                      # un nom inconnu lève ValueError
-    cle = piece_en_cause(cfg, A.propositions(cfg, u)) or "prof_S"
+    cle = piece_en_cause(cfg, A.propositions(cfg, u)) or "profil_S"
     Xp = _recherche_profil(cfg, u, cle, nom)
     u[cle] = A.valeur_widget(cfg, cle, nom)
     if Xp is not None and Xp.solutions:

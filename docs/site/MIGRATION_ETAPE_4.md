@@ -244,36 +244,143 @@ page ne bougent pas.
 **La preuve.** Le témoin d'identité tient le texte ET les pixels de 4 941 notes ; le corpus (3 324 documents) et ses
 dix gardes ; les suites des notes « comme dans le navigateur » (le module de la charte doit être déclaré aux notes).
 
+**Fait le 29/12/2026** (branche `rs/mig4d-charte-pdf` ; `CHARTE_GRAPHIQUE.md`, § 8). `ndc_pdf/charte.py` porte dix
+rôles de police et dix-neuf tailles. 133 noms de police écrits en dur dans 23 fichiers deviennent des lectures de la
+charte, et les trois tables de tailles (planche A4, notes A3, tableaux des deux notes d'assemblages) la lisent. Le
+remplacement est fait par un outil qui PROUVE son travail : l'arbre de chaque fichier, une fois chaque rôle remis à sa
+valeur, est l'arbre d'avant. `tests/test_charte_pdf.py` garde le passage. Ce que le plan ne disait pas :
+
+- **142 noms, pas 140** : le relevé du plan en manquait deux. 133 sont remplacés, 1 part avec un paramètre écrit et
+  jamais lu (`SectionStyle.mono`), 8 restent dans `ndc_pdf/build.py`, un outil de démonstration que rien ne lit :
+  exempté par son nom, à trancher à l'étape 7 ;
+- **323 tailles écrites à l'appel, pas « une quarantaine »** : le premier relevé ne voyait que celles qui suivent un
+  NOM de police en dur ; la plupart suivent un rôle du style. Elles ne sont pas nommées une à une — ce sont, pour
+  beaucoup, des copies que l'étape 5 réunit — mais COMPTÉES, fichier par fichier, dans un registre qui ne peut que
+  rétrécir ;
+- **les valeurs par défaut du kit** (`Heros`) servent à deux suites : elles sont gardées et nommées, pas changées ;
+- **le module de la charte n'a pas à être déclaré aux notes** : le paquet des notes embarque tout `ndc_pdf/` ;
+- **les versions des modules ne changent pas** : les fichiers des notes ne sont pas dans l'empreinte du calcul. Aucune
+  marque « Vérifié » ne tombe.
+
 ## 7. 4-B · Un seul nom de clé par grandeur
 
-**Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules).
+**Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules). Sept
+grandeurs portaient plusieurs noms :
 
-| grandeur | les noms d'aujourd'hui | le nom retenu |
+| grandeur | les noms d'avant | ce qui est fait |
 |---|---|---|
-| classe de béton | `beton` (dalle, poutre, plancher, fondation de grue, SAF) ; `classe` (maturité, données béton) | `beton` |
-| nuance d'acier | `nuance` (flambement, choix de profilé, garde-corps) ; `nu_C`, `nu_P`, `nu_S` (assemblages) ; `nuance_A`, `nuance_B` (soudures) ; `materiau` (plancher) | `nuance`, suffixée par la pièce quand il y en a plusieurs |
-| boulon | `boulon_u` (assemblages) ; `boulon` (garde-corps) | `boulon` |
-| classe de boulon | `classe` (assemblages, garde-corps) — le même mot que la classe de béton et la classe de bois | `classe_boulon` |
-| profilé | `profil` (cornière, flambement, choix de profilé) ; `prof_P`, `prof_S`, `corn_u` (assemblages) ; `section.nom` (garde-corps) | `profil`, suffixé par la pièce |
+| classe de béton | `beton` (dalle, poutre, plancher, fondation de grue, SAF) ; `classe` (maturité, données béton) | `beton` partout |
 | classe de bois | `classe` (poutres bois) | `bois` |
-| acier d'armature | `fyk` (dalle, poutre, plancher) ; `acier` = « BE500 » (fondation de grue) ; `nuance` = 500 (données béton) | `fyk` |
+| acier d'armature | `fyk` (dalle, poutre, plancher) ; `nuance` = 500 (données béton) ; `acier` = « BE500 » (fondation de grue) | `fyk` ; la fondation de grue garde `acier` (ci-dessous) |
+| classe de boulon | `classe` (assemblages, garde-corps) — le même mot que la classe de béton et la classe de bois | `classe_boulon` |
+| nuance d'acier | `nuance` (flambement, choix de profilé, garde-corps) ; `nu_P`, `nu_S`, `nu_C`… (assemblages) ; `nuance_A`, `nuance_B` (soudures) ; `materiau` (plancher) | `nuance`, suivie de la pièce quand il y en a plusieurs |
+| profilé | `profil` (cornière, flambement, choix de profilé) ; `prof_P`, `prof_S`, `prof_c` (assemblages) ; `section.nom` (garde-corps) | `profil`, suivi de la pièce |
+| coefficients partiels | `gamma_M0`, `gamma_M1`, `gamma_M2`, `gamma_c` (flambement, garde-corps, soudures, plancher) ; `g_M0`, `g_M2`, `g_c`… (assemblages) | `gamma_…` partout |
 
-Quinze à vingt renommages, dans huit modules. Les quelque 90 cotes des assemblages (`e1S_u`, `p2_P`…) gardent leur
-nom : elles viennent du moteur d'origine, les renommer toucherait huit moteurs ligne par ligne pour un gain de lecture
-seulement. Leur convention (les suffixes) est écrite dans la documentation.
+**La règle** (proposée au propriétaire le 29/12/2026 sur cinq clés réelles ; sa réponse : « Fais le plus efficace »).
+- Une grandeur porte UN nom, le même dans tous les modules.
+- Si la note de calcul a un symbole, la clé est ce symbole (`fyk`, `gamma_M0`, `L`, `b`, `h`). Sinon, un mot français
+  entier (`beton`, `bois`, `nuance`, `profil`). Pas d'abréviation maison.
+- Un mot ne veut dire qu'une chose : `classe` tout seul disparaît des états (il voulait dire béton, bois ou boulon).
+- Pas d'unité dans le nom : l'unité est celle de la note, écrite une fois à côté de la saisie.
 
-**La méthode.**
-- Une TABLE des renommages par module (ancien chemin → nouveau), écrite une fois. Elle sert trois fois : au code (les
-  remplacements se font depuis elle), au MIGRATEUR commun (une note enregistrée par le site avant le renommage se
-  rouvre : une ligne par clé, appliquée à l'ouverture, avec la version de l'état qui monte d'un cran), et à la preuve.
-- Le propriétaire a dit qu'un lecteur des anciennes notes n'est pas exigé. Il est gardé quand même : il coûte une ligne
-  par clé et protège les notes du bureau.
+**Ce qui est renommé : 27 clés d'état, dans 5 modules.** Le NOM change, jamais la valeur. Cette table recopie
+`api_web.routeur.RENOMMAGES`, qui fait foi ; `tests/test_cles_renommees.py` tient les deux ligne pour ligne (« * » :
+chaque élément d'une liste).
 
-**La preuve** (prévue par `docs/TESTS.md`, « Le témoin d'identité »). Les pas enregistrés du témoin nomment les
-clés : la table les traduit. Ce qui se LIT à l'écran et dans les notes (`lu`) doit rester identique ; l'empreinte entière
-(`h`) change, puisque l'état rendu porte les nouveaux noms : elle est comparée APRÈS avoir ramené la réponse nouvelle
-aux anciens noms par la table inverse, puis le témoin est regelé avec sa raison. Le harnais du navigateur et ses
-sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être lancés.
+| module | la clé d'avant | la clé d'aujourd'hui | la grandeur |
+|---|---|---|---|
+| age | `coulages/*/classe` | `beton` | classe du béton |
+| donnees_beton | `consultations/*/classes/classe` | `beton` | classe du béton |
+| donnees_beton | `consultations/*/aciers/nuance` | `fyk` | limite d'élasticité de l'acier d'armature |
+| bois | `poutres/*/classe` | `bois` | classe de résistance du bois |
+| garde_corps | `cas/*/fixation/ancrage/classe` | `classe_boulon` | classe du boulon |
+| assemblages | `assemblages/*/values/classe` | `classe_boulon` | classe du boulon |
+| assemblages | `assemblages/*/values/elems/*/prof` | `profil` | profilé d'un élément du pied de poteau |
+| assemblages | `assemblages/*/values/nu_P` | `nuance_P` | nuance d'acier de la pièce P |
+| assemblages | `assemblages/*/values/nu_S` | `nuance_S` | nuance d'acier de la pièce S |
+| assemblages | `assemblages/*/values/nu_C` | `nuance_C` | nuance d'acier de la pièce C |
+| assemblages | `assemblages/*/values/nu_c` | `nuance_c` | nuance d'acier de la pièce c |
+| assemblages | `assemblages/*/values/nu_i` | `nuance_i` | nuance d'acier de la pièce i |
+| assemblages | `assemblages/*/values/nu_pl` | `nuance_pl` | nuance d'acier de la pièce pl |
+| assemblages | `assemblages/*/values/nu_s` | `nuance_s` | nuance d'acier de la pièce s |
+| assemblages | `assemblages/*/values/nu_w` | `nuance_w` | nuance d'acier de la pièce w |
+| assemblages | `assemblages/*/values/prof_P` | `profil_P` | profilé de la pièce P |
+| assemblages | `assemblages/*/values/prof_S` | `profil_S` | profilé de la pièce S |
+| assemblages | `assemblages/*/values/prof_c` | `profil_c` | profilé de la pièce c |
+| assemblages | `assemblages/*/values/g_M0` | `gamma_M0` | coefficient partiel γ<sub>M0</sub> |
+| assemblages | `assemblages/*/values/g_M1` | `gamma_M1` | coefficient partiel γ<sub>M1</sub> |
+| assemblages | `assemblages/*/values/g_M2` | `gamma_M2` | coefficient partiel γ<sub>M2</sub> |
+| assemblages | `assemblages/*/values/g_M2n` | `gamma_M2n` | coefficient partiel γ<sub>M2n</sub> |
+| assemblages | `assemblages/*/values/g_M3` | `gamma_M3` | coefficient partiel γ<sub>M3</sub> |
+| assemblages | `assemblages/*/values/g_M3s` | `gamma_M3s` | coefficient partiel γ<sub>M3s</sub> |
+| assemblages | `assemblages/*/values/g_Mc` | `gamma_Mc` | coefficient partiel γ<sub>Mc</sub> |
+| assemblages | `assemblages/*/values/g_Mu` | `gamma_Mu` | coefficient partiel γ<sub>Mu</sub> |
+| assemblages | `assemblages/*/values/g_c` | `gamma_c` | coefficient partiel γ<sub>c</sub> |
+
+**La lettre de la pièce reste** (assemblages). Les clés d'un assemblage désignent la pièce par une lettre, et le moteur
+compose les noms avec elle (`"nuance_" + pièce`) ; les quelque 90 cotes du même état la portent aussi (`e1S_u`,
+`p2_P`). Elle est gardée, et son sens est écrit ici une fois : **P** la pièce porteuse (la poutre principale, ou le
+poteau), **S** la pièce portée, **C** la cornière, **pl** le plat ou la platine, **w**, **s**, **i** les éclisses d'âme,
+de semelle et intérieures, **c** le poteau d'un pied de poteau. Le propriétaire avait vu en exemple `nuance_poutre` :
+écrire la pièce en toutes lettres aurait demandé de renommer aussi les 90 cotes — huit moteurs ligne par ligne.
+
+**Ce qui n'est PAS renommé, et pourquoi.**
+- Les cotes des assemblages (`e1S_u`, `p2_P`…) et leurs clés maison (`boulon_u`, `corn_u`, `ancr`, `typ_a`, `id_*`,
+  `opt_*`) : elles viennent de l'outil d'origine, le corrigé figé les porte, et « _u » y veut dire « saisi ». À
+  reprendre à l'étape 5, quand les huit moteurs seront réunis.
+- `acier` = « BE500 » de la fondation de grue : c'est un NOM de nuance, pas la valeur `fyk` ; son schéma est protégé.
+- `materiau` de la fiche d'un répartiteur de plancher : une nuance d'acier OU une classe de bois, selon la fiche.
+- `nuance_A`, `nuance_B` des soudures : déjà « nuance » suivie de la pièce.
+- `durcissement.beton` de la maturité (« lent », « moyen », « rapide ») : une autre grandeur que la classe, sous un
+  autre parent. Le même mot à deux endroits de la même note : noté pour l'audit.
+- Les RÔLES des sélecteurs (`classe` en maturité, `boulon`, `corniere`) : un petit vocabulaire à part, que l'écran
+  envoie mais que l'état ne garde pas.
+- Les clés des RÉSULTATS (`materiau["classe"]`, la classe d'une section) et les paramètres des adresses de la
+  bibliothèque (`?classe=C30/37`) : les renommer casserait des liens enregistrés.
+
+**Les notes d'avant.** Une note enregistrée avant le 29/12/2026 porte les anciens noms. Elle est relue par UNE table,
+`api_web.routeur.RENOMMAGES`, que `renommer` applique avant chaque `normaliser` d'un état reçu (le calcul, le fichier à
+télécharger, l'envoi). Sans elle, mesuré : la maturité, les données béton et la poutre en bois REFUSENT la note (« clé
+inconnue ») ; un assemblage et un garde-corps reprennent la valeur d'usine SANS UN MOT — une poutre S235 relue S355, un
+ancrage 4.6 relu 8.8. Le plan prévoyait de monter la version de chaque état d'un cran : inutile, puisque l'ancien et le
+nouveau nom ne peuvent pas se confondre à la même place — la présence de l'ancien nom EST le signal, et le nom
+d'aujourd'hui, s'il est déjà là, garde sa valeur. Le routeur est hors des versions des modules : la table, elle, ne
+fait bouger aucune version.
+
+**Les versions : neuf modules en changent, pas cinq.** Les cinq renommés, et quatre voisins qui chargent un de leurs
+fichiers : les cornières, les soudures et les fondations de grues lisent des fichiers des assemblages (les trous, la
+rangée de boulons, les doubles cornières), les charges sur plancher lisent la poutre en bois. Leur calcul ne change
+pas : leur témoin d'identité n'est PAS refait, et il doit rester vert tel quel. Mais leur marque « Vérifié » tombe
+avec celle des cinq autres. Les onze modules restants gardent leur version. Huit de ces neuf versions avaient déjà
+changé depuis le début de la migration : la poutre en bois est la seule qui change ici pour la première fois.
+
+**Le corrigé figé des doubles cornières** (`acier/reference/reference_double_corniere.json`, et la page d'origine que
+l'oracle rejoue) garde les noms de l'outil d'origine : c'est un témoin, il ne se réécrit pas. Les suites le traduisent
+à la LECTURE, par la même table (`tests/parite_double_corniere.py` : `corrige_lu`, et `saisies` dans l'autre sens pour
+la page d'origine). `tests/test_assemblages_parite.py` tient que les saisies traduites sont exactement celles du moteur.
+
+**La preuve.**
+- `tests/test_cles_renommees.py` : la table nomme des clés qui existent ; douze notes d'avant (quatre modules, les
+  huit configurations d'assemblage, 99 valeurs hors usine) rendent la réponse ENTIÈRE de la note d'aujourd'hui ; neuf
+  notes d'avant écrites à la main, qui portent les 27 anciens noms, sont relues avec leurs valeurs ; chaque ligne
+  retirée fait rougir, et sept défauts plantés dans le routeur sont vus.
+- **Les photos figées** (`tests/reference_refonte/`) nomment les clés. Les photos d'avant des cinq modules, traduites
+  par la table, sont celles que la suite gèle aujourd'hui : 131 cas, au caractère près.
+- **Le témoin d'identité** aussi. Chaque réponse des cinq modules, rejouée puis remise sous ses noms d'avant, redonne
+  l'empreinte du témoin : 13 866 sur 13 866, dont 1 338 notes PDF (le texte et les pixels). Les témoins sont ensuite
+  refaits par la procédure (`--regeler`), leurs pas traduits par la table.
+- **Le gel de parité** (`tests/parite_gelee`) ne se refait pas. Trois suites lui présentent les saisies des assemblages
+  sous les noms qu'il a figés (`tests/noms_d_avant.py` : la table lue à l'envers).
+- Le harnais du navigateur et ses sélecteurs (`data-chemin`, `#pk-…`) suivent dans le même commit.
+- La mesure : `mesures/2026-12-29_cles_renommees.md`.
+
+**Ce que la preuve a TROUVÉ.** 58 photos d'assemblage sur 59 ne passaient pas : « γ M0 = 1,00 » était devenu
+« γ mma_M0 = 1,00 ». L'écran tirait l'indice de γ du NOM de la clé, par position (`"g_M0"[2:]`) ; la clé renommée
+`gamma_M0`, la découpe tombait au milieu du mot. Aucune des 58 suites de modules rejouées jusque-là ne le voyait.
+Corrigé — le préfixe est retiré par son nom — et tenu par un contrôle direct (`tests/test_cles_renommees.py` : un
+libellé ne se tire pas du nom d'une clé). La leçon vaut pour l'étape 6, qui renommera des fichiers : un nom lu par
+position casse sans bruit.
 
 ## 8. Ce qui n'est PAS dans l'étape 4
 
@@ -324,3 +431,32 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   renommés, un né — la suite suit), parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms qu'au
   premier temps). La mesure : `mesures/2026-12-29_charte_ecran_echelle.md`. Elle va en ligne avec ce commit. Reste la
   partie qui se voit : photos au propriétaire d'abord.
+- 29/12/2026 — 4-D : faite (§ 6), sur la branche `rs/mig4d-charte-pdf`. Un module pour les polices et les tailles des
+  notes PDF ; 133 noms de police deviennent des lectures de la charte ; aucune valeur ne change. Deux chiffres du plan
+  étaient faux par défaut : 142 noms de police (pas 140), 323 tailles écrites à l'appel (pas une quarantaine). Les
+  versions des modules ne bougent pas. Reste le contrôle complet, puis la mise en ligne : rien ne se voit.
+- 29/12/2026 — 4-D : contrôlée, sur le commit `6a3e5cc9`. Batterie 294 suites sur 294 (21 549 contrôles), dont les
+  treize témoins d'identité qui portent des notes (4 941 notes, le texte et les pixels) ; dix gardes des notes (642) ;
+  comptabilité : aucun nom perdu, 13 nés (la garde de la charte). La mesure : `mesures/2026-12-29_charte_pdf.md`. Le
+  parcours du navigateur n'est pas joué pour elle seule : il l'est une fois, sur la construction qui réunit 4-D et
+  4-B, et elles vont en ligne ensemble.
+- 29/12/2026 — 4-B : faite (§ 7), sur la branche `rs/mig4b-cles`. 27 clés d'état changent de nom dans cinq modules ;
+  une table dans le routeur relit les notes d'avant. Trois écarts au plan : la pièce d'un assemblage garde sa LETTRE
+  (`nuance_P`, pas `nuance_poutre`) ; la version des états ne monte pas (l'ancien nom est le signal) ; les témoins qui
+  ne se refont pas — le corrigé des doubles cornières, le gel de parité — sont lus à travers la table, pas réécrits.
+- 29/12/2026 — 4-B : la preuve par les photos figées TROUVE un défaut du renommage (« γ mma_M0 » : un libellé tiré du
+  nom d'une clé, par position). Corrigé, et tenu par un contrôle direct (§ 7).
+- 29/12/2026 — 4-B : le témoin d'identité prouvé à travers le renommage — 13 866 réponses sur 13 866 redonnent
+  l'empreinte d'avant une fois leurs noms remis, dont 1 338 notes PDF —, puis refait par la procédure, qui mesure la
+  même chose de son côté (aucun parcours lu autrement, aucune note changée). Neuf modules changent de version : les
+  cinq renommés, et quatre voisins qui chargent un de leurs fichiers (cornières, soudures, fondations de grues,
+  charges sur plancher) ; leur marque « Vérifié » tombe, leur calcul ne change pas.
+- 29/12/2026 — 4-B : contrôlée. Parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms que la
+  version en ligne) ; une note enregistrée avant le renommage se rouvre dans le navigateur avec ses valeurs. Batterie
+  295 suites sur 295 (21 570 contrôles). Quatre gardes des notes ont rougi à la porte : le registre des documents du
+  corpus listait 1 093 documents sous le nom que leur donnaient les clés d'avant. Classé « la suite suit », avec sa
+  preuve — le corpus d'avant régénéré et apparié à celui d'après : 3 324 PDF identiques à l'octet, seuls des noms
+  changent. Le registre est réécrit par son outil, dans un commit à part ; les dix gardes sont vertes (642) ;
+  comptabilité : 28 noms perdus, qui citaient une clé renommée et renaissent sous le nom d'aujourd'hui, et 21 nés. La
+  mesure : `mesures/2026-12-29_cles_renommees.md`, § J. 4-D et 4-B vont en ligne ensemble ; reste la partie de la
+  charte de l'écran qui se voit, après l'accord du propriétaire.

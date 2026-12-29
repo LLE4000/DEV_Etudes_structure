@@ -56,12 +56,12 @@ def chk(nom, cond, info=""):
 
 
 # les DONNÉES DE BASE : ce qu'une retouche ou une solution ne doit jamais toucher (comme tests/test_assemblages_predim.py)
-BASE = ("V_Ed", "N_Ed", "H_Ed", "M_Ed", "nat_N", "prof_P", "prof_S", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "hS_u", "bS_u",
-        "twS_u", "tfS_u", "rS_u", "nu_P", "nu_S", "nu_pl", "nu_C", "fy_u", "fu_u", "bw_u", "d_top", "z_C", "d_nt", "d_nb", "l_n",
-        "r_n", "lt_ok", "g_h", "appui", "rec_S", "j_lat", "classe", "cat", "trou", "filet", "fix_P", "fix_S", "eta_c", "pd_dmin",
+BASE = ("V_Ed", "N_Ed", "H_Ed", "M_Ed", "nat_N", "profil_P", "profil_S", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "hS_u", "bS_u",
+        "twS_u", "tfS_u", "rS_u", "nuance_P", "nuance_S", "nuance_pl", "nuance_C", "fy_u", "fu_u", "bw_u", "d_top", "z_C", "d_nt", "d_nb", "l_n",
+        "r_n", "lt_ok", "g_h", "appui", "rec_S", "j_lat", "classe_boulon", "cat", "trou", "filet", "fix_P", "fix_S", "eta_c", "pd_dmin",
         "pd_dmax", "k_e1", "k_p1", "k_e2", "mode_calc")
 SIX = ("plat_ame", "doubles_cornieres", "platine_about", "plat_ame_poteau", "doubles_cornieres_poteau", "platine_about_poteau")
-CAPTURE = ("platine_about", dict(prof_S="HEA 320", prof_P="HEA 400", V_Ed=400.0, boulon_u="M24", n1_u=3, p3_u=90.0, p1_u=65.0, e1_u=35.0))
+CAPTURE = ("platine_about", dict(profil_S="HEA 320", profil_P="HEA 400", V_Ed=400.0, boulon_u="M24", n1_u=3, p3_u=90.0, p1_u=65.0, e1_u=35.0))
 # des géométries que le moteur REFUSE (une pince trop courte, un entraxe trop serré, une pièce trop étroite, trop de
 # rangées), par attache : (modifications des saisies par défaut, la saisie que l'on s'attend à voir retouchée)
 JEUX = {
@@ -292,7 +292,7 @@ for cle in SIX:
             f"lève SON défaut et ne change que sa saisie, {ns} solution(s) qu'« Appliquer » rend vérifiée(s) sans toucher aux "
             "données de base ; plus de gros taux", not f and nb + ns >= 1, str(f[:3]))
 chk(f"au moins 25 boutons de retouche essayés ({total_boutons})", total_boutons >= 25, str(total_boutons))
-f, res = fautes_ecran("doubles_cornieres", dict(prof_S="HEA 300", prof_P="HEA 400", V_Ed=200.0))
+f, res = fautes_ecran("doubles_cornieres", dict(profil_S="HEA 300", profil_P="HEA 400", V_Ed=200.0))
 t = texte(res)
 chk("doubles cornières, V = 200 kN (résistance insuffisante, aucune géométrie en cause) : pas de défaut, la solution "
     "CONSEILLÉE d'abord (elle tient le taux cible), puis celle « avec vos M20 » (au-dessus du taux cible), « Autres solutions »",
@@ -342,7 +342,7 @@ for nom in lignes:
 chk(f"« Profilés qui conviennent » ({', '.join(lignes)}) : SEULS des profilés qui conviennent sont listés, le plus petit "
     "d'abord (★) ; en retenir un recopie le profilé ET sa solution — l'assemblage est vérifié, seule la poutre secondaire a "
     "changé parmi les données de base ; ceux essayés sans solution sont comptés, avec la raison du premier",
-    lignes[:1] == ["HEB 320"] and all(ok and touchees == ["prof_S"] for _n, ok, touchees in ok_profils)
+    lignes[:1] == ["HEB 320"] and all(ok and touchees == ["profil_S"] for _n, ok, touchees in ok_profils)
     and "999" not in sel and "sans solution" in texte(sel) and "HEB 280 : Poutre secondaire · grugeage" in texte(sel),
     f"{ok_profils} {texte(sel)[:300]}")
 for fam, mini in (("HEB", 2), ("HEM", 2)):

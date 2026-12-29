@@ -90,8 +90,8 @@ def _note(**champs) -> Dict:
             p[g][c] = val
         else:
             p[cle] = val
-    if "classe" in champs and "essence" not in champs:
-        p["essence"] = D.ESSENCE_DEFAUT_TYPE[EN.type_classe(p["classe"])]     # l'essence « non précisée » du type de la classe
+    if "bois" in champs and "essence" not in champs:
+        p["essence"] = D.ESSENCE_DEFAUT_TYPE[EN.type_classe(p["bois"])]     # l'essence « non précisée » du type de la classe
     return {"version": VERSION, "poutres": [p], "actif": 0}
 
 
@@ -101,10 +101,10 @@ def _note(**champs) -> Dict:
 PARCOURS = [
     {"action": "modifier", "chemin": ["L"], "valeur": "0,2"},
     {"action": "modifier", "etat": _note(standard=False), "chemin": ["b"], "valeur": "62,5"},
-    {"action": "modifier", "chemin": ["classe"], "valeur": "GL28c"},
+    {"action": "modifier", "chemin": ["bois"], "valeur": "GL28c"},
     {"action": "modifier", "chemin": ["essence"], "valeur": "chene"},
-    {"action": "modifier", "etat": _note(essence="chene", classe="D30", section="100x200", b=100.0, h=200.0), "chemin": ["classe"], "valeur": "D40"},
-    {"action": "modifier", "etat": _note(essence="azobe", classe="D70", section="100x200", b=100.0, h=200.0), "chemin": ["maintien", "type"], "valeur": "appuis"},
+    {"action": "modifier", "etat": _note(essence="chene", bois="D30", section="100x200", b=100.0, h=200.0), "chemin": ["bois"], "valeur": "D40"},
+    {"action": "modifier", "etat": _note(essence="azobe", bois="D70", section="100x200", b=100.0, h=200.0), "chemin": ["maintien", "type"], "valeur": "appuis"},
     {"action": "modifier", "etat": _note(section="45x245", b=45.0, h=245.0, L=5.0), "chemin": ["maintien", "type"], "valeur": "appuis"},
     {"action": "modifier", "etat": _note(maintien__type="entretoises"), "chemin": ["maintien", "entraxe"], "valeur": "9"},
     {"action": "modifier", "etat": _note(charges__nature="autre"), "chemin": ["charges", "duree"], "valeur": "instantane"},
@@ -218,9 +218,9 @@ def _changer_classe(etat: Dict, p: Dict, classe) -> None:
     l'essence devient « non précisée » du nouveau type si elle n'en est pas, et la section GARDE ses dimensions :
     standard si le nouveau type la propose aussi, sinon « sur mesure » — et l'avis le dit (aucune dimension n'est changée
     en silence). La section standard en réserve devient la plus proche du type."""
-    avant = EN.type_classe(p["classe"])
+    avant = EN.type_classe(p["bois"])
     apres = EN.type_classe(classe if isinstance(classe, str) else str(classe))
-    p["classe"] = classe
+    p["bois"] = classe
     if apres == avant:
         return
     if D.TYPE_ESSENCE.get(p.get("essence")) != apres:
@@ -244,7 +244,7 @@ def _changer_essence(etat: Dict, p: Dict, essence) -> Optional[str]:
     if not isinstance(essence, str) or essence not in D.CLES_ESSENCE:
         return f"Essence : « {essence} » n'est pas proposée"
     typ = D.TYPE_ESSENCE[essence]
-    if typ != EN.type_classe(p["classe"]):
+    if typ != EN.type_classe(p["bois"]):
         _changer_classe(etat, p, D.CLASSE_DEFAUT_TYPE[typ])
     p["essence"] = essence
     return None
@@ -267,7 +267,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             if len(nom) > D.NOM_MAX:
                 return f"Nom trop long : {len(nom)} caractères (au plus {D.NOM_MAX})"
             p["nom"] = nom
-        elif cle == "classe":
+        elif cle == "bois":
             _changer_classe(etat, p, valeur)
         elif cle == "essence":
             refus = _changer_essence(etat, p, valeur)
@@ -278,7 +278,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             if v is None:
                 return f"Section : « {valeur} » (standard ou sur mesure)"
             if v and not p["standard"]:
-                p["section"] = EN.section_proche(EN.type_classe(p["classe"]), p["b"], p["h"])
+                p["section"] = EN.section_proche(EN.type_classe(p["bois"]), p["b"], p["h"])
                 p["b"] = p["h"] = None
             p["standard"] = v
         elif cle == "section":
@@ -456,7 +456,7 @@ def _menu_essences(p: Dict) -> str:
 def _menu_classes(p: Dict) -> str:
     """Le menu des QUALITÉS : les classes de résistance du type de l'essence, chacune suivie des qualités de classement
     visuel qui y mènent pour cette essence (« C24 · ST-II (NF B 52-001-1) · S10 (DIN 4074-1) » — le moteur les nomme)."""
-    return C.choix(["classe"], p["classe"], [(c, " · ".join((c,) + D.qualites(p["essence"], c)))
+    return C.choix(["bois"], p["bois"], [(c, " · ".join((c,) + D.qualites(p["essence"], c)))
                                              for c in D.classes_du_type(D.TYPE_ESSENCE[p["essence"]])])
 
 
@@ -470,10 +470,10 @@ def _bouton_section(r: Dict) -> str:
 def _rubrique_poutre(p: Dict, r: Dict) -> str:
     """1 Poutre : le bois, la section (standard : le bouton du sélecteur ; sur mesure : b et h), la portée."""
     mat, geo, co = r["materiau"], r["geometrie"], r["coefficients"]
-    aide_bois = (f"{p['classe']} ({mat['norme']}) : f_m,k {C.nb(mat['fm_k'])} · f_v,k {C.nb(mat['fv_k'])} · f_c,90,k {C.nb(mat['fc90_k'])} · "
+    aide_bois = (f"{p['bois']} ({mat['norme']}) : f_m,k {C.nb(mat['fm_k'])} · f_v,k {C.nb(mat['fv_k'])} · f_c,90,k {C.nb(mat['fc90_k'])} · "
                  f"E_0,mean {C.fr(mat['E0_mean'], 0)} · E_0,05 {C.fr(mat['E0_05'], 0)} · G_mean {C.nb(mat['G_mean'])} N/mm² · "
                  f"ρ_mean {C.nb(mat['rho_mean'])} kg/m³. {mat['libelle_type'].capitalize()} : γ_M = {C.nb(co['gamma_M'])} (annexe belge). "
-                 + A["classe"])
+                 + A["bois"])
     latin = f" ({mat['latin']})" if mat["latin"] else ""
     s = C.ligne("Essence", _menu_essences(p), "", f"{mat['libelle_essence']}{latin} · {mat['libelle_type']}. " + A["essence"], full=True)
     s += C.ligne("Qualité", _menu_classes(p), "", aide_bois, full=True)
@@ -901,7 +901,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     tient ; rouge quand elle ne tient pas ; sous la liste, ses caractéristiques et la vérification qui la gouverne."""
     p = _poutre(etat)
     cands = MO.candidats_sections(p)
-    typ = EN.type_classe(p["classe"])
+    typ = EN.type_classe(p["bois"])
     i_o = next((k for k, c in enumerate(cands) if c["optimal"]), 0)
     i_c = next((k for k, c in enumerate(cands) if c["retenue"]), i_o)
 
@@ -913,5 +913,5 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
              "cur": c["retenue"], "opt": c["optimal"], "prop": prop(c)} for c in cands]
     sous = (f"{len(cands)} sections · par masse · calculées avec vos charges"
             + ("" if any(c["ok"] for c in cands) else " · aucune ne tient"))
-    return C.selecteur(role, f"Section · {C.esc(D.COURTS_TYPE[typ])} {C.esc(p['classe'])}", sous, "", rows, max(0, min(i_o, i_c) - 4), "kg/m",
+    return C.selecteur(role, f"Section · {C.esc(D.COURTS_TYPE[typ])} {C.esc(p['bois'])}", sous, "", rows, max(0, min(i_o, i_c) - 4), "kg/m",
                        etoile="la plus légère qui tient")

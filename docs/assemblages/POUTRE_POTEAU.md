@@ -952,7 +952,7 @@ rester **identiques à l'octet** et au vert : c'est le critère de recette de
 chaque lot.
 
 `acier/projet.py:description` fonctionne **sans changement** parce que les
-clés `prof_S` et `prof_P` sont conservées : la ligne du sommaire et du
+clés `profil_S` et `profil_P` sont conservées : la ligne du sommaire et du
 récapitulatif dira « IPE 400 sur HEB 300 · V = 200 kN ». `rapport_projet.py`
 fonctionne sans changement parce que chaque module expose le contrat habituel
 (`CLES`, `ecran_saisie.valeur_widget`, `compute`, `note.generer_note`,
@@ -996,14 +996,14 @@ sauf indication) :
 
 ```
 id_projet, id_rep, id_red, id_date, mode_calc
-prof_P, hP_u, bP_u, twP_u, tfP_u, rP_u, nu_P        ← le POTEAU (libellé « Poteau »)
-prof_S, hS_u, bS_u, twS_u, tfS_u, rS_u, nu_S        ← la poutre PORTÉE
+profil_P, hP_u, bP_u, twP_u, tfP_u, rP_u, nuance_P        ← le POTEAU (libellé « Poteau »)
+profil_S, hS_u, bS_u, twS_u, tfS_u, rS_u, nuance_S        ← la poutre PORTÉE
 d_nt, d_nb, l_n, r_n, lt_ok                          ← défauts 0, 0, 0, 10, « Oui »
 g_h                                                  ← jeu : face d'appui → about de la poutre
 z_C                                                  ← dessus de la poutre → dessus de la pièce
-boulon_u, classe, trou, d0_u, filet, cat, mu_s, k_s, k_ser
+boulon_u, classe_boulon, trou, d0_u, filet, cat, mu_s, k_s, k_ser
 V_Ed, N_Ed, M_Ed  (M_Ed : plat d'âme et cornières seulement)
-g_M0, g_M2n, g_M2, g_M3, g_M3s   (+ g_M1 : plat d'âme seulement)
+gamma_M0, gamma_M2n, gamma_M2, gamma_M3, gamma_M3s   (+ gamma_M1 : plat d'âme seulement)
 opt_blf, expo, fy_u, fu_u, bw_u
 eta_c, k_e1, k_p1, k_e2, pd_dmin, pd_dmax
 ```
@@ -1019,7 +1019,7 @@ dessin trace un **tronçon de poteau rompu** en haut et en bas.
 |---|---|---|---|---|
 | `appui` | choix | `APPUI_AILE` | « Appui » | `APPUI_AILE = "Aile du poteau"` / `APPUI_AME = "Âme du poteau"`. **La clé centrale.** Affichage court : « Aile » / « Âme ». En-tête de carte, en `segmented_control` à côté du mode. |
 | `nat_N` | choix | `NAT_ELU` | « Nature de NEd » | `NAT_ELU = "ELU fondamental"` / `NAT_TYING = "Tying (accidentel)"`. Visible dès `NEd > 0` (condition `traction`, déjà écrite dans `platine_about/entrees.py`). |
-| `g_Mu` | nombre | `1.1` | « γMu (tying) » | visible si `nat_N == Tying` **et** `NEd > 0`. Avancés › COEFF. γ. |
+| `gamma_Mu` | nombre | `1.1` | « γMu (tying) » | visible si `nat_N == Tying` **et** `NEd > 0`. Avancés › COEFF. γ. |
 | `rec_S` | nombre | `0` | « Recoupe des ailes » | longueur de recoupe des semelles de la poutre, depuis l'about (mm). 0 = aucune. Visible si `appui == APPUI_AME`. |
 | `j_lat` | nombre | `5` | « Jeu latéral » | jeu entre la semelle de la poutre et l'aile du poteau (mm). Avancés › GÉOMÉTRIE. Visible si `appui == APPUI_AME`. |
 
@@ -1027,13 +1027,13 @@ dessin trace un **tronçon de poteau rompu** en haut et en bas.
 
 **`fpc_` — plat d'âme sur poteau** : les 67 clés du grand frère `plat_ame`,
 moins `d_top`, plus les 5 communes → **71 clés**.
-Reprises en propre : `hp_u, tp_u, bp_u, nu_pl, a_w, n1_u, n2_u, p1_u, p2_u,
+Reprises en propre : `hp_u, tp_u, bp_u, nuance_pl, a_w, n1_u, n2_u, p1_u, p2_u,
 e1_u, e2b_u`.
 
 **`dcc_` — doubles cornières sur poteau** : les 84 clés du grand frère
 `doubles_cornieres`, moins `d_top`, plus les 5 communes → **88 clés**.
 Reprises en propre : `fix_P, fix_S, corn_u, k1_u, k2_u, kt_u, kr_u, orient,
-LC_u, nu_C, n1S_u, n2S_u, p1S_u, p2_S, e1S_u, e2b_u, n1P_u, n2P_u, p1P_u,
+LC_u, nuance_C, n1S_u, n2S_u, p1S_u, p2_S, e1S_u, e2b_u, n1P_u, n2P_u, p1P_u,
 p2_P, e1P_u, gA_u, a_P, lh_P, a_S, lh_S, H_Ed, opt_exc, k_rot`.
 `fix_P` garde son sens : les ailes A **boulonnées** (défaut) ou **soudées**
 sur l'aile / l'âme du poteau. `gA_u` est le trusquinage sur le poteau, d'où
@@ -1041,8 +1041,8 @@ sur l'aile / l'âme du poteau. `gA_u` est le trusquinage sur le poteau, d'où
 
 **`pac_` — platine d'about sur poteau** : les **64** clés du grand frère
 `platine_about`, moins `d_top`, plus `appui`, `rec_S`, `j_lat` (`nat_N` et
-`g_Mu` y sont **déjà**) → **66 clés**.
-Reprises en propre : `hp_u, tp_u, bp_u, nu_pl, a_w, n1_u, p1_u, e1_u, p3_u`.
+`gamma_Mu` y sont **déjà**) → **66 clés**.
+Reprises en propre : `hp_u, tp_u, bp_u, nuance_pl, a_w, n1_u, p1_u, e1_u, p3_u`.
 `p3_u` est le **gauge sur le poteau** ; son aide devient : « Entraxe des deux
 files, symétrique par rapport à l'âme du poteau. L'écrou doit dégager le
 congé : p3 ≥ twP + 2·rP + dw. Gauges usuels d'aile : 90 / 100 / 120 / 140. »
@@ -1072,7 +1072,7 @@ devient la vue porteuse de l'information neuve** :
 
 | id | symbole | sens | modifiable ? |
 |---|---|---|---|
-| `hP` | `h` | hauteur (profondeur) du poteau | non (`prof_P`) |
+| `hP` | `h` | hauteur (profondeur) du poteau | non (`profil_P`) |
 | `bP` | `b` | largeur d'aile du poteau | non |
 | `tfP` | `tf` | épaisseur d'aile | non |
 | `twP` | `tw` | épaisseur d'âme du poteau | non |

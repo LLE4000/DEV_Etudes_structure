@@ -85,7 +85,7 @@ def raideurs(R):
     d, As = SECTIONS[u.ancr]
     Lb = 8.0 * d + u.t_g + u.tp_u + 0.6 * d
     levier = u.perim != PERIM_TOUT and any(Lb <= 8.8 * r["m"] ** 3 * As / (r["leff1"] * u.tp_u ** 3) for r in R.rangees)
-    c = u.tp_u * math.sqrt(R.fy_p / (3.0 * R.fjd * u.g_M0))
+    c = u.tp_u * math.sqrt(R.fy_p / (3.0 * R.fjd * u.gamma_M0))
     large = min(u.bp_u, dm["b"] + 2.0 * c)
     haut = min(u.lp_u / 2, dm["h"] / 2 + c) - max(-u.lp_u / 2, dm["h"] / 2 - dm.get("tf", dm.get("t")) - c)
     Ecm = 22000.0 * ((float(u.beton[1:].split("/")[0]) + 8.0) / 10.0) ** 0.3
@@ -204,10 +204,10 @@ def configurations(n, graine=20261031):
     rng = random.Random(graine)
     out = [("défaut (exemple du bureau)", dict(perim=PERIM_TOUT)),
            ("massif large, soulèvement", dict(N_Ed=-150, Mx_Ed=60, My_Ed=20, bc_u=1400, lc_u=1400, hc_u=800)),
-           ("RHS 250×250×10, six tiges", dict(forme=FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450,
+           ("RHS 250×250×10, six tiges", dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450,
                                                lp_u=450, tp_u=20, n_ay=3, w_x=350, w_y=360, N_Ed=200, Mx_Ed=40, My_Ed=25,
                                                bc_u=1200, lc_u=1200, hc_u=800)),
-           ("HEB 400, 2 × 3 tiges M30, N fort", dict(prof_c="HEB 400", bp_u=700, lp_u=800, tp_u=40, w_x=560, w_y=660,
+           ("HEB 400, 2 × 3 tiges M30, N fort", dict(profil_c="HEB 400", bp_u=700, lp_u=800, tp_u=40, w_x=560, w_y=660,
                                                       n_ay=3, ancr="M30", bc_u=1600, lc_u=1800, hc_u=1000, hef=500,
                                                       d_h=60, N_Ed=1200, Mx_Ed=350, My_Ed=60))]
     while len(out) < n:
@@ -216,7 +216,7 @@ def configurations(n, graine=20261031):
         tp = rng.choice([15, 20, 25, 30, 40])
         n_ay = rng.choice([2, 2, 3, 4])
         wx = rng.choice([0.6, 0.7, 0.8]) * bp; wy = rng.choice([0.6, 0.7, 0.8]) * lp
-        inp = dict(prof_c=prof, bp_u=bp, lp_u=lp, tp_u=tp, n_ay=n_ay, w_x=round(wx), w_y=round(wy),
+        inp = dict(profil_c=prof, bp_u=bp, lp_u=lp, tp_u=tp, n_ay=n_ay, w_x=round(wx), w_y=round(wy),
                    ancr=rng.choice(["M20", "M24", "M30"]), N_Ed=rng.choice([-100, 50, 200, 400, 800, 1200]),
                    Mx_Ed=rng.choice([-120, -40, 0, 30, 80, 150]), My_Ed=rng.choice([-60, -20, 0, 15, 40, 90]),
                    bc_u=max(bp + 400, 1200), lc_u=max(lp + 400, 1200), hc_u=800, hef=rng.choice([250, 300, 400]))

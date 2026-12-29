@@ -1,8 +1,8 @@
-# La charte graphique de l'écran
+# La charte graphique : l'écran et les notes PDF
 
 *Écrite le 28/12/2026 (migration vers le seul site, étape 4, livraison 4-C, premier temps) ; revue le 29/12/2026
-(second temps, sa partie qui ne se voit pas : une graisse par fichier servi, deux marches de plus). Elle décrit
-l'ÉCRAN ; la charte des notes PDF est la livraison 4-D (`MIGRATION_ETAPE_4.md`, § 6).*
+(second temps, sa partie qui ne se voit pas : une graisse par fichier servi, deux marches de plus). Les §§ 1 à 7
+décrivent l'ÉCRAN ; le § 8, les notes PDF (livraison 4-D, 29/12/2026).*
 
 La demande du propriétaire (26/12/2026) : « que la police soit définie pour les titres, les sous-titres et tout ça
 partout, qu'on ait une charte graphique […] et si je veux la modifier, j'arrive à la modifier facilement ».
@@ -183,4 +183,106 @@ rendu ; au navigateur, 112 écrans, 329 807 polices appliquées identiques, et a
 - **les couleurs** : 583 déclarations en portent une en dur ; celles des dessins sur leur feuille blanche demandent
   des jetons « de la feuille », qui ne changent pas avec le thème ;
 - **l'interligne et l'interlettrage** (278 et 135 déclarations) ;
-- **les notes PDF** : livraison 4-D.
+- **les notes PDF** : elles ont leur charte, le § 8.
+
+## 8. Les notes PDF : `ndc_pdf/charte.py`
+
+*Écrit le 29/12/2026 (migration, étape 4, livraison 4-D).*
+
+Le papier a sa charte, pendant de celle de l'écran : UN module, `ndc_pdf/charte.py`. Il porte les polices des notes,
+par rôle, et les tailles de leurs trois gabarits. Hors de lui et de la table des fichiers de police
+(`ndc_pdf/fonts.py` : quel fichier dessine quel nom), aucun fichier des notes n'écrit un nom de police ;
+`tests/test_charte_pdf.py` le refuse.
+
+Avant le 29/12/2026 : 142 noms de police écrits en dur dans 24 fichiers (la même constante `BOLD = "Carlito-Bold"`
+six fois), et la table des tailles des tableaux d'assemblages en deux exemplaires. Il en reste 10 dans la charte, qui
+les définit, et 8 dans un outil de démonstration. Aucune valeur n'a changé : les notes sont les mêmes, au mot et au
+pixel (`mesures/2026-12-29_charte_pdf.md`).
+
+### Les polices, par rôle
+
+| Rôle | Police | Ce qu'il écrit |
+|---|---|---|
+| `TEXTE` | `Carlito` | le corps : les libellés, les valeurs, le texte des formules, les textes des dessins |
+| `GRAS` | `Carlito-Bold` | ce qui ressort : un résultat, un verdict, un en-tête de tableau |
+| `ITALIQUE` | `Carlito-Italic` | les variables des formules |
+| `TITRE` | `Poppins-Medium` | les titres et les grandes valeurs |
+| `SYMBOLES` | `Sym` | les symboles des formules, et le caractère qu'une police n'a pas |
+| `BASE` | `Helvetica` | les notes des poutres et des dalles en béton armé : une police de base du format PDF |
+| `BASE_GRAS` | `Helvetica-Bold` | le gras de ces deux notes |
+| `KIT` | `Heros` | le kit employé sans style ; toutes les notes du site lui passent le leur |
+| `KIT_GRAS` | `Heros-Bold` | son gras |
+| `KIT_ITALIQUE` | `Heros-Italic` | son italique |
+
+### Les tailles, par gabarit
+
+Trois gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page), la note A3
+(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier), et les tableaux des deux notes d'assemblages
+écrites sur une planche A4 (doubles cornières, plat d'âme).
+
+| Taille | Valeur | Ce qu'elle écrit |
+|---|---|---|
+| `A4_FORMULE` | 8 pt | planche A4 : une formule |
+| `A4_FORMULE_MIN` | 6 pt | planche A4 : une formule trop large rétrécit jusque-là, pas plus |
+| `A4_LIGNE` | 7,8 pt | planche A4 : une ligne « libellé, symbole, valeur » |
+| `A4_LIBELLE` | 6,3 pt | planche A4 : un libellé de case, une légende |
+| `A4_VERDICT` | 7,3 pt | planche A4 : le verdict d'une vérification |
+| `A4_TITRE` | 9,8 pt | planche A4 : le titre d'un bloc |
+| `A4_TABLEAU` | 6,6 pt | planche A4 : un tableau |
+| `A3_CORPS` | 7,6 pt | note A3 : les lignes de calcul |
+| `A3_TITRE` | 10 pt | note A3 : le titre d'un chapitre, et son verdict |
+| `A3_REFERENCE` | 6,5 pt | note A3 : la référence, les notes |
+| `A3_GROUPE` | 8,2 pt | note A3 : le titre d'un groupe (un élément physique) |
+| `A3_TABLEAU` | 7,3 pt | note A3 : les petits tableaux |
+| `A3_SECTION` | 7 pt | note A3 : les titres de la colonne grise (ÉLÉVATION…) |
+| `A3_HYPOTHESES` | 6,9 pt | note A3 : les hypothèses |
+| `ASM_TABLEAU` | 6,5 pt | tableaux des notes d'assemblages : le corps |
+| `ASM_ENTETE` | 5,6 pt | tableaux des notes d'assemblages : l'en-tête |
+| `ASM_REFERENCE` | 5,6 pt | tableaux des notes d'assemblages : la référence |
+| `ASM_FORMULE` | 6 pt | tableaux des notes d'assemblages : la formule |
+| `ASM_DONNEES` | 7 pt | tableaux des notes d'assemblages : les données |
+
+### Changer une chose
+
+- **La police du texte de toutes les notes** : `TEXTE`, avec `GRAS` et `ITALIQUE` qui vont ensemble. Le nom doit être
+  une clé de `fonts.FONTS`, et son fichier doit voyager avec le site : `NOTE_POLICES` (`site/web/constantes_site.py`)
+  liste les six fichiers embarqués, et la construction refuse une note qui lit une police hors du paquet.
+- **La police des titres** : `TITRE`.
+- **Une taille** : sa ligne, dans le gabarit concerné (`A4_…`, `A3_…`, `ASM_…`).
+- **Les notes des poutres et des dalles** s'écrivent dans une police de BASE du format PDF, qui n'a pas de fichier.
+  Leur donner la police des autres notes demande de l'enregistrer d'abord (`fonts.register_all`) et de revoir leur
+  mise en page : ces deux générateurs sont validés par le bureau.
+
+Une police n'a pas les largeurs d'une autre : changer une famille ou une taille déplace les retours à la ligne et les
+sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/test_identite_*.py` : le texte et les
+pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
+autre. On regarde les notes avant de refaire leurs témoins.
+
+### Ce qui reste : 323 tailles écrites à l'appel
+
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 323
+dans 24 fichiers, pour 32 valeurs (8 pt : 68 fois ; 6,2 pt : 26 ; 7,6 pt : 24 ; 8,6 pt : 20). Elles appartiennent à la
+mise en page d'UNE note, et beaucoup sont la même fonction recopiée d'une note à l'autre (le bandeau d'état, la
+pastille) : les nommer une à une ferait des centaines de noms pour des copies que l'étape 5 réunit. Elles sont donc
+COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` : ce registre ne peut que rétrécir, et
+`python3 tests/test_charte_pdf.py --liste` les donne ligne par ligne.
+
+### Ce que la garde tient (`tests/test_charte_pdf.py`)
+
+- chaque rôle nomme une police que les notes savent écrire (un fichier de la table, ou une police de base du PDF) ;
+  chaque taille est un nombre de points ; le module ne lit rien, pour que toute note puisse le lire ;
+- aucun nom de police hors de la charte et de la table — sauf `ndc_pdf/build.py`, exempté PAR SON NOM, avec sa raison
+  (l'outil de démonstration du kit : aucune note du site ne le lit ; à trancher à l'étape 7) ;
+- la planche A4, les notes A3 et les tableaux des deux notes d'assemblages lisent la charte, et chaque taille de la
+  charte est lue ;
+- les tailles écrites à l'appel sont celles du registre : une de plus rougit ;
+- ce document donne chaque rôle et chaque taille, avec sa valeur ;
+- la preuve sait voir : un nom remis en dur, une taille de plus.
+
+### Ce que cette charte ne gouverne pas encore
+
+- **les 323 tailles écrites à l'appel** (ci-dessus) : étape 5 ;
+- **les interlignes et les couleurs** des notes (`ndc_pdf/styles.Style` : dix palettes, dont une seule, `Encre`, est
+  employée par les notes du site) ;
+- **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du
+  SVG), le même qu'à l'écran. Leur police, elle, est celle de la charte (`TEXTE`, `GRAS`).

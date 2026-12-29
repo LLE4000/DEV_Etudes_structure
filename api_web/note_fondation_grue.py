@@ -52,6 +52,7 @@ from beton.fondation_grue import entree as EN
 from beton.fondation_grue import export as X
 from beton.fondation_grue import moteur as MO
 from beton.fondation_grue import schemas as SC
+from ndc_pdf import charte as CHARTE
 from ndc_pdf import data as ndc_data
 from ndc_pdf import releve_textes as RT
 from ndc_pdf import riche as RI
@@ -246,7 +247,7 @@ def _peindre(d: Doc, scene, x: float, y: float, w: float, h: float, echelle: Opt
             c.circle(*P(px, py), r * s, stroke=1, fill=1 if rempli else 0)
         else:
             _, tx, ty, txt, taille, ancre, couleur, gras, angle = it
-            police = "Carlito-Bold" if gras else "Carlito"
+            police = CHARTE.GRAS if gras else CHARTE.TEXTE
             X_, Y_ = P(tx, ty)
             if angle:
                 c.saveState()
@@ -316,8 +317,8 @@ class Note:
         key = (str(col), str(op), str(res))
         st = self._ms.get(key)
         if st is None:
-            st = MathStyle(var="Carlito-Italic", rom="Carlito", num="Carlito", op="Carlito", ink=hx(col or S.ink), accent=hx(S.acc),
-                           rule=hx(col or S.ink), res="Carlito-Bold", res_color=hx(res or S.acc), op_color=hx(op) if op else None, tight=0.88)
+            st = MathStyle(var=CHARTE.ITALIQUE, rom=CHARTE.TEXTE, num=CHARTE.TEXTE, op=CHARTE.TEXTE, ink=hx(col or S.ink), accent=hx(S.acc),
+                           rule=hx(col or S.ink), res=CHARTE.GRAS, res_color=hx(res or S.acc), op_color=hx(op) if op else None, tight=0.88)
             self._ms[key] = st
         return st
 
@@ -341,8 +342,8 @@ class Note:
         fr.down(11 * self.k)
         wc = 0.0
         if pastille:
-            wc = d.w(pastille, "Carlito-Bold", 5.8) + 10
-            chip(d, fr.x1 - wc, fr.y - 2.5, pastille, "Carlito-Bold", 5.8, "#FFFFFF", couleur or S.acc, pad=5, h=8.4)
+            wc = d.w(pastille, CHARTE.GRAS, 5.8) + 10
+            chip(d, fr.x1 - wc, fr.y - 2.5, pastille, CHARTE.GRAS, 5.8, "#FFFFFF", couleur or S.acc, pad=5, h=8.4)
         avail = fr.w - (wc + 6 if wc else 0.0)
         size, track = 6.4 * self.k, 1.2
         while size > 5.0 and d.w(txt, S.f_v, size) + track * len(txt) > avail:
@@ -359,8 +360,8 @@ class Note:
         size, track = 5.0 * self.k, 0.6
         wd = 0.0
         if droite:
-            wd = d.w(droite, "Carlito-Bold", self.s_txt) + 6
-            d.t(fr.x1, fr.y, droite, "Carlito-Bold", self.s_txt, S.ink, "right")
+            wd = d.w(droite, CHARTE.GRAS, self.s_txt) + 6
+            d.t(fr.x1, fr.y, droite, CHARTE.GRAS, self.s_txt, S.ink, "right")
         d.t(fr.x, fr.y, d.fit(txt.upper(), S.f_v, size, fr.w - wd - track * len(txt)), S.f_v, size, S.mut, track=track)
 
     def largeur_libelles(self, d, libelles) -> float:
@@ -434,7 +435,7 @@ class Note:
         S = self.S
         col = self.couleur(etat)
         size = self.s_txt
-        wd = d.w(droite, "Carlito-Bold", size) + 8 if droite else 0.0
+        wd = d.w(droite, CHARTE.GRAS, size) + 8 if droite else 0.0
         lignes = RI.envelopper(txt, S.f_b, size, self.ms(S.ink), fr.w - 12 - wd)
         h = len(lignes) * size * 1.28 + 4.2
         fr.down(2.0)
@@ -446,7 +447,7 @@ class Note:
             RI.dessiner(d, fr.x + 7, yy, l, S.f_b, size, S.ink, self.ms(S.ink))
             yy -= size * 1.28
         if droite:
-            d.t(fr.x1 - 5, fr.y + h - size * 1.05 - 1.2, droite, "Carlito-Bold", size, col, "right")
+            d.t(fr.x1 - 5, fr.y + h - size * 1.05 - 1.2, droite, CHARTE.GRAS, size, col, "right")
         fr.down(1.5)
 
     def tableau(self, d, fr, cols, lignes, note=None):
@@ -467,7 +468,7 @@ class Note:
             for (ent, w, al), cell in zip(cols, cells):
                 txt, col, gras = (cell + (None, False))[:3] if isinstance(cell, tuple) else (cell, None, False)
                 col = col or S.ink
-                f = "Carlito-Bold" if gras else S.f_b
+                f = CHARTE.GRAS if gras else S.f_b
                 ls = RI.envelopper(txt, f, st, self.ms(col), w - 4) if al == "left" else [RI.jetons(txt)]
                 n_max = max(n_max, len(ls))
                 rendus.append((ls, col, f))
@@ -625,9 +626,9 @@ class Note:
         col = S.ko if e["change_verdict"] else (S.att if grave else S.mut)
         mot = "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")
         fr.down(self.s_txt * 1.7)
-        wd = d.w(mot, "Carlito-Bold", self.s_txt * 0.92) + 6
-        d.t(fr.x1, fr.y, mot, "Carlito-Bold", self.s_txt * 0.92, col, "right")
-        self.rt(d, fr.x, fr.y, f"{e['code']} · {e['titre']}", self.s_txt, S.ink, font="Carlito-Bold", width=fr.w - wd)
+        wd = d.w(mot, CHARTE.GRAS, self.s_txt * 0.92) + 6
+        d.t(fr.x1, fr.y, mot, CHARTE.GRAS, self.s_txt * 0.92, col, "right")
+        self.rt(d, fr.x, fr.y, f"{e['code']} · {e['titre']}", self.s_txt, S.ink, font=CHARTE.GRAS, width=fr.w - wd)
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f" {e.get('unite') or ''}".rstrip()
         # (lot DH, étape 4, K2.6 — décision du bureau du 19/12/2026 : la cellule du classeur sort de la prose de l'écart ;
@@ -779,15 +780,15 @@ class Note:
         w = chip(d, M, y - 3.2, STATUTS[r["statut"]], S.f_v, 6.6, "#FFFFFF", col)
         x = M + w + 8
         t1 = "η max " + FG._pct(r["taux_max"])
-        d.t(x, y, t1, "Carlito-Bold", 8.6, col)
-        x += d.w(t1, "Carlito-Bold", 8.6) + 5
+        d.t(x, y, t1, CHARTE.GRAS, 8.6, col)
+        x += d.w(t1, CHARTE.GRAS, 8.6) + 5
         v, b = self.C.gouvernant()
         t2 = f"— gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()} · {comparaison(v)} · {FG.texte_etat(v)}"
         t3 = self.C.sous_titre()
-        wt = d.w(t3, "Carlito-Bold", 7.6)
+        wt = d.w(t3, CHARTE.GRAS, 7.6)
         xr = W_ - M - wt
         self.rt(d, x, y, t2, 8, S.ink, width=xr - x - 8)
-        d.t(xr, y, t3, "Carlito-Bold", 7.6, S.acc)
+        d.t(xr, y, t3, CHARTE.GRAS, 7.6, S.acc)
         y -= 6
         d.line(M, y, W_ - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y
@@ -1005,7 +1006,7 @@ class Note:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
             with RT.zone("cartouche", d.c, x, y0, cw, h):          # (chaque CASE est déclarée au relevé)
                 d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
+                self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font=CHARTE.GRAS, width=cw - 12, libre=i == 0)
                 if l2:
                     self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw

@@ -6067,7 +6067,7 @@ const principal = async () => {
         // ---- la capture du propriétaire (26/11/2026) : HEA 320 sur HEA 400, 400 kN, M24, p1 = 65 — « les pinces, je suis pas bon : que
         //      ça me propose un truc qui serait correct »
         const doigtA = tel || fmt === 'tab1024';
-        await menuA('#donnees select[data-chemin="v/prof_S"]', 'HEA 320');
+        await menuA('#donnees select[data-chemin="v/profil_S"]', 'HEA 320');
         await menuA('#donnees select[data-chemin="v/boulon_u"]', 'M24');
         await champA('#donnees input[data-chemin="v/p1_u"]', '65');
         const c1 = await lireA();
@@ -6131,9 +6131,9 @@ const principal = async () => {
         await calmeA();
         const c3 = await lireA();
         const ap3 = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
-          return { prof_S: v('prof_S'), prof_P: v('prof_P'), V: v('V_Ed'), d_nt: v('d_nt'), l_n: v('l_n'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
+          return { profil_S: v('profil_S'), profil_P: v('profil_P'), V: v('V_Ed'), d_nt: v('d_nt'), l_n: v('l_n'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
         verif(`assemblages · platine d'about · ${fmt} : « HEB 320 » retenu : le profilé ET sa solution sont recopiés — « Conforme » (88 % au survol), plus de bloc « À corriger » ; la poutre principale (HEA 400), l'effort (400 kN), le grugeage et le niveau n'ont pas bougé`,
-          !!c3.bloc && /^Conforme · 88\s?%$/.test(c3.dit) && c3.nu && !c3.corriger && c3.predim && ap3.prof_S === 'HEB 320' && ap3.prof_P === 'HEA 400' && ap3.V === '400'
+          !!c3.bloc && /^Conforme · 88\s?%$/.test(c3.dit) && c3.nu && !c3.corriger && c3.predim && ap3.profil_S === 'HEB 320' && ap3.profil_P === 'HEA 400' && ap3.V === '400'
           && ap3.d_nt === '50' && ap3.l_n === '150' && ap3.z_C === '50' && !ap3.ouvert, JSON.stringify({ bloc: c3.bloc, ap3 }));
         // ---- (26/11/2026) le DESSIN SE MANIPULE — « avant, je cliquais sur le dessin et je pouvais tout choisir […] réactive ça »
         //      Un vrai toucher à la tablette et au téléphone, un clic à la souris au PC ; on lit ce que l'œil voit.
@@ -6175,7 +6175,7 @@ const principal = async () => {
             sansCible: q('g.ed, g[tabindex]').filter((e) => !['planCote', 'planPk', 'planChamp', 'planClic'].some((k) => k in e.dataset)).length };
         }, VIS_A);
         verif(`assemblages · dessin · ${fmt} : l'élévation du plat d'âme porte ses cibles — au moins dix cotes cliquables (en gras), les deux poutres et les boulons (leurs sélecteurs), le plat, les efforts et le groupe (leurs champs), « + » et « − » ; rien ne promet un geste sans cible, aucun reste du glisser`,
-          cib.cotes >= 10 && cib.gras && cib.pk === 'boulon,prof_P,prof_S' && cib.champs === 'v/V_Ed,v/n1_u,v/tp_u' && cib.clics === 2 && cib.glisser === 0 && cib.sansCible === 0, JSON.stringify(cib));
+          cib.cotes >= 10 && cib.gras && cib.pk === 'boulon,profil_P,profil_S' && cib.champs === 'v/V_Ed,v/n1_u,v/tp_u' && cib.clics === 2 && cib.glisser === 0 && cib.sansCible === 0, JSON.stringify(cib));
         // une COTE : un appui ouvre un champ SUR elle ; la valeur tapée part au moteur
         await appuyerA('[data-key="p1_u"]');
         const d1 = await dessinA();
@@ -6193,7 +6193,7 @@ const principal = async () => {
           d2.champ === '65' && d2.dessin.length >= 1 && d2.dessin.every((t) => /\b65$/.test(t)) && !d2.saisie, JSON.stringify(d2));
         // les PIÈCES : la poutre → le sélecteur de son profilé ; un boulon → celui des boulons, et la ligne choisie est retenue
         await appuyerA('[data-group="beamS"]');
-        await pg.waitForSelector('.flyout.on.picker#pk-prof_S', { timeout: 60000 }).catch(() => {});
+        await pg.waitForSelector('.flyout.on.picker#pk-profil_S', { timeout: 60000 }).catch(() => {});
         await pg.waitForTimeout(300);
         const d3 = await dessinA();
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_dessin_profil_${fmt}.png`) });
@@ -6206,7 +6206,7 @@ const principal = async () => {
         await calmeA();
         const boulonA = await valA('boulon_u');
         verif(`assemblages · dessin · ${fmt} : un appui sur la poutre secondaire ouvre le sélecteur de son profilé, un appui sur un boulon celui des boulons — chacun dans l'écran ; « M16 » choisi dans la liste est retenu`,
-          d3.volets === 'pk-prof_S' && d3.voletDedans && d4.volets === 'pk-boulon' && d4.voletDedans && boulonA === 'M16' && !d3.saisie && !d4.saisie, JSON.stringify({ d3, d4, boulonA }));
+          d3.volets === 'pk-profil_S' && d3.voletDedans && d4.volets === 'pk-boulon' && d4.voletDedans && boulonA === 'M16' && !d3.saisie && !d4.saisie, JSON.stringify({ d3, d4, boulonA }));
         // « + » : une rangée de plus ; le plat : son champ des Données
         await onglet('dessin');
         const n0A = await valA('n1_u');
@@ -6267,7 +6267,7 @@ const principal = async () => {
           // toile) ; au clavier, Entrée sur une cote l'ouvre ; en plein écran, une pièce le quitte pour montrer son sélecteur
           const qP = await pointA('[data-group="beamP"]');
           await pg.mouse.dblclick(qP.x, qP.y);
-          await pg.waitForSelector('.flyout.on.picker#pk-prof_P', { timeout: 60000 }).catch(() => {});
+          await pg.waitForSelector('.flyout.on.picker#pk-profil_P', { timeout: 60000 }).catch(() => {});
           await pg.waitForTimeout(400);
           const d7 = await dessinA();
           await fermerA();
@@ -6288,7 +6288,7 @@ const principal = async () => {
           const d9 = await dessinA();
           await fermerA();
           verif(`assemblages · dessin · pc : un DOUBLE clic sur une poutre du dessin agrandi ouvre son sélecteur et garde le zoom (${g0.zoom} %) ; au clavier, Entrée sur la cote « e1 » ouvre son champ (sa valeur), Échap le referme sans rien changer ; en plein écran, un appui sur un boulon quitte le plein écran et montre le sélecteur`,
-            d7.volets === 'pk-prof_P' && d7.zoom === g0.zoom && !!d8.saisie && d8.saisie.v === String(e1A) && d8.saisie.actif && !d8b.saisie && (await valA('e1_u')) === e1A
+            d7.volets === 'pk-profil_P' && d7.zoom === g0.zoom && !!d8.saisie && d8.saisie.v === String(e1A) && d8.saisie.actif && !d8b.saisie && (await valA('e1_u')) === e1A
             && pleinAvant && !d9.plein && d9.volets === 'pk-boulon' && d9.voletDedans, JSON.stringify({ d7, d8, pleinAvant, d9 }));
         }
         // ---- (03/12/2026) le JOINT PAR ÉCLISSES — la huitième configuration : la continuité de deux poutres en I (N, V, M).
@@ -6336,7 +6336,7 @@ const principal = async () => {
         const jd = await vueJ();
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_eclisses_${fmt}.png`) });
         verif(`assemblages · éclisses · ${fmt} : l'élévation est dessinée, entière dans la toile, et porte ses cibles — dix cotes cliquables (en gras), la poutre et les boulons (leurs sélecteurs), le couvre-joint, l'éclisse et les deux groupes de boulons (leurs champs), « + » et « − » de chaque groupe ; rien ne promet un geste sans cible`,
-          jd.dedans && jd.cotes === 10 && jd.gras && jd.pk === 'boulon,prof_P' && jd.champs === 'v/nr_s,v/nr_w,v/tp_w,v/tpe_s' && jd.clics === 4 && jd.sansCible === 0, JSON.stringify({ ...jd, texte: undefined }));
+          jd.dedans && jd.cotes === 10 && jd.gras && jd.pk === 'boulon,profil_P' && jd.champs === 'v/nr_s,v/nr_w,v/tp_w,v/tpe_s' && jd.clics === 4 && jd.sansCible === 0, JSON.stringify({ ...jd, texte: undefined }));
         // la vue « Efforts » : la combinaison la plus chargée, puis celle que l'on choisit (« Efforts dessinés », rubrique Efforts ELU)
         await pg.click('#vues [data-vue="efforts"]');
         await pg.waitForTimeout(400);
@@ -6420,9 +6420,9 @@ const principal = async () => {
         await calmeA();
         const jq = await lireA();
         const apJ = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
-          return { M: v('combis/0/M'), V: v('combis/0/V'), nr_s: v('nr_s'), prof_P: v('prof_P'), boulon: v('boulon_u'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
+          return { M: v('combis/0/M'), V: v('combis/0/V'), nr_s: v('nr_s'), profil_P: v('profil_P'), boulon: v('boulon_u'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
         verif(`assemblages · éclisses · ${fmt} : « Appliquer » recopie la solution qui garde les M20 — « Conforme » (88 % au survol), le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu ; trois rangées de semelle ; les efforts (M = 120, V = 88), le profilé (HEA 280) et les boulons (M20) n'ont pas bougé`,
-          !!jq.bloc && /^Conforme · 88\s?%$/.test(jq.dit) && jq.nu && jq.bloc.vert && !jq.corriger && jq.predim && apJ.M === '120' && apJ.V === '88' && apJ.nr_s === '3' && apJ.prof_P === 'HEA 280'
+          !!jq.bloc && /^Conforme · 88\s?%$/.test(jq.dit) && jq.nu && jq.bloc.vert && !jq.corriger && jq.predim && apJ.M === '120' && apJ.V === '88' && apJ.nr_s === '3' && apJ.profil_P === 'HEA 280'
           && apJ.boulon === 'M20' && !apJ.ouvert, JSON.stringify({ bloc: jq.bloc, apJ }));
         // ---- une pince de 20 mm : le défaut nommé, sa limite, la retouche d'un appui
         await champA('#donnees input[data-chemin="v/e1_s"]', '20');

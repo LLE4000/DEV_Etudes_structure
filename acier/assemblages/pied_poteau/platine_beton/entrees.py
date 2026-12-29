@@ -90,7 +90,7 @@ def element_defaut(type_=TYPE_I):
     """Un élément soudé neuf : à l'axe de la platine, dimensions courantes.
     Un profilé du catalogue lit ses dimensions dans la bibliothèque ; les
     champs h, b, tw, tf, r, t, d ne servent qu'aux formes personnalisées."""
-    return dict(type=type_, prof="HEA 300", x=0, y=0, rot=0, h=200, b=200, tw=8, tf=12, r=0, t=8, d=200)
+    return dict(type=type_, profil="HEA 300", x=0, y=0, rot=0, h=200, b=200, tw=8, tf=12, r=0, t=8, d=200)
 
 
 def raidisseur_defaut():
@@ -119,18 +119,18 @@ def defaults():
         "crit": CRIT_ELAS, "appui": APPUI_EC3, "xN": 0, "yN": 0, "axe_N": "",
         "perim": PERIM_EC3,
         "forme": FORME_I,
-        "prof_c": "HEA 300", "h_u": None, "b_u": None, "tw_u": None, "tf_u": None, "r_u": None,
-        "t_u": None, "nu_c": "S355",
-        "bp_u": 500, "lp_u": 500, "tp_u": 25, "nu_pl": "S355", "a_w": 8, "contact": NON,
+        "profil_c": "HEA 300", "h_u": None, "b_u": None, "tw_u": None, "tf_u": None, "r_u": None,
+        "t_u": None, "nuance_c": "S355",
+        "bp_u": 500, "lp_u": 500, "tp_u": 25, "nuance_pl": "S355", "a_w": 8, "contact": NON,
         "n_ax": 2, "n_ay": 2, "w_x": 400, "w_y": 400,
-        "ancr": "M24", "classe": "8.8", "typ_a": TYPE_TETE, "hef": 300, "d_h": 40,
+        "ancr": "M24", "classe_boulon": "8.8", "typ_a": TYPE_TETE, "hef": 300, "d_h": 40,
         "eta_tau": 10, "eta_tau_ucr": 0, "eta_k1": 7.7, "eta_nrks": 0, "eta_vrks": 0,
         "t_g": 30, "f_g": 30,
         "beton": "C30/37", "fiss": OUI, "a_cc": 0.85,
         "bc_u": 900, "lc_u": 900, "hc_u": 600,
         "N_Ed": 300, "Mx_Ed": 50, "My_Ed": 30, "Vx_Ed": 0, "Vy_Ed": 40, "T_Ed": 0,
         "L_c": 4000, "contrev": NON,
-        "g_M0": 1.0, "g_M2": 1.25, "g_c": 1.5, "g_Mc": 1.5, "C_f": 0.2,
+        "gamma_M0": 1.0, "gamma_M2": 1.25, "gamma_c": 1.5, "gamma_Mc": 1.5, "C_f": 0.2,
         "fy_u": None, "fu_u": None, "bw_u": None,
     }
 
@@ -160,7 +160,7 @@ NUM = ["xN", "yN", "h_u", "b_u", "tw_u", "tf_u", "r_u", "t_u", "bp_u", "lp_u", "
        "n_ax", "n_ay", "w_x", "w_y", "hef", "d_h", "eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks", "t_g", "f_g",
        "a_cc",
        "bc_u", "lc_u", "hc_u", "N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed",
-       "L_c", "g_M0", "g_M2", "g_c", "g_Mc", "C_f", "fy_u", "fu_u", "bw_u"]
+       "L_c", "gamma_M0", "gamma_M2", "gamma_c", "gamma_Mc", "C_f", "fy_u", "fu_u", "bw_u"]
 
 # Ce sans quoi rien ne se calcule : la platine, la tige, la hauteur du massif. Vide, nul ou négatif, c'est « à saisir » — le moteur
 # divisait par zéro, et le calcul manuel acceptait un massif sans hauteur (24/12/2026).
@@ -195,7 +195,7 @@ def forme_RHS(u):
 
 
 def perso_c(u):
-    return forme_RHS(u) or u.get("prof_c") == PERSO
+    return forme_RHS(u) or u.get("profil_c") == PERSO
 
 
 def tete(u):
@@ -207,7 +207,7 @@ def eta(u):
 
 
 def acier_perso(u):
-    return PERSO in (u.get("nu_c"), u.get("nu_pl"))
+    return PERSO in (u.get("nuance_c"), u.get("nuance_pl"))
 
 
 def est_manuel(u):
@@ -319,18 +319,18 @@ GROUPES = [
                  "entrent dans le verdict.")]),
     dict(t="Poteau", si=est_complet,
          f=[_c("forme", "Forme du profilé", "s", [FORME_I, FORME_RHS]),
-            _c("prof_c", "Profilé", "s", PROFILS, si=forme_I),
+            _c("profil_c", "Profilé", "s", PROFILS, si=forme_I),
             _c("h_u", "h (mm)", "n", un="mm", si=perso_c), _c("b_u", "b (mm)", "n", un="mm", si=perso_c),
             _c("tw_u", "tw (mm)", "n", un="mm", si=lambda u: forme_I(u) and perso_c(u)),
             _c("tf_u", "tf (mm)", "n", un="mm", si=lambda u: forme_I(u) and perso_c(u)),
             _c("r_u", "r (mm)", "n", un="mm", si=lambda u: forme_I(u) and perso_c(u)),
             _c("t_u", "t (mm) — épaisseur de paroi", "n", un="mm", si=forme_RHS),
-            _c("nu_c", "Nuance", "s", ACIERS),
+            _c("nuance_c", "Nuance", "s", ACIERS),
             _c("L_c", "Hauteur du poteau (classification de rigidité)", "n", un="mm"),
             _c("contrev", "Ossature contreventée", "s", OUI_NON)]),
     dict(t="Platine",
          f=[_c("bp_u", "bp — largeur selon x", "n", un="mm"), _c("lp_u", "lp — longueur selon y", "n", un="mm"),
-            _c("tp_u", "tp — épaisseur", "n", un="mm"), _c("nu_pl", "Nuance", "s", ACIERS),
+            _c("tp_u", "tp — épaisseur", "n", un="mm"), _c("nuance_pl", "Nuance", "s", ACIERS),
             _c("a_w", "a — gorge des cordons poteau / platine", "n", un="mm"),
             _c("contact", "Appui direct du poteau sur la platine", "s", OUI_NON, si=est_complet,
                h="« Non » (défaut) : les cordons reprennent aussi la compression. « Oui » : about du poteau scié "
@@ -341,7 +341,7 @@ GROUPES = [
          f=[_c("n_ax", "Files (selon x)", "n", si=est_complet), _c("n_ay", "Rangées (selon y)", "n", si=est_complet),
             _c("w_x", "wx — entraxe total des files", "n", un="mm", si=est_complet),
             _c("w_y", "wy — entraxe total des rangées", "n", un="mm", si=est_complet),
-            _c("ancr", "Tige", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
+            _c("ancr", "Tige", "s", BOULONS), _c("classe_boulon", "Classe", "s", CLASSES),
             _c("typ_a", "Type d'ancrage", "s", [TYPE_TETE, TYPE_CROSSE, TYPE_ETA]),
             _c("hef", "hef — profondeur d'ancrage", "n", un="mm"),
             _c("d_h", "dh — diamètre de la tête / plaque", "n", un="mm", si=tete),
@@ -369,8 +369,8 @@ GROUPES = [
             _c("Vx_Ed", "Vx,Ed", "n", un="kN"), _c("Vy_Ed", "Vy,Ed", "n", un="kN"),
             _c("T_Ed", "TEd — torsion", "n", un="kNm")]),
     dict(t="Coefficients",
-         f=[_c("g_M0", "γM0", "n"), _c("g_M2", "γM2", "n"), _c("g_c", "γc (béton)", "n"),
-            _c("g_Mc", "γMc (EN 1992-4)", "n", si=est_complet), _c("C_f", "Cf,d — frottement platine / mortier", "n")]),
+         f=[_c("gamma_M0", "γM0", "n"), _c("gamma_M2", "γM2", "n"), _c("gamma_c", "γc (béton)", "n"),
+            _c("gamma_Mc", "γMc (EN 1992-4)", "n", si=est_complet), _c("C_f", "Cf,d — frottement platine / mortier", "n")]),
     dict(t="Acier personnalisé", si=acier_perso,
          f=[_c("fy_u", "fy", "n", un="MPa"), _c("fu_u", "fu", "n", un="MPa"), _c("bw_u", "βw", "n")]),
 ]
@@ -380,7 +380,7 @@ COURT = {"bp_u": "bp", "lp_u": "lp", "tp_u": "tp", "a_w": "a", "w_x": "wx", "w_y
          "hef": "hef", "d_h": "dh", "eta_tau": "τRk", "eta_tau_ucr": "τRk,ucr", "eta_k1": "k1", "eta_nrks": "NRk,s",
          "eta_vrks": "VRk,s",
          "t_g": "tg", "f_g": "fg", "N_Ed": "NEd", "Mx_Ed": "Mx", "My_Ed": "My",
-         "Vx_Ed": "Vx", "Vy_Ed": "Vy", "T_Ed": "TEd", "prof_c": "profilé", "ancr": "tige",
+         "Vx_Ed": "Vx", "Vy_Ed": "Vy", "T_Ed": "TEd", "profil_c": "profilé", "ancr": "tige",
          "bc_u": "bc", "lc_u": "lc", "hc_u": "hc", "n_ax": "files", "n_ay": "rangées",
          "h_u": "h", "b_u": "b", "tw_u": "tw", "tf_u": "tf", "r_u": "r", "t_u": "t", "L_c": "Lc"}
 UNITE = {}
