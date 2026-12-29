@@ -60,6 +60,9 @@ from api_web import commun as C  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
+# (étape 4-B, 29/12/2026) le gel a figé les saisies sous leurs noms d'AVANT (« nu_P », « g_M2 », « classe »…) et il ne se refait pas :
+# on les lui présente sous ces noms-là, par la table du routeur lue à l'envers ; les valeurs, elles, sont celles du site d'aujourd'hui
+from noms_d_avant import champ_d_avant, saisies_d_avant  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = 70                                         # jeux tirés au hasard par configuration (partie 3) : ceux du gel
@@ -238,7 +241,7 @@ def figeable(cle, src, mod=A):
     u, v, R, e = chemin_site(cle, src, mod)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: x for k, x in u.items() if k not in A.CONFIGS[cle].listes}, "vides": v, "erreur": e,
+    return {"saisies": saisies_d_avant({k: x for k, x in u.items() if k not in A.CONFIGS[cle].listes}), "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 
@@ -296,7 +299,7 @@ for cle in TOUS:
         if f["t"] == "s":
             essais += list(f["o"]) + ["inconnue", 2, 2.0, "2.0"]
         for v in essais + [rng.uniform(-100, 1000) for _ in range(3)]:
-            rendus.append((k, v, A.valeur_widget(cfg, k, v)))
+            rendus.append((champ_d_avant(k), v, A.valeur_widget(cfg, k, v)))
     n_vw += len(rendus)
     if not GEL.tenir(f"valeur_widget/{cle}", rendus):
         ecarts_vw.append(cle)
@@ -307,7 +310,7 @@ for cle in TOUS:
     cfg = A.CONFIGS[cle]
     neuf = A.nouvel_assemblage(cle, "A1")["values"]
     R2 = A.calculer(cfg, {"values": neuf})[0]
-    if not GEL.tenir(f"neuf/{cle}", {"saisies": {k: v for k, v in neuf.items() if k not in cfg.listes},
+    if not GEL.tenir(f"neuf/{cle}", {"saisies": saisies_d_avant({k: v for k, v in neuf.items() if k not in cfg.listes}),
                                      "resultat": empreinte(R2, _x=lambda x: x)}):
         diff_neuf.append(cle)
 chk("un assemblage neuf = ce que donnait « Créer » de la page projet Streamlit (defaults() mis en forme des widgets), "

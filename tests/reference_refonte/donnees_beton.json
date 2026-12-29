@@ -11,6 +11,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["note neuve : avis changés", "aciers B400 : avis changés", "classes du bureau : avis changés", "ancrages : tableaux à venir : valeurs qui ne se voient plus [\"6\"]", "rubrique inconnue refusée : avis changés", "consultation ajoutée : avis changés"]
+  },
+  {
+   "date": "2026-12-29",
+   "raison": "étape 4-B (29/12/2026) : une grandeur, un nom — des clés d'état renommées (api_web.routeur.RENOMMAGES ; docs/site/MIGRATION_ETAPE_4.md § 7). Seuls des NOMS changent : les clés de l'état, les chemins des champs, des menus et des verrous, les rôles des sélecteurs de profilé. Aucune valeur : la photo d'avant, traduite par la table, est identique à celle-ci au caractère près",
+   "ecarts": ["note neuve : etat changé", "aciers B400 : etat changé", "enrobages : XD3/XS3, R120 : etat changé", "armatures Ø40 : etat changé", "classes du bureau : etat changé", "ancrages : tableaux à venir : etat changé", "résistance au feu R240 (PARCOURS) : etat changé", "rubrique inconnue refusée : etat changé", "consultation ajoutée : etat changé"]
   }
  ],
  "cas": [
@@ -65,14 +70,14 @@
     ],
     "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
-     "classes/classe": "C30/37",
+     "classes/beton": "C30/37",
      "classes/groupe": "ec2",
      "nom": "Consultation 1",
      "rubrique": "classes"
     },
     "verrous": [],
     "menus": {
-     "classes/classe": "5 · 0797e7845e8c",
+     "classes/beton": "5 · 0797e7845e8c",
      "classes/groupe": "2 · ec48dc43a96c",
      "rubrique": "5 · 4b5601308c91"
     },
@@ -86,7 +91,7 @@
       "nombres": "0,1 1,5 1,8 1992-1-1 1992-1-1:2004 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 3.1 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 5 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0},
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0},
     "selecteurs": {
      "ligne": [
       ["Classe de béton les classes du bureau · un clic l'ouvre C20/25", "20"],
@@ -150,13 +155,13 @@
     ],
     "avis": ["γ s = 1,5 est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
     "champs": {
-     "aciers/nuance": "400",
+     "aciers/fyk": "400",
      "nom": "Consultation 1",
      "rubrique": "aciers"
     },
     "verrous": [],
     "menus": {
-     "aciers/nuance": "2 · ce418c003bdf",
+     "aciers/fyk": "2 · ce418c003bdf",
      "rubrique": "5 · 4b5601308c91"
     },
     "actions": ["calcul:source", "pk:ligne"],
@@ -169,7 +174,7 @@
       "nombres": "1,15 1,15, 1,5 1,5, 1,74 1992-1-1 1992-1-1:2004 1992-1-1:2004 2,17 2.1N 200 200 267 333 348 400 435 500 B400 B500 §3.2.7(4)"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "aciers", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 400}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "aciers", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 400}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -255,7 +260,7 @@
       "nombres": "/2 10 10 45 55 55 65 65 Ø20"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "enrobages", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XD3/XS3", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R120"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "enrobages", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XD3/XS3", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R120"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -335,7 +340,7 @@
       "nombres": "0,222 0,395 0,617 0,889 1 1,210 1,580 113 154 2,469 20 201 257 28 3,858 314 4,840 491 5,556 50 6,321 616 7 707 79 804 860 9,877 Ø10 Ø12 Ø14 Ø16 Ø20 Ø25 Ø28 Ø30 Ø32 Ø40 Ø6 Ø8"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "armatures", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 40}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "armatures", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 40}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -389,14 +394,14 @@
     ],
     "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
-     "classes/classe": "C30/37",
+     "classes/beton": "C30/37",
      "classes/groupe": "bureau",
      "nom": "Consultation 1",
      "rubrique": "classes"
     },
     "verrous": [],
     "menus": {
-     "classes/classe": "5 · 0797e7845e8c",
+     "classes/beton": "5 · 0797e7845e8c",
      "classes/groupe": "2 · ec48dc43a96c",
      "rubrique": "5 · 4b5601308c91"
     },
@@ -410,7 +415,7 @@
       "nombres": "0,016 0,032 0,064 0,1363 0,1513 0,1555 0,1709 0,1709 0,1868 0,1904 0,1975 0,2060 0,2161 0,38 0,46 0,56 0,69 0,76 0,76 0,91 1,05, 1,13 1,37 1,52 1,52 1,83 10,37 12,96 15,56 17,59 1992-1-1 2,26 2,74 20 25 25 3,05 30 30 35 37 40 45 5 50 8,70 B400 B500 C20/25 C25/30 C30/37 C35/45 C40/50"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "bureau", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "bureau", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -454,7 +459,7 @@
       "nombres": ""
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "ancrages", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "ancrages", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -540,7 +545,7 @@
       "nombres": "/2 10 10 20 30 30 40 40 Ø20"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "enrobages", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R240"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "enrobages", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R240"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -596,14 +601,14 @@
     ],
     "avis": ["τ lim = 0,70 N/mm², donné avec C30/37 dans la liste du bureau, n'entre dans aucun calcul : τ adm est calculé depuis f ck,cube (fiche, méthode du bureau)."],
     "champs": {
-     "classes/classe": "C30/37",
+     "classes/beton": "C30/37",
      "classes/groupe": "ec2",
      "nom": "Consultation 1",
      "rubrique": "classes"
     },
     "verrous": [],
     "menus": {
-     "classes/classe": "5 · 0797e7845e8c",
+     "classes/beton": "5 · 0797e7845e8c",
      "classes/groupe": "2 · ec48dc43a96c",
      "rubrique": "5 · 4b5601308c91"
     },
@@ -617,7 +622,7 @@
       "nombres": "0,1 1,5 1,8 1992-1-1 1992-1-1:2004 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 3.1 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 5 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
    }
   },
   {
@@ -668,13 +673,13 @@
     ],
     "avis": ["γ s = 1,5 est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode ancienne du bureau, réglable de 1 à 2) ; γ s = 1,15 est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.", "ρ = 7 860 kg/m³ : la masse volumique du tableau des armatures du bureau (l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %)."],
     "champs": {
-     "aciers/nuance": "500",
+     "aciers/fyk": "500",
      "nom": "Consultation 2",
      "rubrique": "aciers"
     },
     "verrous": [],
     "menus": {
-     "aciers/nuance": "2 · ce418c003bdf",
+     "aciers/fyk": "2 · ce418c003bdf",
      "rubrique": "5 · 4b5601308c91"
     },
     "actions": ["calcul:source", "pk:ligne"],
@@ -687,7 +692,7 @@
       "nombres": "1,15 1,15, 1,5 1,5, 1,74 1992-1-1 1992-1-1:2004 1992-1-1:2004 2,17 2.1N 200 200 267 333 348 400 435 500 B400 B500 §3.2.7(4)"
      }
     ],
-    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}, {"nom": "Consultation 2", "rubrique": "aciers", "classes": {"groupe": "ec2", "classe": "C30/37"}, "aciers": {"nuance": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 1},
+    "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}, {"nom": "Consultation 2", "rubrique": "aciers", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 1},
     "elements": [
      {
       "phrase": "Béton C30/37 · f ck = 30 MPa · f ck,cube = 37 MPa",

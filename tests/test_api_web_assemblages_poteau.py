@@ -63,6 +63,9 @@ from api_web import commun as C  # noqa: E402
 import ecarts_dessin as ED  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
+# (étape 4-B, 29/12/2026) le gel a figé les saisies sous leurs noms d'AVANT (« nu_P », « g_M2 », « classe »…) et il ne se refait pas :
+# on les lui présente sous ces noms-là, par la table du routeur lue à l'envers ; les valeurs, elles, sont celles du site d'aujourd'hui
+from noms_d_avant import saisies_d_avant  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = 40                                         # jeux tirés au hasard par configuration (partie 3) : ceux du gel
@@ -258,7 +261,7 @@ def figeable(cle, src):
     u, v, R, e = chemin_site(cle, src)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: u.get(k) for k in A.CONFIGS[cle].E.defaults()}, "vides": v, "erreur": e,
+    return {"saisies": saisies_d_avant({k: u.get(k) for k in A.CONFIGS[cle].E.defaults()}), "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 

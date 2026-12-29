@@ -248,7 +248,7 @@ from acier.assemblages.poutre_poutre.plat_ame import moteur as PA  # noqa: E402
 u = dict(defs["poutre_poutre.plat_ame"], filet="Non")
 Rp = PA.compute(u)
 chk("α_v = 0,6 dans la tige = la règle du moteur du plat d'âme (filet « Non ») : son F_v,Rd (M20 8.8, A) = celui de la rubrique",
-    Rp.a_v == BO.ALPHA_V_TIGE and abs(Rp.Fv_Rd - BO.resistances(u["boulon_u"], u["classe"], u["gamma_M2"], "tige")["Fv_Rd"]) < 1e-9, (Rp.a_v, Rp.Fv_Rd))
+    Rp.a_v == BO.ALPHA_V_TIGE and abs(Rp.Fv_Rd - BO.resistances(u["boulon_u"], u["classe_boulon"], u["gamma_M2"], "tige")["Fv_Rd"]) < 1e-9, (Rp.a_v, Rp.Fv_Rd))
 from acier.assemblages.poutre_poutre.platine_about import moteur as PL  # noqa: E402
 lies = []
 for cat, gam in (("C", "gamma_M3"), ("B", "gamma_M3s")):

@@ -45,7 +45,7 @@ def chk(nom, cond, info=""):
           + (f"   [{info}]" if info and not cond else ""))
 
 
-from parite_double_corniere import corrige_lu, materiau_du_corrige as _corrige  # noqa: E402
+from parite_double_corniere import NOMS_DU_CORRIGE, corrige_lu, materiau_du_corrige as _corrige, saisies  # noqa: E402
 
 with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as fh:
     REF = corrige_lu(json.load(fh))
@@ -390,8 +390,10 @@ else:
     for i in range(60):
         cas.append(dict(id=f"alea_{i}", inputs=tirage(rng), niveaux=[rng.choice([0, 1, 2])], hl=None))
     fichier = os.path.join(os.environ.get("TMPDIR", "/tmp"), "cas_dessins.json")
+    # (étape 4-B, 29/12/2026) la page d'origine reçoit les saisies sous SES noms (« nu_P », « g_M2 »… : elle ignorerait les
+    #  noms d'aujourd'hui et dessinerait ses valeurs d'usine) ; le moteur, plus bas, garde ceux du site
     with open(fichier, "w", encoding="utf-8") as fh:
-        json.dump(cas, fh, ensure_ascii=False)
+        json.dump([dict(c, inputs=saisies(c["inputs"], NOMS_DU_CORRIGE)) for c in cas], fh, ensure_ascii=False)
     proc = subprocess.run([NODE, "outils/oracle_dessins.js",
                            "acier/reference/assemblage_double_corniere_EC3.html", fichier],
                           capture_output=True, text=True, timeout=600)

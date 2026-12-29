@@ -814,7 +814,7 @@ def controles(m):
                  ("E_a 60,1", {"loi": {"Ea_kJ": 60.1}}), ("essai : case en texte", {"essai": {"actif": "oui"}}), ("essai : âge 0,09", {"essai": {"age": 0.09}}),
                  ("essai : âge 366", {"essai": {"age": 366.0}}), ("essai : 0,4 MPa", {"essai": {"mpa": 0.4}}), ("essai : 150,1 MPa", {"essai": {"mpa": 150.1}}),
                  ("essai : éprouvette inconnue", {"essai": {"eprouvette": "prisme"}}), ("essai : caler en nombre", {"essai": {"caler": 1}}),
-                 ("clé inconnue", {"beton": "C30/37"}), ("clé de l'ancien format", {"ciment": "N"}), ("coulage non objet", None), ("coulage liste", [1]))
+                 ("clé inconnue", {"classe": "C30/37"}), ("clé de l'ancien format", {"ciment": "N"}), ("coulage non objet", None), ("coulage liste", [1]))
         acceptes = []
         for nom, champ in REFUS:
             try:

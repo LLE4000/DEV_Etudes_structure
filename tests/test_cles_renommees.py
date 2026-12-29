@@ -15,10 +15,11 @@ sans un mot — une poutre S235 relue S355, un ancrage de classe 4.6 relu 8.8 : 
    plus), sans chaîne ni collision ; le document la recopie ligne pour ligne ;
 2. une note d'avant s'ouvre comme la même note d'aujourd'hui : la réponse ENTIÈRE est égale, sur des valeurs hors usine ;
    et des notes d'avant ÉCRITES À LA MAIN — le seul relevé des anciens noms qui ne vienne pas de la table — sont relues
-   sous les noms d'aujourd'hui, avec leurs valeurs ;
+   sous les noms d'aujourd'hui, avec leurs valeurs ; la table lue à l'envers (``tests/noms_d_avant.py``) les rend telles quelles ;
 3. chaque ligne porte : retirée, la note d'avant ne s'ouvre plus pareil — refusée, ou relue à la valeur d'usine ;
 4. ``renommer`` : le nom d'aujourd'hui garde SA valeur, un état abîmé est rendu tel quel, rien d'autre n'est touché ;
-5. les trois lectures d'un état reçu — le calcul, le fichier à télécharger, l'envoi — passent par la table.
+5. les trois lectures d'un état reçu — le calcul, le fichier à télécharger, l'envoi — passent par la table ;
+6. un libellé ne se tire pas du NOM d'une clé : l'écran des assemblages écrit γM0, γM2,net… — trouvé par les photos figées.
 
     /usr/bin/python3.12 tests/test_cles_renommees.py
 """
@@ -35,6 +36,8 @@ os.chdir(RACINE)
 from api_web import assemblages as A  # noqa: E402
 from api_web import registre  # noqa: E402
 from api_web import routeur as R  # noqa: E402
+import noms_d_avant as NA  # noqa: E402  (la table lue à l'envers : la même note, écrite comme avant)
+from noms_d_avant import d_avant as avant, lignes, noeuds  # noqa: E402
 
 OK, KO = [], []
 
@@ -46,29 +49,6 @@ def chk(nom, cond, info=""):
 
 def req(**k):
     return json.loads(R.traiter(json.dumps(k)))
-
-
-def noeuds(etat, parents):
-    """Les dictionnaires au bout du chemin ``parents`` (« * » : chaque élément d'une liste) — le parcours de la table."""
-    ns = [etat]
-    for p in parents:
-        ns = [x for n in ns if isinstance(n, list) for x in n] if p == "*" else [n[p] for n in ns if isinstance(n, dict) and p in n]
-    return [n for n in ns if isinstance(n, dict)]
-
-
-def lignes(module):
-    """[(parents, clé d'avant, nom d'aujourd'hui, le chemin tel que la table l'écrit)] du module."""
-    return [(c.split("/")[:-1], c.split("/")[-1], nom, c) for c, nom in R.RENOMMAGES[module].items()]
-
-
-def avant(module, etat):
-    """La MÊME note, telle qu'elle était enregistrée avant le 29/12/2026 : chaque nom d'aujourd'hui rendu à son nom d'avant."""
-    e = copy.deepcopy(etat)
-    for parents, cle, nom, _ in lignes(module):
-        for n in noeuds(e, parents):
-            if nom in n:
-                n[cle] = n.pop(nom)
-    return e
 
 
 def sans(module, chemin):
@@ -237,6 +217,15 @@ chk(f"des notes d'avant ÉCRITES À LA MAIN ({len(A_LA_MAIN)} notes) : elles por
     and sum(len(v) for _, _, attendus in A_LA_MAIN for _, v in attendus) == N_LIGNES,
     {"hors des notes écrites à la main": sorted({(m, c) for m, t in R.RENOMMAGES.items() for c in t} - a_la_main), "mal relues": mal_relues})
 
+# (la table lue À L'ENVERS — tests/noms_d_avant.py, par quoi le gel de parité, qui ne se refait pas, reçoit les saisies sous les
+#  noms qu'il a figés : l'aller par le routeur puis le retour par elle rendent chaque note écrite à la main TELLE QUELLE)
+retours = [m for m, note, _ in A_LA_MAIN if avant(m, R.renommer(m, copy.deepcopy(note))) != note]
+chk(f"la table lue à l'envers (tests/noms_d_avant.py) : l'aller et le retour rendent telles quelles les {len(A_LA_MAIN)} notes écrites à la main ; une clé "
+    "reprend son nom d'avant À SA PLACE ; les saisies d'un assemblage se lisent seules, ses éléments compris, et un champ non renommé garde son nom",
+    not retours and list(avant("bois", {"poutres": [{"nom": "x", "bois": "C24", "L": 4.0}]})["poutres"][0]) == ["nom", "classe", "L"]
+    and NA.saisies_d_avant({"gamma_M0": 1.0, "elems": [{"profil": "HEB 320", "h": 3}], "h_p": 3}) == {"g_M0": 1.0, "elems": [{"prof": "HEB 320", "h": 3}], "h_p": 3}
+    and [NA.champ_d_avant(k) for k in ("nuance_P", "classe_boulon", "h_p", "profil")] == ["nu_P", "classe", "h_p", "profil"], retours)
+
 
 # ====================================================================== 3. chaque ligne porte
 print("=== chaque ligne de la table porte ===")
@@ -343,6 +332,18 @@ chk("la note d'avant passe ces lectures : le calcul la rend, le fichier demandé
     calcul == REFERENCE["bois"] and fichier.get("ok") is False and "Fichier inconnu" in str(fichier.get("erreur"))
     and not any("ne se relit pas" in str(r.get("erreur")) for r in (fichier, envoi)) and neuve.get("ok") is True and neuve["etat"] == USINE["bois"],
     (fichier, envoi))
+
+# ====================================================================== 6. un libellé ne se tire pas du nom d'une clé
+# (29/12/2026 — TROUVÉ par les photos figées, tests/test_reference_refonte.py : l'écran des assemblages tirait l'indice de γ du
+#  NOM de la clé, par position — « g_M0 »[2:] ; la clé renommée « gamma_M0 », il écrivait « γ mma_M0 » dans 58 photos sur 59. Il
+#  retire désormais le préfixe par son nom. Ici, le relevé direct : chaque γ que l'écran écrit, sur les configurations d'usine.)
+print("=== un libellé ne se tire pas du nom d'une clé ===")
+INDICES = {"M0", "M1", "M2", "M2,net", "M3", "M3,ser", "Mc", "Ms,N", "c"}
+ecrits = {c: re.findall(r"γ<sub>(.*?)</sub>", json.dumps(req(module="assemblages", etat=dict(USINE["assemblages"], assemblages=[A.nouvel_assemblage(c)])),
+                                                       ensure_ascii=False)) for c in TYPES}
+chk(f"l'écran des assemblages écrit chaque γ avec un indice de la norme ({len(INDICES)} indices admis, les {len(TYPES)} configurations d'usine) — jamais un "
+    "morceau du nom de la clé", all(len(v) >= 30 and set(v) <= INDICES for v in ecrits.values()),
+    {c: (len(v), sorted(set(v) - INDICES)) for c, v in ecrits.items()})
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

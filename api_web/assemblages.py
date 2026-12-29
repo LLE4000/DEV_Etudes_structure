@@ -1265,7 +1265,7 @@ def _hypotheses(cfg: Config, R, u: Dict) -> List[str]:
                  + (f" · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²" if R.get("f_ub") else ""))
     gs = [(k, v) for k, v in u.items() if k.startswith("gamma_M") and v is not None and cfg.E.champ_visible(u, k)]
     if gs:
-        h.append(" · ".join(f"γ<sub>{C.esc(k[2:].replace('n', ',net').replace('s', ',ser'))}</sub> = {C.saisie(v, 2)}" for k, v in gs))         # (« 1,00 », « 1,25 », « 1,10 » : deux décimales, comme ses champs)
+        h.append(" · ".join(f"γ<sub>{C.esc(k.removeprefix('gamma_').replace('n', ',net').replace('s', ',ser'))}</sub> = {C.saisie(v, 2)}" for k, v in gs))         # (« 1,00 », « 1,25 », « 1,10 » : deux décimales, comme ses champs)
     if cfg.hypotheses:                            # pied de poteau : les tiges et le béton
         h += cfg.hypotheses(R, u)
     return h

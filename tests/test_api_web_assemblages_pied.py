@@ -59,6 +59,9 @@ from api_web import commun as C  # noqa: E402
 import ecarts_dessin as ED  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
+# (étape 4-B, 29/12/2026) le gel a figé les saisies sous leurs noms d'AVANT (« nu_P », « g_M2 », « classe »…) et il ne se refait pas :
+# on les lui présente sous ces noms-là, par la table du routeur lue à l'envers ; les valeurs, elles, sont celles du site d'aujourd'hui
+from noms_d_avant import saisies_d_avant  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = 40                                         # jeux tirés au hasard (partie 3) : ceux du gel
@@ -225,7 +228,7 @@ def figeable(src, mod=A):
     u, v, R, e = chemin_site(src, mod)
     if u is None:
         return {"refus": e}
-    return {"saisies": {k: u.get(k) for k in E.defaults() if k not in E.LISTES}, "vides": v, "erreur": e,
+    return {"saisies": saisies_d_avant({k: u.get(k) for k in E.defaults() if k not in E.LISTES}), "vides": v, "erreur": e,
             "resultat": empreinte(R, _x=lambda x: x)}
 
 
@@ -384,7 +387,7 @@ chk(f"les efforts des tiges (calcul manuel) = ce qu'écrivait manuel/ecran.ongle
 # cas « Charger ces données », bascule de mode
 site_ex = {i: d for i, _lab, d in PI.exemples()}
 chk(f"« Charger ces données dans l'outil » : les {len(site_ex)} cas du site = ceux des deux onglets Benchmark de l'écran "
-    "(mode compris ; gelés)", GEL.tenir("exemples", site_ex) and len(site_ex) >= 6, sorted(site_ex))
+    "(mode compris ; gelés)", GEL.tenir("exemples", {i: saisies_d_avant(d) for i, d in site_ex.items()}) and len(site_ex) >= 6, sorted(site_ex))
 diff_b = []
 for nom, src in [("défaut", E.defaults()), ("grille 3×2", dict(E.defaults(), tiges=PI.poser_grille({"nx": 3, "ny": 2, "wx": 360, "wy": 300}))),
                  ("deux éléments", dict(E.defaults(), elems=[E.element_defaut(), E.element_defaut(E.TYPE_PLAT)])),
@@ -397,7 +400,7 @@ for nom, src in [("défaut", E.defaults()), ("grille 3×2", dict(E.defaults(), t
     msg = A.modifier(e, ["v", "mode"], cible)
     v_site = A._actif(e)["values"]
     # acceptée : les saisies reprises et leur résultat ; refusée : la raison dite — et la note intacte
-    fige = {"message": msg, "valeurs": v_site, "resultat": None if msg else empreinte(r_de(e), _x=lambda x: x)}
+    fige = {"message": msg, "valeurs": saisies_d_avant(v_site), "resultat": None if msg else empreinte(r_de(e), _x=lambda x: x)}
     if not GEL.tenir(f"bascule_mode/{nom}", fige) or (msg and v_site != u):
         diff_b.append((nom, "refusée" if msg else "acceptée", msg))
 chk("la bascule de mode = ce que faisait ecran_saisie.changer_mode : reprise de la disposition (manuel ↔ complet), refus "
