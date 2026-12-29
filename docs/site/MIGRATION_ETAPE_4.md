@@ -460,3 +460,7 @@ position casse sans bruit.
   comptabilité : 28 noms perdus, qui citaient une clé renommée et renaissent sous le nom d'aujourd'hui, et 21 nés. La
   mesure : `mesures/2026-12-29_cles_renommees.md`, § J. 4-D et 4-B vont en ligne ensemble ; reste la partie de la
   charte de l'écran qui se voit, après l'accord du propriétaire.
+- 29/12/2026 — 4-D et 4-B : en ligne ensemble (`e85da148`). La batterie est rejouée sur le dernier commit, qui
+  n'ajoute que des documents et le registre du corpus : 295 suites sur 295 (21 570 contrôles), la même comptabilité
+  que la passe d'avant. Le site construit est celui que le navigateur a parcouru. Reste, pour l'étape 4, la partie de
+  la charte de l'écran qui se voit : elle attend l'accord du propriétaire.

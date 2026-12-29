@@ -11,7 +11,7 @@ exemplaires. Tout passe par ``ndc_pdf/charte.py`` ; cette suite garde le passage
      lit rien d'autre (aucun import : toute note peut le lire) ;
   2. AUCUN NOM DE POLICE hors de la charte et de la table des fichiers de police — sauf les fichiers EXEMPTÉS du
      registre, chacun avec sa raison ;
-  3. LES TABLES DE TAILLES lisent la charte : la planche A4, les notes A3, les tableaux des deux notes d'assemblages ;
+  3. LES TABLES DE TAILLES lisent la charte : la planche A4, les notes A3, le bandeau de deux notes d'assemblages ;
   4. LES TAILLES ÉCRITES À L'APPEL (un nombre juste après une police, dans un fichier qui lit le paquet des notes) sont
      comptées fichier par fichier : le registre ne peut que rétrécir, et il dit vrai ;
   5. LE DOCUMENT dit vrai : chaque rôle et chaque taille de la charte y sont, avec leur valeur ;

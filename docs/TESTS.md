@@ -814,7 +814,7 @@ une recherche de texte : une chaîne égale à un nom de police est vue où qu'e
   lit rien, pour que toute note puisse le lire ;
 - **les fichiers** : hors de la charte et de la table des fichiers de police, aucun n'écrit un nom de police. Un
   fichier exempté l'est PAR SON NOM, avec sa raison, dans `tests/donnees/registres/charte_pdf.json` ;
-- **les tables de tailles** (la planche A4, les notes A3, les tableaux des deux notes d'assemblages) lisent la charte,
+- **les tables de tailles** (la planche A4, les notes A3, le bandeau de deux notes d'assemblages) lisent la charte,
   et chaque taille de la charte est lue ;
 - **les tailles écrites à l'appel** (un nombre juste après une police, dans un fichier qui lit le paquet des notes)
   sont comptées fichier par fichier dans le registre, qui ne peut que rétrécir et qui dit vrai ;

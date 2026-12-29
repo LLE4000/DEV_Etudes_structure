@@ -214,9 +214,9 @@ pixel (`mesures/2026-12-29_charte_pdf.md`).
 
 ### Les tailles, par gabarit
 
-Trois gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page), la note A3
-(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier), et les tableaux des deux notes d'assemblages
-écrites sur une planche A4 (doubles cornières, plat d'âme).
+Deux gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page) et la note A3
+(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier) ; et une taille à part, celle des données du
+bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
 
 | Taille | Valeur | Ce qu'elle écrit |
 |---|---|---|
