@@ -115,7 +115,8 @@ graisses, la famille, 52 tailles (13,5 et 15 px, devenues des marches) et deux r
 
 | ce que c'est | nombre | exemple | ce qu'on en fait |
 |---|---:|---|---|
-| un indice (`sub`, `sup`) réglé à la main | 37 | 8,5 px ×17, 8 px ×12, 9,5 px ×5 | à ranger : la charte porte la règle générale |
+| la règle générale des indices | 1 | `sub { font-size: .72em }` | reste : c'est la règle |
+| un indice (`sub`) réglé à la main | 36 | 8,5 px ×17, 8 px ×12, 9,5 px ×5 | à ranger : il reprend la règle générale |
 | une taille entre deux marches | 25 | 9,5 px ×16, 14,5 px ×8, 8,5 px ×1 | à ranger : la marche voisine |
 | une feuille d'impression | 2 | 9,5 px ×2 | à ranger avec les précédentes |
 | un titre ou un grand chiffre réglé pour son écran | 19 | 22 px ×5, 17 px ×4, 18 px ×4, 30 px ×2 | à décider, écran par écran |
@@ -124,7 +125,7 @@ graisses, la famille, 52 tailles (13,5 et 15 px, devenues des marches) et deux r
 | un raccourci `font:` qui écrit une valeur | 4 | `font: var(--g-gras) 18px/1 var(--font)` | sa taille ou sa famille reste en dur |
 | un texte de dessin | 3 | 15 px ×2, 15,5 px ×1 | voulu : en unités du dessin, pas de l'écran |
 
-Ranger les 64 premières (les trois premières lignes) CHANGE ce que l'œil voit, d'un demi-pixel : 9,5 px devient 10,
+Ranger les 63 écritures marquées « à ranger » CHANGE ce que l'œil voit, d'un demi-pixel : 9,5 px devient 10,
 un indice réglé à 8,5 px reprend la règle générale. C'est la partie visible du second temps : photos avant et après,
 montrées au propriétaire avant toute mise en ligne.
 
@@ -161,7 +162,8 @@ Le passage du 28/12/2026 : 16600 déclarations dans 28 feuilles, identiques à c
 remplacés (`mesures/2026-12-28_charte_ecran.md`).
 
 Celui du 29/12/2026 (les graisses réunies, deux marches de plus) demande une équivalence de plus, prouvée à part : une
-graisse vaut le FICHIER qui la dessine. 16 598 déclarations identiques, dont 213 changent d'écriture sans changer de
+graisse vaut le FICHIER qui la dessine. Le navigateur dit lui-même lequel il emploie pour chaque graisse, et les photos
+d'un même texte sont égales à l'octet. 16 598 déclarations identiques, dont 213 changent d'écriture sans changer de
 rendu ; au navigateur, 112 écrans, 329 807 polices appliquées identiques, et aucune des 324 852 boîtes ne bouge
 (`mesures/2026-12-29_charte_ecran_echelle.md`).
 

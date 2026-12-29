@@ -650,3 +650,50 @@ Rien ne change à l'écran. Le tableau se lit face à la livraison 4-A2.
   endroit. Les lignes viendront des doublons (étape 5).
 - **Depuis le départ de la migration**, hors tests : 201 640 → 176 573 (−25 067, −12,4 %) ; les tests, à part :
   157 268 → 148 734.
+
+## Mesure du 29/12/2026 — migration, étape 4, livraison 4-C, second temps, ce qui ne se voit pas (commit 029c09b7)
+
+La charte de l'écran porte une graisse par fichier de police servi (cinq, au lieu de sept) et deux tailles nommées de
+plus ; 63 écritures en dur quittent le registre (`docs/site/CHARTE_GRAPHIQUE.md` ; la mesure :
+`docs/site/mesures/2026-12-29_charte_ecran_echelle.md`). Rien ne change à l'écran. Le tableau se lit face au premier
+temps.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le premier temps (commit a2d49831) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 969 | 5 874 | 13 | — |
+| Dalles et prédalles | 4 963 | 7 784 | 19 | — |
+| Charges sur plancher | 6 819 | 9 515 | 25 | — |
+| Fondations de grues | 5 849 | 8 060 | 21 | — |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 145 | 6 324 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 259 | 40 676 | 147 | — |
+| Soudures | 14 215 | 19 465 | 38 | — |
+| Garde-corps | 6 472 | 8 987 | 15 | — |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 247 | 7 447 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 141 | 16 310 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 711 | 40 733 | 135 | — |
+| **Total du site** | **160 104** | **227 196** | **648** | **—** |
+| Outils, maquettes et scripts des docs (hors site) | 16 470 | 20 749 | 100 | +1 |
+| Tests (hors site) | 148 745 | 190 458 | 366 | +11 |
+
+À lire :
+
+- **Hors tests : 176 573 → 176 574 (+1).** Une ligne à l'outil de la charte, qui reconnaît un raccourci `font:` écrit
+  tout en jetons. Au site, rien : une valeur devient un nom, sur la même ligne ; deux noms partent de la charte, deux
+  y naissent.
+- **Les tests, à part : 148 745 lignes** (+11) : le contrôle « une graisse par fichier servi », et trois cas de plus à
+  celui des écritures en dur.
+- **Cette partie n'achète pas de lignes non plus.** Elle fait que la charte n'a plus deux noms pour un même rendu, et
+  que les douze tailles les plus employées du site sont toutes nommées.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 176 574 (−25 066, −12,4 %) ; les tests, à part :
+  157 268 → 148 745.

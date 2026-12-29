@@ -212,7 +212,7 @@ qu'un tiers des 180 écarts se range SANS rien changer à l'écran.
   vaut le fichier qui la dessine) ; au navigateur, 112 écrans, la même police sur chaque élément, et AUCUNE boîte ne
   bouge.
 
-*(b) Ce qui se voit — à faire, montré avant.* Les 64 écritures « à ranger » du registre : une taille entre deux
+*(b) Ce qui se voit — à faire, montré avant.* Les 63 écritures « à ranger » du registre : une taille entre deux
 marches (9,5 ; 14,5 ; 8,5 px) prend la marche voisine, un indice réglé à la main reprend la règle générale de la
 charte. Un demi-pixel d'écart. Chaque écran touché est photographié avant et après, aux trois formats ; les photos
 vont au propriétaire AVANT la mise en ligne. Rien ne part sans son accord. Les 19 titres et grands chiffres réglés
@@ -319,3 +319,8 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   tout le second temps visible : le relevé au navigateur a montré qu'un tiers ne l'est pas. Une phrase du premier
   temps était inexacte (« les douze tailles les plus employées ») : corrigée ici, dans le document de la charte et,
   par une note datée, dans la mesure du 28/12.
+- 29/12/2026 — 4-C, second temps, la partie qui ne se voit pas : contrôlée. Batterie 293 suites sur 293 (21 536
+  contrôles), dix gardes des notes (642), comptabilité 21 604 → 21 605 noms (2 perdus, 3 nés : deux contrôles
+  renommés, un né — la suite suit), parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms qu'au
+  premier temps). La mesure : `mesures/2026-12-29_charte_ecran_echelle.md`. Elle va en ligne avec ce commit. Reste la
+  partie qui se voit : photos au propriétaire d'abord.
