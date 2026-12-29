@@ -323,7 +323,11 @@ def jouer(racine, suite):
     env["STAB_SUIVI_RACINE"] = racine
     env.setdefault(FILS_DE_CALCUL, "1")
     t0 = time.time()
-    p = subprocess.run([sys.executable, suite], capture_output=True, text=True, cwd=racine, env=env)
+    # (29/12/2026) la sortie d'une suite se lit SANS exiger de l'UTF-8 juste : une bibliothèque peut y écrire un message
+    # brut (MuPDF, sur des pages abîmées exprès par une mutation, y a écrit l'octet 0xB0). Lu strictement, cet octet
+    # levait ici — et faisait tomber le LANCEUR. Un octet illisible devient « � » ; les noms des contrôles n'en ont pas.
+    p = subprocess.run([sys.executable, suite], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       cwd=racine, env=env)
     duree = time.time() - t0
     m = re.findall(r"RÉSULTAT\s*(?:FINAL)?\s*:\s*(\d+) OK, (\d+) échec", p.stdout)
     ok, ko = (int(m[-1][0]), int(m[-1][1])) if m else (0, 1)
@@ -680,7 +684,14 @@ def principal(argv):
         futurs = {pool.submit(jouer, racine, f): (f, raison) for f, raison in a_jouer}
         for fut in concurrent.futures.as_completed(futurs):
             f, raison = futurs[fut]
-            etat, ok, ko, duree, sortie, erreurs, temoin = fut.result()
+            # (29/12/2026) le JEU d'une suite qui lève (hors de la suite elle-même) la rend ROUGE, avec sa raison ; les
+            # autres suites sont rendues et le total est dit. Avant, l'exception sortait d'ici : les suites encore à
+            # rendre tournaient jusqu'au bout pour rien (la sortie du bloc les attend) — ni verdict, ni témoin, ni total.
+            try:
+                etat, ok, ko, duree, sortie, erreurs, temoin = fut.result()
+            except Exception as e:
+                etat, ok, ko, duree, sortie, temoin = "ROUGE", 0, 1, 0.0, "", None
+                erreurs = f"le lanceur n'a pas pu jouer cette suite — {type(e).__name__} : {e}"
             ecrire_temoin(racine, f, temoin)
             resume.append((f, ok, ko, etat, duree))
             suivi = "" if temoin is None or temoin["suivie"] else "  · non suivie, toujours rejouée"

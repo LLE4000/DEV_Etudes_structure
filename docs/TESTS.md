@@ -120,6 +120,28 @@ heures avant d'avoir conclu :
 `tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
 fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
 
+### Un octet illisible ne fait plus tomber le lanceur (29/12/2026)
+
+Trouvé par la porte de l'étape 5 de la migration, sur sa première livraison. `tests/test_note_assemblages.py` abîme exprès
+les pages d'un rapport (sa mutation « sans la renumérotation ») ; MuPDF écrit alors ses messages bruts sur la sortie de la
+suite, et l'un d'eux portait l'octet 0xB0, qui n'est pas de l'UTF-8. Le lanceur lisait la sortie d'une suite en exigeant
+de l'UTF-8 juste : il est TOMBÉ, après 59 suites rendues. Les suites encore à rendre ont tourné sept minutes pour rien :
+ni verdict, ni témoin, ni total. La suite, elle, était verte (46 contrôles).
+
+Pourquoi ce jour-là : la livraison a changé les notes que cette suite réunit (4 pages, puis 5), donc les pages abîmées,
+donc ce que MuPDF y lit — 40 messages sur le code d'avant, tous lisibles ; 293 après, dont celui-là. Le défaut du lanceur,
+lui, était là depuis le début : la suite SUIT la livraison, et elle a TROUVÉ le lanceur.
+
+Deux corrections, dans `lancer_tests.py` :
+
+- la sortie d'une suite se lit sans exiger de l'UTF-8 juste : un octet illisible devient « � » ;
+- le JEU d'une suite qui lève, pour quelque raison que ce soit, la rend ROUGE avec sa raison ; les autres suites sont
+  rendues et le total est dit.
+
+`tests/test_lancer_tests.py` § 14 garde les deux (105 contrôles) : la suite qui écrit l'octet est verte, ses noms au
+témoin — et deux mutations (sans la lecture tolérante, cette suite est rouge, elle seule ; sans la garde non plus, le
+lanceur tombe sans total).
+
 ## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
 
 Le témoin (version 2) garde aussi les NOMS des contrôles verts de la suite (`noms`), triés, en multiensemble (un nom
