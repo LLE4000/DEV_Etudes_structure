@@ -13,6 +13,7 @@ from reportlab.lib.colors import HexColor, Color
 from ndc_pdf import fonts as FT
 from ndc_pdf.fonts import draw_text, string_width
 from ndc_pdf import releve_textes as RT
+from ndc_pdf import charte as CHARTE
 from . import schemas
 
 
@@ -26,10 +27,10 @@ def _couleur(hexa, alpha=1.0):
 
 def _police(st):
     if st["bold"]:
-        return "Carlito-Bold"
+        return CHARTE.GRAS
     if st["italic"]:
-        return "Carlito-Italic"
-    return "Carlito"
+        return CHARTE.ITALIQUE
+    return CHARTE.TEXTE
 
 
 def _appliquer_style(c, st, s):
@@ -72,7 +73,7 @@ def largeur_note(pt):
     FT.register_all()
 
     def largeur(txt, taille, gras=False):
-        return largeur_imprimee(txt, "Carlito-Bold" if gras else "Carlito", taille * pt) / pt
+        return largeur_imprimee(txt, CHARTE.GRAS if gras else CHARTE.TEXTE, taille * pt) / pt
     return largeur
 
 

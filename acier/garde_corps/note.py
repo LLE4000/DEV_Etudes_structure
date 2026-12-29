@@ -54,6 +54,7 @@ from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from acier import ecriture as EC
 from acier import etiquettes as ETQ
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import largeur_note, peindre as peindre_scene   # peintre des scènes du kit
@@ -555,8 +556,8 @@ class Note:
         key = (str(col), str(op), str(res))
         st = self._ms.get(key)
         if st is None:
-            st = MathStyle(var="Carlito-Italic", rom="Carlito", num="Carlito", op="Carlito", ink=hx(col or S.ink), accent=hx(S.acc), rule=hx(col or S.ink),
-                           res="Carlito-Bold", res_color=hx(res or S.acc), op_color=hx(op) if op else None, tight=0.88)
+            st = MathStyle(var=CHARTE.ITALIQUE, rom=CHARTE.TEXTE, num=CHARTE.TEXTE, op=CHARTE.TEXTE, ink=hx(col or S.ink), accent=hx(S.acc), rule=hx(col or S.ink),
+                           res=CHARTE.GRAS, res_color=hx(res or S.acc), op_color=hx(op) if op else None, tight=0.88)
             self._ms[key] = st
         return st
 
@@ -587,9 +588,9 @@ class Note:
         wc = 0.0
         if taux is not None:
             lab = "η " + _pct(taux)
-            wc = d.w(lab, "Carlito-Bold", 5.8) + 10
+            wc = d.w(lab, CHARTE.GRAS, 5.8) + 10
             fg, bg = self.couleurs_eta(taux)
-            chip(d, fr.x1 - wc, fr.y - 2.5, lab, "Carlito-Bold", 5.8, fg, bg, pad=5, h=8.4)
+            chip(d, fr.x1 - wc, fr.y - 2.5, lab, CHARTE.GRAS, 5.8, fg, bg, pad=5, h=8.4)
         avail = fr.w - (wc + 6 if wc else 0.0)
         size, track = 6.2, 1.3
         while size > 5.0 and d.w(txt, S.f_v, size) + track * len(txt) > avail:
@@ -724,8 +725,8 @@ class Note:
                 RI.dessiner(d, x, y, l, S.f_b, 8, S.ink, self.ms(S.ink))
         else:
             t1 = "η max " + _pct(res["taux_max"])
-            d.t(x, y, t1, "Carlito-Bold", 8.6, col)
-            x += d.w(t1, "Carlito-Bold", 8.6) + 5
+            d.t(x, y, t1, CHARTE.GRAS, 8.6, col)
+            x += d.w(t1, CHARTE.GRAS, 8.6) + 5
             crit = ME.critere_texte(g["critere"]) if g["cle"] not in ("soudure", "ancrage", "platine") else g["critere"]
             cas_g = (next((e for e in res["elements"] if e["cle"] == g["cle"]), {}).get("detail") or {}).get("cas_charge")
             # (lot DH, étape 4, P9 — reliquat 23, décision du bureau du 19/12/2026, D13 a) le bandeau COURT, toujours :
@@ -733,9 +734,9 @@ class Note:
             # sont écrits dans la CONCLUSION de la même page (la forme longue se repliait et poussait le récapitulatif en p. 3)
             t2 = f"— gouverne : {RI.auto(_element_court(g))} · {RI.auto(crit)}" + (f" · {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))}" if cas_g else "")
             t3 = FO.TITRES[FO.cle_methode(res)]
-            wt = d.w(t3, "Carlito-Bold", 7.6)
+            wt = d.w(t3, CHARTE.GRAS, 7.6)
             xr = W - M - wt
-            d.t(xr, y, t3, "Carlito-Bold", 7.6, S.acc)
+            d.t(xr, y, t3, CHARTE.GRAS, 7.6, S.acc)
             # (lot DH, étape 3) ce qui gouverne se replie sous sa première ligne (LA règle des coupures), jamais tronqué
             # (« — gouverne : Main courante · RHS 50x30x3 · portée 0,90 m, … » perdait sa fin) : les colonnes commencent
             # dessous
@@ -769,9 +770,9 @@ class Note:
         d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
         for c in C.charges_lignes():
             fr.down(st * 1.8)
-            d.t(fr.x + 8, fr.y, str(c["n"]), "Carlito-Bold", st, S.mut, "right")
+            d.t(fr.x + 8, fr.y, str(c["n"]), CHARTE.GRAS, st, S.mut, "right")
             self.rt(d, x_sym, fr.y, "$" + RI.tex(c["symbole"]) + "$", st * 1.2, S.ink)
-            d.t(fr.x1 - 3, fr.y, EC.saisie(c["valeur"], 2) + " " + c["unite"], "Carlito-Bold", st, S.ink, "right")
+            d.t(fr.x1 - 3, fr.y, EC.saisie(c["valeur"], 2) + " " + c["unite"], CHARTE.GRAS, st, S.ink, "right")
             self.rp(d, fr, c["nom"], size=st * 0.95, indent=14, lead=1.3, max_lignes=2)
             self.rp(d, fr, RI.auto(c["norme"]), size=st * 0.86, col=S.mut, indent=14, lead=1.26, max_lignes=2)
             fr.down(2.4)
@@ -1260,7 +1261,7 @@ class Methode:
             #  pour eux ; une autre case, que le site compose, doit tenir ; chaque CASE est déclarée au relevé)
             with RT.zone("cartouche", d.c, x, y0, cw, h):
                 d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font="Carlito-Bold", width=cw - 12, libre=i == 0)
+                self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font=CHARTE.GRAS, width=cw - 12, libre=i == 0)
                 if l2:
                     self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
             x += cw

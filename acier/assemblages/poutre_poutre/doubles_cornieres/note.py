@@ -33,6 +33,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from ndc_pdf.kit import Doc, Frame, chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
+from ndc_pdf import charte as CHARTE
 from acier.formats import F, pct
 from acier.js import N
 from acier.bibliotheques import PERSO
@@ -51,7 +52,7 @@ M = 22                     # marge
 BAS = 40                   # bas du corps (au-dessus du pied de page)
 GAP = 12
 LARG = (210, 262, None)    # colonnes 1 et 2 ; la 3ᵉ prend le reste
-S_TAB, S_TAB_H, S_REF, S_FORM, S_DATA = 6.5, 5.6, 5.6, 6.0, 7.0
+S_TAB, S_TAB_H, S_REF, S_FORM, S_DATA = CHARTE.ASM_TABLEAU, CHARTE.ASM_ENTETE, CHARTE.ASM_REFERENCE, CHARTE.ASM_FORMULE, CHARTE.ASM_DONNEES
 LEAD_TAB = 8.8
 
 TITRE = "Assemblage poutre–poutre — doubles cornières d'âme"
@@ -235,7 +236,7 @@ class Note:
             y = fr.y
             for (ent, w, al), (style, ls, cell), xx in zip(cols, rendus, xs):
                 if style == "lab":
-                    f = S.f_b if not (len(cell) > 2 and cell[2] == "gov") else "Carlito-Bold"
+                    f = S.f_b if not (len(cell) > 2 and cell[2] == "gov") else CHARTE.GRAS
                     for i, l in enumerate(ls):
                         d.t(xx, y - i * LEAD_TAB, l, f, S_TAB, S.ink)
                 elif style == "ref":
@@ -245,11 +246,11 @@ class Note:
                     d.t(xx + w - 3, y, ls[0], S.f_b, S_TAB, S.ink, "right")
                 elif style == "eta":
                     ok, gov = cell[2], (len(cell) > 3 and cell[3])
-                    d.t(xx + w - 3, y, verdict(ok) if self.sans_taux else ls[0], "Carlito-Bold" if (gov or not ok) else S.f_b,
+                    d.t(xx + w - 3, y, verdict(ok) if self.sans_taux else ls[0], CHARTE.GRAS if (gov or not ok) else S.f_b,
                         S_TAB, S.ok if ok else S.ko, "right")
                 elif style == "st":
                     ok = cell[2]
-                    d.t(xx + w - 3, y, ls[0], "Carlito-Bold", S_TAB, S.ok if ok else S.ko, "right")
+                    d.t(xx + w - 3, y, ls[0], CHARTE.GRAS, S_TAB, S.ok if ok else S.ko, "right")
                 elif style == "txt":
                     d.t(xx, y, d.fit(ls[0], S.f_b, S_TAB, w - 4), S.f_b, S_TAB, S.ink)
             fr.down(h - (LEAD_TAB - 1.8))
@@ -305,8 +306,8 @@ class Note:
         x = M + w + 8
         if not self.sans_taux:
             t1 = "η max " + self.taux_assemblage()
-            d.t(x, y, t1, "Carlito-Bold", 8.6, col_etat)
-            x += d.w(t1, "Carlito-Bold", 8.6) + 5
+            d.t(x, y, t1, CHARTE.GRAS, 8.6, col_etat)
+            x += d.w(t1, CHARTE.GRAS, 8.6) + 5
         t2 = (("" if self.sans_taux else "— ") + "dimensionnant : " + self.dimensionnant()) if R.gov else ""
         if not R.geo_ok:
             t2 += " · géométrie non valide"
@@ -318,7 +319,7 @@ class Note:
             t2 += " · sous réserve des points signalés"
         pieces = []
         for nom, eta, ok, _ in ([] if self.sans_taux else synthese.taux_par_element(R)):
-            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), "Carlito-Bold", S.ok if ok else S.ko))
+            pieces.append((nom + " ", S.f_b, S.ink)); pieces.append((self.taux(eta, self.DECIMALES_ELEMENTS, ok), CHARTE.GRAS, S.ok if ok else S.ko))
             pieces.append(("   ", S.f_b, S.ink))
         wt = sum(d.w(t, f, 8) for t, f, _ in pieces)
         xr = W - M - wt
@@ -345,7 +346,7 @@ class Note:
         y -= S_DATA * 1.35
         d.t(M, y, d.fit(l2, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
         y -= S_DATA * 1.45
-        d.t(M, y, l3, "Carlito-Bold", S_DATA, S.ink)
+        d.t(M, y, l3, CHARTE.GRAS, S_DATA, S.ink)
         y -= 6
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
@@ -537,8 +538,8 @@ class Note:
             fr.down(9)
             d.box(fr.x, fr.y - 1.4, 1.6, 6.4, fill=S.ok if c.ok else S.ko)
             lab = synthese.court(c) + ("" if c.nat == "EC" else " [" + c.nat + "]")
-            d.t(fr.x + 5, fr.y, lab, "Carlito-Bold", 6.3, S.ink)
-            wl = d.w(lab, "Carlito-Bold", 6.3)
+            d.t(fr.x + 5, fr.y, lab, CHARTE.GRAS, 6.3, S.ink)
+            wl = d.w(lab, CHARTE.GRAS, 6.3)
             ref = synthese.lignes_ref(c)
             d.t(fr.x + 5 + wl + 4, fr.y, d.fit("— " + ref, S.f_b, S_REF, fr.w - wl - 12), S.f_b, S_REF, S.mut)
             for l in bloc:

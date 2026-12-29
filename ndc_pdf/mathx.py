@@ -18,6 +18,7 @@ Conventions : une lettre seule = variable (italique), plusieurs lettres = romain
 from reportlab.pdfbase import pdfmetrics
 from .fonts import split_runs
 from . import releve_textes as RT
+from . import charte as CHARTE
 
 # ---------------------------------------------------------------- noeuds
 
@@ -319,9 +320,9 @@ def _inline_frac(n, st):
 class MathStyle:
     """Polices et couleurs employées pour composer les formules."""
 
-    def __init__(self, var="Heros-Italic", rom="Heros", num="Heros",
-                 op="Heros", sym="Sym", ink=None, accent=None, rule=None,
-                 fallback="Sym", frac="inline", cases="rule", res=None,
+    def __init__(self, var=CHARTE.KIT_ITALIQUE, rom=CHARTE.KIT, num=CHARTE.KIT,
+                 op=CHARTE.KIT, sym=CHARTE.SYMBOLES, ink=None, accent=None, rule=None,
+                 fallback=CHARTE.SYMBOLES, frac="inline", cases="rule", res=None,
                  res_color=None, op_color=None, tight=1.0, cases_align=True):
         self.f = {"var": var, "rom": rom, "num": num, "op": op, "sym": sym,
                   "res": res or rom}

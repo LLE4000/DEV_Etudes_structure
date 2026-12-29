@@ -801,3 +801,24 @@ change de forme : il ne trouve plus rien, et rien n'est en faute. Le relevé des
 n'en voyait ainsi plus que 8 sur 10 et restait vert. C'est la comptabilité des noms (`lancer_tests.py --comparer`) qui
 l'a montré, parce que le nom de ce contrôle dit ce qu'il a lu. D'où deux habitudes : un contrôle qui relève dit
 COMBIEN il a relevé, dans son nom ; et après un changement d'écriture, la comptabilité se lit ligne à ligne.
+
+## Les polices des notes PDF s'écrivent à un endroit : `tests/test_charte_pdf.py` (29/12/2026)
+
+La charte des notes PDF (`docs/site/CHARTE_GRAPHIQUE.md`, § 8) : les polices des notes, par rôle, et les tailles de
+leurs gabarits sont des noms de `ndc_pdf/charte.py`. La suite lit le code avec le lecteur de Python (`ast`), pas par
+une recherche de texte : une chaîne égale à un nom de police est vue où qu'elle soit écrite.
+
+- **la charte** : chaque rôle nomme une police que les notes savent écrire (une clé de `fonts.FONTS`, ou une police
+  de base du format PDF) ; chaque taille est un nombre de points ; un nom n'y est défini qu'une fois ; le module ne
+  lit rien, pour que toute note puisse le lire ;
+- **les fichiers** : hors de la charte et de la table des fichiers de police, aucun n'écrit un nom de police. Un
+  fichier exempté l'est PAR SON NOM, avec sa raison, dans `tests/donnees/registres/charte_pdf.json` ;
+- **les tables de tailles** (la planche A4, les notes A3, les tableaux des deux notes d'assemblages) lisent la charte,
+  et chaque taille de la charte est lue ;
+- **les tailles écrites à l'appel** (un nombre juste après une police, dans un fichier qui lit le paquet des notes)
+  sont comptées fichier par fichier dans le registre, qui ne peut que rétrécir et qui dit vrai ;
+- **le document** donne chaque rôle et chaque taille avec sa valeur, et le nombre de tailles écrites à l'appel ;
+- **la preuve sait voir** : un nom remis en dur est vu à sa ligne, une taille de plus aussi.
+
+Ce que cette suite ne dit PAS : que les notes n'ont pas changé. C'est le témoin d'identité qui le dit
+(`tests/test_identite_*.py` : le texte et les pixels de 4 941 notes).

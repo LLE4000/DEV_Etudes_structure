@@ -129,6 +129,7 @@ from reportlab.platypus import (
     Paragraph, Spacer, Table, TableStyle,
     KeepTogether, PageBreak, Flowable,
 )
+from ndc_pdf import charte as CHARTE
 
 
 # ============================================================
@@ -208,7 +209,7 @@ class _Tok:
 
 
 class T(_Tok):
-    def __init__(self, s, font="Helvetica", size=10, color=INK, sub=None, sup=None, subsize=None):
+    def __init__(self, s, font=CHARTE.BASE, size=10, color=INK, sub=None, sup=None, subsize=None):
         self.s = s; self.font = font; self.size = size; self.color = color
         self.sub = sub; self.sup = sup; self.subsize = subsize or size * 0.72
 
@@ -357,7 +358,7 @@ class Formula(Flowable):
         self.row.draw(self.canv, self.lpad, self._d + 1)
 
 
-def txt(s, font="Helvetica", size=10, color=INK, sub=None, sup=None):
+def txt(s, font=CHARTE.BASE, size=10, color=INK, sub=None, sup=None):
     return T(s, font, size, color, sub=sub, sup=sup)
 
 
@@ -366,13 +367,13 @@ def _t(s, **k):
 
 
 def nb(s):
-    return txt(s, font="Helvetica-Bold")
+    return txt(s, font=CHARTE.BASE_GRAS)
 
 
 # ============================================================
 #  NOTATION SCIENTIFIQUE (a·10^n)
 # ============================================================
-def sci_tokens(value, color=INK, font="Helvetica", size=10):
+def sci_tokens(value, color=INK, font=CHARTE.BASE, size=10):
     v = float(value)
     if v == 0:
         return [txt("0", font=font, size=size, color=color)]
@@ -1008,7 +1009,7 @@ class SectionDrawing(Flowable):
             cdg_cross(h_cm - geo_sup["e_cdg"])          # c.d.g. armatures supérieures
 
         # cotes b / h
-        c.setStrokeColor(P["dim"]); c.setFillColor(P["dim"]); c.setLineWidth(0.6); c.setFont("Helvetica", 7.5)
+        c.setStrokeColor(P["dim"]); c.setFillColor(P["dim"]); c.setLineWidth(0.6); c.setFont(CHARTE.BASE, 7.5)
         yb = y0 + sh + 10
         c.setDash(); c.line(x0, yb, x0 + sw, yb)
         for xx in (x0, x0 + sw):
@@ -1029,7 +1030,7 @@ class SectionDrawing(Flowable):
             c.setStrokeColor(col); c.setLineWidth(0.5); c.setDash()
             c.line(x0 + sw, yy, lx - 3, yy)
             c.setFillColor(col); c.circle(lx + 2, yy, 2.2, stroke=0, fill=1)
-            c.setFillColor(P["txt"]); c.setFont("Helvetica", 7.4)
+            c.setFillColor(P["txt"]); c.setFont(CHARTE.BASE, 7.4)
             c.drawString(lx + 8, yy - 2.6, label)
 
         for yy, col, lit in reversed(y_sup):
@@ -1057,7 +1058,7 @@ class SectionDrawing(Flowable):
 
         ymid = y0 + sh / 2.0
         y_start = ymid + (len(leg_items) - 1) * 4.5
-        c.setFont("Helvetica", 7.4)
+        c.setFont(CHARTE.BASE, 7.4)
         for j, (lab, colr) in enumerate(leg_items):
             yy = y_start - j * 9.0
             c.setFillColor(colr); c.circle(lx + 2, yy, 2.2, stroke=0, fill=1)
@@ -1083,24 +1084,24 @@ def stirrups_for(R, values, bid, sid):
 #  STYLES
 # ============================================================
 def _S(n, sz, **kw):
-    d = dict(fontName="Helvetica", fontSize=sz, textColor=INK, leading=sz * 1.35)
+    d = dict(fontName=CHARTE.BASE, fontSize=sz, textColor=INK, leading=sz * 1.35)
     d.update(kw)
     return ParagraphStyle(n, **d)
 
 
 ST = {
-    "h1":   _S("h1", 26, fontName="Helvetica-Bold", leading=30),
+    "h1":   _S("h1", 26, fontName=CHARTE.BASE_GRAS, leading=30),
     "sub":  _S("sub", 10.5, textColor=MUTE),
-    "beam": _S("beam", 15, fontName="Helvetica-Bold", leading=18),
-    "sec":  _S("sec", 11.5, fontName="Helvetica-Bold", leading=14),
-    "blk":  _S("blk", 11, fontName="Helvetica-Bold"),
+    "beam": _S("beam", 15, fontName=CHARTE.BASE_GRAS, leading=18),
+    "sec":  _S("sec", 11.5, fontName=CHARTE.BASE_GRAS, leading=14),
+    "blk":  _S("blk", 11, fontName=CHARTE.BASE_GRAS),
     "lab":  _S("lab", 8.5, textColor=MUTE),
     "f":    _S("f", 9.6, leading=14),
     "cell": _S("cell", 8.8, leading=12),
-    "cellb": _S("cellb", 8.8, fontName="Helvetica-Bold", leading=12),
+    "cellb": _S("cellb", 8.8, fontName=CHARTE.BASE_GRAS, leading=12),
     "kv":   _S("kv", 9, leading=12.5),
-    "concl": _S("concl", 10, fontName="Helvetica-Bold", leading=13),
-    "subt": _S("subt", 8.5, fontName="Helvetica-Bold", textColor=INK),
+    "concl": _S("concl", 10, fontName=CHARTE.BASE_GRAS, leading=13),
+    "subt": _S("subt", 8.5, fontName=CHARTE.BASE_GRAS, textColor=INK),
 }
 
 LABEL_FRAC = 0.34
@@ -1311,7 +1312,7 @@ def _asmin_formula(R, which):
         _tt("  "),
         stack,
         _tt("   =  "),
-        txt(f"{fn(as_min,0)} mm", font="Helvetica-Bold", size=sz, sup="2"),
+        txt(f"{fn(as_min,0)} mm", font=CHARTE.BASE_GRAS, size=sz, sup="2"),
     ])
     return Formula(row)
 
@@ -1331,14 +1332,14 @@ def b_arm(R, cw, which):
 
     app = Formula(Row([_t("A", sub="s,req"), _t(" = "),
         Frac(Row(Row(sci_tokens(M * 1e6)).items), Row([_t(f"{fn(R['fyd'],1)} · 0,9 · {fn(d*10,0)}")])),
-        _t("  =  "), txt(f"{fn(Ar,0)} mm", font="Helvetica-Bold", sup="2")]))
+        _t("  =  "), txt(f"{fn(Ar,0)} mm", font=CHARTE.BASE_GRAS, sup="2")]))
 
     choix = f"{geo['detail']} ({fn(geo['As'],0)} mm{s2()})" + (f" · {nl} lits" if nl > 1 else "")
 
     asmin_f = _asmin_formula(R, which)
     asmax_f = Formula(Row([
         _t("A", sub="s,max"), _t(f" = 0,04 · {fn(R['b']*10,0)} · {fn(R['h']*10,0)} = "),
-        txt(f"{fn(R['As_max'],0)} mm", font="Helvetica-Bold", sup="2")]))
+        txt(f"{fn(R['As_max'],0)} mm", font=CHARTE.BASE_GRAS, sup="2")]))
 
     moment_label = "Moment inférieur" if which == "inf" else "Moment supérieur"
     body = [fline(moment_label,
@@ -1369,7 +1370,7 @@ def b_shear(R, cw):
     nn = "4."
     app = Formula(Row([_t("τ = "),
         Frac(Row(Row(sci_tokens(Sh['V'] * 1e3)).items), Row([_t(f"0,75 · {fn(R['b']*10,0)} · {fn(R['h']*10,0)}")])),
-        _t("  =  "), txt(f"{fn(Sh['tau'],2)} N/mm", font="Helvetica-Bold", sup="2")]))
+        _t("  =  "), txt(f"{fn(Sh['tau'],2)} N/mm", font=CHARTE.BASE_GRAS, sup="2")]))
     # pas affichés TRONQUÉS vers le bas (fnt) : recopiables sans faire
     # basculer le verdict — les comparaisons restent sur les valeurs exactes
     if Sh['Ast'] > 0 and Sh['V'] > 0:
@@ -1458,14 +1459,14 @@ class NoteDoc(BaseDocTemplate):
 
     def _decor(self, c, doc):
         w, h = A4; c.saveState()
-        c.setFillColor(INK); c.setFont("Helvetica-Bold", 10.5)
+        c.setFillColor(INK); c.setFont(CHARTE.BASE_GRAS, 10.5)
         c.drawString(18 * mm, h - 12 * mm, "Bureau d'Études Valens")
-        c.setFillColor(MUTE); c.setFont("Helvetica", 8)
+        c.setFillColor(MUTE); c.setFont(CHARTE.BASE, 8)
         c.drawRightString(w - 18 * mm, h - 12 * mm, f"{self.infos.get('nom_projet','')}")
         c.drawRightString(w - 18 * mm, h - 16.5 * mm, f"{self.infos.get('partie','')}")
         c.setStrokeColor(INK); c.setLineWidth(1.6); c.line(18 * mm, h - 18.5 * mm, w - 18 * mm, h - 18.5 * mm)
         c.setStrokeColor(HAIR); c.setLineWidth(0.5); c.line(18 * mm, 14 * mm, w - 18 * mm, 14 * mm)
-        c.setFillColor(MUTE); c.setFont("Helvetica", 7.5)
+        c.setFillColor(MUTE); c.setFont(CHARTE.BASE, 7.5)
         date = self.infos.get("date") or datetime.today().strftime("%d/%m/%Y")
         c.drawString(18 * mm, 9.5 * mm, f"{date} · indice {self.infos.get('indice','0')}")
         c.drawRightString(w - 18 * mm, 9.5 * mm, f"Page {doc.page}")

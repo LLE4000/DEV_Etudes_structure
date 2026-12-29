@@ -41,6 +41,7 @@ from ndc_pdf.fonts import register_all, string_width
 from ndc_pdf import kit as K
 from ndc_pdf.kit import Doc, Frame, mix, table
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from rdm import geometrie_plane as GP
 from rdm import section_caracteristiques as SCA
 from rdm import section_controle as SCO
@@ -54,7 +55,7 @@ TITRE = "Section quelconque"
 TITRE_NOTE = "Note de calcul — Section quelconque"
 TITRE_MIN = 10.5                          # pt : le titre de la planche ne descend pas plus bas (puis il s'écourte)
 PX = 6.2                                  # pt : le corps des étiquettes du croquis
-POLICE = "Carlito"
+POLICE = CHARTE.TEXTE
 PAPIER_MM = 25.4 / 72.0                   # mm de papier par pt : l'échelle du croquis est un rapport normalisé 1:N
 BANDE_ECHELLE = 9.0                       # pt : la bande sous le croquis où s'écrit l'échelle
 COTES_FIBRES = ("haut", "bas", "droite", "gauche")

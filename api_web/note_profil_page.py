@@ -51,6 +51,7 @@ from acier.note_a3.taux import pct_vu
 from acier.profiles.designation import ecrite
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 
 from . import commun as C
 from . import note_profil_vues as VU
@@ -59,7 +60,7 @@ from . import profil_mots as M
 from . import profil_resultat as R
 
 TITRE = "Barre en acier"
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 COULEURS = {"r": "ko", "v": "att", "n": "att", "f": "att", "p": "ok"}
 COURT = {"historique": M.METHODES_COURT["historique"], "ec3": M.METHODES_COURT["ec3"], DV.AME: "Âme"}
 CLE_CHARGES, TITRE_CHARGES, REF_CHARGES = "charges", "Charges", "valeurs caractéristiques"

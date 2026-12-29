@@ -16,9 +16,10 @@ Ce qui a été imprimé est relevé pour les tests : ``tableaux_imprimes`` (la c
 from ndc_pdf import coupures as CP
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import mix
+from ndc_pdf import charte as CHARTE
 from acier.note_a3.sans_taux import verdict
 
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 S_CASE, LEAD_CASE = 7.3, 9.6         # les cases (la taille des petits tableaux du kit)
 S_ENTETE, LEAD_ENTETE = 6.7, 8.1     # les en-têtes
 ECART = 6.0                          # l'écart minimal entre deux colonnes

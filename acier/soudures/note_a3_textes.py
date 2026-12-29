@@ -21,6 +21,7 @@ from typing import Dict, List
 
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
@@ -39,7 +40,7 @@ from . import note_a3_vues as VU
 from .affichage import taux_texte
 
 TITRE = "Soudures"
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 REFERENCES = "Références : " + " · ".join(ME.REFERENCES)
 NOTATIONS = ("Notations : x, y : coordonnées dans le plan du joint, z sa normale ; G : centre des gorges ; X, Y : coordonnées "
              "depuis G ; q : force par mm de cordon ; n, t, e : la normale au plan de gorge, la perpendiculaire au cordon dans "

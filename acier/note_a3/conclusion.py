@@ -20,11 +20,12 @@ from typing import List, Tuple
 
 from ndc_pdf.kit import mix
 from ndc_pdf.styles import Encre
+from ndc_pdf import charte as CHARTE
 from acier.note_a3.feuille import BAS
 
 S_TEXTE, LEAD = 7.2, 1.28        # le corps de la conclusion (celui de la note A4, validé le 10/12/2026)
 TITRE_RESERVES = "Réserves :"
-BOLD = "Carlito-Bold"
+BOLD = CHARTE.GRAS
 
 
 @dataclass

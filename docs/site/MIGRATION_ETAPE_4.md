@@ -244,6 +244,24 @@ page ne bougent pas.
 **La preuve.** Le témoin d'identité tient le texte ET les pixels de 4 941 notes ; le corpus (3 324 documents) et ses
 dix gardes ; les suites des notes « comme dans le navigateur » (le module de la charte doit être déclaré aux notes).
 
+**Fait le 29/12/2026** (branche `rs/mig4d-charte-pdf` ; `CHARTE_GRAPHIQUE.md`, § 8). `ndc_pdf/charte.py` porte dix
+rôles de police et dix-neuf tailles. 133 noms de police écrits en dur dans 23 fichiers deviennent des lectures de la
+charte, et les trois tables de tailles (planche A4, notes A3, tableaux des deux notes d'assemblages) la lisent. Le
+remplacement est fait par un outil qui PROUVE son travail : l'arbre de chaque fichier, une fois chaque rôle remis à sa
+valeur, est l'arbre d'avant. `tests/test_charte_pdf.py` garde le passage. Ce que le plan ne disait pas :
+
+- **142 noms, pas 140** : le relevé du plan en manquait deux. 133 sont remplacés, 1 part avec un paramètre écrit et
+  jamais lu (`SectionStyle.mono`), 8 restent dans `ndc_pdf/build.py`, un outil de démonstration que rien ne lit :
+  exempté par son nom, à trancher à l'étape 7 ;
+- **323 tailles écrites à l'appel, pas « une quarantaine »** : le premier relevé ne voyait que celles qui suivent un
+  NOM de police en dur ; la plupart suivent un rôle du style. Elles ne sont pas nommées une à une — ce sont, pour
+  beaucoup, des copies que l'étape 5 réunit — mais COMPTÉES, fichier par fichier, dans un registre qui ne peut que
+  rétrécir ;
+- **les valeurs par défaut du kit** (`Heros`) servent à deux suites : elles sont gardées et nommées, pas changées ;
+- **le module de la charte n'a pas à être déclaré aux notes** : le paquet des notes embarque tout `ndc_pdf/` ;
+- **les versions des modules ne changent pas** : les fichiers des notes ne sont pas dans l'empreinte du calcul. Aucune
+  marque « Vérifié » ne tombe.
+
 ## 7. 4-B · Un seul nom de clé par grandeur
 
 **Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules).
@@ -324,3 +342,7 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   renommés, un né — la suite suit), parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms qu'au
   premier temps). La mesure : `mesures/2026-12-29_charte_ecran_echelle.md`. Elle va en ligne avec ce commit. Reste la
   partie qui se voit : photos au propriétaire d'abord.
+- 29/12/2026 — 4-D : faite (§ 6), sur la branche `rs/mig4d-charte-pdf`. Un module pour les polices et les tailles des
+  notes PDF ; 133 noms de police deviennent des lectures de la charte ; aucune valeur ne change. Deux chiffres du plan
+  étaient faux par défaut : 142 noms de police (pas 140), 323 tailles écrites à l'appel (pas une quarantaine). Les
+  versions des modules ne bougent pas. Reste le contrôle complet, puis la mise en ligne : rien ne se voit.

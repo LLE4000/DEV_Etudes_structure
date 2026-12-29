@@ -36,11 +36,12 @@ from reportlab.lib.colors import Color, HexColor
 
 from .fonts import draw_text, register_all, split_runs, string_width
 from . import releve_textes as RT
+from . import charte as CHARTE
 
 _NUM = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _TRANS = re.compile(r"(translate|rotate|matrix|scale)\s*\(([^)]*)\)")
 _PATH = re.compile(r"[MmLlHhVvZzAaCcQqSsTt]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-POLICE, POLICE_GRAS = "Carlito", "Carlito-Bold"
+POLICE, POLICE_GRAS = CHARTE.TEXTE, CHARTE.GRAS
 APLAT = "#E3E5EA"
 
 

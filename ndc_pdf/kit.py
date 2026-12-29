@@ -13,6 +13,7 @@ from . import coupures as CP
 from . import releve_textes as RT
 from . import mathx as M
 from .section import draw_section
+from . import charte as CHARTE
 
 
 def hx(v):
@@ -299,7 +300,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
             style, txt = cell[0], cell[1]
             if style in ("lab", "ref"):
                 size = st * 0.87 if style == "ref" else st
-                f = "Carlito-Bold" if (style == "lab" and len(cell) > 2 and cell[2]) else S.f_b
+                f = CHARTE.GRAS if (style == "lab" and len(cell) > 2 and cell[2]) else S.f_b
                 col = S.ink if style == "lab" else S.mut
                 ls = RI.envelopper(txt, f, size, ms(col), w - 4) if ms else d.wrap(txt, S.f_b, size, w - 4)
                 n_max = max(n_max, len(ls))
@@ -318,12 +319,12 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
                         d.t(xx, y - i * lead, l, f, size, col)
             elif style == "num":
                 gras = len(cell) > 2 and cell[2]
-                d.t(xx + w - 3, y, ls[0], "Carlito-Bold" if gras else S.f_b, st, S.ink, "right")
+                d.t(xx + w - 3, y, ls[0], CHARTE.GRAS if gras else S.f_b, st, S.ink, "right")
             elif style == "eta":
                 ok = cell[2]
                 gras = len(cell) > 3 and cell[3]
                 colr = S.ok if ok else S.ko
-                fnt = "Carlito-Bold" if (gras or not ok) else S.f_b
+                fnt = CHARTE.GRAS if (gras or not ok) else S.f_b
                 d.t(xx + w - 3, y, ls[0], fnt, st, colr, "right")
                 if barre is not None and len(cell) > 4 and cell[4] is not None:
                     wb = w - 3 - d.w(ls[0], fnt, st) - 10
