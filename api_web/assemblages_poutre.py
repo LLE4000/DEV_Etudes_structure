@@ -22,6 +22,7 @@ from acier.assemblages.poutre_poutre.platine_about import (benchmark as BPB, ent
                                                           moteur as MPB, notation as NPB, schemas as SPB,
                                                           synthese as YPB)
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import synthese_commune as SYC
 from acier.bibliotheques import DB, ORI_P, ORI_S, PERSO, find
 from acier.js import N, js_str
 
@@ -382,7 +383,7 @@ def matrice_cornieres(R, Y):
         return ""
     lignes = []
     for x in ls:
-        refs = Y.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
+        refs = SYC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
         lignes.append([f"<b>{A.math_html(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
                        C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])

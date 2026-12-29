@@ -483,7 +483,7 @@ for cle in POTEAU:
             defauts.append((nom, "cas d'appui sur la ligne du poteau"))
         for c in R.checks:
             if c.active:
-                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
+                ed, rd, juste = LU.ed_rd(A, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
                 if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))

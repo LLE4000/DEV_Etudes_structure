@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
 """Textes du joint par éclisses pour l'écran et la note : références courtes et lignes d'alerte. Le moteur écrit en
 notation finale ; ``ref_courte`` est celle de la famille, avec le guide de ce joint (SCI P398)."""
-import re
 
-from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
-from acier.assemblages import ed_saisi as ES
 from acier.assemblages import frottement as FR
+from acier.assemblages.notation_commune import alertes
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
              "files voisines de l'âme ; tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
@@ -44,30 +42,4 @@ TITRES_ALERTES = {
 }
 
 
-def ec(txt):
-    """Identité (les textes du moteur sont déjà en notation finale)."""
-    return txt or ""
-
-
-def titre_alerte(a):
-    if a.id.startswith("dist_"):
-        return "Tab. 3.3 — " + a.msg.split(" : ", 1)[1].rstrip(".") if " : " in a.msg else a.msg
-    return TITRES_ALERTES.get(a.id, a.msg)
-
-
-def _premiere_phrase(txt):
-    m = re.match(r"(.+?\.)(?:\s|$)", txt)
-    return (m.group(1) if m else txt).rstrip(".")
-
-
-def ligne_alerte(a, R):
-    """``(titre, détail)`` — le détail est la première phrase chiffrée, ou la ligne du Tableau 3.3 (valeur, limite)."""
-    if a.id.startswith("dist_"):
-        for x in R.dist:
-            if x.alert == a.id:
-                if x.val < x.min - 0.001:
-                    det = ES.nombre(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
-                else:
-                    det = ES.nombre(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
-                return titre_alerte(a), det
-    return titre_alerte(a), _premiere_phrase(a.why) if a.why else ""
+titre_alerte, ligne_alerte = alertes(TITRES_ALERTES)

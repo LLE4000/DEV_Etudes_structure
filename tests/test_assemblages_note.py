@@ -58,6 +58,7 @@ with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
+from acier.assemblages.ed_saisi import ed_rd  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 SCRATCH = os.environ.get("TMPDIR", "/tmp")
 
@@ -101,7 +102,7 @@ manq = []
 for c in R.checks:
     if not c.active:
         continue
-    ed, rd, un = synthese.ed_rd(c)
+    ed, rd, un = ed_rd(c)
     if ed not in t or rd not in t or pct(c.eta, 1) not in t:
         manq.append(c.key)
 chk("Ed, Rd et η de chaque vérification active, tels que le moteur les donne", not manq, str(manq))

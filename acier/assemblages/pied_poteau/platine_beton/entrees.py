@@ -12,11 +12,12 @@ Conventions (axes de la platine, origine à l'axe du poteau) :
 
 Unités de saisie : mm, kN, kNm, MPa. Voir docs/assemblages/PIED_POTEAU.md.
 """
-from acier.bibliotheques import DB, PERSO, noms
+from acier.bibliotheques import PERSO
 from acier.js import N
 from acier.assemblages import materiau as MT
 from acier.assemblages import ed_saisi as ES
 from beton.donnees import classes as CB
+from acier.assemblages.entrees_communes import ACIERS, BOULONS, champ as _c, CLASSES, PROFILS
 
 FORME_I = "Profilé en I ou H"
 FORME_RHS = "Profil creux rectangulaire ou carré (RHS / SHS)"
@@ -178,10 +179,6 @@ def exiger_dimensions(u):
         raise DimensionNulle("dimensions à saisir : " + ", ".join(nulles))
 
 
-PROFILS = [PERSO] + noms(DB["profils"])
-ACIERS = noms(DB["aciers"]) + [PERSO]
-BOULONS = noms(DB["boulons"])
-CLASSES = noms(DB["classes"])
 OUI_NON = [OUI, NON]
 
 
@@ -278,12 +275,6 @@ def reduction_perso(t):
     if t is not None and t > 16:
         return 10 if t <= 40 else 20
     return 0
-
-
-def _c(k, l, t="n", o=None, un=None, h=None, si=None):
-    """Un champ : clé, libellé, type (n nombre / s choix / x texte), options,
-    unité, aide, condition d'affichage."""
-    return dict(k=k, l=l, t=t, o=o, un=un, h=h, si=si)
 
 
 # ------------------------------------------------------------------ groupes

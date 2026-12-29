@@ -44,6 +44,7 @@ from . import schemas, synthese, formules
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from .rapport import peindre, peindre_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages.synthese_commune import refs_fusionnees
 from acier.assemblages import une_rangee as UR
 from acier.profiles.designation import ecrite
 
@@ -415,7 +416,7 @@ class Note:
                     cells.append(("num", "—")); cells.append(("num", ""))
             cells.append(("eta", l["max"]["pct"], l["max"]["ok"], l["max"]["c"] is R.gov))
             lignes.append(cells)
-            refs.append(l["lab"][0].lower() + l["lab"][1:] + " " + synthese.refs_fusionnees([x["ref"] for x in (l["A"], l["B"]) if x]))
+            refs.append(l["lab"][0].lower() + l["lab"][1:] + " " + refs_fusionnees([x["ref"] for x in (l["A"], l["B"]) if x]))
         self.table(d, fr, "CORNIÈRES (AILE A : PRINCIPALE · AILE B : SECONDAIRE)", cols, lignes)
         for ln in d.wrap("Réf. : " + " ; ".join(refs) + ".", S.f_b, S_REF, w):
             fr.down(S_REF * 1.25)

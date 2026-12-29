@@ -63,7 +63,7 @@ def ligne_recap(T, R) -> dict:
 class Type:
     """Ce que la note A3 lit d'un type : son titre, sa note A4 (``note(R, doc_meta, variante)`` : le bandeau, ses
     alertes, la phrase de fin du joint par éclisses), son plan de principe (``plan(R, doc_meta)``), son développement (``developpement(R, c)``,
-    ``limites(R)``), sa synthèse (``court``, ``ed_rd``, ``ELEMENTS``), ses schémas (``elevation``, ``plan``,
+    ``limites(R)``), sa synthèse (``court``, ``ELEMENTS``), ses schémas (``elevation``, ``plan``,
     ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses hypothèses
     (``note_a3_mots.hypotheses`` : celles de l'A4, sans répéter le calcul), son peintre
     (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces ; facultatifs : les deux VUES de la colonne

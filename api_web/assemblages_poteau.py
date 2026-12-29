@@ -32,6 +32,7 @@ from acier.assemblages.poutre_poteau.platine_about_poteau import (benchmark as B
                                                                   methode as MEPB, moteur as MPB, notation as NPB,
                                                                   schemas as SPB, synthese as YPB)
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import synthese_commune as SYC
 from acier.bibliotheques import ORI_P, ORI_S
 from acier.js import N, js_str
 
@@ -313,7 +314,7 @@ def matrice_cornieres(R):
         return ""
     lignes = []
     for x in ls:
-        refs = YDC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
+        refs = SYC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
         lignes.append([f"<b>{A.math_html(x['lab'])}</b>", PP._cellule_aile(x["A"]), PP._cellule_aile(x["B"]),
                        C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])

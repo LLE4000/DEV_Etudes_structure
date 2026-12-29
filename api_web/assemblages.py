@@ -60,6 +60,7 @@ from acier import ecriture as EC
 from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
+from acier.assemblages import ed_saisi as ES
 from acier.assemblages import propositions as PR
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
@@ -797,10 +798,10 @@ def math_html(s: str) -> str:
     return C.symb_math(indices(net(s)))
 
 
-def ed_rd(cfg: "Config", c) -> tuple:
+def ed_rd(c) -> tuple:
     """« Ed », « Rd », « unité » d'une vérification, tels que le moteur les donne (``acier.assemblages.ed_saisi.ed_rd``), les
     milliers séparés comme à l'écran."""
-    ed, rd, un = cfg.S.ed_rd(c)
+    ed, rd, un = ES.ed_rd(c)
     # (étape 5, reliquat 61 c) un Ed SAISI s'écrit comme dans son champ (« 125 », « 200,125 » — « 125,0 » se lisait à côté) ; une
     # épaisseur limite est la cote posée
     ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else net(ed)
@@ -1204,7 +1205,7 @@ def _court(cfg: Config, c) -> str:
 
 
 def _comparaison(cfg: Config, c) -> str:
-    ed, rd, un = ed_rd(cfg, c)
+    ed, rd, un = ed_rd(c)
     u = f" {un}" if un else ""
     return f"{ed}{u} {'≤' if c.ok else '&gt;'} {rd}{u}"
 
@@ -1230,7 +1231,7 @@ def premiere_formule(f) -> str:
 
 
 def _ligne_vtab(cfg: Config, c, gov: bool, R=None) -> Dict:
-    ed, rd, un = ed_rd(cfg, c)
+    ed, rd, un = ed_rd(c)
     u = f" {un}" if un else ""
     form = premiere_formule(c.formula)
     sous = C.esc(c.nat) + " · " + math_html(cfg.N.ref_courte(c.ref))

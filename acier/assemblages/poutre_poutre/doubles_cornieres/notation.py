@@ -24,6 +24,7 @@ from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 from acier.assemblages import une_rangee as UR
+from acier.assemblages.notation_commune import premiere_phrase as _premiere_phrase
 
 # --- notation ---------------------------------------------------------
 _REGLES = [
@@ -131,11 +132,6 @@ def titre_alerte(a):
     if a.id.startswith("dist_"):
         return "Tab. 3.3 — " + a.msg.split(" : ", 1)[1].rstrip(".") if " : " in a.msg else a.msg
     return TITRES_ALERTES.get(a.id, a.msg)
-
-
-def _premiere_phrase(txt):
-    m = re.match(r"(.+?\.)(?:\s|$)", txt)
-    return (m.group(1) if m else txt).rstrip(".")
 
 
 def ligne_alerte(a, R):
