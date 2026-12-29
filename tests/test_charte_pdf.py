@@ -178,10 +178,12 @@ TABLES = {
     "acier/note_a3/mise_en_page.py": {"S_CORPS": "A3_CORPS", "S_TITRE": "A3_TITRE", "S_REF": "A3_REFERENCE", "S_GROUPE": "A3_GROUPE",
                                       "S_TAB": "A3_TABLEAU", "S_SECTION": "A3_SECTION", "S_HYP": "A3_HYPOTHESES", "BOLD": "GRAS"},
 }
+# (29/12/2026, migration, étape 5) les deux notes d'assemblages ne lisent plus que la taille des données de leur bandeau : les
+# quatre tailles de leurs tableaux A4 sont parties avec cette mise en page, de la charte comme de ces deux fichiers
 for _f in ("acier/assemblages/poutre_poutre/doubles_cornieres/note.py", "acier/assemblages/poutre_poutre/plat_ame/note.py"):
-    TABLES[_f] = {"S_TAB": "ASM_TABLEAU", "S_TAB_H": "ASM_ENTETE", "S_REF": "ASM_REFERENCE", "S_FORM": "ASM_FORMULE", "S_DATA": "ASM_DONNEES"}
+    TABLES[_f] = {"S_DATA": "ASM_DONNEES"}
 _ecarts = {(f, c): valeur_de(lire(f), c) for f, t in TABLES.items() for c, r in t.items() if valeur_de(lire(f), c) != f"CHARTE.{r}"}
-chk(f"3. la planche A4, les notes A3 et les tableaux des deux notes d'assemblages lisent leurs polices et leurs tailles dans la charte "
+chk(f"3. la planche A4, les notes A3 et le bandeau des deux notes d'assemblages lisent leurs polices et leurs tailles dans la charte "
     f"({sum(len(t) for t in TABLES.values())} lectures dans {len(TABLES)} fichiers)", not _ecarts, _ecarts)
 _lues = {r for t in TABLES.values() for r in t.values()}
 chk("3. chaque taille de la charte est lue par une table", set(POINTS) <= _lues, sorted(set(POINTS) - _lues))

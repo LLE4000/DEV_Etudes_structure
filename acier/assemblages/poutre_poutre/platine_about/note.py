@@ -12,30 +12,21 @@ deux lignes) :
   héritée du module doubles cornières (PlanPrincipe), avec les vues et le
   cartouche de CET assemblage.
 """
-import os
-import tempfile
-from datetime import datetime
 
-from reportlab.lib.pagesizes import A4, landscape
 
-from ndc_pdf.kit import Doc
-from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
 from acier.assemblages import gamma_m1 as GM
 from acier.bibliotheques import PERSO
-from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
+from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, segment_maintien
 from . import schemas, synthese
 from .entrees import VISSERIE_DEFAUT
-from .notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, NOTATIONS as NOTATIONS_COURTES
+from .notation import ligne_alerte, ref_courte
 from ..plat_ame import note as _np
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM
 from acier.assemblages import ed_saisi as ES
 
-A4L = landscape(A4)
-
 TITRE = "Assemblage poutre–poutre — platine d'about de hauteur partielle"
-VARIANTES = _np.VARIANTES
 
 
 def _prof(R, X):
@@ -113,21 +104,12 @@ class Note(_np.Note):
     assemblage."""
     TITRE_NOTE = TITRE
     SYN = synthese
-    SCH = schemas
-    COL2 = ("boulons", "platine", "soudure")
-    COL3 = ("portee", "porteuse")
-    NORME = "(γM0 : ANB belge)"
-    LEGENDE = LEGENDE_REFERENCES
     # elle héritait du ``ref_courte`` du plat d'âme par le repli ``REF or``,
     # retiré ; le sien est mot pour mot le même — elle le NOMME.
     REF = staticmethod(ref_courte)
-    NOTATIONS = NOTATIONS_COURTES
 
     def entete(self, R):
         return lignes_entete(R)
-
-    def hypotheses(self, R):
-        return lignes_hypotheses(R)
 
     def alerte(self, a, R):
         return ligne_alerte(a, R)
@@ -171,51 +153,3 @@ class PlanPrincipePA(PlanPrincipe):
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
-
-def _essai(R, doc_meta, variante, chemin):
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n = Note(R, doc_meta, variante)
-    w = n.construire(d)
-    d.save()
-    return list(w)
-
-
-def generer_note(R, infos=None, chemin=None):
-    """La note (bytes) : page 1 de calcul, page 2 « PLAN DE PRINCIPE »."""
-    global derniers_avertissements, derniere_variante, derniere_echelle, derniere_disposition
-    infos = infos or {}
-    doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-    doc_meta["titre"] = "Note de calcul"
-    doc_meta["visserie"] = infos.get("visserie", "")
-    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))          # la note sans les taux (note_kit)
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_platine_about_")
-        os.close(fd)
-    retenue = VARIANTES[-1]
-    warn = []
-    for v in VARIANTES:
-        warn = _essai(R, doc_meta, v, chemin)
-        retenue = v
-        if not warn:
-            break
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n1 = Note(R, doc_meta, retenue)
-    warn = list(n1.construire(d))
-    d.new_page(A4L)
-    pp = PlanPrincipePA(R, doc_meta)
-    warn += pp.construire(d)
-    d.save()
-    derniere_variante = retenue
-    derniers_avertissements = warn
-    derniere_echelle = getattr(pp, "echelle", None)
-    derniere_disposition = getattr(pp, "disposition", None)
-    with open(chemin, "rb") as fh:
-        return fh.read()
-
-
-derniers_avertissements = []
-derniere_variante = None
-derniere_echelle = None
-derniere_disposition = None

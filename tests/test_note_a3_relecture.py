@@ -501,7 +501,7 @@ chk("mutation — sans le vocabulaire de la note : « secondaire » revient, le 
     "secondaire" in sans_espaces(texte_calcul(d_m)).lower())
 el_m, el_c = asm("platine_beton"), asm("platine_beton", None, {"mode": "Vérification complète EN 1993-1-8 + EN 1992-4 "
                                                                        "(grille régulière)"})
-titres = [x["titre"] for x in RP.lignes_sommaire([(el_m, {}, None, 1), (el_c, {}, None, 1)], None, a3=True)]
+titres = [x["titre"] for x in RP.lignes_sommaire([(el_m, {}, None, 1), (el_c, {}, None, 1)])]
 chk(f"le sommaire de la garde nomme le mode du pied de poteau ({' | '.join(titres)})",
     len(set(titres)) == 2 and titres[0].endswith("calcul manuel") and titres[1].endswith("vérification complète"), titres)
 

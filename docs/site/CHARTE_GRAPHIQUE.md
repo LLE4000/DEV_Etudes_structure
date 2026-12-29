@@ -234,11 +234,11 @@ Trois gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page), l
 | `A3_TABLEAU` | 7,3 pt | note A3 : les petits tableaux |
 | `A3_SECTION` | 7 pt | note A3 : les titres de la colonne grise (ÉLÉVATION…) |
 | `A3_HYPOTHESES` | 6,9 pt | note A3 : les hypothèses |
-| `ASM_TABLEAU` | 6,5 pt | tableaux des notes d'assemblages : le corps |
-| `ASM_ENTETE` | 5,6 pt | tableaux des notes d'assemblages : l'en-tête |
-| `ASM_REFERENCE` | 5,6 pt | tableaux des notes d'assemblages : la référence |
-| `ASM_FORMULE` | 6 pt | tableaux des notes d'assemblages : la formule |
-| `ASM_DONNEES` | 7 pt | tableaux des notes d'assemblages : les données |
+| `ASM_DONNEES` | 7 pt | bandeau des notes d'assemblages : les données de l'en-tête |
+
+Jusqu'au 29/12/2026 la charte portait quatre tailles de plus, `ASM_TABLEAU`, `ASM_ENTETE`, `ASM_REFERENCE` et
+`ASM_FORMULE` (6,5, 5,6, 5,6 et 6 pt) : celles des tableaux de l'ancienne note A4 des assemblages, que le site
+n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5).
 
 ### Changer une chose
 
