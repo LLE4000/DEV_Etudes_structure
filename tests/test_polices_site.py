@@ -119,7 +119,7 @@ chk("la construction à part (--dossier) emporte le dossier des polices", '"poli
 # ------------------------------------------------------------------ 2. les graisses employées
 def graisses(textes):
     """Les graisses écrites dans des feuilles ou des dessins : « font-weight: 650 », « font: 600 12px … », « font-weight="700" ».
-    Une feuille se donne APPLIQUÉE (``feuilles_ecran.appliquee``) : écrite « font-weight: var(--g-fort) », elle ne montre pas sa graisse."""
+    Une feuille se donne APPLIQUÉE (``feuilles_ecran.appliquee``) : écrite « font-weight: var(--g-gras) », elle ne montre pas sa graisse."""
     g = set()
     for t in textes:
         t = re.sub(r"@font-face\s*\{.*?\}", "", t, flags=re.S)

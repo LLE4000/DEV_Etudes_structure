@@ -39,6 +39,8 @@ GOUVERNEES = {"font-family": ("--font",), "font-weight": ("--g-",), "font-size":
 PREFIXES = ("--font", "--g-", "--t-")
 # ce qu'une valeur peut être sans rien écrire en dur : hériter, ou revenir à la valeur de départ
 NEUTRES = ("inherit", "initial", "unset", "normal")
+# un raccourci « font: » écrit tout en jetons : la graisse (facultative), la taille, la famille ; l'interligne reste libre
+_RACCOURCI = re.compile(r"(?:var\(--g-[\w-]+\)\s+)?var\(--t-[\w-]+\)(?:\s*/\s*[\d.]+)?\s+var\(--font[\w-]*\)")
 
 
 # ------------------------------------------------------------------ le lecteur
@@ -193,12 +195,13 @@ def resolue(texte: str, valeurs: dict) -> str:
 def en_dur(d: dict) -> bool:
     """Vrai si la déclaration écrit EN DUR une famille, une graisse ou une taille que la charte gouverne. Ne sont pas en
     dur : la définition d'un jeton, une valeur qui n'est QUE des jetons de la bonne sorte (avec « !important »), une
-    valeur neutre (``inherit``…), et les descripteurs d'une règle ``@font-face`` (ils décrivent un fichier)."""
+    valeur neutre (``inherit``…), un raccourci ``font:`` écrit tout en jetons (``_RACCOURCI``), et les descripteurs
+    d'une règle ``@font-face`` (ils décrivent un fichier)."""
     if d["selecteur"].startswith("@font-face"):
         return False
     p, v = d["propriete"], re.sub(r"\s*!important$", "", d["valeur"])
     if p == "font":
-        return v not in NEUTRES
+        return v not in NEUTRES and not _RACCOURCI.fullmatch(v)
     if p not in GOUVERNEES:
         return False
     if v in NEUTRES and not (p == "font-weight" and v == "normal"):

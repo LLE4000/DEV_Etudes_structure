@@ -16,7 +16,7 @@
 .cat-t tbody tr:nth-child(even) td { background: #FAFBFC; }
 .cat-t tbody tr:hover td { background: #F1F3F7; }
 /* l'en-tête figé : le symbole, l'unité dessous */
-.cat-t thead th { position: sticky; top: 0; z-index: 2; background: #F4F5F8; color: #4A5568; font-weight: var(--g-fort); text-align: right;
+.cat-t thead th { position: sticky; top: 0; z-index: 2; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); text-align: right;
   height: 40px; border-bottom: 1px solid #D3D8E0; vertical-align: middle; cursor: help; }
 .cat-t thead th .s { display: block; font-size: var(--t-texte-s); color: #0D1525; line-height: 1.15; }
 .cat-t thead th .s sub { font-size: var(--t-micro); }
@@ -28,13 +28,13 @@
 /* la colonne des noms, figée à gauche */
 .cat-t th.nm, .cat-t td.nm { position: sticky; left: 0; z-index: 1; text-align: left; border-right: 1px solid #E5E8ED; }
 .cat-t thead th.nm { z-index: 3; }
-.cat-t td.nm { font-weight: var(--g-fort); color: #0D1525; background: #fff; }
+.cat-t td.nm { font-weight: var(--g-gras); color: #0D1525; background: #fff; }
 .cat-t tbody tr:nth-child(even) td.nm { background: #FAFBFC; }
 .cat-t td.fa { text-align: left; color: #6B7280; font-size: var(--t-note); }
 /* le profilé ouvert (la fiche), les comparés, les personnalisés */
 .cat-t tbody tr.on td { background: #EEF1FE !important; }
 .cat-t tbody tr.on td.nm { box-shadow: inset 3px 0 0 #2B4BCF; color: #2340B4; }
-.cat-t .cat-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: var(--g-fort); line-height: 15px;
+.cat-t .cat-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: var(--g-gras); line-height: 15px;
   color: #6B4BCF; background: #F2EEFD; vertical-align: 1px; letter-spacing: .02em; }
 .cat-t .cat-k { display: inline-grid; place-items: center; margin-left: 5px; width: 15px; height: 15px; border-radius: 50%; font-size: 9.5px; font-weight: var(--g-gras);
   color: #fff; background: #4A5568; vertical-align: 1px; }
@@ -42,7 +42,7 @@
 .cat-tab.vide { display: grid; place-items: center; }
 .cat-vide { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 420px; text-align: center; color: #4A5568; font-size: var(--t-texte); }
 .cat-vide svg.i { width: 26px; height: 26px; color: #B7BFCB; }
-.cat-vide b { color: #0D1525; font-size: 13.5px; }
+.cat-vide b { color: #0D1525; font-size: var(--t-grand-s); }
 .cat-vide span { color: #8B95A7; }
 
 /* ---------------------------------------------------------------- la comparaison : les sections, puis le tableau */
@@ -103,10 +103,10 @@
 .cat-tags .tag.perso { background: var(--autres-soft); color: var(--autres); }
 .cat-tags .tag.courant { background: var(--accent-soft); color: var(--accent-hover); }
 .cat-fiche { padding: 6px 16px 12px; border-top: 1px solid var(--line); }
-.cat-fh { font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 0 2px; }
+.cat-fh { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 0 2px; }
 .cat-fiche table { width: 100%; border-collapse: collapse; font-size: var(--t-texte); font-variant-numeric: tabular-nums; }
 .cat-fiche td { padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: baseline; }
-.cat-fiche tr.g td { padding: 10px 0 3px; border-bottom: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .08em;
+.cat-fiche tr.g td { padding: 10px 0 3px; border-bottom: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .08em;
   text-transform: uppercase; color: var(--ink-3); }
 .cat-fiche td.s { color: var(--ink); font-weight: var(--g-demi); white-space: nowrap; }
 .cat-fiche td.s sub { font-size: 9.5px; }

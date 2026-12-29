@@ -12,7 +12,7 @@
 .bib-opt { margin-left: auto; align-self: flex-end; }
 .bib-opt > summary.btn { gap: 6px; }
 .bib-opt-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: var(--t-note-s);
-  font-weight: var(--g-titre); color: var(--on-accent, #fff); background: var(--accent); }
+  font-weight: var(--g-gras); color: var(--on-accent, #fff); background: var(--accent); }
 .bib-opt-c { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 @media (min-width: 701px) {
   .bib-opt-c { left: auto; right: 0; width: min(560px, 100%); }
@@ -33,7 +33,7 @@
 /* ---------------------------------------------------------------- la base d'une valeur (tabulée, calculée, historique…) :
    dans la bande, sur la ligne du SYMBOLE (après le nom, elle le faisait passer à la ligne à la tablette 1 180 × 820 : la
    bande grandissait d'une ligne et le tableau des bétons défilait — le harnais l'a mesuré le 01/12/2026) */
-.bib-base { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: var(--t-mini); font-weight: var(--g-fort); line-height: 17px;
+.bib-base { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: var(--t-mini); font-weight: var(--g-gras); line-height: 17px;
   letter-spacing: .02em; color: var(--accent-hover); background: var(--accent-soft); border: 1px solid var(--accent-line); vertical-align: 1px; }
 .bib-sym .bib-base { margin-left: 8px; line-height: 15px; font-size: var(--t-mini-s); }
 
@@ -53,7 +53,7 @@
 .bib-cle dt { font-size: var(--t-note); font-weight: var(--g-gras); color: var(--ink-2); line-height: 1.15; }
 .bib-cle dt sub { font-size: 8.5px; }
 .bib-cle dd { margin: 0; display: block; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
-.bib-cle dd b { font-size: 13.5px; font-weight: var(--g-gras); color: var(--ink); }
+.bib-cle dd b { font-size: var(--t-grand-s); font-weight: var(--g-gras); color: var(--ink); }
 .bib-cle dd small { font-size: var(--t-note-s); color: var(--ink-3); }
 .bib-cle dd i { display: block; font-style: normal; font-size: var(--t-mini); color: var(--ink-3); line-height: 1.2; white-space: normal; }
 .bib-cle dd i sub { font-size: 8px; }
@@ -67,7 +67,7 @@
     background: var(--accent-soft) !important; border-bottom: 1px solid var(--accent-line); }
   .bib-det-c { position: sticky; left: 8px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 56px); }
   .bib-det-t { flex: 1 1 auto; min-width: 0; font-size: var(--t-texte); line-height: 1.35; color: var(--ink-2); }
-  .bib-det-t b { color: var(--ink); font-size: 13.5px; }
+  .bib-det-t b { color: var(--ink); font-size: var(--t-grand-s); }
   .bib-det-t sub { font-size: var(--t-micro); }
   .bib-det-c .btn { flex: none; height: 40px; }
   .bib-det-t .bib-base { margin-left: 2px; }
@@ -91,7 +91,7 @@
 .bib-feu td .c-b, .bib-feu td .c-a { display: block; white-space: nowrap; }
 .bib-feu td .c-b { font-size: var(--t-mini-s); color: var(--ink-3); line-height: 1.1; }
 .bib-feu td .c-a { line-height: 1.15; }
-.bib-feu td .c-a b { display: inline; font-size: 13.5px; }
+.bib-feu td .c-a b { display: inline; font-size: var(--t-grand-s); }
 .bib-feu td .c-b i, .bib-feu td .c-a i:first-child { font-style: normal; font-size: 9.5px; color: var(--ink-3); margin-right: 1px; }
 .bib-feu td .c-b i sub { font-size: 7.5px; }
 .bib-feu td.cur .c-b { color: var(--ink-2); }

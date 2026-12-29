@@ -1,30 +1,33 @@
 {
  "lire": "outils/charte_ecran.py --registre : les familles, graisses et tailles de police écrites EN DUR dans les feuilles du site, hors des jetons de la charte. Ce registre ne peut que rétrécir (tests/test_charte_ecran.py) ; c'est la liste de travail du second temps de la livraison 4-C.",
- "total": 180,
- "raisons": {},
+ "total": 117,
+ "raisons": {
+  "bibliotheque-autres.css · .sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "bibliotheque-autres.css · .sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "charte.css · .oldprev span { font: var(--g-noir) 22px/1.1 var(--font-display) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "modules/armatures.css · @media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "modules/donnees_beton.css · @media (min-width: 701px) .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "site.css · .field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)"
+ },
  "ecarts": {
   "bibliotheque-acier.css": {
    ".bbl-autres sub { font-size: 8px }": 1,
    ".bbl-cl sub { font-size: 8px }": 1,
    ".bbl-ctl th sub, .bbl-ctl td sub { font-size: 8px }": 1,
-   ".bbl-fh > div:first-child > b { font-size: 15px }": 1,
    ".bbl-leg sub { font-size: 8.5px }": 1,
    ".bbl-mat thead th.k small sub { font-size: 8px }": 1,
    ".bbl-mat thead th.k small { font-size: 9.5px }": 1,
    ".bbl-mat thead tr.r1 th sub { font-size: 8.5px }": 1,
    ".bbl-note sub { font-size: 8px }": 1,
-   ".bbl-oh b { font-size: 13.5px }": 1,
    ".bbl-schema sub { font-size: 8px }": 1,
    ".bbl-v > div.res dd b { font-size: 14.5px }": 1,
    ".bbl-v dt sub, .bbl-v dd sub { font-size: 8.5px }": 1,
    ".bib-plus-cols .fchip small { font-size: 9.5px }": 1,
    ".bib-pose .bib-pt sub { font-size: 8.5px }": 1,
-   ".brs-cmp td b { font-size: 15px }": 1,
    ".brs-cmp-n sub { font-size: 8px }": 1,
    ".brs-cond sub { font-size: 8.5px }": 1,
    ".brs-fig figcaption sub { font-size: 8px }": 1,
    ".brs-hyp sub { font-size: 8px }": 1,
-   ".brs-liste td.brs-v b { font-size: 13.5px }": 1,
    ".brs-nom { font-size: 17px }": 1,
    ".brs-refs .brs-lieu sub { font-size: 8px }": 1,
    ".brs-t1 .s sub { font-size: 8.5px }": 1,
@@ -33,106 +36,66 @@
    "@media (min-width: 1100px) and (max-width: 1279px) .bib-pf-n .bib-val { font-size: 22px }": 1
   },
   "bibliotheque-autres.css": {
-   ".fo-f .fo-e { font-size: 13.5px }": 1,
    ".fo-leg sub { font-size: 8.5px }": 1,
    ".fo-s > h3 sub { font-size: 9.5px }": 1,
    ".fo-t h2 { font-size: 18px }": 1,
    ".fo-tab sub { font-size: 8.5px }": 1,
    ".rdm-hyp sub { font-size: 8.5px }": 1,
-   ".rdm-refus b { font-size: 13.5px }": 1,
-   ".rdm-res td.v b { font-size: 13.5px }": 1,
    ".rdm-st th sub, .rdm-st td sub { font-size: 8.5px }": 1,
-   ".sq-commande input { font: 600 15px/1 ui-monospace, \"SFMono-Regular\", Menlo, monospace }": 1,
-   ".sq-commande li b { font: 600 13px ui-monospace, Menlo, monospace }": 1,
+   ".sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": 1,
    ".sq-forme { font-size: 14.5px }": 1,
-   ".sq-hb { font-size: 13.5px }": 1,
-   ".sq-mb { font-size: 13.5px }": 1,
-   ".sq-puce { font-size: 13.5px }": 1,
-   ".sq-r .sq-l { font-size: 13.5px }": 1,
-   ".sq-r .sq-v { font-size: 15px }": 1,
-   ".sq-s-champ { font: 700 18px/1 var(--font) }": 1,
+   ".sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": 1,
    ".sq-titre { font-size: 17px }": 1,
-   ".sq-w .sq-v { font-size: 15px }": 1,
    "@container (min-width: 800px) .fo-flux > .fo-dessin .rdm-svg-plaque text, .fo-flux > .fo-dessin .rdm-svg-section text { font-size: 15.5px }": 1,
    "@media (max-width: 1200px) and (min-width: 901px) .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 15px }": 1,
    "@media (max-width: 700px) .fo-t h2 { font-size: 16.5px }": 1,
    "@media (max-width: 700px) .rdm .rdm-dessin .fo-svg text .ind { font-size: 15px }": 1,
    "@media (max-width: 700px) .sq-b { font-size: 9.5px }": 1,
    "@media (max-width: 700px) .sq-s-champ { font-size: 18px }": 1,
-   "@media (pointer: coarse) .sq-p { font-size: 15px }": 1,
    "@media print .bib-sources { font-size: 9.5px }": 1,
    "@media print .rdm-st { font-size: 9.5px }": 1
   },
   "bibliotheque-beton.css": {
    ".bib-anc td.cur small { font-size: 9.5px }": 1,
-   ".bib-cle dd b { font-size: 13.5px }": 1,
    ".bib-cle dd i sub { font-size: 8px }": 1,
    ".bib-cle dt sub { font-size: 8.5px }": 1,
-   ".bib-feu td .c-a b { font-size: 13.5px }": 1,
    ".bib-feu td .c-b i sub { font-size: 7.5px }": 1,
-   ".bib-feu td .c-b i, .bib-feu td .c-a i:first-child { font-size: 9.5px }": 1,
-   "@media (max-width: 700px) .bib-det-t b { font-size: 13.5px }": 1
+   ".bib-feu td .c-b i, .bib-feu td .c-a i:first-child { font-size: 9.5px }": 1
   },
   "bibliotheque.css": {
    ".bib-fc td.fc sub, .bib-fc td.rg sub { font-size: 8.5px }": 1,
-   ".bib-fc td.v b, .bib-fc td.cur b { font-size: 13.5px }": 1,
    ".bib-fc th.nm .s sub { font-size: 9.5px }": 1,
-   ".bib-feu td b { font-size: 13.5px }": 1,
    ".bib-feu td small { font-size: 9.5px }": 1,
-   ".bib-m .bib-mt { font-size: 13.5px }": 1,
    ".bib-notes sub { font-size: 8.5px }": 1,
    ".bib-pt sub { font-size: 8.5px }": 1,
    ".bib-puces .fchip small, .bib-plus-c .fchip small { font-size: 9.5px }": 1,
    ".bib-sym sub { font-size: 9.5px }": 1,
-   ".bib-sym { font-size: 13.5px }": 1,
    ".bib-tab thead th.k small { font-size: 9.5px }": 1,
    ".bib-val { font-size: 30px }": 1,
-   ".bib-vide b { font-size: 15px }": 1,
    "@media (max-width: 700px) .bib-val { font-size: 24px }": 1
   },
   "bureau.css": {
-   "#eq-moi .bu-qui-t b { font-size: 15px }": 1,
-   ".bu-carte-h b { font-size: 13.5px }": 1,
-   ".bu-cherche .bigsearch input { font-size: 13.5px }": 1,
    "@media (max-width: 700px) .bu-profil > .avatar.xl { font-size: 18px }": 1,
    "@media (max-width: 700px) .bu-profil > .avatar.xl.n4, .bu-profil > .avatar.xl.n5 { font-size: 15px }": 1,
    "@media (max-width: 700px) .bu-proj .list .head .btn.primary { font-size: 14.5px }": 1,
    "@media (max-width: 700px) .bu-proj .node { font-size: 14.5px }": 1,
-   "@media (max-width: 700px) .bu-retour, .bu-tout { font-size: 13.5px }": 1,
-   "@media (max-width: 700px) .bu-titre { font-size: 22px }": 1,
-   "@media (max-width: 700px) .bu-top .crumbs { font-size: 15px }": 1
+   "@media (max-width: 700px) .bu-titre { font-size: 22px }": 1
   },
   "charte.css": {
    ".avatar.sm { font-size: 9.5px }": 1,
-   ".hello .sub { font-size: 13.5px }": 1,
    ".list .head .h1 { font-size: 22px }": 1,
-   ".oldprev span { font: 800 22px/1.1 var(--font-display) }": 1,
-   ".phead .h3 { font-size: 13.5px }": 1,
-   ".rcard .t { font-size: 13.5px }": 1,
-   ".searchbtn kbd, .kbd { font: 500 10.5px var(--font) }": 1,
-   ".wordmark { font-size: 15px }": 1,
-   "@media (max-width: 700px) .field input { font-size: 15px }": 1,
+   ".oldprev span { font: var(--g-noir) 22px/1.1 var(--font-display) }": 1,
    "@media (max-width: 700px) .hello .h1 { font-size: 24px }": 1,
    "@media (max-width: 700px) .mhead .ttl { font-size: 17px }": 1,
    "@media (max-width: 700px) .mtop .t b { font-size: 14.5px }": 1,
    "sub { font-size: .72em }": 1
   },
   "etabli.css": {
-   ".et-elt-i .dim { font-weight: 450 }": 1,
-   ".et-elt-nom { font-size: 13.5px }": 1,
-   ".et-exp-l button.et-exp-i small { font-weight: 450 }": 1,
    ".et-fi-t .dim sub { font-size: 8.5px }": 1,
-   ".et-fiche-ht b { font-size: 15px }": 1,
    ".et-fiche-xt thead th sub { font-size: 8.5px }": 1,
-   ".et-jf label i { font-weight: 450 }": 1,
-   ".et-jf textarea { font-weight: 450 }": 1,
-   ".et-mn-l button { font-weight: 550 }": 1,
-   ".et-rp b { font-size: 15px }": 1,
    ".et-tag.l { font-size: 9.5px }": 1,
    "@media (max-width: 700px) .et-rp.mot .l > b { font-size: 18px }": 1,
-   "@media (max-width: 700px) .verdict.gv .gov b { font-size: 14.5px }": 1,
-   "@media (max-width: 700px) .verdict.gv .gov { font-size: 13.5px }": 1,
-   "@media (max-width: 700px) .verdict.gv > .pct { font-size: 15px }": 1
+   "@media (max-width: 700px) .verdict.gv .gov b { font-size: 14.5px }": 1
   },
   "modules/age.css": {
    ".age-obj .age-ores sub { font-size: 75% }": 1,
@@ -141,7 +104,7 @@
   "modules/armatures.css": {
    ".arm-tab thead th small { font-size: 9.5px }": 1,
    ".arm-tab thead th.g .ou { font-size: 9.5px }": 1,
-   "@media (min-width: 701px) .arm-tab { font-size: clamp(10px, calc((100cqw - 226px) / 32.5), 12px) }": 1
+   "@media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": 1
   },
   "modules/bois.css": {
    ".bo-combs sub { font-size: 8.5px }": 1
@@ -150,8 +113,7 @@
    ".cat-cols .case small { font-size: 9.5px }": 1,
    ".cat-fiche td.s sub { font-size: 9.5px }": 1,
    ".cat-t .cat-k { font-size: 9.5px }": 1,
-   ".cat-t .cat-tag { font-size: 9.5px }": 1,
-   ".cat-vide b { font-size: 13.5px }": 1
+   ".cat-t .cat-tag { font-size: 9.5px }": 1
   },
   "modules/donnees_beton.css": {
    ".db-dout .db-ex { font-size: .85em }": 1,
@@ -159,40 +121,16 @@
    ".db-fiche td.s sub { font-size: 9.5px }": 1,
    ".db-tab thead th small { font-size: 9.5px }": 1,
    ".db-vig { font-size: 17px }": 1,
-   "@media (min-width: 701px) .db-arm { font-size: clamp(10px, calc((100cqw - 112px) / 47), 12px) }": 1
-  },
-  "modules/garde_corps.css": {
-   "@media (max-width: 700px) .el.gcl .n, .el.gcl .pct { font-size: 15px }": 1,
-   "@media (max-width: 700px) .gc-usage, .gc-sugg { font-size: 13.5px }": 1
-  },
-  "modules/poutre.css": {
-   ".pt-tete-ta b { font-size: 15px }": 1
+   "@media (min-width: 701px) .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)) }": 1
   },
   "modules/prix_grues.css": {
-   ".pg-fc > button b { font-size: 15px }": 1,
    ".pg-total { font-size: 30px }": 1,
    ".pg-total.sm { font-size: 22px }": 1
   },
-  "modules/profil.css": {
-   ".pf-prof b { font-size: 13.5px }": 1
-  },
-  "modules/saf.css": {
-   ".sf-plan .sf-etiq { font-family: Inter, system-ui, sans-serif }": 1
-  },
   "modules/soudures.css": {
-   "@media (max-width: 700px) body[data-module=\"soudures\"][data-disposition=\"phrase\"] #sdr-phrase { font-size: 15px }": 1,
-   "@media (max-width: 700px) body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-statut { font-size: 15px }": 1,
    "@media (max-width: 700px) body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-taux { font-size: 22px }": 1,
    "@media (min-width: 701px) and (max-width: 1199px) body[data-module=\"soudures\"][data-disposition=\"phrase\"] #sdr-phrase { font-size: 18px }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-fiche-t { font-size: 13.5px }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-lignes > button small { font-weight: 550 }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-mot .sdr-sous { font-size: .72em }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-mot { font-weight: 620 }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-sens button { font-size: 15px }": 1,
-   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-x { font-size: 15px }": 1
-  },
-  "modules/taux.css": {
-   ".tx-tab tfoot tr.tot td.kg { font-size: 13.5px }": 1
+   "body[data-module=\"soudures\"][data-disposition=\"phrase\"] .sdr-mot .sdr-sous { font-size: .72em }": 1
   },
   "pave.css": {
    ".pave-annuler, .pave-suivant, .pave-ok { font-size: min(16px, 4.4cqi) }": 1,
@@ -217,12 +155,8 @@
    ".avatar.sm.n5 { font-size: 8px }": 1,
    ".avatar.xl { font-size: 22px }": 1,
    ".avatar.xl.n4, .avatar.xl.n5 { font-size: 19px }": 1,
-   ".et-rg-h b { font-size: 15px }": 1,
-   ".field.area textarea { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": 1,
-   ".redirection { font-size: 15px }": 1,
+   ".field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": 1,
    "@media (max-width: 700px) .accueil .hello .btn.big { font-size: 14.5px }": 1,
-   "@media (max-width: 700px) .mmenu .mi { font-size: 15px }": 1,
-   "@media (max-width: 700px) .mmenu .mi { font-weight: 550 }": 1,
    "@media (max-width: 700px) .mtabs .seg button { font-size: 14.5px }": 1
   }
  }

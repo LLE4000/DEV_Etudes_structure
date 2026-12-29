@@ -6,11 +6,11 @@
 .secard .sh2 .chp-tt { min-width: 0; line-height: 1.25; }
 .secard .sh2 .chp-act { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .secard .sh2 .indice { flex: none; }
-.chp-tete { display: grid; grid-template-columns: 26px 76px minmax(0, 1fr) var(--moins); gap: 6px 5px; font-size: var(--t-mini-s); font-weight: var(--g-fort);
+.chp-tete { display: grid; grid-template-columns: 26px 76px minmax(0, 1fr) var(--moins); gap: 6px 5px; font-size: var(--t-mini-s); font-weight: var(--g-gras);
   letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
 /* (le repère « P10 » : 26 px ; la place gagnée va au répartiteur, « Tôle 600×600×20 » s'y lit entier) */
 .secard .lit { grid-template-columns: 26px 76px minmax(0, 1fr) var(--moins); column-gap: 5px; }
-.secard .lit > span:first-child { min-width: 0; font-weight: var(--g-fort); color: var(--ink-2); font-size: var(--t-texte-s); }
+.secard .lit > span:first-child { min-width: 0; font-weight: var(--g-gras); color: var(--ink-2); font-size: var(--t-texte-s); }
 .secard .lit .field { height: 30px; padding: 0 7px; }
 .secard .lit .field input, .secard .lit .field select { font-size: var(--t-texte-s); }
 .secard .lit .field.select { padding-right: 22px; }
@@ -21,10 +21,10 @@
 .secard .chp-dyn { padding: 0 0 0 31px; }
 .verdict .chip.xl { flex: none; }
 .msg .chp-ou { display: block; margin-top: 6px; color: var(--ink-2); font-weight: var(--g-normal); }
-.msg .chp-ou b { font-weight: var(--g-fort); color: var(--ink); }
+.msg .chp-ou b { font-weight: var(--g-gras); color: var(--ink); }
 .chp-ajouts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .chp-portes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-texte-s); }
-.chp-portes > span { font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); width: 100%; }
+.chp-portes > span { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); width: 100%; }
 .chp-portes .case { font-size: var(--t-texte-s); }
 
 /* la bibliothèque d'engins : vignette, nom et réglage, « Poser » ; la source des dimensions, entière, sur toute la largeur dessous */
@@ -34,7 +34,7 @@
 .chp-eng .chp-pic { width: 64px; height: 42px; display: grid; place-items: center; background: #fff; border-radius: 6px; overflow: hidden; }
 .chp-eng .chp-pic svg { width: 64px !important; height: 42px !important; }
 .chp-eng-t { display: contents; }
-.chp-eng-t b { grid-area: 1 / 2; align-self: end; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); line-height: 1.25; }
+.chp-eng-t b { grid-area: 1 / 2; align-self: end; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-gras); line-height: 1.25; }
 .chp-eng-t span { grid-area: 2 / 2; align-self: start; min-width: 0; font-size: var(--t-note); line-height: 1.25; color: var(--ink-2); }
 .chp-eng-t small { grid-area: 3 / 1 / auto / -1; font-size: var(--t-note-s); color: var(--ink-3); line-height: 1.35; }
 .chp-eng > .chp-pic, .chp-eng > .addrow { grid-row: 1 / span 2; }
@@ -47,7 +47,7 @@
 .chp-ap .field { height: 28px; padding: 0 5px; }
 .chp-ap .field input { font-size: var(--t-texte-s); }
 .chp-ap .field.text input { font-weight: var(--g-demi); }
-.chp-ap-h { font-size: var(--t-mini-s); font-weight: var(--g-fort); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.chp-ap-h { font-size: var(--t-mini-s); font-weight: var(--g-gras); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
 .chp-ap-h span { white-space: nowrap; }
 
 /* ---------------------------------------------------------------- la fenêtre de calcul : petits tableaux du détail */
@@ -80,7 +80,7 @@
 .chp-doc .vtab th { color: #6B7588; border-bottom-color: #E5E8ED; position: sticky; top: 0; background: #fff; z-index: 1; text-transform: none; letter-spacing: .02em; font-size: var(--t-note-s); }
 .chp-doc .vtab td { border-bottom-color: #EEF1F5; padding: 6px 8px; vertical-align: top; }
 .chp-doc .vtab td.nm { white-space: normal; min-width: 120px; }
-.chp-doc .vtab td b { font-weight: var(--g-fort); }
+.chp-doc .vtab td b { font-weight: var(--g-gras); }
 .chp-doc .vtab td > b + span { display: block; font-size: var(--t-note-s); color: #6B7588; }
 .chp-doc .vtab td.n .chip { vertical-align: middle; }
 .chp-doc .chp-meth { font-size: var(--t-note); color: #5B667A; line-height: 1.45; margin: 0 0 6px; }

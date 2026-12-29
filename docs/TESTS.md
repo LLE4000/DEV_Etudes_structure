@@ -779,9 +779,12 @@ lit les feuilles avec le lecteur de `outils/charte_ecran.py` (chaque déclaratio
   REFUSE ce qu'il ne sait pas lire (une règle imbriquée) plutôt que de le lire de travers ;
 - **les jetons** : chacun est défini une fois, dans `:root`, par une valeur écrite ; aucune feuille, aucun thème,
   aucune page, aucun script ne le redéfinit ; les tailles sont des pixels et vont en croissant ; chaque graisse
-  tombe dans UNE plage que le site sert (`site/web/outils/polices.py`) ; chaque jeton est employé ;
+  tombe dans UNE plage que le site sert (`site/web/outils/polices.py`), et chaque plage ne porte qu'UN jeton
+  (29/12/2026 : deux jetons d'une même plage se dessinent pareil) ; chaque jeton est employé ;
 - **les feuilles** : hors des jetons, elles n'écrivent en dur que ce que porte le registre
-  `tests/donnees/registres/charte_ecran.json` — qui ne peut que rétrécir, et qui dit vrai ;
+  `tests/donnees/registres/charte_ecran.json` — qui ne peut que rétrécir, et qui dit vrai. Un raccourci `font:`
+  écrit tout en jetons n'est pas une écriture en dur ; une écriture du registre qu'on reformule (sa graisse passe au
+  jeton, sa taille reste) y rentre avec sa raison écrite ;
 - **les pages** : chacune charge la charte avant toute autre feuille, la charte existe en UN fichier, et la seule
   police écrite hors des feuilles est celle du bandeau de secours du démarrage ;
 - **le document** porte chaque jeton avec sa valeur, et le nombre d'écarts ;

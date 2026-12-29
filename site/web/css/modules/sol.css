@@ -53,7 +53,7 @@
 .btn.sol-suppr { color: var(--nok); }
 .rows .msg { border-top: 0; padding: 2px 0; }
 .sol-memo { font-size: var(--t-texte-s); line-height: 1.55; color: var(--ink-2); }
-.sol-memo b { color: var(--ink); font-weight: var(--g-fort); }
+.sol-memo b { color: var(--ink); font-weight: var(--g-gras); }
 
 /* les dessins de ce module sont des graphiques (ou des coupes à l'échelle qui portent leur propre mention) */
 .sheet:has(.sol-graphe) .stitle .scale, .sheet:has(.sol-vue) .stitle .scale { display: none; }
@@ -66,7 +66,7 @@
 .sol-pied { font-size: var(--t-note-s); color: #8B95A7; padding: 6px 2px 0; line-height: 1.4; }
 .sol-tab { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--t-texte-s); font-variant-numeric: tabular-nums; color: #0D1525; }
 .sol-tab th, .sol-tab td { padding: 6px 10px; border-bottom: 1px solid #EEF0F3; white-space: nowrap; }
-.sol-tab th { position: sticky; top: 0; background: #F4F5F8; color: #4A5568; font-weight: var(--g-fort); font-size: var(--t-note-s); border-bottom: 1px solid #D3D8E0; }
+.sol-tab th { position: sticky; top: 0; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); font-size: var(--t-note-s); border-bottom: 1px solid #D3D8E0; }
 .sol-tab .g { text-align: left; }
 .sol-tab .d { text-align: right; }
 .sol-tab tbody tr:nth-child(even) td { background: #FAFBFC; }
@@ -114,7 +114,7 @@
   border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 7px 10px; font: inherit; color: var(--ink); cursor: pointer; }
 .sol-rang:hover { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 35%, var(--panel)); }
 .sol-rang .indice { min-width: 22px; height: 22px; padding: 0 5px; }
-.sol-rang .sol-z { font-weight: var(--g-fort); font-size: var(--t-texte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sol-rang .sol-z { font-weight: var(--g-gras); font-size: var(--t-texte); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sol-rang > svg.i { width: 14px; height: 14px; color: var(--ink-4); }
 /* (le résumé d'une couche passe à la ligne plutôt que d'être coupé : c'est le module, écrit en dernier, qui disparaissait) */
 .sol-rang .sol-rs { grid-column: 2 / -1; font-size: var(--t-note); color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 0; }
@@ -142,11 +142,11 @@
   .btn.sol-prudent, .btn.sol-organique { min-height: 44px; }
 }
 /* l'assise de la fondation, marquée dans une liste de couches : au-dessus d'elle, rien n'entre dans le calcul */
-.sol-assise { display: flex; align-items: center; gap: 8px; font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .02em; text-transform: uppercase;
+.sol-assise { display: flex; align-items: center; gap: 8px; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .02em; text-transform: uppercase;
   color: var(--accent-hover); white-space: nowrap; }
 .sol-assise::before, .sol-assise::after { content: ""; flex: 1; min-width: 8px; border-top: 1.5px dashed var(--accent-line); }
 /* (03/12/2026) l'aperçu d'un essai À frottement : ses couches rangées sous le nom de leur sol (la classe de Robertson) */
-.sol-dqt tr.sol-dq-nat td { padding: 7px 8px 2px; text-align: left; white-space: normal; font-size: var(--t-note-s); font-weight: var(--g-fort); color: var(--ink-2); border-bottom: 0; }
+.sol-dqt tr.sol-dq-nat td { padding: 7px 8px 2px; text-align: left; white-space: normal; font-size: var(--t-note-s); font-weight: var(--g-gras); color: var(--ink-2); border-bottom: 0; }
 .sol-dqt tr.sol-dq-nat.org td { color: #B45309; }
 /* (03/12/2026) l'assise en COTE : sous le terrain de chaque sondage, la profondeur où l'assise y tombe */
 .sol-cote { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 0 4px; font-variant-numeric: tabular-nums; }

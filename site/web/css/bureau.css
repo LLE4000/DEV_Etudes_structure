@@ -31,14 +31,14 @@
    place, les phrases restent alignées */
 :is(#activite, .bu-fil, #eq-journal):has(.feed > .avatar:is(.n4, .n5)) .feed { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; justify-items: start; }
 .feed .avatar { margin-top: 1px; }
-.bu-jour { font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); padding: 14px 0 2px; }
+.bu-jour { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); padding: 14px 0 2px; }
 .bu-jour:first-child { padding-top: 0; }
 .bu-jour + .feed { border-top: 0; }
 
 /* ---------------------------------------------------------------- « Qui êtes-vous ? » */
 .bu-qui { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 4px; border-radius: var(--r);
   background: var(--accent-soft); border: 1px solid var(--accent-line); }
-.bu-qui-t b { display: block; font-size: var(--t-corps); font-weight: var(--g-fort); }
+.bu-qui-t b { display: block; font-size: var(--t-corps); font-weight: var(--g-gras); }
 .bu-qui-t span { display: block; margin-top: 2px; font-size: var(--t-note); line-height: 1.4; color: var(--ink-2); }
 .bu-qui-c { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bu-qui .field { height: 36px; background: var(--panel); }
@@ -74,7 +74,7 @@ a.site.sans b { color: var(--ink-2); }
 .bu-cherche .bigsearch { width: auto; gap: 8px; cursor: text; }
 .bu-cherche .bigsearch:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .bu-cherche .bigsearch > svg.i { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
-.bu-cherche .bigsearch input { flex: 1; min-width: 0; align-self: stretch; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px;
+.bu-cherche .bigsearch input { flex: 1; min-width: 0; align-self: stretch; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--t-grand-s);
   text-overflow: ellipsis; }
 .bu-cherche .bigsearch input::-webkit-search-cancel-button { display: none; }
 .bu-cherche .kbd { flex: none; }
@@ -86,7 +86,7 @@ a.site.sans b { color: var(--ink-2); }
 .bu-res .modic, .bu-res .ic { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
 .bu-res .ic { background: var(--bg); color: var(--ink-2); }
 .bu-res-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.bu-res-t b { font-size: var(--t-corps); font-weight: var(--g-fort); }
+.bu-res-t b { font-size: var(--t-corps); font-weight: var(--g-gras); }
 .bu-res-t span { font-size: var(--t-note); color: var(--ink-3); }
 .bu-res .ok { flex: none; display: grid; color: var(--accent); }
 .bu-res .ok svg.i { width: 16px; height: 16px; }
@@ -139,7 +139,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-titre:hover, .bu-sous-nom:hover { border-color: var(--line-strong); background: var(--panel); }
 .bu-titre:focus, .bu-sous-nom:focus { border-color: var(--accent); background: var(--panel); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .bu-sous-nom { flex: 0 1 auto; field-sizing: content; min-width: 6em; max-width: 100%; height: 28px; margin-left: -5px; padding: 0 5px;
-  font: inherit; font-size: var(--t-grand); font-weight: var(--g-fort); }
+  font: inherit; font-size: var(--t-grand); font-weight: var(--g-gras); }
 /* (un navigateur qui ne règle pas la largeur d'un champ sur son texte : une largeur fixe) */
 @supports not (field-sizing: content) { .bu-sous-nom { width: 15em; } }
 /* « ⋯ » : archiver, supprimer */
@@ -161,7 +161,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-carte.archive { opacity: .72; box-shadow: none; }
 .bu-carte-h { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bu-carte-h .ic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--bg); display: grid; place-items: center; color: var(--ink-2); }
-.bu-carte-h b { min-width: 0; font-size: 13.5px; font-weight: var(--g-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bu-carte-h b { min-width: 0; font-size: var(--t-grand-s); font-weight: var(--g-gras); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bu-carte > .muted { font-size: var(--t-texte-s); }
 .bu-carte-f { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 2px; }
 .bu-carte-f .when { margin-left: auto; font-size: var(--t-note); color: var(--ink-3); white-space: nowrap; }
@@ -173,7 +173,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-groupe:first-of-type { margin-top: 0; }
 .bu-gh { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 8px; min-width: 0; }
 .bu-gh > svg.i { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
-.bu-gt { font-size: var(--t-grand); font-weight: var(--g-fort); }
+.bu-gt { font-size: var(--t-grand); font-weight: var(--g-gras); }
 .bu-gh .count { flex: none; font-size: var(--t-note); color: var(--ink-3); white-space: nowrap; }
 .bu-gh .btn { flex: none; }
 .bu-groupe > .bu-vide { padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r); }
@@ -192,7 +192,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-table tbody tr:hover td { background: var(--panel-2); }
 .bu-table .bu-n a { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bu-table .bu-n a > span:last-child { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.bu-table .bu-n b { font-weight: var(--g-fort); overflow: hidden; text-overflow: ellipsis; }
+.bu-table .bu-n b { font-weight: var(--g-gras); overflow: hidden; text-overflow: ellipsis; }
 .bu-table .bu-n .muted { font-size: var(--t-note); }
 .bu-table .bu-p .avatar { display: inline-grid; vertical-align: middle; }
 .bu-ranger { width: 100%; max-width: 118px; height: 28px; padding: 0 4px 0 7px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
@@ -254,7 +254,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
   background: var(--panel); color: var(--ink); font: inherit; font-size: var(--t-texte); font-weight: var(--g-moyen); }
 /* se présenter, dans la carte de la page Équipe : la carte est déjà le cadre */
 #eq-moi .bu-qui { max-width: 620px; padding: 0; margin: 0; background: none; border: 0; }
-#eq-moi .bu-qui-t b { font-size: 15px; }
+#eq-moi .bu-qui-t b { font-size: var(--t-tres-grand); }
 #eq-moi .bu-qui-t span { font-size: var(--t-texte); }
 /* les membres */
 .bu-membres td { height: 58px; }
@@ -287,7 +287,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-verif th:nth-child(2) { width: 132px; }
 .bu-verif th:nth-child(4) { width: 124px; }
 .bu-verif .mod { min-width: 0; }
-.bu-verif .mod b { font-weight: var(--g-fort); white-space: normal; line-height: 1.25; }
+.bu-verif .mod b { font-weight: var(--g-gras); white-space: normal; line-height: 1.25; }
 .bu-vqui { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--t-texte-s); white-space: normal; line-height: 1.3; }
 .valid.non.change { color: var(--ink); border-style: solid; border-color: var(--ink-3); }
 .bu-verif .btn svg.i { width: 14px; height: 14px; }
@@ -326,7 +326,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
   .bu-top .bu-tel { display: grid; }
   .bu-top .btn.bu-tel { display: inline-flex; }
   .bu-top .logo { flex: none; width: 28px; height: 28px; margin-right: 6px; }
-  .bu-top .crumbs { font-size: 15px; gap: 4px; }
+  .bu-top .crumbs { font-size: var(--t-tres-grand); gap: 4px; }
   .bu-top .crumbs > svg.i:first-child { display: none; }
   .bu-top .crumbs b { font-family: var(--font-display); font-weight: var(--g-gras); letter-spacing: -.015em; }
   .bu-top .btn .lbl { display: none; }
@@ -361,7 +361,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
   .bu-proj[data-vue="arbre"] .list .head, .bu-proj[data-vue="arbre"] .bu-cartes, .bu-proj[data-vue="arbre"] .bu-k { display: none; }
   .bu-proj[data-vue="arbre"] .list .vide { margin: 8px 0 14px; }
   .bu-retour, .bu-tout { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 2px -6px; padding-right: 10px;
-    font-weight: var(--g-demi); font-size: 13.5px; color: var(--accent); }
+    font-weight: var(--g-demi); font-size: var(--t-grand-s); color: var(--accent); }
   .bu-retour svg.i, .bu-tout svg.i { width: 18px; height: 18px; }
   .bu-tout { margin: -6px 0 8px -6px; }
   .bu-proj .list .head { flex-wrap: wrap; margin-bottom: 16px; }

@@ -53,7 +53,7 @@ body[data-module="age"] #donnees .seg.full > button[data-chemin="loi/mode"] { pa
 .age-pied { font-size: var(--t-note-s); color: #6B7686; line-height: 1.45; }
 .age-tab { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--t-texte-s); font-variant-numeric: tabular-nums; }
 .age-tab th, .age-tab td { padding: 0 9px; height: 29px; white-space: nowrap; border-bottom: 1px solid #EEF0F3; text-align: right; }
-.age-tab thead th { position: sticky; top: 0; z-index: 2; height: 40px; background: #F4F5F8; color: #4A5568; font-weight: var(--g-fort); font-size: var(--t-note);
+.age-tab thead th { position: sticky; top: 0; z-index: 2; height: 40px; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); font-size: var(--t-note);
   border-bottom: 1px solid #D3D8E0; line-height: 1.15; }
 .age-tab thead th small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: #8B95A7; }
 .age-tab thead th:first-child, .age-tab tbody th { text-align: center; position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #E5E8ED; width: 40px; }

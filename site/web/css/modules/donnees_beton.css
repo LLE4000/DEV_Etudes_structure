@@ -8,7 +8,7 @@
 .sheet:has(.db-vue) .stitle .scale { display: none; }          /* un tableau n'a pas d'échelle */
 .db-vue { position: absolute; inset: 2px 14px 10px; display: flex; flex-direction: column; gap: 8px; color: #0D1525; min-width: 0; }
 .db-leg { font-size: var(--t-texte-s); line-height: 1.45; color: #4A5568; flex: none; }
-.db-leg b { color: #0D1525; font-weight: var(--g-fort); }
+.db-leg b { color: #0D1525; font-weight: var(--g-gras); }
 .db-leg sub, .db-pied sub { font-size: var(--t-micro); }
 /* le cadre du tableau suit ses lignes (au PC, cinq classes ne remplissent pas la feuille) et défile au-delà */
 .db-defile { flex: 0 1 auto; min-height: 0; overflow: auto; border: 1px solid #E5E8ED; border-radius: 9px; overscroll-behavior: contain; background: #fff; }
@@ -25,7 +25,7 @@
 .db-tab tbody tr:nth-child(even) td, .db-tab tbody tr:nth-child(even) th.nm { background: #FAFBFC; }
 .db-tab tbody tr:hover td, .db-tab tbody tr:hover th.nm { background: #F1F3F7; }
 /* l'en-tête figé : le symbole, l'unité dessous ; le nom complet au survol */
-.db-tab thead th { position: sticky; top: 0; z-index: 2; background: #F4F5F8; color: #4A5568; font-weight: var(--g-fort); text-align: right;
+.db-tab thead th { position: sticky; top: 0; z-index: 2; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); text-align: right;
   height: 42px; border-bottom: 1px solid #D3D8E0; vertical-align: middle; }
 .db-tab thead th[title] { cursor: help; }
 .db-tab thead th .s { display: block; font-size: var(--t-texte); color: #0D1525; line-height: 1.15; }
@@ -38,7 +38,7 @@
 .db-tab thead th.nm { z-index: 3; background: #F4F5F8; font-size: var(--t-mini); letter-spacing: .06em; text-transform: uppercase; color: #4A5568; }
 .db-tab thead th.nm small { text-transform: none; letter-spacing: 0; }
 /* la ligne choisie */
-.db-tab tbody tr.on td { background: #EEF1FE !important; color: #0D1525; font-weight: var(--g-fort); }
+.db-tab tbody tr.on td { background: #EEF1FE !important; color: #0D1525; font-weight: var(--g-gras); }
 .db-tab tbody tr.on th.nm { background: #EEF1FE !important; color: #2340B4; box-shadow: inset 3px 0 0 #2B4BCF; }
 
 /* deux rangées d'en-tête : les groupes, puis les colonnes */
@@ -59,7 +59,7 @@
    674 px de tableau pour 632 px de toile à 11,5 px ; ils tiennent à 11,2 px. Plus étroit, le tableau défile (Ø figés). */
 @media (min-width: 701px) {
   .db-defile:has(> .db-arm) { container-type: inline-size; }
-  .db-arm { font-size: clamp(10px, calc((100cqw - 112px) / 47), 12px); }
+  .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)); }
 }
 .db-arm thead th .u, .db-arm thead th small { font-size: var(--t-micro); }
 .db-arm th.nm { text-align: center; min-width: 34px; }
@@ -71,7 +71,7 @@
 .db-enr thead th { text-align: center; }
 .db-enr thead th.on { background: #E3E8FD; box-shadow: inset 0 -2px 0 #2B4BCF; }
 .db-enr td.col { background: #F6F8FF !important; }
-.db-enr td.cur { box-shadow: inset 0 0 0 2px #2B4BCF; background: #E3E8FD !important; font-weight: var(--g-titre); color: #0D1525; }
+.db-enr td.cur { box-shadow: inset 0 0 0 2px #2B4BCF; background: #E3E8FD !important; font-weight: var(--g-gras); color: #0D1525; }
 /* la classe proposée : un point APRÈS le nombre (à gauche de la case, il semblait appartenir à la voisine) */
 .db-enr td .mk { margin-left: 3px; vertical-align: 3px; line-height: 1; }
 .db-enr tbody tr.on td:not(.cur):not(.col) { background: #F6F8FF !important; font-weight: var(--g-moyen); }
@@ -109,19 +109,19 @@
 .db-fiche { padding: 4px 16px 12px; }
 .db-fiche table { width: 100%; border-collapse: collapse; font-size: var(--t-texte); font-variant-numeric: tabular-nums; }
 .db-fiche td { padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: baseline; }
-.db-fiche tr.g td { padding: 11px 0 3px; border-bottom: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .08em;
+.db-fiche tr.g td { padding: 11px 0 3px; border-bottom: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .08em;
   text-transform: uppercase; color: var(--ink-3); }
 .db-fiche td.s { color: var(--ink); font-weight: var(--g-demi); white-space: nowrap; padding-right: 8px; }
 .db-fiche td.s[title] { cursor: help; }
 .db-fiche td.s sub { font-size: 9.5px; }
-.db-fiche td.n { text-align: right; font-weight: var(--g-fort); color: var(--ink); padding-right: 9px; }
+.db-fiche td.n { text-align: right; font-weight: var(--g-gras); color: var(--ink); padding-right: 9px; }
 .db-fiche td.u { width: 52px; color: var(--ink-3); font-size: var(--t-note); white-space: nowrap; }
 .db-expo { margin: 2px 16px 12px; padding: 10px 12px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line);
   font-size: var(--t-texte-s); line-height: 1.45; color: var(--ink-2); }
 .db-expo p { margin: 0 0 6px; }
 .db-expo p:last-child { margin: 0; }
 .db-expo b { color: var(--ink); font-weight: var(--g-demi); }
-.db-expo span { display: block; font-size: var(--t-mini-s); font-weight: var(--g-fort); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.db-expo span { display: block; font-size: var(--t-mini-s); font-weight: var(--g-gras); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 /* une valeur que le moteur de l'enrobage dit « à vérifier dans la norme » : rouge et « ! » dans la fiche, le verdict,
    la phrase et le sélecteur, comme dans la toile (relecture adverse du 07/11/2026) */
 .db-dout { color: var(--nok); font-weight: var(--g-gras); white-space: nowrap; cursor: help; }
