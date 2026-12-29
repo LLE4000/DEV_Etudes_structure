@@ -207,7 +207,7 @@ def jouer(chk, compute, ame_mince, note_a3=None):
         #  les réserves de la conclusion A3, ``note_a3_verdict.reserves``)
         from acier.assemblages import note_a3_verdict as VD
         vrai = VD.reserves
-        VD.reserves = lambda a4, R: [(t[:100] + "…", b) for t, b in vrai(a4, R)]
+        VD.reserves = lambda note_type, R: [(t[:100] + "…", b) for t, b in vrai(note_type, R)]
         try:
             rouges = [n for n, c, _ in controles_note(compute, note_a3) if not c]
         finally:

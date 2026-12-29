@@ -196,25 +196,25 @@ def _vue(fabrique, R, opt):
 def page(T, R, doc_meta):
     """La ``Page`` A3 d'un assemblage du type ``T``."""
     sans = ST.sans_taux(doc_meta)
-    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau du type (son ``note.py``), réemployé…
-    conclusion = VD.conclusion(T, a4, R, sans)         # (ses alertes, lues avant que le bandeau ne les rende)
-    a4.DECIMALES_ELEMENTS = DECIMALES                  # … ses taux à une décimale, par la règle des chapitres…
-    a4.taux = lambda eta, nd, ok=True: pct_vu(eta, ok, nd)
-    a4.taux_assemblage = lambda: VD.taux_max(R)        # … le taux et la dimensionnante de l'ASSEMBLAGE…
-    dim_a4 = a4.dimensionnant
-    a4.dimensionnant = lambda: VD.dimensionnant_bandeau(T, R, dim_a4())
-    a4.alertes_bandeau = lambda R_: []                 # … ses alertes dans la conclusion, nommées une fois…
-    a4.lignes_a_verifier = lambda R_: []
-    entete = a4.entete
-    a4.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
-    a4.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
+    note_type = T.note(R, doc_meta, "toutes")                 # le bandeau du type (son ``note.py``), réemployé…
+    conclusion = VD.conclusion(T, note_type, R, sans)         # (ses alertes, lues avant que le bandeau ne les rende)
+    note_type.DECIMALES_ELEMENTS = DECIMALES                  # … ses taux à une décimale, par la règle des chapitres…
+    note_type.taux = lambda eta, nd, ok=True: pct_vu(eta, ok, nd)
+    note_type.taux_assemblage = lambda: VD.taux_max(R)        # … le taux et la dimensionnante de l'ASSEMBLAGE…
+    dim_type = note_type.dimensionnant
+    note_type.dimensionnant = lambda: VD.dimensionnant_bandeau(T, R, dim_type())
+    note_type.alertes_bandeau = lambda R_: []                 # … ses alertes dans la conclusion, nommées une fois…
+    note_type.lignes_a_verifier = lambda R_: []
+    entete = note_type.entete
+    note_type.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
+    note_type.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
     gr = groupes(T, R, sans)
     ch = chapitres(T, R, sans)
     n_recap = CO.numeroter(ch, gr)
     CO.renvoyer(ch, gr)
     opt = T.schemas.options_rapport()
     return Page(
-        titre=T.titre, bandeau=a4.bandeau, conclusion=conclusion,
+        titre=T.titre, bandeau=note_type.bandeau, conclusion=conclusion,
         vues=[Vue(titre, _vue(getattr(T.schemas, f), R, opt)) for titre, f in (T.vues or VUES)],
         dessinateur=PL.DessinateurSchemas(T.peindre),
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
