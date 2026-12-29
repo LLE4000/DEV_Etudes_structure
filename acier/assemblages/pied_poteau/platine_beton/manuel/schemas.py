@@ -24,9 +24,8 @@ import math
 
 from acier.js import N, mn, mx, js_str
 from acier.formats import F, f0
-from ....poutre_poutre.doubles_cornieres.schemas import (           # kit partagé
-    Options, Feuille, Dessin,
-    _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu)
+from acier.assemblages.schemas_kit import (Options, Feuille, Dessin, _rect, _poly, _path, _circle, _text,  # kit partagé
+    _group, _pieces, _hachures, _rect_rompu)
 from ..schemas import (_etiquette, _place, _contour_union, _segment_droite, visserie, englober_efforts,
                        poser_efforts)
 from .. import schemas as SC

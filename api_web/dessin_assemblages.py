@@ -1,6 +1,6 @@
 """Le DESSIN QUI SE MANIPULE des assemblages — la traduction, et elle seule.
 
-Le kit des schémas (``acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py``, partagé par les sept
+Le kit des schémas (``acier/assemblages/schemas_kit.py``, partagé par les sept
 configurations) sait depuis l'écran Streamlit dire ce que chaque objet du dessin RÈGLE :
 
 - une COTE modifiable porte la clé de sa saisie (``data-key="e1_u"``) ;

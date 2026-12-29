@@ -57,12 +57,12 @@ AIDE_IDENTIFICATION = ("L'en-tête et le cartouche de la note PDF portent le nom
                        "cette note du site — ceux du cartouche des dessins —, comme pour tous les modules : une seule source.")
 
 
-# le PEINTRE DES SCÈNES du kit des notes — ``rapport.peindre`` des doubles cornières, que les notes des soudures, des
+# le PEINTRE DES SCÈNES du kit des notes — ``schemas_peintre.peindre`` des assemblages, que les notes des soudures, des
 # garde-corps et des cornières d'appui réemploient. Chaque note le déclare elle-même, par cette liste (une seule : les
 # trois notes la citent). (28/12/2026 : il importait ``texte.py``, l'export texte du rapport détaillé de l'écran
 # Streamlit, que la liste déclarait avec lui ; le rapport et l'export sont partis, le peintre n'importe plus que les
 # dessins du moteur.)
-PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",)
+PEINTRE_SCENES: Tuple[str, ...] = ("acier/assemblages/schemas_peintre.py",)
 # le gabarit A3 des notes acier (acier/note_a3, son kit) : les notes des cornières et des soudures le chargent
 KIT_A3: Tuple[str, ...] = tuple("acier/note_a3/" + f for f in (
     "__init__.py", "cartouche.py", "composer.py", "conclusion.py", "dessins.py", "developpement.py", "document.py",

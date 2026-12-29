@@ -60,7 +60,7 @@ retire (§ 12, mutations).
      l'élévation seule ; R = 0 et une saisie libre sans congé se dessinent ; sans diagrammes, moments et contraintes
      refusent avec un message clair.
  10. PEINTRES : les quatre vues se peignent en PDF par le peintre SVG de la note (ndc_pdf.svg.peindre_svg) et par le
-     peintre de scène du kit (rapport.peindre), et leurs textes s'y retrouvent.
+     peintre de scène du kit (schemas_peintre.peindre), et leurs textes s'y retrouvent.
  11. PURETÉ : schemas.py n'importe ni Streamlit, ni numpy, ni le moteur, ni api_web, et ne calcule rien ; le dégradé
      aux bornes imposées.
  12. MUTATIONS : le module rechargé depuis sa source, modifié d'UN trait (section 1 déplacée, B dessiné comme A,
@@ -90,7 +90,7 @@ import compositions_dessin as CD  # noqa: E402
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 from reportlab.pdfgen import canvas  # noqa: E402
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre  # noqa: E402
+from acier.assemblages.schemas_peintre import peindre  # noqa: E402
 from acier.corniere import moteur as M  # noqa: E402
 from acier.corniere import schemas as SC  # noqa: E402
 from api_web import dessin_corniere as DC  # noqa: E402

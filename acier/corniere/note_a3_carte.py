@@ -21,7 +21,7 @@ La reprise lit la STRUCTURE du dessin de l'écran (les deux étiquettes « fzl �
 barre « mz » et ses graduations, les deux légendes puis les trois lignes du bas) ; une vue de l'écran qui changerait
 de structure est refusée (``ValueError``), jamais étiquetée de travers — ``tests/test_note_corniere.py`` § 5 bis lit la
 carte posée contre la vue de l'écran."""
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import _text
+from acier.assemblages.schemas_kit import _text
 from acier.note_a3.page import Vue
 from acier.soudures.schemas import _extent, _tw
 from . import schemas as SC

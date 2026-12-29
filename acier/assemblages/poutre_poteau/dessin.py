@@ -11,18 +11,16 @@ pas chez les grands frères poutre–poutre : un poteau continue au-dessus et en
 dessous de l'attache, et c'est le cas d'appui qui décide de son orientation.
 
 Le KIT de dessin lui-même (primitives, ``Feuille`` de cotation, palette,
-rendu SVG, lignes de rupture, hachures, ``_section_I``) reste importé de
-``poutre_poutre.doubles_cornieres.schemas`` : le déplacer dans un fichier
-propre est un CHANTIER à part (§10.5 de l'étude, `docs/CHANTIERS.md`), parce
-qu'il oblige à toucher les trois ``schemas.py`` des grands frères, dont les
-dessins sont figés par ``tests/test_assemblages_schemas.py``.
+rendu SVG, lignes de rupture, hachures, ``_section_I``) a son fichier,
+``acier/assemblages/schemas_kit.py``, depuis le 29/12/2026 (étape 6 de la
+migration) ; il vivait dans ``poutre_poutre/doubles_cornieres/schemas.py``.
 
 PURETÉ : le kit et ``acier.js`` / ``acier.bibliotheques``, rien d'autre —
 aucun Streamlit, aucun moteur.
 """
 from acier.js import mx
 from acier.bibliotheques import PERSO
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import _section_I
+from acier.assemblages.schemas_kit import _section_I
 
 
 def marge_poteau(R):

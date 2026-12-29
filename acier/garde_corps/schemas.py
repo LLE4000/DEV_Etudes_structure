@@ -3,7 +3,7 @@
 (feuille de cotation, primitives, hachures, lignes de rupture, rendu SVG —
 ``acier.assemblages….schemas``) et les briques des schémas de soudure (flèches d'effort,
 étiquettes à halo, ⊙, repère de coupe, étendue réelle du corps). Le même peintre vectoriel
-sert la note (``rapport.peindre``).
+sert la note (``schemas_peintre.peindre``).
 
 Six vues (``vues(res)`` : [(clé, titre, Dessin)]), scènes en mm À L'ÉCHELLE, y vers le bas :
 
@@ -39,8 +39,8 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Tuple
 
 from acier import ecriture as EC
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
-    Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures, _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
+from acier.assemblages.schemas_kit import (Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures,  # kit partagé
+    _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
 from acier.formats import F
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.soudures import affichage as AF

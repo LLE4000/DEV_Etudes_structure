@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Les SCHÉMAS TECHNIQUES des configurations de soudures, sur le kit de dessin
-des assemblages (``acier.assemblages.poutre_poutre.doubles_cornieres.schemas`` :
+des assemblages (``acier.assemblages.schemas_kit`` :
 feuille de cotation, primitives, sections réelles du catalogue, hachures,
 lignes de rupture, bandes de cordon à leur taille a·√2, symboles de soudure
 EN 22553, rendu SVG) — le même trait que les dessins d'assemblage, et le même
-peintre vectoriel pour la note (``rapport.peindre``).
+peintre vectoriel pour la note (``schemas_peintre.peindre``).
 
 Chaque configuration a deux ou trois vues, chacune un ``Dessin`` (scène en mm,
 y vers le bas) :
@@ -32,9 +32,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Tuple
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
-    Dessin, Feuille, Options, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu,
-    _section_I, _text, vers_svg)
+from acier.assemblages.schemas_kit import (Dessin, Feuille, Options, PALETTE, _arc, _circle, _group,  # kit partagé
+    _hachures, _path, _poly, _rect, _rect_rompu, _section_I, _text, vers_svg)
 
 from acier.profiles.designation import ecrite
 from rdm import placement as PL

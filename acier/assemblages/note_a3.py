@@ -55,7 +55,7 @@ class Type:
     son développement (``developpement(R, c)``, ``limites(R)``), sa synthèse (``court``, ``ELEMENTS``), ses schémas
     (``elevation``, ``plan``, ``options_rapport``), sa notation (``ref``, la légende et les notations du pied), ses
     hypothèses (``note_a3_mots.hypotheses`` : ses segments, sans répéter le calcul), son peintre
-    (``peindre`` : ``rapport.peindre``) et les libellés courts de ses pinces ; facultatifs : les deux VUES de la colonne
+    (``peindre`` : ``schemas_peintre.peindre``) et les libellés courts de ses pinces ; facultatifs : les deux VUES de la colonne
     du dessin (``vues`` : ``(titre, fonction des schémas)`` ; par défaut l'élévation et la vue en plan,
     ``note_a3_textes.VUES``), ses chapitres de DONNÉES (``donnees(R, sans)`` → ``[Bloc]``, après les pinces : les
     combinaisons du joint par éclisses), le titre d'un groupe (``titre_groupe(R, g)`` : le béton d'ancrage du pied

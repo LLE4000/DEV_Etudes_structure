@@ -18,10 +18,9 @@ import math
 from acier.js import N, mn, mx, js_str
 from acier.formats import f0
 from acier.bibliotheques import PERSO
-from ..doubles_cornieres.schemas import (            # kit partagé
-    Options, Feuille, INF_MM,
-    _rect, _poly, _path, _circle, _text, _group, _pieces, _arc, _hachures,
-    _rect_rompu, _rupture, _renvoi, _section_I, _section_portee, _semelle_dessus, _semelle_travers)
+from acier.assemblages.schemas_kit import (Options, Feuille, INF_MM, _rect, _poly, _path, _circle, _text,  # kit partagé
+    _group, _pieces, _arc, _hachures, _rect_rompu, _rupture, _renvoi, _section_I, _section_portee, _semelle_dessus,
+    _semelle_travers)
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
 

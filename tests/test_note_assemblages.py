@@ -659,7 +659,7 @@ NOTES += sorted(os.path.relpath(os.path.join(d_, f_), RACINE) for d_, _s, fs in 
 NOTES += sorted(os.path.relpath(os.path.join(RACINE, "acier", "note_a3", f_), RACINE)
                 for f_ in os.listdir(os.path.join(RACINE, "acier", "note_a3")) if f_.endswith(".py"))
 chk(f"navigateur : la note charge les {len(NOTES)} générateurs (A4 et A3, et les développements), leur kit, le rapport de projet et la réunion (à mettre dans le paquet de la note)",
-    set(NOTES + ["acier/assemblages/note_kit.py", "acier/rapport_projet.py", "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py",
+    set(NOTES + ["acier/assemblages/note_kit.py", "acier/rapport_projet.py", "acier/assemblages/schemas_peintre.py",
                  "api_web/note_assemblages.py", "api_web/pdf_reunion.py"]) <= set(S_.get("depot") or []),
     sorted(set(NOTES) - set(S_.get("depot") or [])))
 print("     fichiers du dépôt chargés par la note (hors site/note_pdf) :",

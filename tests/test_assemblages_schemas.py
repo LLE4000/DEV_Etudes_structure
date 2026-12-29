@@ -35,6 +35,7 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, schemas  # noqa: E402
+from acier.assemblages import schemas_kit as KIT  # noqa: E402
 
 OK, KO = [], []
 
@@ -109,8 +110,8 @@ def _compare(a, b, tol=1e-6):
 # ================================================================
 print("=== 1. Garanties propres au module ===")
 R0 = moteur.compute({})
-e0 = schemas.elevation(R0, schemas.Options(lvl=2, interactive=True))
-p0 = schemas.plan(R0, schemas.Options(lvl=2, interactive=True))
+e0 = schemas.elevation(R0, KIT.Options(lvl=2, interactive=True))
+p0 = schemas.plan(R0, KIT.Options(lvl=2, interactive=True))
 ids = set()
 keys = set()
 
@@ -127,30 +128,30 @@ def rec(prims):
 
 rec(e0.cotes); rec(p0.cotes)
 Rg = moteur.compute(dict(d_nb=40, n2S_u=2, n2P_u=2))
-eg = schemas.elevation(Rg, schemas.Options(lvl=2, interactive=True))
-pg = schemas.plan(Rg, schemas.Options(lvl=2, interactive=True))
+eg = schemas.elevation(Rg, KIT.Options(lvl=2, interactive=True))
+pg = schemas.plan(Rg, KIT.Options(lvl=2, interactive=True))
 rec(eg.cotes); rec(pg.cotes)
 Rw = moteur.compute(dict(fix_P="Soudée", fix_S="Soudée", lh_S=40))
-rec(schemas.elevation(Rw, schemas.Options(lvl=2, interactive=True)).cotes)
-rec(schemas.plan(Rw, schemas.Options(lvl=2, interactive=True)).cotes)
+rec(schemas.elevation(Rw, KIT.Options(lvl=2, interactive=True)).cotes)
+rec(schemas.plan(Rw, KIT.Options(lvl=2, interactive=True)).cotes)
 ATTENDUES = set("Lc zc e1S p1S e1botS e1b he e2b gh ln dnt dnb dtop z e1P p1P e1botP ztP gA p3 bA bB tc twS e2A e2B p2S p2P aS aP lhS".split())
 chk("les 31 cotes identifiées existent toutes", ATTENDUES <= ids, str(sorted(ATTENDUES - ids)))
 # (28/12/2026, étape 3, second temps : la table ``schemas.CLE_PAR_COTE``, que seul le panneau des cotes de l'écran Streamlit
 #  lisait, est partie avec lui ; les clés que le DESSIN rend modifiables — celles que le site édite — sont attendues ici)
 CLES_MODIFIABLES = set("e2b_u p2_S lh_S g_h l_n e1S_u p1S_u LC_u z_C d_nt d_nb e1P_u p1P_u d_top a_S gA_u p2_P a_P lh_P".split())
 chk("18 cotes modifiables (clé d'entrée) hors mode édition, 13 calculées",
-    keys == CLES_MODIFIABLES - {"lh_P"} and len(schemas.COTES_CALCULEES) == 13, str(sorted(keys)))
-rec(schemas.plan(Rw, schemas.Options(lvl=2, interactive=True, editables=True)).cotes)
+    keys == CLES_MODIFIABLES - {"lh_P"} and len(KIT.COTES_CALCULEES) == 13, str(sorted(keys)))
+rec(schemas.plan(Rw, KIT.Options(lvl=2, interactive=True, editables=True)).cotes)
 chk("mode édition, cornières soudées : l'étiquette des retours ℓh des ailes A s'ajoute (19 clés)",
     keys == CLES_MODIFIABLES and len(keys) == 19, str(sorted(keys)))
 chk("le SVG est un document XML valide (élévation et plan)",
     ET.fromstring(e0.svg()) is not None and ET.fromstring(p0.svg()) is not None)
-svg1 = schemas.elevation(R0, schemas.Options(lvl=1, interactive=True)).svg()
+svg1 = schemas.elevation(R0, KIT.Options(lvl=1, interactive=True)).svg()
 chk("niveau 1 : gh (niveau 2) absente ; dnb = 0 : étiquette absente",
     'data-dim="gh"' not in svg1 and 'data-dim="dnb"' not in svg1)
 Rb = moteur.compute(dict(LC_u=260))
 hl = _hl(Rb, "h_dispo")
-svgb = schemas.elevation(Rb, schemas.Options(lvl=0, interactive=True, hl=hl)).svg()
+svgb = schemas.elevation(Rb, KIT.Options(lvl=0, interactive=True, hl=hl)).svg()
 chk("niveau 0 + alerte h_dispo : les cotes Lc et zc apparaissent quand même, en rouge",
     'data-dim="Lc"' in svgb and 'data-dim="zc"' in svgb and 'class="dl ed hot"' in svgb)
 Rp = moteur.compute(dict(mode_calc="PRÉDIMENSIONNEMENT"))
@@ -165,7 +166,7 @@ chk("notation Eurocode par défaut : hc = 190, c = 150, dc,sup 50, zc 50 ; plus 
 chk("plus de cartouche texte à l'écran (colonne figée courte ; la carte et les panneaux portent ces données)",
     "hc 190 mm" not in svg_ec and "Cornières : 2 ×" not in svg_ec)
 chk("notation du moteur sur demande (parité) : Lc = 190",
-    ">Lc = 190<" in schemas.elevation(R0, schemas.Options(lvl=1, interactive=True, notation={})).svg())
+    ">Lc = 190<" in schemas.elevation(R0, KIT.Options(lvl=1, interactive=True, notation={})).svg())
 chk("mode édition : gh (niveau 2), Δz et dc,inf (étiquettes de valeur nulle) sont posées au niveau 1",
     all(f'data-dim="{x}"' in svg_ec for x in ("gh", "dtop", "dnb")) and 'data-dim="gh"' not in svg1)
 chk("poignées des deux groupes : + / − (data-action) et étiquette cliquable (data-group)",
@@ -180,9 +181,9 @@ chk("prédimensionnement : poignées présentes mais inertes (n1 piloté)",
 chk("le SVG avec poignées reste un document XML valide",
     ET.fromstring(svg_ec) is not None and ET.fromstring(schemas.plan(R0, schemas.options_ecran(R0, 1)).svg()) is not None)
 # --- rendu réaliste : congés réels, hachures, cordons à leur taille
-sec = schemas._section_I(300, 390, 11, 19, 27)
+sec = KIT._section_I(300, 390, 11, 19, 27)
 chk("section en I : quatre congés de rayon r (HEA 400 : r = 27), contour fermé",
-    len(sec) == 8 + 4 * (schemas.SEGMENTS_ARC + 1) and min(abs(x) for x, y in sec if 19 < y < 371) == 5.5
+    len(sec) == 8 + 4 * (KIT.SEGMENTS_ARC + 1) and min(abs(x) for x, y in sec if 19 < y < 371) == 5.5
     and any(abs(x - (5.5 + 27 * (1 - math.cos(math.pi / 4)))) < 1e-9 and abs(y - (19 + 27 * (1 - math.sin(math.pi / 4)))) < 1e-9 for x, y in sec))
 chk("semelles rectangulaires : les quatre coins sous/sur semelle existent (le biseau du 21/09 ne revient pas)",
     all(any(abs(x - cx) < 1e-9 and abs(y - cy) < 1e-9 for x, y in sec)
@@ -191,7 +192,7 @@ corn = schemas._corniere_plan(5.5, 105.5, 10, 4.25, 14.25, 104.25, 1, 12)
 chk("cornière en plan : congé de racine r = 12 (centre (27,5 ; 26,25)) et bouts arrondis r/2",
     any(abs(x - (27.5 - 12 * math.cos(math.pi / 4))) < 1e-9 and abs(y - (26.25 - 12 * math.sin(math.pi / 4))) < 1e-9 for x, y in corn)
     and any(abs(x - (99.5 + 6 * math.cos(math.pi / 4))) < 1e-9 for x, y in corn))
-h = schemas._hachures([(0, 0), (10, 0), (10, 10), (0, 10)], 5)
+h = KIT._hachures([(0, 0), (10, 0), (10, 10), (0, 10)], 5)
 chk("hachures à 45° d'un carré de 10 (pas 5) : trois segments dans le carré, extrémités sur le bord",
     len(h) == 3 and all(0 - 1e-9 <= v <= 10 + 1e-9 for seg in h for p in seg for v in p)
     and all(abs((b[1] - a[1]) - (b[0] - a[0])) < 1e-9 for a, b in h))
@@ -203,7 +204,7 @@ Rw = moteur.compute(dict(fix_P="Soudée", fix_S="Soudée", lh_S=40, a_S=5, a_P=6
 svg_w = schemas.plan(Rw, schemas.options_ecran(Rw, 1)).svg()
 chk("plan réaliste : cordons en triangles a·√2 (4 : deux cornières × deux côtés), cornières hachurées",
     svg_w.count('class="wb"') == 4 and svg_w.count('class="ht htc"') == 2)
-svg_fid = schemas.plan(Rw, schemas.Options(lvl=1, interactive=True, realiste=False)).svg()
+svg_fid = schemas.plan(Rw, KIT.Options(lvl=1, interactive=True, realiste=False)).svg()
 chk("mode fidèle au HTML (parité) : ni hachures, ni congés, cordons en disques (wd)",
     'class="ht' not in svg_fid and 'class="wb"' not in svg_fid and 'class="wd"' in svg_fid)
 chk("rapport : rendu réaliste aussi", 'class="ht"' in schemas.elevation(R0, schemas.options_rapport()).svg())
@@ -219,12 +220,12 @@ chk("plan : pièces cliquables aussi (deux cornières, âmes, boulons) et drag d
     svg_pl.count('data-group="cleat"') == 2 and 'data-group="beamS"' in svg_pl and 'data-drag="g_h"' in svg_pl)
 svg_note = schemas.elevation(R0, schemas.options_rapport()).svg()
 chk("parité et note : aucun groupe de pièce, pas d'étiquette d'efforts",
-    "data-group" not in schemas.elevation(R0, schemas.Options(lvl=2, interactive=True)).svg()
+    "data-group" not in schemas.elevation(R0, KIT.Options(lvl=2, interactive=True)).svg()
     and "data-group" not in svg_note and "VEd" not in svg_note)
 chk("lignes de congé tf + r de la poutre portée (classe flr, écran et note)",
     'class="flr"' in svg_ec and 'class="flr"' in svg_note)
 chk("le cartouche reste rejoué par la parité (notation moteur) et absent de la note",
-    "Cornières : 2 ×" in schemas.elevation(R0, schemas.Options(lvl=1, interactive=True, notation={})).svg()
+    "Cornières : 2 ×" in schemas.elevation(R0, KIT.Options(lvl=1, interactive=True, notation={})).svg()
     and "Cornières : 2 ×" not in svg_note)
 chk("étiquettes de cote discrètes : halo blanc, plus de fond jaune permanent",
     'fill="#FFFFFF" fill-opacity="0.85"' in svg_ec and "#FFF7CF" not in svg_ec.split("</style>")[1])
@@ -236,7 +237,7 @@ chk("plan réaliste : axes aussi (files S, boulons P)", 'class="ax"' in svg_pl a
 chk("alerte sur les boulons P : l'axe passe en rouge épais",
     'class="ax hot"' in schemas.elevation(R0, schemas.options_ecran(R0, 1, dict(dims=set(), elems={"boltsP"}))).svg())
 chk("parité : croix et tirets du HTML conservés (cm, bp)",
-    'class="cm"' in schemas.elevation(R0, schemas.Options(lvl=2, interactive=True, realiste=False)).svg())
+    'class="cm"' in schemas.elevation(R0, KIT.Options(lvl=2, interactive=True, realiste=False)).svg())
 # --- symboles de soudure, glissement 2 axes, arêtes cachées
 chk("glissement 2 axes : la poutre portée porte gh (horizontal) ET Δz (vertical) en élévation, gh seul en plan",
     'data-drag="g_h"' in svg_ec and 'data-drag2="d_top"' in svg_ec and 'data-dsym2="Δz"' in svg_ec
@@ -297,8 +298,8 @@ chk("vue en plan : plus d'arête cachée (hd) ; les semelles sont dessinées AVA
     "lisibles par-dessus) ; rien de tout cela en parité",
     not _prims(pl_ec, "path", "hd")
     and svg_pl.index('class="sfs"') < svg_pl.index('class="sfp"') < svg_pl.index('class="pp"')
-    and 'class="sf' not in schemas.plan(R0, schemas.Options(lvl=1, interactive=True, realiste=False)).svg())
-k_, m_, tr_, sp_b = schemas.visserie_dessin(R0.d_b)
+    and 'class="sf' not in schemas.plan(R0, KIT.Options(lvl=1, interactive=True, realiste=False)).svg())
+k_, m_, tr_, sp_b = KIT.visserie_dessin(R0.d_b)
 bo = _prims(pl_ec, "rect", "bo")
 xf_, yo_ = R0.tw_P / 2, R0.tw_S / 2 + R0.t_C
 tetes_S = [q for q in bo if abs(q["y"] + q["h"] - (-yo_ - tr_)) < 1e-6 and abs(q["h"] - k_) < 1e-6]
@@ -312,7 +313,7 @@ chk("vue en plan : boulons DE PROFIL — groupe S : tête au-dessus de l'aile B,
     f"bo {len(bo)} S {len(tetes_S)}/{len(ecrous_S)} P {len(tetes_P)}/{len(ecrous_P)} bw {len(_prims(pl_ec, 'rect', 'bw'))}")
 chk("vue en plan soudée : aucun boulon dessiné ; parité : des axes seulement",
     not _prims(schemas.plan(Rw, schemas.options_ecran(Rw, 1)), "rect", "bo")
-    and not _prims(schemas.plan(R0, schemas.Options(lvl=1, interactive=True, realiste=False)), "rect", "bo"))
+    and not _prims(schemas.plan(R0, KIT.Options(lvl=1, interactive=True, realiste=False)), "rect", "bo"))
 chk("note : symboles et semelles vues de dessus aussi (rendu réaliste)",
     'class="sfp"' in schemas.plan(R0, schemas.options_rapport()).svg()
     and 'class="wst"' in schemas.elevation(Rw, schemas.options_rapport()).svg())
@@ -321,8 +322,8 @@ chk("note : symboles et semelles vues de dessus aussi (rendu réaliste)",
 # --- bord franc (élévation : portée à droite ; plan : porteuse haut et bas,
 # --- portée à droite ; vue de droite : porteuse des deux côtés) — et la
 # --- parité (realiste=False) garde la géométrie du HTML
-opt_par = schemas.Options(lvl=1, interactive=True, notation={}, realiste=False)
-e_r = schemas.elevation(R0, schemas.Options(lvl=1))
+opt_par = KIT.Options(lvl=1, interactive=True, notation={}, realiste=False)
+e_r = schemas.elevation(R0, KIT.Options(lvl=1))
 e_p = schemas.elevation(R0, opt_par)
 poly_e = next(p for p in e_r.corps if p["t"] == "poly" and "ps" in p["cls"])
 poly_ep = next(p for p in e_p.corps if p["t"] == "poly" and "ps" in p["cls"])
@@ -330,7 +331,7 @@ xs = sorted(pt[0] for pt in poly_e["pts"])
 chk("élévation : bord droit de la portée en ligne de rupture (pointe unique hors du bord coupé) ; "
     "bord franc en parité",
     xs[-1] > xs[-2] + 1.5 and abs(max(pt[0] for pt in poly_ep["pts"]) - xs[-2]) < 1e-6)
-pl_r = schemas.plan(R0, schemas.Options(lvl=1))
+pl_r = schemas.plan(R0, KIT.Options(lvl=1))
 pl_p = schemas.plan(R0, opt_par)
 poly_pp = next(p for p in pl_r.corps if p["t"] == "poly" and "pp" in p["cls"])
 poly_ps = next(p for p in pl_r.corps if p["t"] == "poly" and "ps" in p["cls"])
@@ -413,12 +414,12 @@ else:
             # notation du moteur (le HTML écrit Lc, ln, dnt…) et géométrie du
             # HTML (rectangles sans congés ni hachures) : la parité prouve la
             # feuille de cotation ; le rendu réaliste est testé au §1
-            opt = schemas.Options(lvl=l, interactive=True, hl=hl, notation={}, realiste=False,
+            opt = KIT.Options(lvl=l, interactive=True, hl=hl, notation={}, realiste=False,
                                   locked=set(schemas.PILOTEES_PAR_PREDIM) if R.pred else None)
             for vue, fn in (("elev", schemas.elevation), ("plan", schemas.plan)):
                 n_vues += 1
                 d = fn(R, opt)
-                pt = schemas.TEXTE_ECRAN / d.fs
+                pt = KIT.TEXTE_ECRAN / d.fs
                 if ETQ.chevauchements(d, largeur_prudente, pt):
                     touchees.append(f"{c['id']} {vue}")
                     if ETQ.chevauchements(degager(d, largeur_prudente, pt), largeur_prudente, pt):

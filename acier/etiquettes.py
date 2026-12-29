@@ -28,7 +28,7 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import _group, _path, _text, style_prim
+from acier.assemblages.schemas_kit import _group, _path, _text, style_prim
 from rdm import placement as PL
 
 Largeur = Callable[[str, float, bool], float]

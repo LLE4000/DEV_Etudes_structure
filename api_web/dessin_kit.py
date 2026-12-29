@@ -2,7 +2,7 @@
 """LES DESSINS DU KIT, composés pour l'écran (lot DH, étape 5, E2b ; règle : ``docs/site/DESSINS_ECRAN.md``).
 
 La cornière, les assemblages et le garde-corps partagent leurs dessins avec leurs notes : des scènes (``Dessin`` : le kit de
-``acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py``) que chaque support peint à sa façon. À l'écran, la même scène se
+``acier/assemblages/schemas_kit.py``) que chaque support peint à sa façon. À l'écran, la même scène se
 lit sur trois feuilles — le PC et la tablette couchée, la tablette debout (basse et large), le téléphone (étroit) : ici, ses
 textes sont grandis jusqu'à 9 px sur chacune, AVANT que ses étiquettes se rangent (la passe commune, ``acier/etiquettes.py`` :
 ``serrer`` puis, au rendu, ``degager``) ; un schéma qui sait se construire autour d'une taille de texte (``refaire`` : le ``Papier``

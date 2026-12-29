@@ -14,7 +14,7 @@ from acier.formats import F
 from acier.assemblages import note_a3 as A3
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import note_a3_mots as MOTS
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre
+from acier.assemblages.schemas_peintre import peindre
 from acier.note_a3.composer import signe
 from acier.note_a3.page import Bloc, Tableau
 from acier.note_a3.taux import DECIMALES, pct_vu

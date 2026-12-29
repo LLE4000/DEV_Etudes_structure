@@ -53,7 +53,7 @@ from acier.garde_corps import bibliotheque as BI  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import schemas as SC  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre  # noqa: E402
+from acier.assemblages.schemas_peintre import peindre  # noqa: E402
 from ndc_pdf.kit import Doc  # noqa: E402
 
 OK, KO = [], []
@@ -566,7 +566,7 @@ chk("TÉMOIN : dans la note, ces lignes sont celles de la page (« q_h = … kN/
     {"elevation", "coupe", "plan"} <= {x[0] for x in manques(rL, True)}, manques(rL, True)[:4])
 
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
-from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
+from acier.assemblages import schemas_peintre as RP  # noqa: E402
 from api_web import commun as CW  # noqa: E402
 vu = []
 _dt = RP.draw_text

@@ -26,7 +26,7 @@ from acier.assemblages.note_kit import coefficients, sans_taux, segment_maintien
 from acier.note_a3.cartouche import peindre_cartouche
 from . import schemas, synthese
 from .notation import ligne_alerte
-from .rapport import peindre_echelle
+from acier.assemblages.schemas_peintre import peindre_echelle
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import une_rangee as UR
 from acier.profiles.designation import ecrite

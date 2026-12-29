@@ -4,9 +4,9 @@ peinte en vectoriel — traits, hachures, textes et indices, cotes, cartouche �
 échelle imposée (``peindre_echelle``). Les notes des assemblages, de la cornière d'appui et du garde-corps le lisent
 ici ; ``api_web/note_cas.PEINTRE_SCENES`` nomme ce fichier.
 
-(28/12/2026, migration vers le seul site, étape 3.) Ce fichier portait aussi le RAPPORT A4 détaillé des doubles
-cornières — synthèse et développement, onglet « Note » de l'écran Streamlit, aucun chemin dans le site : il est parti
-avec l'écran. Le nom du fichier lui survit jusqu'au rangement des dossiers (étape 6 de la migration).
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier s'appelait ``poutre_poutre/doubles_cornieres/rapport.py`` :
+il portait aussi le rapport A4 détaillé des doubles cornières, parti avec l'écran Streamlit (étape 3). Il a pris le nom
+de ce qu'il fait, à côté du kit qu'il peint (``schemas_kit.py``) ; ses lignes n'ont pas changé.
 """
 from reportlab.lib.colors import HexColor, Color
 
@@ -14,7 +14,7 @@ from ndc_pdf import fonts as FT
 from ndc_pdf.fonts import draw_text, string_width
 from ndc_pdf import releve_textes as RT
 from ndc_pdf import charte as CHARTE
-from . import schemas
+from acier.assemblages import schemas_kit as KIT
 
 
 # ===================================================================
@@ -58,12 +58,12 @@ T_MIN, T_MIN_INDICE = 3.0, 5.2
 
 def taille_indice(taille):
     """La taille imprimée (pt) de l'indice d'un texte imprimé à ``taille`` pt."""
-    return max(schemas.INDICE_TAILLE * taille, min(taille, T_MIN_INDICE))
+    return max(KIT.INDICE_TAILLE * taille, min(taille, T_MIN_INDICE))
 
 
 def largeur_imprimee(txt, police, taille):
     """La largeur imprimée (pt) d'un texte de dessin à ``taille`` pt, ses indices composés."""
-    return sum(string_width(t, police, taille_indice(taille) if ind else taille) for t, ind in schemas.morceaux_indice(txt))
+    return sum(string_width(t, police, taille_indice(taille) if ind else taille) for t, ind in KIT.morceaux_indice(txt))
 
 
 def largeur_note(pt):
@@ -79,7 +79,7 @@ def largeur_note(pt):
 
 def _peindre_texte(c, x, y, txt, police, taille, couleur, align):
     """Un texte de dessin, chaque symbole avec son indice (« q_h » : q, h plus petit et plus bas)."""
-    parts = schemas.morceaux_indice(txt)
+    parts = KIT.morceaux_indice(txt)
     if len(parts) == 1:
         draw_text(c, x, y, txt, police, taille, couleur, align)
         return
@@ -87,7 +87,7 @@ def _peindre_texte(c, x, y, txt, police, taille, couleur, align):
         w = largeur_imprimee(txt, police, taille)
         x -= w / 2 if align == "center" else w
     for t, ind in parts:
-        x += draw_text(c, x, y - (schemas.INDICE_CHUTE * taille if ind else 0.0), t, police, taille_indice(taille) if ind else taille,
+        x += draw_text(c, x, y - (KIT.INDICE_CHUTE * taille if ind else 0.0), t, police, taille_indice(taille) if ind else taille,
                        couleur, "left")
 
 
@@ -107,7 +107,7 @@ def _peindre_prim(c, p, ctx, s, X, Y, palette):
             for e in p["enfants"]:
                 _peindre_prim(c, e, sous, s, X, Y, palette)
         return
-    st = schemas.style_prim(p, ctx, palette)       # les classes, puis la couleur que la primitive porte elle-même
+    st = KIT.style_prim(p, ctx, palette)       # les classes, puis la couleur que la primitive porte elle-même
     if t == "text":
         x = X(p["x"]) if p.get("x") is not None else X(0)
         y = Y(p["y"]) if p.get("y") is not None else Y(0)
@@ -153,7 +153,7 @@ def _peindre_echelle(d, dessin, x, y, w, h, s, palette=None):
     """Peint une vue à l'échelle EXACTE ``s`` (pt par mm), centrée dans le
     rectangle ``(x, y, w, h)`` — pour le plan de principe, où les trois vues
     partagent une échelle normalisée."""
-    palette = palette or schemas.PALETTE
+    palette = palette or KIT.PALETTE
     c = d.c
     vx, vy, vw, vh = dessin.viewbox
     ox = x + (w - vw * s) / 2 - vx * s
@@ -182,7 +182,7 @@ def peindre(d, dessin, x, y, w, h, palette=None, marge=3):
 def _peindre(d, dessin, x, y, w, h, palette=None, marge=3):
     """Peint une vue dans le rectangle ``(x, y, w, h)`` du canevas (origine
     en bas à gauche), à l'échelle et centrée."""
-    palette = palette or schemas.PALETTE
+    palette = palette or KIT.PALETTE
     c = d.c
     vx, vy, vw, vh = dessin.viewbox
     s = min((w - 2 * marge) / vw, (h - 2 * marge) / vh)

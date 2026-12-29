@@ -33,7 +33,8 @@ sys.path.insert(0, RACINE)
 
 from api_web import routeur  # noqa: E402
 from acier import etiquettes as ET  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP, schemas as S  # noqa: E402
+from acier.assemblages import schemas_peintre as RP  # noqa: E402
+from acier.assemblages import schemas_kit as KIT  # noqa: E402
 from rdm.placement import largeur_prudente  # noqa: E402
 
 OK, KO = [], []
@@ -45,17 +46,17 @@ def chk(nom, bon, info=""):
 
 
 def dessin(corps, cotes=(), w=400.0, h=200.0, fs=10.0):
-    return S.Dessin((0.0, 0.0, w, h), list(corps), list(cotes), [], "essai", fs)
+    return KIT.Dessin((0.0, 0.0, w, h), list(corps), list(cotes), [], "essai", fs)
 
 
 def texte(x, y, t, taille=10.0, ancre="start"):
-    return S._text(["tx"], x, y, t, taille, ancre)
+    return KIT._text(["tx"], x, y, t, taille, ancre)
 
 
 def etiquette(x, y, t, taille=10.0):
     """Une étiquette du kit : son cadre et son texte, dans un groupe posé en (x, y)."""
     w = largeur_prudente(t, taille, True) + 0.5 * taille
-    return S._group(["dl"], [S._rect(["hit"], -w / 2, -1.05 * taille, w, 1.42 * taille), S._text([], None, None, t, taille)], x=x, y=y, rot=0)
+    return KIT._group(["dl"], [KIT._rect(["hit"], -w / 2, -1.05 * taille, w, 1.42 * taille), KIT._text([], None, None, t, taille)], x=x, y=y, rot=0)
 
 
 def textes(prims):
@@ -75,8 +76,8 @@ def copies():
     tailles = {(float(a), float(b)) for a, b in re.findall(r"max\(size \* (0\.\d+), (\d\.\d+)\)", src)}
     chutes = {float(a) for a in re.findall(r"y - size \* (0\.\d+), st, ss\)", src)}
     chk("la taille (0,70 du corps, 5,2 pt au moins) et la chute (0,20) d'un indice sont celles de ndc_pdf/mathx.py",
-        tailles == {(S.INDICE_TAILLE, RP.T_MIN_INDICE)} and chutes == {S.INDICE_CHUTE}, (tailles, chutes, S.INDICE_TAILLE, RP.T_MIN_INDICE, S.INDICE_CHUTE))
-    m = [S.morceaux_indice(t) for t in ("h_ef = 100", "f_y/γ_M0", "taux σ_éq / σ_adm", "8×Ø22", "N_pl,Rd", "a_b_c")]
+        tailles == {(KIT.INDICE_TAILLE, RP.T_MIN_INDICE)} and chutes == {KIT.INDICE_CHUTE}, (tailles, chutes, KIT.INDICE_TAILLE, RP.T_MIN_INDICE, KIT.INDICE_CHUTE))
+    m = [KIT.morceaux_indice(t) for t in ("h_ef = 100", "f_y/γ_M0", "taux σ_éq / σ_adm", "8×Ø22", "N_pl,Rd", "a_b_c")]
     chk("« h_ef = 100 », « f_y/γ_M0 », « σ_éq / σ_adm », « N_pl,Rd » : chaque indice à part, entier ; « 8×Ø22 » d'un seul tenant",
         m[0] == [("h", False), ("ef", True), (" = 100", False)] and [t for t, i in m[1] if i] == ["y", "M0"]
         and [t for t, i in m[2] if i] == ["éq", "adm"] and m[3] == [("8×Ø22", False)] and m[4] == [("N", False), ("pl,Rd", True)], m)
@@ -86,7 +87,7 @@ def peints(d):
     """(les textes du SVG, ceux du PDF) d'un dessin, tels que lus."""
     import pymupdf
     from ndc_pdf.kit import Doc
-    svg = S.vers_svg(d)
+    svg = KIT.vers_svg(d)
     lus = [re.sub(r"<[^>]*>|\u200b", "", t) for t in re.findall(r"<text.*?</text>", svg, re.S)]
     f = tempfile.mktemp(suffix=".pdf")
     doc = Doc(f, (600, 400), title="essai")
@@ -116,7 +117,7 @@ def passe():
     libre = dessin([etiquette(80, 60, "b 30"), etiquette(250, 60, "P"), texte(60, 150, "voile")])
     chk("des étiquettes qui ne se touchent pas : à l'écran, le dessin est rendu TEL QUEL ; dans la note, aucune ne bouge",
         ET.degager(libre, largeur_prudente, pt) is libre and not ET.disposer(libre, largeur_prudente, pt)[1].deplacees)
-    deux = dessin([S._group(["dm"], [S._path(["dln"], [[(60, 70), (160, 70)]]), etiquette(100, 60, "b 30")])], [etiquette(108, 62, "P")])
+    deux = dessin([KIT._group(["dm"], [KIT._path(["dln"], [[(60, 70), (160, 70)]]), etiquette(100, 60, "b 30")])], [etiquette(108, 62, "P")])
     d, bilan = ET.disposer(deux, largeur_prudente, pt)
     chk("deux étiquettes l'une sur l'autre : la passe en déplace UNE, elles ne se touchent plus, dans la vue",
         ET.chevauchements(deux, largeur_prudente, pt) and len(bilan.deplacees) == 1 and not bilan.refus
@@ -125,7 +126,7 @@ def passe():
     chk("à l'écran, l'étiquette déplacée reste dans son groupe, à son rang (la cote et sa valeur se survolent ensemble)",
         not ET.chevauchements(e, largeur_prudente, pt) and [p.get("cls") for p in e.corps] == [["dm"]] and textes(e.corps) == ["b 30"]
         and textes(e.cotes)[:1] == ["P"], (e.corps, e.cotes))
-    plaque = S._poly(["ps"], [(20, 20), (380, 20), (380, 180), (20, 180)])
+    plaque = KIT._poly(["ps"], [(20, 20), (380, 20), (380, 180), (20, 180)])
     d = ET.ranger(dessin([etiquette(100, 60, "8×Ø22"), plaque]), largeur_prudente, pt)
     rangs = [("t" if textes([p]) else "f") for p in list(d.corps) + list(d.cotes)]
     chk("une pièce peinte après une étiquette ne la couvre plus : les formes d'abord, les textes ensuite", "".join(rangs) == "ft", rangs)
@@ -180,7 +181,7 @@ def mesurer(liste):
     """(vues qui se touchent avant, à l'écran après, dans la note après, refus) — la note : textes à 7 pt, à la largeur de Carlito."""
     avant, ecran, note, refus = [], [], [], []
     for d in liste:
-        pt = S.TEXTE_ECRAN / d.fs
+        pt = KIT.TEXTE_ECRAN / d.fs
         nom = d.aria[:40]
         if ET.chevauchements(d, largeur_prudente, pt):
             avant.append(nom)
@@ -203,23 +204,23 @@ def main():
     avant, ecran, note, refus = mesurer(liste)
     chk(f"{len(liste)} vues ({len(avant)} où deux étiquettes se touchaient) : aucun chevauchement à l'écran ni dans la note, aucun refus",
         len(liste) > 100 and avant and not ecran and not note and not refus, (len(liste), ecran[:3], note[:3], refus[:3]))
-    bruts = [t for d in liste for t in re.findall(r"<text.*?</text>", S.vers_svg(d), re.S) if re.search(r"[A-Za-zα-ωΑ-Ω]_[A-Za-z0-9]", re.sub(r"<[^>]*>", "", t))]
+    bruts = [t for d in liste for t in re.findall(r"<text.*?</text>", KIT.vers_svg(d), re.S) if re.search(r"[A-Za-zα-ωΑ-Ω]_[A-Za-z0-9]", re.sub(r"<[^>]*>", "", t))]
     chk("aucune étiquette n'écrit un « lettre_indice » brut", not bruts, bruts[:3])
     print("== 5. mutations")
     v = ET.chevauchements
     ET.chevauchements = lambda *a: []
-    e2 = [ET.degager(d, largeur_prudente, S.TEXTE_ECRAN / d.fs) for d in liste]
+    e2 = [ET.degager(d, largeur_prudente, KIT.TEXTE_ECRAN / d.fs) for d in liste]
     ET.chevauchements = v
-    chk("la passe de l'écran éteinte : des étiquettes se touchent", sum(bool(v(d, largeur_prudente, S.TEXTE_ECRAN / d.fs)) for d in e2) == len(avant))
+    chk("la passe de l'écran éteinte : des étiquettes se touchent", sum(bool(v(d, largeur_prudente, KIT.TEXTE_ECRAN / d.fs)) for d in e2) == len(avant))
     c = ET._chercher
     ET._chercher = lambda *a, **k: None
     m = mesurer(liste)
     ET._chercher = c
     chk("la recherche de place qui échoue : des refus, tous en légende", bool(m[3]), m[3][:3])
-    mi = S.morceaux_indice
-    S.morceaux_indice = lambda t: [(str(t), False)]
-    chk("les symboles laissés bruts : « h_ef » se lit", "h_ef" in S.vers_svg(dessin([texte(50, 60, "h_ef = 100")])))
-    S.morceaux_indice = mi
+    mi = KIT.morceaux_indice
+    KIT.morceaux_indice = lambda t: [(str(t), False)]
+    chk("les symboles laissés bruts : « h_ef » se lit", "h_ef" in KIT.vers_svg(dessin([texte(50, 60, "h_ef = 100")])))
+    KIT.morceaux_indice = mi
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     return 1 if KO else 0
 

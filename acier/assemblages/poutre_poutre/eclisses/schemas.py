@@ -16,8 +16,8 @@ import math
 from acier import ecriture as EC
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
-from ..doubles_cornieres.schemas import (            # kit partagé
-    Options, Feuille, _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu, _section_I, _boulon_travers)
+from acier.assemblages.schemas_kit import (Options, Feuille, _rect, _poly, _path, _circle, _text, _group,  # kit partagé
+    _pieces, _hachures, _rect_rompu, _section_I, _boulon_travers)
 
 # Plan de principe : grandeurs calculées admises (une seule fois chacune)
 FABRICATION_CALC = frozenset({"Lp_s", "Lp_i", "Lp_w", "e1_w", "e2e_s", "e2e_i"})

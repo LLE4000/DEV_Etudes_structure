@@ -5,7 +5,7 @@ schémas du type, et le plan de principe sur l'A3).
 Les dessins sont ceux de l'écran (``<type>/schemas.py``) et le plan de principe celui du ``note.py`` du type, mêmes
 vues, mêmes échelles normalisées, même cartouche — qui dit « A3 paysage » (``plan_a3``). La colonne grise du gabarit
 (``acier/note_a3/dessins.py``) les lit par ``DessinateurSchemas`` : leur boîte, leur taille de texte, leur plus petit
-texte, et ``rapport.peindre``. Sur le papier, deux choses changent (``dessin_note``) :
+texte, et ``schemas_peintre.peindre``. Sur le papier, deux choses changent (``dessin_note``) :
 
 - une étiquette de valeur NULLE (« dc,sup 0 », « dc,inf 0 », « Δz 0 », « rc 0 ») n'est pas posée : à l'écran c'est
   une poignée qu'on clique pour saisir la profondeur ; imprimée, elle ne dit rien et recouvrait le nombre de boulons
@@ -17,13 +17,13 @@ from dataclasses import replace
 
 from acier.note_a3.dessins import Dessinateur
 from acier.assemblages.note_a3_mots import vocabulaire
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import largeur_note
+from acier.assemblages.schemas_peintre import largeur_note
 from acier.etiquettes import ranger
 
 PAPIER = "A3 paysage"
 # les symboles des dessins et des notations écrits comme les formules de la note (indice en ligne, comme hT ou zp)
 NOTATION = {"e_col": "ecol"}
-MARGE_DESSIN = 3             # la marge de ``peindre`` autour d'un dessin (doubles_cornieres/rapport.peindre)
+MARGE_DESSIN = 3             # la marge de ``peindre`` autour d'un dessin (schemas_peintre.peindre)
 
 
 def notations(texte):
@@ -137,8 +137,8 @@ def plus_petit_texte(dessin):
 
 
 class DessinateurSchemas(Dessinateur):
-    """Les dessins des schémas des assemblages (``doubles_cornieres/schemas.Dessin`` : boîte de vue, taille de texte
-    ``fs`` en mm de la scène) pour la colonne du dessin du gabarit A3 ; ``peindre`` : ``rapport.peindre`` du type."""
+    """Les dessins des schémas des assemblages (``schemas_kit.Dessin`` : boîte de vue, taille de texte
+    ``fs`` en mm de la scène) pour la colonne du dessin du gabarit A3 ; ``peindre`` : ``schemas_peintre.peindre``."""
     marge = MARGE_DESSIN
 
     def __init__(self, peindre):

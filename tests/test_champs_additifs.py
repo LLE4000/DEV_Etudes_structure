@@ -7,7 +7,7 @@ ne le remplissent — chacun SANS EFFET tant qu'on ne le remplit pas :
     ``acier.profiles.designation.ecrite``) ; ``data-choix`` garde la CLÉ (« CHS 60.3x2.5 ») ;
 (b) la bande des efforts de ``api_web/etabli_compact.entete`` : une valeur déjà ÉCRITE (un texte, « 125,125 », une saisie
     relue telle que saisie), posée telle quelle ;
-(c) ``dim`` et ``tag`` du kit de dessin des doubles cornières (``…/doubles_cornieres/schemas.Feuille``) : ``d["ecrit"]``,
+(c) ``dim`` et ``tag`` du kit des schémas des assemblages (``acier/assemblages/schemas_kit.Feuille``) : ``d["ecrit"]``,
     la valeur déjà écrite d'une cote (« 4,125 »).
 
 1. SANS le champ, la sortie est celle de cd0250f À L'OCTET : l'empreinte sha256 de chaque échantillon (sélecteurs, en-têtes,
@@ -27,7 +27,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
-from acier.assemblages.poutre_poutre.doubles_cornieres import schemas as K  # noqa: E402
+from acier.assemblages import schemas_kit as KIT  # noqa: E402
 from acier.profiles.designation import ecrite  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import etabli_compact as E  # noqa: E402
@@ -70,7 +70,7 @@ def entetes(bandes):
 
 
 def feuille(dims, tag):
-    S = K.Feuille({"x1": 0.0, "x2": 200.0, "y1": 0.0, "y2": 120.0}, 10.0, K.Options())
+    S = KIT.Feuille({"x1": 0.0, "x2": 200.0, "y1": 0.0, "y2": 120.0}, 10.0, KIT.Options())
     for d in dims:
         S.dim(dict(d))
     S.tag(50.0, 60.0, dict(tag))
@@ -126,12 +126,12 @@ chk("(c) une cote avec « ecrit » écrit la valeur écrite (« a = 200,125 », 
 print("\n3 · mutations")
 chk("mutation — un sélecteur qui poserait le libellé dans data-choix : la clé se perd (le contrôle 2 a rougirait)",
     re.findall(r'data-choix="([^"]*)"', s.replace('data-choix="CHS 60.3x2.5"', 'data-choix="CHS 60,3×2,5"'))[0] != "CHS 60.3x2.5")
-_vraie_val = K.Feuille.valeur
-K.Feuille.valeur = staticmethod(lambda d: K.f0(d["val"]) + " ")       # une brique qui change sa sortie SANS le champ
+_vraie_val = KIT.Feuille.valeur
+KIT.Feuille.valeur = staticmethod(lambda d: KIT.f0(d["val"]) + " ")       # une brique qui change sa sortie SANS le champ
 try:
     chk("mutation — le kit qui change sa sortie sans « ecrit » : l'empreinte de cd0250f rougit", h(kit(DIMS, TAG)) != AVANT["kit"])
 finally:
-    K.Feuille.valeur = _vraie_val
+    KIT.Feuille.valeur = _vraie_val
 _vraie_vb = E._valeur_bande
 E._valeur_bande = lambda v, nd: C.fr(v, 2) if not isinstance(v, str) else v
 try:

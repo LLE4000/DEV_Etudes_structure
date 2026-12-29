@@ -3,9 +3,9 @@
 des vues de la cornière, et le plan de principe).
 
 Les vues sont celles de l'écran (``acier/corniere/schemas.py`` : la coupe, l'élévation), sur le kit de dessin des
-assemblages (``Dessin``, ``rapport.peindre``) ; la colonne grise du gabarit (``acier/note_a3/dessins.py``) les lit par
+assemblages (``Dessin``, ``schemas_peintre.peindre``) ; la colonne grise du gabarit (``acier/note_a3/dessins.py``) les lit par
 le dessinateur des schémas (``acier.assemblages.note_a3_plan.DessinateurSchemas`` : leur boîte, leur taille de
-texte, leur plus petit texte, ``rapport.peindre``) et les refait jusqu'à ce que leur texte s'imprime à 7 pt.
+texte, leur plus petit texte, ``schemas_peintre.peindre``) et les refait jusqu'à ce que leur texte s'imprime à 7 pt.
 
 Le PLAN DE PRINCIPE (décisions du propriétaire du 12/12/2026 : le plan a toujours sa propre page, après le calcul,
 sans calcul dessus ; « laisse plan de principe ») : la COUPE cotée — le plan de principe de la cornière
@@ -17,7 +17,7 @@ import dataclasses
 from acier.assemblages.note_a3_plan import PT_PAR_MM, TEXTE_MIN_PT, DessinateurSchemas, ranger_note, texte_minimal
 from acier.assemblages.note_kit import fmt_echelle
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, ECHELLES, MM, TEXTE_MM
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre, peindre_echelle
+from acier.assemblages.schemas_peintre import peindre, peindre_echelle
 from acier.formats import f0
 from acier.assemblages import ed_saisi as ES
 from acier.note_a3.cartouche import peindre_cartouche

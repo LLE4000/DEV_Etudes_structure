@@ -295,7 +295,7 @@ def contour(e):
     cx, cy, R, Ri)``, ``dict(t="disque", cx, cy, R)`` — repère du moteur."""
     t = e["type"]
     if t == TYPE_I:
-        from ....poutre_poutre.doubles_cornieres.schemas import _section_I
+        from acier.assemblages.schemas_kit import _section_I
         pts = [(x, -(y - e["h"] / 2)) for x, y in _section_I(e["b"], e["h"], e["tw"], e["tf"], e["r"])]
         if e["rot"] == 90:
             pts = [(-y, x) for x, y in pts]

@@ -9,7 +9,7 @@ from acier.assemblages import note_a3 as A3
 from acier.assemblages import note_a3_mots as MOTS
 from acier.assemblages.note_kit import MSB
 from . import developpement, schemas, synthese
-from .rapport import peindre
+from acier.assemblages.schemas_peintre import peindre
 from .note import Note, PlanPrincipe, TITRE, PINCES_COURT, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS
 

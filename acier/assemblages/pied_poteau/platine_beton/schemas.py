@@ -25,9 +25,8 @@ import math
 from acier.js import N, mn, mx, js_str
 from acier import ecriture as EC
 from acier.formats import F
-from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partagé
-    Options, Feuille, Dessin,
-    _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu, _section_I)
+from acier.assemblages.schemas_kit import (Options, Feuille, Dessin, _rect, _poly, _path, _circle, _text,  # kit partagé
+    _group, _pieces, _hachures, _rect_rompu, _section_I)
 from .entrees import TYPE_CROSSE, TYPE_ETA
 from acier.assemblages import ed_saisi as ES
 

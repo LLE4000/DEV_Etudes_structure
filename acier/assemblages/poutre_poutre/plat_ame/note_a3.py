@@ -8,7 +8,7 @@ et le plan de principe."""
 from acier.assemblages import note_a3 as A3
 from acier.assemblages import note_a3_mots as MOTS
 from acier.assemblages.note_kit import MSB
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre
+from acier.assemblages.schemas_peintre import peindre
 from . import developpement, schemas, synthese
 from .note import Note, PlanPrincipeFP, TITRE, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS
