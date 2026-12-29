@@ -955,9 +955,9 @@ renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est
 | 1 | Réunir l'étape 5 de l'affichage avec la version en ligne | **faite**, en ligne le 27/12/2026 (`0cdfccef`) |
 | 2 | Poser un témoin d'identité : des milliers de réponses enregistrées par module | **faite** le 27/12/2026 : `docs/TESTS.md`, « Le témoin d'identité » ; 62 568 réponses dont 4 941 notes PDF |
 | 3 | Supprimer Streamlit — d'abord la liste des écarts entre Streamlit et le site, à trancher (`MIGRATION_STREAMLIT.md`) | **faite** le 28/12/2026, en deux temps mis en ligne à part : l'application et ses 101 fichiers sont retirés, la parité avec elle est gelée (`MIGRATION_STREAMLIT.md` § 8 ; la mesure `mesures/2026-12-27_retrait_streamlit.md`) ; puis les 123 définitions que plus rien n'appelait dans les fichiers gardés (la mesure `mesures/2026-12-28_code_mort_streamlit.md`) |
-| 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | **en cours** depuis le 28/12/2026, en cinq livraisons : les deux premières (4-A1, une bibliothèque par sujet ; 4-A2, le site n'ouvre plus les fichiers de l'ancienne application) sont en ligne depuis le 28/12/2026 ; la troisième, la charte de l'écran, est en ligne depuis le 29/12/2026 pour tout ce qui ne se voit pas (un seul fichier ; 24 jetons, dont une graisse par fichier de police et 14 tailles ; rien ne change à l'écran : `CHARTE_GRAPHIQUE.md`) ; la quatrième, la charte des notes PDF (un module, `ndc_pdf/charte.py` ; aucune note ne change), et la cinquième, un seul nom de clé par grandeur (27 clés d'état dans cinq modules ; une note enregistrée avant se relit par une table), sont en ligne depuis le 29/12/2026 (`e85da148`), parties ensemble après un seul parcours du navigateur pour les deux ; reste la partie visible de la charte de l'écran (63 règles réglées à la main, un demi-pixel d'écart : photos d'abord, accord du propriétaire ensuite) — le plan est `MIGRATION_ETAPE_4.md` |
-| 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | à faire |
-| 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | à faire |
+| 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | **faite** les 28 et 29/12/2026, en cinq livraisons : les deux premières (4-A1, une bibliothèque par sujet ; 4-A2, le site n'ouvre plus les fichiers de l'ancienne application) sont en ligne depuis le 28/12/2026 ; la troisième, la charte de l'écran, est en ligne depuis le 29/12/2026 pour tout ce qui ne se voit pas (un seul fichier ; 24 jetons, dont une graisse par fichier de police et 14 tailles ; rien ne change à l'écran : `CHARTE_GRAPHIQUE.md`) ; la quatrième, la charte des notes PDF (un module, `ndc_pdf/charte.py` ; aucune note ne change), et la cinquième, un seul nom de clé par grandeur (27 clés d'état dans cinq modules ; une note enregistrée avant se relit par une table), sont en ligne depuis le 29/12/2026 (`e85da148`), parties ensemble après un seul parcours du navigateur pour les deux ; la partie visible de la charte de l'écran (35 réglages à la main rangés après mesure au navigateur, un demi-pixel d'écart ; photos envoyées, accord du propriétaire le 29/12/2026) part avec l'étape 6 — le plan est `MIGRATION_ETAPE_4.md` |
+| 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | **faite** le 29/12/2026, en deux livraisons passées sous une même porte : les mises en page que le site n'imprimait plus et les copies réunies, puis les notes des poutres, des dalles et des prédalles, qui lisent le calcul du moteur au lieu de le refaire. Le site passe de 160 175 à 155 705 lignes, les lignes en copie de 5,3 % à 4,1 % ; aucune note, aucun écran ne change. Le plan et ce qui reste (un petit complément écrit, qui part avec l'étape 6 ; les moteurs jumeaux des assemblages, à l'étape 7 avec leur relecture) : `MIGRATION_ETAPE_5.md` ; les mesures `mesures/2026-12-29_notes_retirees_et_copies.md` et `mesures/2026-12-29_notes_sur_le_calcul_du_moteur.md` |
+| 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | **faite** le 29/12/2026 pour le code : chaque fichier des assemblages porte le nom de ce qu'il fait (le kit des schémas, le peintre des notes), la validation des exemples publiés quitte le site pour les tests (environ 2 000 lignes déplacées, aucune supprimée), la construction du site ne lit plus le dossier des maquettes. Passée sous la même porte que l'étape 5, son complément et la partie visible de la charte de l'écran. **Reste** la suppression des branches périmées : le relevé est écrit (59 branches sur 65), la suppression elle-même est refusée à la session par ses deux accès et revient au propriétaire, depuis son compte. Le plan : `MIGRATION_ETAPE_6.md` ; les mesures : `mesures/2026-12-29_rangement.md`, `mesures/2026-12-29_branches.md` |
 | 7 | Relire tout le code, norme par norme | à faire |
 
 Ensuite : un nouvel audit d'optimisation, les améliorations des modules et de la mise en page, puis les comptes en ligne.
@@ -975,6 +975,7 @@ grandeur, pas un engagement — le plan de l'étape 5 refera le relevé avant d'
   (1 408). Ce compte ne voit pas deux codes qui se ressemblent sans se répéter ligne à ligne : c'est le travail du plan.
 - *Ce qui sort du site sans être supprimé* (étape 6). Les `benchmark.py` des assemblages, expédiés au navigateur sans
   y servir : environ 2 000 lignes, qui rejoignent les tests.
+  *29/12/2026 : fait (étape 6) — les neuf bancs sont dans `tests/bancs_assemblages/`.*
 - *`site/maquettes/`* (étape 6). Ce dossier n'est PAS mort : la construction du site y prend les icônes et les noms
   des modules (`construire.py`, 572 lignes, comptées dans le site). Sa copie de la charte est PARTIE le 28/12/2026
   (étape 4, livraison 4-C : la charte n'a plus qu'un fichier, `site/web/css/charte.css`, que les maquettes lisent) —
@@ -982,6 +983,9 @@ grandeur, pas un engagement — le plan de l'étape 5 refera le relevé avant d'
   générateur des maquettes lui-même, s'il ne sert plus (environ 400 lignes). *Le chiffre de « 5 000 lignes de
   maquettes » dit d'abord au propriétaire était faux : il comptait les pages HTML que le générateur fabrique ;
   corrigé le jour même.*
+  *29/12/2026 : la construction du site ne lit plus ce dossier (étape 6) — les noms des modules et les icônes vivent dans
+  `site/web/modules_site.py` et `site/icones/`. Le générateur reste (680 lignes, comptées avec les outils) : il fabrique
+  les maquettes des pages encore à construire.*
 - *Ce que plus rien n'atteint* (étape 7 et audit) : les 385 définitions relevées à l'étape 3, 1 772 lignes, à relire
   une à une.
 - *L'estimation dite au propriétaire* : l'étape 5 retire 4 000 à 7 000 lignes ; à la fin de l'étape 7, le code hors
@@ -989,6 +993,9 @@ grandeur, pas un engagement — le plan de l'étape 5 refera le relevé avant d'
   retirer des fonctions : l'essentiel du code est du contenu unique (formules, écrans, dessins, notes). Le seul endroit
   où un gain plus fort est plausible, ce sont les assemblages ; il se chiffre avant de s'y engager, parce que c'est du
   calcul.
+- *Le mesuré de l'étape 5* (29/12/2026) : le code hors tests passe de 176 645 à 172 180 lignes (−4 465), dans la
+  fourchette annoncée. Le gain des assemblages est chiffré : un seul moteur pour les deux appuis retirerait environ
+  1 000 lignes ; il se fait à l'étape 7, famille par famille, avec la relecture (`MIGRATION_ETAPE_5.md` § 5).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
@@ -1140,6 +1147,7 @@ grue, garde-corps, plancher, poutre, Générateur SAF, soudures) l'écrivent tel
   `dessin_dalle.py` ; `dessin_profil.largeur_ecran` répète `commun.largeur_ecran` ; `_saisi` du sol face à
   `EC.repete`. Après l'étape 3 : le pli de la légende de l'enveloppe des grues peut descendre dans
   `beton/fondation_grue/schemas.py`.
+  *29/12/2026 : les trois premiers sont réunis (première livraison de l'étape 5). Reste le pli de la légende.*
 
 ## 4. Les questions à trancher par l'ingénieur
 

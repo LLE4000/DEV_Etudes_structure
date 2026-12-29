@@ -492,10 +492,16 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   notes des poutres et des dalles, que plus rien n'appelait depuis la planche du kit. Le compte et la preuve :
   `mesures/2026-12-29_notes_retirees_et_copies.md`. **Restent, pour la seconde livraison** : la seconde copie du
   calcul dans les notes des poutres et des dalles (`_compute_section`), et l'ancienne entrée `generer_rapport_pdf`.
+  **FAIT le 29/12/2026, seconde livraison** : les notes lisent le calcul du moteur, `modules/export_pdf.py` et
+  `modules/export_pdf_dalle.py` sont partis et le dossier `modules/` n'existe plus. Le compte et la preuve :
+  `mesures/2026-12-29_notes_sur_le_calcul_du_moteur.md`.
 - **Étape 6** (ranger les dossiers) : `modules/` ne contient plus que trois générateurs de notes, à déplacer ; le sort de
   `site/maquettes/` ; les bancs de validation des assemblages (`benchmark.py` des huit configurations et leurs textes
   d'exemple : 66 définitions que seules des suites rejouent encore), à ranger hors des dossiers que le site charge ; le
   fichier `doubles_cornieres/rapport.py`, qui ne porte plus que le peintre des scènes des notes, à renommer.
+  *29/12/2026 : `modules/` n'est plus à ranger — ses derniers fichiers sont partis avec l'étape 5.*
+  *29/12/2026 : étape 6 faite pour le code — les bancs sont dans `tests/bancs_assemblages/`, le peintre s'appelle
+  `acier/assemblages/schemas_peintre.py`, la construction ne lit plus `site/maquettes/` (`MIGRATION_ETAPE_6.md`).*
 - **Étape 7** (relire tout le code) : les COMMENTAIRES et les en-têtes qui racontent encore l'écran Streamlit — plus de
   400 lignes dans quelque 130 fichiers de code hors tests (relevé du 28/12/2026). La plupart disent d'où vient un
   calcul : une histoire, qui reste. Une vingtaine parlent au présent d'un écran qui n'existe plus (« l'écran Streamlit

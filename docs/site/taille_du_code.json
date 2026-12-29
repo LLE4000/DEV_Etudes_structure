@@ -2448,6 +2448,420 @@
      369
     ]
    }
+  },
+  {
+   "date": "2026-12-29",
+   "commit": "253a6970",
+   "etiquette": "migration, étape 5, première livraison : la page A4 des notes d'assemblages et l'ancienne mise en page des notes du béton retirées, les lectures communes des assemblages, quatre copies réunies",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     3172,
+     4748,
+     13
+    ],
+    "dalle": [
+     4459,
+     7084,
+     18
+    ],
+    "plancher": [
+     6817,
+     9512,
+     25
+    ],
+    "fondation_grue": [
+     5844,
+     8055,
+     21
+    ],
+    "taux": [
+     2270,
+     3197,
+     9
+    ],
+    "enrobage": [
+     1092,
+     1572,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1174,
+     1705,
+     12
+    ],
+    "profil": [
+     11590,
+     17393,
+     41
+    ],
+    "catalogue": [
+     2277,
+     3280,
+     9
+    ],
+    "corniere": [
+     4142,
+     6319,
+     16
+    ],
+    "flambement": [
+     1508,
+     2144,
+     8
+    ],
+    "assemblages": [
+     26123,
+     37872,
+     150
+    ],
+    "soudures": [
+     14115,
+     19333,
+     38
+    ],
+    "garde_corps": [
+     6464,
+     8975,
+     15
+    ],
+    "bois": [
+     2413,
+     3648,
+     11
+    ],
+    "sol": [
+     5246,
+     7446,
+     12
+    ],
+    "saf": [
+     7116,
+     9961,
+     28
+    ],
+    "prix_grues": [
+     5713,
+     7148,
+     22
+    ],
+    "bibliotheques": [
+     12133,
+     16294,
+     44
+    ],
+    "commun": [
+     28754,
+     40805,
+     136
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     16470,
+     20748,
+     100
+    ],
+    "tests": [
+     149232,
+     191335,
+     370
+    ]
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "commit": "c408c81a",
+   "etiquette": "migration, étape 5, seconde livraison : les notes de la poutre et de la dalle écrites sur le calcul du moteur, l'ancien générateur retiré",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     2739,
+     4148,
+     11
+    ],
+    "dalle": [
+     4112,
+     6583,
+     17
+    ],
+    "plancher": [
+     6817,
+     9512,
+     25
+    ],
+    "fondation_grue": [
+     5844,
+     8055,
+     21
+    ],
+    "taux": [
+     2270,
+     3197,
+     9
+    ],
+    "enrobage": [
+     1092,
+     1572,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1174,
+     1705,
+     12
+    ],
+    "profil": [
+     11590,
+     17393,
+     41
+    ],
+    "catalogue": [
+     2277,
+     3280,
+     9
+    ],
+    "corniere": [
+     4142,
+     6319,
+     16
+    ],
+    "flambement": [
+     1508,
+     2144,
+     8
+    ],
+    "assemblages": [
+     26123,
+     37872,
+     150
+    ],
+    "soudures": [
+     14115,
+     19333,
+     38
+    ],
+    "garde_corps": [
+     6464,
+     8975,
+     15
+    ],
+    "bois": [
+     2413,
+     3648,
+     11
+    ],
+    "sol": [
+     5246,
+     7446,
+     12
+    ],
+    "saf": [
+     7116,
+     9961,
+     28
+    ],
+    "prix_grues": [
+     5713,
+     7148,
+     22
+    ],
+    "bibliotheques": [
+     12133,
+     16294,
+     44
+    ],
+    "commun": [
+     28754,
+     40805,
+     136
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     16475,
+     20759,
+     100
+    ],
+    "tests": [
+     149236,
+     191411,
+     370
+    ]
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "commit": "1dff41a1",
+   "etiquette": "migration, étape 6 : le complément de l'étape 5, le rangement (6-A, 6-B) et la partie visible de la charte de l'écran",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     2739,
+     4148,
+     11
+    ],
+    "dalle": [
+     4112,
+     6583,
+     17
+    ],
+    "plancher": [
+     6817,
+     9512,
+     25
+    ],
+    "fondation_grue": [
+     5844,
+     8055,
+     21
+    ],
+    "taux": [
+     2270,
+     3197,
+     9
+    ],
+    "enrobage": [
+     1092,
+     1572,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1173,
+     1704,
+     12
+    ],
+    "profil": [
+     11590,
+     17393,
+     41
+    ],
+    "catalogue": [
+     2276,
+     3279,
+     9
+    ],
+    "corniere": [
+     4142,
+     6319,
+     16
+    ],
+    "flambement": [
+     1508,
+     2144,
+     8
+    ],
+    "assemblages": [
+     24033,
+     35442,
+     152
+    ],
+    "soudures": [
+     14114,
+     19332,
+     38
+    ],
+    "garde_corps": [
+     6464,
+     8975,
+     15
+    ],
+    "bois": [
+     2412,
+     3647,
+     11
+    ],
+    "sol": [
+     5246,
+     7446,
+     12
+    ],
+    "saf": [
+     7116,
+     9961,
+     28
+    ],
+    "prix_grues": [
+     5713,
+     7148,
+     22
+    ],
+    "bibliotheques": [
+     12112,
+     16278,
+     44
+    ],
+    "commun": [
+     28241,
+     40158,
+     136
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     16996,
+     21439,
+     101
+    ],
+    "tests": [
+     151246,
+     193956,
+     380
+    ]
+   }
   }
  ]
 }

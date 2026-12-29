@@ -121,3 +121,18 @@ on renomme ce qui trompe, pas ce qui est seulement perfectible.
   faite : les objets lus sont les mêmes (72 icônes, 21 pictogrammes, 21 modules dans 3 familles) ; l'ancien et le
   nouveau générateur produisent les six mêmes pages, à l'octet. Reste dû : la construction du site, dont les pages
   doivent sortir identiques à l'octet.
+- 29/12/2026 — 6-B, la preuve par la construction : deux constructions, sur `a027c474` et sur `4ea573e4`. Les 28 pages ne
+  diffèrent que par le jeton de construction ; `versions.js`, `note.zip`, les scripts, les feuilles de style et les
+  polices sont identiques à l'octet ; `moteur.zip` garde ses 491 fichiers, deux changent par leurs commentaires.
+- 29/12/2026 — le propriétaire demande de mettre en ligne ce qui est prêt et de supprimer les branches périmées. La partie
+  visible de la charte de l'écran (étape 4) rejoint la branche (`5b1b514e`). 6-C : le relevé des branches est écrit
+  (`mesures/2026-12-29_branches.md`) ; leur suppression est REFUSÉE à la session par ses deux accès (erreur 403 à la
+  poussée ; puis, avec l'accord du propriétaire, erreur 403 à l'interface de GitHub) : elle revient au propriétaire,
+  depuis son compte.
+- 29/12/2026 — UNE porte pour l'étape 5, son complément, 6-A, 6-B et la partie visible de la charte, sur `1dff41a1` (le
+  site construit : `6e29986c`). Les suites : 293 vertes sur 295 au premier passage, deux qui suivent le rangement
+  (corrigées `980a1c19`, `c428ff1f`). Le navigateur : 94 morceaux verts sur 95 ; il TROUVE un débord de 1 px du tableau
+  des armatures sur un écran de 1440 px, dû à la partie visible de la charte et corrigé (`691554ea`). Les notes PDF : 3
+  328, aucune ne change (registre réécrit, `70e47214`) ; les dix gardes sont vertes (642 contrôles). Les suites TROUVENT
+  ensuite que le site construit n'avait pas suivi la feuille corrigée : il est reconstruit (`350c5528`). La mesure :
+  `mesures/2026-12-29_rangement.md`.
