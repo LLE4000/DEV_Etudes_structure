@@ -30,7 +30,6 @@ from . import saf_saisie as SS
 
 N = C.NBSP
 CARTES = (("sigma", "Contrainte"), ("w", "Tassement"), ("armatures", "Armatures"), ("aucune", "Sans carte"))
-MOMENT_UNITE = ("kN·m/m", 1.0, 1)
 CLASSES = {"p": "ok", "f": "warn", "r": "nok", "n": "inc", "x": "nok"}
 ETATS = {"ok": "Conforme", "warn": "Conforme", "nok": "Non conforme", "inc": "Données incomplètes"}
 CONTROLES = {"ok": "Conforme", "warn": "À vérifier", "nok": "Non conforme"}          # (la carte CONTRÔLES : sans taux)
@@ -39,10 +38,6 @@ ENVELOPPE_CAS, ENVELOPPE_K = "Enveloppe des cas", "Enveloppe des k"
 NON_VERIFIES = ("la fissuration", "les efforts horizontaux et les moments aux pieds de la grue",
                 "la stabilité sous charges majorées (un pied qui s'arrache)", "la torsion",
                 "les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)")
-
-
-def _kpa(x: float) -> str:
-    return C.fr(x, 1)
 
 
 def _k(k: float) -> str:

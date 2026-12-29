@@ -56,10 +56,6 @@ def texte_valeur(v) -> str:
     return str(v)
 
 
-def _ref_txt(ref) -> str:
-    return "|".join(str(x) for x in ref)
-
-
 def _ref_de(base: Dict, sorte: str, ident: str, cle: str) -> Tuple:
     """La référence d'une case depuis l'écran : (« grue », id, champ) ou (« poste », code, nom du catalogue)."""
     if sorte == "grue":

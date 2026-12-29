@@ -20,15 +20,12 @@ from decimal import ROUND_HALF_UP, Decimal
 RWK = {"C20/25": 23.5, "C25/30": 28.0, "C30/37": 35.0, "C35/45": 42.0, "C40/50": 47.5}
 BETONS = tuple(RWK)
 ALIAS_BETON = {"C45/50": "C40/50"}            # le libellé du classeur pour R'wk = 47,5
-BETON_DEFAUT = "C30/37"
 
 # σs écrit dans la formule de μ, et fy — « Base de données »!A11:A13, B16:B18
 SIGMA_S_MU = {"BE220": 131.0, "BE400": 240.0, "BE500": 300.0}
 FY = {"BE220": 220.0, "BE400": 400.0, "BE500": 500.0}
 ACIERS = tuple(FY)
-ACIER_DEFAUT = "BE500"
 
-N_EQUIVALENCE = 15.0                           # coefficient d'équivalence acier / béton
 DIVISEUR_BETON = 2.7                           # σ'b = R'wk / 2,7
 DIVISEUR_ACIER = 1.5                           # σadm = fy / 1,5
 TAUX_PERFOS = 150.0                            # N/mm² : taux de travail des perfos (effort horizontal)

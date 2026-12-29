@@ -25,7 +25,8 @@ API
 ---
     nouvelle_predalle() / nouvelle_section(nom) / nouvelle_couche(base) / nom_section_suivant(predalle)
     normaliser(predalle) -> dict          copie complétée et contrôlée (ValueError hors du domaine de l'écran)
-    distance_auto(couche, rang, face, principale, enrobage, jeu, h_pre) -> float    l'axe automatique (cm)
+    position_auto(couche, rang, face, principale, enrobage, h_pre) -> float    la position RÉELLE automatique (cm) ;
+                                          son axe de calcul : beton/position.axe_calcul(position, jeu, arrondi)
     pose(face, rang, principale) -> str   « predalle » | « sur_predalle » | « superieure » (où la règle pose la couche)
     verifier(predalle) -> dict            le calcul de toutes les sections
     candidats_base(predalle, i_section, face, familles=None) -> list   le sélecteur de la nappe de base d'une face
@@ -69,13 +70,8 @@ H_PRE_SI_NUL = 6.0          # cm : « float(h_pre or 6.0) » dans _auto_dist_cou
 
 POSES = {"predalle": "dans la prédalle", "sur_predalle": "sur la prédalle", "superieure": "depuis le dessus"}
 FAMILLES = MD.FAMILLES
-direction_secondaire = MD.direction_secondaire
 ordre_faces = MD.ordre_faces
-titre_face = MD.titre_face
-couche_libelle = MD.couche_libelle
-couche_valeur = MD.couche_valeur
 couche_diametre = MD.couche_diametre
-couche_as_par_m = MD.couche_as_par_m
 candidat_nom = MD.candidat_nom
 lire_candidat = MD.lire_candidat
 
@@ -110,14 +106,6 @@ def termes_auto(c: dict, rang: int, face: str, principale: str, enrobage: float,
     if pose(face, rang, principale) == "sur_predalle":
         return [("h_p", float(h_pre or H_PRE_SI_NUL)), ("Ø/2", d / 20.0)]
     return [("c", float(enrobage or MD.ENROBAGE_SI_NUL)), ("Ø/2", d / 20.0)]
-
-
-def distance_auto(c: dict, rang: int, face: str, principale: str, enrobage: float, jeu: float, h_pre: float,
-                  arrondi: float = P.ARRONDI) -> float:
-    """L'axe de CALCUL automatique (cm) : ⌈position réelle + jeu de pose⌉ au pas d'arrondi — le jeu vaut pour toute
-    couche, celles de la peau comprises (décision du propriétaire du 13/11/2026 : une prédalle de 6 cm garde c = 3 cm et
-    le jeu de 1 cm)."""
-    return P.axe_calcul(position_auto(c, rang, face, principale, enrobage, h_pre), jeu, arrondi)
 
 
 def _positions_auto(p: dict) -> list:

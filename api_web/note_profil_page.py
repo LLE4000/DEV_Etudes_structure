@@ -34,7 +34,6 @@ from acier.barre import ame as AM
 from acier.barre import combinaisons as CO_
 from acier.barre import dispositions as DI
 from acier.barre import developpement as DV
-from acier.barre import ec3_deversement as DVR
 from acier.barre import moteur as MO
 from acier.barre import parametres as PA
 from acier.barre import resultat as RE
@@ -256,44 +255,10 @@ def propre(h: str, norme: str = "") -> str:
     return h
 
 
-# la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le
-# solveur, quand la formule (E.1) est hors domaine : la ligne sous Mcr de son chapitre (``developpement.LIGNE_SOLVEUR``)
-MOT_MCR_FORMULE = "Mcr : formule (E.1) de l'annexe E ANB, tronçon par tronçon."
-MOT_MCR_SOLVEUR = "Mcr : solveur de déversement (moments réels, hauteur des charges, maintiens)."
-
-
-def propres_ec3(el: Dict, x: Dict) -> List[str]:
-    """Ce que la note compose de ce que le moteur NOMME pour l'Eurocode 3 : la source de fy, celle de M_cr, k_c, C₁, I_t
-    et I_w (la note A4 : ``propres`` ; fu n'y est plus : aucune vérification des barres ne l'emploie, ``ec3_section``)."""
-    G = x.get("grandeurs") or {}
-    out = []
-    if G.get("fy_source"):
-        out.append(f"fy selon l'épaisseur (t = {EC.saisie(G['t'], 1)} mm) : {G['fy_source']}." if G.get("t") else f"fy : {G['fy_source']}.")
-    D_ = G.get("deversement") or {}
-    if D_.get("cas") == "calcule":
-        if (D_.get("mcr") or {}).get("retenu") == "annexe_E":
-            out.append(MOT_MCR_FORMULE)
-        elif not D_.get("Mcr_donne"):
-            out.append(MOT_MCR_SOLVEUR)
-        if D_.get("methode") == DVR.METHODE_LAMINES:
-            out.append(f"kc = {F(D_['kc'], 2)} : tableau 6.6." if D_.get("kc_tabule") else "kc = 1 : diagramme hors tableau 6.6.")
-    ids = {v["id"] for v in x["verifications"]}
-    if ids & {"E-661", "E-662"} and D_.get("cas") == "calcule":
-        out.append("C1 = Mcr,c/Mcr,0 du solveur (annexe E ANB : méthode avancée admise).")
-    if D_.get("cas") == "calcule" or (G.get("flambement") or {}).get("T"):
-        out.append("It et Iw : formules des trois plats (It côté sûr)." if el.get("prs") else "It et Iw : catalogue du site.")
-    return out
-
-
 def _prefixe(nom: str, h: str) -> str:
     """Une hypothèse précédée du nom de sa méthode (« ELS — … ») ; une hypothèse qui commence par ce nom le garde une
     fois (« Âme : hw/tw = … »)."""
     return h if h.startswith(nom + " ") or h.startswith(nom + ":") else f"{nom} — {h}"
-
-
-def _solveur_dit(rv: Dict) -> bool:
-    """Le chapitre du déversement dit déjà d'où vient Mcr (la formule (E.1) hors domaine : ``developpement.LIGNE_SOLVEUR``)."""
-    return any(DV.MOT_HORS_DOMAINE in (v.get("messages") or ()) for x in rv["methodes"].values() for v in x["verifications"])
 
 
 def _blocage_dit(rv: Dict) -> bool:

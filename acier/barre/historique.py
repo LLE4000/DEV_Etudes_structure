@@ -81,7 +81,6 @@ EPAISSEUR_DOC = 80.0            # mm : au-delà, une épaisseur que la doc ne pr
 # note en écrit, en entier et en court
 SOURCE_NOMINALE, FY_NOMINALE = "f_y nominale, comme les classeurs du bureau", "nominale"
 C_CHARGES = 0.85                # charges appliquées sur la barre (doc p. 21)
-MODES_C = ("unite", "moments", "charges")
 TOLERANCE = 0.05                # la « classe de précision de 5 % » des exemples (doc p. 13, 23) — option, éteinte
 OK, NOK, NON_COUVERT, HORS_DOMAINE, BLOQUE = RE.OK, RE.NOK, RE.NON_COUVERT, RE.HORS_DOMAINE, RE.BLOQUE      # une seule source : resultat.py
 # les raisons d'un verdict bloqué, en une ligne (le verdict de l'écran la dit ; le calcul pris pour information est dans les

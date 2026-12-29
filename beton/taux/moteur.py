@@ -161,11 +161,6 @@ def contour_ligne(forme: str, sec: dict, largeur=None) -> float:
     raise ValueError(f"forme de ligne inconnue : {RF.repete(forme)}")
 
 
-def longueur_ligne(forme: str, d_mm: float, sec: dict, largeur=None) -> float:
-    """La longueur développée d'une ligne d'étriers (m) : son contour et deux retours de max(10·Ø ; 70 mm)."""
-    return contour_ligne(forme, sec, largeur) + 2.0 * retour_etrier(d_mm) / 1000.0
-
-
 # ============================================================ les formules, telles que le moteur les a calculées
 def _f(cle: str, symbole: str, termes: list, resultat, unite: str) -> dict:
     return {"cle": cle, "symbole": symbole, "termes": [{"symbole": s, "valeur": v, "unite": u} for s, v, u in termes],

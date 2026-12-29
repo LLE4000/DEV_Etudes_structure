@@ -17,11 +17,6 @@ GRAS = "Carlito-Bold"          # ce qui ressort : un résultat, un verdict, un e
 ITALIQUE = "Carlito-Italic"    # les variables des formules
 TITRE = "Poppins-Medium"       # les titres et les grandes valeurs
 SYMBOLES = "Sym"               # les symboles des formules, et le caractère qu'une police n'a pas
-# Les notes des poutres et des dalles en béton armé (``modules/export_pdf*.py``) s'écrivent dans les polices de BASE du
-# format PDF : elles ne s'embarquent ni ne s'enregistrent. Les changer pour une police de ``fonts.FONTS`` demande de
-# l'enregistrer d'abord (``fonts.register_all``), et de revoir la mise en page de ces deux notes.
-BASE = "Helvetica"
-BASE_GRAS = "Helvetica-Bold"
 # Le kit employé SANS style : ses valeurs par défaut. Toutes les notes du site lui passent le leur.
 KIT, KIT_GRAS, KIT_ITALIQUE = "Heros", "Heros-Bold", "Heros-Italic"
 

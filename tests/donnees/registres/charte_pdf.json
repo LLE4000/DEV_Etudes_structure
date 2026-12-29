@@ -24,11 +24,9 @@
   "api_web/note_saf.py": 21,
   "api_web/prix_grues_rapport.py": 37,
   "bois/poutre/note.py": 7,
-  "modules/export_pdf.py": 6,
-  "modules/export_pdf_dalle.py": 2,
   "ndc_pdf/styles.py": 29,
   "plancher/charges/note.py": 24
  },
- "total": 323,
+ "total": 315,
  "raisons": {}
 }

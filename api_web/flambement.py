@@ -575,11 +575,6 @@ def _torsion_lignes(r: Dict) -> List[Dict]:
     return out
 
 
-def _sub(s: str) -> str:
-    """« N_b,y,Rd » → N<sub>b,y,Rd</sub> (HTML)."""
-    return _grecs(C.symb_math(s))
-
-
 def _tableau(r: Dict) -> List[Dict]:
     sec = r["section"]
     sA = "A<sub>eff</sub>" if sec["classe"] == 4 else "A"

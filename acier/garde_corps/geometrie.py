@@ -27,7 +27,6 @@ FORMES = {"droit": "droit", "L": "en L", "U": "en U"}
 N_TRONCONS = {"droit": 1, "L": 2, "U": 3}
 EXTREMITES = {"montant": "montant d'extrémité", "mur": "lisse ancrée dans le mur"}
 SYSTEMES = {"montants": "montants verticaux", "mur": "lisse ancrée au mur"}
-SYSTEMES_LONG = {"montants": "montants verticaux sur platine", "mur": "lisse horizontale ancrée dans un mur (consoles)"}
 H_DEFAUT = 1100.0
 S_MAX_DEFAUT = 1000.0
 

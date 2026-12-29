@@ -50,7 +50,6 @@ FAMILLES = ("L", "LI")                           # cornières à ailes égales, 
 LIBELLES_FAMILLE = {"L": "Ailes égales", "LI": "Ailes inégales"}
 LIBELLES_CONFIGURATION = {"A": "aile horizontale en bas", "B": "aile horizontale en haut"}
 LIBELLES_MODE = {HISTORIQUE: "méthode historique du bureau", EQUILIBRE: "équilibre"}   # (K2.6 : sans « classeur P8 »)
-LIBELLES_ETAT_LIMITE = {ELS: "ELS — contraintes admissibles (f_y/coef)", ELU: "ELU — critère de von Mises (f_y/γ_M0, γ_M0 = 1,0)"}
 LIBELLES_SUPPORT = {VOILE: "voile en béton", POUTRE: "poutre en béton"}
 LIBELLES_TYPE_ANCRAGE = {"mecanique": "cheville mécanique", "chimique": "cheville chimique (tige scellée)",
                          "traversant": "boulon traversant"}

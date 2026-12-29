@@ -142,11 +142,6 @@ def fusion_statuts(*etats: str) -> str:
     return OK
 
 
-def arrondi_demi_cm(x_cm: float) -> float:
-    """Arrondi au 0,5 cm SUPÉRIEUR — _round_up_to_half_cm."""
-    return math.ceil(float(x_cm) * 2.0) / 2.0
-
-
 def direction_secondaire(p: str) -> str:
     return "y" if p == "x" else "x"
 
@@ -224,12 +219,6 @@ def position_auto(c: dict, enrobage: float) -> float:
     """La position RÉELLE automatique de la couche (cm) : au contact de l'enrobage, c + Ø/2 (beton/position.py) ; un
     enrobage nul est lu 3,0 cm (« or 3.0 », la lecture de l'écran Streamlit)."""
     return P.sur_parement(float(enrobage or ENROBAGE_SI_NUL), couche_diametre(c))
-
-
-def distance_auto(c: dict, enrobage: float, jeu: float, arrondi: float = P.ARRONDI) -> float:
-    """L'axe de CALCUL automatique de la couche (cm) : ⌈c + Ø/2 + jeu de pose⌉ au pas d'arrondi (beton/position.py,
-    la règle du 13/11/2026 — c'était c + ⌈Ø/2⌉ + jeu, l'arrondi sur le seul demi-Ø)."""
-    return P.axe_calcul(position_auto(c, enrobage), jeu, arrondi)
 
 
 def detail_auto(c: dict, enrobage: float, jeu: float, arrondi: float = P.ARRONDI) -> dict:

@@ -35,22 +35,20 @@ couche que le site a empilée — ces deux derniers d'après ``auto``, ``empilee
 ``dalle_positions.annoter`` les pose ; sans annotation, le résultat du moteur dit « saisi » d'un axe que le site lui a
 imposé.
 """
-import math
 from html import escape
 from typing import Dict, List, Optional, Tuple
 
 from . import commun as C
-from . import dalle_nappes as NAP
-from .dessin_dalle import (_cote_v, cotes_de_cote, debord_plan, dispositions_toutes, ecran, en_tete_section, entre_barres, entrees_plan,
-                           legende_nappes, marges, piece, poser_blocs, rappel_replie)
+# (29/12/2026, migration, étape 5) ce que la coupe et le plan d'une prédalle ont de commun avec ceux d'une dalle se lit
+# dans le dessin des dalles : les couleurs, l'écriture d'une cote, d'un texte, d'un trait, d'une rupture, la fenêtre de
+# la vue, la position des barres, les sollicitations (22 définitions étaient recopiées ici, identiques)
+from .dessin_dalle import (BETON, COTE, EFFORT, ENCRE, PAPIER_PLAN, _attache, _cote_h, cotes_de_cote, _couleur,
+                           debord_plan, dispositions_toutes, ecran, _efforts, en_tete_section, _f, fenetre, _fleche,
+                           legende_nappes, _ligne, marges, _mm, piece, poser_blocs, positions, rappel_replie, _rupture_v,
+                           _teinte, _texte_vue, _txt)
+from .dessin_dalle import _plan as _plan_dalle
 
-ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
-PAPIER_PLAN = "#F1F3F6"
-COULEURS = ("#1F2A3D", "#1F5FA8", "#A9670F", "#23704A")     # la base, puis les renforts 1, 2, 3 (barres coupées, plan)
-TEINTES = ("#A3AEC0", "#93B9E6", "#E2BE84", "#8FC7A6")      # les mêmes, en clair : barres parallèles au plan de coupe
-POLICE = "system-ui,Arial,sans-serif"
-LARGEUR_VUE_MAX = 1200.0                                     # mm : au-delà, la bande est dessinée en partie
 POSES = {"predalle": "dans la prédalle", "sur_predalle": "sur la prédalle", "superieure": ""}
 # le JOINT (lot 5) : les barres de couture, d'une couleur à elles ; le jour dessiné entre deux prédalles et la marge vue au-delà
 # des barres (conventions de dessin, pas des données de calcul)
@@ -58,57 +56,6 @@ COUTURE = "#B5470B"
 JOUR_JOINT = 20.0                                            # mm
 JOUR_REMPLI = 40.0                                           # mm : les joints déclarés remplis (la case de la rubrique 1)
 MARGE_JOINT = 200.0                                          # mm, de chaque côté, au-delà du bout des barres
-
-
-def _f(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".")
-
-
-def _mm(x: float) -> str:
-    """Une cote en mm, à la française : « 1 000 », « 35 », « 32,5 »."""
-    return C.saisie(round(x, 1), 0, 1)
-
-
-def _txt(x, y, t, taille, ancre="middle", couleur=ENCRE, gras=True, extra="") -> str:
-    poids = ' font-weight="600"' if gras else ""
-    return (f'<text x="{_f(x)}" y="{_f(y)}" text-anchor="{ancre}" font-size="{_f(taille)}" fill="{couleur}" '
-            f'font-family="{POLICE}"{poids}{extra}>{t}</text>')
-
-
-def _ligne(x1, y1, x2, y2, couleur=COTE, ep=1.0, extra="") -> str:
-    return (f'<line x1="{_f(x1)}" y1="{_f(y1)}" x2="{_f(x2)}" y2="{_f(y2)}" stroke="{couleur}" '
-            f'stroke-width="{_f(ep)}"{extra}/>')
-
-
-def _cote_h(x1, x2, y, texte, u) -> str:
-    """Une cote horizontale : ligne, deux traits obliques, le nombre au-dessus."""
-    t = 0.28 * u
-    return (_ligne(x1, y, x2, y, COTE, 0.05 * u) + _ligne(x1 - t, y + t, x1 + t, y - t, ENCRE, 0.06 * u)
-            + _ligne(x2 - t, y + t, x2 + t, y - t, ENCRE, 0.06 * u) + _txt((x1 + x2) / 2, y - 0.35 * u, texte, 0.8 * u))
-
-
-def _attache(x1, y1, x2, y2, u) -> str:
-    return _ligne(x1, y1, x2, y2, COTE, 0.04 * u, f' stroke-dasharray="{_f(0.2 * u)} {_f(0.15 * u)}"')
-
-
-def _rupture_v(x, y1, y2, u) -> str:
-    """Une ligne de rupture verticale (la bande continue au-delà) : un trait fin brisé en son milieu."""
-    m, z = (y1 + y2) / 2, min(0.7 * u, 0.3 * (y2 - y1))
-    pts = [(x, y1 - 0.4 * u), (x, m - z), (x + 0.45 * z, m - 0.35 * z), (x - 0.45 * z, m + 0.35 * z), (x, m + z), (x, y2 + 0.4 * u)]
-    return (f'<polyline points="{" ".join(f"{_f(a)},{_f(b)}" for a, b in pts)}" fill="none" stroke="{ENCRE}" '
-            f'stroke-width="{_f(0.05 * u)}"/>')
-
-
-def _fleche(x1, y1, x2, y2, u, couleur=ENCRE, ep=None) -> str:
-    """Une flèche du repère des directions."""
-    ep = ep or 0.07 * u
-    a = math.atan2(y2 - y1, x2 - x1)
-    L, w = 0.45 * u, 0.2 * u
-    bx, by = x2 - L * math.cos(a), y2 - L * math.sin(a)
-    p1 = (bx + w * math.sin(a), by - w * math.cos(a))
-    p2 = (bx - w * math.sin(a), by + w * math.cos(a))
-    return (_ligne(x1, y1, bx, by, couleur, ep)
-            + f'<polygon points="{_f(x2)},{_f(y2)} {_f(p1[0])},{_f(p1[1])} {_f(p2[0])},{_f(p2[1])}" fill="{couleur}"/>')
 
 
 def _hachures(x, y, w, h, pas, ep) -> str:
@@ -127,40 +74,6 @@ def _hachures(x, y, w, h, pas, ep) -> str:
 
 
 # ------------------------------------------------------------------ la position des barres (convention de dessin)
-def positions(c: Dict, b_mm: float, j: int) -> List[float]:
-    """Les abscisses (mm, depuis le bord de la bande) des barres d'une couche : « n barres » réparties également dans la
-    bande (une demi-maille aux bords) ; treillis et barres à leur espacement, autant de barres que la bande en porte
-    (b / e arrondi), centrées sur la bande (base) ou intercalées d'une demi-maille (renfort)."""
-    if c["type"] == "n_barres":
-        pas = b_mm / c["n"]
-        return [pas * (k + 0.5) for k in range(c["n"])]
-    pas = float(c["esp"])
-    n = max(1, round(b_mm / pas))
-    debut = (b_mm - (n - 1) * pas) / 2
-    xs = [debut + k * pas for k in range(n)]
-    if j > 0:
-        xs = [x + pas / 2 for x in xs if x + pas / 2 < b_mm]
-    return xs
-
-
-def fenetre(b_mm: float) -> Tuple[float, float]:
-    """La partie dessinée de la bande : (début, largeur), centrée, d'au plus LARGEUR_VUE_MAX."""
-    W = min(b_mm, LARGEUR_VUE_MAX)
-    return (b_mm - W) / 2, W
-
-
-def _couleur(j: int) -> str:
-    return COULEURS[j % len(COULEURS)]
-
-
-def _teinte(j: int) -> str:
-    return TEINTES[j % len(TEINTES)]
-
-
-
-def _texte_vue(b_mm: float, W: float) -> str:
-    return f"b = {_mm(b_mm)}" if W >= b_mm else f"{_mm(W)} vus sur b = {_mm(b_mm)}"
-
 
 def _pose_txt(c: Dict, principale: str = "", fil: bool = False) -> str:
     """Où la couche est posée, pour la légende : posée par le site sur la nappe principale (``empilee``) — sur ce qui la
@@ -352,20 +265,6 @@ def _cle_betons(large: float, u: float, y: float, h_mm: float, hp_mm: float) -> 
     return "".join(g), h
 
 
-def _efforts(s: Dict) -> str:
-    parts = []
-    for dk in ("x", "y"):
-        for cote in ("inf", "sup"):
-            m = s[f"M{dk}_{cote}"]
-            if m:
-                parts.append(f"M<tspan font-size='70%' dy='.3em'>{dk},{cote}</tspan><tspan dy='-.21em'> = {C.saisie(m)}</tspan>")
-    txt = " · ".join(parts)
-    txt = (txt + " kN·m") if parts else "aucun moment"
-    if s["V"]:
-        txt += f" · V = {C.saisie(s['V'])} kN"
-    return txt
-
-
 def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 1) -> str:
     """Les deux coupes d'une section (la direction principale d'abord), à la même échelle, puis, une fois, la clé des
     deux bétons et la légende COMMUNE des nappes (dessin_dalle.legende_nappes, la pose de la prédalle dite) ; ``i`` : le
@@ -414,56 +313,10 @@ def coupe_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) ->
 # ------------------------------------------------------------------ le plan des nappes
 def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None, large: float = 0.0,
           dy: float = 0.0) -> Tuple[str, float]:
-    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` : la
-    largeur de sa légende (une entrée plus longue se replie)."""
-    x0, W = fenetre(b_mm)
-    g = [f'<g transform="translate({_f(dx)} {_f(dy)})">']
-    g.append(_txt(W / 2, -2.6 * u, NAP.TITRES[cote], 1.0 * u))   # « Armature inférieure » (plus « Nappe », 13/11/2026)
-    fond = PEAU if cote == "inf" else PAPIER_PLAN
-    g.append(f'<rect x="0" y="0" width="{_f(W)}" height="{_f(W)}" fill="{fond}" stroke="{COTE}" stroke-width="{_f(0.05 * u)}" '
-             f'stroke-dasharray="{_f(0.6 * u)} {_f(0.18 * u)} {_f(0.1 * u)} {_f(0.18 * u)}"/>')
-    traits = []
-    for dk in ("x", "y"):
-        for j, c in enumerate(s["faces"][f"{cote}_{dk}"]["couches"]):
-            haut = c["e_reel"] if cote == "inf" else -c["e_reel"]
-            traits.append((haut, dk, j, c))
-    traits.sort(key=lambda t: t[0])
-    for _, dk, j, c in traits:
-        ep = max(c["d"], 0.04 * u)
-        marge = c["d"] / 2 + 0.1 * u
-        barres = ""
-        for p in positions(c, b_mm, j):
-            v = p - x0
-            if not marge < v < W - marge:
-                continue
-            if dk == "x":
-                barres += _ligne(0.1 * u, W - v, W - 0.1 * u, W - v, _couleur(j), ep)
-            else:
-                barres += _ligne(v, 0.1 * u, v, W - 0.1 * u, _couleur(j), ep)
-        g.append(piece(i, f"{cote}_{dk}-{j}", barres))
-    g.append(_cote_h(0, W, -1.0 * u, _texte_vue(b_mm, W), u))
-    for dk in ("x", "y"):
-        e = entre_barres(s, cote, dk, b_mm, u)
-        if not e:
-            continue
-        a, b = e
-        if dk == "x":
-            g.append(_attache(W + 0.15 * u, W - a, W + 1.1 * u, W - a, u) + _attache(W + 0.15 * u, W - b, W + 1.1 * u, W - b, u)
-                     + _cote_v(W + 0.8 * u, W - b, W - a, _mm(b - a), u, droite=True))
-        else:
-            g.append(_attache(a, W + 0.15 * u, a, W + 1.6 * u, u) + _attache(b, W + 0.15 * u, b, W + 1.6 * u, u)
-                     + _cote_h(a, b, W + 1.3 * u, _mm(b - a), u))
-    # la légende : chaque armature une fois (un treillis unique en une entrée), avec sa pose (dans / sur la prédalle)
-    y_leg = W + 3.0 * u
-    n = 0
-    for j, texte, gras in entrees_plan(s, cote, principale, lambda c: _pose_txt(c, principale)):
-        yy = y_leg + n * 1.35 * u
-        g.append(_ligne(0, yy - 0.3 * u, 0.8 * u, yy - 0.3 * u, _couleur(j), 0.22 * u))
-        for ligne in C.replier(texte, (large or W + 3.0 * u) - 1.1 * u, 0.74 * u, gras):
-            g.append(_txt(1.1 * u, y_leg + n * 1.35 * u, escape(ligne), 0.8 * u, ancre="start", gras=gras))
-            n += 1
-    g.append("</g>")
-    return "".join(g), y_leg + n * 1.35 * u
+    """La nappe ``cote`` vue de dessus : le plan d'une dalle (``dessin_dalle._plan``), où la nappe inférieure, posée dans la
+    prédalle, a son fond grisé, et où la légende dit la pose de chaque couche (dans / sur la prédalle)."""
+    return _plan_dalle(s, cote, principale, b_mm, u, dx, i, large, dy, fond=PEAU if cote == "inf" else PAPIER_PLAN,
+                       pose=lambda c: _pose_txt(c, principale))
 
 
 def _repere(x, y, u, principale: str, large: float) -> str:

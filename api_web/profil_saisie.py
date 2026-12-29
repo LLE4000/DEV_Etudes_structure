@@ -36,7 +36,6 @@ from . import etabli_compact as E
 from . import profil_mots as M
 from . import profil_prs as PP
 
-ROLE = "profil"
 N = C.NBSP
 AIDE_JEU = {"service": f"Efforts non pondérés : ceux de la {M.minuscule(M.METHODES['historique'])}.", "elu": "Efforts de calcul (pondérés) : ceux de l'Eurocode 3."}
 

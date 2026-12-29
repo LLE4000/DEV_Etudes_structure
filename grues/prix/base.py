@@ -24,8 +24,6 @@ from . import valeurs as V
 from .periode import lire_date
 
 LOGIQUES = ("T", "R", "MS", "MA")
-NOMS_LOGIQUES = {"T": "Grue tour", "R": "Grue à montage rapide", "MS": "Grue mobile, grutier à part",
-                 "MA": "Grue mobile, grutier compris"}
 CLES_OBLIGATOIRES = ("cas", "grues", "postes")
 
 

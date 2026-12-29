@@ -46,7 +46,6 @@ MATERIAUX = ["S235", "S355", "Bois C24", "Azobé", "OSB", "Autre"]
 # les aciers du menu : leur f_y se lit selon l'épaisseur (``fy_materiau``) — l'écran d'origine écrivait {"S235": 235.0,
 # "S355": 355.0} sans épaisseur (le tableau 3.1 de l'EN) ; ÉCART NOMMÉ avec lui, tenu par tests/test_charges_plancher_parite.py
 ACIERS_MATERIAU = ("S235", "S355")
-TYPES_APPUIS = {"pieds": "stabilisateurs", "roues": "roues", "chenilles": "chenilles + stabilisateurs"}
 # les appuis par défaut du formulaire « Nouvelle fiche d'engin » (le tableau de départ de l'écran d'origine)
 APPUIS_FICHE_DEFAUT = [
     {"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.30, "b": 0.30, "P": 0.0, "phi": 1.0},

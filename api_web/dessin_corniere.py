@@ -14,7 +14,7 @@ Rien n'est calculé ici : les grandeurs viennent du moteur (``acier.corniere.mot
 source pour l'écran et la note.
 """
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 from acier.corniere import schemas as SC
 
@@ -69,8 +69,3 @@ def taille_texte(svg: str, fs: float = None) -> float:
         fs = float(max(set(tailles), key=tailles.count)) if tailles else 0.0
     return fs * min(TOILE[0] / w, TOILE[1] / h)
 
-
-def aire_dessin(svg: str) -> Tuple[float, float]:
-    """La boîte de vue d'un SVG (largeur, hauteur) — pour les tests de proportion."""
-    vb = svg.split('viewBox="', 1)[1].split('"', 1)[0].split()
-    return float(vb[2]), float(vb[3])

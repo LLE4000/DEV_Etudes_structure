@@ -91,11 +91,6 @@ def lien(rubrique: str, **p) -> str:
     return f"{A.PAGE}?{urlencode(q)}"
 
 
-# ================================================================================================ les briques d'une fiche
-def bouton_sel(texte: str, sel: Dict, icone: str = "", cls: str = "btn sm", titre: str = "") -> str:
-    return A.bouton(texte, sel, icone, cls, titre)
-
-
 def actions(sel_calcul: Optional[Dict], href: str, titre_calcul: str = "", libelle: str = "Ouvrir ce cas dans le calculateur") -> str:
     """Les boutons d'une fiche : « Ouvrir ce cas dans le calculateur » (règle appuis, charges et portées), « Imprimer la
     fiche », « Lien direct » (son adresse se copie ; elle est aussi écrite sous le titre)."""

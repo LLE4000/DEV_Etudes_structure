@@ -28,10 +28,6 @@ _RE_SUP = re.compile(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)")
 _RE_SUB = re.compile(r"([₀₁₂₃₄₅₆₇₈₉]+)")
 _RE_IND = re.compile(r"_(" + _RUN + r")")
 _RE_EXP = re.compile(r"\^(\d+(?:,\d+)?)")
-_RE_SYM = re.compile(r"^[^\W\d_]{1,3}_" + _RUN + r"(?:/[^\W\d_]{1,3}_" + _RUN + r")?$")
-_PONCT = ",;:.)"
-
-
 # ------------------------------------------------------------------ notation → mini-LaTeX
 def _racines(s):
     """« √(…) » et « √3 » → ``\\sqrt{…}`` (parenthèses équilibrées)."""

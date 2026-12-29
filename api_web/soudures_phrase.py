@@ -10,7 +10,6 @@ cas et du moteur ; rien n'est calculé ici (R3) : on choisit, on compose, on for
 Les gabarits C1 … C7 (et les cordons libres d'une note d'avant) gardent LEURS champs, aux mêmes chemins que l'écran
 Streamlit (``api_web/soudures.py`` : la parité des champs est gardée) : leurs éditeurs reprennent ces champs tels quels.
 """
-import html
 import json
 import math
 import re
@@ -988,6 +987,3 @@ def _editions() -> List[Tuple[str, str]]:
     except AttributeError:
         return [(RF.defaut()["edition"], "2005 + AC:2009")]
 
-
-def texte_brut(h: str) -> str:
-    return html.unescape(re.sub(r"<[^>]+>", "", h))

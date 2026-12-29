@@ -36,13 +36,6 @@ _REGLES = [
     (re.compile(r"(?<![A-Za-z])décalage(?![A-Za-z])"), "Δz"),
 ]
 
-LEGENDE_NOTATION = ("Notations : e1, p1, e2, p2 (EN 1993-1-8 Tab. 3.3) ; e2,b, e1,b : pinces dans l'âme de la "
-                    "poutre portée ; gA : trusquinage de l'aile A ; hc : hauteur des cornières ; zc : dessus de "
-                    "la poutre portée → dessus des cornières ; c, dc : longueur et profondeur du grugeage ; "
-                    "gh : jeu à l'about ; Δz : décalage des dessus de semelles ; z : excentricité ; p3 : entraxe "
-                    "des files des deux cornières.")
-
-
 def ec(txt):
     """Un texte du moteur en notation de l'Eurocode."""
     if not txt:

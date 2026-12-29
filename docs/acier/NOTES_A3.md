@@ -96,12 +96,18 @@ les deux `AIDE_PDF`) et la note d'un assemblage seul (`note_a3.note_seule`) sont
   charge en la faisant, sur la note riche de chaque module (`site/web/constantes_site.NOTES_RELEVE`) : rien à déclarer
   pour une note A3 nouvelle. Les cornières et les soudures déclarent en plus leur liste (`note_corniere.FICHIERS`,
   `soudures.NOTE.fichiers`), prouvée par leur sonde « comme dans le navigateur ».
-- **Code mort, laissé en place jusqu'à la validation en ligne** : `acier/corniere/note.py` (l'ancienne note A4) et
-  `acier/corniere/methode.py` (hors des tests, elle seule l'importe ; `tests/test_audit_corniere.py` l'importe encore) ; `api_web/profil_mots.resume_ame`
+- **Code mort, laissé en place jusqu'à la validation en ligne** — *(retiré depuis : voir la fin de ce point)* :
+  `acier/corniere/note.py` (l'ancienne note A4) et `acier/corniere/methode.py` (hors des tests, elle seule l'importe ;
+  `tests/test_audit_corniere.py` l'importe encore) ; `api_web/profil_mots.resume_ame`
   (que seule l'ancienne planche A4 des barres appelait ; `dessin_profil.volets_du_bloc` revit au lot NA5 2/4) ;
   (NA5 2/4) `api_web/note_profil_page.propres_ec3` et `MOT_MCR_*` : la note n'imprime plus ces sources (les limites et le
   chapitre du déversement les disent), `tests/test_audit_barres.py` (BSF-02) les lit encore. Depuis
   NA3 : la note A4 des huit types d'assemblages (`<type>/note.py`) et la branche A4 du rapport de projet.
+  **Ce qui en reste au 29/12/2026 (migration vers le seul site)** : `acier/corniere/note.py` et `methode.py` sont partis
+  à l'étape 3 (27/12/2026) ; `resume_ame`, `propres_ec3` et `MOT_MCR_*` à l'étape 5 (29/12/2026 — le contrôle BSF-02 lit
+  désormais ce que le moteur dit avoir retenu). Restent les `<type>/note.py` des assemblages : la note A3 en lit encore
+  le bandeau, les alertes et le plan de principe (`note_a3.Type`) ; leur mise en page A4 se retire à l'étape 5, sur le
+  relevé de ce que le site démarre.
 
 ## Lot du 13/12/2026 (NA4) : trois modules convertis, les retouches de clarté, la relecture du lot
 

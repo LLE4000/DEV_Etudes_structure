@@ -905,11 +905,6 @@ def _encart(svg: str) -> str:
     return indices_svg(_TEXTE_SVG.sub(texte, svg))
 
 
-def _sym(s: str) -> str:
-    """Un symbole du moteur écrit comme dans la note (C.symb_math), β_w et lim_⊥ compris."""
-    return C.symb_math(s).replace("β_w", "β<sub>w</sub>").replace("_⊥", "<sub>⊥</sub>")
-
-
 def _fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » (C.lignes_fx), les indices grecs du moteur compris."""
     return C.lignes_fx(lignes).replace("β_w", "β<sub>w</sub>").replace("_⊥", "<sub>⊥</sub>")
@@ -1434,24 +1429,6 @@ def _chaine_de(res: Dict) -> Dict[str, str]:
     return {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
 
 
-def _pire_point(res: Dict, nom_chaine: str) -> Optional[Dict]:
-    ch = _chaine_de(res)
-    pts = [p for p in res.get("points", []) if ch.get(p["cordon"], p["cordon"]) == nom_chaine]
-    return max(pts, key=lambda p: p["taux"]) if pts else None
-
-
-def _piece(ch: Dict, info: Optional[Dict]) -> str:
-    """Ce que la ligne d'un cordon dit de lui : sa gorge (ou sa pénétration) — ce que son sélecteur change. La longueur
-    efficace est dans la fenêtre de calcul et le tableau des cordons (sur la ligne, elle coupait les noms longs)."""
-    if ch.get("pleine"):
-        return f"pleine · t = {C.nb(ch['a'])} mm"
-    if info and info.get("renfort"):
-        return f"p + a<sub>r</sub> = {C.nb(ch['a'])} mm"
-    if ch.get("bout_a_bout"):
-        return f"p = {C.nb(ch['a'])} mm"
-    return f"a = {C.nb(ch['a'])} mm"
-
-
 def _longueur(ch: Dict) -> str:
     """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul (relue : ``_relu``)."""
     return f"l<sub>eff</sub> = {_relu(ch['l_eff'], 0)} mm"
@@ -1465,42 +1442,6 @@ def texte_fr(msg: str) -> str:
     """Un message du moteur écrit à la française : « 98.1 N/mm² » → « 98,1 N/mm² » (le moteur formate ses nombres
     à l'anglaise, ``:g`` et ``:.1f``) ; les renvois aux articles (§4.5.3.2) ne bougent pas."""
     return _DECIMALE.sub(r"\1,\2", msg)
-
-
-def _lignes_critere(res: Dict, pt: Dict) -> List[Dict]:
-    """Les lignes du tableau d'une fenêtre de calcul : la vérification de la méthode choisie au point, ses deux termes."""
-    subs = {s.nom: s for s in FO.critere(res, pt)}
-    cle = FO.methode_du_point(res, pt)
-    if cle == "directionnelle":
-        lig = [{"nom": "Contrainte de comparaison", "formule": "σ<sub>c</sub> = √(σ<sub>⊥</sub>² + 3(τ<sub>⊥</sub>² + τ<sub>∥</sub>²)) ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>)",
-                "valeur": f"{_fr_moteur(subs['σ_c'].res, 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_c'].res, 1)} N/mm²", "t": subs["η_c"].res},
-               _ligne_plafond(res, pt, subs)]
-    elif cle == "simplifiee":
-        lig = [{"nom": "Résistance du cordon", "formule": "|f| ≤ F<sub>w,Rd</sub> = f<sub>vw,d</sub>·a",
-                "valeur": f"{_fr_moteur(pt['f'], 0)} N/mm", "limite": f"{_fr_moteur(subs['F_w,Rd'].res, 0)} N/mm", "t": subs["η"].res}]
-    elif cle == "els":
-        lig = [{"nom": "Résultante de service", "formule": "|f| ≤ F<sub>adm</sub> = τ<sub>adm</sub>·a",
-                "valeur": f"{_fr_moteur(pt['f'], 0)} N/mm", "limite": f"{_fr_moteur(subs['F_adm'].res, 0)} N/mm", "t": subs["η"].res}]
-    else:
-        g = "γ<sub>M0</sub>" if cle == "pleine" else "γ<sub>F</sub>"
-        lig = [{"nom": "Métal de base", "formule": f"√(σ² + 3τ²) ≤ f<sub>y</sub>/{g}",
-                "valeur": f"{_fr_moteur(subs['σ_c'].res, 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim'].res, 1)} N/mm²", "t": subs["η"].res}]
-    tmax = max(li["t"] for li in lig)
-    for li in lig:
-        # la pastille dit le taux écrit par la règle du module (``_case_taux`` du composant : un texte dans sa couleur)
-        li.update(taux=C.pct(li["t"], 1), etat_txt=_pct(li["t"]), niveau=C.niveau(li["t"]), gov=li["t"] == tmax and len(lig) > 1)
-    return lig
-
-
-def _ligne_plafond(res: Dict, pt: Dict, subs: Dict) -> Dict:
-    """La ligne du plafond de la contrainte normale, SIGNÉ (EN 1993-1-8 §4.5.3.2(6), σ⊥ > 0 en traction : il ne borne que
-    la traction — en compression, la valeur s'écrit signée et le taux est nul) ; la convention interne |σ⊥|
-    (``criteres.PLAFOND_COMPRESSION``), quand elle est choisie, est nommée. Avant : « |σ⊥| ≤ 0,9·fu/γM2 » pour tous."""
-    if res["methode"].plafond_compression:
-        return {"nom": "Contrainte normale (convention interne)", "formule": "|σ<sub>⊥</sub>| ≤ 0,9·f<sub>u</sub>/γ<sub>M2</sub>",
-                "valeur": f"{_fr_moteur(abs(pt['sigma_perp']), 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²", "t": subs["η⊥"].res}
-    return {"nom": "Contrainte normale (traction)", "formule": "σ<sub>⊥</sub> ≤ 0,9·f<sub>u</sub>/γ<sub>M2</sub>, σ<sub>⊥</sub> &gt; 0 : traction",
-            "valeur": f"{_fr_moteur(pt['sigma_perp'], 1)} N/mm²", "limite": f"{_fr_moteur(subs['lim_⊥'].res, 1)} N/mm²", "t": subs["η⊥"].res}
 
 
 def _verdict_comparaison(res: Dict, g: Dict) -> str:
@@ -1555,66 +1496,6 @@ def _groupe_fx(res: Dict) -> str:
         lignes.insert(1, {"parts": ["G"], "res": f"({_fr(pr['xG'], 1)} ; {_fr(pr['yG'], 1)}) mm", "niveau": ""})
         lignes.append({"parts": ["I_xy"], "res": f"{_fr(pr['Ixy'] / 1e4, 1)} cm⁴", "niveau": ""})
     return _fx(lignes)
-
-
-def _autres_lectures(res: Dict, pt: Dict) -> str:
-    m = res["methode"]
-    kq = res.get("k_equivalent") or {}
-    if pt.get("pleine"):
-        return ""
-    vals = [("EC3 directionnelle", pt["taux_directionnelle"]), ("EC3 simplifiée", pt["taux_simplifiee"]),
-            (f"ELS bureau k = {C.nb(m.k, 3)}", pt["taux_bureau"]), (f"ELS k Eurocode = {C.fr(kq.get('k_kg_mm_cm', 0), 0)}", pt["taux_bureau_equiv"])]
-    return ('<div class="ck-autres">Au même point, avec les mêmes efforts : '
-            + " · ".join(f"{t} <b>{_pct(v)}</b>" for t, v in vals) + "</div>")
-
-
-def _fenetre_chaine(i: int, ch: Dict, res: Dict, info: Optional[Dict], hyps: List[str]) -> str:
-    pt = _pire_point(res, ch["nom"])
-    if pt is None:
-        return ""
-    cle = FO.methode_du_point(res, pt)
-    detail = (f'<div class="ck-g"><div class="ck-t">Efforts au point de référence</div>{_efforts_fx(res)}</div>'
-              f'<div class="ck-g"><div class="ck-t">Groupe de cordons</div>{_groupe_fx(res)}</div>'
-              f'<div class="ck-g"><div class="ck-t">Au point le plus chargé · {C.esc(pt["position"])}</div>{_fx([_ligne_fx(s) for s in FO.point(res, pt)])}</div>'
-              f'<div class="ck-g"><div class="ck-t">{C.esc(FO.TITRES[cle])}</div>{_fx([_ligne_fx(s) for s in FO.critere(res, pt)])}</div>')
-    lignes = _lignes_critere(res, pt)
-    for li in lignes:
-        li["sous"] = C.esc(f"{ch['nom']} · {pt['position']}")
-    sous = f"{_piece(ch, info)} · {_longueur(ch)} · {C.esc(nature_chaine(ch))} · les formules de la méthode choisie, au point le plus chargé"
-    return C.fenetre_calcul(f"c{i}", C.esc(_maj(ch["nom"])), sous, hyps, lignes, detail, _autres_lectures(res, pt))
-
-
-def _res_methode(res: Dict, cle: str) -> Dict:
-    """Le même résultat lu avec une autre méthode (pour écrire ses formules : formules.critere)."""
-    m = res["methode"]
-    kq = res.get("k_equivalent") or {}
-    pc_ = m.plafond_compression
-    if cle == "directionnelle":
-        mm = K.Methode(K.EUROCODE, K.DIRECTIONNELLE, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
-    elif cle == "simplifiee":
-        mm = K.Methode(K.EUROCODE, K.SIMPLIFIEE, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
-    elif cle == "bureau":
-        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, m.k, m.g, m.gamma_F, pc_)
-    else:
-        mm = K.Methode(K.ELS, m.ec, m.gamma_M2, kq.get("k_kg_mm_cm", m.k), m.g, m.gamma_F, pc_)
-    return dict(res, methode=mm)
-
-
-def _fenetre_comparaison(res: Dict, hyps: List[str]) -> str:
-    lignes, detail = [], ""
-    ch = _chaine_de(res)
-    for c in comparaison(res):
-        pt = max(res["points"], key=lambda p: p[f"taux_{c['cle']}"])
-        rm = _res_methode(res, c["cle"])
-        lc = _lignes_critere(rm, pt)
-        li = max(lc, key=lambda x: x["t"])
-        nom = C.esc(ch.get(pt["cordon"], pt["cordon"]))
-        lignes.append(dict(li, nom=C.esc(c["libelle"]) + (" ◀" if c["choisie"] else ""), sous=f"{nom} · {C.esc(pt['position'])}", gov=c["choisie"]))
-        detail += (f'<div class="ck-g"><div class="ck-t">{C.esc(c["libelle"])} · {nom}, {C.esc(pt["position"])}</div>'
-                   f'{_fx([_ligne_fx(s) for s in FO.critere(rm, pt)])}</div>')
-    pied = ('<div class="ck-autres">Les quatre lectures appliquent chaque méthode aux MÊMES efforts saisis : la méthode choisie (◀) décide '
-            "du statut ; les autres sont indicatives (l'Eurocode attend des efforts de calcul, le bureau des efforts de service).</div>")
-    return C.fenetre_calcul("m", "Les quatre lectures de la soudure", "mêmes efforts · chaque méthode à son point le plus chargé", hyps, lignes, detail, pied)
 
 
 def _beta_Lw(res: Dict) -> str:
@@ -1757,14 +1638,6 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     nom_pt = crit or f"{_chaine_de(r).get(g['cordon'], g['cordon'])}, {g['position']}"
     return {"taux": None if r["statut"] == CT.A_CORRIGER else AFF.taux_nombre(r["taux_max"]), "niveau": niveau_cas(r),
             "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_pt}"}
-
-
-def _pastille_note(resultats: List[Dict]) -> str:
-    """La pastille d'état de la NOTE (dès deux cas) : le statut le plus grave de ses cas (``controles.le_plus_grave``),
-    écrit par le composant partagé (``C.statut``) avec le libellé du moteur."""
-    st = CT.le_plus_grave(r.get("statut", CT.IMPOSSIBLE) for r in resultats)
-    niv = NIVEAUX_STATUT.get(st, "p")
-    return C.statut(niv).replace(C.STATUTS[niv][1], CT.LIBELLES[st], 1)
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:

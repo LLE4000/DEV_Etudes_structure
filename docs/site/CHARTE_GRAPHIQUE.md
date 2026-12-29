@@ -195,7 +195,7 @@ par rôle, et les tailles de leurs trois gabarits. Hors de lui et de la table de
 `tests/test_charte_pdf.py` le refuse.
 
 Avant le 29/12/2026 : 142 noms de police écrits en dur dans 24 fichiers (la même constante `BOLD = "Carlito-Bold"`
-six fois), et la table des tailles des tableaux d'assemblages en deux exemplaires. Il en reste 10 dans la charte, qui
+six fois), et la table des tailles des tableaux d'assemblages en deux exemplaires. Il en reste 8 dans la charte, qui
 les définit, et 8 dans un outil de démonstration. Aucune valeur n'a changé : les notes sont les mêmes, au mot et au
 pixel (`mesures/2026-12-29_charte_pdf.md`).
 
@@ -208,8 +208,6 @@ pixel (`mesures/2026-12-29_charte_pdf.md`).
 | `ITALIQUE` | `Carlito-Italic` | les variables des formules |
 | `TITRE` | `Poppins-Medium` | les titres et les grandes valeurs |
 | `SYMBOLES` | `Sym` | les symboles des formules, et le caractère qu'une police n'a pas |
-| `BASE` | `Helvetica` | les notes des poutres et des dalles en béton armé : une police de base du format PDF |
-| `BASE_GRAS` | `Helvetica-Bold` | le gras de ces deux notes |
 | `KIT` | `Heros` | le kit employé sans style ; toutes les notes du site lui passent le leur |
 | `KIT_GRAS` | `Heros-Bold` | son gras |
 | `KIT_ITALIQUE` | `Heros-Italic` | son italique |
@@ -249,22 +247,25 @@ Trois gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page), l
   liste les six fichiers embarqués, et la construction refuse une note qui lit une police hors du paquet.
 - **La police des titres** : `TITRE`.
 - **Une taille** : sa ligne, dans le gabarit concerné (`A4_…`, `A3_…`, `ASM_…`).
-- **Les notes des poutres et des dalles** s'écrivent dans une police de BASE du format PDF, qui n'a pas de fichier.
-  Leur donner la police des autres notes demande de l'enregistrer d'abord (`fonts.register_all`) et de revoir leur
-  mise en page : ces deux générateurs sont validés par le bureau.
+- **Les notes des poutres et des dalles** s'écrivent comme les autres, dans les polices de la charte : leur planche
+  est celle du kit (`ndc_pdf/styles.Encre`). Jusqu'au 29/12/2026 la charte portait deux rôles de plus, `BASE` et
+  `BASE_GRAS` (Helvetica), pour leur ancienne mise en page ; elle est retirée, et ces deux rôles avec elle
+  (`mesures/2026-12-29_notes_beton.md`).
 
 Une police n'a pas les largeurs d'une autre : changer une famille ou une taille déplace les retours à la ligne et les
 sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/test_identite_*.py` : le texte et les
 pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
 autre. On regarde les notes avant de refaire leurs témoins.
 
-### Ce qui reste : 323 tailles écrites à l'appel
+### Ce qui reste : 315 tailles écrites à l'appel
 
-Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 323
-dans 24 fichiers, pour 32 valeurs (8 pt : 68 fois ; 6,2 pt : 26 ; 7,6 pt : 24 ; 8,6 pt : 20). Elles appartiennent à la
-mise en page d'UNE note, et beaucoup sont la même fonction recopiée d'une note à l'autre (le bandeau d'état, la
-pastille) : les nommer une à une ferait des centaines de noms pour des copies que l'étape 5 réunit. Elles sont donc
-COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` : ce registre ne peut que rétrécir, et
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 315
+dans 22 fichiers, pour 32 valeurs (8 pt : 67 fois ; 6,2 pt : 26 ; 7,6 pt : 24 ; 8,6 pt : 20) — 323 dans 24 fichiers
+jusqu'au 29/12/2026, où l'ancienne mise en page des notes des poutres et des dalles est partie avec ses huit tailles
+(`mesures/2026-12-29_notes_beton.md`). Elles appartiennent à la mise en page d'UNE note, et beaucoup sont la même
+fonction recopiée d'une note à l'autre (le bandeau d'état, la pastille) : les nommer une à une ferait des centaines de
+noms pour des copies que l'étape 5 réunit. Elles sont donc COMPTÉES, fichier par fichier, dans
+`tests/donnees/registres/charte_pdf.json` : ce registre ne peut que rétrécir, et
 `python3 tests/test_charte_pdf.py --liste` les donne ligne par ligne.
 
 ### Ce que la garde tient (`tests/test_charte_pdf.py`)
@@ -281,7 +282,7 @@ COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` :
 
 ### Ce que cette charte ne gouverne pas encore
 
-- **les 323 tailles écrites à l'appel** (ci-dessus) : étape 5 ;
+- **les 315 tailles écrites à l'appel** (ci-dessus) : étape 5 ;
 - **les interlignes et les couleurs** des notes (`ndc_pdf/styles.Style` : dix palettes, dont une seule, `Encre`, est
   employée par les notes du site) ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du

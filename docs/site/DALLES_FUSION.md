@@ -321,6 +321,10 @@ moteur (demi-diamètre arrondi au 0,5 cm supérieur, `arrondi_demi_cm`) :
   prédalle : `beton/predalle/moteur.pose`) — règle du moteur conservée telle quelle ; ses faces supérieures suivent la
   règle d'empilement comme la dalle.
 
+*(29/12/2026 : ce qui suit est l'état du 09/11/2026. `distance_auto` et `arrondi_demi_cm`, que plus rien n'appelait
+depuis la règle de position du § 9, sont retirées des moteurs à l'étape 5 de la migration ; la règle en vigueur est
+au § 9 — `position_auto`, puis `beton/position.axe_calcul`.)*
+
 **Construit (FUS4, `api_web/dalle_positions.py`)** — la règle exacte de `axe_auto(d, s, f, j)` :
 - option `empilement` fausse ou absente, base principale (j = 0, direction = `dir_principale`), renfort (j > 0), face
   INFÉRIEURE d'une prédalle : **exactement** `distance_auto` du moteur du type (dalle : `MO_D.distance_auto(c, enrobage,

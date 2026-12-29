@@ -14,8 +14,6 @@ substitution silencieuse : le module, lui, en fait plusieurs quand il relit un f
 une saisie VALIDE de son écran : un enrobage nul est lu 3,0 cm (voir ``geometrie.enrobage_de_calcul``).
 """
 import copy
-import math
-from string import ascii_uppercase
 
 from beton import position as P
 # le « Coefficient acier ELS » : UNE borne pour la poutre, la dalle et la prédalle (l'écran Streamlit, modules/poutre.py
@@ -27,6 +25,9 @@ from . import taux as T
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 from beton.donnees import armatures as ARM
 from beton.donnees import classes as CB
+# (29/12/2026, migration, étape 5) la relecture d'une valeur saisie — clés admises, nombre, texte, valeur par défaut, lettres
+# des sections — se lit dans l'entrée des dalles : cinq fonctions étaient recopiées ici, identiques
+from beton.dalle.entree import _cles, _lettres, _nombre, _texte, _val
 
 # ---- les listes de l'écran (modules/poutre.py) ----
 DIAMETRES = ARM.DIAMETRES_COURANTS              # DIAM_OPTS : Ø des barres longitudinales (mm)
@@ -128,13 +129,6 @@ def nouvelle_poutre() -> dict:
     return p
 
 
-def _lettres():
-    yield from ascii_uppercase
-    for a in ascii_uppercase:
-        for b in ascii_uppercase:
-            yield a + b
-
-
 def nom_section_suivant(poutre: dict) -> str:
     """Le nom d'une section ajoutée : la première lettre libre (A, B, …, Z, AA, AB…) — _next_section_name."""
     sections = poutre.get("sections") or []
@@ -146,31 +140,6 @@ def nom_section_suivant(poutre: dict) -> str:
 
 
 # ============================================================ contrôle et normalisation
-def _cles(d: dict, permises: frozenset, chemin: str) -> None:
-    inconnues = sorted(str(k) for k in d if k not in permises)
-    if inconnues:
-        raise ValueError(f"{chemin} : clé(s) inconnue(s) {', '.join(inconnues)} — "
-                         f"clés admises : {', '.join(sorted(permises))}")
-
-
-def _val(d: dict, cle: str, defaut):
-    v = d.get(cle)
-    return defaut if v is None else v
-
-
-def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False, maximum=None) -> float:
-    if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{chemin} : nombre attendu (reçu {RF.repete(x)})")
-    v = float(x)
-    if not math.isfinite(v):
-        raise ValueError(f"{chemin} : nombre fini attendu (reçu {RF.repete(x)})")
-    if (v <= minimum) if strict else (v < minimum):
-        raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {RF.repete(minimum)} attendu (reçu {RF.repete(x)})")
-    if maximum is not None and v > maximum:
-        raise ValueError(f"{chemin} : nombre ≤ {RF.repete(maximum)} attendu (reçu {RF.repete(x)})")
-    return v
-
-
 def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not x.is_integer()):
         raise ValueError(f"{chemin} : entier attendu (reçu {RF.repete(x)})")
@@ -184,12 +153,6 @@ def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
     if maximum is not None and v > maximum:
         raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {RF.repete(x)})")
     return v
-
-
-def _texte(x, chemin: str) -> str:
-    if not isinstance(x, str):
-        raise ValueError(f"{chemin} : texte attendu (reçu {RF.repete(x)})")
-    return x
 
 
 def _liste(x, chemin: str, n_min: int, n_max=None) -> list:

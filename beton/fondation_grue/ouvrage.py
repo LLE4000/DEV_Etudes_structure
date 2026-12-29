@@ -42,11 +42,9 @@ FORMAT, VERSION, UNITE = "rbar.ouvrage", 1, "mm"
 SPEC = ("dépôt RBAR, docs/reference/ouvrages/regles/format-du-fichier.md (version 1, ajouts 0.4.27 à 0.4.35) ; "
         "ajouts du 12/11/2026 : feuilles.echelles, cartouche, revisions")
 PREFIXES = {"support": "PT", "semelle": "PL"}
-NOM_PIEU_MAX, NOM_POUTRE_MAX = 16, 20
 # ce que le lecteur de RBAR refuse dans le cartouche et les indices (0.4.36 : Rbar.Core/Ouvrages/OuvrageReader, MaxCartoucheText,
 # MaxIndice) — copies NOMMÉES, liées par tests/test_fondation_grue_ouvrage.py : le nom, le chantier et l'indice viennent de la note
 CARTOUCHE_MAX, INDICE_MAX = 200, 8
-ORIGINE_LATERALES = "prescription du classeur"
 
 
 # ------------------------------------------------------------------ ce qui peut partir

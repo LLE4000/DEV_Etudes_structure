@@ -33,7 +33,6 @@ TITRE_NOTE = "Note de calcul — Poutres bois"
 FINE = " "                 # l'espace fine insécable entre les milliers
 NBSP = " "
 _ACCOLADES = re.compile(r"\{([^{}]+)\}")
-_MILLIERS = re.compile(r"(?<![0-9,])([0-9]{4,})(?![0-9])")
 # les décimales d'un RÉSULTAT par unité (celles de l'écran, api_web/bois.py) ; sans unité, un coefficient : trois
 DECIMALES = {"N/mm²": 2, "kN": 2, "kN·m": 2, "kN/m": 3, "kN/m²": 2, "mm²": 0, "mm³": 0, "mm⁴": 0, "kg/m": 2, "kg": 1, "m": 2, "N/mm": 3,
              "kg/m³": 0}

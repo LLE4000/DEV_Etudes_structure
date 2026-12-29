@@ -43,7 +43,6 @@ from acier.barre import prs as PR  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
 from acier.barre import statique as ST  # noqa: E402
-from api_web import note_profil_page as NP  # noqa: E402  (la note A3 : NA4 3/7)
 from api_web import profil as P  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 
@@ -287,13 +286,14 @@ def main() -> int:
     heb = imposes("HEB 200", 5.0, 5.0, None, {"N": 400.0, "My": 45.0, "Vz": 30.0}, {"N": 290.0, "My": 32.0, "Vz": 21.0},
                   diagramme={"y": {"forme": "lineaire", "psi": 0.0}, "z": {"forme": "constant", "psi": 1.0}})
     ec = MO.verifier(heb)["methodes"]["ec3"]
-    pro = NP.propres_ec3(heb, ec)
     ec_s = MO.verifier(dict(heb, parametres={"mcr_retenu": "solveur"}))["methodes"]["ec3"]
-    pro_s = NP.propres_ec3(heb, ec_s)
-    chk("BSF-02 (stabilité) : HEB 200, ψ = 0, formule retenue (543,1 kN·m) — avant : la note écrit « M_cr : solveur » ; "
-        "après : « formule (E.1) … solveur affiché » ; réglage « solveur » : la ligne du solveur",
-        ec["grandeurs"]["deversement"]["mcr"]["retenu"] == "annexe_E" and NP.MOT_MCR_FORMULE in pro and NP.MOT_MCR_SOLVEUR not in pro
-        and NP.MOT_MCR_SOLVEUR in pro_s and NP.MOT_MCR_FORMULE not in pro_s, (pro, pro_s))
+    # (29/12/2026, migration, étape 5) ce contrôle lisait la phrase « Mcr : formule (E.1)… » de la note A4 des barres
+    # (note_profil_page.propres_ec3), que la note A3 n'imprime plus : la fonction est retirée. Reste ce que le MOTEUR dit
+    # avoir retenu ; ce que la note en écrit est tenu par BSF-04 ci-dessous et par tests/test_note_a3_relecture.py § 16
+    retenus = (ec["grandeurs"]["deversement"]["mcr"]["retenu"], ec_s["grandeurs"]["deversement"]["mcr"]["retenu"])
+    chk("BSF-02 (stabilité) : HEB 200, ψ = 0 — avant : la note écrit « M_cr : solveur » ; après : le moteur dit ce qu'il "
+        "retient, la formule (E.1) par défaut (543,1 kN·m), le solveur sous le réglage « solveur »",
+        retenus == ("annexe_E", "solveur"), retenus)
     E_mb = verif(ec, "E-Mb")
     noms = [b_ for b_ in ec["calcul"] if b_["cle"] in E_mb["formules"] and b_["symbole"] == "M_cr"]
     E_mb_s = verif(ec_s, "E-Mb")

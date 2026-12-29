@@ -37,7 +37,6 @@ from . import imports as SI
 from . import theorie as ST
 
 VERSION = "v5.0"
-REFERENCE = "modules/rigidite_sol.py v5.0 (sol_theorie v1.0, sol_base v2.0, sol_import v1.0)"
 
 # les six modes de l'écran (« Que veux-tu faire ? »), dans son ordre et avec ses libellés
 MODES = (("cpt", "1. Sondage CPT (import de fichier)"), ("profil", "2. Profil de sol saisi à la main"),
