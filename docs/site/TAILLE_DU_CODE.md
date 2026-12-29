@@ -697,3 +697,48 @@ temps.
   que les douze tailles les plus employées du site sont toutes nommées.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 176 574 (−25 066, −12,4 %) ; les tests, à part :
   157 268 → 148 745.
+
+## Mesure du 29/12/2026 — migration, étape 4, livraison 4-C, second temps, ce qui se voit (commit 94b42a4a)
+
+37 réglages de taille posés à la main, feuille par feuille, sont rangés : 24 indices reprennent la règle générale de la
+charte, 13 tailles prennent la marche voisine (`docs/site/CHARTE_GRAPHIQUE.md`, § 4 ; la mesure :
+`docs/site/mesures/2026-12-29_charte_ecran_visible.md`). Cette livraison change ce que l'œil voit, d'un demi-pixel :
+elle est sur une branche de travail, PAS en ligne, et attend l'accord du propriétaire. Le tableau se lit face à la
+partie qui ne se voit pas.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis ce qui ne se voit pas (commit 029c09b7) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 969 | 5 874 | 13 | — |
+| Dalles et prédalles | 4 963 | 7 784 | 19 | — |
+| Charges sur plancher | 6 819 | 9 515 | 25 | — |
+| Fondations de grues | 5 849 | 8 060 | 21 | — |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 173 | 1 704 | 12 | −1 |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 284 | 3 293 | 9 | −1 |
+| Cornières | 4 145 | 6 324 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 259 | 40 676 | 147 | — |
+| Soudures | 14 215 | 19 465 | 38 | — |
+| Garde-corps | 6 472 | 8 987 | 15 | — |
+| Poutres bois | 2 416 | 3 651 | 11 | −1 |
+| Rigidité du sol | 5 247 | 7 447 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 120 | 16 294 | 44 | −21 |
+| Code commun (écran, note PDF, construction) | 28 711 | 40 736 | 135 | — |
+| **Total du site** | **160 080** | **227 180** | **648** | **−24** |
+| Outils, maquettes et scripts des docs (hors site) | 16 470 | 20 749 | 100 | — |
+| Tests (hors site) | 148 745 | 190 458 | 366 | — |
+
+À lire :
+
+- **Hors tests : 176 574 → 176 550 (−24).** Vingt-quatre règles d'indice partent des feuilles des bibliothèques et de
+  trois modules ; treize tailles changent de valeur sur leur ligne.
+- **Les tests, à part : 148 745 lignes** (inchangé) : le registre de la charte passe de 117 à 80 écritures, c'est un
+  fichier de données.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 176 550 (−25 090, −12,4 %) ; les tests, à part :
+  157 268 → 148 745.
