@@ -697,3 +697,48 @@ temps.
   que les douze tailles les plus employées du site sont toutes nommées.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 176 574 (−25 066, −12,4 %) ; les tests, à part :
   157 268 → 148 745.
+
+## Mesure du 29/12/2026 — migration, étape 4, livraison 4-D : la charte des notes PDF (commit 6a3e5cc9)
+
+Les polices et les tailles des notes PDF s'écrivent en un module, `ndc_pdf/charte.py` ; 133 noms de police écrits en
+dur deviennent des lectures de ce module (`docs/site/CHARTE_GRAPHIQUE.md`, § 8 ; la mesure :
+`docs/site/mesures/2026-12-29_charte_pdf.md`). Aucune note ne change. Le tableau se lit face à la livraison précédente.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis 4-C, second temps (commit 029c09b7) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 970 | 5 875 | 13 | +1 |
+| Dalles et prédalles | 4 964 | 7 785 | 19 | +1 |
+| Charges sur plancher | 6 820 | 9 516 | 25 | +1 |
+| Fondations de grues | 5 850 | 8 061 | 21 | +1 |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 643 | 17 468 | 41 | +1 |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 146 | 6 325 | 16 | +1 |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 262 | 40 679 | 147 | +3 |
+| Soudures | 14 217 | 19 467 | 38 | +2 |
+| Garde-corps | 6 473 | 8 988 | 15 | +1 |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 247 | 7 447 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 719 | 7 156 | 22 | +1 |
+| Bibliothèques (béton, acier, autres) | 12 142 | 16 311 | 44 | +1 |
+| Code commun (écran, note PDF, construction) | 28 743 | 40 790 | 136 | +32 |
+| **Total du site** | **160 150** | **227 267** | **649** | **+46** |
+| Outils, maquettes et scripts des docs (hors site) | 16 470 | 20 749 | 100 | — |
+| Tests (hors site) | 148 892 | 190 678 | 367 | +147 |
+
+À lire :
+
+- **Hors tests : 176 574 → 176 620 (+46).** Le module de la charte fait 23 lignes, et chaque fichier qui le lit gagne
+  une ligne d'import. Cette livraison n'achète pas de lignes : elle achète UN endroit où changer la police de toutes
+  les notes.
+- **Les tests, à part : 148 892 lignes** (+147) : la garde de la charte des notes, `tests/test_charte_pdf.py`.
+- **Les lignes se gagnent à l'étape 5.** 323 tailles restent écrites à l'appel, pour beaucoup dans des fonctions
+  recopiées d'une note à l'autre ; elles sont comptées, fichier par fichier, dans un registre qui ne peut que rétrécir.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 176 620 (−25 020, −12,4 %) ; les tests, à part :
+  157 268 → 148 892.
