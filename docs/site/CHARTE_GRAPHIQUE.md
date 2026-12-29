@@ -2,7 +2,7 @@
 
 *Écrite le 28/12/2026 (migration vers le seul site, étape 4, livraison 4-C, premier temps) ; revue le 29/12/2026
 (second temps : ce qui ne se voit pas — une graisse par fichier servi, deux marches de plus —, puis ce qui se voit —
-37 réglages à la main rangés après mesure au navigateur). Les §§ 1 à 7 décrivent l'ÉCRAN ; le § 8, les notes PDF
+35 réglages à la main rangés après mesure au navigateur). Les §§ 1 à 7 décrivent l'ÉCRAN ; le § 8, les notes PDF
 (livraison 4-D, 29/12/2026).*
 
 La demande du propriétaire (26/12/2026) : « que la police soit définie pour les titres, les sous-titres et tout ça
@@ -104,7 +104,7 @@ agrandit la page à chaque saisie.
 *Le premier temps nommait douze marches et disait, à tort, que c'étaient les douze tailles les plus employées :
 13,5 px (29 règles) et 15 px (28), plus employées que 9, 20 et 26 px, restaient en dur. Nommées le 29/12/2026.*
 
-## 4. Ce qui reste écrit en dur : 80 écritures en dur
+## 4. Ce qui reste écrit en dur : 82 écritures en dur
 
 Le registre `tests/donnees/registres/charte_ecran.json` les compte, feuille par feuille, règle par règle. Il ne peut
 que RÉTRÉCIR : une écriture en dur de plus fait rougir `tests/test_charte_ecran.py`, et une entrée que les feuilles ne
@@ -112,13 +112,13 @@ portent plus aussi (l'outil le réécrit : `outils/charte_ecran.py --registre`).
 
 Elles étaient 180 après le premier temps. Le 29/12/2026, 63 sont parties sans rien changer à l'écran (les huit
 graisses, la famille, 52 tailles — 13,5 et 15 px, devenues des marches — et deux raccourcis écrits tout en jetons) ;
-puis 37 autres, après mesure au navigateur (ci-dessous). Les 80 qui restent, par nature :
+puis 35 autres, après mesure au navigateur (ci-dessous). Les 82 qui restent, par nature :
 
 | ce que c'est | nombre | exemple | ce qu'on en fait |
 |---|---:|---|---|
 | la règle générale des indices | 1 | `sub { font-size: max(.72em, 8px) }` | reste : c'est la règle |
 | un indice (`sub`) réglé à la main | 12 | 8,5 px ×7, 8 px ×2, 9,5 px, 7,5 px, 75 % | 2 tiennent une mise en page ; 10 pas vus par la mesure |
-| une taille entre deux marches | 12 | 9,5 px ×10, 14,5 px ×2 | 2 tiennent des rangées de puces ; 10 pas vues par la mesure |
+| une taille entre deux marches | 14 | 9,5 px ×12, 14,5 px ×2 | 2 tiennent des rangées de puces, 2 le tableau des armatures ; 10 pas vues |
 | une feuille d'impression | 2 | 9,5 px ×2 | laissées : l'impression n'est pas mesurée |
 | un titre ou un grand chiffre réglé pour son écran | 19 | 22 px ×5, 17 px ×4, 18 px ×4, 30 px ×2 | voulu : chacun est réglé pour son écran |
 | une taille tenue par une FORME | 23 | le pavé numérique (13), les initiales d'une pastille (10) | voulu : elle suit la touche ou le rond |
@@ -135,10 +135,12 @@ de la règle.
 navigateur a donc ouvert 459 vues (chaque rubrique, chaque sous-vue, chaque onglet, à trois formats) sur le site
 d'avant et sur le site d'après, et comparé chaque boîte. Sur 63 réglages candidats :
 
-- **37 sont rangés** (24 indices, 13 tailles) : vus par la mesure, et rien ne bouge de 6 px, aucun texte ne passe à
-  la ligne, rien ne déborde ; le plus grand déplacement est de 3,6 px ;
-- **4 restent parce qu'ils TIENNENT une mise en page** : sans eux, une ligne du tableau de contrôle des boulons passe
-  sur deux lignes au téléphone, et les puces du volet « Affichage » changent de rangée ;
+- **35 sont rangés** (24 indices, 11 tailles) : vus par la mesure, et rien ne bouge de 6 px, aucun texte ne passe à
+  la ligne, rien ne déborde ;
+- **6 restent parce qu'ils TIENNENT une mise en page** : sans eux, une ligne du tableau de contrôle des boulons passe
+  sur deux lignes au téléphone, les puces du volet « Affichage » changent de rangée, et le tableau des armatures
+  dépasse son cadre de 1 px sur un écran de 1440 px. Ce dernier cas, la mesure ne l'avait pas relevé : le parcours
+  complet au navigateur l'a trouvé le soir même, et les deux tailles en cause sont revenues à 9,5 px ;
 - **22 restent faute de mesure** : 2 règles d'impression, 20 que les gestes n'ont pas atteintes. Elles sont comptées.
 
 Les 19 titres et grands chiffres restent tels quels : chacun est réglé pour son écran, et les ranger sur trois marches

@@ -1,11 +1,13 @@
 {
  "lire": "outils/charte_ecran.py --registre : les familles, graisses et tailles de police écrites EN DUR dans les feuilles du site, hors des jetons de la charte. Ce registre ne peut que rétrécir (tests/test_charte_ecran.py) ; c'est la liste de travail du second temps de la livraison 4-C.",
- "total": 80,
+ "total": 82,
  "raisons": {
   "bibliotheque-autres.css · .sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "bibliotheque-autres.css · .sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "charte.css · .oldprev span { font: var(--g-noir) 22px/1.1 var(--font-display) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "charte.css · sub { font-size: max(.72em, 8px) }": "la règle générale des indices, avec son plancher de lisibilité : 72 % de son texte, jamais sous 8 px (29/12/2026, partie visible du second temps)",
+  "modules/armatures.css · .arm-tab thead th small { font-size: 9.5px }": "tient une mise en page : à 10 px, le tableau des armatures dépasse son cadre de 1 px sur un écran de 1440 px (trouvé par le parcours au navigateur, 29/12/2026)",
+  "modules/armatures.css · .arm-tab thead th.g .ou { font-size: 9.5px }": "tient une mise en page : à 10 px, le tableau des armatures dépasse son cadre de 1 px sur un écran de 1440 px (trouvé par le parcours au navigateur, 29/12/2026)",
   "modules/armatures.css · @media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "modules/donnees_beton.css · @media (min-width: 701px) .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "site.css · .field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)"
@@ -73,6 +75,8 @@
    ".verdict.age-v .chip.xl { font-size: 25px }": 1
   },
   "modules/armatures.css": {
+   ".arm-tab thead th small { font-size: 9.5px }": 1,
+   ".arm-tab thead th.g .ou { font-size: 9.5px }": 1,
    "@media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": 1
   },
   "modules/catalogue.css": {

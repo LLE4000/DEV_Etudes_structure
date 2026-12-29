@@ -182,3 +182,47 @@ Aucun texte ne change de plus de 0,8 px. Les trois premières lignes sont le pla
   certains titres de 2 à 4 px ; c'est un choix de dessin, à faire avec le propriétaire quand il reverra la mise en page.
 - **La graisse 900 d'un `<b>` dans un en-tête gras** et **les graisses 650 que cinq dessins du moteur écrivent** :
   inchangées, notées dans la mesure précédente.
+
+## J. Révision du 29/12/2026, 21 h : ce que le parcours complet au navigateur a trouvé
+
+*Les §§ A à I restent tels qu'ils ont été mesurés le matin. Cette révision dit ce qui a changé depuis, et pourquoi.*
+
+**Le fait.** Avant la mise en ligne, le parcours complet au navigateur est joué sur la branche qui réunit cette partie
+visible à l'étape 6 (commit `c428ff1f`, site construit `6e29986c`) : 95 morceaux, 8 644 contrôles. Il rend 8 642
+contrôles verts et 2 rouges, tous deux dans le morceau `boites · armatures`, et tous deux rouges encore quand le
+morceau est rejoué seul :
+
+- « aucune colonne de tableau hors de son cadre ni de la fenêtre » : sur un écran de 1440 px, note neuve, la dernière
+  colonne du tableau (« 40cm ») dépasse de 1 px son cadre de défilement (`.arm-defile`) ; rien à 1280, 1180, 1024,
+  820 ni 390 px ;
+- « aucun texte à moins de 8 px du bord de l'écran ni collé au bord de sa carte » : sur le même écran, six textes de
+  cette colonne sont à 3,5 px du bord droit de leur carte.
+
+Sur le site d'avant (`e85da148`), les deux contrôles sont verts.
+
+**La cause.** Deux des 13 tailles rangées au § D : `.arm-tab thead th small` et `.arm-tab thead th.g .ou`, les unités
+écrites sous les en-têtes du tableau des armatures, passées de 9,5 px à `--t-mini-s` (10 px). À 10 px, le tableau
+dépasse son cadre de 1 px ; à 9,5 px, il y tient (rejoué, ci-dessous).
+
+**Ce que cette mesure en avait vu.** Le relevé du § E avait vu ce texte bouger — c'est son plus grand déplacement,
+3,6 px — et n'avait relevé aucun débord. Le contrôle du parcours en relève un, de 1 px. Pourquoi le relevé ne l'a pas
+vu n'a pas été cherché : avant une mise en ligne, c'est le parcours qui fait foi, et c'est lui qui a tranché.
+
+**La correction.** Les deux règles reviennent à 9,5 px. Elles tiennent une mise en page : la feuille le dit à côté
+d'elles, et le registre les inscrit avec leur raison (`outils/charte_ecran.py --registre --raison`). Les déclarations
+de `modules/armatures.css` sont de nouveau celles du site en ligne.
+
+**La preuve.** Les trois morceaux du parcours qui ouvrent cette page sont rejoués après la correction :
+`boites:armatures` 14 contrôles verts (0 débord aux six largeurs), `lignes:armatures` 22, `dessins:armatures` 56.
+
+**Ce que cela change aux comptes de cette mesure.**
+
+| | le matin (§§ D à H) | après la révision |
+|---|---:|---:|
+| règles rangées | 37 (24 indices, 13 tailles) | **35** (24 indices, 11 tailles) |
+| règles gardées parce qu'elles tiennent une mise en page | 4 | **6** |
+| règles gardées faute de mesure | 22 | 22 |
+| écritures en dur au registre | 80 | **82** |
+
+Le plus grand déplacement du § E (3,6 px) était celui de ce texte : il ne bouge plus. Le suivant n'a pas été relevé à
+part ; le tableau du § E dit seulement qu'aucun autre n'atteint 6 px.

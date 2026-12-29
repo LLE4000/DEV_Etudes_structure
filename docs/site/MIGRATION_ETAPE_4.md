@@ -226,6 +226,9 @@ règle :
 - Le registre passe de 117 à 80 écritures. Les 19 titres et grands chiffres restent tels quels : chacun est réglé
   pour son écran (un choix de dessin, à faire avec le propriétaire). Les tailles tenues par une forme (le pavé, les
   pastilles), calculées, ou écrites en unités d'un dessin, restent : c'est voulu, et le document de la charte le dit.
+- **Le soir même, le parcours complet au navigateur en fait revenir deux** (29/12/2026, 21 h) : à 10 px, les unités
+  des en-têtes font dépasser le tableau des armatures de 1 px sur un écran de 1440 px. Elles reviennent à 9,5 px,
+  avec leur raison au registre : 35 règles rangées, 6 qui tiennent une mise en page, 82 écritures au registre.
 
 Le détail : `mesures/2026-12-29_charte_ecran_visible.md`. Les photos avant et après sont chez le propriétaire.
 
@@ -484,3 +487,10 @@ position casse sans bruit.
   tu les mets en ligne »). Elle est réunie à la branche de l'étape 6 (`rs/mig6-rangement`) et va en ligne avec elle,
   sous un seul contrôle. Sa mesure des lignes, prise sur sa branche (commit `94b42a4a`), reste dans
   `mesures/2026-12-29_charte_ecran_visible.md` ; `TAILLE_DU_CODE.md` la compte avec l'étape 6.
+- 29/12/2026 — 4-C, la partie qui se voit : le parcours complet au navigateur, joué sur la branche réunie, TROUVE
+  un défaut (94 morceaux verts sur 95 ; 8 642 contrôles verts, 2 rouges, dans `boites · armatures`) : sur un écran
+  de 1440 px, le tableau des armatures dépasse son cadre de 1 px et les chiffres de sa dernière colonne passent à
+  3,5 px du bord de leur carte. La cause : deux des 13 tailles rangées (les unités des en-têtes, 9,5 px → 10 px).
+  Elles reviennent à 9,5 px, inscrites au registre avec leur raison (80 → 82 écritures) ; les trois morceaux de la
+  page, rejoués, sont verts (14, 22 et 56 contrôles). La mesure avait vu ce texte bouger de 3,6 px sans relever de
+  débord : sa révision le dit (`mesures/2026-12-29_charte_ecran_visible.md`, § J).
