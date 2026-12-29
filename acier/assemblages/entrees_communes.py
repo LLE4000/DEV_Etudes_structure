@@ -8,7 +8,8 @@ Ce qui était recopié à l'identique d'un fichier à l'autre est ici, une fois 
 - les mots des modes de calcul, de la nature de la traction et de l'appui sur un poteau ;
 - les conditions d'affichage que plusieurs écrans partagent (``perso_P``, ``mode_predim``, ``traction``…) ;
 - ``champ`` (un champ du formulaire) et ``dimensions_perso`` (les cinq cotes d'un profilé personnalisé) ;
-- ``lectures`` : ce que tout assemblage tire de ses ``GROUPES``.
+- ``lectures`` : ce que tout assemblage tire de ses ``GROUPES`` ;
+- ``corniere_inegale`` : la condition d'affichage de l'orientation des doubles cornières.
 """
 from acier.bibliotheques import DB, PERSO, noms
 
@@ -129,3 +130,17 @@ def lectures(groupes, defauts):
         return d
 
     return unites, par_cle, groupes_visibles, champ_visible, charger_json
+
+
+def corniere_inegale(u):
+    """Doubles cornières, sur une poutre porteuse comme sur un poteau : l'orientation (la grande aile côté support ou côté
+    poutre portée) n'a de sens que pour une cornière à ailes inégales — celles de ``DB.cornieres`` où a1 ≠ a2 — ou
+    Personnalisé (charte du 31/10/2026) ; la valeur reste en session et dans le fichier. En prédimensionnement la
+    cornière est celle de la proposition, à ailes égales (le moteur prend bA = bB = pd.leg et ignore l'orientation) :
+    le champ n'est pas rendu. (Écrite dans les deux ``entrees.py`` jusqu'au 29/12/2026.)"""
+    if mode_predim(u):
+        return False
+    if u.get("corn_u") == PERSO:
+        return True
+    c = next((x for x in DB["cornieres"] if x["n"] == u.get("corn_u")), None)
+    return c is not None and c["a1"] != c["a2"]

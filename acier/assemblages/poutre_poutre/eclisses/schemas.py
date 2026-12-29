@@ -17,7 +17,7 @@ from acier import ecriture as EC
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
 from ..doubles_cornieres.schemas import (            # kit partagé
-    Options, Feuille, _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I, _boulon_travers)
+    Options, Feuille, _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu, _section_I, _boulon_travers)
 
 # Plan de principe : grandeurs calculées admises (une seule fois chacune)
 FABRICATION_CALC = frozenset({"Lp_s", "Lp_i", "Lp_w", "e1_w", "e2e_s", "e2e_i"})
@@ -46,11 +46,7 @@ def _chaud(opt):
 
 def _poseur(opt, s):
     """``piece(groupe, primitives)`` : un groupe cliquable (il ouvre le champ ou le sélecteur de la pièce) à l'écran."""
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
     return piece
 
 

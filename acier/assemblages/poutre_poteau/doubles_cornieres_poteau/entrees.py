@@ -27,8 +27,9 @@ P-9 de l'étude. Texte NBN payant non consulté ici, valeurs modifiables.
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
 from acier.assemblages.entrees_communes import (ACIERS, APPUI_AILE, APPUI_AME, BOULONS, cat_B as _cat_B,
-    cat_non_A as _cat_non_A, champ as _c, CLASSES, dimensions_perso as _dims, lectures, MODE_PREDIM, mode_predim,
-    MODE_VERIF, NAT_ELU, NAT_TYING, OUI_NON, perso_P, perso_S, PROFILS, sur_ame, traction, tying_N as _tying_N)
+    cat_non_A as _cat_non_A, champ as _c, CLASSES, corniere_inegale, dimensions_perso as _dims, lectures, MODE_PREDIM,
+    mode_predim, MODE_VERIF, NAT_ELU, NAT_TYING, OUI_NON, perso_P, perso_S, PROFILS, sur_ame, traction,
+    tying_N as _tying_N)
 
 BOULONNEE, SOUDEE = "Boulonnée", "Soudée"
 
@@ -123,19 +124,6 @@ def _soude_S(u):
 
 def _acier_perso(u):
     return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_C"))
-
-
-def corniere_inegale(u):
-    """L'orientation (grande aile côté poteau ou côté poutre portée) n'a de
-    sens que pour une cornière à ailes inégales — ou Personnalisé ; en
-    prédimensionnement la cornière proposée est à ailes égales, le champ
-    n'est pas rendu."""
-    if mode_predim(u):
-        return False
-    if u.get("corn_u") == PERSO:
-        return True
-    c = next((x for x in DB["cornieres"] if x["n"] == u.get("corn_u")), None)
-    return c is not None and c["a1"] != c["a2"]
 
 
 # ------------------------------------------------------------------ groupes

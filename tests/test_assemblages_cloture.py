@@ -122,11 +122,13 @@ chk("cordons : longueur efficace L − 2a par cordon (EN 1993-1-8 §4.5.1(1)) �
 print("\n=== 2. Platine d'about ===")
 bm1 = [b for b in B_PA.BENCH if b["id"] == "BM1"][0]            # exemple du MSB P5 §2.4 (matériau du guide)
 Rb = PA.compute(bm1["inp"], MT.EXEMPLES)
-anc = PA.groupe_boulons(Rb.Fv_Rd, Rb.Fbb_L, Rb.Fbi_L, 4, Rb.n_b - 4)
+# (29/12/2026, étape 5 : l'ancienne règle n'a plus qu'UNE définition, mecanique.groupe_boulons — la copie que le moteur
+#  de la platine d'about gardait est partie ; de même plus bas pour mecanique.pb_bs5950 et le moteur du plat d'âme)
+anc = MEC.groupe_boulons(Rb.Fv_Rd, Rb.Fbb_L, Rb.Fbi_L, 4, Rb.n_b - 4)
 chk("groupe de boulons — exemple du MSB : la règle du SCI rend 0,8·n·Fv = 903,2 kN ; l'ancienne règle à trois branches, "
     "plafonnée, rendait la même valeur ICI ; elle additionnait les pressions diamétrales ailleurs (cas ci-dessous)",
     pres(Rb.FRd_g, 903.2, 1e-4) and pres(anc[0], Rb.FRd_g, 1e-9), f"{Rb.FRd_g:.1f} / {anc[0]:.1f}")
-ga = PA.groupe_boulons(94.08, 70.0, 90.0, 4, 4)
+ga = MEC.groupe_boulons(94.08, 70.0, 90.0, 4, 4)
 gn = SCI.groupe_boulons(94.08, [70.0, 90.0], 8)
 chk("groupe de boulons — pressions diamétrales 70 (extrémité) et 90 (intérieur) sous Fv = 94,08 kN, 8 boulons : "
     "l'ancienne règle additionnait (640 kN, plafonnés à 602,1) ; le SCI prend n·Fb,min = 560 kN — 7 % de moins",
@@ -253,7 +255,7 @@ chk("déversement du plat long (Check 3) : λ̄LT sur zp, χLT de l'EN 1993-1-1 
     "BS 5950-1 (pb_bs5950), gardée pour ce test — les deux diffèrent",
     pl["long"] and pres(pl["lam_bar"], lam, 1e-9) and pres(pl["chi"], SCI.chi_LT(lam), 1e-12)
     and pres(pl["VRd"], min(pl["VRd_LT"], pl["VRd_el"]), 1e-12)
-    and abs(pl["chi"] * 355 - PL.pb_bs5950(pl["lam"], 355)) > 1.0, f"{pl['chi'] * 355:.1f} / {PL.pb_bs5950(pl['lam'], 355):.1f}")
+    and abs(pl["chi"] * 355 - MEC.pb_bs5950(pl["lam"], 355)) > 1.0, f"{pl['chi'] * 355:.1f} / {MEC.pb_bs5950(pl['lam'], 355):.1f}")
 
 Rw1, Rw2 = PL.compute(dict(n1_u=1, hp_u=70, e1_u=35, a_w=10)), PL.compute(dict(n1_u=1, hp_u=80, e1_u=40, a_w=10))
 chk("longueur minimale d'un cordon (EN 1993-1-8 §4.5.1(2)) : a = 10 → max(30 ; 6a) = 60 mm ; hp = 70 → hp − 2a = 50 mm "

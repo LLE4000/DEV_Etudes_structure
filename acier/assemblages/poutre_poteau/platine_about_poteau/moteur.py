@@ -56,7 +56,7 @@ import math
 from acier.bibliotheques import DB, PERSO, find, idx
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, js_str
 from acier.formats import F, f0
-from acier.resultats import Verification, Alerte, Pince
+from acier.resultats import Alerte
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import mecanique as MEC
@@ -64,6 +64,7 @@ from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
+from acier.assemblages import moteur_commun as CM
 from .. import textes as TXT
 from .entrees import defaults, NUM, MODE_PREDIM, APPUI_AME, NAT_TYING
 
@@ -226,19 +227,7 @@ def compute(u0=None, materiau=None):
     # ---- Tableau 3.3
     R.dist = []
 
-    def drow(id_, lab, val, kmin, tmax, kind, act, fields, dims):
-        if not act:
-            return
-        mn_ = kmin * d0
-        if kind == "e":
-            mx_ = 4 * tmax + 40 if u.expo == "Oui" else None
-            rule = "e ≥ " + F(kmin, 1) + "·d0 ; e ≤ 4t + 40 mm si exposé"
-        else:
-            mx_ = mn(14 * tmax, 200)
-            rule = "p ≥ " + F(kmin, 1) + "·d0 ; p ≤ min(14t ; 200 mm)"
-        R.dist.append(Pince(id=id_, lab=lab, val=val, min=mn_, max=mx_, kmin=kmin,
-                            fields=list(fields), dims=list(dims), rule=rule,
-                            ok=bool(val >= mn_ - 0.001 and (mx_ is None or val <= mx_))))
+    drow = CM.pinces(R, u, d0)
 
     tmin = mn(R.t_p, R.t_appui)
     prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
@@ -510,14 +499,7 @@ def compute(u0=None, materiau=None):
                  gMu if R.tying else gM0) / 1000
 
     # ---- vérifications
-    def ck(key, grp, label, Ed, Rd, unit, ref, nat, act, formula, vals="", ess=False):
-        c = Verification(key=key, grp=grp, label=label, Ed=Ed, Rd=Rd, unit=unit, ref=ref,
-                         nat=nat, active=bool(act), formula=formula, vals=vals or "", ess=bool(ess))
-        if c.active:
-            c.eta = (Ed / Rd) if Rd > 0 else (INF if Ed > 0 else 0)
-            c.ok = bool(c.eta <= 1 + 1e-9)
-        R.checks.append(c)
-        R.ck[key] = c
+    ck = CM.verifications(R)
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     fv_g = "βLf·Fv,Rd" if R.bLf < 1 else "Fv,Rd"       # la formule du groupe porte βLf quand il réduit
@@ -875,13 +857,4 @@ def predim(u, R):
 # =========================================================================
 #  apply_solution
 # =========================================================================
-def apply_solution(u0, r):
-    """Recopie une solution du prédimensionnement dans les saisies et
-    repasse en mode VÉRIFICATION."""
-    u = dict(u0)
-    p = r.prop
-    u["mode_calc"] = "VÉRIFICATION"; u["boulon_u"] = r.b["n"]; u["n1_u"] = r.n
-    u["p1_u"] = r.p1; u["e1_u"] = r.e1; u["p3_u"] = r.p3; u["hp_u"] = r.hp
-    u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
-    TR.reporter(u, r)
-    return u
+apply_solution = CM.recopier_platine      # la même recopie sur une poutre et sur un poteau (moteur_commun)

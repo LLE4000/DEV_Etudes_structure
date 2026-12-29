@@ -372,7 +372,7 @@ chk("déversement : λ, λ̄LT et χLT identiques à sci.plat_long (zp : la prem
     and "pb_LT" not in R3)
 chk("gorge de pleine résistance : identique à mecanique.a_pleine_resistance_plat",
     MEC.a_pleine_resistance_plat(R0.t_p, R0.fy_L, R0.bww, R0.fuw, 1.25, 1.0) == R0.a_plein)
-chk("le plateau de la courbe : pb = py pour λ ≤ λL0", moteur.pb_bs5950(20, 355) == 355)
+chk("le plateau de la courbe : pb = py pour λ ≤ λL0", MEC.pb_bs5950(20, 355) == 355)
 
 # ================================================================
 print("\n=== 7. Prédimensionnement ===")

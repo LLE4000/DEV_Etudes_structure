@@ -169,7 +169,7 @@ print("\n=== 3. Plat LONG selon le SCI P358 (Check 3 et Check 4) — règle rete
 # L'ancienne fonction reste (test ancien / nouveau, tests/test_assemblages_cloture.py) ; le calcul ne l'appelle plus.
 from acier.assemblages import sci as SCI  # noqa: E402
 S3 = math.sqrt(3)
-chk("ancienne courbe gardée comme fonction : pb = py pour λ ≤ λL0 (plateau)", moteur.pb_bs5950(20, 275) == 275)
+chk("ancienne courbe gardée comme fonction : pb = py pour λ ≤ λL0 (plateau)", _MEC.pb_bs5950(20, 275) == 275)
 chk("χLT de la Table 5.2 du guide (expression 6.56, αLT = 0,76) : 0,25 → 0,96 ; 0,50 → 0,78 ; 0,75 → 0,61 ; "
     "1,00 → 0,47 ; 1,50 → 0,28 ; 2,00 → 0,18 ; 2,70 → 0,11, à l'arrondi de la table",
     all(abs(SCI.chi_LT(l) - x) <= 0.005 + 1e-12 for l, x in ((0.25, 0.96), (0.50, 0.78), (0.75, 0.61), (1.00, 0.47),

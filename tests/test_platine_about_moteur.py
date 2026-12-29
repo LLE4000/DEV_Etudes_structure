@@ -31,6 +31,7 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.assemblages.poutre_poutre.platine_about import moteur  # noqa: E402
+from acier.assemblages import mecanique as MEC  # noqa: E402
 
 # Lot A (16/11/2026) : les exemples publiés et les calculs à la main ci-dessous gardent LEUR matériau (EN 1993-1-1
 # tableau 3.1, sans épaisseur : S355 355/510, S275 275/430 — la table du corrigé de référence) ; ce sont des
@@ -112,18 +113,19 @@ chk("l'élément porteur entre dans le minimum (âme porteuse de 5 mm : Fb,Rd,2 
     and pres(_Rm.ck["bg"].Rd, 6 * _Rm.Fbi_P, 1e-12) and _Rm.branche_g.startswith("n·Fb,Rd"),
     f"{_Rm.Fbi_P} {_Rm.ck['bg'].Rd} {_Rm.branche_g}")
 # ANCIENNE règle (MSB P5 §2.2.4, trois branches plafonnées) : la fonction reste, pour le test ancien / nouveau
-# (tests/test_assemblages_cloture.py) ; le calcul ne l'appelle plus
+# (tests/test_assemblages_cloture.py) ; le calcul ne l'appelle plus. (29/12/2026, étape 5 : elle n'a plus qu'UNE
+# définition, mecanique.groupe_boulons — la copie de ce moteur est partie.)
 chk("branche ΣFb,Rd si (Fb,Rd)max ≤ Fv,Rd",
-    moteur.groupe_boulons(100, 60, 80, 2, 4) == (2 * 60 + 4 * 80, "ΣFb,Rd (pression diamétrale)"))
+    MEC.groupe_boulons(100, 60, 80, 2, 4) == (2 * 60 + 4 * 80, "ΣFb,Rd (pression diamétrale)"))
 chk("branche ns·(Fb,Rd)min entre les deux (sous le plafond)",
-    moteur.groupe_boulons(80, 50, 90, 2, 4) == (6 * 50, "ns·(Fb,Rd)min"))
+    MEC.groupe_boulons(80, 50, 90, 2, 4) == (6 * 50, "ns·(Fb,Rd)min"))
 chk("branche 0,8·ns·Fv,Rd si Fv,Rd ≤ (Fb,Rd)min",
-    moteur.groupe_boulons(50, 60, 80, 2, 4)[0] == 0.8 * 6 * 50)
+    MEC.groupe_boulons(50, 60, 80, 2, 4)[0] == 0.8 * 6 * 50)
 # PLAFOND (correction du 25/11/2026, audit — le harnais SUIT : il figeait « le 0,8 seulement en troisième branche »,
 # qui rendait 563 kN à tp = 11,1 mm et 452 kN à tp = 11,2 mm)
 chk("plafond 0,8·ns·Fv,Rd dans les trois branches : 6 × 60 = 360 ramené à 336, ΣFb = 582 ramené à 480",
-    moteur.groupe_boulons(70, 60, 80, 2, 4) == (0.8 * 6 * 70, "0,8·ns·Fv,Rd (cisaillement des boulons)")
-    and moteur.groupe_boulons(100, 95, 98, 2, 4)[0] == 0.8 * 6 * 100)
+    MEC.groupe_boulons(70, 60, 80, 2, 4) == (0.8 * 6 * 70, "0,8·ns·Fv,Rd (cisaillement des boulons)")
+    and MEC.groupe_boulons(100, 95, 98, 2, 4)[0] == 0.8 * 6 * 100)
 _serie = [calcul_main(dict(tp_u=t)).ck["bg"].Rd for t in (8, 9, 10, 11, 11.1, 11.2, 12, 14, 16)]
 chk("le groupe ne DESCEND jamais quand la platine s'épaissit (tp de 8 à 16 mm, cas par défaut)",
     all(b >= a - 1e-9 for a, b in zip(_serie, _serie[1:])), str(_serie))

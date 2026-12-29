@@ -26,7 +26,7 @@ from acier.js import N, mn, mx, js_str
 from acier.formats import F, f0
 from ....poutre_poutre.doubles_cornieres.schemas import (           # kit partagé
     Options, Feuille, Dessin,
-    _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu)
+    _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu)
 from ..schemas import (_etiquette, _place, _contour_union, _segment_droite, visserie, englober_efforts,
                        poser_efforts)
 from .. import schemas as SC
@@ -340,11 +340,7 @@ def _coupe(R, opt, axe):
     def hc(cle):
         return ["hot"] if cle in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     if rompu:
         piece("pedestal", [_poly(["be"] + hc("pedestal"), _rect_rompu(-Wc / 2, tg, Wc, Hb, ("B",), 0.55 * fs))])

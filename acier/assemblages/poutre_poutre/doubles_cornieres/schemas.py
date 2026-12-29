@@ -183,6 +183,18 @@ def _group(cls, enfants, **attrs):
     return dict(t="g", cls=cls, enfants=enfants, **attrs)
 
 
+def _pieces(s, opt):
+    """La fabrique de l'aide ``piece`` d'une vue (étape 5 de la migration, 29/12/2026 : chaque vue la redéfinissait, au
+    mot près) : les primitives d'une pièce entrent dans la scène ``s`` — groupées et saisissables (« pc ed », le
+    groupe porte ``grp``) quand la vue a des poignées, telles quelles sinon."""
+    def piece(grp, prims, **attrs):
+        if opt.poignees and prims:
+            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
+        else:
+            s.extend(prims)
+    return piece
+
+
 # ------------------------------------------------------- géométrie réaliste
 def _arc(cx, cy, r, a0, a1, n=SEGMENTS_ARC):
     """Points d'un arc de cercle (repère y vers le bas), de l'angle ``a0`` à
@@ -838,11 +850,7 @@ def plan(R, opt):
     def hc(k):
         return ["hot"] if k in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     if opt.realiste:
         # SEMELLES vues de dessus (teinte légère, contour continu) : la portée d'abord — elle commence après le

@@ -27,7 +27,7 @@ from acier import ecriture as EC
 from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partagé
     Options, Feuille, Dessin,
-    _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I)
+    _rect, _poly, _path, _circle, _text, _group, _pieces, _hachures, _rect_rompu, _section_I)
 from .entrees import TYPE_CROSSE, TYPE_ETA
 from acier.assemblages import ed_saisi as ES
 
@@ -272,11 +272,7 @@ def plan(R, opt):
     def hc(cle):
         return ["hot"] if cle in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     # massif et platine (vue de dessus : non coupés)
     piece("pedestal", [_rect(["be"] + hc("pedestal"), -bc / 2, -lc / 2, bc, lc)])
@@ -414,11 +410,7 @@ def _coupe(R, opt, axe):
     def hc(cle):
         return ["hot"] if cle in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     # massif (coupé ; continue vers le bas si plus profond que la vue)
     if rompu:

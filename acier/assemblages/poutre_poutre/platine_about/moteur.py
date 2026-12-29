@@ -32,12 +32,13 @@ from acier.bibliotheques import DB, PERSO, find, idx
 from acier.assemblages import materiau as MT
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
 from acier.formats import F, f0
-from acier.resultats import Verification, Alerte, Pince
+from acier.resultats import Alerte
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
+from acier.assemblages import moteur_commun as CM
 from acier.assemblages.mecanique import TOL_GORGE
 from .entrees import defaults, NUM, MODE_PREDIM, NAT_TYING
 
@@ -74,38 +75,6 @@ def coef_pleine_resistance(fy, fu, bw, gM2, gM0=1.0):
     tableau 3.1 de l'EN 1993-1-1 (430 et 510 N/mm² en S275 et S355) ; avec les
     fu de l'ANB (option a, tableau 3.3 ANB : 410 et 470), 0,50 et 0,60."""
     return dv(bw * gM2 * fy, math.sqrt(2) * fu * gM0)
-
-
-def groupe_boulons(Fv, Fb_bout, Fb_int, n_bout, n_int):
-    """ANCIENNE règle du groupe (MSB P5 §2.2.4 sur EN 1993-1-8 §3.7, plafonnée
-    le 25/11/2026) : ``(FRd, branche)``. Le calcul ne l'appelle PLUS depuis le
-    lot de clôture du 27/11/2026 — il applique ``sci.groupe_boulons`` (SCI P358
-    Check 8) ; elle reste ici pour le test qui documente l'ancien et le
-    nouveau résultat (``tests/test_assemblages_cloture.py``).
-
-    - (Fb,Rd)max ≤ Fv,Rd            → FRd = ΣFb,Rd ;
-    - (Fb,Rd)min < Fv,Rd < (Fb,Rd)max → FRd = ns·(Fb,Rd)min ;
-    - Fv,Rd ≤ (Fb,Rd)min            → FRd = 0,8·ns·Fv,Rd (traction parasite
-      due à la rotation) ;
-    - et, dans les trois branches, FRd ≤ 0,8·ns·Fv,Rd (plafond : le guide
-      n'écrit le 0,8 qu'en troisième branche, ce qui rendait la résistance
-      non monotone en tp)."""
-    ns = n_bout + n_int
-    fbs = [Fb_bout] * (1 if n_bout else 0) + [Fb_int] * (1 if n_int else 0)
-    fb_max, fb_min = max(fbs), min(fbs)
-    plafond = K_ROT * ns * Fv
-    if fb_max <= Fv:
-        FRd, branche = n_bout * Fb_bout + n_int * Fb_int, "ΣFb,Rd (pression diamétrale)"
-    elif fb_min < Fv:
-        FRd, branche = ns * fb_min, "ns·(Fb,Rd)min"
-    else:
-        FRd, branche = plafond, "0,8·ns·Fv,Rd (cisaillement des boulons)"
-    # PLAFOND (25/11/2026, audit) : la traction parasite qui justifie le 0,8 ne dépend pas de la branche — à la
-    # lettre du guide, une platine de 11,1 mm rendait 563 kN et une de 11,2 mm 452 kN (le 0,8 n'arrivait qu'en
-    # troisième branche). Le groupe ne dépasse donc jamais 0,8·ns·Fv,Rd.
-    if FRd > plafond:
-        return plafond, "0,8·ns·Fv,Rd (cisaillement des boulons)"
-    return FRd, branche
 
 
 # =========================================================================
@@ -205,19 +174,7 @@ def compute(u0=None, materiau=None):
     # ---- Tableau 3.3
     R.dist = []
 
-    def drow(id_, lab, val, kmin, tmax, kind, act, fields, dims):
-        if not act:
-            return
-        mn_ = kmin * d0
-        if kind == "e":
-            mx_ = 4 * tmax + 40 if u.expo == "Oui" else None
-            rule = "e ≥ " + F(kmin, 1) + "·d0 ; e ≤ 4t + 40 mm si exposé"
-        else:
-            mx_ = mn(14 * tmax, 200)
-            rule = "p ≥ " + F(kmin, 1) + "·d0 ; p ≤ min(14t ; 200 mm)"
-        R.dist.append(Pince(id=id_, lab=lab, val=val, min=mn_, max=mx_, kmin=kmin,
-                            fields=list(fields), dims=list(dims), rule=rule,
-                            ok=bool(val >= mn_ - 0.001 and (mx_ is None or val <= mx_))))
+    drow = CM.pinces(R, u, d0)
 
     tmin = mn(R.t_p, R.tw_P)
     drow("e1p", "Platine – e1 (haut/bas, valeur mini)", R.e1_min, 1.2, R.t_p, "e", True,
@@ -380,7 +337,7 @@ def compute(u0=None, materiau=None):
     n_int = R.n_b - n_bout
     # SCI P358 Check 8 (retenu le 27/11/2026) : UNE pression diamétrale, la plus petite — platine en extrémité,
     # platine en partie courante, élément porteur — comparée à 0,8·Fv,Rd. Avant : les trois branches du MSB P5
-    # §2.2.4 plafonnées (``groupe_boulons``), sans l'élément porteur.
+    # §2.2.4 plafonnées (``mecanique.groupe_boulons``), sans l'élément porteur.
     R.Fb_min = mn(R.Fbb_L, R.Fbi_L if n_int else INF, R.Fbi_P)
     R.FRd_g, R.branche_g = SCI.groupe_boulons(R.Fv_Rd, [R.Fb_min], R.n_b, R.bLf)
     TR.condition_m12(R, [(R.Fb_min, R.Fv_Rd * R.bLf)])
@@ -473,14 +430,7 @@ def compute(u0=None, materiau=None):
     gT = gMu if R.tying else gM2
 
     # ---- vérifications
-    def ck(key, grp, label, Ed, Rd, unit, ref, nat, act, formula, vals="", ess=False):
-        c = Verification(key=key, grp=grp, label=label, Ed=Ed, Rd=Rd, unit=unit, ref=ref,
-                         nat=nat, active=bool(act), formula=formula, vals=vals or "", ess=bool(ess))
-        if c.active:
-            c.eta = (Ed / Rd) if Rd > 0 else (INF if Ed > 0 else 0)
-            c.ok = bool(c.eta <= 1 + 1e-9)
-        R.checks.append(c)
-        R.ck[key] = c
+    ck = CM.verifications(R)
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     fv_g = "βLf·Fv,Rd" if R.bLf < 1 else "Fv,Rd"       # la formule du groupe porte βLf quand il réduit
@@ -780,13 +730,4 @@ def predim(u, R):
 # =========================================================================
 #  apply_solution
 # =========================================================================
-def apply_solution(u0, r):
-    """Recopie une solution du prédimensionnement dans les saisies et
-    repasse en mode VÉRIFICATION."""
-    u = dict(u0)
-    p = r.prop
-    u["mode_calc"] = "VÉRIFICATION"; u["boulon_u"] = r.b["n"]; u["n1_u"] = r.n
-    u["p1_u"] = r.p1; u["e1_u"] = r.e1; u["p3_u"] = r.p3; u["hp_u"] = r.hp
-    u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
-    TR.reporter(u, r)
-    return u
+apply_solution = CM.recopier_platine      # la même recopie sur une poutre et sur un poteau (moteur_commun)

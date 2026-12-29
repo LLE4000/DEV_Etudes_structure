@@ -40,7 +40,7 @@ from acier.js import N, mn, mx, js_str
 from acier.formats import f0
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Options, Feuille, INF_MM,
-    _rect, _poly, _path, _circle, _text, _group, _arc, _hachures,
+    _rect, _poly, _path, _circle, _text, _group, _pieces, _arc, _hachures,
     _rect_rompu, _rupture, _renvoi, _section_portee,
     _semelle_dessus, _boulon_travers, visserie_dessin)
 from ..dessin import marge_poteau, nom_portee, nom_poteau, section_poteau
@@ -108,11 +108,7 @@ def elevation(R, opt):
     def hc(k):
         return ["hot"] if k in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     # --- POTEAU : tronçon vu de côté, rompu en haut et en bas
     pts = _rect_rompu(-larg / 2, yt - mar, larg, yb - yt + 2 * mar, ("T", "B"), 0.55 * fs) \
@@ -295,11 +291,7 @@ def plan(R, opt):
     def hc(k):
         return ["hot"] if k in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     # --- POTEAU EN COUPE (hachuré) : la pièce porteuse de l'information
     piece("col", [_poly(["pp"] + hc("col"), [list(p) for p in sec]),
