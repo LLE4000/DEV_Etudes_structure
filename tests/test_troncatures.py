@@ -55,9 +55,11 @@ HORS = {"tests", "docs", "site", "node_modules", ".git", "__pycache__", ".temoin
 # corpus (kv_rows du kit, titre des fondations de grue, ligne des charges du plancher, garde du SAF, tableau du Prix des
 # grues, « — gouverne » et cartouche du garde-corps) ; elle ne fait que RÉTRÉCIR
 APPELS = {
-    "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 8,
-    "acier/assemblages/poutre_poutre/eclisses/note.py": 2,
-    "acier/assemblages/poutre_poutre/plat_ame/note.py": 9,
+    # (29/12/2026, étape 5 de la migration, première livraison : la page A4 des notes d'assemblages est retirée — le site
+    #  n'imprime que la note A3 ; 9 appels partent avec elle : doubles cornières 8 → 4, plat d'âme 9 → 6, et les 2 de
+    #  « acier/assemblages/poutre_poutre/eclisses/note.py », qui sort de la liste. Trouvé par la porte de la livraison.)
+    "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 4,
+    "acier/assemblages/poutre_poutre/plat_ame/note.py": 6,
     "acier/corniere/note_a3_textes.py": 4,
     "acier/garde_corps/note.py": 8,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
     "acier/note_a3/cartouche.py": 2,
