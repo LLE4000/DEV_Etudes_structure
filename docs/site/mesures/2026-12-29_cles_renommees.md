@@ -8,7 +8,8 @@
   `6a3e5cc9` (la charte des notes PDF, livraison 4-D : le même calcul et les mêmes écrans que la version en ligne
   `9e4ff8c0`).
 - Machine de travail, 4 cœurs ; Python 3.12.3, reportlab 5.1.0, pymupdf 2.3 (les versions que portent les témoins).
-- Les relevés et les contrôles sont du 29/12/2026, entre 05 h 30 et 10 h 45 UTC.
+- Les relevés et les contrôles sont du 29/12/2026, entre 05 h 30 et 10 h 45 UTC ; ceux de la porte (§ J), du même jour,
+  entre 10 h 50 et 13 h 40 UTC.
 - Les outils de travail nommés ici (`remplacer.py`, `cles_lignes.py`, `traduire_photos.py`, `comparer_formes.py`,
   `prouver_identite.py`, `traduire_temoins.py`, `sonde_note_avant.js`) ne sont pas au dépôt : ce sont des outils à
   usage unique. Ce qui dure est dans `api_web/routeur.py` (la table), `tests/test_cles_renommees.py` et
@@ -162,8 +163,8 @@ réponse « déjà égale » est une réponse où aucun nom renommé ne s'écrit
   la version en ligne (`9e4ff8c0`) : les mêmes 95 morceaux et les mêmes 8 644 noms de contrôles. Au caractère près,
   32 noms diffèrent, par un nombre seulement : 30 durées (28 téléchargements de notes PDF, 2 dans la bibliothèque),
   l'adresse du serveur local, et un compte de vues dans un contrôle des soudures (§ I).
-- La batterie complète, les dix gardes des notes et la comptabilité des noms de contrôles sont jouées sur le commit qui
-  porte cette mesure : leur résultat s'écrit ici avant la mise en ligne, et la livraison ne part pas sans lui.
+- La batterie complète, les dix gardes des notes et la comptabilité des noms de contrôles : § J. La porte a fait
+  rougir quatre gardes des notes ; c'est le registre des documents du corpus qui listait les noms d'avant.
 
 ## G. Les versions
 
@@ -217,3 +218,66 @@ la table à l'envers.
   passages relevés depuis l'étape 3, il en a lu trois fois 11 et trois fois 13 ; le même contrôle sur la tablette
   large en lit 14 ou 15. Ce n'est pas né ici, et le contrôle est vert dans les deux cas — mais un contrôle qui lit
   parfois moins contrôle parfois moins : à instruire avec le harnais, hors de cette livraison.
+
+## J. La porte, et le registre du corpus des notes
+
+Relevés du 29/12/2026, entre 10 h 50 et 13 h 40 UTC, sur les commits `b62970f7` (la porte) et `45c9d97a` (le registre).
+
+**La porte, sur `b62970f7`.**
+
+- La batterie complète : 295 suites vertes sur 295, 21 570 contrôles, aucun rouge (226 suites rejouées, 69 que rien
+  de changé ne touche).
+- Les dix gardes des notes : six vertes (303 contrôles) et quatre ROUGES — les coupures de pages, les textes des
+  dessins, la note sans les taux, le point décimal des notes —, chacune sur les deux mêmes contrôles : « aucun document
+  attendu n'est perdu » et « aucun refus nouveau ».
+
+**Classé : la suite SUIT.** Le nom d'un document du corpus porte l'empreinte de ses ENTRÉES — l'état et le résultat du
+moteur passés au générateur de la note (`tests/outils_notes/sources.py`, `nom_document`). Les clés renommées sont dans
+ces entrées : le document change de nom. Le registre `tests/donnees/registres/corpus_notes.json` listait les noms
+d'avant : 1 093 documents « perdus », autant de « neufs », et 9 refus de même.
+
+**La preuve que seul le nom change.** Le corpus d'avant est régénéré sur la livraison 4-D (`2797e238`), dans un cache à
+part, puis apparié à celui de la porte par ORIGINE : la ligne de la suite qui demande le document, son rang, le genre,
+la variante des taux.
+
+| ce qui est comparé | nombre |
+|---|---:|
+| documents du corpus d'avant — ceux du registre, aux mêmes noms | 3 324 |
+| refus du corpus d'avant — ceux du registre, aux mêmes noms | 31 |
+| origines de chaque côté (l'une d'elles demande deux documents) | 3 354 |
+| origines sans pendant de l'autre côté | 0 |
+| noms inchangés | 2 253 |
+| documents renommés | 1 093 |
+| refus renommés | 9 |
+| PDF identiques à l'octet | 3 324 |
+| PDF différents | 0 |
+| refus au même texte | 31 |
+| documents devenus refus, ou l'inverse | 0 |
+
+Les 1 093 documents renommés sont exactement les « perdus » des gardes, et leurs remplaçants les « neufs ».
+
+Les entrées, lues clé par clé. Pour les 718 appels dont le document est renommé, chaque écart est un NOM : 5 843 clés
+de la table, 1 290 valeurs qui nomment une de ces clés, et 84 fois deux grandeurs calculées du pied de poteau, renommées
+par la même règle (`g_Ms_N` et `g_Ms_V` deviennent `gamma_Ms_N` et `gamma_Ms_V`). Ces deux-là sont des attributs du
+résultat, pas des clés d'état : une note enregistrée ne les porte pas, la table n'a pas à les connaître. S'y ajoutent
+3 noms de fichier temporaire. Des 1 274 appels dont le document garde son nom, 828 sont égaux à l'octet ; 390 ont un
+nom DONNÉ par leur suite (il ne porte pas l'empreinte) et des écarts de la même sorte ; 56 ne diffèrent que par un nom
+de fichier temporaire. Aucun autre écart, d'aucun côté.
+
+**Le registre** est réécrit par son outil (`tests/outils_notes/ecrire_registres.py --documents --accepter-perdus`), sur
+le corpus complet de la porte : 3 324 documents, 31 refus. C'est le registre d'avant, chaque nom passé par
+l'appariement, les motifs des refus inchangés. Il part dans un commit à part (`45c9d97a`). Les quatre registres de
+fautes des gardes sont vides : il n'y a rien à y suivre.
+
+**Rejoué sur `45c9d97a`.**
+
+- La batterie : 295 suites vertes sur 295, 21 570 contrôles (36 suites rejouées, 259 que rien de changé ne touche).
+- Les dix gardes des notes : vertes toutes les dix, 642 contrôles (48 pour les coupures de pages, 594 pour les neuf
+  autres) — le nombre de la porte précédente ; les quatre qui avaient rougi retrouvent leurs deux contrôles.
+- La comptabilité des noms de contrôles, face à la porte de la charte des notes : 21 618 noms avant, 21 639 après,
+  toutes les suites comparées ; 28 perdus, aucun déplacé. Les 28 perdus sont des contrôles dont le NOM cite une clé
+  renommée (« choisir IPE … → prof_S ») : chacun renaît sous le nom d'aujourd'hui, dans la même suite (neuf suites).
+  S'y ajoutent les 21 contrôles de la suite née avec cette livraison, `tests/test_cles_renommees.py`.
+
+Les outils de cette preuve (`rendre_avant.py`, `apparier.py`, `ecarts_entrees.py`) ne sont pas au dépôt : à usage
+unique, comme ceux des conditions.
