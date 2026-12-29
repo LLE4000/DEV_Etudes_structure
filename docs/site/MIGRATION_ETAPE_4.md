@@ -451,3 +451,12 @@ position casse sans bruit.
   même chose de son côté (aucun parcours lu autrement, aucune note changée). Neuf modules changent de version : les
   cinq renommés, et quatre voisins qui chargent un de leurs fichiers (cornières, soudures, fondations de grues,
   charges sur plancher) ; leur marque « Vérifié » tombe, leur calcul ne change pas.
+- 29/12/2026 — 4-B : contrôlée. Parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms que la
+  version en ligne) ; une note enregistrée avant le renommage se rouvre dans le navigateur avec ses valeurs. Batterie
+  295 suites sur 295 (21 570 contrôles). Quatre gardes des notes ont rougi à la porte : le registre des documents du
+  corpus listait 1 093 documents sous le nom que leur donnaient les clés d'avant. Classé « la suite suit », avec sa
+  preuve — le corpus d'avant régénéré et apparié à celui d'après : 3 324 PDF identiques à l'octet, seuls des noms
+  changent. Le registre est réécrit par son outil, dans un commit à part ; les dix gardes sont vertes (642) ;
+  comptabilité : 28 noms perdus, qui citaient une clé renommée et renaissent sous le nom d'aujourd'hui, et 21 nés. La
+  mesure : `mesures/2026-12-29_cles_renommees.md`, § J. 4-D et 4-B vont en ligne ensemble ; reste la partie de la
+  charte de l'écran qui se voit, après l'accord du propriétaire.
