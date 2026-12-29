@@ -1,0 +1,104 @@
+# Migration, étape 6 : chaque chose à sa place, sous son nom — le plan
+
+Plan écrit le 29/12/2026, pendant le contrôle des deux livraisons de l'étape 5 (`MIGRATION_ETAPE_5.md`). Il dit ce que
+l'étape 6 déplace et renomme, ce qu'elle laisse, et comment on PROUVE que rien d'autre ne change. C'est un plan : il se
+corrige en cours de route, et chaque livraison laisse sa mesure datée dans `mesures/`.
+
+## 1. Ce que le propriétaire a demandé (25 et 26/12/2026)
+
+- « Pour l'instant il faudrait réorganiser le dépôt GitHub avec des belles lignes de code et que tout soit correct. »
+- « Le but, ce sera vraiment de réduire le nombre de lignes de code pour qu'on ait le truc le plus fluide, le mieux
+  organisé. »
+- « Que tout soit bien organisé, avec des beaux noms de clés, qu'il n'y ait pas de doublons. »
+
+## 2. Le constat, relevé le 29/12/2026 sur `6dcba7cc`
+
+Les fichiers suivis, par dossier : `tests/` 466, `docs/` 356, `site/` 295 (dont `site/web/` 204 et `site/maquettes/`
+88), `acier/` 270 (dont les assemblages 140), `api_web/` 117, `beton/` 69, `ndc_pdf/` 40, `rdm/` 30, `plancher/` 22,
+`grues/` 19, `saf/` 17, `outils/` 12, `sol/` 9, `bois/` 7, `tools/` 6 ; cinq fichiers à la racine. Le dossier
+`modules/` de l'ancienne application n'existe plus (étape 5).
+
+Ce qui n'est pas à sa place, ou pas sous son nom :
+
+| | le fait | qui le lit |
+|---|---|---|
+| 1 | deux dossiers d'outils : `outils/` (12 fichiers) et `tools/` (6) | des commentaires, neuf suites, l'outil de mesure |
+| 2 | deux données à la racine : `beton_classes.json`, « Tableau armature.png » | le bureau lui-même : voir § 6 |
+| 3 | la construction du site prend les noms, l'ordre et les icônes des modules dans `site/maquettes/` | `site/web/construire.py` |
+| 4 | … où vivent aussi les maquettes d'avant le site : un générateur et six pages (4 417 lignes de HTML) | une suite |
+| 5 | le peintre des notes A3 de TOUTES les familles vit dans `doubles_cornieres/rapport.py` | 11 fichiers |
+| 6 | le kit des dessins de TOUS les assemblages vit dans `doubles_cornieres/schemas.py` | neuf `schemas.py` |
+| 7 | neuf `benchmark.py` partent au navigateur ; l'écran n'y lit que les exemples publiés | quatre écrans, les suites |
+| 8 | des noms racontent un état disparu : `a4`, `texte_a4`, `SOUS_RESERVE_A4` ; `tests/test_export_pdf_ndc.py` | — |
+| 9 | 63 branches sur le dépôt distant, dont 57 branches de travail `rs/*` | personne |
+
+Sur la ligne 7 : l'écran lit la liste des exemples (`BENCH` : un identifiant, un titre, des saisies) et, pour trois
+écrans, `BUREAU`, `VALID` et `CAS`. Les valeurs attendues, les sources, les calculs à la main et `run_bench` (écrit
+quatre fois à l'identique) ne sont lus que par les suites : le site les expédie sans s'en servir.
+
+## 3. Les règles
+
+- **Un déplacement ne change aucune ligne de calcul.** Un commit déplace (`git mv`, puis les imports) ; il ne corrige
+  rien d'autre. Ce qui est à corriger au passage est noté, pas fait.
+- **On renomme ce qui TROMPE, pas ce qui est seulement perfectible.** Un nom qui dit autre chose que ce que le fichier
+  fait (`rapport.py` pour un peintre, `maquettes/` pour une source de la construction, `a4` pour la note A3) change.
+  Un nom correct reste, même s'il a une histoire : chaque renommage se paie en références dans les suites et les
+  documents. Restent donc `api_web/`, `ndc_pdf/`, et les suites à plat dans `tests/`.
+- **Une donnée datée ne se réécrit pas.** Une transcription, un rapport de validation, une mesure gardent le chemin
+  qu'ils nommaient le jour où ils ont été écrits. Un document VIVANT (`TESTS.md`, les guides) suit le déplacement.
+- **Les branches** : la liste nom → commit est gravée dans le dépôt AVANT toute suppression ; ne partent que les
+  branches dont le commit est déjà contenu dans `main` ; les autres sont montrées au propriétaire.
+
+## 4. La preuve
+
+- **Le témoin d'identité** (22 témoins, 62 568 réponses, 4 941 notes PDF) est rejoué sans être refait : un rangement
+  ne change aucune réponse.
+- **La batterie complète, les dix gardes des notes, la comptabilité des noms de contrôles**, et **le parcours du
+  navigateur**, une fois par mise en ligne.
+- **Les lignes** (`outils/taille_du_code.py`, les tests à part) : le site perd ce qui rejoint les tests. Ce n'est pas
+  du code en moins, c'est du code compté à sa place.
+- **Les versions des modules** changent : le nom d'un fichier chargé entre dans l'empreinte d'un module. Les marques
+  « Vérifié » tombent ; elles se reposent à la fin de la migration.
+
+## 5. Les livraisons
+
+Rien de ce que l'étape 6 change ne se voit à l'écran ni dans une note. Chaque livraison passe la porte complète, et ce
+qui est prêt en même temps la passe ensemble.
+
+| | livraison | contenu |
+|---|---|---|
+| 6-A | le code que le site expédie | le peintre des notes et le kit des dessins des assemblages à leur place (lignes 5 et 6) ; les exemples publiés séparés de leur validation (ligne 7) ; les noms qui disent « A4 » (ligne 8). Avec elle : le complément de l'étape 5 |
+| 6-B | autour du site | un seul dossier d'outils (ligne 1) ; ce que la construction lit quitte `site/maquettes/`, et les maquettes d'avant le site partent avec leur suite (lignes 3 et 4) ; la suite au nom périmé (ligne 8) |
+| 6-C | le dépôt distant | la liste des branches gravée, puis les branches déjà contenues dans `main` supprimées (ligne 9) |
+
+## 6. Ce qui n'est PAS dans l'étape 6
+
+- Les deux données de la racine (`beton_classes.json`, « Tableau armature.png ») : ce sont les fichiers du BUREAU,
+  déposés là par lui. Le bureau ouvre lui-même le premier pour changer ses classes, et les documents de l'écran le
+  nomment ; la seconde est l'image que la suite épingle par son empreinte (« si le bureau remplace l'image, ce test
+  rougit »). Leur place à la racine ne trompe personne : elles restent (instruit le 29/12/2026).
+- Réunir les moteurs jumeaux des assemblages : l'étape 7, avec la relecture (`MIGRATION_ETAPE_5.md` § 5).
+- Relire le calcul, norme par norme, et les commentaires qui racontent encore l'ancien écran : l'étape 7.
+- Ranger les suites par module dans des sous-dossiers : 305 suites sont nommées par leur chemin dans le lanceur, ses
+  témoins et des centaines de lignes de documents. Le préfixe de leur nom les range déjà.
+
+## 7. Journal
+
+- 29/12/2026 — le plan est écrit, pendant le contrôle des deux livraisons de l'étape 5. L'inventaire est fait sur
+  `6dcba7cc`.
+- 29/12/2026 — 6-A est ÉCRITE sur la branche `rs/mig6-rangement`, PAS en ligne : elle attend la construction du
+  site, le témoin d'identité entier et la porte complète. Trois commits, chacun avec sa preuve :
+  - `dbe195fe` — le kit des dessins devient `acier/assemblages/schemas_kit.py`, le peintre des notes
+    `acier/assemblages/schemas_peintre.py` ; `doubles_cornieres/schemas.py` ne garde que ses vues. Les 1 445 lignes
+    de l'ancien fichier se retrouvent toutes (967 + 478), dans le même ordre ; le peintre ne change que son import.
+  - `09b6d68f` — `a4`, `dim_a4`, `texte_a4`, `SOUS_RESERVE_A4` deviennent `note_type`, `dim_type`, `texte_type`,
+    `SOUS_RESERVE_TYPE` (trois fichiers) : des noms seulement, aucun texte, aucune valeur.
+  - `1f59a00b` — chaque famille garde un `exemples.py` (ce que l'écran charge) ; la validation devient
+    `tests/bancs_assemblages/<famille>.py`, qui lit titres et saisies dans `exemples.py`. Le site perd 2 009 lignes
+    de code, les tests en gagnent 2 233 (comptées sur le commit) : rien n'est supprimé. Les neuf bancs rejouent à
+    l'identique (58 cas) et l'écran propose les mêmes 53 exemples. La preuve a TROUVÉ un exemple ajouté après coup à
+    une liste (`BENCH.append`), que l'outil de découpe ne voyait pas : corrigé avant d'écrire.
+  Contrôles communs aux trois : les sept moteurs rendent les mêmes résultats sur leurs défauts, les 59 parcours
+  d'écran du témoin d'identité des assemblages sont identiques, l'analyseur ne rend aucune remarque neuve. Deux
+  rouges ATTENDUS jusqu'à la construction (`test_taille_du_code`, `test_note_a3` : un contrôle chacun lit les paquets
+  construits, qui nomment encore les fichiers partis).
