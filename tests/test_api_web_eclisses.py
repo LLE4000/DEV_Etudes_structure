@@ -783,7 +783,8 @@ MUTATIONS = [
     ("continuite", "    return \"profil_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),
     ("continuite", "    if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith((\"els_se\", \"els_am\")):\n", "    if False:\n", "la poutre jamais nommée quand elle bloque", "6 ·"),
     ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
-    ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
+    # (étape 6, 29/12/2026 — la suite SUIT : l'écran lit la note du bureau dans les exemples de la famille (XEC), plus dans son banc)
+    ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **XEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
     # (réunion de l'étape 5 — la suite SUIT : la liste de mots de la carte, que cette mutation amputait de « nette », est devenue le jeu
     #  FERMÉ de la règle commune ; la même faute s'y écrit en rouvrant la règle — tout mot court redevient un symbole)
