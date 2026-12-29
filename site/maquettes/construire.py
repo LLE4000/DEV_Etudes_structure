@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Maquettes du site « Stab Méthodes » : assemble les pages statiques (accueil, projets, module
-garde-corps) à partir des COMPOSANTS de la charte (charte.css) et des DONNÉES RÉELLES du moteur
+garde-corps) à partir des COMPOSANTS de la charte (site/web/css/charte.css) et des DONNÉES RÉELLES du moteur
 (donnees.json : l'extrait du 06/11/2026, figé — son extracteur est parti avec Streamlit). Les fonctions de ce fichier préfigurent les
 composants React du site : barre de navigation, barre du haut, champ, pastille, carte, établi.
 Chaque page rend (titre, corps, script) : page() en fait un fichier, apercu.py les réunit en une page.
@@ -223,7 +223,7 @@ SCRIPT_COMMUN = """
 
 def page(titre: str, corps: str, script: str = "") -> str:
     return (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{esc(titre)} · Stab Méthodes</title><link rel="stylesheet" href="../charte.css"></head><body>{corps}'
+            f'<title>{esc(titre)} · Stab Méthodes</title><link rel="stylesheet" href="../../web/css/charte.css"></head><body>{corps}'
             f'<script>{SCRIPT_COMMUN}{script}</script></body></html>')
 
 

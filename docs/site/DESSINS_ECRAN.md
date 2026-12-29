@@ -45,8 +45,8 @@ les mêmes cotes (`api_web/dessin_formats.py`) :
   taille de ses textes change à l'écran (`api_web/dessin_kit.py`, `api_web/dessin_plancher.py`, `api_web/saf.py`).
 - Au téléphone, la place est la même — 358 px — sur une page à établi (`css/etabli.css`) et sur une page sans (Données béton, Enrobage,
   Tableau des armatures, Catalogue) : le bloc du téléphone de `css/site.css` y serre la toile et les côtés d'un DESSIN, que la charte
-  laisse à 10 et 18 px (332 px : « parement exposé » tombait à 8,5 px). `css/charte.css` est la copie de la maquette, réécrite à chaque
-  construction : elle se surcharge dans `site.css`. `tests/test_dessins_ecran.py` lie ces marges à `ETROITES`. Une vue du plancher
+  laisse à 10 et 18 px (332 px : « parement exposé » tombait à 8,5 px). `css/charte.css` porte les composants nés des
+  maquettes : le site les ajuste dans `site.css`. `tests/test_dessins_ecran.py` lie ces marges à `ETROITES`. Une vue du plancher
   (`.chp-vue`) garde 4 px de chaque côté : `dessin_plancher.MARGE_VUE`, liée à `css/modules/plancher.css` par
   `tests/test_plancher_charges_dessin.py`.
 - La VIGNETTE d'une note (l'accueil) est la composition du PC, seule (`js/toile.js`, `vignetteDe`).

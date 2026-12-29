@@ -4,8 +4,8 @@
 
 /* ---------------------------------------------------------------- l'avertissement en tête du résultat */
 .fl-nouveau .msg { border-top: 0; border-bottom: 1px solid #F3DFA8; background: #FFF8E6; color: #6B4A00; display: flex; align-items: center;
-  gap: 8px; font-size: 12px; padding: 9px 16px; }
-.fl-nouveau .msg b { color: #573C00; font-weight: 650; }
+  gap: 8px; font-size: var(--t-texte-s); padding: 9px 16px; }
+.fl-nouveau .msg b { color: #573C00; font-weight: var(--g-fort); }
 .fl-nouveau .msg > span { min-width: 0; }
 .fl-nouveau .msg svg { width: 15px; height: 15px; flex: none; color: #B07A00; }
 [data-theme="dark"] .fl-nouveau .msg { background: rgba(224, 161, 0, .12); border-bottom-color: rgba(224, 161, 0, .3); color: #F2D48A; }
@@ -23,10 +23,10 @@
 /* ---------------------------------------------------------------- la vue « Toutes les barres » (sur la feuille, toujours claire) */
 .sheet .draw > .fl-vue { align-self: start; justify-self: stretch; width: 100%; min-height: 0; overflow: auto; padding: 4px 6px 8px; }
 .fl-vue .vtab { color: #0D1525; }
-.fl-vue .vtab th { color: #6B7588; border-bottom-color: #E5E8ED; background: #fff; text-transform: none; letter-spacing: 0; font-size: 11.5px;
-  font-weight: 600; white-space: normal; vertical-align: bottom; }
+.fl-vue .vtab th { color: #6B7588; border-bottom-color: #E5E8ED; background: #fff; text-transform: none; letter-spacing: 0; font-size: var(--t-note);
+  font-weight: var(--g-demi); white-space: normal; vertical-align: bottom; }
 .fl-vue .vtab td { border-bottom-color: #EEF1F5; white-space: nowrap; }
-.fl-vue .vtab td.nm { font-weight: 650; }
+.fl-vue .vtab td.nm { font-weight: var(--g-fort); }
 .fl-vue .vtab td, .fl-vue .vtab th { padding-left: 7px; padding-right: 7px; }
 .fl-vue .vtab tr.on td { background: #EEF2FD; }
 .fl-vue .vtab tr.on td:first-child { box-shadow: inset 3px 0 0 #2B4BCF; }

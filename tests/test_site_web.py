@@ -5,7 +5,7 @@
   fichier du moteur modifié sans reconstruire le site, et ce test rougit (le navigateur calculerait avec l'ancien) ;
 - le manifeste porte l'empreinte du paquet (le navigateur la vérifie avant de l'exécuter) ;
 - le paquet se suffit : déballé seul, sans le dépôt et sans les bibliothèques lourdes, il calcule ;
-- les pages et la charte sont celles que le générateur écrit (css/charte.css = la charte des maquettes) ;
+- les pages sont celles que le générateur écrit ; la charte (css/charte.css) est un fichier FIXE, qu'il n'écrit pas ;
 - le cœur Python déposé (vendor) a les empreintes relevées, et la roue numpy celle du pyodide-lock officiel ;
 - chaque élément que les scripts de l'écran cherchent par son identifiant existe dans sa page ;
 - les trois formats : chaque établi porte l'en-tête, les onglets et la barre du téléphone, la barre du zoom et du plein
@@ -194,7 +194,10 @@ with tempfile.TemporaryDirectory() as tmp:
             o.get("erreur") or (len(t_p), len(t_d)))
 
 # 3. les pages et la charte
-chk("css/charte.css est la charte des maquettes", sha(os.path.join(WEB, "css", "charte.css")) == sha(os.path.join(RACINE, "site", "maquettes", "charte.css")))
+# (jusqu'au 28/12/2026 la construction recopiait ici la charte des maquettes, et ce contrôle tenait les deux copies ; il
+#  n'y a plus qu'un fichier — tests/test_charte_ecran.py § 4 —, que la construction prend parmi ses fichiers fixes)
+chk("css/charte.css est un fichier FIXE du site : la construction ne le recopie de nulle part, et une construction ailleurs l'emporte (FIXES)",
+    "css" in SW.FIXES and not re.search(r"copy\w*\([^\n]*charte\.css", open(os.path.join(WEB, "construire.py"), encoding="utf-8").read()))
 # (S4 : chaque page porte la VERSION du site, recalculée ici sur les fichiers publiés et les pages rendues — elle n'est
 # pas lue dans une page ; les deux bibliothèques sont comparées aussi)
 VERSION = SW.version_site(WEB)

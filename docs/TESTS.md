@@ -768,3 +768,33 @@ suite empêche le retour des copies. Elle lit l'arbre de syntaxe des fichiers Py
 
 Elle sait rougir : neuf contrôles sur des sources fabriquées (un second lecteur, une liste recopiée, une constante qui
 diverge). Les registres d'exceptions ne peuvent que se vider : y ajouter une ligne demande une raison écrite.
+
+## Une police ne s'écrit qu'à un endroit : `tests/test_charte_ecran.py` (28/12/2026)
+
+La charte de l'écran (`docs/site/CHARTE_GRAPHIQUE.md`) : une famille, une graisse et une taille de police sont des
+JETONS de la règle `:root` de `site/web/css/charte.css`, et les 27 autres feuilles écrivent le nom du jeton. La suite
+lit les feuilles avec le lecteur de `outils/charte_ecran.py` (chaque déclaration, avec son contexte et sa place) :
+
+- **le lecteur** lit une feuille comme le navigateur (commentaires, chaînes, règles `@media` et `@container`), et
+  REFUSE ce qu'il ne sait pas lire (une règle imbriquée) plutôt que de le lire de travers ;
+- **les jetons** : chacun est défini une fois, dans `:root`, par une valeur écrite ; aucune feuille, aucun thème,
+  aucune page, aucun script ne le redéfinit ; les tailles sont des pixels et vont en croissant ; chaque graisse
+  tombe dans UNE plage que le site sert (`site/web/outils/polices.py`) ; chaque jeton est employé ;
+- **les feuilles** : hors des jetons, elles n'écrivent en dur que ce que porte le registre
+  `tests/donnees/registres/charte_ecran.json` — qui ne peut que rétrécir, et qui dit vrai ;
+- **les pages** : chacune charge la charte avant toute autre feuille, la charte existe en UN fichier, et la seule
+  police écrite hors des feuilles est celle du bandeau de secours du démarrage ;
+- **le document** porte chaque jeton avec sa valeur, et le nombre d'écarts ;
+- **la preuve** (`charte_ecran.prouver`) voit une valeur changée, une règle retirée, un jeton redéfini — et ne voit
+  pas un commentaire ajouté.
+
+Une suite qui lit une TAILLE ou une GRAISSE dans une feuille (une constante du moteur liée à l'écran, une règle tenue
+au mot près, le relevé des graisses employées) lit sa valeur, pas le nom du jeton : `tests/feuilles_ecran.appliquee`
+rend la feuille telle que le navigateur l'applique. `test_etabli_compact.py`, `test_dessins_ecran.py` et
+`test_polices_site.py` passent par elle.
+
+**Le piège** (28/12/2026). Un contrôle qui CHERCHE une écriture (« font-weight: 650 ») ne rougit pas quand l'écriture
+change de forme : il ne trouve plus rien, et rien n'est en faute. Le relevé des graisses de `test_polices_site.py`
+n'en voyait ainsi plus que 8 sur 10 et restait vert. C'est la comptabilité des noms (`lancer_tests.py --comparer`) qui
+l'a montré, parce que le nom de ce contrôle dit ce qu'il a lu. D'où deux habitudes : un contrôle qui relève dit
+COMBIEN il a relevé, dans son nom ; et après un changement d'écriture, la comptabilité se lit ligne à ligne.

@@ -603,3 +603,50 @@ boutons partent (`docs/site/mesures/2026-12-28_anciens_fichiers.md`). Le tableau
   refus, plus courts.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 177 112 (−24 528, −12,2 %) ; les tests, à part :
   157 268 → 148 558.
+
+## Mesure du 29/12/2026 — migration, étape 4, livraison 4-C, premier temps : la charte de l'écran en un fichier (commit a2d49831)
+
+La charte graphique de l'écran n'existe plus qu'en UN fichier, et une police, une taille ou une graisse ne s'y écrit
+qu'une fois, sous un nom (`docs/site/CHARTE_GRAPHIQUE.md` ; la mesure : `docs/site/mesures/2026-12-28_charte_ecran.md`).
+Rien ne change à l'écran. Le tableau se lit face à la livraison 4-A2.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis 4-A2 (commit cafa6eee) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 969 | 5 874 | 13 | — |
+| Dalles et prédalles | 4 963 | 7 784 | 19 | — |
+| Charges sur plancher | 6 819 | 9 515 | 25 | — |
+| Fondations de grues | 5 849 | 8 060 | 21 | — |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 642 | 17 467 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 145 | 6 324 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 259 | 40 676 | 147 | — |
+| Soudures | 14 215 | 19 465 | 38 | — |
+| Garde-corps | 6 472 | 8 987 | 15 | — |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 247 | 7 447 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 718 | 7 155 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 141 | 16 310 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 711 | 40 732 | 135 | +21 |
+| **Total du site** | **160 104** | **227 195** | **648** | **+21** |
+| Outils, maquettes et scripts des docs (hors site) | 16 469 | 20 746 | 100 | −560 |
+| Tests (hors site) | 148 734 | 190 440 | 366 | +176 |
+
+À lire :
+
+- **Hors tests : 177 112 → 176 573 (−539).** Aux outils, −560 : la copie de la charte que tenaient les maquettes part
+  (−800) et l'outil de la charte naît (+240, `outils/charte_ecran.py` : le lecteur des feuilles, les écarts, la
+  preuve). Au site, +21 : les noms des polices, des tailles et des graisses dans la charte (+22), une ligne de moins à
+  la construction, qui ne recopie plus rien.
+- **Aucun module ne bouge** : dans les 27 autres feuilles, une valeur devient un nom, sur la même ligne.
+- **Les tests, à part : 148 734 lignes** (+176) : la garde de la charte (162), son aide (9), les suites qui suivent (5).
+- **Ce premier temps n'achète pas des lignes.** Il fait que 1 606 déclarations de police ne s'écrivent plus qu'à un
+  endroit. Les lignes viendront des doublons (étape 5).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 176 573 (−25 067, −12,4 %) ; les tests, à part :
+  157 268 → 148 734.

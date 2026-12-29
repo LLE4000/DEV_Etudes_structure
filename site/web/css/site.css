@@ -1,12 +1,12 @@
-/* Site « Stab Méthodes » : ce que le VRAI site ajoute à la charte des maquettes (css/charte.css, copie conforme de
-   site/maquettes/charte.css). Les champs sont de vrais champs, les sections se replient, le moteur se charge. */
+/* Site « Stab Méthodes » : ce que le VRAI site ajoute à la charte (css/charte.css, née des maquettes ; son seul fichier
+   depuis le 28/12/2026). Les champs sont de vrais champs, les sections se replient, le moteur se charge. */
 
 a { color: inherit; text-decoration: none; }
 .brand { padding: 2px 0 12px; }
 
 /* ---------------------------------------------------------------- navigation */
 .navitem[data-bientot], .navitem.bientot { opacity: .45; cursor: default; }
-.navitem.bientot .tag { margin-left: auto; height: 18px; font-size: 10px; }
+.navitem.bientot .tag { margin-left: auto; height: 18px; font-size: var(--t-mini-s); }
 .modal[hidden], .toast[hidden] { display: none !important; }
 .modal:not([hidden]) { display: grid; }
 .show-modules .modpanel { display: flex; }
@@ -37,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 }
 .crumbs a { display: grid; place-items: center; color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink); }
-.nomnote { border: 1px solid transparent; border-radius: 6px; background: transparent; font-weight: 650; color: var(--ink); padding: 2px 6px;
+.nomnote { border: 1px solid transparent; border-radius: 6px; background: transparent; font-weight: var(--g-fort); color: var(--ink); padding: 2px 6px;
   min-width: 120px; width: 260px; outline: 0; }
 .nomnote:hover { border-color: var(--line); }
 .nomnote:focus { border-color: var(--accent); background: var(--panel); }
@@ -48,7 +48,7 @@ a { color: inherit; text-decoration: none; }
    feuille). Seul le mot « Enregistré · » cède sous 1 100 px (tablette, téléphone) : l'heure et l'icône disent la même
    chose ; un échec, lui, s'écrit en entier dans la barre du haut — au téléphone, sa raison (.et-enr-raison) cède, elle
    seule (voir le bloc du téléphone). */
-.et-enr { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.et-enr { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: var(--t-texte-s); line-height: 16px; color: var(--ink-3); white-space: nowrap; }
 .et-enr-ic { display: inline-flex; flex: none; }
 .et-enr-ic svg.i { width: 15px; height: 15px; }
 .et-enr-ic svg.i:not(.et-i-neuf) { display: none; }
@@ -58,7 +58,7 @@ a { color: inherit; text-decoration: none; }
 .et-enr[data-enr="ok"] .et-enr-ic { color: var(--ok-ink, #15803d); }
 /* l'échec : rouge et gras, sur un fond rouge pâle — il ne s'efface pas tant qu'une écriture n'a pas réussi */
 .et-enr[data-enr="echec"] { padding: 2px 8px 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--nok) 10%, transparent); }
-.et-enr[data-enr="echec"] .et-enr-ic, .et-enr[data-enr="echec"] .et-enr-txt { color: var(--nok); font-weight: 650; }
+.et-enr[data-enr="echec"] .et-enr-ic, .et-enr[data-enr="echec"] .et-enr-txt { color: var(--nok); font-weight: var(--g-fort); }
 /* l'état et la raison prennent la couleur et la taille du texte : la charte peint chaque <span> de l'en-tête du téléphone
    en gris (« .mtop .t span », 0-2-1) — mesuré : « Non enregistré » s'y écrivait en gris sur le fond rouge pâle */
 .et-enr .et-enr-txt > .et-enr-etat, .et-enr .et-enr-txt > .et-enr-raison { color: inherit; font-size: inherit; }
@@ -66,7 +66,7 @@ a { color: inherit; text-decoration: none; }
    qu'on le ferme ; « Exporter .stab » y est à portée */
 .et-alerte { position: fixed; z-index: 48; top: calc(var(--top-h) + 10px); left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 24px));
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--panel); color: var(--ink);
-  border: 1px solid color-mix(in srgb, var(--nok) 50%, var(--line)); box-shadow: var(--shadow-pop); font-size: 12.5px; line-height: 1.45; }
+  border: 1px solid color-mix(in srgb, var(--nok) 50%, var(--line)); box-shadow: var(--shadow-pop); font-size: var(--t-texte); line-height: 1.45; }
 .et-alerte[hidden], .et-alerte [hidden] { display: none !important; }
 .et-alerte-ic { display: inline-flex; flex: none; color: var(--nok); }
 .et-alerte-ic svg.i { width: 18px; height: 18px; }
@@ -76,7 +76,7 @@ a { color: inherit; text-decoration: none; }
 .et-alerte.et-info .et-alerte-ic { color: var(--accent); }
 /* l'accueil : la mémoire des notes illisible, ou sa copie gardée à part */
 .et-memoire { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--nok) 7%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--nok) 40%, var(--line)); color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+  border: 1px solid color-mix(in srgb, var(--nok) 40%, var(--line)); color: var(--ink-2); font-size: var(--t-texte); line-height: 1.5; }
 .et-memoire[hidden] { display: none !important; }
 .et-memoire b { color: var(--nok); }
 .et-mem-l { display: flex; align-items: center; gap: 12px; }
@@ -112,19 +112,19 @@ a { color: inherit; text-decoration: none; }
   padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .et-rg-h { display: flex; align-items: center; }
 .et-rg-h b { margin-right: auto; font-size: 15px; }
-.et-rg-l { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
-.et-rg-l .field-in { height: 34px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 500;
+.et-rg-l { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-texte); color: var(--ink-2); font-weight: var(--g-demi); }
+.et-rg-l .field-in { height: 34px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; font: inherit; font-weight: var(--g-moyen);
   color: var(--ink); background: var(--panel); }
 .et-rg-l .field-in:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-.et-rg-aide { font-size: 11.5px; color: var(--ink-3); margin: 0; }
+.et-rg-aide { font-size: var(--t-note); color: var(--ink-3); margin: 0; }
 .et-rg-b { display: flex; justify-content: flex-end; gap: 8px; }
 /* au doigt : des champs et des boutons de 44 px ; au téléphone, les champs en 16 px (sous cette taille, iOS agrandit la page) */
 @media (pointer: coarse) {
   .et-rg-l .field-in, .et-rg-b .btn { height: 44px; }
   .et-rg-h .btn.icon { width: 44px; height: 44px; }
 }
-@media (max-width: 700px) { .et-rg-l .field-in { height: 44px; font-size: 16px; } .et-rg-b .btn { height: 44px; } }
-.calcule { font-size: 11.5px; color: var(--ink-3); margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 700px) { .et-rg-l .field-in { height: 44px; font-size: var(--t-saisie-tactile); } .et-rg-b .btn { height: 44px; } }
+.calcule { font-size: var(--t-note); color: var(--ink-3); margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
 .calcule.on::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent-line); border-top-color: var(--accent);
   animation: tourne .7s linear infinite; }
 .phead .calcule + .pcoll { margin-left: 0; }
@@ -138,19 +138,19 @@ a { color: inherit; text-decoration: none; }
 .field.locked svg.i { width: 13px; height: 13px; color: var(--ink-4); flex: none; }
 .field.select { position: relative; padding-right: 26px; }
 .field.select select { appearance: none; -webkit-appearance: none; border: 0; outline: 0; background: transparent; width: 100%; height: 100%;
-  font-weight: 500; font-size: 13px; cursor: pointer; text-overflow: ellipsis; }
+  font-weight: var(--g-moyen); font-size: var(--t-corps); cursor: pointer; text-overflow: ellipsis; }
 .field.select svg.i { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .field.select select option { color: var(--ink); background: var(--panel); }
 /* un choix long se lit entier : « data-lu » (commun.choix) l'écrit sur autant de lignes qu'il faut ; le menu, dessous, garde ses
    gestes et son clavier — son propre texte, sur une ligne, s'efface */
 .field.select[data-lu] { height: auto; min-height: 30px; }
-.field.select[data-lu]::before { content: attr(data-lu); flex: 1 1 auto; min-width: 0; padding: 4px 0; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--ink); pointer-events: none; }
+.field.select[data-lu]::before { content: attr(data-lu); flex: 1 1 auto; min-width: 0; padding: 4px 0; font-size: var(--t-corps); font-weight: var(--g-moyen); line-height: 1.25; color: var(--ink); pointer-events: none; }
 .field.select[data-lu] > select { position: absolute; inset: 0; padding: 0 26px 0 9px; color: transparent; }
 .field.select.locked[data-lu]::before { color: var(--ink-2); }
 /* un texte libre qui peut être long (commun.texte_long) : le champ prend la hauteur de son texte */
 .field.long { height: auto; min-height: 30px; padding-top: 5px; padding-bottom: 5px; }
 .field.long textarea { display: block; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; resize: none; overflow: hidden; field-sizing: content;
-  color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.35; }
+  color: var(--ink); font: inherit; font-size: var(--t-corps); font-weight: var(--g-moyen); line-height: 1.35; }
 .row > label .aide { display: inline-grid; cursor: help; }
 /* un titre de groupe et son aide ⓘ (rubriques des modules remis en forme le 12/11/2026 : l'explication au survol, plus en
    paragraphe — le sol, les soudures) */
@@ -160,7 +160,7 @@ a { color: inherit; text-decoration: none; }
 .field.area textarea { border: 0; outline: 0; background: transparent; width: 100%; resize: vertical; color: var(--ink);
   font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 28px; padding-block: 4px; white-space: normal; line-height: 1.25; }
-.case { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; padding: 2px 0; }
+.case { display: flex; align-items: center; gap: 8px; font-size: var(--t-texte); color: var(--ink-2); cursor: pointer; padding: 2px 0; }
 .case input { width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
 /* l'état VERROUILLÉ des briques (desactive=True) se voit : la charte n'en avait que pour un champ, et un segment
    désactivé ressemblait trait pour trait à un segment actif (les couleurs de .seg button passent devant le grisé du
@@ -183,8 +183,8 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .btn.meteo.attente { cursor: progress; opacity: .85; }
 .btn.meteo.attente svg.i { animation: tourne 1.2s linear infinite; }
 .btn.meteo > span { min-width: 0; }
-.msg { font-size: 12px; color: var(--ink-2); padding: 8px 16px; border-top: 1px solid var(--line); line-height: 1.4; }
-.msg.grave { color: var(--nok); font-weight: 600; }
+.msg { font-size: var(--t-texte-s); color: var(--ink-2); padding: 8px 16px; border-top: 1px solid var(--line); line-height: 1.4; }
+.msg.grave { color: var(--nok); font-weight: var(--g-demi); }
 
 /* les sections repliables : le résumé quand elles sont fermées */
 .sec:not(.open) > .rows { display: none; }
@@ -200,14 +200,14 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .elements .ni:hover .x { display: grid; }
 .elements .ni .x:hover { background: var(--bg-sunken); color: var(--ink); }
 .elements .ni .x svg.i { width: 13px; height: 13px; }
-.nl-add { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12.5px; font-weight: 600; color: var(--accent-hover); cursor: pointer; border-radius: 8px; }
+.nl-add { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: var(--t-texte); font-weight: var(--g-demi); color: var(--accent-hover); cursor: pointer; border-radius: 8px; }
 .nl-add:hover { background: var(--accent-soft); }
 .nl-add svg.i { width: 14px; height: 14px; }
 
 /* ---------------------------------------------------------------- le résultat, les volets */
 .resultat { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.attente { padding: 18px 16px; color: var(--ink-3); font-size: 12.5px; }
-.pk-vide { padding: 16px; color: var(--ink-3); font-size: 12.5px; }
+.attente { padding: 18px 16px; color: var(--ink-3); font-size: var(--t-texte); }
+.pk-vide { padding: 16px; color: var(--ink-3); font-size: var(--t-texte); }
 .picker .filters:empty { display: none; }   /* les armatures n'ont pas de familles à filtrer : pas de bande vide */
 .fchip { font-family: inherit; }
 .el { transition: background .12s; }
@@ -222,7 +222,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
    moteur n'a pas répondu. Sous la barre du haut au PC et à la tablette ; au téléphone, en tête de .mtabs (collée sous
    l'en-tête .mtop, visible quel que soit l'onglet) ou sous l'en-tête d'une bibliothèque — chaque format n'en voit qu'un */
 .et-demarre { display: inline-flex; align-items: center; gap: 7px; flex: 0 1 auto; height: 30px; padding: 0 11px;
-  border-radius: 999px; background: var(--accent-soft); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  border-radius: 999px; background: var(--accent-soft); color: var(--ink-2); font-size: var(--t-texte-s); font-weight: var(--g-demi); white-space: nowrap; }
 .et-demarre [hidden] { display: none !important; }
 /* OÙ il se voit (js/commun.js, data-zone) : au PC et à la tablette, sur sa RANGÉE pleine largeur sous la barre du haut
    (« rangee ») — dans la barre, déjà pleine à toutes les largeurs, il effaçait le nom de la note (revue S4,
@@ -254,20 +254,20 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .mhead + .et-demarre { display: none; }
 @media (min-width: 701px) and (max-width: 1199px) { .et-demarre[data-etat="erreur"] .et-demarre-recharger { min-height: 44px; padding: 0 14px; } }
 @media (max-width: 700px) {
-  .mtabs .et-demarre { display: flex; height: auto; min-height: 32px; margin: 0 0 8px; border-radius: 8px; font-size: 13px; }
-  .mhead + .et-demarre { display: flex; position: sticky; top: 56px; z-index: 5; height: auto; min-height: 34px; margin: 0; border-radius: 0; font-size: 13px; }
+  .mtabs .et-demarre { display: flex; height: auto; min-height: 32px; margin: 0 0 8px; border-radius: 8px; font-size: var(--t-corps); }
+  .mhead + .et-demarre { display: flex; position: sticky; top: 56px; z-index: 5; height: auto; min-height: 34px; margin: 0; border-radius: 0; font-size: var(--t-corps); }
   .et-demarre-recharger { min-height: 44px; }
 }
 /* l'APERÇU d'un calcul neuf le dit, en tête du résultat — un composant des trois formats (js/etabli.js, peindreApercu) ;
    la première vraie réponse refait le résultat et l'efface. Une note rouverte n'est jamais un aperçu (C11) */
-.et-apercu-mention { margin: 0; padding: 8px 14px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--ink-2);
+.et-apercu-mention { margin: 0; padding: 8px 14px; font-size: var(--t-texte); font-weight: var(--g-demi); line-height: 1.4; color: var(--ink-2);
   background: var(--accent-soft); border-bottom: 1px solid var(--line); }
 /* une note ROUVERTE pendant le démarrage (C11) : son dernier enregistrement, NEUTRE (aucune pastille de niveau : c'est
    un cache, peut-être d'un moteur plus ancien), la liste en squelette — jamais les valeurs par défaut */
-.et-rouverte { padding: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); font-size: 13px; }
-.et-rouverte b { color: var(--ink); font-size: 14px; }
-.et-rouverte .et-rv-taux { font-variant-numeric: tabular-nums; font-weight: 600; }
-.et-rouverte small { color: var(--ink-3); font-size: 12px; }
+.et-rouverte { padding: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); font-size: var(--t-corps); }
+.et-rouverte b { color: var(--ink); font-size: var(--t-grand); }
+.et-rouverte .et-rv-taux { font-variant-numeric: tabular-nums; font-weight: var(--g-demi); }
+.et-rouverte small { color: var(--ink-3); font-size: var(--t-texte-s); }
 .et-squelette { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .et-squelette i { display: block; height: 12px; border-radius: 6px; background: var(--bg-sunken); }
 .et-squelette i:nth-child(3n+2) { width: 72%; }
@@ -276,7 +276,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
   clip-path: inset(50%); white-space: nowrap; border: 0; }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--panel); padding: 9px 14px;
-  border-radius: 10px; font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-pop); max-width: 560px; }
+  border-radius: 10px; font-size: var(--t-texte); font-weight: var(--g-demi); box-shadow: var(--shadow-pop); max-width: 560px; }
 .toast.erreur { background: var(--nok); color: #fff; }
 /* l'application lit l'écran suivant (js/app.js) et la lecture traîne : une barre fine en haut de l'écran, la MÊME aux
    trois formats (revue S4, deploiement-05) — posée après 300 ms sans réponse, retirée quand la navigation finit ou est
@@ -292,7 +292,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 /* la page d'un module ABSORBÉ (predalle.html, construire.page_redirection) : son repli sans script, un court texte et son
    lien, lisibles au milieu de l'écran (aux trois formats) */
 .redirection { max-width: 560px; margin: 24px auto; padding: 16px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
-.redirection a { color: var(--accent); font-weight: 600; }
+.redirection a { color: var(--accent); font-weight: var(--g-demi); }
 
 /* ---------------------------------------------------------------- l'accueil */
 .page.accueil { grid-template-columns: minmax(0, 1fr) 320px; }
@@ -300,7 +300,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .accueil .hello { display: flex; align-items: center; gap: 16px; }
 .accueil .hello p { margin-top: 4px; }
 .accueil .famille { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-.accueil .tile .nm { display: block; flex: 1; font-size: 13px; font-weight: 650; color: var(--ink); line-height: 1.3; }
+.accueil .tile .nm { display: block; flex: 1; font-size: var(--t-corps); font-weight: var(--g-fort); color: var(--ink); line-height: 1.3; }
 /* la BIBLIOTHÈQUE d'une famille (docs/site/BIBLIOTHEQUES.md § 2.1, révision du 09/11/2026, demande de l'ingénieur) : une
    carte ÉTROITE et HAUTE, à GAUCHE du bloc de sa famille, distincte d'une tuile de calcul au premier regard (contour et teinte
    de l'accent, l'icône d'un livre). Le bloc .tiles.fam-b est la grille des tuiles de la charte (mêmes colonnes que les
@@ -321,12 +321,12 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .accueil .tile.biblio .bib-c { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-width: 0; }
 .accueil .tile.biblio .bib-h { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .accueil .tile.biblio .modic { background: var(--accent); color: var(--on-accent); }
-.accueil .tile.biblio .nm { flex: 1; min-width: 0; color: var(--accent-hover); font-size: 14px; font-weight: 700; line-height: 1.25; }
+.accueil .tile.biblio .nm { flex: 1; min-width: 0; color: var(--accent-hover); font-size: var(--t-grand); font-weight: var(--g-gras); line-height: 1.25; }
 .accueil .tile.biblio .nm span { display: block; color: inherit; font-size: inherit; line-height: inherit; }
-.accueil .tile.biblio .nm .bib-k { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.accueil .tile.biblio .nm .bib-k { font-size: var(--t-note); font-weight: var(--g-demi); color: var(--ink-3); }
 .accueil .tile.biblio .bib-r { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(3, auto);
   grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px 10px; }
-.accueil .tile.biblio .bib-r li { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.accueil .tile.biblio .bib-r li { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-texte-s); line-height: 16px; color: var(--ink-2); white-space: nowrap; }
 .accueil .tile.biblio .bib-r li span { display: inline; font-size: inherit; line-height: inherit; color: inherit; }
 .accueil .tile.biblio .bib-r svg.i { flex: none; width: 13px; height: 13px; color: var(--accent-hover); opacity: .75; }
 @container bib (min-height: 150px) {
@@ -346,7 +346,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
   .accueil .tile.biblio .bib-h { flex-direction: column; align-items: flex-start; gap: 5px; }
   .accueil .tile.biblio .modic { width: 28px; height: 28px; border-radius: 8px; }
   .accueil .tile.biblio .modic svg { width: 17px; height: 17px; }
-  .accueil .tile.biblio .bib-r { display: block; font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+  .accueil .tile.biblio .bib-r { display: block; font-size: var(--t-note-s); line-height: 1.35; color: var(--ink-3); }
   .accueil .tile.biblio .bib-r li { display: inline; font-size: inherit; line-height: inherit; color: inherit; white-space: normal; }
   /* le « · » reste au bout de la rubrique qu'il suit : une ligne ne commence jamais par lui */
   .accueil .tile.biblio .bib-r li:not(:last-child)::after { content: "\00a0· "; }
@@ -365,7 +365,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 }
 .accueil .tile.bientot { opacity: .62; box-shadow: none; }
 .accueil .tile.bientot:hover { border-color: var(--line); box-shadow: none; }
-.accueil .tile .tag { flex: none; display: inline-flex; font-size: 10px; height: 18px; }
+.accueil .tile .tag { flex: none; display: inline-flex; font-size: var(--t-mini-s); height: 18px; }
 /* « Reprendre » : des cartes basses, la vignette à gauche. Les grandes cartes de la maquette (vignette de 150 px au-dessus
    du nom) prenaient la moitié de l'écran pour six notes ; une ligne de 70 px dit la même chose (nom, module, lieu, date,
    taux) et laisse les modules à portée. Mesuré par verifier_site.js (« Reprendre » compacte). */
@@ -377,10 +377,10 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .accueil .rcard .thumb svg { width: 100% !important; height: 100% !important; }
 .accueil .rcard .body { flex: 1; min-width: 0; padding: 7px 10px 7px 12px; gap: 2px; justify-content: center; }
 .accueil .rcard .body > * { flex: none; }      /* (à 70 px figés, le nom perdait ses jambages et la pastille des initiales son haut : 23/12/2026) */
-.accueil .rcard .t { font-size: 13px; line-height: 1.3; }
-.accueil .rcard .m { font-size: 11.5px; line-height: 1.35; gap: 4px; }
+.accueil .rcard .t { font-size: var(--t-corps); line-height: 1.3; }
+.accueil .rcard .m { font-size: var(--t-note); line-height: 1.35; gap: 4px; }
 .accueil .rcard .ou { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.accueil .rcard .m .chip { margin-left: auto; height: 18px; font-size: 10.5px; min-width: 0; padding: 0 6px; }
+.accueil .rcard .m .chip { margin-left: auto; height: 18px; font-size: var(--t-mini); min-width: 0; padding: 0 6px; }
 .accueil .rcard .supp { margin-left: 4px; color: var(--ink-4); display: grid; }
 /* la carte d'une note dont la dernière saisie s'enregistre encore (C1, revue S4 etat-01) : NEUTRE — ni l'ancien taux ni
    sa pastille de niveau, la vignette de l'état d'avant estompée ; l'accueil la redessine quand l'enregistrement est fait */
@@ -389,7 +389,7 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .vide { padding: 22px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); color: var(--ink-3); text-align: center; grid-column: 1 / -1; }
 .vide b { color: var(--ink-2); display: block; margin-bottom: 4px; }
 .note-locale { display: flex; flex-direction: column; gap: 8px; }
-.note-locale p { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.note-locale p { color: var(--ink-2); font-size: var(--t-texte); line-height: 1.5; }
 .mrow3 input { height: 34px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; background: var(--panel); outline: 0; }
 .mrow3 input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -406,18 +406,18 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
 .avatar.c5 { background: #96590A; color: #fff; }
 .avatar.c6 { background: #1D7A3E; color: #fff; }
 .avatar.c7 { background: #475569; color: #fff; }
-.avatar.sm { width: 24px; height: 24px; font-size: 10px; }
+.avatar.sm { width: 24px; height: 24px; font-size: var(--t-mini-s); }
 .avatar.lg { width: 40px; height: 40px; font-size: 14.5px; }
 .avatar.xl { width: 64px; height: 64px; font-size: 22px; letter-spacing: .01em; }
 /* trois lettres : le rond les tient en serrant un peu ; quatre ou cinq : le rond s'allonge en pastille */
-.avatar.n3 { font-size: 10px; letter-spacing: 0; }
+.avatar.n3 { font-size: var(--t-mini-s); letter-spacing: 0; }
 .avatar.sm.n3 { font-size: 8.5px; }
-.avatar.lg.n3 { font-size: 13px; }
-.avatar.xl.n3 { font-size: 20px; }
-.avatar.n4, .avatar.n5 { width: auto; min-width: 28px; padding: 0 7px; border-radius: 999px; font-size: 10px; letter-spacing: 0; }
+.avatar.lg.n3 { font-size: var(--t-corps); }
+.avatar.xl.n3 { font-size: var(--t-titre-2); }
+.avatar.n4, .avatar.n5 { width: auto; min-width: 28px; padding: 0 7px; border-radius: 999px; font-size: var(--t-mini-s); letter-spacing: 0; }
 .avatar.sm.n4, .avatar.sm.n5 { min-width: 24px; padding: 0 6px; font-size: 8.5px; }
 .avatar.sm.n5 { padding: 0 5px; font-size: 8px; }
-.avatar.lg.n4, .avatar.lg.n5 { min-width: 40px; padding: 0 10px; font-size: 13px; }
+.avatar.lg.n4, .avatar.lg.n5 { min-width: 40px; padding: 0 10px; font-size: var(--t-corps); }
 .avatar.xl.n4, .avatar.xl.n5 { min-width: 64px; padding: 0 14px; font-size: 19px; }
 /* quelqu'un qui ne s'est pas présenté ; « +2 » : les suivants d'une pile */
 .avatar.inconnu { background: var(--bg-sunken); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -443,12 +443,12 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
    se pose QUE pour un module vérifié, ou vérifié puis changé (js/marques.js) : le cadre du pied — nom du module, code
    couleur, « Module à vérifier » — est retiré de tous les modules (le propriétaire, 25/11/2026 : « ce cadre-là, il ne sert à
    rien ») ; sans marque, un module n'est pas vérifié, comme sur sa tuile de l'accueil. */
-.resultat > .et-verif { flex: none; padding: 8px 16px 10px; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--ink-3); }
+.resultat > .et-verif { flex: none; padding: 8px 16px 10px; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-note); font-weight: var(--g-demi); line-height: 1.3; color: var(--ink-3); }
 /* ce qui reste au pied du résultat : une barre d'ACTIONS (« Exporter » d'une fondation de grue, le bordereau du taux
    d'armature) — des boutons, pas un cadre d'information ; et les lignes d'information À LA FIN du corps (commun.infos :
    la masse d'une pièce, une flèche donnée pour information) */
 .pactions { flex: none; padding: 10px 16px 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.pinfos { padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.pinfos { padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 6px; font-size: var(--t-texte-s); color: var(--ink-2); }
 .pinfos .mass { display: flex; justify-content: space-between; gap: 12px; }
 .pinfos .mass b { color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .et-verif .et-verif-i { display: none; flex: none; }
@@ -565,8 +565,8 @@ td:has(> .nt) { min-width: 96px; }
 .sheet .stitle b { flex: none; }
 .sheet .stitle .leg, .sheet .stitle .scale { display: inline-block; }
 .sheet .stitle .leg { flex: 1 1 14em; line-height: 1.35; color: #5B6575; }
-.sheet .sphrase { padding: 3px 16px 0; font-size: 11.5px; line-height: 1.4; color: #4A5568; }
-.sansvue { padding: 40px 18px; color: var(--ink-3); font-size: 13px; text-align: center; }
+.sheet .sphrase { padding: 3px 16px 0; font-size: var(--t-note); line-height: 1.4; color: #4A5568; }
+.sansvue { padding: 40px 18px; color: var(--ink-3); font-size: var(--t-corps); text-align: center; }
 .bench.sans-vue .zoom { display: none; }
 /* le cartouche : le nom de la note cède la place (points de suspension), jamais l'indice ni la date ; il ne
    s'efface plus jusqu'à zéro (à 1 024 px, « Note » et « Chantier » se chevauchaient) */
@@ -600,7 +600,7 @@ td:has(> .nt) { min-width: 96px; }
 .ctool .zoom { display: flex; }
 .zoom button { width: 30px; height: 28px; }
 .zoom button:hover { background: var(--bg); color: var(--ink); }
-.zoom .zpct { width: auto; min-width: 50px; padding: 0 6px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.zoom .zpct { width: auto; min-width: 50px; padding: 0 6px; font-size: var(--t-note); font-weight: var(--g-demi); font-variant-numeric: tabular-nums; }
 .zoom svg.i { width: 16px; height: 16px; }
 .zoom .zplein svg.i + svg.i, .bench.plein .zoom .zplein svg.i:first-child { display: none; }
 .bench.plein .zoom .zplein svg.i + svg.i { display: block; }
@@ -633,16 +633,16 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* (un champ ne descend jamais sous la place de son texte — « --n », posé par commun.num — : c'est le libellé qui passe à la
    ligne ; « 2 500 » se lisait « 2 50( » dans le taux d'armature, 23/12/2026) */
 .row2 { display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 0 8px; }
-.row2 > label { color: var(--ink-2); font-size: 12.5px; line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: min-content; }
+.row2 > label { color: var(--ink-2); font-size: var(--t-texte); line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: min-content; }
 .row2 > label .aide { display: inline-grid; flex: none; cursor: help; }
 .row2 > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
 .row2 > .field { min-width: min-content; }
 :is(.row, .row2, .row2 > .et-piece, .et-l1 > .et-e) > .field:not(.text) > input { min-width: calc(var(--n, 2) * 1ch); }
 .row2 > .field.select, .row2 > .field.text, .row2 > .seg { min-width: 0; }
-.row2 > .dl-ro { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row2 > .dl-ro { justify-self: end; font-weight: var(--g-demi); font-variant-numeric: tabular-nums; }
 /* la bulle d'une aide ⓘ ouverte d'un appui (js/etabli.js) : au doigt, le survol qui montre « title » n'existe pas */
 .aide-bulle { position: fixed; z-index: 60; max-width: min(300px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 8px;
-  background: var(--ink); color: var(--panel); font-size: 12.5px; font-weight: 400; line-height: 1.4; white-space: normal;
+  background: var(--ink); color: var(--panel); font-size: var(--t-texte); font-weight: var(--g-normal); line-height: 1.4; white-space: normal;
   box-shadow: var(--shadow-pop); }
 .aide-bulle[hidden] { display: none; }
 
@@ -652,7 +652,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* « Dans cette note » : le NOM (tapé) se coupe (points de suspension), les dimensions qui le suivent se lisent entières — à la ligne
    quand elles n'y tiennent pas */
 .ni .t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; }
-.ni .t > .nom { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }
+.ni .t > .nom { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: var(--g-demi); }
 .ni .t > span:not(.nom) { flex: 0 1 auto; min-width: 0; white-space: normal; }
 /* au toucher, pas de survol : la croix de l'élément ouvert reste visible */
 @media (hover: none) { .elements .ni.on .x { display: grid; } }
@@ -665,8 +665,8 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 .pct.v, .el .l2 .pct.v { color: var(--vrf); }
 /* (17/12/2026) la JAUGE d'une ligne porte la couleur de son niveau (tests/test_jauges_couleurs.py : chaque classe qu'une jauge
    peut porter avec un taux a la sienne) : « v », À VÉRIFIER — une ligne LIMITE des fondations de grue —, la couleur de son mot ;
-   « c », une part donnée pour information — l'enrobage d'un essai au feu —, celle de son taux (.pct.c). La charte (css/charte.css,
-   la copie de site/maquettes/charte.css) ne colore que r, f, p : sans ces deux règles, la jauge se dessinait dans la couleur de sa
+   « c », une part donnée pour information — l'enrobage d'un essai au feu —, celle de son taux (.pct.c). La charte (css/charte.css)
+   ne colore que r, f, p : sans ces deux règles, la jauge se dessinait dans la couleur de sa
    piste, invisible. */
 .bar b.v { background: var(--vrf); }
 .bar b.c { background: var(--ink-3); }
@@ -674,7 +674,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* (25/12/2026) LE VERDICT EST UN MOT — « Conforme », « À vérifier », « Non conforme » — sous sa marque (commun.verdict_mot) :
    plus jamais un pourcentage en grand. Le taux se lit, petit, sur la ligne qui gouverne. Le même pour tous les modules. */
 .vd { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 0 11px 0 6px; border-radius: 999px;
-  font-size: 12.5px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap; }
+  font-size: var(--t-texte); font-weight: var(--g-gras); letter-spacing: -.005em; white-space: nowrap; }
 .vd > i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: currentColor; flex: none; }
 .vd > i svg.i { width: 10px; height: 10px; stroke-width: 3.5; }
 .vd.p { background: var(--ok-bg); color: var(--ok-ink); } .vd.p > i svg.i { color: var(--ok-bg); }
@@ -790,7 +790,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mtop .btn.icon { width: 44px; height: 44px; flex: none; }
   .mtop .btn.icon svg.i { width: 20px; height: 20px; }
   .mtop .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .mtop .nomnote { width: 100%; min-width: 0; height: 26px; padding: 0 4px; margin-left: -4px; font-size: 16px; font-weight: 700;
+  .mtop .nomnote { width: 100%; min-width: 0; height: 26px; padding: 0 4px; margin-left: -4px; font-size: var(--t-saisie-tactile); font-weight: var(--g-gras);
     text-overflow: ellipsis; }
   /* la 2ᵉ ligne : l'état de l'enregistrement (le même indicateur que la barre du PC), puis le fil, qui cède le premier.
      Elle tient ENTRE le retour et la pastille de la note : un échec y écrit « Non enregistré » seul, en rouge (B.3 :
@@ -802,22 +802,22 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
      passent à la ligne : 22 + 2 × 14 px, dans les 54 px de l'en-tête sans en toucher le bord) */
   .mtop .t:has(#fil-m[data-sans-projet]) .nomnote { height: 22px; }
   .mtop .et-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-width: 0; min-height: 16px; line-height: 14px; }
-  .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: 12px; line-height: 14px; }
+  .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: var(--t-texte-s); line-height: 14px; }
   .mtop .et-l2 .et-enr-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .mtop .et-enr-raison { display: none; }
   .et-enr-mot:not(:empty) { display: none; }
   .mtop .et-l2 .et-enr-ic svg.i { width: 13px; height: 13px; }
   .mtop .et-l2 .et-enr[data-enr="echec"] { padding: 0 4px 0 3px; border-radius: 4px; }
-  .mtop #fil-m { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtop #fil-m { flex: 1 1 0; min-width: 0; font-size: var(--t-texte-s); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mtop #fil-m[data-sans-projet] { flex: 0 0 auto; }
   .mtop .calcule { margin: 0; flex: none; }
   /* (un état en mots se replie : « Données incomplètes » prenait 142 px au nom de la note) */
-  .mtop .mchip { flex: none; height: 44px; min-width: 50px; max-width: 104px; padding: 0 9px; border: 0; font-size: 13px; line-height: 1.2;
+  .mtop .mchip { flex: none; height: 44px; min-width: 50px; max-width: 104px; padding: 0 9px; border: 0; font-size: var(--t-corps); line-height: 1.2;
     white-space: normal; font-family: inherit; cursor: pointer; }
   /* (25/12/2026) le verdict de l'en-tête est un MOT, dans les couleurs douces du verdict (.vd) : une pastille de 32 px
      dessinée DANS un bouton de 44 px — ses bords haut et bas, transparents, sont la cible du doigt (le fond s'arrête à
      l'intérieur du bord : background-clip). Le harnais mesure la boîte du bouton : 44 px, pas un pseudo-élément. */
-  .mtop .mchip { min-width: 0; padding: 0 11px; border-block: 6px solid transparent; border-radius: 16px / 22px; font-weight: 700; }
+  .mtop .mchip { min-width: 0; padding: 0 11px; border-block: 6px solid transparent; border-radius: 16px / 22px; font-weight: var(--g-gras); }
   .mtop .mchip.p { background-color: var(--ok-bg); color: var(--ok-ink); }
   .mtop .mchip.f { background-color: var(--ok-bg); color: var(--att); }
   .mtop .mchip.v { background-color: var(--vrf-fond); color: var(--vrf-encre); }
@@ -832,7 +832,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mmenu .mi .tag { margin-left: auto; }
   .mmenu .mi[aria-disabled="true"] { color: var(--ink-3); }
   /* l'échec d'enregistrement en entier, en tête du menu ; le toucher rouvre son message */
-  .mmenu .et-mi-enr { margin-bottom: 4px; color: var(--nok); font-weight: 650; background: color-mix(in srgb, var(--nok) 8%, transparent); }
+  .mmenu .et-mi-enr { margin-bottom: 4px; color: var(--nok); font-weight: var(--g-fort); background: color-mix(in srgb, var(--nok) 8%, transparent); }
   .mmenu .et-mi-enr svg.i { color: var(--nok); }
   .mmenu .et-mi-enr[hidden] { display: none; }
   /* les onglets, puis la barre du bas */
@@ -857,7 +857,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   /* la toile : les vues défilent de côté, le zoom reste à droite */
   .ctool { overflow: visible; -webkit-mask-image: none; mask-image: none; gap: 8px; }
   .ctool > .seg { flex: 1 1 auto; }
-  .ctool > .seg button { flex: none; height: 44px; min-width: 44px; padding: 0 12px; font-size: 13px; }
+  .ctool > .seg button { flex: none; height: 44px; min-width: 44px; padding: 0 12px; font-size: var(--t-corps); }
   .ctool .zoom { flex: none; }
   .zoom button { width: 44px; height: 44px; }
   .zoom .zpct { min-width: 50px; }
@@ -866,17 +866,17 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   /* les champs en 16 px au moins : sous cette taille, iOS agrandit la page au toucher d'un champ (la règle passe
      devant les feuilles des modules, qui écrivent leurs champs en 12,5 px) */
   .bench input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .bench select, .bench textarea,
-  .mtop input, .modal input { font-size: 16px !important; }
+  .mtop input, .modal input { font-size: var(--t-saisie-tactile) !important; }
   /* des cibles que le doigt touche sans viser : 44 px et plus pour un bouton (petits chantiers, 10/11/2026 ; c'étaient
      36 à 40 px) */
   #donnees .field:not(.area, .long, [data-lu]) { height: 42px; }
   #donnees .field:is(.long, [data-lu]) { min-height: 42px; }
-  .bench .field.select[data-lu]::before { font-size: 16px; }
+  .bench .field.select[data-lu]::before { font-size: var(--t-saisie-tactile); }
   .rows .seg.full button, .seg.full button, .seg button { height: 44px; }
   .seg:not(.full) button { min-width: 44px; }
   #donnees .btn, #resultat .btn { min-height: 44px; }
-  .btn.meteo { min-height: 44px; font-size: 14px; }
-  .btn.meteo.sm { min-height: 44px; font-size: 13px; }
+  .btn.meteo { min-height: 44px; font-size: var(--t-grand); }
+  .btn.meteo.sm { min-height: 44px; font-size: var(--t-corps); }
   .ni { min-height: 46px; }
   .elements .ni .x { width: 44px; height: 44px; }
   .nl-add { min-height: 44px; }
@@ -888,7 +888,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .moins { height: 44px; }
   .prof { height: 44px; }
   .pk-row { min-height: 46px; }
-  .fchip { height: 44px; padding: 0 13px; font-size: 13px; }
+  .fchip { height: 44px; padding: 0 13px; font-size: var(--t-corps); }
   .flyout .fl-h .pcoll { width: 44px; height: 44px; }
 
   /* l'accueil : une colonne ; le bouton « Nouvelle note » garde son nom, sur toute la largeur */
@@ -914,7 +914,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .accueil .tile.biblio .modic { grid-row: 1 / span 2; }
   .accueil .tile.biblio .nm span { display: inline; }
   .accueil .tile.biblio .nm .bib-k { font-size: inherit; font-weight: inherit; color: inherit; }
-  .accueil .tile.biblio .bib-r { display: block; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
+  .accueil .tile.biblio .bib-r { display: block; font-size: var(--t-texte-s); line-height: 1.35; color: var(--ink-3); }
   .accueil .tile.biblio .bib-r li { display: inline; font-size: inherit; line-height: inherit; color: inherit; white-space: normal; }
   .accueil .tile.biblio .bib-r li + li::before { content: " · "; }
   .accueil .tile.biblio .bib-r svg.i { display: none; }

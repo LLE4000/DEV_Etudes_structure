@@ -35,6 +35,7 @@ sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 import boites_dessin as BD  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 import etats_dessins_ecran as ETATS  # noqa: E402
+import feuilles_ecran as FE  # noqa: E402
 from acier.soudures import schemas as SCH  # noqa: E402
 from api_web import biblio_poutres_dessin as BPD  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -94,12 +95,14 @@ def encarts_du_css(css):
 
 
 JUGE = lire("site", "web", "outils", "juge_dessins.js")
-SOUD = lire("site", "web", "css", "modules", "soudures.css")
-AUTRES = lire("site", "web", "css", "bibliotheque-autres.css")
-SAF = lire("site", "web", "css", "modules", "saf.css")
-CHARTE = lire("site", "web", "css", "charte.css")
-ETABLI = lire("site", "web", "css", "etabli.css")
-SITE = lire("site", "web", "css", "site.css")
+# les feuilles, telles que le navigateur les applique (28/12/2026 : une taille de police y est le NOM d'un jeton de la
+# charte ; les constantes du moteur se lient à sa VALEUR — tests/feuilles_ecran.py)
+SOUD = FE.appliquee(lire("site", "web", "css", "modules", "soudures.css"))
+AUTRES = FE.appliquee(lire("site", "web", "css", "bibliotheque-autres.css"))
+SAF = FE.appliquee(lire("site", "web", "css", "modules", "saf.css"))
+CHARTE = FE.appliquee(lire("site", "web", "css", "charte.css"))
+ETABLI = FE.appliquee(lire("site", "web", "css", "etabli.css"))
+SITE = FE.appliquee(lire("site", "web", "css", "site.css"))
 TELEPHONE = 390.0                # (px) le téléphone du contrôle (site/web/outils/verifier_dessins.js, FORMATS.telephone)
 
 

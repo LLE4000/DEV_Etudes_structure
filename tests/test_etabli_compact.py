@@ -29,6 +29,7 @@ from html.parser import HTMLParser
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import feuilles_ecran as FE  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import etabli_compact as E  # noqa: E402
 
@@ -347,8 +348,10 @@ _ANC = re.compile(r"\.et-pt(?!-e\b)[-\w]*|\.et-arbre-h")
 
 
 def _css(chemin):
+    """Une feuille sans ses commentaires, telle que le navigateur l'applique : les jetons de la typographie remplacés
+    par leur valeur (28/12/2026 : une règle se tient ici par ses pixels, pas par le nom d'un jeton)."""
     with open(os.path.join(RACINE, "site", "web", chemin), encoding="utf-8") as f:
-        return re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S)
+        return FE.appliquee(re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S))
 
 
 def ctl_css_ancienne():

@@ -19,6 +19,8 @@ import os
 import re
 import sys
 
+import feuilles_ecran as FE
+
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(RACINE, "site", "web")
 OK = KO = 0
@@ -42,7 +44,7 @@ def lire(*chemin):
 _spec = importlib.util.spec_from_file_location("polices", os.path.join(WEB, "outils", "polices.py"))
 PO = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(PO)
-CHARTE = lire(RACINE, "site", "maquettes", "charte.css")
+CHARTE = lire(WEB, "css", "charte.css")
 
 
 # ------------------------------------------------------------------ 1. les fichiers et leurs règles
@@ -91,8 +93,8 @@ DOSSIER = os.path.join(WEB, "polices")
 NOMS = sorted(os.listdir(DOSSIER))
 _f = fautes_fichiers(CHARTE, DOSSIER, NOMS)
 chk(f"les {len(regles(CHARTE))} règles de la charte visent chacune un fichier du site, au nom porteur de son empreinte ; aucun fichier en trop", not _f, _f)
-chk("css/charte.css (publiée) porte les mêmes règles que la charte des maquettes",
-    [r[:4] for r in regles(lire(WEB, "css", "charte.css"))] == [r[:4] for r in regles(CHARTE)], "reconstruire le site")
+# (le contrôle « css/charte.css (publiée) porte les mêmes règles que la charte des maquettes » est parti le 28/12/2026 avec
+#  la copie : la charte lue ici EST celle que le site publie)
 chk("les règles viennent de l'outil : mêmes familles, styles et graisses que FICHES, dans l'ordre",
     [(a, b, " ".join(map(str, sorted({*g})))) for a, b, g, _u, _t in regles(CHARTE)] == [(fam, st, " ".join(map(str, sorted({int(x) for x in g.split()})))) for fam, _s, _n, g, st in PO.FICHES])
 _lic = lire(DOSSIER, "LICENCE-Inter.txt")
@@ -116,7 +118,8 @@ chk("la construction à part (--dossier) emporte le dossier des polices", '"poli
 
 # ------------------------------------------------------------------ 2. les graisses employées
 def graisses(textes):
-    """Les graisses écrites dans des feuilles ou des dessins : « font-weight: 650 », « font: 600 12px … », « font-weight="700" »."""
+    """Les graisses écrites dans des feuilles ou des dessins : « font-weight: 650 », « font: 600 12px … », « font-weight="700" ».
+    Une feuille se donne APPLIQUÉE (``feuilles_ecran.appliquee``) : écrite « font-weight: var(--g-fort) », elle ne montre pas sa graisse."""
     g = set()
     for t in textes:
         t = re.sub(r"@font-face\s*\{.*?\}", "", t, flags=re.S)
@@ -145,7 +148,14 @@ for d, ds, fs in os.walk(RACINE):
         continue
     _py += [os.path.join(d, n) for n in fs if n.endswith((".py", ".js")) and not n.startswith("verifier_")]
 _textes = {os.path.relpath(p, RACINE).replace(os.sep, "/"): lire(p) for p in _py}
-_G = graisses(list(_css.values()) + [t for n, t in _textes.items() if n.startswith(("api_web/", "acier/", "beton/", "bois/", "plancher/", "rdm/", "site/web/js/"))])
+# (28/12/2026, la charte en jetons — la comptabilité des contrôles a TROUVÉ) depuis que les feuilles écrivent le NOM d'un jeton,
+# ce relevé, fait sur leur texte, ne voyait plus que 8 graisses sur 10 et le contrôle restait vert. Les feuilles se lisent donc
+# telles que le navigateur les applique ; le contrôle qui suit et sa mutation rougissent si on revient au texte brut.
+_appliquees = [FE.appliquee(t) for t in _css.values()]
+_g_jetons = {int(v) for k, v in FE.JETONS.items() if k.startswith("--g-")}
+chk(f"le relevé des graisses voit celles que les feuilles écrivent par un JETON de la charte ({len(_g_jetons)} jetons « --g- »)",
+    len(_g_jetons) >= 5 and _g_jetons <= graisses(_appliquees), sorted(_g_jetons - graisses(_appliquees)))
+_G = graisses(_appliquees + [t for n, t in _textes.items() if n.startswith(("api_web/", "acier/", "beton/", "bois/", "plancher/", "rdm/", "site/web/js/"))])
 _f = fautes_graisses(regles(CHARTE), _G)
 chk(f"chaque graisse employée ({', '.join(map(str, sorted(_G)))}) tombe dans une règle, et une seule", len(_G) >= 6 and not _f, _f)
 
@@ -179,6 +189,7 @@ MUT = {
     "la charte sans ses règles": lambda: fautes_fichiers(re.sub(r"@font-face\s*\{.*?\}", "", CHARTE, flags=re.S), DOSSIER, NOMS),
     "une graisse sans règle (900 italique absente, 350)": lambda: fautes_graisses(regles(CHARTE), _G | {350}),
     "une règle de moins (le gras)": lambda: fautes_graisses([r for r in regles(CHARTE) if r[2] != (650, 799)], _G),
+    "les feuilles lues sans leurs jetons (le relevé perd des graisses)": lambda: _g_jetons - graisses(list(_css.values())),
     "un signe neuf hors des blocs": lambda: fautes_signes({"x.py": "Ж ≤ 3"}, PO.BLOCS),
     "un bloc oublié (le grec)": lambda: fautes_signes({"x.py": "σ ≤ f"}, [b for b in PO.BLOCS if b[0] != 0x370]),
 }
