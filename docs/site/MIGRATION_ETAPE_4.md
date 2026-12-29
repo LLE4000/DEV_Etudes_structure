@@ -345,8 +345,15 @@ télécharger, l'envoi). Sans elle, mesuré : la maturité, les données béton 
 inconnue ») ; un assemblage et un garde-corps reprennent la valeur d'usine SANS UN MOT — une poutre S235 relue S355, un
 ancrage 4.6 relu 8.8. Le plan prévoyait de monter la version de chaque état d'un cran : inutile, puisque l'ancien et le
 nouveau nom ne peuvent pas se confondre à la même place — la présence de l'ancien nom EST le signal, et le nom
-d'aujourd'hui, s'il est déjà là, garde sa valeur. Le routeur est hors des versions des modules : les quinze autres
-modules ne bougent pas.
+d'aujourd'hui, s'il est déjà là, garde sa valeur. Le routeur est hors des versions des modules : la table, elle, ne
+fait bouger aucune version.
+
+**Les versions : neuf modules en changent, pas cinq.** Les cinq renommés, et quatre voisins qui chargent un de leurs
+fichiers : les cornières, les soudures et les fondations de grues lisent des fichiers des assemblages (les trous, la
+rangée de boulons, les doubles cornières), les charges sur plancher lisent la poutre en bois. Leur calcul ne change
+pas : leur témoin d'identité n'est PAS refait, et il doit rester vert tel quel. Mais leur marque « Vérifié » tombe
+avec celle des cinq autres. Les onze modules restants gardent leur version. Huit de ces neuf versions avaient déjà
+changé depuis le début de la migration : la poutre en bois est la seule qui change ici pour la première fois.
 
 **Le corrigé figé des doubles cornières** (`acier/reference/reference_double_corniere.json`, et la page d'origine que
 l'oracle rejoue) garde les noms de l'outil d'origine : c'est un témoin, il ne se réécrit pas. Les suites le traduisent
@@ -358,9 +365,22 @@ la page d'origine). `tests/test_assemblages_parite.py` tient que les saisies tra
   huit configurations d'assemblage, 99 valeurs hors usine) rendent la réponse ENTIÈRE de la note d'aujourd'hui ; neuf
   notes d'avant écrites à la main, qui portent les 27 anciens noms, sont relues avec leurs valeurs ; chaque ligne
   retirée fait rougir, et sept défauts plantés dans le routeur sont vus.
-- Les photos de `tests/reference_refonte/` et les pas du témoin d'identité nomment les clés : ils sont traduits par la
-  table, et ce qui se LIT à l'écran et dans les notes doit rester identique (§ 9, journal).
+- **Les photos figées** (`tests/reference_refonte/`) nomment les clés. Les photos d'avant des cinq modules, traduites
+  par la table, sont celles que la suite gèle aujourd'hui : 131 cas, au caractère près.
+- **Le témoin d'identité** aussi. Chaque réponse des cinq modules, rejouée puis remise sous ses noms d'avant, redonne
+  l'empreinte du témoin : 13 866 sur 13 866, dont 1 338 notes PDF (le texte et les pixels). Les témoins sont ensuite
+  refaits par la procédure (`--regeler`), leurs pas traduits par la table.
+- **Le gel de parité** (`tests/parite_gelee`) ne se refait pas. Trois suites lui présentent les saisies des assemblages
+  sous les noms qu'il a figés (`tests/noms_d_avant.py` : la table lue à l'envers).
 - Le harnais du navigateur et ses sélecteurs (`data-chemin`, `#pk-…`) suivent dans le même commit.
+- La mesure : `mesures/2026-12-29_cles_renommees.md`.
+
+**Ce que la preuve a TROUVÉ.** 58 photos d'assemblage sur 59 ne passaient pas : « γ M0 = 1,00 » était devenu
+« γ mma_M0 = 1,00 ». L'écran tirait l'indice de γ du NOM de la clé, par position (`"g_M0"[2:]`) ; la clé renommée
+`gamma_M0`, la découpe tombait au milieu du mot. Aucune des 58 suites de modules rejouées jusque-là ne le voyait.
+Corrigé — le préfixe est retiré par son nom — et tenu par un contrôle direct (`tests/test_cles_renommees.py` : un
+libellé ne se tire pas du nom d'une clé). La leçon vaut pour l'étape 6, qui renommera des fichiers : un nom lu par
+position casse sans bruit.
 
 ## 8. Ce qui n'est PAS dans l'étape 4
 
@@ -420,3 +440,14 @@ la page d'origine). `tests/test_assemblages_parite.py` tient que les saisies tra
   comptabilité : aucun nom perdu, 13 nés (la garde de la charte). La mesure : `mesures/2026-12-29_charte_pdf.md`. Le
   parcours du navigateur n'est pas joué pour elle seule : il l'est une fois, sur la construction qui réunit 4-D et
   4-B, et elles vont en ligne ensemble.
+- 29/12/2026 — 4-B : faite (§ 7), sur la branche `rs/mig4b-cles`. 27 clés d'état changent de nom dans cinq modules ;
+  une table dans le routeur relit les notes d'avant. Trois écarts au plan : la pièce d'un assemblage garde sa LETTRE
+  (`nuance_P`, pas `nuance_poutre`) ; la version des états ne monte pas (l'ancien nom est le signal) ; les témoins qui
+  ne se refont pas — le corrigé des doubles cornières, le gel de parité — sont lus à travers la table, pas réécrits.
+- 29/12/2026 — 4-B : la preuve par les photos figées TROUVE un défaut du renommage (« γ mma_M0 » : un libellé tiré du
+  nom d'une clé, par position). Corrigé, et tenu par un contrôle direct (§ 7).
+- 29/12/2026 — 4-B : le témoin d'identité prouvé à travers le renommage — 13 866 réponses sur 13 866 redonnent
+  l'empreinte d'avant une fois leurs noms remis, dont 1 338 notes PDF —, puis refait par la procédure, qui mesure la
+  même chose de son côté (aucun parcours lu autrement, aucune note changée). Neuf modules changent de version : les
+  cinq renommés, et quatre voisins qui chargent un de leurs fichiers (cornières, soudures, fondations de grues,
+  charges sur plancher) ; leur marque « Vérifié » tombe, leur calcul ne change pas.

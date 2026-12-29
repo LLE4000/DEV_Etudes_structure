@@ -2310,6 +2310,144 @@
      367
     ]
    }
+  },
+  {
+   "date": "2026-12-29",
+   "commit": "66dba26f",
+   "etiquette": "migration, étape 4, livraison 4-B : un seul nom de clé par grandeur (27 clés d'état renommées dans cinq modules, la table des notes d'avant)",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     3970,
+     5875,
+     13
+    ],
+    "dalle": [
+     4964,
+     7785,
+     19
+    ],
+    "plancher": [
+     6820,
+     9516,
+     25
+    ],
+    "fondation_grue": [
+     5850,
+     8061,
+     21
+    ],
+    "taux": [
+     2274,
+     3207,
+     9
+    ],
+    "enrobage": [
+     1095,
+     1575,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1295,
+     6
+    ],
+    "donnees_beton": [
+     1174,
+     1705,
+     12
+    ],
+    "profil": [
+     11643,
+     17468,
+     41
+    ],
+    "catalogue": [
+     2285,
+     3294,
+     9
+    ],
+    "corniere": [
+     4146,
+     6325,
+     16
+    ],
+    "flambement": [
+     1510,
+     2149,
+     8
+    ],
+    "assemblages": [
+     28262,
+     40679,
+     147
+    ],
+    "soudures": [
+     14217,
+     19467,
+     38
+    ],
+    "garde_corps": [
+     6473,
+     8988,
+     15
+    ],
+    "bois": [
+     2417,
+     3652,
+     11
+    ],
+    "sol": [
+     5247,
+     7447,
+     12
+    ],
+    "saf": [
+     7136,
+     9990,
+     28
+    ],
+    "prix_grues": [
+     5719,
+     7156,
+     22
+    ],
+    "bibliotheques": [
+     12142,
+     16311,
+     44
+    ],
+    "commun": [
+     28768,
+     40827,
+     136
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     16470,
+     20749,
+     100
+    ],
+    "tests": [
+     149187,
+     191133,
+     369
+    ]
+   }
   }
  ]
 }

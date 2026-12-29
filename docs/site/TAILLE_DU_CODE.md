@@ -742,3 +742,51 @@ dur deviennent des lectures de ce module (`docs/site/CHARTE_GRAPHIQUE.md`, § 8 
   recopiées d'une note à l'autre ; elles sont comptées, fichier par fichier, dans un registre qui ne peut que rétrécir.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 176 620 (−25 020, −12,4 %) ; les tests, à part :
   157 268 → 148 892.
+
+## Mesure du 29/12/2026 — migration, étape 4, livraison 4-B : un seul nom de clé par grandeur (commit 66dba26f)
+
+27 clés d'état changent de nom dans cinq modules, et une table dans le routeur relit les notes d'avant
+(`docs/site/MIGRATION_ETAPE_4.md`, § 7 ; la mesure : `docs/site/mesures/2026-12-29_cles_renommees.md`). Aucune valeur
+ne change. Le tableau se lit face à la livraison précédente.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis 4-D (commit 6a3e5cc9) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 970 | 5 875 | 13 | — |
+| Dalles et prédalles | 4 964 | 7 785 | 19 | — |
+| Charges sur plancher | 6 820 | 9 516 | 25 | — |
+| Fondations de grues | 5 850 | 8 061 | 21 | — |
+| Taux d'armature | 2 274 | 3 207 | 9 | — |
+| Enrobage | 1 095 | 1 575 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 643 | 17 468 | 41 | — |
+| Catalogue des profilés | 2 285 | 3 294 | 9 | — |
+| Cornières | 4 146 | 6 325 | 16 | — |
+| Flambement | 1 510 | 2 149 | 8 | — |
+| Assemblages métalliques | 28 262 | 40 679 | 147 | — |
+| Soudures | 14 217 | 19 467 | 38 | — |
+| Garde-corps | 6 473 | 8 988 | 15 | — |
+| Poutres bois | 2 417 | 3 652 | 11 | — |
+| Rigidité du sol | 5 247 | 7 447 | 12 | — |
+| Générateur SAF | 7 136 | 9 990 | 28 | — |
+| Prix des grues | 5 719 | 7 156 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 142 | 16 311 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 768 | 40 827 | 136 | +25 |
+| **Total du site** | **160 175** | **227 304** | **649** | **+25** |
+| Outils, maquettes et scripts des docs (hors site) | 16 470 | 20 749 | 100 | — |
+| Tests (hors site) | 149 187 | 191 133 | 369 | +295 |
+
+À lire :
+
+- **Hors tests : 176 620 → 176 645 (+25).** La table des 27 noms d'avant et la fonction qui la lit, dans le routeur.
+  Les cinq modules renommés ne gagnent ni ne perdent une ligne : un nom en remplace un autre, sur la même ligne.
+- **Les tests, à part : 149 187 lignes** (+295) : la suite des clés renommées (`tests/test_cles_renommees.py`) et
+  l'aide qui lit la table à l'envers pour les témoins qui ne se refont pas (`tests/noms_d_avant.py`).
+- **Cette livraison n'achète pas de lignes non plus.** Elle achète des noms : `classe` ne veut plus dire trois choses,
+  et un coefficient s'appelle `gamma_M0` dans tous les modules.
+- **L'étape 4 a rangé, pas réduit** : 177 770 lignes hors tests à son départ, 176 645 après sa cinquième livraison
+  (−1 125). Il lui reste la partie visible de la charte de l'écran, qui attend l'accord du propriétaire. La réduction
+  est l'affaire de l'étape 5, les doublons.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 176 645 (−24 995, −12,4 %) ; les tests, à part :
+  157 268 → 149 187.
