@@ -30,6 +30,10 @@ Après un changement : reconstruire le site (`/usr/bin/python3.12 site/web/const
 `tests/test_charte_ecran.py`, puis REGARDER — aux trois formats et dans les deux thèmes. Une taille qui grandit peut
 couper un libellé ou pousser une colonne : les contrôles de boîtes du navigateur le disent, l'œil aussi.
 
+Une page restée OUVERTE depuis avant une mise en ligne garde la charte d'avant jusqu'à son rechargement (le site la
+recharge de lui-même à la première navigation : une autre version). Un jeton NEUF n'y existe donc pas encore : la
+feuille qui l'emploie et que cette page chargerait après coup (le pavé numérique) y retombe sur la taille héritée.
+
 **Prendre une AUTRE police qu'Inter** demande un pas de plus, parce que le site SERT sa police lui-même (aucune police
 d'un tiers, aucun appel au réseau) : les fichiers de la nouvelle police se fabriquent avec
 `site/web/outils/polices.py` (sa table `FICHES` : la famille, le fichier source, les graisses couvertes). L'outil réduit
@@ -119,6 +123,9 @@ un jeton.
 5. ce document porte chaque jeton, avec sa valeur ;
 6. la preuve sait voir une valeur changée, une règle retirée, un jeton redéfini.
 
+Une suite qui lit une taille ou une graisse dans le TEXTE d'une feuille la lit appliquée
+(`tests/feuilles_ecran.appliquee`) : un jeton y est remplacé par sa valeur (`docs/TESTS.md`, le piège).
+
 ## 6. Prouver qu'un changement des feuilles ne se voit pas
 
     /usr/bin/python3.12 outils/charte_ecran.py --prouver <commit d'avant>
@@ -134,9 +141,14 @@ remplacés (`mesures/2026-12-28_charte_ecran.md`).
 
 ## 7. Ce que la charte ne gouverne pas encore
 
-- **la police des DESSINS** : les dessins que le moteur produit nomment leur police eux-mêmes (quinze constantes
-  `POLICE`, sept écritures différentes) ; dix modules dessinent dans la police du système, cinq dans Inter. Les réunir
-  se voit : second temps ;
+- **la police que les dessins NOMMENT.** À l'écran, la charte gouverne déjà la police des dessins : sa règle
+  `svg text, svg tspan { font-family: var(--font) !important; }` l'impose à chaque texte, quelle que soit celle que
+  le dessin nomme (`tests/test_polices_site.py`, § 1 ; relevé au navigateur le 29/12/2026 : 4 702 textes de dessins
+  sur 56 écrans, tous dans la police de la charte). Changer `--font` change donc aussi les dessins. Restent hors
+  d'elle les quinze constantes `POLICE` du moteur (sept écritures) : elles ne comptent que là où un dessin sort de sa
+  page (une note PDF qui le reprend). Les réunir ne se voit pas à l'écran et touche des fichiers du moteur : avec la
+  livraison 4-B ou l'étape 7. *La première version de ce document disait que la charte ne gouvernait pas la police
+  des dessins : elle avait compté les constantes sans lire la règle ; corrigé le 29/12/2026 ;*
 - **les tailles écrites dans les dessins** (attributs `font-size` du SVG, une trentaine de fichiers) ;
 - **les couleurs** : 583 déclarations en portent une en dur ; celles des dessins sur leur feuille blanche demandent
   des jetons « de la feuille », qui ne changent pas avec le thème ;

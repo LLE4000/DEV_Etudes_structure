@@ -138,13 +138,15 @@ ombres. Ce qu'elle ne tient PAS :
 - les FAMILLES : trois écrites en dur (une police à chasse fixe, celle des symboles de formule, un « Inter » sans le
   jeton) et sept raccourcis `font:` qui en nomment une — les douze « Inter » que le premier relevé comptait sont les
   règles `@font-face`, qui décrivent les fichiers servis et ne sont pas des écritures en dur ;
-- **les DESSINS ne suivent pas la police du site.** Les dessins que le moteur produit nomment leur police eux-mêmes :
-  quinze constantes `POLICE` et quatre écritures en dur, sept écritures différentes. Dix modules écrivent leurs
-  dessins dans la police du SYSTÈME (`system-ui,Arial` : maturité, poutres bois, catalogue, dalle, poutre, prédalle,
-  sol, armatures ; flambement et profilé, à une variante près) — le texte d'un dessin n'est donc pas le même d'un
-  appareil à l'autre —, cinq dans Inter (les coupes et le taux d'armature, le générateur SAF, le plancher, les
-  soudures, les fondations de grue), un dans la police des notes (les efforts du générateur SAF), et aucune règle de
-  la charte ne les réunit. Les réunir se VOIT : second temps ;
+- **les DESSINS suivent déjà la police du site — constat CORRIGÉ le 29/12/2026.** Les dessins que le moteur produit
+  nomment bien leur police eux-mêmes (quinze constantes `POLICE` et quatre écritures en dur, sept écritures
+  différentes : la police du système pour dix modules, Inter pour cinq, celle des notes pour un). Mais la charte porte
+  la règle `svg text, svg tspan { font-family: var(--font) !important; }`, tenue par `tests/test_polices_site.py` : à
+  l'écran, chaque texte d'un dessin s'écrit dans la police du site, quelle que soit celle qu'il nomme. Relevé au
+  navigateur le 29/12/2026 : 4 702 textes de dessins sur 56 écrans, tous dans la police de la charte. Le premier
+  constat (« les dessins ne suivent pas la police du site ») avait compté les constantes sans lire la règle. Elles
+  ne comptent que là où un dessin sort de sa page (une note PDF qui le reprend) ; les réunir ne se voit pas à l'écran
+  et touche des fichiers du moteur : avec la livraison 4-B ou l'étape 7 ;
 - **la charte existait en deux fichiers** : `site/maquettes/charte.css` était la source, `site/web/css/charte.css`
   sa copie (tenue par un test). Réunies au premier temps : il n'y a plus que le fichier du site ;
 - les COULEURS : 583 déclarations en portent une en dur, 176 couleurs différentes (le premier relevé, sur neuf
@@ -195,8 +197,9 @@ deux passages sur le même code donnent zéro photo différente.
 
 **Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les 180 écarts dans ses marches
 (38 tailles vers une douzaine), réunir les graisses qu'un même fichier sert (650, 700 et 750), écrire les sept
-raccourcis `font:` avec des jetons, donner aux dessins la police du site. Chaque écran touché est photographié avant
-et après, aux trois formats ; les photos vont au propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
+raccourcis `font:` avec des jetons. Les dessins n'en sont pas : ils suivent déjà la police du site (le constat
+corrigé, plus haut). Chaque écran touché est photographié avant et après, aux trois formats ; les photos vont au
+propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
 
 ## 6. 4-D · La charte des notes PDF
 
@@ -270,3 +273,20 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   détail : `mesures/2026-12-28_anciens_fichiers.md`, § E. Elles vont en ligne avec ce commit.
 - 28/12/2026 — 4-C : le relevé refait sur les 28 feuilles corrige le constat (§ 5). Le premier n'en lisait que neuf
   et prenait les règles `@font-face` pour des polices écrites en dur.
+- 28/12/2026 — 4-C, premier temps : fait (§ 5). 1 606 déclarations passent au jeton, la copie de la charte part ; la
+  preuve par les feuilles tient (16 600 déclarations), et le navigateur applique la même police à chaque élément
+  (112 écrans, 329 807 relevés). L'outil recompte le constat : 38 tailles et 607 graisses, là où le relevé disait 39
+  et 619 (un « 16px !important » compté à part ; les douze descripteurs des règles `@font-face` pris pour des
+  graisses écrites).
+- 28/12/2026 — 4-C : la comptabilité des contrôles TROUVE un contrôle resté vert en voyant moins. Le relevé des
+  graisses de `tests/test_polices_site.py` cherchait « font-weight: 650 » dans le texte des feuilles : depuis les
+  jetons il n'en voyait plus que 8 sur 10. Il lit les feuilles appliquées ; un contrôle et une mutation tiennent qu'il
+  les voit toutes. Le piège est écrit dans `docs/TESTS.md`.
+- 29/12/2026 — 4-C : une erreur du constat CORRIGÉE (§ 5). Il disait que les dessins ne suivent pas la police du
+  site ; la charte porte pourtant une règle qui l'impose à chaque texte d'un dessin, et le navigateur le confirme
+  (4 702 textes sur 56 écrans). Le relevé avait compté des écritures sans lire ce que l'écran APPLIQUE — la leçon de
+  la preuve du premier temps, oubliée une fois. Dit à tort au propriétaire le 28/12 ; corrigé auprès de lui le 29/12.
+- 29/12/2026 — 4-C, premier temps : contrôlé — la batterie, les dix gardes du corpus, le parcours complet du
+  navigateur (95 morceaux verts sur 95, les mêmes noms de contrôles qu'après 4-A2). Le détail :
+  `mesures/2026-12-28_charte_ecran.md`, § E. Il va en ligne avec ce commit. Reste le second temps, qui se voit :
+  photos au propriétaire d'abord.

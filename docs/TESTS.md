@@ -788,6 +788,13 @@ lit les feuilles avec le lecteur de `outils/charte_ecran.py` (chaque déclaratio
 - **la preuve** (`charte_ecran.prouver`) voit une valeur changée, une règle retirée, un jeton redéfini — et ne voit
   pas un commentaire ajouté.
 
-Une suite qui lit une TAILLE dans une feuille (une constante du moteur liée à l'écran, une règle tenue au mot près)
-lit sa valeur, pas le nom du jeton : `tests/feuilles_ecran.appliquee` rend la feuille telle que le navigateur
-l'applique. `test_etabli_compact.py` et `test_dessins_ecran.py` passent par elle.
+Une suite qui lit une TAILLE ou une GRAISSE dans une feuille (une constante du moteur liée à l'écran, une règle tenue
+au mot près, le relevé des graisses employées) lit sa valeur, pas le nom du jeton : `tests/feuilles_ecran.appliquee`
+rend la feuille telle que le navigateur l'applique. `test_etabli_compact.py`, `test_dessins_ecran.py` et
+`test_polices_site.py` passent par elle.
+
+**Le piège** (28/12/2026). Un contrôle qui CHERCHE une écriture (« font-weight: 650 ») ne rougit pas quand l'écriture
+change de forme : il ne trouve plus rien, et rien n'est en faute. Le relevé des graisses de `test_polices_site.py`
+n'en voyait ainsi plus que 8 sur 10 et restait vert. C'est la comptabilité des noms (`lancer_tests.py --comparer`) qui
+l'a montré, parce que le nom de ce contrôle dit ce qu'il a lu. D'où deux habitudes : un contrôle qui relève dit
+COMBIEN il a relevé, dans son nom ; et après un changement d'écriture, la comptabilité se lit ligne à ligne.
