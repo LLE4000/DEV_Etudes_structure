@@ -6,7 +6,7 @@ l'adresse de son établi (« garde-corps » → garde-corps.html, servie sans «
 Le routeur (le navigateur), le générateur du site (pages, accueil, js/modules.js, paquet du moteur) et les tests lisent
 ce registre : ajouter un module, c'est ajouter son fichier — aucun fichier partagé à modifier.
 
-La clé est celle des familles de l'accueil (site/maquettes/construire.py, FAMILLES) : le nom affiché, l'icône et la
+La clé est celle des familles de l'accueil (site/web/modules_site.py, FAMILLES) : le nom affiché, l'icône et la
 famille viennent de là (une seule source).
 """
 import importlib

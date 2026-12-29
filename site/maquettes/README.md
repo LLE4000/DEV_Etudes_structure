@@ -60,7 +60,8 @@ suit celui de l'appareil.
   téléphone, l'étiquette « modifié ».
 - `apercu.py` : l'aperçu cliquable en une page ; `parcours_apercu.js` le parcourt au téléphone (clair et
   sombre) puis au PC, et mesure chaque pas.
-- `icones/` : icônes Lucide (licence ISC, `icones/LICENSE`).
+- les icônes Lucide (licence ISC, `site/icones/LICENSE`) et le catalogue des modules (familles, noms, pictogrammes) sont
+  ceux du site : `site/icones/` et `site/web/modules_site.py`, que le générateur lit (29/12/2026).
 
 ## Régénérer
 

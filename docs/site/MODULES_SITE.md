@@ -39,7 +39,7 @@ faire de commit ni de push : l'intégrateur s'en charge.
 ## 3. L'interface d'un module (`api_web/<clé>.py`)
 
 ```python
-MODULE = "<clé>"          # la clé des familles de l'accueil (site/maquettes/construire.py, FAMILLES)
+MODULE = "<clé>"          # la clé des familles de l'accueil (site/web/modules_site.py, FAMILLES)
 PAGE = "<adresse>"        # « charges-plancher » → établi charges-plancher.html (servi sans « .html »)
 PARCOURS = [...]          # facultatif : requêtes de plus pour le parcours (api_web/parcours.py)
 CARNET = True             # facultatif : le module a un CARNET dans le navigateur (§ 4 septies) ; il écrit alors lire_carnet

@@ -5,6 +5,8 @@ README.md
 construire.py
 # les listes du générateur que les suites lisent seules (tests, jamais chargé par une page)
 constantes_site.py
+# les familles, les noms, les pictogrammes des modules et les icônes : lus par la construction, jamais par une page
+modules_site.py
 verifier_site.js
 # le harnais du lot S4 (filtre « demarrage ») : un outil, jamais chargé par une page (tests/test_site_web.py, la règle)
 verifier_demarrage.js

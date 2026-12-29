@@ -10,7 +10,7 @@ CE QUI EST COMPTÉ
   liste que la construction écrit), ceux du paquet de la note PDF (``site/web/moteur/note.zip`` : les générateurs des
   notes — ``acier/**/note.py``, ``plancher/charges/note.py``… —, ``ndc_pdf/``,
   ``site/note_pdf/``), le JavaScript et les feuilles de style de ``site/web``, et la construction des pages
-  (``site/web/construire.py``, ``site/maquettes/construire.py``) ;
+  (``site/web/construire.py``, ``site/web/modules_site.py``) ;
 - HORS DU SITE, compté à part : les OUTILS (lanceur, outils, maquettes, scripts des docs) et les TESTS (``tests/``, le
   harnais du navigateur). Le code des bibliothèques déposées (``site/web/vendor/``) n'est pas le nôtre : il n'est pas
   compté. Deux autres groupes ont existé jusqu'au 27/12/2026 — l'ancien logiciel Streamlit (le code que LUI SEUL
@@ -56,7 +56,7 @@ HISTORIQUE = os.path.join(RACINE, "docs", "site", "taille_du_code.json")
 # (la note PDF entière dans le site, le code que seul Streamlit charge à part, les outils comptés)
 REGLE = 2
 
-# (clé, libellé) dans l'ordre de l'accueil (site/maquettes/construire.FAMILLES), puis les groupes du site qui ne sont pas
+# (clé, libellé) dans l'ordre de l'accueil (site/web/modules_site.FAMILLES), puis les groupes du site qui ne sont pas
 # des modules ; la Prédalle est absorbée par les Dalles (une page, DALLES_FUSION.md § 2.4) : un seul groupe
 GROUPES = (
     ("poutre", "Poutres béton armé"),
@@ -138,7 +138,7 @@ REGLES = (
     ("commun", _R(r"^(api_web/(__init__|commun|etabli_compact|routeur|registre|parcours|fiches|icones|note_cas|pdf_reunion|gabarit|"
                   r"fleche|dessin_formats|dessin_kit)\.py$|"
                   r"beton/__init__\.py$|beton/position\.py$|beton/refus\.py$|acier/|rdm/|ndc_pdf/|site/note_pdf/|site/web/js/|site/web/css/|"
-                  r"site/web/construire\.py$|site/web/constantes_site\.py$|site/maquettes/construire\.py$)")),
+                  r"site/web/construire\.py$|site/web/constantes_site\.py$|site/web/modules_site\.py$)")),
 )
 
 # HORS DU SITE (un fichier de code suivi que la page ne charge pas) : la première règle qui reconnaît le chemin le range
@@ -238,8 +238,9 @@ def fichiers_du_site(suivis: list) -> list:
     note = [x for x in suivis if re.match(r"^(ndc_pdf/[^/]+\.py|site/note_pdf/.+\.py)$", x)]
     note += fichiers_de_la_note(suivis)
     ecran = [x for x in suivis if re.match(r"^site/web/(js/[^/]+\.js|css/.+\.css)$", x)]
-    construction = [x for x in ("site/web/construire.py", "site/web/constantes_site.py", "site/maquettes/construire.py")
-                    if x in suivis]   # (constantes_site.py : les listes du générateur, sorties de construire.py le 28/11/2026)
+    construction = [x for x in ("site/web/construire.py", "site/web/constantes_site.py", "site/web/modules_site.py")
+                    if x in suivis]   # (constantes_site.py : les listes du générateur, sorties de construire.py le 28/11/2026 ;
+    #                                    modules_site.py : ce que la construction prenait au générateur des maquettes, 29/12/2026)
     return sorted(set(moteur) | set(note) | set(ecran) | set(construction))
 
 

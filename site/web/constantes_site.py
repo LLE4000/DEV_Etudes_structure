@@ -18,7 +18,7 @@ RACINE = os.path.dirname(os.path.dirname(ICI))
 # Les modules ABSORBÉS par un autre (docs/site/DALLES_FUSION.md § 2.4) : ancien module → module qui le sert. Leur page
 # est une REDIRECTION vers celle du module qui les sert, qui garde l'adresse (?note=…, ?nom=…) : une ancienne note
 # s'ouvre dans le module fusionné. Ils ne sont plus au registre (leur écran est retiré : le routeur ne les sert plus), sont
-# masqués de l'accueil (MASQUES, site/maquettes/construire.py), et js/modules.js les porte avec « vers » — la table
+# masqués de l'accueil (MASQUES, site/web/modules_site.py), et js/modules.js les porte avec « vers » — la table
 # d'alias que js/notes.js lit pour ouvrir leurs notes par la bonne page.
 REDIRECTIONS = {"predalle": "dalle"}
 

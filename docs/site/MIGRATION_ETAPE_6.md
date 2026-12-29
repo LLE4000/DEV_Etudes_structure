@@ -68,11 +68,23 @@ qui est prêt en même temps la passe ensemble.
 | | livraison | contenu |
 |---|---|---|
 | 6-A | le code que le site expédie | le peintre des notes et le kit des dessins des assemblages à leur place (lignes 5 et 6) ; les exemples publiés séparés de leur validation (ligne 7) ; les noms qui disent « A4 » (ligne 8). Avec elle : le complément de l'étape 5 |
-| 6-B | autour du site | un seul dossier d'outils (ligne 1) ; ce que la construction lit quitte `site/maquettes/`, et les maquettes d'avant le site partent avec leur suite (lignes 3 et 4) ; la suite au nom périmé (ligne 8) |
+| 6-B | autour du site | ce que la construction lit quitte `site/maquettes/` (ligne 3). Le reste de ce qui était prévu ici est instruit et RESTE : voir § 6 |
 | 6-C | le dépôt distant | la liste des branches gravée, puis les branches déjà contenues dans `main` supprimées (ligne 9) |
 
 ## 6. Ce qui n'est PAS dans l'étape 6
 
+Quatre déplacements étaient au constat (§ 2) ; instruits le 29/12/2026, ils ne se font pas. La règle du § 3 décide :
+on renomme ce qui trompe, pas ce qui est seulement perfectible.
+
+- Les deux dossiers d'outils (ligne 1). `tools/` porte les six scripts qui ÉCRIVENT des mesures (transcriptions,
+  validations croisées) : douze mesures datées et une donnée du site les nomment par leur chemin, et ces scripts
+  impriment ce chemin dans ce qu'ils produisent. Les déplacer, c'est fausser des écrits qui ne se réécrivent pas.
+- Les maquettes d'avant le site (ligne 4). Elles ne sont pas mortes : `pages/projets.html` et `pages/equipe.html`
+  sont le dessin de pages que le site cite encore (`PROJETS_EQUIPE.md` § 4), pour un chantier en attente. Leur suite
+  les garde. Constat du 29/12/2026, non corrigé : les six pages du dépôt ne sont plus celles que le générateur
+  produit aujourd'hui (elles n'ont pas été régénérées depuis des changements antérieurs).
+- `tests/test_export_pdf_ndc.py` (ligne 8). Relu : la suite contrôle bien l'export PDF de la mise en page `ndc_pdf`.
+  Son nom dit ce qu'elle fait ; treize documents la nomment.
 - Les deux données de la racine (`beton_classes.json`, « Tableau armature.png ») : ce sont les fichiers du BUREAU,
   déposés là par lui. Le bureau ouvre lui-même le premier pour changer ses classes, et les documents de l'écran le
   nomment ; la seconde est l'image que la suite épingle par son empreinte (« si le bureau remplace l'image, ce test
@@ -102,3 +114,10 @@ qui est prêt en même temps la passe ensemble.
   d'écran du témoin d'identité des assemblages sont identiques, l'analyseur ne rend aucune remarque neuve. Deux
   rouges ATTENDUS jusqu'à la construction (`test_taille_du_code`, `test_note_a3` : un contrôle chacun lit les paquets
   construits, qui nomment encore les fichiers partis).
+- 29/12/2026 — 6-B est ÉCRITE sur la même branche, PAS en ligne. Les familles, les noms et les pictogrammes des
+  modules, le logo et les icônes vivent dans `site/web/modules_site.py` (101 lignes) et `site/icones/` (72 icônes et
+  leur licence) ; la construction du site ET le générateur des maquettes les lisent là. Le générateur passe de 750 à
+  680 lignes et n'est plus compté dans le site (la construction ne le charge plus) : il rejoint les outils. Preuve
+  faite : les objets lus sont les mêmes (72 icônes, 21 pictogrammes, 21 modules dans 3 familles) ; l'ancien et le
+  nouveau générateur produisent les six mêmes pages, à l'octet. Reste dû : la construction du site, dont les pages
+  doivent sortir identiques à l'octet.

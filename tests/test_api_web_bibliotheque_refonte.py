@@ -454,7 +454,7 @@ def ecarts_menus_accueil() -> list:
     """Le menu de chaque bibliothèque montre ses pictogrammes dans l'ordre de ses rubriques, et la carte de l'accueil
     (site/web/construire.py) montre les MÊMES : une source, le registre où C.icon les trouve."""
     out = []
-    cartes = {k: SW._carte_bibliotheque(fam, k, t, rub) for fam, _n, _m in SW.MQ.FAMILLES for k, t, rub in SW._bibliotheques_de(fam)}
+    cartes = {k: SW._carte_bibliotheque(fam, k, t, rub) for fam, _n, _m in SW.MS.FAMILLES for k, t, rub in SW._bibliotheques_de(fam)}
     for k, mod in (("beton", B), ("acier", A)):
         attendu = [ICONES[r[3]] for r in mod.RUBRIQUES]
         if SVG.findall(mod.menu()) != attendu:

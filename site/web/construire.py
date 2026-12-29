@@ -17,8 +17,8 @@
     python3 site/web/construire.py                                  # le site, dans site/web
     python3 site/web/construire.py --dossier /tmp/x --modules dalle # une copie à part, paquet relevé sur ces modules
 
-Les icônes et les noms des modules viennent du générateur des maquettes (une seule source) ; le cœur Python du
-navigateur (Pyodide) est déposé par outils/vendre_pyodide.py.
+Les icônes et les noms des modules viennent de modules_site.py (une seule source, que les maquettes lisent aussi) ; le
+cœur Python du navigateur (Pyodide) est déposé par outils/vendre_pyodide.py.
 """
 import hashlib
 import importlib.util
@@ -34,12 +34,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
-MAQUETTES = os.path.join(RACINE, "site", "maquettes")
-# le générateur des maquettes, chargé sous son propre nom (les deux fichiers s'appellent construire.py) : les icônes,
-# les familles et les noms des modules ont ainsi UNE source
-_spec = importlib.util.spec_from_file_location("maquettes_construire", os.path.join(MAQUETTES, "construire.py"))
-MQ = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(MQ)
+# les familles, les noms et les pictogrammes des modules, le logo et les icônes : modules_site.py, à côté de ce fichier —
+# UNE source, que le générateur des maquettes lit aussi (jusqu'au 29/12/2026 la construction les prenait chez lui)
+_spec = importlib.util.spec_from_file_location("modules_site", os.path.join(ICI, "modules_site.py"))
+MS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(MS)
 
 PYODIDE = "vendor/pyodide-0.29.5"
 # le moteur de PLANS de RBAR pour le navigateur (outils/vendre_rbar_plans.py ; js/plans-travailleur.js en porte une COPIE)
@@ -77,7 +76,7 @@ NOTE_PDF, NOTES_RELEVE, PAQUETS_ENTIERS = CST.NOTE_PDF, CST.NOTES_RELEVE, CST.PA
 NOTE_SOURCES, NOTE_POLICES, NOTE_REFUS = CST.NOTE_SOURCES, CST.NOTE_POLICES, CST.NOTE_REFUS
 MODULES_GABARIT = CST.MODULES_GABARIT
 
-_FAMILLES = {k for _, _, mods in MQ.FAMILLES for k, _ in mods}
+_FAMILLES = {k for _, _, mods in MS.FAMILLES for k, _ in mods}
 # clé → adresse de l'établi, SANS « .html » (Cloudflare la sert ainsi) ; une clé hors des familles de l'accueil n'a
 # ni nom ni icône : elle est écartée (tests/test_site_web.py le signale)
 ADRESSES = {k: v for k, v in REG.pages().items() if k in _FAMILLES}
@@ -95,8 +94,8 @@ BIBLIOTHEQUES = {"beton": ("api_web.biblio_beton", "Béton armé", "beton"),
                  "autres": ("api_web.biblio_autres", "Autres", "autres")}
 PAGES_BIBLIOTHEQUES = {k: f"bibliotheque-{k}.html" for k in BIBLIOTHEQUES}
 ADRESSES_BIBLIOTHEQUES = {k: f"bibliotheque-{k}" for k in BIBLIOTHEQUES}
-# les modules masqués de l'accueil (site/maquettes/construire.py, MASQUES) : servis, plus listés
-MASQUES = frozenset(MQ.MASQUES)
+# les modules masqués de l'accueil (modules_site.py, MASQUES) : servis, plus listés
+MASQUES = frozenset(MS.MASQUES)
 # Les pages du BUREAU (docs/site/PROJETS_EQUIPE.md) : les projets, l'équipe et, depuis le lot 6 (14/11/2026), les
 # PARAMÈTRES (le gabarit du bureau). Ni module ni bibliothèque : des écrans que js/app.js monte comme l'accueil (body
 # data-page) — sans moteur, sauf les paramètres (le moteur y rend la rubrique Options de chaque module). Leur feuille :
@@ -407,7 +406,7 @@ def paquet_note(moteur=None, modules=None) -> tuple:
 
 # ------------------------------------------------------------------ les morceaux des pages
 def _module(cle: str):
-    for fam, nom_fam, mods in MQ.FAMILLES:
+    for fam, nom_fam, mods in MS.FAMILLES:
         for k, nom in mods:
             if k == cle:
                 return fam, nom
@@ -418,29 +417,29 @@ def marque_verifie(cle: str) -> str:
     """La marque « vérifié » d'un module (cahier des charges § 4), là où le module est nommé : la tuile de l'accueil, le
     volet des modules, « Nouvelle note ». Écrite CACHÉE : js/marques.js la montre si un administrateur a déclaré le module
     vérifié ET que son calcul n'a pas changé depuis (js/verifications.js), et y écrit par qui et quand."""
-    return f'<span class="ok" data-verifie="{cle}" hidden>{MQ.icon("badge-check")}</span>'
+    return f'<span class="ok" data-verifie="{cle}" hidden>{MS.icon("badge-check")}</span>'
 
 
 def legende_verifie(texte: str = "vérifié par un administrateur", deux: str = "par deux") -> str:
     """La légende de la marque, là où on la voit : ARGENTÉE, un administrateur l'a vérifié ; DORÉE, deux administrateurs
     différents (demande du propriétaire, 14/11/2026). Les couleurs sont celles de la marque (css/site.css)."""
-    i = MQ.icon("badge-check")
-    return (f'<span class="okleg"><span class="okleg-i" data-niveau="argent">{i}</span><span class="okleg-t">{MQ.esc(texte)}</span> '
-            f'<span class="okleg-i" data-niveau="or">{i}</span><span class="okleg-t">{MQ.esc(deux)}</span></span>')
+    i = MS.icon("badge-check")
+    return (f'<span class="okleg"><span class="okleg-i" data-niveau="argent">{i}</span><span class="okleg-t">{MS.esc(texte)}</span> '
+            f'<span class="okleg-i" data-niveau="or">{i}</span><span class="okleg-t">{MS.esc(deux)}</span></span>')
 
 
 def rail(actif: str) -> str:
     """La barre de cinq icônes. Projets et Équipe mènent à leurs pages (11/11/2026 : elles étaient « bientôt ») ;
     Paramètres aussi, depuis le lot 6 (14/11/2026 : le gabarit du bureau)."""
     def it(ic, nom, cle, attr):
-        return f'<a class="navitem{" on" if cle == actif else ""}" data-tip="{nom}"{attr}>{MQ.icon(ic)}</a>'
-    return (f'<nav class="nav"><a class="brand" href="{ACCUEIL}" title="Accueil"><div class="logo">{MQ.LOGO}</div></a>'
+        return f'<a class="navitem{" on" if cle == actif else ""}" data-tip="{nom}"{attr}>{MS.icon(ic)}</a>'
+    return (f'<nav class="nav"><a class="brand" href="{ACCUEIL}" title="Accueil"><div class="logo">{MS.LOGO}</div></a>'
             + it("house", "Accueil", "accueil", f' href="{ACCUEIL}"') + it("folder", "Projets", "projets", f' href="{ADRESSES_BUREAU["projets"]}"')
             + it("layout-grid", "Modules", "modules", ' data-modules="1"') + it("users", "Équipe", "equipe", f' href="{ADRESSES_BUREAU["equipe"]}"')
             + it("settings", "Paramètres", "parametres", f' href="{ADRESSES_BUREAU["parametres"]}"')
             # en bas : le thème, puis la PASTILLE de la personne du poste (js/marques.js l'écrit ; elle mène à l'équipe)
             + f'<div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px">'
-              f'<a class="navitem" data-theme-toggle="1" data-tip="Thème clair ou sombre">{MQ.icon("sun-moon")}</a>'
+              f'<a class="navitem" data-theme-toggle="1" data-tip="Thème clair ou sombre">{MS.icon("sun-moon")}</a>'
               f'<a class="navitem rail-moi" href="{ADRESSES_BUREAU["equipe"]}" data-moi-rail="1" data-tip="Mon profil et l\'équipe" aria-label="Mon profil et l\'équipe"></a>'
               f'</div></nav>' + modpanel())
 
@@ -449,7 +448,7 @@ def mnav(actif: str) -> str:
     """Les onglets du bas du téléphone : les cinq entrées de la barre du PC, dans le même ordre (cahier des charges
     § 1 bis) ; Paramètres mène à sa page depuis le lot 6 (14/11/2026)."""
     def it(ic, nom, cle, attr):
-        return f'<a class="{"on" if cle == actif else ""}"{attr}>{MQ.icon(ic)}<span>{nom}</span></a>'
+        return f'<a class="{"on" if cle == actif else ""}"{attr}>{MS.icon(ic)}<span>{nom}</span></a>'
     return ('<nav class="mnav">' + it("house", "Accueil", "accueil", f' href="{ACCUEIL}"') + it("folder", "Projets", "projets", f' href="{ADRESSES_BUREAU["projets"]}"')
             + it("layout-grid", "Modules", "modules", ' data-modules="1" role="button"') + it("users", "Équipe", "equipe", f' href="{ADRESSES_BUREAU["equipe"]}"')
             + it("settings", "Paramètres", "parametres", f' href="{ADRESSES_BUREAU["parametres"]}"') + "</nav>")
@@ -459,21 +458,21 @@ def modpanel() -> str:
     """Le volet « Modules » du rail : les BIBLIOTHÈQUES d'abord (un groupe à part), puis les calculs de chaque famille ;
     les modules masqués (MASQUES) n'y sont pas."""
     corps = '<div class="navlabel">Bibliothèques</div>'
-    for fam, _nom_fam, _mods in MQ.FAMILLES:
+    for fam, _nom_fam, _mods in MS.FAMILLES:
         for k, titre, _rubriques in _bibliotheques_de(fam):
-            corps += f'<a class="navitem" href="{ADRESSES_BIBLIOTHEQUES[k]}"><span class="modic {fam}">{MQ.icon("book-open")}</span><span>{MQ.esc(titre)}</span></a>'
-    for fam, nom_fam, mods in MQ.FAMILLES:
+            corps += f'<a class="navitem" href="{ADRESSES_BIBLIOTHEQUES[k]}"><span class="modic {fam}">{MS.icon("book-open")}</span><span>{MS.esc(titre)}</span></a>'
+    for fam, nom_fam, mods in MS.FAMILLES:
         corps += f'<div class="navlabel">{nom_fam}</div>'
         for k, n in mods:
             if k in MASQUES:
                 continue
             if k in PAGES:
-                corps += f'<a class="navitem" href="{ADRESSES[k]}"><span class="modic {fam}">{MQ.MOD[k]}</span><span>{MQ.esc(n)}</span>{marque_verifie(k)}</a>'
+                corps += f'<a class="navitem" href="{ADRESSES[k]}"><span class="modic {fam}">{MS.MOD[k]}</span><span>{MS.esc(n)}</span>{marque_verifie(k)}</a>'
             else:
-                corps += (f'<a class="navitem bientot" aria-disabled="true"><span class="modic {fam}">{MQ.MOD[k]}</span><span>{MQ.esc(n)}</span>'
+                corps += (f'<a class="navitem bientot" aria-disabled="true"><span class="modic {fam}">{MS.MOD[k]}</span><span>{MS.esc(n)}</span>'
                           f'<span class="tag draft">bientôt</span></a>')
     return (f'<aside class="modpanel"><div class="mp-h"><div class="h2">Modules</div>{legende_verifie("vérifié")}'
-            f'<a class="btn icon ghost" data-modules="1" title="Fermer">{MQ.icon("x")}</a></div>{corps}</aside>')
+            f'<a class="btn icon ghost" data-modules="1" title="Fermer">{MS.icon("x")}</a></div>{corps}</aside>')
 
 
 # La VERSION du site (S4-D3, C7) : chaque page la porte dans cette balise, la même sur toutes les pages d'un site
@@ -519,7 +518,7 @@ def tete(titre: str, *feuilles: str) -> str:
 
 
 def _sous_titre_modules() -> str:
-    tous = [k for _, _, mods in MQ.FAMILLES for k, _ in mods if k not in MASQUES]
+    tous = [k for _, _, mods in MS.FAMILLES for k, _ in mods if k not in MASQUES]
     n = sum(k in PAGES for k in tous)
     return "Tous les modules du bureau" if n == len(tous) else f"{n} modules sur {len(tous)} · les autres arrivent"
 
@@ -531,10 +530,10 @@ def _carte_bibliotheque(fam: str, k: str, titre: str, rubriques: list) -> str:
     à gauche des modules de sa famille (PC, tablette), en tête de la liste de sa famille, ses rubriques sur une ligne
     (téléphone). L'icône d'une rubrique est celle de son menu : le registre où C.icon la trouve (api_web/icones.py,
     01/12/2026 — les pictogrammes du métier des bibliothèques Béton armé et Acier n'existent que là)."""
-    lis = "".join(f'<li>{ICONES[ic]}<span>{MQ.esc(t)}</span></li>' for t, ic in rubriques)
+    lis = "".join(f'<li>{ICONES[ic]}<span>{MS.esc(t)}</span></li>' for t, ic in rubriques)
     return (f'<a class="tile biblio" href="{ADRESSES_BIBLIOTHEQUES[k]}" data-bibliotheque="{k}"><div class="bib-c">'
-            f'<div class="bib-h"><span class="modic {fam}">{MQ.icon("book-open")}</span>'
-            f'<b class="nm"><span class="bib-k">Bibliothèque</span> <span class="bib-t">{MQ.esc(titre)}</span></b></div>'
+            f'<div class="bib-h"><span class="modic {fam}">{MS.icon("book-open")}</span>'
+            f'<b class="nm"><span class="bib-k">Bibliothèque</span> <span class="bib-t">{MS.esc(titre)}</span></b></div>'
             f'<ul class="bib-r">{lis}</ul></div></a>')
 
 
@@ -545,7 +544,7 @@ def page_accueil() -> str:
     famille sans bibliothèque garde sa grille ``.tiles`` seule. Les modules masqués ne sont pas listés
     (docs/site/BIBLIOTHEQUES.md § 2.1)."""
     tuiles = ""
-    for fam, nom_fam, mods in MQ.FAMILLES:
+    for fam, nom_fam, mods in MS.FAMILLES:
         cartes = [_carte_bibliotheque(fam, *b) for b in _bibliotheques_de(fam)]
         # le gabarit ne place qu'UNE bibliothèque par famille (la première colonne ; les modules prennent les suivantes)
         if len(cartes) > 1:
@@ -557,11 +556,11 @@ def page_accueil() -> str:
             if k in PAGES:
                 # la carte ouvre le calcul LUI-MÊME, sans fenêtre (décision D1, tous les modules : la note est provisoire
                 # tant que rien n'est modifié) ; « Nouvelle note » reste le chemin qui nomme et range d'abord
-                t += (f'<a class="tile" href="{ADRESSES[k]}" data-module="{k}"><span class="modic {fam}">{MQ.MOD[k]}</span>'
-                      f'<span class="nm">{MQ.esc(n)}</span>{marque_verifie(k)}</a>')
+                t += (f'<a class="tile" href="{ADRESSES[k]}" data-module="{k}"><span class="modic {fam}">{MS.MOD[k]}</span>'
+                      f'<span class="nm">{MS.esc(n)}</span>{marque_verifie(k)}</a>')
             else:
                 t += (f'<div class="tile bientot" title="Ce module n\'est pas encore sur le site">'
-                      f'<span class="modic {fam}">{MQ.MOD[k]}</span><span class="nm">{MQ.esc(n)}</span><span class="tag draft">bientôt</span></div>')
+                      f'<span class="modic {fam}">{MS.MOD[k]}</span><span class="nm">{MS.esc(n)}</span><span class="tag draft">bientôt</span></div>')
         grille = f'<div class="tiles fam-b">{cartes[0]}<div class="tiles">{t}</div></div>' if cartes else f'<div class="tiles">{t}</div>'
         tuiles += f'<div class="famille" data-fam="{fam}"><div class="kicker">{nom_fam}</div>{grille}</div>'
     # (l'avatar de la personne du poste mène à l'équipe ; « Bonjour » prend son prénom dès qu'elle s'est présentée)
@@ -570,14 +569,14 @@ def page_accueil() -> str:
              f'<header class="hello"><a class="bu-moi" id="moi" href="{ADRESSES_BUREAU["equipe"]}" title="Mon profil et l\'équipe"></a>'
              f'<div><h1 class="h1" id="bonjour">Bonjour</h1><p class="muted" id="date"></p></div><span class="spacer"></span>'
              # la RECHERCHE (maquette validée) : un module, un projet, une note — Ctrl K y mène, Entrée ouvre le premier
-             f'<div class="bu-cherche"><form class="bigsearch" id="ac-recherche-form" role="search" autocomplete="off">{MQ.icon("search")}'
+             f'<div class="bu-cherche"><form class="bigsearch" id="ac-recherche-form" role="search" autocomplete="off">{MS.icon("search")}'
              f'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher…" '
              f'aria-label="Rechercher un module, un projet, une note" aria-controls="ac-resultats" aria-expanded="false" enterkeyhint="search">'
              f'<span class="kbd" aria-hidden="true">Ctrl K</span></form>'
              f'<div class="bu-resultats" id="ac-resultats" role="listbox" aria-label="Résultats de la recherche" hidden></div></div>'
-             f'<button class="btn primary big" id="ouvrir-nouvelle">{MQ.icon("plus")}Nouvelle note</button></header>'
+             f'<button class="btn primary big" id="ouvrir-nouvelle">{MS.icon("plus")}Nouvelle note</button></header>'
              f'<section><div class="sechead"><span class="h2">Reprendre</span><span class="muted" id="nb-notes"></span>'
-             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["projets"]}">Tout voir{MQ.icon("chevron-right")}</a></div>'
+             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["projets"]}">Tout voir{MS.icon("chevron-right")}</a></div>'
              f'<div class="resume" id="recentes"></div></section>'
              # (la légende dit ce que veut dire la marque d'une tuile ; le sous-titre ne reste que s'il annonce des modules à venir)
              f'<section><div class="sechead"><span class="h2">Modules</span>'
@@ -586,16 +585,16 @@ def page_accueil() -> str:
              f'</div><aside class="side">'
              # les PROJETS (c'était « Chantiers » : la liste seule) : en créer un d'ici — son nom, Entrée —, les ouvrir
              f'<div class="card bu-projets"><div class="sechead"><span class="h3">Projets</span>'
-             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["projets"]}">Tout voir{MQ.icon("chevron-right")}</a></div>'
+             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["projets"]}">Tout voir{MS.icon("chevron-right")}</a></div>'
              f'{champ_creer("ac-projet", "Nouveau projet : nom du chantier", "plus")}<div id="chantiers"></div></div>'
              # l'ACTIVITÉ : qui a fait quoi (le journal) ; tant que personne ne s'est présenté sur ce poste, on le demande ici
              f'<div class="card bu-activite"><div class="sechead"><span class="h3">Activité</span>'
-             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["equipe"]}">Équipe{MQ.icon("chevron-right")}</a></div>'
+             f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["equipe"]}">Équipe{MS.icon("chevron-right")}</a></div>'
              f'<div id="ac-qui"></div><div id="activite"></div></div>'
              f'<div class="card note-locale"><div class="h3">Où sont mes notes ?</div><p>Pour l\'instant, chaque note est enregistrée '
              f'<b>dans ce navigateur</b>, sur ce PC — comme les projets, l\'équipe et le journal. Le bouton <b>.stab</b> d\'une note l\'exporte '
              f'en fichier ; les comptes du bureau et le partage entre les postes viendront ensuite.</p>'
-             f'<label class="btn sm" for="importer">{MQ.icon("upload")}Importer un fichier .stab</label>'
+             f'<label class="btn sm" for="importer">{MS.icon("upload")}Importer un fichier .stab</label>'
              f'<input type="file" id="importer" accept=".stab,.json" hidden></div></aside></div>{mnav("accueil")}</main></div>{fenetre_nouvelle_note()}'
              f'{icones_bureau()}<div class="toast" id="toast" role="status" hidden></div>'
              f'{SECOURS}{SCRIPT_APP}</body>\n</html>\n')
@@ -604,39 +603,39 @@ def page_accueil() -> str:
 
 def mhead(titre: str) -> str:
     """Au téléphone : l'en-tête d'une page du bureau (le nom, le thème) ; les cinq entrées de la barre sont en bas."""
-    return (f'<header class="mhead"><div class="logo">{MQ.LOGO}</div><span class="ttl">{MQ.esc(titre)}</span><span class="spacer"></span>'
-            f'<button type="button" class="btn icon ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MQ.icon("sun-moon")}</button></header>')
+    return (f'<header class="mhead"><div class="logo">{MS.LOGO}</div><span class="ttl">{MS.esc(titre)}</span><span class="spacer"></span>'
+            f'<button type="button" class="btn icon ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MS.icon("sun-moon")}</button></header>')
 
 
 def champ_creer(ident: str, invite: str, icone: str) -> str:
     """Un champ qui CRÉE à la touche Entrée (un projet, un sous-projet) : pas de fenêtre, pas d'étape — le nom, Entrée.
     Le bouton « Créer » ne paraît que quand le champ porte un nom (js/vues_bureau.js)."""
-    return (f'<form class="bu-creer" id="{ident}-form" autocomplete="off"><div class="field text">{MQ.icon(icone)}'
-            f'<input id="{ident}" maxlength="80" placeholder="{MQ.esc(invite)}" aria-label="{MQ.esc(invite)}" enterkeyhint="done"></div>'
+    return (f'<form class="bu-creer" id="{ident}-form" autocomplete="off"><div class="field text">{MS.icon(icone)}'
+            f'<input id="{ident}" maxlength="80" placeholder="{MS.esc(invite)}" aria-label="{MS.esc(invite)}" enterkeyhint="done"></div>'
             f'<button type="submit" class="btn sm primary" id="{ident}-creer" hidden>Créer</button></form>')
 
 
 def fenetre_nouvelle_note() -> str:
     """La fenêtre « Nouvelle note » (l'accueil, la page des projets : js/nouvelle.js) : le projet, le sous-projet, le nom,
     puis le module. Le projet et le sous-projet déjà connus sont proposés ; on peut en taper un nouveau."""
-    options = "".join(f'<button type="button" class="mopt" data-module="{k}"><span class="modic {_module(k)[0]}">{MQ.MOD[k]}</span>{MQ.esc(_module(k)[1])}{marque_verifie(k)}</button>'
+    options = "".join(f'<button type="button" class="mopt" data-module="{k}"><span class="modic {_module(k)[0]}">{MS.MOD[k]}</span>{MS.esc(_module(k)[1])}{marque_verifie(k)}</button>'
                       for k in PAGES if k not in MASQUES)
     return (f'<div class="modal" id="nouvelle" hidden><div class="mcard"><div class="mh"><span class="h2">Nouvelle note</span>'
-            f'<button class="btn icon ghost" data-fermer-modal="1" title="Fermer">{MQ.icon("x")}</button></div>'
+            f'<button class="btn icon ghost" data-fermer-modal="1" title="Fermer">{MS.icon("x")}</button></div>'
             f'<div class="mb"><div class="mrow3"><label><span>Projet</span><input id="nn-chantier" list="nn-chantiers" maxlength="80" placeholder="le chantier, ex. Réalex"></label>'
             f'<label><span>Sous-projet</span><input id="nn-dossier" list="nn-dossiers" maxlength="80" placeholder="ex. Étude de la dalle"></label>'
             f'<label><span>Nom de la note</span><input id="nn-nom" placeholder="ex. Poutres R+1"></label></div>'
             f'<datalist id="nn-chantiers"></datalist><datalist id="nn-dossiers"></datalist>'
             f'<div class="mlabel">Module</div><div class="mgrid">{options}</div></div>'
             f'<div class="mf"><button class="btn" data-fermer-modal="1">Annuler</button>'
-            f'<button class="btn primary" id="nn-creer" disabled>{MQ.icon("plus")}Créer la note</button></div></div></div>')
+            f'<button class="btn primary" id="nn-creer" disabled>{MS.icon("plus")}Créer la note</button></div></div></div>')
 
 
 def icones_bureau() -> str:
     """Les icônes que les écrans du bureau posent eux-mêmes — celles de ICONES_BUREAU et le pictogramme de chaque module —,
     déposées dans la page, inertes (<template>) : js/vues_bureau.js les y lit. Rien n'est chargé d'ailleurs (R5)."""
-    return ('<div id="icones" hidden>' + "".join(f'<template data-icone="{n}">{MQ.icon(n)}</template>' for n in ICONES_BUREAU)
-            + "".join(f'<template data-icone-module="{k}">{MQ.MOD[k]}</template>' for k in PAGES) + '</div>')
+    return ('<div id="icones" hidden>' + "".join(f'<template data-icone="{n}">{MS.icon(n)}</template>' for n in ICONES_BUREAU)
+            + "".join(f'<template data-icone-module="{k}">{MS.MOD[k]}</template>' for k in PAGES) + '</div>')
 
 
 def page_projets() -> str:
@@ -647,12 +646,12 @@ def page_projets() -> str:
              # UNE barre pour les trois formats (R1) : au téléphone, la charte cache « .top » — celle-ci reste (css/bureau.css,
              # « .top.bu-top »), avec le logo et le thème à la place de l'en-tête « .mhead » : le fil d'Ariane, l'import d'un
              # .stab et « Nouvelle note » y sont donc atteignables aussi au téléphone
-             f'<header class="top bu-top"><div class="logo bu-tel">{MQ.LOGO}</div><div class="crumbs" id="pj-fil">{MQ.icon("folder")}<b>Projets</b></div>'
+             f'<header class="top bu-top"><div class="logo bu-tel">{MS.LOGO}</div><div class="crumbs" id="pj-fil">{MS.icon("folder")}<b>Projets</b></div>'
              f'<span class="spacer"></span>'
-             f'<label class="btn" for="importer" title="Importer un fichier .stab">{MQ.icon("upload")}<span class="lbl">Importer .stab</span></label>'
+             f'<label class="btn" for="importer" title="Importer un fichier .stab">{MS.icon("upload")}<span class="lbl">Importer .stab</span></label>'
              f'<input type="file" id="importer" accept=".stab,.json" hidden>'
-             f'<button type="button" class="btn primary" id="ouvrir-nouvelle" title="Nouvelle note">{MQ.icon("plus")}<span class="lbl">Nouvelle note</span></button>'
-             f'<button type="button" class="btn icon ghost bu-tel" data-theme-toggle="1" title="Thème clair ou sombre">{MQ.icon("sun-moon")}</button></header>'
+             f'<button type="button" class="btn primary" id="ouvrir-nouvelle" title="Nouvelle note">{MS.icon("plus")}<span class="lbl">Nouvelle note</span></button>'
+             f'<button type="button" class="btn icon ghost bu-tel" data-theme-toggle="1" title="Thème clair ou sombre">{MS.icon("sun-moon")}</button></header>'
              f'<div class="proj bu-proj" id="pj" data-vue="arbre">'
              f'<aside class="tree" id="pj-arbre">{champ_creer("pj-champ", "Chercher ou créer", "search")}'
              f'<nav id="pj-noeuds" aria-label="Les projets et leurs sous-projets"></nav></aside>'
@@ -668,25 +667,25 @@ def page_equipe() -> str:
     poste (son nom, son e-mail, ses initiales dans leur pastille), les membres, et le journal d'activité entier. Un gabarit
     vide : js/ecran_equipe.js le remplit depuis ce navigateur."""
     corps = (f'<body data-page="equipe"><div class="app rail">{rail("equipe")}<main class="main">'
-             f'<header class="top"><div class="crumbs">{MQ.icon("users")}<b>Équipe du bureau</b></div><span class="spacer"></span>'
+             f'<header class="top"><div class="crumbs">{MS.icon("users")}<b>Équipe du bureau</b></div><span class="spacer"></span>'
              f'<span class="muted bu-nb" id="eq-nb"></span></header>{mhead("Équipe")}'
              f'<div class="team bu-team"><section class="tmain">'
              f'<div class="card" id="eq-moi"></div>'
              f'<div class="card flush"><div class="sechead"><div class="h3" id="eq-titre">Membres</div></div><div id="eq-membres"></div>'
              f'<form class="invrow bu-ajout" id="eq-form" autocomplete="off">'
-             f'<div class="field text">{MQ.icon("user-plus")}<input id="eq-nom" maxlength="80" placeholder="Prénom et nom" aria-label="Prénom et nom du nouveau membre"></div>'
+             f'<div class="field text">{MS.icon("user-plus")}<input id="eq-nom" maxlength="80" placeholder="Prénom et nom" aria-label="Prénom et nom du nouveau membre"></div>'
              f'<div class="field text bu-ini"><input id="eq-ini" maxlength="5" placeholder="Initiales" aria-label="Initiales (1 à 5)" autocapitalize="characters"></div>'
-             f'<div class="field text">{MQ.icon("mail")}<input id="eq-email" type="email" maxlength="120" placeholder="e-mail (facultatif)" aria-label="Adresse e-mail"></div>'
-             f'<button type="submit" class="btn primary">{MQ.icon("plus")}Ajouter</button></form>'
+             f'<div class="field text">{MS.icon("mail")}<input id="eq-email" type="email" maxlength="120" placeholder="e-mail (facultatif)" aria-label="Adresse e-mail"></div>'
+             f'<button type="submit" class="btn primary">{MS.icon("plus")}Ajouter</button></form>'
              f'<p class="hint bu-erreur" id="eq-erreur" role="alert" hidden></p></div>'
              # la VÉRIFICATION DES MODULES (cahier des charges § 4, la maquette) : un administrateur déclare un module vérifié
              f'<div class="card flush" id="eq-verif"><div class="sechead"><div class="h3">Vérification des modules</div>'
              f'<span class="muted bu-nb" id="eq-verif-nb"></span></div><div id="eq-modules"></div></div>'
              f'<div class="card"><div class="h3">Qui peut faire quoi</div><div class="rights">'
-             f'<div><span class="ic">{MQ.icon("shield-check")}</span><div><b>Administrateur</b>Nomme les autres administrateurs et déclare un module vérifié. '
+             f'<div><span class="ic">{MS.icon("shield-check")}</span><div><b>Administrateur</b>Nomme les autres administrateurs et déclare un module vérifié. '
              f'Le premier inscrit du poste l\'est ; il y en a toujours un.</div></div>'
-             f'<div><span class="ic">{MQ.icon("users")}</span><div><b>Membre</b>Crée ses notes et ses projets ; ses initiales les signent.</div></div>'
-             f'<div><span class="ic">{MQ.icon("badge-check")}</span><div><b>Module vérifié</b>Un administrateur a relu sa méthode : on s\'en sert sans la revérifier — '
+             f'<div><span class="ic">{MS.icon("users")}</span><div><b>Membre</b>Crée ses notes et ses projets ; ses initiales les signent.</div></div>'
+             f'<div><span class="ic">{MS.icon("badge-check")}</span><div><b>Module vérifié</b>Un administrateur a relu sa méthode : on s\'en sert sans la revérifier — '
              f'chaque note reste à relire par son auteur. Si le calcul du module change, la marque tombe : il est à revérifier.</div></div>'
              f'</div></div>'
              f'<div class="card note-locale"><div class="h3">Où est enregistrée l\'équipe ?</div><p>Pour l\'instant, l\'équipe et le journal '
@@ -706,13 +705,13 @@ def page_parametres() -> str:
     puis le GABARIT DU BUREAU — les options de départ de chaque module, fixées par un administrateur, reçues par chaque
     note NEUVE ; chaque note les change au cas par cas dans sa rubrique Options. Un gabarit vide : js/ecran_parametres.js
     le remplit — la rubrique Options de chaque module RENDUE PAR LE MOTEUR (le même composant que dans la note)."""
-    cartes = "".join(f'<div class="card pa-mod" data-gabarit="{k}"><div class="sechead"><div class="h3"><span class="modic {_module(k)[0]}">{MQ.MOD[k]}</span>'
-                     f'{MQ.esc(_module(k)[1])}</div><span class="pa-ecarts muted" data-ecarts="{k}"></span>'
-                     f'<button type="button" class="btn sm" data-usine="{k}" hidden>{MQ.icon("undo-2")}Valeurs d\'usine</button></div>'
+    cartes = "".join(f'<div class="card pa-mod" data-gabarit="{k}"><div class="sechead"><div class="h3"><span class="modic {_module(k)[0]}">{MS.MOD[k]}</span>'
+                     f'{MS.esc(_module(k)[1])}</div><span class="pa-ecarts muted" data-ecarts="{k}"></span>'
+                     f'<button type="button" class="btn sm" data-usine="{k}" hidden>{MS.icon("undo-2")}Valeurs d\'usine</button></div>'
                      f'<div class="pa-options" data-options="{k}"><p class="muted pa-attente">Le moteur prépare les options…</p></div></div>'
                      for k in MODULES_GABARIT)
     corps = (f'<body data-page="parametres"><div class="app rail">{rail("parametres")}<main class="main">'
-             f'<header class="top"><div class="crumbs">{MQ.icon("settings")}<b>Paramètres</b></div><span class="spacer"></span>'
+             f'<header class="top"><div class="crumbs">{MS.icon("settings")}<b>Paramètres</b></div><span class="spacer"></span>'
              f'<span class="muted bu-nb" id="pa-qui"></span></header>{mhead("Paramètres")}'
              f'<div class="pa-page">'
              f'<div class="card" id="pa-site"><div class="h3">Le site</div>'
@@ -739,7 +738,7 @@ def page_parametres() -> str:
 def _bouton(icone: str, libelle: str, attrs: str, cls: str = "btn") -> str:
     """Un bouton de la barre du haut : l'icône et son nom ; le nom se replie sous 1 100 px (la tablette), le titre
     reste au survol et pour les lecteurs d'écran."""
-    return f'<button type="button" class="{cls}"{attrs}>{MQ.icon(icone)}<span class="lbl">{libelle}</span></button>'
+    return f'<button type="button" class="{cls}"{attrs}>{MS.icon(icone)}<span class="lbl">{libelle}</span></button>'
 
 
 PDF_BIENTOT = "Ce module n'a pas encore de note PDF"
@@ -753,10 +752,10 @@ def boutons_note_pdf(actif: bool) -> dict:
     prend ici (``page_module``)."""
     if actif:
         return {"top": _bouton("file-down", "Note PDF", ' data-action="pdf" title="Préparer la note de calcul PDF"', "btn primary"),
-                "menu": f'<button type="button" class="mi" data-action="pdf">{MQ.icon("file-down")}Note PDF</button>',
+                "menu": f'<button type="button" class="mi" data-action="pdf">{MS.icon("file-down")}Note PDF</button>',
                 "bas": _bouton("file-down", "Note PDF", ' data-action="pdf"', "btn primary")}
     return {"top": _bouton("file-down", "Note PDF", f' disabled title="{PDF_BIENTOT}"', "btn primary"),
-            "menu": (f'<button type="button" class="mi" data-action="pdf" aria-disabled="true">{MQ.icon("file-down")}Note PDF'
+            "menu": (f'<button type="button" class="mi" data-action="pdf" aria-disabled="true">{MS.icon("file-down")}Note PDF'
                      '<span class="tag draft">bientôt</span></button>'),
             "bas": _bouton("file-down", "Note PDF", ' data-action="pdf" aria-disabled="true"', "btn primary")}
 
@@ -772,8 +771,8 @@ def enregistrement() -> str:
     390 px) ; elle n'y écrit que l'état, la raison restant dans le message (#et-alerte), dans le title et dans le menu ⋯
     (menu_enregistrement)."""
     return ('<span class="et-enr" data-enr="neuf" role="status">'
-            f'<span class="et-enr-ic">{MQ.icon("clock", "i et-i-neuf")}{MQ.icon("circle-check", "i et-i-ok")}'
-            f'{MQ.icon("triangle-alert", "i et-i-echec")}</span>'
+            f'<span class="et-enr-ic">{MS.icon("clock", "i et-i-neuf")}{MS.icon("circle-check", "i et-i-ok")}'
+            f'{MS.icon("triangle-alert", "i et-i-echec")}</span>'
             '<span class="et-enr-mot"></span><span class="et-enr-txt"><span class="et-enr-etat">Pas encore enregistré</span>'
             '<span class="et-enr-raison"></span></span></span>')
 
@@ -783,7 +782,7 @@ def menu_enregistrement() -> str:
     et rouvre son message (#et-alerte, avec « Exporter .stab ») : la 2ᵉ ligne de l'en-tête n'y écrit que « Non
     enregistré », et un message fermé ne revient pas de lui-même. Cachée hors échec ; js/etabli.js l'écrit. Une cible de
     46 px, comme les autres entrées du menu (au doigt, toute cible ≥ 44 px)."""
-    return (f'<button type="button" class="mi et-mi-enr" data-revoir-alerte="1" hidden>{MQ.icon("triangle-alert")}'
+    return (f'<button type="button" class="mi et-mi-enr" data-revoir-alerte="1" hidden>{MS.icon("triangle-alert")}'
             '<span class="et-mi-enr-txt"></span></button>')
 
 
@@ -792,12 +791,12 @@ def alerte_enregistrement() -> str:
     écriture réussisse, et offre « Exporter .stab » (la note n'est alors gardée nulle part ailleurs). Le même aux trois
     formats ; js/etabli.js l'écrit. Il dit aussi qu'une note demandée par l'adresse (``?note=…``) n'est pas dans ce
     navigateur, avec « Importer .stab » (une étiquette du champ #ouvrir) : rien n'est créé à sa place."""
-    return (f'<div class="et-alerte" id="et-alerte" role="alert" hidden><span class="et-alerte-ic">{MQ.icon("triangle-alert")}</span>'
+    return (f'<div class="et-alerte" id="et-alerte" role="alert" hidden><span class="et-alerte-ic">{MS.icon("triangle-alert")}</span>'
             '<span class="et-alerte-txt"></span>'
-            f'<button type="button" class="btn sm primary et-alerte-stab" data-action="exporter">{MQ.icon("download")}Exporter .stab</button>'
-            f'<label class="btn sm primary et-alerte-importer" for="ouvrir" hidden>{MQ.icon("upload")}Importer .stab</label>'
+            f'<button type="button" class="btn sm primary et-alerte-stab" data-action="exporter">{MS.icon("download")}Exporter .stab</button>'
+            f'<label class="btn sm primary et-alerte-importer" for="ouvrir" hidden>{MS.icon("upload")}Importer .stab</label>'
             f'<button type="button" class="btn icon ghost et-alerte-x" data-fermer-alerte="1" title="Fermer le message" '
-            f'aria-label="Fermer le message">{MQ.icon("x")}</button></div>')
+            f'aria-label="Fermer le message">{MS.icon("x")}</button></div>')
 
 
 def etiquette_note() -> str:
@@ -813,12 +812,12 @@ def bouton_ranger() -> str:
     TOUTE page d'établi (décision D1, étendue à tous les modules le 10/11/2026) — js/rangement.js l'écrit « Classer la
     note… » une fois la note écrite. Au téléphone, l'entrée du menu ⋯ (``entree_ranger``)."""
     return (f'<button type="button" class="btn sm et-ranger" data-ranger="1" title="Nommer la note et la ranger dans un chantier">'
-            f'{MQ.icon("folder")}<span class="lbl">Enregistrer comme note…</span></button>')
+            f'{MS.icon("folder")}<span class="lbl">Enregistrer comme note…</span></button>')
 
 
 def entree_ranger() -> str:
     """« Enregistrer comme note… » dans le menu ⋯ du téléphone : le même bouton que la barre du haut (``bouton_ranger``)."""
-    return f'<button type="button" class="mi" data-ranger="1">{MQ.icon("folder")}<span class="et-mi-ranger">Enregistrer comme note…</span></button>'
+    return f'<button type="button" class="mi" data-ranger="1">{MS.icon("folder")}<span class="et-mi-ranger">Enregistrer comme note…</span></button>'
 
 
 def fenetre_rangement() -> str:
@@ -826,7 +825,7 @@ def fenetre_rangement() -> str:
     chantiers et dossiers déjà connus). Une seule, aux trois formats."""
     return ('<div class="et-rangement" id="et-rangement" role="dialog" aria-modal="true" aria-labelledby="et-rg-titre" hidden>'
             '<form class="et-rg-carte" id="et-rg-form"><div class="et-rg-h"><b id="et-rg-titre">Enregistrer comme note</b>'
-            f'<button type="button" class="btn icon ghost" data-fermer-rangement="1" aria-label="Fermer">{MQ.icon("x")}</button></div>'
+            f'<button type="button" class="btn icon ghost" data-fermer-rangement="1" aria-label="Fermer">{MS.icon("x")}</button></div>'
             '<label class="et-rg-l">Nom de la note<input id="et-rg-nom" class="field-in" autocomplete="off" spellcheck="false" maxlength="200"></label>'
             # (11/11/2026) le PROJET et le SOUS-PROJET — les mêmes mots, les mêmes listes et la même longueur que la page des
             # projets et « Nouvelle note » (c'était « Chantier » et « Dossier » : les champs des notes gardent ces noms)
@@ -850,28 +849,28 @@ def page_module(cle: str, titre: str) -> str:
       Données · Dessin · Résultat (.mtabs) et la barre du bas (.mbar), le dessin des maquettes."""
     fam, nom = _module(cle)
     pdf = boutons_note_pdf(cle in NOTE_PDF)
-    top = (f'<header class="top"><div class="crumbs"><a href="{ACCUEIL}" title="Accueil">{MQ.icon("house")}</a>{MQ.icon("chevron-right")}'
-           f'<span id="fil-chantier" class="muted"></span><span id="fil-sep">{MQ.icon("chevron-right")}</span>'
+    top = (f'<header class="top"><div class="crumbs"><a href="{ACCUEIL}" title="Accueil">{MS.icon("house")}</a>{MS.icon("chevron-right")}'
+           f'<span id="fil-chantier" class="muted"></span><span id="fil-sep">{MS.icon("chevron-right")}</span>'
            f'<input id="nom-note" class="nomnote" data-nom-note="1" value="" aria-label="Nom de la note" spellcheck="false"></div>'
            f'{etiquette_note()}<span class="spacer"></span>{enregistrement()}{bouton_ranger()}'
-           f'<label class="btn ghost" for="ouvrir" title="Ouvrir un fichier .stab">{MQ.icon("upload")}<span class="lbl">Ouvrir</span></label>'
+           f'<label class="btn ghost" for="ouvrir" title="Ouvrir un fichier .stab">{MS.icon("upload")}<span class="lbl">Ouvrir</span></label>'
            + _bouton("download", ".stab", ' data-action="exporter" title="Exporter la note en fichier .stab"')
            + _bouton("printer", "Imprimer", ' data-action="imprimer" title="Imprimer l\'écran"')
            + pdf["top"] + '</header>')
     # le téléphone : l'en-tête compact (retour, nom de la note, taux, menu), son menu, les onglets, la barre du bas
-    mtop = (f'<header class="mtop"><a class="btn icon ghost" href="{ACCUEIL}" title="Accueil" aria-label="Accueil">{MQ.icon("arrow-left")}</a>'
+    mtop = (f'<header class="mtop"><a class="btn icon ghost" href="{ACCUEIL}" title="Accueil" aria-label="Accueil">{MS.icon("arrow-left")}</a>'
             f'<div class="t"><input id="nom-note-m" class="nomnote" data-nom-note="1" value="" aria-label="Nom de la note" spellcheck="false">'
             f'<span class="et-l2">{enregistrement()}<span id="fil-m"></span></span></div><span class="calcule"></span>'
             f'<button type="button" class="mchip" id="chip-m" data-vers-onglet="resultat" title="Voir le résultat"></button>'
             f'<button type="button" class="btn icon ghost" id="menu-m" aria-haspopup="true" aria-expanded="false" aria-controls="mmenu" '
-            f'title="Plus d\'actions">{MQ.icon("ellipsis")}</button></header>')
+            f'title="Plus d\'actions">{MS.icon("ellipsis")}</button></header>')
     # (l'échec d'enregistrement reste la PREMIÈRE entrée du menu : « Enregistrer comme note… » le suit)
-    mmenu = (f'<div class="mmenu" id="mmenu" hidden>{menu_enregistrement()}{entree_ranger()}<label class="mi" for="ouvrir">{MQ.icon("upload")}Ouvrir un fichier .stab</label>'
-             f'<button type="button" class="mi" data-action="exporter">{MQ.icon("download")}Exporter la note en .stab</button>'
-             f'<button type="button" class="mi" data-action="imprimer">{MQ.icon("printer")}Imprimer</button>'
+    mmenu = (f'<div class="mmenu" id="mmenu" hidden>{menu_enregistrement()}{entree_ranger()}<label class="mi" for="ouvrir">{MS.icon("upload")}Ouvrir un fichier .stab</label>'
+             f'<button type="button" class="mi" data-action="exporter">{MS.icon("download")}Exporter la note en .stab</button>'
+             f'<button type="button" class="mi" data-action="imprimer">{MS.icon("printer")}Imprimer</button>'
              + pdf["menu"] +
-             f'<button type="button" class="mi" data-theme-toggle="1">{MQ.icon("sun-moon")}Thème clair ou sombre</button>'
-             f'<button type="button" class="mi" data-modules="1">{MQ.icon("layout-grid")}Tous les modules</button></div>')
+             f'<button type="button" class="mi" data-theme-toggle="1">{MS.icon("sun-moon")}Thème clair ou sombre</button>'
+             f'<button type="button" class="mi" data-modules="1">{MS.icon("layout-grid")}Tous les modules</button></div>')
     mtabs = ('<nav class="mtabs" aria-label="Données, dessin, résultat"><div class="seg full">'
              + "".join(f'<button type="button" data-onglet="{k}" aria-pressed="{"true" if k == "donnees" else "false"}"'
                        f'{" class=\"on\"" if k == "donnees" else ""}>{t}</button>'
@@ -880,20 +879,20 @@ def page_module(cle: str, titre: str) -> str:
     mbar = (f'<div class="mbar">{_bouton("download", "Exporter .stab", " data-action=\"exporter\"")}'
             f'{pdf["bas"]}</div>')
     gauche = (f'<div class="phead"><span class="h3">Données</span><span class="calcule" id="calcule"></span>'
-              f'<button class="pcoll" data-coll="g" title="Replier les données">{MQ.icon("panel-left")}</button></div>'
+              f'<button class="pcoll" data-coll="g" title="Replier les données">{MS.icon("panel-left")}</button></div>'
               f'<div class="pbody" id="donnees"><div class="attente">Chargement…</div></div>')
     droite = (f'<div class="phead"><span class="h3">Résultat</span><span id="statut"></span>'
-              f'<button class="pcoll" data-coll="d" title="Replier le résultat">{MQ.icon("panel-right")}</button></div>'
+              f'<button class="pcoll" data-coll="d" title="Replier le résultat">{MS.icon("panel-right")}</button></div>'
               f'<div id="resultat" class="resultat"><div class="pbody"><div class="attente">Chargement…</div></div></div>')
     # la barre de la toile : les vues, puis le zoom (réduire, ajuster, agrandir) et le plein écran
-    zoom = (f'<div class="zoom" id="zoom"><button type="button" data-zoom="moins" title="Réduire le dessin">{MQ.icon("zoom-out")}</button>'
+    zoom = (f'<div class="zoom" id="zoom"><button type="button" data-zoom="moins" title="Réduire le dessin">{MS.icon("zoom-out")}</button>'
             f'<button type="button" class="zpct" data-zoom="ajuster" title="Ajuster le dessin à la feuille">100 %</button>'
-            f'<button type="button" data-zoom="plus" title="Agrandir le dessin">{MQ.icon("zoom-in")}</button>'
-            f'<button type="button" class="zplein" data-plein="1" title="Plein écran">{MQ.icon("maximize-2")}{MQ.icon("x")}</button></div>')
+            f'<button type="button" data-zoom="plus" title="Agrandir le dessin">{MS.icon("zoom-in")}</button>'
+            f'<button type="button" class="zplein" data-plein="1" title="Plein écran">{MS.icon("maximize-2")}{MS.icon("x")}</button></div>')
     toile = (f'<section class="canvas"><div class="ctool"><div class="seg" id="vues"></div>{zoom}</div>'
              f'<div class="stage" id="stage"></div></section>')
     # (plus de voile #demarrage, S4-D7 : l'écran est visible tout de suite ; le bandeau du démarrage est posé par l'écran)
-    corps = (f'<body data-page="module" data-module="{cle}" data-titre="{MQ.esc(nom)}"{' data-note-pdf="1"' if cle in NOTE_PDF else ''}><div class="app rail">{rail("modules")}<main class="main">{top}'
+    corps = (f'<body data-page="module" data-module="{cle}" data-titre="{MS.esc(nom)}"{' data-note-pdf="1"' if cle in NOTE_PDF else ''}><div class="app rail">{rail("modules")}<main class="main">{top}'
              f'{mtop}{mmenu}{mtabs}'
              f'<div class="bench" data-tab="donnees">{toile}<section class="panel left">{gauche}</section>'
              f'<section class="panel right">{droite}</section><div id="volets"></div></div>{mbar}</main></div>'
@@ -903,7 +902,7 @@ def page_module(cle: str, titre: str) -> str:
              # — une ligne qu'on LIT (pas un bouton : au doigt, 44 px de plus au pied du résultat lui prenaient une ligne) ;
              # un administrateur déclare le module vérifié sur la page Équipe
              f'<template id="et-verif-gabarit"><span class="et-verif" data-verif-module="{cle}">'
-             f'<span class="et-verif-i et-verif-oui">{MQ.icon("badge-check")}</span><span class="et-verif-i et-verif-non">{MQ.icon("shield-check")}</span>'
+             f'<span class="et-verif-i et-verif-oui">{MS.icon("badge-check")}</span><span class="et-verif-i et-verif-non">{MS.icon("shield-check")}</span>'
              f'<span class="et-verif-t"></span></span></template>'
              f'<div class="toast" id="toast" role="status" hidden></div>'
              f'{SECOURS}{SCRIPT_APP}</body>\n</html>\n')
@@ -965,14 +964,14 @@ def page_bibliotheque(cle: str) -> str:
     du bas est celle de l'accueil."""
     chemin, titre, _fam = BIBLIOTHEQUES[cle]
     B = importlib.import_module(chemin)
-    top = (f'<header class="top"><div class="crumbs"><a href="{ACCUEIL}" title="Accueil">{MQ.icon("house")}</a>{MQ.icon("chevron-right")}'
-           f'<span>Bibliothèque</span>{MQ.icon("chevron-right")}<b>{MQ.esc(titre)}</b>{MQ.icon("chevron-right")}<span id="bib-titre"></span></div>'
-           f'<span class="tag pub">{MQ.icon("book-open")}Bibliothèque</span><span class="spacer"></span>'
-           f'<button type="button" class="btn ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MQ.icon("sun-moon")}<span class="lbl">Thème</span></button></header>')
-    mhead = (f'<header class="mhead"><a class="btn icon ghost" href="{ACCUEIL}" title="Accueil" aria-label="Accueil">{MQ.icon("arrow-left")}</a>'
-             f'<span class="ttl">{MQ.esc(titre)}</span><span class="spacer"></span>'
-             f'<button type="button" class="btn icon ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MQ.icon("sun-moon")}</button></header>')
-    corps = (f'<body data-page="bibliotheque" data-bibliotheque="{cle}" data-titre="{MQ.esc(titre)}"><div class="app rail">{rail("modules")}<main class="main">{top}{mhead}'
+    top = (f'<header class="top"><div class="crumbs"><a href="{ACCUEIL}" title="Accueil">{MS.icon("house")}</a>{MS.icon("chevron-right")}'
+           f'<span>Bibliothèque</span>{MS.icon("chevron-right")}<b>{MS.esc(titre)}</b>{MS.icon("chevron-right")}<span id="bib-titre"></span></div>'
+           f'<span class="tag pub">{MS.icon("book-open")}Bibliothèque</span><span class="spacer"></span>'
+           f'<button type="button" class="btn ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MS.icon("sun-moon")}<span class="lbl">Thème</span></button></header>')
+    mhead = (f'<header class="mhead"><a class="btn icon ghost" href="{ACCUEIL}" title="Accueil" aria-label="Accueil">{MS.icon("arrow-left")}</a>'
+             f'<span class="ttl">{MS.esc(titre)}</span><span class="spacer"></span>'
+             f'<button type="button" class="btn icon ghost" data-theme-toggle="1" title="Thème clair ou sombre">{MS.icon("sun-moon")}</button></header>')
+    corps = (f'<body data-page="bibliotheque" data-bibliotheque="{cle}" data-titre="{MS.esc(titre)}"><div class="app rail">{rail("modules")}<main class="main">{top}{mhead}'
              f'{_gabarit_bibliotheque(B)}'
              f'{mnav("modules")}</main></div>{_pourquoi_bibliotheque()}<div class="toast" id="toast" role="status" hidden></div>'
              f'{SECOURS}{SCRIPT_APP}</body>\n</html>\n')
@@ -1004,16 +1003,16 @@ def compact(corps: str, bibliotheque=None, arbre_compact: bool = False, outils_a
       dans la barre du haut et dans le menu ⋯ du téléphone, et le PANNEAU #et-bibliotheque (le gabarit de la page de la
       bibliothèque, dans une fenêtre modale large ; js/biblio_note.js) — la page le dit (body data-bibliotheque)."""
     gauche_av = ('<div class="phead"><span class="h3">Données</span><span class="calcule" id="calcule"></span>'
-                 f'<button class="pcoll" data-coll="g" title="Replier les données">{MQ.icon("panel-left")}</button></div>')
+                 f'<button class="pcoll" data-coll="g" title="Replier les données">{MS.icon("panel-left")}</button></div>')
     droite_av = ('<div class="phead"><span class="h3">Résultat</span><span id="statut"></span>'
-                 f'<button class="pcoll" data-coll="d" title="Replier le résultat">{MQ.icon("panel-right")}</button></div>')
+                 f'<button class="pcoll" data-coll="d" title="Replier le résultat">{MS.icon("panel-right")}</button></div>')
     gauche = ('<div class="phead">' + ('<div class="et-elt" role="group" aria-label="L\'élément ouvert"></div>' if arbre_compact else '<span class="h3">Données</span>')
               + '<span class="calcule" id="calcule"></span>'
-              f'<button type="button" class="et-hist" data-historique="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>{MQ.icon("undo-2")}</button>'
-              f'<button type="button" class="et-hist" data-historique="retablir" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>{MQ.icon("redo-2")}</button>'
-              f'<button class="pcoll" data-coll="g" title="Replier les données">{MQ.icon("panel-left")}</button></div>')
+              f'<button type="button" class="et-hist" data-historique="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>{MS.icon("undo-2")}</button>'
+              f'<button type="button" class="et-hist" data-historique="retablir" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>{MS.icon("redo-2")}</button>'
+              f'<button class="pcoll" data-coll="g" title="Replier les données">{MS.icon("panel-left")}</button></div>')
     droite = ('<div class="phead"><span class="h3">Résultats</span><span id="statut"></span>'
-              f'<button class="pcoll" data-coll="d" title="Replier les résultats">{MQ.icon("panel-right")}</button></div>')
+              f'<button class="pcoll" data-coll="d" title="Replier les résultats">{MS.icon("panel-right")}</button></div>')
     assert gauche_av in corps and droite_av in corps, "le gabarit de l'établi a changé : compact() doit suivre"
     corps = corps.replace(gauche_av, gauche).replace(droite_av, droite)
     # les poignées qui redimensionnent les deux colonnes (PC) : à CHEVAL sur le bord intérieur de chaque panneau, posées
@@ -1027,9 +1026,9 @@ def compact(corps: str, bibliotheque=None, arbre_compact: bool = False, outils_a
     if outils_au_dessin:
         outils = ('<div class="et-outils" role="group" aria-label="Annuler, rétablir, replier les données">'
                   f'<button type="button" class="et-hist et-replier" data-coll="g" title="Replier ou déplier les données" '
-                  f'aria-label="Replier ou déplier les données">{MQ.icon("panel-left")}</button>'
-                  f'<button type="button" class="et-hist" data-historique="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>{MQ.icon("undo-2")}</button>'
-                  f'<button type="button" class="et-hist" data-historique="retablir" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>{MQ.icon("redo-2")}</button></div>')
+                  f'aria-label="Replier ou déplier les données">{MS.icon("panel-left")}</button>'
+                  f'<button type="button" class="et-hist" data-historique="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>{MS.icon("undo-2")}</button>'
+                  f'<button type="button" class="et-hist" data-historique="retablir" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>{MS.icon("redo-2")}</button></div>')
         barre = '<div class="ctool"><div class="seg" id="vues"></div>'
         assert corps.count(barre) == 1, barre
         corps = corps.replace(barre, '<div class="ctool">' + outils + '<div class="seg" id="vues"></div>', 1)
@@ -1039,23 +1038,23 @@ def compact(corps: str, bibliotheque=None, arbre_compact: bool = False, outils_a
     avant = '<button type="button" class="zpct" data-zoom="ajuster" title="Ajuster le dessin à la feuille">100 %</button>'
     assert corps.count(avant) == 1, avant
     corps = corps.replace(avant, '<button type="button" class="zpct" data-zoom="ajuster" title="Ajuster le dessin à la feuille" '
-                          f'aria-label="Ajuster le dessin à la feuille">{MQ.icon("scan")}<span class="v">100 %</span></button>', 1)
+                          f'aria-label="Ajuster le dessin à la feuille">{MS.icon("scan")}<span class="v">100 %</span></button>', 1)
     if bibliotheque:
         chemin_b, titre_b, _fam_b = BIBLIOTHEQUES[bibliotheque]
         B = importlib.import_module(chemin_b)
         corps = corps.replace('<body data-page="module" data-etabli="compact"', f'<body data-page="module" data-etabli="compact" data-bibliotheque="{bibliotheque}"', 1)
         # le bouton du ruban, discret, avant « Enregistrer comme note… » ; l'entrée du menu ⋯ du téléphone, après elle
-        bouton_b = _bouton("book-open", "Bibliothèque", f' data-action="bibliotheque" title="Consulter la {MQ.esc(titre_b)} sans quitter la note"', "btn ghost et-biblio")
+        bouton_b = _bouton("book-open", "Bibliothèque", f' data-action="bibliotheque" title="Consulter la {MS.esc(titre_b)} sans quitter la note"', "btn ghost et-biblio")
         marque = '<button type="button" class="btn sm et-ranger"'
         assert corps.count(marque) == 1
         corps = corps.replace(marque, bouton_b + marque, 1)
         marque = '<span class="et-mi-ranger">Enregistrer comme note…</span></button>'
         assert corps.count(marque) == 1
-        corps = corps.replace(marque, marque + f'<button type="button" class="mi" data-action="bibliotheque">{MQ.icon("book-open")}Bibliothèque</button>', 1)
+        corps = corps.replace(marque, marque + f'<button type="button" class="mi" data-action="bibliotheque">{MS.icon("book-open")}Bibliothèque</button>', 1)
         panneau = (f'<div class="et-bib" id="et-bibliotheque" role="dialog" aria-modal="true" aria-labelledby="et-bib-titre" hidden><div class="et-bib-c">'
-                   f'<div class="et-bib-h"><span class="tag pub">{MQ.icon("book-open")}Bibliothèque</span><b id="et-bib-titre">{MQ.esc(titre_b)}</b>'
+                   f'<div class="et-bib-h"><span class="tag pub">{MS.icon("book-open")}Bibliothèque</span><b id="et-bib-titre">{MS.esc(titre_b)}</b>'
                    f'<span class="sep">›</span><span id="bib-titre"></span>'
-                   f'<button type="button" class="btn icon ghost" data-fermer-bibliotheque="1" aria-label="Fermer la bibliothèque" title="Fermer (Échap)">{MQ.icon("x")}</button></div>'
+                   f'<button type="button" class="btn icon ghost" data-fermer-bibliotheque="1" aria-label="Fermer la bibliothèque" title="Fermer (Échap)">{MS.icon("x")}</button></div>'
                    f'{_gabarit_bibliotheque(B)}{_pourquoi_bibliotheque()}</div></div>')
         corps = corps.replace('<div class="toast" id="toast"', panneau + '<div class="toast" id="toast"', 1)
     return corps
@@ -1075,9 +1074,9 @@ def page_redirection(cle: str) -> str:
     vers = REDIRECTIONS[cle]
     _fam, nom = _module(cle)
     _fam_v, nom_vers = _module(vers)
-    corps = (f'<body data-page="redirection" data-module="{cle}" data-vers="{ADRESSES[vers]}" data-titre="{MQ.esc(nom)}">'
-             f'<main class="main"><p class="redirection">Le module « {MQ.esc(nom)} » a rejoint « {MQ.esc(nom_vers)} ». '
-             f'<a href="{ADRESSES[vers]}">{MQ.esc(LIENS_REDIRECTION[vers])}</a></p></main>'
+    corps = (f'<body data-page="redirection" data-module="{cle}" data-vers="{ADRESSES[vers]}" data-titre="{MS.esc(nom)}">'
+             f'<main class="main"><p class="redirection">Le module « {MS.esc(nom)} » a rejoint « {MS.esc(nom_vers)} ». '
+             f'<a href="{ADRESSES[vers]}">{MS.esc(LIENS_REDIRECTION[vers])}</a></p></main>'
              f'{SECOURS}{SCRIPT_APP}</body>\n</html>\n')
     return tete(f"{nom} · Stab Méthodes") + corps
 
@@ -1089,7 +1088,7 @@ def page(cle: str) -> str:
 
 def favicon() -> str:
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2B4BCF"/>'
-            '<g transform="translate(4 4)">' + MQ.LOGO.replace("<svg", "<svg width=\"24\" height=\"24\"") + '</g></svg>')
+            '<g transform="translate(4 4)">' + MS.LOGO.replace("<svg", "<svg width=\"24\" height=\"24\"") + '</g></svg>')
 
 
 def ecrire(chemin: str, contenu, binaire: bool = False) -> None:
@@ -1106,7 +1105,7 @@ def modules_js() -> str:
     modules masqués y restent (une note existante s'ouvre encore), marqués « masque » ; un module absorbé par un autre
     (REDIRECTIONS) porte « vers » : la clé du module qui sert ses notes (js/notes.js, moduleServi)."""
     d = {}
-    for fam, _, mods in MQ.FAMILLES:
+    for fam, _, mods in MS.FAMILLES:
         for k, nom in mods:
             if k in ADRESSES:
                 d[k] = {"page": ADRESSES[k], "nom": nom, "famille": fam, **({"masque": True} if k in MASQUES else {}),
