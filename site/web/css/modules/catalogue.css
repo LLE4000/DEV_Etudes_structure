@@ -109,7 +109,6 @@
 .cat-fiche tr.g td { padding: 10px 0 3px; border-bottom: 1px solid var(--line); font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .08em;
   text-transform: uppercase; color: var(--ink-3); }
 .cat-fiche td.s { color: var(--ink); font-weight: var(--g-demi); white-space: nowrap; }
-.cat-fiche td.s sub { font-size: 9.5px; }
 .cat-fiche td.n { text-align: right; font-weight: var(--g-demi); color: var(--ink); white-space: nowrap; padding-right: 6px; }
 .cat-fiche td.u { width: 44px; color: var(--ink-3); font-size: var(--t-note); white-space: nowrap; }
 .cat-fiche tr.f td { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }

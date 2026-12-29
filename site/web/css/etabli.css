@@ -460,7 +460,7 @@
   .et-rp.mot .l > b { font-size: 18px; }
   .et-rp.mot > span { font-size: var(--t-corps); }
   .et-rp.mot.redit .vd { display: none; }
-  .verdict.gv .gov { font-size: var(--t-grand-s); } .verdict.gv .gov b { font-size: 14.5px; } .verdict.gv > .pct { font-size: var(--t-tres-grand); }
+  .verdict.gv .gov { font-size: var(--t-grand-s); } .verdict.gv .gov b { font-size: var(--t-grand); } .verdict.gv > .pct { font-size: var(--t-tres-grand); }
 }
 /* la ligne d'étapes d'un module à déroulé (le « Générateur SAF », lot 5) : « 1 Données ✓ · 2 Vérification ✓ · 3 SAF… » */
 .et-etapes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0 10px 9px; list-style: none; }

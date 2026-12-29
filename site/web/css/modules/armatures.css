@@ -37,9 +37,9 @@
 .arm-tab thead th { position: sticky; z-index: 2; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); text-align: center; border-bottom: 1px solid #D3D8E0; }
 .arm-tab thead tr.r1 th { top: 0; height: 34px; font-size: var(--t-note-s); letter-spacing: .01em; }
 .arm-tab thead tr.r2 th { top: 34px; height: 34px; }
-.arm-tab thead th small { display: block; font-size: 9.5px; font-weight: var(--g-moyen); color: #8B95A7; letter-spacing: 0; }
+.arm-tab thead th small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: #8B95A7; letter-spacing: 0; }
 .arm-tab thead th.g small { display: inline; margin-left: 4px; }
-.arm-tab thead th.g .ou { display: block; font-size: 9.5px; font-weight: var(--g-moyen); color: #8B95A7; }
+.arm-tab thead th.g .ou { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: #8B95A7; }
 .arm-tab thead th.g .ou small { margin-left: 3px; }
 .arm-tab thead th.g.on { color: #0D1525; }
 .arm-tab thead tr.r2 th b { display: block; font-size: var(--t-note); color: #0D1525; line-height: 1.1; }

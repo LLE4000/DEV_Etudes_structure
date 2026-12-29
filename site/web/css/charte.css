@@ -180,7 +180,10 @@ svg.i { width: 16px; height: 16px; flex: none; stroke-width: 1.75; }
    police sur chaque appareil, et un dessin partagé avec la note nomme celle de la note (tests/test_polices_site.py). */
 svg text, svg tspan { font-family: var(--font) !important; }
 .num, .chip, td.n, .field input { font-variant-numeric: tabular-nums; }
-sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
+/* (29/12/2026) LA règle des indices : 72 % de son texte, jamais sous 8 px — le plancher de lisibilité que des règles posaient
+   à la main, une par tableau. Un indice ne se règle plus ailleurs que s'il TIENT une mise en page : le registre dit lesquels
+   et pourquoi (tests/donnees/registres/charte_ecran.json). */
+sub { font-size: max(.72em, 8px); vertical-align: -.25em; line-height: 0; }
 .muted { color: var(--ink-3); }
 .ink2 { color: var(--ink-2); }
 

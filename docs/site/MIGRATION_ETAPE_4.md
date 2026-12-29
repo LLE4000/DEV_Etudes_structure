@@ -212,12 +212,22 @@ qu'un tiers des 180 écarts se range SANS rien changer à l'écran.
   vaut le fichier qui la dessine) ; au navigateur, 112 écrans, la même police sur chaque élément, et AUCUNE boîte ne
   bouge.
 
-*(b) Ce qui se voit — à faire, montré avant.* Les 63 écritures « à ranger » du registre : une taille entre deux
-marches (9,5 ; 14,5 ; 8,5 px) prend la marche voisine, un indice réglé à la main reprend la règle générale de la
-charte. Un demi-pixel d'écart. Chaque écran touché est photographié avant et après, aux trois formats ; les photos
-vont au propriétaire AVANT la mise en ligne. Rien ne part sans son accord. Les 19 titres et grands chiffres réglés
-pour leur écran se décident un par un. Les tailles tenues par une forme (le pavé, les pastilles), calculées, ou
-écrites en unités d'un dessin, restent : c'est voulu, et le document de la charte le dit.
+*(b) Ce qui se voit — fait le 29/12/2026 sur une branche à part, mesuré, montré ; la mise en ligne attend l'accord
+du propriétaire.* Le plan voulait ranger les 63 écritures « à ranger » du registre : une taille entre deux marches
+(9,5 ; 14,5 ; 8,5 px) prend la marche voisine, un indice réglé à la main reprend la règle générale de la charte. Un
+demi-pixel d'écart. La mesure au navigateur (459 vues, trois formats, chaque boîte comparée) a tranché règle par
+règle :
+
+- **37 règles sont rangées** (24 indices, 13 tailles) : rien ne bouge de 6 px, aucun texte ne passe à la ligne, rien
+  ne déborde. La règle générale des indices gagne un plancher de lisibilité (72 % de son texte, jamais sous 8 px).
+- **4 restent : elles tiennent une mise en page.** Sans elles, une ligne du tableau de contrôle des boulons passe sur
+  deux lignes au téléphone, et les puces d'un volet changent de rangée. La feuille le dit à côté de chacune.
+- **22 restent faute de mesure** : 2 d'impression, 20 que les gestes du relevé n'ont pas atteintes.
+- Le registre passe de 117 à 80 écritures. Les 19 titres et grands chiffres restent tels quels : chacun est réglé
+  pour son écran (un choix de dessin, à faire avec le propriétaire). Les tailles tenues par une forme (le pavé, les
+  pastilles), calculées, ou écrites en unités d'un dessin, restent : c'est voulu, et le document de la charte le dit.
+
+Le détail : `mesures/2026-12-29_charte_ecran_visible.md`. Les photos avant et après sont chez le propriétaire.
 
 Les dessins n'en sont pas : ils suivent déjà la police du site (le constat corrigé, plus haut).
 
@@ -324,3 +334,9 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   renommés, un né — la suite suit), parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms qu'au
   premier temps). La mesure : `mesures/2026-12-29_charte_ecran_echelle.md`. Elle va en ligne avec ce commit. Reste la
   partie qui se voit : photos au propriétaire d'abord.
+- 29/12/2026 — 4-C, second temps, la partie qui se voit : faite sur la branche `rs/mig4c3-charte-visible`, PAS en
+  ligne. Le plan voulait ranger 63 réglages à la main d'un coup ; la première mesure a trouvé qu'un indice réglé à 8 px
+  TENAIT une ligne de tableau au téléphone, et qu'une taille de 9,5 px tenait des rangées de puces. La règle est
+  devenue : ne ranger que ce que la mesure a vu sans effet. 37 rangés, 26 gardés (4 tiennent une mise en page,
+  22 non mesurés) ; 117 écritures en dur deviennent 80. Photos avant et après envoyées au propriétaire ; le contrôle
+  complet (suites, gardes, navigateur) se rejoue avant la mise en ligne, s'il donne son accord.

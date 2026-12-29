@@ -36,4 +36,3 @@ body[data-module="bois"] #donnees .row.full:has(> .seg.full > button[data-chemin
 .bo-combs > span { white-space: nowrap; }
 .bo-combs > span.n { color: var(--ink-2); font-weight: var(--g-demi); }
 .bo-combs > span:nth-child(4n + 3), .bo-combs > span:nth-child(4n) { text-align: right; }
-.bo-combs sub { font-size: 8.5px; }
