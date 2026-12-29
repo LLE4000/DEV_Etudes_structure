@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "4ca29e6a4497dfe1662d352413a51ef2407533701b3d459a8203d2a03f4f6c3b",
+ "sha256": "87b33d57a06d7dded8089b697307e24ab6128e3d624bbf55c9ea2628e153acea",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -294,7 +294,6 @@
   "api_web/plancher.py",
   "api_web/plaque_compact.py",
   "api_web/poutre.py",
-  "api_web/poutre_streamlit.py",
   "api_web/prix_grues.py",
   "api_web/prix_grues_base.py",
   "api_web/prix_grues_calcul.py",
@@ -506,10 +505,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "6b29db61044abf77a42c4a549f441c5210731f551a078ed327b0b3fc4893a531",
-  "octets": 2276627,
+  "sha256": "ed4451eb7e5a10f6d0c0f5e335d11a8c7b224eb358ec4eef32109ee17d9f4c17",
+  "octets": 2263466,
   "reportlab": "5.1.0",
-  "fichiers": 142,
+  "fichiers": 140,
   "modules": [
    "assemblages",
    "bois",
@@ -555,5 +554,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "77c45ecc5dff4b29"
+ "version": "a34880153daa9e61"
 }
