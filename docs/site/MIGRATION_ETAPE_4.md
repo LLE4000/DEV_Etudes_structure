@@ -415,3 +415,8 @@ la page d'origine). `tests/test_assemblages_parite.py` tient que les saisies tra
   notes PDF ; 133 noms de police deviennent des lectures de la charte ; aucune valeur ne change. Deux chiffres du plan
   étaient faux par défaut : 142 noms de police (pas 140), 323 tailles écrites à l'appel (pas une quarantaine). Les
   versions des modules ne bougent pas. Reste le contrôle complet, puis la mise en ligne : rien ne se voit.
+- 29/12/2026 — 4-D : contrôlée, sur le commit `6a3e5cc9`. Batterie 294 suites sur 294 (21 549 contrôles), dont les
+  treize témoins d'identité qui portent des notes (4 941 notes, le texte et les pixels) ; dix gardes des notes (642) ;
+  comptabilité : aucun nom perdu, 13 nés (la garde de la charte). La mesure : `mesures/2026-12-29_charte_pdf.md`. Le
+  parcours du navigateur n'est pas joué pour elle seule : il l'est une fois, sur la construction qui réunit 4-D et
+  4-B, et elles vont en ligne ensemble.
