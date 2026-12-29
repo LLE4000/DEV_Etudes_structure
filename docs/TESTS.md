@@ -822,3 +822,31 @@ une recherche de texte : une chaîne égale à un nom de police est vue où qu'e
 
 Ce que cette suite ne dit PAS : que les notes n'ont pas changé. C'est le témoin d'identité qui le dit
 (`tests/test_identite_*.py` : le texte et les pixels de 4 941 notes).
+
+## Une grandeur, un nom — et les notes d'avant : `tests/test_cles_renommees.py` (29/12/2026)
+
+Le 29/12/2026, 27 clés d'état de cinq modules ont changé de NOM, jamais de valeur (`docs/site/MIGRATION_ETAPE_4.md`,
+§ 7). Une note enregistrée avant porte les anciens noms : `api_web.routeur.RENOMMAGES` les donne — UNE table — et
+`renommer` la lit avant chaque `normaliser` d'un état reçu. La suite tient la table et ce qu'elle achète :
+
+- **la table** : chaque ligne nomme une clé qui existe (le nom d'aujourd'hui est dans l'état d'usine, celui d'avant
+  n'y est plus), sans chaîne ni collision ; le document la recopie ligne pour ligne ;
+- **une note d'avant s'ouvre comme la même note d'aujourd'hui** : la réponse ENTIÈRE est égale, sur des valeurs hors
+  usine (quatre modules et les huit configurations d'assemblage) ; neuf notes d'avant écrites à la main — le seul
+  relevé des anciens noms qui ne vienne pas de la table — sont relues avec leurs valeurs ;
+- **chaque ligne porte** : retirée, la note d'avant est refusée (Maturité, Données béton, poutre en bois) ou, pire,
+  relue à la valeur d'usine sans un mot (un assemblage, un garde-corps : une poutre S235 relue S355) ;
+- **`renommer`** : le nom d'aujourd'hui garde sa valeur, un état abîmé est rendu tel quel, rien d'autre n'est touché ;
+- **les trois lectures** d'un état reçu — le calcul, le fichier à télécharger, l'envoi — passent par la table ;
+- **un libellé ne se tire pas du nom d'une clé** : l'écran des assemblages écrit γM0, γM2,net… Le défaut est né du
+  renommage (« γ mma_M0 ») ; ce sont les photos figées qui l'ont trouvé, aucune suite de module.
+
+`tests/noms_d_avant.py` (pas une suite) lit la table À L'ENVERS. Il sert à cette suite, pour écrire les notes d'avant,
+et aux témoins qui ne se refont pas : le gel de parité (`tests/parite_gelee`) a figé les saisies des assemblages sous
+leurs noms d'avant, et trois suites (`tests/test_api_web_assemblages.py`, `…_pied.py`, `…_poteau.py`) les lui
+présentent sous ces noms — les valeurs, elles, sont celles du site d'aujourd'hui. Le corrigé figé des doubles cornières
+se lit de même (`tests/parite_double_corniere.py`).
+
+Ce que cette suite ne dit PAS : que l'écran et les notes n'ont pas changé. Ce sont les photos figées
+(`tests/test_reference_refonte.py`) et le témoin d'identité (`tests/test_identite_*.py`) qui le disent ; la mesure
+`docs/site/mesures/2026-12-29_cles_renommees.md` en donne les chiffres.

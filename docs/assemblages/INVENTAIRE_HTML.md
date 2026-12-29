@@ -4,6 +4,10 @@
 `<style>` l. 7–65, corps l. 67–103, moteur `DC` l. 104–526, dessins `DCDraw`
 l. 527–680, interface l. 681–940). Lu en entier.
 
+**Les noms** (29/12/2026) : cet inventaire garde les noms de l'outil d'origine (`nu_P`, `prof_S`, `g_M2`, `classe`…).
+Le site en a renommé une partie — une grandeur, un nom. La table qui fait passer de l'un à l'autre est
+`api_web.routeur.RENOMMAGES`, recopiée dans `docs/site/MIGRATION_ETAPE_4.md`, § 7.
+
 **Convention** : une ligne par élément, colonne « Destination » = fichier Python
 qui le porte. Abréviations des destinations :
 
