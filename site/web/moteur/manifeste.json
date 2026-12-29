@@ -1,16 +1,18 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "0ac060a9aa62a0eeabcc31ff88887cb9911af8fe196355cd13f16ae9ce9d9c86",
+ "sha256": "4ca29e6a4497dfe1662d352413a51ef2407533701b3d459a8203d2a03f4f6c3b",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
   "acier/assemblages/corrections.py",
   "acier/assemblages/ductilite.py",
   "acier/assemblages/ed_saisi.py",
+  "acier/assemblages/entrees_communes.py",
   "acier/assemblages/frottement.py",
   "acier/assemblages/gamma_m1.py",
   "acier/assemblages/materiau.py",
   "acier/assemblages/mecanique.py",
+  "acier/assemblages/notation_commune.py",
   "acier/assemblages/pied_poteau/__init__.py",
   "acier/assemblages/pied_poteau/platine_beton/__init__.py",
   "acier/assemblages/pied_poteau/platine_beton/benchmark.py",
@@ -102,6 +104,7 @@
   "acier/assemblages/poutre_poutre/platine_about/synthese.py",
   "acier/assemblages/propositions.py",
   "acier/assemblages/sci.py",
+  "acier/assemblages/synthese_commune.py",
   "acier/assemblages/taux_assemblage.py",
   "acier/assemblages/trous.py",
   "acier/assemblages/une_rangee.py",
@@ -503,10 +506,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "f3b30aed23ead20584a05af1ffb676805705dbe630d7300e848a1d2775cb4321",
-  "octets": 2497702,
+  "sha256": "6b29db61044abf77a42c4a549f441c5210731f551a078ed327b0b3fc4893a531",
+  "octets": 2276627,
   "reportlab": "5.1.0",
-  "fichiers": 160,
+  "fichiers": 142,
   "modules": [
    "assemblages",
    "bois",
@@ -552,5 +555,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "884ea6ca1151106c"
+ "version": "77c45ecc5dff4b29"
 }
