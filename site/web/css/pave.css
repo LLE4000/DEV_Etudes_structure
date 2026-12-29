@@ -83,7 +83,7 @@
 /* les mots : leur taille suit la largeur du pavé (16 px à 366 px, moins sur un téléphone étroit) */
 .pave-annuler, .pave-suivant, .pave-ok { font-size: var(--t-titre-3); font-size: min(16px, 4.4cqi); }
 .pave-annuler { background: transparent; border-color: var(--line-strong); color: var(--ink-2); font-weight: var(--g-demi); }
-.pave-suivant { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); font-weight: var(--g-fort); }
+.pave-suivant { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); font-weight: var(--g-gras); }
 .pave-ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: var(--g-gras); font-size: 17px; font-size: min(17px, 4.6cqi); }
 
 /* l'appui se voit (data-appui : js/pave.js, au doigt comme à la souris ; :active ne suffit pas sur iOS) */

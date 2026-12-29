@@ -32,6 +32,11 @@ l'identité de ce que le navigateur APPLIQUE, établie sur les feuilles (§ B), 
 graisses, sept raccourcis, une famille). Aucune valeur n'a changé : les jetons valent les douze tailles les plus
 employées, telles qu'elles étaient, et les sept graisses écrites.
 
+*Correction du 29/12/2026 : « les douze tailles les plus employées » était inexact. Les jetons valaient les NEUF
+tailles les plus employées (12 px … 16 px), plus 9 px et les deux tailles de titre de la charte (20 et 26 px) ;
+13,5 px (29 règles) et 15 px (28), plus employées que ces trois-là, restaient en dur. Elles sont nommées depuis
+(`2026-12-29_charte_ecran_echelle.md`).*
+
 Le reste du commit : la construction ne recopie plus la charte (`site/web/construire.py`) ; l'outil des polices
 (`site/web/outils/polices.py`) et les maquettes (`site/maquettes/construire.py`, `apercu.py`, les six pages) lisent le
 fichier du site ; l'outil `outils/charte_ecran.py` (le lecteur des feuilles, les jetons, les écarts, la preuve) ; la

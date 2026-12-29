@@ -11,7 +11,8 @@ seul endroit. Les 28 feuilles du site écrivaient 1 179 tailles et 619 graisses 
   2. LES JETONS — chacun est défini UNE fois, dans la règle ``:root`` de la charte, par une valeur écrite (jamais par un
      autre jeton) : aucun thème, aucune largeur d'écran, aucun script ne le redéfinit. C'est ce qui rend exact le
      remplacement d'un jeton par sa valeur, donc la preuve. Chaque taille est en pixels, chaque graisse est une de
-     celles que le site sert, chaque jeton est employé, et le champ au téléphone ne descend pas sous 16 px ;
+     celles que le site sert — UNE par fichier servi —, chaque jeton est employé, et le champ au téléphone ne descend
+     pas sous 16 px ;
   3. LES FEUILLES n'écrivent plus rien en dur — sauf les écarts du REGISTRE, qui ne peut que rétrécir : une écriture en
      dur qui n'y est pas rougit, une entrée que les feuilles ne portent plus aussi (le registre dit vrai) ;
   4. LA CHARTE EST PARTOUT où une feuille est lue : chaque page du site la charge, avant toute autre feuille ; elle
@@ -124,6 +125,19 @@ _plages = [tuple(int(x) for x in g.split()) for fam, _s, _n, g, st in PO.FICHES 
 chk(f"2. les {len(_graisses)} jetons de graisse sont des nombres, chacun dans UNE plage que le site sert, et vont en croissant",
     all(v.isdigit() and sum(1 for p in _plages if p[0] <= int(v) <= p[-1]) == 1 for v in _graisses.values())
     and (lambda e: e == sorted(set(e)))([int(v) for v in _graisses.values()]), (_graisses, _plages))
+
+
+# (29/12/2026, second temps) UNE graisse par fichier servi. Deux jetons d'une même plage se dessinent avec le même fichier : 650, 700
+# et 750 l'ont fait jusqu'au 29/12/2026 — trois noms pour un seul rendu (mesures/2026-12-29_charte_ecran_echelle.md, la preuve au pixel).
+def jetons_par_plage(graisses: dict) -> dict:
+    return {p: sorted(j for j, v in graisses.items() if p[0] <= int(v) <= p[-1]) for p in _plages}
+
+
+chk(f"2. une graisse par fichier servi : chacune des {len(_plages)} plages porte UN jeton, pas deux (deux se dessineraient pareil) — "
+    "et ce contrôle sait rougir : un jeton à 650 à côté de celui de 700",
+    all(len(js) == 1 for js in jetons_par_plage(_graisses).values())
+    and [js for js in jetons_par_plage({**_graisses, "--g-fort": "650"}).values() if len(js) != 1] == [["--g-fort", "--g-gras"]],
+    jetons_par_plage(_graisses))
 _emp = C.emplois(TEXTES)
 chk("2. chaque jeton est employé (un jeton que rien n'emploie ne gouverne rien)", all(_emp.values()), [j for j, n in _emp.items() if not n])
 
@@ -140,11 +154,15 @@ chk("3. une entrée entrée au registre après sa naissance porte sa raison écr
     all(v.strip() for v in REG["raisons"].values()), REG["raisons"])
 _d = [dict(d) for d in C.declarations(".a { font-size: var(--t-texte) !important; font-weight: var(--g-gras); font-family: var(--font-display); "
                                       "font: inherit; font-size: inherit; font-weight: normal; font-size: var(--g-gras); font-size: 12px; "
-                                      "font-size: calc(var(--t-texte) + 1px); font: 600 13px var(--font); font-family: Inter; --t-x: 9px; line-height: 1.2 }\n"
+                                      "font-size: calc(var(--t-texte) + 1px); font: 600 13px var(--font); font-family: Inter; --t-x: 9px; line-height: 1.2; "
+                                      "font: var(--g-demi) var(--t-corps)/1 var(--font-mono); font: var(--t-texte) var(--font); "
+                                      "font: var(--g-demi) 22px/1 var(--font) }\n"
                                       "@font-face { font-family: \"Inter\"; font-weight: 650 799; }")]
-chk("3. ce qui est « en dur » : une valeur écrite, un calcul, un jeton d'une autre sorte, un raccourci « font », « normal » pour une "
-    "graisse ; pas un jeton de la bonne sorte, pas « inherit », pas la définition d'un jeton ni les descripteurs d'un @font-face",
-    [C.en_dur(d) for d in _d] == [False, False, False, False, False, True, True, True, True, True, True, False, False, False, False],
+chk("3. ce qui est « en dur » : une valeur écrite, un calcul, un jeton d'une autre sorte, un raccourci « font » qui écrit une valeur, "
+    "« normal » pour une graisse ; pas un jeton de la bonne sorte, pas « inherit », pas la définition d'un jeton, pas un raccourci "
+    "« font » écrit tout en jetons (l'interligne reste libre), ni les descripteurs d'un @font-face",
+    [C.en_dur(d) for d in _d] == [False, False, False, False, False, True, True, True, True, True, True, False, False,
+                                  False, False, True, False, False],
     [(d["propriete"], d["valeur"], C.en_dur(d)) for d in _d])
 
 # ------------------------------------------------------------------ 4. la charte est partout, et en un fichier

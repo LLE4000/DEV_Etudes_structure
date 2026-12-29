@@ -79,7 +79,7 @@ body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase {
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot {
   appearance: none; display: inline-flex; align-items: center; min-height: 34px; padding: 0 6px; margin: 0;
-  border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 620;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: var(--g-demi);
   white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 -2px 0 var(--accent-line);
   transition: background-color .12s ease, color .12s ease; -webkit-tap-highlight-color: transparent;
 }
@@ -88,7 +88,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="fo
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:hover { background: var(--accent-soft); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-etat="vide"] { color: var(--nok); font-weight: var(--g-fort); box-shadow: inset 0 -2px 0 var(--nok); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-etat="vide"] { color: var(--nok); font-weight: var(--g-gras); box-shadow: inset 0 -2px 0 var(--nok); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-etat="refus"] { color: var(--nok); box-shadow: inset 0 -2px 0 var(--nok); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"][data-etat] { color: var(--on-accent); }
 /* un objet du dessin touché allume son mot ; une bulle ouverte garde le sien éclairé */
@@ -126,7 +126,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h b { font-size:
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-h .sdr-x { margin-left: auto; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-x {
   width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3);
-  font-size: 15px; cursor: pointer; flex: none;
+  font-size: var(--t-tres-grand); cursor: pointer; flex: none;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-x:hover { background: var(--bg); color: var(--ink); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed-c { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -152,7 +152,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-champs { display: f
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch > span:first-child { font-size: var(--t-note); font-weight: var(--g-demi); line-height: 1.2; color: var(--ink-3); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field { height: 40px; border-radius: 9px; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field input { font-size: var(--t-saisie-tactile); font-weight: var(--g-fort); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field input { font-size: var(--t-saisie-tactile); font-weight: var(--g-gras); }
 /* (le nombre occupe toute la boîte : c'est elle, et non la ligne de texte, que le doigt touche) */
 body[data-module="soudures"][data-disposition="phrase"] :is(.sdr-ch, .sdr-cherche) .field input { align-self: stretch; height: 100%; min-height: 0; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ch .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -160,7 +160,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ch input::placehold
 /* le sens d'une composante : deux boutons liés au même nombre (↓ ↑) */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-sens { display: flex; gap: 4px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button {
-  flex: 1; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); font-size: 15px; cursor: pointer;
+  flex: 1; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); font-size: var(--t-tres-grand); cursor: pointer;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button[aria-pressed="true"] { border-color: #B4293A; color: #B4293A; background: color-mix(in srgb, #B4293A 9%, var(--panel)); font-weight: var(--g-gras); }
 [data-theme="dark"] body[data-module="soudures"][data-disposition="phrase"] .sdr-sens button[aria-pressed="true"] { border-color: #F28B96; color: #F28B96; }
@@ -181,12 +181,12 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button {
 body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button svg { width: 44px; height: 32px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-tuiles > button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--t-note); color: var(--ink-3); }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits > button { min-height: 30px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; font-weight: var(--g-fort); cursor: pointer; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-gabarits > button { min-height: 30px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; font-weight: var(--g-gras); cursor: pointer; }
 /* le catalogue : la recherche (« 88 »), les familles, les lignes */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche .field { flex: 1 1 140px; height: 40px; border-radius: 9px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche .field input { text-align: left; font-size: var(--t-saisie-tactile); }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille] { min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: inherit; font-size: var(--t-texte-s); font-weight: var(--g-fort); cursor: pointer; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille] { min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: inherit; font-size: var(--t-texte-s); font-weight: var(--g-gras); cursor: pointer; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-cherche button[data-sd-famille][aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes { display: flex; flex-direction: column; max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button {
@@ -194,7 +194,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button {
   border-bottom: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: var(--t-corps); font-weight: var(--g-demi); text-align: left; cursor: pointer;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button:last-child { border-bottom: 0; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button small { color: var(--ink-3); font-weight: 550; font-size: var(--t-note); white-space: nowrap; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button small { color: var(--ink-3); font-weight: var(--g-moyen); font-size: var(--t-note); white-space: nowrap; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button.on { background: var(--accent-soft); color: var(--accent-hover); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lignes > button:hover { background: var(--panel-2); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-trouve="0"] .sdr-lignes::after { content: "aucun"; padding: 10px 12px; color: var(--ink-3); }
@@ -202,7 +202,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ed[data-sd-trouve="
 body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button {
   height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit;
-  font-size: var(--t-texte); font-weight: var(--g-fort); display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; cursor: pointer;
+  font-size: var(--t-texte); font-weight: var(--g-gras); display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-gorges > button:disabled { opacity: .45; cursor: default; }
@@ -217,7 +217,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-ed .sf-prog-b i { d
 /* un repli de l'éditeur (« hors plan », « Référentiel ») */
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary {
   list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 999px;
-  border: 1px solid var(--line); font-size: var(--t-texte-s); font-weight: var(--g-fort); color: var(--ink-2); cursor: pointer;
+  border: 1px solid var(--line); font-size: var(--t-texte-s); font-weight: var(--g-gras); color: var(--ink-2); cursor: pointer;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary::-webkit-details-marker { display: none; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-ed details[data-sd-pli] > summary::after { content: "›"; transition: transform .15s; }
@@ -251,7 +251,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages {
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button {
   min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid #D3D8E0; background: rgba(255, 255, 255, .94); color: #4A5568;
-  font: inherit; font-size: var(--t-texte-s); font-weight: var(--g-fort); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: var(--t-texte-s); font-weight: var(--g-gras); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages button[aria-pressed="true"] { border-color: #1D7A70; color: #155E57; background: #E7F4F2; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-legende {
@@ -294,14 +294,14 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle {
 }
 body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-mode="feuille"] .sdr-bulle { left: 8px !important; right: 8px; width: auto; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle > .sdr-x { position: absolute; right: 6px; top: 6px; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-t { display: flex; align-items: center; gap: 8px; padding-right: 34px; font-size: 13.5px; font-weight: var(--g-gras); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-t { display: flex; align-items: center; gap: 8px; padding-right: 34px; font-size: var(--t-grand-s); font-weight: var(--g-gras); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-t .sdr-taux { margin-left: auto; height: 24px; min-width: 0; padding: 0 7px; font-size: var(--t-texte); border-radius: 6px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-variant-numeric: tabular-nums; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-kv > span { color: var(--ink-3); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-kv > b { font-weight: var(--g-demi); text-align: right; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-fiche-a .btn { height: 34px; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details > summary { cursor: pointer; font-weight: var(--g-fort); color: var(--accent-hover); list-style: none; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details > summary { cursor: pointer; font-weight: var(--g-gras); color: var(--accent-hover); list-style: none; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details > summary::-webkit-details-marker { display: none; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-bulle details svg { display: block; width: 100%; height: auto; margin-top: 6px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-loupe {
@@ -325,7 +325,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-t { font-siz
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-l { display: flex; flex-direction: column; gap: 6px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-lequel-l button {
   min-height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--ink);
-  font: inherit; font-size: var(--t-grand); font-weight: var(--g-fort); text-align: left; cursor: pointer;
+  font: inherit; font-size: var(--t-grand); font-weight: var(--g-gras); text-align: left; cursor: pointer;
 }
 
 /* ---------------------------------------------------------------- la CARTE : taux, statut, méthode, point ; puis G ; les volets */
@@ -358,7 +358,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-carte[data-statut="
 body[data-module="soudures"][data-disposition="phrase"] .sdr-portee { font-size: var(--t-texte-s); color: var(--ink-3); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-point { grid-column: 1 / -1; margin-top: 8px; font-size: var(--t-corps); line-height: 1.45; color: var(--ink); font-variant-numeric: tabular-nums; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-g { margin: 0; font-size: var(--t-texte); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.5; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-g b { color: var(--ink); font-weight: var(--g-fort); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-g b { color: var(--ink); font-weight: var(--g-gras); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-g .sdr-mg { color: #B4293A; }
 [data-theme="dark"] body[data-module="soudures"][data-disposition="phrase"] .sdr-g .sdr-mg { color: #F28B96; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-reserve { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--or-soft); color: var(--or); font-size: var(--t-texte); line-height: 1.4; }
@@ -374,7 +374,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-propos { margin: 0;
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 2px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details { border-bottom: 1px solid var(--line); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary {
-  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; cursor: pointer; font-size: var(--t-corps); font-weight: var(--g-fort);
+  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; cursor: pointer; font-size: var(--t-corps); font-weight: var(--g-gras);
 }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary::-webkit-details-marker { display: none; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary::before { content: "›"; width: 12px; color: var(--ink-3); transition: transform .15s; }
@@ -382,7 +382,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details[op
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volets > details > summary > span { margin-left: auto; color: var(--ink-3); font-weight: var(--g-demi); font-size: var(--t-texte-s); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c { padding: 0 2px 12px 20px; display: flex; flex-direction: column; gap: 6px; font-size: var(--t-texte); line-height: 1.45; font-variant-numeric: tabular-nums; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l > b { color: var(--ink-3); font-weight: var(--g-fort); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l > b { color: var(--ink-3); font-weight: var(--g-gras); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c table { width: 100%; border-collapse: collapse; font-size: var(--t-texte-s); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th:first-child, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td:first-child { text-align: left; }
@@ -390,7 +390,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-defile
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab :is(th, td) { padding-left: 4px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab :is(th, td):first-child { min-width: 86px; padding-left: 8px; white-space: normal; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
-body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th { color: var(--ink-3); font-weight: var(--g-fort); }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th { color: var(--ink-3); font-weight: var(--g-gras); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-vise { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: 4px; transition: background .4s; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: none; }
 
@@ -465,7 +465,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
        torseur en G) tient sans rien cacher — à 140 px, sa quatrième ligne (« EC3 dir. · S235 ») passait sous le bord */
     max-height: 184px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   }
-  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { font-size: 15px; line-height: 20px; padding: 4px 8px; column-gap: 0; }
+  body[data-module="soudures"][data-disposition="phrase"] #sdr-phrase { font-size: var(--t-tres-grand); line-height: 20px; padding: 4px 8px; column-gap: 0; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-mot { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 5px; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="cas"] { font-size: var(--t-texte-s); margin-right: 4px; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-sep { margin: 0 1px; }
@@ -518,7 +518,7 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px 14px 0 0; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-tete { grid-template-rows: auto auto; cursor: pointer; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-taux { height: 44px; min-width: 88px; font-size: 22px; padding: 0 10px; border-radius: 10px; }
-  body[data-module="soudures"][data-disposition="phrase"] .sdr-statut { font-size: 15px; }
+  body[data-module="soudures"][data-disposition="phrase"] .sdr-statut { font-size: var(--t-tres-grand); }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-portee { display: none; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-point { grid-column: 2; margin-top: 1px; font-size: var(--t-texte-s); line-height: 1.3; color: var(--ink-3); }
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-carte="ouverte"] .sdr-portee { display: block; }

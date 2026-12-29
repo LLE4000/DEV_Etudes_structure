@@ -9,7 +9,7 @@
    du site ne finit jamais par « … » (charte, § 4 ; tests/test_feuilles_boites.py). */
 /* un groupe : son titre discret, ses lignes */
 .gc-gh { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 8px 8px 0 16px;
-  font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .gc-gh .et-tout { opacity: .55; }
 .gc-grp + .gc-grp { border-top: 1px solid var(--line); margin-top: 6px; }
 /* UNE pièce : la même grille pour toutes — nom | section | taux ; critère | comparaison | jauge */
@@ -19,7 +19,7 @@
 .el.gcl.fixe { cursor: default; }
 /* (id.) une case trop longue se replie dans sa colonne : les colonnes restent alignées, rien n'est coupé */
 .el.gcl > * { min-width: 0; }
-.el.gcl .n { font-size: var(--t-corps); font-weight: var(--g-fort); color: var(--ink); }
+.el.gcl .n { font-size: var(--t-corps); font-weight: var(--g-gras); color: var(--ink); }
 .el.gcl .s { font-size: var(--t-texte); color: var(--ink-2); }
 .el.gcl .pct { font-size: var(--t-corps); font-weight: var(--g-gras); text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); overflow: visible; }
 .el.gcl .pct.f { color: var(--att); } .el.gcl .pct.r { color: var(--nok); } .el.gcl .pct.v { color: var(--vrf); }
@@ -67,7 +67,7 @@ button.gc-pk:hover { border-color: var(--line-strong); }
   font-size: var(--t-texte); color: var(--ink-2); }
 .gc-sugg > svg.i { width: 14px; height: 14px; flex: none; color: #E0A100; }
 .gc-sugg > span { flex: 1 1 auto; min-width: 0; }
-.gc-sugg > span b { color: var(--ink); font-weight: var(--g-fort); }
+.gc-sugg > span b { color: var(--ink); font-weight: var(--g-gras); }
 .gc-sugg > .btn { flex: none; }
 /* les réglages rares : repliés, sans cadre */
 .gc-plus { border: 0; border-radius: 0; background: none; margin-top: 2px; }
@@ -125,7 +125,7 @@ svg.gcd text { font-family: inherit; font-weight: var(--g-demi); fill: var(--ink
 .gcd-c.ed { cursor: pointer; outline: none; }
 .gcd-c.ed .z { fill: transparent; pointer-events: all; }
 .gcd-c.ed .f { fill: var(--accent-soft); stroke: var(--accent-line); stroke-width: 1; }
-.gcd-c.ed text { fill: var(--accent); font-weight: var(--g-fort); }
+.gcd-c.ed text { fill: var(--accent); font-weight: var(--g-gras); }
 .gcd-c.ed text .s { font-weight: var(--g-moyen); font-style: italic; opacity: .8; }
 @media (hover: hover) { .gcd-c.ed:hover .f { fill: var(--accent); stroke: var(--accent); } .gcd-c.ed:hover text { fill: var(--on-accent, #fff); } }
 .gcd-c.ed:focus-visible .f { stroke: var(--accent); stroke-width: 2; }
@@ -168,7 +168,7 @@ svg.gcd text.gcd-u { fill: var(--ink-3); font-weight: var(--g-moyen); }
   .gc-sugg > .btn { height: 44px; font-size: var(--t-corps); }
   .gcr { --gc-c1: 124px; --gc-c3: 56px; }
   .el.gcl .k, .el.gcl .c { font-size: var(--t-corps); }
-  .el.gcl .n, .el.gcl .pct { font-size: 15px; }
+  .el.gcl .n, .el.gcl .pct { font-size: var(--t-tres-grand); }
   .el.gcl .s { font-size: var(--t-grand); }
   .el.gcl { padding-top: 12px; padding-bottom: 13px; row-gap: 4px; }
   .gc-gh { font-size: var(--t-note); height: 40px; }
@@ -179,7 +179,7 @@ svg.gcd text.gcd-u { fill: var(--ink-3); font-weight: var(--g-moyen); }
   .gc-tuiles.usages .gc-tu { min-height: 50px; }
   .gc-tuiles.usages .gc-tu > b { font-size: var(--t-texte); }
   .gc-tuiles.usages .gc-tu > small { font-size: var(--t-note-s); }
-  .gc-usage, .gc-sugg { font-size: 13.5px; }
+  .gc-usage, .gc-sugg { font-size: var(--t-grand-s); }
   .gc-plus > summary { min-height: 44px; font-size: var(--t-corps); }
   .vd { height: 30px; font-size: var(--t-grand); padding-right: 13px; }
 }

@@ -219,7 +219,7 @@ tr.ret { opacity: .55; }
 .pg-fc > button { display: grid; justify-items: end; gap: 2px; width: 100%; min-width: 120px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px;
   text-align: right; background: transparent; color: var(--ink); }
 .pg-fc > button:hover { border-color: var(--accent); background: var(--bg-sunken); }
-.pg-fc > button b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pg-fc > button b { font-size: var(--t-tres-grand); font-variant-numeric: tabular-nums; }
 .pg-fc > button small { display: flex; align-items: center; gap: 4px; font-size: var(--t-note-s); color: var(--ink-3); }
 .pg-fc.nul > button b { color: var(--ink-4); }
 .pg-fc.sel > button { border-color: var(--accent); background: var(--accent-soft); }

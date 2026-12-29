@@ -9,8 +9,8 @@
 .pt-tete-ta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: calc(100% - 20px); margin: 0 10px 8px; padding: 7px 10px;
   border-radius: 9px; text-align: left; background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
 .pt-tete-ta:hover { box-shadow: inset 0 0 0 1px var(--accent-line); }
-.pt-tete-ta span { font-size: var(--t-note); font-weight: var(--g-fort); color: var(--ink-2); }
-.pt-tete-ta b { font-size: 15px; font-weight: var(--g-gras); color: var(--ink); font-variant-numeric: tabular-nums; margin-left: auto; }
+.pt-tete-ta span { font-size: var(--t-note); font-weight: var(--g-gras); color: var(--ink-2); }
+.pt-tete-ta b { font-size: var(--t-tres-grand); font-weight: var(--g-gras); color: var(--ink); font-variant-numeric: tabular-nums; margin-left: auto; }
 .pt-tete-ta i { flex-basis: 100%; font-style: normal; font-size: var(--t-note); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .pt-tete-ta.vide i { flex-basis: auto; margin-left: auto; }
 /* « Détailler dans Taux d'armature » : sous le taux de la poutre ; éteint tant qu'une section n'a pas de longueur */

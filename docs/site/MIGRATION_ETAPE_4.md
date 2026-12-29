@@ -168,10 +168,11 @@ police des titres : une ligne. Un document d'une page (`docs/site/CHARTE_GRAPHIQ
 - **Une échelle de TAILLES, pas de rôles.** Le plan visait une douzaine de RÔLES (titre de page, libellé, aide…). Le
   relevé l'a écarté pour ce premier temps : le nom d'un sélecteur ne dit pas son rôle (742 déclarations sur 1 179 ne
   se rangent sous aucun mot), et ranger une règle sous un rôle se DÉCIDE en la regardant — ce qui peut la changer.
-  Le premier temps nomme donc les douze tailles les plus employées, telles qu'elles sont (`--t-micro`, 9 px, …
-  `--t-titre-1`, 26 px), la taille d'un champ au téléphone (`--t-saisie-tactile`, 16 px), sept graisses
-  (`--g-normal`, 400, … `--g-noir`, 800) et deux familles de plus (`--font-mono`, `--font-math`). 1 606 déclarations
-  passent au jeton.
+  Le premier temps nomme donc douze tailles, telles qu'elles sont (`--t-micro`, 9 px, … `--t-titre-1`, 26 px), la
+  taille d'un champ au téléphone (`--t-saisie-tactile`, 16 px), sept graisses (`--g-normal`, 400, … `--g-noir`, 800)
+  et deux familles de plus (`--font-mono`, `--font-math`). 1 606 déclarations passent au jeton. *(Ce texte disait
+  « les douze tailles les plus employées » : inexact — 13,5 et 15 px, plus employées que trois d'entre elles,
+  restaient en dur. Corrigé le 29/12/2026 ; elles sont nommées au second temps.)*
 - **Les écarts.** 180 écritures restent en dur : 154 tailles hors de l'échelle, dix tailles relatives ou calculées,
   huit graisses, sept raccourcis `font:`, une famille. Le registre
   `tests/donnees/registres/charte_ecran.json` les porte, règle par règle : c'est la liste de travail du second
@@ -195,11 +196,34 @@ l'heure affichée, des transitions saisies en vol, le lissage des lettres. D'où
 Pour le second temps, le harnais reçoit un mode « photos figées » (horloge figée, transitions coupées), accepté quand
 deux passages sur le même code donnent zéro photo différente.
 
-**Second temps — visible, donc montré avant.** Resserrer l'échelle : faire rentrer les 180 écarts dans ses marches
-(38 tailles vers une douzaine), réunir les graisses qu'un même fichier sert (650, 700 et 750), écrire les sept
-raccourcis `font:` avec des jetons. Les dessins n'en sont pas : ils suivent déjà la police du site (le constat
-corrigé, plus haut). Chaque écran touché est photographié avant et après, aux trois formats ; les photos vont au
-propriétaire AVANT la mise en ligne. Rien ne part sans son accord.
+**Second temps — en deux parties** (décidé le 29/12/2026, après un relevé au navigateur de ce que chaque écart
+dessine : `mesures/2026-12-29_charte_ecran_echelle.md`). Le plan le voulait entièrement visible ; le relevé montre
+qu'un tiers des 180 écarts se range SANS rien changer à l'écran.
+
+*(a) Ce qui ne se voit pas — FAIT le 29/12/2026.*
+- **Une graisse par fichier servi.** 650 et 750 rejoignent 700, 450 et 550 rejoignent 500, 620 rejoint 600 : sept
+  jetons deviennent cinq. Le site sert un fichier par PLAGE de graisses ; deux graisses d'une même plage donnent les
+  mêmes pixels (prouvé, texte par texte, à cinq tailles, droit et italique). La garde refuse deux jetons par plage.
+- **Deux marches de plus**, 13,5 px (`--t-grand-s`) et 15 px (`--t-tres-grand`) : les douze tailles les plus
+  employées du site sont toutes nommées. L'échelle a 14 marches.
+- Les raccourcis `font:` écrivent leurs graisses et leurs tailles par des jetons ; deux tailles calculées lisent
+  leurs bornes dans l'échelle.
+- Le registre passe de 180 à 117 écritures. La preuve par les feuilles tient, à une équivalence près (une graisse
+  vaut le fichier qui la dessine) ; au navigateur, 112 écrans, la même police sur chaque élément, et AUCUNE boîte ne
+  bouge.
+
+*(b) Ce qui se voit — à faire, montré avant.* Les 63 écritures « à ranger » du registre : une taille entre deux
+marches (9,5 ; 14,5 ; 8,5 px) prend la marche voisine, un indice réglé à la main reprend la règle générale de la
+charte. Un demi-pixel d'écart. Chaque écran touché est photographié avant et après, aux trois formats ; les photos
+vont au propriétaire AVANT la mise en ligne. Rien ne part sans son accord. Les 19 titres et grands chiffres réglés
+pour leur écran se décident un par un. Les tailles tenues par une forme (le pavé, les pastilles), calculées, ou
+écrites en unités d'un dessin, restent : c'est voulu, et le document de la charte le dit.
+
+Les dessins n'en sont pas : ils suivent déjà la police du site (le constat corrigé, plus haut).
+
+**Le mode « photos figées » n'a pas été nécessaire.** Le relevé des BOÎTES — la place et la taille de chaque élément,
+au centième de pixel — ne fait aucun bruit : 0 boîte différente sur 324 852 entre l'avant et l'après de la partie
+(a). Il dit donc exactement ce qui bouge, et il servira à la partie (b). Les photos restent pour l'œil.
 
 ## 6. 4-D · La charte des notes PDF
 
@@ -290,3 +314,13 @@ sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être la
   navigateur (95 morceaux verts sur 95, les mêmes noms de contrôles qu'après 4-A2). Le détail :
   `mesures/2026-12-28_charte_ecran.md`, § E. Il va en ligne avec ce commit. Reste le second temps, qui se voit :
   photos au propriétaire d'abord.
+- 29/12/2026 — 4-C, second temps, la partie qui ne se voit pas : faite (§ 5). Sept jetons de graisse deviennent cinq,
+  un par fichier servi ; 13,5 et 15 px deviennent des marches ; 180 écritures en dur deviennent 117. Le plan voulait
+  tout le second temps visible : le relevé au navigateur a montré qu'un tiers ne l'est pas. Une phrase du premier
+  temps était inexacte (« les douze tailles les plus employées ») : corrigée ici, dans le document de la charte et,
+  par une note datée, dans la mesure du 28/12.
+- 29/12/2026 — 4-C, second temps, la partie qui ne se voit pas : contrôlée. Batterie 293 suites sur 293 (21 536
+  contrôles), dix gardes des notes (642), comptabilité 21 604 → 21 605 noms (2 perdus, 3 nés : deux contrôles
+  renommés, un né — la suite suit), parcours du navigateur 95 morceaux sur 95 (8 644 contrôles, les mêmes noms qu'au
+  premier temps). La mesure : `mesures/2026-12-29_charte_ecran_echelle.md`. Elle va en ligne avec ce commit. Reste la
+  partie qui se voit : photos au propriétaire d'abord.

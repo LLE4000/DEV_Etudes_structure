@@ -151,7 +151,7 @@
 /* pendant un geste, ce qui ne suit pas l'objet se retire : les bandes, les cotes, la valeur pointée, la carte s'estompe */
 .sf-plan.sf-en-geste .sf-bandes, .sf-plan.sf-en-geste .sf-cotes, .sf-plan.sf-en-geste .sf-max { visibility: hidden; }
 .sf-plan.sf-en-geste .sf-carte { opacity: .35; }
-.sf-plan .sf-etiq { font-family: Inter, system-ui, sans-serif; font-weight: var(--g-demi); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: #fff;
+.sf-plan .sf-etiq { font-family: var(--font); font-weight: var(--g-demi); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: #fff;
   stroke-linejoin: round; pointer-events: none; }
 /* (la cote qu'on tape — .sf-saisie — est dans css/etabli.css : le composant js/plan.js sert aussi les assemblages) */
 

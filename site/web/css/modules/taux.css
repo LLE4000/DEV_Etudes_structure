@@ -11,7 +11,7 @@
 .tx-bilan { flex: none; font-size: var(--t-note); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 2px; }
 .tx-bilan.ko { color: var(--nok); font-weight: var(--g-demi); }
 .tx-ligne { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 4px; border-top: 1px dashed var(--line); }
-.tx-ligne-t { font-size: var(--t-note-s); font-weight: var(--g-fort); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tx-ligne-t { font-size: var(--t-note-s); font-weight: var(--g-gras); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tx-ligne .et-ret { margin-top: 0; }
 .tx-ajouts { gap: 2px 4px; }
 
@@ -31,14 +31,14 @@
 .tx-defile { flex: 0 1 auto; min-height: 0; overflow: auto; border: 1px solid #E5E8ED; border-radius: 9px; overscroll-behavior: contain; }
 .tx-tab { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--t-texte); font-variant-numeric: tabular-nums; }
 .tx-tab th, .tx-tab td { padding: 0 8px; height: 34px; white-space: nowrap; border-bottom: 1px solid #EEF0F3; text-align: right; }
-.tx-tab thead th { position: sticky; top: 0; z-index: 1; background: #F4F5F8; color: #4A5568; font-weight: var(--g-fort); font-size: var(--t-note);
+.tx-tab thead th { position: sticky; top: 0; z-index: 1; background: #F4F5F8; color: #4A5568; font-weight: var(--g-gras); font-size: var(--t-note);
   border-bottom: 1px solid #D3D8E0; height: 40px; line-height: 1.2; }
 .tx-tab thead th small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: #8B95A7; }
 .tx-tab .rep { width: 34px; text-align: center; padding: 0 4px 0 8px; }
 .tx-tab .de { text-align: left; }
 /* la désignation sur deux lignes (le nom, puis la position) : les colonnes de chiffres, la masse d'abord, tiennent */
 .tx-tab td.de { white-space: normal; min-width: 110px; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
-.tx-tab td.de b { display: block; font-weight: var(--g-fort); color: #0D1525; }
+.tx-tab td.de b { display: block; font-weight: var(--g-gras); color: #0D1525; }
 .tx-tab td.de span { display: block; font-size: var(--t-note-s); color: #5B6575; }
 .tx-tab thead th { white-space: normal; }
 .tx-tab td.kg { font-weight: var(--g-gras); color: #0D1525; }
@@ -55,7 +55,7 @@
 .tx-tab tfoot td { background: #F4F5F8; border-bottom: 1px solid #E5E8ED; }
 .tx-tab tfoot tr:first-child td { border-top: 1px solid #D3D8E0; }
 .tx-tab tfoot tr.tot td { background: #EAEDF3; border-bottom: 0; }
-.tx-tab tfoot tr.tot td.kg { font-size: 13.5px; }
+.tx-tab tfoot tr.tot td.kg { font-size: var(--t-grand-s); }
 .tx-vide { margin: auto; max-width: 340px; text-align: center; font-size: var(--t-texte); color: #8B95A7; line-height: 1.5; padding-top: 60px; }
 .tx-vide b { display: block; font-size: var(--t-grand); color: #0D1525; margin-bottom: 4px; }
 @container feuille (max-width: 520px) {

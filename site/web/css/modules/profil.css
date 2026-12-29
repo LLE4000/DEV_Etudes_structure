@@ -15,7 +15,7 @@
 /* le profilé : un bouton large, qui ouvre le sélecteur — le nom, la masse */
 .pf-prof { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; margin: 4px 0 0; padding: 0 10px; border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
-.pf-prof b { font-size: 13.5px; font-weight: var(--g-fort); }
+.pf-prof b { font-size: var(--t-grand-s); font-weight: var(--g-gras); }
 .pf-prof span { margin-left: auto; font-size: var(--t-texte-s); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .pf-prof svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
 .pf-prof:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -38,7 +38,7 @@
 .pf-cas { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 7px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-sm);
   background: var(--bg-sunken); }
 .pf-cas-h { display: grid; grid-template-columns: minmax(0, 4.6em) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.pf-cas-h .field.text input { font-weight: var(--g-fort); }
+.pf-cas-h .field.text input { font-weight: var(--g-gras); }
 .pf-cas-h .field, .pf-ch .field, .pf-mt .field { min-width: 0; }
 .pf-cas > .row { margin-top: 2px; }
 .pf-cas > .et-pied { padding: 0; }
@@ -75,7 +75,7 @@
 .pf-neg .case { margin: 0; white-space: nowrap; }
 /* un appui, un par un : sa lettre, s_s, c (rive), sa torsion — en une ligne qui passe à la ligne s'il le faut */
 .pf-ap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; font-size: var(--t-texte-s); color: var(--ink-3); }
-.pf-ap > .sym { min-width: 1.2em; font-weight: var(--g-fort); color: var(--ink-2); }
+.pf-ap > .sym { min-width: 1.2em; font-weight: var(--g-gras); color: var(--ink-2); }
 .pf-ap > .field { flex: 1 1 64px; min-width: 0; }
 .pf-ap > .field.select { flex: 1 1 96px; }
 .pf-ap > span[title] { cursor: help; }
@@ -85,7 +85,7 @@
 /* les efforts imposés : une colonne par méthode (service, ELU) */
 .pf-eff { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 5px 8px; align-items: center; }
 .pf-eff.n1 { grid-template-columns: auto minmax(0, 1fr); }
-.pf-eff .h { font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
+.pf-eff .h { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
 .pf-eff > label { font-size: var(--t-texte); color: var(--ink-2); min-width: 2.6em; }
 .pf-eff .field { min-width: 0; }
 
@@ -99,7 +99,7 @@
 /* (mise à jour 1, § 1.4) plus de verdicts en tête : le panneau commence par le nom de la barre, la ligne « Profilé », puis les cartes.
    Où une vérification a été trouvée (la combinaison, l'abscisse) : discret */
 .pf-ou { color: var(--ink-3); font-size: var(--t-note); }
-.pf-raid { font-weight: var(--g-fort); color: var(--or); }
+.pf-raid { font-weight: var(--g-gras); color: var(--or); }
 /* le profilé retenu, au-dessus des blocs */
 .pf-profil { padding: 2px 0 0; border-bottom: 1px solid var(--line); }
 /* la 2ᵉ ligne d'une vérification passe à la ligne plutôt que d'être coupée (ce qu'elle compare, puis où) */
@@ -120,10 +120,10 @@ body[data-module="profil"] .et-bloc-t .n { flex: none; }
 .pf-cmp > span:first-child { min-width: 0; }
 .pf-cmp > span:first-child small { display: block; font-size: var(--t-note-s); line-height: 1.3; }
 .pf-cmp .pf-ecart { text-align: right; font-size: var(--t-texte-s); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
-.pf-cmp-h { padding-bottom: 0; font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.pf-cmp-h { padding-bottom: 0; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 .pf-cmp-h span { text-align: center; }
 .pf-cmp-h span:last-child { text-align: right; }
-.pf-cmp-t { border-top: 1px solid var(--line); font-weight: var(--g-fort); color: var(--ink); }
+.pf-cmp-t { border-top: 1px solid var(--line); font-weight: var(--g-gras); color: var(--ink); }
 /* l'âme : un seul taux, à cheval sur les deux colonnes — il vaut pour les deux méthodes */
 .pf-cmp-c { grid-template-columns: minmax(0, 1fr) 130px 62px; color: var(--ink-3); }
 .pf-cmp-c > .chip { width: 124px; }
@@ -153,7 +153,7 @@ body[data-module="profil"] .ck-hyp:empty { display: none; }
   border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-texte); color: var(--ink-2); }
 .ck-hyp .pf-avap > span { padding: 5px 8px; border-radius: 0; background: none; border-top: 1px solid var(--line); font-size: var(--t-texte);
   font-variant-numeric: tabular-nums; min-width: 0; }
-.ck-hyp .pf-avap > span.h { border-top: 0; font-size: var(--t-mini); font-weight: var(--g-fort); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.ck-hyp .pf-avap > span.h { border-top: 0; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 .ck-hyp .pf-avap > span.g { font-weight: var(--g-demi); color: var(--ink); }
 .ck-hyp > span:has(> .pf-avap) .pf-rappel { display: block; padding: 6px 2px 0; background: none; font-size: var(--t-texte-s); color: var(--ink-3); }
 /* le bilan des combinaisons : le nom, la vérification qui gouverne, le taux */
