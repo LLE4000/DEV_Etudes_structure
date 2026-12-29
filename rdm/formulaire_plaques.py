@@ -74,10 +74,6 @@ METHODES = {
 }
 
 
-def code_bords(bords: Dict[str, str]) -> str:
-    return "".join(bords[c] for c in PL.COTES)
-
-
 def bords_de(code: str) -> Dict[str, str]:
     return dict(zip(PL.COTES, code))
 

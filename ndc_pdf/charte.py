@@ -17,11 +17,6 @@ GRAS = "Carlito-Bold"          # ce qui ressort : un résultat, un verdict, un e
 ITALIQUE = "Carlito-Italic"    # les variables des formules
 TITRE = "Poppins-Medium"       # les titres et les grandes valeurs
 SYMBOLES = "Sym"               # les symboles des formules, et le caractère qu'une police n'a pas
-# Les notes des poutres et des dalles en béton armé (``modules/export_pdf*.py``) s'écrivent dans les polices de BASE du
-# format PDF : elles ne s'embarquent ni ne s'enregistrent. Les changer pour une police de ``fonts.FONTS`` demande de
-# l'enregistrer d'abord (``fonts.register_all``), et de revoir la mise en page de ces deux notes.
-BASE = "Helvetica"
-BASE_GRAS = "Helvetica-Bold"
 # Le kit employé SANS style : ses valeurs par défaut. Toutes les notes du site lui passent le leur.
 KIT, KIT_GRAS, KIT_ITALIQUE = "Heros", "Heros-Bold", "Heros-Italic"
 
@@ -43,6 +38,7 @@ A3_TABLEAU = 7.3               # les petits tableaux
 A3_SECTION = 7.0               # les titres de section de la colonne grise (ÉLÉVATION…)
 A3_HYPOTHESES = 6.9            # les hypothèses
 
-# --- LES TAILLES DES TABLEAUX DES NOTES D'ASSEMBLAGES sur une planche A4 (doubles cornières, plat d'âme) : le corps,
-#     l'en-tête, la référence, la formule, les données
-ASM_TABLEAU, ASM_ENTETE, ASM_REFERENCE, ASM_FORMULE, ASM_DONNEES = 6.5, 5.6, 5.6, 6.0, 7.0
+# --- LA TAILLE DES DONNÉES DU BANDEAU DES NOTES D'ASSEMBLAGES (doubles cornières, plat d'âme : les trois lignes de leur
+#     en-tête). (29/12/2026, migration, étape 5 : le corps, l'en-tête, la référence et la formule de leurs tableaux A4
+#     — 6,5, 5,6, 5,6 et 6 pt — sont partis avec cette mise en page, que le site n'imprime plus)
+ASM_DONNEES = 7.0

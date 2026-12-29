@@ -16,11 +16,12 @@ Chaque garantie rougit si on la retire :
      effort de la tige tendue) ; poignées des files et des rangées ; chaque
      cote de fabrication posée UNE fois sur la planche ; domaine : niveau 2
      (polygone) et niveau 1 (losange).
-  5. NOTE : 2 pages A4 paysage sans débordement (défaut + cas figés),
+  5. NOTE A3 (celle que le site imprime ; 29/12/2026, étape 5 — la suite SUIT : la mise en page A4 est retirée) :
+     des pages de calcul puis le plan de principe, sans débordement (défaut + cas figés),
      échelle normalisée, cartouche TIGES + visserie, conclusion EC3 / EC2 /
-     EC2-4 avec γM0 ANB et αcc ; le rédacteur au cartouche du plan ;
+     EC2-4, ANB aux références et αcc aux limites ; le rédacteur au cartouche du plan ;
      HYPOTHÈSES : les trois lignes exactes du défaut, les variantes, et sur
-     les cas figés ≤ 3 lignes ≤ 110 sans segment perdu.
+     les cas figés ≤ 3 lignes ≤ 110 sans segment sobre perdu.
   7. PROJET : la ligne qui décrit un pied (profilé, platine, massif, efforts).
 
 Lancement : python3 tests/test_pied_poteau_ecran.py
@@ -33,10 +34,10 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
+from acier.assemblages import note_a3_mots as MOTS  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import (moteur,  # noqa: E402
-                                                          schemas, note)
+                                                          schemas, note, note_a3 as N3)
+from note_a3_lue import lire  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, TYPE_ETA,  # noqa: E402
                                                                  PERIM_TOUT, MODE_COMPLET, defaults)
 from acier import projet as modele  # noqa: E402
@@ -100,42 +101,58 @@ chk("profil creux, soulèvement : vide intérieur, six tiges, quatre tiges tendu
     spr.count('class="bo"') == 7 and spr.count(">T = ") == 4)
 
 # ================================================================
-print("\n=== 5. Note (2 pages) ===")
+print("\n=== 5. Note A3 ===")
 # (24/12/2026, le harnais SUIT la raideur des tiges : Mx = 55 au lieu de 50 — le béton d'ancrage y dépasse encore 100 %)
 R = moteur.compute(dict(id_projet="Halle A", id_rep="PP1", Mx_Ed=55))
-pdf = note.generer_note(R, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
-                            "indice": "0", "visserie": "1 rondelle + 1 écrou + contre-écrou"})
-doc = pymupdf.open(stream=pdf, filetype="pdf")
-chk("deux pages A4 paysage, sans débordement, échelle et disposition exposées",
-    doc.page_count == 2 and not note.derniers_avertissements
-    and note.derniere_echelle is not None and note.derniere_disposition is not None,
-    str(note.derniers_avertissements))
-t1 = doc[0].get_text(); s1 = t1.replace(" ", "").replace("\n", "")
-chk("page 1 : bandeau, en-tête compact (poteau, platine, massif, tiges, efforts), hypothèses, tableaux",
-    "VÉRIFIÉ" in s1 and "NONVÉRIFIÉ" not in s1 and "Poteau HEA 300 S355" in t1 and "Platine 500×500×25 S355" in t1
+L = lire(N3, R, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
+                 "indice": "0", "visserie": "1 rondelle + 1 écrou + contre-écrou"})
+chk("A3 paysage : deux pages de calcul puis le plan de principe, sans débordement, échelle et disposition exposées",
+    not L.defauts() and L.rendu.note.pages == 2, str(L.defauts()))
+t1 = L.pages[0]; s1 = t1.replace(" ", "").replace("\n", "")
+n1 = " ".join(t1.split())          # le PDF coupe les lignes : on cherche dans le texte normalisé
+colle = L.calc.replace(" ", "")    # (les titres de groupe sont tracés avec un interlettrage : on les cherche sans espaces)
+# (29/12/2026 — la suite SUIT : le bandeau de la note A3 dit « À VÉRIFIER » quand le béton d'ancrage, hors périmètre,
+#  dépasse 100 % ; celui de la note A4 disait « VÉRIFIÉ » et laissait l'avertissement à la conclusion)
+chk("page 1 : bandeau « À VÉRIFIER » (béton d'ancrage hors périmètre au-delà de 100 %), en-tête compact (poteau, "
+    "platine, massif, tiges, efforts), hypothèses",
+    "ÀVÉRIFIER" in s1 and "NONVÉRIFIÉ" not in s1
+    and "à vérifier : béton d'ancrage à 105,1 %, hors périmètre EC3" in n1 and "Poteau HEA 300 S355" in t1
+    and "Platine 500×500×25 S355" in t1
     and "Massif 900×900×600 C30/37 fissuré" in t1 and "Tiges 4 × M24 8.8" in t1 and "NEd 300,0 kN" in t1
-    and "AireeﬃcaceEC3§6.2.5" in s1.replace("ffi", "ﬃ") or "AireefficaceEC3§6.2.5" in s1)
-chk("page 1 : vue en plan (répartition), coupe A-A, domaine et conclusion EC3 / EC2 / EC2-4 (γM0 ANB, αcc)",
-    "RÉPARTITION" in s1 and "COUPEA-A" in s1 and "DOMAINE(Mx,My)" in s1
-    and "selonEN1993-1-8§6.2.5et§6.2.8" in s1 and "(γM0:ANBbelge;αcc=0,85)" in s1
-    and "PIEDDEPOTEAUÀVÉRIFIER:bétond'ancrageà105,1%,horspérimètreEC3" in s1)       # lot B : le harnais suit
-chk("page 1 : le calcul de la platine à la main (moment pris de chaque côté, section au nu, épaisseur requise) et les "
-    "ancrages en information",
-    "ÉPAISSEURDELAPLATINE" in s1 and "M=T·m=40,0×45,9=1,84kNm" in s1 and "mEd=∫p·sds=13,2" in s1
-    and "face y=−h/2:M=ΣT·m=1,84kNm".replace(" ", "") in s1 and "Mpl=21,13kNm" in s1
-    and "max(tc;tN;tM;tT;tS)=14,9mmpourtp=25mm" in s1 and "INFORMATION,HORSVERDICT" in s1)
+    and "Aire efficace EC3 §6.2.5" in n1)
+chk("page 1 : vue en plan (la répartition : résultante C, tiges tendues T, axe neutre) et coupe A-A ; au pied du calcul, "
+    "la conclusion EC3 et le béton d'ancrage en information ; ANB aux références, αcc aux limites",
+    "VUEENPLAN" in s1 and "COUPEA-A" in s1 and "C = 340,0 kN" in n1 and "T = 34,9 kN" in n1 and " AN " in n1
+    and ("PIED DE POTEAU À VÉRIFIER : béton d'ancrage à 105,1 %, hors périmètre EC3 ; vérifié à l'ELU selon "
+         "EN 1993-1-8 §6.2.5 et §6.2.8 pour le reste.") in L.calc
+    and "Réserves : Béton d'ancrage (EN 1992-4) donné en information, hors verdict." in L.calc
+    and "ANB = annexe nationale belge" in n1 and "fcd = αcc·fck/γc = 0,85 × 30/1,50" in n1)       # lot B : le harnais suit
+# (29/12/2026 — la suite SUIT : la note A4 dessinait le domaine (Mx, My) à sa page 1 ; la note A3 n'en imprime pas le
+#  dessin, que l'écran garde : elle en écrit le chapitre, en information, avec son taux)
+chk("le niveau 2 (domaine exact à N donné) est écrit en information, avec son taux",
+    "Niveau 2 : domaine exact (information)" in L.calc and "η = MEd/MRd(φ) = 62,65/173,1 = 36,2 %" in L.calc)
+chk("le calcul de la platine (débord comprimé, tronçon en T, section au nu du poteau, épaisseur requise), chapitre par "
+    "chapitre, et les ancrages en information",
+    {"pc", "pt", "pts", "tpq"} <= L.chapitres
+    and "η = mEd/mRd = 13,18/35,94 = 36,7 %" in L.calc
+    and "Mpl = 0,25·b·tp²·fy/γM0 = 0,25 × 391,9 × 25² × 345/1/10⁶ = 21,13 kNm" in L.calc
+    and "η = M/Mpl = 1,836/21,13 = 8,7 %" in L.calc
+    and "treq = max(tc ; tN ; tM ; tT ; tS) = max(14,93 ; 4 ; 11,63 ; 7,766 ; 7,266) = 14,93 mm" in L.calc
+    and "η = treq/tp = 14,93/25 = 59,7 %" in L.calc and "ANCRAGES—INFORMATION,HORSVERDICT" in colle)
 Rc = moteur.compute(dict(perim=PERIM_TOUT, id_rep="PP1", Mx_Ed=55))
-pc_ = note.generer_note(Rc, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026", "indice": "0"})
-sc = pymupdf.open(stream=pc_, filetype="pdf")[0].get_text().replace(" ", "").replace("\n", "")
-chk("périmètre complet : conclusion EC3 + EC2 + EC2-4, NON VÉRIFIÉ, 2 pages sans débordement",
-    "NONVÉRIFIÉ" in sc and "selonEN1993-1-8§6.2.8,EN1992-1-1§6.7etEN1992-4" in sc and "HORSVERDICT" not in sc
-    and not note.derniers_avertissements)
-t2 = doc[1].get_text(); s2 = t2.replace(" ", "").replace("\n", "")
-chk("page 2 : PLAN DE PRINCIPE, coupe A-A, vue en plan, coupe B-B, échelle affichée",
+Lp = lire(N3, Rc, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026", "indice": "0"})
+sc = Lp.calc.replace(" ", "")
+chk("périmètre complet : conclusion EC3 + EC2 + EC2-4, NON VÉRIFIÉ, sans débordement ; plus rien « hors verdict »",
+    "NONVÉRIFIÉ" in Lp.pages[0].replace(" ", "").replace("\n", "")
+    and "PIED DE POTEAU NON VÉRIFIÉ à l'ELU selon EN 1993-1-8 §6.2.8, EN 1992-1-1 §6.7 et EN 1992-4." in Lp.calc
+    and "horsverdict" not in sc.lower() and not Lp.defauts(), str(Lp.defauts()))
+t2 = L.plan; s2 = t2.replace(" ", "").replace("\n", "")
+n2 = " ".join(t2.split())
+chk("plan de principe : coupe A-A, vue en plan, coupe B-B, échelle affichée",
     "PLANDEPRINCIPE" in s2 and all(x in s2 for x in ("COUPEA-A", "VUEENPLAN", "COUPEB-B")) and "Échelle1:" in s2)
-chk("page 2 : cartouche TIGES + visserie + Ø des trous + hef, PLATINE + mortier",
-    "500×500×25 S355" in t2 and "par tige : 1 rondelle + 1 écrou + contre-écrou" in t2 and "trous Ø26" in t2
-    and "hef 300" in t2 and "mortier 30 mm" in t2)
+chk("plan de principe : cartouche TIGES + visserie + Ø des trous + hef, PLATINE + mortier",
+    "500×500×25 S355" in n2 and "par tige : 1 rondelle + 1 écrou + contre-écrou" in n2 and "trous Ø26" in n2
+    and "hef 300" in n2 and "mortier 30 mm" in n2)
 CAS = {"massif1400": dict(bc_u=1400, lc_u=1400, hc_u=800),
        "rhs_soul": dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450, tp_u=20,
                         n_ay=3, w_x=350, w_y=360, N_Ed=-150, Mx_Ed=40, My_Ed=10, Vy_Ed=30, bc_u=1200, lc_u=1200, hc_u=800),
@@ -144,47 +161,57 @@ CAS = {"massif1400": dict(bc_u=1400, lc_u=1400, hc_u=800),
                     bc_u=1600, lc_u=1800, hc_u=1000, hef=500, d_h=60, N_Ed=1200, Mx_Ed=350, My_Ed=60, Vy_Ed=150),
        "quatre_rangees": dict(n_ay=4, w_y=420, lp_u=560, bc_u=1200, lc_u=1300, hc_u=800, N_Ed=600, Mx_Ed=120),
        "N_seul": dict(Mx_Ed=0, My_Ed=0, Vy_Ed=0, bc_u=1200, lc_u=1200)}
+RCAS = {nom: moteur.compute(cas) for nom, cas in CAS.items()}
 nb = 0
-for nom, cas in CAS.items():
-    p = note.generer_note(moteur.compute(cas), {})
-    dc = pymupdf.open(stream=p, filetype="pdf")
-    if dc.page_count != 2 or note.derniers_avertissements or note.derniere_echelle is None:
+for nom, Rk in RCAS.items():
+    Lk = lire(N3, Rk)
+    if Lk.defauts():
         nb += 1
-        print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
-chk(f"les {len(CAS)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
+        print("      ", nom, Lk.defauts())
+chk(f"les {len(CAS)} cas figés : des pages de calcul puis le plan de principe, échelle trouvée, sans débordement",
+    nb == 0 and len(CAS) == 6, f"{nb} {len(CAS)}")
 # (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Les contrôles qui suivent vivaient dans la
 # partie « Charte ergonomique », partie avec l'écran Streamlit parce que ses entrées étaient LUES dans sa session ; leur
 # sujet — le cartouche et les hypothèses de la note — est du code que le site garde. Ils sont rétablis sur les valeurs par
-# défaut du moteur : les mêmes entrées, les mêmes lignes attendues au caractère près. L'export texte, lui, est parti.
+# défaut du moteur : les mêmes entrées. L'export texte, lui, est parti.
+# (29/12/2026 — la suite SUIT : ils lisent désormais la note A3 ; ses lignes d'hypothèses sont SOBRES — c, Aeff, fjd, ΣT
+#  se lisent aux chapitres, γM0 et γM2 au tableau des limites)
 Rr = moteur.compute(dict(id_red="J. Dupont"))
-pr = pymupdf.open(stream=note.generer_note(Rr, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
-                                                "indice": "0"}), filetype="pdf")
-chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) (amendement 3)",
-    "J.Dupont" in pr[1].get_text().replace(" ", ""))
-chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11), ≤ 110 caractères ; « Aire efficace EC3 §6.2.5 » gardé",
-    note.lignes_hypotheses(R0) == [
+Lr = lire(N3, Rr, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026", "indice": "0"})
+chk("le rédacteur saisi est imprimé à la page 1 et au cartouche du plan (amendement 3)",
+    "J. Dupont" in " ".join(Lr.pages[0].split()) and "J.Dupont" in Lr.plan.replace(" ", ""))
+hyp = N3.type_de(R0).hypotheses(R0)
+chk("HYPOTHÈSES du défaut : trois lignes exactes, ≤ 110 caractères, imprimées sur la page 1 ; « Aire efficace EC3 §6.2.5 » gardé",
+    hyp == [
         "Périmètre EN 1993-1-8 : platine, tiges, poteau, cordons, appui fjd ; béton d'ancrage EN 1992-4 en information.",
-        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 32 kN.",
-        "Verdict niveau 1 ; tiges coulées (ψM,N = 1) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."],
-    str(note.lignes_hypotheses(R0)))
-chk("variantes : périmètre complet (ligne 1), crosse et scellée (ligne 3)",
-    note.lignes_hypotheses(moteur.compute(dict(perim=PERIM_TOUT)))[0]
+        "Aire efficace EC3 §6.2.5 (βj 2/3) ; platine rigide ; verdict niveau 1 ; tiges coulées (ψM,N = 1).",
+        "γc 1,50 · γMc 1,50."]
+    and all(x in " ".join(Lr.pages[0].split()) for x in hyp),
+    str(hyp))
+
+
+def _hyp(**entrees):
+    Rv = moteur.compute(dict(**entrees))
+    return N3.type_de(Rv).hypotheses(Rv)
+
+
+chk("variantes : périmètre complet (ligne 1), crosse et scellée (ligne 2)",
+    _hyp(perim=PERIM_TOUT)[0]
     == "Périmètre complet : EN 1993-1-8 et EN 1992-4, béton d'ancrage dans le verdict."
-    and note.lignes_hypotheses(moteur.compute(dict(typ_a=TYPE_CROSSE)))[2]
-    == "Verdict niveau 1 ; tiges à crosse (adhérence) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."
-    and "tiges scellées (ETA)" in note.lignes_hypotheses(moteur.compute(dict(typ_a=TYPE_ETA)))[2])
+    and _hyp(typ_a=TYPE_CROSSE)[1]
+    == "Aire efficace EC3 §6.2.5 (βj 2/3) ; platine rigide ; verdict niveau 1 ; tiges à crosse (adhérence)."
+    and "tiges scellées (ETA)" in _hyp(typ_a=TYPE_ETA)[1])
 pertes, trop = [], []
-for nom, cas in CAS.items():
-    Rc = moteur.compute(cas)
-    ls = note.lignes_hypotheses(Rc)
+for nom, Rk in RCAS.items():
+    ls = N3.type_de(Rk).hypotheses(Rk)
     if len(ls) > 3 or any(len(x) > 110 for x in ls):
         trop.append(nom)
     txt = " ".join(ls)
-    for sg in note.segments_hypotheses(Rc):
+    for sg in MOTS.segments_sobres(note.segments_hypotheses(Rk)):
         formes = [sg] if isinstance(sg, str) else list(sg)
         if not any(f[1:] in txt for f in formes):
             pertes.append((nom, formes[-1][:30]))
-chk(f"les {len(CAS)} cas figés : ≤ 3 lignes ≤ 110, aucun segment perdu (2 pages sans débordement : section 5)",
+chk(f"les {len(CAS)} cas figés : ≤ 3 lignes ≤ 110, aucun segment sobre perdu (pages sans débordement : ci-dessus)",
     not trop and not pertes, str([trop, pertes]))
 
 # ================================================================

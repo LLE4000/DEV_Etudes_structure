@@ -2,7 +2,7 @@
 """La note de calcul A3 PAYSAGE des assemblages — les DESSINS (une responsabilité : ce que la note A3 dessine des
 schémas du type, et le plan de principe sur l'A3).
 
-Les dessins sont ceux de l'écran (``<type>/schemas.py``) et le plan de principe celui de la note A4 du type, mêmes
+Les dessins sont ceux de l'écran (``<type>/schemas.py``) et le plan de principe celui du ``note.py`` du type, mêmes
 vues, mêmes échelles normalisées, même cartouche — qui dit « A3 paysage » (``plan_a3``). La colonne grise du gabarit
 (``acier/note_a3/dessins.py``) les lit par ``DessinateurSchemas`` : leur boîte, leur taille de texte, leur plus petit
 texte, et ``rapport.peindre``. Sur le papier, deux choses changent (``dessin_note``) :
@@ -104,7 +104,7 @@ def texte_minimal(dessin, fmin):
 
 
 def plan_a3(plan):
-    """Le plan de principe du type (``plan`` : sa classe de la note A4), sur une A3 : son cartouche dit le papier, ses
+    """Le plan de principe du type (``plan`` : sa classe, de son ``note.py``), sur une A3 : son cartouche dit le papier, ses
     vues sont celles de la note (``dessin_note``), aucun texte sous 6 pt imprimés (``texte_minimal`` : à l'échelle
     1:``dnm``, un texte de ``f`` mm de la scène s'imprime à ``f/dnm`` mm)."""
 

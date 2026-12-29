@@ -125,12 +125,6 @@ def sens_trigo(poly: Sequence[Point]) -> List[Point]:
     return p if aire_signee(p) >= 0 else [p[0]] + p[:0:-1]
 
 
-def sens_horaire(poly: Sequence[Point]) -> List[Point]:
-    """Le polygone dans le sens horaire, en gardant son premier sommet."""
-    p = [tuple(q) for q in poly]
-    return p if aire_signee(p) <= 0 else [p[0]] + p[:0:-1]
-
-
 def _croise(p1: Point, p2: Point, q1: Point, q2: Point) -> bool:
     """Les segments p1-p2 et q1-q2 se coupent-ils franchement ?"""
     def o(a, b, c):

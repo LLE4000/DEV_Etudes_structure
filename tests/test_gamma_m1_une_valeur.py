@@ -36,12 +36,13 @@ sys.path.insert(0, RACINE)
 os.chdir(RACINE)
 
 from acier.assemblages import gamma_m1 as GM  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import entrees as EPP, note as NPP  # noqa: E402
-from acier.assemblages.poutre_poutre.eclisses import entrees as EEC, moteur as MEC, note as NEC  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import entrees as EPA, moteur as PLA, note as NPA  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import entrees as EPP, note_a3 as NPP  # noqa: E402
+from acier.assemblages.poutre_poutre.eclisses import entrees as EEC, moteur as MEC, note_a3 as NEC  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import entrees as EPA, moteur as PLA, note_a3 as NPA  # noqa: E402
 from acier.barre import parametres as PA  # noqa: E402
 from acier.flambement import entree as FLE  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
+from note_a3_lue import lire  # noqa: E402
 
 OK, KO = [], []
 
@@ -129,21 +130,44 @@ relue = A.normaliser({"version": 1, "assemblages": [ancienne], "actif": 0, "note
 R1 = A.moteur(A.CONFIGS["plat_ame"], relue["values"])
 chk("une note du plat d'âme enregistrée avec 1,10 : relue, elle garde 1,10 et son résultat, 95,1 %",
     relue["values"]["gamma_M1"] == 1.1 and pres(100 * R1.ck["plt"].eta, 95.1, 0.05), (relue["values"]["gamma_M1"], R1.ck["plt"].eta))
-for cle, note in (("plat_ame", NPA), ("plat_ame_poteau", NPP), ("eclisses", NEC)):
-    neuve, vieille = (" ".join(note.lignes_hypotheses(A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"]))) for x in ({}, {"gamma_M1": 1.1}))
-    chk(f"{cle} · la note écrit « γM1 = 1,00 (ANB) » ; une valeur de 1,10 s'écrit « γM1 = 1,10 », sans le nom de l'annexe",
-        "γM1 = 1,00 (ANB)" in neuve and "γM1 = 1,10 " in vieille and "1,10 (ANB)" not in vieille, (neuve[-120:], vieille[-120:]))
+# (29/12/2026, étape 5 : la mise en page A4 des notes d'assemblages est retirée — la suite SUIT.) Les deux contrôles qui
+# suivent lisaient ``note.lignes_hypotheses`` (les trois lignes de l'en-tête A4). Ils lisent ce que le site imprime : les
+# hypothèses de la note A3 et sa page. Pour γM0, que la note A3 n'écrit pas dans ses hypothèses (il se lit au tableau des
+# limites : « fy/γM0 = 355/1,00 »), le premier contrôle lit les SEGMENTS que la note rend sobres (``segments_hypotheses``),
+# où le nom de l'annexe se décide toujours, et un second lit la page. Constat laissé à la relecture norme par norme : la
+# note A3 n'écrit plus l'origine « ANB » de γM0.
+def formes(segments):
+    return " | ".join(f for s in segments for f in (s if isinstance(s, tuple) else (s,)))
+
+
+for cle, n3 in (("plat_ame", NPA), ("plat_ame_poteau", NPP), ("eclisses", NEC)):
+    lues = []
+    for x in ({}, {"gamma_M1": 1.1}):
+        R_ = A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"])
+        L = lire(n3, R_, {})
+        lues.append((" ".join(n3.TYPE.hypotheses(R_)), L.calc, L.defauts()))
+    (neuve, page_n, d_n), (vieille, page_v, d_v) = lues
+    chk(f"{cle} · la note A3 écrit « γM1 = 1,00 (ANB) » (hypothèses et page) ; une valeur de 1,10 s'écrit « γM1 = 1,10 », sans le nom de l'annexe",
+        "γM1 = 1,00 (ANB)" in neuve and page_n.count("γM1 = 1,00 (ANB)") == 1 and "γM1 = 1,10" in vieille and page_v.count("γM1 = 1,10") == 1
+        and not any("1,10 (ANB)" in t_ for t_ in (vieille, page_v)) and "γM1 = 1,00" not in page_v and not d_n and not d_v,
+        (neuve[-120:], vieille[-120:], d_n, d_v))
 
 # (relecture du 24/12/2026) le même nom suivait un γM0 saisi, dans les autres notes, et les deux coefficients du flambement
 for cle, chemin in (("doubles_cornieres_poteau", "poutre_poteau.doubles_cornieres_poteau"), ("platine_about", "poutre_poutre.platine_about"),
                     ("platine_about_poteau", "poutre_poteau.platine_about_poteau"), ("platine_beton", "pied_poteau.platine_beton.manuel")):
     note = importlib.import_module(f"acier.assemblages.{chemin}.note")
-    dites = []
+    n3 = importlib.import_module("acier.assemblages." + chemin.removesuffix(".manuel") + ".note_a3")
+    dites, limites, pages = [], [], []
     for x in ({}, {"gamma_M0": 1.05}):
         R_ = A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"])
-        dites.append(" ".join(note.lignes_hypotheses(R_)))
-    chk(f"{cle} · « γM0 1,00 (ANB) » ; un γM0 saisi à 1,05 s'écrit « γM0 1,05 », sans le nom de l'annexe (avant : « 1,05 (ANB) »)",
+        dites.append(formes(note.segments_hypotheses(R_)))
+        L = lire(n3, R_, {})
+        pages.append(L.calc)
+        limites.append((sorted(set(re.findall(r"/γM0 = [\d,]+/([\d,]+)", L.calc))), L.defauts()))
+    chk(f"{cle} · segments d'hypothèses : « γM0 1,00 (ANB) » ; un γM0 saisi à 1,05 s'écrit « γM0 1,05 », sans le nom de l'annexe (avant : « 1,05 (ANB) »)",
         "γM0 1,00 (ANB)" in dites[0] and "γM0 1,05 · " in dites[1] and "1,05 (ANB)" not in dites[1], [d[-140:] for d in dites])
+    chk(f"{cle} · note A3 : les limites lisent le γM0 du calcul (« fy/γM0 = …/1,00 » ; « …/1,05 » pour un γM0 saisi) et la page n'écrit jamais « 1,05 (ANB) »",
+        limites == [(["1,00"], []), (["1,05"], [])] and "1,05 (ANB)" not in pages[1], limites)
 from api_web import flambement as FL  # noqa: E402
 rendus = []
 for saisies in ((), (("gamma_M1", "1,1"),), (("gamma_M0", "1,05"),)):

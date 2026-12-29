@@ -68,6 +68,10 @@ copies Streamlit change, le test rougit.
 > aussi dans la peau) : les deux bases inférieures sont dans la peau (`predalle` : c + Ø/2 ; la secondaire, posée sur la
 > principale, est empilée par le site), les renforts inférieurs sur la prédalle (`sur_predalle` : h_pre + Ø/2), les
 > couches supérieures c + Ø/2. Exemple (c = 3, h_pre = 6, jeu 1) : base Ø10 3,5 → 4,5 ; renfort Ø12 6,6 → 8,0.
+>
+> **29/12/2026 (migration vers le seul site, étape 5)** — `distance_auto`, que plus rien n'appelait depuis cette
+> révision, est retirée du moteur : la position réelle d'une couche est `position_auto`, et son axe de calcul
+> `beton/position.axe_calcul(position, jeu, arrondi)`, que `verifier` appelle.
 
 ⌈x⌉₀,₅ : arrondi au 0,5 cm **supérieur** de Ø/2 (Ø en mm, /20 → cm). Un enrobage nul est lu 3,0 cm (« or 3.0 ») et une
 peau nulle 6,0 cm (« or 6.0 », inatteignable : h_pre ≥ 3). Un axe saisi (colonne « Dist. axe ») remplace l'automatique ;
@@ -87,7 +91,7 @@ M.nouvelle_predalle() -> dict        # « Prédalle 1 », bande 100 × 22 cm don
 M.nouvelle_section(nom="A") / M.nouvelle_couche(base=True) / M.nom_section_suivant(predalle)   # ceux des dalles
 M.normaliser(predalle) -> dict       # complétée et contrôlée ; ValueError hors du domaine de l'écran (la peau d'abord)
 M.h_pre_max(h) -> float              # _h_pre_max : max(3, min(15, h − 1))
-M.distance_auto(c, rang, face, principale, enrobage, jeu, h_pre) -> float
+M.position_auto(c, rang, face, principale, enrobage, h_pre) -> float   # la position RÉELLE (cm) ; l'axe : position.axe_calcul
 M.pose(face, rang, principale) -> "predalle" | "sur_predalle" | "superieure"
 M.verifier(predalle) -> dict         # le calcul de toutes les sections
 M.candidats_base(predalle, i_section, face, familles=None) -> list   # l'axe de chaque candidat recalculé par la règle prédalle

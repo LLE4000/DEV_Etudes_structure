@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""La note A3 paysage du PIED DE POTEAU (platine sur béton) — le générateur de sa note au gabarit A3 des notes acier,
-à la signature de la note A4 (``generer_note(R, infos, chemin)``), pour ses DEUX modes : la vérification complète
-(``moteur.py``) et le calcul manuel de la platine (``manuel/moteur.py``), choisi comme la note A4 le fait (``R.mode``).
-Le document l'appelle (``acier/assemblages/note_a3.py`` : ``TYPES``, lot NA3).
+"""La note A3 paysage du PIED DE POTEAU (platine sur béton) — le générateur de sa note au gabarit A3 des notes acier
+(``generer_note(R, infos, chemin)``), pour ses DEUX modes : la vérification complète (``moteur.py``) et le calcul
+manuel de la platine (``manuel/moteur.py``), choisi par ``R.mode`` (``type_de``). Le document l'appelle
+(``acier/assemblages/note_a3.py`` : ``generateur``).
 
 Ce fichier ne fait que NOMMER ce que la note A3 lit de chaque mode : son développement (``developpement.py``,
 ``manuel/developpement.py``, écrits par le moteur), sa synthèse, ses schémas (la colonne du dessin montre la vue en plan
-— la répartition — et la coupe A-A ; la coupe B-B reste au plan de principe), sa notation, de sa note A4 le bandeau, les
+— la répartition — et la coupe A-A ; la coupe B-B reste au plan de principe), sa notation, de son ``note.py`` le bandeau, les
 segments des hypothèses et le plan de principe ; sa conclusion (``verdict``, ``verdict_manuel``) : le verdict et les
 réserves ouvertes (``note_a3_verdict``)."""
 from acier.formats import F

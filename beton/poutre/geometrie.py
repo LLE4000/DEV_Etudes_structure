@@ -22,11 +22,6 @@ def aire_barre(d_mm: float) -> float:
     return math.pi * (d_mm / 2.0) ** 2
 
 
-def arrondi_demi_cm(x_cm: float) -> float:
-    """Arrondi au 0,5 cm SUPÉRIEUR — _round_up_to_half_cm."""
-    return math.ceil(float(x_cm) * 2.0) / 2.0
-
-
 def enrobage_de_calcul(enrobage: float) -> float:
     """L'enrobage (cm) qui place le lit 1 : la saisie, sauf un enrobage NUL, que le module lit 3,0 cm
     (« or 3.0 » dans _auto_dist_lit, alors que son écran accepte 0). Défaut du module reproduit,

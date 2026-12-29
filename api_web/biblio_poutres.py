@@ -340,11 +340,6 @@ def _cle_M(sol) -> str:
     return f"M_{app['nom']}" if abs(app["x"] - e["M_min"][1]) < 1e-9 * sol.L else "M_min"
 
 
-# ================================================================================================ la feuille : superposition
-def _terme(sym: str, num: str, signe: float = 1.0) -> Tuple[str, str]:
-    return sym, num
-
-
 def _joindre(termes: Sequence[str]) -> str:
     """« a + b − c » depuis des termes qui portent leur signe (« −C/L » commence par un moins)."""
     s = ""

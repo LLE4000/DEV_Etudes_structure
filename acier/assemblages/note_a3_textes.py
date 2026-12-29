@@ -17,14 +17,14 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
   ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
 - le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre), la géométrie quand
   elle ne va pas, et « Taux maximal … — dimensionnant : … » (``note_a3_verdict.recap_fin``) ;
-- le bandeau de la note A4 du type, réemployé : son taux et sa dimensionnante sont ceux de l'ASSEMBLAGE
+- le bandeau du type (la ``Note`` de son ``note.py``), réemployé : son taux et sa dimensionnante sont ceux de l'ASSEMBLAGE
   (``note_a3_verdict`` : la règle de l'écran du site), ses alertes passent dans la conclusion ;
 - les hypothèses sobres (``note_a3_mots.hypotheses``, nommées par chaque type) et la CONCLUSION — le verdict et les
   réserves ouvertes (``note_a3_verdict.conclusion``), posée par le kit sous le récapitulatif ;
 - le vocabulaire de la note : la poutre portée et la poutre porteuse (``note_a3_mots.vocabulaire``) ; un renvoi à un
   autre chapitre se lit par son numéro (« § 4 », ``composer.renvoyer``).
 
-``T`` est la description d'un type (``note_a3.Type``) : sa note A4, son plan de principe, son développement, sa
+``T`` est la description d'un type (``note_a3.Type``) : sa ``Note``, son plan de principe, son développement, sa
 synthèse, ses schémas, sa notation."""
 from dataclasses import replace
 
@@ -196,7 +196,7 @@ def _vue(fabrique, R, opt):
 def page(T, R, doc_meta):
     """La ``Page`` A3 d'un assemblage du type ``T``."""
     sans = ST.sans_taux(doc_meta)
-    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau de la note A4, réemployé…
+    a4 = T.note(R, doc_meta, "toutes")                 # le bandeau du type (son ``note.py``), réemployé…
     conclusion = VD.conclusion(T, a4, R, sans)         # (ses alertes, lues avant que le bandeau ne les rende)
     a4.DECIMALES_ELEMENTS = DECIMALES                  # … ses taux à une décimale, par la règle des chapitres…
     a4.taux = lambda eta, nd, ok=True: pct_vu(eta, ok, nd)

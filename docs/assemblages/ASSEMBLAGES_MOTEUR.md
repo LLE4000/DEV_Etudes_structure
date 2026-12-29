@@ -854,6 +854,12 @@ note charge (`note_assemblages.etat_releve` : les huit types, le pied dans ses d
   phrase de la résistance du joint par éclisses et le `PlanPrincipe…` ; la branche A4 de `note_a3.generateur` / `en_a3`,
   de `rapport_projet.papier`, `lignes_sommaire`, `ligne_recap_sommaire` et `_page_erreur` (papier A4). Aucun fichier
   ne quitte le paquet de la note : les `note.py` y restent, importés par les `note_a3.py`.
+- **Retiré le 29/12/2026** (migration vers le seul site, étape 5) : ce code mort est parti — `generer_note` et la mise
+  en page A4 des neuf `note.py` (les huit types et le calcul manuel de la platine), la branche A4 de l'aiguillage et du
+  rapport de projet. Chaque `note.py` ne garde que ce que la note A3 lit : la classe `Note` (le bandeau et ses
+  crochets), `segments_hypotheses`, la phrase de la résistance du joint par éclisses, le `PlanPrincipe…`. Les
+  contrôles qui lisaient la page A4 lisent la note A3, ou sont retirés avec leur raison :
+  `docs/site/mesures/2026-12-29_notes_retirees_et_copies.md`.
 
 ### 6. Relecture du 13/12/2026 : ce qui a été corrigé
 

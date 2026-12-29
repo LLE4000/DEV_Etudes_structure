@@ -149,7 +149,6 @@ def _unites_insecables(texte):
 #   stirrups        : lignes étriers/épingles [{d, brins}] (dessin)
 #   ta_global       : taux d'armature global de la poutre (kg/m³) ou None
 ETAT_LABELS = {"ok": "Vérifié", "warn": "À surveiller", "nok": "Non vérifié"}
-_ETAT_NDC = {"ok": "ok", "warn": "att", "nok": "ko"}
 
 
 def construire_doc(infos, date_defaut=""):

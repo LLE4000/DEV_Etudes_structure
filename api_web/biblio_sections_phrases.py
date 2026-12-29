@@ -148,11 +148,6 @@ def _mot(valeur: str, cle: str, cotes: Dict[str, Dict]) -> Mot:
     return (valeur, cle if cle in cotes else None)
 
 
-def _val(cotes: Dict[str, Dict], cle: str, defaut=None):
-    c = cotes.get(cle)
-    return c["valeur"] if c is not None else defaut
-
-
 def _hote(o: Dict, par_id: Dict[int, Dict]) -> Optional[Dict]:
     h = o["forme"].get("hote")
     return par_id.get(h) if isinstance(h, int) and not isinstance(h, bool) else None

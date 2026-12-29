@@ -100,7 +100,6 @@ def fin_interaction(inter, mot):
 
 
 _IDENT = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(])")   # (``acier.substitution``)
-_FONCTIONS = {"sqrt", "min", "max", "abs", "pi"}
 
 
 def _au_niveau(expr):

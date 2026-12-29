@@ -134,8 +134,6 @@ TYPES_VARIANTES = ("Poutre", "Poteau")                  # le menu « Largeur min
 
 # ============================================================ les textes de l'écran (libellés, aides, captions)
 TITRE = "Calcul de l'enrobage du béton"
-CAPTION_TITRE = ("Enrobage nominal retenu = max( durabilité EN 1992-1-1 ; feu EN 1992-1-2 méthode tabulée ). "
-                 "Valeurs Annexe nationale belge — à valider par l'ingénieur.")
 AIDE_ETRIER = "Décompté dans la vérification au feu (a mesuré à l'axe de la barre principale)."
 AIDE_DELTA_DEV = "10 mm par défaut ; peut être réduit avec contrôle qualité renforcé (ANB)."
 AIDE_CLASSE_STRUCT = ("S4 = référence (durée de vie 50 ans). Ajustée selon durée de vie, "
@@ -144,7 +142,6 @@ AIDE_LARGEUR = "À largeur plus grande, la distance à l'axe requise diminue."
 CAPTION_FEU = ("μ_fi ≈ 0,7 (taux d'exploitation courant). Pour poteaux/voiles très chargés, "
                "vérifier les tableaux complets.")
 LIBELLE_FEU = "Vérifier la résistance au feu (méthode tabulée EN 1992-1-2)"
-INVITE_FEU = "- Cochez « Vérifier la résistance au feu » pour l'inclure."
 
 # le guide « Comment choisir la classe d'exposition ? » (markdown de l'écran, mot pour mot)
 GUIDE_INTRO = ("La classe d'exposition décrit **l'agression environnementale** subie par le béton. "

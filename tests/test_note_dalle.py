@@ -1045,9 +1045,11 @@ rl_plus = sorted(set(s_d.get("reportlab", [])) - set(s_p.get("reportlab", [])))
 print("     · fichiers du dépôt chargés en plus de la note de la poutre, hors des paquets entiers du moteur :", hors_paquets)
 print("     · fichiers de reportlab en plus :", rl_plus)
 print("     · polices lues :", s_d.get("polices"))
+# (29/12/2026, migration, étape 5 : la seconde table des treillis, modules/treillis.py, est retirée — la note lit
+#  beton/treillis.py, qui est dans le paquet du moteur ; il ne reste donc qu'UN fichier à ajouter au paquet de la note)
 chk("ce que la note de la dalle charge de plus que celle de la poutre, hors des paquets du moteur : exactement "
-    "modules/export_pdf_dalle.py et modules/treillis.py (à ajouter au paquet de la note), aucun fichier de reportlab de plus",
-    hors_paquets == ["modules/export_pdf_dalle.py", "modules/treillis.py"] and not rl_plus, (hors_paquets, rl_plus))
+    "modules/export_pdf_dalle.py (à ajouter au paquet de la note), aucun fichier de reportlab de plus",
+    hors_paquets == ["modules/export_pdf_dalle.py"] and not rl_plus, (hors_paquets, rl_plus))
 
 # ---------------------------------------------------------------- ce que les suites d'ÉCRAN contrôlaient de la note
 # (28/12/2026, migration vers le seul site, étape 3) tests/test_dalle_bidir.py (§ 3 et 3b) et tests/test_predalle.py (§ 4)

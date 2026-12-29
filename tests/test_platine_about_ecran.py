@@ -11,10 +11,11 @@ Chaque garantie rougit si on la retire :
      glisse QUE verticalement (pas de jeu gh) ; renvois de perçage, zt ;
      répartition des cotes SANS doublon sur le plan de principe ; les
      semelles de la vue en plan.
-  6. NOTE : 2 pages A4 paysage sans débordement (défaut + cas figés),
-     échelle normalisée, cartouche PLATINE + visserie + rédacteur, γM0 ANB ;
-     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts de la charte) ; sur les
-     cas figés : aucun segment perdu, un § du guide toujours précédé de
+  6. NOTE A3 (celle que le site imprime ; 29/12/2026, étape 5 — la suite SUIT : la mise en page A4 est retirée) :
+     des pages de calcul puis le plan de principe, sans débordement (défaut + cas figés),
+     échelle normalisée, cartouche PLATINE + visserie + rédacteur, γM0 au tableau des limites ;
+     HYPOTHÈSES ≤ 3 lignes ≤ 110 (textes exacts, sobres) ; sur les
+     cas figés : aucun segment sobre perdu, un § du guide toujours précédé de
      « MSB P5 », une fois par ligne ; les GROUPES des entrées sans note morte.
 
 Lancement : python3 tests/test_platine_about_ecran.py
@@ -28,9 +29,10 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
-from acier.assemblages.poutre_poutre.platine_about import (entrees, moteur, schemas, note)  # noqa: E402
+from acier.assemblages import note_a3_mots as MOTS  # noqa: E402
+from acier.assemblages.poutre_poutre.platine_about import (entrees, moteur, schemas, note,  # noqa: E402
+                                                           note_a3 as N3)
+from note_a3_lue import lire  # noqa: E402
 
 OK, KO = [], []
 
@@ -115,79 +117,86 @@ chk("vue en plan : semelle de la porteuse entière (± bP/2), semelle de la port
     and semelles_dessus_ok(moteur.compute(dict(profil_P="IPE 300", d_top=50, d_nt=0, l_n=0, z_C=55)))
     and semelles_dessus_ok(moteur.compute(dict(l_n=300))))
 # ================================================================
-print("\n=== 6. Note (2 pages) ===")
+print("\n=== 6. Note A3 ===")
 R = moteur.compute(dict(id_projet="Halle A", id_rep="P3/S9", id_red="J. Dupont"))
-pdf = note.generer_note(R, {"nom_projet": "Halle A", "partie": "P3/S9", "date": "30/10/2026",
-                            "indice": "0", "visserie": "1 rondelle + 1 écrou"})
-doc = pymupdf.open(stream=pdf, filetype="pdf")
-chk("deux pages A4 paysage, sans débordement, échelle et disposition exposées",
-    doc.page_count == 2 and not note.derniers_avertissements
-    and note.derniere_echelle is not None and note.derniere_disposition is not None,
-    str(note.derniers_avertissements))
-t1 = doc[0].get_text(); s1 = t1.replace(" ", "").replace("\n", "")
-chk("page 1 : bandeau, en-tête compact, hypothèses, tableaux, conclusion",
+L = lire(N3, R, {"nom_projet": "Halle A", "partie": "P3/S9", "date": "30/10/2026",
+                 "indice": "0", "visserie": "1 rondelle + 1 écrou"})
+chk("A3 paysage : deux pages de calcul puis le plan de principe, sans débordement, échelle et disposition exposées",
+    not L.defauts() and L.rendu.note.pages == 2, str(L.defauts()))
+t1 = L.pages[0]; s1 = t1.replace(" ", "").replace("\n", "")
+n1 = " ".join(t1.split())          # le PDF coupe les lignes : on cherche dans le texte normalisé
+chk("page 1 : bandeau, en-tête compact, hypothèses ; la conclusion au pied du calcul",
     "VÉRIFIÉ" in s1 and "Platine 190×150×10 S355" in t1 and "Groupe 3 × 2 (p3 90, 1 plan)" in t1
     and "VEd 125,0 kN" in t1 and "rotule à la face de l'âme porteuse" in t1
-    and "PLATINE D'ABOUT" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
-chk("page 1 : conclusion avec γM0 ANB (pas de γM1 : aucune instabilité ici)",
-    "(γM0 : ANB belge)" in t1 and "γM1" not in t1)
-lignes = note.lignes_hypotheses(R)
-chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères (note_kit.empaqueter)",
-    1 <= len(lignes) <= 3 and all(len(l) <= 110 for l in lignes), str([len(l) for l in lignes]))
+    and "PLATINE D'ABOUT" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in L.calc)
+# (29/12/2026 — la suite SUIT : la note A4 écrivait « (γM0 : ANB belge) » à sa conclusion ; la note A3 écrit γM0 avec sa
+#  valeur au tableau des limites de calcul, et n'en répète pas l'origine — constat porté à la relecture de l'étape 7)
+chk("les limites de calcul écrivent γM0 avec sa valeur (pas de γM1 : aucune instabilité ici)",
+    "fy/γM0 = 355/1,00" in L.calc and "γM1" not in " ".join(L.pages))
+lignes = N3.TYPE.hypotheses(R)
+chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères, imprimées sur la page 1 (note_a3_mots.hypotheses)",
+    1 <= len(lignes) <= 3 and all(len(l) <= 110 for l in lignes) and all(l in n1 for l in lignes),
+    str([len(l) for l in lignes]))
 # lot A (16/11/2026) : le harnais suit — βw·γM2·fy/(√2·fu) avec fu = 470 (tableau 3.3 ANB) : 0,55 → 0,60·tw
-chk("HYPOTHÈSES : textes exacts de la charte (défaut : NEd = 0, grugeage, cat A)",
+# (29/12/2026 — la suite SUIT : les lignes de la note A3 sont SOBRES ; γM0 et γM2 se lisent au tableau des limites)
+chk("HYPOTHÈSES : textes exacts (défaut : NEd = 0, grugeage, cat A)",
     lignes == ["Articulé : rotule à la face de l'âme porteuse (MSB P5 §2.2) ; groupe centré, VEd/n par boulon.",
                "Platine : hp ≥ 1,36·p3 → rupture de bloc, k = 1,0 ; grugeage : section réduite, bras tp + c "
                "(MSB P5 §4.2.4).",
                # (lot de clôture du 27/11/2026, L19 : le harnais suit — cordons hp − 2a, poutre grugée maintenue au déversement)
-               "Cordons hp − 2a, pleine résistance 0,60·tw = 5,1 mm ; γM0 1,00 (ANB) · γM2 1,25 ; maintenue au déversement."],
+               "Cordons sur hp − 2a (§4.5.1, §4.5.3.3), pleine résistance 0,60·tw = 5,1 mm ; maintenue au déversement."],
     str(lignes))
-l_elu = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, cat="B")))
-l_ty = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, p3_u=140, bp_u=200, hp_u=180,
-                                                   n1_u=2, p1_u=80, e1_u=50)))
-l_ty2 = note.lignes_hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, d_nt=0, l_n=0, cat="B", gamma_M2n=1.2)))
+R_ty2 = moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, d_nt=0, l_n=0, cat="B", gamma_M2n=1.2))
+l_elu = N3.TYPE.hypotheses(moteur.compute(dict(N_Ed=60, cat="B")))
+l_ty = N3.TYPE.hypotheses(moteur.compute(dict(N_Ed=60, nat_N=entrees.NAT_TYING, p3_u=140, bp_u=200, hp_u=180,
+                                               n1_u=2, p1_u=80, e1_u=50)))
+l_ty2 = N3.TYPE.hypotheses(R_ty2)
 # Point 10 de la consolidation (01/11/2026) : un § du guide porte TOUJOURS « MSB P5 » (un § nu est de l'EN 1993-1-8) ;
 # le paquetage (lexicographique, « MSB P5 » une fois par ligne si possible) garde les formes longues des cordons.
 chk("HYPOTHÈSES : variantes (NEd ELU cat B ; tying k = 0,5 ; tying sans grugeage, γM2 ≠ γM2,net)",
     # (lot de clôture du 27/11/2026, L19 : le harnais suit — cordons hp − 2a, poutre grugée maintenue au déversement ; la forme la plus courte des cordons garde la gorge, sans le facteur 0,60·tw)
-    l_elu[1:] == ["Platine hp ≥ 1,36·p3 → k = 1,0 ; grugeage : bras tp + c (MSB P5 §4.2.4) ; NEd ELU avec VEd (§6.2.4).",
-                  "Cordons hp − 2a, pleine résistance 5,1 mm ; γM0 1,00 (ANB) · γM2 1,25 · γM3 1,25 ; maintenue au déversement."]
+    l_elu[1:] == ["Platine : hp ≥ 1,36·p3 → rupture de bloc, k = 1,0 ; grugeage : section réduite, bras tp + c "
+                  "(MSB P5 §4.2.4).",
+                  "NEd ELU avec VEd (§6.2.4) ; cordons hp − 2a, pleine résistance 5,1 mm ; γM3 1,25 ; maintenue au déversement."]
     and l_ty[1:] == ["Platine hp < 1,36·p3 → k = 0,5 ; grugeage : bras tp + c (MSB P5 §4.2.4) ; tying : fu/γMu "
                      "(MSB P5 §2.3).",
-                     "Cordons hp − 2a, pleine résistance 5,1 mm ; γM0 1,00 (ANB) · γM2 1,25 · γMu 1,10 ; maintenue au déversement."]
+                     "Cordons hp − 2a, pleine résistance 0,60·tw = 5,1 mm ; γMu 1,10 ; maintenue au déversement (saisie)."]
     and l_ty2[1:] == ["Platine : hp ≥ 1,36·p3 → rupture de bloc, k = 1,0 ; tying : force de chaînage seule, "
                       "fu/γMu (MSB P5 §2.3).",
-                      "Cordons hp − 2a, pleine résistance 5,1 mm ; γM0 1,00 · γM2 1,25 · γM2,net 1,20 · "
-                      "γM3 1,25 · γMu 1,10."],
+                      "Cordons sur hp − 2a (§4.5.1, §4.5.3.3), pleine résistance 0,60·tw = 5,1 mm ; γM3 1,25 · γMu 1,10."],
     str(l_elu + l_ty + l_ty2))
-t2 = doc[1].get_text(); s2 = t2.replace(" ", "").replace("\n", "")
-chk("page 2 : PLAN DE PRINCIPE, trois vues titrées, échelle affichée",
+# (29/12/2026) γM2,net ≠ γM2 n'est plus dit aux hypothèses de la note A3 : il se lit, avec sa valeur, aux limites de calcul
+chk("γM2,net ≠ γM2 : la limite de la section nette l'écrit avec sa valeur (fu/γM2,net = 470/1,20)",
+    "fu/γM2,net = 470/1,20" in lire(N3, R_ty2).calc)
+t2 = L.plan; s2 = t2.replace(" ", "").replace("\n", "")
+n2 = " ".join(t2.split())
+chk("plan de principe : trois vues titrées, échelle affichée",
     "PLANDEPRINCIPE" in s2 and all(x in s2 for x in ("ÉLÉVATION", "VUEENPLAN", "VUEDEDROITE"))
     and "Échelle1:" in s2)
-chk("page 2 : cartouche PLATINE + visserie + Ø des trous + p3",
-    "190×150×10 S355" in t2 and "par boulon : 1 rondelle + 1 écrou" in t2 and "trous Ø22" in t2
-    and "3 × 2 (p3 90)" in t2)
-chk("le rédacteur saisi figure au cartouche de la note (p. 1 et p. 2) — amendement 3, un champ saisi et jamais lu",
+chk("plan de principe : cartouche PLATINE + visserie + Ø des trous + p3",
+    "190×150×10 S355" in n2 and "par boulon : 1 rondelle + 1 écrou" in n2 and "trous Ø22" in n2
+    and "3 × 2 (p3 90)" in n2)
+chk("le rédacteur saisi figure à la page 1 et au cartouche du plan — amendement 3, un champ saisi et jamais lu",
     "J. Dupont" in t1 and "J. Dupont" in t2)
 with open("tests/ref_platine_about.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 nb = 0
 for nom, cas in REF.items():
-    p = note.generer_note(moteur.compute(cas["inp"]), {})
-    dc = pymupdf.open(stream=p, filetype="pdf")
-    if dc.page_count != 2 or note.derniers_avertissements or note.derniere_echelle is None:
+    Lc = lire(N3, moteur.compute(cas["inp"]))
+    if Lc.defauts():
         nb += 1
-        print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
-chk(f"les {len(REF)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
+        print("      ", nom, Lc.defauts())
+chk(f"les {len(REF)} cas figés : des pages de calcul puis le plan de principe, échelle trouvée, sans débordement",
+    nb == 0 and len(REF) == 13, f"{nb} {len(REF)}")
 # (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) Quatre contrôles de la partie « Charte »
 # ne tenaient pas à l'écran Streamlit : ils lisent les entrées du module et les hypothèses de sa note, que le site garde.
-# Ils sont rétablis tels quels.
+# Ils sont rétablis tels quels. (29/12/2026 : ils lisent désormais les hypothèses de la note A3, et ses segments SOBRES.)
 chk("GROUPES sans note morte", not any(g_.get("note") for g_ in entrees.GROUPES))
 pertes, trop = [], []
+HYP = {nom: N3.TYPE.hypotheses(moteur.compute(cas["inp"])) for nom, cas in REF.items()}
 for nom, cas in REF.items():
-    Rc = moteur.compute(cas["inp"])
-    segs = note.segments_hypotheses(Rc)
-    ls = note.lignes_hypotheses(Rc)
+    segs = MOTS.segments_sobres(note.segments_hypotheses(moteur.compute(cas["inp"])))
+    ls = HYP[nom]
     txt = " ".join(ls)
     if len(ls) > 3 or any(len(l) > 110 for l in ls):
         trop.append((nom, [len(l) for l in ls]))
@@ -195,15 +204,14 @@ for nom, cas in REF.items():
         formes = [s] if isinstance(s, str) else list(s)
         if not any(f[1:] in txt for f in formes):
             pertes.append((nom, formes[-1][:30]))
-chk(f"HYPOTHÈSES des {len(REF)} cas figés : ≤ 3 lignes ≤ 110, aucun segment perdu", not trop and not pertes,
+chk(f"HYPOTHÈSES des {len(REF)} cas figés : ≤ 3 lignes ≤ 110, aucun segment sobre perdu", not trop and not pertes,
     str(trop + pertes))
 import re  # noqa: E402
 _msb_nu = re.compile(r"(?<!MSB P5 )§(4\.2|3\.2|2\.)")
-nus = [(nom, l) for nom, cas in REF.items() for l in note.lignes_hypotheses(moteur.compute(cas["inp"])) if _msb_nu.search(l)]
+nus = [(nom, l) for nom in REF for l in HYP[nom] if _msb_nu.search(l)]
 nus += [("variante", l) for l in l_elu + l_ty + l_ty2 if _msb_nu.search(l)]
 chk(f"HYPOTHÈSES : aucun renvoi au guide sans « MSB P5 » ({len(REF)} cas figés + variantes)", not nus, str(nus[:3]))
-doubles = [(nom, l) for nom, cas in REF.items() for l in note.lignes_hypotheses(moteur.compute(cas["inp"]))
-           if l.count("MSB P5") > 1]
+doubles = [(nom, l) for nom in REF for l in HYP[nom] if l.count("MSB P5") > 1]
 chk(f"HYPOTHÈSES : « MSB P5 » au plus une fois par ligne ({len(REF)} cas figés ; la variante tying k = 0,5 en "
     "garde deux, faute de place, écart écrit)", not doubles and l_ty[1].count("MSB P5") == 2, str(doubles[:3]))
 

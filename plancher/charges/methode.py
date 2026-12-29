@@ -185,6 +185,3 @@ REFERENCES = [
     "béton armé aux contraintes admissibles (α_b, μ, τ_adm,I)",
 ]
 
-
-def phrase_a_transcrire() -> str:
-    return "Reste à transcrire avant un usage en production : " + " ".join(A_TRANSCRIRE)

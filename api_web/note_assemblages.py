@@ -19,12 +19,12 @@ page à page, le texte, les signets, le titre et l'auteur du rapport de l'écran
 
 Ce que le site change, pour que la note dise les chiffres de l'écran (décision de l'ingénieur du 09/11/2026, S4) :
 
-- le TAUX du récapitulatif est celui que l'écran affiche (``assemblages.eta_R`` arrondi par ``commun.pct``) : le η
-  max du moteur, borné à 100 % quand sa vérification est satisfaite, porté au rapport de la pire pince NON conforme
-  (Tableau 3.3) — la vérification dimensionnante nomme alors la GÉOMÉTRIE, comme la tête du résultat de l'écran
-  (``assemblages._cause_geometrie``). Streamlit y écrivait le η max du moteur seul (une tige à 30 mm du bord :
-  « 0 % » à côté de « Non vérifié »). Un taux hors échelle (η infini : aucune épaisseur ne suffit) s'écrit
-  « > 999 % », comme dans la note de l'assemblage (l'écran le plafonne à « 999 % ») ;
+- le TAUX du récapitulatif est celui que l'écran affiche : le η max du moteur, borné à 100 % quand sa vérification
+  est satisfaite, porté au rapport de la pire pince NON conforme (Tableau 3.3) — la vérification dimensionnante nomme
+  alors la GÉOMÉTRIE, comme la tête du résultat de l'écran (une règle pour les deux,
+  ``acier/assemblages/taux_assemblage.py``, lue par ``note_a3.ligne_recap``). Streamlit y écrivait le η max du moteur
+  seul (une tige à 30 mm du bord : « 0 % » à côté de « Non vérifié »). Un taux hors échelle (η infini : aucune
+  épaisseur ne suffit) s'écrit « > 999 % », comme dans la note de l'assemblage (l'écran le plafonne à « 999 % ») ;
 - un assemblage « à compléter » (dimension vide), « à corriger » (une saisie que l'écran refuse) ou dont le calcul
   est impossible ne part pas dans une note : la note entière est REFUSÉE, avec un message qui le nomme (Streamlit
   calculait les deux premiers en silence, et posait une page « calcul impossible » pour le troisième). Le bouton
@@ -35,12 +35,11 @@ Ce que le site change, pour que la note dise les chiffres de l'écran (décision
   (``etat["note_taux"]``, rubrique « Options » de l'écran) passe à chaque générateur et au récapitulatif
   (``acier/assemblages/note_kit.py`` : ``SANS_TAUX``). Cochée — le défaut —, la note est celle d'avant, à l'octet près.
 
-Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : une note dont TOUS les
-assemblages sont d'un type converti (``a3_de`` : la règle ``note_a3.en_a3``) est ENTIÈRE en A3 paysage — garde,
-sommaire, récapitulatif (``rapport_projet.papier``) et la note A3 de chaque assemblage (``module_note(clé, a3)`` : la
-règle ``note_a3.generateur``). Depuis le lot NA3 (12/12/2026), les huit types
-sont convertis : toute note du site est en A3. La branche A4 (garde et récapitulatif A4 portrait, notes A4 paysage)
-reste écrite — un document ne mélange pas les formats — mais aucun type ne la prend plus.
+Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : la note est ENTIÈRE en A3
+paysage — garde, sommaire, récapitulatif (``rapport_projet.papier``) et la note A3 de chaque assemblage
+(``module_note(clé)`` : la règle ``note_a3.generateur``). Les huit types ont leur note A3 depuis le lot NA3
+(12/12/2026) ; la branche A4 (garde et récapitulatif A4 portrait, notes A4 paysage), qu'aucun type ne prenait plus,
+est retirée le 29/12/2026 (migration vers le seul site, étape 5).
 
 Les informations de la page de garde : celles de la note du site (``infos`` : nom, chantier, indice, date) deviennent
 celles du projet Streamlit (``projet_ui.infos``) — ``nom_projet`` = le chantier, ou à défaut le nom de la note ;
@@ -48,7 +47,6 @@ celles du projet Streamlit (``projet_ui.infos``) — ``nom_projet`` = le chantie
 chaque note reçoit ``rapport_projet.infos_note`` (la partie suivie du repère de l'assemblage, sa visserie).
 """
 import base64
-import html
 import importlib
 import math
 import os
@@ -60,30 +58,21 @@ from . import assemblages as A
 from . import commun as C
 from . import pdf_reunion as PR
 
-# le sous-titre de la ligne « Récapitulatif » du sommaire ; et celui de la note SANS les taux
-SOUS_TITRE_RECAP = "Taux de travail et vérification dimensionnante de chaque assemblage"
-SOUS_TITRE_RECAP_SANS_TAUX = "État et vérification dimensionnante de chaque assemblage"
 # l'auteur du document
 AUTEUR = "Bureau d'Études Valens"
 # le nom d'une note sans nom : celui du fichier et le projet de la garde
 TITRE = "Assemblages"
 
 
-def module_note(cle: str, a3: bool = False):
-    """Le générateur de la note d'une configuration : le ``note.py`` de son paquet (``registre.Assemblage.paquet``) ;
-    dans une note en A3 (``a3``, voir ``a3_de``), son ``note_a3.py`` (la règle ``note_a3.generateur``)."""
+def module_note(cle: str):
+    """Le générateur de la note d'une configuration : le ``note_a3.py`` de son paquet (``registre.Assemblage.paquet`` ;
+    la règle ``note_a3.generateur``)."""
     from acier import registre as RG
     from acier.assemblages.note_a3 import generateur
     a = RG.trouver(cle)
     if not a:
         raise ValueError(f"configuration inconnue : {cle}")
-    return importlib.import_module(generateur(a[1].paquet, cle, a3))
-
-
-def a3_de(etat: Dict) -> bool:
-    """La note de cet état est-elle en A3 ? (tous ses assemblages d'un type converti : ``note_a3.en_a3``)"""
-    from acier.assemblages.note_a3 import en_a3
-    return en_a3(el["type"] for el in etat["assemblages"])
+    return importlib.import_module(generateur(a[1].paquet))
 
 
 def infos_projet(infos: Optional[Dict]) -> Dict:
@@ -112,35 +101,23 @@ def _motif(cfg, b: Dict) -> Optional[str]:
     return None
 
 
-def info_recap(R, T=None) -> Dict:
-    """La ligne de l'assemblage dans le récapitulatif : l'état de ``rapport_projet.etat_de``, le TAUX AFFICHÉ par
-    l'écran et la vérification dimensionnante — la géométrie quand c'est elle qui gouverne la tête du résultat. Dans
-    un document en A3 (``T`` : le type de la note A3, ``note_a3.Type``), le taux et la dimensionnante sont ceux du
-    rapport de Streamlit et du bandeau de la note (``note_a3.ligne_recap`` : la règle de l'écran, à UNE décimale —
-    décision du 10/12/2026 ; relecture NA3 du 13/12/2026 : une seule règle pour les trois)."""
+def info_recap(R, T) -> Dict:
+    """La ligne de l'assemblage dans le récapitulatif : l'état de ``rapport_projet.etat_de``, et le TAUX et la
+    vérification dimensionnante du bandeau de sa note (``T`` : le type de sa note A3, ``note_a3.Type`` ;
+    ``note_a3.ligne_recap`` : la règle de l'écran, à UNE décimale — décision du 10/12/2026 ; relecture NA3 du
+    13/12/2026 : une seule règle pour le récapitulatif, le bandeau et l'écran). ``eta`` : le taux de la tête du
+    résultat, que le récapitulatif écrit quand ``taux`` est vide (``rapport_projet._recap``)."""
     from acier import rapport_projet as RP
+    from acier.assemblages.note_a3 import ligne_recap
     eta = A.eta_R(R)
-    ligne_a3 = None
-    if T is not None:                      # la ligne du rapport de Streamlit, la même règle (note_a3.ligne_recap)
-        from acier.assemblages.note_a3 import ligne_recap
-        ligne_a3 = ligne_recap(T, R)
+    ligne = ligne_recap(T, R)
     # le taux de la tête du résultat (commun.pct, sans décimale) ; hors échelle (aucune épaisseur ne suffit : η infini),
     # « > 999 % » comme la note de l'assemblage — l'écran l'écrit « 999 % », plafonné
     if isinstance(eta, (int, float)) and math.isfinite(eta) and eta <= 9.99:
         eta = A.taux(eta) / 100.0
     else:
         eta = math.inf
-    cause = A._cause_geometrie(R)
-    if ligne_a3 is not None:
-        gov = ligne_a3["gov"]
-    elif cause is not None:
-        gov = html.unescape(cause[0])
-    else:
-        gov = R.gov.label if R.gov else ""
-    info = {"etat": RP.etat_de(R), "eta": eta, "gov": gov}
-    if ligne_a3 is not None:
-        info["taux"] = ligne_a3["taux"]
-    return info
+    return {"etat": RP.etat_de(R), "eta": eta, "gov": ligne["gov"], "taux": ligne["taux"]}
 
 
 def sans_taux(etat: Dict) -> bool:
@@ -165,12 +142,11 @@ def elements(etat: Dict, infos: Dict) -> List:
         raise ValueError("La note PDF n'est pas préparée : " + " ; ".join(refus)
                          + ". Corriger ces données dans le cadre Données de l'assemblage.")
     out = []
-    a3 = a3_de(etat)
     for el, cfg, b in calc:
         e = {"type": el["type"], "values": el["values"], "visserie": el.get("visserie", "")}
-        mod = module_note(cfg.cle, a3)
+        mod = module_note(cfg.cle)
         pdf = mod.generer_note(b["R"], dict(RP.infos_note(infos, e), **{SANS_TAUX: sans_taux(etat)}))
-        out.append((e, info_recap(b["R"], getattr(mod, "TYPE", None) if a3 else None), pdf, PR.nombre_de_pages(pdf)))
+        out.append((e, info_recap(b["R"], mod.TYPE), pdf, PR.nombre_de_pages(pdf)))
     return out
 
 
@@ -185,21 +161,20 @@ def document(etat: Dict, infos: Dict) -> bytes:
     infos = infos or {}
     elems = elements(etat, infos)
     S = Encre()
-    a3 = a3_de(etat)
-    lignes = RP.lignes_sommaire(elems, S, a3)
+    lignes = RP.lignes_sommaire(elems)
     n_recap = RP.pages_recap(len(elems))
     sans = sans_taux(etat)
-    avant = RP.ligne_recap_sommaire(n_recap, SOUS_TITRE_RECAP_SANS_TAUX if sans else SOUS_TITRE_RECAP, a3)
+    avant = RP.ligne_recap_sommaire(n_recap)
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["bureau"], doc_meta["titre"] = RP.BUREAU, RP.TITRE
     doc_meta[SANS_TAUX] = sans                    # le récapitulatif sans sa colonne « η max » (rapport_projet._recap)
     fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
     os.close(fd)
-    page = RP.papier(a3)
+    page = RP.papier()
     try:
         d = Doc(chemin, page, title=f"Note de calcul — {RP.TITRE}")
         d.new_page(page)
-        n_garde = RP.garde(S, d, doc_meta, lignes, avant, a3)
+        n_garde = RP.garde(S, d, doc_meta, lignes, avant)
         n_recap_dessine = RP._recap(S, d, doc_meta, elems)
         d.save()
         with open(chemin, "rb") as fh:

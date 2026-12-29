@@ -168,12 +168,6 @@ def trier(liste: Sequence[Dict], cle: str, decroissant: bool = False) -> List[Di
     return sorted(avec, key=lambda p: p[cle], reverse=decroissant) + sans
 
 
-def ordre_catalogue(liste: Sequence[Dict]) -> List[Dict]:
-    """Ordre du fichier (famille puis dimensions croissantes)."""
-    rang = {p["nom"]: i for i, p in enumerate(profils())}
-    return sorted(liste, key=lambda p: rang.get(p["nom"], 10 ** 9))
-
-
 # ------------------------------------------------------------------ préférences
 PREFS_DEFAUT = {"colonnes": list(DEFAUT_COLONNES), "familles": ["IPE", "HEA", "HEB", "HEM", "UPE", "UPN", "L", "LI", "CHS", "SHS", "RHS"],
                 "tri": "", "decroissant": False, "courants_seulement": False, "decimales_fixes": None}

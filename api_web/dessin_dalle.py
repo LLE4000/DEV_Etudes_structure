@@ -63,7 +63,6 @@ COULEURS = ("#1F2A3D", "#1F5FA8", "#A9670F", "#23704A")     # la base, puis les 
 TEINTES = ("#A3AEC0", "#93B9E6", "#E2BE84", "#8FC7A6")      # les mêmes, en clair : barres parallèles au plan de coupe
 POLICE = "system-ui,Arial,sans-serif"
 LARGEUR_VUE_MAX = 1200.0                                     # mm : au-delà, la bande est dessinée en partie
-TYPES_COURTS = {"treillis": "treillis", "barres": "barres", "n_barres": "n barres"}
 
 
 def _f(x: float) -> str:
@@ -138,13 +137,6 @@ def _rupture_v(x, y1, y2, u) -> str:
             f'stroke-width="{_f(0.05 * u)}"/>')
 
 
-def _rupture_h(y, x1, x2, u) -> str:
-    m, z = (x1 + x2) / 2, min(0.7 * u, 0.3 * (x2 - x1))
-    pts = [(x1 - 0.4 * u, y), (m - z, y), (m - 0.35 * z, y - 0.45 * z), (m + 0.35 * z, y + 0.45 * z), (m + z, y), (x2 + 0.4 * u, y)]
-    return (f'<polyline points="{" ".join(f"{_f(a)},{_f(b)}" for a, b in pts)}" fill="none" stroke="{ENCRE}" '
-            f'stroke-width="{_f(0.05 * u)}"/>')
-
-
 def _fleche(x1, y1, x2, y2, u, couleur=ENCRE, ep=None) -> str:
     """Une flèche du repère des directions."""
     import math
@@ -195,7 +187,6 @@ def piece(i: Optional[int], cle: str, contenu: str, classe: str = "couche") -> s
 
 def _teinte(j: int) -> str:
     return TEINTES[j % len(TEINTES)]
-
 
 
 def _texte_vue(b_mm: float, W: float) -> str:
@@ -495,14 +486,16 @@ def debord_plan(s: Dict, cote: str, b_mm: float, u: float) -> float:
 
 
 def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None, large: float = 0.0,
-          dy: float = 0.0) -> Tuple[str, float]:
-    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` : la
-    largeur de sa légende (une entrée plus longue se replie)."""
+          dy: float = 0.0, fond: str = PAPIER_PLAN, pose: Optional[Callable[..., str]] = None) -> Tuple[str, float]:
+    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` :
+    la largeur de sa légende (une entrée plus longue se replie). ``fond`` et ``pose`` sont pour la prédalle, qui dessine
+    le même plan (api_web/dessin_predalle.py) : le fond du carré, et ce que la légende dit de la pose d'une couche
+    (``entrees_plan``)."""
     x0, W = fenetre(b_mm)
     g = [f'<g transform="translate({_f(dx)} {_f(dy)})">']
     g.append(_txt(W / 2, -2.6 * u, NAP.TITRES[cote], 1.0 * u))   # « Armature inférieure » (plus « Nappe », 13/11/2026)
     # la limite de la vue (la nappe continue au-delà) : un trait mixte fin
-    g.append(f'<rect x="0" y="0" width="{_f(W)}" height="{_f(W)}" fill="{PAPIER_PLAN}" stroke="{COTE}" stroke-width="{_f(0.05 * u)}" '
+    g.append(f'<rect x="0" y="0" width="{_f(W)}" height="{_f(W)}" fill="{fond}" stroke="{COTE}" stroke-width="{_f(0.05 * u)}" '
              f'stroke-dasharray="{_f(0.6 * u)} {_f(0.18 * u)} {_f(0.1 * u)} {_f(0.18 * u)}"/>')
     # l'ordre de pose : vue de dessus, la couche la plus haute recouvre les autres
     traits = []
@@ -540,7 +533,7 @@ def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float,
     # la légende : chaque armature une fois (un treillis unique en une entrée), la direction principale d'abord
     y_leg = W + 3.0 * u
     n = 0
-    for j, texte, gras in entrees_plan(s, cote, principale):
+    for j, texte, gras in entrees_plan(s, cote, principale, pose):
         yy = y_leg + n * 1.35 * u
         g.append(_ligne(0, yy - 0.3 * u, 0.8 * u, yy - 0.3 * u, _couleur(j), 0.22 * u))
         for ligne in C.replier(texte, (large or W + 3.0 * u) - 1.1 * u, 0.74 * u, gras):

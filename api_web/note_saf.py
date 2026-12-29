@@ -609,10 +609,6 @@ def _feuille(feuilles: List[Dict], nom: str) -> Tuple[List[str], List[List]]:
     return f["lignes"][0], f["lignes"][1:]
 
 
-def _coords(txt: str) -> List[float]:
-    return [float(v) for v in str(txt or "").split(";") if v.strip()]
-
-
 def page_charges(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     m = calc["modele"]
     sec = dict(F, section="Charges et combinaisons", bande=False, n_cols=2)

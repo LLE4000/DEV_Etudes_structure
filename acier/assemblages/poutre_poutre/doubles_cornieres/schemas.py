@@ -50,10 +50,6 @@ INF_MM = 1e9
 # repasse en notation du moteur (``Options(notation={})``).
 NOTATION_EC = {"Lc": "hc", "ln": "c", "dnt": "dc,sup", "dnb": "dc,inf", "déc.": "Δz", "lh": "ℓh"}
 
-# Groupes de boulons : clé du nombre de rangées, libellé de la fenêtre
-GROUPES_BOULONS = {"S": dict(n1="n1S_u", n2="n2S_u", titre="Groupe S – âme de la poutre secondaire"),
-                   "P": dict(n1="n1P_u", n2="n2P_u", titre="Groupe P – âme de la poutre principale (par cornière)")}
-
 COTES_CALCULEES = ("e2B", "z", "bB", "e1botS", "e1b", "he", "e1botP", "ztP", "e2A", "p3",
                    "bA", "tc", "twS")
 
@@ -141,12 +137,6 @@ def options_fabrication(exclure=frozenset(), fs_force=0.0):
     """Options d'une vue du plan de principe."""
     return Options(lvl=1, interactive=False, cartouche=False, fabrication=True,
                    exclure=frozenset(exclure), fs_force=fs_force)
-
-
-def sym_ec(s, notation=None):
-    """Symbole affiché pour un symbole du moteur (« Lc » → « hc »)."""
-    n = NOTATION_EC if notation is None else notation
-    return n.get(s, s)
 
 
 @dataclass

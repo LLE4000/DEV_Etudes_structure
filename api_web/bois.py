@@ -53,7 +53,6 @@ CLE_AVIS = "avis_ouverture"
 AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul des poutres bois a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
-CLES_AVIS = ("v1", "v1_nom", "section", "psi2")
 
 SEGMENTS_SECTION = (("standard", "Standard"), ("mesure", "Sur mesure"))
 SEGMENTS_MODE = (("lineaire", "kN/m"), ("surfacique", "kN/m²"))

@@ -36,7 +36,6 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
 
 BORDS = ("A", "E", "L")
-NOMS_BORD = {"A": "appui simple", "E": "encastrement", "L": "bord libre"}
 COTES = ("x0", "xa", "y0", "yb")
 K_LEVY = 30             # harmoniques impairs de la série de Lévy (m = 1, 3, …, 59)
 N_SUPER = 36            # harmoniques par bord encastré dans la superposition (m = 1 … 36)

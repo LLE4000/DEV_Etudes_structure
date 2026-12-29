@@ -1,46 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Note de calcul du pied de poteau — DEUX pages A4 paysage, la charte de la
-famille (palette Encre, bandeau statut, en-tête compact en trois lignes,
-trois colonnes, pied en deux lignes) :
+"""Pied de poteau, platine sur béton — ce que sa note A3 lit ici (``note_a3.py``, à côté) :
 
-- page 1 : bandeau (statut, η max, dimensionnante, taux par élément,
-  alertes), en-tête (poteau · platine · massif ; tiges · mortier · cordons ;
-  efforts), colonne 1 = vue en plan avec la RÉPARTITION, coupe A-A, domaine
-  (Mx, My) et hypothèses, colonnes 2 et 3 = tableaux par élément (Ed / Rd /
-  η / réf.), pince de la platine, formules des vérifications essentielles,
-  conclusion ;
-- page 2 : « PLAN DE PRINCIPE » — coupe A-A, vue en plan et coupe B-B à la
-  même échelle normalisée (PlanPrincipe du module doubles cornières), avec
-  le cartouche de CET assemblage.
+- ``Note`` : le bandeau de la famille (``plat_ame.note.Note``), avec l'en-tête de CET assemblage (``lignes_entete`` :
+  poteau · platine · massif ; tiges · mortier · cordons ; efforts) et ses alertes ;
+- ``segments_hypotheses`` : les hypothèses, segment par segment, chacun avec sa forme courte quand il en a une ;
+- ``PlanPrincipePB`` : la page « PLAN DE PRINCIPE » — coupe A-A, vue en plan et coupe B-B à la même échelle normalisée
+  (``PlanPrincipe`` du module doubles cornières), et le cartouche de CET assemblage.
+
+La mise en page A4 de cette note est retirée (29/12/2026, étape 5 de la migration) : le site n'imprime que la note A3.
 """
-import os
-import re
-import tempfile
-from datetime import datetime
 
-from reportlab.lib.pagesizes import A4, landscape
 
-from ndc_pdf.kit import Doc, mix
-from ndc_pdf import data as ndc_data
-from acier.formats import F, pct, nb
+from acier.formats import F, nb
 from acier.js import N, js_str
-from acier.assemblages.note_kit import empaqueter_au_mieux, SANS_TAUX, masquer_taux
 from . import schemas, synthese
 from .entrees import VISSERIE_DEFAUT, OUI, ancrage_txt, TYPE_CROSSE, TYPE_ETA
-from .notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, rangee_lisible, NOTATIONS as NOTATIONS_COURTES
+from .notation import ligne_alerte, ref_courte
 from ...poutre_poutre.plat_ame import note as _np
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
-from ...poutre_poutre.doubles_cornieres.rapport import peindre
 from acier.assemblages import ed_saisi as ES
 
-A4L = landscape(A4)
-M = _np.M
-BAS = _np.BAS
-
 TITRE = "Pied de poteau — platine sur béton (N + Mx + My)"
-# un nombre et son unité (« 8,6 mm », « 43,2 kN », « 35,9 kNm/m ») : l'espace qui les sépare devient insécable
-_UNITE = re.compile(r"(\d) (kNm/m|kNm|kN|MPa|mm)(?![\w/])")
-VARIANTES = _np.VARIANTES
 
 
 def lignes_entete(R):
@@ -90,154 +70,18 @@ def segments_hypotheses(R):
             + ES.saisie(N(u.gamma_Mc), 2)]
 
 
-def lignes_hypotheses(R):
-    """Trois lignes de ≤ 110 caractères ; une ligne
-    de plus quand plusieurs cas se cumulent (défaut D1 du dossier de contrôle,
-    lot de clôture du 27/11/2026) : la note s'imprime toujours."""
-    return empaqueter_au_mieux(segments_hypotheses(R), n_max=3, larg=110)
-
-
 class Note(_np.Note):
-    """Page 1 : la mise en page de la famille (bandeau, colonnes, tableaux,
-    formules, conclusion — classe du plat d'âme) avec le titre, la synthèse,
-    les schémas, l'en-tête, les hypothèses, les tableaux et les références
+    """Le bandeau de la famille (``plat_ame.note.Note``), avec le titre, la synthèse, l'en-tête et les références
     courtes de CET assemblage."""
     TITRE_NOTE = TITRE
     SYN = synthese
-    SCH = schemas
-    COL2 = ("pied", "platine", "beton")
-    COL3 = ("ancrages", "tiges", "poteau", "soudure")
-    NORME = "(γM0 : ANB belge ; αcc = 0,85)"
-    LEGENDE = LEGENDE_REFERENCES
-    NOTATIONS = NOTATIONS_COURTES
     REF = staticmethod(ref_courte)
 
     def entete(self, R):
         return lignes_entete(R)
 
-    def hypotheses(self, R):
-        return lignes_hypotheses(R)
-
     def alerte(self, a, R):
         return ligne_alerte(a, R)
-
-    def table_simple(self, d, fr, cle, largeurs):
-        """Comme la famille, avec le titre qui dit « information » pour les
-        ancrages hors périmètre, et le calcul à la main sous la platine."""
-        R = self.R
-        ls = self.SYN.lignes(R, cle)
-        if not ls:
-            return
-        cols = [("Vérification", largeurs[0], "left"), ("Ed", largeurs[1], "right"), ("Rd", largeurs[2], "right"),
-                ("η", largeurs[3], "right"), ("Réf.", largeurs[4], "left")]
-        lignes = []
-        for l in ls:
-            gov = l["c"] is R.gov
-            lignes.append([("lab", l["lab"], "gov" if gov else ""),
-                           ("num", l["Ed"]), ("num", l["Rd"] + (" " + l["unit"] if l["unit"] else "")),
-                           ("eta", l["pct"], l["ok"], gov), ("ref", l["ref"])])
-        self.table(d, fr, self.SYN.titre_table(cle, R).upper(), cols, lignes)
-        if cle == "platine":
-            self.table_platine_main(d, fr)
-
-    def table_platine_main(self, d, fr):
-        """Le calcul de la platine à la main : le moment pris de chaque côté,
-        l'épaisseur qu'il demande, l'épaisseur requise."""
-        R = self.R
-        P = R.plaque
-        u = R.u
-        if not R.ck["tpq"].active:
-            return
-        T = P.get("tendu")
-
-        def mm(v):
-            return "∞" if v == float("inf") else F(v, 1)
-        w = fr.w
-        cols = [("Côté", 62, "left"), ("Le moment pris, sa résistance, l'épaisseur qu'il demande", w - 62, "left")]
-        lignes = [[("lab", "Console comprimée"),
-                   ("lab", "p max " + F(P["p_max"], 1) + " MPa sur c = " + F(P["c"], 0) + " mm (" + P["ligne"]
-                    + ") : mEd = ∫p·s ds = " + F(P["m_Ed"], 1) + " ≤ tp²·fy/(6·γM0) = " + F(P["m_Rd_el"], 1)
-                    + " kNm/m → tc = " + mm(P["t_c"]) + " mm ; appui tN = " + mm(P["t_N"]) + " ; niveau 1 tM = "
-                    + mm(P["t_M"]) + " mm")]]
-        if T and T["T"] > 1e-9:
-            lignes.append([("lab", "Tronçon en T"),
-                           ("lab", "rangée " + rangee_lisible(T["cle"]) + " : M = T·m = " + F(T["T"], 1) + " × "
-                            + F(T["m"], 1) + " = "
-                            + F(T["M"], 2) + " kNm ; Σleff,1 = " + F(T["leff1"], 0) + " mm, Mpl,1 = " + F(T["Mpl1"], 2)
-                            + " kNm, " + ("avec" if T["levier"] else "sans") + " effet de levier → FT,Rd = "
-                            + F(T["FT_Rd"], 0) + " kN → tT = " + mm(P["t_T"]) + " mm")])
-        s = R.pire_section if R.ck["pts"].active else None
-        if s:
-            lignes.append([("lab", "Section au nu"),
-                           ("lab", "poteau, face " + s["nom"] + " : M = ΣT·m = " + F(s["M"], 2) + " kNm ; b = min(platine ; L + "
-                            "2·m) = " + F(s["b"], 0) + " mm, Mpl = " + F(s["Mpl"], 2) + " kNm → tS = " + mm(P["t_S"]) + " mm")])
-        lignes.append([("lab", "Épaisseur requise", "gov"),
-                       ("lab", "max(tc ; tN ; tM ; tT" + (" ; tS" if s else "") + ") = " + mm(P["t_req"]) + " mm pour tp = "
-                        + ES.saisie(u.tp_u, 0) + " mm (" + pct(R.ck["tpq"].eta, 0) + ")", "gov")])
-        NV = P["navier"]
-        if NV["applicable"]:
-            lignes.append([("lab", "Repère Navier"),
-                           ("lab", "platine entière : σ max = " + F(NV["s_max"], 2) + " MPa, L = " + F(NV["L"], 0)
-                            + " mm, m = σ·L²/2 = " + F(NV["m"], 1) + " kNm/m → t = " + F(NV["t"], 1) + " mm")])
-        # une valeur ne se sépare pas de son unité en fin de ligne (« tT = 8,6 / mm », relecture des notes finales
-        # du 01/11/2026) : ndc_pdf.kit.wrap ne coupe qu'aux espaces ordinaires
-        lignes = [[(c[0], _UNITE.sub("\\1\u00a0\\2", c[1])) + tuple(c[2:]) for c in l] for l in lignes]
-        self.table(d, fr, "ÉPAISSEUR DE LA PLATINE — LE CALCUL À LA MAIN", cols, lignes)
-
-    def colonne_dessins(self, d, fr):
-        """Colonne 1 : la vue en plan avec la répartition (le dessin qui
-        explique le résultat), la coupe A-A, le domaine (Mx, My), puis les
-        hypothèses."""
-        S, R = self.S, self.R
-        hyp = self.hypotheses(R)
-        lignes = []
-        for h in hyp:
-            lignes.extend(d.wrap(h, S.f_b, 6.2, fr.w))
-        h_hyp = 13 + len(lignes) * 6.2 * 1.3 + 4
-        dispo = fr.room() - h_hyp - 3 * 13 - 9
-        hp = dispo * 0.46
-        he = dispo * 0.28
-        hd = dispo - hp - he
-        opt = schemas.options_rapport()
-        self.titre(d, fr, "VUE EN PLAN — RÉPARTITION (mm)")
-        fr.down(hp)
-        peindre(d, schemas.plan(R, opt), fr.x, fr.y, fr.w, hp - 2)
-        self.titre(d, fr, "COUPE A-A")
-        fr.down(he)
-        peindre(d, schemas.coupe_aa(R, opt), fr.x, fr.y, fr.w, he - 2)
-        self.titre(d, fr, "DOMAINE (Mx, My) À N = " + F(R.u.N_Ed, 0) + " kN")
-        fr.down(hd)
-        peindre(d, schemas.domaine(R), fr.x, fr.y, fr.w, hd - 2)
-        self.titre(d, fr, "HYPOTHÈSES")
-        fr.down(3)
-        for l in lignes:
-            fr.down(6.2 * 1.3)
-            d.t(fr.x, fr.y, l, S.f_b, 6.2, S.mut)
-
-    def conclusion(self, d, x, w):
-        S, R = self.S, self.R
-        statut = "PIED DE POTEAU VÉRIFIÉ" if R.verified else "PIED DE POTEAU NON VÉRIFIÉ"
-        if R.verified and R.get("a_verifier"):
-            # brief v12 § 19.1 point 4 : un contrôle hors périmètre au-delà de 100 % — « À VÉRIFIER », en ocre
-            txt = ("PIED DE POTEAU À VÉRIFIER : " + R.a_verifier + " ; vérifié à l'ELU selon EN 1993-1-8 §6.2.5 et "
-                   "§6.2.8 " + self.NORME + " pour le reste.")
-        elif R.perim_ec3:
-            txt = (statut + " à l'ELU selon EN 1993-1-8 §6.2.5 et §6.2.8 " + self.NORME + " — le béton d'ancrage "
-                   "(EN 1992-4) est donné en information et ne fait pas partie du verdict"
-                   + (" ; sous réserve des points signalés." if R.verified and (R.reserve or R.alerts) else "."))
-        else:
-            txt = (statut + " à l'ELU selon EN 1993-1-8 §6.2.8, EN 1992-1-1 §6.7 et EN 1992-4 " + self.NORME
-                   + (" — sous réserve des points signalés." if R.verified and (R.reserve or R.alerts) else "."))
-        col = S.att if (R.verified and R.get("a_verifier")) else (S.ok if R.verified else S.ko)
-        txt = masquer_taux(txt) if self.sans_taux else txt
-        lines = d.wrap(txt, S.f_b, 7.2, w - 15)
-        h = len(lines) * 7.2 * 1.28 + 7
-        y0 = BAS
-        d.box(x, y0, w, h, fill=mix(col, "#FFFFFF", 0.90))
-        d.box(x, y0 + 1.5, 2.0, h - 3, fill=col)
-        for i, ln in enumerate(lines):
-            d.t(x + 9, y0 + h - 7.2 * (1.02 + i * 1.28), ln, S.f_b, 7.2, S.ink)
-        return h
 
 
 # ------------------------------------------------- page 2 : plan de principe
@@ -278,58 +122,3 @@ class PlanPrincipePB(PlanPrincipe):
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
-
-def _essai(R, doc_meta, variante, chemin):
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n = Note(R, doc_meta, variante)
-    w = n.construire(d)
-    d.save()
-    return list(w)
-
-
-def generer_note(R, infos=None, chemin=None):
-    """La note (bytes) : page 1 de calcul, page 2 « PLAN DE PRINCIPE » — celle
-    du mode de ``R`` (calcul manuel : ``manuel.note``)."""
-    global derniers_avertissements, derniere_variante, derniere_echelle, derniere_disposition
-    if getattr(R, "mode", "") == "manuel":
-        from .manuel import note as _nm
-        octets = _nm.generer_note(R, infos, chemin)
-        derniers_avertissements, derniere_variante = _nm.derniers_avertissements, _nm.derniere_variante
-        derniere_echelle, derniere_disposition = _nm.derniere_echelle, _nm.derniere_disposition
-        return octets
-    infos = infos or {}
-    doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-    doc_meta["titre"] = "Note de calcul"
-    doc_meta["visserie"] = infos.get("visserie", "")
-    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))          # la note sans les taux (note_kit)
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_pied_poteau_")
-        os.close(fd)
-    retenue = VARIANTES[-1]
-    warn = []
-    for v in VARIANTES:
-        warn = _essai(R, doc_meta, v, chemin)
-        retenue = v
-        if not warn:
-            break
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n1 = Note(R, doc_meta, retenue)
-    warn = list(n1.construire(d))
-    d.new_page(A4L)
-    pp = PlanPrincipePB(R, doc_meta)
-    warn += pp.construire(d)
-    d.save()
-    derniere_variante = retenue
-    derniers_avertissements = warn
-    derniere_echelle = getattr(pp, "echelle", None)
-    derniere_disposition = getattr(pp, "disposition", None)
-    with open(chemin, "rb") as fh:
-        return fh.read()
-
-
-derniers_avertissements = []
-derniere_variante = None
-derniere_echelle = None
-derniere_disposition = None

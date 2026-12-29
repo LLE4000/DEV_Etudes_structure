@@ -15,7 +15,8 @@ Le lot reprend les arbitrages A1 à A11 du contrôle indépendant (docs/assembla
   5. DOUBLES CORNIÈRES : grugeage court à deux files.
   6. STATUT : effort tranchant inversé, traction, poutre non maintenue — jamais « vérifié » en vert.
   7. ÉCRAN ET PROPOSITIONS : une ligne « à vérifier » ne passe pas pour vérifiée.
-  8. NOTES : les 216 combinaisons d'options des trois attaches poutre–poteau s'impriment (44 étaient refusées).
+  8. NOTES : les 216 combinaisons d'options des trois attaches poutre–poteau s'impriment (44 étaient refusées) —
+     lu, depuis le 29/12/2026, sur les hypothèses de la note A3 (la mise en page A4 est retirée, étape 5).
   9. AIDE : la formule de la gorge de pleine résistance est la même dans les textes et dans le moteur.
 
 Le pied de poteau a ses propres contrôles : tests/test_pied_poteau_moteur.py §8 et tests/test_platine_manuelle.py.
@@ -33,16 +34,17 @@ sys.path.insert(0, RACINE)
 
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages import mecanique as MEC  # noqa: E402
+from acier.assemblages import note_a3_mots as MOTS  # noqa: E402
 from acier.assemblages import note_kit as KIT  # noqa: E402
 from acier.assemblages import propositions as PR  # noqa: E402
 from acier.assemblages import sci as SCI  # noqa: E402
-from acier.assemblages.poutre_poutre.platine_about import moteur as PA, benchmark as B_PA, note as N_PA  # noqa: E402
+from acier.assemblages.poutre_poutre.platine_about import moteur as PA, benchmark as B_PA, note as N_PA, note_a3 as A_PA  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import moteur as PL, entrees as E_PL, note as N_PL  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import moteur as PL, entrees as E_PL, note as N_PL, note_a3 as A_PL  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as DC, note as N_DC  # noqa: E402
-from acier.assemblages.poutre_poteau.platine_about_poteau import moteur as PAP, entrees as E_PAP, note as N_PAP  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import moteur as PLP, entrees as E_PLP, note as N_PLP  # noqa: E402
-from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as DCP, entrees as E_DCP, note as N_DCP  # noqa: E402
+from acier.assemblages.poutre_poteau.platine_about_poteau import moteur as PAP, entrees as E_PAP, note as N_PAP, note_a3 as A_PAP  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import moteur as PLP, entrees as E_PLP, note as N_PLP, note_a3 as A_PLP  # noqa: E402
+from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import moteur as DCP, entrees as E_DCP, note as N_DCP, note_a3 as A_DCP  # noqa: E402
 
 OK, KO = [], []
 S3 = math.sqrt(3)
@@ -372,25 +374,30 @@ chk("une raison qui tient aux DONNÉES (une traction gardée) est marquée telle
 
 # ================================================================
 print("\n=== 8. Notes : les hypothèses ne refusent plus la note (défaut D1) ===")
+# (29/12/2026, migration, étape 5 — la suite SUIT : ces contrôles lisaient les lignes d'hypothèses de la note A4
+#  (``note.lignes_hypotheses``), retirée ; ils lisent celles de la note A3 — les mêmes segments rendus sobres
+#  (``note_a3_mots.hypotheses``). Mesuré : sobres, les segments de la reproduction tiennent en trois lignes ; sur les 216
+#  combinaisons, l'empaqueteur SANS secours en refuserait encore 4 (platine d'about sur poteau) — le secours sert.)
 Rd1 = PLP.compute(dict(d_nt=40, l_n=150, N_Ed=250, nat_N=E_PLP.NAT_TYING))
 try:
     KIT.empaqueter(N_PLP.segments_hypotheses(Rd1), n_max=3, larg=110, une_fois=KIT.MSB)
     refus = ""
 except ValueError as e:
     refus = str(e)
-l4 = N_PLP.lignes_hypotheses(Rd1)
+l4 = A_PLP.TYPE.hypotheses(Rd1)
 chk("reproduction la plus simple (plat d'âme sur poteau, grugeage 40 × 150, chaînage de 250 kN) : l'ancien "
-    "empaqueteur refusait (« ne tiennent pas en 3 lignes ») ; la note prend une quatrième ligne",
-    "3 lignes" in refus and len(l4) == 4 and all(len(x) <= 110 for x in l4), f"{refus} | {[len(x) for x in l4]}")
+    "empaqueteur refusait ses segments (« ne tiennent pas en 3 lignes ») ; la note A3, sobre, les range en trois lignes "
+    "(107 / 101 / 109)",
+    "3 lignes" in refus and [len(x) for x in l4] == [107, 101, 109], f"{refus} | {[len(x) for x in l4]}")
 bilan = {}
-for nom, M, NO, E in (("plat d'âme sur poteau", PLP, N_PLP, E_PLP), ("platine d'about sur poteau", PAP, N_PAP, E_PAP),
-                      ("doubles cornières sur poteau", DCP, N_DCP, E_DCP)):
+for nom, M, NO, A3T, E in (("plat d'âme sur poteau", PLP, N_PLP, A_PLP, E_PLP), ("platine d'about sur poteau", PAP, N_PAP, A_PAP, E_PAP),
+                           ("doubles cornières sur poteau", DCP, N_DCP, A_DCP, E_DCP)):
     grug = [dict(), dict(d_nt=40, l_n=150), dict(d_nt=40, d_nb=40, l_n=150)]
     efforts = [dict(), dict(N_Ed=60), dict(N_Ed=250, nat_N=E.NAT_TYING)]
     appuis = [dict(appui=E.APPUI_AILE), dict(appui=E.APPUI_AME)]
     cats = [dict(cat=c) for c in ("A", "B", "C")]
     fix = [dict(), dict(fix_S=E.SOUDEE)] if M is DCP else [dict()]
-    n = avant = refusees = longues = 0
+    n = avant = sobres = refusees = longues = 0
     for g, ef, ap, c, f in itertools.product(grug, efforts, appuis, cats, fix):
         R = M.compute(dict(g, **ef, **ap, **c, **f))
         n += 1
@@ -399,16 +406,21 @@ for nom, M, NO, E in (("plat d'âme sur poteau", PLP, N_PLP, E_PLP), ("platine d
         except ValueError:
             avant += 1
         try:
-            ls = NO.lignes_hypotheses(R)
+            KIT.empaqueter(MOTS.segments_sobres(NO.segments_hypotheses(R)), n_max=3, larg=110, une_fois=KIT.MSB)
+        except ValueError:
+            sobres += 1
+        try:
+            ls = A3T.TYPE.hypotheses(R)
             longues += any(len(x) > 110 for x in ls) or len(ls) > 4
         except ValueError:
             refusees += 1
-    bilan[nom] = (n, avant, refusees, longues)
+    bilan[nom] = (n, avant, sobres, refusees, longues)
 chk("216 combinaisons d'options (grugeage × effort normal × appui × catégorie × fixation) : la révision en ligne refusait "
     "44 notes (28 + 10 + 6, mesuré sur d207162) ; l'ancien empaqueteur, sur les hypothèses d'aujourd'hui (L19), en "
-    "refuserait 58 (36 + 16 + 6) ; aucune n'est refusée, et jamais plus de 4 lignes de 110 caractères",
-    bilan == {"plat d'âme sur poteau": (54, 36, 0, 0), "platine d'about sur poteau": (54, 16, 0, 0),
-              "doubles cornières sur poteau": (108, 6, 0, 0)}, str(bilan))
+    "refuserait 58 (36 + 16 + 6), et encore 4 sur leurs segments sobres (platine d'about sur poteau) ; la note A3 n'en "
+    "refuse aucune, et jamais plus de 4 lignes de 110 caractères",
+    bilan == {"plat d'âme sur poteau": (54, 36, 0, 0, 0), "platine d'about sur poteau": (54, 16, 4, 0, 0),
+              "doubles cornières sur poteau": (108, 6, 0, 0, 0)}, str(bilan))
 # hypothèses de la note (L19) : ce que le calcul fait s'y lit
 def _hyp(NO, R):
     return " ".join(x if isinstance(x, str) else x[0] for x in NO.segments_hypotheses(R))
@@ -426,15 +438,15 @@ chk("hypothèses des notes : « cordons sur hp − 2a » (platine, plat) — le 
     and all(h.endswith("poutre grugée maintenue au déversement (donnée de la saisie)") for h in (h_pa, h_pl, h_dc))
     and "cordons sur hp (" not in h_pa and "pleine hauteur" not in h_pl
     and not _hyp(N_PA, PA.compute(dict(d_nt=0, d_nb=0, l_n=0))).endswith("(donnée de la saisie)")
-    and N_PA.lignes_hypotheses(Rgr)[-1].endswith("maintenue au déversement."), f"{h_pa} || {h_pl}")
+    and A_PA.TYPE.hypotheses(Rgr)[-1].endswith("maintenue au déversement."), f"{h_pa} || {h_pl}")
 chk("hypothèses — appui dans l'âme : au chaînage « flexion hors plan au chaînage (SCI P358 Check 14) » (platine, plat) ; "
     "sous une traction ELU « NON vérifiée » ; sans traction, ni l'un ni l'autre",
     "flexion hors plan au chaînage (SCI P358 Check 14)" in h_ty and "flexion hors plan au chaînage (SCI P358 Check 14)" in h_plp
     and "flexion hors plan sous la traction ELU NON vérifiée" in h_elu and "flexion hors plan" not in h_v, f"{h_ty} || {h_elu} || {h_v}")
 chk("le plat d'âme poutre–poutre par défaut garde ses trois lignes, maintien au déversement compris (le secours ne sert "
     "que si elles ne tiennent pas)",
-    len(N_PL.lignes_hypotheses(Rdef)) <= 3 and "maintenue au déversement" in N_PL.lignes_hypotheses(Rdef)[-1],
-    str(N_PL.lignes_hypotheses(Rdef)))
+    len(A_PL.TYPE.hypotheses(Rdef)) <= 3 and "maintenue au déversement" in A_PL.TYPE.hypotheses(Rdef)[-1],
+    str(A_PL.TYPE.hypotheses(Rdef)))
 
 import inspect as _insp  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import schemas as SC_PL, notation as NT_PL  # noqa: E402
@@ -453,13 +465,15 @@ import pymupdf  # noqa: E402
 U_A1 = dict(profil_P="HEA 400", nuance_P="S355", profil_S="HEB 340", nuance_S="S355", nuance_pl="S235", boulon_u="M24", classe_boulon="8.8",
             n1_u=3, p1_u=75, e1_u=45, p3_u=90, hp_u=240, bp_u=190, tp_u=10, a_w=9, d_nt=50, d_nb=0, l_n=150, z_C=50, V_Ed=450)
 R_A1 = PA.compute(U_A1)
-t_A1 = pymupdf.open(stream=N_PA.generer_note(R_A1, {}), filetype="pdf")[0].get_text().replace("\xa0", " ")
-t_A1 = " ".join(t_A1.split())
+# (29/12/2026, étape 5 — la suite SUIT : lu sur la note A3, où la conclusion ferme les pages de calcul ; la mention
+#  « (γM0 : ANB belge) » qui précédait la phrase était de la page A4)
+with pymupdf.open(stream=A_PA.generer_note(R_A1, {}), filetype="pdf") as _d:
+    t_A1 = " ".join(" ".join(p.get_text().replace("\xa0", " ") for p in list(_d)[:-1]).split())
 chk("A1 révisée : « ASSEMBLAGE VÉRIFIÉ » et, au verdict, l'articulation justifiée par le détail éprouvé — platine de "
     "10 mm ≤ 0,36·d·√(fub/fy) = 15,9 mm, gorge de 9 mm ≥ 0,8 × pleine résistance = 6,7 mm",
     R_A1.statut == "ASSEMBLAGE VÉRIFIÉ" and KIT.phrase_articulation(R_A1) == "articulation : détail éprouvé tenu (tp = 10 ≤ "
     "15,9\u00a0mm ; a = 9 ≥ 6,7\u00a0mm)"
-    and "(γM0 : ANB belge). Articulation : détail éprouvé tenu (tp = 10 ≤ 15,9 mm ; a = 9 ≥ 6,7 mm)." in t_A1,
+    and "EN 1993-1-8 et EN 1993-1-1. Articulation : détail éprouvé tenu (tp = 10 ≤ 15,9 mm ; a = 9 ≥ 6,7 mm)." in t_A1,
     KIT.phrase_articulation(R_A1))
 chk("plat d'âme par défaut : la phrase nomme la plus petite pince, 2d, la gorge de pleine résistance et les boulons ; une "
     "platine de 20 mm (articulation à justifier) et les doubles cornières n'en ont pas — rien n'est écrit deux fois",

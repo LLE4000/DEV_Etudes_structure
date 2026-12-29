@@ -487,6 +487,11 @@ Aucun n'est perdu : le code qui le faisait est au commit `a5c3cf62`.
   `modules/treillis.py`, la seconde copie du calcul de la dalle dans sa note, et l'ancienne entrée des notes des poutres
   et des dalles (`generer_rapport_pdf`) : le site assemble ces notes lui-même, mais le corpus des notes et deux suites
   entrent encore par elle — les deux assembleurs se réunissent à cette étape.
+  **FAIT le 29/12/2026, première livraison de l'étape 5** : la mise en page A4 des notes d'assemblages (les neuf
+  `note.py` ne gardent que ce que la note A3 lit), la copie `modules/treillis.py`, et l'ancienne mise en page des
+  notes des poutres et des dalles, que plus rien n'appelait depuis la planche du kit. Le compte et la preuve :
+  `mesures/2026-12-29_notes_retirees_et_copies.md`. **Restent, pour la seconde livraison** : la seconde copie du
+  calcul dans les notes des poutres et des dalles (`_compute_section`), et l'ancienne entrée `generer_rapport_pdf`.
 - **Étape 6** (ranger les dossiers) : `modules/` ne contient plus que trois générateurs de notes, à déplacer ; le sort de
   `site/maquettes/` ; les bancs de validation des assemblages (`benchmark.py` des huit configurations et leurs textes
   d'exemple : 66 définitions que seules des suites rejouent encore), à ranger hors des dossiers que le site charge ; le

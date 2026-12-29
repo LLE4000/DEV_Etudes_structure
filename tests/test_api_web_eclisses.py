@@ -27,12 +27,11 @@ l'on retire ce qu'il protège (partie 10 : les mutations).
  11. Chaque DONNÉE du cadre change le dessin, le résultat, les propositions ou la note : aucun champ mort (joué une
      fois, hors des mutations de l'écran : ≈ 15 s).
 
-    /usr/bin/python3.12 tests/test_api_web_eclisses.py        (pdftotext requis pour 9)
+    /usr/bin/python3.12 tests/test_api_web_eclisses.py        (pdftotext et pymupdf requis pour 9)
 """
 import base64
 import copy
 import html
-import io
 import json
 import os
 import re
@@ -45,10 +44,13 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import pymupdf  # noqa: E402
+
 from acier import registre as RG  # noqa: E402
 from acier.assemblages.note_kit import SANS_TAUX  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, moteur as M, note as NO,  # noqa: E402
                                                       predim as PR, synthese as Y, verifs as VE)
+from acier.assemblages.poutre_poutre.eclisses import note_a3 as N3  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import note as NP  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
@@ -60,7 +62,14 @@ from api_web import note_assemblages as NA  # noqa: E402
 CLE = "eclisses"
 CFG = A.CONFIGS[CLE]
 from acier.assemblages.poutre_poutre.eclisses import formules as FEC_M  # noqa: E402
-MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M, "commun": C}
+MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "note_a3": N3, "formules": FEC_M, "commun": C}
+# (29/12/2026) les modules à REJOUER quand un autre est muté : le type A3 du joint (``note_a3.TYPE``) tient la classe
+# ``Note`` et ``segments_hypotheses`` de sa note PAR RÉFÉRENCE — muter ``note`` sans rejouer ``note_a3`` laisserait la
+# note A3 lire la classe d'origine, et la mutation ne prouverait rien
+REJOUES = {"note": (N3,), "note_a3": ()}
+# … et ceux qui se rejouent DANS leur propre espace de noms : le générateur de ``note_a3`` écrit ce qu'il a imprimé dans
+# une mémoire de son module (``dernier_rendu``) que les contrôles relisent — rejoué à côté, il l'écrirait ailleurs
+EN_PLACE = {"note_a3"}
 # les quatorze mots des formules de ce joint que la règle des indices écrivait comme des symboles (24/12/2026) ; les symboles de ce
 # joint dont l'indice est un mot
 MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
@@ -136,6 +145,14 @@ def texte_pdf(octets):
         os.unlink(f.name)
     pages = t.split("\f")
     return pages[:-1] if pages and not pages[-1].strip() else pages
+
+
+def texte_a3(octets):
+    """Le texte de chaque page d'une note A3, dans l'ordre de lecture de ses blocs (pymupdf) : ses pages ont plusieurs
+    colonnes, que ``pdftotext -layout`` entrelace ligne à ligne (une phrase de la conclusion y sort coupée par la
+    colonne voisine)."""
+    with pymupdf.open(stream=octets, filetype="pdf") as d:
+        return [p.get_text() for p in d]
 
 
 def controles():
@@ -517,9 +534,16 @@ def controles():
       [A._repere(x, i) for i, x in enumerate(e["assemblages"])][:2] == ["J1", "J1 (copie)"] and len(e["assemblages"]) == 3 and all(x["type"] == CLE for x in e["assemblages"]))
 
     # ============================================================== 9. la note PDF
+    # (29/12/2026, migration vers le seul site, étape 5 — la suite SUIT : la note A4 du joint est retirée — son entrée
+    #  ``note.generer_note``, sa page « EFFORTS DANS LES BOULONS · FORMULES », son tableau des seize boulons les plus
+    #  chargés, son choix des formules « obligatoires ». Le site n'imprime que la note A3 (``note_a3.generer_note``) :
+    #  les contrôles de ce paragraphe lisent désormais CETTE note, sur la même batterie de joints ; ceux qui ne
+    #  portaient que sur la mise en page A4 sont partis avec elle — la mesure datée de l'étape en tient le compte.)
     # (27/12/2026, la suite SUIT : « dossier » — le paquet déduit du module d'écran Streamlit — est devenu le champ « paquet »)
-    c("9 · le générateur de la note est celui du paquet du joint (registre : « paquet »), sous-classe du gabarit de la famille",
-      NA.module_note(CLE) is NO and issubclass(NO.Note, NP.Note) and RG.trouver(CLE)[1].paquet == "acier.assemblages.poutre_poutre.eclisses"
+    c("9 · le générateur de la note est le « note_a3 » du paquet du joint (registre : « paquet ») ; son bandeau est celui de la classe du joint, "
+      "sous-classe du gabarit de la famille",
+      NA.module_note(CLE) is N3 and N3.__name__ == RG.trouver(CLE)[1].paquet + ".note_a3" and N3.TYPE.note is NO.Note and issubclass(NO.Note, NP.Note)
+      and RG.trouver(CLE)[1].paquet == "acier.assemblages.poutre_poutre.eclisses"
       and RG.trouver("plat_ame")[1].paquet == "acier.assemblages.poutre_poutre.plat_ame")
     d0 = E.defaults()
     batterie = {"défaut": d0, "note du bureau": dict(d0, **B.BUREAU), "extérieur + intérieur": dict(d0, dis_s=E.DEUX, nf_s="4", nr_s=3, w_s=130, p2_s=55, bpi_s=110),
@@ -531,77 +555,88 @@ def controles():
                 "non vérifié": dict(d0, combis=cas(300, 260, 140), e1_s=20), "sans combinaison": dict(d0, combis=[]),
                 "profilé personnalisé": dict(d0, profil_P=PERSO, hP_u=300, bP_u=200, twP_u=9, tfP_u=14, rP_u=18, bpe_s=200, w_s=110, hp_w=220)}
     infos = {"nom_projet": "Essai", "partie": "J1", "date": "03/12/2026", "indice": "A", "visserie": ""}
+
+    def plat(pages):
+        return re.sub(r"\s+", " ", " ".join(pages))
+
     bilan, textes = {}, {}
     for nom, u in batterie.items():
         Rn = M.compute(u)
         for sans in (False, True):
-            pdf = NO.generer_note(Rn, dict(infos, **{SANS_TAUX: sans}))
-            pages = texte_pdf(pdf)
-            oblig = {x.key for x in NP._obligatoires(Rn, NO.Note.SYN)}
-            n = NO.Note(Rn, {"bureau": "", SANS_TAUX: sans})
-            bilan[(nom, sans)] = dict(pages=len(pages), calc=NO.dernieres_pages, avert=list(NO.derniers_avertissements), echelle=NO.derniere_echelle,
-                                      disposition=NO.derniere_disposition, verifie=Rn.verified, oblig=oblig, R=Rn, note=n)
+            pdf = N3.generer_note(Rn, dict(infos, **{SANS_TAUX: sans}))
+            pages = texte_a3(pdf)
+            rendu = N3.dernier_rendu
+            imprimes = {x[1] for x in rendu.note.chapitres_imprimes}       # (numéro, clé, …) de chaque chapitre imprimé
+            bilan[(nom, sans)] = dict(pages=len(pages), calc=rendu.note.pages, avert=list(N3.derniers_avertissements), echelle=rendu.plan.echelle,
+                                      disposition=rendu.plan.disposition, verifie=Rn.verified,
+                                      manque=sorted({x.key for x in Rn.checks if x.active} - imprimes), R=Rn)
             textes[(nom, sans)] = pages
-    c(f"9 · {len(bilan)} notes ({len(batterie)} joints, avec et sans les taux) : aucune ne déborde (aucun avertissement), chacune a ses pages de calcul puis son plan de principe",
-      all(not b_["avert"] and b_["pages"] == b_["calc"] + 1 and b_["calc"] >= 2 and b_["echelle"] for b_ in bilan.values()),
+    c(f"9 · {len(bilan)} notes A3 ({len(batterie)} joints, avec et sans les taux) : aucune ne déborde (aucun avertissement), chacune a ses pages de calcul puis son "
+      "plan de principe",
+      all(not b_["avert"] and b_["pages"] == b_["calc"] + 1 and b_["calc"] >= 1 and b_["echelle"] for b_ in bilan.values())
+      and all("PLAN DE PRINCIPE" in t_[-1] and "PLAN DE PRINCIPE" not in " ".join(t_[:-1]) for t_ in textes.values()),
       {k: (b_["avert"], b_["pages"], b_["calc"]) for k, b_ in bilan.items() if b_["avert"] or b_["pages"] != b_["calc"] + 1})
     t = textes[("défaut", False)]
-    c("9 · le joint par défaut : trois pages — le calcul, « EFFORTS DANS LES BOULONS · FORMULES », « PLAN DE PRINCIPE » à l'échelle 1:5",
-      len(t) == 3 and "joint de continuité par éclisses boulonnées" in t[0] and "EFFORTS DANS LES BOULONS · FORMULES" in t[1] and "PLAN DE PRINCIPE" in t[2]
+    c("9 · le joint par défaut : trois pages — deux de calcul, puis « PLAN DE PRINCIPE » à l'échelle 1:5",
+      len(t) == 3 and "joint de continuité par éclisses boulonnées" in t[0] and "PLAN DE PRINCIPE" in t[2]
       and bilan[("défaut", False)]["echelle"] == 5 and "1:5" in t[2], [x[:80] for x in t])
-    p1 = re.sub(r"\s+", " ", t[0])
+    p1, calc = plat(t[:1]), plat(t[:-1])
     c("9 · page 1 : le bandeau (VÉRIFIÉ, η max 50,3 %, dimensionnant, un taux par pièce), l'en-tête (poutres, couvre-joints, éclisses, 28 boulons, efforts), "
-      "les six tableaux de pièces, les combinaisons, le Tableau 3.3, les hypothèses, la conclusion avec la résistance du joint",
-      all(x in p1 for x in ("VÉRIFIÉ", "η max 50,3 %", "dimensionnant : Pression diamétrale – âme", "Boul. semelle 24 %", "Poutres HEA 280 S235 · jeu 10 mm",
-                            "Éclisses 2 × 290 × 190 × 8 S235", "28 boulons M20 8.8 cat. A · trous Ø22", "NEd 0,0 kN", "MEd 22,88 kNm", "BOULONS DE SEMELLE",
-                            "COUVRE-JOINTS", "SEMELLES", "BOULONS D'ÂME", "ÉCLISSES D'ÂME", "COMBINAISONS", "PINCES ET ENTRAXES", "HYPOTHÈSES", "Modèle prudent",
-                            "Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm", "résistance partielle (§5.2.3)")),
-      [x for x in ("VÉRIFIÉ", "η max 50,3 %", "Boul. semelle 24 %", "28 boulons M20 8.8 cat. A · trous Ø22", "Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm") if x not in p1])
-    p2 = re.sub(r"\s+", " ", t[1])
-    c("9 · page 2 : les efforts des boulons (tableau signé, douze lignes), la coupe, puis les formules et leurs substitutions — une par pièce au moins, la combinaison nommée",
-      all(x in p2 for x in ("EFFORTS DANS LES BOULONS ET LES COUVRE-JOINTS", "EFFORT PAR BOULON D'ÂME", "à droite · 1 / 1", "35,2", "COUPE",
-                            "FORMULES ET SUBSTITUTIONS NUMÉRIQUES", "Boulons de semelle · Cisaillement", "Boulons d'âme · Pression diamétrale – âme",
-                            "0,6 × 800 × 245/1,25/10³ = 94,08 kN", "ELU 1 · gravitaire", "η = 35,16 kN / 69,94 kN = 50,3 % ≤ 100 %"))
-      and p2.count("à gauche · ") == 6 and p2.count("à droite · ") == 6, [x for x in ("à droite · 1 / 1", "35,2", "0,6 × 800 × 245/1,25/10³ = 94,08 kN", "η = 35,16 kN / 69,94 kN = 50,3 % ≤ 100 %") if x not in p2])
-    natures = set(re.findall(r"\[((?:EC \+ )?(?:COMP|INT))\]", p2))
-    c("9 · les titres des formules disent la NATURE d'une vérification qui n'est pas l'Eurocode seul (« [EC + COMP] », « [COMP] », « [EC + INT] ») ; "
-      "la légende du pied de page les explique, écrite en entier",
-      {"EC + COMP", "COMP", "EC + INT"} <= natures and all("[COMP] : modèle d'un guide ; [INT] : interprétation." in re.sub(r"\s+", " ", x) for x in t[:2]), natures)
-    manque = {k: sorted(b_["oblig"] - set(_formules_imprimees(b_["R"], k[1]))) for k, b_ in bilan.items()}
-    c("9 · dans chaque note, TOUTES les formules obligatoires sont imprimées (la dimensionnante, les non satisfaites, la plus chargée de chaque pièce) — une page de suite s'ouvre au besoin",
-      not any(manque.values()) and bilan[("lourd (4 files, 8 combinaisons)", False)]["calc"] == 3 and "FORMULES (SUITE)" in " ".join(textes[("lourd (4 files, 8 combinaisons)", False)]),
-      {k: v for k, v in manque.items() if v})
+      "les hypothèses ; la conclusion, au pied du calcul, donne la résistance du joint",
+      all(x in p1 for x in ("VÉRIFIÉ", "η max 50,3 %", "dimensionnant : Pression diamétrale – âme", "Boul. semelle 23,7 %", "Poutres HEA 280 S235 · jeu 10 mm",
+                            "Éclisses 2 × 290 × 190 × 8 S235", "28 boulons M20 8.8 cat. A · trous Ø22", "NEd 0,0 kN", "MEd 22,88 kNm", "Modèle prudent"))
+      and all(x in calc for x in ("Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm", "résistance partielle (§5.2.3)")),
+      [x for x in ("VÉRIFIÉ", "η max 50,3 %", "Boul. semelle 23,7 %", "28 boulons M20 8.8 cat. A · trous Ø22", "Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm") if x not in calc])
+    c("9 · les chapitres : les formules et leurs substitutions, la combinaison nommée, le taux de la vérification dimensionnante — celui du bandeau",
+      all(x in calc for x in ("Fv,Rd = αv·fub·A/γM2 = 0,6 × 800 × 245/1,25/10³ = 94,08 kN", "ELU 1 · gravitaire", "Mw = |MEd|·Iw/I = 22,88 × 0,0708 = 1,621 kNm",
+                              "η = Fv,Ed/Fb,Rd = 35,16/69,94 = 50,3 %")),
+      [x for x in ("0,6 × 800 × 245/1,25/10³ = 94,08 kN", "ELU 1 · gravitaire", "35,16/69,94 = 50,3 %") if x not in calc])
+    natures = set(re.findall(r"\[((?:EC \+ )?(?:COMP|INT))\]", calc))
+    c("9 · les titres des chapitres disent la NATURE d'une vérification qui n'est pas l'Eurocode seul (« [EC + COMP] », « [COMP] », « [EC + INT] ») ; "
+      "la légende des références les explique, écrite en entier",
+      {"EC + COMP", "COMP", "EC + INT"} <= natures and "[COMP] : modèle d'un guide ; [INT] : interprétation." in p1, natures)
+    manque = {k: b_["manque"] for k, b_ in bilan.items() if b_["manque"]}
+    c("9 · dans chaque note, CHAQUE vérification active du moteur a son chapitre imprimé (la note A3 n'en choisit aucune : elle les écrit toutes) — le joint "
+      "lourd en prend plus de pages que le joint par défaut",
+      not manque and all(b_["R"].checks for k, b_ in bilan.items() if k[0] != "sans combinaison")
+      and bilan[("lourd (4 files, 8 combinaisons)", False)]["calc"] > bilan[("défaut", False)]["calc"], manque)
     tl = textes[("lourd (4 files, 8 combinaisons)", False)]
-    c("9 · le joint lourd : quatre vues au plan de principe (un plan par semelle), à l'échelle 1:10 ; le tableau des efforts ne garde que les seize boulons les plus chargés et le dit",
-      "SEMELLE SUPÉRIEURE" in tl[-1] and "SEMELLE INFÉRIEURE" in tl[-1] and bilan[("lourd (4 files, 8 combinaisons)", False)]["echelle"] == 10
-      and "Les 16 plus chargés de 24." in re.sub(r"\s+", " ", tl[1]), bilan[("lourd (4 files, 8 combinaisons)", False)]["disposition"])
-    tk = re.sub(r"\s+", " ", " ".join(textes[("non vérifié", False)]))
-    c("9 · un joint non vérifié a sa note : « NON VÉRIFIÉ », ses alertes au bandeau, sa conclusion", "NON VÉRIFIÉ" in tk and "Tab. 3.3" in tk and "ASSEMBLAGE NON VÉRIFIÉ" in tk)
-    tv_ = re.sub(r"\s+", " ", " ".join(textes[("sans combinaison", False)]))
+    plan_l = re.sub(r"\s+", "", tl[-1])                       # (les titres des vues sont écrits lettre à lettre : « S E M E L L E … »)
+    c("9 · le joint lourd : quatre vues au plan de principe (un plan par semelle), l'élévation en tête, à l'échelle 1:5",
+      "SEMELLESUPÉRIEURE" in plan_l and "SEMELLEINFÉRIEURE" in plan_l and "COUPE" in plan_l and "ÉLÉVATION" in plan_l
+      and bilan[("lourd (4 files, 8 combinaisons)", False)]["echelle"] == 5 and "1:5" in tl[-1]
+      and bilan[("lourd (4 files, 8 combinaisons)", False)]["disposition"] != bilan[("défaut", False)]["disposition"],
+      bilan[("lourd (4 files, 8 combinaisons)", False)]["disposition"])
+    tk = plat(textes[("non vérifié", False)])
+    c("9 · un joint non vérifié a sa note : « NON VÉRIFIÉ » au bandeau, sa conclusion, et ses alertes nommées dans les réserves",
+      "NON VÉRIFIÉ" in tk and "ASSEMBLAGE NON VÉRIFIÉ" in tk and "Tab. 3.3 — Semelles – e1 (bout du couvre-joint) : 20,0 mm < 1,2·d0 = 26,4 mm" in tk, tk[:300])
+    tv_ = plat(textes[("sans combinaison", False)])
     c("9 · sans combinaison, la note se fait encore et le dit (« Aucune combinaison d'efforts »)", "Aucune combinaison d'efforts" in tv_)
     pct_res = re.compile(r"\d+(?:,\d+)?\s*%")
     restes = {}
     for (nom, sans), pages in textes.items():
         if sans:
-            # (aucun pourcentage du tout : la part de l'âme s'écrit en rapport, « Iw/I = 0,071 », l'avis de résistance
-            # minimale compare deux moments — une phrase à « % » sortait coupée par le masque des taux)
+            # (aucun pourcentage du tout : la part de l'âme s'écrit en rapport, « Iw/I = 22,88 × 0,0708 », l'avis de
+            # résistance minimale compare deux moments — une phrase à « % » sortait coupée par le masque des taux)
             trouves = [m for pg in pages[:-1] for m in pct_res.findall(pg)]
             if trouves:
                 restes[nom] = trouves[:4]
-    c("9 · la note SANS les taux : plus un seul « % » dans ses pages de calcul (ni η max, ni taux par pièce, ni colonne η, ni fin de formule) — les verdicts « OK » "
-      "restent, la résistance du joint et la part de l'âme (« Iw/I = 0,071 ») s'écrivent sans pourcentage",
-      not restes and "OK" in textes[("défaut", True)][0] and "Mj,Rd = 96,7 kNm < Mpl,Rd" in re.sub(r"\s+", " ", textes[("défaut", True)][0])
-      and all("Iw/I = 0,071" in re.sub(r"\s+", " ", textes[("défaut", s_)][0]) for s_ in (False, True)), restes)
+    calc_s = plat(textes[("défaut", True)][:-1])
+    c("9 · la note SANS les taux : plus un seul « % » dans ses pages de calcul (ni η max, ni taux par pièce, ni fin de chapitre) — les verdicts « OK » restent, "
+      "la résistance du joint et la part de l'âme (« Iw/I = 22,88 × 0,0708 ») s'écrivent sans pourcentage",
+      not restes and " OK " in calc_s and "Mj,Rd = 96,7 kNm < Mpl,Rd" in calc_s and "%" in calc
+      and all("Mw = |MEd|·Iw/I = 22,88 × 0,0708" in x for x in (calc, calc_s)), restes)
     faible = M.compute(dict(d0, boulon_u="M12", classe_boulon="4.6", nr_s=1, e1_s=30, e1b_s=30))
-    tf_ = {s_: re.sub(r"\s+", " ", " ".join(texte_pdf(NO.generer_note(faible, dict(infos, **{SANS_TAUX: s_})))[:-1])) for s_ in (False, True)}
+    tf_ = {s_: plat(texte_a3(N3.generer_note(faible, dict(infos, **{SANS_TAUX: s_})))[:-1]) for s_ in (False, True)}
     c("9 · un joint sous le quart de la résistance de la poutre : son avis s'imprime ENTIER, avec ou sans les taux (« Mj,Rd = … kNm < 0,25·Mpl,Rd = … kNm »)",
       all("Joint sous le quart de la résistance de la poutre (avis)" in tf_[s_] and re.search(r"Mj,Rd = [\d,]+ kNm < 0,25·Mpl,Rd = [\d,]+ kNm", tf_[s_]) for s_ in (False, True))
       and not pct_res.search(tf_[True]), tf_[True][:300])
     sept = textes[("semelles différentes, cat. B, service", False)][0]
-    c("9 · sept pièces au bandeau (service vérifié) : la phrase du verdict s'écrit en entier (« … géométrie non valide · Tableau 3.3 non conforme »), "
-      "les taux des pièces passent à la ligne",
-      re.search(r"dimensionnant : .*géométrie non valide · Tableau 3\.3 non conforme\s*\n", sept) is not None and "…" not in sept.split("Poutres HEA", 1)[0].split("η max", 1)[1].split("\n", 1)[0]
-      and re.search(r"Boul\. semelle \d+ %.*Service \d+ %", sept) is not None, sept[:700])
+    c("9 · sept pièces au bandeau (service vérifié) : la phrase du verdict s'écrit en entier (« … (Tab. 3.3) · géométrie non valide »), les sept taux "
+      "des pièces la suivent, à une décimale",
+      re.search(r"dimensionnant : .*\(Tab\. 3\.3\) · géométrie non valide\s*\n", sept) is not None and "…" not in sept.split("Poutres HEA", 1)[0].split("η max", 1)[1].split("\n", 1)[0]
+      and re.search(r"Boul\. semelle \d+,\d %.*Service \d+,\d %", sept) is not None
+      and [len(re.findall(r"\d+,\d %", x)) for x in sept.split("\n") if x.startswith("Boul. semelle")] == [7], sept[:700])
     e = neuf(**{"v/id_rep": "J1"})
     A.gerer_elements(e, "ajouter")
     A.modifier(e, ["v", "sym"], False)
@@ -615,16 +650,6 @@ def controles():
     releve = NA.etat_releve()
     c("9 · la note que la construction du site relève passe par les huit générateurs", CLE in [x["type"] for x in releve["assemblages"]] and len({x["type"] for x in releve["assemblages"]}) == 8)
     return out
-
-
-def _formules_imprimees(R, sans):
-    """Les clés des vérifications dont la note de ``R`` imprime la formule (la note est recomposée sur un PDF jeté)."""
-    from ndc_pdf.kit import Doc
-    n = NO.Note(R, {"bureau": "", "date": "", "indice": "", SANS_TAUX: sans})
-    d = Doc(io.BytesIO(), NO.A4L)
-    d.new_page(NO.A4L)
-    n.construire(d)
-    return list(n.formules_imprimees)
 
 
 def _autres_valeurs(k, v):
@@ -708,10 +733,11 @@ def muter(nom, ancien, nouveau, jeu=None):
     if src.count(ancien) != 1:
         return None
     garde, cfg0 = dict(vars(orig)), dict(A.CONFIGS)
+    suite = [(dep, dict(vars(dep))) for dep in REJOUES.get(nom, ())]
     m = types.ModuleType(orig.__name__)
     m.__file__, m.__package__ = orig.__file__, orig.__package__
     try:
-        exec(compile(src.replace(ancien, nouveau), orig.__file__, "exec"), m.__dict__)
+        exec(compile(src.replace(ancien, nouveau), orig.__file__, "exec"), vars(orig) if nom in EN_PLACE else m.__dict__)
         # la carte rejouée repart d'un registre VIDE (les modules des configurations, déjà chargés, ne s'enregistrent pas
         # une seconde fois) : elle reçoit les configurations en place — sinon la mutation « rougirait » par une
         # KeyError du harnais, sans rien prouver
@@ -720,15 +746,18 @@ def muter(nom, ancien, nouveau, jeu=None):
         for k, v in vars(m).items():
             if not k.startswith("__"):
                 setattr(orig, k, v)
+        for dep, _g in suite:               # rejoués DANS leur propre module : leurs fonctions y gardent leurs mémoires
+            exec(compile(open(dep.__file__, encoding="utf-8").read(), dep.__file__, "exec"), vars(dep))
         globals()["CFG"] = A.CONFIGS[CLE]
         rouges = [n for n, ok, _ in (jeu or controles)() if not ok]
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:
-        for k in [k for k in vars(orig) if k not in garde]:
-            delattr(orig, k)
-        for k, v in garde.items():
-            setattr(orig, k, v)
+        for mod_, g_ in [(orig, garde)] + suite:
+            for k in [k for k in vars(mod_) if k not in g_]:
+                delattr(mod_, k)
+            for k, v in g_.items():
+                setattr(mod_, k, v)
         A.CONFIGS.clear()
         A.CONFIGS.update(cfg0)
         globals()["CFG"] = A.CONFIGS[CLE]
@@ -767,14 +796,19 @@ MUTATIONS = [
      "    dessins = cfg.vues(R, niveau, _hl(R))\n", "l'état d'écran non passé aux vues", "5 ·"),
     ("carte", "                \"nr_s\": 8, \"nr_i\": 8, \"nr_w\": 8, \"nc_w\": 5}", "                \"nr_s\": 9, \"nr_i\": 8, \"nr_w\": 8, \"nc_w\": 5}",
      "neuf rangées admises par la carte, huit par le moteur", "3 ·"),
-    ("note", "        if not etat[\"efforts\"]:                    # les formules commencent sur la page des efforts\n            flux.i = len(flux.cadres) - 1\n            flux._suivant()\n",
-     "        if False:\n            flux.i = len(flux.cadres) - 1\n            flux._suivant()\n", "la page des efforts jamais ouverte", "9 ·"),
-    ("note", "    return sorted(tab, key=lambda b: -b[\"f\"])[:BOULONS_MAXI], len(tab)\n", "    return tab, len(tab)\n", "le tableau des efforts sans limite", "9 ·"),
+    # (29/12/2026, migration, étape 5 — la suite SUIT : « la page des efforts jamais ouverte » et « le tableau des efforts
+    #  sans limite » abîmaient la mise en page A4 du joint, retirée ; « sept pièces qui coupent la phrase du verdict »
+    #  aussi : sur la page A3 le verdict a la place sans repli — mesuré sur le joint à sept pièces, il finit à
+    #  x = 571 pt et les taux des pièces commencent à x = 754 pt, sur une page de 1 191 pt ; avec ou sans
+    #  ``PIECES_A_LA_LIGNE`` la page est la même. Les autres portent désormais sur la note A3 — la légende y est celle
+    #  du type, ``note_a3.TYPE``)
     ("note", "        return phrase_resistance(R)\n", "        return \"\"\n", "la résistance du joint absente de la conclusion", "9 ·"),
-    ("note", "    PIECES_A_LA_LIGNE = True ", "    PIECES_A_LA_LIGNE = False ", "sept pièces qui coupent la phrase du verdict", "9 ·"),
-    ("note", "    LEGENDE = LEGENDE_REFERENCES\n", "    LEGENDE = LEGENDE_REFERENCES.split(\" ; [COMP]\")[0] + \".\"\n", "la légende qui n'explique plus [COMP] ni [INT]", "9 ·"),
-    ("note", "(\"âme : V, Mw = M·Iw/I (Iw/I = \" + F(R.kM_w, 3) + \"), V·e (e = \"", "(\"âme : V, Mw = M·Iw/I (\" + F(100 * R.kM_w, 1) + \" %), V·e (e = \"",
-     "la part de l'âme écrite en pourcentage dans la note sans les taux", "9 ·"),
+    ("note_a3", "legende=LEGENDE_REFERENCES, notations=NOTATIONS,", "legende=LEGENDE_REFERENCES.split(\" ; [COMP]\")[0] + \".\", notations=NOTATIONS,",
+     "la légende qui n'explique plus [COMP] ni [INT]", "9 ·"),
+    # (29/12/2026, étape 5 — la suite SUIT : « la part de l'âme écrite en pourcentage dans la note sans les taux » abîmait
+    #  la parenthèse « (Iw/I = 0,071) » des hypothèses, que la note A4 imprimait ; la note A3 rend les hypothèses sobres
+    #  et retire cette parenthèse (``note_a3_mots._VALEURS_DU_CALCUL``) : la part de l'âme ne s'y lit plus qu'au
+    #  chapitre, « Mw = |MEd|·Iw/I = 22,88 × 0,0708 », que le contrôle 9 « la note SANS les taux » garde)
 ]
 
 

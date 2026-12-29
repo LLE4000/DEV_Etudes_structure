@@ -28,7 +28,7 @@ TITRE_PINCES = "Pinces et entraxes"
 GEOMETRIE = "Géométrie non valide"
 PINCE = "Géométrie · "                 # une pince qui gouverne : les mots de la tête de l'écran (« Géométrie · e2 »)
 NORMES = "EN 1993-1-8 et EN 1993-1-1"
-# ce que le bandeau de la note A4 écrit quand il y a des alertes ; la note A3 les range dans sa conclusion
+# ce que le bandeau du type (son ``note.py``) écrit quand il y a des alertes ; la note A3 les range dans sa conclusion
 SOUS_RESERVE_A4 = " · sous réserve des points signalés"
 SOUS_RESERVE_A3 = " · réserves en conclusion"
 
@@ -53,7 +53,7 @@ def dimensionnant(T, R):
 
 def dimensionnant_bandeau(T, R, texte_a4):
     """La dimensionnante du bandeau : la pince qui gouverne (« … (Tab. 3.3) »), la géométrie non valide, sinon celle
-    de la note A4 (``texte_a4`` : le titre de la vérification et sa référence), au vocabulaire de la note."""
+    du bandeau du type (``texte_a4`` : le titre de la vérification et sa référence), au vocabulaire de la note."""
     if TA.pince_gouverne(R) is not None:
         return dimensionnant(T, R) + " (Tab. 3.3)"
     if TA.alerte_gouverne(R) is not None:
@@ -62,7 +62,7 @@ def dimensionnant_bandeau(T, R, texte_a4):
 
 
 def bandeau_libre(T, R, texte, sans):
-    """Un texte libre du bandeau de la note A4 tel que la note A3 l'écrit : le renvoi aux réserves (rangées dans la
+    """Un texte libre du bandeau du type tel que la note A3 l'écrit : le renvoi aux réserves (rangées dans la
     conclusion), sans redire la dimensionnante (« Tableau 3.3 non conforme » quand une pince gouverne, « géométrie non
     valide » quand la géométrie gouverne), le vocabulaire de la note ; sans les taux, ses seuils en fraction."""
     texte = texte.replace(SOUS_RESERVE_A4, SOUS_RESERVE_A3)
@@ -112,7 +112,7 @@ def etat(R):
 def verdict_assemblage(R, a4=None):
     """La phrase du verdict d'une attache poutre–poutre ou poutre–poteau : le statut et les normes ; À VÉRIFIER, la
     raison ; vérifié, la justification de l'articulation (arbitrage A1) et, pour le joint par éclisses, sa résistance
-    en flexion et son classement (``suite_conclusion`` de sa note A4)."""
+    en flexion et son classement (``suite_conclusion`` de sa ``Note``)."""
     if etat(R) == "att":
         txt = R.statut.split(" (", 1)[0] + " : " + R.a_verifier + " ; vérifié à l'ELU selon " + NORMES + " pour le reste."
     else:
@@ -124,7 +124,7 @@ def verdict_assemblage(R, a4=None):
 
 def conclusion(T, a4, R, sans):
     """La conclusion de la note A3 (le contrat de ``page.Page.conclusion``) : le verdict, puis les réserves ouvertes.
-    ``a4`` : la note A4 du type, AVANT que la note A3 ne vide son bandeau de ses alertes."""
+    ``a4`` : la ``Note`` du type (son ``note.py``), AVANT que la note A3 ne vide son bandeau de ses alertes."""
     if T.verdict is not None:
         txt, res = T.verdict(R)
     else:

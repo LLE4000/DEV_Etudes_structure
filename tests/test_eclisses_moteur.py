@@ -978,7 +978,9 @@ def _un_nom_par_effort(c):
                 vus_[nom_] += 1
                 if len(vs) > 1 or nom_ not in dits:
                     faux_.append((u["profil_P"], u["dis_s"], u["cat"], k, nom_, sorted(vs), "défini" if nom_ in dits else "jamais défini"))
-        ls = NO.lignes_hypotheses(R)
+        # (29/12/2026, étape 5 : la mise en page A4 est retirée — la suite SUIT) les lignes d'hypothèses sont celles que la
+        # note A3 imprime (``N3.TYPE.hypotheses`` : les mêmes segments, rendus sobres, au même gabarit de 110 caractères)
+        ls = N3.TYPE.hypotheses(R)
         if len(ls) > 4 or max(len(x) for x in ls) > 110:
             faux_.append((u["profil_P"], ls))
     c("30 · la relation : dans une même fenêtre de calcul, un nom d'effort ou de distance (F, Ff, Fp, Fi, FEd, z, zsup, zinf) a UNE valeur, et une ligne qui la donne — "

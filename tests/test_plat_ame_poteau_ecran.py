@@ -11,8 +11,9 @@ Chaque garantie rougit si on la retire :
   6. DESSINS : les trois vues en SVG valide dans les DEUX cas d'appui, avec
      une géométrie de canevas non vide ; cotes réparties SANS doublon sur la
      planche du plan de principe.
-  7. NOTE : 2 pages A4 paysage sans débordement (les deux appuis + les 18 cas
-     figés), HYPOTHÈSES ≤ 3 × 110, cartouche POTEAU · POUTRE avec l'appui.
+  7. NOTE A3 (celle que le site imprime ; 29/12/2026, étape 5 — la suite SUIT : la mise en page A4 est retirée) :
+     des pages de calcul puis le plan de principe, sans débordement (les deux appuis + les 18 cas figés),
+     HYPOTHÈSES ≤ 3 × 110, cartouche POTEAU · POUTRE avec l'appui.
   8. BANC DE VALIDATION : chaque ligne de chaque cas à son écart annoncé, le
      nombre de valeurs publiées, les vérifications sans exemple nommées.
   9 bis. Le registre déclare le module ; la description du projet lit ses profilés.
@@ -28,10 +29,9 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
 from acier.assemblages.poutre_poteau.plat_ame_poteau import (entrees, moteur,  # noqa: E402
-                                                             schemas, note)
+                                                             schemas, note_a3 as N3)
+from note_a3_lue import lire  # noqa: E402
 
 OK, KO = [], []
 
@@ -101,80 +101,78 @@ chk("cas (b) : la largeur hP est cotée sur la vue en plan, bP sur l'élévation
     not doubles_b and "b = 300" in sea and "h = 300" in spa, str(doubles_b))
 
 # ================================================================
-print("\n=== 7. Note (2 pages) ===")
+print("\n=== 7. Note A3 ===")
 Rn = moteur.compute(dict(id_projet="Halle A", id_rep="P3/S9"))
-pdf = note.generer_note(Rn, {"nom_projet": "Halle A", "partie": "P3/S9", "date": "01/11/2026",
-                             "indice": "0", "visserie": "1 rondelle + 1 écrou"})
-doc = pymupdf.open(stream=pdf, filetype="pdf")
-chk("deux pages A4 paysage, sans débordement, échelle et disposition exposées",
-    doc.page_count == 2 and not note.derniers_avertissements
-    and note.derniere_echelle is not None and note.derniere_disposition is not None,
-    str(note.derniers_avertissements))
-t1 = doc[0].get_text(); s1 = t1.replace(" ", "").replace("\n", "")
+L = lire(N3, Rn, {"nom_projet": "Halle A", "partie": "P3/S9", "date": "01/11/2026",
+                  "indice": "0", "visserie": "1 rondelle + 1 écrou"})
+chk("A3 paysage : deux pages de calcul puis le plan de principe, sans débordement, échelle et disposition exposées",
+    not L.defauts() and L.rendu.note.pages == 2, str(L.defauts()))
+t1 = L.pages[0]; s1 = t1.replace(" ", "").replace("\n", "")
 n1 = " ".join(t1.split())          # le PDF coupe les lignes : on cherche dans le texte normalisé
-chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses, tableaux, conclusion",
+chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses ; la conclusion au pied du calcul",
     "VÉRIFIÉ" in s1 and "Plat 290×100×10 S355" in t1 and "Soudure double a 6" in t1
     and "VEd 200,0 kN" in t1 and "rotule à la face de l'aile du poteau" in t1
-    and "PLAT D'ÂME" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
+    and "PLAT D'ÂME" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in L.calc)
 chk("page 1 : le cas d'appui est dans l'en-tête ET dans les hypothèses",
     "appui : aile du poteau" in n1 and "Appui sur l'aile" in n1)
 chk("page 1 : le moment apporté au POTEAU est imprimé (il ne vit nulle part ailleurs)",
-    "Au poteau VEd·e = 40,0 kNm" in n1)
+    "Au poteau : VEd·e = 40,0 kNm à reporter au calcul d'élément" in n1)
 chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT ; 1,10 → 1,00 le 24/12/2026, CROI-04)", "γM1 = 1,00 (ANB)" in n1)
-chk("page 1 : la table « Poteau porteur » n'est PAS imprimée en cas (a)",
-    "POTEAUPORTEUR" not in t1.replace(" ", "").upper())
-# la ligne « Notations » du pied : elle doit TENIR sur la largeur de la note (celle du calcul
+chk("le groupe « Poteau porteur » n'est PAS imprimé en cas (a)",
+    "POTEAUPORTEUR" not in " ".join(L.pages).replace(" ", "").replace("\n", "").upper())
+# la ligne « Notations » : elle doit TENIR sur la largeur de sa colonne (celle du calcul
 # manuel la dépassait de 3 pt et sortait coupée d'un « … » — défaut trouvé le 01/11/2026)
 from acier.assemblages.poutre_poteau.plat_ame_poteau.notation import NOTATIONS  # noqa: E402
-_lu = " ".join(t1.split())
-chk("pied de la note : les lignes « Références » et « Notations » tiennent sans être coupées",
-    "…" not in _lu.split("Notations :")[-1] and "…" not in _lu.split("Références :")[-1].split("Notations")[0]
-    and NOTATIONS.split(" : ", 1)[1][:40] in _lu,
-    _lu[-220:])
-chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères (note_kit.empaqueter)",
-    1 <= len(note.lignes_hypotheses(Rn)) <= 3 and all(len(l) <= 110 for l in note.lignes_hypotheses(Rn)),
-    str([len(l) for l in note.lignes_hypotheses(Rn)]))
-t2 = doc[1].get_text(); s2 = t2.replace(" ", "").replace("\n", "")
+chk("légendes de la page 1 : les lignes « Références » et « Notations » tiennent sans être coupées",
+    "…" not in n1.split("Notations :")[-1] and "…" not in n1.split("Références :")[-1].split("Notations")[0]
+    and NOTATIONS.split(" : ", 1)[1][:40] in n1,
+    n1[-220:])
+hyp = N3.TYPE.hypotheses(Rn)
+chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères, imprimées sur la page 1 (note_a3_mots.hypotheses)",
+    1 <= len(hyp) <= 3 and all(len(l) <= 110 for l in hyp) and all(l in n1 for l in hyp),
+    str([len(l) for l in hyp]))
+t2 = L.plan; s2 = t2.replace(" ", "").replace("\n", "")
 n2 = " ".join(t2.split())
-chk("page 2 : PLAN DE PRINCIPE, trois vues titrées, échelle affichée",
+chk("plan de principe : trois vues titrées, échelle affichée",
     "PLANDEPRINCIPE" in s2 and all(x in s2 for x in ("ÉLÉVATION", "VUEENPLAN", "COUPEA-A"))
     and "Échelle1:" in s2)
 # les libellés du cartouche sont tracés avec un interlettrage (track) : le PDF les rend
 # « P O T E A U » — on les cherche donc sans espaces
-chk("page 2 : cartouche POTEAU · POUTRE, appui, PLAT, visserie et Ø des trous",
+chk("plan de principe : cartouche POTEAU · POUTRE, appui, PLAT, visserie et Ø des trous",
     "POTEAU·POUTRE" in s2 and "appui : aile du poteau" in n2 and "290×100×10 S355" in n2
     and "par boulon : 1 rondelle + 1 écrou" in n2 and "trous Ø22" in n2,
     f"{'POTEAU·POUTRE' in s2} {'appui : aile du poteau' in n2}")
 Rb = moteur.compute(dict(appui=entrees.APPUI_AME))
-pdfb = note.generer_note(Rb, {"date": "01/11/2026", "indice": "0"})
-docb = pymupdf.open(stream=pdfb, filetype="pdf")
-tb1 = " ".join(docb[0].get_text().split()); tb2 = " ".join(docb[1].get_text().split())
-chk("cas (b) : 2 pages, la table « Poteau porteur » EST imprimée, le cartouche dit « âme du poteau »",
-    docb.page_count == 2 and not note.derniers_avertissements
-    and "POTEAUPORTEUR" in tb1.replace(" ", "").upper() and "appui : âme du poteau" in tb2,
-    f"{docb.page_count} {note.derniers_avertissements} "
-    f"{'POTEAUPORTEUR' in tb1.replace(' ', '').upper()} {'appui : âme du poteau' in tb2}")
+Lb = lire(N3, Rb, {"date": "01/11/2026", "indice": "0"})
+tb1 = " ".join(Lb.pages[0].split()); tb2 = " ".join(Lb.plan.split())
+chk("cas (b) : la note tient, le groupe « Poteau porteur » EST imprimé, le cartouche dit « âme du poteau »",
+    not Lb.defauts()
+    and "POTEAUPORTEUR" in Lb.calc.replace(" ", "").upper() and "appui : âme du poteau" in tb2,
+    f"{Lb.defauts()} "
+    f"{'POTEAUPORTEUR' in Lb.calc.replace(' ', '').upper()} {'appui : âme du poteau' in tb2}")
 # lot de clôture (27/11/2026, L11, L12) : le harnais suit — l'âme est vérifiée par le poinçonnement et, en chaînage,
 # par le Check 14 ; l'alerte courte le dit (avant : « flexion hors plan de l'âme non vérifiée »)
+# (29/12/2026 : sur la note A3, l'alerte s'écrit à la conclusion, plus au bandeau)
 chk("cas (b) : l'appui dans l'âme et le cisaillement local sont dits dans les hypothèses, "
-    "et ce que la flexion hors plan devient dans l'alerte du bandeau",
+    "et ce que la flexion hors plan devient dans l'alerte de la conclusion",
     "Appui dans l'âme : cisaillement local un seul côté" in tb1
-    and "poinçonnement et chaînage vérifiés, NEd à l'ELU à justifier" in tb1)
+    and "Appui dans l'âme : poinçonnement et chaînage vérifiés, NEd à l'ELU à justifier" in Lb.calc)
 with open("tests/ref_fpc.json", encoding="utf-8") as fh:
     REF = json.load(fh)
-nb = 0
+nb, nh = 0, []
 for nom, cas in REF.items():
-    p = note.generer_note(moteur.compute(cas["inp"]), {})
-    dc = pymupdf.open(stream=p, filetype="pdf")
-    if dc.page_count != 2 or note.derniers_avertissements or note.derniere_echelle is None:
+    Rc = moteur.compute(cas["inp"])
+    Lc = lire(N3, Rc, {})
+    if Lc.defauts():
         nb += 1
-        print("      ", nom, dc.page_count, note.derniere_echelle, note.derniers_avertissements)
-chk(f"les {len(REF)} cas figés : 2 pages, échelle trouvée, sans débordement", nb == 0, str(nb))
-# lot de clôture (27/11/2026, L19) : le double grugeage cumule assez de segments, maintien au déversement compris, pour
-# prendre la quatrième ligne que D1 prévoit — les autres cas figés gardent trois lignes
-nh = [nom for nom, cas in REF.items()
-      if not (1 <= len(note.lignes_hypotheses(moteur.compute(cas["inp"]))) <= (4 if nom == "grugeage_double" else 3)
-              and all(len(l) <= 110 for l in note.lignes_hypotheses(moteur.compute(cas["inp"]))))]
+        print("      ", nom, Lc.defauts())
+    hc = N3.TYPE.hypotheses(Rc)
+    if not (1 <= len(hc) <= 3 and all(len(l) <= 110 for l in hc)):
+        nh.append(nom)
+chk(f"les {len(REF)} cas figés : des pages de calcul puis le plan de principe, échelle trouvée, sans débordement",
+    nb == 0 and len(REF) == 18, f"{nb} {len(REF)}")
+# lot de clôture (27/11/2026, L19) : le double grugeage cumulait assez de segments, maintien au déversement compris,
+# pour prendre la quatrième ligne que D1 prévoit ; (29/12/2026) sobres, ceux de la note A3 tiennent tous en trois
 chk("HYPOTHÈSES de tous les cas figés : ≤ 3 lignes de ≤ 110", not nh, str(nh))
 
 # ================================================================

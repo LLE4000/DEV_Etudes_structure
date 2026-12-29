@@ -211,15 +211,6 @@ def bande_raid(r, c, plaque):
     return GE.intersection((x0 - c, y0 - c, x1 + c, y1 + c), plaque)
 
 
-def aire_section(e):
-    """L'aire de la section de l'élément (mm²) — pour le point d'application
-    par défaut et le dessin."""
-    if est_rond(e):
-        R_ext, R_int = rayons(e)
-        return math.pi * (R_ext ** 2 - R_int ** 2)
-    return sum((x1 - x0) * (y1 - y0) for (_n, x0, y0, x1, y1) in parois(e))
-
-
 # ------------------------------------------------------------------- faces
 def faces_rect(nom_, rect):
     """Les quatre faces d'un rectangle : ``dict(nom, p0, p1, n, L)``, normale

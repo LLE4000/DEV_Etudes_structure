@@ -156,8 +156,6 @@ CLASSEMENTS = {
     "chene": (("NF B 52-001-1:2018", "", "D30"), ("NF B 52-001-1:2018", "", "D24")),
     "hetre": (("NF B 52-001-1:2018", "H2", "D35"), ("NF B 52-001-1:2018", "H3", "D24")),
 }
-REGLES_CLASSEMENT = {"NF B 52-001-1": "France", "NF B 52-001-1:2018": "France", "DIN 4074-1": "Allemagne", "INSTA 142": "pays nordiques",
-                     "BS 4978": "Royaume-Uni"}
 
 
 def qualites(essence: str, classe: str) -> tuple:

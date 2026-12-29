@@ -116,10 +116,10 @@ chk(f"la NOTE PDF est du site : chacun des {len(note)} fichiers du dépôt que n
     len(note) >= 30 and set(note) <= dans_site and {"acier/corniere/note_a3.py", "acier/garde_corps/note.py",
                                                      "acier/soudures/note.py", "plancher/charges/note.py"} <= set(note),
     (len(note), sorted(set(note) - dans_site)[:5]))
-chk("chaque générateur de note est rangé avec son module : la copie du treillis (modules/treillis.py) avec les dalles, le "
-    "rapport d'un projet d'assemblages avec les assemblages, la note du plancher et son peintre avec le plancher, celle des "
-    "soudures avec les soudures",
-    T.groupe_de("modules/treillis.py") == "dalle" and T.groupe_de("acier/rapport_projet.py") == "assemblages"
+chk("chaque générateur de note est rangé avec son module : celui des dalles (modules/export_pdf_dalle.py) avec les dalles, "
+    "le rapport d'un projet d'assemblages avec les assemblages, la note du plancher et son peintre avec le plancher, celle "
+    "des soudures avec les soudures",
+    T.groupe_de("modules/export_pdf_dalle.py") == "dalle" and T.groupe_de("acier/rapport_projet.py") == "assemblages"
     and T.groupe_de("plancher/charges/note.py") == T.groupe_de("plancher/charges/peintre.py") == "plancher"
     and T.groupe_de("acier/soudures/note.py") == "soudures" and T.groupe_de("acier/corniere/note_a3.py") == "corniere"
     and T.groupe_de("acier/garde_corps/note.py") == "garde_corps")
@@ -211,9 +211,9 @@ chk("face à la première mesure de la règle, le tableau GARDE la ligne des deu
     and "−" + T._nb(ref_["groupes"]["streamlit"][0]) in tab_c and "−" + T._nb(ref_["groupes"]["tests_seuls"][0]) in tab_c,
     tab_c[-700:])
 chk("le relevé des imports voit un import réel (contrôle du relevé lui-même : api_web/note_dalle.py importe "
-    "modules/export_pdf_dalle.py, qui importe modules/treillis.py)",
+    "modules/export_pdf_dalle.py, qui importe beton/treillis.py et modules/export_pdf.py)",
     "modules/export_pdf_dalle.py" in importes("api_web/note_dalle.py")
-    and "modules/treillis.py" in importes("modules/export_pdf_dalle.py"),
+    and {"beton/treillis.py", "modules/export_pdf.py"} <= set(importes("modules/export_pdf_dalle.py")),
     (sorted(importes("api_web/note_dalle.py"))[:8], sorted(importes("modules/export_pdf_dalle.py"))))
 
 print("=== 5 · L'historique des mesures")
