@@ -27,7 +27,8 @@ sys.path.insert(0, RACINE)
 from acier.assemblages import note_a3_mots as MOTS  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import note_a3 as N3  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.calcul import compute  # noqa: E402
-from acier.assemblages.pied_poteau.platine_beton.manuel import note as NM, benchmark as BM  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton.manuel import note as NM  # noqa: E402
+from bancs_assemblages import platine_manuelle as BM  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.entrees import CRIT_EC3, APPUI_PLEIN, defaults  # noqa: E402
 from acier import projet as modele  # noqa: E402
 from acier.formats import F as _F, pct as _pct  # noqa: E402

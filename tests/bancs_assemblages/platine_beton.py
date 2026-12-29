@@ -19,18 +19,20 @@ aucun nombre n'est reconstitué de mémoire, aucun guide n'est dans le dépôt.
 Seuils : écart ≤ 1 % sur une valeur publiée, sinon un écart EXPLIQUÉ (modèle
 plus sévère du moteur, arrondi du guide) ; ≤ 0,5 % sur un calcul manuel
 (formules exactes), sinon « À CONTRÔLER ».
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/pied_poteau/platine_beton/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/pied_poteau/platine_beton/exemples.py``.
 """
-import json
 import math
-import os
 
 from acier.assemblages import materiau as MT    # ce que chaque cas dit de son matériau (texte_exemple)
 from acier.js import mx
-from .moteur import compute
+from acier.assemblages.pied_poteau.platine_beton.moteur import compute
+from acier.assemblages.pied_poteau.platine_beton.exemples import EXEMPLES, fiches_publiees
 
 PI = math.pi
-FICHES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "docs", "validation",
-                      "exemples_publies.json")
 
 # Validation croisée indépendante du 31/10/2026 (tools/validation_pied_poteau.py,
 # rapport docs/validation/pied_poteau_validation_2026-10-31.md) : écarts
@@ -74,18 +76,6 @@ def _valeur(R, cle):
         v = R.rangees[int(i)][k]
         return v / 1e3 if k.startswith("FT") else (v / 1e6 if k.startswith("Mpl") else v)
     return R[cle]
-
-
-def fiches_publiees():
-    """Les fiches d'exemples publiés (docs/validation/exemples_publies.json) :
-    celles qui sont complètes alimentent BENCH, les autres sont listées
-    « à compléter »."""
-    try:
-        with open(FICHES, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return []
-    return list(data.get("fiches", []))
 
 
 def _bench_depuis_fiches():
@@ -177,10 +167,12 @@ _M1x = ((300 + _FT_row) * _zC + _FT_row * 200) / 1000           # tiges à leur 
 _zCy = (150 + _c) / 2
 _M1y = ((300 + _FT_row) * _zCy + _FT_row * 200) / 1000
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 VALID = [
-    dict(id="VAL-A", titre="Cas par défaut (HEA 300, platine 500×500×25 S355, 4 × M24 8.8 en coin, C30/37, "
-                           "massif 900×900×600, N = 300 kN, Mx = 50 kNm, My = 30 kNm, Vy = 40 kN)",
-         inp={}, rows=[
+    dict(id="VAL-A", titre=_PUBLIES["VAL-A"]["titre"],
+         inp=_PUBLIES["VAL-A"]["inp"], rows=[
         ["fjd = βj·fcd·√(Ac1/Ac0), Ac0 = platine, Ac1 = massif", _fjd, 20.40, va("fjd"), "MPa"],
         ["c = tp·√(fy/(3·fjd·γM0)), fy = 345 (tp = 25 > 16)", _c, 59.36, va("c"), "mm"],
         ["Aeff = 2 ailes + âme élargies de c (dans la platine)", _A_eff, 129367, va("A_eff"), "mm²"],
@@ -200,9 +192,8 @@ VALID = [
         ["Pry-out : k8·NRk,c(groupe)/γMc (k8 = 2)", _pry, 253.23, rd("pry"), "kN"],
         ["Niveau 1, axe x : (N + ΣT)·zC + ΣT·zT, zC = h/2 − tf/2", _M1x, 160.36, lambda R: R.MRd1["x+"], "kNm"],
         ["Niveau 1, axe y : zC = (b/2 + c)/2 (demi-bandes d'aile)", _M1y, 138.64, lambda R: R.MRd1["y+"], "kNm"]]),
-    dict(id="VAL-B", titre="Répartition élastique de l'exemple de l'étude (grille de ressorts autonome, 24/12/2026) — massif "
-                           "large, fjd = 34 MPa, c = 46 mm, kc = Ecm/(1,275·√(beff·leff)), kb = E·As/Lb par tige",
-         inp=dict(bc_u=3000, lc_u=3000, hc_u=2000), rows=[
+    dict(id="VAL-B", titre=_PUBLIES["VAL-B"]["titre"],
+         inp=_PUBLIES["VAL-B"]["inp"], rows=[
         ["fjd (√(Ac1/Ac0) plafonné à 3)", 34.0, 34.0, va("fjd"), "MPa"],
         ["c", 46.0, 46.0, lambda R: round(R.c, 1), "mm"],
         ["Pression maximale (coin comprimé)", 17.3, 17.3, lambda R: round(R.pmax, 1), "MPa"],

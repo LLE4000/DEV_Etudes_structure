@@ -34,7 +34,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, benchmark  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import moteur  # noqa: E402
+from bancs_assemblages import doubles_cornieres as benchmark  # noqa: E402
 from parite_double_corniere import (  # noqa: E402
     instantane, comparer, materiau_du_corrige, lu_par_le_site, corrige_lu)
 

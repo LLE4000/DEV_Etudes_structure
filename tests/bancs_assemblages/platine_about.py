@@ -9,15 +9,19 @@ exemples ne couvrent pas (soudure en contrainte, cas par défaut).
 Seuils : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 % à vérifier. Un écart
 qui porte une explication (``exp``) ne compte pas comme inattendu. Aucune
 formule n'a été ajustée pour coller à la source.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poutre/platine_about/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poutre/platine_about/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO
 from acier.js import mx
-from .entrees import NAT_TYING
-from .moteur import compute
+from acier.assemblages.poutre_poutre.platine_about.moteur import compute
 from acier.assemblages import materiau as MT    # le matériau des exemples (validation de formules)
 from acier.assemblages import sci as SCI
+from acier.assemblages.poutre_poutre.platine_about.exemples import EXEMPLES, WE
 
 S3 = math.sqrt(3)
 
@@ -25,29 +29,7 @@ E_AB = "Arrondi de la source : αb = 0,61 pour e1/3d0 = 40/66 = 0,606."
 E_FV = "Arrondi de la source : Fv,Rd = 94 kN pour 94,08 kN."
 E_M = "Arrondi de la source : m = 59 mm pour 59,16 mm (a = 5,6 mm)."
 
-# Exemple publié : IPE A 550 S275 portée ; l'exemple ne définit PAS
-# l'élément porteur — âme de 15 mm S275 retenue (celle du benchmark du plat
-# d'âme), sans effet sur les valeurs comparées. e1 = 40 et p1 = 70 sont
-# reconstitués de hp = 430 et de 6 rangées (40 + 5 × 70 + 40).
-WE = dict(profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
-          profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nuance_P="S275",
-          nuance_pl="S275", d_top=60, d_nt=0, d_nb=0, l_n=0, z_C=50,
-          hp_u=430, tp_u=12, bp_u=200, boulon_u="M20", classe_boulon="8.8",
-          n1_u=6, p1_u=70, e1_u=40, p3_u=140, a_w=5.6,
-          V_Ed=550, N_Ed=275, nat_N=NAT_TYING, gamma_Mu=1.1)
 
-
-# Exemple 1 du SCI P358 (platines d'about, p. 32-43) : deux poutres S275 grugées (50 × 110) sur l'âme d'une
-# 610×229×140 UKB, platines 200 mm de large, M20 8.8, p3 = 140, e1 = 40, p1 = 70, soudures de 6 mm (a = 4,24).
-# Le matériau du guide (S275 : fy 275 / 265 au-delà de 16 mm, fu 410, βw 0,85) EST la table du site ; seul
-# γM2 des sections nettes est celui de l'annexe britannique (1,1), repris ici pour comparer les valeurs imprimées.
-_SCI_P = dict(profil_P=PERSO, hP_u=617.2, bP_u=230.2, twP_u=13.1, tfP_u=22.1, rP_u=12.7, nuance_P="S275")
-_SCI_C = dict(nuance_pl="S275", boulon_u="M20", classe_boulon="8.8", p1_u=70, e1_u=40, p3_u=140, bp_u=200, a_w=4.24,
-              d_top=0, d_nt=50, d_nb=0, l_n=110, z_C=50, gamma_M2n=1.1)
-SCI_1A = dict(_SCI_P, profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
-              n1_u=4, hp_u=290, tp_u=10, V_Ed=340, **_SCI_C)
-SCI_1B = dict(_SCI_P, profil_S=PERSO, hS_u=533.1, bS_u=209.3, twS_u=10.1, tfS_u=15.6, rS_u=12.7, nuance_S="S275",
-              n1_u=6, hp_u=430, tp_u=12, V_Ed=550, **_SCI_C)
 E_FB = "Arrondi de la source : αb = e1/3d0 = 0,61 pour 0,606."
 E_09 = ("Le guide MSB P5 calcule l'âme sans le 0,9 ; la ligne compare SA valeur. Le moteur applique la règle RETENUE "
         "(SCI P358 Check 4, Av = 0,9·hp·tw) et rend 0,9 × cette valeur : 553 kN.")
@@ -78,14 +60,16 @@ SRC_SCI = dict(
     norme="BS EN 1993-1-8 et BS EN 1993-1-1 avec l'annexe britannique (γM2 = 1,25 boulons, 1,1 sections nettes)",
     url="https://www.steelconstruction.info/images/3/3d/SCI_P358.pdf")
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
-    dict(id="BM1", titre="§2.4 Worked Example: Partial depth end plate — VEd = 550 kN et force de "
-                         "chaînage (tying) 275 kN, platine 430 × 200 × 12 S275, 12 boulons M20 8.8",
+    dict(id="BM1", titre=_PUBLIES["BM1"]["titre"],
          data="IPE A 550 S275 (tw 9), platine 430×200×12 S275, M20 8.8, 6 rangées × 2 files, p3 = 140, "
               "e2 = 30, cordon 8 mm (a = 5,6), VEd = 550 kN, tying 275 kN (fu/γMu). e1 = 40 et p1 = 70 "
               "reconstitués (40 + 5 × 70 + 40 = 430) ; élément porteur non défini par l'exemple (âme de "
               "15 mm S275 retenue, sans effet sur les valeurs comparées)",
-         inp=WE, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["§2.4", "Âme de la poutre – cisaillement sur hp, SANS le 0,9 du SCI (Av = 430 × 9 = 3870 mm²)", 614,
               lambda R: R.ck["vwS"].Rd / SCI.K_AV, "kN", E_09],
              ["§2.4", "Un boulon en cisaillement Fv,Rd", 94, va("Fv_Rd"), "kN", E_FV],
@@ -97,13 +81,12 @@ BENCH = [
              ["§2.4", "Tying – platine en flexion (tronçon en T, mode 1)", 493, rd("ptT"), "kN", E_M],
              ["§2.4", "Tying – âme de la poutre en traction tw·hp·fu/γMu", 1513, rd("tnS"), "kN", ""],
              ["§2.2", "Cordon à pleine résistance en S275 : a ≥ 0,48·tw", 0.48, va("k_plein"), "-", ""]]),
-    dict(id="BM2", titre="SCI P358, platines d'about, exemple 1 — poutre 406×178×74 UKB grugée, VEd = 340 kN, "
-                         "platine 290 × 200 × 10, 8 boulons M20 8.8",
+    dict(id="BM2", titre=_PUBLIES["BM2"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="406×178×74 UKB S275 (tw 9,5) grugée 50 × 110 sur l'âme d'une 610×229×140 UKB (tw 13,1), platine "
               "290×200×10 S275, M20 8.8, 4 rangées × 2 files, p3 = 140, e1 = 40, p1 = 70, soudure de 6 mm (a = 4,24), "
               "VEd = 340 kN ; γM2 = 1,1 pour les sections nettes (annexe britannique, reprise pour comparer)",
-         inp=SCI_1A, rows=[
+         inp=_PUBLIES["BM2"]["inp"], rows=[
              ["p. 35", "Check 4 — âme portée au droit de la platine, Av = 0,9·hp·tw", 394, rd("vwS"), "kN", ""],
              ["p. 36", "Check 5 — section grugée, Vpl,N,Rd", 561, rd("vgS"), "kN", ""],
              ["p. 37", "Check 5 — module élastique du Té, Wel,N (cm³)", 324, lambda R: R.W_N / 1000, "cm³", ""],
@@ -117,12 +100,11 @@ BENCH = [
              ["p. 42", "Check 10 — âme porteuse, cisaillement local brut (et = 90, eb = 70)", 742, rd("vlP"), "kN", ""],
              ["p. 42", "Check 10 — âme porteuse, cisaillement local net", 795, rd("vnP"), "kN", ""],
              ["p. 43", "Check 10 — âme porteuse, pression diamétrale d'un boulon", 174, va("Fbi_P"), "kN", ""]]),
-    dict(id="BM3", titre="SCI P358, platines d'about, exemple 1 — poutre 533×210×92 UKB grugée, VEd = 550 kN, "
-                         "platine 430 × 200 × 12, 12 boulons M20 8.8",
+    dict(id="BM3", titre=_PUBLIES["BM3"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="533×210×92 UKB S275 (tw 10,1) grugée 50 × 110 sur la même poutre porteuse, platine 430×200×12 S275, "
               "6 rangées × 2 files, VEd = 550 kN ; mêmes détails",
-         inp=SCI_1B, rows=[
+         inp=_PUBLIES["BM3"]["inp"], rows=[
              ["p. 35", "Check 4 — âme portée au droit de la platine, Av = 0,9·hp·tw", 621, rd("vwS"), "kN", ""],
              ["p. 36", "Check 5 — section grugée, Vpl,N,Rd", 794, rd("vgS"), "kN", ""],
              ["p. 37", "Check 5 — module élastique du Té, Wel,N (cm³)", 598, lambda R: R.W_N / 1000, "cm³", ""],

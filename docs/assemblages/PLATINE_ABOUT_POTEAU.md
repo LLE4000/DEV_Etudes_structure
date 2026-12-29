@@ -175,7 +175,7 @@ consulté ; toutes ces valeurs sont modifiables dans les paramètres avancés.
 - **Calculs manuels indépendants** (VAL-A, VAL-B, VAL-C) : le tronçon en T de
   l'exemple publié, celui de l'**aile du poteau** avec l'âme en traction
   transversale, et la géométrie + le cisaillement local du cas (b). Chaque
-  valeur de référence de `benchmark.py` est une **expression littérale**
+  valeur de référence du banc (`tests/bancs_assemblages/platine_about_poteau.py`) est une **expression littérale**
   indépendante, jamais une constante recopiée.
 - **Régression figée** : `tests/ref_pac.json` — **19 cas, 190 vérifications**
   (Ed, Rd, η) + 80 scalaires par cas + alertes + verdict, à 1e-9 près. Les cas

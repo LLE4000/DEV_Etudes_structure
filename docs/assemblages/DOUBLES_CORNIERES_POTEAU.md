@@ -174,7 +174,7 @@ l'exemple publié avec les coefficients de sa source.
 - **Calculs manuels indépendants** (VAL-A, VAL-B, VAL-C, 50 valeurs) : les deux
   tronçons en T et la force de chaînage, le modèle du cas (a) par défaut avec
   la pression diamétrale de l'aile, et toute la géométrie du cas (b). Chaque
-  valeur de référence du fichier `benchmark.py` est une **expression
+  valeur de référence du banc (`tests/bancs_assemblages/doubles_cornieres_poteau.py`) est une **expression
   littérale** indépendante, jamais une constante recopiée ; les modes 1 / 2 / 3
   y sont réécrits in extenso, hors moteur.
 - **Régression figée** : `tests/ref_dcc.json` — **25 cas, 473 vérifications**

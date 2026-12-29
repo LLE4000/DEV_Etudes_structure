@@ -358,7 +358,7 @@ print("\n=== 8. Benchmark de l'écran ===")
 # Le 31/10/2026, le harnais d'écran a trouvé VAL-M4 « À CONTRÔLER » : sa valeur à la main prenait fu = 490 MPa
 # au lieu des 510 MPa de la table des aciers (S355, EN 1993-1-1 Tab. 3.1) — Fb,Rd 4 % trop bas. Ce contrôle
 # rougit si une valeur à la main du benchmark s'écarte de plus de 0,5 % du moteur.
-from acier.assemblages.pied_poteau.platine_beton.manuel.benchmark import run_bench_manuel  # noqa: E402
+from bancs_assemblages.platine_manuelle import run_bench_manuel  # noqa: E402
 B = run_bench_manuel()
 chk("le benchmark de l'onglet (VAL-M1 à VAL-M4) est VALIDÉ : chaque ligne à 0,5 % du calcul à la main",
     B["ok"] and B["statut"] == "VALIDÉ (calculs manuels)"
@@ -368,7 +368,7 @@ chk("VAL-M4 : Fb,Rd = 2,5 × 0,641 × 510 × 24 × 25 / 1,25 = 392,3 kN ; tb = 3
     pres(B["cas"][3]["rows"][3]["val"], 392.3, 0.05) and pres(B["cas"][3]["rows"][4]["val"], 3.19, 0.005))
 # Le 31/10/2026, le défaut du critère est devenu élastique : VAL-M1 et VAL-M2 (des calculs PLASTIQUES)
 # dépendaient de l'ancien défaut sans l'écrire — le harnais l'a trouvé. Chaque cas porte désormais son critère.
-from acier.assemblages.pied_poteau.platine_beton.manuel.benchmark import CAS as _CAS  # noqa: E402
+from bancs_assemblages.platine_manuelle import CAS as _CAS  # noqa: E402
 chk("chaque cas VAL-M écrit son critère : crit = CRIT_EC3 (plastique) dans ses données",
     all(c["inp"].get("crit") == CRIT_EC3 for c in _CAS))
 ecarts_el = {c["id"]: max(abs((fn(MM.compute(dict(c["inp"], crit=CRIT_ELAS))) - main) / main) for _lab, main, fn, _u in c["rows"])

@@ -31,9 +31,9 @@ import copy
 import math
 import re
 
-from acier.assemblages.pied_poteau.platine_beton import (benchmark as BCO, calcul as CA, entrees as E, formules as FO,
+from acier.assemblages.pied_poteau.platine_beton import (calcul as CA, entrees as E, exemples as XCO, formules as FO,
                                                         geometrie as GE, notation as NO, schemas as SCO, synthese as YCO)
-from acier.assemblages.pied_poteau.platine_beton.manuel import (benchmark as BMA, conversion as CV, elements as EL,
+from acier.assemblages.pied_poteau.platine_beton.manuel import (conversion as CV, elements as EL, exemples as XMA,
                                                                schemas as SMA, synthese as YMA)
 from acier.bibliotheques import DB, PERSO, find
 from acier import ecriture as EC
@@ -608,12 +608,12 @@ def exemples():
     de la vérification complète (les défauts, les données du cas, le mode complet — ecran_resultats._charger), puis
     les calculs manuels de la platine à la main (les défauts, les données du cas — manuel/ecran._charger)."""
     out = []
-    for x in list(BCO.BENCH) + list(BCO.VALID):
+    for x in XCO.EXEMPLES:
         d = E.defaults()
         d.update(copy.deepcopy(x["inp"]))
         d["mode"] = E.MODE_COMPLET
         out.append((x["id"], f"{x['id']} · vérification complète · {x['titre'][:46]}", d))
-    for x in BMA.CAS:
+    for x in XMA.EXEMPLES:
         d = E.defaults()
         d.update(copy.deepcopy(x["inp"]))
         out.append((x["id"], f"{x['id']} · calcul manuel · {x['titre'][:46]}", d))
@@ -1139,10 +1139,10 @@ COMMUN = dict(E=E, calculer=CA.compute, N=NO, formules=lambda R, c: A.lignes_tex
               selecteurs={"ancr": {"rendre": sel_tige, "choisir": A._choisir_liste("ancr", "boulons")},
                           "profil_c": {"rendre": A.sel_profil("profil_c", "Poteau · profilé"), "choisir": A._choisir_liste("profil_c", "profils")}})
 
-A.enregistrer(A.Config(cle="platine_beton", nom_menu="Platine sur béton", S=YCO, bench=BCO, vues=_vues(SCO, True),
+A.enregistrer(A.Config(cle="platine_beton", nom_menu="Platine sur béton", S=YCO, publies=XCO, vues=_vues(SCO, True),
                        variante=_variante, parametres=parametres_complet, non_reverifies=NON_REVERIFIES,
                        normes={"Ancrages": "EN 1992-4", "Béton": "EN 1993-1-8 §6.2.5"}, **COMMUN))
 # la variante « platine à la main » : même saisie ; synthèse, dessins et périmètre du calcul manuel
-MANUEL = A.Config(cle="platine_beton", nom_menu="Platine sur béton", S=YMA, bench=None, vues=_vues(SMA, False),
+MANUEL = A.Config(cle="platine_beton", nom_menu="Platine sur béton", S=YMA, publies=None, vues=_vues(SMA, False),
                   parametres=parametres_manuel, non_reverifies=NON_VERIFIES, titre_non_verifies="Non vérifiés ici",
                   normes={"Appui": "EN 1993-1-8 §6.2.5", "Trous": "EN 1993-1-8 Tab. 3.4"}, **COMMUN)

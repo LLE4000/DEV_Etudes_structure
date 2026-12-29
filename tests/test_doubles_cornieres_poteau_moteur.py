@@ -53,7 +53,8 @@ import lot_a_materiau as LA  # noqa: E402
 def calcul_main(u=None):
     """Le moteur sur le matériau des calculs à la main de cette suite (validation de formules)."""
     return moteur.compute(u, LA.TABLEAU_3_1)
-from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import benchmark as BM  # noqa: E402
+from bancs_assemblages import doubles_cornieres_poteau as BM  # noqa: E402
+from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import exemples as EX  # noqa: E402  (les saisies des exemples : le site)
 
 OK, KO = [], []
 S3 = math.sqrt(3)
@@ -71,7 +72,7 @@ def pres(a, b, tol):
 
 # ================================================================
 print("=== 1. HÉRITAGE : l'exemple publié MSB Part 5 §4.4 sur un POTEAU ===")
-R = calcul_main(BM.WE)
+R = calcul_main(EX.WE)
 
 
 def vr(k):
@@ -104,7 +105,7 @@ chk("âme – brut 953, net 956, bloc 501 kN (p. 5-77 ; aire calculée +0,25 %)"
     f"{R.ck['vgS'].Rd} {R.ck['vnS'].Rd} {R.ck['vbS'].Rd}")
 chk("VÉRIFIÉ ; dimensionnante = rupture de bloc de l'âme portée",
     R.verified and R.gov.key == "vbS", R.gov.key)
-Rt = calcul_main(BM.WE_T)
+Rt = calcul_main(EX.WE_T)
 chk("ANCRE du tronçon en T (p. 5-78/79) : Ft,Rd,u 160, Σleff 430 mm, Mpl 4,2 kNm",
     pres(Rt.Ft_Rd, 160, 0.01) and Rt.leff_T == 430 and pres(Rt.Mpl_T, 4.2, 0.01),
     f"{Rt.Ft_Rd} {Rt.leff_T} {Rt.Mpl_T}")

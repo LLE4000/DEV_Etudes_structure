@@ -47,7 +47,8 @@ import lot_a_materiau as LA  # noqa: E402
 def calcul_main(u=None):
     """Le moteur sur le matériau des calculs à la main de cette suite (validation de formules)."""
     return moteur.compute(u, LA.TABLEAU_3_1)
-from acier.assemblages.poutre_poteau.plat_ame_poteau import benchmark as BM  # noqa: E402
+from bancs_assemblages import plat_ame_poteau as BM  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import exemples as EX  # noqa: E402  (les saisies des exemples : le site)
 
 OK, KO = [], []
 S3 = math.sqrt(3)
@@ -65,7 +66,7 @@ def pres(a, b, tol):
 
 # ================================================================
 print("=== 1. HÉRITAGE : l'exemple publié MSB Part 5 §3.4 sur un POTEAU ===")
-R = calcul_main(BM.WE)
+R = calcul_main(EX.WE)
 
 
 def vr(k):
@@ -229,7 +230,7 @@ chk("b1 : âme du poteau ACTIVE — VRd = twP·hp·fy/(√3·γM0) = 653,820 kN,
     str(R3.ck["vlP"].Rd))
 chk("b1 : NON VÉRIFIÉ, et l'alerte b1_long le dit", not R3.verified
     and any(a.id == "b1_long" for a in R3.alerts))
-R3p = calcul_main(BM.BM3P)
+R3p = calcul_main(EX.BM3P)
 chk("b1 redimensionné : Ip = 81 000 mm² ; z = 225 ; MS = 45 kNm ; F,Ed = 76,085 kN ; taux boulons 0,561",
     R3p.Ip == 81000 and R3p.z_p == 225 and R3p.M_S == 45
     and pres(R3p.F_b, 76.08474807008886, 1e-9) and pres(R3p.ck["bv"].eta, 0.5612956508947774, 1e-9),

@@ -64,9 +64,10 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
-from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, developpement as DV, entrees as E, formules as FO,  # noqa: E402
+from acier.assemblages.poutre_poutre.eclisses import (developpement as DV, entrees as E, formules as FO,  # noqa: E402
                                                       modele as MO, moteur as M, notation as NT, note as NO, note_a3 as N3,
                                                       pieces as PI, predim as PR, synthese as Y, texte as T, verifs as VE)
+from bancs_assemblages import eclisses as B  # noqa: E402
 from acier.assemblages import note_kit as NK  # noqa: E402
 
 # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une ligne du moteur sépare ses milliers, « F = … = 1 107,69 kN », « 1 800 × 0,5227 »,

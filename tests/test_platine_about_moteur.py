@@ -44,7 +44,7 @@ from acier.bibliotheques import PERSO  # noqa: E402
 def calcul_main(u=None):
     """Le moteur sur le matériau des calculs à la main de cette suite (validation de formules)."""
     return moteur.compute(u, LA.TABLEAU_3_1)
-from acier.assemblages.poutre_poutre.platine_about.benchmark import WE, run_bench  # noqa: E402
+from bancs_assemblages.platine_about import WE, run_bench  # noqa: E402
 
 OK, KO = [], []
 

@@ -153,7 +153,7 @@ chk("sans traction : la ligne reste inactive ; boulonnée : le tronçon en T du 
 print("\n=== C6. Grugeage court à deux files (MSB P5 §4.2.4.2) ===")
 # l'exemple à deux files du banc (IPE A 550, cornières 160×90×10, 5 × 2 M20, e2,b = 40, p2 = 60, VEd = 350 kN), poutre
 # grugée 50 × 110 sur une porteuse de 200 mm de large : xN = 110 − (40 + 60) = 10 mm < 2d = 40 mm
-from acier.assemblages.poutre_poutre.doubles_cornieres import benchmark as _BK  # noqa: E402
+from bancs_assemblages import doubles_cornieres as _BK  # noqa: E402
 u6 = dict([b for b in _BK.BENCH if b["id"] == "BM4"][0]["inp"], bP_u=200, d_nt=50, l_n=110)
 A6, N6 = ancien(u6), nouveau(u6)
 chk("xN = 10 mm < 2d : le corrigé compare VEd·(gh + ln) = 42,0 kNm à Mv,N,Rd = 157,47 kNm (26,7 %) ; désormais "

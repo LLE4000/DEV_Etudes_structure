@@ -48,8 +48,9 @@ import pymupdf  # noqa: E402
 
 from acier import registre as RG  # noqa: E402
 from acier.assemblages.note_kit import SANS_TAUX  # noqa: E402
-from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, moteur as M, note as NO,  # noqa: E402
+from acier.assemblages.poutre_poutre.eclisses import (entrees as E, moteur as M, note as NO,  # noqa: E402
                                                       predim as PR, synthese as Y, verifs as VE)
+from bancs_assemblages import eclisses as B  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import note_a3 as N3  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import note as NP  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402

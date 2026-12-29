@@ -16,7 +16,7 @@ calcul (tableau des vérifications et détail des formules), les sélecteurs (bo
 du prédimensionnement) et les vues de la toile : les DESSINS, et eux seuls.
 
 Chaque configuration est DÉCRITE par sa famille (``Config`` ci-dessous) : son moteur (``entrees``, ``moteur``,
-``synthese``, ``formules``, ``notation``, ``texte``, ``methode``, ``benchmark``, ``schemas`` du dépôt — jamais
+``synthese``, ``formules``, ``notation``, ``texte``, ``methode``, ``exemples``, ``schemas`` du dépôt — jamais
 ``interface.py``, ``ecran_*.py``, ``note.py``, ``carte.py`` ni ``ui_commun.py``, qui chargent streamlit ou
 reportlab), ses libellés courts, ses sections, ses vues. Rien n'est recalculé ici : les taux, les formules, les
 alertes, les dessins viennent du moteur ; ce fichier les MET EN FORME.
@@ -121,8 +121,8 @@ AIDE_PERSO_ACIER = ("commun à toutes les pièces en « Personnalisé » ; repri
 class Config:
     """Ce qu'une famille confie à la carte commune pour une configuration (voir les fichiers assemblages_*.py).
 
-    ``E`` entrees, ``calculer(u)`` → R, ``S`` synthese, ``N`` notation, ``bench`` (module benchmark ou None : ses
-    exemples publiés se chargent depuis « Options »), ``vues(R, opt)`` → [(clé, titre, court, Dessin)],
+    ``E`` entrees, ``calculer(u)`` → R, ``S`` synthese, ``N`` notation, ``publies`` (le module ``exemples`` de la
+    famille ou None : ses exemples publiés se chargent depuis « Options »), ``vues(R, opt)`` → [(clé, titre, court, Dessin)],
     ``options_dessin(R, niveau, hl)``, ``sections(u, R, el)`` → [(clé, titre, résumé, [items], ouvert)], ``libelles``
     {clé: (symbole, libellé)}, ``formules(R, c)`` → (aide, [lignes de C.lignes_fx]), ``parametres(R)`` → [[libellé,
     valeur]], ``non_reverifies`` (texte de l'écran Streamlit : ce que la vérification ne couvre pas, au pied des
@@ -162,7 +162,7 @@ class Config:
         self.famille, self.titre, self.court = a[0].id, a[1].titre, a[1].court or a[1].titre
         self.titre_famille = a[0].titre
         for nom, defaut in (("affichage", {}), ("segments", frozenset()), ("libelles", {}), ("dimensions", {}),
-                            ("predim", None), ("bench", None), ("non_reverifies", ()), ("tableaux_boulons", None),
+                            ("predim", None), ("publies", None), ("non_reverifies", ()), ("tableaux_boulons", None),
                             ("selecteurs", {}), ("entiers", frozenset()), ("listes", {}), ("est_manuel", None),
                             ("blocs", None), ("visserie_defaut", VISSERIE_DEFAUT), ("exemples", None), ("etat", {}),
                             ("actions", {}), ("sur_saisie", {}), ("aides", None), ("hypotheses", None), ("normes", {}),
@@ -712,11 +712,11 @@ def _reinitialiser(cfg: Config, el: Dict) -> None:
 
 def exemples(cfg: Config) -> List:
     """Les exemples à charger : [(id, libellé, saisies brutes)] — ceux de la configuration (``Config.exemples``), ou
-    les exemples publiés de son benchmark (les défauts, puis les données de l'exemple)."""
+    les exemples publiés de sa famille (``Config.publies`` : les défauts, puis les données de l'exemple)."""
     if cfg.exemples:
         return list(cfg.exemples())
     out = []
-    for x in (getattr(cfg.bench, "BENCH", None) or []):
+    for x in (getattr(cfg.publies, "EXEMPLES", None) or []):
         d = cfg.E.defaults()
         d.update(x["inp"])
         out.append((x["id"], f"{x['id']} · {x['titre'][:40]}", d))

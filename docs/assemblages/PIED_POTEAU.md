@@ -73,7 +73,8 @@ est l'effort élastique de la tige.
 
 ## 4 · Validation (état au lot A)
 
-- `benchmark.py` : VAL-A — chaque composant recalculé à la main sur le cas
+- le banc (`tests/bancs_assemblages/platine_beton.py`, depuis le 29/12/2026) : VAL-A — chaque composant recalculé à
+  la main sur le cas
   par défaut ; VAL-B — répartition élastique du script autonome de l'étude
   (massif large). **Aucun exemple publié rejoué** : MSB Part 5 (pied
   articulé) et SCI P398 (pied encastré) au lot B, document sous les yeux.

@@ -138,7 +138,7 @@ paramètres avancés.
   plus** en cas (a) — le plat est soudé, la force est dans son plan.
 - **Calculs manuels indépendants** (VAL-A, VAL-B, VAL-C) : le déversement du
   cas b1 (Perry-Robertson réécrit hors moteur), le modèle du cas (a) par défaut
-  et le tying. Chaque valeur de référence du fichier `benchmark.py` est une
+  et le tying. Chaque valeur de référence du banc (`tests/bancs_assemblages/plat_ame_poteau.py`) est une
   **expression littérale** indépendante, jamais une constante recopiée.
 - **Régression figée** : `tests/ref_fpc.json` — **18 cas, 232 vérifications**
   (Ed, Rd, η) + 32 scalaires + alertes + verdict, à 1e-9 près. Les cas couvrent

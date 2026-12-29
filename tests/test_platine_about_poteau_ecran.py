@@ -172,9 +172,9 @@ chk("HYPOTHÈSES de tous les cas figés : ≤ 3 lignes de ≤ 110", not nh, str(
 # ================================================================
 print("\n=== 8. Le banc de validation ===")
 # (28/12/2026, étape 3 de la migration — la comptabilité des contrôles a TROUVÉ) L'onglet « Benchmark » de l'écran Streamlit
-# est parti, mais ces contrôles-ci ne le lisaient pas : ils rejouent le banc du module (benchmark.py, la preuve du moteur,
+# est parti, mais ces contrôles-ci ne le lisaient pas : ils rejouent le banc du module (tests/bancs_assemblages/platine_about_poteau.py, la preuve du moteur,
 # que le dépôt garde). Ils sont rétablis tels quels ; la suite du moteur n'en contrôle que le statut et le pire écart.
-from acier.assemblages.poutre_poteau.platine_about_poteau import benchmark  # noqa: E402
+from bancs_assemblages import platine_about_poteau as benchmark  # noqa: E402
 
 B = benchmark.run_bench()
 chk("un contrôle par cas de benchmark : chaque ligne de chaque cas est à son écart annoncé",

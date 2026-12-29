@@ -1,11 +1,11 @@
 {
  "_lire_moi": [
-  "Fiches des EXEMPLES PUBLIÉS rejoués par le benchmark du pied de poteau (onglet Benchmark, benchmark.BENCH).",
+  "Fiches des EXEMPLES PUBLIÉS rejoués par le banc du pied de poteau (tests/bancs_assemblages/platine_beton.py, BENCH).",
   "Une fiche n'est rejouée que si « complet » vaut true. Chaque valeur de référence est COPIÉE du document,",
   "avec sa page : aucun nombre n'est reconstitué de mémoire. Les cinq fiches ont été complétées le 27/11/2026,",
   "les guides sous les yeux (steelconstruction.info, documents gratuits ; aucun n'est versé dans le dépôt).",
   "« inp » : les entrées du module (clés de entrees.defaults()) ; « rows » : [page, libellé, valeur de référence,",
-  "grandeur du moteur (benchmark._valeur : clé de R, 'ck:<clé>' = résistance Rd, 'ed:<clé>' = sollicitation,",
+  "grandeur du moteur (_valeur du banc : clé de R, 'ck:<clé>' = résistance Rd, 'ed:<clé>' = sollicitation,",
   "'kN:<clé>' = force de R en kN, 'plaque:<clé>', 'zC:<sens>', 'FC_Rd:<sens>', 'MRd1:<sens>',",
   "'rangee:<i>:<clé>'), unité, explication d'un écart attendu (ou null)]."
  ],

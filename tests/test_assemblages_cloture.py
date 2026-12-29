@@ -38,7 +38,8 @@ from acier.assemblages import note_a3_mots as MOTS  # noqa: E402
 from acier.assemblages import note_kit as KIT  # noqa: E402
 from acier.assemblages import propositions as PR  # noqa: E402
 from acier.assemblages import sci as SCI  # noqa: E402
-from acier.assemblages.poutre_poutre.platine_about import moteur as PA, benchmark as B_PA, note as N_PA, note_a3 as A_PA  # noqa: E402
+from acier.assemblages.poutre_poutre.platine_about import moteur as PA, note as N_PA, note_a3 as A_PA  # noqa: E402
+from bancs_assemblages import platine_about as B_PA  # noqa: E402
 from acier.bibliotheques import PERSO  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import moteur as PL, entrees as E_PL, note as N_PL, note_a3 as A_PL  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as DC, note as N_DC  # noqa: E402
