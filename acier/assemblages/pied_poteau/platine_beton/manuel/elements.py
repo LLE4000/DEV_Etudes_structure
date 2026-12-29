@@ -39,14 +39,14 @@ def normaliser(e):
     base = element_defaut()
     e = dict(e or {})
     t = e.get("type") if e.get("type") in TYPES_ELEM else TYPE_I
-    out = dict(type=t, prof=str(e.get("prof") or base["prof"]), x=_n(e.get("x")), y=_n(e.get("y")),
+    out = dict(type=t, profil=str(e.get("profil") or base["profil"]), x=_n(e.get("x")), y=_n(e.get("y")),
                rot=90 if int(_n(e.get("rot"))) % 180 == 90 else 0)
     for k in ("h", "b", "tw", "tf", "r", "t", "d"):
         out[k] = _n(e.get(k, base[k]), base[k])
-    if t == TYPE_I and out["prof"] != PERSO:
-        p = find(DB["profils"], out["prof"])
+    if t == TYPE_I and out["profil"] != PERSO:
+        p = find(DB["profils"], out["profil"])
         if p is None:
-            out["prof"] = PERSO
+            out["profil"] = PERSO
         else:
             out.update(h=float(p["h"]), b=float(p["b"]), tw=float(p["tw"]), tf=float(p["tf"]), r=float(p["r"]))
     return out
@@ -68,7 +68,7 @@ def nom(e):
     def f(v):
         return ("%g" % v).replace(".", ",")
     if t == TYPE_I:
-        return e["prof"] if e["prof"] != PERSO else f"I {f(e['h'])}×{f(e['b'])}×{f(e['tw'])}/{f(e['tf'])}"
+        return e["profil"] if e["profil"] != PERSO else f"I {f(e['h'])}×{f(e['b'])}×{f(e['tw'])}/{f(e['tf'])}"
     if t == TYPE_RHS:
         return f"RHS {f(e['h'])}×{f(e['b'])}×{f(e['t'])}"
     if t == TYPE_CHS:

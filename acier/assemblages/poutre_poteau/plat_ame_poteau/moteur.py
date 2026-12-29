@@ -125,22 +125,22 @@ def compute(u0=None, materiau=None):
     R.aile = not R.ame                      # cas (a) : attache sur l'aile
     R.appui = APPUI_AME if R.ame else u.appui
     for X in ("P", "S"):
-        if u["prof_" + X] == PERSO:
+        if u["profil_" + X] == PERSO:
             p = dict(h=N(u["h" + X + "_u"]), b=N(u["b" + X + "_u"]),
                      tw=N(u["tw" + X + "_u"]), tf=N(u["tf" + X + "_u"]),
                      r=N(u["r" + X + "_u"]))
         else:
-            p = find(DB["profils"], u["prof_" + X])
+            p = find(DB["profils"], u["profil_" + X])
         for d in ("h", "b", "tw", "tf", "r"):
             R[d + "_" + X] = p[d]
     # ---- aciers : f_y et f_u de CHAQUE pièce selon son épaisseur (tableau 3.3 ANB) — profilés (poteau, poutre
     # portée) : max(tf, tw) ; plat : le prédimensionnement le lit à ses épaisseurs (MT.T_PREDIM), la vérification
     # à l'épaisseur retenue
     perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
-    for X, cle, piece in (("P", "nu_P", "poteau"), ("S", "nu_S", "poutre portée")):
+    for X, cle, piece in (("P", "nuance_P", "poteau"), ("S", "nuance_S", "poutre portée")):
         MT.poser(R, X, u[cle], MT.t_profil(R["tf_" + X], R["tw_" + X]), perso, materiau, cle, piece)
-    MT.poser(R, "L", u.nu_pl, MT.T_PREDIM, perso, materiau, "nu_pl", "plat")
-    cl = find(DB["classes"], u.classe)
+    MT.poser(R, "L", u.nuance_pl, MT.T_PREDIM, perso, materiau, "nuance_pl", "plat")
+    cl = find(DB["classes"], u.classe_boulon)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
     pd = R.pd = predim(u, R, Mabs)
@@ -154,7 +154,7 @@ def compute(u0=None, materiau=None):
     R.n_1 = ret(u.n1_u, pd.n); R.n_2 = ret(u.n2_u, 1); R.p_1 = ret(u.p1_u, pd.p1)
     R.e_1 = ret(u.e1_u, pd.e1); R.e2b = ret(u.e2b_u, pd.e2)
     R.h_p = ret(u.hp_u, pd.hp); R.t_p = ret(u.tp_u, pd.tp)
-    MT.poser(R, "L", u.nu_pl, R.t_p, perso, materiau, "nu_pl", "plat")
+    MT.poser(R, "L", u.nuance_pl, R.t_p, perso, materiau, "nuance_pl", "plat")
     R.b_p = ret(u.bp_u, pd.bp); R.a_w = ret(u.a_w, pd.a)
     R.n_1 = max(1, js_round(R.n_1)); R.n_2 = 2 if N(R.n_2) >= 2 else 1
     bo = find(DB["boulons"], R.boulon)
@@ -162,7 +162,7 @@ def compute(u0=None, materiau=None):
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed
-    gM0 = u.g_M0; gM1 = u.g_M1; gM2 = u.g_M2; gM2n = u.g_M2n; gMu = u.g_Mu
+    gM0 = u.gamma_M0; gM1 = u.gamma_M1; gM2 = u.gamma_M2; gM2n = u.gamma_M2n; gMu = u.gamma_Mu
 
     # ---- effort normal : ELU fondamental (combiné à VEd) ou TYING (seul)
     R.tying = bool(u.nat_N == NAT_TYING and u.N_Ed > 0)
@@ -207,7 +207,7 @@ def compute(u0=None, materiau=None):
         pinces.append(("he de l'âme portée", R.h_e))
     R.pince_2d = min(pinces, key=lambda x: x[1])
     R.rec_2d = R.pince_2d[1] >= SCI.N_2D * d - 1e-9
-    R.rec_boul = bool(u.classe == "8.8" and u.cat == "A")      # §5.3 (4) : 8.8 non précontraints
+    R.rec_boul = bool(u.classe_boulon == "8.8" and u.cat == "A")      # §5.3 (4) : 8.8 non précontraints
 
     # ---- géométrie propre au POTEAU (étude §3.2.2, §4.3, §5.3)
     # brique partagée : les largeurs utiles du poteau sont les mêmes pour
@@ -272,8 +272,8 @@ def compute(u0=None, materiau=None):
     R.rec_a = R.a_w >= R.a_plein - MEC.TOL_GORGE       # §5.3 (6) et Check 8 : cordons de pleine résistance
     R.Lw1 = SCI.leff_cordon(R.h_p, R.a_w)              # longueur efficace d'UN cordon : hp − 2a (EN 1993-1-8 §4.5.1(1))
     botLim = R.h_S - (u.d_nb if u.d_nb > 0 else tfrS); sumC = u.z_C + R.h_p
-    prS = ["prof_S", "hS_u", "bS_u", "tfS_u", "rS_u"] if u.prof_S == PERSO else ["prof_S"]
-    prP = ["prof_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.prof_P == PERSO else ["prof_P"]
+    prS = ["profil_S", "hS_u", "bS_u", "tfS_u", "rS_u"] if u.profil_S == PERSO else ["profil_S"]
+    prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
     AL = [
         dict(id="e1bot", c=R.e1bot < m12, b=1,
              m="Configuration impossible : entraxe vertical / nombre de rangées incompatible avec la hauteur du plat hp (pince basse < 1,2·d0).",
@@ -318,8 +318,8 @@ def compute(u0=None, materiau=None):
              w=R.pince_2d[0] + " = " + F(R.pince_2d[1], 0) + " mm < 2·d = " + f0(SCI.N_2D * d) + " mm (SCI P358 §5.3 (5))."),
         dict(id="boul_det", c=not R.rec_boul, b=0,
              m="Boulons hors du détail éprouvé des plats d'âme (classe 8.8, non précontraints) : capacité de rotation à justifier.",
-             f=["classe", "cat"], d=[], e=["bolts"],
-             w="Classe " + js_str(u.classe) + ", catégorie " + js_str(u.cat) + " (SCI P358 §5.3 (4))."),
+             f=["classe_boulon", "cat"], d=[], e=["bolts"],
+             w="Classe " + js_str(u.classe_boulon) + ", catégorie " + js_str(u.cat) + " (SCI P358 §5.3 (4))."),
         dict(id="hp_rec", c=not R.rec_hp, b=0,
              m="hp < 0,6·h de la poutre portée : recommandation des guides (maintien en torsion de la poutre à l'appui) non respectée.",
              f=["hp_u"] + prS, d=["hp"], e=["plate"],
@@ -357,11 +357,11 @@ def compute(u0=None, materiau=None):
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
         dict(id="N_tying", c=R.tying, b=0,
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec les résistances ultimes et γMu (MSB Part 5 §2.3). Le côté poteau n'apporte aucune vérification de plus : le plat est soudé, la force est dans son plan.",
-             f=["N_Ed", "nat_N", "g_Mu"], d=[], e=[],
+             f=["N_Ed", "nat_N", "gamma_Mu"], d=[], e=[],
              w="NEd = " + ES.saisie(u.N_Ed, 1) + " kN ; γMu = " + ES.saisie(gMu, 2) + "."),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
-             f=["cat", "classe"], d=[], e=[], w=""),
+             f=["cat", "classe_boulon"], d=[], e=[], w=""),
         dict(id="V_inv", c=R.V_inverse, b=0,
              m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
              f=["V_Ed"], d=[], e=[], w=""),
@@ -520,7 +520,7 @@ def compute(u0=None, materiau=None):
         R.checks.append(c)
         R.ck[key] = c
 
-    catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ty = " (tying : fu/γMu)" if R.tying else ""
 
@@ -743,7 +743,7 @@ def predim(u, R, Mabs):
           for var, (e1, p1, e2) in (("détail", jd),) + ((("compacte", jc),) if jc != jd else ()):
             hp = 2 * e1 + (n - 1) * p1
             geom = bool(hp <= hav and imin <= i <= imax)
-            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.g_M2) / 1000, k_v)
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.gamma_M2) / 1000, k_v)
             Lj = (n - 1) * p1
             bLf = mx(0.75, 1 - (Lj - 15 * d) / (200 * d)) if (u.opt_blf == "Oui" and Lj > 15 * d) else 1
             z = u.g_h + e2
@@ -751,9 +751,9 @@ def predim(u, R, Mabs):
             Fx = Nx / n + dv(Mz * 1000 * 6, p1 * n * (n + 1)); Fs = hyp(Fz, Fx)
             e1b = u.z_C + e1 - u.d_nt
             Fbv = (mn(2.8 * e2 / d0 - 1.7, 2.5) * mn(e1b / (3 * d0), p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             Fbh = (mn(2.8 * e1b / d0 - 1.7, 1.4 * p1 / d0 - 1.7, 2.5) * mn(e2 / (3 * d0), dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.gamma_M2 / 1000 * k_b) if u.gamma_M2 != 0 else math.nan
             e = AttrDict(bS=dv(Fs, Fv * bLf), pdS=MEC.interaction_pd(Fz, Fx, Fbv, Fbh))
             eta = mx(e.bS, e.pdS); ok = bool(geom and eta <= u.eta_c)
             rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, var=var, e1=e1, p1=p1, e2=e2, hp=hp, z=z,
@@ -766,14 +766,14 @@ def predim(u, R, Mabs):
     for r in rows:
         if r[key] < pick[key]:
             pick = r
-    gM0 = u.g_M0; gM2n = u.g_M2n
+    gM0 = u.gamma_M0; gM2n = u.gamma_M2n
 
     def plate_for(pk):
         d0 = pk.d0; d = pk.b["d"]; n = pk.n; hp = pk.hp
         fbv = mn(2.8 * pk.e2 / d0 - 1.7, 2.5) * mn(pk.e1 / (3 * d0), pk.p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_L), 1) * R.fu_L * d
-        fbv = dv(fbv, u.g_M2) / 1000 * pk.k_b
+        fbv = dv(fbv, u.gamma_M2) / 1000 * pk.k_b
         fbh = mn(2.8 * pk.e1 / d0 - 1.7, 1.4 * pk.p1 / d0 - 1.7, 2.5) * mn(pk.e2 / (3 * d0), dv(R.f_ub, R.fu_L), 1) * R.fu_L * d
-        fbh = dv(fbh, u.g_M2) / 1000 * pk.k_b
+        fbh = dv(fbh, u.gamma_M2) / 1000 * pk.k_b
         reqs = [["Pression diamétrale du plat", MEC.interaction_pd(pk.Fz, pk.Fx, fbv, fbh)],
                 ["Cisaillement section brute", dv(V * 1000 * 1.27 * S3 * gM0, hp * R.fy_L)],
                 ["Cisaillement section nette", dv(V * 1000 * S3 * gM2n, (hp - n * d0) * R.fu_L)],
@@ -788,7 +788,7 @@ def predim(u, R, Mabs):
         tp = cand[_first_ge(cand, treq)]
         bp = ceil5(u.g_h + pk.e2 * 2)
         fuw, bww = RS.fu_bw_cordon(R.fu_L, R.bw_L, R.fu_P, R.bw_P)
-        a = MEC.gorge_proposee(MEC.a_pleine_resistance_plat(tp, R.fy_L, bww, fuw, u.g_M2, gM0))
+        a = MEC.gorge_proposee(MEC.a_pleine_resistance_plat(tp, R.fy_L, bww, fuw, u.gamma_M2, gM0))
         return AttrDict(reqs=reqs, treq=treq, tp=tp, bp=bp, a=a, tmax=tmax)
 
     for r in rows:

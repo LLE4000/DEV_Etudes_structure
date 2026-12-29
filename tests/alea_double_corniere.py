@@ -15,7 +15,7 @@ def tirage(rng):
     u["fix_S"] = rng.choice(["Boulonnée", "Boulonnée", "Boulonnée", "Soudée"])
     for X in ("P", "S"):
         if rng.random() < 0.12:
-            u["prof_" + X] = PERSO
+            u["profil_" + X] = PERSO
             h = rng.choice([250, 300, 360, 420, 500, 547, 620, 800])
             u["h" + X + "_u"] = h
             u["b" + X + "_u"] = rng.choice([120, 150, 180, 210, 250, 300])
@@ -23,10 +23,10 @@ def tirage(rng):
             u["tf" + X + "_u"] = rng.choice([9, 11, 13.5, 15.7, 19, 25, 30])
             u["r" + X + "_u"] = rng.choice([12, 15, 18, 21, 24, 27])
         else:
-            u["prof_" + X] = rng.choice(DB["profils"])["n"]
-        u["nu_" + X] = rng.choice([a["n"] for a in DB["aciers"]] + [PERSO])
-    u["nu_C"] = rng.choice([a["n"] for a in DB["aciers"]] + [PERSO])
-    if PERSO in (u["nu_P"], u["nu_S"], u["nu_C"]):
+            u["profil_" + X] = rng.choice(DB["profils"])["n"]
+        u["nuance_" + X] = rng.choice([a["n"] for a in DB["aciers"]] + [PERSO])
+    u["nuance_C"] = rng.choice([a["n"] for a in DB["aciers"]] + [PERSO])
+    if PERSO in (u["nuance_P"], u["nuance_S"], u["nuance_C"]):
         u["fy_u"] = rng.choice([235, 275, 355, 420, 460])
         u["fu_u"] = u["fy_u"] + rng.choice([80, 120, 155, 175])
         u["bw_u"] = rng.choice([0.8, 0.85, 0.9, 1.0])
@@ -49,7 +49,7 @@ def tirage(rng):
     u["LC_u"] = rng.choice([100, 130, 160, 190, 220, 260, 300, 360, 430, 500])
     u["z_C"] = rng.choice([30, 40, 50, 60, 80, 100, 120])
     u["boulon_u"] = rng.choice(DB["boulons"])["n"]
-    u["classe"] = rng.choice(DB["classes"])["n"]
+    u["classe_boulon"] = rng.choice(DB["classes"])["n"]
     u["trou"] = rng.choice(["Normal", "Normal", "Normal", "Surdimensionné"])
     if u["trou"] == "Surdimensionné" and rng.random() < 0.8:
         d = [b for b in DB["boulons"] if b["n"] == u["boulon_u"]][0]["d"]
@@ -74,8 +74,8 @@ def tirage(rng):
     u["N_Ed"] = rng.choice([0, 0, 0, -120, -50, 30, 50, 150, 370])
     u["H_Ed"] = rng.choice([0, 0, 0, -20, 10, 20, 40, 80])
     u["M_Ed"] = rng.choice([0, 0, 0, -8, 3, 5, 12, 30])
-    u["g_M0"] = rng.choice([1, 1, 1, 1.1]); u["g_M2n"] = rng.choice([1.25, 1.25, 1.1])
-    u["g_M2"] = rng.choice([1.25, 1.25, 1.1]); u["g_M3"] = rng.choice([1.25, 1.1]); u["g_M3s"] = rng.choice([1.1, 1])
+    u["gamma_M0"] = rng.choice([1, 1, 1, 1.1]); u["gamma_M2n"] = rng.choice([1.25, 1.25, 1.1])
+    u["gamma_M2"] = rng.choice([1.25, 1.25, 1.1]); u["gamma_M3"] = rng.choice([1.25, 1.1]); u["gamma_M3s"] = rng.choice([1.1, 1])
     u["opt_exc"] = rng.choice(["Non", "Non", "Oui"]); u["k_rot"] = rng.choice([0.8, 0.8, 1])
     u["opt_blf"] = rng.choice(["Non", "Non", "Oui"]); u["expo"] = rng.choice(["Non", "Non", "Oui"])
     u["eta_c"] = rng.choice([0.7, 0.8, 0.9, 1]); u["k_e1"] = rng.choice([1.2, 1.5, 1.6, 2])

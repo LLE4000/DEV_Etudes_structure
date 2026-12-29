@@ -182,7 +182,7 @@ def _fc2(R, c):
 
 def _c(R):
     return Sub("c", "tp*sqrt(fy/(3*fjd*g))", dict(tp=("tp", R.u.tp_u), fy=("fy", R.fy_p), fjd=("fjd", R.fjd),
-                                                  g=("γM0", R.u.g_M0)), R.c, "mm")
+                                                  g=("γM0", R.u.gamma_M0)), R.c, "mm")
 
 
 def _ncp(R, c):
@@ -202,7 +202,7 @@ def _bet(R, c):
 
 def _mrd_console(R, c):
     u = R.u
-    return Sub("mRd", "tp**2*fy/(6*g)/1000", dict(tp=("tp", u.tp_u), fy=("fy", R.fy_p), g=("γM0", u.g_M0)), c.Rd, "kNm/m")
+    return Sub("mRd", "tp**2*fy/(6*g)/1000", dict(tp=("tp", u.tp_u), fy=("fy", R.fy_p), g=("γM0", u.gamma_M0)), c.Rd, "kNm/m")
 
 
 def _pc(R, c):
@@ -326,7 +326,7 @@ def _pt(R, c):
     u = R.u
     t = _pire_tige(R)
     rg = next(r for r in R.rangees if r["cle"] == t["rangee"])
-    lignes, sym = troncon(rg, u.tp_u, R.fy_p, u.g_M0, R.Ft_anc, R.As, R.d_a, u.t_g)
+    lignes, sym = troncon(rg, u.tp_u, R.fy_p, u.gamma_M0, R.Ft_anc, R.As, R.d_a, u.t_g)
     ou = ("Rangée de la tige la plus sollicitée (" + str(rg["n"]) + " tige" + ("s" if rg["n"] > 1 else "") + ", "
           + {"coin": "au-delà de l'about d'aile : longueur plafonnée, modèle d'ingénieur", "lat": "latérale : longueur "
              "plafonnée, modèle d'ingénieur", "int": "entre les ailes"}.get(rg["classe"], "extérieure à l'aile")
@@ -360,7 +360,7 @@ def _pts(R, c):
         termes.append(("n" + j + "*" if len(ks) > 1 else "") + "T" + j + "*m" + j)
         ou.append(("T" + q + " " if q else "") + ", ".join("(" + D.fmt(R.tiges[k]["x"]) + " ; " + D.fmt(R.tiges[k]["y"]) + ")" for k in ks))
     lignes = [Sub("M", termes[0] + "/1000" if len(termes) == 1 else "(" + " + ".join(termes) + ")/1000", vals, s["M"], "kNm"),
-              largeur_section(s, u), mpl_section(s, u.tp_u, R.fy_p, u.g_M0)]
+              largeur_section(s, u), mpl_section(s, u.tp_u, R.fy_p, u.gamma_M0)]
     return D.Developpement(c.key, "Face " + s["nom"] + ", les tiges tendues au-delà : " + " ; ".join(ou) + " ; m : bras jusqu'à la "
                            "face, cordon déduit ; L : le côté du poteau, diffusion à 45°", lignes,
                            D.fin(c, "Section au nu du poteau", "M", "Mpl"))
@@ -397,7 +397,7 @@ def _tpq(R, c):
 
 def _cfc(R, c):
     u, dm = R.u, R.dims
-    fy, g = ("fy", R.fy_c), ("γM0", u.g_M0)
+    fy, g = ("fy", R.fy_c), ("γM0", u.gamma_M0)
     if R.forme == "I":
         lignes = [Sub("Wpl", "b*tf*(h - tf) + tw*(h - 2*tf)**2/4", dict(b=("b", dm["b"]), tf=("tf", dm["tf"]), h=("h", dm["h"]),
                                                                          tw=("tw", dm["tw"])), R.Wpl, "mm³"),
@@ -524,7 +524,7 @@ def limites_beton(R, mortier=True):
     u = R.u
     piece = "Béton " + str(u.beton) + ("" if R.get("fiss") is None else (" fissuré" if R.fiss else " non fissuré"))
     out = [Limite(piece, "compression", SubFixe("fcd", "a*fck/g", dict(a=_g("αcc", u.a_cc), fck=("fck", R.fck),
-                                                                      g=_g("γc", u.g_c)), R.fcd, "N/mm²", 2)),
+                                                                      g=_g("γc", u.gamma_c)), R.fcd, "N/mm²", 2)),
            Limite(piece, "écrasement du joint, k = √(Ac1/Ac0)",
                   SubFixe("fjd", "bj*fcd*k", dict(bj=("βj", R.beta_j), fcd=("fcd", R.fcd), k=("k", R.ratio_c)), R.fjd,
                           "N/mm²", 2))]
@@ -546,25 +546,25 @@ def limites_tiges(R, piece, complet=True):
     """Les tiges : 0,9·fub/γM2 (traction, EC3), αb·fub/γM2 (cisaillement, §6.2.2), fuk/γMs,N (EN 1992-4) ;
     l'adhérence d'une crosse (fbd) ou d'une tige scellée (τRk/γMc)."""
     u = R.u
-    g2 = _g("γM2", u.g_M2)
+    g2 = _g("γM2", u.gamma_M2)
     out = [Limite(piece, "traction (EC3)", SubFixe("0,9·fub/γM2", "0.9*fub/g", dict(fub=("fub", R.f_ub), g=g2),
-                                                    0.9 * R.f_ub / u.g_M2, "N/mm²", 1)),
+                                                    0.9 * R.f_ub / u.gamma_M2, "N/mm²", 1)),
            Limite(piece, "cisaillement (EC3)", SubFixe("αb·fub/γM2", "ab*fub/g", dict(ab=("αb", R.alpha_b), fub=("fub", R.f_ub),
-                                                                                      g=g2), R.alpha_b * R.f_ub / u.g_M2,
+                                                                                      g=g2), R.alpha_b * R.f_ub / u.gamma_M2,
                                                         "N/mm²", 1))]
     if R.f_yb > 0:
         out.append(Limite(piece, "traction (EN 1992-4)", SubFixe("fuk/γMs,N", "fu/g", dict(fu=("fuk", R.f_ub),
-                                                                                           g=_g("γMs,N", R.g_Ms_N)),
-                                                                 R.f_ub / R.g_Ms_N, "N/mm²", 1)))
+                                                                                           g=_g("γMs,N", R.gamma_Ms_N)),
+                                                                 R.f_ub / R.gamma_Ms_N, "N/mm²", 1)))
     if complet and R.get("fbd") is not None:
-        fctd = 0.7 * 0.30 * R.fck ** (2.0 / 3.0) / u.g_c
+        fctd = 0.7 * 0.30 * R.fck ** (2.0 / 3.0) / u.gamma_c
         eta2 = 1.0 if R.d_a <= 32 else (132.0 - R.d_a) / 100.0
         out.append(Limite(piece, "adhérence de la crosse (η1 = 0,7)", SubFixe("fbd", "2.25*e1*e2*f",
                                                                              dict(e1=("η1", 0.7), e2=("η2", eta2),
                                                                                   f=("fctd", fctd)), R.fbd, "N/mm²", 2)))
     elif complet and R.get("eta"):
-        out.append(Limite(piece, "adhérence (ETA)", SubFixe("τRk/γMc", "t/g", dict(t=("τRk", u.eta_tau), g=_g("γMc", u.g_Mc)),
-                                                            u.eta_tau / u.g_Mc, "N/mm²", 2)))
+        out.append(Limite(piece, "adhérence (ETA)", SubFixe("τRk/γMc", "t/g", dict(t=("τRk", u.eta_tau), g=_g("γMc", u.gamma_Mc)),
+                                                            u.eta_tau / u.gamma_Mc, "N/mm²", 2)))
     return out
 
 
@@ -572,18 +572,18 @@ def limites(R):
     """« Limites » : la platine et le poteau (fy/γM0), les tiges, les cordons (fu/(βw·γM2), 0,9·fu/γM2), le béton
     d'appui et le mortier."""
     u = R.u
-    g0 = _g("γM0", u.g_M0)
-    out = [Limite(B.designation("Platine", "", u.nu_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm", "flexion",
-                  SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.g_M0, "N/mm²", 1)),
-           Limite(B.designation("Poteau", R.nom_c, u.nu_c, R.fy_c, R.fu_c), "compression",
-                  SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_c), g=g0), R.fy_c / u.g_M0, "N/mm²", 1))]
-    out += limites_tiges(R, "Tiges " + str(u.ancr) + " " + str(u.classe))
+    g0 = _g("γM0", u.gamma_M0)
+    out = [Limite(B.designation("Platine", "", u.nuance_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm", "flexion",
+                  SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.gamma_M0, "N/mm²", 1)),
+           Limite(B.designation("Poteau", R.nom_c, u.nuance_c, R.fy_c, R.fu_c), "compression",
+                  SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_c), g=g0), R.fy_c / u.gamma_M0, "N/mm²", 1))]
+    out += limites_tiges(R, "Tiges " + str(u.ancr) + " " + str(u.classe_boulon))
     if u.a_w > 0 and R.cordons["point"] != "—":
         p = "Cordons a = " + D.fmt(u.a_w) + " mm (βw = " + D.fmt(R.bw_w) + ")"
         out += [Limite(p, "méthode directionnelle", SubFixe("fu/(βw·γM2)", "fu/(bw*g)", dict(fu=("fu", R.fu_w),
                                                                                              bw=_g("βw", R.bw_w),
-                                                                                             g=_g("γM2", u.g_M2)),
+                                                                                             g=_g("γM2", u.gamma_M2)),
                                                             R.cordons["f_eq"], "N/mm²", 1)),
-                Limite(p, "contrainte normale", SubFixe("0,9·fu/γM2", "0.9*fu/g", dict(fu=("fu", R.fu_w), g=_g("γM2", u.g_M2)),
+                Limite(p, "contrainte normale", SubFixe("0,9·fu/γM2", "0.9*fu/g", dict(fu=("fu", R.fu_w), g=_g("γM2", u.gamma_M2)),
                                                         R.cordons["f_perp"], "N/mm²", 1))]
     return out + limites_beton(R)

@@ -179,7 +179,7 @@ chk("Tableau 3.3 : 5 lignes actives en cas (a) — e1p, e2p, eP (bout d'aile), p
     [x.id for x in R0.dist] == ["e1p", "e2p", "eP", "p1", "p3"] and all(x.ok for x in R0.dist),
     str([x.id for x in R0.dist]))
 chk("γM1 n'est pas demandé (aucune instabilité de plat) ; γMu par défaut = 1,10 (guides)",
-    "g_M1" not in E.defaults() and R0.u.g_Mu == 1.1)
+    "gamma_M1" not in E.defaults() and R0.u.gamma_Mu == 1.1)
 
 # ================================================================
 print("\n=== 3. LE GAUGE : la règle qui refuse le p3 = 90 usuel ===")
@@ -239,10 +239,10 @@ chk("BM4 : l'IPE 400 (bS = 180) passe entre les ailes du HEB 300 — aucune reco
     R4.passe_S and R4.rec_ok and not any(a.id == "aile_poutre" for a in R4.alerts))
 chk("recoupe minimale (bP − twP)/2 + j − tp = 139,5 mm (l'about est à tp de la face de l'âme)",
     pres(R4.rec_min, (300 - 11) / 2 + 5 - 10, 1e-12), str(R4.rec_min))
-Ri = calcul_main(dict(BM.BM4, prof_S="HEA 300", z_C=45, hp_u=190, n1_u=3, p1_u=60, e1_u=35, V_Ed=125))
+Ri = calcul_main(dict(BM.BM4, profil_S="HEA 300", z_C=45, hp_u=190, n1_u=3, p1_u=60, e1_u=35, V_Ed=125))
 chk("HEA 300 portée (bS = 300 > 252) sans recoupe : alerte BLOQUANTE aile_poutre",
     any(a.id == "aile_poutre" and a.block for a in Ri.alerts) and not Ri.geo_ok and not Ri.verified)
-Rr = calcul_main(dict(BM.BM4, prof_S="HEA 300", rec_S=145, z_C=45, hp_u=190, n1_u=3, p1_u=60,
+Rr = calcul_main(dict(BM.BM4, profil_S="HEA 300", rec_S=145, z_C=45, hp_u=190, n1_u=3, p1_u=60,
                          e1_u=35, V_Ed=125))
 chk("… recoupe de 145 mm ≥ 139,5 : l'alerte disparaît et l'assemblage est vérifié",
     not any(a.id == "aile_poutre" for a in Rr.alerts) and Rr.verified)
@@ -317,8 +317,8 @@ chk("ELU fondamental : NEd reste combiné à VEd (γM2 pour le poinçonnement), 
 # le poinçonnement (Bp,Rd, Tableau 3.4) est une résistance de BOULON : γM2 (Tableau 2.1), jamais le γM2n des sections
 # nettes (1,10 dans l'annexe britannique) — correction du 12/12/2026 ; la platine poutre–poutre le prenait déjà
 from acier.assemblages.poutre_poutre.platine_about import moteur as M_PA  # noqa: E402
-Rn = calcul_main(dict(N_Ed=80, g_M2n=1.1))
-Rpa = M_PA.compute(dict(N_Ed=80, g_M2n=1.1), LA.TABLEAU_3_1)
+Rn = calcul_main(dict(N_Ed=80, gamma_M2n=1.1))
+Rpa = M_PA.compute(dict(N_Ed=80, gamma_M2n=1.1), LA.TABLEAU_3_1)
 bp_ = 0.6 * math.pi * Rn.d_m * min(Rn.t_p * Rn.fu_L, Rn.t_appui * Rn.fu_P) / 1.25 / 1000
 chk("poinçonnement sous une traction ELU avec γM2n = 1,10 (sections nettes) et γM2 = 1,25 : Bp,Rd = 0,6·π·dm·t·fu/γM2 "
     "— platine, aile du poteau et vérification ; la même règle que la platine poutre–poutre",
@@ -335,7 +335,7 @@ print("\n=== 6. Alertes : les neuves, et celles qui ont disparu ===")
 chk("alertes RETIRÉES (fausses pour un poteau) : pl_web, dnt_min, dnb_min, ln_min, gap_neg",
     not ({"pl_web", "dnt_min", "dnb_min", "ln_min", "gap_neg"}
          & {a.id for cas in ({}, dict(appui=E.APPUI_AME, bp_u=190, p3_u=110), dict(hp_u=330, z_C=35),
-                             dict(prof_S="HEB 500"), dict(d_nt=50, l_n=10, z_C=60))
+                             dict(profil_S="HEB 500"), dict(d_nt=50, l_n=10, z_C=60))
             for a in moteur.compute(cas).alerts}))
 chk("une platine sur TOUTE la hauteur du poteau est permise (la contrainte « partie droite de l'âme "
     "porteuse » n'existe plus)", moteur.compute(dict(hp_u=330, z_C=35, n1_u=4)).geo_ok)
@@ -354,7 +354,7 @@ chk("a = 3 mm : gorge sous la pleine résistance recommandée (alerte a_rec)",
 chk("p3 = 60 avec a = 8 : la rondelle chevauche le cordon → alerte bloquante p3_cordon",
     any(a.id == "p3_cordon" and a.block for a in moteur.compute(dict(p3_u=60, bp_u=140, a_w=8)).alerts))
 chk("catégorie B avec des boulons 4.6 : alerte bloquante cat_cl",
-    any(a.id == "cat_cl" and a.block for a in moteur.compute(dict(cat="B", classe="4.6")).alerts))
+    any(a.id == "cat_cl" and a.block for a in moteur.compute(dict(cat="B", classe_boulon="4.6")).alerts))
 chk("trou surdimensionné sans d0 : alerte bloquante d0_manq",
     any(a.id == "d0_manq" and a.block for a in moteur.compute(dict(trou="Surdimensionné")).alerts))
 chk("grugeage à 0 par défaut (un poteau n'oblige pas à gruger) et bloc du grugeage inactif",
@@ -430,8 +430,8 @@ Rv2 = moteur.compute(moteur.apply_solution(dict(appui=E.APPUI_AME), Rpa.pd.pick)
 chk("… en cas (b) aussi", Rv2.verified, str([a.id for a in Rv2.alerts]))
 chk("un poteau trop étroit pour le gauge : le prédimensionnement le DIT",
     "AUCUN entraxe des files ne tient" in moteur.compute(
-        dict(mode_calc="PRÉDIMENSIONNEMENT", prof_P="IPE 200")).pd.msg,
-    moteur.compute(dict(mode_calc="PRÉDIMENSIONNEMENT", prof_P="IPE 200")).pd.msg[:60])
+        dict(mode_calc="PRÉDIMENSIONNEMENT", profil_P="IPE 200")).pd.msg,
+    moteur.compute(dict(mode_calc="PRÉDIMENSIONNEMENT", profil_P="IPE 200")).pd.msg[:60])
 
 # ================================================================
 print("\n=== 9. Robustesse (300 tirages aléatoires, les deux cas d'appui) ===")
@@ -450,10 +450,10 @@ for i in range(300):
             V_Ed=rng.choice([0, 50, 200, 400, 900]), N_Ed=rng.choice([-60, 0, 80, 250]),
             nat_N=rng.choice([E.NAT_ELU, E.NAT_TYING]),
             boulon_u=rng.choice(["M12", "M16", "M20", "M24"]),
-            classe=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
+            classe_boulon=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
             trou=rng.choice(["Normal", "Surdimensionné"]),
-            prof_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
-            prof_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
+            profil_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
+            profil_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
     except Exception as e:  # noqa: BLE001
         nerr += 1
         if nerr == 1:
@@ -461,7 +461,7 @@ for i in range(300):
 chk("aucune exception sur 300 tirages", nerr == 0, str(nerr))
 chk("compute({}) et compute(None) passent", moteur.compute({}).verified and moteur.compute(None).verified)
 chk("un profil PERSO sans dimensions ne lève pas",
-    moteur.compute(dict(prof_P=PERSO)).statut.startswith("ASSEMBLAGE"))
+    moteur.compute(dict(profil_P=PERSO)).statut.startswith("ASSEMBLAGE"))
 chk("charger_json ignore les clés inconnues et complète les absentes",
     E.charger_json({"V_Ed": 300, "inconnue": 1})["V_Ed"] == 300
     and len(E.charger_json({})) == 66 and E.charger_json({})["appui"] == E.APPUI_AILE
@@ -510,14 +510,14 @@ print("\n=== 11. Lot A : f_y et f_u de chaque pièce selon SON épaisseur (table
 # poteau HEB 300 (tf = 19 mm) → f_y = 345 ; f_u = 470 partout (3 à 100 mm).
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "L": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("platine de 20 mm", dict(tp_u=20), {"L": (20, LA.FY_S355_40, LA.FU_S355)}),
     ("platine de 70 mm S355", dict(tp_u=70), {"L": (70, LA.FY_S355_80, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "pcn"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "platine de 20 mm, f_y et f_u saisis tels quels"),
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "platine de 20 mm, f_y et f_u saisis tels quels"),
    hors_table=(dict(tp_u=300), "platine"))
 
 # reprise A2 (NON CONSERVATIF au commit de base) : la gorge de PLEINE RÉSISTANCE prend la f_y de l'ÂME à t = t_w,

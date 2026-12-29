@@ -46,13 +46,13 @@ E_AIRE = ("La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A
 # --- rP ne servent qu'au dessin, au gauge minimal et — en cas (b) — au
 # --- cisaillement local, inactif ici.
 WE = dict(appui=APPUI_AILE,
-          prof_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nu_S="S275", nu_C="S275",
-          prof_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nu_P="S275",
-          d_nt=0, d_nb=0, l_n=0, g_h=10, boulon_u="M20", classe="8.8", z_C=50, e2b_u=40,
+          profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275", nuance_C="S275",
+          profil_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nuance_P="S275",
+          d_nt=0, d_nb=0, l_n=0, g_h=10, boulon_u="M20", classe_boulon="8.8", z_C=50, e2b_u=40,
           corn_u=PERSO, k1_u=90, k2_u=90, kt_u=10, kr_u=11, V_Ed=450, LC_u=430,
           n1S_u=6, n2S_u=1, p1S_u=70, e1S_u=40, n1P_u=6, n2P_u=1, p1P_u=70, e1P_u=40, gA_u=50)
 # tying de l'exemple publié : l'ancre des modes 1 / 2 / 3
-WE_T = dict(WE, N_Ed=370, nu_C=PERSO, fy_u=430, fu_u=430, bw_u=0.85, g_M0=1.1, g_M2=1.1)
+WE_T = dict(WE, N_Ed=370, nuance_C=PERSO, fy_u=430, fu_u=430, bw_u=0.85, gamma_M0=1.1, gamma_M2=1.1)
 
 # --- BM2 : le cas par défaut (appui sur l'aile) — aucune entrée à forcer
 BM2 = {}

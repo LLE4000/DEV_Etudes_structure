@@ -59,7 +59,7 @@ def mortier_conforme(t_g, f_g, bp, lp, fck):
     return bool(t_g <= 0.2 * min(bp, lp) and f_g >= 0.2 * fck and (t_g <= MORTIER_EPAIS or f_g >= fck))
 
 
-def beton_comprime(fck, a_cc, g_c, bp, lp, bc, lc, hc, t_g, f_g, beta_j=2.0 / 3.0):
+def beton_comprime(fck, a_cc, gamma_c, bp, lp, bc, lc, hc, t_g, f_g, beta_j=2.0 / 3.0):
     """Résistance de calcul à l'écrasement du joint fjd = βj·FRdu/(beff·leff),
     avec FRdu = Ac0·fcd·√(Ac1/Ac0) ≤ 3·fcd·Ac0 (EN 1992-1-1 §6.7). Ac0 est
     pris égal à la PLATINE (simplification conservative : √(Ac1/Ac0) ne
@@ -72,7 +72,7 @@ def beton_comprime(fck, a_cc, g_c, bp, lp, bc, lc, hc, t_g, f_g, beta_j=2.0 / 3.
     b2 ≤ b1 + h). Alors Ac1 = k²·Ac0 et √(Ac1/Ac0) = k. Avant le lot de
     clôture (R05) les deux directions étaient diffusées séparément — voir
     ``diffusion_independante``."""
-    fcd = a_cc * fck / g_c
+    fcd = a_cc * fck / gamma_c
     Ac0 = bp * lp
     b2_lim, l2_lim = diffusion_independante(bp, lp, bc, lc, hc)
     k = min(3.0, b2_lim / bp, l2_lim / lp) if (bp > 0 and lp > 0) else 1.0
@@ -85,13 +85,13 @@ def beton_comprime(fck, a_cc, g_c, bp, lp, bc, lc, hc, t_g, f_g, beta_j=2.0 / 3.
                 beta_j=beta_j, mortier_ok=mortier_conforme(t_g, f_g, bp, lp, fck))
 
 
-def c_bande(tp, fy_p, fjd, g_M0):
+def c_bande(tp, fy_p, fjd, gamma_M0):
     """Largeur de bande c = tp·√(fy/(3·fjd·γM0)) — EN 1993-1-8 éq. (6.5)."""
-    return tp * math.sqrt(fy_p / (3.0 * fjd * g_M0)) if fjd > 0 else 0.0
+    return tp * math.sqrt(fy_p / (3.0 * fjd * gamma_M0)) if fjd > 0 else 0.0
 
 
 # ------------------------------------------------- tronçon en T (traction)
-def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None, l_droite=None, levier_admis=True):
+def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, gamma_M0, Lb, As, Ft_anc, cap=None, l_droite=None, levier_admis=True):
     """Résistance d'une rangée de tiges tendues contre une ligne d'appui.
 
     ``tiges_rangee`` : liste de dicts ``e_lat`` (pince latérale, le long de
@@ -142,8 +142,8 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     if l_droite is not None:
         nc = min(nc, l_droite)
     leff1, leff2 = min(cp, nc), nc
-    Mpl1 = 0.25 * leff1 * tp ** 2 * fy_p / g_M0
-    Mpl2 = 0.25 * leff2 * tp ** 2 * fy_p / g_M0
+    Mpl1 = 0.25 * leff1 * tp ** 2 * fy_p / gamma_M0
+    Mpl2 = 0.25 * leff2 * tp ** 2 * fy_p / gamma_M0
     Lb_star = 8.8 * m ** 3 * As / (leff1 * tp ** 3) if leff1 > 0 else INF
     n = min(e_x, 1.25 * m)
     levier = levier_admis and Lb <= Lb_star
@@ -165,7 +165,7 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
 
 
 # --------------------------------------------- section de la platine au nu
-def section_au_nu(T, m, L, L_pl, tp, fy_p, g_M0):
+def section_au_nu(T, m, L, L_pl, tp, fy_p, gamma_M0):
     """La platine COUPÉE au nu d'une face : au-delà, elle n'est tenue que par
     sa section — M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0 (calcul classique, sans
     effet de levier), b = min(platine ; L + 2·m) : la face de longueur ``L``
@@ -178,14 +178,14 @@ def section_au_nu(T, m, L, L_pl, tp, fy_p, g_M0):
     m_max = max(m)
     b = min(L_pl, L + 2 * m_max)
     M = sum(Ti * mi for Ti, mi in zip(T, m))                              # N·mm
-    return dict(M=M, V=sum(T), b=b, m_max=m_max, L=L, Mpl=0.25 * b * tp ** 2 * fy_p / g_M0,
-                t=math.sqrt(4 * M * g_M0 / (b * fy_p)) if b * fy_p > 0 else INF)
+    return dict(M=M, V=sum(T), b=b, m_max=m_max, L=L, Mpl=0.25 * b * tp ** 2 * fy_p / gamma_M0,
+                t=math.sqrt(4 * M * gamma_M0 / (b * fy_p)) if b * fy_p > 0 else INF)
 
 
 # --------------------------------------------------------- tiges : acier
-def tige_traction_EC3(f_ub, As, g_M2):
+def tige_traction_EC3(f_ub, As, gamma_M2):
     """Ft,Rd = 0,9·fub·As/γM2 — EN 1993-1-8 Tableau 3.4."""
-    return 0.9 * f_ub * As / g_M2
+    return 0.9 * f_ub * As / gamma_M2
 
 
 def tige_traction_EN1992_4(As, f_uk, f_yk):
@@ -205,10 +205,10 @@ def raison_cisaillee(mot, classe, f_yb, V):
     return f"{mot} {classe} : fyb au-delà des 640 MPa admis au cisaillement, EN 1993-1-8 §3.3"
 
 
-def tige_cisaillement_EC3(f_yb, f_ub, As, g_M2):
+def tige_cisaillement_EC3(f_yb, f_ub, As, gamma_M2):
     """F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb — EN 1993-1-8 §6.2.2(7), pour 235 ≤ fyb ≤ 640 MPa."""
     ab = 0.44 - 0.0003 * f_yb
-    return ab * f_ub * As / g_M2, ab
+    return ab * f_ub * As / gamma_M2, ab
 
 
 def tige_cisaillement_EN1992_4(As, f_uk, f_yk, d, t_g, f_g, N_Ed_tige, N_Rd_s):
@@ -275,7 +275,7 @@ def excentrement(T, x_t, y_t):
     return (sum(t * x for t, x in zip(T, x_t)) / Tt - sum(x_t) / n, sum(t * y for t, y in zip(T, y_t)) / Tt - sum(y_t) / n)
 
 
-def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
+def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, gamma_Mc, k1=None):
     """Cône de béton du groupe TENDU — EN 1992-4 §7.2.1.4 :
     NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N, N⁰Rk,c = k1·√fck·hef^1,5.
     k1 = 7,7 (béton fissuré) / 11,0 (non fissuré) : ce sont les valeurs
@@ -299,17 +299,17 @@ def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
     psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
     psi_M = 1.0
     NRk = N0 * Ac / Ac0 * psi_s * psi_re * psi_ec * psi_M
-    return dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_re=psi_re,
+    return dict(NRk=NRk, NRd=NRk / gamma_Mc, actif=True, N0=N0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_re=psi_re,
                 psi_ec=psi_ec, psi_M=psi_M, cmin=cmin, scr=scr, ccr=ccr, k1=k1)
 
 
-def arrachement_tete(d, d_h, fck, fiss, g_Mc):
+def arrachement_tete(d, d_h, fck, fiss, gamma_Mc):
     """NRk,p = k2·Ah·fck (k2 = 7,5 fissuré, 10,5 non fissuré), Ah = π(dh² − d²)/4 —
     EN 1992-4 §7.2.1.5 (tiges à tête)."""
     k2 = 7.5 if fiss else 10.5
     Ah = math.pi / 4.0 * max(0.0, d_h ** 2 - d ** 2)
     NRk = k2 * Ah * fck
-    return dict(NRk=NRk, NRd=NRk / g_Mc, Ah=Ah, k2=k2)
+    return dict(NRk=NRk, NRd=NRk / gamma_Mc, Ah=Ah, k2=k2)
 
 
 def entraxes_np(d, hef, tau, tau_ucr=0.0, fiss=True):
@@ -323,7 +323,7 @@ def entraxes_np(d, hef, tau, tau_ucr=0.0, fiss=True):
     return [("3hef", maxi), ("tau", scr(tau))]
 
 
-def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0, fiss=True):
+def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, gamma_Mc, tau_ucr=0.0, fiss=True):
     """Tige post-installée SCELLÉE : rupture combinée par arrachement et
     cône de béton — EN 1992-4 §7.2.1.6. N⁰Rk,p = π·d·hef·τRk (τRk : valeur
     caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk,ucr ≤
@@ -342,7 +342,7 @@ def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0, fi
     critique jusqu'à 1,4 fois trop court, un groupe trop résistant.
     Retourne aussi la résistance d'UNE tige seule (ni bord ni groupe)."""
     N0 = math.pi * d * hef * tau
-    seule = N0 / g_Mc
+    seule = N0 / gamma_Mc
     bornes = entraxes_np(d, hef, tau, tau_ucr, fiss)
     if not x_t:
         return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=bornes[0][1], ccr=bornes[0][1] / 2.0, seule=seule,
@@ -359,25 +359,25 @@ def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0, fi
         psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
         NRk = N0 * Ap / Ap0 * psi_s * psi_re * psi_ec
         if pire is None or NRk < pire["NRk"] * (1.0 - 1e-9):
-            pire = dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
+            pire = dict(NRk=NRk, NRd=NRk / gamma_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
                         psi_ec=psi_ec, psi_g=1.0, cmin=cmin, scr=scr, ccr=ccr, seule=seule, scr_par=par)
     return pire
 
 
-def adherence_crosse(d, l_a, fck, g_c, eta1=0.7):
+def adherence_crosse(d, l_a, fck, gamma_c, eta1=0.7):
     """Tige à crosse : Ft,bond,Rd = π·d·la·fbd — EN 1993-1-8 §6.2.6.12 sur
     EN 1992-1-1 §8.4.2 : fbd = 2,25·η1·η2·fctd, fctd = fctk,0,05/γc,
     fctk,0,05 = 0,7·fctm, fctm = 0,30·fck^(2/3). η1 = 0,7 (conditions
     d'adhérence médiocres, tige verticale coulée en place), η2 = 1 (d ≤ 32).
     La crosse n'est pas comptée (sécurité)."""
     fctm = 0.30 * fck ** (2.0 / 3.0)
-    fctd = 0.7 * fctm / g_c
+    fctd = 0.7 * fctm / gamma_c
     eta2 = 1.0 if d <= 32 else (132.0 - d) / 100.0
     fbd = 2.25 * eta1 * eta2 * fctd
     return dict(F=math.pi * d * l_a * fbd, fbd=fbd, fctd=fctd)
 
 
-def bord_beton(d, hef, fck, fiss, c1, c2a, c2b, s_perp, h_c, g_Mc):
+def bord_beton(d, hef, fck, fiss, c1, c2a, c2b, s_perp, h_c, gamma_Mc):
     """Rupture du bord du massif en cisaillement — EN 1992-4 §7.2.2.5, pour la
     RANGÉE de tiges la plus proche du bord chargé (trous normaux : seules ces
     tiges transmettent le cisaillement au béton) :
@@ -398,15 +398,15 @@ def bord_beton(d, hef, fck, fiss, c1, c2a, c2b, s_perp, h_c, g_Mc):
     psi_s = min(1.0, 0.7 + 0.3 * min(c2a, c2b) / (1.5 * c1))
     psi_h = max(1.0, math.sqrt(1.5 * c1 / h_c)) if h_c > 0 else 1.0
     VRk = V0 * Ac / Ac0 * psi_s * psi_h
-    return dict(VRk=VRk, VRd=VRk / g_Mc, V0=V0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_h=psi_h, lf=lf, c1=c1)
+    return dict(VRk=VRk, VRd=VRk / gamma_Mc, V0=V0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_h=psi_h, lf=lf, c1=c1)
 
 
-def pryout(NRk_groupe, hef, g_Mc):
+def pryout(NRk_groupe, hef, gamma_Mc):
     """VRk,cp = k8·NRk, k8 = 1,0 si hef < 60 mm, 2,0 sinon — EN 1992-4 §7.2.2.4.
     ``NRk_groupe`` : le groupe entier, sans excentrement — le cône NRk,c ; pour
     une tige scellée min(NRk,c ; NRk,p)."""
     k8 = 1.0 if hef < 60 else 2.0
-    return dict(VRk=k8 * NRk_groupe, VRd=k8 * NRk_groupe / g_Mc, k8=k8)
+    return dict(VRk=k8 * NRk_groupe, VRd=k8 * NRk_groupe / gamma_Mc, k8=k8)
 
 
 # ---------------------------------------------------------------- cordons
@@ -426,7 +426,7 @@ def segments_cordons(forme, dims):
             (b / 2, -h / 2, b / 2, h / 2), (-b / 2, -h / 2, -b / 2, h / 2)]
 
 
-def cordons(forme, dims, a, fu, bw, g_M2, N, Mx, My, Vx, Vy, T, contact=False):
+def cordons(forme, dims, a, fu, bw, gamma_M2, N, Mx, My, Vx, Vy, T, contact=False):
     """Groupe de cordons traité « en ligne » (gorge a) : aire, inerties des
     lignes, contraintes au point le plus sollicité de l'aile (coin) et de
     l'âme, méthode directionnelle EN 1993-1-8 §4.5.3.2 :
@@ -479,7 +479,7 @@ def cordons(forme, dims, a, fu, bw, g_M2, N, Mx, My, Vx, Vy, T, contact=False):
         cand = dict(point=nom, sig_n=sig_n, tau_par=tau_p, s_perp=s_perp, s_eq=s_eq)
         if pire is None or s_eq > pire["s_eq"]:
             pire = cand
-    pire.update(A=A, Ix=Ix, Iy=Iy, Ip=Ip, L=A / a if a else 0.0, f_eq=fu / (bw * g_M2), f_perp=0.9 * fu / g_M2,
+    pire.update(A=A, Ix=Ix, Iy=Iy, Ip=Ip, L=A / a if a else 0.0, f_eq=fu / (bw * gamma_M2), f_perp=0.9 * fu / gamma_M2,
                 contact=bool(contact))
     return pire
 

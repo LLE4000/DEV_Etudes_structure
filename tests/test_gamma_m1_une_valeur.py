@@ -59,7 +59,7 @@ def pres(a, b, tol):
 print("=== une seule valeur, une seule source ===")
 TABLE = PA.jeu({})["gamma_M1"]
 defauts = {"barres (table)": PA.valeur("gamma_M1"), "flambement": FLE.nouvelle_barre()["gamma_M1"],
-           **{f"assemblage {cle}": cfg.E.defaults()["g_M1"] for cle, cfg in A.CONFIGS.items() if "g_M1" in cfg.E.defaults()}}
+           **{f"assemblage {cle}": cfg.E.defaults()["gamma_M1"] for cle, cfg in A.CONFIGS.items() if "gamma_M1" in cfg.E.defaults()}}
 chk("la valeur de l'annexe belge est 1,00, « lue sur le texte » (6.1(1)B)",
     TABLE == 1.0 and PA.PARAMETRES["gamma_M1"]["statut"] == PA.POINTE and "ANB:2018, 6.1(1)B" in PA.PARAMETRES["gamma_M1"]["source"])
 chk("avant 1,10 au plat d'âme, au plat sur poteau et aux éclisses ; après, tous les défauts du site valent la table",
@@ -70,7 +70,7 @@ PA.PARAMETRES["gamma_M1"]["valeur"] = 1.05                        # (la table ch
 try:
     for m in (GM, EPA, EPP, EEC):
         importlib.reload(m)
-    suivent = [m.defaults()["g_M1"] for m in (EPA, EPP, EEC)] + [m.CHAMPS["g_M1"]["h"] for m in (EPA, EPP, EEC)]
+    suivent = [m.defaults()["gamma_M1"] for m in (EPA, EPP, EEC)] + [m.CHAMPS["gamma_M1"]["h"] for m in (EPA, EPP, EEC)]
 finally:
     PA.PARAMETRES["gamma_M1"]["valeur"] = TABLE
     for m in (GM, EPA, EPP, EEC):
@@ -78,7 +78,7 @@ finally:
 chk("les trois assemblages LISENT la table : 1,05 dans la table les met à 1,05, et leur aide le dit",
     suivent == [1.05] * 3 + ["NBN EN 1993-1-1 ANB:2018, 6.1(1)B (bâtiments) : 1,05."] * 3, suivent)
 
-lus = {"aide plat d'âme": EPA.CHAMPS["g_M1"]["h"], "aide plat sur poteau": EPP.CHAMPS["g_M1"]["h"], "aide éclisses": EEC.CHAMPS["g_M1"]["h"]}
+lus = {"aide plat d'âme": EPA.CHAMPS["gamma_M1"]["h"], "aide plat sur poteau": EPP.CHAMPS["gamma_M1"]["h"], "aide éclisses": EEC.CHAMPS["gamma_M1"]["h"]}
 dit = re.compile(r"γM1\W{0,6}=?\W{0,3}1,10|ANB[^.;]{0,30}1,10")
 chk("les aides disent 1,00 : plus aucune n'écrit 1,10 sous le nom de l'annexe",
     all(GM.AIDE == t for k, t in lus.items() if k.startswith("aide")) and GM.AIDE.endswith(" : 1,00.")
@@ -88,29 +88,29 @@ chk("les aides disent 1,00 : plus aucune n'écrit 1,10 sous le nom de l'annexe",
 print("\n=== le plat long, contre le recalcul ===")
 
 
-def Mb(hp, tp, zp, fy, g_M1):
+def Mb(hp, tp, zp, fy, gamma_M1):
     """La résistance au déversement du plat long refaite à part (kNm)."""
     lb = 2.8 * math.sqrt(zp * hp / (1.5 * tp ** 2)) / (math.pi * math.sqrt(210000 / fy))
     phi = 0.5 * (1 + 0.76 * (lb - 0.2) + lb * lb)
     chi = min(1.0, 1 / (phi + math.sqrt(phi * phi - lb * lb)))
     W = tp * hp ** 2 / 6
-    return min(W * chi * fy / (0.6 * g_M1), W * fy) / 1e6
+    return min(W * chi * fy / (0.6 * gamma_M1), W * fy) / 1e6
 
 
-LONG = dict(prof_P="HEB 600", prof_S="IPE 500", d_nt=70, l_n=250, z_C=80, tp_u=6, g_h=90, e2b_u=50, bp_u=190, n1_u=4, p1_u=70,
+LONG = dict(profil_P="HEB 600", profil_S="IPE 500", d_nt=70, l_n=250, z_C=80, tp_u=6, g_h=90, e2b_u=50, bp_u=190, n1_u=4, p1_u=70,
             e1_u=45, hp_u=300, a_w=6, V_Ed=150)
 R = PLA.compute(dict(EPA.defaults(), **LONG))
 plt = R.ck["plt"]
 chk("HEB 600 + IPE 500, plat de 300 × 6 : Mb,Rd 22,08 → 24,28 kNm ; MEd = 21,0 kNm ; 95,1 → 86,5 %",
     plt.active and pres(plt.Rd, Mb(300, 6, 140, 355, 1.0), 1e-9) and pres(plt.Rd, 24.28, 0.005) and pres(plt.Ed, 21.0, 1e-9)
     and pres(100 * plt.eta, 86.5, 0.05), (plt.Rd, plt.Ed, plt.eta))
-BASCULE = dict(prof_P="HEA 700", prof_S="IPE 400", nu_P="S355", nu_S="S355", nu_pl="S355", d_nt=70, l_n=310, z_C=80, tp_u=5, hp_u=260,
+BASCULE = dict(profil_P="HEA 700", profil_S="IPE 400", nuance_P="S355", nuance_S="S355", nuance_pl="S355", d_nt=70, l_n=310, z_C=80, tp_u=5, hp_u=260,
                g_h=150, e2b_u=50, bp_u=250, n1_u=4, p1_u=60, e1_u=40, boulon_u="M20", a_w=5, V_Ed=50.3)
-avant, apres = PLA.compute(dict(EPA.defaults(), **BASCULE, g_M1=1.1)), PLA.compute(dict(EPA.defaults(), **BASCULE))
+avant, apres = PLA.compute(dict(EPA.defaults(), **BASCULE, gamma_M1=1.1)), PLA.compute(dict(EPA.defaults(), **BASCULE))
 chk("HEA 700 + IPE 400, plat de 260 × 5, 50,3 kN : 104,8 % « non vérifié » → 95,3 % « vérifié »",
     pres(100 * avant.eta_max, 104.8, 0.05) and not avant.verified and pres(100 * apres.eta_max, 95.3, 0.05) and apres.verified
     and apres.gov.key == "plt" and pres(apres.ck["plt"].Rd, Mb(260, 5, 200, 355, 1.0), 1e-9), (avant.eta_max, apres.eta_max, apres.statut))
-mince = [MEC.compute(dict(EEC.defaults(), tpe_s=8, e1b_s=60, **x)).ck["cce_f"].Rd for x in ({}, {"g_M1": 1.1})]
+mince = [MEC.compute(dict(EEC.defaults(), tpe_s=8, e1b_s=60, **x)).ck["cce_f"].Rd for x in ({}, {"gamma_M1": 1.1})]
 chk("joint par éclisses, couvre-joint comprimé de 8 mm : Nb,Rd 439,5 → 483,5 kN (× 1,10)",
     pres(mince[0], 483.48, 0.01) and pres(mince[0] / mince[1], 1.1, 1e-12), mince)
 
@@ -124,13 +124,13 @@ def assemblage(cle, valeurs):
     return el
 
 
-ancienne = assemblage("plat_ame", dict(LONG, g_M1=1.1))
+ancienne = assemblage("plat_ame", dict(LONG, gamma_M1=1.1))
 relue = A.normaliser({"version": 1, "assemblages": [ancienne], "actif": 0, "note_taux": True})["assemblages"][0]
 R1 = A.moteur(A.CONFIGS["plat_ame"], relue["values"])
 chk("une note du plat d'âme enregistrée avec 1,10 : relue, elle garde 1,10 et son résultat, 95,1 %",
-    relue["values"]["g_M1"] == 1.1 and pres(100 * R1.ck["plt"].eta, 95.1, 0.05), (relue["values"]["g_M1"], R1.ck["plt"].eta))
+    relue["values"]["gamma_M1"] == 1.1 and pres(100 * R1.ck["plt"].eta, 95.1, 0.05), (relue["values"]["gamma_M1"], R1.ck["plt"].eta))
 for cle, note in (("plat_ame", NPA), ("plat_ame_poteau", NPP), ("eclisses", NEC)):
-    neuve, vieille = (" ".join(note.lignes_hypotheses(A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"]))) for x in ({}, {"g_M1": 1.1}))
+    neuve, vieille = (" ".join(note.lignes_hypotheses(A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"]))) for x in ({}, {"gamma_M1": 1.1}))
     chk(f"{cle} · la note écrit « γM1 = 1,00 (ANB) » ; une valeur de 1,10 s'écrit « γM1 = 1,10 », sans le nom de l'annexe",
         "γM1 = 1,00 (ANB)" in neuve and "γM1 = 1,10 " in vieille and "1,10 (ANB)" not in vieille, (neuve[-120:], vieille[-120:]))
 
@@ -139,7 +139,7 @@ for cle, chemin in (("doubles_cornieres_poteau", "poutre_poteau.doubles_corniere
                     ("platine_about_poteau", "poutre_poteau.platine_about_poteau"), ("platine_beton", "pied_poteau.platine_beton.manuel")):
     note = importlib.import_module(f"acier.assemblages.{chemin}.note")
     dites = []
-    for x in ({}, {"g_M0": 1.05}):
+    for x in ({}, {"gamma_M0": 1.05}):
         R_ = A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"])
         dites.append(" ".join(note.lignes_hypotheses(R_)))
     chk(f"{cle} · « γM0 1,00 (ANB) » ; un γM0 saisi à 1,05 s'écrit « γM0 1,05 », sans le nom de l'annexe (avant : « 1,05 (ANB) »)",

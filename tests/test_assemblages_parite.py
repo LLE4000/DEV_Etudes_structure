@@ -36,7 +36,7 @@ sys.path.insert(0, RACINE)
 
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur, benchmark  # noqa: E402
 from parite_double_corniere import (  # noqa: E402
-    instantane, comparer, materiau_du_corrige, lu_par_le_site)
+    instantane, comparer, materiau_du_corrige, lu_par_le_site, corrige_lu)
 
 OK, KO = [], []
 
@@ -49,7 +49,7 @@ def chk(nom, cond, info=""):
 
 with open(os.path.join(RACINE, "acier", "reference", "reference_double_corniere.json"),
           encoding="utf-8") as fh:
-    REF = json.load(fh)
+    REF = corrige_lu(json.load(fh))
 CORRIGE = materiau_du_corrige(REF)          # le matériau du corrigé (écart nommé avec la table belge, voir 4.)
 
 # ================================================================
@@ -172,14 +172,14 @@ from acier.bibliotheques import PERSO  # noqa: E402
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "S": (14, LA.FY_S355, LA.FU_S355),
                         "C": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("cornières de 15 mm (L150x150x15)", dict(corn_u="L150x150x15"), {"C": (15, LA.FY_S355, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "pdS"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_C=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "C", 300, 420, "cornières, f_y et f_u saisis tels quels"),
-   hors_table=(dict(prof_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=300, rP_u=27), "poutre principale"))
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_C=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "C", 300, 420, "cornières, f_y et f_u saisis tels quels"),
+   hors_table=(dict(profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=300, rP_u=27), "poutre principale"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

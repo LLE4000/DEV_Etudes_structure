@@ -42,8 +42,8 @@ MODELE = ("Modèle prudent de la note du bureau : les semelles reprennent tout l
 # prédimensionnement (k·d0). Ces règles sont propres à chaque configuration (e1 = 1,8·d0 ici, 1,6·d0 pour les attaches
 # d'âme) : gardées, un joint ouvert par le menu Configuration — le chemin de toute note neuve — cherchait ses solutions
 # avec les pinces des doubles cornières, et proposait autre chose que le même joint ajouté à la note (03/12/2026)
-GARDE = frozenset({"id_projet", "id_rep", "id_red", "id_date", "classe", "filet", "cat", "mu_s", "k_s", "g_M0", "g_M1", "g_M2",
-                   "g_M2n", "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "bw_u", "eta_c"})
+GARDE = frozenset({"id_projet", "id_rep", "id_red", "id_date", "classe_boulon", "filet", "cat", "mu_s", "k_s", "gamma_M0", "gamma_M1", "gamma_M2",
+                   "gamma_M2n", "gamma_M3", "gamma_M3s", "expo", "fy_u", "fu_u", "bw_u", "eta_c"})
 CAS_GOUVERNANT = -1            # « efforts dessinés » : la combinaison la plus chargée
 # les saisies qu'une RETOUCHE du bloc « À corriger » peut changer : celles qu'une solution change — les plats et leurs
 # boulons —, jamais un effort, le profilé, un acier, le jeu ni la disposition des couvre-joints
@@ -58,11 +58,11 @@ GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i"
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
 def _libelles():
-    d = {k: AP.LIBELLES[k] for k in ("id_projet", "id_rep", "id_red", "id_date", "prof_P", "nu_P", "hP_u", "bP_u", "twP_u", "tfP_u",
-                                     "rP_u", "boulon_u", "classe", "filet", "cat", "mu_s", "k_s", "g_M0", "g_M1", "g_M2", "g_M2n",
-                                     "g_M3", "g_M3s", "expo", "fy_u", "fu_u", "eta_c", "k_e1", "k_p1", "k_e2")}
+    d = {k: AP.LIBELLES[k] for k in ("id_projet", "id_rep", "id_red", "id_date", "profil_P", "nuance_P", "hP_u", "bP_u", "twP_u", "tfP_u",
+                                     "rP_u", "boulon_u", "classe_boulon", "filet", "cat", "mu_s", "k_s", "gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n",
+                                     "gamma_M3", "gamma_M3s", "expo", "fy_u", "fu_u", "eta_c", "k_e1", "k_p1", "k_e2")}
     d.update({"g_j": ("g", "jeu entre les abouts"), "sym": ("", "Semelle inférieure identique à la supérieure"),
-              "tp_w": ("t<sub>p</sub>", "épaisseur"), "hp_w": ("h<sub>p</sub>", "hauteur"), "nu_w": ("", "Nuance des éclisses"),
+              "tp_w": ("t<sub>p</sub>", "épaisseur"), "hp_w": ("h<sub>p</sub>", "hauteur"), "nuance_w": ("", "Nuance des éclisses"),
               "nr_w": ("", "rangées"), "nc_w": ("", "colonnes par côté"), "p1_w": ("p<sub>1</sub>", "entraxe vertical"),
               "p2_w": ("p<sub>2</sub>", "entraxe horizontal"), "e2b_w": ("e<sub>2,b</sub>", "about → 1re colonne"),
               "e2_w": ("e<sub>2</sub>", "pince au bout"),
@@ -71,7 +71,7 @@ def _libelles():
     for X, _nom in EEC.SEMELLES:
         d.update({"dis_" + X: ("", "Plats"), "tpe_" + X: ("t<sub>p</sub>", "épaisseur ext."), "bpe_" + X: ("b<sub>p</sub>", "largeur ext."),
                   "tpi_" + X: ("t<sub>p,i</sub>", "épaisseur int."), "bpi_" + X: ("b<sub>p,i</sub>", "largeur int."),
-                  "nu_" + X: ("", "Nuance des plats"), "nf_" + X: ("", "files"), "nr_" + X: ("", "rangées par côté"),
+                  "nuance_" + X: ("", "Nuance des plats"), "nf_" + X: ("", "files"), "nr_" + X: ("", "rangées par côté"),
                   "e1b_" + X: ("e<sub>1,b</sub>", "about → 1re rangée"), "p1_" + X: ("p<sub>1</sub>", "entraxe des rangées"),
                   "e1_" + X: ("e<sub>1</sub>", "pince au bout"), "w_" + X: ("w", "entraxe des files"),
                   "p2_" + X: ("p<sub>2</sub>", "files d'une demi-semelle")})
@@ -187,7 +187,7 @@ def _plats(u, X) -> str:
 
 
 def _items_semelle(X):
-    return ["dis_" + X, ("duo", "tpe_" + X, "bpe_" + X), ("duo", "tpi_" + X, "bpi_" + X), "nu_" + X,
+    return ["dis_" + X, ("duo", "tpe_" + X, "bpe_" + X), ("duo", "tpi_" + X, "bpi_" + X), "nuance_" + X,
             ("duo", "nf_" + X, "nr_" + X), ("duo", "e1b_" + X, "p1_" + X), ("duo", "e1_" + X, "w_" + X), "p2_" + X]
 
 
@@ -208,16 +208,16 @@ def _sections(u, R, el):
     return [
         ("as", "Assemblage", C.esc(cfg.court), ["id_rep", ("aide", C.esc(DOMAINE))], True),
         ("pt", "Poutres", C.esc(f"{AP.profil(u, 'P')} · jeu {C.nb(N(u.get('g_j')))}"),
-         [("profil", "Profilé", "prof_P", "nu_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u", "g_j"], True),
+         [("profil", "Profilé", "profil_P", "nuance_P"), ("duo", "hP_u", "bP_u"), ("duo", "twP_u", "tfP_u"), "rP_u", "g_j"], True),
         ("cj", "Couvre-joints de semelle", C.esc(_plats(u, "s") + (" · haut ≠ bas" if asym else "")), ["sym"] + semelles, True),
         ("ea", "Éclisses d'âme", C.esc(f"2 × {C.nb(N(u.get('hp_w')))} × {C.nb(N(u.get('tp_w')))} · {C.nb(N(u.get('nr_w')))} × "
                                        f"{C.nb(N(u.get('nc_w')))} boulons"),
-         [("duo", "hp_w", "tp_w"), "nu_w", ("grp", "Boulons · rangées × colonnes de chaque côté du joint"), ("duo", "nr_w", "nc_w"),
+         [("duo", "hp_w", "tp_w"), "nuance_w", ("grp", "Boulons · rangées × colonnes de chaque côté du joint"), ("duo", "nr_w", "nc_w"),
           ("duo", "p1_w", "p2_w"), ("duo", "e2b_w", "e2_w")], True),
-        ("bo", "Boulons", C.esc(f"{n_b}{u.get('boulon_u')} {u.get('classe')} · cat. {u.get('cat')}"),
-         [("duo", "boulon_u", "classe"), "cat", "filet", ("duo", "mu_s", "k_s")], True),
+        ("bo", "Boulons", C.esc(f"{n_b}{u.get('boulon_u')} {u.get('classe_boulon')} · cat. {u.get('cat')}"),
+         [("duo", "boulon_u", "classe_boulon"), "cat", "filet", ("duo", "mu_s", "k_s")], True),
         ("ef", "Efforts ELU", _resume_efforts(u), [("html", table_combinaisons(u, el))], True),
-        A.section_options(cfg, u, el, AP.coefficients("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s", ("grp", "Modèle"),
+        A.section_options(cfg, u, el, AP.coefficients("gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", ("grp", "Modèle"),
                                                       "opt_mx", "t_fo", "expo", "els", "k_els")),
     ]
 
@@ -228,13 +228,13 @@ def _piece(R, u, grp):
     w = R.ame
     if grp == VEC.G_BS:
         n = sum(g.nb for g in R.grp.values()) * 2
-        return C.esc(f"{n} {R.boulon} {u.get('classe')}"), "boulon"
+        return C.esc(f"{n} {R.boulon} {u.get('classe_boulon')}"), "boulon"
     if grp == VEC.G_CJ:
         return C.esc(TEC.plats_semelle(R.grp.s) + ("" if R.sym else " · " + TEC.plats_semelle(R.grp.i))), ""
     if grp in (VEC.G_SE, VEC.G_AM):
-        return C.esc(AP.profil(u, "P").replace("personnalisé", "Personnalisé")), "prof_P"
+        return C.esc(AP.profil(u, "P").replace("personnalisé", "Personnalisé")), "profil_P"
     if grp == VEC.G_BA:
-        return C.esc(f"{2 * w.n} {R.boulon} {u.get('classe')}"), "boulon"
+        return C.esc(f"{2 * w.n} {R.boulon} {u.get('classe_boulon')}"), "boulon"
     if grp == VEC.G_EC:
         return C.esc(f"2 × {nb(w.Lp)} × {nb(w.hp)} × {nb(w.tp)} mm"), ""
     return C.esc(f"charges ELU / {nb(N(u.get('k_els')))}"), ""
@@ -344,7 +344,7 @@ def _entete(u, R):
     """(sous-titre, lignes, bande) de l'en-tête des vues : le profilé et son acier, les boulons, puis les efforts de la
     combinaison la plus chargée dans la bande."""
     cfg = A.CONFIGS[CLE]
-    lignes = [f"Poutres {A.piece_txt(u, 'P')}", f"Boulons {u.get('boulon_u')} {u.get('classe')} · catégorie {u.get('cat')}"]
+    lignes = [f"Poutres {A.piece_txt(u, 'P')}", f"Boulons {u.get('boulon_u')} {u.get('classe_boulon')} · catégorie {u.get('cat')}"]
     combis = u.get("combis") or []
     i = R.cas_gouv if (R is not None and R.get("cas") and R.cas_gouv < len(combis)) else 0
     bande = None
@@ -363,7 +363,7 @@ def _vues(R, niveau, hl, el=None):
     cas = vu if 0 <= vu < len(R.cas) else None
     nom = R.cas[cas if cas is not None else R.cas_gouv].nom if R.cas else ""
     u = R.u
-    vues = [("elevation", "Élévation", "Élévation", SEC.elevation(R, opt), f"{u.prof_P} · jeu de {nb(u.g_j)} mm à l'axe")]
+    vues = [("elevation", "Élévation", "Élévation", SEC.elevation(R, opt), f"{u.profil_P} · jeu de {nb(u.g_j)} mm à l'axe")]
     if R.sym:
         vues.append(("plan", "Vue en plan", "Plan", SEC.plan(R, opt, "s"), "le couvre-joint d'une semelle, vu de dehors"))
     else:
@@ -431,7 +431,7 @@ def _piece_en_cause(X):
     """Sans solution : le profilé à changer — le seul du joint — ; None quand c'est la géométrie de base qui est
     refusée, ou quand aucun boulon ne loge (un profilé plus haut de la même famille n'a pas une semelle plus large)."""
     b = X.blocage
-    return "prof_P" if (b is not None and b.gov is not None) else None
+    return "profil_P" if (b is not None and b.gov is not None) else None
 
 
 def _exemples():
@@ -445,7 +445,7 @@ def _exemples():
 
 def _dimensions():
     """Les valeurs PROVISOIRES des dimensions vides d'un profilé « Personnalisé » : celles du profilé par défaut."""
-    p = find(DB["profils"], EEC.defaults()["prof_P"])
+    p = find(DB["profils"], EEC.defaults()["profil_P"])
     return {"hP_u": p["h"], "bP_u": p["b"], "twP_u": p["tw"], "tfP_u": p["tf"]}
 
 
@@ -459,7 +459,7 @@ A.enregistrer(A.Config(
                 aucune=_aucune_solution, piece_en_cause=_piece_en_cause, sous_titre=SOUS_TITRE_SOLUTIONS,
                 garde=GARDE_SOLUTIONS, aide_regles=AIDE_REGLES),
     retouchables=RETOUCHABLES, grilles=GRILLES,
-    titres_profils={"prof_P": "Poutres · profilé"}, noms_aciers={"P": "poutres"},
+    titres_profils={"profil_P": "Poutres · profilé"}, noms_aciers={"P": "poutres"},
     normes={VEC.G_CJ: "EN 1993-1-1 · EN 1993-1-8", VEC.G_SE: "EN 1993-1-1 · EN 1993-1-8", VEC.G_EC: "EN 1993-1-1 · EN 1993-1-8",
             VEC.G_AM: "EN 1993-1-1", VEC.G_ELS: "usage du bureau"},
     regle_33="e ≥ 1,2·d<sub>0</sub> ; p<sub>1</sub> ≥ 2,2·d<sub>0</sub> ; p<sub>2</sub> et w ≥ 2,4·d<sub>0</sub>"))

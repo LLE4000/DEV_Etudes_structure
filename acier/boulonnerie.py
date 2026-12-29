@@ -243,8 +243,8 @@ def verifier(Fv_Ed: Optional[float], Ft_Ed: Optional[float], Fv_Rd: float, Ft_Rd
 # ================================================================================================ 3 · le glissement
 # Les catégories d'assemblage résistant au glissement (tableau 3.2) : B à l'ELS, C à l'ELU.
 CATEGORIES = {"B": "ELS", "C": "ELU"}
-# γ_M3 (glissement à l'ELU) et γ_M3,ser (à l'ELS) : les valeurs que prennent les moteurs d'assemblage du site (« g_M3 »
-# et « g_M3s » par défaut, EN 1993-1-8 tableau 2.1) — copie NOMMÉE, liée à leurs défauts par
+# γ_M3 (glissement à l'ELU) et γ_M3,ser (à l'ELS) : les valeurs que prennent les moteurs d'assemblage du site (« gamma_M3 »
+# et « gamma_M3s » par défaut, EN 1993-1-8 tableau 2.1) — copie NOMMÉE, liée à leurs défauts par
 # tests/test_api_web_bibliotheque_boulons.py.
 GAMMA_M3 = 1.25
 GAMMA_M3_SER = 1.10

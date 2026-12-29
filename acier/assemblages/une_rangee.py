@@ -51,7 +51,7 @@ def raison_file(R, NEd):
     (files, boulon, épaisseur) : le prédimensionnement ne propose pas une solution qui la porte."""
     if R.n_2 != 1 or not NEd:
         return False
-    eta = max(hyp(dv(R.Fz_b, R["Fbv_" + p]), dv(R.Fx_b, mn(R["Fbh_" + p], plafond(fu, R.d_b, t, R.u.g_M2))))
+    eta = max(hyp(dv(R.Fz_b, R["Fbv_" + p]), dv(R.Fx_b, mn(R["Fbh_" + p], plafond(fu, R.d_b, t, R.u.gamma_M2))))
               for p, fu, t in (("L", R.fu_L, R.t_p), ("S", R.fu_S, R.tw_S)))
     if not eta > 1 + 1e-9:
         return False

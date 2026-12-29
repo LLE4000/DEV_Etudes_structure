@@ -168,7 +168,7 @@ _Rm = calcul_main(dict(M_Ed=10))
 chk("plat court : flexion sans objet si MEd = 0 ; ACTIVE avec MEd = 10 kNm (Ed = VEd·z + |MEd|)",
     R0.court and not R0.ck["pfl"].active and _Rm.ck["pfl"].active
     and pres(_Rm.ck["pfl"].Ed, 200 * _Rm.zeff / 1000 + 10, 1e-12), f"{_Rm.ck['pfl'].active} {_Rm.ck['pfl'].Ed}")
-_Rh = calcul_main(dict(prof_S="HEB 500", n1_u=4, n2_u=2, boulon_u="M24", hp_u=315, tp_u=15, bp_u=180, p1_u=75, e1_u=45,
+_Rh = calcul_main(dict(profil_S="HEB 500", n1_u=4, n2_u=2, boulon_u="M24", hp_u=315, tp_u=15, bp_u=180, p1_u=75, e1_u=45,
                        V_Ed=60, M_Ed=88))
 chk("HEB 500, plat 315 × 15, VEd = 60, MEd = 88 kNm : la flexion du plat GOUVERNE (η > 1) — le moteur rendait VÉRIFIÉ",
     _Rh.ck["pfl"].active and _Rh.ck["pfl"].eta > 1 and not _Rh.verified, f"{_Rh.ck['pfl'].eta} {_Rh.verified}")
@@ -181,7 +181,7 @@ chk("Tableau 3.3 : 4 lignes actives par défaut (e1p, e2p, e2b, p1 ; p2 inactif)
     str([x.id for x in R0.dist]))
 # (24/12/2026, CROI-04 : le harnais suit — γM1 1,10, de mémoire → 1,00, la valeur du texte ; tests/test_gamma_m1_une_valeur.py)
 chk("γM1 par défaut = 1,00 (ANB belge) ; γMu par défaut = 1,10 (guides)",
-    R0.u.g_M1 == 1.0 and R0.u.g_Mu == 1.1)
+    R0.u.gamma_M1 == 1.0 and R0.u.gamma_Mu == 1.1)
 chk("defaults() : 71 clés, appui sur l'aile, d_top n'existe plus",
     len(E.defaults()) == 71 and E.defaults()["appui"] == E.APPUI_AILE and "d_top" not in E.defaults(),
     str(len(E.defaults())))
@@ -238,7 +238,7 @@ _lb3p = 2.8 * math.sqrt(R3p.g_B * 320 / (1.5 * 144)) / (math.pi * math.sqrt(2100
 chk("b1 redimensionné : λ̄LT et χLT du SCI ; Wel = 204 800 ; Mb,Rd = min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) "
     "(53,598 kNm et η = 0,840 avec l'ancienne courbe)",
     pres(R3p.lamb_LT, _lb3p, 1e-12) and R3p.Wel_p == 204800
-    and pres(R3p.ck["plt"].Rd, min(204800 * _chi(_lb3p) * R3p.fy_L / (0.6 * R3p.u.g_M1), 204800 * R3p.fy_L) / 1e6, 1e-12)
+    and pres(R3p.ck["plt"].Rd, min(204800 * _chi(_lb3p) * R3p.fy_L / (0.6 * R3p.u.gamma_M1), 204800 * R3p.fy_L) / 1e6, 1e-12)
     and pres(R3p.ck["plt"].eta, R3p.M_S / R3p.ck["plt"].Rd, 1e-12), f"{R3p.g_B} {R3p.chi_LT} {R3p.ck['plt'].Rd}")
 chk("b1 redimensionné : ductilité tp = 12 ≤ 0,5·d = 12 (pas d'alerte tp_duct)",
     R3p.rec_tp and not any(a.id == "tp_duct" for a in R3p.alerts))
@@ -317,11 +317,11 @@ chk("une compression (NEd < 0) n'a pas de nature : nat_N invisible, pas de véri
 
 # ================================================================
 print("\n=== 5. Alertes : les neuves, et celles qui ont disparu ===")
-Ri = moteur.compute(dict(appui=E.APPUI_AME, prof_S="HEA 300", z_C=45, hp_u=190, n1_u=3,
+Ri = moteur.compute(dict(appui=E.APPUI_AME, profil_S="HEA 300", z_C=45, hp_u=190, n1_u=3,
                          p1_u=60, e1_u=35, V_Ed=125))
 chk("cas (b), HEA 300 portée (bS = 300 > 252) sans recoupe : alerte BLOQUANTE aile_poutre",
     any(a.id == "aile_poutre" and a.block for a in Ri.alerts) and not Ri.geo_ok and not Ri.verified)
-Rr = moteur.compute(dict(appui=E.APPUI_AME, prof_S="HEA 300", rec_S=145, z_C=45, hp_u=190,
+Rr = moteur.compute(dict(appui=E.APPUI_AME, profil_S="HEA 300", rec_S=145, z_C=45, hp_u=190,
                          n1_u=3, p1_u=60, e1_u=35, V_Ed=125))
 chk("… recoupe de 145 mm ≥ 139,5 : l'alerte disparaît et l'assemblage est vérifié",
     not any(a.id == "aile_poutre" for a in Rr.alerts) and Rr.verified)
@@ -332,7 +332,7 @@ chk("cas (b) variante b1 : l'alerte d'information b1_long", any(a.id == "b1_long
 chk("alertes RETIRÉES (fausses pour un poteau) : pl_web, dnt_min, dnb_min, ln_min, gap_neg",
     not ({"pl_web", "dnt_min", "dnb_min", "ln_min", "gap_neg"}
          & {a.id for cas in ({}, dict(appui=E.APPUI_AME), dict(hp_u=400, z_C=0),
-                             dict(prof_S="HEB 500"), dict(d_nt=50, l_n=10))
+                             dict(profil_S="HEB 500"), dict(d_nt=50, l_n=10))
             for a in moteur.compute(cas).alerts}))
 chk("un plat sur TOUTE la hauteur du poteau est permis (la contrainte « partie droite de l'âme "
     "porteuse » n'existe plus)", moteur.compute(dict(hp_u=300, z_C=45, n1_u=4)).geo_ok)
@@ -365,7 +365,7 @@ be = MEC.bearing(R0.t_p, R0.fu_L, R0.f_ub, R0.d_b, R0.d_0, min(R0.e_1, R0.e1bot)
 chk("pression diamétrale : Fbv, Fbh et l'interaction identiques à mecanique.bearing",
     be["Fbv"] == R0.Fbv_L and be["Fbh"] == R0.Fbh_L and be["ipd"] == R0.ipd_L)
 from acier.assemblages import sci as SCI  # noqa: E402
-_pl3 = SCI.plat_long(R3.t_p, R3.h_p, R3.z_p, R3.g_B, R3.fy_L, R3.u.g_M0, R3.u.g_M1)
+_pl3 = SCI.plat_long(R3.t_p, R3.h_p, R3.z_p, R3.g_B, R3.fy_L, R3.u.gamma_M0, R3.u.gamma_M1)
 chk("déversement : λ, λ̄LT et χLT identiques à sci.plat_long (zp : la première file) ; l'ancienne courbe "
     "(mecanique.pb_bs5950) reste une fonction, le calcul ne l'appelle plus",
     _pl3["lam"] == R3.lam_LT and _pl3["lam_bar"] == R3.lamb_LT and _pl3["chi"] == R3.chi_LT and _pl3["long"] == R3.long_p
@@ -409,10 +409,10 @@ for i in range(300):
             V_Ed=rng.choice([0, 50, 200, 400, 900]), N_Ed=rng.choice([-60, 0, 80, 250]),
             nat_N=rng.choice([E.NAT_ELU, E.NAT_TYING]),
             M_Ed=rng.choice([0, 5]), boulon_u=rng.choice(["M12", "M16", "M20", "M24"]),
-            classe=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
+            classe_boulon=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
             trou=rng.choice(["Normal", "Surdimensionné"]),
-            prof_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
-            prof_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
+            profil_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
+            profil_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
     except Exception as e:  # noqa: BLE001
         nerr += 1
         if nerr == 1:
@@ -420,7 +420,7 @@ for i in range(300):
 chk("aucune exception sur 300 tirages", nerr == 0, str(nerr))
 chk("compute({}) et compute(None) passent", moteur.compute({}).verified and moteur.compute(None).verified)
 chk("un profil PERSO sans dimensions ne lève pas",
-    moteur.compute(dict(prof_P=PERSO)).statut.startswith("ASSEMBLAGE"))
+    moteur.compute(dict(profil_P=PERSO)).statut.startswith("ASSEMBLAGE"))
 chk("charger_json ignore les clés inconnues et complète les absentes",
     E.charger_json({"V_Ed": 300, "inconnue": 1})["V_Ed"] == 300
     and len(E.charger_json({})) == 71 and E.charger_json({})["appui"] == E.APPUI_AILE)
@@ -464,14 +464,14 @@ print("\n=== 10. Lot A : f_y et f_u de chaque pièce selon SON épaisseur (table
 # poteau HEB 300 (tf = 19 mm) → f_y = 345 ; f_u = 470 partout (3 à 100 mm).
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "L": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("plat de 20 mm", dict(tp_u=20), {"L": (20, LA.FY_S355_40, LA.FU_S355)}),
     ("plat de 70 mm S355", dict(tp_u=70), {"L": (70, LA.FY_S355_80, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "pcn"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "plat de 20 mm, f_y et f_u saisis tels quels"),
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_pl=PERSO, fy_u=300, fu_u=420, bw_u=0.85, tp_u=20), "L", 300, 420, "plat de 20 mm, f_y et f_u saisis tels quels"),
    hors_table=(dict(tp_u=300), "plat"))
 
 # ================================================================

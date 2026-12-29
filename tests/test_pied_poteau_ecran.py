@@ -92,7 +92,7 @@ d1 = [p for p in dom.corps if p["t"] == "poly" and "d1" in p["cls"]]
 chk("domaine : polygone du niveau 2 (≥ 60 sommets), losange du niveau 1, point des efforts appliqués",
     len(d2) == 1 and len(d2[0]["pts"]) >= 60 and len(d1) == 1 and len(d1[0]["pts"]) == 4
     and any(p["t"] == "circle" and "pt" in p["cls"] for p in dom.corps))
-Rr = moteur.compute(dict(forme=FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450,
+Rr = moteur.compute(dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450,
                          tp_u=20, n_ay=3, w_x=350, w_y=360, N_Ed=-150, Mx_Ed=40, My_Ed=10, Vy_Ed=30,
                          bc_u=1200, lc_u=1200, hc_u=800))
 spr = schemas.plan(Rr, schemas.options_ecran(Rr)).svg()
@@ -137,10 +137,10 @@ chk("page 2 : cartouche TIGES + visserie + Ø des trous + hef, PLATINE + mortier
     "500×500×25 S355" in t2 and "par tige : 1 rondelle + 1 écrou + contre-écrou" in t2 and "trous Ø26" in t2
     and "hef 300" in t2 and "mortier 30 mm" in t2)
 CAS = {"massif1400": dict(bc_u=1400, lc_u=1400, hc_u=800),
-       "rhs_soul": dict(forme=FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450, tp_u=20,
+       "rhs_soul": dict(forme=FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450, lp_u=450, tp_u=20,
                         n_ay=3, w_x=350, w_y=360, N_Ed=-150, Mx_Ed=40, My_Ed=10, Vy_Ed=30, bc_u=1200, lc_u=1200, hc_u=800),
        "crosse": dict(typ_a=TYPE_CROSSE, hef=500, bc_u=1400, lc_u=1400, hc_u=900),
-       "gros": dict(prof_c="HEB 400", bp_u=700, lp_u=800, tp_u=40, w_x=560, w_y=660, n_ay=3, ancr="M30",
+       "gros": dict(profil_c="HEB 400", bp_u=700, lp_u=800, tp_u=40, w_x=560, w_y=660, n_ay=3, ancr="M30",
                     bc_u=1600, lc_u=1800, hc_u=1000, hef=500, d_h=60, N_Ed=1200, Mx_Ed=350, My_Ed=60, Vy_Ed=150),
        "quatre_rangees": dict(n_ay=4, w_y=420, lp_u=560, bc_u=1200, lc_u=1300, hc_u=800, N_Ed=600, Mx_Ed=120),
        "N_seul": dict(Mx_Ed=0, My_Ed=0, Vy_Ed=0, bc_u=1200, lc_u=1200)}

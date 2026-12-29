@@ -83,7 +83,7 @@ def complet(**v):
 def element(prof=None, **k):
     e = EN.element_defaut(k.pop("type", EN.TYPE_I))
     if prof:
-        e["prof"] = prof
+        e["profil"] = prof
     e.update(k)
     return e
 
@@ -161,8 +161,8 @@ def tirages_complet(n, graine):
             h, b, t = rnd.choice([(200, 200, 8), (200, 100, 8), (150, 150, 8), (250, 150, 8), (300, 200, 10), (300, 300, 10)])
             v.update(forme=EN.FORME_RHS, h_u=h, b_u=b, t_u=t)
         else:
-            v["prof_c"] = rnd.choice(["HEA 200", "HEA 300", "HEB 300", "HEB 400", "IPE 300", "IPE 400"])
-            h, b = (find(DB["profils"], v["prof_c"])[k] for k in ("h", "b"))
+            v["profil_c"] = rnd.choice(["HEA 200", "HEA 300", "HEB 300", "HEB 400", "IPE 300", "IPE 400"])
+            h, b = (find(DB["profils"], v["profil_c"])[k] for k in ("h", "b"))
         e = [max(rnd.choice([40, 50, 60]), math.ceil(1.3 * find(DB["boulons"], v["ancr"])["d0"])) for _ in range(2)]
         bp, lp = b + 2 * rnd.choice([60, 80, 100, 125, 150, 200]), h + 2 * rnd.choice([80, 90, 100, 125, 150])
         v.update(bp_u=bp, lp_u=lp, w_x=bp - 2 * e[0], w_y=lp - 2 * e[1], n_ay=rnd.choice([2, 2, 2, 3]),
@@ -183,8 +183,8 @@ def tirages_rangees(n, graine):
             h = b = rnd.choice([100, 120, 150, 200])
             v.update(forme=EN.FORME_RHS, h_u=h, b_u=b, t_u=8)
         else:
-            v["prof_c"] = rnd.choice(["HEA 140", "HEA 160", "HEA 200", "HEB 160", "IPE 200", "IPE 240"])
-            h, b = (find(DB["profils"], v["prof_c"])[k] for k in ("h", "b"))
+            v["profil_c"] = rnd.choice(["HEA 140", "HEA 160", "HEA 200", "HEB 160", "IPE 200", "IPE 240"])
+            h, b = (find(DB["profils"], v["profil_c"])[k] for k in ("h", "b"))
         k, w, entre = rnd.choice([4, 4, 5, 6, 6, 8]), rnd.choice([350, 400, 450, 500, 600, 700]), 10 * round(rnd.choice([0.5, 0.7]) * b / 10)
         large, M = 10 * round((b + rnd.choice([40, 60, 100, 150])) / 10), rnd.choice([10, 20, 30, 40, 60, 80, 100])
         v["N_Ed"] = rnd.choice([0, 0, 50, 100, -50])
@@ -234,7 +234,7 @@ def ch_coupe():
     t = math.sqrt(4 * M * 1e6 / (410 * 345))                                 # fy = 345 au-delà de 16 mm
     chk("… et l'épaisseur requise le dit : tS = √(4·M/(b·fy)), la plus grande des cinq",
         pres(R.plaque["t_S"], t, 2e-3) and R.plaque["t_req"] == R.plaque["t_S"] and R.ck["tpq"].ok is False, f"{R.plaque['t_S']} / {t}")
-    H = complet(prof_c="HEB 300", bp_u=700, lp_u=480, tp_u=20, ancr="M20", w_x=620, w_y=360, N_Ed=-50, Mx_Ed=0, My_Ed=80, **LARGE, **NU)
+    H = complet(profil_c="HEB 300", bp_u=700, lp_u=480, tp_u=20, ancr="M20", w_x=620, w_y=360, N_Ed=-50, Mx_Ed=0, My_Ed=80, **LARGE, **NU)
     chk("profilé en I (HEB 300, platine 700 × 480 × 20, tiges à 160 mm de l'about) : refusé, taux d'au moins 1,23",
         H.gov.key == "pts" and H.eta_max > 1.23 and not H.verified, f"{H.eta_max} {H.gov.key}")
     # une tige de coin tire sur les DEUX faces ; une tige devant une face n'en a pas d'autre
@@ -262,7 +262,7 @@ def ch_coupe():
     # plusieurs rangées au-delà de la même aile : la platine n'a qu'une section pour toutes. À la main (HEA 200, platine 300 × 600 × 30,
     # 12 M20 sur six rangées, wx 140, wy 500, N = 100, Mx = 100) : deux rangées tirent à 250 − 95 − 9,05 = 145,95 et 45,95 mm de l'aile,
     # M = 27,5 kNm ; la platine entière porte 300·30²·345/4 = 23,29 kNm
-    six = dict(LARGE, prof_c="HEA 200", bp_u=300, lp_u=600, tp_u=30, ancr="M20", n_ay=6, w_x=140, w_y=500, N_Ed=100, Mx_Ed=100, My_Ed=0, **NU)
+    six = dict(LARGE, profil_c="HEA 200", bp_u=300, lp_u=600, tp_u=30, ancr="M20", n_ay=6, w_x=140, w_y=500, N_Ed=100, Mx_Ed=100, My_Ed=0, **NU)
     G = complet(perim=EN.PERIM_TOUT, **six)
     t, c = {x["y"]: x["T"] for x in G.tiges}, G.ck["pts"]
     M = 2 * sum(t[y] * (-y - 95 - 0.8 * 8 * S2) for y in (-250, -150)) / 1e3
@@ -379,7 +379,7 @@ def ch_raideur():
         "VÉRIFIER », plus « Conforme » (97,3 % avec la raideur doublée)",
         pres(H.pmax, p, 1e-4) and pres(p, 19.653, 1e-3) and pres(H.T_max, max(T) / 1e3, 1e-4) and pres(H.T_max, 137.92, 1e-3)
         and H.verified and H.a_verifier == "appui fjd à 120,9 %, hors calcul manuel", f"{H.pmax} / {p} ; {H.T_max} ; {H.statut}")
-    G = complet(prof_c="HEA 200", bp_u=260, lp_u=350, tp_u=30, ancr="M30", w_x=120, w_y=270, hef=400, bc_u=1500, lc_u=1500, hc_u=1000,
+    G = complet(profil_c="HEA 200", bp_u=260, lp_u=350, tp_u=30, ancr="M30", w_x=120, w_y=270, hef=400, bc_u=1500, lc_u=1500, hc_u=1000,
                 L_c=5000, N_Ed=200, Mx_Ed=30, My_Ed=0, **NU)
     # bande de l'aile (h 190, tf 10) : 200 + 2·c bornée par la platine de 260, de h/2 − tf − c au bord de la platine
     k13 = 22000 * 3.8 ** 0.3 * math.sqrt(min(260, 200 + 2 * G.c) * (min(175, 95 + G.c) - (85 - G.c))) / (1.275 * 210000)
@@ -400,7 +400,7 @@ def ch_raideur():
             v = dict(NU, bp_u=bp, lp_u=lp, tp_u=rnd.choice([20, 25, 30, 40]), ancr=d, bc_u=bp + 400, lc_u=lp + 400, hc_u=800, hef=500,
                      N_Ed=rnd.choice([0, 50, 150, 300, -50]), Mx_Ed=rnd.choice([30, 60, 100, 150]), My_Ed=0)
             wx, wy = bp - 100, lp - 100
-            R = complet(prof_c=prof, w_x=wx, w_y=wy, **v) if n % 2 else manuel(elems=[element(prof)], tiges=carre(wx, wy), **v)
+            R = complet(profil_c=prof, w_x=wx, w_y=wy, **v) if n % 2 else manuel(elems=[element(prof)], tiges=carre(wx, wy), **v)
             if not R.geo_ok:
                 continue
             n += 1
@@ -560,9 +560,9 @@ def ch_massif():
     « Conforme »."""
     print("\n=== massif : hef se mesure dans le béton ===")
     dalle = dict(NU, tp_u=30, a_w=10, d_h=60, bc_u=2000, lc_u=2000, N_Ed=0, Mx_Ed=40, My_Ed=0)
-    crosse = dict(NU, typ_a=EN.TYPE_CROSSE, classe="4.6", tp_u=25, N_Ed=100, Mx_Ed=40, My_Ed=0)
+    crosse = dict(NU, typ_a=EN.TYPE_CROSSE, classe_boulon="4.6", tp_u=25, N_Ed=100, Mx_Ed=40, My_Ed=0)
     ids = lambda R: [a.id for a in R.alerts if a.id.startswith("hef")]  # noqa: E731
-    refus = {(p, t): complet(**dict(dalle, perim=p, typ_a=t, classe="4.6", hef=300, hc_u=200))
+    refus = {(p, t): complet(**dict(dalle, perim=p, typ_a=t, classe_boulon="4.6", hef=300, hc_u=200))
              for p in (EN.PERIM_TOUT, EN.PERIM_EC3) for t in (EN.TYPE_TETE, EN.TYPE_CROSSE, EN.TYPE_ETA)}
     chk("hef = 300 dans un massif de 200 : refus nommé, dans les deux périmètres, pour les trois types de tige",
         all("hef_hc" in R.bloquant and not R.verified and "NON VÉRIFIÉ" in R.statut for R in refus.values()),
@@ -757,11 +757,11 @@ def ch_console():
     appuie sur toute sa hauteur, une fois ; la somme des étendues la comptait presque deux fois, et le moment par mm était trop petit."""
     print("\n=== console : la longueur pressée au nu du poteau ne se compte qu'une fois ===")
     commun = dict(NU, bp_u=300, lp_u=400, w_x=200, w_y=300, ancr="M20", bc_u=2000, lc_u=2000, hc_u=1000, hef=400, d_h=60)
-    for v in (dict(prof_c="IPE 200", tp_u=40, N_Ed=300, Mx_Ed=0, My_Ed=20), dict(prof_c="IPE 200", tp_u=30, N_Ed=600, Mx_Ed=5, My_Ed=25),
-              dict(prof_c="HEA 300", tp_u=25, bp_u=500, lp_u=500, w_x=400, w_y=400, N_Ed=400, Mx_Ed=20, My_Ed=60)):
+    for v in (dict(profil_c="IPE 200", tp_u=40, N_Ed=300, Mx_Ed=0, My_Ed=20), dict(profil_c="IPE 200", tp_u=30, N_Ed=600, Mx_Ed=5, My_Ed=25),
+              dict(profil_c="HEA 300", tp_u=25, bp_u=500, lp_u=500, w_x=400, w_y=400, N_Ed=400, Mx_Ed=20, My_Ed=60)):
         R = complet(**dict(commun, **v))
         m = console_comptee(R)
-        chk(f"{v['prof_c']}, platine de {v['tp_u']}, N = {v['N_Ed']}, My = {v['My_Ed']} : mEd = {R.ck['pc'].Ed:.2f} kNm/m, celui qu'on compte tranche "
+        chk(f"{v['profil_c']}, platine de {v['tp_u']}, N = {v['N_Ed']}, My = {v['My_Ed']} : mEd = {R.ck['pc'].Ed:.2f} kNm/m, celui qu'on compte tranche "
             "par tranche" + (" (la bande de l'âme dépasse l'about)" if R.c > (R.dims["b"] - R.dims["tw"]) / 2 else ""),
             pres(R.ck["pc"].Ed * 1e3, m, 4e-3), f"{R.ck['pc'].Ed} / {m / 1e3} ; c = {R.c}")
 
@@ -853,18 +853,18 @@ def ch_souleve():
     v = dict(NU, bp_u=380, lp_u=660, tp_u=20, ancr="M20", hef=500, d_h=60, bc_u=2000, lc_u=2000, hc_u=1500, N_Ed=-200, My_Ed=0)
     fautes = []
     for Mx in (-40, 40):
-        for R in (complet(prof_c="HEB 400", w_x=280, w_y=530, Mx_Ed=Mx, **v), manuel(elems=[element("HEB 400")], tiges=carre(280, 530), Mx_Ed=Mx, **v)):
+        for R in (complet(profil_c="HEB 400", w_x=280, w_y=530, Mx_Ed=Mx, **v), manuel(elems=[element("HEB 400")], tiges=carre(280, 530), Mx_Ed=Mx, **v)):
             T = {t["y"] > 0: t["T"] for t in R.tiges}
             if not (R.eq_ok and "eq" not in R.bloquant and pres(T[Mx < 0], 50 + 40 / 1.06, 1e-9) and pres(T[Mx > 0], 50 - 40 / 1.06, 1e-9)):
                 fautes.append((Mx, T, R.statut))
-    A, B = (complet(prof_c="HEB 400", w_x=280, w_y=530, Mx_Ed=m, **v) for m in (-39, -40))
+    A, B = (complet(profil_c="HEB 400", w_x=280, w_y=530, Mx_Ed=m, **v) for m in (-39, -40))
     chk("HEB 400, N = −200, Mx = ±40, dans les deux modes : T = 87,74 et 12,26 kN ; même statut qu'à −39", not fautes
         and A.statut == B.statut and B.verified, f"{fautes} {A.statut} / {B.statut}")
     n = tous = 0
     fautes = []
     with rapide():
         for prof, w, wx, wy in tirages_souleves(200, 8):
-            for R in (complet(prof_c=prof, w_x=wx, w_y=wy, **w), manuel(elems=[element(prof)], tiges=carre(wx, wy), **w)):
+            for R in (complet(profil_c=prof, w_x=wx, w_y=wy, **w), manuel(elems=[element(prof)], tiges=carre(wx, wy), **w)):
                 n += 1
                 (N, Mx, My), _v = torseur(R)
                 if not R.eq_ok or any(abs(a - b) > 1e-6 * max(1, abs(b)) for a, b in ((N, w["N_Ed"]), (Mx, w["Mx_Ed"]), (My, w["My_Ed"]))):
@@ -952,7 +952,7 @@ def ch_groupe():
         and pres(r[3]["leff_cp"], math.pi * 40 + 180, 1e-12) and pres(r[2]["leff_nc"], 2 * (55.625 + 22.5), 1e-12)
         and pres(r[2]["leff_cp"], math.pi * 40 + 90, 1e-12) and pres(r[1]["leff_nc"], 111.25, 1e-12), str({n: (x["leff_nc"], x["leff_cp"])
                                                                                                        for n, x in r.items()}))
-    R = complet(prof_c="HEB 600", n_ax=3, n_ay=2, w_x=160, w_y=710, bp_u=600, lp_u=820, tp_u=20, ancr="M30", N_Ed=500, Mx_Ed=361, My_Ed=0, hef=700,
+    R = complet(profil_c="HEB 600", n_ax=3, n_ay=2, w_x=160, w_y=710, bp_u=600, lp_u=820, tp_u=20, ancr="M30", N_Ed=500, Mx_Ed=361, My_Ed=0, hef=700,
                 d_h=80, bc_u=3000, lc_u=3000, hc_u=1500, **NU)
     rg = next(x for x in R.rangees if x["cle"].startswith("y-"))
     m = 55 - 0.8 * 8 * S2
@@ -1016,7 +1016,7 @@ def ch_groupe():
 def interactions(R):
     """[(EC3, EN 1992-4)] par tige, à la main : Fv/F2,vb,Rd + Ft/(1,4·Ft,Rd) et (N/NRd,s)² + (V/VRd,s)², VRd,s avec la traction de
     CETTE tige dans MRk,s = 1,2·Wel·fuk·(1 − N/NRd,s) quand il y a un bras de levier (l = d/2 + tg, αM = 2)."""
-    u, b, c = R.u, find(DB["boulons"], R.u.ancr), find(DB["classes"], R.u.classe)
+    u, b, c = R.u, find(DB["boulons"], R.u.ancr), find(DB["classes"], R.u.classe_boulon)
     d, As, fub, fyb = b["d"], b["As"], c["fub"], c["fyb"]
     F2, Ft = (0.44 - 0.0003 * fyb) * fub * As / 1.25, 0.9 * fub * As / 1.25
     NRd, gV = As * fub / max(1.4, 1.2 * fub / fyb), max(1.25, fub / fyb) if fub <= 800 and fyb <= 0.8 * fub else 1.5
@@ -1035,7 +1035,7 @@ def ch_interaction():
     cisaillée, 56,2 kN frottement déduit, et tire 51,0 kN : 56,2/66,1 + 51,0/(1,4·161,6) = 1,076. L'écran retenait l'autre, sous 1."""
     print("\n=== interaction : traction et cisaillement, sur toutes les tiges ===")
     v = dict(tp_u=30, hef=400, d_h=60, bc_u=1800, lc_u=1800, hc_u=1000)
-    A = complet(ancr="M30", classe="4.6", t_g=10, N_Ed=80, Mx_Ed=57, My_Ed=15, Vx_Ed=100, Vy_Ed=160, T_Ed=15, **v)
+    A = complet(ancr="M30", classe_boulon="4.6", t_g=10, N_Ed=80, Mx_Ed=57, My_Ed=15, Vx_Ed=100, Vy_Ed=160, T_Ed=15, **v)
     i = interactions(A)
     t = A.tige_ec3
     chk("torsion : la tige (200 ; −200), pas la plus tendue, gouverne l'interaction EC3 : 56,2/66,1 + 51,0/226,2 = 1,076, refusée (0,963 "
@@ -1055,7 +1055,7 @@ def ch_interaction():
     # platine soulevée, 4 M20 4.6 à (±200 ; ±300) : T = 100/4 ± 10/(4·0,2) = 37,5 et 12,5 kN ; la torsion donne 30/(4·(0,2² + 0,3²))
     # = 57,7 kN par mètre de bras, 17,3 en x et 11,5 en y ; V = √(17,3² + (40/4 ± 11,5)²) = 27,6 et 17,4 kN ; F2,vb,Rd = 28,9 kN et
     # 1,4·Ft,Rd = 98,8 kN. La somme T/Ft,anc + V/F2,vb,Rd désigne la tige à 37,5 kN, où l'interaction EC3 n'est que de 0,982
-    C = complet(ancr="M20", classe="4.6", tp_u=30, t_g=10, lp_u=700, w_y=600, hef=400, d_h=60, bc_u=2000, lc_u=2000, hc_u=1000, N_Ed=-100,
+    C = complet(ancr="M20", classe_boulon="4.6", tp_u=30, t_g=10, lp_u=700, w_y=600, hef=400, d_h=60, bc_u=2000, lc_u=2000, hc_u=1000, N_Ed=-100,
                 Mx_Ed=0, My_Ed=10, Vx_Ed=0, Vy_Ed=40, T_Ed=30)
     F2, Ft14 = 0.368 * 400 * 245 / 1250, 1.4 * 0.9 * 400 * 245 / 1250
     fort, tire = (math.hypot(30 / 0.52 * 0.3, 10 + s * 30 / 0.52 * 0.2) / F2 + (25 - s * 12.5) / Ft14 for s in (1, -1))
@@ -1071,7 +1071,7 @@ def ch_interaction():
     rnd, fautes, n, autre = random.Random(31), [], 0, 0
     with rapide():
         for _ in range(150):
-            s = dict(v, ancr=rnd.choice(["M20", "M24", "M30"]), classe=rnd.choice(["4.6", "5.6", "8.8"]), t_g=rnd.choice([8, 10, 30]),
+            s = dict(v, ancr=rnd.choice(["M20", "M24", "M30"]), classe_boulon=rnd.choice(["4.6", "5.6", "8.8"]), t_g=rnd.choice([8, 10, 30]),
                      n_ay=rnd.choice([2, 2, 3]), N_Ed=rnd.choice([0, 80, 200]), Mx_Ed=rnd.uniform(20, 70), My_Ed=rnd.choice([0, 15, 30]),
                      Vx_Ed=rnd.choice([0, 60, 100]), Vy_Ed=rnd.choice([0, 30, 160]), T_Ed=rnd.choice([0, 0, 5, 15, 25]))
             R = complet(**s)
@@ -1095,8 +1095,8 @@ def ch_domaine():
     dit = lambda R: "fyb au-delà des 640 MPa" in R.a_verifier and any(a.id == "cis_fyb" and not a.block for a in R.alerts)  # noqa: E731
     muet = lambda R: "640" not in R.a_verifier and all(a.id != "cis_fyb" for a in R.alerts)  # noqa: E731
     for nom, calcul in (("vérification complète", complet), ("calcul manuel", manuel)):
-        A, T, Z, H = calcul(classe="10.9", Vy_Ed=80, **v), calcul(classe="10.9", Vy_Ed=0, **dict(v, T_Ed=5)), calcul(classe="10.9", Vy_Ed=0, **v), \
-            calcul(classe="8.8", Vy_Ed=80, **v)
+        A, T, Z, H = calcul(classe_boulon="10.9", Vy_Ed=80, **v), calcul(classe_boulon="10.9", Vy_Ed=0, **dict(v, T_Ed=5)), calcul(classe_boulon="10.9", Vy_Ed=0, **v), \
+            calcul(classe_boulon="8.8", Vy_Ed=80, **v)
         chk(f"{nom}, tige 10.9 : cisaillée (V = 80 kN, ou torsion), « À VÉRIFIER » avec sa raison ; sans cisaillement, et en 8.8, rien",
             pres(A.F2vb / 1e3, 48.0, 1e-3) and pres(H.F2vb / 1e3, 56.0, 1e-3) and A.verified and dit(A) and "À VÉRIFIER" in A.statut and dit(T)
             and muet(Z) and muet(H) and Z.verified and H.verified, f"{A.statut} | {T.statut} | {Z.statut} | {H.statut}")
@@ -1153,12 +1153,12 @@ def ch_ecriture():
     registre.module("assemblages")
     eta = dict(typ_a=EN.TYPE_ETA, eta_tau=5)
     etats = [complet(), complet(perim=EN.PERIM_TOUT, tp_u=14), complet(N_Ed=-400, Mx_Ed=5, My_Ed=3), complet(T_Ed=15, Vx_Ed=40, Vy_Ed=100),
-             complet(typ_a=EN.TYPE_CROSSE, classe="4.6"), complet(**eta), complet(eta_tau_ucr=10, **eta), complet(n_ax=3, N_Ed=0, Mx_Ed=90),
+             complet(typ_a=EN.TYPE_CROSSE, classe_boulon="4.6"), complet(**eta), complet(eta_tau_ucr=10, **eta), complet(n_ax=3, N_Ed=0, Mx_Ed=90),
              manuel(), manuel(appui=EN.APPUI_PLEIN, crit=EN.CRIT_EC3, T_Ed=5),
              manuel(elems=[element(type=EN.TYPE_CHS, d=168.3, t=8)], crit=EN.CRIT_EC3),
              # les trois classes d'une rangée : « (ext) », « (lat) », « (int) » s'écrivaient e indice xt, l indice at, i indice nt
-             complet(w_x=160, N_Ed=0, Mx_Ed=60), complet(prof_c="HEA 200", w_x=420, w_y=60, bp_u=560, N_Ed=0, My_Ed=60),
-             complet(prof_c="HEB 600", w_x=160, w_y=300, lp_u=700, N_Ed=0, Mx_Ed=200)]
+             complet(w_x=160, N_Ed=0, Mx_Ed=60), complet(profil_c="HEA 200", w_x=420, w_y=60, bp_u=560, N_Ed=0, My_Ed=60),
+             complet(profil_c="HEB 600", w_x=160, w_y=300, lp_u=700, N_Ed=0, Mx_Ed=200)]
     chk("les états essayés ont les trois classes de rangée", {r["classe"] for R in etats for r in R.get("rangees") or []} >= {"ext", "lat", "int"})
     n, mots, coupes = 0, set(), []
     for R in etats:

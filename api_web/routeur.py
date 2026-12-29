@@ -77,6 +77,43 @@ from . import registre
 # la Bibliothèque Autres (docs/site/BIBLIOTHEQUE_AUTRES.md) : {"bibliotheque": "autres", "rubrique": "poutres" | "plaques" | "sections", …}
 BIBLIOTHEQUES = {"beton": "api_web.biblio_beton", "acier": "api_web.biblio_acier", "autres": "api_web.biblio_autres"}
 
+# (étape 4-B, 29/12/2026) UNE GRANDEUR, UN NOM (docs/site/MIGRATION_ETAPE_4.md § 7) : les clés d'état renommées ce jour-là.
+# Une note enregistrée AVANT les porte sous leur ancien nom : elle est relue ICI, avant ``normaliser`` — qui, sans cela, la
+# refuserait (Maturité, Données béton, poutre en bois : « clé inconnue ») ou, pire, prendrait la valeur d'usine EN SILENCE
+# (un assemblage S235 relu S355, un ancrage 4.6 relu 8.8 : non conservatif). Chemin de l'ancienne clé (« * » : chaque
+# élément d'une liste) → son nom d'aujourd'hui. LA table : tests/test_cles_renommees.py la tient (chaque ligne retirée y
+# rougit), le document la recopie, et le corrigé figé des doubles cornières se lit par elle (tests/parite_double_corniere.py).
+_PIECES = ("P", "S", "C", "c", "i", "pl", "s", "w")            # les pièces d'un assemblage (docs/assemblages : P porteuse, S portée…)
+_GAMMAS = ("M0", "M1", "M2", "M2n", "M3", "M3s", "Mc", "Mu", "c")
+RENOMMAGES = {
+    "age": {"coulages/*/classe": "beton"},
+    "donnees_beton": {"consultations/*/classes/classe": "beton", "consultations/*/aciers/nuance": "fyk"},
+    "bois": {"poutres/*/classe": "bois"},
+    "garde_corps": {"cas/*/fixation/ancrage/classe": "classe_boulon"},
+    "assemblages": {"assemblages/*/values/classe": "classe_boulon", "assemblages/*/values/elems/*/prof": "profil",
+                    **{f"assemblages/*/values/nu_{x}": f"nuance_{x}" for x in _PIECES},
+                    **{f"assemblages/*/values/prof_{x}": f"profil_{x}" for x in ("P", "S", "c")},
+                    **{f"assemblages/*/values/g_{x}": f"gamma_{x}" for x in _GAMMAS}},
+}
+
+
+def renommer(module, etat):
+    """L'état reçu, ses clés d'AVANT le 29/12/2026 portées sous leur nom d'aujourd'hui (``RENOMMAGES``) : la valeur ne
+    change pas, et le nom d'aujourd'hui, s'il est déjà là, garde la sienne. Un état abîmé est rendu tel quel :
+    ``normaliser`` le dira."""
+    for chemin, nom in RENOMMAGES.get(module, {}).items():
+        *parents, cle = chemin.split("/")
+        noeuds = [etat]
+        for p in parents:
+            if p == "*":
+                noeuds = [x for n in noeuds if isinstance(n, list) for x in n]
+            else:
+                noeuds = [n[p] for n in noeuds if isinstance(n, dict) and p in n]
+        for n in noeuds:
+            if isinstance(n, dict) and cle in n:
+                n.setdefault(nom, n.pop(cle))
+    return etat
+
 
 def consulter(q: dict) -> dict:
     """Une rubrique d'une bibliothèque rendue pour ses paramètres (la béton armé par défaut) ; une bibliothèque
@@ -141,7 +178,7 @@ def telecharger(mod, q: dict) -> dict:
     if not isinstance(quoi, str) or not quoi.strip():
         return _refus("Le fichier à télécharger n'est pas précisé.")
     try:
-        etat = mod.normaliser(q["etat"]) if q.get("etat") else mod.nouvel_etat()
+        etat = mod.normaliser(renommer(q.get("module"), q["etat"])) if q.get("etat") else mod.nouvel_etat()
     except Exception as e:  # noqa: BLE001 — une note abîmée : un message, pas une exception
         return _refus(f"La note ne se relit pas, le fichier n'est pas préparé : {e}")
     # « infos » (le nom, le chantier, l'indice de la note : la page de garde d'une note PDF) : passées au module qui
@@ -191,7 +228,7 @@ def transmettre(mod, q: dict) -> dict:
     if not isinstance(vers, str) or not vers.strip():
         return _refus("La destination n'est pas précisée.")
     try:
-        etat = mod.normaliser(q["etat"]) if q.get("etat") else mod.nouvel_etat()
+        etat = mod.normaliser(renommer(q.get("module"), q["etat"])) if q.get("etat") else mod.nouvel_etat()
     except Exception as e:  # noqa: BLE001 — une note abîmée : un message, pas une exception
         return _refus(f"La note ne se relit pas, rien n'est envoyé : {e}")
     kw = {"date": date_envoi(q)} if "date" in inspect.signature(fonction).parameters else {}
@@ -245,7 +282,7 @@ def traiter(requete: str) -> str:
             return _json(transmettre(mod, q))
         if action == "gabarit":
             return _json(G.page(mod, q))
-        etat = mod.normaliser(q["etat"]) if q.get("etat") and action != "nouveau" else mod.nouvel_etat()
+        etat = mod.normaliser(renommer(q.get("module"), q["etat"])) if q.get("etat") and action != "nouveau" else mod.nouvel_etat()
         carnet = bool(getattr(mod, "CARNET", False))
         if carnet:                                               # (voir l'en-tête : le carnet voyage avec la requête)
             etat["carnet"] = q.get("carnet") if isinstance(q.get("carnet"), list) else []

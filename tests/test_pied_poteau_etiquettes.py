@@ -142,7 +142,7 @@ CAS += [("calcul manuel, disposition libre", MM.compute(dict(
             elems=[dict(E_.element_defaut(), x=-40, y=20), dict(E_.element_defaut(E_.TYPE_PLAT), b=150, t=12, x=160, y=-60, rot=90)],
             raid=[dict(x=110, y=165, dir="+y", L=60, t=10)], N_Ed=250, Mx_Ed=70, My_Ed=-45, Vx_Ed=30, Vy_Ed=20, T_Ed=5, xN=-40, yN=20))),
         ("calcul manuel, HEB 260", MM.compute(dict(
-            bp_u=360, lp_u=460, tp_u=50, elems=[dict(E_.element_defaut(), prof="HEB 260")], bc_u=560, lc_u=660, hc_u=600, N_Ed=200, Mx_Ed=135,
+            bp_u=360, lp_u=460, tp_u=50, elems=[dict(E_.element_defaut(), profil="HEB 260")], bc_u=560, lc_u=660, hc_u=600, N_Ed=200, Mx_Ed=135,
             My_Ed=0, tiges=[dict(x=x, y=y) for x in (-120, 120) for y in (-170, 170)])))]
 PAR_NOM = dict(CAS)
 

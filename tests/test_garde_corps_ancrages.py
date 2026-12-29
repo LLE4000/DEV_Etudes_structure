@@ -657,7 +657,7 @@ def ctl_trou():
     lus = {nom: FX.percage({"type": "cheville", "nom": nom}) for nom in TROUS}
     chk(f"{len(TROUS)} noms : le diamètre et le trou lus ; sans diamètre lisible, M12 et 14 mm", all(lus[k] == (float(d), float(d0)) for k, (d, d0) in TROUS.items()),
         {k: v for k, v in lus.items() if v != tuple(map(float, TROUS[k]))})
-    trous = {b: FX.percage({"type": "boulon", "boulon": b, "classe": "8.8", "nom": "cheville M30"}) for b in FX.boulons()}
+    trous = {b: FX.percage({"type": "boulon", "boulon": b, "classe_boulon": "8.8", "nom": "cheville M30"}) for b in FX.boulons()}
     chk("un boulon garde le trou de la bibliothèque (M12 : 13 mm), quel que soit le nom de la cheville", trous["M12"] == (12.0, 13.0) and trous["M16"] == (16.0, 18.0), trous)
     # en latérale : e_y = 60, b = 30, cordon de 4 : 15 mm du nu à l'axe ; M16 : 9 + 5,66 = 14,7 admis ; M20 : 11 + 5,66 = 16,7 refusé
     lat = {nom: ET.verifier(cas(fix="laterale", anc={"ey": 60.0, "nom": nom}))["statut"] for nom in ("cheville M12", "cheville M16", "cheville M20")}

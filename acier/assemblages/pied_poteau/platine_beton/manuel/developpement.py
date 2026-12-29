@@ -45,7 +45,7 @@ def _ptl(R, c):
                    Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", t["sig"]), t=("τ", t["tau"])), t["svm"], "N/mm²")]
         ou = "Boulon " + str(t["i"] + 1) + " : bande 2·Σleff,1 (charnière du tronçon en T) fléchie sur le bras m"
         return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "σVM", "(fy/γM0)"))
-    lignes, sym = PC.troncon(rg, u.tp_u, R.fy_p, u.g_M0, R.Ft_anc, R.As, R.d_a, u.t_g, q)
+    lignes, sym = PC.troncon(rg, u.tp_u, R.fy_p, u.gamma_M0, R.Ft_anc, R.As, R.d_a, u.t_g, q)
     ou = "Boulon " + str(t["i"] + 1) + " contre son appui le plus proche"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "T", sym))
 
@@ -75,7 +75,7 @@ def _pts(R, c):
                    Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", sig), t=("τ", tau)), s["svm"], "N/mm²")]
         fin = D.fin(c, "Section au nu", "σVM", "(fy/γM0)")
     else:
-        lignes.append(PC.mpl_section(s, tp, R.fy_p, u.g_M0))
+        lignes.append(PC.mpl_section(s, tp, R.fy_p, u.gamma_M0))
         fin = D.fin(c, "Section au nu", "M", "Mpl")
     ou = ("« " + s["nom"] + " » : boulon" + ("s " if len(idx) > 1 else " ") + ", ".join(str(i + 1) for i in idx)
           + " devant elle (diffusion à 45°)")
@@ -103,7 +103,7 @@ def _pb(R, c):
     lignes = [Sub("αb", "max(0, min(" + ", ".join(ab_t + ["fub/fu", "1"]) + "))", ab_v, a["ab"], ""),
               Sub("k1", "max(0, min(" + ", ".join(k1_t + ["2.5"]) + "))", k1_v, a["k1"], ""),
               Sub("Fb,Rd", "k1*ab*fu*d*tp/g/1000", dict(k1=("k1", a["k1"]), ab=("αb", a["ab"]), fu=("fu", R.fu_p),
-                                                         d=("d", R.d_a), tp=("tp", u.tp_u), g=("γM2", u.g_M2)), c.Rd, "kN")]
+                                                         d=("d", R.d_a), tp=("tp", u.tp_u), g=("γM2", u.gamma_M2)), c.Rd, "kN")]
     ou = ("Boulon " + str(a["i"] + 1) + ", le plus cisaillé : pinces et entraxes pris dans la direction de son effort "
           "(V partagé, torsion autour du centre du groupe, frottement déduit)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus cisaillé", "Fv,Ed", "Fb,Rd"))
@@ -148,11 +148,11 @@ def limites(R):
     """« Limites » : la platine (fy/γM0 ; fu/γM2, pression diamétrale), les boulons (en information), le béton
     d'appui et le mortier."""
     u = R.u
-    g0, g2 = B.coef("γM0", u.g_M0), B.coef("γM2", u.g_M2)          # (coefficients SAISIS : ``B.coef``, reliquat 48)
-    piece = B.designation("Platine", "", u.nu_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm"
-    out = [Limite(piece, "flexion", SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.g_M0, "N/mm²", 1)),
-           Limite(piece, "pression diamétrale", SubFixe("fu/γM2", "fu/g", dict(fu=("fu", R.fu_p), g=g2), R.fu_p / u.g_M2,
+    g0, g2 = B.coef("γM0", u.gamma_M0), B.coef("γM2", u.gamma_M2)          # (coefficients SAISIS : ``B.coef``, reliquat 48)
+    piece = B.designation("Platine", "", u.nuance_pl, R.fy_p, R.fu_p) + ", tp = " + D.fmt(u.tp_u) + " mm"
+    out = [Limite(piece, "flexion", SubFixe("fy/γM0", "fy/g", dict(fy=("fy", R.fy_p), g=g0), R.fy_p / u.gamma_M0, "N/mm²", 1)),
+           Limite(piece, "pression diamétrale", SubFixe("fu/γM2", "fu/g", dict(fu=("fu", R.fu_p), g=g2), R.fu_p / u.gamma_M2,
                                                          "N/mm²", 1))]
-    out += PC.limites_tiges(R, "Boulons " + str(u.ancr) + " " + str(u.classe) + " (information)", complet=False)
+    out += PC.limites_tiges(R, "Boulons " + str(u.ancr) + " " + str(u.classe_boulon) + " (information)", complet=False)
     return out + PC.limites_beton(R)
 

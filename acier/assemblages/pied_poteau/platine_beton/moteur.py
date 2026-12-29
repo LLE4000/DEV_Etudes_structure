@@ -182,8 +182,8 @@ def compute(u0=None, materiau=None):
     # périmètre : EC3 seule (béton d'ancrage en information) ou complet
     R.perim_ec3 = u.perim != PERIM_TOUT
     R.info_keys = frozenset(INFO_SEUL | (ANCRAGE_BETON if R.perim_ec3 else frozenset()))
-    gM0, gM2 = u.g_M0 or 1.0, u.g_M2 or 1.25
-    gc, gMc = u.g_c or 1.5, u.g_Mc or 1.5
+    gM0, gM2 = u.gamma_M0 or 1.0, u.gamma_M2 or 1.25
+    gc, gMc = u.gamma_c or 1.5, u.gamma_Mc or 1.5
 
     def al(ident, msg, block, fields=(), why="", dims=(), elems=()):
         """``dims`` / ``elems`` : cotes et pièces du dessin que « Localiser »
@@ -210,10 +210,10 @@ def compute(u0=None, materiau=None):
     # ------------------------------------------------------------ profilé
     R.forme = "RHS" if u.forme == FORME_RHS else "I"
     if R.forme == "I":
-        if u.prof_c == PERSO:
+        if u.profil_c == PERSO:
             dims = dict(h=u.h_u or 0, b=u.b_u or 0, tw=u.tw_u or 0, tf=u.tf_u or 0, r=u.r_u or 0)
         else:
-            p = find(DB["profils"], u.prof_c)
+            p = find(DB["profils"], u.profil_c)
             dims = dict(h=p["h"], b=p["b"], tw=p["tw"], tf=p["tf"], r=p["r"])
         t_paroi = MT.t_profil(dims["tf"], dims["tw"])     # profilé vu comme un tout : la paroi la plus épaisse
     else:
@@ -223,13 +223,13 @@ def compute(u0=None, materiau=None):
     R.h, R.b = dims["h"], dims["b"]
     geo_ok = all(v > 0 for k, v in dims.items() if k != "r")
     if not geo_ok:
-        al("profil", "Dimensions du profilé incomplètes.", True, ["prof_c", "h_u", "b_u", "t_u"], elems=["col"])
+        al("profil", "Dimensions du profilé incomplètes.", True, ["profil_c", "h_u", "b_u", "t_u"], elems=["col"])
 
     # ------------------------------------------------------------- aciers
     # f_y ET f_u de chaque pièce selon son épaisseur (tableau 3.3 ANB) : poteau (max(tf, tw) ; RHS : t), platine (tp)
     perso = dict(fy=u.fy_u or 0, fu=u.fu_u or 0, bw=u.bw_u or 0.9)
-    ac = MT.enregistrer(R, "c", acier_epaisseur(u.nu_c, t_paroi, perso, materiau, "poteau"), u.nu_c, "nu_c", "poteau")
-    ap = MT.enregistrer(R, "p", acier_epaisseur(u.nu_pl, u.tp_u, perso, materiau, "platine"), u.nu_pl, "nu_pl",
+    ac = MT.enregistrer(R, "c", acier_epaisseur(u.nuance_c, t_paroi, perso, materiau, "poteau"), u.nuance_c, "nuance_c", "poteau")
+    ap = MT.enregistrer(R, "p", acier_epaisseur(u.nuance_pl, u.tp_u, perso, materiau, "platine"), u.nuance_pl, "nuance_pl",
                         "platine")
     R.fu_w, R.bw_w = min(R.fu_c, R.fu_p), max(ac["bw"], ap["bw"])
 
@@ -281,11 +281,11 @@ def compute(u0=None, materiau=None):
 
     # -------------------------------------------------------------- tiges
     bo = find(DB["boulons"], u.ancr)
-    cl = find(DB["classes"], u.classe)
+    cl = find(DB["classes"], u.classe_boulon)
     R.d_a, R.As, R.d0 = bo["d"], bo["As"], bo["d0"]
     R.d_w = bo.get("dw", 2 * bo["d"])                        # rondelle (dessins)
     R.f_ub, R.f_yb = cl["fub"], cl["fyb"]
-    R.nom_c = (u.prof_c if (R.forme == "I" and u.prof_c != PERSO)
+    R.nom_c = (u.profil_c if (R.forme == "I" and u.profil_c != PERSO)
                else ("RHS " if R.forme == "RHS" else "Profilé ") + F(dims["h"], 0) + "×" + F(dims["b"], 0)
                + ("×" + F(dims["t"], 0) if R.forme == "RHS" else ""))
     R.n_t = int(u.n_ax) * int(u.n_ay)
@@ -297,10 +297,10 @@ def compute(u0=None, materiau=None):
            "leurs voisines.", False, ["n_ax"], f"{int(u.n_ax)} files", elems=["anchors"])
     R.Lb = 8 * R.d_a + u.t_g + u.tp_u + 0.6 * R.d_a           # Tableau 6.2 : + rondelle + ½ écrou (0,6·d)
     R.Ft_EC3 = CP.tige_traction_EC3(R.f_ub, R.As, gM2)
-    R.N_Rd_s, R.g_Ms_N = CP.tige_traction_EN1992_4(R.As, R.f_ub, R.f_yb)
+    R.N_Rd_s, R.gamma_Ms_N = CP.tige_traction_EN1992_4(R.As, R.f_ub, R.f_yb)
     R.eta = u.typ_a == TYPE_ETA
     if R.eta and u.eta_nrks > 0:
-        R.N_Rd_s = u.eta_nrks * 1e3 / R.g_Ms_N                 # NRk,s de l'ETA, même γMs,N
+        R.N_Rd_s = u.eta_nrks * 1e3 / R.gamma_Ms_N                 # NRk,s de l'ETA, même γMs,N
     R.Ft_anc = min(R.Ft_EC3, R.N_Rd_s)
     R.fbd = None
     if u.typ_a == TYPE_CROSSE:
@@ -311,7 +311,7 @@ def compute(u0=None, materiau=None):
         if R.f_yb > FYB_CROSSE + 1e-9:
             al("crosse_fyb", "Tige à crosse : cet ancrage est exclu pour un acier de limite d'élasticité supérieure à "
                "300 MPa (EN 1993-1-8 §6.2.6.12(5)) — prendre une tige à tête, ou une classe 4.6 ou 5.6.", True,
-               ["typ_a", "classe"], f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(FYB_CROSSE, 0)} MPa",
+               ["typ_a", "classe_boulon"], f"classe {u.classe_boulon} : fyb = {F(R.f_yb, 0)} MPa > {F(FYB_CROSSE, 0)} MPa",
                elems=["anchors"])
     elif R.eta:
         # tige scellée : la résistance d'adhérence d'UNE tige seule borne aussi la tige dans le tronçon en T
@@ -628,7 +628,7 @@ def compute(u0=None, materiau=None):
     T_fixe = [t["T"] * 1e3 for t in R.tiges]
 
     def infaisable(tp):
-        fy = acier_epaisseur(u.nu_pl, tp, perso, materiau, "platine")["fy"]      # f_y de la platine à l'épaisseur tp
+        fy = acier_epaisseur(u.nuance_pl, tp, perso, materiau, "platine")["fy"]      # f_y de la platine à l'épaisseur tp
         c = CP.c_bande(tp, fy, R.fjd, gM0)
         ok_N = (N_ <= R.fjd * GE.aire_rects(GE.aire_efficace(parois, c, plaque)) + 1e-6) if (N_ > 0 and geo_ok) else True
         ok_c = m_Ed <= tp ** 2 * fy / (6.0 * gM0) + 1e-6
@@ -674,7 +674,7 @@ def compute(u0=None, materiau=None):
     R.plaque = dict(t_req=t_tot, t_c=t_req["c"], t_N=t_req["N"], t_M=t_req["M"], t_T=t_req["T"], t_S=t_req["S"],
                     m_Ed=m_Ed / 1e3, m_Rd_el=m_el / 1e3, ligne=ligne_m, L_geo=L_geo, c=R.c, p_max=R.pmax,
                     t_c_formule=math.sqrt(6 * m_Ed * gM0 / R.fy_p) if R.fy_p > 0 else 0.0,
-                    fy_S=acier_epaisseur(u.nu_pl, t_req["S"], perso, materiau, "platine")["fy"]          # f_y à l'épaisseur tS
+                    fy_S=acier_epaisseur(u.nuance_pl, t_req["S"], perso, materiau, "platine")["fy"]          # f_y à l'épaisseur tS
                     if nu and math.isfinite(t_req["S"]) else R.fy_p, tendu=tendu, navier=navier)
     ck("tpq", "Platine", "Épaisseur requise de la platine (console comprimée, appui, flexion composée, tronçon en T"
        + (", section au nu)" if nu else ")"),
@@ -696,14 +696,14 @@ def compute(u0=None, materiau=None):
        "Ft,Rd = 0,9·fub·As/γM2 ; NRd,s = As·fuk/γMs,N (γMs,N = 1,2·fuk/fyk ≥ 1,4)"
        + (" ; Ft,bond,Rd = π·d·hef·fbd" if R.fbd is not None else "")
        + (" ; NRd,p = π·d·hef·τRk/γMc" if R.eta else ""),
-       f"Ft,Rd = {F(R.Ft_EC3 / 1e3, 1)} kN ; NRd,s = {F(R.N_Rd_s / 1e3, 1)} kN (γMs,N = {F(R.g_Ms_N, 2)})"
+       f"Ft,Rd = {F(R.Ft_EC3 / 1e3, 1)} kN ; NRd,s = {F(R.N_Rd_s / 1e3, 1)} kN (γMs,N = {F(R.gamma_Ms_N, 2)})"
        + (f" ; Ft,bond,Rd = {F(R.Ft_bond / 1e3, 1)} kN (fbd = {F(R.fbd, 2)} MPa)" if R.fbd is not None else "")
        + (f" ; NRd,p = {F(R.Ft_bond / 1e3, 1)} kN (τRk = {ES.saisie(u.eta_tau, 1)} MPa)" if R.eta else ""), 1)
     R.F2vb, R.alpha_b = CP.tige_cisaillement_EC3(R.f_yb, R.f_ub, R.As, gM2)
     v_en = CP.tige_cisaillement_EN1992_4(R.As, R.f_ub, R.f_yb, R.d_a, u.t_g, u.f_g, R.T_max * 1e3, R.N_Rd_s)
-    R.VRd_s, R.VRd_s0, R.VRd_sM, R.levier_v, R.g_Ms_V = v_en
+    R.VRd_s, R.VRd_s0, R.VRd_sM, R.levier_v, R.gamma_Ms_V = v_en
     if R.eta and u.eta_vrks > 0:
-        R.VRd_s0 = u.eta_vrks * 1e3 / R.g_Ms_V                 # VRk,s de l'ETA (sans bras de levier)
+        R.VRd_s0 = u.eta_vrks * 1e3 / R.gamma_Ms_V                 # VRk,s de l'ETA (sans bras de levier)
         R.VRd_s = min(R.VRd_s0, R.VRd_sM)
     eta_tv = max(R.V_t_ec3 / (R.F2vb / 1e3) if R.F2vb > 0 else 1e9, R.V_t_en / (R.VRd_s / 1e3) if R.VRd_s > 0 else 1e9)
     ck("tv", "Tiges", "Cisaillement d'une tige (acier) : EN 1993-1-8 §6.2.2 (frottement déduit) et EN 1992-4 "
@@ -862,12 +862,12 @@ def compute(u0=None, materiau=None):
            "justifier à part (répartition rive par rive).", False, ["T_Ed"],
            f"T = {ES.saisie(u.T_Ed, 1)} kNm → jusqu'à {F(max(t['V_en'] for t in R.tiges), 1)} kN par tige ; "
            f"résultante V = {F(V_res / 1e3, 1)} kN", elems=["efforts", "pedestal"])
-    hors_ec3 = CP.raison_cisaillee("tige", u.classe, R.f_yb, R.V_t_en)
+    hors_ec3 = CP.raison_cisaillee("tige", u.classe_boulon, R.f_yb, R.V_t_en)
     if hors_ec3:
         raisons.append(hors_ec3)
         al("cis_fyb", "Tige cisaillée d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
-           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
-           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe_boulon"],
+           f"classe {u.classe_boulon} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     c_min = min(cone["cmin"] if cone["actif"] else cone_all["cmin"], cone_all["cmin"])
     R.c_min = c_min
     fendage = bool(tend) and c_min < 1.5 * u.hef - 1e-9

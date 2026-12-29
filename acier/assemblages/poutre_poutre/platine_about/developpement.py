@@ -70,7 +70,7 @@ def fb_sub(R, nom, k1, ab, fu, t, res):
     """Fb,Rd = k1·αb·fu·d·t/γM2 (× kt, trous surdimensionnés) — ``k1``, ``ab``, ``fu``, ``t`` : (symbole, valeur)."""
     kt, v = ("*kt", dict(kt=("kt", R.k_trou))) if R.k_trou != 1 else ("", {})
     return Sub(nom, "k1*ab*fu*d*t/gM2/1000" + kt,
-               dict(k1=k1, ab=ab, fu=fu, d=("d", R.d_b), t=t, gM2=("γM2", R.u.g_M2), **v), res, "kN")
+               dict(k1=k1, ab=ab, fu=fu, d=("d", R.d_b), t=t, gM2=("γM2", R.u.gamma_M2), **v), res, "kN")
 
 
 def alpha_b(R, nom, pince, fu, res):
@@ -143,7 +143,7 @@ def _bg(R, c, P):
 def _gl(R, c):
     u = R.u
     catB = u.cat == "B"
-    g3 = ("γM3,ser", u.g_M3s) if catB else ("γM3", u.g_M3)
+    g3 = ("γM3,ser", u.gamma_M3s) if catB else ("γM3", u.gamma_M3)
     v = dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), gM3=g3)
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN")]
     if R.Ft_Ed > 0:
@@ -165,7 +165,7 @@ def _gl(R, c):
 def _bvt(R, c):
     u = R.u
     lignes = [] if actif(R, "gl") else [_fv_ed(R), _ft_ed(R, R.N_elu, R.Ft_Ed)]
-    lignes.append(Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.g_M2)),
+    lignes.append(Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.gamma_M2)),
                       R.Ft_Rd, "kN"))
     if R.Fv_Rd > 0 and R.Ft_Rd > 0:
         vs = dict(FvEd=("Fv,Ed", R.Fv_Ed), FvRd=("Fv,Rd", R.Fv_Rd), FtEd=("Ft,Ed", R.Ft_Ed), FtRd=("Ft,Rd", R.Ft_Rd))
@@ -182,7 +182,7 @@ def _bvt(R, c):
 def _pcg(R, c):
     u = R.u
     lignes = [Sub("VRd,g", "2*hp*tp*fy/(1.27*sqrt(3)*gM0)/1000",
-                  dict(hp=("hp", R.h_p), tp=("tp", R.t_p), fy=("fy", R.fy_L), gM0=("γM0", u.g_M0)), c.Rd, "kN")]
+                  dict(hp=("hp", R.h_p), tp=("tp", R.t_p), fy=("fy", R.fy_L), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")]
     ou = "Deux plans hp × tp, un de chaque côté de l'âme portée ; 1,27 : flexion de la platine dans son plan"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section brute", "VEd", "VRd,g"))
 
@@ -212,7 +212,7 @@ def _pcb(R, c):
                    Texte("Une rangée : k = 1 (§3.10.2(2))")]
     lignes.append(Sub("VRd,b", "2*(k*fu*Ant/gM2n + fy*Anv/(sqrt(3)*gM0))/1000",
                       dict(k=("k", R.k_bloc), fu=("fu", R.fu_L), Ant=("Ant", R.Ant_p), gM2n=gamma_net(u), fy=("fy", R.fy_L),
-                           Anv=("Anv", R.Anv_p), gM0=("γM0", u.g_M0)), c.Rd, "kN"))
+                           Anv=("Anv", R.Anv_p), gM0=("γM0", u.gamma_M0)), c.Rd, "kN"))
     ou = "Deux blocs : traction sur e2, cisaillement de la rangée extrême au bord (pince e1,min)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Rupture de bloc", "VEd", "VRd,b"))
 
@@ -222,7 +222,7 @@ def _pip(R, c):
     if R.p_3 > R.tw_S:
         lignes = [Sub("VRd,ip", "2*tp*hp**2*fy/(3*(p3 - tw)*gM0)/1000",
                       dict(tp=("tp", R.t_p), hp=("hp", R.h_p), fy=("fy", R.fy_L), p3=("p3", R.p_3), tw=("tw", R.tw_S),
-                           gM0=("γM0", u.g_M0)), c.Rd, "kN")]
+                           gM0=("γM0", u.gamma_M0)), c.Rd, "kN")]
     else:
         lignes = [Texte("p3 ≤ tw : pas de bras, la flexion dans le plan est sans effet")]
     ou = "hp < 1,36·p3 : chaque moitié de la platine porte VEd/2 au bras (p3 − tw)/2"
@@ -341,8 +341,8 @@ def ft_boulons(R):
     copie nommée de ``RS.Ft_Rd(fub, As, γMu)``). Rend ``(lignes, (symbole, ΣFt,Rd))``."""
     u = R.u
     if R.tying:
-        ft = R.get("Ft_Rd_u", 0.9 * R.f_ub * R.As_b / u.g_Mu / 1000)
-        lignes = [Sub("Ft,Rd,u", "0.9*fub*As/gMu/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gMu=("γMu", u.g_Mu)),
+        ft = R.get("Ft_Rd_u", 0.9 * R.f_ub * R.As_b / u.gamma_Mu / 1000)
+        lignes = [Sub("Ft,Rd,u", "0.9*fub*As/gMu/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gMu=("γMu", u.gamma_Mu)),
                       ft, "kN")]
         sym = "Ft,Rd,u"
     else:
@@ -356,7 +356,7 @@ def _ptT(R, c, P):
     u = R.u
     ty = R.tying
     f = ("fu", R.fu_L) if ty else ("fy", R.fy_L)
-    g = ("γMu", u.g_Mu) if ty else ("γM0", u.g_M0)
+    g = ("γMu", u.gamma_Mu) if ty else ("γM0", u.gamma_M0)
     m, n, e = R.m_T, R.nT, R.e_2
     vn, eP = dict(e2=("e2", e), m=("m", m)), P.pince(R)      # emin : la plus petite pince des DEUX pièces (Figure 6.8)
     if eP:
@@ -399,7 +399,7 @@ def _pp(R, c, P, g):
 def _vwS(R, c):
     u = R.u
     lignes = [Sub("Av", "0.9*hp*tw", dict(hp=("hp", R.h_p), tw=("tw", R.tw_S)), R.Av_w, "mm²", 0),
-              Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_w), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd,
+              Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_w), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0)), c.Rd,
                   "kN")]
     ou = "Âme au droit de la platine, hauteur hp ; 0,9 : section rectangulaire"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme", "VEd", "VRd"))
@@ -408,7 +408,7 @@ def _vwS(R, c):
 def _vgS(R, c):
     u = R.u
     lignes = B.aire_cisaillement_poutre(R, SCI.K_AV) + [
-        Sub("VRd,g", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_S), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kN")]
+        Sub("VRd,g", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_S), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")]
     ou = "Section réduite " + ("en Té (une semelle grugée)" if R.cas_g == 1 else "rectangulaire (deux semelles grugées)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section grugée", "VEd", "VRd,g"))
 
@@ -419,7 +419,7 @@ def _mN(R, c):
     deja = {"hT", "AT"} if actif(R, "vgS") else set()       # écrits par le cisaillement de la section grugée
     lignes = [x for x in B.module_te(R) if not (isinstance(x, Sub) and x.nom in deja)]
     lignes += [*B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=R.u.V_Ed),
-               Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
+               Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0),
                                                          rho=("ρ", R.rho_N)), c.Rd, "kNm"),
                Sub("MEd", "V*(tp + cn)/1000", dict(V=("VEd", V), tp=("tp", R.t_p), cn=("c", u.l_n)), c.Ed, "kNm")]
     ou = "Extrémité du grugeage, bras tp + c depuis la face d'appui ; Vpl,N,Rd = VRd,g (" + D.renvoi("vgS") + ")"
@@ -441,9 +441,9 @@ def _tnS(R, c):
     u = R.u
     a = Sub("A", "tw*hp", dict(tw=("tw", R.tw_S), hp=("hp", R.h_p)), R.At_w, "mm²", 0)
     if R.tying:
-        r = Sub("Nu,Rd", "A*fu/gMu/1000", dict(A=("A", R.At_w), fu=("fu", R.fu_S), gMu=("γMu", u.g_Mu)), c.Rd, "kN")
+        r = Sub("Nu,Rd", "A*fu/gMu/1000", dict(A=("A", R.At_w), fu=("fu", R.fu_S), gMu=("γMu", u.gamma_Mu)), c.Rd, "kN")
     else:
-        r = Sub("Npl,Rd", "A*fy/gM0/1000", dict(A=("A", R.At_w), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kN")
+        r = Sub("Npl,Rd", "A*fy/gM0/1000", dict(A=("A", R.At_w), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0)), c.Rd, "kN")
     ou = "Âme au droit de la platine, hauteur participante hp" + (" ; chaînage : fu/γMu" if R.tying else "")
     return D.Developpement(c.key, ou, [a, r], D.fin(c, "Âme", "NEd", r.nom))
 
@@ -464,7 +464,7 @@ def _vlP(R, c, P):
                           R.Av_P, "mm²", 0))
     else:
         lignes.append(Sub("Av", "tw*(et + eb)", dict(tw=tw, et=et, eb=eb), R.Av_P, "mm²", 0))
-    lignes += [Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_P), fy=("fy,P", R.fy_P), gM0=("γM0", u.g_M0)),
+    lignes += [Sub("VRd", "Av*fy/(sqrt(3)*gM0)/1000", dict(Av=("Av", R.Av_P), fy=("fy,P", R.fy_P), gM0=("γM0", u.gamma_M0)),
                    c.Rd, "kN"),
                Sub("VEd/2", "V/2", dict(V=("VEd", u.V_Ed)), c.Ed, "kN")]
     ou = _majuscule(P.piece(R)) + " chargée d'un seul côté : VEd/2 par plan"
@@ -499,9 +499,9 @@ def _w(R, c):
 
 def _wT(R, c):
     u = R.u
-    fvwu = R.get("fvw_u", R.fuw / (math.sqrt(3) * R.bww * u.g_Mu))
+    fvwu = R.get("fvw_u", R.fuw / (math.sqrt(3) * R.bww * u.gamma_Mu))
     lignes = [Sub("qx", "N*1000/lw", dict(N=("NEd", R.N_ty), lw=("ℓw", R.Lw)), c.Ed, "N/mm"),
-              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R.fuw), bw=("βw", R.bww), gMu=("γMu", u.g_Mu)), fvwu,
+              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R.fuw), bw=("βw", R.bww), gMu=("γMu", u.gamma_Mu)), fvwu,
                   "N/mm²", 1),
               Sub("Fw,Rd,u", "fvwu*a", dict(fvwu=("fvw,u", fvwu), a=("a", R.a_w)), c.Rd, "N/mm")]
     ou = "Chaînage : NEd seul sur les deux cordons, γMu"
@@ -548,14 +548,14 @@ def developpements(P, g_pp):
     """Les développements de la famille pour l'élément porteur ``P`` ; ``g_pp(R)`` : le γ du poinçonnement hors
     chaînage, (symbole, valeur) — en chaînage, γMu."""
     def pp(R, c):
-        return _pp(R, c, P, ("γMu", R.u.g_Mu) if R.tying else g_pp(R))
+        return _pp(R, c, P, ("γMu", R.u.gamma_Mu) if R.tying else g_pp(R))
     return dict(bg=lambda R, c: _bg(R, c, P), gl=_gl, bvt=_bvt, pcg=_pcg, pcn=_pcn, pcb=_pcb, pip=_pip,
                 ptT=lambda R, c: _ptT(R, c, P), pp=pp,
                 vwS=_vwS, vgS=_vgS, mN=_mN, stN=_stN, stD=_stD, tnS=_tnS, pdP=lambda R, c: _pdP(R, c, P),
                 vlP=lambda R, c: _vlP(R, c, P), vnP=lambda R, c: _vnP(R, c, P), w=_w, wT=_wT, wa=_wa)
 
 
-DEVELOPPEMENTS = developpements(POUTRE, lambda R: ("γM2", R.u.g_M2))
+DEVELOPPEMENTS = developpements(POUTRE, lambda R: ("γM2", R.u.gamma_M2))
 
 
 def developpement(R, c):
@@ -567,9 +567,9 @@ def limites(R, portee="Poutre portée", porteur="Poutre porteuse"):
     """« Limites » : la platine, la poutre portée, l'élément porteur (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons
     (αv·fub/γM2 et, sous une traction ELU, 0,9·fub/γM2), les cordons (fvw,d)."""
     u = R.u
-    return (B.limites_acier(B.designation("Platine", "", u.nu_pl, R.fy_L, R.fu_L) + ", tp = " + fmt(R.t_p) + " mm",
+    return (B.limites_acier(B.designation("Platine", "", u.nuance_pl, R.fy_L, R.fu_L) + ", tp = " + fmt(R.t_p) + " mm",
                             R.fy_L, R.fu_L, u)
-            + B.limites_acier(B.designation(portee, u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
-            + B.limites_acier(B.designation(porteur, u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u)
-            + B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe), traction=R.N_elu > 0)
-            + [B.limite_cordons("Cordons platine / âme portée (βw = " + F(R.bww, 2) + ")", R.fuw, R.bww, u.g_M2, R.fvw)])
+            + B.limites_acier(B.designation(portee, u.profil_S, u.nuance_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
+            + B.limites_acier(B.designation(porteur, u.profil_P, u.nuance_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u)
+            + B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe_boulon), traction=R.N_elu > 0)
+            + [B.limite_cordons("Cordons platine / âme portée (βw = " + F(R.bww, 2) + ")", R.fuw, R.bww, u.gamma_M2, R.fvw)])

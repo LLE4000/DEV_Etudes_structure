@@ -95,11 +95,11 @@ def poutre(**k):
             p[g][c] = val
         else:
             p[cle] = val
-    if "section" in k or k.get("standard") is False or "classe" in k:
+    if "section" in k or k.get("standard") is False or "bois" in k:
         if p["standard"]:
             p["b"] = p["h"] = None                    # déduits de la section standard
-    if "classe" in k and "essence" not in k:
-        p["essence"] = D.ESSENCE_DEFAUT_TYPE[E.type_classe(p["classe"])]      # (24/11/2026) l'essence suit le type de la classe
+    if "bois" in k and "essence" not in k:
+        p["essence"] = D.ESSENCE_DEFAUT_TYPE[E.type_classe(p["bois"])]      # (24/11/2026) l'essence suit le type de la classe
     if "charges__nature" in k and k["charges__nature"] != "autre":
         p["charges"]["duree"] = p["charges"]["psi2"] = None
     return p
@@ -273,7 +273,7 @@ chk("ψ₂ : le bois et les barres en acier lisent le MÊME tableau A1.1 de l'an
 P0 = M.nouvelle_poutre()
 chk("la poutre neuve : C24, 75 × 225 standard, L = 4 m, G = 0,6, Q = 0,8 kN/m (habitation, moyen terme, ψ₂ = 0,3), poids propre compté, service 1, "
     "appui de 100 mm vérifié, maintien continu, γ 1,35 et 1,5, L/300 et L/250, sans contre-flèche",
-    (P0["classe"], P0["standard"], P0["section"], P0["b"], P0["h"], P0["L"]) == ("C24", True, "75x225", 75.0, 225.0, 4.0)
+    (P0["bois"], P0["standard"], P0["section"], P0["b"], P0["h"], P0["L"]) == ("C24", True, "75x225", 75.0, 225.0, 4.0)
     and P0["charges"] == {"mode": "lineaire", "G": 0.6, "Q": 0.8, "g": 1.5, "q": 2.0, "entraxe": 0.4, "poids_propre": True, "nature": "A", "duree": "moyen", "psi2": 0.3}
     and P0["appui"] == {"verifier": True, "a": 100.0, "debord": 0.0} and P0["maintien"] == {"type": "continu", "entraxe": 1.0}
     and (P0["service"], P0["gamma_G"], P0["gamma_Q"], P0["systeme"], P0["lim_inst"], P0["lim_fin"], P0["contre_fleche"]) == (1, 1.35, 1.5, False, 300, 250, 0.0), P0)
@@ -362,8 +362,8 @@ NATURES_REF = {"A": ("moyen", 0.3), "B": ("moyen", 0.3), "C": ("moyen", 0.6), "D
 def reference(p):
     """Le calcul de la conception § 1.4 pour une poutre NORMALISÉE, écrit ici en N et en mm (p en N/mm, L en mm, M en
     N·mm, V en N), avec ``math`` et les tables transcrites dans ce fichier — rien du moteur."""
-    m = TABLE[p["classe"]]
-    typ = TYPE_T[p["classe"]]
+    m = TABLE[p["bois"]]
+    typ = TYPE_T[p["bois"]]
     massif = typ == "massif"                       # résineux massif ; « feuillu » : massif feuillu ; sinon lamellé-collé
     plein = typ != "lamelle"                       # un bois massif, résineux ou feuillu
     b, h, L = p["b"], p["h"], p["L"] * 1000.0
@@ -482,12 +482,12 @@ EXEMPLES = {
     "1 · la poutre de l'ouverture": P0,
     "2 · G seule gouverne (G = 3, Q = 0,5 kN/m)": poutre(charges__G=3.0, charges__Q=0.5),
     "3 · le déversement joue (45 × 245 sur 5 m, maintien aux appuis)": poutre(section="45x245", L=5.0, maintien__type="appuis"),
-    "4 · lamellé-collé GL24h 120 × 400 sur 8 m": poutre(classe="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0),
+    "4 · lamellé-collé GL24h 120 × 400 sur 8 m": poutre(bois="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0),
     "5 · l'appui gouverne (a = 40 mm)": poutre(section="100x300", L=3.0, charges__G=8.0, charges__Q=12.0, appui__a=40.0),
     "6 · classe de service 3": poutre(service=3),
     # (24/11/2026) les feuillus : un chêne D30 à l'appui (k_c,90 = 1,0 alors que l_1 ≥ 2·h), un azobé D70 sous 150 mm (ρ_k = 800 : k_h = 1)
-    "7 · chêne D30 100 × 200 sur 5 m, appui de 120 mm": poutre(essence="chene", classe="D30", section="100x200", L=5.0, charges__G=2.0, charges__Q=3.0, appui__a=120.0),
-    "8 · azobé D70 100 × 120 sur 2 m, maintenu aux appuis": poutre(essence="azobe", classe="D70", standard=False, b=100.0, h=120.0, L=2.0, charges__G=5.0,
+    "7 · chêne D30 100 × 200 sur 5 m, appui de 120 mm": poutre(essence="chene", bois="D30", section="100x200", L=5.0, charges__G=2.0, charges__Q=3.0, appui__a=120.0),
+    "8 · azobé D70 100 × 120 sur 2 m, maintenu aux appuis": poutre(essence="azobe", bois="D70", standard=False, b=100.0, h=120.0, L=2.0, charges__G=5.0,
                                                                charges__Q=5.0, maintien__type="appuis"),
 }
 for nom, p in EXEMPLES.items():
@@ -538,7 +538,7 @@ def tirage(rng, k):
     """Une poutre tirée au sort dans le domaine (les contrôles croisés tenus)."""
     classe = rng.choice(list(T))
     typ = TYPE_T[classe]
-    p = {"nom": f"T{k}", "classe": classe, "L": round(rng.uniform(0.8, 14.0), 2),
+    p = {"nom": f"T{k}", "bois": classe, "L": round(rng.uniform(0.8, 14.0), 2),
          "essence": rng.choice([e for e in D.CLES_ESSENCE if D.TYPE_ESSENCE[e] == typ])}
     if rng.random() < 0.6:
         s = rng.choice(E.sections(typ))
@@ -567,9 +567,9 @@ chk(f"{len(TIRAGES)} poutres tirées au sort (28 classes et 13 essences, section
     "effet système, contre-flèche) : le moteur = la référence partout", not ec_t, ec_t[:3])
 chk("les tirages couvrent les trois types (résineux, feuillus, lamellé-collé), un feuillu de ρ_k > 700 sous 150 mm (k_h = 1) et un feuillu à l'appui "
     "(k_c,90 = 1,0 alors que l_1 ≥ 2·h)",
-    {TYPE_T[p["classe"]] for p in TIRAGES} == {"massif", "feuillu", "lamelle"}
-    and any(p["classe"] == "D70" and (p.get("h") or 0) < 150.0 for p in TIRAGES if not p.get("standard", True))
-    and any(TYPE_T[p["classe"]] == "feuillu" and p["appui"]["verifier"] and reference(M.normaliser(p))["kc90"] == 1.0 and
+    {TYPE_T[p["bois"]] for p in TIRAGES} == {"massif", "feuillu", "lamelle"}
+    and any(p["bois"] == "D70" and (p.get("h") or 0) < 150.0 for p in TIRAGES if not p.get("standard", True))
+    and any(TYPE_T[p["bois"]] == "feuillu" and p["appui"]["verifier"] and reference(M.normaliser(p))["kc90"] == 1.0 and
             M.verifier(p)["appui"]["raison"] is None for p in TIRAGES))
 res_t = [M.verifier(p) for p in TIRAGES]
 couv = {
@@ -643,8 +643,8 @@ proche = M.verifier(poutre(section="100x300", L=0.65, appui__a=100.0))
 chk("k_c,90 : appuis rapprochés (l_1 = 650 − 100 = 550 mm < 2·h = 600 mm) → ramené de 1,5 à 1,0, avec l'avertissement « kc90_distance » qui donne les "
     "deux longueurs", proche["appui"]["kc90"] == 1.0 and proche["appui"]["raison"] == "distance"
     and any(a["code"] == "kc90_distance" and "550" in a["message"] and "600" in a["message"] for a in proche["avertissements"]), proche["avertissements"])
-gl_long = M.verifier(poutre(classe="GL24h", section="120x400", L=8.0, appui__a=450.0))
-gl_ok = M.verifier(poutre(classe="GL24h", section="120x400", L=8.0, appui__a=400.0))
+gl_long = M.verifier(poutre(bois="GL24h", section="120x400", L=8.0, appui__a=450.0))
+gl_ok = M.verifier(poutre(bois="GL24h", section="120x400", L=8.0, appui__a=400.0))
 chk("k_c,90 du lamellé-collé : 1,75 jusqu'à a = 400 mm compris ; a = 450 mm → 1,0 avec l'avertissement « kc90_longueur » ; le massif garde 1,5 à 450 mm",
     gl_ok["appui"]["kc90"] == 1.75 and gl_long["appui"]["kc90"] == 1.0 and any(a["code"] == "kc90_longueur" for a in gl_long["avertissements"])
     and M.verifier(poutre(section="100x300", L=8.0, appui__a=450.0))["appui"]["kc90"] == 1.5)
@@ -849,7 +849,7 @@ def fautes_formules(resultats):
 
 CAS_FORMULES = [R0, r2, r3, r4, r5, r6, surf2, sans_pp, sysm, ent, lin, pal, proche, gl_long, cf2, autre, sansq,
                 M.verifier(poutre(standard=False, b=50.0, h=100.0, L=2.0, maintien__type="appuis")),
-                M.verifier(poutre(classe="GL28c", section="100x240", L=6.0, maintien__type="entretoises", maintien__entraxe=2.0))] + res_t[:80]
+                M.verifier(poutre(bois="GL28c", section="100x240", L=6.0, maintien__type="entretoises", maintien__entraxe=2.0))] + res_t[:80]
 ff, n_fx, n_lu = fautes_formules(CAS_FORMULES)
 chk(f"{n_fx} formules réévaluées par l'interpréteur du test à partir de leur gabarit et de leurs termes ({n_lu} valeurs lues dans un tableau ou fixées par une "
     f"condition, avec leur origine) sur {len(CAS_FORMULES)} poutres : chaque résultat retrouvé à 1e-9 ; chaque vérification finit par son taux ; chaque terme "
@@ -894,9 +894,9 @@ SAISIES_DITES = (
     (dict(appui__debord=37.5), "Débord de 37,5 mm au-delà"),                                                           # « 38 mm »
     (dict(appui__debord=1250.0), "Débord de 1\u202f250 mm au-delà"),
     (dict(contre_fleche=22.25), "La contre-flèche (22,25 mm) dépasse"),                                                # « 22,2 mm »
-    (dict(classe="GL24h", section="120x400", L=8.0, appui__a=412.5), "la longueur d'appui a = 412,5 mm dépasse 400 mm"),   # « 412 mm »
+    (dict(bois="GL24h", section="120x400", L=8.0, appui__a=412.5), "la longueur d'appui a = 412,5 mm dépasse 400 mm"),   # « 412 mm »
     (dict(section="100x300", L=0.65, appui__a=62.5), "l_1 = L − a = 587,5 mm est inférieure à 2·h = 600 mm"),
-    (dict(classe="GL24h", section="140x560", L=8.0, appui__a=160.0), "l_1 ≥ 2·h = 1\u202f120 mm, a ≤ 400 mm"))
+    (dict(bois="GL24h", section="140x560", L=8.0, appui__a=160.0), "l_1 ≥ 2·h = 1\u202f120 mm, a ≤ 400 mm"))
 
 
 def saisies_mal_dites(mod):
@@ -944,7 +944,7 @@ def fautes_selecteur(mod, p, n_attendu):
         f.append(f"{len(cs)} candidats")
     if [c["A"] for c in cs] != sorted(c["A"] for c in cs):
         f.append("pas triés par aire")
-    if any(not pres(c["A"], c["b"] * c["h"]) or not pres(c["masse"], TABLE[pn["classe"]]["rho_mean"] * c["b"] * c["h"] * 1e-6) for c in cs):
+    if any(not pres(c["A"], c["b"] * c["h"]) or not pres(c["masse"], TABLE[pn["bois"]]["rho_mean"] * c["b"] * c["h"] * 1e-6) for c in cs):
         f.append("aire ou masse")
     for c in cs[:: max(1, len(cs) // 9)]:
         r = mod.verifier(dict(copy.deepcopy(p), standard=True, section=c["nom"], b=None, h=None))
@@ -964,7 +964,7 @@ opt0 = M.optimal(P0)
 chk("la note neuve propose plus léger : ★ sur 38 × 235 (95,2 %, 3,75 kg/m contre 7,09 kg/m pour 75 × 225)",
     opt0["nom"] == "38x235" and dec(100 * opt0["taux"], 95.2, 1) and dec(opt0["masse"], 3.75, 2) and opt0["A"] < R0["geometrie"]["A"] and opt0["designation"] == "38 × 235",
     opt0)
-PGL = poutre(classe="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0)
+PGL = poutre(bois="GL24h", section="120x400", L=8.0, charges__G=3.0, charges__Q=4.0)
 chk("lamellé-collé : les 67 sections du lamellé (aucune du massif), mêmes règles", not fautes_selecteur(M, PGL, 67)
     and all(c["nom"] in [s["nom"] for s in sl] for c in M.candidats_sections(PGL)), fautes_selecteur(M, PGL, 67))
 chk("section sur mesure : aucune retenue ; le reste inchangé", not fautes_selecteur(M, poutre(standard=False, b=80.0, h=240.0), 26))
@@ -1007,11 +1007,11 @@ def refus_manques(mod):
             if not refuse(mod, p, lib[3:] if lib.startswith(("la ", "le ")) else lib.replace("l'", ""), "doit rester entre"):
                 f.append(f"{chemin} = {x} admis")
     cas = [
-        (dict(P0, classe="C99"), ("classe de résistance",)), (dict(P0, classe="D99"), ("classe",)), (dict(P0, inconnu=1), ("inconnu",)),
+        (dict(P0, bois="C99"), ("classe de résistance",)), (dict(P0, bois="D99"), ("classe",)), (dict(P0, inconnu=1), ("inconnu",)),
         # (24/11/2026) l'essence : inconnue, ou d'un autre type que la classe — refusées, jamais corrigées en douce
-        (dict(P0, classe="D30"), ("essence", "Épicéa", "D30")), (dict(P0, essence="chene"), ("essence", "Chêne", "C24")),
-        (dict(P0, essence="teck"), ("essence",)), (dict(P0, essence=3), ("essence",)), (poutre(classe="GL24h", essence="epicea"), ("essence", "GL24h")),
-        (dict(P0, section="80x160"), ("80 × 160", "bois massif")), (poutre(classe="GL24h", section="75x225"), ("75 × 225", "lamellé-collé")),
+        (dict(P0, bois="D30"), ("essence", "Épicéa", "D30")), (dict(P0, essence="chene"), ("essence", "Chêne", "C24")),
+        (dict(P0, essence="teck"), ("essence",)), (dict(P0, essence=3), ("essence",)), (poutre(bois="GL24h", essence="epicea"), ("essence", "GL24h")),
+        (dict(P0, section="80x160"), ("80 × 160", "bois massif")), (poutre(bois="GL24h", section="75x225"), ("75 × 225", "lamellé-collé")),
         (dict(P0, b=80.0), ("largeur b", "section standard")), (dict(P0, h=200), ("hauteur h", "section standard")),
         (dict(P0, L="4"), ("portée L", "nombre")), (dict(P0, L=float("nan")), ("portée L",)), (dict(P0, L=float("inf")), ("portée L",)), (dict(P0, L=True), ("portée L",)),
         (dict(P0, standard=1), ("section standard", "vrai ou faux")), (dict(P0, systeme="oui"), ("effet système",)),
@@ -1064,11 +1064,11 @@ try:
 except ValueError as e:
     msg = str(e)
 chk("le message d'un refus : « La portée L doit rester entre 0,5 et 30 m (reçu : 0,2) » — en français, à la virgule", msg == "La portée L doit rester entre 0,5 et 30 m (reçu : 0,2)", msg)
-part = {"nom": "Seule", "classe": "GL24h", "L": 6}
+part = {"nom": "Seule", "bois": "GL24h", "L": 6}
 pn = M.normaliser(part)
 chk("une poutre partielle est complétée : la section par défaut de SON type (lamellé : 120 × 400), b et h déduits, les groupes aux défauts ; un entier devient un flottant",
     pn["section"] == "120x400" and (pn["b"], pn["h"]) == (120.0, 400.0) and pn["L"] == 6.0 and isinstance(pn["L"], float) and pn["charges"] == P0["charges"]
-    and part == {"nom": "Seule", "classe": "GL24h", "L": 6}, pn)
+    and part == {"nom": "Seule", "bois": "GL24h", "L": 6}, pn)
 def psi_relu(x):
     """ψ₂ d'une note « chantier » qui porte ``x`` dans le fichier, une fois relue ; le message si elle est refusée."""
     try:

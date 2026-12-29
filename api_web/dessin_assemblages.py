@@ -37,12 +37,12 @@ from . import commun as C
 #   ("pk", rôle, clé) : un sélecteur, quand la configuration l'a ET que son champ « v/<clé> » est dans les Données ;
 #   ("champ", clé)    : le champ « v/<clé> » des Données ;
 #   ("chemin", c)     : un champ par son chemin entier (une ligne d'une table : « v/tiges/{i}/x »).
-_PROFIL_P = (("pk", "prof_P", "prof_P"), ("champ", "prof_P"))
+_PROFIL_P = (("pk", "profil_P", "profil_P"), ("champ", "profil_P"))
 PIECES: Dict[str, Tuple[Tuple[str, ...], ...]] = {
     "beamP": _PROFIL_P,
-    "col": _PROFIL_P + (("pk", "prof_c", "prof_c"), ("champ", "prof_c"), ("champ", "forme")),
-    "beamS": (("pk", "prof_S", "prof_S"), ("champ", "prof_S")),
-    "recut": (("champ", "d_nt"), ("champ", "rec_S"), ("champ", "prof_S")),
+    "col": _PROFIL_P + (("pk", "profil_c", "profil_c"), ("champ", "profil_c"), ("champ", "forme")),
+    "beamS": (("pk", "profil_S", "profil_S"), ("champ", "profil_S")),
+    "recut": (("champ", "d_nt"), ("champ", "rec_S"), ("champ", "profil_S")),
     "bolts": (("pk", "boulon", "boulon_u"), ("champ", "boulon_u")),
     "cleat": (("pk", "corniere", "corn_u"), ("champ", "corn_u")),
     "plate": (("champ", "tp_u"), ("champ", "bp_u"), ("champ", "hp_u")),

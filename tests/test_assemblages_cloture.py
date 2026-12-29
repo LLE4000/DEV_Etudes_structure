@@ -140,8 +140,8 @@ chk("βLf — six rangées à 70 mm (Lj = 350 > 15·d = 300) : « Non » par dé
 chk("βLf — l'avis écrit la condition de l'exception : âme soudée sur toute la hauteur, transfert uniforme, §3.8(2) "
     "(A10 : « documenter les conditions de l'exception »)",
     any(a.id == "blf_off" and "l'exception du §3.8(2)" in a.msg for a in Rb.alerts), str([a.msg for a in Rb.alerts if a.id == "blf_off"]))
-COURTE = dict(prof_S="IPE 330", nu_S="S355", prof_P="HEB 500", nu_P="S355", d_top=60, d_nt=0, d_nb=0, l_n=0, hp_u=80,
-              bp_u=220, tp_u=10, nu_pl="S355", n1_u=1, e1_u=40, p3_u=140, a_w=5, V_Ed=120, boulon_u="M20", classe="8.8")
+COURTE = dict(profil_S="IPE 330", nuance_S="S355", profil_P="HEB 500", nuance_P="S355", d_top=60, d_nt=0, d_nb=0, l_n=0, hp_u=80,
+              bp_u=220, tp_u=10, nuance_pl="S355", n1_u=1, e1_u=40, p3_u=140, a_w=5, V_Ed=120, boulon_u="M20", classe_boulon="8.8")
 Rc = PA.compute(COURTE)
 chk("platine courte (une rangée, hp = 80 < 1,36 × 140) sous 120 kN : flexion dans son plan 120 / 114,3 = 105,0 % — "
     "vérification absente avant le lot ; inactive dès que hp ≥ 1,36·p3",
@@ -171,10 +171,10 @@ chk("chaînage de 370 kN, appui dans l'âme du HEB 300 : FRd,u = 362,47 kN → 1
     f"{R370.statut} {taux(R370, 'ahP')} | {R300.statut} {taux(R300, 'ahP')}")
 # l'exemple 2 du SCI P358 (p. 44-49) dans le moteur : chaînage de 175 kN, platine 290 × 150 × 10 sur l'âme d'un
 # 305 × 305 × 137 UKC, matériau et coefficients du guide (S275 : fu = 410 ; γMu = 1,1)
-EX2 = dict(appui=E_PAP.APPUI_AME, prof_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nu_P="S275",
-           prof_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nu_S="S275", nu_pl="S275",
-           boulon_u="M20", classe="8.8", n1_u=4, p1_u=70, e1_u=40, p3_u=90, bp_u=150, hp_u=290, tp_u=10, a_w=4.24,
-           d_nt=0, d_nb=0, l_n=0, z_C=50, V_Ed=0, N_Ed=175, nat_N=E_PAP.NAT_TYING, g_Mu=1.1, g_M2n=1.1, g_M2=1.25)
+EX2 = dict(appui=E_PAP.APPUI_AME, profil_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nuance_P="S275",
+           profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275", nuance_pl="S275",
+           boulon_u="M20", classe_boulon="8.8", n1_u=4, p1_u=70, e1_u=40, p3_u=90, bp_u=150, hp_u=290, tp_u=10, a_w=4.24,
+           d_nt=0, d_nb=0, l_n=0, z_C=50, V_Ed=0, N_Ed=175, nat_N=E_PAP.NAT_TYING, gamma_Mu=1.1, gamma_M2n=1.1, gamma_M2=1.25)
 Rx2 = PAP.compute(EX2, lambda nom, t: {"fy": 275.0 if t <= 16 else 265.0, "fu": 410.0, "bw": 0.85})
 Ftu = 0.9 * Rx2.f_ub * Rx2.As_b / 1.1 / 1000
 FT_guide = MEC.troncon_T(Rx2.leff_T, Rx2.leff2_T, Rx2.t_p, Rx2.m_T, Rx2.nT, 33 / 4, Rx2.fu_L, 1.1, Rx2.n_b * Ftu)["FT_Rd"]
@@ -200,7 +200,7 @@ chk("traction ELU, appui dans l'âme : la formule du chaînage ne s'applique pas
 
 # ================================================================
 print("\n=== 4. Plat d'âme ===")
-N1 = dict(prof_S="IPE 300", hp_u=220, bp_u=150, tp_u=10, n1_u=3, n2_u="2", boulon_u="M20", V_Ed=250, e1_u=40, p1_u=70,
+N1 = dict(profil_S="IPE 300", hp_u=220, bp_u=150, tp_u=10, n1_u=3, n2_u="2", boulon_u="M20", V_Ed=250, e1_u=40, p1_u=70,
           p2_u=60, e2b_u=40, g_h=10)
 Rn7, Rn6 = PLP.compute(dict(N1, a_w=7)), PLP.compute(dict(N1, a_w=6))
 chk("plat long — cas N1 (plat 220 × 150 × 10 sur l'aile, 3 × 2 M20, 250 kN) : zp = 50 ≤ 66,7 < z = 80 mm → court pour le "
@@ -219,11 +219,11 @@ chk("âme du poteau en chaînage sous le plat d'âme par défaut : 400 / 332,13 
     pres(R400.FRd_ame, 332.13, 1e-4) and "ahP" in R400.ck and pres(taux(R400, "ahP"), 1.204, 1e-3) and not R400.verified
     and R400.gov.key == "ahP" and pres(taux(R300p, "ahP"), 0.903, 1e-3) and R300p.verified,
     f"{taux(R400, 'ahP') if 'ahP' in R400.ck else None} {R400.statut} | {R300p.statut}")
-PL3 = dict(prof_S="HEB 200", hS_u=600, bS_u=100, twS_u=5, tfS_u=8, rS_u=0, prof_P="IPE 500", d_top=0, d_nt=50.0, d_nb=40.0,
-           l_n=150.0, boulon_u="M12", classe="8.8", filet="Oui", cat="C", opt_blf="Oui", expo="Oui", lt_ok="Oui", nu_S="S355",
-           nu_P="S460 N/NL", V_Ed=200, N_Ed=30, n1_u=2, n2_u="2", p1_u=50, e1_u=25, e2b_u=40, p2_u=70, bp_u=220, tp_u=20,
-           a_w=6, g_h=15, nu_pl="S460 N/NL", M_Ed=15, z_C=50, hp_u=100.0, trou="Surdimensionné", d0_u=15)
-PL10 = dict(prof_P="IPE 400", d_nt=40, d_nb=50, l_n=100, e1_u=35, p1_u=60)
+PL3 = dict(profil_S="HEB 200", hS_u=600, bS_u=100, twS_u=5, tfS_u=8, rS_u=0, profil_P="IPE 500", d_top=0, d_nt=50.0, d_nb=40.0,
+           l_n=150.0, boulon_u="M12", classe_boulon="8.8", filet="Oui", cat="C", opt_blf="Oui", expo="Oui", lt_ok="Oui", nuance_S="S355",
+           nuance_P="S460 N/NL", V_Ed=200, N_Ed=30, n1_u=2, n2_u="2", p1_u=50, e1_u=25, e2b_u=40, p2_u=70, bp_u=220, tp_u=20,
+           a_w=6, g_h=15, nuance_pl="S460 N/NL", M_Ed=15, z_C=50, hp_u=100.0, trou="Surdimensionné", d0_u=15)
+PL10 = dict(profil_P="IPE 400", d_nt=40, d_nb=50, l_n=100, e1_u=35, p1_u=60)
 R3, R10 = PL.compute(PL3), PL.compute(PL10)
 chk("poinçonnement de l'âme porteuse — fiche PL-3 du dossier (plat de 20 mm sur une âme d'IPE 500) : la forme "
     "rigoureuse est dépassée (plus de 400 %), ligne absente avant le lot ; fiche PL-10 : le plat dépasse la borne "
@@ -242,7 +242,7 @@ Rgo = PL.compute(dict(a_w=4))
 chk("gorge sous la pleine résistance (a = 4 mm < 6,0) : ASSEMBLAGE À VÉRIFIER, raison nommée ; boulons 10.9 ou "
     "précontraints : hors du détail éprouvé",
     Rgo.verified and Rgo.a_verifier == "articulation à justifier : gorge de 4 mm < 6,0 mm (pleine résistance)" and not Rgo.rec_a
-    and "boulons hors du détail éprouvé" in " ".join(PL.compute(dict(classe="10.9")).justifier))
+    and "boulons hors du détail éprouvé" in " ".join(PL.compute(dict(classe_boulon="10.9")).justifier))
 chk("cordons du plat : longueur efficace hp − 2a par cordon (avant : hp) ; qz = VEd/(2·Lw)",
     pres(Rdef.Lw1, Rdef.h_p - 2 * Rdef.a_w, 1e-12))
 lam = 2.8 / (math.pi * math.sqrt(210000 / 355.0)) * math.sqrt(120 * 290 / (1.5 * 10 ** 2))
@@ -450,7 +450,7 @@ chk("notation (A7) : « zp » est celui du SCI P358 (face d'appui → PREMIÈRE 
 # et grille d'options) : 43 gagnent la phrase, aucune ne change de disposition, aucun débordement ; sur cinq notes du
 # plat sur poteau aux options cumulées, elle prend la place du dernier bloc de formules FACULTATIF.
 import pymupdf  # noqa: E402
-U_A1 = dict(prof_P="HEA 400", nu_P="S355", prof_S="HEB 340", nu_S="S355", nu_pl="S235", boulon_u="M24", classe="8.8",
+U_A1 = dict(profil_P="HEA 400", nuance_P="S355", profil_S="HEB 340", nuance_S="S355", nuance_pl="S235", boulon_u="M24", classe_boulon="8.8",
             n1_u=3, p1_u=75, e1_u=45, p3_u=90, hp_u=240, bp_u=190, tp_u=10, a_w=9, d_nt=50, d_nb=0, l_n=150, z_C=50, V_Ed=450)
 R_A1 = PA.compute(U_A1)
 t_A1 = pymupdf.open(stream=N_PA.generer_note(R_A1, {}), filetype="pdf")[0].get_text().replace("\xa0", " ")

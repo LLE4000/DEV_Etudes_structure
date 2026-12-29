@@ -571,7 +571,7 @@ GELES = []
 for k, (M_, DV, chemin) in list(VARIANTES.items()) + list(GELES_PLATINES.items()):
     with open(chemin, encoding="utf-8") as fh:
         GELES += [(k, "gelé " + n, M_.compute(cas_["inp"])) for n, cas_ in json.load(fh).items()]
-GELES.append(("plat_ame", "M30 10.9 tp 20", M_PA.compute(dict(boulon_u="M30", classe="10.9", tp_u=20, p1_u=90, e1_u=55,
+GELES.append(("plat_ame", "M30 10.9 tp 20", M_PA.compute(dict(boulon_u="M30", classe_boulon="10.9", tp_u=20, p1_u=90, e1_u=55,
                                                               e2b_u=55, hp_u=340, V_Ed=500))))
 f6, f9 = [], []
 for k, nom_, R in GELES:
@@ -631,8 +631,8 @@ chk("C9 · le récapitulatif du document nomme la vérification dimensionnante c
     (c9, re.findall(r"dimensionnant : [^·]{0,60}", recap9)[:2]))
 
 # C10, C11 — une géométrie impossible (pince e2 = 0, k1 < 0) : une phrase, pas une division par zéro ; « > 999 % »
-R10 = M_PA.compute({"boulon_u": "M27", "classe": "4.6", "V_Ed": 250, "N_Ed": 120, "n1_u": 3, "p1_u": 75, "e1_u": 90,
-                    "e2b_u": 90, "tp_u": 8, "nu_pl": "S235", "hp_u": 332, "bp_u": 100, "a_w": 5, "prof_S": "HEA 300"})
+R10 = M_PA.compute({"boulon_u": "M27", "classe_boulon": "4.6", "V_Ed": 250, "N_Ed": 120, "n1_u": 3, "p1_u": 75, "e1_u": 90,
+                    "e2b_u": 90, "tp_u": 8, "nuance_pl": "S235", "hp_u": 332, "bp_u": 100, "a_w": 5, "profil_S": "HEA 300"})
 d10 = DV_PA.developpement(R10, R10.ck["pdL"])
 chk("C10 · pression diamétrale à résistance de direction ≤ 0 (Fb,ver,Rd = −61,69 kN) : une phrase dit pourquoi elle "
     "n'est pas calculable, aucune substitution ne divise par zéro",

@@ -385,8 +385,8 @@ def controle_cas(liste):
             if k in u and f"{lab} " in p1 and (not m or abs(float(m.group(1).replace(" ", "").replace(" ", "").replace(",", "."))
                                                             - float(u[k] or 0)) > 1e-9):
                 ecarts.append((nom, "effort", k, u[k], m and m.group(0)))
-        profils = [u[k] for k in ("prof_S", "prof_P", "prof_c") if u.get(k) and u[k] != PERSO]
-        profils += [x.get("prof") for x in (u.get("elems") or []) if isinstance(x, dict) and x.get("prof")]
+        profils = [u[k] for k in ("profil_S", "profil_P", "profil_c") if u.get(k) and u[k] != PERSO]
+        profils += [x.get("profil") for x in (u.get("elems") or []) if isinstance(x, dict) and x.get("profil")]
         for p in profils:
             # (la tête des résultats : l'ancienne phrase. 25/12/2026, lot 3 — la suite SUIT : la tête porte le MOT du verdict à droite du
             #  repère ; les profilés se lisent dans sa ligne de dimensions)
@@ -515,7 +515,7 @@ if GEO is not None:
 
 # ===================================================================== 5. les refus
 print("— 5. les refus")
-vide = asm("plat_ame", "V1", (["v", "prof_S"], PERSO))
+vide = asm("plat_ame", "V1", (["v", "profil_S"], PERSO))
 vide["values"]["hS_u"] = None                               # une dimension du profilé personnalisé restée vide
 corriger = asm("platine_about", "V2")
 corriger["values"]["V_Ed"] = None                           # V_Ed vide (une note relue) : l'écran le refuse

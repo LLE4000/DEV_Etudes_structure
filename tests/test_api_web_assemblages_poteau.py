@@ -193,13 +193,13 @@ def tirage(cle, rng):
         d["N_Ed"] = rng.choice([20, 60, 150, "35,5"])
         d["nat_N"] = rng.choice(list(E.CHAMPS["nat_N"]["o"]))
     if rng.random() < 0.3:
-        d["prof_P"] = rng.choice([p["n"] for p in DB["profils"] if p["n"].split()[0] in ("HEA", "HEB", "HEM")])
+        d["profil_P"] = rng.choice([p["n"] for p in DB["profils"] if p["n"].split()[0] in ("HEA", "HEB", "HEM")])
     if rng.random() < 0.25:
-        d["prof_S"] = rng.choice([p["n"] for p in DB["profils"] if p["n"].startswith(("IPE 2", "IPE 3", "IPE 4", "HEA 2"))])
+        d["profil_S"] = rng.choice([p["n"] for p in DB["profils"] if p["n"].startswith(("IPE 2", "IPE 3", "IPE 4", "HEA 2"))])
     if d["appui"] == E.APPUI_AME and rng.random() < 0.5:
         d["rec_S"] = rng.choice([0, 60, 80, 120])
     if rng.random() < 0.1:
-        d["prof_S"] = PERSO
+        d["profil_S"] = PERSO
         if rng.random() < 0.5:
             for x in ("hS_u", "bS_u", "twS_u", "tfS_u"):
                 d[x] = None
@@ -292,7 +292,7 @@ for cle, chemin in POTEAU.items():
     vus_ko = []
     for nom, v in (("aile", {}), ("âme", {"appui": AME}), ("note enregistrée en prédim", {"mode_calc": cfg.E.MODE_PREDIM}),
                    ("tying", {"N_Ed": 50, "nat_N": cfg.E.NAT_TYING, "cat": "B"}),
-                   ("perso", {"prof_P": PERSO, "prof_S": PERSO, "nu_P": PERSO, "trou": cfg.E.CHAMPS["trou"]["o"][-1]})):
+                   ("perso", {"profil_P": PERSO, "profil_S": PERSO, "nuance_P": PERSO, "trou": cfg.E.CHAMPS["trou"]["o"][-1]})):
         e = etat_de(cle, v)
         u = A._actif(e)["values"]
         don = A.resultat(e)["donnees"]
@@ -326,12 +326,12 @@ for cle, chemin in POTEAU.items():
     pieces = don.split('data-sec="pt"')[1].split('data-sec="')[0]
     chk(f"{cle} : « Poteau et poutre » porte le poteau, la poutre portée, sa position — en cas (b), la recoupe des semelles "
         "et le jeu latéral — et son GRUGEAGE (plus de rubrique à part)",
-        all(f'data-chemin="v/{k}"' in pieces for k in ("prof_P", "nu_P", "prof_S", "nu_S", "rec_S", "j_lat", "d_nt", "d_nb", "l_n"))
+        all(f'data-chemin="v/{k}"' in pieces for k in ("profil_P", "nuance_P", "profil_S", "nuance_S", "rec_S", "j_lat", "d_nt", "d_nb", "l_n"))
         and "Grugeage" in pieces and 'data-sec="gr"' not in don and 'data-sec="po"' not in don)
     options = don.split('data-sec="op"')[1]
     chk(f"{cle} : « Options » porte les coefficients, les règles du prédimensionnement, la note (taux affichés ou non), le "
         "cartouche et les cotes des dessins",
-        all(f'data-chemin="v/{k}"' in options for k in sorted(REGLES_PREDIM) + ["g_M0", "g_M2", "id_projet", "id_red"])
+        all(f'data-chemin="v/{k}"' in options for k in sorted(REGLES_PREDIM) + ["gamma_M0", "gamma_M2", "id_projet", "id_red"])
         and 'data-chemin="note_taux"' in options and C.esc(A.LIBELLE_NOTE_TAUX) in options and 'data-chemin="cotation"' in options
         and 'data-chemin="v/mode_calc"' not in don, options[:200])
 e = etat_de("doubles_cornieres_poteau", {"fix_P": "Soudée", "fix_S": "Soudée"})
@@ -598,9 +598,9 @@ for cle in POTEAU:
     e = etat_de(cle)
     msg = A.modifier(e, ["v", "appui"], AME)
     chk(f"{cle} : « Âme du poteau » choisi au segment → le moteur calcule le cas (b)", msg is None and r_de(e).ame)
-    refus = ((["v", "g_M2"], "0", "γ_M2 = 0"), (["v", "V_Ed"], "", "V_Ed vide"), (["v", "rec_S"], "-20", "recoupe négative"),
+    refus = ((["v", "gamma_M2"], "0", "γ_M2 = 0"), (["v", "V_Ed"], "", "V_Ed vide"), (["v", "rec_S"], "-20", "recoupe négative"),
              (["v", "j_lat"], "-2", "jeu négatif"), (["v", "appui"], "Semelle", "cas d'appui inconnu"),
-             (["v", "prof_P"], "HEB 999", "profilé inconnu"))
+             (["v", "profil_P"], "HEB 999", "profilé inconnu"))
     if cle == "doubles_cornieres_poteau":
         refus += ((["v", "n1S_u"], "2,4", "rangées 2,4"), (["v", "n1P_u"], "0", "rangées 0"))
     else:
@@ -613,11 +613,11 @@ for cle in POTEAU:
 EPA, MPA = A.CONFIGS["plat_ame_poteau"].E, A.CONFIGS["plat_ame_poteau"].calculer
 u0 = EPA.defaults()
 chk("le défaut existe dans le moteur poutre–poteau : rangées 2,4 → 2 ; γ_M2 = 0 → boulons à 0 % ; V_Ed vide → 0",
-    MPA(dict(u0, n1_u=2.4)).n_1 == 2 and next(c for c in MPA(dict(u0, g_M2=0)).checks if c.key == "bv").eta == 0
+    MPA(dict(u0, n1_u=2.4)).n_1 == 2 and next(c for c in MPA(dict(u0, gamma_M2=0)).checks if c.key == "bv").eta == 0
     and MPA(dict(u0, V_Ed=None)).eta_max < MPA(u0).eta_max)
 # changer de configuration
 e = A.nouvel_etat()                                 # plat d'âme poutre–poutre : grugeage 50 mm, HEA 400 porteuse
-A.modifier(e, ["v", "prof_S"], "IPE 450")
+A.modifier(e, ["v", "profil_S"], "IPE 450")
 A.modifier(e, ["v", "V_Ed"], "180")
 A.modifier(e, ["v", "id_rep"], "PP4")
 A.modifier(e, ["type"], "plat_ame_poteau")
@@ -625,10 +625,10 @@ u = A._actif(e)["values"]
 d = A.CONFIGS["plat_ame_poteau"].E.defaults()
 chk("poutre–poutre → poutre–poteau : l'effort, le boulon et le repère suivent ; les pièces (la porteuse, une poutre ; "
     "la poutre portée et son grugeage) repartent des défauts de la famille — l'assemblage neuf est conforme",
-    u["V_Ed"] == 180.0 and u["id_rep"] == "PP4" and u["prof_P"] == d["prof_P"] and u["prof_S"] == d["prof_S"]
-    and u["d_nt"] == float(d["d_nt"]) and u["l_n"] == float(d["l_n"]) and r_de(e).verified, (u["prof_P"], u["prof_S"], u["d_nt"]))
+    u["V_Ed"] == 180.0 and u["id_rep"] == "PP4" and u["profil_P"] == d["profil_P"] and u["profil_S"] == d["profil_S"]
+    and u["d_nt"] == float(d["d_nt"]) and u["l_n"] == float(d["l_n"]) and r_de(e).verified, (u["profil_P"], u["profil_S"], u["d_nt"]))
 # ce que le « garder la poutre portée » donnait : la poutre par défaut des poutre–poutre sous la pièce des poutre–poteau
-R_hea = MPA(dict(d, prof_S="HEA 300"))
+R_hea = MPA(dict(d, profil_S="HEA 300"))
 chk("la raison : un HEA 300 (poutre portée des poutre–poutre) sous le plat par défaut des poutre–poteau est « Impossible »",
     not R_hea.verified and any(a.block for a in R_hea.alerts), [a.id for a in R_hea.alerts])
 A.modifier(e, ["v", "appui"], AME)
@@ -643,13 +643,13 @@ chk("plat d'âme → platine d'about sur poteau : le cas d'appui, le jeu latéra
 A.modifier(e, ["type"], "platine_about")
 dpb = A.CONFIGS["platine_about"].E.defaults()
 chk("poutre–poteau → poutre–poutre : le poteau ne devient pas la poutre principale, la pièce repart des défauts ; "
-    "l'effort suit", A._actif(e)["values"]["prof_P"] == dpb["prof_P"] and A._actif(e)["values"]["prof_S"] == dpb["prof_S"]
+    "l'effort suit", A._actif(e)["values"]["profil_P"] == dpb["profil_P"] and A._actif(e)["values"]["profil_S"] == dpb["profil_S"]
     and A._actif(e)["values"]["N_Ed"] == 40.0 and r_de(e) is not None)
 
 # =====================================================================================================================
 print("\n=== 7. Les sélecteurs et l'échappement ===")
 RX_PK = re.compile(r'<button class="pk-row( cur)?( opt)?" data-choix="([^"]+)"[^>]*>.*?<span class="chip (\w)">([^<]+)</span></button>')
-GARDES = ("appui", "V_Ed", "N_Ed", "nat_N", "prof_P", "nu_P", "prof_S", "nu_S", "z_C", "rec_S", "j_lat", "d_nt", "d_nb", "l_n")
+GARDES = ("appui", "V_Ed", "N_Ed", "nat_N", "profil_P", "nuance_P", "profil_S", "nuance_S", "z_C", "rec_S", "j_lat", "d_nt", "d_nb", "l_n")
 
 
 def fautes_solutions(cle):
@@ -680,20 +680,20 @@ for cle in POTEAU:
     cfg = A.CONFIGS[cle]
     e = etat_de(cle)
     u = A._actif(e)["values"]
-    h = A.selecteur(e, "prof_P")
+    h = A.selecteur(e, "profil_P")
     rows = RX_PK.findall(h)
     heb = sorted([p for p in DB["profils"] if p["n"].startswith("HEB ")], key=lambda p: p["h"])
     attendu = []
     for p in heb:
-        R = cfg.calculer(A.a_calculer(cfg, dict(u, prof_P=p["n"])))
+        R = cfg.calculer(A.a_calculer(cfg, dict(u, profil_P=p["n"])))
         attendu.append((p["n"], f"{C.pc(C.pct(min(eta_tete(R), 9.99)))}{C.NBSP}%", R.verified))
     opt = next((n for n, _t, ok in attendu if ok), None)
-    chk(f"{cle} : sélecteur du poteau (HEB, triés par hauteur), taux recalculés, ✓ sur {u['prof_P']}, ★ sur le plus petit qui tient",
+    chk(f"{cle} : sélecteur du poteau (HEB, triés par hauteur), taux recalculés, ✓ sur {u['profil_P']}, ★ sur le plus petit qui tient",
         "Poteau · profilé" in h and [(n, t) for _c, _o, n, _n, t in rows] == [(n, t) for n, t, _ in attendu]
-        and [n for c, _o, n, *_ in rows if c] == [u["prof_P"]] and [n for _c, o, n, *_ in rows if o] == ([opt] if opt else []), rows[:3])
-    A.choisir_section(e, "prof_P", "HEA 280")
-    chk(f"{cle} : choisir HEA 280 → prof_P", A._actif(e)["values"]["prof_P"] == "HEA 280")
-    chk(f"{cle} : sélecteur de la poutre portée", "Poutre portée · profilé" in A.selecteur(e, "prof_S", ["IPE"]))
+        and [n for c, _o, n, *_ in rows if c] == [u["profil_P"]] and [n for _c, o, n, *_ in rows if o] == ([opt] if opt else []), rows[:3])
+    A.choisir_section(e, "profil_P", "HEA 280")
+    chk(f"{cle} : choisir HEA 280 → profil_P", A._actif(e)["values"]["profil_P"] == "HEA 280")
+    chk(f"{cle} : sélecteur de la poutre portée", "Poutre portée · profilé" in A.selecteur(e, "profil_S", ["IPE"]))
     A.choisir_section(e, "boulon", "M24")
     chk(f"{cle} : choisir M24 → boulon_u", A._actif(e)["values"]["boulon_u"] == "M24")
     # les propositions du prédimensionnement (25/11/2026) : des dispositions VÉRIFIÉES par le calcul complet — leur

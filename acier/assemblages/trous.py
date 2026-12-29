@@ -84,7 +84,7 @@ def facteurs(u, bo, d0):
     """``(cas, k_v, k_b)`` du boulon ``bo`` dans un trou ``d0`` : les facteurs de Fv,Rd et de Fb,Rd. Un trou dit
     « Surdimensionné » sans son diamètre est refusé par ailleurs (alerte « d0_manq ») : il garde 0,8 sur Fb,Rd."""
     c = cas(bo["d"], d0, bo["d0"])
-    k_v = K_M12 if (c in (M12, GRAND) and bo["d"] <= D_M12 + _TOL and str(u.get("classe")) in CLASSES_M12) else 1
+    k_v = K_M12 if (c in (M12, GRAND) and bo["d"] <= D_M12 + _TOL and str(u.get("classe_boulon")) in CLASSES_M12) else 1
     a_saisir = u.get("trou") != TROU_NORMAL and not N(u.get("d0_u")) > 0
     k_b = K_GRAND if (c == GRAND or a_saisir) else 1
     return c, k_v, k_b

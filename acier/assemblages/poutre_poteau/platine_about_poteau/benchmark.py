@@ -47,17 +47,17 @@ E_EW = ("Le guide prend la cote sur angles de la tête (33 mm, ew = 8,25 mm) ; l
 
 # Exemple 2 du SCI P358 (platines d'about, p. 44-49) : chaînage de 175 kN, poutre 406×178×74 UKB S275 sur l'ÂME d'un
 # poteau 305×305×137 UKC S275, platine 290×150×10, 4 rangées × 2 M20 8.8, p3 = 90, soudures de 6 mm (a = 4,24).
-SCI_2 = dict(appui=APPUI_AME, prof_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nu_P="S275",
-             prof_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nu_S="S275",
-             nu_pl="S275", boulon_u="M20", classe="8.8", n1_u=4, p1_u=70, e1_u=40, p3_u=90, bp_u=150, hp_u=290,
-             tp_u=10, a_w=4.24, d_nt=0, d_nb=0, l_n=0, z_C=50, V_Ed=0, N_Ed=175, nat_N=NAT_TYING, g_Mu=1.1, g_M2n=1.1)
+SCI_2 = dict(appui=APPUI_AME, profil_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nuance_P="S275",
+             profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
+             nuance_pl="S275", boulon_u="M20", classe_boulon="8.8", n1_u=4, p1_u=70, e1_u=40, p3_u=90, bp_u=150, hp_u=290,
+             tp_u=10, a_w=4.24, d_nt=0, d_nb=0, l_n=0, z_C=50, V_Ed=0, N_Ed=175, nat_N=NAT_TYING, gamma_Mu=1.1, gamma_M2n=1.1)
 
 
 def _ptT_cote_du_guide(R):
     """Le tronçon en T de la platine avec la cote du guide sous la tête (33 mm) au lieu de la rondelle du site."""
     R2 = AttrDict(R)
     R2.d_w = 33.0
-    return troncon_platine(R2, R.fu_L, R.u.g_Mu, R.Ft_Rd_u)["FT_Rd"]
+    return troncon_platine(R2, R.fu_L, R.u.gamma_Mu, R.Ft_Rd_u)["FT_Rd"]
 
 # --- les données de l'exemple publié, reprises telles quelles du module
 # --- poutre–poutre, SUPPORT remplacé : un poteau PERSO dont l'aile a
@@ -66,12 +66,12 @@ def _ptT_cote_du_guide(R):
 # --- rP ne servent qu'au dessin, au gauge et — en cas (b) — au cisaillement
 # --- local (inactif ici).
 WE = dict(appui=APPUI_AILE,
-          prof_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nu_S="S275",
-          prof_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nu_P="S275",
-          nu_pl="S275", d_nt=0, d_nb=0, l_n=0, z_C=50,
-          hp_u=430, tp_u=12, bp_u=200, boulon_u="M20", classe="8.8",
+          profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
+          profil_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nuance_P="S275",
+          nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, z_C=50,
+          hp_u=430, tp_u=12, bp_u=200, boulon_u="M20", classe_boulon="8.8",
           n1_u=6, p1_u=70, e1_u=40, p3_u=140, a_w=5.6,
-          V_Ed=550, N_Ed=275, nat_N=NAT_TYING, g_Mu=1.1)
+          V_Ed=550, N_Ed=275, nat_N=NAT_TYING, gamma_Mu=1.1)
 
 # --- BM2 : le cas par défaut (appui sur l'aile) — aucune entrée à forcer
 BM2 = {}

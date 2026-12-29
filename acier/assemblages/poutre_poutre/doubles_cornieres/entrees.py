@@ -34,22 +34,22 @@ def defaults():
     return {
         "id_projet": "", "id_rep": "", "id_red": "", "id_date": "",
         "mode_calc": MODE_VERIF, "fix_P": BOULONNEE, "fix_S": BOULONNEE,
-        "prof_P": "HEA 400", "hP_u": None, "bP_u": None, "twP_u": None,
-        "tfP_u": None, "rP_u": None, "nu_P": "S355",
-        "prof_S": "HEA 300", "hS_u": None, "bS_u": None, "twS_u": None,
-        "tfS_u": None, "rS_u": None, "nu_S": "S355",
+        "profil_P": "HEA 400", "hP_u": None, "bP_u": None, "twP_u": None,
+        "tfP_u": None, "rP_u": None, "nuance_P": "S355",
+        "profil_S": "HEA 300", "hS_u": None, "bS_u": None, "twS_u": None,
+        "tfS_u": None, "rS_u": None, "nuance_S": "S355",
         "d_top": 0, "d_nt": 50, "d_nb": 0, "l_n": 150, "r_n": 10, "g_h": 10,
         "lt_ok": "Oui",
         "corn_u": "L100x100x10", "k1_u": None, "k2_u": None, "kt_u": None,
-        "kr_u": None, "orient": ORI_P, "LC_u": 190, "z_C": 50, "nu_C": "S355",
-        "boulon_u": "M20", "classe": "8.8", "trou": "Normal", "d0_u": None,
+        "kr_u": None, "orient": ORI_P, "LC_u": 190, "z_C": 50, "nuance_C": "S355",
+        "boulon_u": "M20", "classe_boulon": "8.8", "trou": "Normal", "d0_u": None,
         "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1, "k_ser": 1,
         "n1S_u": 3, "n2S_u": 1, "p1S_u": 60, "p2_S": 60, "e1S_u": 35,
         "e2b_u": 40, "n1P_u": 3, "n2P_u": 1, "p1P_u": 60, "p2_P": 60,
         "e1P_u": 35, "gA_u": 55,
         "a_P": 5, "lh_P": 0, "a_S": 5, "lh_S": 40,
         "V_Ed": 125, "N_Ed": 0, "H_Ed": 0, "M_Ed": 0,
-        "g_M0": 1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25, "g_M3s": 1.1,
+        "gamma_M0": 1, "gamma_M2n": 1.25, "gamma_M2": 1.25, "gamma_M3": 1.25, "gamma_M3s": 1.1,
         "opt_exc": "Non", "k_rot": 0.8, "opt_blf": "Non", "expo": "Non",
         "fy_u": None, "fu_u": None, "bw_u": None,
         "eta_c": 0.9, "k_e1": 1.6, "k_p1": 2.7, "k_e2": 1.8,
@@ -61,8 +61,8 @@ def defaults():
 NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "g_h", "LC_u", "z_C", "mu_s",
        "k_s", "k_ser", "n1S_u", "n2S_u", "p1S_u", "p2_S", "e1S_u", "e2b_u",
        "n1P_u", "n2P_u", "p1P_u", "p2_P", "e1P_u", "gA_u", "a_P", "lh_P",
-       "a_S", "lh_S", "V_Ed", "N_Ed", "H_Ed", "M_Ed", "g_M0", "g_M2n",
-       "g_M2", "g_M3", "g_M3s", "k_rot", "eta_c", "k_e1", "k_p1", "k_e2"]
+       "a_S", "lh_S", "V_Ed", "N_Ed", "H_Ed", "M_Ed", "gamma_M0", "gamma_M2n",
+       "gamma_M2", "gamma_M3", "gamma_M3s", "k_rot", "eta_c", "k_e1", "k_p1", "k_e2"]
 
 # Champs remplacés par la proposition en mode prédimensionnement (◆)
 PILOTEES_PAR_PREDIM = ("corn_u", "LC_u", "boulon_u", "n1S_u", "n2S_u", "p1S_u",
@@ -94,11 +94,11 @@ def un_boulon(u):
 
 
 def perso_P(u):
-    return u.get("prof_P") == PERSO
+    return u.get("profil_P") == PERSO
 
 
 def perso_S(u):
-    return u.get("prof_S") == PERSO
+    return u.get("profil_S") == PERSO
 
 
 def perso_C(u):
@@ -134,7 +134,7 @@ def _soude_S(u):
 
 
 def _acier_perso(u):
-    return PERSO in (u.get("nu_P"), u.get("nu_S"), u.get("nu_C"))
+    return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_C"))
 
 
 def mode_predim(u):
@@ -181,12 +181,12 @@ GROUPES = [
             _c("fix_S", "Cornières sur la poutre secondaire (ailes B)", "s", FIXATIONS,
                h="Soudée des deux côtés : assemblage peu déformable, à réserver à des cas particuliers.")]),
     dict(t="Poutre principale (porteuse)",
-         f=[_c("prof_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
-           [_c("nu_P", "Nuance d'acier", "s", ACIERS,
+         f=[_c("profil_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
+           [_c("nuance_P", "Nuance d'acier", "s", ACIERS,
                h=MT.texte_nuances())]),
     dict(t="Poutre secondaire (portée) et grugeage",
-         f=[_c("prof_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
-           [_c("nu_S", "Nuance d'acier", "s", ACIERS),
+         f=[_c("profil_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
+           [_c("nuance_S", "Nuance d'acier", "s", ACIERS),
             _c("d_top", "Décalage : dessus de la secondaire sous le dessus de la principale", un="mm",
                h="0 = dessus des semelles au même niveau."),
             _c("d_nt", "Profondeur du grugeage supérieur dc,sup", un="mm", h="0 = semelle supérieure non grugée."),
@@ -205,9 +205,9 @@ GROUPES = [
             _c("orient", "Orientation (cornière inégale)", "s", [ORI_P, ORI_S], si=corniere_inegale),
             _c("LC_u", "Longueur des cornières Lc (hauteur)", un="mm"),
             _c("z_C", "Dessus de la poutre secondaire → dessus des cornières zc", un="mm"),
-            _c("nu_C", "Nuance d'acier", "s", ACIERS)]),
+            _c("nuance_C", "Nuance d'acier", "s", ACIERS)]),
     dict(t="Boulons", si=un_boulon,
-         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
+         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe_boulon", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
                h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
@@ -244,9 +244,9 @@ GROUPES = [
             _c("M_Ed", "MEd – moment éventuel à la face de l'âme porteuse", un="kNm",
                h="Assemblage articulé : normalement 0. Pris en valeur absolue comme moment parasite.")]),
     dict(t="Coefficients partiels",
-         f=[_c("g_M0", "γM0", un="-"), _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
-            _c("g_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
-            _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-")]),
+         f=[_c("gamma_M0", "γM0", un="-"), _c("gamma_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
+            _c("gamma_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
+            _c("gamma_M3", "γM3 – glissement ELU", un="-"), _c("gamma_M3s", "γM3,ser – glissement ELS", un="-")]),
     dict(t="Options du modèle mécanique",
          f=[_c("opt_exc", "Excentricité gA reprise par chaque groupe P dans son plan", "s", OUI_NON,
                h="Non : pratique ECCS n°126 / MSB Part 5. Oui : variante conservatrice, M = (VEd/2)·eP par cornière. Ailes A soudées : toujours comptée."),

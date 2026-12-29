@@ -33,7 +33,7 @@ from . import verifs as VE
 from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, efforts_manquants, noms_ecrits
 
 T33 = "EN 1993-1-8 Tableau 3.3"
-GAMMAS = ("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s")
+GAMMAS = ("gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s")
 PART_MINI = 0.25             # résistance minimale conseillée d'un joint : 25 % de celle de la poutre (SCI P398 étape 6)
 
 
@@ -65,7 +65,7 @@ def _groupe_semelle(u, R, X, sym, perso, materiau):
     g.e2i_ext, g.e2i_int = g.yb - g.ys[-1], g.ys[0] - g.ya
     for c, t in (("e", g.te), ("i", g.ti)):
         if g["a_" + c]:
-            m = MT.poser(R, c + X, u["nu_" + K], t, perso, materiau, "nu_" + K,
+            m = MT.poser(R, c + X, u["nuance_" + K], t, perso, materiau, "nuance_" + K,
                          ("couvre-joint extérieur" if c == "e" else "demi-plats intérieurs")
                          + ("" if sym else " – semelle " + dict(SEMELLES)[X]))
             g["fy_" + c], g["fu_" + c], g["fyn_" + c] = m["fy"], m["fu"], m["nominale"]
@@ -83,7 +83,7 @@ def _groupe_ame(u, R, perso, materiau):
     w.x1, w.x_fin = w.xs[0], w.xs[-1]
     w.e = u.g_j / 2 + w.e2b + (w.nc - 1) * w.p2 / 2
     w.Lp = u.g_j + 2 * (w.e2b + (w.nc - 1) * w.p2 + w.e2)
-    m = MT.poser(R, "w", u.nu_w, w.tp, perso, materiau, "nu_w", "éclisses d'âme")
+    m = MT.poser(R, "w", u.nuance_w, w.tp, perso, materiau, "nuance_w", "éclisses d'âme")
     w.fy, w.fu, w.fyn = m["fy"], m["fu"], m["nominale"]
     return w
 
@@ -114,10 +114,10 @@ def compute(u0=None, materiau=None):
     sym = u.sym != "Non"
     R = AttrDict(u=u, checks=[], ck={}, subs={}, cas_de={}, sym=sym)
     # ---- la poutre
-    if u.prof_P == PERSO:
+    if u.profil_P == PERSO:
         p = dict(h=N(u.hP_u), b=N(u.bP_u), tw=N(u.twP_u), tf=N(u.tfP_u), r=N(u.rP_u))
     else:
-        p = find(DB["profils"], u.prof_P)
+        p = find(DB["profils"], u.profil_P)
     for d_ in ("h", "b", "tw", "tf", "r"):
         R[d_ + "_P"] = p[d_]
     h, b, tw, tf, r = R.h_P, R.b_P, R.tw_P, R.tf_P, R.r_P
@@ -125,16 +125,16 @@ def compute(u0=None, materiau=None):
     R.A_P, R.I_P, R.Wpl_P, R.hw_P, R.Aw_P, R.Iw_P = sec["A"], sec["I"], sec["Wpl"], sec["hw"], sec["Aw"], sec["Iw"]
     R.kN_w, R.kM_w = sec["kN_w"], sec["kM_w"]
     perso = dict(fy=N(u.fy_u), fu=N(u.fu_u), bw=N(u.bw_u))
-    mP = MT.poser(R, "P", u.nu_P, MT.t_profil(tf, tw), perso, materiau, "nu_P", "poutres")
+    mP = MT.poser(R, "P", u.nuance_P, MT.t_profil(tf, tw), perso, materiau, "nuance_P", "poutres")
     # ---- les boulons
-    cl = find(DB["classes"], u.classe)
+    cl = find(DB["classes"], u.classe_boulon)
     bo = find(DB["boulons"], u.boulon_u)
     R.boulon, R.f_ub = u.boulon_u, cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
     R.d_b, R.d_0, R.d_w, R.d_m = bo["d"], bo["d0"], bo["dw"], bo["dm"]
     R.As_b, R.A_cis = bo["As"], (bo["As"] if u.filet == "Oui" else bo["A"])
     d, d0 = R.d_b, R.d_0
-    R.Fv_Rd = RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, u.g_M2)             # un plan de cisaillement
+    R.Fv_Rd = RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, u.gamma_M2)             # un plan de cisaillement
     R.Fp_C = RS.Fp_C(R.f_ub, R.As_b)
     # ---- la géométrie retenue
     R.grp = AttrDict((X, _groupe_semelle(u, R, X, sym, perso, materiau)) for X, _nom in SEMELLES)
@@ -143,8 +143,8 @@ def compute(u0=None, materiau=None):
     # ---- le contexte commun des vérifications
     K = AttrDict(h=h, b=b, tw=tw, tf=tf, r=r, g=u.g_j, hw=sec["hw"], A=sec["A"], kN_w=sec["kN_w"], kM_w=sec["kM_w"],
                  d=d, d0=d0, fub=R.f_ub, a_v=R.a_v, A_cis=R.A_cis, As=R.As_b, Fv=R.Fv_Rd, Fp_C=R.Fp_C,
-                 fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.g_M0, gM1=u.g_M1, gM2=u.g_M2, gM2n=u.g_M2n,
-                 g3=u.g_M3s if u.cat == "B" else u.g_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
+                 fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.gamma_M0, gM1=u.gamma_M1, gM2=u.gamma_M2, gM2n=u.gamma_M2n,
+                 g3=u.gamma_M3s if u.cat == "B" else u.gamma_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
                  k_els=u.k_els if u.k_els > 0 else 1.0)
     zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
     z = MO.bras_plats(h, tf, zs, zi)
@@ -216,7 +216,7 @@ def _geometrie(R, K):
 
     AL = []
     m12 = 1.2 * d0
-    prP = ["prof_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.prof_P == PERSO else ["prof_P"]
+    prP = ["profil_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"] if u.profil_P == PERSO else ["profil_P"]
     for g in ([R.grp.s] if R.sym else [R.grp.s, R.grp.i]):
         k, nom = g.K, ("Semelles" if R.sym else "Semelle " + g.qui)
         cle = lambda c: c + "_" + k                                  # noqa: E731
@@ -297,7 +297,7 @@ def _geometrie(R, K):
              f=list(GAMMAS), d=[], e=[], w="Les coefficients γM sont strictement positifs."),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
-             f=["cat", "classe"], d=[], e=[], w=""),
+             f=["cat", "classe_boulon"], d=[], e=[], w=""),
         *FR.alertes(u),
         dict(id="glisse", c=u.cat == "A", b=0,
              m="Boulons non précontraints en trous normaux : le joint peut glisser du jeu des trous avant de porter "

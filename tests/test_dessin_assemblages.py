@@ -142,10 +142,10 @@ chk(f"au moins 100 cotes cliquables sur les huit configurations ({total['cotes']
     total["cotes"] >= 100 and total["pk"] + total["champs"] >= 30, str(dict(total)))
 
 print("\n=== 2. Les pièces : ce qu'un appui ouvre ===")
-for cle, attendu in (("doubles_cornieres", {"prof_P", "prof_S", "boulon", "corniere"}), ("plat_ame", {"prof_P", "prof_S", "boulon"}),
-                     ("platine_about", {"prof_P", "prof_S", "boulon"}), ("plat_ame_poteau", {"prof_P", "prof_S", "boulon"}),
-                     ("doubles_cornieres_poteau", {"prof_P", "prof_S", "boulon", "corniere"}),
-                     ("platine_about_poteau", {"prof_P", "prof_S", "boulon"})):
+for cle, attendu in (("doubles_cornieres", {"profil_P", "profil_S", "boulon", "corniere"}), ("plat_ame", {"profil_P", "profil_S", "boulon"}),
+                     ("platine_about", {"profil_P", "profil_S", "boulon"}), ("plat_ame_poteau", {"profil_P", "profil_S", "boulon"}),
+                     ("doubles_cornieres_poteau", {"profil_P", "profil_S", "boulon", "corniere"}),
+                     ("platine_about_poteau", {"profil_P", "profil_S", "boulon"})):
     etat = etat_de(cle)
     r = A.resultat(etat)
     pk = set(x for v in r["vues"] for x in DA.cibles(v["svg"])["pk"])
@@ -169,7 +169,7 @@ for cle in ("doubles_cornieres", "doubles_cornieres_poteau"):
         not f and {"v/a_S", "v/a_P"} <= ch and "boulon" not in pk and n["clics"] == 0, f"{f[:2]} {ch} {pk}")
 # un profilé personnalisé : la pièce garde son sélecteur (le catalogue), ses dimensions sont dans les Données
 etat = etat_de("plat_ame")
-A.modifier(etat, ["v", "prof_S"], A.PERSO)
+A.modifier(etat, ["v", "profil_S"], A.PERSO)
 f, n = fautes_contrat(etat)
 chk("plat d'âme, poutre secondaire « Personnalisé » : le contrat tient (la poutre ouvre toujours son sélecteur)", not f, str(f[:3]))
 # les trois niveaux de cotation
@@ -245,12 +245,12 @@ R = A.calculer(cfg, el)[0]
 don = chemins_donnees(A.resultat(etat))
 brut = A.pour(cfg, R).vues(R, 1, None)[0][3].svg(identifiant="x")
 complet = DA.cibles(DA.manipulable(brut, R.u, don, set(A._selecteurs(cfg))))
-sans = DA.cibles(DA.manipulable(brut, R.u, don - {"v/e1_u", "v/tp_u", "v/prof_S"}, set(A._selecteurs(cfg)) - {"boulon"}))
+sans = DA.cibles(DA.manipulable(brut, R.u, don - {"v/e1_u", "v/tp_u", "v/profil_S"}, set(A._selecteurs(cfg)) - {"boulon"}))
 chk("un champ ABSENT des Données n'est pas une cible : sans « e1 », sa cote redevient inerte ; sans « tp », le plat mène à "
     "sa largeur ; sans le champ du profilé, la poutre ne s'ouvre plus ; sans le sélecteur des boulons, ils mènent à leur champ",
     "v/e1_u" in {x["chemin"] for x in complet["cotes"]} and "v/e1_u" not in {x["chemin"] for x in sans["cotes"]}
     and "v/tp_u" in complet["champs"] and "v/tp_u" not in sans["champs"] and "v/bp_u" in sans["champs"]
-    and "prof_S" in complet["pk"] and "prof_S" not in sans["pk"]
+    and "profil_S" in complet["pk"] and "profil_S" not in sans["pk"]
     and "boulon" in complet["pk"] and "boulon" not in sans["pk"] and "v/boulon_u" in sans["champs"], f"{sans}")
 vide = DA.manipulable(brut, R.u, set(), set())
 chk("sans cadre Données (aucun champ, aucun sélecteur), le dessin est INERTE : ni cible, ni classe « ed », ni tabindex",
@@ -275,11 +275,11 @@ def mutant(ancien, nouveau):
 
 def fautes_absent(m):
     """Le contrôle 4 rejoué sur une traduction ``m`` : les cibles posées vers ce qui n'existe pas."""
-    s = m.cibles(m.manipulable(brut, R.u, don - {"v/e1_u", "v/tp_u", "v/prof_S"}, set(A._selecteurs(cfg)) - {"boulon"}))
+    s = m.cibles(m.manipulable(brut, R.u, don - {"v/e1_u", "v/tp_u", "v/profil_S"}, set(A._selecteurs(cfg)) - {"boulon"}))
     f = []
     if "v/e1_u" in {x["chemin"] for x in s["cotes"]}:
         f.append("la cote e1 reste cliquable sans son champ")
-    if "v/tp_u" in s["champs"] or "prof_S" in s["pk"] or "boulon" in s["pk"]:
+    if "v/tp_u" in s["champs"] or "profil_S" in s["pk"] or "boulon" in s["pk"]:
         f.append("une pièce mène à un champ ou à un sélecteur absent")
     return f
 

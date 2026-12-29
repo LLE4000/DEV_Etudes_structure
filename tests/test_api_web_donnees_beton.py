@@ -304,14 +304,14 @@ chk("nouveau : la requête aboutit", r0["ok"], r0.get("erreur"))
 E0 = r0["etat"]
 chk("l'état : une consultation « Consultation 1 », rubrique « classes », C30/37 et B500 (défauts des modules béton)",
     len(E0["consultations"]) == 1 and E0["consultations"][0]["nom"] == "Consultation 1" and E0["consultations"][0]["rubrique"] == "classes"
-    and E0["consultations"][0]["classes"]["classe"] == PE.BETON_DEFAUT == "C30/37" and E0["consultations"][0]["aciers"]["nuance"] == 500)
+    and E0["consultations"][0]["classes"]["beton"] == PE.BETON_DEFAUT == "C30/37" and E0["consultations"][0]["aciers"]["fyk"] == 500)
 chk("le résumé : une CONSULTATION (niveau i, sans taux), la ligne ouverte nommée",
     r0["resume"] == {"taux": None, "niveau": "i", "statut": "Consultation", "gouvernant": "Consultation 1 · Classes de béton · C30/37"}, r0["resume"])
 chk("la pastille d'état dit « Consultation »", "Consultation" in r0["statut_html"])
 chk("une vue : le tableau de la rubrique (un bloc HTML, jamais « à l'échelle »)",
     [(v["cle"], v["svg"][:4]) for v in r0["vues"]] == [("tableau", "<div")] and "db-tab" in r0["vues"][0]["svg"])
 chk("le cadre Données : le nom, la rubrique (cinq), les colonnes, la classe, les sources",
-    re.findall(r'data-chemin="([^"]+)"', r0["donnees"]) == ["nom", "rubrique", "classes/groupe", "classes/groupe", "classes/classe"]
+    re.findall(r'data-chemin="([^"]+)"', r0["donnees"]) == ["nom", "rubrique", "classes/groupe", "classes/groupe", "classes/beton"]
     and [o for o in re.findall(r'<option value="([^"]*)"', r0["donnees"].split('data-chemin="classes/groupe"')[0])]
     == ["classes", "aciers", "armatures", "enrobages", "ancrages"])
 
@@ -341,7 +341,7 @@ chk("la fiche : toutes les valeurs de C30/37, chacune à sa source",
               "τadm,I": "0,56", "τadm,II": "1,13", "τadm,IV": "2,26"}, fiche)
 chk("τ_lim de la liste du bureau est dit sans effet sur aucun calcul (sa valeur, 0,70 N/mm², affichée comme telle), sans nom de champ ni de fichier",
     f"τ<sub>lim</sub>{C.NBSP}={C.NBSP}0,70" in r0["resultat"] and "n'entre dans aucun calcul" in r0["resultat"] and "tau_lim" not in r0["resultat"])  # (étape 5 : le harnais suit)
-r2 = saisir(E0, "classes/classe", "C40/50")
+r2 = saisir(E0, "classes/beton", "C40/50")
 chk("choisir C40/50 (Données) : la rangée surlignée et le verdict suivent",
     [n for on, n, _ in rangees(vue(r2, "tableau")["svg"]) if on] == ["C40/50"] and "Béton C40/50" in r2["resultat"])
 s = req(action="selecteur", etat=E0, role="ligne")
@@ -349,7 +349,7 @@ lignes = re.findall(r'class="pk-row( cur)?[^"]*" data-choix="([^"]+)"', s["html"
 chk("le sélecteur de la ligne : les classes du fichier, la ouverte cochée", [n for _, n in lignes] == list(FICHIER)
     and [n for c, n in lignes if c] == ["C30/37"], lignes)
 r3 = req(action="choisir", etat=E0, role="ligne", nom="C20/25")
-chk("un clic dans le sélecteur ouvre la classe", r3["etat"]["consultations"][0]["classes"]["classe"] == "C20/25" and "Béton C20/25" in r3["resultat"])
+chk("un clic dans le sélecteur ouvre la classe", r3["etat"]["consultations"][0]["classes"]["beton"] == "C20/25" and "Béton C20/25" in r3["resultat"])
 
 # ================================================================================================ 3. aciers
 print("\n=== 3 · Aciers d'armature")
@@ -361,8 +361,8 @@ chk("les deux γ_s sont nommés dans l'en-tête : bureau 1,5, EN 1992-1-1 1,15",
 chk("le verdict : f_yk = 500 MPa ; f_yd 333 (bureau) et 435 (EN 1992-1-1)", "Acier B500" in ra["resultat"]
     # (le harnais suit : « EN 1992-1-1 : f_yd = 435 MPa », la source d'abord — relecture adverse du 07/11/2026)
     and re.search(r"bureau\s?: fyd\s?=\s?333\s?MPa", texte(ra["resultat"])) and re.search(r"EN 1992-1-1\s?: fyd\s?=\s?435\s?MPa", texte(ra["resultat"])))
-ra4 = saisir(ra["etat"], "aciers/nuance", "400")
-chk("la nuance B400 (segment) : la rangée et la fiche suivent", ra4["etat"]["consultations"][0]["aciers"]["nuance"] == 400
+ra4 = saisir(ra["etat"], "aciers/fyk", "400")
+chk("la nuance B400 (segment) : la rangée et la fiche suivent", ra4["etat"]["consultations"][0]["aciers"]["fyk"] == 400
     and [n for on, n, _ in rangees(vue(ra4, "tableau")["svg"]) if on] == ["B400"] and "Acier B400" in ra4["resultat"])
 chk("le γ_s du bureau est dit « à confirmer » pour l'annexe nationale belge (EN 1992-1-1)", "annexe nationale belge est à confirmer" in ra["resultat"])
 
@@ -491,14 +491,14 @@ chk("la fenêtre a ses sources en tête (la liste du bureau, la norme, le calcul
 
 # ================================================================================================ 8. saisies
 print("\n=== 8 · Saisies, refus, échappement, consultations")
-for ch, val, mot in (("rubrique", "acier", "Rubrique inconnue"), ("classes/classe", "C45/55", "n'est pas proposé"),
-                     ("aciers/nuance", "450", "n'est pas proposé"), ("armatures/d", "18", "n'est pas proposé"),
+for ch, val, mot in (("rubrique", "acier", "Rubrique inconnue"), ("classes/beton", "C45/55", "n'est pas proposé"),
+                     ("aciers/fyk", "450", "n'est pas proposé"), ("armatures/d", "18", "n'est pas proposé"),
                      ("enrobages/delta_dev", "3", "n'est pas proposé"), ("enrobages/r", "R45", "n'est pas proposé"),
                      ("classes/inconnu", "x", "Champ inconnu"), ("ailleurs/x", "1", "Champ inconnu")):
     out = saisir(E0, ch, val)
     chk(f"« {ch} = {val} » est refusé (« {mot} »), la note intacte", out["ok"] and mot in (out["message"] or "") and out["etat"] == E0, out.get("message"))
 for abime, mot in (({"consultations": [{"rubrique": "metal"}]}, "rubrique inconnue"),
-                   ({"consultations": [{"classes": {"classe": "C99/115"}}]}, "n'est pas proposé"),
+                   ({"consultations": [{"classes": {"beton": "C99/115"}}]}, "n'est pas proposé"),
                    ({"consultations": "x"}, "doit être une liste"), ({"consultations": [3]}, "illisible")):
     try:
         D.normaliser(abime)
@@ -607,7 +607,7 @@ chk("mutation « le nom échappé n'est plus échappé » : le contrôle d'écha
 
 # ================================================================================================ 10. relecture adverse
 print("\n=== 10 · Relecture adverse du 07/11/2026 : ce qu'elle a trouvé, figé ici")
-CHOIX = [("classes", "groupe"), ("classes", "classe"), ("aciers", "nuance"), ("armatures", "lecture"), ("armatures", "d"),
+CHOIX = [("classes", "groupe"), ("classes", "beton"), ("aciers", "fyk"), ("armatures", "lecture"), ("armatures", "d"),
          ("enrobages", "tableau"), ("enrobages", "classe_expo"), ("enrobages", "classe_struct"), ("enrobages", "diam_barre"),
          ("enrobages", "delta_dev"), ("enrobages", "r")]
 
@@ -696,7 +696,7 @@ def notes_relues_en_silence() -> list:
     au lieu de lever l'erreur claire que le contrat demande."""
     out = []
     for abime in ([1, 2], "note", {"consultations": {}}, {"consultations": 0}, {"consultations": [{"pirate": 1}]},
-                  {"consultations": [{"classes": {"classe": "C30/37", "pirate": 1}}]}, {"consultations": [{"ancrages": [1]}]},
+                  {"consultations": [{"classes": {"beton": "C30/37", "pirate": 1}}]}, {"consultations": [{"ancrages": [1]}]},
                   {"consultations": [{"ancrages": {"tableau": 5}}]}, {"consultations": [{"ancrages": {"ligne": -1}}]},
                   {"consultations": [{"ancrages": {"ligne": True}}]}, {"consultations": [{"ancrages": {"x": 1}}]}):
         try:

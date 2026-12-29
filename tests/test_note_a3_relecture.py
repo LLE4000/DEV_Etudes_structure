@@ -138,7 +138,7 @@ for k, ex in DEFAUTS + LOURDS:
 
 # ===================================================================== 1. le taux d'un assemblage
 print("— 1. Le taux d'un assemblage : le même à l'écran, dans la note, dans les deux récapitulatifs")
-PINCE_KO = [("doubles_cornieres · p1 = 150 mm", asm("doubles_cornieres", None, {"prof_S": "HEA 450", "p1S_u": 150,
+PINCE_KO = [("doubles_cornieres · p1 = 150 mm", asm("doubles_cornieres", None, {"profil_S": "HEA 450", "p1S_u": 150,
                                                                                  "LC_u": 370})),
             ("éclisses · BM1", asm("eclisses", "BM1"))]
 

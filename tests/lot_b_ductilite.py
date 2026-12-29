@@ -37,36 +37,36 @@ def controles(compute, ame_mince):
                 and f"tw = {str(R.tw_S).replace('.', ',')} mm > 8,4 mm (poutre S355)" in a.why, a and a.why))
     out.append(("… et ajoute la phrase de l'étude SCI (plat en S355)", a is not None and PHRASE_SCI in a.why,
                 a and a.why))
-    R = compute(dict(nu_pl="S275", nu_S="S275"))
+    R = compute(dict(nuance_pl="S275", nuance_S="S275"))
     out.append(("S275 / S275, plat 10 mm, M20 : 10 ≤ 0,50·20 → ductilité assurée, aucun avis",
                 R.rec_tp and not _avis(R, "tp_duct") and R.duct["k_p"] == 0.50, str(R.duct)))
-    R = compute(dict(nu_pl="S235", nu_S="S235"))
+    R = compute(dict(nuance_pl="S235", nuance_S="S235"))
     out.append(("S235 : k = 0,50 (la valeur du S275, règle du site)", R.duct["k_p"] == 0.50 and R.rec_tp,
                 str(R.duct)))
-    R = compute(dict(nu_pl="S275", nu_S="S275", tp_u=12))
+    R = compute(dict(nuance_pl="S275", nuance_S="S275", tp_u=12))
     out.append(("S275, plat 12 mm > 10 mm mais âme portée ≤ 10 mm : l'un des deux suffit, aucun avis",
                 R.rec_tp and R.duct["ok_w"] and not R.duct["ok_p"] and not _avis(R, "tp_duct"), str(R.duct)))
-    R = compute(dict(prof_S=ame_mince, tp_u=12))
+    R = compute(dict(profil_S=ame_mince, tp_u=12))
     out.append((f"S355, plat 12 mm, poutre {ame_mince} (tw = {R.tw_S:g} ≤ 8,4 mm) : l'âme suffit, aucun avis",
                 R.rec_tp and R.duct["ok_w"] and not _avis(R, "tp_duct"), str(R.duct)))
-    R = compute(dict(nu_pl="S275", nu_S="S355"))
+    R = compute(dict(nuance_pl="S275", nuance_S="S355"))
     a = _avis(R, "tp_duct")
     out.append(("plat S275 de 10 mm (≤ 0,50·d) sur poutre S355 : assuré par le plat",
                 R.rec_tp and R.duct["ok_p"] and a is None, str(R.duct)))
-    R = compute(dict(nu_pl="S275", nu_S="S355", tp_u=12))
+    R = compute(dict(nuance_pl="S275", nuance_S="S355", tp_u=12))
     a = _avis(R, "tp_duct")
     out.append(("plat S275 de 12 mm sur poutre S355 : avis, sans la phrase de l'étude SCI (plat hors S355)",
                 a is not None and PHRASE_SCI not in a.why and "0,50·d = 10 mm (plat S275)" in a.why, a and a.why))
-    R = compute(dict(nu_pl="S460 N/NL", nu_S="S460 N/NL", tp_u=12))
+    R = compute(dict(nuance_pl="S460 N/NL", nuance_S="S460 N/NL", tp_u=12))
     a = _avis(R, "duct_nc")
     out.append(("S460 N/NL / S460 N/NL : règle non couverte au-delà du S355 — avis « duct_nc », non bloquant",
                 a is not None and not a.block and not _avis(R, "tp_duct") and "S355" in a.msg
                 and not R.duct["couvert"], a and (a.msg + " | " + a.why)))
-    R = compute(dict(nu_pl="S460 N/NL", tp_u=12))
+    R = compute(dict(nuance_pl="S460 N/NL", tp_u=12))
     a = _avis(R, "tp_duct")
     out.append(("plat S460 N/NL sur poutre S355 trop épaisse : avis, le plat « non couvert au-delà du S355 »",
                 a is not None and "plat S460 N/NL : non couverte au-delà du S355" in a.why, a and a.why))
-    R = compute(dict(nu_pl=PERSO, fy_u=300, fu_u=430, bw_u=0.85))
+    R = compute(dict(nuance_pl=PERSO, fy_u=300, fu_u=430, bw_u=0.85))
     out.append(("plat « Personnalisé » f_y 300 (entre S275 et S355) : k = 0,42, celui de la nuance supérieure "
                 "(côté sûr, À VÉRIFIER)", R.duct["k_p"] == 0.42, str(R.duct)))
     # le prédimensionnement suit la même règle : plafond k·d du plat, sauf si l'âme portée suffit (tw ≤ k·d) — le
@@ -75,7 +75,7 @@ def controles(compute, ame_mince):
     plafonds = []
     for prof in ("HEA 400", "IPE 500", ame_mince):
         for nu, k in k_ecrit.items():
-            Rp = compute(dict(mode_calc=PREDIM, prof_S=prof, nu_pl=nu, nu_S=nu))
+            Rp = compute(dict(mode_calc=PREDIM, profil_S=prof, nuance_pl=nu, nuance_S=nu))
             pk = Rp.pd.pick
             d = pk.b["d"]
             att = float("inf") if Rp.tw_S <= k * d + 1e-9 else k * d
@@ -92,7 +92,7 @@ def controles(compute, ame_mince):
     a = _avis(R, "tp_duct")
     out.append(("plat de 8,43 mm : « tp = 8,43 mm > 0,42·d = 8,4 mm » (et non « 8,4 mm > 8,4 mm »)",
                 a is not None and "tp = 8,43 mm > 0,42·d = 8,4 mm (plat S355)" in a.why, a and a.why))
-    R = compute(dict(nu_pl=PERSO, fy_u=300, fu_u=430, bw_u=0.85))
+    R = compute(dict(nuance_pl=PERSO, fy_u=300, fu_u=430, bw_u=0.85))
     a = _avis(R, "tp_duct")
     out.append(("plat « Personnalisé » f_y 300 : avis sans la phrase de l'étude SCI (pas une nuance S355)",
                 a is not None and PHRASE_SCI not in a.why and "(plat f_y 300)" in a.why, a and a.why))
@@ -100,7 +100,7 @@ def controles(compute, ame_mince):
     vrai_k = DU.K_NUANCE
     DU.K_NUANCE = ((275.0, 0.50), (355.0, 0.40))
     try:
-        a = _avis(compute(dict(nu_pl="S460 N/NL", nu_S="S460 N/NL", tp_u=12)), "duct_nc")
+        a = _avis(compute(dict(nuance_pl="S460 N/NL", nuance_S="S460 N/NL", tp_u=12)), "duct_nc")
     finally:
         DU.K_NUANCE = vrai_k
     out.append(("l'avis « non couverte » lit ses k dans K_NUANCE (un k de 0,40 y paraît), jamais une copie écrite",
@@ -125,7 +125,7 @@ def controles_note(compute, generer_note):
     """[(nom, condition, info)] de la note PDF : l'avis long (plat S355 de 12,5 mm, poutre portée S460 N/NL) garde la
     phrase de l'étude SCI ENTIÈRE (deux lignes), sans « … »."""
     import pymupdf
-    R = compute(dict(nu_S="S460 N/NL", tp_u=12.5))
+    R = compute(dict(nuance_S="S460 N/NL", tp_u=12.5))
     t = " ".join(pymupdf.open(stream=generer_note(R, {}), filetype="pdf")[0].get_text().split())
     return [("note PDF : l'avis long (poutre S460 N/NL, plat de 12,5 mm) garde la phrase de l'étude SCI entière, sans « … »",
              PHRASE_SCI in t, t[t.find("Ductilit"):][:400])]

@@ -60,7 +60,7 @@ from acier.assemblages import note_a3_textes as TX_A  # noqa: E402
 from acier.assemblages import materiau as MT  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC, benchmark as B_DC,  # noqa: E402
                                                                developpement as DV_DC)
-from parite_double_corniere import materiau_du_corrige  # noqa: E402
+from parite_double_corniere import corrige_lu, materiau_du_corrige  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import moteur as M_PA, benchmark as B_PA, developpement as DV_PA  # noqa: E402
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (moteur as M_DCP, benchmark as B_DCP,  # noqa: E402
                                                                       developpement as DV_DCP)
@@ -100,7 +100,7 @@ def _bancs(moteur, banc):
 
 def _corrige():
     with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as fh:
-        ref = json.load(fh)
+        ref = corrige_lu(json.load(fh))
     avant = MT.table_du_site
     MT.table_du_site = materiau_du_corrige(ref)
     try:
@@ -112,11 +112,11 @@ def _corrige():
 # les CAS DE COUVERTURE : les branches que ni les bancs ni les cas gelés n'ouvrent (une vérification jamais active, un
 # chemin du moteur jamais pris) — chacun dit ce qu'il doit ouvrir, et le §0 le contrôle
 from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import entrees as E_DCP  # noqa: E402
-_LONG = dict(opt_blf="Oui", prof_S="IPE 600")
+_LONG = dict(opt_blf="Oui", profil_S="IPE 600")
 COUVERTURE = {
     "plat d'âme poutre–poutre": [
-        ("assemblage long (βLf < 1)", M_PA, dict(_LONG, n1_u=7, p1_u=60, hp_u=440, prof_P="HEB 600", d_nt=0, l_n=0), "βLf"),
-        ("plat long, section ABCD réduite", M_PA, dict(prof_S="IPE 400", d_nt=0, l_n=0, g_h=40, e2b_u=40, hp_u=290, n1_u=4,
+        ("assemblage long (βLf < 1)", M_PA, dict(_LONG, n1_u=7, p1_u=60, hp_u=440, profil_P="HEB 600", d_nt=0, l_n=0), "βLf"),
+        ("plat long, section ABCD réduite", M_PA, dict(profil_S="IPE 400", d_nt=0, l_n=0, g_h=40, e2b_u=40, hp_u=290, n1_u=4,
                                                        p1_u=70, V_Ed=400, bp_u=140), "fort")],
     "plat d'âme sur poteau": [
         ("deux files, 2e file vérifiée", M_PAP, dict(d_nt=40, l_n=150, n2_u=2, p2_u=60, bp_u=160), "m2"),
@@ -133,30 +133,30 @@ COUVERTURE = {
          "wtS wtP"),
         ("assemblage long (βLf < 1)", M_DCP, dict(_LONG, n1S_u=7, p1S_u=60, n1P_u=7, p1P_u=60, LC_u=440), "βLf")],
     "platine d'about poutre–poutre": [
-        ("assemblage long (βLf < 1)", M_PL, dict(_LONG, prof_P="HEB 650", n1_u=7, p1_u=60, hp_u=440, e1_u=40, d_nt=0, l_n=0,
+        ("assemblage long (βLf < 1)", M_PL, dict(_LONG, profil_P="HEB 650", n1_u=7, p1_u=60, hp_u=440, e1_u=40, d_nt=0, l_n=0,
                                                   V_Ed=500), "βLf"),
         ("une rangée, traction ELU, catégorie B", M_PL, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, cat="B"),
          "une-rangée glissement-tendu bvt ptT"),
         ("une rangée en chaînage", M_PL, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=150, nat_N=E_PLP.NAT_TYING),
          "une-rangée chaînage ptT wT"),
-        ("deux rangées, platine mince, âme élancée", M_PL, dict(prof_S="IPE 600", prof_P="HEB 650", n1_u=2, p1_u=70,
+        ("deux rangées, platine mince, âme élancée", M_PL, dict(profil_S="IPE 600", profil_P="HEB 650", n1_u=2, p1_u=70,
                                                                hp_u=150, e1_u=40, tp_u=6, N_Ed=40),
          "deux-rangées pression-décide âme-élancée"),
         ("p3 = 35 mm : méthode 1 du tronçon en T", M_PL, dict(p3_u=35, N_Ed=60), "méthode-1 mode-2"),
         ("p3 = 18 mm : boulons sur le cordon", M_PL, dict(p3_u=18, N_Ed=60), "bras-nul"),
         ("bp = p3 : pince latérale nulle", M_PL, dict(bp_u=90, N_Ed=60), "n-nul"),
         ("platine de 30 mm : mode 3", M_PL, dict(tp_u=30, p3_u=60, N_Ed=60), "mode-3"),
-        ("platine qui sort de la poutre porteuse", M_PL, dict(prof_P="HEA 200"), "débordante vlP")],
+        ("platine qui sort de la poutre porteuse", M_PL, dict(profil_P="HEA 200"), "débordante vlP")],
     "platine d'about sur poteau": [
         ("assemblage long (βLf < 1)", M_PLP, dict(_LONG, n1_u=7, p1_u=60, hp_u=440, e1_u=40, V_Ed=500), "βLf"),
-        ("une rangée, traction ELU, catégorie C", M_PLP, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, cat="C", classe="10.9"),
+        ("une rangée, traction ELU, catégorie C", M_PLP, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=60, cat="C", classe_boulon="10.9"),
          "une-rangée glissement-tendu bvt tfP"),
         ("une rangée en chaînage", M_PLP, dict(n1_u=1, hp_u=100, e1_u=50, N_Ed=150, nat_N=E_PLP.NAT_TYING),
          "une-rangée chaînage tfP wT"),
-        ("deux rangées, grugée, VEd fort", M_PLP, dict(prof_S="IPE 300", d_nt=60, l_n=160, n1_u=2, p1_u=70, hp_u=150, e1_u=40,
+        ("deux rangées, grugée, VEd fort", M_PLP, dict(profil_S="IPE 300", d_nt=60, l_n=160, n1_u=2, p1_u=70, hp_u=150, e1_u=40,
                                                        z_C=70, p3_u=90, bp_u=150, tp_u=6, V_Ed=300, N_Ed=40),
          "deux-rangées pression-décide réduction vgS"),
-        ("IPE 600 grugée : âme élancée", M_PLP, dict(prof_S="IPE 600", d_nt=50, l_n=160, z_C=60), "âme-élancée"),
+        ("IPE 600 grugée : âme élancée", M_PLP, dict(profil_S="IPE 600", d_nt=50, l_n=160, z_C=60), "âme-élancée"),
         ("p3 = 60 mm : méthode 1 de l'aile", M_PLP, dict(p3_u=60, N_Ed=60), "aile-méthode-1"),
         ("p3 = 15 mm : bras nuls", M_PLP, dict(p3_u=15, N_Ed=60), "bras-nul aile-bras-nul"),
         ("bp = p3 : pince latérale nulle", M_PLP, dict(bp_u=140, N_Ed=60), "n-nul"),
@@ -176,11 +176,11 @@ GELES = {
     "joint par éclisses": [
         ("chargé près de 100 % (M = 95 kN·m)", dict(combis=[dict(_D1[0], M=95), _D1[1]])),
         ("semelles différentes, catégorie C, service vérifié", dict(sym="Non", dis_i=E_EC.DEUX, w_i=140, cat="C",
-                                                                    classe="10.9", els="Oui")),
+                                                                    classe_boulon="10.9", els="Oui")),
         ("traction N = 300 kN et compression N = −300 kN", dict(combis=[dict(_D1[0], N=300), dict(_D1[1], N=-300)])),
         ("pince trop courte (e1 = 20 mm)", dict(e1_s=20)),
         ("M = 400 kN·m, V = 300 kN", dict(combis=[dict(_D1[0], M=400, V=300), _D1[1]])),
-        ("IPE 80", dict(prof_P="IPE 80"))],
+        ("IPE 80", dict(profil_P="IPE 80"))],
     "pied de poteau (vérification complète)": [
         ("chargé près de 100 % (N = 1 610 kN)", dict(N_Ed=1610)),
         ("traction N = −100 kN", dict(N_Ed=-100))],
@@ -202,13 +202,13 @@ def _pied(moteur, banc, listes):
     return out
 
 
-_ECL_DEUX = dict(sym="Non", dis_i=E_EC.DEUX, w_i=140, cat="C", classe="10.9", els="Oui")
+_ECL_DEUX = dict(sym="Non", dis_i=E_EC.DEUX, w_i=140, cat="C", classe_boulon="10.9", els="Oui")
 COUVERTURE.update({
     "joint par éclisses": [
         ("demi-plats intérieurs, catégorie C, service", M_EC, _ECL_DEUX, "pdi_i cti_i cbi_i els_cj_s els_se_i els_ec els_am"),
         ("traction et compression", M_EC, dict(combis=[dict(nom="ELU 1", N=300, V=88, M=22.88),
                                                        dict(nom="ELU 2", N=-300, V=-35, M=-12)]), "cce_f cte_f abl"),
-        ("catégorie B, fourrure, intérieur et extérieur", M_EC, dict(cat="B", classe="10.9", els="Oui", dis_s=E_EC.DEUX,
+        ("catégorie B, fourrure, intérieur et extérieur", M_EC, dict(cat="B", classe_boulon="10.9", els="Oui", dis_s=E_EC.DEUX,
                                                                      t_fo=10), "catégorie-B fourrure gl_f gl_w cci_f"),
         ("demi-plats intérieurs seuls, une combinaison", M_EC, dict(dis_s=E_EC.INT, combis=[dict(nom="ELU", N=250, V=60, M=30)]),
          "pdi_f cti_f"),
@@ -217,7 +217,7 @@ COUVERTURE.update({
               combis=[dict(nom="ELU", N=-200, V=150, M=60)]), "cci_s cti_i")],
     "pied de poteau (vérification complète)": [
         ("épaisseur requise infinie", M_PB, dict(tp_u=90, N_Ed=1200, Mx_Ed=200), "tp-infini"),
-        ("tige à crosse", M_PB, dict(typ_a=E_PB.TYPE_CROSSE, classe="4.6"), "crosse"),
+        ("tige à crosse", M_PB, dict(typ_a=E_PB.TYPE_CROSSE, classe_boulon="4.6"), "crosse"),
         ("tige scellée (ETA), périmètre complet", M_PB, dict(typ_a=E_PB.TYPE_ETA, eta_tau=12, eta_k1=8.5,
                                                              perim=E_PB.PERIM_TOUT), "eta"),
         ("tige scellée (ETA), NRk,s et VRk,s de l'ETA", M_PB, dict(typ_a=E_PB.TYPE_ETA, eta_tau=12, eta_nrks=150,
@@ -227,7 +227,7 @@ COUVERTURE.update({
          "eta-basse"),
         ("tige scellée (ETA), pry-out par l'adhérence", M_PB, dict(typ_a=E_PB.TYPE_ETA, eta_tau=5, eta_tau_ucr=10, hef=200, Vy_Ed=100),
          "eta-pry"),
-        ("profil creux", M_PB, dict(forme=E_PB.FORME_RHS, prof_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450,
+        ("profil creux", M_PB, dict(forme=E_PB.FORME_RHS, profil_c="Personnalisé", h_u=250, b_u=250, t_u=10, bp_u=450,
                                     lp_u=450, tp_u=20, w_x=350, w_y=350), "profil-creux"),
         ("traction seule", M_PB, dict(N_Ed=-200, Mx_Ed=0, My_Ed=0, Vy_Ed=0), "traction-seule"),
         ("compression seule", M_PB, dict(Mx_Ed=0, My_Ed=0, N_Ed=2000), "compression-seule"),
@@ -240,7 +240,7 @@ COUVERTURE.update({
                                                        N_Ed=-200), "eta-nonf"),
         ("tiges scellées, cônes séparés par paires", M_PB, dict(perim=E_PB.PERIM_TOUT, typ_a=E_PB.TYPE_ETA, eta_tau=5, eta_tau_ucr=12, hef=125, tp_u=30,
                                                                a_w=10, w_x=300, w_y=450, lp_u=550, N_Ed=0, Mx_Ed=20, My_Ed=10, Vy_Ed=0), "cones-separes"),
-        ("deux rangées au-delà de l'aile", M_PB, dict(perim=E_PB.PERIM_TOUT, prof_c="HEA 200", bp_u=300, lp_u=600, tp_u=30, ancr="M20", n_ay=6,
+        ("deux rangées au-delà de l'aile", M_PB, dict(perim=E_PB.PERIM_TOUT, profil_c="HEA 200", bp_u=300, lp_u=600, tp_u=30, ancr="M20", n_ay=6,
                                                       w_x=140, w_y=500, N_Ed=100, Mx_Ed=80, My_Ed=0), "rangées-au-nu"),
         ("appui direct", M_PB, dict(contact="Oui"), "appui-direct"),
         ("quatre rangées", M_PB, dict(n_ay=4, w_y=430, lp_u=600, N_Ed=100, Mx_Ed=150, My_Ed=0), "rangées-réparties"),
@@ -259,7 +259,7 @@ COUVERTURE.update({
         ("appui sur toute la platine", M_PM, dict(appui="Toute la platine (platine rigide, comme les logiciels d'ancrage)"),
          "appui-plein ncp"),
         ("appui sur toute la platine, l'âme gouverne", M_PM,
-         dict(appui=E_PB.APPUI_PLEIN, elems=[dict(E_PB.element_defaut(), prof="IPE 400")], bp_u=300, lp_u=580, ancr="M20",
+         dict(appui=E_PB.APPUI_PLEIN, elems=[dict(E_PB.element_defaut(), profil="IPE 400")], bp_u=300, lp_u=580, ancr="M20",
               tiges=[dict(x=x, y=y) for x in (-110, 110) for y in (-250, 250)], N_Ed=1200, Mx_Ed=0, My_Ed=0, Vy_Ed=0), "ame-plein"),
         ("disposition libre, deux éléments, raidisseur, torsion", M_PM,
          dict(tiges=[dict(x=-215, y=-180), dict(x=210, y=-200), dict(x=-200, y=190), dict(x=180, y=210), dict(x=0, y=-215),

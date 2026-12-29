@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur  # noqa: E402
 from parite_double_corniere import (  # noqa: E402
-    instantane, comparer, materiau_du_corrige, lu_par_le_site)
+    instantane, comparer, materiau_du_corrige, lu_par_le_site, corrige_lu, saisies, NOMS_DU_CORRIGE)
 
 OK, KO = [], []
 
@@ -67,13 +67,15 @@ rng = random.Random(20260921)
 cas = [dict(id=f"alea_{i:04d}", inputs=tirage(rng)) for i in range(N_CAS)]
 fichier = os.path.join(SCRATCH, "cas_oracle_double_corniere.json")
 with open(fichier, "w", encoding="utf-8") as fh:
-    json.dump(cas, fh, ensure_ascii=False)
+    # (4-B, 29/12/2026) la page HTML garde SES noms de saisies : les cas lui partent sous ces noms, et sa réponse est
+    # relue sous ceux du site (``corrige_lu``) — l'écart nommé de tests/parite_double_corniere.py
+    json.dump([dict(c, inputs=saisies(c["inputs"], NOMS_DU_CORRIGE)) for c in cas], fh, ensure_ascii=False)
 
 print(f"=== Oracle Node sur {N_CAS} cas aléatoires ===")
 proc = subprocess.run([NODE, ORACLE, HTML, fichier], capture_output=True, text=True,
                       timeout=600)
 chk("l'oracle Node s'exécute", proc.returncode == 0, proc.stderr[:300])
-attendus = json.loads(proc.stdout) if proc.returncode == 0 else []
+attendus = corrige_lu(json.loads(proc.stdout)) if proc.returncode == 0 else []
 
 total = 0
 divergents = []

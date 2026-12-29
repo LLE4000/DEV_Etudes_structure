@@ -59,12 +59,12 @@ def chk(nom, cond, info=""):
 
 # les DONNÉES DE BASE : ce qu'une proposition ne doit jamais toucher (les clés absentes d'une attache sont ignorées)
 BASE = ("V_Ed", "N_Ed", "H_Ed", "M_Ed", "nat_N",                                          # efforts
-        "prof_P", "prof_S", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u",   # profilés
-        "nu_P", "nu_S", "nu_pl", "nu_C", "fy_u", "fu_u", "bw_u",                          # aciers
+        "profil_P", "profil_S", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u",   # profilés
+        "nuance_P", "nuance_S", "nuance_pl", "nuance_C", "fy_u", "fu_u", "bw_u",                          # aciers
         "d_top", "z_C",                                                                   # niveaux
         "d_nt", "d_nb", "l_n", "r_n", "lt_ok", "g_h",                                     # grugeage, jeu
         "appui", "rec_S", "j_lat",                                                        # appui sur le poteau
-        "classe", "cat", "trou", "filet", "fix_P", "fix_S",                               # choix de l'ingénieur
+        "classe_boulon", "cat", "trou", "filet", "fix_P", "fix_S",                               # choix de l'ingénieur
         "eta_c", "pd_dmin", "pd_dmax", "k_e1", "k_p1", "k_e2",                            # règles du prédimensionnement
         "mode_calc")
 CATALOGUE = {c["n"] for c in DB["cornieres"]}
@@ -72,22 +72,22 @@ CATALOGUE = {c["n"] for c in DB["cornieres"]}
 # (les géométries sont VALIDES : une semelle qui heurte la poutre porteuse ne se règle pas par les boulons — ce cas-là
 #  a son contrôle, plus bas)
 JEUX = {
-    "plat_ame": [dict(), dict(prof_P="IPE 500", prof_S="IPE 300", V_Ed=120, N_Ed=20, d_top=0, d_nt=40, l_n=110, z_C=50),
-                 dict(prof_P="HEB 300", prof_S="HEA 240", nu_S="S235", V_Ed=70, M_Ed=2, d_nt=50, l_n=140, z_C=55),
-                 dict(prof_P="IPE 500", prof_S="IPE 300", V_Ed=180, N_Ed=20, d_top=0, d_nt=40, l_n=110, z_C=50)],
-    "doubles_cornieres": [dict(), dict(prof_P="IPE 500", prof_S="IPE 300", V_Ed=160, d_top=0, d_nt=40, l_n=110, z_C=50),
-                          dict(prof_P="HEB 300", prof_S="HEA 240", nu_S="S235", V_Ed=80, N_Ed=30, H_Ed=5, d_nt=50, l_n=140, z_C=55),
+    "plat_ame": [dict(), dict(profil_P="IPE 500", profil_S="IPE 300", V_Ed=120, N_Ed=20, d_top=0, d_nt=40, l_n=110, z_C=50),
+                 dict(profil_P="HEB 300", profil_S="HEA 240", nuance_S="S235", V_Ed=70, M_Ed=2, d_nt=50, l_n=140, z_C=55),
+                 dict(profil_P="IPE 500", profil_S="IPE 300", V_Ed=180, N_Ed=20, d_top=0, d_nt=40, l_n=110, z_C=50)],
+    "doubles_cornieres": [dict(), dict(profil_P="IPE 500", profil_S="IPE 300", V_Ed=160, d_top=0, d_nt=40, l_n=110, z_C=50),
+                          dict(profil_P="HEB 300", profil_S="HEA 240", nuance_S="S235", V_Ed=80, N_Ed=30, H_Ed=5, d_nt=50, l_n=140, z_C=55),
                           dict(V_Ed=200)],
-    "platine_about": [dict(), dict(prof_P="IPE 600", prof_S="IPE 400", V_Ed=260, d_top=0, d_nt=45, l_n=110, z_C=50),
-                      dict(prof_P="HEA 800", prof_S="IPE 600", nu_pl="S235", V_Ed=350, N_Ed=40, d_nt=60, l_n=160, z_C=65)],
-    "plat_ame_poteau": [dict(), dict(prof_P="HEB 240", prof_S="IPE 300", V_Ed=110, N_Ed=60, z_C=45),
-                        dict(appui="Âme du poteau", prof_P="HEA 300", prof_S="IPE 330", nu_S="S235", V_Ed=95, rec_S=0),
+    "platine_about": [dict(), dict(profil_P="IPE 600", profil_S="IPE 400", V_Ed=260, d_top=0, d_nt=45, l_n=110, z_C=50),
+                      dict(profil_P="HEA 800", profil_S="IPE 600", nuance_pl="S235", V_Ed=350, N_Ed=40, d_nt=60, l_n=160, z_C=65)],
+    "plat_ame_poteau": [dict(), dict(profil_P="HEB 240", profil_S="IPE 300", V_Ed=110, N_Ed=60, z_C=45),
+                        dict(appui="Âme du poteau", profil_P="HEA 300", profil_S="IPE 330", nuance_S="S235", V_Ed=95, rec_S=0),
                         dict(V_Ed=400)],
-    "doubles_cornieres_poteau": [dict(), dict(prof_P="HEB 240", prof_S="IPE 300", V_Ed=110, N_Ed=40, z_C=45),
-                                 dict(appui="Âme du poteau", prof_P="HEB 340", prof_S="IPE 330", V_Ed=95, M_Ed=2),
+    "doubles_cornieres_poteau": [dict(), dict(profil_P="HEB 240", profil_S="IPE 300", V_Ed=110, N_Ed=40, z_C=45),
+                                 dict(appui="Âme du poteau", profil_P="HEB 340", profil_S="IPE 330", V_Ed=95, M_Ed=2),
                                  dict(V_Ed=400)],
-    "platine_about_poteau": [dict(), dict(prof_P="HEB 240", prof_S="IPE 300", V_Ed=110, N_Ed=50, z_C=45),
-                             dict(appui="Âme du poteau", prof_P="HEB 340", prof_S="IPE 330", nu_pl="S235", V_Ed=95),
+    "platine_about_poteau": [dict(), dict(profil_P="HEB 240", profil_S="IPE 300", V_Ed=110, N_Ed=50, z_C=45),
+                             dict(appui="Âme du poteau", profil_P="HEB 340", profil_S="IPE 330", nuance_pl="S235", V_Ed=95),
                              dict(V_Ed=500)],
 }
 
@@ -289,7 +289,7 @@ cfg, u = saisies("platine_about", dict(V_Ed=400))
 html = A.sel_solution(cfg, u)
 chk("platine d'about, V = 400 kN : la section grugée bloque — l'écran ajoute « ou réduire le grugeage »",
     "Aucune solution avec ces profilés" in html and "ou réduire le grugeage" in html, html[:500])
-cfg, u = saisies("plat_ame", dict(prof_P="IPE 500", prof_S="IPE 300", V_Ed=180, d_top=30, d_nt=0, l_n=0, z_C=45))
+cfg, u = saisies("plat_ame", dict(profil_P="IPE 500", profil_S="IPE 300", V_Ed=180, d_top=30, d_nt=0, l_n=0, z_C=45))
 X = PR.chercher(cfg.predim["moteur"], cfg.S, A.a_calculer(cfg, u), "plat")
 html = A.sel_solution(cfg, u)
 chk("une géométrie des POUTRES non valide (la semelle de la secondaire heurte la principale : grugeage à 0) : aucune "
@@ -297,7 +297,7 @@ chk("une géométrie des POUTRES non valide (la semelle de la secondaire heurte 
     not X.solutions and X.blocage is None and X.geometrie is not None and any(a.id == "dnt_min" for a in X.geometrie.alerts)
     and "la géométrie n'est pas valide" in html and "Grugeage supérieur insuffisant" in html and "À corriger d'abord" in html
     and "data-choix=" not in html, html[:500])
-cfg, u = saisies("plat_ame_poteau", dict(prof_S="IPE 120", V_Ed=60))
+cfg, u = saisies("plat_ame_poteau", dict(profil_S="IPE 120", V_Ed=60))
 X = PR.chercher(cfg.predim["moteur"], cfg.S, A.a_calculer(cfg, u), "plat")
 html = A.sel_solution(cfg, u)
 chk("une poutre portée trop basse (IPE 120) : aucune disposition ne tient dans la hauteur ou ne passe — l'écran dit quoi "

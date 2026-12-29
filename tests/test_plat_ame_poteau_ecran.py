@@ -46,7 +46,7 @@ def chk(nom, cond, info=""):
 print("\n=== 6. Dessins ===")
 for nom, cas in (("aile", {}), ("âme b0", dict(appui=entrees.APPUI_AME)),
                  ("âme b1", dict(appui=entrees.APPUI_AME, g_h=155, bp_u=245)),
-                 ("âme recoupée", dict(appui=entrees.APPUI_AME, prof_S="HEA 300", rec_S=145, z_C=45,
+                 ("âme recoupée", dict(appui=entrees.APPUI_AME, profil_S="HEA 300", rec_S=145, z_C=45,
                                        hp_u=190, n1_u=3, p1_u=60, e1_u=35)),
                  ("grugée", dict(d_nt=50, d_nb=40, l_n=120, z_C=60, hp_u=240, n1_u=3))):
     Rd_ = moteur.compute(cas)
@@ -208,7 +208,7 @@ chk("le registre déclare le module DISPONIBLE, avec son court (≤ 18) et sa vi
     _t is not None and _t[0].id == "poutre_poteau" and _t[1].disponible
     and _t[1].court == "Plat d'âme/poteau" and len(_t[1].court) <= 18
     and 'role="img"' in _t[1].vignette)
-chk("acier/projet.py:description lit prof_S et prof_P sans changement",
+chk("acier/projet.py:description lit profil_S et profil_P sans changement",
     modele.description(entrees.defaults()).startswith("IPE 400 sur HEB 300"),
     modele.description(entrees.defaults()))
 

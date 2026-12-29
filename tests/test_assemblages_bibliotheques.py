@@ -120,8 +120,8 @@ chk("le texte dit la règle : f_y et f_u selon l'épaisseur, tableau 3.3 ANB, S3
     and "« S355 (fu 490) » suit le S355 belge (fu = 470 MPa)" in _t and "510" not in _t, _t)
 # (27/12/2026, étape 3 de la migration) les six rubriques Méthode, qui portaient aussi ce texte, sont parties avec
 # Streamlit ; reste l'aide du champ, la seule que le site écrit
-chk("l'aide de la nuance (doubles cornières) porte ce texte", EDC.CHAMPS["nu_P"].get("h") == _t,
-    str(EDC.CHAMPS["nu_P"].get("h"))[:200])
+chk("l'aide de la nuance (doubles cornières) porte ce texte", EDC.CHAMPS["nuance_P"].get("h") == _t,
+    str(EDC.CHAMPS["nuance_P"].get("h"))[:200])
 
 print("\n=== 6. Épaisseurs du prédimensionnement (3e passe, D4) : une seule bande du tableau 3.3 ANB ===")
 from acier import materiaux as MA  # noqa: E402

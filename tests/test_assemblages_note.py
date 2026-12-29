@@ -50,13 +50,14 @@ def chk(nom, cond, info=""):
           + (f"   [{info}]" if info and not cond else ""))
 
 
+from parite_double_corniere import corrige_lu, materiau_du_corrige as _corrige  # noqa: E402
+
 with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as fh:
-    REF = json.load(fh)
+    REF = corrige_lu(json.load(fh))
 # Lot A (16/11/2026) : cette suite compare au CORRIGÉ de référence (textes, nombres, dessins) ; elle tourne donc sur
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
-from parite_double_corniere import materiau_du_corrige as _corrige  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 SCRATCH = os.environ.get("TMPDIR", "/tmp")
 
@@ -157,7 +158,7 @@ var = {
     "ailes A soudées, MP = 0, sans grugeage": (dict(fix_P="Soudée", d_nt=0, l_n=0),
                                                [L2 + "cordons A : centrés, Leff totale (§4.5.1).",
                                                 "γM0 1,00 · γM2 1,25 (boulons, soudures, sections nettes)."]),
-    "ailes B soudées, cat C": (dict(fix_S="Soudée", cat="C", classe="10.9"),
+    "ailes B soudées, cat C": (dict(fix_S="Soudée", cat="C", classe_boulon="10.9"),
                                ["Cordons B : MS = VEd·z + |MEd| = 11,76 kNm, Leff totale (§4.5.1) ; groupe P : "
                                 "0,80·Fv,Rd (MSB P5 §4.2.1.2).",
                                 "Grugeage : section réduite (MSB P5 §4.2.4) ; γM0 1,00 · γM2 1,25 · γM3 1,25 ; maintenue au déversement."]),
@@ -165,7 +166,7 @@ var = {
                                  ["Cordons B : MS = VEd·z + |MEd| = 11,76 kNm, Leff totale (§4.5.1).",
                                   "Cordons A : MP = 6,25 kNm par cornière, Leff totale (§4.5.1).",     # quatre lignes : options cumulées (D1)
                                   "Grugeage : flexion de la section réduite (MSB P5 §4.2.4) ; γM0 1,00 · γM2 1,25 ; maintenue au déversement."]),
-    "γM2 ≠ γM2,net, cat C": (dict(g_M2n=1.2, cat="C"),
+    "γM2 ≠ γM2,net, cat C": (dict(gamma_M2n=1.2, cat="C"),
                              [HYP_DEFAUT[1], "Grugeage (MSB P5 §4.2.4) ; γM0 1,00 · γM2 1,25 · γM2,net 1,20 · γM3 1,25 ; "
                               "maintenue au déversement (saisie)."]),
 }

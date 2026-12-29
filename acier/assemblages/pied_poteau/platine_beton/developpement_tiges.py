@@ -47,13 +47,13 @@ def ta(R, c, complet=True):
     """Traction d'une tige, acier : min(Ft,Rd ; NRd,s ; adhérence) — la tige la plus tendue (répartition élastique)."""
     u = R.u
     As, fub = ("As", R.As), ("fub", R.f_ub)
-    lignes = [Sub("Ft,Rd", "0.9*fub*As/g/1000", dict(fub=fub, As=As, g=("γM2", u.g_M2)), kn(R.Ft_EC3), "kN")]
+    lignes = [Sub("Ft,Rd", "0.9*fub*As/g/1000", dict(fub=fub, As=As, g=("γM2", u.gamma_M2)), kn(R.Ft_EC3), "kN")]
     if R.f_yb > 0:
-        lignes.append(Sub("γMs,N", "max(1.4, 1.2*fu/fy)", dict(fu=("fuk", R.f_ub), fy=("fyk", R.f_yb)), R.g_Ms_N, ""))
+        lignes.append(Sub("γMs,N", "max(1.4, 1.2*fu/fy)", dict(fu=("fuk", R.f_ub), fy=("fyk", R.f_yb)), R.gamma_Ms_N, ""))
     if complet and R.get("eta") and u.eta_nrks > 0:
-        lignes.append(Sub("NRd,s", "N/g", dict(N=("NRk,s", u.eta_nrks), g=("γMs,N", R.g_Ms_N)), kn(R.N_Rd_s), "kN"))
+        lignes.append(Sub("NRd,s", "N/g", dict(N=("NRk,s", u.eta_nrks), g=("γMs,N", R.gamma_Ms_N)), kn(R.N_Rd_s), "kN"))
     else:
-        lignes.append(Sub("NRd,s", "As*fu/g/1000", dict(As=As, fu=("fuk", R.f_ub), g=("γMs,N", R.g_Ms_N)), kn(R.N_Rd_s),
+        lignes.append(Sub("NRd,s", "As*fu/g/1000", dict(As=As, fu=("fuk", R.f_ub), g=("γMs,N", R.gamma_Ms_N)), kn(R.N_Rd_s),
                           "kN"))
     modes = dict(a=("Ft,Rd", kn(R.Ft_EC3)), b=("NRd,s", kn(R.N_Rd_s)))
     if complet and R.get("Ft_bond") is not None:
@@ -62,7 +62,7 @@ def ta(R, c, complet=True):
                               kn(R.Ft_bond), "kN"))
         else:
             lignes.append(Sub("NRd,p", "pi*d*h*t/g/1000", dict(d=("d", R.d_a), h=("hef", u.hef), t=("τRk", u.eta_tau),
-                                                                g=("γMc", u.g_Mc)), kn(R.Ft_bond), "kN"))
+                                                                g=("γMc", u.gamma_Mc)), kn(R.Ft_bond), "kN"))
         modes["c"] = ("Ft,bond,Rd" if _tete(R) == "crosse" else "NRd,p", kn(R.Ft_bond))
     lignes.append(Sub("Ft,anc", "min(" + ", ".join(modes) + ")", modes, c.Rd, "kN"))
     ou = "Tige la plus tendue (répartition élastique : platine rigide, tiges tendues seules)"
@@ -100,7 +100,7 @@ def _f2vb(R, lignes):
     u = R.u
     lignes.append(Sub("αb", "0.44 - 0.0003*fy", dict(fy=("fyb", R.f_yb)), R.alpha_b, ""))
     lignes.append(Sub("F2,vb,Rd", "ab*fu*As/g/1000", dict(ab=("αb", R.alpha_b), fu=("fub", R.f_ub), As=("As", R.As),
-                                                          g=("γM2", u.g_M2)), kn(R.F2vb), "kN"))
+                                                          g=("γM2", u.gamma_M2)), kn(R.F2vb), "kN"))
 
 
 def _vrds(R, lignes):
@@ -109,10 +109,10 @@ def _vrds(R, lignes):
     fuk, fyk = ("fuk", R.f_ub), ("fyk", R.f_yb)
     k6 = 0.6 if R.f_ub <= 500 else 0.5
     if R.f_yb > 0 and R.f_ub <= 800.0 and R.f_yb / R.f_ub <= 0.8 + 1e-12:
-        lignes.append(Sub("γMs,V", "max(1.25, fu/fy)", dict(fu=fuk, fy=fyk), R.g_Ms_V, ""))
+        lignes.append(Sub("γMs,V", "max(1.25, fu/fy)", dict(fu=fuk, fy=fyk), R.gamma_Ms_V, ""))
     else:
         lignes.append(Texte("γMs,V = 1,5 (fuk > 800 N/mm² ou fyk/fuk > 0,8)"))
-    g = ("γMs,V", R.g_Ms_V)
+    g = ("γMs,V", R.gamma_Ms_V)
     if R.get("eta") and u.eta_vrks > 0:
         lignes.append(Sub("VRd,s,0", "V/g", dict(V=("VRk,s", u.eta_vrks), g=g), kn(R.VRd_s0), "kN"))
     else:
@@ -171,7 +171,7 @@ def _vrds_tige(R, t, lignes):
     lignes += [Sub("MRk,s,i", "1.2*W*fu*max(0, 1 - N/NRd)/1e6", dict(W=("Wel", wel), fu=("fuk", R.f_ub), N=("Ft,Ed,i", t["T"]),
                                                                      NRd=("NRd,s", kn(R.N_Rd_s))), mrk / 1e6, "kNm"),
                Sub("VRd,s,i", "min(V0, 2*M*1e6/l/g/1000)", dict(V0=("VRd,s,0", kn(R.VRd_s0)), M=("MRk,s,i", mrk / 1e6), l=("l", l_),
-                                                               g=("γMs,V", R.g_Ms_V)), kn(t["VRd_s"]), "kN")]
+                                                               g=("γMs,V", R.gamma_Ms_V)), kn(t["VRd_s"]), "kN")]
     return "VRd,s,i", kn(t["VRd_s"])
 
 
@@ -260,7 +260,7 @@ def cone(R, c):
                                                          A0=("A⁰c,N", k["Ac0"]), ps=("ψs,N", k["psi_s"]),
                                                          pre=("ψre,N", k["psi_re"]), pec=("ψec,N", k["psi_ec"])),
                       kn(k["NRk"]), "kN"))
-    lignes.append(Sub("NRd,c", "N/g", dict(N=("NRk,c", kn(k["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN"))
+    lignes.append(Sub("NRd,c", "N/g", dict(N=("NRk,c", kn(k["NRk"])), g=("γMc", u.gamma_Mc)), c.Rd, "kN"))
     ou = (qui + (" ; k1 " if k.get("idx") else ", k1 ") + ("de l'ETA" if (R.get("eta") and u.eta_k1 > 0) else
                                                           ("fissuré" if R.fiss else "non fissuré")) + ", ψM,N = 1 (conservatif)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, element, T, "NRd,c"))
@@ -304,14 +304,14 @@ def pull(R, c):
                                                              A0=("A⁰p,N", p["Ap0"]), ps=("ψs,N", p["psi_s"]),
                                                              pre=("ψre,N", p["psi_re"]), pec=("ψec,N", p["psi_ec"])),
                           kn(p["NRk"]), "kN"))
-        lignes.append(Sub("NRd,p", "N/g", dict(N=("NRk,p", kn(p["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN"))
+        lignes.append(Sub("NRd,p", "N/g", dict(N=("NRk,p", kn(p["NRk"])), g=("γMc", u.gamma_Mc)), c.Rd, "kN"))
         ou = (qui + " ; " if p.get("idx") else "Groupe des tiges scellées tendues : ") + "τRk de l'ETA, ψg,Np = 1 (conservatif)"
         return D.Developpement(c.key, ou, lignes, D.fin(c, element, T, "NRd,p"))
     p = R.pull
     lignes = [Sub("Ah", "pi/4*(dh**2 - d**2)", dict(dh=("dh", u.d_h), d=("d", R.d_a)), p["Ah"], "mm²"),
               Sub("NRk,p", "k2*A*fck/1000", dict(k2=("k2", p["k2"]), A=("Ah", p["Ah"]), fck=("fck", R.fck)), kn(p["NRk"]),
                   "kN"),
-              Sub("NRd,p", "N/g", dict(N=("NRk,p", kn(p["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN")]
+              Sub("NRd,p", "N/g", dict(N=("NRk,p", kn(p["NRk"])), g=("γMc", u.gamma_Mc)), c.Rd, "kN")]
     ou = "Tête de la tige la plus tendue, k2 " + ("fissuré" if R.fiss else "non fissuré")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus tendue", "Tmax", "NRd,p"))
 
@@ -360,7 +360,7 @@ def edge(R, c):
     lignes += [Sub("ψh,V", "max(1, sqrt(1.5*c1/h))", dict(c1=("c1", c1), h=("hc", u.hc_u)), b["psi_h"], ""),
                Sub("VRk,c", "V0*A/A0*ps*ph", dict(V0=("V⁰Rk,c", kn(b["V0"])), A=("Ac,V", b["Ac"]), A0=("A⁰c,V", b["Ac0"]),
                                                   ps=("ψs,V", b["psi_s"]), ph=("ψh,V", b["psi_h"])), kn(b["VRk"]), "kN"),
-               Sub("VRd,c", "V/g", dict(V=("VRk,c", kn(b["VRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN")]
+               Sub("VRd,c", "V/g", dict(V=("VRk,c", kn(b["VRk"])), g=("γMc", u.gamma_Mc)), c.Rd, "kN")]
     ou = ("Bord le plus défavorable, rangée la plus proche (trous normaux), k9 " + ("fissuré" if R.fiss else "non fissuré")
           + " ; ψec,V = ψα,V = ψre,V = 1")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Bord du massif", "VEd", "VRd,c"))
@@ -372,7 +372,7 @@ def pry(R, c):
     u, p = R.u, R.pryout
     k1 = u.eta_k1 if (R.get("eta") and u.eta_k1 > 0) else None
     g = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges], u.bc_u, u.lc_u, 0.0,
-                      0.0, u.g_Mc, k1=k1)
+                      0.0, u.gamma_Mc, k1=k1)
     lignes = [Sub("N⁰Rk,c", "k1*sqrt(fck)*h**1.5/1000", dict(k1=("k1", g["k1"]), fck=("fck", R.fck), h=("hef", u.hef)),
                   kn(g["N0"]), "kN"),
               Texte("Ac,N,g = " + D.fmt(g["Ac"]) + " mm² (réunion des carrés scr,N centrés sur toutes les tiges, coupés aux "
@@ -394,7 +394,7 @@ def pry(R, c):
                 Sub("NRk,p,g", "N0*A/s**2*ps*pre", dict(N0=("N⁰Rk,p", kn(a["N0"])), A=("Ap,N,g", a["Ap"]), s=("scr,Np", a["scr"]),
                                                         ps=("ψs,Np,g", a["psi_s"]), pre=("ψre,N", a["psi_re"])), kn(a["NRk"]), "kN"),
                 Sub("NRk,g", "min(a, b)", dict(a=("NRk,c,g", kn(g["NRk"])), b=("NRk,p,g", kn(a["NRk"]))), N[1], "kN")]
-    lignes.append(Sub("VRd,cp", "k8*N/g", dict(k8=("k8", p["k8"]), N=N, g=("γMc", u.g_Mc)), c.Rd, "kN"))
+    lignes.append(Sub("VRd,cp", "k8*N/g", dict(k8=("k8", p["k8"]), N=N, g=("γMc", u.gamma_Mc)), c.Rd, "kN"))
     ou = "Toutes les tiges, sans excentrement ; k8 = " + D.fmt(p["k8"]) + (" (hef < 60 mm)" if u.hef < 60 else " (hef ≥ 60 mm)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Groupe", "VEd", "VRd,cp"))
 

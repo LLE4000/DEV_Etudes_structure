@@ -392,24 +392,24 @@ def _poser(**champs) -> list:
 # (les huit), depuis son départ « neuf » : il pose ses champs communs, des efforts NON NULS et RONDS (un effort nul n'a pas
 # d'écho ; un départ non rond ne voit pas une écriture arrondie) — chaque champ posé est sondé depuis lui (voir
 # ``differentiel``). La règle « tout champ aussi depuis la note neuve » reste à l'étape 5 (reliquats 35 et 48).
-_COMMUNS_DC = dict(V_Ed="125", N_Ed="20", H_Ed="10", M_Ed="5", k_rot="0,8", g_M2="1,25")
+_COMMUNS_DC = dict(V_Ed="125", N_Ed="20", H_Ed="10", M_Ed="5", k_rot="0,8", gamma_M2="1,25")
 DEPARTS_EN_PLUS["assemblages"] = [
     ("doubles cornières (poutre-poutre), champs communs non nuls", "note neuve (doubles cornières)",
      _poser(LC_u="190", **_COMMUNS_DC)),
     ("doubles cornières sur poteau, champs communs non nuls", "doubles_cornieres_poteau : neuf",
      _poser(LC_u="290", **_COMMUNS_DC)),
     ("plat d'âme (poutre-poutre), champs communs non nuls", "plat_ame : neuf",
-     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", gamma_M2="1,25", tp_u="10")),
     ("plat d'âme sur poteau, champs communs non nuls", "plat_ame_poteau : neuf",
-     _poser(V_Ed="125", N_Ed="20", M_Ed="5", g_M2="1,25", tp_u="10")),
+     _poser(V_Ed="125", N_Ed="20", M_Ed="5", gamma_M2="1,25", tp_u="10")),
     ("platine d'about (poutre-poutre), champs communs non nuls", "platine_about : neuf",
-     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+     _poser(V_Ed="125", N_Ed="20", gamma_M2="1,25", tp_u="10")),
     ("platine d'about sur poteau, champs communs non nuls", "platine_about_poteau : neuf",
-     _poser(V_Ed="125", N_Ed="20", g_M2="1,25", tp_u="10")),
+     _poser(V_Ed="125", N_Ed="20", gamma_M2="1,25", tp_u="10")),
     ("pied de poteau, champs communs non nuls", "platine_beton : neuf",
-     _poser(N_Ed="300", T_Ed="5", Mx_Ed="50", My_Ed="30", Vx_Ed="10", Vy_Ed="40", g_M2="1,25", tp_u="25")),
+     _poser(N_Ed="300", T_Ed="5", Mx_Ed="50", My_Ed="30", Vx_Ed="10", Vy_Ed="40", gamma_M2="1,25", tp_u="25")),
     ("joint par éclisses, champs communs", "eclisses : neuf (le joint de la note du bureau, deux combinaisons)",
-     _poser(g_M2="1,25")),
+     _poser(gamma_M2="1,25")),
 ]
 # (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) LE GARDE-CORPS : deux angles morts mesurés par la
 # vérification du plan (constat C4). N_Rd et V_Rd d'une cheville n'étaient sondés que depuis l'ELS (la note neuve), où les

@@ -69,10 +69,10 @@ VARIANTES = ("toutes", "extremes", "eta")
 # ------------------------------------------------------------- contenu
 def _prof(R, X):
     u = R.u
-    if u["prof_" + X] == PERSO:
+    if u["profil_" + X] == PERSO:
         return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
                 + " tf " + ES.saisie(R["tf_" + X], 1))
-    return u["prof_" + X]
+    return u["profil_" + X]
 
 
 def lignes_entete(R):
@@ -81,11 +81,11 @@ def lignes_entete(R):
     (page 2)."""
     u = R.u
     grugee = bool(N(u.d_nt) or N(u.d_nb))
-    l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
-          + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
-          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C)
+    l1 = ("Principale " + _prof(R, "P") + " " + u.nuance_P
+          + "    |    Secondaire " + _prof(R, "S") + " " + u.nuance_S + (" · grugée" if grugee else "")
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nuance_C)
     if R.bolt_S or R.bolt_P:
-        b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
+        b = ("Boulons " + R.boulon + " " + u.classe_boulon + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
              + (" surdim." if R.k_trou != 1 else ""))
     else:
         b = "Cornières soudées"
@@ -126,9 +126,9 @@ def segments_hypotheses(R):
     if R.cas_g > 0:
         seg.append(("grugeage : flexion de la section réduite (MSB P5 §4.2.4)", "grugeage : section réduite (MSB P5 §4.2.4)",
                     "grugeage (MSB P5 §4.2.4)"))
-    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM2 " + ES.saisie(N(u.g_M2), 2),
-                                                       N(u.g_M2), N(u.g_M2n))))
+    suffixe = " · γM3 " + ES.saisie(N(u.gamma_M3), 2) if u.cat != "A" else ""
+    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.gamma_M0), 2) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2),
+                                                       N(u.gamma_M2), N(u.gamma_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
     if s_:
@@ -726,10 +726,10 @@ class PlanPrincipe:
         R, doc = self.R, self.doc
         u = R.u
         if R.bolt_S or R.bolt_P:
-            fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
+            fix = ("Boulons " + R.boulon + " " + u.classe_boulon + " – trous Ø" + ES.saisie(R.d_0, 0)
                    + " – S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " · P 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")"
                    if R.bolt_S and R.bolt_P else
-                   "Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0))
+                   "Boulons " + R.boulon + " " + u.classe_boulon + " – trous Ø" + ES.saisie(R.d_0, 0))
             if not R.bolt_S:
                 fix += " · ailes B soudées a " + ES.saisie(N(u.a_S), 0)
             if not R.bolt_P:
@@ -741,8 +741,8 @@ class PlanPrincipe:
         vis = "par boulon : " + UR.visserie(R, doc.get("visserie")) if (R.bolt_S or R.bolt_P) else ""
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – doubles cornières d'âme", ident or "—", 0.185),
-                 ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C, "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
+                 ("POUTRES", "P : " + _prof(R, "P") + " " + u.nuance_P, "S : " + _prof(R, "S") + " " + u.nuance_S, 0.165),
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nuance_C, "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

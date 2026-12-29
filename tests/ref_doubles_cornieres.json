@@ -133,8 +133,8 @@
  },
  "ipe600_heb600": {
   "inp": {
-   "prof_S": "IPE 600",
-   "prof_P": "HEB 600",
+   "profil_S": "IPE 600",
+   "profil_P": "HEB 600",
    "V_Ed": 250
   },
   "checks": {
@@ -272,11 +272,11 @@
  },
  "s275_grugee": {
   "inp": {
-   "prof_S": "IPE 600",
-   "prof_P": "HEB 600",
-   "nu_P": "S275",
-   "nu_S": "S275",
-   "nu_C": "S275",
+   "profil_S": "IPE 600",
+   "profil_P": "HEB 600",
+   "nuance_P": "S275",
+   "nuance_S": "S275",
+   "nuance_C": "S275",
    "d_nt": 40,
    "l_n": 120,
    "V_Ed": 250

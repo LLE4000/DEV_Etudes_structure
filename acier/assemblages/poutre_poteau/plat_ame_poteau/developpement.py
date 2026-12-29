@@ -22,8 +22,8 @@ def _gT(R):
 
 def _bvT(R, c):
     u = R.u
-    g = (R.u.g_M2, R.u.g_Mu)
-    lignes = [B.fv_rd(R, g=u.g_Mu, g_sym="γMu", nom="Fv,Rd,u", res=R.Fv_Rd_u),
+    g = (R.u.gamma_M2, R.u.gamma_Mu)
+    lignes = [B.fv_rd(R, g=u.gamma_Mu, g_sym="γMu", nom="Fv,Rd,u", res=R.Fv_Rd_u),
               B.reprise("Fb,hor,Rd (plat)", R.Fbh_L, "kN", "pdL"),
               Sub("Fb,hor,u (plat)", "Fbh*gM2/gMu", dict(Fbh=("Fb,hor,Rd", R.Fbh_L), gM2=("γM2", g[0]), gMu=("γMu", g[1])),
                   R.FbT_L, "kN"),
@@ -34,7 +34,7 @@ def _bvT(R, c):
                                                      FbS=("Fb,hor,u (âme)", R.FbT_S)), c.Rd, "kN"),
               Sub("NEd/n", "N/n", dict(N=("NEd", R.N_ty), n=("n", R.n_b)), c.Ed, "kN")]
     ou = ("Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, dans le plan du plat — elle cisaille les "
-          + str(R.n_b) + " boulons et les appuie à l'horizontale (γMu = " + ES.saisie(u.g_Mu, 2) + ")")
+          + str(R.n_b) + " boulons et les appuie à l'horizontale (γMu = " + ES.saisie(u.gamma_Mu, 2) + ")")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Par boulon", "NEd/n", "FRd,u"))
 
 
@@ -42,7 +42,7 @@ def _bloc_traction(R, c, piece, t_sym, t, fu, fy, Ah_sym, Ah, e2_sym, e2, e1_sym
     """Rupture de bloc EN TRACTION (§3.10.2(2)) : cas 1 entre rangées, cas 2 vers le bord libre (aires du MSB P5)."""
     u = R.u
     v = dict(fu=("fu", fu), t=(t_sym, t), n1=("n1", R.n_1), p1=("p1", R.p_1), d0=("d0", R.d_0), g=_gT(R), fy=("fy", fy),
-             Ah=(Ah_sym, Ah), gM0=("γM0", u.g_M0))
+             Ah=(Ah_sym, Ah), gM0=("γM0", u.gamma_M0))
     if R.n_2 > 1:
         ah = Sub(Ah_sym, "e2 + (n2 - 1)*p2 - (n2 - 0.5)*d0", dict(e2=(e2_sym, e2), n2=("n2", R.n_2), p2=("p2", u.p2_u),
                                                                   d0=("d0", R.d_0)), Ah, "mm")
@@ -86,7 +86,7 @@ def _ahP(R, c):
                    Sub("η1", "hp/dc", dict(hp=("hp", R.h_p), dc=("dc", dc)), e1, ""),
                    Sub("Mpl", "fu*tw**2/4", dict(fu=("fu,P", R.fu_P), tw=("twP", R.tw_P)), mpl, "N·mm/mm"),
                    Sub("FRd,u", "8*Mpl/(gMu*(1 - b1))*(eta1 + 1.5*sqrt(1 - b1))/1000",
-                       dict(Mpl=("Mpl", mpl), gMu=("γMu", u.g_Mu), b1=("β1", b1), eta1=("η1", e1)), c.Rd, "kN")]
+                       dict(Mpl=("Mpl", mpl), gMu=("γMu", u.gamma_Mu), b1=("β1", b1), eta1=("η1", e1)), c.Rd, "kN")]
     ou = ("Chaînage : l'âme du poteau (twP = " + fmt(R.tw_P) + " mm, partie droite dc) fléchit hors de son plan sous le "
           "plat — SCI P358 Check 14")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme du poteau", "NEd", "FRd,u"))
@@ -97,7 +97,7 @@ def _wT(R, c):
     l_ = ("ℓ", R.Lw1)
     lignes = [Sub("ℓ", "hp - 2*a", dict(hp=("hp", R.h_p), a=("a", R.a_w)), R.Lw1, "mm"),
               Sub("qx", "N*1000/(2*l)", dict(N=("NEd", R.N_ty), l=l_), c.Ed, "N/mm"),
-              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R.fuw), bw=("βw", R.bww), gMu=("γMu", u.g_Mu)), R.fvw_u,
+              Sub("fvw,u", "fu/(sqrt(3)*bw*gMu)", dict(fu=("fu", R.fuw), bw=("βw", R.bww), gMu=("γMu", u.gamma_Mu)), R.fvw_u,
                   "N/mm²", 1),
               Sub("Fw,Rd,u", "fvwu*a", dict(fvwu=("fvw,u", R.fvw_u), a=("a", R.a_w)), c.Rd, "N/mm")]
     ou = "Chaînage : la force NEd = " + ES.selon(R.N_ty, R.u.N_Ed, 1) + " kN, seule, sur les deux cordons verticaux (γMu)"

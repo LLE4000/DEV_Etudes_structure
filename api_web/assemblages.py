@@ -101,13 +101,13 @@ COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
 # les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes), et l'épaisseur et la
 # largeur d'un plat ou d'une platine, la longueur, le massif et l'ancrage d'un pied : à 0, la pièce n'existe pas
-POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc|tp_u|bp_u|lp_u|hc_u|hef)$")
+POSITIVES = re.compile(r"^(gamma_M\w*|gamma_c|gamma_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc|tp_u|bp_u|lp_u|hc_u|hef)$")
 # … et ceux qui, en plus, ne dépassent pas 1 : μ (Tableau 3.7 : 0,2 à 0,5 ; au-delà, sur essais — le moteur le dit), k_s
 # (Tableau 3.6), le rapport des efforts ELS / ELU, la réduction du groupe P. « 3 » tapé pour « 0,3 » rendait « Conforme »
 # un joint à 177 % (24/12/2026) ; une seule table pour toutes les attaches, à la saisie et à l'ouverture d'une note
 MAXI_UN = frozenset({"mu_s", "k_s", "k_ser", "k_rot"})
 # les dimensions saisies d'un profil, d'une cornière, d'un acier personnalisés, reprises de la pièce qu'on quitte
-PERSO_PROFIL = {"prof_P": "P", "prof_S": "S"}
+PERSO_PROFIL = {"profil_P": "P", "profil_S": "S"}
 PERSO_ACIER = (("fy_u", "fy"), ("fu_u", "fu"), ("bw_u", "bw"))
 # … et leur aide : ces trois champs sont COMMUNS à toutes les pièces d'un assemblage en « Personnalisé » (une seule
 # saisie pour la porteuse, la portée, le plat…), et la reprise ne les remplit qu'une fois (``_reprendre_acier`` :
@@ -437,22 +437,22 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
 # (100 mm) donnerait à une platine d'about une pince e2 de 5 mm.
 GARDEES = frozenset({
     "id_projet", "id_rep", "id_red", "id_date", "mode_calc",
-    "prof_P", "nu_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "prof_S", "nu_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u",
+    "profil_P", "nuance_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u", "profil_S", "nuance_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u",
     "d_top", "d_nt", "d_nb", "l_n", "r_n", "lt_ok",
-    "boulon_u", "classe", "trou", "d0_u", "filet", "cat", "mu_s", "k_s", "k_ser",
+    "boulon_u", "classe_boulon", "trou", "d0_u", "filet", "cat", "mu_s", "k_s", "k_ser",
     "V_Ed", "N_Ed", "M_Ed", "H_Ed", "nat_N",
-    "g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s", "g_Mu", "opt_blf", "expo", "fy_u", "fu_u", "bw_u",
+    "gamma_M0", "gamma_M1", "gamma_M2", "gamma_M2n", "gamma_M3", "gamma_M3s", "gamma_Mu", "opt_blf", "expo", "fy_u", "fu_u", "bw_u",
     "eta_c", "k_e1", "k_p1", "k_e2", "pd_dmin", "pd_dmax",
     # poutre–poteau : le cas d'appui et le jeu de montage de la poutre entre les ailes gardent leur sens d'une attache
     # à l'autre (la nature de N_Ed suit N_Ed : une traction de chaînage reste une traction de chaînage)
     "appui", "j_lat"})
 # la pièce porteuse : une poutre principale (poutre–poutre) n'est pas un poteau (poutre–poteau)
-PORTEUSE = frozenset({"prof_P", "nu_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"})
+PORTEUSE = frozenset({"profil_P", "nuance_P", "hP_u", "bP_u", "twP_u", "tfP_u", "rP_u"})
 # D'une famille à l'autre, la poutre portée et son grugeage ne suivent pas non plus : la pièce neuve (plat, cornières,
 # platine) a la géométrie par défaut de SA famille, dimensionnée pour SA poutre par défaut (HEA 300 grugé sous une
 # poutre, IPE 400 non grugé sur un poteau). Gardés, ils entraient en conflit avec elle : un HEA 300 sous un plat posé à
 # z_p = 40 mm (t_f + r = 41 mm), ou un grugeage de 50 mm sur un plat à 40 mm, donnaient « Impossible » à l'ouverture.
-PORTEE = frozenset({"prof_S", "nu_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u"})
+PORTEE = frozenset({"profil_S", "nuance_S", "hS_u", "bS_u", "twS_u", "tfS_u", "rS_u"})
 GRUGEAGE = frozenset({"d_top", "d_nt", "d_nb", "l_n"})
 
 
@@ -667,7 +667,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if x == PERSO and ancien != PERSO:
         if k in PERSO_PROFIL or k == "corn_u":
             _reprendre_profil(cfg, u, k, ancien)
-        elif k.startswith("nu_"):
+        elif k.startswith("nuance_"):
             _reprendre_acier(cfg, u, k, ancien)
     return None
 
@@ -913,7 +913,7 @@ def tableau(entetes: Sequence[str], lignes: Sequence[Sequence[str]], droite: Seq
 # ===================================================================== le cadre Données
 def _nd(k: str) -> int:
     """Les décimales du champ ``k`` : deux pour un coefficient partiel (« γ_M2 1,25 », « γ_M0 1,00 »), aucune pour le reste (tel que tapé)."""
-    return 2 if k.startswith("g_M") else 0
+    return 2 if k.startswith("gamma_M") else 0
 
 
 def _unite(f: Dict) -> str:
@@ -1259,11 +1259,11 @@ def _hypotheses(cfg: Config, R, u: Dict) -> List[str]:
     if aciers:
         h.append("Aciers · " + " ; ".join(aciers) + " N/mm²")
     if R.get("boulon"):
-        cl = u.get("classe") or ""
+        cl = u.get("classe_boulon") or ""
         d0 = R.get("d_0")
         h.append(f"Boulons <b>{C.esc(R.boulon)} {C.esc(cl)}</b>" + (f" · d<sub>0</sub> = {C.nb(d0)} mm" if d0 else "")
                  + (f" · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²" if R.get("f_ub") else ""))
-    gs = [(k, v) for k, v in u.items() if k.startswith("g_M") and v is not None and cfg.E.champ_visible(u, k)]
+    gs = [(k, v) for k, v in u.items() if k.startswith("gamma_M") and v is not None and cfg.E.champ_visible(u, k)]
     if gs:
         h.append(" · ".join(f"γ<sub>{C.esc(k[2:].replace('n', ',net').replace('s', ',ser'))}</sub> = {C.saisie(v, 2)}" for k, v in gs))         # (« 1,00 », « 1,25 », « 1,10 » : deux décimales, comme ses champs)
     if cfg.hypotheses:                            # pied de poteau : les tiges et le béton
@@ -1577,8 +1577,8 @@ EFFORTS_BANDE = (("V_Ed", "V", "kN"), ("N_Ed", "N", "kN"), ("H_Ed", "H", "kN"), 
 
 def piece_txt(u: Dict, X: str) -> str:
     """« HEA 400 · S355 » : le profilé d'une pièce et la nuance de son acier, sur une ligne (texte)."""
-    prof = u.get("prof_" + X)
-    nu = u.get("nu_" + X)
+    prof = u.get("profil_" + X)
+    nu = u.get("nuance_" + X)
     return (f"{'personnalisé' if prof == PERSO else (prof or '?')} · "
             f"{'acier personnalisé' if nu == PERSO else (nu or '?')}")
 
@@ -1616,7 +1616,7 @@ def entete_vue(cfg: Config, u: Dict, R):
     porteur et porté, la ligne de la liste du projet (``projet.description``)."""
     if getattr(cfg, "entete", None):
         return cfg.entete(u, R)
-    if "prof_P" in u and "prof_S" in u:
+    if "profil_P" in u and "profil_S" in u:
         nP, nS = getattr(cfg, "noms_pieces", NOMS_PIECES)
         appui = PJ.APPUI_COURT.get(str(u.get("appui") or ""))
         sous = C.esc(cfg.court) + (f" · {C.esc(appui)}" if appui else "")
@@ -1720,7 +1720,7 @@ def sel_boulon(cfg: Config, u: Dict, familles=None) -> str:
                                f"{b['n']} · d<sub>0</sub> = {C.nb(choix.get('d0_u', b['d0']))} mm · "
                                f"A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
     _marquer_optimal(rows)
-    return C.selecteur("boulon", f"Boulons · classe {C.esc(u.get('classe') or '')}", "triés par diamètre · un clic retient le boulon",
+    return C.selecteur("boulon", f"Boulons · classe {C.esc(u.get('classe_boulon') or '')}", "triés par diamètre · un clic retient le boulon",
                        "", rows, _debut(rows), "A<sub>s</sub> mm²", etoile="le plus petit qui tient")
 
 
@@ -1760,7 +1760,7 @@ def _choisir_liste(cle: str, liste: str):
 def _selecteurs(cfg: Config) -> Dict:
     s = {"boulon": {"rendre": sel_boulon, "choisir": _choisir_liste("boulon_u", "boulons")}} if "boulon_u" in cfg.E.CHAMPS else {}
     titres = getattr(cfg, "titres_profils", {})
-    for cle, titre in (("prof_S", "Poutre secondaire · profilé"), ("prof_P", "Poutre principale · profilé")):
+    for cle, titre in (("profil_S", "Poutre secondaire · profilé"), ("profil_P", "Poutre principale · profilé")):
         if cle in cfg.E.CHAMPS:
             s[cle] = {"rendre": sel_profil(cle, titres.get(cle, titre)), "choisir": _choisir_liste(cle, "profils")}
     if cfg.predim:

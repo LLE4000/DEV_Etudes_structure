@@ -217,9 +217,9 @@ def elevation(R, opt):
     if yt == 0:
         S.tag(-R.b_P / 2, -0.55 * fs, dict(id="dz", sym="Δz", val=0, key="d_top", lvl=2))
     S.poignees(xt + 0.5 * fs + S.largeur_poignees(txtG) / 2, (yb1 + ybl) / 2, "G", "n1_u", txtG, "bolts" in hot)
-    nomS = "Poutre secondaire" if u.prof_S == PERSO else u.prof_S
+    nomS = "Poutre secondaire" if u.profil_S == PERSO else u.profil_S
     S.name("T", xE - S.tw(nomS) / 2, nomS)
-    S.name("B", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
+    S.name("B", 0, "Poutre principale" if u.profil_P == PERSO else u.profil_P)
     return S.finish(s, None, "Élévation cotée de l'assemblage par plat d'âme")
 
 
@@ -344,5 +344,5 @@ def vue_droite(R, opt):
     S.dim(dict(id="tp", side="T", a=xpl, b=xpl + R.t_p, o1=yc, o2=yc, sym="tp", val=R.t_p, key="tp_u", lvl=1))
     S.dim(dict(id="bS", side="B", a=-R.b_S / 2, b=R.b_S / 2, o1=yt + R.h_S, o2=yt + R.h_S, sym="bS",
                val=R.b_S, lvl=1, calc=1))
-    S.name("T", 0, "Poutre principale" if u.prof_P == PERSO else u.prof_P)
+    S.name("T", 0, "Poutre principale" if u.profil_P == PERSO else u.profil_P)
     return S.finish(s, None, "Vue de droite : plat par la tranche et coupe de la portée")

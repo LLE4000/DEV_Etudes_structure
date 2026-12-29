@@ -108,8 +108,8 @@ def troncon_T(Mpl1, Mpl2, SFt, m, n, ew):
 
 # ================================================================================================ 1 · emin
 print("=== 1. Le bras n du tronçon en T : la plus petite pince des DEUX pièces serrées (Figure 6.8) ===")
-CORN = dict(prof_P="HEM 160", nu_P="S355", prof_S="HEB 500", nu_S="S355", corn_u="L150x150x15", nu_C="S235", gA_u=60.0, LC_u=290.0,
-            boulon_u="M12", classe="8.8", n1P_u=4.0, n2P_u="1", p1P_u=70.0, e1P_u=40.0, n1S_u=4.0, n2S_u="2", p1S_u=70.0, p2_S=60.0,
+CORN = dict(profil_P="HEM 160", nuance_P="S355", profil_S="HEB 500", nuance_S="S355", corn_u="L150x150x15", nuance_C="S235", gA_u=60.0, LC_u=290.0,
+            boulon_u="M12", classe_boulon="8.8", n1P_u=4.0, n2P_u="1", p1P_u=70.0, e1P_u=40.0, n1S_u=4.0, n2S_u="2", p1S_u=70.0, p2_S=60.0,
             e1S_u=40.0, e2b_u=45.0, z_C=60.0, V_Ed=5.0, N_Ed=321.0)
 R1 = calcul("doubles_cornieres_poteau", **CORN)
 mpl = 0.25 * 290 * 15 ** 2 * 235
@@ -117,8 +117,8 @@ f = troncon_T(mpl, mpl, 8 * 0.9 * 800 * 84.3 / 1.25 / 1e3, 32.2, 15.75, 24 / 4)
 chk("cornières sur HEM 160 : n = 15,75 mm (le bout de l'aile), FT,Rd = FT,2 = 287,5 kN, 111,7 %, non vérifié",
     pres(R1.n_T, 15.75) and pres(R1.FT_Rd, min(f)) and pres(R1.FT_Rd, 287.5, 1e-3) and taux(R1, "tsA") == 111.7 and not R1.verified,
     (R1.n_T, R1.FT_Rd, f, R1.statut))
-PLAT = dict(prof_P="HEM 180", nu_P="S355", prof_S="IPE 360", nu_S="S355", hp_u=220.0, bp_u=260.0, tp_u=20.0, nu_pl="S355", p3_u=130.0,
-            a_w=6.0, z_C=60.0, n1_u=3.0, boulon_u="M20", classe="8.8", p1_u=70.0, e1_u=40.0, V_Ed=50.0, N_Ed=550.0)
+PLAT = dict(profil_P="HEM 180", nuance_P="S355", profil_S="IPE 360", nuance_S="S355", hp_u=220.0, bp_u=260.0, tp_u=20.0, nuance_pl="S355", p3_u=130.0,
+            a_w=6.0, z_C=60.0, n1_u=3.0, boulon_u="M20", classe_boulon="8.8", p1_u=70.0, e1_u=40.0, V_Ed=50.0, N_Ed=550.0)
 R2 = calcul("platine_about_poteau", **PLAT)
 mpl = 0.25 * 220 * 20 ** 2 * 345
 f = troncon_T(mpl, mpl, 6 * 141.12, 61 - 0.8 * 6 * math.sqrt(2), 28.0, 37 / 4)
@@ -129,8 +129,8 @@ rng = random.Random(24122026)
 fautes, commande, modes = [], 0, [0, 0, 0]
 for _ in range(400):
     b = rng.choice(["M12", "M16", "M20", "M24"])
-    commun = dict(boulon_u=b, classe=rng.choice(["8.8", "10.9"]), prof_P=rng.choice(["HEM 160", "HEM 180", "HEB 200", "HEB 300", "HEA 260"]),
-                  prof_S=rng.choice(["IPE 360", "IPE 500", "HEB 500"]), N_Ed=float(rng.choice([80, 200, 400])), V_Ed=20.0,
+    commun = dict(boulon_u=b, classe_boulon=rng.choice(["8.8", "10.9"]), profil_P=rng.choice(["HEM 160", "HEM 180", "HEB 200", "HEB 300", "HEA 260"]),
+                  profil_S=rng.choice(["IPE 360", "IPE 500", "HEB 500"]), N_Ed=float(rng.choice([80, 200, 400])), V_Ed=20.0,
                   nat_N=rng.choice(["Traction ELU", "Tying"]))
     aile = rng.random() < 0.8
     E_ = A.CONFIGS["platine_about_poteau"].E
@@ -177,8 +177,8 @@ chk("élargir la platine au-delà de l'aile du poteau n'augmente plus la résist
 
 # ================================================================================================ 2 · βLf et la traction
 print("=== 2. Cisaillement et traction : βLf dans l'interaction (§3.8(1)) ===")
-LONG = dict(prof_P="HEB 300", nu_P="S355", prof_S="IPE 600", nu_S="S355", hp_u=500.0, bp_u=150.0, tp_u=10.0, nu_pl="S355", p3_u=110.0,
-            a_w=6.0, z_C=50.0, n1_u=6.0, boulon_u="M12", classe="8.8", p1_u=90.0, e1_u=25.0, opt_blf="Oui", V_Ed=270.0, N_Ed=225.0)
+LONG = dict(profil_P="HEB 300", nuance_P="S355", profil_S="IPE 600", nuance_S="S355", hp_u=500.0, bp_u=150.0, tp_u=10.0, nuance_pl="S355", p3_u=110.0,
+            a_w=6.0, z_C=50.0, n1_u=6.0, boulon_u="M12", classe_boulon="8.8", p1_u=90.0, e1_u=25.0, opt_blf="Oui", V_Ed=270.0, N_Ed=225.0)
 R3 = calcul("platine_about_poteau", **LONG)
 fv, ft = 0.6 * 800 * 84.3 / 1.25 / 1e3, 0.9 * 800 * 84.3 / 1.25 / 1e3
 chk("platine sur poteau, Lj = 450 mm : βLf = 0,8875, interaction 0,7832 + 0,2758 = 105,9 %, non vérifié",
@@ -189,7 +189,7 @@ LIGNE = dict(platine_about=("bvt", "Fv_Ed", "bLf"), platine_about_poteau=("bvt",
 
 
 def long_(cle, b, n1, p1, **v):
-    u = dict(prof_S="IPE 600", boulon_u=b, N_Ed=1e-6, V_Ed=300.0, **v)
+    u = dict(profil_S="IPE 600", boulon_u=b, N_Ed=1e-6, V_Ed=300.0, **v)
     if "platine" in cle:
         u.update(n1_u=float(n1), p1_u=p1, e1_u=40.0, hp_u=80.0 + (n1 - 1) * p1)
     else:
@@ -213,8 +213,8 @@ chk(f"NEd → 0 : l'interaction rejoint le cisaillement seul, βLf compris — l
 
 # ================================================================================================ 3 · le glissement à l'ELS
 print("=== 3. Catégorie B : le glissement se vérifie à l'ELS, traction comprise (§3.9.2) ===")
-GLB = dict(prof_P="HEB 300", nu_P="S355", prof_S="IPE 400", nu_S="S355", hp_u=150.0, bp_u=210.0, tp_u=12.0, nu_pl="S355", p3_u=110.0,
-           a_w=6.0, z_C=50.0, n1_u=2.0, boulon_u="M20", classe="10.9", p1_u=70.0, e1_u=40.0, cat="B", mu_s=0.2, k_ser=0.7,
+GLB = dict(profil_P="HEB 300", nuance_P="S355", profil_S="IPE 400", nuance_S="S355", hp_u=150.0, bp_u=210.0, tp_u=12.0, nuance_pl="S355", p3_u=110.0,
+           a_w=6.0, z_C=50.0, n1_u=2.0, boulon_u="M20", classe_boulon="10.9", p1_u=70.0, e1_u=40.0, cat="B", mu_s=0.2, k_ser=0.7,
            V_Ed=150.0, N_Ed=170.0)
 R4 = calcul("platine_about_poteau", **GLB)
 fs = 0.2 * (0.7 * 1000 * 245 / 1e3 - 0.8 * 0.7 * 42.5) / 1.10
@@ -228,8 +228,8 @@ for cle in LIGNE:
     k = "gl" if "platine" in cle else "gl_P"
     for V, N_ in ((100.0, 0.0), (120.0, 60.0), (60.0, 150.0), (200.0, 90.0)):
         for ks_ in (0.6, 0.7, 0.85, 1.0):
-            a = calcul(cle, cat="B", classe="10.9", k_ser=ks_, V_Ed=V, N_Ed=N_)
-            z = calcul(cle, cat="B", classe="10.9", k_ser=1.0, V_Ed=V * ks_, N_Ed=N_ * ks_)
+            a = calcul(cle, cat="B", classe_boulon="10.9", k_ser=ks_, V_Ed=V, N_Ed=N_)
+            z = calcul(cle, cat="B", classe_boulon="10.9", k_ser=1.0, V_Ed=V * ks_, N_Ed=N_ * ks_)
             vus += 1
             if not pres(a.ck[k].eta, z.ck[k].eta):
                 fautes.append((cle, V, N_, ks_, a.ck[k].eta, z.ck[k].eta))
@@ -238,8 +238,8 @@ chk(f"kser = k donne le même glissement que VEd et NEd multipliés par k (kser 
 
 # ================================================================================================ 4 · une seule rangée
 print("=== 4. Une seule rangée, un seul plan : Fb,ver,Rd ≤ 1,5·fu·d·t/γM2 (§3.6.1(10)) ===")
-UNE = dict(prof_S="IPE 300", nu_S="S235", nu_pl="S235", n1_u=1.0, n2_u="2", e1_u=65.0, hp_u=130.0, tp_u=8.0, bp_u=200.0, p2_u=70.0,
-           e2b_u=60.0, boulon_u="M20", classe="10.9", V_Ed=40.0, a_w=6.0)
+UNE = dict(profil_S="IPE 300", nuance_S="S235", nuance_pl="S235", n1_u=1.0, n2_u="2", e1_u=65.0, hp_u=130.0, tp_u=8.0, bp_u=200.0, p2_u=70.0,
+           e2b_u=60.0, boulon_u="M20", classe_boulon="10.9", V_Ed=40.0, a_w=6.0)
 R5 = calcul("plat_ame", **dict(UNE, d_nt=50.0))
 chk("poutre–poutre : 80 kN pour 1,5 × 360 × 20 × 7,1/1,25 = 61,34 kN : 130,4 %, non vérifié",
     pres(R5.Fz_b, 80.0) and pres(R5.Fbv_S, 1.5 * 360 * 20 * 7.1 / 1.25 / 1e3) and taux(R5, "pdS") == 130.4 and not R5.verified,
@@ -249,9 +249,9 @@ chk("sur poteau : 100 kN pour 73,61 kN : 135,8 %, non vérifié",
     pres(R5P.Fz_b, 100.0) and pres(R5P.Fbv_S, 1.5 * 360 * 24 * 7.1 / 1.25 / 1e3) and taux(R5P, "pdS") == 135.8 and not R5P.verified,
     (R5P.Fz_b, R5P.Fbv_S, R5P.ck["pdS"].eta))
 
-R5B = calcul("plat_ame", prof_P="IPE 500", prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=40.0, e1_u=60.0, hp_u=120.0,
+R5B = calcul("plat_ame", profil_P="IPE 500", profil_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=40.0, e1_u=60.0, hp_u=120.0,
              bp_u=150.0, tp_u=10.0, z_C=55.0, a_w=6.0, V_Ed=50.0)
-R5C = calcul("plat_ame_poteau", prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=45.0, e1_u=60.0, hp_u=120.0, bp_u=160.0,
+R5C = calcul("plat_ame_poteau", profil_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=45.0, e1_u=60.0, hp_u=120.0, bp_u=160.0,
              tp_u=10.0, V_Ed=48.0)
 chk("S355, M20 8.8 : 91,67 kN pour 80,09 kN (114,5 %) ; sur poteau, 92,0 kN (114,9 %) — non vérifiés",
     pres(R5B.Fz_b, 25 + 50 * 80 / 60) and pres(R5B.Fbv_S, 1.5 * 470 * 20 * 7.1 / 1.25 / 1e3) and taux(R5B, "pdS") == 114.5
@@ -267,7 +267,7 @@ def tableau_34(R, t, fu, e1, e2, p1, p2, n1, n2):
     abh = min([e2 / 3 / d0, fub / fu, 1] + ([p2 / 3 / d0 - 0.25] if n2 > 1 else []))
     k1h = min([2.8 * e1 / d0 - 1.7, 2.5] + ([1.4 * p1 / d0 - 1.7] if n1 > 1 else []))
     kt = 0.8 if R.d_0 > find(DB["boulons"], R.boulon)["d0"] else 1
-    f0 = fu * d * t / R.u.g_M2 / 1e3
+    f0 = fu * d * t / R.u.gamma_M2 / 1e3
     return k1v * abv * f0 * kt, k1h * abh * f0 * kt, 1.5 * f0
 
 
@@ -278,7 +278,7 @@ for cle in ("plat_ame", "plat_ame_poteau"):
             for e1 in (40.0, 65.0):
                 for d0 in (None, find(DB["boulons"], b)["d0"] + 3.0):
                     R = calcul(cle, n1_u=float(n1), n2_u="2", p2_u=70.0, p1_u=70.0, e1_u=e1, hp_u=2 * e1 + (n1 - 1) * 70.0, bp_u=200.0,
-                               e2b_u=60.0, boulon_u=b, classe="10.9", d0_u=d0, V_Ed=60.0)
+                               e2b_u=60.0, boulon_u=b, classe_boulon="10.9", d0_u=d0, V_Ed=60.0)
                     pieces = (("L", R.t_p, R.fu_L, min(R.e_1, R.e1bot), R.e2_p), ("S", R.tw_S, R.fu_S, R.e1b_S, R.e2b))
                     for K, t, fu, ea, eb in pieces:
                         v, h, plafond = tableau_34(R, t, fu, ea, eb, 70.0, 70.0, n1, 2)
@@ -300,8 +300,8 @@ for cle in ("doubles_cornieres", "doubles_cornieres_poteau"):
                              p1P_u=80.0, p1S_u=80.0, LC_u=120.0 + (n1 - 1) * 80.0, boulon_u=b, z_C=60.0, V_Ed=80.0)
                     R = calcul(cle, **u)
                     vus += 1
-                    f1 = 1.5 * R.fu_C * R.d_b * R.t_C / R.u.g_M2 / 1e3
-                    fp = 1.5 * R.fu_P * R.d_b * (R.get("t_appui") or R.tw_P) / R.u.g_M2 / 1e3
+                    f1 = 1.5 * R.fu_C * R.d_b * R.t_C / R.u.gamma_M2 / 1e3
+                    fp = 1.5 * R.fu_P * R.d_b * (R.get("t_appui") or R.tw_P) / R.u.gamma_M2 / 1e3
                     libre = {K: R["k1v_" + K] * R["abv_" + K] / 1.5 for K in "ABSP"}         # Tableau 3.4 / plafond
                     for K, pl in (("A", f1), ("P", fp)):
                         attendu = pl * (min(libre[K], 1) if n1 == 1 else libre[K])
@@ -316,8 +316,8 @@ chk(f"doubles cornières : le groupe P à une rangée est plafonné (aile A et �
 # ================================================================================================ 4 bis · la 2e file
 print("=== 4 bis. Poutre grugée à deux files : le moment saisi s'ajoute à la 2e file (MSB P5 §4.2.3.2) ===")
 DEUX = dict(corn_u="L150x150x12", LC_u=290.0, n1S_u=4.0, n1P_u=4.0, p1S_u=70.0, p1P_u=70.0, e1S_u=40.0, e1P_u=40.0, n2S_u="2", p2_S=60.0,
-            e2b_u=40.0, gA_u=60.0, l_n=160.0, prof_S="IPE 400")
-R6 = calcul("doubles_cornieres", **dict(DEUX, prof_P="IPE 450", d_nt=50.0, z_C=55.0, V_Ed=370.0, M_Ed=4.0))
+            e2b_u=40.0, gA_u=60.0, l_n=160.0, profil_S="IPE 400")
+R6 = calcul("doubles_cornieres", **dict(DEUX, profil_P="IPE 450", d_nt=50.0, z_C=55.0, V_Ed=370.0, M_Ed=4.0))
 R6P = calcul("doubles_cornieres_poteau", **dict(DEUX, d_nt=40.0, z_C=50.0, V_Ed=380.0, M_Ed=8.0))
 chk("cornières poutre–poutre : 40,70 + 4 = 44,70 kNm, 106,5 % ; sur poteau : 41,80 + 8 = 49,80 kNm, 116,9 % — non vérifiés",
     pres(R6.ck["m2"].Ed, 370 * 0.110 + 4) and taux(R6, "m2") == 106.5 and pres(R6P.ck["m2"].Ed, 380 * 0.110 + 8)
@@ -325,8 +325,8 @@ chk("cornières poutre–poutre : 40,70 + 4 = 44,70 kNm, 106,5 % ; sur poteau : 
     (R6.ck["m2"].Ed, R6.ck["m2"].eta, R6P.ck["m2"].Ed, R6P.ck["m2"].eta))
 fautes = []
 for cle in ("plat_ame", "plat_ame_poteau", "doubles_cornieres", "doubles_cornieres_poteau"):
-    base = (dict(DEUX, prof_P="IPE 450") if cle == "doubles_cornieres" else dict(DEUX)) if "cornieres" in cle else dict(
-        prof_S="IPE 400", n1_u=4.0, n2_u="2", p2_u=60.0, p1_u=70.0, e1_u=40.0, hp_u=290.0, bp_u=170.0, e2b_u=40.0, l_n=160.0)
+    base = (dict(DEUX, profil_P="IPE 450") if cle == "doubles_cornieres" else dict(DEUX)) if "cornieres" in cle else dict(
+        profil_S="IPE 400", n1_u=4.0, n2_u="2", p2_u=60.0, p1_u=70.0, e1_u=40.0, hp_u=290.0, bp_u=170.0, e2b_u=40.0, l_n=160.0)
     base.update(d_nt=45.0, z_C=55.0)
     for V in (80.0, 250.0):
         z = calcul(cle, **dict(base, V_Ed=V, M_Ed=0.0))
@@ -439,7 +439,7 @@ for cle in SEPT:
     N_ = A.CONFIGS[cle].N
     for cat in ("A", "B", "C"):
         for mu in (0.2, 0.5, 0.51, 0.8, 1.0):
-            R = calcul(cle, cat=cat, mu_s=mu, classe="10.9")
+            R = calcul(cle, cat=cat, mu_s=mu, classe_boulon="10.9")
             a = [x for x in R.alerts if x.id == "mu_haut"]
             lu = [N_.ligne_alerte(x, R) for x in a]
             if len(a) != (1 if (cat != "A" and mu > 0.5) else 0) or any(x.block for x in a) \
@@ -452,17 +452,17 @@ chk("μ entre 0,5 et 1 (au-dessus du Tableau 3.7) : un avis, sous le même titre
 print("=== 7. L'écran et la note : la formule écrite est celle du calcul, elle se refait à la main ===")
 CAS = dict(doubles_cornieres_poteau=[("le bout de l'aile commande", R1), ("chaînage", calcul("doubles_cornieres_poteau", **dict(
                CORN, nat_N=A.CONFIGS["doubles_cornieres_poteau"].E.NAT_TYING))),
-               ("dans l'âme", calcul("doubles_cornieres_poteau", appui=A.CONFIGS["doubles_cornieres_poteau"].E.APPUI_AME, prof_P="HEB 400", N_Ed=80.0)),
-               ("βLf et catégorie B", long_("doubles_cornieres_poteau", "M12", 6, 90.0, opt_blf="Oui", cat="B", k_ser=0.7, classe="10.9")),
+               ("dans l'âme", calcul("doubles_cornieres_poteau", appui=A.CONFIGS["doubles_cornieres_poteau"].E.APPUI_AME, profil_P="HEB 400", N_Ed=80.0)),
+               ("βLf et catégorie B", long_("doubles_cornieres_poteau", "M12", 6, 90.0, opt_blf="Oui", cat="B", k_ser=0.7, classe_boulon="10.9")),
                ("moment à la 2e file", R6P), ("groupe P à une rangée", calcul(
                    "doubles_cornieres_poteau", n1P_u=1.0, n1S_u=1.0, n2S_u="2", p2_S=60.0, corn_u="L150x150x12", e1P_u=60.0, e1S_u=60.0,
                    LC_u=120.0, z_C=60.0, V_Ed=60.0))],
            platine_about_poteau=[("le bout de l'aile commande", R2), ("chaînage", calcul("platine_about_poteau", **dict(
                PLAT, nat_N=A.CONFIGS["platine_about_poteau"].E.NAT_TYING))), ("dans l'âme", calcul(
-                   "platine_about_poteau", appui=A.CONFIGS["platine_about_poteau"].E.APPUI_AME, prof_P="HEB 400", N_Ed=80.0)),
+                   "platine_about_poteau", appui=A.CONFIGS["platine_about_poteau"].E.APPUI_AME, profil_P="HEB 400", N_Ed=80.0)),
                ("βLf", R3), ("glissement ELS", R4), ("glissement ELU", R4C), ("compression", calcul("platine_about_poteau", N_Ed=-800.0))],
            platine_about=[("βLf", long_("platine_about", "M12", 6, 90.0, opt_blf="Oui", d_nt=0.0)),
-                          ("glissement ELS", calcul("platine_about", cat="B", classe="10.9", k_ser=0.7, N_Ed=60.0)),
+                          ("glissement ELS", calcul("platine_about", cat="B", classe_boulon="10.9", k_ser=0.7, N_Ed=60.0)),
                           ("compression", calcul("platine_about", N_Ed=-800.0))],
            plat_ame=[("une rangée", R5), ("une rangée, trou de 25", calcul("plat_ame", **dict(UNE, d_nt=50.0, d0_u=25.0)))],
            doubles_cornieres=[("moment à la 2e file", R6), ("groupe P à une rangée", calcul(
@@ -503,7 +503,7 @@ chk("la fenêtre de calcul écrit la même formule et la valeur de chaque terme"
 fautes, lignes = [], 0
 for cle in SIX:                                                           # le γ écrit au glissement est celui du calcul
     for cat in "BC":
-        R = calcul(cle, cat=cat, classe="10.9", N_Ed=60.0)
+        R = calcul(cle, cat=cat, classe_boulon="10.9", N_Ed=60.0)
         for k in ("gl", "gl_S", "gl_P"):
             if k in R.ck and R.ck[k].active:
                 f, traction = R.ck[k].formula, k == "gl_P" or "platine" in cle
@@ -526,14 +526,14 @@ def nombre(x, nd=0):
 
 # la relation générale : un facteur dont dépend Ed ou Rd d'une ligne est NOMMÉ, avec sa valeur, dans la fenêtre de cette ligne
 # (deux calculs qui ne diffèrent que par lui, sur les six attaches)
-GLISSE = dict(classe="10.9", N_Ed=40.0, V_Ed=90.0)
+GLISSE = dict(classe_boulon="10.9", N_Ed=40.0, V_Ed=90.0)
 FACTEURS = [("k_ser", 0.7, 0.6, "kser", dict(GLISSE, cat="B")), ("mu_s", 0.35, 0.45, "μ", dict(GLISSE, cat="B")),
             ("mu_s", 0.35, 0.45, "μ", dict(GLISSE, cat="C")), ("k_s", 0.85, 0.75, "ks", dict(GLISSE, cat="C")),
             ("k_rot", 0.85, 0.75, "k", dict(V_Ed=90.0)), ("opt_blf", "Oui", "Non", "βLf", dict(N_Ed=40.0))]
 fautes, touchees = [], {}
 for cle in SIX:
     E_ = A.CONFIGS[cle].E.CHAMPS
-    longs = dict(prof_S="IPE 600", boulon_u="M12", **({"n1_u": 6.0, "p1_u": 90.0, "e1_u": 25.0, "hp_u": 500.0} if "n1_u" in E_ else dict(
+    longs = dict(profil_S="IPE 600", boulon_u="M12", **({"n1_u": 6.0, "p1_u": 90.0, "e1_u": 25.0, "hp_u": 500.0} if "n1_u" in E_ else dict(
         n1P_u=6.0, n1S_u=6.0, p1P_u=90.0, p1S_u=90.0, e1P_u=25.0, e1S_u=25.0, LC_u=500.0)))
     for champ, x, y, nom, v in FACTEURS:
         if champ not in E_:

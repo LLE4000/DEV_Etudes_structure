@@ -264,34 +264,103 @@ valeur, est l'arbre d'avant. `tests/test_charte_pdf.py` garde le passage. Ce que
 
 ## 7. 4-B · Un seul nom de clé par grandeur
 
-**Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules).
+**Le constat** (les 923 clés des vingt états neufs : 521 noms, dont 84 portés par au moins deux modules). Sept
+grandeurs portaient plusieurs noms :
 
-| grandeur | les noms d'aujourd'hui | le nom retenu |
+| grandeur | les noms d'avant | ce qui est fait |
 |---|---|---|
-| classe de béton | `beton` (dalle, poutre, plancher, fondation de grue, SAF) ; `classe` (maturité, données béton) | `beton` |
-| nuance d'acier | `nuance` (flambement, choix de profilé, garde-corps) ; `nu_C`, `nu_P`, `nu_S` (assemblages) ; `nuance_A`, `nuance_B` (soudures) ; `materiau` (plancher) | `nuance`, suffixée par la pièce quand il y en a plusieurs |
-| boulon | `boulon_u` (assemblages) ; `boulon` (garde-corps) | `boulon` |
-| classe de boulon | `classe` (assemblages, garde-corps) — le même mot que la classe de béton et la classe de bois | `classe_boulon` |
-| profilé | `profil` (cornière, flambement, choix de profilé) ; `prof_P`, `prof_S`, `corn_u` (assemblages) ; `section.nom` (garde-corps) | `profil`, suffixé par la pièce |
+| classe de béton | `beton` (dalle, poutre, plancher, fondation de grue, SAF) ; `classe` (maturité, données béton) | `beton` partout |
 | classe de bois | `classe` (poutres bois) | `bois` |
-| acier d'armature | `fyk` (dalle, poutre, plancher) ; `acier` = « BE500 » (fondation de grue) ; `nuance` = 500 (données béton) | `fyk` |
+| acier d'armature | `fyk` (dalle, poutre, plancher) ; `nuance` = 500 (données béton) ; `acier` = « BE500 » (fondation de grue) | `fyk` ; la fondation de grue garde `acier` (ci-dessous) |
+| classe de boulon | `classe` (assemblages, garde-corps) — le même mot que la classe de béton et la classe de bois | `classe_boulon` |
+| nuance d'acier | `nuance` (flambement, choix de profilé, garde-corps) ; `nu_P`, `nu_S`, `nu_C`… (assemblages) ; `nuance_A`, `nuance_B` (soudures) ; `materiau` (plancher) | `nuance`, suivie de la pièce quand il y en a plusieurs |
+| profilé | `profil` (cornière, flambement, choix de profilé) ; `prof_P`, `prof_S`, `prof_c` (assemblages) ; `section.nom` (garde-corps) | `profil`, suivi de la pièce |
+| coefficients partiels | `gamma_M0`, `gamma_M1`, `gamma_M2`, `gamma_c` (flambement, garde-corps, soudures, plancher) ; `g_M0`, `g_M2`, `g_c`… (assemblages) | `gamma_…` partout |
 
-Quinze à vingt renommages, dans huit modules. Les quelque 90 cotes des assemblages (`e1S_u`, `p2_P`…) gardent leur
-nom : elles viennent du moteur d'origine, les renommer toucherait huit moteurs ligne par ligne pour un gain de lecture
-seulement. Leur convention (les suffixes) est écrite dans la documentation.
+**La règle** (proposée au propriétaire le 29/12/2026 sur cinq clés réelles ; sa réponse : « Fais le plus efficace »).
+- Une grandeur porte UN nom, le même dans tous les modules.
+- Si la note de calcul a un symbole, la clé est ce symbole (`fyk`, `gamma_M0`, `L`, `b`, `h`). Sinon, un mot français
+  entier (`beton`, `bois`, `nuance`, `profil`). Pas d'abréviation maison.
+- Un mot ne veut dire qu'une chose : `classe` tout seul disparaît des états (il voulait dire béton, bois ou boulon).
+- Pas d'unité dans le nom : l'unité est celle de la note, écrite une fois à côté de la saisie.
 
-**La méthode.**
-- Une TABLE des renommages par module (ancien chemin → nouveau), écrite une fois. Elle sert trois fois : au code (les
-  remplacements se font depuis elle), au MIGRATEUR commun (une note enregistrée par le site avant le renommage se
-  rouvre : une ligne par clé, appliquée à l'ouverture, avec la version de l'état qui monte d'un cran), et à la preuve.
-- Le propriétaire a dit qu'un lecteur des anciennes notes n'est pas exigé. Il est gardé quand même : il coûte une ligne
-  par clé et protège les notes du bureau.
+**Ce qui est renommé : 27 clés d'état, dans 5 modules.** Le NOM change, jamais la valeur. Cette table recopie
+`api_web.routeur.RENOMMAGES`, qui fait foi ; `tests/test_cles_renommees.py` tient les deux ligne pour ligne (« * » :
+chaque élément d'une liste).
 
-**La preuve** (prévue par `docs/TESTS.md`, « Le témoin d'identité »). Les pas enregistrés du témoin nomment les
-clés : la table les traduit. Ce qui se LIT à l'écran et dans les notes (`lu`) doit rester identique ; l'empreinte entière
-(`h`) change, puisque l'état rendu porte les nouveaux noms : elle est comparée APRÈS avoir ramené la réponse nouvelle
-aux anciens noms par la table inverse, puis le témoin est regelé avec sa raison. Le harnais du navigateur et ses
-sélecteurs (`data-chemin`) suivent dans le même commit, relus avant d'être lancés.
+| module | la clé d'avant | la clé d'aujourd'hui | la grandeur |
+|---|---|---|---|
+| age | `coulages/*/classe` | `beton` | classe du béton |
+| donnees_beton | `consultations/*/classes/classe` | `beton` | classe du béton |
+| donnees_beton | `consultations/*/aciers/nuance` | `fyk` | limite d'élasticité de l'acier d'armature |
+| bois | `poutres/*/classe` | `bois` | classe de résistance du bois |
+| garde_corps | `cas/*/fixation/ancrage/classe` | `classe_boulon` | classe du boulon |
+| assemblages | `assemblages/*/values/classe` | `classe_boulon` | classe du boulon |
+| assemblages | `assemblages/*/values/elems/*/prof` | `profil` | profilé d'un élément du pied de poteau |
+| assemblages | `assemblages/*/values/nu_P` | `nuance_P` | nuance d'acier de la pièce P |
+| assemblages | `assemblages/*/values/nu_S` | `nuance_S` | nuance d'acier de la pièce S |
+| assemblages | `assemblages/*/values/nu_C` | `nuance_C` | nuance d'acier de la pièce C |
+| assemblages | `assemblages/*/values/nu_c` | `nuance_c` | nuance d'acier de la pièce c |
+| assemblages | `assemblages/*/values/nu_i` | `nuance_i` | nuance d'acier de la pièce i |
+| assemblages | `assemblages/*/values/nu_pl` | `nuance_pl` | nuance d'acier de la pièce pl |
+| assemblages | `assemblages/*/values/nu_s` | `nuance_s` | nuance d'acier de la pièce s |
+| assemblages | `assemblages/*/values/nu_w` | `nuance_w` | nuance d'acier de la pièce w |
+| assemblages | `assemblages/*/values/prof_P` | `profil_P` | profilé de la pièce P |
+| assemblages | `assemblages/*/values/prof_S` | `profil_S` | profilé de la pièce S |
+| assemblages | `assemblages/*/values/prof_c` | `profil_c` | profilé de la pièce c |
+| assemblages | `assemblages/*/values/g_M0` | `gamma_M0` | coefficient partiel γ<sub>M0</sub> |
+| assemblages | `assemblages/*/values/g_M1` | `gamma_M1` | coefficient partiel γ<sub>M1</sub> |
+| assemblages | `assemblages/*/values/g_M2` | `gamma_M2` | coefficient partiel γ<sub>M2</sub> |
+| assemblages | `assemblages/*/values/g_M2n` | `gamma_M2n` | coefficient partiel γ<sub>M2n</sub> |
+| assemblages | `assemblages/*/values/g_M3` | `gamma_M3` | coefficient partiel γ<sub>M3</sub> |
+| assemblages | `assemblages/*/values/g_M3s` | `gamma_M3s` | coefficient partiel γ<sub>M3s</sub> |
+| assemblages | `assemblages/*/values/g_Mc` | `gamma_Mc` | coefficient partiel γ<sub>Mc</sub> |
+| assemblages | `assemblages/*/values/g_Mu` | `gamma_Mu` | coefficient partiel γ<sub>Mu</sub> |
+| assemblages | `assemblages/*/values/g_c` | `gamma_c` | coefficient partiel γ<sub>c</sub> |
+
+**La lettre de la pièce reste** (assemblages). Les clés d'un assemblage désignent la pièce par une lettre, et le moteur
+compose les noms avec elle (`"nuance_" + pièce`) ; les quelque 90 cotes du même état la portent aussi (`e1S_u`,
+`p2_P`). Elle est gardée, et son sens est écrit ici une fois : **P** la pièce porteuse (la poutre principale, ou le
+poteau), **S** la pièce portée, **C** la cornière, **pl** le plat ou la platine, **w**, **s**, **i** les éclisses d'âme,
+de semelle et intérieures, **c** le poteau d'un pied de poteau. Le propriétaire avait vu en exemple `nuance_poutre` :
+écrire la pièce en toutes lettres aurait demandé de renommer aussi les 90 cotes — huit moteurs ligne par ligne.
+
+**Ce qui n'est PAS renommé, et pourquoi.**
+- Les cotes des assemblages (`e1S_u`, `p2_P`…) et leurs clés maison (`boulon_u`, `corn_u`, `ancr`, `typ_a`, `id_*`,
+  `opt_*`) : elles viennent de l'outil d'origine, le corrigé figé les porte, et « _u » y veut dire « saisi ». À
+  reprendre à l'étape 5, quand les huit moteurs seront réunis.
+- `acier` = « BE500 » de la fondation de grue : c'est un NOM de nuance, pas la valeur `fyk` ; son schéma est protégé.
+- `materiau` de la fiche d'un répartiteur de plancher : une nuance d'acier OU une classe de bois, selon la fiche.
+- `nuance_A`, `nuance_B` des soudures : déjà « nuance » suivie de la pièce.
+- `durcissement.beton` de la maturité (« lent », « moyen », « rapide ») : une autre grandeur que la classe, sous un
+  autre parent. Le même mot à deux endroits de la même note : noté pour l'audit.
+- Les RÔLES des sélecteurs (`classe` en maturité, `boulon`, `corniere`) : un petit vocabulaire à part, que l'écran
+  envoie mais que l'état ne garde pas.
+- Les clés des RÉSULTATS (`materiau["classe"]`, la classe d'une section) et les paramètres des adresses de la
+  bibliothèque (`?classe=C30/37`) : les renommer casserait des liens enregistrés.
+
+**Les notes d'avant.** Une note enregistrée avant le 29/12/2026 porte les anciens noms. Elle est relue par UNE table,
+`api_web.routeur.RENOMMAGES`, que `renommer` applique avant chaque `normaliser` d'un état reçu (le calcul, le fichier à
+télécharger, l'envoi). Sans elle, mesuré : la maturité, les données béton et la poutre en bois REFUSENT la note (« clé
+inconnue ») ; un assemblage et un garde-corps reprennent la valeur d'usine SANS UN MOT — une poutre S235 relue S355, un
+ancrage 4.6 relu 8.8. Le plan prévoyait de monter la version de chaque état d'un cran : inutile, puisque l'ancien et le
+nouveau nom ne peuvent pas se confondre à la même place — la présence de l'ancien nom EST le signal, et le nom
+d'aujourd'hui, s'il est déjà là, garde sa valeur. Le routeur est hors des versions des modules : les quinze autres
+modules ne bougent pas.
+
+**Le corrigé figé des doubles cornières** (`acier/reference/reference_double_corniere.json`, et la page d'origine que
+l'oracle rejoue) garde les noms de l'outil d'origine : c'est un témoin, il ne se réécrit pas. Les suites le traduisent
+à la LECTURE, par la même table (`tests/parite_double_corniere.py` : `corrige_lu`, et `saisies` dans l'autre sens pour
+la page d'origine). `tests/test_assemblages_parite.py` tient que les saisies traduites sont exactement celles du moteur.
+
+**La preuve.**
+- `tests/test_cles_renommees.py` : la table nomme des clés qui existent ; douze notes d'avant (quatre modules, les
+  huit configurations d'assemblage, 99 valeurs hors usine) rendent la réponse ENTIÈRE de la note d'aujourd'hui ; neuf
+  notes d'avant écrites à la main, qui portent les 27 anciens noms, sont relues avec leurs valeurs ; chaque ligne
+  retirée fait rougir, et sept défauts plantés dans le routeur sont vus.
+- Les photos de `tests/reference_refonte/` et les pas du témoin d'identité nomment les clés : ils sont traduits par la
+  table, et ce qui se LIT à l'écran et dans les notes doit rester identique (§ 9, journal).
+- Le harnais du navigateur et ses sélecteurs (`data-chemin`, `#pk-…`) suivent dans le même commit.
 
 ## 8. Ce qui n'est PAS dans l'étape 4
 

@@ -34,13 +34,13 @@ def marge_poteau(R):
 def nom_poteau(R):
     """Le nom du POTEAU dans les étiquettes : son profilé, ou « Poteau »
     quand il est saisi dimension par dimension."""
-    return "Poteau" if R.u.prof_P == PERSO else R.u.prof_P
+    return "Poteau" if R.u.profil_P == PERSO else R.u.profil_P
 
 
 def nom_portee(R):
     """Le nom de la POUTRE PORTÉE dans les étiquettes : son profilé, ou
     « Poutre portée » quand elle est saisie dimension par dimension."""
-    return "Poutre portée" if R.u.prof_S == PERSO else R.u.prof_S
+    return "Poutre portée" if R.u.profil_S == PERSO else R.u.profil_S
 
 
 def section_poteau(R):

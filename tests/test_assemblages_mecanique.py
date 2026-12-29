@@ -159,7 +159,7 @@ for nom, cas in REF_FPL.items():
     u = R.u
     L = Lien(nom)
     # poutre grugée : le plus gros bloc dupliqué du dépôt
-    L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.g_M0,
+    L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.gamma_M0,
                                            V=u.V_Ed, maintenue=u.lt_ok == "Oui", k_double=SCI.K_AV))
     # groupe de boulons excentré
     g = MC.groupe_excentre(R.n_1, R.n_2, R.p_1, u.p2_u, u.V_Ed, u.N_Ed, R.M_S)
@@ -169,19 +169,19 @@ for nom, cas in REF_FPL.items():
                                     R.M_S, R.Ip), R.tab)
     # pression diamétrale : plat (deux bords libres) et âme de la poutre portée
     commun = dict(fub=R.f_ub, d=R.d_b, d0=R.d_0, p1=R.p_1, n1=R.n_1, p2=u.p2_u,
-                  n2=R.n_2, gM2=u.g_M2, ktrou=R.k_trou, Fz=R.Fz_b, Fx=R.Fx_b)
+                  n2=R.n_2, gM2=u.gamma_M2, ktrou=R.k_trou, Fz=R.Fz_b, Fx=R.Fx_b)
     L.eq_bearing(R, "L", t=R.t_p, fu=R.fu_L, e1=mn(R.e_1, R.e1bot), e2=R.e2_p, **commun)
     L.eq_bearing(R, "S", t=R.tw_S, fu=R.fu_S, e2=R.e2b, **commun,
                  e1=mn(R.e1b_S, R.h_e) if u.d_nb > 0 else R.e1b_S)
     # déversement du plat LONG (SCI P358 Check 3 : zp, la première file) et gorge de pleine résistance
-    pl = SCI.plat_long(R.t_p, R.h_p, R.z_p, R.g_B, R.fy_L, u.g_M0, u.g_M1)
+    pl = SCI.plat_long(R.t_p, R.h_p, R.z_p, R.g_B, R.fy_L, u.gamma_M0, u.gamma_M1)
     L.eq("lam_LT", MC.lam_LT(R.g_B, R.h_p, R.t_p), R.lam_LT)       # la même racine, avec zp au lieu de z
     L.eq("lam_LT (sci)", pl["lam"], R.lam_LT)
     L.eq("lamb_LT", pl["lam_bar"], R.lamb_LT)
     L.eq("chi_LT", pl["chi"], R.chi_LT)
     L.eq("long_p", float(pl["long"]), float(R.long_p))
     L.eq("a_plein", MC.a_pleine_resistance_plat(R.t_p, R.fy_L, R.bww, R.fuw,
-                                                u.g_M2, u.g_M0), R.a_plein)
+                                                u.gamma_M2, u.gamma_M0), R.a_plein)
     L.verdict("plat d'âme")
 
 # =========================================================================
@@ -195,16 +195,16 @@ for nom, cas in REF_PAB.items():
     R = M_pab.compute(cas["inp"])
     u = R.u
     L = Lien(nom)
-    L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.g_M0,
+    L.eq_dict(R, GRUGEE, MC.section_grugee(profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.gamma_M0,
                                            V=u.V_Ed, maintenue=u.lt_ok == "Oui", k_double=SCI.K_AV))
     # pression diamétrale du groupe à deux files : boulons d'extrémité et intérieurs
     p = MC.portance_bout_interieur(R.t_p, R.fu_L, R.f_ub, R.d_b, R.d_0, R.e1_min,
-                                   R.e_2, R.p_1, R.p_3, u.g_M2, R.k_trou)
+                                   R.e_2, R.p_1, R.p_3, u.gamma_M2, R.k_trou)
     L.eq_dict(R, [("k1", "k1_L"), ("ab_bout", "abb_L"), ("ab_int", "abi_L"),
                   ("Fb_bout", "Fbb_L"), ("Fb_int", "Fbi_L")], p)
     # âme porteuse : aucun bord libre, tous les boulons sont « intérieurs »
     pP = MC.portance_bout_interieur(R.tw_P, R.fu_P, R.f_ub, R.d_b, R.d_0, None, None,
-                                    R.p_1, R.p_3, u.g_M2, R.k_trou)
+                                    R.p_1, R.p_3, u.gamma_M2, R.k_trou)
     L.eq("k1_P", pP["k1"], R.k1_P)
     if R.n_1 > 1:         # à une seule rangée, le moteur écrase abi_P (pas de p1)
         L.eq_dict(R, [("ab_int", "abi_P"), ("Fb_int", "Fbi_P")], pP)
@@ -216,7 +216,7 @@ for nom, cas in REF_PAB.items():
     L.eq("branche_g", branche, R.branche_g)
     # règles de détail
     L.eq("tp_max", MC.tp_ductile(R.d_b, R.f_ub, R.fy_L), R.tp_max)
-    L.eq("k_plein", MC.coef_pleine_resistance(R.fy_S, R.fuw, R.bww, u.g_M2, u.g_M0),
+    L.eq("k_plein", MC.coef_pleine_resistance(R.fy_S, R.fuw, R.bww, u.gamma_M2, u.gamma_M0),
          R.k_plein)
     # tronçon en T de la platine : longueurs efficaces, puis les trois modes
     l1, l2 = MC.leff_platine_bords_libres(R.n_1, R.p_1, R.e_1, R.e1bot, R.m_T, R.e_2)
@@ -227,9 +227,9 @@ for nom, cas in REF_PAB.items():
     L.eq("leff_T", l1, R.leff_T)
     L.eq("leff2_T", l2, R.leff2_T)
     if R.tying:
-        f, gamma, Ft = R.fu_L, u.g_Mu, RS.Ft_Rd(R.f_ub, R.As_b, u.g_Mu)
+        f, gamma, Ft = R.fu_L, u.gamma_Mu, RS.Ft_Rd(R.f_ub, R.As_b, u.gamma_Mu)
     else:
-        f, gamma, Ft = R.fy_L, u.g_M0, R.Ft_Rd
+        f, gamma, Ft = R.fy_L, u.gamma_M0, R.Ft_Rd
     t = MC.troncon_T(R.leff_T, R.leff2_T, R.t_p, R.m_T, R.nT, R.ew_T, f, gamma,
                      R.n_b * Ft)
     L.eq_dict(R, [("FT1", "FT1"), ("FT2", "FT2"), ("FT3", "FT3"),
@@ -239,10 +239,11 @@ for nom, cas in REF_PAB.items():
 # =========================================================================
 print("\n=== 3. Doubles cornières — les 31 cas de parité ===")
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur as M_dc  # noqa: E402
+from parite_double_corniere import corrige_lu  # noqa: E402
 
 with open(os.path.join("acier", "reference", "reference_double_corniere.json"),
           encoding="utf-8") as fh:
-    REF_DC = json.load(fh)["cas"]
+    REF_DC = corrige_lu(json.load(fh))["cas"]            # (4-B : sous les noms du site)
 chk("31 cas de parité chargés", len(REF_DC) == 31, str(len(REF_DC)))
 degeneres = []
 for cas in REF_DC:
@@ -251,7 +252,7 @@ for cas in REF_DC:
     H = abs(u.H_Ed)
     L = Lien(cas["id"])
     L.eq_dict(R, GRUGEE, MC.section_grugee(
-        profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.g_M0, V=u.V_Ed,
+        profil_S(R), R.fy_S, u.d_nt, u.d_nb, u.gamma_M0, V=u.V_Ed,
         maintenue=u.lt_ok == "Oui", renvoi_non_maintenue=" (SCI P358 Check 7)"))
     # groupes excentrés S (deux plans) et P (sur l'élément porteur)
     gS = MC.groupe_excentre(R.n1_S, R.n2_S, R.p1_S, u.p2_S, u.V_Ed, u.N_Ed, R.M_S)
@@ -269,24 +270,24 @@ for cas in REF_DC:
     # pression diamétrale : ailes B et A, âme portée, âme porteuse (gauge p3)
     L.eq_bearing(R, "B", t=R.t_C, fu=R.fu_C, fub=R.f_ub, d=R.d_b, d0=R.d_0,
                  e1=mn(R.e1_S, R.e1bot_S), p1=R.p1_S, n1=R.n1_S, e2=R.e2a_S,
-                 p2=u.p2_S, n2=R.n2_S, gM2=u.g_M2, ktrou=R.k_trou,
+                 p2=u.p2_S, n2=R.n2_S, gM2=u.gamma_M2, ktrou=R.k_trou,
                  Fz=R.Fz_S / 2, Fx=R.Fx_S / 2)
     L.eq_bearing(R, "A", t=R.t_C, fu=R.fu_C, fub=R.f_ub, d=R.d_b, d0=R.d_0,
                  e1=mn(R.e1_P, R.e1bot_P), p1=R.p1_P, n1=R.n1_P, e2=R.e2a_P,
-                 p2=u.p2_P, n2=R.n2_P, gM2=u.g_M2, ktrou=R.k_trou,
+                 p2=u.p2_P, n2=R.n2_P, gM2=u.gamma_M2, ktrou=R.k_trou,
                  Fz=R.Fz_P, Fx=R.Fx_P)
     L.eq_bearing(R, "S", t=R.tw_S, fu=R.fu_S, fub=R.f_ub, d=R.d_b, d0=R.d_0,
                  e1=mn(R.e1b_S, R.h_e) if u.d_nb > 0 else R.e1b_S,
                  p1=R.p1_S, n1=R.n1_S, e2=R.e2b_S, p2=u.p2_S, n2=R.n2_S,
-                 gM2=u.g_M2, ktrou=R.k_trou, Fz=R.Fz_S, Fx=R.Fx_S)
+                 gM2=u.gamma_M2, ktrou=R.k_trou, Fz=R.Fz_S, Fx=R.Fx_S)
     L.eq_bearing(R, "P", t=R.tw_P, fu=R.fu_P, fub=R.f_ub, d=R.d_b, d0=R.d_0,
                  e1=None, p1=R.p1_P, n1=R.n1_P, e2=None, p2=u.p2_P, n2=R.n2_P,
-                 gM2=u.g_M2, ktrou=R.k_trou, Fz=R.Fz_P, Fx=R.Fx_P,
+                 gM2=u.gamma_M2, ktrou=R.k_trou, Fz=R.Fz_P, Fx=R.Fx_P,
                  exV=1.4 * R.p_3 / R.d_0 - 1.7, exH=R.p_3 / (3 * R.d_0) - 0.25)
     # tronçon en T des ailes A (une seule Σleff pour les modes 1 et 2)
     D = 2 * R.m_T * R.n_T - R.ew_T * (R.m_T + R.n_T)
     t = MC.troncon_T(R.leff_T, R.leff_T, R.t_C, R.m_T, R.n_T, R.ew_T, R.fy_C,
-                     u.g_M0, R.SFt_T)
+                     u.gamma_M0, R.SFt_T)
     if D > 0:
         L.eq_dict(R, [("FT1", "FT_1"), ("FT2", "FT_2"), ("FT3", "FT_3")], t)
         L.eq("FT_Rd", t["FT_Rd"], mn(R.FT_1, R.FT_2, R.FT_3))

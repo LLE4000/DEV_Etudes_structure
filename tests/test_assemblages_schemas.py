@@ -45,13 +45,14 @@ def chk(nom, cond, info=""):
           + (f"   [{info}]" if info and not cond else ""))
 
 
+from parite_double_corniere import corrige_lu, materiau_du_corrige as _corrige  # noqa: E402
+
 with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as fh:
-    REF = json.load(fh)
+    REF = corrige_lu(json.load(fh))
 # Lot A (16/11/2026) : cette suite compare au CORRIGÉ de référence (textes, nombres, dessins) ; elle tourne donc sur
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
-from parite_double_corniere import materiau_du_corrige as _corrige  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 NS = "{http://www.w3.org/2000/svg}"
 NUM = re.compile(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?")
@@ -283,7 +284,7 @@ def semelles_plan(R, d):
 
 
 pl_ec = schemas.plan(R0, schemas.options_ecran(R0, 1))
-R_sg = moteur.compute(dict(d_nt=0, l_n=0, d_top=40, prof_P="IPE 400", prof_S="IPE 270"))      # sans grugeage
+R_sg = moteur.compute(dict(d_nt=0, l_n=0, d_top=40, profil_P="IPE 400", profil_S="IPE 270"))      # sans grugeage
 R_lg = moteur.compute(dict(l_n=320))                                                          # grugeage très long
 chk("vue en plan : la semelle de la porteuse vue de dessus, ENTIÈRE (± bP/2), et celle de la portée (largeur bS) "
     "qui part de la fin du grugeage — défaut, sans grugeage (elle part de l'about), grugeage de 320 mm",

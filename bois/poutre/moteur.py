@@ -232,7 +232,7 @@ def fleche_tranchant(p: float, L_mm: float, G_mod: float, aire: float) -> float:
 # ------------------------------------------------------------------ le calcul (les nombres)
 def _calculer(p: Dict) -> Dict:
     """Toutes les grandeurs d'une poutre NORMALISÉE, à plat (le contexte que ``verifier`` met en forme)."""
-    mat = D.CLASSES[p["classe"]]
+    mat = D.CLASSES[p["bois"]]
     typ = mat["type"]
     b, h, L = p["b"], p["h"], p["L"]
     L_mm = L * 1000.0
@@ -601,7 +601,7 @@ def _hypotheses(p: Dict, x: Dict) -> List[str]:
                    "aussi aux classes D.")
     if x["mat"]["type"] != D.LAMELLE and D.LIBELLES_ESSENCE[p["essence"]] != D.LIBELLES_ESSENCE[D.ESSENCE_DEFAUT_TYPE[x["typ"]]]:
         out.append(f"L'essence ({D.LIBELLES_ESSENCE[p['essence']].lower()}) est écrite, pas calculée : les valeurs sont celles de la classe "
-                   f"{p['classe']} ({x['mat']['norme']}).")
+                   f"{p['bois']} ({x['mat']['norme']}).")
     if p["appui"]["verifier"]:
         out.append("Appui : la réaction V_d sur la largeur b et la longueur efficace l_ef,a (§6.1.5) ; la charge portée par les "
                    "abouts au-delà de l'axe de l'appui est négligée.")
@@ -629,9 +629,9 @@ def _aides() -> Dict[str, str]:
         "essence": "L'essence du bois. Elle est écrite dans la note et fixe le type — résineux, feuillu, lamellé-collé —, donc k_c,90 (la "
                    "majoration à l'appui ne vaut que pour les résineux), la hauteur de référence de k_h et les sections proposées ; le "
                    "calcul lit la CLASSE de résistance, qui porte toutes les valeurs.",
-        "classe": "La classe de résistance (EN 338 : C pour les résineux, D pour les feuillus ; EN 14080 : GL pour le lamellé-collé). "
-                  "À côté de chaque classe, les qualités de classement visuel qui y mènent pour cette essence (EN 1912 : la règle "
-                  "nationale et sa qualité).",
+        "bois": "La classe de résistance (EN 338 : C pour les résineux, D pour les feuillus ; EN 14080 : GL pour le lamellé-collé). "
+                "À côté de chaque classe, les qualités de classement visuel qui y mènent pour cette essence (EN 1912 : la règle "
+                "nationale et sa qualité).",
         "b": "La largeur de la section.",
         "h": "La hauteur de la section, dans le plan de flexion.",
         "L": "La portée entre AXES des appuis ; poutre sur deux appuis simples.",
@@ -733,11 +733,11 @@ def verifier(poutre: Dict) -> Dict:
     lib_m = D.LIBELLES_MAINTIEN[p["maintien"]["type"]]
     return {
         "reference": REFERENCE, "poutre": p,
-        "materiau": dict({"classe": p["classe"], "type": typ, "libelle_type": D.LIBELLES_TYPE[typ], "norme": mat["norme"],
+        "materiau": dict({"classe": p["bois"], "type": typ, "libelle_type": D.LIBELLES_TYPE[typ], "norme": mat["norme"],
                           "essence": p["essence"], "libelle_essence": D.LIBELLES_ESSENCE[p["essence"]], "latin": D.LATIN_ESSENCE[p["essence"]],
                           # l'essence « dite » à côté de la classe (« C24 épicéa ») : rien quand elle n'est pas précisée
                           "essence_dite": "" if p["essence"] == D.ESSENCE_DEFAUT_TYPE[typ] else D.LIBELLES_ESSENCE[p["essence"]].lower(),
-                          "qualites": list(D.qualites(p["essence"], p["classe"]))},
+                          "qualites": list(D.qualites(p["essence"], p["bois"]))},
                          **{k: mat[k] for k in D.PROPRIETES}),
         "coefficients": {"service": x["service"], "libelle_service": D.LIBELLES_SERVICE[x["service"]], "gamma_M": x["gamma_M"],
                          "gamma_G": p["gamma_G"], "gamma_Q": p["gamma_Q"], "kdef": x["kdef"], "kcr": D.K_CR, "ksys": x["ksys"],
@@ -787,7 +787,7 @@ def candidats_sections(poutre: Dict) -> List[Dict]:
     croissante — donc par masse (à aire égale, la plus étroite d'abord). ``retenue`` : la section standard de la
     poutre (aucune quand elle est sur mesure) ; ``optimal`` : la plus légère qui tient."""
     p = normaliser(poutre)
-    typ = E.type_classe(p["classe"])
+    typ = E.type_classe(p["bois"])
     out = []
     for s in E.sections(typ):
         q = E.poutre_avec_section(p, s["nom"])

@@ -65,7 +65,7 @@ from acier.assemblages.poutre_poutre.plat_ame import note as _NPA  # noqa: E402
 from ndc_pdf import releve_textes as _RT  # noqa: E402
 
 with _RT.allume() as _r:
-    _pdf_a = _NPA.generer_note(_MPA.compute(dict(nu_S="S460 N/NL", tp_u=12.5)), {})
+    _pdf_a = _NPA.generer_note(_MPA.compute(dict(nuance_S="S460 N/NL", tp_u=12.5)), {})
 _b = [x for x in _r.replis if x["sorte"] == "bandeau"]
 chk(f"le bandeau de la note A4 du plat d'âme est relevé ({len(_b)} repli(s)) et sa coupure est juste "
     f"(convention « {JC.CONVENTION['bandeau']} »)",

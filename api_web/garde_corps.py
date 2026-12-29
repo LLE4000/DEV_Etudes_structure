@@ -527,7 +527,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None, opt: Optional[Dict] = Non
                    + L("entraxe dans la rangée", C.num(["fixation", "ancrage", "ey"], an.get("ey"), "mm"), "e<sub>y</sub>"))
             if an.get("type") == "boulon":
                 s4 += L2(("boulon", C.choix(["fixation", "ancrage", "boulon"], an.get("boulon"), [(b, b) for b in FX.boulons()]), ""),
-                         ("classe", C.choix(["fixation", "ancrage", "classe"], an.get("classe"), [(c, c) for c in FX.classes()]), ""))
+                         ("classe", C.choix(["fixation", "ancrage", "classe_boulon"], an.get("classe_boulon"), [(c, c) for c in FX.classes()]), ""))
             else:
                 # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté —
                 # (25/12/2026) au bout du champ, en gris : le libellé « Cheville, trou de 14 mm » passait sur deux lignes

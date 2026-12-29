@@ -704,7 +704,7 @@ Ordre : **0 → 0 bis → S1 → S2 → S3 → S4 → M1 à M5 → C → V**.
   - `Feuille.label` (L374-383) lit les étiquettes ;
   - une seule fonction `_piece(...)` remplace les 16 copies locales de `piece()` (tableau du rapport « sélection » §2.3) ;
   - **avec `None`, la sortie reste identique à l'octet** : parités Streamlit et note PDF au vert, et nouveau test d'octets sur les 21 vues.
-- **Site** : `opt.etiquettes` vient de `S.CLE_PAR_COTE` et d'une table des pièces (beamS → `v/prof_S`, cleat → `v/corn_u`, plate → `v/tp_u`, bolts → `v/boulon_u`, weld → `v/a_w`, grout → `v/t_g`, pedestal → `v/bc_u`, recut → `v/d_nt`).
+- **Site** : `opt.etiquettes` vient de `S.CLE_PAR_COTE` et d'une table des pièces (beamS → `v/profil_S`, cleat → `v/corn_u`, plate → `v/tp_u`, bolts → `v/boulon_u`, weld → `v/a_w`, grout → `v/t_g`, pedestal → `v/bc_u`, recut → `v/d_nt`).
   - Points d'insertion : `assemblages_poutre.py` L121-131, `assemblages_poteau.py` L120-131, `assemblages_pied.py` L566-572.
   - Les copies nommées suivent dans le même commit : `test_api_web_assemblages.py` L545-550, `_poteau` L597-601, `_pied` L700-705.
 - **Objets** :

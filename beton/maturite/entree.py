@@ -3,7 +3,7 @@
 objectifs, ses hypothèses —, le coulage neuf et la normalisation STRICTE.
 
     {"nom": "Coulage 1",
-     "classe": "C30/37",                                  C16/20 … C50/60 (lois.CLASSES)
+     "beton": "C30/37",                                   C16/20 … C50/60 (lois.CLASSES)
      "durcissement": {"mode": "ciment" | "beton" | "r",   la lecture retenue : le ciment (EC2), le béton (bon de
                       "ciment": "R" | "N" | "S",          livraison, NBN EN 206) ou le rapport r connu
                       "beton": "rapide" | "moyen" | "lent",
@@ -62,7 +62,7 @@ def nouvel_element(nom: str = "Coulage 1") -> dict:
     """Le coulage NEUF : C30/37, béton à durcissement moyen (le béton courant en Belgique, pris à la borne basse de sa
     classe), fin du bétonnage à midi sans date, 20 °C constante, loi NBN B 15-400, marge 3 °C, un objectif
     « Décoffrage » à 70 % de f_ck, non daté ; aucun essai."""
-    return {"nom": nom, "classe": "C30/37",
+    return {"nom": nom, "beton": "C30/37",
             "durcissement": {"mode": "beton", "ciment": "N", "beton": "moyen", "r": 0.30},
             "date": None, "heure": HEURE_DEFAUT,
             "temperature": {"mode": "constante", "T": 20.0, "releve": "", "fichier": "", "lieu": "",
@@ -189,8 +189,8 @@ def normaliser(element) -> dict:
     d0 = nouvel_element()
     e = _sous(element, d0, "coulage", nuls=("date",))
     e["nom"] = _texte(e["nom"], "nom", NOM_MAX)
-    e["classe"] = _choix(e["classe"], "classe", tuple(L.CLASSES))
-    fck = L.fck_classe(e["classe"])
+    e["beton"] = _choix(e["beton"], "beton", tuple(L.CLASSES))
+    fck = L.fck_classe(e["beton"])
     du = e["durcissement"] = _sous(e["durcissement"], d0["durcissement"], "durcissement")
     du["mode"] = _choix(du["mode"], "durcissement/mode", L.MODES_DURCISSEMENT)
     du["ciment"] = _choix(du["ciment"], "durcissement/ciment", tuple(L.CIMENTS))

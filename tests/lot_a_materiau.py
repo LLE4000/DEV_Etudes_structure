@@ -150,8 +150,8 @@ TW_HEB400 = 13.5
 def controles_gorge(compute, predim):
     """Les contrôles de la gorge de pleine résistance (platines d'about) ; ``predim`` : les saisies du mode
     prédimensionnement. Rend [(nom, condition, info)]."""
-    R = compute(dict(prof_S="HEB 400"))
-    Rp = compute(dict(predim, prof_S="HEB 400"))
+    R = compute(dict(profil_S="HEB 400"))
+    Rp = compute(dict(predim, profil_S="HEB 400"))
     Rn = compute({})
     a = K_PLEIN_S355 * TW_HEB400
     return [
@@ -210,7 +210,7 @@ def controles_aide_gorge(compute, textes):
     from acier.formats import F
     ks, tws = [], []
     for n in ("S235", "S275", "S355"):
-        R = compute(dict(nu_S=n, nu_P=n, nu_pl=n))
+        R = compute(dict(nuance_S=n, nuance_P=n, nuance_pl=n))
         ks.append(F(R.k_plein, 2))
         tws.append(R.tw_S)
     attendu = f"{' / '.join(ks)}·tw en S235 / S275 / S355 (tw ≤ 16 mm"

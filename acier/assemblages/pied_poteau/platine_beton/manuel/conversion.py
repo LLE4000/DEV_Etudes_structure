@@ -38,8 +38,8 @@ def vers_manuel(u):
         e.update(h=u.get("h_u") or 0, b=u.get("b_u") or 0, t=u.get("t_u") or 0)
     else:
         e = element_defaut(TYPE_I)
-        e.update(prof=u.get("prof_c") or PERSO)
-        if e["prof"] == PERSO:
+        e.update(profil=u.get("profil_c") or PERSO)
+        if e["profil"] == PERSO:
             e.update(h=u.get("h_u") or 0, b=u.get("b_u") or 0, tw=u.get("tw_u") or 0, tf=u.get("tf_u") or 0,
                      r=u.get("r_u") or 0)
     v["elems"] = [e]
@@ -96,8 +96,8 @@ def disposition_reguliere(u):
     if e["type"] == TYPE_RHS:
         p.update(forme=FORME_RHS, h_u=e["h"], b_u=e["b"], t_u=e["t"])
     else:
-        p.update(forme=FORME_I, prof_c=e["prof"])
-        if e["prof"] == PERSO:
+        p.update(forme=FORME_I, profil_c=e["profil"])
+        if e["profil"] == PERSO:
             p.update(h_u=e["h"], b_u=e["b"], tw_u=e["tw"], tf_u=e["tf"], r_u=e["r"])
     return dict(ok=True, raison="", params=p)
 

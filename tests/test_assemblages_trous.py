@@ -120,13 +120,13 @@ def fb_rd(cle, R):
     return [R[d + "_" + k] for d in ("Fbv", "Fbh") for k in K]
 
 
-IPE = dict(prof_P="HEB 300", nu_P="S355", prof_S="IPE 400", nu_S="S355")
-CAS_A = dict(IPE, z_C=60.0, a_w=5.0, p3_u=110.0, classe="8.8", boulon_u="M12", d0_u=14.0, n1_u=5.0, p1_u=45.0, e1_u=25.0,
-             hp_u=240.0, bp_u=160.0, tp_u=8.0, nu_pl="S355", V_Ed=245.0)
-CAS_B = dict(IPE, z_C=60.0, a_w=5.0, p3_u=110.0, classe="8.8", boulon_u="M20", d0_u=26.0, n1_u=3.0, p1_u=80.0, e1_u=40.0,
-             hp_u=240.0, bp_u=190.0, tp_u=8.0, nu_pl="S235", V_Ed=335.0)
-CAS_D = dict(IPE, z_C=50.0, a_w=5.0, p3_u=120.0, classe="10.9", boulon_u="M16", n1_u=5.0, p1_u=60.0, e1_u=25.0,
-             hp_u=290.0, bp_u=170.0, tp_u=12.0, nu_pl="S355", V_Ed=390.0)
+IPE = dict(profil_P="HEB 300", nuance_P="S355", profil_S="IPE 400", nuance_S="S355")
+CAS_A = dict(IPE, z_C=60.0, a_w=5.0, p3_u=110.0, classe_boulon="8.8", boulon_u="M12", d0_u=14.0, n1_u=5.0, p1_u=45.0, e1_u=25.0,
+             hp_u=240.0, bp_u=160.0, tp_u=8.0, nuance_pl="S355", V_Ed=245.0)
+CAS_B = dict(IPE, z_C=60.0, a_w=5.0, p3_u=110.0, classe_boulon="8.8", boulon_u="M20", d0_u=26.0, n1_u=3.0, p1_u=80.0, e1_u=40.0,
+             hp_u=240.0, bp_u=190.0, tp_u=8.0, nuance_pl="S235", V_Ed=335.0)
+CAS_D = dict(IPE, z_C=50.0, a_w=5.0, p3_u=120.0, classe_boulon="10.9", boulon_u="M16", n1_u=5.0, p1_u=60.0, e1_u=25.0,
+             hp_u=290.0, bp_u=170.0, tp_u=12.0, nuance_pl="S355", V_Ed=390.0)
 
 print("=== 1. Les états du constat, recalculés à la main (docstring) ===")
 Ra = calcul("platine_about_poteau", saisies(etat("platine_about_poteau", **CAS_A)))
@@ -149,9 +149,9 @@ Rn = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, V_Ed=2000.
 chk("… le même trou, attache NON VÉRIFIÉE (2 000 kN) : le statut ne porte pas de raison, l'avis donne d0 et le trou normal",
     not Rn.verified and [a.why for a in Rn.alerts if a.id == "trou_cis"] == ["d0 = 24 mm (trou normal du M20 : 22 mm)."]
     and dit(Rn, "trou_cis", TR.RAISON_CIS) == 1, (Rn.statut, [a.id for a in Rn.alerts]))
-M12_14 = dict(boulon_u="M12", classe="8.8", d0_u=14.0)
+M12_14 = dict(boulon_u="M12", classe_boulon="8.8", d0_u=14.0)
 fvu = 0.85 * 0.6 * 800 * 84.3 / 1.10 / 1000
-Re = calcul("plat_ame_poteau", saisies(etat("plat_ame_poteau", **M12_14, prof_S="IPE 400", n1_u=4.0, p1_u=60.0, e1_u=40.0, hp_u=260.0,
+Re = calcul("plat_ame_poteau", saisies(etat("plat_ame_poteau", **M12_14, profil_S="IPE 400", n1_u=4.0, p1_u=60.0, e1_u=40.0, hp_u=260.0,
                                              e2b_u=45.0, tp_u=10.0, V_Ed=60.0, N_Ed=100.0, nat_N=A.CONFIGS["plat_ame_poteau"].E.NAT_TYING)))
 Re2 = calcul("doubles_cornieres_poteau", saisies(etat(
     "doubles_cornieres_poteau", **M12_14, corn_u="L150x150x12", LC_u=260.0, n1S_u=4.0, n1P_u=4.0, p1S_u=60.0, p1P_u=60.0, e1S_u=40.0,
@@ -159,7 +159,7 @@ Re2 = calcul("doubles_cornieres_poteau", saisies(etat(
 chk("e) chaînage, M12 dans 14 mm : Fv,Rd,u porte ses 0,85 — 25/31,268 = 80,0 % (plat), 37,5/62,535 = 60,0 % (cornières)",
     pres(Re.ck["bvT"].Rd, fvu) and round(100 * Re.ck["bvT"].eta, 1) == 80.0 and pres(Re2.ck["bvT_S"].Rd, 2 * fvu)
     and round(100 * Re2.ck["bvT_S"].eta, 1) == 60.0, (Re.ck["bvT"].Rd, Re2.ck["bvT_S"].Rd))
-Rf = calcul("plat_ame", saisies(etat("plat_ame", **M12_14, prof_S="IPE 200", nu_S="S235", prof_P="IPE 400", d_nt=40.0, z_C=45.0, n1_u=3.0,
+Rf = calcul("plat_ame", saisies(etat("plat_ame", **M12_14, profil_S="IPE 200", nuance_S="S235", profil_P="IPE 400", d_nt=40.0, z_C=45.0, n1_u=3.0,
                                       p1_u=32.0, e1_u=25.0, e2b_u=35.0, hp_u=114.0, bp_u=100.0, tp_u=10.0, V_Ed=20.0)))
 chk("f) M12 dans 14 mm, l'âme portée seule sous le cisaillement (24,3 kN pour 27,5 ; le plat : 65,5) : « À VÉRIFIER »",
     Rf.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_M12 + ")" and [round(Rf.F_b / Rf["ipd_" + K], 1) for K in "SL"] == [24.3, 65.5], Rf.statut)
@@ -207,7 +207,7 @@ for cle in SIX:
                 refus.append((cle, b["n"], d0))
             # les facteurs, contre le même trou calculé sans eux (Tableau 3.4)
             k_v = 0.85 if (b["n"] == "M12" and d0 > 13) else 1
-            fv = (a.a_v * a.f_ub * a.A_cis / a.u.g_M2 / 1000) * k_v
+            fv = (a.a_v * a.f_ub * a.A_cis / a.u.gamma_M2 / 1000) * k_v
             grand = d0 > b["d0"] and not (b["n"] == "M12" and d0 <= 14)
             if not pres(fv_rd(a), fv) or a.k_trou != (0.8 if grand else 1):
                 facteurs.append((cle, b["n"], d0, a.Fv_Rd, fv, a.k_trou))
@@ -229,11 +229,11 @@ for cle, k, plans, pieces in (("plat_ame_poteau", "bvT", 1, dict(L=1, S=1)), ("d
         for d0 in (b["d"] + 1.0, b["d"] + 2.0, b["d"] + 4.0):
             R = calcul(cle, saisies(etat(cle, boulon_u=b["n"], d0_u=d0, N_Ed=100.0, nat_N=A.CONFIGS[cle].E.NAT_TYING)))
             vus += 1
-            attendu = min([plans * R.Fv_Rd] + [m * R["Fbh_" + K] for K, m in pieces.items()]) * R.u.g_M2 / R.u.g_Mu
+            attendu = min([plans * R.Fv_Rd] + [m * R["Fbh_" + K] for K, m in pieces.items()]) * R.u.gamma_M2 / R.u.gamma_Mu
             if not R.ck[k].active or not pres(R.ck[k].Rd, attendu):
                 fautes.append((cle, b["n"], d0, R.ck[k].Rd, attendu))
 chk(f"chaînage : par boulon, la plus petite de Fv,Rd et des Fb,hor,Rd de l'ELU, au même trou, × γM2/γMu ({vus} états)", not fautes, fautes[:3])
-cls = {c: calcul("plat_ame", saisies(etat("plat_ame", boulon_u="M12", d0_u=14.0, classe=c))).k_jeu for c in ("4.6", "5.6", "8.8", "10.9")}
+cls = {c: calcul("plat_ame", saisies(etat("plat_ame", boulon_u="M12", d0_u=14.0, classe_boulon=c))).k_jeu for c in ("4.6", "5.6", "8.8", "10.9")}
 chk("les 0,85 du §3.6.1(5) : classes 8.8 et 10.9 ; ni 4.6 ni 5.6", cls == {"4.6": 1, "5.6": 1, "8.8": 0.85, "10.9": 0.85}, cls)
 
 print("=== 3. M12 à 2 mm de jeu : la portance du groupe doit atteindre son cisaillement ===")
@@ -242,7 +242,7 @@ manques, tenues, faux = 0, 0, []
 for cle in SIX:
     for t in (4.0, 6.0, 8.0, 12.0):
         for c, e1_ in (("8.8", 17.0), ("8.8", 40.0), ("10.9", 25.0)):
-            v = dict(boulon_u="M12", d0_u=14.0, classe=c)
+            v = dict(boulon_u="M12", d0_u=14.0, classe_boulon=c)
             v.update({"corn_u": PERSO, "k1_u": 100.0, "k2_u": 100.0, "kt_u": t, "kr_u": 12.0, "e1S_u": e1_, "e1P_u": e1_}
                      if "cornieres" in cle else {"tp_u": t, "e1_u": e1_})
             R = calcul(cle, saisies(etat(cle, **v)))
@@ -275,14 +275,14 @@ def cornieres(t, S=(3.0, 32.0, 30.0), P=(3.0, 32.0, 30.0), **v):
                 n1P_u=P[0], p1P_u=P[1], e1P_u=P[2], **v)
 
 
-LARGE, MINCE = (2.0, 44.0, 40.0), dict(prof_S="IPE 200", nu_S="S235")
+LARGE, MINCE = (2.0, 44.0, 40.0), dict(profil_S="IPE 200", nuance_S="S235")
 FAIBLES = dict(plat_ame=dict(L=piece_plate(4.0), S=piece_plate(12.0, **MINCE)), plat_ame_poteau=dict(L=piece_plate(4.0), S=piece_plate(12.0, **MINCE)),
-               platine_about=dict(L=piece_plate(4.0), P=piece_plate(12.0, prof_P="IPE 200", nu_P="S235")),
-               platine_about_poteau=dict(L=piece_plate(4.0), P=piece_plate(12.0, prof_P="HEA 100", nu_P="S235", appui=AME_POTEAU)))
-for cle, porteur in (("doubles_cornieres", dict(prof_P="IPE 200", nu_P="S235")),
-                     ("doubles_cornieres_poteau", dict(prof_P="HEA 100", nu_P="S235", appui=AME_POTEAU))):
-    FAIBLES[cle] = dict(B=cornieres(4.0, P=LARGE, prof_S="HEM 200"), A=cornieres(4.0, S=LARGE, prof_S="HEM 200"), S=cornieres(12.0, **MINCE),
-                        P=cornieres(12.0, prof_S="HEM 200", **porteur))
+               platine_about=dict(L=piece_plate(4.0), P=piece_plate(12.0, profil_P="IPE 200", nuance_P="S235")),
+               platine_about_poteau=dict(L=piece_plate(4.0), P=piece_plate(12.0, profil_P="HEA 100", nuance_P="S235", appui=AME_POTEAU)))
+for cle, porteur in (("doubles_cornieres", dict(profil_P="IPE 200", nuance_P="S235")),
+                     ("doubles_cornieres_poteau", dict(profil_P="HEA 100", nuance_P="S235", appui=AME_POTEAU))):
+    FAIBLES[cle] = dict(B=cornieres(4.0, P=LARGE, profil_S="HEM 200"), A=cornieres(4.0, S=LARGE, profil_S="HEM 200"), S=cornieres(12.0, **MINCE),
+                        P=cornieres(12.0, profil_S="HEM 200", **porteur))
 
 
 def sous_le_cisaillement(cle, R):
@@ -501,7 +501,7 @@ for cle in SIX:
 #  méthode que la règle commune reconnaît à leur forme, pas cinq mots)
 SYMBOLES = frozenset("""beff bp dc dh dm dn dw eb ecol et ew fcd fck fjd fu fub fuk fy fyb fyk gh hb hc hef hp hw kb kc krot ks kser leff lf ln nc np ns
     ntrous qn qx qz rc tb tc tf tg tp tw wmax xg xmax ymax zb zp zt""".split())
-VARIANTES = ({}, dict(cat="B", classe="10.9", N_Ed=60.0, k_ser=0.7), dict(boulon_u="M12", d0_u=16.0, opt_blf="Oui"), dict(n1_u=1.0, n1P_u=1.0),
+VARIANTES = ({}, dict(cat="B", classe_boulon="10.9", N_Ed=60.0, k_ser=0.7), dict(boulon_u="M12", d0_u=16.0, opt_blf="Oui"), dict(n1_u=1.0, n1P_u=1.0),
              dict(fix_P="Soudée", fix_S="Soudée", N_Ed=30.0), dict(appui="Âme du poteau", N_Ed=60.0, nat_N="Tying (accidentel)"),
              dict(d_nt=50.0, l_n=150.0, n2_u="2", n2S_u="2"))
 vus, faits = {}, set()

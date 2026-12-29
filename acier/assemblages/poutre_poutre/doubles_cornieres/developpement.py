@@ -26,7 +26,7 @@ from acier.profiles.designation import ecrite
 
 def _net(s, u):
     """Le γ des sections nettes nommé « γM2,net » quand il diffère de γM2 (l'écran écrit « γM2 » partout)."""
-    if "gM2n" in s.vals and abs(u.g_M2n - u.g_M2) > 1e-12:
+    if "gM2n" in s.vals and abs(u.gamma_M2n - u.gamma_M2) > 1e-12:
         return replace(s, vals=dict(s.vals, gM2n=gamma_net(u)))
     return s
 
@@ -276,7 +276,7 @@ def _mc2(R, c, nom="Mc,2,Rd"):
     rho = 1 if V <= 0.5 * vm else max(0, 1 - (2 * V / vm - 1) ** 2)
     return [Sub("Vpl,Rd", "min(VRdg, VRdb)", dict(VRdg=("VRd,g", R.VRd_gS), VRdb=("Veff,2,Rd", R.VRd_bS)), vm, "kN"),
             *B.reduction(V, "Vpl,Rd", vm, rho, saisie=R.u.V_Ed),
-            Sub(nom, "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0), rho=("ρ", rho)),
+            Sub(nom, "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0), rho=("ρ", rho)),
                 c.Rd, "kNm")]
 
 
@@ -376,13 +376,13 @@ def limites(R, sup="Poutre porteuse"):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2, et 0,9·fub/γM2 si le groupe
     P est boulonné), les cordons (fvw,d) s'il y en a."""
     u = R.u
-    out = (B.limites_acier(B.designation("Cornières", ecrite(R.corn_txt), u.nu_C, R.fy_C, R.fu_C), R.fy_C, R.fu_C, u)
-           + B.limites_acier(B.designation("Poutre portée", u.prof_S, u.nu_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
-           + B.limites_acier(B.designation(sup, u.prof_P, u.nu_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u))
+    out = (B.limites_acier(B.designation("Cornières", ecrite(R.corn_txt), u.nuance_C, R.fy_C, R.fu_C), R.fy_C, R.fu_C, u)
+           + B.limites_acier(B.designation("Poutre portée", u.profil_S, u.nuance_S, R.fy_S, R.fu_S), R.fy_S, R.fu_S, u)
+           + B.limites_acier(B.designation(sup, u.profil_P, u.nuance_P, R.fy_P, R.fu_P), R.fy_P, R.fu_P, u))
     if R.bolt_S or R.bolt_P:
-        out += B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe), traction=R.bolt_P)
+        out += B.limite_boulons(R, "Boulons " + str(R.boulon) + " " + str(u.classe_boulon), traction=R.bolt_P)
     for X, lab in (("S", "Cordons S"), ("P", "Cordons P")):
         if not R["bolt_" + X]:
-            out.append(B.limite_cordons(lab + " (βw = " + F(R["bww_" + X], 2) + ")", R["fuw_" + X], R["bww_" + X], u.g_M2,
+            out.append(B.limite_cordons(lab + " (βw = " + F(R["bww_" + X], 2) + ")", R["fuw_" + X], R["bww_" + X], u.gamma_M2,
                                         R["fvw_" + X]))
     return out

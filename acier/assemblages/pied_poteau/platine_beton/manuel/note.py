@@ -50,12 +50,12 @@ INSEC = "\u00a0"
 
 def lignes_entete(R):
     u = R.u
-    l1 = ("Platine " + nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl)
+    l1 = ("Platine " + nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nuance_pl)
           + "    |    " + " + ".join(EL.nom(e) + " en (" + ES.saisie(e["x"]) + " ; " + ES.saisie(e["y"]) + ")" + (" tourné" if e["rot"] else "")
                                      for e in R.elems)
           + ("    |    " + js_str(len(R.raid)) + " raidisseur(s)" if R.raid else "")
           + "    |    Massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton))
-    l2 = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " : "
+    l2 = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " : "
           + ", ".join("(" + ES.saisie(t["x"]) + " ; " + ES.saisie(t["y"]) + ")" for t in R.tiges)
           + " · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0)
           + "    |    Mortier " + ES.saisie(u.t_g, 0) + " mm    |    Cordons a " + ES.saisie(u.a_w, 1).replace(",0", ""))
@@ -90,7 +90,7 @@ def segments_hypotheses(R):
             "bras m à l'appui, cordon " + F(R.cord, 1) + " mm déduit",
             "leff ≤ L/2 + m",
             "tiges, appui : information",
-            "γM0 " + ES.saisie(N(u.g_M0), 2) + GM.mention("gamma_M0", u.g_M0) + " · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2)
+            "γM0 " + ES.saisie(N(u.gamma_M0), 2) + GM.mention("gamma_M0", u.gamma_M0) + " · γM2 " + ES.saisie(N(u.gamma_M2), 2) + " · γc " + ES.saisie(N(u.gamma_c), 2)
             + " (αcc " + ES.saisie(N(u.a_cc), 2) + ")"]
 
 
@@ -313,7 +313,7 @@ class PlanPrincipeMan(PlanPrincipe):
         # notes finales du 01/11/2026). L'ancrage et hef restent en 1re ligne ; « perçages cotés depuis les bords »,
         # que la vue en plan montre déjà, passe APRÈS la visserie (saisie) : si la 2e ligne est trop longue, c'est
         # lui qui se coupe.
-        fix = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – trous Ø" + F(R.d0, 0)
+        fix = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " – trous Ø" + F(R.d0, 0)
                + " · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0))
         vis = ("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
                + " · perçages cotés depuis les bords")
@@ -327,7 +327,7 @@ class PlanPrincipeMan(PlanPrincipe):
             else "sans raidisseur"
         cases = [("ASSEMBLAGE", "Platine sur béton – calcul manuel", ident or "—", 0.17),
                  ("ÉLÉMENTS SOUDÉS", elems, raid, 0.20),
-                 ("PLATINE · MASSIF", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl),
+                 ("PLATINE · MASSIF", nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nuance_pl),
                   "massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton)
                   + " · mortier " + ES.saisie(u.t_g, 0) + " · a " + ES.saisie(u.a_w, 1).replace(",0", ""), 0.19),
                  ("BOULONS", fix, vis, 0.225),

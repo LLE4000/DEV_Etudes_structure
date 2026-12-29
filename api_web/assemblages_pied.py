@@ -321,10 +321,10 @@ def parametres_complet(R) -> list:
     u = R.u
     g = [["Périmètre", "EN 1993-1-8 seule — béton d'ancrage (EN 1992-4) en information" if R.perim_ec3
           else "Complet — EN 1993-1-8 + EN 1992-4"],
-         ["Poteau", R.nom_c + " " + str(u.nu_c) + " – fy = " + F(R.fy_c, 0) + " MPa"],
-         ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nu_pl)
+         ["Poteau", R.nom_c + " " + str(u.nuance_c) + " – fy = " + F(R.fy_c, 0) + " MPa"],
+         ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nuance_pl)
           + " – fy = " + F(R.fy_p, 0) + " MPa (épaisseur)"],
-         ["Tiges", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – d0 = " + F(R.d0, 0) + " mm, As = "
+         ["Tiges", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " – d0 = " + F(R.d0, 0) + " mm, As = "
           + F(R.As, 0) + " mm² – " + E.ancrage_txt(u) + (" mm" if E.champ_visible(u, "d_h") else "")],
          ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = αcc·fck/γc = " + F(R.fcd, 1) + " MPa, Ecm = "
           + F(R.E_cm / 1e3, 1) + " GPa, " + ("fissuré" if R.fiss else "non fissuré")],
@@ -349,11 +349,11 @@ def parametres_manuel(R) -> list:
     """manuel/ecran._parametres_retenus (calcul manuel)."""
     u = R.u
     return [["Mode", "Calcul manuel — critère " + R.plaque["critere"] + " ; appui : " + ("toute la platine" if R.plein else "bande c")],
-            ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nu_pl)
+            ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nuance_pl)
              + " – fy = " + F(R.fy_p, 0) + " MPa (épaisseur), fu = " + F(R.fu_p, 0)],
             ["Éléments soudés", " + ".join(f"{EL.nom(e)} en ({C.saisie(e['x'])} ; {C.saisie(e['y'])})" + (" tourné 90°" if e["rot"] else "") for e in R.elems) or "—"],
             ["Raidisseurs", ", ".join(f"({C.saisie(r['x'])} ; {C.saisie(r['y'])}) {r['dir']} L {C.saisie(r['L'])} t {C.saisie(r['t'])}" for r in R.raid) or "—"],
-            ["Boulons", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – d0 = " + F(R.d0, 0) + " mm, As = " + F(R.As, 0)
+            ["Boulons", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe_boulon) + " – d0 = " + F(R.d0, 0) + " mm, As = " + F(R.As, 0)
              + " mm² – " + ", ".join(f"({C.saisie(t['x'])} ; {C.saisie(t['y'])})" for t in R.tiges)],
             ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = " + F(R.fcd, 1) + " MPa, fjd = βj·fcd·√(Ac1/Ac0) = " + F(R.fjd, 1) + " MPa"],
             ["Bras : cordon déduit", "0,8·a·√2 = " + F(R.cord, 1) + " mm"],
@@ -625,14 +625,14 @@ LIBELLES = {
     "id_projet": ("", "Projet"), "id_rep": ("", "Repère"), "id_red": ("", "Rédacteur"), "id_date": ("", "Date"),
     "mode": ("", "Mode"), "crit": ("", "Critère"), "appui": ("", "Appui"), "perim": ("", "Périmètre"),
     "xN": ("x<sub>N</sub>", "selon x"), "yN": ("y<sub>N</sub>", "selon y"),
-    "forme": ("", "Forme"), "prof_c": ("", "Profilé"), "h_u": ("h", "hauteur"), "b_u": ("b", "largeur"),
+    "forme": ("", "Forme"), "profil_c": ("", "Profilé"), "h_u": ("h", "hauteur"), "b_u": ("b", "largeur"),
     "tw_u": ("t<sub>w</sub>", "âme"), "tf_u": ("t<sub>f</sub>", "aile"), "r_u": ("r", "congé"), "t_u": ("t", "paroi"),
-    "nu_c": ("", "Nuance"), "L_c": ("L<sub>c</sub>", "hauteur"), "contrev": ("", "Ossature contreventée"),
+    "nuance_c": ("", "Nuance"), "L_c": ("L<sub>c</sub>", "hauteur"), "contrev": ("", "Ossature contreventée"),
     "bp_u": ("b<sub>p</sub>", "largeur (x)"), "lp_u": ("l<sub>p</sub>", "longueur (y)"), "tp_u": ("t<sub>p</sub>", "épaisseur"),
-    "nu_pl": ("", "Nuance"), "a_w": ("a", "gorge"), "contact": ("", "Appui direct du poteau"),
+    "nuance_pl": ("", "Nuance"), "a_w": ("a", "gorge"), "contact": ("", "Appui direct du poteau"),
     "n_ax": ("n<sub>x</sub>", "files (x)"), "n_ay": ("n<sub>y</sub>", "rangées (y)"),
     "w_x": ("w<sub>x</sub>", "entraxe (x)"), "w_y": ("w<sub>y</sub>", "entraxe (y)"),
-    "ancr": ("", "Tige"), "classe": ("", "Classe"), "typ_a": ("", "Ancrage"),
+    "ancr": ("", "Tige"), "classe_boulon": ("", "Classe"), "typ_a": ("", "Ancrage"),
     "hef": ("h<sub>ef</sub>", "profondeur"), "d_h": ("d<sub>h</sub>", "tête / plaque"),
     "eta_tau": ("τ<sub>Rk</sub>", "adhérence"), "eta_tau_ucr": ("τ<sub>Rk,ucr</sub>", "non fissuré C20/25"),
     "eta_k1": ("k<sub>1</sub>", "cône de béton"),
@@ -643,8 +643,8 @@ LIBELLES = {
     "N_Ed": ("N<sub>Ed</sub>", "effort normal"), "Mx_Ed": ("M<sub>x,Ed</sub>", "moment"),
     "My_Ed": ("M<sub>y,Ed</sub>", "moment"), "Vx_Ed": ("V<sub>x,Ed</sub>", "tranchant"),
     "Vy_Ed": ("V<sub>y,Ed</sub>", "tranchant"), "T_Ed": ("T<sub>Ed</sub>", "torsion"),
-    "g_M0": ("γ<sub>M0</sub>", "acier"), "g_M2": ("γ<sub>M2</sub>", "boulons"), "g_c": ("γ<sub>c</sub>", "béton"),
-    "g_Mc": ("γ<sub>Mc</sub>", "EN 1992-4"), "C_f": ("C<sub>f,d</sub>", "frottement"),
+    "gamma_M0": ("γ<sub>M0</sub>", "acier"), "gamma_M2": ("γ<sub>M2</sub>", "boulons"), "gamma_c": ("γ<sub>c</sub>", "béton"),
+    "gamma_Mc": ("γ<sub>Mc</sub>", "EN 1992-4"), "C_f": ("C<sub>f,d</sub>", "frottement"),
     "fy_u": ("f<sub>y</sub>", "limite élastique"), "fu_u": ("f<sub>u</sub>", "résistance"), "bw_u": ("β<sub>w</sub>", "corrélation"),
 }
 ENTIERS = frozenset({"n_ax", "n_ay"})
@@ -709,10 +709,10 @@ def table_elements(u) -> str:
     profils = [(p, A.libelle_option(p)) for p in [PERSO] + [x["n"] for x in DB["profils"]]]
     for i, e in enumerate(u["elems"]):
         ch = ["v", "elems", i]
-        perso = e["type"] != E.TYPE_I or e["prof"] == PERSO
+        perso = e["type"] != E.TYPE_I or e["profil"] == PERSO
         corps = C.ligne("Type", C.choix(ch + ["type"], e["type"], [(t, AFF_TYPES[t]) for t in E.TYPES_ELEM]), "", "", full=True)
         if e["type"] == E.TYPE_I:
-            corps += C.ligne("Profilé", C.choix(ch + ["prof"], e["prof"], profils), "", "", full=True)
+            corps += C.ligne("Profilé", C.choix(ch + ["profil"], e["profil"], profils), "", "", full=True)
         corps += ('<div class="trio">' + _cellule_trio("x (mm)", C.num(ch + ["x"], e["x"], ""))
                   + _cellule_trio("y (mm)", C.num(ch + ["y"], e["y"], ""))
                   + _cellule_trio("rotation", C.choix(ch + ["rot"], str(int(e["rot"])), [("0", "0°"), ("90", "90°")])) + "</div>")
@@ -762,7 +762,7 @@ def _resume_efforts(u) -> str:
 
 
 def _platine_resume(u) -> str:
-    return f"{C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('lp_u')))} × {C.nb(N(u.get('tp_u')))} · {C.esc(u.get('nu_pl') or '')}"
+    return f"{C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('lp_u')))} × {C.nb(N(u.get('tp_u')))} · {C.esc(u.get('nuance_pl') or '')}"
 
 
 def _beton_resume(u) -> str:
@@ -771,7 +771,7 @@ def _beton_resume(u) -> str:
 
 def _coefficients(u, complet) -> list:
     """Les premiers items de la rubrique « Options » : les coefficients partiels, puis l'acier personnalisé."""
-    items = ([("grp", "Coefficients partiels"), "g_M0", "g_M2", "g_c"] + (["g_Mc"] if complet else [])
+    items = ([("grp", "Coefficients partiels"), "gamma_M0", "gamma_M2", "gamma_c"] + (["gamma_Mc"] if complet else [])
              + ["a_cc", "C_f", ("aide", A.math_html(AIDES_CO["COEFF. γ"]))])
     if E.acier_perso(u):
         items += [("grp", "Acier personnalisé"), "fy_u", "fu_u", "bw_u"]
@@ -787,9 +787,9 @@ def _sections_manuel(u, R, el):
                              f"{C.esc(AFFICHAGE['appui'].get(u.get('appui'), '')).lower()}",
          ["id_rep", "mode", ("aide", A.math_html(etat_bascule(u))), "crit", "appui"], True),
         ("pl", "Platine", _platine_resume(u),
-         ["bp_u", "lp_u", "tp_u", "nu_pl", ("grp", "Soudure sur les éléments", NOTE_GORGE_MA), "a_w"], True),
-        ("bo", "Boulons", f"{n_t} × {C.esc(u.get('ancr') or '')} {C.esc(u.get('classe') or '')} · {C.esc(E.ancrage_txt(u, True))}",
-         [("lib", "ancr", ("", "Boulon")), "classe", "typ_a", "hef", "d_h", ("html", table_tiges(u, el))], True),
+         ["bp_u", "lp_u", "tp_u", "nuance_pl", ("grp", "Soudure sur les éléments", NOTE_GORGE_MA), "a_w"], True),
+        ("bo", "Boulons", f"{n_t} × {C.esc(u.get('ancr') or '')} {C.esc(u.get('classe_boulon') or '')} · {C.esc(E.ancrage_txt(u, True))}",
+         [("lib", "ancr", ("", "Boulon")), "classe_boulon", "typ_a", "hef", "d_h", ("html", table_tiges(u, el))], True),
         ("el", "Éléments soudés", elems, [("html", table_elements(u))], True),
         ("ra", "Raidisseurs", f"{n_r} raidisseur{'s' if n_r > 1 else ''}" if n_r else "aucun",
          [("html", table_raidisseurs(u))], bool(n_r)),
@@ -804,21 +804,21 @@ def _sections_manuel(u, R, el):
 
 def _sections_complet(u, R, el):
     cfg = A.CONFIGS["platine_beton"]
-    prof = u.get("prof_c") if E.forme_I(u) else "tube RHS / SHS"
+    prof = u.get("profil_c") if E.forme_I(u) else "tube RHS / SHS"
     eta = [("grp", "Valeurs de l'ETA", AIDES_CO["ETA"]), "eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks"] \
         if E.eta(u) else []
     return [
         ("as", "Assemblage", f"vérification complète · {C.esc(AFFICHAGE['perim'].get(u.get('perim'), ''))}",
          ["id_rep", "mode", "perim"], True),
-        ("po", "Poteau", f"{C.esc(prof)} · {C.esc(u.get('nu_c') or '')}",
-         ["forme", "prof_c", "h_u", "b_u", "tw_u", "tf_u", "r_u", "t_u", "nu_c", ("grp", "Rigidité du pied (information)"),
+        ("po", "Poteau", f"{C.esc(prof)} · {C.esc(u.get('nuance_c') or '')}",
+         ["forme", "profil_c", "h_u", "b_u", "tw_u", "tf_u", "r_u", "t_u", "nuance_c", ("grp", "Rigidité du pied (information)"),
           "L_c", "contrev"], True),
         ("pl", "Platine", _platine_resume(u),
-         ["bp_u", "lp_u", "tp_u", "nu_pl", ("grp", "Soudure poteau / platine"), "a_w", "contact"], True),
+         ["bp_u", "lp_u", "tp_u", "nuance_pl", ("grp", "Soudure poteau / platine"), "a_w", "contact"], True),
         ("ti", "Tiges d'ancrage", f"{C.nb(N(u.get('n_ax')))} × {C.nb(N(u.get('n_ay')))} {C.esc(u.get('ancr') or '')} "
-                                  f"{C.esc(u.get('classe') or '')} · {C.esc(E.ancrage_txt(u, True))}",
+                                  f"{C.esc(u.get('classe_boulon') or '')} · {C.esc(E.ancrage_txt(u, True))}",
          [("grp", "Grille centrée sur le poteau"), "n_ax", "n_ay", "w_x", "w_y", ("grp", "Tiges"),
-          ("lib", "ancr", ("", "Tige")), "classe", "typ_a", "hef", "d_h"] + eta, True),
+          ("lib", "ancr", ("", "Tige")), "classe_boulon", "typ_a", "hef", "d_h"] + eta, True),
         ("be", "Béton et massif", _beton_resume(u),
          ["beton", "fiss", "bc_u", "lc_u", "hc_u", ("grp", "Mortier de calage"), "t_g", "f_g"], False),
         ("ef", "Efforts ELU", _resume_efforts(u),
@@ -852,7 +852,7 @@ def _tige(t):
 # accepte négatives : un raidisseur les ramène à 0 en silence, un élément les garde) ; la rotation vaut 0 ou 90°.
 POSITIONS = frozenset({"x", "y"})
 CHOIX_LISTES = {"type": lambda v: v in E.TYPES_ELEM, "dir": lambda v: v in E.DIRS_RAID,
-                "prof": lambda v: v == PERSO or any(p["n"] == v for p in DB["profils"])}
+                "profil": lambda v: v == PERSO or any(p["n"] == v for p in DB["profils"])}
 
 
 def _modifier_liste(cle, nouveau, normal):
@@ -973,11 +973,11 @@ def _piece(R, u, grp):
     complet = not CA.est_manuel_R(R)
     if grp == "Tiges":
         n = R.get("n_t") or len(R.get("tiges") or [])
-        return C.esc(f"{n} × {u.get('ancr')} {u.get('classe')}"), "ancr"
+        return C.esc(f"{n} × {u.get('ancr')} {u.get('classe_boulon')}"), "ancr"
     if grp == "Platine":
-        return C.esc(f"{C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('lp_u')))} × {C.nb(N(u.get('tp_u')))} mm · {u.get('nu_pl')}"), ""
+        return C.esc(f"{C.nb(N(u.get('bp_u')))} × {C.nb(N(u.get('lp_u')))} × {C.nb(N(u.get('tp_u')))} mm · {u.get('nuance_pl')}"), ""
     if grp == "Poteau" and complet:
-        return C.esc(f"{R.nom_c} · {u.get('nu_c')}"), ("prof_c" if E.forme_I(u) else "")
+        return C.esc(f"{R.nom_c} · {u.get('nuance_c')}"), ("profil_c" if E.forme_I(u) else "")
     if grp in ("Béton", "Appui"):
         return f"{C.esc(u.get('beton'))} · f<sub>jd</sub> = {C.fr(R.fjd, 1)} N/mm²", ""
     if grp == "Ancrages":
@@ -1016,10 +1016,10 @@ def hypotheses(R, u) -> list:
     """Les pastilles de plus : les tiges (ou boulons), le béton, le mode."""
     manuel = CA.est_manuel_R(R)
     n = R.get("n_t") or len(R.get("tiges") or [])
-    h = [f"{'Boulons' if manuel else 'Tiges'} <b>{n} × {C.esc(u.get('ancr'))} {C.esc(u.get('classe'))}</b> · d<sub>0</sub> = "
+    h = [f"{'Boulons' if manuel else 'Tiges'} <b>{n} × {C.esc(u.get('ancr'))} {C.esc(u.get('classe_boulon'))}</b> · d<sub>0</sub> = "
          f"{C.nb(R.d0)} mm · A<sub>s</sub> = {C.nb(R.As)} mm² · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²",
          f"Béton {C.esc(u.get('beton'))} · f<sub>ck</sub> = {C.nb(R.fck)} · f<sub>cd</sub> = {C.fr(R.fcd, 1)} · f<sub>jd</sub> = "
-         f"{C.fr(R.fjd, 1)} N/mm² · γ<sub>c</sub> = {C.nb(N(u.get('g_c')))}"]
+         f"{C.fr(R.fjd, 1)} N/mm² · γ<sub>c</sub> = {C.nb(N(u.get('gamma_c')))}"]
     if manuel:
         h.append(f"Critère {C.esc(AFFICHAGE['crit'].get(u.get('crit'), '')).lower()} · appui "
                  f"{'sur toute la platine' if R.plein else 'sur la bande c'}")
@@ -1051,7 +1051,7 @@ def sel_tige(cfg, u, familles=None) -> str:
                                  f"{b['n']} · d<sub>0</sub> = {C.nb(b['d0'])} mm · A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
     A._marquer_optimal(rows)
     nom = LIBELLE_MODE[E.MODE_COMPLET if E.est_complet(u) else E.MODE_MANUEL]["ancr"]
-    return C.selecteur("ancr", f"{nom}s · classe {C.esc(u.get('classe') or '')}", "triées par diamètre · un clic retient le diamètre",
+    return C.selecteur("ancr", f"{nom}s · classe {C.esc(u.get('classe_boulon') or '')}", "triées par diamètre · un clic retient le diamètre",
                        "", rows, A._debut(rows), "A<sub>s</sub> mm²", etoile="le plus petit qui tient")
 
 
@@ -1059,7 +1059,7 @@ def _dimensions():
     """Les valeurs PROVISOIRES des dimensions vides du poteau personnalisé (``ecran_saisie.DIMENSIONS`` — copie
     nommée, liée par tests/test_api_web_assemblages.py) : celles du profilé par défaut, la paroi d'un tube = t_f ; celles de
     la platine, de la tige et du massif (``entrees.A_SAISIR``), vides ou nulles dans une note relue : les défauts."""
-    p = find(DB["profils"], E.defaults()["prof_c"])
+    p = find(DB["profils"], E.defaults()["profil_c"])
     d = {"h_u": p["h"], "b_u": p["b"], "tw_u": p["tw"], "tf_u": p["tf"]}
     d["t_u"] = d["tf_u"]
     d.update({k: E.defaults()[k] for k in E.A_SAISIR})
@@ -1106,22 +1106,22 @@ def entete_pied(u, R):
     def dim(k):
         return C.nb(A._nombre(u.get(k)))
     if E.est_complet(u):
-        prof = u.get("prof_c")
+        prof = u.get("profil_c")
         poteau = "Poteau " + ("personnalisé" if (not prof or prof == PERSO) else str(prof))
-        tiges = f"tiges {u.get('ancr') or ''} {u.get('classe') or ''}".rstrip()
+        tiges = f"tiges {u.get('ancr') or ''} {u.get('classe_boulon') or ''}".rstrip()
     else:
         noms = []
         for e in (u.get("elems") or []):
             if isinstance(e, dict):
                 t = str(e.get("type") or "")
-                noms.append(str(e.get("prof") or "I") if t.startswith("Profilé en I") else t.split(" (")[0].lower())
+                noms.append(str(e.get("profil") or "I") if t.startswith("Profilé en I") else t.split(" (")[0].lower())
         poteau = "Calcul manuel · " + (" + ".join(noms) if noms else "aucun élément")
         n_b = len([t for t in (u.get("tiges") or []) if isinstance(t, dict)])
-        tiges = f"{n_b} boulons {u.get('ancr') or ''} {u.get('classe') or ''}".rstrip()
-    if E.champ_visible(u, "nu_c"):
-        poteau += " · " + ("acier personnalisé" if u.get("nu_c") == PERSO else str(u.get("nu_c") or "?"))
+        tiges = f"{n_b} boulons {u.get('ancr') or ''} {u.get('classe_boulon') or ''}".rstrip()
+    if E.champ_visible(u, "nuance_c"):
+        poteau += " · " + ("acier personnalisé" if u.get("nuance_c") == PERSO else str(u.get("nuance_c") or "?"))
     platine = (f"Platine {dim('bp_u')} × {dim('lp_u')} × {dim('tp_u')} · "
-               f"{'acier personnalisé' if u.get('nu_pl') == PERSO else (u.get('nu_pl') or '?')} · {tiges}")
+               f"{'acier personnalisé' if u.get('nuance_pl') == PERSO else (u.get('nuance_pl') or '?')} · {tiges}")
     bande = [(s_, i_, A.effort_saisi(u.get(k)), un) for k, s_, i_, un in EFFORTS_BANDE
              if k in u and (k == "N_Ed" or A._nombre(u.get(k)))]
     return C.esc(A.CONFIGS["platine_beton"].court), [poteau, platine], bande
@@ -1137,7 +1137,7 @@ COMMUN = dict(E=E, calculer=CA.compute, N=NO, formules=lambda R, c: A.lignes_tex
               hypotheses=hypotheses, blocs_tete=blocs_tete, blocs=blocs, lignes_resultat=lignes_resultat,
               legende_33=A.math_html(LEGENDE_33),
               selecteurs={"ancr": {"rendre": sel_tige, "choisir": A._choisir_liste("ancr", "boulons")},
-                          "prof_c": {"rendre": A.sel_profil("prof_c", "Poteau · profilé"), "choisir": A._choisir_liste("prof_c", "profils")}})
+                          "profil_c": {"rendre": A.sel_profil("profil_c", "Poteau · profilé"), "choisir": A._choisir_liste("profil_c", "profils")}})
 
 A.enregistrer(A.Config(cle="platine_beton", nom_menu="Platine sur béton", S=YCO, bench=BCO, vues=_vues(SCO, True),
                        variante=_variante, parametres=parametres_complet, non_reverifies=NON_REVERIFIES,

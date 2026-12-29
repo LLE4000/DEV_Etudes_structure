@@ -20,6 +20,6 @@ def mention(cle: str, valeur) -> str:
     return " (ANB)" if N(valeur) == PA.valeur(cle) else ""
 
 
-def texte(g_M1) -> str:
+def texte(gamma_M1) -> str:
     """« γM1 = 1,00 (ANB) » (``mention``)."""
-    return "γM1 = " + ES.saisie(N(g_M1), 2) + mention("gamma_M1", g_M1)
+    return "γM1 = " + ES.saisie(N(gamma_M1), 2) + mention("gamma_M1", gamma_M1)

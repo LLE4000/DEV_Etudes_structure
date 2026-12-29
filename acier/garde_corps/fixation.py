@@ -71,7 +71,7 @@ S2 = math.sqrt(2.0)
 def fixation_defaut() -> Dict:
     return {"type": "platine", "platine": {"bp": 150.0, "lp": 150.0, "tp": 10.0, "d_h": 50.0},
             "soudure": {"jonction": "angle", "a": 4.0, "p": 3.0, "renfort": 0.0, "troncons": {"n": 0, "l": 60.0}},
-            "ancrage": {"type": "cheville", "n_par_rangee": 2, "ex": 100.0, "ey": 100.0, "boulon": "M12", "classe": "8.8",
+            "ancrage": {"type": "cheville", "n_par_rangee": 2, "ex": 100.0, "ey": 100.0, "boulon": "M12", "classe_boulon": "8.8",
                         "NRd": 9.0, "VRd": 12.0, "nom": "cheville M12"},
             "console": {"e": 100.0, "section": {"nom": "Plat 50x10"}}}
 
@@ -312,7 +312,7 @@ def _resistances(anc: Dict, meth: Dict, gF: float, Ft: float, Fv: float) -> Dict
     γ_F en ELS, et l'interaction ; les taux de traction et de cisaillement."""
     out: Dict = {}
     if anc.get("type") == "boulon":
-        b = _boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))
+        b = _boulon(anc.get("boulon", "M12"), anc.get("classe_boulon", "8.8"))
         FtRd = Ft_Rd(b["classe"]["fub"], b["As"], float(meth.get("gamma_M2") or 1.25)) * 1e3 / gF
         FvRd = Fv_Rd(b["classe"]["av"], b["classe"]["fub"], b["As"], float(meth.get("gamma_M2") or 1.25)) * 1e3 / gF
         inter = Fv / FvRd + Ft / (1.4 * FtRd) if FtRd > 0 and FvRd > 0 else float("inf")
@@ -476,7 +476,7 @@ def percage(anc: Dict) -> Tuple[float, float]:
     sans diamètre lisible, M12. M12 garde ses 14 mm (la bibliothèque des boulons donne 13) : le trou d'une platine
     d'ancrage (EN 1992-4, tableau 6.1), du côté sûr (avant : 14 mm quel que soit le nom)."""
     if anc.get("type") == "boulon":
-        b = _boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))
+        b = _boulon(anc.get("boulon", "M12"), anc.get("classe_boulon", "8.8"))
         return float(b["d"]), float(b["d0"])
     d = max((v for v in map(int, _NOM_DIAMETRE.findall(str(anc.get("nom") or ""))) if 8 <= v <= 36), default=12)
     return float(d), float(max(d + 2, next((b["d0"] for b in DB["boulons"] if b["d"] == d), 0)))
@@ -502,7 +502,7 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dic
                       jonction: str = "angle", fy_de: Optional[Callable[[float], float]] = None) -> Dict:
     """M (N·mm) à la platine dans le sens de b_p, N (N, > 0 compression), V (N) ; h_p et b (mm)
     les dimensions du montant dans le sens de l'effort et le long de l_p ; ``pl`` {bp, lp, tp}, ``anc`` {type,
-    n_par_rangee, ex, ey, boulon, classe, NRd, VRd} ; ``fy_de(t)`` : la f_y de la platine à l'épaisseur t (l'épaisseur
+    n_par_rangee, ex, ey, boulon, classe_boulon, NRd, VRd} ; ``fy_de(t)`` : la f_y de la platine à l'épaisseur t (l'épaisseur
     requise se lit à SA f_y). Rend efforts, résistances, taux."""
     lim = limites(meth, fy)
     g = lim["gamma"]
@@ -658,7 +658,7 @@ def texte_ancrage(anc: Dict, court: bool = False) -> str:
     s'écrit : il vient du nom saisi (``percage``)."""
     n = int(anc.get("n_par_rangee") or 2)
     if anc.get("type") == "boulon":
-        return f"2 × {n} boulons {anc.get('boulon', 'M12')} {anc.get('classe', '8.8')}"
+        return f"2 × {n} boulons {anc.get('boulon', 'M12')} {anc.get('classe_boulon', '8.8')}"
     base = f"2 × {n} {pluriel_ancrage(anc.get('nom'))}"
     return base if court else base + f", {texte_trou(anc)} (N_Rd {AF.saisie(float(anc.get('NRd') or 0))} kN, V_Rd {AF.saisie(float(anc.get('VRd') or 0))} kN)"
 

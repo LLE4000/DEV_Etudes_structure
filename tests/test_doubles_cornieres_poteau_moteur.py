@@ -194,7 +194,7 @@ chk("defaults() : 88 clés, appui sur l'aile, d_top n'existe plus",
     len(E.defaults()) == 88 and E.defaults()["appui"] == E.APPUI_AILE and "d_top" not in E.defaults(),
     str(len(E.defaults())))
 chk("γM0 par défaut = 1,00 (ANB belge) ; γMu par défaut = 1,10 (guides)",
-    R0.u.g_M0 == 1 and R0.u.g_Mu == 1.1)
+    R0.u.gamma_M0 == 1 and R0.u.gamma_Mu == 1.1)
 
 # ================================================================
 print("\n=== 3. CAS (a) TYING : les deux tronçons en T (§11.4 BM3) ===")
@@ -314,12 +314,12 @@ chk("cas (b) : l'IPE 400 (bS = 180) passe entre les ailes du HEB 300 (252 mm) �
     and not any(a.id == "aile_poutre" for a in R4.alerts))
 chk("cas (b) : recoupe minimale (bP − twP)/2 + j − gh = 139,5 mm",
     pres(R4.rec_min, (bP - twP) / 2 + 5 - gh, 1e-12), str(R4.rec_min))
-Ri = calcul_main(dict(appui=E.APPUI_AME, corn_u="L90x90x9", prof_S="HEA 300", z_C=45,
+Ri = calcul_main(dict(appui=E.APPUI_AME, corn_u="L90x90x9", profil_S="HEA 300", z_C=45,
                          LC_u=190, n1S_u=3, n1P_u=3, p1S_u=60, p1P_u=60, e1S_u=35, e1P_u=35,
                          V_Ed=125))
 chk("cas (b), HEA 300 portée (bS = 300 > 252) sans recoupe : alerte BLOQUANTE aile_poutre",
     any(a.id == "aile_poutre" and a.block for a in Ri.alerts) and not Ri.geo_ok)
-Rr = calcul_main(dict(appui=E.APPUI_AME, corn_u="L90x90x9", prof_S="HEA 300", rec_S=145,
+Rr = calcul_main(dict(appui=E.APPUI_AME, corn_u="L90x90x9", profil_S="HEA 300", rec_S=145,
                          z_C=45, LC_u=190, n1S_u=3, n1P_u=3, p1S_u=60, p1P_u=60, e1S_u=35,
                          e1P_u=35, V_Ed=125))
 chk("… recoupe de 145 mm ≥ 139,5 : l'alerte disparaît et l'assemblage est vérifié",
@@ -342,7 +342,7 @@ chk("gauge insuffisant sur l'AILE (gA = 40 → p3 = 88,6 < 102) : alerte BLOQUAN
 chk("alertes RETIRÉES (fausses pour un poteau) : P_web, dnt_min, dnb_min, ln_min, gap_neg",
     not ({"P_web", "dnt_min", "dnb_min", "ln_min", "gap_neg"}
          & {a.id for cas in ({}, dict(appui=E.APPUI_AME, corn_u="L90x90x9"),
-                             dict(LC_u=340, z_C=0), dict(prof_S="HEB 500"),
+                             dict(LC_u=340, z_C=0), dict(profil_S="HEB 500"),
                              dict(d_nt=50, l_n=10))
             for a in moteur.compute(cas).alerts}))
 chk("des cornières sur TOUTE la hauteur du poteau sont permises (plus de « partie droite de "
@@ -451,10 +451,10 @@ for i in range(300):
             V_Ed=rng.choice([0, 50, 200, 400, 900]), N_Ed=rng.choice([-60, 0, 80, 300]),
             H_Ed=rng.choice([0, 30]), nat_N=rng.choice([E.NAT_ELU, E.NAT_TYING]),
             M_Ed=rng.choice([0, 5]), boulon_u=rng.choice(["M12", "M16", "M20", "M24"]),
-            classe=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
+            classe_boulon=rng.choice(["4.6", "8.8", "10.9"]), cat=rng.choice(["A", "B", "C"]),
             trou=rng.choice(["Normal", "Surdimensionné"]),
-            prof_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
-            prof_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
+            profil_S=rng.choice(["IPE 200", "IPE 400", "HEA 300", "HEB 500"]),
+            profil_P=rng.choice(["HEB 300", "HEA 400", "HEB 600", "IPE 300"])))
     except Exception as e:  # noqa: BLE001
         nerr += 1
         if nerr == 1:
@@ -463,7 +463,7 @@ chk("aucune exception sur 300 tirages", nerr == 0, str(nerr))
 chk("compute({}) et compute(None) passent",
     moteur.compute({}).verified and moteur.compute(None).verified)
 chk("un profil PERSO sans dimensions ne lève pas",
-    moteur.compute(dict(prof_P=PERSO)).statut.startswith("ASSEMBLAGE")
+    moteur.compute(dict(profil_P=PERSO)).statut.startswith("ASSEMBLAGE")
     and moteur.compute(dict(corn_u=PERSO)).statut.startswith("ASSEMBLAGE"))
 chk("charger_json ignore les clés inconnues et complète les absentes",
     E.charger_json({"V_Ed": 300, "inconnue": 1})["V_Ed"] == 300
@@ -552,7 +552,7 @@ chk("aile du poteau : n = min(e au bout d'aile ; e2 de l'aile A ; 1,25·m) — g
     "cornière était oubliée) ; par défaut (gA = 55) : 1,25·m = 34 mm, inchangé",
     pres(Rn6.e2a_P, 35, 1e-12) and pres(Rn6.n_Pf, min(Rn6.e_P_fl, 35.0, 1.25 * Rn6.m_P), 1e-12) and pres(Rn6.n_Pf, 35.0, 1e-12)
     and 1.25 * Rn6.m_P > 35 and pres(Rz.n_Pf, 34.0, 1e-9), f"{Rn6.e2a_P} {Rn6.n_Pf} {1.25 * Rn6.m_P} {Rz.n_Pf}")
-Rc6h = calcul_main(dict(n2P_u="2", prof_P="HEB 220", corn_u="L150x150x12", gA_u=75))
+Rc6h = calcul_main(dict(n2P_u="2", profil_P="HEB 220", corn_u="L150x150x12", gA_u=75))
 chk("HEB 220 + L150×150×12, deux files : la file extérieure sort de l'aile — pince négative, NON conforme au "
     "Tableau 3.3 (le moteur affichait 55,7 mm et « VÉRIFIÉ »)",
     Rc6h.e_P_fl < 1.2 * Rc6h.d_0 and not next(x.ok for x in Rc6h.dist if x.id == "P_eP") and not Rc6h.verified,
@@ -601,14 +601,14 @@ print("\n=== 10. Lot A : f_y et f_u de chaque pièce selon SON épaisseur (table
 # poteau HEB 300 (tf = 19 mm) → f_y = 345 ; f_u = 470 partout (3 à 100 mm).
 LA.jouer(chk, moteur.compute, attendus=[
     ("note neuve", {}, {"P": (19, LA.FY_S355_40, LA.FU_S355), "C": (10, LA.FY_S355, LA.FU_S355)}),
-    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(prof_S="IPE 600", prof_P="HEB 600", V_Ed=250),
+    ("IPE 600 portée par un HEB 600 (tf = 19 et 30 mm)", dict(profil_S="IPE 600", profil_P="HEB 600", V_Ed=250),
      {"S": (19, LA.FY_S355_40, LA.FU_S355), "P": (30, LA.FY_S355_40, LA.FU_S355)}),
     ("cornières de 15 mm (L150x150x15)", dict(corn_u="L150x150x15"), {"C": (15, LA.FY_S355, LA.FU_S355)}),
-    ("S460 N/NL (tableau 3.4 ANB)", dict(nu_S="S460 N/NL", prof_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
+    ("S460 N/NL (tableau 3.4 ANB)", dict(nuance_S="S460 N/NL", profil_S="IPE 600"), {"S": (19, LA.FY_S460_40, LA.FU_S460)}),
 ], ligne_fu=("note neuve", {}, "cnB"),
-   grugeage=(dict(prof_S="IPE 600", prof_P="HEB 600", nu_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
-   perso=(dict(nu_C=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "C", 300, 420, "cornières, f_y et f_u saisis tels quels"),
-   hors_table=(dict(prof_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=300, rP_u=27), "poteau"))
+   grugeage=(dict(profil_S="IPE 600", profil_P="HEB 600", nuance_S="S275", d_nt=40, l_n=120, V_Ed=250), "S"),
+   perso=(dict(nuance_C=PERSO, fy_u=300, fu_u=420, bw_u=0.85), "C", 300, 420, "cornières, f_y et f_u saisis tels quels"),
+   hors_table=(dict(profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=300, rP_u=27), "poteau"))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

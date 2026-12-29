@@ -47,20 +47,20 @@ def defaults():
     return {
         "id_projet": "", "id_rep": "", "id_red": "", "id_date": "",
         "mode_calc": MODE_VERIF,
-        "prof_P": "HEA 400", "hP_u": None, "bP_u": None, "twP_u": None,
-        "tfP_u": None, "rP_u": None, "nu_P": "S355",
-        "prof_S": "HEA 300", "hS_u": None, "bS_u": None, "twS_u": None,
-        "tfS_u": None, "rS_u": None, "nu_S": "S355",
+        "profil_P": "HEA 400", "hP_u": None, "bP_u": None, "twP_u": None,
+        "tfP_u": None, "rP_u": None, "nuance_P": "S355",
+        "profil_S": "HEA 300", "hS_u": None, "bS_u": None, "twS_u": None,
+        "tfS_u": None, "rS_u": None, "nuance_S": "S355",
         "d_top": 0, "d_nt": 50, "d_nb": 0, "l_n": 150, "r_n": 10,
         "lt_ok": "Oui",
-        "hp_u": 190, "tp_u": 10, "bp_u": 150, "z_C": 50, "nu_pl": "S355",
+        "hp_u": 190, "tp_u": 10, "bp_u": 150, "z_C": 50, "nuance_pl": "S355",
         "a_w": 5,
-        "boulon_u": "M20", "classe": "8.8", "trou": "Normal", "d0_u": None,
+        "boulon_u": "M20", "classe_boulon": "8.8", "trou": "Normal", "d0_u": None,
         "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1, "k_ser": 1,
         "n1_u": 3, "p1_u": 60, "e1_u": 35, "p3_u": 90,
         "V_Ed": 125, "N_Ed": 0, "nat_N": NAT_ELU,
-        "g_M0": 1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25, "g_M3s": 1.1,
-        "g_Mu": 1.1,
+        "gamma_M0": 1, "gamma_M2n": 1.25, "gamma_M2": 1.25, "gamma_M3": 1.25, "gamma_M3s": 1.1,
+        "gamma_Mu": 1.1,
         "opt_blf": "Non", "expo": "Non",
         "fy_u": None, "fu_u": None, "bw_u": None,
         "eta_c": 0.9, "k_e1": 1.6, "k_p1": 2.7, "k_e2": 1.4,
@@ -70,12 +70,12 @@ def defaults():
 
 # La gorge de PLEINE RÉSISTANCE que l'aide du champ « Gorge a » recommande (MSB P5 §2.2), CALCULÉE par la règle de
 # l'avis a_rec sur la table du site, avec les γ d'une note neuve — aucun coefficient recopié (l'écran du site la lit ici)
-PLEINE_RESISTANCE = MT.texte_pleine_resistance(defaults()["g_M2"], defaults()["g_M0"])
+PLEINE_RESISTANCE = MT.texte_pleine_resistance(defaults()["gamma_M2"], defaults()["gamma_M0"])
 
 # Clés passées par N() en tête de compute()
 NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "hp_u", "tp_u", "bp_u", "z_C",
        "a_w", "mu_s", "k_s", "k_ser", "n1_u", "p1_u", "e1_u", "p3_u", "V_Ed",
-       "N_Ed", "g_M0", "g_M2n", "g_M2", "g_M3", "g_M3s", "g_Mu", "eta_c",
+       "N_Ed", "gamma_M0", "gamma_M2n", "gamma_M2", "gamma_M3", "gamma_M3s", "gamma_Mu", "eta_c",
        "k_e1", "k_p1", "k_e2"]
 
 # Champs remplacés par la proposition en mode prédimensionnement (◆)
@@ -91,11 +91,11 @@ OUI_NON = ["Oui", "Non"]
 
 # --------------------------------------------------------------- conditions
 def perso_P(u):
-    return u.get("prof_P") == PERSO
+    return u.get("profil_P") == PERSO
 
 
 def perso_S(u):
-    return u.get("prof_S") == PERSO
+    return u.get("profil_S") == PERSO
 
 
 def _cat_non_A(u):
@@ -107,7 +107,7 @@ def _cat_B(u):
 
 
 def _acier_perso(u):
-    return PERSO in (u.get("nu_P"), u.get("nu_S"), u.get("nu_pl"))
+    return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_pl"))
 
 
 def mode_predim(u):
@@ -153,11 +153,11 @@ GROUPES = [
                h="Prédimensionnement : boulons, rangées, entraxe des files et platine sont proposés "
                  "(onglet Prédim) puis vérifiés en détail. Les champs marqués ◆ sont alors remplacés.")]),
     dict(t="Poutre principale (porteuse)",
-         f=[_c("prof_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
-           [_c("nu_P", "Nuance d'acier", "s", ACIERS)]),
+         f=[_c("profil_P", "Profilé", "s", PROFILS)] + _dims("P", perso_P) +
+           [_c("nuance_P", "Nuance d'acier", "s", ACIERS)]),
     dict(t="Poutre secondaire (portée) et grugeage",
-         f=[_c("prof_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
-           [_c("nu_S", "Nuance d'acier", "s", ACIERS),
+         f=[_c("profil_S", "Profilé", "s", PROFILS)] + _dims("S", perso_S) +
+           [_c("nuance_S", "Nuance d'acier", "s", ACIERS),
             _c("d_top", "Décalage : dessus de la secondaire sous le dessus de la principale", un="mm",
                h="0 = dessus des semelles au même niveau."),
             _c("d_nt", "Profondeur du grugeage supérieur dc,sup", un="mm", h="0 = semelle supérieure non grugée."),
@@ -176,13 +176,13 @@ GROUPES = [
                  "moins de 8 mm déconseillé (MSB P5 §2.1)."),
             _c("bp_u", "Largeur de la platine bp", un="mm"),
             _c("z_C", "Dessus de la poutre secondaire → dessus de la platine zp", un="mm"),
-            _c("nu_pl", "Nuance d'acier de la platine", "s", ACIERS)]),
+            _c("nuance_pl", "Nuance d'acier de la platine", "s", ACIERS)]),
     dict(t="Soudure de la platine sur l'âme de la portée",
          f=[_c("a_w", "Gorge a (cordon d'angle DOUBLE, toute la hauteur hp)", un="mm",
                h="Deux cordons verticaux, un de chaque côté de l'âme de la poutre portée. Pleine "
                  "résistance recommandée (MSB P5 §2.2) : a ≥ " + PLEINE_RESISTANCE + ".")]),
     dict(t="Boulons",
-         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
+         f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe_boulon", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
                h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
@@ -208,11 +208,11 @@ GROUPES = [
                h="ELU fondamental : fy/γM0 et γM2, combiné avec VEd. Tying : force de chaînage en "
                  "situation accidentelle, vérifiée seule avec fu/γMu (MSB P5 §2.3).")]),
     dict(t="Coefficients partiels",
-         f=[_c("g_M0", "γM0", un="-"),
-            _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
-            _c("g_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
-            _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-"),
-            _c("g_Mu", "γMu – tying (situation accidentelle)", un="-", si=_tying_N,
+         f=[_c("gamma_M0", "γM0", un="-"),
+            _c("gamma_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
+            _c("gamma_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
+            _c("gamma_M3", "γM3 – glissement ELU", un="-"), _c("gamma_M3s", "γM3,ser – glissement ELS", un="-"),
+            _c("gamma_Mu", "γMu – tying (situation accidentelle)", un="-", si=_tying_N,
                h="1,1 : valeur du guide (MSB P5 §2.3, SCI P358). L'EN 1993-1-8 ne la fixe pas : "
                  "à confirmer pour la Belgique.")]),
     dict(t="Options du modèle mécanique",
