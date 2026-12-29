@@ -14,5 +14,6 @@ SCI P398 §4 : les semelles reprennent tout le moment).
 - ``synthese``, ``notation``, ``texte`` : la mise en mots commune à l'écran et à la note ;
 - ``schemas``  : élévation, vue en plan, coupe, efforts dans les boulons (kit de dessin de la famille) ;
 - ``note``     : la note de calcul PDF ;
-- ``benchmark``: le cas de la note du bureau et les exemples publiés.
+- ``exemples``: le cas de la note du bureau et les exemples publiés que l'écran charge (leur validation :
+  ``tests/bancs_assemblages/eclisses.py``).
 """

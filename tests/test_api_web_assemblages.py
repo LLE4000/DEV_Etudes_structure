@@ -36,6 +36,7 @@ Streamlit elle-même (AppTest) : elle est partie avec elle.
 """
 import copy
 import html
+import importlib
 import json
 import logging
 import os
@@ -199,11 +200,16 @@ def tirage(cle, rng):
     return d
 
 
+def banc(cle):
+    """Le BANC d'une configuration (``tests/bancs_assemblages/<clé>.py`` : exemples publiés rejoués, calculs à la main).
+    (29/12/2026, étape 6 de la migration : les bancs étaient les ``benchmark.py`` du site, lus à travers l'écran.)"""
+    return importlib.import_module("bancs_assemblages." + cle)
+
+
 def jeux(cle, n, graine=1):
     """Les jeux d'une configuration : défauts, exemples publiés, cas de référence du dépôt, puis tirages."""
-    cfg = A.CONFIGS[cle]
     out = [("défaut", {})]
-    for b in (getattr(cfg.bench, "BENCH", None) or []):
+    for b in banc(cle).BENCH:
         out.append((f"exemple {b['id']}", copy.deepcopy(b["inp"])))
     ref = {"plat_ame": "ref_plat_ame.json", "platine_about": "ref_platine_about.json", "doubles_cornieres_poteau": "ref_dcc.json",
            "plat_ame_poteau": "ref_fpc.json", "platine_about_poteau": "ref_pac.json"}.get(cle)
@@ -427,7 +433,7 @@ for cle in POUTRE_POUTRE:
         # chaque vérification active : sa ligne (E_d, R_d) dans la fenêtre de sa pièce
         for c in R.checks:
             if c.active:
-                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
+                ed, rd, juste = LU.ed_rd(A, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
                 if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
@@ -629,7 +635,7 @@ chk("hypothèses : chaque pièce montre la valeur RETENUE et son épaisseur (pri
 A.modifier(e, ["d0_impose"], True)
 chk("trou imposé coché : d_0 part du trou normal du boulon (22 mm pour M20) ; décoché : vide",
     u["d0_u"] == 22.0 and A.modifier(e, ["d0_impose"], False) is None and u["d0_u"] is None, u["d0_u"])
-ex = A.CONFIGS["plat_ame"].bench.BENCH[0]
+ex = A.CONFIGS["plat_ame"].publies.EXEMPLES[0]
 A.modifier(e, ["v", "id_rep"], "R7")
 A.modifier(e, ["exemple"], ex["id"])
 attendu = A.valeurs_normales(A.CONFIGS["plat_ame"], dict(EPA.defaults(), **ex["inp"]))
@@ -1207,8 +1213,9 @@ def cas_benchmark():
     « Validation » de l'écran est retiré — les bancs sont rejoués par les suites du dépôt ; la phrase reste celle que le
     moteur compose, là où l'écran Streamlit l'affiche.)"""
     out = []
-    bancs = [(cle, A.CONFIGS[cle].bench.run_bench()) for cle in A.ordre() if cle != "platine_beton"]
-    bancs += [("platine_beton", PIED.BCO.run_bench()), ("platine_beton (à la main)", {"cas": PIED.BMA.run_bench_manuel()["cas"]})]
+    bancs = [(cle, banc(cle).run_bench()) for cle in A.ordre() if cle != "platine_beton"]
+    bancs += [("platine_beton", banc("platine_beton").run_bench()),
+              ("platine_beton (à la main)", {"cas": banc("platine_manuelle").run_bench_manuel()["cas"]})]
     for cle, B in bancs:
         for c in B.get("bench", []) + B.get("valid", []) + B.get("cas", []):
             t = c["titre"] + " " + c.get("data", "")

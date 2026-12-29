@@ -21,13 +21,13 @@ Coefficients partiels : défauts de l'ANNEXE NATIONALE BELGE (NBN EN
 ``acier/assemblages/gamma_m1.py`` ; γM2 = 1,25). Valeurs modifiables. Pour l'EN 1993-1-8,
 aucune divergence belge relevée : valeurs recommandées.
 """
-from acier.bibliotheques import DB, PERSO, noms
+from acier.bibliotheques import PERSO
 from acier.assemblages import trous as TR
 from acier.assemblages import ductilite as DU
 from acier.assemblages import gamma_m1 as GM
-
-MODE_VERIF = "VÉRIFICATION"
-MODE_PREDIM = "PRÉDIMENSIONNEMENT"
+from acier.assemblages.entrees_communes import (ACIERS, BOULONS, cat_B as _cat_B, cat_non_A as _cat_non_A,
+    champ as _c, CLASSES, dimensions_perso as _dims, lectures, MODE_PREDIM, mode_predim, MODE_VERIF, OUI_NON,
+    perso_P, perso_S, PROFILS)
 
 
 def defaults():
@@ -66,51 +66,14 @@ NUM = ["d_top", "d_nt", "d_nb", "l_n", "r_n", "g_h", "hp_u", "tp_u", "bp_u",
 PILOTEES_PAR_PREDIM = ("boulon_u", "n1_u", "n2_u", "p1_u", "e1_u", "e2b_u",
                        "hp_u", "tp_u", "bp_u", "a_w")
 
-PROFILS = [PERSO] + noms(DB["profils"])
-ACIERS = noms(DB["aciers"]) + [PERSO]
-BOULONS = noms(DB["boulons"])
-CLASSES = noms(DB["classes"])
-OUI_NON = ["Oui", "Non"]
-
 
 # --------------------------------------------------------------- conditions
-def perso_P(u):
-    return u.get("profil_P") == PERSO
-
-
-def perso_S(u):
-    return u.get("profil_S") == PERSO
-
-
-def _cat_non_A(u):
-    return u.get("cat") != "A"
-
-
-def _cat_B(u):
-    return u.get("cat") == "B"
-
-
 def _deux_files(u):
     return str(u.get("n2_u")) == "2"
 
 
 def _acier_perso(u):
     return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_pl"))
-
-
-def mode_predim(u):
-    return u.get("mode_calc") != MODE_VERIF
-
-
-def _dims(X, cond):
-    return [dict(k=f"{d}{X}_u", l=f"{d} (personnalisé)", t="n", un="mm", si=cond)
-            for d in ("h", "b", "tw", "tf", "r")]
-
-
-def _c(k, l, t="n", o=None, un=None, h=None, si=None):
-    """Un champ : clé, libellé, type (n nombre / s choix / x texte), options,
-    unité, aide, condition d'affichage."""
-    return dict(k=k, l=l, t=t, o=o, un=un, h=h, si=si)
 
 
 # ------------------------------------------------------------------ groupes
@@ -196,37 +159,5 @@ GROUPES = [
             _c("pd_dmax", "Plus grand diamètre admis", "s", BOULONS)]),
 ]
 
-UNITE = {}
-CHAMPS = {}
-for _g in GROUPES:
-    for _f in _g["f"]:
-        UNITE[_f["k"]] = " " + _f["un"] if _f.get("un") and _f["un"] != "-" else ""
-        CHAMPS[_f["k"]] = _f
-
-
-def groupes_visibles(u):
-    """Les groupes et champs affichables pour l'état ``u``."""
-    out = []
-    for g in GROUPES:
-        if g.get("si") and not g["si"](u):
-            continue
-        champs = [f for f in g["f"] if not f.get("si") or f["si"](u)]
-        out.append((g, champs))
-    return out
-
-
-def champ_visible(u, k):
-    """Le champ ``k`` est-il affiché dans la configuration ``u`` ?"""
-    return any(f["k"] == k for _, fs in groupes_visibles(u) for f in fs)
-
-
-def charger_json(objet):
-    """Fusion d'un fichier enregistré sur les défauts, clé par clé (les clés
-    inconnues sont ignorées)."""
-    d = defaults()
-    if not isinstance(objet, dict):
-        raise ValueError("Structure JSON inattendue")
-    for k in d:
-        if k in objet:
-            d[k] = objet[k]
-    return d
+# les unités et les champs par clé, les groupes et les champs visibles, la relecture d'un état enregistré
+UNITE, CHAMPS, groupes_visibles, champ_visible, charger_json = lectures(GROUPES, defaults)

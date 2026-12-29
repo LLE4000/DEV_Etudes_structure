@@ -35,7 +35,6 @@ LIGNES_DEFAUT = 200
 GROUPES_FAMILLES = {"I/H": "Poutrelles I et H", "U": "Profilés U", "L": "Cornières", "creux": "Profils creux", "plein": "Pleins"}
 NOMS_DIM = {"h": "hauteur", "b": "largeur", "tw": "épaisseur d'âme", "tf": "épaisseur de semelle", "t": "épaisseur",
             "d": "diamètre", "r": "congé", "r1": "congé", "r2": "arrondi"}
-ACTIONS_BOUTON = {"effacer", "toutes", "aucune", "retablir", "+", "-"}
 
 
 # ------------------------------------------------------------------ nombres et symboles

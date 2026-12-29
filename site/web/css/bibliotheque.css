@@ -59,7 +59,7 @@
 .bib-tab thead tr.r1 th[rowspan] { height: 70px; }
 .bib-tab thead th.k { text-align: center; }
 .bib-tab thead th.k b { display: block; font-size: var(--t-texte); color: var(--ink); line-height: 1.15; }
-.bib-tab thead th.k small { display: block; font-size: 9.5px; font-weight: var(--g-moyen); color: var(--ink-3); }
+.bib-tab thead th.k small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); }
 .bib-tab thead th.tx { text-align: left; }
 .bib-tab th.nm { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: var(--g-gras); color: var(--ink); background: var(--panel); border-right: 1px solid var(--line); }
 .bib-tab th.nm small { font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); margin-left: 4px; }
@@ -110,7 +110,6 @@
 .bib-val small { font-size: var(--t-grand); font-weight: var(--g-demi); color: var(--ink-3); margin-left: 5px; letter-spacing: 0; }
 .bib-bande-t { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 .bib-sym { font-weight: var(--g-gras); font-size: var(--t-grand-s); }
-.bib-sym sub { font-size: 9.5px; }
 .bib-nom { font-size: var(--t-texte); color: var(--ink-2); }
 .bib-phr { font-size: var(--t-texte-s); color: var(--ink-3); line-height: 1.35; }
 .bib-av { display: flex; gap: 7px; align-items: flex-start; flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; font-size: var(--t-texte-s); line-height: 1.4;
@@ -184,6 +183,9 @@
 .bib-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .bib-grp-t { font-size: var(--t-mini); font-weight: var(--g-gras); color: var(--ink-3); margin-right: 2px; white-space: nowrap; }
 .bib-puces .fchip, .bib-plus-c .fchip { height: 26px; font-family: inherit; flex: none; white-space: nowrap; }
+/* (29/12/2026) deux réglages à la main qui TIENNENT les rangées de puces du panneau « Affichage » : à la marche voisine (10 px)
+   comme à la règle générale des indices (9,36 px au téléphone), les puces se décalent et l'une change de rangée au téléphone —
+   mesuré au navigateur, docs/site/mesures/2026-12-29_charte_ecran_visible.md (même raison pour .bib-plus-cols, bibliotheque-acier.css). */
 .bib-puces .fchip small, .bib-plus-c .fchip small { font-size: 9.5px; font-weight: var(--g-demi); opacity: .7; }
 .bib-pt sub { font-size: 8.5px; }
 .bib-phr .bib-nw { white-space: nowrap; }
@@ -353,13 +355,11 @@
 .bib-fc tbody tr:hover td { background: transparent; }
 .bib-fc th.nm { position: static; border-right: 0; background: transparent; font-weight: var(--g-normal); }
 .bib-fc th.nm .s { display: block; font-size: var(--t-corps); font-weight: var(--g-gras); color: var(--ink); line-height: 1.3; }
-.bib-fc th.nm .s sub { font-size: 9.5px; }
 .bib-fc td.nom { font-size: var(--t-note); color: var(--ink-2); line-height: 1.3; }
 .bib-fc td.fc { font-size: var(--t-texte-s); color: var(--ink-2); line-height: 1.3; }
 .bib-fc td.fc .fo { color: var(--ink-3); font-size: var(--t-note-s); margin-right: 5px; }
 .bib-fc td.fc .va { display: inline-block; }        /* « = valeurs » passe à la ligne d'un bloc, sans se couper */
 
-.bib-fc td.fc sub, .bib-fc td.rg sub { font-size: 8.5px; }
 .bib-fc td.v, .bib-fc td.cur { text-align: right; line-height: 1.25; }
 .bib-fc td.v b, .bib-fc td.cur b { white-space: nowrap; }
 .bib-fc td.v b, .bib-fc td.cur b { font-size: var(--t-grand-s); font-weight: var(--g-gras); }

@@ -5,7 +5,7 @@ il décrit les trois configurations à la carte commune (api_web/assemblages.py)
 libellés courts, leurs pièces, leurs formules, leurs dessins, les mots de leurs propositions.
 
 Les moteurs sont ceux du dépôt (acier/assemblages/poutre_poteau/<config>/ : entrees, moteur, synthese, formules,
-notation, methode, benchmark, schemas), importés SANS leurs fichiers d'écran. Les textes de l'écran Streamlit qu'on
+notation, methode, exemples, schemas), importés SANS leurs fichiers d'écran. Les textes de l'écran Streamlit qu'on
 ne peut pas importer (ils vivent dans ecran_resultats.py, qui charge streamlit) sont des COPIES NOMMÉES, liées à
 l'original par tests/test_api_web_assemblages_poteau.py : ``PERIMETRE_AILE_*`` et les « paramètres retenus »
 (``_parametres_*``). Les limites de validité (« non revérifiés ») ne sont PAS des copies : elles viennent de
@@ -22,16 +22,17 @@ Ce qui distingue la famille de la famille poutre–poutre, et que ce fichier por
 Les rubriques du cadre Données (revue du 25/11/2026) : Assemblage · Poteau et poutre (le poteau, la poutre portée, sa
 position ET son grugeage) · la pièce d'attache · Boulons · [Soudures] · Efforts ELU · Options.
 """
-from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (benchmark as BDC, entrees as EDC,
+from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (entrees as EDC, exemples as XDC,
                                                                       formules as FDC, methode as MEDC, moteur as MDC,
                                                                       notation as NDC, schemas as SDC, synthese as YDC)
-from acier.assemblages.poutre_poteau.plat_ame_poteau import (benchmark as BPA, entrees as EPA, formules as FPA,
+from acier.assemblages.poutre_poteau.plat_ame_poteau import (entrees as EPA, exemples as XPA, formules as FPA,
                                                              methode as MEPA, moteur as MPA, notation as NPA,
                                                              schemas as SPA, synthese as YPA)
-from acier.assemblages.poutre_poteau.platine_about_poteau import (benchmark as BPB, entrees as EPB, formules as FPB,
+from acier.assemblages.poutre_poteau.platine_about_poteau import (entrees as EPB, exemples as XPB, formules as FPB,
                                                                   methode as MEPB, moteur as MPB, notation as NPB,
                                                                   schemas as SPB, synthese as YPB)
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import synthese_commune as SYC
 from acier.bibliotheques import ORI_P, ORI_S
 from acier.js import N, js_str
 
@@ -200,7 +201,7 @@ def _piece_pa(R, u, grp):
 
 
 A.enregistrer(A.Config(
-    cle="plat_ame_poteau", E=EPA, calculer=MPA.compute, S=YPA, N=NPA, bench=BPA,
+    cle="plat_ame_poteau", E=EPA, calculer=MPA.compute, S=YPA, N=NPA, publies=XPA,
     vues=vues_poteau(SPA), sections=_sections_pa, libelles=LIBELLES, affichage=AFFICHAGE, segments=SEGMENTS,
     formules=lambda R, c: A.lignes_texte(R, c, FPA.textes), parametres=_parametres_pa, piece=_piece_pa,
     non_reverifies=lambda R: tuple(MEPA.limites(R.ame)), dimensions=PP.dimensions(EPA),
@@ -313,7 +314,7 @@ def matrice_cornieres(R):
         return ""
     lignes = []
     for x in ls:
-        refs = YDC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
+        refs = SYC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
         lignes.append([f"<b>{A.math_html(x['lab'])}</b>", PP._cellule_aile(x["A"]), PP._cellule_aile(x["B"]),
                        C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])
@@ -330,7 +331,7 @@ def detail_cornieres(v) -> str:
 
 
 A.enregistrer(A.Config(
-    cle="doubles_cornieres_poteau", E=EDC, calculer=MDC.compute, S=YDC, N=NDC, bench=BDC,
+    cle="doubles_cornieres_poteau", E=EDC, calculer=MDC.compute, S=YDC, N=NDC, publies=XDC,
     vues=vues_poteau(SDC), sections=_sections_dc, libelles=dict(LIBELLES, z_C=PP.LIBELLES["z_C@dc"]),
     affichage=AFFICHAGE, segments=SEGMENTS, formules=lambda R, c: A.lignes_texte(R, c, FDC.textes),
     parametres=_parametres_dc, piece=_piece_dc, non_reverifies=lambda R: tuple(MEDC.limites(R.ame)),
@@ -434,7 +435,7 @@ def _piece_pb(R, u, grp):
 
 A.enregistrer(A.Config(
     cle="platine_about_poteau", nom_plat="platine", E=EPB, calculer=MPB.compute, S=YPB, N=NPB,
-    bench=BPB, vues=vues_poteau(SPB), sections=_sections_pb, libelles=LIBELLES,
+    publies=XPB, vues=vues_poteau(SPB), sections=_sections_pb, libelles=LIBELLES,
     affichage=AFFICHAGE, segments=SEGMENTS, formules=lambda R, c: A.lignes_texte(R, c, FPB.textes),
     parametres=_parametres_pb, piece=_piece_pb, non_reverifies=lambda R: tuple(MEPB.limites(R.ame)),
     dimensions=PP.dimensions(EPB), noms_aciers=NOMS_ACIERS,

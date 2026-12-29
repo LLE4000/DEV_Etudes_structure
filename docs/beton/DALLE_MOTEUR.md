@@ -36,7 +36,7 @@ son écran est l'établi compact des trois modules béton armé, aux places de l
 
 | Pièce | Rôle |
 |---|---|
-| `beton/treillis.py` | la base des treillis soudés (Øl/Øt/el/et), copie TENUE de `modules/treillis.py` (l'écran reste inchangé) : mêmes treillis, mêmes fonctions, mêmes résultats au bit près ; plus `est_canonique` et `fils`. Le module Prédalles l'emploiera |
+| `beton/treillis.py` | la base des treillis soudés (Øl/Øt/el/et), la SEULE du site depuis le 29/12/2026 (la copie de l'écran Streamlit, `modules/treillis.py`, que la note PDF lisait encore, est retirée : migration, étape 5) ; plus `est_canonique` et `fils`. Le module Prédalles l'emploiera |
 | `beton/dalle/entree.py` | les listes, bornes et défauts de l'écran, les classes de béton (`beton_classes.json`, lu depuis le paquet), la normalisation stricte d'une dalle |
 | `beton/dalle/moteur.py` | les couches, le centre de gravité, le calcul d'une section, les vérifications dans l'ordre de l'écran, les avertissements, le sélecteur de la nappe de base — et le **format complet** (entrée, sortie) dans sa docstring |
 | ~~`beton/dalle/fichier.py`~~ | RETIRÉ le 28/12/2026 (migration, étape 4) : il lisait un fichier de l'écran (« 💾 Enregistrer » : `dalle_ba.json`) ; le site n'ouvre plus les fichiers de l'ancienne application |
@@ -171,7 +171,8 @@ synchronisations des champs « Dist. axe » et « CDG », puis compare au moteur
   les deux lignes de la hauteur, la ligne de τ, les lignes Aₛ,req / Aₛ,min / Aₛ,max / Aₛ fourni ET leurs infobulles
   (formules et valeurs), le message « d utile ≤ 0 », les lignes du tableau des couches, l'icône de chaque section et de
   chaque dalle ;
-- **la note PDF** : `modules/export_pdf_dalle._compute_section`, seconde copie du calcul dans l'écran ;
+- **la note PDF** : `modules/export_pdf_dalle._compute_section`, seconde copie du calcul dans l'écran (*29/12/2026 :
+  cette copie est retirée — la note du site lit ce moteur, migration, étape 5*) ;
 - **le fichier** : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/dalle/fichier.py`,
   redonne la note (*28/12/2026 : ce lecteur est retiré ; ses six empreintes ont quitté le gel par une révision écrite*).
 
@@ -187,8 +188,9 @@ atteignent 63 situations (chaque état, chaque motif, chaque terme de As,min, ch
 renfort, 1 à 4 couches, chaque famille qui gouverne la hauteur, chaque avertissement, les bornes…).
 
 Aussi : quatre cas recalculés **à la main** (formules en N et mm : les chiffres de `tests/test_dalle_bidir.py`,
-707 / 566 / 182 / 242 mm², y_G = 4,86 cm, l'audit C-1 19,6 cm), la base des treillis comparée **fonction par
-fonction** à `modules/treillis.py`, le **sélecteur** (6 nappes × 40 candidats repassés par l'écran), les **fichiers**
+707 / 566 / 182 / 242 mm², y_G = 4,86 cm, l'audit C-1 19,6 cm), la base des treillis contrôlée **à la main** (ses dix
+treillis et chaque fonction, sur des valeurs écrites dans la suite — jusqu'au 29/12/2026, comparée fonction par fonction
+à la copie `modules/treillis.py`, retirée), le **sélecteur** (6 nappes × 40 candidats repassés par l'écran), les **fichiers**
 de l'écran (migration v1, saisies remplacées en silence et relevées, refus), le **format** (JSON strict, 37 saisies
 hors domaine refusées, formules recalculées depuis leurs termes, les 53 grandeurs nommées ici et dans la docstring) et
 la **pureté** : un sous-processus dont `sys.meta_path` refuse streamlit, pandas, reportlab, numpy, matplotlib, scipy et
@@ -207,7 +209,8 @@ principale : **chacune fait rougir au moins une note**.
 - la **note de calcul PDF** (`modules/export_pdf_dalle.py`) : le bouton est grisé sur le site ; *révision du 09/11/2026
   (PDF-D)* : le site la fait désormais lui-même, par ce générateur inchangé, sur les axes du site et contrôlée contre ce
   moteur (`api_web/note_dalle.py`, `docs/site/DALLES_FUSION.md` § 6) — le bouton s'allume quand
-  `site/web/construire.NOTE_PDF` la nomme ;
+  `site/web/construire.NOTE_PDF` la nomme ; *révision du 29/12/2026 (migration, étape 5)* : ce générateur et son second
+  calcul sont retirés, la planche lit ce moteur (`api_web/note_dalle.planche`) — la mise en page reste celle de `ndc_pdf/` ;
 - l'écran Streamlit : **unités d'affichage** (cm / mm, mm² / cm² : le site écrit toujours cm et mm², comme la note),
   **informations du projet** (le site a les siennes : note, chantier, indice), **Réinitialiser** (le site : nouvelle
   note) ;

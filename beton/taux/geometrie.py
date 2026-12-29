@@ -68,11 +68,6 @@ def diametre_cadre(type_: dict = None) -> float:
     return float(max((li["d"] for li in type_["lignes"]), default=0)) if type_ else 0.0
 
 
-def diametre_cadres(p: dict) -> float:
-    """Le Ø (mm) qui place les barres de l'ÉLÉVATION : le plus gros de tous les types de la poutre."""
-    return max((diametre_cadre(t) for t in p["types_etriers"]), default=0.0)
-
-
 def diametre_talon(type_: dict = None) -> int:
     """Le Ø (mm) du cadre de talon d'un type : celui de son premier cadre, à défaut de sa première ligne (0 sans type)."""
     if not type_:

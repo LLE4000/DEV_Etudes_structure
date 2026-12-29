@@ -17,7 +17,7 @@
 
 ## 1. Ce qui existe (inventaire du 08/11/2026)
 
-Dix-huit modules, tous présentés comme des calculs sur l'accueil (`site/maquettes/construire.py`, `FAMILLES`). Quatre
+Dix-huit modules, tous présentés comme des calculs sur l'accueil (`site/web/modules_site.py`, `FAMILLES`). Quatre
 sont en fait des consultations (statut « Consultation », sans verdict) :
 
 | Module (page) | Ce qu'il fait | Sa source de données | Tests |
@@ -116,7 +116,7 @@ Enrobage.
 - Le volet « Modules » du rail et le menu du téléphone listent **Bibliothèques** comme un groupe à part.
 - Les pages des anciens modules restent **servies** (une note existante s'ouvre encore ; une note neuve se crée
   encore depuis l'adresse de la page), mais ne sont plus listées ; la liste nommée `MASQUES`, à côté de `FAMILLES`
-  dans `site/maquettes/construire.py`, le dit et les tests la lisent (`donnees_beton`, `armatures`, `enrobage` ; le
+  dans `site/web/modules_site.py`, le dit et les tests la lisent (`donnees_beton`, `armatures`, `enrobage` ; le
   catalogue `catalogue` depuis BIB5). `js/modules.js` les garde avec le drapeau `masque`, pour que l'accueil
   (« Reprendre ») et le harnais les connaissent. Leur retrait définitif se décidera quand la bibliothèque aura remplacé
   chaque fonction (§ 3).

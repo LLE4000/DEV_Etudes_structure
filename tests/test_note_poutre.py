@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """La NOTE PDF du module « Poutres béton armé » sur le site (api_web/note_poutre.py), vérifiée en Python ordinaire.
 
-- PARITÉ : pour chaque cas, la planche que le générateur Streamlit calcule (modules/export_pdf._compute_section, sur les
-  valeurs que le site traduit) rend les mêmes grandeurs que le moteur du site — h_min, A_s,req, A_s,min, A_s,max, A_s
-  posé, τ, τ_adm, s_th, s_max, s_lim, A_st, état : la note dit ce que l'écran affiche ;
-- les positions imposées (« pos »), les centres de gravité imposés, les cadres partiels et les épingles passent par les
-  clés de l'écran Streamlit (surcharges, from/to) — retirer une traduction fait rougir la parité ;
+- UN SEUL CALCUL : pour chaque cas, la planche donnée au kit (``NP.planche``) porte les grandeurs du moteur du site,
+  elles-mêmes — h_min, A_s,req, A_s,min, A_s,max, A_s posé, τ, τ_adm, s_th, s_max, s_lim, A_st, états : la note dit ce que
+  l'écran affiche parce qu'elle lit les mêmes nombres (jusqu'au 29/12/2026, un second calcul, celui de l'ancien écran,
+  remplissait la planche, et cette suite comparait les deux) ;
+- les cadres partiels et les épingles gardent leurs barres ; ce que la note écrit depuis toujours est tenu (une ligne
+  d'effort tranchant après l'autre, la limite de la bande IV au-delà d'elle, une ligne seule sans effort tranchant) ;
 - le site complète chaque planche : abscisses et étiquettes « L1 : 2Ø16 » des lits, latérales, dispositions
   constructives, état (jamais « Vérifié » sans effort) ;
-- SANS ces clés, la note de Streamlit est inchangée (étiquettes « Lit 1 : 3 Ø16 », pas de cinquième vérification) ;
 - la note sort en PDF (garde + une planche par section, toutes poutres) ; le routeur la rend en base 64 ; un fichier
   binaire mal formé est refusé ;
 - la note se fait SANS fontTools ni Pillow (comme dans le navigateur), avec les seules polices du paquet.
@@ -31,7 +31,6 @@ from api_web import poutre as P  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.poutre import entree as EN  # noqa: E402
 from beton.poutre import moteur as MO  # noqa: E402
-from modules import export_pdf as EP  # noqa: E402
 from ndc_pdf import data as ND  # noqa: E402
 
 OK, KO = [], []
@@ -87,55 +86,103 @@ P.gerer_elements(CAS["deux poutres (γs différents)"], "ajouter")
 P.modifier(CAS["deux poutres (γs différents)"], ["gamma_s"], "1,5")
 P.modifier(CAS["deux poutres (γs différents)"], S0 + ["M_inf"], 95)
 
-BETON = EN.classes_beton()
+# 1. un seul calcul : la planche porte les grandeurs du moteur du site, elles-mêmes
+# (29/12/2026, migration, étape 5 — la suite SUIT : elle comparait, à 1e-9 près, le second calcul de la planche
+#  — modules/export_pdf._compute_section, sur les valeurs traduites par api_web/poutre_streamlit.valeurs — au moteur du
+#  site. Le second calcul et la traduction sont retirés : la planche LIT le moteur. La liste des paires, écrite ici à la
+#  main, reste : elle tient la table des noms de NP.planche, à l'égalité exacte.)
+def ecarts_planche():
+    """([écarts], sections, grandeurs lues) : chaque grandeur de la planche face à celle du moteur, sur tous les cas. La
+    liste des paires est celle du test, pas la table de ``NP.planche``."""
+    ecarts, compte = [], [0, 0]
+    for nom, e in CAS.items():
+        for bi, p in enumerate(e["poutres"]):
+            p = EN.normaliser(p)
+            calc = MO.verifier(p)
+            for rs in calc["sections"]:
+                compte[0] += 1
+                Rp = NP.planche(rs)
+                g, geo = rs["grandeurs"], rs["geometrie"]
+                etats = {v["cle"]: v["etat"] for v in rs["verifications"]}
+                paires = [("h_min", Rp["h_min_poutre"], g["h_min"]), ("hu_min", Rp["hmin"], g["hu_min"]),
+                          ("M_hauteur", Rp["M_max"], g["M_hauteur"]), ("yG_hauteur", Rp["e_cdg_gov"], g["yG_hauteur"]),
+                          ("d_inf", Rp["di"], g["d_inf"]), ("d_sup", Rp["ds"], g["d_sup"]), ("d_cis", Rp["dsh"], g["d_cisaillement"]),
+                          ("As_req_inf", Rp["As_req_inf"], g["As_req_inf"]), ("As_req_sup", Rp["As_req_sup"], g["As_req_sup"]),
+                          ("As_min_inf", Rp["As_min_inf"], g["As_min_inf"]), ("As_min_sup", Rp["As_min_sup"], g["As_min_sup"]),
+                          ("As_max", Rp["As_max"], g["As_max"]), ("As_inf", Rp["geo_inf"]["As"], g["As_inf"]),
+                          ("As_sup", Rp["geo_sup"]["As"], g["As_sup"]), ("yG_inf", Rp["geo_inf"]["e_cdg"], geo["inf"]["yG"]),
+                          ("yG_sup", Rp["geo_sup"]["e_cdg"], geo["sup"]["yG"]), ("fyd", Rp["fyd"], g["fyd"]),
+                          ("enrobage", Rp["enrob_beton"], g["enrobage_calcul"]), ("etat_h", Rp["etat_h"], etats["hauteur"]),
+                          ("etat_inf", Rp["etat_inf"], etats["inf"]), ("etat_sup", Rp["etat_sup"], etats["sup"]),
+                          ("M_sup compté", Rp["has_Msup"], g["M_sup"] > 0)]
+                for face in ("inf", "sup"):
+                    paires += [(f"lits {face}", [(x["n"], x["d"], x["e"], x["e_reel"], x["As"]) for x in Rp[f"geo_{face}"]["lits"]],
+                                [(x["n"], x["d"], x["distance"], x["reel"], x["As"]) for x in geo[face]["lits"]])]
+                Sh = Rp["shear"]
+                if g["V"] > 0:
+                    paires += [("tau", Sh["tau"], g["tau"]), ("tau_lim", Sh["tau_lim"], g["tau_lim"]), ("Ast", Sh["Ast"], g["Ast"]),
+                               ("s_th", Sh["pas_th"], g["s_th"]), ("s_max", Sh["s_max"], g["s_max"]), ("s_lim", Sh["pas_lim"], g["s_lim"]),
+                               ("pas", Sh["pas"], g["pas"]), ("V", Sh["V"], g["V"]), ("etat_tau", Sh["etat_tau"], etats["tau"])]
+                elif Sh is not None:
+                    ecarts.append((nom, rs["nom"], "shear sans V"))
+                compte[1] += len(paires)
+                for cle, a, b in paires:
+                    if not (a == b and type(a) is type(b)):
+                        ecarts.append((nom, bi, rs["nom"], cle, a, b))
+    return ecarts, compte[0], compte[1]
 
-# 1. la parité : le calcul de la planche Streamlit = le moteur du site
-ecarts = []
-n_sections = 0
-for nom, e in CAS.items():
-    for bi, p in enumerate(e["poutres"]):
-        p = EN.normaliser(p)
-        calc = MO.verifier(p)
-        beams, vals = NP.valeurs(p, bi + 1)
-        for sj, rs in enumerate(calc["sections"]):
-            n_sections += 1
-            Rp = EP._compute_section(vals, BETON, bi + 1, sj + 1)
-            g = rs["grandeurs"]
-            paires = [("h_min", Rp["h_min_poutre"], g["h_min"]), ("hu_min", Rp["hmin"], g["hu_min"]),
-                      ("d_inf", Rp["di"], g["d_inf"]), ("d_sup", Rp["ds"], g["d_sup"]), ("d_cis", Rp["dsh"], g["d_cisaillement"]),
-                      ("As_req_inf", Rp["As_req_inf"], g["As_req_inf"]), ("As_req_sup", Rp["As_req_sup"], g["As_req_sup"]),
-                      ("As_min_inf", Rp["As_min_inf"], g["As_min_inf"]), ("As_min_sup", Rp["As_min_sup"], g["As_min_sup"]),
-                      ("As_max", Rp["As_max"], g["As_max"]), ("As_inf", Rp["As_inf"], g["As_inf"]), ("As_sup", Rp["As_sup"], g["As_sup"]),
-                      ("fyd", Rp["fyd"], g["fyd"])]
-            Sh = Rp["shear"]
-            if g["V"] > 0:
-                paires += [("tau", Sh["tau"], g["tau"]), ("tau_lim", Sh["tau_lim"], g["tau_lim"]), ("Ast", Sh["Ast"], g["Ast"]),
-                           ("s_th", Sh["pas_th"], g["s_th"]), ("s_max", Sh["s_max"], g["s_max"]), ("s_lim", Sh["pas_lim"], g["s_lim"])]
-            elif Sh is not None:
-                ecarts.append((nom, rs["nom"], "shear sans V"))
-            for cle, a, b in paires:
-                if not proche(a, b):
-                    ecarts.append((nom, bi, rs["nom"], cle, a, b))
-            if Rp["etat_global"] != rs["statut"]:
-                ecarts.append((nom, bi, rs["nom"], "etat", Rp["etat_global"], rs["statut"]))
-chk(f"parité : {len(CAS)} cas, {n_sections} sections — la planche Streamlit rend les grandeurs et l'état du moteur du site",
-    not ecarts and n_sections >= 17, ecarts[:4])
 
-# 2. les traductions sont nécessaires (une traduction retirée rougit la parité)
-e = CAS["positions imposées (lit 1 et entraxe du lit 2)"]
-p = EN.normaliser(e["poutres"][0])
-_, vals = NP.valeurs(p)
-sans = {k: v for k, v in vals.items() if "override" not in k}
-d_avec = EP._compute_section(vals, BETON, 1, 1)["di"]
-d_sans = EP._compute_section(sans, BETON, 1, 1)["di"]
-chk("les positions imposées passent par les surcharges de l'écran (sans elles, d change)",
-    proche(d_avec, MO.verifier(p)["sections"][0]["grandeurs"]["d_inf"]) and not proche(d_avec, d_sans), (d_avec, d_sans))
-e = CAS["deux cadres (intérieur) et une épingle"]
-p = EN.normaliser(e["poutres"][0])
-_, vals = NP.valeurs(p)
-lignes = EP._shear_lines(vals, 1, 1)[2]
-chk("le cadre intérieur et l'épingle gardent leurs barres (from/to du module)",
+ecarts, n_sections, n_paires = ecarts_planche()
+chk(f"un seul calcul : {len(CAS)} cas, {n_sections} sections, {n_paires} grandeurs lues — la planche porte celles du moteur du "
+    "site, à l'égalité exacte", not ecarts and n_sections >= 17 and n_paires >= 17 * 24, ecarts[:4])
+chk("le second calcul n'existe plus : ni modules/export_pdf.py, ni la traduction api_web/poutre_streamlit.py, ni NP.valeurs",
+    not any(os.path.exists(os.path.join(RACINE, *x)) for x in (("modules", "export_pdf.py"), ("api_web", "poutre_streamlit.py")))
+    and not hasattr(NP, "valeurs"))
+# … et le contrôle est prouvé par MUTATION : une grandeur mal nommée dans la table, une autre décalée — il rougit
+VRAIS_NOMS, VRAIE_PLANCHE = dict(NP.NOMS_PLANCHE), NP.planche
+NP.NOMS_PLANCHE["di"] = "d_sup"
+try:
+    mal_nommee = ecarts_planche()[0]
+finally:
+    NP.NOMS_PLANCHE.clear()
+    NP.NOMS_PLANCHE.update(VRAIS_NOMS)
+NP.planche = lambda rs: {**VRAIE_PLANCHE(rs), "hmin": VRAIE_PLANCHE(rs)["hmin"] + 0.5}
+try:
+    decalee = ecarts_planche()[0]
+finally:
+    NP.planche = VRAIE_PLANCHE
+chk("mutation · une grandeur mal nommée dans la table (d inférieur lu sur d supérieur), puis h_u,min décalée de 0,5 cm : "
+    "le contrôle du calcul unique rougit, et il repasse la table remise",
+    any(x[3] == "d_inf" for x in mal_nommee if len(x) == 6) and any(x[3] == "hu_min" for x in decalee if len(x) == 6)
+    and not ecarts_planche()[0], (mal_nommee[:1], decalee[:1]))
+
+# 2. ce que la note écrit depuis toujours (repris à l'identique le 29/12/2026 : ces contrôles le tiennent)
+# (la suite SUIT : « les traductions sont nécessaires » lisait les clés de l'ancien écran — surcharges, from/to — dans
+#  les valeurs traduites ; les mêmes faits se lisent maintenant sur la planche)
+pl = NP.resultats(CAS["positions imposées (lit 1 et entraxe du lit 2)"])[0]
+libre = NP.resultats(cas((S0 + ["M_inf"], 80), (S0 + ["inf", "+"], 1)))[0]
+chk("les positions imposées arrivent dans la planche (lit 1 à 5,5 cm, lit 2 à 4 cm du lit 1) : d n'est plus celui des "
+    "positions automatiques",
+    [x["e_reel"] for x in pl["R"]["geo_inf"]["lits"]] == [5.5, 9.5] and pl["R"]["di"] != libre["R"]["di"]
+    and pl["R"]["di"] == pl["site"]["grandeurs"]["d_inf"], ([x["e_reel"] for x in pl["R"]["geo_inf"]["lits"]], pl["R"]["di"], libre["R"]["di"]))
+pl = NP.resultats(CAS["deux cadres (intérieur) et une épingle"])[0]
+lignes = pl["stirrups"]
+chk("le cadre intérieur et l'épingle gardent leurs barres (de … à)",
     [(g["brins"], g["from"], g["to"]) for g in lignes] == [(2, None, None), (2, 2, 4), (1, 3, 3)], [(g["brins"], g["from"], g["to"]) for g in lignes])
+chk("les lignes d'effort tranchant s'écrivent une à une (« Étrier Ø10 + Étrier Ø10 + Épingle Ø10 »)",
+    pl["R"]["shear"]["summary"] == "Étrier Ø10 + Étrier Ø10 + Épingle Ø10", pl["R"]["shear"]["summary"])
+pl = NP.resultats(CAS["surchargée (M = 400)"])[0]
+chk("au-delà de la bande IV, la limite écrite reste τ_adm,IV", pl["site"]["grandeurs"]["bande_tau"] == "hors"
+    and pl["R"]["shear"]["nom_lim"] == "tau_adm,IV" and pl["R"]["shear"]["tau_lim"] == pl["site"]["grandeurs"]["tau_lim"],
+    (pl["site"]["grandeurs"]["bande_tau"], pl["R"]["shear"]["nom_lim"]))
+seule = ((S0 + ["inf", 0, "n"], 4), (S0 + ["etriers", 0, "type"], "epingle"), (S0 + ["etriers", 0, "de"], 1))
+sans_v, avec_v = NP.resultats(cas(*seule))[0], NP.resultats(cas(*seule, (S0 + ["V"], 40)))[0]
+# (à trancher à l'étape 7 : sans effort tranchant, la planche d'origine ne gardait qu'une ligne, sans ses barres — une
+#  épingle seule posée sur la barre 1 est dessinée à la barre du milieu ; avec un effort tranchant, sur la barre 1)
+chk("une ligne SEULE sans effort tranchant est donnée sans ses barres (comme avant) ; avec un effort tranchant, avec elles",
+    [(g["brins"], g["from"], g["to"]) for g in sans_v["stirrups"]] == [(1, None, None)]
+    and [(g["brins"], g["from"], g["to"]) for g in avec_v["stirrups"]] == [(1, 1, 1)] and sans_v["R"]["shear"] is None,
+    (sans_v["stirrups"], avec_v["stirrups"]))
 
 # 3. ce que le site ajoute à chaque planche
 pl = NP.resultats(CAS["trois lits inférieurs de Ø différents"])
@@ -167,14 +214,9 @@ pl = NP.resultats(CAS["deux poutres (γs différents)"])
 chk("deux poutres : une planche par section de chaque poutre, chacune avec SON γs",
     [x["poutre"] for x in pl] == ["V1", "V2"] and proche(pl[0]["R"]["gamma_s"], 1.15) and proche(pl[1]["R"]["gamma_s"], 1.5), [x["poutre"] for x in pl])
 
-# 4. sans les clés du site, la note de Streamlit est inchangée
-beams = [{"id": 1, "nom": "Poutre 1", "sections": [{"id": 1, "nom": "A"}]}]
-vals = {"b1_b": 30, "b1_h": 60, "b1_sec1_M_inf": 120.0, "b1_sec1_V": 80.0, "b1_sec1_n_as_inf": 3, "b1_sec1_ø_as_inf": 16}
-res_st = EP._collecter_resultats(beams, vals, BETON)
-st = ND.construire_sections(res_st)[0]
-chk("sans les clés du site : « Lit 1 : 3 Ø16 », pas d'abscisses imposées, quatre vérifications, l'état du module",
-    st["coupe"]["labs_inf"][0][0] == "Lit 1 : 3 Ø16" and "xs" not in st["coupe"]["lits_inf"][0] and len(st["verifs"]) == 4
-    and st["etat"] == ND.ETAT_LABELS[res_st[0]["R"]["etat_global"]], (st["coupe"]["labs_inf"], len(st["verifs"]), st["etat"]))
+# 4. (29/12/2026, migration, étape 5 — la suite SUIT : « sans les clés du site, la note de Streamlit est inchangée »
+#  rendait une planche par l'ancien générateur, retiré ; le rendu d'origine du kit reste tenu par son jeu d'essai figé,
+#  tests/test_export_pdf_ndc.py § 1)
 
 # 5. le PDF : garde + une planche par section ; le routeur le rend en base 64
 e = CAS["deux sections, entraxe horizontal imposé"]
@@ -230,10 +272,9 @@ chk("sans fontTools, avec le Pillow factice et les seules polices du paquet : la
 
 # 7. un enregistrement de l'ancienne application (poutre_ba.json) ne s'ouvre plus sur le site
 # (28/12/2026, migration, étape 4 — la suite SUIT : elle tenait l'aller-retour valeurs() → depuis_streamlit() et la traduction
-#  par le routeur. Le lecteur est retiré, décision du propriétaire ; ce que la note PDF tire de valeurs() reste tenu plus haut :
-#  ses résultats sont ceux du moteur.)
+#  par le routeur. Le lecteur est retiré, décision du propriétaire. 29/12/2026, étape 5 : valeurs() l'est aussi, avec le
+#  second calcul qu'elle alimentait — § 1.)
 from api_web import poutre as PO  # noqa: E402
-from api_web import poutre_streamlit as PS  # noqa: E402
 ANCIEN = {"streamlit": {"beams": [{"id": 1, "nom": "P1", "sections": [{"id": 1, "nom": "A"}]}],
                         "values": {"b1_b": 25, "b1_h": 50, "b1_sec1_M_inf": 90}}}
 refus = [json.loads(R.traiter(json.dumps({"module": "poutre", "action": a, "etat": ANCIEN, **plus})))
@@ -246,10 +287,8 @@ chk("une note née de l'import d'un ancien fichier et jamais ouverte depuis (son
     and "Traceback" not in json.dumps(refus[0].get("erreur")), [r.get("erreur") or r.get("ok") for r in refus])
 neuve = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "nouveau"})))
 vides = [json.loads(R.traiter(json.dumps({"module": "poutre", "action": "calculer", "etat": e}))) for e in ({}, {"poutres": []})]
-chk("un état sans poutre et sans ancien fichier reste une note neuve (la règle générale) ; le traducteur est retiré, valeurs() "
-    "reste (la note PDF)", all(r.get("ok") and r["etat"] == neuve["etat"] for r in vides)
-    and not hasattr(PS, "depuis_streamlit") and not hasattr(PS, "est_streamlit") and callable(PS.valeurs) and PS.valeurs is NP.valeurs,
-    [r.get("erreur") for r in vides])
+chk("un état sans poutre et sans ancien fichier reste une note neuve (la règle générale)",
+    all(r.get("ok") and r["etat"] == neuve["etat"] for r in vides), [r.get("erreur") for r in vides])
 
 # ---------------------------------------------------------------- la COUPE DESSINÉE de la planche = la géométrie du moteur
 # On espionne le canevas pendant le dessin de chaque coupe (cercles, rectangles arrondis) et on relit les positions en mm

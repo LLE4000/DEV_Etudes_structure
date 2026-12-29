@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Les icônes Lucide (licence ISC, voir site/web/LICENCE-icones.txt) que les fragments HTML du moteur emploient :
-toutes celles des maquettes (site/maquettes/icones, dessinées par MQ.icon)."""
+toutes celles du site (site/icones, dessinées par modules_site.icon)."""
 
 ICONES = {
     'scan': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>',
@@ -99,7 +99,7 @@ ICONES = {
     'tige-filetee': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-45 12 12)"><path d="M.5 9.5h6.5M17 9.5h6.5M.5 14.5h6.5M17 14.5h6.5"/><path d="M3.4 9.5l-1.5 5M19.6 9.5l-1.5 5M22.6 9.5l-1.2 3.8"/><rect x="7" y="6.5" width="10" height="11" rx="1.5"/><path d="M12 6.5v11"/></g></svg>',
     # Boulons : un boulon à tête hexagonale, de profil, et son filetage
     'boulon-hexagonal': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v4.5H6z"/><path d="M10 3v4.5M14 3v4.5"/><path d="M9.5 7.5V21h5V7.5"/><path d="M9.5 13.5l5-1.3M9.5 17l5-1.3M9.5 20.5l5-1.3"/></svg>',
-    # dessinées pour la bibliothèque « Autres » (site/maquettes/icones/rdm-*.svg), au gabarit Lucide
+    # dessinées pour la bibliothèque « Autres » (site/icones/rdm-*.svg), au gabarit Lucide
     'rdm-poutre': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M5 12l-3 6h6z"/><path d="M19 12l-3 6h6z"/><path d="M7 3v5"/><path d="M12 3v5"/><path d="M17 3v5"/><path d="M5 3h14"/></svg>',
     'rdm-plaque': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><ellipse cx="12" cy="12" rx="5.5" ry="3.5"/><path d="M12 11.5v1"/></svg>',
     'rdm-section': '<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v3h-5.5v10H19v3H5v-3h5.5V7H5z"/></svg>',

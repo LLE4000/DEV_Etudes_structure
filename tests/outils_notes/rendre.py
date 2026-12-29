@@ -17,9 +17,10 @@ Un DOCUMENT (``sources.DOCUMENT`` : le document des assemblages, le rapport de p
 ``rendre(e, sans, releve=False)`` rend sans allumer le relevé (la preuve d'inertie, ``inerte.py``) : les toiles
 enregistrées sont captées de la même façon.
 
-Le relevé couvre aussi ce que les générateurs de ``modules/export_pdf*.py`` (reportlab platypus, intouchables ici)
-posent : le crochet est posé DE CE CÔTÉ, sur reportlab — les lignes d'un ``Paragraph`` sont ses replis, la coupe
-``SectionDrawing`` une zone « dessin »."""
+Le relevé couvre aussi ce qu'un générateur poserait par reportlab platypus : le crochet est posé DE CE CÔTÉ, sur
+reportlab — les lignes d'un ``Paragraph`` sont ses replis. (29/12/2026, migration, étape 5 : l'ancienne mise en page de
+``modules/export_pdf*.py``, la seule à en poser, est retirée, et avec elle sa coupe ``SectionDrawing``, qui était une
+zone « dessin » ; plus aucun générateur n'emploie platypus, le crochet ne relève donc rien — il reste en garde.)"""
 import os
 import sys
 
@@ -94,7 +95,7 @@ def getpdfdata(self, *a, **k):
 _cv.Canvas.save, _cv.Canvas.getpdfdata = save, getpdfdata
 
 
-# ------------------------------------------------------------------ platypus (modules/export_pdf*.py)
+# ------------------------------------------------------------------ platypus (plus aucun générateur : en garde)
 def _texte_ligne(bl, ligne):
     if getattr(bl, "kind", 0) == 0:
         return " ".join(ligne[1]) if isinstance(ligne, tuple) else ""
@@ -124,23 +125,6 @@ def pdraw(self, canvas, x, y, _sW=0):
 
 
 _para.Paragraph.wrap, _para.Paragraph.drawOn = pwrap, pdraw
-
-
-def _zone_flowable(module, classe):
-    try:
-        m = importlib.import_module(module)
-        k = getattr(m, classe)
-    except Exception:  # noqa: BLE001
-        return
-    vraie = k.draw
-
-    def draw(self):
-        with RT.zone("dessin", self.canv, 0, 0, getattr(self, "width", 0), getattr(self, "height", 0)):
-            return vraie(self)
-    k.draw = draw
-
-
-_zone_flowable("modules.export_pdf", "SectionDrawing")
 
 
 # ------------------------------------------------------------------ le rendu d'une entrée

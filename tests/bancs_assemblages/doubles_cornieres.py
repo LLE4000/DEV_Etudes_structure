@@ -9,36 +9,24 @@ valeurs de référence, pages et explications sont celles de la source citée
 
 Seuils : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 % à vérifier. Un écart
 qui porte une explication (``exp``) ne compte pas comme inattendu.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poutre/doubles_cornieres/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poutre/doubles_cornieres/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO, ORI_S
 from acier.js import dv, mx
-from .moteur import compute
+from acier.assemblages.poutre_poutre.doubles_cornieres.moteur import compute
 from acier.assemblages import materiau as MT    # le matériau des exemples (validation de formules)
+from acier.assemblages.poutre_poutre.doubles_cornieres.exemples import EXEMPLES
 
 S3 = math.sqrt(3)
 
 E_ARR = "Arrondis intermédiaires de la source (αb = 0,61 pour 0,606 ; Fv,Rd = 94 pour 94,08 ; m = 31 pour 31,2)."
 E_AIRE = "La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A = 2b·tf + (h − 2tf)·tw + (4 − π)·r² = 11729 mm² (+0,25 %), d'où Av = 6030 au lieu de 6001 mm²."
 E_BLOC = "Hypothèse différente sur Anv : le chapitre « fin plate » de la source (§3.2.5.1) retire (n1 − 1)·d0 pour une poutre non grugée ; l'outil applique la règle du chapitre « double angle web cleats » (§4.2.3.1) : (n1 − 0,5)·d0, côté sécurité. Formule non modifiée ; la ligne suivante reproduit l'hypothèse de la source."
-
-IPEA = dict(profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275", nuance_C="S275",
-            profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nuance_P="S275", d_top=60,
-            d_nt=0, d_nb=0, l_n=0, g_h=10, boulon_u="M20", classe_boulon="8.8", z_C=50, e2b_u=40)
-
-
-def mix(*ds):
-    o = {}
-    for d in ds:
-        o.update(d)
-    return o
-
-
-BM1 = mix(IPEA, dict(corn_u=PERSO, k1_u=90, k2_u=90, kt_u=10, kr_u=11, V_Ed=450, LC_u=430, n1S_u=6, n2S_u=1,
-                     p1S_u=70, e1S_u=40, n1P_u=6, n2P_u=1, p1P_u=70, e1P_u=40, gA_u=50))
-BM4 = mix(IPEA, dict(corn_u=PERSO, k1_u=160, k2_u=90, kt_u=10, kr_u=11, orient=ORI_S, V_Ed=350, LC_u=360,
-                     n1S_u=5, n2S_u=2, p1S_u=70, p2_S=60, e1S_u=40, n1P_u=5, n2P_u=1, p1P_u=70, e1P_u=40, gA_u=50))
 
 
 def vr(k):
@@ -68,10 +56,13 @@ def _bm4_anv_source(R):
     return (dv(0.5 * R.fu_S * R.Ant_S, u.gamma_M2n) + dv(R.fy_S * anv / S3, u.gamma_M0)) / 1000
 
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
-    dict(id="BM1", titre="§4.4 Worked Example: Angle Web Cleats – effort tranchant VEd = 450 kN, p. 5-68 à 5-77",
+    dict(id="BM1", titre=_PUBLIES["BM1"]["titre"],
          data="IPE A 550 S275 (h 547, b 210, tw 9, tf 15,7, r 24), 2 L90x90x10 S275, M20 8.8, n1 = 6, p1 = 70, e1 = 40, e2 = 40, Lc = 430, gh = 10, e2,b = 40 (z = 50), p3 = 109, poutre non grugée",
-         inp=BM1, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["p. 5-70", "Cisaillement d'un boulon Fv,Rd (1 plan)", 94, va("Fv_Rd"), "kN", E_ARR],
              ["p. 5-70", "Groupe S excentré – cisaillement des boulons VRd", 962, vr("bv_S"), "kN", E_ARR],
              ["p. 5-71", "Pression diamétrale cornière Fb,ver,Rd", 105, va("Fbv_B"), "kN", E_ARR],
@@ -88,23 +79,23 @@ BENCH = [
              ["p. 5-77", "Âme – cisaillement section brute VRd,g", 953, rd("vgS"), "kN", E_AIRE],
              ["p. 5-77", "Âme – cisaillement section nette VRd,n", 956, rd("vnS"), "kN", E_AIRE],
              ["p. 5-77", "Âme – rupture de bloc VRd,b", 501, rd("vbS"), "kN", ""]]),
-    dict(id="BM2", titre="§4.4 même exemple – résistances en traction (tying FEd = 370 kN), p. 5-80 à 5-82. Le guide utilise γMu = 1,1 sur fu : reproduit avec γM2 (sections nettes) = 1,1",
-         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, gamma_M2n=1.1)), rows=[
+    dict(id="BM2", titre=_PUBLIES["BM2"]["titre"],
+         data="Données BM1 + NEd = 370 kN", inp=_PUBLIES["BM2"]["inp"], rows=[
              ["p. 5-80", "Cornières – rupture de bloc en traction, cas 1", 2060, va("Vt1_B"), "kN", ""],
              ["p. 5-81", "Cornières – rupture de bloc en traction, cas 2", 2195, va("Vt2_B"), "kN", ""],
              ["p. 5-82", "Âme – traction section nette", 944, rd("tnS"), "kN", ""],
              ["p. 5-82", "Âme – rupture de bloc en traction, cas 1", 927, rd("tbS"), "kN", ""]]),
-    dict(id="BM3", titre="§4.4 même exemple – tronçon en T équivalent des cornières (tying), p. 5-78 à 5-79. Le guide utilise fu/γMu : reproduit avec un acier de cornière personnalisé fy = fu = 430 MPa et γM0 = γM2 = 1,1",
-         data="Données BM1 + NEd = 370 kN", inp=mix(BM1, dict(N_Ed=370, nuance_C=PERSO, fy_u=430, fu_u=430, bw_u=0.85, gamma_M0=1.1, gamma_M2=1.1)), rows=[
+    dict(id="BM3", titre=_PUBLIES["BM3"]["titre"],
+         data="Données BM1 + NEd = 370 kN", inp=_PUBLIES["BM3"]["inp"], rows=[
              ["p. 5-79", "Traction d'un boulon Ft,Rd,u", 160, va("Ft_Rd"), "kN", ""],
              ["p. 5-78", "Longueur efficace Σleff", 430, va("leff_T"), "mm", ""],
              ["p. 5-78", "Moment plastique Mpl,1,Rd,u", 4.2, va("Mpl_T"), "kNm", ""],
              ["p. 5-79", "Tronçon en T – mode 1", 696, va("FT_1"), "kN", E_ARR],
              ["p. 5-79", "Tronçon en T – mode 2", 1190, va("FT_2"), "kN", E_ARR],
              ["p. 5-79", "Tronçon en T – mode 3", 1920, va("FT_3"), "kN", E_ARR]]),
-    dict(id="BM4", titre="§3.4 Worked Example: Fin Plate (VEd = 350 kN, 2 files de boulons, z = 80 mm), p. 5-38 à 5-45 – transposé : le plat de 10 mm (1 plan de cisaillement) est remplacé par 2 cornières de 10 mm (2 plans) ; les valeurs de la source relatives au plat et aux boulons sont multipliées par 2, celles de l'âme sont inchangées",
+    dict(id="BM4", titre=_PUBLIES["BM4"]["titre"],
          data="IPE A 550 S275, plat 360x160x10 S275, M20 8.8, n1 = 5, n2 = 2, p1 = 70, p2 = 60, e1 = 40, e2 = 50, e2,b = 40, z = 80, e1,b = 90",
-         inp=BM4, rows=[
+         inp=_PUBLIES["BM4"]["inp"], rows=[
              ["p. 5-40", "Inertie polaire du groupe de boulons I", 107000, va("Ip_S"), "mm²", ""],
              ["p. 5-40", "Groupe excentré à 2 files – cisaillement des boulons VRd (584 × 2)", 1168, vr("bv_S"), "kN", ""],
              ["p. 5-41", "Pression diamétrale sur le plat VRd (605 × 2)", 1210, vr("pdB"), "kN", E_ARR],

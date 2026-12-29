@@ -13,6 +13,7 @@ import numpy as np
 
 from rdm.placement import ASCENDANTE, DESCENDANTE, Boite
 from saf.fondation_grue import efforts as EF
+from saf.fondation_grue.armatures import _troncons     # (29/12/2026, étape 5 : recopiée ici, identique)
 
 from . import commun as C
 from .dessin_saf import Etiquettes
@@ -41,20 +42,6 @@ def _pas(etendue: float, n: int = 5) -> float:
         if brut <= f * p + 1e-12:
             return float(f * p)
     return float(10 * p)
-
-
-def _troncons(masque: np.ndarray) -> List[Tuple[int, int]]:
-    out, i, n = [], 0, len(masque)
-    while i < n:
-        if masque[i]:
-            j = i
-            while j + 1 < n and masque[j + 1]:
-                j += 1
-            out.append((i, j))
-            i = j + 1
-        else:
-            i += 1
-    return out
 
 
 def _t_lisere(x: float, y: float, txt: str, t: float, couleur: str = ENCRE, ancre: str = "start", gras: bool = False, angle: float = 0.0) -> str:

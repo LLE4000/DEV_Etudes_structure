@@ -57,7 +57,7 @@ import lot_a_materiau as LA  # noqa: E402
 def calcul_main(u=None):
     """Le moteur sur le matériau des calculs à la main de cette suite (validation de formules)."""
     return moteur.compute(u, LA.TABLEAU_3_1)
-from acier.assemblages.poutre_poteau.platine_about_poteau import benchmark as BM  # noqa: E402
+from bancs_assemblages import platine_about_poteau as BM  # noqa: E402
 
 OK, KO = [], []
 S3 = math.sqrt(3)

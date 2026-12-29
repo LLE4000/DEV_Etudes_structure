@@ -14,25 +14,21 @@ Seuils des exemples publiés : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 %
 explication (``exp``) ne compte pas comme inattendu : ce sont des fautes d'arithmétique IMPRIMÉES dans les sources
 (relevées feuille par feuille), jamais une formule ajustée. Les exemples sont rejoués avec LEURS coefficients (annexe
 britannique : γM2 = 1,1 sur les sections nettes ; valeurs recommandées pour le SSB05) et LEUR acier.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poutre/eclisses/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poutre/eclisses/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO
 from acier.js import mx
 from acier.assemblages import materiau as MT
-from .moteur import compute
-from .entrees import EXT, defaults
+from acier.assemblages.poutre_poutre.eclisses.moteur import compute
+from acier.assemblages.poutre_poutre.eclisses.exemples import EXEMPLES, BUREAU
 
 S3 = math.sqrt(3)
 
-# ---------------------------------------------------------------- la note de calcul du bureau
-# HEA 280 S235 · N = 0 · V = 88 kN · M = 22,88 kN·m à l'axe du joint · jeu 10 mm ; couvre-joints extérieurs 290 × 280 ×
-# 15 ; par semelle et par côté 2 files × 2 rangées (e1 40, p1 60, e2 80, w 120) ; 2 éclisses 290 × 190 × 8, par côté
-# 3 rangées × 2 colonnes (p1 65, p2 60, 40 de l'about, 40 du bout) ; 28 M20 8.8, filetage dans les plans, catégorie A.
-BUREAU = dict(defaults(), profil_P="HEA 280", nuance_P="S235", g_j=10, sym="Oui", dis_s=EXT, tpe_s=15, bpe_s=280, nuance_s="S235",
-              nf_s="2", nr_s=2, e1_s=40, e1b_s=40, p1_s=60, w_s=120, tp_w=8, hp_w=190, nuance_w="S235", nr_w=3, nc_w=2,
-              p1_w=65, p2_w=60, e2b_w=40, e2_w=40, boulon_u="M20", classe_boulon="8.8", filet="Oui", cat="A",
-              combis=[{"nom": "ELU", "N": 0.0, "V": 88.0, "M": 22.88}], opt_mx="Non", els="Non", t_fo=0)
 TOLERANCE_NOTE = 1.0           # point de pourcentage : la note donne ses taux à l'unité
 OUVERT_ECLISSES = ("La note donne 47 % ; le moteur 49,2 % (σ et τ sur la section NETTE des éclisses au droit de la première "
                    "colonne, à 45 mm de l'axe du joint : M = Mw + V × 0,045). On retrouve 47,1 % avec un bras de 40 mm "
@@ -63,12 +59,6 @@ NOTE = dict(
           ["Profilés au droit du joint (âme, cisaillement net)", 46, eta("avn"), ""],
           ["Taux maximal", 51, lambda R: 100 * R.eta_max, ""]])
 
-# ---------------------------------------------------------------- SCI P398, annexe D, exemple D.1
-P398 = dict(defaults(), profil_P=PERSO, hP_u=453.4, bP_u=189.9, twP_u=8.5, tfP_u=12.7, rP_u=10.2, nuance_P="S275", g_j=10, sym="Oui",
-            dis_s=EXT, tpe_s=12, bpe_s=180, nuance_s="S275", nf_s="2", nr_s=3, e1_s=60, e1b_s=55, p1_s=80, w_s=120,
-            tp_w=10, hp_w=340, nuance_w="S275", nr_w=3, nc_w=2, p1_w=120, p2_w=85, e2b_w=65, e2_w=50,
-            boulon_u="M20", classe_boulon="8.8", filet="Oui", cat="B", mu_s=0.5, k_s=1, k_els=1.5,
-            gamma_M1=1.0, gamma_M2n=1.1, gamma_M3s=1.1, combis=[{"nom": "ELU", "N": -150.0, "V": 150.0, "M": 200.0}])
 # d'où viennent les f_y / f_u des deux exemples britanniques, et ce qu'en fait une note (``materiau.texte_exemple``)
 SOURCE_BS = ("BS EN 10025-2, les valeurs de la source — annexe britannique", "une note prend le tableau 3.3 ANB")
 MAT_P398 = MT.fixe({"S275": (275.0, 410.0)})
@@ -91,12 +81,6 @@ def _rives(R, piece):
     return next(b["Veff"] for b in R.grp.s["res_" + piece]["blocs"] if b["nom"].startswith("deux rives"))
 
 
-# ---------------------------------------------------------------- SCI P358, §6.9, exemple 3 (joint de poteau)
-P358 = dict(defaults(), profil_P=PERSO, hP_u=254.1, bP_u=254.6, twP_u=8.6, tfP_u=14.2, rP_u=12.7, nuance_P="S355", g_j=10, sym="Oui",
-            dis_s=EXT, tpe_s=12, bpe_s=250, nuance_s="S275", nf_s="2", nr_s=4, e1_s=50, e1b_s=50, p1_s=80, w_s=150, t_fo=30,
-            tp_w=8, hp_w=150, nuance_w="S275", nr_w=2, nc_w=2, p1_w=80, p2_w=80, e2b_w=50, e2_w=40,
-            boulon_u="M24", classe_boulon="8.8", filet="Oui", cat="A", gamma_M1=1.0, gamma_M2n=1.1,
-            combis=[{"nom": "ELU", "N": -1767.0, "V": 8.0, "M": 15.0}])
 MAT_P358 = MT.fixe({"S275": (275.0, 410.0), "S355": (355.0, 470.0)})
 SRC_P358 = dict(
     titre="Joints in Steel Construction: Simple Joints to Eurocode 3 (P358) — §6.9, Example 3 « Column splice – "
@@ -109,11 +93,6 @@ SRC_P358 = dict(
 E_BP = ("La source arrondit βp à 0,77 (9 × 24/(8 × 24 + 3 × 30) = 0,766) et imprime 105 kN pour 0,77 × 135,6 = 104,4 kN ; "
         "l'outil garde βp = 0,766 : 103,8 kN.")
 
-# ---------------------------------------------------------------- SSB05, annexe A (membrure IPE 330 tendue)
-SSB05 = dict(defaults(), profil_P="IPE 330", nuance_P="S355", g_j=5, sym="Oui", dis_s=EXT, tpe_s=14, bpe_s=160, nuance_s="S355",
-             nf_s="2", nr_s=3, e1_s=35, e1b_s=67.5, p1_s=70, w_s=100, tp_w=7, hp_w=270, nuance_w="S355", nr_w=3, nc_w=2,
-             p1_w=95, p2_w=70, e2b_w=47.5, e2_w=35, boulon_u="M22", classe_boulon="10.9", filet="Non", cat="C", mu_s=0.5, k_s=1,
-             gamma_M1=1.0, combis=[{"nom": "ELU", "N": 1567.4, "V": 0.0, "M": 0.0}])
 MAT_SSB05 = MT.fixe({"S355": (355.0, 510.0)})
 SRC_SSB05 = dict(
     titre="Steel Buildings in Europe — Single-Storey Steel Buildings — Part 5: Detailed Design of Trusses, Appendix A "
@@ -127,14 +106,16 @@ E_9032 = ("La source évalue le couvre-joint de 14 mm avec l'épaisseur de la se
           "109,96 kN avec 14 mm — ses vérifications de section nette et de bloc prennent bien 14 mm.")
 E_826 = "La source imprime 826,24 pour 510 × 414/1,25 + 355 × 3392,5/√3 = 864,24 kN."
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
     dict(id="BM1", src=SRC_P398, mat=MAT_P398, source=SOURCE_BS,
-         titre="SCI P398, exemple D.1 — joint d'une poutre 457 × 191 × 67 UKB S275 : M = 200 kN·m, V = 150 kN, "
-               "N = 150 kN de compression",
+         titre=_PUBLIES["BM1"]["titre"],
          data="457×191×67 UKB S275 (h 453,4, b 189,9, tw 8,5, tf 12,7, r 10,2) ; couvre-joints extérieurs 180 × 12 × 560, "
               "6 boulons par côté (3 rangées × 2 files, e1 60, p1 80, w 120) ; 2 éclisses 410 × 340 × 10, 6 boulons par côté "
               "(3 rangées × 2 colonnes, p1 120, p2 85) ; M20 8.8 précontraints, catégorie B (μ = 0,5)",
-         inp=P398, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["feuille 3", "Part de l'âme dans le moment Iw/I", 0.189, lambda R: R.kM_w, "-", ""],
              ["feuille 3", "Part de l'âme dans l'effort normal Aw/A", 0.426, lambda R: R.kN_w, "-", ""],
              ["feuille 3", "Effort d'une semelle dû au moment, (1 − Iw/I)·M/(h − tf)", 368,
@@ -160,12 +141,12 @@ BENCH = [
              ["feuille 11", "Éclisses – rupture de bloc", 1040, lambda R: R.ame.Vb, "kN", ""],
              ["feuille 12", "Éclisses – flexion + effort normal (taux)", 0.55, lambda R: R.ck["efn"].eta, "-", ""]]),
     dict(id="BM2", src=SRC_P358, mat=MAT_P358, source=SOURCE_BS,
-         titre="SCI P358, §6.9 exemple 3 — joint de poteau sans contact : les pièces d'un couvre-joint sur fourrure",
+         titre=_PUBLIES["BM2"]["titre"],
          data="254×254×73 UKC S355 (h 254,1, b 254,6, tw 8,6, tf 14,2) ; couvre-joints extérieurs 250 × 12 S275 sur fourrures "
               "de 30 mm, 8 boulons par côté (4 rangées × 2 files, e1 50, p1 80, w 150, 110 au droit du joint) ; 2 éclisses "
               "150 × 8 S275 (2 × 2 boulons) ; M24 8.8 non précontraints. Seules les RÉSISTANCES sont comparées : le modèle "
               "des efforts d'un poteau n'est pas celui d'une poutre",
-         inp=P358, rows=[
+         inp=_PUBLIES["BM2"]["inp"], rows=[
              ["feuille 5", "Fourrure de 30 mm : βp = 9d/(8d + 3tp)", 0.77, lambda R: R.grp.s.bp, "-", ""],
              ["feuille 5", "Cisaillement d'un boulon avec fourrure", 105, lambda R: R.grp.s.Fv_b, "kN", E_BP],
              ["feuille 5", "Pression diamétrale dans le couvre-joint (k1 = 2,5 ; αb = 0,64)", 151,
@@ -179,12 +160,12 @@ BENCH = [
              ["feuille 6", "Pression diamétrale dans les deux éclisses (k1 = 2,07 ; αb = 0,51)", 133,
               lambda R: 2 * R.ame.pe["Fbh"], "kN", ""]]),
     dict(id="BM3", src=SRC_SSB05, mat=MAT_SSB05,
-         titre="SSB05, annexe A — joint d'une membrure IPE 330 tendue (N = 1567,4 kN), catégorie C : les semelles",
+         titre=_PUBLIES["BM3"]["titre"],
          data="IPE 330 S355 ; couvre-joints extérieurs 160 × 14, 6 boulons M22 10.9 par côté (3 rangées × 2 files, e1 35, "
               "p1 70, w 100, pince à l'about 67,5), tige lisse dans le plan de cisaillement, μ = 0,5. Les boulons d'âme de la "
               "source (M18) ne sont pas dans la bibliothèque : seules les semelles sont comparées ; le petit moment d'axe "
               "faible de la source (+2 % sur le boulon le plus chargé) n'est pas modélisé",
-         inp=SSB05, rows=[
+         inp=_PUBLIES["BM3"]["inp"], rows=[
              ["p. 5-60", "Effort normal de l'âme N·Aw/A", 576.4, lambda R: R.cas[0].N_w, "kN", ""],
              ["p. 5-60", "Effort normal d'une semelle (congés avec les semelles)", 495.5, lambda R: R.cas[0].F_s, "kN", ""],
              ["p. 5-72", "Précontrainte Fp,C d'un M22 10.9", 212.1, lambda R: R.Fp_C, "kN", ""],

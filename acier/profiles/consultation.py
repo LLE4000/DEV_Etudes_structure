@@ -43,8 +43,6 @@ MAX_COMPARES = 5                # « jusqu'à 5 » (max_selections de l'écran)
 # la méthode de I_t des profilés personnalisés à parois (PRS) : celle que familles.calculer écrit dans « methode_It »
 METHODE_IT_MINCE = "Σ b·t³/3 (parois minces, sans congé)"
 MESSAGE_VIDE = "Aucun profilé : élargir les familles, la recherche ou les filtres."
-AIDE_COLONNES_ECRAN = ("Les colonnes vides pour les familles affichées sont masquées d'elles-mêmes. "
-                       "Survoler l'en-tête d'une fiche donne la définition.")
 AIDE_COMPARER = "Choisir au moins deux profilés du tableau."
 
 
@@ -322,11 +320,6 @@ def calculer_perso(fam: str, dims: Dict[str, float]) -> Dict:
     p = F.calculer(fam, dims, torsion_exacte=False)
     p.update({"nom": nom_perso(fam, dims), "famille": fam, "courant": False, "dims": dict(dims), "perso": True})
     return p
-
-
-def ajouter_perso(persos: Sequence[Dict], p: Dict) -> List[Dict]:
-    """Un profilé du même nom est remplacé ; le nouveau va en fin de liste."""
-    return [q for q in persos if q["nom"] != p["nom"]] + [p]
 
 
 # ------------------------------------------------------------------ méthode et sources

@@ -20,7 +20,7 @@ changement de section, ni un joint à platines d'about.
 | Dessins (élévation, plan, coupe, efforts) | `…/eclisses/schemas.py` |
 | Note PDF | `…/eclisses/note.py` |
 | Export texte, synthèse, libellés | `…/eclisses/texte.py`, `synthese.py`, `notation.py` |
-| Banc de comparaison | `…/eclisses/benchmark.py` |
+| Banc de comparaison | `tests/bancs_assemblages/eclisses.py` (les exemples que l'écran charge : `…/eclisses/exemples.py`) |
 | Écran du site (rubriques, résultats, fenêtres, exemples) | `api_web/assemblages_continuite.py` |
 
 Le moteur ne charge que la bibliothèque standard. L'écran ne calcule rien : il choisit parmi ce que le moteur nomme,
@@ -192,7 +192,8 @@ plus chargée de chaque pièce — ne tiennent pas. L'option « sans les taux »
 
 ## 9. La validation
 
-`acier/assemblages/poutre_poutre/eclisses/benchmark.py` rejoue quatre sources ; l'écran les propose en exemples.
+`tests/bancs_assemblages/eclisses.py` rejoue quatre sources ; l'écran les propose en exemples
+(`acier/assemblages/poutre_poutre/eclisses/exemples.py`).
 
 | Source | Ce qui est comparé | Résultat |
 |---|---|---|

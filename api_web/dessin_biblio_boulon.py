@@ -26,7 +26,7 @@ import math
 from html import escape
 from typing import Dict, List, Optional, Sequence
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import visserie_dessin
+from acier.assemblages.schemas_kit import visserie_dessin
 
 from .dessin_enrobage import Toile, _f, _indice, _mm
 from .dessin_poutre import COTE, ENCRE

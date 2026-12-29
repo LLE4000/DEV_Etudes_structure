@@ -49,7 +49,7 @@ sys.path.insert(0, RACINE)
 import pymupdf  # noqa: E402
 
 from acier import etiquettes as ETQ  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
+from acier.assemblages import schemas_peintre as RP  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402

@@ -34,13 +34,13 @@ from acier.assemblages import une_rangee as UR
 from acier.assemblages import frottement as FR
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
 from acier.formats import F, f0
-from acier.resultats import Verification, Alerte, Pince, EffortBoulon
+from acier.resultats import Alerte, EffortBoulon
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
+from acier.assemblages import moteur_commun as CM
 from .entrees import defaults, NUM, MODE_PREDIM
 
 S3 = math.sqrt(3)
-E_BS = 205000.0                 # module d'Young de BS 5950-1 (courbe Table 17)
 T34 = "EN 1993-1-8 Tableau 3.4"
 MSB3 = "MSB Part 5 §3.2 (fin plate)"
 
@@ -48,22 +48,6 @@ MSB3 = "MSB Part 5 §3.2 (fin plate)"
 def _first_ge(liste, v):
     c = sum(1 for x in liste if x < v)
     return min(c, len(liste) - 1)
-
-
-def pb_bs5950(lam, py):
-    """Contrainte de déversement pb (MPa) — BS 5950-1 Annexe B.2.1, la
-    formule qui engendre la Table 17 : Perry-Robertson avec αb = 0,007,
-    λL0 = 0,4·√(π²E/py), E = 205 000 MPa. pb = py pour λ ≤ λL0."""
-    if py <= 0:
-        return 0.0
-    lam0 = 0.4 * math.sqrt(math.pi * math.pi * E_BS / py)
-    if lam <= lam0:
-        return py
-    eta = 0.007 * (lam - lam0)
-    pE = math.pi * math.pi * E_BS / (lam * lam)
-    phi = (py + (eta + 1) * pE) / 2
-    rac = phi * phi - pE * py
-    return dv(pE * py, phi + math.sqrt(rac)) if rac > 0 else py
 
 
 # =========================================================================
@@ -175,19 +159,7 @@ def compute(u0=None, materiau=None):
     # ---- Tableau 3.3
     R.dist = []
 
-    def drow(id_, lab, val, kmin, tmax, kind, act, fields, dims):
-        if not act:
-            return
-        mn_ = kmin * d0
-        if kind == "e":
-            mx_ = 4 * tmax + 40 if u.expo == "Oui" else None
-            rule = "e ≥ " + F(kmin, 1) + "·d0 ; e ≤ 4t + 40 mm si exposé"
-        else:
-            mx_ = mn(14 * tmax, 200)
-            rule = "p ≥ " + F(kmin, 1) + "·d0 ; p ≤ min(14t ; 200 mm)"
-        R.dist.append(Pince(id=id_, lab=lab, val=val, min=mn_, max=mx_, kmin=kmin,
-                            fields=list(fields), dims=list(dims), rule=rule,
-                            ok=bool(val >= mn_ - 0.001 and (mx_ is None or val <= mx_))))
+    drow = CM.pinces(R, u, d0)
 
     tmin = mn(R.t_p, R.tw_S)
     drow("e1p", "Plat – e1 (haut/bas, valeur mini)", mn(R.e_1, R.e1bot), 1.2, R.t_p, "e", True,
@@ -357,11 +329,7 @@ def compute(u0=None, materiau=None):
     TR.condition_m12(R, [(mn(TR.portance(R.F_b, R.ipd_L, R.Fbv_L), TR.portance(R.F_b, R.ipd_S, R.Fbv_S)),
                           R.Fv_Rd * R.bLf)])
 
-    def bvals(key):
-        return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
-                + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
-                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
-                + UR.valeur(R, key) + TR.mention(R, "b"))
+    bvals = CM.pressions(R)
 
     # ---- plat : aires, flexion, déversement
     R.Av_p = R.h_p * R.t_p
@@ -373,7 +341,7 @@ def compute(u0=None, materiau=None):
     # déversement du plat LONG — SCI P358 Check 3 (retenu le 27/11/2026) : λ̄LT = 2,8·√(zp·hp/(1,5·tp²))/(π·√(E/fy)),
     # χLT de l'expression (6.56) de l'EN 1993-1-1 avec αLT = 0,76, et le 0,6 du diagramme TRIANGULAIRE du moment
     # VEd·z dans le plat — non appliqué si un moment MEd est imposé (le diagramme n'est plus triangulaire). Avant :
-    # la courbe BS 5950-1 des profilés laminés (``pb_bs5950``), sans le 0,6, avec le bras z.
+    # la courbe BS 5950-1 des profilés laminés (``mecanique.pb_bs5950``), sans le 0,6, avec le bras z.
     pl_ = SCI.plat_long(R.t_p, R.h_p, R.z_p, R.g_B, R.fy_L, gM0, gM1)
     R.lam_LT = pl_["lam"]; R.lamb_LT = pl_["lam_bar"]; R.chi_LT = pl_["chi"]
     R.k_tri = 0.6 if Mabs == 0 else 1.0
@@ -458,14 +426,7 @@ def compute(u0=None, materiau=None):
     R.Fw = R.fvw * R.a_w
 
     # ---- vérifications
-    def ck(key, grp, label, Ed, Rd, unit, ref, nat, act, formula, vals="", ess=False):
-        c = Verification(key=key, grp=grp, label=label, Ed=Ed, Rd=Rd, unit=unit, ref=ref,
-                         nat=nat, active=bool(act), formula=formula, vals=vals or "", ess=bool(ess))
-        if c.active:
-            c.eta = (Ed / Rd) if Rd > 0 else (INF if Ed > 0 else 0)
-            c.ok = bool(c.eta <= 1 + 1e-9)
-        R.checks.append(c)
-        R.ck[key] = c
+    ck = CM.verifications(R)
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
@@ -720,13 +681,4 @@ def predim(u, R, Mabs):
 # =========================================================================
 #  apply_solution
 # =========================================================================
-def apply_solution(u0, r):
-    """Recopie une solution du prédimensionnement dans les saisies et
-    repasse en mode VÉRIFICATION."""
-    u = dict(u0)
-    p = r.prop
-    u["mode_calc"] = "VÉRIFICATION"; u["boulon_u"] = r.b["n"]; u["n1_u"] = r.n; u["n2_u"] = 1
-    u["p1_u"] = r.p1; u["e1_u"] = r.e1; u["e2b_u"] = r.e2; u["hp_u"] = r.hp
-    u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
-    TR.reporter(u, r)
-    return u
+apply_solution = CM.recopier_plat      # la même recopie sur une poutre et sur un poteau (moteur_commun)

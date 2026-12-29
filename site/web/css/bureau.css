@@ -342,7 +342,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
   .bu-proj .tree .navlabel { display: block; padding: 14px 4px 6px; }
   .bu-proj .tree nav { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); overflow: hidden; }
   .bu-proj .tree nav:empty { display: none; }
-  .bu-proj .node { height: 50px; padding: 0 14px; gap: 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; font-size: 14.5px; }
+  .bu-proj .node { height: 50px; padding: 0 14px; gap: 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; font-size: var(--t-tres-grand); }
   .bu-proj .tree nav > .node:first-child { border-top: 0; }
   .bu-proj .node svg.i { width: 18px; height: 18px; }
   .bu-proj .node .count { margin-left: auto; font-size: var(--t-texte); }

@@ -16,7 +16,7 @@ calcul (tableau des vérifications et détail des formules), les sélecteurs (bo
 du prédimensionnement) et les vues de la toile : les DESSINS, et eux seuls.
 
 Chaque configuration est DÉCRITE par sa famille (``Config`` ci-dessous) : son moteur (``entrees``, ``moteur``,
-``synthese``, ``formules``, ``notation``, ``texte``, ``methode``, ``benchmark``, ``schemas`` du dépôt — jamais
+``synthese``, ``formules``, ``notation``, ``texte``, ``methode``, ``exemples``, ``schemas`` du dépôt — jamais
 ``interface.py``, ``ecran_*.py``, ``note.py``, ``carte.py`` ni ``ui_commun.py``, qui chargent streamlit ou
 reportlab), ses libellés courts, ses sections, ses vues. Rien n'est recalculé ici : les taux, les formules, les
 alertes, les dessins viennent du moteur ; ce fichier les MET EN FORME.
@@ -60,6 +60,7 @@ from acier import ecriture as EC
 from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
+from acier.assemblages import ed_saisi as ES
 from acier.assemblages import propositions as PR
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
@@ -120,8 +121,8 @@ AIDE_PERSO_ACIER = ("commun à toutes les pièces en « Personnalisé » ; repri
 class Config:
     """Ce qu'une famille confie à la carte commune pour une configuration (voir les fichiers assemblages_*.py).
 
-    ``E`` entrees, ``calculer(u)`` → R, ``S`` synthese, ``N`` notation, ``bench`` (module benchmark ou None : ses
-    exemples publiés se chargent depuis « Options »), ``vues(R, opt)`` → [(clé, titre, court, Dessin)],
+    ``E`` entrees, ``calculer(u)`` → R, ``S`` synthese, ``N`` notation, ``publies`` (le module ``exemples`` de la
+    famille ou None : ses exemples publiés se chargent depuis « Options »), ``vues(R, opt)`` → [(clé, titre, court, Dessin)],
     ``options_dessin(R, niveau, hl)``, ``sections(u, R, el)`` → [(clé, titre, résumé, [items], ouvert)], ``libelles``
     {clé: (symbole, libellé)}, ``formules(R, c)`` → (aide, [lignes de C.lignes_fx]), ``parametres(R)`` → [[libellé,
     valeur]], ``non_reverifies`` (texte de l'écran Streamlit : ce que la vérification ne couvre pas, au pied des
@@ -161,7 +162,7 @@ class Config:
         self.famille, self.titre, self.court = a[0].id, a[1].titre, a[1].court or a[1].titre
         self.titre_famille = a[0].titre
         for nom, defaut in (("affichage", {}), ("segments", frozenset()), ("libelles", {}), ("dimensions", {}),
-                            ("predim", None), ("bench", None), ("non_reverifies", ()), ("tableaux_boulons", None),
+                            ("predim", None), ("publies", None), ("non_reverifies", ()), ("tableaux_boulons", None),
                             ("selecteurs", {}), ("entiers", frozenset()), ("listes", {}), ("est_manuel", None),
                             ("blocs", None), ("visserie_defaut", VISSERIE_DEFAUT), ("exemples", None), ("etat", {}),
                             ("actions", {}), ("sur_saisie", {}), ("aides", None), ("hypotheses", None), ("normes", {}),
@@ -711,11 +712,11 @@ def _reinitialiser(cfg: Config, el: Dict) -> None:
 
 def exemples(cfg: Config) -> List:
     """Les exemples à charger : [(id, libellé, saisies brutes)] — ceux de la configuration (``Config.exemples``), ou
-    les exemples publiés de son benchmark (les défauts, puis les données de l'exemple)."""
+    les exemples publiés de sa famille (``Config.publies`` : les défauts, puis les données de l'exemple)."""
     if cfg.exemples:
         return list(cfg.exemples())
     out = []
-    for x in (getattr(cfg.bench, "BENCH", None) or []):
+    for x in (getattr(cfg.publies, "EXEMPLES", None) or []):
         d = cfg.E.defaults()
         d.update(x["inp"])
         out.append((x["id"], f"{x['id']} · {x['titre'][:40]}", d))
@@ -797,10 +798,10 @@ def math_html(s: str) -> str:
     return C.symb_math(indices(net(s)))
 
 
-def ed_rd(cfg: "Config", c) -> tuple:
+def ed_rd(c) -> tuple:
     """« Ed », « Rd », « unité » d'une vérification, tels que le moteur les donne (``acier.assemblages.ed_saisi.ed_rd``), les
     milliers séparés comme à l'écran."""
-    ed, rd, un = cfg.S.ed_rd(c)
+    ed, rd, un = ES.ed_rd(c)
     # (étape 5, reliquat 61 c) un Ed SAISI s'écrit comme dans son champ (« 125 », « 200,125 » — « 125,0 » se lisait à côté) ; une
     # épaisseur limite est la cote posée
     ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else net(ed)
@@ -1204,7 +1205,7 @@ def _court(cfg: Config, c) -> str:
 
 
 def _comparaison(cfg: Config, c) -> str:
-    ed, rd, un = ed_rd(cfg, c)
+    ed, rd, un = ed_rd(c)
     u = f" {un}" if un else ""
     return f"{ed}{u} {'≤' if c.ok else '&gt;'} {rd}{u}"
 
@@ -1230,7 +1231,7 @@ def premiere_formule(f) -> str:
 
 
 def _ligne_vtab(cfg: Config, c, gov: bool, R=None) -> Dict:
-    ed, rd, un = ed_rd(cfg, c)
+    ed, rd, un = ed_rd(c)
     u = f" {un}" if un else ""
     form = premiere_formule(c.formula)
     sous = C.esc(c.nat) + " · " + math_html(cfg.N.ref_courte(c.ref))

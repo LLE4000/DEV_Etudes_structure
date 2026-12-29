@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """La note A3 paysage du JOINT PAR ÉCLISSES — le générateur de sa note au gabarit A3 des notes acier, à la signature
-de la note A4 (``generer_note(R, infos, chemin)``) : le document l'appelle (``acier/assemblages/note_a3.py`` :
-``TYPES``, lot NA3).
+``generer_note(R, infos, chemin)`` : le document l'appelle (``acier/assemblages/note_a3.py`` :
+``generateur``, lot NA3).
 
 Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développement (``developpement.py``, les lignes
 que le moteur écrit), sa synthèse, ses schémas (élévation et vue en plan d'une semelle dans la colonne du dessin ; la
-coupe reste au plan de principe), sa notation, de sa note A4 le bandeau, la conclusion (avec la résistance du joint
+coupe reste au plan de principe), sa notation, de son ``note.py`` le bandeau, la conclusion (avec la résistance du joint
 en flexion), les hypothèses et le plan de principe — et ses COMBINAISONS, un chapitre de données quand il y en a
 plusieurs : les efforts de chacune à l'axe du joint, celui des couvre-joints de chaque semelle et son taux (que la note
 sans les taux tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque vérification nomme la combinaison
@@ -14,7 +14,7 @@ from acier.formats import F
 from acier.assemblages import note_a3 as A3
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import note_a3_mots as MOTS
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre
+from acier.assemblages.schemas_peintre import peindre
 from acier.note_a3.composer import signe
 from acier.note_a3.page import Bloc, Tableau
 from acier.note_a3.taux import DECIMALES, pct_vu
@@ -43,7 +43,7 @@ def combinaisons(R, sans):
 
 
 class Synthese(_Synthese):
-    """La synthèse que la note lit : celle de la note A4 (les noms des pièces abrégés dans le bandeau) et l'ordre des
+    """La synthèse que la note lit : celle de son ``note.py`` (les noms des pièces abrégés dans le bandeau) et l'ordre des
     éléments de l'écran (``synthese.ELEMENTS``)."""
     ELEMENTS = synthese.ELEMENTS
 

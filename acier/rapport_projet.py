@@ -8,26 +8,22 @@ L'ASSEMBLEUR du document est la note du site, ``api_web/note_assemblages.documen
 récapitulatif avec ces pièces, y joint la note de chaque assemblage, pose un signet par partie. Jusqu'au 27/12/2026 ce
 fichier portait aussi l'assembleur de l'écran Streamlit (``generer_rapport``, ``notes``) : il est parti avec les écrans.
 
-La garde est celle des notes Poutre / Dalle (``ndc_pdf.styles.Style.garde_lignes``) : même bandeau, même cartouche,
-même sommaire ; les numéros de page sont calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le
-sommaire continue sur une deuxième page de garde au-delà de onze lignes. En A3, sans la légende des couleurs : son
-sommaire n'a pas de pastille (``garde`` : celle du gabarit des notes acier, ``acier/note_a3/document.garde``).
+La garde est celle du gabarit des notes acier (``garde`` : ``acier/note_a3/document.garde``) : le bandeau, le
+cartouche et le sommaire des notes Poutre / Dalle, sans la légende des couleurs (son sommaire n'a pas de pastille) ;
+les numéros de page sont calculés sur les notes réellement produites (c'est le PDF qui fait foi), et le sommaire
+continue sur une deuxième page de garde au-delà de onze lignes.
 
-Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : un document dont TOUS les
-assemblages sont d'un type converti (``note_a3.en_a3``) est ENTIER en A3 paysage — garde, sommaire, récapitulatif
-(``papier``), la note A3 de chaque assemblage. Depuis le lot NA3 (12/12/2026), les huit types sont convertis : tout
-document est en A3. La branche de l'ancien format (garde et récapitulatif A4 portrait, notes A4 paysage) reste écrite —
-un document ne mélange pas les formats — mais aucun type ne la prend plus.
+Le PAPIER (décision du propriétaire du 10/12/2026, ``acier/assemblages/note_a3.py``) : le document est ENTIER en A3
+paysage — garde, sommaire, récapitulatif (``papier``), la note A3 de chaque assemblage. Les huit types ont leur note
+A3 depuis le lot NA3 (12/12/2026) ; la branche de l'ancien format (garde et récapitulatif A4 portrait, notes A4
+paysage), qu'aucun type ne prenait plus, est retirée le 29/12/2026 (migration vers le seul site, étape 5).
 """
 from datetime import datetime
-
-from reportlab.lib.pagesizes import A4
 
 from acier import registre
 from acier import projet as modele
 from acier.note_a3 import recapitulatif as RC
 
-A4P = A4
 TITRE = "Assemblages métalliques"
 BUREAU = "Bureau d'Études Valens · Note de calcul"
 LEGENDE = ("Vert : vérifié   ·   Ocre : vérifié sous réserve des alertes, ou à vérifier   ·   "
@@ -38,23 +34,18 @@ CAP_RECAP = RC.PAR_PAGE            # assemblages par page du récapitulatif (le 
 TITRE_RECAP = "Récapitulatif des assemblages"
 
 
-def papier(a3):
-    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage dans un rapport en A3 (le papier du
-    gabarit des notes acier, ``acier/note_a3/document.PAPIER``), A4 portrait sinon."""
-    if a3:
-        from acier.note_a3.document import PAPIER
-        return PAPIER
-    return A4P
+def papier():
+    """Le papier de la garde, du sommaire et du récapitulatif : A3 paysage (le papier du gabarit des notes acier,
+    ``acier/note_a3/document.PAPIER``)."""
+    from acier.note_a3.document import PAPIER
+    return PAPIER
 
 
-def garde(S, d, doc_meta, lignes, avant, a3):
-    """La garde et le sommaire du document (le nombre de pages de garde) : en A3, celle du gabarit des notes acier
-    (``acier/note_a3/document.garde`` : sans la légende des couleurs, le sommaire A3 n'a pas de pastille) ; en A4,
-    celle des notes Poutre / Dalle, avec sa légende (``LEGENDE``)."""
-    if a3:
-        from acier.note_a3.document import garde as garde_a3
-        return garde_a3(S, d, doc_meta, lignes, avant=avant)
-    return S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE, avant=avant)
+def garde(S, d, doc_meta, lignes, avant):
+    """La garde et le sommaire du document (le nombre de pages de garde) : celle du gabarit des notes acier
+    (``acier/note_a3/document.garde`` : sans la légende des couleurs, le sommaire A3 n'a pas de pastille)."""
+    from acier.note_a3.document import garde as garde_a3
+    return garde_a3(S, d, doc_meta, lignes, avant=avant)
 
 
 def mode_de(e):
@@ -96,29 +87,18 @@ def etat_de(R):
     return "ko"
 
 
-def _couleur(style, etat):
-    return {"ok": style.ok, "att": style.att, "av": style.att, "ko": style.ko}.get(etat, style.mut)
+def lignes_sommaire(elems):
+    """Les lignes du sommaire de la garde, une par note : le titre et la page seulement — la description, le taux et
+    l'état de chaque assemblage sont au récapitulatif qui suit (une information à un seul endroit, décision du
+    12/12/2026)."""
+    return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}{mode_de(e)}", pages=n)
+            for (e, _i, _p, n) in elems]
 
 
-def lignes_sommaire(elems, style, a3=False):
-    """Les lignes du sommaire de la garde, une par note. Dans un document en A3 (``a3``), le titre et la page
-    seulement : la description, le taux et l'état de chaque assemblage sont au récapitulatif qui suit (une information
-    à un seul endroit, décision du 12/12/2026) ; l'A4 garde son sommaire, à l'octet."""
-    if a3:
-        return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}{mode_de(e)}", pages=n)
-                for (e, _i, _p, n) in elems]
-    return [dict(titre=f"{modele.repere(e) or '—'} — {titre_de(e['type'])}",
-                 sous=modele.description(e.get("values")), etat=ETATS[info["etat"]],
-                 couleur=_couleur(style, info["etat"]), pages=n)
-            for (e, info, _pdf, n) in elems]
-
-
-def ligne_recap_sommaire(n_recap, sous, a3=False):
-    """La ligne « Récapitulatif des assemblages » du sommaire ; en A3, sans le sous-titre qui dit ce qu'il contient ;
-    aucune quand le document n'a pas de récapitulatif (un seul assemblage : ``pages_recap``)."""
-    if not n_recap:
-        return []
-    return [dict(titre=TITRE_RECAP, pages=n_recap)] if a3 else [dict(titre=TITRE_RECAP, sous=sous, pages=n_recap)]
+def ligne_recap_sommaire(n_recap):
+    """La ligne « Récapitulatif des assemblages » du sommaire ; aucune quand le document n'a pas de récapitulatif (un
+    seul assemblage : ``pages_recap``)."""
+    return [dict(titre=TITRE_RECAP, pages=n_recap)] if n_recap else []
 
 
 def pages_recap(n_elems):

@@ -19,43 +19,24 @@ indépendante (jamais une constante recopiée) : le moteur est relancé et
 comparé à elle. Seuils : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 % à
 vérifier. Un écart qui porte une explication (``exp``) ne compte pas comme
 inattendu. Aucune formule n'a été ajustée pour coller à la source.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poteau/plat_ame_poteau/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poteau/plat_ame_poteau/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO
 from acier.js import dv, mx
-from .entrees import APPUI_AILE, APPUI_AME
-from .moteur import compute
+from acier.assemblages.poutre_poteau.plat_ame_poteau.moteur import compute
 from acier.assemblages import materiau as MT    # le matériau des exemples (validation de formules)
+from acier.assemblages.poutre_poteau.plat_ame_poteau.exemples import EXEMPLES, BM2, BM3, BM4
 
 S3 = math.sqrt(3)
 
 E_ARR = "Arrondis intermédiaires de la source (αb = 0,61 pour 0,606 ; Fv,Rd = 94 pour 94,08)."
 E_AIRE = ("La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A = 2b·tf + (h − 2tf)·tw "
           "+ (4 − π)·r² = 11729 mm² (+0,25 %), d'où Av = 6030 au lieu de 6001 mm².")
-
-# --- les données de l'exemple publié, reprises telles quelles du module
-# --- poutre–poutre, SUPPORT remplacé : un poteau PERSO dont l'aile a
-# --- l'épaisseur de l'âme support de l'exemple (15 mm) et sa nuance (S275).
-# --- Aucune des dix valeurs publiées ne dépend du support : hP, bP, twP et
-# --- rP sont donc libres (ils ne servent qu'au dessin et, en cas (b), au
-# --- cisaillement local — inactif ici).
-WE = dict(appui=APPUI_AILE,
-          profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
-          profil_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nuance_P="S275",
-          nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
-          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe_boulon="8.8",
-          n1_u=5, n2_u="2", p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, gamma_M1=1.0)
-
-# --- BM2 : le cas par défaut (appui sur l'aile) — aucune entrée à forcer
-BM2 = {}
-# --- BM3 : appui dans l'âme, variante b1 (about au-delà des bouts d'aile)
-BM3 = dict(appui=APPUI_AME, g_h=155, bp_u=245)
-# --- BM3' : le même, redimensionné
-BM3P = dict(appui=APPUI_AME, g_h=155, boulon_u="M24", n1_u=5, n2_u="2", p1_u=60,
-            p2_u=60, hp_u=320, tp_u=12, bp_u=295)
-# --- BM4 : appui dans l'âme, about au contact (la poutre passe entre les ailes)
-BM4 = dict(appui=APPUI_AME)
 
 
 def vr(k):
@@ -211,14 +192,16 @@ SRC = dict(
           "comme l'annexe belge)",
     url="https://steelconstruction.info/images/5/53/SBE_MS5.pdf")
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
-    dict(id="BM1", titre="HÉRITAGE — §3.4 Worked Example: Fin Plate sur un POTEAU (appui sur l'aile), "
-                         "VEd = 350 kN, 2 files de boulons, z = 80 mm, p. 5-38 à 5-45",
+    dict(id="BM1", titre=_PUBLIES["BM1"]["titre"],
          data="IPE A 550 S275 portée (h 547, b 210, tw 9, tf 15,7, r 24) sur poteau PERSO S275 d'aile "
               "tfP = 15 mm, plat 360×160×10 S275, M20 8.8, n1 = 5, n2 = 2, p1 = 70, p2 = 60, e1 = 40, "
               "e2 = 50, e2,b = 40, e1,b = 90, poutre non grugée. Les dix valeurs publiées ne dépendent "
               "PAS du support : elles doivent sortir inchangées",
-         inp=WE, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["p. 5-40", "Inertie polaire du groupe de boulons I", 107000, va("Ip"), "mm²", ""],
              ["p. 5-40", "Groupe excentré – cisaillement des boulons VRd", 584, vr("bv"), "kN", E_ARR],
              ["p. 5-41", "Pression diamétrale sur le plat VRd", 605, vr("pdL"), "kN", E_ARR],
@@ -229,11 +212,10 @@ BENCH = [
              ["p. 5-45", "Âme – cisaillement section brute VRd,g", 953, rd("vgS"), "kN", E_AIRE],
              ["p. 5-45", "Âme – cisaillement section nette VRd,n", 995, rd("vnS"), "kN", E_AIRE],
              ["p. 5-45", "Âme – rupture de bloc VRd,b (non grugée : (n1 − 1)·d0)", 507, rd("vbS"), "kN", ""]]),
-    dict(id="BM2", titre="Cas (a) AILE — le cas par défaut du module : aucune vérification locale de "
-                         "l'aile, le groupe « Poteau porteur » est VIDE",
+    dict(id="BM2", titre=_PUBLIES["BM2"]["titre"],
          data="IPE 400 S355 sur HEB 300 S355, plat 290×100×10 S355, 4 M20 8.8, p1 = 70, e1 = 40, "
               "gh = 10, e2,b = 40, zp = 40, a = 5, VEd = 200 kN",
-         inp=BM2, rows=[
+         inp=_PUBLIES["BM2"]["inp"], rows=[
              ["§11.2", "Bras du groupe z = gh + e2,b", _z2, va("z_p"), "mm", ""],
              ["§11.2", "Moment d'excentricité MS = VEd·z", _MS2, va("M_S"), "kNm", ""],
              ["§11.2", "Inertie polaire Ip = n·p1²(n1² − 1)/12", _Ip2, va("Ip"), "mm²", ""],
@@ -250,11 +232,10 @@ BENCH = [
              ["§11.2", "Cordons – Fw,Ed = √(qz² + qx²)", math.hypot(_qz2, _qx2), va("qw"), "N/mm", ""],
              ["§11.2", "Cordons – Fw,Rd = fvw,d·a", _fvw * 6, rd("w"), "N/mm", ""],
              ["§11.2", "Gorge de pleine résistance recommandée", _a_plein, va("a_plein"), "mm", ""]]),
-    dict(id="BM3", titre="Cas (b) ÂME, variante b1 (la poutre reste au-delà des bouts d'aile) — "
-                         "l'attache NE PASSE PAS : deux taux au-dessus de 1",
+    dict(id="BM3", titre=_PUBLIES["BM3"]["titre"],
          data="Même pièce, même poutre, même poteau, appui = Âme du poteau, gh = 155 mm (≥ (bP − twP)/2 "
               "+ j = 149,5 mm), plat 290×245×10. z passe de 50 à 195 mm (× 3,9) et le plat devient LONG",
-         inp=BM3, rows=[
+         inp=_PUBLIES["BM3"]["inp"], rows=[
              ["§11.2", "gh minimal de la variante b1 = (bP − twP)/2 + j", _gh_b1, va("gh_b1"), "mm", ""],
              ["§11.2", "Bras du groupe z = gh + e2,b", _z3, va("z_p"), "mm", ""],
              ["§11.2", "Moment d'excentricité MS", _MS3, va("M_S"), "kNm", ""],
@@ -270,14 +251,12 @@ BENCH = [
               _MRd_abcd3, rd("abS"), "kNm", ""],
              ["§11.2", "Âme du poteau – cisaillement local VRd = twP·hp·fy/(√3·γM0)", _VRd_lP, rd("vlP"), "kN", ""],
              ["§11.2", "Âme du poteau – taux (Ed = VEd/2 = 100 kN)", _V / 2 / _VRd_lP, et("vlP"), "-", ""]]),
-    dict(id="BM3'", titre="Cas (b) ÂME, variante b1 REDIMENSIONNÉE — les deux taux de l'étude "
-                          "reviennent sous 1 ; l'outil trouve DEUX autres défauts, voir les deux "
-                          "dernières lignes",
+    dict(id="BM3'", titre=_PUBLIES["BM3'"]["titre"],
          data="5 × 2 M24 8.8, p1 = p2 = 60, plat 320×295×12, gh = 155, z = 225 mm. ATTENTION : avec un "
               "M24 (d0 = 26) l'entraxe p2 = 60 mm reste SOUS le minimum 2,4·d0 = 62,4 mm du Tableau 3.3, "
               "et la pression diamétrale de l'âme portée (IPE 400, tw 8,6) dépasse 1 — l'étude ne "
               "vérifiait que les deux taux ci-dessous",
-         inp=BM3P, rows=[
+         inp=_PUBLIES["BM3'"]["inp"], rows=[
              ["§11.2", "Inertie polaire Ip = n·[p1²(n1² − 1) + p2²(n2² − 1)]/12", _Ipp, va("Ip"), "mm²", ""],
              ["§11.2", "Bras du groupe z", _zp4, va("z_p"), "mm", ""],
              ["§11.2", "Composantes Fz / Fx — ici Fz", _Fz4, va("Fz_b"), "kN", ""],
@@ -292,12 +271,11 @@ BENCH = [
               _ipd_S4, et("pdS"), "-", ""],
              ["Tab. 3.3", "Entraxe p2 minimal 2,4·d0 (p2 = 60 mm saisi) : NON CONFORME",
               2.4 * _d04, lambda R: [x.min for x in R.dist if x.id == "p2"][0], "mm", ""]]),
-    dict(id="BM4", titre="Cas (b) ÂME, about au contact de l'âme (b0 / b2) — tous les taux de BM2 "
-                         "reviennent, et le cisaillement local de l'âme du poteau s'ajoute",
+    dict(id="BM4", titre=_PUBLIES["BM4"]["titre"],
          data="Même pièce qu'en BM2, appui = Âme du poteau, gh = 10, j = 5 : la semelle de l'IPE 400 "
               "(bS = 180) passe entre les ailes du HEB 300 (hP − 2tfP − 2j = 252 mm), aucune recoupe "
               "n'est nécessaire ; une HEA 300 portée (bS = 300) l'exigerait",
-         inp=BM4, rows=[
+         inp=_PUBLIES["BM4"]["inp"], rows=[
              ["§11.2", "Bras du groupe z (retombé à gh + e2,b)", _z2, va("z_p"), "mm", ""],
              ["§11.2", "Taux des boulons (identique à BM2)", _F2 / _Fv, et("bv"), "-", ""],
              ["§11.2", "Largeur droite de l'âme entre congés hP − 2tfP − 2rP", _libre_droit, va("libre_droit"), "mm", ""],
@@ -309,13 +287,6 @@ BENCH = [
              ["§11.2", "Âme du poteau – taux (Ed = VEd/2)", _V / 2 / _VRd_lP, et("vlP"), "-", ""]]),
 ]
 
-# Exemple 2 du SCI P358 (plats d'âme, p. 152-159) : chaînage de 175 kN, poutre 406×178×74 UKB S275 sur l'ÂME d'un
-# poteau 305×305×137 UKC S275, plat 290×100×10, 4 M20 8.8 sur une file, soudures de 8 mm (a = 5,6).
-SCI_2 = dict(appui=APPUI_AME, profil_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nuance_P="S275",
-             profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
-             nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50, hp_u=290, tp_u=10, bp_u=100, boulon_u="M20",
-             classe_boulon="8.8", n1_u=4, n2_u=1, p1_u=70, e1_u=40, e2b_u=40, a_w=5.6, V_Ed=0, N_Ed=175,
-             nat_N="Tying (accidentel)", gamma_Mu=1.1, gamma_M2n=1.1)
 SRC_SCI = dict(
     titre="SCI P358 — Joints in Steel Construction: Simple Joints to Eurocode 3 — Fin plates, Worked example 2 "
           "(beam to column web, tying resistance)",
@@ -324,13 +295,12 @@ SRC_SCI = dict(
     norme="BS EN 1993-1-8 et BS EN 1993-1-1 avec l'annexe britannique ; chaînage avec fu/γMu, γMu = 1,1",
     url="https://www.steelconstruction.info/images/3/3d/SCI_P358.pdf")
 BENCH.append(
-    dict(id="BM5", titre="SCI P358, plats d'âme, exemple 2 — CHAÎNAGE de 175 kN sur l'ÂME d'un poteau "
-                         "305×305×137 UKC : plat, boulons, âme portée et âme du poteau hors de son plan",
+    dict(id="BM5", titre=_PUBLIES["BM5"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="406×178×74 UKB S275 (tw 9,5) sur l'âme d'un 305×305×137 UKC S275 (tw 13,8, hauteur droite "
               "dc = 246,7 mm), plat 290×100×10 S275, 4 M20 8.8 sur une file, p1 = 70, e1 = 40, e2 = 50, e2,b = 40, "
               "gh = 10, soudures de 8 mm (a = 5,6), force de chaînage 175 kN, γMu = 1,1",
-         inp=SCI_2, rows=[
+         inp=_PUBLIES["BM5"]["inp"], rows=[
              ["p. 155", "Check 11 — plat, rupture de bloc en traction", 661, lambda R: min(R.Nt1_p, R.Nt2_p), "kN", ""],
              ["p. 155", "Check 11 — plat, traction de la section nette", 678, rd("ptn"), "kN", ""],
              ["p. 155", "Check 11 — boulons en cisaillement n·Fv,u", 428, lambda R: R.n_b * R.Fv_Rd_u, "kN", ""],

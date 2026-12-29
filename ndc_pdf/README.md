@@ -125,7 +125,7 @@ n'a été touché :
 | Chemin | Rôle |
 |---|---|
 | `ndc_pdf/` | ce dossier, autonome : code + polices + `reference/` (étalon) |
-| `modules/export_pdf.py` | le branchement (`generer_rapport_pdf` v3.0) — remplace le fichier |
+| `api_web/note_poutre.py`, `api_web/note_dalle.py` | le branchement : les grandeurs du moteur données au kit (`planche`) |
 | `tests/test_export_pdf_ndc.py` | la suite de contrôles, dont l'identité au rendu de référence |
 
 Copier ces trois chemins dans l'autre dépôt suffit. Dépendances :

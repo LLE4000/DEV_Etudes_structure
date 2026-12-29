@@ -28,8 +28,8 @@ TITRE_PINCES = "Pinces et entraxes"
 GEOMETRIE = "Géométrie non valide"
 PINCE = "Géométrie · "                 # une pince qui gouverne : les mots de la tête de l'écran (« Géométrie · e2 »)
 NORMES = "EN 1993-1-8 et EN 1993-1-1"
-# ce que le bandeau de la note A4 écrit quand il y a des alertes ; la note A3 les range dans sa conclusion
-SOUS_RESERVE_A4 = " · sous réserve des points signalés"
+# ce que le bandeau du type (son ``note.py``) écrit quand il y a des alertes ; la note A3 les range dans sa conclusion
+SOUS_RESERVE_TYPE = " · sous réserve des points signalés"
 SOUS_RESERVE_A3 = " · réserves en conclusion"
 
 
@@ -51,21 +51,21 @@ def dimensionnant(T, R):
     return vocabulaire(T.synthese.court(R.gov)) if R.gov else ""
 
 
-def dimensionnant_bandeau(T, R, texte_a4):
+def dimensionnant_bandeau(T, R, texte_type):
     """La dimensionnante du bandeau : la pince qui gouverne (« … (Tab. 3.3) »), la géométrie non valide, sinon celle
-    de la note A4 (``texte_a4`` : le titre de la vérification et sa référence), au vocabulaire de la note."""
+    du bandeau du type (``texte_type`` : le titre de la vérification et sa référence), au vocabulaire de la note."""
     if TA.pince_gouverne(R) is not None:
         return dimensionnant(T, R) + " (Tab. 3.3)"
     if TA.alerte_gouverne(R) is not None:
         return GEOMETRIE
-    return vocabulaire(texte_a4)
+    return vocabulaire(texte_type)
 
 
 def bandeau_libre(T, R, texte, sans):
-    """Un texte libre du bandeau de la note A4 tel que la note A3 l'écrit : le renvoi aux réserves (rangées dans la
+    """Un texte libre du bandeau du type tel que la note A3 l'écrit : le renvoi aux réserves (rangées dans la
     conclusion), sans redire la dimensionnante (« Tableau 3.3 non conforme » quand une pince gouverne, « géométrie non
     valide » quand la géométrie gouverne), le vocabulaire de la note ; sans les taux, ses seuils en fraction."""
-    texte = texte.replace(SOUS_RESERVE_A4, SOUS_RESERVE_A3)
+    texte = texte.replace(SOUS_RESERVE_TYPE, SOUS_RESERVE_A3)
     if TA.pince_gouverne(R) is not None:
         texte = texte.replace(" · Tableau 3.3 non conforme", "")
     if TA.alerte_gouverne(R) is not None:
@@ -89,13 +89,13 @@ def recap_fin(T, R, sans, num_pinces=None):
     return out
 
 
-def reserves(a4, R):
+def reserves(note_type, R):
     """Les réserves OUVERTES : chaque point « à vérifier » d'une hypothèse prudente (``lignes_a_verifier``), chaque
     alerte du moteur (``alertes_bandeau`` : toutes, sauf celle qu'une ligne « à vérifier » porte déjà), la réserve de
     la poutre grugée (``R.val_N``) quand aucune alerte ne la dit — (texte, bloquante)."""
-    out = [(vocabulaire(t), False) for t in a4.lignes_a_verifier(R)]
-    for a in a4.alertes_bandeau(R):
-        titre, det = a4.alerte(a, R)
+    out = [(vocabulaire(t), False) for t in note_type.lignes_a_verifier(R)]
+    for a in note_type.alertes_bandeau(R):
+        titre, det = note_type.alerte(a, R)
         out.append((vocabulaire(titre + (" : " + det if det else "")), bool(getattr(a, "block", False))))
     if R.get("reserve") and R.get("val_N") and not any(R.val_N in t for t, _b in out):
         out.append((vocabulaire(R.val_N), False))
@@ -109,25 +109,25 @@ def etat(R):
     return "ok" if R.verified else "ko"
 
 
-def verdict_assemblage(R, a4=None):
+def verdict_assemblage(R, note_type=None):
     """La phrase du verdict d'une attache poutre–poutre ou poutre–poteau : le statut et les normes ; À VÉRIFIER, la
     raison ; vérifié, la justification de l'articulation (arbitrage A1) et, pour le joint par éclisses, sa résistance
-    en flexion et son classement (``suite_conclusion`` de sa note A4)."""
+    en flexion et son classement (``suite_conclusion`` de sa ``Note``)."""
     if etat(R) == "att":
         txt = R.statut.split(" (", 1)[0] + " : " + R.a_verifier + " ; vérifié à l'ELU selon " + NORMES + " pour le reste."
     else:
         art = phrase_articulation(R) if R.verified else ""
         txt = R.statut + " à l'ELU selon " + NORMES + "." + ((" " + art[0].upper() + art[1:] + ".") if art else "")
-    suite = a4.suite_conclusion(R) if a4 is not None and hasattr(a4, "suite_conclusion") else ""
+    suite = note_type.suite_conclusion(R) if note_type is not None and hasattr(note_type, "suite_conclusion") else ""
     return txt + suite
 
 
-def conclusion(T, a4, R, sans):
+def conclusion(T, note_type, R, sans):
     """La conclusion de la note A3 (le contrat de ``page.Page.conclusion``) : le verdict, puis les réserves ouvertes.
-    ``a4`` : la note A4 du type, AVANT que la note A3 ne vide son bandeau de ses alertes."""
+    ``note_type`` : la ``Note`` du type (son ``note.py``), AVANT que la note A3 ne vide son bandeau de ses alertes."""
     if T.verdict is not None:
         txt, res = T.verdict(R)
     else:
-        txt, res = verdict_assemblage(R, a4), []
-    res = list(res) + reserves(a4, R)
+        txt, res = verdict_assemblage(R, note_type), []
+    res = list(res) + reserves(note_type, R)
     return dessin(Conclusion(masquer(vocabulaire(txt), sans), etat(R), [(masquer(t, sans), b) for t, b in res]))

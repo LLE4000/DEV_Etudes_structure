@@ -7,12 +7,12 @@ Relecture NA3 du 13/12/2026 (« pas de blabla, aucune répétition d'une même i
   PORTEUSE — l'écran et le moteur disent
   aussi « secondaire » et « principale » ; dans une même note, la même poutre s'appelait « Poutre portée » dans les
   limites et « POUTRE SECONDAIRE » dans le titre de son groupe. ``vocabulaire`` l'applique aux textes que la note
-  reprend du moteur ou de la note A4 (titres, en-tête, hypothèses, alertes) ; les ``developpement.py``, que seule la
-  note lit, l'écrivent eux-mêmes ;
-- des HYPOTHÈSES qui ne répètent pas le calcul : les segments de la note A4 (``segments_hypotheses`` de chaque type)
+  reprend du moteur ou du ``note.py`` du type (titres, en-tête, hypothèses, alertes) ; les ``developpement.py``,
+  que seule la note lit, l'écrivent eux-mêmes ;
+- des HYPOTHÈSES qui ne répètent pas le calcul : les segments de chaque type (``segments_hypotheses`` de son ``note.py``)
   sans les coefficients partiels que le chapitre des limites imprime (γM0, γM2, γM2,net) ni les valeurs que les
   chapitres calculent (« MS = VEd·z + |MEd| = 6,25 kNm », « Iw/I = 0,071 », « Aeff = 1294 cm² », « ΣT = 39 kN ») —
-  l'hypothèse garde son modèle, le chiffre reste à son chapitre. La note A4 garde les siennes."""
+  l'hypothèse garde son modèle, le chiffre reste à son chapitre."""
 import re
 
 from acier.note_a3.composer import signe
@@ -83,7 +83,7 @@ def _dit_au_chapitre(segment):
 
 
 def segments_sobres(segments):
-    """Les segments d'hypothèses de la note A4 (une forme, ou un tuple de formes de la plus longue à la plus courte)
+    """Les segments d'hypothèses d'un type (une forme, ou un tuple de formes de la plus longue à la plus courte)
     sans répétition du calcul (``_sobre``), sans ceux que les chapitres écrivent (``_dit_au_chapitre``)."""
     out = []
     for s in segments:
@@ -98,5 +98,5 @@ def segments_sobres(segments):
 
 def hypotheses(segments_hypotheses, une_fois=None):
     """Les hypothèses de la note A3 d'un type : ses segments (``segments_hypotheses(R)``) rendus sobres, empaquetés
-    comme ceux de sa note A4 (trois lignes de 110 caractères au plus quand les formes courtes y tiennent)."""
+    par le kit (trois lignes de 110 caractères au plus quand les formes courtes y tiennent)."""
     return lambda R: empaqueter_au_mieux(segments_sobres(segments_hypotheses(R)), n_max=3, larg=110, une_fois=une_fois)

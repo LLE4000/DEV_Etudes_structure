@@ -252,7 +252,8 @@ cas (pas de 0,05 cm, face sans moment) isolent les contrôles de d.
   retour d'étrier, arrondi) et la **masse** d'acier ;
 - les **armatures technologiques** (barres de peau du dessin PDF) et la **position** « de barre X
   à barre Y » des étriers et épingles (dessin seulement, sans effet sur le calcul) ;
-- la **note de calcul PDF** (`modules/export_pdf.py`, qui porte sa propre copie du calcul) ;
+- la **note de calcul PDF** (`modules/export_pdf.py`, qui porte sa propre copie du calcul) — *29/12/2026 : cette
+  copie est retirée ; la note du site lit ce moteur (`api_web/note_poutre.py`, migration, étape 5)* ;
 - la **zone réduite** (effort tranchant réduit, supprimé du module) et le **dimensionnement des
   barres inclinées** : la bande IV est nommée, rien n'est calculé ;
 - l'**ancienne saisie manuelle** des distances de lit (override, retiré de l'écran) et les

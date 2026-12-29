@@ -132,6 +132,9 @@ l'autre) — à étudier plus tard. Regel des références de la poutre : le cha
   dans le navigateur, sur les valeurs que l'écran Streamlit aurait en mémoire (`api_web/poutre_streamlit.py`), complété
   des abscisses et étiquettes des lits, des latérales, d'une cinquième vérification « Dispositions constructives » et
   de l'état de la planche. Parité site ↔ planche Streamlit : `tests/test_note_poutre.py` (15 cas, 17 sections).
+  *Révision du 29/12/2026 (migration, étape 5)* : le second calcul (`modules/export_pdf.py`) et sa traduction
+  (`api_web/poutre_streamlit.py`) sont retirés ; la planche lit le moteur du site (`api_web/note_poutre.planche`), la
+  mise en page reste celle de `ndc_pdf/`. La même suite tient l'égalité exacte des grandeurs (§ 1, mêmes 15 cas).
   **Défaut corrigé (deuxième passe)** : les barres de la coupe étaient posées depuis la ligne d'enrobage au lieu du
   parement (décalées de c) — avec deux étriers sur les barres 1 → 3 et 2 → 4, le second sortait de la poutre. La coupe
   pose désormais barres et cadres aux positions du moteur (x0, x1 de chaque cadre), chaque observation des

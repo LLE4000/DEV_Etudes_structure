@@ -27,7 +27,7 @@ from acier.bibliotheques import DB, PERSO, ORI_P, find, idx
 from acier.js import (AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp,
                       js_str)
 from acier.formats import F, f0, nb
-from acier.resultats import Verification, Alerte, Pince, EffortBoulon
+from acier.resultats import Alerte, EffortBoulon
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
@@ -35,6 +35,7 @@ from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
 from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
+from acier.assemblages import moteur_commun as CM
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
 S3 = math.sqrt(3)
@@ -208,19 +209,7 @@ def compute(u0=None, materiau=None):
     R.dist = []
     cornF = ["corn_u", "k1_u", "k2_u", "orient"] if u.corn_u == PERSO else ["corn_u", "orient"]
 
-    def drow(id_, lab, val, kmin, tmax, kind, act, fields, dims):
-        if not act:
-            return
-        mn_ = kmin * d0
-        if kind == "e":
-            mx_ = 4 * tmax + 40 if u.expo == "Oui" else None
-            rule = "e ≥ " + F(kmin, 1) + "·d0 ; e ≤ 4t + 40 mm si exposé"
-        else:
-            mx_ = mn(14 * tmax, 200)
-            rule = "p ≥ " + F(kmin, 1) + "·d0 ; p ≤ min(14t ; 200 mm)"
-        R.dist.append(Pince(id=id_, lab=lab, val=val, min=mn_, max=mx_, kmin=kmin,
-                            fields=list(fields), dims=list(dims), rule=rule,
-                            ok=bool(val >= mn_ - 0.001 and (mx_ is None or val <= mx_))))
+    drow = CM.pinces(R, u, d0)
 
     tS = mn(R.t_C, R.tw_S); tP = mn(R.t_C, R.tw_P)
     drow("S_e1c", "S – e1 cornière (haut/bas, valeur mini)", mn(R.e1_S, R.e1bot_S), 1.2, R.t_C, "e", R.bolt_S,
@@ -412,11 +401,7 @@ def compute(u0=None, materiau=None):
             [(mn(TR.portance(R.F_P, R.ipd_A, R.Fbv_A), TR.portance(R.F_P, R.ipd_P, R.Fbv_P)), R.Fv_Rd * R.bLf_P)]
             if R.bolt_P else []), elems=boulons)
 
-    def bvals(key):
-        return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
-                + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
-                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
-                + UR.valeur(R, key) + TR.mention(R, "b"))
+    bvals = CM.pressions(R)
 
     # ---- aires et résistances cornières
     R.Ant_B = R.t_C * (R.e2a_S + (R.n2_S - 1) * u.p2_S - (R.n2_S - 0.5) * d0)
@@ -515,14 +500,7 @@ def compute(u0=None, materiau=None):
         R["Fw_" + X] = R["fvw_" + X] * u["a_" + X]
 
     # ---- vérifications
-    def ck(key, grp, label, Ed, Rd, unit, ref, nat, act, formula, vals="", ess=False):
-        c = Verification(key=key, grp=grp, label=label, Ed=Ed, Rd=Rd, unit=unit, ref=ref,
-                         nat=nat, active=bool(act), formula=formula, vals=vals or "", ess=bool(ess))
-        if c.active:
-            c.eta = (Ed / Rd) if Rd > 0 else (INF if Ed > 0 else 0)
-            c.ok = bool(c.eta <= 1 + 1e-9)
-        R.checks.append(c)
-        R.ck[key] = c
+    ck = CM.verifications(R)
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.gamma_M3s if catB else u.gamma_M3
@@ -788,22 +766,4 @@ def predim(u, R, Mabs):
 # =========================================================================
 #  applySolution / solutionLabel
 # =========================================================================
-def apply_solution(u0, r):
-    """Recopie une solution du prédimensionnement dans les saisies (source
-    unique) et repasse en mode VÉRIFICATION. Retourne le nouveau dictionnaire
-    des saisies ; ``u0`` n'est pas modifié."""
-    u = dict(u0)
-    p = r.prop
-    c = None
-    for x in DB["cornieres"]:
-        if c is None and x["a1"] == p.leg and x["a2"] == p.leg and x["t"] == p.tC and x["r"] == p.rC:
-            c = x
-    u["mode_calc"] = "VÉRIFICATION"; u["boulon_u"] = r.b["n"]; u["n1S_u"] = r.n; u["n2S_u"] = 1
-    u["p1S_u"] = r.p1; u["e1S_u"] = r.e1; u["e2b_u"] = r.e2; u["n1P_u"] = r.n; u["n2P_u"] = 1
-    u["p1P_u"] = r.p1; u["e1P_u"] = r.e1; u["gA_u"] = p.gA; u["LC_u"] = r.Lc
-    if c:
-        u["corn_u"] = c["n"]
-    else:
-        u["corn_u"] = PERSO; u["k1_u"] = p.leg; u["k2_u"] = p.leg; u["kt_u"] = p.tC; u["kr_u"] = p.rC
-    TR.reporter(u, r)
-    return u
+apply_solution = CM.recopier_cornieres      # la même recopie sur une poutre et sur un poteau (moteur_commun)

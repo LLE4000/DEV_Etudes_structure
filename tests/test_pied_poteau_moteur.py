@@ -34,7 +34,7 @@ from acier.assemblages.pied_poteau.platine_beton import geometrie as GE  # noqa:
 from acier.assemblages.pied_poteau.platine_beton import equilibre as EQ  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import composants as CP  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.moteur import compute  # noqa: E402
-from acier.assemblages.pied_poteau.platine_beton.benchmark import run_bench  # noqa: E402
+from bancs_assemblages.platine_beton import run_bench  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, TYPE_ETA, NON,  # noqa: E402
                                                                   PERIM_TOUT)
 
@@ -282,7 +282,7 @@ chk("ETA : NRk,s et VRk,s saisis remplacent les valeurs calculées (mêmes γMs)
     pres(Re2.N_Rd_s, 150e3 / Re2.gamma_Ms_N, 1e-9) and pres(Re2.VRd_s0, 80e3 / Re2.gamma_Ms_V, 1e-9))
 chk("sans ETA : le cône garde k1 = 7,7 (fissuré) et l'arrachement de la tête", pres(R0.cone["k1"], 7.7, 1e-12)
     and R0.ck["pull"].label.startswith("Arrachement de la tête"))
-from acier.assemblages.pied_poteau.platine_beton import benchmark as BM  # noqa: E402
+from bancs_assemblages import platine_beton as BM  # noqa: E402
 chk("fiches d'exemples publiés : lues, COMPLÈTES depuis le lot de clôture → cinq rejouées (section 8), aucune « à "
     "compléter » ; validation croisée datée",
     len(BM.fiches_publiees()) == 5 and all(f["complet"] for f in BM.fiches_publiees())

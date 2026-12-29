@@ -17,8 +17,6 @@ import math
 from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
-COTES_W = ("haut", "bas", "droite", "gauche")
-AXES_P = ("1+", "1-", "2+", "2-")
 ETENDUE_AXES = 40.0          # les axes y et z (et les traits de coupe) courent sur 40 fois la taille de la section
 PX_TEXTE = 12                # la taille des étiquettes du dessin (px à l'écran)
 PX_NUMERO = 11

@@ -980,7 +980,8 @@ for cfg in CF.CONFIGS:
     e_ = cas_fixe(cfg)
     res_ = ET.verifier(e_["cas"][0])
     site_ = {v["cle"]: v["svg"] for v in S.vues(res_)}
-    from acier.assemblages.poutre_poutre.doubles_cornieres import schemas as KD  # noqa: E402
+    # (étape 6, 29/12/2026 — la suite SUIT : le kit des schémas a pris son fichier ; c'est là que la composition de l'indice se remplace)
+    from acier.assemblages import schemas_kit as KD  # noqa: E402
     from acier.soudures import schemas as SC  # noqa: E402
     with mutant(KD, "morceaux_indice", a_plat):
         bruts = {k: SC.svg(d, f"sdr_{k}") for k, _t, d in SC.vues(res_)}

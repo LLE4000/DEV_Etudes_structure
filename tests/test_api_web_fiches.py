@@ -229,14 +229,15 @@ chk("un titre, une phrase, une source, une ligne, un extrait piégés sont écha
 
 # ============================================================================================ 4. la note PDF
 print("\n=== 4 · La note PDF : les pages « Justifications de la bibliothèque »")
-from modules import export_pdf as EP  # noqa: E402
 from ndc_pdf import data as ND  # noqa: E402
 infos = {"nom_projet": "Essai", "indice": "A", "date": "09/11/2026"}
 sans = NP.pdf(copy.deepcopy(avant), infos)
 avec = NP.pdf(copy.deepcopy(e2), infos)
 t_sans, t_avec = texte_pdf(sans), texte_pdf(avec)
 chk("sans fiche : la garde et une planche (2 pages), rien de la bibliothèque", pages_pdf(sans) == 2 and "Justifications" not in t_sans, pages_pdf(sans))
-n_just = EP._style_ndc(2).pages_justifications(ND.construire_doc(infos), e2["fiches"])
+# (29/12/2026, étape 5 — la suite SUIT : le tracé à blanc se faisait au style de l'ancien générateur, retiré ; c'est celui de
+#  la note du site, qui écrit ces pages)
+n_just = NP._style().pages_justifications(ND.construire_doc(infos), e2["fiches"])
 chk("deux fiches : les pages de justifications après la planche (autant que le tracé à blanc en compte), annoncées au sommaire de la garde",
     n_just >= 1 and pages_pdf(avec) == 2 + n_just and "Justifications de la bibliothèque" in t_avec and "2 fiches" in t_avec, (pages_pdf(avec), n_just))
 chk("les pages portent J1 et J2, le titre et la valeur de chaque fiche, la source de la norme ; la fiche des ancrages, plus longue qu'une colonne, se poursuit (« J2 (suite) »)",

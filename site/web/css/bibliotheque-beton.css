@@ -51,12 +51,10 @@
 .bib-cle { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 3px 10px; border-radius: 8px;
   background: var(--panel-2); border: 1px solid var(--line); }
 .bib-cle dt { font-size: var(--t-note); font-weight: var(--g-gras); color: var(--ink-2); line-height: 1.15; }
-.bib-cle dt sub { font-size: 8.5px; }
 .bib-cle dd { margin: 0; display: block; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
 .bib-cle dd b { font-size: var(--t-grand-s); font-weight: var(--g-gras); color: var(--ink); }
 .bib-cle dd small { font-size: var(--t-note-s); color: var(--ink-3); }
 .bib-cle dd i { display: block; font-style: normal; font-size: var(--t-mini); color: var(--ink-3); line-height: 1.2; white-space: normal; }
-.bib-cle dd i sub { font-size: 8px; }
 
 /* ---------------------------------------------------------------- le DÉTAIL sous la ligne choisie : au téléphone seulement
    (un écran large a la bande à côté du tableau) ; il reste posé à gauche quand le tableau défile en largeur */
@@ -84,7 +82,7 @@
 /* ---------------------------------------------------------------- Ancrages : la case choisie dit ses deux longueurs, la
    retenue (en gras) et la calculée (dessous) */
 .bib-anc td.cur { line-height: 1.05; }
-.bib-anc td.cur small { display: block; font-size: 9.5px; font-weight: var(--g-demi); color: var(--ink-3); }
+.bib-anc td.cur small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-demi); color: var(--ink-3); }
 
 /* ---------------------------------------------------------------- Enrobages · feu : la paire de cotes dans l'ordre de
    l'en-tête, b_min (ou e_min) puis a, chacune avec sa légende */

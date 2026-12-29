@@ -36,6 +36,10 @@ sur un petit dépôt fabriqué dans un dossier temporaire :
    « ignorée » ; une suite sortie proprement en se disant ignorée reste IGNORÉE ; chaque suite est jouée avec UN fil de
    calcul (OPENBLAS_NUM_THREADS=1), la valeur posée par qui lance est gardée ; mutations : sans le code de sortie, la suite
    morte serait dite IGNORÉE et le lanceur rendrait 0 ; sans le fil unique, la suite hériterait des fils de la machine.
+14. (29/12/2026) une suite qui écrit un OCTET HORS UTF-8 sur sa sortie (le message brut d'une bibliothèque) est lue :
+   verte, ses noms au témoin ; et une suite dont le JEU lève est ROUGE, elle seule — les autres sont rendues, le total
+   est dit ; mutations : sans la lecture tolérante, la suite à l'octet est rouge ; sans la garde du jeu non plus, le
+   lanceur tombe sans verdict ni total (l'état trouvé le 29/12/2026).
 
     python3 tests/test_lancer_tests.py
 """
@@ -724,6 +728,58 @@ mutation("13. sans le code de sortie, la suite morte serait dite IGNORÉE et le 
 mut14 = lanceur_src.replace('    env.setdefault(FILS_DE_CALCUL, "1")\n', "")
 chk("13. mutation 14 préparée", mut14 != lanceur_src)
 mutation("13. sans le fil unique, la suite hériterait des fils de la machine (variable absente)", suivi_src, mut14, sans_fil_unique)
+
+# ------------------------------------------------------------------ 14. un octet hors UTF-8 ; un jeu qui lève (29/12/2026)
+# Trouvés par la porte de l'étape 5 de la migration, le 29/12/2026. tests/test_note_assemblages.py abîme exprès les pages
+# d'un rapport (une mutation) : MuPDF écrit alors ses messages bruts sur la sortie, et l'un d'eux portait l'octet 0xB0. Lu
+# strictement, cet octet a fait TOMBER le lanceur : les suites encore à rendre ont tourné sept minutes pour rien, sans
+# verdict, sans témoin, sans total.
+SUITE_OCTET = ('import os, sys\nprint("OK   premier contrôle")\nsys.stdout.flush()\n'
+               'os.write(1, b"MuPDF error: syntax error: unknown keyword: \'+YY#\\xb0\'\\n")\n'
+               'print("OK   second contrôle")\nprint("RÉSULTAT : 2 OK, 0 échec(s)")\n')
+
+
+def depot_14(dossier, suivi=SUIVI):
+    fabriquer(dossier, suivi)
+    for f_ in os.listdir(os.path.join(dossier, "tests")):
+        os.remove(os.path.join(dossier, "tests", f_))
+    ecrire(dossier, "tests/test_octet.py", SUITE_OCTET)
+    ecrire(dossier, "tests/test_autre.py", VERTE)
+
+
+d14 = tempfile.mkdtemp(prefix="lanceur_octet_")
+depot_14(d14)
+code, etats, sortie = lancer_fils(d14)
+t14 = temoin(d14, "test_octet.py")
+chk("14. une suite qui écrit un octet hors UTF-8 sur sa sortie (le message brut d'une bibliothèque) est LUE : verte, ses deux noms "
+    "au témoin, l'autre suite rendue, le total dit — le lanceur ne tombe pas",
+    code == 0 and etats == {"test_octet.py": "VERT", "test_autre.py": "VERT"} and t14 is not None and len(t14["noms"]) == 2
+    and "TOTAL : 3 OK, 0 échec(s)" in sortie and "Traceback" not in sortie, (code, etats, sortie[-300:]))
+shutil.rmtree(d14, ignore_errors=True)
+
+
+def sans_lecture_toleree(depot, lanceur):
+    depot_14(depot, os.path.join(os.path.dirname(depot), "suivi_mut.py"))
+    code, etats, sortie = lancer_fils(depot, lanceur=lanceur)
+    # la suite à l'octet n'est plus verte (le contrôle 14 rougirait) — ELLE SEULE : l'autre est rendue, le total est dit
+    return (code == 1 and etats == {"test_octet.py": "ROUGE", "test_autre.py": "VERT"} and "UnicodeDecodeError" in sortie
+            and "TOTAL : 1 OK, 1 échec(s)" in sortie and "Traceback" not in sortie)
+
+
+def sans_garde_du_jeu(depot, lanceur):
+    depot_14(depot, os.path.join(os.path.dirname(depot), "suivi_mut.py"))
+    code, etats, sortie = lancer_fils(depot, lanceur=lanceur)
+    return code not in (0, 1) or ("TOTAL :" not in sortie and "Traceback" in sortie)    # le lanceur tombe : aucun total
+
+
+mut15 = lanceur_src.replace(', encoding="utf-8", errors="replace",\n', ",\n")
+chk("14. mutation 15 préparée", mut15 != lanceur_src)
+mutation("14. sans la lecture tolérante, la suite à l'octet est ROUGE, sa raison dite (UnicodeDecodeError) — elle seule : l'autre "
+         "suite est rendue et le total est dit", suivi_src, mut15, sans_lecture_toleree)
+mut16 = mut15.replace("            except Exception as e:\n", "            except ZeroDivisionError as e:\n")
+chk("14. mutation 16 préparée", mut16 != mut15)
+mutation("14. sans la garde du jeu non plus, le lanceur TOMBE : ni verdict, ni total (l'état trouvé le 29/12/2026)",
+         suivi_src, mut16, sans_garde_du_jeu)
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

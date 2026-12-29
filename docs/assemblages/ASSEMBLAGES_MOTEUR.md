@@ -39,7 +39,7 @@ Streamlit : là où il écrit « les sept », il parle d'elles ; les suites qu'i
 ## 1. Le calcul : aucun moteur extrait, aucun recalcul
 
 Les moteurs existent déjà SANS Streamlit (`acier/assemblages/<famille>/<config>/` : `entrees`, `moteur`, `formules`,
-`synthese`, `notation`, `texte`, `methode`, `benchmark`, `schemas` ; `acier/assemblages/mecanique.py`). Le site les
+`synthese`, `notation`, `texte`, `methode`, `exemples`, `schemas` ; `acier/assemblages/mecanique.py`). Le site les
 importe tels quels — jamais `interface.py`, `ecran_*.py`, `note.py`, `rapport.py`, `carte.py`, `ui_commun.py`, qui
 chargent streamlit ou reportlab (le relevé du paquet, `site/web/construire.py`, l'interdit ; le test 11 le rejoue).
 
@@ -54,8 +54,10 @@ Le chemin d'un jeu de saisies est **celui de l'écran Streamlit**, pas à pas :
 
 Le site ne calcule rien : verdict, taux, lignes par pièce (`synthese.taux_par_element`), E<sub>d</sub>/R<sub>d</sub>
 (`synthese.ed_rd`), formules substituées (`formules.textes` / `formules.lignes`), alertes (`notation.ligne_alerte`),
-dessins (`schemas`), note texte (`texte.construire_texte`), méthode (`methode.METHODE`), validation
-(`benchmark.run_bench`) viennent du moteur ; le site les MET EN FORME avec les briques de `api_web/commun.py`.
+dessins (`schemas`), note texte (`texte.construire_texte`), méthode (`methode.METHODE`) viennent du moteur ; le site
+les MET EN FORME avec les briques de `api_web/commun.py`. La validation (`run_bench`) n'est plus dans le site depuis le
+29/12/2026 : les bancs vivent dans `tests/bancs_assemblages/`, les suites les rejouent ; le site ne garde que les
+exemples à charger (`exemples.py` de chaque famille).
 
 Les textes que l'écran Streamlit écrit dans ses fichiers d'écran (qu'on ne peut pas importer) sont des **copies
 nommées**, liées à l'original par un test qui fait tourner l'écran avec un faux `st` :
@@ -854,6 +856,12 @@ note charge (`note_assemblages.etat_releve` : les huit types, le pied dans ses d
   phrase de la résistance du joint par éclisses et le `PlanPrincipe…` ; la branche A4 de `note_a3.generateur` / `en_a3`,
   de `rapport_projet.papier`, `lignes_sommaire`, `ligne_recap_sommaire` et `_page_erreur` (papier A4). Aucun fichier
   ne quitte le paquet de la note : les `note.py` y restent, importés par les `note_a3.py`.
+- **Retiré le 29/12/2026** (migration vers le seul site, étape 5) : ce code mort est parti — `generer_note` et la mise
+  en page A4 des neuf `note.py` (les huit types et le calcul manuel de la platine), la branche A4 de l'aiguillage et du
+  rapport de projet. Chaque `note.py` ne garde que ce que la note A3 lit : la classe `Note` (le bandeau et ses
+  crochets), `segments_hypotheses`, la phrase de la résistance du joint par éclisses, le `PlanPrincipe…`. Les
+  contrôles qui lisaient la page A4 lisent la note A3, ou sont retirés avec leur raison :
+  `docs/site/mesures/2026-12-29_notes_retirees_et_copies.md`.
 
 ### 6. Relecture du 13/12/2026 : ce qui a été corrigé
 

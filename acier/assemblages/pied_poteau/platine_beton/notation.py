@@ -7,6 +7,7 @@ import re
 
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages.notation_commune import premiere_phrase as _premiere_phrase
 
 # La ligne « Notations » du pied de la note (vérification complète) ET le paragraphe « Notations » de l'onglet
 # Méthode : une source (consolidation du 01/11/2026, point 4 — les cotes ne portent plus que leur symbole : bp,
@@ -127,11 +128,6 @@ def titre_alerte(a):
         if a.id.startswith(pre):
             return titre
     return a.msg
-
-
-def _premiere_phrase(txt):
-    m = re.match(r"(.+?\.)(?:\s|$)", txt)
-    return (m.group(1) if m else txt).rstrip(".")
 
 
 def ligne_alerte(a, R):

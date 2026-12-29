@@ -6,12 +6,11 @@ correspondance ; ``ref_courte`` est celle de la famille (module doubles
 cornières)."""
 import re
 
-from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
-from acier.assemblages import ed_saisi as ES
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
+from acier.assemblages.notation_commune import alertes
 
 # Commentaires internes que le moteur porte dans ses références (« — même
 # modèle que … ») : retirés de la VUE (écran, note, export), le moteur ne
@@ -66,31 +65,4 @@ TITRES_ALERTES = {
 }
 
 
-def ec(txt):
-    """Identité (les textes du moteur sont déjà en notation finale)."""
-    return txt or ""
-
-
-def titre_alerte(a):
-    if a.id.startswith("dist_"):
-        return "Tab. 3.3 — " + a.msg.split(" : ", 1)[1].rstrip(".") if " : " in a.msg else a.msg
-    return TITRES_ALERTES.get(a.id, a.msg)
-
-
-def _premiere_phrase(txt):
-    m = re.match(r"(.+?\.)(?:\s|$)", txt)
-    return (m.group(1) if m else txt).rstrip(".")
-
-
-def ligne_alerte(a, R):
-    """``(titre, détail)`` — le détail est la première phrase chiffrée, ou la
-    ligne du Tableau 3.3 (valeur, limite)."""
-    if a.id.startswith("dist_"):
-        for x in R.dist:
-            if x.alert == a.id:
-                if x.val < x.min - 0.001:
-                    det = ES.nombre(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
-                else:
-                    det = ES.nombre(x.val, 1) + " mm > " + F(x.max, 0) + " mm"
-                return titre_alerte(a), det
-    return titre_alerte(a), _premiere_phrase(a.why) if a.why else ""
+titre_alerte, ligne_alerte = alertes(TITRES_ALERTES)

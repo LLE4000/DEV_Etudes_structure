@@ -24,6 +24,7 @@ from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 from acier.assemblages import une_rangee as UR
+from acier.assemblages.notation_commune import premiere_phrase as _premiere_phrase
 
 # --- notation ---------------------------------------------------------
 _REGLES = [
@@ -34,12 +35,6 @@ _REGLES = [
     (re.compile(r"(?<![A-Za-z])dn(?![A-Za-z])"), "dc"),
     (re.compile(r"(?<![A-Za-z])décalage(?![A-Za-z])"), "Δz"),
 ]
-
-LEGENDE_NOTATION = ("Notations : e1, p1, e2, p2 (EN 1993-1-8 Tab. 3.3) ; e2,b, e1,b : pinces dans l'âme de la "
-                    "poutre portée ; gA : trusquinage de l'aile A ; hc : hauteur des cornières ; zc : dessus de "
-                    "la poutre portée → dessus des cornières ; c, dc : longueur et profondeur du grugeage ; "
-                    "gh : jeu à l'about ; Δz : décalage des dessus de semelles ; z : excentricité ; p3 : entraxe "
-                    "des files des deux cornières.")
 
 
 def ec(txt):
@@ -131,11 +126,6 @@ def titre_alerte(a):
     if a.id.startswith("dist_"):
         return "Tab. 3.3 — " + a.msg.split(" : ", 1)[1].rstrip(".") if " : " in a.msg else a.msg
     return TITRES_ALERTES.get(a.id, a.msg)
-
-
-def _premiere_phrase(txt):
-    m = re.match(r"(.+?\.)(?:\s|$)", txt)
-    return (m.group(1) if m else txt).rstrip(".")
 
 
 def ligne_alerte(a, R):

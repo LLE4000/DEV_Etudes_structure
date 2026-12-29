@@ -197,7 +197,7 @@ chk("refus avant construction (profilé inconnu) : aucune vue", SC.vues(verif("C
 print("\n=== 4. Le peintre du kit (PDF) et la pureté ===")
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 from ndc_pdf.kit import Doc  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre  # noqa: E402
+from acier.assemblages.schemas_peintre import peindre  # noqa: E402
 import pymupdf  # noqa: E402
 
 fd, chemin = tempfile.mkstemp(suffix=".pdf")

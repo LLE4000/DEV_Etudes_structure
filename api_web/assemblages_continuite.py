@@ -14,7 +14,7 @@ nommé et le met en forme.
 """
 import re
 
-from acier.assemblages.poutre_poutre.eclisses import (benchmark as BEC, entrees as EEC, formules as FEC, moteur as MEC,
+from acier.assemblages.poutre_poutre.eclisses import (entrees as EEC, exemples as XEC, formules as FEC, moteur as MEC,
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
 from acier.bibliotheques import DB, PERSO, find
@@ -437,8 +437,8 @@ def _piece_en_cause(X):
 def _exemples():
     """« Charger » de la rubrique Options : le joint de la note du bureau, puis les exemples publiés du banc."""
     d = EEC.defaults()
-    out = [("BUREAU", "Note du bureau · HEA 280, V 88 · M 22,88", dict(d, **BEC.BUREAU))]
-    for x in BEC.BENCH:
+    out = [("BUREAU", "Note du bureau · HEA 280, V 88 · M 22,88", dict(d, **XEC.BUREAU))]
+    for x in XEC.EXEMPLES:
         out.append((x["id"], f"{x['id']} · {x['titre'][:40]}", dict(d, **x["inp"])))
     return out
 
@@ -450,7 +450,7 @@ def _dimensions():
 
 
 A.enregistrer(A.Config(
-    cle=CLE, E=EEC, calculer=MEC.compute, S=YEC, N=NEC, bench=BEC, vues=_vues, vues_avec_etat=True, sections=_sections,
+    cle=CLE, E=EEC, calculer=MEC.compute, S=YEC, N=NEC, publies=XEC, vues=_vues, vues_avec_etat=True, sections=_sections,
     libelles=_libelles(), affichage=AFFICHAGE, segments=SEGMENTS, formules=_formules, parametres=_parametres, piece=_piece,
     non_reverifies=NON_REVERIFIES, dimensions=_dimensions(), entiers=frozenset(EEC.ENTIERS), listes=LISTES, refus=_efforts_refuses, blocs=_blocs,
     lignes_resultat=_lignes_resultat, hypotheses=_hypotheses, entete=_entete, garde=GARDE,

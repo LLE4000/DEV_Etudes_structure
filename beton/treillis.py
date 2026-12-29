@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""La base des TREILLIS SOUDÉS courants, sans Streamlit : bibliothèque standard seule (Python 3.12 et 3.13, donc
-Pyodide). Copie TENUE de ``modules/treillis.py`` (l'écran Streamlit, qui reste inchangé) : mêmes treillis, mêmes
-fonctions, mêmes résultats au bit près — ``tests/test_dalle_moteur.py`` le prouve fonction par fonction et rougit
-dès que les deux copies divergent. Le moteur des dalles (``beton/dalle``) l'emploie ; celui des prédalles le pourra.
+"""La base des TREILLIS SOUDÉS courants : bibliothèque standard seule (Python 3.12 et 3.13, donc Pyodide). Une seule
+table pour tout le site : les moteurs des dalles et des prédalles (``beton/dalle``, ``beton/predalle``), leurs écrans, la
+bibliothèque la lisent ; la note PDF des dalles lit le moteur. Jusqu'au 29/12/2026 la note refaisait le calcul sur une
+seconde copie, ``modules/treillis.py`` (la base de l'écran Streamlit) : copie et second calcul sont retirés (migration,
+étape 5).
 
 Nomenclature : Øl/Øt/el/et
     Øl = diamètre des fils porteurs (mm) — la direction calculée
@@ -11,8 +12,8 @@ Nomenclature : Øl/Øt/el/et
     et = espacement des fils de répartition (mm)
 
 La section d'acier se calcule TOUJOURS depuis la nomenclature (aire du fil × 1000 / espacement) : une seule source,
-aucune valeur recopiée. Ajouter un treillis : un tuple (Øl, Øt, el, et) dans ``TREILLIS_STANDARDS`` — ET dans
-``modules/treillis.py`` (le test de la copie l'exige).
+aucune valeur recopiée. Ajouter un treillis : un tuple (Øl, Øt, el, et) dans ``TREILLIS_STANDARDS`` — et dans la liste
+que ``tests/test_dalle_moteur.py`` tient (la base y est écrite une seconde fois : un treillis ne change pas sans se voir).
 """
 import math
 
@@ -78,7 +79,7 @@ def liste_choix():
     return sorted((designation(t) for t in TREILLIS_STANDARDS), key=as_treillis_mm2_m)
 
 
-# ------------------------------------------------------------------ ajouts du moteur (absents de l'écran Streamlit)
+# ------------------------------------------------------------------ ce que le moteur exige d'une désignation
 def est_canonique(des) -> bool:
     """Une désignation écrite comme la base l'écrit (« 10/10/100/100 ») : quatre entiers > 0, sans espace, sans
     décimale. L'écran Streamlit garde aussi une désignation mal écrite (lue 0 mm²/m, Ø 10 mm par défaut) ; le moteur

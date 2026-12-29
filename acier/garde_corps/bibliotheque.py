@@ -16,7 +16,6 @@ Une spécification de section (ce que l'état enregistre) est ``{"nom": "CHS 48.
 pour une section standard, ou ``{"famille": "PLAT", "dims": {"h": 50, "b": 10}}`` pour une
 section non standard.
 """
-import math
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -38,9 +37,6 @@ RONDS_STOCK = [10, 12, 14, 16, 18, 20, 25, 30]
 NON_STANDARD = {"TUBE": ("tube rond", ("d", "t")), "CAISSON": ("tube rectangulaire", ("h", "b", "t")),
                 "PLAT": ("plat", ("h", "b")), "ROND": ("rond plein", ("d",))}
 GROUPES = {"creux": "profilés creux (CHS, SHS, RHS)", "froid": "profilés creux formés à froid", "plats": "plats", "ronds": "ronds pleins"}
-LIBELLE_FAMILLE = {"CHS": "tubes ronds", "SHS": "tubes carrés", "RHS": "tubes rectangulaires", "CHS-F": "tubes ronds (froid)",
-                   "SHS-F": "tubes carrés (froid)", "RHS-F": "tubes rectangulaires (froid)", "PLAT": "plats", "ROND": "ronds",
-                   "TUBE": "tube rond", "CAISSON": "caisson"}
 
 
 def _dims_de(rec: Dict) -> Dict[str, float]:
@@ -190,10 +186,6 @@ def contours(sec: Dict):
     return F.contours(sec["famille"], sec["dims"])
 
 
-def nb_standards() -> int:
-    return len(standards())
-
-
 def masse_lineaire(sec: Dict, longueur_mm: float) -> float:
     """Masse (kg) d'une longueur de section."""
     return sec["masse"] * longueur_mm / 1000.0
@@ -221,7 +213,3 @@ def encombrement(sec: Dict) -> float:
 def est_creux(sec: Dict) -> bool:
     return sec["forme"] in ("creux_rond", "creux_rect")
 
-
-def pi_d(sec: Dict) -> float:
-    """Le diamètre équivalent de l'encombrement (pour les dessins de section)."""
-    return encombrement(sec) if sec["forme"] in ("creux_rond", "plein_rond") else math.hypot(sec["h"] or 0, sec["b"] or 0)

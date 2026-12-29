@@ -312,10 +312,10 @@ def fichiers_du_paquet_moteur() -> set:
 
 def releve_paquet(mod, sortie: dict) -> dict:
     """Ce que la sonde dit des fichiers : {"hors": les fichiers que la note charge en plus de l'écran, hors du paquet
-    du moteur (moteur.zip) et du paquet de la note de la poutre (ndc_pdf, Pillow factice, export_pdf) ; "declares" :
+    du moteur (moteur.zip) et du paquet de la note de la poutre (ndc_pdf, Pillow factice) ; "declares" :
     ``mod.NOTE.fichiers`` ; "non_charges" : les déclarés que la note n'a pas chargés}."""
     moteur = fichiers_du_paquet_moteur()
-    deja = {f for f in sortie["note"] if f.startswith(("ndc_pdf/", "site/note_pdf/")) or f == "modules/export_pdf.py"}
+    deja = {f for f in sortie["note"] if f.startswith(("ndc_pdf/", "site/note_pdf/"))}
     hors = sorted(set(sortie["note"]) - moteur - deja)
     return {"hors": hors, "declares": list(mod.NOTE.fichiers),
             "non_charges": [f for f in mod.NOTE.fichiers if f not in sortie["note"]]}

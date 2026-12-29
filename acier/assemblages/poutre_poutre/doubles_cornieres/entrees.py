@@ -23,9 +23,10 @@ Les conditions d'affichage sont des fonctions du dictionnaire des saisies
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
 from acier.assemblages import materiau as MT
+from acier.assemblages.entrees_communes import (ACIERS, BOULONS, cat_B as _cat_B, cat_non_A as _cat_non_A,
+    champ as _c, CLASSES, corniere_inegale, dimensions_perso as _dims, lectures, MODE_PREDIM, mode_predim, MODE_VERIF, OUI_NON,
+    perso_P, perso_S, PROFILS)
 
-MODE_VERIF = "VÉRIFICATION"
-MODE_PREDIM = "PRÉDIMENSIONNEMENT"
 BOULONNEE, SOUDEE = "Boulonnée", "Soudée"
 
 
@@ -69,12 +70,7 @@ PILOTEES_PAR_PREDIM = ("corn_u", "LC_u", "boulon_u", "n1S_u", "n2S_u", "p1S_u",
                        "e1S_u", "e2b_u", "n1P_u", "n2P_u", "p1P_u", "e1P_u",
                        "gA_u")
 
-PROFILS = [PERSO] + noms(DB["profils"])
-ACIERS = noms(DB["aciers"]) + [PERSO]
 CORNIERES = [PERSO] + noms(DB["cornieres"])
-BOULONS = noms(DB["boulons"])
-CLASSES = noms(DB["classes"])
-OUI_NON = ["Oui", "Non"]
 FIXATIONS = [BOULONNEE, SOUDEE]
 
 
@@ -93,24 +89,8 @@ def un_boulon(u):
     return boulonne_S(u) or boulonne_P(u)
 
 
-def perso_P(u):
-    return u.get("profil_P") == PERSO
-
-
-def perso_S(u):
-    return u.get("profil_S") == PERSO
-
-
 def perso_C(u):
     return u.get("corn_u") == PERSO
-
-
-def _cat_non_A(u):
-    return u.get("cat") != "A"
-
-
-def _cat_B(u):
-    return u.get("cat") == "B"
 
 
 def _deux_files_S(u):
@@ -135,37 +115,6 @@ def _soude_S(u):
 
 def _acier_perso(u):
     return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_C"))
-
-
-def mode_predim(u):
-    return u.get("mode_calc") != MODE_VERIF
-
-
-def corniere_inegale(u):
-    """L'orientation (grande aile côté principale ou secondaire) n'a de sens
-    que pour une cornière à ailes inégales — 5 des 18 cornières de
-    ``DB.cornieres`` (a1 ≠ a2) — ou Personnalisé (charte du 31/10/2026) ; la
-    valeur reste en session et dans le fichier. En prédimensionnement la
-    cornière est celle de la proposition, à ailes égales (le moteur prend
-    bA = bB = pd.leg et ignore l'orientation) : le champ n'est pas rendu."""
-    if mode_predim(u):
-        return False
-    if u.get("corn_u") == PERSO:
-        return True
-    c = next((x for x in DB["cornieres"] if x["n"] == u.get("corn_u")), None)
-    return c is not None and c["a1"] != c["a2"]
-
-
-def _dims(X, cond):
-    """Les cinq dimensions d'un profilé personnalisé."""
-    return [dict(k=f"{d}{X}_u", l=f"{d} (personnalisé)", t="n", un="mm", si=cond)
-            for d in ("h", "b", "tw", "tf", "r")]
-
-
-def _c(k, l, t="n", o=None, un=None, h=None, si=None):
-    """Un champ : clé, libellé, type (n nombre / s choix / x texte), options,
-    unité, aide, condition d'affichage."""
-    return dict(k=k, l=l, t=t, o=o, un=un, h=h, si=si)
 
 
 # ------------------------------------------------------------------ groupes
@@ -266,38 +215,5 @@ GROUPES = [
             _c("pd_dmax", "Plus grand diamètre admis", "s", BOULONS)]),
 ]
 
-UNITE = {}
-CHAMPS = {}
-for _g in GROUPES:
-    for _f in _g["f"]:
-        UNITE[_f["k"]] = " " + _f["un"] if _f.get("un") and _f["un"] != "-" else ""
-        CHAMPS[_f["k"]] = _f
-
-
-def groupes_visibles(u):
-    """Les groupes et champs affichables pour l'état ``u`` (conditions du
-    formulaire de référence), sous la forme ``[(groupe, [champ, …]), …]``."""
-    out = []
-    for g in GROUPES:
-        if g.get("si") and not g["si"](u):
-            continue
-        champs = [f for f in g["f"] if not f.get("si") or f["si"](u)]
-        out.append((g, champs))
-    return out
-
-
-def champ_visible(u, k):
-    """Le champ ``k`` est-il affiché dans la configuration ``u`` ?"""
-    return any(f["k"] == k for _, fs in groupes_visibles(u) for f in fs)
-
-
-def charger_json(objet):
-    """Fusion d'un fichier enregistré sur les défauts, clé par clé (comme le
-    chargement du HTML : les clés inconnues sont ignorées)."""
-    d = defaults()
-    if not isinstance(objet, dict):
-        raise ValueError("Structure JSON inattendue")
-    for k in d:
-        if k in objet and objet[k] is not None or (k in objet and objet[k] is None):
-            d[k] = objet[k]
-    return d
+# les unités et les champs par clé, les groupes et les champs visibles, la relecture d'un état enregistré
+UNITE, CHAMPS, groupes_visibles, champ_visible, charger_json = lectures(GROUPES, defaults)

@@ -9,7 +9,6 @@ import re
 from typing import Dict, Optional
 
 from acier import ecriture as EC
-from acier.barre import ame as AMEB
 from acier.barre import combinaisons as CO
 from acier.barre import ec3_deversement as DV
 from acier.barre import historique as HI
@@ -71,7 +70,6 @@ MODELES = (("appuis", "Deux appuis"), ("console", "Console"), ("enc_app", "Encas
 NOM_MODELE = dict(MODELES)
 TYPES_CHARGE = (("q", "Répartie"), ("tri", "Triangulaire"), ("P", "Ponctuelle"), ("C", "Couple"))
 UNITE_CHARGE = {"q": "kN/m", "tri": "kN/m", "P": "kN", "C": "kN·m"}
-LETTRE_CHARGE = {"q": "q", "tri": "q", "P": "P", "C": "C"}
 SENS = (("croissante", "0 → q"), ("decroissante", "q → 0"))
 NATURES = tuple((k, v[0]) for k, v in CO.NATURES.items())
 NATURE_COURTE = {k: v[0].split(" — ")[0].replace("Permanente (G)", "Permanente") for k, v in CO.NATURES.items()}
@@ -143,8 +141,6 @@ STATUTS_A_VERIFIER = (RE.BLOQUE, RE.NON_COUVERT, RE.HORS_DOMAINE)
 # (lot C, C4) le contrôle HÉRITÉ du classeur (H-EQ, brief § 6.1 : H11 et H12) ne décide jamais seul : il n'est jamais en
 # tête du verdict de la méthode ELS quand une autre vérification a un taux jugé (profil_resultat.tete)
 HERITES = ("H-EQ",)
-# (lot C, C4) le niveau d'une charge sur le dessin : un SYMBOLE lisible en noir et blanc, et sa légende en mots
-SYMBOLE_NIVEAU = {"haut": "▲", "centre": "●", "bas": "▼"}
 NOM_NIVEAU = {"haut": "semelle haute", "centre": "centre de cisaillement", "bas": "semelle basse"}
 # (lot C, C4) la page « Écarts avec les classeurs du bureau » (brief § 6.7) : la ligne du bloc ELS qui l'ouvre, sa fenêtre
 FENETRE_ECARTS = "ecarts"
@@ -345,38 +341,6 @@ def decision_lieu(L: Dict) -> str:
         r = L.get("ligne") or L.get("raison") or "Décision impossible."
         return r[:1].lower() + r[1:].rstrip(".")
     return f"sans raidisseur ({L['borne']})" if L.get("borne") else "sans raidisseur"
-
-
-def _sans_prefixe(t: str) -> str:
-    """Une raison de décision impossible placée APRÈS son lieu : sans « Décision impossible : » (ame.DECISION_IMPOSSIBLE), en minuscule."""
-    t = t[len(AMEB.DECISION_IMPOSSIBLE):] if t.startswith(AMEB.DECISION_IMPOSSIBLE) else t
-    return t[:1].lower() + t[1:]
-
-
-def resume_ame(a: Dict) -> str:
-    """Ce que le bloc de l'âme décide, en une phrase (du texte) : « Pas de raidisseur nécessaire » ; « Raidisseurs :
-    2 plats 70 × 12 mm (appui A, appui B) » ; « Décision impossible : s_s à saisir (appui A, appui B) » ; « Âme élancée
-    vérifiée au cisaillement » ; vide quand rien n'appuie sur l'âme. La même à l'écran et dans la note."""
-    r = raidis(a)
-    imp: Dict[str, list] = {}
-    for L in a.get("lieux") or []:
-        if L["decision"] == "impossible":
-            imp.setdefault((L.get("raison") or "Décision impossible.").rstrip("."), []).append(L["nom"][:1].lower() + L["nom"][1:])
-    # une raison qui finit par une parenthèse (« … 6.1(1)) », « … (À VÉRIFIER) ») : le lieu en tête, jamais « …) (charge à 3,00 m) » —
-    # et sans « décision impossible : » après lui (deux « : » de suite ; intégration du lot B) : « Charge à 0,50 m : s_s à saisir ; … »
-    sans = " ; ".join(f"{', '.join(noms)} : {_sans_prefixe(t)}" if t.endswith(")") else f"{t} ({', '.join(noms)})"
-                      for t, noms in imp.items())
-    if r:
-        par = {}
-        for L in r:
-            par.setdefault(L["raidisseur"]["designation"], []).append(L["nom"][:1].lower() + L["nom"][1:])
-        return (("Raidisseur : " if len(r) == 1 else "Raidisseurs : ") + " ; ".join(f"{d} ({', '.join(noms)})" for d, noms in par.items())
-                + (" ; " + sans[:1].lower() + sans[1:] if sans else ""))
-    if sans:
-        return sans[:1].upper() + sans[1:]
-    if a.get("lieux"):
-        return "Pas de raidisseur nécessaire"
-    return "Âme élancée vérifiée au cisaillement" if a.get("verifications") else ""
 
 
 def couleur_taux(statut: Optional[str], taux: Optional[float]) -> str:

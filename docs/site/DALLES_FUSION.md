@@ -321,6 +321,10 @@ moteur (demi-diamètre arrondi au 0,5 cm supérieur, `arrondi_demi_cm`) :
   prédalle : `beton/predalle/moteur.pose`) — règle du moteur conservée telle quelle ; ses faces supérieures suivent la
   règle d'empilement comme la dalle.
 
+*(29/12/2026 : ce qui suit est l'état du 09/11/2026. `distance_auto` et `arrondi_demi_cm`, que plus rien n'appelait
+depuis la règle de position du § 9, sont retirées des moteurs à l'étape 5 de la migration ; la règle en vigueur est
+au § 9 — `position_auto`, puis `beton/position.axe_calcul`.)*
+
 **Construit (FUS4, `api_web/dalle_positions.py`)** — la règle exacte de `axe_auto(d, s, f, j)` :
 - option `empilement` fausse ou absente, base principale (j = 0, direction = `dir_principale`), renfort (j > 0), face
   INFÉRIEURE d'une prédalle : **exactement** `distance_auto` du moteur du type (dalle : `MO_D.distance_auto(c, enrobage,
@@ -569,6 +573,14 @@ Avant, elle ne se faisait que dans Streamlit, qui pose X et Y au même niveau sa
 sur la direction secondaire) : le PDF était moins sûr que l'écran.*
 
 ### 6.1 Comment elle se fait
+
+*Révision du 29/12/2026 (migration, étape 5) : UN SEUL CALCUL. Ce qui suit décrit la note telle qu'elle s'est faite du
+09/11 au 29/12/2026 — un second calcul, celui de l'ancien écran, sur des valeurs traduites, comparé au moteur à chaque
+note. Depuis, `modules/export_pdf_dalle.py`, la traduction `valeurs` et le contrôle `ecarts` sont retirés : la planche
+LIT le moteur du site (`api_web/note_dalle.planche` : une table de noms, aucune formule), les axes sont donc ceux du
+calcul par construction. La mise en page (`ndc_pdf`), les compléments du site (§ 6.2) et ce que la note ne dit pas
+(§ 6.4) sont inchangés ; la parité du § 6.3 est devenue le contrôle de la table des noms, à l'égalité exacte
+(`tests/test_note_dalle.py`, § 1).*
 
 - `api_web/note_dalle.py`, sur le modèle de la poutre (`api_web/note_poutre.py`) : le générateur VALIDÉ de Streamlit,
   `modules/export_pdf_dalle.py` (mise en page `ndc_pdf`), n'est PAS réécrit ni modifié. `valeurs(d, did)` traduit une

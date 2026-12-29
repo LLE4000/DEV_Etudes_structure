@@ -108,7 +108,7 @@ chk("2. … et ce contrôle sait rougir : un jeton redéfini au thème sombre, r
                                                                  "le jeton --t-texte est défini deux fois"],
     (C.fautes_jetons(_faux), C.fautes_jetons(_faux2), C.fautes_jetons(_faux3)))
 _hors = subprocess.run(["git", "grep", "-n", "-E", r"(setProperty|style\.cssText|style=).{0,80}--(t|g|font)-|[\"'`]--(t|g)-[a-z0-9-]+[\"'`]",
-                        "--", "site/web/js", "api_web", "site/web/construire.py", "site/maquettes"],
+                        "--", "site/web/js", "api_web", "site/web/construire.py", "site/web/modules_site.py", "site/maquettes"],
                        cwd=RACINE, capture_output=True, text=True).stdout.strip().split("\n")
 chk("2. aucun script et aucune page n'écrit un jeton de la typographie (un style posé sur un élément le redéfinirait pour sa descendance)",
     _hors == [""], _hors[:5])

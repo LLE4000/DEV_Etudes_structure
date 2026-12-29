@@ -121,14 +121,20 @@ def controles(compute, ame_mince):
     return out
 
 
-def controles_note(compute, generer_note):
-    """[(nom, condition, info)] de la note PDF : l'avis long (plat S355 de 12,5 mm, poutre portée S460 N/NL) garde la
-    phrase de l'étude SCI ENTIÈRE (deux lignes), sans « … »."""
-    import pymupdf
+def controles_note(compute, note_a3):
+    """[(nom, condition, info)] de la note A3 (``note_a3`` : le ``note_a3.py`` du type) : l'avis long (plat S355 de
+    12,5 mm, poutre portée S460 N/NL) garde la phrase de l'étude SCI ENTIÈRE dans les réserves de la conclusion, sans
+    « … ».
+
+    (29/12/2026, étape 5 — la suite SUIT : la mise en page A4 est retirée. Elle écrivait l'avis au bandeau, replié en
+    deux lignes ; la note A3, celle que le site imprime, le range dans les réserves de sa conclusion.)"""
+    from note_a3_lue import lire
     R = compute(dict(nuance_S="S460 N/NL", tp_u=12.5))
-    t = " ".join(pymupdf.open(stream=generer_note(R, {}), filetype="pdf")[0].get_text().split())
-    return [("note PDF : l'avis long (poutre S460 N/NL, plat de 12,5 mm) garde la phrase de l'étude SCI entière, sans « … »",
-             PHRASE_SCI in t, t[t.find("Ductilit"):][:400])]
+    L = lire(note_a3, R, {})
+    i = L.calc.find("Réserves :")
+    fin = L.calc[i:] if i >= 0 else ""
+    return [("note A3 : l'avis long (poutre S460 N/NL, plat de 12,5 mm) garde la phrase de l'étude SCI entière dans les "
+             "réserves de la conclusion, sans « … »", PHRASE_SCI in fin and "…" not in fin and not L.defauts(), fin[:400])]
 
 
 # ---------------------------------------------------------------- les mutations : chacune remet un défaut
@@ -189,21 +195,23 @@ MUTATIONS = [
 ]
 
 
-def jouer(chk, compute, ame_mince, generer_note=None):
+def jouer(chk, compute, ame_mince, note_a3=None):
     """Joue les contrôles, puis chaque mutation (ses contrôles doivent rougir) ; ``chk`` : la fonction de la suite ;
-    ``generer_note`` : la note PDF du moteur (son contrôle et sa mutation, joués une fois)."""
+    ``note_a3`` : le ``note_a3.py`` du moteur (le contrôle de sa note et sa mutation, joués une fois)."""
     for nom, cond, info in controles(compute, ame_mince):
         chk(nom, cond, info)
-    if generer_note is not None:
-        for nom, cond, info in controles_note(compute, generer_note):
+    if note_a3 is not None:
+        for nom, cond, info in controles_note(compute, note_a3):
             chk(nom, cond, info)
-        from acier.assemblages.poutre_poutre.plat_ame import note as NP
-        vrai = NP._deux_lignes
-        NP._deux_lignes = lambda d, txt, police, taille, largeur: (d.fit(txt, police, taille, largeur), "")
+        # (29/12/2026 — la suite SUIT : la mutation coupait l'avis du bandeau A4, ``_deux_lignes`` ; elle coupe désormais
+        #  les réserves de la conclusion A3, ``note_a3_verdict.reserves``)
+        from acier.assemblages import note_a3_verdict as VD
+        vrai = VD.reserves
+        VD.reserves = lambda note_type, R: [(t[:100] + "…", b) for t, b in vrai(note_type, R)]
         try:
-            rouges = [n for n, c, _ in controles_note(compute, generer_note) if not c]
+            rouges = [n for n, c, _ in controles_note(compute, note_a3) if not c]
         finally:
-            NP._deux_lignes = vrai
+            VD.reserves = vrai
         chk(f"mutation « avis coupé par “…” dans la note » : le contrôle de la note rougit ({len(rouges)})", bool(rouges),
             str(rouges))
     for nom, mut in MUTATIONS:

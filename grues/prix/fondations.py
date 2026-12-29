@@ -29,7 +29,6 @@ from . import valeurs as V
 from .periode import lire_date
 
 TYPES = ("Dalle sur sol", "Poutres sur sol", "Sur pieux")
-CLE_TABLEAU = {"Dalle sur sol": "dalle_sur_sol", "Poutres sur sol": "poutres_sur_sol_calcule", "Sur pieux": "sur_pieux_calcule"}
 
 A_VERIFIER, VALIDE, ECARTE, SANS_PRIX = "a_verifier", "valide", "ecarte", "sans_prix"
 LIBELLES_STATUT = {A_VERIFIER: "À vérifier", VALIDE: "Validé", ECARTE: "Écarté", SANS_PRIX: "Sans prix"}

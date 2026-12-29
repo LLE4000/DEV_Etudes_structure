@@ -11,14 +11,19 @@ exemples ne couvrent pas (plat réellement long, soudure).
 Seuils : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 % à vérifier. Un écart
 qui porte une explication (``exp``) ne compte pas comme inattendu. Aucune
 formule n'a été ajustée pour coller à la source.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poutre/plat_ame/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poutre/plat_ame/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO
 from acier.js import dv, mx
-from .moteur import compute
+from acier.assemblages.poutre_poutre.plat_ame.moteur import compute
 from acier.assemblages import materiau as MT    # le matériau des exemples (validation de formules)
 from acier.assemblages import sci as SCI
+from acier.assemblages.poutre_poutre.plat_ame.exemples import EXEMPLES, WE
 
 S3 = math.sqrt(3)
 
@@ -26,24 +31,7 @@ E_ARR = "Arrondis intermédiaires de la source (αb = 0,61 pour 0,606 ; Fv,Rd = 
 E_AIRE = ("La source utilise l'aire catalogue A = 11700 mm² ; l'outil calcule A = 2b·tf + (h − 2tf)·tw "
           "+ (4 − π)·r² = 11729 mm² (+0,25 %), d'où Av = 6030 au lieu de 6001 mm².")
 
-WE = dict(profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
-          profil_P=PERSO, hP_u=800, bP_u=300, twP_u=15, tfP_u=30, rP_u=27, nuance_P="S275",
-          nuance_pl="S275", d_top=60, d_nt=0, d_nb=0, l_n=0, g_h=10, z_C=50,
-          hp_u=360, tp_u=10, bp_u=160, boulon_u="M20", classe_boulon="8.8",
-          n1_u=5, n2_u=2, p1_u=70, p2_u=60, e1_u=40, e2b_u=40, V_Ed=350, gamma_M1=1.0)
 
-
-# Exemple 1 du SCI P358 (plats d'âme, p. 137-153) : deux poutres S275 grugées (50 × 110) sur l'âme d'une
-# 610×229×140 UKB, plats de 10 mm S275, M20 8.8, p1 = 70, e1 = 40, e2,b = 40, gh = 10, soudures de 8 mm (a = 5,6).
-# Le matériau du guide EST la table du site ; γM2 des sections nettes (1,1) et γM1 (1,0) sont ceux de l'annexe
-# britannique, repris pour comparer les valeurs imprimées.
-_SCI_P = dict(profil_P=PERSO, hP_u=617.2, bP_u=230.2, twP_u=13.1, tfP_u=22.1, rP_u=12.7, nuance_P="S275")
-_SCI_C = dict(nuance_pl="S275", d_top=0, d_nt=50, d_nb=0, l_n=110, g_h=10, z_C=50, tp_u=10, boulon_u="M20", classe_boulon="8.8",
-              p1_u=70, p2_u=60, e1_u=40, e2b_u=40, gamma_M1=1.0, gamma_M2n=1.1, a_w=5.6)
-SCI_1A = dict(_SCI_P, profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
-              n1_u=4, n2_u=1, hp_u=290, bp_u=100, V_Ed=200, **_SCI_C)
-SCI_1B = dict(_SCI_P, profil_S=PERSO, hS_u=533.1, bS_u=209.3, twS_u=10.1, tfS_u=15.6, rS_u=12.7, nuance_S="S275",
-              n1_u=5, n2_u=2, hp_u=360, bp_u=160, V_Ed=350, **_SCI_C)
 # un plat réellement LONG : l'exemple du MSB avec gh = 40 (zp = 80 > tp/0,15 = 66,7 ; z = 110)
 LONG = dict(WE, g_h=40, bp_u=190)
 E_SCI = "Arrondis intermédiaires de la source (αb, k1, résultante par boulon)."
@@ -81,12 +69,14 @@ SRC_SCI = dict(
           "γM1 = 1,0)",
     url="https://www.steelconstruction.info/images/3/3d/SCI_P358.pdf")
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
-    dict(id="BM1", titre="§3.4 Worked Example: Fin Plate — VEd = 350 kN, 2 files de boulons, z = 80 mm, "
-                         "p. 5-38 à 5-45",     # le MÊME exemple sert, transposé, de BM4 au module doubles cornières
+    dict(id="BM1", titre=_PUBLIES["BM1"]["titre"],     # le MÊME exemple sert, transposé, de BM4 au module doubles cornières
          data="IPE A 550 S275 (h 547, b 210, tw 9, tf 15,7, r 24), plat 360×160×10 S275, M20 8.8, "
               "n1 = 5, n2 = 2, p1 = 70, p2 = 60, e1 = 40, e2 = 50, e2,b = 40, e1,b = 90, poutre non grugée",
-         inp=WE, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["p. 5-40", "Inertie polaire du groupe de boulons I", 107000, va("Ip"), "mm²", ""],
              ["p. 5-40", "Groupe excentré – cisaillement des boulons VRd", 584, vr("bv"), "kN", E_ARR],
              ["p. 5-41", "Pression diamétrale sur le plat VRd", 605, vr("pdL"), "kN", E_ARR],
@@ -101,14 +91,13 @@ BENCH = [
               38, lambda R: R.abcd_msb.MEd, "kNm", E_385],
              ["p. 5-46", "Section ABCD de l'âme – moment résistant Mc,BC,Rd + Fpl,AB,Rd·(n1 − 1)·p1 (information : le "
                          "plat est COURT pour le SCI, zp = 50 ≤ 66,7)", 66, lambda R: R.abcd_msb.MRd, "kNm", ""]]),
-    dict(id="BM2", titre="SCI P358, plats d'âme, exemple 1 — poutre 406×178×74 UKB grugée, UNE file, "
-                         "VEd = 200 kN, plat 290 × 100 × 10",
+    dict(id="BM2", titre=_PUBLIES["BM2"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="406×178×74 UKB S275 (tw 9,5) grugée 50 × 110 sur l'âme d'une 610×229×140 UKB (tw 13,1), plat "
               "290×100×10 S275, 4 M20 8.8 sur une file, p1 = 70, e1 = 40, e2,b = 40, gh = 10 (zp = 50 : plat court), "
               "soudures de 8 mm (a = 5,6), VEd = 200 kN ; γM2 = 1,1 pour les sections nettes et γM1 = 1,0 (annexe "
               "britannique, reprise pour comparer)",
-         inp=SCI_1A, rows=[
+         inp=_PUBLIES["BM2"]["inp"], rows=[
              ["p. 139", "Check 2 — groupe de boulons en cisaillement", 288, vr("bv"), "kN", ""],
              ["p. 139", "Check 2 — pression diamétrale sur le plat", 332, vr("pdL"), "kN", E_SCI],
              ["p. 139", "Check 2 — pression diamétrale sur l'âme portée", 291, vr("pdS"), "kN", E_SCI],
@@ -120,13 +109,12 @@ BENCH = [
              ["p. 139", "Check 5 — résistance en flexion au grugeage Mv,N,Rd", 89, rd("mN"), "kNm", ""],
              ["p. 139", "Check 5 — moment au grugeage VEd·(gh + ln)", 24, lambda R: R.ck["mN"].Ed, "kNm", ""],
              ["p. 139", "Check 6 — longueur limite du grugeage", 413, rd("stN"), "mm", ""]]),
-    dict(id="BM3", titre="SCI P358, plats d'âme, exemple 1 — poutre 533×210×92 UKB grugée, DEUX files, "
-                         "VEd = 350 kN, plat 360 × 160 × 10 : grugeage court (xN = 10 mm < 2d)",
+    dict(id="BM3", titre=_PUBLIES["BM3"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="533×210×92 UKB S275 (tw 10,1) grugée 50 × 110 sur la même poutre porteuse, plat 360×160×10 S275, "
               "5 × 2 M20 8.8, p2 = 60 (zp = 50 : plat court pour le SCI ; z = 80), VEd = 350 kN. L'extrémité du "
               "grugeage est à xN = 110 − 100 = 10 mm de la 2e file : le guide prend le plus grand des deux bras",
-         inp=SCI_1B, rows=[
+         inp=_PUBLIES["BM3"]["inp"], rows=[
              ["p. 139", "Check 2 — groupe de boulons en cisaillement", 577, vr("bv"), "kN", E_SCI],
              ["p. 139", "Check 2 — pression diamétrale sur le plat", 574, vr("pdL"), "kN", ""],
              ["p. 139", "Check 2 — pression diamétrale sur l'âme portée", 565, vr("pdS"), "kN", ""],
@@ -139,11 +127,10 @@ BENCH = [
              ["p. 139", "Check 5 — moment au grugeage, max(VEd·(gh + ln) ; VEd·(gh + e2,b + p2))", 42,
               lambda R: R.ck["mN"].Ed, "kNm", ""],
              ["p. 139", "Check 6 — longueur limite du grugeage", 533, rd("stN"), "mm", ""]]),
-    dict(id="BM4", titre="SCI P358, Table 5.2 — coefficient de déversement χLT du plat long (expression 6.56 de "
-                         "l'EN 1993-1-1, αLT = 0,76)",
+    dict(id="BM4", titre=_PUBLIES["BM4"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="La table que le guide imprime pour le plat long (p. 120, arrondie à deux décimales) : cinq de ses "
-              "lignes, recalculées par la fonction du moteur", inp={}, rows=[
+              "lignes, recalculées par la fonction du moteur", inp=_PUBLIES["BM4"]["inp"], rows=[
              ["p. 120", "χLT pour λ̄LT = 0,25", 0.96, lambda R: SCI.chi_LT(0.25), "-", ""],
              ["p. 120", "χLT pour λ̄LT = 0,50", 0.78, lambda R: SCI.chi_LT(0.50), "-", ""],
              ["p. 120", "χLT pour λ̄LT = 0,75", 0.61, lambda R: SCI.chi_LT(0.75), "-", ""],

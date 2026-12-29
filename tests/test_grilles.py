@@ -161,7 +161,7 @@ JUSTIFIES = {
         "de ses mailles et le dit (décisions § 9.9) — le maximum du DESSIN, exact pour lui ; le maximum PUBLIÉ de chaque aile "
         "est celui de statique.maximum (max_h, max_v), que la note écrit au haut de la barre (tests/test_corniere_moteur.py § 7 bis)",
     # (lot DH, part B : sites hors des fichiers de la part, vus par les formes apprises le 16/12/2026 — aucun extrême publié)
-    **{("acier/assemblages/poutre_poutre/doubles_cornieres/schemas.py", "_hachures", sorte):
+    **{("acier/assemblages/schemas_kit.py", "_hachures", sorte):
        "dessin : les hachures à 45° d'un polygone, l'étendue de ses sommets ; aucune valeur publiée"
        for sorte in ("max", "min")},
     # (27/12/2026, réunion de l'étape 5 — la suite SUIT : ce « min » se lisait deux fois, dans le ``_plan`` de la dalle et dans

@@ -48,8 +48,6 @@ LIGNES = (("semelle haute", "b<sub>1</sub> × t<sub>1</sub>", "b1", "t1",
            "h_w × t_w : hauteur entre les semelles × épaisseur de l'âme, mm ; a : gorge des cordons âme-semelles (vide : s = 0)"),
           ("semelle basse", "b<sub>2</sub> × t<sub>2</sub>", "b2", "t2", "b₂ × t₂ : largeur × épaisseur de la semelle basse, mm"))
 AIDE_BORDS = "Oxycoupés ou larges plats (doc p. 4) : les courbes de la méthode ELS. Vides : son verdict est bloqué."
-AIDE_SOUDEE = ("§ 6.3.2.3 au lieu du § 6.3.2.2 pour le déversement : une déclaration de l'ingénieur, imprimée dans la note "
-               "(PRS bisymétrique seulement).")
 REFUS_SOUDEE = "« section soudée équivalente » : réservée à un PRS bisymétrique (semelles égales)"
 
 

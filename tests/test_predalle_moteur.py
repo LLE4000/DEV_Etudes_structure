@@ -7,9 +7,10 @@ chaque note dans l'état de l'écran, exécutait son calcul et son affichage, et
 clés de _dimensionnement_compute_states, chaque couche — LA règle prédalle —, chaque face, les pourcentages et les lignes
 affichés). Ce qu'elle prouvait est gardé ainsi : sur les mêmes notes (bornes exactes comprises), la sortie ENTIÈRE du
 moteur — la pleine prédalle, que l'écran calculait, ET le joint, qu'il ignorait — est comparée à son empreinte de ce
-jour-là (tests/parite_gelee). La seconde copie du calcul (la note PDF, modules/export_pdf_dalle._compute_section) reste
-comparée au moteur, sur les valeurs que le site traduit, par tests/test_note_dalle.py. Le fichier que l'écran écrivait
-n'existe plus, et son lecteur (beton/predalle/fichier.py) est retiré depuis le 28/12/2026 (migration, étape 4).
+jour-là (tests/parite_gelee). La seconde copie du calcul (la note PDF, modules/export_pdf_dalle._compute_section) est
+retirée depuis le 29/12/2026 (migration, étape 5) : la note lit le moteur (tests/test_note_dalle.py, § 1). Le fichier
+que l'écran écrivait n'existe plus, et son lecteur (beton/predalle/fichier.py) est retiré depuis le 28/12/2026
+(migration, étape 4).
 
   1. Données : les défauts de l'écran (h = 22, peau de 6 cm…), les bornes de la peau pour chaque épaisseur, les listes,
      les sections et renforts ajoutés — ils étaient LUS dans son état : gelés.

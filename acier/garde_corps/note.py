@@ -57,7 +57,7 @@ from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
 from acier import ecriture as EC
 from acier import etiquettes as ETQ
-from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import largeur_note, peindre as peindre_scene   # peintre des scènes du kit
+from acier.assemblages.schemas_peintre import largeur_note, peindre as peindre_scene  # peintre des scènes du kit
 from acier.barre.longueurs import metres
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.soudures import affichage as AF
@@ -156,7 +156,7 @@ TEXTE_DESSIN = 6.1
 # tests/test_garde_corps_note.py) : une vue dont la place est trop petite pour l'atteindre n'y est pas posée (``Note.dessins``)
 TEXTE_MINI = 6.0
 PART_PLAN = 0.45               # la part de la hauteur des dessins que la vue en plan prend au plus : l'élévation d'abord
-MARGE_VUE = 3.0                # celle du peintre (``rapport.peindre``) autour d'une vue
+MARGE_VUE = 3.0                # celle du peintre (``schemas_peintre.peindre``) autour d'une vue
 HAUTEUR_DETAILS = 186.0        # la platine et la coupe sur la fixation, page 2
 LARG_SECTION = 98.0            # la section de l'élément principal, à gauche de son tableau
 HAUTEUR_COUPE = 215.0          # la coupe A-A, page 2, sous la soudure

@@ -13,8 +13,8 @@ l'aile ou de l'âme y est toujours active quand les cornières sont boulonnées
 sur le poteau ; en revanche le cisaillement local (``vlP``, ``vnP``) ne vit
 qu'en cas (b), et le tronçon en T de l'aile (``tfP``) et l'âme en traction
 transversale (``twtP``) qu'en cas (a) avec des boulons tendus."""
-from acier.formats import F, pct
 from .notation import ref_courte
+from acier.assemblages.synthese_commune import lectures, matrice
 
 TABLES = [
     ("boulons", "Boulons",
@@ -54,82 +54,19 @@ MATRICE_CORNIERES = [("Pression diamétrale", "pdA", "pdB"), ("Cisaillement brut
                      ("Cisaillement net", "cnA", "cnB"), ("Rupture de bloc", "cbA", "cbB"),
                      ("Flexion dans le plan", "flA", "flB"), ("Traction nette", None, "tnB"),
                      ("Bloc en traction", None, "tbB"), ("Tronçon en T (NEd)", "tsA", None)]
-COURT = {k: l for _, _, ls in TABLES for k, l in ls}
+ELEMENTS = [("Boulons", "Boulons"), ("Cornières", "Cornières"), ("Poutre portée", "Portée"),
+            ("Poteau porteur", "Poteau"), ("Soudures", "Cordons")]
+
+COURT, _, taux_par_element, lignes, titre_table = lectures(TABLES, ELEMENTS, ref_courte)
 for _l, _a, _b in MATRICE_CORNIERES:
     if _a:
         COURT[_a] = "Aile A – " + _l[0].lower() + _l[1:]
     if _b:
         COURT[_b] = "Aile B – " + _l[0].lower() + _l[1:]
-
-ELEMENTS = [("Boulons", "Boulons"), ("Cornières", "Cornières"), ("Poutre portée", "Portée"),
-            ("Poteau porteur", "Poteau"), ("Soudures", "Cordons")]
+matrice_cornieres = matrice(MATRICE_CORNIERES, ref_courte)
 
 
 def court(c):
     if c.key == "tsA" and "soudées" in c.label:        # ailes A soudées : la même ligne, mais pas un tronçon en T
         return "Aile A – flexion sous traction"
     return COURT.get(c.key, c.label)
-
-
-def taux_par_element(R):
-    """``[(élément, η maximal, tout vérifié, pire), …]`` pour les groupes qui
-    ont au moins une vérification active."""
-    out = []
-    for grp, nom in ELEMENTS:
-        on = [c for c in R.checks if c.grp == grp and c.active]
-        if on:
-            pire = max(on, key=lambda c: c.eta)
-            out.append((nom, pire.eta, all(c.ok for c in on), pire))
-    return out
-
-
-# (lot DH, étape 4, P8 — R10) « Ed / Rd unité » : l'écriture UNIQUE des huit types, l'Ed tel que saisi quand le moteur
-# le nomme saisi (``acier/assemblages/ed_saisi.py``)
-from acier.assemblages.ed_saisi import ed_rd  # noqa: E402,F401
-
-
-def lignes(R, cle):
-    out = []
-    for _, _, ls in [t for t in TABLES if t[0] == cle]:
-        for k, lab in ls:
-            c = R.ck.get(k)
-            if c is None or not c.active:
-                continue
-            ed, rd, un = ed_rd(c)
-            out.append(dict(key=k, lab=lab, Ed=ed, Rd=rd, unit=un, eta=c.eta, pct=pct(c.eta, 1),
-                            ok=bool(c.ok), ref=ref_courte(c.ref), nat=c.nat, c=c))
-    return out
-
-
-def matrice_cornieres(R):
-    """Les lignes actives de la matrice : ``dict(lab, A, B, max)`` où A et B
-    sont des cellules (ou None), et max la plus sollicitée."""
-    out = []
-    for lab, ka, kb in MATRICE_CORNIERES:
-        cells = {}
-        for col, k in (("A", ka), ("B", kb)):
-            c = R.ck.get(k) if k else None
-            if c is not None and c.active:
-                ed, rd, un = ed_rd(c)
-                cells[col] = dict(key=k, Ed=ed, Rd=rd, unit=un, eta=c.eta, pct=pct(c.eta, 1), ok=bool(c.ok),
-                                  ref=ref_courte(c.ref), nat=c.nat, c=c)
-            else:
-                cells[col] = None
-        if not cells["A"] and not cells["B"]:
-            continue
-        pire = max([x for x in cells.values() if x], key=lambda x: x["eta"])
-        out.append(dict(lab=lab, A=cells["A"], B=cells["B"], max=pire))
-    return out
-
-
-def titre_table(cle):
-    return {t[0]: t[1] for t in TABLES}[cle]
-
-
-def refs_fusionnees(refs):
-    vus = []
-    for r in refs:
-        for p in r.split(" · "):
-            if p not in vus:
-                vus.append(p)
-    return " · ".join(vus)

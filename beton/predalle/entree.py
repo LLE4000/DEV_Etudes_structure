@@ -37,13 +37,10 @@ FACES = ED.FACES
 TYPES = ED.TYPES
 LIBELLES_TYPES = ED.LIBELLES_TYPES
 MOMENTS = ED.MOMENTS
-B_MIN, B_MAX = ED.B_MIN, ED.B_MAX
 H_MIN, H_MAX = ED.H_MIN, ED.H_MAX
-ENROBAGE_MAX = ED.ENROBAGE_MAX
 GAMMA_S_MIN, GAMMA_S_MAX = ED.GAMMA_S_MIN, ED.GAMMA_S_MAX
 ESP_MIN, ESP_MAX = ED.ESP_MIN, ED.ESP_MAX
 N_MIN, N_MAX = ED.N_MIN, ED.N_MAX
-BETON_DEFAUT = ED.BETON_DEFAUT
 
 # ---- les valeurs par défaut de l'écran prédalle (_init_dalles_if_needed, _ensure_defaults_for_dalle) ----
 DEFAUTS_PREDALLE = dict(ED.DEFAUTS_DALLE, nom="Prédalle 1", h=22, h_pre=6.0, pas_couture=J.PAS_LONGUEUR)
@@ -53,10 +50,8 @@ CLES_PROPRES = ("h_pre", "pas_couture", "joint_rempli")
 
 classes_beton = ED.classes_beton
 nouvelle_couche = ED.nouvelle_couche
-nouvelle_face = ED.nouvelle_face
 nouvelle_section = ED.nouvelle_section
 nom_section_suivant = ED.nom_section_suivant
-libelle_section = ED.libelle_section
 
 
 def h_pre_max(h: float) -> float:

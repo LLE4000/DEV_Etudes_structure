@@ -40,7 +40,6 @@ LARGEUR = {"identité": 34, "info": 13, "prix": 12.5, "unité": 11, "technique":
 FORMAT_NOMBRE = {"€/J": "#,##0.00", "€/S": "#,##0.00", "€/M": "#,##0.00", "€/h": "#,##0.00", "FF": "#,##0",
                  "selon unité": "#,##0.00", "kVA": "#,##0", "kWh/mois": "#,##0", "coef": "0.00", "m": "0.0", "t": "0.0",
                  "h": "0", "%": "0.00", "€/trajet": "#,##0.00"}
-MOTS_PRIX = ("compris", "non disponible", "sur demande")
 
 # ------------------------------------------------------------------ l'identité du site (site/web/css/charte.css)
 ENCRE, ENCRE_2, ENCRE_3 = "0D1525", "4A5568", "8B95A7"

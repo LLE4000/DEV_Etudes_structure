@@ -74,7 +74,6 @@ PLAGE = ("M16", "M20", "M22", "M24")        # les diamètres courants : conseill
 MARGE_PALIER = 0.05            # au-dessus du taux cible : les solutions à moins de 5 points de lui d'abord
 K_E_MINI, K_P1_MINI, K_P2_MINI = 1.2, 2.2, 2.4      # EN 1993-1-8 Tableau 3.3 : les planchers
 AVIS_RESISTANCE = "res_min"
-FILES = (2, 4)
 PAS = (5.0, 1.0)               # le pas (mm) des cotes posées sur le profilé : au millimètre seulement à défaut
 
 

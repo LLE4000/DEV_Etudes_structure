@@ -58,24 +58,33 @@ from acier.note_a3 import developpement as D  # noqa: E402
 import note_a3_evaluateur as EV  # noqa: E402
 from acier.assemblages import note_a3_textes as TX_A  # noqa: E402
 from acier.assemblages import materiau as MT  # noqa: E402
-from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC, benchmark as B_DC,  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import (moteur as M_DC,  # noqa: E402
                                                                developpement as DV_DC)
+from bancs_assemblages import doubles_cornieres as B_DC  # noqa: E402
 from parite_double_corniere import corrige_lu, materiau_du_corrige  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import moteur as M_PA, benchmark as B_PA, developpement as DV_PA  # noqa: E402
-from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (moteur as M_DCP, benchmark as B_DCP,  # noqa: E402
+from acier.assemblages.poutre_poutre.plat_ame import moteur as M_PA, developpement as DV_PA  # noqa: E402
+from bancs_assemblages import plat_ame as B_PA  # noqa: E402
+from acier.assemblages.poutre_poteau.doubles_cornieres_poteau import (moteur as M_DCP,  # noqa: E402
                                                                       developpement as DV_DCP)
-from acier.assemblages.poutre_poteau.plat_ame_poteau import (moteur as M_PAP, benchmark as B_PAP,  # noqa: E402
+from bancs_assemblages import doubles_cornieres_poteau as B_DCP  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import (moteur as M_PAP,  # noqa: E402
                                                              developpement as DV_PAP)
-from acier.assemblages.poutre_poutre.platine_about import (moteur as M_PL, benchmark as B_PL,  # noqa: E402
+from bancs_assemblages import plat_ame_poteau as B_PAP  # noqa: E402
+from acier.assemblages.poutre_poutre.platine_about import (moteur as M_PL,  # noqa: E402
                                                           developpement as DV_PL)
-from acier.assemblages.poutre_poteau.platine_about_poteau import (moteur as M_PLP, benchmark as B_PLP,  # noqa: E402
+from bancs_assemblages import platine_about as B_PL  # noqa: E402
+from acier.assemblages.poutre_poteau.platine_about_poteau import (moteur as M_PLP,  # noqa: E402
                                                                  developpement as DV_PLP, entrees as E_PLP)
-from acier.assemblages.poutre_poutre.eclisses import (moteur as M_EC, benchmark as B_EC,  # noqa: E402
+from bancs_assemblages import platine_about_poteau as B_PLP  # noqa: E402
+from acier.assemblages.poutre_poutre.eclisses import (moteur as M_EC,  # noqa: E402
                                                       developpement as DV_EC, entrees as E_EC)
-from acier.assemblages.pied_poteau.platine_beton import (moteur as M_PB, benchmark as B_PB,  # noqa: E402
+from bancs_assemblages import eclisses as B_EC  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton import (moteur as M_PB,  # noqa: E402
                                                          developpement as DV_PB, entrees as E_PB)
-from acier.assemblages.pied_poteau.platine_beton.manuel import (moteur as M_PM, benchmark as B_PM,  # noqa: E402
+from bancs_assemblages import platine_beton as B_PB  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton.manuel import (moteur as M_PM,  # noqa: E402
                                                                 developpement as DV_PM)
+from bancs_assemblages import platine_manuelle as B_PM  # noqa: E402
 
 OK, KO = [], []
 

@@ -61,6 +61,7 @@ from . import section_document as SD
 from . import section_formes as SF
 from . import section_liens as SLI
 from . import section_profils as PR
+from .section_scene import _arete, _p      # (29/12/2026, étape 5 : recopiées ici, identiques)
 
 COUPES = ("du_bas", "du_haut", "du_gauche", "du_droit", "jusqu_au_bord")
 DIMENSIONS = ("d", "t", "b", "h", "largeur", "r_ext", "r_int", "ouverture")
@@ -75,10 +76,6 @@ PAIRES_MAX = 28
 
 
 # ================================================================================================ outils
-def _p(x) -> List[float]:
-    return [float(x[0]) + 0.0, float(x[1]) + 0.0]
-
-
 def _unitaire(v: Sequence[float]) -> Tuple[float, float]:
     n = math.hypot(v[0], v[1])
     return (v[0] / n, v[1] / n) if n > 0.0 else (0.0, 0.0)
@@ -474,12 +471,6 @@ def _coin(prec, e, tol: float) -> bool:
         u, v = _unitaire((prec.b[0] - prec.a[0], prec.b[1] - prec.a[1])), _unitaire((e.b[0] - e.a[0], e.b[1] - e.a[1]))
         return abs(u[0] * v[1] - u[1] * v[0]) > 1e-12 or u[0] * v[0] + u[1] * v[1] < 0.0
     return True
-
-
-def _arete(d: Dict):
-    if d["type"] == "segment":
-        return GP.Segment(d["de"], d["a"])
-    return GP.Arc(d["centre"], d["rayon"], math.radians(d["debut"]), math.radians(d["balayage"]), d["de"], d["a"])
 
 
 def _croise_axes(e, o: int, k: int) -> List[Tuple]:

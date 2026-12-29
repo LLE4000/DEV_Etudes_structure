@@ -59,7 +59,7 @@ CO.fiche_retenue(fiche, noms) ; CO.compares_retenus(compare, noms)
 CO.fiche(p) -> [(groupe, [(clé, libellé, valeur écrite, unité, définition)])] ; CO.chips_fiche(p) ; CO.methode_it(p)
 CO.comparaison(profils, colonnes) ; CO.colonnes_comparaison(colonnes_visibles)
 CO.formes_perso() ; CO.dims_defaut(forme) ; CO.nom_perso(forme, dims) ; CO.controle_ecran(forme, dims)
-CO.calculer_perso(forme, dims) -> profil ; CO.ajouter_perso(persos, p)
+CO.calculer_perso(forme, dims) -> profil
 CO.refus_dimension(k, x) ; CO.refus_du_site(forme, dims)   # ce que le SITE refuse en plus (non fini, < 0,1 mm, > 10 m)
 CO.avertissements_perso(forme, dims)    # ce que le SITE écrit en plus (PRS t_w ≥ b)
 CO.reserve_torsion(p) ; CO.reserve_cisaillement(p)       # les réserves NON CONSERVATIVES d'un PRS, écrites au résultat

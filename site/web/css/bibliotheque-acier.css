@@ -178,7 +178,6 @@
 .bbl-t { min-width: 0; }
 .bbl-t > .bib-tab { width: 100%; }
 .bbl-leg { margin: 0; padding: 8px 12px 10px; font-size: var(--t-note); line-height: 1.4; color: var(--ink-3); }
-.bbl-leg sub { font-size: 8.5px; }
 @container (min-width: 780px) {
   .bbl-g { grid-template-columns: minmax(320px, 410px) minmax(0, 1fr); }
   .bbl-t { position: sticky; top: 0; border-right: 1px solid var(--line); }
@@ -190,10 +189,8 @@
 .bbl-mat td b { display: block; font-size: var(--t-corps); font-weight: var(--g-gras); }
 .bbl-mat td small { display: block; font-size: var(--t-mini); color: var(--ink-3); }
 .bbl-mat td.cur small, .bbl-mat td.col small { color: var(--ink-2); }
-.bbl-mat thead th.k small { display: block; font-size: 9.5px; font-weight: var(--g-moyen); color: var(--ink-3); }
-.bbl-mat thead th.k small sub { font-size: 8px; }
+.bbl-mat thead th.k small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); }
 .bbl-mat thead tr.r1 th:not(.nm) { font-size: var(--t-note-s); }
-.bbl-mat thead tr.r1 th sub { font-size: 8.5px; }
 .bbl-mat th.nm small { display: inline; }
 .bbl-dim td, .bbl-cla td { min-width: 52px; }
 .bbl-dim td.vide { font-style: italic; }
@@ -219,16 +216,14 @@
 .bbl-tete { width: min(250px, 64%); align-self: center; }
 .bbl-fx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .bbl-schema { margin: 0; font-size: var(--t-note-s); line-height: 1.35; color: var(--vrf-encre, #8A5A00); }
-.bbl-schema sub { font-size: 8px; }
 .bbl-v { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; margin: 0; }
 .bbl-v > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .bbl-v > div.res { grid-column: 1 / -1; display: grid; grid-template-columns: 46px minmax(0, 1fr); padding: 4px 8px; border-radius: 8px; background: var(--accent-soft); }
 .bbl-v dt { font-weight: var(--g-gras); font-size: var(--t-texte); color: var(--ink); }
-.bbl-v dt sub, .bbl-v dd sub { font-size: 8.5px; }
 .bbl-v dd { margin: 0; font-size: var(--t-texte); color: var(--ink); font-variant-numeric: tabular-nums; min-width: 0; white-space: nowrap; }
 .bbl-v > div.res dd { white-space: normal; }
 .bbl-v dd small { display: block; font-size: var(--t-mini); color: var(--ink-3); line-height: 1.3; }
-.bbl-v > div.res dd b { font-size: 14.5px; }
+.bbl-v > div.res dd b { font-size: var(--t-tres-grand); }
 .bbl-ref { margin: 0; font-size: var(--t-note); line-height: 1.4; color: var(--ink-2); }
 .bbl-ref b { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
 .bbl-f .bib-av { margin: 0; }
@@ -236,7 +231,6 @@
 /* les champs du cadre (outil, options du dessin) */
 .bbl-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .bbl-cl { font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .03em; color: var(--ink-3); }
-.bbl-cl sub { font-size: 8px; }
 .bbl-c .field { height: 30px; }
 .bbl-c .field input { width: 64px; }
 .bbl-c .seg { height: 30px; align-items: center; }
@@ -255,13 +249,14 @@
 .bbl-intro { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
   background: var(--accent-soft); }
 .bbl-intro .bbl-txt { font-size: var(--t-texte-s); color: var(--ink); }
-.bbl-note sub { font-size: 8px; }
 .bbl-txt { color: var(--ink-2); }
 /* un contrôle sur deux lignes : son nom, η et le verdict ; puis la formule et les valeurs remplacées */
 .bbl-ctl { width: 100%; border-collapse: collapse; font-size: var(--t-texte-s); font-variant-numeric: tabular-nums; }
 .bbl-ctl tr:not(.fo) { border-top: 1px solid var(--line); }
 .bbl-ctl th, .bbl-ctl td { padding: 4px 4px 1px; vertical-align: baseline; text-align: left; line-height: 1.3; }
 .bbl-ctl th { font-weight: var(--g-gras); color: var(--ink); white-space: nowrap; padding-left: 0; width: 1%; }
+/* (29/12/2026) réglé à la main, et il TIENT la ligne : à la règle générale (8,64 px), la ligne « γM3,ser · coefficient partiel,
+   catégorie B (ELS) » passe sur deux lignes au téléphone — mesuré au navigateur, docs/site/mesures/2026-12-29_charte_ecran_visible.md. */
 .bbl-ctl th sub, .bbl-ctl td sub { font-size: 8px; }
 .bbl-ctl tr.fo td { padding: 0 0 5px; color: var(--ink-3); font-size: var(--t-note-s); }
 .bbl-ctl tr.fo td > span:first-child { color: var(--ink-2); }
@@ -277,7 +272,6 @@
 .bbl-autres { font-size: var(--t-note); color: var(--ink-2); }
 .bbl-autres summary { cursor: pointer; color: var(--ink-3); font-weight: var(--g-demi); }
 .bbl-autres ul { margin: 4px 0 6px; padding-left: 18px; line-height: 1.45; }
-.bbl-autres sub { font-size: 8px; }
 .bbl-autres .btn svg.i { width: 14px; height: 14px; }
 
 /* « Agrandir la fiche » (le volet) : les deux vues en grand, toutes les cotes, les contrôles */
@@ -385,7 +379,6 @@
 .brs-cond { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: var(--t-texte); line-height: 1.4; color: var(--ink-2); }
 .brs-cond li { position: relative; padding-left: 14px; }
 .brs-cond li::before { content: ""; position: absolute; left: 3px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-4); }
-.brs-cond sub { font-size: 8.5px; }
 .brs-reserve { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .brs-reserve > b { color: var(--vrf-encre, #8A5A00); }
 /* le croquis compact et la seule commande d'agrandissement */
@@ -413,28 +406,23 @@
 .brs-cmp tr.brs-elu th { color: var(--accent-hover); }
 .brs-cmp tr.brs-bur th, .brs-cmp tr.brs-bur td b { color: var(--or); }
 .brs-cmp-n { margin: 8px 0 0; font-size: var(--t-note); line-height: 1.45; color: var(--ink-3); }
-.brs-cmp-n sub { font-size: 8px; }
 /* « Références et hypothèses » : les formules (une ligne par terme sur deux rangs), les hypothèses, les documents */
 .brs-f .fo-repli-c > .bbl-h:first-child { margin-top: 6px; }
 .brs-termes { display: flex; flex-direction: column; }
 .brs-t { padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .brs-t1 { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-texte); }
 .brs-t1 .s { flex: none; min-width: 52px; font-weight: var(--g-gras); color: var(--ink); }
-.brs-t1 .s sub { font-size: 8.5px; }
 .brs-t1 .nm { flex: 1 1 auto; min-width: 0; color: var(--ink-2); }
 .brs-t1 .n { flex: none; font-weight: var(--g-gras); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brs-t1 .n .u { font-weight: var(--g-moyen); color: var(--ink-3); font-size: var(--t-note); }
 .brs-t2 { font-size: var(--t-note); line-height: 1.4; color: var(--ink-3); padding-left: 60px; }
-.brs-t2 sub { font-size: 8px; }
 .brs-t.maj .brs-t1 .nm { color: var(--accent-hover); font-weight: var(--g-gras); }
 .brs-t.maj { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
 .brs-hyp { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: var(--t-texte-s); line-height: 1.4; color: var(--ink-2); }
-.brs-hyp sub { font-size: 8px; }
 .brs-hyp small { color: var(--ink-3); }
 .brs-refs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: var(--t-texte-s); line-height: 1.4; color: var(--ink-2); }
 .brs-refs li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .brs-refs .brs-lieu { display: block; font-size: var(--t-note); color: var(--ink-3); }
-.brs-refs .brs-lieu sub { font-size: 8px; }
 .brs-lien-doc { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-weight: var(--g-gras); color: var(--accent); text-decoration: none; }
 .brs-lien-doc svg.i { width: 13px; height: 13px; }
 .brs-lien-doc:hover { text-decoration: underline; }
@@ -457,7 +445,7 @@
   .brs-mat td b { font-size: var(--t-note); }
   .brs-mat td small { font-size: var(--t-mini-s); }
   .brs-mat thead th.k b { font-size: var(--t-note); }
-  .brs-mat thead th.k small { font-size: 8.5px; }
+  .brs-mat thead th.k small { font-size: var(--t-micro); }
   /* (2 px de côté, pas 3 : à 390 px, la matrice dépassait son cadre de 1,2 px — mesuré le 01/12/2026) */
   .brs-mat th.nm { padding: 0 2px 0 8px; font-size: var(--t-texte-s); }
   .brs-mat thead th.nm .u { white-space: normal; }

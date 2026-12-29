@@ -837,7 +837,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mmenu .et-mi-enr[hidden] { display: none; }
   /* les onglets, puis la barre du bas */
   .mtabs { padding: 8px 12px; }
-  .mtabs .seg button { height: 44px; font-size: 14.5px; }
+  .mtabs .seg button { height: 44px; font-size: var(--t-tres-grand); }
   .mbar { padding-left: 12px; padding-right: 12px; }
   .mbar .btn { height: 46px; gap: 8px; }
   .mbar .btn[aria-disabled="true"] { opacity: .55; }
@@ -899,7 +899,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .accueil .rcard .body { padding-top: 3px; padding-bottom: 3px; gap: 1px; }
   .accueil .rcard .thumb { width: 70px; padding: 5px; }
   .accueil .resume:has(.vide) { grid-template-rows: none; grid-auto-columns: 100%; }
-  .accueil .hello .btn.big { width: 100%; height: 46px; padding: 0 16px; justify-content: center; font-size: 14.5px; }
+  .accueil .hello .btn.big { width: 100%; height: 46px; padding: 0 16px; justify-content: center; font-size: var(--t-tres-grand); }
   .accueil .hello .btn.big svg.i { width: 18px; height: 18px; }
   .accueil .famille { margin-bottom: 4px; }
   .accueil .tile { min-height: 52px; }

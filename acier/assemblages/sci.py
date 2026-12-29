@@ -6,7 +6,7 @@ plats d'âme, la procédure du guide « Joints in Steel Construction : Simple
 Joints to Eurocode 3 » (SCI P358, édition de 2014), lue dans le texte le
 27/11/2026. Ce fichier porte les règles de ce guide que les moteurs
 n'appliquaient pas, ou appliquaient autrement ; chacune cite sa page et
-l'exemple publié qui l'ancre au banc (``benchmark.py`` de chaque module).
+l'exemple publié qui l'ancre au banc (``tests/bancs_assemblages/``, un fichier par module).
 Les COEFFICIENTS PARTIELS restent ceux du projet (annexe belge) : le guide
 est écrit pour l'annexe britannique (γM2 = 1,1 pour les sections nettes),
 qui ne se reprend pas.

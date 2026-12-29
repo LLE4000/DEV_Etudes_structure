@@ -52,7 +52,6 @@ CLES = ("inf_x", "inf_y", "sup_x", "sup_y")
 DIAMETRES = DM.CANDIDATS_D
 ESPACEMENTS = DM.CANDIDATS_ESP
 DIAMETRES_RENFORT = (12, 16, 20)       # § 7.4 : le Ø automatique des renforts
-ANCRAGE_DEFAUT = 50.0                  # × Ø : le moteur Dalles n'a pas de règle d'ancrage (§ 7.4, Options)
 ACIER = 7850.0                         # kg/m³ : le poids des renforts, pour choisir le Ø le plus léger
 V_ILLISIBLE = "à moins de d d'un bord ou d'une autre zone chargée"      # pourquoi V à d ne se lit pas (l'écran et l'alerte)
 H_MAX_MOTEUR = DE.H_MAX                # cm : l'épaisseur la plus forte que le moteur Dalles accepte

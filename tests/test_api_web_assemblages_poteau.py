@@ -115,7 +115,7 @@ AME = "Âme du poteau"
 
 
 def ecran(cle, nom):
-    """Un fichier du paquet d'une configuration (entrees, moteur, synthese, benchmark)."""
+    """Un fichier du paquet d'une configuration (entrees, moteur, synthese, exemples)."""
     return importlib.import_module(f"{POTEAU[cle]}.{nom}")
 
 
@@ -226,7 +226,8 @@ def jeux(cle, n, graine=1):
         S = cfg.E.CHAMPS["fix_P"]["o"][1]
         out += [("ailes A soudées", {"fix_P": S}), ("ailes B soudées", {"fix_S": S}), ("tout soudé", {"fix_P": S, "fix_S": S}),
                 ("ailes A soudées, âme", {"fix_P": S, "appui": AME, "corn_u": "L80x80x8"})]
-    for b in (getattr(cfg.bench, "BENCH", None) or []):
+    # (29/12/2026, étape 6 : les exemples rejoués sont ceux du BANC de la configuration, tests/bancs_assemblages/)
+    for b in importlib.import_module("bancs_assemblages." + cle).BENCH:
         out.append((f"exemple {b['id']}", copy.deepcopy(b["inp"])))
     with open(os.path.join(RACINE, "tests", REFS[cle]), encoding="utf-8") as fh:
         for nom, x in json.load(fh).items():
@@ -285,10 +286,10 @@ for cle, chemin in POTEAU.items():
     cfg = A.CONFIGS[cle]
     # (27/12/2026, étape 3 de la migration : les limites étaient comparées à ``methode.limites(ame)`` de Streamlit ;
     #  elles sont GELÉES, aile puis âme)
-    chk(f"{cle} : le moteur est celui de la configuration (entrees, compute, synthese, benchmark ; les limites de la "
+    chk(f"{cle} : le moteur est celui de la configuration (entrees, compute, synthese, exemples ; les limites de la "
         "méthode, gelées ; le moteur des propositions) — ni texte de méthode ni export texte à l'écran",
         cfg.E is ecran(cle, "entrees") and cfg.calculer is ecran(cle, "moteur").compute and cfg.S is ecran(cle, "synthese")
-        and cfg.bench is ecran(cle, "benchmark") and cfg.famille == "poutre_poteau" and cfg.predim["moteur"] is ecran(cle, "moteur")
+        and cfg.publies is ecran(cle, "exemples") and cfg.famille == "poutre_poteau" and cfg.predim["moteur"] is ecran(cle, "moteur")
         and GEL.tenir(f"limites/{cle}", [list(cfg.non_reverifies(types.SimpleNamespace(ame=a))) for a in (False, True)])
         and all(cfg.non_reverifies(types.SimpleNamespace(ame=a)) for a in (False, True))
         and not hasattr(cfg, "methode") and not hasattr(cfg, "T"))
@@ -483,7 +484,7 @@ for cle in POTEAU:
             defauts.append((nom, "cas d'appui sur la ligne du poteau"))
         for c in R.checks:
             if c.active:
-                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
+                ed, rd, juste = LU.ed_rd(A, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
                 if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))

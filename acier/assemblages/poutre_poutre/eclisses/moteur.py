@@ -25,9 +25,10 @@ from acier.assemblages import sci as SCI
 from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
 from acier import ecriture as EC
 from acier.formats import F, f0
-from acier.resultats import Alerte, Pince
+from acier.resultats import Alerte
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
+from acier.assemblages import moteur_commun as CM
 from . import modele as MO
 from . import verifs as VE
 from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, efforts_manquants, noms_ecrits
@@ -201,18 +202,7 @@ def _geometrie(R, K):
     u, d0, d, w = R.u, K.d0, K.d, R.ame
     R.dist = []
 
-    def drow(id_, lab, val, kmin, t, kind, act, fields, dims):
-        if not act:
-            return
-        mn_ = kmin * d0
-        if kind == "e":
-            mx_ = 4 * t + 40 if u.expo == "Oui" else None
-            rule = "e ≥ " + F(kmin, 1) + "·d0 ; e ≤ 4t + 40 mm si exposé"
-        else:
-            mx_ = mn(14 * t, 200)
-            rule = "p ≥ " + F(kmin, 1) + "·d0 ; p ≤ min(14t ; 200 mm)"
-        R.dist.append(Pince(id=id_, lab=lab, val=val, min=mn_, max=mx_, kmin=kmin, fields=list(fields), dims=list(dims),
-                            rule=rule, ok=bool(val >= mn_ - 0.001 and (mx_ is None or val <= mx_))))
+    drow = CM.pinces(R, u, d0)
 
     AL = []
     m12 = 1.2 * d0

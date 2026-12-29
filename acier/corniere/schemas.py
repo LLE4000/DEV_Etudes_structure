@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Cornière d'appui — les QUATRE VUES partagées par l'écran et la note (``docs/acier/CORNIERE_DECISIONS.md`` § 4 et
 § 9.1 à 9.3 ; modèles visuels : figures a, b, c de ``docs/acier/corniere_excel/ANALYSE_CORNIERE_EXCEL.md``), construites
-sur le kit de dessin des assemblages (``acier.assemblages.poutre_poutre.doubles_cornieres.schemas`` : feuille de
+sur le kit de dessin des assemblages (``acier.assemblages.schemas_kit`` : feuille de
 cotation, primitives, hachures, lignes de rupture, rendu SVG) et les briques des schémas de soudure (flèches d'effort,
 étiquettes à halo, étendue réelle du corps).
 
@@ -74,8 +74,8 @@ Bibliothèque standard ; aucun Streamlit, aucun moteur (le résultat est reçu).
 import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # le kit de dessin partagé
-    Dessin, Feuille, PALETTE, _arc, _circle, _group, _hachures, _path, _poly, _rect, _rect_rompu, _text, vers_svg)
+from acier.assemblages.schemas_kit import (Dessin, Feuille, PALETTE, _arc, _circle, _group,  # le kit de dessin partagé
+    _hachures, _path, _poly, _rect, _rect_rompu, _text, vers_svg)
 from acier import ecriture as EC
 from acier.formats import F, f0
 from acier.assemblages import ed_saisi as ES

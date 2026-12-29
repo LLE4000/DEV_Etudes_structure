@@ -26,22 +26,12 @@ P-9 de l'étude. Texte NBN payant non consulté ici, valeurs modifiables.
 """
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
+from acier.assemblages.entrees_communes import (ACIERS, APPUI_AILE, APPUI_AME, BOULONS, cat_B as _cat_B,
+    cat_non_A as _cat_non_A, champ as _c, CLASSES, corniere_inegale, dimensions_perso as _dims, lectures, MODE_PREDIM,
+    mode_predim, MODE_VERIF, NAT_ELU, NAT_TYING, OUI_NON, perso_P, perso_S, PROFILS, sur_ame, traction,
+    tying_N as _tying_N)
 
-MODE_VERIF = "VÉRIFICATION"
-MODE_PREDIM = "PRÉDIMENSIONNEMENT"
 BOULONNEE, SOUDEE = "Boulonnée", "Soudée"
-
-# Cas d'appui — LA clé centrale du module (POUTRE_POTEAU.md §1.2) : sur
-# l'AILE du poteau (cas a : l'attache vit dans le plan de l'âme du poteau)
-# ou dans son ÂME (cas b : l'attache est perpendiculaire à l'âme).
-APPUI_AILE = "Aile du poteau"
-APPUI_AME = "Âme du poteau"
-
-# Nature de l'effort normal de traction : ELU fondamental (fy/γM0, γM2), ou
-# force de chaînage « tying » en situation accidentelle (MSB P5 §2.3 :
-# fu/γMu, vérifiée SEULE, sans VEd) — mécanisme repris de ``platine_about``.
-NAT_ELU = "ELU fondamental"
-NAT_TYING = "Tying (accidentel)"
 
 
 def defaults():
@@ -89,12 +79,7 @@ PILOTEES_PAR_PREDIM = ("corn_u", "LC_u", "boulon_u", "n1S_u", "n2S_u", "p1S_u",
                        "e1S_u", "e2b_u", "n1P_u", "n2P_u", "p1P_u", "e1P_u",
                        "gA_u")
 
-PROFILS = [PERSO] + noms(DB["profils"])
-ACIERS = noms(DB["aciers"]) + [PERSO]
 CORNIERES = [PERSO] + noms(DB["cornieres"])
-BOULONS = noms(DB["boulons"])
-CLASSES = noms(DB["classes"])
-OUI_NON = ["Oui", "Non"]
 FIXATIONS = [BOULONNEE, SOUDEE]
 
 
@@ -113,24 +98,8 @@ def un_boulon(u):
     return boulonne_S(u) or boulonne_P(u)
 
 
-def perso_P(u):
-    return u.get("profil_P") == PERSO
-
-
-def perso_S(u):
-    return u.get("profil_S") == PERSO
-
-
 def perso_C(u):
     return u.get("corn_u") == PERSO
-
-
-def _cat_non_A(u):
-    return u.get("cat") != "A"
-
-
-def _cat_B(u):
-    return u.get("cat") == "B"
 
 
 def _deux_files_S(u):
@@ -155,62 +124,6 @@ def _soude_S(u):
 
 def _acier_perso(u):
     return PERSO in (u.get("nuance_P"), u.get("nuance_S"), u.get("nuance_C"))
-
-
-def mode_predim(u):
-    return u.get("mode_calc") != MODE_VERIF
-
-
-def sur_aile(u):
-    """Cas (a) : l'attache est sur l'AILE du poteau, dans le plan de son âme."""
-    return u.get("appui") != APPUI_AME
-
-
-def sur_ame(u):
-    """Cas (b) : l'attache est dans l'ÂME du poteau, perpendiculaire à elle."""
-    return u.get("appui") == APPUI_AME
-
-
-def tying(u):
-    return u.get("nat_N") == NAT_TYING
-
-
-def traction(u):
-    """NEd > 0 : la nature de la traction (ELU / tying) n'a de sens qu'alors —
-    le moteur fait NEd = max(0, N_Ed), une compression n'a pas de nature."""
-    try:
-        return float(str(u.get("N_Ed")).strip().replace(",", ".")) > 0
-    except (TypeError, ValueError):
-        return False
-
-
-def _tying_N(u):
-    """γMu ne sert qu'au tying effectif : nature Tying ET NEd > 0."""
-    return tying(u) and traction(u)
-
-
-def corniere_inegale(u):
-    """L'orientation (grande aile côté poteau ou côté poutre portée) n'a de
-    sens que pour une cornière à ailes inégales — ou Personnalisé ; en
-    prédimensionnement la cornière proposée est à ailes égales, le champ
-    n'est pas rendu."""
-    if mode_predim(u):
-        return False
-    if u.get("corn_u") == PERSO:
-        return True
-    c = next((x for x in DB["cornieres"] if x["n"] == u.get("corn_u")), None)
-    return c is not None and c["a1"] != c["a2"]
-
-
-def _dims(X, cond):
-    return [dict(k=f"{d}{X}_u", l=f"{d} (personnalisé)", t="n", un="mm", si=cond)
-            for d in ("h", "b", "tw", "tf", "r")]
-
-
-def _c(k, l, t="n", o=None, un=None, h=None, si=None):
-    """Un champ : clé, libellé, type (n nombre / s choix / x texte), options,
-    unité, aide, condition d'affichage."""
-    return dict(k=k, l=l, t=t, o=o, un=un, h=h, si=si)
 
 
 # ------------------------------------------------------------------ groupes
@@ -321,38 +234,5 @@ GROUPES = [
             _c("pd_dmax", "Plus grand diamètre admis", "s", BOULONS)]),
 ]
 
-UNITE = {}
-CHAMPS = {}
-for _g in GROUPES:
-    for _f in _g["f"]:
-        UNITE[_f["k"]] = " " + _f["un"] if _f.get("un") and _f["un"] != "-" else ""
-        CHAMPS[_f["k"]] = _f
-
-
-def groupes_visibles(u):
-    """Les groupes et champs affichables pour l'état ``u``."""
-    out = []
-    for g in GROUPES:
-        if g.get("si") and not g["si"](u):
-            continue
-        champs = [f for f in g["f"] if not f.get("si") or f["si"](u)]
-        out.append((g, champs))
-    return out
-
-
-def champ_visible(u, k):
-    """Le champ ``k`` est-il affiché dans la configuration ``u`` ?"""
-    return any(f["k"] == k for _, fs in groupes_visibles(u) for f in fs)
-
-
-def charger_json(objet):
-    """Fusion d'un fichier enregistré sur les défauts, clé par clé (les clés
-    inconnues sont ignorées) : un fichier sans ``appui`` reçoit donc
-    APPUI_AILE, et un fichier sans ``nat_N`` reçoit NAT_ELU."""
-    d = defaults()
-    if not isinstance(objet, dict):
-        raise ValueError("Structure JSON inattendue")
-    for k in d:
-        if k in objet:
-            d[k] = objet[k]
-    return d
+# les unités et les champs par clé, les groupes et les champs visibles, la relecture d'un état enregistré
+UNITE, CHAMPS, groupes_visibles, champ_visible, charger_json = lectures(GROUPES, defaults)

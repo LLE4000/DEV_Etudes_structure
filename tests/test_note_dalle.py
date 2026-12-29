@@ -2,10 +2,11 @@
 """La NOTE PDF du module « Dalles béton armé » sur le site (api_web/note_dalle.py — S4, décision de l'ingénieur du
 09/11/2026), les deux types (Dalle CSP, Prédalle + dalle CSP), vérifiée en Python ordinaire.
 
-- PARITÉ : pour chaque cas (CSP et prédalle, une et plusieurs dalles et sections, treillis par nappe, treillis +
-  renforts, gros Ø, moments sur les deux faces, axe saisi, centre de gravité imposé, verrouillée…), la planche que le
-  générateur Streamlit calcule (modules/export_pdf_dalle._compute_section, sur les valeurs que le site traduit) rend les
-  grandeurs du moteur du site — axes, y_G, d, A_s,req, A_s,min, A_s, états, h_u,min, h_min, τ, τ_adm — au 1e-9 près ;
+- UN SEUL CALCUL : pour chaque cas (CSP et prédalle, une et plusieurs dalles et sections, treillis par nappe, treillis +
+  renforts, gros Ø, moments sur les deux faces, axe saisi, centre de gravité imposé, verrouillée…), la planche donnée au
+  kit (``N.planche``) porte les grandeurs du moteur du site, elles-mêmes — axes, y_G, d, A_s,req, A_s,min, A_s, états,
+  h_u,min, h_min, τ, τ_adm (jusqu'au 29/12/2026, un second calcul, celui de l'ancien écran, remplissait la planche ;
+  cette suite comparait les deux, et chaque note aussi avant de sortir) ;
 - le TEXTE de chaque planche écrit ces chiffres (aux arrondis de la note : mm² entiers, cm et kN·m au dixième, N/mm² au
   centième), et l'écran les mêmes (A_s,néc, A_s, état du bloc) ;
 - les nappes posées l'une sur l'autre passent (l'axe effectif du site, renfort secondaire S3 compris, et la nappe
@@ -13,14 +14,13 @@
   PDF lu par pdftotext disent le même axe, le même d, le même A_s,req — une mutation le garde) ; la coupe dessine
   chaque couche à l'axe du calcul ; le verdict d'une nappe non conforme sous 100 % (acier excessif, d ≤ 0) dit pourquoi ;
   l'état « Données incomplètes » ; les observations de l'écran (avertissements, périmètre de la prédalle et de la dalle CSP) ;
-- le lecteur des fichiers de l'ancienne application (beton/dalle/fichier.py) est retiré (28/12/2026) : la traduction des
-  valeurs reste tenue par la PARITÉ du § 1 ;
+- le lecteur des fichiers de l'ancienne application (beton/dalle/fichier.py) est retiré (28/12/2026) ;
 - le PDF sort (garde + une planche par section, tous types), pdftotext y lit les noms et les chiffres ; le routeur le
   rend en base 64 ;
 - la note se fait dans les conditions du navigateur (fontTools, accélérateurs C, streamlit, numpy, matplotlib refusés ;
   Pillow factice ; les seules polices du paquet) — et le contrôle dit ce qu'elle charge de plus que celle de la poutre ;
-- MUTATIONS : une hauteur utile décalée, une dalle oubliée, l'axe empilé non transmis, l'état, les niveaux de la coupe,
-  le verdict, les observations retirés — chacune fait rougir le contrôle qui la garde.
+- MUTATIONS : une hauteur utile décalée, une grandeur mal nommée, une section oubliée, l'empilement retiré, l'état, les
+  niveaux de la coupe, le verdict, les observations retirés — chacune fait rougir le contrôle qui la garde.
 
     /usr/bin/python3.12 tests/test_note_dalle.py
 """
@@ -44,8 +44,6 @@ from api_web import note_dalle as N  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.dalle import entree as EN  # noqa: E402
 from beton.dalle import moteur as MO  # noqa: E402
-from modules import export_pdf as EP  # noqa: E402
-from modules import export_pdf_dalle as EPD  # noqa: E402
 from ndc_pdf import data as ND  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 
@@ -139,43 +137,52 @@ e3["dalles"][1]["gamma_s"] = 1.15                                     # une note
 CAS["deux dalles, γs différents (note relue)"] = P.normaliser(e3)
 CAS["deux dalles, γs différents (note relue)"].pop(P.CLE_AVIS, None)
 
-BETON = EN.classes_beton()
 N_SECTIONS = sum(len(d["sections"]) for e in CAS.values() for d in e["dalles"])
 
 
-# ---------------------------------------------------------------- 1. la PARITÉ : le calcul de la planche = le moteur du site
-def ecarts_parite(etat, valeurs=None):
-    """Les écarts (planche Streamlit ↔ moteur du site) d'une note : le contrôle INDÉPENDANT du test (il ne lit pas
-    ``N.ecarts``). ``valeurs`` : la traduction employée (``N.valeurs`` par défaut ; les mutations la remplacent)."""
-    valeurs = valeurs or N.valeurs
+# ---------------------------------------------------------------- 1. UN SEUL CALCUL : la planche porte les grandeurs du moteur du site
+# (29/12/2026, migration, étape 5 — la suite SUIT : elle comparait, à 1e-9 près, le second calcul de la planche
+#  — modules/export_pdf_dalle._compute_section, sur les valeurs traduites par N.valeurs — au moteur du site. Le second calcul
+#  et la traduction sont retirés : la planche LIT le moteur. La liste des paires, écrite ici à la main, reste : elle tient la
+#  table des noms de N.planche, à l'égalité exacte.)
+N_PAIRES = [0]
+
+
+def ecarts_parite(etat):
+    """Les écarts (planche donnée au kit ↔ moteur du site) d'une note : chaque grandeur de la planche est celle du moteur,
+    à l'égalité exacte (même valeur, même type). La liste des paires est celle du test, pas la table de ``N.planche``."""
     out = []
-    for di, d in enumerate(etat["dalles"]):
+    for d in etat["dalles"]:
         r = P._calculer(d)
-        dalles, vals = valeurs(d, di + 1)
-        for sj, rs in enumerate(r["sections"]):
-            Rp = EPD._compute_section(vals, BETON, di + 1, sj + 1)
+        for s, rs in zip(d["sections"], r["sections"], strict=True):
+            Rp = N.planche(s, rs)
             g = rs["grandeurs"]
             paires = [("hu_min", Rp["hmin"], g["hu_min"]), ("h_min", Rp["h_min_dalle"], g["h_min"]),
-                      ("As_max", Rp["As_max"], g["As_max"]), ("fyd", Rp["fyd"], g["fyd"])]
+                      ("M_hauteur", Rp["M_max"], g["M_hauteur"]), ("yG_hauteur", Rp["e_cdg_gov"], g["yG_hauteur"]),
+                      ("As_max", Rp["As_max"], g["As_max"]), ("fyd", Rp["fyd"], g["fyd"]),
+                      ("enrobage", Rp["enrob_beton"], g["enrobage_calcul"]), ("h_pre", Rp["h_pre"], g.get("h_pre", 0.0))]
             for f in EN.FACES:
                 cote, dk = f.split("_")
                 D = Rp["dirs"][dk]
                 geo = D[f"geo_{cote}"]
                 paires += [(f"yG_{f}", geo["e_cdg"], g[f"yG_{f}"]), (f"d_{f}", D["di" if cote == "inf" else "ds"], g[f"d_{f}"]),
+                           (f"M_{f}", D[f"M_{cote}"], g[f"M_{cote}_{dk}"]),
                            (f"As_req_{f}", D[f"As_req_{cote}"], g[f"As_req_{f}"]), (f"As_min_{f}", D[f"As_min_{cote}"], g[f"As_min_{f}"]),
-                           (f"As_{f}", D[f"As_{cote}"], g[f"As_{f}"]),
-                           (f"besoin_{f}", max(D[f"As_req_{cote}"], D[f"As_min_{cote}"]), g[f"besoin_{f}"])]
+                           (f"As_{f}", D[f"As_{cote}"], g[f"As_{f}"]), (f"As_pm_{f}", geo["As_pm"], rs["faces"][f]["As_pm"]),
+                           (f"besoin_{f}", max(D[f"As_req_{cote}"], D[f"As_min_{cote}"]), g[f"besoin_{f}"]),
+                           (f"etat_{f}", D[f"etat_{cote}"], g[f"etat_{f}"])]
                 paires += [(f"axe {f} {j}", c["e"], c_s["e"]) for j, (c, c_s) in enumerate(zip(geo["couches"], rs["faces"][f]["couches"]))]
-                if len(geo["couches"]) != len(rs["faces"][f]["couches"]) or D[f"etat_{cote}"] != g[f"etat_{f}"]:
-                    out.append((d["nom"], rs["nom"], f, "couches ou état"))
+                if len(geo["couches"]) != len(rs["faces"][f]["couches"]):
+                    out.append((d["nom"], rs["nom"], f, "couches"))
             Sh = Rp["shear"]
             if g["V"] > 0:
-                paires += [("tau", Sh["tau"], g["tau"]), ("tau_adm", Sh["tau_adm"], g["tau_adm"])]
+                paires += [("tau", Sh["tau"], g["tau"]), ("tau_adm", Sh["tau_adm"], g["tau_adm"]), ("etat_tau", Sh["etat_tau"], g["etat_tau"])]
             elif Sh is not None:
                 out.append((d["nom"], rs["nom"], "τ sans V"))
-            out += [(d["nom"], rs["nom"], k, a, b) for k, a, b in paires if not proche(a, b)]
-            # (le harnais SUIT, audit du 23/12/2026, BETO-01 : l'écran Streamlit ne connaît pas le joint d'une prédalle ; son état est
-            #  celui de la PLEINE prédalle, que le moteur garde. ÉCART ASSUMÉ : l'état du site est le pire de celui-là et de ceux du joint)
+            N_PAIRES[0] += len(paires)
+            out += [(d["nom"], rs["nom"], k, a, b) for k, a, b in paires if not (a == b and type(a) is type(b))]
+            # (le harnais SUIT, audit du 23/12/2026, BETO-01 : la planche est celle de la PLEINE prédalle, dont le moteur garde
+            #  l'état. ÉCART ASSUMÉ : l'état du site est le pire de celui-là et de ceux du joint)
             if (Rp["etat_global"] != sans_joint(rs) or Rp["etat_h"] != g["etat_hauteur"]
                     or rs["statut"] != MO.fusion_statuts(sans_joint(rs), *(v["etat"] for v in rs["verifications"] if v.get("joint")))):
                 out.append((d["nom"], rs["nom"], "statut", Rp["etat_global"], rs["statut"]))
@@ -190,8 +197,11 @@ def sans_joint(rs):
 ecarts = []
 for nom, e in CAS.items():
     ecarts += [(nom,) + x for x in ecarts_parite(e)]
-chk(f"parité : {len(CAS)} cas, {N_SECTIONS} sections — la planche Streamlit rend les axes, y_G, d, A_s,req, A_s,min, A_s, "
-    "états, h_min, τ du moteur du site (au 1e-9 près)", not ecarts and len(CAS) >= 15 and N_SECTIONS >= 25, ecarts[:4])
+chk(f"un seul calcul : {len(CAS)} cas, {N_SECTIONS} sections, {N_PAIRES[0]} grandeurs lues — la planche porte les axes, y_G, d, "
+    "A_s,req, A_s,min, A_s, états, h_min, τ du moteur du site, à l'égalité exacte",
+    not ecarts and len(CAS) >= 15 and N_SECTIONS >= 25 and N_PAIRES[0] >= 25 * 44, ecarts[:4])
+chk("le second calcul n'existe plus : ni modules/export_pdf_dalle.py, ni la traduction N.valeurs, ni la comparaison N.ecarts",
+    not os.path.exists(os.path.join(RACINE, "modules", "export_pdf_dalle.py")) and not hasattr(N, "valeurs") and not hasattr(N, "ecarts"))
 n_couches = sum(len(s["faces"][f]["couches"]) for e in CAS.values() for d in e["dalles"] for s in d["sections"] for f in EN.FACES)
 n_empilees = sum(POS.empilee(d, s, f, j) for e in CAS.values() for d in e["dalles"] for s in d["sections"] for f in EN.FACES
                  for j in range(len(s["faces"][f]["couches"])))
@@ -203,7 +213,7 @@ for nom, e in CAS.items():
         N.resultats(e)
     except ValueError as err:
         refus.append((nom, str(err)))
-chk("le contrôle de la note (N.ecarts) laisse passer chaque cas : aucune note refusée", not refus, refus[:2])
+chk("chaque cas donne ses planches : aucune note refusée", not refus, refus[:2])
 
 
 # ---------------------------------------------------------------- 2. le TEXTE de la planche écrit les chiffres de l'écran
@@ -849,9 +859,11 @@ finally:
     N.SYMBOLE_COLLE, N.EGALITES_ALIGNEES = vrai_sc, vrai_ea
 chk("mutation · le kit tel quel (symbole au milieu de la colonne, « = » alignés) : les deux contrôles rougissent",
     any(not 4.0 <= x[1] <= 12.0 for x in m_sv) and bool(m_al), (m_sv[:2], m_al[:1]))
-from modules import export_pdf as EP_  # noqa: E402
+from api_web import note_poutre as NP_  # noqa: E402
+# (29/12/2026, étape 5 — la suite SUIT : le style « de la poutre » se lisait sur l'ancien générateur, retiré ; c'est celui de
+#  la note des poutres du site)
 chk("… et les autres notes du kit gardent sa mise en page (la planche de la poutre : symbole à 52 % de la colonne, « = » "
-    "alignés)", EP_._style_ndc(2).sym_col_v == 0.52 and EP_._style_ndc(2).cases_align is True
+    "alignés)", NP_._style().sym_col_v == 0.52 and NP_._style().cases_align is True
     and N._style().sym_col_v == 1.0 and N._style().cases_align is False, "")
 
 
@@ -899,8 +911,8 @@ if captures:                                          # les PDF des cas, à rega
 
 # ---------------------------------------------------------------- 7. le lecteur des fichiers de l'ancienne application est retiré
 # (28/12/2026, migration, étape 4 — la suite SUIT : deux contrôles relisaient les valeurs traduites par beton/dalle/fichier.lire,
-#  le lecteur des fichiers de l'ancienne application, retiré sur décision du propriétaire. La traduction N.valeurs reste tenue
-#  par la PARITÉ du § 1 : le calcul que la planche fait de ces valeurs est celui du moteur du site, grandeur par grandeur.)
+#  le lecteur des fichiers de l'ancienne application, retiré sur décision du propriétaire. 29/12/2026, étape 5 : la
+#  traduction N.valeurs est retirée à son tour, avec le second calcul qu'elle alimentait — § 1.)
 chk("le lecteur des fichiers de l'ancienne application n'existe plus (beton/dalle/fichier.py, beton/predalle/fichier.py)",
     not os.path.exists(os.path.join(RACINE, "beton", "dalle", "fichier.py"))
     and not os.path.exists(os.path.join(RACINE, "beton", "predalle", "fichier.py")))
@@ -926,49 +938,46 @@ def remplace(mod, nom, valeur):
     return lambda: setattr(mod, nom, vrai)
 
 
-def decale(d, did=1):
-    dalles, vals = VRAI_VALEURS(d, did)
-    vals[f"dal{did}_sec1_dist_axe_inf_y_c1"] = repr(float(vals[f"dal{did}_sec1_dist_axe_inf_y_c1"].replace(",", ".")) + 0.5)
-    return dalles, vals
+# (29/12/2026, migration, étape 5 — la suite SUIT : quatre mutations déréglaient la TRADUCTION vers le second calcul ou
+#  son générateur — un axe décalé dans N.valeurs, une planche perdue par _collecter_resultats, POS.axes sans l'empilement,
+#  N.ecarts rendu muet. Traduction, générateur et comparaison sont retirés ; les mêmes fautes se font maintenant sur la
+#  planche, la table des noms, le calcul et l'empilement, et les mêmes contrôles doivent les voir.)
+def decale(s, rs):
+    R_ = VRAIE_PLANCHE(s, rs)
+    R_["dirs"]["y"]["di"] += 0.5
+    return R_
 
 
-VRAI_VALEURS = N.valeurs
+def calcul_tronque(d):
+    r = VRAI_CALCUL(d)
+    r["sections"] = r["sections"][:-1]
+    return r
+
+
+VRAIE_PLANCHE, VRAI_CALCUL = N.planche, P._calculer
 nom_m = "CSP · M_y,inf = 28 (treillis par défaut)"
-mutation("une hauteur utile décalée (axe inf. Y + 0,5 cm dans la traduction) → parité et note refusée",
-         lambda: remplace(N, "valeurs", decale),
-         lambda: not ecarts_parite(CAS[nom_m]) and bool(N.resultats(CAS[nom_m])))
-mutation("une dalle oubliée par le générateur (la dernière planche perdue) → la note est refusée",
-         lambda: remplace(EPD, "_collecter_resultats", (lambda vrai: lambda ds, v, b: vrai(ds, v, b)[:-1])(EPD._collecter_resultats)),
-         lambda: bool(N.resultats(CAS["CSP · trois sections"])))
-
-
-def axes_non_empiles(d, s):
-    """Les axes de calcul SANS le site : chaque couche à la position du moteur seul (au contact de l'enrobage), plus le jeu
-    de pose, arrondie (beton/position.py)."""
-    j_, a_ = POS._jeu(d), POS._arrondi(d)
-    return {f: [POS.P.axe_calcul(c["dist"] if c.get("dist") is not None else POS._reel_moteur(d, c, j, f), j_, a_)
-                for j, c in enumerate(s["faces"][f]["couches"])] for f in EN.FACES}
-
-
-mutation("l'axe empilé non transmis (l'automatique du moteur, nappes au même niveau) → parité et note refusée",
-         lambda: remplace(N.POS, "axes", axes_non_empiles),
-         lambda: not ecarts_parite(CAS[nom_s3]) and bool(N.resultats(CAS[nom_s3])))
+mutation("une hauteur utile décalée (d inf. Y + 0,5 cm dans la planche) → le contrôle du calcul unique",
+         lambda: remplace(N, "planche", decale), lambda: not ecarts_parite(CAS[nom_m]))
+mutation("une grandeur mal nommée dans la table (h_u,min lue sur h_min) → le contrôle du calcul unique",
+         lambda: remplace(N, "NOMS_PLANCHE", {**N.NOMS_PLANCHE, "hmin": "h_min"}), lambda: not ecarts_parite(CAS[nom_m]))
+mutation("une section oubliée par le calcul (la dernière perdue) → la note est refusée",
+         lambda: remplace(P, "_calculer", calcul_tronque), lambda: bool(N.resultats(CAS["CSP · trois sections"])))
+mutation("l'empilement retiré (chaque couche à la position du moteur seul, nappes au même niveau) → les axes de S3",
+         lambda: remplace(POS, "empilee", lambda d, s, f, j: False),
+         lambda: [c["e"] for c in planche(nom_s3)[1]["R"]["dirs"]["x"]["geo_inf"]["couches"]] == [5.5, 6.0])
 mutation("S5 retiré (le lit de contact réduit à la base principale : la nappe secondaire au travers du renfort Ø25) → le calcul, la "
          "planche, la coupe et le PDF de la note S5 disent 4,5 / 15,5 cm / 430 mm²",
          lambda: remplace(POS, "lit_contact", lambda d, s, cote: [0]), lambda: s5_bout_en_bout()[0])
 mutation("l'état de l'écran retiré (« Vérifié » sans effort)",
          lambda: remplace(N, "etat_label", lambda rs: "Vérifié"),
          lambda: planche("CSP neuve (sans effort)")[0]["etat"] == N.ETAT_INCOMPLET)
-mutation("les positions réelles retirées de la coupe (le générateur dessine ses axes de calcul)",
+mutation("les positions réelles retirées de la coupe (le kit dessine ses axes de calcul)",
          lambda: remplace(N, "_niveaux_reels", lambda coupe, R_, rs: None),
          lambda: coupe_juste(nom_s3))
 mutation("le verdict de l'acier excessif retiré", lambda: remplace(N, "_verdict_site", lambda v_pdf, v, rs: None),
          lambda: "acier excessif" in planche("CSP · acier excessif (Ø40/100 en bas)")[0]["verifs"][1]["verdicts"][0]["texte"])
 mutation("les observations retirées", lambda: remplace(N, "observations", lambda d, r, i: []),
          lambda: "Non vérifiés" in " ".join(N.observations_de(planche("Prédalle · neuve sollicitée")[0])))
-mutation("le contrôle de la note sans effet (N.ecarts vide) sur une traduction fausse → la parité du test le voit encore",
-         lambda: (lambda r1, r2: lambda: (r1(), r2()))(remplace(N, "ecarts", lambda R_, rs: []), remplace(N, "valeurs", decale)),
-         lambda: not ecarts_parite(CAS[nom_m]))
 
 # ---------------------------------------------------------------- 9. comme dans le NAVIGATEUR (et ce que la note charge de plus que celle de la poutre)
 SONDE = r"""
@@ -1045,9 +1054,11 @@ rl_plus = sorted(set(s_d.get("reportlab", [])) - set(s_p.get("reportlab", [])))
 print("     · fichiers du dépôt chargés en plus de la note de la poutre, hors des paquets entiers du moteur :", hors_paquets)
 print("     · fichiers de reportlab en plus :", rl_plus)
 print("     · polices lues :", s_d.get("polices"))
-chk("ce que la note de la dalle charge de plus que celle de la poutre, hors des paquets du moteur : exactement "
-    "modules/export_pdf_dalle.py et modules/treillis.py (à ajouter au paquet de la note), aucun fichier de reportlab de plus",
-    hors_paquets == ["modules/export_pdf_dalle.py", "modules/treillis.py"] and not rl_plus, (hors_paquets, rl_plus))
+# (29/12/2026, migration, étape 5 — la suite SUIT : la seconde table des treillis, modules/treillis.py, puis le second
+#  calcul, modules/export_pdf_dalle.py, sont retirés — la note lit le moteur, qui est dans le paquet du moteur ; il ne reste
+#  donc AUCUN fichier à ajouter au paquet de la note)
+chk("ce que la note de la dalle charge de plus que celle de la poutre, hors des paquets du moteur : rien, et aucun "
+    "fichier de reportlab de plus", hors_paquets == [] and not rl_plus, (hors_paquets, rl_plus))
 
 # ---------------------------------------------------------------- ce que les suites d'ÉCRAN contrôlaient de la note
 # (28/12/2026, migration vers le seul site, étape 3) tests/test_dalle_bidir.py (§ 3 et 3b) et tests/test_predalle.py (§ 4)

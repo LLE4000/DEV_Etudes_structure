@@ -13,10 +13,8 @@ import math
 from acier.js import N, mn, mx, js_str
 from acier.formats import f0
 from acier.bibliotheques import PERSO
-from ..doubles_cornieres.schemas import (            # kit partagé
-    Options, Feuille, PALETTE, INF_MM, SEGMENTS_ARC,
-    _rect, _poly, _path, _circle, _text, _group, _arc, _hachures,
-    _rect_rompu, _rupture, _renvoi, _section_I, _section_portee,
+from acier.assemblages.schemas_kit import (Options, Feuille, PALETTE, INF_MM, SEGMENTS_ARC, _rect, _poly,  # kit partagé
+    _path, _circle, _text, _group, _pieces, _arc, _hachures, _rect_rompu, _rupture, _renvoi, _section_I, _section_portee,
     _semelle_dessus, _semelle_travers, _boulon_travers, visserie_dessin)
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
@@ -71,11 +69,7 @@ def elevation(R, opt):
     def hc(k):
         return ["hot"] if k in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     # porteuse en coupe (I hachuré)
     if opt.realiste:
@@ -250,11 +244,7 @@ def plan(R, opt):
     def hc(k):
         return ["hot"] if k in hot else []
 
-    def piece(grp, prims, **attrs):
-        if opt.poignees and prims:
-            s.append(_group(["pc", "ed"], prims, grp=grp, **attrs))
-        else:
-            s.extend(prims)
+    piece = _pieces(s, opt)
 
     if opt.realiste:
         # semelles vues de dessus : la portée (après le grugeage), puis la porteuse qui la recouvre

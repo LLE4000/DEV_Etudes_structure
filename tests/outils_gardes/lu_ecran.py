@@ -27,11 +27,12 @@ def meme_valeur(ecran, moteur):
     return abs(a[0] - b[0]) <= 0.5 * 10 ** -min(a[1], b[1]) + 1e-9
 
 
-def ed_rd(A, cfg, c):
+def ed_rd(A, c):
     """(« E_d unité », « R_d unité », l'écriture vaut-elle le moteur ?) d'une vérification, tels que sa fenêtre les écrit
-    (``assemblages.ed_rd``) ; les valeurs du moteur sont celles de sa ``synthese.ed_rd``."""
-    ed, rd, un = A.ed_rd(cfg, c)
-    ed0, rd0, _un0 = cfg.S.ed_rd(c)
+    (``assemblages.ed_rd``) ; les valeurs du moteur sont celles de ``ed_saisi.ed_rd``."""
+    ed, rd, un = A.ed_rd(c)
+    from acier.assemblages import ed_saisi as ES          # (à l'appel : ce fichier se charge avant que la racine soit au chemin)
+    ed0, rd0, _un0 = ES.ed_rd(c)
     suite = f" {un}" if un else ""
     # (réunion de l'étape 5) la case du tableau lie le nombre à son unité (``commun.case_valeur`` : un nombre tient à son unité)
     case = lambda t: A.C.case_valeur(t)[1]  # noqa: E731

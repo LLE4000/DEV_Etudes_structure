@@ -24,16 +24,21 @@ indépendante (jamais une constante recopiée) : le moteur est relancé et
 comparé à elle. Seuils : écart ≤ 1 % OK ; 1 à 3 % à expliquer ; > 3 % à
 vérifier. Un écart qui porte une explication (``exp``) ne compte pas comme
 inattendu. Aucune formule n'a été ajustée pour coller à la source.
+
+(29/12/2026, migration vers le seul site, étape 6.) Ce fichier était
+``acier/assemblages/poutre_poteau/platine_about_poteau/benchmark.py`` ;
+les titres et les saisies que l'écran charge sont restés dans le site, dans
+``acier/assemblages/poutre_poteau/platine_about_poteau/exemples.py``.
 """
 import math
 
-from acier.bibliotheques import PERSO
 from acier.js import mx
-from .entrees import APPUI_AILE, APPUI_AME, NAT_TYING
-from .moteur import compute, troncon_platine
+from acier.assemblages.poutre_poteau.platine_about_poteau.entrees import NAT_TYING
+from acier.assemblages.poutre_poteau.platine_about_poteau.moteur import compute, troncon_platine
 from acier.js import AttrDict
 from acier.assemblages import sci as SCI
 from acier.assemblages import materiau as MT    # le matériau des exemples (validation de formules)
+from acier.assemblages.poutre_poteau.platine_about_poteau.exemples import EXEMPLES, BM3, BM4, WE
 
 S3 = math.sqrt(3)
 
@@ -45,13 +50,6 @@ E_09 = ("Le guide MSB P5 calcule l'âme sans le 0,9 ; la ligne compare SA valeur
 E_EW = ("Le guide prend la cote sur angles de la tête (33 mm, ew = 8,25 mm) ; le site prend la rondelle (37 mm, "
         "ew = 9,25 mm) et rend 393 kN. La ligne rejoue la formule avec la cote du guide.")
 
-# Exemple 2 du SCI P358 (platines d'about, p. 44-49) : chaînage de 175 kN, poutre 406×178×74 UKB S275 sur l'ÂME d'un
-# poteau 305×305×137 UKC S275, platine 290×150×10, 4 rangées × 2 M20 8.8, p3 = 90, soudures de 6 mm (a = 4,24).
-SCI_2 = dict(appui=APPUI_AME, profil_P=PERSO, hP_u=320.5, bP_u=309.2, twP_u=13.8, tfP_u=21.7, rP_u=15.2, nuance_P="S275",
-             profil_S=PERSO, hS_u=412.8, bS_u=179.5, twS_u=9.5, tfS_u=16.0, rS_u=10.2, nuance_S="S275",
-             nuance_pl="S275", boulon_u="M20", classe_boulon="8.8", n1_u=4, p1_u=70, e1_u=40, p3_u=90, bp_u=150, hp_u=290,
-             tp_u=10, a_w=4.24, d_nt=0, d_nb=0, l_n=0, z_C=50, V_Ed=0, N_Ed=175, nat_N=NAT_TYING, gamma_Mu=1.1, gamma_M2n=1.1)
-
 
 def _ptT_cote_du_guide(R):
     """Le tronçon en T de la platine avec la cote du guide sous la tête (33 mm) au lieu de la rondelle du site."""
@@ -59,26 +57,6 @@ def _ptT_cote_du_guide(R):
     R2.d_w = 33.0
     return troncon_platine(R2, R.fu_L, R.u.gamma_Mu, R.Ft_Rd_u)["FT_Rd"]
 
-# --- les données de l'exemple publié, reprises telles quelles du module
-# --- poutre–poutre, SUPPORT remplacé : un poteau PERSO dont l'aile a
-# --- l'épaisseur de l'âme support de l'exemple (15 mm) et sa nuance (S275).
-# --- Aucune des neuf valeurs publiées ne dépend du support ; hP, bP, twP et
-# --- rP ne servent qu'au dessin, au gauge et — en cas (b) — au cisaillement
-# --- local (inactif ici).
-WE = dict(appui=APPUI_AILE,
-          profil_S=PERSO, hS_u=547, bS_u=210, twS_u=9, tfS_u=15.7, rS_u=24, nuance_S="S275",
-          profil_P=PERSO, hP_u=300, bP_u=300, twP_u=11, tfP_u=15, rP_u=27, nuance_P="S275",
-          nuance_pl="S275", d_nt=0, d_nb=0, l_n=0, z_C=50,
-          hp_u=430, tp_u=12, bp_u=200, boulon_u="M20", classe_boulon="8.8",
-          n1_u=6, p1_u=70, e1_u=40, p3_u=140, a_w=5.6,
-          V_Ed=550, N_Ed=275, nat_N=NAT_TYING, gamma_Mu=1.1)
-
-# --- BM2 : le cas par défaut (appui sur l'aile) — aucune entrée à forcer
-BM2 = {}
-# --- BM3 : le cas par défaut en TYING (NEd = 250 kN seul, γMu = 1,1)
-BM3 = dict(N_Ed=250, nat_N=NAT_TYING)
-# --- BM4 : appui dans l'âme — platine 290 × 190 × 10, p3 = 110
-BM4 = dict(appui=APPUI_AME, bp_u=190, p3_u=110)
 # --- BM4 en tying : le poinçonnement de l'ÂME du poteau (t = 11, γMu)
 BM4T = dict(BM4, N_Ed=250, nat_N=NAT_TYING)
 
@@ -214,14 +192,16 @@ SRC_SCI = dict(
     norme="BS EN 1993-1-8 et BS EN 1993-1-1 avec l'annexe britannique ; chaînage avec fu/γMu, γMu = 1,1",
     url="https://www.steelconstruction.info/images/3/3d/SCI_P358.pdf")
 
+# le titre et les saisies de chaque exemple que l'écran charge : exemples.py (le site), lus ici par leur identifiant
+_PUBLIES = {x["id"]: x for x in EXEMPLES}
+
 BENCH = [
-    dict(id="BM1", titre="HÉRITAGE — §2.4 Worked Example: Partial depth end plate sur un POTEAU (appui "
-                         "sur l'aile), VEd = 550 kN et force de chaînage 275 kN",
+    dict(id="BM1", titre=_PUBLIES["BM1"]["titre"],
          data="IPE A 550 S275 portée (h 547, b 210, tw 9, tf 15,7, r 24) sur poteau PERSO S275 d'aile "
               "tfP = 15 mm, platine 430×200×12 S275, M20 8.8, 6 rangées × 2 files, p3 = 140, e2 = 30, "
               "e1 = 40, p1 = 70 (40 + 5 × 70 + 40 = 430), cordon 8 mm (a = 5,6), poutre non grugée. "
               "Les neuf valeurs publiées ne dépendent PAS du support : elles doivent sortir inchangées",
-         inp=WE, rows=[
+         inp=_PUBLIES["BM1"]["inp"], rows=[
              ["§2.4", "Âme de la poutre – cisaillement sur hp, SANS le 0,9 du SCI (Av = 430 × 9 = 3870 mm²)", 614,
               lambda R: R.ck["vwS"].Rd / SCI.K_AV, "kN", E_09],
              ["§2.4", "Un boulon en cisaillement Fv,Rd", 94, va("Fv_Rd"), "kN", E_FV],
@@ -233,11 +213,10 @@ BENCH = [
              ["§2.4", "Tying – platine en flexion (tronçon en T, mode 1)", 493, rd("ptT"), "kN", E_M],
              ["§2.4", "Tying – âme de la poutre en traction tw·hp·fu/γMu", 1513, rd("tnS"), "kN", ""],
              ["§2.2", "Cordon à pleine résistance en S275 : a ≥ 0,48·tw", 0.48, va("k_plein"), "-", ""]]),
-    dict(id="BM2", titre="Cas (a) AILE — le cas par défaut du module : la pression diamétrale de l'aile "
-                         "est la SEULE vérification du poteau à l'ELU",
+    dict(id="BM2", titre=_PUBLIES["BM2"]["titre"],
          data="IPE 400 S355 sur HEB 300 S355, platine 290×220×10 S355, 4 × 2 M20 8.8, p1 = 70, e1 = 40, "
               "p3 = 140, zp = 40, a = 5, VEd = 200 kN",
-         inp=BM2, rows=[
+         inp=_PUBLIES["BM2"]["inp"], rows=[
              ["§11.3", "Gauge minimal p3 ≥ twP + 2·rP + dw (le p3 = 90 usuel est REFUSÉ)",
               _p3_congeP, va("p3_congeP"), "mm", ""],
              ["§11.3", "Pince au bout d'aile e = (bP − p3)/2", _eP, va("e_P"), "mm", ""],
@@ -257,13 +236,12 @@ BENCH = [
              ["§11.3", "Gorge de pleine résistance (0,553727·tw)", _a_plein, va("a_plein"), "mm", ""],
              ["§11.3", "Gorge du détail éprouvé : 0,8 × la pleine résistance (SCI P358 Check 2)", 0.8 * _a_plein,
               va("a_detail"), "mm", ""]]),
-    dict(id="BM3", titre="Cas (a) TYING (NEd = 250 kN seul, γMu = 1,1) — les DEUX tronçons en T : "
-                         "celui de la platine et celui de l'AILE DU POTEAU, le composant NEUF",
+    dict(id="BM3", titre=_PUBLIES["BM3"]["titre"],
          data="Même assemblage qu'en BM2, NEd = 250 kN en tying : Ft,Rd,u = 160,364 kN par boulon, "
               "ΣFt,Rd,u = 1 282,91 kN, ew = dw/4 = 9,25 mm. L'aile du poteau (tfP = 19) est 3,45 fois "
               "plus forte que la platine (tp = 10) : avec une aile laminée épaisse, le composant neuf "
               "ne gouverne pas — il gouvernerait avec une aile mince ou un p3 plus grand",
-         inp=BM3, rows=[
+         inp=_PUBLIES["BM3"]["inp"], rows=[
              ["§7.3", "Platine – m = (p3 − tw)/2 − 0,8·a·√2", _mT, va("m_T"), "mm", ""],
              ["§7.3", "Platine – n = min(e2 ; 1,25·m)", _nT, va("nT"), "mm", ""],
              ["§7.3", "Platine – Σleff (bords libres) = hp", _leffT, va("leff_T"), "mm", ""],
@@ -287,13 +265,12 @@ BENCH = [
              ["§11.3", "Âme portée en traction sur hp (fu/γMu)", _tnS_u, rd("tnS"), "kN", ""],
              ["§11.3", "Cordons – qx = NEd/(2·(hp − 2a))", _qx_ty, va("qx_ty"), "N/mm", ""],
              ["§11.3", "Cordons – Fw,Rd,u = fu/(√3·βw·γMu)·a", _Fw_ty, rd("wT"), "N/mm", ""]]),
-    dict(id="BM4", titre="Cas (b) ÂME DU POTEAU — la platine 290 × 220 du cas (a) NE TIENT PAS entre les "
-                         "congés (198 mm) : p3 = 110 et bp = 190",
+    dict(id="BM4", titre=_PUBLIES["BM4"]["titre"],
          data="Même poutre et même poteau, appui = Âme du poteau, platine 290×190×10, p3 = 110, "
               "e2 = 40. L'écrou dégage le congé (p3/2 + dw/2 = 73,5 ≤ 104, marge 30,5 mm) ; la semelle "
               "de l'IPE 400 (bS = 180) passe entre les ailes (252 mm), aucune recoupe n'est nécessaire — "
               "la limite 198 mm est celle de la PIÈCE d'attache, entre congés",
-         inp=BM4, rows=[
+         inp=_PUBLIES["BM4"]["inp"], rows=[
              ["§11.3", "Largeur droite de l'âme entre congés hP − 2tfP − 2rP", _libre_droit, va("libre_droit"), "mm", ""],
              ["§11.3", "Demi-largeur droite (hP − 2tfP)/2 − rP", _demi_droit, va("demi_droit"), "mm", ""],
              ["§11.3", "Largeur maximale de la platine (bp ≤ ℓ − 2·j)", _bp_maxP, va("bp_maxP"), "mm", ""],
@@ -310,13 +287,12 @@ BENCH = [
              ["§11.3", "Âme du poteau – taux net", _V / 2 / _VRd_nP, et("vnP"), "-", ""],
              ["§5.4", "Poinçonnement de l'âme (t = 11, γMu) — cas (b) en tying",
               _Bp_we, lambda R: compute(BM4T, MT.EXEMPLES).Bp_P, "kN", ""]]),
-    dict(id="BM5", titre="SCI P358, platines d'about, exemple 2 — CHAÎNAGE de 175 kN sur l'ÂME d'un poteau "
-                         "305×305×137 UKC : platine, âme portée et âme du poteau hors de son plan",
+    dict(id="BM5", titre=_PUBLIES["BM5"]["titre"],
          src=SRC_SCI, mat=None, source=MT.SOURCE_TABLE,
          data="406×178×74 UKB S275 (tw 9,5) sur l'âme d'un 305×305×137 UKC S275 (tw 13,8, hauteur droite d2 = "
               "246,7 mm), platine 290×150×10 S275, 4 rangées × 2 M20 8.8, p3 = 90, e1 = 40, p1 = 70, soudure de "
               "6 mm (a = 4,24), force de chaînage 175 kN, γMu = 1,1",
-         inp=SCI_2, rows=[
+         inp=_PUBLIES["BM5"]["inp"], rows=[
              ["p. 47", "Check 11 — Σleff = 2·e1A + (n1 − 1)·p1A", 290, va("leff_T"), "mm", ""],
              ["p. 47", "Check 11 — m = (p3 − tw − 2·0,8·a·√2)/2", 35.4, va("m_T"), "mm", ""],
              ["p. 47", "Check 11 — résistance au chaînage de la platine (mode 1), cote du guide sous la tête",

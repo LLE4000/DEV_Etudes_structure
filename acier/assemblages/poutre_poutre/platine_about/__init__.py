@@ -16,5 +16,6 @@ SCI P358, ECCS n°126.
                    module doubles cornières, réutilisé) ;
 - ``interface``  : écran Streamlit (deux colonnes, dessin figé) ;
 - ``note``       : note de calcul 2 pages (synthèse + plan de principe) ;
-- ``benchmark``  : exemple publié et calculs manuels.
+- ``exemples``   : les exemples publiés que l'écran charge (leur validation et les calculs manuels :
+  ``tests/bancs_assemblages/platine_about.py``).
 """

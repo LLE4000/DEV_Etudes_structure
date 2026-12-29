@@ -59,10 +59,11 @@ ENTREES = (
     ("sections", "api_web.biblio_sections_note", "rendre", False),
     ("prix_grues", "api_web.prix_grues_rapport", "pdf", False),
     ("kit", "ndc_pdf.styles", "Style.build", False),
-    ("poutre", "modules.export_pdf", "generer_rapport_pdf", False),
-    ("dalle", "modules.export_pdf_dalle", "generer_rapport_pdf", False),
     ("assemblages", "api_web.note_assemblages", "document", DOCUMENT),
 )
+# (29/12/2026, migration, étape 5) ``generer_rapport_pdf`` de ``modules.export_pdf`` et de ``modules.export_pdf_dalle``
+# — l'ancienne entrée des notes poutre et dalle, qui refaisait le calcul — sont retirés avec lui : ils ne sont plus
+# relevés. La suite qui les appelait (tests/test_export_pdf_ndc.py) fait les mêmes notes par le site, qui restent au corpus.
 # (28/12/2026, migration vers le seul site, étape 3) ``acier.rapport_projet.generer_rapport`` — le rapport de la page projet de
 # Streamlit — est retiré avec elle : il n'est plus relevé. Sa garde, son sommaire et son récapitulatif sont ceux du document
 # du site (les mêmes fonctions de ``acier/rapport_projet.py``), qui reste au corpus.

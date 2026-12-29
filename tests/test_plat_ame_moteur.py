@@ -169,7 +169,7 @@ print("\n=== 3. Plat LONG selon le SCI P358 (Check 3 et Check 4) — règle rete
 # L'ancienne fonction reste (test ancien / nouveau, tests/test_assemblages_cloture.py) ; le calcul ne l'appelle plus.
 from acier.assemblages import sci as SCI  # noqa: E402
 S3 = math.sqrt(3)
-chk("ancienne courbe gardée comme fonction : pb = py pour λ ≤ λL0 (plateau)", moteur.pb_bs5950(20, 275) == 275)
+chk("ancienne courbe gardée comme fonction : pb = py pour λ ≤ λL0 (plateau)", _MEC.pb_bs5950(20, 275) == 275)
 chk("χLT de la Table 5.2 du guide (expression 6.56, αLT = 0,76) : 0,25 → 0,96 ; 0,50 → 0,78 ; 0,75 → 0,61 ; "
     "1,00 → 0,47 ; 1,50 → 0,28 ; 2,00 → 0,18 ; 2,70 → 0,11, à l'arrondi de la table",
     all(abs(SCI.chi_LT(l) - x) <= 0.005 + 1e-12 for l, x in ((0.25, 0.96), (0.50, 0.78), (0.75, 0.61), (1.00, 0.47),
@@ -359,8 +359,8 @@ print("\n=== 9. Lot B : ductilité de l'attache, SCI P358 §5.3 (3) (brief v12 �
 # tp ≤ k·d (nuance du plat) OU tw ≤ k·d (nuance de la poutre portée) ; k = 0,50 en S235 et S275, 0,42 en S355 ; au-delà :
 # non couvert. Recommandation, jamais un verdict ; le prédimensionnement suit la même règle. IPE 300 : t_w = 7,1 mm.
 import lot_b_ductilite as LB  # noqa: E402
-from acier.assemblages.poutre_poutre.plat_ame import note as NOTE_LB  # noqa: E402  (la note PDF : l'avis long y reste entier)
-LB.jouer(chk, moteur.compute, "IPE 300", NOTE_LB.generer_note)
+from acier.assemblages.poutre_poutre.plat_ame import note_a3 as NOTE_LB  # noqa: E402  (la note A3 : l'avis long y reste entier)
+LB.jouer(chk, moteur.compute, "IPE 300", NOTE_LB)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

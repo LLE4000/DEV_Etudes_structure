@@ -463,9 +463,6 @@ POSES: Dict[str, Tuple[Tuple[float, float, float], ...]] = {
 }
 LIBELLES_POSES = {"debout": "tube debout sur platine", "paroi": "tube contre paroi", "sous_face": "sous-face",
                   "perso": "orientation personnalisée"}
-REPERES_EFFORTS = {"profil": "repère du profilé (N, V_y, V_z, M_y, M_z, T : ils suivent le tube)",
-                   "chantier": "repère du chantier (X, Y, Z fixes ; Z vers le haut)"}
-EFFORTS_CHANTIER = ("FX", "FY", "FZ", "MX", "MY", "MZ")
 TOL_BASE = 1e-3                 # une base saisie à trois décimales (cos 30° = 0,866) est acceptée, puis rendue exacte
 
 

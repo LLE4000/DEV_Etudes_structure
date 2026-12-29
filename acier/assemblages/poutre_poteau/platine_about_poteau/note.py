@@ -1,43 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Note de calcul de la platine d'about sur poteau — DEUX pages A4 paysage,
-par SOUS-CLASSEMENT, pas par recopie (`POUTRE_POTEAU.md` §10.8) :
+"""Platine d'about sur poteau — ce que sa note A3 lit ici (``note_a3.py``, à côté), par SOUS-CLASSEMENT, pas par
+recopie (`POUTRE_POTEAU.md` §10.8) :
 
-- la page 1 est celle de la famille : ``plat_ame.note.Note`` a été écrite
-  pour cela (attributs de classe TITRE_NOTE, SYN, SCH, COL2, COL3, NORME,
-  LEGENDE, NOTATIONS, REF et méthodes ``entete``, ``hypotheses``,
-  ``alerte``, ``ref``). Seuls le titre, les tables des colonnes 2 et 3,
-  l'en-tête compact et le bloc HYPOTHÈSES sont propres à ce module ;
-  ``colonne_dessins`` empile déjà ÉLÉVATION + VUE EN PLAN (la coupe A-A ne
-  va qu'en page 2) ;
-- la page 2 « PLAN DE PRINCIPE » est celle du module doubles cornières
-  (``PlanPrincipe`` : échelles normalisées, dispositions, cartouche), avec
-  les trois vues de CET assemblage et un cartouche dont la case des
-  profilés devient « POTEAU · POUTRE » et celle de l'assemblage porte le
-  CAS D'APPUI.
+- ``Note`` : le bandeau de la famille (``plat_ame.note.Note``), avec l'en-tête de CET assemblage (``lignes_entete``)
+  et ses alertes ;
+- ``segments_hypotheses`` : les hypothèses, segment par segment, chacun avec sa forme courte quand il en a une ;
+- ``PlanPrincipePP`` : la page « PLAN DE PRINCIPE » du module doubles cornières (``PlanPrincipe`` : échelles
+  normalisées, dispositions, cartouche), avec les trois vues de CET assemblage — élévation, vue en plan, coupe A-A — et
+  un cartouche dont la case des profilés devient « POTEAU · POUTRE » et celle de l'assemblage porte le CAS D'APPUI.
+
+La mise en page A4 de cette note est retirée (29/12/2026, étape 5 de la migration) : le site n'imprime que la note A3.
 """
-import os
-import tempfile
-from datetime import datetime
 
-from reportlab.lib.pagesizes import A4, landscape
 
-from ndc_pdf.kit import Doc
-from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
 from acier.assemblages import gamma_m1 as GM
 from . import schemas, synthese
 from .entrees import VISSERIE_DEFAUT
-from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
-from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
+from acier.assemblages.note_kit import coefficients, MSB, segment_maintien
+from .notation import ligne_alerte, ref_courte
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from acier.assemblages import ed_saisi as ES
 
-A4L = landscape(A4)
-
 TITRE = "Assemblage poutre–poteau — platine d'about de hauteur partielle"
-VARIANTES = ("toutes", "eta")
 
 
 def lignes_entete(R):
@@ -127,33 +114,16 @@ def segments_hypotheses(R):
     return seg
 
 
-def lignes_hypotheses(R):
-    """Trois lignes de ≤ 110 caractères, « MSB P5 » une fois par ligne si possible ; une ligne
-    de plus quand plusieurs cas se cumulent (défaut D1 du dossier de contrôle,
-    lot de clôture du 27/11/2026) : la note s'imprime toujours."""
-    return empaqueter_au_mieux(segments_hypotheses(R), n_max=3, larg=110, une_fois=MSB)
-
-
-# ------------------------------------------------------------- page 1
+# ------------------------------------------------------------- bandeau
 class Note(NoteFamille):
-    """La page 1 de la famille, avec les tables, l'en-tête et les hypothèses
-    de CET assemblage. Les cinq tables sont toujours imprimées : le groupe
-    « Poteau porteur » n'est jamais vide (la platine est boulonnée)."""
+    """Le bandeau de la famille (``plat_ame.note.Note``), avec le titre, la synthèse, l'en-tête et les références
+    courtes de CET assemblage."""
     TITRE_NOTE = TITRE
     SYN = synthese
-    SCH = schemas
-    COL2 = ("boulons", "platine", "soudure")
-    COL3 = ("portee", "poteau")
-    NORME = "(γM0 : ANB belge)"
-    LEGENDE = LEGENDE_REFERENCES
-    NOTATIONS = NOTATIONS_COURTES
     REF = staticmethod(ref_courte)
 
     def entete(self, R):
         return lignes_entete(R)
-
-    def hypotheses(self, R):
-        return lignes_hypotheses(R)
 
     def alerte(self, a, R):
         return ligne_alerte(a, R)
@@ -198,51 +168,3 @@ class PlanPrincipePP(PlanPrincipe):
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
         self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
 
-
-def _essai(R, doc_meta, variante, chemin):
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n = Note(R, doc_meta, variante)
-    w = n.construire(d)
-    d.save()
-    return list(w)
-
-
-def generer_note(R, infos=None, chemin=None):
-    """La note (bytes) : page 1 de calcul, page 2 « PLAN DE PRINCIPE »."""
-    global derniers_avertissements, derniere_variante, derniere_echelle, derniere_disposition
-    infos = infos or {}
-    doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-    doc_meta["titre"] = "Note de calcul"
-    doc_meta["visserie"] = infos.get("visserie", "")
-    doc_meta[SANS_TAUX] = bool(infos.get(SANS_TAUX))          # la note sans les taux (note_kit)
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_platine_about_poteau_")
-        os.close(fd)
-    retenue = VARIANTES[-1]
-    warn = []
-    for v in VARIANTES:
-        warn = _essai(R, doc_meta, v, chemin)
-        retenue = v
-        if not warn:
-            break
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
-    d.new_page(A4L)
-    n1 = Note(R, doc_meta, retenue)
-    warn = list(n1.construire(d))
-    d.new_page(A4L)
-    pp = PlanPrincipePP(R, doc_meta)
-    warn += pp.construire(d)
-    d.save()
-    derniere_variante = retenue
-    derniers_avertissements = warn
-    derniere_echelle = getattr(pp, "echelle", None)
-    derniere_disposition = getattr(pp, "disposition", None)
-    with open(chemin, "rb") as fh:
-        return fh.read()
-
-
-derniers_avertissements = []
-derniere_variante = None
-derniere_echelle = None
-derniere_disposition = None

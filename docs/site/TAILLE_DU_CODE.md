@@ -790,3 +790,137 @@ ne change. Le tableau se lit face à la livraison précédente.
   est l'affaire de l'étape 5, les doublons.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 176 645 (−24 995, −12,4 %) ; les tests, à part :
   157 268 → 149 187.
+
+## Mesure du 29/12/2026 — migration, étape 5, première livraison : les mises en page retirées et les copies réunies (commit 253a6970)
+
+Première livraison de l'étape 5, les doublons (`docs/site/MIGRATION_ETAPE_5.md` ; la mesure :
+`docs/site/mesures/2026-12-29_notes_retirees_et_copies.md`). Rien de ce que le site calcule, affiche ou imprime ne
+change. Le tableau se lit face à la livraison précédente.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis 4-B (commit 66dba26f) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 3 172 | 4 748 | 13 | −798 |
+| Dalles et prédalles | 4 459 | 7 084 | 18 | −505 |
+| Charges sur plancher | 6 817 | 9 512 | 25 | −3 |
+| Fondations de grues | 5 844 | 8 055 | 21 | −6 |
+| Taux d'armature | 2 270 | 3 197 | 9 | −4 |
+| Enrobage | 1 092 | 1 572 | 7 | −3 |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 590 | 17 393 | 41 | −53 |
+| Catalogue des profilés | 2 277 | 3 280 | 9 | −8 |
+| Cornières | 4 142 | 6 319 | 16 | −4 |
+| Flambement | 1 508 | 2 144 | 8 | −2 |
+| Assemblages métalliques | 26 123 | 37 872 | 150 | −2 139 |
+| Soudures | 14 115 | 19 333 | 38 | −102 |
+| Garde-corps | 6 464 | 8 975 | 15 | −9 |
+| Poutres bois | 2 413 | 3 648 | 11 | −4 |
+| Rigidité du sol | 5 246 | 7 446 | 12 | −1 |
+| Générateur SAF | 7 116 | 9 961 | 28 | −20 |
+| Prix des grues | 5 713 | 7 148 | 22 | −6 |
+| Bibliothèques (béton, acier, autres) | 12 133 | 16 294 | 44 | −9 |
+| Code commun (écran, note PDF, construction) | 28 754 | 40 805 | 136 | −14 |
+| **Total du site** | **156 485** | **222 318** | **651** | **−3 690** |
+| Outils, maquettes et scripts des docs (hors site) | 16 470 | 20 748 | 100 | — |
+| Tests (hors site) | 149 232 | 191 335 | 370 | +45 |
+
+À lire :
+
+- **Hors tests : 176 645 → 172 955 (−3 690).** C'est la première livraison qui retire des lignes depuis le retrait de
+  Streamlit. Trois modules portent l'essentiel : les assemblages (−2 139 : la page A4 de leurs notes, que le site
+  n'imprimait plus, et leurs lectures réunies en trois modules communs), les poutres (−798) et les dalles (−505) :
+  l'ancienne mise en page de leurs notes et la seconde table des treillis.
+- **Les tests, à part : 149 232 lignes** (+45) : les contrôles qui lisaient la page A4 lisent la note A3, par une aide
+  nouvelle (`tests/note_a3_lue.py`).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 172 955 (−28 685, −14,2 %) ; les tests, à part :
+  157 268 → 149 232.
+
+## Mesure du 29/12/2026 — migration, étape 5, seconde livraison : les notes sur le calcul du moteur (commit c408c81a)
+
+Seconde livraison de l'étape 5 (`docs/site/MIGRATION_ETAPE_5.md` ; la mesure :
+`docs/site/mesures/2026-12-29_notes_sur_le_calcul_du_moteur.md`). Les notes des poutres, des dalles et des prédalles
+lisent le calcul du moteur au lieu de le refaire ; aucune note ne change. Le commit mesuré porte le code de `6dcba7cc`, la
+tête contrôlée : il n'y ajoute qu'un document. Le tableau se lit face à la première livraison.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis la première livraison (commit 253a6970) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 739 | 4 148 | 11 | −433 |
+| Dalles et prédalles | 4 112 | 6 583 | 17 | −347 |
+| Charges sur plancher | 6 817 | 9 512 | 25 | — |
+| Fondations de grues | 5 844 | 8 055 | 21 | — |
+| Taux d'armature | 2 270 | 3 197 | 9 | — |
+| Enrobage | 1 092 | 1 572 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 174 | 1 705 | 12 | — |
+| Choix de profilé | 11 590 | 17 393 | 41 | — |
+| Catalogue des profilés | 2 277 | 3 280 | 9 | — |
+| Cornières | 4 142 | 6 319 | 16 | — |
+| Flambement | 1 508 | 2 144 | 8 | — |
+| Assemblages métalliques | 26 123 | 37 872 | 150 | — |
+| Soudures | 14 115 | 19 333 | 38 | — |
+| Garde-corps | 6 464 | 8 975 | 15 | — |
+| Poutres bois | 2 413 | 3 648 | 11 | — |
+| Rigidité du sol | 5 246 | 7 446 | 12 | — |
+| Générateur SAF | 7 116 | 9 961 | 28 | — |
+| Prix des grues | 5 713 | 7 148 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 133 | 16 294 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 754 | 40 805 | 136 | — |
+| **Total du site** | **155 705** | **221 217** | **648** | **−780** |
+| Outils, maquettes et scripts des docs (hors site) | 16 475 | 20 759 | 100 | +5 |
+| Tests (hors site) | 149 236 | 191 411 | 370 | +4 |
+
+- **Hors tests : 172 955 → 172 180 (−775).** Deux modules : les poutres (−433) et les dalles (−347) perdent la seconde
+  copie du calcul de leurs notes et l'ancienne entrée ; le dossier `modules/` n'existe plus.
+- **Les tests, à part : 149 236 lignes** (+4).
+- **L'étape 5 a réduit** : 176 645 lignes hors tests à son départ, 172 180 après ses deux livraisons (−4 465, −2,5 %). Le
+  site seul passe de 160 175 à 155 705 lignes.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 172 180 (−29 460, −14,6 %) ; les tests, à part : 157 268 →
+  149 236.
+
+## Mesure du 29/12/2026 — migration, étape 6 : le rangement, le complément de l'étape 5, la charte visible (commit 1dff41a1)
+
+L'étape 6 (`docs/site/MIGRATION_ETAPE_6.md`), le complément de l'étape 5 et la partie visible de la charte de l'écran,
+contrôlés et mis en ligne ensemble (la mesure : `docs/site/mesures/2026-12-29_rangement.md`). Rien de ce que le site
+calcule ou imprime ne change ; à l'écran, 35 réglages de taille bougent d'un demi-pixel. Le tableau se lit face à l'étape
+5. Mesuré sur `1dff41a1` ; les trois commits de correction de la porte n'ajoutent aucune ligne de code (quatre lignes de
+commentaire).
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis l'étape 5 (commit c408c81a) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 739 | 4 148 | 11 | — |
+| Dalles et prédalles | 4 112 | 6 583 | 17 | — |
+| Charges sur plancher | 6 817 | 9 512 | 25 | — |
+| Fondations de grues | 5 844 | 8 055 | 21 | — |
+| Taux d'armature | 2 270 | 3 197 | 9 | — |
+| Enrobage | 1 092 | 1 572 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 295 | 6 | — |
+| Données béton | 1 173 | 1 704 | 12 | −1 |
+| Choix de profilé | 11 590 | 17 393 | 41 | — |
+| Catalogue des profilés | 2 276 | 3 279 | 9 | −1 |
+| Cornières | 4 142 | 6 319 | 16 | — |
+| Flambement | 1 508 | 2 144 | 8 | — |
+| Assemblages métalliques | 24 033 | 35 442 | 152 | −2 090 |
+| Soudures | 14 114 | 19 332 | 38 | −1 |
+| Garde-corps | 6 464 | 8 975 | 15 | — |
+| Poutres bois | 2 412 | 3 647 | 11 | −1 |
+| Rigidité du sol | 5 246 | 7 446 | 12 | — |
+| Générateur SAF | 7 116 | 9 961 | 28 | — |
+| Prix des grues | 5 713 | 7 148 | 22 | — |
+| Bibliothèques (béton, acier, autres) | 12 112 | 16 278 | 44 | −21 |
+| Code commun (écran, note PDF, construction) | 28 241 | 40 158 | 136 | −513 |
+| **Total du site** | **153 077** | **218 120** | **650** | **−2 628** |
+| Outils, maquettes et scripts des docs (hors site) | 16 996 | 21 439 | 101 | +521 |
+| Tests (hors site) | 151 246 | 193 956 | 380 | +2 010 |
+
+- **Hors tests : 172 180 → 170 073 (−2 107) ; les tests, à part : 149 236 → 151 246 (+2 010).** L'étape 6 range, elle ne
+  réduit pas : le site, les outils et les tests ensemble passent de 321 416 à 321 319 lignes (−97).
+- **Ce qui quitte le site n'est pas supprimé.** La validation des exemples publiés des assemblages rejoint les tests (−2
+  090 au module, avec le complément de l'étape 5) ; le générateur des maquettes, que la construction ne charge plus,
+  rejoint les outils (−513 au code commun, +521 aux outils).
+- **Ce qui part vraiment** : les aides recopiées d'un moteur d'assemblage à l'autre (le complément de l'étape 5) et 24
+  lignes de réglages de la charte. Le rangement, lui, ajoute les neuf fichiers d'exemples et le catalogue des modules.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 170 073 (−31 567, −15,7 %) ; les tests, à part : 157 268 →
+  151 246.

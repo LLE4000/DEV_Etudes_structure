@@ -4,11 +4,8 @@
   "ndc_pdf/build.py": "l'outil de démonstration du kit (« dix palettes », python -m ndc_pdf.build) : aucune note du site ne le lit ; à trancher à l'étape 7, avec le code que rien n'atteint"
  },
  "tailles": {
-  "acier/assemblages/pied_poteau/platine_beton/manuel/note.py": 4,
-  "acier/assemblages/pied_poteau/platine_beton/note.py": 4,
-  "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 28,
-  "acier/assemblages/poutre_poutre/eclisses/note.py": 10,
-  "acier/assemblages/poutre_poutre/plat_ame/note.py": 28,
+  "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 17,
+  "acier/assemblages/poutre_poutre/plat_ame/note.py": 17,
   "acier/corniere/note_a3_plan.py": 4,
   "acier/corniere/note_a3_textes.py": 15,
   "acier/garde_corps/note.py": 30,
@@ -24,11 +21,9 @@
   "api_web/note_saf.py": 21,
   "api_web/prix_grues_rapport.py": 37,
   "bois/poutre/note.py": 7,
-  "modules/export_pdf.py": 6,
-  "modules/export_pdf_dalle.py": 2,
   "ndc_pdf/styles.py": 29,
   "plancher/charges/note.py": 24
  },
- "total": 323,
+ "total": 275,
  "raisons": {}
 }

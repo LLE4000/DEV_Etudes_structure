@@ -44,6 +44,7 @@ with open("acier/reference/reference_double_corniere.json", encoding="utf-8") as
 # SON matériau (EN 1993-1-1 tableau 3.1, sans épaisseur : S355 355/510). Le harnais suit : les notes prennent la table
 # belge (tableau 3.3 ANB) — écart nommé et contrôlé par tests/test_assemblages_parite.py §4 et §5.
 from acier.assemblages import materiau as _MT  # noqa: E402
+from acier.assemblages.synthese_commune import refs_fusionnees  # noqa: E402
 _MT.table_du_site = _corrige(REF)
 
 print("=== 1. Substitutions numériques ===")
@@ -145,7 +146,7 @@ m = synthese.matrice_cornieres(R0)
 chk("matrice des cornières : pression diamétrale A et B, max = la plus sollicitée",
     m[0]["lab"] == "Pression diamétrale" and m[0]["A"]["key"] == "pdA" and m[0]["B"]["key"] == "pdB"
     and m[0]["max"]["key"] == ("pdA" if R0.ck["pdA"].eta >= R0.ck["pdB"].eta else "pdB"))
-chk("refs_fusionnees sans doublon", synthese.refs_fusionnees(["Tab. 3.4 · MSB P5 §4.2.1.1", "Tab. 3.4"]) == "Tab. 3.4 · MSB P5 §4.2.1.1")
+chk("refs_fusionnees sans doublon", refs_fusionnees(["Tab. 3.4 · MSB P5 §4.2.1.1", "Tab. 3.4"]) == "Tab. 3.4 · MSB P5 §4.2.1.1")
 
 # le moteur des substitutions (acier/substitution.py, NA3 4/7) : un terme NÉGATIF élevé à une puissance s'écrit entre
 # parenthèses (« −244,2² » se lit −(244,2²) : la note A3 du joint par éclisses imprimait une valeur remplacée fausse

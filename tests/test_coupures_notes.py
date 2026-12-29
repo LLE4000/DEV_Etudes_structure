@@ -7,8 +7,8 @@ notes A3 avec et sans les taux, les notes béton, bois, garde-corps, plancher, f
 la Bibliothèque, les notes poutre et dalle, faites par le kit : ``api_web/note_poutre.py``, ``note_dalle.py``), chaque
 COUPURE VUE — deux lignes d'un même repli (``Doc.wrap``, ``riche.envelopper``, les substitutions de
 ``riche.formule_calee``, les replis écrits à part ; un ``Paragraph`` de reportlab serait vu aussi, mais aucune note du
-site n'en pose : ceux de ``modules/export_pdf*.py`` n'ont plus d'appelant) posées l'une sous l'autre — et chaque texte
-TRONQUÉ par « … » sont jugés par ``tests/outils_notes/juge_coupures.py`` (par la FORME, indépendant de LA règle qui
+site n'en pose : ceux de l'ancienne mise en page sont retirés depuis le 29/12/2026) posées l'une sous l'autre — et chaque
+texte TRONQUÉ par « … » sont jugés par ``tests/outils_notes/juge_coupures.py`` (par la FORME, indépendant de LA règle qui
 coupe, ``ndc_pdf/coupures.py`` : lot DH, étape 3, P5 ; sa table de paires : ``tests/test_coupures.py``).
 
 Le REGISTRE (``tests/donnees/registres/coupures_notes.json``) garde les fautes du 38a8e33, chacune marquée de sa
@@ -55,19 +55,28 @@ for s_, a_, b_, att_ in JC.CAS:
     vu_ = JC.juger(s_, a_, b_)
     chk(f"la règle ({s_}) : « {a_} ⏎ {b_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
 
-# le BANDEAU de la note A4 du plat d'âme (``_deux_lignes``, un repli écrit à part) : aucune source du corpus ne produit
-# cette note — son repli est relevé et jugé ici, sur l'avis long de l'étude SCI (constat de relecture du 16/12/2026 :
-# trois replis maison n'appelaient pas le relevé ; la légende de la grue et l'en-tête des tableaux A3, eux, sont dans
-# le corpus : leurs mutations rougissent la garde)
-sys.path.insert(1, RACINE)                                  # (le paquet du produit, pour la note A4)
+# le BANDEAU du plat d'âme (``_deux_lignes``, un repli écrit à part) : aucune source du corpus ne le produit — son repli
+# est relevé et jugé ici, sur l'avis long de l'étude SCI (constat de relecture du 16/12/2026 : trois replis maison
+# n'appelaient pas le relevé ; la légende de la grue et l'en-tête des tableaux A3, eux, sont dans le corpus : leurs
+# mutations rougissent la garde)
+# (29/12/2026, étape 5 — la suite SUIT : la mise en page A4 est retirée, et avec elle ``generer_note`` qui traçait ce
+#  bandeau. Le bandeau lui-même reste — la note A3 le réemploie — mais elle range les alertes à sa conclusion : à sa
+#  largeur, et sans alertes, ce repli n'a plus lieu sur le site. Tant que ``_deux_lignes`` existe, son relevé et sa
+#  coupure restent gardés : le bandeau est tracé ici à la largeur d'une page A4 paysage, celle où l'avis se replie)
+import io  # noqa: E402
+sys.path.insert(1, RACINE)                                  # (le paquet du produit, pour le bandeau)
 from acier.assemblages.poutre_poutre.plat_ame import moteur as _MPA  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import note as _NPA  # noqa: E402
+from ndc_pdf import kit as _K  # noqa: E402
 from ndc_pdf import releve_textes as _RT  # noqa: E402
+from reportlab.lib.pagesizes import A4 as _A4, landscape as _paysage  # noqa: E402
 
 with _RT.allume() as _r:
-    _pdf_a = _NPA.generer_note(_MPA.compute(dict(nuance_S="S460 N/NL", tp_u=12.5)), {})
+    _db = _K.Doc(io.BytesIO(), _paysage(_A4))
+    _db.new_page(_paysage(_A4))
+    _NPA.Note(_MPA.compute(dict(nuance_S="S460 N/NL", tp_u=12.5)), {"bureau": "", "date": "", "indice": "0"}, "toutes").bandeau(_db)
 _b = [x for x in _r.replis if x["sorte"] == "bandeau"]
-chk(f"le bandeau de la note A4 du plat d'âme est relevé ({len(_b)} repli(s)) et sa coupure est juste "
+chk(f"le bandeau du plat d'âme, tracé à la largeur A4, est relevé ({len(_b)} repli(s)) et sa coupure est juste "
     f"(convention « {JC.CONVENTION['bandeau']} »)",
     bool(_b) and all(len(x["lignes"]) == 2 and not JC.juger("bandeau", *x["lignes"]) for x in _b),
     [x["lignes"] for x in _b][:2])
@@ -76,10 +85,7 @@ chk(f"le bandeau de la note A4 du plat d'âme est relevé ({len(_b)} repli(s)) e
 # voit une coupure ou une troncature que par le RELEVÉ ; un point d'écriture qui perdrait son crochet (``RT.ACTIF.repli``
 # retiré de ``Doc.wrap``…) la rendrait AVEUGLE — et verte. Indépendants du corpus : relevé allumé, chaque point
 # d'écriture reçoit un texte d'essai trop large pour sa largeur et doit relever un repli (ou une troncature) de SA sorte
-import io  # noqa: E402
 from collections import Counter  # noqa: E402
-from reportlab.lib.pagesizes import A4 as _A4  # noqa: E402
-from ndc_pdf import kit as _K  # noqa: E402
 from ndc_pdf import mathx as _MX  # noqa: E402
 from ndc_pdf import riche as _RI  # noqa: E402
 from outils_notes.replis import coupures_vues  # noqa: E402

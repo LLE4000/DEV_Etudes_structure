@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 """Moteur « Dalle béton armé » (beton/dalle) : la PARITÉ GELÉE avec l'écran Streamlit modules/dalle.py v2.2, la
-référence d'origine, et la copie tenue de la base des treillis (beton/treillis.py ↔ modules/treillis.py). Chaque
-contrôle rougit si l'on retire ce qu'il protège.
+référence d'origine, et la base des treillis (beton/treillis.py : la seule depuis le 29/12/2026). Chaque contrôle
+rougit si l'on retire ce qu'il protège.
 
 (27/12/2026, migration vers le seul site, étape 3) L'écran est retiré avec l'application. Jusque-là cette suite chargeait
 chaque note dans l'état de l'écran, exécutait son calcul et son affichage, et comparait tout au moteur à 1e-9 près (les
 clés de _dimensionnement_compute_states, chaque couche, chaque face, les pourcentages et les lignes affichés). Ce qu'elle
 prouvait est gardé ainsi : sur les mêmes notes (bornes exactes comprises), la sortie ENTIÈRE du moteur est comparée à
 son empreinte de ce jour-là, où chaque grandeur était celle de l'écran (tests/parite_gelee). La seconde copie du calcul
-(la note PDF, modules/export_pdf_dalle._compute_section) reste comparée au moteur, sur les valeurs que le site traduit,
-par tests/test_note_dalle.py. Le fichier que l'écran écrivait n'existe plus, et son lecteur (beton/dalle/fichier.py)
-est retiré depuis le 28/12/2026 (migration, étape 4).
+(la note PDF, modules/export_pdf_dalle._compute_section) est retirée depuis le 29/12/2026 (migration, étape 5) : la note
+lit le moteur (tests/test_note_dalle.py, § 1). Le fichier que l'écran écrivait n'existe plus, et son lecteur
+(beton/dalle/fichier.py) est retiré depuis le 28/12/2026 (migration, étape 4).
 
   1. Données : classes de béton ; les défauts de l'écran (ils étaient LUS dans son état) : gelés ; la base des treillis
-     (beton/treillis.py) rend exactement ce que rend modules/treillis.py, fonction par fonction.
+     (beton/treillis.py) : ses dix treillis et chacune de ses fonctions, contrôlés sur des valeurs écrites ici.
   2. À la main : les cas des tests de l'écran recalculés ici en N et en mm.
   3. Parité gelée (plus de 60 notes, plusieurs dalles et sections) : toutes les grandeurs, chaque couche, chaque face,
      les états, les taux, les motifs, le statut et la vérification gouvernante de chaque dalle.
@@ -270,25 +270,44 @@ copie["C30/37"]["alpha_b"] = 1.0
 chk("classes_beton() rend une copie : la modifier ne change pas le calcul",
     M.verifier(M.nouvelle_dalle())["materiaux"]["alpha_b"] == FICHIER["C30/37"]["alpha_b"])
 
-from modules import treillis as TRS  # noqa: E402 — la base de l'écran (sans streamlit)
-
-chk("beton/treillis.py : la même base que modules/treillis.py (treillis, défaut, liste triée)",
-    TRB.TREILLIS_STANDARDS == TRS.TREILLIS_STANDARDS and TRB.TREILLIS_DEFAUT == TRS.TREILLIS_DEFAUT
-    and TRB.liste_choix() == TRS.liste_choix())
-ENTREES = (["10/10/100/100", "5/5/150/150", "9/9/150/150", "12/12/100/100", " 8 / 8 /150/150", "10.5/10/100/100", "abc", "",
-            "10/10/100", "0/10/100/100", "-6/6/100/100", "6/6/100/100/1", None, 12, "1e1/10/100/100"]
-           + [TRB.designation(t) for t in TRB.TREILLIS_STANDARDS])
-diff = [(f, x) for x in ENTREES for f in ("parse_designation", "as_treillis_mm2_m")
-        if getattr(TRB, f)(x) != getattr(TRS, f)(x)]
-diff += [("aire_barre_mm2", d) for d in (5, 6, 7, 8, 10, 12, 16, 20, 25, 32, 40, 6.5) if TRB.aire_barre_mm2(d) != TRS.aire_barre_mm2(d)]
-diff += [("as_barres_mm2_m", (d, e)) for d in (6, 8, 12, 40) for e in (0, -5, 25, 100, 150.0, 333, 500)
-         if TRB.as_barres_mm2_m(d, e) != TRS.as_barres_mm2_m(d, e)]
-diff += [("designation", t) for t in TRB.TREILLIS_STANDARDS + [(9.0, 9, 150.0, 150)] if TRB.designation(t) != TRS.designation(t)]
-chk(f"beton/treillis.py : chaque fonction rend, AU BIT PRÈS, ce que rend modules/treillis.py ({len(ENTREES) * 2 + 12 + 28 + 11} appels)",
-    not diff, diff[:4])
-fonctions = sorted(n.name for n in ast.parse(lire("modules", "treillis.py")).body if isinstance(n, ast.FunctionDef))
-chk(f"beton/treillis.py porte chaque fonction de modules/treillis.py ({', '.join(fonctions)})",
-    all(callable(getattr(TRB, f, None)) for f in fonctions), fonctions)
+# (29/12/2026, migration vers le seul site, étape 5) La seconde table des treillis — modules/treillis.py, la base de l'écran
+# Streamlit, que seule la note PDF lisait encore — est retirée : la note lit beton/treillis.py, comme le moteur. Jusque-là
+# les deux fichiers étaient comparés ici, fonction par fonction ; le jour du retrait, leurs huit définitions communes
+# étaient identiques à l'arbre de syntaxe près (docs/site/mesures/2026-12-29_notes_retirees_et_copies.md). Ce qui reste à
+# tenir est la base elle-même : ses dix treillis, écrits ici une seconde fois, et chaque fonction contrôlée sur des valeurs
+# écrites.
+BASE = [(5, 5, 150, 150), (6, 6, 150, 150), (7, 7, 150, 150), (6, 6, 100, 100), (8, 8, 150, 150), (8, 8, 100, 100),
+        (10, 10, 150, 150), (12, 12, 150, 150), (10, 10, 100, 100), (12, 12, 100, 100)]
+NOMS = ["5/5/150/150", "6/6/150/150", "7/7/150/150", "6/6/100/100", "8/8/150/150", "8/8/100/100", "10/10/150/150",
+        "12/12/150/150", "10/10/100/100", "12/12/100/100"]
+AS_BASE = [131, 188, 257, 283, 335, 503, 524, 754, 785, 1131]          # mm²/m, arrondis : π·Øl²/4 × 1000 / el
+chk(f"beton/treillis.py : la base ({len(BASE)} treillis, dans cet ordre), le treillis par défaut, la liste triée par section",
+    TRB.TREILLIS_STANDARDS == BASE and TRB.TREILLIS_DEFAUT == "10/10/100/100" and TRB.liste_choix() == NOMS
+    and [TRB.designation(t) for t in BASE] == NOMS,
+    (TRB.TREILLIS_STANDARDS, TRB.TREILLIS_DEFAUT, TRB.liste_choix()))
+chk(f"beton/treillis.py : la section de chacun des {len(BASE)} treillis, à la main (π·Øl²/4 × 1000 / el), est celle de la "
+    "nomenclature — 131 à 1 131 mm²/m",
+    [round(TRB.as_treillis_mm2_m(n)) for n in NOMS] == AS_BASE
+    and all(math.isclose(TRB.as_treillis_mm2_m(n), math.pi * t[0] ** 2 / 4 * 1000 / t[2], rel_tol=1e-12)
+            for n, t in zip(NOMS, BASE)),
+    [TRB.as_treillis_mm2_m(n) for n in NOMS])
+# une désignation lue : quatre nombres > 0 séparés par « / », les espaces et les décimales tolérés (tronquées) ; sinon None
+LUES = {"10/10/100/100": (10, 10, 100, 100), "5/5/150/150": (5, 5, 150, 150), "9/9/150/150": (9, 9, 150, 150),
+        "12/12/100/100": (12, 12, 100, 100), " 8 / 8 /150/150": (8, 8, 150, 150), "10.5/10/100/100": (10, 10, 100, 100),
+        "1e1/10/100/100": (10, 10, 100, 100), "abc": None, "": None, "10/10/100": None, "0/10/100/100": None,
+        "-6/6/100/100": None, "6/6/100/100/1": None, None: None, 12: None}
+diff = [(x, TRB.parse_designation(x)) for x, t in LUES.items() if TRB.parse_designation(x) != t]
+diff += [(x, TRB.as_treillis_mm2_m(x)) for x, t in LUES.items()
+         if not math.isclose(TRB.as_treillis_mm2_m(x), math.pi * t[0] ** 2 / 4 * 1000 / t[2] if t else 0.0, rel_tol=1e-12)]
+chk(f"beton/treillis.py : {len(LUES)} désignations lues comme écrit ici (bien écrites, avec espaces, décimales, mal écrites : "
+    "None), et leur section (0 quand elle ne se lit pas)", not diff, diff[:4])
+DIAMETRES_ = (5, 6, 7, 8, 10, 12, 16, 20, 25, 32, 40, 6.5)
+ESPACEMENTS_ = (0, -5, 25, 100, 150.0, 333, 500)
+diff = [("aire_barre_mm2", d) for d in DIAMETRES_ if not math.isclose(TRB.aire_barre_mm2(d), math.pi * d * d / 4, rel_tol=1e-12)]
+diff += [("as_barres_mm2_m", (d, e)) for d in (6, 8, 12, 40) for e in ESPACEMENTS_
+         if not math.isclose(TRB.as_barres_mm2_m(d, e), math.pi * d * d / 4 * 1000 / e if e > 0 else 0.0, rel_tol=1e-12)]
+chk(f"beton/treillis.py : l'aire d'un fil (π·Ø²/4, {len(DIAMETRES_)} diamètres) et la section de barres Ø/espacement "
+    f"({4 * len(ESPACEMENTS_)} couples ; 0 pour un espacement nul ou négatif), à la main", not diff, diff[:4])
 chk("est_canonique : la base est canonique, une désignation mal écrite ne l'est pas",
     all(TRB.est_canonique(TRB.designation(t)) for t in TRB.TREILLIS_STANDARDS)
     and not any(TRB.est_canonique(x) for x in (" 8 / 8 /150/150", "10.5/10/100/100", "abc", "", None, 12, "1e1/10/100/100")))

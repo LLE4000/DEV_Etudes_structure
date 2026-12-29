@@ -23,7 +23,9 @@ Coefficients partiels : ceux des autres assemblages du site (NBN EN 1993-1-1 ANB
 import math
 
 from acier.assemblages import gamma_m1 as GM
-from acier.bibliotheques import DB, PERSO, noms
+from acier.bibliotheques import PERSO
+from acier.assemblages.entrees_communes import (ACIERS, BOULONS, cat_non_A as _cat_non_A, champ as _c, CLASSES,
+    lectures, OUI_NON, perso_P, PROFILS)
 
 EXT, INT, DEUX = "Extérieur", "Intérieur", "Extérieur + intérieur"
 DISPOSITIONS = [EXT, INT, DEUX]
@@ -73,18 +75,8 @@ NUM = (["g_j"]
 # les nombres qui COMPTENT (entiers ≥ 1) et leur plafond
 ENTIERS = {"nr_s": RANGEES_MAXI, "nr_i": RANGEES_MAXI, "nr_w": RANGEES_MAXI, "nc_w": COLONNES_MAXI}
 
-PROFILS = [PERSO] + noms(DB["profils"])
-ACIERS = noms(DB["aciers"]) + [PERSO]
-BOULONS = noms(DB["boulons"])
-CLASSES = noms(DB["classes"])
-OUI_NON = ["Oui", "Non"]
-
 
 # --------------------------------------------------------------- conditions d'affichage
-def perso_P(u):
-    return u.get("profil_P") == PERSO
-
-
 def asymetrique(u):
     return u.get("sym") == "Non"
 
@@ -110,10 +102,6 @@ def _du_groupe(X):
     return lambda u: _visible(u, X)
 
 
-def _cat_non_A(u):
-    return u.get("cat") != "A"
-
-
 def _els_ou_B(u):
     return u.get("els") == "Oui" or u.get("cat") == "B"
 
@@ -121,11 +109,6 @@ def _els_ou_B(u):
 def _acier_perso(u):
     cles = ["nuance_P", "nuance_s", "nuance_w"] + (["nuance_i"] if asymetrique(u) else [])
     return PERSO in [u.get(k) for k in cles]
-
-
-def _c(k, l, t="n", o=None, un=None, h=None, si=None):
-    """Un champ : clé, libellé, type (n nombre / s choix / x texte), options, unité, aide, condition d'affichage."""
-    return dict(k=k, l=l, t=t, o=o, un=un, h=h, si=si)
 
 
 def _champs_semelle(X, nom):
@@ -222,28 +205,8 @@ GROUPES = [
             _c("k_e2", "Pince e2 = k × d0 (minimum normatif 1,2)", un="-")]),
 ]
 
-UNITE = {}
-CHAMPS = {}
-for _g in GROUPES:
-    for _f in _g["f"]:
-        UNITE[_f["k"]] = " " + _f["un"] if _f.get("un") and _f["un"] != "-" else ""
-        CHAMPS[_f["k"]] = _f
-
-
-def groupes_visibles(u):
-    """Les groupes et champs affichables pour l'état ``u``."""
-    out = []
-    for g in GROUPES:
-        if g.get("si") and not g["si"](u):
-            continue
-        champs = [f for f in g["f"] if not f.get("si") or f["si"](u)]
-        out.append((g, champs))
-    return out
-
-
-def champ_visible(u, k):
-    """Le champ ``k`` est-il affiché dans la configuration ``u`` ?"""
-    return any(f["k"] == k for _, fs in groupes_visibles(u) for f in fs)
+# les unités et les champs par clé, les groupes et les champs visibles, la relecture d'un état enregistré
+UNITE, CHAMPS, groupes_visibles, champ_visible, charger_json = lectures(GROUPES, defaults)
 
 
 # ------------------------------------------------------------------ le tableau des combinaisons
@@ -288,14 +251,3 @@ def noms_ecrits(combis):
     RANG, jamais par leur nom."""
     lus = [c["nom"] for c in combis]
     return [nom if lus.count(nom) == 1 else f"{nom} (n° {i + 1})" for i, nom in enumerate(lus)]
-
-
-def charger_json(objet):
-    """Fusion d'un fichier enregistré sur les défauts, clé par clé (les clés inconnues sont ignorées)."""
-    d = defaults()
-    if not isinstance(objet, dict):
-        raise ValueError("Structure JSON inattendue")
-    for k in d:
-        if k in objet:
-            d[k] = objet[k]
-    return d

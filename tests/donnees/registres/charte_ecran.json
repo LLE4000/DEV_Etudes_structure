@@ -1,76 +1,51 @@
 {
  "lire": "outils/charte_ecran.py --registre : les familles, graisses et tailles de police écrites EN DUR dans les feuilles du site, hors des jetons de la charte. Ce registre ne peut que rétrécir (tests/test_charte_ecran.py) ; c'est la liste de travail du second temps de la livraison 4-C.",
- "total": 117,
+ "total": 82,
  "raisons": {
   "bibliotheque-autres.css · .sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "bibliotheque-autres.css · .sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "charte.css · .oldprev span { font: var(--g-noir) 22px/1.1 var(--font-display) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
+  "charte.css · sub { font-size: max(.72em, 8px) }": "la règle générale des indices, avec son plancher de lisibilité : 72 % de son texte, jamais sous 8 px (29/12/2026, partie visible du second temps)",
+  "modules/armatures.css · .arm-tab thead th small { font-size: 9.5px }": "tient une mise en page : à 10 px, le tableau des armatures dépasse son cadre de 1 px sur un écran de 1440 px (trouvé par le parcours au navigateur, 29/12/2026)",
+  "modules/armatures.css · .arm-tab thead th.g .ou { font-size: 9.5px }": "tient une mise en page : à 10 px, le tableau des armatures dépasse son cadre de 1 px sur un écran de 1440 px (trouvé par le parcours au navigateur, 29/12/2026)",
   "modules/armatures.css · @media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "modules/donnees_beton.css · @media (min-width: 701px) .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "site.css · .field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)"
  },
  "ecarts": {
   "bibliotheque-acier.css": {
-   ".bbl-autres sub { font-size: 8px }": 1,
-   ".bbl-cl sub { font-size: 8px }": 1,
    ".bbl-ctl th sub, .bbl-ctl td sub { font-size: 8px }": 1,
-   ".bbl-leg sub { font-size: 8.5px }": 1,
-   ".bbl-mat thead th.k small sub { font-size: 8px }": 1,
-   ".bbl-mat thead th.k small { font-size: 9.5px }": 1,
-   ".bbl-mat thead tr.r1 th sub { font-size: 8.5px }": 1,
-   ".bbl-note sub { font-size: 8px }": 1,
-   ".bbl-schema sub { font-size: 8px }": 1,
-   ".bbl-v > div.res dd b { font-size: 14.5px }": 1,
-   ".bbl-v dt sub, .bbl-v dd sub { font-size: 8.5px }": 1,
    ".bib-plus-cols .fchip small { font-size: 9.5px }": 1,
    ".bib-pose .bib-pt sub { font-size: 8.5px }": 1,
-   ".brs-cmp-n sub { font-size: 8px }": 1,
-   ".brs-cond sub { font-size: 8.5px }": 1,
    ".brs-fig figcaption sub { font-size: 8px }": 1,
-   ".brs-hyp sub { font-size: 8px }": 1,
    ".brs-nom { font-size: 17px }": 1,
-   ".brs-refs .brs-lieu sub { font-size: 8px }": 1,
-   ".brs-t1 .s sub { font-size: 8.5px }": 1,
-   ".brs-t2 sub { font-size: 8px }": 1,
-   "@media (max-width: 700px) .brs-mat thead th.k small { font-size: 8.5px }": 1,
    "@media (min-width: 1100px) and (max-width: 1279px) .bib-pf-n .bib-val { font-size: 22px }": 1
   },
   "bibliotheque-autres.css": {
    ".fo-leg sub { font-size: 8.5px }": 1,
    ".fo-s > h3 sub { font-size: 9.5px }": 1,
    ".fo-t h2 { font-size: 18px }": 1,
-   ".fo-tab sub { font-size: 8.5px }": 1,
-   ".rdm-hyp sub { font-size: 8.5px }": 1,
    ".rdm-st th sub, .rdm-st td sub { font-size: 8.5px }": 1,
    ".sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": 1,
-   ".sq-forme { font-size: 14.5px }": 1,
    ".sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": 1,
    ".sq-titre { font-size: 17px }": 1,
    "@container (min-width: 800px) .fo-flux > .fo-dessin .rdm-svg-plaque text, .fo-flux > .fo-dessin .rdm-svg-section text { font-size: 15.5px }": 1,
    "@media (max-width: 1200px) and (min-width: 901px) .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 15px }": 1,
    "@media (max-width: 700px) .fo-t h2 { font-size: 16.5px }": 1,
    "@media (max-width: 700px) .rdm .rdm-dessin .fo-svg text .ind { font-size: 15px }": 1,
-   "@media (max-width: 700px) .sq-b { font-size: 9.5px }": 1,
    "@media (max-width: 700px) .sq-s-champ { font-size: 18px }": 1,
    "@media print .bib-sources { font-size: 9.5px }": 1,
    "@media print .rdm-st { font-size: 9.5px }": 1
   },
   "bibliotheque-beton.css": {
-   ".bib-anc td.cur small { font-size: 9.5px }": 1,
-   ".bib-cle dd i sub { font-size: 8px }": 1,
-   ".bib-cle dt sub { font-size: 8.5px }": 1,
    ".bib-feu td .c-b i sub { font-size: 7.5px }": 1,
    ".bib-feu td .c-b i, .bib-feu td .c-a i:first-child { font-size: 9.5px }": 1
   },
   "bibliotheque.css": {
-   ".bib-fc td.fc sub, .bib-fc td.rg sub { font-size: 8.5px }": 1,
-   ".bib-fc th.nm .s sub { font-size: 9.5px }": 1,
    ".bib-feu td small { font-size: 9.5px }": 1,
    ".bib-notes sub { font-size: 8.5px }": 1,
    ".bib-pt sub { font-size: 8.5px }": 1,
    ".bib-puces .fchip small, .bib-plus-c .fchip small { font-size: 9.5px }": 1,
-   ".bib-sym sub { font-size: 9.5px }": 1,
-   ".bib-tab thead th.k small { font-size: 9.5px }": 1,
    ".bib-val { font-size: 30px }": 1,
    "@media (max-width: 700px) .bib-val { font-size: 24px }": 1
   },
@@ -78,7 +53,6 @@
    "@media (max-width: 700px) .bu-profil > .avatar.xl { font-size: 18px }": 1,
    "@media (max-width: 700px) .bu-profil > .avatar.xl.n4, .bu-profil > .avatar.xl.n5 { font-size: 15px }": 1,
    "@media (max-width: 700px) .bu-proj .list .head .btn.primary { font-size: 14.5px }": 1,
-   "@media (max-width: 700px) .bu-proj .node { font-size: 14.5px }": 1,
    "@media (max-width: 700px) .bu-titre { font-size: 22px }": 1
   },
   "charte.css": {
@@ -88,14 +62,13 @@
    "@media (max-width: 700px) .hello .h1 { font-size: 24px }": 1,
    "@media (max-width: 700px) .mhead .ttl { font-size: 17px }": 1,
    "@media (max-width: 700px) .mtop .t b { font-size: 14.5px }": 1,
-   "sub { font-size: .72em }": 1
+   "sub { font-size: max(.72em, 8px) }": 1
   },
   "etabli.css": {
    ".et-fi-t .dim sub { font-size: 8.5px }": 1,
    ".et-fiche-xt thead th sub { font-size: 8.5px }": 1,
    ".et-tag.l { font-size: 9.5px }": 1,
-   "@media (max-width: 700px) .et-rp.mot .l > b { font-size: 18px }": 1,
-   "@media (max-width: 700px) .verdict.gv .gov b { font-size: 14.5px }": 1
+   "@media (max-width: 700px) .et-rp.mot .l > b { font-size: 18px }": 1
   },
   "modules/age.css": {
    ".age-obj .age-ores sub { font-size: 75% }": 1,
@@ -106,19 +79,14 @@
    ".arm-tab thead th.g .ou { font-size: 9.5px }": 1,
    "@media (min-width: 701px) .arm-tab { font-size: clamp(var(--t-mini-s), calc((100cqw - 226px) / 32.5), var(--t-texte-s)) }": 1
   },
-  "modules/bois.css": {
-   ".bo-combs sub { font-size: 8.5px }": 1
-  },
   "modules/catalogue.css": {
    ".cat-cols .case small { font-size: 9.5px }": 1,
-   ".cat-fiche td.s sub { font-size: 9.5px }": 1,
    ".cat-t .cat-k { font-size: 9.5px }": 1,
    ".cat-t .cat-tag { font-size: 9.5px }": 1
   },
   "modules/donnees_beton.css": {
    ".db-dout .db-ex { font-size: .85em }": 1,
    ".db-feu td small { font-size: 9.5px }": 1,
-   ".db-fiche td.s sub { font-size: 9.5px }": 1,
    ".db-tab thead th small { font-size: 9.5px }": 1,
    ".db-vig { font-size: 17px }": 1,
    "@media (min-width: 701px) .db-arm { font-size: clamp(var(--t-mini-s), calc((100cqw - 112px) / 47), var(--t-texte-s)) }": 1
@@ -155,9 +123,7 @@
    ".avatar.sm.n5 { font-size: 8px }": 1,
    ".avatar.xl { font-size: 22px }": 1,
    ".avatar.xl.n4, .avatar.xl.n5 { font-size: 19px }": 1,
-   ".field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": 1,
-   "@media (max-width: 700px) .accueil .hello .btn.big { font-size: 14.5px }": 1,
-   "@media (max-width: 700px) .mtabs .seg button { font-size: 14.5px }": 1
+   ".field.area textarea { font: var(--t-texte-s)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }": 1
   }
  }
 }

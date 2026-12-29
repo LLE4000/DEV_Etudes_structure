@@ -5,7 +5,7 @@ carte commune (api_web/assemblages.py) — leurs sections de données, leurs lib
 formules, leurs dessins, les mots de leurs propositions.
 
 Les moteurs sont ceux du dépôt (acier/assemblages/poutre_poutre/<config>/ : entrees, moteur, synthese, formules,
-notation, benchmark, schemas), importés SANS leurs fichiers d'écran. Les quelques textes de l'écran Streamlit qu'on ne
+notation, exemples, schemas), importés SANS leurs fichiers d'écran. Les quelques textes de l'écran Streamlit qu'on ne
 peut pas importer (ils vivent dans ecran_resultats.py, qui charge streamlit) sont des COPIES NOMMÉES, liées à
 l'original par tests/test_api_web_assemblages.py : ``NON_REVERIFIES_*`` et les « paramètres retenus ».
 
@@ -13,15 +13,16 @@ Les rubriques du cadre Données (revue du 25/11/2026) : Assemblage · Poutres (l
 grugeage : « comme ça on définit un peu la géométrie ») · la pièce d'attache · Boulons · [Soudures] · Efforts ELU ·
 Options.
 """
-from acier.assemblages.poutre_poutre.doubles_cornieres import (benchmark as BDC, entrees as EDC, formules as FDC,
+from acier.assemblages.poutre_poutre.doubles_cornieres import (entrees as EDC, exemples as XDC, formules as FDC,
                                                               moteur as MDC, notation as NDC, schemas as SDC,
                                                               synthese as YDC)
-from acier.assemblages.poutre_poutre.plat_ame import (benchmark as BPA, entrees as EPA, formules as FPA, moteur as MPA,
+from acier.assemblages.poutre_poutre.plat_ame import (entrees as EPA, exemples as XPA, formules as FPA, moteur as MPA,
                                                      notation as NPA, schemas as SPA, synthese as YPA)
-from acier.assemblages.poutre_poutre.platine_about import (benchmark as BPB, entrees as EPB, formules as FPB,
+from acier.assemblages.poutre_poutre.platine_about import (entrees as EPB, exemples as XPB, formules as FPB,
                                                           moteur as MPB, notation as NPB, schemas as SPB,
                                                           synthese as YPB)
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import synthese_commune as SYC
 from acier.bibliotheques import DB, ORI_P, ORI_S, PERSO, find
 from acier.js import N, js_str
 
@@ -293,7 +294,7 @@ def _piece_pa(R, u, grp):
 
 
 A.enregistrer(A.Config(
-    cle="plat_ame", E=EPA, calculer=MPA.compute, S=YPA, N=NPA, bench=BPA,
+    cle="plat_ame", E=EPA, calculer=MPA.compute, S=YPA, N=NPA, publies=XPA,
     vues=vues_poutre(SPA), sections=_sections_pa, libelles=libelles(), affichage=AFFICHAGE, segments=SEGMENTS,
     formules=lambda R, c: A.lignes_texte(R, c, FPA.textes), parametres=_parametres_pa, piece=_piece_pa,
     non_reverifies=NON_REVERIFIES_PA, dimensions=dimensions(EPA),
@@ -382,7 +383,7 @@ def matrice_cornieres(R, Y):
         return ""
     lignes = []
     for x in ls:
-        refs = Y.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
+        refs = SYC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
         lignes.append([f"<b>{A.math_html(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
                        C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])
@@ -408,7 +409,7 @@ def _sel_corniere(cfg, u, familles=None):
 
 
 A.enregistrer(A.Config(
-    cle="doubles_cornieres", E=EDC, calculer=MDC.compute, S=YDC, N=NDC, bench=BDC,
+    cle="doubles_cornieres", E=EDC, calculer=MDC.compute, S=YDC, N=NDC, publies=XDC,
     vues=vues_poutre(SDC), sections=_sections_dc, libelles=libelles(z_C=LIBELLES["z_C@dc"]), affichage=AFFICHAGE,
     segments=SEGMENTS, formules=lambda R, c: A.lignes_sub(R, c, FDC), parametres=_parametres_dc, piece=_piece_dc,
     non_reverifies=NON_REVERIFIES_DC, dimensions=dimensions(EDC, corniere=True),
@@ -468,7 +469,7 @@ def _piece_pb(R, u, grp):
 
 
 A.enregistrer(A.Config(
-    cle="platine_about", nom_plat="platine", E=EPB, calculer=MPB.compute, S=YPB, N=NPB, bench=BPB,
+    cle="platine_about", nom_plat="platine", E=EPB, calculer=MPB.compute, S=YPB, N=NPB, publies=XPB,
     vues=vues_poutre(SPB), sections=_sections_pb, libelles=libelles(z_C=("z<sub>p</sub>", "sous le dessus")),
     affichage=AFFICHAGE, segments=SEGMENTS, formules=lambda R, c: A.lignes_texte(R, c, FPB.textes),
     parametres=_parametres_pb, piece=_piece_pb, non_reverifies=NON_REVERIFIES_PB, dimensions=dimensions(EPB),

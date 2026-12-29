@@ -13,7 +13,7 @@ une case de tableau calée à droite en est une). C'est entre ces deux lignes-l�
 - un ``Paragraph`` de reportlab : par les lignes du PDF lues comme l'œil (``lecture_pdf.lignes``), ses lignes étant celles
   que son repli a calculées. Un filet seulement : aucune note du site n'en pose (vérification du plan, 17/12/2026 : les
   notes poutre et dalle passent par le kit, ``api_web/note_poutre.py`` et ``note_dalle.py`` — ``Doc.wrap``,
-  ``riche`` — ; les ``Paragraph`` de ``modules/export_pdf*.py`` n'ont plus d'appelant, le corpus n'en relève aucun).
+  ``riche`` — ; les ``Paragraph`` de l'ancienne mise en page sont retirés depuis le 29/12/2026, le corpus n'en relève aucun).
 
 Rend [(sorte, page, x, y, taille, ligne, suite, zone, repli)] — (x, y) : la ligne ``i`` (y vers le haut, celui du
 relevé ; pour un ``Paragraph``, celui du PDF lu, ramené vers le haut)."""

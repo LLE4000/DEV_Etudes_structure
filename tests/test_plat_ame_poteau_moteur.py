@@ -47,7 +47,8 @@ import lot_a_materiau as LA  # noqa: E402
 def calcul_main(u=None):
     """Le moteur sur le matériau des calculs à la main de cette suite (validation de formules)."""
     return moteur.compute(u, LA.TABLEAU_3_1)
-from acier.assemblages.poutre_poteau.plat_ame_poteau import benchmark as BM  # noqa: E402
+from bancs_assemblages import plat_ame_poteau as BM  # noqa: E402
+from acier.assemblages.poutre_poteau.plat_ame_poteau import exemples as EX  # noqa: E402  (les saisies des exemples : le site)
 
 OK, KO = [], []
 S3 = math.sqrt(3)
@@ -65,7 +66,7 @@ def pres(a, b, tol):
 
 # ================================================================
 print("=== 1. HÉRITAGE : l'exemple publié MSB Part 5 §3.4 sur un POTEAU ===")
-R = calcul_main(BM.WE)
+R = calcul_main(EX.WE)
 
 
 def vr(k):
@@ -229,7 +230,7 @@ chk("b1 : âme du poteau ACTIVE — VRd = twP·hp·fy/(√3·γM0) = 653,820 kN,
     str(R3.ck["vlP"].Rd))
 chk("b1 : NON VÉRIFIÉ, et l'alerte b1_long le dit", not R3.verified
     and any(a.id == "b1_long" for a in R3.alerts))
-R3p = calcul_main(BM.BM3P)
+R3p = calcul_main(EX.BM3P)
 chk("b1 redimensionné : Ip = 81 000 mm² ; z = 225 ; MS = 45 kNm ; F,Ed = 76,085 kN ; taux boulons 0,561",
     R3p.Ip == 81000 and R3p.z_p == 225 and R3p.M_S == 45
     and pres(R3p.F_b, 76.08474807008886, 1e-9) and pres(R3p.ck["bv"].eta, 0.5612956508947774, 1e-9),
@@ -372,7 +373,7 @@ chk("déversement : λ, λ̄LT et χLT identiques à sci.plat_long (zp : la prem
     and "pb_LT" not in R3)
 chk("gorge de pleine résistance : identique à mecanique.a_pleine_resistance_plat",
     MEC.a_pleine_resistance_plat(R0.t_p, R0.fy_L, R0.bww, R0.fuw, 1.25, 1.0) == R0.a_plein)
-chk("le plateau de la courbe : pb = py pour λ ≤ λL0", moteur.pb_bs5950(20, 355) == 355)
+chk("le plateau de la courbe : pb = py pour λ ≤ λL0", MEC.pb_bs5950(20, 355) == 355)
 
 # ================================================================
 print("\n=== 7. Prédimensionnement ===")
@@ -479,8 +480,8 @@ print("\n=== 11. Lot B : ductilité de l'attache, SCI P358 §5.3 (3) (brief v12 
 # tp ≤ k·d (nuance du plat) OU tw ≤ k·d (nuance de la poutre portée) ; k = 0,50 en S235 et S275, 0,42 en S355 ; au-delà :
 # non couvert. Recommandation, jamais un verdict ; le prédimensionnement suit la même règle. IPE 300 : t_w = 7,1 mm.
 import lot_b_ductilite as LB  # noqa: E402
-from acier.assemblages.poutre_poteau.plat_ame_poteau import note as NOTE_LB  # noqa: E402  (la note PDF : l'avis long y reste entier)
-LB.jouer(chk, moteur.compute, "IPE 300", NOTE_LB.generer_note)
+from acier.assemblages.poutre_poteau.plat_ame_poteau import note_a3 as NOTE_LB  # noqa: E402  (la note A3 : l'avis long y reste entier)
+LB.jouer(chk, moteur.compute, "IPE 300", NOTE_LB)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

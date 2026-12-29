@@ -572,7 +572,7 @@ def _familles_accueil(html):
 _accueil = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
 _FAMS = _familles_accueil(_accueil)
 _fam_biblio = {fam for _c, (_m, _t, fam) in SW.BIBLIOTHEQUES.items()}
-_attendu = [(fam, [n for k, n in SW.MQ.listes(mods)]) for fam, _nom, mods in SW.MQ.FAMILLES]
+_attendu = [(fam, [n for k, n in SW.MS.listes(mods)]) for fam, _nom, mods in SW.MS.FAMILLES]
 chk("accueil : un bloc par famille, dans l'ordre, chacun avec EXACTEMENT ses modules listés (MASQUES absents), aucune "
     "autre pièce dans la grille des modules",
     [(f["fam"], f["modules"]) for f in _FAMS] == _attendu and not any(f["autres"] for f in _FAMS),

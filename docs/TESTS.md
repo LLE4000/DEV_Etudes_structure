@@ -120,6 +120,28 @@ heures avant d'avoir conclu :
 `tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
 fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
 
+### Un octet illisible ne fait plus tomber le lanceur (29/12/2026)
+
+Trouvé par la porte de l'étape 5 de la migration, sur sa première livraison. `tests/test_note_assemblages.py` abîme exprès
+les pages d'un rapport (sa mutation « sans la renumérotation ») ; MuPDF écrit alors ses messages bruts sur la sortie de la
+suite, et l'un d'eux portait l'octet 0xB0, qui n'est pas de l'UTF-8. Le lanceur lisait la sortie d'une suite en exigeant
+de l'UTF-8 juste : il est TOMBÉ, après 59 suites rendues. Les suites encore à rendre ont tourné sept minutes pour rien :
+ni verdict, ni témoin, ni total. La suite, elle, était verte (46 contrôles).
+
+Pourquoi ce jour-là : la livraison a changé les notes que cette suite réunit (4 pages, puis 5), donc les pages abîmées,
+donc ce que MuPDF y lit — 40 messages sur le code d'avant, tous lisibles ; 293 après, dont celui-là. Le défaut du lanceur,
+lui, était là depuis le début : la suite SUIT la livraison, et elle a TROUVÉ le lanceur.
+
+Deux corrections, dans `lancer_tests.py` :
+
+- la sortie d'une suite se lit sans exiger de l'UTF-8 juste : un octet illisible devient « � » ;
+- le JEU d'une suite qui lève, pour quelque raison que ce soit, la rend ROUGE avec sa raison ; les autres suites sont
+  rendues et le total est dit.
+
+`tests/test_lancer_tests.py` § 14 garde les deux (105 contrôles) : la suite qui écrit l'octet est verte, ses noms au
+témoin — et deux mutations (sans la lecture tolérante, cette suite est rouge, elle seule ; sans la garde non plus, le
+lanceur tombe sans total).
+
 ## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
 
 Le témoin (version 2) garde aussi les NOMS des contrôles verts de la suite (`noms`), triés, en multiensemble (un nom
@@ -161,8 +183,9 @@ soudures, taux) ; un module ABSORBÉ compte pour celui qui le sert (`site/web/co
 - par son NOM : ses mots contiennent la clé, l'adresse de l'établi ou un module absorbé (`test_api_web_dalle_nappes`,
   `test_predalle_moteur` ; `test_poutre_bois_moteur` est du bois — la plus longue suite de mots l'emporte, puis la plus à
   gauche : `test_poutre_taux` est de la poutre) ;
-- sans nom de module, par les fichiers que son TÉMOIN l'a vue lire : les fichiers d'un seul module (`test_export_pdf_ndc`
-  lit modules/export_pdf_dalle.py : la dalle ; `test_barre_*` lisent acier/barre/ : le profil). Les fichiers d'un module
+- sans nom de module, par les fichiers que son TÉMOIN l'a vue lire : les fichiers d'un seul module (`test_barre_*`
+  lisent acier/barre/ : le profil ; jusqu'au 29/12/2026, `test_export_pdf_ndc` lisait modules/export_pdf_dalle.py, la
+  dalle — ce fichier est retiré, elle fait depuis les notes de la poutre ET de la dalle). Les fichiers d'un module
   sont ceux dont le CHEMIN le nomme (beton/dalle/, api_web/dessin_dalle.py…) et ceux que les seules suites nommées de ce
   module lisent (beton/maturite/ pour l'âge du béton) — hors des fichiers COMMUNS, ceux que les suites de plus de la
   moitié des modules lisent (api_web/commun.py, acier/garde_corps/membres.py, ndc_pdf/…).
@@ -813,7 +836,7 @@ une recherche de texte : une chaîne égale à un nom de police est vue où qu'e
   lit rien, pour que toute note puisse le lire ;
 - **les fichiers** : hors de la charte et de la table des fichiers de police, aucun n'écrit un nom de police. Un
   fichier exempté l'est PAR SON NOM, avec sa raison, dans `tests/donnees/registres/charte_pdf.json` ;
-- **les tables de tailles** (la planche A4, les notes A3, les tableaux des deux notes d'assemblages) lisent la charte,
+- **les tables de tailles** (la planche A4, les notes A3, le bandeau de deux notes d'assemblages) lisent la charte,
   et chaque taille de la charte est lue ;
 - **les tailles écrites à l'appel** (un nombre juste après une police, dans un fichier qui lit le paquet des notes)
   sont comptées fichier par fichier dans le registre, qui ne peut que rétrécir et qui dit vrai ;
