@@ -113,7 +113,6 @@
   text-transform: uppercase; color: var(--ink-3); }
 .db-fiche td.s { color: var(--ink); font-weight: var(--g-demi); white-space: nowrap; padding-right: 8px; }
 .db-fiche td.s[title] { cursor: help; }
-.db-fiche td.s sub { font-size: 9.5px; }
 .db-fiche td.n { text-align: right; font-weight: var(--g-gras); color: var(--ink); padding-right: 9px; }
 .db-fiche td.u { width: 52px; color: var(--ink-3); font-size: var(--t-note); white-space: nowrap; }
 .db-expo { margin: 2px 16px 12px; padding: 10px 12px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line);
