@@ -171,7 +171,8 @@ synchronisations des champs « Dist. axe » et « CDG », puis compare au moteur
   les deux lignes de la hauteur, la ligne de τ, les lignes Aₛ,req / Aₛ,min / Aₛ,max / Aₛ fourni ET leurs infobulles
   (formules et valeurs), le message « d utile ≤ 0 », les lignes du tableau des couches, l'icône de chaque section et de
   chaque dalle ;
-- **la note PDF** : `modules/export_pdf_dalle._compute_section`, seconde copie du calcul dans l'écran ;
+- **la note PDF** : `modules/export_pdf_dalle._compute_section`, seconde copie du calcul dans l'écran (*29/12/2026 :
+  cette copie est retirée — la note du site lit ce moteur, migration, étape 5*) ;
 - **le fichier** : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/dalle/fichier.py`,
   redonne la note (*28/12/2026 : ce lecteur est retiré ; ses six empreintes ont quitté le gel par une révision écrite*).
 
@@ -208,7 +209,8 @@ principale : **chacune fait rougir au moins une note**.
 - la **note de calcul PDF** (`modules/export_pdf_dalle.py`) : le bouton est grisé sur le site ; *révision du 09/11/2026
   (PDF-D)* : le site la fait désormais lui-même, par ce générateur inchangé, sur les axes du site et contrôlée contre ce
   moteur (`api_web/note_dalle.py`, `docs/site/DALLES_FUSION.md` § 6) — le bouton s'allume quand
-  `site/web/construire.NOTE_PDF` la nomme ;
+  `site/web/construire.NOTE_PDF` la nomme ; *révision du 29/12/2026 (migration, étape 5)* : ce générateur et son second
+  calcul sont retirés, la planche lit ce moteur (`api_web/note_dalle.planche`) — la mise en page reste celle de `ndc_pdf/` ;
 - l'écran Streamlit : **unités d'affichage** (cm / mm, mm² / cm² : le site écrit toujours cm et mm², comme la note),
   **informations du projet** (le site a les siennes : note, chantier, indice), **Réinitialiser** (le site : nouvelle
   note) ;

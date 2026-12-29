@@ -107,11 +107,6 @@
      {"ligne": 263, "fonction": "_k", "texte": "(s + '0' if s.endswith('.') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "api_web/garde_corps.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 100, "fonction": "<module>", "texte": "⟦:.Nf⟧ par défaut", "retiree_par": "hors plan"}]},
-  {"cle": "api_web/note_dalle.py · !r", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
-     {"ligne": 256, "fonction": "resultats", "texte": "La note PDF ne dirait pas les chiffres de l'écran pour « ¤ · ¤ » (¤ : ⟦!r⟧ dans la note, ¤ à l'écran) : elle n'est pas p", "retiree_par": "hors plan"},
-     {"ligne": 256, "fonction": "resultats", "texte": "La note PDF ne dirait pas les chiffres de l'écran pour « ¤ · ¤ » (¤ : ¤ dans la note, ⟦!r⟧ à l'écran) : elle n'est pas p", "retiree_par": "hors plan"}]},
-  {"cle": "api_web/note_dalle.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
-     {"ligne": 88, "fonction": "_axe", "texte": "repr(float(x)).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "api_web/note_fondation_grue.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
      {"ligne": 130, "fonction": "Debord.__new__", "texte": "page « ¤ », colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
      {"ligne": 130, "fonction": "Debord.__new__", "texte": "page « ¤ », colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
@@ -174,8 +169,6 @@
      {"ligne": 122, "fonction": "_c", "texte": "f'{x:.6g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "grues/chassis/acces.py · !r", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 64, "fonction": "chassis", "texte": "châssis inconnu : ⟦!r⟧", "retiree_par": "hors plan"}]},
-  {"cle": "modules/export_pdf.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
-     {"ligne": 30, "fonction": "fn", "texte": "f'{float(x):.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "ndc_pdf/data.py · →,", "n": 4, "retiree_par": "hors plan (convertisseur après coup) ×4", "occurrences": [
      {"ligne": 39, "fonction": "fn", "texte": "f'{float(x):.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
      {"ligne": 59, "fonction": "sci", "texte": "f'{mant:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},

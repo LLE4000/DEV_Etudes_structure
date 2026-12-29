@@ -122,7 +122,8 @@ ses fonctions de défauts, de migration et de synchronisation des champs), puis 
 3. ce que l'écran AFFICHE : `render_dimensionnement_right` exécuté avec un faux `st` qui enregistre, et un espion sur
    `open_bloc_left_right` — titre, texte de droite, état, **pourcentage exact** de chaque bloc, lignes et infobulles ;
 4. la note PDF : ce que l'écran lui envoie (`_valeurs_pour_export`, axes figés au centième) relu par
-   `modules/export_pdf_dalle._compute_section` ;
+   `modules/export_pdf_dalle._compute_section` (*29/12/2026 : cette seconde copie du calcul est retirée, la note du
+   site lit le moteur*) ;
 5. le fichier : ce que « 💾 Enregistrer » écrit (`_build_save_payload`), relu par `beton/predalle/fichier.py`
    (*28/12/2026 : ce lecteur est retiré ; ses sept empreintes ont quitté le gel par une révision écrite*).
 
@@ -164,7 +165,8 @@ saisi ignoré. Un témoin (le moteur rechargé sans altération) reste vert.
 - **La note PDF** (`modules/export_pdf_dalle`, bouton « Générer PDF ») : hors périmètre du site (bouton grisé). Sa
   partie calcul est comparée par le test de parité. *Révision du 09/11/2026 (PDF-D)* : le module fusionné des dalles
   la fait désormais sur le site, prédalle comprise (axes de la règle de pose et nappes empilées imposés au générateur,
-  périmètre dit dans ses observations) : `api_web/note_dalle.py`, `docs/site/DALLES_FUSION.md` § 6.
+  périmètre dit dans ses observations) : `api_web/note_dalle.py`, `docs/site/DALLES_FUSION.md` § 6. *Révision du
+  29/12/2026 (migration, étape 5)* : le générateur de l'ancien écran est retiré ; la planche lit le moteur.
 - **Les unités d'affichage** (⚙️ « Unité de longueur » cm/mm, « Unité d'armature » mm²/cm²) : le site écrit les
   longueurs en cm et les sections en mm² (les défauts de l'écran) ; aucun chiffre n'en dépend.
 - **Ce que l'écran Streamlit ne fait pas, le site non plus** — à savoir avant d'employer le module pour une vraie

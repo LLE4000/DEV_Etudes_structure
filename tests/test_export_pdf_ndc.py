@@ -6,17 +6,26 @@ Quatre garanties, chacune rougit si on la retire :
      rendu de référence livré (ndc_pdf/reference/NOTE_DE_CALCUL.pdf) —
      texte strictement égal, pixels quasi identiques (tolérance de
      rastérisation < 0,5 %).
-  2. MOTEUR : generer_rapport_pdf sur 2 poutres × 2 sections produit
+  2. MOTEUR : la note du site sur 2 poutres × 2 sections produit
      1 garde portrait + 4 planches paysage, sans débordement, et la
      planche du cas de référence porte les six valeurs verrouillées
      (hu,min 67,2 · hmin 73,2 · 1 961 · 1 373 · τ 3,83 · τadm 2,26).
   3. MULTI-LITS : la coupe reçoit tous les lits avec leurs positions
      réelles, et un libellé par lit.
-  4. DALLE : export_pdf_dalle importe toujours ses primitives et génère.
+  4. DALLE : la note de la dalle se génère par le même kit.
+
+(29/12/2026, migration, étape 5 — la suite SUIT.) Les garanties 2 à 4 passaient par l'ancien générateur
+(modules/export_pdf.py et modules/export_pdf_dalle.py, sur les clés « b1_sec1_… » de l'ancien écran) : il est retiré,
+les notes lisent le moteur du site. Les MÊMES cas sont saisis comme à l'écran du site (api_web/poutre.modifier,
+api_web/dalle.modifier) et la note est celle du site (api_web/note_poutre, api_web/note_dalle). Les contrôles gardent
+leurs noms. Trois attentes suivent la note du site, qui dessine les lits à leur position RÉELLE et les nomme
+« L1 : 3Ø20 » (tests/test_note_poutre.py tient ces choix) : les libellés des lits (« Lit 1 : 3 Ø20 » avant), leurs
+positions sur la coupe (48 et 76 mm, les axes réels ; 60 et 90 mm avant, les axes de calcul) et la latérale (301 mm,
+celle du moteur du site ; 300 mm avant). Un contrôle perd son objet et part : « export_pdf_dalle importe toujours ses
+primitives ».
 
 Lancement : python tests/test_export_pdf_ndc.py (depuis la racine).
 """
-import json
 import os
 import sys
 
@@ -74,77 +83,48 @@ chk("pixels identiques (tolérance rastérisation 0,5 %)", pire < 0.5,
 
 # ================================================================
 print("\n=== 2. Génération depuis le moteur (2 poutres × 2 sections) ===")
-from modules.export_pdf import generer_rapport_pdf  # noqa: E402
-import modules.export_pdf as XP  # noqa: E402
-
-with open("beton_classes.json", encoding="utf-8") as f:
-    beton_data = json.load(f)
+from api_web import note_poutre as NP  # noqa: E402
+from api_web import poutre as P  # noqa: E402
 
 
-def KB(base, bid):
-    return f"b{bid}_{base}"
+def saisir(module, etat, gestes):
+    """Joue des saisies de l'écran ; une saisie refusée arrête la suite (le cas doit être celui qu'on décrit)."""
+    for chemin, valeur in gestes:
+        refus = module.modifier(etat, chemin, valeur)
+        assert refus is None, (chemin, valeur, refus)
 
 
-def KS(base, bid, sid):
-    return f"b{bid}_sec{sid}_{base}"
-
-
-beams = [
-    {"id": 1, "nom": "Poutre 1", "sections": [{"id": 1, "nom": "Section A"},
-                                              {"id": 2, "nom": "Section B"}]},
-    {"id": 2, "nom": "Poutre 2", "sections": [{"id": 1, "nom": "Section A"},
-                                              {"id": 2, "nom": "Section B"}]},
-]
-values = {
-    "gamma_s": 1.5, "jeu_enrobage_cm": 1.0, "jeu_entre_lits_cm": 1.0,
-    "techno_d_mm": 10, "techno_s_max_cm": 30.0,
-    "meta_beam_nom_1": "Poutre 1", "meta_b1_nom_1": "Section A", "meta_b1_nom_2": "Section B",
-    "meta_beam_nom_2": "Poutre 2", "meta_b2_nom_1": "Section A", "meta_b2_nom_2": "Section B",
-    KB("b", 1): 20, KB("h", 1): 40, KB("enrobage_beton", 1): 3.0,
-    KB("beton", 1): "C30/37", KB("fyk", 1): 500,
-    # cas de référence des tests de non-régression
-    KS("M_inf", 1, 1): 200.0, KS("M_sup", 1, 1): 140.0, KS("V", 1, 1): 230.0,
-    KS("n_as_inf", 1, 1): 2, KS("ø_as_inf", 1, 1): 16,
-    KS("n_as_sup", 1, 1): 2, KS("ø_as_sup", 1, 1): 16,
-    KS("shear_n_lines", 1, 1): 1, KS("shear_line0_type", 1, 1): "Étriers (2 brins)",
-    KS("shear_line0_d", 1, 1): 10, KS("shear_pas", 1, 1): 30.0,
-    KS("M_inf", 1, 2): 120.0, KS("M_sup", 1, 2): 60.0, KS("V", 1, 2): 150.0,
-    KS("n_as_inf", 1, 2): 3, KS("ø_as_inf", 1, 2): 16,
-    KS("n_as_sup", 1, 2): 2, KS("ø_as_sup", 1, 2): 12,
-    KS("shear_n_lines", 1, 2): 1, KS("shear_line0_type", 1, 2): "Étriers (2 brins)",
-    KS("shear_line0_d", 1, 2): 8, KS("shear_pas", 1, 2): 15.0,
-    KB("b", 2): 30, KB("h", 2): 60, KB("enrobage_beton", 2): 3.0,
-    KB("beton", 2): "C25/30", KB("fyk", 2): 500,
+A, B = ["sections", 0], ["sections", 1]
+# poutre 1 : 20 × 40 cm, C30/37, B500, enrobage 3 cm (la poutre neuve du site) ; jeu entre lits 1 cm, comme le cas d'avant
+etat = P.nouvel_etat()
+saisir(P, etat, [
+    (["nom"], "Poutre 1"), (["jeu_entre_lits"], 1.0), (A + ["nom"], "Section A"),
+    # cas de référence des tests de non-régression : 2Ø16 / 2Ø16, étrier Ø10 au pas de 30 cm (la section neuve)
+    (A + ["M_inf"], 200), (A + ["M_sup"], 140), (A + ["V"], 230),
+    (["sections", "+"], 1), (B + ["nom"], "Section B"),
+    (B + ["M_inf"], 120), (B + ["M_sup"], 60), (B + ["V"], 150),
+    (B + ["inf", 0, "n"], 3), (B + ["sup", 0, "d"], 12), (B + ["etriers", 0, "d"], 8), (B + ["pas"], 15)])
+P.gerer_elements(etat, "ajouter")            # (elle reprend les options de la poutre ouverte : le jeu entre lits de 1 cm)
+saisir(P, etat, [
+    (["nom"], "Poutre 2"), (["b"], 30), (["h"], 60), (["beton"], "C25/30"), (A + ["nom"], "Section A"),
     # DEUX lits inférieurs -> extension multi-lits de la coupe
-    KS("M_inf", 2, 1): 320.0, KS("M_sup", 2, 1): 110.0, KS("V", 2, 1): 380.0,
-    KS("nlits_inf", 2, 1): 2,
-    KS("n_as_inf", 2, 1): 3, KS("ø_as_inf", 2, 1): 20,
-    KS("n_as_inf_l2", 2, 1): 2, KS("ø_as_inf_l2", 2, 1): 16,
-    KS("n_as_sup", 2, 1): 2, KS("ø_as_sup", 2, 1): 16,
+    (A + ["M_inf"], 320), (A + ["M_sup"], 110), (A + ["V"], 380),
+    (A + ["inf", 0, "n"], 3), (A + ["inf", 0, "d"], 20), (A + ["inf", "+"], 1), (A + ["inf", 1, "n"], 2), (A + ["inf", 1, "d"], 16),
     # trois groupes positionnés : étrier périmétrique + étrier partiel
     # (barres 1→2) + épingle (barre 3) — et h=60 déclenche la peau
-    KS("shear_n_lines", 2, 1): 3,
-    KS("shear_line0_type", 2, 1): "Étriers (2 brins)", KS("shear_line0_d", 2, 1): 8,
-    KS("shear_line1_type", 2, 1): "Étriers (2 brins)", KS("shear_line1_d", 2, 1): 8,
-    KS("shear_line1_from", 2, 1): 1, KS("shear_line1_to", 2, 1): 2,
-    KS("shear_line2_type", 2, 1): "Épingle (1 brin)", KS("shear_line2_d", 2, 1): 8,
-    KS("shear_line2_from", 2, 1): 3, KS("shear_line2_to", 2, 1): 3,
-    KS("shear_pas", 2, 1): 20.0,
-    KS("M_inf", 2, 2): 80.0, KS("M_sup", 2, 2): 40.0, KS("V", 2, 2): 90.0,
-    KS("n_as_inf", 2, 2): 3, KS("ø_as_inf", 2, 2): 16,
-    KS("n_as_sup", 2, 2): 2, KS("ø_as_sup", 2, 2): 16,
-    KS("shear_n_lines", 2, 2): 1, KS("shear_line0_type", 2, 2): "Étriers (2 brins)",
-    KS("shear_line0_d", 2, 2): 8, KS("shear_pas", 2, 2): 15.0,
-}
+    (A + ["etriers", 0, "d"], 8), (A + ["etriers", "+"], "etrier"), (A + ["etriers", 1, "d"], 8), (A + ["etriers", 1, "plage"], "1-2"),
+    (A + ["etriers", "+"], "epingle"), (A + ["etriers", 2, "d"], 8), (A + ["etriers", 2, "plage"], "3"), (A + ["pas"], 20),
+    (["sections", "+"], 1), (B + ["nom"], "Section B"),
+    (B + ["M_inf"], 80), (B + ["M_sup"], 40), (B + ["V"], 90),
+    (B + ["inf", 0, "n"], 3), (B + ["inf", 0, "d"], 16), (B + ["sup", 0, "n"], 2), (B + ["sup", 0, "d"], 16),
+    (B + ["etriers", 0, "d"], 8), (B + ["pas"], 15)])
 
 sortie = _tmp("ndc_moteur_test.pdf")
-p = generer_rapport_pdf(beams, values, beton_data,
-                        infos={"nom_projet": "", "partie": "",
-                               "date": "25/08/2026", "indice": "0"},
-                        output_path=sortie)
+d_site = NP.document(etat, {"nom_projet": "", "partie": "", "date": "25/08/2026", "indice": "0"}, sortie)
+d_site.save()
+p = sortie
 chk("génération sans exception", os.path.exists(p))
-chk("aucun débordement signalé", not XP.DERNIERS_AVERTISSEMENTS,
-    str(XP.DERNIERS_AVERTISSEMENTS))
+chk("aucun débordement signalé", not d_site.warnings, str(d_site.warnings))
 doc = pymupdf.open(p)
 chk("5 pages (garde + 4 planches)", doc.page_count == 5, str(doc.page_count))
 chk("page 1 en portrait", doc[0].rect.height > doc[0].rect.width)
@@ -168,7 +148,7 @@ chk("« d₁ » remplace « CDG armatures » dans la note", "CDG" not in t2)
 chk("cote d₁ sur la coupe", "d₁ =" in t2)
 t4 = doc[3].get_text()
 chk("multi-lits : les deux lits sont annotés",
-    "Lit 1 : 3 Ø20" in t4 and "Lit 2 : 2 Ø16" in t4, t4[:200])
+    "L1 : 3Ø20" in t4 and "L2 : 2Ø16" in t4, t4[:200])
 chk("multi-lits : c.d.g. de 2 lits affiché", "c.d.g. de 2 lits" in t4)
 chk("armatures de peau annotées sur la coupe", "Armature de peau : 2×1 Ø10" in t4)
 chk("légende : groupes identiques regroupés (« 2× »)",
@@ -211,49 +191,39 @@ chk("sci : paliers identiques à sci_tokens",
     ndc_data.sci(200e6) == r"200 \cdot 10^{6}"
     and ndc_data.sci(230e3) == r"230 \cdot 10^{3}"
     and ndc_data.sci(0) == "0" and ndc_data.sci(120) == "120")
-res = XP._collecter_resultats(beams, values, beton_data)
+res = NP.resultats(etat)
 chk("un payload par section, dans l'ordre des planches",
     len(res) == 4 and res[0]["poutre"] == "Poutre 1" and res[3]["section"] == "Section B")
 secs = ndc_data.construire_sections(res)
 c4 = secs[2]["coupe"]
 chk("coupe : positions d'axe réelles transmises (mm)",
-    len(c4["lits_inf"]) == 2 and abs(c4["lits_inf"][0]["e"] - 60.0) < 1e-6
-    and abs(c4["lits_inf"][1]["e"] - 90.0) < 1e-6, str(c4["lits_inf"]))
+    len(c4["lits_inf"]) == 2 and abs(c4["lits_inf"][0]["e"] - 48.0) < 1e-6
+    and abs(c4["lits_inf"][1]["e"] - 76.0) < 1e-6, str(c4["lits_inf"]))
 chk("coupe : un libellé par lit", len(c4["labs_inf"]) == 2)
 chk("coupe : trois groupes d'étriers avec positions",
     len(c4["cadres"]) == 3 and c4["cadres"][1]["de"] == 1 and c4["cadres"][1]["a"] == 2
     and c4["cadres"][2]["brins"] == 1, str(c4["cadres"]))
 chk("coupe : peau aux positions du moteur (mm)",
-    "peau" in c4 and [round(y, 1) for y in c4["peau"]["ys"]] == [300.0],
-    str(c4.get("peau")))
+    "peau" in c4 and [round(y, 1) for y in c4["peau"]["ys"]] == [301.0]
+    == [round(y * 10.0, 1) for y in res[2]["site"]["geometrie"]["laterales"]["ys"]], str(c4.get("peau")))
 etats = [v["etat"] for s in secs for verif in s["verifs"] for v in verif["verdicts"]]
 chk("verdicts : uniquement ok/att/ko", set(etats) <= {"ok", "att", "ko"}, str(set(etats)))
 
 # ================================================================
 print("\n=== 4. L'export Dalle est intact ===")
+from api_web import dalle as PD  # noqa: E402
+from api_web import note_dalle as ND  # noqa: E402
+
+# (le cas d'avant : 100 × 20 cm, C30/37, enrobage 3 cm, M_inf = 25 kN·m, V = 40 kN — la dalle neuve du site, sollicitée)
+e_dalle = PD.nouvel_etat()
+saisir(PD, e_dalle, [(["nom"], "Dalle 1"), (A + ["nom"], "Section A"), (A + ["My_inf"], 25), (A + ["V"], 40)])
 try:
-    from modules.export_pdf_dalle import generer_rapport_pdf as gen_dalle
-    imp_ok = True
+    pd_ = ND.pdf(e_dalle, {"date": "25/08/2026", "indice": "0"})
+    okd = pd_[:5] == b"%PDF-" and pymupdf.open(stream=pd_, filetype="pdf").page_count >= 2
 except Exception as e:  # noqa: BLE001
-    imp_ok = False
-    err = str(e)
-chk("export_pdf_dalle importe toujours ses primitives", imp_ok,
-    "" if imp_ok else err)
-if imp_ok:
-    dalles = [{"id": 1, "nom": "Dalle 1", "sections": [{"id": 1, "nom": "Section A"}]}]
-    vals_d = {"meta_dalle_nom_1": "Dalle 1", "meta_dal1_nom_1": "Section A",
-              "dal1_b": 100, "dal1_h": 20, "dal1_enrobage_beton": 3.0,
-              "dal1_beton": "C30/37", "dal1_fyk": 500, "gamma_s": 1.5,
-              "dal1_sec1_M_inf": 25.0, "dal1_sec1_M_sup": 0.0, "dal1_sec1_V": 40.0}
-    try:
-        pd_ = gen_dalle(dalles, vals_d, beton_data,
-                        infos={"date": "25/08/2026", "indice": "0"},
-                        output_path=_tmp("ndc_dalle_test.pdf"))
-        okd = os.path.exists(pd_) and pymupdf.open(pd_).page_count >= 2
-    except Exception as e:  # noqa: BLE001
-        okd = False
-        print("   exception dalle :", e)
-    chk("le PDF Dalle se génère toujours", okd)
+    okd = False
+    print("   exception dalle :", e)
+chk("le PDF Dalle se génère toujours", okd)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

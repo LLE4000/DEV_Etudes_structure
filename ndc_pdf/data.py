@@ -5,8 +5,8 @@ Deux rôles, clairement séparés :
 
 1. `construire_doc()` et `construire_sections()` — LE branchement sur le
    moteur de calcul. Elles reçoivent des données NEUTRES (dictionnaires de
-   nombres et de chaînes produits par `modules/export_pdf._compute_section`,
-   fidèle à poutre.py) et composent DOC / SECTIONS. Aucune valeur n'est
+   nombres et de chaînes que les notes du site remplissent depuis le moteur :
+   `api_web/note_poutre.planche`) et composent DOC / SECTIONS. Aucune valeur n'est
    recalculée ici : le moteur calcule, ce fichier transcrit. Les nombres
    sont formatés avec les mêmes conventions que l'export d'origine
    (virgule décimale, mêmes décimales, notation a·10^n identique à
@@ -32,7 +32,7 @@ from . import riche as RI
 #  FORMAT NOMBRES — mêmes conventions que l'export d'origine
 # ============================================================
 def fn(x, nd=2):
-    """Virgule décimale française, nd décimales (copie de export_pdf.fn), le signe moins « − » (lot DH, étape 5, S3 point 2 :
+    """Virgule décimale française, nd décimales, le signe moins « − » (lot DH, étape 5, S3 point 2 :
     « d = −2,0 cm ≤ 0 », jamais « -2,0 » ; ``acier.ecriture.signe``), les milliers à l'espace fine (S3 point 10 :
     « A_s,max = 8 800 mm² » ; ``acier.ecriture.milliers``)."""
     try:
@@ -145,7 +145,7 @@ def _unites_insecables(texte):
 # ============================================================
 # `resultats` : liste de dicts NEUTRES, un par section calculée :
 #   poutre, section : noms affichés
-#   R               : dict de _compute_section (fidèle à poutre.py)
+#   R               : les grandeurs de la section (api_web/note_poutre.planche)
 #   stirrups        : lignes étriers/épingles [{d, brins}] (dessin)
 #   ta_global       : taux d'armature global de la poutre (kg/m³) ou None
 ETAT_LABELS = {"ok": "Vérifié", "warn": "À surveiller", "nok": "Non vérifié"}
@@ -515,7 +515,7 @@ def construire_sections(resultats):
 #  CONSTRUCTION DALLE (bidirectionnelle) — mêmes briques, une planche
 #  par section : hauteur, armatures X inf/sup, Y inf/sup, tranchant.
 #  `resultats` : liste de dicts {dalle, section, R} où R vient de
-#  modules/export_pdf_dalle._compute_section (fidèle à dalle.py 2.0).
+#  api_web/note_dalle.planche (les grandeurs du moteur des dalles).
 # ============================================================
 def _dir_label(dk, principale):
     # Sans la lettre : « Moment inférieur Y » et M_{y,inf} la portent déjà

@@ -8,9 +8,9 @@ chaque note dans l'état de l'écran, exécutait son calcul et son affichage, et
 clés de _dimensionnement_compute_states, chaque couche, chaque face, les pourcentages et les lignes affichés). Ce qu'elle
 prouvait est gardé ainsi : sur les mêmes notes (bornes exactes comprises), la sortie ENTIÈRE du moteur est comparée à
 son empreinte de ce jour-là, où chaque grandeur était celle de l'écran (tests/parite_gelee). La seconde copie du calcul
-(la note PDF, modules/export_pdf_dalle._compute_section) reste comparée au moteur, sur les valeurs que le site traduit,
-par tests/test_note_dalle.py. Le fichier que l'écran écrivait n'existe plus, et son lecteur (beton/dalle/fichier.py)
-est retiré depuis le 28/12/2026 (migration, étape 4).
+(la note PDF, modules/export_pdf_dalle._compute_section) est retirée depuis le 29/12/2026 (migration, étape 5) : la note
+lit le moteur (tests/test_note_dalle.py, § 1). Le fichier que l'écran écrivait n'existe plus, et son lecteur
+(beton/dalle/fichier.py) est retiré depuis le 28/12/2026 (migration, étape 4).
 
   1. Données : classes de béton ; les défauts de l'écran (ils étaient LUS dans son état) : gelés ; la base des treillis
      (beton/treillis.py) : ses dix treillis et chacune de ses fonctions, contrôlés sur des valeurs écrites ici.

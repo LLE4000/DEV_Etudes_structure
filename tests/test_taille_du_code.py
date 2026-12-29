@@ -99,8 +99,8 @@ except ValueError:
     refuse = True
 chk("un fichier qu'aucune règle ne range est REFUSÉ (ValueError) : le tableau ne l'oublie pas en silence", refuse)
 chk("la dalle et la prédalle sont un seul groupe ; la poutre le sien (les moteurs, l'écran, la note PDF)",
-    T.groupe_de("beton/predalle/moteur.py") == T.groupe_de("api_web/dalle.py") == T.groupe_de("modules/export_pdf_dalle.py") == "dalle"
-    and T.groupe_de("beton/poutre/moteur.py") == T.groupe_de("modules/export_pdf.py") == "poutre")
+    T.groupe_de("beton/predalle/moteur.py") == T.groupe_de("api_web/dalle.py") == T.groupe_de("api_web/note_dalle.py") == "dalle"
+    and T.groupe_de("beton/poutre/moteur.py") == T.groupe_de("api_web/note_poutre.py") == "poutre")
 chk("la règle de position des armatures (beton/position.py, lot 3 du 13/11/2026), partagée par la poutre et les dalles, est du "
     "code COMMUN — comme api_web/commun.py qui la lit", T.groupe_de("beton/position.py") == T.groupe_de("api_web/commun.py") == "commun")
 chk("le Générateur SAF a son groupe (le moteur saf/, l'écran, la note, les gestes du plan) ; les châssis de grue sont rangés "
@@ -116,10 +116,11 @@ chk(f"la NOTE PDF est du site : chacun des {len(note)} fichiers du dépôt que n
     len(note) >= 30 and set(note) <= dans_site and {"acier/corniere/note_a3.py", "acier/garde_corps/note.py",
                                                      "acier/soudures/note.py", "plancher/charges/note.py"} <= set(note),
     (len(note), sorted(set(note) - dans_site)[:5]))
-chk("chaque générateur de note est rangé avec son module : celui des dalles (modules/export_pdf_dalle.py) avec les dalles, "
+# (29/12/2026, étape 5 — la suite SUIT : la note des dalles était modules/export_pdf_dalle.py, retiré avec le second calcul)
+chk("chaque générateur de note est rangé avec son module : celui des dalles (api_web/note_dalle.py) avec les dalles, "
     "le rapport d'un projet d'assemblages avec les assemblages, la note du plancher et son peintre avec le plancher, celle "
     "des soudures avec les soudures",
-    T.groupe_de("modules/export_pdf_dalle.py") == "dalle" and T.groupe_de("acier/rapport_projet.py") == "assemblages"
+    T.groupe_de("api_web/note_dalle.py") == "dalle" and T.groupe_de("acier/rapport_projet.py") == "assemblages"
     and T.groupe_de("plancher/charges/note.py") == T.groupe_de("plancher/charges/peintre.py") == "plancher"
     and T.groupe_de("acier/soudures/note.py") == "soudures" and T.groupe_de("acier/corniere/note_a3.py") == "corniere"
     and T.groupe_de("acier/garde_corps/note.py") == "garde_corps")
@@ -210,11 +211,13 @@ chk("face à la première mesure de la règle, le tableau GARDE la ligne des deu
     all(nom in tab_c for c, nom in T.HORS_SITE) and ref_["groupes"]["streamlit"][0] > 15000
     and "−" + T._nb(ref_["groupes"]["streamlit"][0]) in tab_c and "−" + T._nb(ref_["groupes"]["tests_seuls"][0]) in tab_c,
     tab_c[-700:])
+# (29/12/2026, étape 5 — la suite SUIT : la chaîne lue passait par modules/export_pdf_dalle.py, retiré ; une autre chaîne
+#  réelle, dont le premier maillon est un import paresseux)
 chk("le relevé des imports voit un import réel (contrôle du relevé lui-même : api_web/note_dalle.py importe "
-    "modules/export_pdf_dalle.py, qui importe beton/treillis.py et modules/export_pdf.py)",
-    "modules/export_pdf_dalle.py" in importes("api_web/note_dalle.py")
-    and {"beton/treillis.py", "modules/export_pdf.py"} <= set(importes("modules/export_pdf_dalle.py")),
-    (sorted(importes("api_web/note_dalle.py"))[:8], sorted(importes("modules/export_pdf_dalle.py"))))
+    "ndc_pdf/data.py — dans une fonction —, qui importe acier/formats.py et ndc_pdf/riche.py)",
+    "ndc_pdf/data.py" in importes("api_web/note_dalle.py")
+    and {"acier/formats.py", "ndc_pdf/riche.py"} <= set(importes("ndc_pdf/data.py")),
+    (sorted(importes("api_web/note_dalle.py"))[:8], sorted(importes("ndc_pdf/data.py"))))
 
 print("=== 5 · L'historique des mesures")
 with open(T.HISTORIQUE, encoding="utf-8") as f_:

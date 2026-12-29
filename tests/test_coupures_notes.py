@@ -7,8 +7,8 @@ notes A3 avec et sans les taux, les notes béton, bois, garde-corps, plancher, f
 la Bibliothèque, les notes poutre et dalle, faites par le kit : ``api_web/note_poutre.py``, ``note_dalle.py``), chaque
 COUPURE VUE — deux lignes d'un même repli (``Doc.wrap``, ``riche.envelopper``, les substitutions de
 ``riche.formule_calee``, les replis écrits à part ; un ``Paragraph`` de reportlab serait vu aussi, mais aucune note du
-site n'en pose : ceux de ``modules/export_pdf*.py`` n'ont plus d'appelant) posées l'une sous l'autre — et chaque texte
-TRONQUÉ par « … » sont jugés par ``tests/outils_notes/juge_coupures.py`` (par la FORME, indépendant de LA règle qui
+site n'en pose : ceux de l'ancienne mise en page sont retirés depuis le 29/12/2026) posées l'une sous l'autre — et chaque
+texte TRONQUÉ par « … » sont jugés par ``tests/outils_notes/juge_coupures.py`` (par la FORME, indépendant de LA règle qui
 coupe, ``ndc_pdf/coupures.py`` : lot DH, étape 3, P5 ; sa table de paires : ``tests/test_coupures.py``).
 
 Le REGISTRE (``tests/donnees/registres/coupures_notes.json``) garde les fautes du 38a8e33, chacune marquée de sa

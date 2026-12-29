@@ -281,8 +281,8 @@ def paquet(fichiers: list) -> bytes:
 
 
 # ------------------------------------------------------------------ le paquet de la NOTE PDF (chargé à la demande)
-# La note de calcul PDF des modules qui en font une (NOTE_PDF) est faite dans le navigateur par le générateur VALIDÉ de
-# l'écran Streamlit (modules/export_pdf*.py, acier/**/note.py, plancher/charges/note.py, ndc_pdf/) et reportlab, en
+# La note de calcul PDF des modules qui en font une (NOTE_PDF) est faite dans le navigateur par les générateurs des
+# notes (api_web/note_*.py, acier/**/note.py, plancher/charges/note.py, ndc_pdf/) et reportlab, en
 # Python pur. Ce paquet pèse trop pour le démarrage : le travailleur ne le charge qu'à la première demande de note
 # (moteur/note.zip, empreinte dans le manifeste) et le déballe À CÔTÉ du moteur (/moteur, js/travailleur.js) — un fichier
 # du paquet du moteur n'a donc pas à y être. Ce qu'il porte est RELEVÉ : pour CHAQUE module de NOTE_PDF, une vraie note

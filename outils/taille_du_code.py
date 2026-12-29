@@ -8,7 +8,7 @@ CE QUI EST COMPTÉ
   « avec commentaires » compte toutes les lignes du fichier ;
 - le SITE est ce que la page charge : les fichiers Python du paquet du moteur (``site/web/moteur/manifeste.json``, la
   liste que la construction écrit), ceux du paquet de la note PDF (``site/web/moteur/note.zip`` : les générateurs des
-  notes — ``acier/**/note.py``, ``plancher/charges/note.py``, ``modules/export_pdf*.py``… —, ``ndc_pdf/``,
+  notes — ``acier/**/note.py``, ``plancher/charges/note.py``… —, ``ndc_pdf/``,
   ``site/note_pdf/``), le JavaScript et les feuilles de style de ``site/web``, et la construction des pages
   (``site/web/construire.py``, ``site/maquettes/construire.py``) ;
 - HORS DU SITE, compté à part : les OUTILS (lanceur, outils, maquettes, scripts des docs) et les TESTS (``tests/``, le
@@ -91,10 +91,10 @@ HORS_SITE = (("streamlit", "Ancien logiciel Streamlit, le code que lui seul char
 # les règles, dans l'ordre : la première qui reconnaît le chemin (relatif à la racine, « / ») range le fichier
 _R = re.compile
 REGLES = (
-    ("poutre", _R(r"^(beton/poutre/|api_web/(poutre|note_poutre|dessin_poutre|coupe_ba|poutre_streamlit)\.py$|"
-                  r"modules/export_pdf\.py$|site/web/css/modules/poutre\.css$)")),
+    ("poutre", _R(r"^(beton/poutre/|api_web/(poutre|note_poutre|dessin_poutre|coupe_ba)\.py$|"
+                  r"site/web/css/modules/poutre\.css$)")),
     ("dalle", _R(r"^(beton/(dalle|predalle)/|beton/treillis\.py$|api_web/(dalle|dalle_nappes|dalle_positions|dessin_dalle|"
-                 r"note_dalle|plaque_compact|dalle_predalle|dessin_predalle)\.py$|modules/export_pdf_dalle\.py$|"
+                 r"note_dalle|plaque_compact|dalle_predalle|dessin_predalle)\.py$|"
                  r"site/web/css/modules/dalle\.css$)")),
     ("plancher", _R(r"^(plancher/|api_web/(plancher|dessin_plancher)\.py$|site/web/css/modules/plancher\.css$)")),
     ("fondation_grue", _R(r"^(beton/fondation_grue/|api_web/(fondation_grue|note_fondation_grue)\.py$|"
@@ -235,7 +235,7 @@ def fichiers_de_la_note(suivis: list) -> list:
 def fichiers_du_site(suivis: list) -> list:
     with open(MANIFESTE, encoding="utf-8") as f:
         moteur = [x for x in json.load(f)["fichiers"]]
-    note = [x for x in suivis if re.match(r"^(modules/export_pdf(_dalle)?\.py|ndc_pdf/[^/]+\.py|site/note_pdf/.+\.py)$", x)]
+    note = [x for x in suivis if re.match(r"^(ndc_pdf/[^/]+\.py|site/note_pdf/.+\.py)$", x)]
     note += fichiers_de_la_note(suivis)
     ecran = [x for x in suivis if re.match(r"^site/web/(js/[^/]+\.js|css/.+\.css)$", x)]
     construction = [x for x in ("site/web/construire.py", "site/web/constantes_site.py", "site/maquettes/construire.py")

@@ -1,13 +1,18 @@
 # -*- coding: utf-8 -*-
-"""La dalle BIDIRECTIONNELLE dans sa note : les NIVEAUX des armatures (modules/export_pdf_dalle.py + ndc_pdf).
+"""La dalle BIDIRECTIONNELLE dans sa note : les NIVEAUX des armatures (api_web/note_dalle.py + ndc_pdf).
 
 (27/12/2026, migration vers le seul site, étape 3.) Cette suite pilotait l'ÉCRAN Streamlit de la dalle (les quatre
 familles d'armatures à l'écran, le renfort « n barres », la migration d'un état v1, la note par le bouton de
 l'application, la bascule de direction, la hauteur gouvernante) : l'écran est retiré avec l'application, ses contrôles
 avec lui (docs/site/mesures/2026-12-27_retrait_streamlit.md en tient le compte) — le même moteur est tenu, pour le
 site, par tests/test_dalle_moteur.py (parité gelée) et tests/test_note_dalle.py. Reste le point 5, qui ne passait pas
-par l'écran : il lit ``_collecter_resultats`` et ``_coupe_dalle_depuis_R``, les fonctions que la note du site appelle
-(api_web/note_dalle.py). Le numéro est celui d'avant le retrait : un contrôle gardé garde son nom.
+par l'écran : il lit la planche de la note et ``_coupe_dalle_depuis_R``, la fonction du kit que la note du site appelle.
+Le numéro est celui d'avant le retrait : un contrôle gardé garde son nom.
+
+(29/12/2026, étape 5 — la suite SUIT.) La planche venait de ``_collecter_resultats``, le second calcul de l'ancien
+écran (modules/export_pdf_dalle.py), sur ses clés ``dal1_sec1_…`` : il est retiré, la note lit le moteur. Le MÊME cas
+est saisi comme à l'écran du site (api_web/dalle.modifier), au jeu de pose nul qu'il avait ; la planche est celle de
+``api_web.note_dalle.resultats``, la note celle de ``api_web.note_dalle.pdf``. Les contrôles et leurs noms restent.
 
 Garantie, qui rougit si on la retire :
   5. NIVEAUX : une même couche d'armatures est au MÊME niveau dans les
@@ -18,7 +23,6 @@ Garantie, qui rougit si on la retire :
 
 Lancement : python tests/test_dalle_bidir.py (depuis la racine).
 """
-import json
 import os
 import sys
 
@@ -37,34 +41,27 @@ def chk(nom, cond, info=""):
           + (f"   [{info}]" if info and not cond else ""))
 
 
-with open("beton_classes.json", encoding="utf-8") as f:
-    bd = json.load(f)
-dalles = [{"id": 1, "nom": "Dalle 1", "sections": [{"id": 1, "nom": "A"}]}]
-
 print("=== 5. Niveaux d'armatures identiques entre les deux schémas ===")
 # Le cas du retour bureau : un RENFORT Ø12 en Y inf, X différencié —
 # la barre doit être au même niveau vue filante (schéma principal) et
 # vue en points (schéma secondaire).
-from modules.export_pdf_dalle import _collecter_resultats, generer_rapport_pdf  # noqa: E402
+from api_web import dalle as P  # noqa: E402
+from api_web import note_dalle as N  # noqa: E402
 from ndc_pdf.data import _coupe_dalle_depuis_R  # noqa: E402
-v2 = {"meta_dalle_nom_1": "Dalle 1", "meta_dal1_nom_1": "A",
-      "dal1_b": 100, "dal1_h": 20, "dal1_enrobage_beton": 3.0,
-      "dal1_beton": "C30/37", "dal1_fyk": 500, "gamma_s": 1.5,
-      "dal1_dir_principale": "Y",
-      "dal1_sec1_Mx_inf": 28.0, "dal1_sec1_Mx_sup": 12.0,
-      "dal1_sec1_My_inf": 35.0, "dal1_sec1_My_sup": 9.0, "dal1_sec1_V": 60.0,
-      "dal1_sec1_ncouches_inf_y": 2,
-      "dal1_sec1_arm_type_inf_y_c1": "Treillis",
-      "dal1_sec1_treillis_inf_y_c1": "10/10/100/100",
-      # renfort « n barres » posé à un niveau SAISI (8,0 cm d'axe)
-      "dal1_sec1_arm_type_inf_y_c2": "n barres",
-      "dal1_sec1_ø_barres_inf_y_c2": 12, "dal1_sec1_n_barres_inf_y_c2": 3,
-      "dal1_sec1_dist_auto_inf_y_c2": False,
-      "dal1_sec1_dist_axe_inf_y_c2": "8,0",
-      "dal1_sec1_treillis_sup_y_c1": "8/8/150/150",
-      "dal1_sec1_arm_type_sup_x_c1": "Barres",
-      "dal1_sec1_ø_barres_sup_x_c1": 10, "dal1_sec1_esp_barres_sup_x_c1": 200}
-R5 = _collecter_resultats(dalles, v2, bd)[0]["R"]
+
+S0 = ["sections", 0]
+e5 = P.nouvel_etat()                     # 100 × 20 cm, enrobage 3 cm, C30/37, B500, γs 1,5, principale Y
+for chemin, valeur in (
+        (["jeu_premier_lit"], "0"),
+        (S0 + ["Mx_inf"], 28), (S0 + ["Mx_sup"], 12), (S0 + ["My_inf"], 35), (S0 + ["My_sup"], 9), (S0 + ["V"], 60),
+        # renfort « n barres » (3 Ø12) posé à un niveau SAISI (8,0 cm d'axe)
+        (S0 + ["faces", "inf_y", "couches", "+"], 1), (S0 + ["faces", "inf_y", "couches", 1, "dist"], "8,0"),
+        (S0 + ["faces", "sup_y", "couches", 0, "treillis"], "8/8/150/150"),
+        (S0 + ["faces", "sup_x", "couches", 0, "type"], "barres"), (S0 + ["faces", "sup_x", "couches", 0, "d"], 10),
+        (S0 + ["faces", "sup_x", "couches", 0, "esp"], 200)):
+    refus = P.modifier(e5, chemin, valeur)
+    assert refus is None, (chemin, valeur, refus)
+R5 = N.resultats(e5)[0]["R"]
 geo5 = R5["dirs"]["y"]["geo_inf"]
 chk("export : couche « n barres » = 3 Ø12 -> 339 mm²/m",
     geo5["couches"][1]["valeur"] == "3 Ø12"
@@ -110,10 +107,7 @@ chk("schémas : renfort à 80 mm (niveau saisi) dans les deux vues",
 chk("schémas : n = 3 transmis au dessin (coupé dans SON schéma)",
     sch_p["points_inf"][1]["n"] == 3)
 # et la note complète porte le libellé « 3 Ø12 »
-p5 = generer_rapport_pdf(dalles, v2, bd, infos={"date": "31/08/2026"},
-                         output_path=os.path.join(os.environ.get("TMPDIR", "/tmp"),
-                                                  "ndc_dalle_nbarres_test.pdf"))
-t5n = pymupdf.open(p5)[1].get_text()
+t5n = pymupdf.open(stream=N.pdf(e5, {"date": "31/08/2026"}), filetype="pdf")[1].get_text()
 chk("note : « 3 Ø12 » dans le détail retenu et la légende",
     t5n.count("3 Ø12") >= 2 and "1125" in t5n.replace(" ", "").replace(" ", ""))
 

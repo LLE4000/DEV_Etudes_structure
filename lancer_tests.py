@@ -434,7 +434,7 @@ def dire_comparaison(c: dict, filtre=None) -> int:
 # module absorbé : « test_api_web_dalle_nappes », « test_poutre_bois_moteur », « test_predalle_moteur ») ou, sans nom de
 # module, par ce que son TÉMOIN l'a vue lire : les fichiers d'un seul module (« test_barre_maj1 » lit acier/barre/…,
 # fichiers du module profil). Les fichiers d'un module : ceux dont le CHEMIN le nomme (beton/dalle/moteur.py,
-# api_web/dessin_dalle.py, modules/export_pdf_dalle.py) et ceux que les seules suites nommées de ce module lisent
+# api_web/dessin_dalle.py, api_web/note_dalle.py) et ceux que les seules suites nommées de ce module lisent
 # (beton/maturite/… pour « age ») — hors des fichiers COMMUNS, que les suites de plus de la moitié des modules lisent
 # (api_web/commun.py, acier/garde_corps/membres.py, ndc_pdf/…). Une suite qui lit les fichiers de plus de la moitié des
 # modules est TRANSVERSALE (test_site_web, test_api_web_modules…) : elle touche tout, et n'est jouée par « --module »

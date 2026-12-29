@@ -161,8 +161,9 @@ soudures, taux) ; un module ABSORBÉ compte pour celui qui le sert (`site/web/co
 - par son NOM : ses mots contiennent la clé, l'adresse de l'établi ou un module absorbé (`test_api_web_dalle_nappes`,
   `test_predalle_moteur` ; `test_poutre_bois_moteur` est du bois — la plus longue suite de mots l'emporte, puis la plus à
   gauche : `test_poutre_taux` est de la poutre) ;
-- sans nom de module, par les fichiers que son TÉMOIN l'a vue lire : les fichiers d'un seul module (`test_export_pdf_ndc`
-  lit modules/export_pdf_dalle.py : la dalle ; `test_barre_*` lisent acier/barre/ : le profil). Les fichiers d'un module
+- sans nom de module, par les fichiers que son TÉMOIN l'a vue lire : les fichiers d'un seul module (`test_barre_*`
+  lisent acier/barre/ : le profil ; jusqu'au 29/12/2026, `test_export_pdf_ndc` lisait modules/export_pdf_dalle.py, la
+  dalle — ce fichier est retiré, elle fait depuis les notes de la poutre ET de la dalle). Les fichiers d'un module
   sont ceux dont le CHEMIN le nomme (beton/dalle/, api_web/dessin_dalle.py…) et ceux que les seules suites nommées de ce
   module lisent (beton/maturite/ pour l'âge du béton) — hors des fichiers COMMUNS, ceux que les suites de plus de la
   moitié des modules lisent (api_web/commun.py, acier/garde_corps/membres.py, ndc_pdf/…).

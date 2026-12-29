@@ -2,31 +2,27 @@
 """La NOTE DE CALCUL PDF du module « Dalles béton armé » sur le site — les deux types, Dalle CSP et Prédalle + dalle CSP
 (décision de l'ingénieur du 09/11/2026, S4 : la note se fait SUR LE SITE et dit les chiffres du site).
 
-Elle n'est pas réécrite : c'est le générateur VALIDÉ de l'écran Streamlit (``modules/export_pdf_dalle.py`` v2, mise en
-page ``ndc_pdf``) qui la produit, dans le navigateur (Pyodide), à partir des valeurs que l'écran Streamlit aurait en
-mémoire pour la même dalle (les clés « dal<i>_… », « dal<i>_sec<j>_… » de ``st.session_state``). Ce fichier TRADUIT
-l'état du site (``api_web/dalle.py``) en ces valeurs (``valeurs``), appelle ``export_pdf_dalle._collecter_resultats`` —
-qui refait le calcul avec ``_compute_section``, le calcul du PDF Streamlit — puis complète chaque planche de ce que le
-site sait en plus.
+Le calcul est celui du MOTEUR du site (``api_web/dalle._calculer`` : le moteur du type, sur les positions du site), fait
+UNE fois : ce fichier le donne à la planche du kit (``ndc_pdf.data.construire_sections_dalle``) sous les noms qu'elle lit
+(``planche``), puis la complète de ce que le site sait en plus.
 
 LES AXES. Le site pose les nappes l'une sur l'autre (api_web/dalle_positions.py : la direction secondaire, base et
 renforts, sur la principale ; la règle de pose de la prédalle) et en fait l'axe de calcul (jeu de pose, arrondi :
-beton/position.py) ; le générateur, lui, poserait X et Y au même niveau, à sa règle d'avant (``_auto_dist_couche``).
-Chaque couche reçoit donc son axe de CALCUL du site (``POS.axes``) comme une distance SAISIE
-(« dist_auto » faux, « dist_axe » = l'axe, écrit sans arrondi) — ce que l'écran Prédalle de Streamlit faisait déjà pour
-sa note (``modules/predalle._valeurs_pour_export``, qui figeait l'axe à 0,01 cm près). Le centre de gravité imposé passe
-par « ycdg » (« ycdg_auto » vrai sinon). Le calcul de la planche est alors celui de l'écran : mêmes formules, mêmes
-axes (``tests/test_note_dalle.py`` le prouve cas par cas, et ``ecarts`` le revérifie à chaque note : un écart lève,
-la note ne sort pas).
+beton/position.py). La planche lit ces axes-là, ceux du moteur, et le centre de gravité imposé avec eux.
 
-CE QUE LE SITE AJOUTE À LA PLANCHE (le générateur ne le sait pas) :
+(29/12/2026, migration vers le seul site, étape 5) Jusqu'ici la planche était calculée une SECONDE fois, par le
+générateur de l'ancien écran (``modules/export_pdf_dalle.py``, sur des valeurs traduites : chaque axe du site lui passait
+comme une distance saisie), et chaque note comparait les deux calculs avant de sortir (``ecarts`` : un écart levait). Le
+second calcul est retiré, et ce contrôle avec lui : il n'y a plus qu'un calcul (``docs/site/MIGRATION_ETAPE_5.md``).
+
+CE QUE LE SITE AJOUTE À LA PLANCHE (le kit ne le sait pas) :
 - l'ÉTAT : « Données incomplètes » pour une section sans aucun effort (jamais « Vérifié »), « Non vérifié » / « Vérifié »
   sinon — l'état de l'écran (api_web/plaque_compact.etat_bloc) ;
-- les NIVEAUX DESSINÉS de la coupe : les positions RÉELLES du site (le générateur écartait deux axes trop proches pour
+- les NIVEAUX DESSINÉS de la coupe : les positions RÉELLES du site (le kit écarte deux axes trop proches pour
   le dessin — ``_coupe_dalle_depuis_R._niveaux``) ; chaque couche est dessinée là où elle est posée, comme sur la coupe
   de l'écran (règle du 13/11/2026 : le jeu de pose et l'arrondi n'entrent que dans le calcul) ;
 - le VERDICT d'une nappe non conforme alors que A_s ≥ A_s,néc : acier excessif (A_s > A_s,max) ou d utile ≤ 0 — le
-  générateur y écrirait « A_s < A_s,requise », qui est faux ;
+  kit y écrirait « A_s < A_s,requise », qui est faux ;
 - les OBSERVATIONS : les avertissements que l'écran affiche sous la section (enrobage nul lu 3 cm, nappes au même
   niveau par un axe saisi, base hors de la prédalle, couches croisées sur la prédalle, d utile ≤ 0) et, une fois par
   dalle, le périmètre d'une prédalle (ce qui n'est PAS vérifié) — les textes mêmes de l'écran, sans leur balisage ;
@@ -36,9 +32,7 @@ CE QUE LE SITE AJOUTE À LA PLANCHE (le générateur ne le sait pas) :
   colonne (le propriétaire, 14/11/2026 : « il ne faut pas que tu me crées une troisième colonne qui est moche » ;
   ``planche_suite`` du kit). La dalle, la prédalle et la poutre (api_web/note_poutre.py) ont la même planche.
 
-Plusieurs dalles : une note, une planche par section, dans l'ordre des dalles. Chaque dalle est traduite à part (γs et
-le jeu sont ceux de la note sur le site, mais une note relue pourrait en porter de différents), puis les planches sont
-réunies dans un seul document.
+Plusieurs dalles : une note, une planche par section, dans l'ordre des dalles, réunies dans un seul document.
 """
 import base64
 import copy
@@ -51,13 +45,18 @@ from typing import Dict, List, Optional, Tuple
 from beton.dalle import entree as EN
 from beton.dalle import moteur as MO
 
-from . import dalle_positions as POS
 from . import dalle_predalle as AP
 
 ETAT_INCOMPLET = "Données incomplètes"
 PARTIE = "Dalles en béton armé"
-# la tolérance de ``ecarts`` (relative) : les deux calculs font les mêmes opérations sur les mêmes flottants
-TOLERANCE = 1e-9
+# les grandeurs que la planche du kit lit : celles qui portent le même nom dans le moteur (``rs["grandeurs"]``), celles
+# que le kit nomme autrement (son nom : celui du moteur), et celles de chaque nappe (« As_req_inf » ← « As_req_inf_x »)
+MEMES_NOMS = ("beton", "fck", "alpha_b", "fctm", "fyk", "fyd", "gamma_s", "mu", "b", "h", "V", "principale", "As_min_ec",
+              "As_min_plancher", "As_max")
+NOMS_PLANCHE = {"enrob_beton": "enrobage_calcul", "M_max": "M_hauteur", "hmin": "hu_min", "e_cdg_gov": "yG_hauteur",
+                "h_min_dalle": "h_min", "etat_h": "etat_hauteur"}
+PAR_NAPPE = ("M", "As_req", "As_min", "As", "etat")
+COTES = ("inf", "sup")
 TITRE_OBSERVATIONS = "Observations"
 # les OBSERVATIONS s'écrivent sous les données du panneau de gauche ; quand la place y manque, la coupe cède le juste
 # nécessaire, sans descendre sous ``coupe_min`` ; au-delà, elles passent en fin de planche (``_observations_en_colonnes``).
@@ -75,60 +74,45 @@ CLE_HC = "hauteur_coupe"      # la hauteur de la coupe à la dernière construct
 # la place des étiquettes à droite de la coupe : celle que ndc_pdf/styles.planche donne à draw_section (label_w=96) —
 # le dessinateur des planches qui ont des observations dessine la même coupe (tests/test_note_dalle.py le compare)
 LARGEUR_ETIQUETTES = 96
-# les deux retouches du propriétaire (13/11/2026) sur la planche du générateur : le symbole d'une ligne clé-valeur collé à
+# les deux retouches du propriétaire (13/11/2026) sur la planche du kit : le symbole d'une ligne clé-valeur collé à
 # sa valeur (``Style.sym_col_v`` : 1.0, au lieu de 0,52 de la colonne) ; les lignes d'une accolade sans alignement
 # des « = » (``Style.cases_align``)
 SYMBOLE_COLLE = 1.0
 EGALITES_ALIGNEES = False
 
 
-def _axe(x: float) -> str:
-    """Un axe écrit pour le champ « Dist. axe » de l'écran, SANS arrondi (le générateur le relit par float) : la note
-    calcule sur l'axe même du site, au bit près."""
-    return repr(float(x)).replace(".", ",")
+# ------------------------------------------------------------------ le calcul du moteur → la planche du kit
+def titre_section(nom: str) -> str:
+    """Le titre d'une planche : « Section A » ; un nom qui commence déjà par « section » est gardé tel quel. La règle de
+    la note, que celle des poutres lit aussi (api_web/note_poutre.py)."""
+    nom = str(nom)
+    return nom if nom.strip().lower().startswith("section") else f"Section {nom}"
 
 
-# ------------------------------------------------------------------ l'état du site → les valeurs de l'écran Streamlit
-def valeurs(d: Dict, did: int = 1) -> Tuple[List[Dict], Dict]:
-    """(dalles, values) de l'écran Streamlit pour UNE dalle du site (normalisée, avec ses clés « type » et « verrou ») —
-    ``did`` : son numéro dans la note. Ce que ``generer_rapport_pdf`` / ``_collecter_resultats`` attendent : la liste
-    ``[{"id", "nom", "sections": [{"id", "nom"}]}]`` et les valeurs de ``st.session_state``.
+def planche(s: Dict, rs: Dict) -> Dict:
+    """Les grandeurs d'une section sous les noms que la planche du kit lit (le « R » de
+    ``ndc_pdf.data.construire_sections_dalle``) : celles du MOTEUR (``rs`` : une section de ``api_web/dalle._calculer``),
+    telles quelles — rien n'est recalculé. Une prédalle : la planche est celle de la PLEINE prédalle (les grandeurs du
+    moteur des dalles, que le joint ne change pas ; son statut d'avant le joint, ``pleine_predalle``) — le joint, lot 5,
+    est ajouté par ``joindre``. ``s`` : la section de l'état, pour la désignation de treillis que chaque couche garde
+    (« des » : avec le type, Ø, l'espacement et l'axe, elle dit si les deux directions sont identiques — un seul schéma)."""
+    g = rs["grandeurs"]
 
-    Chaque couche reçoit son axe EFFECTIF du site (``POS.axes`` : l'axe saisi, sinon l'automatique du site, nappes
-    posées l'une sur l'autre) comme une distance saisie ; un centre de gravité saisi passe par « ycdg ». Une prédalle
-    passe sa peau (« h_pre » : la coupe et les DIMENSIONS de la planche la disent)."""
-    def kd(base):
-        return f"dal{did}_{base}"
-    v = {"gamma_s": d["gamma_s"], "jeu_enrobage_cm": d["jeu_premier_lit"],
-         f"meta_dalle_nom_{did}": d["nom"], kd("beton"): d["beton"], kd("fyk"): d["fyk"], kd("b"): d["b"],
-         kd("h"): d["h"], kd("enrobage_beton"): d["enrobage"], kd("dir_principale"): d["dir_principale"]}
-    if POS.type_dalle(d) == "predalle":
-        v[kd("h_pre")] = d["h_pre"]
-    sections = []
-    for j, s in enumerate(d["sections"]):
-        sid = j + 1
-
-        def ks(base):
-            return f"dal{did}_sec{sid}_{base}"
-        sections.append({"id": sid, "nom": s["nom"]})
-        v[f"meta_dal{did}_nom_{sid}"] = s["nom"]
-        for k in EN.MOMENTS + ("V",):
-            v[ks(k)] = s[k]
-        axes = POS.axes(d, s)
-        for f in EN.FACES:
-            face = s["faces"][f]
-            v[ks(f"ncouches_{f}")] = len(face["couches"])
-            for i, (c, e) in enumerate(zip(face["couches"], axes[f]), start=1):
-                v[ks(f"arm_type_{f}_c{i}")] = EN.LIBELLES_TYPES[c["type"]]
-                v[ks(f"treillis_{f}_c{i}")] = c["treillis"]
-                v[ks(f"ø_barres_{f}_c{i}")] = c["d"]
-                v[ks(f"esp_barres_{f}_c{i}")] = c["esp"]
-                v[ks(f"n_barres_{f}_c{i}")] = c["n"]
-                v[ks(f"dist_auto_{f}_c{i}")] = False
-                v[ks(f"dist_axe_{f}_c{i}")] = _axe(e)
-            v[ks(f"ycdg_auto_{f}")] = face["yG"] is None
-            v[ks(f"ycdg_{f}")] = "" if face["yG"] is None else _axe(face["yG"])
-    return [{"id": did, "nom": d["nom"], "sections": sections}], v
+    def nappe(f):
+        face = rs["faces"][f]
+        return {"As_pm": face["As_pm"], "e_cdg": face["yG"], "detail": face["libelle"],
+                "couches": [{"typ": c["type"], "des": c0["treillis"], "d": c["d"], "esp": c["esp"], "n": c["n"],
+                             "As_pm": c["As_pm"], "e": c["e"], "valeur": c["valeur"]}
+                            for c0, c in zip(s["faces"][f]["couches"], face["couches"], strict=True)]}
+    R = {k: g[k] for k in MEMES_NOMS}
+    R.update({k: g[m] for k, m in NOMS_PLANCHE.items()})
+    R["dirs"] = {dk: {**{f"geo_{cote}": nappe(f"{cote}_{dk}") for cote in COTES},
+                      **{f"{k}_{cote}": g[f"{k}_{cote}_{dk}"] for k in PAR_NAPPE for cote in COTES},
+                      "di": g[f"d_inf_{dk}"], "ds": g[f"d_sup_{dk}"]} for dk in EN.DIRECTIONS}
+    R.update(h_pre=g.get("h_pre", 0.0), etat_global=rs.get("pleine_predalle", rs)["statut"], shear=None)
+    if g["V"] > 0:
+        R["shear"] = {"tau": g["tau"], "tau_adm": g["tau_adm"], "etat_tau": g["etat_tau"], "V": g["V"]}
+    return R
 
 
 # ------------------------------------------------------------------ ce que l'écran dit, en texte (pour la planche)
@@ -175,89 +159,19 @@ def etat_label(rs: Dict) -> str:
     return ND.ETAT_LABELS["ok"]
 
 
-# ------------------------------------------------------------------ le contrôle : la planche dit-elle l'écran ?
-def _proche(a: float, b: float) -> bool:
-    return abs(float(a) - float(b)) <= TOLERANCE * max(1.0, abs(float(a)), abs(float(b)))
-
-
-def ecarts(R: Dict, rs: Dict) -> List[Tuple]:
-    """Les grandeurs où la planche (``R`` : ``export_pdf_dalle._compute_section``) diffère de l'écran (``rs`` : la
-    section du moteur du site) — vide quand la note dit l'écran : hauteur (h_u,min, h_min, état), chaque nappe (axe de
-    chaque couche, y_G, d, A_s,req, A_s,min, A_s posé, état), τ et τ_adm (et leur état), l'état de la section."""
-    g = rs["grandeurs"]
-    out = []
-
-    def cmp(nom, a, b):
-        if not _proche(a, b):
-            out.append((nom, a, b))
-    cmp("hu_min", R["hmin"], g["hu_min"])
-    cmp("h_min", R["h_min_dalle"], g["h_min"])
-    if R["etat_h"] != g["etat_hauteur"]:
-        out.append(("etat_hauteur", R["etat_h"], g["etat_hauteur"]))
-    cmp("As_max", R["As_max"], g["As_max"])
-    for f in EN.FACES:
-        cote, dk = f.split("_")
-        D = R["dirs"][dk]
-        geo = D[f"geo_{cote}"]
-        if len(geo["couches"]) != len(rs["faces"][f]["couches"]):
-            out.append((f"{f} couches", len(geo["couches"]), len(rs["faces"][f]["couches"])))
-            continue
-        for j, (c, c_s) in enumerate(zip(geo["couches"], rs["faces"][f]["couches"])):
-            cmp(f"{f} axe {j}", c["e"], c_s["e"])
-            cmp(f"{f} As/m {j}", c["As_pm"], c_s["As_pm"])
-        cmp(f"yG_{f}", geo["e_cdg"], g[f"yG_{f}"])
-        cmp(f"d_{f}", D["di" if cote == "inf" else "ds"], g[f"d_{f}"])
-        cmp(f"M_{f}", D[f"M_{cote}"], g[f"M_{f}"])
-        cmp(f"As_req_{f}", D[f"As_req_{cote}"], g[f"As_req_{f}"])
-        cmp(f"As_min_{f}", D[f"As_min_{cote}"], g[f"As_min_{f}"])
-        cmp(f"As_{f}", D[f"As_{cote}"], g[f"As_{f}"])
-        if D[f"etat_{cote}"] != g[f"etat_{f}"]:
-            out.append((f"etat_{f}", D[f"etat_{cote}"], g[f"etat_{f}"]))
-    Sh = R["shear"]
-    if g["V"] > 0:
-        if Sh is None:
-            out.append(("tau", None, g["tau"]))
-        else:
-            cmp("tau", Sh["tau"], g["tau"])
-            cmp("tau_adm", Sh["tau_adm"], g["tau_adm"])
-            if Sh["etat_tau"] != g["etat_tau"]:
-                out.append(("etat_tau", Sh["etat_tau"], g["etat_tau"]))
-    elif Sh is not None:
-        out.append(("tau sans V", Sh["tau"], 0.0))
-    # (une prédalle : la planche est celle de la PLEINE prédalle — le joint, lot 5, est ajouté par le site ; le moteur garde
-    #  son statut d'avant le joint dans « pleine_predalle »)
-    statut = rs.get("pleine_predalle", rs)["statut"]
-    if R["etat_global"] != statut:
-        out.append(("statut", R["etat_global"], statut))
-    return out
-
-
 # ------------------------------------------------------------------ les planches
 def resultats(etat: Dict) -> List[Dict]:
-    """Les planches de la note (les payloads de ``ndc_pdf.data.construire_sections_dalle``) : celles du PDF Streamlit,
-    une par section de chaque dalle, complétées de ce que l'écran dit (« site » : la section calculée par le moteur du
-    site, l'état, les observations). Lève ValueError si une planche ne dit pas les chiffres de l'écran (``ecarts``) :
-    la note ne sort pas."""
-    from modules import export_pdf_dalle as EPD
+    """Les planches de la note (les payloads de ``ndc_pdf.data.construire_sections_dalle``), une par section de chaque
+    dalle : les grandeurs du moteur (``planche``) et ce que l'écran dit (« site » : la section calculée par le moteur du
+    site, l'état, les observations). Une section que le calcul ne rendrait pas : ValueError (``strict``) — jamais une
+    note à laquelle il manque une planche."""
     from . import dalle as DL
-    beton = EN.classes_beton()
     out = []
-    for di, d in enumerate(etat["dalles"]):
+    for d in etat["dalles"]:
         r = DL._calculer(d)
-        dalles, vals = valeurs(d, di + 1)
-        planches = EPD._collecter_resultats(dalles, vals, beton)
-        if len(planches) != len(r["sections"]):
-            raise ValueError(f"dalle « {d['nom']} » : {len(planches)} planche(s) pour {len(r['sections'])} section(s)")
-        for i, (pl, rs) in enumerate(zip(planches, r["sections"])):
-            e = ecarts(pl["R"], rs)
-            if e:
-                nom, a, b = e[0]
-                raise ValueError(f"La note PDF ne dirait pas les chiffres de l'écran pour « {d['nom']} · {rs['titre']} » "
-                                 f"({nom} : {a!r} dans la note, {b!r} à l'écran) : elle n'est pas produite.")
-            pl["site"] = rs
-            pl["etat_label"] = etat_label(rs)
-            pl["observations"] = observations(d, r, i)
-            out.append(pl)
+        for i, (s, rs) in enumerate(zip(d["sections"], r["sections"], strict=True)):
+            out.append({"dalle": str(d["nom"]), "section": titre_section(s["nom"]), "R": planche(s, rs), "site": rs,
+                        "etat_label": etat_label(rs), "observations": observations(d, r, i)})
     return out
 
 
@@ -265,7 +179,7 @@ def _niveaux_reels(coupe: Dict, R: Dict, rs: Dict) -> None:
     """Les niveaux dessinés de la coupe = les positions RÉELLES des couches (mm, depuis la face : la règle du
     13/11/2026, beton/position.py — le dessin montre les barres là où elles sont posées ; le jeu de pose et l'arrondi
     n'entrent que dans le calcul), couche par couche, lues dans le résultat du SITE ``rs`` — dans l'ordre des schémas
-    du générateur (la direction principale, puis la secondaire ; une seule quand elles sont identiques)."""
+    du kit (la direction principale, puis la secondaire ; une seule quand elles sont identiques)."""
     p = R["principale"]
     s = MO.direction_secondaire(p)
     montrees = [p, s][:len(coupe["schemas"])]
@@ -302,7 +216,7 @@ def _verdict_site(v_pdf: Dict, v: Dict, rs: Dict) -> None:
 
 def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     """Le JOINT d'une prédalle (lot 5, beton/predalle/joint.py) ajouté au bloc de l'armature inférieure SECONDAIRE
-    (``v_pdf``, dans la forme du générateur : ``ndc_pdf.data._verif_armatures_dalle``) — la direction secondaire vérifiée
+    (``v_pdf``, dans la forme du kit : ``ndc_pdf.data._verif_armatures_dalle``) — la direction secondaire vérifiée
     deux fois, en pleine prédalle puis au joint.
 
     COURT, pour que la planche d'une prédalle tienne sur sa page comme celle d'une dalle (le propriétaire, 14/11/2026 :
@@ -417,7 +331,7 @@ def hauteur_joint(sec: Dict, rs: Dict) -> None:
     famille, ``face`` « joint », ou « joint_sup » pour sa face supérieure (BETO-01) —, le verdict du bloc 1 « Vérification de
     la hauteur » dit la hauteur minimale AU JOINT et renvoie au bloc qui la calcule (celui de l'armature secondaire,
     ``joindre`` et ``joindre_sup``) : sa couleur suit celle de la ligne de l'écran. Ses formules restent celles de la PLEINE
-    prédalle (le générateur ; ``ecarts`` les compare) ; aucun chiffre ne change."""
+    prédalle (``planche``) ; aucun chiffre ne change."""
     hv = next(x for x in rs["verifications"] if x["cle"] == "hauteur")
     if hv.get("face") not in ("joint", "joint_sup"):
         return
@@ -480,17 +394,16 @@ def _ecrire_observations(d, S, x: float, haut: float, w: float, textes: List[str
 
 
 def _style():
-    """Le style de la note : celui du générateur (``export_pdf._style_ndc`` : la palette, deux colonnes de calcul), dont
+    """Le style de la note : celui du kit (``ndc_pdf.styles.Encre`` : la palette, deux colonnes de calcul), dont
     une planche qui déborde se POURSUIT sur une page suivante (``planche_suite`` du kit — jamais une troisième colonne,
     le propriétaire, 14/11/2026), et dont les DONNÉES du panneau de gauche (``_data``) sont suivies des observations de
     l'écran, quand la planche en a (``_Blocs.observations``) et que la place, sous les données, les contient ; sinon la
     place qui manque est notée (``_Blocs.manque``) et rien n'est écrit — ``document`` fait alors de la place (la coupe
-    moins haute) ou reporte les observations en fin de planche. Hériter du style est l'extension du kit : ni le kit ni
-    le générateur ne changent."""
-    from modules import export_pdf as EP
-    base = EP._style_ndc(2)
+    moins haute) ou reporte les observations en fin de planche. Hériter du style est l'extension du kit : il ne change
+    pas."""
+    from ndc_pdf.styles import Encre
 
-    class StyleNote(type(base)):
+    class StyleNote(Encre):
         # le propriétaire, 13/11/2026 (« je préférais l'ancienne note », deux retouches) : le symbole d'une ligne
         # « Moment inférieur Y  M_y,inf  35,0 kNm » collé à sa valeur (le kit le pose au milieu de la colonne), et chaque
         # ligne de l'accolade « A_s,min = max { … } » avec son « = » à côté de son calcul (le kit les aligne tous)
@@ -508,9 +421,7 @@ def _style():
                 if not blocs.manque:
                     _ecrire_observations(d, self, x, bas, w, textes)
             return bas
-    s = StyleNote()
-    s.n_cols = base.n_cols
-    return s
+    return StyleNote()
 
 
 def _hauteur_coupe(sec: Dict):
@@ -552,7 +463,7 @@ def sections(etat: Dict) -> List[Dict]:
         rs = pl["site"]
         sec["etat"] = pl["etat_label"]
         _niveaux_reels(sec["coupe"], pl["R"], rs)
-        # les vérifications 2 à 5 de la planche : les quatre nappes dans l'ordre du générateur (principale puis
+        # les vérifications 2 à 5 de la planche : les quatre nappes dans l'ordre du kit (principale puis
         # secondaire, en bas puis en haut) — celui de l'écran, MO.ordre_faces
         par_cle = {v["cle"]: v for v in rs["verifications"]}
         for v_pdf, f in zip(sec["verifs"][1:5], MO.ordre_faces(pl["R"]["principale"])):
@@ -583,7 +494,7 @@ def observations_de(sec: Dict) -> List[str]:
 
 # ------------------------------------------------------------------ le document
 def document(etat: Dict, infos: Optional[Dict], chemin: str):
-    """Le document construit (pas encore écrit) : la garde et les planches, comme ``generer_rapport_pdf`` — chaque
+    """Le document construit (pas encore écrit) : la garde et les planches — chaque
     planche en DEUX colonnes de calcul ; celle qui déborde se poursuit sur une page suivante, à la même mise en page,
     jamais une troisième colonne (le propriétaire, 14/11/2026 ; ``planche_suite`` du kit, la garde compte ses pages).
     Les observations d'une planche s'écrivent sous ses données ; quand la place manque, la coupe cède le juste

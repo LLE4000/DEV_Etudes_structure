@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """La base des TREILLIS SOUDÉS courants : bibliothèque standard seule (Python 3.12 et 3.13, donc Pyodide). Une seule
 table pour tout le site : les moteurs des dalles et des prédalles (``beton/dalle``, ``beton/predalle``), leurs écrans, la
-bibliothèque et la note PDF des dalles (``modules/export_pdf_dalle.py``) la lisent. Jusqu'au 29/12/2026 la note lisait
-une seconde copie, ``modules/treillis.py`` (la base de l'écran Streamlit) : elle est retirée (migration, étape 5).
+bibliothèque la lisent ; la note PDF des dalles lit le moteur. Jusqu'au 29/12/2026 la note refaisait le calcul sur une
+seconde copie, ``modules/treillis.py`` (la base de l'écran Streamlit) : copie et second calcul sont retirés (migration,
+étape 5).
 
 Nomenclature : Øl/Øt/el/et
     Øl = diamètre des fils porteurs (mm) — la direction calculée

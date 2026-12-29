@@ -18,7 +18,7 @@ posées, les replis — ``replis.py`` relie de la même façon les lignes d'un r
    « $…$ ») — la ligne seule quand elle n'a pas de repli (``riche.texte`` sur une ligne, ``riche.ajuster``) ;
 3. un texte posé d'un seul tenant hors de tout repli (``fonts.draw_text`` : une case, une étiquette, une cote) : ce
    texte ;
-4. une ligne d'un ``Paragraph`` de reportlab (``modules/export_pdf*.py`` : rien n'y est posé au relevé) quand la ligne
+4. une ligne d'un ``Paragraph`` de reportlab (un filet : plus aucun générateur n'en pose depuis le 29/12/2026) quand la ligne
    lue EST une ligne du paragraphe : ses lignes recollées ;
 5. sinon, le morceau du PDF écrit d'un trait qui porte le caractère (l'étiquette de ``lecture_pdf``).
 La SORTE (``SORTES``) est dite pour les comptes ; elle n'entre pas dans l'identité d'une faute. Une faute dont aucune

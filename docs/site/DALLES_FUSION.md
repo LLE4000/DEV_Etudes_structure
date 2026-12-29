@@ -574,6 +574,14 @@ sur la direction secondaire) : le PDF était moins sûr que l'écran.*
 
 ### 6.1 Comment elle se fait
 
+*Révision du 29/12/2026 (migration, étape 5) : UN SEUL CALCUL. Ce qui suit décrit la note telle qu'elle s'est faite du
+09/11 au 29/12/2026 — un second calcul, celui de l'ancien écran, sur des valeurs traduites, comparé au moteur à chaque
+note. Depuis, `modules/export_pdf_dalle.py`, la traduction `valeurs` et le contrôle `ecarts` sont retirés : la planche
+LIT le moteur du site (`api_web/note_dalle.planche` : une table de noms, aucune formule), les axes sont donc ceux du
+calcul par construction. La mise en page (`ndc_pdf`), les compléments du site (§ 6.2) et ce que la note ne dit pas
+(§ 6.4) sont inchangés ; la parité du § 6.3 est devenue le contrôle de la table des noms, à l'égalité exacte
+(`tests/test_note_dalle.py`, § 1).*
+
 - `api_web/note_dalle.py`, sur le modèle de la poutre (`api_web/note_poutre.py`) : le générateur VALIDÉ de Streamlit,
   `modules/export_pdf_dalle.py` (mise en page `ndc_pdf`), n'est PAS réécrit ni modifié. `valeurs(d, did)` traduit une
   dalle du site (les deux types) en valeurs de l'écran Streamlit (clés `dal<i>_…`, `dal<i>_sec<j>_…`), et
