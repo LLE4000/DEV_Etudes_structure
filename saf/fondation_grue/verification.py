@@ -48,6 +48,7 @@ MEMOIRE_MAX = 500e6
 CACHE_OCTETS = 300e6             # la mémoire laissée aux dalles déjà factorisées
 PP = "PP"                        # le nom du cas « poids propre seul »
 PREMIER_PAS = 0.5                # « Proposer » : le premier agrandissement essayé (m), doublé tant qu'il ne suffit pas
+PENTE = 0.005                    # « Proposer » : σ baisse franchement d'un pas au suivant (part de σ) ; la maille le fait varier de moins que cela
 # Deux grandeurs que la SYMÉTRIE rend égales (deux positions miroirs de la grue, deux nœuds symétriques de la dalle) ne
 # diffèrent que par le bruit du calcul en virgule flottante — et ce bruit n'est pas le même d'une machine à l'autre :
 # CPython nommait « 3.f » le cas le plus défavorable de la dalle type, le navigateur (Pyodide) « 3.g » (vu par
@@ -202,36 +203,49 @@ def _sigma_max(modele: Dict, ks: Sequence[float], limite: float, rapport_c2) -> 
 
 
 def proposer_un(modele_de: Callable[[float], Optional[Dict]], ks: Sequence[float], limite: float, rapport_c2=(0.0, 0.0),
-                pas: float = 0.05, dmax: float = 6.0) -> Tuple[Optional[float], float]:
+                pas: float = 0.05, dmax: float = 6.0, depart: Optional[float] = None) -> Tuple[Optional[float], float]:
     """Le plus petit agrandissement d (multiple de ``pas``) tel que σ max ≤ limite pour tous les ``ks`` — recherche par
     dichotomie (σ max diminue quand d augmente). ``modele_de(d)`` rend le modèle de la dalle agrandie de d de chaque
     côté (None si sa géométrie n'est plus valable). Rend (d, σ max) ; d = None si même ``dmax`` ne suffit pas.
 
     La borne haute de la dichotomie est cherchée en DOUBLANT d (0,50 ; 1 ; 2 ; 4 m… jusqu'à ``dmax``) : le résultat est
     celui d'une dichotomie partie de ``dmax``, sans calculer les très grandes dalles qui ne servent qu'à l'encadrer —
-    c'est ce qui coûte dans le navigateur."""
+    c'est ce qui coûte dans le navigateur.
+
+    ``depart`` (30/12/2026) : un d attendu proche de la réponse. La limite est encadrée autour de lui, à un pas près ; la
+    réponse est là si σ y baisse franchement (``PENTE``). Sinon la recherche entière est faite, comme sans ``depart``."""
+    connus: Dict[int, float] = {}
+
     def smax(i: int) -> float:
-        m = modele_de(i * pas)
-        return float("inf") if m is None else _sigma_max(m, ks, limite, rapport_c2)
+        if i not in connus:
+            m = modele_de(i * pas)
+            connus[i] = float("inf") if m is None else _sigma_max(m, ks, limite, rapport_c2)
+        return connus[i]
+
+    def serrer(lo: int, hi: int) -> int:
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            lo, hi = (lo, mid) if smax(mid) <= limite else (mid, hi)
+        return hi
     n = int(round(dmax / pas))
-    s0 = smax(0)
-    if s0 <= limite:
-        return 0.0, s0
+    if depart is not None:
+        a = b = min(n, max(0, int(round(depart / pas))))
+        sens, ecart = (-1 if smax(a) <= limite else 1), 1
+        while (smax(b) <= limite) == (sens < 0) and 0 <= b + sens <= n:
+            a, b, ecart = b, min(n, max(0, b + sens * ecart)), 2 * ecart
+        if min(smax(a), smax(b)) <= limite < max(smax(a), smax(b)):
+            hi = serrer(min(a, b), max(a, b))
+            if smax(hi - 1) > smax(hi) * (1 + PENTE):
+                return hi * pas, smax(hi)
+    if smax(0) <= limite:
+        return 0.0, smax(0)
     lo, hi = 0, min(n, max(1, int(round(PREMIER_PAS / pas))))
-    s_hi = smax(hi)
-    while s_hi > limite:
+    while smax(hi) > limite:
         if hi >= n:
-            return None, s_hi
+            return None, smax(hi)
         lo, hi = hi, min(n, 2 * hi)
-        s_hi = smax(hi)
-    while hi - lo > 1:
-        mid = (lo + hi) // 2
-        s_mid = smax(mid)
-        if s_mid <= limite:
-            hi, s_hi = mid, s_mid
-        else:
-            lo = mid
-    return hi * pas, s_hi
+    hi = serrer(lo, hi)
+    return hi * pas, smax(hi)
 
 
 def volume(modele: Dict) -> float:

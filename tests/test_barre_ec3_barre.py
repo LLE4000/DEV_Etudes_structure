@@ -1078,13 +1078,13 @@ def charger(mutation=None):
 
 
 MUTATIONS = [
-    ("mcr", "couplage flexion-torsion : signe retourné (la semelle « comprimée » devient l'autre)", "c = -wt * M * ddN[a] * N[b]", "c = wt * M * ddN[a] * N[b]"),
-    ("mcr", "hauteur d'application d'une charge répartie : signe retourné", "Kg[ip[a]][ip[b]] -= wt * qz * N[a] * N[b]", "Kg[ip[a]][ip[b]] += wt * qz * N[a] * N[b]"),
-    ("mcr", "hauteur d'application d'une charge ponctuelle oubliée", "Kg[4 * noeud(x) + 2][4 * noeud(x) + 2] -= P * zg", "Kg[4 * noeud(x) + 2][4 * noeud(x) + 2] -= 0.0"),
+    ("mcr", "couplage flexion-torsion : signe retourné (la semelle « comprimée » devient l'autre)", "[(-wt * M, ddN, N) for", "[(wt * M, ddN, N) for"),
+    ("mcr", "hauteur d'application d'une charge répartie : signe retourné", "Gi[j] = Gi[j] - q_ * Nb", "Gi[j] = Gi[j] + q_ * Nb"),
+    ("mcr", "hauteur d'application d'une charge ponctuelle oubliée", "G[4 * i + 2][4 * i + 2] -= Pz", "G[4 * i + 2][4 * i + 2] -= 0.0"),
     ("mcr", "torsion de Saint-Venant oubliée", "K[ip[a]][ip[b]] += wt * (EIw * ddN[a] * ddN[b] + GIt * dN[a] * dN[b])", "K[ip[a]][ip[b]] += wt * (EIw * ddN[a] * ddN[b])"),
     ("mcr", "gauchissement oublié", "K[ip[a]][ip[b]] += wt * (EIw * ddN[a] * ddN[b] + GIt * dN[a] * dN[b])", "K[ip[a]][ip[b]] += wt * (1e-6 * EIw * ddN[a] * ddN[b] + GIt * dN[a] * dN[b])"),
     ("mcr", "fourche : la torsion n'est pas tenue", "            fixes |= {4 * i, 4 * i + 2}\n", "            fixes |= {4 * i}\n"),
-    ("mcr", "maintien d'une semelle : cote z retournée", "    for x, z in maintiens:  ", "    for x, z in [(x_, -z_) for x_, z_ in maintiens]:  "),
+    ("mcr", "maintien d'une semelle : cote z retournée", "    for v, z in plis:  ", "    for v, z in [(v_, -z_) for v_, z_ in plis]:  "),
     ("mcr", "M_cr rendu sans |M|max", 'out.update({"M_cr": lam * M_max, "lambda": lam})', 'out.update({"M_cr": lam, "lambda": lam})'),
     ("mcr", "formule fermée : π² oublié devant E·I_w", "math.sqrt(1.0 + math.pi ** 2 * EIw / (L ** 2 * GIt))", "math.sqrt(1.0 + EIw / (L ** 2 * GIt))"),
     ("mcr", "bissection grossière (tolérance 10 %)", "TOLERANCE = 1e-10 ", "TOLERANCE = 1e-1 "),

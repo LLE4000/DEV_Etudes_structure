@@ -713,7 +713,7 @@ def _proposer(el: Dict, h_txt: str) -> str:
     while len(_PROPOSITIONS) > 4:
         _PROPOSITIONS.popitem(last=False)
     if h not in lignes:
-        lignes[h] = PP.pour_epaisseur(el, h)
+        lignes[h] = PP.pour_epaisseur(el, h, depart=PP.depart(lignes, h))
     return SR.tableau_proposition(el, [lignes[x] for x in PR.epaisseurs(el) if x in lignes], complet=False)
 
 

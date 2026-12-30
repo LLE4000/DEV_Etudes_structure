@@ -27,8 +27,9 @@ Unités internes : N, mm, N·mm, MPa, N/mm³. Signes : N > 0 compression ;
 Mx > 0 comprime y > 0 ; My > 0 comprime x > 0.
 """
 import math
+from functools import lru_cache
 
-from .geometrie import clip, moments
+from .geometrie import aire, clip, moments
 
 TWO_PI = 2 * math.pi
 DEUX_COTES = "tiges des deux côtés tendues"          # la branche du niveau 1, nommée aussi par la note
@@ -185,26 +186,40 @@ def _bloc(rects, nx, ny, d, fjd):
     return C, Sx, Sy
 
 
-def _tirants(tiges, FtRd, nx, ny, d):
-    """Tiges du côté tendu (nx·x + ny·y < d, strictement) à leur résistance —
-    champ extrémal. Le saut de N(d) au passage d'une tige est exactement en
-    d = projection de la tige ; ``point_frontiere`` y place la fraction de
-    force qu'impose l'équilibre de N."""
-    return [FtRd[i] if d - (nx * x + ny * y) > 0.0 else 0.0 for i, (x, y) in enumerate(tiges)]
-
-
 def point_frontiere(rects, tiges, FtRd, N, fjd, theta, iter_bis=48):
     """Pour une normale d'axe neutre ``theta`` (vers le côté comprimé) : la
     profondeur ``d`` qui équilibre N, puis (Mx, My) résistants. None si N ne
-    peut pas être équilibré dans cette orientation."""
+    peut pas être équilibré dans cette orientation. Un point déjà calculé est
+    gardé : les directions lues et le domaine tracé parcourent les mêmes
+    orientations (30/12/2026 ; 1 044 points demandés, 282 différents)."""
+    p = _point(tuple(map(tuple, rects)), tuple(map(tuple, tiges)), tuple(FtRd), N, fjd, theta, iter_bis)
+    return p and dict(p, T=list(p["T"]))
+
+
+@lru_cache(maxsize=1024)
+def _point(rects, tiges, FtRd, N, fjd, theta, iter_bis):
+    """``point_frontiere``, sans la mémoire. N(d) ne découpe que les rectangles
+    que l'axe neutre traverse : les autres sont entiers, ou absents."""
     nx, ny = math.cos(theta), math.sin(theta)
-    vals = [nx * x + ny * y for (x0, y0, x1, y1) in rects for (x, y) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    vals += [nx * x + ny * y for (x, y) in tiges]
+    coins = [((x0, y0), (x1, y0), (x1, y1), (x0, y1)) for (x0, y0, x1, y1) in rects]
+    vals = [[nx * x + ny * y for x, y in c] for c in coins]
+    pieces = [(c, min(v), max(v), aire(c)) for c, v in zip(coins, vals)]
+    axes = [nx * x + ny * y for (x, y) in tiges]
+    vals = [v for vs in vals for v in vs] + axes
     lo, hi = min(vals) - 1.0, max(vals) + 1.0
 
     def Nres(d):
-        C, _sx, _sy = _bloc(rects, nx, ny, d, fjd)
-        return C - sum(_tirants(tiges, FtRd, nx, ny, d))
+        """Le bloc comprimé, moins les tiges du côté tendu (nx·x + ny·y < d,
+        strictement) à leur résistance — champ extrémal. Le saut de N(d) au
+        passage d'une tige est exactement en d = projection de la tige ; la
+        fraction de force qu'impose l'équilibre de N y est placée plus bas."""
+        C = 0.0
+        for c, bas, haut, entier in pieces:
+            if bas - d >= 0:
+                C += fjd * entier
+            elif haut - d >= 0:
+                C += fjd * aire(clip(c, nx, ny, d))
+        return C - sum([F if d - e > 0.0 else 0.0 for F, e in zip(FtRd, axes)])
 
     if N > Nres(lo) + 1e-6 or N < Nres(hi) - 1e-6:
         return None
