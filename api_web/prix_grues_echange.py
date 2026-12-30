@@ -170,8 +170,9 @@ def modifier(etat: Dict, base: Dict, ch: List[str], valeur, auj: dt.date) -> Opt
         etat["page"] = "import"
         vb["loueur"] = lu["loueur"]
         r = lu["resume"]
-        return (f"Fichier {lu['loueur']} {lu['annee']} lu : {r['changements']} changement(s), {r['prix_confirmes']} prix confirmé(s)"
-                + (f", {r['refus']} refusé(s)" if r["refus"] else "") + " — rien n'est appliqué avant « Appliquer »")
+        return (f"Fichier {lu['loueur']} {lu['annee']} lu : {C.compte(r['changements'], 'changement')}, "
+                f"{C.compte(r['prix_confirmes'], 'prix confirmé', 'prix confirmés')}"
+                + (f", {C.compte(r['refus'], 'refusé')}" if r["refus"] else "") + " — rien n'est appliqué avant « Appliquer »")
     imp = etat.get("imp")
     if not imp:
         raise ValueError("aucun fichier en cours de contrôle")
@@ -245,7 +246,7 @@ def bloc_dossier(etat: Dict, base: Dict, nom: str, auj: dt.date) -> str:
     if dem and not dem.get("reponse_importee"):
         etat_ += _kv("Demande envoyée", C.esc(f"le {_date_fr(dem.get('envoyee_le'))} · prix {dem.get('annee')}")
                      + (f"<small> · retour avant le {C.esc(_date_fr(dem.get('retour_avant')))}</small>" if dem.get("retour_avant") else ""))
-    etat_ += _kv("Dernier fichier reçu", C.esc(f"{_date_fr(der.get('recu_le'))} · prix {der.get('annee')} · {der.get('changements')} changement(s)")
+    etat_ += _kv("Dernier fichier reçu", C.esc(f"{_date_fr(der.get('recu_le'))} · prix {der.get('annee')} · {C.compte(der.get('changements') or 0, 'changement')}")
                  if der else "—")
     an = p["annee"]
     prep = (C.ligne("Année", _champ("vb/prep/annee", str(an), "2027", "numeric"))

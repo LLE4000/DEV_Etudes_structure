@@ -697,7 +697,7 @@ chk("compact : chaque appui dit sa charge, son répartiteur (il se choisit) et l
     and len(re.findall(r'<b>P\d · \d+\xa0kN</b><button class="prof" data-pk="rep-\d"', h)) == 4 and h.count('class="el vc gov"') == 1, CMP[8:])
 chk("compact : chaque vue porte son en-tête technique — le titre, le plancher, les charges posées",
     all('class="et-ent"' in v.get("entete", "") and _texte(OP.resume_plancher(cas(e))) in _texte(v["entete"])
-        and "3 objet(s) · 250 kN d'engins et d'étançons (charges de service)" in _texte(v["entete"]) for v in r["vues"])
+        and "3 objets · 250 kN d'engins et d'étançons (charges de service)" in _texte(v["entete"]) for v in r["vues"])
     # (24/11/2026 : la légende du dessin est au survol de l'en-tête — un attribut title —, plus une ligne : etabli_compact.entete)
     and re.match(r'<div class="et-ent"><div class="et-ent-t"(?: title="[^"]*")?><div class="l1"><b>Plan du plancher</b>', r["vues"][0]["entete"])
     and 'class="lg"' not in r["vues"][0]["entete"], r["vues"][0].get("entete"))

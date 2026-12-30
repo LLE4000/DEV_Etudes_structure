@@ -197,7 +197,7 @@ def _fenetre_zonage(f: Dict, res: Dict) -> str:
     detail = _groupe("Zonage", [_fx(["k_zone", "[min des k bas ; max des k haut] sur les sondages calculés"], "par position")])
     detail += _groupe("Pourquoi zoner", [_fx(["centre", "tasse plus que les bords"], "k plus faible au centre")])
     pied = f'<div class="sol-note">{WINKLER_RIVE}</div>'
-    hyps = [f"Semelle <b>{C.nb(p['B'])} × {C.nb(p['L'])} m</b> · q = {C.nb(p['q'])} kPa", f"{len(_k_lus(res, res['position']))} sondage(s) calculé(s)"]
+    hyps = [f"Semelle <b>{C.nb(p['B'])} × {C.nb(p['L'])} m</b> · q = {C.nb(p['q'])} kPa", C.compte(len(_k_lus(res, res["position"])), "sondage calculé", "sondages calculés")]
     return _fenetre("s1", f"{C.esc(f.get('nom') or 'Fondation')} · zonage de la dalle", "sans module itératif sol-structure, la façon "
                     "d'approcher la raideur variable", hyps, table, detail, pied)
 

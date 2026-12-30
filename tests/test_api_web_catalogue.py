@@ -100,8 +100,8 @@ chk(f"chaque cellule ({len(lt) * (len(cols) + 2)}) = la valeur arrondie de l'éc
 tete = re.search(r"<thead>(.*?)</thead>", vt["svg"], re.S).group(1)
 chk("les en-têtes portent le symbole (indices) et l'unité de chaque colonne",
     all(M.symbole(c) in tete for c in cols) and "cm⁴" in tete and "kg/m" in tete and "W<sub>pl,y</sub>" in tete)
-chk("la légende du tableau est le compteur de l'écran",
-    vt["legende"] == CO.compteur(len(lst), r["familles"], 0).replace("**", "") and f"<b>{len(lst)} profilés</b>" in res["phrase"])
+chk("le compteur de l'écran se lit UNE fois, dans la phrase sous le titre (30/12/2026 : la légende le répétait)",
+    vt["legende"] == "" and re.sub(r"<[^>]+>", "", res["phrase"]).startswith(CO.compteur(len(lst), r["familles"], 0).replace("**", "")), res["phrase"])
 chk("plus de 200 lignes : le pied le dit, avec le moyen d'en voir plus", f"Lignes 1 à {M.LIGNES_DEFAUT} sur {len(lst)}" in vt["svg"])
 chk("la fiche s'ouvre sur le premier profilé (comme l'écran)", r["fiche"] == lst[0]["nom"] and "cat-v" in res["resultat"])
 chk("résumé de la note : « Consultation », sans taux", res["resume"]["niveau"] == "i" and res["resume"]["taux"] is None

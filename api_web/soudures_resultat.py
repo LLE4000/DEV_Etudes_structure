@@ -104,7 +104,7 @@ def _tableau_cordons(res: Dict) -> str:
                  f"<span>A<sub>w</sub> = {SM._fr(pr.get('A_w', 0), 0)} mm²</span><span>G = ({SM._fr(pr.get('xG', 0), 1)} ; {SM._fr(pr.get('yG', 0), 1)}) mm</span>"
                  f"<span>I<sub>x</sub> = {SM._fr(pr.get('Ix', 0) / 1e4, 1)} cm⁴</span><span>I<sub>y</sub> = {SM._fr(pr.get('Iy', 0) / 1e4, 1)} cm⁴</span>"
                  f"<span>I<sub>xy</sub> = {SM._fr(pr.get('Ixy', 0) / 1e4, 1)} cm⁴</span><span>J = {SM._fr(pr.get('J', 0) / 1e4, 1)} cm⁴</span>"
-                 f"<span>{pr.get('n_cordons', 0)} cordon(s) de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_beta_Lw(res)}</span></div>")
+                 f"<span>{C.compte(pr.get('n_cordons', 0), 'cordon')} de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_beta_Lw(res)}</span></div>")
     g = res.get("gouvernant") or {}
     ch_g = _chaine_de(res).get(g.get("cordon"), g.get("cordon"))
     rows = "".join(

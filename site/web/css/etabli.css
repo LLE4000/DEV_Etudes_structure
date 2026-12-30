@@ -479,8 +479,8 @@
 /* (… « :has(> .msg:last-child) » : un message porté par une enveloppe — le bandeau « Nouveau calcul » du flambement) */
 .et-rp.mot + .et-blocs, .et-avis + .et-blocs, .msg + .et-blocs, .verdict + .et-blocs, :has(> .msg:last-child) + .et-blocs { padding-top: 10px; }
 /* sous les blocs, la phrase « Non vérifiées : … » (poutre, dalle, prédalle) : alignée sur le bord des blocs — elle
-   touchait le bord de la colonne (relevé du lot 4, 13/11/2026) */
-.et-blocs ~ .hint { padding: 0 10px; }
+   touchait le bord de la colonne (relevé du lot 4, 13/11/2026) — et à 8 px de la dernière carte (30/12/2026 : collée) */
+.et-blocs ~ .hint { padding: 8px 10px 0; }
 .et-bloc { border: 1px solid var(--et-inc-line); border-radius: 10px; overflow: hidden; background: var(--panel); }
 .et-bloc-h { display: flex; align-items: center; gap: 2px; min-height: 38px; padding: 0 4px 0 2px; background: var(--et-inc-bg); color: var(--et-inc-ink); }
 .et-bloc-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 6px; text-align: left; color: inherit; }

@@ -1138,7 +1138,7 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {_ecart_html(e["titre"])}</div><div class="fg-msg">{_ecart_html(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
-    return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {len(r['ecarts'])} point(s)", hyps,
+    return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {C.compte(len(r['ecarts']), 'point')}", hyps,
                             lignes, detail, pied, colonnes=("Écart", "Cellule", "Classeur", "Redémontré", "Effet"))
 
 

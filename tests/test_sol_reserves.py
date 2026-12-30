@@ -138,17 +138,17 @@ QTM = "Profondeur;qc\n" + "\n".join(f"{0.2 * i:.1f};{(2.0 + 0.1 * 0.2 * i) / 0.0
 CAUSES = [
     ("rien sous l'assise d'un sondage", (PLUS, (["q"], "250"), (["D"], "5"), (["sondages", 1, "couches", 2, "-"], 1), (["sondages", 1, "couches", 1, "h"], "2")),
      "Enveloppe des 1 sondages calculés sur 2", "k non calculable pour CPT02 : aucune couche sous le niveau d'assise.",
-     "CPT02 : k non calculable, aucune couche sous le niveau d'assise. Les valeurs ci-dessous ne couvrent que 1 sondage(s) sur 2."),
+     "CPT02 : k non calculable, aucune couche sous le niveau d'assise. Les valeurs ci-dessous ne couvrent que 1 sondage sur 2."),
     ("pression nette nulle d'un sondage", (PLUS, (["q"], "40"), (["D"], "2"), (["cotes", "mode"], "cote"), (["cotes", "terrains", "2"], "0,5")),
      "Enveloppe des 1 sondages calculés sur 2", "k non calculable pour CPT02 : pression nette nulle (q ≤ poids des terres excavées).",
-     "CPT02 : k non calculable, pression nette nulle (q ≤ poids des terres excavées). Les valeurs ci-dessous ne couvrent que 1 sondage(s) sur 2."),
+     "CPT02 : k non calculable, pression nette nulle (q ≤ poids des terres excavées). Les valeurs ci-dessous ne couvrent que 1 sondage sur 2."),
     ("terrain sous l'assise", (PLUS, (["cotes", "mode"], "cote"), (["cotes", "terrains", "2"], "-2")),
      "Enveloppe tous sondages", "CPT02 : terrain sous l'assise.", "CPT02 : son terrain (cote −2,00) est SOUS l'assise (cote −1,00)."),
     ("couche sans module sous l'assise", (PLUS, (["sondages", 1, "couches", 1, "M"], "0")),
      "Enveloppe des 1 sondages calculés sur 2", "k non calculable pour CPT02 (une couche sans module M sous l'assise).", "CPT02 : k non calculable. profil incomplet"),
     ("sondage écarté", (PLUS, *(((["sondages", 1, "couches", j, "M"], "0")) for j in range(3))),
      "Enveloppe des 1 sondages calculés sur 2", "CPT02 n'entre pas dans les résultats : aucune couche ne porte de module M.",
-     "CPT02 n'entre pas dans les résultats : aucune couche ne porte de module M. Les valeurs ci-dessous ne couvrent que 1 sondage(s) sur 2."),
+     "CPT02 n'entre pas dans les résultats : aucune couche ne porte de module M. Les valeurs ci-dessous ne couvrent que 1 sondage sur 2."),
     ("profil trop court", ((["sondages", 0, "couches", 2, "-"], 1), (["sondages", 0, "couches", 1, "h"], "1")),
      "Enveloppe tous sondages", "Profil trop court pour CPT01 : k est surestimé.", "Profil trop court — k surestimé. Pour CPT01"),
     ("couches qui ne résument plus l'essai", ((["B"], "8"), (["L"], "8"), (["q_net"], "false"), (["sondages", 0, "colle"], CROIT), (["sondages", 0, "import", "valider"], 1), (["B"], "1"), (["L"], "1")),
@@ -196,7 +196,7 @@ z = zones(r, p)
 att = [C.fr(k_main(profil(r["etat"]["fondations"][0]["sondages"][0]), 2, 2, 250, 5, pos=pz), 2) for pz in ST.POSITIONS]
 chk(f"… son zonage : {' ; '.join(att)} MN/m³, le seul sondage calculé (avant : « 0,00–22,64 », « 0,00–40,79 », « 0,00–40,79 », « 0,00–77,72 »), à l'écran, dans la fenêtre "
     "(« CPT01 22,64 · CPT02 — »), dans la vue et dans la page", [li[2] for li in p["blocs"][1]["lignes"]] == [f"{x} MN/m³" for x in att]
-    and all(f"{x} MN/m³" in z["écran"] for x in att) and "CPT01 22,64 · CPT02 —" in z["fenêtre"] and "CPT02 — — — — —" in z["vue"] and "1 sondage(s) calculé(s)" in z["fenêtre"],
+    and all(f"{x} MN/m³" in z["écran"] for x in att) and "CPT01 22,64 · CPT02 —" in z["fenêtre"] and "CPT02 — — — — —" in z["vue"] and "1 sondage calculé" in z["fenêtre"],
     (att, p["blocs"][1]["lignes"], z["fenêtre"][:300], z["vue"][:300]))
 r3 = note((*CAUSES[0][1], PLUS))
 gouv3 = re.findall(r'<div class="el (?:vc|vr) gov" data-calcul="\w+"[^>]*><div class="l1"><b>(CPT\d+)</b>', r3["resultat"])

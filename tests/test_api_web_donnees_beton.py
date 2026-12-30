@@ -250,7 +250,7 @@ def valeurs_d_hier(r) -> list:
 
 
 LIEN_BIBLIOTHEQUE = '<a href="bibliotheque-beton?rubrique=enrobages&amp;onglet=calcul">'
-BANDEAU = "Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul"
+BANDEAU = "Calcul complet, durabilité et feu : <a "
 
 
 def bandeaux_faux(tous: dict) -> list:

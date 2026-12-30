@@ -739,7 +739,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     s3 = E.armatures([s["nom"] for s in p["sections"]],
                      [_face(i, "inf", s, res["sections"][i]) + _face(i, "sup", s, res["sections"][i]) + _cadres(i, s, res["sections"][i])
                       + _laterales(i, s, res["sections"][i]) for i, s in enumerate(p["sections"])])
-    noms = " · ".join(C.esc(s["nom"]) for s in p["sections"][:3]) + (" …" if len(p["sections"]) > 3 else "")
+    noms = "1 section" if seule else " · ".join(C.esc(s["nom"]) for s in p["sections"][:3]) + (" …" if len(p["sections"]) > 3 else "")
     resumes3 = "".join(f'<span class="et-r3" data-section="{i}">{C.esc(_resume_section(s))}</span>' for i, s in enumerate(p["sections"]))
     return (C.section(1, "Caractéristiques", f"{C.esc(p['beton'])} · B{p['fyk']} · c = {C.nb(p['enrobage'])} cm", s1, True, "pt")
             + C.section(2, "Sections et sollicitations", noms, s2, False, "so")
@@ -765,7 +765,7 @@ def _formulaire_verrouille(p: Dict, res: Dict) -> str:
                + L(TITRES_FACES["sup"].lower(), C.esc(geo["sup"]["libelle"]))
                + L("étriers", C.esc(_resume_etriers(geo))))
     return (C.section(1, f"Caractéristiques {C.icon('lock')}", "verrouillée", s1, True, "pt")
-            + C.section(2, "Sections et armatures", f"{len(p['sections'])} section(s)", s2, False, "sl"))
+            + C.section(2, "Sections et armatures", C.compte(len(p["sections"]), "section"), s2, False, "sl"))
 
 
 def arbre(etat: Dict, res: Optional[Dict] = None, niveaux: Optional[List[str]] = None) -> str:
@@ -1133,7 +1133,7 @@ def _vues(p: Dict, r: Dict) -> List[Dict]:
         # l'en-tête, comme celui des dalles (DAL5a ; lot 4, E15) : le titre et la bande des efforts — plus la ligne des
         # lits, que le dessin nomme (« L1 : 2Ø16 ») ; la ligne des étriers reste : le dessin ne dit ni leur Ø ni leur pas
         lignes = [_resume_etriers(geo)]
-        vues.append({"cle": f"s{i}", "titre": f"Section {s['nom']}", "court": s["nom"], "svg": CB.ecran(f"pba_{i}", f"Coupe de la section {s['nom']}", lambda k, s=s, i=i: [_coupe(s, i, k=k)]),
+        vues.append({"cle": f"s{i}", "titre": f"Section {s['nom']}", "court": f"Coupe {s['nom']}", "svg": CB.ecran(f"pba_{i}", f"Coupe de la section {s['nom']}", lambda k, s=s, i=i: [_coupe(s, i, k=k)]),
                      "entete": _entete(p, f"SECTION {s['nom']}", lignes, s), "legende": ""})
     if len(r["sections"]) > 1:
         vues.append({"cle": "toutes", "titre": "Toutes les sections", "court": "Toutes",

@@ -1098,7 +1098,8 @@ def resultat(etat: Dict) -> Dict:
                             C.verdict_mot(niv_c, None if sans_calcul else C.pct(res["taux_max"])), redit=niv_c == resume["niveau"]) + C.longueurs_a_ressaisir(_positions(cas))
     pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; le total des engins se lit dans l'en-tête des vues)
     vues = PR._vues(etat, cas, calc)
-    charges_txt = f"{len(cas['charges'])} objet(s) · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
+    charges_txt = (f"{C.compte(len(cas['charges']), 'objet')} · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
+                   if cas["charges"] else "aucune charge posée")
     for v in vues:
         v["entete"] = E.entete(v["titre"], C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
     corps = f'<div class="et-blocs">{blocs}</div>' if blocs else ""

@@ -842,7 +842,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
         hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
         S.g.append(_group(["fzl"], [hit, _text([], None, None, txt, fs)], x=Ld / 2, y=pp + (0.3 if cote_L == "B" else -0.1) * fs, rot=0))
     _etendre(S, s, fs)
-    aria = (f"Élévation : la tranche L = {ES.saisie(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage(s) Ø{ES.saisie(d)} à "
+    aria = (f"Élévation : la tranche L = {ES.saisie(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage{'s' if n > 1 else ''} Ø{ES.saisie(d)} à "
             f"l'entraxe {_entraxe(g, anc)} mm (e₁ = {f0(anc['distance_bout'])} mm), N et V par ancrage ({etat}), et l'aile horizontale "
             f"rabattue avec la charge de largeur {ES.saisie(a)} mm et sa diffusion à 45°" + (" — tranche coupée au dessin" if C else ""))
     return S.finish(s, [], aria)
@@ -1178,7 +1178,7 @@ def legende(res: Dict, cle: str) -> str:
                 f"gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets")
     a = f"a = {ES.saisie(g['a'])}" if g["a"] is not None else "a = L"
     coupe_txt = " · tranche coupée au dessin, cotes vraies" if g["L"] > COUPURE_TRANCHE * g["haut"] else ""
-    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {ES.saisie(g['L'])} vue de face : {g['n']} ancrage(s) à "
+    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {ES.saisie(g['L'])} vue de face : {g['n']} ancrage{'s' if g['n'] > 1 else ''} à "
             f"l'entraxe {_entraxe(g, anc)}, e₁ = {f0(anc['distance_bout'])} au bout · l'aile horizontale rabattue : la charge ({a}) et "
             f"sa diffusion à 45° jusqu'à la section 1, L eff = {f0(g['L_eff'])}{coupe_txt}")
 

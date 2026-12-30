@@ -469,10 +469,10 @@ def formulaire(etat: Dict, calc: Dict) -> str:
     p = calc.get("params")
     return (C.section(1, "Plancher", C.esc(OP.resume_plancher(cas)), _sec_plancher(cas), True, "pl")
             + s2
-            + C.section(3, "Charges", f"{n} objet(s) · {OP.fmt(OP.total_charges(cas), 0)} kN d'engins et d'étançons",
+            + C.section(3, "Charges", f"{C.compte(n, 'objet')} · {OP.fmt(OP.total_charges(cas), 0)} kN d'engins et d'étançons" if n else "aucune",
                         _sec_charges(etat, cas, calc.get("index")), False, "ch")
-            + C.section(4, "Répartiteurs", f"{np_} plateau(x) · {nf} filière(s)", _sec_repartiteurs(etat, cas, calc), res.get("statut") == "nok", "re")
-            + C.section(5, "Bibliothèque et fiches", f"{len(gabs)} engins · {len(etat['fiches']['repartiteurs'])} fiche(s) de répartiteur",
+            + C.section(4, "Répartiteurs", " · ".join([C.compte(np_, "plateau", "plateaux")] * bool(np_) + [C.compte(nf, "filière")] * bool(nf)) or "aucun", _sec_repartiteurs(etat, cas, calc), res.get("statut") == "nok", "re")
+            + C.section(5, "Bibliothèque et fiches", " · ".join([C.compte(len(gabs), "engin")] + [C.compte(nr, "fiche", "fiches") + " de répartiteur" for nr in [len(etat["fiches"]["repartiteurs"])] if nr]),
                         _sec_bibliotheque(etat), not cas["charges"], "bi")
             + C.section(6, "Hypothèses", (f"γ<sub>G</sub> {C.nb(p.gamma_G)} · γ<sub>Q</sub> {C.nb(p.gamma_Q)} · tranchant {_pc100(p.part_tranchant_element)}"
                                           if p is not None else ""), _sec_hypotheses(cas, calc), False, "hy", secondaire=True)

@@ -876,7 +876,7 @@ def _formulaire_verrouille(d: Dict, r: Dict) -> str:
                            f"{C.esc(j['couture']['libelle'])}{' (automatique)' if j['auto'] else ''} · "
                            f"{C.nb(j['longueur']['cote'])} cm de chaque côté")
     return (C.section(1, f"Caractéristiques {C.icon('lock')}", "verrouillée", s1, True, "dl")
-            + C.section(2, "Sections et armatures", f"{len(d['sections'])} section(s)", s2, False, "sl"))
+            + C.section(2, "Sections et armatures", C.compte(len(d["sections"]), "section"), s2, False, "sl"))
 
 
 def _options(d: Dict, espacements: Sequence[int] = ESPACEMENTS, pas_couture: Optional[float] = None) -> str:
@@ -1596,7 +1596,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
                       for f in MO.FAMILLES)
     s = d["sections"][i]
     renforts = len(s["faces"][face]["couches"]) - 1
-    note = f" · {renforts} renfort(s) gardé(s)" if renforts else ""
+    note = f" · {C.compte(renforts, 'renfort gardé', 'renforts gardés')}" if renforts else ""
     if base["type"] == "n_barres":
         note += f" · la base actuelle ({base['n']} Ø{base['d']}) n'est pas dans la liste"
     elif base["type"] == "barres" and base["esp"] not in esp:

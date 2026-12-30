@@ -393,7 +393,7 @@ def vue_tableau(res: Dict) -> str:
     return (f'<div class="arm-vue" id="arm-tableau"><div class="arm-leg"><span class="lect">{lecture}</span>{leg}</div>'
             f'<div class="arm-defile"><table class="arm-tab"><thead><tr class="r1">{h1}</tr><tr class="r2">{h2}</tr></thead>'
             f'<tbody>{corps}</tbody></table></div>'
-            f'<div class="arm-pied"><b>{C.esc(T.LEGENDE_IMAGE)}.</b> Sections arrondies au mm² ; masse linéique ρ·π·Ø²/4 avec ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³ '
+            f'<div class="arm-pied">Sections arrondies au mm² ; masse linéique ρ·π·Ø²/4 avec ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³ '
             f'(tableau du bureau). Survoler une case : sa valeur exacte et son taux.</div></div>')
 
 
@@ -477,7 +477,7 @@ def resultat(etat: Dict) -> Dict:
         t_n = f"Nappe Ø{x['d']} · e = {_e(x['e'])} cm · {_v(x['barres_par_metre'], 2)} barres/m"
         p_n = f"A = {_mm2(x['As'])} mm²/m · {_v(x['masse'], 2)} kg/m²"
     vues = [{"cle": "tableau", "titre": T.TITRE_ECRAN, "court": "Tableau", "svg": vue_tableau(res),
-             "legende": T.LEGENDE_IMAGE},
+             "legende": T.LEGENDE_IMAGE.removeprefix(T.TITRE_ECRAN).strip()},            # (elle ne redit pas le titre)
             {"cle": "nappe", "titre": "Nappe d'un mètre", "court": "Par mètre", "svg": DS.nappe("arm_nappe", x["d"], x["e"], t_n, p_n),
              "legende": t_n},
             {"cle": "diametres", "titre": "Diamètres à l'échelle", "court": "Diamètres",

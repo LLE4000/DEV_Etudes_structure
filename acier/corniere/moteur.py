@@ -807,7 +807,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     pos_x = f"charge à X − {E._g(c['dx'])}, X, X + {E._g(c['dx'])}" if c["dx"] > 0 else "charge à X, sans jeu"
     pos_y = f"ancrage à Y − {E._g(c['dy'])}, Y, Y + {E._g(c['dy'])}" if c["dy"] > 0 else "ancrage à Y, sans jeu"
     jeux = (f"Jeux par l'enveloppe : {pos_x} ; {pos_y} ; "
-            f"{len(ctx['combos'])} combinaison(s), chaque grandeur garde la plus défavorable.") if (c["dx"] > 0 or c["dy"] > 0) else \
+            f"{len(ctx['combos'])} combinaisons, chaque grandeur garde la plus défavorable.") if (c["dx"] > 0 or c["dy"] > 0) else \
         "Sans jeu (dx = dy = 0) : une seule combinaison, la charge à X et l'ancrage à Y."
     h.append(jeux)
     if c["a"] is not None:

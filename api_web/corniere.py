@@ -1027,7 +1027,7 @@ def _bloc_ancrages(res: Dict) -> str:
     if els:
         rows = C.ligne_verif("Traction N · ELS", f"{_expression(_formule_ancrage(res, 'N_ELS_hist' if hist else 'N_ELS_eq'))} · {comb}", None, "c",
                              calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELS'], 'kN')} kN")
-        rows += C.ligne_verif("Cisaillement V · ELS", f"{_expression(_formule_ancrage(res, 'V_ELS'))} · R = {_effort(c['R'])} kN sur {c['n']} ancrage(s)",
+        rows += C.ligne_verif("Cisaillement V · ELS", f"{_expression(_formule_ancrage(res, 'V_ELS'))} · R = {_effort(c['R'])} kN sur {C.compte(c['n'], 'ancrage')}",
                               None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELS'], 'kN')} kN")
         elu = (f"R<sub>ELU</sub> = {_effort(anc['R_ELU'])} kN{' (auto · 1,5·R)' if anc['R_ELU_auto'] else ' (saisie)'}"
                + (f" · ρ<sub>ELU</sub> = {C.nb(anc['rapport_ELU'], 4)}" if anc["rapport_ELU"] is not None else ""))
@@ -1038,8 +1038,8 @@ def _bloc_ancrages(res: Dict) -> str:
     else:
         rows = C.ligne_verif("Traction N · ELU", f"{_expression(_formule_ancrage(res, 'N_ELU_direct'))} · {comb} · R saisie à l'ELU · pour Hilti PROFIS",
                              None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELU'], 'kN')} kN")
-        rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'V_ELU_direct'))} · R = {_effort(c['R'])} kN (ELU) sur {c['n']} "
-                              "ancrage(s) · pour Hilti PROFIS", None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELU'], 'kN')} kN")
+        rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'V_ELU_direct'))} · R = {_effort(c['R'])} kN (ELU) sur "
+                              f"{C.compte(c['n'], 'ancrage')} · pour Hilti PROFIS", None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELU'], 'kN')} kN")
     rows += C.ligne_verif("Positions", f"{_positions_txt(res)} · trou Ø{C.nb(anc['d0'])} · bras de la traction {C.nb(anc['bras'], 2)} mm",
                           None, "c", calcul="s1", piece=f"{c['n']} × Ø{C.nb(c['d'])}", etat_txt=f"entraxe {_entraxe(res)}")
     for inf in res["informations"]:
@@ -1134,7 +1134,7 @@ def _hyps(res: Dict) -> List[str]:
             lim,
             f"R = {_effort(c['R'])} kN ({m['etat_limite']}) sur L = {C.nb(c['L'])} mm · X = {C.nb(c['X'])} ± {C.nb(c['dx'])} · Y = {C.nb(c['Y'])} ± {C.nb(c['dy'])} mm · "
             f"{c['n']} Ø{C.nb(c['d'])} à s = {_entraxe(res)} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])} · "
-            f"{len(res['combinaisons'])} combinaison(s)"]
+            + C.compte(len(res["combinaisons"]), "combinaison")]
 
 
 def _volets(res: Dict, nom: str) -> str:
@@ -1227,7 +1227,7 @@ def _volets(res: Dict, nom: str) -> str:
     combos = "".join(f"<li>{C.esc(cb['libelle'])} — X′ = {C.nb(cb['X'])}, Y′ = {C.nb(cb['Y'])} mm (charge {C.esc(cb['position_charge'])}, ancrage "
                      f"{C.esc(cb['position_ancrage'])})</li>" for cb in res["combinaisons"])
     out += C.fenetre_calcul("geometrie", f"{nom} · géométrie et matériau", sous, hyps, lg, dg,
-                            f'<div class="ck-autres"><b>Les {len(res["combinaisons"])} combinaison(s) de jeux</b> (la nominale d\'abord ; chaque grandeur '
+                            f'<div class="ck-autres"><b>{C.compte(len(res["combinaisons"]), "combinaison")} de jeux</b> (la nominale d\'abord ; chaque grandeur '
                             f'vérifiée garde la plus défavorable) :<ul>{combos}</ul></div>',
                             colonnes=("Grandeur", "Définition", "Valeur", "Source", "Taux"))
     # 5 · les efforts : les moments de chaque coupe et la traction d'ancrage, enveloppe
@@ -1374,7 +1374,7 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
             for x in cands]
     hors = sum(not x["domaine"] for x in cands)
     sous = (f"{len(cands)} cornières · par masse · calculées avec vos charges"
-            + (f" · {hors} exclue(s), grisées : la charge ou l'ancrage hors de leurs ailes (la raison au survol)" if hors else ""))
+            + (f" · {C.compte(hors, 'exclue, grisée', 'exclues, grisées')} : la charge ou l'ancrage hors de l'aile (la raison au survol)" if hors else ""))
     filtres = "".join(f'<button type="button" class="fchip{" on" if f in fams else ""}" data-famille="{f}">{EN.LIBELLES_FAMILLE[f]}</button>'
                       for f in EN.FAMILLES)
     return C.selecteur(role, "Cornière · profilé", sous, filtres, rows, max(0, min(i_o, i_c) - 4), "kg/m",
