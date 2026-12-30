@@ -1402,7 +1402,7 @@ chk("la source à muter : la ligne de « TN » et la fin de la coupe y sont, une
 mute_ds = types.ModuleType("api_web.dessin_sol")
 mute_ds.__file__, mute_ds.__package__ = DS.__file__, "api_web"
 exec(compile(src_ds.replace(ligne_tn, "").replace(fin_ds, ligne_tn + fin_ds), DS.__file__, "exec"), mute_ds.__dict__)
-with mute(M, "DS", mute_ds):
+with mute(M.SR, "DS", mute_ds):
     sur_, lues_ = tn_sur_d(e_rad)
 chk("mutation « TN posé le dernier » : sous le radier, « TN » retombe sur « D = 0,25 » — le contrôle rougit", bool(sur_), (lues_, sur_))
 sur_, lues_ = tn_sur_d(e_rad)

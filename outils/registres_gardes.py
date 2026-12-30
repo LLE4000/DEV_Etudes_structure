@@ -81,7 +81,7 @@ FICHIERS_FORMATS = {
 }
 # les convertisseurs après coup que le plan retire, par (fichier, fonction)
 CONVERTISSEURS = {
-    ("api_web/soudures.py", "texte_fr"): "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)",
+    ("api_web/soudures_resultat.py", "texte_fr"): "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)",
     ("grues/prix/calcul.py", "_fr"): "K5.3d/K4.9",
     ("api_web/prix_grues_commun.py", "nombre"): "K5.3d/K4.9",
     ("acier/corniere/entree.py", "designation"): "K4.7",
