@@ -68,7 +68,7 @@ unités ; ``pt`` : la taille IMPRIMÉE (en points) d'une unité du dessin — 1 
         du plancher, les vues du garde-corps) : ni la police de l'écran ni celle de la note n'y est connue
 """
 from dataclasses import dataclass, field
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, List, NamedTuple, Optional, Sequence, Tuple
 
 COTE_A_COTE = 1.0 / 6.0          # (copie nommée : tests/outils_notes/juge_dessins.COTE_A_COTE)
 DESSUS = 0.5                     # pt imprimés (copie nommée : tests/outils_notes/juge_dessins.DESSUS)
@@ -82,8 +82,7 @@ ANCRES = ("start", "middle", "end")
 Largeur = Callable[[str, float, bool], float]
 
 
-@dataclass(frozen=True)
-class Boite:
+class Boite(NamedTuple):
     """Un rectangle du dessin : x0 ≤ x1, y0 ≤ y1 (y vers le bas)."""
     x0: float
     y0: float
@@ -160,20 +159,50 @@ class Refus:
 
 class Placeur:
     """Les textes d'UN dessin, posés un à un sur une place libre (``placer``), et ce que l'appelant y déclare occupé
-    (``occuper``). ``largeur`` : la mesure de l'appelant ; ``pt`` : la taille imprimée d'une unité du dessin."""
+    (``occuper``). ``largeur`` : la mesure de l'appelant ; ``pt`` : la taille imprimée d'une unité du dessin.
+
+    (30/12/2026) Les places prises sont aussi rangées par RANGÉES du dessin : un texte n'est gêné que par ce qui est près de
+    lui, et la recherche ne lit que ses rangées. La règle reste ``gene``, écrite ici sans appel de fonction ;
+    ``tests/test_placement.py`` les compare sur des dessins tirés au hasard."""
+    RANGEE = 24.0                       # unités du dessin
+    HAUTES = 40                         # une place plus haute que ces rangées est lue pour tous les textes
 
     def __init__(self, largeur: Largeur, pt: float = 1.0):
         self.largeur = largeur
         self.pt = float(pt)
         self.pris: List[Tuple[Boite, float, str]] = []
+        self._rangees: dict = {}        # rangée → [(rang dans ``pris``, x0, y0, x1, y1, taille)] ; None : les hautes
+
+    def _prendre(self, b: Boite, taille: float, texte: str) -> None:
+        place = (len(self.pris), b.x0, b.y0, b.x1, b.y1, float(taille))
+        self.pris.append((b, float(taille), texte))
+        bas, haut = min(b.y0, b.y1), max(b.y0, b.y1)
+        rangs = range(int(bas // self.RANGEE), int(haut // self.RANGEE) + 1) if haut - bas <= self.HAUTES * self.RANGEE else (None,)
+        for r in rangs:
+            self._rangees.setdefault(r, []).append(place)
 
     def occuper(self, b: Boite, taille: float = 0.0, texte: str = "") -> None:
         """Une place prise hors de la règle (un trait, un fond, un texte posé à une place fixe) : elle compte."""
-        self.pris.append((b, float(taille), texte))
+        self._prendre(b, taille, texte)
 
     def premiere_gene(self, b: Boite, taille: float) -> Optional[Tuple[Boite, float, str]]:
-        """La première place prise trop près de ``b`` (un texte de corps ``taille``), ou None."""
-        return next((p for p in self.pris if gene(b, taille, p[0], p[1], self.pt)), None)
+        """La première place prise trop près de ``b`` (un texte de corps ``taille``), ou None : la règle de ``gene``."""
+        x0, y0, x1, y1 = b
+        dessus, cote = DESSUS / self.pt, COTE_A_COTE * taille
+        marge = max(dessus, cote, 0.0) + 1.0
+        premier = len(self.pris)
+        for r in (None, *range(int((y0 - marge) // self.RANGEE), int((y1 + marge) // self.RANGEE) + 1)):
+            for n, ax0, ay0, ax1, ay1, autre in self._rangees.get(r, ()):
+                if n >= premier:
+                    break
+                gy = (y0 if y0 > ay0 else ay0) - (y1 if y1 < ay1 else ay1)
+                if gy >= dessus:
+                    continue
+                gx = (x0 if x0 > ax0 else ax0) - (x1 if x1 < ax1 else ax1)
+                if gx < 0 or (gy < 0 and gx < (COTE_A_COTE * autre if 0 < autre < taille else cote)):
+                    premier = n
+                    break
+        return self.pris[premier] if premier < len(self.pris) else None
 
     def libre(self, b: Boite, taille: float) -> bool:
         """Aucune place prise n'est trop près de ``b`` (un texte de corps ``taille``)."""
@@ -188,7 +217,7 @@ class Placeur:
             b = boite(x, y, texte, taille, ancre, self.largeur, gras, haut, bas)
             g = self.premiere_gene(b, taille)
             if g is None:
-                self.pris.append((b, float(taille), texte))
+                self._prendre(b, taille, texte)
                 return Place(texte, taille, x, y, ancre, b)
             refus.essais.append((x, y, ancre, b, g[2]))
         return refus

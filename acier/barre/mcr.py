@@ -41,6 +41,7 @@ indépendant (numpy/scipy) pour la charge répartie et la charge centrale, aux t
 classique ; un maintien de la semelle comprimée à mi-portée vaut un maintien complet.
 """
 import math
+from functools import lru_cache
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .resultat import fr
@@ -104,42 +105,40 @@ def _noeuds(L: float, points: Sequence[float], n_min: int) -> List[float]:
     return xs
 
 
-def _decomposition(bande: List[List[float]], b: int) -> Tuple[int, float, int]:
-    """La décomposition LDLᵀ d'une matrice symétrique en bande (bande[i][k] = A[i][i − k], k = 0…b) :
+def _decomposition(K: Sequence[Tuple], G: Sequence[Tuple], t: float) -> Tuple[int, float, int]:
+    """La décomposition LDLᵀ de A = K + t·K_g, symétrique et en bande — une ligne : A[i][i], A[i][i − 1] … A[i][i − 7] — :
     (le nombre de pivots négatifs — par la loi d'inertie, son nombre de valeurs propres négatives —, puis le
-    déterminant, produit des pivots, en mantisse et exposant de 2 pour ne pas déborder)."""
-    n = len(bande)
-    u = [[0.0] * (b + 1) for _ in range(n)]      # u[i][i − j] = L[i][j]·d[j]
-    bas = [[0.0] * (b + 1) for _ in range(n)]    # bas[i][i − j] = L[i][j]
-    d = [0.0] * n
+    déterminant, produit des pivots, en mantisse et exposant de 2 pour ne pas déborder).
+
+    ``uk`` = L[i][i − k]·d[i − k] = A[i][i − k] − Σ_m L[i][i − k − m]·d·L[i − k][i − k − m] ; ``rk``, la ligne i − k de L ;
+    ``pk``, son pivot. Écrite en clair pour la demi-bande 7 : c'est le calcul le plus répété du site (le choix d'un tube
+    rectangulaire en demande 29 200). tests/test_barre_ec3_barre.py la compare, au bit près, à l'écriture en boucles."""
+    r1 = r2 = r3 = r4 = r5 = r6 = (0.0,) * 7
+    p1 = p2 = p3 = p4 = p5 = p6 = p7 = 1.0
     negatifs, mantisse, exposant = 0, 1.0, 0
-    for i in range(n):
-        j0 = i - b if i > b else 0
-        ui, li, bi = u[i], bas[i], bande[i]
-        for j in range(j0, i):
-            # L[i][j]·d[j] = A[i][j] − Σ_k L[i][k]·d[k]·L[j][k], k de j0 à j − 1 (avant j0, la ligne i est hors de la bande) ;
-            # avec m = j − k : L[i][k]·d[k] = ui[i − j + m], L[j][k] = bas[j][m]
-            o = i - j
-            s = bi[o]
-            lj = bas[j]
-            for m in range(1, j - j0 + 1):
-                s -= ui[o + m] * lj[m]
-            ui[o] = s
-            li[o] = s / d[j]
-        s = bi[0]
-        for m in range(1, i - j0 + 1):
-            s -= ui[m] * li[m]
+    frexp = math.frexp
+    for (k0, k1, k2, k3, k4, k5, k6, k7), (g0, g1, g2, g3, g4, g5, g6, g7) in zip(K, G):
+        u7 = k7 + t * g7
+        u6 = k6 + t * g6 - u7 * r6[0]
+        u5 = k5 + t * g5 - u6 * r5[0] - u7 * r5[1]
+        u4 = k4 + t * g4 - u5 * r4[0] - u6 * r4[1] - u7 * r4[2]
+        u3 = k3 + t * g3 - u4 * r3[0] - u5 * r3[1] - u6 * r3[2] - u7 * r3[3]
+        u2 = k2 + t * g2 - u3 * r2[0] - u4 * r2[1] - u5 * r2[2] - u6 * r2[3] - u7 * r2[4]
+        u1 = k1 + t * g1 - u2 * r1[0] - u3 * r1[1] - u4 * r1[2] - u5 * r1[3] - u6 * r1[4] - u7 * r1[5]
+        ligne = l1, l2, l3, l4, l5, l6, l7 = u1 / p1, u2 / p2, u3 / p3, u4 / p4, u5 / p5, u6 / p6, u7 / p7
+        s = k0 + t * g0 - u1 * l1 - u2 * l2 - u3 * l3 - u4 * l4 - u5 * l5 - u6 * l6 - u7 * l7
         if s == 0.0:
             s = -1e-300                       # pivot nul : on est SUR un multiplicateur critique, compté comme franchi
-        d[i] = s
         if s < 0:
             negatifs += 1
-        m, e = math.frexp(s)
+        m, e = frexp(s)
         mantisse *= m
         exposant += e
         if abs(mantisse) < 1e-150:            # (une mantisse est entre ½ et 1 : le produit se renormalise de loin en loin)
-            m, e = math.frexp(mantisse)
+            m, e = frexp(mantisse)
             mantisse, exposant = m, exposant + e
+        r1, r2, r3, r4, r5, r6 = ligne, r1, r2, r3, r4, r5
+        p1, p2, p3, p4, p5, p6, p7 = s, p1, p2, p3, p4, p5, p6
     return negatifs, mantisse, exposant
 
 
@@ -199,35 +198,8 @@ def _premier(lire: Callable[[float], Tuple[int, float, int]], depart: float) -> 
     return 0.5 * (bas + haut)
 
 
-def _bandes(xs: Sequence[float], gauss: Sequence[Tuple[float, float]], EIz: float, EIw: float, GIt: float, ponctuelles: Sequence[Tuple],
-            appuis: Tuple[str, str], maintiens: Sequence[Tuple[float, float]], noeud: Callable[[float], int],
-            zj: float = 0.0) -> Tuple[List, List, int]:
-    """K et K_g assemblées, liaisons posées, en bande : (Kb, Gb, demi-largeur) — bande[i][k] = A[i][i − k]."""
-    nn = len(xs)
-    nd = 4 * nn
-    K = [[0.0] * nd for _ in range(nd)]
-    Kg = [[0.0] * nd for _ in range(nd)]
-    for e in range(nn - 1):
-        Le = xs[e + 1] - xs[e]
-        iv = (4 * e, 4 * e + 1, 4 * e + 4, 4 * e + 5)
-        ip = (4 * e + 2, 4 * e + 3, 4 * e + 6, 4 * e + 7)
-        for g, (xi, w) in enumerate(_G4):
-            N, dN, ddN = _hermite(xi, Le)
-            wt = w * Le
-            M, qz = gauss[4 * e + g]
-            for a in range(4):
-                for b in range(4):
-                    K[iv[a]][iv[b]] += wt * EIz * ddN[a] * ddN[b]
-                    K[ip[a]][ip[b]] += wt * (EIw * ddN[a] * ddN[b] + GIt * dN[a] * dN[b])
-                    c = -wt * M * ddN[a] * N[b]                     # − ∫ M_y·v″·φ
-                    Kg[iv[a]][ip[b]] += c
-                    Kg[ip[b]][iv[a]] += c
-                    if qz:
-                        Kg[ip[a]][ip[b]] -= wt * qz * N[a] * N[b]   # − ½·∫ q·z_g·φ²
-                    if zj:
-                        Kg[ip[a]][ip[b]] += 2.0 * wt * M * zj * dN[a] * dN[b]   # + ∫ M_y·z_j·φ′² (Wagner)
-    for x, P, zg in ponctuelles:
-        Kg[4 * noeud(x) + 2][4 * noeud(x) + 2] -= P * zg            # − ½·P·z_g·φ(x)²
+def _liaisons(nn: int, appuis: Tuple[str, str], maintiens: Sequence[Tuple[int, float]]) -> Tuple[List[int], List[Tuple[int, float]]]:
+    """(les inconnues libres, [(la première inconnue d'un nœud maintenu, z)]) ; ``maintiens`` : [(nœud, z)]."""
     fixes = set()
     for bout, i in ((appuis[0], 0), (appuis[1], nn - 1)):
         if bout == FOURCHE:
@@ -242,32 +214,76 @@ def _bandes(xs: Sequence[float], gauss: Sequence[Tuple[float, float]], EIz: floa
     # critique est le même, EXACTEMENT. Un maintien posé ailleurs que sur la fourche tient déjà ce mode : rien n'est bloqué.
     if set(appuis) == {FOURCHE, LIBRE}:
         i_f = 0 if appuis[0] == FOURCHE else nn - 1
-        if all(noeud(x) == i_f for x, _ in maintiens):
+        if all(i == i_f for i, _ in maintiens):
             fixes.add(4 * i_f + 1)
-    for x, z in maintiens:                                         # v = z·φ : la ligne et la colonne de φ reçoivent z fois celles de v
-        i = noeud(x)
-        iv_, ip_ = 4 * i, 4 * i + 2
-        if iv_ in fixes:
-            continue                                                # déjà tenu (un bout en fourche)
-        for A in (K, Kg):
-            for j in range(nd):
-                A[ip_][j] += z * A[iv_][j]
-            for j in range(nd):
-                A[j][ip_] += z * A[j][iv_]
-        fixes.add(iv_)
-    libres = [i for i in range(nd) if i not in fixes]
-    n = len(libres)
-    b = 0
-    for r, i in enumerate(libres):
-        Ki, Gi = K[i], Kg[i]
-        for c_ in range(r - b):                                     # (au-delà de la demi-largeur déjà connue seulement)
-            j = libres[c_]
-            if Ki[j] != 0.0 or Gi[j] != 0.0:
-                b = r - c_
-                break
-    Kb = [[K[libres[r]][libres[r - k]] if r - k >= 0 else 0.0 for k in range(b + 1)] for r in range(n)]
-    Gb = [[Kg[libres[r]][libres[r - k]] if r - k >= 0 else 0.0 for k in range(b + 1)] for r in range(n)]
-    return Kb, Gb, b
+    plis = []
+    for i, z in maintiens:
+        if 4 * i not in fixes:                                      # (sinon déjà tenu : un bout en fourche)
+            plis.append((4 * i, z))
+            fixes.add(4 * i)
+    return [i for i in range(4 * nn) if i not in fixes], plis
+
+
+def _en_bande(A: List[List[float]], libres: Sequence[int], plis: Sequence[Tuple[int, float]]) -> Tuple[Tuple[float, ...], ...]:
+    """La matrice ``A``, ses maintiens posés et ses inconnues fixes ôtées, en bande : (A[i][i], A[i][i − 1] … A[i][i − 7])
+    par inconnue libre — quatre inconnues par nœud, un élément ne relie que deux nœuds : rien au-delà de sept."""
+    nd = len(A)
+    for v, z in plis:                                              # v = z·φ : la ligne et la colonne de φ reçoivent z fois celles de v
+        Av, Af = A[v], A[v + 2]
+        for j in range(nd):
+            Af[j] += z * Av[j]
+        for ligne in A:
+            ligne[v + 2] += z * ligne[v]
+    return tuple(tuple([A[i][libres[r - k]] if r >= k else 0.0 for k in range(8)]) for r, i in enumerate(libres))
+
+
+@lru_cache(maxsize=16)
+def _elastique(xs: Tuple[float, ...], EIz: float, EIw: float, GIt: float, appuis: Tuple[str, str],
+               maintiens: Tuple[Tuple[int, float], ...]) -> Tuple[Tuple[float, ...], ...]:
+    """K en bande, liaisons posées : elle ne dépend pas du chargement — les combinaisons d'une barre la partagent."""
+    nd = 4 * len(xs)
+    K = [[0.0] * nd for _ in range(nd)]
+    for e, points in enumerate(_formes(xs)):
+        iv = (4 * e, 4 * e + 1, 4 * e + 4, 4 * e + 5)
+        ip = (4 * e + 2, 4 * e + 3, 4 * e + 6, 4 * e + 7)
+        for wt, _N, dN, ddN in points:
+            for a in range(4):
+                for b in range(4):
+                    K[iv[a]][iv[b]] += wt * EIz * ddN[a] * ddN[b]
+                    K[ip[a]][ip[b]] += wt * (EIw * ddN[a] * ddN[b] + GIt * dN[a] * dN[b])
+    return _en_bande(K, *_liaisons(len(xs), appuis, maintiens))
+
+
+@lru_cache(maxsize=16)
+def _formes(xs: Tuple[float, ...]) -> Tuple[Tuple, ...]:
+    """Par élément du maillage, ses quatre points de Gauss : (le poids en longueur, N, N′, N″)."""
+    return tuple(tuple((w * (b - a), *_hermite(xi, b - a)) for xi, w in _G4) for a, b in zip(xs, xs[1:]))
+
+
+def _geometrique(xs: Tuple[float, ...], gauss: Sequence[Tuple[float, float]], ponctuelles: Sequence[Tuple[int, float]],
+                 appuis: Tuple[str, str], maintiens: Tuple[Tuple[int, float], ...], zj: float) -> Tuple[Tuple[float, ...], ...]:
+    """K_g en bande, liaisons posées ; ``gauss`` : (M_y, q·z_g) aux points de Gauss, ``ponctuelles`` : [(nœud, P·z_g)]."""
+    nd = 4 * len(xs)
+    G = [[0.0] * nd for _ in range(nd)]
+    for e, (points, charge) in enumerate(zip(_formes(xs), zip(*[iter(gauss)] * 4))):
+        iv = (4 * e, 4 * e + 1, 4 * e + 4, 4 * e + 5)
+        ip = (4 * e + 2, 4 * e + 3, 4 * e + 6, 4 * e + 7)
+        # − ∫ M_y·v″·φ : la même somme des deux côtés de la diagonale, ses quatre points dans l'ordre
+        (m0, d0, n0), (m1, d1, n1), (m2, d2, n2), (m3, d3, n3) = [(-wt * M, ddN, N) for (wt, N, _dN, ddN), (M, _qz) in zip(points, charge)]
+        for i, a0, a1, a2, a3 in zip(iv, d0, d1, d2, d3):
+            a0, a1, a2, a3, Gi = m0 * a0, m1 * a1, m2 * a2, m3 * a3, G[i]
+            for j, b0, b1, b2, b3 in zip(ip, n0, n1, n2, n3):
+                Gi[j] = G[j][i] = Gi[j] + a0 * b0 + a1 * b1 + a2 * b2 + a3 * b3
+        for (wt, N, dN, _ddN), (M, qz) in zip(points, charge):
+            if qz or zj:
+                q, w = wt * qz, 2.0 * wt * M * zj
+                for i, Na, dNa in zip(ip, N, dN):
+                    q_, w_, Gi = q * Na, w * dNa, G[i]
+                    for j, Nb, dNb in zip(ip, N, dN):
+                        Gi[j] = Gi[j] - q_ * Nb + w_ * dNb          # − ½·∫ q·z_g·φ² ; + ∫ M_y·z_j·φ′² (Wagner)
+    for i, Pz in ponctuelles:
+        G[4 * i + 2][4 * i + 2] -= Pz                               # − ½·P·z_g·φ(x)²
+    return _en_bande(G, *_liaisons(len(xs), appuis, maintiens))
 
 
 def moment_critique(L: float, EIz: float, EIw: float, GIt: float, moment: Callable[[float], float],
@@ -315,9 +331,10 @@ def moment_critique(L: float, EIz: float, EIw: float, GIt: float, moment: Callab
            tuple((noeud(x), round(P * zg / M_max, CHIFFRES)) for x, P, zg in ponctuelles))
     garde = _GARDES.get(cle)                                        # λ_cr·max|M_y| d'un chargement proportionnel déjà résolu
     if garde is None:
-        Kb, Gb, b = _bandes(xs, gauss, EIz, EIw, GIt, ponctuelles, appuis, maintiens, noeud, zj)
-        lam = _premier(lambda t: _decomposition([[k_ + t * g_ for k_, g_ in zip(kr, gr)] for kr, gr in zip(Kb, Gb)], b),
-                       moment_constant(L, EIz, EIw, GIt) / M_max)
+        mailles, tenus = tuple(xs), tuple((noeud(x), z) for x, z in maintiens)
+        K = _elastique(mailles, EIz, EIw, GIt, tuple(appuis), tenus)
+        G = _geometrique(mailles, gauss, [(noeud(x), P * zg) for x, P, zg in ponctuelles], tuple(appuis), tenus, zj)
+        lam = _premier(lambda t: _decomposition(K, G, t), moment_constant(L, EIz, EIw, GIt) / M_max)
         garde = -1.0 if lam is None else lam * M_max                # (−1 : le tronçon ne déverse pas ; 0 : singulier)
         if len(_GARDES) >= MEMOIRE:
             _GARDES.clear()
