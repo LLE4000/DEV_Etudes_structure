@@ -958,7 +958,7 @@ renommées sans lecteur pour les anciennes notes (26/12/2026). Chaque étape est
 | 4 | Une bibliothèque par sujet (bétons, aciers, boulons, profilés), un seul nom de clé par grandeur ; la charte graphique unique, écran et notes PDF | **faite** les 28 et 29/12/2026, en cinq livraisons : les deux premières (4-A1, une bibliothèque par sujet ; 4-A2, le site n'ouvre plus les fichiers de l'ancienne application) sont en ligne depuis le 28/12/2026 ; la troisième, la charte de l'écran, est en ligne depuis le 29/12/2026 pour tout ce qui ne se voit pas (un seul fichier ; 24 jetons, dont une graisse par fichier de police et 14 tailles ; rien ne change à l'écran : `CHARTE_GRAPHIQUE.md`) ; la quatrième, la charte des notes PDF (un module, `ndc_pdf/charte.py` ; aucune note ne change), et la cinquième, un seul nom de clé par grandeur (27 clés d'état dans cinq modules ; une note enregistrée avant se relit par une table), sont en ligne depuis le 29/12/2026 (`e85da148`), parties ensemble après un seul parcours du navigateur pour les deux ; la partie visible de la charte de l'écran (35 réglages à la main rangés après mesure au navigateur, un demi-pixel d'écart ; photos envoyées, accord du propriétaire le 29/12/2026) part avec l'étape 6 — le plan est `MIGRATION_ETAPE_4.md` |
 | 5 | Supprimer les doublons (assemblages, dalle et prédalle, notes PDF) | **faite** le 29/12/2026, en deux livraisons passées sous une même porte : les mises en page que le site n'imprimait plus et les copies réunies, puis les notes des poutres, des dalles et des prédalles, qui lisent le calcul du moteur au lieu de le refaire. Le site passe de 160 175 à 155 705 lignes, les lignes en copie de 5,3 % à 4,1 % ; aucune note, aucun écran ne change. Le plan et ce qui reste (un petit complément écrit, qui part avec l'étape 6 ; les moteurs jumeaux des assemblages, à l'étape 7 avec leur relecture) : `MIGRATION_ETAPE_5.md` ; les mesures `mesures/2026-12-29_notes_retirees_et_copies.md` et `mesures/2026-12-29_notes_sur_le_calcul_du_moteur.md` |
 | 6 | Renommer et ranger les dossiers ; supprimer les anciennes branches de travail | **faite** le 29/12/2026 pour le code : chaque fichier des assemblages porte le nom de ce qu'il fait (le kit des schémas, le peintre des notes), la validation des exemples publiés quitte le site pour les tests (environ 2 000 lignes déplacées, aucune supprimée), la construction du site ne lit plus le dossier des maquettes. Passée sous la même porte que l'étape 5, son complément et la partie visible de la charte de l'écran. **Reste** la suppression des branches périmées : le relevé est écrit (59 branches sur 65), la suppression elle-même est refusée à la session par ses deux accès et revient au propriétaire, depuis son compte. Le plan : `MIGRATION_ETAPE_6.md` ; les mesures : `mesures/2026-12-29_rangement.md`, `mesures/2026-12-29_branches.md` |
-| 7 | Relire tout le code, norme par norme | à faire |
+| 7 | Relire tout le code, norme par norme | **faite** le 30/12/2026, en ligne le même jour (`9d1654c0`) : la carte du calcul (quelles suites exécutent quoi), 64 unités mortes retirées, les 414 branches de calcul qu'aucune suite ne parcourait relues — aucune formule de résistance n'est fausse ; un défaut corrigé, la lecture d'un nombre signé dans les prix des grues —, 27 contrôles à la main, 28 phrases d'en-tête remises au passé (`MIGRATION_ETAPE_7.md`). Les moteurs jumeaux des assemblages sont mesurés et passent en tête de l'audit |
 
 Ensuite : un nouvel audit d'optimisation, les améliorations des modules et de la mise en page, puis les comptes en ligne.
 Les lignes de code se comptent avec `outils/taille_du_code.py`, les TESTS À PART (demande du 26/12/2026) ; une mesure est
@@ -996,6 +996,61 @@ grandeur, pas un engagement — le plan de l'étape 5 refera le relevé avant d'
 - *Le mesuré de l'étape 5* (29/12/2026) : le code hors tests passe de 176 645 à 172 180 lignes (−4 465), dans la
   fourchette annoncée. Le gain des assemblages est chiffré : un seul moteur pour les deux appuis retirerait environ
   1 000 lignes ; il se fait à l'étape 7, famille par famille, avec la relecture (`MIGRATION_ETAPE_5.md` § 5).
+- *Le mesuré de l'étape 7* (30/12/2026) : le code hors tests passe de 170 073 à 169 753 lignes. Depuis le départ de la
+  migration (201 640 lignes le 27/12/2026) : 31 887 lignes de moins, 15,8 %, dans la fourchette dite ; les tests, à part,
+  font 151 424 lignes. Le moteur unique des assemblages n'est PAS fait à cette étape : il est mesuré (2 391 lignes
+  jumelles entre les deux appuis) et passe en tête de l'audit, ci-dessous.
+
+## Après la migration : le verdict de l'audit, et l'ordre proposé (30/12/2026)
+
+*La mesure est `mesures/2026-12-30_audit_apres_migration.md`. Ce paragraphe est un PLAN : il se met à jour, une ligne
+faite se raye avec son commit.*
+
+**Le verdict.** Dix-huit groupes de code sur vingt-deux sont propres (moins de 100 lignes à gagner chacun, au plafond),
+trois sont à regarder (moins de 170). **Un seul est à reprendre : les assemblages métalliques**, où 4 332 lignes sont
+écrites deux fois ou plus (18 % du module, jusqu'à 2 808 lignes à gagner au plafond). Sur tout le site, les copies
+pèsent 3,7 % des lignes : le code ne se divisera pas par deux en le rangeant. Ce qui pèse, c'est ce que le site FAIT :
+vingt modules, chacun avec son calcul et son écran, douze avec une note PDF.
+
+| | Quoi | Gain attendu | Risque | Preuve | État |
+|---|---|---|---|---|---|
+| A1 | Les moteurs jumeaux des assemblages (l'ancienne 7-D) : un moteur par famille pour ses deux appuis, puis les briques communes aux trois familles | 1 000 à 1 500 lignes (plafond 2 808) | du CALCUL | le témoin d'identité, les notes à l'octet | à faire |
+| A2 | Les restes sans risque : 127 imports, variables et textes inutiles ; `ndc_pdf/build.py` et sa démonstration, qu'aucune page ne charge ; les 48 unités que rien n'exécute, une à une | environ 400 lignes | nul | les suites | à faire |
+| A3 | Les petites jumelles hors assemblages : les dessins de la dalle et de la prédalle (le S2 d'`AMELIORATIONS_PAR_MODULE.md`), l'enrobage et sa fiche, les notes du garde-corps et du plancher, la lecture répétée des écrans | 300 à 500 lignes (plafond 1 228) | faible | le témoin d'identité | à faire |
+| A4 | Trois écrans de plus de 1 900 lignes dans un seul fichier (`api_web/plancher.py`, `soudures.py`, `sol.py`) : les découper par responsabilité | aucune ligne : du rangement | faible | le témoin d'identité | à faire |
+| A5 | Le démarrage : `acier/soudures/dessin.py` importe `numpy` sans s'en servir, et onze fichiers d'écran le chargent — quels écrans ne chargent `numpy` que pour cela | de la vitesse | faible | le harnais du démarrage | à instruire |
+| A6 | Deux contrôles du navigateur dont la mesure bouge d'un passage à l'autre (`MIGRATION_ETAPE_7.md`, journal) | de la confiance | nul | quatre passages | à instruire |
+| A7 | L'étude des cornières (`docs/acier/corniere_excel/`) : 65 scripts, 7 783 lignes d'outils que ni le site ni les tests ne lisent — les garder (une preuve rejouable) ou les archiver sous une étiquette | jusqu'à 7 783 lignes hors tests | nul pour le site | — | **au propriétaire** |
+| A8 | Les maquettes : leur générateur (`site/maquettes/`, 922 lignes) et la maquette du plancher (`docs/plancher/maquette/`, 604 lignes) — à garder tant qu'elles préparent un écran, à archiver ensuite | jusqu'à 1 526 lignes hors tests | nul pour le site | — | **au propriétaire** |
+
+A1 à A3 retireraient 1 700 à 2 400 lignes du site (1,1 à 1,6 %). A7 et A8 en retireraient jusqu'à 9 309 des outils,
+sans toucher au site.
+
+**Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
+Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
+cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la
+décision S6 du § 1 (la pose des renforts d'une dalle par rapport à un treillis soudé) ; les 35 lignes « à trancher »
+d'`AMELIORATIONS_PAR_MODULE.md` ; les questions encore ouvertes du § 4 ; reposer les marques « Vérifié » des modules,
+tombées avec la migration.
+
+**Les gros chantiers en attente** (rappel demandé le 26/12/2026 ; chacun est écrit à l'endroit cité) :
+
+1. **Les comptes en ligne** : équipe, droits, statut validé ou diffusé, rapport de plusieurs modules, historique (§ 3 et
+   question 8 ; `PROJETS_EQUIPE.md`).
+2. **Chantiers et dossiers** : un nouvel écran, et une migration du format de la mémoire des notes — rien sans accord
+   (§ 2 et question 7).
+3. **Les notes PDF qui manquent** : huit modules sur vingt n'en ont pas — la maturité du béton, le flambement, la
+   rigidité du sol, le taux d'armature, l'enrobage, le tableau des armatures, le catalogue des profilés et les données
+   béton. Lesquels en méritent une se voit avec le bureau (§ 2).
+4. **Ce que l'ancienne application faisait et que le site ne fait pas** (`MIGRATION_STREAMLIT.md`, § 8.3) : au catalogue,
+   aux assemblages, à la rigidité du sol, aux poutres et aux dalles, aux charges sur plancher.
+5. **Les modèles de dimensionnement** par module (`MODELES_DIMENSIONNEMENT.md`, une proposition à trancher).
+6. **Modifier les données sur le dessin** : branché pour les assemblages, à trancher pour le reste
+   (`DESSIN_CLIQUABLE_ETUDE.md`).
+7. **Les hourdis** : les autres marques, les découpes, un module « choix de hourdis », les torons sur la coupe (§ 2).
+8. **Le feu des poteaux et des voiles** (question 5).
+9. **Le démarrage plus rapide** (§ 3, et A5 ci-dessus).
+10. **Les améliorations par module** : 35 à trancher, 2 à faire (`AMELIORATIONS_PAR_MODULE.md`).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
