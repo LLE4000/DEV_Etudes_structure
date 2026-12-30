@@ -213,7 +213,7 @@ class _P:
             return Seq([Space(0.16), parse(self.group(), roman=True)])
         if name in ("res", "r"):
             n = parse(self.group())
-            _mark_res(n)
+            _changer(n, lambda role: "res" if role in ("num", "rom", "var") else role)
             return n
         if name in ("t", "text", "rm"):
             return Run(self.group(), "rom")
@@ -251,43 +251,22 @@ def _split_top(s, sep):
 def parse(s, roman=False, script=False):
     node = _P(s).parse()
     if roman:
-        _force_roman(node)
+        _changer(node, lambda role: "rom" if role == "var" else role)
     return node
 
 
-def _mark_res(n):
+def _changer(n, change):
+    """``change(role) -> rôle`` appliqué à chaque texte de la formule ``n``."""
     if isinstance(n, Run):
-        n.role = "res" if n.role in ("num", "rom", "var") else n.role
+        n.role = change(n.role)
     elif isinstance(n, Seq):
         for it in n.items:
-            _mark_res(it)
-    elif isinstance(n, Script):
-        for x in (n.base, n.sup, n.sub):
-            if x is not None:
-                _mark_res(x)
-    elif isinstance(n, (Frac, Paren, Sqrt, Bar)):
-        for a in ("num", "den", "body"):
+            _changer(it, change)
+    elif isinstance(n, (Script, Frac, Paren, Sqrt, Bar)):
+        for a in ("base", "sup", "sub") if isinstance(n, Script) else ("num", "den", "body"):
             x = getattr(n, a, None)
             if x is not None:
-                _mark_res(x)
-
-
-def _force_roman(n):
-    if isinstance(n, Run):
-        if n.role == "var":
-            n.role = "rom"
-    elif isinstance(n, Seq):
-        for it in n.items:
-            _force_roman(it)
-    elif isinstance(n, Script):
-        for x in (n.base, n.sup, n.sub):
-            if x is not None:
-                _force_roman(x)
-    elif isinstance(n, (Frac, Paren, Sqrt, Bar)):
-        for a in ("num", "den", "body"):
-            x = getattr(n, a, None)
-            if x is not None:
-                _force_roman(x)
+                _changer(x, change)
 
 
 M = parse  # alias court

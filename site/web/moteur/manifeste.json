@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "d3e957484552db55c6b6e3d183353a22b9045c188362038fcf5c1b19f82362d8",
+ "sha256": "2cf0f1af311b707d32619b739ef12e1e577c03d6d726e4fdd2095b0fb490417c",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -269,12 +269,14 @@
   "api_web/dessin_sol.py",
   "api_web/dessin_taux.py",
   "api_web/donnees_beton.py",
+  "api_web/elements.py",
   "api_web/enrobage.py",
   "api_web/etabli_compact.py",
   "api_web/fiches.py",
   "api_web/flambement.py",
   "api_web/fleche.py",
   "api_web/fondation_grue.py",
+  "api_web/formules_ba.py",
   "api_web/gabarit.py",
   "api_web/garde_corps.py",
   "api_web/garde_corps_dessin.py",
@@ -282,6 +284,7 @@
   "api_web/note_assemblages.py",
   "api_web/note_bois.py",
   "api_web/note_cas.py",
+  "api_web/note_commune.py",
   "api_web/note_corniere.py",
   "api_web/note_dalle.py",
   "api_web/note_fondation_grue.py",
@@ -322,6 +325,7 @@
   "api_web/soudures_dessin.py",
   "api_web/soudures_phrase.py",
   "api_web/taux.py",
+  "api_web/traits.py",
   "beton/__init__.py",
   "beton/armatures/__init__.py",
   "beton/armatures/dessins.py",
@@ -507,8 +511,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "7eca963215476facb53d5f0ac537887086aa1c966aad185f749f7c16a8f2c504",
-  "octets": 2262747,
+  "sha256": "597ef7cb0db09b81eefec71d2199d2ba59ad6f21bc0af851f2712d7183274be6",
+  "octets": 2256477,
   "reportlab": "5.1.0",
   "fichiers": 140,
   "modules": [
@@ -539,7 +543,7 @@
   "armatures": "b0316944f9fa7967",
   "assemblages": "f05d3a7df8b0d8db",
   "bois": "fe00908efe7246c7",
-  "catalogue": "1f29bc11c7eebf75",
+  "catalogue": "dbb923b919d45e70",
   "corniere": "5aa74585cf3c58dc",
   "dalle": "24aaddbb5247a95f",
   "donnees_beton": "a75e9abd13384a25",
@@ -556,5 +560,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "817ca235ae75fe71"
+ "version": "998f41af170c88b4"
 }

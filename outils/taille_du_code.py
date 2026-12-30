@@ -135,8 +135,10 @@ REGLES = (
     #  « Autres », le bois — est du code commun, comme api_web/commun.py)
     # (lot DH, étape 5, 24/12/2026 : api_web/dessin_formats.py et api_web/dessin_kit.py, les compositions d'un dessin de l'écran — dix-neuf
     #  modules et les bibliothèques — sont du code commun)
+    # (30/12/2026 : elements.py, les gestes sur la liste d'une note ; note_commune.py, le nom et l'identification d'une note
+    #  PDF ; traits.py, les traits et les textes d'un dessin ; formules_ba.py, les formules que la dalle et la poutre partagent)
     ("commun", _R(r"^(api_web/(__init__|commun|etabli_compact|routeur|registre|parcours|fiches|icones|note_cas|pdf_reunion|gabarit|"
-                  r"fleche|dessin_formats|dessin_kit)\.py$|"
+                  r"fleche|dessin_formats|dessin_kit|elements|formules_ba|note_commune|traits)\.py$|"
                   r"beton/__init__\.py$|beton/position\.py$|beton/refus\.py$|acier/|rdm/|ndc_pdf/|site/note_pdf/|site/web/js/|site/web/css/|"
                   r"site/web/construire\.py$|site/web/constantes_site\.py$|site/web/modules_site\.py$)")),
 )

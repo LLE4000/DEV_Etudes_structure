@@ -13,13 +13,11 @@ audit du 28/11/2026, PF-16 : la phrase d'avant disait que le site dessinait avec
 """
 from html import escape
 from typing import List, Tuple
+from .traits import dixieme as _f
+
 
 ENCRE, BETON, ACIER, COTE, EFFORT = "#15181F", "#E6EAEF", "#33415C", "#7F8C9A", "#9C3341"
 POLICE = "system-ui,Arial,sans-serif"
-
-
-def _f(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
 def _txt(x, y, t, taille=16.0, ancre="middle", couleur=ENCRE, gras=True, extra="") -> str:

@@ -20,6 +20,7 @@ from rdm import placement as PL
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import centieme as _f
 
 ENCRE, GRILLE, AXE, DOUX = "#15181F", "#E8EBF0", "#7F8C9A", "#5B6576"
 ROUGE, ARDOISE, VERT, AMBRE, BLEU, VIOLET, BLEU_QC, SARCELLE = ("#b91c1c", "#334155", "#059669", "#b45309", "#2563eb", "#7c3aed",
@@ -29,10 +30,6 @@ POLICE = "system-ui,Arial,sans-serif"
 
 
 # ------------------------------------------------------------------ petits outils
-def _f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
-
-
 # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) l'arrondi COMMUN : ce fichier arrondissait AU
 # PAIR (« f"{x:,.{nd}f}" » : 2,005 m s'écrivait « 2 », 37,5 MPa « 38 ») et écrivait ses saisies avec les décimales d'un
 # résultat. ``nombre`` est l'écrivain de l'écran (``commun.saisie(x, 0, nd)`` : demi vers l'extérieur, sans zéros

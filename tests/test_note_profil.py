@@ -1583,7 +1583,6 @@ chk(f"mutation — la base non écrite : la ligne de LG1C retient sur une ligne 
 # brouillon, au moins deux sont resserrées au-dessus de 0,2, et ses pages (mots, positions, tailles, polices) sont celles
 # du document de la barre seule. Mutation : le document redessine chaque note sans l'air de son brouillon → rougit.
 print("== 11. un document à plusieurs barres resserrées")
-import io  # noqa: E402
 
 MULTI11 = note(("methodes", "historique"), ("nom", "H1"),
                barres=((("nom", "HA"), ("profil", "HEA 240"), ("travees/0", "5"), ("cas/0/charges/0/v", "9"),
@@ -1599,12 +1598,6 @@ def spans11(octets, rd):
                 for k in range(rd.note.pages)]
 
 
-def brouillon11():
-    d_ = N3.Doc(io.BytesIO(), MP.A3L, title="")
-    d_.new_page(MP.A3L)
-    return d_
-
-
 def fautes11(sans):
     """Les fautes du document à trois barres (avec ou sans les taux) : (fautes, [(barre, air, pages)])."""
     infos = dict(INFOS, sans_taux=sans)
@@ -1612,7 +1605,7 @@ def fautes11(sans):
     e_ = P.normaliser(copy.deepcopy(MULTI11))
     f_, airs_ = [], []
     for i, rd in enumerate(rds_):
-        _d, n_ = MP.ranger(rd.page, brouillon11)
+        _d, n_ = MP.ranger(rd.page, N3.DOC.brouillon)
         o1, _p1, _f1, rds1 = faire(P.etat_de([copy.deepcopy(e_["elements"][i])], impression=e_[P.IMPRESSION]), infos)
         airs_.append((rd.nom, rd.note.air, rd.note.pages))
         if (rd.note.air, rd.note.recap_entier, rd.note.pages) != (n_.air, n_.recap_entier, n_.pages):
@@ -1629,13 +1622,13 @@ chk("un document à trois barres d'une page (ELS seule), avec et sans les taux :
     + ", ".join(f"{b_} {str(a_).replace('.', ',')}" for b_, a_, _p in serrees11),
     all(not x_[0] for x_ in m11.values()) and len(serrees11) >= 2 and all(a_ in MP.AIRS for _b, a_, _p in serrees11),
     {k_: x_ for k_, x_ in m11.items()})
-vrai_noteA3_11 = N3.NoteA3
-N3.NoteA3 = lambda p, style=None, air=None, recap_entier=False: vrai_noteA3_11(p, style, recap_entier=recap_entier)
+vrai_noteA3_11 = N3.DOC.NoteA3
+N3.DOC.NoteA3 = lambda p, style=None, air=None, recap_entier=False: vrai_noteA3_11(p, style, recap_entier=recap_entier)
 P._RESULTATS.clear()
 try:
     m11_m = fautes11(False)
 finally:
-    N3.NoteA3 = vrai_noteA3_11
+    N3.DOC.NoteA3 = vrai_noteA3_11
     P._RESULTATS.clear()
 chk(f"mutation — le document redessine chaque note sans l'air de son brouillon : le contrôle rougit ({m11_m[0][:2]})",
     bool(m11_m[0]), m11_m)

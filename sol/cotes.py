@@ -21,7 +21,6 @@ D = terrain − assise.
 Bibliothèque standard seule.
 """
 from . import rigidite as R
-from . import theorie as ST
 
 
 def profondeur(terrain: float, assise: float):
@@ -56,24 +55,6 @@ def resultats(f: dict, assises: list) -> dict:
         return out
     out["incalculables"] = [n for part in parts for n in part["incalculables"]]
     out["scia"] = [x for part in parts for x in part["scia"]]
-    # ---- l'assemblage (la fin de rigidite.resultats_profil, sur l'ensemble des sondages)
-    pos = f["position"]
-    ks = [r["zones"][pos]["k_bas_MNm3"] for r in res] + [r["zones"][pos]["k_haut_MNm3"] for r in res]
-    ks = [v for v in ks if v > 0]
-    n_inc = len(out["incalculables"])
-    lib_env = ("Enveloppe tous sondages" if not (ecartes or n_inc)
-               else f"Enveloppe des {len(res) - n_inc} sondages calculés sur {len(res) + len(ecartes)}")
-    if ks and max(ks) - min(ks) > 1e-6:
-        out["enveloppe"] = {"libelle": lib_env, "unique": False, "k_min": min(ks), "k_max": max(ks)}
-    elif ks:
-        out["enveloppe"] = {"libelle": lib_env, "unique": True, "k_min": ks[0], "k_max": ks[0]}
-    courts = [r for r in res if "épuisé" in r["convergence"] or "plafond" in r["convergence"]]
-    if courts:
-        # (le profil se saisit depuis le terrain : il doit descendre à D + 2,5·B sous CELUI du sondage le plus profond assis)
-        out["courts"] = {"noms": [r["nom"] for r in courts], "manque": max(r["z_infl"] for r in courts), "B": p["B"],
-                         "profondeur_conseillee": 2.5 * p["B"], "profondeur_conseillee_tn": max(r["D"] for r in courts) + 2.5 * p["B"]}
-    for pz, lab in ST.POSITIONS.items():
-        vals = [r["zones"][pz] for r in res]
-        out["zonage"].append({"position": pz, "libelle": lab, "k_bas": min(v["k_bas_MNm3"] for v in vals),
-                              "k_haut": max(v["k_haut_MNm3"] for v in vals)})
+    # (le profil se saisit depuis le terrain : il doit descendre à D + 2,5·B sous CELUI du sondage le plus profond assis)
+    R.conclure(out, lambda courts: max(r["D"] for r in courts))
     return out

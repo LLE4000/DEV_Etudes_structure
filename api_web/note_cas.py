@@ -43,13 +43,12 @@ du site ne la montre plus (décision du 09/11/2026 : avant, le champ « Indice �
 défaut, passait devant l'indice de la note — le PDF disait « indice 0 » sous une note B). Elle reste dans l'état : un
 fichier de l'écran Streamlit la garde, aller et retour.
 """
-import base64
 import copy
 import importlib
-import os
-import tempfile
 from datetime import datetime
 from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
+
+from . import note_commune as NCO
 
 
 # ce que l'écran d'un module dit à la place des anciens champs « Identification de la note » (soudures, plancher)
@@ -82,57 +81,37 @@ class Generateur(NamedTuple):
     fichiers: Tuple[str, ...] = ()
 
 
-def _texte(x) -> str:
-    return str(x or "").strip()
-
-
 def nom_note(gen: Generateur, etat: Dict, infos: Optional[Dict]) -> str:
     """Le nom de la note : celui que la note du site porte ; à défaut, le nom du cas quand il est seul, le titre du
     module sinon."""
-    nom = _texte((infos or {}).get("nom"))
-    if nom:
-        return nom
-    if len(etat["cas"]) == 1:
-        return _texte(etat["cas"][0].get("nom")) or gen.titre
-    return gen.titre
+    return NCO.nom_note(infos, etat["cas"], gen.titre)
 
 
 def infos_du_cas(gen: Generateur, etat: Dict, cas: Dict, infos: Optional[Dict]) -> Dict:
     """Les « infos » que le générateur attend pour un cas ({"nom_projet", "partie", "indice", "date"}) : TOUJOURS
     celles de la note du site (voir l'en-tête du fichier) ; l'identification que porte l'état du cas n'y entre pas."""
-    infos = infos or {}
-    nom, chantier = nom_note(gen, etat, infos), _texte(infos.get("chantier"))
-    out = {"nom_projet": chantier or nom, "partie": nom if chantier else gen.titre,
-           "indice": _texte(infos.get("indice")) or "A"}
-    if _texte(infos.get("date")):
-        out["date"] = _texte(infos.get("date"))
-    if infos.get("sans_taux"):
-        # l'option « sans les taux » de la note du site passe au générateur (la correspondance de la note du choix de
-        # profilé, api_web/note_profil.py) : la note A3 des soudures l'écrit ; les notes A4 du garde-corps et du
-        # plancher ne la lisent pas (ndc_pdf.data.construire_doc ne lit que ses champs)
-        out["sans_taux"] = True
-    return out
+    return NCO.infos_doc(nom_note(gen, etat, infos), infos, gen.titre)
 
 
-def variante(NT, calc, doc_meta: Dict, brouillon: str):
+def variante(NT, calc, doc_meta: Dict):
     """(k, débordements) : la taille que ``generer_note`` retient pour ce cas — la première variante où rien ne déborde,
     la dernière à défaut. COPIE de la boucle de ``generer_note`` (liée par les tests à ``derniere_variante``), pour un
     générateur qui n'a pas sa propre ``mise_en_page`` (soudures, plancher)."""
     k, warn = NT.VARIANTES[-1][0], []
     for k, _nom in NT.VARIANTES:
-        warn = NT._essai(calc, doc_meta, k, brouillon)
+        _octets, warn = NT._essai(calc, doc_meta, k)
         if not warn:
             break
     return k, list(warn)
 
 
-def disposition(NT, calc, doc_meta: Dict, brouillon: str) -> Tuple[float, Tuple, List[str]]:
+def disposition(NT, calc, doc_meta: Dict) -> Tuple[float, Tuple, List[str]]:
     """(k, reports, débordements) du cas : la ``mise_en_page`` du générateur quand il en a une (le garde-corps : la
     taille, puis les blocs passés en page de suite), sinon ``variante`` (rien en page de suite)."""
     if hasattr(NT, "mise_en_page"):
-        k, _nom, reports, warn = NT.mise_en_page(calc, doc_meta, brouillon)
+        k, _nom, reports, warn, _octets = NT.mise_en_page(calc, doc_meta)
         return k, tuple(reports), list(warn)
-    k, warn = variante(NT, calc, doc_meta, brouillon)
+    k, warn = variante(NT, calc, doc_meta)
     return k, (), warn
 
 
@@ -151,7 +130,7 @@ def pages(NT, gen: Generateur, d, calc, doc_meta: Dict, k: float, reports: Tuple
 
 
 def _refus_debordement(cas: Dict, warn: List[str]) -> ValueError:
-    return ValueError(f"La note du cas « {_texte(cas.get('nom')) or 'sans nom'} » ne tient pas dans sa mise en page ("
+    return ValueError(f"La note du cas « {NCO.texte(cas.get('nom')) or 'sans nom'} » ne tient pas dans sa mise en page ("
                       + " ; ".join(warn) + ") : elle ne sort pas tronquée. Ce n'est pas un texte saisi trop long : la "
                       "mise en page du générateur de la note de ce module ne prévoit pas assez de place pour le contenu "
                       "de ce cas (sa configuration). À signaler au bureau ; l'écran garde tout le calcul.")
@@ -164,54 +143,28 @@ def pdf(gen: Generateur, etat: Dict, infos: Optional[Dict] = None) -> bytes:
     from ndc_pdf import data as ndc_data
     from ndc_pdf.kit import Doc
     liste = etat["cas"]
-    # deux fichiers temporaires, effacés à la fin (le générateur, appelé sans chemin, laisse le sien : dans le navigateur
-    # il resterait en mémoire jusqu'au rechargement de la page)
-    fichiers = []
-    try:
-        for _ in range(2):
-            fd, ch = tempfile.mkstemp(suffix=".pdf", prefix="note_cas_")
-            os.close(fd)
-            fichiers.append(ch)
-        brouillon, chemin = fichiers
-        if hasattr(NT, "generer_document"):
-            # un générateur au gabarit A3 des notes acier (les soudures, NA4 4/7) fait lui-même le document entier : la
-            # garde, puis la note de chaque cas, à la suite
-            octets = NT.generer_document(etat, infos_du_cas(gen, etat, liste[0], infos), chemin=chemin)
-            if NT.derniers_avertissements:
-                raise _refus_debordement(liste[0], NT.derniers_avertissements)
-            return octets
-        if len(liste) == 1:
-            octets = NT.generer_note(etat, liste[0], infos_du_cas(gen, etat, liste[0], infos), chemin=chemin)
-            if NT.derniers_avertissements:
-                raise _refus_debordement(liste[0], NT.derniers_avertissements)
-            return octets
-        titre = "Note de calcul — " + nom_note(gen, etat, infos)
-        d = Doc(chemin, NT.A4L, title=titre)
-        for cas in liste:
-            doc_meta = ndc_data.construire_doc(infos_du_cas(gen, etat, cas, infos), date_defaut=datetime.today().strftime("%d/%m/%Y"))
-            doc_meta["titre"] = titre
-            calc = NT.Calcul(etat, cas)
-            k, reports, warn = disposition(NT, calc, doc_meta, brouillon)
-            if warn:
-                raise _refus_debordement(cas, warn)
-            warn = pages(NT, gen, d, calc, doc_meta, k, reports)
-            if warn:
-                raise _refus_debordement(cas, warn)
-        d.save()
-        with open(chemin, "rb") as f:
-            return f.read()
-    finally:
-        for ch in fichiers:
-            try:
-                os.remove(ch)
-            except OSError:
-                pass
+    if hasattr(NT, "generer_document") or len(liste) == 1:
+        # un générateur au gabarit A3 des notes acier (les soudures, NA4 4/7) fait lui-même le document entier : la garde, puis
+        # la note de chaque cas, à la suite ; sinon, la note du cas seul
+        doc = infos_du_cas(gen, etat, liste[0], infos)
+        octets = NT.generer_document(etat, doc) if hasattr(NT, "generer_document") else NT.generer_note(etat, liste[0], doc)
+        if NT.derniers_avertissements:
+            raise _refus_debordement(liste[0], NT.derniers_avertissements)
+        return octets
+    titre = "Note de calcul — " + nom_note(gen, etat, infos)
+    d = Doc(None, NT.A4L, title=titre)
+    for cas in liste:
+        doc_meta = ndc_data.construire_doc(infos_du_cas(gen, etat, cas, infos), date_defaut=datetime.today().strftime("%d/%m/%Y"))
+        doc_meta["titre"] = titre
+        calc = NT.Calcul(etat, cas)
+        k, reports, warn = disposition(NT, calc, doc_meta)
+        warn = warn or pages(NT, gen, d, calc, doc_meta, k, reports)
+        if warn:
+            raise _refus_debordement(cas, warn)
+    return d.octets()
 
 
 def fichier(gen: Generateur, etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle). Le nom est
     celui de la note du site, comme pour la poutre : « Note de calcul - <nom>.pdf »."""
-    from . import commun as C
-    octets = pdf(gen, copy.deepcopy(etat), dict(infos or {}))
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom_note(gen, etat, infos)}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    return NCO.fichier(nom_note(gen, etat, infos), pdf(gen, copy.deepcopy(etat), dict(infos or {})))

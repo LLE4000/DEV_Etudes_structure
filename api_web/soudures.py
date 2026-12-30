@@ -74,6 +74,7 @@ from acier.soudures import affichage as AFF
 from acier.soudures.affichage import taux_texte
 
 from . import commun as C
+from . import elements as EL
 from . import etabli_compact as E
 from . import note_cas as NC
 
@@ -346,15 +347,6 @@ def _cas(etat: Dict) -> Dict:
     return ET.cas_actif(etat)
 
 
-def _nom_libre(cas: List[Dict]) -> str:
-    """Le nom d'un cas ajouté : « S<n> », le premier que la note ne porte pas."""
-    pris = {c.get("nom") for c in cas}
-    k = len(cas) + 1
-    while f"S{k}" in pris:
-        k += 1
-    return f"S{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les cas de la note, comme la barre d'outils de l'écran Streamlit : ouvrir un cas, « ＋ Cas » (une console C3 qui
     garde la méthode du cas ouvert ; le site la nomme court, « S<n> »), copier un cas (``index`` ; sans : le cas ouvert —
@@ -368,7 +360,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     elif action == "ajouter":
         # (04/12/2026, l'écran « phrase ») un cas NEUF : la feuille des préréglages, la méthode du cas ouvert gardée ; avant,
         # une console C3 (l'écran Streamlit) — écart voulu, nommé dans tests/test_api_web_soudures.py
-        cas.append(cas_neuf(_nom_libre(cas), _cas(etat)["methode"]))
+        cas.append(cas_neuf(EL.nom_libre(cas, "S"), _cas(etat)["methode"]))
         etat["actif"] = len(cas) - 1
     elif action == "dupliquer":
         i = etat["actif"] if index is None else int(index)

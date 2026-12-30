@@ -59,7 +59,9 @@ from . import dalle_nappes as NAP
 from . import dalle_positions as POS
 from . import dessin_dalle as DD
 from . import dessin_predalle as DP
+from . import elements as EL
 from . import etabli_compact as E
+from . import formules_ba as FB
 from . import plaque_compact as PC
 from . import dalle_predalle as AP    # le type prédalle à l'affichage : la pose des couches, ses avertissements, ses textes
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
@@ -313,14 +315,6 @@ def _actif(etat: Dict) -> Dict:
     return etat["dalles"][etat["actif"]]
 
 
-def _nom_libre(etat: Dict, base: str = "Dalle") -> str:
-    pris = {d["nom"] for d in etat["dalles"]}
-    k = len(etat["dalles"]) + 1
-    while f"{base} {k}" in pris:
-        k += 1
-    return f"{base} {k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les dalles de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte), en supprimer une
     (jamais la dernière). Une dalle ajoutée prend le TYPE de la dalle ouverte, et les paramètres COMMUNS de la note
@@ -333,7 +327,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     elif action == "ajouter":
         ouverte = _actif(etat)
         d = EN_P.nouvelle_predalle() if est_predalle(ouverte) else EN.nouvelle_dalle()
-        d["nom"] = _nom_libre(etat, "Prédalle" if est_predalle(ouverte) else "Dalle")
+        d["nom"] = EL.nom_libre(ds, "Prédalle " if est_predalle(ouverte) else "Dalle ")
         for k in NOTE_ENTIERE:
             d[k] = ds[0][k]
         if est_predalle(ouverte):
@@ -1113,25 +1107,6 @@ def deux_membres(a: float, b: float, unite: str, depasse: bool):
     return sa, sb, "≈"
 
 
-def _e(x: Optional[float]) -> str:
-    """Un EFFORT SAISI (M, V de la section) dans une formule : tel que saisi, sans séparateur de milliers comme les
-    autres valeurs de la ligne (``C.nb`` : « 15,125 × 10⁶ », jamais « 15,12 » — lot DH, étape 4, K5.3c)."""
-    return "—" if x is None else C.nb(x, 3)
-
-
-def _v(x: Optional[float]) -> str:
-    """Une DONNÉE d'une formule écrite sans la dénaturer (12,96 reste 12,96 ; 0,1709 reste 0,1709) ; seules les
-    grandeurs calculées longues sont arrondies."""
-    if x is None:
-        return "—"
-    a = abs(x)
-    if a >= 100:
-        return C.nb(round(x, 1), 1)
-    if a >= 10:
-        return C.nb(round(x, 2), 2)
-    return C.nb(round(x, 4), 4)
-
-
 def nom_ligne(v: Dict) -> str:
     if v["cle"] == "hauteur":
         return "Hauteur"
@@ -1271,10 +1246,10 @@ def _verdict(v: Dict, s: Dict) -> str:
 _cm = E.cm_calcule      # une longueur CALCULÉE en cm (y_G, d, axe) au plus au 1/100 : 3,5 ; 4,86 ; 3,8 (et non 3,7951)
 
 
-def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
+def _formule(f: Dict, effort: Callable[[Optional[float]], str] = FB.effort_saisi,
              effort_v: Optional[Callable[[Optional[float]], str]] = None) -> Dict:
     """Une formule du moteur → « symbole = expression = valeurs substituées = résultat ». ``effort`` écrit les efforts M et
-    V de la section (``effort_v``, s'il est donné, écrit V) : tels que SAISIS au module Dalles (``_e``) ; le Générateur
+    V de la section (``effort_v``, s'il est donné, écrit V) : tels que SAISIS au module Dalles (``FB.effort_saisi``) ; le Générateur
     SAF passe l'écriture de son en-tête de bande (``saf_armatures.effort`` : ses moments sont CALCULÉS, son V à d l'est
     aussi, sauf lu dans SCIA) — une grandeur, une écriture dans la fenêtre (lot DH, étape 4 : K5.3c ne vaut que pour une
     saisie)."""
@@ -1297,17 +1272,17 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
             r += f" · {AP.POSES_TXT[f['pose']]}"
     elif k == "hu_min":
         parts = (["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10",
-                  f"√({effort(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"] if t["M"] > 0
+                  f"√({effort(t['M'])} × 10⁶ / ({FB.donnee(t['alpha_b'])} × {FB.donnee(t['b'])} × {FB.donnee(t['mu'])})) / 10"] if t["M"] > 0
                  else ["h_u,min", "aucun moment appliqué"])
     elif k == "h_min":
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {_cm(t['yG'])}"]
     elif k == "d":
-        parts = ["d", "h − y_G", f"{_v(t['h'])} − {_cm(t['yG'])}"]
+        parts = ["d", "h − y_G", f"{FB.donnee(t['h'])} − {_cm(t['yG'])}"]
     elif k == "d_joint":
         # (la face supérieure au joint d'une prédalle, BETO-01 : la peau comprimée y est coupée)
-        parts = ["d", "h − h_p − y_G", f"{_v(t['h'])} − {_v(t['h_pre'])} − {_cm(t['yG'])}"]
+        parts = ["d", "h − h_p − y_G", f"{FB.donnee(t['h'])} − {FB.donnee(t['h_pre'])} − {_cm(t['yG'])}"]
     elif k == "h_coule":
-        parts = ["h − h_p", f"{_v(t['h'])} − {_v(t['h_pre'])}"]
+        parts = ["h − h_p", f"{FB.donnee(t['h'])} − {FB.donnee(t['h_pre'])}"]
     elif k == "yG":
         cs = list(t.values())
         somme_ae = " + ".join(_n(a, "mm²") + " × " + _cm(e) for a, e in cs)
@@ -1319,32 +1294,19 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
         y = f["resultat"]
         r = (_cm(y) if abs(round(y, 1) - round(y, 2)) > 1e-9 else _n(y, "cm")) + " cm"
     elif k == "As":
-        parts = ["A_s", "A_s/m · b / 100", f"{_n(t['As_pm'], 'mm²')} × {_v(t['b'])} / 100"]
+        parts = ["A_s", "A_s/m · b / 100", f"{_n(t['As_pm'], 'mm²')} × {FB.donnee(t['b'])} / 100"]
     elif k == "As_req":
-        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{effort(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"] if t["M"] > 0
+        parts = (["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{effort(t['M'])} × 10⁶ / ({FB.donnee(t['fyd'])} × 0,9 × {FB.donnee(t['d'] * 10)})"] if t["M"] > 0
                  else ["A_s,req", "aucun moment sur cette face"])
-    elif k == "As_min_ec":
-        parts = ["A_s,min,EC", "0,26·f_ctm / f_yk·b·h", f"0,26 × {_v(t['fctm'])} / {_v(t['fyk'])} × {_v(t['b'])} × {_v(t['h'])}"]
-    elif k == "As_min_plancher":
-        parts = ["A_s,min,pl", "0,0013·b·h", f"0,0013 × {_v(t['b'])} × {_v(t['h'])}"]
-    elif k == "As_min_opposee":
-        parts = ["A_s,min,opp", "0,25·A_s,req,opp", f"0,25 × {_n(t['As_req_opp'], 'mm²')}"]
-    elif k == "As_min":
-        parts = ["A_s,min", "max(A_s,min,EC ; A_s,min,pl ; A_s,min,opp)",
-                 f"max({_n(t['As_min_ec'], 'mm²')} ; {_n(t['As_min_plancher'], 'mm²')} ; {_n(t['As_min_opposee'], 'mm²')})"]
-    elif k == "besoin":
-        parts = ["A_s,nécessaire", "max(A_s,req ; A_s,min)", f"max({_n(t['As_req'], 'mm²')} ; {_n(t['As_min'], 'mm²')})"]
-    elif k == "As_max":
-        parts = ["A_s,max", "0,04·b·h", f"0,04 × {_v(t['b'])} × {_v(t['h'])}"]
     elif k == "tau":
-        parts = ["τ", "V·10³ / (0,75·b·h)", f"{(effort_v or effort)(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
+        parts = ["τ", "V·10³ / (0,75·b·h)", f"{(effort_v or effort)(t['V'])} × 10³ / (0,75 × {FB.donnee(t['b'])} × {FB.donnee(t['h'])})"]
     elif k == "tau_lim":
-        parts = ["τ_adm,I", "0,016·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / {C.nb(t['gamma'])}"]
+        parts = ["τ_adm,I", "0,016·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {FB.donnee(t['fck_cube'])} / {C.nb(t['gamma'])}"]
     elif k == "sigma_base":
         # (BETO-04 : la base qu'une couture plus faible recouvre — la force de la couture, partagée entre ses barres)
-        parts = ["σ_sd", "f_yd·A_s,couture / A_s,base", f"{_v(t['fyd'])} × {_n(t['As_couture'], 'mm²')} / {_n(t['As_base'], 'mm²')}"]
+        parts = ["σ_sd", "f_yd·A_s,couture / A_s,base", f"{FB.donnee(t['fyd'])} × {_n(t['As_couture'], 'mm²')} / {_n(t['As_base'], 'mm²')}"]
     elif k == "lb_rqd":
-        parts = ["l_b,rqd", "Ø/4 · σ_sd / f_bd", f"{C.nb(t['phi'])} / 4 × {_v(t['sigma_sd'])} / {_v(t['fbd'])}"]
+        parts = ["l_b,rqd", "Ø/4 · σ_sd / f_bd", f"{C.nb(t['phi'])} / 4 × {FB.donnee(t['sigma_sd'])} / {FB.donnee(t['fbd'])}"]
         # (la barre dont c'est le recouvrement, quand ce n'est pas la couture : la base, plus grosse et plus espacée)
         r += f" · base Ø{C.nb(f['d'])}" if f.get("barre") == "base" else ""
     elif k == "l0":
@@ -1352,8 +1314,8 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
     elif k == "l_couture":
         parts = ["l (de chaque côté)", f"⌈l_0⌉ au {C.nb(t['pas'])} cm", f"⌈{C.fr(t['l0'] / 10, 1)}⌉"]
         r = f"{C.nb(f['resultat'])} cm · {C.nb(f['total'])} cm en tout"
-    else:                                                         # pragma: no cover — une formule nouvelle du moteur
-        parts = [k, " · ".join(f"{s} = {x}" for s, x in t.items())]
+    else:                       # (les sections minimales et maximales ; une formule nouvelle du moteur s'écrit en termes)
+        parts = FB.fx_armatures(k, t, lambda x: _n(x, "mm²")) or [k, " · ".join(f"{s} = {x}" for s, x in t.items())]
     return {"parts": parts, "res": r, "niveau": ""}
 
 

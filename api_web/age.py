@@ -41,6 +41,7 @@ from beton.maturite import releve as RL
 
 from . import commun as C
 from . import dessin_age as DA
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "age"
@@ -212,16 +213,6 @@ def nouvel_etat() -> Dict:
     return {"version": VERSION, "coulages": [EN.nouvel_element("Coulage 1")], "actif": 0}
 
 
-def _indice(x) -> int:
-    """Un rang lu sans faire tomber la note : un nombre entier fini, sinon 0."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        try:
-            return int(str(x))
-        except (TypeError, ValueError):
-            return 0
-    return int(x)
-
-
 def _moteur(c: Dict) -> Dict:
     """Le coulage tel que le moteur le lit (sans ce que le site garde à côté)."""
     return {k: v for k, v in c.items() if k != BROUILLON}
@@ -251,16 +242,14 @@ def normaliser(etat: Dict) -> Dict:
     if not isinstance(coulages, list):
         raise ValueError("note abîmée : « coulages » doit être une liste")
     version = etat.get("version")
-    actif = _indice(etat.get("actif", 0))
-    if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
+    EL.refuser_plus_recente(version, VERSION)
     if version != VERSION or any(EN.est_ancien(c) for c in coulages):
         out = {"version": VERSION, "coulages": [EN.depuis_ancien(c, f"Coulage {i + 1}") for i, c in enumerate(coulages)]}
-        out["actif"] = min(max(0, actif), len(out["coulages"]) - 1)
+        out["actif"] = EL.rang(etat.get("actif"), out["coulages"])
         out[CLE_AVIS] = "v1"
         return out
     out = {"version": VERSION, "coulages": [_relire(c, i) for i, c in enumerate(coulages)]}
-    out["actif"] = min(max(0, actif), len(out["coulages"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["coulages"])
     return out
 
 
@@ -268,34 +257,10 @@ def _coulage(etat: Dict) -> Dict:
     return etat["coulages"][etat["actif"]]
 
 
-def _nom_libre(cs: List[Dict]) -> str:
-    pris = {c.get("nom") for c in cs}
-    k = len(cs) + 1
-    while f"Coulage {k}" in pris:
-        k += 1
-    return f"Coulage {k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les coulages de la note : en ouvrir un, en ajouter, en copier un (``index`` ; sans : l'ouvert — la copie s'insère
     juste après), en supprimer un (jamais le dernier)."""
-    cs = etat["coulages"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(cs) - 1)
-    elif action == "ajouter":
-        cs.append(EN.nouvel_element(_nom_libre(cs)))
-        etat["actif"] = len(cs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(cs) - 1)
-        c = copy.deepcopy(cs[i])
-        c["nom"] = f"{c.get('nom') or 'Coulage'} (copie)"[:EN.NOM_MAX]
-        cs.insert(i + 1, c)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(cs) > 1:
-        i = min(max(0, _indice(index)), len(cs) - 1)
-        del cs[i]
-        if etat["actif"] > i or etat["actif"] >= len(cs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "coulages", action, index, lambda cs: EN.nouvel_element(EL.nom_libre(cs, "Coulage ")), "Coulage", EN.NOM_MAX)
 
 
 # ------------------------------------------------------------------ la saisie

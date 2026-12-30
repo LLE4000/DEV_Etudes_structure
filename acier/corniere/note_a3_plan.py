@@ -10,7 +10,7 @@ texte, leur plus petit texte, ``schemas_peintre.peindre``) et les refait jusqu'�
 Le PLAN DE PRINCIPE (décisions du propriétaire du 12/12/2026 : le plan a toujours sa propre page, après le calcul,
 sans calcul dessus ; « laisse plan de principe ») : la COUPE cotée — le plan de principe de la cornière
 (``docs/acier/CORNIERE_DECISIONS.md`` § 5) — à la plus grande échelle normalisée qui tient sur la page (texte imprimé
-constant, ``TEXTE_MM``, jamais sous 6 pt : ``texte_minimal``), le cartouche du kit (``acier/note_a3/cartouche``) qui
+constant, ``TEXTE_MM``, jamais sous 6 pt : ``texte_minimal``), le cartouche du kit (``ndc_pdf/gabarit.py``) qui
 dit « A3 paysage »."""
 import dataclasses
 
@@ -20,7 +20,7 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, ECHEL
 from acier.assemblages.schemas_peintre import peindre, peindre_echelle
 from acier.formats import f0
 from acier.assemblages import ed_saisi as ES
-from acier.note_a3.cartouche import peindre_cartouche
+from ndc_pdf import gabarit as GAB
 from acier.note_a3.feuille import M
 from acier.note_a3.page import Vue
 from ndc_pdf.styles import Encre
@@ -148,7 +148,7 @@ class Plan:
                 self.echelle, self.vue = dnm, vue
                 d.t(W - M, y + 9, "Échelle " + fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")
                 peindre_echelle(d, vue, M + (zw - w) / 2, bas + (zh - h) / 2, w, h, s)
-                peindre_cartouche(d, S, self.cases(dnm), M, M, W - 2 * M, CART_H, libres=((0, 1), (0, 2)))
+                GAB.peindre_cartouche(d, S, self.cases(dnm), M, M, W - 2 * M, CART_H, libres=((0, 1), (0, 2)))
                 return self.warnings
         self.warnings.append("plan de principe : aucune échelle normalisée ne tient")
         return self.warnings

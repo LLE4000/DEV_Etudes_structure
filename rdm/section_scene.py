@@ -44,6 +44,7 @@ frontière exacte). Si une étiquette ne trouve pas de place, la bande s'élargi
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import geometrie_frontiere as GF
 from . import geometrie_plane as GP
 
 # tailles, en multiples de la taille du texte ``px``
@@ -111,17 +112,8 @@ def _chevauchent(a, b) -> bool:
 
 def _droite_dans(q, d, vue) -> Optional[Tuple]:
     """Le segment de la droite (q, d) dans la vue (Liang-Barsky), ou None."""
-    lo, hi = -math.inf, math.inf
-    for k, (mn, mx) in enumerate(((vue[0], vue[1]), (vue[2], vue[3]))):
-        if abs(d[k]) < 1e-300:
-            if not mn <= q[k] <= mx:
-                return None
-            continue
-        t1, t2 = (mn - q[k]) / d[k], (mx - q[k]) / d[k]
-        lo, hi = max(lo, min(t1, t2)), min(hi, max(t1, t2))
-    if not lo < hi:
-        return None
-    return (q[0] + lo * d[0], q[1] + lo * d[1]), (q[0] + hi * d[0], q[1] + hi * d[1])
+    s = GF.droite_dans_boite(q, d, vue)
+    return s and (s.a, s.b)
 
 
 def _proche_sur(aretes: Sequence, p) -> Optional[Tuple[float, float]]:

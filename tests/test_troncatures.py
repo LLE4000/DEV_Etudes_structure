@@ -60,24 +60,25 @@ APPELS = {
     "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 4,
     "acier/assemblages/poutre_poutre/plat_ame/note.py": 6,
     "acier/corniere/note_a3_textes.py": 4,
-    "acier/garde_corps/note.py": 8,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
-    "acier/note_a3/cartouche.py": 2,
+    # (30/12/2026 : l'en-tête et le cartouche des notes sont écrits UNE fois, dans ndc_pdf/gabarit.py — 59 appels → 52 ; le
+    #  garde-corps 8 → 5, les fondations de grue 8 → 6, le plancher et acier/note_a3/cartouche.py 2 → 0)
+    "acier/garde_corps/note.py": 5,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
     "acier/note_a3/feuille.py": 1,
     "acier/note_a3/recapitulatif.py": 2,
     # (28/12/2026, étape 3 de la migration : « acier/rapport_projet.py » 1 → 0 — son seul appel était la page d'erreur du
     #  rapport de projet de Streamlit, retirée avec lui)
     "acier/soudures/note_a3_textes.py": 4,
     "api_web/biblio_sections_note.py": 1,
-    "api_web/note_fondation_grue.py": 8,
+    "api_web/note_fondation_grue.py": 6,
     "api_web/note_poutre.py": 1,
     "api_web/note_profil_page.py": 4,
     "api_web/note_saf.py": 2,
     "api_web/prix_grues_rapport.py": 2,
     "bois/poutre/note.py": 1,
+    "ndc_pdf/gabarit.py": 2,
     "ndc_pdf/kit.py": 2,
     "ndc_pdf/riche.py": 1,
     "ndc_pdf/styles.py": 4,
-    "plancher/charges/note.py": 2,          # (étape 5, S3 point 5 : 9 → 2 — les textes se composent et se replient ; le cartouche)
 }
 
 # LES DÉCOUPES : {fichier: découpes à borne constante} — mesurée le 18/12/2026, après la case « CHARGES » du plancher

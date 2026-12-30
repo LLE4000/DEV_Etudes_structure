@@ -20,6 +20,7 @@ from beton.armatures import moteur as MO
 from beton.armatures import tableau as T
 
 from . import commun as C
+from . import elements as EL
 
 MODULE = "armatures"
 PAGE = "tableau-armatures"
@@ -57,26 +58,7 @@ def _rep(etat: Dict) -> Dict:
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les repères de la note : en ouvrir un, en ajouter, copier l'ouvert, en supprimer un (jamais le dernier)."""
-    rs = etat["reperes"]
-    if action == "activer":
-        etat["actif"] = min(max(0, int(index or 0)), len(rs) - 1)
-    elif action == "ajouter":
-        pris = {r["nom"] for r in rs}
-        k = len(rs) + 1
-        while f"Repère {k}" in pris:
-            k += 1
-        rs.append(MO.nouveau_besoin(f"Repère {k}"))
-        etat["actif"] = len(rs) - 1
-    elif action == "dupliquer":
-        r = copy.deepcopy(rs[etat["actif"]])
-        r["nom"] = f"{r.get('nom') or 'Repère'} (copie)"
-        rs.append(r)
-        etat["actif"] = len(rs) - 1
-    elif action == "supprimer" and len(rs) > 1:
-        i = min(max(0, int(index or 0)), len(rs) - 1)
-        del rs[i]
-        if etat["actif"] > i or etat["actif"] >= len(rs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "reperes", action, index, lambda rs: MO.nouveau_besoin(EL.nom_libre(rs, "Repère ")), "Repère", a_la_fin=True)
 
 
 # ------------------------------------------------------------------ la saisie

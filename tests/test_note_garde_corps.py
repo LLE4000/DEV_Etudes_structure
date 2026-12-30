@@ -196,7 +196,7 @@ chk("le routeur rend la note en base 64 sous un nom de fichier sûr",
 r = json.loads(R.traiter(json.dumps({"module": "garde_corps", "action": "telecharger", "etat": e, "quoi": "autre"})))
 chk("un autre fichier que la note est refusé avec un message", not r["ok"] and "inconnu" in r["erreur"], r)
 vrai = NT._essai
-NT._essai = lambda calc, doc_meta, k, chemin: vrai(calc, doc_meta, k, chemin) + ["page 1, colonne 22 : 7 pt"]
+NT._essai = lambda *a: (vrai(*a)[0], ["page 1, colonne 22 : 7 pt"])
 try:
     r1 = json.loads(R.traiter(json.dumps({"module": "garde_corps", "action": "telecharger", "etat": ETATS["neuve (un garde-corps)"], "quoi": "note_pdf"})))
     r3 = json.loads(R.traiter(json.dumps({"module": "garde_corps", "action": "telecharger", "etat": e, "quoi": "note_pdf"})))
@@ -291,7 +291,7 @@ vrai_disp = NC.disposition
 # G3 tient désormais en deux pages : un quatrième garde-corps, scellé, dont la note est en taille NORMALE (aucun des trois ne l'est)
 e4 = faire(("+", None), (["nom"], "G4 Scellé"), (["fixation", "type"], "scellee"), base=e)
 for k, nom_k in NT.VARIANTES:
-    NC.disposition = lambda NT_, calc, doc_meta, brouillon, k=k: (k, (), [])
+    NC.disposition = lambda NT_, calc, doc_meta, k=k: (k, (), [])
     try:
         _, mut, ks = O.note_et_tailles(G, e4, INFOS)
         rouge = O.controle_identite(G, e4, INFOS, mut, ks) != []
@@ -317,12 +317,7 @@ _ns = {}
 exec(K.NOTES_RELEVE["garde_corps"], _ns)  # noqa: S102 — le code de construire.NOTES_RELEVE
 reports_riche = []
 for c in _ns["etat"]["cas"]:
-    fd_r, ch_r = tempfile.mkstemp(suffix=".pdf")
-    os.close(fd_r)
-    try:
-        NT.generer_note(_ns["etat"], c, {}, chemin=ch_r)
-    finally:
-        os.remove(ch_r)
+    NT.generer_note(_ns["etat"], c, {})
     reports_riche.append((c["nom"], NT.derniers_reports, list(NT.derniers_avertissements)))
 chk("la note « riche » du relevé du paquet de la note (construire.NOTES_RELEVE, rejouée paquets déballés par "
     "test_site_web.py et dans le vrai navigateur par le harnais « note_pdf ») passe par la page de suite, sans débordement",

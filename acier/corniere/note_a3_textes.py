@@ -35,6 +35,7 @@ from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.feuille import M
 from acier.note_a3.page import Bloc, Groupe, Page
 from acier.note_a3.taux import pct_vu
+from ndc_pdf import gabarit as GAB
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -131,12 +132,8 @@ def bandeau(res, doc, sans):
     v_gov = next(v for v in res["verifications"] if v["cle"] == gv["cle"])
 
     def dessiner(d):
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut,
-            "right")
-        y -= 15
+        W = d.W
+        y = GAB.en_tete(d, S, doc, M) - 15
         d.t(M, y, d.fit(f"{TITRE} — {res['corniere'].get('nom') or 'Cornière'}", S.f_h, 12.5, W - 2 * M - 320), S.f_h, 12.5, S.ink)
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")

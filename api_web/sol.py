@@ -35,6 +35,7 @@ from sol import rigidite as R
 
 from . import commun as C
 from . import dessin_sol as DS
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "sol"
@@ -421,9 +422,7 @@ def normaliser(etat: Dict) -> Dict:
     out = {"version": 1, "fondations": [_relire(f) for f in fs]}
     for brut, f in zip(fs, out["fondations"]):
         _relire_colles(brut, f)
-    a = etat.get("actif", 0)
-    a = int(a) if isinstance(a, (int, float)) and not isinstance(a, bool) else 0
-    out["actif"] = min(max(0, a), len(out["fondations"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["fondations"])
     return out
 
 
@@ -431,33 +430,10 @@ def _f(etat: Dict) -> Dict:
     return etat["fondations"][etat["actif"]]
 
 
-def _indice(x) -> int:
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return 0
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les fondations de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    fs = etat["fondations"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(fs) - 1)
-    elif action == "ajouter":
-        fs.append(_fondation(f"F{len(fs) + 1}"))
-        etat["actif"] = len(fs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(fs) - 1)
-        g = copy.deepcopy(fs[i])
-        g["nom"] = f"{g.get('nom') or 'Fondation'} (copie)"
-        fs.insert(i + 1, g)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(fs) > 1:
-        i = min(max(0, _indice(index)), len(fs) - 1)
-        del fs[i]
-        if etat["actif"] > i or etat["actif"] >= len(fs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "fondations", action, index, lambda fs: _fondation(f"F{len(fs) + 1}"), "Fondation")
 
 
 # ------------------------------------------------------------------ la saisie
@@ -774,16 +750,9 @@ def _verser(f: Dict, i: int, couches: List[Dict]) -> None:
     """Les reports de « Remplir le tableau » (ceux de R.valider_import) : les couches du sondage remplacées, les mesures
     gardées, la nappe de l'aperçu sur le sondage ET sur la fondation (cochée), le nom et la source de l'essai."""
     s = f["sondages"][i]
-    imp = s["import"]
     s["couches"] = couches
     _fixer_natures(f, s, [False] * len(couches))                              # des modules CALCULÉS (D9 a)
-    s["nappe"] = float(imp["nappe"])
-    f["nappe_active"], f["nappe"] = True, float(imp["nappe"])
-    if imp["source"]:
-        s["source"] = imp["source"]
-    s["points"] = [list(p) for p in imp["points"]]
-    s["nom"] = imp["nom"]
-    s["import"], s["colle"] = None, ""
+    R.fermer_import(f, s)
     if str(s["id"]) in f["cotes"]["attente"]:
         f["cotes"]["terrains"][str(s["id"])] = f["cotes"]["attente"].pop(str(s["id"]))
 

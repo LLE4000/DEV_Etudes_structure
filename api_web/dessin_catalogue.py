@@ -21,14 +21,11 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import centieme as _f
 
 ENCRE, ACIER, HACHURE, COTE, AXE, REPERE = "#15181F", "#E4E9F0", "#7C8AA0", "#7F8C9A", "#5B6B82", "#9C3341"
 POLICE = "system-ui,Arial,sans-serif"
 NS = ' vector-effect="non-scaling-stroke"'
-
-
-def _f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
 
 
 def _n(x: float) -> str:

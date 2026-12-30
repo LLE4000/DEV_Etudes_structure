@@ -43,7 +43,6 @@ fois à l'ouverture (CLE_AVIS, le mécanisme des anciennes dalles) ; l'avertisse
 la charge ou l'ancrage n'ont pas été ressaisis (la clé ``v1`` de la cornière retombe alors).
 """
 import copy
-import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -52,6 +51,7 @@ from acier.corniere import moteur as MO
 
 from . import commun as C
 from . import dessin_corniere as DC
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "corniere"
@@ -165,29 +165,14 @@ def normaliser(etat: Dict) -> Dict:
             out["cornieres"].append(MO.normaliser(c))
         except ValueError as e:
             raise ValueError(f"cornière « {c.get('nom', i + 1)} » : {e}") from None
-    out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["cornieres"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["cornieres"])
     if avis:
         out[CLE_AVIS] = "v1"
     return out
 
 
-def _indice(x) -> int:
-    """L'indice de la cornière ouverte, lu sans faire tomber la note : un nombre entier fini, sinon la première."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        return 0
-    return int(x)
-
-
 def _corniere(etat: Dict) -> Dict:
     return etat["cornieres"][etat["actif"]]
-
-
-def _nom_libre(cs: List[Dict]) -> str:
-    pris = {c.get("nom") for c in cs}
-    k = len(cs) + 1
-    while f"C{k}" in pris:
-        k += 1
-    return f"C{k}"
 
 
 def _nom_copie(nom: str, pris) -> str:
@@ -206,24 +191,8 @@ def _nom_copie(nom: str, pris) -> str:
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les cornières de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    cs = etat["cornieres"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(cs) - 1)
-    elif action == "ajouter":
-        c = MO.nouvelle_corniere(_nom_libre(cs))
-        cs.append(c)
-        etat["actif"] = len(cs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(cs) - 1)
-        c = copy.deepcopy(cs[i])
-        c["nom"] = _nom_copie(c.get("nom") or "Cornière", {x.get("nom") for x in cs})
-        cs.insert(i + 1, c)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(cs) > 1:
-        i = min(max(0, _indice(index)), len(cs) - 1)
-        del cs[i]
-        if etat["actif"] > i or etat["actif"] >= len(cs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "cornieres", action, index, lambda cs: MO.nouvelle_corniere(EL.nom_libre(cs, "C")),
+             lambda c, cs: _nom_copie(c.get("nom") or "Cornière", {x.get("nom") for x in cs}))
 
 
 # ------------------------------------------------------------------ la saisie

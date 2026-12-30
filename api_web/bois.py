@@ -30,7 +30,6 @@ des poutres NEUVES qui gardent leurs noms, et l'AVIS le dit une fois à l'ouvert
 cornières : la clé est retirée de l'état dès que l'avis est rendu).
 """
 import copy
-import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -40,6 +39,7 @@ from bois.poutre import moteur as MO
 
 from . import commun as C
 from . import dessin_bois as DB
+from . import elements as EL
 from . import etabli_compact as E
 from . import fleche as FL
 
@@ -124,13 +124,6 @@ def nouvel_etat() -> Dict:
     return {"version": VERSION, "poutres": [MO.nouvelle_poutre(NOM_DEFAUT)], "actif": 0}
 
 
-def _indice(x) -> int:
-    """L'indice de la poutre ouverte, lu sans faire tomber la note : un nombre entier fini, sinon la première."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        return 0
-    return int(x)
-
-
 def _depuis_ancienne(etat: Dict, poutres: List) -> Dict:
     """Une note du module d'AVANT (version 1, ou illisible comme telle) : les NOMS sont gardés, les poutres sont
     neuves — les notes de l'ancien module étaient des essais, rien n'est converti (conception, en tête) — et l'avis
@@ -143,7 +136,7 @@ def _depuis_ancienne(etat: Dict, poutres: List) -> Dict:
         if len(nom) > D.NOM_MAX:
             nom, coupe = nom[:D.NOM_MAX], True
         out["poutres"].append(MO.nouvelle_poutre(nom))
-    out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["poutres"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["poutres"])
     out[CLE_AVIS] = "v1_nom" if coupe else "v1"
     return out
 
@@ -160,8 +153,7 @@ def normaliser(etat: Dict) -> Dict:
         raise ValueError("note abîmée : « poutres » doit être une liste")
     version = etat.get("version")
     if version != VERSION:
-        if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-            raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
+        EL.refuser_plus_recente(version, VERSION)
         return _depuis_ancienne(etat, poutres)
     out = {"version": VERSION, "poutres": []}
     for i, p in enumerate(poutres):
@@ -173,7 +165,7 @@ def normaliser(etat: Dict) -> Dict:
             raise ValueError(f"poutre « {p.get('nom', i + 1)} » : {e}") from None
         if (p.get("charges") or {}).get("psi2") not in (None, out["poutres"][-1]["charges"]["psi2"]):      # (D.PSI2_ANCIENS)
             out[CLE_AVIS] = "psi2"
-    out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["poutres"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["poutres"])
     return out
 
 
@@ -181,34 +173,10 @@ def _poutre(etat: Dict) -> Dict:
     return etat["poutres"][etat["actif"]]
 
 
-def _nom_libre(ps: List[Dict]) -> str:
-    pris = {p.get("nom") for p in ps}
-    k = len(ps) + 1
-    while f"P{k}" in pris:
-        k += 1
-    return f"P{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les poutres de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    ps = etat["poutres"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(ps) - 1)
-    elif action == "ajouter":
-        ps.append(MO.nouvelle_poutre(_nom_libre(ps)))
-        etat["actif"] = len(ps) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(ps) - 1)
-        p = copy.deepcopy(ps[i])
-        p["nom"] = f"{p.get('nom') or 'Poutre'} (copie)"[:D.NOM_MAX]
-        ps.insert(i + 1, p)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(ps) > 1:
-        i = min(max(0, _indice(index)), len(ps) - 1)
-        del ps[i]
-        if etat["actif"] > i or etat["actif"] >= len(ps):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "poutres", action, index, lambda ps: MO.nouvelle_poutre(EL.nom_libre(ps, "P")), "Poutre", D.NOM_MAX)
 
 
 # ------------------------------------------------------------------ la saisie

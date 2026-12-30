@@ -27,18 +27,15 @@ MISE EN PAGE — les blocs du calcul sont MESURÉS puis posés : un bloc qui ne 
 suivante, puis à la page suivante. Rien n'est jamais tronqué ; la taille du texte est la plus grande (``VARIANTES``) qui
 n'ajoute pas de page. Un bloc plus haut qu'une colonne entière — jamais vu — fait refuser la note avec un message.
 
-    generer_note(etat_ou_fondations, infos, chemin=None) -> bytes      infos = {nom_projet, partie, indice, date}
+    generer_note(etat_ou_fondations, infos) -> bytes      infos = {nom_projet, partie, indice, date}
     fichier(etat, infos) -> {"nom", "type": "application/pdf", "base64"}     (le contrat de api_web/note_poutre.fichier)
 
 L'IDENTIFICATION est TOUJOURS celle de la note du site (R2) : projet = le chantier, à défaut le nom de la note ; partie =
 le nom de la note quand il y a un chantier, sinon le titre du module ; indice ; date de la page.
 """
-import base64
 import copy
 import html
 import io
-import os
-import tempfile
 from datetime import datetime
 from functools import partial
 from typing import Dict, List, Optional, Tuple
@@ -51,6 +48,7 @@ from beton.fondation_grue import entree as EN
 from beton.fondation_grue import export as X
 from beton.fondation_grue import moteur as MO
 from beton.fondation_grue import schemas as SC
+from ndc_pdf import gabarit as GAB
 from ndc_pdf import charte as CHARTE
 from ndc_pdf import data as ndc_data
 from ndc_pdf import releve_textes as RT
@@ -61,6 +59,7 @@ from ndc_pdf.styles import Encre
 
 from . import commun as C
 from . import fondation_grue as FG
+from . import note_commune as NCO
 
 A4L, A4P = landscape(A4), A4
 M, GAP = 22, 16                 # marges de la page, gouttière entre deux colonnes
@@ -130,10 +129,6 @@ class Debord(str):
 
 
 # ------------------------------------------------------------------ les mots et les nombres : ceux de l'écran
-def _texte(x) -> str:
-    return str(x or "").strip()
-
-
 def _clair(s: str) -> str:
     """Un texte que l'écran rend en HTML échappé (« &gt; », « &amp; »), remis en clair pour la note."""
     return html.unescape(s)
@@ -283,7 +278,7 @@ class Calcul:
         self.controle = X.controle(self.res)
 
     def nom(self) -> str:
-        return _texte(self.f.get("nom")) or TITRE
+        return NCO.texte(self.f.get("nom")) or TITRE
 
     def sous_titre(self) -> str:
         m = self.res["materiaux"]
@@ -501,7 +496,7 @@ class Note:
         self.ligne_donnees(d, fr, "Acier", [(f"{m['acier']}", cellule_de(f, "acier")), (f"$σ_{{adm}}$ = {C.fr(m['sigma_adm'], 2)} N/mm²", ""),
                                             (f"μ = {C.fr(m['mu'], 4)}", "")], lw)
         self.ligne(d, fr, "Cisaillement", f"zones 1 / 2 / 3 jusqu'à {z} N/mm² (au-delà de la zone 3 : non conforme)", lab_w=lw)
-        textes = [(f"{lib} {_texte(f.get(cle))}".strip(), cellule_de(f, cle)) for lib, cle in TEXTES_FONDATION if _texte(f.get(cle))]
+        textes = [(f"{lib} {NCO.texte(f.get(cle))}".strip(), cellule_de(f, cle)) for lib, cle in TEXTES_FONDATION if NCO.texte(f.get(cle))]
         if textes:
             self.ligne_donnees(d, fr, "Chantier", textes, lw)
         fr.down(2)
@@ -574,7 +569,7 @@ class Note:
             if info.get("formule"):
                 self.etiquette(d, fr, "Cisaillement")
                 self.formule(d, fr, info["formule"])
-                self.bande(d, fr, _texte(info.get("texte")), info["etat"], _texte(info.get("zone")).capitalize())
+                self.bande(d, fr, NCO.texte(info.get("texte")), info["etat"], NCO.texte(info.get("zone")).capitalize())
         autres = [i for i in b["informations"] if not i.get("formule")]
         if autres:
             self.etiquette(d, fr, "Informations du classeur")
@@ -584,7 +579,7 @@ class Note:
                     txt += f" = {FG._nu(info['valeur'], info.get('unite', ''))}"
                 if info.get("texte"):
                     txt += f" · {info['texte']}"
-                cel = _texte(info.get("cellule"))
+                cel = NCO.texte(info.get("cellule"))
                 f2 = Frame(fr.x, fr.top, fr.w - 22, fr.bottom)
                 f2.y, f2.min_y = fr.y, fr.min_y
                 self.rp(d, f2, txt, size=self.s_txt * 0.96, col=S.mut, indent=4, lead=1.28)
@@ -665,7 +660,7 @@ class Note:
                 if i.get("zone"):
                     col = self.couleur(i["etat"])
                     lignes.append([f"{noms[b['cle']]} · cisaillement", (f"τ = {FG._nu(i['valeur'], i.get('unite', ''))}", S.mut),
-                                   (_texte(i['zone']).capitalize(), col, i["etat"] != MO.OK), ("—", S.mut)])
+                                   (NCO.texte(i['zone']).capitalize(), col, i["etat"] != MO.OK), ("—", S.mut)])
         note = None
         if gov:
             v, b = self.C.gouvernant()
@@ -754,11 +749,8 @@ class Note:
         """Le haut d'une page : le bureau, « Note de calcul · date · indice », le titre (replié sur ses lignes,
         ``lignes_titre``) et l'identification ; rend l'y du filet sous le titre."""
         S, doc = self.S, self.doc
-        W_, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W_ - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
-        y -= 15
+        W_ = d.W
+        y = GAB.en_tete(d, S, doc, M) - 15
         ident = self._ident(droite)
         for i, ln in enumerate(self.lignes_titre(d, titre, droite)):
             if i:
@@ -983,13 +975,11 @@ class Note:
         d.t(d.W - M, M - 9, f"page {d.n}", self.S.f_b, 6.2, self.S.mut, "right")
         return warn
 
-    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d, echelle: str):
         S, C_, doc = self.S, self.C, self.doc
         f, m = C_.f, C_.res["materiaux"]
         W_ = d.W
-        x0, y0, w, h = M, M, W_ - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
+        w = W_ - 2 * M
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         pieux = next(p for p in C_.res["pieces"] if p["cle"] == "pieux")
         cases = [("FONDATION", C_.nom(), ident or "—", 0.22),
@@ -998,17 +988,7 @@ class Note:
                  ("CHARGES · TOLÉRANCES", FG._resume_charges(f), FG._resume_tolerances(f), 0.18),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", echelle, "plan · A4 paysage", 0.10)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            with RT.zone("cartouche", d.c, x, y0, cw, h):          # (chaque CASE est déclarée au relevé)
-                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                self.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font=CHARTE.GRAS, width=cw - 12, libre=i == 0)
-                if l2:
-                    self.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
-            x += cw
+        GAB.peindre_cartouche(d, S, cases, M, M, w, CART_H, GAB.NOM_ET_IDENT, self.rt)
 
 
 def plage(cellules: Optional[str]) -> str:
@@ -1151,7 +1131,7 @@ def fondations_de(etat_ou_fondations) -> List[Dict]:
     return list(liste)
 
 
-def generer_note(etat_ou_fondations, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
+def generer_note(etat_ou_fondations, infos: Optional[Dict] = None) -> bytes:
     """La note (octets PDF) : la page de garde du site (une ligne par fondation : son schéma, son taux, ce qui gouverne,
     son statut, sa page), puis les pages de chaque fondation. ``infos`` : nom_projet, partie, date, indice. Une fondation
     hors domaine arrête la note avec le message du moteur — jamais un chiffre faux imprimé."""
@@ -1169,39 +1149,25 @@ def generer_note(etat_ou_fondations, infos: Optional[Dict] = None, chemin: Optio
             raise ValueError(f"La note n'est pas préparée : fondation « {nom} », {err}") from err
     dispositions = [mise_en_page(calc, doc_meta) for calc in calcs]
     S = Encre()
-    a_effacer = None
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_fondation_grue_")
-        os.close(fd)
-        a_effacer = chemin
-    try:
-        d = Doc(chemin, A4P, title=TITRE_NOTE)
-        d.new_page(A4P)
-        lignes = []
-        for calc, (k, nom, rep) in zip(calcs, dispositions):
-            r = calc.res
-            v, b = calc.gouvernant()
-            lignes.append(dict(titre=calc.nom(),
-                               sous=f"{calc.sous_titre()} · η max {FG._pct(r['taux_max'])} · gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()}",
-                               etat=STATUTS[r["statut"]], couleur={MO.OK: S.ok, MO.WARN: S.att, MO.NOK: S.ko}[r["statut"]], pages=pages_de(calc, rep)))
-        S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE_GARDE)
-        warn: List[str] = []
-        for calc, (k, nom, rep) in zip(calcs, dispositions):
-            warn += poser(d, calc, doc_meta, k, rep)
-        d.save()
-        if warn:
-            raise ValueError("La note ne tient pas dans sa mise en page (" + " ; ".join(warn) + ") : elle ne sort pas tronquée. À signaler au "
-                             "bureau ; l'écran garde tout le calcul.")
-        derniers_avertissements = list(warn)
-        dernieres_variantes = [nom for _k, nom, _rep in dispositions]
-        with open(chemin, "rb") as fh:
-            return fh.read()
-    finally:
-        if a_effacer:
-            try:
-                os.remove(a_effacer)
-            except OSError:
-                pass
+    d = Doc(None, A4P, title=TITRE_NOTE)
+    d.new_page(A4P)
+    lignes = []
+    for calc, (k, nom, rep) in zip(calcs, dispositions):
+        r = calc.res
+        v, b = calc.gouvernant()
+        lignes.append(dict(titre=calc.nom(),
+                           sous=f"{calc.sous_titre()} · η max {FG._pct(r['taux_max'])} · gouverne : {FG._nom_bloc(b).lower()}, {FG._court(v).lower()}",
+                           etat=STATUTS[r["statut"]], couleur={MO.OK: S.ok, MO.WARN: S.att, MO.NOK: S.ko}[r["statut"]], pages=pages_de(calc, rep)))
+    S.garde_lignes(d, doc_meta, lignes, legende=LEGENDE_GARDE)
+    warn: List[str] = []
+    for calc, (k, nom, rep) in zip(calcs, dispositions):
+        warn += poser(d, calc, doc_meta, k, rep)
+    if warn:
+        raise ValueError("La note ne tient pas dans sa mise en page (" + " ; ".join(warn) + ") : elle ne sort pas tronquée. À signaler au "
+                         "bureau ; l'écran garde tout le calcul.")
+    derniers_avertissements = list(warn)
+    dernieres_variantes = [nom for _k, nom, _rep in dispositions]
+    return d.octets()
 
 
 derniers_avertissements: List[str] = []
@@ -1212,24 +1178,13 @@ dernieres_variantes: List[str] = []              # la taille du texte retenue po
 def nom_note(etat: Dict, infos: Optional[Dict]) -> str:
     """Le nom de la note : celui que la note du site porte ; à défaut, le nom de la fondation quand elle est seule, le
     titre du module sinon."""
-    nom = _texte((infos or {}).get("nom"))
-    if nom:
-        return nom
-    fs = etat.get("fondations") or []
-    if len(fs) == 1 and isinstance(fs[0], dict):
-        return _texte(fs[0].get("nom")) or TITRE_MODULE
-    return TITRE_MODULE
+    return NCO.nom_note(infos, etat.get("fondations"), TITRE_MODULE)
 
 
 def infos_doc(etat: Dict, infos: Optional[Dict]) -> Dict:
     """Les « infos » du générateur ({"nom_projet", "partie", "indice", "date"}) depuis celles de la note du site : la
     correspondance de la note de la poutre (api_web/note_poutre.py)."""
-    infos = infos or {}
-    nom, chantier = nom_note(etat, infos), _texte(infos.get("chantier"))
-    out = {"nom_projet": chantier or nom, "partie": nom if chantier else TITRE_MODULE, "indice": _texte(infos.get("indice")) or "A"}
-    if _texte(infos.get("date")):
-        out["date"] = _texte(infos.get("date"))
-    return out
+    return NCO.infos_doc(nom_note(etat, infos), infos, TITRE_MODULE)
 
 
 def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
@@ -1239,7 +1194,4 @@ def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle)."""
-    infos = dict(infos or {})
-    octets = pdf(copy.deepcopy(etat), infos)
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom_note(etat, infos)}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    return NCO.fichier(nom_note(etat, infos), pdf(copy.deepcopy(etat), infos))

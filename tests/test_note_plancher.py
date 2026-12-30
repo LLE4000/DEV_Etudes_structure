@@ -283,7 +283,7 @@ chk("le routeur rend la note en base 64 sous un nom de fichier sûr",
 r = json.loads(R.traiter(json.dumps({"module": "plancher", "action": "telecharger", "etat": e, "quoi": "autre"})))
 chk("un autre fichier que la note est refusé avec un message", not r["ok"] and "inconnu" in r["erreur"], r)
 vrai = NT._essai
-NT._essai = lambda calc, doc_meta, k, chemin: vrai(calc, doc_meta, k, chemin) + ["page 1, colonne 318 : 3 pt"]
+NT._essai = lambda *a: (vrai(*a)[0], ["page 1, colonne 318 : 3 pt"])
 try:
     r1 = json.loads(R.traiter(json.dumps({"module": "plancher", "action": "telecharger", "etat": ETATS["hourdis (engin sur plateaux, étançon sur filière, stock)"],
                                           "quoi": "note_pdf"})))
@@ -336,7 +336,7 @@ finally:
 chk("mutation « page 2 sans l'échelle du plan de la page 1 » : le contrôle d'identité rougit", O.controle_identite(PL, e, INFOS, mut) != [])
 vrai_var = NC.variante
 for k, nom_k in NT.VARIANTES:
-    NC.variante = lambda NT_, calc, doc_meta, brouillon, k=k: (k, [])
+    NC.variante = lambda NT_, calc, doc_meta, k=k: (k, [])
     try:
         _, mut, ks = O.note_et_tailles(PL, e, INFOS)
         rouge = O.controle_identite(PL, e, INFOS, mut, ks) != []

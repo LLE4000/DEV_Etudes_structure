@@ -19,6 +19,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Dict, List
 
+from ndc_pdf import gabarit as GAB
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -91,12 +92,8 @@ def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
     titre = NC.titre(cas, res)
 
     def dessiner(d):
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut,
-            "right")
-        y -= 15
+        W = d.W
+        y = GAB.en_tete(d, S, doc, M) - 15
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
         larg = W - 2 * M - min(d.w(ident, S.f_b, 8), 300) - 24

@@ -42,11 +42,10 @@ from . import commun as C
 # (29/12/2026, migration, étape 5) ce que la coupe et le plan d'une prédalle ont de commun avec ceux d'une dalle se lit
 # dans le dessin des dalles : les couleurs, l'écriture d'une cote, d'un texte, d'un trait, d'une rupture, la fenêtre de
 # la vue, la position des barres, les sollicitations (22 définitions étaient recopiées ici, identiques)
-from .dessin_dalle import (BETON, COTE, EFFORT, ENCRE, PAPIER_PLAN, _attache, _cote_h, cotes_de_cote, _couleur,
-                           debord_plan, dispositions_toutes, ecran, _efforts, en_tete_section, _f, fenetre, _fleche,
-                           legende_nappes, _ligne, marges, _mm, piece, poser_blocs, positions, rappel_replie, _rupture_v,
-                           _teinte, _texte_vue, _txt)
-from .dessin_dalle import _plan as _plan_dalle
+from .dessin_dalle import (BETON, COTE, EFFORT, ENCRE, PAPIER_PLAN, _attache, barres, _cote_h, cotes_de_cote,
+                           cotes_droite, _couleur, dispositions_toutes, ecran, _efforts, _f, fenetre, _fleche, legender,
+                           _ligne, marges, _mm, niveaux, piece, _rupture_v, _teinte, _texte_vue, _txt)
+from .dessin_dalle import _plan as _plan_dalle, svg_plan as _svg_plan_dalle, svg_toutes as _svg_toutes_dalle
 
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
 POSES = {"predalle": "dans la prédalle", "sur_predalle": "sur la prédalle", "superieure": ""}
@@ -97,20 +96,13 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: f
     traits), posée à l'ordonnée ``y0`` : (svg, hauteur occupée, place des cotes à gauche, à droite) — un groupe
     ``data-coupe="<dk>"``. La clé des deux bétons
     et la légende des nappes sont COMMUNES aux deux coupes, sous elles (``_cle_betons``, dessin_dalle.legende_nappes)."""
-    autre = "x" if dk == "y" else "y"
-    x0, W = fenetre(b_mm)
+    _x0, W = fenetre(b_mm)
     g = []
     titre = f"Direction {dk.upper()}" + (" · principale" if dk == principale else "")
     g.append(_txt(0, y0 + 0.9 * u, escape(titre), 0.95 * u, ancre="start"))
     yc = y0 + 2.1 * u                                            # le dessus du béton
     yp = yc + h_mm - hp_mm                                       # le plan de reprise : dessus de la prédalle
-    couches = []
-    for cote in ("inf", "sup"):
-        for d_ in (dk, autre):
-            for j, c in enumerate(s["faces"][f"{cote}_{d_}"]["couches"]):
-                y = (h_mm - c["e_reel"] * 10.0) if cote == "inf" else c["e_reel"] * 10.0
-                couches.append((cote, d_, j, c, y))
-    y_bas = max([h_mm] + [y + c["d"] / 2 for *_, c, y in couches])
+    couches, y_bas = niveaux(s, dk, h_mm)
     # le béton : coulé en place (uni) au-dessus, prédalle (hachurée, plus soutenue) dessous ; bordés de lignes de rupture
     g.append(piece(i, "beton", f'<rect x="0" y="{_f(yc)}" width="{_f(W)}" height="{_f(h_mm - hp_mm)}" fill="{BETON}"/>'
                    + f'<rect x="0" y="{_f(yp)}" width="{_f(W)}" height="{_f(hp_mm)}" fill="{PEAU}"/>'
@@ -118,20 +110,7 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: f
                    + _ligne(0, yc, W, yc, ENCRE, 0.09 * u) + _ligne(0, yc + h_mm, W, yc + h_mm, ENCRE, 0.09 * u)
                    + _ligne(0, yp, W, yp, ENCRE, 0.06 * u), "beton"))  # (le dernier trait : le plan de reprise)
     g.append(_rupture_v(0, yc, yc + h_mm, u) + _rupture_v(W, yc, yc + h_mm, u))
-    # les barres de l'autre direction : des traits (épaisseur = Ø), puis celles de la direction coupée : des points
-    for cote, d_, j, c, y in couches:
-        if d_ == autre:
-            g.append(piece(i, f"{cote}_{d_}-{j}", _ligne(0, yc + y, W, yc + y, _teinte(j), max(c["d"], 0.04 * u))))
-    for cote, d_, j, c, y in couches:
-        if d_ == dk:
-            r = c["d"] / 2
-            points = ""
-            for x in positions(c, b_mm, j):
-                xv = x - x0
-                if r <= xv <= W - r:
-                    points += (f'<circle cx="{_f(xv)}" cy="{_f(yc + y)}" r="{_f(r)}" fill="{_couleur(j)}" stroke="#FFFFFF" '
-                               f'stroke-width="{_f(max(0.3 * r, 0.03 * u))}" paint-order="stroke"/>')
-            g.append(piece(i, f"{cote}_{d_}-{j}", points))
+    g.append(barres(couches, dk, i, b_mm, yc, u))
     # les noms des deux bétons, à droite dans chaque zone, là où aucune barre ne passe (sinon la clé sous la coupe suffit)
     occupe = sorted((y - c["d"] / 2, y + c["d"] / 2) for *_, c, y in couches)
     for texte, z0, z1 in (("PRÉDALLE", h_mm - hp_mm, h_mm), ("COULÉ EN PLACE", 0.0, h_mm - hp_mm)):
@@ -158,24 +137,8 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: f
              + _attache(-0.3 * u, yp, xs[0] - 0.3 * u, yp, u) + cotes_g)
     y_cote = yc + y_bas + 1.4 * u
     g.append(_cote_h(0, W, y_cote, _texte_vue(b_mm, W), u))
-    # à droite : l'axe des bases de la direction coupée, puis sa hauteur utile
-    lits = []
-    for cote in ("inf", "sup"):
-        c = s["faces"][f"{cote}_{dk}"]["couches"][0]
-        y = (h_mm - c["e_reel"] * 10.0) if cote == "inf" else c["e_reel"] * 10.0
-        y_face = h_mm if cote == "inf" else 0.0
-        g.append(_attache(W + 0.2 * u, yc + y, W + 1.7 * u, yc + y, u))
-        lits.append((yc + min(y, y_face), yc + max(y, y_face), _mm(c["e_reel"] * 10.0), 0.8))
-    # la hauteur utile de la face TENDUE de la direction coupée (sup. si son moment l'emporte, comme la coupe des dalles) :
-    # du parement comprimé au centre de gravité des couches tendues — y_G du calcul
-    tendue = "sup" if s[f"M{dk}_sup"] > s[f"M{dk}_inf"] else "inf"
-    yG = s["faces"][f"{tendue}_{dk}"]["yG"] * 10.0
-    if tendue == "inf":
-        y1, y2 = yc, yc + h_mm - yG          # du dessus du béton au centre de gravité des couches inférieures
-    else:
-        y1, y2 = yc + yG, yc + h_mm          # du centre de gravité des couches supérieures au dessous du béton
-    cotes_d, droite, xs = cotes_de_cote(W, [lits, [(y1, y2, f"d = {_mm(h_mm - yG)}", 0.8)]], u, True)
-    g.append(_attache(W + 0.2 * u, y1, xs[1] + 0.4 * u, y1, u) + _attache(W + 0.2 * u, y2, xs[1] + 0.4 * u, y2, u) + cotes_d)
+    cotes_d, droite = cotes_droite(s, dk, h_mm, W, yc, u)
+    g.append(cotes_d)
     return f'<g data-coupe="{dk}">{"".join(g)}</g>', y_cote + 0.6 * u - y0, gauche, droite
 
 
@@ -291,18 +254,7 @@ def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: f
         y += max(v[1] for v in rang) + 0.8 * u
     largeur = mg + pas + W + md if colonnes == 2 else max(mg + W + md, 28.0 * u)
     cle, hk = _cle_betons(largeur - mg - 0.6 * u, u, y, h_mm, hp_mm)
-    y0 = y + hk + 0.4 * u
-    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), large=largeur - mg - 0.6 * u)
-    g.append(cle + legende)
-    # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
-    note, hn = rappel_replie(predalle, y0 + hl + 0.5 * u, largeur - mg, u)
-    g.append(note)
-    hl += hn
-    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
-    haut = -1.2 * u if i is None else -0.3 * u
-    vb = f"{_f(-mg)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
-    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Coupes de la prédalle, section {escape(s["nom"])}">{"".join(g)}</svg>')
+    return legender(ident, f"Coupes de la prédalle, section {s['nom']}", "".join(g) + cle, s, predalle, _pose_txt, y + hk + 0.4 * u, mg, largeur, u, i)
 
 
 def coupe_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
@@ -334,29 +286,8 @@ def _repere(x, y, u, principale: str, large: float) -> str:
 
 
 def svg_plan(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 2) -> str:
-    """Les nappes inférieure et supérieure d'une section, côte à côte (l'une sous l'autre : ``colonnes`` = 1), à la même échelle,
-    avec le repère des directions ; ``i`` : le rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des
-    textes."""
-    b_mm = predalle["b"] * 10.0
-    _, W = fenetre(b_mm)
-    u = k * max(W, 420.0) / 16.0
-    p = s["principale"]
-    gap = 5.2 * u
-    large = max(W + 3.0 * u, 19.0 * u)              # (la place d'une nappe et de sa légende, seule sur sa colonne)
-    if colonnes == 2:
-        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
-        g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
-        largeur, bas = 2 * W + gap + 0.8 * u + debord_plan(s, "sup", b_mm, u), max(h1, h2)   # (dessin_dalle.debord_plan)
-    else:
-        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
-        g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
-        largeur, bas = max(large, W + max(debord_plan(s, c, b_mm, u) for c in ("inf", "sup"))) + 0.8 * u, h1 + 4.4 * u + h2
-    y_rep = bas + 2.8 * u
-    rep = _repere(0.3 * u, y_rep, u, p, largeur - 1.4 * u)
-    haut = y_rep + 0.8 * u
-    vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(largeur)} {_f(haut + 4.0 * u)}"
-    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Plan des armatures, section {escape(s["nom"])}">{g1}{g2}{rep}</svg>')
+    """Le plan d'une dalle (``dessin_dalle.svg_plan``), avec les nappes et le repère d'une prédalle."""
+    return _svg_plan_dalle(ident, s, predalle, i, k, colonnes, _plan, _repere, 5.2)
 
 
 def plan_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
@@ -366,27 +297,10 @@ def plan_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> 
 
 # ------------------------------------------------------------------ toutes les sections (l'établi compact, vue « Toutes »)
 def svg_toutes(ident: str, sections: List[Dict], predalle: Dict, k: float = 1.0, colonnes: int = 1) -> str:
-    """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes ; −1 : une, large), à la même échelle : pour chacune, son nom et ses
-    sollicitations, puis sa coupe perpendiculaire à sa direction principale (la prédalle hachurée), avec ses pièces
-    cliquables, et la légende de ses nappes ; la clé des deux bétons une fois, à la fin (la même pour toutes)."""
-    b_mm, h_mm, hp_mm = predalle["b"] * 10.0, predalle["h"] * 10.0, predalle["h_pre"] * 10.0
-    _, W = fenetre(b_mm)
-    u = k * max(W, 420.0) / 34.0
-    mg, md = marges([_coupe(s, s["principale"], s["principale"], b_mm, h_mm, hp_mm, u, 0.0, i) for i, s in enumerate(sections)], u, 5.0 * u, 5.2 * u)
-    largeur = max(mg + W + md, (38.0 if colonnes < 0 else 28.0) * u)      # (38 : la légende d'une section sur deux colonnes)
-    blocs = []
-    for i, s in enumerate(sections):
-        p = s["principale"]
-        tete, y = en_tete_section(s, i, 0.0, largeur - mg - 1.0 * u, u, _efforts(s))
-        morceau, hh, _g, _d = _coupe(s, p, p, b_mm, h_mm, hp_mm, u, y, i)
-        y += hh + 0.8 * u
-        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: _pose_txt(c, p, fil), large=largeur - mg - 0.6 * u)
-        blocs.append((tete + morceau + legende, y + hl))
-    corps, l, h = poser_blocs(blocs, largeur, abs(colonnes), u)
-    cle, hk = _cle_betons(l - mg - 0.6 * u, u, h + 0.4 * u, h_mm, hp_mm)
-    vb = f"{_f(-mg)} {_f(-1.4 * u)} {_f(l)} {_f(h + 0.4 * u + hk + 1.4 * u)}"
-    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="{TITRE_TOUTES}">{corps}{cle}</svg>')
+    """Toutes les sections (``dessin_dalle.svg_toutes``), la prédalle hachurée, et la clé des deux bétons à la fin."""
+    h_mm, hp_mm = predalle["h"] * 10.0, predalle["h_pre"] * 10.0
+    return _svg_toutes_dalle(ident, sections, predalle, k, colonnes, lambda s, dk, p, b, h, *reste: _coupe(s, dk, p, b, h, hp_mm, *reste),
+                             _pose_txt, TITRE_TOUTES, (5.0, 38.0, 1.0), lambda large, u, y: _cle_betons(large, u, y, h_mm, hp_mm))
 
 
 TITRE_TOUTES = "Toutes les sections de la prédalle"

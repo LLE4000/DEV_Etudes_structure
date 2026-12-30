@@ -23,14 +23,14 @@ retiré : la note dit ce que l'écran affiche parce qu'elle lit les mêmes nombr
 Plusieurs poutres : une note, une planche par section, dans l'ordre des poutres (γ_s, les jeux et les armatures de peau
 sont propres à chaque poutre), réunies dans un seul document.
 """
-import base64
 import copy
-import os
 from datetime import datetime
 from typing import Dict, List, Optional
 
 from beton.poutre import entree as EN
 from beton.poutre import moteur as MO
+
+from . import note_commune as NCO
 
 ETAT_INCOMPLET = "Données incomplètes"
 # les grandeurs que la planche du kit lit (``ndc_pdf.data.construire_sections``) : celles qui portent le même nom dans le
@@ -210,11 +210,8 @@ def _observations_en_fin(sec: Dict) -> None:
 
 def observations_de(sec: Dict) -> List[str]:
     """Les textes des observations d'une planche, où qu'elles soient écrites (sous les données, ou en fin de planche)."""
-    textes = list(getattr(sec.get("blocs"), "observations", []) or [])
-    for v in sec.get("verifs", []):
-        if v.get("titre") == TITRE_OBSERVATIONS:
-            textes += [it[-1] for it in v["items"] if it[0] in ("p", "pr")]
-    return textes
+    from . import note_dalle as NDL
+    return NDL.observations_de(sec)
 
 
 def _style():
@@ -272,32 +269,14 @@ def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
     """La note PDF (octets) : garde A4 portrait + une planche A4 paysage par section (une page, ou plusieurs quand elle
     se poursuit). Ce qui déborderait encore (le panneau de gauche, un texte plus haut qu'une colonne entière) est REFUSÉ
     avec un message : ce qui sort de la page serait perdu sans un mot — jamais une note tronquée."""
-    import tempfile
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_poutre_")
-    os.close(fd)
-    try:
-        d = document(etat, infos, chemin)
-        if d.warnings:
-            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas "
-                             "tronquée. Réduire le nombre d'observations de la section (dispositions constructives).")
-        d.save()
-        with open(chemin, "rb") as f:
-            return f.read()
-    finally:
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+    d = document(etat, infos, None)
+    if d.warnings:
+        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas "
+                         "tronquée. Réduire le nombre d'observations de la section (dispositions constructives).")
+    return d.octets()
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle)."""
-    infos = dict(infos or {})
-    nom = str(infos.get("nom") or "").strip() or (etat["poutres"][0].get("nom") or "Poutres")
-    doc = {"nom_projet": str(infos.get("chantier") or "").strip() or nom,
-           "partie": nom if str(infos.get("chantier") or "").strip() else "Poutres en béton armé",
-           "indice": str(infos.get("indice") or "A"), "date": str(infos.get("date") or "")}
-    octets = pdf(copy.deepcopy(etat), doc)
-    from . import commun as C
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    nom = NCO.texte((infos or {}).get("nom")) or etat["poutres"][0].get("nom") or "Poutres"
+    return NCO.fichier(nom, pdf(copy.deepcopy(etat), NCO.infos_doc(nom, infos, "Poutres en béton armé")))

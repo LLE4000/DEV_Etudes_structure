@@ -36,9 +36,7 @@ Ce fichier ne calcule rien : le calcul est celui de l'écran (``saf.calculer``, 
 import base64
 import io
 import math
-import os
 import re
-import tempfile
 import xml.etree.ElementTree as ET_
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -57,6 +55,7 @@ from saf.fondation_grue import verification as V
 from . import commun as C
 from . import dessin_efforts_saf as DE
 from . import dessin_saf as DS
+from . import note_commune as NCO
 from . import pdf_reunion as PDF
 from . import saf_armatures as SA
 from . import saf_bandes as SBD
@@ -1124,24 +1123,15 @@ def sections(etat: Dict, style: Optional[Planche] = None) -> List[Dict]:
 def nom_note(etat: Dict, infos: Optional[Dict]) -> str:
     """Le nom de la note : celui que la note du site porte ; à défaut, le projet de la fondation quand elle est seule,
     son nom, le titre du module sinon."""
-    nom = str((infos or {}).get("nom") or "").strip()
-    if nom:
-        return nom
     fs = etat.get("fondations") or []
-    if len(fs) == 1:
-        return str(fs[0]["projet"].get("projet") or fs[0].get("nom") or "").strip() or TITRE
-    return TITRE
+    projet = NCO.texte(fs[0]["projet"].get("projet")) if len(fs) == 1 else ""
+    return NCO.nom_note(infos, [] if projet else fs, projet or TITRE)
 
 
 def infos_doc(etat: Dict, infos: Optional[Dict]) -> Dict:
     """Les « infos » de la garde depuis celles de la note du site (projet = le chantier, à défaut le nom de la note ;
     partie = le nom de la note quand il y a un chantier, sinon le titre)."""
-    infos = infos or {}
-    nom, chantier = nom_note(etat, infos), str(infos.get("chantier") or "").strip()
-    out = {"nom_projet": chantier or nom, "partie": nom if chantier else TITRE, "indice": str(infos.get("indice") or "").strip() or "A"}
-    if str(infos.get("date") or "").strip():
-        out["date"] = str(infos.get("date")).strip()
-    return out
+    return NCO.infos_doc(nom_note(etat, infos), infos, TITRE)
 
 
 def objet(etat: Dict) -> str:
@@ -1211,21 +1201,11 @@ def pdf(etat: Dict, infos: Optional[Dict] = None) -> Tuple[bytes, Optional[str]]
     déborderait encore est REFUSÉ avec un message : jamais une note tronquée. Les notes SCIA jointes vont à la fin
     (``pdf_reunion.reunir`` : leurs pages telles quelles), un signet par partie."""
     annexes, refus = lire_annexes(infos)
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_saf_")
-    os.close(fd)
-    try:
-        d, fin = document(etat, infos, chemin, annexes)
-        if d.warnings:
-            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée. À signaler "
-                             "au bureau ; l'écran garde tout le calcul.")
-        d.save()
-        with open(chemin, "rb") as f:
-            octets = f.read()
-    finally:
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+    d, fin = document(etat, infos, None, annexes)
+    if d.warnings:
+        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée. À signaler "
+                         "au bureau ; l'écran garde tout le calcul.")
+    octets = d.octets()
     avis = None
     if annexes:
         try:
@@ -1248,8 +1228,7 @@ def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"[, "avis"]} (le routeur le contrôle)."""
     infos = dict(infos or {})
     octets, avis = pdf(etat, infos)
-    out = {"nom": C.nom_fichier(f"Note de calcul - {nom_note(etat, infos)}", "pdf"), "type": "application/pdf",
-           "base64": base64.b64encode(octets).decode("ascii")}
+    out = NCO.fichier(nom_note(etat, infos), octets)
     if avis:
         out["avis"] = avis                                     # (reliquat 42 : l'avis entier)
     return out

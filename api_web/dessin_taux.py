@@ -37,6 +37,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from . import commun as C
 from . import coupe_ba as CB
 from . import dessin_formats as DF
+from .traits import centieme as _f
 
 ENCRE, BETON, BETON_BORD, ACIER, CADRE_BORD, COTE, DOUX = CB.ENCRE, CB.BETON, CB.BETON_BORD, CB.ACIER, CB.CADRE_BORD, CB.COTE, CB.DOUX
 ALERTE = "#B42318"
@@ -73,10 +74,6 @@ def amplification(L_m: float, h_cm: float, elancement: float = ELANCEMENT) -> fl
 
 
 # ============================================================ les petites briques
-def _f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
-
-
 def _esc(t) -> str:
     return escape(str(t), quote=True)
 

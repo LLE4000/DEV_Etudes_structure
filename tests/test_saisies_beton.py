@@ -571,20 +571,17 @@ def _lue_coupee(lignes):
 
 
 def largeur_ecran_tenue():
-    """``C.largeur_ecran`` est la copie NOMMÉE de ``dessin_profil.largeur_ecran`` : celle-ci est lue dans le SOURCE (ast),
-    sans charger dessin_profil (numpy et le moteur des barres), et les deux sont comparées caractère par caractère."""
+    """Une seule table des largeurs de l'écran, celle de ``commun`` : le dessin du profilé (qui en avait une copie, lue ici
+    dans le SOURCE : il charge numpy et le moteur des barres) l'importe, sans la redéfinir."""
     import ast
     with open(os.path.join(RACINE, "api_web", "dessin_profil.py"), encoding="utf-8") as f:
         arbre = ast.parse(f.read())
-    noms = {"LARGEUR_ECRAN", "_NULS", "_ETROITS", "_LARGES", "_sorte", "largeur_ecran"}
-    corps = [n for n in arbre.body if (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in noms for t in n.targets))
-             or (isinstance(n, ast.FunctionDef) and n.name in noms)]
-    ns = {}
-    exec(compile(ast.Module(body=corps, type_ignores=[]), "dessin_profil (extrait)", "exec"), ns)  # noqa: S102
-    caracteres = [chr(c) for c in range(32, 0x2200)] + list("\u200b\u200c\u200d\u2060")
-    ecarts = [(ch, gras) for ch in caracteres for gras in (False, True)
-              if C.largeur_ecran(ch, 10.0, gras) != ns["largeur_ecran"](ch, 10.0, gras)]
-    return len(corps) == 6 and C.LARGEUR_ECRAN == ns["LARGEUR_ECRAN"] and not ecarts, (len(corps), ecarts[:6])
+    noms = {"LARGEUR_ECRAN", "largeur_ecran"}
+    copies = [n.lineno for n in ast.walk(arbre) if (isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id in noms)
+              or (isinstance(n, ast.FunctionDef) and n.name in noms)]
+    importee = any(isinstance(n, ast.ImportFrom) and n.module == "commun" and "largeur_ecran" in [a.name for a in n.names]
+                   for n in arbre.body)
+    return importee and not copies, (importee, copies)
 
 
 def repli_rappel():
@@ -594,7 +591,7 @@ def repli_rappel():
     une seule ligne, 118 unités au-delà du bord droit de la vue d'une dalle de 20 cm ; la poutre de 8 cm, 500 pour 260."""
     from api_web import coupe_ba as CB
     ok_tie, info = largeur_ecran_tenue()
-    chk("K1.6 · C.largeur_ecran (copie nommée) = dessin_profil.largeur_ecran : la table et chaque caractère, maigre et gras",
+    chk("K1.6 · une seule table des largeurs de l'écran (commun.largeur_ecran) : le dessin du profilé l'importe",
         ok_tie, info)
     # la poutre : chaque coupe dessinée est relevée (coupe_ba.coupe enveloppée), avec sa largeur [x0, x1]
     vus, orig = [], CB.coupe

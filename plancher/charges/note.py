@@ -26,20 +26,18 @@ celles d'un même effet local, se réunissent en une, la pire (``REUNIES`` ;
 bois sur une dalle, et le site refusait la note).
 """
 import math
-import os
 import re
-import tempfile
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import A4, landscape
 
+from ndc_pdf import gabarit as GAB
 from ndc_pdf import data as ndc_data
 from ndc_pdf import riche as RI
 from ndc_pdf.fonts import string_width
-from ndc_pdf.kit import Doc, Frame, chip, hx, mix
+from ndc_pdf.kit import Doc, Frame, hx, mix
 from ndc_pdf.mathx import MathStyle
-from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
 
@@ -429,21 +427,8 @@ class Note(_Textes):
     def bandeau(self, d):
         S, C, doc = self.S, self.C, self.doc
         res, cas = C.res, C.cas
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
-        y -= 15
-        d.t(M, y, TITRE + " — " + TYPES[cas["plancher"]["type"]].lower(), S.f_h, 12.5, S.ink)
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), "cas " + cas["nom"]) if x)
-        d.t(W - M, y, ident, S.f_b, 8, S.ink, "right")
-        y -= 8
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        y -= 15
-        libelle, cle = libelle_statut(res)
-        col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
-        w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
-        x = M + w + 8
+        W = d.W
+        x, y, col = GAB.bandeau(d, S, doc, M, TITRE + " — " + TYPES[cas["plancher"]["type"]].lower(), cas["nom"], libelle_statut(res))
         y_bas = y
         if res["statut"] == "refus":
             y_bas = self.replie(d, x, y, res["message"], 8, W - M - x)
@@ -768,12 +753,10 @@ class Methode(_Textes):
         peindre_svg(d.c, svg, fr.x, fr.y, fr.w, h - 2)
         self.paragraphe(d, fr, OP.legende_balayage(b))
 
-    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
         S, C, doc = self.S, self.C, self.doc
         W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
+        w = W - 2 * M
         cas, pl = C.cas, C.cas["plancher"]
         n_eng = sum(1 for c in cas["charges"] if c["type"] == "engin")
         n_aut = len(cas["charges"]) - n_eng
@@ -791,37 +774,12 @@ class Methode(_Textes):
                  ("RÉPARTITEURS", f"{n_pl} plateau(x), {n_fi} filière(s)", "", 0.15),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.12),
                  ("ÉCHELLE DU PLAN", ech, "A4 paysage", 0.11)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
-            #  pour eux ; une autre case doit tenir ; chaque CASE est déclarée au relevé)
-            with RT.zone("cartouche", d.c, x, y0, cw, h):
-                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                d.t(x + 6, y0 + h - 21, d.fit(str(l1), CHARTE.GRAS, 6.6, cw - 12, libre=i == 0), CHARTE.GRAS, 6.6, S.ink)
-                if l2:
-                    d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
-            x += cw
+        GAB.peindre_cartouche(d, S, cases, M, M, w, CART_H, GAB.NOM_ET_IDENT)     # (le nom du cas, le projet : champs libres)
 
     def construire(self, d):
         S = self.S
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, self.doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, TITRE + " · cas " + self.C.cas["nom"], S.f_b, 7.6, S.mut, "right")
-        y -= 16
-        d.t(M, y, "MÉTHODE ET DÉTAIL", S.f_h, 13.5, S.ink)
-        self.tx(d, W - M, y, "Références : " + " · ".join(ME.REFERENCES), S.f_b, 6.2, S.mut, "right")
-        y -= 7
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        top = y - 6
-        bas = M + CART_H + 10
-        wc = (W - 2 * M - 2 * GAP) / 3.0
-        frames = [Frame(M + i * (wc + GAP), top, wc, bas) for i in range(3)]
-        for i in (1, 2):
-            d.line(frames[i].x - GAP / 2, top, frames[i].x - GAP / 2, bas, S.rule, 0.45)
+        frames = GAB.trois_colonnes(d, S, self.doc, M, GAP, M + CART_H + 10, TITRE + " · cas " + self.C.cas["nom"], "MÉTHODE ET DÉTAIL",
+                                    lambda y: self.tx(d, d.W - M, y, "Références : " + " · ".join(ME.REFERENCES), S.f_b, 6.2, S.mut, "right"))
         secs = ME.sections(self.C.params)
         for sec in secs[:2]:
             self.section(d, frames[0], sec)
@@ -840,19 +798,19 @@ class Methode(_Textes):
         return self.warnings
 
 
-def _essai(calc, doc_meta, k, chemin):
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
+def _essai(calc, doc_meta, k) -> Tuple[bytes, List[str]]:
+    """La note à la taille ``k`` : (ses octets, ses débordements)."""
+    d = Doc(None, A4L, title=doc_meta.get("titre", "Note de calcul"))
     d.new_page(A4L)
     n1 = Note(calc, doc_meta, k)
     w = list(n1.construire(d))
     d.new_page(A4L)
     n2 = Methode(calc, doc_meta, k, n1.echelle_plan)
     w += n2.construire(d)
-    d.save()
-    return w
+    return d.octets(), w
 
 
-def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
+def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] = None) -> bytes:
     """La note (bytes PDF) : page 1 de calcul, page 2 de méthode et détail.
     ``infos`` : nom_projet, partie, date, indice."""
     global derniers_avertissements, derniere_variante
@@ -861,19 +819,11 @@ def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] =
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = "Note de calcul — charges de chantier sur plancher"
     calc = Calcul(etat, cas)
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_plancher_")
-        os.close(fd)
-    warn, retenue = [], VARIANTES[-1][1]
-    for k, nom in VARIANTES:
-        warn = _essai(calc, doc_meta, k, chemin)
-        retenue = nom
-        if not warn:
+    for k, derniere_variante in VARIANTES:
+        octets, derniers_avertissements = _essai(calc, doc_meta, k)
+        if not derniers_avertissements:
             break
-    derniers_avertissements = warn
-    derniere_variante = retenue
-    with open(chemin, "rb") as fh:
-        return fh.read()
+    return octets
 
 
 derniers_avertissements: List[str] = []

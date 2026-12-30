@@ -281,7 +281,7 @@ chk("une note qui déborde de sa mise en page est refusée, jamais tronquée (un
 
 # 5. les mutations
 vrai_doc = NT._document
-NT._document = lambda etat, liste, infos, chemin: vrai_doc(etat, liste[:-1], infos, chemin)
+NT._document = lambda etat, liste, infos: vrai_doc(etat, liste[:-1], infos)
 try:
     mut = NC.pdf(S.NOTE, copy.deepcopy(e), INFOS)
 finally:

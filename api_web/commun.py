@@ -767,10 +767,12 @@ def txt_arrondi(pas_cm) -> str:
     return dict(ARRONDIS_TXT).get(pas_cm, f"{nb(pas_cm)} cm")
 
 
-# (lot DH, étape 4, K1.6 — décision du bureau du 19/12/2026) la largeur PRUDENTE d'un texte de l'écran, pour replier une
-# ligne d'un dessin à sa largeur : COPIE NOMMÉE de ``api_web.dessin_profil.largeur_ecran`` (la table de l'écran du profil,
-# celle que rdm/placement attend de l'appelant) — une copie et non un import : dessin_profil charge numpy et le moteur des
-# barres, que les modules béton ne chargent pas. tests/test_saisies_beton.py les lie, caractère par caractère.
+# (lot DH, K1.1 et K1.6) la largeur qu'un texte de l'ÉCRAN prend au plus, pour replier une ligne d'un dessin et pour la règle de
+# place libre (``rdm/placement.py``) : la police de l'écran (system-ui) n'a pas de métrique ici — une estimation PRUDENTE,
+# caractère par caractère, en cadratins (droit, gras), mesurée le 18/12/2026 au-dessus d'Inter (la police système du
+# navigateur du harnais) et d'Arial (Liberation Sans) sur chaque texte des dessins de la barre et du profilé ; DejaVu Sans,
+# plus large, y tient à 2 % près. Un indice (« σ_adm,d ») est compté à la taille du texte. La note passe la métrique de SA
+# police (Carlito, ``note_profil_vues``).
 LARGEUR_ECRAN = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
                  "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
 _NULS_ECRAN = frozenset("_\u200b\u200c\u200d\u2060")
@@ -793,7 +795,7 @@ def _sorte_ecran(ch: str) -> str:
 
 
 def largeur_ecran(texte: str, fs: float, gras: bool = False) -> float:
-    """La largeur prudente d'un texte de l'écran à la taille ``fs`` (copie nommée, voir ci-dessus)."""
+    """La largeur prudente d'un texte de l'écran, gras ou non, à la taille ``fs``."""
     g = 1 if gras else 0
     return fs * sum(LARGEUR_ECRAN[_sorte_ecran(ch)][g] for ch in str(texte))
 

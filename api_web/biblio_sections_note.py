@@ -28,10 +28,7 @@ navigateur, avec le paquet de la note du site) ; seules les polices du kit (Carl
     fichier(document, infos=None) -> {nom, type, base64}   ce que la réponse « editeur » porte quand quoi = « note_pdf »
     rendre(document, infos=None) -> (bytes, prep)      la note et ce qu'elle a imprimé (la scène du croquis, les textes)
 """
-import base64
 import math
-import os
-import tempfile
 from datetime import datetime
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -50,6 +47,7 @@ from rdm import section_libre as SL
 from rdm import section_scene as SS
 
 from . import biblio_sections_phrases as PH
+from . import note_commune as NCO
 
 TITRE = "Section quelconque"
 TITRE_NOTE = "Note de calcul — Section quelconque"
@@ -810,7 +808,7 @@ def _a3(an: Annexes, prep: Dict) -> None:
 
 
 # ================================================================================================ la note
-def rendre(document: Dict, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> Tuple[bytes, Dict]:
+def rendre(document: Dict, infos: Optional[Dict] = None) -> Tuple[bytes, Dict]:
     """La note (octets PDF) et ce qu'elle a imprimé (``preparer``, plus la scène et les étiquettes du croquis). Ce qui
     déborderait encore (une formule plus haute qu'une colonne) est REFUSÉ : jamais une note tronquée."""
     prep = preparer(document)
@@ -819,30 +817,15 @@ def rendre(document: Dict, infos: Optional[Dict] = None, chemin: Optional[str] =
                                     "indice": str(infos.get("indice") or "A"), "date": infos.get("date") or ""},
                                    date_defaut=datetime.today().strftime("%d/%m/%Y"))
     meta["titre"] = TITRE_NOTE
-    fichier_ = chemin
-    if fichier_ is None:
-        fd, fichier_ = tempfile.mkstemp(suffix=".pdf", prefix="note_section_")
-        os.close(fd)
-    try:
-        S = Planche()
-        sec = section(prep)
-        d = S.build(fichier_, sections=[sec], doc=meta, garde=False)
-        if d.warnings:
-            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")
-        an = Annexes(d, S, meta)
-        _a1(an, prep)
-        _a2(an, prep)
-        _a3(an, prep)
-        d.save()
-        with open(fichier_, "rb") as fh:
-            octets = fh.read()
-    finally:
-        if chemin is None:
-            try:
-                os.remove(fichier_)
-            except OSError:
-                pass
-    return octets, prep
+    S = Planche()
+    d = S.build(None, sections=[section(prep)], doc=meta, garde=False)
+    if d.warnings:
+        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")
+    an = Annexes(d, S, meta)
+    _a1(an, prep)
+    _a2(an, prep)
+    _a3(an, prep)
+    return d.octets(), prep
 
 
 def pdf(document: Dict, infos: Optional[Dict] = None) -> bytes:
@@ -850,12 +833,7 @@ def pdf(document: Dict, infos: Optional[Dict] = None) -> bytes:
     return rendre(document, infos)[0]
 
 
-
 def fichier(document: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le contrat des notes du site,
     api_web/note_poutre.fichier) — ce que la réponse « editeur » porte quand la requête demande « note_pdf »."""
-    from . import commun as C
-    octets = pdf(document, infos)
-    nom = (infos or {}).get("nom")
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom or TITRE}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    return NCO.fichier((infos or {}).get("nom") or TITRE, pdf(document, infos))

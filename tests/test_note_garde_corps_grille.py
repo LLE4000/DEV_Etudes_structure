@@ -52,7 +52,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
 from datetime import datetime
 
@@ -284,16 +283,11 @@ class Espion:
 
     def poser(self, calc, doc_meta, k, reports):
         """Le contenu posé par ``poser`` (les pages d'un cas) dans un document neuf, et les débordements."""
-        fd, ch = tempfile.mkstemp(suffix=".pdf")
-        os.close(fd)
-        try:
-            d = KIT.Doc(ch, NT.A4L)
-            self.cible, self.journal = d, []
-            w = NT.poser(d, calc, doc_meta, k, reports)
-            self.cible = None
-            return collections.Counter(self.journal), w, d.n
-        finally:
-            os.remove(ch)
+        d = KIT.Doc(None, NT.A4L)
+        self.cible, self.journal = d, []
+        w = NT.poser(d, calc, doc_meta, k, reports)
+        self.cible = None
+        return collections.Counter(self.journal), w, d.n
 
 
 def plat(t: str) -> str:
@@ -349,12 +343,12 @@ def geler():
     return 0
 
 
-def deux_pages(calc, doc_meta, chemin) -> list:
+def deux_pages(calc, doc_meta) -> list:
     """L'ANCIENNE conduite (celle du générateur du 09/11/2026, qui a figé la référence) : la taille normale, puis serrée,
     rien en page de suite — les débordements de la dernière variante essayée ; [] si une variante tient."""
     warn = []
     for k_, _nom in NT.VARIANTES:
-        warn = NT._essai(calc, doc_meta, k_, chemin)
+        _octets, warn = NT._essai(calc, doc_meta, k_)
         if not warn:
             return []
     return list(warn)
@@ -374,28 +368,23 @@ def regeler(raison: str) -> int:
     """
     with open(REF, encoding="utf-8") as f:
         ref = json.load(f)
-    fd, ch = tempfile.mkstemp(suffix=".pdf")
-    os.close(fd)
     neuf, bascules, n_emp = {}, {"tenait → débordait": [], "débordait → tenait": []}, 0
-    try:
-        for cle, e in grille():
-            doc_meta = ndc_data.construire_doc(INFOS, date_defaut=datetime.today().strftime("%d/%m/%Y"))
-            doc_meta["titre"] = "Note de calcul — garde-corps"
-            warn = deux_pages(NT.Calcul(e, e["cas"][0]), doc_meta, ch)
-            avant = ref["etats"].get(cle) or {}
-            if bool(warn) != bool(avant.get("debordements")):
-                bascules["tenait → débordait" if warn else "débordait → tenait"].append(cle)
-            if warn:
-                neuf[cle] = {**{k: avant[k] for k in ("pages", "sha") if k in avant}, "variante": NT.derniere_variante, "debordements": warn}
-                continue
-            variante = NT.derniere_variante
-            with anciens_textes():
-                emp = empreinte(NT.generer_note(e, e["cas"][0], INFOS))
-            NT.derniere_variante = variante
-            n_emp += emp != {k: avant.get(k) for k in ("pages", "sha")}
-            neuf[cle] = {**emp, "variante": variante, "debordements": []}
-    finally:
-        os.remove(ch)
+    for cle, e in grille():
+        doc_meta = ndc_data.construire_doc(INFOS, date_defaut=datetime.today().strftime("%d/%m/%Y"))
+        doc_meta["titre"] = "Note de calcul — garde-corps"
+        warn = deux_pages(NT.Calcul(e, e["cas"][0]), doc_meta)
+        avant = ref["etats"].get(cle) or {}
+        if bool(warn) != bool(avant.get("debordements")):
+            bascules["tenait → débordait" if warn else "débordait → tenait"].append(cle)
+        if warn:
+            neuf[cle] = {**{k: avant[k] for k in ("pages", "sha") if k in avant}, "variante": NT.derniere_variante, "debordements": warn}
+            continue
+        variante = NT.derniere_variante
+        with anciens_textes():
+            emp = empreinte(NT.generer_note(e, e["cas"][0], INFOS))
+        NT.derniere_variante = variante
+        n_emp += emp != {k: avant.get(k) for k in ("pages", "sha")}
+        neuf[cle] = {**emp, "variante": variante, "debordements": []}
     ref["etats"] = neuf
     ref.setdefault("regels", []).append({"date": datetime.today().strftime("%Y-%m-%d"), "raison": raison, "empreintes_changees": n_emp,
                                          "tenaient": sum(1 for v in neuf.values() if not v["debordements"]), **{k: v for k, v in bascules.items()}})
@@ -522,40 +511,33 @@ def main():
     e = dict(grille())["barreaudage · U · cumul · platine · eurocode"]
     doc_meta = ndc_data.construire_doc(INFOS, date_defaut="")
     calc = NT.Calcul(e, e["cas"][0])
-    fd, ch = tempfile.mkstemp(suffix=".pdf")
-    os.close(fd)
+    k, _nom, reports, _w, octets = NT.mise_en_page(calc, doc_meta)
+    vrai = NT.Suite.construire
+
+    def oublie(self, d, echelle):                # la page 3 posée sans son dernier bloc
+        self.blocs = self.blocs[:-1]
+        return vrai(self, d, echelle)
+    NT.Suite.construire = oublie
     try:
-        k, _nom, reports, _w = NT.mise_en_page(calc, doc_meta, ch)
-        with open(ch, "rb") as f:
-            octets = f.read()
-        vrai = NT.Suite.construire
-
-        def oublie(self, d, echelle):                # la page 3 posée sans son dernier bloc
-            self.blocs = self.blocs[:-1]
-            return vrai(self, d, echelle)
-        NT.Suite.construire = oublie
-        try:
-            rouge = complet(calc, doc_meta, k, reports, octets)
-        finally:
-            NT.Suite.construire = vrai
-        chk("mutation « un bloc reporté oublié en page 3 » : (b) rougit (contenu perdu)", any(x[0] == "contenu" for x in rouge), rouge)
-        vrai_m = NT.mise_en_page
-
-        def ancienne(calc_, doc_, chemin):           # la boucle d'avant : les deux tailles, rien en page de suite
-            for k_, nom_ in NT.VARIANTES:
-                w_ = NT._essai(calc_, doc_, k_, chemin)
-                if not w_:
-                    break
-            return k_, nom_, (), w_
-        NT.mise_en_page = ancienne
-        try:
-            NT.generer_note(e, e["cas"][0], INFOS)
-            rouge = list(NT.derniers_avertissements)
-        finally:
-            NT.mise_en_page = vrai_m
-        chk("mutation « rien ne part en page de suite » (l'ancienne conduite) : (b) rougit (débordements relevés)", bool(rouge), rouge)
+        rouge = complet(calc, doc_meta, k, reports, octets)
     finally:
-        os.remove(ch)
+        NT.Suite.construire = vrai
+    chk("mutation « un bloc reporté oublié en page 3 » : (b) rougit (contenu perdu)", any(x[0] == "contenu" for x in rouge), rouge)
+    vrai_m = NT.mise_en_page
+
+    def ancienne(calc_, doc_):                   # la boucle d'avant : les deux tailles, rien en page de suite
+        for k_, nom_ in NT.VARIANTES:
+            octets_, w_ = NT._essai(calc_, doc_, k_)
+            if not w_:
+                break
+        return k_, nom_, (), w_, octets_
+    NT.mise_en_page = ancienne
+    try:
+        NT.generer_note(e, e["cas"][0], INFOS)
+        rouge = list(NT.derniers_avertissements)
+    finally:
+        NT.mise_en_page = vrai_m
+    chk("mutation « rien ne part en page de suite » (l'ancienne conduite) : (b) rougit (débordements relevés)", bool(rouge), rouge)
 
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

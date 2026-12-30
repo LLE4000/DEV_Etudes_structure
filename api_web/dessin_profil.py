@@ -20,6 +20,8 @@ from rdm import placement as PL
 from . import commun as C
 from . import dessin_formats as DF
 from . import profil_mots as M
+from .commun import largeur_ecran
+from .traits import centieme as _f, hachures as _hachures, ligne as _ligne, texte as _txt
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
 GRIS, GRILLE, MUET, ACCENT, ETOILE = "#A7B0BD", "#E7EAEF", "#6B7280", "#2B4BCF", "#E0A100"
@@ -27,12 +29,6 @@ CISAILLEMENT = "#0F766E"         # l'effort tranchant (le diagramme de V de la b
 # (« v » : à vérifier — une méthode hors de son domaine (lot A) : l'ocre de la pastille « v » de l'écran, jamais la couleur
 # « conforme » ; copie NOMMÉE de --vrf et --vrf-encre de site/web/css/site.css, liée par tests/test_api_web_profil.py)
 NIVEAU = {"p": ("#86EFAC", "#166534"), "f": ("#15803D", "#0F5A2C"), "r": ("#DC2626", "#991B1B"), "v": ("#B86E00", "#8A5A00")}
-POLICE = "system-ui,-apple-system,'Segoe UI',Arial,sans-serif"
-
-
-def _f(x: float) -> str:
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
 
 
 def _brut(x: float) -> str:
@@ -43,104 +39,13 @@ def _brut(x: float) -> str:
     return C.nb(x, 3)
 
 
-def _sym(s: str, fs: float, indice: Optional[float] = None) -> str:
-    """Un symbole « W_el,y = 389 » écrit avec son indice (tspan décalé), le texte échappé ; ``indice`` : la taille de
-    l'indice (0,72 du corps à défaut — la note donne la sienne, ``Ecriture.taille``)."""
-    out, i = "", 0
-    s = str(s)
-    while i < len(s):
-        j = s.find("_", i)
-        if j < 0:
-            out += escape(s[i:])
-            break
-        out += escape(s[i:j])
-        k = j + 1
-        while k < len(s) and (s[k].isalnum() or s[k] == ","):
-            k += 1
-        dy = 0.32 * fs
-        out += f'<tspan font-size="{_f(0.72 * fs if indice is None else indice)}" dy="{_f(dy)}">{escape(s[j + 1:k])}</tspan><tspan dy="{_f(-dy)}">​</tspan>'
-        i = k
-    return out.replace("λ\u0304", '<tspan text-decoration="overline">λ</tspan>')
-
-
-def _txt(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", brut=False, indice=None) -> str:
-    poids = ' font-weight="650"' if gras else ""
-    corps = t if brut else _sym(t, fs, indice)
-    return (f'<text x="{_f(x)}" y="{_f(y)}" text-anchor="{ancre}" font-size="{_f(fs)}" fill="{couleur}" '
-            f'font-family="{POLICE}"{poids}{extra}>{corps}</text>')
-
-
 def largeur_gras(texte: str, fs: float) -> float:
     """La largeur d'un texte gras, estimée (un dessin n'a pas la métrique de la police) : 0,58 du corps par caractère — celle du
     dessin de la barre et du dessin des contraintes."""
     return 0.58 * fs * len(texte)
 
 
-# (lot DH, K1.1) la largeur qu'un texte de l'ÉCRAN prend au plus, pour la règle de place libre (``rdm/placement.py``) : la
-# police de l'écran (system-ui) n'a pas de métrique ici — une estimation PRUDENTE, caractère par caractère, en cadratins
-# (droit, gras), mesurée le 18/12/2026 au-dessus d'Inter (la police système du navigateur du harnais) et d'Arial (Liberation
-# Sans) sur chaque texte des deux dessins ; DejaVu Sans, plus large, y tient à 2 % près. Un indice (« σ_adm,d ») est compté
-# à la taille du texte. Elle remplace la marge que le dessin des contraintes ajoutait à son estimation (``MARGE_NOM`` : « la
-# police réelle plus large que l'estimée », trouvé par le harnais) ; la note passe la métrique de SA police (Carlito,
-# ``note_profil_vues``).
-LARGEUR_ECRAN = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
-                 "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
-_NULS = frozenset("_\u200b\u200c\u200d\u2060")
-_ETROITS = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
-_LARGES = frozenset("mwMWœŒ%ψφ")
-
-
-def _sorte(ch: str) -> str:
-    """La sorte d'un caractère pour ``LARGEUR_ECRAN``."""
-    if ch in _NULS:
-        return "nul"
-    if ch in _ETROITS:
-        return "etroit"
-    if ch in _LARGES:
-        return "large"
-    if ch.isdigit():
-        return "chiffre"
-    if ch.islower():
-        return "minuscule"
-    return "capitale" if ch.isupper() else "signe"
-
-
-def largeur_ecran(texte: str, fs: float, gras: bool = False) -> float:
-    """La largeur prudente d'un texte de l'écran (``LARGEUR_ECRAN``), gras ou non, à la taille ``fs``."""
-    g = 1 if gras else 0
-    return fs * sum(LARGEUR_ECRAN[_sorte(ch)][g] for ch in str(texte))
-
-
-def _ligne(x1, y1, x2, y2, couleur, lw, extra="") -> str:
-    return f'<line x1="{_f(x1)}" y1="{_f(y1)}" x2="{_f(x2)}" y2="{_f(y2)}" stroke="{couleur}" stroke-width="{_f(lw)}"{extra}/>'
-
-
 # ------------------------------------------------------------------ la section
-def _hachures(anneaux: Sequence[Sequence[Tuple[float, float]]], pas: float) -> List[Tuple[float, float, float, float]]:
-    """Hachures à 45° de la matière (règle pair-impair sur TOUS les contours : un trou reste blanc) : segments
-    (x1, y1, x2, y2) sur les droites x + y = c, espacées de ``pas``."""
-    aretes = [(r[i], r[(i + 1) % len(r)]) for r in anneaux for i in range(len(r))]
-    cs = [x + y for r in anneaux for x, y in r]
-    c0, c1 = min(cs), max(cs)
-    d = pas * math.sqrt(2)
-    out = []
-    c = c0 + d / 2
-    while c < c1:
-        inter = []
-        for (x1, y1), (x2, y2) in aretes:
-            f1, f2 = x1 + y1 - c, x2 + y2 - c
-            if (f1 < 0) != (f2 < 0):
-                t = f1 / (f1 - f2)
-                inter.append((x1 + t * (x2 - x1), y1 + t * (y2 - y1)))
-        inter.sort(key=lambda p: p[0])
-        for k in range(0, len(inter) - 1, 2):
-            (xa, ya), (xb, yb) = inter[k], inter[k + 1]
-            if abs(xa - xb) > 1e-9:
-                out.append((xa, ya, xb, yb))
-        c += d
-    return out
-
-
 def _cote(x1, y1, x2, y2, texte, u, cote_texte=-1.0) -> str:
     """Une cote : la ligne, deux traits obliques, le texte au milieu (au-dessus, ou à gauche si verticale)."""
     t = 1.3 * u

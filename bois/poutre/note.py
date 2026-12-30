@@ -12,9 +12,7 @@ verdict avec leur taux ; ses hypothèses, quelques lignes grises en fin de planc
                                                        planche ne tient pas, même poursuivie (jamais une note tronquée)
     sections(etat_ou_poutres) -> [sec, …]               les planches, telles que le kit les lit (tests)
 """
-import os
 import re
-import tempfile
 from datetime import datetime
 from typing import Callable, Dict, List, Optional, Sequence
 
@@ -391,29 +389,15 @@ class Planche(Encre):
     planche_suite = True
 
 
-def generer_note(etat_ou_poutres, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
+def generer_note(etat_ou_poutres, infos: Optional[Dict] = None) -> bytes:
     """La note (bytes PDF) : la garde du site (le sommaire : une ligne par poutre, sa section et sa qualité, son état),
     puis une planche par poutre. ``infos`` : nom_projet, partie, date, indice. Ce qui déborderait encore (le panneau, une
     formule plus haute qu'une colonne) est REFUSÉ avec un message : jamais une note tronquée."""
     infos = infos or {}
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = TITRE_NOTE
-    secs = sections(etat_ou_poutres)
-    fichier = chemin
-    if fichier is None:
-        fd, fichier = tempfile.mkstemp(suffix=".pdf", prefix="note_bois_")
-        os.close(fd)
-    try:
-        d = Planche().build(fichier, sections=secs, doc=doc_meta)
-        if d.warnings:
-            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée. "
-                             "À signaler au bureau ; l'écran garde tout le calcul.")
-        d.save()
-        with open(fichier, "rb") as fh:
-            return fh.read()
-    finally:
-        if chemin is None:
-            try:
-                os.remove(fichier)
-            except OSError:
-                pass
+    d = Planche().build(None, sections=sections(etat_ou_poutres), doc=doc_meta)
+    if d.warnings:
+        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée. "
+                         "À signaler au bureau ; l'écran garde tout le calcul.")
+    return d.octets()

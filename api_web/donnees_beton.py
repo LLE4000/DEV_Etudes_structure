@@ -39,6 +39,7 @@ from beton.poutre import moteur as PM
 
 from . import commun as C
 from . import dessin_enrobage as DEN
+from . import elements as EL
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 MODULE = "donnees_beton"
@@ -231,11 +232,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     if action == "activer":
         etat["actif"] = _index(index, len(cs))
     elif action == "ajouter":
-        pris = {c["nom"] for c in cs}
-        k = len(cs) + 1
-        while f"Consultation {k}" in pris:
-            k += 1
-        cs.append(_neuve(f"Consultation {k}"))
+        cs.append(_neuve(EL.nom_libre(cs, "Consultation ")))
         etat["actif"] = len(cs) - 1
     elif action == "dupliquer":
         c = copy.deepcopy(cs[etat["actif"]])

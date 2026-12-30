@@ -49,6 +49,7 @@ from plancher.charges.parametres import DEFAUT as PAS
 
 from . import commun as C
 from . import dessin_plancher as DP
+from . import elements as EL
 from . import etabli_compact as E
 from . import note_cas as NC
 
@@ -364,8 +365,7 @@ def normaliser(etat) -> Dict:
         raise ValueError("note « Charges sur plancher » illisible : il lui faut une liste de cas")
     e = copy.deepcopy(etat)
     base = {"version": ET.VERSION, "actif": 0, "cas": e["cas"], "fiches": _relire_fiches(e.get("fiches"))}
-    actif = e.get("actif", 0)
-    base["actif"] = min(max(0, int(actif)), len(base["cas"]) - 1) if isinstance(actif, (int, float)) and not isinstance(actif, bool) else 0
+    base["actif"] = EL.rang(e.get("actif"), base["cas"])
     MIG.migrer(base)              # (les textes de gabarit d'une note enregistrée avant le 19/12/2026, mot pour mot : reliquat 51)
     base["cas"] = [_relire_cas(c, i, base) for i, c in enumerate(base["cas"])]
     base["site"] = _relire_site(e.get("site"))
@@ -387,36 +387,11 @@ def _cas(etat: Dict) -> Dict:
     return ET.cas_actif(etat)
 
 
-def _indice(x) -> int:
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return 0
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les cas de la note (l'écran d'origine : sélecteur de cas, « ＋ Cas », « ⧉ », « 🗑️ ») : en ouvrir un, en ajouter
     (C2, C3…), en copier un (``index`` ; sans : le cas ouvert — la copie s'insère juste après), en supprimer un (jamais
     le dernier)."""
-    cs = etat["cas"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(cs) - 1)
-    elif action == "ajouter":
-        c = ET.nouveau_cas(f"C{len(cs) + 1}")
-        c["site"] = _site_cas()
-        cs.append(c)
-        etat["actif"] = len(cs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(cs) - 1)
-        c = copy.deepcopy(cs[i])
-        c["nom"] = f"{c['nom']} (copie)"
-        cs.insert(i + 1, c)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(cs) > 1:
-        i = min(max(0, _indice(index)), len(cs) - 1)
-        del cs[i]
-        if etat["actif"] > i or etat["actif"] >= len(cs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "cas", action, index, lambda cs: dict(ET.nouveau_cas(f"C{len(cs) + 1}"), site=_site_cas()), "")
 
 
 # ------------------------------------------------------------------ la saisie

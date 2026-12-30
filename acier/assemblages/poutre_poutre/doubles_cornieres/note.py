@@ -23,7 +23,7 @@ from acier.js import N
 from acier.bibliotheques import PERSO
 from acier.js import js_str, mx
 from acier.assemblages.note_kit import coefficients, sans_taux, segment_maintien, fmt_echelle
-from acier.note_a3.cartouche import peindre_cartouche
+from ndc_pdf import gabarit as GAB
 from . import schemas, synthese
 from .notation import ligne_alerte
 from acier.assemblages.schemas_peintre import peindre_echelle
@@ -157,11 +157,8 @@ class Note:
     # --- bandeau
     def bandeau(self, d):
         S, R, doc = self.S, self.R, self.doc
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
-        y -= 15
+        W = d.W
+        y = GAB.en_tete(d, S, doc, M) - 15
         d.t(M, y, TITRE, S.f_h, 12.5, S.ink)
         u = R.u
         ident = " · ".join(str(x) for x in (doc.get("projet") or u.id_projet, doc.get("partie") or u.id_rep, u.id_red) if x)
@@ -398,6 +395,6 @@ class PlanPrincipe:
 
     def _peindre_cartouche(self, d, cases):
         """Le cadre du cartouche et ses cases ``(titre, ligne 1, ligne 2, part de la largeur)`` — chaque assemblage
-        compose ses cases et les peint par ici (le cartouche du gabarit des notes acier : ``acier/note_a3/cartouche``)."""
-        peindre_cartouche(d, self.S, cases, M, M, d.W - 2 * M, CART_H)
+        compose ses cases et les peint par ici (le cartouche du gabarit : ``ndc_pdf/gabarit.py``)."""
+        GAB.peindre_cartouche(d, self.S, cases, M, M, d.W - 2 * M, CART_H)
 

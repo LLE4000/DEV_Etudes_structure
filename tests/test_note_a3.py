@@ -854,14 +854,15 @@ for f_ in sorted(os.listdir(KIT)):
 chk("le kit (acier/note_a3) n'importe aucun module client (assemblages, cornières, choix de profilé, soudures, "
     "flambement, api_web, Streamlit)", not dep and len([f_ for f_ in os.listdir(KIT) if f_.endswith(".py")]) >= 10, dep)
 definitions = {}
-for d_, _s, fs in os.walk(os.path.join(RACINE, "acier")):
+# (30/12/2026 : le cartouche et l'en-tête sont dans le gabarit commun à toutes les notes, ndc_pdf/gabarit.py)
+for d_, _s, fs in [*os.walk(os.path.join(RACINE, "acier")), (os.path.join(RACINE, "ndc_pdf"), [], ["gabarit.py"])]:
     for f_ in fs:
         if f_.endswith(".py") and "__pycache__" not in d_:
             for n_ in ast.walk(ast.parse(open(os.path.join(d_, f_), encoding="utf-8").read())):
                 if isinstance(n_, (ast.FunctionDef, ast.ClassDef)) and n_.col_offset == 0:
                     definitions.setdefault(n_.name, []).append(os.path.relpath(os.path.join(d_, f_), RACINE))
 UNIQUES = ("NoteA3", "Sub", "SubFixe", "Developpement", "Limite", "colonnes", "resultat_a3", "taux_vu", "pct_vu", "masquer_taux",
-           "masquer", "peindre_cartouche", "bandeau_suite", "tailler", "chapitre_limites", "numeroter", "litteral", "numerique")
+           "masquer", "peindre_cartouche", "en_tete", "bandeau_suite", "tailler", "chapitre_limites", "numeroter", "litteral", "numerique")
 doubles = {k: definitions.get(k) for k in UNIQUES if len(definitions.get(k, [])) != 1}
 evaluateurs = [f_ for f_ in os.listdir(os.path.join(RACINE, "tests")) if f_.endswith(".py")
                and re.search(r"^def en_python\(", open(os.path.join(RACINE, "tests", f_), encoding="utf-8").read(), re.M)]

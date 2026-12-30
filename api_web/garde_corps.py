@@ -13,7 +13,6 @@ L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des 
 - à droite, la tête, le verdict, puis deux blocs — « Profilés » (les pièces qui se choisissent) et « Fixation » — ;
   chaque vérification tient en deux lignes : ce qu'elle compare, en clair, puis sa jauge ; elle ouvre son calcul.
 """
-import copy
 import math
 import re
 from typing import Dict, List, Optional, Sequence
@@ -32,6 +31,7 @@ from acier.garde_corps import types as TY
 
 from . import commun as C
 from . import dessin_kit as DK
+from . import elements as EL
 from . import fleche as FL
 from . import etabli_compact as E
 from . import garde_corps_dessin as GD
@@ -63,15 +63,6 @@ def nouvel_etat() -> Dict:
     etat = ET.nouvel_etat()
     etat["cas"][0]["nom"] = NOM_DEFAUT
     return etat
-
-
-def _nom_libre(cas: List[Dict]) -> str:
-    """Le premier nom « G<n> » que la note ne porte pas encore."""
-    pris = {c.get("nom") for c in cas}
-    k = len(cas) + 1
-    while f"G{k}" in pris:
-        k += 1
-    return f"G{k}"
 
 
 def normaliser(etat: Dict) -> Dict:
@@ -252,33 +243,10 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     ET.appliquer_section(_cas(etat), BI.section({"nom": nom}), role)
 
 
-def _indice(x) -> int:
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return 0
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les garde-corps de la note : en ouvrir un, en ajouter, en copier un (``index`` ; sans : l'ouvert — la copie
     s'insère juste après), en supprimer un (jamais le dernier)."""
-    cas = etat["cas"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(cas) - 1)
-    elif action == "ajouter":
-        cas.append(ET.nouveau_cas(_nom_libre(cas)))
-        etat["actif"] = len(cas) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(cas) - 1)
-        c = copy.deepcopy(cas[i])
-        c["nom"] = f"{c.get('nom') or 'Garde-corps'} (copie)"
-        cas.insert(i + 1, c)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(cas) > 1:
-        i = min(max(0, _indice(index)), len(cas) - 1)
-        del cas[i]
-        if etat["actif"] > i or etat["actif"] >= len(cas):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "cas", action, index, lambda cas: ET.nouveau_cas(EL.nom_libre(cas, "G")), "Garde-corps")
 
 
 def _taux(r: Dict) -> Optional[float]:

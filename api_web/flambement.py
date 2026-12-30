@@ -29,6 +29,7 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_flambement as DF
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "flambement"
@@ -87,11 +88,7 @@ def normaliser(etat: Dict) -> Dict:
     if not isinstance(barres, list):
         raise ValueError("note illisible : « barres » doit être une liste de barres")
     out = {"version": 1, "barres": [EN.normaliser(b) for b in barres]}
-    try:
-        actif = int(etat.get("actif", 0) or 0)
-    except (TypeError, ValueError):
-        actif = 0
-    out["actif"] = min(max(0, actif), len(out["barres"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["barres"])
     return out
 
 
@@ -99,41 +96,10 @@ def _barre(etat: Dict) -> Dict:
     return etat["barres"][etat["actif"]]
 
 
-def _nom_suivant(etat: Dict) -> str:
-    pris = {b.get("nom") for b in etat["barres"]}
-    i = len(etat["barres"]) + 1
-    while f"P{i}" in pris:
-        i += 1
-    return f"P{i}"
-
-
-def _indice(x) -> int:
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return 0
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les barres de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    bs = etat["barres"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(bs) - 1)
-    elif action == "ajouter":
-        bs.append(EN.nouvelle_barre(_nom_suivant(etat)))
-        etat["actif"] = len(bs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(bs) - 1)
-        b = copy.deepcopy(bs[i])
-        b["nom"] = f"{b.get('nom') or 'Barre'} (copie)"
-        bs.insert(i + 1, b)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(bs) > 1:
-        i = min(max(0, _indice(index)), len(bs) - 1)
-        del bs[i]
-        if etat["actif"] > i or etat["actif"] >= len(bs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "barres", action, index, lambda bs: EN.nouvelle_barre(EL.nom_libre(bs, "P")), "Barre")
 
 
 # ------------------------------------------------------------------ la saisie

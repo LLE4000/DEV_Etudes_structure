@@ -27,6 +27,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import dixieme as _f
 
 ENCRE, GRIS, GRIS_CLAIR, GRILLE, AXE = "#15181F", "#6B7686", "#98A2B3", "#E8EBF0", "#B8C0CC"
 FOND_DOMAINE = "#F1F2F5"
@@ -43,12 +44,6 @@ NOM_MAX = 22                   # un nom d'objectif plus long est coupé dans son
 
 
 # ------------------------------------------------------------------ petits outils
-def _f(x: float) -> str:
-    """Une coordonnée SVG (au dixième, sans zéro inutile)."""
-    s = f"{x:.1f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
-
-
 def haut(t: float) -> float:
     """Une ÉCHÉANCE calculée, au dixième de jour SUPÉRIEUR : 10,7286 j s'écrit « 10,8 » — jamais annoncée plus tôt que
     le calcul, comme son instant arrondi à l'heure supérieure (MATURITE_MOTEUR.md § 3). La règle de l'écran et de ses

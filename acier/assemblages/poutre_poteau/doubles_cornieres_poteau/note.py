@@ -189,5 +189,5 @@ class PlanPrincipePP(PlanPrincipe):
                  ("FIXATIONS", " – ".join(fix), vis, 0.245),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.095),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]
-        self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : acier/note_a3/cartouche.py)
+        self._peindre_cartouche(d, cases)      # (le cartouche du gabarit : ndc_pdf/gabarit.py)
 

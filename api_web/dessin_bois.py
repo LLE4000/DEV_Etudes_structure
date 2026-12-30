@@ -22,6 +22,7 @@ from rdm import placement as PL
 from . import commun as C
 from . import dessin_formats as DF
 from . import fleche as FL
+from .traits import dixieme as _f
 
 ENCRE, COTE, ARDOISE, ROUGE = "#15181F", "#7F8C9A", "#33415C", "#9C3341"
 BOIS, VEINE, BOIS_CLAIR, PLATELAGE = "#EBDDBF", "#B08D57", "#F3E9D3", "#DCC9A0"
@@ -53,10 +54,6 @@ HB_MAX = 64.0          # la hauteur dessinée de la poutre au plus (une poutre h
 APPUI_MAX = 0.16       # la longueur d'appui dessinée au plus, en part de la portée
 DEBORD_MAX = 0.06      # le débord dessiné au plus, en part de la portée
 HD_MIN = 120.0         # la hauteur des diagrammes de contraintes au moins (une section à plat les écraserait)
-
-
-def _f(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
 def _txt(x, y, t, taille=15.0, ancre="middle", couleur=ENCRE, gras=False, extra="", halo=False) -> str:
