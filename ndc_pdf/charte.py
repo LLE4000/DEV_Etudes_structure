@@ -27,6 +27,7 @@ A4_LIGNE = 7.8                 # une ligne « libellé, symbole, valeur »
 A4_LIBELLE = 6.3               # un libellé de case, une légende
 A4_VERDICT = 7.3               # le verdict d'une vérification
 A4_TITRE = 9.8                 # le titre d'un bloc
+A4_TITRE_PAGE = 14.0           # le titre d'une planche, dans son en-tête
 A4_TABLEAU = 6.6               # un tableau
 
 # --- LES TAILLES DES NOTES A3 (``acier/note_a3/mise_en_page``, la note déroulée des modules en acier)

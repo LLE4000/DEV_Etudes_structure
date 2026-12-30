@@ -242,6 +242,7 @@ bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
 | `A4_LIBELLE` | 6,3 pt | planche A4 : un libellé de case, une légende |
 | `A4_VERDICT` | 7,3 pt | planche A4 : le verdict d'une vérification |
 | `A4_TITRE` | 9,8 pt | planche A4 : le titre d'un bloc |
+| `A4_TITRE_PAGE` | 14 pt | planche A4 : le titre d'une planche, dans son en-tête |
 | `A4_TABLEAU` | 6,6 pt | planche A4 : un tableau |
 | `A3_CORPS` | 7,6 pt | note A3 : les lignes de calcul |
 | `A3_TITRE` | 10 pt | note A3 : le titre d'un chapitre, et son verdict |
@@ -273,10 +274,10 @@ sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/t
 pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
 autre. On regarde les notes avant de refaire leurs témoins.
 
-### Ce qui reste : 244 tailles écrites à l'appel
+### Ce qui reste : 240 tailles écrites à l'appel
 
-Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 244
-dans 20 fichiers, pour 32 valeurs (8 pt : 47 fois ; 7,6 pt : 22 ; 8,6 pt : 20 ; 6,6 pt : 15) — 323 dans 24 fichiers
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 240
+dans 20 fichiers, pour 32 valeurs (8 pt : 45 fois ; 7,6 pt : 22 ; 8,6 pt : 20 ; 6,6 pt : 15) — 323 dans 24 fichiers
 jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des notes des poutres et des
 dalles, et la page A4 des notes d'assemblages : `mesures/2026-12-29_notes_retirees_et_copies.md`), puis 275 dans 19
 jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin (`ndc_pdf/gabarit.py`).
@@ -299,7 +300,7 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 
 ### Ce que cette charte ne gouverne pas encore
 
-- **les 244 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
+- **les 240 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
 - **les interlignes et les couleurs** des notes : la mise en page est `ndc_pdf/styles.Style`, la palette, une seule,
   est la classe `Encre` au pied du même fichier ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du

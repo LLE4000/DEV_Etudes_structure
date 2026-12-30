@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""L'IDENTIFICATION imprimée par la note PDF des ONZE modules du site qui la font (poutre, dalle, garde-corps, soudures,
+"""L'IDENTIFICATION imprimée par la note PDF des modules du site qui la font (poutre, dalle, garde-corps, soudures,
 charges sur plancher, assemblages, cornières d'appui depuis le 10/11/2026, fondations de grues depuis le 11/11/2026, barres
 en acier — « Choix de profilé » — et le Générateur SAF depuis le 14/11/2026, le rapport des prix des grues depuis le
-15/11/2026) :
+15/11/2026, les poutres bois, le taux d'armature et la maturité du béton depuis le 30/12/2026) :
 TOUJOURS celle de la note du site (R2 : une
 source unique) — son nom, son chantier, son indice, sa date (``infos`` que la page envoie, js/etabli.js).
 
@@ -16,7 +16,8 @@ demandée au ROUTEUR, comme le fait la page, avec une identification PIÉGÉE �
 apostrophe, tiret long, « & » — et l'indice « C » ; l'identification de l'état (soudures, plancher) est piégée elle
 aussi (« Projet du fichier », indice « Z »). pdftotext doit retrouver, EXACTEMENT :
 
-- poutre, dalle, assemblages, cornières, fondations de grues, barres en acier, Générateur SAF : la page de garde — PROJET = le chantier, PARTIE = le nom, DATE, INDICE C ; puis l'en-tête
+- poutre, dalle, assemblages, cornières, fondations de grues, barres en acier, Générateur SAF, bois, taux d'armature,
+  maturité : la page de garde — PROJET = le chantier, PARTIE = le nom, DATE, INDICE C ; puis l'en-tête
   de chaque planche ou note (« 03/04/2026 · indice C ») ; pour les assemblages, l'en-tête de chaque note d'assemblage
   porte « chantier · nom · repère » ; le plan de principe d'une cornière (A3, NA4) les porte dans la case « DATE ·
   INDICE » de son cartouche ; le récapitulatif des barres suit la garde, comme celui des assemblages ;
@@ -132,7 +133,7 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
     # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
     # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
     # chaque cas — son bandeau « Note de calcul · date · indice »)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures", "taux"):
+    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures", "taux", "age"):
         g = plat(tx[0])
         for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
             if plat(lab + val) not in g:

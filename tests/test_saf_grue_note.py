@@ -496,7 +496,8 @@ MUTATIONS = [
      "une pastille sur l'annexe aussi (deux pastilles sur la garde)"),
     ("note_saf.py", '''                besoin = min(max(besoin, 80.0), self.hauteur_colonne())''', '''                besoin = 0.0''',
      "un titre de chapitre laissé seul en bas d'une colonne"),
-    ("note_saf.py", '''            besoin = max(58.0, S.title_gap + S.s_tit + self.hauteur_premier(fr, v))''', '''            besoin = 0.0''',
+    # (30/12/2026 : la planche à figures est partagée, ndc_pdf/figures.py — la mutation suit la règle qu'elle vise)
+    ("../ndc_pdf/figures.py", '''        return min(max(58.0, titre + h), self.hauteur_colonne())''', '''        return 0.0''',
      "un titre laissé seul en bas d'une colonne"),
     ("dessin_efforts_saf.py", '''    for t, mot in traits:''', '''    for t, mot in ():''', "les diagrammes sans le treillis"),
     # (revue du 15/11/2026 ; deux de ses mutations ont suivi dans tests/test_dessins_saf.py à l'étape 5 du lot DH, avec ce

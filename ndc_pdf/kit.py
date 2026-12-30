@@ -76,6 +76,11 @@ class Doc:
     def w(self, s, f, size):
         return string_width(s, f, size)
 
+    def corps(self, s, f, size, place, mini=6.0):
+        """Le corps qui fait tenir ``s`` sur sa ``place`` : ``size``, réduit au besoin, jamais sous ``mini``."""
+        w = self.w(s, f, size)
+        return max(mini, size * place / w) if w > place > 0 else size
+
     def line(self, x1, y1, x2, y2, col, lw=0.5, dash=None):
         self.c.setStrokeColor(hx(col))
         self.c.setLineWidth(lw)

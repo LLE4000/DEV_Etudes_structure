@@ -585,6 +585,12 @@ class _Partie(NamedTuple):
     dx: float = 0.0                # le blanc devant lui
 
 
+def _corps(ch, taille: float) -> float:
+    """Le corps d'un ``tspan`` : le sien (« 9 », ou « 75% » de celui du texte), à défaut celui du texte."""
+    t = (ch.get("font-size") or "").strip()
+    return taille * float(t[:-1]) / 100.0 if t.endswith("%") else _f(ch, "font-size", taille)
+
+
 def _parties(el) -> List[_Partie]:
     """Les parties d'un texte, dans l'ordre, en unités du SVG. Un ``dy`` décale tout ce qui suit (c'est la règle du SVG : un
     second ``tspan`` le rend) ; l'espace sans largeur qui ne sert qu'à porter ce retour n'est pas écrit."""
@@ -601,7 +607,7 @@ def _parties(el) -> List[_Partie]:
     for ch in el:
         if _tag(ch) == "tspan":
             dy += _f(ch, "dy", 0.0)
-            ajouter(ch.text, _f(ch, "font-size", taille), (ch.get("text-decoration") or "").strip() == "overline", ch, _f(ch, "dx", 0.0))
+            ajouter(ch.text, _corps(ch, taille), (ch.get("text-decoration") or "").strip() == "overline", ch, _f(ch, "dx", 0.0))
         ajouter(ch.tail, taille, False, el)
     if out:
         out[-1] = out[-1]._replace(texte=out[-1].texte.rstrip())

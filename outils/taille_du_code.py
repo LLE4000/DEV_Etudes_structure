@@ -101,7 +101,7 @@ REGLES = (
                           r"site/web/css/modules/fondation_grue\.css$|site/web/js/(plans|plans-travailleur)\.js$)")),
     ("taux", _R(r"^(beton/taux/|api_web/(taux|dessin_taux|note_taux)\.py$|site/web/css/modules/taux\.css$)")),
     ("enrobage", _R(r"^(beton/enrobage/|api_web/(enrobage|dessin_enrobage)\.py$|site/web/css/modules/enrobage\.css$)")),
-    ("age", _R(r"^(beton/maturite/|api_web/(age|dessin_age)\.py$|site/web/css/modules/age\.css$|site/web/js/meteo\.js$)")),
+    ("age", _R(r"^(beton/maturite/|api_web/(age|dessin_age|note_age)\.py$|site/web/css/modules/age\.css$|site/web/js/meteo\.js$)")),
     ("armatures", _R(r"^(beton/armatures/|api_web/armatures\.py$|site/web/css/modules/armatures\.css$)")),
     ("donnees_beton", _R(r"^(beton/donnees/|api_web/donnees_beton\.py$|site/web/css/modules/donnees_beton\.css$|"
                          r"beton_classes\.json$|docs/validation/exemples_publies\.json$)")),

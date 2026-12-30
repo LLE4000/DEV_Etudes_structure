@@ -16,7 +16,7 @@ import io
 import math
 import re
 import xml.etree.ElementTree as ET_
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from . import riche as RI
 from .fonts import string_width
@@ -63,6 +63,24 @@ def lisible(fabrique: Callable[[float], str], largeur: float, hmax: Optional[flo
     return svg, texte_mini(svg, largeur, hmax)
 
 
+def colonnes(largeur: float, *cols) -> List[tuple]:
+    """Les colonnes d'un tableau : (en-tête, sa part de la ``largeur``, « left » ou « right »)."""
+    total = sum(p for _t, p, _al in cols)
+    return [(t, largeur * p / total, al) for t, p, al in cols]
+
+
+def _tex(s: str) -> str:
+    t = RI.tex(s.replace(" × ", "·").replace("·", r" \cdot "))
+    return t.replace(" m^{2} ", r" \u{m²} ")           # (la seule unité écrite dans des valeurs : 0,18 m² × 6)
+
+
+def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None) -> tuple:
+    """Une formule telle que l'écran l'écrit — ses membres « l », « l_d + r·l_r », « 5,94 + 2·0,54 » ; son résultat « 7,02 m » — en
+    substitution de la planche."""
+    nombre, _, unite = res.partition("\u00a0")
+    return ("e", libelle, [_tex(p) for p in parts], nombre + (r" \u{" + unite + "}" if unite else ""))
+
+
 class PlancheAFigures(Encre):
     planche_suite = True
     S_ENT = 5.6                    # pt : l'en-tête des tableaux (celui de ``kit.table``)
@@ -70,13 +88,20 @@ class PlancheAFigures(Encre):
     TITRE_MINI = 9.0               # pt : le titre d'une page n'est pas réduit plus bas
     MARGE_DESSIN = 0.0
 
+    def note(self, sections, doc) -> bytes:
+        """La note entière ; ValueError si une planche ne tient pas : jamais une note tronquée."""
+        d = self.build(None, sections=sections, doc=doc)
+        if d.warnings:
+            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")
+        return d.octets()
+
     def hauteur_colonne(self) -> float:
         return self.page[1] - 2 * self.margin - 40.0
 
     def _titre_page(self, d, sec, x, y, place, suite):
-        """Le titre, réduit quand il ne tient pas à côté de la pastille et des matériaux."""
-        w = d.w(f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else ""), self.f_h, 14.0)
-        super()._titre_page(d, dict(sec, taille_titre=max(self.TITRE_MINI, 14.0 * place / w)) if w > place > 0 else sec, x, y, place, suite)
+        """Le titre d'une page, réduit pour laisser leur place à la pastille et aux matériaux (un nom tapé peut être long)."""
+        titre = f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else "")
+        super()._titre_page(d, dict(sec, taille_titre=d.corps(titre, self.f_h, self.s_page, place, self.TITRE_MINI)), x, y, place, suite)
 
     def _page_planche(self, d, doc, sec, ms, suite=False):
         larges = () if suite else sec.get("larges", ())
@@ -96,8 +121,7 @@ class PlancheAFigures(Encre):
             self._titre(d, cadre[0], v)
             self._items(d, cadre[0], v, ms, cadre, suivante)
         haut = cadre[0]
-        if haut.overflow() > self.debord_admis:
-            d.warnings.append(f"{sec['poutre']} — {sec['section']} : {haut.overflow():.0f} pt")
+        self._debord(d, sec, [haut])
         n, y = sec.get("n_cols", self.n_cols), haut.y - 6.0
         w = (haut.w - self.col_gap * (n - 1)) / n
         cols = [Frame(haut.x + i * (w + self.col_gap), y, w, haut.bottom) for i in range(n)]
@@ -145,12 +169,13 @@ class PlancheAFigures(Encre):
         return 24.0
 
     def _besoin(self, fr, v) -> float:
-        """Un titre ne reste jamais seul en bas d'une colonne : il lui faut son premier élément — tous, s'ils tiennent en une
-        demi-colonne et que ``v["entier"]`` le demande."""
-        h = self._hauteur_texte(fr, v, v["items"]) if v.get("entier") else math.inf
-        if h > self.hauteur_colonne() / 2:
+        """Un titre ne reste jamais seul en bas d'une colonne : il lui faut son premier élément — tous, s'ils tiennent dans la part
+        de colonne que ``v["entier"]`` demande (0,5 : une demi-colonne ; 1 : une colonne)."""
+        titre, part = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne()
+        h = self._hauteur_texte(fr, v, v["items"]) if part else math.inf
+        if titre + h > part:
             h = self.hauteur_premier(fr, v)
-        return min(max(58.0, self.title_gap + self.s_tit + h), self.hauteur_colonne())
+        return min(max(58.0, titre + h), self.hauteur_colonne())
 
     def _hauteur_tab(self, fr, cols_, lignes, note=None) -> float:
         brouillon = Doc(io.BytesIO(), self.page)

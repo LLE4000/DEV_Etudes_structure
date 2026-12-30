@@ -26,6 +26,7 @@ résultat et dans les fenêtres de calcul).
 | `beton/maturite/meteo.py` | la météo du lieu, SANS réseau : le plan des appels et la lecture des réponses d'Open-Meteo (§ 4 bis) |
 | `api_web/age.py` | l'écran (établi compact) : rubriques, verdict, blocs, fenêtres de calcul, sélecteur de classe |
 | `api_web/dessin_age.py` | les vues : la courbe des résistances, les températures jour par jour |
+| `api_web/note_age.py` | la note PDF (§ 12) |
 
 ## 2 · Le coulage
 
@@ -248,7 +249,7 @@ réponse n'est lue que jusqu'à 5 Mo.
 - l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ;
 - la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est
   saisie ;
-- un béton « très lent » (r < 0,15) n'est pas proposé ; la note PDF du module n'existe pas encore.
+- un béton « très lent » (r < 0,15) n'est pas proposé.
 
 ## 7 · Les preuves
 
@@ -256,6 +257,7 @@ réponse n'est lue que jusqu'à 5 Mo.
 |---|---|---|
 | `tests/test_maturite_moteur.py` | 208 contrôles, 46 mutations rejetées | chaque table et chaque loi à la main (`math` seul) ; la forme fermée face à un balayage numérique fin ; l'heure de fin de bétonnage, le profil et son inverse ; l'exemple complet ci-dessous ; les objectifs, les deux bases, la variante prudente, l'opération datée, les instants à l'heure près ; le gel et le temps froid ; l'essai et le calage ; le sélecteur ; chaque borne refusée ; le format (JSON strict, chaque ligne de calcul retrouvée à partir de ses seuls termes) ; le relevé (10 relevés mal formés refusés) ; la météo contre l'écran Streamlit rejoué avec un faux service (30 scénarios, 2 113 périodes : mêmes appels, mêmes températures à 1e-12 près, mêmes refus — le vrai service n'est jamais appelé) ; la pureté (un sous-processus où numpy, streamlit, matplotlib, pandas, requests, scipy sont refusés à l'import) |
 | `tests/test_api_web_age.py` | 81 contrôles, 7 mutations vues rouges | l'écran = le moteur (chaque nombre affiché) ; chaque formule des fenêtres réévaluée à partir des valeurs écrites ; refus ; les gestes ; une échéance jamais tronquée au jour ni arrondie à l'heure inférieure ; nominal et prudent jamais confondus |
+| `tests/test_note_age.py` | 41 contrôles, dont 8 erreurs volontaires | la note PDF = le moteur sur douze notes, coulage par coulage : les objectifs, leurs verdicts, les avertissements en toutes lettres, chaque formule, le gel, l'essai, les valeurs de chaque jour ; aucun pourcentage que celui d'une cible ; faite comme dans le navigateur |
 | `tests/test_api_web_modules.py age` | 22 | le contrat commun des modules (parcours, champs, fichiers, éléments) |
 | `tests/test_reference_refonte.py age` | 19 cas | la photo gelée (regel accepté le 10/11/2026 ; regelée le 28/11/2026 : l'échéance au dixième supérieur, PBB-11 et PBB-16) |
 | `tests/test_audit_enrobage_maturite.py` | une section par constat de l'audit du 28/11/2026 | l'ancien et le nouveau résultat de chaque correction, sur un cas chiffré ; chaque correction retirée fait rougir ses contrôles |
@@ -366,3 +368,18 @@ fusion) ; une entrée JUSTIFIES nommée : l'âge ÉQUIVALENT t_T des éprouvette
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 12 · La note PDF (30/12/2026, `api_web/note_age.py`)
+
+La garde du site ; dès deux coulages, le récapitulatif de leurs objectifs, la page à garder sur le chantier ; puis une
+planche A4 paysage par coulage, composée par `ndc_pdf/figures.py` : à gauche la courbe des résistances et les données ; à
+droite, sur toute la largeur, les objectifs (la cible, l'âge et le jour où elle est atteinte), leurs verdicts, les
+avertissements, et les températures d'un relevé ou de la météo ; dessous le calcul de chaque objectif, le gel, l'essai,
+les hypothèses et les valeurs jour par jour, en gras le jour où un objectif est atteint.
+
+- **Elle ne calcule rien** : les nombres et les formules sont ceux du moteur, écrits comme à l'écran.
+- **Un objectif daté se juge par sa comparaison** — « Décoffrage à J + 3 : f_ck = 7,4 MPa < 21 MPa, atteint à
+  J + 10,8 » : ni son taux ni l'écart d'un essai ne s'impriment en pourcentage.
+- **Les étiquettes de la courbe ne se chevauchent plus** : à défaut de place autour du point, la place libre la plus
+  proche dans tout le tracé (l'écran du téléphone en profite : six objectifs aux noms longs s'y recouvraient).
+- Mesuré hors du navigateur : un coulage à température constante, 2 pages ; avec la météo, 3 pages.

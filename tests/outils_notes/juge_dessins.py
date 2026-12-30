@@ -143,7 +143,7 @@ def fautes(doc):
 # « Textes lisibles à l'impression ») — ou ce que le genre imprimait déjà de mieux. UN genre reste dessous, dit dans la mesure
 # datée (docs/site/mesures/2026-12-24_dessins_des_notes.md) : les fondations de grue, dont la note imprime les schémas de
 # l'écran à l'échelle de leur place. Un INDICE se lit avec son symbole (0,70 de son corps, comme dans les formules) : à part.
-PLUS_PETIT = {"assemblages": 6.0, "bois": 6.0, "corniere": 6.0, "dalle": 6.0, "fondation_grue": 4.5, "garde_corps": 6.0,
+PLUS_PETIT = {"age": 6.0, "assemblages": 6.0, "bois": 6.0, "corniere": 6.0, "dalle": 6.0, "fondation_grue": 4.5, "garde_corps": 6.0,
               "kit": 6.0, "plancher": 6.0, "poutre": 6.0, "profil": 7.0, "saf": 7.0, "sections": 6.0, "soudures": 6.9,
               "taux": 6.0}
 INDICE = (0.55, 0.80)                 # la taille d'un indice, en part de celle du symbole qu'il suit

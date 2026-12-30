@@ -42,22 +42,10 @@ S = Planche()
 LARGE, COLONNE = S.largeur_colonne({"n_cols": 1}), S.largeur_colonne()
 
 
-def _cols(largeur: float, *cols) -> List[tuple]:
-    """Les colonnes d'un tableau : (en-tête, part de la largeur, « left » ou « right »)."""
-    total = sum(p for _t, p, _al in cols)
-    return [(t, largeur * p / total, al) for t, p, al in cols]
-
-
-def _tex(s: str) -> str:
-    t = RI.tex(s.replace(" × ", "·").replace("·", r" \cdot "))
-    return t.replace(" m^{2} ", r" \u{m²} ")           # (la seule unité écrite dans les valeurs : 0,18 m² × 6)
-
-
 def _fx(f: Dict) -> tuple:
-    """Une formule du moteur, écrite comme à l'écran (``taux._fx``), en substitution de la planche."""
+    """Une formule du moteur, écrite comme à l'écran (``taux._fx``)."""
     e = T._fx(f)
-    nombre, _, unite = e["res"].partition(C.NBSP)
-    return ("e", None, [_tex(p) for p in e["parts"]], nombre + (r" \u{" + unite + "}" if unite else ""))
+    return FI.substitution(e["parts"], e["res"])
 
 
 def _reperes(xs) -> str:
@@ -73,7 +61,7 @@ def _reperes(xs) -> str:
 
 # ------------------------------------------------------------------ les blocs d'une poutre
 def _bordereau(p: Dict, r: Dict) -> Dict:
-    cols = _cols(LARGE, ("Repère", 34, "left"), ("Désignation", 112, "left"), ("Position", 104, "left"), ("Ø (mm)", 36, "right"),
+    cols = FI.colonnes(LARGE, ("Repère", 34, "left"), ("Désignation", 112, "left"), ("Position", 104, "left"), ("Ø (mm)", 36, "right"),
                  ("Nombre", 42, "right"), ("Longueur unitaire (m)", 62, "right"), ("Longueur totale (m)", 58, "right"), ("Masse (kg)", 46, "right"))
     lignes = [[("lab", str(x["repere"]), True), ("lab", x["designation"]), ("lab", x["position"]), ("num", str(x["d"])), ("num", C.fr(x["n"], 0)),
                ("num", C.fr(x["l_unitaire"], 3)), ("num", C.fr(x["l_totale"], 2)), ("num", C.fr(x["masse"], 2))] for x in r["reperes"]]
@@ -104,29 +92,29 @@ def _longueurs(r: Dict) -> Dict:
 
 
 def _zones(r: Dict) -> Dict:
-    cols = _cols(COLONNE, ("Zone", 26, "left"), ("Type", 46, "left"), ("De (m)", 30, "right"), ("À (m)", 30, "right"), ("e (cm)", 28, "right"),
+    cols = FI.colonnes(COLONNE, ("Zone", 26, "left"), ("Type", 46, "left"), ("De (m)", 30, "right"), ("À (m)", 30, "right"), ("e (cm)", 28, "right"),
                  ("$l_z$ / e", 30, "right"), ("Étriers", 34, "right"))
     lignes = [[("lab", z["nom"], True), ("lab", z["type"]), ("num", T._x(z["de"])), ("num", T._x(z["a"])), ("num", T._cm(z["s"])),
                ("num", T._v(z["quotient"])), ("num", str(z["n"]))] for z in r["zones"]]
     lignes.append([("lab", "Total", True), ("lab", "")] + [("num", "")] * 4 + [("num", str(sum(z["n"] for z in r["zones"])), True)])
-    return {"titre": "Étriers par zone", "entier": True, "items": [("tab", cols, lignes, "$l_z$ / e arrondi au-dessus, plus un étrier au bout d'une suite de zones.")]}
+    return {"titre": "Étriers par zone", "entier": 0.5, "items": [("tab", cols, lignes, "$l_z$ / e arrondi au-dessus, plus un étrier au bout d'une suite de zones.")]}
 
 
 def _diametres(r: Dict) -> Dict:
     t = r["totaux"]
-    cols = _cols(COLONNE, ("Ø (mm)", 58, "left"), ("Repères", 52, "left"), ("Longueur (m)", 42, "right"), ("kg/m", 34, "right"), ("Masse (kg)", 38, "right"))
+    cols = FI.colonnes(COLONNE, ("Ø (mm)", 58, "left"), ("Repères", 52, "left"), ("Longueur (m)", 42, "right"), ("kg/m", 34, "right"), ("Masse (kg)", 38, "right"))
     lignes = [[("lab", str(d["d"]), True), ("lab", _reperes(d["reperes"])), ("num", C.fr(d["longueur"], 2)), ("num", C.fr(d["masse_lineique"], 3)),
                ("num", C.fr(d["masse"], 2))] for d in r["diametres"]]
     vide = [("lab", ""), ("num", ""), ("num", "")]
     lignes += [[("lab", "Total")] + vide + [("num", C.fr(t["masse"], 2))],
                [("lab", f"Majoration {C.nb(t['majoration'])}{C.NBSP}%")] + vide + [("num", C.fr(t["supplement"], 2))],
                [("lab", "Total majoré", True)] + vide + [("num", C.fr(t["masse_majoree"], 2), True)]]
-    return {"titre": "Masses par diamètre", "entier": True, "items": [("tab", cols, lignes)]}
+    return {"titre": "Masses par diamètre", "entier": 0.5, "items": [("tab", cols, lignes)]}
 
 
 def _taux(r: Dict) -> Dict:
     tot = {f["cle"]: f for f in r["totaux"]["formules"]}
-    return {"titre": TITRE, "entier": True, "items": [_fx(f) for f in r["beton"]["formules"]] + [_fx(tot["taux"]), _fx(tot["kg_m"])]}
+    return {"titre": TITRE, "entier": 0.5, "items": [_fx(f) for f in r["beton"]["formules"]] + [_fx(tot["taux"]), _fx(tot["kg_m"])]}
 
 
 def _donnees(p: Dict) -> List[tuple]:
@@ -162,7 +150,7 @@ def _planche(p: Dict, r: Dict, i: int) -> Dict:
 # ------------------------------------------------------------------ la note entière
 def _recapitulatif(poutres: List[Dict], rs: List[Dict]) -> Dict:
     sn = MO.synthese_note(rs)
-    cols = _cols(LARGE, ("Poutre", 130, "left"), ("Section (cm)", 70, "right"), ("Longueur (m)", 60, "right"), ("Béton (m³)", 54, "right"),
+    cols = FI.colonnes(LARGE, ("Poutre", 130, "left"), ("Section (cm)", 70, "right"), ("Longueur (m)", 60, "right"), ("Béton (m³)", 54, "right"),
                  ("Acier majoré (kg)", 62, "right"), ("Par mètre (kg/m)", 58, "right"), ("Taux (kg/m³)", 54, "right"))
     lignes = [[("lab", _titre(p, i)), ("num", f"{C.nb(p['b'])} × {C.nb(p['h'])}"), ("num", C.metres(p["L"])), ("num", C.fr(r["beton"]["volume"], 3)),
                ("num", C.fr(r["totaux"]["masse_majoree"], 1)), ("num", C.fr(r["totaux"]["kg_m_majore"], 1)), ("num", C.fr(r["totaux"]["taux_majore"], 1), True)]
@@ -184,10 +172,7 @@ def sections(etat: Dict) -> List[Dict]:
 
 def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
     doc = ndc_data.construire_doc(NCO.infos_doc(NCO.nom_note(infos, etat.get("poutres"), TITRE), infos, TITRE), datetime.today().strftime("%d/%m/%Y"))
-    d = S.build(None, sections=sections(etat), doc=dict(doc, titre=TITRE_NOTE))
-    if d.warnings:
-        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")
-    return d.octets()
+    return S.note(sections(etat), dict(doc, titre=TITRE_NOTE))
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:

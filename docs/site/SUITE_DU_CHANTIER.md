@@ -1010,7 +1010,7 @@ faite se raye avec son commit.*
 trois sont à regarder (moins de 170). **Un seul est à reprendre : les assemblages métalliques**, où 4 332 lignes sont
 écrites deux fois ou plus (18 % du module, jusqu'à 2 808 lignes à gagner au plafond). Sur tout le site, les copies
 pèsent 3,7 % des lignes : le code ne se divisera pas par deux en le rangeant. Ce qui pèse, c'est ce que le site FAIT :
-vingt modules, chacun avec son calcul et son écran, douze avec une note PDF.
+vingt modules, chacun avec son calcul et son écran, quatorze avec une note PDF.
 
 | | Quoi | Gain attendu | Risque | Preuve | État |
 |---|---|---|---|---|---|
@@ -1040,9 +1040,9 @@ tombées avec la migration.
    question 8 ; `PROJETS_EQUIPE.md`).
 2. **Chantiers et dossiers** : un nouvel écran, et une migration du format de la mémoire des notes — rien sans accord
    (§ 2 et question 7).
-3. **Les notes PDF qui manquent** : huit modules sur vingt n'en ont pas — la maturité du béton, le flambement, la
-   rigidité du sol, le taux d'armature, l'enrobage, le tableau des armatures, le catalogue des profilés et les données
-   béton. Lesquels en méritent une se voit avec le bureau (§ 2).
+3. **Les notes PDF qui manquent** : six modules sur vingt n'en ont pas — le flambement, la rigidité du sol, l'enrobage,
+   le tableau des armatures, le catalogue des profilés et les données béton. Lesquels en méritent une se voit avec le
+   bureau (§ 2). Le taux d'armature et la maturité du béton ont la leur depuis le 30/12/2026.
 4. **Ce que l'ancienne application faisait et que le site ne fait pas** (`MIGRATION_STREAMLIT.md`, § 8.3) : au catalogue,
    aux assemblages, à la rigidité du sol, aux poutres et aux dalles, aux charges sur plancher.
 5. **Les modèles de dimensionnement** par module (`MODELES_DIMENSIONNEMENT.md`, une proposition à trancher).

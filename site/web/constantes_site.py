@@ -52,7 +52,7 @@ DISPOSITION_PHRASE = ("soudures",)
 # « Note PDF » s'allume sur leur page, compacte ou non, aux trois emplacements (``allumer_note_pdf``) ; les autres le
 # gardent grisé, « bientôt ». Chaque clé a sa note « riche » dans ``NOTES_RELEVE`` (le relevé du paquet de la note).
 NOTE_PDF = ("poutre", "dalle", "garde_corps", "soudures", "plancher", "assemblages", "corniere", "fondation_grue", "profil", "saf", "prix_grues",
-            "bois", "taux")
+            "bois", "taux", "age")
 
 # les paquets de calcul propres au site, empaquetés ENTIERS (un import paresseux n'y manque jamais) ; acier et plancher,
 # qui portent aussi les écrans Streamlit, sont relevés fichier par fichier
@@ -241,6 +241,16 @@ from api_web import taux as T
 etat = T._note(L=14.0, **T._RECUE)
 etat["poutres"] = [T.nouvel_etat()["poutres"][0], T._note(nom="V1", forme="deux_talons", **T._TALONS, **T._RICHE)["poutres"][0], etat["poutres"][0]]
 etat = T.normaliser(etat)
+""",
+    "age": """
+from api_web import age as A
+etat = A._etat_meteo(True)
+etat["coulages"] += A._etat_releve(essai={"actif": True, "age": 3.0, "eprouvette": "cube", "mpa": 18.0, "caler": True})["coulages"] + A.nouvel_etat()["coulages"]
+etat["coulages"][2].update(date="2026-01-12", objectifs=[A.EN.nouvel_objectif("Décoffrage"), A.EN.nouvel_objectif("Désétaiement")])
+etat["coulages"][2]["temperature"]["T"] = -2.0
+for o, age in zip(etat["coulages"][2]["objectifs"], (50.0, 40.0)):
+    o["age"] = age
+etat = A.normaliser(etat)
 """,
 }
 
