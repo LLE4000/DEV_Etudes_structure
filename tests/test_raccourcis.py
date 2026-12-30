@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """CE QUI VA PLUS VITE DIT LA MÊME CHOSE (30/12/2026).
 
-Quatre calculs du site ont une écriture rapide. Chacune est comparée ici, sur des cas tirés au hasard (graine fixe), à la même
-règle écrite EN CLAIR — les trois premières au bit près, sans tolérance :
+Six écritures du site prennent un raccourci. Chacune est comparée ici, sur des cas tirés au hasard (graine fixe), à la même
+règle écrite EN CLAIR, au bit près et sans tolérance (la quatrième : la même réponse) :
 
 1. LA PLACE D'UN TEXTE (``rdm/placement.Placeur``) : les places prises, rangées par hauteur ; en clair, ``gene`` lue pour chacune.
 2. LE MOMENT CRITIQUE (``acier/barre/mcr``) : des matrices en bande de huit et une décomposition déroulée ; en clair, les
@@ -11,6 +11,10 @@ règle écrite EN CLAIR — les trois premières au bit près, sans tolérance :
    traverse, les bandes d'une face sont gardées ; en clair, tout se découpe et se refait.
 4. « PROPOSER » DU SAF (``saf/fondation_grue/verification.proposer_un``) : partir de l'épaisseur voisine ; en clair, la
    recherche entière. La réponse est la même, avec moins de dalles calculées.
+5. LA CARTE DES CONTRAINTES D'UNE CORNIÈRE (``acier/corniere/moteur._maillage``) : les efforts d'une coupe lus une fois pour ses
+   treize fibres ; en clair, relus à chaque fibre.
+6. UN DESSIN ET SES TROIS FEUILLES : un nombre écrit d'après sa représentation (``acier/js.js_str``) ; la scène de départ peinte
+   une fois, son identifiant changé d'une feuille à l'autre (``api_web/dessin_kit``) ; en clair, repeinte à chaque feuille.
 
 Puis une ERREUR VOLONTAIRE par raccourci (``mute``) : la comparaison la voit.
 
@@ -28,7 +32,13 @@ sys.path.insert(0, RACINE)
 from acier.assemblages.pied_poteau.platine_beton import equilibre as EQ  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import geometrie as GE  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.manuel import console as CO  # noqa: E402
+from acier import js as JS  # noqa: E402
 from acier.barre import mcr as MC  # noqa: E402
+from acier.corniere import moteur as CM  # noqa: E402
+from acier.corniere import schemas as CS  # noqa: E402
+from acier.corniere import statique as ST  # noqa: E402
+from api_web import dessin_corniere as DC  # noqa: E402
+from api_web import dessin_kit as DK  # noqa: E402
 from rdm import placement as PL  # noqa: E402
 from saf.fondation_grue import proposition as PP  # noqa: E402
 from saf.fondation_grue import verification as V  # noqa: E402
@@ -325,6 +335,89 @@ chk("le départ : aucune épaisseur faite, rien ; une, la sienne ; deux, leur dr
     and PP.depart({0.3: {"d": None}, 0.4: {"d": 1.2}}, 0.5) == 1.2)
 chk("erreur volontaire : la réponse prise sans regarder si la contrainte baisse, la comparaison le voit",
     bool(propositions(mute(V, "if smax(hi - 1) > smax(hi) * (1 + PENTE):", "if True:"))[0]))
+
+
+# ================================================================== 5. la carte des contraintes d'une cornière
+CORNIERES = [dict(c, configuration=k, mode=m) for k in "AB" for m in ("historique", "equilibre")
+             for c in ({}, {"R": 40.0}, {"dx": 0.0, "dy": 0.0}, {"X": 70.0, "R": 12.5})]
+
+
+def champs(M):
+    """Le résultat entier de chaque cornière, par le moteur ``M`` et par le même moteur dont la carte est refaite en clair."""
+    def en_clair(ctx, aile):
+        vu = vite(ctx, aile)
+        lignes = []
+        for s, t in zip(vu["s"], vu["t"]):
+            ligne = []
+            for z in vu["zeta"]:
+                vm = 0.0
+                for st in ctx["stats"]:
+                    m, n, v = ST.efforts(st, aile, s)
+                    W, A = ST.module_aire(ctx["largeur"](aile, st), t)
+                    sx, tau = m * 1e3 * z / W + n * 1e3 / A, abs(v) * 1e3 / A
+                    vm = max(vm, math.sqrt(sx * sx + 3.0 * tau * tau))
+                ligne.append(vm)
+            lignes.append(ligne)
+        return dict(vu, sigma_eq=lignes, taux=[[x / ctx["sigma_adm"] for x in l] for l in lignes])
+    rapides = [M.verifier(c) for c in CORNIERES]
+    vite, M._maillage = M._maillage, en_clair
+    try:
+        clairs = [M.verifier(c) for c in CORNIERES]
+    finally:
+        M._maillage = vite
+    n = sum(len(x) for r_ in rapides for a in ("horizontale", "verticale") for x in r_["maillage"][a]["sigma_eq"])
+    return [c for c, a, b in zip(CORNIERES, rapides, clairs) if a["maillage"] != b["maillage"]], n
+
+
+print("== 5. La carte des contraintes d'une cornière : une coupe se lit une fois")
+faux, n = champs(CM)
+chk(f"{len(CORNIERES)} cornières, {n} fibres : la même contrainte", not faux and n > 30000, (n, faux[:2]))
+chk("erreur volontaire : le cisaillement compté une fois au lieu de trois, la comparaison le voit",
+    bool(champs(mute(CM, "coupe.append((M * 1e3, W, N * 1e3 / A, 3.0 * tau * tau))", "coupe.append((M * 1e3, W, N * 1e3 / A, tau * tau))"))[0]))
+
+
+# ================================================================== 6. un dessin et ses trois feuilles
+def nombres(M):
+    """Les nombres que ``js_str`` n'écrit pas comme JavaScript : un entier sans décimales, sinon l'écriture la plus courte."""
+    def en_clair(x):
+        if math.isnan(x) or math.isinf(x):
+            return "NaN" if math.isnan(x) else "Infinity" if x > 0 else "-Infinity"
+        if x == int(x) and abs(x) < 1e21:
+            return str(int(x))
+        m, _, e = repr(x).partition("e")
+        return m + (f"e{int(e):+d}" if e else "")
+    alea = random.Random(6)
+    xs = [0.0, -0.0, 1e15, 1e16, 123456789012345680.0, 1e21, 1e22, -1e21, 5e-324, 1e-7, 1.5e-5, 1e-4, math.nan, math.inf, -math.inf, 0.1 + 0.2]
+    xs += [alea.choice((-1, 1)) * alea.random() * 10 ** alea.uniform(-9, 24) for _ in range(20000)] + [round(alea.uniform(-3000, 3000), 4) for _ in range(20000)]
+    xs += [float(alea.randint(-10 ** 6, 10 ** 6)) for _ in range(5000)]
+    return [(x, M.js_str(x), en_clair(x)) for x in xs if M.js_str(x) != en_clair(x)], len(xs)
+
+
+def feuilles(M):
+    """Les vues de trois cornières, composées par ``M`` : [(vue, le SVG de ses trois feuilles)]."""
+    vraie, DC.DK = DC.DK, M
+    try:
+        return [(i, v["cle"], v["svg"]) for i, c in enumerate(CORNIERES[::6]) for v in DC.vues(CM.verifier(c), f"co{i}")]
+    finally:
+        DC.DK = vraie
+
+
+print("== 6. Un dessin et ses trois feuilles")
+faux, n = nombres(JS)
+chk(f"{n} nombres, entiers, courts, longs, minuscules, immenses ou absents : la même écriture qu'en JavaScript", not faux, faux[:3])
+chk("erreur volontaire : un exposant laissé à la façon de Python, la comparaison le voit",
+    bool(nombres(mute(JS, 'if "e" not in s and "n" not in s:', 'if "n" not in s:'))[0]))
+CLAIR = "noms_dessus(peindre(d, autre))"
+RAPIDE = "svg.replace(ident, autre) if d is dessin else " + CLAIR
+rendus = feuilles(DK)
+chk(f"{len(rendus)} vues de cornière, {sum(len(x) for *_, x in rendus) // 1000} ko : les mêmes feuilles, au caractère près, que repeintes une à une",
+    rendus == feuilles(mute(DK, RAPIDE, CLAIR)) and len(rendus) == 4 * len(CORNIERES[::6]),
+    [(i, c) for i, c, _ in rendus][:4])
+chk("erreur volontaire : l'identifiant de départ laissé sur chaque feuille, la comparaison le voit",
+    rendus != feuilles(mute(DK, RAPIDE, "svg if d is dessin else " + CLAIR)))
+chk("les couleurs d'un taux : la palette lue une fois, la même teinte (" + CS.couleur_taux(0.62) + " à 62 %)",
+    all(CS._lerp(a, b, k / 40) == "#" + "".join("%02X" % int(round(int(a[i:i + 2], 16) + (int(b[i:i + 2], 16) - int(a[i:i + 2], 16)) * (k / 40))) for i in (1, 3, 5))
+        for (_, a), (_, b) in zip(CS.PALETTE_TAUX, CS.PALETTE_TAUX[1:]) for k in range(41)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

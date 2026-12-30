@@ -50,9 +50,10 @@ def vues(res: Dict, ident: str = "co") -> List[Dict]:
         fn = SC.FONCTIONS[cle]
         try:
             d = _ajuster(lambda fs: fn(res, fs), _fs0(res, cle))
-            if not TEXTE_MIN_PX <= taille_texte(SC.svg(d, f"{ident}_{cle}")) < 1e6:
+            svg = SC.svg(d, f"{ident}_{cle}")
+            if not TEXTE_MIN_PX <= taille_texte(svg) < 1e6:
                 raise ValueError("texte illisible")
-            svg = DK.compositions(f"{ident}_{cle}", titre, d, SC.svg)      # (la tablette debout, le téléphone : textes à 9 px au moins)
+            svg = DK.compositions(f"{ident}_{cle}", titre, d, SC.svg, seul=svg)      # (la tablette debout, le téléphone : textes à 9 px au moins)
         except (ArithmeticError, ValueError, ZeroDivisionError):
             svg = SC.secours(f"{ident}_{cle}", titre)
         out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "legende": SC.legende(res, cle), "echelle": echelle})
