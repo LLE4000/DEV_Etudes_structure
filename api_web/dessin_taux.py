@@ -51,6 +51,8 @@ ELANCEMENT = 6
 # la feuille étroite (le téléphone) : la largeur manque, la hauteur non (la page défile) — la poutre y est dessinée plus
 # haute encore, deux lits d'une face s'y distinguent (4 px les séparaient à l'élancement 6, mesuré le 10/11/2026)
 ELANCEMENT_ETROIT = 3
+# la note PDF : la poutre y prend toute la largeur, une poutre courante s'y lit à l'échelle
+ELANCEMENT_NOTE = 10
 # la taille du texte : la longueur de la poutre en vaut tant de fois (50 : 12,5 px sur une toile de 700 px ; 26 : 11 px
 # sur les 345 px d'un téléphone)
 DIVISEUR, DIVISEUR_ETROIT = 50.0, 26.0
@@ -238,8 +240,9 @@ def _texte_zone(z: Dict, type_: Optional[Dict]) -> Tuple[str, str]:
     return quoi, f"e = {_cm(z['s'])}"
 
 
-def _elevation(res: Dict, diviseur: float, elancement: float) -> Tuple[str, List[float]]:
-    """Le corps de l'élévation et son cadre de vue ; ``diviseur`` : la longueur de la poutre en hauteurs de texte."""
+def _elevation(res: Dict, diviseur: float, elancement: float, developpees: bool = True) -> Tuple[str, List[float]]:
+    """Le corps de l'élévation et son cadre de vue ; ``diviseur`` : la longueur de la poutre en hauteurs de texte ; ``developpees`` :
+    les barres redessinées une par une dessous, avec leur longueur."""
     p, sec = res["poutre"], res["section"]
     L, h, c = p["L"], p["h"], p["enrobage"]
     Lmm = L * 1000.0
@@ -398,7 +401,7 @@ def _elevation(res: Dict, diviseur: float, elancement: float) -> Tuple[str, List
         y += 1.35 * fs
         morceaux.append(_txt(ext, 0, y, " · ".join(notes), 0.8 * fs, "start", DOUX, 500, "note"))
     # ---- les barres développées : une par ligne, à sa place en long, sa longueur unitaire
-    lignes_barres = [r for r in res["reperes"] if r["sorte"] == "barre"]
+    lignes_barres = [r for r in res["reperes"] if r["sorte"] == "barre" and developpees]
     if lignes_barres and len(lignes_barres) <= MAX_DEVELOPPEES:
         y += 0.9 * fs
         for r in lignes_barres:
@@ -618,6 +621,28 @@ def coupe(ident: str, res: Dict) -> str:
                                             key=lambda s: DF.taille(s, places)), places, k_max=4.0)
     return DF.deux(ident, "Coupes de la poutre : béton, étriers, barres repérées", large("l", DF.PC),
                    DF.assez_grand(lambda k: _svg(_coupes(res, f"bet-{ident}-e", True, k)), DF.ETROITES, k_max=3.0), moyen=large("m", DF.DEBOUT))
+
+
+def pour_note(res: Dict, largeur: float, colonne: float, w_coupes: float, h_coupes: float, mini: float) -> Tuple[str, str, List[str]]:
+    """Les dessins de la note PDF, leur plus petit texte à ``mini`` pt : l'élévation sur ``largeur`` (pt), sans les barres
+    développées (le bordereau, dessous, dit leurs longueurs) ; les premières coupes, celles qui tiennent à cette taille dans
+    ``w_coupes`` × ``h_coupes``, rangées sur le nombre de colonnes qui montre la section la plus grande ; les autres, une par
+    une, à la largeur d'une ``colonne``."""
+    k = DF.PETIT / mini                             # (``assez_grand`` compte en px d'écran, au plancher ``PETIT``)
+
+    def coupes(debut: int, fin: int, place: Tuple[float, float]) -> Tuple[Tuple[bool, float], str]:
+        """(les textes sont assez grands ?, l'échelle), le dessin des coupes ``debut`` à ``fin``."""
+        r = dict(res, coupes=res["coupes"][debut:fin], coupes_omises=res["coupes_omises"] if fin == n else 0)
+        essais = []
+        for c in range(1, fin - debut + 1):
+            svg = DF.assez_grand(lambda f: _svg(_coupes(r, f"bet-note{debut}", False, f, c)), (place,), k=0.7, k_max=4.0)
+            l, h = DF.cadre(svg)
+            essais.append(((DF.taille(svg, (place,)) >= DF.PETIT, min(place[0] / l, place[1] / h)), svg))
+        return max(essais)
+    n = len(res["coupes"])
+    panneau = next((x for x in ((m, coupes(0, m, (w_coupes * k, h_coupes * k))) for m in range(n, 0, -1)) if x[1][0][0] or x[0] == 1))
+    return (DF.assez_grand(lambda f: _svg(_elevation(res, DIVISEUR / f, ELANCEMENT_NOTE, False)), ((largeur * k, 1.0e6),), k=0.5),
+            panneau[1][1], [coupes(i, i + 1, (colonne * k, h_coupes * k))[1] for i in range(panneau[0], n)])
 
 
 # ============================================================ le bordereau (un tableau)

@@ -52,7 +52,7 @@ DISPOSITION_PHRASE = ("soudures",)
 # « Note PDF » s'allume sur leur page, compacte ou non, aux trois emplacements (``allumer_note_pdf``) ; les autres le
 # gardent grisé, « bientôt ». Chaque clé a sa note « riche » dans ``NOTES_RELEVE`` (le relevé du paquet de la note).
 NOTE_PDF = ("poutre", "dalle", "garde_corps", "soudures", "plancher", "assemblages", "corniere", "fondation_grue", "profil", "saf", "prix_grues",
-            "bois")
+            "bois", "taux")
 
 # les paquets de calcul propres au site, empaquetés ENTIERS (un import paresseux n'y manque jamais) ; acier et plancher,
 # qui portent aussi les écrans Streamlit, sont relevés fichier par fichier
@@ -235,6 +235,12 @@ for ch, v in ((["nom"], "Poutre GL"), (["bois"], "GL28c"), (["standard"], "mesur
               (["contre_fleche"], "10"), (["lim_inst"], "400"), (["lim_fin"], "300")):
     assert B.modifier(etat, ch, v) is None, ch
 etat["actif"] = 0
+""",
+    "taux": """
+from api_web import taux as T
+etat = T._note(L=14.0, **T._RECUE)
+etat["poutres"] = [T.nouvel_etat()["poutres"][0], T._note(nom="V1", forme="deux_talons", **T._TALONS, **T._RICHE)["poutres"][0], etat["poutres"][0]]
+etat = T.normaliser(etat)
 """,
 }
 

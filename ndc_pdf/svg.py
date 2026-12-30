@@ -30,7 +30,7 @@ texte qui monte).
 import math
 import re
 import xml.etree.ElementTree as ET_
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from reportlab.lib.colors import Color, HexColor
 
@@ -576,29 +576,36 @@ def _a_des_parties(el) -> bool:
     return any(_tag(ch) == "tspan" and (ch.get("font-size") or ch.get("dy") or ch.get("text-decoration")) for ch in el)
 
 
-def _parties(el) -> List[Tuple[str, float, float, bool]]:
-    """Les parties d'un texte, dans l'ordre : (texte, taille, décalage vertical cumulé, surligné) en unités du SVG. Un
-    ``dy`` décale tout ce qui suit (c'est la règle du SVG : un second ``tspan`` le rend) ; l'espace sans largeur qui ne
-    sert qu'à porter ce retour n'est pas écrit."""
+class _Partie(NamedTuple):
+    texte: str
+    corps: float
+    dy: float                      # le décalage vertical, cumulé
+    surligne: bool
+    porteur: Any                   # l'élément qui l'écrit : sa graisse et sa couleur (le ``tspan``, sinon le texte)
+    dx: float = 0.0                # le blanc devant lui
+
+
+def _parties(el) -> List[_Partie]:
+    """Les parties d'un texte, dans l'ordre, en unités du SVG. Un ``dy`` décale tout ce qui suit (c'est la règle du SVG : un
+    second ``tspan`` le rend) ; l'espace sans largeur qui ne sert qu'à porter ce retour n'est pas écrit."""
     taille = _f(el, "font-size", 12.0)
-    out: List[Tuple[str, float, float, bool]] = []
+    out: List[_Partie] = []
     dy = 0.0
 
-    def ajouter(t, corps, sur):
+    def ajouter(t, corps, sur, porteur, dx=0.0):
         t = (t or "").replace("\u200b", "")
         if t:
-            out.append((t, corps, dy, sur))
+            out.append(_Partie(t, corps, dy, sur, porteur, dx))
 
-    ajouter((el.text or "").lstrip(), taille, False)
+    ajouter((el.text or "").lstrip(), taille, False, el)
     for ch in el:
         if _tag(ch) == "tspan":
             dy += _f(ch, "dy", 0.0)
-            ajouter(ch.text, _f(ch, "font-size", taille), (ch.get("text-decoration") or "").strip() == "overline")
-        ajouter(ch.tail, taille, False)
+            ajouter(ch.text, _f(ch, "font-size", taille), (ch.get("text-decoration") or "").strip() == "overline", ch, _f(ch, "dx", 0.0))
+        ajouter(ch.tail, taille, False, el)
     if out:
-        t, corps, d_, sur = out[-1]
-        out[-1] = (t.rstrip(), corps, d_, sur)
-    return [p for p in out if p[0]]
+        out[-1] = out[-1]._replace(texte=out[-1].texte.rstrip())
+    return [p for p in out if p.texte]
 
 
 def _texte_riche(ctx: _Ctx, el, m: Mat, fill):
@@ -608,9 +615,9 @@ def _texte_riche(ctx: _Ctx, el, m: Mat, fill):
     e = m.echelle()
     if not parties or _f(el, "font-size", 12.0) * e < 2.2:
         return
-    f = ctx.police_gras if _f(el, "font-weight", 400.0) >= 600 else ctx.police
-    couleur = fill if fill is not None else HexColor("#000000")
-    largeurs = [string_width(t, f, corps * e) for t, corps, _d, _s in parties]
+    poids, couleur = _f(el, "font-weight", 400.0), fill if fill is not None else HexColor("#000000")
+    polices = [ctx.police_gras if _f(p.porteur, "font-weight", poids) >= 600 else ctx.police for p in parties]
+    largeurs = [p.dx * e + string_width(p.texte, f, p.corps * e) for p, f in zip(parties, polices)]
     x, y = m.pt(_f(el, "x") + _f(el, "dx", 0.0), _f(el, "y") + _f(el, "dy", 0.0))
     ancre = el.get("text-anchor", "start")
     x0 = {"middle": -sum(largeurs) / 2.0, "end": -sum(largeurs)}.get(ancre, 0.0)
@@ -621,21 +628,22 @@ def _texte_riche(ctx: _Ctx, el, m: Mat, fill):
         c.rotate(ang)
     lisere, xl = _couleur(el.get("stroke"), None, ctx.motifs), x0
     if lisere is not None:
-        for (t, corps, dy, _s), w in zip(parties, largeurs):
+        for p, f, w in zip(parties, polices, largeurs):
             c.saveState()
-            c.translate(xl, -dy * e)
-            _lisere(c, t, f, corps * e, lisere, _f(el, "stroke-width", 1.0) * e, "left")
+            c.translate(xl + p.dx * e, -p.dy * e)
+            _lisere(c, p.texte, f, p.corps * e, lisere, _f(el, "stroke-width", 1.0) * e, "left")
             c.restoreState()
             xl += w
     if (el.get("fill") or "").strip().lower() == "none":
         c.restoreState()
         return
-    for (t, corps, dy, sur), w in zip(parties, largeurs):
-        draw_text(c, x0, -dy * e, t, f, corps * e, couleur, "left")
-        if sur:
+    for p, f, w in zip(parties, polices, largeurs):
+        x1, y1, corps = x0 + p.dx * e, -p.dy * e, p.corps * e
+        draw_text(c, x1, y1, p.texte, f, corps, couleur if p.porteur is el else _couleur(p.porteur.get("fill"), couleur, ctx.motifs), "left")
+        if p.surligne:
             c.setStrokeColor(couleur)
-            c.setLineWidth(max(0.25, 0.055 * corps * e))
-            c.line(x0, -dy * e + SURLIGNE * corps * e, x0 + w, -dy * e + SURLIGNE * corps * e)
+            c.setLineWidth(max(0.25, 0.055 * corps))
+            c.line(x1, y1 + SURLIGNE * corps, x0 + w, y1 + SURLIGNE * corps)
         x0 += w
     c.restoreState()
 

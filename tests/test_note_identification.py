@@ -132,7 +132,7 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
     # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
     # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
     # chaque cas — son bandeau « Note de calcul · date · indice »)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures"):
+    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures", "taux"):
         g = plat(tx[0])
         for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
             if plat(lab + val) not in g:
@@ -192,7 +192,7 @@ for mod, e in ETATS.items():
     ec = ecarts(mod, NOTES[mod], e)
     chk(f"{mod} : le nom, le chantier (accents, guillemets, « & »), l'indice C et la date de la note du site, exactement aux "
         f"endroits prévus ({len(pages(NOTES[mod]))} pages) ; rien d'autre", not ec, ec[:4])
-chk("les douze modules qui font leur note sur le site sont contrôlés", set(NOTES) == set(K.NOTE_PDF) and len(NOTES) == 12, sorted(NOTES))
+chk("les modules qui font leur note sur le site sont tous contrôlés", set(NOTES) == set(K.NOTE_PDF), sorted(NOTES))
 
 # ---------------------------------------------------------------- MUTATIONS : chacune doit faire rougir son module
 vrai_infos = NC.infos_du_cas

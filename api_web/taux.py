@@ -924,10 +924,14 @@ def resultat(etat: Dict) -> Dict:
             "elements": elements(etat, resultats)}
 
 
-# ------------------------------------------------------------------ le bordereau CSV
-def telecharger(etat: Dict, quoi: str) -> Optional[Dict]:
+# ------------------------------------------------------------------ les fichiers : le bordereau CSV, la note PDF
+def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
     """« bordereau » : le bordereau de la poutre OUVERTE en CSV (``moteur.bordereau_csv`` : « ; », virgule décimale, les
-    repères, la synthèse par Ø, le total), sous un nom sûr tiré du nom de la poutre. Tout autre ``quoi`` : None."""
+    repères, la synthèse par Ø, le total), sous un nom sûr tiré du nom de la poutre. « note_pdf » : la note de TOUTE la note du
+    site (``note_taux``) ; ``infos`` : son nom, le chantier, l'indice, la date. Tout autre ``quoi`` : None."""
+    if quoi == "note_pdf":
+        from . import note_taux as NT
+        return NT.fichier(etat, infos)
     if quoi != "bordereau":
         return None
     p = _poutre(etat)

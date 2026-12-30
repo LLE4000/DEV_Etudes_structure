@@ -262,11 +262,7 @@ class Style:
         # colonnes de calcul, en flux continu
         fr = cols[0]
         for v in sec.get("verifs", []):
-            if not fr.fits(58):
-                if cols.index(fr) + 1 < len(cols):
-                    fr = cols[cols.index(fr) + 1]
-                elif suivante is not None:
-                    fr = suivante()
+            fr = self._ou_commencer(fr, v, cols, suivante)
             self._titre(d, fr, v)
             fr = self._items(d, fr, v, ms, cols, suivante)
 
@@ -276,29 +272,61 @@ class Style:
                 d.warnings.append(f"{nom} : {f.overflow():.0f} pt")
         return d
 
+    def _besoin(self, fr, v) -> float:
+        """La place qu'il faut à une vérification pour commencer dans ce cadre (pt)."""
+        return 58
+
+    def _ou_commencer(self, fr, v, cols, suivante):
+        """La colonne où une vérification commence : la première qui a la place, sinon la page suivante."""
+        besoin = self._besoin(fr, v)
+        for fr in cols[cols.index(fr):]:
+            if fr.fits(besoin):
+                return fr
+        return suivante() if suivante is not None else fr
+
+    def largeur_colonne(self, sec=None) -> float:
+        """La largeur d'une colonne de calcul de la planche."""
+        sec = sec or {}
+        n = sec.get("n_cols", self.n_cols)
+        zx = self.margin + (sec.get("coupe_w", self.coupe_w) + self.gap if sec.get("bande", True) else 0)
+        return (self.page[0] - self.margin - zx - self.col_gap * (n - 1)) / n
+
+    def _titre_page(self, d, sec, x, y, place, suite):
+        """Le titre d'une page ; ``place`` : la largeur que la pastille et les matériaux lui laissent."""
+        d.t(x, y, f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else ""), self.f_h, sec.get("taille_titre") or 14, self.ink)
+
     def _page_planche(self, d, doc, sec, ms, suite=False):
         """Une page de la planche : l'en-tête, le panneau de gauche (la coupe, puis les données) et les colonnes de calcul,
         vides. Rend (le cadre du panneau, les colonnes). ``suite`` : une page de suite (``planche_suite``), son titre le
-        dit."""
+        dit. ``sec["bande"]`` faux : pas de panneau, les colonnes prennent toute la largeur."""
         S = self
         W, H = d.W, d.H
         m = S.margin
 
         # en-tête
         y = H - m - 2
+        etat = (sec.get("etat") or "").upper()
+        mat = f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /")
+        wc = d.w(etat, S.f_v, 6.6) + 14 if etat else 0
         d.t(m, y, doc.get("bureau", ""), S.f_v, 8.4, S.ink)
         d.t(W - m, y, f"{doc.get('date', '')} · indice {doc.get('indice', '')}",
             S.f_b, 8, S.mut, "right")
-        d.t(m, y - 18, f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else ""), S.f_h, 14, S.ink)
-        wc = 0
-        if sec.get("etat"):
-            wc = chip(d, W - m, y - 20, sec["etat"].upper(), S.f_v, 6.6,
-                      "#FFFFFF", self.coul_etat(sec), align="right")
-        mat = f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /")
+        self._titre_page(d, sec, m, y - 18, W - 2 * m - wc - (d.w(mat, S.f_v, 8) + 16 if mat else 0) - 8, suite)
+        if etat:
+            chip(d, W - m, y - 20, etat, S.f_v, 6.6, "#FFFFFF", self.coul_etat(sec), align="right")
         if mat:
-            d.t(W - m - wc - 8, y - 16, mat, S.f_v, 8, S.ink, "right")
+            d.t(W - m - (wc + 8 if wc else 0), y - 16, mat, S.f_v, 8, S.ink, "right")
         d.line(m, y - 28, W - m, y - 28, S.ink, 1.0)
         top = y - 38
+        n_cols, gw = sec.get("n_cols", S.n_cols), self.largeur_colonne(sec)
+
+        def colonnes(zx):
+            cols = [Frame(zx + i * (gw + S.col_gap), top, gw, m) for i in range(n_cols)]
+            for fr in cols[1:]:
+                d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2, S.rule, 0.45)
+            return cols
+        if not sec.get("bande", True):
+            return Frame(m, top, 0, m), colonnes(m)
 
         # colonne de gauche : figure puis données, sur fond sobre.
         # Extension rétro-compatible (notes acier) : une section peut fournir
@@ -330,16 +358,7 @@ class Style:
         C.down(8)
         self._data(d, ms, C.x, C.y, C.w, blocs)
 
-        # colonnes de calcul, en flux continu
-        n_cols = sec.get("n_cols", S.n_cols)
-        zx = m + cw + S.gap
-        gw = (W - m - zx - S.col_gap * (n_cols - 1)) / n_cols
-        cols = [Frame(zx + i * (gw + S.col_gap), top, gw, m)
-                for i in range(n_cols)]
-        for fr in cols[1:]:
-            d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2,
-                   S.rule, 0.45)
-        return C, cols
+        return C, colonnes(m + cw + S.gap)
 
     # ---------------------------------------------------------- fragments
     def _data(self, d, ms, x, y, w, blocs, size=7.6, gap=14):

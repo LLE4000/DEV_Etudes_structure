@@ -445,7 +445,7 @@ for nom, etat in ETATS.items():
 chk(f"bordereau CSV : text/csv, nom sûr, il se relit et redonne les nombres du moteur et de l'écran ({len(ETATS)} états)", not mal, mal[:3])
 o = req(action="telecharger", etat=note(nom="P1/2 : RDC"), quoi="bordereau")
 chk("bordereau CSV : le nom du fichier est sûr (« Bordereau P1-2 - RDC.csv »)", o["fichier"]["nom"] == "Bordereau P1-2 - RDC.csv", o["fichier"]["nom"])
-chk("bordereau CSV : un autre fichier demandé est refusé en clair", req(action="telecharger", etat=E0, quoi="note_pdf")["ok"] is False)
+chk("bordereau CSV : un autre fichier demandé est refusé en clair", req(action="telecharger", etat=E0, quoi="tableau")["ok"] is False)
 
 
 # ====================================================================== 9. de bout en bout : la poutre reçue
