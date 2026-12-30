@@ -161,7 +161,7 @@ except Exception as x:                       # noqa: BLE001
 chk("SDR-02 · une note de deux cas (le sain ouvert, le trop long à côté) — avant : statut de la note « Conforme » ; après : « Calcul impossible »",
     "Calcul impossible" in statut2 and "Conforme" not in statut2, statut2)
 chk("SDR-02 · un nombre non fini à côté d'une formule s'écrit « — » (_fr_moteur) — avant : ValueError",
-    S._fr_moteur(float("nan"), 1) == "—" and S._fr_moteur(float("inf"), 0) == "—" and S._fr_moteur(490.5, 0) == "491")
+    S.SM._fr_moteur(float("nan"), 1) == "—" and S.SM._fr_moteur(float("inf"), 0) == "—" and S.SM._fr_moteur(490.5, 0) == "491")
 try:
     pdf = S.telecharger(etat("C1", {"L_rec": 4500}), "note_pdf", {"nom": "x"})
     note_ok = isinstance(pdf, dict) and pdf.get("type") == "application/pdf"
@@ -407,7 +407,7 @@ chk("SDR-19 · « valeur »: NaN (JSON brut) — avant : {ok: false, « ValueErr
     "la note intacte (V = 60)", o19.get("ok") is True and "Nombre illisible" in (o19.get("message") or "") and o19["etat"]["cas"][0]["efforts"]["V"] == 60.0,
     {k: o19.get(k) for k in ("ok", "erreur", "message")})
 chk("SDR-19 · resume.gouvernant est du texte brut, à échapper à l'affichage, comme dans tous les modules : dit dans la docstring de resume_note",
-    "TEXTE BRUT" in (S.resume_note.__doc__ or ""))
+    "TEXTE BRUT" in (S.SR.resume_note.__doc__ or ""))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

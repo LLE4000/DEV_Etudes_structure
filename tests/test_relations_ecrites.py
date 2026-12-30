@@ -322,13 +322,13 @@ finally:
 chk(f"témoin — le départage de la grue retiré : « {_txt} », la règle la voit fausse", bool(RR.fausses(_txt)), _txt)
 
 from api_web import sol as SOL  # noqa: E402
-_vrai = SOL._vtab
-SOL._vtab = lambda entetes, lignes, gov=-1: _vrai(entetes, lignes, gov).replace('<th class="fo">', '<th class="">')  # avant
+_vrai = SOL.SR._vtab
+SOL.SR._vtab = lambda entetes, lignes, gov=-1: _vrai(entetes, lignes, gov).replace('<th class="fo">', '<th class="">')  # avant
 try:
     _t = {}
     balayer(("sol",), tables=_t)
 finally:
-    SOL._vtab = _vrai
+    SOL.SR._vtab = _vrai
 chk("témoin — l'en-tête du sol rendu sans la classe de ses cases : la garde voit les valeurs glisser d'une colonne "
     "(« k [kN/m³] » au-dessus de k en MN/m³)", any("k [kN/m³]" in x for _c, x in _t.get("sol", {}).get("decalees", ())),
     _t.get("sol", {}).get("decalees", ())[:2])

@@ -7894,7 +7894,10 @@ const principal = async () => {
         await pg.screenshot({ path: path.join(OUT, `site_soudures_${np}_fin_${nf}.png`) }).catch(() => {});
         A('aucune erreur de console', !erreursS.length, erreursS.join(' | '));
         for (const [k, m] of Object.entries(mesures)) {
-          A(`${k} : aucune étiquette du dessin n'en couvre une autre (${m.etiquettes} vues)`, !m.chevauchements.length, m.chevauchements.slice(0, 4).join(' ; '));
+          // (30/12/2026, audit A6 : le nombre d'étiquettes vues sort du nom — il bougeait d'un passage à l'autre, un panneau qui s'ouvre en
+          //  cache une ou deux — et devient une exigence : il y en a, sauf sur la feuille des préréglages, où rien n'est encore dessiné)
+          A(`${k} : aucune étiquette du dessin n'en couvre une autre`, !m.chevauchements.length && (m.etiquettes > 0 || k === 'P1_neuf'),
+            m.chevauchements.slice(0, 4).join(' ; ') || `${m.etiquettes} étiquette(s) vue(s)`);
           if (!m.ouvert) A(`${k} : au repos, aucun texte du dessin hors de la toile`, !m.textesCoupes.length, m.textesCoupes.slice(0, 5).join(' ; '));
           A(`${k} : pas de défilement de côté`, !m.horsEcran);
         }

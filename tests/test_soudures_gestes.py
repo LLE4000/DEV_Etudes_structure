@@ -179,7 +179,7 @@ for nom, dp, attendu, noms, vy in (("symétrie", {"mode": "symetrie", "symetrie_
                                    ("efforts par plat", par_plat, t_un * 40 / 65, ["S1 avant", "S1 arrière", "S2"], "Vy −40 kN")):
     a = copy.deepcopy(ancien)
     a["cas"][0]["params"]["deux_plats"] = copy.deepcopy(dp)
-    a["cas"].append(S.cas_neuf("S2"))
+    a["cas"].append(S.SE.cas_neuf("S2"))
     avant = ET.verifier(a["cas"][0])["taux_max"]
     n = S.normaliser(json.loads(json.dumps(a)))
     chk(f"une note d'avant ({nom}) : relue, même taux, la charge montrée est la charge calculée, les autres cas gardés",
@@ -289,7 +289,7 @@ chk("… « Recouvrement » : βLw,1 = 1,2 − 0,2·700/450 = 0,889 sur la verti
     [(a, round(b, 3)) for a, b in r["pieces"]["gorges"]] == [(8.0, 1.0), (3.0, 0.889)], r["pieces"].get("gorges"))
 # une arête saisie en deux morceaux alignés reste UNE longueur (2 × 400, a 3 : 800 > 450)
 P2 = {"elements": [dict(S.LB.ELEMENT_SEGMENT, nom=n, x1=x, y1=0.0, x2=x + 400.0, y2=0.0, a=3.0) for n, x in (("un", 0.0), ("deux", 400.0))]}
-c2 = dict(S.cas_neuf("S1"), params=dict(S.cas_neuf("S1")["params"], **P2), efforts=dict(S.EFFORTS_ZERO, Vx=50.0), ecran={})
+c2 = dict(S.SE.cas_neuf("S1"), params=dict(S.SE.cas_neuf("S1")["params"], **P2), efforts=dict(S.SE.EFFORTS_ZERO, Vx=50.0), ecran={})
 chk("deux segments de 400 mm bout à bout, alignés, a 3 : une longueur de 800 mm, la question se pose", question(ET.verifier(c2)) == ["recouvrement:un + deux"],
     question(ET.verifier(c2)))
 # un gabarit personnalisé porte sa réponse ; ce qu'on y AJOUTE ou ALLONGE repose la question

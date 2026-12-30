@@ -18,7 +18,7 @@ QUATRE MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documen
 - ``MOTIF_MILLIERS`` : une valeur d'au moins quatre chiffres devant son unité, sans l'espace de ses milliers (« = 1057,8 kN »,
   « 2065718 mm³ ») — 20 512 lieux dans huit genres de notes, à côté de tableaux qui écrivent « 1 057,8 » ; le kit la pose
   (``acier.ecriture.milliers``). Le jeu d'essai FIGÉ du kit, qui n'est la note d'aucun module, en est exclu par son genre
-  (« kit » : strictement celui de l'export d'origine, ndc_pdf/data.py).
+  (« kit » : strictement celui de l'export d'origine, tests/outils_notes/etalon_kit.py).
 
 Ce que les autres parts de l'étape corrigent en même temps est NOMMÉ dans ``PAS_ENCORE_NOMBRES`` et ``PAS_ENCORE_MILLIERS`` (deux
 listes qui ne font que rétrécir : tests/test_point_decimal_notes.py) et compté, jamais inscrit à un registre."""

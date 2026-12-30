@@ -104,13 +104,13 @@ class DessinCroquis:
         # (lot DH, K1.3) la place des étiquettes d'abord (``croquis.mise_en_place``) : le nom de l'axe neutre sans place
         # libre va dans la légende — si elle demande alors plus de lignes que sa hauteur prévue, elle les prend au croquis
         # (qui se replace), jamais sous le cadre de la vue
-        place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
+        place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt)
         if place is not None:
             besoin = _h_legende(len(_lignes(mots_legende(self.sc, place["legende"], place["s"]), taille, w)), taille)
             if besoin > hl + 1e-6:
                 hl = besoin
-                place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
-        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, libre=True, taux=self.taux, place=place)
+                place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt)
+        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, taux=self.taux, place=place)
         lignes = _lignes(mots_legende(self.sc, r["legende"], r["s"]), taille, w)
         yy = y + hl - taille
         for ln in lignes:
@@ -128,7 +128,7 @@ def croquis(sc: Dict, fs: float = 0.0, taux: bool = True) -> DessinCroquis:
     taille = CQ.PETIT * kt
     h = min(CQ.hauteur_libre(sc, LARGEUR, kt), H_MAX * LARGEUR)
     m = CQ.marges(kt)
-    place = CQ.mise_en_place(sc, 0.0, 0.0, LARGEUR, h, kt, libre=True) if h - m["t"] - m["b"] < PLAT * LEAD * taille else None
+    place = CQ.mise_en_place(sc, 0.0, 0.0, LARGEUR, h, kt) if h - m["t"] - m["b"] < PLAT * LEAD * taille else None
     mots = mots_legende(sc, place["legende"], place["s"]) if place else mots_legende(sc, CQ.legende(sc, CQ.calcule(sc)), None)
     hl = _h_legende(len(_lignes(mots, taille, LARGEUR)), taille)
     return DessinCroquis(sc, kt, LARGEUR, h + hl, hl, taux)

@@ -160,7 +160,7 @@ for nom, e in ETATS.items():
         m_ = re.search(r'<article class="sdr-carte" data-statut="[^"]*" data-niveau="(\w+)">.*?<span class="sdr-taux"[^>]*>([^<]+)</span>', r["resultat"], re.S)
         v = (m_.group(1), O.norm(html.unescape(m_.group(2)))) if m_ else None
         if site.get("taux_max") is not None:
-            if (v is None or v[0] != S.niveau_cas(site) or v[1] != O.norm(TX(site["taux_max"]))
+            if (v is None or v[0] != S.SR.niveau_cas(site) or v[1] != O.norm(TX(site["taux_max"]))
                     or O.norm(f"{NT.STATUTS[site['statut']][0]} η max {TX(site['taux_max'])}") not in b1
                     or O.norm(CA.texte_point(cas_i, site))[1:] not in b1):
                 ecarts.append((nom, i, "verdict", v, TX(site["taux_max"]), CA.texte_point(cas_i, site)[:60]))
@@ -168,8 +168,8 @@ for nom, e in ETATS.items():
             ecarts.append((nom, i, "statut", site["statut"]))
         # chaque cordon : sa gorge et son taux, ceux de l'écran (le tableau des cordons : cordon, L déposée, Leff, a, passe, η)
         lignes = O.lignes_resultat(r["resultat"])
-        par_nom = {S._maj(ch["nom"]): ch for ch in site["chaines"]}
-        lectures = {x["libelle"] for x in S.comparaison(site)}
+        par_nom = {S.SM._maj(ch["nom"]): ch for ch in site["chaines"]}
+        lectures = {x["libelle"] for x in S.SM.comparaison(site)}
         for nom_l, piece, niv, txt in lignes:
             ch = par_nom.get(nom_l)
             if ch is not None:

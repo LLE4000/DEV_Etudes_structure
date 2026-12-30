@@ -306,13 +306,13 @@ def ecran_k26():
         sorted(set(v[3:] for v in vus))[:6])
     # mutation : « (P-3) » remis dans la phrase de l'effort tranchant du plancher — le contrôle rougit
     from api_web import plancher as PLA
-    vrai = PLA._texte_p3
+    vrai = PLA.PF._texte_p3
     if vrai is not None:
-        PLA._texte_p3 = lambda *a, **k: "(P-3) " + vrai(*a, **k)
+        PLA.PF._texte_p3 = lambda *a, **k: "(P-3) " + vrai(*a, **k)
         try:
             rouges, _ = reperes_ecran(("plancher",), exemples=False)
         finally:
-            PLA._texte_p3 = vrai
+            PLA.PF._texte_p3 = vrai
         chk(f"mutation « (P-3) » remis dans la phrase de l'effort tranchant du plancher : le contrôle K2.6 rougit ({len(rouges)})",
             any(v[3] == "repère interne « P-n »" for v in rouges), rouges[:2])
 

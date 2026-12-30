@@ -186,7 +186,7 @@ for cause, ks in A_LA_MAIN.items():
     r, p = REP[cause]
     f = r["etat"]["fondations"][0]
     for i, (s, k) in enumerate(zip(f["sondages"], ks)):
-        moi = k_main(profil(s), f["B"], f["L"], f["q"], M._assise(f, s))
+        moi = k_main(profil(s), f["B"], f["L"], f["q"], M.SM._assise(f, s))
         lu = p["blocs"][0]["lignes"][i][2]
         if (k is None) != isinstance(moi, str) or (k is None and lu != "—") or (k is not None and (abs(moi - k) > 0.01 or lu != f"{C.fr(k, 2)} MN/m³")):
             fautes.append((cause, s["nom"], k, moi, lu))
@@ -269,7 +269,7 @@ for _ in range(120):
     niveaux[c["niveau"]] += 1
     moi = {}
     for i, s in enumerate(f["sondages"]):
-        moi[i] = {pz: k_main(profil(s), f["B"], f["L"], f["q"], M._assise(f, s), pos=pz) for pz in ST.POSITIONS}
+        moi[i] = {pz: k_main(profil(s), f["B"], f["L"], f["q"], M.SM._assise(f, s), pos=pz) for pz in ST.POSITIONS}
     pos = f["position"]
     bons = [i for i in moi if not isinstance(moi[i][pos], str)]
     sans_k += len(moi) - len(bons)
@@ -384,9 +384,9 @@ chk("… versé, l'essai résume de nouveau ses mesures : la réserve tombe", no
     req(action="modifier", etat=apres["etat"], chemin=["sondages", str(i_per), "import", "valider"], valeur=1)["etat"])["reserves"]))
 f_ = copy.deepcopy(r["etat"]["fondations"][0])
 s_ = f_["sondages"][i_per]
-e1 = M._ecart_tableau(f_, s_)
+e1 = M.SE._ecart_tableau(f_, s_)
 s_["points"] = [[z_, q_ * (1.6 if z_ > f_["D"] + 1.0 else 1.0), fs_] for z_, q_, fs_ in s_["points"]]
-e2 = M._ecart_tableau(f_, s_)
+e2 = M.SE._ecart_tableau(f_, s_)
 chk("deux essais aux MÊMES couches et aux mesures différentes : chacun son écart (l'écart gardé d'une requête à l'autre ne passe pas de l'un à l'autre)",
     e1 is not None and e2 is not None and abs(e1 - e2) > 0.02, (e1, e2))
 
@@ -402,8 +402,8 @@ for pas in (0.05, 0.25):
                        + "\n".join(f"{z_};{x_:.3f}" for z_, x_ in zip(zs, qs)).replace(".", ",")), (["sondages", "0", "import", "valider"], 1)):
             M.modifier(e_, c_, v_)
         n += 1
-        x = M._ecart_tableau(e_["fondations"][0], e_["fondations"][0]["sondages"][0])
-        fausses += [(pas, x)] if x is not None and abs(x) > M.ECART_ALERTE else []
+        x = M.SE._ecart_tableau(e_["fondations"][0], e_["fondations"][0]["sondages"][0])
+        fausses += [(pas, x)] if x is not None and abs(x) > M.SS.ECART_ALERTE else []
 chk(f"{n} essais au pas de 5 et de 25 cm sous une petite semelle, à peine versés : aucun n'est dit « ne résument plus l'essai » (R-sol-11 : la limite à 3,125 m, arrondie à 3,12, faisait passer une "
     "tranche d'une couche à l'autre ; k 17 % trop petit, sans geste pour en sortir)", not fausses, fausses[:4])
 
@@ -423,17 +423,17 @@ with mute(M, "_sur_k_calcules", lambda res: res):
 with mute(M, "_graves", lambda f_, res: []):
     chk("mutation « pas de liste des messages graves » : les huit notes redeviennent « Consultation », sans réserve",
         all(etat_de(r_["etat"])[:2] == ("Consultation", []) for r_, _p in REP.values()), [etat_de(r_["etat"])[:2] for r_, _p in REP.values()])
-with mute(M, "_k_lus", lambda res, pos: [r_ for r_ in res["resultats"] if r_["zones"][pos]["k_haut_MNm3"] > 0]), mute(M, "_sur_k_calcules", lambda res: res):
+with mute(M.SR, "_k_lus", lambda res, pos: [r_ for r_ in res["resultats"] if r_["zones"][pos]["k_haut_MNm3"] > 0]), mute(M, "_sur_k_calcules", lambda res: res):
     chk("mutation « une seule borne suffit » : k = 2,83 à 15,44 pour l'ensemble", M.page_resultats(deux_["etat"])["k"][0] < 3.0, M.page_resultats(deux_["etat"])["k"])
-ecart_ = M._ecart_tableau
-with mute(M, "_ecart_tableau", lambda f1_, s1_: ecart_(f1_, s1_) if s1_["import"] is None else None):
+ecart_ = M.SE._ecart_tableau
+with mute(M.SE, "_ecart_tableau", lambda f1_, s1_: ecart_(f1_, s1_) if s1_["import"] is None else None):
     chk("mutation « un essai à l'aperçu ne se mesure pas » : « Redécouper » cliqué, la réserve tombe", M.page_resultats(apres["etat"])["reserves"] == [], M.page_resultats(apres["etat"])["reserves"])
 sans_mesures = json.dumps
-with mute(M.json, "dumps", lambda x, **k: sans_mesures(x[:-1] if isinstance(x, list) and len(x) == 6 and isinstance(x[-1], list) else x, **k)):
+with mute(json, "dumps", lambda x, **k: sans_mesures(x[:-1] if isinstance(x, list) and len(x) == 6 and isinstance(x[-1], list) else x, **k)):
     s_["points"] = [[z_, q_ * 1.7, fs_] for z_, q_, fs_ in s_["points"]]
-    m1 = M._ecart_tableau(f_, s_)
+    m1 = M.SE._ecart_tableau(f_, s_)
     s_["points"] = [[z_, q_ * (0.4 if z_ > f_["D"] + 1.0 else 1.0), fs_] for z_, q_, fs_ in s_["points"]]
-    chk("mutation « l'écart gardé sans les mesures » : le second essai prend l'écart du premier", M._ecart_tableau(f_, s_) == m1)
+    chk("mutation « l'écart gardé sans les mesures » : le second essai prend l'écart du premier", M.SE._ecart_tableau(f_, s_) == m1)
 with mute(M.Q, "au_cm", lambda z_: round(z_, 2)):
     e_ = M.nouvel_etat()
     for c_, v_ in ((["B"], "0,8"), (["L"], "0,8"), (["D"], "1,5"), (["sondages", "0", "colle"], "Profondeur (m);qc (MPa)\n" + "\n".join(f"{0.25 * i:.2f};{12.0 if i <= 12 else 0.6}" for i in range(1, 41)).replace(".", ",")),
@@ -442,9 +442,9 @@ with mute(M.Q, "au_cm", lambda z_: round(z_, 2)):
     chk("mutation « la limite arrondie au pair » : l'essai à peine versé redevient « ne résument plus l'essai »", any("résument plus" in x for x in M.page_resultats(e_)["reserves"]))
 with mute(M, "_hors_sol", lambda f_: []):
     chk("mutation « le terrain sous l'assise ne dit rien » : « Consultation », sans réserve", etat_de(e_cote)[:2] == ("Consultation", []), etat_de(e_cote))
-with mute(M, "ECART_ALERTE", 9.0):
+with mute(M.SS, "ECART_ALERTE", 9.0):
     chk("mutation « pas de seuil d'écart » : des couches périmées repassent en « Consultation »", etat_de(e_per)[:2] == ("Consultation", []), etat_de(e_per))
-with mute(M, "_avis_mesures", lambda pts: []):
+with mute(M.SE, "_avis_mesures", lambda pts: []):
     chk("mutation « mesures non contrôlées » : l'essai en t/m² sans unité repasse en « Consultation »", etat_de(REP["mesures hors de ce qu'un cône mesure"][0]["etat"])[:2] == ("Consultation", []))
 chk("après les mutations, les huit notes sont revenues", all(etat_de(r_["etat"])[:2] == ("À compléter", p_["reserves"]) for r_, p_ in REP.values()))
 

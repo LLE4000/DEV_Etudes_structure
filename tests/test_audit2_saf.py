@@ -566,7 +566,7 @@ def grue_06():
              (("rapide", "q = 60 kPa · w = 10 mm"), ("cpt", "illisible"), ("plat", "plat 200 × 200 mm · α = 0,5"))]
     chk("une méthode sans semelle (k = q / w, plat) : aucune réserve de taille ; un profil dont la semelle ne se lit pas : « taille de la semelle non connue »",
         libre == [[], ["taille de la semelle non connue"], []], libre)
-    chk("les positions sont celles du module de sol", [(k, lab) for k, lab, _ in M.SS.POSITIONS_SOL] == [(k, v) for k, v in SOL.ST.POSITIONS.items() if k != "centre"])
+    chk("les positions sont celles du module de sol", [(k, lab) for k, lab, _ in M.SS.POSITIONS_SOL] == [(k, v) for k, v in SOL.SM.ST.POSITIONS.items() if k != "centre"])
 
 
 def grue_03():

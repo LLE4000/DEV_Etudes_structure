@@ -61,7 +61,7 @@ def note(*saisies):
 
 
 def calc(e):
-    return W._calculer(e, W._cas(e)).get("res") or {}
+    return W._calculer(e, W.PS._cas(e)).get("res") or {}
 
 
 def ecran(e):
@@ -78,7 +78,7 @@ def nu(h) -> str:
 def pages(e) -> list:
     """Le texte de chaque page de la note PDF du cas ouvert (pymupdf), à l'espace ordinaire."""
     import pymupdf  # noqa: E402 — la lecture du PDF par une suite
-    pdf = NT.generer_note(e, W._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})
+    pdf = NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         return [" ".join(pg.get_text().split()) for pg in doc]
 
@@ -508,7 +508,7 @@ def b03_proposition():
     """Une filière proposée, ou étoilée, ne laisse pas l'élément « à vérifier » quand une autre lève la réserve : SP 320-6, 110 kN en
     x = 1,5 m (non conforme) ; et sous 95 kN, aucun plateau n'a l'étoile (il laisse H4 porter toute la charge en zone fissurée)."""
     e = note(*hourdis("9", "SP 320-6"), *etancon("110", "1,5", "4,2", "300"), *TOLE)
-    cas = W._cas(e)
+    cas = W.PS._cas(e)
     c = W._calculer(e, cas)
     prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
     OP.appliquer_proposition(cas, prop)
@@ -776,7 +776,7 @@ def b08_ecran():
             # (26/12/2026 — la suite SUIT : les milliers séparés, « 1 157,2 »)
             "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1 157,2 − 34,4)) = 58,49 kN" in v,
             "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": ecrit("V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed", p2)}
-    cas = W._cas(e)
+    cas = W.PS._cas(e)
     c = W._calculer(e, cas)
     prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
     if prop["trouve"]:
@@ -853,7 +853,7 @@ def b07_anciennes():
     Sans E : celui du matériau, ou une donnée manquante nommée — jamais 210 000 MPa sous un bois."""
     e = ancienne("Bois C24", 210000.0)
     r_, p1 = nu(W.resultat(e)["resultat"]), pages(e)[0]
-    avis = {(m, E, t): len(W._calculer(x, W._cas(x)).get("avis", ["erreur"])) for m, E, t in (
+    avis = {(m, E, t): len(W._calculer(x, W.PS._cas(x)).get("avis", ["erreur"])) for m, E, t in (
         ("Bois C24", 210000.0, "filiere"), ("Bois C24", 7400.0, "filiere"), ("Azobé", 17000.0, "filiere"), ("Azobé", 210000.0, "filiere"),
         ("OSB", 210000.0, "filiere"), ("OSB", 4930.0, "filiere"), ("Autre", 210000.0, "filiere"), ("S235", 11000.0, "filiere"),
         ("S235", 210000.0, "filiere"), ("Bois C24", 210000.0, "plateau")) for x in (ancienne(m, E, t),)}
@@ -967,7 +967,7 @@ FILIERE_LOURDE = hourdis("7,2", "SP 265-6X") + etancon("60", "3,6", "4,2")
 
 def sans_poids(e):
     """Le même cas, ses répartiteurs sans masse."""
-    pl, ch, rp, pa, _ = ET.construire(e, W._cas(e))
+    pl, ch, rp, pa, _ = ET.construire(e, W.PS._cas(e))
     for r in rp.values():
         r.masse = 0.0
     return V.verifier(pl, ch, rp, pa)
@@ -995,7 +995,7 @@ def b22_proposition():
     vus, ecarts = {}, []
     for type_, L, P in (("SP 265-6X", 7.2, 60), ("SP 200-6X", 6.6, 34), ("SPN 200-6x", 8.1, 60), ("SP 265-8X", 7.4, 80), ("SP 320-6X", 9.0, 70)):
         e = note(*hourdis(str(L), type_), *etancon(str(P), str(L / 2), "4,2", "150"))
-        cas = W._cas(e)
+        cas = W.PS._cas(e)
         c = W._calculer(e, cas)
         prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
         if not prop["trouve"]:
@@ -1311,7 +1311,7 @@ def b23_ecran():
     s = W.resultat(e)
     v, (p1, p2) = nu(s["volets"]), pages(e)
     res = calc(e)
-    seul = W._taux_cible(dict(res, elements=[dict(x, taux=0.0) for x in res["elements"]]), W._cas(e), ref="T1")[0]
+    seul = W._taux_cible(dict(res, elements=[dict(x, taux=0.0) for x in res["elements"]]), W.PS._cas(e), ref="T1")[0]
     biais = nu(W.resultat(note(*DALLE23, *etancon("80", "2,3", "4,6", "150"), *etancon("80", "2,7", "5", "150", 1)))["volets"])
     dits = {"fenêtre": "Sous T1 + T2 + T3 + T4 · enveloppe a × b = 350 × 350 mm P = Σ P = 60,00 + 60,00 + 60,00 + 60,00 = 240,00 kN" in v,
             "u1": "u 1 = 2·(a + b) + 2π·2d = 2 × (350 + 350) + 4π × 170 = 3 536 mm" in v, "η": "η p = 0,599 N/mm² / 0,602 N/mm² = 99 %" in v,
@@ -1357,7 +1357,7 @@ def c10_source():
     vus = [e["dalle"]["gamma_s"], e["predalle"]["gamma_s"], M.DalleBA(nom="D", L=5.0).gamma_s, M.Predalle(nom="P", L=5.0).gamma_s,
            MD.nouvelle_dalle()["gamma_s"], EP.DEFAUTS_POUTRE["gamma_s"]]
     ecrits = []
-    for f in sorted(glob.glob("plancher/charges/*.py")) + ["api_web/plancher.py", "api_web/dessin_plancher.py"]:
+    for f in sorted(glob.glob("plancher/charges/*.py")) + sorted(glob.glob("api_web/plancher*.py")) + ["api_web/dessin_plancher.py"]:
         with open(f, "rb") as fh:
             ecrits += [(f, t.start[0]) for t in tokenize.tokenize(fh.readline) if t.type == tokenize.NUMBER and t.string in ("1.15", "434.8", "434.78")]
     return vus == [1.5] * 6 and not ecrits, (vus, ecrits)
@@ -1508,7 +1508,7 @@ def c12_poids_et_torsion():
     fil = pages(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("HEB 140", "3,6", "3,6", "4,2")))[1]
     e = note(*hourdis("10", "SP 400-5"), *POSES, *etancon("58", "2,3", "4,5", "300"), *TOLE)
     t, p1 = lignes(calc(e), "torsion")[0], pages(e)[0]
-    a = W._calculer(e, W._cas(e))["plancher"].ames
+    a = W._calculer(e, W.PS._cas(e))["plancher"].ames
     fr = lambda x, n: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
     dits = [f"b = {fr(a['b'] * 1e3, 1)} mm", f"b_w = {fr(a['b_w'] * 1e3, 1)} mm", f"Σb_w = {fr(a['somme'] * 1e3, 1)} mm",
             f"torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kN·m, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
@@ -1632,7 +1632,7 @@ def r_fenetre():
         e = fil_bois(100, 200, "10", 150, "3", "2,4", y_f=y_f, sens=sens)
         if not bois:
             W._faire(e, (["filieres", 0, "nom"], "HEB 140"))
-        t = nu(W._fen_filiere(W._cas(e), W._calculer(e, W._cas(e))))
+        t = nu(W.PF._fen_filiere(W.PS._cas(e), W._calculer(e, W.PS._cas(e))))
         vus[nom] = ("un ressort par élément" in t) == (sens == "y") and ("Écrasement sous T1" in t) == bois and ("dans le sens porteur, L =" in t) == (sens == "x")
     return all(vus.values()), vus
 
@@ -1653,7 +1653,7 @@ def r_module_nul():
             d = json.loads(json.dumps(e))
             d["fiches"]["repartiteurs"][0]["E"] = E
             d = W.normaliser(d)
-            rendus.append((d["fiches"]["repartiteurs"][0]["E"], W.hors_bornes(d, W._cas(d)), calc(d).get("taux_max")))
+            rendus.append((d["fiches"]["repartiteurs"][0]["E"], W.hors_bornes(d, W.PS._cas(d)), calc(d).get("taux_max")))
         vus[nom] = rendus[0] == rendus[1] == rendus[2] and rendus[0][:2] == (None, []) and pres(rendus[0][2], calc(e)["taux_max"], 1e-9)
     return all(vus.values()), vus
 
@@ -1665,7 +1665,7 @@ def r_balayage():
     """La note d'exemple « hourdis » est « À vérifier · 96 % » (H2, H3 et H7 en zone fissurée) à la place de l'engin, x = 3,60 : aucune position n'est
     admissible, et les quatre positions du milieu ne sont qu'à vérifier. La phrase le dit, à l'écran et dans la note ; le bandeau les peint en ocre."""
     e = W.exemple("hourdis")
-    b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
+    b = OP.balayage(e, W.PS._cas(e), calc(e), "E1")["balayage"]
     dit = "Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle."
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"]
     # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le bandeau est composé pour chaque feuille (PC, tablette, téléphone — part E2b) ; ses
@@ -1698,10 +1698,10 @@ def r_balayage_relation(n=14):
         r = calc(e)
         if r["statut"] == "refus":
             continue
-        b = OP.balayage(e, W._cas(e), r, "E1")["balayage"]
+        b = OP.balayage(e, W.PS._cas(e), r, "E1")["balayage"]
         bon, _, reserve = OP.legende_balayage(b).partition(" ; à vérifier : ")
         reserve = bon if bon.startswith("Positions à vérifier ") else reserve
-        c0, x0 = W._cas(e)["charges"][0], W._cas(e)["charges"][0]["x"]
+        c0, x0 = W.PS._cas(e)["charges"][0], W.PS._cas(e)["charges"][0]["x"]
         for pt in b["points"][::3]:
             c0["x"] = pt["x"]
             d = calc(e)

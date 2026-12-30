@@ -96,7 +96,7 @@ REGLES = (
     ("dalle", _R(r"^(beton/(dalle|predalle)/|beton/treillis\.py$|api_web/(dalle|dalle_nappes|dalle_positions|dessin_dalle|"
                  r"note_dalle|plaque_compact|dalle_predalle|dessin_predalle)\.py$|"
                  r"site/web/css/modules/dalle\.css$)")),
-    ("plancher", _R(r"^(plancher/|api_web/(plancher|dessin_plancher)\.py$|site/web/css/modules/plancher\.css$)")),
+    ("plancher", _R(r"^(plancher/|api_web/(plancher\w*|dessin_plancher)\.py$|site/web/css/modules/plancher\.css$)")),
     ("fondation_grue", _R(r"^(beton/fondation_grue/|api_web/(fondation_grue|note_fondation_grue)\.py$|"
                           r"site/web/css/modules/fondation_grue\.css$|site/web/js/(plans|plans-travailleur)\.js$)")),
     ("taux", _R(r"^(beton/taux/|api_web/(taux|dessin_taux)\.py$|site/web/css/modules/taux\.css$)")),
@@ -120,7 +120,7 @@ REGLES = (
     ("soudures", _R(r"^(acier/soudures/|api_web/soudures\w*\.py$|site/web/css/modules/soudures\.css$|site/web/js/soudures\w*\.js$)")),
     ("garde_corps", _R(r"^(acier/garde_corps/|api_web/garde_corps(_dessin)?\.py$|site/web/css/modules/garde_corps\.css$)")),
     ("bois", _R(r"^(bois/|api_web/(bois|dessin_bois|note_bois)\.py$|site/web/css/modules/bois\.css$)")),
-    ("sol", _R(r"^(sol/|api_web/(sol|dessin_sol)\.py$|site/web/css/modules/sol\.css$)")),
+    ("sol", _R(r"^(sol/|api_web/(sol|sol_\w+|dessin_sol)\.py$|site/web/css/modules/sol\.css$)")),
     # le Générateur SAF : le moteur et l'écriture des fichiers (saf/), l'écran, la note, et les gestes du plan (plan.js :
     # glisser, tourner, cote à taper), que lui seul câble aujourd'hui. Les châssis de grue (grues/) sont une bibliothèque
     ("saf", _R(r"^(saf/|api_web/(saf|saf_saisie|saf_resultat|saf_armatures|saf_bandes|dessin_saf|dessin_armatures|dessin_efforts_saf|note_saf)\.py$|"

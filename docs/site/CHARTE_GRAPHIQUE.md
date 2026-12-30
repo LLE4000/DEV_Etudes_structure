@@ -273,14 +273,15 @@ sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/t
 pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
 autre. On regarde les notes avant de refaire leurs témoins.
 
-### Ce qui reste : 275 tailles écrites à l'appel
+### Ce qui reste : 244 tailles écrites à l'appel
 
-Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 275
-dans 19 fichiers, pour 32 valeurs (8 pt : 65 fois ; 7,6 pt : 23 ; 8,6 pt : 20 ; 6,6 pt : 18) — 323 dans 24 fichiers
-jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles : celle des notes des poutres et
-des dalles, et la page A4 des notes d'assemblages (`mesures/2026-12-29_notes_retirees_et_copies.md`). Elles
-appartiennent à la mise en page d'UNE note, et plusieurs sont la même fonction recopiée d'une note à l'autre (le
-bandeau d'état, la pastille) : les nommer une à une ferait des centaines de noms pour des copies qui restent à réunir.
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 244
+dans 20 fichiers, pour 32 valeurs (8 pt : 47 fois ; 7,6 pt : 22 ; 8,6 pt : 20 ; 6,6 pt : 15) — 323 dans 24 fichiers
+jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des notes des poutres et des
+dalles, et la page A4 des notes d'assemblages : `mesures/2026-12-29_notes_retirees_et_copies.md`), puis 275 dans 19
+jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin (`ndc_pdf/gabarit.py`).
+Celles qui restent appartiennent à la mise en page d'UNE note : les nommer une à une ferait des dizaines de noms à un
+seul lecteur.
 Elles sont donc COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` : ce registre ne peut
 que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne par ligne.
 
@@ -298,7 +299,7 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 
 ### Ce que cette charte ne gouverne pas encore
 
-- **les 275 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
+- **les 244 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
 - **les interlignes et les couleurs** des notes : la mise en page est `ndc_pdf/styles.Style`, la palette, une seule,
   est la classe `Encre` au pied du même fichier ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du

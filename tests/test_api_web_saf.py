@@ -827,8 +827,8 @@ MUTATIONS = [
     ("dessin_saf.py", '''            bx0, bx1 = max(bx0, x0 + (mx - qx0)), min(bx1, x1 - (qx1 - mx))''', '''            pass''',
      "l'accroche du bord qui ne compte plus les plots (elle pose le châssis où un plot sort de la dalle)"),
     # (03/12/2026 : le détail de la ligne sort de sol._detail_w — en cote, il dit aussi la profondeur d'assise du sondage)
-    ("sol.py", '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
-     '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
+    ("sol.py", '''                lignes.append([x["nom"], SR._detail_w(f, x, r), f"{SM._plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
+     '''                lignes.append([x["nom"], SR._detail_w(f, x, r), f"{SM._plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
      "la page reprise du sol qui ne dit plus les k de son écran"),
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
     ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',

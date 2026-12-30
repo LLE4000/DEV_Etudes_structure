@@ -119,7 +119,7 @@ chk("les états verts viennent après tout ce qui n'est pas conforme ; une consu
     C.GRAVITE[-3:] == ("f", "p", "i") and C.pire_niveau("pfv") == "v" and C.pire_niveau("ip") == "p" and C.pire_niveau(["p"]) == "p"
     and C.pire_niveau(x for x in "prvcx") == "x", C.GRAVITE)
 from api_web import soudures as SOUDURES  # noqa: E402
-moteur = [SOUDURES.NIVEAUX_STATUT[s] for s in CT.GRAVITE if s in SOUDURES.NIVEAUX_STATUT]
+moteur = [SOUDURES.SR.NIVEAUX_STATUT[s] for s in CT.GRAVITE if s in SOUDURES.SR.NIVEAUX_STATUT]
 chk("le moteur des soudures range ses statuts (controles.GRAVITE) dans le même ordre", moteur == [n for n in C.GRAVITE if n in moteur], moteur)
 _ORDRE = re.compile(r'\bfor \w+ in \((?:"[xcrnvfpi]"(?:, )?){2,}\)|\{"[xcrnvfpi]": 0, "[xcrnvfpi]": 1')
 propres = [(os.path.basename(f), i) for f in sorted(glob.glob(os.path.join(RACINE, "api_web", "*.py"))) if not f.endswith("commun.py")

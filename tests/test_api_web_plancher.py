@@ -100,11 +100,11 @@ for sorte in ("hourdis", "dalle"):
     fams = re.findall(r'<div class="el vc[^"]*" data-calcul="[^"]+" title="Voir le détail"><div class="l1"><b>([^<]+)</b>.*?'
                       r'<span class="(?:pct|et-mot) ([a-z])"[^>]*>([^<]+)</span>', r["resultat"])
     attendu = []
-    for fam in W.ORDRE_FAM:
-        vs = sorted((v for v in res["verifications"] if v["famille"] == fam), key=W._cle_famille, reverse=True)
+    for fam in W.PF.ORDRE_FAM:
+        vs = sorted((v for v in res["verifications"] if v["famille"] == fam), key=W.PR._cle_famille, reverse=True)
         if vs:
-            txt = W._texte_taux(vs[0])
-            attendu.append((W.LIB_FAM[fam], W._niv(vs[0]), txt if txt else f"{C.pc(C.pct(vs[0]['taux']))}{C.NBSP}%"))
+            txt = W.PF._texte_taux(vs[0])
+            attendu.append((W.PF.LIB_FAM[fam], W.PF._niv(vs[0]), txt if txt else f"{C.pc(C.pct(vs[0]['taux']))}{C.NBSP}%"))
     chk(f"{sorte} : une ligne par famille, la plus défavorable, taux et couleur du moteur", fams[:len(attendu)] == attendu, (fams, attendu))
     eng = next(x for x in c["charges"] if x["type"] == "engin")
     lignes = OP.appuis_engin(c, res, calc["plancher"], calc["index"], eng["ref"])
@@ -131,8 +131,8 @@ for el in calc["res"]["elements"]:
     ok = (abs(gG * el["M_G"] + gQ * el["M_Q"] - el["M_max"]) < 1e-9 * max(1, el["M_max"])
           and abs(DF.moment_uniforme(el["w_q"], el["x_M"], L) + sum(DF.moment_ponctuel(P, x, el["x_M"], L) for x, P, _ in el["charges"]) - el["M_Q"]) < 1e-9 * max(1, el["M_Q"])
           and abs(gG * VG + gQ * (VQ + RA) - el["V_A"]) < 1e-9 * max(1, el["V_A"])
-          and f"{W._d(gG)} × {W._r(el['M_G'])} + {W._d(gQ)} × {W._r(el['M_Q'])}" in h and W._r(el["M_max"], "kN·m") in h
-          and W._r(el["V_max"], "kN") in h and f"{C.pc(C.pct(el['taux_M']))} %" in h)
+          and f"{W.PF._d(gG)} × {W.PF._r(el['M_G'])} + {W.PF._d(gQ)} × {W.PF._r(el['M_Q'])}" in h and W.PF._r(el["M_max"], "kN·m") in h
+          and W.PF._r(el["V_max"], "kN") in h and f"{C.pc(C.pct(el['taux_M']))} %" in h)
     if not ok:
         mauvais.append(el["nom"])
 chk("chaque élément : M_Ed = γG·M_G + γQ·M_Q, M_Q = w_Q·x(L − x)/2 + Σ M_P et V_A écrits avec les valeurs du moteur (et qui se recalculent)", not mauvais, mauvais)
@@ -142,8 +142,8 @@ for el in calc["res"]["elements"]:
     m = re.search(rf'<div class="flyout calcul" id="ck-el-{el["index"]}">(.*?)</div></div></div>', r["volets"], re.S)
     h = re.sub(r"<[^>]+>", "", m.group(1) if m else "")
     b_el = el["y1"] - el["y0"]
-    attendu = [f"{W._r(el['M_max'])} / {W._d(b_el)}", W._r(el["M_max"] / b_el, "kN·m/m"), f"{W._r(el['M_adm'])} / {W._d(b_el)}",
-               W._r(el["M_adm"] / b_el, "kN·m/m"), W._r(el["V_max"] / b_el, "kN/m"), W._r(el["V_adm"] / b_el, "kN/m")]
+    attendu = [f"{W.PF._r(el['M_max'])} / {W.PF._d(b_el)}", W.PF._r(el["M_max"] / b_el, "kN·m/m"), f"{W.PF._r(el['M_adm'])} / {W.PF._d(b_el)}",
+               W.PF._r(el["M_adm"] / b_el, "kN·m/m"), W.PF._r(el["V_max"] / b_el, "kN/m"), W.PF._r(el["V_adm"] / b_el, "kN/m")]
     if "Par mètre de largeur" not in h or not all(re.sub(r"<[^>]+>", "", a) in h for a in attendu):
         mauvais_m.append(el["nom"])
 chk("chaque élément : le groupe « Par mètre de largeur » écrit M_Ed / b, M_Rd / b, V_Ed / b, V_Rd / b avec la largeur de l'élément",
@@ -235,7 +235,7 @@ mod(e, ["filieres", i, "-"], "1")
 chk("retirer une filière libère ses appuis", all(x["id"] != fid for x in c["filieres"]) and refs[2] not in c["repartiteurs"])
 mod(e, ["site", "balaye"], c["charges"][0]["ref"])
 mod(e, ["selection"], f"rep:{refs[2]}")
-chk("l'engin balayé et l'appui de la coupe se choisissent", W._balaye(c) == "E1" and c["selection"] == f"rep:{refs[2]}"
+chk("l'engin balayé et l'appui de la coupe se choisissent", W.PS._balaye(c) == "E1" and c["selection"] == f"rep:{refs[2]}"
     and any(v["cle"] == "coupe" and v["titre"] == f"Coupe sous {refs[2]}" for v in W.resultat(e)["vues"]))
 
 # proposition d'une filière, son application
@@ -334,7 +334,7 @@ e = W.exemple("hourdis")
 h = W.selecteur(e, "rep-0")
 noms = re.findall(r'data-choix="([^"]+)"', h)
 masses = [float(x.replace(",", ".").replace(C.NBSP, "")) for x in re.findall(r'<span class="kg">([^<]+)</span>', h)]
-chk("répartiteur d'un appui : sans, chaque plateau, chaque filière — triés par masse", noms[0] == W.SANS and masses == sorted(masses) and len(noms) >= 7, noms)
+chk("répartiteur d'un appui : sans, chaque plateau, chaque filière — triés par masse", noms[0] == W.PS.SANS and masses == sorted(masses) and len(noms) >= 7, noms)
 chk("le retenu (✓) est le plateau de l'appui", re.search(r'class="pk-row cur[^"]*" data-choix="Tôle 600 × 600 × 20"', h) is not None)
 # (24/12/2026, le contrôle SUIT : dans l'exemple, tout plateau sous P1 laisse H7 « à vérifier » en zone fissurée, aucun n'a l'étoile ;
 #  avec V_Rd = 200 kN la réserve tombe — V_Ed = 77,9 < 0,43 × 200 — et l'étoile va au plus léger qui tient)
@@ -521,8 +521,8 @@ chk("fenêtre d'un élément : un stock découpé tient sur UNE ligne (« S1 (16
 calc = W._calculer(W.exemple("hourdis"), cas(W.exemple("hourdis")))
 e1 = calc["res"]["elements"][1]
 som = sum(DF.moment_ponctuel(P, x, e1["x_M"], calc["plancher"].L) for x, P, _ in e1["charges"])
-chk("… et la ligne Σ porte la somme des M_P que M_Q reprend (une projection qui se recalcule)", f"<b>{W._r(som, 'kN·m')}</b>" in el
-    and f"+ {W._r(som)}" in el)
+chk("… et la ligne Σ porte la somme des M_P que M_Q reprend (une projection qui se recalcule)", f"<b>{W.PF._r(som, 'kN·m')}</b>" in el
+    and f"+ {W.PF._r(som)}" in el)
 d = W.resultat(W.exemple("dalle"))
 chk("fenêtre de la dalle : la file d'étais découpée tient sur une ligne, τ_adm,I garde trois décimales (0,564)",
     "F1 <small>(10 morceaux)</small>" in d["volets"] and "0,564 × 0,75" in d["volets"])
@@ -587,7 +587,7 @@ from beton.hourdis import catalogue as KH  # noqa: E402
 ERG = "SP 200-4-2X · Ergon 2018"
 GEN = "Hourdis générique 200 · à renseigner"
 e = W.nouvel_etat()
-sec = W._sec_hourdis(e, cas(e))
+sec = W.PS._sec_hourdis(e, cas(e))
 opts = re.findall(r'<option value="([^"]*)"', sec)
 chk("menu des types : la fiche générique d'abord, hors groupe, puis un groupe par profil Ergon (7), 54 options",
     opts[0] == GEN and len(opts) == 54 and sec.count("<optgroup") == 7 and 'label="Ergon 2018 · SP 150"' in sec
@@ -608,11 +608,11 @@ calc = W._calculer(e, cas(e))
 el = calc["res"]["elements"]
 chk("chape C30/37 de 50 mm : M_adm = M_Rd avec chape 141, V_adm = V_Rd nu 94 (prudent)",
     el and all(abs(x["M_adm"] - 141.0) < 1e-9 and abs(x["V_adm"] - 94.0) < 1e-9 for x in el), [(x["M_adm"], x["V_adm"]) for x in el])
-hy = " ".join(W._hyps_communes(cas(e), calc))
+hy = " ".join(W.PF._hyps_communes(cas(e), calc))
 chk("l'en-tête des calculs le dit : « M_Rd avec chape, V_Rd nu »", "M<sub>Rd</sub> <b>avec chape</b>, V<sub>Rd</sub> nu" in hy, hy)
 chk("une ligne d'hypothèse du moteur le dit aussi (V_Rd nu, valeur avec chape non publiée)",
     any("V_Rd nu" in (v.get("methode") or "") for v in calc["res"]["verifications"] if v["famille"] == "hypothese"))
-sec = W._sec_hourdis(e, cas(e))
+sec = W.PS._sec_hourdis(e, cas(e))
 chk("chape cochée : le champ « épaisseur exigée » est à l'écran, à 0,05 m", "e_chape" in sec and "épaisseur exigée" in sec)
 chk("épaisseur exigée négative refusée", mod(e, ["plancher", "hourdis", "e_chape"], "-0,01") is not None and cas(e)["plancher"]["hourdis"]["e_chape"] == 0.05)
 W._faire(e, (["plancher", "hourdis", "chape", "epaisseur"], "0,04"))
@@ -627,7 +627,7 @@ chk("« Garder comme fiche » depuis un type Ergon : la fiche garde l'épaisseur
     fh.get("nom") == "SP 200-4-2X bureau" and fh.get("e_chape") == 0.05 and fh.get("fck_exigee") == 30.0 and fh.get("M_Rd_chape") == 141.0, fh)
 chk("retour à la fiche générique : l'épaisseur exigée d'Ergon ne reste pas", mod(e, ["plancher", "hourdis", "type_cat"], GEN) is None
     and cas(e)["plancher"]["hourdis"]["e_chape"] is None and cas(e)["plancher"]["hourdis"]["M_Rd"] == 0.0)
-sec = W._sec_hourdis(e, cas(e))
+sec = W.PS._sec_hourdis(e, cas(e))
 chk("une fiche du fichier va au groupe « Fiches de ce fichier »", 'label="Fiches de ce fichier"' in sec and "SP 200-4-2X bureau" in sec)
 vm = next(v for v in W.resultat(e)["vues"] if v["cle"] == "methode")
 contenu = json.dumps(vm, ensure_ascii=False)
@@ -758,17 +758,17 @@ def ctl_une_fois() -> list:
 chk("une information se lit UNE fois (hourdis, dalle, note neuve) : aucun cadre ne redit ce qui gouverne sous la tête, UNE ligne sous le filet bleu "
     "à son taux, aucun taux dans un en-tête de bloc ; un bloc seul ne redit pas le mot de la tête, plusieurs disent chacun le leur",
     ctl_une_fois() == [], ctl_une_fois())
-with mutant(W, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else f"{C.STATUTS[niv][1]} · {C.pc(C.pct(t))}{C.NBSP}%"):
+with mutant(W.PR, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else f"{C.STATUTS[niv][1]} · {C.pc(C.pct(t))}{C.NBSP}%"):
     chk("mutation vue rouge : l'en-tête d'un bloc redit son taux (« À vérifier · 96 % »)", ctl_une_fois() != [], "")
-with mutant(W, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else C.STATUTS[niv][1]):
+with mutant(W.PR, "_etat_bloc", lambda t, niv, seul=False: "—" if t is None else C.STATUTS[niv][1]):
     chk("mutation vue rouge : le seul bloc d'une note neuve redit le mot de la tête", any("le seul bloc" in x for x in ctl_une_fois()), ctl_une_fois())
-with mutant(W, "_verdict", lambda c_: C.gouverne("Tranchant · H2 +7", "V<sub>Ed</sub> ≤ V<sub>Rd</sub>", 96, "v")):
+with mutant(W.PR, "_verdict", lambda c_: C.gouverne("Tranchant · H2 +7", "V<sub>Ed</sub> ≤ V<sub>Rd</sub>", 96, "v")):
     chk("mutation vue rouge : ce qui gouverne est redit dans un cadre sous la tête", any("redit dans un cadre" in x for x in ctl_une_fois()), ctl_une_fois())
-SANS = W._verdict(dict(calc, res=dict(res, gouverne=None)))
+SANS = W.PR._verdict(dict(calc, res=dict(res, gouverne=None)))
 chk("le cadre sous la tête ne dit que ce que le tableau ne dit PAS : rien quand une vérification gouverne ; « Aucune charge posée » SANS taux (un "
     "« 0 % » n'y dit rien) ; la raison d'un refus, en rouge",
-    W._verdict(calc) == "" and "Aucune charge posée" in SANS and "%" not in SANS and 'class="pct' not in SANS
-    and 'class="et-avis grave"' in W._verdict({"res": None}) and "Calcul impossible" in W._verdict({"res": None}), SANS)
+    W.PR._verdict(calc) == "" and "Aucune charge posée" in SANS and "%" not in SANS and 'class="pct' not in SANS
+    and 'class="et-avis grave"' in W.PR._verdict({"res": None}) and "Calcul impossible" in W.PR._verdict({"res": None}), SANS)
 
 
 def etat_fiche_ancienne():
@@ -840,7 +840,7 @@ def ctl_f_illisible() -> bool:
     try:
         e, e2 = etat_f_illisible(True), etat_f_illisible(False)
         calc, calc2 = W._calculer(e, cas(e)), W._calculer(e2, cas(e2))
-        msg = W._messages(cas(e), calc)
+        msg = W.PR._messages(cas(e), calc)
     except Exception:  # noqa: BLE001 — c'est le défaut que ce contrôle tient
         return False
     return (calc.get("erreur", "").startswith("Calcul impossible") and "res" not in calc and calc["avis"] == []
@@ -878,7 +878,7 @@ with mutant(ET, "avis_f_enregistre", fonction_mutee(ET.avis_f_enregistre, *SANS_
     chk("mutation de source « float(f) sans garde » (la régression de la deuxième passe) : le contrôle E1 rougit", not ctl_f_illisible())
 chk("E2 · l'avis S2 « hors table » (tôle S235 de 300 mm à f = 235) : message grave ET son « Où compléter » ; l'autre variante "
     "garde le sien", ctl_hors_table_ecran())
-with mutant(W, "OU_COMPLETER", [x for x in W.OU_COMPLETER if x[0] != "(f_y) : à vérifier"]):
+with mutant(W.PR, "OU_COMPLETER", [x for x in W.PR.OU_COMPLETER if x[0] != "(f_y) : à vérifier"]):
     chk("mutation « variante hors table sans Où compléter » (le défaut d'avant) : le contrôle E2 rougit", not ctl_hors_table_ecran())
 
 # lot B (brief v12 § 19.2) : la fiche à f illisible SOUS un appui — l'écran ne plante plus (la vue « Méthode » levait

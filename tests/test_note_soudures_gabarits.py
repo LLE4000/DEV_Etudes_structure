@@ -208,7 +208,7 @@ chk("d'où vient « a = 1 » d'une pénétration p 6 : la note le dit (« trois 
     "en a trois : 1/6, 2/3 et 1/6 de sa gorge" in DV.ou_groupe(DV.resultat(c5p, ET.verifier(c5p))) and "1/6" not in DV.ou_groupe(DV.resultat(c5a, ET.verifier(c5a))))
 
 print("\n=== 4. Les extrêmes que l'écran accepte ===")
-N = S.N_TRONCONS_MAX
+N = S.SM.N_TRONCONS_MAX
 
 
 def libres(n, L, troncons, **kw):
