@@ -300,9 +300,3 @@ class Dalle:
                         "w": np.where(on0, w, np.nan), "decolle": float(self.area[on0 & ~on].sum() / self.area[on0].sum()),
                         "iterations": it + 1, "x": x})
         return res
-
-    # ---------------------------------------------------------------- ce que l'écran dessine
-    def grille(self, valeurs: np.ndarray) -> List[List[Optional[float]]]:
-        """Des valeurs aux nœuds rangées en lignes (du bas vers le haut) : None hors de la dalle."""
-        g = np.where(self.on0, valeurs, np.nan).reshape(self.ny + 1, self.nnx)
-        return [[None if np.isnan(v) else float(v) for v in ligne] for ligne in g]

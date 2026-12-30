@@ -173,14 +173,6 @@ def catalogue(groupes: Optional[Sequence[str]] = None, masse_max: Optional[float
     return out
 
 
-def libelle(sec: Dict) -> str:
-    """« CHS 48.3x3.2 · 3,56 kg/m » ; une section libre dit « non standard »."""
-    txt = f"{sec['nom']} · {sec['masse']:.2f} kg/m".replace(".", ",")
-    if not sec.get("standard"):
-        txt += " · non standard"
-    return txt
-
-
 def contours(sec: Dict):
     """Les contours (mm) de la section, pour les dessins — ceux du calcul."""
     return F.contours(sec["famille"], sec["dims"])
@@ -205,11 +197,5 @@ def epaisseur(sec: Dict) -> Tuple[float, str]:
     return float(min(sec["h"], sec["b"])), "lamine"
 
 
-def encombrement(sec: Dict) -> float:
-    """Le plus grand côté (mm) : diamètre, hauteur ou largeur."""
-    return max(float(sec.get("h") or 0), float(sec.get("b") or 0), float(sec.get("d") or 0))
-
-
 def est_creux(sec: Dict) -> bool:
     return sec["forme"] in ("creux_rond", "creux_rect")
-

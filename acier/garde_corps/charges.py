@@ -191,18 +191,3 @@ def phrase_cumul(ch: Dict, remplissage: bool = True, comb: Optional[str] = None)
         return ("charges 1 et 2 cumulées (côté sûr) ; charges 3 et 4 en cas séparés" if remplissage else "charges 1 et 2 cumulées (côté sûr)") + q
     return ("quatre cas de charge distincts : chaque charge agit seule, sans cumul" if remplissage
             else "deux cas de charge distincts (q_h, q_v) : chaque charge agit seule, sans cumul") + q
-
-
-def phrase(ch: Dict) -> str:
-    """Une ligne qui dit les charges : « q_h = 0,5 kN/m (catégorie A …), q_v = 0,5 kN/m, … »."""
-    def f(v, nd=2):
-        return f"{v:.{nd}f}".rstrip("0").rstrip(".").replace(".", ",")
-    if ch["mode"] == "P":
-        s = f"P = {f(ch['P'])} kN par montant (saisie directe)"
-    else:
-        s = f"q_h = {f(ch['qh'])} kN/m ({origine_qh(ch)})"
-    s += f" · q_v = {f(ch['qv'])} kN/m"
-    if ch.get("Q", 0) > 0:
-        s += f" · Q = {f(ch['Q'])} kN sur la main courante"
-    s += f" · Q_r = {f(ch['Qr'])} kN · q_r = {f(ch['qr'])} kN/m² · {phrase_cumul(ch)}"
-    return s

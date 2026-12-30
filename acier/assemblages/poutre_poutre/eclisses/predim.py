@@ -444,8 +444,3 @@ def rang(x):
     groupe = (0 if x.cible else 1) if x.plage else (2 if x.cible else 3)
     palier = 0 if (x.cible or x.eta <= x.taux_cible + MARGE_PALIER + 1e-9) else 1
     return (bool(x.a_verifier), groupe, len(x.reserves), x.deux_files, palier, x.boulons, x.i)
-
-
-def apply_solution(u, s):
-    """Les saisies ``u`` avec la solution ``s`` recopiée (ses saisies sont complètes : ce sont elles)."""
-    return dict(s.u)

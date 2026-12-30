@@ -124,14 +124,6 @@ def mode(s: Dict, cote: str, principale: Optional[str] = None) -> Dict:
     return out
 
 
-def recues(s: Dict, cote: str) -> Dict[str, tuple]:
-    """Ce que chaque direction d'une nappe de treillis reçoit : {"x": (Ø, e), "y": (Ø, e)} en mm, lus dans la base de
-    chaque face (les fils porteurs de la face, ceux que le moteur compte)."""
-    bx, by = _bases(s, cote)
-    tx, ty = TR.fils(bx["treillis"]), TR.fils(by["treillis"])
-    return {"x": (tx[0], tx[2]), "y": (ty[0], ty[2])}
-
-
 # ------------------------------------------------------------------ l'écriture : les chemins « nappes »
 def _poser_treillis(c: Dict, des: str) -> None:
     """La couche devient un treillis de désignation ``des`` ; ses autres réglages (Ø, espacement, nombre, axe) restent,

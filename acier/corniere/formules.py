@@ -123,12 +123,6 @@ def chaine(b: Dict) -> List[Sub]:
     return [sub(f, b["cle"]) for f in b["formules"] if f["cle"] in CHAINE]
 
 
-def coupe(b: Dict, detail: bool = False) -> List[Sub]:
-    """Les formules de la coupe elle-même (t(s), W, A, σ, τ, σ_éq, η) ; ``detail`` garde aussi η_σ et η_τ."""
-    out = [sub(f, b["cle"]) for f in b["formules"] if f["cle"] in COUPE]
-    return out if detail else [s for s in out if s.nom not in TAUX_DETAIL]
-
-
 def cellules(b: Dict, cles=None) -> List[str]:
     """Les cellules du classeur des formules d'un bloc (mode historique ; vide sinon), sans doublon, dans l'ordre."""
     out: List[str] = []

@@ -208,13 +208,6 @@ class Feuille:
             valeur = None
         self.cellules[(ligne, colonne)] = (valeur, self.c.styles.xf(style))
 
-    def style(self, ligne: int, colonne: int, style: Dict):
-        v = self.cellules.get((ligne, colonne), (None, 0))[0]
-        self.ecrire(ligne, colonne, v, style)
-
-    def valeur(self, ligne: int, colonne: int):
-        return self.cellules.get((ligne, colonne), (None, 0))[0]
-
     def fusionner(self, l1: int, c1: int, l2: int, c2: int):
         self.fusions.append(f"{ref(l1, c1)}:{ref(l2, c2)}")
 

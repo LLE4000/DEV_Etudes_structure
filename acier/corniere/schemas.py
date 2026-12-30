@@ -346,10 +346,6 @@ class _Coupures:
             out.append((cur, hi))
         return out
 
-    def retire(self) -> float:
-        """La longueur retirée du dessin (tranches moins intervalles de rupture)."""
-        return sum((b - a) - self.gap for a, b in self.t)
-
 
 def _rect_coupe(x: float, y: float, w: float, h: float, bords, C: _Coupures, axe: str, amp: float) -> List[List[Tuple[float, float]]]:
     """Un rectangle (coordonnées réelles) coupé par les tranches de ``C`` le long de l'axe ``axe`` (« x » ou « y ») :

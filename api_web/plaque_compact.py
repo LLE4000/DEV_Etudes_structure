@@ -37,12 +37,6 @@ def titre_face(f: str) -> str:
     return f"{FACES_TXT[cote].capitalize()} {dk.upper()}"
 
 
-def ordre_faces(principale: str) -> List[str]:
-    """Les quatre nappes dans l'ordre de l'écran : inférieures puis supérieures, la direction principale d'abord."""
-    autre = "x" if principale == "y" else "y"
-    return [f"inf_{principale}", f"inf_{autre}", f"sup_{principale}", f"sup_{autre}"]
-
-
 # ------------------------------------------------------------------ rubrique 2 : les sections et leurs sollicitations
 def cartes(sections: Sequence[Dict]) -> str:
     """Une carte par section (api_web/etabli_compact.carte_section) : son nom, son menu « ⋯ » (Dupliquer, Supprimer), et

@@ -30,10 +30,6 @@ TOL_POINT = 1e-6               # mm : deux points plus proches sont le même poi
 TOL_BILAN = 1e-9               # un résidu normalisé sous ce seuil : le bilan est fait
 
 
-def _f(v) -> List[float]:
-    return [float(x) for x in v]
-
-
 def _croix(u: Sequence[float], v: Sequence[float]) -> Vec:
     return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
 

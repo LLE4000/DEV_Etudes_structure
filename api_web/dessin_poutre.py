@@ -109,23 +109,3 @@ def section(b_cm: float, h_cm: float, c_cm: float, d_et_mm: float, lits_inf: Lis
     g.append(_cible(cibles, "armatures", _txt(b / 2, h + 118, etrier, 14, couleur=ACIER, gras=False)))
     g.append(_cible(cibles, "efforts", _txt(b / 2, -76, efforts, 14.5, couleur=EFFORT)))
     return f'<g transform="translate({_f(dx)} 0)">{"".join(g)}</g>', b, h
-
-
-def svg(ident: str, coupes: List[dict], titre: str = "") -> str:
-    """Une ou plusieurs coupes côte à côte, à la même échelle ; chaque coupe porte son nom au-dessus. Le nom et le titre
-    sont du TEXTE (un nom de section peut venir d'un fichier .stab) : ils sont échappés ici."""
-    parts, x, hmax = [], 0.0, 0.0
-    for k, cp in enumerate(coupes):
-        g, w, hh = section(cp["b"], cp["h"], cp["c"], cp["d_et"], cp["inf"], cp["sup"], cp["etrier"], cp["efforts"], dx=x,
-                           tendu=cp.get("tendu", "inf"), cibles=cp.get("cibles"))
-        parts.append(g)
-        if len(coupes) > 1:
-            parts.append(_txt(x + w / 2, -108, escape(cp["nom"]), 18))
-        x += w + 300
-        hmax = max(hmax, hh)
-    larg = x - 300
-    haut_titre = 140 if len(coupes) > 1 else 110
-    vb = f"{_f(-130)} {_f(-haut_titre)} {_f(larg + 300)} {_f(hmax + haut_titre + 150)}"
-    tt = _txt(larg / 2, -haut_titre + 26, escape(titre), 18) if titre else ""
-    return (f'<svg id="{ident}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Coupe de poutre en béton armé">{tt}{"".join(parts)}</svg>')

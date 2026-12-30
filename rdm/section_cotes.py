@@ -81,10 +81,6 @@ def _unitaire(v: Sequence[float]) -> Tuple[float, float]:
     return (v[0] / n, v[1] / n) if n > 0.0 else (0.0, 0.0)
 
 
-def _rang(doc: Dict) -> Dict[int, int]:
-    return {o["id"]: k for k, o in enumerate(doc["objets"])}
-
-
 def _instances(modele) -> Dict[Tuple[int, int], Dict]:
     return {(i["objet"], i["copie"]): i for i in modele.instances}
 

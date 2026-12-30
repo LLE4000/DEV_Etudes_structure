@@ -5,8 +5,7 @@ Rien n'est recalculé. Les vérifications hors périmètre (béton d'ancrage en
 mode EC3) ou d'information (niveau 2, pression maximale) sont affichées,
 marquées, et ne comptent ni dans le taux d'un élément ni dans le verdict."""
 from acier import ecriture as EC
-from acier.formats import F, pct
-from .notation import ref_courte
+from acier.formats import F
 from .moteur import DETAIL_SEUL, INFO_SEUL
 
 TABLES = [
@@ -98,32 +97,3 @@ def pire_information(R):
     (mode EC3) — pour le dire à l'écran et sur la note, hors verdict."""
     hors = [c for c in R.checks if c.grp == "Ancrages" and c.active and info(R, c.key)]
     return max(hors, key=lambda c: c.eta) if hors else None
-
-
-# (lot DH, étape 4, P8 — R10) « Ed / Rd unité » : l'écriture UNIQUE des huit types, l'Ed tel que saisi quand le moteur
-# le nomme saisi (``acier/assemblages/ed_saisi.py``)
-from acier.assemblages.ed_saisi import ed_rd  # noqa: E402,F401
-
-
-def lignes(R, cle):
-    out = []
-    for _, _, ls in [t for t in TABLES if t[0] == cle]:
-        for k, lab in ls:
-            c = R.ck.get(k)
-            if c is None or not c.active:
-                continue
-            ed, rd, un = ed_rd(c)
-            if info(R, k) and "(information)" not in lab and cle != "ancrages":
-                lab = lab + " (information)"
-            out.append(dict(key=k, lab=lab, Ed=ed, Rd=rd, unit=un, eta=c.eta, pct=pct(c.eta, 1),
-                            ok=bool(c.ok), ref=ref_courte(c.ref), nat=c.nat, c=c, info=info(R, k)))
-    return out
-
-
-def titre_table(cle, R=None):
-    """Le titre d'un tableau ; celui des ancrages dit « information, hors
-    verdict » quand le périmètre est l'EN 1993-1-8 seule."""
-    t = {t[0]: t[1] for t in TABLES}[cle]
-    if cle == "ancrages" and R is not None and getattr(R, "perim_ec3", False):
-        t += " — information, hors verdict"
-    return t

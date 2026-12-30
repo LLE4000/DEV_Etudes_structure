@@ -15,7 +15,6 @@ rotation de la section. L_T est donc la longueur L entre les appuis d'extrémit�
 la case ``axes.z.torsion`` dit que ce qui tient l'axe faible tient aussi la torsion. La clé n'est écrite que cochée : une
 note d'avant se relit et se réécrit à l'identique.
 """
-import copy
 import math
 from typing import Dict, Optional
 
@@ -155,7 +154,3 @@ def longueur_torsion(b: Dict) -> float:
     ax = b["axes"]["z"]
     Lz = longueur_flambement(ax, b["L"])
     return Lz if ax.get(TORSION) else max(Lz, b["L"])
-
-
-def copie(b: Dict) -> Dict:
-    return copy.deepcopy(b)

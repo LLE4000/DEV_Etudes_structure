@@ -64,12 +64,6 @@ class Vue:
             return OX + x * 1e3, OY + y * 1e3
         return OX + y * 1e3, OY + x * 1e3
 
-    def m(self, sx: float, sy: float) -> Tuple[float, float]:
-        """Écran (mm absolu) → moteur (m)."""
-        if self.sens == 1:
-            return (sx - OX) / 1e3, (sy - OY) / 1e3
-        return (sy - OY) / 1e3, (sx - OX) / 1e3
-
     def dims(self, a: float, b: float) -> Tuple[float, float]:
         """Dimensions moteur (a le long de la portée, b en travers ; m) → écran (mm)."""
         return (a * 1e3, b * 1e3) if self.sens == 1 else (b * 1e3, a * 1e3)

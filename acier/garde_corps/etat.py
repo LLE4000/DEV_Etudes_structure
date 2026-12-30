@@ -1115,11 +1115,6 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
     return _conclure_fixation(res, refus_s, refus_p)
 
 
-# ------------------------------------------------------------------ bibliothèque : les candidats par élément
-def element_principal(cas: Dict) -> str:
-    return "lisse" if normaliser_cas(cas)["geometrie"].get("systeme") == "mur" else "montant"
-
-
 def roles_du_cas(cas: Dict) -> List[str]:
     """Les rôles que la bibliothèque peut dimensionner pour ce cas, dans l'ordre des lignes de la carte RÉSULTAT."""
     c = normaliser_cas(cas)

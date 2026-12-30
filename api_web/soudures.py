@@ -1429,11 +1429,6 @@ def _chaine_de(res: Dict) -> Dict[str, str]:
     return {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
 
 
-def _longueur(ch: Dict) -> str:
-    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul (relue : ``_relu``)."""
-    return f"l<sub>eff</sub> = {_relu(ch['l_eff'], 0)} mm"
-
-
 # (les renvois aux articles §x.y, aux tableaux « Tab. 4.1 » et « tableau 3.3 ANB » de l'acier, aux figures ne bougent pas)
 _DECIMALE = re.compile(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(?<!fig\. )(\d+)\.(\d+)(?![\d.])")
 
@@ -1643,32 +1638,6 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
 def elements(etat: Dict, resultats: List[Dict]) -> str:
     """Rien : les cas de la note sont la LIGNE de l'élément, en tête de la colonne de gauche (``arbre``)."""
     return ""
-
-
-def _ligne_methode(res: Dict) -> Tuple[str, str]:
-    """Le pied du résultat : la méthode et son acier (la ligne grise de la carte RÉSULTAT de l'écran Streamlit)."""
-    m = res["methode"]
-    ac = res["acier"] or {"nuance_ref": "—"}
-    if m.mode == K.ELS:
-        return (f"ELS du bureau · k = {C.nb(m.k, 3)}", f"τ<sub>adm</sub>{C.NBSP}={C.NBSP}{C.fr(K.tau_adm_bureau(m.k, m.g), 1)}{C.NBSP}N/mm²")
-    return (f"Eurocode {CRITERES[m.ec].split(' (')[0]} · {C.esc(ac['nuance_ref'])}", f"γ<sub>M2</sub>{C.NBSP}={C.NBSP}{C.nb(m.gamma_M2)}")
-
-
-def _efforts_saisis(cas: Dict) -> List[Tuple[str, float, str]]:
-    """Les efforts saisis NON NULS du cas : (symbole du moteur — « V_z » —, valeur, unité), dans l'ordre de l'écran."""
-    return [(lib.split(" (")[0], float(cas["efforts"][cle]), unite) for cle, lib, unite, _ in CF.EFFORTS[cas["config"]]
-            if cas["efforts"].get(cle)]
-
-
-def _entete(cas: Dict, res: Dict, v: Dict) -> str:
-    """L'en-tête technique d'une vue : son titre ; la configuration ; la méthode et son coefficient ; à droite les efforts
-    saisis (non nuls) ; ce qu'on lit sur le dessin quand ce n'est pas la configuration elle-même."""
-    cfg = cas["config"]
-    lib = f"{cfg} · {CF.CONFIGS[cfg]['libelle']}"
-    meth, coef = _ligne_methode(res)
-    bande = [(sym.partition("_")[0], sym.partition("_")[2], x, u) for sym, x, u in _efforts_saisis(cas)]
-    return E.entete(v["titre"], C.esc(lib), [f"{_texte(meth)} · {_texte(coef)}"], bande or None,
-                    "" if v.get("legende") == lib else v.get("legende", ""))
 
 
 # ------------------------------------------------------------------ la note PDF
