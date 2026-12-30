@@ -17,7 +17,7 @@ import math
 def eta_vu(eta, ok=True):
     """Le taux à MONTRER : celui du moteur, sauf qu'un taux que le moteur déclare vérifié ne passe pas 100 %. Le
     moteur admet η ≤ 1 + 10⁻⁹ (``c.ok``, l'arrondi des flottants : une gorge égale à la gorge minimale, un effort
-    pile à la résistance) et l'écran Streamlit écrit alors « 100,0 % · VÉRIFIÉ » ; sans cette borne, le site écrivait
+    pile à la résistance) et l'ancien écran écrivait alors « 100,0 % · VÉRIFIÉ » ; sans cette borne, le site écrivait
     « 101 % » en rouge, « Non conforme », à côté de « E<sub>d</sub> ≤ R<sub>d</sub> »."""
     if ok and isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 1:
         return 1.0

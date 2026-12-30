@@ -14,7 +14,7 @@ Palette : pièces #F1F5F9 / #E2E8F0, trait #111827, hachures #6B7280, cordon
 import textwrap
 import itertools
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -88,32 +88,10 @@ class Canevas:
             self.out.append(f'<polygon points="{d}" fill="url(#{self.p}h{hachure})" stroke="none"/>')
         self.out.append(f'<polygon points="{d}" fill="none" stroke="{stroke}" stroke-width="{sw}"{da} stroke-linejoin="round"/>')
 
-    def anneau(self, ext, trous: Sequence, fill=PIECE_B, stroke=TRAIT, sw=1.3, hachure: Optional[str] = None):
-        """Polygone à trous (section d'un tube) : règle evenodd."""
-        def chem(ring):
-            return "M" + " L".join(f"{self.X(x):.1f},{self.Y(y):.1f}" for x, y in ring) + " Z"
-        d = chem(ext) + " " + " ".join(chem(t) for t in trous)
-        self.out.append(f'<path d="{d}" fill="{fill}" fill-rule="evenodd" stroke="none"/>')
-        if hachure:
-            self.out.append(f'<path d="{d}" fill="url(#{self.p}h{hachure})" fill-rule="evenodd" stroke="none"/>')
-        self.out.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>')
-
     def ligne(self, p, q, stroke=TRAIT, sw=1.0, dash=None, cap="butt"):
         da = f' stroke-dasharray="{dash}"' if dash else ""
         self.out.append(f'<line x1="{self.X(p[0]):.1f}" y1="{self.Y(p[1]):.1f}" x2="{self.X(q[0]):.1f}" y2="{self.Y(q[1]):.1f}" '
                         f'stroke="{stroke}" stroke-width="{sw}"{da} stroke-linecap="{cap}"/>')
-
-    def ligne_px(self, x1, y1, x2, y2, stroke=TRAIT, sw=1.0, dash=None):
-        da = f' stroke-dasharray="{dash}"' if dash else ""
-        self.out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" stroke-width="{sw}"{da}/>')
-
-    def axe(self, p, q):
-        """Trait d'axe (mixte fin)."""
-        self.ligne(p, q, COTE, 0.6, "9 3 1.5 3")
-
-    def cache(self, p, q, stroke=TRAIT, sw=0.9):
-        """Arête cachée (interrompu)."""
-        self.ligne(p, q, stroke, sw, "5 3")
 
     def texte(self, x, y, t, taille=11, fill=ENCRE, anc="middle", gras=False, dx=0.0, dy=0.0, rot=None, boite=False):
         self.texte_px(self.X(x) + dx, self.Y(y) + dy, t, taille, fill, anc, gras, rot, boite)
@@ -151,49 +129,6 @@ class Canevas:
         else:                                       # horizontale : au-dessus (cote +1) ou au-dessous
             self.texte_px(mx, my - 8 if cote > 0 else my + taille + 4, label, taille, stroke, "middle", True, boite=True)
 
-    def moment(self, c, r_px, label="", sens=+1, stroke=EFFORT, taille=11.5, pos="bas"):
-        """Flèche courbe (3/4 de tour) autour du point c (mm), rayon en px ; sens +1 trigonométrique."""
-        cx, cy = self.X(c[0]), self.Y(c[1])
-        a0, a1 = (-135.0, 135.0) if sens > 0 else (-45.0, -315.0)
-        p0 = (cx + r_px * math.cos(math.radians(a0)), cy - r_px * math.sin(math.radians(a0)))
-        p1 = (cx + r_px * math.cos(math.radians(a1)), cy - r_px * math.sin(math.radians(a1)))
-        sweep = 0 if sens > 0 else 1
-        self.out.append(f'<path d="M{p0[0]:.1f},{p0[1]:.1f} A{r_px},{r_px} 0 1 {sweep} {p1[0]:.1f},{p1[1]:.1f}" fill="none" stroke="{stroke}" stroke-width="2"/>')
-        t = math.radians(a1) + (math.pi / 2 if sens > 0 else -math.pi / 2)
-        tx, ty = math.cos(t), -math.sin(t)
-        self.out.append(f'<polygon points="{p1[0] + tx * 8:.1f},{p1[1] + ty * 8:.1f} {p1[0] - ty * 4.2:.1f},{p1[1] + tx * 4.2:.1f} '
-                        f'{p1[0] + ty * 4.2:.1f},{p1[1] - tx * 4.2:.1f}" fill="{stroke}"/>')
-        self.out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="1.8" fill="{stroke}"/>')
-        if label:
-            if pos == "bas":
-                self.texte_px(cx, cy + r_px + taille + 4, label, taille, stroke, "middle", True, boite=True)
-            elif pos == "haut":
-                self.texte_px(cx, cy - r_px - 6, label, taille, stroke, "middle", True, boite=True)
-            elif pos == "droite":
-                self.texte_px(cx + r_px + 8, cy + 4, label, taille, stroke, "start", True, boite=True)
-            else:
-                self.texte_px(cx - r_px - 8, cy + 4, label, taille, stroke, "end", True, boite=True)
-
-    def vecteur_moment(self, c, direction, label="", longueur_px=44.0, stroke=EFFORT, taille=11.5, cote=+1):
-        """Vecteur moment (double pointe) centré en c (mm), le long de ``direction`` (sens positif)."""
-        cx, cy = self.X(c[0]), self.Y(c[1])
-        ux, uy = direction[0], -direction[1]
-        n = math.hypot(ux, uy) or 1.0
-        ux, uy = ux / n, uy / n
-        x1, y1 = cx - ux * longueur_px / 2, cy - uy * longueur_px / 2
-        x2, y2 = cx + ux * longueur_px / 2, cy + uy * longueur_px / 2
-        h = 8.0
-        self.out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2 - ux * h:.1f}" y2="{y2 - uy * h:.1f}" stroke="{stroke}" stroke-width="2.2"/>')
-        for k in (0.0, 1.0):
-            tx, ty = x2 - ux * h * k, y2 - uy * h * k
-            self.out.append(f'<polygon points="{tx:.1f},{ty:.1f} {tx - ux * h - uy * 4.2:.1f},{ty - uy * h + ux * 4.2:.1f} '
-                            f'{tx - ux * h + uy * 4.2:.1f},{ty - uy * h - ux * 4.2:.1f}" fill="{stroke}"/>')
-        if label:
-            if abs(uy) >= abs(ux):
-                self.texte_px(cx + cote * 9, cy + 4, label, taille, stroke, "start" if cote > 0 else "end", True, boite=True)
-            else:
-                self.texte_px(cx, cy - 9 if cote > 0 else cy + taille + 5, label, taille, stroke, "middle", True, boite=True)
-
     def symbole_normal(self, c, label="", sortant=True, stroke=EFFORT, taille=11.5, cote=+1):
         """⊙ (vers le lecteur) ou ⊗ (loin du lecteur) : effort normal au dessin."""
         cx, cy = self.X(c[0]), self.Y(c[1])
@@ -205,81 +140,10 @@ class Canevas:
         if label:
             self.texte_px(cx + cote * 12, cy + 4, label, taille, stroke, "start" if cote > 0 else "end", True, boite=True)
 
-    def cote(self, p, q, label, decal=16.0, pos=0.5, taille=10, attaches=True):
-        """Cote entre p et q (mm) : lignes d'attache, ligne de cote décalée de
-        ``decal`` px (à droite du sens p→q si > 0), pointes, texte à ``pos``."""
-        x1, y1, x2, y2 = self.X(p[0]), self.Y(p[1]), self.X(q[0]), self.Y(q[1])
-        dx, dy = x2 - x1, y2 - y1
-        L = math.hypot(dx, dy)
-        if L < 1e-6:
-            return
-        ux, uy = dx / L, dy / L
-        nx, ny = -uy * decal, ux * decal
-        if attaches:
-            s = 1.0 if decal >= 0 else -1.0
-            for (x, y) in ((x1, y1), (x2, y2)):
-                self.out.append(f'<line x1="{x + nx * 0.12:.1f}" y1="{y + ny * 0.12:.1f}" x2="{x + nx + (-uy) * s * 2.5:.1f}" '
-                                f'y2="{y + ny + ux * s * 2.5:.1f}" stroke="{COTE}" stroke-width="0.6"/>')
-        ax, ay, bx, by = x1 + nx, y1 + ny, x2 + nx, y2 + ny
-        self.out.append(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="{COTE}" stroke-width="0.7"/>')
-        h = 6.0
-        for (x, y, sx, sy) in ((ax, ay, ux, uy), (bx, by, -ux, -uy)):
-            self.out.append(f'<polygon points="{x:.1f},{y:.1f} {x + sx * h - sy * 1.7:.1f},{y + sy * h + sx * 1.7:.1f} '
-                            f'{x + sx * h + sy * 1.7:.1f},{y + sy * h - sx * 1.7:.1f}" fill="{COTE}"/>')
-        rot = math.degrees(math.atan2(dy, dx))
-        if rot > 90 or rot < -90:
-            rot += 180
-        # texte du côté opposé aux pièces (au-dessus de la ligne dans son sens de lecture)
-        sgn = 1.0 if decal >= 0 else -1.0
-        mx, my = ax + (bx - ax) * pos + (-uy) * sgn * 4.5, ay + (by - ay) * pos + ux * sgn * 4.5
-        anc = "middle"
-        self.out.append(f'<text x="{mx:.1f}" y="{my:.1f}" font-size="{taille}" fill="{COTE}" text-anchor="{anc}" '
-                        f'transform="rotate({rot:.1f} {mx:.1f} {my:.1f})" dy="{-2.5 if sgn > 0 else taille * 0.85:.1f}">{label}</text>')
-
-    def cordon_taux(self, c, taux3: Sequence[float], epaisseur_px: float = 7.0, gouvernant: Optional[float] = None, cache: bool = False):
-        """Le cordon de p1 à p2 coloré par ses taux (début, milieu, fin) ; le point gouvernant marqué ◉."""
-        x1, y1, x2, y2 = self.X(c["p1"][0]), self.Y(c["p1"][1]), self.X(c["p2"][0]), self.Y(c["p2"][1])
-        gid = f"{self.p}g{len(self.out)}"
-        stops = "".join(f'<stop offset="{o}" stop-color="{couleur_taux(t)}"/>' for o, t in zip((0, 0.5, 1), taux3))
-        self.out.append(f'<defs><linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}">{stops}</linearGradient></defs>')
-        da = ' stroke-dasharray="6 4"' if cache else ""
-        self.out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="url(#{gid})" stroke-width="{epaisseur_px}" '
-                        f'stroke-linecap="{"butt" if cache else "round"}"{da}/>')
-        if gouvernant is not None:
-            gx, gy = x1 + (x2 - x1) * gouvernant, y1 + (y2 - y1) * gouvernant
-            self.out.append(f'<circle cx="{gx:.1f}" cy="{gy:.1f}" r="5.5" fill="#fff" stroke="{NOK}" stroke-width="2"/>'
-                            f'<circle cx="{gx:.1f}" cy="{gy:.1f}" r="2" fill="{NOK}"/>')
-
-    def cordon_exclu(self, c, epaisseur_px: float = 5.0):
-        self.ligne(c["p1"], c["p2"], MUT, epaisseur_px, "3 4")
-
-    def marque_G(self, x, y, label="G"):
-        cx, cy = self.X(x), self.Y(y)
-        self.out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="none" stroke="{ENCRE}" stroke-width="1"/>'
-                        f'<line x1="{cx - 6:.1f}" y1="{cy:.1f}" x2="{cx + 6:.1f}" y2="{cy:.1f}" stroke="{ENCRE}" stroke-width="0.8"/>'
-                        f'<line x1="{cx:.1f}" y1="{cy - 6:.1f}" x2="{cx:.1f}" y2="{cy + 6:.1f}" stroke="{ENCRE}" stroke-width="0.8"/>')
-        self.texte_px(cx + 7, cy - 5, label, 9.5, ENCRE, "start")
-
-    def point_R(self, x, y, label="R"):
-        cx, cy = self.X(x), self.Y(y)
-        self.out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3" fill="{EFFORT}"/>')
-        self.texte_px(cx - 7, cy + 12, label, 9.5, EFFORT, "end")
-
-    def repere_xy(self, px=28.0, py=None, long_px=26.0, noms=("x", "y")):
-        """Petit repère x/y dans le coin bas-gauche (px)."""
-        py = self.H - 26.0 if py is None else py
-        self.fleche_px(px, py, px + long_px, py, "", COTE, 1.0, 9)
-        self.fleche_px(px, py, px, py - long_px, "", COTE, 1.0, 9)
-        self.texte_px(px + long_px + 4, py + 3, noms[0], 9.5, COTE, "start")
-        self.texte_px(px + 4, py - long_px - 2, noms[1], 9.5, COTE, "start")
-
     def titre(self, t: str, sous: str = ""):
         self.texte_px(10, 15, t, 10.5, ENCRE, "start", True)
         if sous:
             self.texte_px(self.W - 10, 15, sous, 9.5, MUT, "end")
-
-    def cartouche(self, t: str):
-        self.texte_px(self.W - 10, self.H - 8, t, 9, MUT, "end")
 
     def svg(self, fond: Optional[str] = FOND, cadre: bool = True) -> str:
         bg = f'<rect width="{self.W}" height="{self.H}" fill="{fond}"/>' if fond else ""

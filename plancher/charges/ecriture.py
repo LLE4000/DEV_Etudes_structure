@@ -33,15 +33,6 @@ FINE = "\u202f"              # l'espace fine insécable entre les milliers (api_
 DECIMALES = 3                # au plus trois décimales, comme api_web.commun.saisie(x, nd, 3)
 
 
-def _grouper(ent: str) -> str:
-    """La partie entière en tranches de trois chiffres, séparées par l'espace fine insécable (api_web.commun._grouper)."""
-    signe, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
-    tranches = []
-    while len(chiffres) > 3:
-        chiffres, tranches = chiffres[:-3], [chiffres[-3:]] + tranches
-    return signe + FINE.join([chiffres] + tranches)
-
-
 def saisie(x, nd: int = 0) -> str:
     """Une valeur SAISIE écrite telle que l'état la garde : au moins ``nd`` décimales, trois au plus ; « » sans valeur,
     « — » si elle n'est pas un nombre fini ; le signe « − » ; jamais « -0 » (``acier.ecriture.saisie``)."""

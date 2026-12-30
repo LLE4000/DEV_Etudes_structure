@@ -263,9 +263,9 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
 
 
 # ------------------------------------------------------------------ la liste d'une recherche
-# DIVERGENCE NOMMÉE avec l'écran Streamlit (le reste en est la copie prouvée, tests/test_catalogue_moteur.py) : un PRS
-# prend I_t (brief § 18.4 — l'écran donne Σ b·t³/3, non conservatif), I_w, A_v,z et A_v,y du module Barres,
-# acier/barre/prs.py (une seule source, R2). La parité se prouve divergence retirée (PRS_BARRES faux) ; la divergence,
+# DIVERGENCE NOMMÉE avec l'ancien écran (le reste en est la copie, gelée : tests/test_catalogue_moteur.py) : un PRS
+# prend I_t (brief § 18.4 — l'écran donnait Σ b·t³/3, non conservatif), I_w, A_v,z et A_v,y du module Barres,
+# acier/barre/prs.py (une seule source, R2). Le gel se rejoue divergence retirée (PRS_BARRES faux) ; la divergence,
 # par tests/test_barre_prs.py.
 PRS_BARRES = True
 
@@ -1071,7 +1071,7 @@ def _verdict(p: Optional[Dict]) -> str:
 
 
 def _dessin(faire, repli: Optional[str] = None) -> str:
-    """Un dessin qui ne peut pas faire tomber la réponse : s'il échoue, la fiche reste lisible (l'écran Streamlit fait
+    """Un dessin qui ne peut pas faire tomber la réponse : s'il échoue, la fiche reste lisible (l'ancien écran faisait
     de même : « dessin indisponible »)."""
     try:
         return faire()

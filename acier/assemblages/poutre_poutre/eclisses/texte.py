@@ -1,26 +1,12 @@
 # -*- coding: utf-8 -*-
 """Export texte du joint par éclisses : l'essentiel (statut, taux, données, vérifications essentielles) ou la version
 complète (toutes les vérifications actives avec leurs formules et leurs substitutions)."""
-import re
-import unicodedata
-
 from acier.js import js_str
 from acier.formats import F, pct, nb
 from . import synthese, formules
 from .entrees import EXT, INT
 from .notation import ref_courte
 from acier.assemblages import ed_saisi as ES
-
-
-def nom_fichier(u, ext):
-    base = "assemblage_eclisses"
-    rep = (u.get("id_rep") or "").strip()
-    if rep:
-        s = unicodedata.normalize("NFKD", rep).encode("ascii", "ignore").decode()
-        s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
-        if s:
-            base += "_" + s
-    return base + ext
 
 
 def plats_semelle(g):

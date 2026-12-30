@@ -58,10 +58,6 @@ PI = math.pi
 E = CP.E_ACIER
 
 
-def _sens(v):
-    return 1.0 if v >= 0 else -1.0
-
-
 SENS = {"x+": (0, 1), "x-": (0, -1), "y+": (1, 0), "y-": (-1, 0)}
 
 

@@ -131,10 +131,6 @@ def comparaison_txt(s: Dict, v: Dict) -> str:
     return _D()._verdict(v, _vue(s))
 
 
-def niveau(v: Dict) -> str:
-    return _D()._niv(v)
-
-
 # ------------------------------------------------------------------ l'écran : la fenêtre de calcul d'une direction
 def _figure(bd: Dict, s: Dict, fer: Dict, w: float = 380.0, h: float = 160.0) -> str:
     """Le diagramme de couverture de la bande ``bd`` (sa section ``s``)."""

@@ -12,7 +12,6 @@ from .fonts import register_all, draw_text, string_width
 from . import coupures as CP
 from . import releve_textes as RT
 from . import mathx as M
-from .section import draw_section
 from . import charte as CHARTE
 
 
@@ -51,10 +50,6 @@ class Frame:
         if self.y < self.min_y:
             self.min_y = self.y
         return self.y
-
-    def reset(self, top=None):
-        self.y = self.top if top is None else top
-        return self
 
     def overflow(self):
         return max(0.0, self.bottom - self.min_y)
@@ -343,17 +338,6 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     return fr.y
 
 
-def gauge(d, x, y, w, ratio, col_ok, col_ko, col_bg, h=4.0, r=None):
-    """Jauge de rapport ; le repère marque la valeur 1,0."""
-    ok = ratio <= 1.0
-    d.box(x, y, w, h, fill=col_bg, r=h / 2)
-    span = 4.0                      # échelle de la jauge : 0 à 4×
-    f = min(ratio, span) / span
-    d.box(x, y, max(3.0, w * f), h, fill=col_ok if ok else col_ko, r=h / 2)
-    xm = x + w / span
-    d.line(xm, y - 1.6, xm, y + h + 1.6, mix(col_bg, "#000000", 0.45), 0.6)
-
-
 def chip(d, x, y, txt, f, size, fg, bg, pad=7, h=None, r=None, align="left"):
     w = d.w(txt, f, size) + 2 * pad
     h = h or size + 6.5
@@ -362,8 +346,3 @@ def chip(d, x, y, txt, f, size, fg, bg, pad=7, h=None, r=None, align="left"):
     d.box(x, y, w, h, fill=bg, r=(h / 2 if r is None else r))
     d.t(x + w / 2, y + h * 0.30, txt, f, size, fg, "center")
     return w
-
-
-def coupe(d, x, y, w, h, style, label_w=100):
-    draw_section(d.c, x, y, w, h, __import__(
-        "ndc_pdf.data", fromlist=["COUPE"]).COUPE, style, label_w=label_w)

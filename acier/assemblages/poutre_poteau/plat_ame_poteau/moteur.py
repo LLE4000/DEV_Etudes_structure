@@ -669,15 +669,6 @@ def compute(u0=None, materiau=None):
 
 
 # =========================================================================
-#  bolt_table
-# =========================================================================
-def bolt_table(n1, n2, p1, p2, V, Hh, M, Ip):
-    """Efforts par boulon (répartition élastique, inertie polaire) — la
-    brique partagée ``mecanique.bolt_table``."""
-    return MEC.bolt_table(n1, n2, p1, p2, V, Hh, M, Ip)
-
-
-# =========================================================================
 #  predim
 # =========================================================================
 def predim(u, R, Mabs):

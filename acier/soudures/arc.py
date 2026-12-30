@@ -251,10 +251,6 @@ class CordonArc:
             return None
         return replace(self, r=r, _cache={})
 
-    def inverse(self) -> "CordonArc":
-        """Le même arc parcouru en sens inverse, la pièce gardée du même côté (côté opposé du nouveau sens)."""
-        return replace(self, t0=self.t0 + self.dt, dt=-self.dt, cote=-self.cote, _cache={})
-
     # ------------------------------------------------------------ efforts sur l'arc
     def profil(self, G: Tuple[float, float], F: Tuple[float, float, float], A: float, b: float, c: float, m: float,
                beta: float = 1.0) -> "ProfilArc":
@@ -310,11 +306,6 @@ class ProfilArc:
         comp = {"sigma_perp": (self.at * self.sh * fr + self.bt * fz) / a, "tau_perp": (self.ap * self.sh * fr + self.bp * fz) / a,
                 "tau_par": self.sg * fth / a}
         return {**{k: (0.0 if abs(v) <= zero else v) for k, v in comp.items()}, "f": nf}
-
-    def formes(self, t: float) -> Tuple[float, float, float, float]:
-        """Les quatre formes de critère en θ : σ_c², σ⊥, −σ⊥, |f|² (par leurs coefficients)."""
-        sp = _trig1(self.c_sp, t)
-        return (_trig2(self.c_sc2, t), sp, -sp, _trig2(self.c_f2, t))
 
     def extremums(self, fixes: List[float] = ()) -> List[float]:
         """Les angles INTÉRIEURS où l'une des formes dépasse son maximum aux angles ``fixes`` (les bouts, le milieu) :

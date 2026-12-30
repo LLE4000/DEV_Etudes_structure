@@ -55,10 +55,6 @@ def pour_epaisseur(el: Dict, h: float, ks: Optional[List[float]] = None, rapport
     return out
 
 
-def tableau(el: Dict, ks: Optional[List[float]] = None, rapport_c2=None) -> List[Dict]:
-    return [pour_epaisseur(el, h, ks, rapport_c2) for h in PR.epaisseurs(el)]
-
-
 def meilleure(lignes: List[Dict]) -> Optional[int]:
     """Le rang de la ligne au plus petit volume de béton, parmi celles qui tiennent."""
     ok = [i for i, li in enumerate(lignes) if li and li.get("d") is not None]

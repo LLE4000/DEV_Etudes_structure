@@ -310,11 +310,6 @@ def _nombre(cle: str, x) -> float:
     return x + 0.0                                   # « -0 » relu 0
 
 
-def _u(cle: str) -> str:
-    u = CHAMPS[cle][1]
-    return f" {u}" if u else ""
-
-
 def _exiger(cond: bool, message: str) -> None:
     if not cond:
         raise ValueError(message)

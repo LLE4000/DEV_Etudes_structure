@@ -50,10 +50,6 @@ def _titre(texte: str) -> str:
     return f'<div class="grp">{C.esc(texte)}</div>'
 
 
-def _longueur(el: Dict) -> float:
-    return float(ST.longueur(el))
-
-
 def forme(el: Dict) -> Optional[str]:
     """La forme de la section (acier/barre/section.FAMILLES : « I », « U », « L », un tube) ; un PRS est un I."""
     if el.get("prs"):

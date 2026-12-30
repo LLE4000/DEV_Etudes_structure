@@ -14,7 +14,7 @@ d'affichage près) — la leçon de l'audit béton du 21/09/2026.
 Rien n'est recalculé pour l'affichage : le résultat de chaque substitution
 est une grandeur nommée par le moteur.
 """
-from acier.js import N, mn
+from acier.js import mn
 from acier.assemblages import materiau as MT
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import trous as TR
@@ -24,11 +24,6 @@ from acier.assemblages import une_rangee as UR
 # acier, 12/12/2026) ; ses noms restent lisibles d'ici, pour les écrans qui les prennent dans ce fichier
 from acier.substitution import (INF, Sub, decimales, evaluer, fmt, litteral, morceaux, nombre,  # noqa: F401
                                 numerique, rendre, resultat, terme, verifier)
-
-
-# --- les substitutions de chaque vérification -----------------------------
-def _v(sym, val):
-    return (sym, N(val) if not isinstance(val, (int, float)) else val)
 
 
 def _eta(c, template="Ed/Rd", vals=None):

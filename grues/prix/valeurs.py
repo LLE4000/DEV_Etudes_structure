@@ -79,8 +79,10 @@ def lire_nombre(texte: str) -> Optional[float]:
         t = t.replace(",", ".") if t.count(",") == 1 else t.replace(",", "")
     elif t.count(".") > 1:
         t = t.replace(".", "")
-    elif "." in t and len(t.split(".")[1]) == 3 and len(t.split(".")[0]) <= 3 and t.split(".")[0] not in ("0", ""):
-        # « 1.234 » : un séparateur de milliers (à la belge), pas une décimale
+    elif "." in t and len(t.split(".")[1]) == 3 and len(e := t.lstrip("+-").split(".")[0]) <= 3 and e not in ("0", ""):
+        # « 1.234 » : un séparateur de milliers (à la belge), pas une décimale. (30/12/2026) La partie entière se juge SANS
+        # son signe : « -0.500 » se lisait −500 (« -0 » n'était pas un zéro) et « -123.456 » −123,456 quand « 123.456 » se lit
+        # 123 456 — tests/test_audit3_branches.py, prix_lecture_des_nombres
         t = t.replace(".", "")
     try:
         return float(t)

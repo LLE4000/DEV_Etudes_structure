@@ -214,16 +214,6 @@ def hauteur_libre(sc: Dict, w: float, kt: float = 1.0) -> float:
     return max(e[3] - e[1], 1.0) * s + m["t"] + m["b"]
 
 
-def hauteur(sc: Dict, w: float, h_max: float, h_min: float = 110.0) -> float:
-    """La hauteur (pt) qu'il faut au croquis de largeur ``w`` : celle de l'étendue à son échelle, marges comprises — le
-    croquis ne prend pas plus de place qu'il n'en a besoin (la place qu'il laisse va au tableau des cordons)."""
-    e = sc.get("etendue")
-    if not e:
-        return h_min
-    s, _n = echelle(e, w, h_max, MARGES)
-    return min(h_max, max(h_min, (e[3] - e[1]) * s + MARGES["t"] + MARGES["b"]))
-
-
 def calcule(sc: Dict) -> bool:
     """Le cas est-il calculé (G, ses efforts, ses flux et ses points critiques se dessinent) ?"""
     return sc["G"] is not None and sc.get("statut") in ("conforme", "non_conforme", "a_verifier")

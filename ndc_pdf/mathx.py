@@ -632,8 +632,3 @@ def draw(c, n, x, y, st, size):
 
 def width(n, st, size):
     return measure(n, st, size).w
-
-
-def height(n, st, size):
-    b = measure(n, st, size)
-    return b.a + b.d

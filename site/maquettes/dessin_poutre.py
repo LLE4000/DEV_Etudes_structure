@@ -6,4 +6,4 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from api_web.dessin_poutre import *  # noqa: E402,F401,F403
-from api_web.dessin_poutre import section, svg  # noqa: E402,F401
+from api_web.dessin_poutre import section  # noqa: E402,F401

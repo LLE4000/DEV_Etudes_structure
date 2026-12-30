@@ -36,8 +36,3 @@ ELEMENTS = [(G_BS, "Boulons de semelle"), (G_CJ, "Couvre-joints"), (G_SE, "Semel
 
 
 COURT, court, taux_par_element, lignes, titre_table = lectures(TABLES, ELEMENTS, ref_courte)
-
-
-def combinaisons(R):
-    """Les combinaisons, leurs efforts et leur taux : [(nom, N, V, M, F_s, F_i, η, vérification la plus chargée)]."""
-    return [(c.nom, c.N, c.V, c.M, c.F_s, c.F_i, c.eta, COURT.get(c.cle, c.cle)) for c in R.cas]

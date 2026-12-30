@@ -35,7 +35,6 @@ français qui nomme le champ. Jamais une valeur ramenée à une borne. Les zones
 à droite (elles ne se recouvrent pas : l'ordre est sans ambiguïté) ; les barres gardent leur ordre, qui est celui de
 leurs repères.
 """
-import copy
 import math
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 from beton.donnees import armatures as ARM
@@ -386,7 +385,3 @@ def normaliser(poutre: dict) -> dict:
         p[k] = _nombre(_val(poutre, k, DEFAUTS[k]), quoi, k)
     p["origine"] = None if poutre.get("origine") is None else _origine(poutre["origine"])
     return p
-
-
-def copie(poutre: dict) -> dict:
-    return copy.deepcopy(poutre)

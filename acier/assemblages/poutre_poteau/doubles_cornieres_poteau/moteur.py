@@ -879,15 +879,6 @@ def compute(u0=None, materiau=None):
     return R
 
 
-# =========================================================================
-#  bolt_table
-# =========================================================================
-def bolt_table(n1, n2, p1, p2, V, Hh, M, Ip):
-    """Efforts par boulon (répartition élastique, inertie polaire) — la
-    brique partagée ``mecanique.bolt_table``."""
-    return MEC.bolt_table(n1, n2, p1, p2, V, Hh, M, Ip)
-
-
 def leff_aile_poteau(n1, p1, m, e):
     """Σleff d'une aile de poteau NON RAIDIE (Tableau 6.4) — la brique
     partagée ``mecanique.leff_aile_poteau``, exposée ici parce que le

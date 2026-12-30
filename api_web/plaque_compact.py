@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """L'établi compact des DALLES et des PRÉDALLES béton armé (api_web/dalle.py, api_web/dalle_predalle.py) : ce que les deux
-écrans partagent — l'écran Streamlit prédalle est la copie adaptée de l'écran dalle, et leurs moteurs partagent les
+écrans partagent — l'ancien écran prédalle était la copie adaptée de celui de la dalle, et leurs moteurs partagent les
 formules (beton/predalle s'appuie sur beton/dalle). Les fonctions sont aux MÊMES PLACES que celles de la poutre
 (api_web/etabli_compact.py ; docs/site/REFONTE_ETABLI.md) :
 
@@ -35,12 +35,6 @@ def titre_face(f: str) -> str:
     """« Inférieure Y »."""
     cote, dk = f.split("_")
     return f"{FACES_TXT[cote].capitalize()} {dk.upper()}"
-
-
-def ordre_faces(principale: str) -> List[str]:
-    """Les quatre nappes dans l'ordre de l'écran : inférieures puis supérieures, la direction principale d'abord."""
-    autre = "x" if principale == "y" else "y"
-    return [f"inf_{principale}", f"inf_{autre}", f"sup_{principale}", f"sup_{autre}"]
 
 
 # ------------------------------------------------------------------ rubrique 2 : les sections et leurs sollicitations

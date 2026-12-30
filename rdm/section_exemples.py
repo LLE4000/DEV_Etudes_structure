@@ -49,8 +49,3 @@ _EXEMPLES = {
 def exemple(cle: str) -> Dict:
     """Le document de l'exemple ``cle`` (une COPIE : l'éditeur peut la modifier) ; KeyError si la clé est inconnue."""
     return copy.deepcopy(_EXEMPLES[cle])
-
-
-def exemples() -> Dict[str, Dict]:
-    """Les huit exemples, dans l'ordre du menu (des copies)."""
-    return {k: exemple(k) for k in CLES}

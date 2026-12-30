@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """La note de calcul A3 PAYSAGE des soudures — le DOCUMENT (une responsabilité : la garde et la note de chaque cas sur le
-papier A3, en un PDF ; le générateur que le site, l'écran Streamlit et le bouton « Note PDF » appellent).
+papier A3, en un PDF ; le générateur que le site et son bouton « Note PDF » appellent).
 
 Décisions du propriétaire (10/12/2026 et 12/12/2026, pour toutes les notes du module acier ; lot NA4 4/7) : TOUT le
 document en A3 paysage ; la garde du gabarit (``acier/note_a3/document.garde`` : sans la légende des couleurs, son

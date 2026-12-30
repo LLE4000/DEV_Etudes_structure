@@ -4,31 +4,32 @@ saisie, le résultat cordon par cordon, les fenêtres de calcul (les formules de
 quatre lectures d'une même soudure (Eurocode directionnelle et simplifiée, méthode ELS du bureau, k Eurocode), les
 sélecteurs (la gorge, le profilé) et les dessins de dessinateur — rendus en fragments HTML.
 
-Le calcul est celui du moteur ``acier/soudures`` (sans Streamlit), le MÊME que l'écran Streamlit modules/soudures.py
-appelle : ``etat.verifier(cas)``. Ce fichier ne calcule rien ; il reprend seulement les quelques effets de saisie que
-l'écran Streamlit porte dans son code d'écran, à l'identique (tests/test_api_web_soudures.py les rejoue contre lui, avec un
-faux « st » qui exécute l'écran réel) :
+Le calcul est celui du moteur ``acier/soudures`` : ``etat.verifier(cas)``. Ce fichier ne calcule rien ; il reprend
+seulement les quelques effets de saisie que l'ancien écran (Streamlit, retiré le 27/12/2026) portait dans son code
+d'écran, à l'identique (tests/test_api_web_soudures.py les rejouait contre lui ; ce qu'il prouvait est gardé par le gel,
+tests/parite_gelee) :
 
 - la case « par tronçons » : cochée, n = max(1, n) ; décochée, n = 0 (``_troncons``) ;
 - le tableau des cordons libres (C8) relu ligne par ligne (``elements_depuis_lignes``) : noms complétés, valeurs
   manquantes prises aux défauts du type, côté ±1, retours d'angle remis à « non » ;
 - « Prendre la valeur Eurocode » : k = round(k équivalent, 1) ; « Revenir à 100 » ; « ＋ Cas » : une console C3 qui
   garde la méthode du cas ouvert ; le changement de configuration (``etat.changer_config``) ;
-- les minimums des champs (une valeur sous le minimum, que Streamlit n'accepte pas, est REFUSÉE avec un message) ;
-- une note venue d'un fichier ne porte que ce que l'écran laisse saisir (``controler_cas``) : là où l'écran Streamlit
-  afficherait autre chose que ce qu'il calcule (valeur hors d'un menu, côté ±2 ramené à +1…), le site refuse et le dit.
+- les minimums des champs (une valeur sous le minimum, que l'ancien écran n'acceptait pas, est REFUSÉE avec un message) ;
+- une note venue d'un fichier ne porte que ce que l'écran laisse saisir (``controler_cas``) : là où l'ancien écran
+  affichait autre chose que ce qu'il calculait (valeur hors d'un menu, côté ±2 ramené à +1…), le site refuse et le dit.
 
-La méthode, la preuve de parité, ce qui est couvert et les défauts trouvés dans l'écran Streamlit :
+La méthode, la preuve de parité, ce qui est couvert et les défauts trouvés dans l'ancien écran :
 docs/acier/SOUDURES_SITE.md.
 
-Les copies de l'écran Streamlit (textes d'aide, minimums, libellés) sont NOMMÉES ici et un test les lie à l'écran.
+Les textes d'aide, les minimums et les libellés recopiés de l'ancien écran n'ont plus d'original : ce fichier est
+leur source.
 
-Des retouches d'ÉCRITURE seulement (jamais de calcul), l'écran Streamlit et la note gardent celle du moteur (défauts
-écrits dans docs/acier/SOUDURES_SITE.md) :
+Des retouches d'ÉCRITURE seulement (jamais de calcul) ; la note garde celle du moteur, comme l'ancien écran la gardait
+(défauts écrits dans docs/acier/SOUDURES_SITE.md) :
 
 - un nombre négatif élevé au carré s'imprime « −157,9² » (qui se lit −(157,9²)) ; le site écrit « (−157,9)² » (la
   règle a UNE écriture, ``acier.substitution.parentheses``, que suit la forme numérique de chaque substitution — la
-  note PDF aussi ; l'écran Streamlit garde l'ancienne) ;
+  note PDF aussi ; l'ancien écran gardait l'ancienne) ;
 - les symboles des dessins et des messages prennent leur indice (« h_p » → h avec p en indice : ``indices_svg``,
   ``_texte_indices``) ; le signe moins est « − » (``_fr``) ;
 - dans la fenêtre de calcul et le verdict, valeurs et limites arrondies comme la formule voisine du moteur
@@ -159,8 +160,8 @@ def nouvel_etat() -> Dict:
 
 def normaliser(etat: Dict) -> Dict:
     """L'état reçu (navigateur, fichier .stab) relu par le moteur (``etat.depuis_json`` :
-    clés manquantes complétées, configuration contrôlée), puis le tableau des cordons libres relu comme l'écran
-    Streamlit le relit à chaque affichage. Une note abîmée lève une erreur claire."""
+    clés manquantes complétées, configuration contrôlée), puis le tableau des cordons libres relu comme l'ancien
+    écran le relisait à chaque affichage. Une note abîmée lève une erreur claire."""
     if not isinstance(etat, dict) or not isinstance(etat.get("cas"), list) or not etat["cas"]:
         raise ValueError("note de soudures illisible : aucun cas")
     if not all(isinstance(c, dict) for c in etat["cas"]):
@@ -209,9 +210,9 @@ def _lu(v) -> str:
 
 
 def controler_cas(cas: Dict) -> None:
-    """Une note venue d'un fichier ne porte que ce que l'écran laisse saisir. L'écran Streamlit, lui, AFFICHE la
-    première option d'un menu dont la valeur n'est pas dans la liste (g = 9,8 N/kg se lit « 9,81 ») tout en calculant
-    avec la valeur du fichier, ramène en silence un côté ±2 à +1, et s'arrête sur une valeur sous le minimum d'un
+    """Une note venue d'un fichier ne porte que ce que l'écran laisse saisir. L'ancien écran, lui, AFFICHAIT la
+    première option d'un menu dont la valeur n'est pas dans la liste (g = 9,8 N/kg se lisait « 9,81 ») tout en calculant
+    avec la valeur du fichier, ramenait en silence un côté ±2 à +1, et s'arrêtait sur une valeur sous le minimum d'un
     champ : le site refuse la note et dit pourquoi (ValueError)."""
     cfg, p, m = cas["config"], cas["params"], cas["methode"]
     nom = cas.get("nom") or cfg
@@ -430,7 +431,7 @@ def garder_v2(source: Dict, el: Dict) -> Dict:
 
 
 def _normaliser_c8(cas: Dict) -> None:
-    """Le tableau relu comme l'écran Streamlit le relit à chaque affichage (C8 seulement), les clés v2 gardées."""
+    """Le tableau relu comme l'ancien écran le relisait à chaque affichage (C8 seulement), les clés v2 gardées."""
     if cas.get("config") != "C8":
         return
     p = cas["params"]
@@ -911,7 +912,7 @@ def _fx(lignes: List[Dict]) -> str:
 
 
 def _ligne_fx(s) -> Dict:
-    # (les termes d'un « max(η_c, η⊥) » restent des fractions, comme l'écran Streamlit : la parité des nombres avec lui —
+    # (les termes d'un « max(η_c, η⊥) » restent des fractions, comme dans l'ancien écran : la parité GELÉE des nombres —
     # tests/test_api_web_soudures.py, section B — l'exige ; la note PDF les écrit en pourcentage, formules.ecrire)
     parts, r = KF.morceaux(s)
     if s.nom.startswith("η") and s.nd == -1:
@@ -1429,11 +1430,6 @@ def _chaine_de(res: Dict) -> Dict[str, str]:
     return {c["nom"]: c["chaine"] for c in res.get("cordons", [])}
 
 
-def _longueur(ch: Dict) -> str:
-    """La longueur efficace d'un cordon, écrite dans le sous-titre de sa fenêtre de calcul (relue : ``_relu``)."""
-    return f"l<sub>eff</sub> = {_relu(ch['l_eff'], 0)} mm"
-
-
 # (les renvois aux articles §x.y, aux tableaux « Tab. 4.1 » et « tableau 3.3 ANB » de l'acier, aux figures ne bougent pas)
 _DECIMALE = re.compile(r"(?<![§\d.,])(?<!Tab\. )(?<!tableau )(?<!fig\. )(\d+)\.(\d+)(?![\d.])")
 
@@ -1643,32 +1639,6 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
 def elements(etat: Dict, resultats: List[Dict]) -> str:
     """Rien : les cas de la note sont la LIGNE de l'élément, en tête de la colonne de gauche (``arbre``)."""
     return ""
-
-
-def _ligne_methode(res: Dict) -> Tuple[str, str]:
-    """Le pied du résultat : la méthode et son acier (la ligne grise de la carte RÉSULTAT de l'écran Streamlit)."""
-    m = res["methode"]
-    ac = res["acier"] or {"nuance_ref": "—"}
-    if m.mode == K.ELS:
-        return (f"ELS du bureau · k = {C.nb(m.k, 3)}", f"τ<sub>adm</sub>{C.NBSP}={C.NBSP}{C.fr(K.tau_adm_bureau(m.k, m.g), 1)}{C.NBSP}N/mm²")
-    return (f"Eurocode {CRITERES[m.ec].split(' (')[0]} · {C.esc(ac['nuance_ref'])}", f"γ<sub>M2</sub>{C.NBSP}={C.NBSP}{C.nb(m.gamma_M2)}")
-
-
-def _efforts_saisis(cas: Dict) -> List[Tuple[str, float, str]]:
-    """Les efforts saisis NON NULS du cas : (symbole du moteur — « V_z » —, valeur, unité), dans l'ordre de l'écran."""
-    return [(lib.split(" (")[0], float(cas["efforts"][cle]), unite) for cle, lib, unite, _ in CF.EFFORTS[cas["config"]]
-            if cas["efforts"].get(cle)]
-
-
-def _entete(cas: Dict, res: Dict, v: Dict) -> str:
-    """L'en-tête technique d'une vue : son titre ; la configuration ; la méthode et son coefficient ; à droite les efforts
-    saisis (non nuls) ; ce qu'on lit sur le dessin quand ce n'est pas la configuration elle-même."""
-    cfg = cas["config"]
-    lib = f"{cfg} · {CF.CONFIGS[cfg]['libelle']}"
-    meth, coef = _ligne_methode(res)
-    bande = [(sym.partition("_")[0], sym.partition("_")[2], x, u) for sym, x, u in _efforts_saisis(cas)]
-    return E.entete(v["titre"], C.esc(lib), [f"{_texte(meth)} · {_texte(coef)}"], bande or None,
-                    "" if v.get("legende") == lib else v.get("legende", ""))
 
 
 # ------------------------------------------------------------------ la note PDF

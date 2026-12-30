@@ -4,7 +4,7 @@
 Les noms de champs sont ceux du moteur de référence (clés du JSON de
 parité) ; les docstrings donnent leur sens en français.
 """
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -43,9 +43,6 @@ class Verification:
     ok: Optional[bool] = None
     ed_saisi: bool = False
 
-    def to_dict(self):
-        return asdict(self)
-
 
 @dataclass
 class Alerte:
@@ -65,9 +62,6 @@ class Alerte:
     elems: list = field(default_factory=list)
     why: str = ""
     covers: list = field(default_factory=list)
-
-    def to_dict(self):
-        return asdict(self)
 
 
 @dataclass
@@ -89,9 +83,6 @@ class Pince:
     ok: bool
     alert: str = ""
 
-    def to_dict(self):
-        return asdict(self)
-
 
 @dataclass
 class EffortBoulon:
@@ -105,6 +96,3 @@ class EffortBoulon:
     fx: float
     fz: float
     f: float
-
-    def to_dict(self):
-        return asdict(self)

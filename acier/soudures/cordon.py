@@ -163,11 +163,6 @@ class Cordon:
         c = self.milieu()
         return c + (s - 0.5) * self.l_eff * self.e_a
 
-    def inverse(self) -> "Cordon":
-        """Le même cordon parcouru en sens inverse, la pièce gardée du même côté : P1 et P2 échangés, l'axe retourné,
-        les ailes inchangées (elles ne dépendent que du côté physique de la pièce)."""
-        return replace(self, p1=self.p2, p2=self.p1, _cache={})
-
     def verifier_geometrie(self) -> None:
         ea, ua, ub = self.e_a, _unit(self.u_A), _unit(self.u_B)
         if abs(float(np.dot(ea, ua))) > 1e-6 or abs(float(np.dot(ea, ub))) > 1e-6 or abs(float(np.dot(ua, ub))) > 1e-6:

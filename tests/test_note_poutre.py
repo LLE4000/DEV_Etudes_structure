@@ -294,7 +294,6 @@ chk("un état sans poutre et sans ancien fichier reste une note neuve (la règle
 # On espionne le canevas pendant le dessin de chaque coupe (cercles, rectangles arrondis) et on relit les positions en mm
 # depuis la face gauche et le bas du béton. Le cas du bureau (11/2026) : quatre barres en lit 1, deux étriers 1 → 3 et
 # 2 → 4 — la planche décalait chaque barre d'un enrobage vers la droite et posait le second étrier hors de la poutre.
-import ndc_pdf.kit as KIT  # noqa: E402
 import ndc_pdf.section as SEC  # noqa: E402
 import ndc_pdf.styles as STY  # noqa: E402
 import tempfile  # noqa: E402
@@ -349,14 +348,14 @@ def coupes_dessinees(etat, retouche=None):
                      "cadres": [((x_ - ox) / s_, (y_ - oy) / s_, w_ / s_, h_ / s_) for x_, y_, w_, h_ in tr["rr"]],
                      "bord": x + w, "textes": textes})
         return out
-    STY.draw_section = KIT.draw_section = espion
+    STY.draw_section = espion
     try:
         fd, chemin = tempfile.mkstemp(suffix=".pdf")
         os.close(fd)
         d = NP.document(etat, {}, chemin)
         os.remove(chemin)
     finally:
-        STY.draw_section, KIT.draw_section = vrai, vrai
+        STY.draw_section = vrai
     return vues, d.warnings
 
 
