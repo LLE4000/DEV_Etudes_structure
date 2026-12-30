@@ -29,6 +29,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 from acier.barre import ame as AME  # noqa: E402
 from acier.barre import ec3_ame as AM  # noqa: E402
 from acier.barre import ec3_section as ES  # noqa: E402
@@ -233,7 +234,7 @@ def _refuse(f):
 def controles(M=None):
     M = M or {"ec3_ame": AM, "raidisseurs": RA, "ame": AME, "entree": EN, "moteur": MO}
     am, ra, mo, en = M["ec3_ame"], M["raidisseurs"], M["moteur"], M["entree"]
-    C = []
+    C = MU.releve()
     vus = []                                             # les résultats « ame » rencontrés : la sortie les relit tous
 
     def c(nom, cond, info=""):
@@ -1611,7 +1612,7 @@ def main():
             chk(f"mutation « {nom} » : le texte à muter est dans le moteur, une seule fois", False, "texte absent ou répété")
             continue
         try:
-            rouges = [n_ for n_, ok, _ in controles(mods) if not ok]
+            rouges = MU.rouges(controles, mods)
         except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
             rouges = [f"exception {type(e).__name__}: {e}"]
         chk(f"mutation « {nom} » : {len(rouges)} contrôle(s) rougissent", bool(rouges), "AUCUN contrôle ne rougit")

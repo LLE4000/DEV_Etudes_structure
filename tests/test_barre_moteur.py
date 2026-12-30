@@ -39,6 +39,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 from acier.barre import combinaisons as CO  # noqa: E402
 from acier.barre import ec3 as EC  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
@@ -123,7 +124,7 @@ class _Reglages:
 def controles(M=None):
     M = M or {"combinaisons": CO, "statique": ST, "entree": EN, "moteur": MO}
     co, st, en, mo = M["combinaisons"], M["statique"], M["entree"], _Reglages(M["moteur"])
-    C = []
+    C = MU.releve()
 
     def c(nom, cond, info=""):
         C.append((nom, bool(cond), info))
@@ -869,7 +870,7 @@ def _v(x, id_):
 def controles_lot_c():
     """[(nom, vrai ?, info)] — les statuts bloqués et les décisions du bureau, rejoués sous chaque mutation du paquet."""
     mo, re_, hi, pa = _m("moteur"), _m("resultat"), _m("historique"), _m("parametres")
-    out = []
+    out = MU.releve()
     # ---- (C0c) le statut « bloqué »
     rp = mo.verifier(_prs_efforts(dict(PRS_BI, bords=None)))
     h = rp["methodes"]["historique"]
@@ -1011,7 +1012,7 @@ def controles_c1(M=None):
     M = M or {}
     mo, st = M.get("moteur") or _m("moteur"), M.get("statique") or _m("statique")
     ec, hi_, am_, pa_, DV_ = _m("ec3"), _m("historique"), _m("ec3_ame"), _m("parametres"), _m("ec3_deversement")
-    out = []
+    out = MU.releve()
 
     def c(nom, cond, info=""):
         out.append((nom, bool(cond), info))
@@ -1456,7 +1457,7 @@ def muter_paquet(fichier, ancien, nouveau, ctl=None):
     try:
         exec(compile(src.replace(ancien, nouveau), chemin, "exec"), mod.__dict__)
         _installer(fichier, mod)
-        return [n for n, ok, _ in (ctl or controles_lot_c)() if not ok]
+        return MU.rouges(ctl or controles_lot_c)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
         return [f"exception {type(e).__name__}: {e}"]
     finally:
@@ -1866,7 +1867,7 @@ def main():
             chk(f"mutation « {nom} » : le texte à muter est dans le moteur, une seule fois", False, "texte absent ou répété")
             continue
         try:
-            rouges = [n_ for n_, ok, _ in controles(mods) if not ok]
+            rouges = MU.rouges(controles, mods)
         except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
             rouges = [f"exception {type(e).__name__}: {e}"]
         chk(f"mutation « {nom} » : {len(rouges)} contrôle(s) rougissent", bool(rouges), "AUCUN contrôle ne rougit")
@@ -1892,7 +1893,7 @@ def main():
                 rouges = None
             else:
                 try:
-                    rouges = [n_ for n_, ok, _ in controles_c1(mods) if not ok]
+                    rouges = MU.rouges(controles_c1, mods)
                 except Exception as e:  # noqa: BLE001
                     rouges = [f"exception {type(e).__name__}: {e}"]
         else:

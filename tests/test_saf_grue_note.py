@@ -22,10 +22,7 @@ import io
 import json
 import re
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
 import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -37,6 +34,7 @@ os.chdir(RACINE_MOTEUR)
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 
+import mutations as MU  # noqa: E402
 import fitz  # noqa: E402  (les tests seulement : relire le PDF, ses polices, ses dessins)
 
 from api_web import commun as C  # noqa: E402
@@ -56,6 +54,7 @@ PANNEAU = (0xF3 / 255, 0xF4 / 255, 0xF7 / 255)            # la bande grise (Encr
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:500]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def q(**k):
@@ -543,25 +542,6 @@ MUTATIONS = [m_ for m_ in MUTATIONS if m_[3] is not None]
 TEMOIN = ("note_saf.py", 'TITRE = "Fondation de grue"', 'TITRE = "Fondation de grue"')
 
 
-def muter(fichier, ancien, nouveau):
-    """Les contrôles rapides sur un arbre miroir : api_web copié (et muté), le reste du dépôt lié."""
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules"):
-                continue
-            if nom == "api_web":
-                shutil.copytree(os.path.join(RACINE, nom), os.path.join(tmp, nom), ignore=shutil.ignore_patterns("__pycache__"))
-            else:
-                os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        cible = os.path.join(tmp, "api_web", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     t0 = time.time()
     rapides()
@@ -571,15 +551,7 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 7. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : la note recopiée sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    # (les mutations se jouent EN PARALLÈLE — chacune sur son arbre miroir ; MUTATIONS_PARALLELES, 3 par défaut)
-    import concurrent.futures
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(os.environ.get("MUTATIONS_PARALLELES", "3")))) as pool:
-        joues = list(pool.map(lambda m_: muter(*m_[:3]), MUTATIONS))
-    for (fichier, ancien, nouveau, nom), (trouve, code) in zip(MUTATIONS, joues):
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "la note recopiée", ("api_web",), "api_web", de_front=3)
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:160], "|", str(info)[:300])

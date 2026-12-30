@@ -39,10 +39,8 @@ import json
 import math
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +51,7 @@ RAPIDE = "--rapide" in ARGS
 os.chdir(RACINE)
 sys.path.insert(0, RACINE_MOTEUR)
 
+import mutations as MU  # noqa: E402
 from grues.prix import base as B  # noqa: E402
 from grues.prix import calcul as K  # noqa: E402
 from grues.prix import ecussons as E  # noqa: E402
@@ -75,6 +74,7 @@ EMPREINTES_INTERDITES = {
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def charger():
@@ -537,22 +537,6 @@ MUTATIONS = [
 TEMOIN = ("calcul.py", "CHOIX = (", "CHOIX = (")
 
 
-def muter(fichier, ancien, nouveau):
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules", "grues"):
-                continue
-            os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        shutil.copytree(os.path.join(RACINE, "grues"), os.path.join(tmp, "grues"), ignore=shutil.ignore_patterns("__pycache__"))
-        cible = os.path.join(tmp, "grues", "prix", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     t0 = time.time()
     rapides()
@@ -578,12 +562,7 @@ def main():
     chk("le moteur se charge et calcule avec la bibliothèque standard seule (numpy, openpyxl… refusés)",
         p.returncode == 0 and p.stdout.strip() == "True", (p.stdout.strip(), p.stderr[-300:]))
     print("== 9. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : le moteur recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    for fichier, ancien, nouveau, nom in MUTATIONS:
-        trouve, code = muter(fichier, ancien, nouveau)
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "le moteur recopié", ("grues",), "grues/prix")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:160], "|", str(info)[:300])

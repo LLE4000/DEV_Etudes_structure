@@ -26,10 +26,8 @@ import datetime as dt
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +38,7 @@ RAPIDE = "--rapide" in ARGS
 os.chdir(RACINE)
 sys.path.insert(0, RACINE_MOTEUR)
 
+import mutations as MU  # noqa: E402
 from api_web import prix_grues as PG  # noqa: E402
 from api_web import routeur  # noqa: E402
 
@@ -54,6 +53,7 @@ FINE, NBSP = " ", " "
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def euros(n: int) -> str:
@@ -490,22 +490,6 @@ MUTATIONS = [
 TEMOIN = ("api_web/prix_grues.py", "PAGES = (", "PAGES = (")
 
 
-def muter(fichier, ancien, nouveau):
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules", "api_web"):
-                continue
-            os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        shutil.copytree(os.path.join(RACINE, "api_web"), os.path.join(tmp, "api_web"), ignore=shutil.ignore_patterns("__pycache__"))
-        cible = os.path.join(tmp, fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     t0 = time.time()
     rapides()
@@ -514,12 +498,7 @@ def main():
         print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
         return 1 if KO else 0
     print("== 9. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : l'écran recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    for fichier, ancien, nouveau, nom in MUTATIONS:
-        trouve, code = muter(fichier, ancien, nouveau)
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "l'écran recopié", ("api_web",))
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:160], "|", str(info)[:300])

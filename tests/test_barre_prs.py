@@ -36,6 +36,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 import acier.barre as PAQUET  # noqa: E402
 from acier.barre import ec3 as _ec3  # noqa: E402,F401 — chargés une fois : la mutation les recharge
 from acier.barre import formules as FO  # noqa: E402
@@ -195,7 +196,7 @@ def aire_assemblee(p, sv, fy_parois):
 # ------------------------------------------------------------------ 1 à 5. les contrôles
 def controles():
     """[(nom, ok, info)] — sur les modules du paquet tels qu'ils sont (une mutation en remplace un)."""
-    C = []
+    C = MU.releve()
 
     def c(nom, cond, info=""):
         C.append((nom, bool(cond), info))
@@ -908,7 +909,7 @@ def muter(fichier, ancien, nouveau):
     try:
         exec(compile(src.replace(ancien, nouveau), chemin, "exec"), mod.__dict__)
         installer(mod)
-        rouges = [n for n, ok, _ in controles() if not ok]
+        rouges = MU.rouges(controles)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:

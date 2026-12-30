@@ -19,10 +19,7 @@ Ce que la suite prouve :
     /usr/bin/python3.12 tests/test_saf_grue_efforts.py --rapide [--racine dossier]   (les contrôles rapides seuls)
 """
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
 import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +32,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 sys.path.insert(1, ICI)
 
+import mutations as MU  # noqa: E402
 import numpy as np  # noqa: E402
 
 from saf.fondation_grue import efforts as EF  # noqa: E402
@@ -55,6 +53,7 @@ COULE = {"type": "coule", "a": 2.0, "b": 2.0, "h": 0.35}
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def rect(Lx, Ly):
@@ -345,22 +344,6 @@ MUTATIONS = [
 TEMOIN = ("efforts.py", "PAS_S = 0.25 ", "PAS_S = 0.25 ", "témoin : rien ne change")
 
 
-def muter(fichier, ancien, nouveau):
-    """Les contrôles rapides rejoués sur une copie du moteur où ``ancien`` est remplacé : (texte trouvé, code de sortie)."""
-    with tempfile.TemporaryDirectory() as tmp:
-        for paquet in ("saf", "grues"):
-            shutil.copytree(os.path.join(RACINE, paquet), os.path.join(tmp, paquet), ignore=shutil.ignore_patterns("__pycache__"))
-        os.symlink(os.path.join(RACINE, "beton"), os.path.join(tmp, "beton"))
-        os.symlink(os.path.join(RACINE, "beton_classes.json"), os.path.join(tmp, "beton_classes.json"))
-        cible = os.path.join(tmp, "saf", "fondation_grue", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     rapides()
     if RAPIDE:
@@ -368,12 +351,8 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 5. mutations")
-    trouve, code = muter(*TEMOIN[:3])
-    chk("témoin : le moteur recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    for fichier, ancien, nouveau, nom in MUTATIONS:
-        trouve, code = muter(fichier, ancien, nouveau)
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "le moteur recopié",
+               ("saf", "grues"), "saf/fondation_grue", lies=("beton", "beton_classes.json"))
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:160], "|", str(info)[:300])

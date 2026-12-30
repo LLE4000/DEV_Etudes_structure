@@ -44,7 +44,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import note_cas_outils as O  # noqa: E402
 import pymupdf  # noqa: E402
-from mutation_source import muter  # noqa: E402
+from mutations import muter  # noqa: E402
 from api_web import biblio_sections_note as NO  # noqa: E402
 from api_web import biblio_sections_phrases as PH  # noqa: E402
 from api_web import commun as C  # noqa: E402

@@ -21,10 +21,8 @@ import hashlib
 import io
 import json
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import uuid
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +33,7 @@ RAPIDE = "--rapide" in ARGS
 os.chdir(RACINE)
 sys.path.insert(0, RACINE_MOTEUR)
 
+import mutations as MU  # noqa: E402
 import openpyxl  # noqa: E402
 
 from grues.chassis import acces as BIB  # noqa: E402
@@ -55,6 +54,7 @@ ADMISES = {("StructuralSurfaceMember", "Area [m2]"), ("StructuralSurfaceMemberOp
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:500]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def projet(jeux=JEUX, **k):
@@ -426,22 +426,6 @@ MUTATIONS = [
 TEMOIN = ("ecriture.py", 'VERSION_SAF, VERSION_SAF_NONLINEAR = "2.1.0", "2.2.0"', 'VERSION_SAF, VERSION_SAF_NONLINEAR = "2.1.0", "2.2.0"')
 
 
-def muter(fichier, ancien, nouveau):
-    with tempfile.TemporaryDirectory() as tmp:
-        for paquet in ("saf", "grues"):
-            shutil.copytree(os.path.join(RACINE, paquet), os.path.join(tmp, paquet), ignore=shutil.ignore_patterns("__pycache__"))
-        # (le moteur lit les options par défaut du moteur poutre — beton/poutre, beton/position — lot 4 : lié, jamais muté)
-        os.symlink(os.path.join(RACINE, "beton"), os.path.join(tmp, "beton"))
-        os.symlink(os.path.join(RACINE, "beton_classes.json"), os.path.join(tmp, "beton_classes.json"))
-        cible = os.path.join(tmp, "saf", "fondation_grue", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     print("== 1 à 3. S1, S1b, les règles d'écriture, la bibliothèque côté moteur (contrôles rapides)")
     rapides()
@@ -450,12 +434,8 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 5. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : le moteur recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    for fichier, ancien, nouveau, nom in MUTATIONS:
-        trouve, code = muter(fichier, ancien, nouveau)
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "le moteur recopié",
+               ("saf", "grues"), "saf/fondation_grue", lies=("beton", "beton_classes.json"))
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:160], "|", str(info)[:300])

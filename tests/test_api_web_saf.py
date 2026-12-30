@@ -25,10 +25,8 @@ import io
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +42,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 
 
+import mutations as MU  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import registre as REG  # noqa: E402
@@ -66,6 +65,7 @@ L_T7 = [[0, 0], [12, 0], [12, 7], [7, 7], [7, 12], [0, 12]]
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:600]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def q(**k):
@@ -903,25 +903,6 @@ MUTATIONS = [m for m in MUTATIONS if m[2] is not None]
 TEMOIN = ("saf.py", 'MODULE = "saf"', 'MODULE = "saf"')
 
 
-def muter(fichier, ancien, nouveau):
-    """Les contrôles rapides sur un arbre miroir : api_web copié (et muté), le reste du dépôt lié."""
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules"):
-                continue
-            if nom == "api_web":
-                shutil.copytree(os.path.join(RACINE, nom), os.path.join(tmp, nom), ignore=shutil.ignore_patterns("__pycache__"))
-            else:
-                os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        cible = os.path.join(tmp, "api_web", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     print("== 1 à 5. l'état, la saisie, l'écran, la bibliothèque, Proposer, le sol, le carnet, l'export (contrôles rapides)")
     rapides()
@@ -930,15 +911,7 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 7. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : l'écran recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    # (les mutations se jouent EN PARALLÈLE — chacune sur son arbre miroir ; MUTATIONS_PARALLELES, 3 par défaut)
-    import concurrent.futures
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(os.environ.get("MUTATIONS_PARALLELES", "3")))) as pool:
-        joues = list(pool.map(lambda m_: muter(*m_[:3]), MUTATIONS))
-    for (fichier, ancien, nouveau, nom), (trouve, code) in zip(MUTATIONS, joues):
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "l'écran recopié", ("api_web",), "api_web", de_front=3)
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:170], "|", str(info)[:400])

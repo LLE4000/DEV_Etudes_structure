@@ -18,7 +18,7 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from mutation_source import muter  # noqa: E402
+from mutations import muter  # noqa: E402
 from rdm import section_cotes as SCT  # noqa: E402
 from rdm import section_exemples as EX  # noqa: E402
 from rdm import section_libre as SL  # noqa: E402

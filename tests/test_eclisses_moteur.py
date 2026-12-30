@@ -63,6 +63,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from acier.assemblages.poutre_poutre.eclisses import (developpement as DV, entrees as E, formules as FO,  # noqa: E402
                                                       modele as MO, moteur as M, notation as NT, note as NO, note_a3 as N3,
@@ -280,7 +281,7 @@ def ecarts_mjrd(rng, n, **fixe):
 
 
 def controles():
-    out = []
+    out = MU.releve()
 
     def c(nom, cond, info=""):
         out.append((nom, bool(cond), info))
@@ -1014,7 +1015,7 @@ def controles_audit(parties=tuple(AUDIT)):
     return out
 
 
-def muter(nom, ancien, nouveau, jeu=controles):
+def muter(nom, ancien, nouveau, attendu, jeu=controles):
     """Les contrôles (``jeu``) qui rougissent quand le texte ``ancien`` du fichier ``nom`` du moteur devient ``nouveau`` ; None si
     le texte n'y est pas une seule fois. Le module muté remplace l'original chez ceux qui le tiennent, puis l'original
     est remis, quoi qu'il arrive."""
@@ -1038,7 +1039,7 @@ def muter(nom, ancien, nouveau, jeu=controles):
     try:
         for x, k, _v, neuf in poses:
             setattr(x, k, neuf)
-        rouges = [n for n, ok, _ in jeu() if not ok]
+        rouges = MU.rouges(jeu, attendu=attendu)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:
@@ -1138,7 +1139,7 @@ if __name__ == "__main__":
         print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{info}]" if info and not ok else ""))
     print("\n=== 18 · Mutations : chaque règle abîmée fait rougir son contrôle")
     for fichier, ancien, nouveau, quoi, attendu in MUTATIONS + MUTATIONS_AUDIT:
-        rouges = muter(fichier, ancien, nouveau, (lambda: controles_audit([attendu])) if attendu in AUDIT else controles)
+        rouges = muter(fichier, ancien, nouveau, attendu, (lambda: controles_audit([attendu])) if attendu in AUDIT else controles)
         # (un CONTRÔLE doit rougir : une exception du harnais n'est pas une preuve)
         ok = bool(rouges) and any(r.startswith(attendu) for r in rouges)
         nom = f"18 · mutation « {quoi} » ({fichier}.py) : un contrôle « {attendu} » rougit"

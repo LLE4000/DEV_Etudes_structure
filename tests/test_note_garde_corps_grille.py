@@ -11,7 +11,7 @@ LA RÉFÉRENCE FIGÉE (``tests/ref_note_garde_corps_grille.json``) : pour chaque
 -layout) et les débordements qu'il relevait. Un texte changé VOLONTAIREMENT depuis est un ÉCART NOMMÉ (``ECARTS_NOMMES``,
 avec sa raison) : (a) refait la note avec l'ancien morceau remis et retrouve l'empreinte d'avant ; une écriture des
 formules changée VOLONTAIREMENT dans le moteur partagé (``acier/substitution.py``) est une ÉCRITURE NOMMÉE
-(``ECRITURES_NOMMEES``), son ancienne phrase remise de même (``tests/mutation_source.muter``). Elle s'écrit UNE fois,
+(``ECRITURES_NOMMEES``), son ancienne phrase remise de même (``tests/mutations.muter``). Elle s'écrit UNE fois,
 avec le générateur d'avant :
 
     python3 tests/test_note_garde_corps_grille.py --geler
@@ -59,7 +59,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from mutation_source import muter  # noqa: E402
+from mutations import muter  # noqa: E402
 from acier import substitution as SUB  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
@@ -97,7 +97,7 @@ ECARTS_NOMMES = [
 ]
 # ÉCRITURES NOMMÉES : les changements VOLONTAIRES de l'écriture PARTAGÉE des formules (acier/substitution.py) depuis la
 # référence — (fonction, phrase d'aujourd'hui, phrase d'avant, raison). Comme un écart nommé, (a) refait la note avec
-# l'ancienne phrase remise (tests/mutation_source.muter : présente UNE fois, sinon l'écart n'est pas étroit) et
+# l'ancienne phrase remise (tests/mutations.muter : présente UNE fois, sinon l'écart n'est pas étroit) et
 # l'empreinte d'avant doit revenir au bit près.
 # (NA4 5/7, 13/12/2026 — le harnais SUIT NA4 4/7 : la règle n'a plus qu'UNE écriture, ``substitution.parentheses``,
 #  que ``numerique`` applique à toute sa forme ; l'écriture d'avant c770ac5 est ``numerique`` sans elle)
