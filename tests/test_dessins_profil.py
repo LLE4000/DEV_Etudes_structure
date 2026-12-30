@@ -26,7 +26,6 @@ marge fixe (``ML`` = 78) → § 1 rouge sur les quatre documents des noms caché
 import json
 import os
 import pickle
-import re
 import subprocess
 import sys
 import tempfile
@@ -43,7 +42,6 @@ from api_web import dessin_barre as DB  # noqa: E402
 from api_web import dessin_profil as DP  # noqa: E402
 from api_web import note_profil_a3 as N3  # noqa: E402
 from api_web import note_profil_vues as NV  # noqa: E402
-from api_web import profil as P  # noqa: E402
 from outils_notes import juge_dessins as JD  # noqa: E402
 from outils_notes import lecture_pdf as LP  # noqa: E402
 from outils_notes import sources as CO  # noqa: E402

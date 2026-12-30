@@ -16,7 +16,7 @@ def parametres() -> tuple:
     onglets = (f'<a class="navitem on">{icon("building-2")}<span>Le bureau</span></a><div class="navlabel">Modules</div>'
                + "".join(f'<a class="navitem"><span class="modic {cle}">{MOD[k]}</span><span>{esc(n)}</span></a>'
                          for cle, _, ms in FAMILLES for k, n in ms))
-    bureau = (ligne("Nom", f'<div class="field text"><input value="Stab Méthodes"></div>', full=True)
+    bureau = (ligne("Nom", '<div class="field text"><input value="Stab Méthodes"></div>', full=True)
               + ligne("Unités", sel(dp["unites"]), full=True)
               + ligne("Format des notes", sel("A4 paysage"), full=True)
               + ligne("Indice old", sel("grisé + filigrane OLD"), full=True)

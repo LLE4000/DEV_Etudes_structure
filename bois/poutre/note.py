@@ -12,7 +12,6 @@ verdict avec leur taux ; ses hypothèses, quelques lignes grises en fin de planc
                                                        planche ne tient pas, même poursuivie (jamais une note tronquée)
     sections(etat_ou_poutres) -> [sec, …]               les planches, telles que le kit les lit (tests)
 """
-import io
 import os
 import re
 import tempfile

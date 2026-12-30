@@ -32,7 +32,7 @@ et l'AVIS le dit une fois à l'ouverture.
 """
 import copy
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 from beton.taux import entree as EN
 from beton.taux import moteur as MO

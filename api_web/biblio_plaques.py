@@ -11,7 +11,6 @@ Le COEFFICIENT DE POISSON n'est pas demandé : il vient du matériau choisi (aci
 0,3) et s'écrit comme hypothèse ; seul « autre matériau » le fait saisir, avec E. Un cas hors du périmètre est REFUSÉ avec
 sa raison (``NonPrisEnCharge`` du moteur) : aucune valeur approchée n'est affichée à sa place.
 """
-import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from api_web import biblio_autres as A

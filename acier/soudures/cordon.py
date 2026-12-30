@@ -24,7 +24,6 @@ u_A = (n + z)/√2, u_B = (z − n)/√2 avec n la normale au cordon dans le pla
 la gorge est alors perpendiculaire à n (σ⊥ = effort normal / (a·l), > 0 en
 traction). Unités : mm, N, N/mm, N/mm².
 """
-import math
 from dataclasses import dataclass, field, replace
 from typing import Dict, Optional, Tuple
 

@@ -12,9 +12,7 @@ rapport de la part).
 
     /usr/bin/python3.12 tests/test_saisies_beton.py
 """
-import base64
 import copy
-import json
 import os
 import re
 import sys

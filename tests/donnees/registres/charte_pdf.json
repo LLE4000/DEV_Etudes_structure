@@ -1,8 +1,6 @@
 {
  "lire": "python3 tests/test_charte_pdf.py --registre. (1) « exemptes » : les fichiers qui écrivent encore un nom de police hors de la charte des notes PDF (ndc_pdf/charte.py), chacun avec sa raison. (2) « tailles » : par fichier qui lit le paquet des notes, le nombre de tailles écrites à l'appel (un nombre juste après une police) ; elles appartiennent à la mise en page d'UNE note, et beaucoup sont la même fonction recopiée d'une note à l'autre (elles se réunissent à l'étape 5). Ce registre ne peut que rétrécir (tests/test_charte_pdf.py).",
- "exemptes": {
-  "ndc_pdf/build.py": "l'outil de démonstration du kit (« dix palettes », python -m ndc_pdf.build) : aucune note du site ne le lit ; à trancher à l'étape 7, avec le code que rien n'atteint"
- },
+ "exemptes": {},
  "tailles": {
   "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 17,
   "acier/assemblages/poutre_poutre/plat_ame/note.py": 17,

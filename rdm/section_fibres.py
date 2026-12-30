@@ -19,7 +19,6 @@ fibre d'origine (le milieu de chaque segment qui la porte, et ses points extrêm
 (``RENTREE_RELATIVE`` × la taille, et au plus la moitié de l'écart) ; un point d'essai ENLEVÉ (dans un plein, hors de
 la matière finale) désigne les outils qui l'enlèvent de chaque pièce où il est. Unités : mm, mm³.
 """
-import math
 from typing import Dict, List, Sequence
 
 from . import geometrie_plane as GP

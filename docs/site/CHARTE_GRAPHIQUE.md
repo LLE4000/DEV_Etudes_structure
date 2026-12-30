@@ -225,8 +225,7 @@ pixel (`mesures/2026-12-29_charte_pdf.md`).
 | `ITALIQUE` | `Carlito-Italic` | les variables des formules |
 | `TITRE` | `Poppins-Medium` | les titres et les grandes valeurs |
 | `SYMBOLES` | `Sym` | les symboles des formules, et le caractère qu'une police n'a pas |
-| `KIT` | `Heros` | le kit employé sans style ; toutes les notes du site lui passent le leur |
-| `KIT_GRAS` | `Heros-Bold` | son gras |
+| `KIT` | `Heros` | les formules composées sans style ; toutes les notes du site leur passent le leur |
 | `KIT_ITALIQUE` | `Heros-Italic` | son italique |
 
 ### Les tailles, par gabarit
@@ -289,8 +288,8 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 
 - chaque rôle nomme une police que les notes savent écrire (un fichier de la table, ou une police de base du PDF) ;
   chaque taille est un nombre de points ; le module ne lit rien, pour que toute note puisse le lire ;
-- aucun nom de police hors de la charte et de la table — sauf `ndc_pdf/build.py`, exempté PAR SON NOM, avec sa raison
-  (l'outil de démonstration du kit : aucune note du site ne le lit ; à trancher à l'étape 7) ;
+- aucun nom de police hors de la charte et de la table (le seul fichier exempté, un outil de démonstration du kit, est
+  parti le 30/12/2026) ;
 - la planche A4, les notes A3 et le bandeau des deux notes d'assemblages lisent la charte, et chaque taille de la
   charte est lue ;
 - les tailles écrites à l'appel sont celles du registre : une de plus rougit ;
@@ -300,7 +299,7 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 ### Ce que cette charte ne gouverne pas encore
 
 - **les 275 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
-- **les interlignes et les couleurs** des notes (`ndc_pdf/styles.Style` : dix palettes, dont une seule, `Encre`, est
-  employée par les notes du site) ;
+- **les interlignes et les couleurs** des notes : la mise en page est `ndc_pdf/styles.Style`, la palette, une seule,
+  est la classe `Encre` au pied du même fichier ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du
   SVG), le même qu'à l'écran. Leur police, elle, est celle de la charte (`TEXTE`, `GRAS`).

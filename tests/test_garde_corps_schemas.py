@@ -568,6 +568,7 @@ chk("TÉMOIN : dans la note, ces lignes sont celles de la page (« q_h = … kN/
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
 from acier.assemblages import schemas_peintre as RP  # noqa: E402
 from api_web import commun as CW  # noqa: E402
+from rdm import placement as PL  # noqa: E402
 vu = []
 _dt = RP.draw_text
 RP.draw_text = lambda c, x, y, txt, police, taille, *a, **k: vu.append(taille)
@@ -581,7 +582,7 @@ chk(f"T_MIN_KIT = {SC.T_MIN_KIT:g} pt est la plus petite taille qu'imprime le pe
 ecarts = [ch for ch in [chr(c) for c in range(32, 0x2200)] if ch != "_"
           for g in (False, True) if SC.largeur_prudente(ch, 10.0, g) != CW.largeur_ecran(ch, 10.0, g)]
 chk("largeur_prudente est la table de l'écran (api_web.commun.largeur_ecran), caractère par caractère, « _ » excepté (la note "
-    "l'imprime : il compte comme un signe)", SC.LARGEUR_PRUDENTE == CW.LARGEUR_ECRAN and not ecarts
+    "l'imprime : il compte comme un signe)", PL.LARGEUR_PRUDENTE == CW.LARGEUR_ECRAN and not ecarts
     and SC.largeur_prudente("_", 10.0) > CW.largeur_ecran("_", 10.0), ecarts[:6])
 
 # ================================================================

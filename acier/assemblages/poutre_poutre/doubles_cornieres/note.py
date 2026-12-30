@@ -333,7 +333,7 @@ class PlanPrincipe:
 
     # --- rendu
     def construire(self, d):
-        S, R, doc = self.S, self.R, self.doc
+        S, doc = self.S, self.doc
         W, H = d.W, d.H
         y = H - M - 4
         d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)

@@ -139,7 +139,6 @@ def feuilles(el: Dict, k: float, date: Optional[datetime.datetime] = None, resul
     h = el["dalle"]["h"]
     beton = el["dalle"]["beton"]
     contour = m["contour"]
-    n = len(contour)
     date = date or datetime.datetime.now().replace(microsecond=0)
 
     def table(nom: str, lignes: List[List], colonnes: Optional[List[str]] = None, tableau: Optional[str] = None) -> Dict:

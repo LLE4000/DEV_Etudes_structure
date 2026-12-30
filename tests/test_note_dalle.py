@@ -386,8 +386,8 @@ def s5_bout_en_bout():
     e_ = r_["sections"][0]["faces"]["inf_x"]["couches"][0]["e"]
     passe = (e_ == 7.0 and g_["d_inf_x"] == 13.0 and round(g_["As_req_inf_x"]) == 513
              and [c["e"] for c in pls_[0]["R"]["dirs"]["x"]["geo_inf"]["couches"]] == [7.0] and not ecarts_parite(e_s5)
-             and rf"\res{{{ND.fn(13.0, 1)} \u{{cm}}}}" in txt_ and rf"\res{{513 \u{{mm}}^{{2}}}}" in txt_
-             and rf"\res{{{ND.fn(14.5, 1)} \u{{cm}}}}" not in txt_ and rf"\res{{460 \u{{mm}}^{{2}}}}" not in txt_
+             and rf"\res{{{ND.fn(13.0, 1)} \u{{cm}}}}" in txt_ and r"\res{513 \u{mm}^{2}}" in txt_
+             and rf"\res{{{ND.fn(14.5, 1)} \u{{cm}}}}" not in txt_ and r"\res{460 \u{mm}^{2}}" not in txt_
              and leg_ == ["X · Ø10/100 · axe à 60 · sur renfort Y"]          # la légende commune (DAL5) : une fois, la position
              and "13,0 cm" in pdf_ and "513 mm" in pdf_)
     return passe, (e_, g_["d_inf_x"], round(g_["As_req_inf_x"], 1), leg_, txt_[:200])

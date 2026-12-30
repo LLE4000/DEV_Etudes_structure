@@ -29,7 +29,6 @@ d'avant (version 1) se rouvre sur des coulages NEUFS qui gardent leurs noms, et 
 """
 import copy
 import datetime as _dt
-import html
 import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -1014,7 +1013,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     """Les quatre rubriques du coulage ouvert : 1 Béton, 2 Températures, 3 Objectifs, 4 Hypothèses (secondaire)."""
     c = _coulage(etat)
     r = r or M.calculer(_moteur(c))
-    m, tp = r["materiau"], r["temperature"]
+    m = r["materiau"]
     r1 = f"{C.esc(c['beton'])} · {_dur_court(m)}" + (f" · {_date_fr(c['date'])}" if c["date"] else "")
     n = len(c["objectifs"])
     r3 = f"{n} objectif{'s' if n > 1 else ''}"

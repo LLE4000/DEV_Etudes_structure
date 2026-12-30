@@ -38,7 +38,6 @@ import copy
 import html
 import io
 import os
-import re
 import tempfile
 from datetime import datetime
 from functools import partial

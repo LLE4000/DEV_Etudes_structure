@@ -1836,7 +1836,7 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
     L = pl.portee_calcul()
     return [f"<b>{TYPES_COURTS[pl.type]}</b> {C.esc(rdl['classe'])} · f<sub>yk</sub> = {_d(pl.fyk)} N/mm² · γ<sub>s</sub> = {_d(pl.gamma_s)}",
             f"h = {_s(pl.h * 1e3, 'mm')} · d = {_s(pl.d * 1e3, 'mm')} · A<sub>s</sub> = {_s(pl.As_inf, 'mm²/m')}",
-            f"L = {_m(L)} m" + (" (étais en place)" if L != pl.L else "") + f" · contraintes admissibles, charges de service"]
+            f"L = {_m(L)} m" + (" (étais en place)" if L != pl.L else "") + " · contraintes admissibles, charges de service"]
 
 
 def _fx_torsion(pl, v: Dict, ou: str = "") -> Dict:
@@ -1917,7 +1917,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     lignes = [_ligne_tab(v, nature, gQ, gov=v["taux"] == t_max and v["statut"] in CHIFFRES, noms=calc["noms"]) for v in vs]
     # audit du 28/11/2026 (F13) : « γ_c » est le coefficient partiel du béton (1,5) ; le poids volumique de la chape est noté
     # γ_b et lu dans le moteur (Chape.gamma)
-    g_txt = (f"(g + γ_b·e)·b", f"({_d(pl.g)} + {_d(pl.chape.gamma)} × {_d(pl.chape.epaisseur)}) × {_d(b)}") if pl.chape else ("g·b", f"{_d(pl.g)} × {_d(b)}")
+    g_txt = ("(g + γ_b·e)·b", f"({_d(pl.g)} + {_d(pl.chape.gamma)} × {_d(pl.chape.epaisseur)}) × {_d(b)}") if pl.chape else ("g·b", f"{_d(pl.g)} × {_d(b)}")
     charges = [_fx("w_G", g_txt[0], g_txt[1], _r(e["w_g"], "kN/m")),
                _fx("w_Q", "q·b", f"{_d(pl.q_presentes)} × {_d(b)}", _r(e["w_q"], "kN/m"))]
     mp = [(o, xp, P, DF.moment_ponctuel(P, xp, x, L)) for xp, P, o in e["charges"]]
@@ -2629,7 +2629,7 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
     if "index" in calc and not calc.get("sans_dessin"):
         res_d = res or {"elements": [], "patches": []}
         ctx = ET.contexte_dessin(etat, cas, res_d, calc["plancher"], calc["index"])
-        L, B = calc["plancher"].L, calc["plancher"].B
+        B = calc["plancher"].B
         # (lot DH, K5.3c : la portée et la largeur d'une dalle SAISIES, relues telles que saisies ; la largeur d'un plancher
         #  de hourdis, n × b, un produit)
         pl_ = cas["plancher"]

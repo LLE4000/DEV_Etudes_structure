@@ -28,7 +28,6 @@ deviennent des boulons et un élément ; vers la vérification complète seuleme
 la raison est dite et le mode reste).
 """
 import copy
-import math
 import re
 
 from acier.assemblages.pied_poteau.platine_beton import (calcul as CA, entrees as E, exemples as XCO, formules as FO,

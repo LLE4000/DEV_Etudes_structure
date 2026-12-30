@@ -8,7 +8,6 @@ Un calcul qui lève fait rougir le contrôle qui l'appelle, nommé.
 
     /usr/bin/python3.12 tests/test_audit2_plancher_moteur.py
 """
-import copy
 import json
 import math
 import os

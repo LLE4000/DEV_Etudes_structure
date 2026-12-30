@@ -518,7 +518,6 @@ def _cas(f: Dict) -> str:
 
 
 def _rubrique_charges(f: Dict) -> str:
-    ch = f["charges"]
     s = ""
     if f["type"] == S8:
         s += C.aide("Réactions de la grue, par pied (A, B, C, D en tournant), en kN — telles que la fiche de la grue les donne, cas par cas. "

@@ -1069,7 +1069,6 @@ for nom_, rep_ in (("frottement collé", rc), ("frottement versé", rv12), ("avi
 
 # ================================================================== 13. l'assise saisie en cote
 print("\n=== 13. L'assise en COTE : chaque sondage garde la cote de son terrain, et sa profondeur d'assise en découle (03/12/2026)")
-from sol import cotes as CO  # noqa: E402
 
 
 def rubrique(rep, cle="fo"):

@@ -34,8 +34,6 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 import note_cas_outils as O  # noqa: E402
 from acier.soudures import affichage as AF  # noqa: E402
-from acier.soudures import configurations as CF  # noqa: E402
-from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402

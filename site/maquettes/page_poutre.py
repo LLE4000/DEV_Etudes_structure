@@ -4,7 +4,7 @@ garde-corps (cadres flottants, ligne de résultat sur deux lignes, grande fenêt
 d'homogénéité entre modules. Les chiffres sont ceux de l'ancien module poutre de Streamlit (modules/poutre.py, retiré le
 27/12/2026), extraits le 06/11/2026 (donnees.json) ; l'exemple est une poutre 30 × 50 avec une section en travée et une sur appui.
 """
-from construire import (D, MOD, NBSP, barre_haut, cartouche, chip, elements_rapport, esc, etabli, fenetre_calcul, feuilles_dessin,
+from construire import (D, NBSP, barre_haut, cartouche, chip, elements_rapport, esc, etabli, fenetre_calcul, feuilles_dessin,
                         go, icon, legende, ligne, ligne_res, nb, num, pc, section, seg, sel, selecteur, statut, SCRIPT_ETABLI)
 
 

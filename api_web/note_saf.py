@@ -49,7 +49,6 @@ from ndc_pdf.styles import Encre
 from ndc_pdf.svg import peindre_svg
 from saf.fondation_grue import armatures as AR
 from saf.fondation_grue import ecriture as EC
-from saf.fondation_grue import efforts as EF
 from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import projet as PR
 from saf.fondation_grue import scia as SCM

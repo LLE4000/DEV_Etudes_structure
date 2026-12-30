@@ -17,8 +17,8 @@ GRAS = "Carlito-Bold"          # ce qui ressort : un résultat, un verdict, un e
 ITALIQUE = "Carlito-Italic"    # les variables des formules
 TITRE = "Poppins-Medium"       # les titres et les grandes valeurs
 SYMBOLES = "Sym"               # les symboles des formules, et le caractère qu'une police n'a pas
-# Le kit employé SANS style : ses valeurs par défaut. Toutes les notes du site lui passent le leur.
-KIT, KIT_GRAS, KIT_ITALIQUE = "Heros", "Heros-Bold", "Heros-Italic"
+# Les formules composées SANS style (``mathx.MathStyle``) : ses valeurs par défaut. Toutes les notes du site lui passent le leur.
+KIT, KIT_ITALIQUE = "Heros", "Heros-Italic"
 
 # --- LES TAILLES DE LA PLANCHE A4 (``styles.Style``, la note sur une page des modules en béton et des assemblages)
 A4_FORMULE = 8.0               # une formule

@@ -375,7 +375,7 @@ def lisse(res: Dict) -> Dict:
         return _vide()
     v, sec, ch, meth = li["verif"], li["section"], res["charges"], res["methode"]
     E = float(meth.get("E") or ME.E_ACIER)
-    L, n, cont = v["L"], v.get("n_travees", 1), v.get("appuis") == "continue" and v.get("n_travees", 1) >= 2
+    L, cont = v["L"], v.get("appuis") == "continue" and v.get("n_travees", 1) >= 2
     cas, base = v["cas_charge"], CH.cas_base(v["cas_charge"])
     gq, pref = _gq(v)
     charges, sollic, fleches = [], [], []

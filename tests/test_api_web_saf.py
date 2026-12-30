@@ -43,7 +43,6 @@ os.chdir(RACINE_MOTEUR)
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 
-import numpy as np  # noqa: E402
 
 import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -51,11 +50,9 @@ from api_web import registre as REG  # noqa: E402
 from api_web import routeur  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_resultat as SR  # noqa: E402
-from api_web import saf_saisie as SS  # noqa: E402
 from api_web import sol as SOL  # noqa: E402
 from grues.chassis import acces as BIB  # noqa: E402
 from saf.fondation_grue import ecriture as EC  # noqa: E402
-from saf.fondation_grue import efforts as EF  # noqa: E402
 from saf.fondation_grue import projet as PR  # noqa: E402
 from saf.fondation_grue import proposition as PP  # noqa: E402
 from saf.fondation_grue import scia as SCM  # noqa: E402

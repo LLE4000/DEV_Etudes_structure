@@ -99,7 +99,6 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
-from acier.formats import pct  # noqa: E402
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
 
@@ -1672,7 +1671,7 @@ try:
     hc_ = hors_cadre(N3_SO.generer_note(copy.deepcopy(dict(CAS_SO)["règle du bureau"]), None, {"nom_projet": "Essai"}))
 finally:
     MP.NoteA3._x_resultats = _vrai_xr
-chk(f"mutation — la colonne des unités à largeur fixe (le kit d'avant) : « kg/(mm·cm) » passe le trait, le contrôle rougit",
+chk("mutation — la colonne des unités à largeur fixe (le kit d'avant) : « kg/(mm·cm) » passe le trait, le contrôle rougit",
     any("kg/(mm·cm)" in x[1] for x in hc_), hc_[:2])
 fig12 = {t: n for t, n in pages12.items() if " · défaut · " in t}
 chk(f"le nombre de pages de CALCUL du C du bureau est figé : {PAGES_DEFAUT_SO} (avec et sans les taux)",

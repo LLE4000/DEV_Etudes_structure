@@ -53,7 +53,6 @@ from plancher.charges import diffusion as DF  # noqa: E402
 from plancher.charges import modele as M  # noqa: E402
 from plancher.charges import repartiteurs as RP  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
-from plancher.charges.parametres import Parametres  # noqa: E402
 
 GG, GQ = 1.35, 1.5                  # coefficients partiels de l'ELU (P-2), écrits ici à part du moteur
 INK, ACC, KO, OK, ATT, MUT = "#15181F", "#33415C", "#9C3341", "#2E7D46", "#D98A00", "#6E7480"

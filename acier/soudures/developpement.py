@@ -455,7 +455,7 @@ def _flexion(R: Resultat, b: float, c: float) -> List:
             "Ixy": ("Ixy", Ixy / 1e4)}
     lig = GR.ligne(Ix, Iy, Ixy)
     if lig is None:
-        det = f"(Ix·Iy − Ixy²)"
+        det = "(Ix·Iy − Ixy²)"
         return [sub("b", f"−(M{ax[1]},G·Ix + M{ax[0]},G·Ixy)/{det}", "-(My*Ix + Mx*Ixy)/(Ix*Iy - Ixy**2)*1e2", vals, b, "N/mm³"),
                 sub("c", f"(M{ax[0]},G·Iy + M{ax[1]},G·Ixy)/{det}", "(Mx*Iy + My*Ixy)/(Ix*Iy - Ixy**2)*1e2", vals, c, "N/mm³")]
     d, I0 = lig

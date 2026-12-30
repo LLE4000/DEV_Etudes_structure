@@ -53,11 +53,11 @@ def _tmp(nom):
 
 # ================================================================
 print("=== 1. Identité au rendu de référence ===")
-from ndc_pdf.styles import STYLES  # noqa: E402
+from ndc_pdf.styles import Encre  # noqa: E402
+from outils_notes import etalon_kit as ETALON  # noqa: E402
 
-style = {s.key: s for s in STYLES}["01_encre"]
 demo = _tmp("ndc_demo_test.pdf")
-d = style.build(demo)
+d = Encre().build(demo, ETALON.SECTIONS, ETALON.DOC)
 d.save()
 chk("démonstration : aucun débordement", not d.warnings, str(d.warnings))
 

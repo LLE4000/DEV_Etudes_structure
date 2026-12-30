@@ -840,7 +840,6 @@ def _options_taux(p: Dict) -> str:
 
 
 def _options(p: Dict) -> str:
-    L = C.ligne
     dg = float(p.get("dg") or EN.DEFAUTS_DETAIL["dg"])
     # le jour libre entre deux lits Ø16 (le cas courant) : le jeu entre lits lui-même (beton/position.py : les lits sont
     # posés l'un sur l'autre à ce jour près, sans arrondi)
@@ -1044,7 +1043,7 @@ def _comparaison(v: Dict, s: Dict) -> str:
     """La ligne 2 d'une vérification : la valeur calculée et sa limite, nommées, en clair — avec les MOTS des dalles
     (E15, lot 4 : etabli_compact.valeur_hauteur, comparaison_acier, acier_excessif) : « h_min = 38,8 + 6 = 44,8 cm > h =
     40 cm », « A_s,néc = 588 > A_s = 402 mm² », « τ = 0,67 N/mm² ≤ τ_adm,II = 1,13 N/mm² »."""
-    g, N = s["grandeurs"], C.NBSP
+    N = C.NBSP
     k = v["cle"]
     le = "≤" if v["taux"] <= 1 else "&gt;"
     if k == "hauteur":
@@ -1088,7 +1087,6 @@ def _piece(v: Dict, s: Dict) -> str:
 
 
 def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
-    g = s["grandeurs"]
     k = v["cle"]
     if k == "hauteur":
         f, val, lim = "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h", E.valeur_hauteur(v), _egal("h", f"{C.nb(v['limite'])}{C.NBSP}cm")

@@ -821,7 +821,7 @@ def _r_ancrages(c: Dict) -> Dict:
                  f"<span>Aucune valeur n'est proposée en attendant.</span></div>")
         verdict = (f'<div class="verdict db-v"><span class="db-vig">{C.icon("file-text")}</span><div class="gov"><b>{etat}</b>'
                    f"Les tableaux de l'ingénieur s'afficheront ici.</div></div>")
-        fiche = (f'<div class="db-expo"><p>Tableaux attendus : un par grandeur (ancrage droit, '
+        fiche = ('<div class="db-expo"><p>Tableaux attendus : un par grandeur (ancrage droit, '
                  "recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre.</p></div>")
         messages = ""
         fen = _fenetre("Ancrages et recouvrements · tableaux attendus", "aucune valeur tant que le bureau n'a pas fourni ses tableaux",

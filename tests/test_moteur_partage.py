@@ -1384,7 +1384,7 @@ def p4_juger(B, out, refs, cles):
               "rechargez la page » (périmé), travailleur arrêté ; la requête rend cette erreur sans partir",
               a["pret"] == "erreur : " + MIS_A_JOUR and "pret" not in a["types"] and "erreur" in a["types"] and a["etat"] == "erreur" and a["perime"] is True
               and a["termine"] and a["r"].get("ok") is False and a["r"].get("erreur") == MIS_A_JOUR and a["requetes"] == 0
-              and f"v=autre-version-de-l-essai" in a["url"], a)
+              and "v=autre-version-de-l-essai" in a["url"], a)
         B.chk("P6 · version · le témoin : la version du manifeste dans l'adresse (« v ») — « pret », et la réponse",
               b_["pret"] == "pret" and b_["ok"] and f"v={VERSION_SITE}" in b_["url"], b_)
         B.chk("P6 · version · un travailleur RECRÉÉ après une mort, le site mis à jour entre-temps : il ne sert pas l'autre version (erreur nommée, "

@@ -7,7 +7,6 @@ plan de l'âme du poteau. Les grandeurs sont celles du moteur (``moteur.py`` : `
 formule de ``sci.ame_poteau_plat``."""
 from dataclasses import replace
 
-from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.note_a3.developpement import Sub, Texte, fmt

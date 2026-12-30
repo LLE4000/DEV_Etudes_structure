@@ -29,7 +29,7 @@ du moteur. Unités : mm, N, N·mm ; y vers le haut ; angles en degrés.
 """
 import math
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles.designation import ecrite
 from rdm import placement as PL

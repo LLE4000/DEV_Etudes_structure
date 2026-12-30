@@ -10,7 +10,7 @@
   ouvrables, la date de fin comprise)."""
 import calendar
 import datetime as dt
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 JOURS_PAR_MOIS = 20
 SEMAINES_PAR_MOIS = 4

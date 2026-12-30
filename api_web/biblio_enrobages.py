@@ -555,7 +555,7 @@ def _tab_feu(res: Dict, moteur: Dict) -> tuple:
             h1 += f'<th class="k{on}">{titre}{"" if poutre else "<small>" + unite[c["sorte"]] + "</small>"}</th>'
     thead = h1 + "</tr>" + (f'<tr class="r2">{h2}</tr>' if multi else "")
     corps = ""
-    lignes_ex, case_ex = [], None
+    case_ex = None
     for i, r in enumerate(tf["durees"]):
         on = ' class="on"' if (f and f["r"] == r) else ""
         cases = ""

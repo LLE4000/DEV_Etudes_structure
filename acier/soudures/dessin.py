@@ -14,9 +14,8 @@ Palette : pièces #F1F5F9 / #E2E8F0, trait #111827, hachures #6B7280, cordon
 import textwrap
 import itertools
 import math
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
-import numpy as np
 
 from .affichage import bande, taux_texte
 

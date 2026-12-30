@@ -394,7 +394,6 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
     """La carte SOL : la contrainte de contact (taux = σ max / limite, avec le cas et le k), le tassement max, la surface
     décollée, σ moyen, les cas générés ; le tableau par k, dépliable dans la carte."""
     m = calc["modele"]
-    lim = s["limite"]
     retenus, _ = selection(dict(el, vue=dict(el["vue"], k=None, cas=None)), calc)
     w = max(retenus, key=lambda r: r["w_max"])
     dec = max(retenus, key=lambda r: r["decolle"])
@@ -481,7 +480,7 @@ def phrase_sans_c2(s: Dict) -> List[str]:
 
 def hypotheses(el: Dict, calc: Dict, s: Dict) -> List[str]:
     """Les hypothèses de la vérification rapide, en phrases courtes (HTML)."""
-    m, o = calc["modele"], el["options"]
+    m = calc["modele"]
     D = m["E"] * 1000.0 * m["h"] ** 3 / (12 * (1 - m["nu"] ** 2))
     plots = m["plots"]
     return [f"Plaque mince sur sol élastique · maille <b>{C.fr(m['maille'], 2)}{N}m</b>",

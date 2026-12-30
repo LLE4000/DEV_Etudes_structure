@@ -451,7 +451,7 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
          "regle": f"k · α_v · f_ub · A_s / γ_M2 = {C.nb(k_fil, 2)} × {C.nb(x['alpha_v'], 2)} × {C.fr(x['fub'], 0)} × {C.nb(g['As'], 1)} / "
                   f"{C.nb(CR.GAMMA_M2, 2)} / 1000 — tableau 3.4"},
         {"symbole": "F_t,Rk", "nom": "traction caractéristique, sans coefficient partiel — pas un seuil", "valeur": x["Ft_Rk"], "unite": "kN",
-         "regle": f"k · 0,9 · f_ub · A_s = F_t,Rd × γ_M2 — l'effort de service ne s'y compare jamais"},
+         "regle": "k · 0,9 · f_ub · A_s = F_t,Rd × γ_M2 — l'effort de service ne s'y compare jamais"},
         {"symbole": "F_v,Rk", "nom": "cisaillement caractéristique, sans coefficient partiel — pas un seuil", "valeur": x["Fv_Rk"], "unite": "kN",
          "regle": "k · α_v · f_ub · A_s = F_v,Rd × γ_M2"},
         {"symbole": "γ_F", "nom": "coefficient du Bureau (boulons, chevilles)", "valeur": TF.GAMMA_F_BUREAU, "unite": "",

@@ -27,7 +27,6 @@ import functools
 import hashlib
 import importlib
 import inspect
-import io
 import os
 import pickle
 import sys

@@ -15,7 +15,6 @@ Ce que la suite prouve :
     /usr/bin/python3.12 tests/test_saf_grue_moteur.py
     /usr/bin/python3.12 tests/test_saf_grue_moteur.py --rapide [--racine dossier]   (les contrôles rapides seuls)
 """
-import copy
 import math
 import os
 import shutil

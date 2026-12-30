@@ -16,7 +16,6 @@ plus de 3 % : à corriger ou à justifier. Une formule n'est jamais ajustée pou
 
     /usr/bin/python3.12 tests/test_barre_benchmarks.py
 """
-import math
 import os
 import sys
 

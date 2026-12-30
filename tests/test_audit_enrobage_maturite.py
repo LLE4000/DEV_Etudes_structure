@@ -31,7 +31,6 @@ from api_web import dessin_enrobage as DE  # noqa: E402
 from api_web import enrobage as WE  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from beton.bibliotheque import enrobage as BE  # noqa: E402
-from beton.bibliotheque import feu as FEU  # noqa: E402
 from beton.enrobage import entree as EE  # noqa: E402
 from beton.enrobage import moteur as ME  # noqa: E402
 from beton.maturite import entree as EN  # noqa: E402

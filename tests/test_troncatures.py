@@ -32,7 +32,6 @@ nouvelle rougit — replier ou abréger chez l'appelant par un libellé court et
 """
 import ast
 import os
-import subprocess
 import sys
 import warnings
 

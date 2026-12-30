@@ -340,7 +340,6 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float
                 y = (h_mm - c["e_reel"] * 10.0) if cote == "inf" else c["e_reel"] * 10.0
                 couches.append((cote, d_, j, c, y))
     y_bas = max([h_mm] + [y + c["d"] / 2 for *_, c, y in couches])
-    y_haut = min([0.0] + [y - c["d"] / 2 for *_, c, y in couches])
     # le béton : un rectangle gris, dessus et dessous en trait fort, bordé de lignes de rupture (une tranche de dalle)
     g.append(piece(i, "beton", f'<rect x="0" y="{_f(yc)}" width="{_f(W)}" height="{_f(h_mm)}" fill="{BETON}"/>'
                    + _ligne(0, yc, W, yc, ENCRE, 0.09 * u) + _ligne(0, yc + h_mm, W, yc + h_mm, ENCRE, 0.09 * u), "beton"))

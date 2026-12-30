@@ -22,7 +22,7 @@ from acier.formats import nb
 from beton.dalle import moteur as MD
 from beton.donnees import classes as CB
 
-from .modele import Hourdis, DalleBA, Chape, RD, SERVICE
+from .modele import Hourdis, DalleBA, RD, SERVICE
 
 BETON = CB.table()
 """Classes de béton de l'application : fck, fck_cube, tau_lim, alpha_b, mu_a500, mu_a400."""

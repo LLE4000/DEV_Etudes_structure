@@ -4,7 +4,6 @@ complète (toutes les vérifications actives avec leurs formules et leurs substi
 from acier.js import js_str
 from acier.formats import F, pct, nb
 from . import synthese, formules
-from .entrees import EXT, INT
 from .notation import ref_courte
 from acier.assemblages import ed_saisi as ES
 

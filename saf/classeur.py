@@ -14,7 +14,7 @@ import datetime
 import io
 import math
 import zipfile
-from typing import Dict, List, Optional
+from typing import Dict, List
 from xml.sax.saxutils import escape
 
 DATE_ZIP = (2026, 1, 1, 0, 0, 0)

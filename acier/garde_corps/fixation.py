@@ -44,7 +44,6 @@ Le montant lui-même est vérifié sur H + d_h (console jusqu'au haut de la plat
 Le béton sous la platine n'est pas vérifié (jamais dimensionnant pour un garde-corps ; le
 module Pied de poteau le fait pour le cas général). Unités : mm, N, N·mm en interne.
 """
-import copy
 import math
 import re
 from typing import Callable, Dict, List, Optional, Tuple
@@ -59,7 +58,7 @@ from acier.soudures import controles as SCT
 from acier.soudures import etat as SET
 
 from . import bibliotheque as BI
-from .membres import E_ACIER, ELS, EUROCODE, limites, statut
+from .membres import E_ACIER, EUROCODE, limites, statut
 
 TYPES = {"platine": "platine boulonnée (chevilles ou boulons)", "laterale": "platine latérale en nez de dalle (chevilles ou boulons)",
          "soudee": "montant soudé sur un plat existant", "scellee": "montant scellé (sans vérification)"}

@@ -812,7 +812,7 @@ def c3_elevation(res, opt):
 def c3_plan(res, opt):
     """Coupe horizontale : la section du poteau (ou le plat d'appui), le plat de la console par la tranche, la jonction."""
     pc = res["pieces"]
-    h, t, Lc = pc["h"], pc["t"], pc["longueur"]
+    t, Lc = pc["t"], pc["longueur"]
     pot = pc.get("poteau")
     jon = _jon(pc)
     Lv = min(Lc, max(90.0, 4 * t, 60.0 + 2 * (jon["a"] * S2 if jon["type"] == "angle" else t)))
@@ -970,7 +970,7 @@ def c5_elevation(res, opt):
     """Élévation (regard selon y, l'âme vue de face) : la platine par la tranche, le profilé, les cordons des semelles."""
     pc = res["pieces"]
     rec = pc["profil"]
-    h, b, tw, tf, r = rec["h"], rec["b"], rec["tw"], rec["tf"], rec.get("r", rec.get("r1", 0.0))
+    h, tw, tf, r = rec["h"], rec["tw"], rec["tf"], rec.get("r", rec.get("r1", 0.0))
     tp = pc.get("tp", 15.0)
     jf, jw = _jon(pc, "jonction_semelles"), _jon(pc, "jonction_ame")
     Lv = max(1.2 * h, 160.0)

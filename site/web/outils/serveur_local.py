@@ -14,7 +14,6 @@ import functools
 import http.server
 import os
 import re
-import sys
 
 WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

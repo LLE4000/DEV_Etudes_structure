@@ -9,7 +9,6 @@ rougir le contrôle qui l'appelle, nommé. Les constats NON corrigés (choix de 
 
 Lancement : python3 tests/test_audit_plancher.py (depuis la racine).
 """
-import copy
 import json
 import math
 import os

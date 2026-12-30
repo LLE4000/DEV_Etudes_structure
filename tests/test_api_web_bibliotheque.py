@@ -274,7 +274,6 @@ finally:
 print("\n=== 7 · Enrobages : « Calcul » et « Tableaux » — les mêmes paramètres (l'adresse), chaque nombre affiché = le moteur")
 import types  # noqa: E402
 
-from api_web import biblio_enrobages as BE  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import fiches as FI  # noqa: E402
 from api_web import poutre as PO  # noqa: E402
@@ -426,7 +425,7 @@ def ecarts_feuille(rend=None) -> list:
     return out
 
 
-chk(f"calcul : la feuille porte chaque terme du moteur, dans son ordre, avec sa valeur (huit situations : poutre, poteau au tableau et à la formule, R 240, dalle, voile porteur et non porteur, sans feu) ; la ligne c_nom est la case allumée",
+chk("calcul : la feuille porte chaque terme du moteur, dans son ordre, avec sa valeur (huit situations : poutre, poteau au tableau et à la formule, R 240, dalle, voile porteur et non porteur, sans feu) ; la ligne c_nom est la case allumée",
     not ecarts_feuille(), ecarts_feuille()[:2])
 po = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "b": "350", "mu_fi": "0.7"})
 chk("calcul : l'onglet s'ouvre par défaut (onglet=calcul), dessin à gauche, feuille à droite ; le dessin porte c_nom = 35 et a ≥ 53 · R 90",

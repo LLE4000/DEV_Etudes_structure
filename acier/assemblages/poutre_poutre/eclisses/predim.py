@@ -60,7 +60,7 @@ from acier.bibliotheques import DB
 from acier.js import AttrDict, N, ceil5
 from . import moteur as M
 from .entrees import EXT, INT, DEUX, RANGEES_MAXI, COLONNES_MAXI
-from .verifs import G_BS, G_CJ, G_SE, G_BA, G_EC, G_AM, G_ELS
+from .verifs import G_BS, G_CJ, G_SE, G_BA, G_EC, G_AM
 
 # la série des tôles courantes (mm) : l'épaisseur d'un couvre-joint ou d'une éclisse avance sur elle
 EPAISSEURS = (6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0)

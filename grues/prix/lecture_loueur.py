@@ -14,7 +14,6 @@ Un loueur ne peut modifier que SES prix : une clé d'un autre fournisseur, ou un
 et listée. La valeur comparée est celle du LOUEUR (notre correction reste à part : ``base.prix_grue``)."""
 import datetime as dt
 import hashlib
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from acier import formats as AF

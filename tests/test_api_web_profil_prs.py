@@ -19,7 +19,6 @@ le croquis api_web/dessin_profil.section_prs), vérifié en Python ordinaire, à
 """
 import html
 import json
-import math
 import os
 import re
 import sys

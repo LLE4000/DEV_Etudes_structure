@@ -82,7 +82,6 @@ c = S.caracteristiques([S.element(S.profil("L 150x90x10")[0], "L")])
 chk("cornière inégale L 150×90×10 : axes principaux du catalogue — I_u, I_v à 10⁻⁵ ; angle α au catalogue près (à 180° près)",
     abs(c["I1"] / 1e4 / p["Iu"] - 1) < 1e-5 and abs(c["I2"] / 1e4 / p["Iv"] - 1) < 1e-5
     and min(abs(((c["alpha_deg"] - p["alpha_deg"]) + 90) % 180 - 90), 180) < 1e-3, (c["alpha_deg"], p["alpha_deg"], c["I1"] / 1e4, p["Iu"]))
-import numpy as np  # noqa: E402
 
 rings = FA.contours("UPN", KA.par_nom()["UPN 200"]["dims"])
 g = GE.proprietes(rings)

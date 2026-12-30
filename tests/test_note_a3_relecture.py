@@ -1104,7 +1104,6 @@ chk("mutation — le croquis d'une note sans les taux écrit le taux de ses poin
 print("— 17. La relecture de NA4 : la projection sur le plan de gorge écrite, la pleine pénétration dite, le repère du joint, "
       "les points « À VÉRIFIER » en réserves, les hypothèses sans mots du code ni redites, la ligne de Mcr, les chapitres "
       "bloqués, la comparaison des modes de la cornière, le jeu, la note sans taux des cornières, « dimensionnant »")
-from acier.barre import ame as AM_PR  # noqa: E402
 from acier.corniere import developpement as DV_CO, moteur as MO_CO, note_a3 as N3_CO, note_a3_textes as TX_CO  # noqa: E402
 from acier.soudures import configurations as CF_SO  # noqa: E402
 from api_web import corniere as S_CO, note_corniere as NCO  # noqa: E402

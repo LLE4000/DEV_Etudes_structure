@@ -34,7 +34,6 @@ sys.path.insert(0, RACINE)
 
 from beton.poutre import dispositions as DI  # noqa: E402
 from beton.poutre import entree as EN  # noqa: E402
-from beton.poutre import geometrie as G  # noqa: E402
 from beton.poutre import moteur as MO  # noqa: E402
 
 OK, KO = [], []

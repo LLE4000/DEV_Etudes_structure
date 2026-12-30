@@ -498,7 +498,7 @@ def controler_designations(R: Releve, modules=None) -> None:
     au-dessus du plus bas versé (git)."""
     dans = _perimetre_x(modules)
     juges = sorted({m for m in R.x if dans(m)} | {m for m in DESIGNATIONS_X if dans(m)})
-    print(f"     désignations écrites brutes (« x » entre deux chiffres), par module : "
+    print("     désignations écrites brutes (« x » entre deux chiffres), par module : "
           + json.dumps({m: R.x.get(m, 0) for m in juges}, ensure_ascii=False, sort_keys=True))
     montes = [(m, R.x.get(m, 0), DESIGNATIONS_X.get(m, 0), R.x_ex.get(m, "")) for m in juges if R.x.get(m, 0) > DESIGNATIONS_X.get(m, 0)]
     chk(f"K4.7 — LE CLIQUET DES DÉSIGNATIONS : aucun module de la passe n'écrit plus de désignations brutes (« x » entre deux "

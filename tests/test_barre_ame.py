@@ -42,7 +42,6 @@ from acier.barre import raidisseurs as RA  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
 from acier.barre import statique as ST  # noqa: E402
-from acier.flambement import normes as NO  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 
 OK, KO = [], []

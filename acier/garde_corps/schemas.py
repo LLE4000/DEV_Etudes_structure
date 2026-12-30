@@ -48,7 +48,7 @@ from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _
                                     _trait_coupe, _tw)
 from acier import etiquettes as ETQ                   # (lot DH, étape 5, E2) les étiquettes rangées ensemble
 from rdm import placement as PL
-from rdm.placement import LARGEUR_PRUDENTE, largeur_prudente      # la mesure des dessins que l'écran et la note partagent
+from rdm.placement import largeur_prudente      # la mesure des dessins que l'écran et la note partagent
 
 from . import bibliotheque as BI
 from . import charges as CH

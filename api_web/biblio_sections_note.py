@@ -266,7 +266,7 @@ def croquis(prep: Dict) -> Callable:
     """Le dessinateur du panneau (le contrat ``dessin(d, x, y, w, h, S)`` du kit) : la scène commune, calculée pour ce
     cadre (pt) et ce corps de texte, à un rapport normalisé 1:N ; ce qui est peint est gardé dans ``prep`` (« scene »,
     « toile », « etiquettes ») : tests/test_api_web_biblio_sections_note.py le relit dans le PDF."""
-    r, doc, m, cotes, textes = prep["resultat"], prep["document"], prep["modele"], prep["cotes"], prep["textes"]
+    r, m, cotes, textes = prep["resultat"], prep["modele"], prep["cotes"], prep["textes"]
 
     def dessin(d, x, y, w, h, S):
         tailles = {k: [string_width(t, POLICE, PX) + 2.0 * SS.BOURRAGE * PX, SS.HAUTEUR * PX] for k, t in textes.items()}

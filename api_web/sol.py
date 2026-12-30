@@ -1928,7 +1928,7 @@ def _fenetre_sondage(f: Dict, r: Dict, p: Dict, ident: str) -> str:
         rows = [[C.fr(t["z_sous_assise"], 2), C.fr(t["delta_sigma"], 1), C.fr(t["sigma_v0_eff"], 1),
                  "—" if not t["ratio"] else C.fr(t["ratio"], 2), _M_tranche(t["M"], _saisi_a(bornes, t["z_sous_assise"] + r["D"])),
                  C.fr(t["dw_mm"], 3), C.esc(t["couche"] or "—")] for t in tr]
-        pied += (f'<div class="ck-sub">Les tranches (centre, borne basse des modules)</div>'
+        pied += ('<div class="ck-sub">Les tranches (centre, borne basse des modules)</div>'
                  + DS.tableau("sol-tr", "", ["z sous assise [m]", "Δσ [kPa]", "σ'<sub>v0</sub> [kPa]", "Δσ/σ'<sub>v0</sub>", "M [MPa]",
                                              "Δw [mm]", "couche"], rows, f"Une ligne sur {pas} — {n} tranches au total.", "ddddddg"))
     if det.get("h_sans_module", 0) > 0:

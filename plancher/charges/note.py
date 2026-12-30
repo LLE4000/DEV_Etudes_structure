@@ -555,7 +555,6 @@ class Note(_Textes):
     def table_charges(self, d, fr):
         C = self.C
         rows = []
-        patches = {p["ref"]: p for p in C.res.get("patches", [])}
         for c in C.cas["charges"]:
             if c["type"] == "engin":
                 en = C.index["engins"][c["ref"]]
@@ -589,7 +588,7 @@ class Note(_Textes):
 
     # --- colonne 3 : vérifications et conclusion
     def table_verifs(self, d, fr):
-        C, S = self.C, self.S
+        C = self.C
         rows = []
         # les lignes d'hypothèse (P-4, P-8, P-16, notes de chape…) vont au bloc HYPOTHÈSES de la colonne 1
         lignes = _grouper([v for v in C.res.get("verifications", [])
@@ -723,7 +722,7 @@ class Methode(_Textes):
             self.paragraphe(d, fr, p)
 
     def bibliotheque(self, d, fr):
-        C, S = self.C, self.S
+        C = self.C
         self.titre(d, fr, "BIBLIOTHÈQUE UTILISÉE ET SOURCES")
         gabs = ET.gabarits(C.etat)
         pl = C.cas["plancher"]

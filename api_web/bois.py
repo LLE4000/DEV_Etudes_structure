@@ -859,7 +859,7 @@ def resultat(etat: Dict) -> Dict:
     r = MO.verifier(p)
     avis = _avis(cle_avis, r)
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["poutres"])]
-    geo, mat, ch = r["geometrie"], r["materiau"], r["charges"]
+    geo, ch = r["geometrie"], r["charges"]
     nom = C.esc(p.get("nom") or "Poutre")
     resume = resume_note(etat, resultats)
     tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}", C.verdict_mot(_niv_res(r), C.pct(r["taux_max"])),

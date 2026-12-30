@@ -19,7 +19,7 @@ point d'essai de la frontière (extrémités, milieux et quarts de chaque arête
 frontière à ``SYMETRIE_RELATIVE`` × la taille près.
 """
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 from . import geometrie_plane as GP
 from . import section_document as SD

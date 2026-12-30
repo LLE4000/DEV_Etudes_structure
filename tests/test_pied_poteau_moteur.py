@@ -35,8 +35,7 @@ from acier.assemblages.pied_poteau.platine_beton import equilibre as EQ  # noqa:
 from acier.assemblages.pied_poteau.platine_beton import composants as CP  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.moteur import compute  # noqa: E402
 from bancs_assemblages.platine_beton import run_bench  # noqa: E402
-from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, TYPE_ETA, NON,  # noqa: E402
-                                                                  PERIM_TOUT)
+from acier.assemblages.pied_poteau.platine_beton.entrees import (FORME_RHS, TYPE_CROSSE, TYPE_ETA, PERIM_TOUT)
 
 OK, KO = [], []
 
@@ -359,7 +358,7 @@ LA.jouer(chk, compute, mutations=[LA.MUTATIONS[0], LA.MUTATIONS[1], LA.MUTATION_
 
 # ================================================================
 print("\n=== 8. Lot de clôture (27/11/2026) : l'ancien et le nouveau de chaque correction ===")
-from acier.assemblages.pied_poteau.platine_beton.entrees import OUI, TYPE_TETE, PERIM_EC3  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton.entrees import OUI, PERIM_EC3  # noqa: E402
 S2 = math.sqrt(2)
 # --- R05 : aire de diffusion SEMBLABLE à l'aire chargée (EN 1992-1-1 §6.7)
 bcN = CP.beton_comprime(30, 0.85, 1.5, 500, 500, 600, 1500, 600, 30, 30)

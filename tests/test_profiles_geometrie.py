@@ -15,7 +15,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import numpy as np  # noqa: E402
 
 from acier.profiles import familles as F  # noqa: E402
 from acier.profiles import geometrie as G  # noqa: E402

@@ -16,7 +16,6 @@ import json
 import re
 from typing import Dict, List, Optional
 
-from saf.fondation_grue import chassis as CH
 from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import projet as PR
 from saf.fondation_grue import verification as V
@@ -414,7 +413,7 @@ def _options(el: Dict) -> str:
                  ("C<sub>1y</sub>", C.num(["options", "c1y"], o["c1y"], "k", mini=0, maxi=1), ""),
                  ("C<sub>2x</sub>", C.num(["options", "c2x"], o["c2x"], "k", mini=0, maxi=1), "Pasternak, dans le SAF et dans le calcul : C2x = k × cette valeur (MN/m)."),
                  ("C<sub>2y</sub>", C.num(["options", "c2y"], o["c2y"], "k", mini=0, maxi=1), ""))
-            + f'<div class="row full sf-l-calc"><label><span>Calcul</span></label><div class="sf-cases">'
+            + '<div class="row full sf-l-calc"><label><span>Calcul</span></label><div class="sf-cases">'
             + C.case(["options", "rond"], o["rond"] == "48", "platine ronde en 48 côtés")
             + C.case(["options", "aretes"], o["aretes"], "arêtes internes") + C.case(["options", "nonlinear"], o["nonlinear"], "combinaisons Nonlinear")
             + '</div></div>'

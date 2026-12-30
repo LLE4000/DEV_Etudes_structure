@@ -1636,11 +1636,6 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
             "statut": CT.LIBELLES[r["statut"]], "gouvernant": f"{etat['cas'][i].get('nom') or f'Cas {i + 1}'} · {nom_pt}"}
 
 
-def elements(etat: Dict, resultats: List[Dict]) -> str:
-    """Rien : les cas de la note sont la LIGNE de l'élément, en tête de la colonne de gauche (``arbre``)."""
-    return ""
-
-
 # ------------------------------------------------------------------ la note PDF
 # (NA4 4/7, 13/12/2026) la note au gabarit A3 des notes acier (acier/soudures/note.py) : la garde, puis la note de chaque
 # cas — son croquis est la scène de l'écran (croquis.py), ses lignes celles du moteur (developpement.py) ; le générateur
@@ -2683,7 +2678,7 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
     h = []
     for a, t, hors, chemin in rows:
         bd = AFF.bande(t) if t is not None else "p"
-        attrs = (f' data-plus-petite=""' if a == pp else "") + (' class="on"' if abs(a - cur) < 1e-9 else "")
+        attrs = (' data-plus-petite=""' if a == pp else "") + (' class="on"' if abs(a - cur) < 1e-9 else "")
         if hors:
             attrs += f' disabled title="au-delà de 0,7·t_min = {SP.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})"'
         h.append(f'<button type="button" data-sd-gorge="{SP.nb(a)}" data-chemin="{chemin}" data-valeur="{SP.val(a)}"{attrs}>'

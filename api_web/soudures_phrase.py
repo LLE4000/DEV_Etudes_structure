@@ -414,7 +414,6 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
                           avant="·"))
         m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
         tc = texte_charge(cas)
-        e = cas.get("efforts") or {}
         if tc is None:
             m.append(_mot("charge", "charge ?", "vide", avant="·"))
         elif dp == "symetrie":

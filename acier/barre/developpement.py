@@ -50,7 +50,6 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
 from acier import ecriture as EC
-from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.developpement import (Developpement, Fin, Interaction, Limite, Sub, SubFixe, SubRapport, SubReprise,
@@ -125,19 +124,12 @@ class Resultat:
     checks: List[Verification]
 
 
-def blocs_moteur(x: Dict, v: Dict) -> List[Dict]:
-    """Les formules d'une vérification ``v`` de la méthode ``x``, dans l'ordre du moteur, sans la ligne du taux (le
-    choix par défaut ; la note passe le sien, celui de l'écran)."""
-    par = {f["cle"]: f for f in x["calcul"]}
-    return [par[k] for k in v["formules"] if par[k]["gabarit"] != TAUX]
-
-
-def resultat(el: Dict, r: Dict, complet: Optional[Dict] = None,
-             choisir: Callable[[Dict, Dict], List[Dict]] = blocs_moteur) -> Resultat:
-    """Le ``Resultat`` d'une barre : ``r`` la vue imprimée (``api_web.profil.vue``), ``complet`` le résultat entier."""
+def resultat(el: Dict, r: Dict, complet: Dict, choisir: Callable[[Dict, Dict], List[Dict]]) -> Resultat:
+    """Le ``Resultat`` d'une barre : ``r`` la vue imprimée (``api_web.profil.vue``), ``complet`` le résultat entier,
+    ``choisir(x, v)`` les formules de la vérification ``v`` de la méthode ``x`` à écrire (celles de l'écran)."""
     checks = [Verification(v, k, list(choisir(x, v)))
               for k, x in list(r["methodes"].items()) + [(AME, r["ame"])] for v in x["verifications"]]
-    return Resultat(el, r, complet or r, checks)
+    return Resultat(el, r, complet, checks)
 
 
 # ------------------------------------------------------------------ l'écriture d'un bloc du moteur

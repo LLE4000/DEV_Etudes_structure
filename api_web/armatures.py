@@ -260,7 +260,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
     s3 += C.aide("La <b>plus économique</b> : la plus petite section qui suffit, parmi les cases du tableau dans ces "
                  "critères ; à section égale, le moins de barres, puis le plus petit Ø.")
     # 4 · le tableau du bureau (rien à saisir : sa source et ses formules)
-    s4 = C.aide(f"Les valeurs sont celles du tableau des armatures du bureau, relues au "
+    s4 = C.aide("Les valeurs sont celles du tableau des armatures du bureau, relues au "
                 "chiffre près : a = π·Ø²/4 ; n barres : n·a (mm²), ou n barres par mètre, e = 100/n cm (mm²/m) ; "
                 "espacement fixe e : a·100/e (mm²/m) ; arrondi au mm².")
     s4 += C.aide(f"Masse linéique : ρ·a avec <b>ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>, la valeur du tableau "
@@ -324,7 +324,7 @@ def _fenetre(ident: str, titre: str, res: Dict, x: Dict, gov: bool) -> str:
     lignes = [{"nom": "Section", "sous": sous, "formule": f, "valeur": val, "limite": lim, "taux": taux, "niveau": niv, "gov": gov}]
     hyps = [f"Tableau du bureau · ρ = <b>{C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>",
             f"{'Barres' if x['mode'] == 'barres' else 'Nappe par mètre'} · <b>{C.esc(x['nom'])}</b>",
-            f"Sections arrondies au mm² · masses au gramme"]
+            "Sections arrondies au mm² · masses au gramme"]
     lu = (f"lu par mètre : {x['n']} barre{'s' if x['n'] > 1 else ''}/m, e = {_e(x['e'])} cm" if x["mode"] == "barres"
           else f"{_v(x['barres_par_metre'], 2)} barres/m · jour e − Ø = {C.fr(x['jour'], 0)} mm")
     return C.fenetre_calcul(ident, titre, f"{C.esc(x['nom'])} = {_mm2(x['As'])} {u} · {lu}", hyps, lignes, _lignes_detail(res, x))

@@ -24,7 +24,6 @@ import os
 import sys
 
 import openpyxl
-from openpyxl.utils import get_column_letter
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(RACINE, "tests", "ref_fondation_grue.json")

@@ -498,7 +498,7 @@ def _sorties() -> str:
 def _a_faire(base: Dict, auj: dt.date) -> str:
     """« À faire (n) » (cahier § 1.4) : une liste courte, chaque ligne avec son bouton d'action ; et la présentation « ? »."""
     items = D.a_faire(base, auj)
-    aide = f'<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation">?</button>'
+    aide = '<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation">?</button>'
     if not items:
         return f'<div class="pg-faire vide-0"><span>Rien à faire</span>{aide}</div>'
     li = "".join(f'<li>{C.esc(x["texte"])} <button type="button" class="pg-lien" data-agir="1" data-chemin="aller/{x["page"]}" '

@@ -31,7 +31,7 @@ du filet ne sont PAS publiés (ni dans la brochure, ni sur la page du produit) :
 Bibliothèque standard seule.
 """
 import math
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from acier import ecriture as ECR
 

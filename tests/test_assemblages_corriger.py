@@ -44,7 +44,6 @@ from acier.assemblages import corrections as CO  # noqa: E402
 from acier.bibliotheques import DB  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_corriger as AC  # noqa: E402
-from api_web import commun as C  # noqa: E402
 import api_web.assemblages_pied  # noqa: E402,F401  (enregistre le pied de poteau)
 
 OK, KO = [], []

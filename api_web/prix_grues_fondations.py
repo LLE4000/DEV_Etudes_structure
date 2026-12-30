@@ -12,10 +12,9 @@
 
 Rien n'est calculé ici : ``grues.prix.fondations`` rend chaque case, ``grues.prix.edition`` valide, écarte, corrige."""
 import datetime as dt
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from grues.prix import base as B
-from grues.prix import ecussons as E
 from grues.prix import edition as ED
 from grues.prix import fondations as F
 

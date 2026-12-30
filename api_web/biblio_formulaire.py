@@ -17,11 +17,10 @@ Rien n'est calculé ici : les formules et leurs valeurs viennent des moteurs (rd
 et FORMATE.
 """
 import re
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
 from api_web import biblio_autres as A
-from api_web import biblio_beton as B
 from api_web import commun as C
 from rdm import formules as RF
 

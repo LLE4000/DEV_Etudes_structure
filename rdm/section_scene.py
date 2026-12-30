@@ -488,7 +488,7 @@ def _rapprocher_v(sc: Dict, g: float) -> None:
 def _fibres(r: Dict, mat, geo: Dict, demandes: List[Dict], couplee: bool, note: bool = False) -> Dict:
     """La géométrie des fibres (trait, axe de G parallèle, cote v, fibre d'origine) et les étiquettes de leur
     explication (« v », « avant · enlevée par », l'écart)."""
-    g, o, h = geo["g"], geo["o"], geo["h"]
+    g, h = geo["g"], geo["h"]
     G = (r["yG"], r["zG"])
     out = {}
     marge = 2.0 * g

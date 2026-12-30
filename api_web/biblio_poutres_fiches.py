@@ -377,7 +377,6 @@ def fiche_continue(fid: str) -> Tuple[str, Dict]:
                       f'<div class="fo-cols">{FO.puces("Domaine de validité", validite)}{FO.puces("Convention de signes", CONVENTIONS)}{FO.legende(donnees)}</div>')
     # l'exemple
     lignes = []
-    v = {"q": q, "L": L}
     for i, a in enumerate(sol.appuis):
         lignes.append(A.ligne(f"R_{a['nom']}", f"réaction en {a['nom']}", f"{_frac(c['R'][i])}·q·L", f"{n(float(c['R'][i]), 6)} × {n(q)} × {n(L)}", r(a["R"]),
                               "kN", "coefficient exact", False, f"R_{a['nom']}"))
@@ -415,7 +414,6 @@ def fiche_generale() -> Tuple[str, Dict]:
     """La méthode générale : superposition, travée isostatique (formulaire), paramètres initiaux, liaisons hyperstatiques
     et équations de compatibilité ; l'exemple de deux travées inégales ; le renvoi au calculateur."""
     fid = "generale"
-    fi = FP.FICHES[fid]
     rig = rigidite_exemple()
     ex = FP.exemple_generale(rig["EI"])
     corps = _tete(fid, "", "Travées inégales, charges partielles, triangulaires, ponctuelles, couples : la méthode du calculateur")
@@ -454,7 +452,7 @@ def fiche_generale() -> Tuple[str, Dict]:
                       f'<div class="fo-cols">{FO.puces("Domaine de validité", validite)}{FO.puces("Convention de signes", CONVENTIONS)}{FO.legende(donnees)}</div>')
     d = ex["donnees"]
     eq = ex["equation"]
-    lignes = [A.ligne("équation", "appui B : M_A = M_C = 0", f"2·M_B·(L_1 + L_2) = −6·(q·L_1³/24 + q·L_2³/24)",
+    lignes = [A.ligne("équation", "appui B : M_A = M_C = 0", "2·M_B·(L_1 + L_2) = −6·(q·L_1³/24 + q·L_2³/24)",
                       f"−6 × ({n(d['q'])} × {n(d['L_1'])}³ / 24 + {n(d['q'])} × {n(d['L_2'])}³ / 24)", r(eq["second"], 2), "kN·m²", "Clapeyron", False, "eq")]
     for i, q_ in enumerate(ex["lignes"]):
         lignes.append(A.ligne(q_["sym"], q_["nom"], q_["f"], FO.remplacer(q_["f"], ex["variables"]), r(q_["valeur"]), UNITE[q_["genre"]], "", False, f"g{i}"))

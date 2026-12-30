@@ -17,7 +17,7 @@ Unités : bande efficace en mm, N, MPa ; poutre sur ressorts en m, kN, kN/m,
 kN·m².
 """
 import math
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, Sequence, Tuple
 
 import numpy as np
 

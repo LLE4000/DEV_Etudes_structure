@@ -35,7 +35,6 @@ from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import mecanique as MC  # noqa: E402
 from acier.soudures import personnaliser as PZ  # noqa: E402
 from acier.soudures import prereglages as PR  # noqa: E402
-from acier.soudures import referentiel as RF  # noqa: E402
 from acier.soudures import criteres as K  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 

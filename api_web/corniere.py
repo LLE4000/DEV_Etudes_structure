@@ -1152,7 +1152,7 @@ def _ligne_tableau(v: Dict, gov: bool, sym: str) -> Dict:
 
 
 def _hyps(res: Dict) -> List[str]:
-    c, m, anc = res["corniere"], res["materiau"], res["ancrages"]
+    c, m = res["corniere"], res["materiau"]
     if m["etat_limite"] == EN.ELS:
         lim = (f"ELS · {C.esc(m['nuance'] or '')} · σ<sub>adm</sub> = f<sub>y</sub>/{C.nb(c['coef'])} = {_n(m['sigma_adm'], 'N/mm²')} · "
                f"τ<sub>adm</sub> = σ<sub>adm</sub>/√3 = {_n(m['tau_adm'], 'N/mm²')} N/mm²")

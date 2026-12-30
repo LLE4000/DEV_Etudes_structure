@@ -12,7 +12,7 @@ menu et les BRIQUES d'écran communes aux trois outils (feuille de calcul, bloc,
 fichier : api_web/biblio_poutres.py, biblio_plaques.py, biblio_sections.py (l'éditeur de section).
 """
 import json
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, Optional, Sequence
 
 from api_web import commun as C
 
