@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "2cf0f1af311b707d32619b739ef12e1e577c03d6d726e4fdd2095b0fb490417c",
+ "sha256": "e9f488cc9057baa18ed631e8be603388416eb63fb2e64e9d17ecd2fc183888fc",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -172,6 +172,7 @@
   "acier/profiles/__init__.py",
   "acier/profiles/catalogue.py",
   "acier/profiles/consultation.py",
+  "acier/profiles/contours.py",
   "acier/profiles/designation.py",
   "acier/profiles/familles.py",
   "acier/profiles/geometrie.py",
@@ -297,6 +298,9 @@
   "api_web/parcours.py",
   "api_web/pdf_reunion.py",
   "api_web/plancher.py",
+  "api_web/plancher_fenetres.py",
+  "api_web/plancher_resultat.py",
+  "api_web/plancher_saisie.py",
   "api_web/plaque_compact.py",
   "api_web/poutre.py",
   "api_web/prix_grues.py",
@@ -320,10 +324,18 @@
   "api_web/saf_resultat.py",
   "api_web/saf_saisie.py",
   "api_web/sol.py",
+  "api_web/sol_essais.py",
+  "api_web/sol_mots.py",
+  "api_web/sol_resultat.py",
+  "api_web/sol_saisie.py",
   "api_web/soudures.py",
   "api_web/soudures_carte.py",
   "api_web/soudures_dessin.py",
+  "api_web/soudures_ecriture.py",
+  "api_web/soudures_mots.py",
   "api_web/soudures_phrase.py",
+  "api_web/soudures_resultat.py",
+  "api_web/soudures_saisie.py",
   "api_web/taux.py",
   "api_web/traits.py",
   "beton/__init__.py",
@@ -499,20 +511,16 @@
   "sol/theorie.py"
  ],
  "avec_numpy": [
-  "biblio_acier",
-  "biblio_autres",
   "catalogue",
   "corniere",
-  "flambement",
   "garde_corps",
   "plancher",
-  "profil",
   "saf",
   "soudures"
  ],
  "note": {
-  "sha256": "597ef7cb0db09b81eefec71d2199d2ba59ad6f21bc0af851f2712d7183274be6",
-  "octets": 2256477,
+  "sha256": "6083e9c3edf77d5d887be3c90e4617f5f18882dc54f4e332cc0f1a86bcb75941",
+  "octets": 2256113,
   "reportlab": "5.1.0",
   "fichiers": 140,
   "modules": [
@@ -533,7 +541,6 @@
    "corniere",
    "garde_corps",
    "plancher",
-   "profil",
    "saf",
    "soudures"
   ]
@@ -560,5 +567,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "998f41af170c88b4"
+ "version": "f5cefd0e48efe87f"
 }
