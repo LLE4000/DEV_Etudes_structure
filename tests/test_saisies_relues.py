@@ -220,7 +220,7 @@ JUSTIFIES = [
      "l'âge ÉQUIVALENT t_T des éprouvettes (Σ k(T)·Δt) : une valeur CALCULÉE, écrite au centième de jour comme tout âge "
      "équivalent de l'écran ; égale à l'âge réel de l'essai à 20 °C, où k = 1", r"t T = ⟦⟧ j"),
     # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
-    ("plancher", "charges/#/P", r"^objet s$",
+    ("plancher", "charges/#/P", r"(?:^| )objets?$",
      "le TOTAL de l'en-tête des vues (« 1 objet · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
      "l'entier comme sur l'écran d'origine ; égale à la saisie quand une seule charge est posée",
      r"objets? · ⟦⟧ kN d'engins"),

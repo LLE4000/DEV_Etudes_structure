@@ -417,7 +417,7 @@ def attendu_profil(f, sel):
     ev.append(("markdown", "#### 🎯 À encoder dans SCIA (paramètres de sol C1z)"))
     if res["ecartes"]:
         ev.append(("warning", f"⚠️ **{', '.join(res['ecartes'])} n'entre pas dans les résultats** : aucune couche ne porte de module M. "
-                              f"Les valeurs ci-dessous ne couvrent que {len(rs)} sondage{'s' if len(rs) > 1 else ''} sur {len(rs) + len(res['ecartes'])}."))
+                              f"Les valeurs ci-dessous ne couvrent que {len(rs)} sondage(s) sur {len(rs) + len(res['ecartes'])}."))
     for r in rs:
         if "incomplet" in r["convergence"]:
             ev.append(("error", f"❌ **{r['nom']} : k non calculable.** {r['convergence']}. Une couche sans module ne peut pas être "
