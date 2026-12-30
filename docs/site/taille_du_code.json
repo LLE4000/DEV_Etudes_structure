@@ -2862,6 +2862,144 @@
      380
     ]
    }
+  },
+  {
+   "date": "2026-12-30",
+   "commit": "29cc1f56",
+   "etiquette": "migration, étape 7 : le code mort retiré, les calculs jamais parcourus relus et tenus à la main, les en-têtes au passé (7-B, 7-C, 7-E)",
+   "regle": 2,
+   "groupes": {
+    "poutre": [
+     2723,
+     4128,
+     11
+    ],
+    "dalle": [
+     4105,
+     6569,
+     17
+    ],
+    "plancher": [
+     6807,
+     9497,
+     25
+    ],
+    "fondation_grue": [
+     5844,
+     8055,
+     21
+    ],
+    "taux": [
+     2267,
+     3192,
+     9
+    ],
+    "enrobage": [
+     1092,
+     1572,
+     7
+    ],
+    "age": [
+     3156,
+     4532,
+     10
+    ],
+    "armatures": [
+     907,
+     1297,
+     6
+    ],
+    "donnees_beton": [
+     1173,
+     1704,
+     12
+    ],
+    "profil": [
+     11588,
+     17389,
+     41
+    ],
+    "catalogue": [
+     2276,
+     3279,
+     9
+    ],
+    "corniere": [
+     4134,
+     6304,
+     16
+    ],
+    "flambement": [
+     1505,
+     2139,
+     8
+    ],
+    "assemblages": [
+     23971,
+     35323,
+     152
+    ],
+    "soudures": [
+     13968,
+     19138,
+     38
+    ],
+    "garde_corps": [
+     6443,
+     8941,
+     15
+    ],
+    "bois": [
+     2412,
+     3647,
+     11
+    ],
+    "sol": [
+     5246,
+     7446,
+     12
+    ],
+    "saf": [
+     7109,
+     9947,
+     28
+    ],
+    "prix_grues": [
+     5708,
+     7143,
+     22
+    ],
+    "bibliotheques": [
+     12112,
+     16278,
+     44
+    ],
+    "commun": [
+     28211,
+     40111,
+     136
+    ],
+    "streamlit": [
+     0,
+     0,
+     0
+    ],
+    "tests_seuls": [
+     0,
+     0,
+     0
+    ],
+    "outils": [
+     16996,
+     21439,
+     101
+    ],
+    "tests": [
+     151424,
+     194235,
+     381
+    ]
+   }
   }
  ]
 }

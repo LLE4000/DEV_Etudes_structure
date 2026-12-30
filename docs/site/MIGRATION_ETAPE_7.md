@@ -60,10 +60,10 @@ La mesure : `mesures/2026-12-30_carte_du_calcul.md`.
 | | Livraison | Borne | Effet attendu |
 |---|---|---|---|
 | 7-A | La carte du calcul | une mesure | faite le 30/12/2026 : elle borne la suite |
-| 7-B | Le code mort | les 62 unités mortes (278 lignes) | environ 250 lignes de moins |
-| 7-C | Ce qu'aucune suite n'exécute, module par module | 414 branches (824 lignes) et 50 unités (306 lignes) | des contrôles à la main ; du code retiré |
+| 7-B | Le code mort | les 62 unités mortes (278 lignes) | faite le 30/12/2026 : 64 unités parties après recoupement |
+| 7-C | Ce qu'aucune suite n'exécute, module par module | 414 branches (824 lignes) et 50 unités (306 lignes) | faite le 30/12/2026 : tout est relu, 27 contrôles à la main, un défaut corrigé |
 | 7-D | Les moteurs jumeaux des assemblages, une famille à la fois | trois familles : plat d'âme, platine d'about, doubles cornières | environ 1 000 lignes de moins |
-| 7-E | Les en-têtes qui parlent au présent de l'ancien écran | une vingtaine | aucun effet sur le calcul |
+| 7-E | Les en-têtes qui parlent au présent de l'ancien écran | une vingtaine | faite le 30/12/2026 : 28 phrases de 13 fichiers, aucun code ne change |
 
 L'ordre de 7-C suit la conséquence d'une erreur : les assemblages, les soudures, le garde-corps, le choix de profilé,
 la rigidité du sol, les charges sur plancher, les cornières, les fondations de grues, la maturité, le générateur SAF,
@@ -87,3 +87,22 @@ bibliothèques ; puis le code commun et les prix des grues, qui ne dimensionnent
   chacune sous son nom ; la carte dit, pour chacune des 9 361 unités du site, quelles familles de suites l'exécutent. Le
   calcul le plus lourd de la classe « sans suite de moteur », le glissement des boulons précontraints, est relu contre la
   norme le jour même : juste, et déjà tenu à la main par la suite de sa rubrique.
+- 30/12/2026 — **7-B faite**. 64 unités partent (372 lignes non blanches, 40 fichiers) : 50 des 62 « mortes » de la carte et
+  14 de ses 50 « nommées », après un recoupement par un index qui résout les imports relatifs et lit aussi les tests. Le
+  relevé par le nom seul aurait retiré `eclisses/formules.py · textes`, qu'une branche jamais prise appelle. 48 unités
+  restent, avec leur raison (`mesures/2026-12-30_relecture_du_calcul.md`, § A). Les 295 suites sont vertes sur le retrait
+  seul (21 576 contrôles).
+- 30/12/2026 — **7-C faite**. Les 414 branches qui calculent sont relues. Aucune formule de résistance n'est fausse ; aucun
+  moteur des assemblages de poutres n'a de calcul jamais parcouru. Neuf familles de vrais calculs reçoivent un contrôle à la
+  main (`tests/test_audit3_branches.py`, 27 contrôles). **Un défaut trouvé et corrigé** : dans les prix des grues, le signe
+  d'un nombre écrit avec un point faussait sa lecture (« -0.500 » lu −500). Écart avec ce que la carte annonçait (« chacune
+  reçoit un contrôle ») : les gestions d'erreur, les variantes d'affichage et les 36 unités nommées sont LUES, sans contrôle
+  propre.
+- 30/12/2026 — **7-E faite**. 28 phrases de 13 fichiers passent au passé ; deux fichiers protégés gardent la leur.
+- 30/12/2026 — la taille du code après ces trois livraisons (commit `29cc1f56`) : le site 153 077 → 152 757 ; hors tests
+  170 073 → 169 753 ; les tests, à part, 151 246 → 151 424.
+- **Va à l'audit d'après la migration** : `ndc_pdf/build.py` et ses données de démonstration (environ 250 lignes qu'aucune
+  page ne charge) ; `numpy` importé sans usage par le canevas de dessin partagé, que onze fichiers d'écran chargent ; les
+  deux largeurs efficaces jumelles (`ec3_classe.py`, `prs.py`) ; `acier/boulonnerie.py · matrice`, morte dans un fichier
+  protégé ; les 36 unités nommées et jamais exécutées.
+- **7-D n'est pas commencée** (les moteurs jumeaux des assemblages).

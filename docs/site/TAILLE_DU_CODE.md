@@ -924,3 +924,46 @@ commentaire).
   lignes de réglages de la charte. Le rangement, lui, ajoute les neuf fichiers d'exemples et le catalogue des modules.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 170 073 (−31 567, −15,7 %) ; les tests, à part : 157 268 →
   151 246.
+
+## Mesure du 30/12/2026 — migration, étape 7 : le code mort retiré, les calculs jamais parcourus relus (commit 29cc1f56)
+
+L'étape 7 (`docs/site/MIGRATION_ETAPE_7.md`), livraisons 7-B, 7-C et 7-E (la mesure :
+`docs/site/mesures/2026-12-30_relecture_du_calcul.md`). Rien de ce que le site calcule ou imprime ne change sur une saisie
+ordinaire ; un défaut de lecture d'un nombre négatif est corrigé dans les prix des grues. Le tableau se lit face à l'étape
+6.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis l'étape 6 (commit 1dff41a1) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 723 | 4 128 | 11 | −16 |
+| Dalles et prédalles | 4 105 | 6 569 | 17 | −7 |
+| Charges sur plancher | 6 807 | 9 497 | 25 | −10 |
+| Fondations de grues | 5 844 | 8 055 | 21 | — |
+| Taux d'armature | 2 267 | 3 192 | 9 | −3 |
+| Enrobage | 1 092 | 1 572 | 7 | — |
+| Maturité du béton | 3 156 | 4 532 | 10 | — |
+| Tableau des armatures | 907 | 1 297 | 6 | — |
+| Données béton | 1 173 | 1 704 | 12 | — |
+| Choix de profilé | 11 588 | 17 389 | 41 | −2 |
+| Catalogue des profilés | 2 276 | 3 279 | 9 | — |
+| Cornières | 4 134 | 6 304 | 16 | −8 |
+| Flambement | 1 505 | 2 139 | 8 | −3 |
+| Assemblages métalliques | 23 971 | 35 323 | 152 | −62 |
+| Soudures | 13 968 | 19 138 | 38 | −146 |
+| Garde-corps | 6 443 | 8 941 | 15 | −21 |
+| Poutres bois | 2 412 | 3 647 | 11 | — |
+| Rigidité du sol | 5 246 | 7 446 | 12 | — |
+| Générateur SAF | 7 109 | 9 947 | 28 | −7 |
+| Prix des grues | 5 708 | 7 143 | 22 | −5 |
+| Bibliothèques (béton, acier, autres) | 12 112 | 16 278 | 44 | — |
+| Code commun (écran, note PDF, construction) | 28 211 | 40 111 | 136 | −30 |
+| **Total du site** | **152 757** | **217 631** | **650** | **−320** |
+| Outils, maquettes et scripts des docs (hors site) | 16 996 | 21 439 | 101 | — |
+| Tests (hors site) | 151 424 | 194 235 | 381 | +178 |
+
+- **Hors tests : 170 073 → 169 753 (−320) ; les tests, à part : 151 246 → 151 424 (+178).**
+- **Ce qui part** : 64 unités que rien n'exécutait ni ne nommait. Les soudures d'abord (−146 : treize primitives du canevas
+  de dessin, des aides de l'écran), puis les assemblages (−62), le code commun (−30), le garde-corps (−21).
+- **Ce qui s'ajoute, aux tests** : `tests/test_audit3_branches.py`, 27 contrôles à la main sur les calculs qu'aucune suite
+  ne parcourait.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 169 753 (−31 887, −15,8 %) ; les tests, à part : 157 268 →
+  151 424.
