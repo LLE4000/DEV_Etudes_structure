@@ -222,7 +222,7 @@ def valeur_widget(cfg: Config, k: str, v):
 
 
 def valeurs_normales(cfg: Config, src) -> Dict:
-    """Un jeu de saisies (fichier, état reçu) relu comme l'écran Streamlit le relit : fusion sur les défauts
+    """Un jeu de saisies (fichier, état reçu) relu comme l'ancien écran le relisait : fusion sur les défauts
     (``entrees.charger_json``), puis chaque clé normalisée comme son widget ; les listes (calcul de la platine à la
     main) passent par la famille."""
     if not isinstance(src, dict):
@@ -294,7 +294,7 @@ def calculer(cfg: Config, el: Dict):
         return None, vides, motif
     try:
         return moteur(cfg, u), vides, None
-    except Exception as e:  # noqa: BLE001 — l'écran Streamlit affiche « Données incomplètes » ; le site aussi
+    except Exception as e:  # noqa: BLE001 — l'ancien écran affichait « Données incomplètes » ; le site aussi
         return None, vides, f"{type(e).__name__} : {e}"
 
 
@@ -373,7 +373,7 @@ def _assemblage_relu(el) -> Dict:
 
 
 def normaliser(etat) -> Dict:
-    """L'état reçu (navigateur, fichier .stab) relu : chaque assemblage relu comme l'écran Streamlit relit un fichier
+    """L'état reçu (navigateur, fichier .stab) relu : chaque assemblage relu comme l'ancien écran relisait un fichier
     projet ; un assemblage illisible ou d'une configuration inconnue lève une erreur claire."""
     lst = etat.get("assemblages") if isinstance(etat, dict) else None
     if not lst:
@@ -855,7 +855,7 @@ def lignes_sub(R, c, F) -> (str, List[Dict]):
 
 def taux(eta, nd: int = 0):
     """Un taux du moteur à afficher (C.pct), plafonné à 999 % : un taux infini ou indéterminé (pied de poteau :
-    aucune épaisseur ne suffit, η = ∞ — l'écran Streamlit écrit « > 999 % ») reste rouge au lieu d'arrêter l'écran."""
+    aucune épaisseur ne suffit, η = ∞ — l'ancien écran écrivait « > 999 % ») reste rouge au lieu d'arrêter l'écran."""
     if not isinstance(eta, (int, float)) or not math.isfinite(eta) or eta > 9.99:
         return C.pct(9.99, nd)
     return C.pct(eta, nd)

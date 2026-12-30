@@ -51,7 +51,7 @@ NON_REVERIFIES_PB = ("flexion TRANSVERSALE de l'âme porteuse sous la traction d
 
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
-# Le libellé LONG et l'aide de chaque champ restent ceux de l'écran Streamlit (entrees.GROUPES) : ils s'affichent
+# Le libellé LONG et l'aide de chaque champ restent ceux des entrées du moteur (entrees.GROUPES) : ils s'affichent
 # au survol du « i » ; le cadre Données porte une forme courte, qui tient sur sa ligne.
 LIBELLES = {
     "id_projet": ("", "Projet"), "id_rep": ("", "Repère"), "id_red": ("", "Rédacteur"), "id_date": ("", "Date"),

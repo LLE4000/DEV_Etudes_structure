@@ -1077,7 +1077,7 @@ def _dimension(k):
 
 
 def refus_tables(u):
-    """Les dimensions NÉGATIVES des éléments soudés d'une note relue (l'écran Streamlit les garde : géométrie absurde,
+    """Les dimensions NÉGATIVES des éléments soudés d'une note relue (l'ancien écran les gardait : géométrie absurde,
     calculée en silence ; la saisie du site les refuse) : la vérification est suspendue (``assemblages.saisies_refusees``).
     Les raidisseurs n'en ont pas : leur normalisation de l'écran les ramène déjà à 0."""
     out = []

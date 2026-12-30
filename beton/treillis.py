@@ -82,7 +82,7 @@ def liste_choix():
 # ------------------------------------------------------------------ ce que le moteur exige d'une désignation
 def est_canonique(des) -> bool:
     """Une désignation écrite comme la base l'écrit (« 10/10/100/100 ») : quatre entiers > 0, sans espace, sans
-    décimale. L'écran Streamlit garde aussi une désignation mal écrite (lue 0 mm²/m, Ø 10 mm par défaut) ; le moteur
+    décimale. L'ancien écran gardait aussi une désignation mal écrite (lue 0 mm²/m, Ø 10 mm par défaut) ; le moteur
     des dalles la refuse."""
     t = parse_designation(des)
     return isinstance(des, str) and t is not None and designation(t) == des

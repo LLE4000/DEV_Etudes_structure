@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """L'établi compact des DALLES et des PRÉDALLES béton armé (api_web/dalle.py, api_web/dalle_predalle.py) : ce que les deux
-écrans partagent — l'écran Streamlit prédalle est la copie adaptée de l'écran dalle, et leurs moteurs partagent les
+écrans partagent — l'ancien écran prédalle était la copie adaptée de celui de la dalle, et leurs moteurs partagent les
 formules (beton/predalle s'appuie sur beton/dalle). Les fonctions sont aux MÊMES PLACES que celles de la poutre
 (api_web/etabli_compact.py ; docs/site/REFONTE_ETABLI.md) :
 

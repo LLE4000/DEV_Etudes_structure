@@ -219,7 +219,7 @@ def controler(p: dict, s: dict, enrobage_calc: float, d_etrier: float, distances
             st_max = min(K_ST_MAX * float(d_utile) * 10.0, ST_PLAFOND)
             ajoute("brins", "brins", None, None, "Étriers : écartement transversal des brins (EC2 9.2.2(8))", st, None,
                    maxi=st_max)
-    # 7 quater. un centre de gravité IMPOSÉ (le champ « CDG » de l'écran Streamlit) plus près du parement que le lit 1
+    # 7 quater. un centre de gravité IMPOSÉ (le champ « CDG » de l'ancien écran) plus près du parement que le lit 1
     #    RÉEL de sa face : impossible pour des barres, et d = h − y_G est surestimé (audit du 28/11/2026, F7 : y_G = 0,5 cm
     #    donnait d = 49,5 cm au lieu de 44,0, sans un mot). Le champ est gardé (parité) : l'observation est à examiner.
     for face in ("inf", "sup"):

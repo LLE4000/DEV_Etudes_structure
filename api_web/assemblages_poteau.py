@@ -5,11 +5,11 @@ il décrit les trois configurations à la carte commune (api_web/assemblages.py)
 libellés courts, leurs pièces, leurs formules, leurs dessins, les mots de leurs propositions.
 
 Les moteurs sont ceux du dépôt (acier/assemblages/poutre_poteau/<config>/ : entrees, moteur, synthese, formules,
-notation, methode, exemples, schemas), importés SANS leurs fichiers d'écran. Les textes de l'écran Streamlit qu'on
-ne peut pas importer (ils vivent dans ecran_resultats.py, qui charge streamlit) sont des COPIES NOMMÉES, liées à
-l'original par tests/test_api_web_assemblages_poteau.py : ``PERIMETRE_AILE_*`` et les « paramètres retenus »
-(``_parametres_*``). Les limites de validité (« non revérifiés ») ne sont PAS des copies : elles viennent de
-``methode.limites(ame)``, la source unique que l'écran Streamlit lit aussi.
+notation, methode, exemples, schemas). Les textes repris de l'ancien écran (Streamlit, retiré le 27/12/2026) —
+``PERIMETRE_AILE_*`` et les « paramètres retenus » (``_parametres_*``) — n'ont plus d'original : ce fichier est leur
+source, et ce que le site en affichait le jour du retrait est gelé (tests/test_api_web_assemblages_poteau.py,
+tests/parite_gelee). Les limites de validité (« non revérifiés ») ne sont PAS des copies : elles viennent de
+``methode.limites(ame)``, leur source unique.
 
 Ce qui distingue la famille de la famille poutre–poutre, et que ce fichier porte :
 - le CAS D'APPUI (aile / âme), en tête de la section « Assemblage » : il commande toute la mécanique (ce que le
@@ -59,7 +59,7 @@ PERIMETRE_AILE_DC = ("Aile du poteau : l'attache est centrée sur l'âme du pote
                      "(EN 1993-1-1 §6.2).")
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
-# Le libellé LONG et l'aide de chaque champ restent ceux de l'écran Streamlit (entrees.GROUPES, « i » au survol).
+# Le libellé LONG et l'aide de chaque champ restent ceux des entrées du moteur (entrees.GROUPES, « i » au survol).
 LIBELLES = PP.libelles(
     appui=("", "Appui"), profil_P=("", "Profilé"), profil_S=("", "Profilé"),
     g_h=("g<sub>h</sub>", "jeu à l'about"), rec_S=("r<sub>c</sub>", "recoupe"),
