@@ -221,6 +221,11 @@ def _liste(source, nom):
     return None
 
 
+# un appel qui CHANGE DE FICHIER n'est pas un appel de plus : {son fichier: celui d'où il vient} — les versions d'avant se
+# lisent avec le nom d'aujourd'hui (30/12/2026 : le cartouche des notes est écrit dans le gabarit du kit)
+DEMENAGES = {"ndc_pdf/gabarit.py": "acier/note_a3/cartouche.py"}
+
+
 def au_plus_bas(nom):
     """La liste ``nom`` (``APPELS``, ``DECOUPES``) ramenée, fichier par fichier, au PLUS BAS qu'elle a atteint dans les
     versions de ce fichier versées depuis sa création (git ; un fichier absent d'une version y compte 0, à partir de la
@@ -238,6 +243,7 @@ def au_plus_bas(nom):
             continue
         if x is None:
             continue
+        x = {**x, **{neuf: x[vieux] for neuf, vieux in DEMENAGES.items() if vieux in x and neuf not in x}}
         bas = dict(x) if bas is None else {f: min(n, x.get(f, 0)) for f, n in bas.items()}
     return bas
 

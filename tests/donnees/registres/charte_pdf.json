@@ -2,26 +2,29 @@
  "lire": "python3 tests/test_charte_pdf.py --registre. (1) « exemptes » : les fichiers qui écrivent encore un nom de police hors de la charte des notes PDF (ndc_pdf/charte.py), chacun avec sa raison. (2) « tailles » : par fichier qui lit le paquet des notes, le nombre de tailles écrites à l'appel (un nombre juste après une police) ; elles appartiennent à la mise en page d'UNE note, et beaucoup sont la même fonction recopiée d'une note à l'autre (elles se réunissent à l'étape 5). Ce registre ne peut que rétrécir (tests/test_charte_pdf.py).",
  "exemptes": {},
  "tailles": {
-  "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 17,
-  "acier/assemblages/poutre_poutre/plat_ame/note.py": 17,
+  "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 15,
+  "acier/assemblages/poutre_poutre/plat_ame/note.py": 15,
   "acier/corniere/note_a3_plan.py": 4,
-  "acier/corniere/note_a3_textes.py": 15,
-  "acier/garde_corps/note.py": 30,
-  "acier/note_a3/cartouche.py": 7,
+  "acier/corniere/note_a3_textes.py": 13,
+  "acier/garde_corps/note.py": 20,
+  "acier/note_a3/cartouche.py": 2,
   "acier/note_a3/mise_en_page.py": 2,
   "acier/note_a3/recapitulatif.py": 9,
   "acier/soudures/note.py": 1,
-  "acier/soudures/note_a3_textes.py": 14,
+  "acier/soudures/note_a3_textes.py": 12,
   "api_web/biblio_sections_note.py": 5,
   "api_web/note_dalle.py": 1,
-  "api_web/note_fondation_grue.py": 20,
-  "api_web/note_profil_page.py": 15,
+  "api_web/note_fondation_grue.py": 17,
+  "api_web/note_profil_page.py": 13,
   "api_web/note_saf.py": 21,
   "api_web/prix_grues_rapport.py": 37,
   "bois/poutre/note.py": 7,
+  "ndc_pdf/gabarit.py": 10,
   "ndc_pdf/styles.py": 29,
-  "plancher/charges/note.py": 24
+  "plancher/charges/note.py": 11
  },
- "total": 275,
- "raisons": {}
+ "total": 244,
+ "raisons": {
+  "ndc_pdf/gabarit.py": "l'en-tête, le bandeau et le cartouche des notes, écrits jusque-là dans dix fichiers, le sont une fois ici (30/12/2026) : 275 tailles à l'appel → 244"
+ }
 }

@@ -29,6 +29,7 @@ print(doc.warnings)                 # liste vide = rien ne déborde
 | `mathx.py` | analyseur mini-LaTeX + rendu vectoriel des formules |
 | `section.py` | dessin de la coupe béton armé |
 | `kit.py` | `Doc`, `Frame`, texte, tableaux, formules, tableaux clé/valeur (un libellé jamais tronqué : au plus près de sa valeur, sinon au-dessus) ; `fit` (« … ») réservé aux champs libres d'un cartouche |
+| `gabarit.py` | l'en-tête, le bandeau du taux, la page de méthode en trois colonnes et le cartouche, les mêmes pour toutes les notes A3 et A4 du site |
 | `coupures.py` | LA règle « où une ligne peut finir » (lot DH, étape 3) : appelée par chaque repli du kit (`Doc.wrap`, `riche.envelopper`, l'en-tête des tableaux A3) ; la place de × + − selon la fonction de repli ; un seul repli de secours, dont le dernier cran coupe une formule d'un seul tenant à un signe de produit ou de division (décision du bureau du 18/12/2026) |
 | `fonts.py` | enregistrement des polices, repli glyphes |
 | `fonts/` | 25 TTF (OFL / GUST / Apache) |
