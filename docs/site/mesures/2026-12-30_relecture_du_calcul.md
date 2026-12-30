@@ -142,8 +142,35 @@ Mesurée par `outils/taille_du_code.py` sur `29cc1f56` (le détail par module : 
 ## F. Le contrôle
 
 Les 295 suites jouées sur le commit du retrait seul (`ec21af7e`) : 295 vertes, 21 576 contrôles, aucun rouge (247 rejouées
-en 5 061 s, 48 inchangées). La suite neuve : 27 contrôles sur 27. Le contrôle complet d'avant mise en ligne — les suites,
-les notes PDF, le navigateur — se joue sur le commit final de la livraison.
+en 5 061 s, 48 inchangées). La suite neuve : 27 contrôles sur 27.
+
+Le contrôle complet d'avant mise en ligne, sur le commit `393ff872` (30/12/2026 ; 6 262 s pour les suites et les notes) :
+
+- **Les suites** : 296 vertes sur 296, 21 603 contrôles (211 rejouées en 4 434 s, 85 inchangées).
+- **Les gardes des notes** : la coupure des notes, 48 contrôles sur 48 (1 123 s, le corpus rendu) ; les neuf autres, 593
+  contrôles verts et UN rouge, `tests/test_formats_lus.py` : « 3 à retirer ». **La suite SUIT** : trois lignes de son
+  registre comptaient les formats de nombres de `libelle` (`acier/garde_corps/bibliotheque.py`) et de `phrase`
+  (`acier/garde_corps/charges.py`), deux fonctions que le § A retire. Le registre les rend
+  (`outils/registres_gardes.py --retirer formats_lus` : 3 retraits, 0 refus) et la suite repasse, 45 contrôles sur 45.
+- **La comptabilité des contrôles** contre la version en ligne : 21 587 noms avant, 21 614 après, 0 perdu, 0 déplacé. Deux
+  suites restent hors comparaison à ce passage : celle du registre, rouge ; `tests/test_reperes_ecrans.py`, verte, dont le
+  témoin date d'avant le rendu des notes.
+- **Les notes PDF** contre le corpus de la version en ligne : 3 328 notes des deux côtés, 3 300 identiques à l'octet. Les
+  28 autres sont toutes des notes d'assemblages et ne diffèrent que par la date du jour qu'elles impriment (« 29/12/2026 »
+  d'un côté, « 30/12/2026 » de l'autre : le corpus de référence avait été rendu la veille). La preuve : le relevé de
+  chacune des 28 (ses textes et leurs places), la date remplacée, est identique à l'octet à celui d'en face.
+- **Le navigateur** : 95 morceaux, 8 644 contrôles, les mêmes noms qu'à la référence une fois les chiffres normalisés
+  (dates, durées, port du serveur). Au premier passage (quatre morceaux à la fois), 94 morceaux verts et UN rouge : sur la
+  fiche « Boulons » de la bibliothèque acier, à la tablette, « M30 » mesuré hors du dessin (boulon précontraint M30,
+  classe 10.9). Rejoué seul, le morceau est vert, 25 contrôles sur 25. **Ni la suite qui suit, ni un défaut trouvé** : ce
+  que le moteur envoie pour cette fiche est identique à l'octet dans la version en ligne et dans celle-ci (six jeux de
+  paramètres), et aucun fichier JavaScript ou CSS servi ne change, hors celui des versions. C'est la première instabilité
+  de ce contrôle en quatre passages complets. Sa cause n'est pas établie ; elle va à l'audit.
+- **Deux nombres bougent dans des noms de contrôles**, et aucun ne vient de la livraison. Le nombre de vues du dessin des
+  soudures (11 et 14 ici, 13 et 15 à la référence) variait déjà d'un passage à l'autre avant elle : 11 le 28/12, 14 le
+  29/12. La position de défilement de l'accueil (200 px ici, 191 px à la référence) vaut 200 px aussi sur la version en
+  ligne, rejouée le même jour par le même contrôle ; et l'accueil, mesuré bloc par bloc (440 blocs à 1440 × 520), est
+  identique dans les deux versions.
 
 ## G. Ce que cette mesure ne dit pas
 

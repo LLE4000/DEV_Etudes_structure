@@ -62,7 +62,7 @@ La mesure : `mesures/2026-12-30_carte_du_calcul.md`.
 | 7-A | La carte du calcul | une mesure | faite le 30/12/2026 : elle borne la suite |
 | 7-B | Le code mort | les 62 unités mortes (278 lignes) | faite le 30/12/2026 : 64 unités parties après recoupement |
 | 7-C | Ce qu'aucune suite n'exécute, module par module | 414 branches (824 lignes) et 50 unités (306 lignes) | faite le 30/12/2026 : tout est relu, 27 contrôles à la main, un défaut corrigé |
-| 7-D | Les moteurs jumeaux des assemblages, une famille à la fois | trois familles : plat d'âme, platine d'about, doubles cornières | environ 1 000 lignes de moins |
+| 7-D | Les moteurs jumeaux des assemblages, une famille à la fois | trois familles : plat d'âme, platine d'about, doubles cornières | mesurée le 30/12/2026 (2 391 lignes jumelles, 1 000 à 1 500 à gagner) : renvoyée en tête de l'audit |
 | 7-E | Les en-têtes qui parlent au présent de l'ancien écran | une vingtaine | faite le 30/12/2026 : 28 phrases de 13 fichiers, aucun code ne change |
 
 L'ordre de 7-C suit la conséquence d'une erreur : les assemblages, les soudures, le garde-corps, le choix de profilé,
@@ -105,4 +105,18 @@ bibliothèques ; puis le code commun et les prix des grues, qui ne dimensionnent
   page ne charge) ; `numpy` importé sans usage par le canevas de dessin partagé, que onze fichiers d'écran chargent ; les
   deux largeurs efficaces jumelles (`ec3_classe.py`, `prs.py`) ; `acier/boulonnerie.py · matrice`, morte dans un fichier
   protégé ; les 36 unités nommées et jamais exécutées.
-- **7-D n'est pas commencée** (les moteurs jumeaux des assemblages).
+- 30/12/2026 — **le contrôle complet de 7-B, 7-C et 7-E** (commit `393ff872`) : 296 suites vertes sur 296 (21 603
+  contrôles) ; parmi les gardes des notes, un rouge classé « la suite SUIT » (trois lignes d'un registre visaient deux
+  fonctions retirées, le registre les rend) ; aucun contrôle perdu ni déplacé ; les notes PDF identiques à celles de la
+  version en ligne, à la date du jour près dans 28 notes d'assemblages ; au navigateur, 8 644 contrôles aux mêmes noms, un
+  rouge au premier passage, vert rejoué seul. Le détail et les preuves : `mesures/2026-12-30_relecture_du_calcul.md`, § F.
+- **Leçon** : comparées à l'octet d'un JOUR à l'autre, les notes montrent la date. Vingt-huit notes d'assemblages
+  l'impriment : avant de conclure, remplacer la date dans leur relevé et comparer de nouveau.
+- **Va aussi à l'audit** : deux contrôles du navigateur dont la mesure bouge d'un passage à l'autre — « M30 » hors du
+  dessin de la fiche des boulons, à la tablette (rouge une fois en quatre passages, vert rejoué seul) ; le nombre de vues
+  du dessin des soudures, écrit dans le nom du contrôle (11 ou 13, 14 ou 15).
+- 30/12/2026 — **7-D est mesurée, et renvoyée en tête de l'audit**. Entre `poutre_poutre` et `poutre_poteau`, les trois
+  familles jumelles partagent 2 391 lignes de code identiques (comparaison ligne à ligne des fichiers de même nom, espaces
+  de bord ôtés) : 1 108 dans les moteurs, 624 dans les schémas, 310 dans les champs de saisie, 349 dans les notes, la
+  notation, la synthèse et le développement. Le gain réaliste est de 1 000 à 1 500 lignes, au prix de six moteurs de
+  calcul à récrire : un chantier de calcul, qui demande sa propre preuve d'identité, et non une fin de migration.

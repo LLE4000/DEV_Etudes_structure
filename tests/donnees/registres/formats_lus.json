@@ -20,8 +20,6 @@
      {"ligne": 228, "fonction": "_f", "texte": "f'{x:.{nd}f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/formats.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 123, "fonction": "mm_fr", "texte": "_MM_POINT.sub('\\\\1,\\\\2', str(texte))", "retiree_par": "hors plan (convertisseur après coup)"}]},
-  {"cle": "acier/garde_corps/bibliotheque.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
-     {"ligne": 178, "fonction": "libelle", "texte": "¤ · ⟦:.Nf⟧ kg/m", "retiree_par": "hors plan"}]},
   {"cle": "acier/garde_corps/bibliotheque.py · :g", "n": 8, "retiree_par": "hors plan ×8", "occurrences": [
      {"ligne": 67, "fonction": "_nom_stock", "texte": "Plat ⟦:g⟧x¤", "retiree_par": "hors plan"},
      {"ligne": 67, "fonction": "_nom_stock", "texte": "Plat ¤x⟦:g⟧", "retiree_par": "hors plan"},
@@ -31,10 +29,6 @@
      {"ligne": 72, "fonction": "_nom_stock", "texte": "Caisson ⟦:g⟧x¤x¤", "retiree_par": "hors plan"},
      {"ligne": 72, "fonction": "_nom_stock", "texte": "Caisson ¤x⟦:g⟧x¤", "retiree_par": "hors plan"},
      {"ligne": 72, "fonction": "_nom_stock", "texte": "Caisson ¤x¤x⟦:g⟧", "retiree_par": "hors plan"}]},
-  {"cle": "acier/garde_corps/bibliotheque.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
-     {"ligne": 178, "fonction": "libelle", "texte": "f'{sec['nom']} · {sec['masse']:.2f} kg/m'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
-  {"cle": "acier/garde_corps/charges.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
-     {"ligne": 199, "fonction": "phrase.f", "texte": "f'{v:.{nd}f}'.rstrip('0').rstrip('.').replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/garde_corps/etat.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
      {"ligne": 689, "fonction": "<module>", "texte": "Hauteur non saisie : H = ⟦:.Nf⟧ mm par défaut", "retiree_par": "hors plan"}]},
   {"cle": "acier/garde_corps/formules.py · :.Nf", "n": 1, "retiree_par": "hors plan ×1", "occurrences": [
@@ -122,7 +116,7 @@
      {"ligne": 2513, "fonction": "_essai_qc_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
      {"ligne": 2531, "fonction": "_essai_fs_demo", "texte": "'\\n'.join(lignes).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "api_web/soudures.py · →,", "n": 1, "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré) ×1", "occurrences": [
-     {"ligne": 1444, "fonction": "texte_fr", "texte": "_DECIMALE.sub('\\\\1,\\\\2', msg)", "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)"}]},
+     {"ligne": 1440, "fonction": "texte_fr", "texte": "_DECIMALE.sub('\\\\1,\\\\2', msg)", "retiree_par": "K4.1 (gardé tant que le cliquet des soudures n'est pas à 0, puis retiré)"}]},
   {"cle": "api_web/soudures_phrase.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 129, "fonction": "val", "texte": "('0' if s in ('-0', '') else s).replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "beton/armatures/dessins.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
@@ -178,8 +172,8 @@
      {"ligne": 290, "fonction": "Style.planche", "texte": "¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"},
      {"ligne": 621, "fonction": "Style.justifications", "texte": "justification J¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},
   {"cle": "plancher/charges/dessin.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
-     {"ligne": 635, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"¤\" fill=\"¤\" text-anchor=\"middle\">aire efficace ⟦:.Nf⟧ mm · diffusion à 45° jusqu'au plan mo", "retiree_par": "hors plan"},
-     {"ligne": 694, "fonction": "balayage", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"¤\" fill=\"¤\" font-weight=\"700\" text-anchor=\"end\">pire : x = ¤ m · ⟦:.Nf⟧ %</text>", "retiree_par": "hors plan"}]},
+     {"ligne": 629, "fonction": "coupe", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"¤\" fill=\"¤\" text-anchor=\"middle\">aire efficace ⟦:.Nf⟧ mm · diffusion à 45° jusqu'au plan mo", "retiree_par": "hors plan"},
+     {"ligne": 688, "fonction": "balayage", "texte": "<text x=\"¤\" y=\"¤\" font-size=\"¤\" fill=\"¤\" font-weight=\"700\" text-anchor=\"end\">pire : x = ¤ m · ⟦:.Nf⟧ %</text>", "retiree_par": "hors plan"}]},
   {"cle": "plancher/charges/methode.py · →,", "n": 1, "retiree_par": "hors plan (convertisseur après coup) ×1", "occurrences": [
      {"ligne": 27, "fonction": "a_la_francaise", "texte": "_DECIMALE.sub('\\\\1,\\\\2', str(s))", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "plancher/charges/note.py · :.Nf", "n": 5, "retiree_par": "hors plan ×5", "occurrences": [
