@@ -142,6 +142,24 @@ Deux corrections, dans `lancer_tests.py` :
 témoin — et deux mutations (sans la lecture tolérante, cette suite est rouge, elle seule ; sans la garde non plus, le
 lanceur tombe sans total).
 
+### Une erreur volontaire s'arrête au premier contrôle qui la voit (30/12/2026)
+
+Beaucoup de suites jouent des erreurs volontaires (des « mutations ») : un texte du code est changé, la suite se rejoue,
+et elle doit rougir — sinon elle ne garde rien. Dix-sept d'entre elles rejouaient TOUS leurs contrôles à chaque erreur ;
+un seul contrôle rouge suffit à la preuve. Une erreur que rien ne voit se joue, elle, toujours jusqu'au bout.
+
+`tests/mutations.py` porte les trois façons de jouer une erreur volontaire, au lieu de huit copies et de
+`tests/mutation_source.py` :
+
+- `muter` : une fonction d'un module, changée sur place le temps d'un bloc ;
+- `releve` et `rouges` : les contrôles de la suite rejoués en mémoire sur des modules changés ;
+- `rejouer` : les contrôles rapides rejoués sur une copie du dépôt, dans un autre processus.
+
+Aucun contrôle n'est retiré : chaque suite rend le même compte qu'avant. Ce que cela donne, sur une machine PLUS chargée
+la seconde fois (les secondes de la suite, avant puis après) : `test_barre_ame` 1 422 → 689, `test_api_web_saf`
+2 395 → 1 900, `test_saf_grue_note` 995 → 772, `test_saf_grue_armatures` 1 251 → 1 111, `test_barre_moteur` 254 → 145,
+`test_barre_historique` 121 → 15, `test_barre_prs` 56 → 24.
+
 ## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
 
 Le témoin (version 2) garde aussi les NOMS des contrôles verts de la suite (`noms`), triés, en multiensemble (un nom
