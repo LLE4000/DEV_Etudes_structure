@@ -225,7 +225,8 @@ def lire_geocodage(rep):
 
 def _appels(p: dict, reponses) -> list:
     if not isinstance(reponses, list) or len(reponses) != len(p["appels"]):
-        raise ValueError(f"le service météo devait rendre {len(p['appels'])} réponse(s), il en a rendu "
+        n = len(p["appels"])
+        raise ValueError(f"le service météo devait rendre {n} réponse{'s' if n > 1 else ''}, il en a rendu "
                          f"{len(reponses) if isinstance(reponses, list) else 'aucune'}")
     return list(zip(p["appels"], reponses))
 
@@ -398,7 +399,7 @@ def _recupere(x, quoi):
 
 def _reponses_gardees(reps, n: int, bloc: str, variable: str, motif, quoi: str) -> list:
     if not isinstance(reps, list) or len(reps) != n:
-        raise ValueError(f"temperature/meteo : {quoi} — {n} réponse(s) attendue(s)")
+        raise ValueError(f"temperature/meteo : {quoi} — {f'{n} réponses attendues' if n > 1 else 'une réponse attendue'}")
     out = []
     for r in reps:
         if not isinstance(r, dict) or set(r) != {bloc} or not isinstance(r[bloc], dict) or set(r[bloc]) != {"time", variable}:
