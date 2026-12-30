@@ -187,23 +187,27 @@ chk(f"… l'enveloppe passe de {avant['enveloppe']['k_min']:.2f}–{avant['envel
 
 # ================================================================== 5. mutations
 print("=== 5. Mutations : chaque règle abîmée fait rougir son contrôle")
-SOURCE = open(os.path.join(RACINE, "sol", "cotes.py"), encoding="utf-8").read()
+SOURCES = {nom: open(os.path.join(RACINE, "sol", nom + ".py"), encoding="utf-8").read() for nom in ("rigidite", "cotes")}
 
 
 def mutant(ancien, nouveau):
-    """sol/cotes.py où ``ancien`` (présent une fois) devient ``nouveau``, chargé comme un module à part."""
-    assert SOURCE.count(ancien) == 1, (ancien, SOURCE.count(ancien))
-    mod = types.ModuleType("sol.cotes_mutant")
-    mod.__package__ = "sol"
-    exec(compile(SOURCE.replace(ancien, nouveau), "sol/cotes.py (muté)", "exec"), mod.__dict__)
-    return mod
+    """sol/cotes.py où ``ancien`` devient ``nouveau``, chargé comme un module à part. ``ancien`` est écrit UNE fois : là, ou dans
+    sol/rigidite.py, dont ``conclure`` assemble l'enveloppe, les profils trop courts et le zonage (30/12/2026)."""
+    assert sum(source.count(ancien) for source in SOURCES.values()) == 1, (ancien, [source.count(ancien) for source in SOURCES.values()])
+    mods = {}
+    for nom, source in SOURCES.items():
+        mods[nom] = types.ModuleType(f"sol.{nom}_mutant")
+        mods[nom].__package__ = "sol"
+        exec(compile(source.replace(ancien, nouveau), f"sol/{nom}.py (muté)", "exec"), mods[nom].__dict__)
+    mods["cotes"].R = mods["rigidite"]
+    return mods["cotes"]
 
 
 MUTATIONS = [
     ("tous les sondages à la profondeur de la fondation", "dict(f, D=d, sondages=[s])", 'dict(f, D=f["D"], sondages=[s])', fautes, "chaque sondage à sa profondeur"),
-    ("l'enveloppe sans les k hauts", ' + [r["zones"][pos]["k_haut_MNm3"] for r in res]', "", fautes, "enveloppe"),
+    ("l'enveloppe sans les k hauts", ' + [r["zones"][pos]["k_haut_MNm3"] for r in resultats]', "", fautes, "enveloppe"),
     ("le zonage au plus GRAND k bas", 'min(v["k_bas_MNm3"] for v in vals)', 'max(v["k_bas_MNm3"] for v in vals)', fautes, "zonage"),
-    ("le conseil des profils courts à la profondeur de la fondation", 'max(r["D"] for r in courts) + 2.5 * p["B"]', 'p["D"] + 2.5 * p["B"]', fautes, "profils trop courts"),
+    ("le conseil des profils courts à la profondeur de la fondation", 'lambda courts: max(r["D"] for r in courts)', 'lambda courts: out["parametres"]["D"]', fautes, "profils trop courts"),
     ("les lignes SCIA du premier sondage seulement", 'out["scia"] = [x for part in parts for x in part["scia"]]', 'out["scia"] = list(parts[0]["scia"])', fautes, "lignes SCIA"),
     ("une enveloppe toujours dite « tous sondages »", "if not (ecartes or n_inc)", "if True", liens, "un sondage écarté"),
     ("les sondages incalculables oubliés", 'out["incalculables"] = [n for part in parts for n in part["incalculables"]]', 'out["incalculables"] = []', liens, "un sondage incalculable"),

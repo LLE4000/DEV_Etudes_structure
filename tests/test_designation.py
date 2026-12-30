@@ -196,7 +196,7 @@ _faux_imp = [(src, ch, att) for src, ch, att in _ESSAIS_IMP if importe_ecrite(sr
 chk(f"le lecteur des importeurs (arbre syntaxique) : {len(_ESSAIS_IMP)} sources d'essai lues comme attendu (import direct, différé, "
     "relatif ; ni un module importé entier, ni une autre « ecrite »)", not _faux_imp, _faux_imp)
 chk(f"l'espion est posé dans les {len(IMPORTEURS)} modules qui importent ecrite, trouvés seuls (dont les quatre des soudures) : "
-    f"{', '.join(IMPORTEURS)}", {"api_web.soudures", "api_web.soudures_phrase", "acier.soudures.scene",
+    f"{', '.join(IMPORTEURS)}", {"api_web.soudures_saisie", "api_web.soudures_phrase", "acier.soudures.scene",
                                  "acier.soudures.schemas"} <= set(IMPORTEURS), IMPORTEURS)
 
 del APPELS[:]

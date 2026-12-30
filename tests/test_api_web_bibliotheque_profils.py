@@ -357,7 +357,10 @@ af = B.consulter("profils", {**ANCIENNE, "colonnes": "famille,h,b,masse,Iy,Wpl_y
 Lf, rf = BP._lire_profils({**ANCIENNE, "colonnes": "famille,h,b,masse,Iy,Wpl_y"})
 chk("… et, la colonne « Famille » demandée, celui du catalogue cellule pour cellule, la famille comprise",
     lignes_corps(af["tableau"]) == lignes_corps(CW.tableau(rf, CW._vue(rf))) and af["params"]["colonnes"] == "famille,h,b,masse,Iy,Wpl_y")
-EMPREINTE_ORDINAIRE = "837d463021ea2259b80b93b8949371eeb59fd6523dd2df6b9dc9909859135f02"   # prise AVANT la refonte (01/12/2026)
+# prise AVANT la refonte (01/12/2026) : 837d4630… ; le 30/12/2026, api_web/traits.py écrit « 0 » où un tracé gardait « -0 » (la même
+# position) : l'empreinte se prend « -0 » lu « 0 », sur la version d'avant ce rangement, qui redonne encore 837d4630… sans cela
+EMPREINTE_ORDINAIRE = "48e28c06a8a38d8b861b915a1d32f4e7115484a94f32df0bdfb7a8f64cb200b8"
+MOINS_ZERO = re.compile(r"(?<![\d.])-0(?![\d.])")
 # (24/12/2026, le contrôle suit) quatre profilés ont changé de congé : dessinés ici avec leur ancien enregistrement, ils redonnent
 # l'empreinte d'avant — leurs données ont changé, pas le dessin
 with open(os.path.join(RACINE, "tests", "donnees", "profiles_avant_2026-12-24.json"), encoding="utf-8") as _f:
@@ -376,12 +379,10 @@ def empreinte_ordinaire() -> str:
             p = AVANT.get(p["nom"], p)
             if p["nom"].startswith("IPE 750"):              # (leurs données changent dans ce lot : hors empreinte)
                 continue
-            h.update(D.section("cat_section", p).encode())
-            h.update(D.vignette("cat_vig", p).encode())
+            h.update(MOINS_ZERO.sub("0", D.section("cat_section", p) + D.vignette("cat_vig", p)).encode())
         for f in CO.formes_perso():
             q = CO.calculer_perso(f, CO.dims_defaut(f))
-            h.update(D.section("cat_section", q).encode())
-            h.update(D.vignette("cat_vig", q).encode())
+            h.update(MOINS_ZERO.sub("0", D.section("cat_section", q) + D.vignette("cat_vig", q)).encode())
     finally:
         D.ecrite = vraie
     return h.hexdigest()
