@@ -127,6 +127,12 @@ def to_fixed(x, n):
 def js_str(x):
     """``String(x)`` pour un nombre : entier sans décimales, sinon la plus
     courte représentation qui se relit à l'identique (comme en JavaScript)."""
+    if type(x) is float:                          # le cas courant d'un dessin (30/12/2026) : sa représentation suffit
+        s = repr(x)
+        if s[-2:] == ".0":
+            return s[:-2] if x else "0"
+        if "e" not in s and "n" not in s:         # (ni exposant, ni « nan », ni « inf »)
+            return s
     if isinstance(x, bool):
         return "true" if x else "false"
     if isinstance(x, int):
