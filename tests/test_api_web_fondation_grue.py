@@ -1149,7 +1149,7 @@ MUTATIONS_ECRAN = [
     ("un nombre de barres décimal est accepté", '                if not float(x).is_integer():\n                    return f"Nombre entier attendu : « {valeur} »"', "                if False:\n                    return ''", fautes_refus),
     ("changer de schéma perd le chantier et la grue", 'for cle in ("projet", "grue", "beton", "acier", "conception"):', 'for cle in ("beton", "acier", "conception"):', fautes_elements),
     ("reprendre un classeur écrase le nom", '            f = MO.exemple(valeur)\n            f["nom"] = nom', "            f = MO.exemple(valeur)", fautes_elements),
-    ("ajouter une fondation oublie le schéma de celle qui est ouverte", 'fs.append(MO.nouvelle_fondation(_fondation(etat)["type"], _nom_libre(fs)))', "fs.append(MO.nouvelle_fondation(S8, _nom_libre(fs)))", fautes_elements),
+    ("ajouter une fondation oublie le schéma de celle qui est ouverte", 'lambda fs: MO.nouvelle_fondation(_fondation(etat)["type"], EL.nom_libre(fs, "F"))', 'lambda fs: MO.nouvelle_fondation(S8, EL.nom_libre(fs, "F"))', fautes_elements),
     ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"], noms=noms)', '            g = _groupe(v["nom"], v["formules"][:1], noms=noms)', lambda m: fautes_fenetres(m, G_, "GWW")),

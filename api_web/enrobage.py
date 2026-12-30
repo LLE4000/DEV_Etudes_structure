@@ -92,8 +92,22 @@ def _element(etat: Dict) -> Dict:
     return etat["elements"][etat["actif"]]
 
 
+def _index(index) -> int:
+    """Le rang d'un élément reçu de l'écran ; un rang illisible est refusé clairement."""
+    if index is None:
+        return 0
+    if isinstance(index, bool) or not isinstance(index, (int, float, str)):
+        raise ValueError(f"rang d'élément illisible : {RF.repete(index)}")
+    try:
+        return int(float(index))
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"rang d'élément illisible : {RF.repete(index)}") from None
+
+
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les éléments de la note : en ouvrir un, en ajouter, copier l'ouvert, en supprimer un (jamais le dernier)."""
+    if action in ("activer", "supprimer"):
+        index = _index(index)
     EL.gerer(etat, "elements", action, index, lambda els: _nouveau(len(els) + 1), "Élément", a_la_fin=True)
 
 
