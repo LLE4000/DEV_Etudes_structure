@@ -1327,7 +1327,8 @@ for exe in interpretes:
     v = ".".join(map(str, out["version"]))
     chk(f"Python {v} : streamlit, pandas, reportlab… REFUSÉS par sys.meta_path, et le moteur calcule quand même (4 cornières, le sélecteur)",
         out["refus"] and not out["interdits"], (out["refus"], out["interdits"]))
-    chk(f"Python {v} : seuls la bibliothèque standard et numpy (le catalogue acier/profiles) sont chargés", set(out["tiers"]) <= {"numpy"}, out["tiers"])
+    # (30/12/2026, audit A5 : le catalogue des profilés ne charge plus numpy — acier/profiles/contours.py)
+    chk(f"Python {v} : seule la bibliothèque standard est chargée, le catalogue acier/profiles compris", not out["tiers"], out["tiers"])
     diff = [i for i, (a, b) in enumerate(zip(out["res"], attendu["res"])) if a != b] + (["cands"] if out["cands"] != attendu["cands"] else [])
     chk(f"Python {v} : résultats identiques à ceux de ce processus", not diff, diff[:3])
 if len(interpretes) == 1:

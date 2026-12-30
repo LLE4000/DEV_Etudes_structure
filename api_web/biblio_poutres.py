@@ -163,7 +163,7 @@ def fiche_du_calcul(o: Dict) -> Tuple[str, Optional[str]]:
 # ================================================================================================ la barre
 def _axes(o: Dict) -> Tuple[Tuple[str, str], ...]:
     """Les deux axes de flexion d'un profilé, nommés : fort et faible, sauf pour une cornière (y et z n'y sont pas les axes
-    principaux) — y est parallèle à l'aile b, z à l'aile h (acier/profiles/geometrie.contour_L)."""
+    principaux) — y est parallèle à l'aile b, z à l'aile h (acier/profiles/contours.contour_L)."""
     if "lat" not in o:
         return ("y", "y (axe fort)"), ("z", "z (axe faible)")
     d = o["p"]["dims"]

@@ -126,14 +126,14 @@ class _Lecture:
 
 def _familles() -> List[str]:
     vues: List[str] = []
-    for p in PR._catalogue().values():
+    for p in PR.par_nom().values():
         if p["famille"] not in vues:
             vues.append(p["famille"])
     return vues
 
 
 def _noms(famille: str) -> List[str]:
-    return [n for n, p in PR._catalogue().items() if p["famille"] == famille]
+    return [n for n, p in PR.par_nom().items() if p["famille"] == famille]
 
 
 def _forme(e: Dict) -> Dict:

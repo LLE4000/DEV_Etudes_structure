@@ -7,8 +7,10 @@ avant la transcription, puis le catalogue livré).
 
 Lancement : python3 tests/test_profiles_geometrie.py
 """
+import json
 import math
 import os
+import subprocess
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +19,7 @@ sys.path.insert(0, RACINE)
 
 
 from acier.profiles import familles as F  # noqa: E402
+from acier.profiles import contours as KC  # noqa: E402
 from acier.profiles import geometrie as G  # noqa: E402
 
 OK, KO = [], []
@@ -33,59 +36,58 @@ def pres(a, b, tol=1e-9):
 
 print("=== 1. Intégration du contour : formes fermées ===")
 b, h = 100.0, 50.0
-p = G.proprietes([G.contour_rectangle(b, h)])
+p = G.proprietes([KC.contour_rectangle(b, h)])
 chk("rectangle : A, I_y = b·h³/12, I_z = h·b³/12, W_el, W_pl = b·h²/4, i",
     pres(p["A"], b * h) and pres(p["Iy"], b * h ** 3 / 12) and pres(p["Iz"], h * b ** 3 / 12)
     and pres(p["Wel_y"], b * h * h / 6) and pres(p["Wpl_y"], b * h * h / 4, 1e-6) and pres(p["Wpl_z"], h * b * b / 4, 1e-6)
     and pres(p["iy"], h / math.sqrt(12)) and pres(p["Iyz"], 0.0, 1e-9))
 R = 40.0
-p = G.proprietes([G.cercle(R)])
+p = G.proprietes([KC.cercle(R)])
 chk("cercle : A = π·R² (rayon corrigé), I = π·R⁴/4 à 10⁻⁵, W_pl = 4·R³/3 à 10⁻⁵",
     pres(p["A"], math.pi * R * R, 1e-9) and pres(p["Iy"], math.pi * R ** 4 / 4, 1e-5) and pres(p["Wpl_y"], 4 * R ** 3 / 3, 1e-5))
 d, t = 100.0, 5.0
-p = G.proprietes(G.contours_creux_rond(d, t))
+p = G.proprietes(KC.contours_creux_rond(d, t))
 chk("tube rond : A et I = π·(D⁴ − d⁴)/64 (trou soustrait par l'orientation)",
     pres(p["A"], math.pi * ((d / 2) ** 2 - (d / 2 - t) ** 2), 1e-9) and pres(p["Iy"], math.pi * (d ** 4 - (d - 2 * t) ** 4) / 64, 1e-5))
-rect = G.contour_rectangle(60.0, 20.0)
-rect_d = G.contour_rectangle(60.0, 20.0)
-rect_d[:, 1] += 100.0
+rect = KC.contour_rectangle(60.0, 20.0)
+rect_d = [(y, z + 100.0) for y, z in KC.contour_rectangle(60.0, 20.0)]
 p = G.proprietes([rect_d])
 chk("translation : I au centre de gravité inchangé, zc = 100", pres(p["Iy"], 60 * 20 ** 3 / 12) and pres(p["zc"], 100.0))
 
 print("\n=== 2. Congés et arrondis ===")
 # un carré 100 × 100 aux quatre coins arrondis r = 10 : A = 100² − (4 − π)·r²
-c = G.arrondir([(0, 0), (100, 0), (100, 100), (0, 100)], [10, 10, 10, 10])
+c = KC.arrondir([(0, 0), (100, 0), (100, 100), (0, 100)], [10, 10, 10, 10])
 pa = G.proprietes([c])
 chk("quatre arrondis convexes : aire = 100² − (4 − π)·r² à 10⁻⁴",
     pres(pa["A"], 100.0 ** 2 - (4 - math.pi) * 100.0, 1e-4))
 # un I : A = 2·b·tf + (h − 2tf)·tw + (4 − π)·r² (congés rentrants ajoutés) — formule de acier/bibliotheques.aire_profil
 h, b, tw, tf, r = 96.0, 100.0, 5.0, 8.0, 12.0
-pi_ = G.proprietes([G.contour_I(h, b, tw, tf, r)])
+pi_ = G.proprietes([KC.contour_I(h, b, tw, tf, r)])
 chk("I : aire = 2·b·tf + (h − 2tf)·tw + (4 − π)·r² à 10⁻⁴",
     pres(pi_["A"], 2 * b * tf + (h - 2 * tf) * tw + (4 - math.pi) * r * r, 1e-4))
 chk("I : I_z = 2·tf·b³/12 + (h − 2tf)·tw³/12 + congés (> sans congés, < + 1 %)",
     2 * tf * b ** 3 / 12 + (h - 2 * tf) * tw ** 3 / 12 < pi_["Iz"] < 1.01 * (2 * tf * b ** 3 / 12 + (h - 2 * tf) * tw ** 3 / 12))
-pl = G.proprietes([G.contour_L(100, 100, 10, 12, 6)])
+pl = G.proprietes([KC.contour_L(100, 100, 10, 12, 6)])
 chk("cornière égale : α = 45°, I_u + I_v = I_y + I_z, yc = zc",
     pres(pl["alpha_deg"], 45.0, 1e-6) and pres(pl["Iu"] + pl["Iv"], pl["Iy"] + pl["Iz"]) and pres(pl["yc"], pl["zc"]))
-pli = G.proprietes([G.contour_L(150, 75, 9, 12, 6)])
+pli = G.proprietes([KC.contour_L(150, 75, 9, 12, 6)])
 chk("cornière inégale : 0 < α < 45° et I_u > I_y > I_z > I_v", 0.0 < pli["alpha_deg"] < 45.0 and pli["Iu"] > pli["Iy"] > pli["Iz"] > pli["Iv"])
 
 print("\n=== 3. Torsion de Saint-Venant ===")
 a_, c_ = 100.0, 10.0
 serie = sum(math.tanh(n * math.pi * a_ / (2 * c_)) / n ** 5 for n in range(1, 60, 2))
 J_exact = a_ * c_ ** 3 / 3 * (1 - 192 * c_ / (math.pi ** 5 * a_) * serie)
-J20 = G.torsion_saint_venant([G.contour_rectangle(a_, c_)], c_ / 20)
-J40 = G.torsion_saint_venant([G.contour_rectangle(a_, c_)], c_ / 40)
+J20 = G.torsion_saint_venant([KC.contour_rectangle(a_, c_)], c_ / 20)
+J40 = G.torsion_saint_venant([KC.contour_rectangle(a_, c_)], c_ / 40)
 chk("rectangle 100 × 10 : I_t à 0,6 % de la série exacte au pas t/20, 0,2 % au pas t/40, convergence en O(h²)",
     pres(J20, J_exact, 6e-3) and pres(J40, J_exact, 2e-3) and abs(J40 - J_exact) < 0.4 * abs(J20 - J_exact),
     f"{J20:.0f} {J40:.0f} vs {J_exact:.0f}")
-Jc = G.torsion_saint_venant([G.cercle(20.0)], 0.25)
+Jc = G.torsion_saint_venant([KC.cercle(20.0)], 0.25)
 chk("cercle : I_t = π·R⁴/2 à 0,3 %", pres(Jc, math.pi * 20.0 ** 4 / 2, 3e-3))
-Jr = G.torsion_saint_venant([G.contour_rectangle(a_, c_)], 0.5, solveur=None)
+Jr = G.torsion_saint_venant([KC.contour_rectangle(a_, c_)], 0.5, solveur=None)
 chk("série exacte du rectangle (familles._torsion_rectangle) = formule du test", pres(F._torsion_rectangle(a_, c_), J_exact))
 It_mince = G.torsion_mince(G.ligne_moyenne_I(h, b, tw, tf))
-chk("I : Σ b·t³/3 < Saint-Venant avec congés (les congés raidissent)", It_mince < G.torsion_saint_venant([G.contour_I(h, b, tw, tf, r)], 0.5))
+chk("I : Σ b·t³/3 < Saint-Venant avec congés (les congés raidissent)", It_mince < G.torsion_saint_venant([KC.contour_I(h, b, tw, tf, r)], 0.5))
 It_t, Wt_t = G.torsion_creux_rond(100.0, 5.0)
 chk("tube rond : I_t = π·(D⁴ − d⁴)/32, W_t = 2·I_t/D", pres(It_t, math.pi * (100 ** 4 - 90 ** 4) / 32) and pres(Wt_t, 2 * It_t / 100))
 It_b, Wt_b = G.torsion_creux_rect(100.0, 100.0, 5.0, 7.5, 5.0)
@@ -154,7 +156,31 @@ chk("toutes les familles ont libellé, groupe, norme, dims, forme, description ;
         for f in F.FAMILLES.values()))
 chk("le moteur n'importe que numpy et la bibliothèque standard",
     not any(m in open(os.path.join("acier", "profiles", f), encoding="utf-8").read()
-            for f in ("geometrie.py", "familles.py") for m in ("import scipy", "import shapely", "import streamlit", "import pandas")))
+            for f in ("contours.py", "geometrie.py", "familles.py") for m in ("import scipy", "import shapely", "import streamlit", "import pandas")))
+# (30/12/2026, audit A5) un profilé du catalogue se lit et se DESSINE sans numpy : un écran qui ne fait que cela ne le charge pas
+SANS_NUMPY = r'''
+import json, sys
+class Refus:
+    def find_spec(self, nom, chemin=None, cible=None):
+        if nom.split(".")[0] == "numpy":
+            raise ImportError("refusé : " + nom)
+        return None
+sys.meta_path.insert(0, Refus())
+sys.path.insert(0, sys.argv[1])
+from acier.profiles import catalogue as CAT, familles as F
+vus = {}
+for p in CAT.par_nom().values():
+    vus.setdefault(p["famille"], F.contours(p["famille"], p["dims"]))
+try:
+    F.calculer("PLAT", {"h": 100, "b": 10}); calcule = True
+except ImportError:
+    calcule = False
+print(json.dumps([vus, calcule]))
+'''
+pr = subprocess.run([sys.executable, "-I", "-c", SANS_NUMPY, RACINE], capture_output=True, text=True)
+vus, calcule = json.loads(pr.stdout) if pr.returncode == 0 else ({}, None)
+chk(f"numpy refusé, le catalogue se lit et chaque famille qu'il porte se dessine ({len(vus)} familles) ; les propriétés, elles, le demandent",
+    len(vus) >= 15 and all(len(r) >= 4 for v in vus.values() for r in v) and calcule is False, pr.stderr[-300:] or (sorted(vus), calcule))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

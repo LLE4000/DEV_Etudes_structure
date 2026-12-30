@@ -196,7 +196,7 @@ def releve(modules=None) -> dict:
     manquerait aussi dans le navigateur) et ``avec_numpy`` (les modules qui chargent numpy : le travailleur ne le charge
     que pour eux — il pèse une à deux secondes au démarrage ; un fichier qui l'importe, même dans une fonction que le
     parcours n'a pas suivie, compte). Un sous-processus par module, quatre à la fois. Les BIBLIOTHÈQUES sont relevées
-    aussi, toujours (clés « biblio_<k> » : la Bibliothèque Acier charge numpy — le travailleur le charge avant elle)."""
+    aussi, toujours (clés « biblio_<k> »)."""
     # (une REDIRECTION n'a pas de module à relever : son écran est retiré, sa page ne charge rien — etablis())
     cles = list(modules or etablis()) + [PREFIXE_BIBLIOTHEQUE + k for k in BIBLIOTHEQUES]
     with ThreadPoolExecutor(max_workers=max(1, min(4, os.cpu_count() or 1))) as ex:

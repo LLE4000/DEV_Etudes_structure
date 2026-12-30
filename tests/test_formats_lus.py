@@ -440,6 +440,11 @@ def main(argv) -> int:
     total = sum(sum(c.values()) for c in rel.values())
     print(f"     {total} formats au point dans un texte lu, dans {len(rel)} fichiers expédiés")
     RG.controler(chk, NOM, cles(rel))
+    bas = {"entrees": [{"cle": "api_web/sol.py · →,", "n": 3}]}
+    somme = [RG.croissances(RG.d_origine({"entrees": [{"cle": "api_web/sol.py · →,", "n": 2}, {"cle": "api_web/sol_mots.py · →,", "n": n}]}, NOM), bas)
+             for n in (1, 2)]
+    chk("un format qui a suivi son code dans un autre fichier (RG.DEMENAGEMENTS) compte avec ceux de son fichier d'origine : 2 + 1 "
+        "pour 3 passe, 2 + 2 rougit", somme[0] == [] and somme[1] == ["api_web/sol.py · →,"], somme)
     nus = devenus_nus(RG.lire(NOM))
     chk(f"aucun format au point du registre n'est devenu une valeur NUE (« {{x:g}} » → « {{x}} » fait baisser le compte, le "
         f"point reste) — {len(nus)} trouvé(s)", not nus, "\n".join(nus[:20]))

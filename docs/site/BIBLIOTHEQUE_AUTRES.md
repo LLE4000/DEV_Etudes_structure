@@ -23,7 +23,7 @@ et leurs références, la méthode de calcul des sections, l'écran, les contrô
 |---|---|
 | Le cadre des bibliothèques (`api_web/biblio_beton.py` : `Lecture`, briques de la barre, bande, « Pourquoi ? », fiche ; `js/biblio.js` ; `construire.page_bibliotheque` ; `css/bibliotheque.css`) | une page par bibliothèque, des rubriques, les paramètres dans l'adresse (une adresse se partage), le même HTML dans la page et dans le panneau d'une note ; la carte de l'accueil prend déjà la hauteur de deux rangées quelle que soit la famille |
 | `acier/donnees/profiles.json` (1 419 profilés, 21 familles : IPE, IPN, HE A/B/M/AA, HL, HD, HP, UPE, UPN, L, CHS, SHS, RHS, laminés et formés à froid) lu par `acier/profiles/catalogue.py` | A, I_y, I_z, W_el, W_pl, masse, dimensions — repris tels quels |
-| `acier/profiles/geometrie.py` et `familles.py` | le CONTOUR exact de chaque profilé (congés et pentes compris), les intégrales de Green d'un polygone (A, moments statiques, inerties, produit d'inertie), le découpage d'un polygone par un demi-plan, les axes principaux, les modules élastiques et plastiques : la méthode même qui a calculé le catalogue |
+| `acier/profiles/contours.py`, `geometrie.py` et `familles.py` | le CONTOUR exact de chaque profilé (congés et pentes compris), les intégrales de Green d'un polygone (A, moments statiques, inerties, produit d'inertie), le découpage d'un polygone par un demi-plan, les axes principaux, les modules élastiques et plastiques : la méthode même qui a calculé le catalogue |
 | `bois/poutre/donnees.py` | classes de résistance EN 338:2016 et EN 14080:2013 (E_0,mean), sections courantes du bois massif et du lamellé-collé |
 | `beton/donnees/ec2.py` | E_cm d'une classe de béton (tableau 3.1) |
 

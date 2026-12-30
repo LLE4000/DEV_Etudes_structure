@@ -14,10 +14,8 @@ Belgique, True/False), ``non_standard`` (profilé défini par l'utilisateur).
 import math
 from typing import Dict, List, Optional
 
-import numpy as np
-
 from acier import ecriture as ECR
-from . import geometrie as G
+from . import contours as K
 
 # pas de la grille de Saint-Venant : épaisseur minimale / 20 — erreur +0,12 % sur le rectangle 100 × 10 contre la série
 # exacte, remesurée le 28/11/2026 sur le schéma actuel (Shortley-Weller) ; la mesure datée du 04/11 écrivait « ≈ +0,5 % »
@@ -111,35 +109,35 @@ GROUPES = ["I/H", "U", "L", "creux", "plein"]
 
 
 def pente_upn(h: float) -> float:
-    return G.PENTE_UPN if h <= 300.0 else G.PENTE_UPN_GRAND
+    return K.PENTE_UPN if h <= 300.0 else K.PENTE_UPN_GRAND
 
 
 # ------------------------------------------------------------------ contours
-def contours(famille: str, dims: Dict[str, float]) -> List[np.ndarray]:
+def contours(famille: str, dims: Dict[str, float]) -> List[K.Contour]:
     """Contours (mm) d'un profilé : extérieur trigonométrique, trous horaires."""
     f = FAMILLES[famille]
     forme = f["forme"]
     d = {k: float(dims[k]) for k in f["dims"]}
     if forme == "I":
-        return [G.contour_I(d["h"], d["b"], d["tw"], d["tf"], d.get("r", 0.0))]
+        return [K.contour_I(d["h"], d["b"], d["tw"], d["tf"], d.get("r", 0.0))]
     if forme == "I_conique":
-        return [G.contour_I_conique(d["h"], d["b"], d["tw"], d["tf"], d["r1"], d["r2"], G.PENTE_IPN)]
+        return [K.contour_I_conique(d["h"], d["b"], d["tw"], d["tf"], d["r1"], d["r2"], K.PENTE_IPN)]
     if forme == "U":
-        return [G.contour_U(d["h"], d["b"], d["tw"], d["tf"], d.get("r", 0.0))]
+        return [K.contour_U(d["h"], d["b"], d["tw"], d["tf"], d.get("r", 0.0))]
     if forme == "U_conique":
         u = d["b"] / 2.0 if d["h"] <= 300.0 else (d["b"] - d["tw"]) / 2.0
-        return [G.contour_U_conique(d["h"], d["b"], d["tw"], d["tf"], d["r1"], d["r2"], pente_upn(d["h"]), u)]
+        return [K.contour_U_conique(d["h"], d["b"], d["tw"], d["tf"], d["r1"], d["r2"], pente_upn(d["h"]), u)]
     if forme == "L":
-        return [G.contour_L(d["h"], d["b"], d["t"], d.get("r1", 0.0), d.get("r2", 0.0))]
+        return [K.contour_L(d["h"], d["b"], d["t"], d.get("r1", 0.0), d.get("r2", 0.0))]
     if forme == "creux_rond":
-        return G.contours_creux_rond(d["d"], d["t"])
+        return K.contours_creux_rond(d["d"], d["t"])
     if forme == "creux_rect":
         re, ri = rayons(famille, d["t"])
-        return G.contours_creux_rect(d["b"], d["h"], d["t"], re, ri)
+        return K.contours_creux_rect(d["b"], d["h"], d["t"], re, ri)
     if forme == "plein_rect":
-        return [G.contour_rectangle(d["b"], d["h"])]
+        return [K.contour_rectangle(d["b"], d["h"])]
     if forme == "plein_rond":
-        return [G.cercle(d["d"] / 2)]
+        return [K.cercle(d["d"] / 2)]
     raise ValueError(f"forme inconnue : {ECR.repete(forme)}")
 
 
@@ -147,10 +145,10 @@ def rayons(famille: str, t: float):
     """Rayons extérieur / intérieur des coins d'un creux rectangulaire selon
     la norme de la famille ; (0, 0) pour un caisson soudé."""
     norme = FAMILLES[famille].get("norme_creux")
-    return G.rayons_creux(t, norme) if norme else (0.0, 0.0)
+    return K.rayons_creux(t, norme) if norme else (0.0, 0.0)
 
 
-def contours_torsion(famille: str, dims: Dict[str, float]) -> List[np.ndarray]:
+def contours_torsion(famille: str, dims: Dict[str, float]) -> List[K.Contour]:
     """Le contour dont on calcule I_t : celui de ``contours``, sauf pour une cornière dont l'arrondi r2 dépasse l'épaisseur
     (L 45×45×3, 65×65×4, 75×75×4, 90×90×5) — son contour se recoupe au bout des ailes ; r2 y est borné à t. A et I gardent le
     r2 nominal, celui des valeurs publiées (24/12/2026)."""
@@ -182,6 +180,7 @@ def calculer(famille: str, dims: Dict[str, float], torsion_exacte: bool = True,
     - élancements de parois c/t pour la classification (EN 1993-1-1 Tab. 5.2) ;
     - ``methode_It`` dit la méthode employée pour I_t.
     """
+    from . import geometrie as G                      # (numpy) à la demande : un profilé du catalogue se dessine sans lui
     f = FAMILLES[famille]
     forme = f["forme"]
     d = {k: float(dims[k]) for k in f["dims"]}
@@ -265,6 +264,7 @@ def calculer(famille: str, dims: Dict[str, float], torsion_exacte: bool = True,
 
 
 def _ligne_moyenne(forme: str, d: Dict[str, float]):
+    from . import geometrie as G
     if forme in ("I", "I_conique"):
         return G.ligne_moyenne_I(d["h"], d["b"], d["tw"], d["tf"])
     if forme == "U_conique":

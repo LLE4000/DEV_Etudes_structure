@@ -124,9 +124,7 @@ LECTEURS = {
         "acier/tiges.py": "le nomme dans un texte de source affiché (« redonne … ») : il ne l'ouvre pas, il lit DB"}),
     "acier/donnees/profiles.json": ("acier/profiles/catalogue.py", {
         "acier/profiles/consultation.py": "le nomme dans la fiche du catalogue affichée : il ne l'ouvre pas",
-        "plancher/charges/migration.py": "une clé de sa table des anciennes sources d'une note : il ne l'ouvre pas",
-        "rdm/section_profils.py": "un SECOND lecteur, gardé : acier/profiles charge numpy, que le chemin de calcul du "
-                                  "navigateur n'a pas — copie tenue par tests/test_rdm_section_libre.py"}),
+        "plancher/charges/migration.py": "une clé de sa table des anciennes sources d'une note : il ne l'ouvre pas"}),
     "acier/donnees/preferences_profiles.json": ("acier/profiles/catalogue.py", {}),
     "beton/donnees/ancrages_recouvrements.json": ("beton/donnees/ancrages.py", {}),
     "beton/donnees/hourdis/ergon_2018.json": ("beton/hourdis/catalogue.py", {}),
@@ -167,8 +165,8 @@ def ecarts_lecteurs(donnees, sources, lecteurs):
 e1 = ecarts_lecteurs(DONNEES, SOURCES, LECTEURS)
 chk(f"1. un fichier de données, un lecteur : les {len(DONNEES)} fichiers de données du code ont chacun leur lecteur déclaré, "
     "et seuls lui et les exceptions inscrites les nomment", not e1 and len(DONNEES) == len(LECTEURS), e1)
-chk("1. un seul second lecteur est gardé, et il dit pourquoi (les profilés de la bibliothèque RDM, sans numpy)",
-    [(d, f) for d, (_, ex) in LECTEURS.items() for f, r in ex.items() if "SECOND lecteur" in r] == [("acier/donnees/profiles.json", "rdm/section_profils.py")])
+chk("1. aucun second lecteur n'est gardé (celui des profilés de la bibliothèque RDM est parti le 30/12/2026 : le catalogue ne "
+    "charge plus numpy)", not [f for _, ex in LECTEURS.values() for f, r in ex.items() if "SECOND lecteur" in r])
 
 # ============================================================ 2. les classes de béton
 with open(os.path.join(RACINE, "beton_classes.json"), encoding="utf-8") as _f:

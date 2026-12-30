@@ -776,7 +776,8 @@ suite empêche le retour des copies. Elle lit l'arbre de syntaxe des fichiers Py
 
 - **un fichier de données, un lecteur** : le registre `LECTEURS` nomme, pour chacun des onze fichiers JSON du code, le
   fichier qui l'ouvre ; tout autre fichier qui écrit ce nom dans son code (docstrings exclues) rougit. Les exceptions
-  sont nommées avec leur raison — une seule est un second lecteur (`rdm/section_profils.py`, qui ne charge pas numpy) ;
+  sont nommées avec leur raison ; aucune n'est un second lecteur (le dernier, `rdm/section_profils.py`, est parti le
+  30/12/2026 : le catalogue des profilés ne charge plus numpy) ;
 - **le béton** : la poutre, la dalle, la prédalle et leurs notes désignent la même table ; les listes des ancrages, du
   pied de poteau, du générateur SAF et de la maturité sont figées (contenu, ordre, type) et prises dans le tableau 3.1 ;
   aucun fichier n'écrit trois noms de classes à la suite, sauf la table R'wk du classeur des fondations de grue ;

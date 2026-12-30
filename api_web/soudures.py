@@ -52,7 +52,6 @@ from typing import Dict, List, Optional, Sequence
 
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
-from acier.profiles import geometrie as _GEO  # noqa: F401 — chargé à la demande par le moteur (pourtour d'un tube) : dans le paquet du site
 from acier import materiaux as MA
 from acier.soudures import configurations as CF
 from acier.soudures import controles as CT

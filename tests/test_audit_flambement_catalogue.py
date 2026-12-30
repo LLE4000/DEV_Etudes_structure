@@ -26,6 +26,7 @@ from acier.flambement import moteur as MO  # noqa: E402
 from acier.flambement import section as SE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import familles as FA  # noqa: E402
+from acier.profiles import contours as KC  # noqa: E402
 from acier.profiles import geometrie as G  # noqa: E402
 from api_web import catalogue as AC  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -292,10 +293,10 @@ chk("FC-17 · RHS 200x100x8 formé à froid : la fenêtre cite « EN 10219-2 ann
 
 # ====================================================================== FC-18 · l'erreur de Saint-Venant au pas t/20
 print("\n=== FC-18 · Saint-Venant au pas t/20 : l'erreur mesurée, écrite partout la même ===")
-j20 = G.torsion_saint_venant([G.contour_rectangle(100.0, 10.0)], 10.0 / FA.PAS_RELATIF)
+j20 = G.torsion_saint_venant([KC.contour_rectangle(100.0, 10.0)], 10.0 / FA.PAS_RELATIF)
 j_ex = FA._torsion_rectangle(100.0, 10.0)
 err = (j20 / j_ex - 1.0) * 100
-err_c = (G.torsion_saint_venant([G.cercle(20.0)], 20.0 / FA.PAS_RELATIF) / (math.pi * 20.0 ** 4 / 2) - 1.0) * 100
+err_c = (G.torsion_saint_venant([KC.cercle(20.0)], 20.0 / FA.PAS_RELATIF) / (math.pi * 20.0 ** 4 / 2) - 1.0) * 100
 src_fa = doc("acier", "profiles", "familles.py")
 chk(f"FC-18 · rectangle 100 × 10 au pas t/20 : I_t à +{C.fr(err, 2)} % de la série exacte (≤ 0,2 %), cercle de 20 mm au pas R/20 : "
     f"+{C.fr(err_c, 2)} % ; le commentaire de PAS_RELATIF et PROFILES.md § 2 disent « +0,12 % » (avant : le commentaire disait « ≈ 0,5 % », "

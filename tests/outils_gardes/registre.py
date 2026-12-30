@@ -87,6 +87,26 @@ RECREATIONS = {f"tests/donnees/registres/{n}.json": (_DH1,) for n in (
     "point_decimal_notes", "sans_taux_valeurs")}
 RECREATIONS["tests/donnees/registres/point_decimal_notes.json"] += (_P0,)
 RECREATIONS["tests/donnees/registres/sans_taux_valeurs.json"] += (_P0,)
+# Les DÉMÉNAGEMENTS d'entrées : un fichier découpé emporte dans un autre une faute déjà connue — {registre: {clé
+# d'aujourd'hui: clé d'origine}}. Le cliquet compte alors les deux ENSEMBLE (``d_origine``) : leur somme ne dépasse pas la
+# plus basse versée. (30/12/2026, audit A4 : api_web/sol.py et api_web/soudures.py découpés par sujet.)
+DEMENAGEMENTS = {"formats_lus": {"api_web/sol_mots.py · →,": "api_web/sol.py · →,",
+                                 "api_web/soudures_resultat.py · →,": "api_web/soudures.py · →,"}}
+
+
+def d_origine(reg, nom: str):
+    """(une fonction pure) Le registre ``reg`` compté sous ses clés d'ORIGINE : une clé déménagée (``DEMENAGEMENTS``) s'ajoute
+    à celle dont elle vient ; la plus haute de leurs bornes."""
+    vers = DEMENAGEMENTS.get(nom)
+    if not vers or reg is None:
+        return reg
+    n, b = {}, {}
+    for e in reg.get("entrees", []):
+        k = vers.get(e["cle"], e["cle"])
+        n[k] = n.get(k, 0) + e.get("n", 1)
+        if e.get("borne") is not None:
+            b[k] = max(b.get(k, e["borne"]), e["borne"])
+    return {"entrees": [dict({"cle": k, "n": v}, **({"borne": b[k]} if k in b else {})) for k, v in n.items()]}
 
 
 def _git(args, timeout=60):
@@ -145,7 +165,7 @@ def au_plus_bas(nom: str):
     regs = []
     for t in vs:
         try:
-            regs.append(json.loads(t))
+            regs.append(d_origine(json.loads(t), nom))
         except ValueError:
             return None
     return plus_bas(regs)
@@ -188,7 +208,7 @@ def grandit(nom: str) -> list:
     (``au_plus_bas`` : une clé absente, retirée, un « n » plus grand, une borne plus haute) — le registre a GRANDI ; et
     chaque (re)création qui n'est pas nommée (``RECREATIONS``). [] si l'histoire n'est pas lisible (le contrôle le dit à
     part)."""
-    reg, bas = lire(nom), au_plus_bas(nom)
+    reg, bas = d_origine(lire(nom), nom), au_plus_bas(nom)
     if reg is None or bas is None:
         return []
     rel = os.path.relpath(chemin(nom), RACINE).replace(os.sep, "/")

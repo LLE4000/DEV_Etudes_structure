@@ -15,8 +15,8 @@ import math
 from html import escape
 from typing import Dict, List, Sequence, Tuple
 
+from acier.profiles import contours as K
 from acier.profiles import familles as F
-from acier.profiles import geometrie as G
 from acier.profiles.designation import ecrite
 
 from . import commun as C
@@ -177,7 +177,7 @@ def _rayons(pl: "_Plume", fam: str, forme: str, d: Dict[str, float], X, Y) -> st
     c45 = math.cos(math.radians(45))
     if forme == "I_conique" and d.get("r2", 0.0) > 0:
         h, b, tf, r2 = d["h"], d["b"], d["tf"], d["r2"]
-        e_bout = tf - G.PENTE_IPN * (b / 4)                     # l'épaisseur au bout de la semelle (le contour)
+        e_bout = tf - K.PENTE_IPN * (b / 4)                     # l'épaisseur au bout de la semelle (le contour)
         out.append(_rayon(pl, X, Y, b / 2 - 0.3 * r2, -h / 2 + e_bout - 0.3 * r2, 22, 18, _sym("r_2") + f" = {_n(r2)}"))
     elif forme == "U" and d.get("r", 0.0) > 0:
         h, tw, tf, r = d["h"], d["tw"], d["tf"], d["r"]
@@ -185,7 +185,7 @@ def _rayons(pl: "_Plume", fam: str, forme: str, d: Dict[str, float], X, Y) -> st
         out.append(_rayon(pl, X, Y, cy - r * c45, cz - r * c45, 40, 34, f"r = {_n(r)}"))
     elif forme == "U_conique":
         h, b, tw, tf, r1, r2 = d["h"], d["b"], d["tw"], d["tf"], d.get("r1", 0.0), d.get("r2", 0.0)
-        pente = G.PENTE_UPN if h <= 300.0 else G.PENTE_UPN_GRAND
+        pente = K.PENTE_UPN if h <= 300.0 else K.PENTE_UPN_GRAND
         u_ = b / 2.0 if h <= 300.0 else (b - tw) / 2.0           # la convention du contour (familles.contours)
         e_ame, e_bout = tf + pente * (b - tw - u_), tf - pente * u_
         if r1 > 0:

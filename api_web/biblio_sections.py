@@ -403,7 +403,7 @@ def coque(doc: Dict) -> str:
                      for k, l in (("annuler", "Annuler"), ("retablir", "Rétablir"), ("vue", "Vue entière")))
     formes = "".join(f'<button type="button" class="sq-forme" data-sq-forme="{k}">{l}</button>'
                      for k, l in (("profil", "Profilé"), ("tube", "Tube"), ("plat", "Plat"), ("rond", "Rond"), ("contour", "Contour")))
-    cat = PR._catalogue()
+    cat = PR.par_nom()
     familles, tailles = [], []
     for fam in FAMILLES:
         noms = [n for n, p in cat.items() if p.get("famille") == fam]

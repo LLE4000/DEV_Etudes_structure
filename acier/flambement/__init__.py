@@ -13,6 +13,6 @@ donc écrit ici, et non extrait ; il est à valider par le bureau (docs/acier/FL
 - ``entree``  : la barre (profilé, nuance, effort, longueur, appuis par axe), ses défauts et sa relecture ;
 - ``moteur``  : la vérification d'une barre et la liste des profilés candidats (le sélecteur).
 
-Sans Streamlit ni bibliothèque graphique ; le calcul n'emploie que la bibliothèque standard (le catalogue, lui,
-charge numpy pour ses contours : il est présent dans le navigateur).
+Sans bibliothèque graphique ; le calcul n'emploie que la bibliothèque standard, le catalogue et ses contours aussi
+(``acier/profiles/contours.py``, 30/12/2026).
 """

@@ -66,12 +66,15 @@ chk("le manifeste porte l'empreinte du paquet", man["sha256"] == sha(zip_chemin)
 chk("le manifeste liste les fichiers du paquet", man["fichiers"] == noms)
 # numpy pèse une à deux secondes au démarrage : le travailleur ne le charge d'emblée que pour ces modules-là
 # (S4 : « avec_numpy » couvre aussi les BIBLIOTHÈQUES, sous « biblio_<k> » — la clé que le travailleur lit dans une
-# requête « consulter » ; mesuré : la Bibliothèque Acier charge numpy, celle du béton non)
+# requête « consulter ». 30/12/2026, audit A5 : dessiner un profilé du catalogue ne charge plus numpy —
+# acier/profiles/contours.py — : le flambement, le choix de profilé et la Bibliothèque Acier s'ouvrent sans lui)
 # (les ÉTABLIS : une redirection — l'ancien module Prédalles, son écran retiré le 13/11/2026 — n'a pas de module à relever)
 _CLES_NUMPY = set(SW.etablis()) | {SW.PREFIXE_BIBLIOTHEQUE + b for b in SW.BIBLIOTHEQUES}
 chk(f"le manifeste nomme les modules et les bibliothèques (biblio_<k>) qui chargent numpy, comme le relevé ({', '.join(RELEVE['avec_numpy'])})",
     man.get("avec_numpy") == RELEVE["avec_numpy"] and set(RELEVE["avec_numpy"]) < _CLES_NUMPY
-    and "biblio_acier" in RELEVE["avec_numpy"] and "biblio_beton" not in RELEVE["avec_numpy"], (man.get("avec_numpy"), RELEVE["avec_numpy"]))
+    and "soudures" in RELEVE["avec_numpy"] and "biblio_beton" not in RELEVE["avec_numpy"], (man.get("avec_numpy"), RELEVE["avec_numpy"]))
+chk("dessiner un profilé du catalogue ne charge pas numpy : le flambement, le choix de profilé, les bibliothèques de l'acier et « Autres »",
+    not {"flambement", "profil", "biblio_acier", "biblio_autres"} & set(RELEVE["avec_numpy"]), RELEVE["avec_numpy"])
 TRAV = open(os.path.join(WEB, "js", "travailleur.js"), encoding="utf-8").read()
 chk("le travailleur lit « avec_numpy » et guette un import de numpy imprévu (la requête est alors rejouée)",
     "man.avec_numpy" in TRAV and "GuetNumpy" in TRAV and "sys.meta_path.insert(0, GuetNumpy())" in TRAV and "guet.demande" in TRAV)

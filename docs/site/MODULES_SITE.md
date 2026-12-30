@@ -28,8 +28,8 @@ navigateur) : streamlit, pandas, matplotlib, scipy, reportlab, PIL, fitz. Le rel
 | `docs/<domaine>/<X>_MOTEUR.md` | la méthode, d'où vient chaque grandeur, la preuve de parité, ce qui n'est pas couvert, les défauts trouvés dans le module Streamlit |
 | `site/web/css/modules/<clé>.css` (facultatif) | une feuille de style propre au module (chargée par son établi seulement) |
 
-**Ne pas modifier** les fichiers partagés : `api_web/commun.py`, `routeur.py`, `registre.py`, `parcours.py`,
-`icones.py`, `site/web/js/*`, `site/web/css/site.css`, `charte.css`, `construire.py`, `verifier_site.js`,
+**Ne pas modifier** les fichiers partagés : `api_web/commun.py`, `elements.py`, `note_commune.py`, `formules_ba.py`,
+`traits.py`, `routeur.py`, `registre.py`, `parcours.py`, `icones.py`, `ndc_pdf/*`, `site/web/js/*`, `site/web/css/site.css`, `charte.css`, `construire.py`, `verifier_site.js`,
 `tests/test_api_web_modules.py`, `tests/test_site_web.py`, ni `modules/*.py` (l'écran Streamlit reste le secours,
 inchangé). Un besoin commun se signale dans le rapport final (« Besoin commun »), il ne se bricole pas.
 
@@ -63,6 +63,17 @@ tableau des armatures ; `echelle` facultatif : `False` pour un dessin hors éche
 
 Une note contient **plusieurs éléments** (plusieurs dalles, plusieurs cornières…) : copier le schéma de
 `api_web/poutre.py` (`{"version": 1, "<éléments>": [...], "actif": 0}`, `gerer_elements`, `elements`).
+
+**Ce que plusieurs modules écrivent de la même façon est écrit UNE fois** (30/12/2026, rangement de nuit ; avant, jusqu'à
+quinze copies). Un module neuf l'appelle, il ne le recopie pas :
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `api_web/elements.py` | les quatre gestes d'une liste d'éléments (`EL.gerer`), le rang lu sans faire tomber la note, le nom libre d'un élément ajouté, le refus d'une note plus récente que le site |
+| `api_web/note_commune.py` | l'identification qu'une note PDF reçoit de la note du site, le nom de son fichier, ce qui se télécharge |
+| `api_web/formules_ba.py` | les données et les formules d'une section en béton armé (dalle, prédalle, poutre) — VERSIONNÉ : une formule affichée compte dans l'empreinte du module |
+| `api_web/traits.py` | la coordonnée, le trait, le texte et ses indices, les hachures d'un dessin SVG |
+| `ndc_pdf/gabarit.py` | l'en-tête, le bandeau, les trois colonnes et le cartouche des notes A3 et A4 paysage |
 
 **Le niveau d'une note est le PIRE de ceux de ses éléments** (24/12/2026, second audit, CROI-02) : `C.pire_niveau(niveaux)`,
 une seule règle pour le résumé (`resume`) et la pastille de l'en-tête (`statut_html`), jamais un ordre écrit dans un module. Du

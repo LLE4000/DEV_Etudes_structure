@@ -13,6 +13,6 @@ La spécification vérifiée, ses sources, ses valeurs de référence et l'état
                    la documentation, cisaillement, contrainte équivalente), ses garde-fous ;
 - ``formules``   : les gabarits des formules que le moteur nomme (la note et les fenêtres de calcul les écrivent).
 
-Unités internes : N, mm, N/mm². Sans Streamlit ni bibliothèque graphique ; le calcul n'emploie que la bibliothèque
-standard (le catalogue, lui, charge numpy pour ses contours : il est présent dans le navigateur).
+Unités internes : N, mm, N/mm². Sans bibliothèque graphique ; le calcul n'emploie que la bibliothèque standard, le
+catalogue et ses contours aussi (``acier/profiles/contours.py``, 30/12/2026).
 """
