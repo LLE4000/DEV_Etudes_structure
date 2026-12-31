@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "dd14e02cc6f786fe0036498d20cdc514400321d894c87a1c19c7a911c94d025c",
+ "sha256": "8847a7113d578b3b7970a944bf05a043ffbe6d6e772cf60c41d1a98f9cea8fc7",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -282,6 +282,7 @@
   "api_web/garde_corps.py",
   "api_web/garde_corps_dessin.py",
   "api_web/icones.py",
+  "api_web/note_age.py",
   "api_web/note_assemblages.py",
   "api_web/note_bois.py",
   "api_web/note_cas.py",
@@ -295,6 +296,7 @@
   "api_web/note_profil_page.py",
   "api_web/note_profil_vues.py",
   "api_web/note_saf.py",
+  "api_web/note_taux.py",
   "api_web/parcours.py",
   "api_web/pdf_reunion.py",
   "api_web/plancher.py",
@@ -518,11 +520,12 @@
   "soudures"
  ],
  "note": {
-  "sha256": "6083e9c3edf77d5d887be3c90e4617f5f18882dc54f4e332cc0f1a86bcb75941",
-  "octets": 2256113,
+  "sha256": "4996516cf3467fa06e4f92ee1821bcad99072759f39296c5ea9f1a32df648bab",
+  "octets": 2261609,
   "reportlab": "5.1.0",
-  "fichiers": 140,
+  "fichiers": 141,
   "modules": [
+   "age",
    "assemblages",
    "bois",
    "corniere",
@@ -534,7 +537,8 @@
    "prix_grues",
    "profil",
    "saf",
-   "soudures"
+   "soudures",
+   "taux"
   ],
   "avec_numpy": [
    "corniere",
@@ -546,25 +550,25 @@
  },
  "apercus": {
   "age": "99e2cf32f40768c4",
-  "armatures": "b0316944f9fa7967",
+  "armatures": "9f088cdb58bc8afa",
   "assemblages": "f05d3a7df8b0d8db",
   "bois": "fe00908efe7246c7",
-  "catalogue": "dbb923b919d45e70",
-  "corniere": "5aa74585cf3c58dc",
+  "catalogue": "41bb97ba71dc7e5a",
+  "corniere": "0632164133d47c59",
   "dalle": "24aaddbb5247a95f",
-  "donnees_beton": "a75e9abd13384a25",
-  "enrobage": "6cd961696ede7107",
+  "donnees_beton": "233cad11dc968939",
+  "enrobage": "7dd49d8d265c40fc",
   "flambement": "fe192c79704aa969",
-  "fondation_grue": "7c075260558686df",
+  "fondation_grue": "c0fcc56ee6db36f0",
   "garde_corps": "a11738317dd49b5d",
-  "plancher": "e923535f49e390fe",
-  "poutre": "9900b3d079016062",
+  "plancher": "e6407ec6d742a046",
+  "poutre": "e6cd6c1638865105",
   "prix_grues": "9116a2876bd1427a",
   "profil": "c9d23d5007d26df2",
   "saf": "17afe6099ca954b2",
-  "sol": "fed30d79092f69ee",
+  "sol": "c9f2a4dbf200284b",
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "ef1398f509c7adc1"
+ "version": "ba500658df97e9d3"
 }
