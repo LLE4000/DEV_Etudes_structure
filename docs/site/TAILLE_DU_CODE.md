@@ -1053,3 +1053,45 @@ lit face au rangement de nuit.
   devient celle des trois notes (`ndc_pdf/figures.py`).
 - **Depuis le départ de la migration**, hors tests : 201 640 → 168 634 (−33 006, −16,4 %) ; les tests, à part : 157 268 →
   152 277.
+
+## Mesure du 31/12/2026 — les six dernières notes, des bibliothèques plus simples (commit 48ad07ca)
+
+La livraison de la journée (`SUITE_DU_CHANTIER.md`, « Le 31/12/2026, une troisième livraison »). Elle AJOUTE les six notes
+PDF qui manquaient au site ; les bibliothèques, elles, perdent des lignes. Le tableau se lit face aux deux notes de la nuit.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis les deux notes de la nuit (commit 7da2b07c) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 661 | 4 055 | 11 | +2 |
+| Dalles et prédalles | 3 996 | 6 457 | 17 | — |
+| Charges sur plancher | 6 770 | 9 485 | 28 | +9 |
+| Fondations de grues | 5 768 | 7 972 | 21 | — |
+| Taux d'armature | 2 384 | 3 367 | 10 | — |
+| Enrobage | 1 173 | 1 697 | 8 | +67 |
+| Maturité du béton | 3 306 | 4 771 | 11 | — |
+| Tableau des armatures | 937 | 1 352 | 7 | +48 |
+| Données béton | 1 245 | 1 822 | 13 | +76 |
+| Choix de profilé | 11 417 | 17 183 | 41 | — |
+| Catalogue des profilés | 2 337 | 3 388 | 11 | +66 |
+| Cornières | 4 052 | 6 196 | 16 | — |
+| Flambement | 1 490 | 2 148 | 9 | +62 |
+| Assemblages métalliques | 23 961 | 35 329 | 152 | — |
+| Soudures | 13 929 | 19 111 | 42 | — |
+| Garde-corps | 6 352 | 8 846 | 15 | — |
+| Poutres bois | 2 348 | 3 565 | 11 | — |
+| Rigidité du sol | 5 410 | 7 734 | 17 | +172 |
+| Générateur SAF | 6 873 | 9 672 | 28 | +1 |
+| Prix des grues | 5 711 | 7 155 | 22 | +20 |
+| Bibliothèques (béton, acier, autres) | 11 557 | 15 624 | 44 | −378 |
+| Code commun (écran, note PDF, construction) | 28 315 | 40 399 | 142 | +206 |
+| **Total du site** | **151 992** | **217 328** | **676** | **+351** |
+| Outils, maquettes et scripts des docs (hors site) | 16 989 | 21 435 | 101 | −4 |
+| Tests (hors site) | 152 523 | 195 795 | 387 | +246 |
+
+- **Hors tests : 168 634 → 168 981 (+347) ; les tests, à part : 152 277 → 152 523 (+246).**
+- **Ce qui s'ajoute** : les notes du flambement, de la rigidité du sol, de l'enrobage, du tableau des armatures, du
+  catalogue des profilés et des données béton (`api_web/note_*.py`), sur un squelette commun (`api_web/note_planches.py`,
+  rangé au code commun) ; aux tests, `tests/test_notes_planches.py`.
+- **Ce qui part** : les options au-dessus des tableaux des bibliothèques
+  (11 935 → 11 557 lignes ; `BIBLIOTHEQUES.md` § 11).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 168 981 (−32 659, −16,2 %) ; les tests, à part :
+  157 268 → 152 523.
