@@ -968,7 +968,7 @@ ordinaire ; un défaut de lecture d'un nombre négatif est corrigé dans les pri
 - **Depuis le départ de la migration**, hors tests : 201 640 → 169 753 (−31 887, −15,8 %) ; les tests, à part : 157 268 →
   151 424.
 
-## Mesure du 30/12/2026 — le rangement de nuit (commit 150286c8)
+## Mesure du 30/12/2026 — le rangement de nuit (commit 0204521f)
 
 Les restes de l'audit d'après migration (A2 à A6 du plan, `SUITE_DU_CHANTIER.md` ; la mesure :
 `docs/site/mesures/2026-12-30_rangement_de_nuit.md`). Rien de ce que le site calcule, affiche ou imprime ne change. Le
@@ -997,16 +997,16 @@ tableau se lit face à l'étape 7.
 | Générateur SAF | 7 026 | 9 854 | 28 | −83 |
 | Prix des grues | 5 688 | 7 121 | 22 | −20 |
 | Bibliothèques (béton, acier, autres) | 11 950 | 16 091 | 44 | −162 |
-| Code commun (écran, note PDF, construction) | 27 843 | 39 750 | 140 | −368 |
-| **Total du site** | **151 189** | **215 967** | **666** | **−1 568** |
+| Code commun (écran, note PDF, construction) | 27 840 | 39 746 | 140 | −371 |
+| **Total du site** | **151 186** | **215 963** | **666** | **−1 571** |
 | Outils, maquettes et scripts des docs (hors site) | 16 993 | 21 442 | 101 | −3 |
-| Tests (hors site) | 151 571 | 194 492 | 383 | +147 |
+| Tests (hors site) | 151 571 | 194 493 | 383 | +147 |
 
-- **Hors tests : 169 753 → 168 182 (−1 571) ; les tests, à part : 151 424 → 151 571 (+147).**
+- **Hors tests : 169 753 → 168 179 (−1 574) ; les tests, à part : 151 424 → 151 571 (+147).**
 - **Ce qui part** : les petites copies hors des assemblages — les gestes d'une liste d'éléments, l'identification d'une
   note, les formules du béton armé, les traits des dessins, le gabarit des notes en paysage —, le second lecteur du
   catalogue, et les imports, variables et textes que rien n'employait.
 - **Ce qui s'ajoute** : les en-têtes des fichiers nés du découpage de trois écrans (plancher, soudures, sol : quatorze
   fichiers au lieu de trois) ; aux tests, `tests/test_branches_rares.py` et `tests/mutations.py`.
-- **Depuis le départ de la migration**, hors tests : 201 640 → 168 182 (−33 458, −16,6 %) ; les tests, à part : 157 268 →
+- **Depuis le départ de la migration**, hors tests : 201 640 → 168 179 (−33 461, −16,6 %) ; les tests, à part : 157 268 →
   151 571.
