@@ -502,10 +502,11 @@ La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4 ; l'avant et l'après, les mut
 Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
 
 **Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
-(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
-tableau hors de la fenêtre (ou qu'on ne voit jamais entière à côté de celles qui restent : la première et la dernière ; dans une
-bibliothèque, la première seulement) ; une étiquette du site tronquée (ou une pastille avalée par les points d'un nom, ou le choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte
-hors de sa boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
+(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une
+colonne de tableau hors de la fenêtre (ou qu'on ne voit jamais entière à côté de celles qui restent : la première et la
+dernière ; dans une bibliothèque, la première seulement) ; une étiquette du site tronquée (ou une pastille avalée par les
+points d'un nom, ou le choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte hors de sa
+boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
 l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
 
 - Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`, et le plus riche d'entre eux avec un nom d'un seul mot

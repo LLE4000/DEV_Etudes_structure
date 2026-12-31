@@ -1023,7 +1023,8 @@ ne s'appliquent plus : l'écran dit que la liste est entière, et l'adresse s'en
 des séries courantes. `vue=classes` d'un boulon ouvre les résistances.
 
 **Une feuille qui défile de côté** garde sa première colonne en place ; la dernière ne l'est plus : posée sur les
-autres, elle cachait ce qu'on cherchait. Un calcul qui s'ouvre ne défile plus de lui-même jusqu'à son résultat : au
+autres, elle cachait ce qu'on cherchait. Le bord s'estompe du côté de la suite, quel que soit le cadre qui défile ; les
+hourdis, eux, tiennent en largeur au téléphone. Un calcul qui s'ouvre ne défile plus de lui-même jusqu'à son résultat : au
 téléphone, il cachait la saisie.
 
 **Mesuré au navigateur** (1 440 × 900, 1 180 × 820, 820 × 1 180, 390 × 844) : la barre des profilés passe à 60, 107, 107
