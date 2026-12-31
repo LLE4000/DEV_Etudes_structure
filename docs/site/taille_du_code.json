@@ -3279,7 +3279,7 @@
   },
   {
    "date": "2026-12-31",
-   "commit": "48ad07ca",
+   "commit": "2d3df936",
    "etiquette": "six notes PDF, des bibliothèques plus simples, la mise en page des notes relue",
    "regle": 2,
    "groupes": {
@@ -3294,8 +3294,8 @@
      17
     ],
     "plancher": [
-     6770,
-     9485,
+     6773,
+     9491,
      28
     ],
     "fondation_grue": [
@@ -3374,8 +3374,8 @@
      17
     ],
     "saf": [
-     6873,
-     9672,
+     6874,
+     9673,
      28
     ],
     "prix_grues": [
@@ -3389,8 +3389,8 @@
      44
     ],
     "commun": [
-     28315,
-     40399,
+     28322,
+     40414,
      142
     ],
     "streamlit": [
@@ -3409,8 +3409,8 @@
      101
     ],
     "tests": [
-     152523,
-     195795,
+     152532,
+     195812,
      387
     ]
    }
