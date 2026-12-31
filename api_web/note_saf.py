@@ -334,12 +334,13 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
              _v("Raideurs de sol", " ; ".join(C.nb(x["k"]) for x in el["sol"]["k"]), "MN/m³", "k"),
              _v("Cochées « SCIA » (l'enveloppe)", " ; ".join(C.nb(k) for k in PR.k_scia(el)) or "aucune", "MN/m³" if PR.k_scia(el) else ""),
              _v("Contrainte de contact admise", _sol_saisie(el, False), SS.unite(el)[0])]
-    vol, poses = G.aire(m["contour"]) * d["h"], f"{_n(G.aire(m['contour']), 2)} × {_s(d['h'])}"
+    vol = G.aire(m["contour"]) * d["h"]
+    items.append(_v("Volume de béton", f"{_n(G.aire(m['contour']), 2)} × {_s(d['h'])} = {_n(vol, 2)}", "m³"))
     if g["plots"]["type"] == "coule" and m["plots"]:
         pl, polys = g["plots"], m["plots"]["polys"]
-        vol += sum(G.aire(q) for q in polys) * m["plots"]["hauteur"]
-        poses += f" + {len(polys)} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])}"
-    items.append(_v("Volume de béton", f"{poses} = {_n(vol, 2)}", "m³"))
+        vp = sum(G.aire(q) for q in polys) * m["plots"]["hauteur"]
+        items += [_v("Plots coulés en place", f"{len(polys)} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])} = {_n(vp, 2)}", "m³"),
+                  _v("Volume total", _n(vol + vp, 2), "m³")]
     if d["forme"] == "contour":
         items.append(("pr", "Sommets (x ; y) en m : " + " · ".join(f"({C.nb(round(x, 3))} ; {C.nb(round(y, 3))})" for x, y in m["contour"]) + "."))
     verifs.append({"titre": "Dalle et sol", "items": items, "verdicts": []})
