@@ -114,9 +114,9 @@ INFOS = {"nom_projet": "Halle d'essai", "partie": "Plancher R+1", "date": "02/11
 print("=== 1. Forme ===")
 notes = {}
 for nom, (e, c) in (("complet", (e0, c0)), ("dalle", (e1, c1)), ("predalle", (e2, c2)), ("refus", (e3, c3))):
-    t0 = time.time()
+    t0 = time.process_time()
     pdf = NT.generer_note(e, c, INFOS)
-    dt = time.time() - t0
+    dt = time.process_time() - t0
     doc, tx = textes(pdf)
     notes[nom] = (pdf, doc, tx)
     chk(f"{nom} : deux pages A4 paysage", len(doc) == 2 and all(abs(pg.rect.width - 842) < 1 and abs(pg.rect.height - 595) < 1 for pg in doc),

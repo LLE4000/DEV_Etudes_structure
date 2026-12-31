@@ -646,9 +646,9 @@ def complets():
         z0 = M.armatures(f, c0)
         n0 = len(appels)
         f16 = PR.lire(dict(e["fondations"][0], armatures=dict(e["fondations"][0]["armatures"], inf={"x": {"d": 16, "e": 150}, "y": {"d": 16, "e": 150}, "xy": False})))
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         z16 = M.armatures(f16, M.calculer(f16))
-        dt = time.perf_counter() - t0
+        dt = time.process_time() - t0
         f100 = PR.lire(dict(e["fondations"][0], bandes={"largeur": 1.0}))
         z100 = M.armatures(f100, M.calculer(f100))
     finally:

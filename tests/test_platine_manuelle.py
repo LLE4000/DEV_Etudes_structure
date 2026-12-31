@@ -347,9 +347,9 @@ chk("deux boulons SUR l'axe du moment : ils tirent tous deux autant, contre la z
 Rx = MM.compute(dict(tiges=tiges((-200, 0), (200, 0)), N_Ed=20, Mx_Ed=0, My_Ed=40, Vy_Ed=0))
 chk("les mêmes deux boulons avec My : le boulon du côté soulevé reprend, l'autre est détendu", Rx.eq_ok and Rx.tiges[0]["T"] > 1
     and Rx.tiges[1]["T"] < 1e-9)
-t0 = time.time()
+t0 = time.process_time()
 MM.compute()
-dt = time.time() - t0
+dt = time.process_time() - t0
 chk("un calcul manuel complet (répartition recalculée à chaque épaisseur du balayage) en moins de 1,5 s", dt < 1.5, f"{dt:.2f} s")
 
 # ================================================================

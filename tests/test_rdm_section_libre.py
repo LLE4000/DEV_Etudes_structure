@@ -681,9 +681,9 @@ temps = {}
 for nom, d in (("Plat percé", DOC_PLAT[89.0]), ("CHS entaillé", dchs), ("trois membrures", DOC_MEMB)):
     meilleur = math.inf
     for _ in range(3):
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         SL.calculer(d)
-        meilleur = min(meilleur, time.perf_counter() - t0)
+        meilleur = min(meilleur, time.process_time() - t0)
     temps[nom] = round(meilleur * 1000, 1)
 chk(f"les trois cas du § 6 en moins de 300 ms chacun en CPython (ms : {temps})", max(temps.values()) < 300.0, temps)
 sonde = ("import sys\nclass R:\n    def find_spec(self, n, p=None, t=None):\n"

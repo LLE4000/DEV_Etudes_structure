@@ -321,9 +321,9 @@ b = run_bench()
 dt = time.time() - t0
 chk("VAL-A et VAL-B au vert", b["ok"], f"{b['statut']} pire écart {b['worst']:.4%} "
     + str([(r['lab'][:40], r['val'], r['main']) for v in b['valid'] for r in v['rows'] if not r['ok']]))
-t0 = time.time()
+t0 = time.process_time()
 compute()
-chk("un calcul complet en moins de 1,5 s", time.time() - t0 < 1.5, f"{time.time() - t0:.2f} s")
+chk("un calcul complet en moins de 1,5 s", time.process_time() - t0 < 1.5, f"{time.process_time() - t0:.2f} s")
 
 # ================================================================
 print("\n=== 7. Lot A : f_y ET f_u selon l'épaisseur (tableaux 3.3 et 3.4 ANB) ; fy_epaisseur délègue à la table ===")
