@@ -1010,3 +1010,46 @@ tableau se lit face à l'étape 7.
   fichiers au lieu de trois) ; aux tests, `tests/test_branches_rares.py` et `tests/mutations.py`.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 168 179 (−33 461, −16,6 %) ; les tests, à part : 157 268 →
   151 571.
+
+## Mesure du 31/12/2026 — deux notes, moins d'attente, des retouches (commit 21832167)
+
+La seconde livraison de la nuit (`SUITE_DU_CHANTIER.md`, « La même nuit, une seconde livraison » ; la mesure des attentes :
+`docs/site/mesures/2026-12-31_moins_d_attente.md`). Celle-ci AJOUTE : deux notes PDF que le site n'avait pas. Le tableau se
+lit face au rangement de nuit.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis le rangement de nuit (commit 0204521f) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 659 | 4 050 | 11 | — |
+| Dalles et prédalles | 3 996 | 6 457 | 17 | — |
+| Charges sur plancher | 6 761 | 9 470 | 28 | +1 |
+| Fondations de grues | 5 768 | 7 972 | 21 | — |
+| Taux d'armature | 2 384 | 3 367 | 10 | +144 |
+| Enrobage | 1 106 | 1 594 | 7 | −1 |
+| Maturité du béton | 3 306 | 4 771 | 11 | +183 |
+| Tableau des armatures | 889 | 1 279 | 6 | — |
+| Données béton | 1 169 | 1 700 | 12 | −1 |
+| Choix de profilé | 11 417 | 17 183 | 41 | +1 |
+| Catalogue des profilés | 2 271 | 3 287 | 10 | — |
+| Cornières | 4 052 | 6 196 | 16 | +7 |
+| Flambement | 1 428 | 2 048 | 8 | — |
+| Assemblages métalliques | 23 961 | 35 329 | 152 | +18 |
+| Soudures | 13 929 | 19 111 | 42 | — |
+| Garde-corps | 6 352 | 8 846 | 15 | — |
+| Poutres bois | 2 348 | 3 565 | 11 | — |
+| Rigidité du sol | 5 238 | 7 472 | 16 | — |
+| Générateur SAF | 6 872 | 9 671 | 28 | −154 |
+| Prix des grues | 5 691 | 7 127 | 22 | +3 |
+| Bibliothèques (béton, acier, autres) | 11 935 | 16 073 | 44 | −15 |
+| Code commun (écran, note PDF, construction) | 28 108 | 40 116 | 141 | +268 |
+| **Total du site** | **151 640** | **216 684** | **669** | **+454** |
+| Outils, maquettes et scripts des docs (hors site) | 16 993 | 21 442 | 101 | — |
+| Tests (hors site) | 152 268 | 195 396 | 386 | +697 |
+
+- **Hors tests : 168 179 → 168 633 (+454) ; les tests, à part : 151 571 → 152 268 (+697).**
+- **Ce qui s'ajoute** : les notes du taux d'armature et de la maturité (`api_web/note_taux.py`, `api_web/note_age.py`) ; aux
+  tests, `tests/test_note_taux.py`, `tests/test_note_age.py` et `tests/test_raccourcis.py`, qui tient chaque raccourci de
+  calcul à la règle écrite en clair.
+- **Ce qui passe au code commun** : la planche à figures de la note du générateur SAF (154 lignes de moins à ce module)
+  devient celle des trois notes (`ndc_pdf/figures.py`).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 168 633 (−33 007, −16,4 %) ; les tests, à part : 157 268 →
+  152 268.
