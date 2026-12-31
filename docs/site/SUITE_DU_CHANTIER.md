@@ -1052,6 +1052,17 @@ vu les photos et donné son accord.
   - la courbe de la maturité, répétée à l'identique sur la seconde page ;
   - les longs textes « Écarts relevés dans le classeur » des fondations de grues.
 
+Une septième proposition, née de sa question du même jour : le fichier pour SCIA d'une dalle sur sol qui se soulève en
+combinaisons non linéaires d'office, et l'écran qui le dit (`docs/saf/GENERATEUR_SAF.md`). Rien n'en est commencé.
+
+**Le contrôle de cette livraison.** 301 suites vertes sur 301 (21 804 contrôles) ; les dix gardes des notes PDF vertes
+(661), sur 3 482 notes : 108 nouvelles, 2 581 identiques à l'octet à celles du site en ligne, 793 dont la mise en page
+change ; aucune perdue, aucune n'a une page de plus. Le robot, 114 morceaux et 9 043 contrôles : au premier passage
+(`78c207ae`), six rouges. Quatre sont des défauts des bibliothèques, qu'il a TROUVÉS : le tableau des hourdis défilait au
+téléphone sans le montrer (deux contrôles), un choix était coupé dans les enrobages, une phrase écrasée à la tablette.
+Deux sont des règles qu'il SUIT : une bibliothèque ne garde que sa première colonne, le flambement a désormais un
+fichier. Corrigés dans `21ddb50f` ; les 32 morceaux touchés, rejoués, sont verts.
+
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
 cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la

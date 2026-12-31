@@ -1054,7 +1054,7 @@ lit face au rangement de nuit.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 168 634 (−33 006, −16,4 %) ; les tests, à part : 157 268 →
   152 277.
 
-## Mesure du 31/12/2026 — les six dernières notes, des bibliothèques plus simples (commit 2d3df936)
+## Mesure du 31/12/2026 — les six dernières notes, des bibliothèques plus simples (commit a4c35145)
 
 La livraison de la journée (`SUITE_DU_CHANTIER.md`, « Le 31/12/2026, une troisième livraison »). Elle AJOUTE les six notes
 PDF qui manquaient au site ; les bibliothèques, elles, perdent des lignes. Le tableau se lit face aux deux notes de la nuit.
@@ -1081,17 +1081,17 @@ PDF qui manquaient au site ; les bibliothèques, elles, perdent des lignes. Le t
 | Rigidité du sol | 5 410 | 7 734 | 17 | +172 |
 | Générateur SAF | 6 874 | 9 673 | 28 | +2 |
 | Prix des grues | 5 711 | 7 155 | 22 | +20 |
-| Bibliothèques (béton, acier, autres) | 11 557 | 15 624 | 44 | −378 |
-| Code commun (écran, note PDF, construction) | 28 322 | 40 414 | 142 | +213 |
-| **Total du site** | **152 003** | **217 350** | **676** | **+362** |
+| Bibliothèques (béton, acier, autres) | 11 570 | 15 638 | 44 | −365 |
+| Code commun (écran, note PDF, construction) | 28 322 | 40 415 | 142 | +213 |
+| **Total du site** | **152 016** | **217 365** | **676** | **+375** |
 | Outils, maquettes et scripts des docs (hors site) | 16 989 | 21 435 | 101 | −4 |
-| Tests (hors site) | 152 532 | 195 812 | 387 | +255 |
+| Tests (hors site) | 152 533 | 195 814 | 387 | +256 |
 
-- **Hors tests : 168 634 → 168 992 (+358) ; les tests, à part : 152 277 → 152 532 (+255).**
+- **Hors tests : 168 634 → 169 005 (+371) ; les tests, à part : 152 277 → 152 533 (+256).**
 - **Ce qui s'ajoute** : les notes du flambement, de la rigidité du sol, de l'enrobage, du tableau des armatures, du
   catalogue des profilés et des données béton (`api_web/note_*.py`), sur un squelette commun (`api_web/note_planches.py`,
   rangé au code commun) ; aux tests, `tests/test_notes_planches.py`.
 - **Ce qui part** : les options au-dessus des tableaux des bibliothèques
-  (11 935 → 11 557 lignes ; `BIBLIOTHEQUES.md` § 11).
-- **Depuis le départ de la migration**, hors tests : 201 640 → 168 992 (−32 648, −16,2 %) ; les tests, à part :
-  157 268 → 152 532.
+  (11 935 → 11 570 lignes ; `BIBLIOTHEQUES.md` § 11).
+- **Depuis le départ de la migration**, hors tests : 201 640 → 169 005 (−32 635, −16,2 %) ; les tests, à part :
+  157 268 → 152 533.

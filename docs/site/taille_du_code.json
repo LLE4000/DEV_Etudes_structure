@@ -3279,7 +3279,7 @@
   },
   {
    "date": "2026-12-31",
-   "commit": "2d3df936",
+   "commit": "a4c35145",
    "etiquette": "six notes PDF, des bibliothèques plus simples, la mise en page des notes relue",
    "regle": 2,
    "groupes": {
@@ -3384,13 +3384,13 @@
      22
     ],
     "bibliotheques": [
-     11557,
-     15624,
+     11570,
+     15638,
      44
     ],
     "commun": [
      28322,
-     40414,
+     40415,
      142
     ],
     "streamlit": [
@@ -3409,8 +3409,8 @@
      101
     ],
     "tests": [
-     152532,
-     195812,
+     152533,
+     195814,
      387
     ]
    }
