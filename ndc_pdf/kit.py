@@ -281,6 +281,13 @@ def kv_rows(d, fr, rows, ms, f_lab, f_val, size, col_ink, col_mut, col_rule,
 ECART_COL = 7.0                # pt entre un nombre calé à droite et le texte de la colonne suivante
 
 
+def ecart_col(plis):
+    """L'écart d'une colonne à gauche qui suit un nombre : ECART_COL, ou moins s'il coupait un texte de plus. ``plis(e)`` :
+    les lignes de chaque texte de la colonne quand elle cède ``e`` points (31/12/2026 : « NON OK » se lisait sur deux lignes)."""
+    avant = plis(0.0)
+    return next(e for e in (ECART_COL, 0.7 * ECART_COL, 0.4 * ECART_COL, 0.0) if plis(e) == avant)
+
+
 def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, barre=None):
     """Un tableau dans la colonne : ``cols`` = (en-tête, largeur, alignement « left » | « right ») ; ``lignes`` = des
     cellules ``(style, texte[, …])`` — « lab » (replié dans sa colonne ; gras si cell[2]), « ref » (petit, gris,
@@ -291,16 +298,25 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     grise sous le tableau (repliée sur trois lignes au plus si riche, sinon une ligne tronquée). Le titre du tableau
     est à l'appelant (chaque note a le sien). ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
     la suivante. Une cellule « lab » ou « num » dont cell[3] est vrai est RETENUE : un fond la marque. Une colonne à gauche
-    qui suit une colonne à droite s'en écarte (« 0,44 2.a » se lisait d'un trait). Rend fr.y.
+    qui suit une colonne à droite s'en écarte (``ecart_col`` ; « 0,44 2.a » se lisait d'un trait). Rend fr.y.
 
     Une seule source pour les notes garde-corps et soudures, qui portaient chacune leur copie (R2), et pour les fiches
     de la bibliothèque (styles.Style.justifications)."""
     from . import riche as RI
     st, filet = s_tab, getattr(S, "filet_tab", 1.5)
+
+    def plier(cell, w):
+        """(les lignes d'une cellule « lab » ou « ref », sa police, son corps, son encre)"""
+        size, col = (st, S.ink) if cell[0] == "lab" else (st * 0.87, S.mut)
+        f = CHARTE.GRAS if (cell[0] == "lab" and len(cell) > 2 and cell[2]) else S.f_b
+        return RI.envelopper(cell[1], f, size, ms(col), w - 4) if ms else d.wrap(cell[1], S.f_b, size, w - 4), f, size, col
+
     xs, x, cols = [], fr.x, list(cols)
     for i, (ent, w, al) in enumerate(cols):
         if i and al == "left" and cols[i - 1][2] == "right":
-            x, w = x + ECART_COL, w - ECART_COL
+            textes = [c[i] for c in lignes if len(c) > i and c[i][0] in ("lab", "ref")]
+            e = ecart_col(lambda e: [len(plier(c, w - e)[0]) for c in textes])
+            x, w = x + e, w - e
             cols[i] = (ent, w, al)
         xs.append(x)
         xe = x + (w - 3 if al == "right" else 0)
@@ -314,16 +330,13 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     for cells in lignes:
         rendus, n_max = [], 1
         for (ent, w, al), cell in zip(cols, cells):
-            style, txt = cell[0], cell[1]
+            style = cell[0]
             if style in ("lab", "ref"):
-                size = st * 0.87 if style == "ref" else st
-                f = CHARTE.GRAS if (style == "lab" and len(cell) > 2 and cell[2]) else S.f_b
-                col = S.ink if style == "lab" else S.mut
-                ls = RI.envelopper(txt, f, size, ms(col), w - 4) if ms else d.wrap(txt, S.f_b, size, w - 4)
+                ls, f, size, col = plier(cell, w)
                 n_max = max(n_max, len(ls))
                 rendus.append((style, ls, cell, f, size, col))
             else:
-                rendus.append((style, [txt], cell, S.f_b, st, S.ink))
+                rendus.append((style, [cell[1]], cell, S.f_b, st, S.ink))
         h = lead * n_max + 1.2
         fr.down(lead - 1.8)
         y = fr.y

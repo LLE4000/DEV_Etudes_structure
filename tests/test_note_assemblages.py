@@ -75,7 +75,6 @@ from acier.note_a3 import recapitulatif as RC  # noqa: E402
 # (13/12/2026, le harnais SUIT la décision du propriétaire : un récapitulatif seulement à plusieurs éléments) la première page
 # de la note d'un document d'UN assemblage : la 2 (la garde, puis la note) ; avant, la 3 (la garde, le récapitulatif)
 P1 = 2 + RC.pages(1)
-from acier.note_a3 import mise_en_page as MEP  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
 
 GEL = Gel("note_assemblages")
@@ -502,17 +501,8 @@ chk("le joint par éclisses n'existe que sur le site : le registre le range hors
     and sorted(k for k in A.ordre() if not RG_ACIER.trouver(k)[1].disponible) == sorted(SITE_SEUL))
 els = [el for _n, el in CAS if el["type"] not in SITE_SEUL]
 _rep, pdf_site = note(*els)
-# (écart NOMMÉ, 31/12/2026) dans un tableau, un texte calé à gauche s'écarte du nombre qui le précède (``ECART_COL``) : le texte
-# de cinq pages se met en page autrement. La note faite SANS cet espace a l'empreinte gelée, page à page ; avec lui, chaque
-# page a les mêmes lettres.
-vrai_ecart, MEP.ECART_COL = MEP.ECART_COL, 0.0
-_rep, pdf_sans = note(*els)
-MEP.ECART_COL = vrai_ecart
 ds = pymupdf.open(stream=pdf_site, filetype="pdf")
-ecarts = [k + 1 for k in range(ds.page_count) if not GEL.tenir(f"rapport/texte/page {k + 1}", texte(pdf_sans, k + 1, k + 1, True))]
-lettres = [sorted("".join(texte(p, k + 1, k + 1).split())) for p in (pdf_site, pdf_sans) for k in range(ds.page_count)]
-chk("… l'espace d'un tableau (le texte à gauche s'écarte du nombre qui le précède) ne change pas une lettre, page à page",
-    vrai_ecart > 0 and pdf_site != pdf_sans and lettres[:ds.page_count] == lettres[ds.page_count:])
+ecarts = [k + 1 for k in range(ds.page_count) if not GEL.tenir(f"rapport/texte/page {k + 1}", texte(pdf_site, k + 1, k + 1, True))]
 chk(f"le PDF du site et le rapport de projet Streamlit ({ds.page_count} pages, {len(els)} assemblages) : même texte page à page",
     GEL.tenir("rapport/pages", ds.page_count) and not ecarts, (ds.page_count, ecarts[:5]))
 chk("… mêmes signets", GEL.tenir("rapport/signets", ds.get_toc()), ds.get_toc()[:3])

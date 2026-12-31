@@ -271,7 +271,8 @@ n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5)
 - **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
   reste avec la valeur qu'elle explique.
 - **`ECART_COL`** (7 pt, `ndc_pdf/kit.py`) : dans un tableau, un texte calé à gauche qui suit un nombre calé à droite
-  s'en écarte. Les tableaux du kit A4, des notes A3 et de la note du plancher le lisent.
+  s'en écarte — moins, s'il fallait pour cela couper une ligne de plus (`ecart_col`). Les tableaux du kit A4, des notes A3
+  et de la note du plancher le lisent.
 
 ### Changer une chose
 

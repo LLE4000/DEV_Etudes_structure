@@ -36,7 +36,7 @@ from ndc_pdf import gabarit as GAB
 from ndc_pdf import data as ndc_data
 from ndc_pdf import riche as RI
 from ndc_pdf.fonts import string_width
-from ndc_pdf.kit import ECART_COL, Doc, Frame, hx, mix
+from ndc_pdf.kit import Doc, Frame, ecart_col, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -368,10 +368,18 @@ class Note(_Textes):
         S, st, lead = self.S, self.s_tab, self.lead
         self.titre(d, fr, titre)
         fr.down(8)
+
+        def plier(cell, w):
+            """Les lignes d'une cellule « lab » ou « ref »."""
+            f = CHARTE.GRAS if cell[0] == "lab" and len(cell) > 2 and cell[2] else S.f_b
+            return self.plier(cell[1], f, st * 0.87 if cell[0] == "ref" else st, w - 4)
+
         xs, x, cols = [], fr.x, list(cols)
         for i, (ent, w, al) in enumerate(cols):
             if i and al == "left" and cols[i - 1][2] == "right":     # (un texte ne se colle pas au nombre qui le précède)
-                x, w = x + ECART_COL, w - ECART_COL
+                textes = [c[i] for c in lignes if len(c) > i and c[i][0] in ("lab", "ref")]
+                e = ecart_col(lambda e: [len(plier(c, w - e)) for c in textes])
+                x, w = x + e, w - e
                 cols[i] = (ent, w, al)
             xs.append(x)
             self.tx(d, x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, S_TAB_H, S.mut, al)
@@ -383,14 +391,12 @@ class Note(_Textes):
             colonnes = cols if len(cells) > 1 else [("", sum(w for _e, w, _a in cols), "left")]
             rendus, n_max = [], 1
             for (ent, w, al), cell in zip(colonnes, cells):
-                style, txt = cell[0], cell[1]
-                if style in ("lab", "ref"):
-                    size = st * 0.87 if style == "ref" else st
-                    ls = self.plier(txt, CHARTE.GRAS if style == "lab" and len(cell) > 2 and cell[2] else S.f_b, size, w - 4)
+                if cell[0] in ("lab", "ref"):
+                    ls = plier(cell, w)
                     n_max = max(n_max, len(ls))
-                    rendus.append((style, ls, cell))
+                    rendus.append((cell[0], ls, cell))
                 else:
-                    rendus.append((style, [txt], cell))
+                    rendus.append((cell[0], [cell[1]], cell))
             h = lead * n_max + 1.2
             fr.down(lead - 1.8)
             y = fr.y
