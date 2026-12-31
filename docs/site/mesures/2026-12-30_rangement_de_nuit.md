@@ -105,7 +105,19 @@ que sa première page s'en passe. Les résultats étaient justes, la page attend
 manifeste nomme les modules dont l'OUVERTURE charge `numpy`. Le morceau rouge (« formats », 2 377 contrôles) et
 « ouverture » (103) sont verts sur le site reconstruit.
 
-**Le passage final** : il suit ce document ; son résultat y est ajouté avant la mise en ligne.
+**Le passage final** (31/12/2026) :
+
+- **Les suites**, sur `acd4426b` : 295 vertes sur 297 (84 jouées, 213 inchangées, 3 309 s). Trois contrôles rouges, dans
+  `test_moteur_partage` et `test_api_web_saf` : des limites de temps lues à l'horloge, dépassées pendant que des travaux de
+  fond chargeaient la machine. Ni l'un ni l'autre. Elles se jugent maintenant au temps de calcul (`4bf50ccc`,
+  `docs/TESTS.md`), et l'état livré rend **297 suites vertes sur 297, 21 625 contrôles**.
+- **Les notes PDF** : au premier passage, 168 notes de soudures refusées, parce que l'outil des essais appelait encore une
+  fonction interne avec un argument que le rangement a retiré (`0a45281f`). Au second, 213 notes sous un autre nom dans la
+  liste des notes attendues : ce nom est tiré des arguments de l'appel ; une à une, les mêmes octets. Deux fois, la suite
+  SUIT ; le site ne passe pas par là. À la fin : les dix gardes vertes (643 contrôles) et 3 328 notes, dont 3 300
+  identiques à l'octet à celles du site en ligne et 28, des assemblages, qui ne diffèrent que par la date du jour.
+- **Les noms des contrôles** : 21 672 avant, 21 695 après. 14 sont perdus, tous réécrits : leur énoncé a changé (`numpy` à
+  l'ouverture d'une page, une seule source au lieu d'une copie tenue, une limite « de calcul »).
 
 ## E. Ce qui reste
 
