@@ -3141,7 +3141,7 @@
   },
   {
    "date": "2026-12-31",
-   "commit": "af9a822d",
+   "commit": "7da2b07c",
    "etiquette": "deux notes PDF, moins d'attente, les retouches",
    "regle": 2,
    "groupes": {
@@ -3271,8 +3271,8 @@
      101
     ],
     "tests": [
-     152275,
-     195406,
+     152277,
+     195409,
      386
     ]
    }
