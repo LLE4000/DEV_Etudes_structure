@@ -68,7 +68,7 @@
    tableau — trois classes de béton des ancrages, la quatrième barre des sections) */
 :is(.bib-tab, .fo-tab) tr > :last-child { right: auto; }
 :is(.bib-tab, .fo-tab) tr > :last-child::after { content: none; }
-.bib-tableau[data-bords*="d"]:has(> .bib-tab) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+[data-bords*="d"]:has(> :is(.bib-tab, .fo-tab)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .bib-tableau[data-bords] > .bbl-leg { position: sticky; left: 0; padding-right: 36px; }
 .bib-tab th.nm small { font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); margin-left: 4px; }
 .bib-tab thead th.nm { z-index: 3; background: var(--panel-2); font-size: var(--t-mini); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
@@ -140,7 +140,10 @@
   font: inherit; font-size: var(--t-corps); font-weight: var(--g-demi); color: var(--ink); white-space: nowrap; cursor: pointer; }
 .bib-cas button:hover { border-color: var(--accent); }
 .bib-cas button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); font-weight: var(--g-gras); }
-@media (max-width: 1199px) { .bib-cas button { height: 32px; } }        /* (35 px d'un cas à l'autre, le pas des lignes du tableau) */
+@media (max-width: 1199px) {
+  .bib-cas button { height: 32px; }        /* (35 px d'un cas à l'autre, le pas des lignes du tableau) */
+  .bib-cas tbody th small { display: block; }        /* l'unité sous le libellé : la phrase, à gauche, garde sa place */
+}
 /* sur un écran large, la fiche tient dans la hauteur de ses cas : la valeur | ses cas | ses données clés au-dessus de
    « Pourquoi ? » ; dans une note, ses boutons prennent leur ligne */
 @media (min-width: 1000px) {
@@ -153,13 +156,21 @@
   .bib-bande:has(> .bib-cas):has([data-inclure]) > .bib-cles { grid-row: 1 / 3; align-self: center; }
   .bib-bande:has(> .bib-cas):has([data-inclure]) > .bib-bande-b { grid-area: 3 / 1 / 4 / -1; flex-direction: row; justify-content: flex-end; }
 }
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .bib-tableau:has(> .bib-hd) ~ .bib-bande > .bib-cles { max-width: 160px; }        /* la plage d'un hourdis passe à la ligne, pas sa phrase */
+}
 @media (max-width: 700px) {
   .bib-lu { flex: 1 1 100%; margin-left: 0; }
   .bib-cas { flex: 1 1 100%; width: 100%; table-layout: fixed; }        /* ses colonnes se partagent la largeur, ses libellés passent à la ligne */
   .bib-cas thead td { width: 24%; }
   .bib-cas th, .bib-cas thead td { padding: 0 3px; white-space: normal; }
-  .bib-cas tbody th small { display: block; }
   .bib-cas button { min-width: 0; height: 40px; padding: 0 2px; }
+}
+/* le plus étroit des téléphones : un onglet passe à la ligne, les cas d'une fiche prennent la marge de la bande */
+@media (max-width: 360px) {
+  .bib-onglets .seg button { white-space: normal; line-height: 1.1; }
+  .bib-bande:has(> .bib-cas) { padding: 10px 8px; }
+  .bib-cas { border-spacing: 2px; }
 }
 .bib-sources { flex: none; display: flex; flex-wrap: wrap; gap: 3px 18px; font-size: var(--t-note-s); line-height: 1.4; color: var(--ink-3); }
 .bib-src { display: inline-flex; gap: 5px; align-items: flex-start; }
@@ -343,7 +354,7 @@
    s'ouvre sur place, sans recouvrir le dessin */
 .bib-saisie { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .bib-saisie .bib-p { flex: 1 1 90px; }      /* « EXPOSITION » et son aide entiers */
-.bib-saisie .bib-p:has(select[data-param="feu"]) { flex: 1 0 136px; }      /* « sans exigence » entier */
+.bib-saisie .bib-p:has(select:is([data-param="feu"], [data-param="classe_structurale"])) { flex: 1 0 136px; }      /* « sans exigence », « calculée · S3 » entiers */
 .bib-saisie .bib-p:has(> .seg) { flex: 1 1 auto; }
 .bib-saisie .bib-p:has(> .seg[data-param="element"]) { flex-basis: 100%; }
 .bib-saisie .seg button { flex: 1; }
@@ -511,5 +522,8 @@
   .bib-hd-s { overflow-x: auto; }
   .bib-hd-s svg { min-width: 560px; max-height: none; }
   .bib-hd-t { overflow-x: auto; }
+  .bib-hd-tab :is(th, td) { padding: 0 6px; }                        /* ses quatre colonnes tiennent dans la largeur */
+  .bib-hd-tab th.nm { padding-left: 10px; }
+  .bib-hd-tab thead th.g { white-space: normal; line-height: 1.1; }
   .bib-hd-l { grid-template-columns: 7.5em minmax(0, 1fr); }
 }

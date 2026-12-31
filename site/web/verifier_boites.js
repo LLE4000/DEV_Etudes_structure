@@ -20,7 +20,8 @@
 //
 // Ce qu'il compte (une ligne du harnais par sorte ; docs/site/CHARTE_ERGONOMIE.md, « Rien ne sort de sa boîte ») :
 //   colonnes   une COLONNE de tableau hors de son cadre ou de la fenêtre — sauf un tableau qui défile parce qu'il le FAUT (ses
-//              colonnes de texte se sont repliées), le MONTRE (un bord ombré) et garde sa première et sa dernière colonne ;
+//              colonnes de texte se sont repliées), le MONTRE (un bord ombré) et garde sa première et sa dernière colonne (un
+//              tableau de bibliothèque, la première seulement : la charte d'ergonomie, § 4, point 2) ;
 //   etiquettes une étiquette du site TRONQUÉE (« … » ou coupée net) ; seuls les noms TAPÉS (NOMS_TAPES) finissent par « … » ;
 //   champs     la VALEUR d'un champ (ou son texte indicatif) plus large que sa place ;
 //   boites     un texte plus large que sa boîte ou sa pastille, hors de la fenêtre, ou écrit sur un autre ;
@@ -320,15 +321,16 @@ const outilsDePage = (NOMS_TAPES) => {
       let g = 0, d = W, def = null;
       for (const c of coupeurs(tb)) { if (c.x === 'visible') continue; if (!def && (c.x === 'auto' || c.x === 'scroll') && c.e.scrollWidth > c.e.clientWidth + 1) def = c.e; g = Math.max(g, c.g); d = Math.min(d, c.d); }
       const sort = (c) => Math.max(br(c).right - d, g - br(c).left), dehors = cel.filter((c) => sort(c) > 1);
-      // (les deux colonnes qui restent : leur titre ET leurs cases — un titre peut tenir seul, posé en haut du tableau, sans elles)
+      // (les colonnes qui restent : leur titre ET leurs cases — un titre peut tenir seul, posé en haut du tableau, sans elles)
       const rang = def && [...tb.tBodies].flatMap((x) => [...x.rows]).find((r) => vu(r) && r.cells.length === cel.length && [...r.cells].every((c) => c.colSpan === 1 && vu(c)));
-      const bouts = [cel[0], cel[cel.length - 1], ...(rang ? [rang.cells[0], rang.cells[cel.length - 1]] : [])];
-      if (def && montre(def) && bouts.every((c) => sort(c) <= 1)) {
-        // (entre la première et la dernière colonne, qui restent en place, la plus large des autres doit tenir : sinon le défilement
-        //  ne la montre jamais entière — la grille des fondations de grue y perdait « Dalle sur sol » au téléphone)
-        const mil = cel.slice(1, -1).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - br(cel[0]).width - br(cel[cel.length - 1]).width;
+      const bout = (i) => [cel[i], ...(rang ? [rang.cells[i]] : [])], fin = cel.length - 1;
+      const restent = tb.matches('.bib-tab, .fo-tab') ? [0] : [0, fin];
+      if (def && montre(def) && restent.flatMap(bout).every((c) => sort(c) <= 1)) {
+        // (à côté des colonnes qui restent en place, la plus large des autres doit tenir : sinon le défilement ne la montre jamais
+        //  entière — la grille des fondations de grue y perdait « Dalle sur sol » au téléphone)
+        const mil = cel.filter((_, i) => !restent.includes(i)).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - restent.reduce((s, i) => s + br(cel[i]).width, 0);
         defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), cadre: nom1(def), px: def.scrollWidth - def.clientWidth, fen: Math.round(fen), mil: mil ? Math.round(br(mil).width) : 0 });
-        if (mil && fen < br(mil).width - 1) F.colonnes.push({ t: bref(mil.textContent), ou: chemin(tb), px: Math.round(br(mil).width - fen), quoi: `il défile, mais cette colonne (${Math.round(br(mil).width)} px) ne tient pas entre les deux qui restent (${Math.round(fen)} px)` });
+        if (mil && fen < br(mil).width - 1) F.colonnes.push({ t: bref(mil.textContent), ou: chemin(tb), px: Math.round(br(mil).width - fen), quoi: `il défile, mais cette colonne (${Math.round(br(mil).width)} px) ne tient pas à côté de ce qui reste (${Math.round(fen)} px)` });
         // (une colonne gardée à l'écran cache ce qui passe dessous : son fond est plein, une rangée sur deux comprise)
         const voile = [...tb.rows].slice(0, 60).flatMap((r) => [r.cells[0], r.cells[r.cells.length - 1]]).find((c) => c && vu(c) && cs(c).position === 'sticky' && alpha(cs(c).backgroundColor) < 0.99);
         if (voile) F.colonnes.push({ t: bref(voile.textContent, 40), ou: chemin(voile), px: Math.round(br(voile).width), quoi: "gardée à l'écran, elle laisse voir ce qui passe dessous" });
@@ -338,7 +340,7 @@ const outilsDePage = (NOMS_TAPES) => {
         continue;
       }
       if (!dehors.length) {
-        const c = bouts.find((x) => sort(x) > 1);
+        const c = [0, fin].flatMap(bout).find((x) => sort(x) > 1);
         if (c) F.colonnes.push({ t: bref(c.textContent, 40), ou: chemin(c), px: Math.round(sort(c)), quoi: 'son titre reste, pas ses cases' });
         continue;
       }

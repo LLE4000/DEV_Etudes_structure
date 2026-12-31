@@ -2338,11 +2338,11 @@ const principal = async () => {
     verif('télécharger · PC : sous la politique de sécurité du site, aucune violation, rien du fichier exécuté, aucune erreur JavaScript',
       /script-src 'self'/.test(csp) && !apres.csp.length && apres.piege === undefined && !g.erreurs.length,
       JSON.stringify({ csp: csp.slice(0, 40), violations: apres.csp, erreurs: g.erreurs.slice(0, 3) }));
-    // un module publié sans fichier à proposer : le VRAI routeur refuse, en français (le flambement : la dalle fait
-    // désormais sa note PDF, et le taux d'armature son bordereau CSV — Lot Q, 10/11/2026 —, ils ont un « telecharger »)
+    // un module qui ne fait que sa note PDF : le VRAI routeur refuse un autre fichier, en français (31/12/2026 — le harnais SUIT : les
+    // vingt modules ont leur « telecharger » ; le refus d'un module qui n'en a pas : tests/test_api_web_commun.py)
     await ouvrir(g, 'flambement');
     await g.evaluate(() => document.querySelector('#donnees').insertAdjacentHTML('afterbegin', '<button type="button" class="btn sm" data-telecharger="json">JSON</button>'));
-    await refuse(g, '#donnees [data-telecharger="json"]', /^Téléchargement refusé : Aucun fichier à télécharger ici\.$/, 'un module sans fichier (flambement)');   // (27/12/2026 — le harnais SUIT : le refus dans l'écriture du site, E3)
+    await refuse(g, '#donnees [data-telecharger="json"]', /^Téléchargement refusé : Fichier inconnu : « json »\.$/, 'un module qui ne fait que sa note PDF (flambement)');
     await g.context().close();
 
     // ------------------------------------------------ au téléphone (le même bouton, dans l'onglet Données)

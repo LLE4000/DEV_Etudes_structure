@@ -544,8 +544,9 @@ td:has(> .nt) { min-width: 96px; }
 [data-bords="gd"]:not(:has(table)) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 :where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan])),
 :where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2)), thead:not(:has(> tr:first-child > :last-child[rowspan])) > :nth-child(2)) > :last-child:where(:not([colspan])) { position: sticky !important; z-index: 1; background: var(--fond-tableau, var(--panel)); }
-/* (31/12/2026 : les mêmes cases que ci-dessus, pas toute case de bout du second rang — « 10 » passait par-dessus « autre ») */
-:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > thead > tr:where(:first-child) > :is(:first-child, :last-child),
+/* (31/12/2026 : les mêmes cases que ci-dessus, pas toute case de bout du second rang — « 10 » passait par-dessus « autre » —, ni un
+   titre de groupe en bout du premier : « Traction ELU » passait par-dessus « Tige ») */
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > thead > tr:where(:first-child) > :is(:first-child, :last-child:not([colspan])),
 :where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > thead:where(:not(:has(> tr:first-child > :last-child[rowspan]))) > tr:where(:nth-child(2)) > :last-child { z-index: 3 !important; }
 :where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan])) { left: calc(-1 * var(--marge-g, 0px)); }
 :where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2)), thead:not(:has(> tr:first-child > :last-child[rowspan])) > :nth-child(2)) > :last-child:where(:not([colspan])) { right: calc(-1 * var(--marge-d, 0px)); }
