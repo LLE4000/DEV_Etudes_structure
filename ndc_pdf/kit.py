@@ -286,12 +286,13 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     couleurs ink, mut, acc, rule, ok, ko). ``ms`` : une fonction couleur → MathStyle — alors les en-têtes et les textes
     « lab » et « ref » sont RICHES (ndc_pdf.riche : W_el,y composé) ; sans elle, du texte brut. ``note`` : une remarque
     grise sous le tableau (repliée sur trois lignes au plus si riche, sinon une ligne tronquée). Le titre du tableau
-    est à l'appelant (chaque note a le sien). Rend fr.y.
+    est à l'appelant (chaque note a le sien). ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
+    la suivante. Rend fr.y.
 
     Une seule source pour les notes garde-corps et soudures, qui portaient chacune leur copie (R2), et pour les fiches
     de la bibliothèque (styles.Style.justifications)."""
     from . import riche as RI
-    st = s_tab
+    st, filet = s_tab, getattr(S, "filet_tab", 1.5)
     xs, x = [], fr.x
     for ent, w, al in cols:
         xs.append(x)
@@ -340,7 +341,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
                     if wb >= 12:
                         barre(d, xx + 2, y + 0.8, wb, cell[4], colr)
         fr.down(h - (lead - 1.8))
-        d.line(fr.x, fr.y + 1.5, fr.x1, fr.y + 1.5, mix(S.rule, S.ink, 0.06), 0.4)
+        d.line(fr.x, fr.y + filet, fr.x1, fr.y + filet, mix(S.rule, S.ink, 0.06), 0.4)
     if note:
         if ms:
             fr.down(st * 0.3)

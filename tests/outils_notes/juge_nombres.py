@@ -65,6 +65,11 @@ VOULUES = [
     ("profil", re.compile(r"facteur π·√"), "le facteur de la doc historique, écrit à côté de sa valeur publiée"),
     ("soudures", re.compile(r"^M[xyz],G [+−]"), "le moment au centre des gorges s'écrit au millième de kN·m sur le croquis, comme sur la "
                                               "carte de l'écran"),
+    # (31/12/2026) les deux notes nouvelles impriment les formules de l'écran, à la lettre (tests/test_note_age.py, test_note_taux.py) :
+    # sa garde (tests/test_ecritures_ecran.py, règle 3) y excuse un TERME et un résultat que la ligne suivante reprend
+    ("age", re.compile(r"= "), "un terme de formule de la maturité garde cinq chiffres significatifs, comme à l'écran"),
+    ("taux", re.compile(r"= "), "la masse d'acier majorée, terme du taux et de la masse par mètre, s'écrit comme à l'écran"),
+    ("taux", re.compile(r"^\d+,\d{3}(?:[\u202f\u00a0 ]m³)?$"), "le volume de béton s'écrit au litre, comme à l'écran"),
 ]
 
 # CE QUI ATTEND UNE AUTRE PART de l'étape 5 (part E2 : les dessins des notes, la note du garde-corps) : {« genre · motif » : raison}.
@@ -304,6 +309,10 @@ CAS = [
     ("soudures", [], ["Mz,G +11,885 kNm"], []),
     ("fondation_grue", [], ["Vmax = RA − pp·Ls = 563,85 − 13,737 × 2,5 = 553,8 kN"], []),
     ("sections", [], ["Iy = 349,2182 cm⁴"], []),
+    ("age", [], ["fcm(tp) = βcc·fcm = 0,76991 · 38 = 29,26 MPa"], []),                  # un terme de formule, celui de l'écran
+    ("age", [], ["Décoffrage 10,729 j"], [("10,729", MOTIF_TROP)]),
+    ("taux", [], ["T = Ms,maj / Vc = 227,937 / 2,52 = 90,5 kg/m³", "14,940", "32,760 m³"], []),
+    ("taux", [], ["Total majoré 227,937 kg"], [("227,937", MOTIF_TROP)]),
     ("poutre", [], ["M = 12,3456 kNm"], [("12,3456", MOTIF_TROP)]),
     ("fondation_grue", [], ["RA,max = 1057,8 kN"], [("1057,8", MOTIF_MILLIERS)]),
     ("fondation_grue", [], ["RA,max = 1 057,8 kN"], []),

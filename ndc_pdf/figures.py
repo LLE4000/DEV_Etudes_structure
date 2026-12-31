@@ -88,6 +88,7 @@ class PlancheAFigures(Encre):
     TITRE_MINI = 9.0               # pt : le titre d'une page n'est pas réduit plus bas
     MARGE_DESSIN = 0.0
     TITRE_AERE = 19.0              # pt au-dessus d'un titre, pour une note sans bandeau entre ses blocs (``title_gap``)
+    FILET_AERE = 0.3               # pt : le filet d'un tableau sous les indices de sa ligne (``filet_tab`` ; à 1,5, il les coupait)
 
     def note(self, sections, doc) -> bytes:
         """La note entière ; ValueError si une planche ne tient pas : jamais une note tronquée."""
