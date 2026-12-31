@@ -384,11 +384,11 @@ finally:
 chk("SDR-18 · les propriétés d'un groupe se calculent une fois, ``forces`` les relit — avant : deux fois par vérification", vrai is not None and len(appels) == 1, appels)
 e18 = etat("C6")
 S.selecteur(e18, "profil", ["CHS"])
-t0 = time.time()
+t0 = time.process_time()
 h18 = S.selecteur(e18, "profil", ["CHS"])
-duree = time.time() - t0
-chk(f"SDR-18 · sélecteur [CHS] de C6 (186 tubes recalculés) — avant : 2,3 s mesurées sur cette machine ; après : {duree:.2f} s (≤ 2 s, un rouge de "
-    "chrono se rejoue seul)", duree <= 2.0 and h18.count('class="pk-row') >= 150, duree)
+duree = time.process_time() - t0
+chk(f"SDR-18 · sélecteur [CHS] de C6 (186 tubes recalculés) — avant : 2,3 s mesurées sur cette machine ; après : {duree:.2f} s (≤ 2 s de "
+    "calcul)", duree <= 2.0 and h18.count('class="pk-row') >= 150, duree)
 
 # ====================================================================== SDR-10 — l'alias « S355 (fu 490) »
 print("\n=== SDR-10 — « S355 (fu 490) » dit la ligne de l'ANB qu'il suit (f_u = 470) ===")

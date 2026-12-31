@@ -120,6 +120,17 @@ heures avant d'avoir conclu :
 `tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
 fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
 
+### Une limite de temps se juge au temps de calcul, pas à l'horloge (31/12/2026)
+
+Quinze suites comparent une durée à une limite (« le recalcul de la dalle type, 3 s au plus »). Elles lisaient l'horloge :
+dans un passage où la machine faisait autre chose en même temps, un calcul d'une seconde en prenait plus de trois, et un
+calcul juste était dit trop lent. Elles lisent maintenant `time.process_time()`, le travail de la suite seule : un vrai
+ralentissement rougit toujours, une machine chargée non. Une suite neuve qui pose une limite fait de même ; une durée
+seulement imprimée peut rester à l'horloge.
+
+La limite d'un pilote lancé à part (`tests/test_moteur_partage.py`, `GARDE_FOU`) n'arrête, elle, qu'un pilote bloqué :
+90 minutes, pour un pilote qui en demande onze sur une machine libre.
+
 ### Un octet illisible ne fait plus tomber le lanceur (29/12/2026)
 
 Trouvé par la porte de l'étape 5 de la migration, sur sa première livraison. `tests/test_note_assemblages.py` abîme exprès

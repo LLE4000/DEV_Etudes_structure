@@ -686,12 +686,12 @@ def lot5():
         (f0(rsym)["scia"], f0(rsym2)["scia"]))
     # U11 : le recalcul de la dalle type en 2 à 3 s au plus (§ 3), le changement d'un treillis sans relancer le sol (A2)
     import time
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     rq = mod(type_, ["dalle", "h"], "0,47")
-    duree = time.perf_counter() - t0
-    t0 = time.perf_counter()
+    duree = time.process_time() - t0
+    t0 = time.process_time()
     rt = mod(rq["etat"], ["armatures", "inf", "x", "d"], "16")
-    duree_t = time.perf_counter() - t0
+    duree_t = time.process_time() - t0
     fer_q, fer_t = M.armatures(PR.lire(f0(rq)), M.calculer(PR.lire(f0(rq)))), M.armatures(PR.lire(f0(rt)), M.calculer(PR.lire(f0(rt))))
     chk(f"U11 / A2 le recalcul de la dalle type (h changé : sol, efforts, principe) prend {duree:.2f} s (≤ 3 s) ; changer un treillis "
         f"{duree_t:.2f} s (≤ 1 s : le sol n'est pas recalculé) et le principe le suit — « bas Ø16 e 15 », le m_Rd du bas en x du moteur "

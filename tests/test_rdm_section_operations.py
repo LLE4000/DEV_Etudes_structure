@@ -278,9 +278,9 @@ print("\n=== 3 · Contrôle indépendant (polygone fin et convergence ; forme fe
 CTRL = {}
 for nom, d, cas, seuil in (("Plat percé y = +89", DOC_PLAT[89.0], "rectangles_alignes", 1e-12), ("CHS entaillé", DOC_CHS, "tube_entaille", 1e-12),
                            ("trois membrures", DOC_MEMB, "pieces_simples", 1e-12)):
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     c = SCO.controler(d)
-    CTRL[nom] = (c, time.perf_counter() - t0)
+    CTRL[nom] = (c, time.process_time() - t0)
     p = c["polygone"]
     ea = [li["ecarts"]["A"] for li in p["lignes"]]
     chk(f"{nom} : polygone fin (64, 256, 1 024 côtés par tour) — l'écart à A, I, W DÉCROÎT et tombe sous 10⁻⁴ ; forme fermée « {cas} » à {seuil:.0e}",
@@ -659,9 +659,9 @@ temps = {}
 for nom, dd in (("Plat percé", DOC_PLAT[89.0]), ("CHS entaillé", DOC_CHS), ("trois membrures", DOC_MEMB)):
     meilleur = math.inf
     for _ in range(3):
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         SL.calculer(dd)
-        meilleur = min(meilleur, time.perf_counter() - t0)
+        meilleur = min(meilleur, time.process_time() - t0)
     temps[nom] = round(meilleur * 1000, 1)
 chk(f"les trois cas du § 6, tableau par opération et torsion compris, en moins de 300 ms chacun (ms : {temps})", max(temps.values()) < 300.0, temps)
 tc = {k: round(v[1] * 1000) for k, v in CTRL.items()}

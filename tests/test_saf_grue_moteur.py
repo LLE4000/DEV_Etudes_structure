@@ -289,9 +289,9 @@ def complets():
     m7 = PR.modele(projet(**T7))
     r7 = V.calculer(m7, K)
     chk("T7 dalle en L, 3 jeux : σ max = 62,7 kPa", round(r7["sigma_max"], 1) == 62.7, r7["sigma_max"])
-    t = time.time()
+    t = time.process_time()
     rk = V.par_k(PR.modele(projet()), (2, 5, 10, 20, 30), (0.0, 0.0))
-    dt = time.time() - t
+    dt = time.process_time() - t
     chk("T9 dalle type, 3 jeux, k = 2 ; 5 ; 10 ; 20 ; 30 : σ max = 86,6 ; 97,0 ; 111,5 ; 132,2 ; 146,8 kPa — tassement max = 43,3 ; 19,4 ; "
         "11,1 ; 6,6 ; 4,9 mm — décollé = 4,0 ; 0,3 ; 0 ; 0 ; 0 %",
         [round(x["sigma_max"], 1) for x in rk] == [86.6, 97.0, 111.5, 132.2, 146.8] and [round(x["w_max"], 1) for x in rk] == [43.3, 19.4, 11.1, 6.6, 4.9]

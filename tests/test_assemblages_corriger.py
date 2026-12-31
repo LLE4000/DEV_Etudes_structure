@@ -161,9 +161,9 @@ print("=== 1. Chaque retouche lève son défaut, sans en créer d'autre — les 
 total, essais_maxi, duree_maxi = 0, 0, 0.0
 for cle in SIX:
     for modifs, attendue in JEUX[cle]:
-        t0 = time.time()
+        t0 = time.process_time()
         f, X, R = fautes_retouches(cle, modifs)
-        duree_maxi = max(duree_maxi, time.time() - t0)
+        duree_maxi = max(duree_maxi, time.process_time() - t0)
         n = sum(len(x.retouches) for x in X)
         total += n
         essais_maxi = max(essais_maxi, X[0].essais if X else 0)

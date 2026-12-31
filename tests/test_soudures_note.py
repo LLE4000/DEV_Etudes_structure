@@ -160,9 +160,9 @@ print("\n=== 1. Forme : A3 paysage, la garde puis la page du cas, aucun déborde
 #  au plus —, sans page de plan ; avant, la note « à la main » du 07/12/2026 : une feuille A4 paysage et ses annexes)
 PDFS, RENDUS = {}, {}
 for nom, e in ETATS.items():
-    t0 = time.time()
+    t0 = time.process_time()
     pdf = note(e)
-    dt = time.time() - t0
+    dt = time.process_time() - t0
     PDFS[nom], RENDUS[nom] = pdf, NT.derniers_rendus[0]
     doc = pymupdf.open(stream=pdf, filetype="pdf")
     n_calc = RENDUS[nom].note.pages

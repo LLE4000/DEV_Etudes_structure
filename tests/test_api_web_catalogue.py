@@ -108,10 +108,10 @@ chk("résumé de la note : « Consultation », sans taux", res["resume"]["niveau
     and C.STATUTS["i"][1] in res["statut_html"])
 chk("deux vues : le tableau (un bloc HTML) puis la section (un dessin)", [v["cle"] for v in res["vues"]] == ["tableau", "section"]
     and vt["svg"].startswith("<div") and vue(res, "section")["svg"].startswith("<svg"))
-t0 = time.time()
+t0 = time.process_time()
 for _ in range(5):
     M.resultat(E0)
-chk("une réponse complète se calcule vite (< 0,3 s en CPython)", (time.time() - t0) / 5 < 0.3, round((time.time() - t0) / 5, 3))
+chk("une réponse complète se calcule vite (< 0,3 s en CPython)", (time.process_time() - t0) / 5 < 0.3, round((time.process_time() - t0) / 5, 3))
 
 # ====================================================================== 2. les saisies
 print("\n=== 2. Saisies ===")
