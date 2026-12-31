@@ -278,6 +278,9 @@ def kv_rows(d, fr, rows, ms, f_lab, f_val, size, col_ink, col_mut, col_rule,
     return fr.y
 
 
+ECART_COL = 7.0                # pt entre un nombre calé à droite et le texte de la colonne suivante
+
+
 def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, barre=None):
     """Un tableau dans la colonne : ``cols`` = (en-tête, largeur, alignement « left » | « right ») ; ``lignes`` = des
     cellules ``(style, texte[, …])`` — « lab » (replié dans sa colonne ; gras si cell[2]), « ref » (petit, gris,
@@ -287,14 +290,18 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     « lab » et « ref » sont RICHES (ndc_pdf.riche : W_el,y composé) ; sans elle, du texte brut. ``note`` : une remarque
     grise sous le tableau (repliée sur trois lignes au plus si riche, sinon une ligne tronquée). Le titre du tableau
     est à l'appelant (chaque note a le sien). ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
-    la suivante. Une cellule « lab » ou « num » dont cell[3] est vrai est RETENUE : un fond la marque. Rend fr.y.
+    la suivante. Une cellule « lab » ou « num » dont cell[3] est vrai est RETENUE : un fond la marque. Une colonne à gauche
+    qui suit une colonne à droite s'en écarte (« 0,44 2.a » se lisait d'un trait). Rend fr.y.
 
     Une seule source pour les notes garde-corps et soudures, qui portaient chacune leur copie (R2), et pour les fiches
     de la bibliothèque (styles.Style.justifications)."""
     from . import riche as RI
     st, filet = s_tab, getattr(S, "filet_tab", 1.5)
-    xs, x = [], fr.x
-    for ent, w, al in cols:
+    xs, x, cols = [], fr.x, list(cols)
+    for i, (ent, w, al) in enumerate(cols):
+        if i and al == "left" and cols[i - 1][2] == "right":
+            x, w = x + ECART_COL, w - ECART_COL
+            cols[i] = (ent, w, al)
         xs.append(x)
         xe = x + (w - 3 if al == "right" else 0)
         if ms:

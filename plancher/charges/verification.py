@@ -563,7 +563,8 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
     if n_entier:
         verifs.append(_verif("hypothese", h.nom, None, None, None,
                              f"part du tranchant {_pc(p.part_tranchant_element)} demandée : aucun voisin ne reçoit de part de "
-                             f"l'annexe C pour {n_entier} charge(s) — leur réaction d'appui reste entière (100 %) sur l'élément "
+                             "l'annexe C pour " + ("une charge — sa" if n_entier == 1 else f"{n_entier} charges — leur")
+                             + " réaction d'appui reste entière (100 %) sur l'élément "
                              "chargé", p, statut=INFO))
     return elements, verifs, locaux
 

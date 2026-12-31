@@ -16,7 +16,7 @@ from . import armatures as A
 from . import commun as C
 from . import note_planches as NP
 
-NOTE = NP.Note("Tableau des armatures", "reperes", "aucun repère", FI.PlancheAFigures.LEGENDE_GARDE)
+NOTE = NP.Note("Armatures", "reperes", "aucun repère", FI.PlancheAFigures.LEGENDE_GARDE)
 H_DESSIN = 260.0
 
 
@@ -25,7 +25,7 @@ def tableau(retenue: Callable[[int, str], bool]) -> Dict:
     tab, colonnes = T.tableau(), [f"n{n}" for n in T.NOMBRES] + [f"e{e}" for e in T.ESPACEMENTS_FIXES]
     n, w = len(T.NOMBRES), (NP.LARGE - 50) / (len(T.NOMBRES) + len(T.ESPACEMENTS_FIXES))
     cols = FI.colonnes(NP.LARGE, ("Ø", 18, "left"), *((f"{k} barre{'s' if k > 1 else ''}", w, "right") for k in T.NOMBRES), ("kg/m", 32, "right"),
-                       *(("e fixe", w, "right") for _e in T.ESPACEMENTS_FIXES))
+                       *(("mm²/m", w, "right") for _e in T.ESPACEMENTS_FIXES))
     lignes = [[("lab", "$e$"), *(("num", e) for e in tab["espacements_n_txt"]), ("num", ""), *(("num", str(e)) for e in T.ESPACEMENTS_FIXES)]]
     for li in tab["lignes"]:
         cases = [NP.case(C.fr(v, 0), retenue(li["d"], c)) for c, v in zip(colonnes, li["barres_arrondi"] + li["fixes_arrondi"])]

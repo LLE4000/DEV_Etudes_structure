@@ -293,7 +293,10 @@ def _encre_sur(couleur: str) -> str:
 
 
 def _nom_replie(nom: str, large: float, taille: float, n: int) -> List[str]:
-    """Le nom d'une couche ou d'un sondage sur ``n`` lignes au plus, chacune dans ``large`` ; ce qui n'y tient pas : « … »."""
+    """Le nom d'une couche ou d'un sondage sur ``n`` lignes au plus, chacune dans ``large`` ; ce qui n'y tient pas : « … » —
+    sauf un nom à deux mots (« Argile ferme / raide »), dont le premier se lit seul (31/12/2026 : « Argile ferme / r… »)."""
+    if n == 1 and " / " in (nom or "") and C.largeur_ecran(nom, taille * 0.94, True) > large:
+        nom = nom.split(" / ")[0]
     lignes = C.replier(nom or "—", large, taille * 0.94, True)
     if len(lignes) > n:
         lignes = lignes[:n - 1] + [" ".join(lignes[n - 1:])]

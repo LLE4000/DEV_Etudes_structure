@@ -47,6 +47,11 @@ from . import charte as CHARTE
 
 A4L = landscape(A4)
 
+# l'air d'une planche de calcul : (au-dessus d'un titre, sous une ligne « libellé … valeur », le verdict garde la ligne qu'il
+# juge), du plus aéré au plus serré — la dernière est la planche d'avant le 31/12/2026
+AERATIONS = ((19.0, 3.0, True), (17.5, 2.6, True), (16.0, 2.2, True), (14.5, 1.8, True), (13.0, 1.4, True), (13.0, 0.7, True),
+             (13.0, 0.0, True), (13.0, 0.0, False))
+
 
 class Style:
     page = A4L
@@ -71,6 +76,8 @@ class Style:
     n_cols = 2
     lead = 1.25
     title_gap = 13
+    air, lie = 0.0, True           # pt de plus sous une ligne « libellé … valeur » ; un verdict garde la ligne qu'il juge
+    aerations = ()                 # (title_gap, air, lie), du plus aéré au plus serré : la planche prend son air (``_respirer``)
     # une planche qui DÉBORDE ses colonnes. Faux : le débordement est dit dans ``d.warnings`` (le générateur Streamlit
     # repasse alors en trois colonnes). Vrai : elle se POURSUIT sur une page suivante — même en-tête (« (suite) »), même
     # panneau de gauche, mêmes colonnes, le flux continu avec son rappel « (suite) » — et la garde compte ses pages
@@ -231,7 +238,7 @@ class Style:
         e = (sec.get("etat") or "").lower()
         if "non" in e:
             return self.ko
-        if "limite" in e:
+        if "limite" in e or "incompl" in e:
             return self.att
         etats = [k.get("etat", "ko" if not k.get("ok", False) else "ok")
                  for v in sec.get("verifs", []) for k in v.get("verdicts", [])]
@@ -247,14 +254,48 @@ class Style:
         blanc — le même code que le tracé, donc le même compte (le sommaire de la garde en a besoin avant elle)."""
         if not self.planche_suite:
             return 1
-        import io
-        d2 = Doc(io.BytesIO(), self.page)
+        return self._respirer(doc, sec) if self.aerations else self._essai(doc, sec)
+
+    def _essai(self, doc, sec):
+        """Le nombre de pages d'un tracé à blanc de la planche."""
+        d2 = Doc(None, self.page)
         d2.warnings = []
         d2.new_page(self.page)
-        self.planche(d2, doc, sec)
+        self._planche(d2, doc, sec)
         return d2.n
 
+    def _respirer(self, doc, sec):
+        """L'AIR de la planche (31/12/2026) : le plus grand d'``aerations`` qui ne lui ajoute pas une page, cherché par
+        dichotomie (moins d'air n'ajoute jamais une page) — des titres collés au verdict du bloc d'avant quand la page a la
+        place d'en faire des blocs, c'est ce que le propriétaire appelle « mal disposé ». Gardé d'un tracé à l'autre (la
+        garde, puis la planche). Le dernier tracé à blanc est celui de l'air RETENU : ``sec`` en garde les pages que le
+        sommaire annonce (les chapitres du SAF). Rend le nombre de pages."""
+        vus = self.__dict__.setdefault("_airs", {})
+        if id(sec) not in vus:
+            faits = []
+
+            def essai(k):
+                faits.append(k)
+                self.title_gap, self.air, self.lie = self.aerations[k]
+                return self._essai(doc, sec)
+            trop, bon, n = -1, 0, essai(0)
+            if n > 1:                          # aerations[bon] donne les pages du plus serré, aerations[trop] une de plus
+                n, bon = essai(len(self.aerations) - 1), len(self.aerations) - 1
+                while bon - trop > 1:
+                    k = (trop + bon) // 2
+                    trop, bon = (trop, k) if essai(k) <= n else (k, bon)
+                if faits[-1] != bon:
+                    essai(bon)
+            vus[id(sec)] = self.aerations[bon], n
+        (self.title_gap, self.air, self.lie), n = vus[id(sec)]
+        return n
+
     def planche(self, d, doc, sec):
+        if self.aerations:
+            self._respirer(doc, sec)
+        return self._planche(d, doc, sec)
+
+    def _planche(self, d, doc, sec):
         S = self
         ms = S.ms()
         C, cols = self._page_planche(d, doc, sec, ms)
@@ -445,6 +486,10 @@ class Style:
             return RI.envelopper(k["texte"], self.f_b, size, self._ms_col(self.ink), fr.w - 15 - wd)
         return d.wrap(k["texte"], self.f_b, size, fr.w - 15 - wd)
 
+    def _hauteur_verdict(self, d, fr, k):
+        """La place d'un verdict : l'air au-dessus, sa bande."""
+        return 5 + len(self._lignes_verdict(d, fr, k)) * self.s_verd * 1.28 + 6.5
+
     def _verdict(self, d, fr, k):
         S = self
         col = S.coul_verdict(k)
@@ -468,10 +513,13 @@ class Style:
     def _items(self, d, fr, v, ms, cols, suivante=None):
         """Flux continu : on bascule de colonne dès que la place manque — après la dernière, sur la page suivante quand
         la planche se poursuit (``suivante()`` rend la première colonne de la page neuve)."""
-        S = self
+        S, items, haut, avec = self, v["items"], cols[-1].top - cols[-1].bottom, 0.0
 
         def place(besoin):
             nonlocal fr
+            # un verdict ne part jamais seul en tête de la colonne suivante (« Armatures supérieures (suite) » n'y portait que
+            # lui) : la ligne qu'il juge l'accompagne (``avec``) — sauf un élément qu'une colonne ne contiendrait plus avec lui
+            besoin += avec if besoin + avec <= haut else 0.0
             if not fr.fits(besoin):
                 if cols.index(fr) + 1 < len(cols):
                     fr = cols[cols.index(fr) + 1]
@@ -481,7 +529,15 @@ class Style:
                     self._suite(d, fr, v)
             return fr
 
-        for it in v["items"]:
+        for i, it in enumerate(items):
+            suivant = items[i + 1] if i + 1 < len(items) else ("",)
+            avec = 0.0
+            if S.lie and suivant[0] == "k" != it[0]:
+                avec = self._hauteur_verdict(d, fr, v["verdicts"][suivant[1]])
+            elif S.lie and it[0] == "v" and suivant[0] in ("p", "pr"):           # l'explication d'une valeur, avec elle
+                avec = S.s_lab * 1.32 + 3
+            if i and items[i - 1][0] == "v" and it[0] in ("f", "k"):
+                fr.down(S.air)                 # le libellé d'une formule, la bande d'un verdict : pas collés à la ligne d'avant
             if it[0] == "f":
                 node = M.parse(it[2])
                 b = M.measure(node, ms, S.s_form)
@@ -557,8 +613,7 @@ class Style:
                 table(d, fr, it[1], it[2], S, S.s_tab, S.lead_tab, ms=self._ms_col, note=note)
             else:
                 k = v["verdicts"][it[1]]
-                n = len(self._lignes_verdict(d, fr, k))
-                place(5 + n * S.s_verd * 1.28 + 6.5)
+                place(self._hauteur_verdict(d, fr, k))
                 self._verdict(d, fr, k)
         return fr
 

@@ -42,6 +42,7 @@ from typing import Dict, List, Optional, Tuple
 from ndc_pdf import data as ndc_data
 from ndc_pdf import figures as FI
 from ndc_pdf.kit import Frame, chip, mix
+from ndc_pdf.styles import AERATIONS
 from ndc_pdf.svg import peindre_svg
 from saf.fondation_grue import armatures as AR
 from saf.fondation_grue import ecriture as EC
@@ -140,6 +141,7 @@ K_PAR_TABLEAU = 3               # le tableau « Tous les cas » : trois k au plu
 class Planche(FI.PlancheAFigures):
     """La planche à figures, pour cette note : ses chapitres se suivent sans bande grise, d'une page à l'autre ; la garde en
     deux parties (§ 10.4). Le texte des tableaux et des paragraphes : 7 pt."""
+    aerations = AERATIONS
     LEGENDE_GARDE = LEGENDE
     s_tab, lead_tab = 7.0, 9.2
     s_lab = 7.0
@@ -170,7 +172,7 @@ class Planche(FI.PlancheAFigures):
         d.line(fr.x, fr.y, fr.x1, fr.y, self.acc, 0.9)
         fr.down(2.0)
 
-    def planche(self, d, doc, sec):
+    def _planche(self, d, doc, sec):
         """La planche ; sans bande grise, un FLUX DE CHAPITRES (§ 10.2 : un chapitre trop long continue sur la page suivante,
         un chapitre court partage la page avec le suivant) — ``sec["_chapitres"]`` : [(chapitre, page de la planche)]."""
         S = self
@@ -332,6 +334,12 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
              _v("Raideurs de sol", " ; ".join(C.nb(x["k"]) for x in el["sol"]["k"]), "MN/m³", "k"),
              _v("Cochées « SCIA » (l'enveloppe)", " ; ".join(C.nb(k) for k in PR.k_scia(el)) or "aucune", "MN/m³" if PR.k_scia(el) else ""),
              _v("Contrainte de contact admise", _sol_saisie(el, False), SS.unite(el)[0])]
+    vol, poses = G.aire(m["contour"]) * d["h"], f"{_n(G.aire(m['contour']), 2)} × {_s(d['h'])}"
+    if g["plots"]["type"] == "coule" and m["plots"]:
+        pl, polys = g["plots"], m["plots"]["polys"]
+        vol += sum(G.aire(q) for q in polys) * m["plots"]["hauteur"]
+        poses += f" + {len(polys)} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])}"
+    items.append(_v("Volume de béton", f"{poses} = {_n(vol, 2)}", "m³"))
     if d["forme"] == "contour":
         items.append(("pr", "Sommets (x ; y) en m : " + " · ".join(f"({C.nb(round(x, 3))} ; {C.nb(round(y, 3))})" for x, y in m["contour"]) + "."))
     verifs.append({"titre": "Dalle et sol", "items": items, "verdicts": []})
@@ -371,13 +379,6 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
         ("pr", "Par les centres des surfaces d'appui, le long des axes du châssis : BX1 par P1 et P2, BX2 par P4 et P3, BY1 par P1 et P4, "
                "BY2 par P2 et P3. Dans SCIA : dalle D1, « Constant symmetric »."
          + (f" {SA.bandes_coupees(m['bandes'])}." if SA.bandes_coupees(m["bandes"]) else "")), ("tab", cols, lignes)], "verdicts": []})
-    vol = G.aire(m["contour"]) * d["h"]
-    items = [_v("Dalle", f"{_n(G.aire(m['contour']), 2)} m² × {_s(d['h'])} m = {_n(vol, 2)}", "m³")]
-    if pl["type"] == "coule" and m["plots"]:
-        vp = sum(G.aire(q) for q in m["plots"]["polys"]) * m["plots"]["hauteur"]
-        items.append(_v("Plots coulés en place", f"{len(m['plots']['polys'])} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])} = {_n(vp, 2)}", "m³"))
-        items.append(_v("Total", _n(vol + vp, 2), "m³"))
-    verifs.append({"titre": "Volume de béton", "items": items, "verdicts": []})
     w_fig = sec["coupe_w"]
     svg = lisible(lambda f: DS.plan(el, m, None, interactif=False, ident="note_plan", texte=f), w_fig, 300.0, "Données : plan coté")
     blocs = [("DALLE", [("Dalle", "", _dims(el), ""), ("Béton", "", d["beton"], "")]),

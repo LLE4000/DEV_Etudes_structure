@@ -192,6 +192,22 @@ class _Flux:
         self.doc = fitz.open(stream=b.getvalue(), filetype="pdf")
 
 
+def sommaire_faux(tailles):
+    """Une planche d'essai, ``tailles`` = les lignes de chaque bloc, par chapitre : les pages des chapitres ANNONCÉES (le
+    tracé à blanc que lit la garde) et TRACÉES, si elles diffèrent."""
+    from api_web import note_saf as NS
+    vs = []
+    for j, blocs in enumerate(tailles):
+        vs += [{"chapitre": f"Chapitre {j + 1}"}] + [{"titre": f"Bloc {i + 1}", "verdicts": [], "items": [("v", f"Ligne {k}", "", "1,0", "m") for k in range(n)]}
+                                                     for i, n in enumerate(blocs)]
+    sec = NS._numeroter({"poutre": "Essai", "section": "Flux", "beton": "", "acier": "", "etat": "", "couleur": "ok", "bande": False, "n_cols": 2, "verifs": vs})
+    style, doc = NS.Planche(), {"titre": "Essai", "bureau": "Essai", "date": "", "indice": "A"}
+    style.pages_planche(doc, sec)
+    annonce = list(sec["_chapitres"])
+    style.build(io.BytesIO(), sections=[sec], doc=doc, garde=False)
+    return [] if annonce == sec["_chapitres"] else [(tailles, annonce, sec["_chapitres"])]
+
+
 def pdf_essai(lignes, pages=2):
     """Une « note SCIA » d'essai (reportlab), ``pages`` pages."""
     from reportlab.pdfgen import canvas
@@ -225,6 +241,9 @@ def rapides():
     seuls = [(n_, t_) for n_ in range(22, 40) for t_ in titres_seuls(_Flux(n_), garde=False)]
     chk("NC2 un titre de chapitre ne reste jamais seul en bas d'une colonne : une planche d'essai, le chapitre posé à chaque hauteur de "
         "la colonne (18 remplissages) — il part avec son premier titre et le début de son tableau", not seuls, seuls[:3])
+    faux = [x for b, r in ((6, 35), (6, 40), (9, 17), (9, 19)) for x in sommaire_faux([[4] * b + [r], [2]])]
+    chk("NC2 le sommaire annonce la page où chaque chapitre commence, quel que soit l'air que la planche prend : quatre planches d'essai "
+        "où un réglage plus aéré l'enverrait à la page suivante (31/12/2026)", not faux, faux[:2])
     chk("NC2 aucun titre seul en bas d'une colonne ; aucune colonne vide au milieu de la note (un chapitre court partage la page avec le "
         "suivant) ; plus de pages Coupes ni Bordereau ; plus « une estimation… », « Torsion : oui »",
         not titres_seuls(n) and not colonnes_vides(n) and all(x not in n.texte for x in ("Coupes", "Bordereau", "estimation", "Torsion : oui", "COUPE"))

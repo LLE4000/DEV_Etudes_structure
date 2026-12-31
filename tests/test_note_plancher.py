@@ -187,9 +187,9 @@ for nom, e in ETATS.items():
             vv = par[g["objet"]][g["famille"]]
             if abs(nombre(nums[-2]) - vv["E"]) > 0.006 or abs(nombre(nums[-1]) - vv["R"]) > 0.006:
                 ecarts.append((nom, i, "gouvernante", nums, vv["E"], vv["R"]))
-        # les charges saisies (cadre Données) = la ligne « Charges : » de la note
+        # les charges saisies (cadre Données) = la ligne « Charges : » de la note (31/12/2026 : les répartiteurs ont la leur, dessous)
         cas = ei["cas"][i]
-        ch_txt = re.search(r"Charges : (.*?)\| Répartiteurs", b1)
+        ch_txt = re.search(r"Charges : (.*?) Répartiteurs : ", b1)
         ch_txt = ch_txt.group(1) if ch_txt else ""
         for ch in cas["charges"]:
             n_ch += 1

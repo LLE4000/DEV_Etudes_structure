@@ -158,7 +158,13 @@ chk("bandeau : les lignes non vérifiées d'une même origine sont comptées ens
 # (lot DH, étape 4, K2.6 — le harnais SUIT : les repères internes « P-2 », « P-3 » ne s'écrivent plus dans la note)
 chk("CONCLUSION et légende, sans repère interne (avant : « … (P-2) », « … (P-3) »)",
     "CONCLUSION" in p1n and "Taux maximal" in p1 and "P-2" not in p1 and "P-3" not in p1)
-chk("lignes non vérifiées annoncées", "non vérifiée(s)" in p1)
+# (31/12/2026 — la suite SUIT : « 10 ligne(s) non vérifiée(s) » s'accorde ; les charges et les répartiteurs ont chacun leur ligne,
+#  un même répartiteur dit une fois avec tous ses appuis)
+chk("lignes non vérifiées annoncées, au pluriel accordé ; aucun « (s) » ni « (x) » dans la note",
+    re.search(r"\d+\s*lignes non vérifiées : ", p1) is not None and not re.search(r"[a-zé]\((?:s|x)\)", "\n".join(tx)),
+    re.findall(r"\w+\((?:s|x)\)", "\n".join(tx)))
+chk("les répartiteurs sur leur ligne, les appuis d'un même plateau ensemble",
+    re.search(r"^Répartiteurs : .*E1\.P1, E1\.P3 : filière F1", p1, re.M) is not None, re.findall(r".*Répartiteurs.*", p1))
 pd1 = notes["dalle"][2][0]
 chk("dalle : bandes B1…, flexion et tranchant par mètre, stock de 32 empreintes = UNE ligne de pression localisée",
     "\nB1\n" in pd1 and "kN·m/m" in pd1 and pd1.count("pression localisée sous S1") == 1 and "local ×32" in pd1)

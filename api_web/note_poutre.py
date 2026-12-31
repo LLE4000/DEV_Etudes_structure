@@ -220,10 +220,15 @@ def _style():
     des observations quand la place, sous elles, les contient (``note_dalle._hauteur_observations``, ``_ecrire_…``) ;
     sinon la place qui manque est notée (``_Blocs.manque``) et rien n'est écrit — ``document`` les reporte en fin de
     planche. Hériter du style est l'extension du kit : il ne change pas."""
-    from ndc_pdf.styles import Encre
+    from ndc_pdf.styles import AERATIONS, Encre
     from . import note_dalle as NDL
 
     class StyleNote(Encre):
+        # la discipline commune (E15) : les deux retouches de la note des dalles — le symbole collé à sa valeur, chaque ligne
+        # d'une accolade avec son « = » à côté de son calcul (31/12/2026)
+        sym_col_v, cases_align = NDL.SYMBOLE_COLLE, NDL.EGALITES_ALIGNEES
+        aerations, donnees_libres = AERATIONS, True
+
         def _data(self, d, ms, x, y, w, blocs, *a, **k):
             bas = super()._data(d, ms, x, y, w, blocs, *a, **k)
             textes = getattr(blocs, "observations", None)

@@ -36,7 +36,7 @@ from ndc_pdf import gabarit as GAB
 from ndc_pdf import data as ndc_data
 from ndc_pdf import riche as RI
 from ndc_pdf.fonts import string_width
-from ndc_pdf.kit import Doc, Frame, hx, mix
+from ndc_pdf.kit import ECART_COL, Doc, Frame, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -204,7 +204,9 @@ class Calcul:
                   f"(f_yd {EC.resultat(RS.fyd(p.fyk, p.gamma_s), 1)} MPa)"
                 + extra + f" · présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
 
-    def ligne_charges(self) -> str:
+    def lignes_charges(self) -> List[str]:
+        """Les charges, puis les répartiteurs, chacun sur sa ligne (31/12/2026 : à la suite, « E1.P3 : » se coupait de son
+        plateau) ; les appuis d'un même répartiteur se lisent ensemble : « E1.P1, E1.P2 : Tôle acier S235 »."""
         morceaux = []
         for c in self.cas["charges"]:
             if c["type"] == "engin":
@@ -219,13 +221,14 @@ class Calcul:
                                 f"en x {EC.saisie(c['x'], 2)}, y {EC.saisie(c['y'], 2)} m")
             else:
                 morceaux.append(f"{c['ref']} stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.dimension((c['lx'], c['ly']), 'm', 2)}")
-        reps = []
+        sous: Dict[str, List[str]] = {}
         for ref, rp in self.cas["repartiteurs"].items():
-            reps.append(f"{ref} : " + (rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}"))
+            sous.setdefault(rp["nom"].split(" · ")[0] if rp["type"] == "plateau" else f"filière {rp['id']}", []).append(ref)
+        reps = [f"{', '.join(refs)} : {nom}" for nom, refs in sous.items()]
         for f in self.cas.get("filieres", []):
             reps.append(f"{f['id']} = {f['nom']}{EC.NBSP}×{EC.NBSP}{EC.saisie(f['longueur'], 2)}{EC.NBSP}m")
-        return ("Charges : " + (" ; ".join(morceaux) if morceaux else "aucune")
-                + "   |   Répartiteurs : " + (" ; ".join(reps) if reps else "aucun"))
+        return ["Charges : " + (" ; ".join(morceaux) if morceaux else "aucune"),
+                "Répartiteurs : " + (" ; ".join(reps) if reps else "aucun")]
 
     # la NATURE de chaque sorte de charge, en un mot (la case du cartouche)
     NATURES = {"engin": "engin", "ponctuel": "étançon", "lineaire": "file d'étais", "surfacique": "stock"}
@@ -365,8 +368,11 @@ class Note(_Textes):
         S, st, lead = self.S, self.s_tab, self.lead
         self.titre(d, fr, titre)
         fr.down(8)
-        xs, x = [], fr.x
-        for ent, w, al in cols:
+        xs, x, cols = [], fr.x, list(cols)
+        for i, (ent, w, al) in enumerate(cols):
+            if i and al == "left" and cols[i - 1][2] == "right":     # (un texte ne se colle pas au nombre qui le précède)
+                x, w = x + ECART_COL, w - ECART_COL
+                cols[i] = (ent, w, al)
             xs.append(x)
             self.tx(d, x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, S_TAB_H, S.mut, al)
             x += w
@@ -457,7 +463,8 @@ class Note(_Textes):
         if nv:
             objets = [{"zone_fissuree": "zone fissurée ", "torsion": "torsion "}.get(v["famille"], "") + ME.a_la_francaise(v["objet"])
                       + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
-            reserves.append(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — " + " ; ".join(objets))
+            reserves.append(EC.compte(len(nv), "ligne non vérifiée", "lignes non vérifiées") + " : paramètre à transcrire ou donnée absente — "
+                            + " ; ".join(objets))
         reserves += ["À vérifier — " + a for a in C.avis]     # une fiche d'acier au f enregistré au-dessus de la table (etat.avis_materiau)
         for txt in reserves:
             y -= 10
@@ -466,7 +473,7 @@ class Note(_Textes):
         # le plancher, puis les charges : repliés sur toute la largeur (LA règle des coupures du kit), jamais tronqués
         # (lot DH, étape 3 : « Charges : E1 … (P1 45, P2… » s'écrit en entier) ; les colonnes commencent dessous
         y -= 12 - S_DATA * 1.4
-        for txt in (C.ligne_plancher(), C.ligne_charges()):
+        for txt in (C.ligne_plancher(), *C.lignes_charges()):
             for ln in self.plier(txt, S.f_b, S_DATA, W - 2 * M):
                 y -= S_DATA * 1.4
                 self.poser(d, M, y, ln, S.f_b, S_DATA, S.ink)
@@ -529,7 +536,7 @@ class Note(_Textes):
         note = None
         if len(els) > 13:
             reste = [e for e in els if e not in montres]
-            note = f"+ {len(reste)} élément(s) non montrés, tous ≤ {_pct(max(e['taux'] for e in reste))}"
+            note = f"+ {EC.compte(len(reste), 'élément non montré', 'éléments non montrés')}, taux ≤ {_pct(max(e['taux'] for e in reste))}"
         w = fr.w
         lm, lmr, lv, lvr = ME.libelles_efforts(C.plancher.type, getattr(C.plancher, "nature", "service"))
         cols = [("ÉLÉMENT", 42, "left"), (f"{lm} {unite}", 38, "right"), (lmr, 32, "right"), ("η", 26, "right"),
@@ -628,7 +635,8 @@ class Note(_Textes):
             txt = "Aucune charge posée."
         nv = [v for v in res.get("non_verifies") or [] if res["statut"] == "nok" or not v.get("a_verifier")]
         if nv:
-            txt += f" {len(nv)} ligne(s) restent non vérifiées (paramètre à transcrire ou donnée absente) : la conformité est sous cette réserve."
+            txt += (f" {EC.compte(len(nv), 'ligne reste non vérifiée', 'lignes restent non vérifiées')} (paramètre à transcrire ou donnée "
+                    "absente) : la conformité est sous cette réserve.")
         lignes = self.plier(txt, S.f_b, 6.6, w - 16)
         h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
         y0 = BAS
@@ -769,9 +777,9 @@ class Methode(_Textes):
         cases = [("CAS", cas["nom"], ident or "—", 0.16),
                  ("PLANCHER", TYPES[pl["type"]] + " · L " + EC.saisie(pl["L"], 2) + " m",
                   "largeur " + (_fmt(C.plancher.B) if pl["type"] == "hourdis" else EC.saisie(pl[pl["type"]]["largeur"], 2)) + " m", 0.20),
-                 ("CHARGES", f"{n_eng} engin(s), {n_aut} autre(s)",
+                 ("CHARGES", f"{EC.compte(n_eng, 'engin')}, {EC.compte(n_aut, 'autre')}",
                   C.charges_courtes(lambda t: string_width(t, S.f_b, 6.2) <= w * 0.26 - 12), 0.26),
-                 ("RÉPARTITEURS", f"{n_pl} plateau(x), {n_fi} filière(s)", "", 0.15),
+                 ("RÉPARTITEURS", f"{EC.compte(n_pl, 'plateau', 'plateaux')}, {EC.compte(n_fi, 'filière')}", "", 0.15),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.12),
                  ("ÉCHELLE DU PLAN", ech, "A4 paysage", 0.11)]
         GAB.peindre_cartouche(d, S, cases, M, M, w, CART_H, GAB.NOM_ET_IDENT)     # (le nom du cas, le projet : champs libres)

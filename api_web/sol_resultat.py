@@ -443,7 +443,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
         if pts:
             vues.append({"cle": "cpt", "titre": f"Courbes CPT · {r_t['nom']}", "court": "CPT",
                          "svg": DS.ecran(DS.cpt, "sol_cpt", R.donnees_cpt(pts, p["nappe"]), f"{r_t['nom']} — courbes CPT et classification"),
-                         "legende": "q<sub>c</sub>, f<sub>s</sub> et I<sub>c</sub> (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
+                         "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
     if len(f["sondages"]) > 1:
         par_index = {r["index"]: r for r in rs}
         cols = [{"nom": s["nom"], "couches": [{"h": x["h"], "nom": SS._nom_couche(x), "M": x["M"], "M_saisi": SM._module_saisi(f, s, j)}

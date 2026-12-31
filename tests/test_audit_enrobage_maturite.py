@@ -63,6 +63,11 @@ def bib(**k):
     return B.consulter("enrobages", {kk: str(v) for kk, v in k.items()})
 
 
+def saisie(o):
+    """Le HTML des champs (31/12/2026 — la suite SUIT : ils sont dans le cadre du calcul, plus au-dessus du tableau)."""
+    return o["barre"] + o["tableau"]
+
+
 def memes(a, b):
     """Deux listes de températures égales (nan = nan)."""
     return len(a) == len(b) and all((math.isnan(x) and math.isnan(y)) or x == y for x, y in zip(a, b))
@@ -241,12 +246,12 @@ chk("PBB-11 · la règle (dessin_age.haut) : 10,7286 → 10,8 ; 10,7 pile reste 
 # ====================================================================================================== PBB-13
 print("\n=== PBB-13 · le menu « Exposition » ne colle plus le libellé belge à la classe ===")
 o13 = bib(element="poutre")
-opts13 = re.findall(r'<option value="(X[^"]*)"[^>]*>([^<]*)</option>', o13["barre"])
+opts13 = re.findall(r'<option value="(X[^"]*)"[^>]*>([^<]*)</option>', saisie(o13))
 chk("PBB-13 · options : avant « XD2 · ES1, ES3 », « XS3 · EE4, ES4 »… ; après la classe EN 206 seule (« XD2 », « XS3 »), aucune « · E »",
     len(opts13) == 11 and all(t == k for k, t in opts13), opts13)
 o13b = bib(element="poutre", exposition="XD2")
 chk("PBB-13 · le libellé belge passe dans l'aide, au niveau de la COLONNE du tableau 4.4N : « colonne XD2/XS2 … ES1, ES3 »",
-    "colonne XD2/XS2 du tableau 4.4N" in html.unescape(o13b["barre"]) and "ES1, ES3" in html.unescape(o13b["barre"]))
+    "colonne XD2/XS2 du tableau 4.4N" in html.unescape(saisie(o13b)) and "ES1, ES3" in html.unescape(saisie(o13b)))
 
 # ====================================================================================================== PBB-14
 print("\n=== PBB-14 · l'ancien dessin d'enrobage : c_min nommé juste, aucun étrier pour une dalle ===")
@@ -340,7 +345,7 @@ print("\n=== PBB-19 · le menu « Durée » écrit le critère du tableau de l'�
 
 
 def durees(o):
-    return dict(re.findall(r'<option value="(R\d+)"[^>]*>([^<]*)</option>', o["barre"]))
+    return dict(re.findall(r'<option value="(R\d+)"[^>]*>([^<]*)</option>', saisie(o)))
 
 
 chk("PBB-19 · dalle : avant « R 60 » au menu (« REI 60 » au résultat), après « REI 60 »", durees(bib(element="dalle", feu="R60"))["R60"] == "REI 60")

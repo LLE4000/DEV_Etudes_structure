@@ -36,6 +36,7 @@ import importlib.util
 import json
 import os
 import random
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -70,6 +71,14 @@ def js(x) -> str:
 GEL = Gel("charges_plancher_parite")
 with open(os.path.join(RACINE, "tests", "parite_gelee", "plancher_ecran.json"), encoding="utf-8") as fh:
     ECRAN = json.load(fh)
+
+
+def mots_du_gel(t):
+    """Un résultat avec les mots d'AVANT (écart NOMMÉ, 31/12/2026, charte E29 : un nombre et ce qu'il compte s'accordent) :
+    « pour une charge — sa réaction », « pour 3 charges — leur réaction » s'écrivaient « pour 3 charge(s) — leur réaction ».
+    Rien d'autre du résultat n'a changé : l'empreinte gelée revient au bit près."""
+    t = t.replace("pour une charge — sa réaction d'appui", "pour 1 charge(s) — leur réaction d'appui")
+    return re.sub(r"pour (\d+) charges — leur réaction d'appui", r"pour \1 charge(s) — leur réaction d'appui", t)
 
 
 def relu(x):
@@ -259,7 +268,7 @@ for nom, etat in CAS:
         ecarts.append((nom, "le site ne calcule plus", site.get("erreur")))
         continue
     r_site = site["res"]
-    if not GEL.tenir(f"1 · {nom}", relu(r_site)):
+    if not GEL.tenir(f"1 · {nom}", json.loads(mots_du_gel(js(r_site)))):
         ecarts.append((nom, "résultats différents"))
         continue
     stats["calc"] += 1

@@ -43,7 +43,7 @@ de calcul) et ``conclusion_posee`` (page, colonne).
 """
 import dataclasses
 
-from ndc_pdf.kit import Frame, mix
+from ndc_pdf.kit import ECART_COL, Frame, mix
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -209,6 +209,9 @@ class NoteA3:
         larg = tab.largeurs or ([0.34] + [(0.66 / (n - 1))] * (n - 1) if n > 1 else [1.0])
         ws = [fr.w * f for f in larg]
         xs = [fr.x + sum(ws[:i]) for i in range(n)]
+        for i in range(2, n):                       # (après la première colonne : « N° » garde son libellé près de lui)
+            if i not in tab.droite and i - 1 in tab.droite:
+                xs[i], ws[i] = xs[i] + ECART_COL, ws[i] - ECART_COL
         fr.down(LEAD_TAB)
         if dessiner:
             for i, (ent, x, w) in enumerate(zip(tab.entetes, xs, ws)):

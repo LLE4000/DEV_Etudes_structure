@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "0fe153ea07cc7bd8b8a059daaf787ea25631e867f8055d8dc0b993788544422e",
+ "sha256": "8e0b03205bd4bff8e7b81224ef053be08372fb8ac1149234d7c5c60bf1ed22a1",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -527,8 +527,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "52e29c698aee6ca91029704a1a3d8c3c9d37fa7ca19a7fa0618ea5d25b8e9e2e",
-  "octets": 2262696,
+  "sha256": "f3f1d0b6b7db96e0624de76909d7d8afa7dd9d8051e182a8a426b0ca5816bdf1",
+  "octets": 2264430,
   "reportlab": "5.1.0",
   "fichiers": 141,
   "modules": [
@@ -580,9 +580,9 @@
   "prix_grues": "9116a2876bd1427a",
   "profil": "c9d23d5007d26df2",
   "saf": "17afe6099ca954b2",
-  "sol": "c9f2a4dbf200284b",
+  "sol": "7a6e173c3cad8196",
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "7763262f26ffb271"
+ "version": "07eec53fcb734b3a"
 }

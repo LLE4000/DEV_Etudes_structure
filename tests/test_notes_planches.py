@@ -270,7 +270,7 @@ MODULES = {
             [("nom", "Dalle parking"), ("type", "Dalle"), ("feu", True), ("r", "R60"), ("classe_expo", "XD3/XS3"), ("classe_struct", "S5"), ("diam_barre", 12)],
             [("nom", LONG), ("type", "Voile"), ("feu", True), ("r", "R120"), ("classe_expo", "XC2/XC3"), ("diam_barre", 10), ("delta_dev", 5)])}),
     "armatures": Module(ecran=A, note=note_armatures, liste="reperes", dit=dit_armatures, verdict=lambda e: any(r["As_req"] for r in e["reperes"]), permis=_taux_armatures,
-                        titre="Note de calcul — Tableau des armatures", rien="aucun repère", etats=lambda x: {
+                        titre="Note de calcul — Armatures", rien="aucun repère", etats=lambda x: {
         "douze Ø40 sans besoin": bati(A, [("nom", LONG), ("mode", "barres"), ("As_req", 0), ("d", 40), ("n", 12)]),
         "une nappe serrée": bati(A, [("mode", "nappe"), ("As_req", 12000), ("d", 40), ("espacement", "libre"), ("e_libre", "5")])}),
     "catalogue": Module(ecran=CT, note=note_catalogue, liste="recherches", dit=dit_catalogue, titre="Catalogue des profilés", rien="aucun profilé", etats=lambda x: {

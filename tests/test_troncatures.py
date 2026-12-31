@@ -98,7 +98,7 @@ DECOUPES = {
                                             #  entiers ; D14)
     "acier/note_a3/mise_en_page.py": 1,
     "plancher/charges/note.py": 1,          # (P10, étape 4 : la grue et le SAF replient ou disent ce qu'ils retirent ;
-}                                           #  le plancher, sélection DITE — « + N élément(s) non montrés » —, justifié tel quel)
+}                                           #  le plancher, sélection DITE — « + N éléments non montrés » —, justifié tel quel)
 SEUIL_CARACTERES = 10
 _NOM_DESSIN = ("note", "dessin", "schema", "croquis", "rapport", "scene", "vue")
 
@@ -328,9 +328,9 @@ chk(f"mutation — un fichier qui tronque un titre par d.fit : le cliquet rougit
     ("api_web/note_mutee.py", 1) in nouveaux_m, nouveaux_m)
 # la découpe de la case « CHARGES » remise : le cliquet des découpes rougit
 _src_pl = open(os.path.join(RACINE, "plancher/charges/note.py"), encoding="utf-8").read()
-_mute_pl = _src_pl.replace("C.charges_courtes(lambda t: string_width(t, S.f_b, 6.2) <= w * 0.26 - 12)", "C.ligne_charges()[:70]")
+_mute_pl = _src_pl.replace("C.charges_courtes(lambda t: string_width(t, S.f_b, 6.2) <= w * 0.26 - 12)", "C.lignes_charges()[0][:70]")
 D_m = dict(D, **{"plancher/charges/note.py": len(decoupes_source(_mute_pl, "plancher/charges/note.py"))})
-chk(f"mutation — « ligne_charges()[:70] » remis dans la case CHARGES du plancher : le cliquet des découpes rougit "
+chk(f"mutation — « lignes_charges()[0][:70] » remis dans la case CHARGES du plancher : le cliquet des découpes rougit "
     f"({D_m['plancher/charges/note.py']} > {DECOUPES['plancher/charges/note.py']})", _mute_pl != _src_pl
     and D_m["plancher/charges/note.py"] > DECOUPES["plancher/charges/note.py"], D_m["plancher/charges/note.py"])
 # une liste qui retombe au-dessus de son plus bas : le contrôle de l'histoire rougit (une liste versée puis remontée)

@@ -400,7 +400,7 @@ def _style():
     place qui manque est notée (``_Blocs.manque``) et rien n'est écrit — ``document`` fait alors de la place (la coupe
     moins haute) ou reporte les observations en fin de planche. Hériter du style est l'extension du kit : il ne change
     pas."""
-    from ndc_pdf.styles import Encre
+    from ndc_pdf.styles import AERATIONS, Encre
 
     class StyleNote(Encre):
         # le propriétaire, 13/11/2026 (« je préférais l'ancienne note », deux retouches) : le symbole d'une ligne
@@ -408,7 +408,7 @@ def _style():
         # ligne de l'accolade « A_s,min = max { … } » avec son « = » à côté de son calcul (le kit les aligne tous)
         sym_col_v = SYMBOLE_COLLE
         cases_align = EGALITES_ALIGNEES
-        planche_suite = True
+        planche_suite, aerations, donnees_libres = True, AERATIONS, True
 
         def _data(self, d, ms, x, y, w, blocs, *a, **k):
             bas = super()._data(d, ms, x, y, w, blocs, *a, **k)

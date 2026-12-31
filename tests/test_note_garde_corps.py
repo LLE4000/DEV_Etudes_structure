@@ -148,7 +148,8 @@ for nom, e in ETATS.items():
             ecarts.append((nom, i, "lignes", len(lignes), len(site["elements"])))
         for (nom_l, piece, niv, txt), el in zip(lignes, site["elements"]):
             n_lignes += 1
-            if not O.present(O.pct_note(el["taux"]), p1) or niv != C.niveau(el["taux"]):
+            # (31/12/2026 — le contrôle SUIT l'espace d'un tableau) la colonne d'après s'est écartée : pdftotext colle parfois « 8% »
+            if not any(O.present(x, p1) for x in (O.pct_note(el["taux"]), O.pct_note(el["taux"]).replace(" ", ""))) or niv != C.niveau(el["taux"]):
                 ecarts.append((nom, i, nom_l, txt, O.pct_note(el["taux"])))
             elif txt != O.pct_note(el["taux"]):
                 bords.append((nom, c.get("nom"), nom_l, txt, O.pct_note(el["taux"])))

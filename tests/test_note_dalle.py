@@ -860,11 +860,12 @@ finally:
 chk("mutation · le kit tel quel (symbole au milieu de la colonne, « = » alignés) : les deux contrôles rougissent",
     any(not 4.0 <= x[1] <= 12.0 for x in m_sv) and bool(m_al), (m_sv[:2], m_al[:1]))
 from api_web import note_poutre as NP_  # noqa: E402
-# (29/12/2026, étape 5 — la suite SUIT : le style « de la poutre » se lisait sur l'ancien générateur, retiré ; c'est celui de
-#  la note des poutres du site)
-chk("… et les autres notes du kit gardent sa mise en page (la planche de la poutre : symbole à 52 % de la colonne, « = » "
-    "alignés)", NP_._style().sym_col_v == 0.52 and NP_._style().cases_align is True
-    and N._style().sym_col_v == 1.0 and N._style().cases_align is False, "")
+from ndc_pdf.styles import Encre as ENCRE_  # noqa: E402
+# (31/12/2026 — la suite SUIT : la note des poutres prend les deux retouches de la dalle, « toutes nos règles de jeu doivent être
+#  aussi appliquées dans poutre », charte E15 ; elle les LIT dans note_dalle, sans les recopier. Le kit, lui, garde les siennes)
+chk("… la note des poutres a les deux mêmes retouches, lues dans celle de la dalle ; le kit garde sa mise en page (symbole à "
+    "52 % de la colonne, « = » alignés)",
+    [(x.sym_col_v, x.cases_align) for x in (N._style(), NP_._style(), ENCRE_())] == [(1.0, False), (1.0, False), (0.52, True)], "")
 
 
 # ---------------------------------------------------------------- 6. le PDF, lu par pdftotext ; le routeur
