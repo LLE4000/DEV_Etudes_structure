@@ -41,6 +41,7 @@ H_TEMPERATURES = 220.0            # unités du dessin : la hauteur du tracé des
 class Planche(FI.PlancheAFigures):
     LEGENDE_GARDE = "Résistance du béton au jeune âge : EN 1992-1-1 §3.1.2, en âge équivalent à 20 °C."
     TITRE_MINI = 7.0
+    title_gap = FI.PlancheAFigures.TITRE_AERE
 
 
 S = Planche()

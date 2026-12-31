@@ -36,6 +36,7 @@ H_COUPE, H_COUPES = 250.0, 410.0  # pt : la hauteur que peut prendre une coupe s
 class Planche(FI.PlancheAFigures):
     LEGENDE_GARDE = "Taux d'armature : masse d'acier, chutes et ligatures comprises, rapportée au volume de béton."
     TITRE_MINI = 7.0              # (un nom de soixante lettres, et « (suite) »)
+    title_gap = FI.PlancheAFigures.TITRE_AERE
 
 
 S = Planche()
