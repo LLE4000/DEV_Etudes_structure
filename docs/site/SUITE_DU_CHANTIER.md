@@ -1037,6 +1037,21 @@ vu les photos et donné son accord.
 - Moins d'attente, aux mêmes résultats : « Proposer » du générateur SAF passe de 21,0 à 10,5 s, le choix d'un tube
   rectangulaire de 14,7 à 7,2 s, hors navigateur (`f671b690`, `c1d8c2f3` ; `mesures/2026-12-31_moins_d_attente.md`).
 
+**Le 31/12/2026, une troisième livraison** (branche `rs/six-notes`), à la demande du propriétaire :
+
+- les six notes PDF qui manquaient (`6b0c3c44`) : les vingt modules ont la leur ;
+- les tableaux des bibliothèques : au-dessus, seulement ce qui en ouvre un autre (`356c1aaf` ; E30 de
+  `CHARTE_ERGONOMIE.md`, `BIBLIOTHEQUES.md` § 11) ;
+- la mise en page des notes, relue sur un document unique qui en porte une de chaque module (E31 ; `CHARTE_GRAPHIQUE.md`,
+  § 8). Ce que cette relecture propose, et que le propriétaire tranche :
+  - le garde-corps et le plancher en A3, comme les notes de l'acier (trois colonnes serrées sur une page A4 aujourd'hui) ;
+  - leurs textes de méthode, une page du plancher et une colonne du garde-corps : les garder dans la note, ou les laisser
+    à l'écran ;
+  - le récapitulatif des notes de l'acier, qui continue dans la colonne suivante (choix du 12/12/2026) : le garder entier ;
+  - la même page de garde partout (le garde-corps, le plancher et le prix des grues n'en ont pas) ;
+  - la courbe de la maturité, répétée à l'identique sur la seconde page ;
+  - les longs textes « Écarts relevés dans le classeur » des fondations de grues.
+
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
 cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la

@@ -936,3 +936,14 @@ Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat
   fiche cité dans une phrase (« À vérifier — Plaque de grue composite · 1000 × 1000 · déclarée rigide sous T1 … ») y prenait
   l'espace des milliers, à côté du même nom écrit tel quel dans la liste et dans la note — `api_web/plancher._noms_fiches`,
   `commun.phrase(…, noms=…)`, `tests/test_recalcul_plancher_ecran.py` (09).
+
+## 17 · La note relue le 31/12/2026
+
+- **Un nombre et ce qu'il compte s'accordent** (E29 de `docs/site/CHARTE_ERGONOMIE.md`) : « 10 lignes non vérifiées »,
+  « 4 plateaux, 1 filière » — plus aucun « (s) » ni « (x) » dans la note, ni dans la phrase du moteur sur le tranchant
+  des charges sans voisin (`ecriture.compte`).
+- **Les charges et les répartiteurs ont chacun leur ligne**, sous le verdict ; un même répartiteur se dit une fois, avec
+  tous ses appuis (« E1.P1, E1.P2 : Tôle acier S235 »).
+- **Le nom d'un répartiteur ne touche plus le nombre** qui le précède, dans le tableau des charges (`ndc_pdf/kit.ECART_COL`).
+- **À trancher par le propriétaire** : cette note et celle du garde-corps restent les plus denses du site (trois colonnes
+  sur une page A4, des textes de 5 à 7 pt) ; un format A3, comme les notes de l'acier, leur donnerait la place.

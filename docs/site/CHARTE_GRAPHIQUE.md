@@ -260,6 +260,19 @@ Jusqu'au 29/12/2026 la charte portait quatre tailles de plus, `ASM_TABLEAU`, `AS
 `ASM_FORMULE` (6,5, 5,6, 5,6 et 6 pt) : celles des tableaux de l'ancienne note A4 des assemblages, que le site
 n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5).
 
+### L'air d'une planche A4
+
+*31/12/2026, après la relecture d'une note de chaque module, côte à côte.*
+
+- **`AERATIONS`** (`ndc_pdf/styles.py`) : huit réglages, du plus aéré au plus serré — l'espace au-dessus d'un titre
+  (19 à 13 pt), celui qui suit une ligne « libellé, valeur » (3 à 0 pt), et si un verdict garde la ligne qu'il juge. Une
+  section prend le plus aéré qui n'AJOUTE aucune page à la mise en page d'avant, qui est le dernier des huit : une note ne
+  s'allonge donc jamais. Les notes des poutres, des dalles, du bois et du SAF s'en servent.
+- **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
+  reste avec la valeur qu'elle explique.
+- **`ECART_COL`** (7 pt, `ndc_pdf/kit.py`) : dans un tableau, un texte calé à gauche qui suit un nombre calé à droite
+  s'en écarte. Les tableaux du kit A4, des notes A3 et de la note du plancher le lisent.
+
 ### Changer une chose
 
 - **La police du texte de toutes les notes** : `TEXTE`, avec `GRAS` et `ITALIQUE` qui vont ensemble. Le nom doit être
@@ -304,7 +317,8 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 ### Ce que cette charte ne gouverne pas encore
 
 - **les 240 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
-- **les interlignes et les couleurs** des notes : la mise en page est `ndc_pdf/styles.Style`, la palette, une seule,
+- **les interlignes et les couleurs** des notes (l'air d'une planche mis à part, ci-dessus) : la mise en page est
+  `ndc_pdf/styles.Style`, la palette, une seule,
   est la classe `Encre` au pied du même fichier ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du
   SVG), le même qu'à l'écran. Leur police, elle, est celle de la charte (`TEXTE`, `GRAS`).

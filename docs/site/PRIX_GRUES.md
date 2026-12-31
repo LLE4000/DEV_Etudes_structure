@@ -82,7 +82,10 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
   questions, réglages, historique ; la case choisie (revenir au prix du loueur, marquer à vérifier, motif).
 - Page Fondations : grille (sans / avec démolition), détail d'une case (bande min–max, chantiers, valider, écarter,
   corriger, revenir au calcul automatique).
-- Rapport PDF d'une grue et du projet ; présentation « ? » ; liste « À faire ».
+- Rapport PDF d'une grue et du projet ; présentation « ? » ; liste « À faire ». *(Révision du 31/12/2026)* le total se lit
+  sur la première page : l'encadré « Ce qui est calculé » est passé au pied, en petit, sur deux colonnes ; les prix
+  forcés et les points d'attention se rangent côte à côte quand ils sont courts ; l'unité et la source d'une ligne ne
+  touchent plus le nombre qui les précède. Le rapport d'une grue courante passe de deux pages à une.
 
 ## 6. L'échange annuel avec les loueurs (§ 7, lot du 15/11/2026)
 

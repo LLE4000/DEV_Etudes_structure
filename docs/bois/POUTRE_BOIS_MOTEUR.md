@@ -215,7 +215,8 @@ TOUJOURS celle de la note du site, comme pour les autres modules (`docs/site/MOD
 
 **La garde** : une ligne de sommaire par poutre — « P1 — 75 × 225 mm · C24 épicéa · L = 4,00 m », le type de bois, sa
 norme, « η max 56,2 % » (le η du verdict de l'écran, au dixième), la pastille VÉRIFIÉ / À LA LIMITE / NON VÉRIFIÉ (les
-seuils du site : `acier/garde_corps/membres.statut`).
+seuils du site : `acier/garde_corps/membres.statut`). Depuis le 31/12/2026, l'en-tête de la planche ne redit que
+« η max 56,2 % » : le bois et sa norme y sont déjà, dans le titre et dans la colonne de gauche.
 
 **La planche** : à gauche, la section (le fil ou les lamelles) et le schéma statique (les appuis, la charge, L, le
 maintien), puis quatre blocs de données — POUTRE (section, portée, appui, maintien, classe de service, limites), BOIS

@@ -935,10 +935,12 @@ devant un doute, demander « la note PDF ou l'écran ? » avant de refaire un do
 - **Retouche 1 — le symbole collé à sa valeur.** Dans une ligne « Moment inférieur Y  M_y,inf  35,0 kNm » (et
   « Contrainte admissible τ_adm,I 0,56 N/mm² »), le kit posait le symbole au milieu de la colonne, loin de sa valeur ; il
   est maintenant collé à elle (8 pt). `ndc_pdf.styles.Style.sym_col_v` (0,52 par défaut : les autres notes ne changent
-  pas), mis à 1.0 par le style de la note de la dalle (`note_dalle.SYMBOLE_COLLE`).
+  pas), mis à 1.0 par le style de la note de la dalle (`note_dalle.SYMBOLE_COLLE`) — et par celui de la note des poutres,
+  qui lit la même constante, depuis le 31/12/2026 (E15).
 - **Retouche 2 — les « = » de l'accolade.** Dans « Section d'acier min » (A_s,min = max { … }), le kit alignait les « = »
   des trois lignes, ce qui laissait un trou entre « 0,0013 · 1000 · 200 » et « = 260 » ; chaque ligne a maintenant son
-  « = » à côté de son calcul (`Style.cases_align`, faux pour la dalle seule : `note_dalle.EGALITES_ALIGNEES`).
+  « = » à côté de son calcul (`Style.cases_align`, faux pour la dalle : `note_dalle.EGALITES_ALIGNEES` ; pour la poutre
+  aussi depuis le 31/12/2026).
 - **DAL8 — à l'écran, la part calculée et l'enrobage.** Dans la colonne des résultats, la ligne « Hauteur » disait la
   somme (« h_min = 16,1 cm ≤ h = 20 cm ») ; elle la détaille : « h_min = 12,6 + 3,5 = 16,1 cm ≤ h = 20 cm » — h_u,min (la
   part calculée) + y_G (l'enrobage mécanique), les termes de la formule « h_min » que le moteur nomme, écrits comme la

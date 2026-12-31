@@ -879,3 +879,7 @@ naturel. Le calcul n'a pas changé.
 
 **Les courbes d'un essai** : un essai SANS frottement ne montre plus un cadre vide à la place de f_s, et les axes portent
 leurs indices (q_c, f_s, I_c).
+
+**Le nom d'une couche mince** : un nom à deux mots (« Argile ferme / raide ») qui ne tient pas dans sa bande ne garde que
+le premier (« Argile ferme »), à l'écran comme dans la note — il se coupait en « Argile ferme / r… ». Le tableau à côté
+porte le nom entier.

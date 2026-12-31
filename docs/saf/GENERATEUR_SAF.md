@@ -285,6 +285,8 @@ Le cahier des charges version 4 est le seul du lot 5 (il remplace les versions 1
   moteur Dalles, « Principe d'armatures, pas un plan d'exécution. »), Comparaison avec SCIA, l'annexe sol. Le texte des
   dessins fait 7 pt au moins imprimé (le dessin est grossi jusqu'à ce que ce soit vrai). Les notes SCIA jointes vont à la
   fin du PDF (`pdf_reunion.reunir`) ; un PDF illisible n'empêche pas la note, l'écran le dit.
+  *(Révision du 31/12/2026)* le volume de béton est une ligne de « Dalle et sol », avec son calcul : seul dans son bloc,
+  il ouvrait une page de suite presque vide.
 
 **Points signalés (choix faits seul, cahier « prends la solution la plus simple qui respecte le document »)**
 
