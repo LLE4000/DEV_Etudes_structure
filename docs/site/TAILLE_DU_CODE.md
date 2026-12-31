@@ -967,3 +967,46 @@ ordinaire ; un défaut de lecture d'un nombre négatif est corrigé dans les pri
   ne parcourait.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 169 753 (−31 887, −15,8 %) ; les tests, à part : 157 268 →
   151 424.
+
+## Mesure du 30/12/2026 — le rangement de nuit (commit 0204521f)
+
+Les restes de l'audit d'après migration (A2 à A6 du plan, `SUITE_DU_CHANTIER.md` ; la mesure :
+`docs/site/mesures/2026-12-30_rangement_de_nuit.md`). Rien de ce que le site calcule, affiche ou imprime ne change. Le
+tableau se lit face à l'étape 7.
+
+| Module | Lignes de code | Avec commentaires | Fichiers | Écart depuis l'étape 7 (commit 29cc1f56) |
+|---|---:|---:|---:|---:|
+| Poutres béton armé | 2 659 | 4 050 | 11 | −64 |
+| Dalles et prédalles | 3 996 | 6 457 | 17 | −109 |
+| Charges sur plancher | 6 760 | 9 469 | 28 | −47 |
+| Fondations de grues | 5 768 | 7 972 | 21 | −76 |
+| Taux d'armature | 2 240 | 3 158 | 9 | −27 |
+| Enrobage | 1 107 | 1 595 | 7 | +15 |
+| Maturité du béton | 3 123 | 4 491 | 10 | −33 |
+| Tableau des armatures | 889 | 1 279 | 6 | −18 |
+| Données béton | 1 170 | 1 701 | 12 | −3 |
+| Choix de profilé | 11 416 | 17 166 | 41 | −172 |
+| Catalogue des profilés | 2 271 | 3 287 | 10 | −5 |
+| Cornières | 4 045 | 6 189 | 16 | −89 |
+| Flambement | 1 428 | 2 048 | 8 | −77 |
+| Assemblages métalliques | 23 943 | 35 295 | 152 | −28 |
+| Soudures | 13 929 | 19 111 | 42 | −39 |
+| Garde-corps | 6 352 | 8 846 | 15 | −91 |
+| Poutres bois | 2 348 | 3 565 | 11 | −64 |
+| Rigidité du sol | 5 238 | 7 472 | 16 | −8 |
+| Générateur SAF | 7 026 | 9 854 | 28 | −83 |
+| Prix des grues | 5 688 | 7 121 | 22 | −20 |
+| Bibliothèques (béton, acier, autres) | 11 950 | 16 091 | 44 | −162 |
+| Code commun (écran, note PDF, construction) | 27 840 | 39 746 | 140 | −371 |
+| **Total du site** | **151 186** | **215 963** | **666** | **−1 571** |
+| Outils, maquettes et scripts des docs (hors site) | 16 993 | 21 442 | 101 | −3 |
+| Tests (hors site) | 151 571 | 194 493 | 383 | +147 |
+
+- **Hors tests : 169 753 → 168 179 (−1 574) ; les tests, à part : 151 424 → 151 571 (+147).**
+- **Ce qui part** : les petites copies hors des assemblages — les gestes d'une liste d'éléments, l'identification d'une
+  note, les formules du béton armé, les traits des dessins, le gabarit des notes en paysage —, le second lecteur du
+  catalogue, et les imports, variables et textes que rien n'employait.
+- **Ce qui s'ajoute** : les en-têtes des fichiers nés du découpage de trois écrans (plancher, soudures, sol : quatorze
+  fichiers au lieu de trois) ; aux tests, `tests/test_branches_rares.py` et `tests/mutations.py`.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 168 179 (−33 461, −16,6 %) ; les tests, à part : 157 268 →
+  151 571.

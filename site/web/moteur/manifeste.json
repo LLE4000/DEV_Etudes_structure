@@ -511,7 +511,6 @@
   "sol/theorie.py"
  ],
  "avec_numpy": [
-  "catalogue",
   "corniere",
   "garde_corps",
   "plancher",
