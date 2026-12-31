@@ -154,7 +154,7 @@ def groupes_sondage(r: Dict, p: Dict) -> List[tuple]:
             g1.append(_fx(["q_net", "q (pression brute)"], _qnet(det)))
     out = [("Pression sous la semelle", g1), _tassement(det, "Tassement au centre · borne basse des modules", p)]
     if any(c.get("M_haut") and c["M_haut"] != c.get("M") for c in r["couches"]):
-        out.append(_tassement(r["zones"]["centre"]["detail_haut"], "Tassement au centre · borne haute des modules (M haut de l'import)", p))
+        out.append(_tassement(r["zones"]["centre"]["detail_haut"], "Tassement au centre · borne haute des modules", p))
     ok = r["k_haut"] > 0
     return out + [("Encadrement", [_fx(["k_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['k_bas'], r['k_haut'])} MN/m³")),
                                    _fx(["w_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['w_bas'], r['w_haut'], 1)} mm"))])]
@@ -443,7 +443,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
         if pts:
             vues.append({"cle": "cpt", "titre": f"Courbes CPT · {r_t['nom']}", "court": "CPT",
                          "svg": DS.ecran(DS.cpt, "sol_cpt", R.donnees_cpt(pts, p["nappe"]), f"{r_t['nom']} — courbes CPT et classification"),
-                         "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
+                         "legende": "q<sub>c</sub>, f<sub>s</sub> et I<sub>c</sub> (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)"})
     if len(f["sondages"]) > 1:
         par_index = {r["index"]: r for r in rs}
         cols = [{"nom": s["nom"], "couches": [{"h": x["h"], "nom": SS._nom_couche(x), "M": x["M"], "M_saisi": SM._module_saisi(f, s, j)}

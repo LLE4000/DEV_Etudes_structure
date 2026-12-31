@@ -34,7 +34,7 @@ def _groupes(groupes: Sequence[tuple]) -> List[Dict]:
     « retenu » : le résultat le dit —, la note commune à plusieurs une seule fois."""
     out, dites = [], set()
     for titre, lignes, *notes in groupes:
-        titre, _, quoi = titre.rstrip(")").partition(" · " if " · " in titre else " (")
+        titre, _, quoi = titre.partition(" · ") if " · " in titre else titre.rstrip(")").partition(" (")
         dit = [x for x in notes if x not in dites]
         dites.update(notes)
         out.append({"titre": titre, "items": ([("pr", RI.auto(quoi[0].upper() + quoi[1:]))] if " " in quoi else []) + NP.formules(lignes)
@@ -135,6 +135,8 @@ def _sondage(f: Dict, res: Dict, r: Dict, i: int) -> List[Dict]:
     groupes = SR.groupes_sondage(r, p)
     if len(groupes) == 3:                             # (une seule borne des modules : rien à encadrer)
         groupes = [groupes[0], ("Tassement au centre", *groupes[1][1:])]
+    else:
+        groupes[1:3] = [("Au centre, borne basse", *groupes[1][1:]), ("Au centre, borne haute", *groupes[2][1:])]
     cols = FI.colonnes(NP.COLONNE, ("z (m)", 30, "left"), ("Δσ (kPa)", 38, "right"), ("$σ'_{v0}$ (kPa)", 40, "right"), ("rapport", 32, "right"), ("M (MPa)", 36, "right"),
                        ("Δw (mm)", 36, "right"))
     tranches = {"titre": "Tranches sous l'assise", "items": [("tab", cols, [[("lab", t[0])] + [("num", x) for x in t[1:6]] for t in SR.tranches(f, r)],

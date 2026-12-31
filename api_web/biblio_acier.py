@@ -76,27 +76,15 @@ def _fiche(titre: str, symbole: str, valeur, unite: str, params: Dict, termes: S
     return f
 
 
-def _bande(valeur: str, unite: str, symbole_html: str, nom: str, phrase: str, avert: Sequence[str] = (), devant: str = "",
-           apres: str = "", bouton: Tuple[str, str] = ("lightbulb", "Pourquoi ?")) -> str:
+def _bande(valeur: str, unite: str, symbole_html: str, nom: str, phrase: str, avert: Sequence[str] = ()) -> str:
     """La bande sous le tableau (la forme de celle du béton) : la valeur retenue en grand, son symbole et son nom, la
-    phrase, les avertissements, le bouton qui ouvre la fiche. ``devant`` : ce qui précède la valeur (la vignette d'un
-    profilé) ; ``apres`` : une ligne sous la valeur (le plus léger qui satisfait les filtres). Une consultation de
-    l'acier n'écrit rien dans une note : ni « Inclure », ni « Utiliser cette valeur »."""
+    phrase, les avertissements, « Pourquoi ? ». Une consultation de l'acier n'écrit rien dans une note : ni « Inclure », ni
+    « Utiliser cette valeur »."""
     av = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{a}</span></div>' for a in avert)
-    ic, lib = bouton
-    return (f'<div class="bib-bande-v">{devant}<b class="bib-val">{valeur}<small>{unite}</small></b>'
+    return (f'<div class="bib-bande-v"><b class="bib-val">{valeur}<small>{unite}</small></b>'
             f'<div class="bib-bande-t"><span class="bib-sym">{symbole_html}</span><span class="bib-nom">{nom}</span>'
             f'<span class="bib-phr">{phrase}</span></div></div>'
-            f'<div class="bib-bande-b"><button type="button" class="btn" data-pourquoi="1">{C.icon(ic)}<span>{lib}</span></button></div>{apres}{av}')
-
-
-def _bloc(libelle: str, controle: str, aide: str = "") -> str:
-    """Un paramètre fait de PLUSIEURS boutons (pastilles, segments) : le paramètre de la barre du béton
-    (``BB._champ``), dans un ``<div>`` — un ``<label>`` renverrait un clic sur son libellé (ou entre deux pastilles) au
-    PREMIER bouton qu'il contient, qui changerait la valeur sans qu'on l'ait visé."""
-    h = BB._champ("", libelle, controle, aide)
-    assert h.startswith("<label") and h.endswith("</label>")
-    return "<div" + h[len("<label"):-len("</label>")] + "</div>"
+            f'<div class="bib-bande-b"><button type="button" class="btn" data-pourquoi="1">{C.icon("lightbulb")}<span>Pourquoi ?</span></button></div>{av}')
 
 
 def _tete_fiche(titre: str, sous: str) -> str:
@@ -233,8 +221,8 @@ def _sans_ligne_propre(nom: str) -> bool:
         return False
 
 
-AIDE_NUANCES = ("Un clic sur une case f<sub>y</sub> choisit la nuance et la tranche d'épaisseur ; f<sub>u</sub> a ses propres "
-                "tranches (la colonne allumée est celle de la valeur retenue).")
+LEGENDE_NUANCES = ('<p class="bbl-leg">Un clic sur une case f<sub>y</sub> choisit la nuance et la tranche d\'épaisseur ; f<sub>u</sub> a ses '
+                   "propres tranches (la colonne allumée est celle de la valeur retenue).</p>")
 
 
 def _lignes_anb(noms: Sequence[str]) -> str:
@@ -276,8 +264,8 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
     ref = lus.get(NUANCE_DEFAUT)
     j_fu = ref["fu_palier"] if ref and ref["fu_palier"] < len(fu_cols) else None
     # (révision du 01/12/2026) plus de menu « Nuance » ni de boutons d'épaisseur : une case f_y les choisit tous deux
-    # (la ligne et la bande d'épaisseur s'allument : js/biblio.js, axes « lc ») ; la barre ne garde qu'une aide
-    barre = BB._barre(f'<p class="bib-aide-l">{C.icon("info")}<span>{AIDE_NUANCES}</span></p>')
+    # (la ligne et la bande d'épaisseur s'allument : js/biblio.js, axes « lc ») ; l'aide est SOUS le tableau (31/12/2026) : cette
+    # rubrique n'a rien au-dessus
     # l'en-tête sur deux rangées (celui des Sections de la Bibliothèque Béton armé) : les paliers écrits court, leur texte
     # entier en infobulle ; la désignation de la ligne de l'ANB sous le nom de chaque nuance. Après β_w, la colonne ε
     # (comme avant le lot A), qui suit le palier retenu : ε = √(235 / f_y) de ce palier. f_vw,d reste dans la bande, la
@@ -309,7 +297,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
         cases += BB._td(C.fr(x["bw"], 2), {"nuance": n}) + BB._td(C.fr(NO.epsilon(x["fy"]), 2), {"nuance": n})
         titre = f'tableau {lg["tableau"]} ({lg["norme"]}), {lg["designation"]}'
         corps += f'<tr{on}><th class="nm" title="{C.esc(titre)}">{C.esc(n)}<br><small>{C.esc(lg["designation"])}</small></th>{cases}</tr>'
-    tableau = BB._tableau(th1 + th2, corps, "bib-nuances", axes="lc")
+    tableau = BB._tableau(th1 + th2, corps, "bib-nuances", axes="lc") + LEGENDE_NUANCES
     avert = []
     if a is None:
         avert.append(f"{C.esc(nuance)} : nuance absente de la table du site — aucune valeur n'est inventée.")
@@ -352,7 +340,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
         termes = [{"symbole": "f_y", "nom": "LIMITE D'ÉLASTICITÉ", "valeur": "—", "unite": "MPa", "regle": "nuance absente de la table du site"}]
         phrase = f"{C.esc(nuance)} · {C.esc(paliers[ep])} mm"
     val = C.fr(fy, 0) if fy is not None else "—"
-    return {"titre": "Nuances d'acier", "barre": barre, "tableau": tableau,
+    return {"titre": "Nuances d'acier", "barre": "", "tableau": tableau,
             "bande": _bande(val, "MPa", "f<sub>y</sub>", "limite d'élasticité", phrase, avert),
             "pourquoi": BB._pourquoi(f"Acier {C.esc(nuance)}", f"{REGLE_ANB} ; EN 1993-1-8 §4.5.3", termes, _symboles(sources), avert),
             "sources": BB._sources(*_symboles(sources)),

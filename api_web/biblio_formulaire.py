@@ -11,7 +11,8 @@ Poutres, Plaques et Sections partagent :
     dernier reste dans l'adresse pour le retour au Formulaire ;
   - les ONGLETS « Formulaire | Calculer » (le composant des onglets de la barre, css/bibliotheque.css : .bib-onglets) ;
   - les BRIQUES d'une fiche : le choix visuel, l'en-tête et ses boutons (« Ouvrir ce cas dans le calculateur »,
-    « Imprimer la fiche », « Lien direct »), les listes de formules, la légende, et la formule remplacée par ses valeurs.
+    « Imprimer la fiche », « Lien direct » — les SEULS de la fiche : depuis le 31/12/2026, aucune bande ne les répète sous
+    elle avec un résultat de l'exemple), les listes de formules, la légende, et la formule remplacée par ses valeurs.
 
 Rien n'est calculé ici : les formules et leurs valeurs viennent des moteurs (rdm/formulaire_*.py) ; ce fichier COMPOSE
 et FORMATE.
@@ -92,22 +93,21 @@ def lien(rubrique: str, **p) -> str:
 
 def actions(sel_calcul: Optional[Dict], href: str, titre_calcul: str = "", libelle: str = "Ouvrir ce cas dans le calculateur") -> str:
     """Les boutons d'une fiche : « Ouvrir ce cas dans le calculateur » (règle appuis, charges et portées), « Imprimer la
-    fiche », « Lien direct » (son adresse se copie ; elle est aussi écrite sous le titre)."""
+    fiche », « Lien direct » (son adresse se copie)."""
     out = ""
     if sel_calcul is not None:
         out += (f'<button type="button" class="btn primary sm fo-calc"{A.sel(sel_calcul)} title="{C.esc(libelle + " : " + titre_calcul)}">'
                 f'{C.icon("calculator")}<span>{libelle}</span></button>')
     out += f'<button type="button" class="btn sm" data-imprimer="1">{C.icon("printer")}<span>Imprimer la fiche</span></button>'
     # (un bouton et non un lien <a> : l'application prendrait le clic pour naviguer vers l'adresse NUE de la fiche, et la
-    #  saisie du calculateur, qui n'est que dans l'adresse courante, serait perdue ; le lien est écrit sous le titre)
+    #  saisie du calculateur, qui n'est que dans l'adresse courante, serait perdue)
     out += (f'<button type="button" class="btn sm ghost fo-lien" data-copier="{C.esc(href)}" title="Lien direct : copier le lien de cette fiche">'
             f'{C.icon("share-2")}<span>Lien direct</span></button>')
     return f'<div class="fo-act">{out}</div>'
 
 
 def entete(titre: str, sous: str, sel_calcul: Optional[Dict], href: str, titre_calcul: str = "", libelle: str = "Ouvrir ce cas dans le calculateur") -> str:
-    return (f'<header class="fo-t"><div class="fo-tt"><h2>{C.esc(titre)}</h2><p>{sous}</p></div>{actions(sel_calcul, href, titre_calcul, libelle)}'
-            f'<p class="fo-url">Lien direct : {C.esc(href)}</p></header>')
+    return (f'<header class="fo-t"><div class="fo-tt"><h2>{C.esc(titre)}</h2><p>{sous}</p></div>{actions(sel_calcul, href, titre_calcul, libelle)}</header>')
 
 
 def etape(num: int, titre: str, options: Sequence[Tuple[Dict, str, str, str, bool]]) -> str:

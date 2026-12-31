@@ -508,12 +508,16 @@ la note ne charge pas numpy ; sa note riche : trois poutres — une solive C24 e
 D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretoisée avec contre-flèche) — et, le
 30/12/2026, les deux premières notes que l'ancienne application n'avait pas : le taux d'armature (`api_web/note_taux.py`,
 `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 12) et la maturité du béton (`api_web/note_age.py`,
-`docs/beton/MATURITE_MOTEUR.md` § 12). Il tient en trois points, chacun prouvé :
+`docs/beton/MATURITE_MOTEUR.md` § 12) — et, le 31/12/2026, les six dernières : le flambement, la rigidité du sol,
+l'enrobage, le tableau des armatures, le catalogue des profilés et les données béton. **Les vingt modules ont donc leur
+note** : `NOTE_PDF` est la liste de `NOTES_RELEVE`, et un module neuf arrive avec les deux. Il tient en trois points,
+chacun prouvé :
 
 - **Le bouton** : `construire.boutons_note_pdf` est UN composant posé aux trois emplacements (barre du haut du PC et de
   la tablette, menu ⋯ et barre du bas du téléphone) par `page_module`, pour TOUTE page d'établi, compacte ou non (avant,
-  seul `compact()` l'allumait : le garde-corps, les soudures, le plancher et les assemblages restaient grisés) ; la page
-  le dit (`body data-note-pdf="1"`, que `js/etabli.js` lit). `tests/test_site_web.py` le contrôle sur chaque page.
+  seul `compact()` l'allumait : le garde-corps, les soudures, le plancher et les assemblages restaient grisés).
+  *31/12/2026 : chaque module fait sa note, le bouton n'est plus jamais grisé — ni l'attribut `data-note-pdf` de la page,
+  ni l'état « bientôt » n'existent encore.* `tests/test_site_web.py` le contrôle sur chaque page.
 - **Le paquet de la note** (`moteur/note.zip`) est RELEVÉ : pour chaque module de `NOTE_PDF`, une vraie note « riche »
   (`construire.NOTES_RELEVE` : plusieurs éléments, les chemins rares — les deux types de dalle, les huit configurations
   d'assemblage et le pied de poteau dans ses deux modes…) est demandée au routeur, comme le fait le navigateur, dans un
@@ -533,8 +537,8 @@ D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretois�
   paquet est celui que le générateur écrit, il ne répète rien du paquet du moteur, et, déballé SEUL avec le paquet du
   moteur (sans le dépôt, reportlab et Pillow pris dans les paquets), il fait la note de chaque module, au même texte
   page à page que celle du dépôt (mutation : sans les générateurs de `modules/`, la poutre et la dalle rougissent).
-- **Le vrai navigateur** : `verifier_site.js`, filtre « note_pdf » — pour chaque module dont la page dit
-  `data-note-pdf`, au PC (1440), à la tablette (1024) et au téléphone (iPhone 13), la note riche semée dans le
+- **Le vrai navigateur** : `verifier_site.js`, filtre « note_pdf » (un morceau par module, `note_pdf:<clé>`) — pour
+  chaque module, au PC (1440), à la tablette (1024) et au téléphone (iPhone 13), la note riche semée dans le
   navigateur, le bouton mesuré visible et actif, le clic, le téléchargement (%PDF-, pages par pdfinfo), le NOM de chaque
   élément et les chiffres que l'écran montre (taux de la liste, η de tête, h_min et A_s du béton armé) retrouvés dans le
   texte du PDF, aucune erreur JavaScript. Le chip du verdict arrondit η à l'unité (`commun.pct`) ; une note qui imprime
@@ -552,6 +556,17 @@ FIGURES dans les colonnes, une page de suite quand il le faut. Un titre ne reste
 bloc qui le demande (`entier`) ne se coupe pas ; un titre trop long rétrécit. Les formules et les nombres sont ceux du
 moteur, écrits par les fonctions de l'écran : la note ne calcule rien. Trois notes la partagent : le Générateur SAF, le
 taux d'armature, la maturité.
+
+**Les six dernières, un seul gabarit** (31/12/2026, `api_web/note_planches.py`) : ce que ces notes ont en commun — la
+garde, le récapitulatif quand il en faut un, une planche par élément, le refus « rien à imprimer », la case marquée d'un
+tableau — est écrit une fois ; un module n'écrit que ses blocs (68 à 214 lignes). `commun.telecharger_note` branche le
+bouton en une ligne. Trois règles :
+
+- **un module de consultation n'a ni verdict ni pourcentage** : le catalogue, les données béton et l'enrobage impriment
+  des valeurs, leur tableau avec la case lue marquée, et d'où elles viennent ;
+- **un dessin est celui de l'écran**, resserré sur ce qu'il montre (`F.nue`, `ndc_pdf/figures.py`) : aucun texte sous
+  6 pt une fois imprimé (`juge_dessins.PLUS_PETIT`) ;
+- **ce qui ne s'imprime pas le dit** : une recherche sans profilé, une consultation dont les tableaux manquent.
 
 **Modules « à cas »** (`api_web/note_cas.py`) : pour un module dont la note est
 faite de CAS et dont l'état du site EST l'état du moteur, `telecharger(etat, "note_pdf", infos)` rend
@@ -749,8 +764,9 @@ est cette parité gelée, et `modules/*.py` ne contient plus d'écran. Un module
 
 1. **Parité fonctionnelle avec Streamlit** : chaque champ, option, résultat, avertissement et dessin de l'écran
    Streamlit existe sur le site (l'organisation peut et doit être meilleure). La note PDF : le générateur validé de
-   Streamlit, porté tel quel (§ 4 quinquies ; la poutre : `api_web/note_poutre.py`) ; tant qu'un module n'est pas dans
-   `construire.NOTE_PDF`, son bouton est grisé. Ce qui manque est écrit dans le rapport et dans la doc du moteur.
+   Streamlit, porté tel quel (§ 4 quinquies ; la poutre : `api_web/note_poutre.py`) ; depuis le 31/12/2026, un module
+   arrive sur le site AVEC sa note (`constantes_site.NOTES_RELEVE`). Ce qui manque est écrit dans le rapport et dans la
+   doc du moteur.
 2. **Le calcul est celui de Streamlit** : on extrait, on ne réécrit pas. Les défauts trouvés dans le module Streamlit
    sont **reproduits** (parité) et **écrits** (doc, rapport), surtout s'ils sont non conservatifs — on ne les corrige
    pas en silence. Exception : une saisie que Streamlit ramène en silence à une valeur fausse (négatif → 0…) est

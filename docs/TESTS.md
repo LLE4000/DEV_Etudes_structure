@@ -265,8 +265,9 @@ version 1) : il remplit les noms de chacune.
     python3 outils/parcours_parallele.py … --module dalle --reference <dossier des journaux d'un passage en morceaux>
 
 Il joue les morceaux du module : `module:<clé>` et `formats:<clé>` (et ceux des modules absorbés : `module:predalle`,
-`formats:predalle` pour la dalle), `note_pdf:<clé>` s'il fait sa note PDF (filtre de verifier_site.js ajouté le
-28/11/2026 : la note de ce seul module, aux trois formats), et les SECTIONS du parcours que la table `SECTIONS` lui donne
+`formats:predalle` pour la dalle), `note_pdf:<clé>` (filtre de verifier_site.js ajouté le 28/11/2026 : la note de ce
+seul module, aux trois formats ; depuis le 31/12/2026 les vingt modules font la leur, et le passage complet joue aussi ces
+notes module par module), et les SECTIONS du parcours que la table `SECTIONS` lui donne
 et que `module:<clé>` ne joue pas déjà — « garde » pour le garde-corps, « poutre » et « envoi » pour la poutre, « meteo »
 pour l'âge du béton, « exporter » pour les fondations de grue (« plaques » et « nappes » de la dalle, « corniere »,
 « barres », « assemblages », « saf », « prix_grues » sont déjà joués par leur `module:<clé>`). La table, section →

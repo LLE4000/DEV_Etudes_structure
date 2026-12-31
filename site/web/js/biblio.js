@@ -76,7 +76,7 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     if (titre) titre.textContent = r.titre;
     // un menu déroulant de la barre (« Colonnes » de l'acier : <details data-garde>) ouvert le reste quand la barre est
     // réécrite — on y coche plusieurs choses de suite
-    const ouverts = [...racine.querySelectorAll("#bib-barre details[data-garde][open]")].map((d) => d.dataset.garde);
+    const ouverts = [...racine.querySelectorAll("#bib-barre details[data-garde][open], #bib-tableau details[data-garde][open]")].map((d) => d.dataset.garde);
     // le champ en cours de saisie garde le FOCUS quand la barre et le cadre sont réécrits (on passe d'un champ au suivant
     // avec Tab : la réponse du champ quitté ne doit pas faire perdre la main sur le champ atteint), et ce qu'on y a déjà
     // tapé y reste
@@ -92,20 +92,16 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
     // tombait sur la page et Tab repartait du haut : mesuré le 01/12/2026)
     const choixFocus = actif && actif.matches && racine.contains(actif)
       && actif.matches("#bib-tableau .fo-o[data-sel], #bib-tableau .fo-act button[data-sel], #bib-tableau .fo-cas, .rdm-vues button[data-valeur], "
-        + "body[data-bibliotheque=\"autres\"] #bib-bande button[data-sel]")
+        + "#bib-bande button[data-sel]")
       ? { sel: actif.dataset.sel || null, valeur: actif.dataset.valeur || null, rangee: actif.closest("[role=group]")?.getAttribute("aria-label") || null } : null;
     $("#bib-barre").innerHTML = r.barre;
-    for (const g of ouverts) { const d = racine.querySelector(`#bib-barre details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
-    // au téléphone, un champ qui porte un texte d'exemple court (data-court) le prend : le long y serait coupé (la
-    // recherche des barres : « … BE 50 », relecture du 02/12/2026)
-    if (window.matchMedia && matchMedia("(max-width: 700px)").matches)
-      for (const champ of racine.querySelectorAll("#bib-barre input[data-court]")) champ.placeholder = champ.dataset.court;
     // (Résistance des barres, 02/12/2026) une ZONE qui défile seule dans le cadre (data-defile, data-cle) garde son
     // défilement tant que sa clé ne change pas — le tableau d'une famille, la fiche d'une barre (une saisie dans « Vérifier
     // mes efforts » ne la fait pas remonter) ; une clé nouvelle (une autre barre) la montre EN HAUT : l'élément est neuf
     const zones = {};
     for (const z of cadre.querySelectorAll("[data-defile]")) zones[z.dataset.defile] = { cle: z.dataset.cle || "", pos: [z.scrollTop, z.scrollLeft] };
     cadre.innerHTML = r.tableau;
+    for (const g of ouverts) { const d = racine.querySelector(`:is(#bib-barre, #bib-tableau) details[data-garde="${CSS.escape(g)}"]`); if (d) d.open = true; }
     if (defile) [cadre.scrollTop, cadre.scrollLeft] = defile;
     else if (changeVue) {
       [cadre.scrollTop, cadre.scrollLeft] = [0, 0];
@@ -155,9 +151,10 @@ export function cablerBibliotheque({ racine, demander, apres = () => {}, rubriqu
       }
     }
     if (r.message) toast(r.message, true);
-    // la case allumée se voit (le tableau défile dans son cadre au téléphone)
+    // la case allumée se voit (le tableau défile dans son cadre au téléphone) ; un CALCUL (« Enrobages ») garde sa place : sa
+    // saisie est en tête, et la valeur retenue se lit dans la bande (31/12/2026 : l'ouverture descendait la page au résultat)
     const cur = $("#bib-tableau .cur");
-    if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (cur && !cur.closest(".bib-calc")) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (r.editeur) monterEditeur(r);
   }
   async function monterEditeur(r) {

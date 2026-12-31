@@ -265,7 +265,7 @@ def _troncons(troncons: Sequence[Dict]) -> str:
     for t in troncons:
         lignes = [FO.formule(f"{g}(x)", t[g], {"V": "kN", "M": "kN·m", "θ": "rad", "w": "m"}[g]) for g in ("V", "M", "θ", "w")]
         out += f'<div class="fo-tr"><h5>Tronçon {t["nom"]} · <span>{m(t["domaine"])}</span></h5>{FO.formules(lignes)}</div>'
-    return f'<h4>Par tronçon</h4><div class="fo-trs">{out}</div>'
+    return f'<div class="fo-trs"><h4>Par tronçon</h4>{out}</div>'
 
 
 def _tete(fid: str, var: str, sous_titre: str) -> str:
@@ -281,8 +281,8 @@ def _cadre(fid: str, var: str, corps: str, hyp: Sequence[str]) -> str:
     return f'<div class="rdm rdm-fo">{entete}{_choix(fid, var)}<article class="fo-fiche" data-fiche="{fid}">{corps}</article></div>'
 
 
-def fiche_simple(fid: str, var: str) -> Tuple[str, Dict]:
-    """Une fiche à une travée : (HTML, ce que la bande dit)."""
+def fiche_simple(fid: str, var: str) -> str:
+    """Une fiche à une travée."""
     fi = FP.FICHES[fid]
     rig = rigidite_exemple()
     ex = FP.exemple(fid, var, rig["EI"])
@@ -315,13 +315,9 @@ def fiche_simple(fid: str, var: str) -> Tuple[str, Dict]:
     lignes = [_ligne_exemple(q, ex["variables"], f"ex_{i}") for i, q in enumerate(ex["lignes"])]
     corps += FO.section(titre_ex, f'<p class="fo-exd">{_donnees_txt(ex["donnees"], rig)}</p>{A.feuille([("Formule, valeurs, résultat", "contrôlés contre la résolution générale", lignes)])}'
                         f'{_diagrammes(ex["sol"], rig["EI"])}', "fo-ex")
-    cle = next((q for q in ex["lignes"] if q["genre"] == "M" and q.get("ext") == "M_max"), None) or next(q for q in ex["lignes"] if q["genre"] in ("Me", "M"))
-    unites = {"P": "kN", "q": "kN/m", "L": "m", "a": "m"}
-    bande = {"valeur": r(cle["valeur"]), "unite": "kN·m", "sym": cle["sym"], "nom": f"{cle['nom']} — {cle['f']}",
-             "phrase": "exemple de la fiche : " + " · ".join(f"{k} = {_donnee(k, v)} {unites[k]}" for k, v in ex["donnees"].items())}
     hyp = [fi["appuis"] + " · " + (vs[var][0] if var else g["titre"]), "Poutre droite de rigidité E·I constante, élastique linéaire, petites déformations (Euler-Bernoulli).",
            "Conventions : x depuis A ; charge vers le bas positive ; M > 0 fibre inférieure tendue ; w > 0 vers le bas."]
-    return _cadre(fid, var, corps, hyp), bande
+    return _cadre(fid, var, corps, hyp)
 
 
 def _frac(x: Fraction) -> str:
@@ -330,7 +326,7 @@ def _frac(x: Fraction) -> str:
     return (A.MOINS + s) if x < 0 else s
 
 
-def fiche_continue(fid: str) -> Tuple[str, Dict]:
+def fiche_continue(fid: str) -> str:
     """La fiche d'une poutre continue à travées ÉGALES sous charge uniforme : la méthode (trois moments), les
     coefficients exacts du moteur, les formules par travée, l'exemple (résolution générale) et les contrôles."""
     fi = FP.FICHES[fid]
@@ -402,15 +398,11 @@ def fiche_continue(fid: str) -> Tuple[str, Dict]:
     corps += FO.section("Exemple numérique", f'<p class="fo-exd">{_donnees_txt({"q": q, "L": L}, rig)} · {k} travées de {r(L)} m</p>'
                         f'{A.feuille([("Réactions, moments, flèches", "coefficient exact × q·L (ou q·L²) ; flèches de la résolution générale", lignes), ("Contrôles d'équilibre", "", ctl)])}'
                         f'{_diagrammes(sol, rig["EI"])}', "fo-ex")
-    i_m = min(range(1, k), key=lambda i: c["M"][i])
-    a_m = sol.appuis[i_m]
-    bande = {"valeur": r(a_m["M"]), "unite": "kN·m", "sym": f"M_{a_m['nom']}", "nom": f"moment sur l'appui {a_m['nom']} — {_frac(c['M'][i_m])}·q·L²",
-             "phrase": f"exemple, {k} × {r(L)} m sous {r(q)} kN/m : " + " · ".join(f"{m('R_' + a['nom'])} = {r(a['R'])}" for a in sol.appuis) + " kN"}
     hyp = [f"{fi['appuis']} de {r(L)} m, q = {r(q)} kN/m", "Rigidité E·I constante ; appuis simples indéformables ; théorème des trois moments."]
-    return _cadre(fid, "", corps, hyp), bande
+    return _cadre(fid, "", corps, hyp)
 
 
-def fiche_generale() -> Tuple[str, Dict]:
+def fiche_generale() -> str:
     """La méthode générale : superposition, travée isostatique (formulaire), paramètres initiaux, liaisons hyperstatiques
     et équations de compatibilité ; l'exemple de deux travées inégales ; le renvoi au calculateur."""
     fid = "generale"
@@ -459,11 +451,8 @@ def fiche_generale() -> Tuple[str, Dict]:
     corps += FO.section("Exemple numérique · deux travées inégales", f'<p class="fo-exd">{_donnees_txt(d, rig)}</p>'
                         f'{A.feuille([("Trois moments, puis réactions", "contrôlés contre la résolution générale", lignes)])}'
                         f'{_diagrammes(ex["sol"], rig["EI"])}', "fo-ex")
-    MB = ex["lignes"][0]
-    bande = {"valeur": r(MB["valeur"]), "unite": "kN·m", "sym": "M_B", "nom": "moment sur l'appui B (deux travées inégales)",
-             "phrase": f"exemple : L₁ = {r(d['L_1'])} m, L₂ = {r(d['L_2'])} m, q = {r(d['q'])} kN/m"}
     hyp = ["Méthode générale du calculateur : superposition, paramètres initiaux, trois moments.", "Rigidité E·I constante ; appuis indéformables."]
-    return _cadre(fid, "", corps, hyp), bande
+    return _cadre(fid, "", corps, hyp)
 
 
 # ================================================================================================ la vue
@@ -487,20 +476,15 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     titre = "Formulaire de poutres"
     try:
         if fid == "generale":
-            tableau, bd = fiche_generale()
+            tableau = fiche_generale()
         elif fid.startswith("continue_"):
-            tableau, bd = fiche_continue(fid)
+            tableau = fiche_continue(fid)
         else:
-            tableau, bd = fiche_simple(fid, var)
+            tableau = fiche_simple(fid, var)
     except (FP.ErreurControle, FP.P.ErreurControle) as ex:
         # une formule de la fiche ne redonne pas la résolution générale : aucune valeur n'est montrée
         tableau = (f'<div class="rdm rdm-fo">{_choix(fid, var)}<article class="fo-fiche" data-fiche="{fid}">'
                    f'{A.refus("Fiche refusée", C.esc(str(ex)) + ".")}</article></div>')
-        return {"titre": f"{titre} · {fi['titre']}", "barre": "", "tableau": tableau, "bande": A.bande("—", "", "", "fiche refusée", "contrôle du calcul en défaut"),
-                "pourquoi": A.volet(titre, fi["titre"], BP.VOLET, BP.SOURCES), "sources": A.sources(*BP.SOURCES),
-                "params": {"fiche": fid, "var": var or None}, "message": msg}
-    boutons = (f'<button type="button" class="btn"{A.sel(sel_calcul(fid, var))}>{C.icon("calculator")}<span>Ouvrir dans le calculateur</span></button>')
-    bande = A.bande(bd["valeur"], bd["unite"], bd["sym"], m(bd["nom"]), bd["phrase"], (), boutons, "Imprimer la fiche")
-    return {"titre": f"{titre} · {fi['titre']}", "barre": "", "tableau": tableau, "bande": bande,
+    return {"titre": f"{titre} · {fi['titre']}", "barre": "", "tableau": tableau, "bande": "",
             "pourquoi": A.volet(titre, fi["titre"], BP.VOLET, BP.SOURCES), "sources": A.sources(*BP.SOURCES),
             "params": {"fiche": fid, "var": var or None}, "message": msg}

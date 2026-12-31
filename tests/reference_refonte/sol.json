@@ -56,6 +56,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai collé (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "méthodes rapide, théories, abaque, plat : avis changés", "méthodes rapide, théories, abaque, plat : valeurs qui ne se voient plus [\"0,30\"]", "nappe active à 1,5 m, angle : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "semelle de 0,2 m (borne basse admise) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "semelle de 0,1 m refusée (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai illisible collé (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "largeur négative refusée : messages changé", "largeur négative refusée : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "fichier GEF illisible (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "couche retirée, sondage ajouté : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "fondation ajoutée : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "une couche ouverte : ses champs et le bouton du module prudent : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai sans frottement collé : l'aperçu des couches (PARCOURS) : valeurs qui ne se voient plus [\"114,00\", \"36,00\"]", "essai sans frottement versé au tableau : k entre deux bornes : valeurs qui ne se voient plus [\"112,00\", \"38,00\"]", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute : valeurs qui ne se voient plus [\"112,00\", \"38,00\"]", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS) : valeurs qui ne se voient plus [\"133,00\", \"17,00\"]", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : valeurs qui ne se voient plus [\"133,00\", \"17,00\"]", "charge plus légère que les terres enlevées : la pression nette est nulle : valeurs qui ne se voient plus [\"0,00\"]", "… puis la pression brute : valeurs qui ne se voient plus [\"10,00\", \"38,00\"]", "rapport a hors du domaine refusé (PARCOURS) : valeurs qui ne se voient plus [\"114,00\", \"36,00\"]", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai à frottement versé au tableau : le module vient de Robertson : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS) : valeurs qui ne se voient plus [\"134,80\", \"15,20\"]", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS) : valeurs qui ne se voient plus [\"130,50\", \"19,50\"]", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS) : valeurs qui ne se voient plus [\"130,50\", \"19,50\"]", "assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS) : valeurs qui ne se voient plus [\"132,00\", \"18,00\"]", "tableau du laboratoire versé, puis l'assise en cote : elle part de 50,40 : valeurs qui ne se voient plus [\"112,00\", \"38,00\"]", "… la cote de l'assise descend à 50,00 : la profondeur suit (PARCOURS) : valeurs qui ne se voient plus [\"104,40\", \"45,60\"]", "deux sondages à des cotes différentes : chacun à sa profondeur, la vue calée sur les cotes : valeurs qui ne se voient plus [\"100,60\", \"112,00\", \"38,00\", \"49,40\"]", "un terrain sous l'assise : à compléter (PARCOURS) : valeurs qui ne se voient plus [\"0,00\", \"150,00\"]", "cote hors domaine refusée (PARCOURS) : messages changé", "cote hors domaine refusée (PARCOURS) : valeurs qui ne se voient plus [\"112,00\", \"38,00\"]"]
+  },
+  {
+   "date": "2026-12-31",
+   "raison": "31/12/2026, module Rigidité du sol : un seul message par cause (l'arrêt au plafond 6·B n'est plus dit « profil trop court » puis corrigé par une note) ; un essai sans frottement ne dessine plus le cadre vide du rapport de frottement",
+   "ecarts": ["semelle de 0,2 m (borne basse admise) : avis changés", "semelle de 0,2 m (borne basse admise) : valeurs qui ne se voient plus [\"1,5\", \"2,5\"]"]
   }
  ],
  "cas": [
@@ -687,12 +692,8 @@
      ["q =", "150 kPa"],
      ["k", "60,48 MN/m³"],
      ["Enveloppe tous sondages · centre k =", "60,48 MN/m³", "=", "60 479 kN/m³", "·"],
-     ["valeur unique, à encoder dans SCIA (C1z) Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à", "1,20 m"],
-     ["sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de", "0,2 m,"],
-     ["il faut typiquement descendre à", "1 m."],
-     ["Précision du site : ces", "1 m"],
-     ["(2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B =", "1,5 m"],
-     ["sous le TN. Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01", "60,48 MN/m³"],
+     ["valeur unique, à encoder dans SCIA (C1z) Calcul arrêté à son plafond, 6·B — k surestimé. Pour CPT01, il s'arrête à", "1,20 m"],
+     ["sous l'assise, où la contrainte compte encore : le tassement est tronqué, k trop élevé — du mauvais côté pour les moments de la dalle. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01", "60,48 MN/m³"],
      ["w =", "2,2 mm"],
      ["Zonage de la dalle", "4"],
      ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre", "60,48 MN/m³", "60 479 kN/m³"],
@@ -749,7 +750,7 @@
      ["Angle CPT01", "159,08", "159,08"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à 1,20 m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de 0,2 m, il faut typiquement descendre à 1 m.", "Précision du site : ces 1 m (2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = 1,5 m sous le TN.", "Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Calcul arrêté à son plafond, 6·B — k surestimé. Pour CPT01, il s'arrête à 1,20 m sous l'assise, où la contrainte compte encore : le tassement est tronqué, k trop élevé — du mauvais côté pour les moments de la dalle.", "Valeurs de pré-dimensionnement. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "0,2",
      "D": "1",
@@ -2017,7 +2018,7 @@
       "titre": "Import · CPT01",
       "court": "Import",
       "legende": "70 points · Tableau collé — 70 points · qc pris en MPa",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "import_tab",
@@ -2218,7 +2219,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -2398,7 +2399,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -2572,7 +2573,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -2728,7 +2729,7 @@
       "titre": "Import · CPT01",
       "court": "Import",
       "legende": "70 points · Tableau collé — 70 points · qc pris en MPa",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "import_tab",
@@ -2763,7 +2764,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -2867,7 +2868,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -3038,7 +3039,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -3164,7 +3165,7 @@
       "titre": "Import · CPT01",
       "court": "Import",
       "legende": "70 points · Tableau collé — 70 points · qc pris en MPa",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "import_tab",
@@ -4683,7 +4684,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -4859,7 +4860,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -5093,7 +5094,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "sondages",
@@ -5225,7 +5226,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",
@@ -5401,7 +5402,7 @@
       "titre": "Courbes CPT · CPT01",
       "court": "CPT",
       "legende": "qc, fs et Ic (Robertson) ; découpage par défaut (finesse 0,25, épaisseur 0,50 m)",
-      "nombres": "0 0 1 10 10 12 14 15 2 2 2 2 20 3 3 3 4 4 4 4 5 5 5 6 6 6 7 7 8 CPT01"
+      "nombres": "0 0 10 10 12 14 15 2 20 4 5 6 8 CPT01"
      },
      {
       "cle": "scia",

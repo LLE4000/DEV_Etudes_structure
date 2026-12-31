@@ -20,8 +20,8 @@ CE QUI EST LU : « A [unité] REL [symbole [=]] B [unité] » dans une même lig
 lues :
 - un A TERME d'une formule : un opérateur juste avant lui (« 2·a ≤ … », « x − 2 ≤ 3 », « 0,9 × 355 ≤ … ») — le « · »
   entouré d'espaces est un SÉPARATEUR (« 12,5 mm · 83 % »), pas un produit ;
-- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 », « > 42 · ε = 34,17 » : ε ne se
-  lit qu'en facteur, 31/12/2026) ; ou un B COLLÉ à une lettre
+- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 », « > 42 · ε = 34,17 » : ε, le
+  facteur d'un nombre SANS unité — après « 15 mm », c'est la donnée suivante, 31/12/2026) ; ou un B COLLÉ à une lettre
   (« < 2d = 40 mm », « ≥ 1,2d0 ») : le coefficient d'un symbole, pas un nombre (Traitement de l'étape 4, 22/12/2026 — la
   règle lisait « 35 mm < 2 » dans les notes des plats d'âme, 36 lieux mesurés au corpus complet) ;
 - deux unités écrites DIFFÉRENTES (« 3 m ≤ 25 mm » n'est pas une relation entre ces deux nombres).
@@ -42,7 +42,8 @@ _REL = re.compile(r"(?<![\w,.])(?P<a>" + NOMBRE + r")(?P<ua>\s*" + UNITE + r"(?!
 # un terme de formule : un opérateur juste AVANT A (« · » collé : un produit ; entouré d'espaces : un séparateur)
 _AVANT_TERME = re.compile(r"(?:[×÷*/^+−-]\s*|·|–)$")      # (« – » : la borne d'un intervalle, « 95–100 % »)
 # … ou juste APRÈS B (et son unité)
-_APRES_TERME = re.compile(r"^(?:·|\s*·\s*ε(?!\w)|\s*[×÷*/^]|\s*[+−-]\s*[\w(])")
+_APRES_TERME = re.compile(r"^(?:·|\s*[×÷*/^]|\s*[+−-]\s*[\w(])")
+_FACTEUR_EPSILON = re.compile(r"^\s*·\s*ε(?!\w)")
 _SEPARATEURS = re.compile(r"[\n¦|‖]")
 # (pas « inf » : l'abréviation d'« inférieur » ; pas le mot-clé d'un FORMAT défini dans le texte, « (null : case vide) »)
 # (26/12/2026, réunion de l'étape 5) … ou le BALISAGE d'un langage, imprimé tel quel : « V<sub>y</sub> −65 kN » s'est lu dans le
@@ -73,7 +74,7 @@ def relations(texte: str) -> list:
                 continue
             if _AVANT_TERME.search(ligne[:m.start()]):
                 continue
-            if _APRES_TERME.match(ligne[m.end():]):
+            if _APRES_TERME.match(ligne[m.end():]) or (not ub and _FACTEUR_EPSILON.match(ligne[m.end():])):
                 continue
             x, y = valeur(m.group("a")), valeur(m.group("b"))
             if x is None or y is None:

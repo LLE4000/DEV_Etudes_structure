@@ -123,9 +123,8 @@ r20 = BO.resistances("M20", "8.8", GM2)
 chk("M20 8.8, un plan dans le filetage, γ_M2 = 1,25 : F_v,Rd = 94,08 kN et F_t,Rd = 141,12 kN (moteur = calcul fait ici, à 1e-9)",
     abs(r20["Fv_Rd"] - 94.08) < 1e-9 and abs(r20["Ft_Rd"] - 141.12) < 1e-9 and abs(fv_ici("M20", "8.8") - 94.08) < 1e-9, r20)
 o = M(boulon="M20", classe="8.8")
-chk("l'écran écrit F_v,Rd = 94,08 kN et F_t,Rd = 141,12 kN (fiche et bande), γ_M2 = 1,25",
-    "94,08 kN" in texte(o["tableau"]) and "141,12 kN" in texte(o["tableau"]) and "94,08" in texte(o["bande"]) and "141,12" in texte(o["bande"])
-    and "γM2 = 1,25" in texte(o["tableau"]), texte(o["bande"]))
+chk("la fiche écrit F_v,Rd = 94,08 kN et F_t,Rd = 141,12 kN, γ_M2 = 1,25 ; aucune bande ne les répète au bas de la page (31/12/2026)",
+    "94,08 kN" in texte(o["tableau"]) and "141,12 kN" in texte(o["tableau"]) and "γM2 = 1,25" in texte(o["tableau"]) and o["bande"] == "", texte(o["tableau"])[-300:])
 RECETTE = [  # (F_v,Ed, F_t,Ed) → (η cisaillement, η traction, η interaction écrits, état de chacun, verdict, gouvernant)
     ("40", "60", ("0,425", "0,425", "0,729"), ("ok", "ok", "ok"), "Boulon conforme", "interaction"),
     ("47,04", "98,784", ("0,500", "0,700", "1,000"), ("ok", "ok", "ok"), "Boulon conforme", "interaction"),
@@ -181,13 +180,12 @@ chk("catégorie C, séparément : γ_M3 = 1,25 → 32,93 kN sans traction, 29,09
 oB = M(mode="precontraints", boulon="M20", classe="8.8", mu="0,30", Fvg="30", Ftg="20")
 oC = M(mode="precontraints", boulon="M20", classe="8.8", mu="0,30", Fvg="30", Ftg="20", categorie="C")
 chk("l'écran (catégorie B) écrit F_p,C = 137,20 kN, γM3,ser = 1,10, 37,42 kN sans traction, 33,05 kN avec 20 kN, le taux 30 / 33,05 = 0,908",
-    all(s in outil(oB) for s in ("137,20 kN", "γM3,ser", "1,10", "37,42 kN", "33,05 kN", "= 30 / 33,05", "0,908", "Glissement vérifié"))
-    and "33,05" in texte(oB["bande"]), outil(oB)[:900])
+    all(s in outil(oB) for s in ("137,20 kN", "γM3,ser", "1,10", "37,42 kN", "33,05 kN", "= 30 / 33,05", "0,908", "Glissement vérifié")), outil(oB)[:900])
 chk("l'écran (catégorie C) écrit γM3 = 1,25, 32,93 kN et 29,09 kN, le taux 30 / 29,09 = 1,031 en échec",
     all(s in outil(oC) for s in ("γM3", "1,25", "32,93 kN", "29,09 kN", "1,031", "Glissement non vérifié")) and "γM3,ser" not in outil(oC), outil(oC)[:900])
 oM = M(mode="precontraints", boulon="M20", classe="8.8", Fvg="30", Ftg="20")
-chk("μ manquant → « À compléter » (statut c), aucune résistance au glissement donnée, la bande dit « à compléter (μ) »",
-    "À compléter" in outil(oM) and "μ" in outil(oM) and "37,42" not in outil(oM) and "à compléter (μ)" in texte(oM["bande"])
+chk("μ manquant → « À compléter » (statut c), la donnée manquante nommée, aucune résistance au glissement donnée",
+    "À compléter" in outil(oM) and "manquante : μ" in outil(oM) and "37,42" not in outil(oM)
     and BO.glissement("B", fp, 1.0, 1, None, 30, 20)["etat"] == "completer", outil(oM)[:500])
 oK = M(mode="precontraints", boulon="M20", classe="8.8", mu="0,3", trou="autre", Fvg="30", Ftg="0")
 chk("un trou surdimensionné ou oblong sans k_s saisi (une donnée de géométrie) → « À compléter » ; k_s saisi → calculé",
@@ -332,9 +330,9 @@ chk("chaque case porte F_v,Rd (en gras) et F_t,Rd, recalculés ici depuis le fic
 anc = B.consulter("boulons", {"boulon": "M20", "classe": "10.9", "vue": "classes"})
 anc2 = B.consulter("boulons", {"boulon": "M24", "classe": "5.6", "vue": "boulons"})
 cur_cl = [sel(x) for a_, x in CASES.findall(anc["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)]
-chk("une ADRESSE D'AVANT (« boulon=M20&classe=10.9&vue=classes ») se relit telle quelle : même rubrique, M20 et 10.9 retenus, le tableau des "
-    "classes, 10.9 allumée, la fiche du M20 10.9 ; « vue=boulons » ouvre la matrice ; aucun message",
-    anc["params"]["boulon"] == "M20" and anc["params"]["classe"] == "10.9" and anc["params"]["vue"] == "classes" and cur_cl == [{"classe": "10.9"}]
+chk("une ADRESSE D'AVANT (« boulon=M20&classe=10.9&vue=classes ») garde le M20 et la 10.9 : la matrice s'ouvre sur leur case (31/12/2026 : le tableau "
+    "des classes, qui répétait ses en-têtes, est retiré), la fiche du M20 10.9 ; « vue=boulons » ouvre la matrice ; aucun message",
+    anc["params"]["boulon"] == "M20" and anc["params"]["classe"] == "10.9" and anc["params"]["vue"] == "boulons" and cur_cl == [{"boulon": "M20", "classe": "10.9"}]
     and "M20 · classe 10.9" in texte(anc["tableau"]) and anc["message"] is None and anc2["message"] is None
     and [sel(x) for a_, x in CASES.findall(anc2["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)] == [{"boulon": "M24", "classe": "5.6"}], (anc["params"], cur_cl))
 dim = B.consulter("boulons", {"boulon": "M30", "vue": "dimensions"})

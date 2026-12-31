@@ -1169,8 +1169,13 @@ def ecarts_site(f):
                 out += [f"tranche {a} ≠ {att}"] if not AA.memes_nombres(att, a) else []
         for e in ev:                                             # chaque nombre de chaque avertissement de l'écran
             if e[0] in ("warning", "error", "info"):
-                out += [f"message « {e[1][:50]} » : {x}" for x in re.findall(r"\d+(?:\.\d+)?", e[1])
-                        if not AA.present(x.replace(".", ","), res_t + vol_t)]
+                nombres = re.findall(r"\d+(?:\.\d+)?", e[1])
+                if "Profil trop court" in e[1]:
+                    # (31/12/2026, la suite SUIT) l'écran écrivait B, puis 2,5·B sous l'ASSISE, et le site le corrigeait par une
+                    #  seconde phrase ; il ne dit plus que la profondeur à atteindre depuis le TERRAIN, D + 2,5·B (refaite ici) —
+                    #  et rien quand c'est le calcul qui s'arrête à son plafond 6·B : prolonger le profil n'y changerait rien
+                    nombres = nombres[:-2] + [f"{f['D'] + 2.5 * min(f['B'], f['L']):.1f}"] * any("épuisé" in r["convergence"] for r in calc)
+                out += [f"message « {e[1][:50]} » : {x}" for x in nombres if not AA.present(x.replace(".", ","), res_t + vol_t)]
     elif f["mode"] == "abaque":
         for a, b in zip(_cellules(vues["abaque_tab"], "sol-ab"), dfs[0]):
             ck = next(c for c in b if c.startswith("k pour B"))

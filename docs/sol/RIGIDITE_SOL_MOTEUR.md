@@ -166,8 +166,8 @@ Le contrat commun (`tests/test_api_web_modules.py sol`) : 17 OK, parcours de 200
 | Nouveaux sur le site (dessins seulement) | vue « Coupe » (semelle sur le profil, à l'échelle, profondeur d'influence) et vue « Sondages » (côte à côte) |
 
 **Non couvert sur le site** : l'import d'un PDF à courbes vectorielles (PyMuPDF n'existe pas dans le navigateur : le
-bouton accepte GEF, CSV, TXT et renvoie le PDF vers l'écran Streamlit) ; la note PDF (hors périmètre du site, bouton
-grisé) ; le champ « Nom du projet » (seulement repris dans la note PDF ; le site a le nom de la note) ; la case « Détail des
+bouton accepte GEF, CSV et TXT, et le dit) ; le champ « Nom du projet » (le site a le nom de la note ; la note PDF, faite
+le 31/12/2026, est au § 15) ; la case « Détail des
 calculs » (le site montre toujours le détail, dans la fenêtre de calcul) ; « Réinitialiser » (le site crée une note neuve) ;
 l'enregistrement AU FORMAT de l'écran (le site enregistre son .stab ; depuis le 28/12/2026 il ne relit plus
 raideur_sol.json). Pas de sélecteur
@@ -189,7 +189,8 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
 4. **Le fichier n'enregistre pas les mesures brutes d'un CPT** (une liste, pas un scalaire) : rouvert, le sondage perd ses
    courbes CPT et l'export des mesures.
 5. **« Profil trop court — k surestimé » quand l'arrêt est le plafond 6·B** : le message dit que « les couches saisies
-   s'arrêtent là » alors que le profil est plus long ; le site reprend le message et ajoute une précision.
+   s'arrêtent là » alors que le profil est plus long ; le site reprend le message et ajoute une précision. *Depuis le
+   31/12/2026, un message par CAUSE : le plafond 6·B, ou le profil (§ 15).*
 6. **Le graphique k(B) ignore l'option « pression nette »** (toujours nette) et intègre par tranches de 10 cm (5 cm pour
    le résultat) : avec la pression brute, la courbe ne passe pas par le k affiché.
 7. **Les courbes CPT de l'écran découpent avec les réglages par défaut** (finesse 0,25, épaisseur 0,50 m, ν 0,30), pas ceux
@@ -207,7 +208,8 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
     la borne (`rigidite.BORNES`, lues dans les widgets et contrôlées par le test).
 13. **Le conseil « descendre à 2,5·B m »** du message « Profil trop court » ne dit pas qu'il se compte sous l'assise
     (défaut non conservatif n° 1, en tête de ce document) ; le site ajoute « D + 2,5·B = … m sous le TN »
-    (`courts.profondeur_conseillee_tn`, calculé par le moteur).
+    (`courts.profondeur_conseillee_tn`, calculé par le moteur). *Depuis le 31/12/2026, il n'écrit qu'UNE profondeur,
+    comptée depuis le terrain naturel (§ 15).*
 14. **Les motifs d'arrêt sont écrits à l'anglaise** (« profil incomplet : 2.00 m sans module M », « Δσ ≤ 20% ») : le site
     les écrit à la française (« 2,00 m », « 20 % »).
 15. **Aucune borne haute** sur la plupart des champs (q, M, B, w…) : 1e308 y donne « inf » ou une exception (B = L = q =
@@ -861,3 +863,19 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 15 · La note PDF, et les messages d'un profil trop court (31/12/2026)
+
+**La note** (`api_web/note_sol.py`). Une fondation calculée sur un profil : d'abord la planche de sa réponse — le k à
+encoder, ce qui le met en doute, la dalle par zones —, puis celle de chaque sondage : la diffusion, la pression, le
+tassement, les tranches ; un essai importé montre ses courbes. Les autres méthodes (k = q / w, théories comparées, abaque,
+plat en béton) tiennent en une planche. k se CALCULE, il ne se vérifie pas : aucun taux. Preuves :
+`tests/test_notes_planches.py`, et les gardes des notes (`docs/TESTS.md`).
+
+**Les messages d'un profil trop court** (`sol_resultat._messages_courts`) — vus en relisant la note : un même sondage
+portait deux messages qui disaient presque la même chose, et donnait deux profondeurs, l'une comptée sous l'assise,
+l'autre sous le terrain naturel. Il y a désormais un message par cause, et une seule profondeur, comptée depuis le terrain
+naturel. Le calcul n'a pas changé.
+
+**Les courbes d'un essai** : un essai SANS frottement ne montre plus un cadre vide à la place de f_s, et les axes portent
+leurs indices (q_c, f_s, I_c).

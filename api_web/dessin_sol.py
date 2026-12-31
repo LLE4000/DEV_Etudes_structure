@@ -502,20 +502,20 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
         t, yt = _titre(F, 18, titre)
         out.append(t)
     y0 = yt + 24                                                  # (au-dessus des panneaux, les numéros des zones)
-    zones = ["zones de Robertson (Ic) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"] * a_ic
+    zones = ["zones de Robertson (I_c) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"] * a_ic
     pied = C.replier(" · ".join(zones + ["tirets gris : limites des couches découpées"] * bool(decoupage)), F.l - 16, 11 * 0.92)
     hh = 470.0 if e else F.h - y0 - 46 - 15.5 * len(pied) - 4
     panneaux = []
     ng = 3 if e and a_fs else 4
     qmax = max(d["qc"] + [1e-6])
     gq = graduations(0.0, qmax * 1.02, ng)
-    panneaux.append(("qc [MPa]", Cadre(x0, y0, lp, hh, 0.0, gq[-1], 0.0, zmax, y_bas=True), gq, [(d["qc"], d["z"], BLEU_QC)]))
+    panneaux.append((_m("q_c [MPa]"), Cadre(x0, y0, lp, hh, 0.0, gq[-1], 0.0, zmax, y_bas=True), gq, [(d["qc"], d["z"], BLEU_QC)]))
     if a_fs:
         fmax = max(d["fs"] + [1e-6])
         gf = graduations(0.0, fmax * 1.02, ng)
-        panneaux.append(("fs [kPa]", Cadre(x0 + lp + ecart, y0, lp, hh, 0.0, gf[-1], 0.0, zmax, y_bas=True), gf, [(d["fs"], d["z_fs"], AMBRE)]))
+        panneaux.append((_m("f_s [kPa]"), Cadre(x0 + lp + ecart, y0, lp, hh, 0.0, gf[-1], 0.0, zmax, y_bas=True), gf, [(d["fs"], d["z_fs"], AMBRE)]))
     ci = Cadre(x0 + (n - 1) * (lp + ecart), y0, lp, hh, 1.0, 4.0, 0.0, zmax, y_bas=True)
-    panneaux += [("Ic (Robertson)", ci, [1.0, 2.0, 3.0, 4.0], [])] * a_ic
+    panneaux += [(_m("I_c (Robertson)"), ci, [1.0, 2.0, 3.0, 4.0], [])] * a_ic
     for k, (titre_x, cad, gx, series) in enumerate(panneaux):
         clip = f"{ident}_c{k}"
         defs.append(cad.clip(clip))
@@ -546,10 +546,10 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
                    + _nappe(x0 + 12, yn - 2))
     y = y0 + hh + 58
     for li in pied:
-        out.append(_txt(F.l / 2, y, li, 11, couleur=DOUX))
+        out.append(_txt(F.l / 2, y, _m(li), 11, couleur=DOUX))
         y += 15.5
     if d.get("erreur"):
-        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, "Ic non tracé :", 12, couleur=AMBRE, gras=True))
+        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, _m("I_c non tracé :"), 12, couleur=AMBRE, gras=True))
         for i, li in enumerate(C.replier("découpage impossible", ci.l - 4, 12 * 0.92)):
             out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2 + 16 * (i + 1), li, 12, couleur=AMBRE))
     return _svg(ident, F.l, y - 15.5 + 8, "".join(out), "Courbes CPT et classification", "".join(defs))

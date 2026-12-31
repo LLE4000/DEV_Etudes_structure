@@ -393,8 +393,8 @@ tout garder, choisir une pièce sur le dessin ou par sa ligne, et une fiche « F
   chacun) ; l'adresse les garde et le retour à « Calculer » les relit. Dans « Calculer », la dernière fiche ouverte
   (`fiche`, `var`, si elle existe) reste dans l'adresse pour le retour au Formulaire.
 - **Le lien direct d'une fiche** est `?rubrique=poutres&fiche=appuis_P&var=milieu` (de même `rubrique=plaques&fiche=EEEE`,
-  `rubrique=sections&fiche=formules`) : écrit sous le titre de la fiche (il s'imprime), copié par le bouton « Lien direct »
-  — un bouton et non un lien, que la navigation du site intercepterait en perdant la saisie.
+  `rubrique=sections&fiche=formules`) : copié par le bouton « Lien direct » — un bouton et non un lien, que la navigation
+  du site intercepterait en perdant la saisie. *(Jusqu'au 31/12/2026, l'adresse était aussi écrite sous le titre.)*
 - **« Ouvrir ce cas dans le calculateur »** règle le modèle, les appuis, les portées et les charges de l'exemple de la
   fiche (Poutres), les quatre bords et les dimensions (Plaques), l'exemple (Sections) ; la saisie en cours est remplacée
   par ce cas, c'est le geste demandé.
@@ -713,3 +713,16 @@ la boucle du polygone nominal, seule différence avec le catalogue).
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 18 · Révision du 31/12/2026 — moins de choses autour des outils
+
+Demande du propriétaire, pour les trois bibliothèques (`docs/site/BIBLIOTHEQUES.md` § 11). Ici :
+
+- **une fiche du Formulaire n'a plus de bande** au bas de l'écran : elle répétait l'exemple, écrit dans la fiche, et trois
+  boutons déjà posés en haut à droite (« Ouvrir ce cas dans le calculateur », « Lien direct », « Imprimer ») ; l'adresse
+  n'est plus écrite sous le titre ;
+- **la barre d'un calcul** ne nomme plus ses groupes quand les champs le disent ; celle des plaques tient sur une ligne ;
+  « Rigidité » dit à quoi elle sert : « pour la flèche » ;
+- **les tronçons d'une fiche de poutre** ont leur titre, « Par tronçon ».
+
+Aucune formule, aucune valeur n'a changé.

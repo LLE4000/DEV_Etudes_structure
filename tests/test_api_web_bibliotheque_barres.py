@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """La rubrique « BARRES » — « Résistance des barres » — de la Bibliothèque Acier (api_web/biblio_barres.py, ses dessins
-api_web/dessin_biblio_barre.py ; docs/site/BIBLIOTHEQUES.md § 2.3, révisions du 01/12/2026 et du 02/12/2026), vérifiée
+api_web/dessin_biblio_barre.py ; docs/site/BIBLIOTHEQUES.md § 2.3, révisions du 01/12, du 02/12 et du 31/12/2026), vérifiée
 en Python ordinaire. La suite sœur de tests/test_barres_resistance_moteur.py (les moteurs).
 
 1. La rubrique : le menu (« Tiges, coffrage, fers »), le titre, les trois familles (« Tige filetée · Tige de coffrage ·
-   Fer à béton HA »), la barre (famille, recherche, et le seul choix qui change le calcul : le filetage d'une tige, la
-   nuance d'un fer), ni bande ni sources au bas de la page, la fiche figée relue strictement (api_web/fiches.relire).
+   Fer à béton HA »), la barre (la famille, rien d'autre), ni bande ni sources au bas de la page, la fiche figée relue
+   strictement (api_web/fiches.relire).
 2. La FICHE, dans l'ordre demandé : la désignation (et la référence commerciale), un ou deux résultats avec leur
    libellé complet, l'hypothèse dessous, UN croquis compact et UNE commande d'agrandissement, l'outil, « Comparer les
    valeurs » et « Références et hypothèses » REPLIÉS (ce dernier en bas) ; aucun chemin de fichier.
@@ -19,7 +19,8 @@ en Python ordinaire. La suite sœur de tests/test_barres_resistance_moteur.py (l
 5. Fer à béton HA : la section et la traction ELU recalculées, « Sous réserve d'un ancrage suffisant », « Vérifier
    l'ancrage » (le Ø choisi), « Comparer » : ELU et admissible Bureau (f_yk / 1,5) ; ni formulaire d'ancrage ni joint.
 6. Les BASES ne se mélangent jamais.
-7. La recherche — et une recherche SANS RÉSULTAT efface la fiche.
+7. Le seul choix qui change le calcul — le filetage d'une tige, la nuance d'un fer — se fait dans la fiche, sur ses valeurs :
+   chacune recalculée ici, et c'est elle que la barre porte après le clic.
 8. Les dessins : textes dans leur dessin, aucun sur un autre, les efforts (aucun cisaillement hors de la tige filetée),
    les seules cotes sourcées.
 9. Mutations : chacune fait rougir son contrôle.
@@ -116,22 +117,18 @@ chk("le menu : la quatrième entrée « Barres », sous-titre « Tiges, coffrage
 chk("le titre de la page : « Résistance des barres » ; la rubrique et la bibliothèque dites", o["titre"] == "Résistance des barres"
     and o["rubrique"] == "barres" and o["bibliotheque"] == "acier" and o["message"] is None)
 SEG_FAMILLE = re.compile(r'<div class="seg" data-param="famille">(.*?)</div>')
-chk("la barre : « Tige filetée | Tige de coffrage | Fer à béton HA » (Tige filetée au départ), la recherche, le filetage (tige)",
-    SEG_FAMILLE.search(o["barre"]) and re.findall(r"<button[^>]*>([^<]*)</button>", SEG_FAMILLE.search(o["barre"]).group(1))
-    == ["Tige filetée", "Tige de coffrage", "Fer à béton HA"]
-    and 'class="on" data-valeur="tige"' in o["barre"] and 'data-param="recherche"' in o["barre"] and 'data-param="filetage"' in o["barre"]
-    and 'data-param="nuance"' not in o["barre"], o["barre"][:300])
-chk("la barre ne garde que le choix qui change le calcul de la famille : la nuance d'un fer, rien de plus pour le coffrage",
-    'data-param="nuance"' in of["barre"] and 'data-param="filetage"' not in of["barre"]
-    and 'data-param="nuance"' not in od["barre"] and 'data-param="filetage"' not in od["barre"])
+chk("la barre : « Tige filetée | Tige de coffrage | Fer à béton HA » (Tige filetée au départ), et rien d'autre, pour les trois familles (31/12/2026 : ni "
+    "recherche, ni filetage, ni nuance)", re.findall(r"<button[^>]*>([^<]*)</button>", SEG_FAMILLE.search(o["barre"]).group(1))
+    == ["Tige filetée", "Tige de coffrage", "Fer à béton HA"] and 'class="on" data-valeur="tige"' in o["barre"]
+    and all(re.findall(r'data-param="([^"]+)"', x["barre"]) == ["famille"] and x["barre"].count("<button") == 3 for x in (o, od, of)), o["barre"][:300])
 chk("chaque paramètre de la barre est relu (data-param ↔ params), pour les trois familles",
     all(set(re.findall(r'data-param="([^"]+)"', x["barre"])) <= set(x["params"]) for x in (o, of, od)))
 chk("les paramètres des TROIS familles restent dans l'adresse (on passe de l'une à l'autre sans perdre sa ligne) — et plus ceux de "
     "l'ancien outil du fer (montage, surface, angle, béton, adhérence)",
-    all(set(x["params"]) == {"famille", "tige", "classe", "filetage", "Fv", "Ft", "article", "phi", "nuance", "recherche"} for x in (o, of, od)),
+    all(set(x["params"]) == {"famille", "tige", "classe", "filetage", "Fv", "Ft", "article", "phi", "nuance"} for x in (o, of, od)),
     sorted(o["params"]))
-ancienne = M(famille="fer", cas="joint", surface="rugueuse", alpha="60", beton="C30/37", adherence="bonnes")
-chk("une adresse ancienne (montage, surface, angle…) s'ouvre sans erreur : les paramètres de l'outil retiré se perdent en silence",
+ancienne = M(famille="fer", cas="joint", surface="rugueuse", alpha="60", beton="C30/37", adherence="bonnes", recherche="ha16")
+chk("une adresse ancienne (montage, surface, angle…, recherche) s'ouvre sans erreur : ce que la rubrique n'a plus se perd en silence",
     ancienne["message"] is None and "cas" not in ancienne["params"] and fiche(ancienne) and "brs-f-vide" not in fiche(ancienne))
 chk("ni bande ni sources au bas de la page : la fiche porte la valeur, et ses documents dans « Références et hypothèses »",
     all(x["bande"] == "" and x["sources"] == "" for x in (o, od, of, M(Fv="30", Ft="45"))))
@@ -147,12 +144,6 @@ chk("la fiche figée de chaque famille se relit strictement (api_web/fiches.reli
 chk("une adresse abîmée : chaque paramètre illisible reprend son défaut, et le message le dit",
     M(famille="zzz", tige="M99", classe="9.9", article="99 XX", phi="17")["message"] is not None and M(famille="zzz")["params"]["famille"] == "tige")
 chk("« m20 », « 20 », « M 20 » ouvrent la tige M20", all(M(tige=v)["params"]["tige"] == "M20" for v in ("m20", "20", "M 20", 20)))
-ex = re.search(r'data-param="recherche"[^>]*placeholder="([^"]*)" data-court="([^"]*)"', o["barre"])
-chk("le texte d'exemple de la recherche : entier au PC (« M20 · 8.8 · 20 FA · BE 500 · Ø16 ») ; sa forme courte pour le téléphone, une "
-    "barre de chaque famille, 17 caractères au plus (« M20 · 20 FA · Ø16 »)",
-    ex is not None and ex.group(1) == BR.EXEMPLE_RECHERCHE == "M20 · 8.8 · 20 FA · BE 500 · Ø16" and ex.group(2) == "M20 · 20 FA · Ø16"
-    and len(ex.group(2)) <= 17, ex.groups() if ex else o["barre"][:200])
-
 # ============================================================================================ 2. la fiche
 print("\n=== 2 · La fiche : l'ordre, un croquis, une commande d'agrandissement, les volets repliés")
 
@@ -182,7 +173,7 @@ chk("UN croquis dans la fiche (la vue de côté) et UNE commande d'agrandissemen
     and all(f'id="{i}"' in od["pourquoi"] and f'id="{i}"' in of["pourquoi"] for i in ("brs_vue_g", "brs_coupe_g"))
     and "data-pourquoi" not in o["barre"] + o["bande"])
 SORTIES = [o, od, of, M(famille="dywidag", article="26 FA 0105"), M(famille="dywidag", article="15 VA 0000"), M(famille="fer", nuance="B400", phi="30"),
-           M(Fv="30", Ft="45"), M(tige="M12", classe="6.8", filetage="non_conforme"), M(recherche="xyz")]
+           M(Fv="30", Ft="45"), M(tige="M12", classe="6.8", filetage="non_conforme")]
 chk("aucun chemin de fichier à l'écran (« .py », « acier/ », « beton/ »), ni dans la fiche ni dans « Agrandir »",
     not any(re.search(r"\.py\b|\bacier/|\bbeton/|api_web/", texte(x["tableau"]) + texte(x["pourquoi"])) for x in SORTIES),
     [re.findall(r"\S*\.py\b|\S*acier/\S*|\S*beton/\S*", texte(x["tableau"]))[:3] for x in SORTIES])
@@ -263,8 +254,7 @@ chk("son origine et son domaine : la règle du bureau des boulons et chevilles (
 chk("… et le RAPPORT CALCULÉ (03/12/2026) : le rapport ELU / service des charges de l'ouvrage peut remplacer 1,5 — de 1,35 (permanentes "
     "seules) à 1,5 (variables seules), 1,40 pour deux tiers de permanentes ; c'est le texte du moteur",
     "Rapport calculé : " + TF.RAPPORT_CALCULE in note_t and "1,40 pour deux tiers de permanentes" in note_t and "de 1,35" in note_t, note_t)
-chk("l'inox : A2-70 · A4-70 · A4-80 « À confirmer » dans le volet ; au-dessus du tableau seulement quand on le cherche",
-    "Inox (A2-70, A4-70, A4-80) : À confirmer" in texte(vol) and "brs-inox" not in o["tableau"] and "A2-70 · A4-70 · A4-80" in texte(M(recherche="a4-70")["tableau"]))
+chk("l'inox : A2-70 · A4-70 · A4-80 « À confirmer », dans le volet", "Inox (A2-70, A4-70, A4-80) : À confirmer" in texte(vol))
 
 
 def outil(out) -> str:
@@ -433,54 +423,33 @@ chk("le coffrage : aucune valeur ELU déduite (« ELU » n'y paraît que pour di
     "ELU" not in re.sub(r"aucune résistance de calcul à l'ELU n'est publiée|pas de conversion ELS ↔ ELU", "", texte(fiche(od)))
     and "Bureau" not in texte(fiche(od)) and "data-repli=\"brs-comparer\"" not in fiche(od))
 
-# ============================================================================================ 7. la recherche
-print("\n=== 7 · La recherche : diamètre, classe ou nuance, référence — et rien trouvé")
+# ============================================================================================ 7. les cas de la fiche
+print("\n=== 7 · Le filetage d'une tige, la nuance d'un fer : dans la fiche, sur ses valeurs")
 
 
-def lignes_tige(out):
-    return re.findall(r'<tr(?: class="on")?><th class="nm">(M\d+)<small>', out["tableau"])
+def cas(out) -> list:
+    """Les cas de la fiche : [(ce que règle le clic, la valeur écrite, choisie)], dans l'ordre des lignes."""
+    m = re.search(r'<table class="bib-cas".*?</table>', fiche(out), re.S)
+    return [(json.loads(html.unescape(sel)), v, on == "true") for sel, on, v in
+            re.findall(r'<button type="button" data-sel="([^"]*)" aria-pressed="(true|false)">([^<]*)</button>', m.group(0) if m else "")]
 
 
-def classes_tige(out):
-    return re.findall(r'<th class="k" title="classe ([\d.]+)', out["tableau"])
+def cas_tige(k: float = 0.85) -> list:
+    """Ce que la fiche de la M20 × 10.9 doit écrire, recalculé ici : F_t,Rd puis F_v,Rd, filet roulé, taillé conforme, non conforme (× k)."""
+    ft, fv = 0.9 * 1000 * 245 / 1250, 0.5 * 1000 * 245 / 1250
+    return [({"filetage": f}, fr2(r * x), f == "roule") for r in (ft, fv) for f, x in (("roule", 1), ("taille", 1), ("non_conforme", k))]
 
 
-chk("« M20 » : la seule ligne M20, les sept classes ; la sélection suit (M20 × 8.8)", lignes_tige(M(recherche="M20")) == ["M20"]
-    and len(classes_tige(M(recherche="M20"))) == 7 and M(recherche="M20")["params"]["tige"] == "M20" and "Tige filetée M20 · classe 8.8" in fiche(M(recherche="M20")))
-chk("« 8.8 » : la seule colonne 8.8, les treize tiges ; « 10.9 M24 » : une case, choisie", classes_tige(M(recherche="8.8")) == ["8.8"]
-    and len(lignes_tige(M(recherche="8.8"))) == 13 and M(recherche="10.9 M24")["params"]["tige"] == "M24" and M(recherche="10.9 M24")["params"]["classe"] == "10.9")
-o20fa = M(recherche="20 FA")
-chk("« 20 FA » cherché dans les tiges : rien, et la famille où il trouve (« Tige de coffrage · 1 ») et « Effacer la recherche »",
-    "Aucune tige ne répond" in texte(o20fa["tableau"]) and "Tige de coffrage · 1" in texte(o20fa["tableau"]) and "Effacer la recherche" in texte(o20fa["tableau"])
-    and '"famille": "dywidag"' in html.unescape(o20fa["tableau"]))
-chk("« 20 FA » dans le coffrage : la seule 20 FA 0105, choisie ; « 26,5 » : les deux 26,5 ; « mukusol » : les cinq ; « inox » : la 15 VA ; "
-    "« coffrage » : les huit",
-    [x[1] for x in LIGNE.findall(M(famille="dywidag", recherche="20 FA")["tableau"])] == ["20 FA 0105"]
-    and M(famille="dywidag", recherche="20 FA")["params"]["article"] == "20 FA 0105"
-    and [x[1] for x in LIGNE.findall(M(famille="dywidag", recherche="26,5")["tableau"])] == ["26 FA 0105", "26 ES 0000"]
-    and len(LIGNE.findall(M(famille="dywidag", recherche="mukusol")["tableau"])) == 5
-    and [x[1] for x in LIGNE.findall(M(famille="dywidag", recherche="inox")["tableau"])] == ["15 VA 0000"]
-    and len(LIGNE.findall(M(famille="dywidag", recherche="coffrage")["tableau"])) == 8)
-chk("« BE 500 », « ha16 », « Ø16 » dans les fers : la nuance, puis la seule ligne Ø 16",
-    len(LIGNE_F.findall(M(famille="fer", recherche="BE 500")["tableau"])) == 12
-    and [x[1] for x in LIGNE_F.findall(M(famille="fer", recherche="ha16")["tableau"])] == ["16"]
-    and [x[1] for x in LIGNE_F.findall(M(famille="fer", recherche="Ø16")["tableau"])] == ["16"])
-ob = M(famille="fer", recherche="B400")
-chk("« B400 » alors que BE 500 S est ouverte : rien, et « Fer à béton HA · B400 · 12 » le propose", "Fer à béton HA · B400 · 12" in texte(ob["tableau"])
-    and '"nuance": "B400"' in html.unescape(ob["tableau"]))
-vides = {"tige": M(tige="M20", classe="10.9", recherche="xyz"), "dywidag": M(famille="dywidag", article="26 FA 0105", recherche="zz"),
-         "fer": M(famille="fer", phi="25", recherche="99")}
-chk("une recherche SANS RÉSULTAT efface la fiche, dans les trois familles : « Aucune barre choisie », ni valeur, ni croquis, ni outil, ni volet ; "
-    "« Agrandir » vide ; aucune fiche figée",
-    all("brs-f-vide" in fiche(x) and "Aucune barre choisie" in texte(fiche(x)) and not valeurs(x) and not dessins_de(fiche(x))
-        and "bbl-outil" not in fiche(x) and "fo-repli" not in fiche(x) and x["pourquoi"] == "" and x["fiche"] is None
-        and 'data-cle=""' in fiche(x) for x in vides.values())
-    and "176,40" not in vides["tige"]["tableau"] and "283" not in vides["dywidag"]["tableau"], {k: texte(fiche(v))[:80] for k, v in vides.items()})
-chk("… et la sélection reste dans l'adresse : effacer la recherche rend la barre choisie (M20 × 10.9)",
-    vides["tige"]["params"]["tige"] == "M20" and vides["tige"]["params"]["classe"] == "10.9" and "Tige filetée M20 · classe 10.9" in fiche(M(tige="M20", classe="10.9")))
-op = M(recherche=PIEGE)
-chk("une recherche piégée est échappée partout (barre, tableau, fiche vide, adresse)", PIEGE not in op["barre"] and PIEGE not in op["tableau"]
-    and html.escape(PIEGE) in op["tableau"] and op["params"]["recherche"] == PIEGE)
+t20, f25 = M(tige="M20", classe="10.9"), M(famille="fer", phi="25")
+chk("la tige M20 × 10.9 : F_t,Rd et F_v,Rd pour les trois filetages (roulé, taillé conforme à l'EN 1090, non conforme × 0,85), recalculées ici ; le "
+    "filetage du tableau enfoncé", cas(t20) == cas_tige(), cas(t20))
+chk("le fer Ø 25 : N_Rd pour ses deux nuances (BE 500 S, B400), recalculée ici ; la nuance du tableau enfoncée",
+    cas(f25) == [({"nuance": n}, fr2(math.pi * 25 ** 2 / 4 * fyk / 1.15 / 1000), n == "BE500S") for n, fyk in (("BE500S", 500), ("B400", 400))], cas(f25))
+apres_clic = [(M(**{**out["params"], **sel}), i, v) for out in (t20, f25) for i, (sel, v, _on) in enumerate(cas(out))]
+chk("un clic sur une valeur : la fiche porte cette valeur, le cas enfoncé est le sien, la barre choisie ne change pas",
+    all(cas(x)[i][1:] == (v, True) and v in [w[2] for w in valeurs(x)] and (x["params"]["tige"], x["params"]["phi"]) == (o_["params"]["tige"], o_["params"]["phi"])
+        for (x, i, v), o_ in zip(apres_clic, [t20] * 6 + [f25] * 2)), [(cas(x), v) for x, _i, v in apres_clic][:2])
+chk("la tige de coffrage n'a aucun cas à choisir (le fabricant publie une seule charge admissible par référence)", cas(od) == [] and "bib-cas" not in od["tableau"])
 
 # ============================================================================================ 8. les dessins
 print("\n=== 8 · Les dessins : textes dans leur dessin, aucun sur un autre, les efforts, les cotes sourcées")
@@ -586,9 +555,8 @@ with Abime(TF, K_TAILLE_NON_CONFORME=1.0, FILETAGES={**TF.FILETAGES, "non_confor
     chk("mutation « le filet non conforme sans 0,85 » : la matrice ne vaut plus 0,85 × la matrice roulée", bool(ecarts_matrice(M(filetage="non_conforme"), 0.85)))
 with Abime(BR, SUJET_TIGE=dict(BR.SUJET_TIGE, titre="Vérifier une tige")):
     chk("mutation « l'outil garde son ancien nom » : « Vérifier mes efforts » disparaît", not outil(M()))
-_jet = BR.jetons
-with Abime(BR, jetons=lambda r: [j for j in _jet(r) if not re.fullmatch(r"m?\d+", j)]):
-    chk("mutation « la recherche ne lit plus les diamètres » : « M20 » montre les treize tiges", lignes_tige(M(recherche="M20")) != ["M20"])
+with Abime(TF, FILETAGES={**TF.FILETAGES, "non_conforme": (TF.FILETAGES["non_conforme"][0], 0.9, TF.FILETAGES["non_conforme"][2])}, K_TAILLE_NON_CONFORME=0.9):
+    chk("mutation « 0,9 au lieu de 0,85 pour un filet taillé non conforme » : les cas de la fiche rougissent", cas(M(tige="M20", classe="10.9")) != cas_tige())
 with Abime(DBB._Emprise, texte=lambda self, *a, **k: None):
     chk("mutation « les textes hors de l'emprise » : des textes sortent de leur dessin", any(textes_hors(s) for _n, s in list(dessins())[:12]))
 with Abime(FE, GAMMA_S_BUREAU=1.15):
@@ -610,12 +578,9 @@ with Abime(DY, BARRES=tuple(b[:6] + (b[6] + 1,) + b[7:] if b[0] == "20 FA 0105" 
         any(v != str(ADM_P3[ref]) for _s, ref, _sous, v in LIGNE.findall(M(famille="dywidag")["tableau"])))
 with Abime(BR, VOIR=' data-voir=".brs-f"'):
     chk("mutation « le clic ne demande plus le haut de la fiche » : le contrôle data-voir-bloc rougit", 'data-voir-bloc="start"' not in M()["tableau"])
-_sr = BR._sans_resultat
-with Abime(BR, _sans_resultat=lambda r, t, c: dict(_sr(r, t, c), fiche=fiche(M(tige=r["tige"], classe=r["classe"])))):
-    chk("mutation « une recherche vide garde l'ancienne fiche » : le contrôle « la fiche s'efface » rougit", "brs-f-vide" not in fiche(M(recherche="xyz")))
 chk("après les mutations, la rubrique est revenue (M16 8.8 : 90,43 ; coffrage : la charge admissible ; fer : 87,42 et le Bureau 67,02)",
     "<b>90,43</b><small>60,29</small>" in M()["tableau"] and bases(M(famille="dywidag")) == {"Charge admissible fabricant"}
-    and comparer(M(famille="fer"))[1][2] == ["67,02"] and "brs-f-vide" in fiche(M(recherche="xyz")))
+    and comparer(M(famille="fer"))[1][2] == ["67,02"])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

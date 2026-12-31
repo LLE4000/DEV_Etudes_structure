@@ -129,7 +129,7 @@ def _barre(o: Dict) -> str:
         mat += B._champ("classe", "Classe", B._select("classe", o["classe"], [(k, k) for k in CLASSES_BETON]))
     elif o["mat"] == "autre":
         mat += B._champ("E", "E", B._num("E", o["E"], "MPa")) + B._champ("nu", "ν", B._num("nu", o["nu"]))
-    return B._barre(B._groupe("Plaque", plaque) + B._groupe("Charge", charge), B._groupe("Matériau", mat))
+    return B._barre(plaque + charge + mat)
 
 
 # ================================================================================================ le dessin

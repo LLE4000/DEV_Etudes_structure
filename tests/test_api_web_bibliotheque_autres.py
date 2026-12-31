@@ -134,9 +134,10 @@ for rub in A.CLES:
             set(o) == CLES | {"editeur"} and o["rubrique"] == rub and o["bibliotheque"] == "autres" and o["message"] is None and "data-sq-editeur" in o["tableau"]
             and o["barre"] == o["bande"] == o["sources"] == "" and o["fiche"] is None, set(o) ^ (CLES | {"editeur"}))
     else:
-        chk(f"{rub} : les onze clés du contrat, des fragments HTML non vides, aucun message par défaut, la rubrique nommée",
+        # (31/12/2026 : une fiche de formules n'a plus de bande — elle répétait un résultat de son propre exemple)
+        chk(f"{rub} : les onze clés du contrat, des fragments HTML non vides (aucune bande sous une fiche), aucun message par défaut, la rubrique nommée",
             set(o) == CLES and o["rubrique"] == rub and o["bibliotheque"] == "autres" and o["message"] is None and len(o["tableau"]) > 2000
-            and "bib-val" in o["bande"] and "bib-src" in o["sources"] and "bib-pq-h" in o["pourquoi"] and o["fiche"] is None, set(o) ^ CLES)
+            and o["bande"] == "" and "bib-src" in o["sources"] and "bib-pq-h" in o["pourquoi"] and o["fiche"] is None, set(o) ^ CLES)
     rr = req(action="consulter", bibliotheque="autres", rubrique=rub, params=o["params"])
     chk(f"{rub} : le routeur rend la même rubrique, relisible en JSON, et les paramètres relus redonnent le même écran",
         rr["ok"] and rr["rubrique"] == rub and rr["tableau"] == o["tableau"] and rr["bande"] == o["bande"] and json.dumps(rr))

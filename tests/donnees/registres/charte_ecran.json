@@ -1,6 +1,6 @@
 {
  "lire": "outils/charte_ecran.py --registre : les familles, graisses et tailles de police écrites EN DUR dans les feuilles du site, hors des jetons de la charte. Ce registre ne peut que rétrécir (tests/test_charte_ecran.py) ; c'est la liste de travail du second temps de la livraison 4-C.",
- "total": 82,
+ "total": 76,
  "raisons": {
   "bibliotheque-autres.css · .sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
   "bibliotheque-autres.css · .sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": "la même écriture qu'avant, dont la graisse, la taille ou les bornes passent au jeton (29/12/2026, second temps)",
@@ -15,8 +15,6 @@
  "ecarts": {
   "bibliotheque-acier.css": {
    ".bbl-ctl th sub, .bbl-ctl td sub { font-size: 8px }": 1,
-   ".bib-plus-cols .fchip small { font-size: 9.5px }": 1,
-   ".bib-pose .bib-pt sub { font-size: 8.5px }": 1,
    ".brs-fig figcaption sub { font-size: 8px }": 1,
    ".brs-nom { font-size: 17px }": 1,
    "@media (min-width: 1100px) and (max-width: 1279px) .bib-pf-n .bib-val { font-size: 22px }": 1
@@ -25,17 +23,15 @@
    ".fo-leg sub { font-size: 8.5px }": 1,
    ".fo-s > h3 sub { font-size: 9.5px }": 1,
    ".fo-t h2 { font-size: 18px }": 1,
-   ".rdm-st th sub, .rdm-st td sub { font-size: 8.5px }": 1,
    ".sq-commande li b { font: var(--g-demi) var(--t-corps) ui-monospace, Menlo, monospace }": 1,
    ".sq-s-champ { font: var(--g-gras) 18px/1 var(--font) }": 1,
    ".sq-titre { font-size: 17px }": 1,
-   "@container (min-width: 800px) .fo-flux > .fo-dessin .rdm-svg-plaque text, .fo-flux > .fo-dessin .rdm-svg-section text { font-size: 15.5px }": 1,
-   "@media (max-width: 1200px) and (min-width: 901px) .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 15px }": 1,
+   "@container (min-width: 800px) .fo-flux > .fo-dessin .rdm-svg-plaque text { font-size: 15.5px }": 1,
+   "@media (max-width: 1200px) and (min-width: 901px) .rdm .rdm-dessin .rdm-svg-plaque text { font-size: 15px }": 1,
    "@media (max-width: 700px) .fo-t h2 { font-size: 16.5px }": 1,
    "@media (max-width: 700px) .rdm .rdm-dessin .fo-svg text .ind { font-size: 15px }": 1,
    "@media (max-width: 700px) .sq-s-champ { font-size: 18px }": 1,
-   "@media print .bib-sources { font-size: 9.5px }": 1,
-   "@media print .rdm-st { font-size: 9.5px }": 1
+   "@media print .bib-sources { font-size: 9.5px }": 1
   },
   "bibliotheque-beton.css": {
    ".bib-feu td .c-b i sub { font-size: 7.5px }": 1,
@@ -44,8 +40,6 @@
   "bibliotheque.css": {
    ".bib-feu td small { font-size: 9.5px }": 1,
    ".bib-notes sub { font-size: 8.5px }": 1,
-   ".bib-pt sub { font-size: 8.5px }": 1,
-   ".bib-puces .fchip small, .bib-plus-c .fchip small { font-size: 9.5px }": 1,
    ".bib-val { font-size: 30px }": 1,
    "@media (max-width: 700px) .bib-val { font-size: 24px }": 1
   },

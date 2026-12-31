@@ -22,6 +22,7 @@
 
 /* ---------------------------------------------------------------- la barre de paramètres : une ou deux lignes */
 .bib-barre { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.bib-barre:empty, .bib-bande:empty { display: none; }          /* rien au-dessus (les nuances d'acier), rien dessous (une fiche qui porte sa valeur) */
 .bib-barre-l { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: end; }
 .bib-p { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .bib-pl { display: flex; align-items: center; gap: 4px; min-height: 14px; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
@@ -62,6 +63,13 @@
 .bib-tab thead th.k small { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); }
 .bib-tab thead th.tx { text-align: left; }
 .bib-tab th.nm { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: var(--g-gras); color: var(--ink); background: var(--panel); border-right: 1px solid var(--line); }
+/* un tableau qui défile de côté garde son NOM à gauche ; sa dernière colonne n'est pas un taux (css/site.css, « data-bords ») : elle
+   défile avec les autres, le bord s'estompe du côté de la suite (31/12/2026 : au téléphone, retenue, elle cachait la moitié du
+   tableau — trois classes de béton des ancrages, la quatrième barre des sections) */
+:is(.bib-tab, .fo-tab) tr > :last-child { right: auto; }
+:is(.bib-tab, .fo-tab) tr > :last-child::after { content: none; }
+.bib-tableau[data-bords*="d"]:has(> .bib-tab) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.bib-tableau[data-bords] > .bbl-leg { position: sticky; left: 0; padding-right: 36px; }
 .bib-tab th.nm small { font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); margin-left: 4px; }
 .bib-tab thead th.nm { z-index: 3; background: var(--panel-2); font-size: var(--t-mini); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .bib-tab thead th.nm .u { text-transform: none; letter-spacing: 0; }
@@ -114,8 +122,45 @@
 .bib-phr { font-size: var(--t-texte-s); color: var(--ink-3); line-height: 1.35; }
 .bib-av { display: flex; gap: 7px; align-items: flex-start; flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; font-size: var(--t-texte-s); line-height: 1.4;
   color: var(--vrf-encre, #8A5A00); background: var(--vrf-fond, #FFF2D6); }
+.bib-bande > .bib-av { order: 1; }                 /* sous la valeur et ses boutons : « Pourquoi ? » ne descend pas d'une ligne avec lui */
 .bib-av svg.i { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .bib-bande-b { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+/* (31/12/2026) le CAS que lit le tableau, au bout de la barre (B._lu) ; TOUS LES CAS de la case choisie, dans sa fiche (B._cas) :
+   un petit tableau dont chaque valeur se clique — ce qui était en boutons au-dessus du grand */
+.bib-lu { align-self: center; margin-left: auto; font-size: var(--t-texte-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bib-lu + .bib-opt { margin-left: 0; }
+.bib-cas { flex: 0 1 auto; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+.bib-cas th, .bib-cas thead td { padding: 0 6px; font-size: var(--t-note-s); font-weight: var(--g-moyen); line-height: 1.2; color: var(--ink-3); white-space: nowrap; }
+.bib-cas thead td { font-weight: var(--g-gras); color: var(--ink-2); }
+.bib-cas thead td, .bib-cas tbody th { text-align: right; }
+.bib-cas th[title] { cursor: help; }
+.bib-cas thead th small { display: block; font-size: var(--t-mini); }
+.bib-cas tbody td { padding: 0; text-align: center; }
+.bib-cas button { width: 100%; min-width: 52px; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2);
+  font: inherit; font-size: var(--t-corps); font-weight: var(--g-demi); color: var(--ink); white-space: nowrap; cursor: pointer; }
+.bib-cas button:hover { border-color: var(--accent); }
+.bib-cas button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); font-weight: var(--g-gras); }
+@media (max-width: 1199px) { .bib-cas button { height: 32px; } }        /* (35 px d'un cas à l'autre, le pas des lignes du tableau) */
+/* sur un écran large, la fiche tient dans la hauteur de ses cas : la valeur | ses cas | ses données clés au-dessus de
+   « Pourquoi ? » ; dans une note, ses boutons prennent leur ligne */
+@media (min-width: 1000px) {
+  .bib-bande:has(> .bib-cas) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 18px; padding: 8px 16px; }
+  .bib-bande:has(> .bib-cas) > :is(.bib-bande-v, .bib-cas) { grid-row: 1 / 3; }
+  .bib-bande:has(> .bib-cas) > .bib-cles { grid-area: 1 / 3; align-self: end; justify-content: flex-end; }
+  .bib-bande:has(> .bib-cas) > .bib-bande-b { grid-area: 2 / 3; align-self: start; }
+  .bib-bande:has(> .bib-cas):not(:has(> .bib-cles)) > .bib-bande-b { grid-row: 1 / 3; align-self: center; flex-direction: column; align-items: flex-end; }
+  .bib-bande:has(> .bib-cas) > .bib-av { grid-column: 1 / -1; }
+  .bib-bande:has(> .bib-cas):has([data-inclure]) > .bib-cles { grid-row: 1 / 3; align-self: center; }
+  .bib-bande:has(> .bib-cas):has([data-inclure]) > .bib-bande-b { grid-area: 3 / 1 / 4 / -1; flex-direction: row; justify-content: flex-end; }
+}
+@media (max-width: 700px) {
+  .bib-lu { flex: 1 1 100%; margin-left: 0; }
+  .bib-cas { flex: 1 1 100%; width: 100%; table-layout: fixed; }        /* ses colonnes se partagent la largeur, ses libellés passent à la ligne */
+  .bib-cas thead td { width: 24%; }
+  .bib-cas th, .bib-cas thead td { padding: 0 3px; white-space: normal; }
+  .bib-cas tbody th small { display: block; }
+  .bib-cas button { min-width: 0; height: 40px; padding: 0 2px; }
+}
 .bib-sources { flex: none; display: flex; flex-wrap: wrap; gap: 3px 18px; font-size: var(--t-note-s); line-height: 1.4; color: var(--ink-3); }
 .bib-src { display: inline-flex; gap: 5px; align-items: flex-start; }
 .bib-src svg.i { width: 12px; height: 12px; flex: none; margin-top: 2px; }
@@ -160,9 +205,9 @@
 .fo-repli-c { padding: 2px 12px 12px; }
 
 /* ---------------------------------------------------------------- la Bibliothèque ACIER (BIB5) : le catalogue des profilés
-   (api_web/biblio_acier.py). Son tableau est GRAND (jusqu'à 1 419 profilés, 39 colonnes) : il prend toute la hauteur
-   qui reste et défile DANS son cadre, l'en-tête et la colonne des noms restent posés. Les familles en pastilles, les
-   colonnes dans un menu déroulant, les filtres sur une ligne. */
+   (api_web/biblio_profils.py). Son tableau est GRAND (jusqu'à 1 419 profilés) : il prend toute la hauteur qui reste et
+   défile DANS son cadre, l'en-tête reste posé ; ses dix colonnes tiennent toujours dans la largeur (31/12/2026,
+   css/bibliotheque-acier.css). Les familles en pastilles. */
 .bib-tableau:has(> .bib-profils), .bib-tableau:has(> .bib-vide-p) { flex: 1 1 auto; }
 .bib-profils { font-size: var(--t-texte); }
 .bib-profils th, .bib-profils td { height: 32px; padding: 0 9px; }
@@ -172,32 +217,17 @@
 .bib-profils thead th .s i { font-style: normal; margin-left: 3px; color: var(--accent); }
 .bib-profils tbody tr[data-sel] { cursor: pointer; }
 .bib-profils th.nm { min-width: 128px; }
-.bib-profils td.fa { text-align: left; color: var(--ink-3); font-size: var(--t-note); }
-.bib-profils thead th.fa { text-align: left; }
 .bib-profils td.tri { font-weight: var(--g-gras); }
 .bib-profils tbody tr.on th.nm.cur { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
-.bib-profils th.nm .mk { color: #E0A100; font-style: normal; margin-left: 5px; }
-.bib-profils tr.saut td { text-align: center; color: var(--ink-3); font-style: italic; background: var(--panel-2) !important; }
-/* les pastilles (familles ; colonnes dans leur menu) : un groupe = son nom puis ses pastilles */
+.bib-profils tr.saut td { text-align: center; color: var(--accent-hover); font-weight: var(--g-demi); background: var(--panel-2) !important; }
+/* les pastilles des familles : un groupe = son nom puis ses pastilles */
 .bib-puces { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .bib-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .bib-grp-t { font-size: var(--t-mini); font-weight: var(--g-gras); color: var(--ink-3); margin-right: 2px; white-space: nowrap; }
-.bib-puces .fchip, .bib-plus-c .fchip { height: 26px; font-family: inherit; flex: none; white-space: nowrap; }
-/* (29/12/2026) deux réglages à la main qui TIENNENT les rangées de puces du panneau « Affichage » : à la marche voisine (10 px)
-   comme à la règle générale des indices (9,36 px au téléphone), les puces se décalent et l'une change de rangée au téléphone —
-   mesuré au navigateur, docs/site/mesures/2026-12-29_charte_ecran_visible.md (même raison pour .bib-plus-cols, bibliotheque-acier.css). */
-.bib-puces .fchip small, .bib-plus-c .fchip small { font-size: 9.5px; font-weight: var(--g-demi); opacity: .7; }
-.bib-pt sub { font-size: 8.5px; }
-.bib-phr .bib-nw { white-space: nowrap; }
-.bib-p .bib-txt { width: 230px; gap: 6px; }
-.bib-p .bib-txt svg.i { width: 14px; height: 14px; color: var(--ink-3); flex: none; }
-.bib-p .bib-txt input { width: 100%; text-align: left; }
-.bib-p .bib-borne input { width: 84px; }
-.bib-filtre { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; align-items: end; padding-right: 6px; }
-.bib-filtre + .bib-filtre { border-left: 1px solid var(--line); padding-left: 12px; }
+.bib-puces .fchip { height: 26px; font-family: inherit; flex: none; white-space: nowrap; }
 .bib-p .seg button svg.i { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
-/* « Colonnes » : un bouton qui déroule les pastilles par-dessus le tableau — posées sous la barre, à sa gauche (la barre
-   les place : où que le bouton tombe sur sa ligne, le menu ne sort pas de l'écran) */
+/* un MENU de la barre (« Options », « Hypothèses ») : un bouton qui déroule ses choix par-dessus le tableau — posés sous la
+   barre, à sa gauche (la barre les place : où que le bouton tombe sur sa ligne, le menu ne sort pas de l'écran) */
 .bib-barre { position: relative; }
 .bib-plus { position: static; }
 .bib-plus > summary.btn { list-style: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; cursor: pointer; user-select: none; }
@@ -206,26 +236,18 @@
 .bib-plus[open] > summary { border-color: var(--accent); color: var(--accent-hover); }
 .bib-plus-c { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: min(600px, 100%); max-height: min(70vh, 560px); overflow: auto;
   display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); }
-.bib-plus-g { display: flex; flex-direction: column; gap: 5px; }
-.bib-plus-p { display: flex; flex-wrap: wrap; gap: 4px; }
-.bib-plus-a { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-.bib-plus-n { flex: 1 1 220px; font-size: var(--t-note-s); color: var(--ink-3); }
-/* la bande d'un profilé : sa vignette (le dessin du catalogue, sur le papier), le plus léger qui satisfait les filtres */
+/* la bande d'un profilé : sa vignette (le dessin du catalogue, sur le papier) */
 .bib-vig { flex: none; width: 58px; height: 58px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; padding: 3px; }
 .bib-vig svg { width: 100%; height: 100%; }
-.bib-leger { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: 1 1 100%; font-size: var(--t-texte); color: var(--ink-2); }
-.bib-leger .mk { color: #E0A100; font-style: normal; font-size: var(--t-grand); }
 .bib-bande-b .btn:disabled { opacity: .5; cursor: not-allowed; }
 /* la fiche d'un profilé (le volet) : la section à l'échelle sur le papier, puis toutes les propriétés et leurs formules */
 .bib-pq-des { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 8px 0 4px; display: grid; place-items: center; }
 .bib-pq-des svg { width: 100%; height: auto; max-height: 340px; }
-.bib-pq-leg { font-size: var(--t-texte-s); color: var(--ink-3); text-align: center; margin-bottom: 8px; }
 .bib-fiche tr.g td { padding-top: 12px; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--line-strong); }
 .bib-fiche td.s { width: 70px; }
 .bib-fiche td.n { width: 120px; }
 .bib-fiche tr.f td { background: var(--accent-soft); }
-.bib-fiche .bib-fil { display: block; color: var(--accent-hover); font-weight: var(--g-demi); }
-.bib-nuances td, .bib-boulons td, .bib-classes td { min-width: 64px; }
+.bib-nuances td, .bib-boulons td { min-width: 64px; }
 
 /* ---------------------------------------------------------------- tablette : le menu se resserre sous 1 100 px ; la colonne
    « usage » des aciers (du texte) se retire, la classe de ductilité reste dans le nom de la nuance et dans « Pourquoi ? » */
@@ -272,17 +294,14 @@
   .bib-pq-t:not(.bib-fiche) tr.maj { background: var(--accent-soft); }
   .bib-pq-t:not(.bib-fiche) tr.maj td { background: transparent; }
   .bib-pq-t:not(.bib-fiche) td.rg { grid-column: 2 / -1; }
-  /* l'acier au doigt : les familles sur UNE ligne qui défile, les pastilles et le menu « Colonnes » à 40 px, la
-     recherche sur toute la ligne, le tableau des profilés dans un cadre qui défile (comme les autres) */
+  /* l'acier au doigt : les familles sur UNE ligne qui défile, un menu à 40 px, le tableau des profilés dans un cadre qui
+     défile (comme les autres) */
   .bib-p:has(> .bib-puces) { width: 100%; }
   .bib-puces { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; overscroll-behavior-x: contain; }
   .bib-grp { flex-wrap: nowrap; }
-  .bib-puces .fchip, .bib-plus-c .fchip { height: 36px; padding: 0 12px; }
-  .bib-p:has(> .bib-txt) { flex: 1 1 100%; }
-  .bib-p .bib-txt { width: 100%; height: 40px; }
+  .bib-puces .fchip { height: 36px; padding: 0 12px; }
   .bib-plus > summary.btn { height: 40px; }
   .bib-plus-c { position: fixed; left: 8px; right: 8px; top: auto; bottom: 72px; width: auto; max-height: 60svh; }
-  .bib-filtre + .bib-filtre { border-left: 0; padding-left: 0; }
   .bib-tableau:has(> .bib-profils) { flex: none; }
   .bib-profils th, .bib-profils td { height: 40px; }
 }
@@ -310,40 +329,49 @@
 }
 
 /* ---------------------------------------------------------------- la rubrique « ENROBAGES » (Lot Q, 10/11/2026 :
-   api_web/biblio_enrobages.py) : deux onglets en segments en tête de la barre, les paramètres groupés et nommés
-   (Élément, Feu, Environnement, Armatures) ; « Calcul » : le dessin du détail à gauche (avec les conditions d'emploi
-   dessous), la feuille de calcul à droite ; « Tableaux » : le tableau du feu ENTIER, ses notes dessous. */
+   api_web/biblio_enrobages.py) : deux onglets en segments en tête de la barre ; « Calcul » : la saisie puis le dessin du
+   détail à gauche (avec les conditions d'emploi dessous), la feuille de calcul à droite ; « Tableaux » : le tableau du feu
+   ENTIER, ses notes dessous. */
 .bib-onglets-l { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: end; padding-right: 4px; }
 .bib-onglets { justify-content: flex-end; }
+/* des champs qui vont ensemble (les efforts d'un hourdis) : ils passent à la ligne ENSEMBLE */
+.bib-ens { display: flex; align-items: flex-end; gap: 6px 14px; }
 .bib-onglets .seg { height: 34px; }
 .bib-onglets .seg button { height: 28px; padding: 0 16px; font-size: var(--t-corps); font-weight: var(--g-gras); }
-/* un groupe ne fait pas bloc : ses champs coulent avec les autres (la barre tient en moins de lignes) ; son nom, en
-   tête, à la hauteur des contrôles et marqué d'un filet, le sépare du groupe d'avant */
-.bib-gr { display: contents; }
-.bib-gr-t { display: flex; align-items: center; height: 30px; padding-left: 10px; border-left: 2px solid var(--accent-line, var(--line));
-  font-size: var(--t-mini-s); font-weight: var(--g-gras); letter-spacing: .07em; text-transform: uppercase; color: var(--accent-hover); white-space: nowrap; }
-.bib-p .field.select select[data-param="contre_sol"], .bib-p .field.select select[data-param="portee"] { max-width: 170px; }
-.bib-barre .seg button:disabled { opacity: .45; cursor: not-allowed; }
-.bib-p .field input[data-param="mu_fi"], .bib-p .field input[data-param="l0_fi"] { width: 52px; }
+.bib-barre .seg button:disabled, .bib-saisie .seg button:disabled { opacity: .45; cursor: not-allowed; }
+/* la saisie du calcul : ses champs se partagent la largeur de la colonne, les segments prennent leur ligne ; « Hypothèses »
+   s'ouvre sur place, sans recouvrir le dessin */
+.bib-saisie { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.bib-saisie .bib-p { flex: 1 1 90px; }      /* « EXPOSITION » et son aide entiers */
+.bib-saisie .bib-p:has(select[data-param="feu"]) { flex: 1 0 136px; }      /* « sans exigence » entier */
+.bib-saisie .bib-p:has(> .seg) { flex: 1 1 auto; }
+.bib-saisie .bib-p:has(> .seg[data-param="element"]) { flex-basis: 100%; }
+.bib-saisie .seg button { flex: 1; }
+.bib-saisie .field, .bib-saisie .field input { width: 100%; }
+.bib-saisie .field.select select { max-width: none; width: 100%; }
+.bib-saisie .bib-opt { flex: none; margin: 0; }          /* fermé, à côté du dernier champ ; ouvert, il prend sa ligne */
+.bib-saisie .bib-opt[open] { flex: 1 1 100%; }
+.bib-saisie .bib-plus-c { position: static; width: auto; max-height: none; margin-top: 8px; padding: 10px; border: 1px solid var(--line); box-shadow: none; background: var(--panel); }
+.bib-calc-d figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 
-/* « Calcul » : la grille dessin | feuille, dans le cadre du tableau (il prend la hauteur qui reste) */
-.bib-tableau:has(> .bib-calc) { flex: 1 1 auto; }
+/* « Calcul » : la grille dessin | feuille, dans le cadre du tableau (à la hauteur de son contenu, comme les autres) */
 .bib-calc { display: grid; grid-template-columns: minmax(260px, 33%) minmax(0, 1fr); min-height: 100%; }
 .bib-calc-d { margin: 0; padding: 12px 14px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; min-width: 0;
   background: var(--paper); border-radius: var(--r-lg) 0 0 var(--r-lg); }
 .bib-calc-s { display: grid; place-items: center; min-height: 0; }
-.bib-calc-s svg { display: block; width: 100%; height: auto; max-height: 240px; }
-.bib-notes .bib-av { margin: 0 0 6px; padding: 5px 8px; font-size: var(--t-note-s); }
+.bib-calc-s svg { display: block; width: 100%; height: auto; max-height: 230px; }
 .bib-calc-d figcaption { font-size: var(--t-note-s); color: var(--ink-3); text-align: center; }
-.bib-notes { font-size: var(--t-note-s); line-height: 1.35; color: var(--ink-2); }
+/* les notes d'une table au feu, sous elle ou sous la feuille du calcul */
+.bib-notes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding: 8px 14px 10px; border-top: 1px solid var(--line);
+  font-size: var(--t-note-s); line-height: 1.35; color: var(--ink-2); }
+.bib-notes > :is(.bib-verif, .bib-av, details[open]) { flex: 1 1 100%; margin: 0; }
+.bib-notes .bib-av { padding: 5px 8px; font-size: var(--t-note-s); }
 .bib-notes b { font-size: var(--t-note-s); color: var(--ink); }
 .bib-notes ul { margin: 2px 0 0; padding-left: 16px; }
 .bib-notes li + li { margin-top: 1px; }
-.bib-notes p { margin: 4px 0 0; }
 .bib-notes sub { font-size: 8.5px; }
 .bib-verif { display: flex; gap: 5px; align-items: flex-start; font-size: var(--t-note-s); color: var(--ok-ink); }
 .bib-verif svg.i { width: 13px; height: 13px; flex: none; margin-top: 1px; }
-.bib-notes details { margin-top: 4px; }
 .bib-notes summary { cursor: pointer; font-size: var(--t-note-s); color: var(--ink-3); }
 .bib-notes details.bib-cond > summary { color: var(--vrf-encre, #8A5A00); font-weight: var(--g-gras); }
 .bib-calc-f { min-width: 0; }
@@ -380,14 +408,10 @@
 .bib-feu td.cmp { box-shadow: inset 0 0 0 2px var(--accent); outline: 1px dashed var(--panel); outline-offset: -4px; }
 .bib-tab td.cur.ko { box-shadow: inset 0 0 0 2px var(--nok); }
 .bib-feu thead th.k b sub { font-size: var(--t-micro); }
-.bib-notes-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding: 8px 14px 10px; border-top: 1px solid var(--line); }
-.bib-notes-t .bib-verif { flex: 1 1 100%; margin: 0; }
-.bib-notes-t details { margin: 0; }
-.bib-notes-t details[open] { flex: 1 1 100%; }
 .bib-tableau > .bib-av { margin: 10px 14px 0; }
 .bib-feu td.nv { color: var(--ink-4); }              /* une case sans valeur (pas « .vide », la classe des pages) */
 /* les notes sous le tableau restent posées quand le tableau défile en largeur (téléphone) */
-.bib-notes-t, .bib-tableau > .bib-av { position: sticky; left: 0; }
+.bib-notes, .bib-tableau > .bib-av { position: sticky; left: 0; }
 
 /* tablette : la feuille garde sa largeur pour le calcul — le nom de chaque terme passe au survol de sa ligne (et
    reste dans « Pourquoi ? ») ; le dessin se resserre ; les cases du feu un peu moins hautes */
@@ -402,21 +426,21 @@
   .bib-fc td.rg { width: 1%; }
   .bib-fc th, .bib-fc td { padding: 3px 7px; }
   .bib-feu td { height: 34px; }
-  /* la barre des enrobages, resserrée : elle garde ses champs, en moins de lignes */
-  .bib-barre-l:has(.bib-gr) { gap: 6px 10px; }
-  .bib-barre-l:has(.bib-gr) .bib-p .field input { width: 50px; }
-  .bib-barre-l:has(.bib-gr) .seg button { padding: 0 8px; }
-  .bib-barre-l:has(.bib-gr) .bib-p .field.select select { max-width: 150px; }
-  .bib-gr-t { padding-left: 8px; letter-spacing: .04em; }
+  /* la barre d'un calculateur (« Autres »), resserrée : elle garde ses champs, en moins de lignes */
+  [data-bibliotheque="autres"] .bib-barre-l { gap: 6px 10px; }
+  [data-bibliotheque="autres"] .bib-barre-l .bib-p .field input { width: 50px; }
+  [data-bibliotheque="autres"] .bib-barre-l .seg button { padding: 0 8px; }
+  [data-bibliotheque="autres"] .bib-barre-l .bib-p .field.select select { max-width: 150px; }
+  [data-bibliotheque="autres"] .bib-bande-v { flex-basis: 340px; }
 }
 /* téléphone : les onglets en tête, le dessin puis la feuille l'un sous l'autre ; chaque terme sur deux lignes
    (symbole et valeur, puis le calcul et la règle) ; le cadre suit son contenu (la page défile, pas le cadre) */
 @media (max-width: 700px) {
-  .bib-onglets-l { flex: 1 1 100%; }
+  .bib-onglets-l { flex: 1 1 100%; min-width: 0; }      /* (un segment plus large défile DANS la barre) */
   .bib-onglets { flex: 1 1 100%; }
   .bib-onglets .seg { display: flex; height: 42px; }
-  .bib-onglets .seg button { flex: 1; height: 36px; }
-  .bib-gr-t { flex: 1 1 100%; height: 18px; margin-top: 4px; padding-left: 8px; }   /* au doigt : le nom du groupe sur sa ligne */
+  .bib-onglets .seg button { flex: 1; height: 36px; padding: 0 6px; }
+  .bib-ens { flex-wrap: wrap; }
   .bib-tableau:has(> .bib-calc) { flex: none; max-height: none; overflow: visible; }
   .bib-calc { grid-template-columns: minmax(0, 1fr); }
   .bib-calc-d { border-right: 0; border-bottom: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
@@ -435,7 +459,6 @@
   .bib-fc tr.on :is(th.nm, td) { background: transparent !important; box-shadow: none; }
   .bib-fc tr.g { display: block; padding: 0; }
   .bib-fc tr.g th { display: block; }
-  .bib-notes-t { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------------------------------------------------------------------------------------------- la barre à la tablette

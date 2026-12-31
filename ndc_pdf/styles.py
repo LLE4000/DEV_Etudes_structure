@@ -174,7 +174,7 @@ class Style:
         y = H - 52
         d.t(m, y, doc.get("bureau", ""), S.f_v, 8.6, S.acc, track=1.6)
         titre = doc.get("titre", "Note de calcul")
-        d.t(m, y - 30, titre, S.f_h, d.corps(titre, S.f_h, 26, W - 2 * m), S.ink)
+        d.t(m, y - 30, titre, S.f_h, d.corps(titre, S.f_h, 26, W - 1.5 * m), S.ink)      # (un titre long se réduit : il ne sort pas de la page)
         d.line(m, H - 132, W - m, H - 132, S.acc, 1.2)
 
         # cartouche : seuls les champs renseignés sont remplis

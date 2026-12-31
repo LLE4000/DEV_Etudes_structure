@@ -110,9 +110,10 @@ except ValueError as e:
 print("\n=== 2 · Les valeurs de la bande sont celles des moteurs")
 # (10/11/2026 : la rubrique a deux onglets ; le tableau 4.4N est dans « Tableaux », que l'ancien « vue= » ouvre aussi)
 ex = B.consulter("enrobages", {"element": "dalle", "exposition": "XC1", "classe": "C30/37", "phi": "12", "phi_ext": "0", "onglet": "tableaux"})
-chk("enrobages : l'exemple de la NIT 260 (dalle XC1 C30/37 Ø 12) → 22 mm, S2 allumée", valeur(ex) == ("22", "mm") and 'class="on"><th class="nm">S2' in ex["tableau"])
-chk("enrobages : la case allumée est [S2 ; XC1] (X0 = 10 la précède), la ligne S2 est dite « calculée », la colonne XC1 est marquée",
-    re.search(r'<tr class="on"><th class="nm">S2 <small>calculée</small></th><td[^>]*>10</td><td class="cur"[^>]*>10</td>', ex["tableau"]) is not None
+chk("enrobages : l'exemple de la NIT 260 (dalle XC1 C30/37 Ø 12) → 22 mm, S2 allumée", valeur(ex) == ("22", "mm") and re.search(r'class="on"><th class="nm"[^>]*>S2', ex["tableau"]) is not None)
+chk("enrobages : la case allumée est [S2 ; XC1] (X0 = 10 la précède), la ligne S2 est dite « calculée » (la choisir rend la classe calculée), la colonne "
+    "XC1 est marquée",
+    re.search(r'<tr class="on"><th class="nm" data-sel="{&quot;classe_structurale&quot;: &quot;&quot;}"[^>]*>S2 <small>calculée</small></th><td[^>]*>10</td><td class="cur"[^>]*>10</td>', ex["tableau"]) is not None
     and 'th class="on"><span class="s">XC1</span>' in ex["tableau"], ex["tableau"][:600])
 p4 = B.consulter("enrobages", {"element": "poutre", "exposition": "XC4", "classe": "C30/37", "phi": "20", "phi_etrier": "8", "feu": "R60", "b": "250"})
 chk("enrobages : poutre XC4 C30/37 R60 b 250 → 40 mm (la durabilité gouverne), la phrase le dit", valeur(p4) == ("40", "mm") and "la durabilité gouverne" in p4["bande"])
@@ -439,19 +440,19 @@ chk("calcul : poutre R 60, b = 200 → chaque terme porte sa référence (écrit
     and "poutre exposée au feu sur trois côtés" in pt["tableau"])
 dl = B.consulter("enrobages", {"element": "dalle", "feu": "R90", "phi": "12", "h": "120"})
 chk("calcul : dalle — « Ø nappe ext. » à la place de l'étrier (0 par défaut), c_nom,feu = a − Ø/2 = 30 − 6 = 24 sans étrier ; aucun étrier dessiné",
-    'data-param="phi_ext"' in dl["barre"] and 'data-param="phi_etrier"' not in dl["barre"] and "étrier" not in texte(dl["tableau"]).split("Conditions")[0]
+    'data-param="phi_ext"' in dl["tableau"] and 'data-param="phi_etrier"' not in dl["tableau"] and "étrier" not in texte(dl["tableau"]).split("Conditions")[0]
     and re.search(r'data-terme="cfeu".*?a − Ø/2.*?30 − 6.*?<b>24 mm</b>', texte(dl["tableau"]).replace(" ", " ") + "", re.S) is None
     and "24" in texte(re.search(r'data-terme="cfeu".*?</tr>', dl["tableau"], re.S).group(0)), texte(re.search(r'data-terme="cfeu".*?</tr>', dl["tableau"], re.S).group(0)))
 
 # ---- le poteau : tableau par défaut, formule au choix (mention, comparaison, durée obtenue), un côté
 pd_ = B.consulter("enrobages", {"element": "poteau", "feu": "R90"})
 chk("poteau : la méthode par défaut est le tableau 5.2a (FEU.METHODE_DEFAUT) ; ses champs propres à la formule n'apparaissent pas",
-    pd_["params"]["methode"] == "tableau" == FEU.METHODE_DEFAUT and all(f'data-param="{k}"' not in pd_["barre"] for k in ("h_grand", "l0_fi", "barres")))
+    pd_["params"]["methode"] == "tableau" == FEU.METHODE_DEFAUT and all(f'data-param="{k}"' not in pd_["tableau"] for k in ("h_grand", "l0_fi", "barres")))
 pf7 = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "b": "350", "mu_fi": "0.7", "methode": "formule"})
 fo = texte(re.search(r'data-terme="comparaison".*?</tr>', pf7["tableau"], re.S).group(0))
 chk("poteau, formule (5.7) : a = 47 mm (46,7 arrondi au mm supérieur), la mention de l'annexe belge sous le dessin (et dans « Pourquoi ? »), la ligne « tableau 5.2a de l'EN : 350/53 » en comparaison, la durée R obtenue",
     "47 mm" in texte(re.search(r'data-terme="a".*?</tr>', pf7["tableau"], re.S).group(0)) and "5.2.a-ANB" in pf7["tableau"] and "5.2.a-ANB" in pf7["pourquoi"] and "350/53" in fo
-    and 'data-terme="R_obtenue"' in pf7["tableau"] and all(f'data-param="{k}"' in pf7["barre"] for k in ("h_grand", "l0_fi", "barres")), fo)
+    and 'data-terme="R_obtenue"' in pf7["tableau"] and all(f'data-param="{k}"' in pf7["tableau"] for k in ("h_grand", "l0_fi", "barres")), fo)
 pft = B.consulter("enrobages", {**pf7["params"], "onglet": "tableaux", "vue": "feu"})
 chk("poteau, formule, onglet « Tableaux » : le tableau 5.2a, la case de comparaison marquée en pointillé (aucune case « retenue »), la méthode dite",
     case_allumee(pft) == "0 cases" and re.search(r'<td class="cmp"[^>]*>' + COMB.format(b="b", dim=350, a=53), pft["tableau"]) is not None and "formule (5.7)" in pft["tableau"])
@@ -463,8 +464,8 @@ chk("poteau, tableau, μ_fi = 0,45 : la colonne du DESSUS (0,5) est lue, et le m
     r45["params"]["mu_fi"] == 0.5 and "0,45" in (r45["message"] or "") and case_allumee(B.consulter("enrobages", {**r45["params"], "onglet": "tableaux"})) == "bmin 400 a 38")
 un = B.consulter("enrobages", {"element": "poteau", "feu": "R90", "expo_feu": "un", "mu_fi": "0.5"})
 chk("poteau exposé sur un seul côté : « Formule (5.7) » et μ_fi 0,2 / 0,5 grisés avec leur raison ; la colonne 0,7 lue, la mention le dit sous le dessin",
-    re.search(r'<button type="button"[^>]*disabled title="la formule \(5\.7\) vaut[^"]*" data-valeur="formule">', un["barre"]) is not None
-    and len(re.findall(r'disabled title="exposé sur un seul côté', un["barre"])) == 2 and "colonne μfi = 0,7" in texte(un["tableau"]))
+    re.search(r'<button type="button"[^>]*disabled title="la formule \(5\.7\) vaut[^"]*" data-valeur="formule">', un["tableau"]) is not None
+    and len(re.findall(r'disabled title="exposé sur un seul côté', un["tableau"])) == 2 and "colonne μfi = 0,7" in texte(un["tableau"]))
 
 
 # ---- l'adresse : les paramètres relus rouvrent le même écran ; l'ancien « vue= » est lu
