@@ -11801,6 +11801,11 @@ const principal = async () => {
       ['A_s,néc', /A_s,néc\s*=\s*(\d+)\s*≤/, (v) => `A_s,néc = ${v} ≤`],
       // (intégration du lot C) le Prix des grues : le total de la grue — « 360 € HTVA » à l'écran, « Total HTVA 360 € » dans le rapport
       ['total HTVA', /(\d+)\s*€\s*HTVA/, (v) => `${v} €`],
+      // (31/12/2026 — le harnais SUIT les deux notes nées ce jour : elles n'ont pas de taux en %) le taux d'armature d'une poutre ;
+      // la résistance et le jour atteint d'un coulage
+      ["taux d'armature", /(\d+(?:,\d+)?)\s*kg\/m³ Taux d'armature/, (v) => `${v} kg/m³`],
+      ['fck(t)', /fck\(t\) = (\d+(?:,\d+)?) MPa/, (v) => `${v} MPa`],
+      ['atteint à', /MPa atteints? J \+ (\d+(?:,\d+)?)/, (v) => `J + ${v}`],
     ];
     // (26/11/2026 — le harnais SUIT la mise à jour 1 des barres, § 1.4 : les grosses pastilles « N % Méthode ELS (NBN B 51-001)
     //  · … » et « N % Eurocode 3 · … » sont retirées du résultat depuis fc078b7, et ce filtre les lisait encore — 6 rouges
