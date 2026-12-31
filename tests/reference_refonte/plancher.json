@@ -61,6 +61,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["exemple hourdis (engin, plateaux, filière) : valeurs qui ne se voient plus [\"6,7\"]", "exemple dalle (télescopique à roues) : valeurs qui ne se voient plus [\"1000\", \"1131\", \"2700\", \"2900\"]"]
+  },
+  {
+   "date": "2026-12-31",
+   "raison": "retouches d'écran du 30 et 31/12/2026 (accord du propriétaire) : un nombre s'accorde avec ce qu'il compte, un titre ne se répète pas, les renvois vers le calcul d'enrobage sont plus courts ; aucun calcul ne change",
+   "ecarts": ["exemple hourdis (engin, plateaux, filière) : avis changés", "hourdis : filière retirée (non conforme) : avis changés", "hourdis en service, sens 2 : avis changés"]
   }
  ],
  "cas": [
@@ -670,7 +675,7 @@
      ["étançon T1 ·", "40 kN"],
      ["Filière F1", "60 %"],
      ["porté par H5", "7"],
-     ["ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail."]
+     ["lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail."]
     ],
     "calculs": [
      ["Élément H1 cas C1 levage en rive · flexion et tranchant · M Rd , V Rd du catalogue Hourdis générique", "200", "·"],
@@ -1112,7 +1117,7 @@
      ["Membrure sous E1.P2 · via Tôle", "600", "×", "600", "×", "20 p", "="],
      ["P / (a·b) =", "50,00", "×", "10³", "/", "(600", "×", "600)", "=", "0,139 N/mm²"],
      ["η =", "0,139 N/mm²", "/", "1,50 N/mm²", "=", "9 %", "22"],
-     ["vérification(s) locale(s), les plus défavorables d'abord ; les", "14"],
+     ["vérifications locales, les plus défavorables d'abord ; les", "14"],
      ["autres restent sous", "1 %"],
      ["(vue « Détail ») ; le détail montre les", "3"],
      ["premières. Plateaux sous les appuis cas C1 levage en rive · aire efficace de chaque plateau EN 1993-1-8 §6.2.5 · distribution plastique · γ Q =", "1,5"],
@@ -1169,7 +1174,7 @@
      ["η =", "16,04 kN·m", "/", "50,67 kN·m", "=", "32 %"],
      ["élément réaction H4", "21,45 kN"],
      ["H5", "21,45 kN"],
-     ["Élément(s) soulevé(s) : H3, H6 — le modèle linéaire n'est plus exact. Joints longitudinaux cas C1 levage en rive · effort transmis par chaque joint parts de la figure C.1 de l'EN", "1168"],
+     ["Éléments soulevés : H3, H6 — le modèle linéaire n'est plus exact. Joints longitudinaux cas C1 levage en rive · effort transmis par chaque joint parts de la figure C.1 de l'EN", "1168"],
      ["résistance du joint : à transcrire · longueur mobilisée : à transcrire Vérification Formule Valeur Limite Taux Joint joint H1 | H2 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "34,51 kN"],
      ["à transcrire non vérifié Joint joint H2 | H3 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "44,20 kN"],
      ["à transcrire non vérifié Joint joint H3 | H4 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "12,94 kN"],
@@ -1183,7 +1188,7 @@
      ["γ Q ·F = joint H6 | H7 =", "1,5", "×", "23,75", "=", "35,63 kN"],
      ["γ Q ·F = joint H7 | H8 =", "1,5", "×", "16,63", "=", "24,94 kN"]
     ],
-    "avis": ["⚠ À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section 2 « Hourdis » : M cr du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, une filière en travers.", "7 ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail."],
+    "avis": ["⚠ À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section 2 « Hourdis » : M cr du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, une filière en travers.", "7 lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail."],
     "champs": {
      "appuis/0/dx": "0",
      "appuis/0/dy": "0",
@@ -1619,7 +1624,7 @@
      ["·d) =", "1", "×", "1,5", "×", "28,00", "×", "10³", "/", "(3 100", "×", "170)", "=", "0,080 N/mm²"],
      ["v Rd,max = c·ν·f cd , ν = 0,6·(1 − f ck /250) =", "0,4", "×", "0,528", "×", "20,00", "=", "4,22 N/mm²"],
      ["η", "0", "=", "0,080 N/mm²", "/", "4,22 N/mm²", "=", "2 %", "44"],
-     ["vérification(s) locale(s), les plus défavorables d'abord ; les", "36"],
+     ["vérifications locales, les plus défavorables d'abord ; les", "36"],
      ["autres restent sous", "2 %"],
      ["(vue « Détail ») ; le détail montre les", "3"],
      ["premières. Plateaux sous les appuis cas C2 dalle · aire efficace de chaque plateau EN 1993-1-8 §6.2.5 · distribution plastique · γ Q =", "1,5"],
@@ -2021,7 +2026,7 @@
      ["étançon T1 ·", "40 kN"],
      ["Sans répartiteur", "119 %"],
      ["porté par H5 · effet local", "7"],
-     ["ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail. Section", "4", "«"],
+     ["lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail. Section", "4", "«"],
      ["Répartiteurs » : proposer une filière sous les appuis en défaut ; vue « Balayage » : les positions admissibles de l'engin."]
     ],
     "calculs": [
@@ -2455,7 +2460,7 @@
      ["Membrure sous E1.P3 · via Tôle", "600", "×", "600", "×", "20 p", "="],
      ["P / (a·b) =", "55,00", "×", "10³", "/", "(600", "×", "600)", "=", "0,153 N/mm²"],
      ["η =", "0,153 N/mm²", "/", "1,50 N/mm²", "=", "10 %", "21"],
-     ["vérification(s) locale(s), les plus défavorables d'abord ; les", "13"],
+     ["vérifications locales, les plus défavorables d'abord ; les", "13"],
      ["autres restent sous", "1 %"],
      ["(vue « Détail ») ; le détail montre les", "3"],
      ["premières. Plateaux sous les appuis cas C1 levage en rive · aire efficace de chaque plateau EN 1993-1-8 §6.2.5 · distribution plastique · γ Q =", "1,5"],
@@ -2514,7 +2519,7 @@
      ["γ Q ·F = joint H5 | H6 =", "1,5", "×", "12,12", "=", "18,19 kN"],
      ["γ Q ·F = joint H6 | H7 =", "1,5", "×", "23,75", "=", "35,63 kN"]
     ],
-    "avis": ["⚠ À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section 2 « Hourdis » : M cr du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, une filière en travers.", "7 ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail.", "Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut ; vue « Balayage » : les positions admissibles de l'engin."],
+    "avis": ["⚠ À vérifier — H2, H3, H7 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant. Où compléter · Section 2 « Hourdis » : M cr du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, une filière en travers.", "7 lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail.", "Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut ; vue « Balayage » : les positions admissibles de l'engin."],
     "champs": {
      "appuis/0/dx": "0",
      "appuis/0/dy": "0",
@@ -3411,7 +3416,7 @@
      ["non renseignée répartiteur exigé Le détail du calcul Membrure sous T1 p = P / (a·b) =", "30,00", "×", "10³", "/", "(150", "×", "150)", "=", "1,33 N/mm²"],
      ["p adm = répartiteur exigé Membrure sous T2 p = P / (a·b) =", "30,00", "×", "10³", "/", "(150", "×", "150)", "=", "1,33 N/mm²"],
      ["p adm = répartiteur exigé", "2"],
-     ["vérification(s) locale(s), les plus défavorables d'abord."]
+     ["vérifications locales, les plus défavorables d'abord."]
     ],
     "avis": ["Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé) ; Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut."],
     "champs": {
@@ -3604,7 +3609,7 @@
      ["étançon T1 ·", "40 kN"],
      ["Filière F1", "42 %"],
      ["porté par H5", "7"],
-     ["ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail."]
+     ["lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail."]
     ],
     "calculs": [
      ["Élément H1 cas C1 levage en rive · flexion et tranchant · M adm , V adm du catalogue Hourdis générique", "200", "·"],
@@ -4014,7 +4019,7 @@
      ["Membrure sous E1.P2 · via Tôle", "600", "×", "600", "×", "20 p", "="],
      ["P / (a·b) =", "50,00", "×", "10³", "/", "(600", "×", "600)", "=", "0,139 N/mm²"],
      ["η =", "0,139 N/mm²", "/", "1,50 N/mm²", "=", "9 %", "22"],
-     ["vérification(s) locale(s), les plus défavorables d'abord ; les", "14"],
+     ["vérifications locales, les plus défavorables d'abord ; les", "14"],
      ["autres restent sous", "1 %"],
      ["(vue « Détail ») ; le détail montre les", "3"],
      ["premières. Plateaux sous les appuis cas C1 levage en rive · aire efficace de chaque plateau EN 1993-1-8 §6.2.5 · distribution plastique · γ Q =", "1,5"],
@@ -4071,7 +4076,7 @@
      ["η =", "16,04 kN·m", "/", "50,67 kN·m", "=", "32 %"],
      ["élément réaction H4", "21,45 kN"],
      ["H5", "21,45 kN"],
-     ["Élément(s) soulevé(s) : H3, H6 — le modèle linéaire n'est plus exact. Joints longitudinaux cas C1 levage en rive · effort transmis par chaque joint parts de la figure C.1 de l'EN", "1168"],
+     ["Éléments soulevés : H3, H6 — le modèle linéaire n'est plus exact. Joints longitudinaux cas C1 levage en rive · effort transmis par chaque joint parts de la figure C.1 de l'EN", "1168"],
      ["résistance du joint : à transcrire · longueur mobilisée : à transcrire Vérification Formule Valeur Limite Taux Joint joint H1 | H2 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "34,51 kN"],
      ["à transcrire non vérifié Joint joint H2 | H3 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "44,20 kN"],
      ["à transcrire non vérifié Joint joint H3 | H4 γ Q ·F ≤ R j ·ℓ j γ Q ·F =", "12,94 kN"],
@@ -4085,7 +4090,7 @@
      ["γ Q ·F = joint H6 | H7 =", "1,5", "×", "23,75", "=", "35,63 kN"],
      ["γ Q ·F = joint H7 | H8 =", "1,5", "×", "16,63", "=", "24,94 kN"]
     ],
-    "avis": ["7 ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail."],
+    "avis": ["7 lignes non vérifiées : paramètre à transcrire ou donnée absente — voir le détail."],
     "champs": {
      "appuis/0/dx": "0",
      "appuis/0/dy": "0",

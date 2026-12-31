@@ -510,7 +510,7 @@ MUTATIONS = [
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),
-    ("note_saf.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
+    ("../ndc_pdf/figures.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
      "un titre gardé avec la seule légende (son diagramme sur la page suivante)"),
     ("note_saf.py", '''        a_, b_ = math.dist(s0[0], s0[1]), math.dist(s0[1], s0[2])''',
      '''        a_, b_ = max(p[0] for p in s0) - min(p[0] for p in s0), max(p[1] for p in s0) - min(p[1] for p in s0)''', "la boîte d'un carré tourné prise pour son côté"),

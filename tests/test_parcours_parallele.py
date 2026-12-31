@@ -176,7 +176,7 @@ GC = PP.morceaux_du_module("garde_corps", SOURCE)
 chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
     "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",
     "garde" in GC and "meteo" in PP.morceaux_du_module("age", SOURCE) and "exporter" in PP.morceaux_du_module("fondation_grue", SOURCE)
-    and not any(m.startswith("note_pdf:") for m in PP.morceaux_du_module("age", SOURCE)), GC)
+    and not any(m.startswith("note_pdf:") for m in PP.morceaux_du_module("flambement", SOURCE)), GC)
 chk("les cornières, les barres, les assemblages : leur section est jouée par module:<clé> (sa garde le nomme) — pas deux fois",
     "corniere" not in PP.morceaux_du_module("corniere", SOURCE) and "barres" not in PP.morceaux_du_module("profil", SOURCE)
     and "assemblages" not in PP.morceaux_du_module("assemblages", SOURCE))

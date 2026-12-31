@@ -21,6 +21,11 @@
    "date": "2026-12-26",
    "raison": "Réunion de l'étape 5 du lot DH (26/12/2026) : écritures seules — milliers séparés, zéros d'une saisie, trois chiffres utiles d'une petite valeur calculée, symboles avec leur indice, kN·m et N/mm², signe « − », refus et avis sans nom du dedans (« module », « ValueError », un fichier du dépôt). Trié sur les 352 cas contre les photos de la production (82b7795f) : aucun état de note ni aucun verdict (taux, niveau, statut) ne change, chaque valeur disparue a son pendant de même valeur ou en est l'arrondi",
    "ecarts": ["barre Ø4 refusée (PARCOURS) : messages changé", "étrier négatif refusé (PARCOURS) : messages changé"]
+  },
+  {
+   "date": "2026-12-31",
+   "raison": "retouches d'écran du 30 et 31/12/2026 (accord du propriétaire) : un nombre s'accorde avec ce qu'il compte, un titre ne se répète pas, les renvois vers le calcul d'enrobage sont plus courts ; aucun calcul ne change",
+   "ecarts": ["note neuve : avis changés", "poteau extérieur XC4 / S4 : avis changés", "poutre XD3/XS3, feu R120 : avis changés", "voile, Δc_dev = 0 : avis changés", "barre Ø4 refusée (PARCOURS) : avis changés", "barre Ø20,5 refusée (PARCOURS) : avis changés", "étrier Ø0 (valeur minimale admise) : avis changés", "étrier négatif refusé (PARCOURS) : avis changés", "élément ajouté : avis changés"]
   }
  ],
  "cas": [
@@ -40,7 +45,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -99,7 +104,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -157,7 +162,7 @@
     "statut": "Consultation",
     "phrase": "Poteau · XC4 / S4 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "40 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "40 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "30", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S4 / XC4", "30 mm"],
@@ -215,7 +220,7 @@
      ["c nom,dur = c min + Δc dev =", "30", "+", "10", "=", "40 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure."],
     "champs": {
      "classe_expo": "XC4",
      "classe_struct": "S4",
@@ -271,7 +276,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · XD3/XS3 / S6 · Ø20 · étrier Ø8 · Δc dev 10 mm · R60",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "65 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "65 mm"],
      ["Enrobage nominal · gouverné par la durabilité durabilité", "65 mm", "·"],
      ["feu", "17 mm"],
      ["R60 · tab. 5.5 · b ≥", "300 mm"],
@@ -356,7 +361,7 @@
      ["Poutre sur appuis simples, b min =", "300 mm"],
      ["(tab. 5.5). Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul ."],
     "champs": {
      "b_min": "300",
      "classe_expo": "XD3/XS3",
@@ -416,7 +421,7 @@
     "statut": "Consultation",
     "phrase": "Voile · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 0 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "20 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "20 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "0 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -475,7 +480,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "0", "=", "20 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -533,7 +538,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -592,7 +597,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -650,7 +655,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -709,7 +714,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -767,7 +772,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø0 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -826,7 +831,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -884,7 +889,7 @@
     "statut": "Consultation",
     "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -943,7 +948,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -1001,7 +1006,7 @@
     "statut": "Consultation",
     "phrase": "Dalle · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+     ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
      ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
      ["feu non vérifié c min,b · Ø barre", "20 mm"],
      ["c min,dur · S1 / X0", "10 mm"],
@@ -1060,7 +1065,7 @@
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
      ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
-    "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
+    "avis": ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
      "classe_expo": "X0",
      "classe_struct": "S1",
@@ -1102,7 +1107,7 @@
      {
       "phrase": "Poutre · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
       "resultat": [
-       ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+       ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
        ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
        ["feu non vérifié c min,b · Ø barre", "20 mm"],
        ["c min,dur · S1 / X0", "10 mm"],
@@ -1119,7 +1124,7 @@
      {
       "phrase": "Dalle · X0 / S1 · Ø20 · étrier Ø8 · Δc dev 10 mm",
       "resultat": [
-       ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "30 mm"],
+       ["Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul .", "30 mm"],
        ["Enrobage nominal · gouverné par la durabilité c min + Δc dev =", "20", "+", "10 mm"],
        ["feu non vérifié c min,b · Ø barre", "20 mm"],
        ["c min,dur · S1 / X0", "10 mm"],

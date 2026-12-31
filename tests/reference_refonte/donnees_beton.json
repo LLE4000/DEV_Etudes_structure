@@ -16,6 +16,11 @@
    "date": "2026-12-29",
    "raison": "étape 4-B (29/12/2026) : une grandeur, un nom — des clés d'état renommées (api_web.routeur.RENOMMAGES ; docs/site/MIGRATION_ETAPE_4.md § 7). Seuls des NOMS changent : les clés de l'état, les chemins des champs, des menus et des verrous, les rôles des sélecteurs de profilé. Aucune valeur : la photo d'avant, traduite par la table, est identique à celle-ci au caractère près",
    "ecarts": ["note neuve : etat changé", "aciers B400 : etat changé", "enrobages : XD3/XS3, R120 : etat changé", "armatures Ø40 : etat changé", "classes du bureau : etat changé", "ancrages : tableaux à venir : etat changé", "résistance au feu R240 (PARCOURS) : etat changé", "rubrique inconnue refusée : etat changé", "consultation ajoutée : etat changé"]
+  },
+  {
+   "date": "2026-12-31",
+   "raison": "retouches d'écran du 30 et 31/12/2026 (accord du propriétaire) : un nombre s'accorde avec ce qu'il compte, un titre ne se répète pas, les renvois vers le calcul d'enrobage sont plus courts ; aucun calcul ne change",
+   "ecarts": ["enrobages : XD3/XS3, R120 : avis changés", "enrobages : XD3/XS3, R120 : valeurs qui ne se voient plus [\"-2\"]", "résistance au feu R240 (PARCOURS) : avis changés", "résistance au feu R240 (PARCOURS) : valeurs qui ne se voient plus [\"-2\"]"]
   }
  ],
  "cas": [
@@ -88,7 +93,7 @@
       "titre": "Classes de béton",
       "court": "Tableau",
       "legende": "5 classes · EN 1992-⁠1-⁠1 · tableau 3.1",
-      "nombres": "0,1 1,5 1,8 1992-1-1 1992-1-1:2004 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 3.1 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 5 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
+      "nombres": "0,1 1,5 1,8 1992-1-1 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
      }
     ],
     "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0},
@@ -193,7 +198,7 @@
     "statut": "Consultation",
     "phrase": "XD3/XS3 · S4 · c min,dur = 45 mm · c nom = 55 mm (Ø20, Δc dev 10 mm)",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (durabilité et feu, les tableaux de l' EN 1992-1-2 en entier). c nom", "55 mm"],
+     ["Calcul complet, durabilité et feu : Bibliothèque › Enrobages › Calcul . c nom", "55 mm"],
      ["XD3/XS3 · S4 · Ø20 c min =", "45 mm", "·"],
      ["Δc dev =", "10 mm"],
      ["c min,dur =", "45 mm"],
@@ -224,7 +229,7 @@
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev"]
     ],
-    "avis": ["10 mm par défaut ; peut être réduit avec contrôle qualité renforcé (ANB). Le calcul complet (feu compris) : Bibliothèque › Enrobages › Calcul.", "Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (durabilité et feu, les tableaux de l'EN 1992-1-2 en entier)."],
+    "avis": ["10 mm par défaut ; peut être réduit avec contrôle qualité renforcé (ANB). Le calcul complet (feu compris) : Bibliothèque › Enrobages › Calcul.", "Calcul complet, durabilité et feu : Bibliothèque › Enrobages › Calcul ."],
     "champs": {
      "enrobages/classe_expo": "XD3/XS3",
      "enrobages/classe_struct": "S4",
@@ -329,7 +334,7 @@
       "cle": "tableau",
       "titre": "Tableau des armatures",
       "court": "Tableau",
-      "legende": "Tableau des sections d’armatures en mm² et espacement fixe (cm)",
+      "legende": "sections en mm² et espacement fixe (cm)",
       "nombres": "0,222 0,395 0,617 0,889 1 1 005 1 018 1 026 1 047 1 078 1 131 1 206 1 227 1 232 1 232 1 257 1 257 1 340 1 385 1 402 1 407 1 414 1 473 1 539 1 539 1 571 1 608 1 608 1 636 1 759 1 767 1 810 1 847 1 885 1 963 1,210 1,580 10 10 10 053 101 11 310 113 113 12 12 566 126 14 141 144 15 151 154 157 16 168 170 188 196 198 2 2 011 2 011 2 020 2 053 2 094 2 121 2 199 2 298 2 356 2 413 2 454 2 463 2 513 2 513 2 681 2 827 2 827 2 945 2,469 20 201 201 224 226 226 236 25 251 254 262 28 28 283 283 3 3 079 3 142 3 142 3 217 3 272 3 436 3 534 3 590 3 695 3 770 3 927 3,858 30 30 302 308 314 314 32 323 335 339 35 352 377 385 393 4 4 021 4 105 4 189 4 241 4 310 4 418 4 712 4 825 4 909 4 926 4 948 4,840 40 40 402 402 440 452 452 462 471 491 5 5 027 5 362 5 542 5 630 5 655 5,556 50 503 503 513 524 550 565 57 574 6 6 6 158 6 283 6 362 6 434 6,321 603 616 616 628 628 670 679 7 7 069 7 238 7 540 7 860 707 707 71 754 770 785 785 79 792 8 8 8 042 8 378 8 796 804 804 81 85 898 9 9,877 905 924 94 942 982 π·Ø²/4,"
      },
      {
@@ -412,7 +417,7 @@
       "titre": "Classes de béton",
       "court": "Tableau",
       "legende": "5 classes · Méthode du bureau",
-      "nombres": "0,016 0,032 0,064 0,1363 0,1513 0,1555 0,1709 0,1709 0,1868 0,1904 0,1975 0,2060 0,2161 0,38 0,46 0,56 0,69 0,76 0,76 0,91 1,05, 1,13 1,37 1,52 1,52 1,83 10,37 12,96 15,56 17,59 1992-1-1 2,26 2,74 20 25 25 3,05 30 30 35 37 40 45 5 50 8,70 B400 B500 C20/25 C25/30 C30/37 C35/45 C40/50"
+      "nombres": "0,016 0,032 0,064 0,1363 0,1513 0,1555 0,1709 0,1709 0,1868 0,1904 0,1975 0,2060 0,2161 0,38 0,46 0,56 0,69 0,76 0,76 0,91 1,05, 1,13 1,37 1,52 1,52 1,83 10,37 12,96 15,56 17,59 1992-1-1 2,26 2,74 20 25 25 3,05 30 30 35 37 40 45 50 8,70 B400 B500 C20/25 C25/30 C30/37 C35/45 C40/50"
      }
     ],
     "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "bureau", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
@@ -478,7 +483,7 @@
     "statut": "Consultation",
     "phrase": "XC1 · S4 · c min,dur = 20 mm · c nom = 30 mm (Ø20, Δc dev 10 mm)",
     "resultat": [
-     ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (durabilité et feu, les tableaux de l' EN 1992-1-2 en entier). c nom", "30 mm"],
+     ["Calcul complet, durabilité et feu : Bibliothèque › Enrobages › Calcul . c nom", "30 mm"],
      ["XC1 · S4 · Ø20 c min =", "20 mm", "·"],
      ["Δc dev =", "10 mm"],
      ["c min,dur =", "20 mm"],
@@ -509,7 +514,7 @@
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev"]
     ],
-    "avis": ["10 mm par défaut ; peut être réduit avec contrôle qualité renforcé (ANB). Le calcul complet (feu compris) : Bibliothèque › Enrobages › Calcul.", "Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (durabilité et feu, les tableaux de l'EN 1992-1-2 en entier)."],
+    "avis": ["10 mm par défaut ; peut être réduit avec contrôle qualité renforcé (ANB). Le calcul complet (feu compris) : Bibliothèque › Enrobages › Calcul.", "Calcul complet, durabilité et feu : Bibliothèque › Enrobages › Calcul ."],
     "champs": {
      "enrobages/classe_expo": "XC1",
      "enrobages/classe_struct": "S4",
@@ -619,7 +624,7 @@
       "titre": "Classes de béton",
       "court": "Tableau",
       "legende": "5 classes · EN 1992-⁠1-⁠1 · tableau 3.1",
-      "nombres": "0,1 1,5 1,8 1992-1-1 1992-1-1:2004 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 3.1 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 5 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
+      "nombres": "0,1 1,5 1,8 1992-1-1 2,0 2,2 2,2 2,5 2,6 2,9 2,9 20 25 25 28 3,2 3,3 3,5 3,8 30 30 30 31 33 33 34 35 35 37 38 4,2 4,6 40 43 45 48 50 C20/25 C25/30 C30/37 C35/45 C40/50 ctk,0,05 ctk,0,95"
      }
     ],
     "etat": {"version": 1, "consultations": [{"nom": "Consultation 1", "rubrique": "classes", "classes": {"groupe": "ec2", "beton": "C30/37"}, "aciers": {"fyk": 500}, "armatures": {"lecture": "barres", "d": 12}, "enrobages": {"tableau": "durabilite", "classe_expo": "XC1", "classe_struct": "S4", "diam_barre": 20, "delta_dev": 10, "r": "R60"}, "ancrages": {"tableau": null, "ligne": 0}}], "actif": 0}
