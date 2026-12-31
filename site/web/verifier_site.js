@@ -11737,7 +11737,7 @@ const principal = async () => {
       ['atteint à', /MPa atteints? J \+ (\d+(?:,\d+)?)/, (v) => `J + ${v}`],
       // (31/12/2026 — les six dernières notes) la raideur du sol ; l'enrobage retenu ; la section d'une nappe ; la masse et l'aire
       // d'un profilé ; la résistance moyenne d'une classe de béton
-      ['k', /^\D*(\d+(?:,\d+)?)\s*MN\/m³/, (v) => `${v} MN/m³`],
+      ['k', /\bk (\d+(?:,\d+)?)\s*MN\/m³/, (v) => `${v} MN/m³`],
       ['enrobage', /(\d+)\s*mm Enrobage nominal/, (v) => `${v} mm`],
       ['A s de la nappe', /Section par mètre\s*(\d+)\s*mm²\/m/, (v) => `${v} mm²/m`],
       ['masse', /(\d+(?:,\d+)?)\s*kg\/m · A =/, (v) => `${v} kg/m`],
