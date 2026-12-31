@@ -353,7 +353,8 @@ termes, défile dans son cadre au PC et à la tablette (c_nom reste visible dans
    choix du module, dits à l'écran.
 7. Maturité — les délais minimaux de décoffrage par type de coffrage et les durées de cure de la norme belge ne sont
    PAS dans le module (leurs valeurs n'ont pas pu être relues) : à ajouter si le bureau fournit le texte.
-8. Maturité — pas encore de note PDF (le bouton reste « bientôt ») : le résultat se lit à l'écran et s'imprime.
+8. ~~Maturité — pas encore de note PDF (le bouton reste « bientôt »)~~ : elle est faite le 30/12/2026
+   (`docs/beton/MATURITE_MOTEUR.md` § 12).
 9. Maturité — sans détail horaire, le gel est jugé sur la MOYENNE du jour (c'est dit sur la ligne) : une nuit peut geler
    sous une moyenne de + 1 °C. Faut-il une colonne « T min » dans le relevé saisi, pour juger le gel sur elle ?
 
@@ -1027,10 +1028,19 @@ A2 à A6 sont faits en une livraison (`mesures/2026-12-30_rangement_de_nuit.md`)
 (1,0 %), rien de changé à l'écran ni dans les notes. A1 en retirerait encore 1 000 à 1 500. A7 et A8 en retireraient
 jusqu'à 9 309 des outils, sans toucher au site.
 
+**La même nuit, une seconde livraison** (31/12/2026, branche `rs/nuit-notes`). Elle SE VOIT : le propriétaire a
+vu les photos et donné son accord.
+
+- Deux notes PDF que le site n'avait pas : le taux d'armature et la maturité du béton (`27540309`, `b4596d5e`).
+- Des retouches d'écran : un nombre s'accorde avec ce qu'il compte, un titre ne se répète pas (`1ce8dd39`, `ce87ebdb` ;
+  E29 de `CHARTE_ERGONOMIE.md`).
+- Moins d'attente, aux mêmes résultats : « Proposer » du générateur SAF passe de 21,0 à 10,5 s, le choix d'un tube
+  rectangulaire de 14,7 à 7,2 s, hors navigateur (`f671b690`, `c1d8c2f3` ; `mesures/2026-12-31_moins_d_attente.md`).
+
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
 cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la
-décision S6 du § 1 (la pose des renforts d'une dalle par rapport à un treillis soudé) ; les 35 lignes « à trancher »
+décision S6 du § 1 (la pose des renforts d'une dalle par rapport à un treillis soudé) ; les 33 lignes « à trancher »
 d'`AMELIORATIONS_PAR_MODULE.md` ; les questions encore ouvertes du § 4 ; reposer les marques « Vérifié » des modules,
 tombées avec la migration.
 
@@ -1051,7 +1061,7 @@ tombées avec la migration.
 7. **Les hourdis** : les autres marques, les découpes, un module « choix de hourdis », les torons sur la coupe (§ 2).
 8. **Le feu des poteaux et des voiles** (question 5).
 9. **Le démarrage plus rapide** (§ 3 ; A5 ci-dessus en est un premier pas).
-10. **Les améliorations par module** : 35 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
+10. **Les améliorations par module** : 33 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
