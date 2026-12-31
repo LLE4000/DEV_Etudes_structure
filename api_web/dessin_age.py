@@ -266,6 +266,13 @@ def _premiere(rp: Repere, places, obstacles: List[Boite]) -> Optional[Tuple[Boit
     return None
 
 
+def _ailleurs(rp: Repere, x: float, y: float, lignes: Sequence[str], obstacles: List[Boite]) -> Optional[Tuple[Boite, Sequence[str]]]:
+    """La place libre la plus proche du point, dans tout le tracé (30/12/2026 : au téléphone, six objectifs aux noms longs)."""
+    w, h = _taille(lignes)
+    places = [(lignes, rp.x0 + 2 + 6 * i, rp.y0 + 2 + 6 * j) for i in range(int((rp.x1 - rp.x0 - w) // 6) + 1) for j in range(int((rp.y1 - rp.y0 - h) // 6) + 1)]
+    return _premiere(rp, sorted(places, key=lambda p: math.hypot(p[1] + w / 2 - x, p[2] + h / 2 - y)), obstacles)
+
+
 def _defaut(rp: Repere, x: float, y: float, lignes: Sequence[str]) -> Tuple[Boite, Sequence[str]]:
     """À défaut de place libre : la moins mauvaise, ramenée dans le tracé."""
     w, h = _taille(lignes)
@@ -284,7 +291,7 @@ def poser_etiquette(rp: Repere, x: float, y: float, variantes: Sequence[Sequence
             w, h = _taille(lignes)
             dy = n * (H_LIGNE + 9.5)
             places += [(lignes, x + 9, y + 7 + dy), (lignes, x - 9 - w, y - h - 7 - dy), (lignes, x + 9, y - h - 7 - dy), (lignes, x - 9 - w, y + 7 + dy)]
-    return _premiere(rp, places, obstacles) or _defaut(rp, x + 9, y + 7, variantes[-1])
+    return _premiere(rp, places, obstacles) or _ailleurs(rp, x, y, variantes[-1], obstacles) or _defaut(rp, x + 9, y + 7, variantes[-1])
 
 
 def _filet(b: Boite, px: float, py: float, couleur: str) -> str:
@@ -357,7 +364,7 @@ def etiquette_objectif(o: Dict) -> str:
 
 
 # ------------------------------------------------------------------ la courbe des résistances
-def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
+def courbe(ident: str, r: Dict, largeur: float = LARGEUR, trace: float = H_COURBE) -> str:
     """La figure f_cm(t), f_ck(t) d'un coulage, depuis la sortie de ``beton.maturite.moteur.calculer``."""
     c, m = r["courbes"], r["materiau"]
     t, H = c["t"], c["horizon"]
@@ -382,8 +389,8 @@ def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
     gauche = _marge([_etiquette_pas(v, py) for v in _ticks(0.0, by, py)], 52.0)
     titre_x = "Âge réel depuis la fin du bétonnage (jours)" + (" · dates" if c["date"] else "")
     xm_ = (gauche + largeur - 46.0) / 2
-    hauteur = y0 + H_COURBE + _pied(titre_x, xm_, largeur, bool(c["date"]))
-    rp = Repere(gauche, largeur - 46.0, y0, y0 + H_COURBE, 0.0, H, 0.0, by)
+    hauteur = y0 + trace + _pied(titre_x, xm_, largeur, bool(c["date"]))
+    rp = Repere(gauche, largeur - 46.0, y0, y0 + trace, 0.0, H, 0.0, by)
     g = [svg_leg, f'<rect x="{_f(rp.x0)}" y="{_f(rp.y0)}" width="{_f(rp.x1 - rp.x0)}" height="{_f(rp.y1 - rp.y0)}" fill="#FBFCFE"/>']
     # ---- le domaine t_T ≤ 3 j (valeurs indicatives, EN 1992-1-1 §3.1.2(5)), sous la grille
     t3 = c["t_3"]
@@ -486,7 +493,7 @@ def courbe_ecran(ident: str, r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les températures jour par jour
-def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
+def temperatures(ident: str, r: Dict, largeur: float = LARGEUR, trace: float = H_TEMP) -> str:
     """Le profil jour par jour : une barre par jour civil (la couleur de sa source), les jours de gel, la température de
     la variante prudente, l'âge équivalent cumulé (échelle de droite), et le jour où chaque objectif est atteint."""
     jours = r["profil"]
@@ -516,8 +523,8 @@ def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
     gauche = _marge([_etiquette_pas(v, p_t) for v in _ticks(a_t, b_t, p_t)], 52.0)
     droite = largeur - _marge([_etiquette_pas(v, p_e) for v in _ticks(0.0, b_e, p_e)], 56.0)
     titre_x = "Jour depuis le bétonnage (0 : le jour du bétonnage)" + (" · dates" if date else "")
-    hauteur = y0 + H_TEMP + _pied(titre_x, (gauche + droite) / 2, largeur, bool(date))
-    rp = Repere(gauche, droite, y0, y0 + H_TEMP, -0.5, n - 0.5, a_t, b_t)
+    hauteur = y0 + trace + _pied(titre_x, (gauche + droite) / 2, largeur, bool(date))
+    rp = Repere(gauche, droite, y0, y0 + trace, -0.5, n - 0.5, a_t, b_t)
     re_ = Repere(rp.x0, rp.x1, rp.y0, rp.y1, -0.5, n - 0.5, 0.0, b_e)
     g = [svg_leg, f'<rect x="{_f(rp.x0)}" y="{_f(rp.y0)}" width="{_f(rp.x1 - rp.x0)}" height="{_f(rp.y1 - rp.y0)}" fill="#FBFCFE"/>']
     w = min(30.0, (rp.x1 - rp.x0) / n * 0.74)

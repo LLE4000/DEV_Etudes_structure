@@ -220,10 +220,10 @@ JUSTIFIES = [
      "l'âge ÉQUIVALENT t_T des éprouvettes (Σ k(T)·Δt) : une valeur CALCULÉE, écrite au centième de jour comme tout âge "
      "équivalent de l'écran ; égale à l'âge réel de l'essai à 20 °C, où k = 1", r"t T = ⟦⟧ j"),
     # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
-    ("plancher", "charges/#/P", r"^objet s$",
-     "le TOTAL de l'en-tête des vues (« 1 objet(s) · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
+    ("plancher", "charges/#/P", r"(?:^| )objets?$",
+     "le TOTAL de l'en-tête des vues (« 1 objet · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
      "l'entier comme sur l'écran d'origine ; égale à la saisie quand une seule charge est posée",
-     r"objet\(s\) · ⟦⟧ kN d'engins"),
+     r"objets? · ⟦⟧ kN d'engins"),
     ("plancher", "plancher/hourdis/b_element", r"^Q (?:q·b|L)$",
      "la charge linéique w_Q = q·b d'un élément de hourdis, son résultat (« w Q = q·b = 1 × 1,205 = 1,21 kN/m ») et sa "
      "substitution (« V Q = w Q·L/2 = 1,21 × 7,2 / 2 ») : un PRODUIT calculé, écrit comme un résultat ; égal à la "

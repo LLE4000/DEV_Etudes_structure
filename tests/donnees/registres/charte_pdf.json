@@ -16,15 +16,16 @@
   "api_web/note_dalle.py": 1,
   "api_web/note_fondation_grue.py": 17,
   "api_web/note_profil_page.py": 13,
-  "api_web/note_saf.py": 21,
+  "api_web/note_saf.py": 16,
   "api_web/prix_grues_rapport.py": 37,
   "bois/poutre/note.py": 7,
   "ndc_pdf/gabarit.py": 10,
-  "ndc_pdf/styles.py": 29,
+  "ndc_pdf/styles.py": 30,
   "plancher/charges/note.py": 11
  },
- "total": 244,
+ "total": 240,
  "raisons": {
-  "ndc_pdf/gabarit.py": "l'en-tête, le bandeau et le cartouche des notes, écrits jusque-là dans dix fichiers, le sont une fois ici (30/12/2026) : 275 tailles à l'appel → 244"
+  "ndc_pdf/gabarit.py": "l'en-tête, le bandeau et le cartouche des notes, écrits jusque-là dans dix fichiers, le sont une fois ici (30/12/2026) : 275 tailles à l'appel → 244",
+  "ndc_pdf/styles.py": "30/12/2026 : les notes du taux d'armature et de la maturité ; la planche à figures partagée (ndc_pdf/figures.py) reprend le code de note_saf"
  }
 }

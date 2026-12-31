@@ -474,9 +474,9 @@ def _badges(base: Dict, auj: dt.date) -> Dict:
     pas = sum(1 for l in B.loueurs(base) if D.dossier(base, l.get("nom"), auj)["ecusson"] == "pas_a_jour")
     out = {}
     if att:
-        out["fondations"] = (str(att), f"{att} retour(s) de chantier à valider")
+        out["fondations"] = (str(att), f"{C.compte(att, 'retour')} de chantier à valider")
     if pas:
-        out["base"] = ("●", f"{pas} dossier(s) de loueur pas à jour")
+        out["base"] = ("●", f"{C.compte(pas, 'dossier')} de loueur pas à jour")
     return out
 
 

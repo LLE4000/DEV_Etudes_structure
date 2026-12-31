@@ -110,10 +110,10 @@ chk("le résumé : une CONSULTATION (niveau i, sans taux), le repère nommé",
 chk("la pastille d'état dit « Consultation »", "Consultation" in r["statut_html"])
 chk("trois vues : le tableau (bloc HTML), la nappe d'un mètre et les diamètres (SVG)",
     [(v["cle"], v["svg"][:4]) for v in r["vues"]] == [("tableau", "<div"), ("nappe", "<svg"), ("diametres", "<svg")])
-chk("la vue Tableau porte la légende de l'image de l'écran Streamlit", vue(r, "tableau")["legende"] == T.LEGENDE_IMAGE)
+chk("la vue Tableau : son titre et sa légende disent, une seule fois, celle de l'image du bureau (30/12/2026)",
+    f"{vue(r, 'tableau')['titre']} {vue(r, 'tableau')['legende']}" == T.LEGENDE_IMAGE == "Tableau des sections d’armatures en mm² et espacement fixe (cm)")
 tab = vue(r, "tableau")["svg"]
-chk("… et la porte VISIBLE dans le tableau (le cadre de la toile n'écrit, pour la première vue, que la phrase)",
-    f"<b>{T.LEGENDE_IMAGE}.</b>" in tab)
+chk("… et le pied du tableau ne la redit pas : l'arrondi, la masse et sa source", T.TITRE_ECRAN not in tab and "Sections arrondies au mm²" in tab)
 chk("la vue Tableau a pour titre celui de l'écran Streamlit : « Tableau des sections d’armatures »", vue(r, "tableau")["titre"] == T.TITRE_ECRAN)
 rg = rangees(tab)
 chk("la vue Tableau : 12 rangées, de Ø6 à Ø40, dans l'ordre de l'image", list(rg) == [int(li[0]) for li in LIGNES], list(rg))

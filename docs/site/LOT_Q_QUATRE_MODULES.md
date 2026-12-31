@@ -625,8 +625,9 @@ choisie par défaut » ; mutations. `tests/test_api_web_bibliotheque.py` : la ru
   captures REGARDÉES, suite complète avant la mise en ligne.
 - **Hors du lot** : les notes PDF de ces modules (boutons grisés « bientôt » : à concevoir sur le modèle des cornières
   une fois les écrans validés par l'ingénieur — celle des poutres bois est faite le 24/11/2026,
-  `docs/bois/POUTRE_BOIS_MOTEUR.md` § 10 ; la maturité et le taux d'armature restent « bientôt ») ; le retrait des
-  modules masqués ; les écrans Streamlit.
+  `docs/bois/POUTRE_BOIS_MOTEUR.md` § 10 ; celles du taux d'armature et de la maturité, le 30/12/2026 :
+  `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 12, `docs/beton/MATURITE_MOTEUR.md` § 12) ; le retrait des modules masqués ; les
+  écrans Streamlit.
 
 ---
 

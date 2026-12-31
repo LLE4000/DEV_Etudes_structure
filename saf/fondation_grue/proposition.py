@@ -23,9 +23,19 @@ from . import verification as V
 PAS, D_MAX, MAILLE = 0.05, 6.0, 0.25
 
 
-def pour_epaisseur(el: Dict, h: float, ks: Optional[List[float]] = None, rapport_c2=None) -> Dict:
+def depart(lignes: Dict[float, Dict], h: float) -> Optional[float]:
+    """Le d d'où partir pour ``h`` : celui que prolongent les deux épaisseurs déjà faites les plus proches (une seule : le
+    sien ; aucune : None). Il ne change pas la réponse, seulement le nombre de dalles calculées pour la trouver."""
+    faites = sorted((abs(x - h), x, li["d"]) for x, li in lignes.items() if li["d"] is not None)[:2]
+    if len(faites) < 2:
+        return faites[0][2] if faites else None
+    (_a, a, da), (_b, b, db) = faites
+    return da + (da - db) * (h - a) / (a - b)
+
+
+def pour_epaisseur(el: Dict, h: float, ks: Optional[List[float]] = None, rapport_c2=None, depart: Optional[float] = None) -> Dict:
     """La plus petite dalle d'épaisseur ``h`` qui tient (voir l'en-tête du fichier). ``ks`` : les k à tenir (par défaut
-    ceux cochés « SCIA ») ; ``rapport_c2`` : (C2x/k, C2y/k), par défaut ceux des options."""
+    ceux cochés « SCIA ») ; ``rapport_c2`` : (C2x/k, C2y/k), par défaut ceux des options ; ``depart`` : voir ``depart``."""
     e = copy.deepcopy(el)
     e["dalle"]["h"] = h
     e["options"]["maille"] = min(e["options"]["maille"], MAILLE)
@@ -43,7 +53,7 @@ def pour_epaisseur(el: Dict, h: float, ks: Optional[List[float]] = None, rapport
             return None                                           # la grue sort de la dalle : σ infinie, on agrandit
         return m
 
-    d, sigma = V.proposer_un(modele_de, ks, limite, rapport_c2, PAS, D_MAX)
+    d, sigma = V.proposer_un(modele_de, ks, limite, rapport_c2, PAS, D_MAX, depart)
     out = {"h": h, "d": d, "sigma_max": sigma, "Lx": None, "Ly": None, "sommets": None, "volume": None}
     if d is not None:
         a = PR.agrandi(e, d)

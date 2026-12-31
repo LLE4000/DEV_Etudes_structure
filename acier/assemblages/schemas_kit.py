@@ -816,8 +816,7 @@ def _esc(s):
             .replace('"', "&quot;"))
 
 
-def _n(x):
-    return js_str(x)
+_n = js_str
 
 
 def _css(p, pre):

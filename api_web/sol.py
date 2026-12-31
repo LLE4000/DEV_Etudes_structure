@@ -553,7 +553,7 @@ def _graves(f: Dict, res: Dict) -> List[Dict]:
     def grave(messages, reserve="", annexe=True, a_completer=True):
         out.append({"messages": messages, "reserve": reserve, "annexe": annexe, "a_completer": a_completer})
 
-    couvre = f" Les valeurs ci-dessous ne couvrent que {len(lus)} sondage(s) sur {len(rs) + len(res['ecartes'])}." if lus else ""
+    couvre = f" Les valeurs ci-dessous ne couvrent que {C.compte(len(lus), 'sondage')} sur {len(rs) + len(res['ecartes'])}." if lus else ""
     for s in _hors_sol(f):
         grave([(f"{C.esc(s['nom'])} : son terrain (cote {SM._c(SM._terrain(f, s))}) est SOUS l'assise (cote {SM._c(f['cotes']['assise'])}). "
                 "Vérifier les deux cotes dans « Fondation » : ce sondage est calculé comme une fondation posée en surface.", True)],

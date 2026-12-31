@@ -680,6 +680,10 @@ def _instant(iso: Optional[str], mot: str = "vers") -> str:
 _ANNEE = [None]            # l'année de la fin du bétonnage du coulage rendu (les dates de la même année l'omettent)
 
 
+def _annee(r: Dict) -> None:
+    _ANNEE[0] = int(r["temps"]["date"][:4]) if r["temps"]["date"] else None
+
+
 def _base_txt(base: str, t: str = "t") -> str:
     """La résistance à laquelle une cible se compare : « f<sub>ck</sub>(t) » ou « f<sub>cm</sub>(t) » (HTML)."""
     return f"f<sub>{'ck' if base == 'fck' else 'cm'}</sub>({t})"
@@ -1184,10 +1188,14 @@ def _bloc_objectifs(r: Dict) -> str:
     return E.bloc(0, "Objectifs", cls, etat_txt, efforts, rows, theme=True)
 
 
+def _jours_connus(r: Dict) -> str:
+    """« 12 j mesurés · 16 prévus · 2 prolongés » ; « température constante »."""
+    return " · ".join(f"{v}{NB}{'j ' if i == 0 else ''}{MOTS_JOURS[k][v > 1]}" for i, (k, v) in enumerate(r["synthese"]["n"].items())) or "température constante"
+
+
 def _bloc_temperatures(r: Dict) -> str:
     sy, tp, gel = r["synthese"], r["temperature"], r["gel"]
-    n = sy["n"]
-    jours = " · ".join(f"{v}{NB}{'j ' if i == 0 else ''}{MOTS_JOURS[k][v > 1]}" for i, (k, v) in enumerate(n.items())) or "température constante"
+    jours = _jours_connus(r)
     # (lot DH, étape 5, point 10 bis) une température CONSTANTE n'a ni moyenne, ni minimum, ni maximum : la valeur saisie, une fois
     # (« T moy 20,1 °C · min 20,1 °C · max 20,1 °C » se lisait à côté de « 20,125 °C constante ») ; un extrême mesuré, tel que saisi
     efforts = ((f"T moy {_deg(sy['T_moy'])} · min {_deg_nomme(sy['T_min'], sy['T_min_saisi'])} · max {_deg_nomme(sy['T_max'], sy['T_max_saisi'])}"
@@ -1445,16 +1453,19 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
                     noms=[o["nom"] for o in r["objectifs"]])
 
 
-def _vues(r: Dict, ident: str) -> List[Dict]:
+def _origine_temperatures(r: Dict) -> Tuple[str, str]:
+    """D'où viennent les températures : (le titre du dessin, « Bruxelles, Belgique · Open-Meteo, 07/11/2026 à 08:30 »)."""
     tp = r["temperature"]
     if tp["mode"] == "meteo" and tp["meteo"]:
         mt = tp["meteo"]
-        t_titre = "Météo du lieu"
-        t_leg = f"{mt['label']} · Open-Meteo, {_quand(mt['recupere'])}" + (" · corrigée à la main" if mt["modifie"] else "")
-    elif tp["source"] == "releve":
-        t_titre, t_leg = "Relevé des températures", (tp["lieu"] or "relevé") + f" · {tp['releve']['n_jours']} j"
-    else:
-        t_titre, t_leg = "Températures", _temperatures_txt(r)
+        return "Météo du lieu", f"{mt['label']} · Open-Meteo, {_quand(mt['recupere'])}" + (" · corrigée à la main" if mt["modifie"] else "")
+    if tp["source"] == "releve":
+        return "Relevé des températures", (tp["lieu"] or "relevé") + f" · {tp['releve']['n_jours']} j"
+    return "Températures", _temperatures_txt(r)
+
+
+def _vues(r: Dict, ident: str) -> List[Dict]:
+    t_titre, t_leg = _origine_temperatures(r)
     t_leg += " · barres : la température du jour, par source · courbe : l'âge équivalent cumulé"
     c_leg = ("résistances en âge réel, depuis la fin du bétonnage · chaque objectif à son point · variante prudente en tirets · "
              f"avant {C.nb(L.SEUIL_INDICATIF_J, 0)} j équivalents : valeurs indicatives (grisé)")
@@ -1480,7 +1491,7 @@ def resultat(etat: Dict) -> Dict:
     avis = _avis(etat.pop(CLE_AVIS, None))
     c = _coulage(etat)
     r = M.calculer(_moteur(c))
-    _ANNEE[0] = int(r["temps"]["date"][:4]) if r["temps"]["date"] else None
+    _annee(r)
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["coulages"])]
     nom = C.esc(c.get("nom") or f"Coulage {etat['actif'] + 1}")
     m = r["materiau"]
@@ -1493,6 +1504,14 @@ def resultat(etat: Dict) -> Dict:
     statut = C.statut(rs["niveau"]) if rs["niveau"] in C.STATUTS else C.statut("i")
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"ag{etat['actif']}"),
             "phrase": "", "statut_html": statut, "resume": rs, "donnees": arbre(etat, r, resultats), "elements": elements(etat, resultats)}
+
+
+def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
+    """« note_pdf » : la note de TOUTE la note du site (``note_age``) ; ``infos`` : son nom, le chantier, l'indice, la date."""
+    if quoi != "note_pdf":
+        return None
+    from . import note_age as NA
+    return NA.fichier(etat, infos)
 
 
 # ------------------------------------------------------------------ le sélecteur de classe

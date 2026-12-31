@@ -142,14 +142,21 @@ def composition(dessin, rendre: Callable[..., str], ident: str, places: Sequence
     return svg
 
 
-def compositions(ident: str, titre: str, dessin, rendre: Callable[..., str], refaire: Optional[Callable[[float, bool], object]] = None) -> str:
+def _une_fois(peindre: Callable[..., str], dessin, ident: str, svg: str) -> Callable[..., str]:
+    """Le peintre des feuilles d'une vue. Son dessin de départ y est déjà peint (``svg``, 30/12/2026 : il l'était quatre fois) : d'une
+    feuille à l'autre la même scène ne change que d'identifiant."""
+    return lambda d, autre: svg.replace(ident, autre) if d is dessin else noms_dessus(peindre(d, autre))
+
+
+def compositions(ident: str, titre: str, dessin, rendre: Callable[..., str], refaire: Optional[Callable[[float, bool], object]] = None,
+                 seul: Optional[str] = None) -> str:
     """Le dessin d'une vue de l'écran, ses compositions (``dessin_formats.deux``) ; ``rendre(dessin, ident)`` : son peintre SVG (une
-    vue qui n'est pas un seul dessin — un bloc de la page — est rendue telle quelle)."""
-    seul = rendre(dessin, ident)
+    vue qui n'est pas un seul dessin — un bloc de la page — est rendue telle quelle) ; ``seul`` : ce dessin, déjà peint."""
+    seul = seul or rendre(dessin, ident)
     if ET is None or not seul.lstrip().startswith("<svg"):
         return seul
-    peindre, rendre = rendre, lambda d, ident: noms_dessus(peindre(d, ident))
     seul = noms_dessus(seul)
+    rendre = _une_fois(rendre, dessin, ident, seul)
     if all(DF.taille(seul, places) >= DF.PETIT for places in DF.FEUILLES):
         return seul
     large, debout, etroit = (composition(dessin, rendre, f"{ident}_{n}", places, refaire) for n, places in zip("lme", DF.FEUILLES))

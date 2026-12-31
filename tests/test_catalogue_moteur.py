@@ -300,7 +300,8 @@ def vu_site(nom_cas, e) -> dict:
     deux textes d'export, la fiche, la comparaison, le sélecteur de la fiche."""
     res = _site(e, action="calculer")
     vt = next(v for v in res["vues"] if v["cle"] == "tableau")
-    out = {"compteur": vt["legende"], "vide": CO.MESSAGE_VIDE in _txt(res["resultat"])}
+    # (le compteur se lit en tête du tableau, avant l'ordre des lignes : la légende de la vue le répétait, 31/12/2026)
+    out = {"compteur": _txt(res["phrase"]).rsplit(" · ", 1)[0], "vide": CO.MESSAGE_VIDE in _txt(res["resultat"])}
     tete = re.search(r"<thead>(.*?)</thead>", vt["svg"], re.S)
     if tete:
         th = re.findall(r"<th([^>]*)>(.*?)</th>", tete.group(1), re.S)

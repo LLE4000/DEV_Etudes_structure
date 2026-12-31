@@ -496,7 +496,8 @@ MUTATIONS = [
      "une pastille sur l'annexe aussi (deux pastilles sur la garde)"),
     ("note_saf.py", '''                besoin = min(max(besoin, 80.0), self.hauteur_colonne())''', '''                besoin = 0.0''',
      "un titre de chapitre laissé seul en bas d'une colonne"),
-    ("note_saf.py", '''            besoin = max(58.0, S.title_gap + S.s_tit + self.hauteur_premier(fr, v))''', '''            besoin = 0.0''',
+    # (30/12/2026 : la planche à figures est partagée, ndc_pdf/figures.py — la mutation suit la règle qu'elle vise)
+    ("../ndc_pdf/figures.py", '''        return min(max(58.0, titre + h), self.hauteur_colonne())''', '''        return 0.0''',
      "un titre laissé seul en bas d'une colonne"),
     ("dessin_efforts_saf.py", '''    for t, mot in traits:''', '''    for t, mot in ():''', "les diagrammes sans le treillis"),
     # (revue du 15/11/2026 ; deux de ses mutations ont suivi dans tests/test_dessins_saf.py à l'étape 5 du lot DH, avec ce
@@ -509,7 +510,7 @@ MUTATIONS = [
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),
-    ("note_saf.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
+    ("../ndc_pdf/figures.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
      "un titre gardé avec la seule légende (son diagramme sur la page suivante)"),
     ("note_saf.py", '''        a_, b_ = math.dist(s0[0], s0[1]), math.dist(s0[1], s0[2])''',
      '''        a_, b_ = max(p[0] for p in s0) - min(p[0] for p in s0), max(p[1] for p in s0) - min(p[1] for p in s0)''', "la boîte d'un carré tourné prise pour son côté"),

@@ -472,15 +472,18 @@ def _maillage(ctx: Dict, aile: str) -> Dict:
     for s in absc:
         t = S.t_conge(s, e, r)
         ts.append(t)
+        coupe = []                      # (M, W, N/A, 3τ²) de chaque combinaison à cette abscisse : ζ n'y entre pas
+        for st in ctx["stats"]:
+            M, N, V = S.efforts(st, aile, s)
+            W, A = S.module_aire(ctx["largeur"](aile, st), t)
+            tau = abs(V) * 1e3 / A
+            coupe.append((M * 1e3, W, N * 1e3 / A, 3.0 * tau * tau))
         ligne = []
         for z in ZETA:
             vm = 0.0
-            for st in ctx["stats"]:
-                M, N, V = S.efforts(st, aile, s)
-                W, A = S.module_aire(ctx["largeur"](aile, st), t)
-                sx = M * 1e3 * z / W + N * 1e3 / A
-                tau = abs(V) * 1e3 / A
-                vm = max(vm, math.sqrt(sx * sx + 3.0 * tau * tau))
+            for m, W, sn, tt in coupe:
+                sx = m * z / W + sn
+                vm = max(vm, math.sqrt(sx * sx + tt))
             ligne.append(vm)
             if vm > best["sigma_eq"]:
                 best = {"s": s, "zeta": z, "sigma_eq": vm, "taux": vm / ctx["sigma_adm"]}
@@ -807,7 +810,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     pos_x = f"charge à X − {E._g(c['dx'])}, X, X + {E._g(c['dx'])}" if c["dx"] > 0 else "charge à X, sans jeu"
     pos_y = f"ancrage à Y − {E._g(c['dy'])}, Y, Y + {E._g(c['dy'])}" if c["dy"] > 0 else "ancrage à Y, sans jeu"
     jeux = (f"Jeux par l'enveloppe : {pos_x} ; {pos_y} ; "
-            f"{len(ctx['combos'])} combinaison(s), chaque grandeur garde la plus défavorable.") if (c["dx"] > 0 or c["dy"] > 0) else \
+            f"{len(ctx['combos'])} combinaisons, chaque grandeur garde la plus défavorable.") if (c["dx"] > 0 or c["dy"] > 0) else \
         "Sans jeu (dx = dy = 0) : une seule combinaison, la charge à X et l'ancrage à Y."
     h.append(jeux)
     if c["a"] is not None:

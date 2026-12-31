@@ -72,6 +72,7 @@ rend le cadre « Dessin impossible à cette échelle ». ``ajuster`` reconstruit
 Bibliothèque standard ; aucun Streamlit, aucun moteur (le résultat est reçu).
 """
 import math
+from functools import lru_cache
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from acier.assemblages.schemas_kit import (Dessin, Feuille, PALETTE, _arc, _circle, _group,  # le kit de dessin partagé
@@ -401,6 +402,7 @@ def coupures_elevation(L: float, haut: float, protegees: Sequence[Tuple[float, f
 
 
 # ====================================================================== le dégradé des taux (§ 9.1)
+@lru_cache(maxsize=64)
 def _hex(c: str) -> Tuple[int, int, int]:
     return int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
 
@@ -408,7 +410,7 @@ def _hex(c: str) -> Tuple[int, int, int]:
 def _lerp(c0: str, c1: str, t: float) -> str:
     t = min(1.0, max(0.0, t))
     a, b = _hex(c0), _hex(c1)
-    return "#%02X%02X%02X" % tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+    return "#%02X%02X%02X" % (round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t), round(a[2] + (b[2] - a[2]) * t))
 
 
 def _r4(x: float) -> float:
@@ -842,7 +844,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
         hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
         S.g.append(_group(["fzl"], [hit, _text([], None, None, txt, fs)], x=Ld / 2, y=pp + (0.3 if cote_L == "B" else -0.1) * fs, rot=0))
     _etendre(S, s, fs)
-    aria = (f"Élévation : la tranche L = {ES.saisie(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage(s) Ø{ES.saisie(d)} à "
+    aria = (f"Élévation : la tranche L = {ES.saisie(L)} mm de la cornière {sec['designation']} vue de face, {n} ancrage{'s' if n > 1 else ''} Ø{ES.saisie(d)} à "
             f"l'entraxe {_entraxe(g, anc)} mm (e₁ = {f0(anc['distance_bout'])} mm), N et V par ancrage ({etat}), et l'aile horizontale "
             f"rabattue avec la charge de largeur {ES.saisie(a)} mm et sa diffusion à 45°" + (" — tranche coupée au dessin" if C else ""))
     return S.finish(s, [], aria)
@@ -1045,10 +1047,11 @@ def contraintes(res: Dict, fs: Optional[float] = None, interactif: bool = True) 
                 return (_r4(S_[i] + dx_bloc), _r4(yv(u) + k * amp * U_[i]))
             return (_r4(u + amp * U_[i]), _r4(yv(S_[i])))
 
+        N_ = [[noeud(i, j) for j in range(len(Z_))] for i in range(len(S_))]        # (un nœud sert à quatre mailles)
         for i in range(len(S_) - 1):
             for j in range(len(Z_) - 1):
                 t = max(TX[i][j], TX[i + 1][j], TX[i][j + 1], TX[i + 1][j + 1])
-                p = _poly(["mz"], [noeud(i, j), noeud(i + 1, j), noeud(i + 1, j + 1), noeud(i, j + 1)])
+                p = _poly(["mz"], [N_[i][j], N_[i + 1][j], N_[i + 1][j + 1], N_[i][j + 1]])
                 p["fill"] = couleur_taux(t)
                 s.append(p)
     # --- le contour d'origine en tirets fins (le repère de la déformée), puis le contour DÉFORMÉ par-dessus (bouts droits :
@@ -1178,7 +1181,7 @@ def legende(res: Dict, cle: str) -> str:
                 f"gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets")
     a = f"a = {ES.saisie(g['a'])}" if g["a"] is not None else "a = L"
     coupe_txt = " · tranche coupée au dessin, cotes vraies" if g["L"] > COUPURE_TRANCHE * g["haut"] else ""
-    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {ES.saisie(g['L'])} vue de face : {g['n']} ancrage(s) à "
+    return (f"{conf} · {etat} : N et V par ancrage (enveloppe) · la tranche L = {ES.saisie(g['L'])} vue de face : {g['n']} ancrage{'s' if g['n'] > 1 else ''} à "
             f"l'entraxe {_entraxe(g, anc)}, e₁ = {f0(anc['distance_bout'])} au bout · l'aile horizontale rabattue : la charge ({a}) et "
             f"sa diffusion à 45° jusqu'à la section 1, L eff = {f0(g['L_eff'])}{coupe_txt}")
 

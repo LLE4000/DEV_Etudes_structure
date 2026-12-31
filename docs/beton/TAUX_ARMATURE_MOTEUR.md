@@ -23,8 +23,9 @@ le côté qui commande le plus d'acier**, et la règle est écrite (ici, dans le
 | `beton/taux/moteur.py` | `calculer(poutre)` : les longueurs, `compter_etriers` (LA règle des étriers), le bordereau, les synthèses, le taux, les avertissements ; `synthese_note`, `bordereau_csv` — la MÉTHODE et le FORMAT de sortie dans sa docstring |
 | `beton/taux/saisie.py` | les gestes de l'écran : ajouter une ligne de barres, un type, une ligne, une zone (la suite) ; la limite de deux zones jointives qui suit ; la longueur qui fait suivre la moitié droite ; le type employé qui ne se retire pas |
 | `beton/taux/depuis_poutre.py` | `convertir(poutre_ba, longueurs, date)` : recevoir une poutre dimensionnée dans « Poutres béton armé » (§ 6.2 de la conception) |
-| `api_web/taux.py` | l'écran (établi compact) : rubriques, résultats, fenêtres de calcul, `telecharger(etat, "bordereau")` |
+| `api_web/taux.py` | l'écran (établi compact) : rubriques, résultats, fenêtres de calcul, `telecharger` (« bordereau », « note_pdf ») |
 | `api_web/dessin_taux.py` | les vues : élévation, coupe(s), bordereau ; trois compositions par dessin (PC, tablette debout, téléphone : `api_web/dessin_formats.py`, `docs/site/DESSINS_ECRAN.md`) |
+| `api_web/note_taux.py` | la note PDF (§ 12) |
 
 ## 2 · La poutre
 
@@ -118,6 +119,7 @@ suit pas, ni son retour d'étrier (§ 10) ; ni l'arrondi de son taux, qui a sa r
 |---|---|---|
 | `tests/test_taux_moteur.py` | 30 contrôles, 48 mutations rejetées | la poutre type à la main ; chaque formule ; le compte des étriers sur une grille contre la pose simulée (jamais un de moins ; L = 1 m, zone 0–0,3 m, s = 10 cm : 4) ; talons ; recouvrements ; bordereau = Σ repères = Σ Ø = total ; CSV relu ; refus ; gestes ; `depuis_poutre` (trois poutres, invariant au mètre) ; géométrie ; JSON strict ; bibliothèque standard seule |
 | `tests/test_api_web_taux.py` | 67 contrôles, 15 mutations vues rouges | l'écran = le moteur sur dix états (chaque nombre affiché) ; chaque formule des fenêtres réévaluée à partir des valeurs écrites ; refus ; gestes et ce qui suit ; contrat de sélection ; échappement ; CSV ; bout en bout depuis le routeur (« transmettre ») |
+| `tests/test_note_taux.py` | 30 contrôles, dont 6 erreurs volontaires | la note PDF = le moteur sur huit notes, poutre par poutre : la garde, les tableaux ligne par ligne, chaque formule, le panneau ; ni verdict ni pourcentage ; rien hors de la page ; faite comme dans le navigateur |
 | `tests/test_api_web_modules.py taux` | 23 | le contrat commun des modules (parcours, champs, fichiers, éléments) |
 | `tests/test_reference_refonte.py taux` | 11 cas | la photo gelée (regel accepté le 10/11/2026) |
 
@@ -200,3 +202,17 @@ celui par défaut, est gardé dans `origine`, et le message de provenance l'écr
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 12 · La note PDF (30/12/2026, `api_web/note_taux.py`)
+
+La garde du site ; dès deux poutres, le récapitulatif (la longueur, le béton, la masse et le taux de chacune, le total) ;
+puis une planche A4 paysage par poutre, composée par `ndc_pdf/figures.py` : à gauche les coupes et les données ; à
+droite, sur toute la largeur, l'élévation et le bordereau des aciers ; dessous les masses par diamètre, le taux, les
+étriers par zone et les longueurs, avec leurs formules.
+
+- **Elle ne calcule rien** : les nombres et les formules sont ceux du moteur, écrits comme à l'écran. Les repères dont
+  la longueur se calcule de la même façon ne l'impriment qu'une fois (« 1, 3, 5 à 9 »).
+- **C'est un quantitatif** : ni verdict, ni autre pourcentage que la majoration.
+- **Une coupe reste lisible** : celles qui ne tiennent pas dans le panneau avec des textes d'au moins 6 points passent
+  sous « Autres coupes ».
+- Mesuré hors du navigateur : une poutre neuve, 2 pages ; trois poutres, 7 pages ; vingt poutres, 36 pages en 2,7 s.

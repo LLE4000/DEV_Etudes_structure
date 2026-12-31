@@ -297,7 +297,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
         return C.message(C.symb_math(res["message"]) + _ou_completer(res["message"]), grave=True)
     nv = [v for v in OP.non_verifies(res) if not v.get("a_verifier")]          # (celles-là se lisent déjà sous le verdict)
     if nv:
-        out += C.message(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail.")
+        out += C.message(f"{C.compte(len(nv), 'ligne non vérifiée', 'lignes non vérifiées')} : paramètre à transcrire ou donnée absente — voir le détail.")
     for v in res["verifications"]:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
             out += C.message(PS._html(v["methode"], calc["noms"]))

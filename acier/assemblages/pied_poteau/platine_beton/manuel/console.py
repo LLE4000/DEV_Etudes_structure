@@ -27,6 +27,7 @@ polynomial).
 Unités : N, mm → N·mm par mm.
 """
 import math
+from functools import lru_cache
 
 from .. import geometrie as GE
 
@@ -39,9 +40,7 @@ _GAUSS = ((-0.9061798459386640, 0.2369268850561891), (-0.5384693101056831, 0.478
 
 def _segment_rayon(ox, oy, nx, ny, poly):
     """``(t0, t1)`` : la portion du rayon O + t·n (t ≥ 0) à l'intérieur d'un
-    polygone convexe, None s'il ne le traverse pas."""
-    if GE.aire(poly) < 0:
-        poly = list(reversed(poly))
+    polygone convexe direct, None s'il ne le traverse pas."""
     t0, t1 = 0.0, float("inf")
     n = len(poly)
     for i in range(n):
@@ -135,38 +134,57 @@ def moment_bande(ox, oy, nx, ny, L, polys, press, R=0.0):
     return m
 
 
-def bandes_face(face, plaque, autres, polys, press, n=N_BANDES):
-    """La bande la plus sollicitée le long d'une face ``dict(p0, p1, n, L)`` :
-    ``dict(m, s, ox, oy, nx, ny, L, p0)`` (``p0`` : pression au nu)."""
-    (x0, y0), (x1, y1) = face["p0"], face["p1"]
-    nx, ny = face["n"]
-    Lf = face["L"]
-    pire = None
+# Les bandes d'une face et les rayons d'un cercle (d'où ils partent, leur longueur) sont de la géométrie seule : les épaisseurs
+# essayées une à une les relisent à l'identique, elles sont gardées (30/12/2026 ; 14 268 longueurs demandées, 246 différentes).
+@lru_cache(maxsize=256)
+def _bandes(p0, p1, normale, plaque, autres, n):
+    """Les ``n`` bandes d'une face : ``(part de la face, ox, oy, L)``, sans celles de longueur nulle."""
+    (x0, y0), (x1, y1), (nx, ny) = p0, p1, normale
+    out = []
     for k in range(n):
         f = (k + 0.5) / n if n > 1 else 0.5
         ox, oy = x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+        out.append((f, ox, oy, arret(ox, oy, nx, ny, plaque, autres)))
+    return [b for b in out if b[-1] > 1e-9]
+
+
+@lru_cache(maxsize=256)
+def _rayons(cx, cy, R, sens, plaque, autres, n):
+    """Les ``n`` rayons d'un cercle : ``(angle, nx, ny, ox, oy, L)``, sans ceux de longueur nulle."""
+    out = []
+    for k in range(n):
+        th = 2 * math.pi * k / n
+        nx, ny = sens * math.cos(th), sens * math.sin(th)
+        ox, oy = cx + R * math.cos(th), cy + R * math.sin(th)
         L = arret(ox, oy, nx, ny, plaque, autres)
-        if L <= 1e-9:
-            continue
+        out.append((th, nx, ny, ox, oy, min(L, R) if sens < 0 else L))     # au-delà du centre du vide, l'autre côté du tube est plus proche
+    return [r for r in out if r[-1] > 1e-9]
+
+
+def _cles(plaque, autres, polys):
+    """La platine et les autres appuis, à garder ; les polygones de contact, tous dans le sens direct."""
+    return tuple(plaque), tuple(map(tuple, autres)), [p if GE.aire(p) >= 0 else p[::-1] for p in polys]
+
+
+def bandes_face(face, plaque, autres, polys, press, n=N_BANDES):
+    """La bande la plus sollicitée le long d'une face ``dict(p0, p1, n, L)`` :
+    ``dict(m, s, ox, oy, nx, ny, L, p0)`` (``p0`` : pression au nu)."""
+    plaque, autres, polys = _cles(plaque, autres, polys)
+    nx, ny = face["n"]
+    pire = None
+    for f, ox, oy, L in _bandes(tuple(face["p0"]), tuple(face["p1"]), (nx, ny), plaque, autres, n):
         m = moment_bande(ox, oy, nx, ny, L, polys, press)
         if pire is None or m > pire["m"]:
-            pire = dict(m=m, s=f * Lf, ox=ox, oy=oy, nx=nx, ny=ny, L=L, p0=press(ox, oy))
+            pire = dict(m=m, s=f * face["L"], ox=ox, oy=oy, nx=nx, ny=ny, L=L, p0=press(ox, oy))
     return pire
 
 
 def bandes_cercle(cx, cy, R, sens, plaque, autres, polys, press, n=N_RAYONS):
     """La bande radiale la plus sollicitée autour d'un cercle (``sens`` = +1
     vers l'extérieur, −1 vers l'intérieur d'un tube : bande droite)."""
+    plaque, autres, polys = _cles(plaque, autres, polys)
     pire = None
-    for k in range(n):
-        th = 2 * math.pi * k / n
-        nx, ny = sens * math.cos(th), sens * math.sin(th)
-        ox, oy = cx + R * math.cos(th), cy + R * math.sin(th)
-        L = arret(ox, oy, nx, ny, plaque, autres)
-        if sens < 0:
-            L = min(L, R)            # au-delà du centre du vide, l'autre côté du tube est plus proche
-        if L <= 1e-9:
-            continue
+    for th, nx, ny, ox, oy, L in _rayons(cx, cy, R, sens, plaque, autres, n):
         m = moment_bande(ox, oy, nx, ny, L, polys, press, R=(R if sens > 0 else 0.0))
         if pire is None or m > pire["m"]:
             pire = dict(m=m, s=math.degrees(th), ox=ox, oy=oy, nx=nx, ny=ny, L=L, p0=press(ox, oy))

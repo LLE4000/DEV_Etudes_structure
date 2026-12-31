@@ -173,7 +173,7 @@ chk("2. chaque rôle de police de la charte est employé hors de la charte", all
 # ------------------------------------------------------------------ 3. les tables de tailles lisent la charte
 TABLES = {
     "ndc_pdf/styles.py": {"s_form": "A4_FORMULE", "min_form": "A4_FORMULE_MIN", "s_kv": "A4_LIGNE", "s_lab": "A4_LIBELLE", "s_verd": "A4_VERDICT",
-                          "s_tit": "A4_TITRE", "s_tab": "A4_TABLEAU", "f_h": "TITRE", "f_b": "TEXTE", "f_v": "TITRE", "m_var": "ITALIQUE",
+                          "s_tit": "A4_TITRE", "s_page": "A4_TITRE_PAGE", "s_tab": "A4_TABLEAU", "f_h": "TITRE", "f_b": "TEXTE", "f_v": "TITRE", "m_var": "ITALIQUE",
                           "m_rom": "TEXTE", "m_res": "GRAS"},
     "acier/note_a3/mise_en_page.py": {"S_CORPS": "A3_CORPS", "S_TITRE": "A3_TITRE", "S_REF": "A3_REFERENCE", "S_GROUPE": "A3_GROUPE",
                                       "S_TAB": "A3_TABLEAU", "S_SECTION": "A3_SECTION", "S_HYP": "A3_HYPOTHESES", "BOLD": "GRAS"},

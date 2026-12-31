@@ -34,16 +34,14 @@ Ce fichier ne calcule rien : le calcul est celui de l'écran (``saf.calculer``, 
     fichier(etat, infos) -> {"nom", "type": "application/pdf", "base64"[, "avis"]}
 """
 import base64
-import io
 import math
 import re
-import xml.etree.ElementTree as ET_
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from ndc_pdf import data as ndc_data
-from ndc_pdf.kit import Doc, Frame, chip, mix, table
-from ndc_pdf.styles import Encre
+from ndc_pdf import figures as FI
+from ndc_pdf.kit import Frame, chip, mix
 from ndc_pdf.svg import peindre_svg
 from saf.fondation_grue import armatures as AR
 from saf.fondation_grue import ecriture as EC
@@ -65,7 +63,6 @@ from . import saf_saisie as SS
 TITRE = "Fondation de grue"
 PARTIE_1 = "Vérification complémentaire — calcul indépendant de SCIA"
 PARTIE_2 = "Annexe — Note SCIA"
-MARGE_DESSIN = 0.0
 TEXTE_MINI = 7.0                  # pt : le plus petit texte d'un diagramme ou d'une carte, imprimé (§ 10.3)
 COULEURS = {"p": "ok", "f": "att", "r": "ko", "n": "att", "x": "ko", "v": "att"}
 MOTS = {"p": "Conforme", "f": "Conforme, à la limite", "r": "Non conforme", "n": "Données incomplètes", "x": "Calcul impossible",
@@ -140,12 +137,9 @@ K_PAR_TABLEAU = 3               # le tableau « Tous les cas » : trois k au plu
 
 
 # ------------------------------------------------------------------ la planche : sans bande grise, des figures, des tableaux longs
-class Planche(Encre):
-    """La planche des notes du site, pour cette note : elle se poursuit sur une page suivante quand elle déborde ; sans
-    bande grise (``sec["bande"]`` faux), ses colonnes prennent toute la largeur ; des FIGURES (« fig ») dans le flux ; un
-    titre ne reste jamais seul en bas d'une colonne ; un tableau trop long se poursuit dans la colonne suivante, son en-tête
-    redit ; la garde en deux parties (§ 10.4). Le texte des tableaux et des paragraphes : 7 pt."""
-    planche_suite = True
+class Planche(FI.PlancheAFigures):
+    """La planche à figures, pour cette note : ses chapitres se suivent sans bande grise, d'une page à l'autre ; la garde en
+    deux parties (§ 10.4). Le texte des tableaux et des paragraphes : 7 pt."""
     LEGENDE_GARDE = LEGENDE
     s_tab, lead_tab = 7.0, 9.2
     s_lab = 7.0
@@ -154,109 +148,20 @@ class Planche(Encre):
     def coul_etat(self, sec):
         return {"ok": self.ok, "att": self.att, "ko": self.ko}[sec.get("couleur", "ok")]
 
-    def largeur_colonne(self, sec: Optional[Dict] = None) -> float:
-        sec = sec or {}
-        n = sec.get("n_cols", self.n_cols)
+    def _titre_page(self, d, sec, x, y, place, suite):
+        # (sans bande, le titre dit les chapitres que la page porte : il s'écrit quand elle est finie, ``_ecrire_entete``)
         if sec.get("bande", True):
-            zx = self.margin + sec.get("coupe_w", self.coupe_w) + self.gap
-        else:
-            zx = self.margin
-        return (self.page[0] - self.margin - zx - self.col_gap * (n - 1)) / n
-
-    def hauteur_colonne(self) -> float:
-        return self.page[1] - 2 * self.margin - 40.0
-
-    def _page_planche(self, d, doc, sec, ms, suite=False):
-        if sec.get("bande", True):
-            return super()._page_planche(d, doc, sec, ms, suite)
-        S = self
-        W, H = d.W, d.H
-        m = S.margin
-        y = H - m - 2
-        d.t(m, y, doc.get("bureau", ""), S.f_v, 8.4, S.ink)
-        d.t(W - m, y, f"{doc.get('date', '')} · indice {doc.get('indice', '')}", S.f_b, 8, S.mut, "right")
-        wc = 0
-        if sec.get("etat"):
-            wc = chip(d, W - m, y - 20, sec["etat"].upper(), S.f_v, 6.6, "#FFFFFF", self.coul_etat(sec), align="right")
-        mat = f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /")
-        wm = 0
-        if mat:
-            d.t(W - m - wc - 8, y - 16, mat, S.f_v, 8, S.ink, "right")
-            wm = d.w(mat, S.f_v, 8) + 16
-        # (le titre de la page — les chapitres qu'elle porte — s'écrit quand la page est finie : ``_ecrire_entete``)
-        self._entete = (m, y - 18, W - 2 * m - wc - wm - 8)
-        d.line(m, y - 28, W - m, y - 28, S.ink, 1.0)
-        top = y - 38
-        n_cols = sec.get("n_cols", S.n_cols)
-        gw = (W - 2 * m - S.col_gap * (n_cols - 1)) / n_cols
-        cols = [Frame(m + i * (gw + S.col_gap), top, gw, m) for i in range(n_cols)]
-        for fr in cols[1:]:
-            d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2, S.rule, 0.45)
-        return Frame(m, top, 0, m), cols
-
-    # -------------------------------------------------- le flux
-    def _place(self, d, fr, v, besoin, cols, suivante):
-        """La place pour ``besoin`` pt : la colonne suivante, ou la page suivante (avec le rappel « (suite) »)."""
-        if not fr.fits(besoin):
-            if cols.index(fr) + 1 < len(cols):
-                fr = cols[cols.index(fr) + 1]
-                self._suite(d, fr, v)
-            elif suivante is not None and not fr.fits(besoin - self.debord_admis):
-                fr = suivante()
-                self._suite(d, fr, v)
-        return fr
-
-    def _hauteur_tab(self, fr, cols_, lignes, note=None) -> float:
-        brouillon = Doc(io.BytesIO(), self.page)
-        brouillon.new_page(self.page)
-        f0 = Frame(fr.x, 1.0e6, fr.w, -1.0e9)
-        table(brouillon, f0, cols_, lignes, self, self.s_tab, self.lead_tab, s_ent=self.S_ENT, ms=self._ms_col, note=note)
-        return 8.0 + f0.top - f0.min_y
-
-    def _hauteur_fig(self, fr, it) -> float:
-        w, h = _taille_fig(it[1], fr.w, it[3] if len(it) > 3 else None)
-        return h + (self.s_lab * 1.6 if it[2] else 0.0) + 6.0
-
-    def _hauteur_texte(self, fr, v, items) -> float:
-        """La hauteur de quelques éléments de texte (paragraphes, lignes) écrits dans la colonne, à blanc."""
-        brouillon = Doc(io.BytesIO(), self.page)
-        brouillon.new_page(self.page)
-        f0 = Frame(fr.x, 1.0e6, fr.w, -1.0e9)
-        super(Planche, self)._items(brouillon, f0, dict(v, items=list(items)), self.ms(), [f0], None)
-        return f0.top - f0.min_y
-
-    def hauteur_premier(self, fr, v) -> float:
-        """La hauteur du premier élément d'une vérification (pour garder son titre avec lui) : un tableau (son en-tête et
-        trois lignes au moins), une figure ; des paragraphes d'abord (une introduction, une légende), puis un tableau ou une
-        figure : les paragraphes ET ce premier tableau ou cette première figure (revue du 15/11/2026 : « BX1 — M(s) et
-        V(s) » restait en bas de page, son diagramme sur la suivante)."""
-        if not v or not v["items"]:
-            return 0.0
-        tete, figs = [], 0.0
-        for it in v["items"]:
-            if it[0] == "tab":
-                return (self._hauteur_texte(fr, v, tete) if tete else 0.0) + figs + self._hauteur_tab(fr, it[1], it[2][:3])
-            if it[0] == "fig" and it[2] is None and any(x[0] in ("fig", "tab") for x in v["items"][v["items"].index(it) + 1:]):
-                figs += self._hauteur_fig(fr, it)            # (une figure sans légende — la légende des diagrammes — : on va au-delà)
-                continue
-            if it[0] == "fig":
-                return (self._hauteur_texte(fr, v, tete) if tete else 0.0) + figs + self._hauteur_fig(fr, it)
-            tete.append(it)
-        return 24.0
+            return super()._titre_page(d, sec, x, y, place, suite)
+        self._entete = (x, y, place)
 
     CHAPITRE = 12.0               # pt : le titre d'un chapitre dans le flux
 
     def _ecrire_entete(self, d, sec, chapitres: List[str], suite: bool):
         """Le titre d'une page sans bande : « Fondation de grue — Sol · Efforts » (les chapitres qu'elle porte)."""
-        x, y, w = self._entete
         ch = list(chapitres) or [sec["section"]]
         if suite:
             ch[0] += " (suite)"
-        t = f"{sec['poutre']} — {' · '.join(ch)}"
-        taille = 14.0
-        if d.w(t, self.f_h, taille) > w > 0:
-            taille = max(9.0, taille * w / d.w(t, self.f_h, taille))
-        d.t(x, y, t, self.f_h, taille, self.ink)
+        super()._titre_page(d, dict(sec, section=" · ".join(ch)), *self._entete, False)
 
     def _chapitre(self, d, fr, nom: str):
         fr.down(self.CHAPITRE + 6.0)
@@ -305,13 +210,7 @@ class Planche(Encre):
                 sec["_chapitres"].append((v["chapitre"], etat["page"]))
                 self._chapitre(d, fr, v["chapitre"])
                 continue
-            besoin = max(58.0, S.title_gap + S.s_tit + self.hauteur_premier(fr, v))
-            besoin = min(besoin, self.hauteur_colonne())
-            if not fr.fits(besoin):
-                if cols.index(fr) + 1 < len(cols):
-                    fr = cols[cols.index(fr) + 1]
-                elif suivante is not None:
-                    fr = suivante()
+            fr = self._ou_commencer(fr, v, cols, suivante)
             self._titre(d, fr, v)
             fr = self._items(d, fr, v, ms, cols, suivante)
         if not bande:
@@ -321,79 +220,6 @@ class Planche(Encre):
             if f.overflow() > S.debord_admis:
                 d.warnings.append(f"{nom} : {f.overflow():.0f} pt")
         return d
-
-    def _items(self, d, fr, v, ms, cols, suivante=None):
-        paquet = []
-
-        def vider(fr_):
-            if paquet:
-                fr_ = super(Planche, self)._items(d, fr_, dict(v, items=list(paquet)), ms, cols, suivante)
-                paquet.clear()
-            return fr_
-        for it in v["items"]:
-            if it[0] == "fig":
-                fr = vider(fr)
-                fr = self._figure(d, fr, v, it, cols, suivante)
-            elif it[0] == "tab":
-                fr = vider(fr)
-                fr = self._tableau(d, fr, v, it, cols, suivante)
-            else:
-                paquet.append(it)
-        return vider(fr)
-
-    TITRE_ESPACE = 0.6             # pt entre les lettres du titre d'une figure
-
-    def _titre_figure(self, d, x, y, leg):
-        """Le titre d'une figure, ses lettres espacées ; un symbole à indice (« $m_{Rd}$ ») s'y compose comme dans le texte
-        (lot DH, étape 5, S3 point 5 : « mRd » s'y écrivait à plat au-dessus de « m_Rd » composé)."""
-        from ndc_pdf import riche as RI
-        from ndc_pdf.fonts import string_width
-        ms = self._ms_col(self.acc)
-        for compose, t in RI.segments(leg):
-            if compose:
-                RI.texte(d, x, y, f"${t}$", self.f_v, self.s_lab, self.acc, ms)
-                x += RI.largeur(f"${t}$", self.f_v, self.s_lab, ms) + self.TITRE_ESPACE
-            else:
-                d.t(x, y, t, self.f_v, self.s_lab, self.acc, track=self.TITRE_ESPACE)
-                x += string_width(t, self.f_v, self.s_lab) + self.TITRE_ESPACE * len(t)
-
-    def _figure(self, d, fr, v, it, cols, suivante):
-        """Une figure (« fig », svg, légende ou None[, hauteur maxi]) à la largeur de la colonne, centrée."""
-        svg, leg = it[1], it[2]
-        fr = self._place(d, fr, v, self._hauteur_fig(fr, it), cols, suivante)
-        w, h = _taille_fig(svg, fr.w, it[3] if len(it) > 3 else None)
-        fr.down(4.0)
-        if leg:
-            fr.down(self.s_lab * 1.1)
-            self._titre_figure(d, fr.x, fr.y, leg)
-            fr.down(self.s_lab * 0.5)
-        fr.down(h)
-        peindre_svg(d.c, svg, fr.x + (fr.w - w) / 2, fr.y, w, h, marge=MARGE_DESSIN, riche=True)
-        fr.down(2.0)
-        return fr
-
-    def _tableau(self, d, fr, v, it, cols, suivante):
-        """Un tableau ; trop long pour la place qui reste, il se poursuit dans la colonne suivante, son en-tête redit."""
-        cols_, lignes = it[1], list(it[2])
-        note = it[3] if len(it) > 3 else None
-        while True:
-            h_tout = self._hauteur_tab(fr, cols_, lignes, note)
-            if fr.fits(h_tout) or self._hauteur_tab(fr, cols_, lignes[:1]) > self.hauteur_colonne():
-                fr.down(8.0)
-                table(d, fr, cols_, lignes, self, self.s_tab, self.lead_tab, s_ent=self.S_ENT, ms=self._ms_col, note=note)
-                return fr
-            # combien de lignes tiennent ici (trois au moins, sinon la colonne suivante)
-            n = 0
-            for k in range(1, len(lignes)):
-                if fr.fits(self._hauteur_tab(fr, cols_, lignes[:k])):
-                    n = k
-                else:
-                    break
-            if n >= 3:
-                fr.down(8.0)
-                table(d, fr, cols_, lignes[:n], self, self.s_tab, self.lead_tab, s_ent=self.S_ENT, ms=self._ms_col)
-                lignes = lignes[n:]
-            fr = self._place(d, fr, v, 1.0e9, cols, suivante) if not fr.fits(1.0e9) else fr
 
     # -------------------------------------------------- la garde (§ 10.4)
     def garde(self, d, doc, sections, fiches=None):
@@ -445,52 +271,19 @@ class Planche(Encre):
         return d
 
 
-def _vb(svg: str) -> Tuple[float, float]:
-    vb = [float(t) for t in ET_.fromstring(svg).get("viewBox").split()]
-    return vb[2], vb[3]
-
-
-def _taille_fig(svg: str, largeur: float, hmax: Optional[float]) -> Tuple[float, float]:
-    """(largeur, hauteur) d'une figure posée dans la colonne : toute sa largeur, sans dépasser ``hmax``."""
-    vw, vh = _vb(svg)
-    e = largeur / vw
-    if hmax and vh * e > hmax:
-        e = hmax / vh
-    return vw * e, vh * e
-
-
-_TAILLES = re.compile(r'<text [^>]*font-size="([\d.]+)"')    # (un indice se lit avec son symbole : il ne compte pas)
-
-
-def texte_mini(svg: str, largeur: float, hmax: Optional[float]) -> float:
-    """Le plus petit texte de la figure une fois posée (pt)."""
-    vw, _ = _vb(svg)
-    w, _ = _taille_fig(svg, largeur, hmax)
-    tailles = [float(t) for t in _TAILLES.findall(svg)]
-    return min(tailles) * w / vw if tailles else 99.0
-
-
 # les figures posées dans la note et leur plus petit texte (pt) — les tests le lisent (§ 10.3 : 7 pt au moins)
 FIGURES: List[Tuple[str, float]] = []
 
 
 def lisible(fabrique, largeur: float, hmax: Optional[float], nom: str) -> str:
-    """Un plan (``dessin_saf.plan``) dont le texte fait 7 pt au moins une fois posé : son texte est grossi (``texte``)
-    jusqu'à ce que ce soit vrai — le dessin garde sa géométrie."""
-    f = 1.0
-    svg = fabrique(f)
-    for _ in range(6):
-        t = texte_mini(svg, largeur, hmax)
-        if t >= TEXTE_MINI - 1e-6:
-            break
-        f *= TEXTE_MINI / t * 1.02
-        svg = fabrique(f)
-    FIGURES.append((nom, texte_mini(svg, largeur, hmax)))
+    """Un plan (``dessin_saf.plan``) dont le texte fait 7 pt au moins une fois posé (``figures.lisible``), noté au relevé."""
+    svg, t = FI.lisible(fabrique, largeur, hmax, TEXTE_MINI)
+    FIGURES.append((nom, t))
     return svg
 
 
 def _figure_en_pt(svg: str, nom: str, largeur: float) -> str:
-    FIGURES.append((nom, texte_mini(svg, largeur, None)))
+    FIGURES.append((nom, FI.texte_mini(svg, largeur, None)))
     return svg
 
 
@@ -590,7 +383,7 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     blocs = [("DALLE", [("Dalle", "", _dims(el), ""), ("Béton", "", d["beton"], "")]),
              ("CHÂSSIS", [("Entraxes", "", SS.dimension((ch['a'], ch['b'])), ""), ("Appuis", "", _texte(ch["dims"]), ""),
                           ("Position", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
-    w, h = _taille_fig(svg, w_fig, 300.0)
+    w, h = FI.taille(svg, w_fig, 300.0)
 
     def dessin(d_, x, y, ww, hh, S):
         peindre_svg(d_.c, svg, x + (ww - w) / 2, y, w, h, marge=0.0, riche=True)

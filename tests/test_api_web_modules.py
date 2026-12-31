@@ -12,6 +12,7 @@ Pour chaque module :
 - chaque ligne qui annonce un calcul a sa fenêtre ; chaque sélecteur annoncé répond ;
 - un texte saisi est échappé dans tous les fragments HTML ; aucun fragment ne porte de script ni de « on…= » ;
 - une note abîmée rend une erreur lisible, jamais une exception ;
+- un nombre et ce qu'il compte s'accordent (« 1 objet », « 3 objets », jamais « objet(s) » — la charte, E29) ;
 - chaque jauge du résultat est bornée à [0, 100] % ;
 - chaque champ « vide = automatique » (C.num(auto=…)) accepte d'être vidé et refuse un texte qui n'est pas un nombre ;
 - chaque bouton « télécharger » annoncé (C.bouton_telecharger) rend un fichier valide (nom sûr, type permis, 5 Mo au
@@ -64,6 +65,10 @@ SEGMENTS_ON = re.compile(r'<button type="button" class="on" data-chemin="([^"]+)
 CASES = re.compile(r'<input type="checkbox" data-chemin="([^"]+)" data-sorte="case"( checked)?')
 EN_LIGNE = re.compile(r"<script|\son[a-z]+\s*=", re.I)
 PIEGE = '<img src=x onerror=alert(1)>'
+# (30/12/2026) « objet(s) » : un pluriel laissé au lecteur — ``commun.compte`` l'accorde. Restent les mots des moteurs des
+# assemblages, que leur parité avec l'outil d'origine garde ; une exception qui n'excuse plus rien sort
+PLURIEL = re.compile(r"[a-zà-ÿ]{3,}\((?:s|x|e|es|aux)\)")
+PLURIELS_GARDES = {"assemblages": {"boulon(s)", "tendu(s)", "tige(s)", "tendue(s)"}}
 
 
 def json_lisible(f) -> bool:
@@ -125,9 +130,18 @@ def un_module(cle):
             mauvais.append((chemin, valeur, out.get("message") or out.get("erreur")))
     chk(f"{cle} : réécrire chaque champ avec sa valeur affichée ne change rien", not mauvais, mauvais[:3])
     # le parcours
-    journal = P.parcourir(cle, traiter, maximum=300)
+    pluriels = set()
+
+    def lue(q):
+        rep = traiter(q)
+        if not rep.startswith('{"ok": false'):    # (le refus d'un fichier abîmé garde ses mots de moteur)
+            pluriels.update(PLURIEL.findall(rep))
+        return rep
+    journal = P.parcourir(cle, lue, maximum=300)
     echecs = [(d, e) for d, ok, e in journal if not ok]
     chk(f"{cle} : le parcours de l'écran ({len(journal)} requêtes) ne rencontre aucune erreur", not echecs, echecs[:3])
+    chk(f"{cle} : un nombre et ce qu'il compte s'accordent, sur tout le parcours (« 3 objets », jamais « objet(s) »)",
+        pluriels == PLURIELS_GARDES.get(cle, set()), sorted(pluriels ^ PLURIELS_GARDES.get(cle, set())))
     # (24/12/2026) … et le relevé du paquet (site/web/construire.py : les MAX_RELEVE premières) essaie chaque commande de la note neuve : les 212
     # sections de la lisse basse du garde-corps les prenaient toutes, la fixation « Latérale » n'était jamais jouée
     joues = {d for d, _, _ in journal[:MAX_RELEVE]}

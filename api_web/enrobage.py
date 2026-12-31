@@ -34,9 +34,8 @@ PAGE = "enrobage"
 GOUV = {"durabilite": "la durabilité", "feu": "le feu"}
 # le lien vers le lieu du calcul depuis le 10/11/2026 (un lien ordinaire, relatif : la page de la bibliothèque)
 LIEN_BIBLIOTHEQUE = "bibliotheque-beton?rubrique=enrobages&onglet=calcul"
-BANDEAU = ("Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — "
-           f'<a href="{html.escape(LIEN_BIBLIOTHEQUE, quote=True)}">ouvrir le calcul complet</a> (les quatre éléments, le feu selon '
-           "l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).")
+BANDEAU = (f'Calcul complet, poteaux et voiles compris : <a href="{html.escape(LIEN_BIBLIOTHEQUE, quote=True)}">Bibliothèque › Enrobages › '
+           "Calcul</a>.")
 NON_COUVERT = "non couvert par le tableau"
 NOM_MAX = 80
 LIBELLES = {"nom": "Nom", "type": "Type d'élément", "position": "Position", "diam_barre": "Ø max des armatures principales",

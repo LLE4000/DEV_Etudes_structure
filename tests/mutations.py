@@ -86,7 +86,9 @@ def rouge():
 
 
 def _jouer(suite, racine, copies, lies, chemin, ancien, nouveau):
-    """(le texte est là, une fois ; le code de sortie des contrôles rapides) sur une copie où ``ancien`` est remplacé."""
+    """(le texte est là, une fois ; le code de sortie des contrôles rapides) sur une copie où ``ancien`` est remplacé ; le paquet du
+    fichier visé est toujours copié, jamais lié."""
+    copies = {*copies, os.path.normpath(chemin).split(os.sep)[0]}
     with tempfile.TemporaryDirectory() as tmp:
         for nom in lies or os.listdir(racine):
             if nom not in _IGNORES and nom not in copies:

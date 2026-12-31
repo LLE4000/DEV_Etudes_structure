@@ -538,9 +538,9 @@ print("\n=== 10. Lot Q (10/11/2026) : le bandeau vers la bibliothèque, les troi
 from beton.bibliotheque import feu as FEU  # noqa: E402
 out = W.resultat(etat_de())
 bandeau = re.search(r'<div class="pbody"><div class="msg">(.*?)</div>', out["resultat"], re.S)
-chk("en tête du résultat, un bandeau non grave : « Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul », avec un lien "
+chk("en tête du résultat, un bandeau non grave : « Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul. », avec un lien "
     "ordinaire et RELATIF vers bibliotheque-beton?rubrique=enrobages&onglet=calcul",
-    bandeau is not None and "Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul" in texte(bandeau.group(1))
+    bandeau is not None and texte(bandeau.group(1)) == "Calcul complet, poteaux et voiles compris : Bibliothèque › Enrobages › Calcul."
     and '<a href="bibliotheque-beton?rubrique=enrobages&amp;onglet=calcul">' in bandeau.group(1)
     and not re.search(r'href="(?:https?:|/|[^"]*\.html)', bandeau.group(1)), bandeau and bandeau.group(1))
 chk("le bandeau est sur chaque élément, feu vérifié ou non, et n'a ni script ni gestionnaire",

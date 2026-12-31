@@ -505,7 +505,10 @@ OPTION : les deux, la méthode ELS seule ou l'Eurocode 3 seul, `BARRES_ACIER.md`
 poutres bois (`api_web/note_bois.py`, `docs/bois/POUTRE_BOIS_MOTEUR.md` § 10 : le générateur `bois/poutre/note.py` est dans
 le paquet du MOTEUR — `bois` est un paquet empaqueté entier —, le paquet de la note n'a aucun fichier de plus à recevoir et
 la note ne charge pas numpy ; sa note riche : trois poutres — une solive C24 en charges surfaciques, un linteau en chêne
-D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretoisée avec contre-flèche). Il tient en trois points, chacun prouvé :
+D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretoisée avec contre-flèche) — et, le
+30/12/2026, les deux premières notes que l'ancienne application n'avait pas : le taux d'armature (`api_web/note_taux.py`,
+`docs/beton/TAUX_ARMATURE_MOTEUR.md` § 12) et la maturité du béton (`api_web/note_age.py`,
+`docs/beton/MATURITE_MOTEUR.md` § 12). Il tient en trois points, chacun prouvé :
 
 - **Le bouton** : `construire.boutons_note_pdf` est UN composant posé aux trois emplacements (barre du haut du PC et de
   la tablette, menu ⋯ et barre du bas du téléphone) par `page_module`, pour TOUTE page d'établi, compacte ou non (avant,
@@ -541,6 +544,14 @@ D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretois�
   (poutre, dalle, soudures, plancher), 2,3 à 2,7 s (garde-corps), 4,7 à 5,5 s (assemblages, 8 assemblages, 18 pages) ;
   le 10/11/2026, cornières (2 cornières, 5 pages) : 2,0 à 2,2 s ; le 24/11/2026, poutres bois (3 poutres, 4 pages) :
   1,1 à 1,2 s.
+
+**Une note NEUVE** (30/12/2026) : le module écrit ses planches comme des données — `sections(etat)` rend, pour chaque
+élément, le titre, le dessin et les données du panneau de gauche, puis les blocs du calcul — et `ndc_pdf/figures.py`
+(`PlancheAFigures`) les compose : les blocs de toute la largeur en tête (`larges`), les autres en deux colonnes, des
+FIGURES dans les colonnes, une page de suite quand il le faut. Un titre ne reste jamais seul en bas d'une colonne ; un
+bloc qui le demande (`entier`) ne se coupe pas ; un titre trop long rétrécit. Les formules et les nombres sont ceux du
+moteur, écrits par les fonctions de l'écran : la note ne calcule rien. Trois notes la partagent : le Générateur SAF, le
+taux d'armature, la maturité.
 
 **Modules « à cas »** (`api_web/note_cas.py`) : pour un module dont la note est
 faite de CAS et dont l'état du site EST l'état du moteur, `telecharger(etat, "note_pdf", infos)` rend

@@ -613,7 +613,7 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
             hyps.append(f"semelles à moins de 4d = {_s(4e3 * pl.d, 'mm')} l'une de l'autre : jugées aussi ensemble, Σ P sur leur enveloppe (§6.4.2(1))")
     reste = tries[MAX_LIGNES:]
     t_reste = max((v["taux"] for v in reste if v["taux"] is not None), default=None)
-    pied = (f'<div class="ck-autres">{len(vs)} vérification(s) locale(s), les plus défavorables d\'abord'
+    pied = (f'<div class="ck-autres">{C.compte(len(vs), "vérification locale", "vérifications locales", "aucune")}, les plus défavorables d\'abord'
             + (f" ; les {len(reste)} autres restent sous {C.pc(C.pct(t_reste))} % (vue « Détail »)" if reste and t_reste is not None else "")
             + (f" ; le détail montre les {len(vus)} premières." if len(vs) > len(vus) else ".") + "</div>")
     return _fenetre("local", "Effets locaux", f"cas {C.esc(cas['nom'])} · sous chaque appui, après répartition", hyps, lignes, detail, pied)
@@ -724,7 +724,7 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
         reac = [(C.esc(pt["ref"].split("→")[-1]), _r(pt["P"], "kN")) for pt in res.get("patches", []) if pt.get("repartiteur") == f.nom and pt["via"] == "filiere"]
         tab = _mini_table(("élément", "réaction"), reac) if reac else ""
         souleves = v.get("souleve") or []
-        apres = tab + (f'<div class="hint">Élément(s) soulevé(s) : {C.esc(", ".join(souleves))} — le modèle linéaire n\'est plus exact.</div>' if souleves else "")
+        apres = tab + (f'<div class="hint">{"Éléments soulevés" if len(souleves) > 1 else "Élément soulevé"} : {C.esc(", ".join(souleves))} — le modèle linéaire n\'est plus exact.</div>' if souleves else "")
         if v.get("ecart"):
             apres += (f'<div class="hint">Charge à {_d(abs(v["ecart"]) * 1e3, 1)} mm de l\'axe du profilé : les réactions sont posées sous elle, sur '
                       f'{_d(v["larg"] * 1e3, 1)} mm de semelle.</div>')

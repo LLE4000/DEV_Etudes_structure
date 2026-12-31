@@ -418,7 +418,7 @@ def echange():
     choix = re.findall(r'data-chemin="imp/choix/([0-9a-f]{12})"( checked)?', centre)
     chk("le fichier reçu ouvre la page de CONTRÔLE : 9 changements cochés, la case vidée décochée, la valeur non lue à saisir, la nouvelle "
         "grue et la grue retirée cochées, l'autre prestation décochée — rien n'est appliqué",
-        e.etat["page"] == "import" and "9 changement(s)" in (e.r.get("info") or "") and len(choix) == 13
+        e.etat["page"] == "import" and "9 changements" in (e.r.get("info") or "") and len(choix) == 13
         and sum(1 for _, c in choix if c) == 11 and 'data-chemin="imp/saisie/' in centre and "« ± 30 »" in centre
         and e.carnet[0]["grues"][0]["location_jour_chassis_standard"] == loc_g1, (len(choix), sum(1 for _, c in choix if c), e.r.get("info")))
     chk("les baisses et les écarts au-delà de 15 % sont surlignés ; à droite les compteurs, les avertissements, « Appliquer »",

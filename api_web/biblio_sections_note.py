@@ -71,26 +71,8 @@ SYMBOLES_TORSION = {"It": "$I_t$", "Iw": "$I_w$", "Av": "$A_{v,y}$ ; $A_{v,z}$"}
 class Planche(Encre):
     """Le style des notes du site (palette Encre) ; la planche se POURSUIT sur une page suivante quand ses colonnes
     débordent (jamais une troisième colonne, jamais une note tronquée). Le titre de la planche (« Section quelconque —
-    <les phrases> ») prend la taille qui le fait tenir sur sa ligne (``sec["taille_titre"]``, 14 pt au plus) : le kit
-    l'écrit à 14 pt, son appel est repris à la volée, rien d'autre ne change."""
+    <les phrases> ») prend la taille qui le fait tenir sur sa ligne (``sec["taille_titre"]``, 14 pt au plus)."""
     planche_suite = True
-
-    def _page_planche(self, d, doc, sec, ms, suite=False):
-        taille = sec.get("taille_titre") or 14.0
-        if taille >= 14.0:
-            return super()._page_planche(d, doc, sec, ms, suite)
-        tete = f"{sec['poutre']} — "
-        t0 = d.t
-
-        def t(x, y, s, f, size, col, align="left", track=0.0):
-            if size == 14 and isinstance(s, str) and s.startswith(tete):
-                size = taille
-            return t0(x, y, s, f, size, col, align, track)
-        d.t = t
-        try:
-            return super()._page_planche(d, doc, sec, ms, suite)
-        finally:
-            del d.t
 
 
 S0 = Planche()

@@ -231,6 +231,11 @@ def _ligne(code: str, libelle: str, groupe: str, unite: str, origine: Optional[D
             "facturee_unite": facturee_unite, "detail": detail, "mo": est_mo(code), "fondation": None}
 
 
+def _accord(n, mot: str) -> str:
+    """Le mot qui suit une quantité : « 1 butée », « 2 butées » (le pluriel commence à deux)."""
+    return mot + "s" if (n or 0) >= 2 else mot
+
+
 def _selon_unite(unite: str, c: _Ctx) -> Tuple[float, str]:
     """La quantité facturée d'un prix selon son unité : €/J × jours, €/S × semaines, €/M × mois, forfait × 1."""
     u = (unite or "").upper().replace(" ", "")
@@ -264,7 +269,7 @@ def _lignes_grue(c: _Ctx) -> List[Dict]:
             out.append(_ligne("POIDS", "Transport des poids de test", "montage", "FF", pg("transport_poids_test_ff"), 1, 1, ""))
         if lg == "T":
             out.append(_ligne("TLS", "Intervention du loueur pour télescopage", "montage", "FF", pg("telescopage_intervention_ff"),
-                              c.nb_tel, 1, "", quantite_unite="télescopage(s)"))
+                              c.nb_tel, 1, "", quantite_unite=_accord(c.nb_tel, "télescopage")))
         if lg in ("T", "R"):
             u = g.get("telecommande_loueur_unite") or "€/J"
             f, fu = _selon_unite(u, c)
@@ -380,7 +385,7 @@ def _lignes_postes(c: _Ctx) -> List[Dict]:
             out.append(_ligne(code, lib, grp, u, o, c.q(code, c.voie), c.jours, "j", quantite_editable=True, quantite_unite="m"))
             continue
         if code == "BUTEE":
-            out.append(_ligne(code, lib, grp, u, o, c.q(code, c.butees), c.jours, "j", quantite_editable=True, quantite_unite="butée(s)"))
+            out.append(_ligne(code, lib, grp, u, o, c.q(code, c.butees), c.jours, "j", quantite_editable=True, quantite_unite=_accord(c.q(code, c.butees), "butée")))
             continue
         if code in ("RAIL_POSE", "RAIL_DEPOSE"):
             n = math.ceil(c.voie / PAS_POSE_RAILS_M) if c.voie else 0
@@ -389,7 +394,7 @@ def _lignes_postes(c: _Ctx) -> List[Dict]:
             continue
         if code in ("RAIL_TRANSPORT", "RAIL_EVAC"):
             n = math.ceil(c.voie / PAS_TRANSPORT_RAILS_M) if c.voie else 0
-            out.append(_ligne(code, lib, grp, u, o, c.q(code, n), 1, "", quantite_editable=True, quantite_unite="transport(s)",
+            out.append(_ligne(code, lib, grp, u, o, c.q(code, n), 1, "", quantite_editable=True, quantite_unite=_accord(c.q(code, n), "transport"),
                               detail=f"{_fr(c.voie, SAISIE)} m / {_fr(PAS_TRANSPORT_RAILS_M, 0)} m par transport, arrondi au-dessus"))
             continue
         f, fu = _selon_unite(u, c)

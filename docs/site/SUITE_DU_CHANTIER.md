@@ -353,7 +353,8 @@ termes, défile dans son cadre au PC et à la tablette (c_nom reste visible dans
    choix du module, dits à l'écran.
 7. Maturité — les délais minimaux de décoffrage par type de coffrage et les durées de cure de la norme belge ne sont
    PAS dans le module (leurs valeurs n'ont pas pu être relues) : à ajouter si le bureau fournit le texte.
-8. Maturité — pas encore de note PDF (le bouton reste « bientôt ») : le résultat se lit à l'écran et s'imprime.
+8. ~~Maturité — pas encore de note PDF (le bouton reste « bientôt »)~~ : elle est faite le 30/12/2026
+   (`docs/beton/MATURITE_MOTEUR.md` § 12).
 9. Maturité — sans détail horaire, le gel est jugé sur la MOYENNE du jour (c'est dit sur la ligne) : une nuit peut geler
    sous une moyenne de + 1 °C. Faut-il une colonne « T min » dans le relevé saisi, pour juger le gel sur elle ?
 
@@ -1010,7 +1011,7 @@ faite se raye avec son commit.*
 trois sont à regarder (moins de 170). **Un seul est à reprendre : les assemblages métalliques**, où 4 332 lignes sont
 écrites deux fois ou plus (18 % du module, jusqu'à 2 808 lignes à gagner au plafond). Sur tout le site, les copies
 pèsent 3,7 % des lignes : le code ne se divisera pas par deux en le rangeant. Ce qui pèse, c'est ce que le site FAIT :
-vingt modules, chacun avec son calcul et son écran, douze avec une note PDF.
+vingt modules, chacun avec son calcul et son écran, quatorze avec une note PDF.
 
 | | Quoi | Gain attendu | Risque | Preuve | État |
 |---|---|---|---|---|---|
@@ -1027,10 +1028,19 @@ A2 à A6 sont faits en une livraison (`mesures/2026-12-30_rangement_de_nuit.md`)
 (1,0 %), rien de changé à l'écran ni dans les notes. A1 en retirerait encore 1 000 à 1 500. A7 et A8 en retireraient
 jusqu'à 9 309 des outils, sans toucher au site.
 
+**La même nuit, une seconde livraison** (31/12/2026, branche `rs/nuit-notes`). Elle SE VOIT : le propriétaire a
+vu les photos et donné son accord.
+
+- Deux notes PDF que le site n'avait pas : le taux d'armature et la maturité du béton (`27540309`, `b4596d5e`).
+- Des retouches d'écran : un nombre s'accorde avec ce qu'il compte, un titre ne se répète pas (`1ce8dd39`, `ce87ebdb` ;
+  E29 de `CHARTE_ERGONOMIE.md`).
+- Moins d'attente, aux mêmes résultats : « Proposer » du générateur SAF passe de 21,0 à 10,5 s, le choix d'un tube
+  rectangulaire de 14,7 à 7,2 s, hors navigateur (`f671b690`, `c1d8c2f3` ; `mesures/2026-12-31_moins_d_attente.md`).
+
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
 cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la
-décision S6 du § 1 (la pose des renforts d'une dalle par rapport à un treillis soudé) ; les 35 lignes « à trancher »
+décision S6 du § 1 (la pose des renforts d'une dalle par rapport à un treillis soudé) ; les 33 lignes « à trancher »
 d'`AMELIORATIONS_PAR_MODULE.md` ; les questions encore ouvertes du § 4 ; reposer les marques « Vérifié » des modules,
 tombées avec la migration.
 
@@ -1040,9 +1050,9 @@ tombées avec la migration.
    question 8 ; `PROJETS_EQUIPE.md`).
 2. **Chantiers et dossiers** : un nouvel écran, et une migration du format de la mémoire des notes — rien sans accord
    (§ 2 et question 7).
-3. **Les notes PDF qui manquent** : huit modules sur vingt n'en ont pas — la maturité du béton, le flambement, la
-   rigidité du sol, le taux d'armature, l'enrobage, le tableau des armatures, le catalogue des profilés et les données
-   béton. Lesquels en méritent une se voit avec le bureau (§ 2).
+3. **Les notes PDF qui manquent** : six modules sur vingt n'en ont pas — le flambement, la rigidité du sol, l'enrobage,
+   le tableau des armatures, le catalogue des profilés et les données béton. Lesquels en méritent une se voit avec le
+   bureau (§ 2). Le taux d'armature et la maturité du béton ont la leur depuis le 30/12/2026.
 4. **Ce que l'ancienne application faisait et que le site ne fait pas** (`MIGRATION_STREAMLIT.md`, § 8.3) : au catalogue,
    aux assemblages, à la rigidité du sol, aux poutres et aux dalles, aux charges sur plancher.
 5. **Les modèles de dimensionnement** par module (`MODELES_DIMENSIONNEMENT.md`, une proposition à trancher).
@@ -1051,7 +1061,7 @@ tombées avec la migration.
 7. **Les hourdis** : les autres marques, les découpes, un module « choix de hourdis », les torons sur la coupe (§ 2).
 8. **Le feu des poteaux et des voiles** (question 5).
 9. **Le démarrage plus rapide** (§ 3 ; A5 ci-dessus en est un premier pas).
-10. **Les améliorations par module** : 35 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
+10. **Les améliorations par module** : 33 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 

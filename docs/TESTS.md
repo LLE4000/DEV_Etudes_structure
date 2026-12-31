@@ -443,6 +443,12 @@ taux n'excuse que la valeur de SON symbole (`juge_sans_taux._exception`), jamais
 l'en-tête d'une colonne s'arrête au tableau d'au-dessus ; la garde des saisies relues rougit quand le routeur refuse un
 départ de `DEPARTS_EN_PLUS` ; celle des notes sans les taux, quand une version versée de son cliquet n'est plus lisible.
 
+**Une suite source fige aussi l'heure** (31/12/2026). Le nom d'une note du corpus vient de ses entrées. La date du jour
+y est lue comme une date figée, pas l'heure : `tests/test_note_age.py` chargeait le détail horaire de la météo à l'heure
+du passage, deux de ses notes changeaient de nom à chaque minute, et les quatre gardes les disaient perdues alors que
+leurs octets ne bougeaient pas. Une suite qui récupère la météo pose `A.aujourdhui` et `A.maintenant`, comme
+`tests/test_api_web_age.py`.
+
 ## Le corpus des notes voit chaque note : `tests/test_sonde_notes.py` (23/12/2026)
 
 Les quatre gardes de classe des notes jugent un CORPUS : les notes que les suites et les cas de référence demandent,

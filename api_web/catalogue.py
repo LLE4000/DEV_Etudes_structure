@@ -1139,7 +1139,7 @@ def resultat(etat: Dict) -> Dict:
               + (f" · {v['n_persos']} personnalisé{'s' if v['n_persos'] > 1 else ''}" if v["n_persos"] else "")
               + (f" · trié par {symbole(r['tri'])} {'décroissant' if r['decroissant'] else 'croissant'}" if r["tri"] else " · ordre du catalogue"))
     vues = [{"cle": "tableau", "titre": "Tableau des profilés", "court": "Tableau", "svg": tableau(r, v),
-             "legende": CO.compteur(len(lst), r["familles"], v["n_persos"]).replace("**", "")}]
+             "legende": ""}]                     # (le compte, les familles et l'ordre : une fois, en tête du tableau)
     if p is not None:
         # (lot DH, étape 5 : plus de légende « h 80 · b 46 · tw 3,8 · … mm » — un doublon du dessin coté et du groupe « Dimensions »,
         # la règle du 01/12/2026 pour la fiche de la bibliothèque ; ses symboles s'y lisaient sans indice)

@@ -1252,7 +1252,7 @@ for nom, reps, etape, motif in (("une température en texte", r1, "lire", "« 12
                                 ("une date au mauvais format", r3, "lire", "instant « 07/11/2026 »"),
                                 ("des listes de longueurs différentes", r4, "lire", "ne se répondent pas"),
                                 ("un booléen pour température", r5, "lire", "« True » n'est pas une température"),
-                                ("une réponse de moins", bon[:1], "lire", "devait rendre 2 réponse(s), il en a rendu 1"),
+                                ("une réponse de moins", bon[:1], "lire", "devait rendre 2 réponses, il en a rendu 1"),
                                 ("pas de réponses", None, "lire", "il en a rendu aucune")):
     try:
         j = MT.lire_journalier(p, reps)

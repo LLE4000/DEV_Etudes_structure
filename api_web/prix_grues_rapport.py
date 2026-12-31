@@ -33,7 +33,7 @@ INK, MUT, RULE, ACC, FOND = "#1b2333", "#5d6678", "#d9dee7", "#2f54d6", "#f3f5f9
 COULEURS = {E.A_JOUR: "#1f8a4c", E.PAS_A_JOUR: "#c0392b", E.A_VERIFIER: "#c46a00", E.MANQUANT: "#c0392b", E.CORRIGE: "#2563c9",
             E.DEMANDE: "#5b6f8f"}
 ORANGE = "#e67e22"
-# (la Qté porte son unité — « 1 300 kWh/mois », « 2 télescopage(s) », 56 pt au plus à 8,3 pt : 40 pt la faisaient déborder
+# (la Qté porte son unité — « 1 300 kWh/mois », « 2 télescopages », 56 pt au plus à 8,3 pt : 40 pt la faisaient déborder
 #  sur la colonne Unité ; audit du 28/11/2026, PG-17)
 COLONNES = (("Poste", 158, "left"), ("Qté", 60, "right"), ("Unité", 40, "left"), ("Prix", 56, "right"), ("Facturé", 54, "right"),
             ("Total", 66, "right"), ("Source", 85, "left"))

@@ -184,7 +184,7 @@ def _geometrie_et_soudure(cas: Dict) -> Tuple[str, str, str, str]:
     else:
         geo, so = _elements_html(cas), ""
         els = CF.elements_c8(p)
-        rg = f"{len(els)} cordon(s) · R ({C.nb(p.get('xR'))} ; {C.nb(p.get('yR'))} ; {C.nb(p.get('zR'))})".replace("-", "−")
+        rg = f"{C.compte(len(els), 'cordon')} · R ({C.nb(p.get('xR'))} ; {C.nb(p.get('yR'))} ; {C.nb(p.get('zR'))})".replace("-", "−")
         rs = ""
     return geo, rg, so, rs
 

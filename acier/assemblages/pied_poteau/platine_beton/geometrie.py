@@ -25,14 +25,10 @@ def rect(x0, y0, x1, y1):
 def clip(poly, nx, ny, d):
     """Partie du polygone où nx·x + ny·y ≥ d (découpage par un demi-plan)."""
     out = []
-    n = len(poly)
-    if n == 0:
+    if not poly:
         return out
-    for i in range(n):
-        px, py = poly[i]
-        qx, qy = poly[(i + 1) % n]
-        fp = nx * px + ny * py - d
-        fq = nx * qx + ny * qy - d
+    f = [nx * x + ny * y - d for x, y in poly]
+    for (px, py), (qx, qy), fp, fq in zip(poly, [*poly[1:], poly[0]], f, [*f[1:], f[0]]):
         if fp >= 0:
             out.append((px, py))
         if (fp >= 0) != (fq >= 0):
@@ -60,7 +56,13 @@ def moments(poly):
 
 
 def aire(poly):
-    return moments(poly)[0]
+    """Le premier des ``moments``, seul : la même somme, au bit près."""
+    if len(poly) < 3:
+        return 0.0
+    A = 0.0
+    for (x0, y0), (x1, y1) in zip(poly, [*poly[1:], poly[0]]):
+        A += x0 * y1 - x1 * y0
+    return A / 2
 
 
 # ------------------------------------------------------------ rectangles

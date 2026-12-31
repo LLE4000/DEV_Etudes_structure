@@ -1147,6 +1147,12 @@ def lire_bool(valeur):
         valeur.strip().lower() if isinstance(valeur, str) else valeur)
 
 
+def compte(n: int, mot: str, des: str = "", aucun: str = "aucun") -> str:
+    """« aucun objet », « 1 objet », « 3 objets » (30/12/2026) : un nombre et ce qu'il compte, accordé — jamais « objet(s) ».
+    ``des`` : le pluriel, quand un « s » au bout ne suffit pas."""
+    return f"{n} {mot if n == 1 else des or mot + 's'}" if n else f"{aucun} {mot}"
+
+
 def aide(texte_: str) -> str:
     return f'<div class="hint">{texte_}</div>'
 

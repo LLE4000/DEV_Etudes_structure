@@ -437,14 +437,14 @@ def _r_classes(c: Dict) -> Dict:
                   + "".join(f'<td>{C.fr(li[k], nd)}</td>' for k, _, _, _, nd, _ in cols) + "</tr>")
     taus = " · ".join(f"{C.nb(k)} ({b})" for b, k, _ in _k_tau())
     if groupe == "ec2":
-        leg = (f"<b>{C.esc(EC.SOURCE_BETON)}</b> : les formules du tableau, arrondies comme lui (f<sub>ctm</sub> au 0,1 MPa, "
-               "E<sub>cm</sub> au GPa) ; la valeur exacte est dans la fiche.")
+        leg = ("Valeurs arrondies comme au tableau (f<sub>ctm</sub> au 0,1 MPa, E<sub>cm</sub> au GPa) ; la valeur exacte est dans "
+               "la fiche.")
     else:
         leg = (f"<b>Méthode du bureau</b> : α<sub>b</sub> et μ, valeurs du bureau ; "
                f"τ<sub>adm</sub> = k·f<sub>ck,cube</sub> / {C.nb(PM.GAMMA_TAU)}, k = {taus}, comme le calcul des poutres.")
     tab = f'<table class="db-tab"><thead><tr>{th}</tr></thead><tbody>{corps}</tbody></table>'
-    pied = (f"{len(lignes)} classes, celles des calculs de poutre, de dalle et de prédalle · "
-            "la classe choisie est surlignée ; « Colonnes » (Données) passe de l'EN 1992-1-1 à la méthode du bureau.")
+    pied = ("Les classes des calculs de poutre, de dalle et de prédalle ; « Colonnes » (Données) passe de l'EN 1992-1-1 à la méthode du "
+            "bureau.")
     # la fiche
     def v(k, nd):
         return C.fr(x[k], nd)
@@ -573,7 +573,7 @@ def _r_armatures(c: Dict) -> Dict:
     leg = ("<b>Barres</b> : la section de n barres, en mm²." if lecture == "barres"
            else "<b>Par mètre</b> : n barres par mètre (e = 100/n cm) et les espacements fixes, en mm²/m.")
     leg += " La masse est celle d'une barre, en kg/m."
-    pied = (f"<b>{C.esc(T.LEGENDE_IMAGE)}.</b> Le tableau du bureau, recalculé : "
+    pied = ("Le tableau du bureau, recalculé : "
             f"a = π·Ø²/4, arrondi au mm² ; masse ρ·a avec ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³.")
     unite = "mm²" if lecture == "barres" else "mm²/m"
     grp_n = [(f"{n} barre{'s' if n > 1 else ''}" if lecture == "barres" else f"{n} /m · e {e} cm", C.fr(v, 0), unite, "")
@@ -595,7 +595,7 @@ def _r_armatures(c: Dict) -> Dict:
         '<div class="ck-autres">Chaque case du tableau est relue dans l\'image du bureau à chaque contrôle du site.</div>')
     vues = [{"cle": "diametres", "titre": "Diamètres à l'échelle", "court": "Diamètres",
              "svg": DS.diametres("db_diam", d), "legende": f"Ø6 à Ø40 · section et masse linéique · Ø{d} encadré"}]
-    return {"ligne": f"Ø{d}", "titre_ligne": "Diamètre", "table": _vue(html, leg, pied), "legende": T.LEGENDE_IMAGE,
+    return {"ligne": f"Ø{d}", "titre_ligne": "Diamètre", "table": _vue(html, leg, pied), "legende": "sections en mm² et espacement fixe (cm)",
             "verdict": verdict, "fiche": fiche, "messages": "", "fenetre": fen, "vues_plus": vues,
             "phrase": f"<b>Ø{d}</b> · a = {C.qte(li['aire'], 'mm²', 1)} · m = {li['masse_txt']}{C.NBSP}kg/m",
             "sources": ["Le tableau des armatures du bureau, recalculé et relu au chiffre près"]}
@@ -681,9 +681,8 @@ NON_COUVERT = "non couvert"
 ILLISIBLE = "Fichier des ancrages illisible"
 # en tête de la rubrique « Enrobages » depuis le 10/11/2026 : le calcul d'enrobage a changé de lieu (un lien ordinaire,
 # relatif, vers la page de la bibliothèque)
-BANDEAU_ENROBAGES = ("Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — "
-                     '<a href="bibliotheque-beton?rubrique=enrobages&amp;onglet=calcul">ouvrir le calcul complet</a> '
-                     "(durabilité et feu, les tableaux de l'EN 1992-1-2 en entier).")
+BANDEAU_ENROBAGES = ('Calcul complet, durabilité et feu : <a href="bibliotheque-beton?rubrique=enrobages&amp;onglet=calcul">Bibliothèque › '
+                     "Enrobages › Calcul</a>.")
 
 
 def _douteux(h: str) -> str:
@@ -857,7 +856,7 @@ def _r_ancrages(c: Dict) -> Dict:
     messages = "".join(C.message(C.esc(n)) for n in t["notes"])
     fen = _fenetre(f"{C.esc(t['titre'])} · la source", "le tableau du bureau, tel que fourni",
                    [f"<b>{C.esc(t['source'])}</b>"] + [C.esc(x) for x in t["conditions"]],
-                   [("Le tableau", f'<div class="db-regle">{len(t["lignes"])} ligne(s) × {len(col["valeurs"])} colonne(s), '
+                   [("Le tableau", f'<div class="db-regle">{C.compte(len(t["lignes"]), "ligne")} × {C.compte(len(col["valeurs"]), "colonne")}, '
                                    f"en {C.esc(u)} ; aucune valeur n'est calculée par le site.</div>")])
     return {"ligne": li["libelle"], "titre_ligne": "Ligne", "table": _vue(tab, leg, pied), "legende": f"{t['titre']} · {u}",
             "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
