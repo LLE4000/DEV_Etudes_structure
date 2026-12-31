@@ -3141,7 +3141,7 @@
   },
   {
    "date": "2026-12-31",
-   "commit": "21832167",
+   "commit": "af9a822d",
    "etiquette": "deux notes PDF, moins d'attente, les retouches",
    "regle": 2,
    "groupes": {
@@ -3251,8 +3251,8 @@
      44
     ],
     "commun": [
-     28108,
-     40116,
+     28109,
+     40118,
      141
     ],
     "streamlit": [
@@ -3271,8 +3271,8 @@
      101
     ],
     "tests": [
-     152268,
-     195396,
+     152275,
+     195406,
      386
     ]
    }
