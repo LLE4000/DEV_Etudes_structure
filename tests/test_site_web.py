@@ -354,15 +354,12 @@ chk("l'établi compact : les deux modules béton armé qui se ressemblent (poutr
 # « riche » pour le relevé du paquet de la note (construire.NOTES_RELEVE)
 import inspect  # noqa: E402
 import importlib  # noqa: E402
-chk("la note PDF se fait dans le site pour la poutre, la dalle, le garde-corps, les soudures, les charges sur plancher, "
-    "les assemblages, les cornières d'appui (10/11/2026), les fondations de grues (11/11/2026), les barres en acier et le Générateur SAF (14/11/2026), "
-    "les prix des grues (15/11/2026 : le rapport d'une grue), les poutres bois, le taux d'armature et la maturité du béton (30/12/2026) ; chacun rend "
-    "« telecharger(etat, quoi, infos) » et a sa note riche au relevé du paquet de la note",
-    SW.NOTE_PDF == ("poutre", "dalle", "garde_corps", "soudures", "plancher", "assemblages", "corniere", "fondation_grue", "profil", "saf", "prix_grues",
-                    "bois", "taux", "age")
-    and sorted(SW.NOTES_RELEVE) == sorted(SW.NOTE_PDF) and set(SW.NOTE_PDF) <= set(ETABLIS)
+# (31/12/2026, la suite SUIT : les six dernières notes sont faites — flambement, sol, enrobage, armatures, catalogue, données béton —,
+#  la liste nommée et le bouton grisé « bientôt » n'ont plus d'objet)
+chk("CHAQUE module fait sa note PDF dans le site : « telecharger(etat, quoi, infos) » et sa note riche au relevé du paquet de la note",
+    sorted(SW.NOTE_PDF) == sorted(SW.NOTES_RELEVE) == sorted(ETABLIS)
     and all("infos" in inspect.signature(getattr(importlib.import_module(f"api_web.{k}"), "telecharger")).parameters for k in SW.NOTE_PDF),
-    (SW.NOTE_PDF, sorted(SW.NOTES_RELEVE)))
+    sorted(set(ETABLIS) ^ set(SW.NOTE_PDF)))
 for k in ETABLIS:
     html = open(os.path.join(WEB, SW.PAGES[k]), encoding="utf-8").read()
     # (toute page) « Enregistrer comme note… » dans la barre du haut et le menu ⋯ du téléphone, sa fenêtre, l'étiquette de
@@ -390,22 +387,11 @@ for k in ETABLIS:
     else:
         chk(f"{SW.PAGES[k]} : l'établi d'avant, rien du pilote compact",
             "data-etabli" not in html and "etabli.css" not in html and 'id="liste"' not in html)
-    # la note PDF, sur TOUTE page d'établi (compacte ou non : construire.boutons_note_pdf, un composant, trois emplacements) :
-    # la page dit si son module la fait (body data-note-pdf, que js/etabli.js lit) ; le bouton « Note PDF » est alors
-    # allumé (data-action="pdf") dans la barre du haut, le menu ⋯ et la barre du bas du téléphone — sinon grisé, « bientôt »
-    _corps = re.search(r"<body[^>]*>", html).group(0)
+    # la note PDF, sur TOUTE page d'établi (compacte ou non : construire.page_module) : le bouton « Note PDF » dans la barre du haut,
+    # le menu ⋯ et la barre du bas du téléphone, toujours allumé
     _pdf = re.findall(r'<button([^>]*)>((?:(?!</button>).)*?Note PDF(?:(?!</button>).)*?)</button>', html, re.S)
-    _grise = [("disabled" in a_ or 'aria-disabled="true"' in a_) for a_, _ in _pdf]
-    chk(f"{SW.PAGES[k]} : la note PDF {'se fait dans le navigateur' if k in SW.NOTE_PDF else 'reste « bientôt » (boutons grisés)'} — "
-        "barre du haut, menu du téléphone, barre du bas",
-        len(_pdf) == 3 and (('data-note-pdf="1"' in _corps) == (k in SW.NOTE_PDF))
-        and all(g_ == (k not in SW.NOTE_PDF) for g_ in _grise)
-        and all(('data-action="pdf"' in a_) == (k in SW.NOTE_PDF or i_ > 0) for i_, (a_, _) in enumerate(_pdf))
-        # (28/12/2026, étape 3 de la migration — la suite SUIT : le titre du bouton du haut disait « La note PDF arrive
-        #  bientôt sur le site ; elle reste dans Streamlit. » ; il dit « Ce module n'a pas encore de note PDF »
-        #  (construire.PDF_BIENTOT). L'étiquette « bientôt » du menu ⋯ reste.)
-        and ((f'title="{SW.PDF_BIENTOT}"' in _pdf[0][0]) == (k not in SW.NOTE_PDF)) and "Streamlit" not in _pdf[0][0]
-        and (("bientôt" in _pdf[1][1]) == (k not in SW.NOTE_PDF)), (_corps, _pdf))
+    chk(f"{SW.PAGES[k]} : « Note PDF » — barre du haut, menu du téléphone, barre du bas —, allumé",
+        len(_pdf) == 3 and all('data-action="pdf"' in a_ and "disabled" not in a_ and "bientôt" not in t_ for a_, t_ in _pdf), _pdf)
 # 5 ter. la BIBLIOTHÈQUE d'une note (docs/site/BIBLIOTHEQUES.md § 2.4) : le bouton « Bibliothèque » (barre du haut et menu ⋯ du
 # téléphone) et le panneau #et-bibliotheque — le gabarit de la page de la bibliothèque, les identifiants que js/biblio.js et
 # js/biblio_note.js cherchent, la feuille css/bibliotheque.css — dans la page d'un module qui sait préremplir sa bibliothèque
@@ -441,14 +427,12 @@ chk("accueil : la carte de CHAQUE module ouvre le calcul lui-même (lien direct,
 # la note PROVISOIRE pour tout module (js/etabli.js) : plus de condition sur l'établi compact ; une note absente le dit ; la
 # date n'avance qu'à une vraie modification (notes.ecrire(…, {date}))
 _ETABLI_JS = open(os.path.join(WEB, "js", "etabli.js"), encoding="utf-8").read()
-# (28/12/2026, étape 3 de la migration : Streamlit est retiré) les textes qui renvoyaient vers lui sont réécrits, et tenus
-# ici — la phrase d'un module sans note PDF est UNE phrase, dite au titre du bouton grisé (construire.PDF_BIENTOT) et au
-# message du clic (js/etabli.js) : deux langages, deux copies, ce contrôle les lie ; le bandeau du moteur qui ne démarre
-# pas (js/commun.js) ne propose plus de secours, « Recharger » reste son bouton
+# (28/12/2026, étape 3 de la migration : Streamlit est retiré) le bandeau du moteur qui ne démarre pas (js/commun.js) ne propose plus
+# de secours, « Recharger » reste son bouton
 _COMMUN_JS = open(os.path.join(WEB, "js", "commun.js"), encoding="utf-8").read()
-chk("un module sans note PDF : le message du clic (js/etabli.js) dit la phrase du titre du bouton grisé (construire.PDF_BIENTOT) ; "
-    "ni elle, ni le bandeau du moteur qui ne démarre pas (js/commun.js) ne renvoient vers Streamlit",
-    _ETABLI_JS.count(f'toast("{SW.PDF_BIENTOT}.")') == 1 and SW.PDF_BIENTOT == "Ce module n'a pas encore de note PDF"
+chk("« Note PDF » demande la note au moteur, sans condition (js/etabli.js) ; le bandeau du moteur qui ne démarre pas (js/commun.js) ne "
+    "renvoie pas vers Streamlit",
+    'else if (a.dataset.action === "pdf") telechargerFichier("note_pdf");' in _ETABLI_JS
     and '`Le moteur n\'a pas pu démarrer : ${m || "raison inconnue"}.`' in _COMMUN_JS
     and not re.search("streamlit", _ETABLI_JS + _COMMUN_JS, re.I))
 chk("etabli.js : la note est provisoire pour TOUT module (sans nom ni chantier demandés), une note demandée absente le dit avec « Importer .stab », "

@@ -771,9 +771,10 @@ def _v(p: Dict, c: str) -> str:
     return f"({t})" if x < 0 else t
 
 
-def _fx(cle: str, parts: List[str], p: Dict, res: Optional[str] = None, note: str = "") -> Dict:
-    """Une ligne « symbole = formule = valeurs = résultat » ; ``note`` : une précision écrite après la ligne (vide : rien)."""
-    return {"cle": cle, "parts": parts, "res": res if res is not None else _p(p, cle) + _u(cle), "niveau": "", "note": note}
+def _fx(cle: str, parts: List[str], p: Dict, note: str = "", dit: bool = False) -> Dict:
+    """Une ligne « symbole = formule = valeurs = résultat » ; ``note`` : une précision écrite après la ligne (vide : rien) ;
+    ``dit`` : une phrase à la place de la formule."""
+    return {"cle": cle, "parts": parts, "res": _p(p, cle) + _u(cle), "niveau": "", "note": note, "dit": dit}
 
 
 def _section_barres(p: Dict) -> Optional[Dict]:
@@ -874,9 +875,9 @@ def formules(p: Dict) -> List[tuple]:
     h, b, tw, tf, t = d.get("h"), d.get("b"), d.get("tw"), d.get("tf"), d.get("t")
     r = d.get("r", d.get("r1", 0.0))
     out = []
-    g = [_fx("A", ["A", "aire du contour exact (formule de Green)"], p),
+    g = [_fx("A", ["A", "aire du contour exact (formule de Green)"], p, dit=True),
          _fx("masse", ["m", "A·ρ", f"{_v(p, 'A')} × 10⁻⁴ m² × 7 850 kg/m³"], p),
-         _fx("perimetre", ["S", "périmètre extérieur × 1 m"], p)]
+         _fx("perimetre", ["S", "périmètre extérieur × 1 m"], p, dit=True)]
     out.append(("Section et masse", g))
     g = []
     if forme in ("I", "I_conique"):
@@ -922,18 +923,18 @@ def formules(p: Dict) -> List[tuple]:
     zm, ym = max(p["z_sup"], p["z_inf"]), max(p["y_droite"], p["y_gauche"])
     out.append(("Flexion autour de y-y", [
         _fx("Wel_y", ["W_el,y", "I_y/max(z_sup ; z_inf)", f"{_v(p, 'Iy')}/{_cm(zm)}"], p),
-        _fx("Wpl_y", ["W_pl,y", "axe neutre plastique à aires égales"], p),
+        _fx("Wpl_y", ["W_pl,y", "axe neutre plastique à aires égales"], p, dit=True),
         _fx("iy", ["i_y", "√(I_y/A)", f"√({_v(p, 'Iy')}/{_v(p, 'A')})"], p)]))
     out.append(("Flexion autour de z-z", [
         _fx("Wel_z", ["W_el,z", "I_z/max(y_droite ; y_gauche)", f"{_v(p, 'Iz')}/{_cm(ym)}"], p),
-        _fx("Wpl_z", ["W_pl,z", "axe neutre plastique à aires égales"], p),
+        _fx("Wpl_z", ["W_pl,z", "axe neutre plastique à aires égales"], p, dit=True),
         _fx("iz", ["i_z", "√(I_z/A)", f"√({_v(p, 'Iz')}/{_v(p, 'A')})"], p)]))
     if forme == "L":                       # un creux carré a I_y = I_z : ses axes principaux sont quelconques
         iyz = _sv(p.get("Iyz") or 0.0)
         out.append(("Axes principaux", [
             _fx("Iu", ["I_u", "(I_y + I_z)/2 + √(((I_y − I_z)/2)² + I_yz²)", f"({_v(p, 'Iy')} + {_v(p, 'Iz')})/2 + √((({_v(p, 'Iy')} − {_v(p, 'Iz')})/2)² + {iyz}²)"], p),
             _fx("Iv", ["I_v", "(I_y + I_z)/2 − √(((I_y − I_z)/2)² + I_yz²)", f"({_v(p, 'Iy')} + {_v(p, 'Iz')})/2 − √((({_v(p, 'Iy')} − {_v(p, 'Iz')})/2)² + {iyz}²)"], p),
-            _fx("alpha_deg", ["α", "angle de u (axe fort) avec y-y", f"I_yz = {_v(p, 'Iyz')} cm⁴"], p)]))
+            _fx("alpha_deg", ["α", "angle de u (axe fort) avec y-y", f"I_yz = {_v(p, 'Iyz').strip('()')} cm⁴"], p, dit=True)]))
     g = []
     meth = _methode_txt(p.get("methode_It") or "")
     if forme == "creux_rond":
@@ -949,17 +950,17 @@ def formules(p: Dict) -> List[tuple]:
     elif forme == "plein_rond":
         g.append(_fx("It", ["I_t", "π·d⁴/32", f"π × {_cm(d['d'])}⁴/32"], p))
     else:
-        g.append(_fx("It", ["I_t", meth or "—"], p))
+        g.append(_fx("It", ["I_t", meth or "—"], p, dit=True))
     if prs_b:                                    # semelles seules (brief § 18.4) : h_s²·I₁·I₂/(I₁ + I₂), I₁ = I₂ = t_f·b³/12
         g.append(_fx("Iw", ["I_w", "(h − t_f)²·t_f·b³/24", f"({_cm(h)} − {_cm(tf)})² × {_cm(tf)} × {_cm(b)}³/24"], p))
     elif forme in ("I", "I_conique"):
         g.append(_fx("Iw", ["I_w", "I_z·(h − t_f)²/4", f"{_v(p, 'Iz')} × ({_cm(h)} − {_cm(tf)})²/4"], p))
     elif forme in ("U", "U_conique"):
-        g.append(_fx("Iw", ["I_w", "Vlasov sur la ligne moyenne"], p))
+        g.append(_fx("Iw", ["I_w", "Vlasov sur la ligne moyenne"], p, dit=True))
         if p.get("y_s") is not None:
-            g.append(_fx("y_s", ["y_s", "centre de cisaillement depuis le centre de gravité"], p))
+            g.append(_fx("y_s", ["y_s", "centre de cisaillement depuis le centre de gravité"], p, dit=True))
     elif p.get("Iw") is not None:
-        g.append(_fx("Iw", ["I_w", "section sans gauchissement"], p))
+        g.append(_fx("Iw", ["I_w", "section sans gauchissement"], p, dit=True))
     out.append(("Torsion et gauchissement", g))
     return out
 
@@ -1097,6 +1098,13 @@ def elements(etat: Dict) -> str:
             f'<div class="nl-add" data-ajouter="1">{C.icon("plus")}Ajouter une recherche</div></div>')
 
 
+def avertissements(p: Dict) -> List[tuple]:
+    """Ce qu'il faut savoir d'un profilé personnalisé, (texte, grave) : ses dimensions inhabituelles, les réserves de ses formules."""
+    reserves = [] if _prs_barres(p) else [CO.reserve_torsion(p), CO.reserve_cisaillement(p)]
+    return ([(f"{ecrite(p['nom'])} : {av}.", True) for av in CO.avertissements_perso(p["famille"], p["dims"])] if p.get("perso") else []) \
+        + [(f"{x}.", False) for x in reserves if x]
+
+
 def resultat(etat: Dict) -> Dict:
     r = _rech(etat)
     v = _vue(r)
@@ -1116,12 +1124,8 @@ def resultat(etat: Dict) -> Dict:
     messages = ""
     if p is not None and CO.methode_it(p):
         messages += C.message(f"I<sub>t</sub> : {C.esc(_methode_txt(CO.methode_it(p)))}.")
-    if p is not None and p.get("perso"):
-        for av in CO.avertissements_perso(p["famille"], p["dims"]):
-            messages += C.message(f"{C.esc(ecrite(p['nom']))} : {C.symb_math(av)}.", grave=True)
-    for reserve in (CO.reserve_torsion, CO.reserve_cisaillement):
-        if p is not None and reserve(p) and not _prs_barres(p):
-            messages += C.message(C.symb_math(reserve(p)) + ".")
+    for texte, grave in avertissements(p) if p is not None else ():
+        messages += C.message(C.symb_math(texte), grave=grave)
     if autre:
         messages += C.message(f'<span class="cat-etoile">{C.icon("star")}</span>Le plus léger qui satisfait les filtres : '
                               f'<b>{C.esc(leger["nom"])}</b>{C.NBSP}·{C.NBSP}{_masse(leger["masse"])}{C.NBSP}kg/m — le choisir dans la ligne « Profilé » '
@@ -1161,6 +1165,9 @@ def _prop(p: Dict) -> str:
         vals.append(f"W<sub>pl,y</sub> = {CAT.formater(p['Wpl_y'], 'Wpl_y')} cm³")
     vals.append(f"I<sub>z</sub> = {CAT.formater(p['Iz'], 'Iz')} cm⁴")
     return " · ".join(vals)
+
+
+telecharger = C.telecharger_note("note_catalogue")
 
 
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:

@@ -70,7 +70,13 @@ VOULUES = [
     ("age", re.compile(r"= "), "un terme de formule de la maturité garde cinq chiffres significatifs, comme à l'écran"),
     ("taux", re.compile(r"= "), "la masse d'acier majorée, terme du taux et de la masse par mètre, s'écrit comme à l'écran"),
     ("taux", re.compile(r"^\d+,\d{3}(?:[\u202f\u00a0 ]m³)?$"), "le volume de béton s'écrit au litre, comme à l'écran"),
+    ("flambement", re.compile(r"^χ\w* = 1 / "), "φ garde trois décimales dans la formule de χ, comme à l'écran"),
+    ("sol", re.compile(r"/ 0,\d{5} = "), "le tassement, terme de k = q / w, s'écrit au centième de millimètre, en mètres, comme à l'écran"),
+    ("sol", re.compile(r"^\d+,\d{3}$"), "le tassement d'une tranche s'écrit au millième de millimètre, comme à l'écran"),
+    ("catalogue", re.compile(r"[/×]"), "un terme d'une formule du catalogue garde ses décimales, comme dans la fenêtre du profilé"),
 ]
+# … et les petites valeurs VOULUES : une donnée exacte, d'un seul chiffre, qui n'est pas une saisie de la note
+PETITES_VOULUES = [("catalogue", re.compile(r"différences finies, pas "), "le pas de la grille de Saint-Venant, écrit avec la méthode de I_t")]
 
 # CE QUI ATTEND UNE AUTRE PART de l'étape 5 (part E2 : les dessins des notes, la note du garde-corps) : {« genre · motif » : raison}.
 # LE CLIQUET (tests/test_point_decimal_notes.py) : cette liste ne fait que RÉTRÉCIR ; la fusion la VIDE (ses clés en toutes
@@ -212,8 +218,8 @@ def _puissance(ent, dec, connues):
     return len(dec) == 3 or len((ent + dec[:-1]).lstrip("0")) <= 4 or f"{float(ent + '.' + dec[:-1]):.7g}" in connues
 
 
-def _voulue(genre, t, page):
-    for g, ctx, _raison in VOULUES:
+def _voulue(genre, t, page, liste=VOULUES):
+    for g, ctx, _raison in liste:
         if g != genre:
             continue
         if ctx is None or (hasattr(ctx, "search") and ctx.search(t)):
@@ -243,7 +249,7 @@ def lieux(doc, zone=None, sorte=None):
                 continue
             for m in _AVEC_UNITE.finditer(t):
                 s = m.group(1)
-                if "," not in s or utiles(s) != 1 or _saisi(s, connues):
+                if "," not in s or utiles(s) != 1 or _saisi(s, connues) or _voulue(genre, t, p, PETITES_VOULUES):
                     continue
                 if genre in A3 and re.search(r"[=≤≥<>]\s*[−-]?$", t[:m.start(1)]) and zone(p, ln, m.start(1)) != "dessin":
                     continue                                   # une ligne de calcul A3 : quatre chiffres, exacts
@@ -313,6 +319,14 @@ CAS = [
     ("age", [], ["Décoffrage 10,729 j"], [("10,729", MOTIF_TROP)]),
     ("taux", [], ["T = Ms,maj / Vc = 227,937 / 2,52 = 90,5 kg/m³", "14,940", "32,760 m³"], []),
     ("taux", [], ["Total majoré 227,937 kg"], [("227,937", MOTIF_TROP)]),
+    ("flambement", [], ["χz = 1 / φ + φ2 − λ̄2 = 1 / 13,972 + 13,9722 − 5,1292"], []),
+    ("flambement", [], ["φz = 13,9722"], [("13,9722", MOTIF_TROP)]),
+    ("sol", [], ["k = qnet / w = 112,0 / 0,10015 = 1 118 kN/m³", "31,074"], []),
+    ("sol", [], ["Tassement 31,074 mm"], [("31,074", MOTIF_TROP)]),
+    ("catalogue", [], ["1,703/1,3451", "π × (11,434 − (11,43 − 2 × 0,63)4)/32"], []),
+    ("catalogue", [], ["1,3451 cm³"], [("1,3451", MOTIF_TROP)]),
+    ("catalogue", [], ["Saint-Venant, différences finies, pas 0,3 mm"], []),
+    ("catalogue", [], ["t = 0,3 mm"], [("0,3", MOTIF_PETITE)]),
     ("poutre", [], ["M = 12,3456 kNm"], [("12,3456", MOTIF_TROP)]),
     ("fondation_grue", [], ["RA,max = 1057,8 kN"], [("1057,8", MOTIF_MILLIERS)]),
     ("fondation_grue", [], ["RA,max = 1 057,8 kN"], []),

@@ -47,13 +47,6 @@ OUTILS_AU_DESSIN = ("dalle", "poutre")
 # d'interaction du module (js/<clé>.js, monterPhrase) — rien d'autre ne change pour les autres modules.
 DISPOSITION_PHRASE = ("soudures",)
 
-# … et parmi eux, ceux dont le site fait la NOTE PDF (le module rend « telecharger note_pdf », docs/site/MODULES_SITE.md
-# § 4 quinquies — décision de l'ingénieur du 09/11/2026 : les notes PDF de Streamlit passent sur le site) : leur bouton
-# « Note PDF » s'allume sur leur page, compacte ou non, aux trois emplacements (``allumer_note_pdf``) ; les autres le
-# gardent grisé, « bientôt ». Chaque clé a sa note « riche » dans ``NOTES_RELEVE`` (le relevé du paquet de la note).
-NOTE_PDF = ("poutre", "dalle", "garde_corps", "soudures", "plancher", "assemblages", "corniere", "fondation_grue", "profil", "saf", "prix_grues",
-            "bois", "taux", "age")
-
 # les paquets de calcul propres au site, empaquetés ENTIERS (un import paresseux n'y manque jamais) ; acier et plancher,
 # qui portent aussi les écrans Streamlit, sont relevés fichier par fichier
 PAQUETS_ENTIERS = ("api_web", "beton", "bois", "sol", "flambement", "rdm", "saf", "grues")
@@ -64,7 +57,7 @@ NOTE_POLICES = ("Carlito-Regular.ttf", "Carlito-Bold.ttf", "Carlito-Italic.ttf",
 # refusés pendant la note (comme dans le navigateur : rien de tout cela n'y est) ; numpy est PERMIS — le travailleur le
 # charge à la demande — et son chargement est relevé
 NOTE_REFUS = ("fontTools", "_rl_accel", "rl_accel", "streamlit", "matplotlib", "pandas", "scipy", "pymupdf", "fitz")
-# La note « riche » de chaque module de NOTE_PDF : du code qui pose ``etat`` par les MÊMES fonctions que l'écran (les
+# La note « riche » de chaque module (le module rend « telecharger note_pdf », docs/site/MODULES_SITE.md § 4 quinquies) : du code qui pose ``etat`` par les MÊMES fonctions que l'écran (les
 # états proposés par les lots qui ont porté chaque note, docs/site/MODULES_SITE.md § 4 quinquies) ; elle doit passer
 # par les chemins rares de sa note (plusieurs éléments, les deux types, les deux modes…), sinon un fichier manquerait
 # au navigateur. tests/test_site_web.py rejoue chacune, paquets déballés seuls.
@@ -252,7 +245,90 @@ for o, age in zip(etat["coulages"][2]["objectifs"], (50.0, 40.0)):
     o["age"] = age
 etat = A.normaliser(etat)
 """,
+    # le flambement : un IPE 400 en S355 (classe 4 : la section efficace, la torsion), une cornière, un tube formé à froid (ni torsion, ni
+    # axe faible), un profilé trop épais pour sa nuance (« Calcul impossible »)
+    "flambement": """
+import copy
+from api_web import flambement as F
+etat = F.nouvel_etat()
+for ch, v in ((["profil"], "IPE 400"), (["nuance"], "S355"), (["N"], "900")):
+    assert F.modifier(etat, ch, v) is None, ch
+F.gerer_elements(etat, "ajouter")
+assert F.modifier(etat, ["famille"], "L") is None
+F.gerer_elements(etat, "ajouter")
+assert F.modifier(etat, ["famille"], "CHS-F") is None
+etat["barres"].append(dict(copy.deepcopy(etat["barres"][0]), nom="Lourd", profil="HD 400x1086.0"))
+etat = F.normaliser(dict(etat, actif=0))
+""",
+    # la rigidité du sol : deux sondages et leur zonage, un CPT dessiné (q_c et f_s), puis chacune des quatre autres méthodes
+    "sol": """
+import copy
+from api_web import sol as SO
+etat = SO._etat_deux_sondages()
+etat["fondations"] += [dict(SO._etat_fs("croit", rempli=True)["fondations"][0], nom="CPT")]
+for nom, mode in (("Rapide", "rapide"), ("Théories", "theories"), ("Abaque", "abaque"), ("Plat", "plat")):
+    etat["fondations"].append(dict(copy.deepcopy(SO.nouvel_etat()["fondations"][0]), nom=nom, mode=mode))
+etat["fondations"][-1]["plat"]["mortier"] = True
+etat = SO.normaliser(dict(etat, actif=0))
+""",
+    # l'enrobage : une poutre au feu (sa largeur), un poteau au feu, une dalle sans feu
+    "enrobage": """
+from api_web import enrobage as EB
+etat = EB.nouvel_etat()
+for i, chs in enumerate(((("nom", "Poutre P3"), ("feu", True), ("r", "R90"), ("b_min", 200), ("classe_expo", "XC4")),
+                         (("nom", "Poteau"), ("type", "Poteau"), ("feu", True), ("r", "R120"), ("position", "Extérieur"), ("diam_barre", 20)),
+                         (("nom", "Dalle"), ("type", "Dalle"), ("diam_barre", 12)))):
+    if i:
+        EB.gerer_elements(etat, "ajouter")
+    for ch, v in chs:
+        assert EB.modifier(etat, [ch], v) is None, ch
+etat["actif"] = 0
+""",
+    # le tableau des armatures : une nappe à l'espacement du tableau, des barres, un espacement libre
+    "armatures": """
+from api_web import armatures as TA
+etat = TA.nouvel_etat()
+for i, chs in enumerate(((("nom", "Dalle D1"), ("mode", "nappe"), ("As_req", 520), ("d", 10), ("espacement", "n7")),
+                         (("nom", "Poutre P3"), ("mode", "barres"), ("As_req", 1257), ("d", 20), ("n", 4)),
+                         (("nom", "Voile V2"), ("mode", "nappe"), ("As_req", 900), ("d", 8), ("espacement", "libre"), ("e_libre", "7,5")))):
+    if i:
+        TA.gerer_elements(etat, "ajouter")
+    for ch, v in chs:
+        assert TA.modifier(etat, [ch], v) is None, ch
+etat["actif"] = 0
+""",
+    # le catalogue des profilés : trois profilés comparés et des filtres, une cornière (ses axes principaux), un tube rond, un profilé
+    # reconstitué
+    "catalogue": """
+from api_web import catalogue as CT
+etat = CT.nouvel_etat()
+for ch, v in (("fiche", "IPE 300"), ("filtres.0.cle", "Iy"), ("filtres.0.min", "8000"), ("filtres.1.cle", "h"), ("filtres.1.max", "320")):
+    assert CT.modifier(etat, ch.split("."), v) is None, ch
+for nom in ("IPE 300", "HEA 260", "HEB 240"):
+    CT.choisir_section(etat, "compare", nom)
+for chs in ((("fiche", "L 100x65x7"),), (("fiche", "CHS 114.3x6.3"),),
+            (("perso.forme", "PRS"), ("perso.dims.PRS.h", "400"), ("perso.dims.PRS.b", "200"), ("perso.dims.PRS.tw", "8"), ("perso.dims.PRS.tf", "12"), ("perso.+", "1"))):
+    CT.gerer_elements(etat, "ajouter")
+    for ch, v in chs:
+        assert CT.modifier(etat, ch.split("."), v) is None, ch
+etat["actif"] = 0
+""",
+    # les données du béton : une classe, les aciers, les armatures, les deux tableaux des enrobages (les ancrages : une donnée du bureau,
+    # absente du site)
+    "donnees_beton": """
+from api_web import donnees_beton as DB
+etat = DB.nouvel_etat()
+for i, chs in enumerate((("classes.beton", "C35/45"), ("rubrique", "aciers"), ("rubrique", "armatures", "armatures.d", 16),
+                         ("rubrique", "enrobages", "enrobages.classe_expo", "XC4"), ("rubrique", "enrobages", "enrobages.tableau", "feu", "enrobages.r", "R90"))):
+    if i:
+        DB.gerer_elements(etat, "ajouter")
+    for ch, v in zip(chs[::2], chs[1::2]):
+        assert DB.modifier(etat, ch.split("."), v) is None, ch
+etat["actif"] = 0
+""",
 }
+# CHAQUE module fait sa note PDF (31/12/2026) : un module neuf arrive avec la sienne, et avec sa note « riche » ci-dessus
+NOTE_PDF = tuple(NOTES_RELEVE)
 
 # les modules qui ont un GABARIT DU BUREAU (lot 6 : api_web/gabarit.py — le module déclare GABARIT), dans l'ordre de la page
 MODULES_GABARIT = ("poutre", "dalle")

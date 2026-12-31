@@ -8,7 +8,7 @@ entoure : « la portée $L$ = 900 mm », « $q_h$ — charge linéaire horizonta
 composé est un mot insécable, le repli se fait sur les espaces du texte.
 
 ``tex(s)`` traduit la notation des substitutions du kit des assemblages (« W_el,y », « P₁ »,
-« √(…) », « t_p² », « 10³ », « ^1,5 ») vers le mini-LaTeX de mathx ; ``auto(s)`` compose, dans
+« √(…) », « t_p² », « 10³ », « ^1,5 », « ^(2/3) ») vers le mini-LaTeX de mathx ; ``auto(s)`` compose, dans
 un texte ordinaire, les mots qui sont des symboles indicés (« q_h », « N_Rd », « F_t,Rd/γ_F ») ;
 ``formule_calee`` pose une substitution « a = b = c » avec son résultat « = r » calé à droite,
 repliée puis réduite si elle est trop longue.
@@ -27,12 +27,12 @@ _RUN = r"[^\W_]+(?:,[^\W_]+)*"
 _RE_SUP = re.compile(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)")
 _RE_SUB = re.compile(r"([₀₁₂₃₄₅₆₇₈₉]+)")
 _RE_IND = re.compile(r"_(" + _RUN + r")")
-_RE_EXP = re.compile(r"\^(\d+(?:,\d+)?)")
+_RE_EXP = re.compile(r"\^(?:(\d+(?:,\d+)?)|\(([^()]*)\))")
 
 
 # ------------------------------------------------------------------ notation → mini-LaTeX
 def _racines(s):
-    """« √(…) » et « √3 » → ``\\sqrt{…}`` (parenthèses équilibrées)."""
+    """« √(…) », « √3 » et « √k_σ » → ``\\sqrt{…}`` (parenthèses équilibrées)."""
     out, i = "", 0
     while True:
         j = s.find("√", i)
@@ -54,7 +54,7 @@ def _racines(s):
             i = m + 1
         else:
             m = k
-            while m < len(s) and (s[m].isalnum() or s[m] in ",."):
+            while m < len(s) and (s[m].isalnum() or s[m] in ",._"):
                 m += 1
             out += r"\sqrt{" + s[k:m] + "}"
             i = m
@@ -90,17 +90,17 @@ def tex(s):
     s = _racines(arguments(s))
     s = _RE_SUP.sub(lambda m: "^{" + m.group(1).translate(_SUP) + "}", s)
     s = _RE_SUB.sub(lambda m: "_{" + m.group(1).translate(_SUB) + "}", s)
-    s = _RE_EXP.sub(r"^{\1}", s)
+    s = _RE_EXP.sub(lambda m: "^{" + (m.group(1) or m.group(2)) + "}", s)
     s = _RE_IND.sub(r"_{\1}", s)
     return s.replace("π", r"\rm{π}")
 
 
-_RE_AUTO = re.compile(r"(?<![\w$])([^\W\d_]{1,3}_" + _RUN + r"(?:/[^\W\d_]{1,3}_" + _RUN + r")?[⁰¹²³⁴⁵⁶⁷⁸⁹]?)(?![^\W_])")
+_RE_AUTO = re.compile(r"(?<![\w$])([^\W\d_]{1,3}'?_" + _RUN + r"(?:/[^\W\d_]{1,3}_" + _RUN + r")?[⁰¹²³⁴⁵⁶⁷⁸⁹]?)(?![^\W_])")
 
 
 def auto(s):
     """Compose, dans un texte ordinaire, les symboles indicés qu'il contient — un mot entier
-    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »).
+    (« q_h », « N_Rd », « σ'_v0 », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »).
 
     Un texte qui porte DÉJÀ un segment composé (« … flèche ≤ (H + $d_h$)/100 ») garde ce segment et compose les autres
     symboles autour (lot DH, étape 5, S3 point 5 : avant, un seul « $ » laissait tout le texte brut — la méthode du

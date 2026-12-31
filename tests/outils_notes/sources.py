@@ -20,7 +20,8 @@ SUITES_A3 = ("test_note_a3", "test_note_a3_substitutions", "test_note_corniere",
 SUITES_AUTRES = ("test_note_garde_corps", "test_garde_corps_note", "test_note_garde_corps_grille",
                  "test_note_fondation_grue", "test_api_web_prix_grues", "test_note_identification", "test_note_plancher",
                  "test_charges_plancher_note", "test_note_dalle", "test_note_bois", "test_note_poutre",
-                 "test_export_pdf_ndc", "test_api_web_biblio_sections_note", "test_note_taux", "test_note_age")
+                 "test_export_pdf_ndc", "test_api_web_biblio_sections_note", "test_note_taux", "test_note_age",
+                 "test_notes_planches")
 # les modules dont les CAS DE RÉFÉRENCE (tests/reference_refonte/cas.py) sont joués, puis leur note demandée : TOUS
 # (lot DH, étape 5 ; avant : la SAF et le Prix des grues, dont les suites ne font pas ou peu de notes). Un module sans
 # note n'en donne aucune (une à trois secondes) ; la garde du corpus vérifie que la liste est celle des modules de
@@ -57,6 +58,12 @@ ENTREES = (
     ("saf", "api_web.note_saf", "pdf", False),
     ("taux", "api_web.note_taux", "pdf", False),
     ("age", "api_web.note_age", "pdf", False),
+    ("flambement", "api_web.note_flambement", "pdf", False),
+    ("sol", "api_web.note_sol", "pdf", False),
+    ("enrobage", "api_web.note_enrobage", "pdf", False),
+    ("armatures", "api_web.note_armatures", "pdf", False),
+    ("catalogue", "api_web.note_catalogue", "pdf", False),
+    ("donnees_beton", "api_web.note_donnees_beton", "pdf", False),
     ("sections", "api_web.biblio_sections_note", "pdf", False),
     ("sections", "api_web.biblio_sections_note", "rendre", False),
     ("prix_grues", "api_web.prix_grues_rapport", "pdf", False),

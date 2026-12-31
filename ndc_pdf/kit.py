@@ -287,7 +287,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
     « lab » et « ref » sont RICHES (ndc_pdf.riche : W_el,y composé) ; sans elle, du texte brut. ``note`` : une remarque
     grise sous le tableau (repliée sur trois lignes au plus si riche, sinon une ligne tronquée). Le titre du tableau
     est à l'appelant (chaque note a le sien). ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
-    la suivante. Rend fr.y.
+    la suivante. Une cellule « lab » ou « num » dont cell[3] est vrai est RETENUE : un fond la marque. Rend fr.y.
 
     Une seule source pour les notes garde-corps et soudures, qui portaient chacune leur copie (R2), et pour les fiches
     de la bibliothèque (styles.Style.justifications)."""
@@ -321,6 +321,8 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
         fr.down(lead - 1.8)
         y = fr.y
         for (ent, w, al), (style, ls, cell, f, size, col), xx in zip(cols, rendus, xs):
+            if style in ("lab", "num") and len(cell) > 3 and cell[3]:
+                d.box(xx - 1, y + lead - 1.8 + filet - h + 0.2, w, h - 0.4, fill=mix(S.acc, "#FFFFFF", 0.84))
             if style in ("lab", "ref"):
                 for i, l in enumerate(ls):
                     if ms:

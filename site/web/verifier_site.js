@@ -11728,29 +11728,23 @@ const principal = async () => {
     }
   }
 
-  // ---------------------------------------------------------------- la NOTE PDF de chaque module qui la fait (filtre « note_pdf »)
+  // ---------------------------------------------------------------- la NOTE PDF de chaque module (filtre « note_pdf »)
   // Décision de l'ingénieur du 09/11/2026 : les notes PDF de Streamlit passent sur le site (docs/site/MODULES_SITE.md
-  // § 4 quinquies). Les modules sont ceux dont la page le DIT (body data-note-pdf="1", écrit par construire.NOTE_PDF :
-  // une source) ; chacun s'ouvre sur sa note « riche » (construire.NOTES_RELEVE, la même que le relevé du paquet de la
+  // § 4 quinquies). Chaque module en a une (31/12/2026 : les six dernières) ; il s'ouvre sur sa note « riche » (construire.NOTES_RELEVE, la même que le relevé du paquet de la
   // note : plusieurs éléments), semée dans ce navigateur. Au PC (1440), à la tablette (1024) et au téléphone (iPhone 13) :
   // le bouton « Note PDF » est VISIBLE et actif (mesuré), le clic → le moteur du navigateur → un téléchargement
   // (événement download) ; le fichier est un PDF (%PDF-), ses pages (pdfinfo), et son texte (pdftotext) porte le NOM de
   // chaque élément, le taux de chaque élément que la liste de l'écran affiche, et les chiffres clés que le cadre Résultat
   // MONTRE (parité écran ↔ PDF dans le vrai navigateur) ; le message « … téléchargé » se voit ; aucune erreur JavaScript.
   // Le temps de préparation (du clic au téléchargement) est dit.
-  //   filtre « note_pdf » : tous les modules qui font leur note ; « note_pdf:dalle » : celui-là (le harnais d'un module,
+  //   filtre « note_pdf » : tous les modules ; « note_pdf:dalle » : celui-là (le harnais d'un module,
   //   outils/parcours_parallele.py --module, 28/11/2026)
   if (!FILTRE || FILTRE === 'note_pdf' || FILTRE.startsWith('note_pdf:')) {
     const fs = require('fs');
     const cp = require('child_process');
     await p.goto(`${BASE}/`);
     const MODS = await p.evaluate(async () => (await import('./js/modules.js')).MODULES);
-    // les modules qui font leur note : ce que leur page dit (construire.NOTE_PDF)
-    const avec = [];
-    for (const k of Object.keys(MODS)) {
-      const html = await (await p.request.get(`${BASE}/${MODS[k].page}`)).text();
-      if (/<body[^>]*data-note-pdf="1"/.test(html)) avec.push(k);
-    }
+    const avec = Object.keys(MODS).filter((k) => !MODS[k].vers);       // (la prédalle : absorbée par la dalle)
     // les notes riches : le code de construire.NOTES_RELEVE, joué par le moteur du dépôt (les mêmes saisies que l'écran)
     const PY = process.env.PYTHON || (fs.existsSync('/usr/bin/python3.12') ? '/usr/bin/python3.12' : 'python3');
     const ETATS = [
@@ -11764,17 +11758,16 @@ const principal = async () => {
       '    out[k] = ns["etat"]',
       '    if isinstance(ns.get("carnet"), list):',
       '        car[k] = ns["carnet"]',
-      'print(json.dumps({"note_pdf": list(K.NOTE_PDF), "etats": out, "carnets": car}))',
+      'print(json.dumps({"etats": out, "carnets": car}))',
     ].join('\n');
     const fe = cp.spawnSync(PY, ['-c', ETATS, path.join(__dirname, '..', '..')], { encoding: 'utf8', cwd: path.join(__dirname, '..', '..'), maxBuffer: 1 << 26 });
     let riches = null;
     try { riches = JSON.parse(fe.stdout.trim().split('\n').pop()); } catch (e) { /* le contrôle rougit */ }
-    verif(`note PDF : les pages qui le disent sont celles de construire.NOTE_PDF (${avec.join(', ')}), chacune a sa note riche`,
-      riches && avec.length >= 1 && JSON.stringify([...avec].sort()) === JSON.stringify([...riches.note_pdf].sort())
-      && avec.every((k) => riches.etats[k]), String(fe.stderr || '').slice(-300) || JSON.stringify(riches && riches.note_pdf));
-    // (« note_pdf:<clé> » : ce module seul — il doit être de ceux qui font leur note, sinon le filtre ne jouerait rien)
+    verif(`note PDF : chaque module du site (${avec.join(', ')}) a sa note riche`,
+      riches && avec.length >= 1 && JSON.stringify([...avec].sort()) === JSON.stringify(Object.keys(riches.etats).sort()),
+      String(fe.stderr || '').slice(-300) || JSON.stringify(riches && Object.keys(riches.etats)));
     const notesJouees = FILTRE.startsWith('note_pdf:') ? avec.filter((k) => k === FILTRE.slice(9)) : avec;
-    if (FILTRE.startsWith('note_pdf:')) verif(`note PDF : ${FILTRE.slice(9)} fait sa note (sa page le dit)`, notesJouees.length === 1, avec.join(', '));
+    if (FILTRE.startsWith('note_pdf:')) verif(`note PDF : ${FILTRE.slice(9)} est un module du site`, notesJouees.length === 1, avec.join(', '));
     const norm = (t) => String(t || '').replace(/[   ]/g, ' ').replace(/[\u2060\u200b]/g, '').replace(/\s+/g, ' ').replace(/(\d) (?=\d)/g, '$1');
     // les chiffres clés que le cadre Résultat MONTRE : la hauteur minimale et les sections d'acier (béton armé, établi
     // compact), sinon le taux de tête (η)
@@ -11806,6 +11799,14 @@ const principal = async () => {
       ["taux d'armature", /(\d+(?:,\d+)?)\s*kg\/m³ Taux d'armature/, (v) => `${v} kg/m³`],
       ['fck(t)', /fck\(t\) = (\d+(?:,\d+)?) MPa/, (v) => `${v} MPa`],
       ['atteint à', /MPa atteints? J \+ (\d+(?:,\d+)?)/, (v) => `J + ${v}`],
+      // (31/12/2026 — les six dernières notes) la raideur du sol ; l'enrobage retenu ; la section d'une nappe ; la masse et l'aire
+      // d'un profilé ; la résistance moyenne d'une classe de béton
+      ['k', /^\D*(\d+(?:,\d+)?)\s*MN\/m³/, (v) => `${v} MN/m³`],
+      ['enrobage', /(\d+)\s*mm Enrobage nominal/, (v) => `${v} mm`],
+      ['A s de la nappe', /Section par mètre\s*(\d+)\s*mm²\/m/, (v) => `${v} mm²/m`],
+      ['masse', /(\d+(?:,\d+)?)\s*kg\/m · A =/, (v) => `${v} kg/m`],
+      ['A', /kg\/m · A = (\d+(?:,\d+)?)\s*cm²/, (v) => `${v} cm²`],
+      ['fcm', /fcm\s*(\d+)\s*MPa/, (v) => `= ${v} MPa`],
     ];
     // (26/11/2026 — le harnais SUIT la mise à jour 1 des barres, § 1.4 : les grosses pastilles « N % Méthode ELS (NBN B 51-001)
     //  · … » et « N % Eurocode 3 · … » sont retirées du résultat depuis fc078b7, et ce filtre les lisait encore — 6 rouges

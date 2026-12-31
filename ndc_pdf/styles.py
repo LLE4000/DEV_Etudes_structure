@@ -15,8 +15,9 @@ mise en page, au lieu de déborder ; la garde compte ses pages.
 Extension (la note des barres en acier, 14/11/2026), sans effet sur une
 planche qui ne s'en sert pas — trois genres d'éléments de plus dans une
 vérification, et deux clés de plus dans un verdict :
-  · ("e", libellé ou None, [membres], résultat) : une SUBSTITUTION
-    « symbole = formule = valeurs = résultat » en mini-LaTeX, repliée sur ses
+  · ("e", libellé ou None, [membres], résultat[, suite]) : une SUBSTITUTION
+    « symbole = formule = valeurs = résultat » en mini-LaTeX (``suite`` : ce à
+    quoi le résultat se compare, à l'encre du texte), repliée sur ses
     « = » puis, si une ligne dépasse encore la colonne, coupée devant un
     opérateur (jamais réduite tant qu'elle peut se couper) ;
   · ("pr", texte) : un paragraphe gris en texte RICHE (ndc_pdf.riche : les
@@ -79,6 +80,8 @@ class Style:
     planche_suite = False
     # une substitution repliée (élément « e ») : l'interligne, le retrait de ses lignes de suite ; un tableau (« tab »)
     lead_e, retrait_e = 1.36, 9.0
+    apres_pr = 0.0                 # pt sous un paragraphe en texte riche (« pr »)
+    donnees_libres = False         # chaque bloc de données à sa place, dans la colonne la plus courte (``_data``)
     s_tab, lead_tab = CHARTE.A4_TABLEAU, 8.6
     # pt : ce qu'une colonne peut dépasser sa marge du bas sans que ce soit dit (``d.warnings``) — invisible, la marge
     # fait 28 pt. Une planche qui se poursuit ne passe à la page suivante qu'au-delà : elle tient sur une page
@@ -129,7 +132,7 @@ class Style:
         c'est ``garde_lignes`` qui porte la mise en page, pour que le rapport
         d'assemblages ait la même garde."""
         lignes = [dict(titre=f"{sec['poutre']} — {sec['section']}",
-                       sous=f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /"),
+                       sous=sec.get("sous") or f"{sec.get('beton', '')} / {sec.get('acier', '')}".strip(" /"),
                        etat=sec.get("etat", ""), couleur=self.coul_etat(sec), pages=self.pages_planche(doc, sec))
                   for sec in sections]
         if fiches:
@@ -170,7 +173,8 @@ class Style:
         d.box(0, H - 132, W, 132, fill=S.panel)
         y = H - 52
         d.t(m, y, doc.get("bureau", ""), S.f_v, 8.6, S.acc, track=1.6)
-        d.t(m, y - 30, doc.get("titre", "Note de calcul"), S.f_h, 26, S.ink)
+        titre = doc.get("titre", "Note de calcul")
+        d.t(m, y - 30, titre, S.f_h, d.corps(titre, S.f_h, 26, W - 2 * m), S.ink)
         d.line(m, H - 132, W - m, H - 132, S.acc, 1.2)
 
         # cartouche : seuls les champs renseignés sont remplis
@@ -369,15 +373,16 @@ class Style:
 
     # ---------------------------------------------------------- fragments
     def _data(self, d, ms, x, y, w, blocs, size=7.6, gap=14):
-        """Dimensions, matériaux et sollicitations sous la coupe."""
+        """Dimensions, matériaux et sollicitations sous la coupe, sur deux colonnes ; ``donnees_libres`` : dès le troisième, un
+        bloc se pose sous la colonne la plus courte, à sa distance — sinon sous le plus bas des deux premiers."""
         S = self
         parts = [0.42, 0.58]
         widths = [(w - gap) * p for p in parts]
         offs = [x, x + widths[0] + gap]
-        low = y
+        low, bas = y, [y, y]
         for i, (titre, rows) in enumerate(blocs):
-            col = i % 2
-            fr = Frame(offs[col], y if i < 2 else low, widths[col], 0)
+            col = bas.index(max(bas)) if S.donnees_libres and i > 1 else i % 2
+            fr = Frame(offs[col], y if i < 2 else bas[col] - 7 if S.donnees_libres else low, widths[col], 0)
             fr.down(9)
             d.t(fr.x, fr.y, titre, S.f_v, size - 1.3, S.acc, track=1.15)
             fr.down(3)
@@ -385,6 +390,7 @@ class Style:
             kv_rows(d, fr, rows, ms, S.f_b, S.f_v, size, S.ink, S.mut,
                     mix(S.rule, S.ink, 0.06), mode="flat", sym_col=0.66,
                     lead=1.42)
+            bas[col] = fr.y
             low = min(low, fr.y)
         return low
 
@@ -424,11 +430,11 @@ class Style:
     ETATS = {"ok": "ok", "att": "att", "ko": "ko"}
 
     def coul_verdict(self, k):
-        """vert = vérifié · ocre = admissible, à la limite · rouge = non vérifié."""
+        """vert = vérifié · ocre = admissible, à la limite · rouge = non vérifié ; « res », l'accent : un résultat sans verdict."""
         e = k.get("etat")
         if e is None:                       # rétrocompatibilité booléenne
             e = "ok" if k.get("ok", False) else "ko"
-        return {"ok": self.ok, "att": self.att, "ko": self.ko}.get(e, self.ko)
+        return {"ok": self.ok, "att": self.att, "ko": self.ko, "res": self.acc}.get(e, self.ko)
 
     def _lignes_verdict(self, d, fr, k):
         """Les lignes du texte d'un verdict, repliées dans sa bande — moins la place de son mot de droite, s'il en a un ;
@@ -522,7 +528,7 @@ class Style:
             elif it[0] == "e":
                 # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : la hauteur comptée
                 # est celle que ``formule_calee`` prend (riche.hauteur_suite)
-                res = r"\res{" + it[3] + "}"
+                res = r"\res{" + it[3] + "}" + (it[4] if len(it) > 4 else "")
                 h = RI.hauteur_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True, lead=S.lead_e)
                 place((S.s_lab * 1.3 if it[1] else 0.0) + h + 2.5)
                 if it[1]:
@@ -537,6 +543,7 @@ class Style:
                 place(n * S.s_lab * 1.32 + 3)
                 fr.down(2)
                 RI.paragraphe(d, fr, it[1], S.f_b, S.s_lab, S.mut, ms_mut, 1.32)
+                fr.down(S.apres_pr)
             elif it[0] == "tab":
                 # la hauteur d'un tableau se lit sur un brouillon : ses textes se replient dans leurs colonnes
                 note = it[3] if len(it) > 3 else None

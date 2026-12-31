@@ -174,9 +174,9 @@ chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorb
     DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle", "lignes:dalle", "boites:dalle", "dessins:dalle"], DALLE)
 GC = PP.morceaux_du_module("garde_corps", SOURCE)
 chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
-    "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",
+    "grue : « exporter » ; chaque module servi a sa note_pdf:<clé> (31/12/2026)",
     "garde" in GC and "meteo" in PP.morceaux_du_module("age", SOURCE) and "exporter" in PP.morceaux_du_module("fondation_grue", SOURCE)
-    and not any(m.startswith("note_pdf:") for m in PP.morceaux_du_module("flambement", SOURCE)), GC)
+    and all((f"note_pdf:{k}" in PP.morceaux_du_module(k, SOURCE)) == (k not in PP._L.modules_absorbes(RACINE)) for k in CLES), GC)
 chk("les cornières, les barres, les assemblages : leur section est jouée par module:<clé> (sa garde le nomme) — pas deux fois",
     "corniere" not in PP.morceaux_du_module("corniere", SOURCE) and "barres" not in PP.morceaux_du_module("profil", SOURCE)
     and "assemblages" not in PP.morceaux_du_module("assemblages", SOURCE))
@@ -225,13 +225,14 @@ chk("les pages des bibliothèques : celles du registre du site (js/modules.js) s
 
 
 def eclats_attendus(m):
-    hors = _pages_bibs if m == "dessins" else ["pages"] + [f"biblio_{k}" for k in _bibs]
+    # (une note PDF est celle d'un module : ni les pages communes, ni les bibliothèques n'en font)
+    hors = [] if m == "note_pdf" else _pages_bibs if m == "dessins" else ["pages"] + [f"biblio_{k}" for k in _bibs]
     return sorted(f"{m}:{k}" for k in [k for k in CLES if k not in PP._L.modules_absorbes(RACINE)] + hors)
 
 
 _eclates = PP.eclater(PP.MORCEAUX)
 for _m in PP.ECLATES:
-    chk(f"« {_m} » se joue éclaté : chaque module servi, les pages communes, chaque bibliothèque ({len(eclats_attendus(_m))} morceaux)",
+    chk(f"« {_m} » se joue éclaté : chaque module servi{', les pages communes, chaque bibliothèque' * (_m != 'note_pdf')} ({len(eclats_attendus(_m))} morceaux)",
         len(_bibs) == 3 and sorted(x for x in _eclates if x.split(":")[0] == _m) == eclats_attendus(_m), (_bibs, _eclates))
 chk("les autres morceaux restent tels quels", [x for x in _eclates if x.split(":")[0] not in PP.ECLATES] == [x for x in PP.MORCEAUX if x not in PP.ECLATES])
 _vrais = PP.ECLATES
@@ -241,7 +242,7 @@ try:
 finally:
     PP.ECLATES = _vrais
 chk("mutation · une bibliothèque oubliée des morceaux éclatés : le contrôle rougit",
-    all(sorted(x for x in _amoindri if x.split(":")[0] == m) != eclats_attendus(m) for m in PP.ECLATES))
+    all(sorted(x for x in _amoindri if x.split(":")[0] == m) != eclats_attendus(m) for m, hors in PP.ECLATES.items() if hors))
 
 # la référence d'un module, sur des journaux factices : la table, et non le début des noms
 with tempfile.TemporaryDirectory() as tmp:

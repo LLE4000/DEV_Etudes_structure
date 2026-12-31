@@ -593,21 +593,17 @@ def _graves(f: Dict, res: Dict) -> List[Dict]:
 
 
 def _messages_courts(res: Dict) -> List[Tuple[str, bool]]:
-    """Les messages d'un profil trop court (HTML, grave) : celui de l'écran Streamlit, puis les deux précisions du site."""
-    co = res["courts"]
-    out = [(f"Profil trop court — k surestimé. Pour {C.esc(', '.join(co['noms']))}, l'intégration s'est arrêtée à "
-            f"{SM._prof(co['manque'])} m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la "
-            "contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est "
-            "un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de "
-            f"{C.fr(co['B'], 1)} m, il faut typiquement descendre à {C.fr(co['profondeur_conseillee'], 0)} m.", True)]
-    if co["profondeur_conseillee_tn"] > co["profondeur_conseillee"] + 1e-9:
-        out.append((f"Précision du site : ces {C.fr(co['profondeur_conseillee'], 0)} m (2,5·B) se comptent sous l'assise ; le "
-                    "profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = "
-                    f"{C.fr(co['profondeur_conseillee_tn'], 1)} m sous le TN.", False))
-    plaf = [r["nom"] for r in res["resultats"] if "plafond" in r["convergence"]]
-    if plaf:
-        out.append((f"Précision du site : pour {C.esc(', '.join(plaf))}, l'arrêt vient du plafond de calcul 6·B, pas de la fin "
-                    "du profil saisi ; le message repris ci-dessus le dit mal.", False))
+    """Les messages d'un profil trop court (HTML, grave), un par cause : les couches saisies s'arrêtent, ou le calcul à son plafond.
+    (31/12/2026 : un message par cause, au lieu de celui de l'écran Streamlit suivi de deux « précisions du site » qui le corrigeaient.)"""
+    out = []
+    for cause in ("épuisé", "plafond"):
+        rs = [r for r in res["resultats"] if cause in r["convergence"]]
+        if rs:
+            noms, z = C.esc(", ".join(r["nom"] for r in rs)), SM._prof(max(r["z_infl"] for r in rs))
+            reste = f"à {z} m sous l'assise, où la contrainte compte encore : le tassement est tronqué, k trop élevé — du mauvais côté pour les moments de la dalle."
+            out.append((f"Profil trop court — k surestimé. Pour {noms}, les couches s'arrêtent {reste} Prolonger le profil à au moins D + 2,5·B = "
+                        f"{C.fr(res['courts']['profondeur_conseillee_tn'], 1)} m sous le TN." if cause == "épuisé" else
+                        f"Calcul arrêté à son plafond, 6·B — k surestimé. Pour {noms}, il s'arrête {reste}", True))
     return out
 
 
@@ -710,6 +706,9 @@ def resultat(etat: Dict) -> Dict:
             "vues": vues, "phrase": "",
             "statut_html": statut, "resume": resume_note(etat, calculs), "donnees": arbre(etat, c, calculs),
             "elements": elements(etat, calculs)}
+
+
+telecharger = C.telecharger_note("note_sol")
 
 
 # ------------------------------------------------------------------ ce qu'un autre module REPREND d'une note (le Générateur SAF)

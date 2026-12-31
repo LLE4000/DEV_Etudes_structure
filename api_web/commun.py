@@ -14,6 +14,7 @@ chiffre (490,5 → « 491 » des deux côtés). La règle n'est pas recopiée ic
 import base64
 import decimal
 import html
+import importlib
 import json
 import math
 import numbers
@@ -1222,6 +1223,13 @@ def bouton_telecharger(quoi: str, libelle: str, icone: str = "download") -> str:
     l'écran envoie {"action": "telecharger", "quoi": <quoi>} et le routeur appelle ``telecharger(etat, quoi)`` du
     module, qui rend {"nom", "type", "texte"}. ``quoi`` et ``libelle`` sont échappés."""
     return f'<button type="button" class="btn sm" data-telecharger="{esc(quoi)}">{icon(icone)}{esc(libelle)}</button>'
+
+
+def telecharger_note(note: str):
+    """Le ``telecharger`` d'un module dont le seul fichier est sa note PDF : ``api_web/<note>.fichier(etat, infos)``, chargé à la demande."""
+    def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
+        return importlib.import_module(f"{__package__}.{note}").fichier(etat, infos) if quoi == "note_pdf" else None
+    return telecharger
 
 
 def nom_fichier(base, extension: str) -> str:

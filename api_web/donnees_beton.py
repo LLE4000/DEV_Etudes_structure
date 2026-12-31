@@ -23,7 +23,7 @@ la fenêtre « d'où viennent les valeurs », les formules avec leurs valeurs. C
 import copy
 import re
 import unicodedata
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from beton.armatures import dessins as DS
 from beton.armatures import moteur as AM
@@ -401,8 +401,9 @@ def _fenetre(titre: str, sous: str, hyps: List[str], groupes: List, pied: str = 
     return h.replace('<div class="ck-sub">Le détail du calcul</div>', '<div class="ck-sub">Les valeurs, une à une</div>', 1)
 
 
-def _fx(parts: List[str], res: str) -> Dict:
-    return {"parts": parts, "res": res, "niveau": ""}
+def _fx(parts: List[str], res: str, **note) -> Dict:
+    """Une formule ; ``note`` : ce que la note PDF en fait (``note_planches.formules``)."""
+    return {"parts": parts, "res": res, "niveau": "", **note}
 
 
 def _texte_fx(groupes: List) -> List:
@@ -422,6 +423,23 @@ def _classe(c: Dict) -> Dict:
 def _k_tau() -> List:
     """Les bandes de τ du moteur des poutres : (bande, k, clé)."""
     return [(b, k, PM.CLES_TAU[b]) for b, k, _, _ in PM.BANDES_TAU]
+
+
+def formules_classe(x: Dict) -> List[Tuple[str, List[Dict]]]:
+    """D'où viennent les valeurs d'une classe — [(titre, formules)] —, que la fenêtre et la note PDF écrivent."""
+    fck = x["fck"]
+    if fck <= EC.FCK_LIMITE_FCTM:
+        f_ctm = _fx(["f_ctm", "0,30·f_ck^(2/3)", f"0,30 × {C.nb(fck)}^(2/3)"], f"{C.fr(x['fctm'], 3)} MPa")
+    else:
+        f_ctm = _fx(["f_ctm", "2,12·ln(1 + f_cm/10)", f"2,12 × ln(1 + {C.nb(x['fcm'])}/10)"], f"{C.fr(x['fctm'], 3)} MPa")
+    ec2 = [_fx(["f_cm", "f_ck + 8", f"{C.nb(fck)} + 8"], f"{C.fr(x['fcm'], 0)} MPa"), f_ctm,
+           _fx(["f_ctk,0,05", "0,7·f_ctm", f"0,7 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_005'], 3)} MPa"),
+           _fx(["f_ctk,0,95", "1,3·f_ctm", f"1,3 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_095'], 3)} MPa"),
+           _fx(["E_cm", "22·(f_cm/10)^0,3", f"22 × ({C.nb(x['fcm'])}/10)^0,3"], f"{C.fr(x['Ecm'], 2)} GPa")]
+    bureau = [_fx([sym, "valeur du bureau"], C.nb(x[k], 4), dit=True) for k, sym in (("alpha_b", "α_b"), ("mu_a500", "μ_B500"), ("mu_a400", "μ_B400"))]
+    bureau += [_fx([f"τ_adm,{b}", f"k_{b}·f_ck,cube / {C.nb(PM.GAMMA_TAU)}", f"{C.nb(k)} × {C.nb(x['fck_cube'])} / {C.nb(PM.GAMMA_TAU)}"],
+                   f"{C.fr(x[cle], 3)} N/mm²") for b, k, cle in _k_tau()]
+    return [("EN 1992-1-1 · tableau 3.1", ec2), ("Méthode du bureau", bureau)]
 
 
 def _r_classes(c: Dict) -> Dict:
@@ -465,23 +483,10 @@ def _r_classes(c: Dict) -> Dict:
         messages += C.message(f"τ<sub>lim</sub> = {C.qte(x['tau_lim_fichier'], 'N/mm²', 2)}, donné avec {C.esc(x['nom'])} dans la liste "
                               "du bureau, n'entre dans aucun calcul : τ<sub>adm</sub> est calculé depuis f<sub>ck,cube</sub> (fiche, "
                               "méthode du bureau).")
-    # la fenêtre : les formules avec les valeurs de la classe
-    fck = x["fck"]
-    if fck <= EC.FCK_LIMITE_FCTM:
-        f_ctm = _fx(["f_ctm", "0,30·f_ck^(2/3)", f"0,30 × {C.nb(fck)}^(2/3)"], f"{C.fr(x['fctm'], 3)} MPa")
-    else:
-        f_ctm = _fx(["f_ctm", "2,12·ln(1 + f_cm/10)", f"2,12 × ln(1 + {C.nb(x['fcm'])}/10)"], f"{C.fr(x['fctm'], 3)} MPa")
-    ec2 = [_fx(["f_cm", "f_ck + 8", f"{C.nb(fck)} + 8"], f"{C.fr(x['fcm'], 0)} MPa"), f_ctm,
-           _fx(["f_ctk,0,05", "0,7·f_ctm", f"0,7 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_005'], 3)} MPa"),
-           _fx(["f_ctk,0,95", "1,3·f_ctm", f"1,3 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_095'], 3)} MPa"),
-           _fx(["E_cm", "22·(f_cm/10)^0,3", f"22 × ({C.nb(x['fcm'])}/10)^0,3"], f"{C.fr(x['Ecm'], 2)} GPa")]
-    bureau = [_fx([sym, "valeur du bureau"], C.nb(x[k], 4)) for k, sym in (("alpha_b", "α_b"), ("mu_a500", "μ_B500"), ("mu_a400", "μ_B400"))]
-    bureau += [_fx([f"τ_adm,{b}", f"k_{b}·f_ck,cube / {C.nb(PM.GAMMA_TAU)}", f"{C.nb(k)} × {C.nb(x['fck_cube'])} / {C.nb(PM.GAMMA_TAU)}"],
-                   f"{C.fr(x[cle], 3)} N/mm²") for b, k, cle in _k_tau()]
     fen = _fenetre(f"Béton {C.esc(x['nom'])} · d'où viennent les valeurs", "chaque valeur avec sa formule ou son origine",
                    ["Classe : <b>liste du bureau</b>", C.esc(EC.SOURCE_BETON),
                     "τ<sub>adm</sub> : comme le calcul des poutres"],
-                   _texte_fx([("EN 1992-1-1 · tableau 3.1", ec2), ("Méthode du bureau", bureau)]),
+                   _texte_fx(formules_classe(x)),
                    '<div class="ck-autres">Les formules du tableau 3.1 sont confrontées au tableau publié, de C12/15 à '
                    'C90/105, à chaque contrôle du site.</div>')
     return {"ligne": x["nom"], "titre_ligne": "Classe", "table": _vue(tab, leg, pied), "legende": f"{len(lignes)} classes · {dict(K.GROUPES_CLASSES)[groupe]}",
@@ -493,6 +498,13 @@ def _r_classes(c: Dict) -> Dict:
 
 
 # ================================================================== rubrique 2 · aciers d'armature
+def formules_acier(x: Dict) -> List[Tuple[str, List[Dict]]]:
+    n = C.fr(x["fyk"], 0)
+    return [("Méthode du bureau", [_fx(["f_yd", "f_yk / γ_s", f"{n} / {C.nb(K.GAMMA_S_BUREAU)}"], f"{C.fr(x['fyd_bureau'], 1)} MPa")]),
+            ("EN 1992-1-1", [_fx(["f_yd", "f_yk / γ_s", f"{n} / {C.nb(EC.GAMMA_S)}"], f"{C.fr(x['fyd_ec2'], 1)} MPa"),
+                             _fx(["ε_yd", "f_yd / E_s", f"{C.fr(x['fyd_ec2'], 1)} / {C.fr(x['Es'] * 1000, 0)}"], f"{C.fr(x['eps_yd'], 3)} ‰")])]
+
+
 def _r_aciers(c: Dict) -> Dict:
     lignes = K.aciers()
     x = next(a for a in lignes if a["nuance"] == c["aciers"]["fyk"])
@@ -532,13 +544,10 @@ def _r_aciers(c: Dict) -> Dict:
     messages += C.message(f"ρ = {C.qte(x['masse_volumique'], 'kg/m³', 0)} : la masse volumique du tableau des armatures du bureau "
                           "(l'usage courant est 7 850 kg/m³ ; les masses du tableau sont plus fortes de 0,13 %).")
     n = C.fr(x["fyk"], 0)
-    fx = [_fx(["f_yd", "f_yk / γ_s", f"{n} / {gb}"], f"{C.fr(x['fyd_bureau'], 1)} MPa")]
-    fx2 = [_fx(["f_yd", "f_yk / γ_s", f"{n} / {ge}"], f"{C.fr(x['fyd_ec2'], 1)} MPa"),
-           _fx(["ε_yd", "f_yd / E_s", f"{C.fr(x['fyd_ec2'], 1)} / {C.fr(x['Es'] * 1000, 0)}"], f"{C.fr(x['eps_yd'], 3)} ‰")]
     fen = _fenetre(f"Acier {C.esc(x['nom'])} · d'où viennent les valeurs", "f<sub>yd</sub> comme le calcul des poutres, E<sub>s</sub> de l'EN 1992-1-1",
                    [f"f<sub>yk</sub> = <b>{n} MPa</b>", f"bureau : γ<sub>s</sub> = <b>{gb}</b>", f"EN 1992-1-1 : γ<sub>s</sub> = <b>{ge}</b>",
                     f"E<sub>s</sub> = <b>{C.fr(x['Es'], 0)} GPa</b>"],
-                   _texte_fx([("Méthode du bureau", fx), ("EN 1992-1-1", fx2)]))
+                   _texte_fx(formules_acier(x)))
     return {"ligne": x["nom"], "titre_ligne": "Nuance", "table": _vue(tab, leg, pied), "legende": "B400 et B500 · bureau et EN 1992-1-1",
             "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
             "phrase": f"<b>Acier {C.esc(x['nom'])}</b> · f<sub>yk</sub> = {C.qte(x['fyk'], 'MPa', 0)}",
@@ -548,6 +557,14 @@ def _r_aciers(c: Dict) -> Dict:
 
 
 # ================================================================== rubrique 3 · tableau des armatures
+def formules_barre(li: Dict) -> List[Tuple[str, List[Dict]]]:
+    d, a1 = li["d"], C.fr(li["aire"], 1)
+    return [(f"Une barre Ø{d}", [_fx(["a", "π·Ø²/4", f"π × {d}² / 4"], f"{a1} mm²"),
+                                 _fx(["m", "ρ·a·10⁻⁶", f"{C.fr(T.MASSE_VOLUMIQUE, 0)} × {a1} × 10⁻⁶"], f"{li['masse_txt']} kg/m")]),
+            ("Exemples : 4 barres, e = 15 cm", [_fx(["A", "n·a", f"4 × {a1}"], f"{C.fr(T.section(4, d), 1)} mm²"),
+                                                _fx(["A/m", "a·100 / e", f"{a1} × 100 / 15"], f"{C.fr(T.section_par_metre(d, 15), 1)} mm²/m")])]
+
+
 def _r_armatures(c: Dict) -> Dict:
     tab = T.tableau()
     d = c["armatures"]["d"]
@@ -584,14 +601,9 @@ def _r_armatures(c: Dict) -> Dict:
     verdict = C.verdict_valeur(li["aire"], "mm²", f"Barre Ø{d}",
                                f"m = {li['masse_txt']}{C.NBSP}kg/m<br>ρ = {C.qte(T.MASSE_VOLUMIQUE, 'kg/m³', 0)} (tableau du bureau)",
                                nd=1, symbole="a", calcul="source", classe="db-verdict")
-    a1 = C.fr(li["aire"], 1)
-    fx = [_fx(["a", "π·Ø²/4", f"π × {d}² / 4"], f"{a1} mm²"),
-          _fx(["m", "ρ·a·10⁻⁶", f"{C.fr(T.MASSE_VOLUMIQUE, 0)} × {a1} × 10⁻⁶"], f"{li['masse_txt']} kg/m")]
-    fx2 = [_fx(["A", "n·a", f"4 × {a1}"], f"{C.fr(T.section(4, d), 1)} mm²"),
-           _fx(["A/m", "a·100 / e", f"{a1} × 100 / 15"], f"{C.fr(T.section_par_metre(d, 15), 1)} mm²/m")]
     fen = _fenetre(f"Barre Ø{d} · d'où viennent les valeurs", "le tableau du bureau, recalculé", [
         f"Tableau « {C.esc(T.IMAGE)} »", f"ρ = <b>{C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>", "sections arrondies au mm²"],
-        _texte_fx([(f"Une barre Ø{d}", fx), ("Exemples : 4 barres, e = 15 cm", fx2)]),
+        _texte_fx(formules_barre(li)),
         '<div class="ck-autres">Chaque case du tableau est relue dans l\'image du bureau à chaque contrôle du site.</div>')
     vues = [{"cle": "diametres", "titre": "Diamètres à l'échelle", "court": "Diamètres",
              "svg": DS.diametres("db_diam", d), "legende": f"Ø6 à Ø40 · section et masse linéique · Ø{d} encadré"}]
@@ -905,6 +917,9 @@ def _rangs(c: Dict):
              "cible": ("ancrages/ligne", k), "prop": C.esc(" · ".join("—" if v is None else C.nb(v, 3) for v in x["valeurs"]))}
             for k, x in enumerate(lignes)]
     return "ancrages", "Ligne du tableau", C.esc(t["titre"]) if t else "aucun tableau", rows, C.esc(t["unite"]) if t else ""
+
+
+telecharger = C.telecharger_note("note_donnees_beton")
 
 
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:

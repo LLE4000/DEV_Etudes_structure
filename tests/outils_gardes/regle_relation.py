@@ -20,7 +20,8 @@ CE QUI EST LU : « A [unité] REL [symbole [=]] B [unité] » dans une même lig
 lues :
 - un A TERME d'une formule : un opérateur juste avant lui (« 2·a ≤ … », « x − 2 ≤ 3 », « 0,9 × 355 ≤ … ») — le « · »
   entouré d'espaces est un SÉPARATEUR (« 12,5 mm · 83 % »), pas un produit ;
-- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 ») ; ou un B COLLÉ à une lettre
+- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 », « > 42 · ε = 34,17 » : ε ne se
+  lit qu'en facteur, 31/12/2026) ; ou un B COLLÉ à une lettre
   (« < 2d = 40 mm », « ≥ 1,2d0 ») : le coefficient d'un symbole, pas un nombre (Traitement de l'étape 4, 22/12/2026 — la
   règle lisait « 35 mm < 2 » dans les notes des plats d'âme, 36 lieux mesurés au corpus complet) ;
 - deux unités écrites DIFFÉRENTES (« 3 m ≤ 25 mm » n'est pas une relation entre ces deux nombres).
@@ -41,7 +42,7 @@ _REL = re.compile(r"(?<![\w,.])(?P<a>" + NOMBRE + r")(?P<ua>\s*" + UNITE + r"(?!
 # un terme de formule : un opérateur juste AVANT A (« · » collé : un produit ; entouré d'espaces : un séparateur)
 _AVANT_TERME = re.compile(r"(?:[×÷*/^+−-]\s*|·|–)$")      # (« – » : la borne d'un intervalle, « 95–100 % »)
 # … ou juste APRÈS B (et son unité)
-_APRES_TERME = re.compile(r"^(?:·|\s*[×÷*/^]|\s*[+−-]\s*[\w(])")
+_APRES_TERME = re.compile(r"^(?:·|\s*·\s*ε(?!\w)|\s*[×÷*/^]|\s*[+−-]\s*[\w(])")
 _SEPARATEURS = re.compile(r"[\n¦|‖]")
 # (pas « inf » : l'abréviation d'« inférieur » ; pas le mot-clé d'un FORMAT défini dans le texte, « (null : case vide) »)
 # (26/12/2026, réunion de l'étape 5) … ou le BALISAGE d'un langage, imprimé tel quel : « V<sub>y</sub> −65 kN » s'est lu dans le
@@ -134,6 +135,8 @@ CAS = [
     ("taux 100,0 % > 100 %", ["100,0 % > 100 %"]),
     ("σ = 120,3 N/mm² ≤ 0,9 × 235 N/mm²", []),
     ("p max = 20,45 MPa > fjd = 20,40 MPa", []),
+    ("c / t âme = 331 / 8,6 = 38,49 > 42 · ε = 34,17 classe 4", []),      # (la limite de classe d'une paroi : un produit)
+    ("f = 15,5 mm ≤ 15 mm · ε = 0,81", ["15,5 mm ≤ 15 mm"]),
     ("aire efficace filière élément 95–100 % > 100 %", []),       # (une légende : l'intervalle, puis « > 100 % »)
     ("ELS bureau k = 100 > 999 % à titre indicatif", []),          # (« > 999 % » : un taux hors échelle, une valeur)
     ("tronçon 1 haut 850,5 % > 999 % > 999 %", []),

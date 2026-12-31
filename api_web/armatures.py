@@ -12,7 +12,7 @@ ce fichier les MET EN FORME : il ne calcule rien.
 """
 import copy
 import re
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from beton import refus as RF
 from beton.armatures import dessins as DS
@@ -254,8 +254,8 @@ def formulaire(etat: Dict, res: Dict) -> str:
 
 
 # ------------------------------------------------------------------ la fenêtre de calcul
-def _lignes_detail(res: Dict, x: Dict) -> str:
-    """Le détail des formules d'une disposition, « symbole = expression = valeurs = résultat »."""
+def detail(res: Dict, x: Dict) -> List[Tuple[str, List[Dict]]]:
+    """Le détail des formules d'une disposition — [(titre, formules)] —, que la fenêtre de calcul et la note PDF écrivent."""
     t = {f["cle"]: f for f in x["formules"]}
     a = t["a"]["resultat"]
     m = t["m"]["resultat"]
@@ -278,13 +278,12 @@ def _lignes_detail(res: Dict, x: Dict) -> str:
                      {"parts": ["A_s", "a·100 / e", f"{_v(a, 1)} × 100 / {C.nb(x['e'])}"], "res": f"{_mm2(x['As'])} {u}", "niveau": ""}]
         dispo.append({"parts": ["M", "n·m", f"{_v(x['barres_par_metre'], 2)} × {_v(m, 3)}"], "res": f"{_v(x['masse'], 2)} kg/m²", "niveau": ""})
         titre = f"Nappe Ø{x['d']}, par mètre"
-    out = (f'<div class="ck-g"><div class="ck-t">Une barre Ø{x["d"]}</div>{C.lignes_fx(barre)}</div>'
-           f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div>{C.lignes_fx(dispo)}</div>')
+    out = [(f"Une barre Ø{x['d']}", barre), (titre, dispo)]
     if "taux" in t:
         req = res["besoin"]["As_req"]
         cmp_ = [{"parts": ["η", "A_s,req / A_s", f"{_req(req)} / {_As(x, req)}"], "res": _pct_txt(x["taux"]),
                  "niveau": _niv(res, x)}]
-        out += f'<div class="ck-g"><div class="ck-t">Section requise</div>{C.lignes_fx(cmp_)}</div>'
+        out.append(("Section requise", cmp_))
     return out
 
 
@@ -309,7 +308,8 @@ def _fenetre(ident: str, titre: str, res: Dict, x: Dict, gov: bool) -> str:
             "Sections arrondies au mm² · masses au gramme"]
     lu = (f"lu par mètre : {x['n']} barre{'s' if x['n'] > 1 else ''}/m, e = {_e(x['e'])} cm" if x["mode"] == "barres"
           else f"{_v(x['barres_par_metre'], 2)} barres/m · jour e − Ø = {C.fr(x['jour'], 0)} mm")
-    return C.fenetre_calcul(ident, titre, f"{C.esc(x['nom'])} = {_mm2(x['As'])} {u} · {lu}", hyps, lignes, _lignes_detail(res, x))
+    return C.fenetre_calcul(ident, titre, f"{C.esc(x['nom'])} = {_mm2(x['As'])} {u} · {lu}", hyps, lignes,
+                            "".join(f'<div class="ck-g"><div class="ck-t">{C.esc(t)}</div>{C.lignes_fx(li)}</div>' for t, li in detail(res, x)))
 
 
 # ------------------------------------------------------------------ la vue Tableau (un bloc HTML dans la toile)
@@ -440,6 +440,13 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
             f'<div class="nl-add" data-ajouter="1">{C.icon("plus")}Ajouter un repère</div></div>')
 
 
+def nappe_txt(x: Dict) -> Tuple[str, str]:
+    """Le titre et le pied du dessin de la nappe d'un mètre."""
+    titre = (f"{x['nom']} lus par mètre · {x['n']} barre{'s' if x['n'] > 1 else ''}/m" if x["mode"] == "barres" else
+             f"Nappe Ø{x['d']} · e = {_e(x['e'])} cm · {_v(x['barres_par_metre'], 2)} barres/m")
+    return titre, f"A = {_mm2(x['As'])} mm²/m · {_v(x['masse'], 2)} kg/m²"
+
+
 def resultat(etat: Dict) -> Dict:
     resultats = _calcul(etat)
     res = resultats[etat["actif"]]
@@ -470,12 +477,7 @@ def resultat(etat: Dict) -> Dict:
     if opt:
         volets += _fenetre("opt", f"{C.esc(b['nom'])} · la plus économique", res, opt, False)
     # la toile : le tableau, la nappe d'un mètre, les diamètres
-    if b["mode"] == "barres":
-        t_n = f"{x['nom']} lus par mètre · {x['n']} barre{'s' if x['n'] > 1 else ''}/m"
-        p_n = f"A = {_mm2(x['As'])} mm²/m · {_v(x['masse'], 2)} kg/m²"
-    else:
-        t_n = f"Nappe Ø{x['d']} · e = {_e(x['e'])} cm · {_v(x['barres_par_metre'], 2)} barres/m"
-        p_n = f"A = {_mm2(x['As'])} mm²/m · {_v(x['masse'], 2)} kg/m²"
+    t_n, p_n = nappe_txt(x)
     vues = [{"cle": "tableau", "titre": T.TITRE_ECRAN, "court": "Tableau", "svg": vue_tableau(res),
              "legende": T.LEGENDE_IMAGE.removeprefix(T.TITRE_ECRAN).strip()},            # (elle ne redit pas le titre)
             {"cle": "nappe", "titre": "Nappe d'un mètre", "court": "Par mètre", "svg": DS.nappe("arm_nappe", x["d"], x["e"], t_n, p_n),
@@ -488,6 +490,9 @@ def resultat(etat: Dict) -> Dict:
     return {"resultat": f'<div class="pbody">{entete}<div class="els">{rows}</div>{messages}</div>{pied}', "volets": volets, "vues": vues,
             "phrase": phrase, "statut_html": C.statut("i"), "resume": resume_note(etat, resultats), "donnees": formulaire(etat, res),
             "elements": elements(etat, resultats)}
+
+
+telecharger = C.telecharger_note("note_armatures")
 
 
 # ------------------------------------------------------------------ le sélecteur des dispositions

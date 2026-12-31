@@ -133,7 +133,7 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
     # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
     # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
     # chaque cas — son bandeau « Note de calcul · date · indice »)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures", "taux", "age"):
+    if module not in ("garde_corps", "plancher"):       # (31/12/2026 : dix-sept modules sur vingt ; ces deux-là ont le cartouche des cas)
         g = plat(tx[0])
         for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
             if plat(lab + val) not in g:

@@ -104,7 +104,8 @@ def indices_coupes(textes):
 # (« Fv,Ed », « Leff ») : c'est leur règle, elles n'y sont pas. Mesuré au corpus de la fin de l'étape 4 : 284 lieux (plancher 147,
 # SAF 98, dalle 29, poutre 10), aucun faux.
 MOTIF_PLAT = "symbole à indice écrit à plat dans une note qui compose les siens (« mRd »)"
-COMPOSENT = ("saf", "dalle", "poutre", "bois", "plancher", "garde_corps", "cas", "taux", "age")
+COMPOSENT = ("saf", "dalle", "poutre", "bois", "plancher", "garde_corps", "cas", "taux", "age", "flambement", "sol", "enrobage",
+            "armatures", "catalogue", "donnees_beton")
 _PLAT = re.compile(r"(?<![\w'’.,/_-])[AhdbmMVNFWIfτσηγαλkvwsRpqecltΩxyz](?:u,min|s,(?:req|min|max|néc)|adm(?:,I{1,3}|,IV)?|"
                    r"Rd(?:,c|,max|u|,n)?|Ed(?:,0)?|min|max|néc|req|ck|ctm|yk|yd|cd|eff|trib|mod|def|crit|inst|fin|net,fin|"
                    r"eq|éq|sw|perfos)(?![\w'’])")

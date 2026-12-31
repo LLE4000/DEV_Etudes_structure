@@ -69,16 +69,21 @@ def colonnes(largeur: float, *cols) -> List[tuple]:
     return [(t, largeur * p / total, al) for t, p, al in cols]
 
 
+def unites(t: str) -> str:
+    """Les unités écrites dans des valeurs (« 0,18 m² × 6 », « 7 850 kg/m³ ») : droites, comme celle du résultat."""
+    return t.replace(" m^{2} ", r" \u{m²} ").replace("kg/m^{3}", r"\u{kg/m³}")
+
+
 def _tex(s: str) -> str:
-    t = RI.tex(s.replace(" × ", "·").replace("·", r" \cdot "))
-    return t.replace(" m^{2} ", r" \u{m²} ")           # (la seule unité écrite dans des valeurs : 0,18 m² × 6)
+    return unites(RI.tex(s.replace(" × ", "·").replace("·", r" \cdot ")))
 
 
-def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None) -> tuple:
-    """Une formule telle que l'écran l'écrit — ses membres « l », « l_d + r·l_r », « 5,94 + 2·0,54 » ; son résultat « 7,02 m » — en
-    substitution de la planche."""
+def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None, suite: str = "") -> tuple:
+    """Une formule telle que l'écran l'écrit — ses membres « l », « l_d + r·l_r », « 5,94 + 2·0,54 » ; son résultat « 7,02 m » ;
+    ``suite`` : ce à quoi il se compare, « ≤ 33·ε = 33,00 » — en substitution de la planche."""
     nombre, _, unite = res.partition("\u00a0")
-    return ("e", libelle, [_tex(p) for p in parts], nombre + (r" \u{" + unite + "}" if unite else ""))
+    nombre = _tex(nombre) if "_" in nombre else nombre                 # (« k_plaque × 0,3306 »)
+    return ("e", libelle, [_tex(p) for p in parts], nombre + (r" \u{" + unite + "}" if unite else "")) + ((" " + _tex(suite),) if suite else ())
 
 
 class PlancheAFigures(Encre):
@@ -174,7 +179,7 @@ class PlancheAFigures(Encre):
         """Un titre ne reste jamais seul en bas d'une colonne : il lui faut son premier élément — tous, s'ils tiennent dans la part
         de colonne que ``v["entier"]`` demande (0,5 : une demi-colonne ; 1 : une colonne)."""
         titre, part = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne()
-        h = self._hauteur_texte(fr, v, v["items"]) if part else math.inf
+        h = self._hauteur_texte(fr, v, [it for it in v["items"] if it[0] != "saut"]) if part else math.inf
         if titre + h > part:
             h = self.hauteur_premier(fr, v)
         return min(max(58.0, titre + h), self.hauteur_colonne())
