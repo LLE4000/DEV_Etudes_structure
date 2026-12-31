@@ -13,8 +13,6 @@ site (ndc_pdf : reportlab, les polices du site), prix HTVA :
 L'écusson est dans l'en-tête, la légende des écussons en bas de chaque page (lisible imprimée en noir et blanc : chaque
 écusson a son pictogramme). Rien n'est calculé ici : ``grues.prix.calcul`` rend tout."""
 import datetime as dt
-import os
-import tempfile
 from typing import Dict, List, Optional, Sequence
 
 from grues.prix import base as B
@@ -430,20 +428,10 @@ def pdf(base: Dict, etat: Dict, infos: Optional[Dict], projet_entier: bool, aujo
     choisies = list(range(len(etat["grues"]))) if projet_entier else [etat["actif"]]
     if not any(calculs[i]["pret"] for i in choisies):
         raise ValueError("choisir d'abord une grue (le rapport n'a rien à imprimer)")
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="prix_grues_")
-    os.close(fd)
-    try:
-        d = Doc(chemin, A4, title=f"Prix des grues - {projet}")
-        if projet_entier:
-            page_projet(d, etat, calculs, projet, date_impr)
-        for i in choisies:
-            if calculs[i]["pret"]:
-                page_grue(d, base, etat["grues"][i], calculs[i], projet, date_impr)
-        d.save()
-        with open(chemin, "rb") as f:
-            return f.read()
-    finally:
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+    d = Doc(None, A4, title=f"Prix des grues - {projet}")
+    if projet_entier:
+        page_projet(d, etat, calculs, projet, date_impr)
+    for i in choisies:
+        if calculs[i]["pret"]:
+            page_grue(d, base, etat["grues"][i], calculs[i], projet, date_impr)
+    return d.octets()

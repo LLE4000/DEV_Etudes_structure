@@ -29,7 +29,6 @@ from api_web import note_saf as NS  # noqa: E402
 from api_web import routeur  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_resultat as SR  # noqa: E402
-from api_web import saf_saisie as SS  # noqa: E402
 from api_web import sol as SOL  # noqa: E402
 from saf.fondation_grue import armatures as AR  # noqa: E402
 from saf.fondation_grue import projet as PR  # noqa: E402

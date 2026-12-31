@@ -300,7 +300,7 @@ def ecarts_parite(e, octets, rendus):
             if x not in calc:
                 out.append(f"« {nom} » : le texte du dessin « {x} » manque")
         # le plan de principe, sur sa page : son titre, son échelle, son cartouche
-        if not ("PLAN DE PRINCIPE" in plan and f"Échelle 1:" in plan and res["section"]["designation"] in plan
+        if not ("PLAN DE PRINCIPE" in plan and "Échelle 1:" in plan and res["section"]["designation"] in plan
                 and nom in plan):
             out.append(f"« {nom} » : la page du plan de principe (titre, échelle, cartouche) manque")
     if len(tx) != attendu_pages:

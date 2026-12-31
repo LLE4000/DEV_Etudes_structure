@@ -9,7 +9,6 @@ dans docs/acier/GARDE_CORPS.md (« Audit du 28/11/2026 — choix à trancher par
 """
 import copy
 import json
-import math
 import os
 import re
 import sys

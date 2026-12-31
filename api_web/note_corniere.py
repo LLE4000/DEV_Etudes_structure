@@ -9,20 +9,17 @@ note du site ({"version": 2, "cornieres": [...], "actif": 0}) — qui EST l'entr
 chaque cornière par ``moteur.verifier``, la fonction de l'écran (parité prouvée par tests/test_note_corniere.py : les
 taux, moments, efforts et formules de la note sont ceux du moteur).
 
-L'IDENTIFICATION de la garde, des en-têtes et des cartouches est TOUJOURS celle de la note du site (R2 : une seule
-source — son nom, son chantier, son indice, la date du jour que la page envoie), avec la correspondance de la note de la
-poutre (api_web/note_poutre.py) : projet = le chantier, à défaut le nom de la note ; partie = le nom de la note quand il
-y a un chantier, sinon le titre du module ; indice = celui de la note, « A » à défaut ; date = celle de la page, à défaut
-celle du jour (le générateur). Le fichier : « Note de calcul - <nom de la note>.pdf ».
+L'identification de la garde, des en-têtes et des cartouches, et le nom du fichier : ``api_web/note_commune.py``.
 
 ``api_web/corniere.telecharger(etat, "note_pdf", infos)`` appelle ``fichier`` par import paresseux ; le routeur
 contrôle le fichier rendu (commun.refus_fichier). Une cornière hors domaine, ou une note qui ne tiendrait pas dans sa
 mise en page, est REFUSÉE avec le message du générateur (ValueError) : jamais une note tronquée ni un chiffre faux.
 """
-import base64
+
 import copy
 from typing import Dict, Optional, Tuple
 
+from . import note_commune as NCO
 from .note_cas import KIT_A3, PEINTRE_SCENES
 
 TITRE = "Cornières d'appui"
@@ -39,33 +36,8 @@ FICHIERS: Tuple[str, ...] = (("acier/corniere/note_a3.py", "acier/corniere/note_
                               "acier/assemblages/poutre_poutre/doubles_cornieres/note.py") + KIT_A3 + PEINTRE_SCENES)
 
 
-def _texte(x) -> str:
-    return str(x or "").strip()
-
-
-def nom_note(etat: Dict, infos: Optional[Dict]) -> str:
-    """Le nom de la note : celui que la note du site porte ; à défaut, le nom de la cornière quand elle est seule, le
-    titre du module sinon."""
-    nom = _texte((infos or {}).get("nom"))
-    if nom:
-        return nom
-    cs = etat.get("cornieres") or []
-    if len(cs) == 1 and isinstance(cs[0], dict):
-        return _texte(cs[0].get("nom")) or TITRE
-    return TITRE
-
-
 def infos_doc(etat: Dict, infos: Optional[Dict]) -> Dict:
-    """Les « infos » du générateur ({"nom_projet", "partie", "indice", "date"[, "sans_taux"]}) depuis celles de la note du
-    site : la correspondance de la note de la poutre (voir l'en-tête)."""
-    infos = infos or {}
-    nom, chantier = nom_note(etat, infos), _texte(infos.get("chantier"))
-    out = {"nom_projet": chantier or nom, "partie": nom if chantier else TITRE, "indice": _texte(infos.get("indice")) or "A"}
-    if _texte(infos.get("date")):
-        out["date"] = _texte(infos.get("date"))
-    if infos.get("sans_taux"):
-        out["sans_taux"] = True
-    return out
+    return NCO.infos_doc(NCO.nom_note(infos, etat.get("cornieres"), TITRE), infos, TITRE)
 
 
 def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
@@ -75,10 +47,4 @@ def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
-    """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle) — le même
-    contrat que api_web/note_poutre.fichier."""
-    from . import commun as C
-    infos = dict(infos or {})
-    octets = pdf(copy.deepcopy(etat), infos)
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom_note(etat, infos)}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    return NCO.fichier(NCO.nom_note(infos, etat.get("cornieres"), TITRE), pdf(copy.deepcopy(etat), infos))

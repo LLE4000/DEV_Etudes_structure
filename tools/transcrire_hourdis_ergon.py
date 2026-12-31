@@ -26,7 +26,6 @@ import math
 import os
 import re
 import sys
-from collections import Counter
 from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -151,10 +151,12 @@ echecs = []
 if echecs:
     sys.stderr.write("\\n".join(echecs[:20])); sys.exit(3)
 mods = {{os.path.relpath(m.__file__, RACINE) for m in list(sys.modules.values()) if getattr(m, "__file__", None) and os.path.abspath(m.__file__).startswith(RACINE + os.sep)}}
-print(json.dumps({{"fichiers": sorted(mods | lus), "numpy": "numpy" in sys.modules}}))
+print(json.dumps({{"fichiers": sorted(mods | lus), "numpy": ouverture}}))
 """
-# le parcours d'un MODULE : celui de api_web/parcours.py
+# le parcours d'un MODULE : celui de api_web/parcours.py — ses deux premières requêtes, seules d'abord : son OUVERTURE
 _PARCOURS_MODULE = """
+P.parcourir({cle!r}, R.traiter, maximum=2)
+ouverture = "numpy" in sys.modules
 for desc, ok, err in P.parcourir({cle!r}, R.traiter, maximum={maximum}):
     if not ok:
         echecs.append({cle!r} + " · " + desc + " : " + str(err))
@@ -167,18 +169,17 @@ for rub in importlib.import_module(R.BIBLIOTHEQUES[{biblio!r}]).CLES:
     r = json.loads(R.traiter(json.dumps({{"action": "consulter", "bibliotheque": {biblio!r}, "rubrique": rub}})))
     if not r.get("ok"):
         echecs.append({cle!r} + " · " + rub + " : " + str(r.get("erreur")))
+ouverture = "numpy" in sys.modules
 """
 # la clé d'une bibliothèque dans le relevé et dans « avec_numpy » du manifeste : celle que le travailleur lit dans une
 # requête « consulter » (CONTRAT § 1 : "biblio_" + req.bibliotheque)
 PREFIXE_BIBLIOTHEQUE = "biblio_"
-# un fichier qui importe numpy, même au fond d'une fonction que le parcours n'a pas suivie
-_IMPORTE_NUMPY = re.compile(r"^\s*(?:import\s+numpy\b|from\s+numpy\b)", re.M)
 
 
 def _releve_un(cle: str) -> dict:
     """Le relevé d'UN module (ou d'une bibliothèque, « biblio_<k> »), dans son propre sous-processus (bibliothèques
-    lourdes refusées) : les fichiers du dépôt que son parcours charge, et s'il charge numpy — un module seul, pour que
-    numpy chargé par un autre ne compte pas."""
+    lourdes refusées) : les fichiers du dépôt que son parcours charge, et si son OUVERTURE charge numpy — un module seul,
+    pour que numpy chargé par un autre ne compte pas."""
     if cle.startswith(PREFIXE_BIBLIOTHEQUE):
         parcours_ = _PARCOURS_BIBLIOTHEQUE.format(cle=cle, biblio=cle[len(PREFIXE_BIBLIOTHEQUE):])
     else:
@@ -193,20 +194,15 @@ def _releve_un(cle: str) -> dict:
 def releve(modules=None) -> dict:
     """Le relevé du paquet du moteur : ``fichiers`` (les fichiers du dépôt que l'API charge, modules Python et données,
     relevés en rejouant le parcours de chaque module là où les bibliothèques lourdes sont refusées : ce qui y manque
-    manquerait aussi dans le navigateur) et ``avec_numpy`` (les modules qui chargent numpy : le travailleur ne le charge
-    que pour eux — il pèse une à deux secondes au démarrage ; un fichier qui l'importe, même dans une fonction que le
-    parcours n'a pas suivie, compte). Un sous-processus par module, quatre à la fois. Les BIBLIOTHÈQUES sont relevées
-    aussi, toujours (clés « biblio_<k> » : la Bibliothèque Acier charge numpy — le travailleur le charge avant elle)."""
+    manquerait aussi dans le navigateur) et ``avec_numpy`` (ceux dont l'OUVERTURE charge numpy : le travailleur ne le charge
+    d'emblée que pour eux, il pèse une à deux secondes ; ailleurs, le premier calcul qui le demande le fait charger
+    — 30/12/2026 : le catalogue ne s'en sert que pour un profilé personnalisé). Un sous-processus par module, quatre à la
+    fois. Les BIBLIOTHÈQUES sont relevées aussi, toujours (clés « biblio_<k> »)."""
     # (une REDIRECTION n'a pas de module à relever : son écran est retiré, sa page ne charge rien — etablis())
     cles = list(modules or etablis()) + [PREFIXE_BIBLIOTHEQUE + k for k in BIBLIOTHEQUES]
     with ThreadPoolExecutor(max_workers=max(1, min(4, os.cpu_count() or 1))) as ex:
         par_module = dict(zip(cles, ex.map(_releve_un, cles)))
     fichiers = set().union(*(set(r["fichiers"]) for r in par_module.values()))
-    avec_numpy = []
-    for cle, r in par_module.items():
-        sources = [f for f in r["fichiers"] if f.endswith(".py")]
-        if r["numpy"] or any(_IMPORTE_NUMPY.search(open(os.path.join(RACINE, f), encoding="utf-8").read()) for f in sources):
-            avec_numpy.append(cle)
     # les paquets du site entiers (petits), pour qu'un import paresseux ne manque jamais
     for paquet_ in PAQUETS_ENTIERS:
         if not os.path.isdir(os.path.join(RACINE, paquet_)):
@@ -215,7 +211,7 @@ def releve(modules=None) -> dict:
             fichiers |= {os.path.relpath(os.path.join(d, f), RACINE) for f in fs if f.endswith(".py")}
     fichiers |= {f for f in DONNEES_ENTIERES if os.path.isfile(os.path.join(RACINE, f))}
     return {"fichiers": sorted(f for f in fichiers if "__pycache__" not in f and not f.endswith(".pyc")),
-            "avec_numpy": sorted(avec_numpy),
+            "avec_numpy": sorted(cle for cle, r in par_module.items() if r["numpy"]),
             # ce que CHAQUE module charge (la version d'un module en est l'empreinte : ``versions_modules``)
             "par_module": {cle: sorted(f for f in r["fichiers"] if "__pycache__" not in f and not f.endswith(".pyc"))
                            for cle, r in par_module.items()}}

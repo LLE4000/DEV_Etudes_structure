@@ -39,6 +39,7 @@ from beton.poutre import moteur as PM
 
 from . import commun as C
 from . import dessin_enrobage as DEN
+from . import elements as EL
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 MODULE = "donnees_beton"
@@ -231,11 +232,7 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
     if action == "activer":
         etat["actif"] = _index(index, len(cs))
     elif action == "ajouter":
-        pris = {c["nom"] for c in cs}
-        k = len(cs) + 1
-        while f"Consultation {k}" in pris:
-            k += 1
-        cs.append(_neuve(f"Consultation {k}"))
+        cs.append(_neuve(EL.nom_libre(cs, "Consultation ")))
         etat["actif"] = len(cs) - 1
     elif action == "dupliquer":
         c = copy.deepcopy(cs[etat["actif"]])
@@ -821,7 +818,7 @@ def _r_ancrages(c: Dict) -> Dict:
                  f"<span>Aucune valeur n'est proposée en attendant.</span></div>")
         verdict = (f'<div class="verdict db-v"><span class="db-vig">{C.icon("file-text")}</span><div class="gov"><b>{etat}</b>'
                    f"Les tableaux de l'ingénieur s'afficheront ici.</div></div>")
-        fiche = (f'<div class="db-expo"><p>Tableaux attendus : un par grandeur (ancrage droit, '
+        fiche = ('<div class="db-expo"><p>Tableaux attendus : un par grandeur (ancrage droit, '
                  "recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre.</p></div>")
         messages = ""
         fen = _fenetre("Ancrages et recouvrements · tableaux attendus", "aucune valeur tant que le bureau n'a pas fourni ses tableaux",

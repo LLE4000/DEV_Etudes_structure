@@ -44,7 +44,6 @@ from acier.assemblages import corrections as CO  # noqa: E402
 from acier.bibliotheques import DB  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_corriger as AC  # noqa: E402
-from api_web import commun as C  # noqa: E402
 import api_web.assemblages_pied  # noqa: E402,F401  (enregistre le pied de poteau)
 
 OK, KO = [], []
@@ -162,9 +161,9 @@ print("=== 1. Chaque retouche lève son défaut, sans en créer d'autre — les 
 total, essais_maxi, duree_maxi = 0, 0, 0.0
 for cle in SIX:
     for modifs, attendue in JEUX[cle]:
-        t0 = time.time()
+        t0 = time.process_time()
         f, X, R = fautes_retouches(cle, modifs)
-        duree_maxi = max(duree_maxi, time.time() - t0)
+        duree_maxi = max(duree_maxi, time.process_time() - t0)
         n = sum(len(x.retouches) for x in X)
         total += n
         essais_maxi = max(essais_maxi, X[0].essais if X else 0)

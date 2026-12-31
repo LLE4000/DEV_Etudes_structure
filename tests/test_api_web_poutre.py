@@ -560,7 +560,7 @@ chk("… l'observation passe « Examinée — justifiée », son texte cité, «
     obs_j is not None and "Examinée — justifiée" in obs_j.group(0) and "« Barres de montage Ø8 au plan. »" in obs_j.group(0)
     and f'data-dejustifier="0" data-obs="{cible["id"]}"' in obs_j.group(0), obs_j.group(0)[:300] if obs_j else out["resultat"][:300])
 reste = len(warn) - 1
-chk("… et l'en-tête de la section le compte", (f'class="et-bloc ok"' in out["resultat"] and "Conforme · 1 justification" in out["resultat"]) if not reste
+chk("… et l'en-tête de la section le compte", ('class="et-bloc ok"' in out["resultat"] and "Conforme · 1 justification" in out["resultat"]) if not reste
     else 'class="et-bloc warn"' in out["resultat"], re.findall(r'<span class="e">([^<]+)</span>', out["resultat"]))
 e_j = out["etat"]
 P.modifier(e_j, ["b"], "45")

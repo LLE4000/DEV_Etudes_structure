@@ -13,14 +13,9 @@ Un rapport complet :
   dimensions / matériaux / sollicitations dessous, calculs sur deux colonnes à
   droite en flux continu.
 
-```
-python -m ndc_pdf.build sortie      # les dix palettes + le catalogue
-```
-
 ```python
-from ndc_pdf.styles import STYLES
-style = {s.key: s for s in STYLES}["01_encre"]
-doc = style.build("note.pdf")       # garde=False pour une planche seule
+from ndc_pdf.styles import Encre
+doc = Encre().build("note.pdf", SECTIONS, DOC)      # garde=False pour une planche seule
 doc.save()
 print(doc.warnings)                 # liste vide = rien ne déborde
 ```
@@ -30,13 +25,13 @@ print(doc.warnings)                 # liste vide = rien ne déborde
 | Fichier | Rôle |
 |---|---|
 | `data.py` | **le seul fichier à brancher** sur le moteur de calcul |
-| `styles.py` | mise en page, page de garde, palettes |
+| `styles.py` | mise en page, page de garde, palette |
 | `mathx.py` | analyseur mini-LaTeX + rendu vectoriel des formules |
 | `section.py` | dessin de la coupe béton armé |
 | `kit.py` | `Doc`, `Frame`, texte, tableaux, formules, tableaux clé/valeur (un libellé jamais tronqué : au plus près de sa valeur, sinon au-dessus) ; `fit` (« … ») réservé aux champs libres d'un cartouche |
+| `gabarit.py` | l'en-tête, le bandeau du taux, la page de méthode en trois colonnes et le cartouche, les mêmes pour toutes les notes A3 et A4 du site |
 | `coupures.py` | LA règle « où une ligne peut finir » (lot DH, étape 3) : appelée par chaque repli du kit (`Doc.wrap`, `riche.envelopper`, l'en-tête des tableaux A3) ; la place de × + − selon la fonction de repli ; un seul repli de secours, dont le dernier cran coupe une formule d'un seul tenant à un signe de produit ou de division (décision du bureau du 18/12/2026) |
 | `fonts.py` | enregistrement des polices, repli glyphes |
-| `build.py` | génération en lot et catalogue |
 | `fonts/` | 25 TTF (OFL / GUST / Apache) |
 
 ## Contrat de `data.py`
@@ -85,11 +80,11 @@ Fractions composées en ligne avec parenthèses automatiques au dénominateur,
 accolades `max{}` remplacées par un filet vertical, opérateurs en gris,
 réduction de corps automatique si la formule dépasse la colonne.
 
-## Palettes
+## Palette
 
-Dix palettes sobres dans `styles.py` (`Encre`, `Ardoise`, `Acier`, `Marine`,
-`Graphite`, `Sauge`, `Prusse`, `Prune`, `Terre`, `Bordeaux`). Changer de
-palette = quatre lignes : `panel`, `acc`, `concrete`, `ko`.
+Une seule, `Encre`, au pied de `styles.py` : l'encre, l'accent, le panneau et les trois états. Changer les couleurs des
+notes = changer ces quatre lignes. (Les neuf autres palettes proposées avec la maquette sont parties le 30/12/2026 : aucune
+note ne les prenait.)
 
 ## Garde-fous
 
@@ -99,7 +94,7 @@ palette = quatre lignes : `panel`, `acc`, `concrete`, `ko`.
 
 ## Étalon de référence
 
-`reference/NOTE_DE_CALCUL.pdf` est le rendu attendu du jeu d'essai figé ;
+`reference/NOTE_DE_CALCUL.pdf` est le rendu attendu du jeu d'essai figé (`tests/outils_notes/etalon_kit.py`) ;
 `tests/test_export_pdf_ndc.py` vérifie l'identité (texte strict + pixels).
 
 Révisions de l'étalon (chaque évolution VALIDÉE du rendu le remplace) :

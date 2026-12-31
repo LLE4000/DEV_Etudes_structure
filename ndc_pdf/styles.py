@@ -1,5 +1,5 @@
 r"""
-styles.py — la note de calcul et ses dix palettes.
+styles.py — la mise en page de la note de calcul et sa palette.
 
 Mise en page unique, validée : A4 paysage, une seule page.
   · colonne de gauche sur fond sobre : coupe cotée, puis dimensions,
@@ -29,8 +29,9 @@ vérification, et deux clés de plus dans un verdict :
     le mot calé s'imprimait en double dans la note de démonstration du kit —
     trouvé par tests/test_export_pdf_ndc.py, 14/11/2026.)
 
-Les dix variantes ne changent que la palette : teinte du panneau, couleur
-d'accent, teinte du béton. Même grille, mêmes polices, même composition.
+La palette (``Encre`` : l'encre, l'accent, le panneau, les trois états) est le seul endroit où une couleur de la note se
+change. Les neuf autres palettes proposées avec la maquette (24/08/2026) sont parties le 30/12/2026 : aucune note ne les
+prenait.
 """
 from reportlab.lib.pagesizes import A4, landscape
 
@@ -38,9 +39,8 @@ A4P = A4
 
 from . import mathx as M
 from . import riche as RI
-from .kit import Doc, Frame, hx, mix, sym, formula, kv_lignes, kv_rows, chip, table
+from .kit import Doc, Frame, hx, mix, formula, kv_lignes, kv_rows, chip, table
 from .section import SectionStyle, draw_section
-from . import data as D
 from . import releve_textes as RT
 from . import charte as CHARTE
 
@@ -48,13 +48,9 @@ A4L = landscape(A4)
 
 
 class Style:
-    key = name = pitch = ""
     page = A4L
-    # --- palette (seul point de variation entre les dix)
-    ink, mut, rule = "#15181F", "#6E7480", "#DEE0E7"
-    panel, acc, concrete = "#F3F4F7", "#33415C", "#E5E7EE"
-    ok, att, ko = "#2E7D46", "#8A6B1F", "#9C3341"
-    # --- polices (communes)
+    # --- palette : la classe ``Encre``, au pied du fichier
+    # --- polices
     f_h, f_b, f_v = CHARTE.TITRE, CHARTE.TEXTE, CHARTE.TITRE
     m_var, m_rom, m_res = CHARTE.ITALIQUE, CHARTE.TEXTE, CHARTE.GRAS
     frac, cases, tight, cases_align = "inline", "rule", 0.88, True
@@ -98,25 +94,15 @@ class Style:
             cases_align=self.cases_align)
 
     def sec_style(self):
-        # concrete_texture : convention de coupe béton (fond blanc, hachure
-        # discrète, petits triangles et points) — demandé par le bureau le
-        # 25/08/2026, remplace l'aplat gris de la maquette d'origine
-        # dia_colors : couleur PAR DIAMÈTRE (PALETTE_DIA) — demandé par le
-        # bureau le 31/08/2026, remplace le rendu « acier » du 25/08/2026
-        return SectionStyle(
-            mode="plein", panel=self.panel, concrete=self.concrete,
-            show_hatch=False, ink=self.ink, accent=self.acc, bar=self.acc,
-            muted=self.mut, rule_w=1.2, font=self.f_b, font_bold=self.f_v,
-            title=None, dim_size=6.0, label_size=6.4, concrete_texture=True,
-            dia_colors=True)
+        """Les réglages de la coupe (``section.SectionStyle``) pris à la palette et aux polices de la note."""
+        return SectionStyle(ink=self.ink, accent=self.acc, muted=self.mut, panel=self.panel, font=self.f_b, font_bold=self.f_v,
+                            label_size=6.4, dim_size=6.0, rule_w=1.2)
 
     # ------------------------------------------------------------- rendu
-    def build(self, path, sections=None, doc=None, garde=True, fiches=None):
+    def build(self, path, sections, doc, garde=True, fiches=None):
         """Rapport complet : page de garde portrait + une planche par section ; ``fiches`` (les fiches de la
         bibliothèque incluses dans la note, api_web/fiches.py) : après les planches, les pages « Justifications de la
         bibliothèque », annoncées au sommaire. Sans fiche, le document est celui d'avant, à l'octet près."""
-        sections = sections if sections is not None else D.SECTIONS
-        doc = doc or D.DOC
         d = Doc(path, A4P if garde else self.page,
                 title=doc.get("titre", "Note de calcul"))
         d.warnings = []
@@ -739,95 +725,8 @@ class Style:
         return fr
 
 
-# ---------------------------------------------------------------------- 01
 class Encre(Style):
-    key, name = "01_encre", "Encre"
-    pitch = "Gris froid et bleu encre. La référence."
-    panel, acc, concrete = "#F3F4F7", "#33415C", "#E5E7EE"
+    """Gris froid et bleu encre : la palette de toutes les notes."""
+    panel, acc = "#F3F4F7", "#33415C"
     ink, mut, rule = "#15181F", "#6E7480", "#DEE0E7"
-    ko = "#9C3341"
-
-
-# ---------------------------------------------------------------------- 02
-class Ardoise(Style):
-    key, name = "02_ardoise", "Ardoise"
-    pitch = "Gris neutre, accent ardoise. Le plus discret."
-    panel, acc, concrete = "#F1F3F4", "#37474F", "#E3E7E9"
-    ink, mut, rule = "#1A1D21", "#71787F", "#DDE1E3"
-    ko = "#A33A2A"
-
-
-# ---------------------------------------------------------------------- 03
-class Acier(Style):
-    key, name = "03_acier", "Acier"
-    pitch = "Gris acier légèrement bleuté."
-    panel, acc, concrete = "#EFF1F2", "#4A6572", "#E2E6E8"
-    ink, mut, rule = "#171B1E", "#6B747A", "#DCE0E3"
-    ko = "#A6392B"
-
-
-# ---------------------------------------------------------------------- 04
-class Marine(Style):
-    key, name = "04_marine", "Marine"
-    pitch = "Accent marine soutenu sur gris bleuté."
-    panel, acc, concrete = "#F1F3F6", "#1F3864", "#E2E7EE"
-    ink, mut, rule = "#141A24", "#6C7580", "#DDE2E8"
-    ko = "#9E3030"
-
-
-# ---------------------------------------------------------------------- 05
-class Graphite(Style):
-    key, name = "05_graphite", "Graphite"
-    pitch = "Tout en gris et noir, rouge réservé aux non-vérifiés."
-    panel, acc, concrete = "#F2F2F2", "#2B2B2B", "#E6E6E6"
-    ink, mut, rule = "#111111", "#767676", "#DEDEDE"
-    ko = "#B3261E"
-
-
-# ---------------------------------------------------------------------- 06
-class Sauge(Style):
-    key, name = "06_sauge", "Sauge"
-    pitch = "Vert-gris très pâle, accent sauge."
-    panel, acc, concrete = "#F2F5F2", "#4A6152", "#E4EAE5"
-    ink, mut, rule = "#171B18", "#6C756F", "#DBE1DC"
-    ko = "#8E3B23"
-
-
-# ---------------------------------------------------------------------- 07
-class Prusse(Style):
-    key, name = "07_prusse", "Bleu de Prusse"
-    pitch = "Gris froid et bleu profond."
-    panel, acc, concrete = "#F0F3F5", "#1E4A5F", "#E1E8EC"
-    ink, mut, rule = "#12191D", "#68737A", "#DBE1E5"
-    ko = "#9B3A2C"
-
-
-# ---------------------------------------------------------------------- 08
-class Prune(Style):
-    key, name = "08_prune", "Prune"
-    pitch = "Gris lilas très pâle, accent prune."
-    panel, acc, concrete = "#F5F3F6", "#4E3D57", "#E9E5EC"
-    ink, mut, rule = "#1A171C", "#726C78", "#E1DCE4"
-    ko = "#9B3350"
-
-
-# ---------------------------------------------------------------------- 09
-class Terre(Style):
-    key, name = "09_terre", "Terre"
-    pitch = "Gris chaud, accent terre d'ombre."
-    panel, acc, concrete = "#F5F3EF", "#7A5236", "#EAE5DE"
-    ink, mut, rule = "#1F1B17", "#786F66", "#E1DACF"
-    ko = "#9A3B27"
-
-
-# ---------------------------------------------------------------------- 10
-class Bordeaux(Style):
-    key, name = "10_bordeaux", "Bordeaux"
-    pitch = "Gris rosé discret, accent bordeaux."
-    panel, acc, concrete = "#F5F2F2", "#6E2B34", "#EBE4E4"
-    ink, mut, rule = "#1D1719", "#776C6E", "#E3DADB"
-    ko = "#6E2B34"
-
-
-STYLES = [Encre(), Ardoise(), Acier(), Marine(), Graphite(),
-          Sauge(), Prusse(), Prune(), Terre(), Bordeaux()]
+    ok, att, ko = "#2E7D46", "#8A6B1F", "#9C3341"            # vérifié, à surveiller, non vérifié

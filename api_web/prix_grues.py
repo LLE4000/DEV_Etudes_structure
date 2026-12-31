@@ -13,7 +13,6 @@ prix n'est dans le code. Le jour de la mise en ligne d'un stockage partagé, le 
 
 Rien n'est calculé ici : le moteur est ``grues/prix`` (le calcul, les fondations, les écussons, les dossiers, les
 modifications de la base). Ce fichier tient l'état de la note, écrit les saisies et assemble l'écran."""
-import base64
 import copy
 import datetime as dt
 import json
@@ -26,7 +25,9 @@ from grues.prix import fondations as F
 from grues.prix import periode as P
 
 from . import commun as C
+from . import elements as EL
 from . import etabli_compact as E
+from . import note_commune as NCO
 from . import prix_grues_calcul as PG
 from . import prix_grues_commun as PC
 
@@ -121,14 +122,6 @@ def _g(etat: Dict) -> Dict:
     return etat["grues"][etat["actif"]]
 
 
-def _repere_libre(gs: List[Dict]) -> str:
-    pris = {g.get("repere") for g in gs}
-    k = len(gs) + 1
-    while f"GT{k}" in pris:
-        k += 1
-    return f"GT{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les grues du projet : en ouvrir une, en ajouter (du même catalogue, sur la même période), en copier une, en
     supprimer une (jamais la dernière)."""
@@ -143,14 +136,14 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
         etat["actif"] = rang(index)
     elif action == "ajouter" and len(gs) < GRUES_MAX:
         a = _g(etat)
-        n = K.nouvelle_grue(_repere_libre(gs), a.get("cas"))
+        n = K.nouvelle_grue(EL.nom_libre(gs, "GT", "repere"), a.get("cas"))
         n["periode"] = copy.deepcopy(a.get("periode"))
         gs.append(n)
         etat["actif"] = len(gs) - 1
     elif action == "dupliquer" and len(gs) < GRUES_MAX:
         i = rang(index if index is not None else etat["actif"])
         c = copy.deepcopy(gs[i])
-        c["repere"] = _repere_libre(gs)
+        c["repere"] = EL.nom_libre(gs, "GT", "repere")
         gs.insert(i + 1, c)
         etat["actif"] = i + 1
     elif action == "supprimer" and len(gs) > 1:
@@ -498,7 +491,7 @@ def _sorties() -> str:
 def _a_faire(base: Dict, auj: dt.date) -> str:
     """« À faire (n) » (cahier § 1.4) : une liste courte, chaque ligne avec son bouton d'action ; et la présentation « ? »."""
     items = D.a_faire(base, auj)
-    aide = f'<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation">?</button>'
+    aide = '<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation">?</button>'
     if not items:
         return f'<div class="pg-faire vide-0"><span>Rien à faire</span>{aide}</div>'
     li = "".join(f'<li>{C.esc(x["texte"])} <button type="button" class="pg-lien" data-agir="1" data-chemin="aller/{x["page"]}" '
@@ -605,7 +598,7 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None, carnet=None
         g = etat["grues"][etat["actif"]]
         nom = (infos or {}).get("nom") or "Projet"
         quoi_txt = "Rapport du projet" if quoi == "rapport_projet" else f"Prix grue {g.get('repere') or ''}"
-        return {"nom": C.nom_fichier(f"{quoi_txt} - {nom}", "pdf"), "type": "application/pdf", "base64": base64.b64encode(octets).decode("ascii")}
+        return NCO.fichier(nom, octets, quoi_txt)
     if quoi == "fichier_loueur":
         if base is None:
             raise ValueError("aucune base des prix sur cet appareil")

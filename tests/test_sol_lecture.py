@@ -361,11 +361,11 @@ fautes, n = [], 0
 for nom, t_ in fichiers():
     n += 1
     avant = R.lire_essai(nom, t_, 3.0)
-    apres = M._lire_fichier(nom, t_, 3.0)
+    apres = M.SE._lire_fichier(nom, t_, 3.0)
     if avant["points"] != apres["points"] or avant["avertissements"] != apres["avertissements"] or avant["source"] != apres["source"].split(" · ")[0] or avant["nappe"] != apres["nappe"]:
         fautes.append((nom, avant["source"], apres["source"], avant["points"][:2], apres["points"][:2]))
     if nom.endswith((".csv", ".txt")) and nom[0] not in "gh":      # (une colonne de cotes : le tableau COLLÉ est celui d'un laboratoire, § 1 et § 4)
-        avant, apres = R.lire_tableau_colle(t_, "S", 3.0), M._lire_colle(t_, "S", 3.0)
+        avant, apres = R.lire_tableau_colle(t_, "S", 3.0), M.SE._lire_colle(t_, "S", 3.0)
         if avant["points"] != apres["points"] or avant["avertissements"] != apres["avertissements"]:
             fautes.append(("collé " + nom, avant["points"][:2], apres["points"][:2]))
 chk(f"{n} essais aux unités du module (CSV, TXT, GEF, export du site ; Rf, valeur vide, ligne de texte, une colonne de cotes), en fichier puis collés : les mêmes mesures AU BIT "
@@ -393,7 +393,7 @@ print("\n=== 7. Un en-tête se lit mot par mot (relecture du 24/12/2026) : lu ju
 def essaye(texte_, nom=None):
     """(mesures, source) de l'essai lu comme à l'écran, collé ou en fichier ; ou la phrase du refus."""
     try:
-        i_ = M._lire_fichier(nom, texte_, 3.0) if nom else M._lire_colle(texte_, "S", 3.0)
+        i_ = M.SE._lire_fichier(nom, texte_, 3.0) if nom else M.SE._lire_colle(texte_, "S", 3.0)
     except ValueError as x:
         return str(x).replace(C.NBSP, " ")
     return i_["points"], i_["source"].replace(C.NBSP, " ")
@@ -549,7 +549,7 @@ with mute(L, "AUTRES", ()), mute(L, "FORME", re.compile(r"(?!)")), mute(L, "SANS
     chk("mutation « une unité inconnue passe » : qc en psi est lu en MPa, sans refus", i is not None and i["points"][10][1] == 2.22, i)
 with mute(L, "QC_MAX", 1e9), mute(SI, "RF_MIN_PLAUSIBLE", 0.0):
     chk("mutation « pas de bornes » : qc en kPa et fs en MPa sans unité n'avertissent plus", not lire(ecrit["qc écrit en kPa"])[1]["avertissements"] and not lire(ecrit["fs écrit en MPa"])[1]["avertissements"])
-with mute(M, "_lire_fichier", lambda nom, t_, nappe: M._annoncer(R.lire_essai(nom, t_, nappe), L.preparer_gef(t_))):
+with mute(M.SE, "_lire_fichier", lambda nom, t_, nappe: M.SE._annoncer(R.lire_essai(nom, t_, nappe), L.preparer_gef(t_))):
     chk("mutation « la nappe du fichier lue par R.lire_essai seul » : 0,00 m redevient 3,00 m", lire(gef(Z, QC, nappe=0.0), "s.gef")[1]["nappe"] == 3.0)
 
 print("\n=== 9. Bibliothèque standard seule")

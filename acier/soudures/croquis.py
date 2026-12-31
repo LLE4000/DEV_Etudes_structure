@@ -16,9 +16,9 @@ sont des symboles ; le texte dit le reste. Rien n'est calculé ici (R3) : les no
 scène. Unités : la scène en mm (y vers le haut), la toile en points (pt).
 
 La note A3 (NA4 4/7, gabarit des notes acier) le peint dans sa colonne grise, aussi grand que la colonne le permet :
-``libre`` (l'échelle qui remplit le cadre, pas une échelle normalisée) et ``kt``, le facteur de TOUS ses textes (les
-étiquettes de la scène, placées à cette taille, les noms, le repère, les marges des cotes), que la mise en page règle pour
-que le plus petit (``PETIT`` × kt) s'imprime à 7 pt. Par défaut (kt = 1, échelle normalisée) le croquis est celui d'avant.
+l'échelle est celle qui remplit le cadre (l'échelle normalisée 1:n de l'ancienne page A4 est partie avec elle, 30/12/2026) ;
+``kt`` est le facteur de TOUS ses textes (les étiquettes de la scène, placées à cette taille, les noms, le repère, les
+marges des cotes), que la mise en page règle pour que le plus petit (``PETIT`` × kt) s'imprime à 7 pt.
 
 (Lot DH, K1.3 ; décision du bureau du 17/12/2026 : UNE règle de place libre, que chaque dessin importe sans la changer)
 Ce que le croquis peint à une place FIXE — le repère (« x », « y », « z » et leurs flèches, ``_repere``), les noms des pièces (« âme »,
@@ -40,9 +40,6 @@ from rdm import placement as PL
 
 from . import scene as SC
 
-PT_PAR_MM = 72.0 / 25.4
-# les échelles d'un croquis (1:n) : la plus grande de la série où tout tient
-ECHELLES = (1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 500)
 TAILLE = 7.0                          # pt : le corps des étiquettes du croquis
 F_ETIQ = TAILLE / SC.CORPS["critique"]  # une étiquette de la scène (corps de l'écran, px) → la note (pt)
 # le plus petit texte du croquis : celui des étiquettes les plus petites de la scène (un nom, une pastille) — les noms des
@@ -182,18 +179,6 @@ class Toile:
         self._texte(x, y, texte, taille, col, gras, "center")
 
 
-def echelle(e: Sequence[float], w: float, h: float, marges: Dict[str, float]) -> Tuple[float, int]:
-    """(s pt/mm, n) : la plus grande échelle normalisée 1:n de ``ECHELLES`` où l'étendue ``e`` (mm) tient dans w × h moins les
-    marges (pt) ; au-delà de la série, l'échelle qui tient, arrondie au-dessous."""
-    bw, bh = max(e[2] - e[0], 1.0), max(e[3] - e[1], 1.0)
-    s_max = min((w - marges["l"] - marges["r"]) / bw, (h - marges["t"] - marges["b"]) / bh)
-    for n in ECHELLES:
-        if PT_PAR_MM / n <= s_max:
-            return PT_PAR_MM / n, n
-    n = math.ceil(PT_PAR_MM / max(s_max, 1e-9))
-    return PT_PAR_MM / n, n
-
-
 # ------------------------------------------------------------------ le croquis
 MARGES = {"l": 26.0, "r": 30.0, "t": 34.0, "b": 34.0}      # pt : la place des cotes et des étiquettes autour de l'étendue
 
@@ -267,7 +252,7 @@ def _places_fixes(T: Toile, sc: Dict, x: float, y: float, cadre, calc: bool) -> 
     return out
 
 
-def mise_en_place(sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False) -> Optional[Dict]:
+def mise_en_place(sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0) -> Optional[Dict]:
     """La GÉOMÉTRIE du croquis, sans rien peindre : l'échelle, la toile, le cadre, les places fixes et les étiquettes que
     la scène place en les évitant (vue « note »). ``peindre`` la peint ; la note la demande d'abord (``note_a3_vues``) pour
     savoir si sa légende doit nommer l'axe neutre. None : rien à dessiner."""
@@ -275,32 +260,27 @@ def mise_en_place(sc: Dict, x: float, y: float, w: float, h: float, kt: float = 
     if not e:
         return None
     mg = marges(kt)
-    if libre:
-        s, n = min((w - mg["l"] - mg["r"]) / max(e[2] - e[0], 1.0), (h - mg["t"] - mg["b"]) / max(e[3] - e[1], 1.0)), None
-    else:
-        s, n = echelle(e, w, h, mg)
+    s = min((w - mg["l"] - mg["r"]) / max(e[2] - e[0], 1.0), (h - mg["t"] - mg["b"]) / max(e[3] - e[1], 1.0))      # pt par mm
     T = Toile(None, s, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, x + (w + mg["l"] - mg["r"]) / 2, y + (h + mg["b"] - mg["t"]) / 2, kt)
     k = 1.0 / s                                             # mm par pt
     cadre = [T.cx_mm - (T.cx - x - 2) * k, T.cy_mm - (T.cy - y - 2) * k, T.cx_mm + (x + w - T.cx - 2) * k, T.cy_mm + (y + h - T.cy - 2) * k]
     calc = calcule(sc)
     fixes = _places_fixes(T, sc, x, y, cadre, calc)
     labs = SC.etiquettes(sc, "note", k * F_ETIQ * kt, cadre, fixes=fixes, pt=s)
-    return {"s": s, "echelle": n, "toile": (T.cx_mm, T.cy_mm, T.cx, T.cy, kt), "cadre": cadre, "fixes": fixes, "etiquettes": labs,
+    return {"s": s, "toile": (T.cx_mm, T.cy_mm, T.cx, T.cy, kt), "cadre": cadre, "fixes": fixes, "etiquettes": labs,
             "calcule": calc, "rect": (x, y, w, h), "legende": legende(sc, calc, labs)}
 
 
-def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, libre: bool = False, taux: bool = True,
+def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0, taux: bool = True,
             place: Optional[Dict] = None) -> Dict:
     """Peint le croquis de la scène ``sc`` dans le rectangle (x, y, w, h) de la page (pt, origine en bas à gauche) ; ``kt``
-    : le facteur de tous les textes ; ``libre`` : l'échelle qui remplit le cadre (la note A3), sinon la plus grande échelle
-    normalisée qui tient ; ``taux`` faux (la note sans les taux) : les points critiques restent marqués ◉, sans leur taux ;
-    ``place`` : la ``mise_en_place`` de CE rectangle, déjà faite (sinon, elle se fait ici).
-    Rend {"echelle": n (1:n, None à l'échelle libre), "etiquettes": celles de la scène, "s": pt par mm, "legende": les
-    symboles dessinés}."""
-    place = place or mise_en_place(sc, x, y, w, h, kt, libre)
+    : le facteur de tous les textes ; ``taux`` faux (la note sans les taux) : les points critiques restent marqués ◉, sans
+    leur taux ; ``place`` : la ``mise_en_place`` de CE rectangle, déjà faite (sinon, elle se fait ici).
+    Rend {"etiquettes": celles de la scène, "s": pt par mm, "legende": les symboles dessinés}."""
+    place = place or mise_en_place(sc, x, y, w, h, kt)
     if place is None:
-        return {"echelle": None, "etiquettes": [], "s": None, "legende": set()}
-    s, n, cadre, labs, calc = place["s"], place["echelle"], place["cadre"], place["etiquettes"], place["calcule"]
+        return {"etiquettes": [], "s": None, "legende": set()}
+    s, cadre, labs, calc = place["s"], place["cadre"], place["etiquettes"], place["calcule"]
     T = Toile(d, s, *place["toile"])
     par = {lab["cle"]: lab for lab in labs if taux or not lab["cle"].startswith("critique:")}
     T.c.saveState()
@@ -336,7 +316,7 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0
             T.etiquette(lab, MUT, bord="#C7CED8")
     _axes(T, sc, x, y)
     T.c.restoreState()
-    return {"echelle": n, "etiquettes": labs, "s": s, "legende": place["legende"]}
+    return {"etiquettes": labs, "s": s, "legende": place["legende"]}
 
 
 def _sur_support(sc: Dict, lab: Dict) -> bool:

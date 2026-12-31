@@ -1015,16 +1015,17 @@ vingt modules, chacun avec son calcul et son écran, douze avec une note PDF.
 | | Quoi | Gain attendu | Risque | Preuve | État |
 |---|---|---|---|---|---|
 | A1 | Les moteurs jumeaux des assemblages (l'ancienne 7-D) : un moteur par famille pour ses deux appuis, puis les briques communes aux trois familles | 1 000 à 1 500 lignes (plafond 2 808) | du CALCUL | le témoin d'identité, les notes à l'octet | à faire |
-| A2 | Les restes sans risque : 127 imports, variables et textes inutiles ; `ndc_pdf/build.py` et sa démonstration, qu'aucune page ne charge ; les 48 unités que rien n'exécute, une à une | environ 400 lignes | nul | les suites | à faire |
-| A3 | Les petites jumelles hors assemblages : les dessins de la dalle et de la prédalle (le S2 d'`AMELIORATIONS_PAR_MODULE.md`), l'enrobage et sa fiche, les notes du garde-corps et du plancher, la lecture répétée des écrans | 300 à 500 lignes (plafond 1 228) | faible | le témoin d'identité | à faire |
-| A4 | Trois écrans de plus de 1 900 lignes dans un seul fichier (`api_web/plancher.py`, `soudures.py`, `sol.py`) : les découper par responsabilité | aucune ligne : du rangement | faible | le témoin d'identité | à faire |
-| A5 | Le démarrage : `acier/soudures/dessin.py` importe `numpy` sans s'en servir, et onze fichiers d'écran le chargent — quels écrans ne chargent `numpy` que pour cela | de la vitesse | faible | le harnais du démarrage | à instruire |
-| A6 | Deux contrôles du navigateur dont la mesure bouge d'un passage à l'autre (`MIGRATION_ETAPE_7.md`, journal) | de la confiance | nul | quatre passages | à instruire |
+| ~~A2~~ | ~~Les restes sans risque~~ : les imports, variables et textes inutiles ; `ndc_pdf/build.py` et sa démonstration ; les unités que rien n'exécute, retirées quand rien ne les alimente, éprouvées sinon (`tests/test_branches_rares.py`) | 1 571 lignes pour A2 à A5 ensemble | nul | les suites | **fait** le 30/12/2026 : `aba6e107`, `714cc8d1` |
+| ~~A3~~ | ~~Les petites jumelles hors assemblages~~ : la liste des éléments d'une note, son identification, les formules du béton armé, les traits des dessins, les dessins de la dalle et de la prédalle (le S2 d'`AMELIORATIONS_PAR_MODULE.md`), le gabarit des notes A3 et A4 paysage — chacun écrit une fois (`MODULES_SITE.md`, § 3) | dans les 1 571 | faible | le témoin d'identité | **fait** le 30/12/2026 : `783ac78d`, `27da42eb` |
+| ~~A4~~ | ~~Trois écrans de plus de 1 900 lignes dans un seul fichier~~ : `api_web/plancher.py`, `soudures.py` et `sol.py` découpés par sujet (la saisie, les fenêtres, le résultat, les mots) ; le plus long a 1 331 lignes | aucune ligne : du rangement | faible | le témoin d'identité | **fait** le 30/12/2026 : `714cc8d1` |
+| ~~A5~~ | ~~Le démarrage~~ : le flambement, le choix de profilé, le catalogue et les bibliothèques Acier et « Autres » s'ouvrent sans `numpy` — les contours des profilés se construisent sans lui (`acier/profiles/contours.py`). Cinq modules sur vingt s'ouvrent encore avec lui : ils calculent avec | de la vitesse, et un second lecteur du catalogue en moins | faible | les 1 419 contours au bit près | **fait** le 30/12/2026 : `38d7ac44`, `0204521f` |
+| ~~A6~~ | ~~Deux contrôles du navigateur dont la mesure bouge d'un passage à l'autre~~ : un texte photographié avant d'être peint se relit ; le nombre d'étiquettes d'un dessin quitte le nom du contrôle | de la confiance | nul | le parcours entier | **fait** le 30/12/2026 : `714cc8d1` |
 | A7 | L'étude des cornières (`docs/acier/corniere_excel/`) : 65 scripts, 7 783 lignes d'outils que ni le site ni les tests ne lisent — les garder (une preuve rejouable) ou les archiver sous une étiquette | jusqu'à 7 783 lignes hors tests | nul pour le site | — | **au propriétaire** |
 | A8 | Les maquettes : leur générateur (`site/maquettes/`, 922 lignes) et la maquette du plancher (`docs/plancher/maquette/`, 604 lignes) — à garder tant qu'elles préparent un écran, à archiver ensuite | jusqu'à 1 526 lignes hors tests | nul pour le site | — | **au propriétaire** |
 
-A1 à A3 retireraient 1 700 à 2 400 lignes du site (1,1 à 1,6 %). A7 et A8 en retireraient jusqu'à 9 309 des outils,
-sans toucher au site.
+A2 à A6 sont faits en une livraison (`mesures/2026-12-30_rangement_de_nuit.md`) : 1 571 lignes de moins sur le site
+(1,0 %), rien de changé à l'écran ni dans les notes. A1 en retirerait encore 1 000 à 1 500. A7 et A8 en retireraient
+jusqu'à 9 309 des outils, sans toucher au site.
 
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
@@ -1049,8 +1050,8 @@ tombées avec la migration.
    (`DESSIN_CLIQUABLE_ETUDE.md`).
 7. **Les hourdis** : les autres marques, les découpes, un module « choix de hourdis », les torons sur la coupe (§ 2).
 8. **Le feu des poteaux et des voiles** (question 5).
-9. **Le démarrage plus rapide** (§ 3, et A5 ci-dessus).
-10. **Les améliorations par module** : 35 à trancher, 2 à faire (`AMELIORATIONS_PAR_MODULE.md`).
+9. **Le démarrage plus rapide** (§ 3 ; A5 ci-dessus en est un premier pas).
+10. **Les améliorations par module** : 35 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 

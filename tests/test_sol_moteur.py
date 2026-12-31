@@ -1201,7 +1201,7 @@ chk(f"{n_site} fondations (les {len(CAS)} des modes 1 et 2, les {len(CAS_MODES)}
 chk(f"… ÉCART ASSUMÉ (24/12/2026) : là où l'écran écrivait 0,00 pour un k qui n'est PAS calculé ({ASSUMES['SCIA']} lignes de sondage, "
     f"{ASSUMES['zonage']} zones), le site écrit « — », et une zone se lit sur les seuls sondages calculés", ASSUMES["SCIA"] >= 3 and ASSUMES["zonage"] >= 12, ASSUMES)
 # la comparaison rougit si le site se trompe : une enveloppe d'affichage décalée d'un centième
-M_SITE, C_SITE = sys.modules["api_web.sol"], sys.modules["api_web.commun"]
+M_SITE, C_SITE = sys.modules["api_web.sol_mots"], sys.modules["api_web.commun"]
 _vrai_k = M_SITE._k
 M_SITE._k = lambda x: C_SITE.fr(x + 0.01, 2)
 try:

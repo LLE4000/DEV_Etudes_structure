@@ -390,7 +390,7 @@ def _glissement(r: Dict, x: Dict, fp: float) -> Tuple[str, Dict]:
     ks_txt = coef(g["k_s"]) if g["k_s"] is not None else "k<sub>s</sub>"
     mu_txt = coef(g["mu"]) if g["mu"] is not None else "μ"
     n_txt = saisi(g["n"]) if g["n"] is not None else "n"
-    lignes = [(f"F<sub>p,C</sub>", "précontrainte", "0,7 · f<sub>ub</sub> · A<sub>s</sub>",
+    lignes = [("F<sub>p,C</sub>", "précontrainte", "0,7 · f<sub>ub</sub> · A<sub>s</sub>",
                f"0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1{C.FINE}000", f"{kn(fp)}{NBSP}kN"),
               (gam, f"coefficient partiel, catégorie {cat} ({BO.CATEGORIES[cat]})", "EN 1993-1-8 tableau 2.1", "", coef(g["gamma"]))]
     if g["etat"] == "completer":

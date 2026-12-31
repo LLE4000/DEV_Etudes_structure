@@ -185,7 +185,7 @@ def polygone_fin(modele, n_tour: int) -> Dict:
         if reg[0] == "poly":
             ys = sorted(y_bord(a, z) for a in actives[r])
             return [(ys[i], ys[i + 1]) for i in range(0, len(ys) - 1, 2)]
-        (qy, qz), (dy, dz) = reg[1], reg[2]
+        qz, (dy, dz) = reg[1][1], reg[2]
         if abs(dz) < 1e-15:                                     # droite horizontale : à gauche de +y, z > q_z
             return [(-math.inf, math.inf)] if (zm - qz) * dy > 0.0 else []
         yb_ = y_demi(reg[1], reg[2], z)

@@ -11,8 +11,8 @@ connaît pas vivent dans site/web/css/site.css (« v » : .status.v, .chip.v, .p
 CE QUE LA GARDE BALAIE, sans liste écrite à la main : TOUS les appels des deux lignes à jauge du code commun
 (``commun.ligne_res``, ``commun.ligne_verif``) dans api_web/*.py, lus dans l'arbre syntaxique. Pour chaque appel, l'argument
 ``niv`` (la classe de la jauge) est RÉSOLU jusqu'à ses valeurs littérales : une chaîne, les deux branches d'un « a if c else
-b », une variable locale (toutes ses affectations), un paramètre (tous les appels de la fonction dans le module, et sa valeur
-par défaut), une table de niveaux (les valeurs d'un dict, ``table[k]``, ``table.get(k, défaut)``, un élément de ses tuples),
+b », une variable locale (toutes ses affectations), un paramètre (tous les appels de la fonction, dans son module et dans les
+autres modules api_web, et sa valeur par défaut), une table de niveaux (les valeurs d'un dict, ``table[k]``, ``table.get(k, défaut)``, un élément de ses tuples),
 une fonction du module ou d'un autre module api_web (toutes ses valeurs rendues — ``C.niveau``, ``_niv``, ``M.niveau``…).
 Un ``niv`` qu'elle ne sait pas résoudre est une FAUTE (la garde ne devine pas). Un appel dont le taux est ``None`` écrit ne
 dessine pas de jauge (``ligne_verif`` n'en pose pas ; ``ligne_res`` la laisse vide) : ses classes ne demandent rien.
@@ -92,6 +92,18 @@ class Module:
 class Resolveur:
     def __init__(self):
         self.mods = {os.path.basename(c)[:-3]: Module(os.path.basename(c)[:-3], c) for c in sorted(glob.glob(os.path.join(API, "*.py")))}
+        self.appels = [(m, n) for m in self.mods.values() for n in ast.walk(m.arbre) if isinstance(n, ast.Call)]
+
+    def _appels_de(self, m, fn):
+        """[(module, appel)] de la fonction ``fn`` du module ``m`` : dans son module (« f(x) », « self.f(x) »), et dans les
+        autres par leur nom d'emprunt (« SM._ligne(x) » : un écran découpé en plusieurs fichiers, 30/12/2026)."""
+        for m2, n in self.appels:
+            f = n.func
+            if m2 is m and isinstance(f, ast.Name) and f.id == fn.name:
+                yield m2, n
+            elif isinstance(f, ast.Attribute) and f.attr == fn.name and isinstance(f.value, ast.Name) and (
+                    m2 is m and f.value.id == "self" or m2.alias.get(f.value.id) == m.nom):
+                yield m2, n
 
     # -- une valeur : ce que l'expression peut valoir (des chaînes ; None : pas une classe)
     def valeurs(self, m: Module, e, fn, pile=()):
@@ -206,19 +218,16 @@ class Resolveur:
         if nom in defauts:
             out |= self.valeurs(m, defauts[nom], None, pile)
         appels = 0
-        for n in ast.walk(m.arbre):
-            if isinstance(n, ast.Call) and ((isinstance(n.func, ast.Name) and n.func.id == fn.name)
-                                            or (isinstance(n.func, ast.Attribute) and n.func.attr == fn.name
-                                                and isinstance(n.func.value, ast.Name) and n.func.value.id == "self")):
-                appels += 1
-                decal = 1 if pos and pos[0] == "self" else 0
-                k = next((kw.value for kw in n.keywords if kw.arg == nom), None)
-                if k is None and nom in pos and pos.index(nom) - decal < len(n.args):
-                    k = n.args[pos.index(nom) - decal]
-                if k is not None:
-                    out |= self.valeurs(m, k, m.fonction_de(n), pile)
+        for m2, n in self._appels_de(m, fn):
+            appels += 1
+            decal = 1 if pos and pos[0] == "self" else 0
+            k = next((kw.value for kw in n.keywords if kw.arg == nom), None)
+            if k is None and nom in pos and pos.index(nom) - decal < len(n.args):
+                k = n.args[pos.index(nom) - decal]
+            if k is not None:
+                out |= self.valeurs(m2, k, m2.fonction_de(n), pile)
         if not appels and nom not in defauts:
-            raise NonResolu(f"{m.nom} : le paramètre {nom} de {fn.name} (aucun appel dans le module)")
+            raise NonResolu(f"{m.nom} : le paramètre {nom} de {fn.name} (aucun appel)")
         return out
 
     def _table(self, m, e, fn, pile):
@@ -270,24 +279,15 @@ class Resolveur:
         variable, ce que rend une fonction)."""
         pos = [a.arg for a in fn.args.posonlyargs + fn.args.args]
         out = []
-        for m2 in self.mods.values():
-            for n in ast.walk(m2.arbre):
-                if not isinstance(n, ast.Call):
-                    continue
-                f = n.func
-                vise = ((m2 is m and isinstance(f, ast.Name) and f.id == fn.name)
-                        or (isinstance(f, ast.Attribute) and f.attr == fn.name and isinstance(f.value, ast.Name)
-                            and m2.alias.get(f.value.id) == m.nom))
-                if not vise:
-                    continue
-                k = next((kw.value for kw in n.keywords if kw.arg == nom), None)
-                if k is None and nom in pos and pos.index(nom) < len(n.args):
-                    k = n.args[pos.index(nom)]
-                if k is None:
-                    raise NonResolu(f"{m2.nom} l. {n.lineno} : {fn.name} appelé sans {nom}")
-                for x in self._modules_de(m2, k, m2.fonction_de(n), ()):
-                    if x not in out:
-                        out.append(x)
+        for m2, n in self._appels_de(m, fn):
+            k = next((kw.value for kw in n.keywords if kw.arg == nom), None)
+            if k is None and nom in pos and pos.index(nom) < len(n.args):
+                k = n.args[pos.index(nom)]
+            if k is None:
+                raise NonResolu(f"{m2.nom} l. {n.lineno} : {fn.name} appelé sans {nom}")
+            for x in self._modules_de(m2, k, m2.fonction_de(n), ()):
+                if x not in out:
+                    out.append(x)
         if not out:
             raise NonResolu(f"{m.nom} : le paramètre {nom} de {fn.name} (aucun appel)")
         return out

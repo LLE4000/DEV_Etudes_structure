@@ -31,7 +31,6 @@ from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
-from api_web import commun as C  # noqa: E402
 from api_web import note_profil_page as PG  # noqa: E402
 from api_web import profil as P  # noqa: E402
 from api_web import profil_mots as M  # noqa: E402

@@ -4,7 +4,8 @@ cornières), creux (ronds, carrés, rectangulaires) et reconstitués (PRS,
 plats, ronds pleins). Pur numpy, aucune dépendance de calcul : tout ce que
 le catalogue affiche est CALCULÉ ici depuis les dimensions, par intégration
 exacte du contour (formule de Green sur le polygone, congés discrétisés),
-sauf ce qui est dit approché dans le nom de la grandeur.
+sauf ce qui est dit approché dans le nom de la grandeur. Les contours
+eux-mêmes se construisent dans ``contours.py``, sans numpy.
 
 Conventions (EN 1993-1-1 §1.7) : l'axe y-y est l'axe FORT, horizontal,
 parallèle aux semelles ; l'axe z-z est vertical, dans l'âme. Un point de la
@@ -15,7 +16,7 @@ cm², cm⁴, cm³, cm, kg/m comme les tables des fabricants.
 Grandeurs et méthodes :
 - A, centre de gravité, I_y, I_z, I_yz, axes principaux (α, I_u, I_v) :
   formule de Green sur le contour fermé (exacte sur le polygone, les arcs
-  de congé étant discrétisés à ``N_ARC`` segments par arc : erreur relative
+  de congé étant discrétisés à ``contours.N_ARC`` segments par arc : erreur relative
   sur l'aire d'un congé < 10⁻⁴) ;
 - W_el : I / distance de la fibre extrême (module MINIMAL des deux côtés) ;
 - W_pl : axe neutre plastique par bissection, moments statiques des deux
@@ -43,157 +44,17 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from acier import ecriture as ECR
-
 RHO_ACIER = 7850.0          # kg/m³ — EN 1991-1-1 Tab. A.4 (acier)
-N_ARC = 36                  # segments par arc de congé (erreur d'aire d'un quart de cercle ≈ 2,5·10⁻⁴·r²)
-PENTE_IPN = 0.14            # pente intérieure des semelles IPN (DIN 1025-1)
-PENTE_UPN = 0.08            # pente intérieure des semelles UPN (DIN 1026-1), h ≤ 300
-PENTE_UPN_GRAND = 0.05      # UPN 320 à 400
 
 Point = Tuple[float, float]
 
 
-# ======================================================================= contours
-def arrondir(points: Sequence[Point], rayons: Sequence[float], n: int = N_ARC) -> np.ndarray:
-    """Contour fermé dont chaque sommet de rayon > 0 est remplacé par un arc
-    tangent aux deux côtés qui s'y rencontrent (congé rentrant comme
-    arrondi sortant : même construction). Les sommets sont donnés dans
-    l'ordre du contour ; le résultat est un tableau (N, 2) fermé
-    implicitement (le dernier point ne répète pas le premier)."""
-    pts = [np.asarray(p, dtype=float) for p in points]
-    m = len(pts)
-    out: List[np.ndarray] = []
-    for i, p in enumerate(pts):
-        r = float(rayons[i]) if i < len(rayons) else 0.0
-        if r <= 0.0:
-            out.append(p)
-            continue
-        u = p - pts[i - 1]
-        v = pts[(i + 1) % m] - p
-        u /= np.linalg.norm(u)
-        v /= np.linalg.norm(v)
-        cos_phi = float(np.clip(np.dot(-u, v), -1.0, 1.0))
-        phi = math.acos(cos_phi)                      # angle intérieur entre les deux côtés
-        if phi < 1e-9 or abs(phi - math.pi) < 1e-9:
-            out.append(p)
-            continue
-        d = r / math.tan(phi / 2.0)                   # distance des points de tangence au sommet
-        bis = -u + v
-        bis /= np.linalg.norm(bis)
-        centre = p + bis * (r / math.sin(phi / 2.0))
-        t1 = p - u * d
-        t2 = p + v * d
-        a1 = math.atan2(t1[1] - centre[1], t1[0] - centre[0])
-        a2 = math.atan2(t2[1] - centre[1], t2[0] - centre[0])
-        da = (a2 - a1 + math.pi) % (2 * math.pi) - math.pi
-        for k in range(n + 1):
-            a = a1 + da * k / n
-            out.append(centre + r * np.array([math.cos(a), math.sin(a)]))
-    return np.array(out)
-
-
-def cercle(rayon: float, centre: Point = (0.0, 0.0), n: int = 180, sens: int = 1) -> np.ndarray:
-    """Contour circulaire discrétisé (n segments), sens +1 trigonométrique,
-    −1 horaire (trou). Le rayon est corrigé pour que l'aire du polygone
-    soit celle du disque (r_p = r·√(2π/(n·sin(2π/n))))."""
-    rp = rayon * math.sqrt(2 * math.pi / (n * math.sin(2 * math.pi / n)))
-    a = np.arange(n) * (2 * math.pi / n) * sens
-    return np.column_stack([centre[0] + rp * np.cos(a), centre[1] + rp * np.sin(a)])
-
-
-def contour_I(h: float, b: float, tw: float, tf: float, r: float = 0.0) -> np.ndarray:
-    """I ou H à ailes parallèles (IPE, HE, HD, HL, HP, PRS avec r = 0) :
-    quatre congés de rayon r à la jonction âme-semelle."""
-    pts = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf),
-           (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf), (b / 2, h / 2), (-b / 2, h / 2),
-           (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)]
-    ray = [0, 0, 0, r, r, 0, 0, 0, 0, r, r, 0]
-    return arrondir(pts, ray)
-
-
-def contour_I_conique(h: float, b: float, tw: float, tf: float, r1: float, r2: float,
-                      pente: float = PENTE_IPN) -> np.ndarray:
-    """I à semelles coniques (IPN) : faces intérieures des semelles inclinées
-    de ``pente``, épaisseur t_f mesurée à b/4 de l'axe de l'âme (DIN 1025-1),
-    congé r1 à l'âme, arrondi r2 au bout de la semelle."""
-    e_bout = tf - pente * (b / 4)                 # épaisseur au bout de la semelle
-    e_ame = tf + pente * (b / 4 - tw / 2)         # épaisseur contre l'âme
-    pts = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + e_bout), (tw / 2, -h / 2 + e_ame),
-           (tw / 2, h / 2 - e_ame), (b / 2, h / 2 - e_bout), (b / 2, h / 2), (-b / 2, h / 2),
-           (-b / 2, h / 2 - e_bout), (-tw / 2, h / 2 - e_ame), (-tw / 2, -h / 2 + e_ame), (-b / 2, -h / 2 + e_bout)]
-    ray = [0, 0, r2, r1, r1, r2, 0, 0, r2, r1, r1, r2]
-    return arrondir(pts, ray)
-
-
-def contour_U(h: float, b: float, tw: float, tf: float, r: float = 0.0) -> np.ndarray:
-    """U à ailes parallèles (UPE) : dos de l'âme en y = 0, ailes vers y > 0 ;
-    deux congés r à la jonction âme-semelle. Le contour est rendu tel quel
-    (le centre de gravité est calculé ensuite)."""
-    pts = [(0.0, -h / 2), (b, -h / 2), (b, -h / 2 + tf), (tw, -h / 2 + tf),
-           (tw, h / 2 - tf), (b, h / 2 - tf), (b, h / 2), (0.0, h / 2)]
-    ray = [0, 0, 0, r, r, 0, 0, 0]
-    return arrondir(pts, ray)
-
-
-def contour_U_conique(h: float, b: float, tw: float, tf: float, r1: float, r2: float,
-                      pente: float, u: Optional[float] = None) -> np.ndarray:
-    """U à semelles coniques (UPN) : t_f mesurée à la distance ``u`` du bout
-    de la semelle — b/2 par défaut (DIN 1026-1, UPN 50 à 300 à 8 % : c'est
-    cette convention qui retrouve les aires publiées, UPN 200 → 32,2 cm²
-    contre 32,6 si t_f était prise au milieu de la partie inclinée) ;
-    (b − t_w)/2 pour les UPN 320 à 400 à 5 % (UPN 400 → 91,6 cm² publié
-    91,5). Congé r1 à l'âme, arrondi r2 au bout de la semelle."""
-    u = b / 2.0 if u is None else u
-    e_bout = tf - pente * u
-    e_ame = tf + pente * (b - tw - u)
-    pts = [(0.0, -h / 2), (b, -h / 2), (b, -h / 2 + e_bout), (tw, -h / 2 + e_ame),
-           (tw, h / 2 - e_ame), (b, h / 2 - e_bout), (b, h / 2), (0.0, h / 2)]
-    ray = [0, 0, r2, r1, r1, r2, 0, 0]
-    return arrondir(pts, ray)
-
-
-def contour_L(h: float, b: float, t: float, r1: float = 0.0, r2: float = 0.0) -> np.ndarray:
-    """Cornière : aile verticale de hauteur h (le long de z), aile horizontale
-    de largeur b (le long de y), épaisseur t ; congé r1 au talon, arrondis r2
-    aux bouts des ailes (EN 10056-1). Talon extérieur à l'origine."""
-    pts = [(0.0, 0.0), (b, 0.0), (b, t), (t, t), (t, h), (0.0, h)]
-    ray = [0, 0, r2, r1, r2, 0]
-    return arrondir(pts, ray)
-
-
-def contour_rectangle(b: float, h: float, r: float = 0.0, sens: int = 1) -> np.ndarray:
-    """Rectangle b × h centré, coins arrondis de rayon r ; sens −1 pour un
-    trou (contour horaire)."""
-    pts = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
-    c = arrondir(pts, [r, r, r, r])
-    return c if sens > 0 else c[::-1].copy()
-
-
-def rayons_creux(t: float, norme: str) -> Tuple[float, float]:
-    """Rayons extérieur et intérieur des coins d'un creux carré ou
-    rectangulaire : EN 10210-2 (fini à chaud) r_ext = 1,5·t, r_int = 1,0·t ;
-    EN 10219-2 (formé à froid) r_ext = 2·t (t ≤ 6), 2,5·t (6 < t ≤ 10),
-    3·t (t > 10), r_int = r_ext − t."""
-    if norme == "EN 10210":
-        return 1.5 * t, 1.0 * t
-    if norme == "EN 10219":
-        re = 2.0 * t if t <= 6.0 else (2.5 * t if t <= 10.0 else 3.0 * t)
-        return re, re - t
-    raise ValueError(f"norme de creux inconnue : {ECR.repete(norme)}")
-
-
-def contours_creux_rect(b: float, h: float, t: float, r_ext: float, r_int: float) -> List[np.ndarray]:
-    """Creux rectangulaire : contour extérieur (trigonométrique) et trou (horaire)."""
-    return [contour_rectangle(b, h, r_ext, +1), contour_rectangle(b - 2 * t, h - 2 * t, r_int, -1)]
-
-
-def contours_creux_rond(d: float, t: float) -> List[np.ndarray]:
-    """Creux circulaire : cercle extérieur et trou."""
-    return [cercle(d / 2, sens=+1), cercle(d / 2 - t, sens=-1)]
-
-
 # ======================================================================= intégration
+def _tableaux(rings: Sequence[Sequence[Point]]) -> List[np.ndarray]:
+    """Les contours (listes de points, ``contours.py``) en tableaux (N, 2)."""
+    return [np.asarray(r, dtype=float) for r in rings]
+
+
 def _moments(ring: np.ndarray) -> Dict[str, float]:
     """Intégrales de Green sur un contour fermé (signées par l'orientation) :
     A, ∫y, ∫z, ∫y², ∫z², ∫yz."""
@@ -234,9 +95,10 @@ def _decouper(ring: np.ndarray, axe: int, c: float, garder_sup: bool) -> np.ndar
     return np.array(out) if len(out) >= 3 else np.zeros((0, 2))
 
 
-def module_plastique(rings: Sequence[np.ndarray], axe_flexion: str) -> Tuple[float, float]:
+def module_plastique(rings: Sequence[Sequence[Point]], axe_flexion: str) -> Tuple[float, float]:
     """W_pl autour de y (axe_flexion = 'y', ligne neutre horizontale z = z0)
     ou de z : (W_pl en mm³, position de l'axe neutre plastique en mm)."""
+    rings = _tableaux(rings)
     coord = 1 if axe_flexion == "y" else 0          # coordonnée perpendiculaire à l'axe
     tot = _somme(rings)
     A = tot["A"]
@@ -263,11 +125,12 @@ def module_plastique(rings: Sequence[np.ndarray], axe_flexion: str) -> Tuple[flo
     return abs(S), c0
 
 
-def proprietes(rings: Sequence[np.ndarray], plastique: bool = True) -> Dict[str, float]:
+def proprietes(rings: Sequence[Sequence[Point]], plastique: bool = True) -> Dict[str, float]:
     """Propriétés géométriques d'une section (mm) : aire, centre de gravité
     (yc, zc dans le repère du contour), I_y, I_z, I_yz, axes principaux,
     modules élastiques minimaux, modules plastiques, rayons de giration,
     distances aux fibres extrêmes, périmètre extérieur."""
+    rings = _tableaux(rings)
     tot = _somme(rings)
     A = tot["A"]
     yc, zc = tot["Sy"] / A, tot["Sz"] / A
@@ -324,7 +187,7 @@ def aires_cisaillement(famille: str, h: float, b: float, tw: float, tf: float, r
 
 
 # ======================================================================= torsion : Saint-Venant
-def _interieur(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray) -> np.ndarray:
+def _interieur(rings: Sequence[Sequence[Point]], Y: np.ndarray, Z: np.ndarray) -> np.ndarray:
     """Parité des croisements (even-odd) : points (Y, Z) intérieurs à l'union
     des contours (un trou, de parité opposée, est exclu)."""
     inside = np.zeros(Y.shape, dtype=bool)
@@ -341,7 +204,7 @@ def _interieur(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray) -> np.
     return inside
 
 
-def _sur_le_bord(rings: Sequence[np.ndarray], yc: np.ndarray, zc: np.ndarray, tol: float = 1e-9) -> np.ndarray:
+def _sur_le_bord(rings: Sequence[Sequence[Point]], yc: np.ndarray, zc: np.ndarray, tol: float = 1e-9) -> np.ndarray:
     """Les nœuds (yc[i], zc[j]) de la grille posés SUR une arête du contour, à ``tol`` (mm) près."""
     sur = np.zeros((len(yc), len(zc)), dtype=bool)
     for ring in rings:
@@ -355,7 +218,7 @@ def _sur_le_bord(rings: Sequence[np.ndarray], yc: np.ndarray, zc: np.ndarray, to
     return sur
 
 
-def _noeuds(rings: Sequence[np.ndarray], pas: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _noeuds(rings: Sequence[Sequence[Point]], pas: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """La grille carrée de pas ``pas`` qui déborde le contour d'un pas : ses nœuds (Y, Z) et le masque de ceux qui sont DANS
     la section. Un nœud posé SUR le contour EST le bord (φ = 0) : il n'y est pas."""
     pts = np.vstack(rings)
@@ -367,7 +230,7 @@ def _noeuds(rings: Sequence[np.ndarray], pas: float) -> Tuple[np.ndarray, np.nda
     return Y, Z, _interieur(rings, Y, Z) & ~_sur_le_bord(rings, yc, zc)
 
 
-def _distances_bord(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray, masque: np.ndarray,
+def _distances_bord(rings: Sequence[Sequence[Point]], Y: np.ndarray, Z: np.ndarray, masque: np.ndarray,
                     pas: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Pour chaque cellule intérieure et chaque direction (+y, −y, +z, −z) :
     la distance au bord VRAI de la section le long de la ligne de grille,
@@ -414,7 +277,7 @@ def _distances_bord(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray, m
     return dE, dW, dN, dS
 
 
-def torsion_saint_venant(rings: Sequence[np.ndarray], pas: float, tol: float = 1e-9,
+def torsion_saint_venant(rings: Sequence[Sequence[Point]], pas: float, tol: float = 1e-9,
                          max_iter: Optional[int] = None, solveur: Optional[Callable] = None) -> float:
     """Constante de torsion I_t (mm⁴) d'une section OUVERTE (simplement
     connexe) : fonction de Prandtl φ, ∇²φ = −2 à l'intérieur, φ = 0 sur le

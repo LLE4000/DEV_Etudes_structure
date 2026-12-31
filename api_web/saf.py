@@ -42,6 +42,7 @@ from saf.fondation_grue import verification as V
 from . import commun as C
 from . import dessin_formats as DF
 from . import dessin_saf as DS
+from . import elements as EL
 from . import etabli_compact as E
 from . import saf_armatures as SA
 from . import saf_bandes as SB
@@ -68,11 +69,7 @@ def normaliser(etat: Dict) -> Dict:
     """L'état reçu de l'écran (ou d'un fichier .stab) relu par le moteur : chaque projet contrôlé, la fondation ouverte
     valide. Le carnet n'est jamais dans la note."""
     fs = [PR.lire(f) for f in (etat or {}).get("fondations") or []] or [PR.nouveau("F1")]
-    try:
-        actif = int((etat or {}).get("actif") or 0)
-    except (TypeError, ValueError):
-        actif = 0
-    return {"version": 1, "fondations": fs, "actif": min(max(0, actif), len(fs) - 1)}
+    return {"version": 1, "fondations": fs, "actif": EL.rang((etat or {}).get("actif"), fs)}
 
 
 def _f(etat: Dict) -> Dict:
@@ -89,40 +86,10 @@ def _indice(x, n: int) -> int:
     return i
 
 
-def _nom_libre(fs: List[Dict]) -> str:
-    pris = {f.get("nom") for f in fs}
-    k = len(fs) + 1
-    while f"F{k}" in pris:
-        k += 1
-    return f"F{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les fondations de la note : en ouvrir une, en ajouter, en copier une (la copie s'insère après), en supprimer une
     (jamais la dernière)."""
-    fs = etat["fondations"]
-
-    def rang(x):
-        try:
-            return min(max(0, int(x)), len(fs) - 1)
-        except (TypeError, ValueError):
-            return 0
-    if action == "activer":
-        etat["actif"] = rang(index)
-    elif action == "ajouter":
-        fs.append(PR.nouveau(_nom_libre(fs)))
-        etat["actif"] = len(fs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else rang(index)
-        c = copy.deepcopy(fs[i])
-        c["nom"] = _nom_libre(fs)
-        fs.insert(i + 1, c)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(fs) > 1:
-        i = rang(index)
-        del fs[i]
-        if etat["actif"] > i or etat["actif"] >= len(fs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "fondations", action, index, lambda fs: PR.nouveau(EL.nom_libre(fs, "F")), lambda _f, fs: EL.nom_libre(fs, "F"))
 
 
 # ------------------------------------------------------------------ la saisie

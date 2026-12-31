@@ -216,7 +216,6 @@ def carte(el: Dict, fer: Dict, ef: Dict, sc: Optional[Dict]) -> str:
     if fer.get("hors_domaine"):
         rows = C.ligne_verif("Armatures", C.esc(fer["hors_domaine"]), None, "v", etat_txt="non vérifié")
         return E.bloc(3, "Armatures", "warn", "À vérifier", "", rows, theme=True, calcul="a0")
-    res = fer["res"]
     rows = C.ligne_verif("Treillis", C.esc(treillis(el)), None, "c", calcul="a0", etat_txt="choisi")
     for sens, _ in SENS:
         g = groupe_bandes(fer, ef, sens)

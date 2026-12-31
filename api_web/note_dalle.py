@@ -34,10 +34,8 @@ CE QUE LE SITE AJOUTE À LA PLANCHE (le kit ne le sait pas) :
 
 Plusieurs dalles : une note, une planche par section, dans l'ordre des dalles, réunies dans un seul document.
 """
-import base64
 import copy
 import html
-import os
 import re
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -46,6 +44,7 @@ from beton.dalle import entree as EN
 from beton.dalle import moteur as MO
 
 from . import dalle_predalle as AP
+from . import note_commune as NCO
 
 ETAT_INCOMPLET = "Données incomplètes"
 PARTIE = "Dalles en béton armé"
@@ -531,33 +530,15 @@ def pdf(etat: Dict, infos: Optional[Dict] = None) -> bytes:
     """La note PDF (octets) : garde A4 portrait + une planche A4 paysage par section (une page, ou plusieurs quand elle
     se poursuit). Ce qui déborderait encore (un texte plus haut qu'une colonne entière, le panneau de gauche) est
     REFUSÉ avec un message : ce qui sort de la page serait perdu sans un mot — jamais une note tronquée."""
-    import tempfile
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_dalle_")
-    os.close(fd)
-    try:
-        d = document(etat, infos, chemin)
-        if d.warnings:
-            raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas "
-                             "tronquée.")
-        d.save()
-        with open(chemin, "rb") as f:
-            return f.read()
-    finally:
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+    d = document(etat, infos, None)
+    if d.warnings:
+        raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas "
+                         "tronquée.")
+    return d.octets()
 
 
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle). ``infos`` :
     {nom, chantier, indice, date} de la note du site → la page de garde (projet, partie, indice, date)."""
-    infos = dict(infos or {})
-    nom = str(infos.get("nom") or "").strip() or (etat["dalles"][0].get("nom") or "Dalles")
-    chantier = str(infos.get("chantier") or "").strip()
-    doc = {"nom_projet": chantier or nom, "partie": nom if chantier else PARTIE,
-           "indice": str(infos.get("indice") or "A"), "date": str(infos.get("date") or "")}
-    octets = pdf(copy.deepcopy(etat), doc)
-    from . import commun as C
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    nom = NCO.texte((infos or {}).get("nom")) or etat["dalles"][0].get("nom") or "Dalles"
+    return NCO.fichier(nom, pdf(copy.deepcopy(etat), NCO.infos_doc(nom, infos, PARTIE)))

@@ -31,7 +31,8 @@ Streamlit, et qu'il **affiche les mêmes chiffres**.
 
 | Fichier | Rôle |
 |---|---|
-| `api_web/soudures.py` | le module du site : état de la note (des cas), saisie, résultat, fenêtres de calcul, sélecteurs, vues |
+| `api_web/soudures.py` | le module du site : état de la note (des cas), gorges, sélecteurs, réponse de l'écran |
+| `api_web/soudures_mots.py`, `soudures_saisie.py`, `soudures_ecriture.py`, `soudures_resultat.py` | les menus, les bornes et les nombres ; les champs ; ce qu'un geste sur la phrase écrit ; le verdict, les tableaux, les vues (30/12/2026 : un fichier par sujet) |
 | `site/web/css/modules/soudures.css` | ce que l'établi ajoute à la charte : tableaux de la toile, cartes des cordons libres |
 | `tests/test_api_web_soudures.py` | la parité avec l'écran Streamlit (rejoué), ce que le site affiche, les refus, les mutations |
 | `docs/acier/SOUDURES_SITE.md` | ce document |

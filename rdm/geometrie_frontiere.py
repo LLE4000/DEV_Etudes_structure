@@ -115,7 +115,7 @@ class _Sommets:
         return len(self.points) - 1
 
 
-def _droite_dans_boite(q: GP.Point, d: GP.Point, b: Tuple[float, float, float, float]):
+def droite_dans_boite(q: GP.Point, d: GP.Point, b: Tuple[float, float, float, float]):
     """Le segment de la droite (q, d) intérieur à la boîte b (Liang-Barsky), orienté selon d ; None s'il n'y en a pas."""
     lo, hi = -math.inf, math.inf
     for k, (mn, mx) in enumerate(((b[0], b[1]), (b[2], b[3]))):
@@ -149,7 +149,7 @@ class Arrangement:
         aretes: List[Tuple[object, int]] = []
         for i, r in enumerate(self.regions):
             if r.demi_plan is not None:
-                s = _droite_dans_boite(r.demi_plan[0], r.demi_plan[1], cadre) if fermees else None
+                s = droite_dans_boite(r.demi_plan[0], r.demi_plan[1], cadre) if fermees else None
                 if s is not None:
                     aretes.append((s, i))
             else:

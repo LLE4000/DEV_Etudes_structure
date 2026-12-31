@@ -362,7 +362,7 @@ MRT = "Télescopique rotatif (type MRT 2150) · levage sur stabilisateurs"
 
 def blocs(e):
     """{titre : (son taux, sa couleur, le texte lu de ses lignes)} des blocs d'appuis de l'écran."""
-    return {b[0]: (b[2], b[5], lu(b[1])) for b in W._blocs_appuis(e, cas(e), W._calculer(e, cas(e)))}
+    return {b[0]: (b[2], b[5], lu(b[1])) for b in W.PR._blocs_appuis(e, cas(e), W._calculer(e, cas(e)))}
 
 
 def b14_bord():
@@ -1477,7 +1477,7 @@ def b10_autres():
     file_ = note(*d, (["charges", "+"], "lineaire"), (["charges", 0, "p"], "60"))
     stock = note(*d, (["charges", "+"], "surfacique"), (["charges", 0, "q"], "90"))
     vide = note(*hourdis("9", "SP 200-4X"), (["plancher", "q_presentes"], "30"))
-    ta, tb, tf, ts, tv = (lu(W._messages(cas(x), W._calculer(x, cas(x)))) for x in (nu, deux, file_, stock, vide))
+    ta, tb, tf, ts, tv = (lu(W.PR._messages(cas(x), W._calculer(x, cas(x)))) for x in (nu, deux, file_, stock, vide))
     boutons = ["Proposer une filière" in lu(W.resultat(x)["donnees"]) for x in (nu, deux, file_, stock, vide)]
     return (ta == CONSEIL_APPUI + "." and tb == f"{CONSEIL_APPUI} ; {CONSEIL_FILE}"
             and tf.endswith("File d'étais : décrire chaque étai comme un étançon (section 3 « Charges »), puis proposer une filière dessous.") and CONSEIL_FILIERE not in tf + ts + tv
@@ -1520,7 +1520,7 @@ def b10_relation(n=80):
             continue
         c = W._calculer(e, cas(e))
         groupes = OP.groupes_en_defaut(cas(e), r, c["plancher"], c["index"])
-        t = lu(W._conseil(cas(e), r, groupes))
+        t = lu(W.PR._conseil(cas(e), r, groupes))
         appuis = [c for c in cas(e)["charges"] if c["type"] in ("engin", "ponctuel")]
         exiges = [v["objet"].split(" sous ")[-1] for v in r["verifications"] if v["statut"] == "nok" and v["taux"] is None]
         sur_file, sur_appui = [x for x in exiges if x.startswith("F")], [x for x in exiges if not x.startswith("F")]

@@ -11,7 +11,7 @@ Les règles sont celles du calcul de référence (tests/fondation_grue_ref.py), 
   SAF du bureau.
 """
 import math
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 Point = Tuple[float, float]
 TOLERANCE = 1e-3                 # 1 mm : bord sur bord admis, deux nœuds confondus

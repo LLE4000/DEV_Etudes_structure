@@ -35,7 +35,6 @@ sys.path.insert(0, RACINE)
 
 from acier.soudures import doublons as DBL  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
-from acier.soudures import schemas as SC  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 from api_web import soudures_dessin as SD  # noqa: E402
 

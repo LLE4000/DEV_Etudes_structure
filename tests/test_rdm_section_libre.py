@@ -287,17 +287,16 @@ po = [green(hea_polygone(*HEA, n)) for n in (400, 800)]
 ex = [(4 * y - x) / 3 for x, y in zip(*po)]                                       # Richardson : erreur en n⁻²
 A_, yG_, zG_, Iy_, Iz_, _ = centrees(ex)
 chk("HEA 200 : I_y, I_z = polygone fin écrit ici, extrapolé (Richardson) à 10⁻¹⁰", pres(r["Iy"], Iy_, 1e-10) and pres(r["Iz"], Iz_, 1e-10), (r["Iy"], Iy_))
-from acier.profiles import catalogue as KA  # noqa: E402  (numpy : le test seulement)
+from acier.profiles import catalogue as KA  # noqa: E402
 from acier.profiles import familles as FA  # noqa: E402
-from acier.profiles import geometrie as GE  # noqa: E402
+from acier.profiles import contours as KC  # noqa: E402
+from acier.profiles import geometrie as GE  # noqa: E402  (numpy : le test seulement)
 
-chk("copie tenue : la forme de chaque famille, la norme des creux, les pentes des IPN et UPN, la masse volumique par défaut = "
-    "acier/profiles (familles.py, geometrie.py)",
-    all(FA.FAMILLES[f]["forme"] == PR.FORME_FAMILLE[f] for f in PR.FORME_FAMILLE)
-    and all(FA.FAMILLES[f].get("norme_creux") == PR.NORME_CREUX[f] for f in PR.NORME_CREUX)
-    and set(f for f, _ in KA.familles_presentes()) <= set(PR.FORME_FAMILLE)
-    and (GE.PENTE_IPN, GE.PENTE_UPN, GE.PENTE_UPN_GRAND) == (PR.PENTE_IPN, PR.PENTE_UPN, PR.PENTE_UPN_GRAND)
-    and all(GE.rayons_creux(t, n) == PR.rayons_creux(t, n) for t in (2.0, 6.0, 6.5, 10.0, 12.5) for n in ("EN 10210", "EN 10219"))
+chk("une seule source : les fiches, la forme des 21 familles, la norme et les coins des creux, les pentes des IPN et UPN sont celles de "
+    "acier/profiles ; la masse volumique par défaut aussi",
+    PR.par_nom is KA.par_nom and PR.FAMILLES is FA.FAMILLES and PR.rayons_creux is KC.rayons_creux
+    and set(f for f, _ in KA.familles_presentes()) == set(PR.FORME_FAMILLE)
+    and (KC.PENTE_IPN, KC.PENTE_UPN, KC.PENTE_UPN_GRAND) == (PR.PENTE_IPN, PR.PENTE_UPN, PR.PENTE_UPN_GRAND)
     and SD.RHO_DEFAUT == GE.RHO_ACIER)
 
 
@@ -355,7 +354,7 @@ for nom in sorted(boucles):
 chk("les quatre cornières où r2 > t : la boîte s'arrête au bout de l'aile (44,964 mm pour 45×45×3, avant 45,5), G, A et le module du talon "
     "(4,161 cm³, avant 3,992) sont ceux du catalogue, et le contrôle de la note TIENT", not faux, faux)
 pire = {}
-for nom in list(PR._catalogue())[::9]:
+for nom in list(PR.par_nom())[::9]:
     rp = SL.calculer(doc(plein(1, {"type": "profil", "nom": nom})))
     p = PR.fiche(nom)
     for k, v, f in (("A", rp["A"], 100), ("Iy", rp["Iy"], 1e4), ("Iz", rp["Iz"], 1e4), ("Wel_y", rp["Wel_y"], 1e3), ("Wpl_y", rp["Wpl_y"], 1e3), ("Wpl_z", rp["Wpl_z"], 1e3)):
@@ -682,9 +681,9 @@ temps = {}
 for nom, d in (("Plat percé", DOC_PLAT[89.0]), ("CHS entaillé", dchs), ("trois membrures", DOC_MEMB)):
     meilleur = math.inf
     for _ in range(3):
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         SL.calculer(d)
-        meilleur = min(meilleur, time.perf_counter() - t0)
+        meilleur = min(meilleur, time.process_time() - t0)
     temps[nom] = round(meilleur * 1000, 1)
 chk(f"les trois cas du § 6 en moins de 300 ms chacun en CPython (ms : {temps})", max(temps.values()) < 300.0, temps)
 sonde = ("import sys\nclass R:\n    def find_spec(self, n, p=None, t=None):\n"

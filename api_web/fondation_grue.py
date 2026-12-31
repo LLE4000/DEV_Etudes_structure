@@ -27,7 +27,6 @@ fondation reste intacte. L'export (RBAR, DXF, tableau) vient de ``beton/fondatio
 rien et refuse de partir quand une vérification du classeur est « PAS OK ».
 """
 import copy
-import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -44,6 +43,7 @@ from beton.fondation_grue import schemas as SC
 
 from . import commun as C
 from . import dessin_formats as DF
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "fondation_grue"
@@ -118,13 +118,6 @@ def nouvel_etat() -> Dict:
     return {"version": VERSION, "fondations": [MO.nouvelle_fondation(S8, NOM_DEFAUT)], "actif": 0}
 
 
-def _indice(x) -> int:
-    """L'indice de la fondation ouverte, lu sans faire tomber la note : un nombre entier fini, sinon la première."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        return 0
-    return int(x)
-
-
 def normaliser(etat: Dict) -> Dict:
     """L'état reçu de l'écran (ou d'un fichier .stab) relu par le moteur ; une fondation illisible lève une erreur
     claire. Une note sans fondation est une note neuve ; une note d'une version plus récente est refusée."""
@@ -133,9 +126,7 @@ def normaliser(etat: Dict) -> Dict:
         return nouvel_etat()
     if not isinstance(fondations, list):
         raise ValueError("note abîmée : « fondations » doit être une liste")
-    version = etat.get("version", VERSION)
-    if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
+    EL.refuser_plus_recente(etat.get("version"), VERSION)
     out = {"version": VERSION, "fondations": []}
     for i, f in enumerate(fondations):
         if not isinstance(f, dict):
@@ -144,7 +135,7 @@ def normaliser(etat: Dict) -> Dict:
             out["fondations"].append(MO.normaliser(f))
         except (ValueError, KeyError, TypeError) as e:
             raise ValueError(f"fondation « {f.get('nom', i + 1)} » : {e}") from None
-    out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["fondations"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["fondations"])
     return out
 
 
@@ -152,34 +143,11 @@ def _fondation(etat: Dict) -> Dict:
     return etat["fondations"][etat["actif"]]
 
 
-def _nom_libre(fs: List[Dict]) -> str:
-    pris = {f.get("nom") for f in fs}
-    k = len(fs) + 1
-    while f"F{k}" in pris:
-        k += 1
-    return f"F{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les fondations de la note : en ouvrir une, en ajouter une (du schéma de celle qui est ouverte), en copier une
     (la copie s'insère juste après), en supprimer une (jamais la dernière)."""
-    fs = etat["fondations"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(fs) - 1)
-    elif action == "ajouter":
-        fs.append(MO.nouvelle_fondation(_fondation(etat)["type"], _nom_libre(fs)))
-        etat["actif"] = len(fs) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(fs) - 1)
-        f = copy.deepcopy(fs[i])
-        f["nom"] = f"{f.get('nom') or 'Fondation'} (copie)"[:EN.NOM_MAX]
-        fs.insert(i + 1, f)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(fs) > 1:
-        i = min(max(0, _indice(index)), len(fs) - 1)
-        del fs[i]
-        if etat["actif"] > i or etat["actif"] >= len(fs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "fondations", action, index, lambda fs: MO.nouvelle_fondation(_fondation(etat)["type"], EL.nom_libre(fs, "F")),
+             "Fondation", EN.NOM_MAX)
 
 
 # ------------------------------------------------------------------ la saisie
@@ -518,7 +486,6 @@ def _cas(f: Dict) -> str:
 
 
 def _rubrique_charges(f: Dict) -> str:
-    ch = f["charges"]
     s = ""
     if f["type"] == S8:
         s += C.aide("Réactions de la grue, par pied (A, B, C, D en tournant), en kN — telles que la fiche de la grue les donne, cas par cas. "

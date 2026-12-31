@@ -332,7 +332,7 @@ def calculer(poutre: dict) -> dict:
     (``ValueError`` hors du domaine)."""
     p = EN.normaliser(poutre)
     sec = GE.section(p)
-    L, c, rho = p["L"], p["enrobage"], p["rho_acier"]
+    L, rho = p["L"], p["rho_acier"]
     # ---- le béton
     aire = sec["aire_cm2"]
     volume = aire / 1.0e4 * L

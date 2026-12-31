@@ -39,6 +39,7 @@ from typing import Callable, Dict, List
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import centieme as _f
 
 ENCRE = "#1B2230"
 BETON = "#F6F7F9"
@@ -52,10 +53,6 @@ DOUX = "#6B7480"
 POLICE = "Inter,system-ui,Arial,sans-serif"
 C45 = math.sqrt(0.5)
 MOTIF = "__MOTIF_BETON__"     # remplacé par l'identifiant du motif de chaque <svg> (svg())
-
-
-def _f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
 
 
 def _esc(t) -> str:

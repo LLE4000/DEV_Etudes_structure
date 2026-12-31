@@ -19,7 +19,6 @@ le croquis api_web/dessin_profil.section_prs), vérifié en Python ordinaire, à
 """
 import html
 import json
-import math
 import os
 import re
 import sys
@@ -30,6 +29,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import mutations as MU  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 from acier.barre import prs as PRS  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
@@ -146,7 +146,7 @@ def controles():
     P, PP, DP = mod("profil"), mod("profil_prs"), mod("dessin_profil")
     P._RESULTATS.clear()
     P._CANDIDATS.clear()
-    out = []
+    out = MU.releve()
 
     def c(nom, cond, info=""):
         out.append((nom, bool(cond), info))
@@ -422,7 +422,7 @@ def muter(nom_mod, ancien, nouveau):
         sys.modules[nom_mod] = m
         if dans_reg:
             REG._MODULES[cle] = m
-        rouges = [n for n, ok, _ in controles() if not ok]
+        rouges = MU.rouges(controles)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:

@@ -5,6 +5,8 @@ Une Frame est une colonne rectangulaire avec son propre curseur vertical :
 c'est ce qui permet des architectures très différentes (une colonne, deux
 colonnes, rail latéral, paysage) sans dupliquer la logique de contenu.
 """
+import io
+
 from reportlab.pdfgen import canvas as _canvas
 from reportlab.lib.colors import HexColor, Color
 
@@ -57,8 +59,10 @@ class Frame:
 
 class Doc:
     def __init__(self, path, page, title="Note de calcul", author=""):
+        """``path`` : le fichier à écrire ; None : le document reste en mémoire (``octets`` le rend)."""
         register_all()
-        self.c = _canvas.Canvas(path, pagesize=page)
+        self.tampon = io.BytesIO() if path is None else None
+        self.c = _canvas.Canvas(path if self.tampon is None else self.tampon, pagesize=page)
         self.c.setTitle(title)
         if author:
             self.c.setAuthor(author)
@@ -130,6 +134,11 @@ class Doc:
     def save(self):
         self.c.save()
         return self.n
+
+    def octets(self):
+        """Le document en mémoire, enregistré : ses octets."""
+        self.save()
+        return self.tampon.getvalue()
 
 
 def fit(s, f, size, wmax, mot=False, libre=False):

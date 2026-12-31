@@ -23,10 +23,8 @@ Ce que la suite prouve :
 """
 import math
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +37,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 sys.path.insert(1, ICI)
 
+import mutations as MU  # noqa: E402
 import numpy as np  # noqa: E402
 
 from saf.fondation_grue import armatures as AR  # noqa: E402
@@ -102,6 +101,7 @@ T19 dalle 10,70, bandes 0,50, SCIA = module x 1,10 en bas :
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def projet(L=8.0, h=0.5, largeur=0.5, plots=None, **k):
@@ -646,9 +646,9 @@ def complets():
         z0 = M.armatures(f, c0)
         n0 = len(appels)
         f16 = PR.lire(dict(e["fondations"][0], armatures=dict(e["fondations"][0]["armatures"], inf={"x": {"d": 16, "e": 150}, "y": {"d": 16, "e": 150}, "xy": False})))
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         z16 = M.armatures(f16, M.calculer(f16))
-        dt = time.perf_counter() - t0
+        dt = time.process_time() - t0
         f100 = PR.lire(dict(e["fondations"][0], bandes={"largeur": 1.0}))
         z100 = M.armatures(f100, M.calculer(f100))
     finally:
@@ -750,23 +750,6 @@ MUTATIONS = [
 TEMOIN = ("armatures.py", "CLES = (", "CLES = (")
 
 
-def muter(fichier, ancien, nouveau):
-    """Les contrôles rapides rejoués sur une copie du moteur où ``ancien`` est remplacé : (texte trouvé, code de sortie)."""
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules", "saf"):
-                continue
-            os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        shutil.copytree(os.path.join(RACINE, "saf"), os.path.join(tmp, "saf"), ignore=shutil.ignore_patterns("__pycache__"))
-        cible = os.path.join(tmp, "saf", "fondation_grue", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     t0 = time.time()
     rapides()
@@ -776,12 +759,7 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 6. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : le moteur recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    for fichier, ancien, nouveau, nom in MUTATIONS:
-        trouve, code = muter(fichier, ancien, nouveau)
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "le moteur recopié", ("saf",), "saf/fondation_grue")
     print("== 7. pureté")
     code = ("import sys\n"
             "class Refus:\n"

@@ -43,7 +43,7 @@ FOIS_MAX = 360
 def _familles() -> Dict[str, str]:
     """{famille en minuscules sans espace : famille du catalogue} — « hea », « ipea » (IPE A), « chsf » (CHS-F)."""
     out = {}
-    for p in PR._catalogue().values():
+    for p in PR.par_nom().values():
         f = p.get("famille")
         if f:
             out[re.sub(r"[^a-z0-9]", "", f.lower())] = f
@@ -79,11 +79,11 @@ def _profil(famille: str, nom_tape: str, taille: List[str]) -> Tuple[Optional[st
     """(nom du profilé, message) : le nom du catalogue tel qu'il est tapé (« hl 1000 a »), ou sa taille dans la famille nommée
     (« hea 200 », « li 150x90x10 ») ; sinon, pour une taille d'un seul nombre, la plus proche est proposée. (None, None) : ni
     l'un, ni l'autre."""
-    noms = [n for n, p in PR._catalogue().items() if p.get("famille") == famille]
+    noms = [n for n, p in PR.par_nom().items() if p.get("famille") == famille]
     court = lambda n: n[len(famille):] if n.startswith(famille + " ") else n.split(" ", 1)[-1].replace(" (froid)", "")   # noqa: E731
     x = C.lire_nombre(taille[0]) if len(taille) == 1 else None
     t = _sans_blanc(PH.longueur(x) if x is not None else "".join(taille))
-    nom = next((n for n in PR._catalogue() if _sans_blanc(n) == _sans_blanc(nom_tape)), None) or next((n for n in noms if _sans_blanc(court(n)) == t), None)
+    nom = next((n for n in PR.par_nom() if _sans_blanc(n) == _sans_blanc(nom_tape)), None) or next((n for n in noms if _sans_blanc(court(n)) == t), None)
     if nom is not None or x is None or not noms:
         return nom, None
     proche = min(noms, key=lambda n: abs(float(re.search(r"\d+(?:\.\d+)?", court(n)).group(0)) - x))
@@ -138,7 +138,7 @@ def executer(document: Dict, texte: str) -> Tuple[Dict, Optional[str], Optional[
         nom, msg = _profil(fam, k + "".join(args), args)
         if nom is None:
             return (document, None, msg) if msg else non
-        objets.append({"id": i, "role": "plein", "forme": {"type": "profil", "famille": PR._catalogue()[nom]["famille"], "nom": nom}, "pos": pos})
+        objets.append({"id": i, "role": "plein", "forme": {"type": "profil", "famille": PR.par_nom()[nom]["famille"], "nom": nom}, "pos": pos})
         return doc, None, None
     return non
 
@@ -177,6 +177,6 @@ def completer(texte: str, document: Optional[Dict] = None) -> List[Dict]:
                 out.append({"texte": modele, "phrase": _phrase(d2)})
     fam = _familles().get(re.sub(r"[^a-z0-9]", "", tete)) if tete else None
     if fam and not out:
-        noms = [n for n, p in PR._catalogue().items() if p.get("famille") == fam][:COMPLETIONS_MAX]
+        noms = [n for n, p in PR.par_nom().items() if p.get("famille") == fam][:COMPLETIONS_MAX]
         out = [{"texte": n.lower(), "phrase": n} for n in noms]
     return out[:COMPLETIONS_MAX]

@@ -38,9 +38,7 @@ import etats_dessins_ecran as ETATS  # noqa: E402
 import feuilles_ecran as FE  # noqa: E402
 from acier.soudures import schemas as SCH  # noqa: E402
 from api_web import biblio_poutres_dessin as BPD  # noqa: E402
-from api_web import commun as C  # noqa: E402
 from api_web import dessin_barre as DB  # noqa: E402
-from api_web import dessin_biblio_enrobage as DBE  # noqa: E402
 from api_web import dessin_formats as DF  # noqa: E402
 from api_web import dessin_kit as DK  # noqa: E402
 from api_web import dessin_plancher as DP  # noqa: E402

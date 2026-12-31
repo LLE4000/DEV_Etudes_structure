@@ -24,7 +24,6 @@ u_A = (n + z)/√2, u_B = (z − n)/√2 avec n la normale au cordon dans le pla
 la gorge est alors perpendiculaire à n (σ⊥ = effort normal / (a·l), > 0 en
 traction). Unités : mm, N, N/mm, N/mm².
 """
-import math
 from dataclasses import dataclass, field, replace
 from typing import Dict, Optional, Tuple
 
@@ -178,17 +177,17 @@ class Cordon:
                 "f": float(np.linalg.norm(f))}
 
 
+def _bouts(nom: str, p1, p2) -> tuple:
+    """Les deux bouts d'un cordon (deux coordonnées : dans le plan de joint, z = 0) et son axe."""
+    p1, p2 = (np.array([*np.asarray(p, float), 0.0][:3]) for p in (p1, p2))
+    return p1, p2, _axe(nom, p1, p2)
+
+
 def cordon_angle(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Cordon:
     """Cordon d'angle dans le plan de joint : la pièce rapportée est à GAUCHE
     de l'axe (côté e_z × e_a) pour cote = +1, à droite pour −1 ; u_A pointe
     hors de la pièce, u_B = +z."""
-    p1 = np.asarray(p1, float)
-    p2 = np.asarray(p2, float)
-    if len(p1) == 2:
-        p1 = np.array([p1[0], p1[1], 0.0])
-    if len(p2) == 2:
-        p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _axe(nom, p1, p2)
+    p1, p2, ea = _bouts(nom, p1, p2)
     gauche = _gauche(ea)          # normale dans le plan, à gauche de l'axe
     u_A = -cote * gauche                                         # hors de la pièce rapportée
     return Cordon(nom, tuple(p1), tuple(p2), float(a), tuple(u_A), (0.0, 0.0, 1.0), **kw)
@@ -198,13 +197,7 @@ def cordon_bout_a_bout(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Cord
     """Soudure bout à bout à pénétration partielle, de gorge a = pénétration :
     ailes virtuelles telles que la gorge soit perpendiculaire à la normale n
     du cordon dans le plan (n = e_z × e_a pour cote = +1)."""
-    p1 = np.asarray(p1, float)
-    p2 = np.asarray(p2, float)
-    if len(p1) == 2:
-        p1 = np.array([p1[0], p1[1], 0.0])
-    if len(p2) == 2:
-        p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _axe(nom, p1, p2)
+    p1, p2, ea = _bouts(nom, p1, p2)
     n = cote * _gauche(ea)
     z = np.array([0.0, 0.0, 1.0])
     u_A = _unit(n + z)
@@ -218,13 +211,7 @@ def cordon_bout_a_bout_T(nom: str, p1, p2, a: float, cote: int = +1, **kw) -> Co
     face / (a·l) (> 0 : arrachement), τ⊥ en travers, τ∥ le long. Ailes virtuelles
     u_A = (n − z)/√2, u_B = (n + z)/√2 (n normale au cordon dans le plan, côté hors
     de la pièce) : n_t = (u_B − u_A)/√2 = z, t_⊥ = n."""
-    p1 = np.asarray(p1, float)
-    p2 = np.asarray(p2, float)
-    if len(p1) == 2:
-        p1 = np.array([p1[0], p1[1], 0.0])
-    if len(p2) == 2:
-        p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _axe(nom, p1, p2)
+    p1, p2, ea = _bouts(nom, p1, p2)
     n = -cote * _gauche(ea)        # hors de la pièce rapportée
     z = np.array([0.0, 0.0, 1.0])
     u_A = _unit(n - z)
@@ -238,13 +225,7 @@ def lignes_pleine_penetration(nom: str, p1, p2, t: float, cote: int = +1, **kw) 
     (bords ±t/2 à t/6, milieu à 2t/3 — poids de Simpson) qui rendent EXACTEMENT
     l'aire t·l et l'inertie l·t³/12 de la section de la pièce ; vérifiées au
     métal de base (``pleine``). ``p1``, ``p2`` : le plan moyen de la pièce."""
-    p1 = np.asarray(p1, float)
-    p2 = np.asarray(p2, float)
-    if len(p1) == 2:
-        p1 = np.array([p1[0], p1[1], 0.0])
-    if len(p2) == 2:
-        p2 = np.array([p2[0], p2[1], 0.0])
-    ea = _axe(nom, p1, p2)
+    p1, p2, ea = _bouts(nom, p1, p2)
     n = -cote * _gauche(ea)        # hors de la pièce (depuis son plan moyen)
     out = []
     for lib, d, part in (("bord 1", +0.5, 1.0 / 6.0), ("milieu", 0.0, 2.0 / 3.0), ("bord 2", -0.5, 1.0 / 6.0)):

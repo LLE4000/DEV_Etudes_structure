@@ -54,7 +54,6 @@ ENSEMBLE (leur somme, sur leur entraxe) : la vérification « A-GR » est alors 
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier import formats as FMT
-from acier.flambement import normes as NO
 from rdm import poutres as PO
 
 from . import combinaisons as CO

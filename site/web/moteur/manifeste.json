@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "d3e957484552db55c6b6e3d183353a22b9045c188362038fcf5c1b19f82362d8",
+ "sha256": "dd14e02cc6f786fe0036498d20cdc514400321d894c87a1c19c7a911c94d025c",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -172,6 +172,7 @@
   "acier/profiles/__init__.py",
   "acier/profiles/catalogue.py",
   "acier/profiles/consultation.py",
+  "acier/profiles/contours.py",
   "acier/profiles/designation.py",
   "acier/profiles/familles.py",
   "acier/profiles/geometrie.py",
@@ -269,12 +270,14 @@
   "api_web/dessin_sol.py",
   "api_web/dessin_taux.py",
   "api_web/donnees_beton.py",
+  "api_web/elements.py",
   "api_web/enrobage.py",
   "api_web/etabli_compact.py",
   "api_web/fiches.py",
   "api_web/flambement.py",
   "api_web/fleche.py",
   "api_web/fondation_grue.py",
+  "api_web/formules_ba.py",
   "api_web/gabarit.py",
   "api_web/garde_corps.py",
   "api_web/garde_corps_dessin.py",
@@ -282,6 +285,7 @@
   "api_web/note_assemblages.py",
   "api_web/note_bois.py",
   "api_web/note_cas.py",
+  "api_web/note_commune.py",
   "api_web/note_corniere.py",
   "api_web/note_dalle.py",
   "api_web/note_fondation_grue.py",
@@ -294,6 +298,9 @@
   "api_web/parcours.py",
   "api_web/pdf_reunion.py",
   "api_web/plancher.py",
+  "api_web/plancher_fenetres.py",
+  "api_web/plancher_resultat.py",
+  "api_web/plancher_saisie.py",
   "api_web/plaque_compact.py",
   "api_web/poutre.py",
   "api_web/prix_grues.py",
@@ -317,11 +324,20 @@
   "api_web/saf_resultat.py",
   "api_web/saf_saisie.py",
   "api_web/sol.py",
+  "api_web/sol_essais.py",
+  "api_web/sol_mots.py",
+  "api_web/sol_resultat.py",
+  "api_web/sol_saisie.py",
   "api_web/soudures.py",
   "api_web/soudures_carte.py",
   "api_web/soudures_dessin.py",
+  "api_web/soudures_ecriture.py",
+  "api_web/soudures_mots.py",
   "api_web/soudures_phrase.py",
+  "api_web/soudures_resultat.py",
+  "api_web/soudures_saisie.py",
   "api_web/taux.py",
+  "api_web/traits.py",
   "beton/__init__.py",
   "beton/armatures/__init__.py",
   "beton/armatures/dessins.py",
@@ -495,20 +511,15 @@
   "sol/theorie.py"
  ],
  "avec_numpy": [
-  "biblio_acier",
-  "biblio_autres",
-  "catalogue",
   "corniere",
-  "flambement",
   "garde_corps",
   "plancher",
-  "profil",
   "saf",
   "soudures"
  ],
  "note": {
-  "sha256": "7eca963215476facb53d5f0ac537887086aa1c966aad185f749f7c16a8f2c504",
-  "octets": 2262747,
+  "sha256": "6083e9c3edf77d5d887be3c90e4617f5f18882dc54f4e332cc0f1a86bcb75941",
+  "octets": 2256113,
   "reportlab": "5.1.0",
   "fichiers": 140,
   "modules": [
@@ -529,7 +540,6 @@
    "corniere",
    "garde_corps",
    "plancher",
-   "profil",
    "saf",
    "soudures"
   ]
@@ -539,7 +549,7 @@
   "armatures": "b0316944f9fa7967",
   "assemblages": "f05d3a7df8b0d8db",
   "bois": "fe00908efe7246c7",
-  "catalogue": "1f29bc11c7eebf75",
+  "catalogue": "dbb923b919d45e70",
   "corniere": "5aa74585cf3c58dc",
   "dalle": "24aaddbb5247a95f",
   "donnees_beton": "a75e9abd13384a25",
@@ -556,5 +566,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "817ca235ae75fe71"
+ "version": "ef1398f509c7adc1"
 }

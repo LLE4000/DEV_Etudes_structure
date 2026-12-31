@@ -8,8 +8,7 @@ y_c et ligne d'action u_V, N et V exacts) — B se calcule toujours en équilibr
 X − dx, X, X + dx, l'ancrage à Y − dy, Y, Y + dy (neuf combinaisons, une seule quand dx = dy = 0) ; chaque grandeur
 vérifiée garde la plus défavorable avec la combinaison qui la gouverne. La statique d'une combinaison : ``statique.py``.
 
-Bibliothèque standard (math) ; le catalogue des cornières (``acier.profiles``) charge numpy, présent dans le
-navigateur. Unités : mm, kN, kN·m (moments rendus), N/mm². Nombres non arrondis ; sortie JSON-sérialisable.
+Bibliothèque standard (math), le catalogue des cornières (``acier.profiles``) aussi. Unités : mm, kN, kN·m (moments rendus), N/mm². Nombres non arrondis ; sortie JSON-sérialisable.
 
 API
 ---

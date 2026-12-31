@@ -11,7 +11,6 @@ rougir — c'est la preuve qu'elle est mesurée. Joué sur le code d'avant les c
     /usr/bin/python3.12 tests/test_audit_prix_grues.py --rapide [--section PG-02] [--racine dossier]
 """
 import base64
-import copy
 import datetime as dt
 import io
 import json

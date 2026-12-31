@@ -20,7 +20,6 @@ Un cas :
 longueur tributaire, chaque élément sous le cas de charge qui le gouverne, la soudure et la
 platine, les messages — rien n'est recalculé ailleurs.
 """
-import copy
 import json
 import math
 import re

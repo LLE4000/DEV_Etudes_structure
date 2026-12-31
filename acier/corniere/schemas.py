@@ -452,7 +452,7 @@ def coupe(res: Dict, fs: Optional[float] = None, interactif: bool = True) -> Des
     prof, typ, nr, rond = g["profondeur"], g["type_ancrage"], g["rondelles"], g["rondelle"]
     poutre = g["support"] == POUTRE
     traversant = typ == "traversant"
-    eff, anc = res["efforts"], res["ancrages"]
+    eff = res["efforts"]
     A = cfg == "A"
     k = -1.0 if A else 1.0
 
@@ -695,7 +695,7 @@ def elevation(res: Dict, fs: Optional[float] = None, interactif: bool = True) ->
     """La tranche L vue de face et l'aile horizontale rabattue (voir l'en-tête du module)."""
     g, sec, cfg, anc, eff = res["geometrie"], res["section"], res["configuration"], res["ancrages"], res["efforts"]
     e, r, larg, haut, L = g["e"], g["r"], g["larg"], g["haut"], g["L"]
-    n, d, d0, Y, X = g["n"], g["d"], g["d0"], g["Y"], g["X"]
+    n, d, Y, X = g["n"], g["d"], g["Y"], g["X"]
     zs = list(anc["positions_z"])
     etat = anc["etat_limite"]
     a = g["a"] if g["a"] is not None else L

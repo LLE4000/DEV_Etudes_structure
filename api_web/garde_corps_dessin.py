@@ -33,6 +33,7 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import dixieme as _f
 
 # les deux compositions : largeur de la feuille (px), marges, hauteurs mini et maxi du garde-corps dessiné, tailles des textes
 # (``t`` : une cote ; ``tn`` : un nom ; ``tu`` : l'unité du dessin, son plus petit texte)
@@ -40,10 +41,6 @@ LARGE = {"cle": "l", "W": 720.0, "g": 60.0, "d": 24.0, "haut": 48.0, "h_min": 15
 ETROIT = {"cle": "e", "W": 350.0, "g": 52.0, "d": 12.0, "haut": 46.0, "h_min": 116.0, "h_max": 156.0, "t": 12.0, "tn": 10.5, "tu": 9.5}
 EP_DALLE = 14.0         # l'épaisseur dessinée de la dalle (px)
 PAS_MINI = 3.6          # deux barreaux dessinés à moins de cela (px) se confondent : on en dessine un sur k
-
-
-def _f(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
 def _larg(txt: str, t: float) -> float:

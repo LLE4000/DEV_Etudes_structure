@@ -17,7 +17,7 @@ import re
 from acier.assemblages.poutre_poutre.eclisses import (entrees as EEC, exemples as XEC, formules as FEC, moteur as MEC,
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
-from acier.bibliotheques import DB, PERSO, find
+from acier.bibliotheques import DB, find
 from acier.js import N, js_str
 
 from . import assemblages as A

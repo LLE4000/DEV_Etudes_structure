@@ -32,7 +32,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-from acier.bibliotheques import DB, find, aire_profil, PERSO, acier  # noqa: E402
+from acier.bibliotheques import DB, aire_profil, PERSO, acier  # noqa: E402
 
 OK, KO = [], []
 

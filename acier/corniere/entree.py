@@ -5,7 +5,7 @@ cornières (``acier/profiles``, source unique des profilés, familles L et LI), 
 normes.py``) et leur f_y selon l'épaisseur (la table unique ``acier/materiaux.py``, option a de l'ANB), la normalisation
 STRICTE et la relecture tolérante d'une note du module d'avant (version 1, modèle lame).
 
-Bibliothèque standard ; le catalogue (``acier.profiles.catalogue``) charge numpy, présent dans le navigateur.
+Bibliothèque standard, le catalogue (``acier.profiles.catalogue``) aussi.
 
 Une valeur hors du domaine lève ValueError avec un message : jamais une valeur ramenée en silence. Les refus de
 domaine (décisions § 2) : la charge doit tomber sur la partie droite de l'aile horizontale pour ses trois positions

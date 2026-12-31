@@ -32,6 +32,7 @@ from . import commun as C
 from . import coupe_ba as CB
 from . import etabli_compact as E
 from . import fiches as FI
+from . import formules_ba as FB
 
 # (lot DH, étape 4, K2.6 / reliquat 41 — décision du bureau du 19/12/2026) la référence de la méthode, telle que l'écran la
 # dit : la méthode du bureau, reprise de l'écran des poutres validé — sans chemin de fichier ni numéro de version interne
@@ -840,7 +841,6 @@ def _options_taux(p: Dict) -> str:
 
 
 def _options(p: Dict) -> str:
-    L = C.ligne
     dg = float(p.get("dg") or EN.DEFAUTS_DETAIL["dg"])
     # le jour libre entre deux lits Ø16 (le cas courant) : le jeu entre lits lui-même (beton/position.py : les lits sont
     # posés l'un sur l'autre à ce jour près, sans arrondi)
@@ -942,25 +942,6 @@ def _n(x: Optional[float], unite: str = "") -> str:
     return C.fr(x, nd)
 
 
-def _e(x: Optional[float]) -> str:
-    """Un EFFORT SAISI (M, V de la section) dans une formule : tel que saisi, sans séparateur de milliers comme les
-    autres valeurs de la ligne (``C.nb`` : « 120,125 × 10⁶ », jamais « 120,1 » — lot DH, étape 4, K5.3c)."""
-    return "—" if x is None else C.nb(x, 3)
-
-
-def _v(x: Optional[float]) -> str:
-    """Une DONNÉE d'une formule (effort, dimension, coefficient) écrite sans la dénaturer : 12,96 reste 12,96,
-    0,1709 reste 0,1709, 200 reste 200 ; seules les grandeurs calculées longues (f_yd = 333,33…) sont arrondies."""
-    if x is None:
-        return "—"
-    a = abs(x)
-    if a >= 100:
-        return C.nb(round(x, 1), 1)
-    if a >= 10:
-        return C.nb(round(x, 2), 2)
-    return C.nb(round(x, 4), 4)
-
-
 def _formule(f: Dict) -> Dict:
     """Une formule du moteur → les morceaux « symbole = expression = valeurs = résultat » du détail."""
     t = {x["symbole"]: x["valeur"] for x in f["termes"]}
@@ -971,39 +952,26 @@ def _formule(f: Dict) -> Dict:
         ligne = C.fx_axe(f)                       # la ligne de l'axe, la même que la dalle (règle du 13/11/2026)
         return dict(ligne, res=ligne["res"] + ("" if f.get("auto", True) else " · position imposée"))
     if k == "d":
-        parts = ["d", "h − y_G", f"{_v(t['h'])} − {_v(t['yG'])}"]
+        parts = ["d", "h − y_G", f"{FB.donnee(t['h'])} − {FB.donnee(t['yG'])}"]
     elif k == "hu_min":
-        parts = ["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10", f"√({_e(t['M'])} × 10⁶ / ({_v(t['alpha_b'])} × {_v(t['b'])} × {_v(t['mu'])})) / 10"]
+        parts = ["h_u,min", "√(M·10⁶ / (α_b·b·μ)) / 10", f"√({FB.effort_saisi(t['M'])} × 10⁶ / ({FB.donnee(t['alpha_b'])} × {FB.donnee(t['b'])} × {FB.donnee(t['mu'])})) / 10"]
     elif k == "h_min":
         # (écrite comme la ligne du résultat et comme la dalle : « 38,8 + 6 », E15)
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {E.cm_calcule(t['yG'])}"]
     elif k == "As_req":
-        parts = ["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{_e(t['M'])} × 10⁶ / ({_v(t['fyd'])} × 0,9 × {_v(t['d'] * 10)})"]
-    elif k == "As_min_ec":
-        parts = ["A_s,min,EC", "0,26·f_ctm / f_yk·b·h", f"0,26 × {_v(t['fctm'])} / {_v(t['fyk'])} × {_v(t['b'])} × {_v(t['h'])}"]
-    elif k == "As_min_plancher":
-        parts = ["A_s,min,pl", "0,0013·b·h", f"0,0013 × {_v(t['b'])} × {_v(t['h'])}"]
-    elif k == "As_min_opposee":
-        parts = ["A_s,min,opp", "0,25·A_s,req,opp", f"0,25 × {_n(t['As_req_opp'], 'mm²')}"]
-    elif k == "As_min":
-        parts = ["A_s,min", "max(A_s,min,EC ; A_s,min,pl ; A_s,min,opp)",
-                 f"max({_n(t['As_min_ec'], 'mm²')} ; {_n(t['As_min_plancher'], 'mm²')} ; {_n(t['As_min_opposee'], 'mm²')})"]
-    elif k == "besoin":
-        parts = ["A_s,nécessaire", "max(A_s,req ; A_s,min)", f"max({_n(t['As_req'], 'mm²')} ; {_n(t['As_min'], 'mm²')})"]
-    elif k == "As_max":
-        parts = ["A_s,max", "0,04·b·h", f"0,04 × {_v(t['b'])} × {_v(t['h'])}"]
+        parts = ["A_s,req", "M·10⁶ / (f_yd·0,9·d)", f"{FB.effort_saisi(t['M'])} × 10⁶ / ({FB.donnee(t['fyd'])} × 0,9 × {FB.donnee(t['d'] * 10)})"]
     elif k == "tau":
-        parts = ["τ", "V·10³ / (0,75·b·h)", f"{_e(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
+        parts = ["τ", "V·10³ / (0,75·b·h)", f"{FB.effort_saisi(t['V'])} × 10³ / (0,75 × {FB.donnee(t['b'])} × {FB.donnee(t['h'])})"]
     elif k == "tau_lim":
-        parts = ["τ_adm", "k·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / 1,05"]
+        parts = ["τ_adm", "k·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {FB.donnee(t['fck_cube'])} / 1,05"]
     elif k == "s_th":
-        parts = ["s_th", "A_st·f_yd·d / (V·10³)", f"{_v(t['Ast'])} × {_v(t['fyd'])} × {_v(t['d'])} / ({_e(t['V'])} × 10³)"]
+        parts = ["s_th", "A_st·f_yd·d / (V·10³)", f"{FB.donnee(t['Ast'])} × {FB.donnee(t['fyd'])} × {FB.donnee(t['d'])} / ({FB.effort_saisi(t['V'])} × 10³)"]
     elif k == "s_max":
-        parts = ["s_max", "min(0,75·d ; 30 cm)", f"min(0,75 × {_v(t['d'])} ; {_v(t['plafond'])})"]
+        parts = ["s_max", "min(0,75·d ; 30 cm)", f"min(0,75 × {FB.donnee(t['d'])} ; {FB.donnee(t['plafond'])})"]
     elif k == "s_lim":
-        parts = ["s_lim", "min(s_th ; s_max)", f"min({_v(t['s_th'])} ; {_v(t['s_max'])})"]
-    else:                                                        # pragma: no cover — une formule nouvelle du moteur
-        parts = [k, " · ".join(f"{s} = {_n(v)}" for s, v in t.items())]
+        parts = ["s_lim", "min(s_th ; s_max)", f"min({FB.donnee(t['s_th'])} ; {FB.donnee(t['s_max'])})"]
+    else:                       # (les sections minimales et maximales ; une formule nouvelle du moteur s'écrit en termes)
+        parts = FB.fx_armatures(k, t, lambda x: _n(x, "mm²")) or [k, " · ".join(f"{s} = {_n(v)}" for s, v in t.items())]
     if f.get("resultat_tronque") is not None and k in ("s_th", "s_max", "s_lim"):
         # s_th, s_max et s_lim TRONQUÉS au mm inférieur, comme la note de calcul (POUTRE_MOTEUR.md § 3.7 : recopiables
         # sans changer le verdict) — audit du 28/11/2026, PF-12 : l'écran écrivait s_th = 15,1 cm, la note 15,0 cm
@@ -1044,7 +1012,7 @@ def _comparaison(v: Dict, s: Dict) -> str:
     """La ligne 2 d'une vérification : la valeur calculée et sa limite, nommées, en clair — avec les MOTS des dalles
     (E15, lot 4 : etabli_compact.valeur_hauteur, comparaison_acier, acier_excessif) : « h_min = 38,8 + 6 = 44,8 cm > h =
     40 cm », « A_s,néc = 588 > A_s = 402 mm² », « τ = 0,67 N/mm² ≤ τ_adm,II = 1,13 N/mm² »."""
-    g, N = s["grandeurs"], C.NBSP
+    N = C.NBSP
     k = v["cle"]
     le = "≤" if v["taux"] <= 1 else "&gt;"
     if k == "hauteur":
@@ -1088,7 +1056,6 @@ def _piece(v: Dict, s: Dict) -> str:
 
 
 def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
-    g = s["grandeurs"]
     k = v["cle"]
     if k == "hauteur":
         f, val, lim = "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h", E.valeur_hauteur(v), _egal("h", f"{C.nb(v['limite'])}{C.NBSP}cm")

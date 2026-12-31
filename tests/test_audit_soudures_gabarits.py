@@ -142,8 +142,8 @@ chk("SOUD-01 · l'écran et la note disent « une face » (la phrase), l'excentr
     "partielle p 4 · une face" in sortie["resume"]["phrase"] and "(t − p)/2 = 3 mm" in carte and "§4.12" in carte
     and serre("à (t − p)/2 = 3 mm du métal fondu (EN 1993-1-8 §4.12)") in pdf and "=0,12kNm" in pdf and "=275N/mm²" in pdf, carte[:900])
 chk("SOUD-01 · les efforts réduits de l'écran nomment le repère de CE cas : N reste N, V → V_y, M → −M_x (deux faces : N → V_x)",
-    S.correspondance_axes("C7", C1["params"]) == [("N", "N", 1), ("V", "V_y", 1), ("M", "M_x", -1)] and S.correspondance_axes("C7")[0] == ("N", "V_x", 1),
-    S.correspondance_axes("C7", C1["params"]))
+    S.SM.correspondance_axes("C7", C1["params"]) == [("N", "N", 1), ("V", "V_y", 1), ("M", "M_x", -1)] and S.SM.correspondance_axes("C7")[0] == ("N", "V_x", 1),
+    S.SM.correspondance_axes("C7", C1["params"]))
 
 
 def bande_du_plan(params):
@@ -794,7 +794,7 @@ e7 = gestes(S.nouvel_etat(), ("config", "C7"), ("params/b", "200"), ("params/t",
 lus, faux = {}, []
 for cle in ("tA", "tB"):
     for t in ("3", "4", "4,5", "6", "10", "20"):
-        r_ = ET.verifier(S._cas(gestes(e7, (f"params/{cle}", t))))
+        r_ = ET.verifier(S.SM._cas(gestes(e7, (f"params/{cle}", t))))
         att = verif("C7", dict(C7_1, t=min(10.0, float(t.replace(",", ".")))), {"N": 40.0})
         lus[cle, t] = r_["taux_texte"]
         if r_["statut"] != att["statut"] or (att["taux_max"] is None) != (r_["taux_max"] is None) or (att["taux_max"] and not pres(r_["taux_max"], att["taux_max"])):
@@ -850,7 +850,7 @@ for el in sans_ame["params"]["elements"]:
 ligne3 = gestes(S.nouvel_etat(), ("config", "C2"), ("params/jonction", "pleine"), ("efforts/N", "10"), ("prereglage", "perso"), ("params/elements/0/t", "3"))
 chk("RÉUNION · IPE 80 « personnalisé » : l'âme de 3,8 mm éteinte ne compte plus, comme « âme soudée » décochée ; une épaisseur de 3 mm saisie sur la ligne d'une pleine pénétration "
     "se compare aux 4 mm du domaine — avant : la réserve restait, la seconde manquait", "t_w = 3,8 mm < 4 mm" in (mince(ET.verifier(p80)) or "") and mince(ET.verifier(sans_ame)) is None
-    and "t = 3 mm < 4 mm" in (mince(ET.verifier(S._cas(ligne3))) or ""), (mince(ET.verifier(p80)), mince(ET.verifier(sans_ame)), mince(ET.verifier(S._cas(ligne3)))))
+    and "t = 3 mm < 4 mm" in (mince(ET.verifier(S.SM._cas(ligne3))) or ""), (mince(ET.verifier(p80)), mince(ET.verifier(sans_ame)), mince(ET.verifier(S.SM._cas(ligne3)))))
 
 
 # ====================================================================== RELECTURE — ce que la relecture indépendante a trouvé dans les gabarits

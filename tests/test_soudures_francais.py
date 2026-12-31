@@ -61,8 +61,8 @@ def anglais(resultats) -> list:
     out = []
     for res in resultats:
         for t in textes(res):
-            if S.texte_fr(t) != t:
-                out.append((t, S.texte_fr(t)))
+            if S.SR.texte_fr(t) != t:
+                out.append((t, S.SR.texte_fr(t)))
     return out
 
 
@@ -229,7 +229,7 @@ def main() -> int:
     chk(f"chaque message et contrôle du moteur, sur {len(res)} résultats (les cas du routeur pas à pas et les états "
         f"provoqués), est déjà à la française : texte_fr n'y change rien", res and not ang, ang[:12])
     refus = refus_provoques()
-    faux = [r for r in refus if S.texte_fr(r) != r or "{" in r]
+    faux = [r for r in refus if S.SR.texte_fr(r) != r or "{" in r]
     chk(f"les refus d'une note abîmée répètent la valeur lue à la française ({len(refus)} refus : g = 9,8 ; γM2 = 0,95 ; "
         "tronçons n = 1,5) — jamais la valeur Python (« 9.8 », « {'n': 1.5, … } »)", len(refus) == 3 and not faux, (refus, faux))
     print("=== 4. L'écho d'une saisie (site/web/js/soudures.js, joué par node) ===")

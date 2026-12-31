@@ -44,7 +44,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import note_cas_outils as O  # noqa: E402
 import pymupdf  # noqa: E402
-from mutation_source import muter  # noqa: E402
+from mutations import muter  # noqa: E402
 from api_web import biblio_sections_note as NO  # noqa: E402
 from api_web import biblio_sections_phrases as PH  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -84,9 +84,9 @@ def plat(y):
 CAS = {"chs": EX.exemple("chs_entaille"), "membrures": EX.exemple("trois_membrures"), "plat89": plat(89.0), "plat50": plat(50.0)}
 NOTES, PREPS, TEMPS = {}, {}, {}
 for nom, d in CAS.items():
-    t = time.perf_counter()
+    t = time.process_time()
     f = NO.fichier(copy.deepcopy(d), INFOS)
-    TEMPS[nom] = time.perf_counter() - t
+    TEMPS[nom] = time.process_time() - t
     NOTES[nom] = f
     PREPS[nom] = NO.rendre(copy.deepcopy(d), INFOS)[1]
 PDF = {k: base64.b64decode(f["base64"]) for k, f in NOTES.items()}

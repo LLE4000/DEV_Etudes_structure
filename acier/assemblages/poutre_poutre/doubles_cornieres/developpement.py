@@ -316,7 +316,7 @@ def _stD(R, c):
 def _bornes_ame(R):
     """et et eb, les longueurs de l'âme porteuse au-dessus et au-dessous des boulons P (bornées à 5·d ; poutre : par
     ses faces zt, zb ; poteau, qui continue : 5·d et p3/2)."""
-    d, v5 = R.d_b, dict(d=("d", R.d_b))
+    v5 = dict(d=("d", R.d_b))
     if "zt_P" in R:
         return [Sub("et", "min(zt, 5*d)", dict(v5, zt=("zt", R.zt_P)), R.et_P, "mm"),
                 Sub("eb", "min(zb, p3/2, 5*d)", dict(v5, zb=("zb", R.zb_P), p3=("p3", R.p_3)), R.eb_P, "mm")]

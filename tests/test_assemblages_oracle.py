@@ -31,7 +31,6 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
-from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import moteur  # noqa: E402
 from parite_double_corniere import (  # noqa: E402
     instantane, comparer, materiau_du_corrige, lu_par_le_site, corrige_lu, saisies, NOMS_DU_CORRIGE)

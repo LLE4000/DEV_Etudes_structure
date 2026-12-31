@@ -66,7 +66,7 @@ fabrication inconnue. Le cas « inconnu » ne se pose que pour une section saisi
 **Champs manquants** :
 - aucun pour la version 1 ;
 - pour le lot 9 : la pente des semelles (IPN 14 %, UPN 8 % puis 5 %) et les rayons des coins des tubes ne sont pas
-  STOCKÉS, mais ils sont écrits une fois dans `acier/profiles/geometrie.py` (`PENTE_IPN`, `PENTE_UPN`, `rayons_creux`)
+  STOCKÉS, mais ils sont écrits une fois dans `acier/profiles/contours.py` (`PENTE_IPN`, `PENTE_UPN`, `rayons_creux`)
   et servent déjà au calcul des propriétés : rien à ajouter.
 
 **Cohérence, mesurée le 16/11/2026 sur les 1 419 profilés** :

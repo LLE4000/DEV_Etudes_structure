@@ -116,6 +116,21 @@ def nom_section_suivant(dalle: dict) -> str:
     return f"S{len(sections) + 1}"  # repli de l'écran, improbable
 
 
+def relire_sections(sections, lire) -> list:
+    """Les sections relues par ``lire(section, rang, nom par défaut)`` : une section sans nom prend la première lettre libre, comme
+    une section ajoutée à l'écran."""
+    noms = [s.get("nom") if isinstance(s, dict) else None for s in sections]
+    pris = {"sections": [{"nom": n} for n in noms if isinstance(n, str)]}
+    out = []
+    for i, s in enumerate(sections):
+        defaut = "A"
+        if noms[i] is None:
+            defaut = nom_section_suivant(pris)
+            pris["sections"].append({"nom": defaut})
+        out.append(lire(s, i, defaut))
+    return out
+
+
 def libelle_section(nom: str) -> str:
     """Le titre d'une section comme l'écran l'écrit : « Section A » ; un nom qui commence déjà par « section » est
     gardé tel quel (« Section travée »)."""
@@ -247,14 +262,5 @@ def normaliser(dalle: dict) -> dict:
         return d
     if not isinstance(sections, (list, tuple)) or not sections:
         raise ValueError(f"sections : liste d'au moins une section attendue (reçu {RF.repete(sections)})")
-    # une section sans nom prend la première lettre libre, comme une section ajoutée à l'écran
-    noms = [s.get("nom") if isinstance(s, dict) else None for s in sections]
-    pris = {"sections": [{"nom": n} for n in noms if isinstance(n, str)]}
-    d["sections"] = []
-    for i, s in enumerate(sections):
-        defaut = "A"
-        if noms[i] is None:
-            defaut = nom_section_suivant(pris)
-            pris["sections"].append({"nom": defaut})
-        d["sections"].append(_section(s, i, defaut))
+    d["sections"] = relire_sections(sections, _section)
     return d

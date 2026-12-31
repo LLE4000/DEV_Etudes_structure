@@ -44,7 +44,6 @@ sys.path.insert(0, RACINE)
 
 import compositions_dessin as CD  # noqa: E402
 from acier.barre import ecriture as W  # noqa: E402
-from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
@@ -220,8 +219,8 @@ for titre, etat in CAS.items():
     # du contrôle hérité H-EQ compris, sur sa ligne (lot C, C4 : il ne gouverne jamais la carte, il n'est jamais caché)
     cs_ = cartes(rep["resultat"])
     ecarts = [k for k, x in r["methodes"].items() if x["taux_max"] is not None and pastille(x["taux_max"]) not in cs_.get(PR.M.METHODES_COURT[k], ("", ""))[1]]
-    chk(f"… et chaque carte porte le taux le plus fort de sa méthode (le contrôle hérité de l'ELS sur sa propre ligne) ; le résumé de "
-        f"la note, le plus fort des deux", not ecarts
+    chk("… et chaque carte porte le taux le plus fort de sa méthode (le contrôle hérité de l'ELS sur sa propre ligne) ; le résumé de "
+        "la note, le plus fort des deux", not ecarts
         and rep["resume"]["taux"] == C.pct(max(x["taux_max"] for x in r["methodes"].values())), (ecarts, rep["resume"]))
 
 rep = REPONSES["une poutre continue à trois cas, un maintien d'une semelle"]
@@ -986,7 +985,6 @@ chk("témoin : sans mutation, les contrôles du lot A sont verts", all(ok_ for _
 print("=== 12. Le nom de la méthode du bureau : « Méthode ELS (NBN B 51-001) », « ELS » là où la place manque — et ses mutations")
 import importlib.util  # noqa: E402
 
-from acier.barre import historique as HI  # noqa: E402
 from api_web import profil_saisie as PS  # noqa: E402
 
 
@@ -1852,7 +1850,6 @@ chk("témoin : sans mutation, le contrôle des combinaisons de la barre neuve es
 
 print("=== 23. (lot C, C3) la saisie : chaque champ neuf passe par profil._appliquer et se relit ; les anciennes notes ; les retraits ; "
       "les champs conditionnels ; n maintiens réguliers ; le sélecteur — et leurs mutations")
-from acier.barre import historique_deversement as HD3  # noqa: E402
 from api_web import profil_saisie as S3  # noqa: E402
 
 

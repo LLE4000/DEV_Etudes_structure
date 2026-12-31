@@ -1,78 +1,45 @@
 """
-ndc_section.py — dessin de la coupe de section béton armé.
+section.py — le dessin de la coupe de section béton armé.
 
-Dessin vectoriel complet : béton (hachures ou aplat), cadre d'effort tranchant
-avec crochets, barres longitudinales à l'échelle, chaîne de cotation (b, h,
-enrobage, hauteur utile d), lignes de rappel annotées, échelle et repère.
-
-Quatre habillages : "technique", "blueprint", "plein", "minimal".
+Dessin vectoriel complet : le béton en convention de coupe (fond blanc, hachure discrète, petits granulats — demandé par le
+bureau le 25/08/2026), les cadres avec leurs crochets, chaque barre à l'échelle et à la couleur de son diamètre
+(``PALETTE_DIA`` — demandé le 31/08/2026), la chaîne de cotation (b, h, enrobage, hauteur utile d), les lignes de rappel
+annotées, l'échelle.
 """
 import math
 from reportlab.lib.colors import HexColor, Color
 from .fonts import draw_text, string_width
 from . import releve_textes as RT
-from . import charte as CHARTE
 
 
 class SectionStyle:
-    def __init__(self, mode="technique", ink="#141414", accent="#B3341F",
-                 muted="#8A8A8A", panel=None, hatch=None, font=CHARTE.KIT,
-                 font_bold=CHARTE.KIT_GRAS, arrows="arrow",
-                 show_hatch=True, show_d=True, label_size=6.6, dim_size=6.4,
-                 concrete=None, bar="#141414", rule_w=0.9, title=None,
-                 leader_side="right", concrete_texture=False, steel=False,
-                 dia_colors=False):
-        self.mode = mode
-        self.ink = HexColor(ink) if isinstance(ink, str) else ink
-        self.accent = HexColor(accent) if isinstance(accent, str) else accent
-        self.muted = HexColor(muted) if isinstance(muted, str) else muted
-        self.panel = HexColor(panel) if isinstance(panel, str) else panel
-        self.hatch = HexColor(hatch) if isinstance(hatch, str) else (hatch or self.muted)
-        self.concrete = HexColor(concrete) if isinstance(concrete, str) else concrete
-        self.bar = HexColor(bar) if isinstance(bar, str) else bar
+    """Les réglages de la coupe, donnés par ``styles.Style.sec_style`` : les couleurs de la palette, les polices, les tailles."""
+
+    def __init__(self, ink, accent, muted, panel, font, font_bold, label_size, dim_size, rule_w):
+        self.ink, self.accent, self.muted, self.panel = HexColor(ink), HexColor(accent), HexColor(muted), HexColor(panel)
         self.font, self.font_bold = font, font_bold
-        self.arrows = arrows          # arrow | slash | dot
-        self.show_hatch = show_hatch
-        self.show_d = show_d
         self.label_size, self.dim_size = label_size, dim_size
         # le second texte d'un libellé, l'échelle : un peu plus petits, jamais sous 6 pt (lot DH, étape 5 : « éch. 1:4 » à 5,6)
         self.petit_libelle, self.petit = max(6.0, label_size - 0.6), max(6.0, dim_size - 0.4)
         self.rule_w = rule_w
-        self.title = title
-        self.leader_side = leader_side
-        # représentation conventionnelle du béton coupé (fond blanc +
-        # hachure discrète + petits triangles et points) au lieu de l'aplat
-        self.concrete_texture = concrete_texture
-        # rendu « acier » des armatures : dégradé métallique sur les barres,
-        # reflet cylindrique sur les étriers (au lieu de l'aplat accent)
-        self.steel = steel
-        # couleur par diamètre (PALETTE_DIA) — prime sur `steel`
-        self.dia_colors = dia_colors
 
 
-def _tick(c, x, y, kind, ang=0, size=2.6, color=None):
+def _tick(c, x, y, ang, color, size=2.6):
+    """La flèche d'une cote."""
     c.saveState()
     c.translate(x, y)
     c.rotate(ang)
-    if kind == "arrow":
-        p = c.beginPath()
-        p.moveTo(0, 0)
-        p.lineTo(-size * 1.6, size * 0.55)
-        p.lineTo(-size * 1.6, -size * 0.55)
-        p.close()
-        c.setFillColor(color)
-        c.drawPath(p, stroke=0, fill=1)
-    elif kind == "slash":
-        c.setStrokeColor(color)
-        c.setLineWidth(0.7)
-        c.line(-size * 0.8, -size * 0.8, size * 0.8, size * 0.8)
-    else:
-        c.setFillColor(color)
-        c.circle(0, 0, size * 0.42, stroke=0, fill=1)
+    p = c.beginPath()
+    p.moveTo(0, 0)
+    p.lineTo(-size * 1.6, size * 0.55)
+    p.lineTo(-size * 1.6, -size * 0.55)
+    p.close()
+    c.setFillColor(color)
+    c.drawPath(p, stroke=0, fill=1)
     c.restoreState()
 
 
-def _dim_h(c, x1, x2, y, label, st, color=None, ext_from=None, above=True):
+def _dim_h(c, x1, x2, y, label, st, color=None, ext_from=None):
     """Cotation horizontale entre x1 et x2 à l'ordonnée y."""
     col = color or st.muted
     c.setStrokeColor(col)
@@ -83,14 +50,13 @@ def _dim_h(c, x1, x2, y, label, st, color=None, ext_from=None, above=True):
         c.line(x1, y, x1, ext_from)
         c.line(x2, y, x2, ext_from)
         c.setDash()
-    _tick(c, x1, y, st.arrows, 180 if st.arrows == "arrow" else 0, color=col)
-    _tick(c, x2, y, st.arrows, 0, color=col)
+    _tick(c, x1, y, 180, col)
+    _tick(c, x2, y, 0, col)
     w = string_width(label, st.font, st.dim_size)
     c.setFillColor(col)
     if x2 - x1 > w + 10:
-        c.setFillColor(st.panel if st.panel else HexColor("#FFFFFF"))
-        c.rect((x1 + x2) / 2 - w / 2 - 2, y - 2.2, w + 4, st.dim_size + 0.6,
-               stroke=0, fill=1 if st.panel is not None or True else 0)
+        c.setFillColor(st.panel)
+        c.rect((x1 + x2) / 2 - w / 2 - 2, y - 2.2, w + 4, st.dim_size + 0.6, stroke=0, fill=1)
         draw_text(c, (x1 + x2) / 2, y - 1.2, label, st.font, st.dim_size, col, "center")
     else:
         draw_text(c, x2 + 4, y - st.dim_size * 0.35, label, st.font, st.dim_size, col)
@@ -106,15 +72,14 @@ def _dim_v(c, y1, y2, x, label, st, color=None, ext_from=None):
         c.line(x, y1, ext_from, y1)
         c.line(x, y2, ext_from, y2)
         c.setDash()
-    _tick(c, x, y1, st.arrows, 270 if st.arrows == "arrow" else 0, color=col)
-    _tick(c, x, y2, st.arrows, 90 if st.arrows == "arrow" else 0, color=col)
+    _tick(c, x, y1, 270, col)
+    _tick(c, x, y2, 90, col)
     c.saveState()
     c.translate(x - 2.4, (y1 + y2) / 2)
     c.rotate(90)
     w = string_width(label, st.font, st.dim_size)
-    if st.panel is not None:
-        c.setFillColor(st.panel)
-        c.rect(-w / 2 - 2, -0.5, w + 4, st.dim_size + 0.4, stroke=0, fill=1)
+    c.setFillColor(st.panel)
+    c.rect(-w / 2 - 2, -0.5, w + 4, st.dim_size + 0.4, stroke=0, fill=1)
     draw_text(c, 0, 0.6, label, st.font, st.dim_size, col, "center")
     c.restoreState()
 
@@ -123,12 +88,6 @@ def _blanc_mix(col, t):
     """Éclaircit une couleur vers le blanc (0 = inchangée, 1 = blanc)."""
     return Color(col.red + (1 - col.red) * t, col.green + (1 - col.green) * t,
                  col.blue + (1 - col.blue) * t)
-
-
-def _lerp_col(a, b, t):
-    """Interpolation linéaire entre deux couleurs."""
-    return Color(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t,
-                 a.blue + (b.blue - a.blue) * t)
 
 
 # ---- COULEUR PAR DIAMÈTRE (v. 31/08/2026, demandé par le bureau) :
@@ -151,37 +110,12 @@ def _coul_dia(dia):
     return PALETTE_DIA.get(int(round(float(dia))), HexColor("#4A4E57"))
 
 
-# ---- rendu « acier » des armatures : nuances d'un acier au carbone
-_ACIER = dict(
-    jante=HexColor("#22262D"),      # jante sombre de la barre
-    fonce=HexColor("#3A404A"),      # métal à l'ombre
-    moyen=HexColor("#8A919D"),      # métal courant
-    clair=HexColor("#DADDE3"),      # reflet
-    trait=HexColor("#343A43"),      # corps des étriers
-    reflet=HexColor("#9AA2AD"),     # reflet cylindrique des étriers
-)
-
-
-def _metal(t):
-    """Dégradé sombre -> moyen -> clair pour t dans [0 ; 1]."""
-    if t < 0.5:
-        return _lerp_col(_ACIER["fonce"], _ACIER["moyen"], t * 2.0)
-    return _lerp_col(_ACIER["moyen"], _ACIER["clair"], (t - 0.5) * 2.0)
-
-
-def _barre_acier(c, cx, cy, r):
-    """Coupe d'une barre : jante sombre puis dégradé métallique décalé
-    vers le reflet haut-gauche — disques concentriques, vectoriel pur."""
-    c.setFillColor(_ACIER["jante"])
-    c.circle(cx, cy, r, stroke=0, fill=1)
-    steps = 9
-    for k in range(steps):
-        t = k / (steps - 1.0)
-        rr = r * (0.88 - 0.68 * t)
-        if rr <= 0.2:
-            break
-        c.setFillColor(_metal(t))
-        c.circle(cx - r * 0.24 * t, cy + r * 0.24 * t, rr, stroke=0, fill=1)
+def _barre(c, cx, cy, r, dia, st, w=0.4):
+    """La coupe d'une barre : un disque à la couleur de son diamètre, cerné d'encre (trait ``w``)."""
+    c.setFillColor(_coul_dia(dia))
+    c.setStrokeColor(st.ink)
+    c.setLineWidth(w)
+    c.circle(cx, cy, r, stroke=1, fill=1)
 
 
 def _h01(i, j, k=0.0):
@@ -231,19 +165,6 @@ def _texture_beton(c, x, y, w, h, col_grain, col_hachure, step=12.0):
                 tri.close()
                 c.setLineWidth(0.32)
                 c.drawPath(tri, stroke=1, fill=0)
-    c.restoreState()
-
-
-def _hatch(c, x, y, w, h, color, step=4.2, lw=0.28):
-    c.saveState()
-    p = c.beginPath()
-    p.rect(x, y, w, h)
-    c.clipPath(p, stroke=0, fill=0)
-    c.setStrokeColor(color)
-    c.setLineWidth(lw)
-    n = int((w + h) / step) + 2
-    for i in range(-2, n):
-        c.line(x + i * step, y, x + i * step - h, y + h)
     c.restoreState()
 
 
@@ -318,14 +239,12 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     schemas = sec.get("schemas") or []
     n = max(1, len(schemas))
 
-    if st.panel is not None:
-        c.setFillColor(st.panel)
-        c.rect(x, y, w, h, stroke=0, fill=1)
+    c.setFillColor(st.panel)
+    c.rect(x, y, w, h, stroke=0, fill=1)
 
-    b_mm, h_mm = float(sec["b"]), float(sec["h"])
-    cov = float(sec.get("enrobage", 30.0))
-    pad_l, lab = 46, (label_w if st.leader_side == "right" else 0)
-    core_w = w - pad_l - lab - 12
+    b_mm = float(sec["b"])
+    pad_l = 46
+    core_w = w - pad_l - label_w - 12
     # Échelle horizontale NORMALISÉE (1:10, 1:15, 1:20, 1:25, 1:50,
     # 1:100) : on retient la première échelle usuelle qui tient dans la
     # place disponible — elle est alors JUSTE sur la feuille A4 imprimée
@@ -347,8 +266,7 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
             draw_text(c, x + w - 4, y_cur + 3, sch["note"], st.font,
                       st.petit, st.muted, "right")
         y_cur -= zone
-        exag_glob |= _bande_dalle(c, x + pad_l, y_cur, core_w, zone, sec, sch,
-                                  st, lab, sc, dernier=(k == n - 1))
+        exag_glob |= _bande_dalle(c, x + pad_l, y_cur, core_w, zone, sec, sch, st, sc, dernier=(k == n - 1))
         y_cur -= gap
 
     # pied : enrobage (et découpage prédalle / coulé), échelle, exagération
@@ -364,7 +282,7 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     return h
 
 
-def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
+def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, sc, dernier):
     """Un schéma de bande : la direction montrée EN POINTS (coupée), la
     perpendiculaire filante, cotes h/d/d₁, libellés sur les points.
     Renvoie True si l'épaisseur a été exagérée."""
@@ -392,20 +310,12 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
     #      (écrit dans la zone, ses propres barres le cachaient)
     h_pre_mm = float(sec.get("h_pre") or 0.0)
     yj = oy + min(h_pre_mm, h_mm) * sv if h_pre_mm > 0 else None
-    if st.concrete_texture:
-        c.setFillColor(HexColor("#FFFFFF"))
-        c.rect(ox, oy, bw, sh, stroke=0, fill=1)
-        if yj is not None:
-            c.setFillColor(HexColor("#DFE8F1"))
-            c.rect(ox, oy, bw, yj - oy, stroke=0, fill=1)
-        _texture_beton(c, ox, oy, bw, sh,
-                       _blanc_mix(st.muted, 0.38), _blanc_mix(st.muted, 0.62))
-    elif st.concrete is not None:
-        c.setFillColor(st.concrete)
-        c.rect(ox, oy, bw, sh, stroke=0, fill=1)
-        if yj is not None:
-            c.setFillColor(HexColor("#DFE8F1"))
-            c.rect(ox, oy, bw, yj - oy, stroke=0, fill=1)
+    c.setFillColor(HexColor("#FFFFFF"))
+    c.rect(ox, oy, bw, sh, stroke=0, fill=1)
+    if yj is not None:
+        c.setFillColor(HexColor("#DFE8F1"))
+        c.rect(ox, oy, bw, yj - oy, stroke=0, fill=1)
+    _texture_beton(c, ox, oy, bw, sh, _blanc_mix(st.muted, 0.38), _blanc_mix(st.muted, 0.62))
     if yj is not None:
         c.setStrokeColor(st.ink)
         c.setLineWidth(0.7)
@@ -436,8 +346,7 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
             yy = _y_face(face, float(cch["e"]) * sv)
             th = max(1.6, dia * sv * 0.9)
             x0, x1 = ox + cov * sc, ox + bw - cov * sc
-            c.setStrokeColor(_coul_dia(dia) if st.dia_colors else
-                             (_ACIER["trait"] if st.steel else st.bar))
+            c.setStrokeColor(_coul_dia(dia))
             c.setLineWidth(th)
             c.line(x0, yy, x1, yy)
 
@@ -445,20 +354,6 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
     #      COUPÉES, donc vues EN POINTS à leur espacement réel (ou
     #      réparties si « n barres ») — on lit le Ø et le pas.
     #      Convention bureau du 01/09 : coupe perpendiculaire.
-    def _point(bx, yy, dia, rr):
-        if st.dia_colors:
-            c.setFillColor(_coul_dia(dia))
-            c.setStrokeColor(st.ink)
-            c.setLineWidth(0.35)
-            c.circle(bx, yy, rr, stroke=1, fill=1)
-        elif st.steel:
-            _barre_acier(c, bx, yy, rr)
-        else:
-            c.setFillColor(st.bar)
-            c.setStrokeColor(st.ink)
-            c.setLineWidth(0.35)
-            c.circle(bx, yy, rr, stroke=1, fill=1)
-
     pts = {"inf": [], "sup": []}      # (x dernière barre, y) par couche
     for face in ("inf", "sup"):
         for j, cch in enumerate(sch.get(f"points_{face}", [])):
@@ -472,7 +367,7 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
                 xs = [(x0 + x1) / 2.0] if n == 1 else \
                      [x0 + k * (x1 - x0) / (n - 1) for k in range(n)]
                 for bx in xs:
-                    _point(bx, yy, dia, rr)
+                    _barre(c, bx, yy, rr, dia, st, 0.35)
                 pts[face].append((xs[-1], yy))
                 continue
             esp_px = max(7.0, float(cch["esp"]) * sc)
@@ -480,14 +375,14 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
             bx = ox + cov * sc + esp_px * phase
             dernier_bx = ox + bw - cov * sc
             while bx < ox + bw - cov * sc:
-                _point(bx, yy, dia, rr)
+                _barre(c, bx, yy, rr, dia, st, 0.35)
                 dernier_bx = bx
                 bx += esp_px
             pts[face].append((dernier_bx, yy))
 
     # ---- cotes : h (externe), d et d₁ (chaîne interne de la direction montrée)
     d_mm = float(sch.get("d", 0.0) or 0.0)
-    if st.show_d and d_mm > 0:
+    if d_mm > 0:
         yd = oy + sh - d_mm * sv
         c.setStrokeColor(st.muted)
         c.setLineWidth(0.4)
@@ -511,30 +406,29 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
 
     # ---- libellés à droite : un par couche de la direction montrée,
     #      ancré sur la DERNIÈRE barre de sa rangée de points
-    if st.leader_side == "right":
-        lx = ox + bw + 40
-        tx = lx + 4
+    lx = ox + bw + 40
+    tx = lx + 4
 
-        def _annot(anchor, yy, txt, sub, police):
-            _leader(c, anchor[0], anchor[1], lx - 12, yy, lx, st, st.ink)
-            draw_text(c, tx, yy + 1.6, txt, police, st.label_size, st.ink)
-            if sub:
-                draw_text(c, tx, yy - st.label_size + 0.4, sub, st.font,
-                          st.petit_libelle, st.muted)
+    def _annot(anchor, yy, txt, sub, police):
+        _leader(c, anchor[0], anchor[1], lx - 12, yy, lx, st, st.ink)
+        draw_text(c, tx, yy + 1.6, txt, police, st.label_size, st.ink)
+        if sub:
+            draw_text(c, tx, yy - st.label_size + 0.4, sub, st.font,
+                      st.petit_libelle, st.muted)
 
-        # chaque couche, puis la prédalle : (ce qu'elle nomme, l'ordonnée souhaitée, ses deux lignes), rangées ensemble
-        libs = []
-        for face, sens, bord in (("sup", 1, oy + sh - cov * sv), ("inf", -1, oy + cov * sv)):
-            for k, (txt, sub) in enumerate(sch.get(f"labs_{face}", [])):
-                anchor = pts[face][k] if k < len(pts[face]) else (ox + bw - cov * sc, bord)
-                libs.append((anchor, anchor[1] + 12 * sens, -k * sens, txt, sub, st.font_bold))
-        if yj is not None:
-            milieu = (oy + yj) / 2.0
-            libs.append(((ox + bw, milieu), milieu, 99, sec.get("h_pre_zone_label") or "prédalle", None, st.font))
-        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0][1], 0 if libs[i][2] == 99 else -libs[i][2]))
-        ys = _ranger_libelles([(libs[i][1], *_hauteurs_libelle(st, bool(libs[i][4]))) for i in ordre], y0 + 1.0, y0 + zone_h - 1.0)
-        for (anchor, _y, _k, txt, sub, police), yy in zip(libs, _dans_l_ordre(ordre, ys)):
-            _annot(anchor, yy, txt, sub, police)
+    # chaque couche, puis la prédalle : (ce qu'elle nomme, l'ordonnée souhaitée, ses deux lignes), rangées ensemble
+    libs = []
+    for face, sens, bord in (("sup", 1, oy + sh - cov * sv), ("inf", -1, oy + cov * sv)):
+        for k, (txt, sub) in enumerate(sch.get(f"labs_{face}", [])):
+            anchor = pts[face][k] if k < len(pts[face]) else (ox + bw - cov * sc, bord)
+            libs.append((anchor, anchor[1] + 12 * sens, -k * sens, txt, sub, st.font_bold))
+    if yj is not None:
+        milieu = (oy + yj) / 2.0
+        libs.append(((ox + bw, milieu), milieu, 99, sec.get("h_pre_zone_label") or "prédalle", None, st.font))
+    ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0][1], 0 if libs[i][2] == 99 else -libs[i][2]))
+    ys = _ranger_libelles([(libs[i][1], *_hauteurs_libelle(st, bool(libs[i][4]))) for i in ordre], y0 + 1.0, y0 + zone_h - 1.0)
+    for (anchor, _y, _k, txt, sub, police), yy in zip(libs, _dans_l_ordre(ordre, ys)):
+        _annot(anchor, yy, txt, sub, police)
     return exag
 
 
@@ -582,42 +476,30 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     dst = sec.get("cadre_dia", 10)
     inf, sup = sec["lit_inf"], sec["lit_sup"]
 
-    if st.panel is not None:
-        c.setFillColor(st.panel)
-        c.rect(x, y, w, h, stroke=0, fill=1)
+    c.setFillColor(st.panel)
+    c.rect(x, y, w, h, stroke=0, fill=1)
 
     pad_l, pad_b, pad_t = 44, 30, 30
-    lab = label_w if st.leader_side == "right" else 0
     # (site, 11/2026) la place à droite de la coupe : le coude des lignes de rappel (lx = ox + bw + 46), 4 pt, puis les
-    # étiquettes. L'échelle n'en réservait que lab + 12, soit lab − 38 pour le texte quand la LARGEUR fixe l'échelle :
+    # étiquettes. L'échelle n'en réservait que label_w + 12, soit label_w − 38 pour le texte quand la LARGEUR fixe l'échelle :
     # une étiquette plus longue (« Armature de peau : 2×12 Ø10 (auto) ») sortait du cadre. La réserve suit désormais
-    # l'étiquette la plus longue, entre lab + 12 (une coupe dont les étiquettes tenaient est dessinée à l'identique) et
-    # 46 + lab (au-delà, l'étiquette est réduite : _etiq) — tests/test_note_poutre.py le mesure
-    droite = lab + 12
-    if st.leader_side == "right":
-        texte = max((string_width(t, f, z) for t, f, z in _etiquettes_droite(sec, st)), default=0.0)
-        droite = min(46 + lab, max(droite, 51 + texte))
+    # l'étiquette la plus longue, entre label_w + 12 (une coupe dont les étiquettes tenaient est dessinée à l'identique) et
+    # 46 + label_w (au-delà, l'étiquette est réduite : _etiq) — tests/test_note_poutre.py le mesure
+    texte = max((string_width(t, f, z) for t, f, z in _etiquettes_droite(sec, st)), default=0.0)
+    droite = min(46 + label_w, max(label_w + 12, 51 + texte))
     core_w = w - pad_l - droite
     core_h = h - pad_b - pad_t
     s = min(core_w / b_mm, core_h / h_mm)
     bw, bh = b_mm * s, h_mm * s
     # l'ensemble coupe + bloc d'annotations est centré dans le cadre
-    total = pad_l + bw + (46 + lab if st.leader_side == "right" else 0)
+    total = pad_l + bw + 46 + label_w
     ox = x + max(0, (w - total) / 2) + pad_l
     oy = y + pad_b + max(0, (core_h - bh) / 2)
 
     # ---- béton
-    if st.concrete_texture:
-        # convention de coupe : fond blanc + hachure discrète + granulats
-        c.setFillColor(HexColor("#FFFFFF"))
-        c.rect(ox, oy, bw, bh, stroke=0, fill=1)
-        _texture_beton(c, ox, oy, bw, bh,
-                       _blanc_mix(st.muted, 0.38), _blanc_mix(st.muted, 0.62))
-    elif st.concrete is not None:
-        c.setFillColor(st.concrete)
-        c.rect(ox, oy, bw, bh, stroke=0, fill=1)
-    if st.show_hatch:
-        _hatch(c, ox, oy, bw, bh, st.hatch)
+    c.setFillColor(HexColor("#FFFFFF"))
+    c.rect(ox, oy, bw, bh, stroke=0, fill=1)
+    _texture_beton(c, ox, oy, bw, bh, _blanc_mix(st.muted, 0.38), _blanc_mix(st.muted, 0.62))
     c.setStrokeColor(st.ink)
     c.setLineWidth(st.rule_w)
     c.rect(ox, oy, bw, bh, stroke=1, fill=0)
@@ -628,42 +510,34 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     sw, sh = bw - 2 * ci, bh - 2 * ci
     r = max(1.6, dst * s * 2.0)
 
-    def _cadre_rect(rx, ry, rw, rh, rr, dia, color, hooks):
+    def _cadre_rect(rx, ry, rw, rh, rr, dia, hooks):
         """Un étrier fermé sur sa ligne moyenne (rx, ry, rw, rh), angles de
-        rayon rr, crochets en haut à gauche ; en mode acier, un second
-        passage plus fin trace le reflet cylindrique."""
-        w_tr = max(0.9, dia * s * 0.85)
-        w_hk = max(0.8, dia * s * 0.8)
-        if st.dia_colors:
-            color = _coul_dia(dia)
-        passes = [(color, w_tr, w_hk)]
-        if st.steel and not st.dia_colors:
-            passes.append((_ACIER["reflet"], w_tr * 0.34, w_hk * 0.34))
-        hk = min(rw * 0.34, max(5.0, dia * s * 6.0))
-        e = max(1.8, dia * s * 1.7)
-        u = 0.7071
-        for col, wt, wh in passes:
+        rayon rr, crochets en haut à gauche, à la couleur de son diamètre."""
+        col = _coul_dia(dia)
+        c.setStrokeColor(col)
+        c.setLineWidth(max(0.9, dia * s * 0.85))
+        c.roundRect(rx, ry, rw, rh, rr, stroke=1, fill=0)
+        if hooks:
+            hk = min(rw * 0.34, max(5.0, dia * s * 6.0))
+            e = max(1.8, dia * s * 1.7)
+            u = 0.7071
+            c.saveState()
             c.setStrokeColor(col)
-            c.setLineWidth(wt)
-            c.roundRect(rx, ry, rw, rh, rr, stroke=1, fill=0)
-            if hooks:
-                c.saveState()
-                c.setStrokeColor(col)
-                c.setLineWidth(wh)
-                for k in (0, 1):
-                    px = rx + rr * 0.75 - k * e * u
-                    py = ry + rh - rr * 0.25 - k * e * u
-                    p = c.beginPath()
-                    p.moveTo(px, py)
-                    p.lineTo(px + hk * u, py - hk * u)
-                    c.drawPath(p)
-                c.restoreState()
+            c.setLineWidth(max(0.8, dia * s * 0.8))
+            for k in (0, 1):
+                px = rx + rr * 0.75 - k * e * u
+                py = ry + rh - rr * 0.25 - k * e * u
+                p = c.beginPath()
+                p.moveTo(px, py)
+                p.lineTo(px + hk * u, py - hk * u)
+                c.drawPath(p)
+            c.restoreState()
 
-    def _cadre_plein(dia, color, hooks):
+    def _cadre_plein(dia, hooks):
         """Rectangle périmétrique d'un étrier fermé (rendu d'origine)."""
-        _cadre_rect(sx0, sy0, sw, sh, r, dia, color, hooks)
+        _cadre_rect(sx0, sy0, sw, sh, r, dia, hooks)
 
-    def _cadre_exact(g, color):
+    def _cadre_exact(g):
         """(site, 11/2026) Un étrier fermé à sa place EXACTE : `x0`, `x1` =
         ses nus extérieurs (mm depuis la face gauche du béton, calculés par
         le moteur), ses branches haute et basse au nu de l'enrobage. Ligne
@@ -674,21 +548,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
         ry = oy + (cov + dia / 2.0) * s
         rh = bh - 2.0 * (cov + dia / 2.0) * s
         rr = max(1.2, min(dia * s * 2.0, rw / 2.2, rh / 2.2))
-        _cadre_rect(rx, ry, rw, rh, rr, dia, color, True)
-
-    def _teinte(i):
-        """Alternance des teintes entre groupes (1er = accent)."""
-        if i % 2 == 0:
-            return st.accent
-        a = st.accent
-        return Color(a.red + (1 - a.red) * 0.45, a.green + (1 - a.green) * 0.45,
-                     a.blue + (1 - a.blue) * 0.45)
-
-    def _coul_groupe(i):
-        """Couleur de base du i-e groupe fermé (acier ou palette)."""
-        if st.steel:
-            return _ACIER["trait"] if i % 2 == 0 else _blanc_mix(_ACIER["trait"], 0.30)
-        return _teinte(i)
+        _cadre_rect(rx, ry, rw, rh, rr, dia, True)
 
     # groupes positionnés (extension) : `cadres` = [{dia, brins, de, a}],
     # de/a = indices de barres du lit 1 inférieur (None = toute la largeur).
@@ -705,31 +565,30 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
 
     attente = []          # groupes dessinés APRÈS les barres (positions requises)
     if not cadres:
-        _cadre_plein(dst, _coul_groupe(0), True)
+        _cadre_plein(dst, True)
     else:
-        k_ferme = 0
+        premier = True          # seul le premier groupe fermé, sur toute la largeur, porte ses crochets
         for g in cadres:
             dia = float(g.get("dia", 8) or 8)
             if int(g.get("brins", 2)) != 1 and g.get("x0") is not None and g.get("x1") is not None:
                 # (site, 11/2026) la géométrie exacte du moteur : chaque cadre à sa place, crochets compris
-                _cadre_exact(g, _coul_groupe(k_ferme))
-                k_ferme += 1
+                _cadre_exact(g)
+                premier = False
                 continue
             if int(g.get("brins", 2)) == 1:
                 attente.append(("epingle", dia,
                                 _clampb(g.get("de"), (n1_ref + 1) // 2),
-                                _clampb(g.get("a"), _clampb(g.get("de"), (n1_ref + 1) // 2)),
-                                None))
+                                _clampb(g.get("a"), _clampb(g.get("de"), (n1_ref + 1) // 2))))
                 continue
             fb = _clampb(g.get("de"), 1)
             tb = _clampb(g.get("a"), n1_ref)
             if fb > tb:
                 fb, tb = tb, fb
             if fb <= 1 and tb >= n1_ref:
-                _cadre_plein(dia, _coul_groupe(k_ferme), k_ferme == 0)
+                _cadre_plein(dia, premier)
             else:
-                attente.append(("partiel", dia, fb, tb, _coul_groupe(k_ferme)))
-            k_ferme += 1
+                attente.append(("partiel", dia, fb, tb))
+            premier = False
 
     # ---- barres longitudinales
     def bars(layer, bottom=True):
@@ -740,18 +599,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
         x1 = sx0 + sw - dst * s - rr
         xs = [x0] if n == 1 else [x0 + i * (x1 - x0) / (n - 1) for i in range(n)]
         for bx in xs:
-            if st.dia_colors:
-                c.setFillColor(_coul_dia(dia))
-                c.setStrokeColor(st.ink)
-                c.setLineWidth(0.4)
-                c.circle(bx, y0, max(1.4, rr), stroke=1, fill=1)
-            elif st.steel:
-                _barre_acier(c, bx, y0, max(1.4, rr))
-            else:
-                c.setFillColor(st.bar)
-                c.setStrokeColor(st.ink if st.mode != "blueprint" else st.bar)
-                c.setLineWidth(0.4)
-                c.circle(bx, y0, max(1.4, rr), stroke=1, fill=1)
+            _barre(c, bx, y0, max(1.4, rr), dia, st)
         return xs, y0
 
     # ---- extension multi-lits : listes `lits_inf` / `lits_sup`, chaque lit
@@ -784,18 +632,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
                 # dernière barre sortait de la poutre — tests/test_note_poutre.py le mesure)
                 xs = [ox + float(xm) * s for xm in lyr["xs"]]
             for bx in xs:
-                if st.dia_colors:
-                    c.setFillColor(_coul_dia(dia))
-                    c.setStrokeColor(st.ink)
-                    c.setLineWidth(0.4)
-                    c.circle(bx, y0, max(1.4, rr), stroke=1, fill=1)
-                elif st.steel:
-                    _barre_acier(c, bx, y0, max(1.4, rr))
-                else:
-                    c.setFillColor(st.bar)
-                    c.setStrokeColor(st.ink if st.mode != "blueprint" else st.bar)
-                    c.setLineWidth(0.4)
-                    c.circle(bx, y0, max(1.4, rr), stroke=1, fill=1)
+                _barre(c, bx, y0, max(1.4, rr), dia, st)
             out.append((xs, y0))
             prev_e, prev_d = e_mm, dia
         return out
@@ -812,7 +649,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     # ---- groupes positionnés en attente : étriers partiels, épingles,
     # agrafes — tracés au contact des barres du lit 1 inférieur
     r1 = float((sec.get("lits_inf") or [sec["lit_inf"]])[0]["dia"]) * s / 2.0
-    for kind, dia, fb, tb, col in attente:
+    for kind, dia, fb, tb in attente:
         w_st = max(0.8, dia * s * 0.85)
         if fb > tb:
             fb, tb = tb, fb
@@ -820,42 +657,24 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             m = r1 + w_st / 2.0
             x_l = xs_inf[fb - 1] - m
             x_r = xs_inf[tb - 1] + m
-            if st.dia_colors:
-                col = _coul_dia(dia)
-            passes = [(col, w_st)]
-            if st.steel and not st.dia_colors:
-                passes.append((_ACIER["reflet"], w_st * 0.34))
-            for cc, wt in passes:
-                c.setStrokeColor(cc)
-                c.setLineWidth(wt)
-                c.roundRect(x_l, sy0, x_r - x_l, sh, max(2.0, 1.5 * dia * s),
-                            stroke=1, fill=0)
+            c.setStrokeColor(_coul_dia(dia))
+            c.setLineWidth(w_st)
+            c.roundRect(x_l, sy0, x_r - x_l, sh, max(2.0, 1.5 * dia * s),
+                        stroke=1, fill=0)
         else:                       # épingle (1 brin) ou agrafe entre barres
-            # teinte claire : l'épingle au ras d'une barre reste lisible
-            # même quand elle longe le montant du cadre principal
-            if st.dia_colors:
-                base = _coul_dia(dia)
-            elif st.steel:
-                base = _blanc_mix(_ACIER["trait"], 0.18)
-            else:
-                base = _teinte(1)
-            passes = [(base, w_st)]
-            if st.steel and not st.dia_colors:
-                passes.append((_ACIER["reflet"], w_st * 0.34))
             hk = max(3.0, dia * s * 3.0)
-            for cc, wt in passes:
-                c.setStrokeColor(cc)
-                c.setLineWidth(wt)
-                if fb == tb:
-                    xb = xs_inf[fb - 1] + r1 + w_st / 2.0 + 0.8
-                    c.line(xb, sy0, xb, sy0 + sh)
-                    c.line(xb, sy0 + sh, xb - hk, sy0 + sh - hk)
-                    c.line(xb, sy0, xb - hk, sy0 + hk)
-                else:
-                    xa, xb2 = xs_inf[fb - 1], xs_inf[tb - 1]
-                    c.line(xa, y_inf, xb2, y_inf)
-                    c.line(xa, y_inf, xa, y_inf + hk)
-                    c.line(xb2, y_inf, xb2, y_inf + hk)
+            c.setStrokeColor(_coul_dia(dia))
+            c.setLineWidth(w_st)
+            if fb == tb:
+                xb = xs_inf[fb - 1] + r1 + w_st / 2.0 + 0.8
+                c.line(xb, sy0, xb, sy0 + sh)
+                c.line(xb, sy0 + sh, xb - hk, sy0 + sh - hk)
+                c.line(xb, sy0, xb - hk, sy0 + hk)
+            else:
+                xa, xb2 = xs_inf[fb - 1], xs_inf[tb - 1]
+                c.line(xa, y_inf, xb2, y_inf)
+                c.line(xa, y_inf, xa, y_inf + hk)
+                c.line(xb2, y_inf, xb2, y_inf + hk)
 
     # ---- armatures de peau : sur les deux faces latérales, à l'intérieur
     # des étriers, aux positions calculées par le moteur
@@ -872,24 +691,13 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
         for y_mm in peau["ys"]:
             yy = oy + y_mm * s
             for xc in (x_pl, x_pr):
-                if st.dia_colors:
-                    c.setFillColor(_coul_dia(peau["dia"]))
-                    c.setStrokeColor(st.ink)
-                    c.setLineWidth(0.4)
-                    c.circle(xc, yy, r_t, stroke=1, fill=1)
-                elif st.steel:
-                    _barre_acier(c, xc, yy, r_t)
-                else:
-                    c.setFillColor(st.bar)
-                    c.setStrokeColor(st.ink if st.mode != "blueprint" else st.bar)
-                    c.setLineWidth(0.4)
-                    c.circle(xc, yy, r_t, stroke=1, fill=1)
+                _barre(c, xc, yy, r_t, peau["dia"], st)
         peau_anchor = (x_pr, oy + max(peau["ys"]) * s)
 
     # ---- hauteur utile d
     # ---- cotations principales (chaîne empilée à gauche)
     _dim_h(c, ox, ox + bw, oy - 15, sec["b_label"], st, ext_from=oy - 3)
-    if st.show_d and sec.get("d"):
+    if sec.get("d"):
         yd = oy + bh - sec["d"] * s
         c.setStrokeColor(st.muted)
         c.setLineWidth(0.4)
@@ -913,82 +721,79 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     _dim_h(c, ox, ox + ci, oy + bh + 9, sec["c_label"], st, st.muted)
 
     # ---- lignes de rappel annotées
-    if st.leader_side == "right":
-        lx = ox + bw + 46
-        tx = lx + 4
-        x_max = x + w - 1.0       # le bord droit du cadre de la coupe : aucune étiquette ne le passe
+    lx = ox + bw + 46
+    tx = lx + 4
+    x_max = x + w - 1.0       # le bord droit du cadre de la coupe : aucune étiquette ne le passe
 
-        def _etiq(yy, txt, font, size, color):
-            """Une étiquette à droite de la coupe ; plus longue que la place qui reste, elle est réduite (au plus de
-            30 %) plutôt que de sortir du cadre."""
-            lw = string_width(txt, font, size)
-            place = x_max - tx
-            if lw > place > 0:
-                size = max(size * 0.7, size * place / lw)
-            draw_text(c, tx, yy, txt, font, size, color)
+    def _etiq(yy, txt, font, size, color):
+        """Une étiquette à droite de la coupe ; plus longue que la place qui reste, elle est réduite (au plus de
+        30 %) plutôt que de sortir du cadre."""
+        lw = string_width(txt, font, size)
+        place = x_max - tx
+        if lw > place > 0:
+            size = max(size * 0.7, size * place / lw)
+        draw_text(c, tx, yy, txt, font, size, color)
 
-        def _annot(xsl, yl, yy, txt, sub):
-            _leader(c, xsl[-1], yl, lx - 14, yy, lx, st, st.ink)
-            _etiq(yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
-            if sub:
-                _etiq(yy - st.label_size + 0.4, sub, st.font, st.petit_libelle, st.muted)
+    def _annot(xsl, yl, yy, txt, sub):
+        _leader(c, xsl[-1], yl, lx - 14, yy, lx, st, st.ink)
+        _etiq(yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
+        if sub:
+            _etiq(yy - st.label_size + 0.4, sub, st.font, st.petit_libelle, st.muted)
 
-        # chaque lit, le ou les cadres, l'armature de peau : leur place souhaitée, puis tous rangés ENSEMBLE, de haut en bas
-        # dans l'ordre de ce qu'ils nomment
-        libs = []                               # (ce qui est nommé, son ordonnée souhaitée, au-dessus, au-dessous, écrire)
+    # chaque lit, le ou les cadres, l'armature de peau : leur place souhaitée, puis tous rangés ENSEMBLE, de haut en bas
+    # dans l'ordre de ce qu'ils nomment
+    libs = []                               # (ce qui est nommé, son ordonnée souhaitée, au-dessus, au-dessous, écrire)
 
-        def _lit(xsl, yl, yy, txt, sub):
-            libs.append((yl, yy, *_hauteurs_libelle(st, bool(sub)), lambda yy_: _annot(xsl, yl, yy_, txt, sub)))
-        if multi:
-            # un libellé par lit ; les étiquettes s'écartent du parement
-            # d'au moins 15 pt pour ne jamais se chevaucher
-            labs_sup = sec.get("labs_sup") or [(sec["lab_sup"], sec.get("lab_sup2"))]
-            labs_inf = sec.get("labs_inf") or [(sec["lab_inf"], sec.get("lab_inf2"))]
-            slot = None
-            for (xsl, yl), (txt, sub) in zip(f_sup, labs_sup):
-                slot = yl + 16 if slot is None else min(yl + 16, slot - 15)
-                _lit(xsl, yl, slot, txt, sub)
-            slot = None
-            for (xsl, yl), (txt, sub) in zip(f_inf, labs_inf):
-                slot = yl - 16 if slot is None else max(yl - 16, slot + 15)
-                _lit(xsl, yl, slot, txt, sub)
-        else:
-            for (xsl, yl, txt, sub) in (
-                (xs_sup, y_sup, sec["lab_sup"], sec.get("lab_sup2")),
-                (xs_inf, y_inf, sec["lab_inf"], sec.get("lab_inf2")),
-            ):
-                _lit(xsl, yl, yl + (16 if yl > oy + bh / 2 else -16), txt, sub)
-        # cadre(s) : une ligne par groupe (étriers, épingles), empilées — 1er groupe en accent, suivants en encre
-        y_c = oy + bh * 0.52
-        labs_c = [(t, st.font_bold if i == 0 else st.font, st.label_size - (0 if i == 0 else 0.4), st.accent if i == 0 else st.ink)
-                  for i, t in enumerate(sec.get("labs_cadre") or [])]
-        if not labs_c:
-            labs_c = [(sec["lab_cadre"], st.font_bold, st.label_size, st.accent)]
-            if sec.get("lab_cadre2"):
-                labs_c.append((sec["lab_cadre2"], st.font, st.petit_libelle, st.muted))
-        pas_c = st.label_size + (2.2 if sec.get("labs_cadre") else 1.2)
+    def _lit(xsl, yl, yy, txt, sub):
+        libs.append((yl, yy, *_hauteurs_libelle(st, bool(sub)), lambda yy_: _annot(xsl, yl, yy_, txt, sub)))
+    if multi:
+        # un libellé par lit ; les étiquettes s'écartent du parement
+        # d'au moins 15 pt pour ne jamais se chevaucher
+        labs_sup = sec.get("labs_sup") or [(sec["lab_sup"], sec.get("lab_sup2"))]
+        labs_inf = sec.get("labs_inf") or [(sec["lab_inf"], sec.get("lab_inf2"))]
+        slot = None
+        for (xsl, yl), (txt, sub) in zip(f_sup, labs_sup):
+            slot = yl + 16 if slot is None else min(yl + 16, slot - 15)
+            _lit(xsl, yl, slot, txt, sub)
+        slot = None
+        for (xsl, yl), (txt, sub) in zip(f_inf, labs_inf):
+            slot = yl - 16 if slot is None else max(yl - 16, slot + 15)
+            _lit(xsl, yl, slot, txt, sub)
+    else:
+        for (xsl, yl, txt, sub) in (
+            (xs_sup, y_sup, sec["lab_sup"], sec.get("lab_sup2")),
+            (xs_inf, y_inf, sec["lab_inf"], sec.get("lab_inf2")),
+        ):
+            _lit(xsl, yl, yl + (16 if yl > oy + bh / 2 else -16), txt, sub)
+    # cadre(s) : une ligne par groupe (étriers, épingles), empilées — 1er groupe en accent, suivants en encre
+    y_c = oy + bh * 0.52
+    labs_c = [(t, st.font_bold if i == 0 else st.font, st.label_size - (0 if i == 0 else 0.4), st.accent if i == 0 else st.ink)
+              for i, t in enumerate(sec.get("labs_cadre") or [])]
+    if not labs_c:
+        labs_c = [(sec["lab_cadre"], st.font_bold, st.label_size, st.accent)]
+        if sec.get("lab_cadre2"):
+            labs_c.append((sec["lab_cadre2"], st.font, st.petit_libelle, st.muted))
+    pas_c = st.label_size + (2.2 if sec.get("labs_cadre") else 1.2)
 
-        def _cadres(yy):
-            _leader(c, sx0 + sw, y_c, lx - 14, yy, lx, st, st.accent)
-            for i, (t, police, taille, couleur) in enumerate(labs_c):
-                _etiq(yy + 1.6 - i * pas_c, t, police, taille, couleur)
-        bas_c = pas_c * (len(labs_c) - 1) - 1.6 + 0.25 * labs_c[-1][2]
-        libs.append((y_c, y_c, 1.6 + 0.78 * st.label_size, bas_c, _cadres))
+    def _cadres(yy):
+        _leader(c, sx0 + sw, y_c, lx - 14, yy, lx, st, st.accent)
+        for i, (t, police, taille, couleur) in enumerate(labs_c):
+            _etiq(yy + 1.6 - i * pas_c, t, police, taille, couleur)
+    bas_c = pas_c * (len(labs_c) - 1) - 1.6 + 0.25 * labs_c[-1][2]
+    libs.append((y_c, y_c, 1.6 + 0.78 * st.label_size, bas_c, _cadres))
 
-        # armature de peau : ligne de rappel dédiée, sous le bloc du cadre
-        if peau_anchor is not None:
-            def _peau(yp):
-                _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
-                _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
-            libs.append((y_c, y_c + 1.6 - pas_c * (len(labs_c) if sec.get("labs_cadre") else 1) - 14, *_hauteurs_libelle(st, False), _peau))
-        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0], -libs[i][1]))      # (deux lits au même niveau gardent leur ordre)
-        ys = _ranger_libelles([libs[i][1:4] for i in ordre], y + 11.0, y + h - 2.0)
-        for (*_l, ecrire), yy in zip(libs, _dans_l_ordre(ordre, ys)):
-            ecrire(yy)
+    # armature de peau : ligne de rappel dédiée, sous le bloc du cadre
+    if peau_anchor is not None:
+        def _peau(yp):
+            _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
+            _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
+        libs.append((y_c, y_c + 1.6 - pas_c * (len(labs_c) if sec.get("labs_cadre") else 1) - 14, *_hauteurs_libelle(st, False), _peau))
+    ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0], -libs[i][1]))      # (deux lits au même niveau gardent leur ordre)
+    ys = _ranger_libelles([libs[i][1:4] for i in ordre], y + 11.0, y + h - 2.0)
+    for (*_l, ecrire), yy in zip(libs, _dans_l_ordre(ordre, ys)):
+        ecrire(yy)
 
-    # ---- repère / échelle
-    if st.title:
-        draw_text(c, x + 2, y + h - 9, st.title, st.font_bold, st.label_size + 0.6, st.ink)
+    # ---- échelle
     ech = f"éch. 1:{max(1, round(72.0 / (s * 25.4))):d}"
     draw_text(c, x + w - 2, y + 3, ech, st.font, st.petit, st.muted, "right")
     return h

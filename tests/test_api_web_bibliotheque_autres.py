@@ -35,7 +35,6 @@ from rdm import section_libre as SL  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from rdm import plaques as PL  # noqa: E402
 from rdm import poutres as P  # noqa: E402
-from rdm import sections as S  # noqa: E402
 
 OK, KO = [], []
 NBSP, FINE = " ", " "

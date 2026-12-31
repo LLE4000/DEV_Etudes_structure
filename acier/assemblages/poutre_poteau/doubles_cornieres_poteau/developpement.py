@@ -13,10 +13,9 @@ qu'il ne garde pas (Mpl,2 de l'aile du poteau, fvw,u des cordons) sont nommés i
 import math
 from dataclasses import replace
 
-from acier.formats import F
 from acier.js import AttrDict, mn
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.note_a3.developpement import Sub, fmt
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import trous as TR
 from acier.assemblages.developpement_briques import gamma_net
@@ -55,7 +54,6 @@ def _pdP(R, c):
 
 
 def _bt_P(R, c):
-    u = R.u
     g = _gB(R)
     ft = Sub("Ft,Rd", "0.9*fub*As/g/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), g=g), R.Ft_Rd_g, "kN")
     bp = Sub("Bp,Rd", "0.6*pi*dm*tc*fu/g/1000", dict(dm=("dm", R.d_m), tc=("tc", R.t_C), fu=("fu,c", R.fu_C), g=g),

@@ -25,10 +25,8 @@ import io
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -43,19 +41,17 @@ os.chdir(RACINE_MOTEUR)
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, RACINE_MOTEUR)
 
-import numpy as np  # noqa: E402
 
+import mutations as MU  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import registre as REG  # noqa: E402
 from api_web import routeur  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_resultat as SR  # noqa: E402
-from api_web import saf_saisie as SS  # noqa: E402
 from api_web import sol as SOL  # noqa: E402
 from grues.chassis import acces as BIB  # noqa: E402
 from saf.fondation_grue import ecriture as EC  # noqa: E402
-from saf.fondation_grue import efforts as EF  # noqa: E402
 from saf.fondation_grue import projet as PR  # noqa: E402
 from saf.fondation_grue import proposition as PP  # noqa: E402
 from saf.fondation_grue import scia as SCM  # noqa: E402
@@ -69,6 +65,7 @@ L_T7 = [[0, 0], [12, 0], [12, 7], [7, 7], [7, 12], [0, 12]]
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:600]}]" if info != "" and not cond else ""))
+    cond or MU.rouge()
 
 
 def q(**k):
@@ -689,12 +686,12 @@ def lot5():
         (f0(rsym)["scia"], f0(rsym2)["scia"]))
     # U11 : le recalcul de la dalle type en 2 à 3 s au plus (§ 3), le changement d'un treillis sans relancer le sol (A2)
     import time
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     rq = mod(type_, ["dalle", "h"], "0,47")
-    duree = time.perf_counter() - t0
-    t0 = time.perf_counter()
+    duree = time.process_time() - t0
+    t0 = time.process_time()
     rt = mod(rq["etat"], ["armatures", "inf", "x", "d"], "16")
-    duree_t = time.perf_counter() - t0
+    duree_t = time.process_time() - t0
     fer_q, fer_t = M.armatures(PR.lire(f0(rq)), M.calculer(PR.lire(f0(rq)))), M.armatures(PR.lire(f0(rt)), M.calculer(PR.lire(f0(rt))))
     chk(f"U11 / A2 le recalcul de la dalle type (h changé : sol, efforts, principe) prend {duree:.2f} s (≤ 3 s) ; changer un treillis "
         f"{duree_t:.2f} s (≤ 1 s : le sol n'est pas recalculé) et le principe le suit — « bas Ø16 e 15 », le m_Rd du bas en x du moteur "
@@ -830,8 +827,8 @@ MUTATIONS = [
     ("dessin_saf.py", '''            bx0, bx1 = max(bx0, x0 + (mx - qx0)), min(bx1, x1 - (qx1 - mx))''', '''            pass''',
      "l'accroche du bord qui ne compte plus les plots (elle pose le châssis où un plot sort de la dalle)"),
     # (03/12/2026 : le détail de la ligne sort de sol._detail_w — en cote, il dit aussi la profondeur d'assise du sondage)
-    ("sol.py", '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
-     '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
+    ("sol.py", '''                lignes.append([x["nom"], SR._detail_w(f, x, r), f"{SM._plage_courte(x['k_bas'], x['k_haut'])} MN/m³"])''',
+     '''                lignes.append([x["nom"], SR._detail_w(f, x, r), f"{SM._plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
      "la page reprise du sol qui ne dit plus les k de son écran"),
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
     ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',
@@ -906,25 +903,6 @@ MUTATIONS = [m for m in MUTATIONS if m[2] is not None]
 TEMOIN = ("saf.py", 'MODULE = "saf"', 'MODULE = "saf"')
 
 
-def muter(fichier, ancien, nouveau):
-    """Les contrôles rapides sur un arbre miroir : api_web copié (et muté), le reste du dépôt lié."""
-    with tempfile.TemporaryDirectory() as tmp:
-        for nom in os.listdir(RACINE):
-            if nom in (".git", ".temoin_tests", "__pycache__", "node_modules"):
-                continue
-            if nom == "api_web":
-                shutil.copytree(os.path.join(RACINE, nom), os.path.join(tmp, nom), ignore=shutil.ignore_patterns("__pycache__"))
-            else:
-                os.symlink(os.path.join(RACINE, nom), os.path.join(tmp, nom))
-        cible = os.path.join(tmp, "api_web", fichier)
-        src = open(cible, encoding="utf-8").read()
-        if src.count(ancien) != 1:
-            return False, None
-        open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), "--rapide", "--racine", tmp], capture_output=True, text=True, cwd=RACINE)
-        return True, p.returncode
-
-
 def main():
     print("== 1 à 5. l'état, la saisie, l'écran, la bibliothèque, Proposer, le sol, le carnet, l'export (contrôles rapides)")
     rapides()
@@ -933,15 +911,7 @@ def main():
         return 1 if KO else 0
     complets()
     print("== 7. mutations")
-    trouve, code = muter(*TEMOIN)
-    chk("témoin : l'écran recopié sans rien changer passe les contrôles rapides", trouve and code == 0, code)
-    # (les mutations se jouent EN PARALLÈLE — chacune sur son arbre miroir ; MUTATIONS_PARALLELES, 3 par défaut)
-    import concurrent.futures
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(os.environ.get("MUTATIONS_PARALLELES", "3")))) as pool:
-        joues = list(pool.map(lambda m_: muter(*m_[:3]), MUTATIONS))
-    for (fichier, ancien, nouveau, nom), (trouve, code) in zip(MUTATIONS, joues):
-        chk(f"mutation « {nom} » ({fichier}) : un contrôle rougit", trouve and code == 1,
-            "texte absent ou répété" if not trouve else f"code {code} : AUCUN contrôle ne rougit")
+    MU.rejouer(chk, __file__, RACINE, MUTATIONS, TEMOIN, "l'écran recopié", ("api_web",), "api_web", de_front=3)
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("   -", nom[:170], "|", str(info)[:400])

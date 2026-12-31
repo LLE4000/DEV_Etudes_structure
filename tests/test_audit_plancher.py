@@ -9,7 +9,6 @@ rougir le contrôle qui l'appelle, nommé. Les constats NON corrigés (choix de 
 
 Lancement : python3 tests/test_audit_plancher.py (depuis la racine).
 """
-import copy
 import json
 import math
 import os
@@ -56,7 +55,7 @@ def ligne(res, fam, morceau=""):
 
 
 def calc(e):
-    return W._calculer(e, W._cas(e)).get("res") or {}
+    return W._calculer(e, W.PS._cas(e)).get("res") or {}
 
 
 def etancon(P, x, y, *saisies):
@@ -110,7 +109,7 @@ print("\n=== PL-E04 · balayage : une filière qui ne porte que des appuis de l'
 
 def mrt_sur_filieres():
     e = W.nouvel_etat()
-    cs = W._cas(e)
+    cs = W.PS._cas(e)
     ref = ET.ajouter_engin(e, cs, "Télescopique rotatif (type MRT 2150) · levage sur stabilisateurs", x=3.6, y=4.8)
     cs["charges"][0]["P"] = {k: 30.0 for k in cs["charges"][0]["P"]}
     for r_ in list(ET.construire(e, cs)[4]["empreintes"]):
@@ -153,7 +152,7 @@ def plateau(dx, dy, y="4,2", P="40", p_loc=None):
     e = etancon(P, "3,6", y, (["appuis", 0, "repartiteur"], TOLE))
     if p_loc:
         W._faire(e, (["plancher", "hourdis", "p_loc_adm"], p_loc))
-    W._cas(e)["repartiteurs"]["T1"].update(dx=dx, dy=dy)
+    W.PS._cas(e)["repartiteurs"]["T1"].update(dx=dx, dy=dy)
     return e
 
 
@@ -171,7 +170,7 @@ essai("F2 · étançon en y = 4,5 (au bord de H4), tôle décalée de Δy = 0,2 
 
 def f2_x():
     e = etancon("60", "1", "4,2", (["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 800 × 800 × 20"))
-    W._cas(e)["repartiteurs"]["T1"]["dx"] = -0.325
+    W.PS._cas(e)["repartiteurs"]["T1"]["dx"] = -0.325
     r = calc(e)
     h4 = next(x for x in r["elements"] if x["nom"] == "H4")
     # (lot DH, 16/12/2026, le test SUIT : M_Ed au zéro de l'effort tranchant et non plus sur la grille au pas L/60 —
@@ -204,8 +203,8 @@ essai("PL-E02 · tôle 600 × 600 décalée de Δx = 0,2 m, semelle 150 : avant 
 
 def ple02_plan():
     e = plateau(0.2, 0.0)
-    c = W._calculer(e, W._cas(e))
-    pla = ET.contexte_dessin(e, W._cas(e), c["res"], c["plancher"], c["index"])["plateaux"][0]
+    c = W._calculer(e, W.PS._cas(e))
+    pla = ET.contexte_dessin(e, W.PS._cas(e), c["res"], c["plancher"], c["index"])["plateaux"][0]
     return pla.get("x_eff") == 3.6 and pres(pla["x"], 3.8), pla
 
 
@@ -400,7 +399,7 @@ print("\n=== F10 · parts de l'annexe C : chaque voisin compte des deux côtés 
 def f10():
     e = W.nouvel_etat()
     m = W.modifier(e, ["plancher", "hourdis", "parts_annexe_C"], "0:0.6 ; 1:0.3 ; 2:0.1")
-    return bool(m) and "DEUX côtés" in m and W._cas(e)["plancher"]["hourdis"]["parts_annexe_C"] is None, m
+    return bool(m) and "DEUX côtés" in m and W.PS._cas(e)["plancher"]["hourdis"]["parts_annexe_C"] is None, m
 
 
 essai("F10 · « 0:0.6 ; 1:0.3 ; 2:0.1 » (0,6 + 2 × 0,4 = 1,4) : avant acceptée, l'élément chargé portait 0,43 au lieu de 0,6 → "
@@ -438,7 +437,7 @@ essai("F12 · vue « Détail » d'un hourdis Rd : avant colonnes « M | M_adm »
 def f12_note():
     e = W.nouvel_etat()
     W._faire(e, (["plancher", "hourdis", "chape", "oui"], True), (["plancher", "hourdis", "chape", "fck_t"], "30"))
-    lp = NT.Calcul(e, W._cas(e)).ligne_plancher()
+    lp = NT.Calcul(e, W.PS._cas(e)).ligne_plancher()
     return "M_Rd 66,0 kN·m" in lp and "M avec chape" in lp, lp
 
 
@@ -469,7 +468,7 @@ print("\n=== PL-E13 · un étançon sur le bord y = B est porté par le dernier 
 
 def ple13():
     e = etancon("40", "3,6", "9,6", (["appuis", 0, "repartiteur"], TOLE))
-    blocs = W._blocs_appuis(e, W._cas(e), W._calculer(e, W._cas(e)))
+    blocs = W.PR._blocs_appuis(e, W.PS._cas(e), W._calculer(e, W.PS._cas(e)))
     et_ = [b for b in blocs if b[0] == "Étançons"]
     # (24/12/2026, BOIS-22, le test SUIT : le poids de la tôle compté, comme en F2 ; 291,86 → 294,50 %)
     return bool(et_) and "porté par H8" in et_[0][1] and pres(et_[0][2], 2.9450), [b[:1] + b[2:3] for b in blocs]
@@ -532,7 +531,7 @@ def _pages(e) -> list:
     """Les pages de la note PDF d'une note du site (pymupdf), le texte de chacune d'un seul tenant (espaces normalisées :
     un repli ne coupe pas une phrase)."""
     import pymupdf  # noqa: E402 — la lecture du PDF par une suite (permis : pymupdf)
-    pdf = NT.generer_note(e, W._cas(e), {"nom_projet": "Essai", "date": "18/12/2026", "indice": "A"})
+    pdf = NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "18/12/2026", "indice": "A"})
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         return [" ".join(pg.get_text().split()) for pg in doc]
 
@@ -598,7 +597,7 @@ essai("PL-E14 · les textes du MOTEUR composés à la virgule à la source (γQ 
 
 def ple14_statut():
     e = W.exemple("predalle")
-    c = NT.Calcul(e, W._cas(e))
+    c = NT.Calcul(e, W.PS._cas(e))
     return (c.res["statut"] == "refus" and NT.libelle_statut(c.res)[0] == "HORS PÉRIMÈTRE"
             and NT.libelle_statut({"statut": "refus", "message": "Hourdis : résistances M_Rd et V_Rd du catalogue à renseigner"})[0]
             == "DONNÉES MANQUANTES", c.res.get("message"))
@@ -608,7 +607,7 @@ essai("PL-E14 · pastille d'un refus P-7 (prédalle sans chape durcie) : avant �
       "M_Rd et V_Rd absents gardent « DONNÉES MANQUANTES »", ple14_statut)
 essai("PL-E14 · ligne de données : avant « clavetes » (mot interne) → après « clavetés »",
       lambda: (lambda lp: ("clavetés" in lp and "clavetes" not in lp, lp))(
-          NT.Calcul(W.exemple("hourdis"), W._cas(W.exemple("hourdis"))).ligne_plancher()))
+          NT.Calcul(W.exemple("hourdis"), W.PS._cas(W.exemple("hourdis"))).ligne_plancher()))
 essai("PL-E14 · une source qui finit par un point : avant « …p. 30.. » dans la phrase → après « …p. 30. »",
       lambda: (NT._src("guide p. 30.") == "guide p. 30", NT._src("guide p. 30.")))
 essai("PL-E14 · légende du pied : avant « tranchant 100 % » écrit en dur → après la part RETENUE (0,7 → « tranchant 70 % … »)",
@@ -649,7 +648,7 @@ def r8_positions():
     l'écran (le tableau des charges du modèle de la dalle) et dans la note (la charge et le tableau des empreintes)."""
     from outils_gardes import rejeu as RJ  # noqa: E402 — la lecture des gardes, écrite une fois
     e = W.exemple("dalle")
-    n = len(W._cas(e)["charges"])
+    n = len(W.PS._cas(e)["charges"])
     W._faire(e, (["charges", "+"], "ponctuel"), (["charges", n, "P"], "40"), (["charges", n, "x"], "2,005"),
              (["charges", n, "y"], "1,2"))
     rep = RJ.req("plancher", {"action": "calculer", "etat": e})

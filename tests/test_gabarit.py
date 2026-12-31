@@ -18,7 +18,6 @@ au cas par cas »).
 
     /usr/bin/python3.12 tests/test_gabarit.py
 """
-import copy
 import json
 import os
 import sys

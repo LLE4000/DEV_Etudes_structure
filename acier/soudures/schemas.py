@@ -812,7 +812,7 @@ def c3_elevation(res, opt):
 def c3_plan(res, opt):
     """Coupe horizontale : la section du poteau (ou le plat d'appui), le plat de la console par la tranche, la jonction."""
     pc = res["pieces"]
-    h, t, Lc = pc["h"], pc["t"], pc["longueur"]
+    t, Lc = pc["t"], pc["longueur"]
     pot = pc.get("poteau")
     jon = _jon(pc)
     Lv = min(Lc, max(90.0, 4 * t, 60.0 + 2 * (jon["a"] * S2 if jon["type"] == "angle" else t)))
@@ -966,28 +966,20 @@ def c5_face(res, opt):
     return S.finish(s, [], "Platine d'about : vue de face, la section du profilé et ses cordons")
 
 
-def c5_elevation(res, opt):
-    """Élévation (regard selon y, l'âme vue de face) : la platine par la tranche, le profilé, les cordons des semelles."""
+def _elevation_sur_platine(res, opt, h, Lv, traits, cordons, sym, titre):
+    """Élévation (regard selon y, l'âme vue de face) d'un profilé sur sa platine : la platine par la tranche, le profilé (hauteur
+    dessinée ``h``, continue à droite de ``Lv``), les ``traits`` posés dessus, les efforts, puis les deux jonctions (``cordons`` :
+    épaisseur, jonction, deux faces ?), les cotes (``sym`` : le symbole de ``h``) et les noms."""
     pc = res["pieces"]
-    rec = pc["profil"]
-    h, b, tw, tf, r = rec["h"], rec["b"], rec["tw"], rec["tf"], rec.get("r", rec.get("r1", 0.0))
     tp = pc.get("tp", 15.0)
-    jf, jw = _jon(pc, "jonction_semelles"), _jon(pc, "jonction_ame")
-    Lv = max(1.2 * h, 160.0)
     pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
     bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
     fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
     s = []
     P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
     s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
-    s.append(_poly(["ps"], _rect_rompu(0, -h / 2, Lv, h, {"R"}, 0.55 * fs)))                   # le profilé, continue à droite
-    s.append(_path(["fl2"], [[(0, -h / 2 + tf), (Lv, -h / 2 + tf)], [(0, h / 2 - tf), (Lv, h / 2 - tf)]]))
-    if r > 0:
-        s.append(_path(["flr"], [[(0, -h / 2 + tf + r), (Lv, -h / 2 + tf + r)], [(0, h / 2 - tf - r), (Lv, h / 2 - tf - r)]]))
-    if any(c["nom"].startswith("âme") for c in res.get("cordons", [])):
-        za = jw["a"] * S2 if jw["type"] == "angle" else tw * 0.5
-        d = h / 2 - tf - r
-        s.append(_rect(["wb"], 0, -d, za, 2 * d))
+    s.append(_poly(["ps"], _rect_rompu(0, -h / 2, Lv, h, {"R"}, 0.55 * fs)))
+    s += traits
     e = res["efforts"]
     if abs(e.N) > 0:
         _fleche_axe(s, (Lv, 0), (1, 0), e.N > 0, "N = " + _kn(e.N), fs)
@@ -998,14 +990,32 @@ def c5_elevation(res, opt):
     if abs(e.Mx) > 0:
         _arc_moment(s, (Lv * 0.35, 0), 1.7 * fs, 1 if e.Mx > 0 else -1, "M_y = " + _knm(e.Mx), fs, etiq=(Lv * 0.35, 1.7 * fs + 1.4 * fs + 0.34 * fs))
     S = Feuille(_bb(bb0, s, fs), fs, opt)
-    deux = jf.get("deux_faces", True)
-    for sg in (-1, +1):          # semelle sup. (sg = −1, en haut de la scène) et inf.
-        _jonction_coupe(s, S, fs, (0, sg * (h / 2 - tf / 2)), tf, jf, (1, 0), (0, sg), deux=deux, symbole=(sg < 0), haut=(sg < 0))
-    S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=-tp, o2=-tp, sym="h", val=h, lvl=1))
+    t, jon, deux = cordons
+    for sg in (-1, +1):          # en haut de la scène (sg = −1), puis en bas
+        _jonction_coupe(s, S, fs, (0, sg * (h / 2 - t / 2)), t, jon, (1, 0), (0, sg), deux=deux, symbole=(sg < 0), haut=(sg < 0))
+    S.dim(dict(id="h" if sym == "h" else "w", side="L", a=-h / 2, b=h / 2, o1=-tp, o2=-tp, sym=sym, val=h, lvl=1))
     S.dim(dict(id="tp", side="T", a=-tp, b=0, o1=-pl_h / 2, o2=-h / 2, sym="t_p", val=tp, lvl=1, out="lo"))
-    _nom(S, "T", Lv / 2, _nom_profil(rec))
+    _nom(S, "T", Lv / 2, _nom_profil(pc["profil"]))
     _nom(S, "B", -tp / 2, "Platine")
-    return S.finish(s, [], "Platine d'about : élévation, les cordons des semelles et de l'âme")
+    return S.finish(s, [], titre)
+
+
+def c5_elevation(res, opt):
+    """Le profilé sur sa platine : les congés et les cordons de l'âme en trait, ceux des semelles en coupe."""
+    pc = res["pieces"]
+    rec = pc["profil"]
+    h, tw, tf, r = rec["h"], rec["tw"], rec["tf"], rec.get("r", rec.get("r1", 0.0))
+    jf, jw = _jon(pc, "jonction_semelles"), _jon(pc, "jonction_ame")
+    Lv = max(1.2 * h, 160.0)
+    traits = [_path(["fl2"], [[(0, -h / 2 + tf), (Lv, -h / 2 + tf)], [(0, h / 2 - tf), (Lv, h / 2 - tf)]])]
+    if r > 0:
+        traits.append(_path(["flr"], [[(0, -h / 2 + tf + r), (Lv, -h / 2 + tf + r)], [(0, h / 2 - tf - r), (Lv, h / 2 - tf - r)]]))
+    if any(c["nom"].startswith("âme") for c in res.get("cordons", [])):
+        za = jw["a"] * S2 if jw["type"] == "angle" else tw * 0.5
+        d = h / 2 - tf - r
+        traits.append(_rect(["wb"], 0, -d, za, 2 * d))
+    return _elevation_sur_platine(res, opt, h, Lv, traits, (tf, jf, jf.get("deux_faces", True)), "h",
+                                  "Platine d'about : élévation, les cordons des semelles et de l'âme")
 
 
 # ====================================================================== C6 tube sur platine
@@ -1066,40 +1076,15 @@ def c6_face(res, opt):
 
 
 def c6_elevation(res, opt):
+    """Le tube sur sa platine : sa paroi d'épaisseur t, soudée par la face extérieure seule."""
     pc = res["pieces"]
     rec = pc["profil"]
     t = float(rec.get("t", 0) or 0)
-    tp = pc.get("tp", 15.0)
-    jon = _jon(pc)
     w = rec["d"] if _est_rond(rec) else rec["b"]
     Lv = max(1.2 * w, 140.0)
-    pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
-    bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
-    s = []
-    P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
-    s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
-    s.append(_poly(["ps"], _rect_rompu(0, -w / 2, Lv, w, {"R"}, 0.55 * fs)))
-    if t > 0:
-        s.append(_path(["hd"], [[(0, -w / 2 + t), (Lv, -w / 2 + t)], [(0, w / 2 - t), (Lv, w / 2 - t)]]))
-    e = res["efforts"]
-    if abs(e.N) > 0:
-        _fleche_axe(s, (Lv, 0), (1, 0), e.N > 0, "N = " + _kn(e.N), fs)
-    if abs(e.Vy) > 0:
-        sg = -1 if e.Vy > 0 else 1
-        x = Lv * 0.6
-        _fleche(s, (x, -sg * (w / 2 + 4.8 * fs)), (x, -sg * (w / 2 + 0.3 * fs)), "V_z = " + _kn(e.Vy), fs, cote=+1)
-    if abs(e.Mx) > 0:
-        _arc_moment(s, (Lv * 0.35, 0), 1.7 * fs, 1 if e.Mx > 0 else -1, "M_y = " + _knm(e.Mx), fs, etiq=(Lv * 0.35, 1.7 * fs + 1.4 * fs + 0.34 * fs))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
-    jon1 = dict(jon, deux_faces=False)
-    for sg in (-1, +1):          # la paroi d'épaisseur t, en haut et en bas, face extérieure seule
-        _jonction_coupe(s, S, fs, (0, sg * (w / 2 - t / 2)), t, jon1, (1, 0), (0, sg), deux=False, symbole=(sg < 0), haut=(sg < 0))
-    S.dim(dict(id="w", side="L", a=-w / 2, b=w / 2, o1=-tp, o2=-tp, sym="d" if _est_rond(rec) else "b", val=w, lvl=1))
-    S.dim(dict(id="tp", side="T", a=-tp, b=0, o1=-pl_h / 2, o2=-w / 2, sym="t_p", val=tp, lvl=1, out="lo"))
-    _nom(S, "T", Lv / 2, _nom_profil(rec))
-    _nom(S, "B", -tp / 2, "Platine")
-    return S.finish(s, [], "Tube sur platine : élévation, la paroi soudée sur la platine")
+    traits = [_path(["hd"], [[(0, -w / 2 + t), (Lv, -w / 2 + t)], [(0, w / 2 - t), (Lv, w / 2 - t)]])] if t > 0 else []
+    return _elevation_sur_platine(res, opt, w, Lv, traits, (t, dict(_jon(pc), deux_faces=False), False), "d" if _est_rond(rec) else "b",
+                                  "Tube sur platine : élévation, la paroi soudée sur la platine")
 
 
 # ====================================================================== C7 bout à bout

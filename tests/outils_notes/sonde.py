@@ -27,7 +27,6 @@ import functools
 import hashlib
 import importlib
 import inspect
-import io
 import os
 import pickle
 import sys
@@ -203,7 +202,7 @@ def substitutions(g):
                 (P.etat_de([R.el], impression=imp), {"nom_projet": "Essai"}), {}, nom=nom,
                 ident=f"subst:profil:{nom}:{imp}")
     for nom, R in g.get("CAS_SO", []):
-        relever("soudures", "acier.soudures.note:_document", True, ({}, [R.cas], {"nom_projet": "Essai"}, None), {},
+        relever("soudures", "acier.soudures.note:_document", True, ({}, [R.cas], {"nom_projet": "Essai"}), {},
                 nom=nom, ident=f"subst:soudures:{nom}")
 
 

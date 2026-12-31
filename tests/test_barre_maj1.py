@@ -31,7 +31,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
-from collections import Counter  # noqa: E402
 
 import compositions_dessin as CD  # noqa: E402
 

@@ -46,16 +46,13 @@ celles du projet Streamlit (``projet_ui.infos``) — ``nom_projet`` = le chantie
 ``partie`` = le nom de la note quand un chantier est donné ; ``indice`` ; ``date`` (la date du jour à défaut) ; puis
 chaque note reçoit ``rapport_projet.infos_note`` (la partie suivie du repère de l'assemblage, sa visserie).
 """
-import base64
 import importlib
 import math
-import os
-import tempfile
 from datetime import datetime
 from typing import Dict, List, Optional
 
 from . import assemblages as A
-from . import commun as C
+from . import note_commune as NCO
 from . import pdf_reunion as PR
 
 # l'auteur du document
@@ -168,22 +165,12 @@ def document(etat: Dict, infos: Dict) -> bytes:
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["bureau"], doc_meta["titre"] = RP.BUREAU, RP.TITRE
     doc_meta[SANS_TAUX] = sans                    # le récapitulatif sans sa colonne « η max » (rapport_projet._recap)
-    fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="garde_assemblages_")
-    os.close(fd)
     page = RP.papier()
-    try:
-        d = Doc(chemin, page, title=f"Note de calcul — {RP.TITRE}")
-        d.new_page(page)
-        n_garde = RP.garde(S, d, doc_meta, lignes, avant)
-        n_recap_dessine = RP._recap(S, d, doc_meta, elems)
-        d.save()
-        with open(chemin, "rb") as fh:
-            tete = fh.read()
-    finally:
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+    d = Doc(None, page, title=f"Note de calcul — {RP.TITRE}")
+    d.new_page(page)
+    n_garde = RP.garde(S, d, doc_meta, lignes, avant)
+    n_recap_dessine = RP._recap(S, d, doc_meta, elems)
+    tete = d.octets()
     if n_recap_dessine != n_recap:
         raise ValueError("le sommaire et le récapitulatif ne comptent pas les mêmes pages")
     signets = [("Récapitulatif", n_garde + 1)] if n_recap else []         # (un seul assemblage : pas de récapitulatif)
@@ -210,8 +197,4 @@ def etat_releve() -> Dict:
 def fichier(etat: Dict, infos: Optional[Dict] = None) -> Dict:
     """Le fichier à télécharger : {"nom", "type": "application/pdf", "base64"} (le routeur le contrôle). Le nom dit
     la note entière : « Note de calcul - <nom de la note>.pdf »."""
-    infos = dict(infos or {})
-    nom = str(infos.get("nom") or "").strip() or TITRE
-    octets = document(etat, infos_projet(infos))
-    return {"nom": C.nom_fichier(f"Note de calcul - {nom}", "pdf"), "type": "application/pdf",
-            "base64": base64.b64encode(octets).decode("ascii")}
+    return NCO.fichier(NCO.texte((infos or {}).get("nom")) or TITRE, document(etat, infos_projet(infos or {})))

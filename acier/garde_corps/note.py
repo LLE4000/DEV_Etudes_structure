@@ -38,19 +38,17 @@ bibliothèque sous le cartouche et hors de la page).
 """
 import io
 import math
-import os
 import re
-import tempfile
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import A4, landscape
 
+from ndc_pdf import gabarit as GAB
 from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
 from ndc_pdf import mathx as MX
 from ndc_pdf import riche as RI
-from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
@@ -701,21 +699,8 @@ class Note:
     def bandeau(self, d):
         S, C, doc = self.S, self.C, self.doc
         res, cas = C.res, C.cas
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8, S.mut, "right")
-        y -= 15
-        d.t(M, y, f"{TITRE} — {C.sous_titre()}", S.f_h, 12.5, S.ink)
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), "cas " + cas["nom"]) if x)
-        d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
-        y -= 8
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        y -= 15
-        libelle, cle = libelle_statut(res)
-        col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
-        w = chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col)
-        x = M + w + 8
+        W = d.W
+        x, y, col = GAB.bandeau(d, S, doc, M, f"{TITRE} — {C.sous_titre()}", cas["nom"], libelle_statut(res), 300)
         g = res.get("gouvernant")
         if res["statut"] == ET.REFUS or not g:
             # (lot DH, étape 5) le motif du refus ENTIER, replié, ses symboles composés (avant : « e_x/2 − h_p/2 = … », coupé)
@@ -1227,12 +1212,10 @@ class Methode:
             self.note1.rp(d, fr, f"{BI.GROUPES.get(groupe, groupe)} essayés comme {ET.ROLES[role]}, par masse croissante · le plus léger qui tient : {ecrite(best['section']['nom'])} (η {_pct(best['taux'])}) ; "
                           "la section retenue est en gras." if best else "Aucune section ≤ 15 kg/m ne tient.", size=self.s * 0.92, col=self.S.mut)
 
-    @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):
         S, C, doc = self.S, self.C, self.doc
         W = d.W
-        x0, y0, w, h = M, M, W - 2 * M, CART_H
-        d.box(x0, y0, w, h, stroke=S.ink, lw=0.9)
+        w = W - 2 * M
         cas = C.cas
         ech = "—"
         if self.echelle:
@@ -1252,37 +1235,11 @@ class Methode:
                  # (lot DH, étape 4, P9 — reliquat 22, décision du bureau du 19/12/2026, D12 a) le libellé COURT dans sa case
                  # (« ÉCHELLE DE L'ÉLÉVATION » en sortait de 5,2 pt), ce qu'il mesure dit dessous
                  ("ÉCHELLE", ech + " (élévation)" if ech != "—" else ech, "A4 paysage", 0.11)]
-        x = x0
-        for i, (lab, l1, l2, part) in enumerate(cases):
-            cw = w * part
-            if i:
-                d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
-            #  pour eux ; une autre case, que le site compose, doit tenir ; chaque CASE est déclarée au relevé)
-            with RT.zone("cartouche", d.c, x, y0, cw, h):
-                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-                self.note1.rt(d, x + 6, y0 + h - 21, str(l1), 6.6, S.ink, font=CHARTE.GRAS, width=cw - 12, libre=i == 0)
-                if l2:
-                    self.note1.rt(d, x + 6, y0 + h - 32, str(l2), 6.2, S.ink, width=cw - 12, libre=i == 0)
-            x += cw
+        GAB.peindre_cartouche(d, S, cases, M, M, w, CART_H, GAB.NOM_ET_IDENT, self.note1.rt)     # (nom du cas, projet : libres)
 
     def construire(self, d):
-        S = self.S
-        W, H = d.W, d.H
-        y = H - M - 4
-        d.t(M, y, self.doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - M, y, TITRE + " · cas " + self.C.cas["nom"], S.f_b, 7.6, S.mut, "right")
-        y -= 16
-        d.t(M, y, "DÉTAILS ET MÉTHODE", S.f_h, 13.5, S.ink)
-        # les références sont une section de la colonne Méthode (en tête, la ligne se tronquait)
-        y -= 7
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        top = y - 6
-        bas = M + CART_H + 10
-        wc = (W - 2 * M - 2 * GAP) / 3.0
-        frames = [Frame(M + i * (wc + GAP), top, wc, bas) for i in range(3)]
-        for i in (1, 2):
-            d.line(frames[i].x - GAP / 2, top, frames[i].x - GAP / 2, bas, S.rule, 0.45)
+        # (les références sont une section de la colonne Méthode : en tête, la ligne se tronquait)
+        frames = GAB.trois_colonnes(d, self.S, self.doc, M, GAP, M + CART_H + 10, TITRE + " · cas " + self.C.cas["nom"], "DÉTAILS ET MÉTHODE")
         for rang, f in enumerate(frames):
             _colonne(self, d, f, (2, rang))
         self.cartouche(d)
@@ -1436,26 +1393,26 @@ def poser(d, calc, doc_meta, k, reports=()) -> List[str]:
     return w
 
 
-def _essai(calc, doc_meta, k, chemin, reports=()):
-    d = Doc(chemin, A4L, title=doc_meta.get("titre", "Note de calcul"))
+def _essai(calc, doc_meta, k, reports=()) -> Tuple[bytes, List[str]]:
+    """La note à la taille ``k`` : (ses octets, ses débordements)."""
+    d = Doc(None, A4L, title=doc_meta.get("titre", "Note de calcul"))
     w = poser(d, calc, doc_meta, k, reports)
-    d.save()
-    return w
+    return d.octets(), w
 
 
-def mise_en_page(calc, doc_meta, chemin) -> Tuple[float, str, Tuple, List[str]]:
-    """(k, nom de la taille, reports, débordements) : la taille normale, puis la réduite ; si une colonne déborde encore
+def mise_en_page(calc, doc_meta) -> Tuple[float, str, Tuple, List[str], bytes]:
+    """(k, nom de la taille, reports, débordements, octets) : la taille normale, puis la réduite ; si une colonne déborde encore
     en taille réduite, le DERNIER bloc de chaque colonne qui déborde passe en page de suite, et ainsi de suite jusqu'à
-    ce que tout tienne (ou qu'il n'y ait plus rien à reporter : les débordements restent, et le disent). Le fichier
-    ``chemin`` garde la note retenue (le dernier essai)."""
+    ce que tout tienne (ou qu'il n'y ait plus rien à reporter : les débordements restent, et le disent). Les octets : la
+    note retenue (le dernier essai)."""
     k, nom = VARIANTES[-1]
     warn: List[str] = []
     for i, (k, nom) in enumerate(VARIANTES):
         if i + 1 < len(VARIANTES) and colonnes_de_calcul(calc, doc_meta, k)[0]:
             continue
-        warn = _essai(calc, doc_meta, k, chemin)
+        octets, warn = _essai(calc, doc_meta, k)
         if not warn:
-            return k, nom, (), warn
+            return k, nom, (), warn, octets
     reports: List = []
     while warn:
         nouveaux = []
@@ -1469,11 +1426,11 @@ def mise_en_page(calc, doc_meta, chemin) -> Tuple[float, str, Tuple, List[str]]:
         if not nouveaux:
             break
         reports += nouveaux
-        warn = _essai(calc, doc_meta, k, chemin, tuple(reports))
-    return k, nom, tuple(reports), warn
+        octets, warn = _essai(calc, doc_meta, k, tuple(reports))
+    return k, nom, tuple(reports), warn, octets
 
 
-def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] = None, chemin: Optional[str] = None) -> bytes:
+def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] = None) -> bytes:
     """La note (bytes PDF) : page 1 de calcul, page 2 de détails et méthode, page 3 de suite si une colonne ne tient pas
     (``mise_en_page``). ``infos`` : nom_projet, partie, date, indice."""
     global derniers_avertissements, derniere_variante, derniers_reports
@@ -1482,15 +1439,9 @@ def generer_note(etat: Dict, cas: Optional[Dict] = None, infos: Optional[Dict] =
     doc_meta = ndc_data.construire_doc(infos, date_defaut=datetime.today().strftime("%d/%m/%Y"))
     doc_meta["titre"] = "Note de calcul — garde-corps"
     calc = Calcul(etat, cas)
-    if chemin is None:
-        fd, chemin = tempfile.mkstemp(suffix=".pdf", prefix="note_garde_corps_")
-        os.close(fd)
-    _k, retenue, reports, warn = mise_en_page(calc, doc_meta, chemin)
+    _k, derniere_variante, derniers_reports, warn, octets = mise_en_page(calc, doc_meta)
     derniers_avertissements = list(warn)
-    derniere_variante = retenue
-    derniers_reports = reports
-    with open(chemin, "rb") as fh:
-        return fh.read()
+    return octets
 
 
 derniers_avertissements: List[str] = []

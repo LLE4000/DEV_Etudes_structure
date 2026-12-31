@@ -13,8 +13,9 @@ Style des dessins du garde-corps et de la poutre : traits noirs, acier gris hach
 obliques, efforts en rouge. Tout texte venu de l'état (le nom d'une barre) est échappé ici.
 """
 import math
+from functools import partial
 from html import escape
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from acier.flambement import entree as EN
 from acier.flambement import normes as NO
@@ -25,19 +26,17 @@ from rdm import placement as PL
 
 from . import commun as C
 from . import dessin_formats as DF
+from .traits import centieme as _f, hachures as _hachures, ligne as _ligne, texte
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
 GRIS, GRILLE, MUET, ACCENT, SOL = "#A7B0BD", "#E7EAEF", "#6B7280", "#2B4BCF", "#C9CFD8"
 COUL_AXE = {"y": "#2B4BCF", "z": "#C4532E", "T": "#6D3FB5"}      # y-y en bleu, z-z en brique, la torsion en violet : les mêmes partout
 NIVEAU = {"p": "#166534", "f": "#15803D", "r": "#DC2626", "c": "#6B7280", "x": "#DC2626"}
-POLICE = "system-ui,-apple-system,'Segoe UI',Arial,sans-serif"
 BETA_EA = 4.493409457909064                        # mode encastré–articulé : tan(βL) = βL
 
 
 # ------------------------------------------------------------------ petites briques
-def _f(x: float) -> str:
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
+_txt = partial(texte, bas=0.3, virgule=False)
 
 
 def _nb(x: float, nd: int) -> str:
@@ -54,38 +53,6 @@ def _k(k: float) -> str:
 def _courbe(nom: str) -> str:
     """Le nom d'une courbe de flambement, son indice compris : « a0 » → « a_0 » (``_sym`` l'abaisse), « b » tel quel."""
     return nom[0] + "_" + nom[1:] if len(nom) > 1 and nom[1:].isdigit() else nom
-
-
-def _sym(s: str, fs: float) -> str:
-    """Un texte « N_Ed = 500 kN » écrit avec ses indices (tspan décalé) et λ̄ surligné ; le texte est échappé."""
-    out, i, s = "", 0, str(s)
-    while i < len(s):
-        j = s.find("_", i)
-        if j < 0:
-            out += escape(s[i:])
-            break
-        out += escape(s[i:j])
-        k = j + 1
-        while k < len(s) and (s[k].isalnum() or s[k] == ","):
-            k += 1
-        if k > j + 1 and s[k - 1] == ",":
-            k -= 1
-        dy = 0.3 * fs
-        out += (f'<tspan font-size="{_f(0.72 * fs)}" dy="{_f(dy)}">{escape(s[j + 1:k])}</tspan>'
-                f'<tspan dy="{_f(-dy)}">​</tspan>')
-        i = k
-    return out.replace("λ̄", '<tspan text-decoration="overline">λ</tspan>')
-
-
-def _txt(x, y, t, fs, ancre="middle", couleur=ENCRE, gras=False, extra="", brut=False) -> str:
-    poids = ' font-weight="650"' if gras else ""
-    corps = t if brut else _sym(t, fs)
-    return (f'<text x="{_f(x)}" y="{_f(y)}" text-anchor="{ancre}" font-size="{_f(fs)}" fill="{couleur}" '
-            f'font-family="{POLICE}"{poids}{extra}>{corps}</text>')
-
-
-def _ligne(x1, y1, x2, y2, couleur, lw, extra="") -> str:
-    return f'<line x1="{_f(x1)}" y1="{_f(y1)}" x2="{_f(x2)}" y2="{_f(y2)}" stroke="{couleur}" stroke-width="{_f(lw)}"{extra}/>'
 
 
 def _cote_v(x, y1, y2, texte, u, droite=False, couleur=COTE, fs: Optional[float] = None) -> str:
@@ -375,30 +342,6 @@ def barre_ecran(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str
 
 
 # ------------------------------------------------------------------ la section
-def _hachures(anneaux: Sequence[Sequence[Tuple[float, float]]], pas: float) -> List[Tuple[float, float, float, float]]:
-    """Hachures à 45° de la matière (pair-impair sur TOUS les contours : un vide reste blanc)."""
-    aretes = [(r[i], r[(i + 1) % len(r)]) for r in anneaux for i in range(len(r))]
-    cs = [x + y for r in anneaux for x, y in r]
-    c0, c1 = min(cs), max(cs)
-    d = pas * math.sqrt(2)
-    out = []
-    c = c0 + d / 2
-    while c < c1:
-        inter = []
-        for (x1, y1), (x2, y2) in aretes:
-            f1, f2 = x1 + y1 - c, x2 + y2 - c
-            if (f1 < 0) != (f2 < 0):
-                t = f1 / (f1 - f2)
-                inter.append((x1 + t * (x2 - x1), y1 + t * (y2 - y1)))
-        inter.sort(key=lambda p: p[0])
-        for k in range(0, len(inter) - 1, 2):
-            (xa, ya), (xb, yb) = inter[k], inter[k + 1]
-            if abs(xa - xb) > 1e-9:
-                out.append((xa, ya, xb, yb))
-        c += d
-    return out
-
-
 def _brut(x: float) -> str:
     return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 

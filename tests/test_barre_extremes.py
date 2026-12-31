@@ -57,7 +57,6 @@ absente, des côtés de bornes non vérifiés).
 """
 import copy
 import hashlib
-import html
 import json
 import os
 import re

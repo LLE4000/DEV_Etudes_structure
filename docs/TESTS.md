@@ -120,6 +120,17 @@ heures avant d'avoir conclu :
 `tests/test_lancer_tests.py` § 13 garde les deux (100 contrôles) : la suite morte est rouge, la suite ignorée le reste, le
 fil unique, la valeur de qui lance gardée — et deux mutations (sans le code de sortie, sans le fil unique).
 
+### Une limite de temps se juge au temps de calcul, pas à l'horloge (31/12/2026)
+
+Quinze suites comparent une durée à une limite (« le recalcul de la dalle type, 3 s au plus »). Elles lisaient l'horloge :
+dans un passage où la machine faisait autre chose en même temps, un calcul d'une seconde en prenait plus de trois, et un
+calcul juste était dit trop lent. Elles lisent maintenant `time.process_time()`, le travail de la suite seule : un vrai
+ralentissement rougit toujours, une machine chargée non. Une suite neuve qui pose une limite fait de même ; une durée
+seulement imprimée peut rester à l'horloge.
+
+La limite d'un pilote lancé à part (`tests/test_moteur_partage.py`, `GARDE_FOU`) n'arrête, elle, qu'un pilote bloqué :
+90 minutes, pour un pilote qui en demande onze sur une machine libre.
+
 ### Un octet illisible ne fait plus tomber le lanceur (29/12/2026)
 
 Trouvé par la porte de l'étape 5 de la migration, sur sa première livraison. `tests/test_note_assemblages.py` abîme exprès
@@ -141,6 +152,24 @@ Deux corrections, dans `lancer_tests.py` :
 `tests/test_lancer_tests.py` § 14 garde les deux (105 contrôles) : la suite qui écrit l'octet est verte, ses noms au
 témoin — et deux mutations (sans la lecture tolérante, cette suite est rouge, elle seule ; sans la garde non plus, le
 lanceur tombe sans total).
+
+### Une erreur volontaire s'arrête au premier contrôle qui la voit (30/12/2026)
+
+Beaucoup de suites jouent des erreurs volontaires (des « mutations ») : un texte du code est changé, la suite se rejoue,
+et elle doit rougir — sinon elle ne garde rien. Dix-sept d'entre elles rejouaient TOUS leurs contrôles à chaque erreur ;
+un seul contrôle rouge suffit à la preuve. Une erreur que rien ne voit se joue, elle, toujours jusqu'au bout.
+
+`tests/mutations.py` porte les trois façons de jouer une erreur volontaire, au lieu de huit copies et de
+`tests/mutation_source.py` :
+
+- `muter` : une fonction d'un module, changée sur place le temps d'un bloc ;
+- `releve` et `rouges` : les contrôles de la suite rejoués en mémoire sur des modules changés ;
+- `rejouer` : les contrôles rapides rejoués sur une copie du dépôt, dans un autre processus.
+
+Aucun contrôle n'est retiré : chaque suite rend le même compte qu'avant. Ce que cela donne, sur une machine PLUS chargée
+la seconde fois (les secondes de la suite, avant puis après) : `test_barre_ame` 1 422 → 689, `test_api_web_saf`
+2 395 → 1 900, `test_saf_grue_note` 995 → 772, `test_saf_grue_armatures` 1 251 → 1 111, `test_barre_moteur` 254 → 145,
+`test_barre_historique` 121 → 15, `test_barre_prs` 56 → 24.
 
 ## Les NOMS des contrôles, et la preuve qu'aucun ne se perd (28/11/2026)
 
@@ -776,7 +805,8 @@ suite empêche le retour des copies. Elle lit l'arbre de syntaxe des fichiers Py
 
 - **un fichier de données, un lecteur** : le registre `LECTEURS` nomme, pour chacun des onze fichiers JSON du code, le
   fichier qui l'ouvre ; tout autre fichier qui écrit ce nom dans son code (docstrings exclues) rougit. Les exceptions
-  sont nommées avec leur raison — une seule est un second lecteur (`rdm/section_profils.py`, qui ne charge pas numpy) ;
+  sont nommées avec leur raison ; aucune n'est un second lecteur (le dernier, `rdm/section_profils.py`, est parti le
+  30/12/2026 : le catalogue des profilés ne charge plus numpy) ;
 - **le béton** : la poutre, la dalle, la prédalle et leurs notes désignent la même table ; les listes des ancrages, du
   pied de poteau, du générateur SAF et de la maturité sont figées (contenu, ordre, type) et prises dans le tableau 3.1 ;
   aucun fichier n'écrit trois noms de classes à la suite, sauf la table R'wk du classeur des fondations de grue ;

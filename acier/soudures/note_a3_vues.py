@@ -6,7 +6,7 @@ Décisions du propriétaire du 12/12/2026 (pour toutes les notes du module acier
 les vues aussi grandes que la colonne le permet, cotées, leur plus petit texte imprimé à 7 pt (jamais sous 6). La vue
 est le CROQUIS de l'écran : la scène commune à l'écran et à la note (``scene.py``) peinte par ``croquis.py`` — les
 cordons et leurs cotes, la charge, G, le moment en G, les flux, les points critiques —, à l'échelle qui remplit la
-colonne (``libre``), sa légende dessous ; l'élévation d'une pièce posée ou la coupe de deux plats la suit (``encarts``).
+colonne, sa légende dessous ; l'élévation d'une pièce posée ou la coupe de deux plats la suit (``encarts``).
 
 Le kit (``acier/note_a3/dessins.tailler``) refait une vue à la taille de texte qu'il demande (``Vue.fabrique(fs)``) et
 la pose à l'échelle ``e`` : un dessin d'ici est décrit à la largeur de la colonne (``LARGEUR``) pour un facteur de
@@ -24,6 +24,7 @@ from ndc_pdf.fonts import string_width
 from . import croquis as CQ
 from . import scene as SCN
 
+PT_PAR_MM = 72.0 / 25.4                         # une longueur de la légende, du dessin (pt) au papier (mm)
 MARGE = 2.0                                     # ce que le peintre laisse autour d'un dessin (pt)
 LARGEUR = L_GAUCHE - 2 * PAD - 2 * MARGE        # la largeur d'une vue décrite (pt) : la colonne grise, marges ôtées
 LEAD = 1.3                                      # l'interligne de la légende, en corps
@@ -51,7 +52,7 @@ def mots_legende(sc: Dict, symboles, s: Optional[float]) -> List[str]:
     from api_web import soudures_phrase as SP
     mots = [t for cle, t in MOTS if cle in symboles]
     if "flux" in symboles and sc.get("echelle_q") and sc.get("longueur_q"):
-        mm = sc["echelle_q"] * sc["longueur_q"] * (s or CQ.PT_PAR_MM) / CQ.PT_PAR_MM
+        mm = sc["echelle_q"] * sc["longueur_q"] * (s or PT_PAR_MM) / PT_PAR_MM
         mots.append(f"› flux q : {SP.nb(sc['echelle_q'])} N/mm = {SP.fr(mm, 0)} mm")
     if "horsplan" in symboles:
         mots.append("⊙ sort · ⊗ entre")
@@ -104,13 +105,13 @@ class DessinCroquis:
         # (lot DH, K1.3) la place des étiquettes d'abord (``croquis.mise_en_place``) : le nom de l'axe neutre sans place
         # libre va dans la légende — si elle demande alors plus de lignes que sa hauteur prévue, elle les prend au croquis
         # (qui se replace), jamais sous le cadre de la vue
-        place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
+        place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt)
         if place is not None:
             besoin = _h_legende(len(_lignes(mots_legende(self.sc, place["legende"], place["s"]), taille, w)), taille)
             if besoin > hl + 1e-6:
                 hl = besoin
-                place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt, libre=True)
-        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, libre=True, taux=self.taux, place=place)
+                place = CQ.mise_en_place(self.sc, x, y + hl, w, h - hl, kt)
+        r = CQ.peindre(d, self.sc, x, y + hl, w, h - hl, kt, taux=self.taux, place=place)
         lignes = _lignes(mots_legende(self.sc, r["legende"], r["s"]), taille, w)
         yy = y + hl - taille
         for ln in lignes:
@@ -128,7 +129,7 @@ def croquis(sc: Dict, fs: float = 0.0, taux: bool = True) -> DessinCroquis:
     taille = CQ.PETIT * kt
     h = min(CQ.hauteur_libre(sc, LARGEUR, kt), H_MAX * LARGEUR)
     m = CQ.marges(kt)
-    place = CQ.mise_en_place(sc, 0.0, 0.0, LARGEUR, h, kt, libre=True) if h - m["t"] - m["b"] < PLAT * LEAD * taille else None
+    place = CQ.mise_en_place(sc, 0.0, 0.0, LARGEUR, h, kt) if h - m["t"] - m["b"] < PLAT * LEAD * taille else None
     mots = mots_legende(sc, place["legende"], place["s"]) if place else mots_legende(sc, CQ.legende(sc, CQ.calcule(sc)), None)
     hl = _h_legende(len(_lignes(mots, taille, LARGEUR)), taille)
     return DessinCroquis(sc, kt, LARGEUR, h + hl, hl, taux)

@@ -43,7 +43,7 @@ def _force(D: _Emprise, x0: float, y0: float, x1: float, y1: float, couleur: str
     ux, uy = dx / n, dy / n
     a, b = D.u * 0.7, D.u * 0.27
     bx, by = x1 - ux * a, y1 - uy * a
-    t = f' stroke-dasharray="6 4"' if tirets else ""
+    t = ' stroke-dasharray="6 4"' if tirets else ""
     D.g.append(f'<line x1="{_f(x0)}" y1="{_f(y0)}" x2="{_f(bx)}" y2="{_f(by)}" stroke="{couleur}" stroke-width="2.4" '
                f'vector-effect="non-scaling-stroke" stroke-linecap="round"{t}/>')
     D.g.append(f'<path d="M{_f(x1)} {_f(y1)} L{_f(bx - uy * b)} {_f(by + ux * b)} L{_f(bx + uy * b)} {_f(by - ux * b)} Z" fill="{couleur}" '

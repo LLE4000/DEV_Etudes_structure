@@ -532,7 +532,7 @@ def ajouter(J: Journal, d: Dict) -> None:
     if eff2:
         Wy, nomW = eff2["W"], "W_pl,eff"
         if eff2["sans_trou"]:
-            J.hyp.append(f"Âme de classe 3, classe 2 efficace (§ 5.5.2(11), décision n° 11) : pas de trou, W_pl,eff = W_pl,y.")
+            J.hyp.append("Âme de classe 3, classe 2 efficace (§ 5.5.2(11), décision n° 11) : pas de trou, W_pl,eff = W_pl,y.")
         else:
             cle_b = J.f("b_eff2", "b", [_t("ε_w", eff2["eps_w"]), _t("t_w", eff2["t_w"], "mm")], eff2["b"], "mm", "e_b_eff2")
             if eff2["s_t"] is None:

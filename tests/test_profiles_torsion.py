@@ -130,6 +130,7 @@ def noeuds_poses(rings, pas, tol=1e-9):
 def se_recoupe(rings) -> bool:
     """Un contour qui se coupe lui-même (deux arêtes non voisines qui se croisent franchement)."""
     for r in rings:
+        r = np.asarray(r)
         a, b, n = r, np.roll(r, -1, axis=0), len(r)
         d = lambda p, q, s: (q[..., 0] - p[..., 0]) * (s[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (s[..., 0] - p[..., 0])  # noqa: E731
         a1, b1, a2, b2 = a[:, None], b[:, None], a[None], b[None]

@@ -33,6 +33,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import mutations as MU  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 from acier.barre import raidisseurs as RA  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
@@ -164,7 +165,7 @@ REPERES = ("A", "B", "p1", "p2", "p3", "débord 0,50 m", "inclinée 30°", "N = 
 def controles():
     """[(nom, vrai ?, info)] : tout ce que ce fichier vérifie — rejoué sous chaque mutation."""
     PR, M, DB = mod("profil_resultat"), mod("profil_mots"), mod("dessin_barre")
-    out = []
+    out = MU.releve()
 
     def c(nom, cond, info=""):
         out.append((nom, bool(cond), info))
@@ -440,7 +441,7 @@ def muter(nom_mod, ancien, nouveau):
             return None
         CSS_MUTEE[nom_mod] = src.replace(ancien, nouveau)
         try:
-            return [n for n, ok, _ in controles() if not ok]
+            return MU.rouges(controles)
         finally:
             CSS_MUTEE.clear()
     orig = sys.modules[nom_mod]
@@ -460,7 +461,7 @@ def muter(nom_mod, ancien, nouveau):
         sys.modules[nom_mod] = m
         if dans_reg:
             REG._MODULES[cle] = m
-        rouges = [n for n, ok, _ in controles() if not ok]
+        rouges = MU.rouges(controles)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:

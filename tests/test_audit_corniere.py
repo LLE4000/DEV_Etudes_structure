@@ -16,7 +16,6 @@ corrections restent tenues sur le moteur, l'écran du site et la note A3.)
 """
 import copy
 import json
-import math
 import os
 import re
 import sys

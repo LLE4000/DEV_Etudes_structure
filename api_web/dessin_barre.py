@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from html import escape
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from acier.barre import resultat as RE
 from acier.barre import statique as ST
 from rdm import placement as PL
 

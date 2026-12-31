@@ -19,9 +19,8 @@ CONVENTIONS (celles de rdm/poutres.py) : x depuis l'appui A ; charge vers le bas
 de la section ; M positif s'il tend la fibre inférieure ; flèche w positive vers le bas, E·I·w″ = −M ; rotation
 θ = w′ (positive quand la poutre descend vers la droite). Unités : kN, m, kN·m, E·I en kN·m² ; w en m, θ en rad.
 """
-import math
 from fractions import Fraction
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
 from rdm import formules as F

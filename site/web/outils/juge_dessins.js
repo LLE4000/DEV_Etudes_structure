@@ -343,7 +343,7 @@ async function lire(pg, juge, { racine = '', details = false, tout = false } = {
   const out = [];
   for (const sc of scenes) {
     const par = new Map(sc.textes.map((x) => [x.id, x]));
-    const fautes = [], mesures = new Map(), vues = new Map();   // id → sa mesure ; la paire « a-z » → son motif
+    const fautes = [], mesures = new Map(), vues = new Map(), relus = new Map();   // id → sa mesure, ses relectures ; la paire « a-z » → son motif
     for (const x of sc.textes) if (x.em < PETIT - 0.05) fautes.push({ motif: 'petit', t: x.t, em: Math.round(x.em * 10) / 10 });
     let reste = sc.textes.map((x) => x.id), tour = 0, photoScene = null;
     const pairesReste = new Set(sc.paires.map(([a, z]) => `${a}-${z}`));
@@ -393,6 +393,12 @@ async function lire(pg, juge, { racine = '', details = false, tout = false } = {
         //  couvertes — « noyé à 37 % », et seul un texte « caché » était relu. Un texte noyé pour de bon, sur une tache de sa couleur,
         //  le reste au milieu de l'écran : le témoin « noyé » en fait la preuve à chaque passage.)
         const mal = (q) => (q.cache !== null && q.cache > 1 - VISIBLE) || (q.noye !== null && q.noye > NOYE);
+        // sans AUCUNE encre, ni dedans ni dehors : relu, lui au milieu de l'écran, jusqu'à trois fois avant d'être dit « hors ».
+        // (30/12/2026, audit A6 — ni « suit » ni « a trouvé » : le JUGE se trompait. Quatre morceaux à la fois, la photo pouvait partir
+        //  avant que le navigateur ait repeint : « M30 », fiche des boulons à la tablette, rouge une fois sur quatre passages. Un texte
+        //  vraiment absent le reste : le témoin « hors du dessin » en fait la preuve à chaque passage.)
+        const relu = relus.get(x.id) || 0;
+        if (!x.encre && !x.hors && relu < 3) { relus.set(x.id, relu + 1); reste = [...reste.filter((i) => i !== x.id), x.id]; await pg.waitForTimeout(100); continue; }
         if (mal(x) && x.id !== cible) { if (!vues.has(x.id)) vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
         // (des deux lectures, celle où il se voit le mieux : sans faute, puis noyé, puis caché — et, à faute égale, la moindre)
         const note = (q) => (q.cache === null ? Infinity : q.cache > 1 - VISIBLE ? 2 + q.cache : q.noye !== null && q.noye > NOYE ? 1 + q.noye : q.cache);

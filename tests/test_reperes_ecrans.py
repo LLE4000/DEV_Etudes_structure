@@ -30,7 +30,6 @@ Après : 0.
     /usr/bin/python3.12 tests/test_reperes_ecrans.py                         (quelques minutes)
     /usr/bin/python3.12 tests/test_reperes_ecrans.py bois bibliotheques      (une passe RESTREINTE à des modules)
 """
-import copy
 import html
 import importlib
 import json

@@ -96,7 +96,7 @@ REGLES = (
     ("dalle", _R(r"^(beton/(dalle|predalle)/|beton/treillis\.py$|api_web/(dalle|dalle_nappes|dalle_positions|dessin_dalle|"
                  r"note_dalle|plaque_compact|dalle_predalle|dessin_predalle)\.py$|"
                  r"site/web/css/modules/dalle\.css$)")),
-    ("plancher", _R(r"^(plancher/|api_web/(plancher|dessin_plancher)\.py$|site/web/css/modules/plancher\.css$)")),
+    ("plancher", _R(r"^(plancher/|api_web/(plancher\w*|dessin_plancher)\.py$|site/web/css/modules/plancher\.css$)")),
     ("fondation_grue", _R(r"^(beton/fondation_grue/|api_web/(fondation_grue|note_fondation_grue)\.py$|"
                           r"site/web/css/modules/fondation_grue\.css$|site/web/js/(plans|plans-travailleur)\.js$)")),
     ("taux", _R(r"^(beton/taux/|api_web/(taux|dessin_taux)\.py$|site/web/css/modules/taux\.css$)")),
@@ -120,7 +120,7 @@ REGLES = (
     ("soudures", _R(r"^(acier/soudures/|api_web/soudures\w*\.py$|site/web/css/modules/soudures\.css$|site/web/js/soudures\w*\.js$)")),
     ("garde_corps", _R(r"^(acier/garde_corps/|api_web/garde_corps(_dessin)?\.py$|site/web/css/modules/garde_corps\.css$)")),
     ("bois", _R(r"^(bois/|api_web/(bois|dessin_bois|note_bois)\.py$|site/web/css/modules/bois\.css$)")),
-    ("sol", _R(r"^(sol/|api_web/(sol|dessin_sol)\.py$|site/web/css/modules/sol\.css$)")),
+    ("sol", _R(r"^(sol/|api_web/(sol|sol_\w+|dessin_sol)\.py$|site/web/css/modules/sol\.css$)")),
     # le Générateur SAF : le moteur et l'écriture des fichiers (saf/), l'écran, la note, et les gestes du plan (plan.js :
     # glisser, tourner, cote à taper), que lui seul câble aujourd'hui. Les châssis de grue (grues/) sont une bibliothèque
     ("saf", _R(r"^(saf/|api_web/(saf|saf_saisie|saf_resultat|saf_armatures|saf_bandes|dessin_saf|dessin_armatures|dessin_efforts_saf|note_saf)\.py$|"
@@ -135,8 +135,10 @@ REGLES = (
     #  « Autres », le bois — est du code commun, comme api_web/commun.py)
     # (lot DH, étape 5, 24/12/2026 : api_web/dessin_formats.py et api_web/dessin_kit.py, les compositions d'un dessin de l'écran — dix-neuf
     #  modules et les bibliothèques — sont du code commun)
+    # (30/12/2026 : elements.py, les gestes sur la liste d'une note ; note_commune.py, le nom et l'identification d'une note
+    #  PDF ; traits.py, les traits et les textes d'un dessin ; formules_ba.py, les formules que la dalle et la poutre partagent)
     ("commun", _R(r"^(api_web/(__init__|commun|etabli_compact|routeur|registre|parcours|fiches|icones|note_cas|pdf_reunion|gabarit|"
-                  r"fleche|dessin_formats|dessin_kit)\.py$|"
+                  r"fleche|dessin_formats|dessin_kit|elements|formules_ba|note_commune|traits)\.py$|"
                   r"beton/__init__\.py$|beton/position\.py$|beton/refus\.py$|acier/|rdm/|ndc_pdf/|site/note_pdf/|site/web/js/|site/web/css/|"
                   r"site/web/construire\.py$|site/web/constantes_site\.py$|site/web/modules_site\.py$)")),
 )

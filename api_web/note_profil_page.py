@@ -48,6 +48,7 @@ from acier.note_a3.feuille import M as MARGE
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.note_a3.taux import pct_vu
 from acier.profiles.designation import ecrite
+from ndc_pdf import gabarit as GAB
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -183,12 +184,8 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
                           for k in rv["methodes"])
 
     def dessiner(d):
-        W, H = d.W, d.H
-        y = H - MARGE - 4
-        d.t(MARGE, y, doc.get("bureau", ""), S.f_v, 8.0, S.acc, track=1.4)
-        d.t(W - MARGE, y, "Note de calcul · " + doc.get("date", "") + " · indice " + str(doc.get("indice", "")), S.f_b, 8,
-            S.mut, "right")
-        y -= 15
+        W = d.W
+        y = GAB.en_tete(d, S, doc, MARGE) - 15
         d.t(MARGE, y, d.fit(titre_note, S.f_h, 12.5, W - 2 * MARGE - 320), S.f_h, 12.5, S.ink)
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         d.t(W - MARGE, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")

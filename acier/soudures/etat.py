@@ -9,7 +9,6 @@ import math
 from dataclasses import replace
 from typing import Dict, List, Optional
 
-import numpy as np
 
 from acier import ecriture as ECR
 from acier import materiaux as MA

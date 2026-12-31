@@ -44,6 +44,7 @@ from rdm import poutres as PO
 from . import commun as C
 from . import dessin_barre as DB
 from . import dessin_profil as DP
+from . import elements as EL
 from . import etabli_compact as E
 from . import profil_mots as M
 from . import profil_prs as PP
@@ -408,9 +409,7 @@ def normaliser(etat: Dict) -> Dict:
             out["elements"].append(_relire(lire(e)))
         except (ValueError, TypeError, KeyError) as ex:
             raise ValueError(f"barre {i + 1} : {ex}") from None
-    a = etat.get("actif", 0)
-    a = a if isinstance(a, int) and not isinstance(a, bool) else 0
-    out["actif"] = min(max(0, a), len(out["elements"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["elements"])
     # (lot DH, étape 5, reliquat 62) une note d'avant la règle du millimètre : ses longueurs hors du millimètre, nommées, jamais arrondies
     toutes = [x for el in out["elements"] for _nom, x in _longueurs(el)]
     C.retenir_hors_mm(toutes)
@@ -438,41 +437,10 @@ def _el(etat: Dict) -> Dict:
     return etat["elements"][etat["actif"]]
 
 
-def _nom_libre(etat: Dict) -> str:
-    pris = {e.get("nom") for e in etat["elements"]}
-    k = len(etat["elements"]) + 1
-    while f"B{k}" in pris:
-        k += 1
-    return f"B{k}"
-
-
-def _indice(x) -> int:
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return 0
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les barres de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte — la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    els = etat["elements"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(els) - 1)
-    elif action == "ajouter":
-        els.append(barre_neuve(_nom_libre(etat)))
-        etat["actif"] = len(els) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(els) - 1)
-        e = copy.deepcopy(els[i])
-        e["nom"] = f"{e.get('nom') or 'Barre'} (copie)"[:NOM_MAX]
-        els.insert(i + 1, e)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(els) > 1:
-        i = min(max(0, _indice(index)), len(els) - 1)
-        del els[i]
-        if etat["actif"] > i or etat["actif"] >= len(els):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "elements", action, index, lambda els: barre_neuve(EL.nom_libre(els, "B")), "Barre", NOM_MAX)
 
 
 def lire_carnet(carnet) -> List[Dict]:
@@ -1425,17 +1393,23 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
         t, statut = _candidat_prs(el, sig, plats, s["nuance"], etat.get(IMPRESSION, IMPRESSIONS[0]))
         row = {"nom": s["nom"], "libelle": ecrite(s["nom"]), "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien,
                "opt": False, "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
-        if statut in M.STATUTS_A_VERIFIER:
-            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
-        elif t is not None:
-            row.update({"taux": C.pct(t), "niveau": "r" if statut == RE.NOK else C.niveau(t)})     # (F12 : brut, la pastille écrit « > 999 % »)
-        else:
-            row["etat"] = "refusé" if statut == RE.NOK else "—"
-        rows.append(row)
+        rows.append(_avec_taux(row, t, statut))
     rows.sort(key=lambda x: (x.pop("masse"), x["nom"]))
     i_c = next((k for k, x in enumerate(rows) if x["cur"]), 0)
     sous = "bibliothèque de ce navigateur · triés par masse · un clic retient le PRS · « Enregistrer » y ajoute celui de la barre"
     return C.selecteur(ROLE, f"{C.esc(el.get('nom') or 'Barre')} · PRS", sous, "", rows, max(0, i_c - 4), "kg/m", etoile="")
+
+
+def _avec_taux(row: Dict, t: Optional[float], statut: str) -> Dict:
+    """La ligne ``row`` d'un sélecteur avec son taux (brut : la pastille écrit « > 999 % », F12) ou son état — bloqué, non couvert,
+    hors domaine : sans couleur ni ★, le taux suivi de « ? »."""
+    if statut in M.STATUTS_A_VERIFIER:
+        row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
+    elif t is not None:
+        row.update({"taux": C.pct(t), "niveau": "r" if statut == RE.NOK else C.niveau(t)})
+    else:
+        row["etat"] = "refusé" if statut == RE.NOK else "—"
+    return row
 
 
 def _etat_taux(t: float) -> str:
@@ -1467,13 +1441,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
         row = {"nom": nom, "libelle": ecrite(nom), "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}
         vu_leger = vu_leger or tient
-        if statut in M.STATUTS_A_VERIFIER:      # (bloqué, non couvert, hors domaine : sans couleur ni ★ ; le taux suivi de « ? »)
-            row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
-        elif t is not None:
-            row.update({"taux": C.pct(t), "niveau": "r" if statut == RE.NOK else C.niveau(t)})     # (F12 : brut, la pastille écrit « > 999 % »)
-        else:
-            row["etat"] = "refusé" if statut == RE.NOK else "—"
-        rows.append(row)
+        rows.append(_avec_taux(row, t, statut))
     i_o = next((k for k, x in enumerate(rows) if x["opt"]), 0)
     i_c = next((k for k, x in enumerate(rows) if x["cur"]), i_o)
     filtres = "".join(f'<button type="button" class="fchip{" on" if f in fams else ""}" data-famille="{C.esc(f)}">{C.esc(f)}</button>' for f in offertes)

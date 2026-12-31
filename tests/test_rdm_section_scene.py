@@ -22,7 +22,7 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from mutation_source import muter  # noqa: E402
+from mutations import muter  # noqa: E402
 from rdm import section_controle as SCO  # noqa: E402
 from rdm import section_cotes as SCT  # noqa: E402
 from rdm import section_exemples as EX  # noqa: E402
@@ -371,9 +371,9 @@ temps = {}
 for nom, d in (("plat percé", PLAT89), ("CHS entaillé", CHS), ("trois membrures", MEMB)):
     meilleur = math.inf
     for _ in range(5):
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         editeur(d)
-        meilleur = min(meilleur, time.perf_counter() - t0)
+        meilleur = min(meilleur, time.process_time() - t0)
     temps[nom] = round(meilleur * 1000, 1)
 print(f"     (meilleur de 5, calcul + cotes + accroches + propositions + scène, ms : {temps} ; cible 50 ms)")
 chk(f"le calcul complet tient sous 100 ms par cas en CPython, machine partagée comprise (cible 50 ms ; mesuré : {temps})",

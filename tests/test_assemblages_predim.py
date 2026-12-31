@@ -140,9 +140,9 @@ for cle, jeux in JEUX.items():
     cfg = A.CONFIGS[cle]
     print(f"\n=== {cle} ===")
     for i, modifs in enumerate(jeux):
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         f, X = fautes_propositions(cle, modifs)
-        dt = time.perf_counter() - t0
+        dt = time.process_time() - t0
         total += len(X.solutions)
         essais_maxi, duree_maxi = max(essais_maxi, X.essais), max(duree_maxi, dt)
         chk(f"jeu {i + 1} {modifs or '(défaut)'} : {len(X.solutions)} proposition(s), chacune VÉRIFIÉE par le moteur (recalculée ici), "

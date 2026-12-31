@@ -50,8 +50,8 @@ MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
 # constat « écritures » 3).
 # (lot DH, étape 5, S3 point 2 — reliquat 57, décision du bureau du 23/12/2026) LE SIGNE MOINS AU TRAIT D'UNION : la règle
 # UNIQUE de tests/outils_gardes/regle_signe.py, celle de l'écran et du moteur, ses CAS rejoués par les deux gardes. Au
-# corpus complet, elle ne lit que l'ÉTALON du kit (« d u = 40 - 6,0 », ndc_pdf/data.py : la référence d'identité de
-# NOTE_DE_CALCUL.pdf, qu'on ne modifie pas, et la note d'aucun module) — exclu PAR SON NOM, jamais par une règle large.
+# corpus complet, elle ne lit que l'ÉTALON du kit (« d u = 40 - 6,0 », tests/outils_notes/etalon_kit.py : la référence d'identité
+# de NOTE_DE_CALCUL.pdf, qu'on ne modifie pas, et la note d'aucun module) — exclu PAR SON NOM, jamais par une règle large.
 MOTIF_SIGNE = "signe moins écrit au trait d'union (« -2,5 »)"
 ETALON_DU_KIT = ("kit", "40 - 6,0")                   # (le genre de l'étalon, les nombres de sa ligne)
 MOTIF_RELATION = "relation écrite que ses nombres contredisent"

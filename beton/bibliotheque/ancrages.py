@@ -191,7 +191,6 @@ def _g(x) -> str:
 def termes(res: dict) -> list:
     """La justification : [{cle, symbole, nom, valeur, unite, regle}] dans l'ordre du calcul."""
     p, ad, al = res["entree"], res["adherence"], res["alphas"]
-    phi = p["phi"]
     out = []
 
     def t(cle, symbole, nom, valeur, unite, regle):

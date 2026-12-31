@@ -13,7 +13,7 @@ Aucune dépendance : des chaînes SVG. Les épaisseurs de trait sont en
 unités du dessin (mm) ; ``vector-effect="non-scaling-stroke"`` les garde
 constantes à l'écran.
 """
-from typing import Dict, List, Sequence
+from typing import Dict, Sequence
 
 NOIR, GRIS, ROUE, CAPOT = "#111827", "#6b7280", "#d1d5db", "#f3f4f6"
 NS = 'vector-effect="non-scaling-stroke"'
@@ -100,7 +100,7 @@ def _roues(appuis, sil, x0, x1, y0, y1) -> str:
     W = sil.get("largeur", 0.0) * 1e3 or 1.2 * (y1 - y0) or 2300.0
     s = []
     for a in appuis:
-        ax, ay, ea, eb = a["dx"] * 1e3, a["dy"] * 1e3, a["a"] * 1e3, a["b"] * 1e3
+        ax, ay = a["dx"] * 1e3, a["dy"] * 1e3
         s.append(_rect(ax - 0.14 * L, ay - 0.1 * W, 0.28 * L, 0.2 * W, fill=ROUE, rx=60))
     s.append(_rect(-L / 2, -W / 2, L, W, rx=150))
     s.append(_rect(-0.3 * L, -0.48 * W, 0.27 * L, 0.33 * W, fill=CAPOT, rx=50))

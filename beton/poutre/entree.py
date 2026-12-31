@@ -27,7 +27,7 @@ from beton.donnees import armatures as ARM
 from beton.donnees import classes as CB
 # (29/12/2026, migration, étape 5) la relecture d'une valeur saisie — clés admises, nombre, texte, valeur par défaut, lettres
 # des sections — se lit dans l'entrée des dalles : cinq fonctions étaient recopiées ici, identiques
-from beton.dalle.entree import _cles, _lettres, _nombre, _texte, _val
+from beton.dalle.entree import _cles, _lettres, _nombre, _texte, _val, nom_section_suivant, relire_sections  # noqa: F401
 
 # ---- les listes de l'écran (modules/poutre.py) ----
 DIAMETRES = ARM.DIAMETRES_COURANTS              # DIAM_OPTS : Ø des barres longitudinales (mm)
@@ -127,16 +127,6 @@ def nouvelle_poutre() -> dict:
     p = copy.deepcopy(DEFAUTS_POUTRE)
     p["sections"] = [nouvelle_section("A")]
     return p
-
-
-def nom_section_suivant(poutre: dict) -> str:
-    """Le nom d'une section ajoutée : la première lettre libre (A, B, …, Z, AA, AB…) — _next_section_name."""
-    sections = poutre.get("sections") or []
-    pris = {str(s.get("nom", "")).strip() for s in sections if isinstance(s, dict)}
-    for lettre in _lettres():
-        if lettre not in pris:
-            return lettre
-    return f"S{len(sections) + 1}"  # repli du module, improbable
 
 
 # ============================================================ contrôle et normalisation
@@ -346,14 +336,5 @@ def normaliser(poutre: dict) -> dict:
         p["sections"] = [nouvelle_section("A")]
         return p
     sections = _liste(sections, "sections", 1)
-    # une section sans nom prend la première lettre libre, comme une section ajoutée à l'écran
-    noms = [s.get("nom") if isinstance(s, dict) else None for s in sections]
-    pris = {"sections": [{"nom": n} for n in noms if isinstance(n, str)]}
-    p["sections"] = []
-    for i, s in enumerate(sections):
-        defaut = "A"
-        if noms[i] is None:
-            defaut = nom_section_suivant(pris)
-            pris["sections"].append({"nom": defaut})
-        p["sections"].append(_section(s, i, defaut))
+    p["sections"] = relire_sections(sections, _section)
     return p

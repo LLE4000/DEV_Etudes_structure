@@ -23,7 +23,6 @@ from typing import Dict, List, Optional, Tuple
 
 from . import configurations as CF
 from . import libres as LB
-from . import trace as TR
 from .affichage import saisie
 from .libres import CONTINU, _tr
 

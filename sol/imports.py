@@ -32,7 +32,6 @@ navigateur : elle n'a pas été extraite ; ``importer`` refuse un .pdf avec un m
 
 import csv
 import io
-import math
 import re
 
 # =============================================================
@@ -249,7 +248,7 @@ def parse_csv(contenu: bytes, nom_fichier: str = "CPT", mapping=None,
         for sep in (";", "\t", ",", "|"):
             ls = _decoupe(sep)
             if ls and max(len(l) for l in ls) >= besoin:
-                lignes, dialecte = ls, sep
+                lignes = ls
                 break
         if lignes is None:
             raise ValueError("Séparateur de colonnes non identifié.")

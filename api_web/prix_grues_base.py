@@ -200,7 +200,7 @@ def gauche(etat: Dict, base: Dict, auj: dt.date, dossiers: Dict[str, Dict]) -> s
                + C.ligne("Recherche", C.texte(["vb", "recherche"], vb.get("recherche") or "", "modèle, poste…"), full=True)
                + C.ligne("", C.case(["vb", "tout"], bool(vb.get("tout")), "montrer les grues retirées")))
     out += C.section(3, "Filtre", C.esc(dict(FILTRES).get(vb.get("filtre") or "", "") if vb.get("filtre") else "aucun"), filtres, False, "filtre")
-    autres = (_bouton("vb/tableau", "reglages", f'<span class="nm">Réglages</span>', vb.get("tableau") == "reglages")
+    autres = (_bouton("vb/tableau", "reglages", '<span class="nm">Réglages</span>', vb.get("tableau") == "reglages")
               + _bouton("vb/tableau", "historique", f'<span class="nm">Historique</span><span class="pc">{len(base.get("historique") or [])}</span>',
                         vb.get("tableau") == "historique"))
     out += C.section(4, "Réglages et historique", "", f'<div class="pg-liste-bt">{autres}</div>'

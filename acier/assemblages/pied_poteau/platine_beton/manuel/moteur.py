@@ -37,7 +37,7 @@ y > 0 ; My > 0 comprime x > 0.
 """
 import math
 
-from acier.bibliotheques import DB, PERSO, find
+from acier.bibliotheques import DB, find
 from acier.js import AttrDict, N
 from acier.formats import F, a_pct, pct
 from acier.resultats import Verification, Alerte, Pince

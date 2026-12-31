@@ -47,7 +47,6 @@ import ast
 import collections
 import importlib.util
 import os
-import re
 import sys
 import time
 

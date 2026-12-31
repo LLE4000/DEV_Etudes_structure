@@ -307,7 +307,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     # (à droite, la colonne des taux et ce qui gouverne, à leur taille : à 14,5 m de portée, « flexion » sortait de la feuille)
     mots = [e["gouverne"] for e in ctx["elements"] if v.sens == 1 and opt.get("taux", True) and (e.get("taux") or 0.0) >= att and e.get("gouverne")]
     largeur = max([v.largeur_svg] + [OX + v.W + 330 + 900 * k + 200 + PL.largeur_prudente(m, FS_S * k) for m in mots])
-    fs, fs_s, fs_l = FS * k, FS_S * k, FS_L * k
+    fs, fs_s = FS * k, FS_S * k
     px_min = int(min(440, v.largeur_svg * 0.04))      # 440 px tient dans la colonne d'une tablette (1024)
     hauteur = hauteur_0 = max(v.hauteur_svg, y_appuis(ctx, v, k) + 0.3 * fs_s)       # la légende du bas, à sa taille
     # la cote de gauche : au-delà des noms des bandes (ou des lettres des appuis), à leur taille (à dix bandes, « B10 » la touchait),

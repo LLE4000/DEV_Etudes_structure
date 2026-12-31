@@ -180,7 +180,6 @@ def controle(res: dict, infos: dict = None) -> dict:
     lignes, manques, a_regarder = [], [], []
     su, sm = f["support"], f["semelle"]
     L_su = _mm(geo["support"][0]["longueur"])
-    L_sm = _mm(geo["semelle"][0]["longueur"])
     ext, cen = arm["support"]["etriers_extremites"], arm["support"]["etriers_centre"]
     if ext["d"] != cen["d"]:
         bloquants.append(f"Poutre support : étriers Ø{ext['d']} aux extrémités et Ø{cen['d']} au centre — un modèle de "

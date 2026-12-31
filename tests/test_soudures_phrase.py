@@ -318,7 +318,7 @@ def carte_de(e) -> str:
 # (a) un cordon libre plus long que 150·a : le moteur demande « recouvrement ? » (D8 de la relecture) ; la carte pose la
 #     question, sa réponse s'écrit, le moteur la lit — « non » : la question tombe ; « oui » : βLw du plus long chemin
 E_LONG = mod(S.nouvel_etat(), "prereglage", "perso")
-S._cas(E_LONG)["params"]["elements"] = [dict(LB.ELEMENT_SEGMENT, nom=n, x1=0.0, y1=y, x2=1200.0, y2=y, a=5.0, cote=c)
+S.SM._cas(E_LONG)["params"]["elements"] = [dict(LB.ELEMENT_SEGMENT, nom=n, x1=0.0, y1=y, x2=1200.0, y2=y, a=5.0, cote=c)
                                         for n, y, c in (("c1", 100.0, 1), ("c2", -100.0, -1))]
 mod(E_LONG, "efforts/Vx", "300")
 c_long = carte_de(E_LONG)
@@ -327,16 +327,16 @@ chk("cordons de 1 200 mm, a 5 : la carte pose la question (« Recouvrement » / 
     and 'data-statut="a_verifier"' in c_long, plat(c_long)[:200])
 e_non = mod(copy.deepcopy(E_LONG), "recouvrement", "0")
 chk("« Pas de recouvrement » : False s'écrit, la note se relit (controler_cas l'accepte), la question tombe",
-    S._cas(e_non)["params"]["recouvrement"] is False and S.normaliser(copy.deepcopy(e_non)) is not None
-    and 'data-chemin="recouvrement"' not in carte_de(e_non), S._cas(e_non)["params"].get("recouvrement"))
+    S.SM._cas(e_non)["params"]["recouvrement"] is False and S.normaliser(copy.deepcopy(e_non)) is not None
+    and 'data-chemin="recouvrement"' not in carte_de(e_non), S.SM._cas(e_non)["params"].get("recouvrement"))
 e_oui = mod(copy.deepcopy(E_LONG), "recouvrement", "1")
-r_oui = ET.verifier(S._cas(e_oui))
+r_oui = ET.verifier(S.SM._cas(e_oui))
 # (24/12/2026, SOUD-05) la réponse seule s'écrit (« oui ») ; avant, {"L_j": 1200.0, "a": 5.0}, figés
 chk("« Recouvrement » : « oui » s'écrit, le moteur lit la longueur et la gorge dans les cordons (L_j 1 200, a 5) — βLw,1 = 0,88 appliqué",
-    S._cas(e_oui)["params"]["recouvrement"] is True and abs(r_oui["beta_Lw"] - 0.88) < 1e-12
-    and r_oui["gouvernant"]["joint_long"] == {"L_j": 1200.0, "a": 5.0}, (S._cas(e_oui)["params"].get("recouvrement"), r_oui.get("beta_Lw")))
+    S.SM._cas(e_oui)["params"]["recouvrement"] is True and abs(r_oui["beta_Lw"] - 0.88) < 1e-12
+    and r_oui["gouvernant"]["joint_long"] == {"L_j": 1200.0, "a": 5.0}, (S.SM._cas(e_oui)["params"].get("recouvrement"), r_oui.get("beta_Lw")))
 e_illisible = copy.deepcopy(e_non)
-S._cas(e_illisible)["params"]["recouvrement"] = "peut-être"
+S.SM._cas(e_illisible)["params"]["recouvrement"] = "peut-être"
 chk("une note qui dit « recouvrement : non » se relit ; une valeur illisible est refusée avec son nom",
     relue(e_non).get("ok") and relue(e_non)["etat"]["cas"][0]["params"]["recouvrement"] is False
     and not relue(e_illisible).get("ok") and "recouvrement" in str(relue(e_illisible).get("erreur")), relue(e_illisible).get("erreur"))
@@ -368,13 +368,13 @@ def passe_coupee():
 def texte_note(e) -> str:
     """Le texte de la note d'un cas (NA4 4/7, le test SUIT la note A3 : la garde, puis la page du cas)."""
     import pymupdf
-    with pymupdf.open(stream=NT.generer_note(e, S._cas(e), {}), filetype="pdf") as doc:
+    with pymupdf.open(stream=NT.generer_note(e, S.SM._cas(e), {}), filetype="pdf") as doc:
         return " ".join(" ".join(p.get_text() for p in doc).split())
 
 
 E_COUPEE = passe_coupee()
 r_coupee = rendu(E_COUPEE)
-msg_c = [m for m in ET.verifier(S._cas(E_COUPEE)).get("messages") or [] if "morceaux non contigus" in m]
+msg_c = [m for m in ET.verifier(S.SM._cas(E_COUPEE)).get("messages") or [] if "morceaux non contigus" in m]
 svg_c = plat(r_coupee["vues"][0]["svg"])
 noms_c = re.findall(r"passe [^·<]+ · \d/\d", svg_c)
 chk("passe coupée (la verticale du C décochée) : le moteur le dit, la CARTE le dit (data-sd-morceaux), le DESSIN nomme les deux morceaux",
@@ -403,7 +403,7 @@ from acier.soudures import prereglages as PR  # noqa: E402
 
 
 def calc(e):
-    c = S._cas(e)
+    c = S.SM._cas(e)
     return c, ET.verifier(c)
 
 
@@ -414,11 +414,11 @@ def bloquant():
     pf = S.nouvel_etat()
     for ch, v in (("prereglage", "profile"), ("a", "7"), ("efforts/FX", "1")):
         mod(pf, ch, v)
-    gp = [float(x.replace(",", ".")) for x in re.findall(r'data-sd-gorge="[^"]*"[^>]*>a [^<]*<span[^>]*>([\d,]+) %', S.gorges_proposees(S._cas(S.etat_montant()), "12"))]
+    gp = [float(x.replace(",", ".")) for x in re.findall(r'data-sd-gorge="[^"]*"[^>]*>a [^<]*<span[^>]*>([\d,]+) %', S.gorges_proposees(S.SM._cas(S.etat_montant()), "12"))]
     return {"a_elements": sorted({el["a"] for el in c3["params"]["elements"]}), "A_w": r3["proprietes"]["A_w"], "taux": r3["taux_texte"],
             "gorge": DA.colonnes(next(x for x in DV.lignes_gorge(DV.resultat(c3, r3)) if hasattr(x, "template"))),
             "phrase": SP.texte(c3, r3, "S1"),
-            "arc": [el["a"] for el in S._cas(arc)["params"]["elements"]], "profil": sorted({el["a"] for el in S._cas(pf)["params"]["elements"]}),
+            "arc": [el["a"] for el in S.SM._cas(arc)["params"]["elements"]], "profil": sorted({el["a"] for el in S.SM._cas(pf)["params"]["elements"]}),
             "gorges": gp}
 
 
@@ -451,7 +451,7 @@ chk("deux plats symétriques : le champ dit « Vy au total » et, dessous, « pa
     'aria-label="Vy au total (kN)"' in ed_dp and "par plat (½) : Vy −16,25 kN" in plat(ed_dp), plat(ed_dp)[:200])
 # (d) les arcs d'un tube : + arc (au clavier), n répartis, une gorge par arc, l'opposé gardé, le focus sur « centré à »
 e_plus = mod(S.etat_montant(soudure="arc"), "arcs/+", "1")
-d_plus = S._cas(e_plus)["params"]["prereglage"]["dims"]["arcs"]
+d_plus = S.SM._cas(e_plus)["params"]["prereglage"]["dims"]["arcs"]
 e_rep = mod(S.etat_montant(soudure="arc"), "soudure", "repartis")
 e_rep4 = mod(copy.deepcopy(e_rep), "arcs/n", "4")
 e_ga = mod(mod(copy.deepcopy(e_plus), "gorge/mode", "par_cordon"), "arcs/1/a", "6")
@@ -462,13 +462,13 @@ chk("« + arc » : un arc comme le premier, au milieu de la plus grande partie l
     len(d_plus) == 2 and d_plus[1]["centre"] == 270.0 and d_plus[1]["longueur"] == 40.0, d_plus)
 chk("« n répartis » : « 3 × 40 mm répartis » ; nombre 4 → « 4 × 40 mm répartis », à 90°",
     mot(rendu(e_rep)["donnees"], "forme") == "3 × 40 mm répartis" and mot(rendu(e_rep4)["donnees"], "forme") == "4 × 40 mm répartis"
-    and [a["centre"] for a in S._cas(e_rep4)["params"]["prereglage"]["dims"]["arcs"]] == [90.0, 180.0, 270.0, 0.0],
+    and [a["centre"] for a in S.SM._cas(e_rep4)["params"]["prereglage"]["dims"]["arcs"]] == [90.0, 180.0, 270.0, 0.0],
     (mot(rendu(e_rep)["donnees"], "forme"), mot(rendu(e_rep4)["donnees"], "forme")))
 chk("une gorge par arc : deux champs « a arc 1 / a arc 2 », « a 4 / 6 » dans la phrase, a 4 et a 6 calculés",
     [c for c, _k, _v in champs(ed_ga)] == ["arcs/0/a", "arcs/1/a"] and mot(rendu(e_ga)["donnees"], "gorge") == "a 4 / 6"
-    and [el["a"] for el in S._cas(e_ga)["params"]["elements"]] == [4.0, 6.0], (champs(ed_ga), mot(rendu(e_ga)["donnees"], "gorge")))
+    and [el["a"] for el in S.SM._cas(e_ga)["params"]["elements"]] == [4.0, 6.0], (champs(ed_ga), mot(rendu(e_ga)["donnees"], "gorge")))
 chk("« × 2 opposés » puis « + arc » : l'opposé reste soudé (trois arcs ; avant, il disparaissait)",
-    len([el for el in S._cas(e_op)["params"]["elements"] if LB.est_actif(el)]) == 3, S._cas(e_op)["params"]["prereglage"]["dims"])
+    len([el for el in S.SM._cas(e_op)["params"]["elements"] if LB.est_actif(el)]) == 3, S.SM._cas(e_op)["params"]["prereglage"]["dims"])
 chk("« un arc », « × 2 opposés » rouvrent le mot forme sur « centré à » (40 mm à 45° : forme, un arc, 45 — trois gestes)",
     'data-valeur="arc" data-sd-suite="forme:ang0"' in ed_forme and 'data-valeur="deux" data-sd-suite="forme:ang0"' in ed_forme)
 # (e) les tournures de la phrase (elle titre aussi la note PDF)
@@ -663,13 +663,13 @@ try:
     chk("mutation : le champ des deux plats sans « au total » → le contrôle 9 (c) le voit", 'aria-label="Vy au total (kN)"' not in editeurs(rendu(e_dp)["donnees"])["charge"])
 finally:
     SP._bloc_plan = vrai_bloc
-vrais_poses = S._arcs_poses
-S._arcs_poses = lambda d: [dict(a) for a in d.get("arcs") or []]          # (avant : l'opposé jeté)
+vrais_poses = S.SE._arcs_poses
+S.SE._arcs_poses = lambda d: [dict(a) for a in d.get("arcs") or []]          # (avant : l'opposé jeté)
 try:
     e_m = mod(S.etat_montant(soudure="deux"), "arcs/+", "1")
-    chk("mutation : « + arc » qui jette l'opposé → le contrôle 9 (d) le voit", len([el for el in S._cas(e_m)["params"]["elements"] if LB.est_actif(el)]) == 2)
+    chk("mutation : « + arc » qui jette l'opposé → le contrôle 9 (d) le voit", len([el for el in S.SM._cas(e_m)["params"]["elements"] if LB.est_actif(el)]) == 2)
 finally:
-    S._arcs_poses = vrais_poses
+    S.SE._arcs_poses = vrais_poses
 vrai_ou = SP._ou_arc
 SP._ou_arc = lambda cas, res, ang: "sur " + SP._axe_global(cas, res, ang)
 try:

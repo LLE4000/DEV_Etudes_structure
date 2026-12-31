@@ -15,7 +15,6 @@ import re
 
 from acier.js import INF, dv, hyp, mn
 from acier.assemblages import mecanique as MEC
-from acier.assemblages import materiau as MT
 from acier import resistances as RS
 from acier.resultats import Verification
 from . import modele as MO

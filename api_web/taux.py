@@ -31,8 +31,7 @@ Une note de l'ancien module (version 1) se rouvre : les noms des poutres sont ga
 et l'AVIS le dit une fois à l'ouverture.
 """
 import copy
-import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 from beton.taux import entree as EN
 from beton.taux import moteur as MO
@@ -40,6 +39,7 @@ from beton.taux import saisie as SA
 
 from . import commun as C
 from . import dessin_taux as DT
+from . import elements as EL
 from . import etabli_compact as E
 
 MODULE = "taux"
@@ -112,13 +112,6 @@ def nouvel_etat() -> Dict:
     return {"version": VERSION, "poutres": [MO.nouvelle_poutre(NOM_DEFAUT)], "actif": 0}
 
 
-def _indice(x) -> int:
-    """L'indice de la poutre ouverte, lu sans faire tomber la note : un nombre entier fini, sinon la première."""
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        return 0
-    return int(x)
-
-
 def _nom_v1(p, i: int) -> str:
     nom = p.get("nom") if isinstance(p, dict) else None
     nom = " ".join(str(nom).split()) if isinstance(nom, str) else ""
@@ -148,7 +141,7 @@ def normaliser(etat: Dict) -> Dict:
                 out["poutres"].append(MO.normaliser(p))
             except ValueError as e:
                 raise ValueError(f"poutre « {_nom_v1(p, i)} » : {e}") from None
-    out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["poutres"]) - 1)
+    out["actif"] = EL.rang(etat.get("actif"), out["poutres"])
     return out
 
 
@@ -156,34 +149,10 @@ def _poutre(etat: Dict) -> Dict:
     return etat["poutres"][etat["actif"]]
 
 
-def _nom_libre(ps: List[Dict]) -> str:
-    pris = {p.get("nom") for p in ps}
-    k = len(ps) + 1
-    while f"P{k}" in pris:
-        k += 1
-    return f"P{k}"
-
-
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les poutres de la note : en ouvrir une, en ajouter une (la poutre type), copier l'ouverte (ou ``index`` : la copie
     s'insère juste après), en supprimer une (jamais la dernière)."""
-    ps = etat["poutres"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _indice(index)), len(ps) - 1)
-    elif action == "ajouter":
-        ps.append(MO.nouvelle_poutre(_nom_libre(ps)))
-        etat["actif"] = len(ps) - 1
-    elif action == "dupliquer":
-        i = etat["actif"] if index is None else min(max(0, _indice(index)), len(ps) - 1)
-        p = copy.deepcopy(ps[i])
-        p["nom"] = f"{p.get('nom') or 'Poutre'} (copie)"[:EN.NOM_MAX]
-        ps.insert(i + 1, p)
-        etat["actif"] = i + 1
-    elif action == "supprimer" and len(ps) > 1:
-        i = min(max(0, _indice(index)), len(ps) - 1)
-        del ps[i]
-        if etat["actif"] > i or etat["actif"] >= len(ps):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "poutres", action, index, lambda ps: MO.nouvelle_poutre(EL.nom_libre(ps, "P")), "Poutre", EN.NOM_MAX)
 
 
 # ------------------------------------------------------------------ la saisie

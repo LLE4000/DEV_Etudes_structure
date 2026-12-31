@@ -20,6 +20,7 @@ from beton.armatures import moteur as MO
 from beton.armatures import tableau as T
 
 from . import commun as C
+from . import elements as EL
 
 MODULE = "armatures"
 PAGE = "tableau-armatures"
@@ -57,26 +58,7 @@ def _rep(etat: Dict) -> Dict:
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les repères de la note : en ouvrir un, en ajouter, copier l'ouvert, en supprimer un (jamais le dernier)."""
-    rs = etat["reperes"]
-    if action == "activer":
-        etat["actif"] = min(max(0, int(index or 0)), len(rs) - 1)
-    elif action == "ajouter":
-        pris = {r["nom"] for r in rs}
-        k = len(rs) + 1
-        while f"Repère {k}" in pris:
-            k += 1
-        rs.append(MO.nouveau_besoin(f"Repère {k}"))
-        etat["actif"] = len(rs) - 1
-    elif action == "dupliquer":
-        r = copy.deepcopy(rs[etat["actif"]])
-        r["nom"] = f"{r.get('nom') or 'Repère'} (copie)"
-        rs.append(r)
-        etat["actif"] = len(rs) - 1
-    elif action == "supprimer" and len(rs) > 1:
-        i = min(max(0, int(index or 0)), len(rs) - 1)
-        del rs[i]
-        if etat["actif"] > i or etat["actif"] >= len(rs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "reperes", action, index, lambda rs: MO.nouveau_besoin(EL.nom_libre(rs, "Repère ")), "Repère", a_la_fin=True)
 
 
 # ------------------------------------------------------------------ la saisie
@@ -260,7 +242,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
     s3 += C.aide("La <b>plus économique</b> : la plus petite section qui suffit, parmi les cases du tableau dans ces "
                  "critères ; à section égale, le moins de barres, puis le plus petit Ø.")
     # 4 · le tableau du bureau (rien à saisir : sa source et ses formules)
-    s4 = C.aide(f"Les valeurs sont celles du tableau des armatures du bureau, relues au "
+    s4 = C.aide("Les valeurs sont celles du tableau des armatures du bureau, relues au "
                 "chiffre près : a = π·Ø²/4 ; n barres : n·a (mm²), ou n barres par mètre, e = 100/n cm (mm²/m) ; "
                 "espacement fixe e : a·100/e (mm²/m) ; arrondi au mm².")
     s4 += C.aide(f"Masse linéique : ρ·a avec <b>ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>, la valeur du tableau "
@@ -324,7 +306,7 @@ def _fenetre(ident: str, titre: str, res: Dict, x: Dict, gov: bool) -> str:
     lignes = [{"nom": "Section", "sous": sous, "formule": f, "valeur": val, "limite": lim, "taux": taux, "niveau": niv, "gov": gov}]
     hyps = [f"Tableau du bureau · ρ = <b>{C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>",
             f"{'Barres' if x['mode'] == 'barres' else 'Nappe par mètre'} · <b>{C.esc(x['nom'])}</b>",
-            f"Sections arrondies au mm² · masses au gramme"]
+            "Sections arrondies au mm² · masses au gramme"]
     lu = (f"lu par mètre : {x['n']} barre{'s' if x['n'] > 1 else ''}/m, e = {_e(x['e'])} cm" if x["mode"] == "barres"
           else f"{_v(x['barres_par_metre'], 2)} barres/m · jour e − Ø = {C.fr(x['jour'], 0)} mm")
     return C.fenetre_calcul(ident, titre, f"{C.esc(x['nom'])} = {_mm2(x['As'])} {u} · {lu}", hyps, lignes, _lignes_detail(res, x))

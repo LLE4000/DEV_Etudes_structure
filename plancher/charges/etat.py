@@ -24,7 +24,6 @@ from acier.formats import F, mm_fr, nb
 from . import bibliotheque as BIB
 from . import ecriture as EC
 from . import modele as M
-from . import repartiteurs as RP
 from .parametres import Parametres
 
 VERSION = 1

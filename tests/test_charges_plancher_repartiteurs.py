@@ -18,7 +18,6 @@ Garanties, chacune rougit si on retire ce qu'elle verrouille :
 
 Lancement : python3 tests/test_charges_plancher_repartiteurs.py (depuis la racine).
 """
-import json
 import math
 import os
 import sys

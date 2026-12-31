@@ -1003,7 +1003,10 @@ def nom_sortie(dossier, script):
     return os.path.join(dossier, f"{script}.{os.getpid()}.{uuid.uuid4().hex}.json")
 
 
-def node(dossier, script, args, timeout=900):
+GARDE_FOU = 5400  # s : arrête un pilote bloqué ; ce n'est pas une mesure (une machine chargée va trois fois moins vite)
+
+
+def node(dossier, script, args, timeout=GARDE_FOU):
     """Lance un pilote node ; rend (sortie JSON lue dans le fichier « sortie » ou None, durée, trace d'erreur)."""
     t0 = time.time()
     sortie = nom_sortie(dossier, script)
@@ -1187,7 +1190,7 @@ def p1_lancer(dossier, site, ordres, mutation=""):
     si le pilote n'a pas dit « @@MUTEE » — le texte à muter manquait, ou l'interpréteur n'a pas tourné."""
     t0 = time.time()
     args = {"vendor": VENDOR, "zip": os.path.join(site, "moteur", "moteur.zip"), "tests": os.path.join(RACINE, "tests"), "ordres": ordres, "mutation": mutation}
-    p = subprocess.run(["node", os.path.join(dossier, "p1.mjs"), json.dumps(args)], capture_output=True, text=True, timeout=1800, env=ENV, cwd=dossier)
+    p = subprocess.run(["node", os.path.join(dossier, "p1.mjs"), json.dumps(args)], capture_output=True, text=True, timeout=GARDE_FOU, env=ENV, cwd=dossier)
     if mutation and "@@MUTEE" not in p.stdout.split("@@ORDRE ")[0]:
         return [], time.time() - t0, "rien n'a été muté (texte absent, ou interpréteur arrêté) : " + (p.stdout[-300:] + p.stderr[-300:])
     blocs = p.stdout.split("@@ORDRE ")[1:]
@@ -1201,7 +1204,7 @@ def p1_lancer(dossier, site, ordres, mutation=""):
 
 def p1_cpython():
     t0 = time.time()
-    p = subprocess.run([PY, os.path.join(RACINE, "tests", "test_reference_refonte.py")], capture_output=True, text=True, cwd=RACINE, env=ENV, timeout=1800)
+    p = subprocess.run([PY, os.path.join(RACINE, "tests", "test_reference_refonte.py")], capture_output=True, text=True, cwd=RACINE, env=ENV, timeout=GARDE_FOU)
     m = _RESULTAT.search(p.stdout)
     return (int(m.group(1)), int(m.group(2))) if m else (0, -1), time.time() - t0
 
@@ -1384,7 +1387,7 @@ def p4_juger(B, out, refs, cles):
               "rechargez la page » (périmé), travailleur arrêté ; la requête rend cette erreur sans partir",
               a["pret"] == "erreur : " + MIS_A_JOUR and "pret" not in a["types"] and "erreur" in a["types"] and a["etat"] == "erreur" and a["perime"] is True
               and a["termine"] and a["r"].get("ok") is False and a["r"].get("erreur") == MIS_A_JOUR and a["requetes"] == 0
-              and f"v=autre-version-de-l-essai" in a["url"], a)
+              and "v=autre-version-de-l-essai" in a["url"], a)
         B.chk("P6 · version · le témoin : la version du manifeste dans l'adresse (« v ») — « pret », et la réponse",
               b_["pret"] == "pret" and b_["ok"] and f"v={VERSION_SITE}" in b_["url"], b_)
         B.chk("P6 · version · un travailleur RECRÉÉ après une mort, le site mis à jour entre-temps : il ne sert pas l'autre version (erreur nommée, "

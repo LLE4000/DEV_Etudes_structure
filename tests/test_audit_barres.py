@@ -29,7 +29,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-from acier.barre import comparaison as CP  # noqa: E402
 from acier.barre import ec3 as EC  # noqa: E402
 from acier.barre import ec3_deversement as DV  # noqa: E402
 from acier.barre import ec3_flambement as FL  # noqa: E402

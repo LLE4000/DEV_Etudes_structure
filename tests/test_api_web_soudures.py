@@ -88,8 +88,8 @@ def nombres(s: str):
 
 # ====================================================================== tirage de cas
 NUANCES = list(ET.nuances())
-I_H = S._profils("I/H")
-CREUX = S._profils("creux")
+I_H = S.SM._profils("I/H")
+CREUX = S.SM._profils("creux")
 
 
 def tirer(rng: random.Random, cfg: str) -> dict:
@@ -124,15 +124,15 @@ def tirer(rng: random.Random, cfg: str) -> dict:
     elif cfg == "C4":
         p.update(bx=float(rng.choice([150, 200, 300])), by=float(rng.choice([100, 150, 250])), t=float(rng.choice([8, 10])), a=gorge(),
                  xV=float(rng.choice([150, 250, 400])), yV=float(rng.choice([0, 75, 120])), retours=rng.random() < .5, troncons=tr(),
-                 cotes=rng.sample(list(S.COTES_C4), rng.choice([1, 2, 3, 4])), poteau=rng.choice(["plat", "HEB 200", "HEA 300"]))
+                 cotes=rng.sample(list(S.SM.COTES_C4), rng.choice([1, 2, 3, 4])), poteau=rng.choice(["plat", "HEB 200", "HEA 300"]))
     elif cfg == "C5":
         p.update(profil=rng.choice(["IPE 200", "IPE 300", "HEA 200", "HEB 160"]), a_f=gorge(), a_w=gorge(), p_f=float(rng.choice([4, 6])),
                  p_w=float(rng.choice([3, 4])), renfort_f=float(rng.choice([0, 3])), renfort_w=float(rng.choice([0, 2])),
-                 semelles=rng.choice(list(S.SEMELLES)), ame=rng.random() < .85, retours=rng.random() < .5,
+                 semelles=rng.choice(list(S.SM.SEMELLES)), ame=rng.random() < .85, retours=rng.random() < .5,
                  jonction_semelles=rng.choice(list(CF.JONCTIONS)), jonction_ame=rng.choice(list(CF.JONCTIONS)),
                  troncons_semelles=tr(), troncons_ame=tr(), tp=float(rng.choice([12, 15, 20])))
     elif cfg == "C7":
-        p.update(b=float(rng.choice([100, 150, 250])), t=float(rng.choice([8, 12, 20])), penetration=rng.choice(list(S.PENETRATIONS)),
+        p.update(b=float(rng.choice([100, 150, 250])), t=float(rng.choice([8, 12, 20])), penetration=rng.choice(list(S.SM.PENETRATIONS)),
                  p=float(rng.choice([3, 5, 7])), deux_faces=rng.random() < .6)
     else:
         els = []
@@ -262,7 +262,7 @@ NAN = float("nan")
 relues = []
 for i in range(400):
     row = {"type": rng.choice(["segment", "arc", None, "autre"]), "nom": rng.choice(["", "c1", None, NAN, 3])}
-    for k in S.COORDS_SEGMENT + S.COORDS_ARC + ("a", "l"):
+    for k in S.SM.COORDS_SEGMENT + S.SM.COORDS_ARC + ("a", "l"):
         row[k] = rng.choice([None, NAN, round(rng.uniform(-200, 200), 1), 0.0])
     row["cote"] = rng.choice([1, -1, 1.0, -1.0, None, NAN, 2, 0])
     row["n"] = rng.choice([None, NAN, 0, 3, 5.0])
@@ -297,8 +297,8 @@ def site_du_cas(etat: dict):
             out.append("calcul impossible ou interrompu : un taux est affiché")
     # (03/12/2026, constats 4 et 5) le site écrit le taux par la règle UNIQUE du module (affichage.taux_texte : une
     # décimale) et colore le verdict par le STATUT du moteur
-    elif rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.niveau_cas(res_site):
-        out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.niveau_cas(res_site)})")
+    elif rw["eta"] != eta_ecrit(t) or rw["niveau"] != S.SR.niveau_cas(res_site):
+        out.append(f"η site {rw['eta']} ≠ {AF.taux_texte(t)} ({rw['niveau']} ≠ {S.SR.niveau_cas(res_site)})")
     # les messages : ceux du moteur, avec leur gravité (le refus passe dans le verdict du site)
     site = {m: g for g, m in rw["messages"]}
     if rw["raison"] is not None:
@@ -401,7 +401,7 @@ def variantes(cfg: str):
         avec("partielles", jonction_semelles="partielle", jonction_ame="partielle")
         avec("pleines", jonction_semelles="pleine", jonction_ame="pleine")
         avec("sans âme", ame=False)
-    for k in S.TRONCONS[cfg]:
+    for k in S.SM.TRONCONS[cfg]:
         avec(f"{k} par tronçons", **{k: {"n": 3, "l": 50.0}})
     if cfg == "C7":
         out[0] = ("pleine", base)
@@ -431,12 +431,12 @@ for cfg in CF.CONFIGS:
             k = tuple(ch.split("/"))
             if d["sorte"] not in ("nombre", "entier") or k[:2] == ("params", "elements") or k == ("a",):
                 continue
-            m_nom = S.MINIMUMS.get(("troncons", k[-1]) if k[0] == "params" and k[1].startswith("troncons") else k)
+            m_nom = S.SM.MINIMUMS.get(("troncons", k[-1]) if k[0] == "params" and k[1].startswith("troncons") else k)
             if (d["min"] is None) != (m_nom is None) or (m_nom is not None and d["min"] != float(m_nom)):
                 mins.append((ch, d["min"], m_nom))
         chk(f"{cfg} · {nom_v} : les minimums écrits dans la page (data-min) sont ceux que le site applique (MINIMUMS)", not mins, mins)
 reachables = set()
-for fam in S._familles("I/H"):
+for fam in S.SM._familles("I/H"):
     reachables |= {n for n, r in CAT.par_nom().items() if r["famille"] == fam}
 chk("support : les deux menus du site (famille, puis taille) atteignent exactement la liste de l'écran", reachables == set(I_H))
 
@@ -546,7 +546,7 @@ e_site = S.normaliser(copy.deepcopy(e8))
 S.modifier(e_site, ["params", "elements", "2", "type"], "segment")
 b = ET.cas_actif(e_site)["params"]["elements"][2]
 chk("C8 · un arc devenu segment : le site lui donne le segment par défaut (0 ; 0) → (100 ; 0) (l'écran Streamlit en faisait un "
-    "segment de longueur nulle)", (b["x1"], b["y1"], b["x2"], b["y2"]) == tuple(CF.ELEMENT_SEGMENT[k] for k in S.COORDS_SEGMENT), b)
+    "segment de longueur nulle)", (b["x1"], b["y1"], b["x2"], b["y2"]) == tuple(CF.ELEMENT_SEGMENT[k] for k in S.SM.COORDS_SEGMENT), b)
 chk("C8 · deux cordons du même nom : refusé sur le site (l'écran Streamlit mêle leurs résultats, défaut écrit)",
     S.modifier(S.normaliser(copy.deepcopy(e8)), ["params", "elements", "1", "nom"], "cordon 1") is not None)
 
@@ -572,7 +572,7 @@ for cfg in CF.CONFIGS:
                 ecarts.append((cfg, "verdict interrompu mal dit"))
             continue
         # (03/12/2026) le résumé : le taux écrit par la règle du module, en nombre (affichage.taux_nombre), la couleur du STATUT
-        if r["resume"]["taux"] != AF.taux_nombre(res["taux_max"]) or r["resume"]["niveau"] != S.niveau_cas(res):
+        if r["resume"]["taux"] != AF.taux_nombre(res["taux_max"]) or r["resume"]["niveau"] != S.SR.niveau_cas(res):
             ecarts.append((cfg, "résumé"))
         # (04/12/2026, l'écran « phrase » : le harnais SUIT) une ligne par cordon dans le volet « Cordons » de la carte (avant :
         # une ligne du résultat et sa fenêtre de calcul) ; le calcul du point gouvernant, écrit comme à la main, dans la carte
@@ -615,7 +615,7 @@ vals = [float(x.split("= ")[1].split(" ")[0].replace(",", ".")) for x in noms]
 cur = re.findall(r'class="pk-row cur[^"]*" data-choix="([^"]+)"', h)
 opt = re.findall(r'class="pk-row[^"]*opt" data-choix="([^"]+)"', h)
 attendu = None
-for v in sorted(set(S.GORGES) | {5.0}):
+for v in sorted(set(S.SM.GORGES) | {5.0}):
     c = copy.deepcopy(ET.cas_actif(e))
     c["params"]["a"] = v
     rr = ET.verifier(c)
@@ -700,7 +700,7 @@ S.gerer_elements(e, "supprimer", 1)
 S.gerer_elements(e, "supprimer", 0)
 chk("le dernier cas ne se supprime pas", len(e["cas"]) == 1)
 chk("message du moteur à la française : « 98.1 N/mm² » → « 98,1 N/mm² », les renvois §4.5.3.2 intacts",
-    S.texte_fr("k = 98.1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12.5 mm") == "k = 98,1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12,5 mm")
+    S.SR.texte_fr("k = 98.1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12.5 mm") == "k = 98,1 N/mm² (EN 1993-1-8 §4.5.3.2, Tab. 4.1) ; 12,5 mm")
 e = console()
 ET.cas_actif(e)["methode"]["mode"] = K.ELS
 r = S.resultat(e)
@@ -800,7 +800,7 @@ def parite_globale(n=3, cfgs=None, mutation=False) -> int:
 
 chk("sans mutation, la parité tient (contrôle du contrôle)",
     parite_globale(2) + parite_globale(3, ["C8"]) + parite_globale(3, ["C1", "C6", "C7"]) == 0)
-with mutant(S, "acier_du_cas", lambda cas: (ET.acier_cordon(cas["params"]), "")):
+with mutant(S.SM, "acier_du_cas", lambda cas: (ET.acier_cordon(cas["params"]), "")):
     chk("mutation : l'écran calcule l'acier sans la configuration (la plus grande épaisseur pour les deux pièces) → le contrôle de l'acier affiché rougit",
         bool(ctl_aciers_affiches()))
 with mutant(ET, "texte_fy", lambda ac: "t ≤ 16 mm"):
@@ -808,7 +808,7 @@ with mutant(ET, "texte_fy", lambda ac: "t ≤ 16 mm"):
 vrai_ligne = S.element_depuis_ligne
 with mutant(S, "element_depuis_ligne", lambda row: dict(vrai_ligne(row), cote=-1)):
     chk("mutation : la relecture des cordons libres met côté −1 → la parité C8 rougit", parite_globale(3, ["C8"], True) > 0)
-with mutant(S, "nature_chaine", lambda c: "l − 2a"):
+with mutant(S.SM, "nature_chaine", lambda c: "l − 2a"):
     chk("mutation : la nature des cordons écrite toujours « l − 2a » → le tableau des cordons rougit", parite_globale(3, ["C1", "C6", "C7"], True) > 0)
 def cas_fixe(cfg, methode=None, **params):
     e_ = ET.nouvel_etat()
@@ -843,13 +843,13 @@ with mutant(AF, "F", lambda x, n=1: f"{x:.{n}f}"):
         len(TSF.anglais(_RES_MESSAGES())) > 0)
 with mutant(S, "_normaliser_c8", lambda cas: None):
     chk("mutation : le site ne relit plus le tableau C8 comme l'écran → l'état diverge", parite_globale(3, ["C8"], True) > 0)
-mins = dict(S.MINIMUMS)
-S.MINIMUMS[("params", "a")] = 0.5
+mins = dict(S.SM.MINIMUMS)
+S.SM.MINIMUMS[("params", "a")] = 0.5
 e = console()
 chk("mutation : minimum de la gorge à 0,5 → a = 0,7 mm passe alors que l'écran le refuse (le contrôle des minimums le voit)",
-    S.modifier(e, ["params", "a"], "0,7") is None and S.MINIMUMS[("params", "a")] != 1.0)
-S.MINIMUMS.clear()
-S.MINIMUMS.update(mins)
+    S.modifier(e, ["params", "a"], "0,7") is None and S.SM.MINIMUMS[("params", "a")] != 1.0)
+S.SM.MINIMUMS.clear()
+S.SM.MINIMUMS.update(mins)
 vrai_gerer = S.gerer_elements
 
 
@@ -903,7 +903,7 @@ def huge_refuse() -> bool:
 
 
 chk("une saisie hors de portée (1e300 : gorge, effort, coordonnée C8) est refusée avec un message, la note intacte", huge_refuse())
-with mutant(S, "BORNE", float("inf")), warnings.catch_warnings():
+with mutant(S.SM, "BORNE", float("inf")), warnings.catch_warnings():
     warnings.simplefilter("ignore")              # le moteur déborde : numpy le signale, c'est attendu ici
     try:
         rouge = not huge_refuse()
@@ -919,10 +919,10 @@ except ValueError as x:
 chk("une note .stab qui porte 1e300 est refusée en français (« un nombre entre −1 000 000 et 1 000 000 »)", "un nombre entre" in lu, lu)
 
 e_ = console()
-m_n = S.modifier(e_, ["params", "troncons", "n"], str(S.N_TRONCONS_MAX + 1))
-m_ok = S.modifier(e_, ["params", "troncons", "n"], str(S.N_TRONCONS_MAX))
-chk(f"tronçons : n ≤ {S.N_TRONCONS_MAX} (au-delà, une ligne et une fenêtre par tronçon rendent l'écran illisible), écrit en data-max",
-    bool(m_n) and m_ok is None and f'data-chemin="params/troncons/n" data-sorte="entier" inputmode="decimal" value="{S.N_TRONCONS_MAX}" data-min="1" data-max="{S.N_TRONCONS_MAX}"'
+m_n = S.modifier(e_, ["params", "troncons", "n"], str(S.SM.N_TRONCONS_MAX + 1))
+m_ok = S.modifier(e_, ["params", "troncons", "n"], str(S.SM.N_TRONCONS_MAX))
+chk(f"tronçons : n ≤ {S.SM.N_TRONCONS_MAX} (au-delà, une ligne et une fenêtre par tronçon rendent l'écran illisible), écrit en data-max",
+    bool(m_n) and m_ok is None and f'data-chemin="params/troncons/n" data-sorte="entier" inputmode="decimal" value="{S.SM.N_TRONCONS_MAX}" data-min="1" data-max="{S.SM.N_TRONCONS_MAX}"'
     in S.resultat(e_)["donnees"], (m_n, m_ok))
 
 abimees = {"un cas illisible": {"version": 1, "cas": [None]}, "cas ouvert illisible": dict(console(), actif="a"),
@@ -979,7 +979,7 @@ ecarts_svg, avec_indice = [], 0
 for cfg in CF.CONFIGS:
     e_ = cas_fixe(cfg)
     res_ = ET.verifier(e_["cas"][0])
-    site_ = {v["cle"]: v["svg"] for v in S.vues(res_)}
+    site_ = {v["cle"]: v["svg"] for v in S.SR.vues(res_)}
     # (étape 6, 29/12/2026 — la suite SUIT : le kit des schémas a pris son fichier ; c'est là que la composition de l'indice se remplace)
     from acier.assemblages import schemas_kit as KD  # noqa: E402
     from acier.soudures import schemas as SC  # noqa: E402
@@ -991,13 +991,13 @@ for cfg in CF.CONFIGS:
             ecarts_svg.append((cfg, k))
 chk("dessins : les symboles du moteur (h_p, V_y, b_pl, t_p…) s'écrivent avec leur indice ; rien d'autre ne change (texte, traits, cotes)",
     not ecarts_svg and avec_indice >= 8, (ecarts_svg, avec_indice))
-chk("dessins : un nom saisi (« plat_A ») n'est pas pris pour un symbole", S.indices_svg('<text font-size="10">plat_A · h_p</text>').startswith('<text font-size="10">plat_A · h<tspan'))
+chk("dessins : un nom saisi (« plat_A ») n'est pas pris pour un symbole", S.SM.indices_svg('<text font-size="10">plat_A · h_p</text>').startswith('<text font-size="10">plat_A · h<tspan'))
 # (04/12/2026, l'écran « phrase », cahier § 8.4 : ÉCART VOULU) l'encart de la gorge n'est plus une vue du site ; le moteur le
 # dessine toujours (schemas.vues, l'écran Streamlit) — son écriture des indices est contrôlée sur le SVG que S.vues en rend
-enc = next(v["svg"] for v in S.vues(ET.verifier(console()["cas"][0])) if v["cle"] == "gorge")
+enc = next(v["svg"] for v in S.SR.vues(ET.verifier(console()["cas"][0])) if v["cle"] == "gorge")
 chk("encart de la gorge : σ_c ≤ fu/(βw·γM2) écrit σ<sub>c</sub> ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) (tspans)",
     "fu/" not in enc and ">u</tspan>" in enc and ">w</tspan>" in enc and ">M2</tspan>" in enc)
-with mutant(S, "indices_svg", lambda s: s), mutant(KD, "morceaux_indice", a_plat):
+with mutant(S.SM, "indices_svg", lambda s: s), mutant(KD, "morceaux_indice", a_plat):
     brut = S.resultat(cas_fixe("C3"))["vues"][0]["svg"]
     chk("mutation : sans indices, « h_p = 200 » revient dans le dessin (le contrôle le voit)", re.search(r">[^<]*\bh_p", brut) is not None)
 
@@ -1017,11 +1017,11 @@ lim_fx = re.search(r"F<sub>adm</sub></span>.*?<span class=\"r\">([^<]*)</span>",
 chk("ELS : la limite du tableau et du verdict s'écrit comme la formule du moteur (F_adm = 98,1 × 5 = 490,5 → « 491 N/mm » partout)",
     lim_tab == lim_fx == "491 N/mm" and "F<sub>adm</sub> = 491 N/mm" in r_["resultat"], (lim_tab, lim_fx))
 # l'arrondi au pair (format Python) : l'ancienne règle de C.fr — commun.fr arrondit désormais comme le moteur
-with mutant(S, "_fr_moteur", lambda x, nd: f"{x:,.{nd}f}".replace(",", "\u202f").replace(".", ",")):
+with mutant(S.SM, "_fr_moteur", lambda x, nd: f"{x:,.{nd}f}".replace(",", "\u202f").replace(".", ",")):
     r_m = S.resultat(e_)
     chk("mutation : la limite arrondie au pair (format Python, l'ancien C.fr) → « 490 » à côté de « 491 » (le contrôle le voit)",
         "F<sub>adm</sub> = 490 N/mm" in r_m["resultat"])
-with mutant(S, "_fr_moteur", lambda x, nd: C.fr(x, nd)):
+with mutant(S.SM, "_fr_moteur", lambda x, nd: C.fr(x, nd)):
     chk("commun.fr écrit la limite comme le moteur : « 491 N/mm » (490,5, demi vers l'extérieur)", "F<sub>adm</sub> = 491 N/mm" in S.resultat(e_)["resultat"])
 
 e_ = cas_fixe("C6", troncons={"n": 1, "l": 60.0})
@@ -1031,7 +1031,7 @@ chk("messages du moteur : « M_x », « f_vw,d » écrits avec leur indice (M<su
 e_ = cas_fixe("C3", {"mode": K.ELS})
 h_ = S.resultat(e_)["resultat"]
 chk("message ELS : f<sub>vw,d</sub>/1,5", "f<sub>vw,d</sub>/1,5" in h_)
-ax5, ax3 = S.correspondance_axes("C5"), S.correspondance_axes("C3")
+ax5, ax3 = S.SM.correspondance_axes("C5"), S.SM.correspondance_axes("C3")
 chk("C5 : la correspondance des efforts saisis et du repère du joint est LUE au moteur (V_z → V_y, M_y → M_x, T → M_z ; C3 : V → −V_y)",
     ("V_z", "V_y", 1) in ax5 and ("M_y", "M_x", 1) in ax5 and ("T", "M_z", 1) in ax5 and ("V", "V_y", -1) in ax3, (ax5, ax3))
 d5, d8 = S.resultat(cas_fixe("C5"))["donnees"], S.resultat(cas_fixe("C8"))["donnees"]
@@ -1080,7 +1080,7 @@ d_t = S.resultat(e_t)["donnees"]
 chk("les explications longues sont au survol de ⓘ, plus en paragraphes : ce que fait l'assemblage, ce que change la méthode, les tronçons, "
     "les cordons libres",
     f'title="{C.esc(CF.CONFIGS["C3"]["description"])}"' in d and 'title="Efforts de calcul (ELU) : EN 1993-1-8 §4.5.3' in d
-    and f'title="{C.esc(S.TRONCONS_AIDE)}"' in d_t and 'class="hint">' + C.esc(S.TRONCONS_AIDE) not in d_t
+    and f'title="{C.esc(S.SM.TRONCONS_AIDE)}"' in d_t and 'class="hint">' + C.esc(S.SM.TRONCONS_AIDE) not in d_t
     and '<div class="grp">Segments et arcs<span class="aide" title="Chaque ligne est un segment (P1 → P2)' in d8, "")
 chk("la tête de la carte : le taux, le statut, la méthode et la portée ; plus de phrase sous le titre de la page",
     '<span class="sdr-portee">EC3 directionnelle · les cordons</span>' in h and r["phrase"] == "", h[:200])
@@ -1129,7 +1129,7 @@ def ctl_vue_methode() -> bool:
     """S1 : la vue « Méthode » de l'écran écrit l'équivalent Eurocode de la règle du bureau tel que l'écran le CALCULE
     ailleurs (``criteres.k_equivalent_eurocode`` avec la f_u de la table, 3 ≤ t ≤ 100 mm) : 138,6 / 148,5 / 160,8 N/mm²,
     et la marge 1 − 98,1/τ en S235 et S355 — plus les nombres du tableau 3.1 de l'EN (155,8 ; 174,5 ; 43 %)."""
-    v = html.unescape(S._vue_methode())
+    v = html.unescape(S.SR._vue_methode())
     tau = {n: K.k_equivalent_eurocode(MA.fu(n, 10.0), find_(DB_["aciers"], n)["bw"])["tau_N_mm2"] for n in ("S235", "S275", "S355")}
     fr = lambda x: f"{x:.1f}".replace(".", ",")  # noqa: E731
     m = {n: f"{(1 - K.tau_adm_bureau(K.K_BUREAU) / tau[n]) * 100:.0f} %" for n in ("S235", "S355")}
@@ -1161,18 +1161,18 @@ def source_methode_mutee(avant: str, apres: str):
 def ctl_hypothese_ecran() -> bool:
     """S3 : l'aide des aciers et les hypothèses de la fenêtre de calcul disent l'épaisseur supposée d'un support « plat »."""
     c = cas_fixe("C3", poteau="plat")["cas"][0]
-    ac, _ = S.acier_du_cas(c)
+    ac, _ = S.SM.acier_du_cas(c)
     hyp = "pièce A (plat support) : épaisseur non saisie, prise égale à t = 10 mm"
     c0 = cas_fixe("C3")["cas"][0]
-    return (hyp in html.unescape(S.texte_aciers(ac)) and any(hyp in html.unescape(h) for h in S._hypotheses(ET.verifier(c)))
-            and "plat support" not in S.texte_aciers(S.acier_du_cas(c0)[0]))
+    return (hyp in html.unescape(S.SM.texte_aciers(ac)) and any(hyp in html.unescape(h) for h in S.SR._hypotheses(ET.verifier(c)))
+            and "plat support" not in S.SM.texte_aciers(S.SM.acier_du_cas(c0)[0]))
 
 
 def ctl_gorge_ecran() -> bool:
     """S9 : la gorge de pleine résistance de l'âme d'un HEB 300 S235 (t_w 11 mm → f_y 235) sur platine, quand la pièce
     est vérifiée à 225 (le profilé lu à 19 mm) : a ≥ 0,46·t = 5,1 mm (directionnelle), et l'écran dit la f_y retenue."""
     c = cas_fixe("C5", profil="HEB 300", jonction_semelles="pleine", jonction_ame="pleine")["cas"][0]
-    t = html.unescape(re.sub("<[^>]+>", "", S.texte_pleine(c, 11.0)))
+    t = html.unescape(re.sub("<[^>]+>", "", S.SM.texte_pleine(c, 11.0)))
     return ("fy = 225 N/mm² (pièce B, S235 de 19 mm" in t and "(fy = 235 N/mm² de la paroi rapportée, S235 de 11 mm : t ≤ 16 mm, tableau 3.3 ANB)" in t
             and "a ≥ 0,46·t = 5,1 mm (directionnelle)" in t)
 
@@ -1183,7 +1183,7 @@ chk("S3 · l'épaisseur supposée du plat support dite dans l'aide des aciers et
 chk("S9 · la gorge de pleine résistance de l'âme d'un HEB 300 à SA f_y (235, t_w 11 mm) : 5,1 mm, et l'écran la dit", ctl_gorge_ecran())
 # (E4, troisième passe) une mutation de SOURCE : le calcul des nombres de la vue Méthode (methode.equivalent) reprend la f_u
 # du tableau 3.1 de l'EN ; l'oracle, lui, n'est pas muté — c'est le CONTRÔLE qui rougit (l'oracle reste vert)
-with mutant(S, "MT", source_methode_mutee("MA.fu(nuance, T_FU)", '{"S235": 360.0, "S275": 430.0, "S355": 510.0}[nuance]')):
+with mutant(S.SR, "MT", source_methode_mutee("MA.fu(nuance, T_FU)", '{"S235": 360.0, "S275": 430.0, "S355": 510.0}[nuance]')):
     rouge_vue, oracle_vert = not ctl_vue_methode(), ctl_oracle_methode()
 chk("mutation de source « methode.equivalent à la f_u du tableau 3.1 de l'EN » (la vue redonne 155,8 et 174,5) : le contrôle de "
     "la vue Méthode rougit, l'oracle reste vert", rouge_vue and oracle_vert and ctl_vue_methode())
@@ -1213,7 +1213,7 @@ def reperes_methode(vue: str):
     return out
 
 
-_vm = S._vue_methode()
+_vm = S.SR._vue_methode()
 chk("K2.6 · la vue « Méthode et sources » ne porte aucun repère interne (les motifs du juge commun des notes, « (V1) ») : "
     "« la pièce est vérifiée élastiquement », « Ce que la vérification ne couvre pas », « à vérifier par ailleurs »",
     not reperes_methode(_vm) and all(t in html.unescape(_vm) for t in ("la pièce est vérifiée élastiquement",
@@ -1224,7 +1224,7 @@ for _sec in _sections_l_outil:
     _sec["paragraphes"] = [p.replace("la pièce est vérifiée élastiquement", "l'outil vérifie la pièce élastiquement") for p in _sec["paragraphes"]]
 with mutant(MT_K26, "SECTIONS", _sections_l_outil):
     chk("mutation « l'outil vérifie la pièce élastiquement » remis dans la vue Méthode : le contrôle K2.6 rougit",
-        any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S._vue_methode())), reperes_methode(S._vue_methode()))
+        any(m == "repère interne « l'outil »" for m, _l in reperes_methode(S.SR._vue_methode())), reperes_methode(S.SR._vue_methode()))
 
 conclure(chk, GEL, 300)      # (28/12/2026 : 305 empreintes au premier jour, 304 depuis le retrait de l'import d'un ancien fichier)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

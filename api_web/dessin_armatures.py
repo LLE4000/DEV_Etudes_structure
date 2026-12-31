@@ -6,7 +6,7 @@ et les renforts locaux (contour en tirets, leurs barres, leur repère), et une p
 
 Ce fichier ne calcule rien : il dessine le principe d'armatures (``saf.fondation_grue.armatures.calculer``)."""
 import math
-from typing import Dict, List
+from typing import Dict
 
 import numpy as np
 

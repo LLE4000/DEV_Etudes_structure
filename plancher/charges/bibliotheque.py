@@ -24,7 +24,7 @@ from acier.formats import F
 from beton.hourdis import catalogue as KH
 from bois.poutre import donnees as BD
 from . import resistances as RS
-from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS, TOLERANCE_LARGEUR
+from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, RD, EN_TRAVERS, TOLERANCE_LARGEUR
 
 _ICI = os.path.dirname(os.path.abspath(__file__))
 _DONNEES = os.path.join(os.path.dirname(_ICI), "donnees")

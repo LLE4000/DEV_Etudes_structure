@@ -17,7 +17,6 @@ Chaque prix se lit avec son ORIGINE (§ 5.2) : sa valeur, l'année du tarif, la 
 l'a donnée, et notre CORRECTION éventuelle (la valeur du loueur reste dessous). L'année et la source d'un champ de grue
 sont ``annee_par_champ``/``source_par_champ`` s'ils existent pour ce champ, sinon ``annee_tarif``/``source_tarif`` ; celles
 d'un poste, ``annee_par_cas`` et ``source``."""
-import datetime as dt
 from typing import Any, Dict, List, Optional
 
 from . import valeurs as V

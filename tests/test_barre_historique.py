@@ -38,6 +38,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 from acier.barre import ec3_section as ES  # noqa: E402
 from acier.barre import formules as FO  # noqa: E402
 from acier.barre import historique as HI  # noqa: E402
@@ -157,7 +158,7 @@ HEA300_DOC = dict(nom="HEA 300 (doc p. 24)", h=290, b=300, tw=8.5, tf=14, A=112.
 def controles(H=HI, MO_=MO):
     """Les contrôles des § 1 à 4 bis : [(nom, condition, info)] — la même liste sert au rapport et aux mutations.
     ``H`` : le moteur de la méthode (celui du dépôt, ou une copie mutée) ; ``MO_`` : le moteur des barres (la f_y)."""
-    C = []
+    C = MU.releve()
 
     def c(nom, cond, info=""):
         C.append((nom, bool(cond), info))
@@ -1295,7 +1296,7 @@ def mutations():
         mod.__package__ = "acier.barre"
         try:
             exec(compile(source.replace(ancien, nouveau), CHEMIN_MOTEUR, "exec"), mod.__dict__)
-            rouges = [n for n, ok, _ in controles(mod) if not ok]
+            rouges = MU.rouges(controles, mod)
         except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir aussi
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))
@@ -1352,7 +1353,7 @@ def mutations():
             mod.__package__ = "acier.barre"
             mod.__dict__["DE"] = de_m
             exec(compile(source.replace("from . import historique_deversement as DE\n", ""), CHEMIN_MOTEUR, "exec"), mod.__dict__)
-            rouges = [n for n, ok, _ in controles(mod) if not ok]
+            rouges = MU.rouges(controles, mod)
         except Exception as e:  # noqa: BLE001
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))
@@ -1386,7 +1387,7 @@ def mutations():
             mo_m = importlib.util.module_from_spec(spec)
             mo_m.__package__ = "acier.barre"
             exec(compile(source_mo.replace(ancien, nouveau), CHEMIN_BARRE, "exec"), mo_m.__dict__)
-            rouges = [n for n, ok, _ in controles(HI, mo_m) if not ok]
+            rouges = MU.rouges(controles, HI, mo_m)
         except Exception as e:  # noqa: BLE001
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))
@@ -1437,7 +1438,7 @@ def mutations():
             mo_m.__package__ = "acier.barre"
             mo_m.__dict__.update(IDS_BARRE=en_m.IDS_BARRE, ORDRE=en_m.ORDRE, Enveloppe=en_m.Enveloppe)
             exec(compile(source_mo.replace(import_en, ""), CHEMIN_BARRE, "exec"), mo_m.__dict__)
-            rouges = [n for n, ok, _ in controles(HI, mo_m) if not ok]
+            rouges = MU.rouges(controles, HI, mo_m)
         except Exception as e:  # noqa: BLE001
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))
@@ -1462,7 +1463,7 @@ def mutations():
             mo_m.__package__ = "acier.barre"
             mo_m.__dict__["EN"] = ent_m
             exec(compile(source_mo.replace(import_ent, ""), CHEMIN_BARRE, "exec"), mo_m.__dict__)
-            rouges = [n for n, ok, _ in controles(HI, mo_m) if not ok]
+            rouges = MU.rouges(controles, HI, mo_m)
         except Exception as e:  # noqa: BLE001
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))
@@ -1495,7 +1496,7 @@ def mutations():
             mod.__package__ = "acier.barre"
             mod.__dict__["RE"] = re_m
             exec(compile(source.replace("from . import resultat as RE\n", ""), CHEMIN_MOTEUR, "exec"), mod.__dict__)
-            rouges = [n for n, ok, _ in controles(mod) if not ok]
+            rouges = MU.rouges(controles, mod)
         except Exception as e:  # noqa: BLE001
             rouges = [f"exception {type(e).__name__}: {e}"]
         res.append((nom, rouges))

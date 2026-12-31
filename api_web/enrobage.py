@@ -14,7 +14,6 @@ il choisit parmi ce que le moteur nomme et compose les phrases. Pas de vérifica
 enrobage prévu n'y est comparé) : c'est une CONSULTATION (niveau « i »), les barres disent la part de chaque exigence
 dans l'enrobage retenu.
 """
-import copy
 import html
 import math
 import re
@@ -27,6 +26,7 @@ from beton.enrobage import moteur as M
 
 from . import commun as C
 from . import dessin_enrobage as DE
+from . import elements as EL
 
 MODULE = "enrobage"
 PAGE = "enrobage"
@@ -106,22 +106,9 @@ def _index(index) -> int:
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les éléments de la note : en ouvrir un, en ajouter, copier l'ouvert, en supprimer un (jamais le dernier)."""
-    els = etat["elements"]
-    if action == "activer":
-        etat["actif"] = min(max(0, _index(index)), len(els) - 1)
-    elif action == "ajouter":
-        els.append(_nouveau(len(els) + 1))
-        etat["actif"] = len(els) - 1
-    elif action == "dupliquer":
-        e = copy.deepcopy(els[etat["actif"]])
-        e["nom"] = f"{e.get('nom') or 'Élément'} (copie)"
-        els.append(e)
-        etat["actif"] = len(els) - 1
-    elif action == "supprimer" and len(els) > 1:
-        i = min(max(0, _index(index)), len(els) - 1)
-        del els[i]
-        if etat["actif"] > i or etat["actif"] >= len(els):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    if action in ("activer", "supprimer"):
+        index = _index(index)
+    EL.gerer(etat, "elements", action, index, lambda els: _nouveau(len(els) + 1), "Élément", a_la_fin=True)
 
 
 # ------------------------------------------------------------------ la saisie

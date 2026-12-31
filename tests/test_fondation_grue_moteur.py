@@ -46,7 +46,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
 import beton.fondation_grue as PAQUET  # noqa: E402
-from beton.fondation_grue import classeur, donnees, ecarts, ecriture, entree, formules, moteur, statique  # noqa: E402
+from beton.fondation_grue import classeur, ecriture, entree, moteur  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import formules as KIT  # noqa: E402
 # (12/12/2026, le harnais SUIT) le moteur des substitutions a quitté le fichier des doubles cornières, qui garde ses
 # noms lisibles : sa SOURCE — celle que les mutations réécrivent — est acier/substitution.py

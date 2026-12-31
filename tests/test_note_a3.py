@@ -99,7 +99,6 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
-from acier.formats import pct  # noqa: E402
 from acier import registre as RG, rapport_projet as RP  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
 
@@ -855,14 +854,15 @@ for f_ in sorted(os.listdir(KIT)):
 chk("le kit (acier/note_a3) n'importe aucun module client (assemblages, cornières, choix de profilé, soudures, "
     "flambement, api_web, Streamlit)", not dep and len([f_ for f_ in os.listdir(KIT) if f_.endswith(".py")]) >= 10, dep)
 definitions = {}
-for d_, _s, fs in os.walk(os.path.join(RACINE, "acier")):
+# (30/12/2026 : le cartouche et l'en-tête sont dans le gabarit commun à toutes les notes, ndc_pdf/gabarit.py)
+for d_, _s, fs in [*os.walk(os.path.join(RACINE, "acier")), (os.path.join(RACINE, "ndc_pdf"), [], ["gabarit.py"])]:
     for f_ in fs:
         if f_.endswith(".py") and "__pycache__" not in d_:
             for n_ in ast.walk(ast.parse(open(os.path.join(d_, f_), encoding="utf-8").read())):
                 if isinstance(n_, (ast.FunctionDef, ast.ClassDef)) and n_.col_offset == 0:
                     definitions.setdefault(n_.name, []).append(os.path.relpath(os.path.join(d_, f_), RACINE))
 UNIQUES = ("NoteA3", "Sub", "SubFixe", "Developpement", "Limite", "colonnes", "resultat_a3", "taux_vu", "pct_vu", "masquer_taux",
-           "masquer", "peindre_cartouche", "bandeau_suite", "tailler", "chapitre_limites", "numeroter", "litteral", "numerique")
+           "masquer", "peindre_cartouche", "en_tete", "bandeau_suite", "tailler", "chapitre_limites", "numeroter", "litteral", "numerique")
 doubles = {k: definitions.get(k) for k in UNIQUES if len(definitions.get(k, [])) != 1}
 evaluateurs = [f_ for f_ in os.listdir(os.path.join(RACINE, "tests")) if f_.endswith(".py")
                and re.search(r"^def en_python\(", open(os.path.join(RACINE, "tests", f_), encoding="utf-8").read(), re.M)]
@@ -1672,7 +1672,7 @@ try:
     hc_ = hors_cadre(N3_SO.generer_note(copy.deepcopy(dict(CAS_SO)["règle du bureau"]), None, {"nom_projet": "Essai"}))
 finally:
     MP.NoteA3._x_resultats = _vrai_xr
-chk(f"mutation — la colonne des unités à largeur fixe (le kit d'avant) : « kg/(mm·cm) » passe le trait, le contrôle rougit",
+chk("mutation — la colonne des unités à largeur fixe (le kit d'avant) : « kg/(mm·cm) » passe le trait, le contrôle rougit",
     any("kg/(mm·cm)" in x[1] for x in hc_), hc_[:2])
 fig12 = {t: n for t, n in pages12.items() if " · défaut · " in t}
 chk(f"le nombre de pages de CALCUL du C du bureau est figé : {PAGES_DEFAUT_SO} (avec et sans les taux)",

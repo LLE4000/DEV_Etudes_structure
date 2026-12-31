@@ -91,7 +91,6 @@ import copy
 import hashlib
 import html
 import json
-import math
 import os
 import re
 import sys
@@ -107,7 +106,6 @@ from api_web import age as AGE  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import registre as REG  # noqa: E402
 from api_web import prix_grues as PGR  # noqa: E402
-from api_web import routeur as R  # noqa: E402
 
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 import carnets_essai as CE  # noqa: E402

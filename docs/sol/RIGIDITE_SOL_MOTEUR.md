@@ -48,7 +48,8 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `sol/frottement.py` | ce que le SITE ajoute pour un essai À frottement (§ 10) : les couches de l'écran (Robertson) coupées à l'assise et affinées pour la fondation, aux deux bornes du module ; la profondeur sans mesure ; les lignes du tableau ; l'écart avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `sol/cotes.py` | ce que le SITE ajoute pour l'assise saisie en COTE (§ 11) : la profondeur d'assise de chaque sondage (terrain − assise), et le résultat de la fondation, chaque sondage calculé à la sienne. N'est PAS une copie de l'écran |
 | `sol/lecture.py` | ce que le SITE ajoute AVANT l'analyseur de l'écran (§ 13.1) : la colonne de chaque grandeur, son unité lue et convertie, une unité inconnue refusée, les bornes de ce qu'un cône mesure. N'est PAS une copie de l'écran |
-| `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), cadre Données, résultat, fenêtres de calcul, vues |
+| `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), ce qu'une saisie écrit, le calcul, la réponse de l'écran |
+| `api_web/sol_mots.py`, `sol_essais.py`, `sol_saisie.py`, `sol_resultat.py` | les mots et les nombres ; l'essai importé ; le cadre Données ; les résultats des six méthodes (30/12/2026 : un fichier par sujet) |
 | `api_web/dessin_sol.py` | les graphiques et coupes en SVG (axes, graduations, légendes ; coupes à l'échelle) |
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
 | `tests/test_sol_moteur.py` | la PARITÉ avec l'écran Streamlit (faux `st`, faux pandas, faux matplotlib), à la main, mutations, pureté |

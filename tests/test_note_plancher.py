@@ -153,7 +153,7 @@ for nom, e in ETATS.items():
         g = site.get("gouverne")
         # le harnais SUIT (audit du 28/11/2026, PL-E14) : la note écrit l'objet du moteur à la française, comme l'écran
         # (« y = 3,74 m » et non « y = 3.74 m ») — la même fonction, methode.a_la_francaise (PL._txt)
-        if g and f"gouverne : {PL.LIB_FAM[g['famille']].lower()} · {PL._txt(g['objet'])}" not in p1:
+        if g and f"gouverne : {PL.PF.LIB_FAM[g['famille']].lower()} · {PL.PS._txt(g['objet'])}" not in p1:
             ecarts.append((nom, i, "gouverne", g))
         # le taux de chaque famille (colonne Résultat) = le bandeau de la note
         for nom_l, piece, niv, txt in O.lignes_resultat(r["resultat"]):
@@ -250,7 +250,7 @@ chk("le chantier, le nom, l'indice et la date de la note du site (l'identificati
     not ecarts, ecarts)
 donnees = PL.resultat(copy.deepcopy(e))["donnees"]
 chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats) : il dit d'où vient celle "
-    "de la note PDF", 'data-chemin="identification/' not in donnees and f'title="{C.esc(PL.AIDE_IDENTIFICATION)}"' in donnees,      # (au survol de ⓘ)
+    "de la note PDF", 'data-chemin="identification/' not in donnees and f'title="{C.esc(PL.PS.AIDE_IDENTIFICATION)}"' in donnees,      # (au survol de ⓘ)
     donnees.count("identification/"))
 
 # 4 bis. (lot DH, étape 4, reliquat 50 — décision du bureau du 19/12/2026) la donnée ABSENTE d'une fiche de la
@@ -283,7 +283,7 @@ chk("le routeur rend la note en base 64 sous un nom de fichier sûr",
 r = json.loads(R.traiter(json.dumps({"module": "plancher", "action": "telecharger", "etat": e, "quoi": "autre"})))
 chk("un autre fichier que la note est refusé avec un message", not r["ok"] and "inconnu" in r["erreur"], r)
 vrai = NT._essai
-NT._essai = lambda calc, doc_meta, k, chemin: vrai(calc, doc_meta, k, chemin) + ["page 1, colonne 318 : 3 pt"]
+NT._essai = lambda *a: (vrai(*a)[0], ["page 1, colonne 318 : 3 pt"])
 try:
     r1 = json.loads(R.traiter(json.dumps({"module": "plancher", "action": "telecharger", "etat": ETATS["hourdis (engin sur plateaux, étançon sur filière, stock)"],
                                           "quoi": "note_pdf"})))
@@ -336,7 +336,7 @@ finally:
 chk("mutation « page 2 sans l'échelle du plan de la page 1 » : le contrôle d'identité rougit", O.controle_identite(PL, e, INFOS, mut) != [])
 vrai_var = NC.variante
 for k, nom_k in NT.VARIANTES:
-    NC.variante = lambda NT_, calc, doc_meta, brouillon, k=k: (k, [])
+    NC.variante = lambda NT_, calc, doc_meta, k=k: (k, [])
     try:
         _, mut, ks = O.note_et_tailles(PL, e, INFOS)
         rouge = O.controle_identite(PL, e, INFOS, mut, ks) != []

@@ -23,7 +23,6 @@ import argparse
 import datetime
 import math
 import os
-import re
 import sys
 import unicodedata
 from typing import Dict, List, Optional
@@ -812,7 +811,7 @@ def rapport(cs: List[Dict], date: str) -> str:
     L = []
     w = L.append
     nc = hors_tolerance(cs)
-    w(f"# Barres acier — la revue finale du lot C : les deux méthodes sur tous les cas\n")
+    w("# Barres acier — la revue finale du lot C : les deux méthodes sur tous les cas\n")
     w(f"*Mesure datée du {date}. Elle ne se réécrit pas : une correction s'y porte en révision datée, dans un commit à part. "
       f"Produite par `tools/comparaison_barres.py` (rejoué par `tests/test_barres_revue.py`, qui compare au brief, jamais à ce "
       f"fichier).*\n")
@@ -896,8 +895,8 @@ def rapport(cs: List[Dict], date: str) -> str:
     w("| n° | Décision | Défaut | Variante | Où |\n|---|---|---|---|---|")
     for d in PA.decisions():
         w(f"| {d['point']} | {d['nom']} | {_valeur_doc(d['valeur'])} | {_valeur_doc(d['variante'])} | `parametres.{d['cle']}` |")
-    w(f"| 5 | Méthode ELS : les classeurs du bureau, tels quels | tranché le 16/11/2026 (une seule valeur) | — | brief § 13.2 point 5 |")
-    w(f"| 6 | Tube REALEX : fabrication et position | ouvert (ELS 0,831 à 1,018 ; EC3 non couvert) | — | hors code (une donnée) |")
+    w("| 5 | Méthode ELS : les classeurs du bureau, tels quels | tranché le 16/11/2026 (une seule valeur) | — | brief § 13.2 point 5 |")
+    w("| 6 | Tube REALEX : fabrication et position | ouvert (ELS 0,831 à 1,018 ; EC3 non couvert) | — | hors code (une donnée) |")
     w(f"| 7 | Seuil « à la limite » | {fr(100 * ME.SEUIL_ATTENTION, 0)} % | — | `acier/garde_corps/membres.SEUIL_ATTENTION` (le seuil du site) |")
     w("| 8 | Mise en ligne après le lot C ou après le lot 8 ; lot 9 | après le lot C (défaut) | — | hors code |\n")
     w("Aucun défaut de décision n'est écrit en dur hors de la table (`tests/test_barres_revue.py`).\n")

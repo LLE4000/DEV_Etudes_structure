@@ -12,7 +12,6 @@ côtés b/a, calculée par le moteur des plaques (rdm/plaques.py) — les mêmes
 Les valeurs publiées (Timoshenko & Woinowsky-Krieger, tableaux 8, 29, 35, § 46) sont comparées dans
 tests/test_rdm_plaques.py ; tests/test_rdm_formulaire.py compare cette table au calculateur (``plaques.calculer``).
 """
-import math
 from functools import lru_cache
 from typing import Dict, List, Sequence, Tuple
 

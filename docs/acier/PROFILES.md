@@ -10,7 +10,8 @@
 | Pièce | Rôle |
 |---|---|
 | `acier/donnees/profiles.json` | **la source unique** : 1 419 profilés en 21 familles, dimensions nominales et toutes les propriétés calculées, méta (date, sources, méthodes) |
-| `acier/profiles/geometrie.py` | le moteur de sections : contours exacts, intégration de Green, modules plastiques, aires de cisaillement EC3, torsion de Saint-Venant, gauchissement de Vlasov |
+| `acier/profiles/contours.py` | la construction des contours (congés et arrondis compris), en bibliothèque standard : un écran qui dessine un profilé ne charge pas numpy (30/12/2026) |
+| `acier/profiles/geometrie.py` | le moteur de sections, avec numpy : intégration de Green sur ces contours, modules plastiques, aires de cisaillement EC3, torsion de Saint-Venant, gauchissement de Vlasov |
 | `acier/profiles/familles.py` | le registre des familles (dimensions, norme, forme, série courante ou non) et `calculer(famille, dims)` |
 | `acier/profiles/catalogue.py` | chargeur, colonnes nommées, filtres, tri, préférences enregistrées, forme ancienne pour les consommateurs d'avant |
 | `acier/profiles/dessin.py` | le dessin SVG d'une section (contour du calcul, axes, cotes) |
@@ -145,11 +146,12 @@ assemblages garde ses 90 dimensions (copie TENUE par le test de croisement).
 
 ## 6 · Tests
 
-- `test_profiles_geometrie.py` (33) : rectangle, cercle, tube (formes fermées) ; congés ;
+- `test_profiles_geometrie.py` (34) : rectangle, cercle, tube (formes fermées) ; congés ;
   Saint-Venant contre la série exacte du rectangle (aligné ou non sur la grille) et le
   cercle ; I/H, U (centre de cisaillement e = 3·b'²·t_f/(6·b'·t_f + h'·t_w) dérivé dans le
   test, I_w classique), L ; HEA 100, IPN 200, UPN 200/400, SHS 100 × 5 (EN 10210 et
-  10219), CHS, PRS, PLAT, ROND ; pureté (numpy seul).
+  10219), CHS, PRS, PLAT, ROND ; pureté (numpy seul) ; numpy refusé, chaque famille du
+  catalogue se dessine encore.
 - `test_profiles_catalogue.py` (27) : contenu, cohérence fichier = moteur (24 tirés au
   sort), 48 profilés d'avant, 90 dimensions du corrigé, chargeur (recherche, filtres, tri,
   forme ancienne, préférences sur fichier temporaire, formatage).

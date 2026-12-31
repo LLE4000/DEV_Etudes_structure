@@ -48,7 +48,7 @@ from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _
                                     _trait_coupe, _tw)
 from acier import etiquettes as ETQ                   # (lot DH, étape 5, E2) les étiquettes rangées ensemble
 from rdm import placement as PL
-from rdm.placement import LARGEUR_PRUDENTE, largeur_prudente      # la mesure des dessins que l'écran et la note partagent
+from rdm.placement import largeur_prudente      # la mesure des dessins que l'écran et la note partagent
 
 from . import bibliotheque as BI
 from . import charges as CH
@@ -1392,6 +1392,19 @@ def _platine_laterale(res: Dict, opt: Options, papier: Optional[Papier] = None) 
 
 
 # ====================================================================== coupe sur la fixation (pied)
+def _fixation_lue(res: Dict, sec: Dict) -> Tuple:
+    """Ce que les deux coupes du pied lisent de la fixation : (platine, type, soudure, gorge a, jonction, hauteur et épaisseur du
+    profil, plein ?, platine b × t — un plat de convention sans platine —, entraxe et diamètre des chevilles)."""
+    fx = res.get("fixation") or {}
+    pl, typ = fx.get("platine") or {}, fx.get("type", "platine")
+    soud = ((fx.get("soudure") or {}).get("cas") or {}).get("params") or {}
+    h = _dim_sec(sec)[0]
+    bp = float(pl.get("bp") or 150.0) if typ == "platine" else max(h + 80.0, 140.0)
+    tp = float(pl.get("tp") or 10.0) if typ == "platine" else 10.0
+    return (pl, typ, soud, float(soud.get("a") or 4.0), soud.get("jonction", "angle"), h, float(sec.get("t") or 0.0),
+            sec.get("forme") in ("plein_rect", "plein_rond"), bp, tp, float(pl.get("ex") or 100.0), float(pl.get("d") or 12.0))
+
+
 def pied(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
     """Le pied du montant en coupe, à grande échelle : montant coupé, cordons, platine,
     chevilles dans le support, bras de levier m et z, efforts du cas gouvernant."""
@@ -1400,18 +1413,7 @@ def pied(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
     if ((res.get("fixation") or {}).get("platine") or {}).get("mode") == "laterale":
         return _pied_lateral(res, opt, papier)
     sec = res["montant"]["section"]
-    fx = res.get("fixation") or {}
-    pl = fx.get("platine") or {}
-    typ = fx.get("type", "platine")
-    soud = ((fx.get("soudure") or {}).get("cas") or {}).get("params") or {}
-    a = float(soud.get("a") or 4.0)
-    jon = soud.get("jonction", "angle")
-    hp, _b = _dim_sec(sec)
-    t = float(sec.get("t") or 0.0)
-    plein = sec.get("forme") in ("plein_rect", "plein_rond")
-    bp = float(pl.get("bp") or 150.0) if typ == "platine" else max(hp + 80.0, 140.0)
-    tp = float(pl.get("tp") or 10.0) if typ == "platine" else 10.0
-    ex, d = float(pl.get("ex") or 100.0), float(pl.get("d") or 12.0)
+    pl, typ, soud, a, jon, hp, t, plein, bp, tp, ex, d = _fixation_lue(res, sec)
     Lv = max(2.2 * hp, 130.0)
     fs = _symboles(papier, opt.fs_force or _fs(max(bp, hp) + 190.0))
     ep = max(2.6 * fs, 90.0)
@@ -1469,18 +1471,7 @@ def _pied_console(res: Dict, opt: Options, papier: Optional[Papier] = None) -> D
     """La console au mur en coupe, à grande échelle : mur, platine verticale, chevilles
     horizontales, console coupée, cordons, bras de levier, efforts du cas gouvernant."""
     sec = res["console"]["section"]
-    fx = res.get("fixation") or {}
-    pl = fx.get("platine") or {}
-    typ = fx.get("type", "platine")
-    soud = ((fx.get("soudure") or {}).get("cas") or {}).get("params") or {}
-    a = float(soud.get("a") or 4.0)
-    jon = soud.get("jonction", "angle")
-    h_c, _b = _dim_sec(sec)
-    t = float(sec.get("t") or 0.0)
-    plein = sec.get("forme") in ("plein_rect", "plein_rond")
-    bp = float(pl.get("bp") or 150.0) if typ == "platine" else max(h_c + 80.0, 140.0)
-    tp = float(pl.get("tp") or 10.0) if typ == "platine" else 10.0
-    ex, d = float(pl.get("ex") or 100.0), float(pl.get("d") or 12.0)
+    pl, typ, soud, a, jon, h_c, t, plein, bp, tp, ex, d = _fixation_lue(res, sec)
     Lv = max(2.2 * h_c, 140.0)
     fs = _symboles(papier, opt.fs_force or _fs(max(bp, 2 * Lv) + 280.0))
     ep = max(2.6 * fs, 90.0)

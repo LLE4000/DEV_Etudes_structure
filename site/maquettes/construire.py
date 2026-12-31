@@ -564,7 +564,7 @@ def elements_rapport(items: list, ajout: str) -> str:
 
 
 def etabli(rail_actif: str, top: str, mtop: str, donnees: str, dessin: str, resultat: str, volets: str, pk0: str, ck0: str) -> str:
-    mtabs = f'<div class="mtabs"><div class="seg full"><button data-tab="donnees">Données</button><button data-tab="dessin">Dessin</button><button data-tab="resultat">Résultat</button></div></div>'
+    mtabs = '<div class="mtabs"><div class="seg full"><button data-tab="donnees">Données</button><button data-tab="dessin">Dessin</button><button data-tab="resultat">Résultat</button></div></div>'
     mbar = f'<div class="mbar"><a class="btn">{icon("history")}Indices</a><a class="btn primary">{icon("file-down")}Note PDF</a></div>'
     return (f'<div class="app rail">{rail(rail_actif)}<main class="main">{top}{mtop}{mtabs}'
             f'<div class="bench" data-tab="donnees" data-pk0="{pk0}" data-ck0="{ck0}">{dessin}<section class="panel left">{donnees}</section>'
@@ -591,7 +591,7 @@ def module() -> tuple:
           + ligne("verticale", num("0,50", "kN/m"), "q<sub>v</sub>") + '<div class="grp">Sur le remplissage</div>'
           + ligne("ponctuelle", num("0,50", "kN"), "Q<sub>r</sub>")
           + ligne("pression", num("0,50", "kN/m²"), "q<sub>r</sub>")
-          + f'<div class="row"><label><span>Cumuler q<sub>h</sub> et q<sub>v</sub></span></label><div style="display:flex;justify-content:flex-end"><span class="switch"></span></div></div>'
+          + '<div class="row"><label><span>Cumuler q<sub>h</sub> et q<sub>v</sub></span></label><div style="display:flex;justify-content:flex-end"><span class="switch"></span></div></div>'
           + '<div class="hint">Quatre cas distincts : <b>chaque charge agit seule</b>. q<sub>h</sub> suit la catégorie, EN 1991-1-1 Tab. 6.12.</div>')
     donnees = (f'<div class="phead"><span class="h3">Données</span>{seg(["ELS", "Eurocode"], "ELS", full=False)}'
                f'<button class="pcoll" data-coll="g" title="Replier les données">{icon("panel-left")}</button></div>'

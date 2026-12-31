@@ -44,6 +44,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import mutations as MU  # noqa: E402
 import pymupdf  # noqa: E402
 
 from acier import registre as RG  # noqa: E402
@@ -157,7 +158,7 @@ def texte_a3(octets):
 
 
 def controles():
-    out = []
+    out = MU.releve()
 
     def c(nom, cond, info=""):
         out.append((nom, bool(cond), info))
@@ -724,7 +725,7 @@ def controles_champs():
              and par == {"propositions": ["eta_c", "k_e1", "k_e2", "k_p1"], "note": ["id_red"]}, (morts, par))]
 
 
-def muter(nom, ancien, nouveau, jeu=None):
+def muter(nom, ancien, nouveau, attendu, jeu=None):
     """Les contrôles (``jeu`` : ``controles`` par défaut) qui rougissent quand le texte ``ancien`` du fichier ``nom``
     devient ``nouveau`` ; None si le texte n'y est pas une seule fois. Les attributs du module sont remplacés par ceux
     du module muté le temps des contrôles — la configuration enregistrée (``A.CONFIGS``) avec eux —, puis remis, quoi
@@ -750,7 +751,7 @@ def muter(nom, ancien, nouveau, jeu=None):
         for dep, _g in suite:               # rejoués DANS leur propre module : leurs fonctions y gardent leurs mémoires
             exec(compile(open(dep.__file__, encoding="utf-8").read(), dep.__file__, "exec"), vars(dep))
         globals()["CFG"] = A.CONFIGS[CLE]
-        rouges = [n for n, ok, _ in (jeu or controles)() if not ok]
+        rouges = MU.rouges(jeu or controles, attendu=attendu)
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:
@@ -828,7 +829,7 @@ if __name__ == "__main__":
         print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info and not ok else ""))
     print("\n=== 10 · Mutations : chaque règle abîmée fait rougir son contrôle")
     for fichier, ancien, nouveau, quoi, attendu in MUTATIONS:
-        rouges = muter(fichier, ancien, nouveau)
+        rouges = muter(fichier, ancien, nouveau, attendu)
         # (un CONTRÔLE doit rougir : une exception levée par le harnais n'est pas une preuve — trois mutations
         # « passaient » ainsi à la première écriture de cette suite, sans rien garder)
         ok = bool(rouges) and any(x.startswith(attendu) for x in rouges)
@@ -840,7 +841,7 @@ if __name__ == "__main__":
         (OK if ok else KO).append((nom, info))
         print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{str(info)[:400]}]" if info and not ok else ""))
     for fichier, ancien, nouveau, quoi, attendu in MUTATIONS_CHAMPS:
-        rouges = muter(fichier, ancien, nouveau, controles_champs)
+        rouges = muter(fichier, ancien, nouveau, attendu, controles_champs)
         ok = bool(rouges) and any(x.startswith(attendu) for x in rouges)
         nom = f"11 · mutation « {quoi} » ({fichier}) : le contrôle « {attendu} » rougit"
         (OK if ok else KO).append((nom, "texte introuvable" if rouges is None else rouges[:3]))

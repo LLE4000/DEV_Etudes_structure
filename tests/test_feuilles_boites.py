@@ -123,7 +123,7 @@ EN_CAPITALES = re.compile(r"entete\((?:\w+, )?[^,\n]*\.upper\(\)")
 _cap = {nom for nom, s in PY.items() if EN_CAPITALES.search(s)}
 chk("aucun titre de vue n'est mis en capitales par le Python (« K SELON LA LARGEUR DE FONDATION », pour k)", not _cap, sorted(_cap))
 chk("mutation · le titre des vues du sol remis en capitales en Python : le contrôle rougit",
-    EN_CAPITALES.search(PY["api_web/sol.py"].replace("E.entete(titre, ", "E.entete(titre.upper(), ")) is not None)
+    EN_CAPITALES.search(PY["api_web/sol_resultat.py"].replace("E.entete(titre, ", "E.entete(titre.upper(), ")) is not None)
 
 # ================================================================ 3. les tableaux de calcul
 VTAB = [(sel, d, m) for sel, d, m in regles(CSS["charte.css"]) if ".vtab" in sel]

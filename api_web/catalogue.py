@@ -26,6 +26,7 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_catalogue as D
+from . import elements as EL
 
 MODULE = "catalogue"
 PAGE = "catalogue-profiles"
@@ -244,22 +245,7 @@ def _rech(etat: Dict) -> Dict:
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les recherches de la note : en ouvrir une, en ajouter (réglages d'ouverture), copier l'ouverte, en supprimer une
     (jamais la dernière)."""
-    rs = etat["recherches"]
-    if action == "activer":
-        etat["actif"] = min(max(0, int(index or 0)), len(rs) - 1)
-    elif action == "ajouter":
-        rs.append(_recherche_neuve(f"Recherche {len(rs) + 1}"))
-        etat["actif"] = len(rs) - 1
-    elif action == "dupliquer":
-        r = copy.deepcopy(rs[etat["actif"]])
-        r["nom"] = f"{r.get('nom') or 'Recherche'} (copie)"
-        rs.append(r)
-        etat["actif"] = len(rs) - 1
-    elif action == "supprimer" and len(rs) > 1:
-        i = min(max(0, int(index or 0)), len(rs) - 1)
-        del rs[i]
-        if etat["actif"] > i or etat["actif"] >= len(rs):
-            etat["actif"] = max(0, etat["actif"] - 1)
+    EL.gerer(etat, "recherches", action, index, lambda rs: _recherche_neuve(f"Recherche {len(rs) + 1}"), "Recherche", a_la_fin=True)
 
 
 # ------------------------------------------------------------------ la liste d'une recherche

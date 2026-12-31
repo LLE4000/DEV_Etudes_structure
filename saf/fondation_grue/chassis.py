@@ -18,7 +18,6 @@ on renumérote (appui n de la bibliothèque → pied P(5 − n) du module). La b
 Numérotation : la bibliothèque numérote ses appuis 1 à 4 dans le sens trigonométrique depuis (−x, −y) ; le module, P1
 (haut-gauche), P2 (haut-droite), P3 (bas-droite), P4 (bas-gauche) — appui n → P(5 − n).
 """
-import math
 from typing import Dict, List, Optional
 
 from grues.chassis import acces as BIB

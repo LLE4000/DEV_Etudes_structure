@@ -323,6 +323,13 @@ def valider_import(f: dict, i: int) -> None:
     if not ap["couches"]:
         raise ValueError("Aucune couche exploitable n'a pu être formée.")
     s["couches"] = couches_depuis_cpt(ap["couches"])
+    fermer_import(f, s)
+
+
+def fermer_import(f: dict, s: dict) -> None:
+    """L'import du sondage ``s`` validé, ses couches écrites : la nappe (du sondage ET de la fondation), les mesures, le nom et
+    la source pris de l'aperçu, qui se ferme."""
+    imp = s["import"]
     s["nappe"] = float(imp["nappe"])
     f["nappe_active"], f["nappe"] = True, float(imp["nappe"])
     if imp["source"]:
@@ -408,6 +415,18 @@ def resultats_profil(f: dict) -> dict:
     pos = f["position"]
     out["scia"] = [{"nom": r["nom"], "k_bas": r["zones"][pos]["k_bas_MNm3"], "k_haut": r["zones"][pos]["k_haut_MNm3"],
                     "w_bas": r["zones"][pos]["w_bas_mm"], "w_haut": r["zones"][pos]["w_haut_mm"]} for r in resultats]
+    conclure(out, lambda courts: p["D"])
+    for r in resultats:
+        r["etat"] = "ok" if r["k_bas"] > 0 else "nok"
+        r["tranches_affichees"], r["pas_tranches"] = tranches_affichees(r["detail"].get("tranches") or [])
+        r["tronque"] = "épuisé" in str(r["convergence"]) or "plafond" in str(r["convergence"])
+    return out
+
+
+def conclure(out: dict, assise) -> None:
+    """La fin des résultats, sur l'ensemble des sondages calculés : l'enveloppe de k à la position de référence, les profils
+    trop courts (``assise(courts)`` : la profondeur d'assise la plus grande de ceux-là, m), le zonage."""
+    resultats, ecartes, pos, p = out["resultats"], out["ecartes"], out["position"], out["parametres"]
     ks = [r["zones"][pos]["k_bas_MNm3"] for r in resultats] + [r["zones"][pos]["k_haut_MNm3"] for r in resultats]
     ks = [v for v in ks if v > 0]
     n_inc = len(out["incalculables"])
@@ -422,16 +441,11 @@ def resultats_profil(f: dict) -> dict:
         # « profondeur_conseillee » est le conseil de l'écran (2,5·B) ; il ne dit pas d'où il se compte. Le profil se
         # saisit depuis le TN et la zone d'influence commence à l'assise : le site précise D + 2,5·B sous le TN.
         out["courts"] = {"noms": [r["nom"] for r in courts], "manque": max(r["z_infl"] for r in courts),
-                         "B": p["B"], "profondeur_conseillee": 2.5 * p["B"], "profondeur_conseillee_tn": p["D"] + 2.5 * p["B"]}
+                         "B": p["B"], "profondeur_conseillee": 2.5 * p["B"], "profondeur_conseillee_tn": assise(courts) + 2.5 * p["B"]}
     for pz, lab in ST.POSITIONS.items():
         vals = [r["zones"][pz] for r in resultats]
         out["zonage"].append({"position": pz, "libelle": lab, "k_bas": min(v["k_bas_MNm3"] for v in vals),
                               "k_haut": max(v["k_haut_MNm3"] for v in vals)})
-    for r in resultats:
-        r["etat"] = "ok" if r["k_bas"] > 0 else "nok"
-        r["tranches_affichees"], r["pas_tranches"] = tranches_affichees(r["detail"].get("tranches") or [])
-        r["tronque"] = "épuisé" in str(r["convergence"]) or "plafond" in str(r["convergence"])
-    return out
 
 
 def tranches_affichees(tr: list):

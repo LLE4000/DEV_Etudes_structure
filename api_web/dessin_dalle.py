@@ -56,6 +56,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from . import commun as C
 from . import dalle_nappes as NAP
 from . import dessin_formats as DF
+from .traits import dixieme as _f
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PAPIER_PLAN = "#F1F3F6"
@@ -63,10 +64,6 @@ COULEURS = ("#1F2A3D", "#1F5FA8", "#A9670F", "#23704A")     # la base, puis les 
 TEINTES = ("#A3AEC0", "#93B9E6", "#E2BE84", "#8FC7A6")      # les mêmes, en clair : barres parallèles au plan de coupe
 POLICE = "system-ui,Arial,sans-serif"
 LARGEUR_VUE_MAX = 1200.0                                     # mm : au-delà, la bande est dessinée en partie
-
-
-def _f(x: float) -> str:
-    return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
 def _mm(x: float) -> str:
@@ -320,34 +317,26 @@ def entrees_plan(s: Dict, cote: str, principale: str, pose: Optional[Callable[..
 
 
 # ------------------------------------------------------------------ la coupe
-def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float, y0: float,
-           i: Optional[int] = None) -> Tuple[str, float, float, float]:
-    """Une coupe de la bande perpendiculaire à la direction ``dk`` (ses barres en points, celles de l'autre direction en
-    traits), posée à l'ordonnée ``y0`` : (svg, hauteur occupée, place des cotes à gauche, à droite) — un groupe
-    ``data-coupe="<dk>"``. Sa légende est COMMUNE aux deux coupes, sous elles (``legende_nappes``, DAL5)."""
-    autre = "x" if dk == "y" else "y"
-    x0, W = fenetre(b_mm)
-    g = []
-    # le titre de la coupe : la direction dont les barres sont coupées (DAL5 : simple, la direction dite)
-    titre = f"Direction {dk.upper()}" + (" · principale" if dk == principale else "")
-    g.append(_txt(0, y0 + 0.9 * u, escape(titre), 0.95 * u, ancre="start"))
-    yc = y0 + 2.1 * u                                            # le dessus du béton
-    # les niveaux : axe de chaque couche, depuis le dessus du béton
+def niveaux(s: Dict, dk: str, h_mm: float) -> Tuple[List[Tuple[str, str, int, Dict, float]], float]:
+    """Les couches d'une coupe, celles de la direction coupée ``dk`` d'abord, avec l'axe de chacune depuis le dessus du béton
+    ((face, direction, rang, couche, y)) ; et le bas du dessin (la dalle, ou la barre qui en sort)."""
     couches = []
     for cote in ("inf", "sup"):
-        for d_ in (dk, autre):
+        for d_ in (dk, "x" if dk == "y" else "y"):
             for j, c in enumerate(s["faces"][f"{cote}_{d_}"]["couches"]):
                 y = (h_mm - c["e_reel"] * 10.0) if cote == "inf" else c["e_reel"] * 10.0
                 couches.append((cote, d_, j, c, y))
     y_bas = max([h_mm] + [y + c["d"] / 2 for *_, c, y in couches])
-    y_haut = min([0.0] + [y - c["d"] / 2 for *_, c, y in couches])
-    # le béton : un rectangle gris, dessus et dessous en trait fort, bordé de lignes de rupture (une tranche de dalle)
-    g.append(piece(i, "beton", f'<rect x="0" y="{_f(yc)}" width="{_f(W)}" height="{_f(h_mm)}" fill="{BETON}"/>'
-                   + _ligne(0, yc, W, yc, ENCRE, 0.09 * u) + _ligne(0, yc + h_mm, W, yc + h_mm, ENCRE, 0.09 * u), "beton"))
-    g.append(_rupture_v(0, yc, yc + h_mm, u) + _rupture_v(W, yc, yc + h_mm, u))
-    # les barres de l'autre direction : des traits (épaisseur = Ø), puis celles de la direction coupée : des points
+    return couches, y_bas
+
+
+def barres(couches: Sequence[Tuple[str, str, int, Dict, float]], dk: str, i: Optional[int], b_mm: float, yc: float, u: float) -> str:
+    """Les barres d'une coupe, sous le dessus du béton ``yc`` : celles de l'autre direction en traits (épaisseur = Ø), puis
+    celles de la direction coupée ``dk`` en points."""
+    x0, W = fenetre(b_mm)
+    g = []
     for cote, d_, j, c, y in couches:
-        if d_ == autre:
+        if d_ != dk:
             g.append(piece(i, f"{cote}_{d_}-{j}", _ligne(0, yc + y, W, yc + y, _teinte(j), max(c["d"], 0.04 * u))))
     for cote, d_, j, c, y in couches:
         if d_ == dk:
@@ -359,11 +348,12 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float
                     points += (f'<circle cx="{_f(xv)}" cy="{_f(yc + y)}" r="{_f(r)}" fill="{_couleur(j)}" stroke="#FFFFFF" '
                                f'stroke-width="{_f(max(0.3 * r, 0.03 * u))}" paint-order="stroke"/>')
             g.append(piece(i, f"{cote}_{d_}-{j}", points))
-    # les cotes : h à gauche, la largeur vue dessous, à droite l'axe des bases et la hauteur utile de la direction coupée
-    cotes_g, gauche, _xs = cotes_de_cote(0.0, [[(yc, yc + h_mm, f"h = {_mm(h_mm)}", 0.8)]], u, False)
-    g.append(_attache(-0.3 * u, yc, -1.6 * u, yc, u) + _attache(-0.3 * u, yc + h_mm, -1.6 * u, yc + h_mm, u) + cotes_g)
-    y_cote = yc + y_bas + 1.4 * u
-    g.append(_cote_h(0, W, y_cote, _texte_vue(b_mm, W), u))
+    return "".join(g)
+
+
+def cotes_droite(s: Dict, dk: str, h_mm: float, W: float, yc: float, u: float) -> Tuple[str, float]:
+    """À droite d'une coupe : l'axe des bases de la direction coupée ``dk``, puis sa hauteur utile ; (svg, place)."""
+    g = []
     lits = []
     for cote in ("inf", "sup"):
         c = s["faces"][f"{cote}_{dk}"]["couches"][0]
@@ -381,6 +371,34 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float
         y1, y2 = yc + yG, yc + h_mm          # du centre de gravité des couches supérieures au dessous du béton
     cotes_d, droite, xs = cotes_de_cote(W, [lits, [(y1, y2, f"d = {_mm(h_mm - yG)}", 0.8)]], u, True)
     g.append(_attache(W + 0.2 * u, y1, xs[1] + 0.4 * u, y1, u) + _attache(W + 0.2 * u, y2, xs[1] + 0.4 * u, y2, u) + cotes_d)
+    return "".join(g), droite
+
+
+def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float, y0: float,
+           i: Optional[int] = None) -> Tuple[str, float, float, float]:
+    """Une coupe de la bande perpendiculaire à la direction ``dk`` (ses barres en points, celles de l'autre direction en
+    traits), posée à l'ordonnée ``y0`` : (svg, hauteur occupée, place des cotes à gauche, à droite) — un groupe
+    ``data-coupe="<dk>"``. Sa légende est COMMUNE aux deux coupes, sous elles (``legende_nappes``, DAL5)."""
+    _x0, W = fenetre(b_mm)
+    g = []
+    # le titre de la coupe : la direction dont les barres sont coupées (DAL5 : simple, la direction dite)
+    titre = f"Direction {dk.upper()}" + (" · principale" if dk == principale else "")
+    g.append(_txt(0, y0 + 0.9 * u, escape(titre), 0.95 * u, ancre="start"))
+    yc = y0 + 2.1 * u                                            # le dessus du béton
+    # les niveaux : axe de chaque couche, depuis le dessus du béton
+    couches, y_bas = niveaux(s, dk, h_mm)
+    # le béton : un rectangle gris, dessus et dessous en trait fort, bordé de lignes de rupture (une tranche de dalle)
+    g.append(piece(i, "beton", f'<rect x="0" y="{_f(yc)}" width="{_f(W)}" height="{_f(h_mm)}" fill="{BETON}"/>'
+                   + _ligne(0, yc, W, yc, ENCRE, 0.09 * u) + _ligne(0, yc + h_mm, W, yc + h_mm, ENCRE, 0.09 * u), "beton"))
+    g.append(_rupture_v(0, yc, yc + h_mm, u) + _rupture_v(W, yc, yc + h_mm, u))
+    g.append(barres(couches, dk, i, b_mm, yc, u))
+    # les cotes : h à gauche, la largeur vue dessous, à droite l'axe des bases et la hauteur utile de la direction coupée
+    cotes_g, gauche, _xs = cotes_de_cote(0.0, [[(yc, yc + h_mm, f"h = {_mm(h_mm)}", 0.8)]], u, False)
+    g.append(_attache(-0.3 * u, yc, -1.6 * u, yc, u) + _attache(-0.3 * u, yc + h_mm, -1.6 * u, yc + h_mm, u) + cotes_g)
+    y_cote = yc + y_bas + 1.4 * u
+    g.append(_cote_h(0, W, y_cote, _texte_vue(b_mm, W), u))
+    cotes_d, droite = cotes_droite(s, dk, h_mm, W, yc, u)
+    g.append(cotes_d)
     return f'<g data-coupe="{dk}">{"".join(g)}</g>', y_cote + 0.6 * u - y0, gauche, droite
 
 
@@ -429,20 +447,23 @@ def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: floa
             g.append(f'<g transform="translate(0 {_f(haut)})">{morceau}</g>' if haut else morceau)
             haut += hh + 0.8 * u
         y += haut
-    y0 = y + 0.4 * u
     # (une bande étroite garde la place des titres et de la légende)
     largeur = mg + pas + W + md if colonnes == 2 else max(mg + W + md, 28.0 * u)
-    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: pose_dalle(c, p, fil), large=largeur - mg - 0.6 * u)
-    g.append(legende)
-    # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
+    return legender(ident, f"Coupes de la dalle, section {s['nom']}", "".join(g), s, dalle, pose_dalle, y + 0.4 * u, mg, largeur, u, i)
+
+
+def legender(ident: str, titre: str, coupes: str, s: Dict, dalle: Dict, pose: Callable[..., str], y0: float, mg: float, largeur: float,
+             u: float, i: Optional[int]) -> str:
+    """La vue finie : sous ses coupes, à l'ordonnée ``y0``, la légende COMMUNE des nappes, puis le rappel du jeu et de
+    l'arrondi (dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)."""
+    legende, hl = legende_nappes(s, s["principale"], fenetre(dalle["b"] * 10.0)[1], u, y0,
+                                 lambda c, fil=False: pose(c, s["principale"], fil), large=largeur - mg - 0.6 * u)
     note, hn = rappel_replie(dalle, y0 + hl + 0.5 * u, largeur - mg, u)
-    g.append(note)
-    hl += hn
-    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
+    y = y0 + (hl + hn) + 0.6 * u                    # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     haut = -1.2 * u if i is None else -0.3 * u
     vb = f"{_f(-mg)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Coupes de la dalle, section {escape(s["nom"])}">{"".join(g)}</svg>')
+            f'aria-label="{escape(titre)}">{coupes}{legende}{note}</svg>')
 
 
 def ecran(ident: str, titre: str, dessiner: Callable[[str, float, int], str], colonnes: Sequence[int]) -> str:
@@ -555,27 +576,29 @@ def _repere(x, y, u, principale: str) -> str:
     return out
 
 
-def svg_plan(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 2) -> str:
+def svg_plan(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 2,
+             plan: Callable[..., Tuple[str, float]] = _plan, repere: Optional[Callable[..., str]] = None, ecart: float = 4.2) -> str:
     """Les nappes inférieure et supérieure d'une section, côte à côte (l'une sous l'autre : ``colonnes`` = 1), à la même échelle,
     avec le repère des directions ; ``i`` : le rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des
-    textes."""
+    textes. ``plan``, ``repere``, ``ecart`` : la nappe d'une prédalle, son repère (une phrase : sous les deux nappes, sur toute
+    la largeur) et l'écart de ses nappes."""
     b_mm = dalle["b"] * 10.0
     _, W = fenetre(b_mm)
     u = k * max(W, 420.0) / 16.0
     p = s["principale"]
-    gap = 4.2 * u
+    gap = ecart * u
     large = max(W + 3.0 * u, 19.0 * u)              # (la place d'une nappe et de sa légende, seule sur sa colonne)
     if colonnes == 2:
-        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
-        g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
-        largeur, bas = 2 * W + gap + 0.8 * u + debord_plan(s, "sup", b_mm, u), h2      # (la nappe supérieure est à droite)
-        y_rep = h1 + 2.8 * u                        # le repère, sous la légende de la nappe inférieure
+        g1, h1 = plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
+        g2, h2 = plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
+        largeur, bas = 2 * W + gap + 0.8 * u + debord_plan(s, "sup", b_mm, u), max(h1, h2)      # (la nappe supérieure est à droite)
+        y_rep = (bas if repere else h1) + 2.8 * u   # le repère d'une dalle : sous la légende de la nappe inférieure
     else:
-        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
-        g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
+        g1, h1 = plan(s, "inf", p, b_mm, u, 0.0, i, large)
+        g2, h2 = plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
         largeur, bas = max(large, W + max(debord_plan(s, c, b_mm, u) for c in ("inf", "sup"))) + 0.8 * u, h1 + 4.4 * u + h2
         y_rep = bas + 2.8 * u
-    rep = _repere(0.3 * u, y_rep, u, p)
+    rep = repere(0.3 * u, y_rep, u, p, largeur - 1.4 * u) if repere else _repere(0.3 * u, y_rep, u, p)
     haut = max(y_rep + 0.8 * u, bas)
     vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(largeur)} {_f(haut + 4.0 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
@@ -620,30 +643,32 @@ def poser_blocs(blocs: List[Tuple[str, float]], largeur: float, colonnes: int, u
     return "".join(g), largeur * min(colonnes, len(blocs)), y - 1.0 * u
 
 
-def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, colonnes: int = 1) -> str:
+def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, colonnes: int = 1, coupe: Callable[..., Tuple] = _coupe,
+               pose: Callable[..., str] = pose_dalle, titre: str = "Toutes les sections de la dalle", places=(3.2, 36.0, 1.8), cle=None) -> str:
     """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes ; −1 : une colonne, large), à la même échelle :
     pour chacune, son nom et ses sollicitations, puis sa coupe perpendiculaire à sa direction principale (les barres
-    principales en points), avec ses pièces cliquables, et la légende de ses nappes ; ``k`` : l'agrandissement des textes."""
+    principales en points), avec ses pièces cliquables, et la légende de ses nappes ; ``k`` : l'agrandissement des textes.
+    ``coupe``, ``pose``, ``cle`` : ceux d'une prédalle (la clé des deux bétons, une fois, à la fin : la même pour toutes) ;
+    ``places`` : la marge gauche, la largeur d'une colonne large (la légende d'une section sur deux colonnes), le retrait du
+    titre."""
     b_mm, h_mm = dalle["b"] * 10.0, dalle["h"] * 10.0
     _, W = fenetre(b_mm)
     u = k * max(W, 420.0) / 34.0
-    mg, md = marges([_coupe(s, s["principale"], s["principale"], b_mm, h_mm, u, 0.0, i) for i, s in enumerate(sections)], u, 3.2 * u, 5.2 * u)
-    largeur = max(mg + W + md, (36.0 if colonnes < 0 else 28.0) * u)      # (36 : la légende d'une section sur deux colonnes)
+    mg, md = marges([coupe(s, s["principale"], s["principale"], b_mm, h_mm, u, 0.0, i) for i, s in enumerate(sections)], u, places[0] * u, 5.2 * u)
+    largeur = max(mg + W + md, (places[1] if colonnes < 0 else 28.0) * u)
     blocs = []
     for i, s in enumerate(sections):
         p = s["principale"]
-        tete, y = en_tete_section(s, i, 0.0, largeur - mg - 1.8 * u, u, _efforts(s))
-        morceau, hh, _g, _d = _coupe(s, p, p, b_mm, h_mm, u, y, i)
+        tete, y = en_tete_section(s, i, 0.0, largeur - mg - places[2] * u, u, _efforts(s))
+        morceau, hh, _g, _d = coupe(s, p, p, b_mm, h_mm, u, y, i)
         y += hh + 0.8 * u
-        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: pose_dalle(c, p, fil), large=largeur - mg - 0.6 * u)
+        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: pose(c, p, fil), large=largeur - mg - 0.6 * u)
         blocs.append((tete + morceau + legende, y + hl))
     corps, l, h = poser_blocs(blocs, largeur, abs(colonnes), u)
-    vb = f"{_f(-mg)} {_f(-1.4 * u)} {_f(l)} {_f(h + 1.6 * u)}"
+    pied, hp = cle(l - mg - 0.6 * u, u, h + 0.4 * u) if cle else ("", -0.2 * u)
+    vb = f"{_f(-mg)} {_f(-1.4 * u)} {_f(l)} {_f(h + 0.4 * u + hp + 1.4 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="{TITRE_TOUTES}">{corps}</svg>')
-
-
-TITRE_TOUTES = "Toutes les sections de la dalle"
+            f'aria-label="{titre}">{corps}{pied}</svg>')
 
 
 def dispositions_toutes(n: int) -> List[int]:
@@ -652,4 +677,4 @@ def dispositions_toutes(n: int) -> List[int]:
 
 
 def toutes_ecran(ident: str, sections: List[Dict], dalle: Dict) -> str:
-    return ecran(ident, TITRE_TOUTES, lambda n, k, c: svg_toutes(n, sections, dalle, k, c), dispositions_toutes(len(sections)))
+    return ecran(ident, "Toutes les sections de la dalle", lambda n, k, c: svg_toutes(n, sections, dalle, k, c), dispositions_toutes(len(sections)))

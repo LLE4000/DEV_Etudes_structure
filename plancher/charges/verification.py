@@ -27,8 +27,8 @@ from . import repartiteurs as RP
 from . import repartiteurs_bois as RB
 from . import resistances as RS
 from .bibliotheque import CLASSES_BOIS
-from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
-                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR,
+from .modele import (Hourdis, DalleBA, Predalle, Empreinte, ChargeLineaire, ChargeSurfacique,
+                     Engin, Plateau, Filiere, EN_TRAVERS, HOURDIS, RD, POSES, TOLERANCE_LARGEUR,
                      KN_PAR_KG, GAMMA_S, CONTACT_MIN)
 from .modele import emprise_appui, recouvrement
 from .parametres import Parametres, DEFAUT

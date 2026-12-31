@@ -282,7 +282,7 @@ from sol import imports as SI  # noqa: E402
 bruts = [R.decoupage_impossible(0.2), SI.PDF_REFUSE, R.EXPORT_COUCHES_IMPOSSIBLE]
 # (28/12/2026, la suite SUIT : « sondage illisible dans le fichier » était le refus du lecteur de raideur_sol.json, retiré —
 #  le refus qui porte encore une valeur Python est celui d'un identifiant de sondage, à l'ouverture d'une note)
-dits = [M._dit(t) for t in bruts] + [M._dit("identifiant de sondage illisible : 'x'"), M._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
+dits = [M.SM._dit(t) for t in bruts] + [M.SM._dit("identifiant de sondage illisible : 'x'"), M.SM._dit("Largeur B : au moins 0,2 (saisi : −20,5)")]
 chk("les messages de sol/ sont dits sans l'ancien écran ni nom de fonction, le sens gardé (découpage impossible, PDF, export, sondage illisible) ; "
     "un refus déjà juste ne change pas",
     not any(re.search(r"Streamlit|PyMuPDF|sol_\w+\.|[{\[]", t) for t in dits) and dits[0].endswith("Réduire l'épaisseur minimale, ou retirer ces dernières lignes du fichier.")
@@ -342,7 +342,7 @@ for k in range(60):
     if not resk["resultats"]:
         continue
     rr = resk["resultats"][0]
-    termes, s_aff = M._sigma_d(rr["bas"], resk["parametres"]["D"])
+    termes, s_aff = M.SR._sigma_d(rr["bas"], resk["parametres"]["D"])
     det = rr["detail"]
     n += 1
     if not math.isclose(s_aff, det["sigma_v0_assise"], rel_tol=1e-12, abs_tol=1e-9):
@@ -480,8 +480,8 @@ sec = {m.group(1): m.group(2) for m in re.finditer(r'data-sec="(\w+)".*?<div cla
 chk("la position de référence SCIA se choisit dans la première rubrique, « Fondation » (ouverte), pas dans les options repliées",
     'data-chemin="position"' in sec.get("fo", "") and 'data-chemin="position"' not in sec.get("op", "x"), list(sec))
 chk("les libellés du menu Méthode sont courts (29 caractères au plus — le plus long qui tienne dans la colonne ; leur LARGEUR dans le menu "
-    "est mesurée par le harnais, filtre « sol »)", max(len(t) for f_ in (f0, dict(f0, mode="profil")) for _, t in M._methodes(f_)) <= 29,
-    [t for f_ in (f0, dict(f0, mode="profil")) for _, t in M._methodes(f_)])
+    "est mesurée par le harnais, filtre « sol »)", max(len(t) for f_ in (f0, dict(f0, mode="profil")) for _, t in M.SS._methodes(f_)) <= 29,
+    [t for f_ in (f0, dict(f0, mode="profil")) for _, t in M.SS._methodes(f_)])
 court = fondation([[(4.0, "Argile ferme / raide", 30.0, 19.0)]], B=2.0, L=2.0, D=2.0)
 rr = req(module="sol", action="calculer", etat=court)
 h = rr["resultat"]
@@ -713,20 +713,20 @@ chk(f"le découpage est VÉRIFIÉ pour la fondation : sous une semelle de 2 × 2
     and abs(k_tab / k_fin - 1) <= Q.TOLERANCE + 0.005 and rv1["message"] is None, (n_nat, n_aff, k_brut, k_tab, k_fin))
 chk("… l'aperçu dit l'écart qui reste (« k s'y écarte de … % du calcul mesure par mesure »), et le sondage rempli n'a pas d'avis",
     re.search(r"pour cette fondation, k s'y écarte de \d,\d % du calcul mesure par mesure", texte(rr1["donnees"])) is not None
-    and "ne résument plus" not in rv1["donnees"] and abs(M._ecart_tableau(f1, f1["sondages"][0])) <= Q.TOLERANCE + 0.005,
-    M._ecart_tableau(f1, f1["sondages"][0]))
+    and "ne résument plus" not in rv1["donnees"] and abs(M.SE._ecart_tableau(f1, f1["sondages"][0])) <= Q.TOLERANCE + 0.005,
+    M.SE._ecart_tableau(f1, f1["sondages"][0]))
 
 # … puis la fondation CHANGE : le découpage fait pour une dalle ne tient plus sous une semelle
 rd = mod(mod(semelle("6,3", "17,5", "2,25"), ["sondages", 0, "colle"], COLLE_RAMPE)["etat"], ["sondages", 0, "import", "valider"], 1)
 fd = rd["etat"]["fondations"][0]
 rs_ = mod(mod(rd["etat"], ["B"], "1")["etat"], ["L"], "1")
 fs_ = rs_["etat"]["fondations"][0]
-ec_ = M._ecart_tableau(fs_, fs_["sondages"][0])
+ec_ = M.SE._ecart_tableau(fs_, fs_["sondages"][0])
 k_s, k_sf = R.resultats_profil(moteur_de(fs_))["scia"][0]["k_bas"], k_mesures(fs_)
-chk(f"le tableau rempli pour une dalle de 6,3 × 17,5 m (aucun avis : écart {100 * M._ecart_tableau(fd, fd['sondages'][0]):+.1f} %), puis la fondation "
+chk(f"le tableau rempli pour une dalle de 6,3 × 17,5 m (aucun avis : écart {100 * M.SE._ecart_tableau(fd, fd['sondages'][0]):+.1f} %), puis la fondation "
     f"devient une semelle de 1 × 1 m : l'écran dit que ces couches ne résument plus l'essai (k {100 * ec_:+.0f} % ; le moteur : {100 * (k_s / k_sf - 1):+.0f} %) "
     "et propose « Redécouper l'essai »",
-    "ne résument plus" not in rd["donnees"] and abs(ec_) > M.ECART_ALERTE and abs(ec_ - (k_s / k_sf - 1)) < 0.01
+    "ne résument plus" not in rd["donnees"] and abs(ec_) > M.SS.ECART_ALERTE and abs(ec_ - (k_s / k_sf - 1)) < 0.01
     and "Ces couches ne résument plus l'essai pour cette fondation : k y sort" in texte(rs_["donnees"])
     and ("trop grand" if ec_ > 0 else "trop petit") in texte(rs_["donnees"])
     and rs_["donnees"].count('data-chemin="sondages/0/redecouper"') == 2, (ec_, k_s, k_sf))
@@ -742,9 +742,9 @@ chk("« Redécouper l'essai » rouvre l'aperçu sur les mesures GARDÉES du sond
 rr3 = mod(rr2["etat"], ["sondages", 0, "import", "valider"], 1)
 f3 = rr3["etat"]["fondations"][0]
 chk(f"… « Remplir le tableau » redécoupe pour la semelle : {len(fs_['sondages'][0]['couches'])} → {len(f3['sondages'][0]['couches'])} couches, "
-    f"l'écart retombe à {100 * M._ecart_tableau(f3, f3['sondages'][0]):+.1f} % et l'avis disparaît",
-    rr3["message"] is None and abs(M._ecart_tableau(f3, f3["sondages"][0])) <= Q.TOLERANCE + 0.005 and "ne résument plus" not in rr3["donnees"]
-    and len(f3["sondages"][0]["couches"]) > len(fs_["sondages"][0]["couches"]), M._ecart_tableau(f3, f3["sondages"][0]))
+    f"l'écart retombe à {100 * M.SE._ecart_tableau(f3, f3['sondages'][0]):+.1f} % et l'avis disparaît",
+    rr3["message"] is None and abs(M.SE._ecart_tableau(f3, f3["sondages"][0])) <= Q.TOLERANCE + 0.005 and "ne résument plus" not in rr3["donnees"]
+    and len(f3["sondages"][0]["couches"]) > len(fs_["sondages"][0]["couches"]), M.SE._ecart_tableau(f3, f3["sondages"][0]))
 rg = mod(mod(e0, ["sondages", 0, "fichier"], {"nom": "CPT-DEMO.gef", "texte": M.ESSAI_DEMO})["etat"], ["sondages", 0, "import", "valider"], 1)
 rg2 = mod(rg["etat"], ["sondages", 0, "redecouper"], 1)
 chk("un sondage SANS essai gardé n'a pas ce bouton, et l'action y est refusée avec sa raison ; un essai à frottement validé l'a aussi : il "
@@ -829,8 +829,8 @@ chk("… une note en mode « profil saisi » (un fichier Streamlit, une note d'a
 chk("le message des deux bornes — AVANT : « un k élevé augmente les moments de pointe » (c'est l'inverse sous une charge : M = P / 4β croît "
     "quand k baisse) ; MAINTENANT : un k faible augmente les tassements ET les moments de flexion",
     "un k faible augmente les tassements et les moments de flexion sous les charges ; un k élevé concentre les pressions" in texte(rh["resultat"])
-    and "moments de pointe" not in texte(rh["resultat"]) and "moments de pointe" not in M.MEMO and "moments de flexion de la dalle" in M.MEMO
-    and M.DEUX_BORNES in M.page_resultats(rh["etat"])["messages"], "")
+    and "moments de pointe" not in texte(rh["resultat"]) and "moments de pointe" not in M.SS.MEMO and "moments de flexion de la dalle" in M.SS.MEMO
+    and M.SR.DEUX_BORNES in M.page_resultats(rh["etat"])["messages"], "")
 abimee = req(module="sol", action="calculer", etat={"version": 1, "fondations": [dict(f0, qc_seul={"a_bas": 99, "a_haut": 2})], "actif": 0})
 chk("une note d'AVANT (sans les clés du site) se relit avec leurs défauts ; une clé abîmée est refusée avec sa raison",
     M.normaliser({"version": 1, "fondations": [moteur_de(f0)], "actif": 0})["fondations"][0]["qc_seul"] == {"a_bas": 1.5, "a_haut": 2.25}
@@ -927,10 +927,10 @@ chk("… une couche finit à l'assise (aucune ne la chevauche) ; les modules son
 chk("… les mêmes reports que l'import de l'écran : mesures gardées, nappe sur le sondage et la fondation, l'essai n'attend plus ; aucun avis "
     "d'écart ; les lignes des couches portent le NOM du sol (sa classe de Robertson)",
     len(f12["sondages"][0]["points"]) == 50 and f12["nappe_active"] and f12["sondages"][0]["import"] is None and f12["ouverte"] is None
-    and "ne résument plus" not in rv12["donnees"] and abs(M._ecart_tableau(f12, f12["sondages"][0])) <= Q.TOLERANCE + 0.005
+    and "ne résument plus" not in rv12["donnees"] and abs(M.SE._ecart_tableau(f12, f12["sondages"][0])) <= Q.TOLERANCE + 0.005
     and rv12["donnees"].count('class="sol-rang"') == len(c12)
     and texte(rv12["donnees"]).count("Argile silteuse à argile · q c") == 1 and texte(rv12["donnees"]).count("Limon argileux à argile limoneuse · q c") == len(c12) - 1,
-    M._ecart_tableau(f12, f12["sondages"][0]))
+    M.SE._ecart_tableau(f12, f12["sondages"][0]))
 t12 = texte(rv12["resultat"])
 r12 = R.resultats_profil(moteur_de(f12))["scia"][0]
 rapports = [c["M"] / c["qc"] for c in c12]
@@ -946,12 +946,12 @@ rd12 = mod(mod(semelle("6,3", "17,5", "2,25"), ["sondages", 0, "colle"], CROIT)[
 fd12 = rd12["etat"]["fondations"][0]
 rs12 = mod(mod(rd12["etat"], ["B"], "1")["etat"], ["L"], "1")
 fs12 = rs12["etat"]["fondations"][0]
-ec12 = M._ecart_tableau(fs12, fs12["sondages"][0])
-chk(f"le tableau rempli pour un radier de 6,3 × 17,5 m (écart {100 * M._ecart_tableau(fd12, fd12['sondages'][0]):+.1f} %, k tient à "
+ec12 = M.SE._ecart_tableau(fs12, fs12["sondages"][0])
+chk(f"le tableau rempli pour un radier de 6,3 × 17,5 m (écart {100 * M.SE._ecart_tableau(fd12, fd12['sondages'][0]):+.1f} %, k tient à "
     f"{100 * (k_tableau(fd12) / k_mesures_fs(fd12) - 1):+.1f} % du calcul mesure par mesure), puis la fondation devient une semelle de 1 × 1 m : l'écran "
     f"dit que ces couches ne résument plus l'essai (k {100 * ec12:+.0f} % ; le moteur : {100 * (k_tableau(fs12) / k_mesures_fs(fs12) - 1):+.0f} %) et propose "
     "« Redécouper l'essai »",
-    "ne résument plus" not in rd12["donnees"] and abs(k_tableau(fd12) / k_mesures_fs(fd12) - 1) <= Q.TOLERANCE + 0.005 and abs(ec12) > M.ECART_ALERTE
+    "ne résument plus" not in rd12["donnees"] and abs(k_tableau(fd12) / k_mesures_fs(fd12) - 1) <= Q.TOLERANCE + 0.005 and abs(ec12) > M.SS.ECART_ALERTE
     and abs(ec12 - (k_tableau(fs12) / k_mesures_fs(fs12) - 1)) < 0.02
     and "Ces couches ne résument plus l'essai pour cette fondation : k y sort" in texte(rs12["donnees"])
     and ("trop grand" if ec12 > 0 else "trop petit") in texte(rs12["donnees"]) and rs12["donnees"].count('data-chemin="sondages/0/redecouper"') == 2,
@@ -959,13 +959,13 @@ chk(f"le tableau rempli pour un radier de 6,3 × 17,5 m (écart {100 * M._ecart_
 rr12 = mod(mod(rs12["etat"], ["sondages", 0, "redecouper"], 1)["etat"], ["sondages", 0, "import", "valider"], 1)
 fr12 = rr12["etat"]["fondations"][0]
 chk(f"… « Redécouper l'essai » puis « Remplir le tableau » : {len(fs12['sondages'][0]['couches'])} → {len(fr12['sondages'][0]['couches'])} couches, "
-    f"l'écart retombe à {100 * M._ecart_tableau(fr12, fr12['sondages'][0]):+.1f} % et l'avis disparaît",
-    rr12["message"] is None and abs(M._ecart_tableau(fr12, fr12["sondages"][0])) <= Q.TOLERANCE + 0.005 and "ne résument plus" not in rr12["donnees"],
-    M._ecart_tableau(fr12, fr12["sondages"][0]))
+    f"l'écart retombe à {100 * M.SE._ecart_tableau(fr12, fr12['sondages'][0]):+.1f} % et l'avis disparaît",
+    rr12["message"] is None and abs(M.SE._ecart_tableau(fr12, fr12["sondages"][0])) <= Q.TOLERANCE + 0.005 and "ne résument plus" not in rr12["donnees"],
+    M.SE._ecart_tableau(fr12, fr12["sondages"][0]))
 rm12 = mod(rv12["etat"], ["sondages", 0, "couches", 1, "M"], str(c12[1]["M"] * 2).replace(".", ","))
 chk("un module RETOUCHÉ à la main (doublé) n'est pas un écart de découpage : l'avis ne juge que les LIMITES des couches",
     rm12["message"] is None and "ne résument plus" not in rm12["donnees"]
-    and abs(M._ecart_tableau(rm12["etat"]["fondations"][0], rm12["etat"]["fondations"][0]["sondages"][0]) - M._ecart_tableau(f12, f12["sondages"][0])) < 1e-9)
+    and abs(M.SE._ecart_tableau(rm12["etat"]["fondations"][0], rm12["etat"]["fondations"][0]["sondages"][0]) - M.SE._ecart_tableau(f12, f12["sondages"][0])) < 1e-9)
 
 # le préforage : la première mesure est à 1,20 m, la semelle assise à 0,80 m
 PREFORE = M._essai_fs_demo("prefore")
@@ -1051,11 +1051,11 @@ chk("dans les dessins, une couche d'un essai à frottement porte le nom de son s
     "Sol organique, tourbe" in svg_c12 and "Sable propre à sable limoneux" in svg_c12 and "Limon (loess)" not in svg_c12, re.findall(r">([A-ZS][a-zé][^<]{8,50})<", svg_c12)[:8])
 
 # mutations : ce que la section fige rougit si on le retire
-with mute(M, "_valider_fs", R.valider_import):
+with mute(M.SE, "_valider_fs", R.valider_import):
     fm = mod(rc["etat"], ["sondages", 0, "import", "valider"], 1)["etat"]["fondations"][0]
     chk(f"mutation « l'ancien import (R.valider_import) » : k sort à {100 * (k_tableau(fm) / k_mesures_fs(fm) - 1):+.0f} % du calcul mesure par mesure",
         abs(k_tableau(fm) / k_mesures_fs(fm) - 1) > Q.TOLERANCE + 0.005 and len(fm["sondages"][0]["couches"]) == 1)
-with mute(M, "ECART_ALERTE", 9.0):
+with mute(M.SS, "ECART_ALERTE", 9.0):
     chk("mutation « pas de seuil d'alerte » : la fondation change sans que rien ne le dise",
         "ne résument plus" not in mod(mod(rd12["etat"], ["B"], "1")["etat"], ["L"], "1")["donnees"])
 with mute(FR, "IC_ORGANIQUE", 9.9):
@@ -1069,7 +1069,6 @@ for nom_, rep_ in (("frottement collé", rc), ("frottement versé", rv12), ("avi
 
 # ================================================================== 13. l'assise saisie en cote
 print("\n=== 13. L'assise en COTE : chaque sondage garde la cote de son terrain, et sa profondeur d'assise en découle (03/12/2026)")
-from sol import cotes as CO  # noqa: E402
 
 
 def rubrique(rep, cle="fo"):
@@ -1231,7 +1230,7 @@ chk("une note d'AVANT (sans cotes) se relit en profondeur ; des cotes abîmées 
     and M.normaliser({"version": 1, "fondations": [dict(f0, cotes="x")], "actif": 0})["fondations"][0]["cotes"] == f0["cotes"]
     and "Cote de l'assise" in str(req(module="sol", action="calculer", etat={"version": 1, "fondations": [dict(f0, cotes={"actif": True, "assise": 1e9})], "actif": 0})),
     str(req(module="sol", action="calculer", etat={"version": 1, "fondations": [dict(f0, cotes={"actif": True, "assise": 1e9})], "actif": 0}))[:200])
-with mute(M, "_assise", lambda f_, s_, attente=False: float(f_["D"])):
+with mute(M.SM, "_assise", lambda f_, s_, attente=False: float(f_["D"])):
     chk("mutation « tous les sondages à la profondeur de la fondation » : en cote, k n'est plus celui de chaque sondage à sa profondeur",
         M.calculer(fc13)["res"]["scia"] != seuls13)
 with mute(M, "_hors_sol", lambda f_: []):
@@ -1276,7 +1275,7 @@ chk("le dessin du sol arrondit comme l'écran (demi vers l'extérieur, commun.sa
 with mute(DS, "_module", lambda x, M_: DS.module(M_)):
     chk("mutation « le module saisi écrit par la règle du dessin » : la coupe dit « 37 » pour 37,125",
         "M = 37,125 MPa" not in _vue(mod(e0, ["sondages", 0, "couches", 1, "M"], "37,125"), "coupe"))
-with mute(M, "_c", lambda x: C.fr(x, 2)):
+with mute(M.SM, "_c", lambda x: C.fr(x, 2)):
     chk("mutation « la cote saisie écrite en résultat » (api_web/sol._c) : l'en-tête dit « −0,88 »",
         "assise à la cote −0,875" not in texte(mod(mod(e0, ["cotes", "mode"], "cote")["etat"], ["cotes", "assise"], "-0,875")["resultat"]))
 
@@ -1306,7 +1305,7 @@ m_sai, m_cal = _col_M(r_m), _col_M(_verse(COLLE_QC_NR))
 chk("tableau des tranches : un module SAISI tel que saisi, au dixième au moins (« 37,125 », « 22,0 ») ; un module CALCULÉ (essai "
     "versé, a × q_c hors du dixième) au dixième, jamais plus", "37,125" in m_sai and "22,0" in m_sai and bool(m_cal)
     and all(re.fullmatch(r"\d+,\d", x) for x in m_cal), (m_sai[:8], m_cal[:8]))
-with mute(M, "_M_tranche", lambda M_, saisi: C.nb(M_)):
+with mute(M.SM, "_M_tranche", lambda M_, saisi: C.nb(M_)):
     m_mut = _col_M(_verse(COLLE_QC_NR))
 chk("mutation « le module des tranches écrit par nb » (trois décimales pour un résultat) : un module calculé à plus d'une décimale "
     "reparaît, le contrôle rougit", any(not re.fullmatch(r"\d+,\d", x) for x in m_mut), m_mut[:8])
@@ -1328,16 +1327,16 @@ avis_sol = f"{M.PIED_QUOI} {M.PIED_RENVOI}"
 chk("la note neuve (une valeur unique) : restent lus « Où se fait le tassement… » et « Valeurs de pré-dimensionnement. Se référer au rapport "
     "géotechnique et à l'EN 1997… » ; repliés sous « Hypothèses et limites · 3 » : pourquoi une valeur unique, pourquoi zoner, pourquoi encadrer — "
     "et nulle part ailleurs dans le résultat ; le volet finit le corps",
-    v_n is not None and (v_n.group(1), v_n.group(2)) == ("Hypothèses et limites", "3") and replis_n == [M.VALEUR_UNIQUE, M.WINKLER_RIVE, M.PIED_POURQUOI]
+    v_n is not None and (v_n.group(1), v_n.group(2)) == ("Hypothèses et limites", "3") and replis_n == [M.SR.VALEUR_UNIQUE, M.SR.WINKLER_RIVE, M.PIED_POURQUOI]
     and len(msgs_n) == 2 and msgs_n[0].startswith("Où se fait le tassement") and msgs_n[1] == avis_sol
     and f'<div class="msg"><b>{M.PIED_QUOI}</b> {M.PIED_RENVOI}</div>' in hors_n
-    and not any(x in hors_n for x in (M.VALEUR_UNIQUE, M.WINKLER_RIVE, M.PIED_POURQUOI)) and r0["resultat"][v_n.end():] == "</div>",
+    and not any(x in hors_n for x in (M.SR.VALEUR_UNIQUE, M.SR.WINKLER_RIVE, M.PIED_POURQUOI)) and r0["resultat"][v_n.end():] == "</div>",
     (msgs_n, replis_n))
 msgs_h, replis_h, hors_h, v_h = pied_sol(rh)
 chk("deux bornes : « La dalle doit être vérifiée aux DEUX bornes… » reste LU (c'est une consigne) ; le volet replie pourquoi zoner et pourquoi "
     "encadrer (2) ; plus de « Valeur unique »",
-    v_h is not None and v_h.group(2) == "2" and replis_h == [M.WINKLER_RIVE, M.PIED_POURQUOI] and M.DEUX_BORNES in msgs_h and msgs_h[-1] == avis_sol
-    and M.VALEUR_UNIQUE not in rh["resultat"], (msgs_h, replis_h))
+    v_h is not None and v_h.group(2) == "2" and replis_h == [M.SR.WINKLER_RIVE, M.PIED_POURQUOI] and M.SR.DEUX_BORNES in msgs_h and msgs_h[-1] == avis_sol
+    and M.SR.VALEUR_UNIQUE not in rh["resultat"], (msgs_h, replis_h))
 vus_m = {}
 for m_ in ("rapide", "theories", "abaque", "plat"):
     ms, rp, _, v_ = pied_sol(mod(e0, ["mode"], m_))
@@ -1347,8 +1346,8 @@ chk("les quatre outils (k = q / w, théories, abaque, plat) : l'avertissement de
 chk("une seule source : la phrase entière (« PIED », celle que reprend le Générateur SAF) est la somme des trois phrases nommées, et la page "
     "de résultats la garde entière ; la fenêtre du zonage dit toujours pourquoi zoner, à son pied",
     M.PIED == f"{M.PIED_QUOI} {M.PIED_POURQUOI} {M.PIED_RENVOI}" and M.page_resultats(e0)["messages"][-1] == M.PIED
-    and f'<div class="sol-note">{M.WINKLER_RIVE}</div>' in r0["volets"], M.page_resultats(e0)["messages"][-1])
-with mute(M, "VALEUR_UNIQUE", ""):
+    and f'<div class="sol-note">{M.SR.WINKLER_RIVE}</div>' in r0["volets"], M.page_resultats(e0)["messages"][-1])
+with mute(M.SR, "VALEUR_UNIQUE", ""):
     chk("mutation « pourquoi une valeur unique n'est plus dit » : le contrôle rougit", pied_sol(neuf())[1] != replis_n)
 with mute(C, "hypotheses", lambda lignes, titre="Hypothèses et limites": "".join(C.message(x) for x in lignes if x)):
     chk("mutation « les explications reviennent en clair sous les blocs » : le contrôle rougit", pied_sol(neuf())[1] is None and len(pied_sol(neuf())[0]) == 5)
@@ -1403,7 +1402,7 @@ chk("la source à muter : la ligne de « TN » et la fin de la coupe y sont, une
 mute_ds = types.ModuleType("api_web.dessin_sol")
 mute_ds.__file__, mute_ds.__package__ = DS.__file__, "api_web"
 exec(compile(src_ds.replace(ligne_tn, "").replace(fin_ds, ligne_tn + fin_ds), DS.__file__, "exec"), mute_ds.__dict__)
-with mute(M, "DS", mute_ds):
+with mute(M.SR, "DS", mute_ds):
     sur_, lues_ = tn_sur_d(e_rad)
 chk("mutation « TN posé le dernier » : sous le radier, « TN » retombe sur « D = 0,25 » — le contrôle rougit", bool(sur_), (lues_, sur_))
 sur_, lues_ = tn_sur_d(e_rad)

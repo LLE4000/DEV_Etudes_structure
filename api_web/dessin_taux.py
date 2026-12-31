@@ -37,6 +37,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from . import commun as C
 from . import coupe_ba as CB
 from . import dessin_formats as DF
+from .traits import centieme as _f
 
 ENCRE, BETON, BETON_BORD, ACIER, CADRE_BORD, COTE, DOUX = CB.ENCRE, CB.BETON, CB.BETON_BORD, CB.ACIER, CB.CADRE_BORD, CB.COTE, CB.DOUX
 ALERTE = "#B42318"
@@ -73,10 +74,6 @@ def amplification(L_m: float, h_cm: float, elancement: float = ELANCEMENT) -> fl
 
 
 # ============================================================ les petites briques
-def _f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
-
-
 def _esc(t) -> str:
     return escape(str(t), quote=True)
 
@@ -447,7 +444,7 @@ def _une_coupe(res: Dict, q: Dict, motif: str, grossi: float = 1.0) -> Dict:
     ou quatre coupes côte à côte se partagent la toile, leurs textes doivent rester lisibles."""
     geo = q["geometrie"]
     sec = geo["section"]
-    b_tot, h, c = sec["b_tot"] * 10.0, sec["h"] * 10.0, sec["c"] * 10.0
+    b_tot, h = sec["b_tot"] * 10.0, sec["h"] * 10.0
     u0 = max(b_tot, h, 250.0) / 400.0            # l'unité des traits d'acier (celle de la coupe des poutres)
     # … et celle des textes et des cotes : la LARGEUR commande (la toile, et surtout le téléphone, en manque) — une
     # section à deux talons, deux fois plus large que son âme, écrivait ses cotes à 5 px au téléphone (mesuré le

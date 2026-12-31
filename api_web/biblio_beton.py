@@ -24,7 +24,6 @@ from beton.armatures import moteur as AM
 from beton.armatures import tableau as AT
 from beton.bibliotheque import aciers as SA
 from beton.bibliotheque import ancrages as AN
-from beton.bibliotheque import enrobage as EN
 from beton.donnees import consultation as K
 from beton.donnees import ec2 as EC
 from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
@@ -528,7 +527,7 @@ def _r_betons(params: Dict, hote: str) -> Dict:
         phrase = f"{classe} · α<sub>cc</sub> = {C.saisie(alpha_cc, 1, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
         cles = [c for c in (("f_ck", C.fr(x["fck"], 0), "MPa", "tabulée") if grandeur != "fck" else None,
                             ("f_cd", C.fr(x["fcd"], 1), "MPa", "calculée") if grandeur != "fcd" else None,
-                            ("f_ctd", C.fr(x["fctd"], 2), "MPa", f"calculée · f<sub>ctk,0,05</sub> / γ<sub>c</sub>")) if c]
+                            ("f_ctd", C.fr(x["fctd"], 2), "MPa", "calculée · f<sub>ctk,0,05</sub> / γ<sub>c</sub>")) if c]
     else:
         phrase = f"{classe} · méthode historique du bureau, présentée à l'ELS (contraintes admissibles)"
         cles = [("f_ck,cube", C.fr(x["fck_cube"], 0), "MPa", "tabulée · base des τ<sub>adm</sub>")] if grandeur != "fck_cube" else []
@@ -776,11 +775,10 @@ def _r_sections(params: Dict, hote: str) -> Dict:
               _champ("espacement", "Esp. libre", _num("espacement", e_cm if libre else None, "cm", "—"),
                      f"un clic dans le tableau choisit une colonne ; un autre espacement se saisit ici (0 < e ≤ {C.nb(AM.E_LIBRE_MAX)} cm) : même formule"))
     barre = _barre(_champ("mode", "Lecture", _segments("mode", mode, MODES))
-                   + _champ("As_req", f"A<sub>s</sub> requis", _num("As_req", as_req if as_req else None, unite, "facultatif"),
+                   + _champ("As_req", "A<sub>s</sub> requis", _num("As_req", as_req if as_req else None, unite, "facultatif"),
                             "la plus petite section du tableau qui suffit est marquée d'une étoile")
                    + saisie)
     # le tableau de l'image du bureau : Ø × (n barres | n barres par mètre et espacements fixes)
-    cols = tab["colonnes"]
     th1 = ('<tr class="r1"><th class="nm" rowspan="2">Ø<span class="u">mm</span></th><th rowspan="2" class="m" title="aire d\'une barre">A<span class="u">mm²</span></th>'
            f'<th rowspan="2" class="m" title="masse linéique, ρ = {C.fr(tab["masse_volumique"], 0)} kg/m³">kg/m</th>'
            + (f'<th colspan="{len(AT.NOMBRES)}">Nombre de barres</th>' if mode == "barres"
