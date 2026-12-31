@@ -16,6 +16,7 @@ cale la courbe, le gel, une cible hors d'atteinte, six objectifs aux noms longs,
 """
 import base64
 import copy
+import datetime as dt
 import json
 import os
 import re
@@ -56,6 +57,8 @@ def _note(etat: dict, temperature=None, **ch) -> dict:
     return A.normaliser(etat)
 
 
+# le jour et l'heure d'une récupération de la météo, figés : ils entrent dans l'état d'une note, donc dans le nom que le corpus lui donne
+A.aujourdhui, A.maintenant = (lambda: dt.date(2026, 11, 7)), (lambda: "2026-11-07T10:30")
 _ns: dict = {}
 exec(K.NOTES_RELEVE["age"], _ns)
 TROIS = _ns["etat"]
