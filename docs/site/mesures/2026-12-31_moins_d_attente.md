@@ -65,6 +65,36 @@ l'identité des résultats est prouvée, et combien de temps y gagne chaque écr
 `tests/test_raccourcis.py` garde chacune de ces preuves : la même règle écrite en clair, comparée au raccourci, et une erreur
 volontaire par raccourci, que la comparaison voit.
 
+## Le contrôle
+
+*Écrit le 31/12/2026, avant la mise en ligne. Ces raccourcis partent avec les deux notes PDF nouvelles (taux d'armature,
+maturité du béton) et les retouches d'écran : un seul contrôle pour les trois.*
+
+**Le premier passage, sur `929c2cdd`.** Les suites : 293 vertes sur 300, 21 605 contrôles verts et 138 rouges. Les sept
+suites rouges lisaient un texte que les retouches changent, ou un fichier que la note du générateur SAF partage maintenant
+avec les deux nouvelles : la suite SUIT, sept fois (`d862ebe8`). Les notes PDF : six contrôles rouges, trois causes.
+
+| ce que les notes disaient | classe |
+|---|---|
+| dans le tableau « Objectifs » de la maturité, le trait sous une ligne coupait le bas des indices de f_ck(t) et de f_cm(t) (huit fois) | **a TROUVÉ** : le trait descend de 1,2 pt dans les deux notes nouvelles (`af9a822d`) |
+| 641 nombres à cinq chiffres dans les deux notes : les termes des formules et le volume de béton, écrits comme à l'écran | la suite SUIT : elle les excuse dans une formule, et reste rouge ailleurs (quatre cas neufs) |
+| 46 notes et deux refus voulus absents de la liste attendue (une note sans coulage, une note sans poutre) | la suite SUIT |
+
+**Le navigateur**, sur le site construit (version `88b0e9d26cd7a177`, `af9a822d`) : les 95 morceaux du parcours verts, 8 674
+contrôles, aucun rouge. Ce sont les 8 644 d'avant — deux à l'énoncé près, la liste des modules qui ont une note et le module
+qui sert d'exemple à un essai — et trente nouveaux, pour les deux notes.
+
+**Le passage final** :
+
+- Sur `af9a822d`, 300 suites vertes sur 300 (21 743 contrôles), et quatre contrôles rouges aux notes PDF, le même quatre
+  fois : deux notes attendues, dites perdues. Ni l'un ni l'autre : la suite de la maturité mettait l'heure du passage dans
+  l'état de ces deux essais, et leur nom en vient ; les notes, elles, étaient là, aux mêmes octets. L'heure est figée
+  (`7da2b07c`, `docs/TESTS.md`).
+- Sur `661da10a` : **300 suites vertes sur 300, 21 743 contrôles** ; les dix gardes des notes PDF vertes, 647 contrôles, sur
+  3 374 notes : 3 328 identiques à l'octet à celles du site en ligne, et 46 nouvelles.
+- **Les noms des contrôles** : 21 695 avant, 21 817 après. Dix sont perdus, tous réécrits : l'énoncé suit un texte retouché,
+  la liste des modules qui ont une note ou le fichier que les trois notes à figures partagent.
+
 ## Ce qui reste
 
 - **G1** (`AMELIORATIONS_PAR_MODULE.md`) : pendant qu'on déplace une dalle du générateur SAF, tout se recalcule ; ne
