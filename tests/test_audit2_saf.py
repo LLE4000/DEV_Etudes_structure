@@ -664,6 +664,16 @@ def grue_08():
     V.vider_cache()
     chk("… calculé une fois pour chacun des trois k cochés, rien de plus au calcul suivant ; un quatrième k coché ne calcule que lui",
         sorted(une) == [2.0, 2.0, 5.0, 5.0, 10.0, 10.0, 20.0, 30.0] and appels[len(une):] == [20.0], appels)
+    # (01/01/2027, trouvé par le témoin d'identité du SAF) un k coché puis DÉCOCHÉ perd sa ligne : la fenêtre ne dépend pas de ce qui a
+    # été calculé avant — le calcul gardé, lui, porte encore son « sans C2 »
+    e, fenetres = soulevee("1", (0, 0, 700, 700), "2,3"), []
+    for coche in (None, True, False):
+        if coche is not None:
+            M.modifier(e, ["sol", "k", "3", "scia"], coche)
+        fenetres.append(txt(lu(e)[0]["volets"]))
+    chk("un k coché puis décoché ne laisse pas sa ligne « sans C2 » dans la fenêtre : 3, 4, puis 3 lignes, et la même fenêtre qu'au départ",
+        [f.count("surface décollée sans C2") for f in fenetres] == [3, 4, 3] and fenetres[0] == fenetres[2],
+        [f.count("surface décollée sans C2") for f in fenetres])
     chk(f"dalle type qui ne se soulève qu'aux k faibles : σ sans C2 ({x['sans_c2']['sigma'] / V.KG_CM2:.3f}) se lit sur les mêmes k que σ ({x['sigma'] / V.KG_CM2:.3f}), jamais dessous",
         leves == {2.0: True, 10.0: False} and x["sans_c2"]["k"] == x["k"] == 10.0 and x["sans_c2"]["sigma"] >= x["sigma"], (leves, x["sans_c2"], x["sigma"]))
     # la relation générale : dès qu'un nœud se soulève, la plus grande des deux contraintes n'est jamais sous la statique
@@ -1131,6 +1141,7 @@ MUTATIONS = [
      '        z = max((r for r in retenus if r["decolle"]), key=lambda r: r["sans_c2"]["sigma_max"])', "σ sans C2 lu sur les seuls k qui se soulèvent"),
     ("GRUE-08", "api_web/saf.py", '    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):', "    if False:", "σ sans C2 au-dessus de la limite, oublié au résumé"),
     ("GRUE-08", "api_web/saf_resultat.py", '    if sans and sans["depasse"] and cls in ("ok", "warn"):', "    if False:", "σ sans C2 au-dessus de la limite, la carte SOL « Conforme »"),
+    ("GRUE-08", "api_web/saf_resultat.py", 's["sans_c2"] and r["k"] in lus and r["sans_c2"]', 's["sans_c2"] and r["sans_c2"]', "un k décoché garde sa ligne « sans C2 »"),
     ("GRUE-13", "saf/fondation_grue/geometrie.py", "            if pieds:\n", "            if len(pieds) == 2:\n", "une bande coupée par l'encoche sort du calcul sans un mot"),
     ("GRUE-13", "saf/fondation_grue/geometrie.py", "        if axe and out and t1 - out[-1][1] < 1e-8:", "        if False:", "une bande coupée par la pointe d'une entaille qui touche son axe"),
     ("GRUE-13", "saf/fondation_grue/armatures.py", '    absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]', "    absentes = []", "une bande absente, passée sous silence"),

@@ -723,6 +723,7 @@ mutations ; il porte aussi les outils :
     … tests/test_identite.py --contre <arbre de référence> dalle        # chaque écart au caractère près
     … tests/test_identite.py --regeler --raison "…" dalle               # un changement VOULU : mêmes parcours
     … tests/test_identite.py --geler --raison "…" dalle                 # de NOUVEAUX parcours
+    … tests/test_identite.py --deux-fois dalle                          # une réponse dépend-elle de ce qui a été calculé avant ?
 
 **Un écart est classé**, pas seulement compté : ce qui se LIT change (un mot, un nombre) ou seulement le balisage, un dessin,
 l'état ; d'une note PDF, son texte ou seulement son rendu ; et un parcours qui, rejoué deux fois de suite, ne rend pas deux
