@@ -11762,7 +11762,7 @@ const principal = async () => {
       return out;
     }, { visibilityProperty: true, opacityProperty: true });
     // (intégration du lot C, le harnais suit) la « Note PDF » du Prix des grues est le RAPPORT DE LA GRUE OUVERTE
-    // (api_web/prix_grues.py, prix_grues_rapport.py : « Prix grue <repère> - <note>.pdf », une page par grue) et non la note de
+    // (api_web/prix_grues.py, prix_grues_rapport.py : « Prix grue <repère> - <note>.pdf », la garde, puis une page) et non la note de
     // tous les éléments : le nom du fichier, le nombre de pages et les noms se lisent pour la grue ouverte — et elle seule
     const RAPPORT_GRUE = new Set(['prix_grues']);
     const FORMATS_NOTE = [
@@ -11920,7 +11920,7 @@ const principal = async () => {
         const grue = RAPPORT_GRUE.has(k);
         verif(`note PDF · ${k} · ${fmt} : le clic télécharge la note (« ${dl ? dl.suggestedFilename() : '—'} », ${pages} pages, ${duree.toFixed(1)} s), un PDF, et le message le dit`,
           dl && (grue ? /^Prix grue .+ - .+\.pdf$/ : /^Note de calcul - .+\.pdf$/).test(dl.suggestedFilename()) && tete === '%PDF-'
-          && pages >= (grue ? 1 : Math.max(2, ecran.noms.length))
+          && pages >= (grue ? 2 : Math.max(2, ecran.noms.length))
           && t.vu && !t.erreur && /téléchargé$/.test(t.texte), JSON.stringify({ nom: dl && dl.suggestedFilename(), tete, pages, toast: t }));
         if (grue) {
           // la grue ouverte (actif de la note semée) est nommée ; les autres ne le sont pas (le rapport est le sien)

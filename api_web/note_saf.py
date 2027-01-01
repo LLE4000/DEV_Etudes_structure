@@ -197,7 +197,7 @@ class Planche(FI.PlancheAFigures):
         for i, v in enumerate(vs):
             if v.get("chapitre"):
                 suivant = next((x for x in vs[i + 1:] if not x.get("chapitre")), None)
-                besoin = self.CHAPITRE + 12.0 + (S.title_gap + S.s_tit + self.hauteur_premier(fr, suivant) if suivant else 0.0)
+                besoin = self.CHAPITRE + 12.0 + (self._besoin(fr, suivant) if suivant else 0.0)
                 besoin = min(max(besoin, 80.0), self.hauteur_colonne())
                 if not fr.fits(besoin):
                     if cols.index(fr) + 1 < len(cols):

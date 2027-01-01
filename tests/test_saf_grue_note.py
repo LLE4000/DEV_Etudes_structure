@@ -370,6 +370,14 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
         not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9
         and "carré de diffusion 1,20 × 1,20 m = 1,440 m²" in n30.texte,
         (titres_sans_dessin(n), titres_sans_dessin(n7), round(droite_donnees(n7), 3), n30.texte[n30.texte.find("Surface de charge"):][:120]))
+    # (01/01/2027, la suite SUIT : les diagrammes d'une bande restent entiers avec leur titre — la règle « un titre, sa légende ET son premier
+    #  diagramme » ne se lit plus sur eux ; le calcul des bandes et les titres de chapitre s'en servent encore : elle se lit directement)
+    from api_web.note_saf import Planche
+    from ndc_pdf.kit import Frame
+    st, cadre = Planche(), Frame(0.0, 500.0, 380.0, 0.0)
+    dessin = lambda h, leg: ("fig", f'<svg viewBox="0 0 380 {h}" width="380" height="{h}"></svg>', leg)  # noqa: E731
+    seule, avec = (st.hauteur_premier(cadre, {"titre": "Bande", "items": i_}) for i_ in ([dessin(20, None)], [dessin(20, None), dessin(150, "M(s)")]))
+    chk("revue N2 bis · la place qu'un titre demande compte la légende des diagrammes ET le premier diagramme", avec > seule + 150.0, (seule, avec))
     c45 = Note(mod(type_, ["dalle", "beton"], "C45/55"))
     chk("revue N3 · béton C45/55 (hors du moteur Dalles) : le chapitre Efforts reste (diagrammes, tableau des bandes, cartes), sans trait "
         "m_Rd, et le dit ; les armatures « non vérifiées »",
