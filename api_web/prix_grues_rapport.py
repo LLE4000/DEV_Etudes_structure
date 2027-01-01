@@ -45,7 +45,7 @@ ORANGE = "#e67e22"
 #  sur la colonne Unité ; audit du 28/11/2026, PG-17)
 COLONNES = (("Poste", 158, "left"), ("Qté", 60, "right"), ("Unité", 40, "left"), ("Prix", 56, "right"), ("Facturé", 54, "right"),
             ("Total", 66, "right"), ("Source", 85, "left"))
-AIR, SERRES = 2.4, (2.1, 1.8, 1.5)    # pt sous une ligne du détail ; moins, quand une page en est gagnée (``_tenir``)
+SERRES = (0.3, 0.6, 0.9)     # pt repris au-dessus de chaque ligne du détail, quand une page en est gagnée (``_tenir``)
 ECART_ECUSSON = 8.0      # l'écusson du rapport du projet, décollé du Total (les en-têtes « Total » et « Écusson » se touchaient)
 
 
@@ -127,8 +127,8 @@ def ecusson_mot(d: Doc, x: float, y: float, cle: str, taille: float = 12, size: 
 class Page:
     """Une page du rapport : son en-tête, son pied (la légende des écussons, le numéro), une colonne de composition."""
 
-    def __init__(self, d: Doc, titre: str, sous: str, cle: Optional[str], raison: str, air: float = AIR):
-        self.d, self.titre, self.sous, self.cle, self.raison, self.air = d, titre, sous, cle, raison, air
+    def __init__(self, d: Doc, titre: str, sous: str, cle: Optional[str], raison: str, serre: float = 0.0):
+        self.d, self.titre, self.sous, self.cle, self.raison, self.serre = d, titre, sous, cle, raison, serre
         self.fr = None
         self.nouvelle()
 
@@ -274,11 +274,11 @@ def _ligne(pg: Page, ln: Dict):
     cel = _cellules(ln)
     l0 = d.wrap(cel[0], F, 8.3, COLONNES[0][1] - 6) or [""]
     det = d.wrap(_txt(ln.get("detail") or ""), F, 6.8, COLONNES[0][1] - 6) if ln.get("detail") else []
-    h = 11 * len(l0) + 8.5 * len(det) + pg.air
+    h = 11 * len(l0) + 8.5 * len(det) + 2.4 - pg.serre
     if not pg.place(h + 2):
         _entete_tableau(pg)
     fr = pg.fr
-    fr.down(10.5)
+    fr.down(10.5 - pg.serre)
     y = fr.y
     if ln["force"]:
         d.box(fr.x - 2, y - h + 8.5, fr.w + 4, h, fill=mix("#ffffff", ORANGE, 0.10))
@@ -300,8 +300,8 @@ def _ligne(pg: Page, ln: Dict):
         d.box(x, y - 2.2, 9.5, 9.5, fill=ORANGE, r=2)
         d.t(x + 4.75, y, "F", FB, 7, "#ffffff", "center")
     d.t(x + 12, y, d.fit(_txt(t), F, 7.5, COLONNES[6][1] - 14 - KIT.ECART_COL), F, 7.5, MUT)
-    fr.down(h - 10.5)
-    d.line(fr.x, fr.y + 1, fr.x1, fr.y + 1, RULE, 0.35)
+    fr.down(h - 10.5 + pg.serre)
+    d.line(fr.x, fr.y + 0.4, fr.x1, fr.y + 0.4, RULE, 0.35)      # (sous les jambages du texte, jamais à travers)
 
 
 def _groupe(pg: Page, libelle: str, total: float):
@@ -355,10 +355,10 @@ def _jj(iso: str) -> str:
     return f"{j}/{m}/{a}"
 
 
-def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str, air: float = AIR):
+def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str, serre: float = 0.0):
     titre = f"Prix d'une grue · {g.get('repere') or ''}"
     sous = f"{projet} · {date_impr}"
-    pg = Page(d, titre, sous, r["ecusson"], r["ecusson_raison"], air)
+    pg = Page(d, titre, sous, r["ecusson"], r["ecusson_raison"], serre)
     _kv_deux(pg, [("Projet", projet), ("Repère", g.get("repere") or ""), ("Grue", r.get("modele") or ""), ("Loueur", r.get("loueur") or ""),
                   ("Catalogue", r.get("catalogue") or ""), ("Période", _periode_txt(r))], libres=("Projet",))
     _titre_bloc(pg, "Hypothèses")
@@ -464,7 +464,7 @@ def _pages(dessiner: Callable) -> int:
 def _tenir(dessiner: Callable) -> Callable:
     """La page d'une grue, ses lignes juste assez resserrées pour lui éviter une page (« Ce qui est calculé », seul sur la sienne)."""
     n = _pages(dessiner)
-    return next((p for p in (partial(dessiner, air=a) for a in SERRES) if _pages(p) < n), dessiner)
+    return next((p for p in (partial(dessiner, serre=s) for s in SERRES) if _pages(p) < n), dessiner)
 
 
 def pdf(base: Dict, etat: Dict, infos: Optional[Dict], projet_entier: bool, aujourdhui: dt.date) -> bytes:

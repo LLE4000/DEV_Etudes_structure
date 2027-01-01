@@ -30,6 +30,8 @@ import subprocess
 import sys
 import time
 
+import pymupdf
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 ARGS = sys.argv[1:]
@@ -328,6 +330,18 @@ def texte_pdf(octets: bytes) -> str:
     return p.stdout.decode("utf-8", "replace")
 
 
+def traits_dans_le_texte(octets: bytes) -> list:
+    """Les filets du détail (0,35 pt) qui traversent le bas d'une lettre à jambage (g, j, p, q, y, ç, parenthèses)."""
+    out = []
+    for page in pymupdf.open(stream=octets, filetype="pdf"):
+        filets = [g["rect"] for g in page.get_drawings() if g.get("width") and abs(g["width"] - 0.35) < 0.01 and g["rect"].width > 300]
+        for c in (c | {"s": s["size"]} for b in page.get_text("rawdict")["blocks"] for l in b.get("lines", ()) for s in l["spans"] for c in s["chars"]):
+            x, y = c["origin"]
+            if c["c"] in "gjpqyç()":
+                out += [(page.number + 1, c["c"], round(r.y0 - y, 2)) for r in filets if r.x0 <= x <= r.x1 and -2 < r.y0 - y < 0.21 * c["s"]]
+    return out
+
+
 def rapport():
     print("== 10. le rapport PDF (§ 11.1, § 11.2, § 13.4) · « À faire » · « ? »")
     e = Ecran()
@@ -351,6 +365,7 @@ def rapport():
     # (01/01/2027, relecture des dernières pages : « Ce qui est calculé » prenait une page à lui seul)
     chk("T1 : la garde et UNE page — ses lignes se resserrent, « Ce qui est calculé » reste sous le détail du prix",
         texte_pdf(pdf).count("\f") == 2, texte_pdf(pdf).count("\f"))
+    chk("… et aucun filet du détail ne traverse le bas d'une lettre", not (t := traits_dans_le_texte(pdf)), t[:5])
     manquent = [l for l in libelles if re.sub(r"\s+", " ", l.replace("&#x27;", "'")) not in txt]
     chk(f"§ 13.4 : chaque ligne retenue ({len(libelles)}) est dans le rapport, avec sa source (année, « ancien tableau », « forcé »)",
         len(libelles) == len(retenus) and not manquent and "ancien tableau" in txt and "forcé" in txt and "2025" in txt, manquent)
@@ -480,7 +495,8 @@ MUTATIONS = [
     ("api_web/prix_grues_rapport.py", '''        for ln in ret:
             _ligne(pg, ln)''', '''        for ln in ret[:-1]:
             _ligne(pg, ln)''', "le rapport qui oublie une ligne"),
-    ("api_web/prix_grues_rapport.py", '''SERRES = 2.4, (2.1, 1.8, 1.5)''', '''SERRES = 2.4, ()''', "« Ce qui est calculé » seul sur sa page"),
+    ("api_web/prix_grues_rapport.py", '''SERRES = (0.3, 0.6, 0.9)''', '''SERRES = ()''', "« Ce qui est calculé » seul sur sa page"),
+    ("api_web/prix_grues_rapport.py", '''fr.y + 0.4, fr.x1, fr.y + 0.4''', '''fr.y + 1.2, fr.x1, fr.y + 1.2''', "un filet à travers les lettres"),
     ("api_web/prix_grues_commun.py", '''f'<g class="p">{PICTOS.get(cle, "")}</g></svg>')''', '''f'</svg>')''', "un écusson sans pictogramme"),
     ("api_web/prix_grues_echange.py", '''                if j in imp["choix"]:
                     choix[IL.cle_item(sorte, it)] = imp["choix"][j]''', '''                if False:

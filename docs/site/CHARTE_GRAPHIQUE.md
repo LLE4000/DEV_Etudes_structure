@@ -270,8 +270,9 @@ n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5)
   s'allonge donc jamais. Les notes des poutres, des dalles, du bois et du SAF s'en servent.
 - **Pas une page pour trois lignes** (01/01/2027, `Style.serrage`) : quand la dernière page d'une planche à figures ne
   porte que quelques lignes (90 pt au plus), l'espace au-dessus de ses titres descend, de 19 à 11 pt, juste assez pour
-  qu'elles remontent ; sinon, rien ne bouge. La note du prix d'une grue fait de même avec les lignes de son détail
-  (`prix_grues_rapport._tenir`), pour que « Ce qui est calculé » ne soit pas seul sur sa page.
+  qu'elles remontent ; sinon, rien ne bouge. La note du prix d'une grue fait de même au-dessus des lignes de
+  son détail (`prix_grues_rapport._tenir`, 0,3 à 0,9 pt), pour que « Ce qui est calculé » ne soit pas seul sur sa page ;
+  le filet d'une ligne reste sous ses lettres, il ne les traverse pas.
 - **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
   reste avec la valeur qu'elle explique.
 - **Un dessin s'imprime une fois** (01/01/2027, `Style.suite_pleine`) : la page de suite d'une planche composée par
