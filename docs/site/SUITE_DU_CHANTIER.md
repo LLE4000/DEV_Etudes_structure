@@ -1058,13 +1058,33 @@ combinaisons non linéaires d'office, et l'écran qui le dit (`docs/saf/GENERATE
 tard**, et pas écrit à l'aveugle — le propriétaire enverra un fichier SAF qui porte des combinaisons non linéaires, sorti de
 SCIA ; c'est ce fichier-là qu'on lira et qu'on modifiera (« quand on importe, il y a toujours des bugs »).
 
-**Le contrôle de cette livraison.** 301 suites vertes sur 301 (21 804 contrôles) ; les dix gardes des notes PDF vertes
-(661), sur 3 482 notes : 108 nouvelles, 2 581 identiques à l'octet à celles du site en ligne, 793 dont la mise en page
-change ; aucune perdue, aucune n'a une page de plus. Le robot, 114 morceaux et 9 043 contrôles : au premier passage
-(`78c207ae`), six rouges. Quatre sont des défauts des bibliothèques, qu'il a TROUVÉS : le tableau des hourdis défilait au
-téléphone sans le montrer (deux contrôles), un choix était coupé dans les enrobages, une phrase écrasée à la tablette.
-Deux sont des règles qu'il SUIT : une bibliothèque ne garde que sa première colonne, le flambement a désormais un
-fichier. Corrigés dans `21ddb50f` ; les 32 morceaux touchés, rejoués, sont verts.
+**Le contrôle de cette livraison** s'est fait en deux fois. Le propriétaire a donné son accord le 02/01/2027.
+
+- *Le 31/12/2026, les six notes et les bibliothèques* (`78c207ae`) : 301 suites vertes et les dix gardes des notes PDF.
+  Le robot, 114 morceaux et 9 043 contrôles : au premier passage, six rouges. Quatre sont des défauts des bibliothèques,
+  qu'il a TROUVÉS : le tableau des hourdis défilait au téléphone sans le montrer (deux contrôles), un choix était coupé
+  dans les enrobages, une phrase écrasée à la tablette. Deux sont des règles qu'il SUIT : une bibliothèque ne garde que
+  sa première colonne, le flambement a désormais un fichier. Corrigés dans `21ddb50f`.
+- *Le 01/01/2027, l'ensemble, points de lisibilité compris* (`50f1756f`, version `e120a035508c164f`) : 300 suites vertes
+  (21 613 contrôles), les dix gardes (663) et le robot, 114 morceaux et 9 043 contrôles, aucun rouge (en deux fois, la
+  machine ayant redémarré : 29 morceaux, puis les 85 autres, sur le même site). Des 3 260 notes PDF, comparées à celles
+  du site en ligne, 1 804 sont identiques à l'octet, 231 sont nouvelles et 1 225 changent de mise en page : 1 216
+  gardent leur nombre de pages, garde comprise, 8 en ont une de moins, une seule une de plus (elle tenait sur une page
+  et reçoit sa garde). 345 documents sont remplacés : les 240 textes figés de l'ancienne note A4 des garde-corps par une
+  grille plus courte, les autres parce que l'exemple qui les porte a changé.
+- *Les nombres* : douze modules gardent la forme de leur note. Leurs 1 184 notes changées, relues nombre par nombre, ne
+  perdent et ne changent aucune valeur calculée. Ne disparaissent que les valeurs citées par les longs textes raccourcis
+  des fondations de grues, et l'identifiant interne d'un châssis du SAF.
+
+Ce que ce travail a TROUVÉ sur le site en ligne, et corrigé :
+
+- garde-corps : une gorge de soudure de 0 mm, avec la platine latérale, arrêtait le calcul ; une phrase la refuse ;
+- plancher : la note écrivait « f à renseigner » pour une poutre du catalogue dont le calcul connaît la nuance ;
+- générateur SAF : la ligne « σ sans C2 » restait à l'écran pour une raideur de sol décochée ; le calcul était juste ;
+- taux d'armature et prix des grues : une dernière page pour une ou deux lignes.
+
+Quatre rouges étaient des tests à mettre à jour (la suite SUIT) : la règle des nombres ne connaissait pas encore les
+notes A3 du garde-corps (deux contrôles), et deux erreurs volontaires du SAF visaient un texte qui avait déménagé.
 
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
