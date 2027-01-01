@@ -3279,7 +3279,7 @@
   },
   {
    "date": "2027-01-01",
-   "commit": "8e5e75fc",
+   "commit": "4f08610c",
    "etiquette": "six notes PDF, des bibliothèques plus simples, des notes plus lisibles",
    "regle": 2,
    "groupes": {
@@ -3359,8 +3359,8 @@
      42
     ],
     "garde_corps": [
-     5603,
-     7891,
+     5601,
+     7886,
      16
     ],
     "bois": [
@@ -3375,7 +3375,7 @@
     ],
     "saf": [
      6873,
-     9673,
+     9676,
      28
     ],
     "prix_grues": [
@@ -3389,8 +3389,8 @@
      44
     ],
     "commun": [
-     28353,
-     40430,
+     28362,
+     40446,
      142
     ],
     "streamlit": [
@@ -3409,8 +3409,8 @@
      101
     ],
     "tests": [
-     151291,
-     194074,
+     151292,
+     194080,
      386
     ]
    }
