@@ -1054,7 +1054,7 @@ lit face au rangement de nuit.
 - **Depuis le départ de la migration**, hors tests : 201 640 → 168 634 (−33 006, −16,4 %) ; les tests, à part : 157 268 →
   152 277.
 
-## Mesure du 01/01/2027 — six notes de plus, des bibliothèques plus simples, des notes plus lisibles (commit 4f08610c)
+## Mesure du 01/01/2027 — six notes de plus, des bibliothèques plus simples, des notes plus lisibles (commit bd2598bf)
 
 Une seule livraison (`SUITE_DU_CHANTIER.md`, « Le 31/12/2026, une troisième livraison » et les réponses du 01/01/2027) :
 les six notes PDF qui manquaient, des bibliothèques plus simples, et des notes plus lisibles — garde-corps et plancher en
@@ -1077,23 +1077,23 @@ A3, une page de garde partout. Le tableau se lit face à la version EN LIGNE, ce
 | Flambement | 1 490 | 2 148 | 9 | +62 |
 | Assemblages métalliques | 23 964 | 35 335 | 152 | +3 |
 | Soudures | 13 855 | 19 024 | 42 | −74 |
-| Garde-corps | 5 601 | 7 886 | 16 | −751 |
+| Garde-corps | 5 604 | 7 892 | 16 | −748 |
 | Poutres bois | 2 348 | 3 565 | 11 | — |
 | Rigidité du sol | 5 410 | 7 734 | 17 | +172 |
 | Générateur SAF | 6 873 | 9 676 | 28 | +1 |
-| Prix des grues | 5 729 | 7 180 | 22 | +38 |
+| Prix des grues | 5 733 | 7 187 | 22 | +42 |
 | Bibliothèques (béton, acier, autres) | 11 570 | 15 638 | 44 | −365 |
-| Code commun (écran, note PDF, construction) | 28 362 | 40 446 | 142 | +253 |
-| **Total du site** | **150 882** | **216 019** | **679** | **−759** |
+| Code commun (écran, note PDF, construction) | 28 368 | 40 453 | 142 | +259 |
+| **Total du site** | **150 895** | **216 039** | **679** | **−746** |
 | Outils, maquettes et scripts des docs (hors site) | 16 989 | 21 435 | 101 | −4 |
-| Tests (hors site) | 151 292 | 194 080 | 386 | −985 |
+| Tests (hors site) | 151 325 | 194 123 | 386 | −952 |
 
-- **Hors tests : 168 634 → 167 871 (−763) ; les tests, à part : 152 277 → 151 292 (−985).**
+- **Hors tests : 168 634 → 167 884 (−750) ; les tests, à part : 152 277 → 151 325 (−952).**
 - **Ce qui s'ajoute** : les notes du flambement, de la rigidité du sol, de l'enrobage, du tableau des armatures, du
   catalogue des profilés et des données béton (`api_web/note_*.py`), sur un squelette commun (`api_web/note_planches.py`,
   rangé au code commun).
-- **Ce qui part** : les deux notes A4 du garde-corps (6 352 → 5 601) et du plancher (6 761 → 6 467), remplacées par des notes
+- **Ce qui part** : les deux notes A4 du garde-corps (6 352 → 5 604) et du plancher (6 761 → 6 467), remplacées par des notes
   écrites avec le kit A3 des notes acier ; les options au-dessus des tableaux des bibliothèques (11 935 → 11 570 ;
   `BIBLIOTHEQUES.md` § 11) ; les gestes de mise en page que plus aucune note n'appelait.
-- **Depuis le départ de la migration**, hors tests : 201 640 → 167 871 (−33 769, −16,7 %) ; les tests, à part :
-  157 268 → 151 292.
+- **Depuis le départ de la migration**, hors tests : 201 640 → 167 884 (−33 756, −16,7 %) ; les tests, à part :
+  157 268 → 151 325.
