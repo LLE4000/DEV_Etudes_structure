@@ -712,8 +712,8 @@ class Note:
         fr.down(8)
         fr.down(h)
         d.box(fr.x, fr.y, fr.w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
-        d.t(fr.x + 8, fr.y + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
-        yy = fr.y + h - 11 - 9
+        d.t(fr.x + 8, fr.y + h - 13, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
+        yy = fr.y + h - 17 - size
         for l in lignes:
             RI.dessiner(d, fr.x + 8, yy, l, S.f_b, size, S.ink, self.ms(S.ink))
             yy -= size * 1.3

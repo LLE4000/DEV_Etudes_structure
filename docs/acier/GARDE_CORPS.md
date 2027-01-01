@@ -70,9 +70,8 @@ les saisies hors domaine sont refusées par leur nom. Les choix de modèle qui r
 | `acier/garde_corps/fixation.py` | la soudure sur la platine comme cas du module Soudures (C6 tube, C3 plat, C8 rond plein, plat d'angle et section libre ; C8 à deux cordons longitudinaux pour la platine latérale) ; la platine boulonnée sur la dalle (bras de levier, rangée tendue, boulons EN 1993-1-8 ou chevilles ETA, flexion de la platine, épaisseur requise) ; la PLATINE LATÉRALE en nez de dalle (couple d'ancrages z = e_x, arrachement P, torsion d'un montant d'angle, platine en console du nu du montant à la colonne d'ancrages) |
 | `acier/garde_corps/etat.py` | les cas, les défauts (RHS 50x30x3), le JSON (version 3), la vérification complète sous chaque cas de charge (montants un à un — sur H + d_h en latéral —, main courante, barreaux ou lisses, consoles, soudure et platine ; sans montant : la main courante porte de mur à mur et ses réactions sont nommées), les CANDIDATS par rôle et le plus léger qui tient |
 | `acier/garde_corps/formules.py` | les formules écrites comme à la main, par BLOC (cas gouvernant, autres cas et leur taux, substitutions testées contre le moteur) : montant, console, main courante (deux appuis ou continue), barreaux, platine ; la soudure reprend celles du module Soudures |
-| `acier/garde_corps/methode.py` | les textes de méthode, courts (volet « Méthode et sources » de l'écran et page 2 de la note), les références |
 | `acier/garde_corps/schemas.py` | les six vues en dessin technique : élévation (inclinée pour un rampant), coupe A-A, vue en plan, platine en plan ou platine latérale vue de face, coupe sur la fixation ou coupe horizontale, section |
-| `acier/garde_corps/note.py` | la note PDF en deux pages, les hypothèses en tête, les symboles composés (`ndc_pdf/riche.py`), le résultat à la suite du calcul ; une page 3 de SUITE quand une colonne ne tient pas même en taille réduite (09/11/2026 : forme L ou U avec cumul, montant soudé en L ou U… — `tests/test_note_garde_corps_grille.py`) |
+| `acier/garde_corps/note.py`, `note_a3_textes.py`, `note_a3_vues.py` | la note PDF (§ 18) : le document (la page de garde, le récapitulatif, la note A3 de chaque garde-corps) ; ce que chaque note dit ; ses dessins |
 | `modules/garde_corps.py` | l'écran sans onglets (version 3.2) : élévation + un dessin de détail au choix, carte RÉSULTAT avec la section de chaque élément et son bouton « ★ » (tableau des profilés en popover), cartes DÉFINITION / CHARGES / FIXATION, détail replié ; `modules/liaison.py` : la liaison état → widgets partagée |
 | `tests/test_garde_corps_moteur.py`, `_formules.py`, `_schemas.py`, `_ecran.py`, `_note.py` | les tests (110 + 62 + 75 + 66 + 71) ; `tools/captures_garde_corps.js` : neuf états × quatre largeurs, mesures de ce que l'œil voit, clic sur une ligne de tableau (dans son popover) dans un vrai navigateur |
 
@@ -440,10 +439,9 @@ l'échelle de l'élévation.
   latérale (champs, vues au sélecteur, méthode « Ancrage latéral »), le montant scellé et le
   sans montant qui retirent des vues au sélecteur, la pente, la catégorie industrielle, cas
   multiples, note, étanchéité ;
-- `tests/test_note_garde_corps_grille.py` : la grille de 240 états (5 types × 3 formes × cumul × 4 fixations
-  × 2 méthodes) — les 154 qui tenaient en deux pages redonnent exactement la note figée avant la page de suite
-  (`tests/ref_note_garde_corps_grille.json`) ; les 86 qui débordaient ont leur page 3, sans débordement, avec
-  exactement le contenu de l'ancienne mise en page (un espion du contenu posé) ;
+- la grille de 240 états (5 types × 3 formes × cumul × 4 fixations × 2 méthodes) : `tests/test_garde_corps_note.py` en rend
+  assez pour que chaque triplet de choix s'y rencontre, depuis la note A3 (§ 18) ; sa suite et sa référence figées sont
+  parties avec la note A4 ;
 - `tests/test_garde_corps_note.py` (71) : deux pages sans débordement sur douze cas, les
   hypothèses d'abord (« Vérification » et non « Méthode »), les symboles composés (aucun
   « q_h » brut hors les cotes des dessins), le calcul 1 à 4 dans l'ordre de lecture avec le
@@ -967,3 +965,24 @@ sienne (`formules._reprises`, trouvé par la garde à la réunion : « Z = 10,29
 (« f_adm = 10,125 mm », la flèche admissible tapée ; au-delà du millième, « 10,1234 », elle suit la règle des formules — l'écran
 tombait). L'épaisseur que la table des aciers refuse se redit comme saisie (« S235 laminé de 1 234 567,5 mm », `etat.acier`). La règle, ses écrivains et sa garde sont communs à tout le site :
 `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 18 · La note au format A3 (01/01/2027)
+
+Décision du propriétaire sur une proposition du 31/12/2026 : la note en A3, parce que le texte était trop petit ; sans les
+explications de méthode ; une page de garde à chaque fois.
+
+- **Le gabarit des notes acier** (`acier/note_a3`, `NOTES_A3.md`) : la page de garde, le récapitulatif quand la note a
+  plusieurs garde-corps, puis une page A3 par garde-corps. Avant : deux ou trois pages A4, trois colonnes serrées, sans
+  garde.
+- **Mesuré sur la grille de 240 états** : 220 tiennent en une page, 20 en deux ; aucun ne déborde ; le plus petit texte
+  imprimé est à 6,9 pt (avant : 5 à 7 pt).
+- **La méthode n'y est plus** ; ce que le calcul ne couvre pas reste, en une ligne. Le fichier `methode.py`, que seule la
+  note lisait encore, est retiré.
+- **Ce qui se répétait se dit une fois** : des montants identiques partagent une ligne (« M2 à M4 ») ; les profilés essayés
+  tiennent en une ligne, le plus léger qui convient ; la vue en plan ne s'imprime que s'il y a plusieurs côtés.
+- **Les cordons sont dessinés** à la place de la section du montant ; sur une platine latérale, dont la vue les montre déjà, la
+  section reste.
+- **Une contrainte admissible de service** (σ_adm = f_y/1,5) ne se cite que dans une note de service.
+- **Un calcul refusé** ne dit ni taux maximal ni élément dimensionnant : le motif du refus, seul.
+- **Un défaut ancien, trouvé en chemin** : une gorge de 0 mm sur une platine latérale, ou sur un plat d'angle, arrêtait le
+  calcul (« float division by zero » à l'écran). Elle se refuse : « aucun cordon utile » (`acier/soudures/cordon.beta_Lw`).

@@ -288,20 +288,16 @@ def ecart_col(plis):
     return next(e for e in (ECART_COL, 0.7 * ECART_COL, 0.4 * ECART_COL, 0.0) if plis(e) == avant)
 
 
-def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, barre=None):
+def table(d, fr, cols, lignes, S, s_tab, lead, ms, s_ent=5.6, note=None):
     """Un tableau dans la colonne : ``cols`` = (en-tête, largeur, alignement « left » | « right ») ; ``lignes`` = des
     cellules ``(style, texte[, …])`` — « lab » (replié dans sa colonne ; gras si cell[2]), « ref » (petit, gris,
-    replié), « num » (à droite ; gras si cell[2]), « eta » (à droite, couleur du verdict cell[2] ; gras si cell[3] ;
-    une barre de taux cell[4] quand ``barre(d, x, y, w, taux, couleur)`` est donné). ``S`` : le style (polices f_b,
-    couleurs ink, mut, acc, rule, ok, ko). ``ms`` : une fonction couleur → MathStyle — alors les en-têtes et les textes
-    « lab » et « ref » sont RICHES (ndc_pdf.riche : W_el,y composé) ; sans elle, du texte brut. ``note`` : une remarque
-    grise sous le tableau (repliée sur trois lignes au plus si riche, sinon une ligne tronquée). Le titre du tableau
-    est à l'appelant (chaque note a le sien). ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
+    replié), « num » (à droite ; gras si cell[2]), « eta » (à droite, couleur du verdict cell[2] ; gras si cell[3]). ``S`` :
+    le style (polices f_b, couleurs ink, mut, acc, rule, ok, ko). ``ms`` : une fonction couleur → MathStyle — les en-têtes et
+    les textes « lab » et « ref » sont RICHES (ndc_pdf.riche : W_el,y composé). ``note`` : une remarque grise sous le
+    tableau, repliée sur trois lignes au plus. Le titre du tableau est à l'appelant (chaque note a le sien).
+    ``S.filet_tab`` (1,5 pt par défaut) : le filet d'une ligne au-dessus du haut de
     la suivante. Une cellule « lab » ou « num » dont cell[3] est vrai est RETENUE : un fond la marque. Une colonne à gauche
-    qui suit une colonne à droite s'en écarte (``ecart_col`` ; « 0,44 2.a » se lisait d'un trait). Rend fr.y.
-
-    Une seule source pour les notes garde-corps et soudures, qui portaient chacune leur copie (R2), et pour les fiches
-    de la bibliothèque (styles.Style.justifications)."""
+    qui suit une colonne à droite s'en écarte (``ecart_col`` ; « 0,44 2.a » se lisait d'un trait). Rend fr.y."""
     from . import riche as RI
     st, filet = s_tab, getattr(S, "filet_tab", 1.5)
 
@@ -309,7 +305,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
         """(les lignes d'une cellule « lab » ou « ref », sa police, son corps, son encre)"""
         size, col = (st, S.ink) if cell[0] == "lab" else (st * 0.87, S.mut)
         f = CHARTE.GRAS if (cell[0] == "lab" and len(cell) > 2 and cell[2]) else S.f_b
-        return RI.envelopper(cell[1], f, size, ms(col), w - 4) if ms else d.wrap(cell[1], S.f_b, size, w - 4), f, size, col
+        return RI.envelopper(cell[1], f, size, ms(col), w - 4), f, size, col
 
     xs, x, cols = [], fr.x, list(cols)
     for i, (ent, w, al) in enumerate(cols):
@@ -319,11 +315,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
             x, w = x + e, w - e
             cols[i] = (ent, w, al)
         xs.append(x)
-        xe = x + (w - 3 if al == "right" else 0)
-        if ms:
-            RI.texte(d, xe, fr.y, ent, S.f_b, s_ent, S.mut, ms(S.mut), al)
-        else:
-            d.t(xe, fr.y, ent, S.f_b, s_ent, S.mut, al)
+        RI.texte(d, x + (w - 3 if al == "right" else 0), fr.y, ent, S.f_b, s_ent, S.mut, ms(S.mut), al)
         x += w
     fr.down(2.5)
     d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
@@ -345,10 +337,7 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
                 d.box(xx - 1, y + lead - 1.8 + filet - h + 0.2, w, h - 0.4, fill=mix(S.acc, "#FFFFFF", 0.84))
             if style in ("lab", "ref"):
                 for i, l in enumerate(ls):
-                    if ms:
-                        RI.dessiner(d, xx, y - i * lead, l, f, size, col, ms(col))
-                    else:
-                        d.t(xx, y - i * lead, l, f, size, col)
+                    RI.dessiner(d, xx, y - i * lead, l, f, size, col, ms(col))
             elif style == "num":
                 gras = len(cell) > 2 and cell[2]
                 d.t(xx + w - 3, y, ls[0], CHARTE.GRAS if gras else S.f_b, st, S.ink, "right")
@@ -358,19 +347,11 @@ def table(d, fr, cols, lignes, S, s_tab, lead, s_ent=5.6, ms=None, note=None, ba
                 colr = S.ok if ok else S.ko
                 fnt = CHARTE.GRAS if (gras or not ok) else S.f_b
                 d.t(xx + w - 3, y, ls[0], fnt, st, colr, "right")
-                if barre is not None and len(cell) > 4 and cell[4] is not None:
-                    wb = w - 3 - d.w(ls[0], fnt, st) - 10
-                    if wb >= 12:
-                        barre(d, xx + 2, y + 0.8, wb, cell[4], colr)
         fr.down(h - (lead - 1.8))
         d.line(fr.x, fr.y + filet, fr.x1, fr.y + filet, mix(S.rule, S.ink, 0.06), 0.4)
     if note:
-        if ms:
-            fr.down(st * 0.3)
-            RI.paragraphe(d, fr, note, S.f_b, st * 0.9, S.mut, ms(S.mut), 1.24, 0, 3)
-        else:
-            fr.down(st * 1.3)
-            d.t(fr.x, fr.y, d.fit(note, S.f_b, st * 0.9, fr.w), S.f_b, st * 0.9, S.mut)
+        fr.down(st * 0.3)
+        RI.paragraphe(d, fr, note, S.f_b, st * 0.9, S.mut, ms(S.mut), 1.24, 0, 3)
     fr.down(2)
     return fr.y
 

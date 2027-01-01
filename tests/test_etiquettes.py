@@ -19,6 +19,7 @@ Ce que la suite prouve :
     /usr/bin/python3.12 tests/test_etiquettes.py
 """
 import copy
+import itertools
 import json
 import os
 import re
@@ -142,8 +143,8 @@ def passe():
 # ================================================================== 4. la famille
 def requetes():
     """[(module, requête)] : chaque type d'assemblage, neuf et ses exemples publiés ; les parcours de la cornière et des
-    soudures ; la grille du garde-corps, un état sur treize."""
-    from api_web import assemblages as A, corniere as CO, soudures as SO
+    soudures ; un garde-corps sur treize des 240 que font ses types, formes, cumuls, fixations et méthodes."""
+    from api_web import assemblages as A, corniere as CO, garde_corps as GC, soudures as SO
     out = []
     for cfg in A.CONFIGS:
         for ex in [None] + [i for i, _lab, _d in A.exemples(A.CONFIGS[cfg])][:4]:
@@ -154,9 +155,14 @@ def requetes():
     for M, nom in ((CO, "corniere"), (SO, "soudures")):
         out += [(nom, dict(r, etat=r.get("etat") or M.nouvel_etat())) for r in [{"action": "calculer"}] + list(M.PARCOURS)
                 if r["action"] in ("calculer", "modifier", "choisir")]
-    sys.path.insert(0, ICI)
-    import test_note_garde_corps_grille as GR
-    out += [("garde_corps", {"action": "calculer", "etat": e}) for _cle, e in list(GR.grille())[::13]]
+    chemins = (["type"], ["geometrie", "forme"], ["charges", "cumul"], ["fixation", "type"], ["methode", "mode"])
+    tous = itertools.product(("barreaudage", "lisses", "panneau", "main_courante", "murale"), ("droite", "L", "U"), (False, True),
+                             ("platine", "laterale", "soudee", "scellee"), ("els", "eurocode"))
+    for choix in list(tous)[::13]:
+        e = GC.nouvel_etat()
+        for chemin, v in zip(chemins, choix):
+            assert GC.modifier(e, chemin, v) is None, (chemin, v)
+        out.append(("garde_corps", {"action": "calculer", "etat": GC.normaliser(e)}))
     return out
 
 

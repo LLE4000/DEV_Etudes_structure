@@ -1043,17 +1043,19 @@ vu les photos et donné son accord.
 - les tableaux des bibliothèques : au-dessus, seulement ce qui en ouvre un autre (`356c1aaf` ; E30 de
   `CHARTE_ERGONOMIE.md`, `BIBLIOTHEQUES.md` § 11) ;
 - la mise en page des notes, relue sur un document unique qui en porte une de chaque module (E31 ; `CHARTE_GRAPHIQUE.md`,
-  § 8). Ce que cette relecture propose, et que le propriétaire tranche :
-  - le garde-corps et le plancher en A3, comme les notes de l'acier (trois colonnes serrées sur une page A4 aujourd'hui) ;
-  - leurs textes de méthode, une page du plancher et une colonne du garde-corps : les garder dans la note, ou les laisser
-    à l'écran ;
-  - le récapitulatif des notes de l'acier, qui continue dans la colonne suivante (choix du 12/12/2026) : le garder entier ;
-  - la même page de garde partout (le garde-corps, le plancher et le prix des grues n'en ont pas) ;
-  - la courbe de la maturité, répétée à l'identique sur la seconde page ;
-  - les longs textes « Écarts relevés dans le classeur » des fondations de grues.
+  § 8). Ce que cette relecture a proposé, et ce que le propriétaire a répondu le 01/01/2027 :
+  - le garde-corps et le plancher en A3, comme les notes de l'acier : **oui** — fait ;
+  - leurs textes de méthode, laissés à l'écran : **oui** — fait ;
+  - la même page de garde partout : **oui**, « à chaque fois » — fait ;
+  - le récapitulatif des notes de l'acier, qui continue dans la colonne suivante (choix du 12/12/2026) ou qui reste entier :
+    « je ne sais pas » — il reste comme il est ; une image des deux lui est envoyée ;
+  - la courbe de la maturité, répétée sur la seconde page : **une seule fois** — fait, pour toutes les planches à figures ;
+  - les longs textes « Écarts relevés dans le classeur » des fondations de grues : **raccourcis** — fait.
 
 Une septième proposition, née de sa question du même jour : le fichier pour SCIA d'une dalle sur sol qui se soulève en
-combinaisons non linéaires d'office, et l'écran qui le dit (`docs/saf/GENERATEUR_SAF.md`). Rien n'en est commencé.
+combinaisons non linéaires d'office, et l'écran qui le dit (`docs/saf/GENERATEUR_SAF.md`). Réponse du 01/01/2027 : **plus
+tard**, et pas écrit à l'aveugle — le propriétaire enverra un fichier SAF qui porte des combinaisons non linéaires, sorti de
+SCIA ; c'est ce fichier-là qu'on lira et qu'on modifiera (« quand on importe, il y a toujours des bugs »).
 
 **Le contrôle de cette livraison.** 301 suites vertes sur 301 (21 804 contrôles) ; les dix gardes des notes PDF vertes
 (661), sur 3 482 notes : 108 nouvelles, 2 581 identiques à l'octet à celles du site en ligne, 793 dont la mise en page

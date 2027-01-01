@@ -15,6 +15,7 @@ from ndc_pdf.fonts import draw_text, string_width
 from ndc_pdf import releve_textes as RT
 from ndc_pdf import charte as CHARTE
 from acier.assemblages import schemas_kit as KIT
+from acier.note_a3.developpement import unites
 
 
 # ===================================================================
@@ -61,9 +62,14 @@ def taille_indice(taille):
     return max(KIT.INDICE_TAILLE * taille, min(taille, T_MIN_INDICE))
 
 
+def _morceaux(txt):
+    """Un texte de dessin tel que le papier l'écrit : ses symboles et ses indices séparés, les unités de l'A3 (« kNm »)."""
+    return KIT.morceaux_indice(unites(txt))
+
+
 def largeur_imprimee(txt, police, taille):
     """La largeur imprimée (pt) d'un texte de dessin à ``taille`` pt, ses indices composés."""
-    return sum(string_width(t, police, taille_indice(taille) if ind else taille) for t, ind in KIT.morceaux_indice(txt))
+    return sum(string_width(t, police, taille_indice(taille) if ind else taille) for t, ind in _morceaux(txt))
 
 
 def largeur_note(pt):
@@ -79,9 +85,9 @@ def largeur_note(pt):
 
 def _peindre_texte(c, x, y, txt, police, taille, couleur, align):
     """Un texte de dessin, chaque symbole avec son indice (« q_h » : q, h plus petit et plus bas)."""
-    parts = KIT.morceaux_indice(txt)
+    parts = _morceaux(txt)
     if len(parts) == 1:
-        draw_text(c, x, y, txt, police, taille, couleur, align)
+        draw_text(c, x, y, parts[0][0], police, taille, couleur, align)
         return
     if align != "left":
         w = largeur_imprimee(txt, police, taille)

@@ -235,13 +235,6 @@ GRANDEUR_MODULE = re.compile(r"modules?\s+(?:d['’]\s?Young|de\s+Young|de\s+ré
                              r"déduits?|du\s+sol|œdométrique|oedométrique|de\s+déformation)", re.I)
 
 
-# les exclusions NOMMÉES par leur phrase : un texte qu'un fichier hors de la part écrit à l'écran (api_web/note_cas.py, que
-# P10 ne touche pas : la phrase de l'identification, commune aux notes à cas) — porté à la réunion, pas excusé en silence
-EXCLUSIONS_PHRASE = (
-    ("api_web/note_cas.py (hors de la part, intouchable) : « comme pour tous les modules : une seule source »",
-     re.compile(r"comme pour tous les modules\s*:\s*une seule source")),)
-
-
 def _lire_reperes(cle, nom, reps, vus):
     """Les repères internes que lisent, dans les réponses ``reps``, le juge commun (IMPORTÉ) et le motif local de l'outil."""
     from outils_notes import juge_sans_taux as JST
@@ -258,8 +251,6 @@ def _lire_reperes(cle, nom, reps, vus):
                         continue
                     if rx is MODULE_OUTIL and GRANDEUR_MODULE.match(tt[m.start() + len(m.group(0).split()[0]) + 1:]):
                         continue
-                    if any(ex.search(tt[max(0, m.start() - 40):m.end() + 40]) for _q, ex in EXCLUSIONS_PHRASE):
-                        continue
                     vus.append((cle, nom[:40], surf, motif, tt[max(0, m.start() - 50):m.end() + 30]))
     return n
 
@@ -270,8 +261,6 @@ def module_outil(textes):
     for t in textes:
         for m in MODULE_OUTIL.finditer(t):
             if GRANDEUR_MODULE.match(t[m.start() + len(m.group(0).split()[0]) + 1:]):
-                continue
-            if any(ex.search(t[max(0, m.start() - 40):m.end() + 40]) for _q, ex in EXCLUSIONS_PHRASE):
                 continue
             vus.append(t[max(0, m.start() - 40):m.end() + 30])
     return vus[:4]
@@ -302,7 +291,7 @@ def ecran_k26():
         dalle={"Lx": 9.0, "Ly": 9.0}, grue={"chassis": "liebherr-132hc-chassis-4600"})})], vus)
     chk(f"K2.6 · l'écran des charges sur plancher (cas de référence et exemples), des fondations de grue, de la poutre et de la "
         f"SAF ne porte aucun repère interne ({n} réponses lues par le juge commun des notes et le motif local « le module », "
-        f"exclusions nommées : {sum(len(v) for v in EXCLUSIONS_K26.values()) + len(EXCLUSIONS_PHRASE)})", n > 0 and not vus,
+        f"exclusions nommées : {sum(len(v) for v in EXCLUSIONS_K26.values())})", n > 0 and not vus,
         sorted(set(v[3:] for v in vus))[:6])
     # mutation : « (P-3) » remis dans la phrase de l'effort tranchant du plancher — le contrôle rougit
     from api_web import plancher as PLA

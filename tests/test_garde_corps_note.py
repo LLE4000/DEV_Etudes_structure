@@ -12,8 +12,8 @@ navigateur : tests/test_note_garde_corps.py.
 
 (01/01/2027 — la suite SUIT le propriétaire : « passer la note en A3, le texte est trop petit », « retirer les explications de méthode ». Elle
 remplace celle des deux pages A4 et de leur colonne de méthode, et la grille de 240 textes figés de cette note
-(tests/test_note_garde_corps_grille.py) : ses 240 états ont été rendus une fois à la nouvelle mise en page — aucun débordement, 218 sur
-une page, 22 sur deux —, la suite en garde de quoi couvrir chaque triplet de choix.)
+(tests/test_note_garde_corps_grille.py) : ses 240 états ont été rendus une fois à la nouvelle mise en page — aucun débordement, 220 sur
+une page, 20 sur deux —, la suite en garde de quoi couvrir chaque triplet de choix.)
 
 Lancement : python3 tests/test_garde_corps_note.py (depuis la racine)."""
 import itertools
@@ -30,7 +30,7 @@ import pymupdf  # noqa: E402
 import note_cas_outils as O  # noqa: E402
 from acier import etiquettes as ETQ  # noqa: E402
 from acier import materiaux as MA  # noqa: E402
-from acier.assemblages.schemas_peintre import largeur_note  # noqa: E402
+from acier.assemblages import schemas_peintre as PEINTRE  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
@@ -112,10 +112,11 @@ def rendre(c):
         fautes.append(("pages", [tuple(map(round, p.rect.br)) for p in doc]))
     fautes += [("déborde", w) for w in NT.derniers_avertissements]
     fautes += [("indice en toutes lettres", x) for x in re.findall(r"[A-Za-zα-ω]_\S+", texte)[:3]]
+    fautes += [("une unité de l'écran (les notes acier écrivent « kNm » et « N/mm² », dans les dessins aussi)", u) for u in ("kN·m", "MPa") if u in texte]
     petit = min(x["texte"] for x in r.note.dessins_poses)
     fautes += [("texte de dessin", petit)] if petit < JD.PLUS_PETIT["garde_corps"] else []
     for v, pt in vues:
-        lg = largeur_note(pt)
+        lg = PEINTRE.largeur_note(pt)
         fautes += [(v.aria[:40], x) for x in (ETQ.chevauchements(v, lg, pt) + ETQ.hors_de_la_vue(v, lg))[:2]]
     fautes += [("dernière ligne", b.titre, b.fin.resultat, b.taux) for g in r.page.groupes for b in g.blocs
                if b.ok is not None and serre(f"{b.fin.resultat} {b.fin.unite}").lstrip("=") != serre(b.taux)]
@@ -289,7 +290,8 @@ MUTATIONS = (
     ("la note ne dit plus ce qu'elle ne couvre pas", TX, "NON_COUVERTS", "", "défaut"),
     ("la résistance de la soudure n'est plus justifiée", TX, "developper", lambda cle, ou, subs: developper(cle.replace("soudure", ""), ou, subs), "défaut"),
     ("toutes les pièces prennent la limite des plus minces", TX.ME, "limites", lambda m, fy: limites(m, 235.0), "plat épais"),
-    ("la hauteur se mesure toujours de la platine", TX, "AU_DESSUS", {}, "scellé"))
+    ("la hauteur se mesure toujours de la platine", TX, "AU_DESSUS", {}, "scellé"),
+    ("un dessin garde les unités de l'écran", PEINTRE, "unites", lambda t: t, "latéral"))
 survivantes = []
 for nom, objet, attribut, valeur, etat in MUTATIONS:
     with O.mutant(objet, attribut, valeur):

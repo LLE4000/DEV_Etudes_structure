@@ -234,8 +234,8 @@ pixel (`mesures/2026-12-29_charte_pdf.md`).
 ### Les tailles, par gabarit
 
 Deux gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page) et la note A3
-(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier) ; et une taille à part, celle des données du
-bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
+(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier et des charges sur plancher) ; et une taille à
+part, celle des données du bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
 
 | Taille | Valeur | Ce qu'elle écrit |
 |---|---|---|
@@ -270,6 +270,9 @@ n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5)
   s'allonge donc jamais. Les notes des poutres, des dalles, du bois et du SAF s'en servent.
 - **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
   reste avec la valeur qu'elle explique.
+- **Un dessin s'imprime une fois** (01/01/2027, `Style.suite_pleine`) : la page de suite d'une planche composée par
+  `ndc_pdf/figures.py` ne répète plus le panneau de gauche ; elle prend toute la largeur, en trois colonnes de 249 pt
+  au lieu de deux de 225 pt.
 - **`ECART_COL`** (7 pt, `ndc_pdf/kit.py`) : dans un tableau, un texte calé à gauche qui suit un nombre calé à droite
   s'en écarte — moins, s'il fallait pour cela couper une ligne de plus (`ecart_col`). Les tableaux du kit A4, des notes A3
   et de la note du plancher le lisent.

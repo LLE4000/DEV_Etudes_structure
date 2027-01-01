@@ -123,8 +123,9 @@ site « Conforme » (vert pâle).
 ## 5. Ce qui n'est pas couvert
 
 - La note PDF (deux pages) : hors périmètre du site, elle reste dans Streamlit. *Révision du 09/11/2026* : elle se fait
-  désormais sur le site, par le générateur validé inchangé, deux pages par cas (`api_web/note_cas.py`,
-  docs/site/MODULES_SITE.md § 4 quinquies) ; le bouton « Note PDF » est allumé aux trois formats.
+  désormais sur le site (`api_web/note_cas.py`, docs/site/MODULES_SITE.md § 4 quinquies) ; le bouton « Note PDF » est
+  allumé aux trois formats. Depuis le 01/01/2027 : la page de garde, puis une page A3 par plancher (`CHARGES_PLANCHER.md`
+  § 9).
 - Télécharger le fichier JSON au format de l'écran Streamlit : le site n'a pas de brique « fichier à télécharger » pour un
   module (besoin commun). Le `.stab` du site porte la note entière ; le site **ouvre** le JSON de l'écran Streamlit.
 - Le glisser-déposer sur le plan : remplacé par la saisie des positions (demande du bureau). Les invites et les « toasts »
@@ -230,7 +231,8 @@ sert l'écran et la note.
   elle s'en écarte ; un nom d'engin sans place s'écrit sur deux lignes, puis par son repère, le nom entier en légende. Avant,
   « F1 · 4,0 kN/m » passait sous un plateau, « HEB 140 » sous « P2 · 50 kN ».
 - **La taille.** Le plan se compose à la taille demandée (`ctx["texte"]`, en mm du plan), la coupe et le balayage par un facteur
-  (`k`) : la note demande 6,1 pt imprimés (`peintre.a_la_taille`) — le balayage en imprimait à 2,7.
+  (`k`) : la note A3 demande 7 pt imprimés (`plancher/charges/note_a3_vues.py`, comme toutes les notes A3 ; 6,1 pt dans la
+  note A4, jusqu'au 31/12/2026) — le balayage en imprimait à 2,7.
 - **Un grand plan** : la feuille monte et s'élargit, à droite comme à gauche, avec ses textes (cotes, lettres des appuis,
   « flexion » à droite des taux ; l'origine de sa boîte peut être négative) ; les écarts entre les cotes, les lettres et les noms
   suivent leur taille ; en sens 2, un taux plus large que sa bande va une rangée plus bas que son voisin, un nom de bande une

@@ -867,7 +867,8 @@ Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son
 
 ## Points propres au lot suivant
 
-Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
+Toutes les notes acier sont au gabarit, sauf le flambement et le catalogue, qui tiennent sur une planche A4 (31/12/2026). Le
+plancher, dont les répartiteurs sont en acier, y est aussi (01/01/2027).
 
 - **Cornières** (convertie, NA4 2/7 : `docs/acier/CORNIERE_MOTEUR.md` § 16) : sa garde A3 est celle du kit,
   `document.garde(S, d, meta, lignes, avant)` — la garde des notes (`ndc_pdf.styles.Style.garde_lignes`) sans la
@@ -884,6 +885,10 @@ Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
   finit par « η = Σ » (la somme est le taux) ; une ligne identique déjà développée plus haut est reprise par son
   résultat et son renvoi. L'évaluateur indépendant lit 10⁵, 10⁷, 10⁸ et 10⁹ comme des constantes, comme 10³ et
   10⁶ (10² et 10⁴ restent le nombre 10 élevé à une puissance, comme avant).
+- **Garde-corps et charges sur plancher** (convertis le 01/01/2027 : `GARDE_CORPS.md` § 18,
+  `docs/plancher/CHARGES_PLANCHER.md` § 9) : leur document est celui des soudures (`document.des_cas` : la garde, le
+  récapitulatif de plusieurs cas, la note de chacun) et leur bandeau celui de toutes (`cartouche.bandeau`) : les
+  cornières, les profils et les soudures en avaient chacun une copie.
 - **Soudures** (converties, NA4 4/7 : `docs/acier/SOUDURES.md` § 7) : `acier/soudures/developpement.py` écrit le
   développement (le groupe, le transport en G, la force par mm, les contraintes dans le plan de gorge, chaque
   vérification) ; la colonne grise est le croquis de l'écran (la scène commune, `croquis.peindre` à l'échelle libre),

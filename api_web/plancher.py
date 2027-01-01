@@ -14,8 +14,8 @@ appui, profilé d'une filière) relancent le moteur pour chaque ligne, comme la 
 Ce que le plan cliquable de l'écran d'origine réglait à la souris (glisser un engin, un plateau, une filière, la cote
 L, le sens porteur, le nombre de hourdis, les fenêtres de chaque objet) se SAISIT ici dans le cadre Données : position
 x, y et rotation de chaque charge, répartiteur de chaque appui, élément, longueur, orientation et position de chaque
-filière ; le plan à l'échelle se redessine. La note PDF se fait sur le site (``telecharger``, api_web/note_cas.py) par le
-générateur validé de l'écran d'origine.
+filière ; le plan à l'échelle se redessine. La note PDF se fait sur le site (``telecharger``, api_web/note_cas.py), au
+gabarit A3 des notes acier (plancher/charges/note.py).
 
 L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des poutres — 12/11/2026) : à gauche la ligne
 du cas ouvert (son nom, la liste, copier, supprimer) et sept rubriques en accordéon, les mêmes numéros qu'avant (les

@@ -27,11 +27,6 @@ from typing import Dict, List, NamedTuple, Optional, Tuple
 from . import note_commune as NCO
 
 
-# ce que l'écran d'un module dit à la place des anciens champs « Identification de la note » (soudures, plancher)
-AIDE_IDENTIFICATION = ("L'en-tête et le cartouche de la note PDF portent le nom, le chantier, l'indice et la date de "
-                       "cette note du site — ceux du cartouche des dessins —, comme pour tous les modules : une seule source.")
-
-
 # le PEINTRE DES SCÈNES du kit des notes — ``schemas_peintre.peindre`` des assemblages, que les notes des soudures, des
 # garde-corps et des cornières d'appui réemploient. Chaque note le déclare elle-même, par cette liste (une seule : les
 # trois notes la citent). (28/12/2026 : il importait ``texte.py``, l'export texte du rapport détaillé de l'écran

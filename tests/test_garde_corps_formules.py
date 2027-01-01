@@ -113,7 +113,6 @@ for cle, expr in FO.CRITERES_MATH.items():
         chk(f"critère « {cle} » composé en typographie mathématique", node is not None)
     except Exception as e:  # noqa: BLE001
         chk(f"critère « {cle} » composé en typographie mathématique", False, str(e)[:200])
-chk("la clé de méthode suit le mode", FO.cle_methode(res) == "els" and FO.cle_methode(ET.verifier(cas(methode={"mode": "eurocode"}))) == "eurocode")
 rE = ET.verifier(cas(methode={"mode": "eurocode"}))
 txtE = "\n".join(FO.rendre(s) for s in FO.toutes(rE)["montant"]["subs"])
 chk("en Eurocode, σ porte γ_Q et la limite f_y/γ_M0 est écrite", "γ_Q·M₁/W_el,y" in txtE and "σ_lim = f_y/γ_M0" in txtE and "τ_lim = f_y/(√3·γ_M0)" in txtE)

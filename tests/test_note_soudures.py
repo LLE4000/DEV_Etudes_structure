@@ -41,7 +41,6 @@ from acier.soudures import developpement as DV  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
 from api_web import soudures_carte as CA  # noqa: E402
 from api_web import soudures_phrase as SP  # noqa: E402
-from api_web import commun as C  # noqa: E402
 from api_web import note_cas as NC  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 
@@ -174,11 +173,8 @@ e = ETATS[MULTI]
 donnees = S.resultat(copy.deepcopy(ETATS["tube C6 en pénétration partielle, identification saisie"]))["donnees"]
 with open(os.path.join(RACINE, "docs", "site", "MODULES_SITE.md"), encoding="utf-8") as fh:
     modules_site = " ".join(fh.read().split())
-phrase_ = 'id="sdr-phrase"' in donnees
-chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats)" + ("" if phrase_ else " : il dit d'où vient celle "
-    "de la note PDF") + " ; l'écrit suit (MODULES_SITE.md)",
-    'data-chemin="identification/' not in donnees and (phrase_ or f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees)
-    and "L'INDICE a une seule source" in modules_site, donnees.count("identification"))
+chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats) ; l'écrit suit (MODULES_SITE.md)",
+    'data-chemin="identification/' not in donnees and "L'INDICE a une seule source" in modules_site, donnees.count("identification"))
 
 
 # 4. l'option « sans les taux » de la note du site passe au générateur par le chemin du bouton (NA4 4/7 : la correspondance la

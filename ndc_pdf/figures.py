@@ -179,8 +179,10 @@ class PlancheAFigures(Encre):
     def _besoin(self, fr, v) -> float:
         """Un titre ne reste jamais seul en bas d'une colonne : il lui faut son premier élément — tous, s'ils tiennent dans la part
         de colonne que ``v["entier"]`` demande (0,5 : une demi-colonne ; 1 : une colonne)."""
-        titre, part = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne()
-        h = self._hauteur_texte(fr, v, [it for it in v["items"] if it[0] != "saut"]) if part else math.inf
+        titre, part, h = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne(), math.inf
+        if part:
+            h = self._hauteur_texte(fr, v, [it for it in v["items"] if it[0] not in ("saut", "fig")])
+            h += sum(self._hauteur_fig(fr, it) for it in v["items"] if it[0] == "fig")
         if titre + h > part:
             h = self.hauteur_premier(fr, v)
         return min(max(58.0, titre + h), self.hauteur_colonne())

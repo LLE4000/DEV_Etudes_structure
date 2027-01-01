@@ -519,12 +519,15 @@ LARGE = string_width("sans donnée", CHARTE.TEXTE, 7.0) + 4.0     # (la marge du
 
 def poses(largeur):
     """[(texte, écart au bord de sa colonne)] des textes à gauche d'un tableau « nombre | texte » du kit."""
-    d, vus = K.Doc(None, (300, 200)), []
-    vrai, d.t = d.t, lambda x, y, s_, *a_, **k_: (vus.append((s_, round(x - 100.0, 1))), vrai(x, y, s_, *a_, **k_))[1]
+    vus, vrai = [], RI.dessiner
+    RI.dessiner = lambda d_, x, y, ligne, *a_, **k_: (vus.append((RI.texte_jetons(ligne), round(x - 100.0, 1))), vrai(d_, x, y, ligne, *a_, **k_))[1]
     encres = dict.fromkeys(("ink", "mut", "acc", "rule", "ok", "ko"), "#000000")
-    K.table(d, K.Frame(50.0, 190.0, 50.0 + largeur, 10.0), [("T", 50.0, "right"), ("Source", largeur, "left")],
-            [(("num", "7,6"), ("lab", "sans donnée"))], SimpleNamespace(f_b=CHARTE.TEXTE, **encres), 7.0, 9.0)
-    return [v for v in vus if v[0] not in ("T", "7,6", "Source")]
+    try:
+        K.table(K.Doc(None, (300, 200)), K.Frame(50.0, 190.0, 50.0 + largeur, 10.0), [("T", 50.0, "right"), ("Source", largeur, "left")],
+                [(("num", "7,6"), ("lab", "sans donnée"))], SimpleNamespace(f_b=CHARTE.TEXTE, **encres), 7.0, 9.0, ms=lambda col: MS)
+    finally:
+        RI.dessiner = vrai
+    return [v for v in vus if v[0] not in ("T", "Source")]
 
 
 vus = {e: poses(LARGE + e) for e in (0.1, 3.0, 5.0, 20.0)}
