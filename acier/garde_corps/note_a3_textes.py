@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Tuple
 
 from acier import ecriture as EC
 from acier.barre.longueurs import metres
+from acier.formats import F
 from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
@@ -209,7 +210,7 @@ def hypotheses(C: Calcul) -> List[str]:
     reste = (res.get("fixation") or {}).get("reste")
     out += [ecrit(m).rstrip(".") + "." for m in res["messages"] if m != reste and not m.startswith(_MESSAGES_DITS + _A_JUSTIFIER)]
     if res.get("masse"):
-        out.append(f"Masse indicative de l'acier : {AF.effort(res['masse'], 0)} kg{plus_legere(C)}.")
+        out.append(f"Masse indicative de l'acier : {kilos(res['masse'])} kg{plus_legere(C)}.")
     return out + [NON_COUVERTS]
 
 
@@ -301,6 +302,11 @@ def montants(C: Calcul) -> Optional[Bloc]:
     return _sans_verdict("un_a_un", "Consoles une à une" if C.mur else "Montants un à un", [t])
 
 
+def kilos(x: float, nd: int = 0) -> str:
+    """Une masse écrite comme à l'écran : au kilogramme (« 24 », et non « 23,597 »), au centième par mètre de profilé."""
+    return EC.milliers(F(x, nd))
+
+
 def plus_legere(C: Calcul) -> str:
     """La section la plus légère de la bibliothèque qui tient à la place de l'élément principal, quand ce n'est pas la retenue."""
     sec = C.res.get("section_montant") or {}
@@ -309,7 +315,7 @@ def plus_legere(C: Calcul) -> str:
     best = ET.plus_leger([c for c in ET.candidats(C.cas, role, [groupe], 15.0) if c["soudable"]])
     if not best or best["section"]["nom"] == sec.get("nom"):
         return ""
-    return (f" ; la section la plus légère qui tient, comme {ET.ROLES[role]} : {ecrite(best['section']['nom'])} ({AF.effort(best['section']['masse'], 2)} kg/m, "
+    return (f" ; la section la plus légère qui tient, comme {ET.ROLES[role]} : {ecrite(best['section']['nom'])} ({kilos(best['section']['masse'], 2)} kg/m, "
             f"{CO.taux(best['taux'], True)})")
 
 

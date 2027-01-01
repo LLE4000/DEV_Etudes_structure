@@ -153,7 +153,8 @@ DIT = {
         "Sections : montants RHS 50×30×3 ; main courante RHS 50×30×3 ; barreaux Plat 30×8 tous les 110 mm, à hbas = 100 mm ; lisse basse "
         "RHS 50×25×2,5 (froid), non calculée.", "Acier S235 : fy = 235 N/mm², fu = 360 N/mm², E = 210 000 N/mm².",
         "Fixation : platine 150 × 150 × 10 mm ; soudure cordon d'angle a = 4 mm ; " + CHEVILLES,
-        "la section la plus légère qui tient, comme montant principal : CHS 48,3×2,5 (2,82 kg/m, 91,4 %).", TX.NON_COUVERTS,
+        "Masse indicative de l'acier : 99 kg ; la section la plus légère qui tient, comme montant principal : CHS 48,3×2,5 (2,82 kg/m, 91,4 %).",
+        TX.NON_COUVERTS,
         # les limites et les charges
         "usage du bureau, en service : σadm = fy/1,5, τadm = σadm/√3, k = 100 kg/(mm·cm).",
         "1 Limites S235, à l'épaisseur de chaque pièce", "Montants · Main courante · Barreaux · Platine flexion, σeq σadm = fy/1,5 = 235/1,5 156,7 "
@@ -291,6 +292,7 @@ MUTATIONS = (
     ("la résistance de la soudure n'est plus justifiée", TX, "developper", lambda cle, ou, subs: developper(cle.replace("soudure", ""), ou, subs), "défaut"),
     ("toutes les pièces prennent la limite des plus minces", TX.ME, "limites", lambda m, fy: limites(m, 235.0), "plat épais"),
     ("la hauteur se mesure toujours de la platine", TX, "AU_DESSUS", {}, "scellé"),
+    ("la masse garde une décimale que l'écran n'a pas", TX, "kilos", lambda x, nd=0: TX.EC.calculee(x, nd), "défaut"),
     ("un dessin garde les unités de l'écran", PEINTRE, "unites", lambda t: t, "latéral"))
 survivantes = []
 for nom, objet, attribut, valeur, etat in MUTATIONS:

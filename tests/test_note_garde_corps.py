@@ -6,14 +6,16 @@
   plusieurs garde-corps, les pages de chacun —, l'identification, le routeur et ses refus, les mutations, le navigateur ;
 - PARITÉ avec l'écran du site, cas par cas : le calcul que la note refait (``Calcul``) rend les taux, statuts, gouvernants et
   profils du moteur de l'écran ; le verdict, chaque taux et chaque profil du tableau Résultat, chaque résultat des fenêtres de
-  calcul s'écrivent dans les pages du cas. La note écrit un taux à une décimale ; l'écran, à l'entier, sans quitter sa bande de
-  couleur (94,57 % → « 94 % »).
+  calcul s'écrivent dans les pages du cas ; la masse d'acier s'y écrit comme à l'écran (« 24 kg » ; trouvé le 01/01/2027 par la garde
+  des nombres : « 23,597 kg »). La note écrit un taux à une décimale ; l'écran, à l'entier, sans quitter sa bande de couleur
+  (94,57 % → « 94 % »).
 
 Ce que dit la page, ses dessins et ses variantes : tests/test_garde_corps_note.py.
 
     python3 tests/test_note_garde_corps.py
 """
 import copy
+import html
 import os
 import re
 import sys
@@ -106,6 +108,10 @@ for nom, e in ETATS.items():
                 bords.add((txt, CO.taux(el["taux"], el["taux"] <= 1.0)))
             if el["cle"] in ET.ROLES and ecrite(piece) not in p:
                 ecarts.append((nom, i, nom_l, "profil", piece))
+        # la masse, telle que l'écran l'écrit
+        masse = re.search(r"Masse de l'acier\D*([\d\s]+)kg", html.unescape(re.sub(r"<[^>]+>", " ", r["resultat"])))
+        if not masse or f"Masse indicative de l'acier : {O.norm(masse[1]).strip()} kg" not in p:
+            ecarts.append((nom, i, "masse", masse and masse[1], site.get("masse")))
         # chaque résultat des fenêtres de calcul
         colle = serre(p)
         for fx, res in O.resultats_fenetres(r["volets"]):
@@ -117,7 +123,7 @@ for nom, e in ETATS.items():
             if serre(lu) not in colle and "k équivalent" not in fx:
                 ecarts.append((nom, i, "fenêtre", res, fx[:80]))
 chk(f"parité : {n_cas} garde-corps, {n_lignes} lignes du résultat, {n_fx} résultats des fenêtres de calcul — la note écrit les taux, "
-    "statuts, gouvernants, profils, efforts et formules de l'écran", not ecarts and n_cas >= 11 and n_fx >= 400, ecarts[:6])
+    "statuts, gouvernants, profils, efforts, formules et masse de l'écran", not ecarts and n_cas >= 11 and n_fx >= 400, ecarts[:6])
 chk("en bord de bande, l'écran tient sa couleur et la note écrit le taux, jamais « 100,0 % » au-delà de 100 : 94,57 % et 100,009 %",
     bords == {("94 %", "94,6 %"), ("101 %", "100,1 %")}, bords)
 
