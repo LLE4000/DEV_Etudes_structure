@@ -285,8 +285,9 @@ def pas_encore(doc, motif):
 
 # les cas de la règle : (genre, saisies, lignes d'une page, [(nombre, motif)] attendus)
 CAS = [
-    ("garde_corps", [0.675, 1100], ["V = 0,675 kN, M = 0,07 kN·m (efforts de calcul)"], [("0,07", MOTIF_PETITE)]),
-    ("garde_corps", [0.675, 1100], ["V = 0,675 kN, M = 0,0675 kN·m (efforts de calcul)"], []),
+    # (01/01/2027 — le juge SUIT : l'exemple venait de la note A4 du garde-corps, qui n'existe plus ; la même phrase, à la poutre)
+    ("poutre", [0.675, 1100], ["V = 0,675 kN, M = 0,07 kN·m (efforts de calcul)"], [("0,07", MOTIF_PETITE)]),
+    ("poutre", [0.675, 1100], ["V = 0,675 kN, M = 0,0675 kN·m (efforts de calcul)"], []),
     ("garde_corps", [0.05], ["g = 0,05 kN/m"], []),                                     # une saisie
     ("garde_corps", [], ["V = 0,51 kN, M = 0,57 kN·m", "V = 0,514 kN"], [("0,51", MOTIF_DEUX_PRECISIONS)]),
     ("garde_corps", [], ["largeur d'influence 1 028,571 mm"], [("1 028,571", MOTIF_TROP)]),
