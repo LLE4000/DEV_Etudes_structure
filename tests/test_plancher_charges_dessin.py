@@ -10,7 +10,7 @@ Ce que la suite prouve, sur les états du parcours du module et trois états dur
 éléments sur 14,5 m, un élément sur 2 m), à l'écran et à la taille de la note :
   1. aucune étiquette sans place (``REFUS``), aucune sur une autre, aucune hors de la feuille ;
   2. chaque appui, charge, filière et engin a son nom sur le plan ;
-  3. les textes des trois dessins de la note s'impriment à ``TEXTE_DESSIN`` (6,1 pt) au moins, à toute largeur de colonne ;
+  3. à toute largeur de colonne, le plan se compose avec des textes lisibles (le gabarit A3, ``acier/note_a3/dessins.tailler`` : 7 pt) ;
   4. MUTATION (en mémoire) : la règle de place éteinte (chaque étiquette à sa première place) rougit.
   5. (27/12/2026) la cote de portée garde de l'air au-dessus de ses capitales ; le bandeau du balayage et le plan dessous se composent
      pour leur place RÉELLE (la feuille moins les marges de « .chp-vue » : copie nommée de la feuille de style) — une MUTATION chacun.
@@ -30,12 +30,14 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, ICI)
 
 import compositions_dessin as CD  # noqa: E402
+from acier.note_a3.dessins import tailler  # noqa: E402
+from acier.note_a3.feuille import L_GAUCHE, PAD  # noqa: E402
 from api_web import dessin_formats as DF  # noqa: E402
 from api_web import dessin_plancher as DPL  # noqa: E402
 from api_web import plancher as PLW  # noqa: E402
 from api_web import routeur  # noqa: E402
 from plancher.charges import dessin as DS  # noqa: E402
-from plancher.charges import peintre as PT  # noqa: E402
+from plancher.charges import note_a3_vues as VU  # noqa: E402
 from rdm import placement as PL  # noqa: E402
 
 OK, KO = [], []
@@ -156,15 +158,14 @@ def main():
     petits, ko, n = [], {}, 0
     for quoi, ctxs in (("écran", ecran), ("note", note)):
         for i, ctx in enumerate(ctxs):
-            for w, h in ((330.0, 420.0), (240.0, 300.0), (240.0, 1e6)):
-                s = PT.a_la_taille(lambda t, c=ctx: DS.plan({**c, "texte": t})[0], w, h)
-                vb = [float(x) for x in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
-                e = min(w / vb[2], h / vb[3])
+            for w, h in ((L_GAUCHE - 2 * PAD, 420.0), (275.0, 345.0), (275.0, 1e6)):
+                pose = tailler([VU.plan(ctx)], VU.DESSINATEUR, w, h)
+                s, e = pose.dessins[0].svg, VU.DESSINATEUR.echelle(pose.dessins[0], w, pose.hauteurs[0])
                 petits += [(quoi, i, w, t, round(f * e, 2)) for t, f, _b in boites(s) if f * e < 6.0]
                 x, n = fautes(s, e), n + 1
                 if x:
                     ko[f"{quoi} {i} · {w:.0f}×{h:.0f}"] = x[:3]
-    chk(f"{n} plans aux tailles de la note (colonnes de 330 et 240 pt) et du téléphone (la même échelle, hauteur libre) : aucun texte sous "
+    chk(f"{n} plans à la colonne de la note A3 (300 pt) et à l'échelle du téléphone (275 pt pour 7 pt : 354 px pour 9 px), hauteur comptée ou libre : aucun texte sous "
         "6 pt, aucun sur un autre, aucun hors de la feuille — la cote de gauche comprise", not petits and not ko, (petits[:4], dict(list(ko.items())[:6])))
     place = DS._Etiquettes._place
     DS._Etiquettes._place = lambda self, fs, w, h, places, rayon: places[0]

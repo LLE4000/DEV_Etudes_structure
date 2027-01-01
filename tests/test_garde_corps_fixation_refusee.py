@@ -12,7 +12,7 @@ Ce qui fait foi : la RELATION, balayée sur des fixations refusées, violées et
     la couleur de son plus grand taux sinon ;
 et le garde-corps n'est jamais plus favorable que sa fixation.
 
-1. les huit refus du constat, deux de plus (soudé sur un plat ; les deux pièces refusées) ;
+1. les huit refus du constat, trois de plus (soudé sur un plat ; les deux pièces refusées ; une gorge nulle) ;
 2. la relation, sur 60 fixations saisies ;
 3. la règle violée sous 100 % : une console murale en Plat 50 × 10 soudée par un tronçon de 40 mm par côté.
 
@@ -105,6 +105,9 @@ REFUS = [
     ("Eurocode, gorge de 2 mm", [("methode/mode", "eurocode"), GORGE_2], [SOUDURE]),
     ("soudé sur un plat, gorge de 2 mm (rien d'autre à vérifier)", [("fixation/type", "soudee"), GORGE_2], [SOUDURE]),
     ("gorge de 2 mm et platine de 60 mm", [GORGE_2, ("fixation/platine/bp", "60")], [SOUDURE, PLATINE]),
+    # (01/01/2027 — TROUVÉ en relisant les messages que la note doit dire : sans gorge, la réduction d'un cordon long divisait par zéro, l'écran ne
+    #  montrait plus que « float division by zero »)
+    ("latérale, gorge nulle", [("fixation/type", "laterale"), ("fixation/soudure/a", "0")], [SOUDURE]),
 ]
 
 print("=== 1. Une pièce refusée : le bloc le dit et la nomme ===")

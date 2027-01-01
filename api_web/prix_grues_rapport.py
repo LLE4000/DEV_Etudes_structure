@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Le RAPPORT PDF du module « Prix des grues » (cahier § 11.1, § 11.2) — la même boîte à outils que les notes de calcul du
-site (ndc_pdf : reportlab, les polices du site), prix HTVA :
+site (ndc_pdf : reportlab, les polices du site), prix HTVA. Sa page de garde est celle de toutes les notes (``ndc_pdf.styles`` ;
+01/01/2027, le propriétaire : « page de garde, je la mettrai à chaque fois ») ; puis :
 
 - le rapport d'UNE grue (1 à 2 pages) : l'en-tête (projet, repère, grue, loueur, catalogue, dates, date d'impression,
   écusson), les hypothèses (mois, jours facturés, jours du grutier, heures par jour, châssis, conduite, fondation, prix du
@@ -14,20 +15,25 @@ site (ndc_pdf : reportlab, les polices du site), prix HTVA :
 L'écusson est dans l'en-tête, la légende des écussons en bas de chaque page (lisible imprimée en noir et blanc : chaque
 écusson a son pictogramme). Rien n'est calculé ici : ``grues.prix.calcul`` rend tout."""
 import datetime as dt
-from typing import Dict, List, Optional, Sequence
+from functools import partial
+from typing import Callable, Dict, List, Optional, Sequence
 
 from grues.prix import base as B
 from grues.prix import calcul as K
 from grues.prix import ecussons as E
 from grues.prix import valeurs as V
 from ndc_pdf import charte as CHARTE
+from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, hx, mix
+from ndc_pdf.styles import Encre
 
+from . import note_commune as NCO
 from . import prix_grues_commun as PC
 from . import prix_grues_textes as TX
 
+TITRE = "Prix des grues"
 A4 = (595.28, 841.89)
 MARGE = 38.0
 F, FB = CHARTE.TEXTE, CHARTE.GRAS
@@ -444,22 +450,42 @@ def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr:
         d.t(xr, fr.y, _txt(f"INCOMPLET – {raison}"), FB, 9, "#c0392b", "right")
 
 
+class Garde(Encre):
+    LEGENDE_GARDE = "Prix hors TVA. La pastille : l'écusson du prix (à jour, à vérifier, pas à jour, manquant)."
+
+
+def _pages(dessiner: Callable) -> int:
+    """Le nombre de pages d'une partie, dessinée à blanc : le sommaire de la garde les numérote avant elles."""
+    brouillon = Doc(None, A4)
+    dessiner(brouillon)
+    return brouillon.n
+
+
 def pdf(base: Dict, etat: Dict, infos: Optional[Dict], projet_entier: bool, aujourdhui: dt.date) -> bytes:
-    """Le rapport (octets) : la grue ouverte, ou le projet entier (la synthèse puis chaque grue calculée)."""
+    """Le rapport (octets) : la garde, puis la grue ouverte, ou le projet entier (la synthèse puis chaque grue calculée)."""
     infos = infos or {}
     # l'identification de la note (la règle commune des notes du site : tests/test_note_identification.py) : le chantier
-    # et le nom, la date, l'indice — sur l'en-tête de CHAQUE page
+    # et le nom, la date, l'indice — sur la garde et sur l'en-tête de CHAQUE page
     projet = " · ".join(x for x in (str(infos.get("chantier") or "").strip(), str(infos.get("nom") or "").strip()) if x) or "Projet"
     indice = str(infos.get("indice") or "").strip()
     date_impr = (str(infos.get("date") or "").strip() or aujourdhui.strftime("%d/%m/%Y")) + (f" · indice {indice}" if indice else "")
     calculs = [K.calculer(base, g, aujourdhui) for g in etat["grues"]]
-    choisies = list(range(len(etat["grues"]))) if projet_entier else [etat["actif"]]
-    if not any(calculs[i]["pret"] for i in choisies):
+    choisies = [i for i in (range(len(etat["grues"])) if projet_entier else [etat["actif"]]) if calculs[i]["pret"]]
+    if not choisies:
         raise ValueError("choisir d'abord une grue (le rapport n'a rien à imprimer)")
-    d = Doc(None, A4, title=f"Prix des grues - {projet}")
-    if projet_entier:
-        page_projet(d, etat, calculs, projet, date_impr)
-    for i in choisies:
-        if calculs[i]["pret"]:
-            page_grue(d, base, etat["grues"][i], calculs[i], projet, date_impr)
+
+    def ligne(g: Dict, r: Dict) -> Dict:
+        return dict(titre=_txt(" — ".join(x for x in (g.get("repere"), r.get("modele")) if x)),
+                    sous=_txt(f"{r.get('loueur') or '—'} · {_periode_txt(r)} · {PC.euros(r['total_arrondi'])}"),
+                    etat=E.LIBELLES.get(r["ecusson"], ""), couleur=COULEURS.get(r["ecusson"], MUT))
+    synthese = partial(page_projet, etat=etat, calculs=calculs, projet=projet, date_impr=date_impr)
+    grues = [(ligne(etat["grues"][i], calculs[i]), partial(page_grue, base=base, g=etat["grues"][i], r=calculs[i], projet=projet,
+                                                          date_impr=date_impr)) for i in choisies]
+    doc = ndc_data.construire_doc(NCO.infos_doc(NCO.nom_note(infos, None, TITRE), infos, TITRE), aujourdhui.strftime("%d/%m/%Y"))
+    d = Doc(None, A4, title=f"{TITRE} - {projet}")
+    d.new_page(A4)
+    Garde().garde_lignes(d, dict(doc, titre=TITRE), [dict(l, pages=_pages(p)) for l, p in grues],
+                         avant=[dict(titre="Synthèse du projet", pages=_pages(synthese))] if projet_entier else None)
+    for dessiner in ([synthese] if projet_entier else []) + [p for _l, p in grues]:
+        dessiner(d)
     return d.octets()

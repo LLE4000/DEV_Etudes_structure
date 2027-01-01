@@ -17,8 +17,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
 from acier.garde_corps import bibliotheque as BI  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
@@ -27,6 +25,7 @@ from acier.garde_corps import membres as ME  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
 from api_web import routeur as R  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 OK, KO = [], []
 
@@ -60,9 +59,8 @@ def saisir(*pas, etat=None):
 
 
 def texte_note(c):
-    pdf = NT.generer_note(ET.nouvel_etat(), c, {"nom_projet": "Audit", "partie": "GC", "indice": "A", "date": "28/11/2026"})
-    d = pymupdf.open(stream=pdf, filetype="pdf")
-    return " ".join(" ".join(p.get_text().replace(" ", " ").split()) for p in d)
+    """Ce que la note PDF du garde-corps écrit. (01/01/2027 — la suite SUIT la note A3 : le cas et l'endroit sous le titre de chaque chapitre.)"""
+    return texte_du_cas(NT.generer_note(ET.nouvel_etat(), c, {"nom_projet": "Audit", "partie": "GC", "indice": "A", "date": "28/11/2026"}))
 
 
 def troncons(*ls):
@@ -109,7 +107,7 @@ c02s = cas(geometrie={"debut": "mur", "fin": "mur", "troncons": troncons((3600.0
 r02s = ET.verifier(c02s)
 chk("GC-E04 · sans montant 3,60 m + Q = 1 kN : chaque mur reprend H = 0,90 → 1,90 kN (Q contre le mur), nommé par le moteur et lu par la note",
     [round(x["H"]) for x in r02s["reactions_murs"]] == [1900, 1900] and "il reprend H = 1,90 kN" in " ".join(r02s["messages"])
-    and NT.Calcul(ET.nouvel_etat(), c02s).reactions_murs()[0][1] == 1.9, r02s["reactions_murs"])
+    and "il reprend H = 1,90 kN" in texte_note(c02s), r02s["reactions_murs"])
 
 print("\n=== GC-E01 · une soudure refusée ne disparaît plus (non conservatif, critique) ===")
 r_e01 = ET.verifier(cas(fixation={"soudure": {**FX.fixation_defaut()["soudure"], "a": 2.5}}))
@@ -242,8 +240,8 @@ print("\n=== GC-10 · la note : une ligne d'efforts par pièce de l'ancrage (coh
 t10 = texte_note(cas("murale", charges={"categorie": "C5"}))
 chk("GC-10 · murale C5 : « Gouverne : cas 1 … N = 0,00 kN, V = 0,45 kN » (les efforts du cas 2 de la soudure) → « Soudure — gouverne : cas 2 … V = 0,45 kN » "
     "et « Platine — gouverne : cas 1 … N = 2,70 kN (traction) »",
-    "Soudure — gouverne : cas 2 · qv seule · à la platine de la console C2 : N = 0,00 kN, V = 0,45 kN" in t10
-    and "Platine — gouverne : cas 1 · qh seule · à la platine de la console C2 : N = 2,70 kN (traction)" in t10, re.findall(r".ouverne : cas \d[^(]*", t10))
+    re.search(r" Soudure · [^%]* % Cas 2 · qv seule ; à la platine de la console C2 : N = 0,00 kN, V = 0,45 kN", t10)
+    and re.search(r" Platine 150 × 150 × 10 [^%]* % Cas 1 · qh seule ; à la platine de la console C2 : N = 2,70 kN \(traction\)", t10), re.findall(r"Cas \d · [^(]*", t10))
 
 print("\n=== GC-11 · entraxes imposés : une virgule décimale n'invente plus une travée de 5 mm ===")
 e11 = G.nouvel_etat()
@@ -375,8 +373,8 @@ chk("GC-16 · murale C5 : l'écran listait « Q r 0,5 kN · q r 0,5 kN/m² » �
     and d16 and not any("remplissage" in x for x in d16) and any("verticale" in x for x in d16) and any("horizontale" in x for x in d16)
     and "Q<sub>r</sub>" in f16b and "q<sub>r</sub>" in f16b and sum("remplissage" in x for x in d16b) == 4, (d16, d16b))
 t16 = texte_note(cas("murale", charges={"categorie": "C5"}))
-chk("GC-16 · la note : « quatre cas de charge » et les lignes Qr, qr → « deux cas de charge », sans Qr ni qr (titre, élévation, règle des cas)",
-    "deuxcasdecharge" in t16.replace(" ", "") and "quatre cas" not in t16 and "charge ponctuelle horizontale sur le remplissage" not in t16
+chk("GC-16 · la note : « quatre cas de charge » et les lignes Qr, qr → deux charges, qh et qv, sans Qr ni qr (le tableau, l'élévation, la règle des cas, les notations)",
+    "1 qh — " in t16 and "2 qv — " in t16 and not re.search(r"\b[Qq]r\b", t16) and "charge ponctuelle horizontale sur le remplissage" not in t16
     and "pression horizontale répartie sur le remplissage" not in t16)
 
 print("\n=== GC-E21 · refus de hauteur : un message, pas de masse ===")

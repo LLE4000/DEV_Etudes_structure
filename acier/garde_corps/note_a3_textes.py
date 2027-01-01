@@ -22,7 +22,7 @@ from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
-from acier.note_a3.developpement import Developpement, Fin, Limite, Sub, SubEcart, SubFixe, Taux, valeur
+from acier.note_a3.developpement import Developpement, Fin, Limite, Sub, SubEcart, SubFixe, Taux, saisie, valeur
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.profiles.designation import ecrite
 from acier.soudures import affichage as AF
@@ -42,11 +42,11 @@ STATUTS = {ET.OK: ("CONFORME", "ok"), ET.ATTENTION: ("CONFORME · ATTENTION", "a
 A_VERIFIER = ("À VÉRIFIER", "att")       # (second audit, 23/12/2026) le moteur nomme ce qui empêche de conclure (``a_verifier``)
 MODES = {ME.ELS: "Vérification à l'ELS", ME.EUROCODE: "Eurocode (ELU)"}
 REFERENCES = ("Références : EN 1991-1-1 §6.4, Tab. 6.12 et son ANB · NBN B 03-004 (garde-corps de bâtiments) · EN 1993-1-1 §6.2, §6.3.2 · "
-              "EN 1993-1-8 §4.5.3, §6.2.4, §6.2.6.5, Tab. 3.4 et 6.6 · EN 1992-4 §7.2.2, §7.2.3 · usage du bureau, en service : σadm = fy/1,5, "
-              "τadm = σadm/√3, k = 100 kg/(mm·cm).")
-NOTATIONS = ("Notations : qh, qv : charges linéaires sur la main courante ; Qr, qr : charge ponctuelle et pression sur le remplissage ; strib : "
-             "longueur tributaire ; Z, Ft, Fv : traction de la rangée, traction et cisaillement d'un ancrage ; ex, ey : entraxes des ancrages ; "
-             "x : diviseur de la limite de flèche.")
+              "EN 1993-1-8 §4.5.3, §6.2.4, §6.2.6.5, Tab. 3.4 et 6.6 · EN 1992-4 §7.2.2, §7.2.3")
+USAGE = " · usage du bureau, en service : σadm = fy/1,5, τadm = σadm/√3, k = 100 kg/(mm·cm)"          # (d'une vérification à l'ELS)
+# (les charges, qh à qr, sont nommées par leur tableau)
+NOTATIONS = ("Notations : strib : longueur tributaire ; Z, Ft, Fv : traction de la rangée, traction et cisaillement d'un ancrage ; ex, ey : entraxes "
+             "des ancrages ; x : diviseur de la limite de flèche.")
 NON_COUVERTS = ("Non couverts : béton sous la platine et ruines du béton d'ancrage, chocs, fatigue, flambement et déversement du montant, vent sur un "
                 "remplissage plein, hauteur et ouvertures réglementaires.")
 # la hauteur des rangées de la colonne grise (pt, au plus) : l'élévation et le plan, puis les coupes et les détails
@@ -54,7 +54,8 @@ H_VUE, H_COUPES = 230.0, 180.0
 GROUPES = {"montant": "Montants", "console": "Consoles", "lisse": "Main courante", "barreau": "Remplissage", "lisse_inter": "Remplissage",
            "soudure": "Fixation", "ancrage": "Fixation", "platine": "Fixation"}
 BLOCS = {"montant": "montant", "console": "console", "lisse": "lisse", "barreau": "barre", "lisse_inter": "barre"}
-LIMITES = ("σ_adm", "τ_adm", "σ_lim", "τ_lim")   # (le chapitre 1 les donne)
+LIMITES = ("σ_adm", "τ_adm", "σ_lim", "τ_lim")   # (le chapitre 1 les donne ; la soudure a la sienne, k·g/10)
+AU_DESSUS = {"scellee": "du scellement", "soudee": "du plat existant"}        # (d'où la hauteur se mesure ; sinon, de la platine)
 _MESSAGES_DITS = ("Refus", "Hauteur non saisie", "Sans montant", ET.A_VERIFIER)     # (la conclusion ; l'hypothèse de la hauteur)
 _A_JUSTIFIER = ("Remplissage en panneau", "Ancrage de la main courante dans le mur")
 
@@ -91,17 +92,18 @@ class Calcul:
         return A_VERIFIER if s in (ET.OK, ET.ATTENTION) and self.res.get("a_verifier") else STATUTS[s]
 
     def gouvernant(self) -> str:
-        """Ce qui dimensionne : « Montant principal M2 · RHS 50×30×3 · flèche · cas 1 · qh seule »."""
+        """Ce qui dimensionne : « Montant principal M2 · RHS 50×30×3 · flèche · cas 1 · qh seule » ; rien quand le calcul est refusé."""
         g = self.res.get("gouvernant")
-        if not g:
+        if not g or self.res["statut"] == ET.REFUS:
             return ""
         e = next(x for x in self.res["elements"] if x["cle"] == g["cle"])
         crit = ME.critere_texte(g["critere"]) if g["cle"] in BLOCS else g["critere"]
         return ecrit(" · ".join([x for x in (nom_element(e), crit, cas_de(e["detail"])) if x]))
 
     def eta_max(self) -> str:
+        """Le taux maximal ; rien quand le calcul est refusé : les pièces calculées gardent le leur, l'ouvrage n'en a pas."""
         t = self.res.get("taux_max")
-        return "" if t is None else CO.taux(t, t <= 1.0)
+        return "" if t is None or self.res["statut"] == ET.REFUS else CO.taux(t, t <= 1.0)
 
 
 def nom_element(e: Dict) -> str:
@@ -129,24 +131,31 @@ def _trib(t: float) -> str:
 
 # ------------------------------------------------------------------ les lignes de calcul
 def ligne_calcul(s: Sub) -> Sub:
-    """Une substitution de l'écran, écrite pour la note : ses indices en ligne, son résultat aux mêmes décimales."""
+    """Une substitution de l'écran, écrite pour la note : ses indices en ligne, son résultat aux mêmes décimales ; sans décimales imposées
+    (une flèche admissible saisie, 10,1234 mm), les quatre chiffres du terme qui la reprend."""
     vals = {k: (ecrit(v[0]), *v[1:]) for k, v in (s.vals or {}).items()}
     if s.nd == -1:
         return Taux(ecrit(s.nom), s.template, vals, s.res, "", -1, s.res <= 1.0)
+    if s.nd is None:
+        return Sub(ecrit(s.nom), s.template, vals, s.res, s.unit)
     return SubEcart(ecrit(s.nom), s.template, vals, s.res, s.unit, s.nd, decimales=EC.decimales_utiles(s.res, s.nd or 0))
 
 
 def _membre(s: Sub, expression: str, unite: str) -> Sub:
-    """Un membre du quotient d'un taux : ses symboles joints (« χLT·σadm »), leur produit."""
+    """Un membre du quotient d'un taux : ses symboles joints (« χLT·σadm »), leur produit ; un terme seul, à ses propres décimales (la flèche
+    admissible saisie, 10,125 mm)."""
     cles = [k for k in s.vals if re.search(rf"\b{k}\b", expression)]
     v = math.prod(s.vals[k][1] for k in cles)
+    if len(cles) == 1 and len(s.vals[cles[0]]) > 2:
+        return saisie(s.vals[cles[0]][0], v, unite, s.vals[cles[0]][2])
     return valeur("·".join(s.vals[k][0] for k in cles), max(v, 0.0) if expression.startswith("max(") else v, unite)
 
 
 def developper(cle: str, ou: str, subs: List[Sub]) -> Developpement:
     """Les lignes d'un élément et sa DERNIÈRE : le taux qui le dimensionne, le plus grand des siens — son sollicitant et son résistant vont
-    au récapitulatif. Ni la ligne « η = max(…) » de l'écran, qui répéterait ce taux, ni les limites du chapitre 1."""
-    lignes = [ligne_calcul(s) for s in subs if s.nom not in LIMITES and not s.nom.startswith("k équivalent")
+    au récapitulatif. Ni la ligne « η = max(…) » de l'écran, qui répéterait ce taux, ni les limites du chapitre 1 ; ni la comparaison du k du
+    bureau à l'Eurocode, qui ne vérifie rien."""
+    lignes = [ligne_calcul(s) for s in subs if (cle == "soudure" or s.nom not in LIMITES) and not s.nom.startswith("k équivalent")
               and not (s.nom == "η" and s.template.startswith("max("))]
     pire = max((s for s in lignes if s.nd == -1), key=lambda s: s.res)
     a, sep, b = (pire.template or "").partition("/")
@@ -175,7 +184,7 @@ def hypotheses(C: Calcul) -> List[str]:
     elif geo.get("laterale"):
         out = [f"{H} au-dessus de la dalle ; les montants descendent de dh = {mm(geo['d_h'])} mm jusqu'au haut de la platine."]
     else:
-        out = [f"{H} au-dessus de la platine."]
+        out = [f"{H} au-dessus {AU_DESSUS.get(C.cas['fixation'].get('type'), 'de la platine')}."]
     if (res.get("lisse") or {}).get("section"):
         pieces.append(f"main courante {ecrite(res['lisse']['section']['nom'])}")
     if rp.get("type") == "barreaux" and rp.get("section"):
@@ -261,7 +270,8 @@ def charges(C: Calcul) -> Bloc:
     cumul = bool(res["charges"].get("cumul"))
     ou = ("qh et qv agissent ensemble (cas 1 + 2)" if cumul else "Chaque charge agit seule : un cas par charge") + " ; le pire gouverne"
     if remplissage:
-        ou += ". Qr (cas 3) charge le remplissage seul ; qr (cas 4), le remplissage, puis la main courante, les montants et leur fixation"
+        ou += ". Qr (cas 3) charge le remplissage seul ; qr (cas 4), le remplissage, puis la main courante"
+        ou += "" if C.sans_montant else ", les montants et leur fixation"
     if res["methode"]["mode"] != ME.ELS:
         ou += f" ; charges × γQ = {EC.saisie(res['methode'].get('gamma_Q', 1.5))}, flèche sous charges de service"
     lignes = [Tableau(["N°", "Charge", "Valeur", "Origine"], rows, droite=(0, 2), largeurs=[0.06, 0.46, 0.14, 0.34])]
@@ -317,7 +327,7 @@ def _ou_section(C: Calcul, e: Dict, bloc: Dict) -> str:
         donnees = f"{long_}, {tributaires(v)}, console encastrée {'dans le mur' if cle == 'console' else 'en pied'}"
         if v["coin"]:
             tourne = cle == "console" or res["geometrie"].get("laterale") or abs(res["montant"]["section"]["Wel_y"] - res["montant"]["section"]["Wel_z"]) > 1e-9
-            donnees += " ; à l'angle, " + ("vérifié dans les deux orientations" if tourne else "deux directions")
+            donnees += " ; à l'angle, " + (f"vérifié{'e' if cle == 'console' else ''} dans les deux orientations" if tourne else "deux directions")
     elif cle == "lisse":
         li, v = res["lisse"], e["detail"]
         cont = li["appuis"] == "continue" and li["n_travees"] >= 2
@@ -375,7 +385,7 @@ def chapitre(C: Calcul, e: Dict) -> Bloc:
         ref = ("EN 1993-1-8 Tab. 3.4" if "As" in r else "EN 1992-4 §7.2") if cle == "ancrage" else "EN 1993-1-8 §6.2"
     if not any(s.nd == -1 for s in subs):                  # (la platine sans flexion : des boulons au nu du montant)
         return _sans_verdict(cle, nom_element(e), CO.lignes(Developpement(cle, "", [ligne_calcul(s) for s in subs], None), False), CO.majuscule(ou), ref)
-    return CO.bloc(developper(cle, ou, subs), cle, nom_element(e), ref, e["taux"], e["taux"] <= 1.0, False, gouverne=cle == C.res["gouvernant"]["cle"])
+    return CO.bloc(developper(cle, ou, subs), cle, nom_element(e), ref, e["taux"], e["taux"] <= 1.0, False, gouverne=bool(C.gouvernant()) and cle == C.res["gouvernant"]["cle"])
 
 
 def groupes(C: Calcul) -> List[Groupe]:
@@ -398,8 +408,9 @@ def reserves(C: Calcul) -> List[Tuple[str, bool]]:
     out = [(ecrit(m), True) for m in res["messages"] if m.startswith("Refus")][1 if res["statut"] == ET.REFUS else 0:]
     out += [("À vérifier : " + ecrit(x), False) for x in res.get("a_verifier") or []]
     reste = (res.get("fixation") or {}).get("reste")
-    return [(t[:1].upper() + t[1:] + ("" if t.endswith(".") else "."), b)
-            for t, b in out + [(ecrit(m), False) for m in res["messages"] if m == reste or m.startswith(_A_JUSTIFIER)]]
+    out += [(ecrit(m), False) for m in res["messages"] if m == reste or m.startswith(_A_JUSTIFIER)]
+    out += [(ET.LISSE_BASSE_MURS, False)] if any(ET.LISSE_BASSE_MURS in m for m in res["messages"]) else []
+    return [(t[:1].upper() + t[1:] + ("" if t.endswith(".") else "."), b) for t, b in out]
 
 
 def conclusion(C: Calcul) -> Conclusion:
@@ -432,10 +443,11 @@ def ligne_recap(C: Calcul) -> RC.Element:
 # ------------------------------------------------------------------ la page
 def vues(C: Calcul) -> List:
     """La colonne grise : l'élévation, la vue en plan (à plusieurs tronçons : droit, elle répète l'élévation), la coupe A-A et les cordons (la
-    section, sans eux : une fixation scellée, une platine latérale, dont la vue de face les montre), la platine et sa coupe."""
+    section, sans eux : une fixation scellée, une soudure refusée avant son calcul, une platine latérale, dont la vue de face les montre), la
+    platine et sa coupe."""
     troncons = [e for e in C.res["geometrie"]["entraxes"] if e]
     soudure = ((C.res.get("fixation") or {}).get("soudure") or {}).get("res") or {}
-    seconde = "cordons" if soudure.get("config") not in (None, "C8") else "section"
+    seconde = "cordons" if "efforts" in soudure and "pieces" in soudure and soudure["config"] != "C8" else "section"
     plan = VU.du_cas(C.res, C.vues, "Vue en plan", [("plan", 1.0)], H_VUE) if len(troncons) > 1 else []
     return (VU.du_cas(C.res, C.vues, "Élévation" + (" développée" if len(troncons) > 1 else ""), [("elevation", 1.0)], H_VUE) + plan
             + VU.du_cas(C.res, C.vues, f"Coupe A-A et {seconde}", [("coupe", 0.58), (seconde, 0.42)], H_COUPES)
@@ -449,8 +461,9 @@ def page(C: Calcul, doc: Dict) -> Page:
     n_recap = CO.numeroter(chapitres, gr)
     verifies = [replace(g, blocs=[b for b in g.blocs if b.ok is not None]) for g in gr]
     mot, couleur = C.statut()
-    eta, gouverne = C.eta_max(), C.gouvernant()
+    eta, gouverne, mode = C.eta_max(), C.gouvernant(), C.res["methode"]["mode"]
     fin = [(f"Taux maximal {eta} — dimensionnant : {gouverne}", C.res["taux_max"] <= 1.0)] if eta else []
-    return Page(titre=f"{TITRE} — {C.cas['nom']}", bandeau=CAR.bandeau(doc, C.titre(), mot, couleur, eta, gouverne, MODES[C.res["methode"]["mode"]]),
+    return Page(titre=f"{TITRE} — {C.cas['nom']}", bandeau=CAR.bandeau(doc, C.titre(), mot, couleur, eta, gouverne, MODES[mode]),
                 conclusion=dessin_conclusion(conclusion(C)), vues=vues(C), dessinateur=VU.DESSINATEUR, hypotheses=hypotheses(C), chapitres=chapitres,
-                groupes=gr, recap=CO.recap(verifies, False), recap_fin=fin, pied=[REFERENCES, NOTATIONS], num_recap=n_recap, doc=doc)
+                groupes=gr, recap=CO.recap(verifies, False), recap_fin=fin,
+                pied=[REFERENCES + (USAGE if mode == ME.ELS else "") + ".", NOTATIONS], num_recap=n_recap, doc=doc)

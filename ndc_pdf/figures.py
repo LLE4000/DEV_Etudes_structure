@@ -87,7 +87,7 @@ def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None, 
 
 
 class PlancheAFigures(Encre):
-    planche_suite = True
+    planche_suite = suite_pleine = True
     S_ENT = 5.6                    # pt : l'en-tête des tableaux (celui de ``kit.table``)
     TITRE_ESPACE = 0.6             # pt entre les lettres du titre d'une figure
     TITRE_MINI = 9.0               # pt : le titre d'une page n'est pas réduit plus bas
@@ -114,13 +114,14 @@ class PlancheAFigures(Encre):
         larges = () if suite else sec.get("larges", ())
         if not larges:
             return super()._page_planche(d, doc, sec, ms, suite)
-        une = dict(sec, n_cols=1)
+        une, reste = dict(sec, n_cols=1), sec
         C, cadre = super()._page_planche(d, doc, une, ms)
 
         def suivante():
-            nonlocal C
+            nonlocal C, reste
             d.new_page(self.page)
             C, cadre[:] = super(PlancheAFigures, self)._page_planche(d, doc, une, ms, True)
+            reste = self._de_suite(sec)
             return cadre[0]
         for v in larges:
             if not cadre[0].fits(self._besoin(cadre[0], v)):
@@ -129,7 +130,7 @@ class PlancheAFigures(Encre):
             self._items(d, cadre[0], v, ms, cadre, suivante)
         haut = cadre[0]
         self._debord(d, sec, [haut])
-        n, y = sec.get("n_cols", self.n_cols), haut.y - 6.0
+        n, y = reste.get("n_cols", self.n_cols), haut.y - 6.0
         w = (haut.w - self.col_gap * (n - 1)) / n
         cols = [Frame(haut.x + i * (w + self.col_gap), y, w, haut.bottom) for i in range(n)]
         for fr in cols[1:] if sec.get("verifs") and cols[0].fits(58) else ():
@@ -246,11 +247,19 @@ class PlancheAFigures(Encre):
         fr.down(2.0)
         return fr
 
+    def _a_la_colonne(self, fr, cols_):
+        """Les colonnes d'un tableau composé pour une colonne de calcul, à la largeur de celle où il se pose : plus large sur une page de
+        suite sans panneau (``suite_pleine``)."""
+        une = self.largeur_colonne()
+        k = fr.w / une if fr.w > une + 0.5 and abs(sum(w for _t, w, _al in cols_) - une) < 0.5 else 1.0
+        return [(t, w * k, al) for t, w, al in cols_]
+
     def _tableau(self, d, fr, v, it, cols, suivante):
         """Un tableau ; trop long pour la place qui reste, il se poursuit dans la colonne suivante, son en-tête redit."""
-        cols_, lignes = it[1], list(it[2])
+        lignes = list(it[2])
         note = it[3] if len(it) > 3 else None
         while True:
+            cols_ = self._a_la_colonne(fr, it[1])
             h_tout = self._hauteur_tab(fr, cols_, lignes, note)
             if fr.fits(h_tout) or self._hauteur_tab(fr, cols_, lignes[:1]) > self.hauteur_colonne():
                 fr.down(8.0)

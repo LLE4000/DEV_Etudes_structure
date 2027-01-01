@@ -265,8 +265,11 @@ def materiel(C: Calcul) -> Optional[Bloc]:
 
 def hypotheses(C: Calcul) -> List[str]:
     """Celles du moteur, sans leur justification ; la règle des combinaisons d'un hourdis, que son chapitre donne, n'y est pas ; ce que la
-    note ne couvre pas."""
-    dites = C.res["hypotheses"][1:] if C.plancher.type == "hourdis" and C.res["elements"] else C.res["hypotheses"]
+    note ne couvre pas. Une filière en travers a déjà partagé sa charge : les parts C.1 ne la partagent plus (la méthode de l'écran)."""
+    hourdis = C.plancher.type == "hourdis"
+    dites = C.res["hypotheses"][1:] if hourdis and C.res["elements"] else list(C.res["hypotheses"])
+    if hourdis and C.plancher.repartition_active() and any(v["famille"] == "filiere" for v in C.res["verifications"]):
+        dites.insert(1, "les parts C.1 ne s'appliquent pas aux charges posées sur une filière en travers, qui les a déjà partagées")
     return [_capitale(ecrit(t.partition(" — prudent")[0])) + "." for t in dict.fromkeys(dites + C.hypotheses(V.INFO))] + [NON_COUVERTS]
 
 

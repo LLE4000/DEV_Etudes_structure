@@ -85,6 +85,9 @@ class Style:
     # troisième colonne qui est moche » ; ce qui déborde, « le petit bout sur une deuxième page »). Extension
     # rétro-compatible : faux, le document est celui d'avant, à l'octet près.
     planche_suite = False
+    # une page de suite SANS le panneau de gauche — le dessin et les données ne s'impriment qu'une fois —, une colonne de calcul de plus à
+    # sa place : les planches à figures du site (01/01/2027, le propriétaire, pour la maturité du béton : « une seule fois »)
+    suite_pleine = False
     # une substitution repliée (élément « e ») : l'interligne, le retrait de ses lignes de suite ; un tableau (« tab »)
     lead_e, retrait_e = 1.36, 9.0
     apres_pr = 0.0                 # pt sous un paragraphe en texte riche (« pr »)
@@ -304,6 +307,7 @@ class Style:
             def suivante():
                 # la page est pleine : la planche se poursuit sur la suivante, à la même mise en page ; ``cols`` prend
                 # ses colonnes (le flux continue dans la première)
+                S._filets(d, cols)
                 d.new_page(S.page)
                 cols[:] = self._page_planche(d, doc, sec, ms, suite=True)[1]
                 return cols[0]
@@ -315,8 +319,18 @@ class Style:
             self._titre(d, fr, v)
             fr = self._items(d, fr, v, ms, cols, suivante)
 
+        self._filets(d, cols)
         self._debord(d, sec, [C] + cols)
         return d
+
+    def _filets(self, d, cols):
+        """Le filet à gauche de chaque colonne qui sert, sur une page de suite sans panneau ; une autre page les trace d'avance."""
+        for fr in cols[1:]:
+            if getattr(fr, "filet", False) and fr.y < fr.top:
+                self._filet(d, fr, self.margin)
+
+    def _filet(self, d, fr, bas):
+        d.line(fr.x - self.col_gap / 2, fr.top + 4, fr.x - self.col_gap / 2, bas + 2, self.rule, 0.45)
 
     def _debord(self, d, sec, cadres):
         """Ce qui dépasse d'un cadre se dit dans ``d.warnings`` : la note est alors refusée, jamais tronquée."""
@@ -343,6 +357,11 @@ class Style:
         zx = self.margin + (sec.get("coupe_w", self.coupe_w) + self.gap if sec.get("bande", True) else 0)
         return (self.page[0] - self.margin - zx - self.col_gap * (n - 1)) / n
 
+    def _de_suite(self, sec):
+        """La section telle que ses pages de suite la posent (``suite_pleine``)."""
+        n = sec.get("n_cols", self.n_cols)
+        return dict(sec, bande=False, n_cols=n + (n > 1)) if self.suite_pleine and sec.get("bande", True) else sec
+
     def _titre_page(self, d, sec, x, y, place, suite):
         """Le titre d'une page ; ``place`` : la largeur que la pastille et les matériaux lui laissent."""
         d.t(x, y, f"{sec['poutre']} — {sec['section']}" + (" (suite)" if suite else ""), self.f_h, sec.get("taille_titre") or self.s_page, self.ink)
@@ -352,6 +371,7 @@ class Style:
         vides. Rend (le cadre du panneau, les colonnes). ``suite`` : une page de suite (``planche_suite``), son titre le
         dit. ``sec["bande"]`` faux : pas de panneau, les colonnes prennent toute la largeur."""
         S = self
+        sec = self._de_suite(sec) if suite else sec
         W, H = d.W, d.H
         m = S.margin
 
@@ -375,7 +395,10 @@ class Style:
         def colonnes(zx):
             cols = [Frame(zx + i * (gw + S.col_gap), top, gw, m) for i in range(n_cols)]
             for fr in cols[1:]:
-                d.line(fr.x - S.col_gap / 2, top + 4, fr.x - S.col_gap / 2, m + 2, S.rule, 0.45)
+                if suite and S.suite_pleine:
+                    fr.filet = True
+                else:
+                    S._filet(d, fr, m)
             return cols
         if not sec.get("bande", True):
             return Frame(m, top, 0, m), colonnes(m)

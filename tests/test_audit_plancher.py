@@ -24,6 +24,7 @@ from plancher.charges import etat as ET  # noqa: E402
 from plancher.charges import methode as ME  # noqa: E402
 from plancher.charges import modele as M  # noqa: E402
 from plancher.charges import note as NT  # noqa: E402
+from plancher.charges import note_a3_textes as TX  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
@@ -437,12 +438,12 @@ essai("F12 · vue « Détail » d'un hourdis Rd : avant colonnes « M | M_adm »
 def f12_note():
     e = W.nouvel_etat()
     W._faire(e, (["plancher", "hourdis", "chape", "oui"], True), (["plancher", "hourdis", "chape", "fck_t"], "30"))
-    lp = NT.Calcul(e, W.PS._cas(e)).ligne_plancher()
-    return "M_Rd 66,0 kN·m" in lp and "M avec chape" in lp, lp
+    lp = TX.Calcul(e, W.PS._cas(e)).ligne_plancher()
+    return "MRd = 66,0 kN·m" in lp and "M avec chape" in lp, lp
 
 
 essai("F12 · note, SP 200-4X avec 50 mm de chape C30 admise : ligne de données avant « M_Rd 51,0 kN·m » (nu) → après la valeur "
-      "retenue « M_Rd 66,0 kN·m (M avec chape, V nu) »", f12_note)
+      "retenue « M_Rd = 66,0 kN·m (M avec chape, V nu) »", f12_note)
 
 # ------------------------------------------------------------------ PL-E12 · coefficients partiels bornés
 print("\n=== PL-E12 · γG, γQ, γs au moins 1 ; fyk au plus 600 MPa ===")
@@ -524,16 +525,14 @@ print("\n=== PL-E14 · la note PDF écrit les textes du moteur à la française 
 #  sur une phrase recopiée ; la page 2 de la note imprimait toujours « γG = 1.35 et γQ = 1.5 ». Le contrôle lit désormais
 #  le PDF RENDU, avec la règle du point des gardes, écrite une fois : tests/outils_gardes/regle_point.py.)
 sys.path.insert(0, os.path.join(RACINE, "tests"))
+from note_cas_outils import texte_du_cas  # noqa: E402
 from outils_gardes import regle_point as RPT  # noqa: E402
 
 
-def _pages(e) -> list:
-    """Les pages de la note PDF d'une note du site (pymupdf), le texte de chacune d'un seul tenant (espaces normalisées :
-    un repli ne coupe pas une phrase)."""
-    import pymupdf  # noqa: E402 — la lecture du PDF par une suite (permis : pymupdf)
-    pdf = NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "18/12/2026", "indice": "A"})
-    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
-        return [" ".join(pg.get_text().split()) for pg in doc]
+def _page(e) -> str:
+    """Ce que la note PDF d'une note du site écrit après sa couverture. (01/01/2027 — la suite SUIT la note A3 : une page, sans la méthode, qui
+    se lit à l'écran.)"""
+    return texte_du_cas(NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "18/12/2026", "indice": "A"}))
 
 
 def _etaye():
@@ -547,29 +546,31 @@ def _etaye():
 ETATS_E14 = (("hourdis", lambda: W.exemple("hourdis")), ("dalle", lambda: W.exemple("dalle")), ("prédalle étayée", _etaye))
 
 
-def ple14_page2():
-    p2 = _pages(W.exemple("hourdis"))[1]
-    phrase = "avec γG = 1,35 et γQ = 1,5. Quand elle est une valeur ADMISSIBLE"
-    fautes = [n for n, _ in RPT.fautes(p2)]
-    return (phrase in p2 and "tranché par le bureau" not in p2 and "(P-2," not in p2 and not fautes,
-            (phrase in p2, fautes[:4], p2[p2.find("M_Ed = γG"):][:160]))
+def ple14_regle():
+    """La règle des combinaisons : en tête du chapitre de la note, et dans la vue « Méthode » de l'écran."""
+    e = W.exemple("hourdis")
+    p = _page(e)
+    m = " ".join(re.sub(r"<[^>]+>", "", next(v["svg"] for v in W.resultat(e)["vues"] if v["cle"] == "methode")).replace("\u00a0", " ").split())
+    dite = ("γG = 1,35 sur les poids propres, γQ = 1,5 sur les charges de chantier (ELU)" in p, "avec γG = 1,35 et γQ = 1,5. Quand elle est une valeur ADMISSIBLE" in m)
+    fautes = [n for n, _ in RPT.fautes(p)]
+    return all(dite) and not re.search(r"tranché par le bureau|\(P-2,", p + m) and not fautes, (dite, fautes[:4], m[m.find("avec γ"):][:160])
 
 
-essai("PL-E14 · page 2 de la note RENDUE : avant « avec γG = 1.35 et γQ = 1.5 (P-2, tranché par le bureau le 02/11/2026) » → "
-      "après « avec γG = 1,35 et γQ = 1,5. » (la décision est écrite dans la doc du module) ; aucun nombre au point", ple14_page2)
+essai("PL-E14 · la règle des combinaisons, dans la note et dans la méthode de l'écran : avant « avec γG = 1.35 et γQ = 1.5 (P-2, tranché par le bureau le "
+      "02/11/2026) » → après « γG = 1,35 » et « γQ = 1,5 » (la décision est écrite dans la doc du module) ; aucun nombre au point", ple14_regle)
 
 
 def ple14_notes():
-    """Les deux pages de trois notes (hourdis, dalle, prédalle étayée) lues par la règle du point : aucune faute."""
+    """Trois notes (hourdis, dalle, prédalle étayée) lues par la règle du point : aucune faute."""
     vus = {}
     for nom, f in ETATS_E14:
-        fautes = [n for t in _pages(f()) for n, _ in RPT.fautes(t)]
+        fautes = [n for n, _ in RPT.fautes(_page(f()))]
         if fautes:
             vus[nom] = fautes[:4]
     return not vus, vus
 
 
-essai("PL-E14 · les deux pages des notes hourdis, dalle et prédalle étayée : aucun nombre au point (« portée réduite à 4.20 m », "
+essai("PL-E14 · les notes hourdis, dalle et prédalle étayée : aucun nombre au point (« portée réduite à 4.20 m », "
       "« y = 3.74 m » s'écrivaient ainsi dans le moteur)", ple14_notes)
 
 
@@ -597,21 +598,21 @@ essai("PL-E14 · les textes du MOTEUR composés à la virgule à la source (γQ 
 
 def ple14_statut():
     e = W.exemple("predalle")
-    c = NT.Calcul(e, W.PS._cas(e))
-    return (c.res["statut"] == "refus" and NT.libelle_statut(c.res)[0] == "HORS PÉRIMÈTRE"
-            and NT.libelle_statut({"statut": "refus", "message": "Hourdis : résistances M_Rd et V_Rd du catalogue à renseigner"})[0]
+    c = TX.Calcul(e, W.PS._cas(e))
+    return (c.res["statut"] == "refus" and TX.libelle_statut(c.res)[0] == "HORS PÉRIMÈTRE"
+            and TX.libelle_statut({"statut": "refus", "message": "Hourdis : résistances M_Rd et V_Rd du catalogue à renseigner"})[0]
             == "DONNÉES MANQUANTES", c.res.get("message"))
 
 
 essai("PL-E14 · pastille d'un refus P-7 (prédalle sans chape durcie) : avant « DONNÉES MANQUANTES » → après « HORS PÉRIMÈTRE » ; "
       "M_Rd et V_Rd absents gardent « DONNÉES MANQUANTES »", ple14_statut)
-essai("PL-E14 · ligne de données : avant « clavetes » (mot interne) → après « clavetés »",
-      lambda: (lambda lp: ("clavetés" in lp and "clavetes" not in lp, lp))(
-          NT.Calcul(W.exemple("hourdis"), W.PS._cas(W.exemple("hourdis"))).ligne_plancher()))
+essai("PL-E14 · titre de la note : avant « clavetes » (mot interne) → après « Clavetés »",
+      lambda: (lambda t: (t.endswith("· Clavetés"), t))(TX.Calcul(W.exemple("hourdis"), W.PS._cas(W.exemple("hourdis"))).titre()))
 essai("PL-E14 · une source qui finit par un point : avant « …p. 30.. » dans la phrase → après « …p. 30. »",
-      lambda: (NT._src("guide p. 30.") == "guide p. 30", NT._src("guide p. 30.")))
-essai("PL-E14 · légende du pied : avant « tranchant 100 % » écrit en dur → après la part RETENUE (0,7 → « tranchant 70 % … »)",
-      lambda: ("tranchant 70 % sur l'élément chargé" in NT.legende(0.7) and "tranchant 100 % sur l'élément chargé" in NT.legende(1.0), ""))
+      lambda: (TX._source("guide p. 30.") == "guide p. 30", TX._source("guide p. 30.")))
+essai("PL-E14 · l'hypothèse du tranchant : avant « tranchant 100 % » écrit en dur → après la part RETENUE (0,7 → « tranchant : 70 % … »)",
+      lambda: (lambda dites: (dites == ["70", "100"], dites))([re.search(r"tranchant : (\d+) % de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé", _page(
+          W._faire(W.exemple("hourdis"), (["params", "part_tranchant_element"], part)))).group(1) for part in ("0,7", "1")]))
 
 # ------------------------------------------------------------------ K5.3c · la saisie relue telle que saisie
 print("\n=== K5.3c · la saisie relue telle que saisie (écran, note) ===")
@@ -653,15 +654,14 @@ def r8_positions():
              (["charges", n, "y"], "1,2"))
     rep = RJ.req("plancher", {"action": "calculer", "etat": e})
     ecr = " ".join(RJ.texte_visible(rep["volets"]).replace("\u00a0", " ").replace("\u202f", " ").split())
-    note = " ".join(_pages(e))
-    manque = [t for t, ou in (("T1 2,005 m 1,20 m", ecr), ("en x 2,005, y 1,20 m", note), ("2,005 · 1,20", note))
-              if t not in ou]
-    jamais = re.findall(r"T1 2,0[01] m|en x 2,0[01],|\b2,0[01] · 1,20", ecr + " " + note)
+    note = _page(e)
+    manque = [t for t, ou in (("T1 2,005 m 1,20 m", ecr), ("2,005 · 1,20", note)) if t not in ou]
+    jamais = re.findall(r"T1 2,0[01] m|\b2,0[01] · 1,20", ecr + " " + note)
     return not manque and not jamais, (manque, jamais)
 
 
 essai("R8 · un étançon sans répartiteur saisi à x = 2,005 m : avant « 2,01 m » (le tableau du modèle) et « 2,00 » (la note, "
-      "deux décimales) → après « 2,005 m » à l'écran, « en x 2,005 » et « 2,005 · 1,20 » dans la note", r8_positions)
+      "deux décimales) → après « 2,005 m » à l'écran, « 2,005 · 1,20 » dans la note", r8_positions)
 
 
 essai("K5.3c · ecriture.saisie (moteur, note) = C.saisie(x, nd, 3) (écran) : une copie NOMMÉE, liée valeur par valeur",
@@ -680,19 +680,19 @@ def _lu_ecran(e) -> str:
 def _provoque(exemple, *faits):
     e = W.exemple(exemple)
     W._faire(e, *faits)
-    return _lu_ecran(e), " ".join(_pages(e))
+    return _lu_ecran(e), _page(e)
 
 
 # (état provoqué, ce que l'écran et la note écrivent ; ce qu'ils n'écrivent plus)
 ETATS_K53C = (
     ("dalle, h = 0,2005 m et d = 0,1705 m", "dalle", ((["plancher", "dalle", "h"], "0,2005"), (["plancher", "dalle", "d"], "0,1705")),
-     ("h = 200,5 mm", "d = 170,5 mm"), ("h 200,5 mm", "d 170,5 mm"), (r"\bd = 171 mm", r"\bh = 20[01] mm")),
-    ("hourdis, h = 0,2005 m", "hourdis", ((["plancher", "hourdis", "h"], "0,2005"),), (), ("h 200,5 mm",), (r"\bh 20[01] mm",)),
+     ("h = 200,5 mm", "d = 170,5 mm"), ("h 200,5 mm", "d = 170,5 mm"), (r"\bd = 171 mm", r"\bh = 20[01] mm")),
+    ("hourdis, h = 0,2005 m", "hourdis", ((["plancher", "hourdis", "h"], "0,2005"),), (), ("h = 200,5 mm",), (r"\bh = 20[01] mm",)),
     ("hourdis, chape de 0,0505 m", "hourdis", ((["plancher", "hourdis", "chape", "oui"], True),
                                               (["plancher", "hourdis", "chape", "epaisseur"], "0,0505")),
      ("couche de compression 50,5 mm",), ("couche de compression 50,5 mm",), (r"compression 5[01] mm",)),
     ("hourdis, filière de 3,605 m", "hourdis", ((["filieres", 0, "longueur"], "3,605"),), ("L = 3,605 m",),
-     ("F1 = HEB 140 × 3,605 m",), (r"× 3,6[01] m",)),
+     ("F1 : HEB 140 3,605 m",), (r"(?:×|140) 3,6[01] m",)),
     ("hourdis, portée L = 7,325 m", "hourdis", ((["plancher", "L"], "7,325"),), ("L = 7,325 m", "· Hourdis · 7,325 m"),
      ("L 7,325 m",), (r"\b7,3[23] m",)),
     ("prédalle à chape durcie, étais à 4,205 m", "predalle",
@@ -714,7 +714,7 @@ def k53c_etats():
 
 
 essai("K5.3c · une saisie en mètres écrite en millimètres (h, d, chape), une longueur, une portée, l'entraxe des étais : "
-      "avant « d = 171 mm » (0,1705 m), « F1 = HEB 140 × 3,60 m » (3,605 m) → après « d = 170,5 mm », « × 3,605 m », "
+      "avant « d = 171 mm » (0,1705 m), « F1 = HEB 140 × 3,60 m » (3,605 m) → après « d = 170,5 mm », « 3,605 m », "
       "à l'écran et dans la note", k53c_etats)
 
 # ------------------------------------------------------------------ PL-E15 · messages en anglais ou trompeurs

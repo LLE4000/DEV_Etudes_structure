@@ -89,18 +89,13 @@ note_dalle.document(etat("dalle"), {}, chemin)
     chk("mutation — « document » retiré des générateurs (le corpus d'avant) : la note est PERDUE, la sonde le dit",
         m["entrees"] == [] and len(m["perdues"]) >= 1 and m["perdues"][0][1] == "ndc_pdf.styles:Style.build", m["perdues"])
 
-    # ---- (2) une note portée par un appel du dedans n'est pas perdue ; un PDF qu'aucun générateur relevé n'a fait l'est
-    x = sonder(OUVRIR + '''
-from api_web import note_cas, plancher
-note_cas.pdf(plancher.NOTE, etat("plancher"), {})
-''', d)
-    chk("la note du plancher (son générateur porte une fonction locale, qui ne se copie pas) : portée par le générateur du "
-        "moteur, pas perdue", [e["cible"] for e in x["entrees"]] == ["plancher.charges.note:generer_note"]
-        and len(x["erreurs"]) == 1 and x["perdues"] == [], (x["erreurs"], x["perdues"]))
+    # ---- (2) une note à plusieurs cas se relève et se rend ; un PDF qu'aucun générateur relevé n'a fait est perdu
+    # (01/01/2027 : le générateur d'une note de cas ne porte plus de fonction — il se copie ; le détour qui le donnait par son nom est retiré)
     x = sonder(OUVRIR + '''
 import copy
 from api_web import note_cas, plancher
 e = etat("plancher")
+note_cas.pdf(plancher.NOTE, e, {})
 e["cas"] = [e["cas"][0], copy.deepcopy(e["cas"][0])]
 note_cas.pdf(plancher.NOTE, e, {})
 ''', d)
@@ -111,9 +106,9 @@ note_cas.pdf(plancher.NOTE, e, {})
                         f"for e in pickle.load(open({os.path.join(d, 'deux.pkl')!r}, 'rb')):\n"
                         "    print('PAGES', pymupdf.open(stream=R.rendre(e, None)[0], filetype='pdf').page_count)\n"],
                        capture_output=True, text=True, cwd=RACINE)
-    chk("la note du plancher à DEUX cas, que ``note_cas`` compose lui-même : relevée avec son générateur donné par son nom, et "
-        "elle se rend (quatre pages)", [e["cible"] for e in x["entrees"]] == ["api_web.note_cas:pdf"] and x["perdues"] == []
-        and p.stdout.split() == ["PAGES", "4"], ([e["cible"] for e in x["entrees"]], x["perdues"], p.stdout, p.stderr[-600:]))
+    chk("la note du plancher, d'un cas puis de deux : relevée au générateur du site, et elle se rend (la garde et une page ; la garde, le récapitulatif et deux "
+        "pages)", [e["cible"] for e in x["entrees"]] == ["api_web.note_cas:pdf"] * 2 and x["perdues"] == [] == x["erreurs"]
+        and p.stdout.split() == ["PAGES", "2", "PAGES", "4"], ([e["cible"] for e in x["entrees"]], x["perdues"], x["erreurs"], p.stdout, p.stderr[-600:]))
     prog = (f"import json, sys\nsys.path[:0] = [{RACINE!r}, {ICI!r}]\nfrom outils_notes import sources as CO\n"
             "CO.ENTREES = tuple(e for e in CO.ENTREES if e[0] not in RETIRES)\nfrom outils_notes import sonde as S\n"
             "from reference_refonte import cas as RC\nRC.CAS['bois'] = RC.CAS['bois'][:3]\nS.poser()\nS.references('bois')\n"

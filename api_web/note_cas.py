@@ -17,7 +17,7 @@ la note, « A » à défaut ; date = celle de la page, à défaut celle du jour.
 des soudures, de chaque cas du plancher) ne s'imprime PAS sur le site, et l'écran du site ne la montre plus (décision du 09/11/2026 :
 avant, le champ « Indice » des soudures et du plancher, « 0 » par défaut, passait devant l'indice de la note).
 
-(01/01/2027 : le garde-corps et le plancher sont passés au gabarit A3, comme les soudures le 12/2026 ; les copies de leurs boucles de
+(01/01/2027 : le garde-corps et le plancher sont passés au gabarit A3, comme les soudures en décembre 2026 ; les copies de leurs boucles de
 mise en page A4 — taille de la feuille, pages de suite, pose des pages de plusieurs cas — sont parties avec elles.)
 """
 import copy

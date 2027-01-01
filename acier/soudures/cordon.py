@@ -306,7 +306,9 @@ def lignes_bande(cordons: list, p: float, reporter=None) -> list:
 
 def beta_Lw(L_j: float, a: float) -> float:
     """Assemblage long par recouvrement (§4.11) : βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 1,
-    borné à 0 ; 1 si L_j ≤ 150·a."""
+    borné à 0 ; 1 si L_j ≤ 150·a ; 0 sans gorge (a = 0 : le refus « aucun cordon utile » le dit)."""
     if L_j <= 150.0 * a:
         return 1.0
+    if a <= 0.0:
+        return 0.0
     return max(0.0, min(1.0, 1.2 - 0.2 * L_j / (150.0 * a)))

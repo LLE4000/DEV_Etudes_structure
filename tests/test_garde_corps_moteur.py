@@ -547,7 +547,6 @@ with mutant(SET.MA, "fu", lambda n, t, produit="lamine": 510.0 if "S355" in n el
 
 print("\n=== 11. Lot A, deuxième passe : épaisseur requise de la platine (S4), limite commune (S6), produit des tubes (S7) ===")
 from acier.flambement import section as SEC  # noqa: E402
-from acier.garde_corps import methode as MTH  # noqa: E402
 
 
 def platine_tp(qh: float, tp: float, ey: float = 80.0):
@@ -575,13 +574,11 @@ def ctl_tp_requis() -> bool:
 
 
 def ctl_limite_commune() -> bool:
-    """S6 : σ_adm dépend de la nuance ET de l'épaisseur de chaque pièce — le texte de méthode le dit, et la limite
-    commune (la valeur retenue, la plus faible) se dit telle quand les pièces n'ont pas la même f_y (Plat 80x20 : 225 ;
-    main courante : 235) ; rien quand toutes ont la même (le cas par défaut)."""
-    p = next(s for s in MTH.SECTIONS if s["titre"].startswith("Vérification à l'ELS"))["paragraphes"][0]
+    """S6 : σ_adm dépend de la nuance ET de l'épaisseur de chaque pièce — la limite commune (la valeur retenue, la plus faible) se dit
+    telle quand les pièces n'ont pas la même f_y (Plat 80x20 : 225 ; main courante : 235) ; rien quand toutes ont la même (le cas par
+    défaut). La note en fait un tableau, pièce par pièce (tests/test_garde_corps_note.py)."""
     r = ET.verifier(cas(montant={"section": {"nom": "Plat 80x20"}}))
-    return ("dérivées de la nuance et de l'épaisseur de chaque pièce (tableau 3.3 ANB" in p and "156,7 N/mm² pour le S235 jusqu'à 16 mm" in p
-            and ET.texte_limite_commune(r["acier"]) == " (valeur la plus faible ; chaque élément à la sienne)"
+    return (ET.texte_limite_commune(r["acier"]) == " (valeur la plus faible ; chaque élément à la sienne)"
             and ET.texte_limite_commune(ET.verifier(cas())["acier"]) == "")
 
 

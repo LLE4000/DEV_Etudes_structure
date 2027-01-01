@@ -22,7 +22,6 @@ None, comme au rendu (``sources.sans_chemin``). Un fichier temporaire tiré au h
 
 Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
 qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
-import copy
 import functools
 import hashlib
 import importlib
@@ -146,16 +145,11 @@ def _envelopper(genre, module, attr, a3):
 
 def _suivre(vraie, a, k, genre, cible):
     """L'appel ``vraie(*a, **k)`` d'un générateur dont les entrées ne se copient pas : un appel du DEDANS porte la note
-    (le générateur du moteur qu'il appelle) ; à défaut, l'appel lui-même, le générateur reçu en argument donné par son NOM
-    (``sources.nom_de``) — sinon elle est PERDUE pour le corpus, et cela se dit (``PERDUES``) : une note qui échappe aux
-    gardes sans un mot les rendrait vertes pour rien."""
+    (le générateur du moteur qu'il appelle), sinon elle est PERDUE pour le corpus, et cela se dit (``PERDUES``) : une note
+    qui échappe aux gardes sans un mot les rendrait vertes pour rien."""
     pourquoi, portees, perdues = ERREURS[-1][2], _PORTEES[0], len(PERDUES)
-    noms = [CO.nom_de(x) for x in a]
-    avant = copy.deepcopy(([n or x for n, x in zip(noms, a)], k)) if any(noms) else None
     res = vraie(*a, **k)
     if _PORTEES[0] != portees or len(PERDUES) != perdues:
-        return res
-    if avant and relever(genre, cible, False, tuple(avant[0]), avant[1], fn=vraie) is not None:
         return res
     source = os.path.basename(SOURCE or "?")[:-3]
     if (source, cible) not in CO.PAS_DES_NOTES:

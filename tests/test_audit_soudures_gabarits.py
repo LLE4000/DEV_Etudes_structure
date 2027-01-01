@@ -730,7 +730,8 @@ chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid), travées de 500 — 
     and carte11.startswith(" G1 À vérifier ") and "Soudure gorge a = 4 mm 17 %" in carte11
     and ME.statut(g11["taux_max"]) == GE.OK and g11["statut"] == g11["fixation"]["statut"] == GE.ATTENTION and pres(g11["taux_max"], 0.77928, 2e-4)
     and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and r11["resume"]["statut"] == "À vérifier"
-    and serre("À VÉRIFIER") in note11 and serre("CONFORME") not in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[:420]))
+    and serre("À VÉRIFIER") in note11 and serre("CONFORME") not in note11
+    and serre("À vérifier : Soudure : paroi t = 2 mm < 2,5 mm (profil creux)") in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[:420]))
 chk("SOUD-11 · garde-corps, un tube de 3 mm, saisi par ses dimensions ou pris au catalogue : rien, « ok »",
     not any(m.startswith(GE.A_VERIFIER) or x["statut"] != ME.statut(x["taux_max"]) for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3")
             for x in [garde_corps(s_, "angle", smax="500")[1]] for m in x["messages"] + [""]))

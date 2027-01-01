@@ -9,6 +9,8 @@ les deux chiffres, pour que le bureau tranche. Chaque écart :
     {"code": "E1", "gravite": "non_conservatif" | "conservatif" | "incoherence" | "manque" | "limite",
      "bloc": le groupe de résultats concerné (« horizontal », « pieux », « poutre »…),
      "cellule": la cellule du classeur, "titre": une ligne, "message": la phrase complète,
+     "effet": ce que la valeur redémontrée change, en une phrase (vide : rien) — la note n'imprime que le titre, les deux valeurs et
+     cet effet ; la phrase complète se lit à l'écran (01/01/2027, le propriétaire : « raccourcir les longs textes »),
      "classeur": la valeur du classeur, "redemontre": la valeur redémontrée, "unite": …,
      "change_verdict": True si la valeur redémontrée ferait changer l'état de la vérification}
 
@@ -44,11 +46,12 @@ def _n(x: float, nd: int = 1) -> str:
     return EC.saisie(x, nd, nd)
 
 
-def _ecart(code, gravite, bloc, cellule, titre, message, classeur=None, redemontre=None, unite="", change=False, saisie=None):
+def _ecart(code, gravite, bloc, cellule, titre, message, classeur=None, redemontre=None, unite="", change=False, saisie=None, effet=""):
     """Un écart ; « saisie » (lot DH, étape 4, K5.3c) NOMME la valeur qui EST une saisie (« classeur » : la part de V
     saisie de E6, le pas choisi de E15), que l'écran et la note écrivent telle que saisie."""
     return {"code": code, "gravite": gravite, "bloc": bloc, "cellule": cellule, "titre": titre, "message": message,
-            "classeur": classeur, "redemontre": redemontre, "unite": unite, "change_verdict": bool(change), "saisie": saisie}
+            "effet": effet.strip(), "classeur": classeur, "redemontre": redemontre, "unite": unite, "change_verdict": bool(change),
+            "saisie": saisie}
 
 
 def _differe(a: float, b: float) -> bool:
@@ -145,6 +148,7 @@ def _horizontal_variantes(f: dict, r: K.Releve, cellule: str) -> list:
         return []
     choisi = r["horizontal.omega_perfos_choisie"]
     pire = max(diagonale, cote)
+    change = _changements(r, {"etat.perfos": K._etat2(choisi > pire * 1000 / D.TAUX_PERFOS)})
     return [_ecart(
         "E1", NON_CONSERVATIF, "horizontal", cellule, "Effort horizontal par pied : le moment ne compte pas",
         f"La formule du classeur divise le moment par 100 × L (en cm) au lieu de L (en m) : son terme vaut "
@@ -153,8 +157,7 @@ def _horizontal_variantes(f: dict, r: K.Releve, cellule: str) -> list:
         f"{N.resultat(pire * 1000 / D.TAUX_PERFOS, N.ND_SECTION)} mm² de perfos au lieu de "
         f"{N.resultat(r['horizontal.omega_perfos'], N.ND_SECTION)} "
         f"(choisi : {N.resultat(choisi, N.ND_SECTION)} mm²).",
-        H, {"diagonale": diagonale, "cote": cote}, "kN",
-        change=K._etat2(choisi > pire * 1000 / D.TAUX_PERFOS) != r["etat.perfos"])]
+        H, {"diagonale": diagonale, "cote": cote}, "kN", change=bool(change), effet=_dire(change))]
 
 
 def _seuil_tau(f: dict, r: K.Releve, cles_cellules) -> list:
@@ -171,7 +174,7 @@ def _seuil_tau(f: dict, r: K.Releve, cles_cellules) -> list:
             "Seuil de cisaillement écrit en dur",
             f"Le classeur compare τ = {_n(tau, 2)} N/mm² à 0,56 (0,016 × 35, le béton C30/37). Pour le {f['beton']}, "
             f"0,016 × R'wk = {_n(seuil, 2)} N/mm²" + (" : la conclusion change." if change else "."),
-            D.TAU_SEUIL_EN_DUR, seuil, "N/mm²", change))
+            D.TAU_SEUIL_EN_DUR, seuil, "N/mm²", change, effet="La conclusion du cisaillement change." if change else ""))
     return out
 
 
@@ -187,6 +190,7 @@ def _moment_sous_charge(r: K.Releve, poutres: dict, cle_M: str, cellule: str, bl
         return []
     omega = exact["valeur"] * 10 ** 6 / (sigma * 0.9 * d)
     ecart = f"+{_n(100 * (exact['valeur'] / M - 1))} %" if M > 0 else "le classeur retient 0 : pied au droit du pieu, e = 0"
+    ch = _changements(r, {cle_etat: K._etat2(r[cle_choisi] > omega)})
     return [_ecart(
         "E16", NON_CONSERVATIF, bloc, cellule, "Moment maximal pris sous la charge",
         f"En CAS B le classeur prend le moment sous le pied de la grue : {N.resultat(M, N.ND_MOMENT)} kN·m. L'effort "
@@ -194,7 +198,7 @@ def _moment_sous_charge(r: K.Releve, poutres: dict, cle_M: str, cellule: str, bl
         f"{N.resultat(exact['valeur'], N.ND_MOMENT)} kN·m, {N.metres(exact['x'] - poutres['B'].xa)} m après l'appui "
         f"({ecart}), soit {OMEGA_INF} = {N.resultat(omega, N.ND_SECTION)} mm² au lieu de "
         f"{N.resultat(r[cle_omega], N.ND_SECTION)} (choisi : {N.resultat(r[cle_choisi], N.ND_SECTION)} mm²).",
-        M, exact["valeur"], "kN·m", change=K._etat2(r[cle_choisi] > omega) != r[cle_etat])]
+        M, exact["valeur"], "kN·m", change=bool(ch), effet=_dire(ch))]
 
 
 def _soulevement(r: K.Releve, cle: str, cellule: str, bloc: str, nom: str) -> list:
@@ -234,7 +238,7 @@ def _renfort_sur_reaction(f: dict, r: K.Releve, reaction: float, cel_reaction: s
         f"{OMEGA_ETRIERS} = {N.resultat(omega_e, N.ND_SECTION)} mm² au lieu de "
         f"{N.resultat(r['renfort.omega_etriers'], N.ND_SECTION)} "
         f"(choisi : {N.resultat(r['renfort.omega_etriers_choisie'], N.ND_SECTION)} mm²)."
-        + _dire(ch), P_cl, reaction, "kN", change=bool(ch))]
+        + _dire(ch), P_cl, reaction, "kN", change=bool(ch), effet=_dire(ch))]
 
 
 # ------------------------------------------------------------------ par schéma
@@ -285,12 +289,13 @@ def _semelles8(f: dict, r: K.Releve) -> list:
         def etat(t):
             return K.OK if t * K.MARGES_PIEU[0] < cap else (K.LIMITE if t * K.MARGES_PIEU[1] < cap else K.PAS_OK)
         e_r = etat(R / 10)
+        ch = _changements(r, {"etat.pieux": e_r})
         out.append(_ecart(
             "E3", NON_CONSERVATIF, "pieux", "C222", "Pieu vérifié sur l'effort tranchant, pas sur sa réaction",
             f"Le classeur compare à la capacité {V_MAX} de la semelle / 10 = {_n(V / 10)} T (effort tranchant au nu "
             f"intérieur du pieu). La réaction du pieu, {R_MAX} = {_n(R)} kN soit {_n(R / 10)} T, est calculée et "
             f"n'est pas utilisée. Avec {R_MAX} : état « {e_r} » (capacité {EC.saisie(cap)} T).",
-            V / 10, R / 10, "T", change=e_r != r["etat.pieux"]))
+            V / 10, R / 10, "T", change=bool(ch), effet=_dire(ch)))
     # E18 — le renfort au droit du pieu, de même, sur V max et non sur R max (C209 = C121)
     out += _renfort_sur_reaction(f, r, R, "C119", "C209", f["semelle"]["b"])
     # E7 — bras des étriers : d − enrobage au lieu de la hauteur de l'étrier calculée à côté
@@ -321,14 +326,14 @@ def _semelles8(f: dict, r: K.Releve) -> list:
     M, Meq = r["support.dim.M_max"], r["support.dim.M_max_eq"]
     if _differe(M, Meq):
         h_eq = math.sqrt(Meq * 10 ** 6 / (r["materiaux.mu"] * f["support"]["b"] * 10 * r["materiaux.sigma_b"]))
+        ch = _changements(r, {"etat.support.hauteur": K._etat3(r["section.support.d"], h_eq)})
         out.append(_ecart(
             "E9", NON_CONSERVATIF, "support", "C126", "Hauteur calculée sans le moment horizontal",
             f"La hauteur calculée de la poutre support utilise {M_MAX} = {N.resultat(M, N.ND_MOMENT)} kN·m alors que "
             f"{OMEGA_INF} utilise {M_MAX_EQ} = {N.resultat(Meq, N.ND_MOMENT)} kN·m (avec l'effet de H). Avec "
             f"{M_MAX_EQ} : {N.resultat(h_eq, 0)} mm au lieu de {N.resultat(r['section.support.h_calc'], 0)} mm "
             f"(hauteur utile : {N.exacte(r['section.support.d'])} mm).",
-            r["section.support.h_calc"], h_eq, "mm",
-            change=K._etat3(r["section.support.d"], h_eq) != r["etat.support.hauteur"]))
+            r["section.support.h_calc"], h_eq, "mm", change=bool(ch), effet=_dire(ch)))
     # E8 — le classeur lit le maximum sur un tableau : 5 cm (poutre support, C94), 1 % de la zone chargée (semelle, C115),
     # tableaux arrêtés à 10,5 m. Décision du bureau du 16/12/2026 : le module PUBLIE le maximum exact (classeur.py) ;
     # l'écart donne la valeur du classeur pour comparaison et, pour la poutre support, les états que le classeur dirait
@@ -341,7 +346,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             "E8", NON_CONSERVATIF, "support", "C94", "Moment maximal lu tous les 5 cm",
             f"Le classeur prend le plus grand M(x) d'un tableau au pas de 5{_NB}cm{_NB}: {_n(M_cl, 2)}{_NB}kN·m. Le "
             f"maximum publié est le maximum exact, {_n(M, 2)}{_NB}kN·m (+{_n(100 * (M / M_cl - 1), 2)}{_NB}%){_NB}: le pied "
-            f"de la grue ne tombe pas sur un point du tableau." + dit, M_cl, M, "kN·m"))
+            f"de la grue ne tombe pas sur un point du tableau." + dit, M_cl, M, "kN·m", effet=dit))
     L_max = max(t["geometrie"]["L"] for t in r.tableaux.values())
     if L_max > X_MAX_TABLEAU:
         out.append(_ecart(
@@ -349,7 +354,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             f"La portée atteint {_n(L_max, 2)}{_NB}m{_NB}; les tableaux du classeur s'arrêtent à x{_NB}={_NB}"
             f"{_n(X_MAX_TABLEAU)}{_NB}m{_NB}: le classeur ne lit pas le moment au-delà{_NB}; le maximum publié est exact "
             f"sur toute la portée." + dit,
-            X_MAX_TABLEAU, L_max, "m"))
+            X_MAX_TABLEAU, L_max, "m", effet=dit))
     Ma, Ma_cl = r["semelle.cas_A.M_max"], r["classeur.semelle.cas_A.M_max"]
     if Ma > Ma_cl * (1 + 1e-4):
         # (la semelle reste dimensionnée sur le CAS B, C120 = G115, règle du classeur : le CAS A exact ne compte que s'il
@@ -361,7 +366,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             "E8", NON_CONSERVATIF, "semelle", "C115", "Moment de la semelle lu en 101 points",
             f"CAS A de la semelle{_NB}: {_n(Ma_cl, 2)}{_NB}kN·m au tableau du classeur, {_n(Ma, 2)}{_NB}kN·m exact "
             f"(publié)."
-            + _dire(ch), Ma_cl, Ma, "kN·m", change=bool(ch)))
+            + _dire(ch), Ma_cl, Ma, "kN·m", change=bool(ch), effet=_dire(ch)))
     # E10 — la semelle n'est calculée qu'avec RA,max ; « change le verdict » : la fiche refaite a ↔ b (la poutre
     # retournée : son RA,max est le RB,max de celle-ci), états de la semelle, du pieu et du renfort comparés
     RA, RB = r["support.dim.RA_max"], r["support.dim.RB_max"]
@@ -373,7 +378,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             f"La semelle est calculée avec {RA_MAX} = {_n(RA)} kN. Avec quatre semelles, celle du côté b reçoit "
             f"{RB_MAX} = {_n(RB)} kN (+{_n(100 * (RB / RA - 1))} %), que le classeur réserve à la paroi de pieux sécants. "
             f"Avec {RB_MAX} : pieu {_n(rb['pieux.sollicitation_T'], 2)} T, état « {rb['etat.pieux']} »." + _dire(ch),
-            RA, RB, "kN", change=bool(ch)))
+            RA, RB, "kN", change=bool(ch), effet=_dire(ch)))
     # E17 (audit du 28/11/2026, FG-04) — le plan met le second groupe de barres inférieures en 2ᵉ lit ; le classeur le
     # compte dans le 1ᵉʳ (d = h − c − Ø étrier − max(Ø₁ ; Ø₂)/2). Les états qui dépendent de d, refaits au centre de
     # gravité des deux lits : hauteur, armatures, étriers (pas en d − c), zone de τ ; pour la semelle, le renfort au
@@ -406,7 +411,7 @@ def _semelles8(f: dict, r: K.Releve) -> list:
             f"Au centre de gravité des deux lits, d = {N.resultat(dG, N.ND_HAUTEUR)} mm : {OMEGA_INF} = {N.resultat(omega, N.ND_SECTION)} mm² "
             f"au lieu de {N.resultat(r[f'section.{piece}.omega_inf'], N.ND_SECTION)} "
             f"(choisi : {N.resultat(r[f'section.{piece}.omega_inf_choisie'], N.ND_SECTION)} mm²)."
-            + _dire(ch), d, dG, "mm", change=bool(ch)))
+            + _dire(ch), d, dG, "mm", change=bool(ch), effet=_dire(ch)))
     return out
 
 
