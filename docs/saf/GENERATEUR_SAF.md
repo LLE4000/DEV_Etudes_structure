@@ -287,6 +287,10 @@ Le cahier des charges version 4 est le seul du lot 5 (il remplace les versions 1
   fin du PDF (`pdf_reunion.reunir`) ; un PDF illisible n'empêche pas la note, l'écran le dit.
   *(Révision du 31/12/2026)* le volume de béton se lit dans « Dalle et sol », avec son calcul (celui des plots coulés en
   place à part, puis le total) : seul dans son bloc, il ouvrait une page de suite presque vide.
+  *(Révision du 01/01/2027)* sur la page Données, les entraxes, la position du centre et l'angle se lisent une seule fois,
+  sous le plan coté (la colonne des données les répétait) ; l'identifiant interne du châssis n'est plus imprimé. La place
+  rendue va aux titres, qui étaient collés au bloc du dessus (14,5 pt ; 19 désormais). Les bandes et leur tableau ne se
+  coupent plus entre deux pages ; une phrase ne touche plus l'en-tête du tableau qu'elle annonce.
 
 **Points signalés (choix faits seul, cahier « prends la solution la plus simple qui respecte le document »)**
 

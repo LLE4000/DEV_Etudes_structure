@@ -161,12 +161,11 @@ class Page:
 
 
 def _titre_bloc(pg: Page, *titres: str):
-    """Un titre de bloc — ou deux, côte à côte, en tête de deux listes."""
-    pg.place(22)
-    pg.fr.down(14)
+    """Un titre de bloc — ou deux, côte à côte, en tête de deux listes —, plus près de ce qu'il annonce que du bloc du dessus."""
+    pg.place(23)
+    pg.fr.down(19)
     for j, t in enumerate(titres):
         pg.d.t(pg.fr.x + j * (pg.fr.w + 14) / 2, pg.fr.y, t.upper(), FB, 8, ACC, track=0.6)
-    pg.fr.down(4)
 
 
 def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
@@ -186,7 +185,7 @@ def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
         fr.down(12)
         for j, ((k, v), ls) in enumerate(zip(rangee, lignes)):
             x = fr.x + j * w
-            droite = x + w - (0 if j else 10)          # (la seconde colonne finit au bord du tableau)
+            droite = x + w - (0 if j else 24)          # (la seconde colonne finit au bord du tableau)
             d.t(x, fr.y, _txt(k), F, 8.5, MUT)
             if k in libres:
                 # (le relevé des gardes des notes) la zone du champ libre : sa valeur, calée à droite — pas son libellé

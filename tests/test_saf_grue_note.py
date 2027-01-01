@@ -175,6 +175,15 @@ def droite_donnees(note):
     return max(xs) / p.rect.width if xs else 0.0
 
 
+def air_des_titres(page):
+    """L'air au-dessus des titres de bloc de la page Données, le premier excepté (pt) : de la ligne de base d'un titre à celle du texte
+    qui le précède dans la colonne des données."""
+    lus = sorted((s["origin"][1], s["size"]) for b in page.get_text("dict")["blocks"] for ln in b.get("lines", ()) for s in ln["spans"]
+                 if s["bbox"][0] > 360 and s["bbox"][1] > 70 and s["text"].strip())
+    titres = sorted({y for y, t in lus if t > 9.0})
+    return [round(y - max(v for v, _t in lus if v < y - 2.5), 1) for y in titres[1:]]
+
+
 class _Flux:
     """Une planche d'essai en flux de chapitres (sans calcul) : ``n`` lignes de remplissage, un chapitre, puis un tableau."""
 
@@ -366,10 +375,11 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
         "« ○ σ max » sur la carte de contrainte, « ○ m bas max » et « ○ m haut min » sur la page des moments",
         all(len(p_) == 1 for p_ in marges.values()) and marges["m bas max"] == marges["m haut min"] != marges["σ max"], marges)
     chk("revue N2 · le titre « BX1 — M(s) et V(s) » part avec son diagramme (dalle type, 10,70) ; la page Données tient en une colonne large "
-        "(son texte va au bord droit) ; le carré de diffusion d'un châssis tourné : 1,20 × 1,20 m (ses côtés, pas sa boîte)",
-        not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9
+        "(son texte va au bord droit), ses titres décollés du bloc du dessus, une donnée une fois ; le carré de diffusion d'un châssis tourné : 1,20 × 1,20 m (ses côtés, pas sa boîte)",
+        not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9 and min(air_des_titres(n.doc[1])) > 17.0
+        and n.pages[1].count("Position du centre") == n.pages[1].count("Entraxes") == 1
         and "carré de diffusion 1,20 × 1,20 m = 1,440 m²" in n30.texte,
-        (titres_sans_dessin(n), titres_sans_dessin(n7), round(droite_donnees(n7), 3), n30.texte[n30.texte.find("Surface de charge"):][:120]))
+        (titres_sans_dessin(n), titres_sans_dessin(n7), round(droite_donnees(n7), 3), air_des_titres(n.doc[1]), n30.texte[n30.texte.find("Surface de charge"):][:120]))
     # (01/01/2027, la suite SUIT : les diagrammes d'une bande restent entiers avec leur titre — la règle « un titre, sa légende ET son premier
     #  diagramme » ne se lit plus sur eux ; le calcul des bandes et les titres de chapitre s'en servent encore : elle se lit directement)
     from api_web.note_saf import Planche
@@ -536,6 +546,8 @@ MUTATIONS = [
      '''            x, y = v.X((x0 + x1) / 2), v.Y((y0 + y1) / 2) + t * 0.25''', "les repères x et y d'un même pied l'un sur l'autre"),
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
+    ("note_saf.py", '''    items.append(_v("Distance mini plaque–bord", _s(g["dmin"]), "m"))''',
+     '''    items += [_v("Position du centre", "répétée")] * 12''', "la page Données trop pleine : ses titres collés, une donnée répétée"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),
     ("../ndc_pdf/figures.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
      "un titre gardé avec la seule légende (son diagramme sur la page suivante)"),

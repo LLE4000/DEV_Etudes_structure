@@ -146,6 +146,7 @@ class Planche(FI.PlancheAFigures):
     s_tab, lead_tab = 7.0, 9.2
     s_lab = 7.0
     S_ENT = 6.4                    # l'en-tête des tableaux
+    apres_pr = 2.5                 # pt : une phrase ne touche pas l'en-tête du tableau qu'elle annonce
 
     def coul_etat(self, sec):
         return {"ok": self.ok, "att": self.att, "ko": self.ko}[sec.get("couleur", "ok")]
@@ -346,9 +347,7 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     verifs.append({"titre": "Dalle et sol", "items": items, "verdicts": []})
     items = [_v("Châssis", ch["nom"] if ch["id"] else "saisie")]
     if ch["id"]:
-        items += [_v("Constructeur", ch["constructeur"]), _v("Id dans la bibliothèque", ch["id"])]
-    # (reliquat 15 : l'unité DANS la dimension, après une insécable — la colonne des unités la séparait d'une espace)
-    items.append(_v("Entraxes des appuis", SS.dimension((ch['a'], ch['b'])), "", "a × b"))
+        items.append(_v("Constructeur", ch["constructeur"]))
     items += [_v(lab, val) for lab, val in appuis_texte(ch)]
     if ch["impose"]:
         items.append(("pr", "Platine non indiquée dans la bibliothèque : les dimensions de la surface d'appui sont saisies."))
@@ -358,8 +357,7 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     items.append(_v("Plots sous les pieds", PLOTS[pl["type"]]))
     if pl["type"] != "aucun":
         items.append(_v("Plots : a × b × hauteur", SS.dimension((pl['a'], pl['b'], pl['h'])), ""))
-    items += [_v("Position du centre", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m", "e_x ; e_y"), _v("Angle", _s(g["beta"], 0), "°", "β"),
-              _v("Distance mini plaque–bord", _s(g["dmin"]), "m")]
+    items.append(_v("Distance mini plaque–bord", _s(g["dmin"]), "m"))
     verifs.append({"titre": "Grue : châssis, appuis, plots", "items": items, "verdicts": []})
     largeur = style.largeur_colonne(sec)
     wp = 36.0
@@ -382,9 +380,11 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
          + (f" {SA.bandes_coupees(m['bandes'])}." if SA.bandes_coupees(m["bandes"]) else "")), ("tab", cols, lignes)], "verdicts": []})
     w_fig = sec["coupe_w"]
     svg = lisible(lambda f: DS.plan(el, m, None, interactif=False, ident="note_plan", texte=f), w_fig, 300.0, "Données : plan coté")
+    # (01/01/2027 : les entraxes, la position et l'angle se lisent ICI, près du plan — une seule fois dans la page : la colonne des
+    #  données les répétait, et ses titres manquaient d'air)
     blocs = [("DALLE", [("Dalle", "", _dims(el), ""), ("Béton", "", d["beton"], "")]),
-             ("CHÂSSIS", [("Entraxes", "", SS.dimension((ch['a'], ch['b'])), ""), ("Appuis", "", _texte(ch["dims"]), ""),
-                          ("Position", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
+             ("CHÂSSIS", [("Entraxes (a × b)", "", SS.dimension((ch['a'], ch['b'])), ""),
+                          ("Position du centre", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
     w, h = FI.taille(svg, w_fig, 300.0)
 
     def dessin(d_, x, y, ww, hh, S):
