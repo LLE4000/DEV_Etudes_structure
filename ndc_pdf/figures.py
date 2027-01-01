@@ -93,10 +93,13 @@ class PlancheAFigures(Encre):
     TITRE_MINI = 9.0               # pt : le titre d'une page n'est pas réduit plus bas
     MARGE_DESSIN = 0.0
     TITRE_AERE = 19.0              # pt au-dessus d'un titre, pour une note sans bandeau entre ses blocs (``title_gap``)
+    aerations = tuple((float(g), 0.0, True) for g in range(19, 10, -1))      # de TITRE_AERE à 11 pt : une page pour trois lignes se rattrape
+    serrage = 90.0
     FILET_AERE = 0.3               # pt : le filet d'un tableau sous les indices de sa ligne (``filet_tab`` ; à 1,5, il les coupait)
 
     def note(self, sections, doc) -> bytes:
         """La note entière ; ValueError si une planche ne tient pas : jamais une note tronquée."""
+        self._airs = {}            # (``_respirer`` : une même planche fait toutes les notes d'un module, chacune prend son air)
         d = self.build(None, sections=sections, doc=doc)
         if d.warnings:
             raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")

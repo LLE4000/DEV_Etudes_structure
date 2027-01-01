@@ -141,7 +141,7 @@ K_PAR_TABLEAU = 3               # le tableau « Tous les cas » : trois k au plu
 class Planche(FI.PlancheAFigures):
     """La planche à figures, pour cette note : ses chapitres se suivent sans bande grise, d'une page à l'autre ; la garde en
     deux parties (§ 10.4). Le texte des tableaux et des paragraphes : 7 pt."""
-    aerations = AERATIONS
+    aerations, serrage = AERATIONS, math.inf
     LEGENDE_GARDE = LEGENDE
     s_tab, lead_tab = 7.0, 9.2
     s_lab = 7.0

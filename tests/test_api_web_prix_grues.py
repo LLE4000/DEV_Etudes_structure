@@ -348,6 +348,9 @@ def rapport():
     chk(f"T1 : un PDF ({len(pdf)} octets), « Ce qui est calculé · Grue tour (T) » et son texte, les hypothèses",
         pdf[:5] == b"%PDF-" and "Ce qui est calculé · Grue tour (T)" in txt and "Mois = mois complets + fraction du mois entamé" in txt
         and "HYPOTHÈSES" in txt and "Jours facturés" in txt and "Prix du kWh" in txt, r.get("erreur") or txt[:300])
+    # (01/01/2027, relecture des dernières pages : « Ce qui est calculé » prenait une page à lui seul)
+    chk("T1 : la garde et UNE page — ses lignes se resserrent, « Ce qui est calculé » reste sous le détail du prix",
+        texte_pdf(pdf).count("\f") == 2, texte_pdf(pdf).count("\f"))
     manquent = [l for l in libelles if re.sub(r"\s+", " ", l.replace("&#x27;", "'")) not in txt]
     chk(f"§ 13.4 : chaque ligne retenue ({len(libelles)}) est dans le rapport, avec sa source (année, « ancien tableau », « forcé »)",
         len(libelles) == len(retenus) and not manquent and "ancien tableau" in txt and "forcé" in txt and "2025" in txt, manquent)
@@ -477,6 +480,7 @@ MUTATIONS = [
     ("api_web/prix_grues_rapport.py", '''        for ln in ret:
             _ligne(pg, ln)''', '''        for ln in ret[:-1]:
             _ligne(pg, ln)''', "le rapport qui oublie une ligne"),
+    ("api_web/prix_grues_rapport.py", '''SERRES = 2.4, (2.1, 1.8, 1.5)''', '''SERRES = 2.4, ()''', "« Ce qui est calculé » seul sur sa page"),
     ("api_web/prix_grues_commun.py", '''f'<g class="p">{PICTOS.get(cle, "")}</g></svg>')''', '''f'</svg>')''', "un écusson sans pictogramme"),
     ("api_web/prix_grues_echange.py", '''                if j in imp["choix"]:
                     choix[IL.cle_item(sorte, it)] = imp["choix"][j]''', '''                if False:

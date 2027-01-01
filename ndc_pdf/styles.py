@@ -34,6 +34,8 @@ La palette (``Encre`` : l'encre, l'accent, le panneau, les trois états) est le 
 change. Les neuf autres palettes proposées avec la maquette (24/08/2026) sont parties le 30/12/2026 : aucune note ne les
 prenait.
 """
+import math
+
 from reportlab.lib.pagesizes import A4, landscape
 
 A4P = A4
@@ -78,6 +80,7 @@ class Style:
     title_gap = 13
     air, lie = 0.0, True           # pt de plus sous une ligne « libellé … valeur » ; un verdict garde la ligne qu'il juge
     aerations = ()                 # (title_gap, air, lie), du plus aéré au plus serré : la planche prend son air (``_respirer``)
+    serrage, au_bout = math.inf, 0.0       # pt : ce que l'air, resserré, peut rattraper ; ce que porte la dernière page tracée (``_planche``)
     # une planche qui DÉBORDE ses colonnes. Faux : le débordement est dit dans ``d.warnings`` (le générateur Streamlit
     # repasse alors en trois colonnes). Vrai : elle se POURSUIT sur une page suivante — même en-tête (« (suite) »), même
     # panneau de gauche, mêmes colonnes, le flux continu avec son rappel « (suite) » — et la garde compte ses pages
@@ -282,7 +285,7 @@ class Style:
                 self.title_gap, self.air, self.lie = self.aerations[k]
                 return self._essai(doc, sec)
             trop, bon, n = -1, 0, essai(0)
-            if n > 1:                          # aerations[bon] donne les pages du plus serré, aerations[trop] une de plus
+            if n > 1 and self.au_bout <= self.serrage:      # aerations[bon] donne les pages du plus serré, aerations[trop] une de plus
                 n, bon = essai(len(self.aerations) - 1), len(self.aerations) - 1
                 while bon - trop > 1:
                     k = (trop + bon) // 2
@@ -321,6 +324,7 @@ class Style:
 
         self._filets(d, cols)
         self._debord(d, sec, [C] + cols)
+        self.au_bout = sum(fr.top - fr.y for fr in cols)
         return d
 
     def _filets(self, d, cols):

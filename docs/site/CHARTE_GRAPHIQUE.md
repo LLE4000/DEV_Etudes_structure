@@ -268,6 +268,10 @@ n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5)
   (19 à 13 pt), celui qui suit une ligne « libellé, valeur » (3 à 0 pt), et si un verdict garde la ligne qu'il juge. Une
   section prend le plus aéré qui n'AJOUTE aucune page à la mise en page d'avant, qui est le dernier des huit : une note ne
   s'allonge donc jamais. Les notes des poutres, des dalles, du bois et du SAF s'en servent.
+- **Pas une page pour trois lignes** (01/01/2027, `Style.serrage`) : quand la dernière page d'une planche à figures ne
+  porte que quelques lignes (90 pt au plus), l'espace au-dessus de ses titres descend, de 19 à 11 pt, juste assez pour
+  qu'elles remontent ; sinon, rien ne bouge. La note du prix d'une grue fait de même avec les lignes de son détail
+  (`prix_grues_rapport._tenir`), pour que « Ce qui est calculé » ne soit pas seul sur sa page.
 - **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
   reste avec la valeur qu'elle explique.
 - **Un dessin s'imprime une fois** (01/01/2027, `Style.suite_pleine`) : la page de suite d'une planche composée par
@@ -294,13 +298,20 @@ sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/t
 pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
 autre. On regarde les notes avant de refaire leurs témoins.
 
-### Ce qui reste : 240 tailles écrites à l'appel
+### Ce qui reste : 183 tailles écrites à l'appel
 
-Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 240
-dans 20 fichiers, pour 32 valeurs (8 pt : 45 fois ; 7,6 pt : 22 ; 8,6 pt : 20 ; 6,6 pt : 15) — 323 dans 24 fichiers
-jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des notes des poutres et des
-dalles, et la page A4 des notes d'assemblages : `mesures/2026-12-29_notes_retirees_et_copies.md`), puis 275 dans 19
-jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin (`ndc_pdf/gabarit.py`).
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 183
+dans 15 fichiers, pour 31 valeurs (8 pt : 33 fois ; 7,6 pt : 15 ; 8,6 pt : 12 ; 6,8 pt : 10). Elles ont diminué à chaque
+réunion de deux mises en page :
+
+- 323 dans 24 fichiers jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des
+  notes des poutres et des dalles, et la page A4 des notes d'assemblages :
+  `mesures/2026-12-29_notes_retirees_et_copies.md`) ;
+- 275 dans 19 jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin
+  (`ndc_pdf/gabarit.py`) ;
+- 240 dans 20 jusqu'au 01/01/2027, où les notes du garde-corps et du plancher sont passées dans la mise en page A3 de
+  l'acier (`acier/note_a3/`).
+
 Celles qui restent appartiennent à la mise en page d'UNE note : les nommer une à une ferait des dizaines de noms à un
 seul lecteur.
 Elles sont donc COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` : ce registre ne peut
@@ -320,7 +331,7 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 
 ### Ce que cette charte ne gouverne pas encore
 
-- **les 240 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
+- **les 183 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
 - **les interlignes et les couleurs** des notes (l'air d'une planche mis à part, ci-dessus) : la mise en page est
   `ndc_pdf/styles.Style`, la palette, une seule,
   est la classe `Encre` au pied du même fichier ;
