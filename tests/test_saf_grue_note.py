@@ -487,13 +487,14 @@ def complets():
     n = Note(etat)
     el = PR.lire(etat["fondations"][0])
     t = n.texte
-    chk("la note dit LES DONNÉES : le projet et la grue (« grue 132 HC » dans l'objet), le châssis par son nom ET son id, les appuis réels "
+    # (01/01/2027 — SUIT : le châssis se dit par son nom ; son identifiant dans la bibliothèque ne s'imprime plus)
+    chk("la note dit LES DONNÉES : le projet et la grue (« grue 132 HC » dans l'objet), le châssis par son nom SEUL, les appuis réels "
         "0,58 × 0,40 m à 45° et leur aire, les plots coulés 2,00 × 2,00 × 0,35 m, les jeux, E, k, la limite, le volume de béton ; aucun libellé "
         "coupé (« … ») ; plots coulés : « Non vérifiés » nomme leur ferraillage",
-        all(x in t for x in ("Essai 2026", "— grue 132 HC", "Liebherr", "liebherr-132hc-chassis-4600", "réels (la bibliothèque)", "rectangle 0,58 × 0,40 m à 45°",
+        all(x in t for x in ("Essai 2026", "— grue 132 HC", "Liebherr", "Châssis 132 HC – 4,6 m × 4,6 m", "réels (la bibliothèque)", "rectangle 0,58 × 0,40 m à 45°",
                              "0,2320 m²", "coulés en place", "2,00 × 2,00 × 0,35 m", "32 800", "Contrainte de contact admise", "0,50 kg/cm²",
                              "Plots coulés en place 4 × 2,00 × 2,00 × 0,35 = 5,60 m³", "le ferraillage des plots coulés en place"))
-        and "…" not in t, t[:400])
+        and "…" not in t and "liebherr-132hc-chassis-4600" not in t, t[:400])
     chk("l'annexe sol : la page de résultats du module « Rigidité du sol » — la note reprise, sa méthode, « À encoder dans SCIA », « Zonage de "
         "la dalle » — en chapitre « Annexe sol », au sommaire",
         all(x in t for x in ("ANNEXE SOL", "Sol essai", "Sondage CPT", "À encoder dans SCIA", "Zonage de la dalle",

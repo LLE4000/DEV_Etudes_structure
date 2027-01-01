@@ -75,7 +75,7 @@ APPELS = {
     "api_web/prix_grues_rapport.py": 2,
     "bois/poutre/note.py": 1,
     "ndc_pdf/gabarit.py": 2,
-    "ndc_pdf/kit.py": 2,
+    "ndc_pdf/kit.py": 1,
     "ndc_pdf/riche.py": 1,
     "ndc_pdf/styles.py": 4,
 }
