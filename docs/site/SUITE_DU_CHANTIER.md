@@ -1048,7 +1048,8 @@ vu les photos et donné son accord.
   - leurs textes de méthode, laissés à l'écran : **oui** — fait ;
   - la même page de garde partout : **oui**, « à chaque fois » — fait ;
   - le récapitulatif des notes de l'acier, qui continue dans la colonne suivante (choix du 12/12/2026) ou qui reste entier :
-    « je ne sais pas » — il reste comme il est ; une image des deux lui est envoyée ;
+    « je ne sais pas » — il reste comme il est ; une image des deux lui est envoyée, avec la mesure : sur 157 notes relevées,
+    5 le coupent (toutes des barres en acier), et le garder entier n'ajoute aucune page ;
   - la courbe de la maturité, répétée sur la seconde page : **une seule fois** — fait, pour toutes les planches à figures ;
   - les longs textes « Écarts relevés dans le classeur » des fondations de grues : **raccourcis** — fait.
 
