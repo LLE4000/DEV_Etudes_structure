@@ -34,9 +34,9 @@ MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP, MOTIF_MILLIERS)
 
 # les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
 # (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts ; leurs phrases restent
-# jugées. Le garde-corps, en A3 depuis le 01/01/2027, y est entré le jour même (« Mp = Z·m = 3,42 × 20,47/10³ = 0,07 kNm » : 0,07000) ;
-# le plancher, en A3 aussi, n'y entre pas tant qu'aucun cas ne le demande
-A3 = ("assemblages", "corniere", "profil", "soudures", "garde_corps", "bois")
+# jugées. Le garde-corps, en A3 depuis le 01/01/2027, y est entré le jour même (« Mp = Z·m = 3,42 × 20,47/10³ = 0,07 kNm » : 0,07000),
+# avec ses notes à plusieurs cas de charge (genre « cas », le plancher aussi) ; le plancher seul n'y entre pas tant que rien ne le demande
+A3 = ("assemblages", "corniere", "profil", "soudures", "garde_corps", "cas", "bois")
 UNITE = r"(?:kN[·.]m/m|kNm/m|kN[·.]m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|MPa|mm²|mm³|mm⁴|mm|cm²|cm³|cm⁴|cm|m)(?![\w²³⁴/·])"
 _ESP = "[\u202f\u00a0 ]"
 _ENTIER = rf"(?:\d{{1,3}}(?:{_ESP}\d{{3}})+|\d+)"
@@ -294,6 +294,7 @@ CAS = [
     ("profil", [], ["Flèche de service, en information : 0,8 mm (L/3 714) sous G"], [("0,8", MOTIF_PETITE)]),
     ("profil", [], ["Flèche de service, en information : 0,808 mm (L/3 714) sous G"], []),
     ("profil", [], ["Flèche de service, en information : 0,0 mm (L/> 100 000) sous G"], [("0,0", MOTIF_PETITE)]),
+    ("cas", [], ["= 0,07 kNm"], []),                                                     # la même, dans une note à plusieurs cas
     ("corniere", [], ["= 0,8 kNm"], []),                                                 # une ligne de calcul A3 : exacte
     ("garde_corps", [], ["= 0,07 kNm"], []),
     ("garde_corps", [], ["Masse indicative de l'acier : 23,597 kg."], [("23,597", MOTIF_TROP)]),
