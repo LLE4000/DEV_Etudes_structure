@@ -17,8 +17,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import formules as FO  # noqa: E402
@@ -26,6 +24,7 @@ from acier.garde_corps import membres as ME  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
 from acier.garde_corps import schemas as SC  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 OK, KO = [], []
 S_ADM = 235.0 / 1.5                                      # σ_adm du S235 jusqu'à 16 mm, à l'ELS
@@ -378,10 +377,10 @@ def ctl_ecritures():
 ctl_ecritures()
 
 
-def note(e) -> list:
-    """Le texte de chaque page de la note PDF, les blancs regroupés."""
-    pdf = NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "Garde-corps", "indice": "A", "date": "24/12/2026"})
-    return [" ".join(p.get_text().replace("\u202f", " ").replace("\xa0", " ").split()) for p in pymupdf.open(stream=pdf, filetype="pdf")]
+def note(e) -> str:
+    """Ce que la note PDF du garde-corps écrit, les blancs regroupés. (01/01/2027 — la suite SUIT la note A3 : une page, sans la méthode ; chaque
+    chapitre porte le cas et l'endroit qui le gouvernent sous son titre, le récapitulatif l'effet, la résistance et le taux à une décimale.)"""
+    return texte_du_cas(NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "Garde-corps", "indice": "A", "date": "24/12/2026"}))
 
 
 def ecran(e) -> dict:
@@ -403,7 +402,7 @@ def ctl_vu_partout():
     note (le bloc ANCRAGE, le récapitulatif) — l'avertissement une seule fois, avec ce qui reste à vérifier : sous le verdict à
     l'écran, dans la conclusion de la note, dont le bandeau dit « À VÉRIFIER »."""
     e = saisir(("fixation/platine/lp", "250"), ("fixation/platine/tp", "8"), ("fixation/ancrage/ey", "200"))
-    ec, p1 = ecran(e), note(e)[0]
+    ec, p1 = ecran(e), note(e)
     # (25/12/2026 — la suite SUIT : l'avertissement tient sur UNE ligne sous le verdict, « Platine souple », sa raison dans la bulle d'aide
     #  (un appui, sur les trois formats), et un bouton le règle : il porte la platine à l'épaisseur que le moteur nomme, ``t_souple``)
     brut = G.resultat(e)["resultat"]
@@ -421,9 +420,9 @@ def ctl_vu_partout():
     chk("« Épaissir à 12 mm » règle l'avertissement d'un appui : la platine passe à 12 mm, « Platine souple » n'est plus dit (et sans lui, plus de bouton)",
         m_ is None and "souple" not in apres and 'data-chemin="fixation/platine/tp"' not in apres and "150 × 250 × 12" in apres, apres.count("souple"))
     e = saisir(("fixation/platine/lp", "250"), ("fixation/platine/tp", "8"), ("fixation/ancrage/ey", "200"))
-    chk("dans la note : le groupe « ailes en torsion », ηailes = 57,0 %, « · torsion » au récapitulatif, l'avertissement une fois",
-        "ηailes = σailes/σadm = 89,3/156,7 = 57,0 %" in p1 and "Platine 150 × 250 × 8 · torsion" in p1 and p1.count("souple") == 1
-        and "À vérifier — charge ponctuelle en tête non prise ; platine souple : son bord fait levier" in p1 and "À VÉRIFIER" in p1, p1[-900:])
+    chk("dans la note : les ailes en torsion, ηailes = 57,0 %, le taux de la platine au récapitulatif, l'avertissement une fois",
+        "ηailes = σailes/σadm = 89,3/156,7 = 57,0 %" in p1 and "Platine 150 × 250 × 8 89,3 N/mm² 156,7 N/mm² 57,0 %" in p1 and p1.count("souple") == 1
+        and "À vérifier : charge ponctuelle en tête non prise" in p1 and "À vérifier : platine souple : son bord fait levier" in p1 and "À VÉRIFIER" in p1, p1[-900:])
 
 
 ctl_vu_partout()
@@ -600,16 +599,16 @@ def ctl_deux_pires_ecrits(c):
     b = FO.platine(r)
     e = G.nouvel_etat()
     e["cas"][0] = c
-    ec, pages = ecran(e), note(e)
+    ec, t = ecran(e), note(e)
     chk("la fenêtre de calcul : « Ancrages — efforts, montant M5 », « Platine en flexion, montant M2 » et sa ligne Z = 11,475 kN ; « Traction et cisaillement 0,81 ≤ 1,00 »",
         [t for t, _ in b["groupes"]] == ["Ancrages — efforts, montant M5", "Ancrages — résistances et taux", "Platine en flexion, montant M2"]
         # (25/12/2026 — la suite SUIT : la ligne du tableau nomme son critère en un mot, « Interaction », puis la comparaison)
         and b["groupes"][2][1][0].nom == "Z" and pres(b["groupes"][2][1][0].res, 11.475) and "81 % Interaction 0,81 ≤ 1,00" in ec["resultat"], ([t for t, _ in b["groupes"]], ec["resultat"][-400:]))
-    t = " ".join(pages)
-    chk("la note : « Soudure et platine — gouverne : … M2 », « Ancrages — gouverne : … M5 », F_v,tors = P₂·y_P·r/Σr² écrit, 81 % au récapitulatif",
-        "Soudure et platine — gouverne : cas 1 · qh seule · au centre de la platine latérale M2" in t and "Ancrages — gouverne : cas 1 · qh seule · au centre de la platine latérale M5" in t
+    chk("la note : la platine « au centre de la platine M2 », les ancrages « … M5 », F_v,tors = P₂·y_P·r/Σr² écrit, 81,4 % au récapitulatif",
+        re.search(r"Platine latérale 150 × 150 × 10 [^%]* % Cas 1 · qh seule ; au centre de la platine M2 :", t)
+        and re.search(r"Ancrages · 2 × 2 chevilles M12 [^%]* % Cas 1 · qh seule ; au centre de la platine M5 :", t)
         # (26/12/2026, réunion de l'étape 5 — la suite SUIT : les milliers séparés dans la note, « 1 225 », « 20 000 »)
-        and "Fv,tors = P2·yP·r/Σr2 = 0,45 × 1 225 × 70,71/20 000 = 1,949 kN" in t and "81 %" in t, t[-1500:])
+        and "Fv,tors = P₂·yP·r/Σr² = 0,45 × 1 225 × 70,71/20 000 = 1,949 kN" in t and "81,4 %" in t, t[-1500:])
 
 
 ctl_deux_pires_ecrits(ctl_deux_pires())
@@ -624,7 +623,7 @@ def ctl_cisaillement():
     traction 7,2 % : le cisaillement seul gouverne, et rien n'écrivait 22,5 %. Un boulon : F_v/F_v,Rd."""
     e = saisir(("type", "murale"), ("fixation/console/e", "60"), ("charges/qv", "2"), ("fixation/ancrage/NRd", "15"), ("fixation/ancrage/VRd", "3"))
     r = ET.verifier(e["cas"][0])
-    ec, p1 = ecran(e), note(e)[0]
+    ec, p1 = ecran(e), note(e)
     # (26/12/2026, réunion de l'étape 5 — la suite SUIT : la limite d'une ligne du tableau s'écrit comme sur sa ligne de calcul,
     #  sans décimale ajoutée — « 2 kN », « 11 mm » (``api_web.garde_corps._tableau`` : ``C.saisie(vl, 0, …)``) ; elle s'écrivait
     #  « 2,0 kN » au tableau seulement : une grandeur, une écriture sur son écran)
@@ -683,7 +682,7 @@ def ctl_trou_ecrit():
     """Le trou s'écrit à côté du nom, à l'écran et dans la note, et les dessins le montrent."""
     e = saisir(("fixation/ancrage/nom", "cheville M16"))
     r = ET.verifier(e["cas"][0])
-    form, p1 = G.formulaire(e), note(e)[0]
+    form, p1 = G.formulaire(e), note(e)
     cercles = [x for d in (d for cle, _, d in SC.vues(r) if cle == "platine") for x in d.corps if x.get("t") == "circle" and "bo" in x.get("cls", [])]
     chk("« cheville M16 » : « trou de 18 mm » au bout du champ « Cheville », « 2 × 2 chevilles M16, trou de 18 mm » dans la note, quatre trous de 18 mm au dessin",
         trou_du_champ(form) == "trou de 18 mm" and "2 × 2 chevilles M16, trou de 18 mm (NRd 9 kN" in p1 and len(cercles) == 4 and all(pres(x["r"], 9.0) for x in cercles),
@@ -802,10 +801,10 @@ def ctl_souple_verdict():
     c = cas(pl={"bp": 180.0, "lp": 250.0, "tp": 6.0}, anc={"ex": 130.0, "ey": 200.0, "NRd": 5.0}, charges={"Q": 0.5}, methode={"comb": "max"})
     r, e = ET.verifier(c), G.nouvel_etat()
     e["cas"][0] = c
-    p, ec, p1 = r["fixation"]["ancrage"], ecran(e), note(e)[0]
+    p, ec, p1 = r["fixation"]["ancrage"], ecran(e), note(e)
     chk("platine 180 × 250 × 6, N_Rd 5 : bandeau « CONFORME η max 92 % » au-dessus de « les ancrages peuvent tirer plus que F_t » → « À vérifier », à l'écran, dans la note et son bandeau",
         pres(p["Ft"], 3055.6) and pres(taux(r, "ancrage"), 0.91667) and r["statut"] == "attention" and r["fixation"]["statut"] == "attention" and len(r["a_verifier"]) == 1
-        and "platine souple" in r["a_verifier"][0] and G.resume_note(e, [r])["statut"] == "À vérifier" and "À VÉRIFIER" in p1 and "À vérifier — platine souple" in p1
+        and "platine souple" in r["a_verifier"][0] and G.resume_note(e, [r])["statut"] == "À vérifier" and "À VÉRIFIER" in p1 and "À vérifier : platine souple" in p1
         and "CONFORME η" not in p1, (r["statut"], r["a_verifier"], p1[:400]))
     r = ET.verifier(cas("murale", lisse="RHS 60x40x4", charges={"categorie": "D", "qv": 1.0, "Q": 0.5}, console={"e": 120.0}, pl={"lp": 250.0, "tp": 5.0}, anc={"ey": 200.0, "NRd": 2.0}))
     chk("au mur, l'arrachement affiché (cas 1) ne cache plus la charge verticale : 68 %, « Conforme » → « À vérifier », platine souple",

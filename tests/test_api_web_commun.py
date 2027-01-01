@@ -438,10 +438,9 @@ plante = tel(faux_module(lambda e, q: 1 / 0), quoi="json")
 chk("routeur : un module qui plante → {ok: false, erreur} lisible, jamais une exception", refus(plante, "n'a pas pu être préparé", "ZeroDivisionError"), plante)
 abime = tel(rendu(FAUX), etat=[1, 2], quoi="json")
 chk("routeur : une note abîmée → refus lisible", refus(abime, "ne se relit pas"), abime)
-# (le garde-corps fait sa note PDF depuis le 09/11/2026 et le taux d'armature son bordereau depuis le 10/11/2026 : le
-# module SANS telecharger est désormais le flambement)
-reel = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "telecharger", "quoi": "json"})))
-chk("routeur : un vrai module sans telecharger (flambement) → refus en français, sans trace", refus(reel, "Aucun fichier") and "trace" not in reel, reel)
+# (depuis le 31/12/2026 chaque module fait sa note PDF : le refus « Aucun fichier » n'a plus que le faux module ci-dessus)
+sans = [k for k in R.registre.cles() if not hasattr(R.registre.module(k), "telecharger")]
+chk(f"les {len(R.registre.cles())} modules savent tous rendre un fichier (leur note PDF)", len(R.registre.cles()) >= 20 and not sans, sans)
 # la poutre a une note PDF (quoi = « note ») : un autre fichier demandé est refusé en français, sans trace
 reel = json.loads(R.traiter(json.dumps({"module": "poutre", "action": "telecharger", "quoi": "json"})))
 chk("routeur : la poutre, un fichier qu'elle ne rend pas → refus en français, sans trace", refus(reel, "Fichier inconnu") and "trace" not in reel, reel)

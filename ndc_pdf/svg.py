@@ -128,10 +128,11 @@ class _Ctx:
         self.riche = riche
         self.degrades: Dict[str, Dict] = {}
         self.patterns: Dict[str, Dict] = {}
+        self.cadres: Dict[str, List] = {}
 
 
 def _lire_defs(ctx: _Ctx, root) -> None:
-    """Dégradés (arrêts) et motifs (hachures) de tout le document."""
+    """Dégradés (arrêts), motifs (hachures) et cadres (les rectangles qui découpent un groupe) de tout le document."""
     for el in root.iter():
         tag = _tag(el)
         if tag == "linearGradient" and el.get("id"):
@@ -143,6 +144,10 @@ def _lire_defs(ctx: _Ctx, root) -> None:
                     stops.append((off, _hex(st.get("stop-color", "#000000"))))
             ctx.degrades[el.get("id")] = {"x1": _f(el, "x1"), "y1": _f(el, "y1"), "x2": _f(el, "x2"), "y2": _f(el, "y2"),
                                           "stops": stops or [(0.0, HexColor("#000000"))]}
+        elif tag == "clipPath" and el.get("id"):
+            for r in (ch for ch in el if _tag(ch) == "rect"):
+                (x0, y0), (l, h) = (_f(r, "x"), _f(r, "y")), (_f(r, "width"), _f(r, "height"))
+                ctx.cadres[el.get("id")] = [(x0, y0), (x0 + l, y0), (x0 + l, y0 + h), (x0, y0 + h)]
         elif tag == "pattern" and el.get("id"):
             ligne = next((ch for ch in el if _tag(ch) == "line"), None)
             if ligne is None:
@@ -205,7 +210,13 @@ def _peindre_noeud(ctx: _Ctx, el, ctm: Mat) -> None:
             continue
         m = ctm.mul(transformation(ch.get("transform")))
         if tag == "g" or tag == "svg":
+            cadre = ctx.cadres.get(_ref(ch.get("clip-path")) or "") if ctx.riche else None
+            if cadre:                                                # (une courbe s'arrête au bord de son graphique)
+                c.saveState()
+                c.clipPath(_path(c, [([m.pt(*p) for p in cadre], True)]), stroke=0, fill=0)
             _peindre_noeud(ctx, ch, m)
+            if cadre:
+                c.restoreState()
             continue
         if tag == "text":
             (_texte_riche if ctx.riche and _a_des_parties(ch) else _texte)(ctx, ch, m, _couleur(ch.get("fill"), HexColor("#000000"), ctx.motifs))
@@ -259,6 +270,8 @@ def _peindre_forme(ctx: _Ctx, ch, tag: str, m: Mat, opacite: Optional[float] = N
         v = [float(t) for t in _NUM.findall(ch.get("points") or "")]
         pts = [m.pt(v[i], v[i + 1]) for i in range(0, len(v) - 1, 2)]
         if len(pts) >= 2:
+            if tag == "polyline" and ctx.riche and fill_v:           # (une ligne brisée qui DIT son fond : l'aire sous une courbe)
+                _formes(ctx, [(pts, True)], fill, None, lw, None, None, m, False)
             _formes(ctx, [(pts, tag == "polygon")], fill if tag == "polygon" else None, stroke, lw, dash, motif, m, False)
     elif tag == "path":
         sous = _chemin(ch.get("d") or "")

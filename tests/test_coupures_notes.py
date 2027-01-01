@@ -24,7 +24,7 @@ La garde ne voit une coupure ou une troncature que par le RELEVÉ ; elle ne doit
 une fois LA règle posée, son registre se vide — un crochet perdu la laisserait verte). D'où :
 - un TÉMOIN par point d'écriture, sans corpus : ``Doc.wrap``, ``riche.envelopper``, ``riche.formule_calee`` relèvent le
   repli de leur sorte, ``Doc.fit`` et ``riche.ajuster`` leur troncature, sur un texte d'essai trop large ;
-- sur le corpus ENTIER, un PLANCHER des coupures vues par sorte (``PLANCHERS`` : mesurées sur le corpus du 5221f75 —
+- sur le corpus ENTIER, un PLANCHER des coupures vues par sorte (``PLANCHERS`` : mesurées sur le corpus du 3ee62443 —
   rouge sous la moitié). Mutation jouée dans une copie : le crochet retiré de ``Doc.wrap`` → ROUGE.
 
     /usr/bin/python3.12 tests/test_coupures_notes.py        (suite lente : le corpus, généré une fois par état du code)
@@ -195,14 +195,15 @@ for _d in CO.documents(m):
     _d._rel = _d._lec = None
 chk(f"chaque ligne posée d'un repli est la ligne de SON repli ({_n} lignes liées)", not _faux, _faux[:10])
 # le PLANCHER des coupures vues, par sorte — sur le corpus ENTIER seulement (un corpus partiel en voit moins) : mesuré sur
-# le corpus du 5221f75 (le 17/12/2026) ; une garde qui en voit moins de la MOITIÉ a perdu un crochet en route
-PLANCHERS = {"wrap": 33_766, "riche": 17_303, "formule": 903}
+# le corpus du 3ee62443 (le 01/01/2027 : les notes du garde-corps et du plancher, en A3, ne posent plus de ligne riche — 17 303
+# avant) ; une garde qui en voit moins de la MOITIÉ a perdu un crochet en route
+PLANCHERS = {"wrap": 37_171, "riche": 2_851, "formule": 1_575}
 if m.get("partiel"):
     print(f"     (corpus partiel : le plancher des coupures vues par sorte ne se juge que sur le corpus entier — vues ici : "
           f"{dict(_vues)})")
 else:
     for _sorte, _p in PLANCHERS.items():
-        chk(f"plancher : {_vues[_sorte]} coupures vues de sorte « {_sorte} » (au moins la moitié des {_p} du 5221f75)",
+        chk(f"plancher : {_vues[_sorte]} coupures vues de sorte « {_sorte} » (au moins la moitié des {_p} du 3ee62443)",
             _vues[_sorte] >= _p / 2, dict(_vues))
 chk(f"aucune coupure fautive hors du registre ({len(actuelles)} fautes, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

@@ -123,7 +123,8 @@ Enrobage.
 
 ### 2.2 La Bibliothèque Béton armé — une page, six rubriques
 
-*(Cinq à l'origine ; la sixième, « Hourdis », le 11/11/2026 — ligne 6 du tableau.)*
+*(Cinq à l'origine ; la sixième, « Hourdis », le 11/11/2026 — ligne 6 du tableau. La barre au-dessus de chaque tableau
+a été vidée le 31/12/2026 : § 11 dit ce qui y reste.)*
 
 Page `bibliotheque-beton` (module `api_web/biblio_beton.py`), **sans les trois colonnes de l'établi** : un gabarit
 propre (`construire.page_bibliotheque`) :
@@ -222,6 +223,9 @@ tous différents, menu = accueil ; deux mutations) ; le harnais mesure chaque ic
 non vide, trait contrasté — et compare la carte de l'accueil aux menus.
 
 ### 2.3 La Bibliothèque Acier
+
+*(Les menus « Filtres » et « Affichage » des profilés, la vue « Classes » et la bande des boulons, la recherche des
+barres sont partis le 31/12/2026 : § 11. Ce qui suit garde l'histoire de chaque rubrique.)*
 
 La page du catalogue devient l'entrée « Bibliothèque Acier » (même adresse, même moteur, mêmes notes), avec le
 gabarit de § 2.2 : à gauche le menu (**Profilés laminés** aujourd'hui ; places prévues pour nuances d'acier,
@@ -696,6 +700,8 @@ d'abord (à côté du schéma au PC), le domaine de validité, la convention de 
 en entier), puis l'exemple numérique. « Ouvrir ce cas dans le calculateur » règle le cas d'une fiche ; « Formules de ce
 cas » ouvre la fiche du cas calculé. Le détail : `docs/site/BIBLIOTHEQUE_AUTRES.md` § 9.
 
+*Révision du 31/12/2026.* Une fiche n'a plus de bande au bas de l'écran : § 11.
+
 ## 3. Correspondance ancien → nouveau
 
 | Aujourd'hui | Demain | Données, calculs, notes |
@@ -975,3 +981,53 @@ et pour les termes de la formule (5.7) d'un poteau, qui n'avaient que leur réf�
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 11. Révision du 31/12/2026 — au-dessus d'un tableau, seulement ce qui en ouvre un autre
+
+**La demande du propriétaire** : « parfois on a les tableaux et au-dessus on a plein d'options qui ne servent pas à
+grand-chose, parce que quand on clique sur une case, on a déjà toutes les valeurs ».
+
+**La règle, la même pour toutes les rubriques.**
+
+1. Au-dessus d'un tableau, il ne reste que ce qui ouvre un AUTRE tableau (un onglet, l'élément d'un tableau au feu) et
+   ce qui CHERCHE dedans (une section demandée, un effort, un nom).
+2. Un réglage qui ne change que la valeur d'une case quitte la barre : la fiche de la case choisie (la bande sous le
+   tableau, ou la fiche à côté) donne la valeur dans TOUS les cas, et un clic sur un cas le choisit — le tableau suit.
+3. Le tableau dit dans quel cas il est écrit : une courte légende au bout de la barre (« f_cd : α_cc = 1,0 · γ_c = 1,5 »),
+   sauf si une ligne sous le tableau le dit déjà.
+4. Une aide se lit sous le tableau, jamais au-dessus. Un groupe de champs ne porte pas de nom quand les champs le disent.
+
+| Rubrique | Reste au-dessus | Se lit et se choisit dans la fiche de la case | Retiré |
+|---|---|---|---|
+| Béton · Bétons | EN 1992-1-1 / Méthode du bureau | f_cd pour α_cc 1,0 et 0,85 × γ_c 1,5 et 1,2 | — |
+| Béton · Aciers | Nuances / Treillis soudés | f_yd et ε_yd pour γ_s 1,15 et 1,5 | — |
+| Béton · Sections | Barres / Par mètre ; A_s requis | — ; un autre nombre, un autre espacement se tapent dans la dernière colonne du tableau | — |
+| Béton · Enrobages, « Calcul » | les deux onglets | la saisie est dans le cadre, au-dessus du dessin ; les hypothèses y restent repliées | la phrase qui rappelait l'absence d'exigence au feu |
+| Béton · Enrobages, « Tableaux » | l'onglet, la vue ; au feu, l'élément et ce qui choisit le tableau | — | — |
+| Béton · Ancrages | l_bd / l_0 ; « Options » (nuance, sollicitation, forme, c_d, σ_sd / f_yd, pression, barre soudée) | les dix longueurs : l_bd et l_0 à 25, 33, 50 et plus de 50 %, en bonnes et en autres conditions | — |
+| Béton · Hourdis | la vue, le profil, M_Ed, V_Ed, la couche collaborante | par élément et par mètre : M_Rd, V_Rd,c, M_Rd avec couche | — |
+| Acier · Profilés | la recherche et le nombre de profilés ; les familles | — ; un clic sur un en-tête trie | les séries courantes, les trois filtres, le choix des colonnes et du nombre de lignes, « le plus léger » |
+| Acier · Nuances | rien | — ; l'aide est sous le tableau | — |
+| Acier · Boulons | Classiques / Précontraints ; Résistances / Dimensions | le plan de cisaillement, dans le filetage ou dans la tige | la vue « Classes » (f_yb, f_ub, α_v sont dans la fiche), la bande du bas |
+| Acier · Barres | les trois familles | le filetage d'une tige, la nuance d'un fer | la recherche (chaque tableau se voit entier), la bande du bas |
+| Autres · les trois outils | Formulaire / Calculer ; les données du calcul | — | les noms de groupes répétés ; la bande des fiches (l'exemple et trois boutons déjà en haut), l'adresse écrite |
+
+**Les colonnes d'un profilé** sont fixes : h, b, t_w, t_f, m, A, A_vz, I_y, W_el,y, W_pl,y — ce qu'une prise de section
+demande d'abord ; toutes les autres propriétés sont dans sa fiche, à côté. Le tableau tient en largeur aux quatre formats ;
+au bout de deux cents lignes, une dernière ligne montre les autres. Les filtres par bornes et les 39 colonnes restent
+dans le module « Catalogue des profilés », masqué de l'accueil : son adresse et ses notes ne changent pas.
+
+**Les adresses d'avant se relisent.** Un paramètre dont la commande est partie garde son effet quand il change une valeur
+(`alpha_cc`, `gamma_s`, `conditions`, `plan`, `filetage`, `nuance`…). Les anciens filtres d'un profilé (`f1`, `min1`…)
+ne s'appliquent plus : l'écran dit que la liste est entière, et l'adresse s'en débarrasse, comme du choix des colonnes et
+des séries courantes. `vue=classes` d'un boulon ouvre les résistances.
+
+**Une feuille qui défile de côté** garde sa première colonne en place ; la dernière ne l'est plus : posée sur les
+autres, elle cachait ce qu'on cherchait. Le bord s'estompe du côté de la suite, quel que soit le cadre qui défile ; les
+hourdis, eux, tiennent en largeur au téléphone. Un calcul qui s'ouvre ne défile plus de lui-même jusqu'à son résultat : au
+téléphone, il cachait la saisie.
+
+**Mesuré au navigateur** (1 440 × 900, 1 180 × 820, 820 × 1 180, 390 × 844) : la barre des profilés passe à 60, 107, 107
+et 86 px ; les nuances n'en ont plus. Preuves : les suites `tests/test_api_web_bibliotheque*.py` et
+`site/web/verifier_site.js` (filtres « bibliotheque » et « bibliotheque_autres »), qui lisent à chaque format ce que la
+barre porte, les cas de la fiche, et que rien n'y dépasse.

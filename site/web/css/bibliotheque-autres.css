@@ -136,7 +136,6 @@
 .rdm-res td.nm br + * { font-size: var(--t-mini); }
 
 /* ---------------------------------------------------------------- l'éditeur de section */
-.rdm-svg-section { min-width: 360px; max-height: 66vh; }
 .rdm-svg .repere path { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 1 4; fill: none; }
 .rdm-svg .repere text { font-size: var(--t-texte-s); font-style: italic; fill: var(--ink-3); }
 .rdm-svg .elt { cursor: grab; touch-action: none; outline: none; }
@@ -153,41 +152,12 @@
 .rdm-svg .sommet { fill: var(--panel); stroke: var(--accent-hover); stroke-width: 2; cursor: grab; touch-action: none; }
 .rdm-svg .principaux path { stroke: var(--autres); stroke-width: 1.4; stroke-dasharray: 9 4 2 4; fill: none; }
 .rdm-svg .principaux text { font-size: var(--t-texte); font-weight: var(--g-gras); fill: var(--autres); }
-.rdm-svg .cdg path { stroke: var(--beton); stroke-width: 1.5; fill: none; }
-.rdm-svg .cdg circle { fill: var(--beton); stroke: var(--panel); stroke-width: 1.4; }
-.rdm-svg .cdg text { font-size: var(--t-corps); font-weight: var(--g-gras); fill: var(--beton); paint-order: stroke; stroke: var(--panel-2); stroke-width: 4px; }
 .rdm-svg .cotes path { stroke: var(--ink-3); stroke-width: 1; fill: none; }
 .rdm-svg .cotes text { font-size: var(--t-texte-s); fill: var(--ink-3); }
 .rdm-svg .mq-w text { fill: var(--ink); }
-.rdm-el { border: 1px solid var(--line); border-radius: var(--r-sm); margin-bottom: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; background: var(--panel); }
-.rdm-el.on { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
-.rdm-el.ko { border-color: color-mix(in srgb, var(--nok) 50%, var(--line)); }
-.rdm-el-t { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; text-align: left; cursor: pointer; min-width: 0; color: var(--ink); }
-.rdm-el-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: var(--t-note); font-weight: var(--g-gras); color: var(--ink-2); }
-.rdm-el.on .rdm-el-n { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.rdm-el-d { min-width: 0; font-size: var(--t-corps); font-weight: var(--g-gras); line-height: 1.25; }
-.rdm-el-a { font-size: var(--t-note); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rdm-el-f { grid-column: 1 / -1; padding: 4px 10px 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-.rdm-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.rdm-fl .rdm-c .field.select select { max-width: 150px; }
-.rdm-fl .rdm-plus, .rdm-acc .rdm-plus { margin-top: 0; }
-.rdm-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.rdm-soms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; width: 100%; }
-.rdm-som { display: flex; align-items: center; gap: 6px; }
-.rdm-som > span { width: 16px; font-size: var(--t-note-s); font-weight: var(--g-gras); color: var(--ink-3); text-align: right; }
-.rdm-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
 .rdm .btn.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-hover); }
 .rdm-res tr.nc td { font-size: var(--t-note); color: var(--ink-3); }
 .rdm-res tr.nc td b { color: var(--ink-2); }
-.rdm-st-c { overflow-x: auto; border-top: 1px solid var(--line); }
-.rdm-st { width: 100%; border-collapse: collapse; font-size: var(--t-texte-s); font-variant-numeric: tabular-nums; }
-.rdm-st th, .rdm-st td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-.rdm-st th { background: var(--panel-2); font-weight: var(--g-gras); color: var(--ink); vertical-align: bottom; }
-.rdm-st th span { display: block; font-size: var(--t-mini-s); font-weight: var(--g-moyen); color: var(--ink-3); }
-.rdm-st th sub, .rdm-st td sub { font-size: 8.5px; }
-.rdm-st td.nm, .rdm-st th:nth-child(2) { text-align: left; }
-.rdm-st tr.ev td { color: var(--ink-3); font-style: italic; }
-.rdm-st tr.tot td { font-weight: var(--g-gras); border-top: 1.5px solid var(--line-strong); }
 
 /* ---------------------------------------------------------------- la feuille de calcul */
 .rdm-hyp { margin: 0; padding: 4px 14px 10px 30px; font-size: var(--t-note); line-height: 1.45; color: var(--ink-2); }
@@ -217,8 +187,6 @@
    formules du cas actif dans l'en-tête des résultats du calculateur */
 .bib-onglets .seg.rdm-vues button svg.i { width: 15px; height: 15px; }
 .rdm-bh .fo-cas { margin-left: auto; }
-.rdm-el-h { margin: 2px 0 0; font-size: var(--t-mini); font-weight: var(--g-gras); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-hover); }
-.rdm-ajout { align-items: center; }
 
 /* ---------------------------------------------------------------- le FORMULAIRE : le choix (à gauche) et la fiche, chacun défile seul
    au PC et à la tablette en paysage — le choix reste à portée pendant qu'on lit une longue fiche */
@@ -263,10 +231,9 @@
 .fo-t p sub { font-size: var(--t-micro); }
 .fo-act { display: flex; flex-wrap: wrap; gap: 6px; }
 .fo-act .btn svg.i { width: 14px; height: 14px; }
-.fo-t .fo-url { flex: 1 1 100%; margin: 0; font-size: var(--t-note-s); color: var(--ink-4, var(--ink-3)); overflow-wrap: anywhere; }
 .fo-dessin { max-width: 640px; flex: none; }
 .rdm-fo-p .fo-dessin, .rdm-fo-s .fo-dessin { max-width: 520px; }      /* le plan d'une plaque, une section : pas plus haut que l'écran */
-.rdm-fo .fo-dessin .rdm-svg-plaque text, .rdm-fo .fo-dessin .rdm-svg-section text { font-size: var(--t-grand); }
+.rdm-fo .fo-dessin .rdm-svg-plaque text { font-size: var(--t-grand); }
 .fo-dessin figcaption { margin: 0; padding: 4px 10px 8px; }
 
 /* le schéma, puis les FORMULES (api_web/biblio_formulaire.flux ; retour du propriétaire, 01/12/2026 : « je ne vois pas
@@ -288,8 +255,7 @@
   /* le dessin rangé fait 470 px : ses textes sont grossis d'autant (10 px au moins à l'écran, le harnais le mesure) */
   .fo-flux > .fo-dessin .fo-svg text { font-size: var(--t-titre-3); }
   .fo-flux > .fo-dessin .fo-svg text .ind { font-size: var(--t-texte-s); }
-  .fo-flux > .fo-dessin .rdm-svg-plaque text, .fo-flux > .fo-dessin .rdm-svg-section text { font-size: 15.5px; }
-  .fo-flux > .fo-dessin .rdm-svg-section .elt .num circle { r: 12px; }
+  .fo-flux > .fo-dessin .rdm-svg-plaque text { font-size: 15.5px; }
 }
 
 /* (le bloc REPLIABLE sous les formules, api_web/biblio_formulaire.repli, est dans css/bibliotheque.css depuis le
@@ -327,6 +293,7 @@
 .fo-f .fo-ou { color: var(--accent-hover); }
 .fo-f sub { font-size: var(--t-micro); }
 .fo-trs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.fo-trs > h4 { grid-column: 1 / -1; margin-bottom: -4px; }
 .fo-tr { min-width: 0; padding: 8px 8px 4px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .fo-tr h5 { margin: 0 0 3px; font-size: var(--t-texte); font-weight: var(--g-gras); color: var(--ink); }
 .fo-tr h5 span { font-weight: var(--g-demi); color: var(--accent-hover); }
@@ -350,7 +317,6 @@
 .fo-exd sub { font-size: var(--t-micro); }
 .fo-ex .bib-fc.rdm-fc { border: 1px solid var(--line); border-radius: var(--r-sm); }
 .fo-ex .rdm-dessin { margin-top: 10px; }
-.fo-nc li { margin-bottom: 4px; }
 
 /* ---------------------------------------------------------------- tablette en paysage : deux colonnes, le dessin la plus large
    (le schéma d'une poutre demande 500 px pour rester lisible : 1,55 part sur 2,55 les lui donne dans un cadre de 862 px) */
@@ -399,20 +365,16 @@
   .rdm .rdm-dessin .rdm-svg-poutre text .ind { font-size: var(--t-mini); }
 }
 @media (max-width: 1200px) and (min-width: 901px) {
-  .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: 15px; }
-  .rdm .rdm-dessin .rdm-svg-plaque text .ind, .rdm .rdm-dessin .rdm-svg-section text .ind { font-size: var(--t-note-s); }
-  .rdm .rdm-dessin .rdm-svg-section .elt .num circle { r: 11px; }
-  .rdm .rdm-dessin .rdm-svg-section .elt .num text { font-size: var(--t-grand); transform: translateY(1px); }
+  .rdm .rdm-dessin .rdm-svg-plaque text { font-size: 15px; }
+  .rdm .rdm-dessin .rdm-svg-plaque text .ind { font-size: var(--t-note-s); }
 }
 @media (max-width: 700px) {
   .rdm .rdm-dessin .fo-svg text { font-size: var(--t-titre-2); }                /* le schéma coté d'une fiche : 640 unités dans 334 px → 10,4 px */
   .rdm .rdm-dessin .fo-svg text .ind { font-size: 15px; }
   .rdm-fo .fo-fiche { padding: 12px 12px 16px; }                    /* (après la règle des tablettes : à 14 px, les textes du schéma faisaient 9,9 px) */
-  .rdm-svg-plaque, .rdm-svg-section { min-width: 0; }               /* le plan tient dans l'écran : rien à faire défiler */
-  .rdm .rdm-dessin .rdm-svg-plaque text, .rdm .rdm-dessin .rdm-svg-section text { font-size: var(--t-titre-2); }
-  .rdm .rdm-dessin .rdm-svg-plaque text .ind, .rdm .rdm-dessin .rdm-svg-section text .ind { font-size: var(--t-grand); }
-  .rdm .rdm-dessin .rdm-svg-section .elt .num circle { r: 15px; }
-  .rdm .rdm-dessin .rdm-svg-section .elt .num text { font-size: var(--t-titre-2); transform: translateY(3px); }   /* (18,5 : 9,9 px à l'écran — le harnais l'a vu) */
+  .rdm-svg-plaque { min-width: 0; }               /* le plan tient dans l'écran : rien à faire défiler */
+  .rdm .rdm-dessin .rdm-svg-plaque text { font-size: var(--t-titre-2); }
+  .rdm .rdm-dessin .rdm-svg-plaque text .ind { font-size: var(--t-grand); }
 }
 
 /* ---------------------------------------------------------------- téléphone : le cadre ne défile plus seul, c'est la page */
@@ -431,10 +393,7 @@
   .rdm-res th, .rdm-res td { padding-left: 6px; padding-right: 6px; }
   .rdm-res tr[data-sel] th { padding-left: 9px; }
   .rdm-bords { grid-template-columns: minmax(0, 1fr); }
-  .rdm-el-t { min-height: 44px; }
   /* une pièce choisie sur le dessin : la page défile jusqu'à son panneau (js/biblio.js, data-voir) — pas sous la barre du bas */
-  .rdm-el { scroll-margin: 12px 0 96px; }
-  .rdm-soms { grid-template-columns: minmax(0, 1fr); }
   /* la barre : les cinq modèles tiennent sur deux lignes plutôt que de se chevaucher */
   body[data-bibliotheque="autres"] .bib-p .seg { height: auto; flex-wrap: wrap; row-gap: 2px; padding: 3px; }
   body[data-bibliotheque="autres"] .bib-p .seg button { height: 30px; }
@@ -467,7 +426,6 @@
   .rdm-c .field input { width: 58px; }
   .rdm-c.l .field input { width: 92px; }
   .rdm .btn { min-height: 44px; min-width: 44px; }
-  .rdm-el-t { min-height: 44px; }
   .rdm-cur { height: 44px; }
   .rdm-res tr[data-sel] td, .rdm-res tr[data-sel] th { padding-top: 11px; padding-bottom: 11px; }
   .fo-o { min-height: 64px; }
@@ -477,8 +435,7 @@
 @media print {
   @page { size: A4; margin: 12mm; }
   html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
-  .rail, .top, .mhead, .mnav, .bib-menu, .bib-barre, .bib-bande-b, .bib-pq, .toast, .app-attente, .rdm-plus, .rdm-aide, .rdm-ch > .btn, .rdm-cur,
-  .bandeau-demarrage { display: none !important; }
+  .rail, .top, .mhead, .mnav, .bib-menu, .bib-barre, .bib-bande-b, .bib-pq, .toast, .app-attente, .rdm-plus, .rdm-aide, .rdm-ch > .btn, .rdm-cur { display: none !important; }
   .app, .main, .bib, .bib-corps, .bib-tableau { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important;
     overflow: visible !important; padding: 0 !important; border: 0 !important; background: #fff !important; }
   .bib-corps > * + * { margin-top: 8px; }
@@ -494,9 +451,7 @@
   .rdm-bloc { break-inside: auto; }
   .rdm-charges, .rdm-lecture, .rdm-dessin, .rdm-res tr { break-inside: avoid; }
   .rdm-svg { max-height: 120mm; }
-  .rdm-ex, .rdm-acc, .rdm-el > .btn, .rdm-svg .sommet { display: none !important; }
-  .rdm-st-c { overflow: visible; }
-  .rdm-st { font-size: 9.5px; }
+  .rdm-svg .sommet { display: none !important; }
   .bib-fc.rdm-fc tr { break-inside: avoid; }
   .bib-bande { border: 1px solid #999 !important; break-inside: avoid; }
   .bib-sources { font-size: 9.5px; }
@@ -630,7 +585,6 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-svg .sq-ct .sq-rappel { stroke-width: .8; opacity: .7; }
 .sq-svg .sq-ct .sq-filet { stroke: var(--ink-3); stroke-width: .9; }
 .sq-svg .sq-ct .sq-mesure { stroke-dasharray: 2 3; opacity: .55; }
-.sq-svg .sq-ct .sq-cl-fin { stroke-width: .9; opacity: .75; }
 .sq-svg .sq-ct .sq-pm { fill: var(--sq-cote); stroke: none; }
 .sq-svg [data-sq-sel-seul] { display: none; }
 [data-sq-editeur][data-sq-etat="selection"] .sq-svg [data-sq-sel-seul], [data-sq-editeur][data-sq-etat="saisie"] .sq-svg [data-sq-sel-seul] { display: inline; }
@@ -644,7 +598,7 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-svg .sq-v { stroke: var(--sq-fibre); stroke-width: 1.6; }
 .sq-svg .sq-pf { fill: var(--sq-fibre); stroke: var(--panel); stroke-width: 1.5; }
 .sq-svg .sq-pg { fill: var(--panel); stroke: var(--sq-g); stroke-width: 2.2; }
-.sq-svg .sq-et-v, .sq-svg .sq-et-f { fill: var(--sq-fibre); font-weight: var(--g-gras); }
+.sq-svg .sq-et-v { fill: var(--sq-fibre); font-weight: var(--g-gras); }
 .sq-svg .sq-et-0 { fill: var(--ink-3); font-weight: var(--g-demi); }
 .sq-svg .sq-et-ecart { fill: var(--sq-fibre); font-weight: var(--g-gras); }
 .sq-svg .sq-axepl { stroke: var(--sq-g); stroke-width: 1.4; stroke-dasharray: 6 3; }

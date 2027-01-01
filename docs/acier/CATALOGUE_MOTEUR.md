@@ -355,3 +355,11 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 13 · La note PDF (31/12/2026, `api_web/note_catalogue.py`)
+
+Une planche par recherche : la section cotée du profilé ouvert, puis ses propriétés, chacune une fois, avec sa formule et
+ses valeurs ; les profilés comparés, s'il y en a, sur la page suivante. Une consultation : aucun verdict. Une recherche
+qui ne trouve aucun profilé ne s'imprime pas, et le dit. Deux écritures du dessin ont été reprises au passage, à l'écran
+comme dans la note : « t = » d'un tube rond se lit à côté de la section, et l'inertie composée d'une cornière s'écrit
+« I_yz ». Preuves : `tests/test_notes_planches.py`, et les gardes des notes.

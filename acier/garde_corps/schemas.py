@@ -79,14 +79,14 @@ PART_SYMBOLE = 0.72
 class Papier:
     """La feuille où une vue s'imprime : ``t``, la taille de ses textes (unités du dessin) ; ``pt``, les points imprimés
     d'une unité ; ``largeur(texte, taille, gras)``, la mesure de la police de la note ; ``fini`` : l'essai retenu (les
-    étiquettes ne se rangent qu'une fois l'échelle trouvée) ; ``titre`` : où va le titre de la vue, « dessus » (replié à sa
-    largeur) ou « gauche » (une vue que sa hauteur limite, dans une zone large) ; ``page`` : la page autour de la vue écrit
+    étiquettes ne se rangent qu'une fois l'échelle trouvée) ; ``titre`` : la vue écrit son titre au-dessus d'elle, replié à sa
+    largeur (faux : la page l'écrit, en tête de la rangée) ; ``page`` : la page autour de la vue écrit
     déjà les valeurs des charges, la règle des cas et l'angle des tronçons (la note) — fausse, la vue les écrit elle-même."""
     t: float
     pt: float
     largeur: Callable[[str, float, bool], float]
     fini: bool = True
-    titre: str = "dessus"
+    titre: bool = True
     page: bool = True
 
 
@@ -324,9 +324,7 @@ class _Feuille(Feuille):
             d = ETQ.legender(d, self.valeurs, P.largeur, T, "fzl")
         for texte in self.regles:
             d = ETQ.legender(d, ETQ.replier(texte, P.largeur, T, d.viewbox[2]), P.largeur, T)
-        if P.titre == "gauche":
-            return ETQ.intituler(d, self.titre, P.largeur, T)
-        return ETQ.legender(d, self.titre, P.largeur, T, "tx", dessus=True)
+        return ETQ.legender(d, self.titre if P.titre else [], P.largeur, T, "tx", dessus=True)
 
 
 def _kn(v_N: float) -> str:

@@ -5,27 +5,24 @@
   "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 15,
   "acier/assemblages/poutre_poutre/plat_ame/note.py": 15,
   "acier/corniere/note_a3_plan.py": 4,
-  "acier/corniere/note_a3_textes.py": 13,
-  "acier/garde_corps/note.py": 20,
-  "acier/note_a3/cartouche.py": 2,
+  "acier/note_a3/cartouche.py": 14,
+  "acier/note_a3/document.py": 1,
   "acier/note_a3/mise_en_page.py": 2,
   "acier/note_a3/recapitulatif.py": 9,
-  "acier/soudures/note.py": 1,
-  "acier/soudures/note_a3_textes.py": 12,
   "api_web/biblio_sections_note.py": 5,
   "api_web/note_dalle.py": 1,
   "api_web/note_fondation_grue.py": 17,
-  "api_web/note_profil_page.py": 13,
   "api_web/note_saf.py": 16,
   "api_web/prix_grues_rapport.py": 37,
   "bois/poutre/note.py": 7,
   "ndc_pdf/gabarit.py": 10,
-  "ndc_pdf/styles.py": 30,
-  "plancher/charges/note.py": 11
+  "ndc_pdf/styles.py": 30
  },
- "total": 240,
+ "total": 183,
  "raisons": {
   "ndc_pdf/gabarit.py": "l'en-tête, le bandeau et le cartouche des notes, écrits jusque-là dans dix fichiers, le sont une fois ici (30/12/2026) : 275 tailles à l'appel → 244",
-  "ndc_pdf/styles.py": "30/12/2026 : les notes du taux d'armature et de la maturité ; la planche à figures partagée (ndc_pdf/figures.py) reprend le code de note_saf"
+  "ndc_pdf/styles.py": "30/12/2026 : les notes du taux d'armature et de la maturité ; la planche à figures partagée (ndc_pdf/figures.py) reprend le code de note_saf",
+  "acier/note_a3/cartouche.py": "le cartouche et le sommaire des notes A3, écrits une fois pour les notes de l'acier, du garde-corps et du plancher (01/01/2027)",
+  "acier/note_a3/document.py": "le cartouche et le sommaire des notes A3, écrits une fois pour les notes de l'acier, du garde-corps et du plancher (01/01/2027)"
  }
 }

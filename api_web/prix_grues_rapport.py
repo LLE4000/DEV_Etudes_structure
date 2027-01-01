@@ -1,31 +1,39 @@
 # -*- coding: utf-8 -*-
 """Le RAPPORT PDF du module « Prix des grues » (cahier § 11.1, § 11.2) — la même boîte à outils que les notes de calcul du
-site (ndc_pdf : reportlab, les polices du site), prix HTVA :
+site (ndc_pdf : reportlab, les polices du site), prix HTVA. Sa page de garde est celle de toutes les notes (``ndc_pdf.styles`` ;
+01/01/2027, le propriétaire : « page de garde, je la mettrai à chaque fois ») ; puis :
 
 - le rapport d'UNE grue (1 à 2 pages) : l'en-tête (projet, repère, grue, loueur, catalogue, dates, date d'impression,
-  écusson), l'encadré « Ce qui est calculé » de sa logique, les hypothèses (mois, jours facturés, jours du grutier,
-  heures par jour, châssis, conduite, fondation, prix du kWh avec son année), le tableau détaillé (une ligne par poste
-  retenu : poste, quantité, unité, prix, quantité facturée, total, source et écusson), les sous-totaux matériel et
-  main-d'œuvre, le total, puis les prix forcés avec leur justification, les prix manquants et les points d'attention ;
+  écusson), les hypothèses (mois, jours facturés, jours du grutier, heures par jour, châssis, conduite, fondation, prix du
+  kWh avec son année), le tableau détaillé (une ligne par poste retenu : poste, quantité, unité, prix, quantité facturée,
+  total, source et écusson), les sous-totaux matériel et main-d'œuvre, le total, puis les prix forcés avec leur
+  justification, les prix manquants et les points d'attention ; « Ce qui est calculé » de sa logique au pied (31/12/2026 :
+  en tête, cet encadré repoussait le total sur une seconde page) ;
 - le rapport du PROJET : une page de synthèse (une ligne par grue : repère, grue, loueur, période, total, écusson ; le
   total du projet), puis le rapport de chaque grue.
 
 L'écusson est dans l'en-tête, la légende des écussons en bas de chaque page (lisible imprimée en noir et blanc : chaque
 écusson a son pictogramme). Rien n'est calculé ici : ``grues.prix.calcul`` rend tout."""
 import datetime as dt
-from typing import Dict, List, Optional, Sequence
+from functools import partial
+from typing import Callable, Dict, List, Optional, Sequence
 
 from grues.prix import base as B
 from grues.prix import calcul as K
 from grues.prix import ecussons as E
 from grues.prix import valeurs as V
 from ndc_pdf import charte as CHARTE
+from ndc_pdf import data as ndc_data
+from ndc_pdf import kit as KIT
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, hx, mix
+from ndc_pdf.styles import Encre
 
+from . import note_commune as NCO
 from . import prix_grues_commun as PC
 from . import prix_grues_textes as TX
 
+TITRE = "Prix des grues"
 A4 = (595.28, 841.89)
 MARGE = 38.0
 F, FB = CHARTE.TEXTE, CHARTE.GRAS
@@ -37,6 +45,7 @@ ORANGE = "#e67e22"
 #  sur la colonne Unité ; audit du 28/11/2026, PG-17)
 COLONNES = (("Poste", 158, "left"), ("Qté", 60, "right"), ("Unité", 40, "left"), ("Prix", 56, "right"), ("Facturé", 54, "right"),
             ("Total", 66, "right"), ("Source", 85, "left"))
+SERRES = (0.3, 0.6, 0.9)     # pt repris au-dessus de chaque ligne du détail, quand une page en est gagnée (``_tenir``)
 ECART_ECUSSON = 8.0      # l'écusson du rapport du projet, décollé du Total (les en-têtes « Total » et « Écusson » se touchaient)
 
 
@@ -118,8 +127,8 @@ def ecusson_mot(d: Doc, x: float, y: float, cle: str, taille: float = 12, size: 
 class Page:
     """Une page du rapport : son en-tête, son pied (la légende des écussons, le numéro), une colonne de composition."""
 
-    def __init__(self, d: Doc, titre: str, sous: str, cle: Optional[str], raison: str):
-        self.d, self.titre, self.sous, self.cle, self.raison = d, titre, sous, cle, raison
+    def __init__(self, d: Doc, titre: str, sous: str, cle: Optional[str], raison: str, serre: float = 0.0):
+        self.d, self.titre, self.sous, self.cle, self.raison, self.serre = d, titre, sous, cle, raison, serre
         self.fr = None
         self.nouvelle()
 
@@ -152,11 +161,12 @@ class Page:
         return True
 
 
-def _titre_bloc(pg: Page, t: str):
-    pg.place(22)
-    pg.fr.down(14)
-    pg.d.t(pg.fr.x, pg.fr.y, t.upper(), FB, 8, ACC, track=0.6)
-    pg.fr.down(4)
+def _titre_bloc(pg: Page, *titres: str):
+    """Un titre de bloc — ou deux, côte à côte, en tête de deux listes —, plus près de ce qu'il annonce que du bloc du dessus."""
+    pg.place(23)
+    pg.fr.down(19)
+    for j, t in enumerate(titres):
+        pg.d.t(pg.fr.x + j * (pg.fr.w + 14) / 2, pg.fr.y, t.upper(), FB, 8, ACC, track=0.6)
 
 
 def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
@@ -176,41 +186,53 @@ def _kv_deux(pg: Page, paires: Sequence, libres: Sequence = ()):
         fr.down(12)
         for j, ((k, v), ls) in enumerate(zip(rangee, lignes)):
             x = fr.x + j * w
+            droite = x + w - (0 if j else 24)          # (la seconde colonne finit au bord du tableau)
             d.t(x, fr.y, _txt(k), F, 8.5, MUT)
             if k in libres:
                 # (le relevé des gardes des notes) la zone du champ libre : sa valeur, calée à droite — pas son libellé
-                with RT.zone("cartouche", d.c, x + w - 10 - w * 0.62, fr.y - 3, w * 0.62, 12):
-                    d.t(x + w - 10, fr.y, d.fit(_txt(v), FB, 8.5, w * 0.62, libre=True), FB, 8.5, INK, "right")
+                with RT.zone("cartouche", d.c, droite - w * 0.62, fr.y - 3, w * 0.62, 12):
+                    d.t(droite, fr.y, d.fit(_txt(v), FB, 8.5, w * 0.62, libre=True), FB, 8.5, INK, "right")
                 continue
             for m, ln in enumerate(ls):
-                d.t(x + w - 10, fr.y - 10.5 * m, ln, FB, 8.5, INK, "right")
+                d.t(droite, fr.y - 10.5 * m, ln, FB, 8.5, INK, "right")
         fr.down(10.5 * (n - 1))
 
 
 def _encadre(pg: Page, titre: str, lignes: List[str]):
-    d = pg.d
-    larg = pg.fr.w - 16
-    corps = [l2 for l in lignes for l2 in d.wrap("• " + _txt(l), F, 8.3, larg)]
-    h = 16 + 11 * len(corps) + 6
-    pg.place(h + 6)
+    """« Ce qui est calculé » : au pied du rapport, en petit, sur deux colonnes d'à peu près la même hauteur."""
+    d, fr = pg.d, pg.fr
+    larg = (fr.w - 30) / 2
+    puces = [d.wrap("• " + _txt(l), F, 7.2, larg) for l in lignes]
+    n, k = sum(len(p) for p in puces), 0
+    while sum(len(p) for p in puces[:k]) * 2 < n:
+        k += 1
+    cols = [[l for p in part for l in p] for part in (puces[:k], puces[k:])]
+    h = 19 + 9 * max(len(c) for c in cols)
+    pg.place(h + 8)
     fr = pg.fr
-    fr.down(6)
+    fr.down(8)
     d.box(fr.x, fr.y - h, fr.w, h, fill="#f7f9fd", stroke=RULE, lw=0.6, r=4)
-    y = fr.y - 13
-    d.t(fr.x + 8, y, _txt(titre), FB, 9, INK)
-    for l in corps:
-        y -= 11
-        d.t(fr.x + 8, y, l, F, 8.3, INK)
+    d.t(fr.x + 8, fr.y - 11, _txt(titre), FB, 8, INK)
+    for j, c in enumerate(cols):
+        for i, l in enumerate(c):
+            d.t(fr.x + 8 + j * (larg + 14), fr.y - 21 - 9 * i, l, F, 7.2, MUT)
     fr.down(h)
+
+
+def _abscisses(x: float) -> List[float]:
+    """L'abscisse de chaque colonne : son bord droit, ou le gauche — écarté du nombre qui le précède (« 1 €/J »)."""
+    xs, avant = [], "left"
+    for _nom, w, al in COLONNES:
+        xs.append(x + (w - 3 if al == "right" else KIT.ECART_COL if avant == "right" else 0))
+        x, avant = x + w, al
+    return xs
 
 
 def _entete_tableau(pg: Page):
     d, fr = pg.d, pg.fr      # (appelée juste après un saut de page : pg.fr est la nouvelle colonne)
     fr.down(12)
-    x = fr.x
-    for nom, w, al in COLONNES:
-        d.t(x + (w - 3 if al == "right" else 0), fr.y, nom, FB, 7.5, MUT, al)
-        x += w
+    for (nom, _w, al), x in zip(COLONNES, _abscisses(fr.x)):
+        d.t(x, fr.y, nom, FB, 7.5, MUT, al)
     fr.down(4)
     d.line(fr.x, fr.y, fr.x1, fr.y, ACC, 0.6)
 
@@ -252,11 +274,11 @@ def _ligne(pg: Page, ln: Dict):
     cel = _cellules(ln)
     l0 = d.wrap(cel[0], F, 8.3, COLONNES[0][1] - 6) or [""]
     det = d.wrap(_txt(ln.get("detail") or ""), F, 6.8, COLONNES[0][1] - 6) if ln.get("detail") else []
-    h = 11 * len(l0) + 8.5 * len(det) + 3
+    h = 11 * len(l0) + 8.5 * len(det) + 2.4 - pg.serre
     if not pg.place(h + 2):
         _entete_tableau(pg)
     fr = pg.fr
-    fr.down(10.5)
+    fr.down(10.5 - pg.serre)
     y = fr.y
     if ln["force"]:
         d.box(fr.x - 2, y - h + 8.5, fr.w + 4, h, fill=mix("#ffffff", ORANGE, 0.10))
@@ -266,21 +288,20 @@ def _ligne(pg: Page, ln: Dict):
         d.t(fr.x, y - 11 * i, l, F, 8.3, INK)
     for i, l in enumerate(det):
         d.t(fr.x, y - 11 * len(l0) - 8.5 * i + 2, l, F, 6.8, MUT)
-    x = fr.x + COLONNES[0][1]
-    for (nom, w, al), v in zip(COLONNES[1:6], cel[1:]):
+    *xs, x = _abscisses(fr.x)[1:]
+    for (nom, w, al), xc, v in zip(COLONNES[1:6], xs, cel[1:]):
         gras = nom == "Total"
         col = "#c0392b" if (gras and ln["manquant"]) else (ORANGE if (nom == "Prix" and ln["force"]) else INK)
-        d.t(x + (w - 3 if al == "right" else 0), y, v, FB if gras or (nom == "Prix" and ln["force"]) else F, 8.3, col, al)
-        x += w
+        d.t(xc, y, v, FB if gras or (nom == "Prix" and ln["force"]) else F, 8.3, col, al)
     ec, t = _source(ln)
     if ec:
         ecusson(d, x, y - 2.4, 9.5, ec)
     else:
         d.box(x, y - 2.2, 9.5, 9.5, fill=ORANGE, r=2)
         d.t(x + 4.75, y, "F", FB, 7, "#ffffff", "center")
-    d.t(x + 12, y, d.fit(_txt(t), F, 7.5, COLONNES[6][1] - 14), F, 7.5, MUT)
-    fr.down(h - 10.5)
-    d.line(fr.x, fr.y + 1, fr.x1, fr.y + 1, RULE, 0.35)
+    d.t(x + 12, y, d.fit(_txt(t), F, 7.5, COLONNES[6][1] - 14 - KIT.ECART_COL), F, 7.5, MUT)
+    fr.down(h - 10.5 + pg.serre)
+    d.line(fr.x, fr.y + 0.4, fr.x1, fr.y + 0.4, RULE, 0.35)      # (sous les jambages du texte, jamais à travers)
 
 
 def _groupe(pg: Page, libelle: str, total: float):
@@ -296,16 +317,28 @@ def _groupe(pg: Page, libelle: str, total: float):
     fr.down(2)
 
 
-def _liste(pg: Page, titre: str, items: List[str], couleur: str = INK):
-    if not items:
-        return
-    d = pg.d
-    _titre_bloc(pg, f"{titre} ({len(items)})")
-    for it in items:
-        for l in d.wrap("• " + _txt(it), F, 8.3, pg.fr.w):
+def _listes(pg: Page, *listes):
+    """Les listes sous le total — (titre, textes, couleur) : deux courtes se lisent côte à côte, les autres se suivent."""
+    d, listes = pg.d, [li for li in listes if li[1]]
+    w = (pg.fr.w - 14) / 2
+
+    def plier(textes, large):
+        return [l for t in textes for l in d.wrap("• " + _txt(t), F, 8.3, large)]
+    while listes:
+        deux = [plier(li[1], w) for li in listes[:2]]
+        cote = len(deux) == 2 and max(map(len, deux)) <= 6
+        rangee, listes = (listes[:2], listes[2:]) if cote else (listes[:1], listes[1:])
+        if not cote:
+            deux = [plier(rangee[0][1], pg.fr.w)]
+        else:
+            pg.place(22 + 11 * max(map(len, deux)))
+        _titre_bloc(pg, *[f"{t} ({len(textes)})" for t, textes, _c in rangee])
+        for i in range(max(map(len, deux))):
             pg.place(11)
             pg.fr.down(11)
-            d.t(pg.fr.x, pg.fr.y, l, F, 8.3, couleur)
+            for j, (ls, (_t, _x, couleur)) in enumerate(zip(deux, rangee)):
+                if i < len(ls):
+                    d.t(pg.fr.x + j * (w + 14), pg.fr.y, ls[i], F, 8.3, couleur)
 
 
 def _periode_txt(r: Dict) -> str:
@@ -322,19 +355,12 @@ def _jj(iso: str) -> str:
     return f"{j}/{m}/{a}"
 
 
-def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str):
+def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str, serre: float = 0.0):
     titre = f"Prix d'une grue · {g.get('repere') or ''}"
     sous = f"{projet} · {date_impr}"
-    pg = Page(d, titre, sous, r["ecusson"], r["ecusson_raison"])
+    pg = Page(d, titre, sous, r["ecusson"], r["ecusson_raison"], serre)
     _kv_deux(pg, [("Projet", projet), ("Repère", g.get("repere") or ""), ("Grue", r.get("modele") or ""), ("Loueur", r.get("loueur") or ""),
                   ("Catalogue", r.get("catalogue") or ""), ("Période", _periode_txt(r))], libres=("Projet",))
-    contrib = None
-    p = B.poste(base, "CONTRIB_ENV")
-    if p and r.get("catalogue"):
-        x = V.montant((p.get("prix_par_cas") or {}).get(r["catalogue"]))
-        contrib = f"{PC.nombre(x, PC.SAISIE)} %" if x is not None else None
-    _encadre(pg, f"Ce qui est calculé · {TX.NOMS.get(r['logique'], '')}",
-             TX.ce_qui_est_calcule(r["logique"], contrib, r["periode"].get("jours_par_mois"), B.reglages(base).get("heures_normales")))
     _titre_bloc(pg, "Hypothèses")
     _kv_deux(pg, r["hypotheses"])
     _titre_bloc(pg, "Détail du prix")
@@ -363,9 +389,17 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
     if r["manquants"]:
         fr.down(13)
         d.t(xr, fr.y, _txt(f"INCOMPLET – {r['ecusson_raison']}"), FB, 9, "#c0392b", "right")
-    _liste(pg, "Prix forcés", [f"{x['libelle']} : {PC.prix_unitaire(x['prix'])} — {x['justification'] or 'SANS JUSTIFICATION'}" for x in r["forces"]], ORANGE)
-    _liste(pg, "Prix manquants", [f"{x['libelle']} ({x['raison']})" for x in r["manquants"]], "#c0392b")
-    _liste(pg, "Points d'attention", [a["texte"] for a in r["attention"]])
+    _listes(pg, ("Prix forcés", [f"{x['libelle']} : {PC.prix_unitaire(x['prix'])} — {x['justification'] or 'SANS JUSTIFICATION'}"
+                                 for x in r["forces"]], ORANGE),
+            ("Prix manquants", [f"{x['libelle']} ({x['raison']})" for x in r["manquants"]], "#c0392b"),
+            ("Points d'attention", [a["texte"] for a in r["attention"]], INK))
+    contrib = None
+    p = B.poste(base, "CONTRIB_ENV")
+    if p and r.get("catalogue"):
+        x = V.montant((p.get("prix_par_cas") or {}).get(r["catalogue"]))
+        contrib = f"{PC.nombre(x, PC.SAISIE)} %" if x is not None else None
+    _encadre(pg, f"Ce qui est calculé · {TX.NOMS.get(r['logique'], '')}",
+             TX.ce_qui_est_calcule(r["logique"], contrib, r["periode"].get("jours_par_mois"), B.reglages(base).get("heures_normales")))
 
 
 def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr: str):
@@ -416,22 +450,48 @@ def page_projet(d: Doc, etat: Dict, calculs: List[Dict], projet: str, date_impr:
         d.t(xr, fr.y, _txt(f"INCOMPLET – {raison}"), FB, 9, "#c0392b", "right")
 
 
+class Garde(Encre):
+    LEGENDE_GARDE = "Prix hors TVA. La pastille : l'écusson du prix (à jour, à vérifier, pas à jour, manquant)."
+
+
+def _pages(dessiner: Callable) -> int:
+    """Le nombre de pages d'une partie, dessinée à blanc : le sommaire de la garde les numérote avant elles."""
+    brouillon = Doc(None, A4)
+    dessiner(brouillon)
+    return brouillon.n
+
+
+def _tenir(dessiner: Callable) -> Callable:
+    """La page d'une grue, ses lignes juste assez resserrées pour lui éviter une page (« Ce qui est calculé », seul sur la sienne)."""
+    n = _pages(dessiner)
+    return next((p for p in (partial(dessiner, serre=s) for s in SERRES) if _pages(p) < n), dessiner)
+
+
 def pdf(base: Dict, etat: Dict, infos: Optional[Dict], projet_entier: bool, aujourdhui: dt.date) -> bytes:
-    """Le rapport (octets) : la grue ouverte, ou le projet entier (la synthèse puis chaque grue calculée)."""
+    """Le rapport (octets) : la garde, puis la grue ouverte, ou le projet entier (la synthèse puis chaque grue calculée)."""
     infos = infos or {}
     # l'identification de la note (la règle commune des notes du site : tests/test_note_identification.py) : le chantier
-    # et le nom, la date, l'indice — sur l'en-tête de CHAQUE page
+    # et le nom, la date, l'indice — sur la garde et sur l'en-tête de CHAQUE page
     projet = " · ".join(x for x in (str(infos.get("chantier") or "").strip(), str(infos.get("nom") or "").strip()) if x) or "Projet"
     indice = str(infos.get("indice") or "").strip()
     date_impr = (str(infos.get("date") or "").strip() or aujourdhui.strftime("%d/%m/%Y")) + (f" · indice {indice}" if indice else "")
     calculs = [K.calculer(base, g, aujourdhui) for g in etat["grues"]]
-    choisies = list(range(len(etat["grues"]))) if projet_entier else [etat["actif"]]
-    if not any(calculs[i]["pret"] for i in choisies):
+    choisies = [i for i in (range(len(etat["grues"])) if projet_entier else [etat["actif"]]) if calculs[i]["pret"]]
+    if not choisies:
         raise ValueError("choisir d'abord une grue (le rapport n'a rien à imprimer)")
-    d = Doc(None, A4, title=f"Prix des grues - {projet}")
-    if projet_entier:
-        page_projet(d, etat, calculs, projet, date_impr)
-    for i in choisies:
-        if calculs[i]["pret"]:
-            page_grue(d, base, etat["grues"][i], calculs[i], projet, date_impr)
+
+    def ligne(g: Dict, r: Dict) -> Dict:
+        return dict(titre=_txt(" — ".join(x for x in (g.get("repere"), r.get("modele")) if x)),
+                    sous=_txt(f"{r.get('loueur') or '—'} · {_periode_txt(r)} · {PC.euros(r['total_arrondi'])}"),
+                    etat=E.LIBELLES.get(r["ecusson"], ""), couleur=COULEURS.get(r["ecusson"], MUT))
+    synthese = partial(page_projet, etat=etat, calculs=calculs, projet=projet, date_impr=date_impr)
+    grues = [(ligne(etat["grues"][i], calculs[i]), _tenir(partial(page_grue, base=base, g=etat["grues"][i], r=calculs[i], projet=projet,
+                                                                 date_impr=date_impr))) for i in choisies]
+    doc = ndc_data.construire_doc(NCO.infos_doc(NCO.nom_note(infos, None, TITRE), infos, TITRE), aujourdhui.strftime("%d/%m/%Y"))
+    d = Doc(None, A4, title=f"{TITRE} - {projet}")
+    d.new_page(A4)
+    Garde().garde_lignes(d, dict(doc, titre=TITRE), [dict(l, pages=_pages(p)) for l, p in grues],
+                         avant=[dict(titre="Synthèse du projet", pages=_pages(synthese))] if projet_entier else None)
+    for dessiner in ([synthese] if projet_entier else []) + [p for _l, p in grues]:
+        dessiner(d)
     return d.octets()

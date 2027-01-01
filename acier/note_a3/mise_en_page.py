@@ -43,7 +43,7 @@ de calcul) et ``conclusion_posee`` (page, colonne).
 """
 import dataclasses
 
-from ndc_pdf.kit import Frame, mix
+from ndc_pdf.kit import Frame, ecart_col, mix
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from ndc_pdf import charte as CHARTE
@@ -209,6 +209,11 @@ class NoteA3:
         larg = tab.largeurs or ([0.34] + [(0.66 / (n - 1))] * (n - 1) if n > 1 else [1.0])
         ws = [fr.w * f for f in larg]
         xs = [fr.x + sum(ws[:i]) for i in range(n)]
+        # (après la première colonne : « N° » garde son libellé près de lui ; l'état, sans en-tête, est calé à droite)
+        for i in range(2, n):
+            if tab.entetes[i] and i not in tab.droite and i - 1 in tab.droite:
+                e = ecart_col(lambda e: [len(d.wrap(str(c[i]), S.f_b, S_TAB, ws[i] - e - 5)) for c in tab.lignes if len(c) > i])
+                xs[i], ws[i] = xs[i] + e, ws[i] - e
         fr.down(LEAD_TAB)
         if dessiner:
             for i, (ent, x, w) in enumerate(zip(tab.entetes, xs, ws)):
@@ -529,11 +534,13 @@ class NoteA3:
         n = len(tab.lignes)
         b = n if b is None else b
         y0 = fr.y
-        self._titre_numerote(d, fr, self._num_recap, TITRE_RECAP + (" (suite)" if a else ""), dessiner)
-        if dessiner and not a:
-            self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
-        self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
-                                     tab.etat[a:b] if tab.etat else None), dessiner)
+        if n or self.P.recap_fin:                # (01/01/2027) rien de vérifié (un calcul refusé) : la conclusion, sans tableau vide
+            self._titre_numerote(d, fr, self._num_recap, TITRE_RECAP + (" (suite)" if a else ""), dessiner)
+            if dessiner and not a:
+                self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
+        if n:
+            self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
+                                         tab.etat[a:b] if tab.etat else None), dessiner)
         if b < n:
             fr.down(ESPACE_BLOC * self.air)
             return y0 - fr.y

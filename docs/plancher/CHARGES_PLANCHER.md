@@ -338,38 +338,32 @@ d'ESSAI du harnais, pas un catalogue.*
 
 *Téléphone 390 : mêmes fonctions, colonnes empilées, plan défilant dans son cadre.*
 
-## 9 · La note PDF (lot 3)
+## 9 · La note PDF (lot 3 ; en A3 depuis le 01/01/2027)
 
 ```
-plancher/charges/note.py      la note : page 1 CALCUL, page 2 MÉTHODE ET DÉTAIL (kit ndc_pdf, palette Encre,
-                              mêmes marges et polices que les notes d'assemblage) ; generer_note(etat, cas, infos)
-plancher/charges/peintre.py   le sous-ensemble SVG de dessin.py et symboles.py peint sur le canevas reportlab
-plancher/charges/methode.py   les sections de méthode, les références, la liste « à transcrire »
-tests/test_charges_plancher_note.py
+plancher/charges/note.py             le document : la page de garde, le récapitulatif, la note de chaque plancher
+plancher/charges/note_a3_textes.py   ce que la note d'un plancher dit, sur le gabarit A3 des notes acier (acier/note_a3)
+plancher/charges/note_a3_vues.py     ses dessins : le plan et la coupe de l'écran
+plancher/charges/peintre.py          le sous-ensemble SVG de dessin.py et symboles.py peint sur le canevas reportlab
+tests/test_charges_plancher_note.py, tests/test_note_plancher.py
 ```
 
-**Page 1 · CALCUL.** Bandeau : bureau, titre avec le type de plancher, projet · partie · cas, date ·
-indice ; pastille (CONFORME, CONFORME · ATTENTION, NON CONFORME, DONNÉES MANQUANTES), η max, famille
-et objet gouvernants, taux par famille, lignes non vérifiées ; deux lignes de données (plancher ;
-charges et répartiteurs). Trois colonnes : le **PLAN** et la **COUPE** tels qu'à l'écran, peints depuis
-le MÊME SVG (source unique, R2) sans poignées ni invites de clic (`ctx["impression"]`), puis les
-**HYPOTHÈSES** du moteur (y compris ses notes P-4, P-8, P-16, chape) ; le tableau des **ÉLÉMENTS**
-(M_Ed, M_Rd, η_M, V_Ed, V_Rd, η_V — les douze pires si plus de treize) et celui des **CHARGES**
-(engin et ses appuis, étançons, files, stocks, répartiteur de chaque appui) ; le tableau des
-**VÉRIFICATIONS** (plateaux, filières, effets locaux, joints, fissuration) et la **CONCLUSION**.
-Les empreintes d'une charge discrétisée (« S1.3.7 ») et les éléments sous une filière (« F1 →
-H3 ») donnent UNE ligne, la pire, comptée (« local ×32 ») — un stock de 32 empreintes écrivait 96
-lignes d'effets locaux. Pied de page : légende P-2 / P-3 et notations.
+**Une page A3 par plancher**, après la page de garde. Le bandeau : le type du plancher, le verdict, η max et ce qui
+gouverne, les données et les charges. À gauche, le **PLAN** et la **COUPE** tels qu'à l'écran, peints depuis le MÊME
+dessin (source unique) sans poignées ni invites de clic (`ctx["impression"]`), puis les **hypothèses** du moteur. Au
+centre et à droite : les charges et les répartiteurs, les matériaux avec la source de chaque fiche, le tableau des
+éléments (les douze plus chargés ; les autres se comptent : « + N éléments non montrés, au plus à … »), un chapitre par
+vérification avec ses formules, le balayage d'un engin, le récapitulatif, les réserves et la conclusion.
 
-**Page 2 · MÉTHODE ET DÉTAIL.** Les sections de `methode.py` (charges et combinaisons,
-répartiteurs, hourdis, dalle et prédalle, ce que l'outil ne fait pas), la **bibliothèque utilisée**
-avec la source de chaque fiche (gabarit d'engin et ses appuis, plateau, filière, hourdis), le
-**balayage** de position s'il y a un engin, ce qui reste **à transcrire**, et le cartouche (cas,
-plancher, charges, répartiteurs, date · indice, échelle du plan). La case CHARGES du cartouche écrit
-les repères et leur nature (« E1 engin · T1 étançon · S1 stock ») quand ils tiennent dans la case,
-sinon les repères seuls (`Calcul.charges_courtes`) : un libellé court, toujours entier — la liste
-complète est au tableau des charges de la page 1 (lot DH, constat de relecture du 18/12/2026 : la case
-coupait son texte au 70e caractère, sans « … » ; seul le nom du cas, un champ libre, s'y abrège).
+- **Ce qui est identique partage une ligne** : des appuis (« sous E1.P1, E1.P2, … »), des éléments (« H11 à H20 »), les
+  empreintes d'une charge discrétisée (la pire, comptée).
+- **Deux pages** seulement quand les charges sont nombreuses : seize à dix-huit, ou quatorze avec un engin, un stock et
+  une file d'étançons ; vingt éléments seuls, ou quinze charges, tiennent sur une page.
+- **La méthode n'y est plus** (01/01/2027, décision du propriétaire) : elle se lit à l'écran. Ce que le calcul ne couvre
+  pas reste, en une ligne, et les parts de l'annexe C d'EN 1168 disent, dans les hypothèses, qu'elles ne valent pas pour
+  une charge posée sur une filière en travers.
+- **Une poutre du catalogue dit sa résistance** : la note A4 écrivait « f à renseigner » pour un HEB 140 que le calcul
+  vérifiait à f = 235 N/mm².
 
 **Peintre SVG → reportlab.** Pas de svglib ni de cairosvg dans l'environnement : `peintre.py` rend
 le sous-ensemble émis par les dessins (rect, circle, line, polygon, polyline, text, g avec
@@ -388,9 +382,7 @@ traits sont pris en points, bornés. Le test retrouve dans le PDF les textes du 
 - le groupement des lignes de la note fusionnait deux vérifications distinctes d'une même filière
   (flexion, ressort qui tire) : seules les lignes « sous <charge> » se groupent.
 
-Les textes de méthode sont écrits une fois (`methode.py`) et lus par l'onglet Méthode et par la
-page 2 : le test de la note retrouve un fragment de chaque section mot pour mot, celui de l'écran
-aussi.
+Les textes de méthode sont écrits une fois (`methode.py`) et lus par la vue « Méthode » de l'écran.
 
 ## 10 · Validation croisée (lot 4)
 
@@ -936,3 +928,14 @@ Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat
   fiche cité dans une phrase (« À vérifier — Plaque de grue composite · 1000 × 1000 · déclarée rigide sous T1 … ») y prenait
   l'espace des milliers, à côté du même nom écrit tel quel dans la liste et dans la note — `api_web/plancher._noms_fiches`,
   `commun.phrase(…, noms=…)`, `tests/test_recalcul_plancher_ecran.py` (09).
+
+## 17 · La note relue le 31/12/2026
+
+- **Un nombre et ce qu'il compte s'accordent** (E29 de `docs/site/CHARTE_ERGONOMIE.md`) : « 10 lignes non vérifiées »,
+  « 4 plateaux, 1 filière » — plus aucun « (s) » ni « (x) » dans la note, ni dans la phrase du moteur sur le tranchant
+  des charges sans voisin (`ecriture.compte`).
+- **Les charges et les répartiteurs ont chacun leur ligne**, sous le verdict ; un même répartiteur se dit une fois, avec
+  tous ses appuis (« E1.P1, E1.P2 : Tôle acier S235 »).
+- **Le nom d'un répartiteur ne touche plus le nombre** qui le précède, dans le tableau des charges (`ndc_pdf/kit.ECART_COL`).
+- **Tranché le 01/01/2027** : trois colonnes sur une page A4, des textes de 5 à 7 pt, c'était trop dense — la note passe
+  en A3 (§ 9), comme celle du garde-corps.

@@ -34,7 +34,8 @@ L_TAUX = 60                        # la largeur de la colonne du taux (pt), son 
 
 @dataclass
 class Colonne:
-    """Une colonne de la première ligne : son titre (en capitales), son abscisse depuis la marge (pt) et son corps
+    """Une colonne de la première ligne : son titre (en capitales), son abscisse depuis la marge (pt ; ``_abscisses`` la pousse
+    quand le texte d'avant est plus long) et son corps
     (« titre » : en gras, 8,4 pt ; sinon le texte courant, 8 pt)."""
     titre: str
     x: float
@@ -59,6 +60,21 @@ def pages(n: int, par_page: int = PAR_PAGE) -> int:
     return 0 if n < MIN_ELEMENTS else -(-n // par_page)
 
 
+def _corps(S, c: Colonne):
+    return (S.f_h, 8.4) if c.gras else (S.f_b, 8.0)
+
+
+def _abscisses(d, S, colonnes, elements, fin):
+    """Les abscisses des colonnes : un texte plus large que la sienne pousse les suivantes (01/01/2027 : « C1 levage … » pour « C1 levage en
+    rive », sur une page à moitié vide) ; la dernière garde la place du sien, jusqu'à ``fin``."""
+    larges = [max(d.w(str(t or "—"), *_corps(S, c)) for t in textes) + 8.01 for c, textes in zip(colonnes, zip(*(e.cols for e in elements)))]
+    xs = [MARGE + c.x for c in colonnes]
+    for k in range(1, len(xs)):
+        xs[k] = max(xs[k], xs[k - 1] + larges[k - 1])
+    xs[-1] = max(MARGE + colonnes[-1].x, min(xs[-1], fin - larges[-1]))
+    return xs
+
+
 def dessiner(S, d, meta, titre: str, colonnes: Sequence[Colonne], elements: Sequence[Element], sans: bool,
              legende: Optional[str] = None, premiere_neuve: bool = True, par_page: int = PAR_PAGE,
              format_page: Optional[tuple] = None) -> int:
@@ -71,6 +87,7 @@ def dessiner(S, d, meta, titre: str, colonnes: Sequence[Colonne], elements: Sequ
     W, H = d.W, d.H
     m = MARGE
     x_taux = W - m - L_ETAT - 12
+    xs = _abscisses(d, S, colonnes, elements, x_taux - L_TAUX) + [x_taux - L_TAUX]
     couleurs: Callable[[str], str] = lambda c: {"ok": S.ok, "att": S.att, "av": S.att, "ko": S.ko}.get(c, S.mut)
     n = 0
     for debut in range(0, len(elements), par_page):
@@ -83,19 +100,18 @@ def dessiner(S, d, meta, titre: str, colonnes: Sequence[Colonne], elements: Sequ
         d.line(m, H - 96, W - m, H - 96, S.acc, 1.2)
         y = H - 122
         # (en-têtes déjà en capitales : « η » passé en majuscule deviendrait « Η »)
-        entetes = [(N_, m, "left")] + [(c.titre, m + c.x, "left") for c in colonnes]
+        entetes = [(N_, m, "left")] + [(c.titre, x, "left") for c, x in zip(colonnes, xs)]
         entetes += ([] if sans else [(TAUX, x_taux, "right")]) + [(ETAT, W - m, "right")]
         for lab, x, align in entetes:
             d.t(x, y, lab, S.f_v, 6.6, S.mut, align, track=1.1)
         y -= 6
         d.line(m, y, W - m, y, S.acc, 0.8)
-        xs = [m + c.x for c in colonnes] + [x_taux - L_TAUX]
         for i, el in enumerate(elements[debut:debut + par_page], start=debut):
             y -= 21
             col = couleurs(el.couleur)
             d.t(m, y, f"{i + 1:02d}", S.f_h, 8.0, mix(S.acc, "#FFFFFF", 0.55))
             for k, (c, texte) in enumerate(zip(colonnes, el.cols)):
-                police, corps = (S.f_h, 8.4) if c.gras else (S.f_b, 8.0)
+                police, corps = _corps(S, c)
                 d.t(xs[k], y, d.fit(str(texte or "—"), police, corps, xs[k + 1] - xs[k] - 8), police, corps, S.ink)
             if not sans and el.taux:
                 d.t(x_taux, y, el.taux, S.f_v, 8.0, col, "right")

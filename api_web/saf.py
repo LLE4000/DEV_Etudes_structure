@@ -613,9 +613,9 @@ def _sans_c2(el: Dict, m: Dict, garde: Dict) -> Dict:
     """Le calcul gardé, avec « σ sans C2 » des k cochés « SCIA » (tous, si aucun n'est coché) quand la dalle se soulève
     (``verification.sans_c2``) : gardé avec leur résultat, cocher un autre k ne calcule que lui."""
     if garde["par_k"]:
-        scia, o = set(PR.k_scia(el)), el["options"]
+        o = el["options"]
         try:
-            V.sans_c2(m, [r for r in garde["par_k"] if r["k"] in scia] or garde["par_k"], (o["c2x"], o["c2y"]))
+            V.sans_c2(m, SR.resultats_lus(el, garde["par_k"]), (o["c2x"], o["c2y"]))
         except MemoryError:
             return {"modele": m, "par_k": None, "refus": MEMOIRE}
     return {"modele": m, **garde}
@@ -632,8 +632,7 @@ def efforts(el: Dict, calc: Dict) -> Optional[Dict]:
     ne le refait pas. None sans calcul."""
     if calc["par_k"] is None:
         return None
-    scia = set(PR.k_scia(el))
-    ks = [r for r in calc["par_k"] if r["k"] in scia] or list(calc["par_k"])
+    ks = SR.resultats_lus(el, calc["par_k"])
     if not ks:
         return None
     cle = json.dumps([_signature_calcul(el), [r["k"] for r in ks], el["bandes"]["largeur"]])

@@ -40,18 +40,14 @@ from acier.barre import resultat as RE
 from acier.barre import statique as ST
 from acier import ecriture as EC
 from acier.formats import F
+from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.developpement import Texte, fmt
-from acier.note_a3.feuille import M as MARGE
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.note_a3.taux import pct_vu
 from acier.profiles.designation import ecrite
-from ndc_pdf import gabarit as GAB
-from ndc_pdf.kit import chip, mix
-from ndc_pdf.styles import Encre
-from ndc_pdf import charte as CHARTE
 
 from . import commun as C
 from . import note_profil_vues as VU
@@ -60,7 +56,6 @@ from . import profil_mots as M
 from . import profil_resultat as R
 
 TITRE = "Barre en acier"
-BOLD = CHARTE.GRAS
 COULEURS = {"r": "ko", "v": "att", "n": "att", "f": "att", "p": "ok"}
 COURT = {"historique": M.METHODES_COURT["historique"], "ec3": M.METHODES_COURT["ec3"], DV.AME: "Âme"}
 CLE_CHARGES, TITRE_CHARGES, REF_CHARGES = "charges", "Charges", "valeurs caractéristiques"
@@ -176,41 +171,10 @@ def donnees(el: Dict, rv: Dict) -> List[str]:
 
 def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
     """Le bandeau de la page 1 (le contrat de ``page.Page.bandeau`` : ``(d) → y``)."""
-    S = Encre()
-    niv = niveau(rv, sans)
-    col = {"ok": S.ok, "att": S.att, "ko": S.ko}[COULEURS.get(niv, "att")]
-    titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}"
     methodes = " · ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
                           for k in rv["methodes"])
-
-    def dessiner(d):
-        W = d.W
-        y = GAB.en_tete(d, S, doc, MARGE) - 15
-        d.t(MARGE, y, d.fit(titre_note, S.f_h, 12.5, W - 2 * MARGE - 320), S.f_h, 12.5, S.ink)
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        d.t(W - MARGE, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
-        y -= 8
-        d.line(MARGE, y, W - MARGE, y, S.ink, 1.0)
-        y -= 15
-        x = MARGE + chip(d, MARGE, y - 3.2, mot_etat(rv, sans).upper(), S.f_v, 6.6, "#FFFFFF", col) + 8
-        t = taux_barre(rv)
-        if t and not sans:
-            t1 = "η max " + t
-            d.t(x, y, t1, BOLD, 8.6, col)
-            x += d.w(t1, BOLD, 8.6) + 5
-        xr = W - MARGE - d.w(methodes, BOLD, 7.6)
-        dim = nom_dimensionnant(rv)
-        if dim:
-            d.t(x, y, d.fit(f"— dimensionnant : {dim}", S.f_b, 8, xr - x - 8), S.f_b, 8, S.ink)
-        d.t(xr, y, methodes, BOLD, 7.6, S.acc)
-        y -= 12
-        for ligne in donnees(el, rv):
-            d.t(MARGE, y, d.fit(ligne, S.f_b, 7.2, W - 2 * MARGE), S.f_b, 7.2, S.ink)
-            y -= 9.4
-        y += 3
-        d.line(MARGE, y, W - MARGE, y, mix(S.rule, S.ink, 0.3), 0.6)
-        return y - 4
-    return dessiner
+    return CAR.bandeau(doc, f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", mot_etat(rv, sans).upper(),
+                       COULEURS.get(niveau(rv, sans), "att"), "" if sans else taux_barre(rv), nom_dimensionnant(rv), methodes, donnees(el, rv))
 
 
 # ------------------------------------------------------------------ les hypothèses

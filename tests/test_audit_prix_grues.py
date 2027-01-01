@@ -494,8 +494,9 @@ def pg15():
 
 # ------------------------------------------------------------------ PG-16 · le rapport du projet
 def _mots(octets: bytes) -> list:
-    """[(mot, xMin, yMin, xMax)] de la PREMIÈRE page (pdftotext -bbox) : ce que l'œil voit, à sa place."""
-    h = texte_pdf(octets, "-bbox", "-f", "1", "-l", "1")
+    """[(mot, xMin, yMin, xMax)] de la page de synthèse, la deuxième (pdftotext -bbox) : ce que l'œil voit, à sa place. (01/01/2027, la
+    suite SUIT : la première page est la garde, commune à toutes les notes)"""
+    h = texte_pdf(octets, "-bbox", "-f", "2", "-l", "2")
     return [(m.group(5), float(m.group(1)), float(m.group(2)), float(m.group(3)))
             for m in re.finditer(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', h)]
 
@@ -510,12 +511,16 @@ def pg16():
     e.m("g/periode/mode", "dates")
     e.m("g/periode/debut", t1["debut"])
     e.m("g/periode/fin", t1["fin"])
+    y = {m[0]: m[2] for m in reversed(_mots(pdf_de(e.envoyer("telecharger", quoi="note_pdf", infos={"nom": "Essai"}))))}
+    haut, bas = (round(y.get(b_, 0) - y.get(a_, 0), 1) for a_, b_ in (("Catalogue", "HYPOTHÈSES"), ("HYPOTHÈSES", "Mois")))
+    chk("le rapport d'une grue : un titre est plus près de ce qu'il annonce que du bloc du dessus — ancien 14 pt au-dessus, 16 au-dessous",
+        haut > bas + 4 > 4, (haut, bas))
     e.envoyer("ajouter")
     e.m("g/grue", "G005")
     e.envoyer("ajouter")              # une troisième grue, sans modèle
     resume = e.envoyer("calculer").get("resume") or {}
     o = pdf_de(e.envoyer("telecharger", quoi="rapport_projet", infos={"nom": "Essai"}))
-    p1 = plat(texte_pdf(o, "-layout", "-f", "1", "-l", "1"))
+    p1 = plat(texte_pdf(o, "-layout", "-f", "2", "-l", "2"))
     chk("projet de 3 grues dont une sans modèle : ancien titre « Rapport du projet · 3 grues » (l'accueil dit 2) ; nouveau « · 2 grues »",
         "Rapport du projet · 2 grues" in p1 and resume.get("gouvernant") == "2 grues", (p1[:200], resume))
     chk("la colonne Période : ancien « 01/09/2025 → 01/05/2026 · 8 … » (la durée coupée) ; nouveau « … · 8 mois » lisible",
@@ -772,6 +777,7 @@ MUTATIONS = [
     ("PG-16", "api_web/prix_grues_rapport.py", '    n = sum(1 for r in calculs if r["pret"])', "    n = len(calculs)"),
     ("PG-16", "api_web/prix_grues_rapport.py", '("Période", 140, "left")', '("Période", 120, "left")'),
     ("PG-16", "api_web/prix_grues_rapport.py", "ECART_ECUSSON = 8.0", "ECART_ECUSSON = 0.0"),
+    ("PG-16", "api_web/prix_grues_rapport.py", "    pg.fr.down(19)\n", "    pg.fr.down(14)\n"),
     ("PG-17", "api_web/prix_grues_commun.py", '    if nd and "," in t:\n        t = C.saisie(x, nd, nd)\n', ""),
     ("PG-17", "api_web/prix_grues_rapport.py", '("Poste", 158, "left"), ("Qté", 60, "right")', '("Poste", 178, "left"), ("Qté", 40, "right")'),
     # (27/12/2026, réunion de l'étape 5 — la suite SUIT) l'infobulle d'une ligne de liste est dite en texte par l'ÉTABLI

@@ -3,11 +3,11 @@
 vérifiée en Python ordinaire. Le contrat commun des rubriques (une case allumée, chaque case rallume la sienne, les
 valeurs des moteurs, l'échappement) reste dans tests/test_api_web_bibliotheque.py ; ici, ce que la refonte change :
 
-1. La barre : par rubrique et par vue, les commandes que le tableau répétait en sont SORTIES (classe des bétons, nuance
-   et treillis des aciers, Ø et espacement des sections, Ø et béton des ancrages, profil de la gamme des hourdis), celles
-   qui changent le calcul, le périmètre, les unités ou la recherche y RESTENT ; le reste est replié dans « Options » /
-   « Hypothèses » (le bouton compte ce qui s'écarte du défaut) ; un fabricant unique se nomme sans menu ; le nom d'un
-   groupe de la barre tient à son premier champ (il ne reste pas seul au bout d'une ligne).
+1. La barre (révision du 31/12/2026) : au-dessus d'un tableau, ce qui en ouvre UN AUTRE et ce qui CHERCHE dedans — rien
+   d'autre. Les autres cas de la case cliquée (α_cc et γ_c, γ_s, conditions et part recouverte, base par élément ou par
+   mètre) sont dans sa FICHE, tous écrits d'avance, chacun à un clic ; ce qui sert rarement est replié dans « Options » /
+   « Hypothèses » (le bouton compte ce qui s'écarte du défaut) ; un nombre hors du tableau se saisit dans sa dernière
+   colonne ; un fabricant unique se nomme sans menu.
 2. Le tableau choisit : chaque case cliquable porte ce qu'elle règle, la régler l'allume, et la bande dit la valeur
    ÉCRITE dans la case (matrice et fiche concordent) — sur TOUTES les cases des tableaux touchés.
 3. La recette de la demande (§ 6) : C30/37 → f_cd 20,0 MPa ; treillis 10/10/100/100 → 785 mm²/m par sens ; 3Ø16 →
@@ -95,69 +95,98 @@ def en_adresse(p: dict) -> dict:
 # ============================================================================================ 1. la barre
 print("=== 1 · La barre : ce qui en sort, ce qui reste, ce qui se replie")
 ATTENDU = (
-    # (rubrique, paramètres, dans la barre (hors menus), {menu: ses paramètres}, absents de toute la barre)
-    ("betons", {}, ["groupe", "alpha_cc", "gamma_c"], {}, ["classe", "grandeur"]),
-    ("betons", {"groupe": "bureau"}, ["groupe"], {}, ["classe", "alpha_cc", "gamma_c"]),
-    ("aciers", {}, ["vue", "gamma_s"], {}, ["nuance", "treillis", "grandeur"]),
-    ("aciers", {"vue": "treillis"}, ["vue"], {}, ["nuance", "gamma_s", "treillis", "grandeur_t"]),
-    ("sections", {}, ["mode", "As_req", "n"], {}, ["d", "espacement"]),
-    ("sections", {"mode": "nappe"}, ["mode", "As_req", "espacement"], {}, ["d", "n"]),
-    ("enrobages", {}, ["onglet", "element", "b", "phi", "phi_etrier", "exposition", "classe", "feu"],
-     {"hypotheses": ["duree", "classe_structurale", "contre_sol", "dg", "delta_dev", "qualite"]}, ["vue"]),
-    ("enrobages", {"onglet": "tableaux"}, ["onglet", "vue", "exposition", "classe_structurale"], {}, ["element", "classe", "feu", "phi", "duree", "dg"]),
-    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60"}, ["onglet", "vue", "element", "appuis"], {}, ["feu", "b", "exposition", "phi"]),
-    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "dalle"}, ["onglet", "vue", "element", "portee"], {}, ["feu", "h"]),
-    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "voile"}, ["onglet", "vue", "element", "porteur"], {}, ["mu_voile", "faces", "e"]),
-    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "poteau"}, ["onglet", "vue", "element"], {}, ["mu_fi", "expo_feu", "methode"]),
-    ("ancrages", {}, ["grandeur", "fyk", "conditions", "sollicitation", "forme"], {"options": ["c_d", "taux", "p", "soude"]}, ["phi", "classe"]),
-    ("ancrages", {"grandeur": "l0"}, ["grandeur", "fyk", "conditions", "sollicitation", "forme", "rho1"], {"options": ["c_d", "taux", "p", "soude"]}, ["phi", "classe"]),
-    ("hourdis", {}, ["vue", "profil", "base", "M_Ed", "V_Ed", "chape"], {}, ["fabricant", "variante"]),
-    ("hourdis", {"vue": "gamme"}, ["vue", "base", "M_Ed", "V_Ed", "chape"], {}, ["fabricant", "profil", "carac"]),
+    # (rubrique, paramètres, au-dessus du tableau (hors menus), {menu: ses paramètres}, ce que règlent les cas de la fiche)
+    ("betons", {}, ["groupe"], {}, {"alpha_cc", "gamma_c", "grandeur"}),
+    ("betons", {"groupe": "bureau"}, ["groupe"], {}, set()),
+    ("aciers", {}, ["vue"], {}, {"gamma_s", "grandeur"}),
+    ("aciers", {"vue": "treillis"}, ["vue"], {}, set()),
+    ("sections", {}, ["mode", "As_req"], {}, set()),
+    ("sections", {"mode": "nappe"}, ["mode", "As_req"], {}, set()),
+    ("enrobages", {}, ["onglet"], {}, set()),
+    ("enrobages", {"onglet": "tableaux"}, ["onglet", "vue"], {}, set()),
+    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60"}, ["onglet", "vue", "element", "appuis"], {}, set()),
+    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "dalle"}, ["onglet", "vue", "element", "portee"], {}, set()),
+    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "voile"}, ["onglet", "vue", "element", "porteur"], {}, set()),
+    ("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R60", "element": "poteau"}, ["onglet", "vue", "element"], {}, set()),
+    ("ancrages", {}, ["grandeur"], {"options": ["fyk", "sollicitation", "forme", "c_d", "taux", "p", "soude"]}, {"conditions", "grandeur", "rho1"}),
+    ("ancrages", {"grandeur": "l0"}, ["grandeur"], {"options": ["fyk", "sollicitation", "forme", "c_d", "taux", "p", "soude"]}, {"conditions", "grandeur", "rho1"}),
+    ("hourdis", {}, ["vue", "profil", "M_Ed", "V_Ed", "chape"], {}, {"base", "grandeur"}),
+    ("hourdis", {"vue": "gamme"}, ["vue", "M_Ed", "V_Ed", "chape"], {}, {"base", "carac"}),
 )
+CHERCHE = {"As_req", "M_Ed", "V_Ed", "chape"}              # ce qui CHERCHE dans le tableau ; le reste en ouvre un autre
+TABLE_CAS = re.compile(r'<table class="bib-cas".*?</table>', re.S)
+CAS = re.compile(r'<button type="button" data-sel="([^"]*)" aria-pressed="(true|false)">(.*?)</button>', re.S)
+
+
+def cas_fiche(o) -> list:
+    """[(paramètres réglés, choisie, texte)] des cas que la fiche de la case choisie écrit d'avance."""
+    return [(json.loads(html.unescape(s)), p == "true", texte(t)) for x in TABLE_CAS.findall(o["bande"]) for s, p, t in CAS.findall(x)]
 
 
 def ecarts_barres() -> list:
     out = []
-    for r, p, dans, menus, absents in ATTENDU:
+    for r, p, dans, menus, fiche in ATTENDU:
         o = B.consulter(r, p)
         hors, m = barre(o)
-        tous = hors + [x for v in m.values() for x in v]
-        if hors != dans or m != menus or any(a in tous for a in absents):
-            out.append((r, p, hors, m))
+        regles = {k for s, _, _ in cas_fiche(o) for k in s}
+        if hors != dans or m != menus or regles != fiche or (regles - {"grandeur"}) & set(hors):
+            out.append((r, p, hors, m, sorted(regles)))
     return out
 
 
-chk(f"les barres de {len(ATTENDU)} vues : chaque commande que le tableau répétait est sortie, celles qui changent le calcul restent, le reste est replié",
-    not ecarts_barres(), ecarts_barres()[:3])
-GROUPE = re.compile(r'<div class="bib-gr[^"]*" role="group" aria-label="([^"]*)">')
-TETE = re.compile(r'<div class="bib-gr-tete"><span class="bib-gr-t">[^<]*</span><label class="bib-p')
-
-
-def groupes_seuls() -> tuple:
-    """(les groupes nommés des barres dont le NOM n'est pas lié à son premier champ, le nombre de groupes vus). Un nom
-    non lié peut rester seul au bout d'une ligne, ses champs sur la suivante : le harnais l'a mesuré le 01/12/2026
-    (« Environnement », « Efforts », « Lecture » ; PC 1 440, portrait 820) — B._groupe_lie les lie."""
-    seuls, n = [], 0
+def choix_sans_tableau() -> list:
+    """Les choix de la barre qui n'ouvrent PAS un autre tableau : pour chaque valeur proposée et non choisie, le tableau que
+    l'œil lit (ses textes) doit changer. Ce qui cherche (CHERCHE) allume des cases, il n'est pas de ceux-là."""
+    out = []
     for r, p, *_ in ATTENDU:
-        b = B.consulter(r, p)["barre"]
-        for m in GROUPE.finditer(b):
-            n += 1
-            if not TETE.match(b, m.end()):
-                seuls.append((r, p, m.group(1)))
-    return seuls, n
+        o = B.consulter(r, p)
+        for cle, corps in re.findall(r'<div class="seg" data-param="([^"]+)">(.*?)</div>', OPT.sub("", o["barre"]), re.S):
+            for v in re.findall(r'<button type="button" data-valeur="([^"]*)"', corps):
+                if texte(B.consulter(r, {**o["params"], cle: html.unescape(v)})["tableau"]) == texte(o["tableau"]):
+                    out.append((r, p, cle, v))
+    return out
 
 
-seuls, n_gr = groupes_seuls()
-chk(f"les {n_gr} groupes nommés des barres (Lecture ; Élément, Armatures, Environnement, Feu ; Catalogue, Efforts) gardent leur nom avec leur premier champ",
-    n_gr >= 13 and not seuls, (n_gr, seuls[:4]))
+chk(f"les barres de {len(ATTENDU)} vues : ce qui ouvre un autre tableau et ce qui cherche dedans, dans l'ordre ; ce qui sert rarement replié ; les autres cas dans la fiche, jamais aux deux endroits",
+    not ecarts_barres(), ecarts_barres()[:3])
+chk("chaque choix d'une barre ouvre bien un AUTRE tableau (chaque valeur proposée essayée : ce qui se lit change) ; ce qui reste ne fait que chercher",
+    not choix_sans_tableau() and {x for _, _, h, _, _ in ATTENDU for x in h} - CHERCHE == {"groupe", "vue", "mode", "onglet", "element", "appuis", "portee", "porteur", "profil", "grandeur"},
+    choix_sans_tableau()[:4])
+FICHES = (("betons", {}), ("betons", {"classe": "C50/60", "alpha_cc": "0.85", "gamma_c": "1.2"}), ("betons", {"grandeur": "Ecm"}), ("aciers", {}),
+          ("aciers", {"nuance": "B400C", "grandeur": "eps_yd", "gamma_s": "1.5"}), ("ancrages", {}), ("ancrages", {"grandeur": "l0", "phi": "25", "classe": "C40/50", "conditions": "mediocres"}),
+          ("ancrages", {"sollicitation": "compression", "taux": "0.5", "fyk": "400"}), ("hourdis", {}), ("hourdis", {"variante": "SP 200-4X", "base": "metre"}),
+          ("hourdis", {"vue": "gamme"}), ("hourdis", {"vue": "gamme", "profil": "SP 265", "carac": "M_plage"}))
+
+
+def ecarts_fiche() -> list:
+    """Chaque cas écrit par la fiche, cliqué : la valeur en grand est celle qu'il écrit, lui seul s'allume, et la case du
+    tableau se lit pour ce cas (elle commence par la même valeur) — sauf σ_sd/f_yd réduit (« Options ») : le tableau des
+    ancrages reste à la pleine contrainte, la fiche seule dit la longueur du taux saisi."""
+    out = []
+    for r, p in FICHES:
+        o = B.consulter(r, p)
+        for sel, _, t in cas_fiche(o):
+            x = B.consulter(r, {**o["params"], **sel})
+            lus = [u for _, on, u in cas_fiche(x) if on]
+            c = allumee(x)
+            v = t.replace(" ", "")
+            if valeur(x) != v or lus != [t] or x["message"] or not c or not (p.get("taux") or c[2].replace(" ", "").startswith(v)):
+                out.append((r, p, sel, t, valeur(x), lus, c and c[2]))
+    return out
+
+
+_nf = sum(len(cas_fiche(B.consulter(r, p))) for r, p in FICHES)
+chk(f"les {_nf} cas écrits par la fiche de {len(FICHES)} sélections (f_cd et ses quatre couples, f_yd et ε_yd, l_bd et les quatre l_0, par élément et par mètre) : cliquer un cas donne la "
+    "valeur qu'il écrit, l'allume, LUI, et la case du tableau se lit pour lui", _nf >= 60 and not ecarts_fiche(), (_nf, ecarts_fiche()[:3]))
 o = B.consulter("sections", {"mode": "nappe"})
-chk("sections, par mètre : l'espacement n'est plus un menu (ses colonnes sont dans le tableau) mais une saisie libre, vide tant qu'une colonne est choisie",
-    '<select data-param="espacement"' not in o["barre"] and re.search(r'<input data-param="espacement" inputmode="decimal" value=""', o["barre"]) is not None)
+chk("sections, par mètre : l'espacement n'est plus un menu (ses colonnes sont dans le tableau) mais une saisie libre — la dernière colonne, « autre » —, vide tant qu'une colonne est choisie",
+    '<select data-param="espacement"' not in o["barre"] + o["tableau"] and 'data-param="espacement"' not in o["barre"]
+    and re.search(r'<b>autre</b><div class="field"><input data-param="espacement" inputmode="decimal" value=""', o["tableau"]) is not None)
 o = B.consulter("hourdis", {})
-chk("hourdis : un seul fabricant — son nom et son édition, sans menu à choix unique ; les profils en pastilles en vue « Profil »",
-    "<select data-param=\"fabricant\"" not in o["barre"] and '<span class="bib-fab"' in o["barre"] and ">Ergon</b>" in o["barre"] and "édition 2018" in o["barre"]
+chk("hourdis : un seul fabricant — son nom, son édition et la page avec le résultat, sans menu à choix unique ; les profils en pastilles en vue « Profil »",
+    'data-param="fabricant"' not in o["barre"] and re.search(r"Ergon 2018, p. \d+", texte(o["bande"])) is not None
     and re.search(r'<div class="seg" data-param="profil">(<button[^>]*>[^<]+</button>){7}</div>', o["barre"]) is not None)
-n_hyp = lambda p: (re.search(r'class="bib-opt-n"[^>]*>(\d+)</b>', B.consulter("enrobages", p)["barre"]) or [None, "0"])[1]  # noqa: E731
+n_hyp = lambda p: (re.search(r'class="bib-opt-n"[^>]*>(\d+)</b>', B.consulter("enrobages", p)["tableau"]) or [None, "0"])[1]  # noqa: E731
 n_opt = lambda p: (re.search(r'class="bib-opt-n"[^>]*>(\d+)</b>', B.consulter("ancrages", p)["barre"]) or [None, "0"])[1]  # noqa: E731
 chk("« Hypothèses » (enrobages) compte ce qui s'écarte du défaut : 0, puis 100 ans → 1, puis S5 imposée, granulat 40 → 3",
     n_hyp({}) == "0" and n_hyp({"duree": "100"}) == "1" and n_hyp({"duree": "100", "classe_structurale": "S5", "dg": "40"}) == "3")
@@ -201,8 +230,8 @@ chk("bétons : la case [C35/45 ; E_cm] choisit la classe ET la valeur — 34 GPa
     valeur(o) == "34" and "module d'élasticité sécant" in o["bande"] and '<span class="bib-base">calculée</span>' in o["bande"]
     and '<table class="bib-tab bib-betons" data-axes="lc">' in o["tableau"] and o["params"]["grandeur"] == "Ecm")
 o = B.consulter("sections", {"d": "16", "n": "15"})
-chk("sections : 15 barres, hors du tableau mais calculées par le moteur — 15Ø16 = 3 016 mm², aucune case allumée, la ligne Ø 16 gardée, « hors du tableau » dit",
-    valeur(o) == "3016" and allumee(o) is None and '<tr class="on"><th class="nm"' in o["tableau"] and "n'est pas une case du tableau" in o["bande"], (valeur(o), o["message"]))
+chk("sections : 15 barres, saisies dans la dernière colonne et calculées par le moteur — 15Ø16 = 3 016 mm², la case de cette colonne allumée, la ligne Ø 16 gardée, « pas une case du tableau du bureau » dit",
+    valeur(o) == "3016" and allumee(o) is not None and allumee(o)[2] == "3 016" and '<tr class="on"><th class="nm"' in o["tableau"] and "n'est pas une case du tableau" in o["bande"], (valeur(o), o["message"]))
 _th = re.search(r'<tr class="on"><th class="nm" data-sel="([^"]+)"', o["tableau"])
 chk("sections : l'en-tête de la ligne règle le Ø SEUL (il garde le nombre saisi hors du tableau)", _th is not None and json.loads(html.unescape(_th.group(1))) == {"d": 16}
     and B.consulter("sections", {**o["params"], **json.loads(html.unescape(_th.group(1))), "d": 20})["params"]["n"] == 15)
@@ -225,17 +254,22 @@ chk("enrobages, poutre sur appuis simples, R 30, combinaison 1 : la case écrit 
     allumee(o)[2] == "bmin 80 a 25" and [i for i, x in enumerate(_cles) if x.startswith("bmin 80")] == [i - 1 for i, x in enumerate(_cles) if x.startswith("a 25")]
     and o["fiche"]["extrait"]["lignes"][0][1] == "80/25", (allumee(o), _cles))
 o = B.consulter("ancrages", {"phi": "16", "classe": "C30/37", "fyk": "500", "conditions": "bonnes", "sollicitation": "traction", "forme": "droit", "taux": "1"})
-chk("ancrages, Ø 16 · C30/37 · B500 · bonnes · tendue · droite · taux 1 : la case allumée dit 580 retenus et 572 calculés ; la bande 580, avec la longueur calculée et la règle d'arrondi",
-    allumee(o)[2] == "580572 calc." and valeur(o) == "580" and "572" in texte(o["bande"]) and "cm supérieur" in o["bande"] and "règle d'arrondi" in o["bande"])
+chk("ancrages, Ø 16 · C30/37 · B500 · bonnes · tendue · droite · taux 1 : la case allumée dit 580 retenus et 572 calculés ; la bande 580, « retenue », avec la longueur calculée et son arrondi au cm supérieur",
+    allumee(o)[2] == "580572 calc." and valeur(o) == "580" and re.search(r"572 ?mm ?calculée", texte(o["bande"])) is not None and "cm supérieur" in o["bande"]
+    and '<span class="bib-base">retenue</span>' in o["bande"], texte(o["bande"])[:400])
 o = B.consulter("ancrages", {"grandeur": "l0", "taux": "0.5"})
-chk("ancrages : le recouvrement garde ses options (σ_sd/f_yd 0,5 relu) et sa part recouverte dans la barre", o["params"]["taux"] == 0.5 and 'data-param="rho1"' in o["barre"])
+chk("ancrages : le recouvrement garde ses options (σ_sd/f_yd 0,5 relu, « Options · 1 ») ; ses quatre parts recouvertes sont dans la fiche",
+    o["params"]["taux"] == 0.5 and n_opt({"grandeur": "l0", "taux": "0.5"}) == "1" and {s.get("rho1") for s, _, _ in cas_fiche(o)} == {None, 20.0, 33.0, 50.0, 100.0},
+    [s for s, _, _ in cas_fiche(o)])
 og = B.consulter("hourdis", {"vue": "gamme", "profil": "SP 200"})
 _bt = re.search(r'<button type="button" class="btn" data-sel="([^"]+)">', og["bande"])
 op = B.consulter("hourdis", {**og["params"], **json.loads(html.unescape(_bt.group(1)))})
 ov = B.consulter("hourdis", {**op["params"], "variante": "SP 200-4X", "grandeur": "M_Rd"})
+_cas_sp = {(s["grandeur"], s["base"]): t for s, _, t in cas_fiche(ov)}
 chk("hourdis, Gamme → SP 200 → « Variantes du SP 200 » → SP 200-4X : M_Rd = 51 kN·m par élément, 42,5 kN·m/m à 1,2 m, sans couche ; la valeur avec couche (66) et la plage (51–134) nommées à part",
-    op["params"]["vue"] == "profil" and op["params"]["profil"] == "SP 200" and valeur(ov) == "51" and "42,5" in ov["bande"] and "par mètre" in ov["bande"]
-    and "sans couche" in ov["bande"] and re.search(r"66.*?avec couche collaborante", texte(ov["bande"])) and "51–134" in ov["bande"] and "plage du SP 200" in ov["bande"])
+    op["params"]["vue"] == "profil" and op["params"]["profil"] == "SP 200" and valeur(ov) == "51" and "sans couche" in ov["bande"]
+    and (_cas_sp["M_Rd", "element"], _cas_sp["M_Rd", "metre"], _cas_sp["M_Rd_chape", "element"]) == ("51", "42,5", "66")
+    and "avec couche" in texte(TABLE_CAS.search(ov["bande"]).group(0)) and "51–134" in ov["bande"] and "plage du SP 200" in ov["bande"], _cas_sp)
 og2 = B.consulter("hourdis", {"vue": "gamme", "carac": "M_plage"})
 chk("hourdis, Gamme : la plage M_Rd du profil se choisit, elle se dit « plage, pas une résistance » ; l'en-tête la nomme « Plage de la gamme »",
     valeur(og2) == "51–134" and "plage, pas une résistance" in og2["bande"] and "Plage de la gamme" in og2["tableau"] and allumee(og2)[2] == "51–134")
@@ -258,12 +292,12 @@ for r, p in (("betons", {}), ("aciers", {}), ("aciers", {"vue": "treillis"}), ("
     o = B.consulter(r, p)
     d = DETAIL.findall(o["tableau"])
     sel_ok = r == "enrobages" and p.get("onglet") != "tableaux"            # « Calcul » : pas de tableau à sélection
-    if '<dl class="bib-cles">' not in o["bande"]:
+    if ('<dl class="bib-cles">' in o["bande"]) == ("gamme" in p.values()):     # (la gamme : h et g sont des colonnes, juste au-dessus)
         manque.append((r, p, "données clés"))
     if not sel_ok and (len(d) != 1 or 'data-pourquoi="1"' not in d[0] or "data-sel" in d[0]
                        or not re.search(r'<tr class="on">.*?</tr><tr class="bib-det">', o["tableau"], re.S)):
         manque.append((r, p, "détail", len(d)))
-chk("chaque rubrique : les données clés dans la bande ; sous la ligne choisie, UNE ligne de détail (« Détail » ouvre la justification ; rien à régler dessus)",
+chk("chaque rubrique : les données clés dans la bande (sauf la gamme des hourdis, dont les colonnes les écrivent déjà) ; sous la ligne choisie, UNE ligne de détail (« Détail » ouvre la justification ; rien à régler dessus)",
     not manque, manque)
 chk("le détail ne vient qu'avec une sélection : le tableau du feu sans durée n'en a pas",
     not DETAIL.findall(B.consulter("enrobages", {"onglet": "tableaux", "vue": "feu"})["tableau"]))
@@ -299,9 +333,9 @@ esp = {x: B.consulter("sections", {"mode": "nappe", "d": "12", "espacement": x})
 chk("l'espacement : la clé de colonne « e15 » (l'ancienne convention) est lue d'abord ; un nombre de cm ÉGAL à une colonne est cette colonne (« 15 », « 15,0 » → e15 ; « 25 » → n4)",
     esp["e15"]["params"]["espacement"] == "e15" and esp["15"]["params"]["espacement"] == "e15" and esp["15,0"]["params"]["espacement"] == "e15"
     and esp["25"]["params"]["espacement"] == "n4" and not any(esp[k]["message"] for k in ("e15", "15", "15,0", "25")))
-chk("l'espacement libre (la saisie hors matrice) : 16,7 cm n'est PAS la colonne 100/6 (audit PBA-05) — 677 mm²/m, l'adresse garde 16.7, la saisie le montre",
-    esp["16.7"]["params"]["espacement"] == 16.7 and esp["16,7"]["params"]["espacement"] == 16.7 and valeur(esp["16.7"]) == "677" and allumee(esp["16.7"]) is None
-    and 'data-param="espacement" inputmode="decimal" value="16,7"' in esp["16.7"]["barre"])
+chk("l'espacement libre (la saisie hors matrice) : 16,7 cm n'est PAS la colonne 100/6 (audit PBA-05) — 677 mm²/m, l'adresse garde 16.7, la dernière colonne porte la saisie et s'allume",
+    esp["16.7"]["params"]["espacement"] == 16.7 and esp["16,7"]["params"]["espacement"] == 16.7 and valeur(esp["16.7"]) == "677" and allumee(esp["16.7"]) is not None
+    and allumee(esp["16.7"])[2] == "677" and 'data-param="espacement" inputmode="decimal" value="16,7"' in esp["16.7"]["tableau"], allumee(esp["16.7"]))
 chk("un espacement illisible (« abc », « 1_5 »), nul ou au-delà de 100 cm : refusé, la colonne 15 cm reprise, le message le dit",
     all(esp[k]["params"]["espacement"] == "e15" and "espacement" in (esp[k]["message"] or "") for k in ("abc", "0", "1_5", "150")))
 PASSAGES = (
@@ -514,7 +548,7 @@ with Abime(B, _espacement=_sans_ancienne):
     chk("mutation « l'ancienne convention de l'espacement n'est plus lue » : l'ancienne adresse espacement=e15 donne un message",
         bool(B.consulter("sections", {"mode": "nappe", "d": "10", "espacement": "e15"})["message"]))
 _bo = H._barre
-with Abime(H, _barre=lambda L, cat, p: _bo(L, cat, p).replace('<span class="bib-fab"', '<select data-param="fabricant"><option>Ergon</option></select><span class="bib-fab"')):
+with Abime(H, _barre=lambda L, cat, p: '<select data-param="fabricant"><option>Ergon</option></select>' + _bo(L, cat, p)):
     chk("mutation « le menu à choix unique du fabricant revient » : le contrôle des barres rougit", bool(ecarts_barres()))
 _texte_comb = BE._texte_comb
 
@@ -528,9 +562,13 @@ def _ordre_hier(comb, sorte, sd="b<sub>min</sub>"):
 with Abime(BE, _texte_comb=_ordre_hier):
     o = B.consulter("enrobages", {"onglet": "tableaux", "vue": "feu", "feu": "R30", "appuis": "simples", "b": "80"})
     chk("mutation « la case écrit a avant b_min » : la case de la recette ne se lit plus « b_min 80 a 25 »", allumee(o)[2] != "bmin 80 a 25", allumee(o))
-_nom_seul = lambda titre, premier, reste="", cls="": B._groupe(titre, premier + reste, cls)  # noqa: E731
-with Abime(B, _groupe_lie=_nom_seul), Abime(BE, _groupe=_nom_seul):
-    chk("mutation « le nom d'un groupe ne tient plus à son premier champ » : le contrôle des groupes rougit", bool(groupes_seuls()[0]))
+_lu, _cas = B._lu, B._cas
+with Abime(B, _lu=lambda t: B._segments("gamma_c", 1.5, B.GAMMAS_C) + _lu(t)):
+    chk("mutation « γ_c, que la fiche donne déjà, revient au-dessus du tableau » : le contrôle des barres rougit", bool(ecarts_barres()))
+with Abime(B, _cas=lambda *a, **k: ""):
+    chk("mutation « la fiche perd ses cas » : le contrôle des barres rougit", bool(ecarts_barres()))
+with Abime(B, _cas=lambda titre, coin, colonnes, lignes: _cas(titre, coin, colonnes, [(t, a, [(v, z[1], on) for (v, _s, on), z in zip(c, c[::-1])]) for t, a, c in lignes])):
+    chk("mutation « un cas de la fiche règle un autre cas que celui qu'il écrit » : le contrôle des cas rougit", bool(ecarts_fiche()))
 with Abime(B, RUBRIQUES=tuple((k, t, st, "layers" if k == "betons" else ic) for k, t, st, ic in B.RUBRIQUES)):
     chk("mutation « Bétons reprend l'icône générique des couches » : le contrôle des pictogrammes rougit", bool(ecarts_pictos()))
 with Abime(SW, ICONES={**ICONES, "eprouvette-cube": ICONES["layers"]}):

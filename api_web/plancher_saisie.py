@@ -412,9 +412,7 @@ def _sec_hypotheses(cas: Dict, calc: Dict) -> str:
     return s
 
 
-# ce que dit l'écran à la place des anciens champs « Identification » (09/11/2026) — écrit ici depuis le 23/12/2026 : le texte
-# de api_web/note_cas.py portait un repère de l'outil (« comme pour tous les modules : une seule source »), et ce fichier-là ne
-# se touche pas à cette étape
+# ce que dit l'écran à la place des anciens champs « Identification » (09/11/2026)
 AIDE_IDENTIFICATION = "Le nom, le chantier, l'indice et la date imprimés sont ceux de cette note du site."
 
 

@@ -375,7 +375,8 @@ La garde du site ; dès deux coulages, le récapitulatif de leurs objectifs, la 
 planche A4 paysage par coulage, composée par `ndc_pdf/figures.py` : à gauche la courbe des résistances et les données ; à
 droite, sur toute la largeur, les objectifs (la cible, l'âge et le jour où elle est atteinte), leurs verdicts, les
 avertissements, et les températures d'un relevé ou de la météo ; dessous le calcul de chaque objectif, le gel, l'essai,
-les hypothèses et les valeurs jour par jour, en gras le jour où un objectif est atteint.
+les hypothèses et les valeurs jour par jour, en gras le jour où un objectif est atteint. La courbe s'imprime une fois : la
+page de suite prend toute la largeur (01/01/2027).
 
 - **Elle ne calcule rien** : les nombres et les formules sont ceux du moteur, écrits comme à l'écran.
 - **Un objectif daté se juge par sa comparaison** — « Décoffrage à J + 3 : f_ck = 7,4 MPa < 21 MPa, atteint à

@@ -35,6 +35,7 @@ from . import etabli_compact as E
 MODULE = "flambement"
 PAGE = "flambement"
 GENRE = E.Genre("Barres", "la barre", "cette barre", "une barre")
+NOUVEAU = "Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau."
 CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok"}
 PARCOURS = [
     # une barre élancée en S355 (classe 4 : l'aire efficace), une cornière, un tube formé à froid, un U, des maintiens,
@@ -259,8 +260,9 @@ def _fx(lignes: List[Dict]) -> str:
     return _grecs(C.lignes_fx(lignes))
 
 
-def _li(parts: List[str], res: str, niveau: str = "") -> Dict:
-    return {"parts": parts, "res": res, "niveau": niveau}
+def _li(parts: List[str], res: str, niveau: str = "", **note) -> Dict:
+    """Une ligne de la fenêtre de calcul ; ``note`` : ce que la note PDF en fait (``note_planches.formules``)."""
+    return {"parts": parts, "res": res, "niveau": niveau, **note}
 
 
 # ------------------------------------------------------------------ la saisie : le cadre Données
@@ -402,6 +404,13 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
     return ""
 
 
+def non_verifies(r: Dict) -> str:
+    """Ce que le module ne vérifie pas. (24/12/2026) La torsion d'un I ou d'un H est vérifiée ; il ne flambe par flexion-torsion que tenu
+    sur une seule semelle."""
+    torsion = "barre tenue sur une seule semelle (annexe BB.3.3.1)" if r["torsion"] else "flambement par torsion et flexion-torsion (§6.3.1.4)"
+    return f"{torsion}, déversement, flexion composée (§6.3.3)."
+
+
 def _nouveau() -> str:
     return (f'<div class="fl-nouveau">{C.message(C.icon("info") + "<span><b>Nouveau calcul</b> EN 1993-1-1 §6.3.1, à valider par le bureau</span>")}'
             '</div>')
@@ -426,13 +435,13 @@ def _classe_lignes(r: Dict) -> List[Dict]:
         # f_y de calcul de la section, la plus petite ; l'ε de chaque paroi avec SA f_y
         ind = [_IND_PAROI.get(pa["nom"], pa["nom"]) for pa in sec["parois"]]
         for pa, i in zip(sec["parois"], ind):
-            out.append(_li([f"f_y{i}", f"{pa['nom']} · {r['nuance']} · t = {C.nb(pa['t'], 1)} mm · {pa['source_fy']}"], f"{C.fr(pa['fy'], 0)} N/mm²"))
+            out.append(_li([f"f_y{i}", f"{pa['nom']} · {r['nuance']} · t = {C.nb(pa['t'], 1)} mm · {pa['source_fy']}"], f"{C.fr(pa['fy'], 0)} N/mm²", dit=True))
         out.append(_li(["f_y", f"min({' ; '.join('f_y' + i for i in ind)}), f_y de calcul de la section",
                         f"min({' ; '.join(C.fr(pa['fy'], 0) for pa in sec['parois'])})"], f"{C.fr(sec['fy'], 0)} N/mm²"))
         for pa, i in zip(sec["parois"], ind):
             out.append(_li([f"ε_{i}", f"√(235 / f_y{i})", f"√(235 / {C.fr(pa['fy'], 0)})"], _n3(pa["epsilon"])))
     else:
-        out.append(_li(["f_y", f"{r['nuance']} · t = {C.nb(t, 1)} mm · {sec['source_fy']}"], f"{C.fr(sec['fy'], 0)} N/mm²"))
+        out.append(_li(["f_y", f"{r['nuance']} · t = {C.nb(t, 1)} mm · {sec['source_fy']}"], f"{C.fr(sec['fy'], 0)} N/mm²", dit=True))
         out.append(_li(["ε", "√(235 / f_y)", f"√(235 / {C.fr(sec['fy'], 0)})"], _n3(eps)))
     if sec["fabrication"] == "L":
         p = SE.profil(r["profil"])
@@ -478,9 +487,9 @@ def _classe_lignes(r: Dict) -> List[Dict]:
             termes = " − ".join(f"{pa['n']} × (1 − {_n3(pa['rho'])}) × {C.nb(pa['c'], 1)} × {C.nb(pa['t'], 1)}" for pa in reduites)
             out.append(_li(["A_eff", "A − Σ n·(1 − ρ)·c·t", f"{C.fr(sec['A'], 0)} − {termes}"], f"{C.fr(sec['A_eff'], 0)} mm²"))
         else:
-            out.append(_li(["A_eff", "A, aucune paroi réduite (ρ = 1)"], f"{C.fr(sec['A_eff'], 0)} mm²"))
+            out.append(_li(["A_eff", "A, aucune paroi réduite (ρ = 1)"], f"{C.fr(sec['A_eff'], 0)} mm²", dit=True))
     else:
-        out.append(_li(["A", "catalogue", f"{C.fr(sec['A'] / 100, 2)} cm²"], f"{C.fr(sec['A'], 0)} mm²"))
+        out.append(_li(["A", "catalogue", f"{C.fr(sec['A'] / 100, 2)} cm²"], f"{C.fr(sec['A'], 0)} mm²", dit=True))
     sA = _symb_A(sec)
     out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_Rd(r, sec['NcRd'])} kN"))
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
@@ -497,7 +506,7 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
     if ax["appuis"] == "AA" and ax["maintiens"]:
         out.append(_li([f"L_cr,{ia}", "L / (n + 1)", f"{_L(r['L'])} / ({ax['maintiens']} + 1)"], f"{_lcr(ax['Lcr'])} m"))
     elif ax["appuis"] == "L":
-        out.append(_li([f"L_cr,{ia}", "saisie"], f"{_lcr(ax['Lcr'])} m"))
+        out.append(_li([f"L_cr,{ia}", "saisie"], f"{_lcr(ax['Lcr'])} m", dit=True))
     else:
         out.append(_li([f"L_cr,{ia}", "k·L", f"{_k(ax['k'])} × {_L(r['L'])}"], f"{_lcr(ax['Lcr'])} m"))
     sA = _symb_A(sec)
@@ -507,8 +516,8 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
                    _n3(ax["lambdabar"])))
     if sec["classe"] < 4:
         out.append(_li([f"λ̄_{ia}", f"L_cr,{ia} / (i_{ia}·λ_1)", f"{C.fr(ax['Lcr'] * 1000, 0)} / ({C.fr(ax['i'] * 10, 1)} × {C.fr(ax['lambda1'], 1)})"],
-                       f"{_n3(ax['lambdabar'])} (contrôle)"))
-    out.append(_li([f"α_{ia}", f"courbe {ax['courbe']} · {ax['regle']}"], C.nb(ax["alpha"], 2)))
+                       f"{_n3(ax['lambdabar'])} (contrôle)", redit=True))
+    out.append(_li([f"α_{ia}", f"courbe {ax['courbe']} · {ax['regle']}"], C.nb(ax["alpha"], 2), dit=True))
     lb = _n3(ax["lambdabar"])
     out.append(_li([f"φ_{ia}", "½·[1 + α(λ̄ − 0,2) + λ̄²]", f"½·[1 + {C.nb(ax['alpha'], 2)}·({lb} − 0,2) + {lb}²]"], _n3(ax["phi"])))
     ph = _n3(ax["phi"])
@@ -526,14 +535,14 @@ def _torsion_lignes(r: Dict) -> List[Dict]:
     sA, aire, fy = _symb_A(sec), C.fr(sec["A_eff"], 0), C.fr(sec["fy"], 0)
     d_ou = ("L_cr,z, tenue en torsion aux mêmes points" if T["Lcr"] < r["L"] else        # (la case cochée)
             "L_cr,z, plus longue que L" if T["Lcr"] > r["L"] else "L, entre les appuis d'extrémité")
-    out = [_li(["L_T", d_ou], f"{_lcr(T['Lcr'])} m")]
+    out = [_li(["L_T", d_ou], f"{_lcr(T['Lcr'])} m", dit=True)]
     out.append(_li(["i_0", "√(i_y² + i_z²)", f"√({C.fr(T['iy'] * 10, 2)}² + {C.fr(T['iz'] * 10, 2)}²)"], f"{C.fr(T['i0'], 2)} mm"))
     out.append(_li(["N_cr,T", "(G·I_t + π²·E·I_w / L_T²) / i_0²",
                     f"({C.fr(T['G'], 0)} × {C.fr(T['It'], 2)}·10⁴ + π² × 210 000 × {C.fr(T['Iw'], 0)}·10⁶ / {C.fr(T['Lcr'] * 1000, 0)}²) / {C.fr(T['i0'], 2)}²"],
                    f"{_kN(T['Ncr'])} kN"))
     lb, ph = _n3(T["lambdabar"]), _n3(T["phi"])
     out.append(_li(["λ̄_T", f"√({sA}·f_y / N_cr,T)", f"√({aire} × {fy} / ({_kN(T['Ncr'])}·10³))"], lb))
-    out.append(_li(["α_T", f"courbe {T['courbe']} · celle de l'axe {az['nom']}"], C.nb(T["alpha"], 2)))
+    out.append(_li(["α_T", f"courbe {T['courbe']} · celle de l'axe {az['nom']}"], C.nb(T["alpha"], 2), dit=True))
     out.append(_li(["φ_T", "½·[1 + α(λ̄ − 0,2) + λ̄²]", f"½·[1 + {C.nb(T['alpha'], 2)}·({lb} − 0,2) + {lb}²]"], ph))
     out.append(_li(["χ_T", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(T["chi"])))
     out.append(_li(["N_b,T,Rd", f"χ_T·{sA}·f_y / γ_M1", f"{_n3(T['chi'])} × {aire} × {fy} / {_g(r['gamma_M1'])}"], f"{_Rd(r, T['NbRd'])} kN"))
@@ -725,10 +734,7 @@ def resultat(etat: Dict) -> Dict:
                   + "".join(f'<div class="ck-g"><div class="ck-t">Flambement autour de {r["axes"][a]["nom"]}</div>{_fx(_axe_lignes(r, a))}</div>'
                             for a in ("y", "z"))
                   + (f'<div class="ck-g"><div class="ck-t">Flambement par torsion (§6.3.1.4)</div>{_fx(_torsion_lignes(r))}</div>' if r["torsion"] else ""))
-        # (24/12/2026) la torsion d'un I ou d'un H est vérifiée ; il ne flambe par flexion-torsion que tenu sur une seule semelle
-        torsion = "barre tenue sur une seule semelle (annexe BB.3.3.1), " if r["torsion"] else "flambement par torsion et flexion-torsion (§6.3.1.4), "
-        pied_ck = (f'<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : {torsion}'
-                   'déversement, flexion composée (§6.3.3).</div>')
+        pied_ck = f'<div class="ck-autres">{NOUVEAU} Non vérifiés ici : {non_verifies(r)}</div>'
         volets = C.fenetre_calcul("s0", f"{C.esc(nom)} · {C.esc(_nom(r['profil']))} · {r['nuance']}",
                                   f"N<sub>Ed</sub> = {_nEd(r['N'])} kN · L = {_L(r['L'])} m · EN 1993-1-1 §6.3.1",
                                   _hypotheses(r), _tableau(r), detail, pied_ck)
@@ -779,6 +785,9 @@ def _familles_de(puces: Sequence[str], froid: bool = True) -> List[str]:
         if froid and k in FROIDS:
             out.append(FROIDS[k])
     return out
+
+
+telecharger = C.telecharger_note("note_flambement")
 
 
 def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, froid: bool = True) -> str:

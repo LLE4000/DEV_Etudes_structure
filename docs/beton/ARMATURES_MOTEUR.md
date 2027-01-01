@@ -154,8 +154,8 @@ et 3.13, avec des résultats identiques au bit près.
 | — | plusieurs **repères** dans une note (une nappe de dalle, les barres d'une poutre…) |
 
 Non couvert : la mise en relief du « 5 » de l'en-tête de l'image (en gras, sans explication : sans doute
-l'espacement courant de 20 cm) ; les couleurs de l'image (bandes orangées) — le site a les siennes ; la note PDF (hors
-périmètre du site, bouton grisé). Rien de ce que l'écran Streamlit offre ne manque.
+l'espacement courant de 20 cm) ; les couleurs de l'image (bandes orangées) — le site a les siennes. Rien de ce que
+l'écran Streamlit offre ne manque. *(La note PDF, qu'il n'avait pas : § 11.)*
 
 ## 7 · Défauts constatés dans l'écran Streamlit (non corrigés : le site reproduit et signale)
 
@@ -234,3 +234,10 @@ comparées à ce que le site affiche (routeur, fragments HTML) : 77 contrôles, 
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 11 · La note PDF (31/12/2026, `api_web/note_armatures.py`)
+
+Une planche par repère : à gauche la nappe d'un mètre — ou les diamètres à l'échelle, pour des barres — et la disposition
+retenue ; à droite la section retenue face à la section requise, le tableau du bureau, sa case marquée, puis les formules
+et leurs valeurs. Le tableau imprimé est celui de l'écran (`beton/armatures/tableau.py`). Preuves :
+`tests/test_notes_planches.py`, et les gardes des notes.

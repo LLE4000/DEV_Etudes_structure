@@ -33,7 +33,7 @@ réglés sur des délais ne prouvent plus rien.
 
 LE HARNAIS D'UN MODULE (``--module <clé>``, 28/11/2026 ; docs/TESTS.md, « Travailler sur un module ») : les morceaux
 propres au module — « module:<clé> » et « formats:<clé> » (et ceux des modules qu'il a absorbés : la prédalle pour la
-dalle), « note_pdf:<clé> » s'il fait sa note PDF, « lignes:<clé> », « boites:<clé> », « dessins:<clé> », et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
+dalle), « note_pdf:<clé> », « lignes:<clé> », « boites:<clé> », « dessins:<clé> », et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
 « module:<clé> » ne joue pas déjà (« garde » pour le garde-corps, « meteo » pour l'âge du béton, « exporter » pour les
 fondations de grue…). La table est écrite UNE fois, ici ; tests/test_parcours_parallele.py la lie aux gardes du parcours
 (une section sans ligne fait rougir). Une feuille ou un script COMMUN (css/site.css, js/etabli.js, la charte) touche
@@ -72,7 +72,7 @@ LIGNE = re.compile(r"^(OK|KO)\s{2}(.*?)(?:\s{2}.*)?$")
 SECTIONS = {
     "modules": None,          # (chaque module : « module:<clé> »)
     "formats": None,          # (chaque module : « formats:<clé> »)
-    "note_pdf": None,         # (chaque module qui fait sa note : « note_pdf:<clé> »)
+    "note_pdf": None,         # (chaque module : « note_pdf:<clé> » ; voir ECLATES)
     "garde": "garde_corps",
     "poutre": "poutre",
     "telecharger": None,      # (le téléchargement d'un fichier du moteur, essayé sur la poutre)
@@ -110,7 +110,7 @@ FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "lignes:", "boites:",
 # tests/test_parcours_parallele.py les lie) ; pour les dessins, les pages des bibliothèques (site/web/outils/verifier_dessins.js,
 # BIBLIOTHEQUES : le même test les lie)
 _HORS_MODULES = ("pages", "biblio_beton", "biblio_acier", "biblio_autres")
-ECLATES = {"lignes": _HORS_MODULES, "boites": _HORS_MODULES,
+ECLATES = {"note_pdf": (), "lignes": _HORS_MODULES, "boites": _HORS_MODULES,
            "dessins": ("bibliotheque-beton", "bibliotheque-acier", "bibliotheque-autres")}
 
 
@@ -165,13 +165,8 @@ def _source() -> str:
         return fh.read()
 
 
-def note_pdf() -> tuple:
-    """Les modules qui font leur note PDF (site/web/constantes_site.py, NOTE_PDF : une source)."""
-    return tuple(_charger(os.path.join(RACINE, "site", "web", "constantes_site.py"), "_constantes_du_parcours").NOTE_PDF)
-
-
 def eclater(morceaux) -> list:
-    """Les morceaux à jouer : « lignes » devient « lignes:<clé> », « boites » « boites:<clé> », « dessins » « dessins:<clé> », pour chaque
+    """Les morceaux à jouer : « note_pdf » devient « note_pdf:<clé> », « lignes » « lignes:<clé> », « boites » « boites:<clé> », « dessins » « dessins:<clé> », pour chaque
     module servi (un module absorbé l'est par celui qui le sert), les pages communes et les bibliothèques ; les autres restent tels quels."""
     servis = sorted(set(_L.modules_du_depot(RACINE)) - set(_L.modules_absorbes(RACINE)))
     return [x for m in morceaux for x in ([f"{m}:{k}" for k in (*servis, *ECLATES[m])] if m in ECLATES else [m])]
@@ -182,15 +177,13 @@ def noms_du_module(cle: str) -> list:
     return [cle] + sorted(k for k, v in _L.modules_absorbes(RACINE).items() if v == cle)
 
 
-def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
+def morceaux_du_module(cle: str, source: str = None) -> list:
     """Les morceaux du harnais d'UN module : « module:<k> » et « formats:<k> » pour lui et chaque module absorbé,
-    « note_pdf:<clé> » s'il fait sa note, « lignes:<clé> », « boites:<clé> », « dessins:<clé> », puis les sections que la table lui donne et que
+    « note_pdf:<clé> », « lignes:<clé> », « boites:<clé> », « dessins:<clé> », puis les sections que la table lui donne et que
     « module:<clé> » ne joue pas déjà (sa garde nomme « module:<clé> », ou tous les « module:… »)."""
     source = _source() if source is None else source
     noms = noms_du_module(cle)
     out = [f"{fam}{n}" for n in noms for fam in ("module:", "formats:")]
-    if cle in (note_pdf() if avec_note is None else avec_note):
-        out.append(f"note_pdf:{cle}")
     if cle not in _L.modules_absorbes(RACINE):
         out += [f"{m}:{cle}" for m in ECLATES]
     G = gardes(source)
@@ -211,13 +204,13 @@ def _nomme_le_module(nom: str, noms) -> bool:
     return any(seg.strip() in noms for seg in tete.split("·"))
 
 
-def reference_du_module(dossier: str, cle: str, source: str = None, avec_note=None) -> set:
+def reference_du_module(dossier: str, cle: str, source: str = None) -> set:
     """Les clés des contrôles d'un passage en morceaux (``dossier`` : ses journaux ``<morceau>.log``) que la TABLE range
     sous le module : tout journal d'une section du module ou d'un de ses morceaux, et, dans les journaux communs, les
     contrôles que leur préfixe range sous lui."""
     noms = noms_du_module(cle)
     a_lui = {s for s, m in SECTIONS.items() if m == cle}
-    a_lui |= {m.replace(":", "_") for m in morceaux_du_module(cle, source, avec_note)}
+    a_lui |= {m.replace(":", "_") for m in morceaux_du_module(cle, source)}
     ref = set()
     for f in sorted(glob.glob(os.path.join(dossier, "*.log"))):
         morceau = os.path.basename(f)[:-4]

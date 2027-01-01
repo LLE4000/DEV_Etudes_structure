@@ -1711,14 +1711,14 @@ def site_(cle, etat, infos=INFOS):
 
 def seul_(cle, etat):
     """Le générateur A3 du module, seul, sur l'état que le routeur lui passe (normalisé) et les « infos » que le site
-    en tire (``infos_doc`` des cornières et des barres, ``note_cas.infos_du_cas`` des soudures)."""
+    en tire (``infos_doc`` des cornières et des barres, ``note_cas.infos_du_document`` des soudures)."""
     e_ = MODULES13[cle].normaliser(copy.deepcopy(etat))
     if cle == "corniere":
         e_ = {k_: v_ for k_, v_ in e_.items() if k_ != S_CO.CLE_AVIS}
         return N3_CO.generer_note(e_, NC_CO.infos_doc(e_, INFOS))
     if cle == "profil":
         return N3_PR.generer_note(e_, NP_PR.infos_doc(e_, INFOS))
-    return N3_SO.generer_document(e_, NCAS.infos_du_cas(S_SO.NOTE, e_, e_["cas"][0], INFOS))
+    return N3_SO.generer_document(e_, NCAS.infos_du_document(S_SO.NOTE, e_, INFOS))
 
 
 RICHES13 = {}

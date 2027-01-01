@@ -237,12 +237,12 @@ def _panneau(cx: float, ax: Dict, L_mm: float, larg: float, u: float, N_txt: str
     return "".join(g), dr + 2.4 * u + 3.8 * k * u
 
 
-def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1.0, etroit: bool = False) -> str:
+def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1.0, etroit: bool = False, resultats: bool = True) -> str:
     """Les deux plans de flambement côte à côte, à la même échelle : la barre (largeur réelle dans le plan), ses
     appuis, ses maintiens, N_Ed en tête, la déformée du mode (amplifiée) et la cote de L_cr ; sous chaque barre, le
     résultat de l'axe — et, sous les deux plans, celui de la torsion d'un I ou d'un H. ``extents`` : la largeur de la section
     dans chaque plan (mm). ``k`` : l'agrandissement des textes ; ``etroit`` : la composition du téléphone (les résultats d'un
-    axe sur cinq lignes courtes au lieu de trois)."""
+    axe sur cinq lignes courtes au lieu de trois) ; ``resultats`` faux : le dessin de la note PDF, qui les écrit à côté."""
     L_mm = r["L"] * 1000.0
     # l'unité des traits et des textes : le centième de la barre, ou de six largeurs de section pour une barre courte
     # et trapue (sans quoi une barre de 0,5 m en HE 300 porterait des textes illisibles à côté de sa section)
@@ -254,9 +254,12 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
     titre, moyen, petit = (4.2, 3.5, 3.4) if etroit else (4.2 * k, 3.5 * k, 3.3 * k)
     if etroit:
         k = 1.0
+    debout = etroit or not resultats              # N_Ed au-dessus de sa flèche
 
     def lignes(cle: str) -> List[Tuple[str, float, bool, str]]:
         """Les résultats de l'axe, sous sa barre : (texte, taille, gras, couleur)."""
+        if not resultats:
+            return []
         ax = r["axes"][cle]
         coul = NIVEAU.get(C.niveau(ax["taux"]), ENCRE)            # le code couleur du bureau (seuils du moteur) : une seule source
         # L SAISIE telle que saisie (commun.saisie), L_cr par l'écriture des longueurs (commun.metres) : « 1,0 × 4,005 =
@@ -274,12 +277,13 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
         lib = [EN.LIB_APPUIS[ax["appuis"]]]
         if ax["appuis"] == "AA" and ax.get("maintiens"):
             lib.append(f"{ax['maintiens']}{C.NBSP}maintien{'s' if ax['maintiens'] > 1 else ''}")
-        return ([(f"Flambement autour de {ax['nom']}", titre, True, ENCRE)]
-                + [(li, petit, False, MUET) for li in (lib if etroit else [" · ".join(lib)])])
+        if not etroit:
+            lib = [" · ".join(lib)] if resultats else " · ".join(lib).split(" · ")
+        return [(f"{'Flambement a' if resultats else 'A'}utour de {ax['nom']}", titre, True, ENCRE)] + [(li, petit, False, MUET) for li in lib]
 
     textes = {cle: (tete(cle), lignes(cle)) for cle in ("y", "z")}
     large = {cle: max(C.largeur_ecran(t.replace("_", ""), fs * u, gras) for t, fs, gras, _c in haut + bas) for cle, (haut, bas) in textes.items()}
-    w_n = C.largeur_ecran(N_txt.replace("_", ""), 3.5 * k * u, True) / (2 if etroit else 1)
+    w_n = C.largeur_ecran(N_txt.replace("_", ""), 3.5 * k * u, True) / (2 if debout else 1)
     amp = 0.085 * L_mm
     pas = max(0.0 if etroit else 0.62 * L_mm, max(larg["y"] / 2, amp) + max(larg["z"] / 2, amp) + (13.4 + 3.8 * k) * u,
               (large["y"] + large["z"]) / 2 + 3 * u, w_n + 6 * u)
@@ -289,13 +293,13 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
     y_haut, y_bas = 0.0, 0.0
     for cle in ("y", "z"):
         ax = r["axes"][cle]
-        g, droite = _panneau(xs[cle], ax, L_mm, larg[cle], u, N_txt, COUL_AXE[cle], C.niveau(ax["taux"]), k, au_dessus=etroit)
+        g, droite = _panneau(xs[cle], ax, L_mm, larg[cle], u, N_txt, COUL_AXE[cle], C.niveau(ax["taux"]), k, au_dessus=debout)
         parts.append(g)
         cx = xs[cle]
         haut, bas = textes[cle]
         # les lignes de la tête, la dernière au-dessus de la flèche de N_Ed (l'encastrement glissant la monte de 6 u)
         for i, (t, fs, gras, coul) in enumerate(haut):
-            y = -((26.0 if etroit else 22.4) + 1.55 * petit * (n_haut - 1 - i) + (0.5 * titre if i == 0 else 0.0)) * u
+            y = -((26.0 if debout else 22.4) + 1.55 * petit * (n_haut - 1 - i) + (0.5 * titre if i == 0 else 0.0)) * u
             parts.append(_txt(cx, y, t, fs * u, gras=gras, couleur=coul))
             y_haut = min(y_haut, y - fs * u)
         y = L_mm + (9.4 + 1.2 * moyen) * u
@@ -309,8 +313,8 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
     parts.append(_cote_v(xg, 0, L_mm, f"L = {_nb(L_mm, 0)}", u, fs=3.4 * k * u))
     x0 = min(xg - (2.4 + 3.4 * k) * u, -large["y"] / 2 - u)
     x1 = pas + max(droite, large["z"] / 2 + u, w_n + 2.6 * u)
-    y = y_bas + 2.2 * petit * u
-    T = r.get("torsion")
+    y = (y_bas or L_mm + 7.0 * u) + 2.2 * petit * u
+    T = r.get("torsion") if resultats else None
     if T:                                         # un I ou un H : la torsion n'est pas un mode plan, son résultat sous les deux plans
         dit = (f"torsion : L_T = {C.metres(T['Lcr'])} m", f"N_b,T,Rd = {_nb(T['NbRd'], 1)} kN", f"η = {C.pc(C.pct(T['taux']))} %")
         dit = (dit[0], " · ".join(dit[1:])) if etroit else (" · ".join(dit),)
@@ -323,7 +327,7 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
             y += 1.55 * petit * u
         y += 0.65 * petit * u
     dit = ("déformées du mode de flambement amplifiées", "barre à l'échelle (mm)")
-    for t in (dit if etroit else (" · ".join(dit),)):
+    for t in (dit if debout else (" · ".join(dit),)):
         parts.append(_txt((x0 + x1) / 2, y, t, petit * u, couleur=MUET))
         y += 1.45 * petit * u
     y0, y1 = y_haut - 1.2 * u, y - 1.0 * petit * u
@@ -370,7 +374,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]], etr
     axes = r.get("axes") or {}
     courbes = r.get("courbes") or {}
     angle = math.radians(float(p.get("alpha_deg") or 0.0)) if p["famille"] in ("L", "LI") else 0.0
-    larg_lab = 0.56 * fs * (9 if etroit else 13)                # « v · courbe a0 » (« courbe a0 ») : la largeur d'une étiquette d'axe
+    larg_lab = 0.56 * fs * ((9 if etroit else 13) if courbes else 2)     # « v · courbe a0 » (« courbe a0 »), « v » : la largeur d'une étiquette d'axe
     bornes = [x0, x1, y0, y1]                                   # ce que le dessin occupe (gauche, droite, haut, bas)
 
     def occupe(x, y, ancre="middle", w=0.0):
@@ -452,9 +456,11 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]], etr
         tab.append(_txt(xf + 9.8 * fs, y - 0.36 * fs, unite, 0.9 * fs, ancre="start", couleur=MUET))
         tab.append(_ligne(xf, y + 0.1 * fs, xf + 13.5 * fs, y + 0.1 * fs, GRILLE, 0.16 * u))
         y += pas
+    if not fiche:                                 # (la note PDF : ses données sont écrites à côté du dessin)
+        tab, y = [], y_titre
     g += tab
     gx0 = bornes[0] - 6 * u
-    gx1 = xf + 13.5 * fs + 4 * u if not etroit else bornes[1] + 3 * u
+    gx1 = xf + 13.5 * fs + 4 * u if fiche and not etroit else bornes[1] + 3 * u
     gy0 = y_titre - 1.4 * fs - 4 * u
     gy1 = max(y_eps + 6 * u, y + 2 * u, bornes[3] + 4 * u)
     vb = f"{_f(gx0)} {_f(gy0)} {_f(gx1 - gx0)} {_f(gy1 - gy0)}"

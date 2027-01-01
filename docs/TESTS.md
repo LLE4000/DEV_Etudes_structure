@@ -265,8 +265,9 @@ version 1) : il remplit les noms de chacune.
     python3 outils/parcours_parallele.py … --module dalle --reference <dossier des journaux d'un passage en morceaux>
 
 Il joue les morceaux du module : `module:<clé>` et `formats:<clé>` (et ceux des modules absorbés : `module:predalle`,
-`formats:predalle` pour la dalle), `note_pdf:<clé>` s'il fait sa note PDF (filtre de verifier_site.js ajouté le
-28/11/2026 : la note de ce seul module, aux trois formats), et les SECTIONS du parcours que la table `SECTIONS` lui donne
+`formats:predalle` pour la dalle), `note_pdf:<clé>` (filtre de verifier_site.js ajouté le 28/11/2026 : la note de ce
+seul module, aux trois formats ; depuis le 31/12/2026 les vingt modules font la leur, et le passage complet joue aussi ces
+notes module par module), et les SECTIONS du parcours que la table `SECTIONS` lui donne
 et que `module:<clé>` ne joue pas déjà — « garde » pour le garde-corps, « poutre » et « envoi » pour la poutre, « meteo »
 pour l'âge du béton, « exporter » pour les fondations de grue (« plaques » et « nappes » de la dalle, « corniere »,
 « barres », « assemblages », « saf », « prix_grues » sont déjà joués par leur `module:<clé>`). La table, section →
@@ -501,10 +502,11 @@ La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4 ; l'avant et l'après, les mut
 Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
 
 **Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
-(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
-tableau hors de la fenêtre (ou qu'on ne voit jamais entière entre les deux colonnes qui restent) ; une étiquette du site tronquée (ou une
-pastille avalée par les points d'un nom, ou le choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte
-hors de sa boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
+(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une
+colonne de tableau hors de la fenêtre (ou qu'on ne voit jamais entière à côté de celles qui restent : la première et la
+dernière ; dans une bibliothèque, la première seulement) ; une étiquette du site tronquée (ou une pastille avalée par les
+points d'un nom, ou le choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte hors de sa
+boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
 l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
 
 - Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`, et le plus riche d'entre eux avec un nom d'un seul mot
@@ -721,6 +723,7 @@ mutations ; il porte aussi les outils :
     … tests/test_identite.py --contre <arbre de référence> dalle        # chaque écart au caractère près
     … tests/test_identite.py --regeler --raison "…" dalle               # un changement VOULU : mêmes parcours
     … tests/test_identite.py --geler --raison "…" dalle                 # de NOUVEAUX parcours
+    … tests/test_identite.py --deux-fois dalle                          # une réponse dépend-elle de ce qui a été calculé avant ?
 
 **Un écart est classé**, pas seulement compté : ce qui se LIT change (un mot, un nombre) ou seulement le balisage, un dessin,
 l'état ; d'une note PDF, son texte ou seulement son rendu ; et un parcours qui, rejoué deux fois de suite, ne rend pas deux

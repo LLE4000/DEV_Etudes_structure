@@ -95,8 +95,10 @@ _REPERES = [
 _CELLULE = r"(?!S(?:235|275|355|420|450|460)\b|P3\d\d\b)[A-Z]{1,2}\d{2,4}"
 _REPERES_NOTES = [
     ("repère interne « module » au sens de l'outil",
-     re.compile(r"(?i)(?<!ouvrir )\b(?:du|le|les|ce|ces|cet|au|aux|un|des|chaque|son|ses|notre|nos|votre|vos|tous\s+les)"
-                r"\s+modules?\b(?!\s+(?:d['’]\s*élasticité|de\s+young|d['’]\s*young|de\s+déformation|de\s+réaction|"
+     # (31/12/2026, la note de la rigidité du sol) les « bornes basse et haute des modules » et « un module M » sont ceux d'un sol
+     re.compile(r"(?i)(?<!ouvrir )(?<!borne basse )(?<!borne haute )"
+                r"\b(?:du|le|les|ce|ces|cet|au|aux|un|des|chaque|son|ses|notre|nos|votre|vos|tous\s+les)"
+                r"\s+modules?\b(?!\s+(?:M|d['’]\s*élasticité|de\s+young|d['’]\s*young|de\s+déformation|de\s+réaction|"
                 r"de\s+cisaillement|de\s+flexion|d['’]\s*inertie|élastiques?|plastiques?|efficaces?|pressiométriques?|"
                 r"œdométriques?|oedométriques?|sécants?|tangents?|de\s+résistance|de\s+section|déduits\s+d['’]un\s+CPT)\b)")),
     ("repère interne : cellule de classeur dans la prose",
@@ -732,6 +734,10 @@ CAS_NOTES = [
     ("le module d'élasticité E = 210 000 N/mm²", []),
     ("le module de Young du bois", []),
     ("Les modules déduits d'un CPT sont des corrélations", []),
+    ("Au centre, borne basse des modules ; une ligne sur 1", []),
+    ("Borne haute des modules (M haut de l'import)", []),
+    ("Aucune couche n'a une épaisseur et un module M.", []),
+    ("la borne des modules du site", ["repère interne « module » au sens de l'outil"]),
     ("aire et modules efficaces (EN 1993-1-5)", []),
     ("Ouvrir le module Poutres béton armé", ["repère interne « module » + nom de module"]),
     ("Module", []),

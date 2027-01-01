@@ -508,12 +508,16 @@ la note ne charge pas numpy ; sa note riche : trois poutres — une solive C24 e
 D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretoisée avec contre-flèche) — et, le
 30/12/2026, les deux premières notes que l'ancienne application n'avait pas : le taux d'armature (`api_web/note_taux.py`,
 `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 12) et la maturité du béton (`api_web/note_age.py`,
-`docs/beton/MATURITE_MOTEUR.md` § 12). Il tient en trois points, chacun prouvé :
+`docs/beton/MATURITE_MOTEUR.md` § 12) — et, le 31/12/2026, les six dernières : le flambement, la rigidité du sol,
+l'enrobage, le tableau des armatures, le catalogue des profilés et les données béton. **Les vingt modules ont donc leur
+note** : `NOTE_PDF` est la liste de `NOTES_RELEVE`, et un module neuf arrive avec les deux. Il tient en trois points,
+chacun prouvé :
 
 - **Le bouton** : `construire.boutons_note_pdf` est UN composant posé aux trois emplacements (barre du haut du PC et de
   la tablette, menu ⋯ et barre du bas du téléphone) par `page_module`, pour TOUTE page d'établi, compacte ou non (avant,
-  seul `compact()` l'allumait : le garde-corps, les soudures, le plancher et les assemblages restaient grisés) ; la page
-  le dit (`body data-note-pdf="1"`, que `js/etabli.js` lit). `tests/test_site_web.py` le contrôle sur chaque page.
+  seul `compact()` l'allumait : le garde-corps, les soudures, le plancher et les assemblages restaient grisés).
+  *31/12/2026 : chaque module fait sa note, le bouton n'est plus jamais grisé — ni l'attribut `data-note-pdf` de la page,
+  ni l'état « bientôt » n'existent encore.* `tests/test_site_web.py` le contrôle sur chaque page.
 - **Le paquet de la note** (`moteur/note.zip`) est RELEVÉ : pour chaque module de `NOTE_PDF`, une vraie note « riche »
   (`construire.NOTES_RELEVE` : plusieurs éléments, les chemins rares — les deux types de dalle, les huit configurations
   d'assemblage et le pied de poteau dans ses deux modes…) est demandée au routeur, comme le fait le navigateur, dans un
@@ -533,8 +537,8 @@ D30 maintenu aux appuis qui ne tient pas, une poutre GL28c sur mesure entretois�
   paquet est celui que le générateur écrit, il ne répète rien du paquet du moteur, et, déballé SEUL avec le paquet du
   moteur (sans le dépôt, reportlab et Pillow pris dans les paquets), il fait la note de chaque module, au même texte
   page à page que celle du dépôt (mutation : sans les générateurs de `modules/`, la poutre et la dalle rougissent).
-- **Le vrai navigateur** : `verifier_site.js`, filtre « note_pdf » — pour chaque module dont la page dit
-  `data-note-pdf`, au PC (1440), à la tablette (1024) et au téléphone (iPhone 13), la note riche semée dans le
+- **Le vrai navigateur** : `verifier_site.js`, filtre « note_pdf » (un morceau par module, `note_pdf:<clé>`) — pour
+  chaque module, au PC (1440), à la tablette (1024) et au téléphone (iPhone 13), la note riche semée dans le
   navigateur, le bouton mesuré visible et actif, le clic, le téléchargement (%PDF-, pages par pdfinfo), le NOM de chaque
   élément et les chiffres que l'écran montre (taux de la liste, η de tête, h_min et A_s du béton armé) retrouvés dans le
   texte du PDF, aucune erreur JavaScript. Le chip du verdict arrondit η à l'unité (`commun.pct`) ; une note qui imprime
@@ -553,60 +557,55 @@ bloc qui le demande (`entier`) ne se coupe pas ; un titre trop long rétrécit. 
 moteur, écrits par les fonctions de l'écran : la note ne calcule rien. Trois notes la partagent : le Générateur SAF, le
 taux d'armature, la maturité.
 
-**Modules « à cas »** (`api_web/note_cas.py`) : pour un module dont la note est
-faite de CAS et dont l'état du site EST l'état du moteur, `telecharger(etat, "note_pdf", infos)` rend
-`note_cas.fichier(NOTE, etat, infos)` (`api_web/note_cas.py`) : le générateur validé n'est pas réécrit ; un cas seul,
-c'est `generer_note` telle quelle ; plusieurs cas, ses pages (`Note`, `Methode`) posées l'une après l'autre dans UN
-document du kit `ndc_pdf`, chaque cas dans la mise en page que le générateur choisit (soudures, plancher : deux copies
-nommées, liées par les tests ; garde-corps : sa propre `mise_en_page` et son `poser`, sans copie — texte de chaque page =
-celui du cas seul). Une note qui déborde encore est refusée, jamais tronquée, avec la vraie cause (la mise en page du
-générateur pour la configuration du cas, pas un texte saisi). Garde-corps : mesuré le 09/11/2026, 86 des 240 états d'une
-grille du garde-corps débordaient dans le générateur validé (toute forme L ou U avec « Cumuler qh et qv » sauf fixation
-scellée, L ou U à montant soudé…) et étaient refusés — depuis le lot PDF-fix (09/11/2026), le générateur leur donne une
-**page de suite** (ci-dessous) : plus aucun refus sur la grille (`tests/test_note_garde_corps_grille.py`). Soudures : 2
-états sur 56 d'une grille (C6 en quatre tronçons, Eurocode, 7 pt) restent refusés (non traité : pas de page de suite dans
-ce générateur). L'identification : TOUJOURS la note du site (projet = chantier, à défaut le nom ; partie = le nom s'il y a
-un chantier, sinon le titre du module ; indice ; date). `NOTE.fichiers` : ce que la note charge en plus de l'écran (le
-paquet de la note les embarque). Le bouton « Note PDF » de la page s'allume par `construire.NOTE_PDF`.
+**Les six dernières, un seul gabarit** (31/12/2026, `api_web/note_planches.py`) : ce que ces notes ont en commun — la
+garde, le récapitulatif quand il en faut un, une planche par élément, le refus « rien à imprimer », la case marquée d'un
+tableau — est écrit une fois ; un module n'écrit que ses blocs (68 à 214 lignes). `commun.telecharger_note` branche le
+bouton en une ligne. Trois règles :
 
-- **Garde-corps** (`acier/garde_corps/note.py`) : TOUTE la note, deux pages par garde-corps (calcul : hypothèses, quatre
-  charges, montant, main courante, remplissage, ancrage avec formules développées, récapitulatif ; détails : platine,
-  tableau des montants, section, soudure, méthode) — et une **page de suite** (page 3, « SUITE DE LA PAGE 1 / 2 ») quand
-  une colonne ne tient pas même en taille réduite : les blocs du bas de la colonne qui déborde y passent un à un
-  (sur la grille : le récapitulatif de la page 1, la section et la bibliothèque de la page 2), la colonne d'origine le
-  dit (« Suite p. 3 : récapitulatif. »), la numérotation des blocs ne change pas. Une note qui tient en deux pages ne
-  change pas d'un caractère (preuve : la grille figée avant le changement, `tests/ref_note_garde_corps_grille.json`) ;
-  aucun contenu perdu ni doublé (un espion du contenu posé). L'écran Streamlit en profite (même générateur) : ses notes
-  sortaient tronquées sans un mot (le récapitulatif sur la conclusion, la bibliothèque sous le cartouche et hors de la
-  page) — son bouton ne dit plus « 2 pages ». Identification : la note du site seule. Prouvé par
-  `tests/test_note_garde_corps.py` et `tests/test_note_garde_corps_grille.py`.
-- **Soudures** (`acier/soudures/note.py`) : TOUTE la note, deux pages par cas (dessins, gorge, cordons, efforts,
-  vérification au point gouvernant avec les formules de la méthode choisie ; méthode et détail) — sans les trois
-  lectures indicatives des autres méthodes que l'écran montre ; identification : la note du site (les champs
-  « Identification de la note » ont quitté l'écran). Prouvé par `tests/test_note_soudures.py`.
-- **Charges sur plancher** (`plancher/charges/note.py`) : TOUTE la note, deux pages par cas (plan, coupe, éléments,
-  charges, vérifications, conclusion ; méthode et détail) ; un cas que le moteur ne construit pas arrête la note avec le
-  message de l'écran ; identification : la note du site (les champs de chaque cas ont quitté l'écran). Prouvé par
-  `tests/test_note_plancher.py`.
+- **un module de consultation n'a ni verdict ni pourcentage** : le catalogue, les données béton et l'enrobage impriment
+  des valeurs, leur tableau avec la case lue marquée, et d'où elles viennent ;
+- **un dessin est celui de l'écran**, resserré sur ce qu'il montre (`F.nue`, `ndc_pdf/figures.py`) : aucun texte sous
+  6 pt une fois imprimé (`juge_dessins.PLUS_PETIT`) ;
+- **ce qui ne s'imprime pas le dit** : une recherche sans profilé, une consultation dont les tableaux manquent.
 
-Écarts MESURÉS entre l'écran et la note (rapportés, non corrigés : la note est le générateur validé, et un seuil ne
-change pas sans décision de l'ingénieur) — l'arrondi d'un taux en bord de bande (écran 94 % / 101 %, note 95 % / 100 %
-pour 94,57 % / 100,009 %) ; le SEUIL D'ATTENTION : l'écran du site suit le code couleur du bureau (décision GC10 : rouge
+**Modules « à cas »** (`api_web/note_cas.py`) : les soudures, les garde-corps et les charges sur plancher, dont la note
+est faite de CAS et dont l'état du site EST l'état du moteur. `telecharger(etat, "note_pdf", infos)` rend
+`note_cas.fichier(NOTE, etat, infos)` : le générateur du module fait le document entier (`generer_document`) — la page de
+garde, le récapitulatif quand la note a plusieurs cas, puis la note A3 de chacun, sur le gabarit commun des notes acier
+(`acier/note_a3/document.des_cas`, `docs/acier/NOTES_A3.md`). Une note qui déborde est refusée avec sa vraie cause (la
+mise en page prévue pour ce cas, pas un texte saisi), jamais tronquée. L'identification : TOUJOURS la note du site (projet
+= chantier, à défaut le nom ; partie = le nom s'il y a un chantier, sinon le titre du module ; indice ; date).
+`NOTE.fichiers` : ce que la note charge en plus de l'écran (le paquet de la note les embarque). Le bouton « Note PDF » de
+la page s'allume par `construire.NOTE_PDF`.
+
+- **Garde-corps** (`acier/garde_corps/note.py`, `docs/acier/GARDE_CORPS.md` § 18) : une page A3 par garde-corps, deux pour
+  20 des 240 états de la grille. Prouvé par `tests/test_note_garde_corps.py` et `tests/test_garde_corps_note.py`.
+- **Soudures** (`acier/soudures/note.py`, `docs/acier/SOUDURES.md` § 7) : en A3 depuis le 13/12/2026, sans les trois lectures
+  indicatives des autres méthodes que l'écran montre. Prouvé par `tests/test_note_soudures.py`.
+- **Charges sur plancher** (`plancher/charges/note.py`, `docs/plancher/CHARGES_PLANCHER.md` § 9) : une page A3 par
+  plancher, deux quand les charges sont nombreuses ; un cas que le moteur ne construit pas arrête la note avec le message
+  de l'écran. Prouvé par `tests/test_note_plancher.py` et `tests/test_charges_plancher_note.py`.
+
+(01/01/2027 : le garde-corps et le plancher sont passés au gabarit A3 ; leurs deux pages A4 par cas, la page de suite du
+garde-corps et les deux copies de leur mise en page dans `note_cas.py` sont parties.)
+
+Écarts MESURÉS entre l'écran et la note — l'ÉCRITURE d'un taux : l'écran à l'unité, les notes A3 à une décimale, par la même
+règle au bord de 100 % (94,57 % : 94 % à l'écran, 94,6 % dans la note ; 100,009 % : 101 % et 100,1 %, jamais « 100 % ») ; le
+SEUIL D'ATTENTION (rapporté, non corrigé : un seuil ne change pas sans décision de l'ingénieur) : l'écran du site suit le
+code couleur du bureau (décision GC10 : rouge
 au-dessus de 100 %, vert foncé de 95 à 100 %, vert pâle en dessous — `membres.statut`, 0,95 / 1,0), les notes des
 soudures et du plancher le seuil de leur moteur, 0,85 (`acier/soudures/etat.SEUIL_ATTENTION`,
 `plancher/charges/parametres.seuil_attention`, celui de Streamlit). Mesuré le 09/11/2026 (lot PDF-fix, mêmes états à
 l'écran et dans la note) : soudures C3 Eurocode, taux affiché 89 %, 93 %, 94 % → écran vert pâle « Conforme », note
 « CONFORME · ATTENTION » (pastille ocre) ; 97 %, 99 % → écran vert foncé, note « ATTENTION » (accord) ; 83 %, 85 % →
 accord (« CONFORME ») ; plancher (hourdis, V_Rd de 100, 95 kN) 86 %, 91 % → écran vert pâle, note « ATTENTION » ; 96 %
-→ accord. Dans la note des soudures, le tableau des cordons colore encore autrement : vert jusqu'à 70 %, ocre jusqu'à
-100 % (`acier/soudures/note.py`, ligne des cordons). À trancher par l'ingénieur (aligner les notes sur GC10, ou le dire
-dans la note).
+→ accord. À trancher par l'ingénieur (aligner les notes sur GC10, ou le dire dans la note).
 
 **L'INDICE a une seule source** (lot PDF-fix, 09/11/2026 ; relecture du 09/11 : le PDF des soudures et du plancher
 disait « indice 0 » sous une note B) : l'identification imprimée — nom, chantier, indice, date — est TOUJOURS celle de
-la note du site, pour les six modules (`api_web/note_cas.infos_du_cas`, `note_poutre.fichier`, `note_dalle.fichier`,
+la note du site, pour les six modules (`api_web/note_cas.infos_du_document`, `note_poutre.fichier`, `note_dalle.fichier`,
 `note_assemblages.infos_projet`). Les champs « Identification de la note » des soudures et du plancher ont quitté l'écran
-du site (une phrase dit d'où vient l'identification : `note_cas.AIDE_IDENTIFICATION`) ; l'état les garde pour
+du site (une phrase dit d'où vient l'identification : `plancher_saisie.AIDE_IDENTIFICATION`) ; l'état les garde pour
 l'aller-retour avec Streamlit, ils ne s'impriment plus. Assemblages : sans nom ni chantier, le projet est « Assemblages »
 (jamais le « Projet » saisi dans un assemblage) et l'indice par défaut « A » (était « 0 »). Prouvé par
 `tests/test_note_identification.py` : pour chaque module, une note d'indice C au nom et au chantier piégés (accents,
@@ -749,8 +748,9 @@ est cette parité gelée, et `modules/*.py` ne contient plus d'écran. Un module
 
 1. **Parité fonctionnelle avec Streamlit** : chaque champ, option, résultat, avertissement et dessin de l'écran
    Streamlit existe sur le site (l'organisation peut et doit être meilleure). La note PDF : le générateur validé de
-   Streamlit, porté tel quel (§ 4 quinquies ; la poutre : `api_web/note_poutre.py`) ; tant qu'un module n'est pas dans
-   `construire.NOTE_PDF`, son bouton est grisé. Ce qui manque est écrit dans le rapport et dans la doc du moteur.
+   Streamlit, porté tel quel (§ 4 quinquies ; la poutre : `api_web/note_poutre.py`) ; depuis le 31/12/2026, un module
+   arrive sur le site AVEC sa note (`constantes_site.NOTES_RELEVE`). Ce qui manque est écrit dans le rapport et dans la
+   doc du moteur.
 2. **Le calcul est celui de Streamlit** : on extrait, on ne réécrit pas. Les défauts trouvés dans le module Streamlit
    sont **reproduits** (parité) et **écrits** (doc, rapport), surtout s'ils sont non conservatifs — on ne les corrige
    pas en silence. Exception : une saisie que Streamlit ramène en silence à une valeur fausse (négatif → 0…) est

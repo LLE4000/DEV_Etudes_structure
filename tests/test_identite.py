@@ -20,6 +20,8 @@ d'ENSEMBLE, les mutations et les outils :
     … --contre <autre arbre> [--max 3] [clés]   # chaque écart AU CARACTÈRE PRÈS : le pas rejoué ici et dans l'autre arbre
     … --regeler --raison "…" [clés]             # un changement VOULU : mêmes parcours, empreintes refaites
     … --geler --raison "…" [clés]               # de NOUVEAUX parcours (un écran a gagné un champ, un module est né)
+    … --deux-fois [clés]                        # chaque parcours DEUX FOIS de suite : une réponse qui change dépend de ce qui a
+                                                # été calculé avant (à jouer quand le code gagne une mémoire de calcul)
     … --mutations                               # les seules mutations (le témoin rougit)
 
 CE QUI EST CONTRÔLÉ
@@ -131,6 +133,23 @@ def controler(RJ, cle: str, _options: dict) -> dict:
             "ecarts": _ecarts(RJ, cle, donnees["parcours"]), "non_touches": P.non_touches(RJ, cle, donnees["parcours"])}
 
 
+def _instables(RJ, cle: str, parcours: list) -> list:
+    """[(rang du parcours, sorte, départ, rang du pas, pas)] : les réponses qui changent quand le parcours est rejoué DEUX FOIS de
+    suite. Un parcours vert à l'empreinte peut en cacher une : ``_ecarts`` ne rejoue que ceux dont une réponse a changé (le
+    01/01/2027 : « σ sans C2 » d'une raideur décochée restait à l'écran du SAF, selon ce qu'on avait coché avant)."""
+    out = []
+    for i, p in enumerate(parcours):
+        un, de = (P.photographier(RJ, cle, p, lu=False)["h"] for _ in range(2))
+        pas = p.get("pas") or [["q"]] * len(un)
+        out += [(i, p["sorte"], p["depart"], j, pas[j]) for j, (a, b) in enumerate(itertools.zip_longest(un, de)) if a != b]
+    return out
+
+
+def deux_fois(RJ, cle: str, _options: dict) -> dict:
+    parcours = P.lire(cle)["parcours"]
+    return {"comptes": _comptes(parcours), "instables": _instables(RJ, cle, parcours)}
+
+
 def geler(RJ, cle: str, options: dict) -> dict:
     """Pose le témoin d'un module (``--geler`` : de nouveaux parcours ; ``--regeler`` : les mêmes) et MESURE le regel."""
     from outils_notes import date_figee
@@ -193,7 +212,8 @@ def enfant(argv) -> int:
         options[nom.lstrip("-")] = json.loads(valeur) if nom == "--quoi" else valeur
     RJ = charger(options["arbre"])
     t0 = time.time()
-    rendu = {"controler": controler, "geler": geler, "regeler": geler, "detailler": detailler}[action](RJ, cle, options)
+    actions = {"controler": controler, "geler": geler, "regeler": geler, "detailler": detailler, "deux_fois": deux_fois}
+    rendu = actions[action](RJ, cle, options)
     with open(sortie, "w", encoding="utf-8") as f:
         json.dump(dict(rendu, duree=round(time.time() - t0, 1)), f, ensure_ascii=False)
     return 0
@@ -424,10 +444,14 @@ def mutations(RJ) -> None:
     try:
         RJ.req = premiere_fois
         e = _ecarts(RJ, "enrobage", ecran)
+        deja.clear()
+        seules = _instables(RJ, "enrobage", ecran)
     finally:
         RJ.req = req0
     chk("mutation : une réponse qui n'est pas la même la seconde fois — vue, et le parcours est dit INSTABLE",
         bool(e) and all(x["instable"] for x in e) and "INSTABLE" in _dire("enrobage", e), [(x["parcours"], x["instable"]) for x in e])
+    chk("… et « --deux-fois » la voit, sans empreinte posée ; rien à dire des mêmes parcours sans elle",
+        bool(seules) and not _instables(RJ, "enrobage", ecran), seules[:3])
 
     # l'empreinte d'une note là où une réponse la porte : « fichier » (un module), « editeur.fichier » (l'éditeur de section)
     def note(geste=None):
@@ -468,6 +492,10 @@ def main(argv) -> int:
                         f.write(SUITE)                    # (un module né : sa suite avec son témoin)
     elif "--mutations" in argv:
         mutations(charger(RACINE))
+    elif "--deux-fois" in argv:
+        for cle, r in lancer("deux_fois", [c for c in voulus if os.path.exists(P.fichier(c))]).items():
+            chk(f"{cle} : rejoué deux fois de suite, chaque parcours rend les mêmes réponses ({r.get('comptes')}, {r.get('duree')} s)",
+                "erreur" not in r and not r["instables"], r.get("erreur") or r["instables"][:5])
     elif "--contre" in argv:
         contre(os.path.abspath(options["--contre"]), [c for c in voulus if os.path.exists(P.fichier(c))], int(options.get("--max") or 3))
     elif choisis or "--tout" in argv:

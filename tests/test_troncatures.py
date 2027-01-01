@@ -59,24 +59,23 @@ APPELS = {
     #  « acier/assemblages/poutre_poutre/eclisses/note.py », qui sort de la liste. Trouvé par la porte de la livraison.)
     "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 4,
     "acier/assemblages/poutre_poutre/plat_ame/note.py": 6,
-    "acier/corniere/note_a3_textes.py": 4,
     # (30/12/2026 : l'en-tête et le cartouche des notes sont écrits UNE fois, dans ndc_pdf/gabarit.py — 59 appels → 52 ; le
     #  garde-corps 8 → 5, les fondations de grue 8 → 6, le plancher et acier/note_a3/cartouche.py 2 → 0)
-    "acier/garde_corps/note.py": 5,         # (étape 5, E2 : 9 → 8 — le motif d'un refus se replie au bandeau, entier)
+    # (01/01/2027 : le bandeau des notes A3 est écrit UNE fois, dans acier/note_a3/cartouche.py — ses 4 appels, le projet, un titre de plus de
+    #  deux lignes, ce qui dimensionne, une ligne de données, étaient ceux de la cornière, des soudures et du profil ; le garde-corps 5 → 0)
+    "acier/note_a3/cartouche.py": 4,
     "acier/note_a3/feuille.py": 1,
     "acier/note_a3/recapitulatif.py": 2,
     # (28/12/2026, étape 3 de la migration : « acier/rapport_projet.py » 1 → 0 — son seul appel était la page d'erreur du
     #  rapport de projet de Streamlit, retirée avec lui)
-    "acier/soudures/note_a3_textes.py": 4,
     "api_web/biblio_sections_note.py": 1,
     "api_web/note_fondation_grue.py": 6,
     "api_web/note_poutre.py": 1,
-    "api_web/note_profil_page.py": 4,
     "api_web/note_saf.py": 2,
     "api_web/prix_grues_rapport.py": 2,
     "bois/poutre/note.py": 1,
     "ndc_pdf/gabarit.py": 2,
-    "ndc_pdf/kit.py": 2,
+    "ndc_pdf/kit.py": 1,
     "ndc_pdf/riche.py": 1,
     "ndc_pdf/styles.py": 4,
 }
@@ -94,11 +93,10 @@ APPELS = {
 DECOUPES = {
     # (28/12/2026, étape 3, second temps : la découpe du rapport détaillé des doubles cornières — « 12 plus sollicités
     #  sur n » — est partie avec lui ; le fichier ne porte plus que le peintre des scènes, qui ne coupe rien)
-    "acier/garde_corps/note.py": 0,         # (P9, étape 4, reliquat 42 : 3 → 0 — le message replié, le critère et les montants
-                                            #  entiers ; D14)
+    # (01/01/2027 : le garde-corps et le plancher, 1 → 0, passent à la note A3 ; les éléments qu'un plancher ne montre pas se comptent
+    #  toujours, « + N éléments non montrés, au plus à … »)
     "acier/note_a3/mise_en_page.py": 1,
-    "plancher/charges/note.py": 1,          # (P10, étape 4 : la grue et le SAF replient ou disent ce qu'ils retirent ;
-}                                           #  le plancher, sélection DITE — « + N élément(s) non montrés » —, justifié tel quel)
+}
 SEUIL_CARACTERES = 10
 _NOM_DESSIN = ("note", "dessin", "schema", "croquis", "rapport", "scene", "vue")
 
@@ -222,8 +220,9 @@ def _liste(source, nom):
 
 
 # un appel qui CHANGE DE FICHIER n'est pas un appel de plus : {son fichier: celui d'où il vient} — les versions d'avant se
-# lisent avec le nom d'aujourd'hui (30/12/2026 : le cartouche des notes est écrit dans le gabarit du kit)
-DEMENAGES = {"ndc_pdf/gabarit.py": "acier/note_a3/cartouche.py"}
+# lisent avec le nom d'aujourd'hui, un déménagement après l'autre (30/12/2026 : le cartouche des notes est écrit dans le gabarit du kit ;
+# 01/01/2027 : le bandeau des notes A3, qui était celui de la cornière, prend sa place dans acier/note_a3/cartouche.py)
+DEMENAGES = {"ndc_pdf/gabarit.py": "acier/note_a3/cartouche.py", "acier/note_a3/cartouche.py": "acier/corniere/note_a3_textes.py"}
 
 
 def au_plus_bas(nom):
@@ -243,7 +242,10 @@ def au_plus_bas(nom):
             continue
         if x is None:
             continue
-        x = {**x, **{neuf: x[vieux] for neuf, vieux in DEMENAGES.items() if vieux in x and neuf not in x}}
+        x = dict(x)
+        for neuf, vieux in DEMENAGES.items():
+            if vieux in x and neuf not in x:
+                x[neuf] = x.pop(vieux)
         bas = dict(x) if bas is None else {f: min(n, x.get(f, 0)) for f, n in bas.items()}
     return bas
 
@@ -326,13 +328,13 @@ R_m["api_web/note_mutee.py"] = appels_source(SOURCE_MUTEE, "api_web/note_mutee.p
 nouveaux_m = [(f_, n_) for f_, n_ in R_m.items() if n_ > APPELS.get(f_, 0)]
 chk(f"mutation — un fichier qui tronque un titre par d.fit : le cliquet rougit ({nouveaux_m[:2]})",
     ("api_web/note_mutee.py", 1) in nouveaux_m, nouveaux_m)
-# la découpe de la case « CHARGES » remise : le cliquet des découpes rougit
-_src_pl = open(os.path.join(RACINE, "plancher/charges/note.py"), encoding="utf-8").read()
-_mute_pl = _src_pl.replace("C.charges_courtes(lambda t: string_width(t, S.f_b, 6.2) <= w * 0.26 - 12)", "C.ligne_charges()[:70]")
-D_m = dict(D, **{"plancher/charges/note.py": len(decoupes_source(_mute_pl, "plancher/charges/note.py"))})
-chk(f"mutation — « ligne_charges()[:70] » remis dans la case CHARGES du plancher : le cliquet des découpes rougit "
-    f"({D_m['plancher/charges/note.py']} > {DECOUPES['plancher/charges/note.py']})", _mute_pl != _src_pl
-    and D_m["plancher/charges/note.py"] > DECOUPES["plancher/charges/note.py"], D_m["plancher/charges/note.py"])
+# la source d'une fiche coupée dans le tableau « Matériel et sources » du plancher : le cliquet des découpes rougit
+PL = "plancher/charges/note_a3_textes.py"
+_src_pl = open(os.path.join(RACINE, PL), encoding="utf-8").read()
+_mute_pl = _src_pl.replace("_source(source)", "_source(source)[:70]")
+D_m = len(decoupes_source(_mute_pl, PL))
+chk(f"mutation — une source coupée à 70 caractères dans la note du plancher : le cliquet des découpes rougit ({D_m} > {DECOUPES.get(PL, 0)})",
+    _mute_pl != _src_pl and D_m > DECOUPES.get(PL, 0), D_m)
 # une liste qui retombe au-dessus de son plus bas : le contrôle de l'histoire rougit (une liste versée puis remontée)
 _hist = [{"a.py": 3, "b.py": 2}, {"a.py": 2, "b.py": 2}, {"a.py": 3, "b.py": 2}]
 _bas = None

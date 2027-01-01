@@ -98,9 +98,9 @@ def _feuille(prep: Dict) -> list:
             A.ligne("W_pl,y", "axe d'égales aires", "∫|z − z_pl| dA", "", v.get("Wpl_y", "—"), "cm³")])]
 
 
-def fiche() -> Dict:
+def fiche() -> str:
     prep = BS.preparer(EX.exemple(EXEMPLE), CADRE)
-    res, v = prep["resultat"], prep["valeurs"]
+    res = prep["resultat"]
     href = FO.lien("sections", fiche="formules")
     corps = FO.entete("Formules de section", "aire, centre de gravité, Huygens-Steiner, axes principaux — la méthode de l'éditeur",
                       sel_exemple(), href, "la section de référence (HEA 200 + plat 220 × 12) ; la section en cours est remplacée",
@@ -148,10 +148,7 @@ def fiche() -> Dict:
                      "Un exemple s'ouvre dans l'éditeur d'un toucher ; la section en cours est remplacée.")
     entete = A.entete_impression("Formules de section", "caractéristiques géométriques", ["Méthode de l'éditeur de section ; exemple HEA 200 + plat 220 × 12."])
     tableau = f'<div class="rdm rdm-fo rdm-fo-s">{entete}{choix}<article class="fo-fiche" data-fiche="formules">{corps}</article></div>'
-    autres = f'<button type="button" class="btn"{A.sel(sel_exemple())}>{C.icon("calculator")}<span>Ouvrir dans l\'éditeur</span></button>'
-    bande = A.bande(v["Iy"], "cm⁴", "I_y", "inertie de l'exemple de référence — " + m("Σ (I_y,i + A_i·(z_i − z_G)²)"),
-                    f"HEA 200 + plat 220 × 12 · A = {v['A']} cm², {m('z_G')} = {PH.nombre(res['zG'], 1)} mm", (), autres, "Imprimer la fiche")
-    return {"tableau": tableau, "bande": bande}
+    return tableau
 
 
 def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
@@ -159,7 +156,6 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     msg = None
     if brut.get("fiche") not in (None, "", "formules"):
         msg = f"« fiche » ignorée : « {str(brut.get('fiche'))[:40]} » n'est pas une fiche des sections"
-    f = fiche()
-    return {"titre": "Formules de section", "barre": "", "tableau": f["tableau"], "bande": f["bande"],
+    return {"titre": "Formules de section", "barre": "", "tableau": fiche(), "bande": "",
             "pourquoi": A.volet(BS.TITRE, "caractéristiques géométriques", VOLET, SOURCES), "sources": A.sources(*SOURCES),
             "params": {"fiche": "formules"}, "message": msg}

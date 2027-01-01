@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """La rubrique « BARRES » — « Résistance des barres » — de la Bibliothèque Acier (api_web/biblio_acier.py ;
-docs/site/BIBLIOTHEQUES.md § 2.3, révisions du 01/12/2026 et du 02/12/2026). Une consultation rapide : en ouvrant l'écran
+docs/site/BIBLIOTHEQUES.md § 2.3, révisions des 01, 02 et 31/12/2026). Une consultation rapide : en ouvrant l'écran
 ou en cliquant une ligne, on IDENTIFIE la barre, on LIT sa capacité en kN et l'on sait À QUEL EFFORT la comparer.
 
-Trois familles (``FAMILLES``) :
+Trois familles (``FAMILLES``), les seules commandes au-dessus du tableau ; le filetage d'une tige et la nuance d'un fer se
+choisissent dans la fiche, sur leurs valeurs (31/12/2026 ; la recherche est retirée : chaque tableau se voit entier) :
 - « Tige filetée » : acier/tiges.py — la matrice diamètre × classe (M8 à M36 × les sept classes du tableau 3.1 de
   l'EN 1993-1-8) : la TRACTION ELU (F_t,Rd) et le CISAILLEMENT ELU PAR PLAN (F_v,Rd, plan dans le filetage, sans bras de
   levier) ; « Vérifier mes efforts » — l'outil des boulons, une source (api_web/biblio_boulons._verifier) ;
@@ -21,7 +22,7 @@ cotes sourcées ; « Agrandir », la seule commande d'agrandissement, l'ouvre en
 DOMAINE — 03/12/2026 : pour le fer, le rapport ELU / service qu'elle couvre et les deux efforts de service que l'ELU
 admet ; pour la tige, le rapport calculé qui peut remplacer 1,5) ;
 « Références et hypothèses » (replié, en bas : formules, nuance, section, coefficients, valeur caractéristique,
-documents, éditions, pages et liens). Une recherche sans résultat EFFACE la fiche.
+documents, éditions, pages et liens).
 
 Les BASES ne se mélangent jamais : ELU (efforts de calcul), admissible fabricant (efforts de service, conditions du
 catalogue), admissible Bureau (efforts de service ; boulons et chevilles : R_d / 1,5 ; armatures : f_yk / 1,5),
@@ -51,13 +52,6 @@ TITRE = "Résistance des barres"
 FAMILLES = (("tige", "Tige filetée"), ("dywidag", "Tige de coffrage"), ("fer", "Fer à béton HA"))
 NOMS_FAMILLES = dict(FAMILLES)
 FAMILLE_DEFAUT = "tige"
-RECHERCHE_MAX = 40
-# le texte d'exemple de la recherche, et sa forme courte pour le téléphone (un diamètre de tige, une référence de
-# coffrage, un diamètre de fer : les trois familles)
-# (« … MUKUSOL … » essayé le 02/12/2026 : 216 px pour 210 dans le champ du PC, de la tablette et du portrait — coupé ;
-#  le harnais l'a trouvé, l'exemple qui tenait revient)
-EXEMPLE_RECHERCHE = "M20 · 8.8 · 20 FA · BE 500 · Ø16"
-EXEMPLE_RECHERCHE_COURT = "M20 · 20 FA · Ø16"
 TIGE_DEFAUT, CLASSE_DEFAUT = "M16", "8.8"
 
 # les LIBELLÉS des valeurs (demande du propriétaire, 02/12/2026) : complets, écrits près des chiffres
@@ -117,13 +111,6 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
         p0["tige"] = _tige_nom(p0["tige"])
     L = BB.Lecture(p0)
     famille = L.choix("famille", tuple(k for k, _ in FAMILLES), FAMILLE_DEFAUT)
-    rech = L.brut.get("recherche", "")
-    rech = "" if rech is None else str(rech)
-    if len(rech) > RECHERCHE_MAX:
-        L._dit("recherche", f"coupée à {RECHERCHE_MAX} caractères")
-        rech = rech[:RECHERCHE_MAX]
-    rech = "".join(ch for ch in rech if ch.isprintable())
-    L.out["recherche"] = rech
     tige = L.choix("tige", [TF.designation(d) for d in TF.DIAMETRES], TIGE_DEFAUT)
     classe = L.choix("classe", TF.CLASSES, CLASSE_DEFAUT)
     filetage = L.choix("filetage", tuple(TF.FILETAGES), TF.FILETAGE_DEFAUT)
@@ -132,105 +119,9 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
     article = L.choix("article", DY.REFERENCES, DY.REFERENCE_DEFAUT)
     phi = L.choix("phi", FE.DIAMETRES, FE.DIAMETRE_DEFAUT)
     nuance = L.choix("nuance", tuple(FE.NUANCES), FE.NUANCE_DEFAUT)
-    r = {"famille": famille, "recherche": rech, "tige": tige, "d": TF.diametre(tige), "classe": classe, "filetage": filetage,
+    r = {"famille": famille, "tige": tige, "d": TF.diametre(tige), "classe": classe, "filetage": filetage,
          "Fv": Fv, "Ft": Ft, "Fv_t": Fv_t, "Ft_t": Ft_t, "plan": "filet", "article": article, "phi": phi, "nuance": nuance}
     return L, r
-
-
-# ================================================================================================ la recherche
-def jetons(rech: str) -> List[str]:
-    """Les mots de la recherche, en minuscules, la virgule décimale lue comme un point (« 26,5 » = « 26.5 »), « Ø » et
-    « HA » détachés du diamètre (« Ø16 », « ha16 » → « 16 »)."""
-    t = rech.lower().replace(",", ".").replace("ø", " ").replace("⌀", " ")
-    t = re.sub(r"\bha(?=\d)", " ", t)
-    return [x for x in re.split(r"[\s;]+", t) if x]
-
-
-def _mots(*textes: str) -> Tuple[set, str]:
-    """Les mots d'une ligne (séparés par les blancs, « / », « · », « - » et « (», « ) ») et le texte entier, en minuscules."""
-    t = " ".join(textes).lower()
-    return set(x for x in re.split(r"[\s/·()\-,]+", t) if x), t
-
-
-def _trouve(j: str, mots: set, texte: str) -> bool:
-    """Un mot de la recherche trouvé dans une ligne : un NOMBRE est un mot entier (« 20 » ne trouve pas « 0105 ») ; un mot
-    de lettres, le début d'un mot ou une partie du texte (« fa », « mukus », « be500 »)."""
-    if re.fullmatch(r"\d+(\.\d+)?", j):
-        return j in mots or (j.endswith(".0") and j[:-2] in mots)
-    return j in texte or j.replace(" ", "") in texte.replace(" ", "")
-
-
-def _tige_cherche(jets: Sequence[str]) -> Tuple[Optional[List[int]], Optional[List[str]], bool, bool]:
-    """La recherche lue pour les tiges : (diamètres retenus, classes retenues, inox demandé, la recherche les concerne).
-    « M20 », « 20 » : un diamètre ; « 8.8 » : une classe ; « tige », « filetée », « m » : la famille ; « a2 », « a4 »,
-    « inox » : l'inox (à confirmer)."""
-    ds, cls, inox, autre = [], [], False, False
-    for j in jets:
-        m = re.fullmatch(r"m?(\d{1,2})", j)
-        if m and int(m.group(1)) in TF.PAS:
-            ds.append(int(m.group(1)))
-        elif j in TF.CLASSES:
-            cls.append(j)
-        elif j in ("tige", "tiges", "filetée", "filetee", "filetées", "filetees", "m", "iso", "en", "1993-1-8"):
-            pass
-        elif re.fullmatch(r"(a2|a4)(-\d\d)?|inox", j):
-            inox = True
-        else:
-            autre = True
-    return (ds or None), (cls or None), inox, not autre
-
-
-def _dywidag_lignes(jets: Sequence[str]) -> List[Dict]:
-    out = []
-    for b in DY.gamme():
-        mots, texte = _mots(b["reference"], b["nom"], b["nuance"] or "", f"{b['d_nom']:g}", f"{b['d_filet']:g}", b["remarque"],
-                            "dywidag tige coffrage", "inox va" if "VA" in b["reference"] else "")
-        if all(_trouve(j, mots, texte) for j in jets):
-            out.append(b)
-    return out
-
-
-def _fer_lignes(jets: Sequence[str], nuance: str) -> List[float]:
-    n = FE.nuance(nuance)
-    nom = n["nom"].lower()
-    mots_n, texte_n = _mots(nom, nom.replace(" ", ""), n["ec2"].replace(" ", ""), n["ec2"], n["norme"], "fer béton beton armature barre ha")
-    out = []
-    for d in FE.DIAMETRES:
-        mots, texte = _mots(texte_n, f"{d:g}")
-        if all(_trouve(j, mots | mots_n, texte) for j in jets):
-            out.append(d)
-    return out
-
-
-def ailleurs(jets: Sequence[str], r: Dict) -> List[Tuple[Dict, str, int]]:
-    """Où la recherche trouve quelque chose quand la famille ouverte ne trouve rien : [(paramètres à régler, libellé,
-    nombre)] — une autre famille, ou l'autre nuance d'un fer."""
-    if not jets:
-        return []
-    out = []
-    ds, cls, _inox, concerne = _tige_cherche(jets)
-    if r["famille"] != "tige" and concerne and (ds or cls):
-        n = len(ds or TF.DIAMETRES) * len(cls or TF.CLASSES)
-        out.append(({"famille": "tige"}, NOMS_FAMILLES["tige"], n))
-    if r["famille"] != "dywidag":
-        n = len(_dywidag_lignes(jets))
-        if n:
-            out.append(({"famille": "dywidag"}, NOMS_FAMILLES["dywidag"], n))
-    for k in FE.NUANCES:
-        if r["famille"] == "fer" and k == r["nuance"]:
-            continue
-        n = len(_fer_lignes(jets, k))
-        if n and (r["famille"] != "fer" or k != r["nuance"]):
-            out.append(({"famille": "fer", "nuance": k}, f"{NOMS_FAMILLES['fer']} · {FE.nuance(k)['nom']}", n))
-    # (un fer de chaque nuance trouvé par un simple diamètre : une seule proposition, celle de la nuance ouverte)
-    vus, propre = set(), []
-    for sel, lib, n in out:
-        cle = sel["famille"]
-        if cle == "fer" and cle in vus:
-            continue
-        vus.add(cle)
-        propre.append((sel, lib, n))
-    return propre
 
 
 # ================================================================================================ les briques de la fiche
@@ -328,30 +219,6 @@ def _fiche_html(cle: str, titre: str, ref: str, valeurs: str, conditions: str, c
             f'<div class="brs-haut"><div class="brs-resu">{valeurs}{conditions}</div>{croquis}</div>{av}{apres}</aside>')
 
 
-def _fiche_vide(rech: str) -> str:
-    """La fiche d'une recherche SANS RÉSULTAT : le résultat précédent est effacé."""
-    return (f'<aside class="bbl-f brs-f brs-f-vide" aria-label="Fiche de la barre" data-defile="fiche" data-cle="">'
-            f'<p class="brs-aucune">{C.icon("search")}<span>Aucune barre choisie : « {C.esc(rech)} » ne trouve rien dans cette famille.</span></p></aside>')
-
-
-def _vide(rech: str, offres: Sequence[Tuple[Dict, str, int]], quoi: str) -> str:
-    """Un tableau vide : ce que la recherche n'a pas trouvé, où elle trouve, et « Effacer la recherche »."""
-    bts = "".join(f'<button type="button" class="btn sm"{BB._sel(sel)}>{C.icon("search")}<span>{C.esc(lib)} · {n}</span></button>'
-                  for sel, lib, n in offres)
-    bts += f'<button type="button" class="btn sm"{BB._sel({"recherche": ""})}>{C.icon("x")}<span>Effacer la recherche</span></button>'
-    return (f'<div class="bib-vide brs-vide">{C.icon("search")}<b>Aucune {quoi} ne répond à « {C.esc(rech)} »</b>'
-            f'<span>La recherche lit le diamètre (« M20 », « 16 »), la classe ou la nuance (« 8.8 », « BE 500 ») et la référence (« 20 FA »).</span>'
-            f'<div class="brs-vide-b">{bts}</div></div>')
-
-
-def _sans_resultat(r: Dict, t_html: str, compte: str) -> Dict:
-    """La réponse d'une recherche sans résultat : le tableau vide, la fiche effacée, aucun dessin."""
-    titre = f"{NOMS_FAMILLES[r['famille']]} : aucune barre choisie"
-    return {"t_html": t_html, "fiche": _fiche_vide(r["recherche"]), "figures_g": "", "titre": titre, "sous": "", "termes": [],
-            "sources": [], "phrase": f"aucune barre ne répond à « {C.esc(r['recherche'])} »", "compte": compte, "val": "—",
-            "sym": "", "fiche_sym": "", "fiche_val": None, "fiche_titre": titre, "avert": []}
-
-
 def _sources_texte(refs: Sequence[Dict]) -> List[str]:
     """Les documents en une ligne de texte chacun, pour la fiche figée."""
     return [f"{d['organisme']} — {d['document']}{(', ' + d['edition']) if d.get('edition') else ''} — {d['lieu']}"
@@ -359,30 +226,22 @@ def _sources_texte(refs: Sequence[Dict]) -> List[str]:
 
 
 # ================================================================================================ 1 · la tige filetée
+def _cas_filetage(r: Dict) -> str:
+    """Les deux résistances de la tige pour chaque filetage (§3.6.1(3)) : un clic choisit celui que lisent la matrice et
+    l'outil."""
+    colonnes, traction, cisaillement = [], [], []
+    for k, (lib, _facteur, regle) in TF.FILETAGES.items():
+        nom, _, detail = lib.partition(" · ")
+        colonnes.append((f"filet {nom}<small>{detail or '&nbsp;'}</small>", regle))
+        y = TF.resistances(r["d"], r["classe"], k, CR.GAMMA_M2)
+        traction.append((kn(y["Ft_Rd"]), {"filetage": k}, k == r["filetage"]))
+        cisaillement.append((kn(y["Fv_Rd"]), {"filetage": k}, k == r["filetage"]))
+    return BB._cas("Filetage", "kN", colonnes, [("F<sub>t,Rd</sub>", TRACTION_ELU, traction), ("F<sub>v,Rd</sub>", CISAILLEMENT_ELU, cisaillement)])
+
+
 def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
-    jets = jetons(r["recherche"])
-    ds, cls, inox, concerne = _tige_cherche(jets)
-    if jets and not concerne:
-        ds, cls = [], []
-    lignes = [d for d in TF.DIAMETRES if ds is None or d in ds]
-    colonnes = [c for c in TF.CLASSES if cls is None or c in cls]
-    if inox and not (ds or cls):
-        lignes, colonnes = [], []
-    # la sélection suit la recherche : une tige ou une classe que la recherche écarte laisse la place à la première montrée
-    if lignes and r["d"] not in lignes:
-        r["d"] = lignes[0]
-        r["tige"] = TF.designation(lignes[0])
-        L.out["tige"] = r["tige"]
-    if colonnes and r["classe"] not in colonnes:
-        r["classe"] = colonnes[0]
-        L.out["classe"] = r["classe"]
+    lignes, colonnes = TF.DIAMETRES, TF.CLASSES
     lib_fil, k_fil, regle_fil = TF.FILETAGES[r["filetage"]]
-    inox_note = (f'<p class="brs-inox">{C.icon("info")}<span><b>Inox</b> {" · ".join(TF.INOX)} (EN ISO 3506) : <b>{A_CONFIRMER}</b> — '
-                 "les valeurs et les règles de l'EN 1993-1-4 et de son annexe nationale ne sont pas transcrites dans le site ; "
-                 "aucune capacité.</span></p>" if inox else "")
-    compte = f"{len(lignes)} tige{'s' if len(lignes) > 1 else ''} × {len(colonnes)} classe{'s' if len(colonnes) > 1 else ''}"
-    if not (lignes and colonnes):
-        return _sans_resultat(r, (_vide(r["recherche"], ailleurs(jets, r), "tige") if not inox else "") + inox_note, compte)
     # ---- le tableau : la matrice diamètre × classe (une case choisit la tige ET la classe)
     tete = (f'<th colspan="{len(colonnes)}" title="{C.esc(TRACTION_ELU)} (F_t,Rd) et {C.esc(CISAILLEMENT_ELU.lower())} (F_v,Rd), dans le '
             f'filetage — γ_M2 = {C.nb(CR.GAMMA_M2, 2)} ; filet {lib_fil}">{TRACTION_ELU} F<sub>t,Rd</sub> · cisaillement F<sub>v,Rd</sub> · kN</th>')
@@ -405,7 +264,7 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
     table = BB._tableau(th1 + th2, corps, "bib-boulons bbl-mat brs-mat", axes="lc")
     leg = (f'<p class="bbl-leg">Une case : F<sub>t,Rd</sub> en gras (traction ELU), F<sub>v,Rd</sub> dessous (cisaillement ELU par plan, '
            f'dans le filetage) — γ<sub>M2</sub> = {C.nb(CR.GAMMA_M2, 2)}, filet {lib_fil}{" (× 0,85)" if k_fil != 1 else ""}.</p>')
-    t_html = table + leg + inox_note
+    t_html = table + leg
     # ---- la fiche
     g = TF.geometrie(r["d"])
     x = TF.resistances(r["d"], r["classe"], r["filetage"], CR.GAMMA_M2)
@@ -472,29 +331,20 @@ def _r_tige(L: BB.Lecture, r: Dict) -> Dict:
                      f"Inox ({', '.join(TF.INOX)}) : {A_CONFIRMER} — aucune capacité."])
     refs = list(TF.DOCUMENTS)
     volet = _volet(termes, hypotheses, refs)
-    fiche = _fiche_html(f"tige|{r['tige']}|{r['classe']}|{r['filetage']}", titre, ref, valeurs, _conditions(conds), croquis,
-                        apres=outil + comparer + volet)
+    fiche = _fiche_html(f"tige|{r['tige']}|{r['classe']}|{r['filetage']}", titre, ref, valeurs,
+                        _cas_filetage(r) + _conditions(conds), croquis, apres=outil + comparer + volet)
     phrase = (f"{r['tige']} classe {r['classe']} · filet {lib_fil} · {TRACTION_ELU} F<sub>t,Rd</sub> = {kn(x['Ft_Rd'])}{NBSP}kN · "
               f"{CISAILLEMENT_ELU} F<sub>v,Rd</sub> = {kn(x['Fv_Rd'])}{NBSP}kN · A<sub>s</sub> = {C.nb(g['As'], 1)}{NBSP}mm²")
     if v["etat"] in ("ok", "nok"):
         phrase += f" · <b>{'vérifiée' if v['etat'] == 'ok' else 'non vérifiée'} (tige)</b> : η = {BW.eta_txt(v['eta'])}, {v['gouvernant']}"
     return {"t_html": t_html, "fiche": fiche, "figures_g": _figures_grandes("tige", r, g=g), "titre": titre, "sous": ref,
-            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "compte": compte, "val": kn(x["Ft_Rd"]),
+            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "val": kn(x["Ft_Rd"]),
             "sym": "F<sub>t,Rd</sub>", "fiche_sym": "F_t,Rd", "fiche_val": x["Ft_Rd"], "fiche_titre": f"Tige filetée {r['tige']} {r['classe']}",
             "avert": []}
 
 
 # ================================================================================================ 2 · la tige de coffrage
 def _r_dywidag(L: BB.Lecture, r: Dict) -> Dict:
-    jets = jetons(r["recherche"])
-    montrees = _dywidag_lignes(jets)
-    refs_montrees = [b["reference"] for b in montrees]
-    compte = f"{len(montrees)} référence{'s' if len(montrees) > 1 else ''}"
-    if not montrees:
-        return _sans_resultat(r, _vide(r["recherche"], ailleurs(jets, r), "tige de coffrage"), compte)
-    if r["article"] not in refs_montrees:
-        r["article"] = refs_montrees[0]
-        L.out["article"] = r["article"]
     b = DY.barre(r["article"])
     rc = DY.recalcul(r["article"])
     acc = DY.accessoires(r["article"])
@@ -504,7 +354,7 @@ def _r_dywidag(L: BB.Lecture, r: Dict) -> Dict:
           f'<th title="{C.esc(ADMISSIBLE_FABRICANT)} — traction axiale (« {DY.LIBELLE_ADMISSIBLE} », brochure p. {DY.PAGE_GAMME})">'
           '<span class="s">Admissible</span><span class="u">kN · fabricant</span></th></tr>')
     corps, gamme = "", None
-    for x in montrees:
+    for x in DY.gamme():
         if x["gamme"] != gamme:
             gamme = x["gamme"]
             gm = DY.GAMMES[gamme]
@@ -582,7 +432,7 @@ def _r_dywidag(L: BB.Lecture, r: Dict) -> Dict:
     phrase = (f"{C.esc(b['reference'])} · Ø {mm(b['d_nom'], 1)}/{mm(b['d_filet'], 1)} · {C.esc(nuance_txt)} · {ADMISSIBLE_FABRICANT.lower()} "
               f"{kn_publie(b['F_service'])}{NBSP}kN (« {DY.LIBELLE_ADMISSIBLE} »), traction axiale, effort de service")
     return {"t_html": t_html, "fiche": fiche, "figures_g": _figures_grandes("dywidag", r, b=b), "titre": titre, "sous": ref,
-            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "compte": compte, "val": kn_publie(b["F_service"]),
+            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "val": kn_publie(b["F_service"]),
             "sym": "F<sub>adm</sub>", "fiche_sym": "F_adm", "fiche_val": b["F_service"], "fiche_titre": f"Tige de coffrage {b['reference']}",
             "avert": avert}
 
@@ -600,14 +450,6 @@ def _lien_ancrage(r: Dict, fyk: float) -> str:
 
 
 def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
-    jets = jetons(r["recherche"])
-    montres = _fer_lignes(jets, r["nuance"])
-    compte = f"{len(montres)} diamètre{'s' if len(montres) > 1 else ''}"
-    if not montres:
-        return _sans_resultat(r, _vide(r["recherche"], ailleurs(jets, r), "barre"), compte)
-    if r["phi"] not in montres:
-        r["phi"] = montres[0]
-        L.out["phi"] = r["phi"]
     n = FE.nuance(r["nuance"])
     t = FE.traction(r["phi"], r["nuance"])
     # ---- le tableau : une ligne par diamètre — la section et la traction ELU
@@ -616,7 +458,7 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
           f'<th title="{C.esc(TRACTION_ELU)} — {C.esc(n["nom"])}, A_s · f_yk / γ_s, γ_s = {C.nb(FE.GAMMA_S, 2)}"><span class="s">{TRACTION_ELU}</span>'
           f'<span class="u">N<sub>Rd</sub> · kN</span></th></tr>')
     corps = ""
-    for d in montres:
+    for d in FE.DIAMETRES:
         x = FE.traction(d, r["nuance"])
         on = d == r["phi"]
         hors = ('<small title="hors de la gamme BE 500 S publiée par Riva (édition 04/2021) : disponibilité à vérifier">*</small>'
@@ -638,6 +480,8 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
              f"{C.fr(t['fyk'], 0)}{NBSP}MPa, γ<sub>s</sub> = {C.nb(FE.GAMMA_S, 2)}"]
     if r["nuance"] == "B400":
         conds.append(f"B400 : la nuance des calculs en béton armé du site ; sa désignation belge n'est pas sourcée — {A_CONFIRMER}")
+    cas = BB._cas("Nuance", "kN", [(C.esc(x["nom"]), f"{C.esc(x['ec2'])} : f_yk = {C.fr(x['fyk'], 0)} MPa") for x in FE.NUANCES.values()],
+                  [("N<sub>Rd</sub>", TRACTION_ELU, [(kn(FE.traction(r["phi"], k)["N_Rd"]), {"nuance": k}, k == r["nuance"]) for k in FE.NUANCES])])
     croquis = _croquis(DB.vue_fer("brs_vue", r["phi"]), "Schéma de principe : Ø nominal (les verrous ne sont pas cotés) ; traction")
     avert = ([] if (t["dans_gamme_riva"] or r["nuance"] != "BE500S") else
              [f"Ø {r['phi']} : hors de la gamme BE 500 S publiée par Riva (édition 04/2021 : "
@@ -672,12 +516,12 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
                   "la section nominale).",
                   "Traction ELU, admissible Bureau et valeur caractéristique sont trois bases distinctes : aucune ne se convertit en une autre."]
     refs = list(FE.DOCUMENTS.get(r["nuance"], ())) + list(FE.DOCUMENTS["commun"])
-    fiche = _fiche_html(f"fer|{r['nuance']}|{r['phi']}", titre, ref, valeurs, _conditions(conds), croquis, avert,
+    fiche = _fiche_html(f"fer|{r['nuance']}|{r['phi']}", titre, ref, valeurs, cas + _conditions(conds), croquis, avert,
                         apres=comparer + _volet(termes, hypotheses, refs))
     phrase = (f"{C.esc(n['nom'])} Ø {r['phi']} · {SECTION_NOMINALE.lower()} A<sub>s</sub> = {C.fr(t['As'], 0)}{NBSP}mm² · {TRACTION_ELU} "
               f"N<sub>Rd</sub> = {kn(t['N_Rd'])}{NBSP}kN · {RESERVE_ANCRAGE.lower()}")
     return {"t_html": t_html, "fiche": fiche, "figures_g": _figures_grandes("fer", r), "titre": titre, "sous": ref,
-            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "compte": compte, "val": kn(t["N_Rd"]),
+            "termes": termes, "sources": _sources_texte(refs), "phrase": phrase, "val": kn(t["N_Rd"]),
             "sym": "N<sub>Rd</sub>", "fiche_sym": "N_Rd", "fiche_val": t["N_Rd"], "fiche_titre": f"Fer à béton HA {n['nom']} Ø {r['phi']}",
             "avert": avert}
 
@@ -704,24 +548,6 @@ def _figures_grandes(famille: str, r: Dict, g: Optional[Dict] = None, b: Optiona
 RENDUS_FAMILLES = {"tige": _r_tige, "dywidag": _r_dywidag, "fer": _r_fer}
 
 
-def _barre(r: Dict, compte: str) -> str:
-    """La barre : la famille, la recherche, le nombre de lignes ; le choix qui change le calcul de la famille (le
-    filetage d'une tige, la nuance d'un fer)."""
-    # le texte d'exemple : entier au PC et à la tablette ; au téléphone, sa forme courte (data-court, posée par js/biblio.js)
-    rech = (f'<span class="bib-p bib-p-rech"><div class="field text bib-txt">{C.icon("search")}<input type="search" data-param="recherche" '
-            f'value="{C.esc(r["recherche"])}" placeholder="{EXEMPLE_RECHERCHE}" data-court="{EXEMPLE_RECHERCHE_COURT}" maxlength="{RECHERCHE_MAX}" '
-            'spellcheck="false" autocomplete="off" aria-label="Rechercher une barre : diamètre, classe ou nuance, référence"></div></span>')
-    propre = ""
-    if r["famille"] == "tige":
-        propre = BA._bloc("Filetage", BB._segments("filetage", r["filetage"], [(k, v[0]) for k, v in TF.FILETAGES.items()]),
-                          "§3.6.1(3) : filet roulé (normes du groupe 4) ou taillé conforme à l'EN 1090 — valeurs du tableau 3.4 ; taillé non conforme — × 0,85")
-    elif r["famille"] == "fer":
-        propre = BA._bloc("Nuance", BB._segments("nuance", r["nuance"], [(k, v["nom"]) for k, v in FE.NUANCES.items()]),
-                          "BE 500 S (NBN A 24-302) : f_yk = 500 MPa, haute ductilité ; B400 : f_yk = 400 MPa")
-    return BB._barre(BA._bloc("Famille", BB._segments("famille", r["famille"], FAMILLES)) + rech + propre
-                     + f'<span class="bib-compte" aria-live="polite">{C.esc(compte)}</span>')
-
-
 def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     L, r = lire(params)
     out = RENDUS_FAMILLES[r["famille"]](L, r)
@@ -731,12 +557,11 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     tableau = (f'<div class="bbl brs brs-{r["famille"]}"><div class="bbl-g"><div class="bbl-t" data-defile="tableau" '
                f'data-cle="{r["famille"]}">{out["t_html"]}</div>{out["fiche"]}</div></div>')
     # « Agrandir » (le volet) : les dessins en grand — la seule commande d'agrandissement est sur le croquis de la fiche
-    pourquoi = (BA._tete_fiche(f"Croquis — {out['titre']}", out["sous"]) + f'<div class="bib-pq-b brs-pq"><div class="brs-pq-des">{out["figures_g"]}</div></div>'
-                if out["figures_g"] else "")
+    pourquoi = BA._tete_fiche(f"Croquis — {out['titre']}", out["sous"]) + f'<div class="bib-pq-b brs-pq"><div class="brs-pq-des">{out["figures_g"]}</div></div>'
     sources = BA._symboles(out["sources"])
-    fiche = (BA._fiche(out["fiche_titre"], out["fiche_sym"], out["fiche_val"], "kN", p, out["termes"], [BB._texte_brut(s) for s in sources],
-                       [BB._texte_brut(a) for a in out["avert"]], texte=out["val"], phrase=out["phrase"]) if out["fiche_val"] is not None else None)
+    fiche = BA._fiche(out["fiche_titre"], out["fiche_sym"], out["fiche_val"], "kN", p, out["termes"], [BB._texte_brut(s) for s in sources],
+                      [BB._texte_brut(a) for a in out["avert"]], texte=out["val"], phrase=out["phrase"])
     # (ni bande ni sources au bas de la page : la fiche porte la valeur, et ses documents dans « Références et hypothèses » —
     #  la bande vide se cache, css/bibliotheque-acier.css)
-    return {"titre": TITRE, "barre": _barre(r, out["compte"]), "tableau": tableau, "bande": "", "pourquoi": pourquoi,
+    return {"titre": TITRE, "barre": BB._barre(BB._onglets("famille", r["famille"], FAMILLES)), "tableau": tableau, "bande": "", "pourquoi": pourquoi,
             "sources": "", "fiche": fiche, "params": p, "message": L.message()}

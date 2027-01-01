@@ -67,6 +67,12 @@ def dimension(valeurs, unite: str = "", nd: int = 0) -> str:
     return f"{t}{NBSP}{unite}" if unite else t
 
 
+def compte(n: int, mot: str, des: str = "") -> str:
+    """« 1 engin », « 3 plateaux » : un nombre et ce qu'il compte, accordé, jamais « engin(s) » (31/12/2026 ; la règle de l'écran,
+    ``api_web/commun.compte``, que le moteur ne charge pas). ``des`` : le pluriel, quand un « s » au bout ne suffit pas."""
+    return f"{n}{NBSP}{mot if n < 2 else des or mot + 's'}"
+
+
 def resultat(x, nd: int = 2) -> str:
     """Un RÉSULTAT à ``nd`` décimales : la virgule, les milliers à l'espace fine (« 1 234,50 » — reliquat 16 : l'espace
     ordinaire laissait la ligne se couper dans un nombre), le signe « − » (reliquat 38) ; « — » sans valeur. Une petite

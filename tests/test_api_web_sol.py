@@ -313,7 +313,7 @@ cas = {
                      "k non calculable"),
     "profil court": (fondation([[(3.0, "Argile ferme / raide", 30.0, 19.0)]], B=4.0, L=4.0, D=0.0), "c", "Profil trop court — k surestimé"),
     "pression nette nulle": (fondation(D=4.0, q=40.0), "x", "pression nette nulle"),
-    "plafond 6·B": (fondation([[(200.0, "Sable dense", 90.0, 8.0)]], B=2.0, L=2.0, D=0.0, q=5000.0, critere=10), "i", "Précision du site"),
+    "plafond 6·B": (fondation([[(200.0, "Sable dense", 90.0, 8.0)]], B=2.0, L=2.0, D=0.0, q=5000.0, critere=10), "i", "Calcul arrêté à son plafond, 6·B — k surestimé"),
     "encadré (M haut)": (None, "i", "vérifiée aux DEUX bornes"),
 }
 e_enc = copy.deepcopy(rv["etat"])
@@ -485,8 +485,8 @@ chk("les libellés du menu Méthode sont courts (29 caractères au plus — le p
 court = fondation([[(4.0, "Argile ferme / raide", 30.0, 19.0)]], B=2.0, L=2.0, D=2.0)
 rr = req(module="sol", action="calculer", etat=court)
 h = rr["resultat"]
-chk("profil trop court sous une assise profonde : la précision « D + 2,5·B = 7,0 m sous le TN » (le conseil de l'écran, 5 m, ne dit pas "
-    "d'où il se compte) ; le message GRAVE est posé sous le verdict, avant les lignes",
+chk("profil trop court sous une assise profonde : prolonger à « D + 2,5·B = 7,0 m sous le TN » (d'où cela se compte est dit) ; "
+    "le message GRAVE est posé sous le verdict, avant les lignes",
     "D + 2,5·B = 7,0 m sous le TN" in texte(h) and h.find("Profil trop court") < h.find('class="els"') and rr["resume"]["niveau"] == "c",
     texte(h)[:300])
 deux = fondation([[(2.0, "Limon (loess)", 22.0, 18.0), (30.0, "Sable dense", 70.0, 20.0)]] * 4, nappe_active=True, nappe=1.2, D=1.0)

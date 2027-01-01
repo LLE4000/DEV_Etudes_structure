@@ -13,8 +13,8 @@
    échappé partout ; le calcul et le résumé ne changent pas quand des fiches sont là ;
 4. la note PDF : après les planches, les pages « Justifications de la bibliothèque » (une ligne au sommaire), le titre
    et la valeur de chaque fiche s'y lisent (pdftotext) ; sans fiche, pas de page en plus ;
-5. la brique ``ndc_pdf.kit.table`` : la note garde-corps l'emploie (une source) ; celle des soudures, au gabarit A3
-   depuis NA4, le kit des notes acier — aucune copie locale du corps du tableau ;
+5. la brique ``ndc_pdf.kit.table`` : les fiches et les planches l'emploient (une source) ; les notes des soudures, du
+   garde-corps et du plancher, au gabarit A3, le kit des notes acier — aucune copie locale du corps du tableau ;
 6. mutations : une relecture laxiste (case hors du tableau, clé inconnue) fait rougir ; une cible qui ignore les classes
    du module aussi.
 
@@ -259,15 +259,18 @@ chk("le routeur rend la note à fiches (base 64)", rt["ok"] and rt["fichier"]["t
 # ============================================================================================ 5. la brique table du kit
 print("\n=== 5 · ndc_pdf.kit.table, une source")
 from ndc_pdf import kit as K  # noqa: E402
-src_gc = open(os.path.join(RACINE, "acier", "garde_corps", "note.py"), encoding="utf-8").read()
-src_sd = open(os.path.join(RACINE, "acier", "soudures", "note.py"), encoding="utf-8").read()
-import re  # noqa: E402
-# (NA4 5/7, 13/12/2026 — le harnais SUIT la note des soudures au gabarit A3 des notes acier, NA4 4/7 : ses tableaux sont
-#  ceux du kit A3 — acier/note_a3, ``Tableau`` —, plus kit.table ; pas de copie locale du corps du tableau non plus)
-chk("la note garde-corps appelle kit.table, celle des soudures (A3) le kit des notes acier : aucune copie locale du corps "
-    "du tableau",
-    callable(getattr(K, "table", None)) and re.search(r"\bKIT\.table\(", src_gc) and "from acier.note_a3" in src_sd
-    and "for cells in lignes:" not in src_gc and "for cells in lignes:" not in src_sd)
+# (01/01/2027 — la suite SUIT : la note du garde-corps, qui employait kit.table, est au gabarit A3 comme celles des soudures et du plancher)
+def source(*chemin):
+    with open(os.path.join(RACINE, *chemin), encoding="utf-8") as fh:
+        return fh.read()
+
+
+kits = [source("ndc_pdf", f) for f in ("styles.py", "figures.py")]
+a3 = [source(*d.split("/"), f) for d in ("acier/garde_corps", "acier/soudures", "plancher/charges") for f in ("note.py", "note_a3_textes.py")]
+chk("les fiches et les planches appellent kit.table ; les notes A3 du garde-corps, des soudures et du plancher, le kit des notes acier : aucune copie "
+    "locale du corps du tableau", callable(getattr(K, "table", None)) and all("import" in t and "table(d, fr," in t for t in kits)
+    and all("from acier.note_a3" in t for t in a3) and not any("for cells in lignes:" in t for t in kits + a3),
+    [("table(d, fr," in t) for t in kits] + ["from acier.note_a3" in t for t in a3])
 
 # ============================================================================================ 6. mutations
 print("\n=== 6 · Mutations")

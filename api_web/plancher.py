@@ -14,8 +14,8 @@ appui, profilé d'une filière) relancent le moteur pour chaque ligne, comme la 
 Ce que le plan cliquable de l'écran d'origine réglait à la souris (glisser un engin, un plateau, une filière, la cote
 L, le sens porteur, le nombre de hourdis, les fenêtres de chaque objet) se SAISIT ici dans le cadre Données : position
 x, y et rotation de chaque charge, répartiteur de chaque appui, élément, longueur, orientation et position de chaque
-filière ; le plan à l'échelle se redessine. La note PDF se fait sur le site (``telecharger``, api_web/note_cas.py) par le
-générateur validé de l'écran d'origine.
+filière ; le plan à l'échelle se redessine. La note PDF se fait sur le site (``telecharger``, api_web/note_cas.py), au
+gabarit A3 des notes acier (plancher/charges/note.py).
 
 L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des poutres — 12/11/2026) : à gauche la ligne
 du cas ouvert (son nom, la liste, copier, supprimer) et sept rubriques en accordéon, les mêmes numéros qu'avant (les
@@ -1109,18 +1109,17 @@ def resultat(etat: Dict) -> Dict:
 
 
 # ------------------------------------------------------------------ la note PDF
-# le générateur VALIDÉ de l'écran Streamlit (plancher/charges/note.py), deux pages par cas (api_web/note_cas.py) ; sa
-# page 2 reçoit l'échelle du plan de la page 1 ; l'identification imprimée est celle de la note du site (celle de chaque
-# cas dans l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
-NOTE = NC.Generateur("plancher.charges.note", "Charges sur plancher", lambda n1: (n1.echelle_plan,),
-                     ("plancher/charges/note.py", "plancher/charges/peintre.py"))
+# la note A3 (plancher/charges/note.py : la garde, puis une page par plancher, deux quand il porte beaucoup de charges) ; l'identification
+# imprimée est celle de la note du site (celle de chaque cas dans l'état, « identification », ne s'imprime pas et ne se montre plus)
+NOTE = NC.Generateur("plancher.charges.note", "Charges sur plancher",
+                     ("plancher/charges/note.py", "plancher/charges/note_a3_textes.py", "plancher/charges/note_a3_vues.py",
+                      "plancher/charges/peintre.py") + NC.KIT_A3)
 
 
 def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
-    """« note_pdf » : la note de calcul PDF de TOUTE la note (chaque cas, deux pages), faite par le générateur validé de
-    l'écran Streamlit ; ``infos`` : le nom, le chantier, l'indice et la date de la note du site. Un cas que le moteur ne
-    sait pas construire ou pas vérifier (l'écran le dit : « Donnée manquante : … », « Calcul impossible : … ») arrête la
-    note, avec le même message."""
+    """« note_pdf » : la note de calcul PDF de TOUTE la note (la garde, puis chaque cas) ; ``infos`` : le nom, le chantier, l'indice et la
+    date de la note du site. Un cas que le moteur ne sait pas construire ou pas vérifier (l'écran le dit : « Donnée manquante : … »,
+    « Calcul impossible : … ») arrête la note, avec le même message."""
     if quoi != "note_pdf":
         return None
     for i, cas in enumerate(etat["cas"]):

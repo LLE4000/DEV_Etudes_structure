@@ -1011,7 +1011,7 @@ faite se raye avec son commit.*
 trois sont à regarder (moins de 170). **Un seul est à reprendre : les assemblages métalliques**, où 4 332 lignes sont
 écrites deux fois ou plus (18 % du module, jusqu'à 2 808 lignes à gagner au plafond). Sur tout le site, les copies
 pèsent 3,7 % des lignes : le code ne se divisera pas par deux en le rangeant. Ce qui pèse, c'est ce que le site FAIT :
-vingt modules, chacun avec son calcul et son écran, quatorze avec une note PDF.
+vingt modules, chacun avec son calcul et son écran, quatorze avec une note PDF (les vingt depuis le 31/12/2026).
 
 | | Quoi | Gain attendu | Risque | Preuve | État |
 |---|---|---|---|---|---|
@@ -1037,6 +1037,55 @@ vu les photos et donné son accord.
 - Moins d'attente, aux mêmes résultats : « Proposer » du générateur SAF passe de 21,0 à 10,5 s, le choix d'un tube
   rectangulaire de 14,7 à 7,2 s, hors navigateur (`f671b690`, `c1d8c2f3` ; `mesures/2026-12-31_moins_d_attente.md`).
 
+**Le 31/12/2026, une troisième livraison** (branche `rs/six-notes`), à la demande du propriétaire :
+
+- les six notes PDF qui manquaient (`6b0c3c44`) : les vingt modules ont la leur ;
+- les tableaux des bibliothèques : au-dessus, seulement ce qui en ouvre un autre (`356c1aaf` ; E30 de
+  `CHARTE_ERGONOMIE.md`, `BIBLIOTHEQUES.md` § 11) ;
+- la mise en page des notes, relue sur un document unique qui en porte une de chaque module (E31 ; `CHARTE_GRAPHIQUE.md`,
+  § 8). Ce que cette relecture a proposé, et ce que le propriétaire a répondu le 01/01/2027 :
+  - le garde-corps et le plancher en A3, comme les notes de l'acier : **oui** — fait ;
+  - leurs textes de méthode, laissés à l'écran : **oui** — fait ;
+  - la même page de garde partout : **oui**, « à chaque fois » — fait ;
+  - le récapitulatif des notes de l'acier, qui continue dans la colonne suivante (choix du 12/12/2026) ou qui reste entier :
+    « je ne sais pas » — il reste comme il est ; une image des deux lui est envoyée, avec la mesure : sur 157 notes relevées,
+    5 le coupent (toutes des barres en acier), et le garder entier n'ajoute aucune page ;
+  - la courbe de la maturité, répétée sur la seconde page : **une seule fois** — fait, pour toutes les planches à figures ;
+  - les longs textes « Écarts relevés dans le classeur » des fondations de grues : **raccourcis** — fait.
+
+Une septième proposition, née de sa question du même jour : le fichier pour SCIA d'une dalle sur sol qui se soulève en
+combinaisons non linéaires d'office, et l'écran qui le dit (`docs/saf/GENERATEUR_SAF.md`). Réponse du 01/01/2027 : **plus
+tard**, et pas écrit à l'aveugle — le propriétaire enverra un fichier SAF qui porte des combinaisons non linéaires, sorti de
+SCIA ; c'est ce fichier-là qu'on lira et qu'on modifiera (« quand on importe, il y a toujours des bugs »).
+
+**Le contrôle de cette livraison** s'est fait en deux fois. Le propriétaire a donné son accord le 02/01/2027.
+
+- *Le 31/12/2026, les six notes et les bibliothèques* (`78c207ae`) : 301 suites vertes et les dix gardes des notes PDF.
+  Le robot, 114 morceaux et 9 043 contrôles : au premier passage, six rouges. Quatre sont des défauts des bibliothèques,
+  qu'il a TROUVÉS : le tableau des hourdis défilait au téléphone sans le montrer (deux contrôles), un choix était coupé
+  dans les enrobages, une phrase écrasée à la tablette. Deux sont des règles qu'il SUIT : une bibliothèque ne garde que
+  sa première colonne, le flambement a désormais un fichier. Corrigés dans `21ddb50f`.
+- *Le 01/01/2027, l'ensemble, points de lisibilité compris* (`50f1756f`, version `e120a035508c164f`) : 300 suites vertes
+  (21 613 contrôles), les dix gardes (663) et le robot, 114 morceaux et 9 043 contrôles, aucun rouge (en deux fois, la
+  machine ayant redémarré : 29 morceaux, puis les 85 autres, sur le même site). Des 3 260 notes PDF, comparées à celles
+  du site en ligne, 1 804 sont identiques à l'octet, 231 sont nouvelles et 1 225 changent de mise en page : 1 216
+  gardent leur nombre de pages, garde comprise, 8 en ont une de moins, une seule une de plus (elle tenait sur une page
+  et reçoit sa garde). 345 documents sont remplacés : les 240 textes figés de l'ancienne note A4 des garde-corps par une
+  grille plus courte, les autres parce que l'exemple qui les porte a changé.
+- *Les nombres* : douze modules gardent la forme de leur note. Leurs 1 184 notes changées, relues nombre par nombre, ne
+  perdent et ne changent aucune valeur calculée. Ne disparaissent que les valeurs citées par les longs textes raccourcis
+  des fondations de grues, et l'identifiant interne d'un châssis du SAF.
+
+Ce que ce travail a TROUVÉ sur le site en ligne, et corrigé :
+
+- garde-corps : une gorge de soudure de 0 mm, avec la platine latérale, arrêtait le calcul ; une phrase la refuse ;
+- plancher : la note écrivait « f à renseigner » pour une poutre du catalogue dont le calcul connaît la nuance ;
+- générateur SAF : la ligne « σ sans C2 » restait à l'écran pour une raideur de sol décochée ; le calcul était juste ;
+- taux d'armature et prix des grues : une dernière page pour une ou deux lignes.
+
+Quatre rouges étaient des tests à mettre à jour (la suite SUIT) : la règle des nombres ne connaissait pas encore les
+notes A3 du garde-corps (deux contrôles), et deux erreurs volontaires du SAF visaient un texte qui avait déménagé.
+
 **Ce qui revient au propriétaire.** Supprimer les anciennes branches et faire de `main` la branche de production chez
 Cloudflare (étape 6 ; `mesures/2026-12-29_branches.md`) ; A7 et A8 ; l'historique du classeur de départ de l'étude des
 cornières, retiré de la tête du dépôt le 30/12/2026 (`2e658cdb`) parce que le dépôt est public — le purger ou non ; la
@@ -1050,9 +1099,9 @@ tombées avec la migration.
    question 8 ; `PROJETS_EQUIPE.md`).
 2. **Chantiers et dossiers** : un nouvel écran, et une migration du format de la mémoire des notes — rien sans accord
    (§ 2 et question 7).
-3. **Les notes PDF qui manquent** : six modules sur vingt n'en ont pas — le flambement, la rigidité du sol, l'enrobage,
-   le tableau des armatures, le catalogue des profilés et les données béton. Lesquels en méritent une se voit avec le
-   bureau (§ 2). Le taux d'armature et la maturité du béton ont la leur depuis le 30/12/2026.
+3. ~~Les notes PDF qui manquent~~ : écrites le 31/12/2026, à la demande du propriétaire — le flambement, la rigidité du
+   sol, l'enrobage, le tableau des armatures, le catalogue des profilés et les données béton (`6b0c3c44`). Les vingt
+   modules ont la leur.
 4. **Ce que l'ancienne application faisait et que le site ne fait pas** (`MIGRATION_STREAMLIT.md`, § 8.3) : au catalogue,
    aux assemblages, à la rigidité du sol, aux poutres et aux dalles, aux charges sur plancher.
 5. **Les modèles de dimensionnement** par module (`MODELES_DIMENSIONNEMENT.md`, une proposition à trancher).

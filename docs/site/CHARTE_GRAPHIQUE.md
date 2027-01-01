@@ -104,7 +104,7 @@ agrandit la page à chaque saisie.
 *Le premier temps nommait douze marches et disait, à tort, que c'étaient les douze tailles les plus employées :
 13,5 px (29 règles) et 15 px (28), plus employées que 9, 20 et 26 px, restaient en dur. Nommées le 29/12/2026.*
 
-## 4. Ce qui reste écrit en dur : 82 écritures en dur
+## 4. Ce qui reste écrit en dur : 76 écritures en dur
 
 Le registre `tests/donnees/registres/charte_ecran.json` les compte, feuille par feuille, règle par règle. Il ne peut
 que RÉTRÉCIR : une écriture en dur de plus fait rougir `tests/test_charte_ecran.py`, et une entrée que les feuilles ne
@@ -112,14 +112,15 @@ portent plus aussi (l'outil le réécrit : `outils/charte_ecran.py --registre`).
 
 Elles étaient 180 après le premier temps. Le 29/12/2026, 63 sont parties sans rien changer à l'écran (les huit
 graisses, la famille, 52 tailles — 13,5 et 15 px, devenues des marches — et deux raccourcis écrits tout en jetons) ;
-puis 35 autres, après mesure au navigateur (ci-dessous). Les 82 qui restent, par nature :
+puis 35 autres, après mesure au navigateur (ci-dessous). Le 31/12/2026, six sont parties avec les commandes retirées
+des bibliothèques. Les 76 qui restent, par nature :
 
 | ce que c'est | nombre | exemple | ce qu'on en fait |
 |---|---:|---|---|
 | la règle générale des indices | 1 | `sub { font-size: max(.72em, 8px) }` | reste : c'est la règle |
-| un indice (`sub`) réglé à la main | 12 | 8,5 px ×7, 8 px ×2, 9,5 px, 7,5 px, 75 % | 2 tiennent une mise en page ; 10 pas vus par la mesure |
-| une taille entre deux marches | 14 | 9,5 px ×12, 14,5 px ×2 | 2 tiennent des rangées de puces, 2 le tableau des armatures ; 10 pas vues |
-| une feuille d'impression | 2 | 9,5 px ×2 | laissées : l'impression n'est pas mesurée |
+| un indice (`sub`) réglé à la main | 9 | 8,5 px ×4, 8 px ×2, 9,5 px, 7,5 px, 75 % | 1 tient une mise en page ; 8 pas vus par la mesure |
+| une taille entre deux marches | 12 | 9,5 px ×10, 14,5 px ×2 | 2 tiennent le tableau des armatures ; 10 pas vues |
+| une feuille d'impression | 1 | 9,5 px | laissée : l'impression n'est pas mesurée |
 | un titre ou un grand chiffre réglé pour son écran | 19 | 22 px ×5, 17 px ×4, 18 px ×4, 30 px ×2 | voulu : chacun est réglé pour son écran |
 | une taille tenue par une FORME | 23 | le pavé numérique (13), les initiales d'une pastille (10) | voulu : elle suit la touche ou le rond |
 | une taille calculée ou relative | 4 | `clamp(var(--t-mini-s), …, var(--t-texte-s))`, `.85em` | voulu : ses bornes lisent l'échelle |
@@ -137,11 +138,13 @@ d'avant et sur le site d'après, et comparé chaque boîte. Sur 63 réglages can
 
 - **35 sont rangés** (24 indices, 11 tailles) : vus par la mesure, et rien ne bouge de 6 px, aucun texte ne passe à
   la ligne, rien ne déborde ;
-- **6 restent parce qu'ils TIENNENT une mise en page** : sans eux, une ligne du tableau de contrôle des boulons passe
-  sur deux lignes au téléphone, les puces du volet « Affichage » changent de rangée, et le tableau des armatures
-  dépasse son cadre de 1 px sur un écran de 1440 px. Ce dernier cas, la mesure ne l'avait pas relevé : le parcours
-  complet au navigateur l'a trouvé le soir même, et les deux tailles en cause sont revenues à 9,5 px ;
-- **22 restent faute de mesure** : 2 règles d'impression, 20 que les gestes n'ont pas atteintes. Elles sont comptées.
+- **6 sont restés parce qu'ils TENAIENT une mise en page** : sans eux, une ligne du tableau de contrôle des boulons
+  passe sur deux lignes au téléphone, les puces du volet « Affichage » changeaient de rangée (trois réglages, partis
+  avec ce volet le 31/12/2026), et le tableau des armatures dépasse son cadre de 1 px sur un écran de 1440 px. Ce
+  dernier cas, la mesure ne l'avait pas relevé : le parcours complet au navigateur l'a trouvé le soir même, et les
+  deux tailles en cause sont revenues à 9,5 px ;
+- **22 sont restés faute de mesure** : 2 règles d'impression, 20 que les gestes n'ont pas atteintes. Trois sont parties
+  le 31/12/2026 avec ce qu'elles habillaient ; les 19 autres sont comptées.
 
 Les 19 titres et grands chiffres restent tels quels : chacun est réglé pour son écran, et les ranger sur trois marches
 changerait certains titres de 2 à 4 px. C'est un choix de dessin, à faire avec le propriétaire.
@@ -231,8 +234,8 @@ pixel (`mesures/2026-12-29_charte_pdf.md`).
 ### Les tailles, par gabarit
 
 Deux gabarits : la planche A4 (`ndc_pdf/styles.Style`, la note sur une page) et la note A3
-(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier) ; et une taille à part, celle des données du
-bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
+(`acier/note_a3/mise_en_page.py`, la note déroulée des modules en acier et des charges sur plancher) ; et une taille à
+part, celle des données du bandeau de deux notes d'assemblages (doubles cornières, plat d'âme).
 
 | Taille | Valeur | Ce qu'elle écrit |
 |---|---|---|
@@ -257,6 +260,28 @@ Jusqu'au 29/12/2026 la charte portait quatre tailles de plus, `ASM_TABLEAU`, `AS
 `ASM_FORMULE` (6,5, 5,6, 5,6 et 6 pt) : celles des tableaux de l'ancienne note A4 des assemblages, que le site
 n'imprime plus. Elles sont parties avec cette mise en page (migration, étape 5).
 
+### L'air d'une planche A4
+
+*31/12/2026, après la relecture d'une note de chaque module, côte à côte.*
+
+- **`AERATIONS`** (`ndc_pdf/styles.py`) : huit réglages, du plus aéré au plus serré — l'espace au-dessus d'un titre
+  (19 à 13 pt), celui qui suit une ligne « libellé, valeur » (3 à 0 pt), et si un verdict garde la ligne qu'il juge. Une
+  section prend le plus aéré qui n'AJOUTE aucune page à la mise en page d'avant, qui est le dernier des huit : une note ne
+  s'allonge donc jamais. Les notes des poutres, des dalles, du bois et du SAF s'en servent.
+- **Pas une page pour trois lignes** (01/01/2027, `Style.serrage`) : quand la dernière page d'une planche à figures ne
+  porte que quelques lignes (90 pt au plus), l'espace au-dessus de ses titres descend, de 19 à 11 pt, juste assez pour
+  qu'elles remontent ; sinon, rien ne bouge. La note du prix d'une grue fait de même au-dessus des lignes de
+  son détail (`prix_grues_rapport._tenir`, 0,3 à 0,9 pt), pour que « Ce qui est calculé » ne soit pas seul sur sa page ;
+  le filet d'une ligne reste sous ses lettres, il ne les traverse pas.
+- **Un verdict ne part plus seul en haut d'une colonne** : la ligne qu'il juge l'accompagne. Une explication en gris
+  reste avec la valeur qu'elle explique.
+- **Un dessin s'imprime une fois** (01/01/2027, `Style.suite_pleine`) : la page de suite d'une planche composée par
+  `ndc_pdf/figures.py` ne répète plus le panneau de gauche ; elle prend toute la largeur, en trois colonnes de 249 pt
+  au lieu de deux de 225 pt.
+- **`ECART_COL`** (7 pt, `ndc_pdf/kit.py`) : dans un tableau, un texte calé à gauche qui suit un nombre calé à droite
+  s'en écarte — moins, s'il fallait pour cela couper une ligne de plus (`ecart_col`). Les tableaux du kit A4, des notes A3
+  et de la note du plancher le lisent.
+
 ### Changer une chose
 
 - **La police du texte de toutes les notes** : `TEXTE`, avec `GRAS` et `ITALIQUE` qui vont ensemble. Le nom doit être
@@ -274,13 +299,20 @@ sauts de page. C'est un changement qui SE VOIT. Le témoin d'identité (`tests/t
 pixels de 4 941 notes) rougit, et c'est son rôle ; les gardes du corpus disent si un texte déborde ou en chevauche un
 autre. On regarde les notes avant de refaire leurs témoins.
 
-### Ce qui reste : 240 tailles écrites à l'appel
+### Ce qui reste : 183 tailles écrites à l'appel
 
-Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 240
-dans 20 fichiers, pour 32 valeurs (8 pt : 45 fois ; 7,6 pt : 22 ; 8,6 pt : 20 ; 6,6 pt : 15) — 323 dans 24 fichiers
-jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des notes des poutres et des
-dalles, et la page A4 des notes d'assemblages : `mesures/2026-12-29_notes_retirees_et_copies.md`), puis 275 dans 19
-jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin (`ndc_pdf/gabarit.py`).
+Un nombre passé juste après une police dans un appel de dessin — `d.t(x, y, texte, CHARTE.GRAS, 8.6)`. Il y en a 183
+dans 15 fichiers, pour 31 valeurs (8 pt : 33 fois ; 7,6 pt : 15 ; 8,6 pt : 12 ; 6,8 pt : 10). Elles ont diminué à chaque
+réunion de deux mises en page :
+
+- 323 dans 24 fichiers jusqu'au 29/12/2026, où deux anciennes mises en page sont parties avec leurs tailles (celle des
+  notes des poutres et des dalles, et la page A4 des notes d'assemblages :
+  `mesures/2026-12-29_notes_retirees_et_copies.md`) ;
+- 275 dans 19 jusqu'au 30/12/2026, où le bandeau d'état et le cartouche des notes A4 sont devenus UN dessin
+  (`ndc_pdf/gabarit.py`) ;
+- 240 dans 20 jusqu'au 01/01/2027, où les notes du garde-corps et du plancher sont passées dans la mise en page A3 de
+  l'acier (`acier/note_a3/`).
+
 Celles qui restent appartiennent à la mise en page d'UNE note : les nommer une à une ferait des dizaines de noms à un
 seul lecteur.
 Elles sont donc COMPTÉES, fichier par fichier, dans `tests/donnees/registres/charte_pdf.json` : ce registre ne peut
@@ -300,8 +332,9 @@ que rétrécir, et `python3 tests/test_charte_pdf.py --liste` les donne ligne pa
 
 ### Ce que cette charte ne gouverne pas encore
 
-- **les 240 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
-- **les interlignes et les couleurs** des notes : la mise en page est `ndc_pdf/styles.Style`, la palette, une seule,
+- **les 183 tailles écrites à l'appel** (ci-dessus) : avec les copies des notes qui restent à réunir ;
+- **les interlignes et les couleurs** des notes (l'air d'une planche mis à part, ci-dessus) : la mise en page est
+  `ndc_pdf/styles.Style`, la palette, une seule,
   est la classe `Encre` au pied du même fichier ;
 - **les tailles des textes des DESSINS** repris dans une note : elles viennent du dessin (attribut `font-size` du
   SVG), le même qu'à l'écran. Leur police, elle, est celle de la charte (`TEXTE`, `GRAS`).

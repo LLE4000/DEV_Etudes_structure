@@ -71,13 +71,8 @@ JUSTIFIES = {
     ("acier/garde_corps/formules.py", "<module>", "« L/x » symbolique"):
         "les GABARITS des formules du moteur (« H/x », « L/x », le gabarit d'une formule que le moteur évalue et dont la note "
         "imprime les valeurs) : le moteur n'importe pas api_web",
-    ("acier/garde_corps/methode.py", "<module>", "« L/{…} »"):
-        "le texte de méthode du DÉFAUT (x = FLECHE_X_DEFAUT), écrit par le moteur ; la note y écrit la limite SAISIE par "
-        "api_web/fleche.limite (methode.sections(…, fleche=…))",
     ("acier/garde_corps/etat.py", "controle_saisie", "« L/{…} »"):
         "le REFUS de la saisie x (« x doit dépasser 1 »), écrit par le moteur, qui n'importe pas api_web : il nomme la saisie",
-    ("acier/garde_corps/note.py", "Calcul.fleche_adm", "« L/x » symbolique"):
-        "la CLÉ du mode de flèche (« L/x » ou « mm », membres.methode_defaut) comparée : une valeur de choix, pas un texte",
     ("api_web/garde_corps.py", "_fleche_txt", "« L/x » symbolique"):
         "la CLÉ du mode de flèche (« L/x » ou « mm ») comparée : une valeur de choix, pas un texte",
     ("api_web/garde_corps.py", "formulaire", "« L/x » symbolique"):

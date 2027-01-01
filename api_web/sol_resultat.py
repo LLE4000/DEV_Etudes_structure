@@ -74,13 +74,17 @@ def _vtab(entetes: List[Tuple[str, bool]], lignes: List[List[str]], gov: int = -
     return f'<table class="vtab sol-vtab"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'
 
 
-def _groupe(titre: str, lignes: List[Dict], note: str = "") -> str:
-    n = f'<div class="sol-note">{note}</div>' if note else ""
-    return f'<div class="ck-g"><div class="ck-t">{titre}</div>{n}{C.lignes_fx(lignes)}</div>'
+# les formules d'une méthode : des groupes (titre, lignes, note), que la fenêtre (``_detail``) et la note PDF (note_sol) écrivent
+def _detail(groupes: List[tuple]) -> str:
+    def un(titre: str, lignes: List[Dict], note: str = "") -> str:
+        n = f'<div class="sol-note">{note}</div>' if note else ""
+        return f'<div class="ck-g"><div class="ck-t">{titre}</div>{n}{C.lignes_fx(lignes)}</div>'
+    return "".join(un(*g) for g in groupes)
 
 
-def _fx(parts: List[str], res: str) -> Dict:
-    return {"parts": parts, "res": res, "niveau": ""}
+def _fx(parts: List[str], res: str, **note) -> Dict:
+    """``note`` : ce que la note PDF fait de la ligne (``note_planches.formules`` : « dit », « mots »)."""
+    return {"parts": parts, "res": res, "niveau": "", **note}
 
 
 # ------------------------------------------------------------------ les calculs de la note (le moteur)
@@ -114,76 +118,89 @@ def _qnet(det: Dict) -> str:
     return f"{C.saisie(det['q_net_kPa'], 0, 2)} kPa"
 
 
-def _groupes_tassement(det: Dict, titre: str, p: Dict) -> str:
+def _tassement(det: Dict, titre: str, p: Dict) -> tuple:
     if not det["tranches"]:
-        return _groupe(titre, [_fx(["k", "q_net / w"], f"non calculé : {SM._texte_fr(det['convergence'])}")])
+        return (titre, [_fx(["k", "q_net / w"], f"non calculé : {SM._texte_fr(det['convergence'])}")])
     crit = p["crit"]
     lignes = []
     t = det["tranches"][-1]
     if det["convergence"].startswith("Δσ"):
         lignes.append(_fx(["z_infl", f"première profondeur au-delà de B où Δσ ≤ {SM._v(crit, 2)}·σ'_v0",
                            f"Δσ = {C.fr(t['delta_sigma'], 2)} ≤ {SM._v(crit, 2)} × {C.fr(t['sigma_v0_eff'], 2)} = "
-                           f"{C.fr(crit * t['sigma_v0_eff'], 2)} kPa"], f"{C.fr(det['z_influence'], 2)} m"))
+                           f"{C.fr(crit * t['sigma_v0_eff'], 2)} kPa"], f"{C.fr(det['z_influence'], 2)} m", dit=True))
     else:
-        lignes.append(_fx(["z_infl", f"arrêt : {SM._texte_fr(det['convergence'])}"], f"{C.fr(det['z_influence'], 2)} m"))
+        lignes.append(_fx(["z_infl", f"arrêt : {SM._texte_fr(det['convergence'])}"], f"{C.fr(det['z_influence'], 2)} m", dit=True))
     if det.get("h_sans_module", 0) > 1e-9:
         lignes.append(_fx(["w", "Σ Δσ_i·h_i / M_i"], f"non calculé : {C.fr(det['h_sans_module'], 2)} m sans module"))
-        return _groupe(titre, lignes, NOTE_DIFFUSION)
-    lignes.append(_fx(["w", "Σ Δσ_i·h_i / M_i", f"somme sur {len(det['tranches'])} tranches"], f"{C.fr(det['w_mm'], 2)} mm"))
+        return titre, lignes, NOTE_DIFFUSION
+    lignes.append(_fx(["w", "Σ Δσ_i·h_i / M_i", f"somme sur {len(det['tranches'])} tranches"], f"{C.fr(det['w_mm'], 2)} mm", mots=1))
     if det["w_m"] > 1e-12:
         lignes.append(_fx(["k", "q_net / w", f"{C.fr(det['q_net_kPa'], 1)} / {C.fr(det['w_m'], 5)}"],
                           f"{SM._kn(det['k_MNm3'])} kN/m³ = {SM._k(det['k_MNm3'])} MN/m³"))
-    return _groupe(titre, lignes, NOTE_DIFFUSION)
+    return titre, lignes, NOTE_DIFFUSION
+
+
+def groupes_sondage(r: Dict, p: Dict) -> List[tuple]:
+    """Les formules d'un sondage : la pression sous la semelle, le tassement au centre à chaque borne des modules, l'encadrement."""
+    det = r["detail"]
+    termes, _ = _sigma_d(r["bas"], r["D"])
+    if "sigma_v0_assise" not in det:                           # le moteur s'est arrêté avant (pression nette nulle…)
+        g1 = [_fx(["q_net", "max(q − σ_v0(D) ; 0)" if p["q_net"] else "q"], f"{_qnet(det)} — {SM._texte_fr(det['convergence'])}")]
+    else:
+        g1 = [_fx(["σ_v0(D)", "Σ γ·h au-dessus de l'assise", " + ".join(termes) or "0"], f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa")]
+        if p["q_net"]:
+            g1.append(_fx(["q_net", "max(q − σ_v0(D) ; 0)", f"{SM._v(p['q'])} − {C.saisie(det['sigma_v0_assise'], 0, 2)}"], _qnet(det)))
+        else:
+            g1.append(_fx(["q_net", "q (pression brute)"], _qnet(det)))
+    out = [("Pression sous la semelle", g1), _tassement(det, "Tassement au centre · borne basse des modules", p)]
+    if any(c.get("M_haut") and c["M_haut"] != c.get("M") for c in r["couches"]):
+        out.append(_tassement(r["zones"]["centre"]["detail_haut"], "Tassement au centre · borne haute des modules", p))
+    ok = r["k_haut"] > 0
+    return out + [("Encadrement", [_fx(["k_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['k_bas'], r['k_haut'])} MN/m³")),
+                                   _fx(["w_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['w_bas'], r['w_haut'], 1)} mm"))])]
+
+
+def positions(r: Dict) -> List[tuple]:
+    """w et k d'un sondage à chaque position de la semelle : (clé, libellé, w en mm, k en kN/m³, k en MN/m³), écrits."""
+    out = []
+    for pos, lab in SM.ST.POSITIONS.items():
+        z = r["zones"][pos]
+        ok = z["k_haut_MNm3"] > 0
+        out.append((pos, lab, SM._si(ok, SM._plage(z["w_bas_mm"], z["w_haut_mm"], 1)), SM._si(ok, SM._plage(z["k_bas_MNm3"] * 1000, z["k_haut_MNm3"] * 1000, 0)),
+                    SM._si(ok, SM._plage(z["k_bas_MNm3"], z["k_haut_MNm3"]))))
+    return out
+
+
+def tranches(f: Dict, r: Dict) -> List[List[str]]:
+    """Une tranche sur ``pas_tranches`` : z sous l'assise, Δσ, σ'v0, leur rapport, M, Δw, la couche."""
+    bornes = SM._bornes_natures(f, f["sondages"][r["index"]])
+    return [[C.fr(t["z_sous_assise"], 2), C.fr(t["delta_sigma"], 1), C.fr(t["sigma_v0_eff"], 1), "—" if not t["ratio"] else C.fr(t["ratio"], 2),
+             SM._M_tranche(t["M"], SM._saisi_a(bornes, t["z_sous_assise"] + r["D"])), C.fr(t["dw_mm"], 3), t["couche"] or "—"] for t in r["tranches_affichees"]]
 
 
 def _fenetre_sondage(f: Dict, r: Dict, p: Dict, ident: str) -> str:
-    det, deth = r["detail"], r["zones"]["centre"]["detail_haut"]
+    det = r["detail"]
     k_ = f["cotes"]
     cote = (f" (terrain {SM._c(SM._terrain(f, f['sondages'][r['index']]))}, assise {SM._c(k_['assise'])})" if k_["actif"] else "")
     hyps = [f"Semelle <b>{C.nb(p['B'])} × {C.nb(p['L'])} m</b>" + (" (B et L échangés)" if p["echange"] else "") + f" · assise D = {C.nb(r['D'])} m{cote}",
             f"q = {C.nb(p['q'])} kPa · pression {'nette' if p['q_net'] else 'brute'}",
             f"Nappe à {C.nb(p['nappe'])} m" if p["nappe"] is not None else "Sans nappe",
             f"Arrêt : Δσ ≤ {p['critere_pct']} % · σ'<sub>v0</sub>, au-delà de B, plafond 6·B"]
-    lignes = []
-    for pos, lab in SM.ST.POSITIONS.items():
-        z = r["zones"][pos]
-        ok = z["k_haut_MNm3"] > 0
-        lignes.append([C.esc(lab), "k = q<sub>net</sub> / w", SM._si(ok, f"{SM._plage(z['w_bas_mm'], z['w_haut_mm'], 1)} mm"),
-                       SM._si(ok, SM._plage(z["k_bas_MNm3"] * 1000, z["k_haut_MNm3"] * 1000, 0)), SM._si(ok, SM._plage(z["k_bas_MNm3"], z["k_haut_MNm3"]))])
+    ok = r["k_haut"] > 0
+    lignes = [[C.esc(lab), "k = q<sub>net</sub> / w", w if w == "—" else f"{w} mm", kn, mn] for _pos, lab, w, kn, mn in positions(r)]
     table = _vtab([("Position", False), ("Formule", False), ("w", True), ("k [kN/m³]", True), ("k [MN/m³]", True)], lignes,
                   gov=list(SM.ST.POSITIONS).index(f["position"]))
-    termes, _ = _sigma_d(r["bas"], r["D"])
-    if "sigma_v0_assise" not in det:                           # le moteur s'est arrêté avant (pression nette nulle…)
-        g1 = [_fx(["q_net", "max(q − σ_v0(D) ; 0)" if p["q_net"] else "q"], f"{_qnet(det)} — {SM._texte_fr(det['convergence'])}")]
-    else:
-        g1 = [_fx(["σ_v0(D)", "Σ γ·h au-dessus de l'assise", " + ".join(termes) or "0"], f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa")]
-    if "sigma_v0_assise" not in det:
-        pass
-    elif p["q_net"]:
-        g1.append(_fx(["q_net", "max(q − σ_v0(D) ; 0)", f"{SM._v(p['q'])} − {C.saisie(det['sigma_v0_assise'], 0, 2)}"], _qnet(det)))
-    else:
-        g1.append(_fx(["q_net", "q (pression brute)"], _qnet(det)))
-    detail = _groupe("Pression sous la semelle", g1) + _groupes_tassement(det, "Tassement au centre · borne basse des modules", p)
-    if any(c.get("M_haut") and c["M_haut"] != c.get("M") for c in r["couches"]):
-        detail += _groupes_tassement(deth, "Tassement au centre · borne haute des modules (M haut de l'import)", p)
-    ok = r["k_haut"] > 0
-    detail += _groupe("Encadrement", [_fx(["k_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['k_bas'], r['k_haut'])} MN/m³")),
-                                      _fx(["w_centre", "[min ; max] des deux bornes"], SM._si(ok, f"{SM._plage(r['w_bas'], r['w_haut'], 1)} mm"))])
-    tr, pas = r["tranches_affichees"], r["pas_tranches"]
     n = len(det.get("tranches") or [])
     pied = f'<div class="sol-note">Arrêt de l\'intégration : {SM._conv(r["convergence"])}.</div>'
-    if tr:
-        bornes = SM._bornes_natures(f, f["sondages"][r["index"]])
-        rows = [[C.fr(t["z_sous_assise"], 2), C.fr(t["delta_sigma"], 1), C.fr(t["sigma_v0_eff"], 1),
-                 "—" if not t["ratio"] else C.fr(t["ratio"], 2), SM._M_tranche(t["M"], SM._saisi_a(bornes, t["z_sous_assise"] + r["D"])),
-                 C.fr(t["dw_mm"], 3), C.esc(t["couche"] or "—")] for t in tr]
+    if n:
+        rows = [[*t[:-1], C.esc(t[-1])] for t in tranches(f, r)]
         pied += ('<div class="ck-sub">Les tranches (centre, borne basse des modules)</div>'
                  + DS.tableau("sol-tr", "", ["z sous assise [m]", "Δσ [kPa]", "σ'<sub>v0</sub> [kPa]", "Δσ/σ'<sub>v0</sub>", "M [MPa]",
-                                             "Δw [mm]", "couche"], rows, f"Une ligne sur {pas} — {n} tranches au total.", "ddddddg"))
+                                             "Δw [mm]", "couche"], rows, f"Une ligne sur {r['pas_tranches']} — {n} tranches au total.", "ddddddg"))
     if det.get("h_sans_module", 0) > 0:
         pied += C.message(f"{C.fr(det['h_sans_module'], 2)} m de profil sans module M n'ont pas été comptés : compléter ces couches.", True)
     sous = (f"k au centre = {SM._plage(r['k_bas'], r['k_haut'])} MN/m³" if ok else "k non calculé") + " · Boussinesq/Newmark, module oedométrique"
-    return _fenetre(ident, f"{C.esc(f.get('nom') or 'Fondation')} · sondage {C.esc(r['nom'])}", sous, hyps, table, detail, pied)
+    return _fenetre(ident, f"{C.esc(f.get('nom') or 'Fondation')} · sondage {C.esc(r['nom'])}", sous, hyps, table, _detail(groupes_sondage(r, p)), pied)
 
 
 def _fenetre_zonage(f: Dict, res: Dict) -> str:
@@ -194,8 +211,8 @@ def _fenetre_zonage(f: Dict, res: Dict) -> str:
         vals = [f"{C.esc(nm)} {SM._si(k['k_haut_MNm3'] > 0, SM._plage(k['k_bas_MNm3'], k['k_haut_MNm3']))}" for nm, k in ks]
         lignes.append([C.esc(z["libelle"]), " · ".join(vals), SM._si(z["k_haut"] > 0, SM._plage(z["k_bas"], z["k_haut"]))])
     table = _vtab([("Zone", False), ("Sondages [MN/m³]", False), ("k [MN/m³]", True)], lignes)
-    detail = _groupe("Zonage", [_fx(["k_zone", "[min des k bas ; max des k haut] sur les sondages calculés"], "par position")])
-    detail += _groupe("Pourquoi zoner", [_fx(["centre", "tasse plus que les bords"], "k plus faible au centre")])
+    detail = _detail([("Zonage", [_fx(["k_zone", "[min des k bas ; max des k haut] sur les sondages calculés"], "par position")]),
+                      ("Pourquoi zoner", [_fx(["centre", "tasse plus que les bords"], "k plus faible au centre")])])
     pied = f'<div class="sol-note">{WINKLER_RIVE}</div>'
     hyps = [f"Semelle <b>{C.nb(p['B'])} × {C.nb(p['L'])} m</b> · q = {C.nb(p['q'])} kPa", C.compte(len(_k_lus(res, res["position"])), "sondage calculé", "sondages calculés")]
     return _fenetre("s1", f"{C.esc(f.get('nom') or 'Fondation')} · zonage de la dalle", "sans module itératif sol-structure, la façon "
@@ -331,6 +348,25 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
             "replis": replis}
 
 
+def donnees_diffusion(f: Dict, r: Dict, nappe) -> Dict:
+    """Ce que dessine la diffusion d'un sondage : ses couches nommées comme dans le tableau, la nature de leurs modules."""
+    s = f["sondages"][r["index"]]
+    noms = [SS._nom_couche(x) for x in s["couches"] if R.lire_couche(x)["h"] > 0]
+    d = R.donnees_diffusion(dict(r, couches=[dict(x, nom=nm) for x, nm in zip(r["couches"], noms)]), r["D"], nappe)
+    SM._natures_bandes(d, f, s, r["D"])
+    return d
+
+
+def donnees_coupe(f: Dict, res: Dict, i: int) -> Dict:
+    """Ce que dessine la coupe : la semelle sur le profil du sondage ``i``, son résultat quand il en a un."""
+    p, s = res["parametres"], f["sondages"][i]
+    r = next((x for x in res["resultats"] if x["index"] == i), {})
+    return {"B": p["B"], "L": p["L"], "D": res["assises"][i], "q": p["q"], "q_net": r.get("q_net"), "nappe": p["nappe"],
+            "couches": [{"h": c["h"], "nom": SS._nom_couche(c), "M": c["M"], "M_haut": c.get("M_haut"), "M_saisi": SM._module_saisi(f, s, j)}
+                        for j, c in enumerate(s["couches"]) if c["h"] > 0],
+            "z_infl": r.get("z_infl"), "tronque": r.get("tronque", False), "nom": s["nom"]}
+
+
 def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
     res = c["res"]
     p = res["parametres"]
@@ -392,20 +428,11 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
     s_t = f["sondages"][f["trace"]]
     r_t = next((r for r in rs if r["index"] == f["trace"]), rs[0] if rs else None)
     if r_t is not None:
-        noms = [SS._nom_couche(x) for x in f["sondages"][r_t["index"]]["couches"] if R.lire_couche(x)["h"] > 0]
-        d = R.donnees_diffusion(dict(r_t, couches=[dict(x, nom=nm) for x, nm in zip(r_t["couches"], noms)]), r_t["D"], p["nappe"])
-        SM._natures_bandes(d, f, f["sondages"][r_t["index"]], r_t["D"])
         vues.append({"cle": "diffusion", "titre": f"Diffusion · {r_t['nom']}", "court": "Diffusion",
-                     "svg": DS.ecran(DS.diffusion, "sol_dif", d, f"{r_t['nom']} — {SM.ST.POSITIONS['centre'].lower()}"),
+                     "svg": DS.ecran(DS.diffusion, "sol_dif", donnees_diffusion(f, r_t, p["nappe"]), f"{r_t['nom']} — {SM.ST.POSITIONS['centre'].lower()}"),
                      "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère"})
-    couches = [{"h": c_["h"], "nom": SS._nom_couche(c_), "M": c_["M"], "M_haut": c_.get("M_haut"), "M_saisi": SM._module_saisi(f, s_t, j)}
-               for j, c_ in enumerate(s_t["couches"]) if c_["h"] > 0]
-    r_s = r_t if (r_t is not None and r_t["index"] == f["trace"]) else None
     vues.append({"cle": "coupe", "titre": f"Coupe · {s_t['nom']}", "court": "Coupe",
-                 "svg": DS.ecran(DS.coupe, "sol_coupe", {"B": p["B"], "L": p["L"], "D": res["assises"][f["trace"]], "q": p["q"],
-                                               "q_net": r_s["q_net"] if r_s else None, "nappe": p["nappe"], "couches": couches,
-                                               "z_infl": r_s["z_infl"] if r_s else None, "tronque": r_s["tronque"] if r_s else False,
-                                               "nom": s_t["nom"]}),
+                 "svg": DS.ecran(DS.coupe, "sol_coupe", donnees_coupe(f, res, f["trace"])),
                  "legende": "à l'échelle · profondeurs sous le terrain naturel"})
     if r_t is not None:
         kb = R.k_fonction_B(r_t["bas"], r_t["haut"], p["B"], p["L"], p["q"], r_t["D"], p["nappe"], p["crit"])
@@ -447,6 +474,11 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
 
 
 # ------------------------------------------------------------------ modes 3 à 6 : le résultat
+def groupes_rapide(x: Dict) -> List[tuple]:
+    return [("Loi de Winkler", [_fx(["k", "q / w", f"{SM._v(x['q'])} / {SM._v(x['w'] / 1000.0, DS.SAISIE + 3)}"],
+                                    f"{C.fr(x['k_kNm3'], 0)} kN/m³ = {SM._k(x['k_MNm3'])} MN/m³")])]
+
+
 def _resultat_rapide(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     x = c["x"]
     q, w, k = x["q"], x["w"], x["k_kNm3"]
@@ -459,13 +491,26 @@ def _resultat_rapide(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     bloc = SM.BLOC(0, "Loi de Winkler", "inc", "k = q / w", f"q = {C.nb(q)} kPa · w = {C.nb(w)} mm", rows, theme=True)
     html = verdict + f'<div class="et-blocs">{bloc}</div>' + C.message("Valable si w provient d'un vrai calcul de tassement, pour cette "
                                                                        "fondation et cette charge.")
-    detail = _groupe("Loi de Winkler", [_fx(["k", "q / w", f"{SM._v(q)} / {SM._v(w / 1000.0, DS.SAISIE + 3)}"], f"{C.fr(k, 0)} kN/m³ = {SM._k(x['k_MNm3'])} MN/m³")])
     table = _vtab([("Grandeur", False), ("Formule", False), ("Valeur", True)],
                   [["k", "q / w", f"{C.fr(k, 0)} kN/m³"], ["k", "k / 1 000", f"{SM._k(x['k_MNm3'])} MN/m³"]], gov=1)
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · k = q / w", "un tassement déjà calculé", [f"q = {C.nb(q)} kPa",
-                     f"w = {C.nb(w)} mm"], table, detail)
+                     f"w = {C.nb(w)} mm"], table, _detail(groupes_rapide(x)))
     vues = [{"cle": "winkler", "titre": "Loi de Winkler", "court": "q = k·w", "svg": DS.ecran(DS.droite_qw, "sol_qw", x), "legende": "q = k·w"}]
     return html, volet, vues, f"q = {C.nb(q)} kPa · w = {C.nb(w)} mm"
+
+
+def groupes_theories(t: Dict) -> List[tuple]:
+    E, B, nu, tas = t["E"], t["B"], t["nu"], t["tassement"]
+    a = 1 - nu * nu
+    g = [_fx(["M", "E·(1 − ν) / ((1 + ν)·(1 − 2ν))", f"{SM._v(E)} × (1 − {SM._v(nu)}) / ((1 + {SM._v(nu)}) × (1 − 2 × {SM._v(nu)}))"], f"{C.fr(t['M'], 2)} MPa")]
+    g2 = [_fx(["w", "Σ Δσ_i·h_i / M", f"sol homogène de 60 m, q = 150 kPa brute, {len(tas['tranches'])} tranches"], f"{C.fr(tas['w_mm'], 2)} mm", mots=1)]
+    if tas["w_m"] > 1e-12:
+        g2.append(_fx(["k", "q / w", f"150 / {C.fr(tas['w_m'], 5)}"], f"{SM._k(tas['k_MNm3'])} MN/m³"))
+    g3 = [_fx(["k_rigide", "E / (B·(1 − ν²)·0,88)", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)} × 0,88)"], f"{SM._k(t['methodes'][1]['k'])} MN/m³"),
+          _fx(["k_souple", "E / (B·(1 − ν²)·1,12)", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)} × 1,12)"], f"{SM._k(t['methodes'][2]['k'])} MN/m³"),
+          _fx(["k_Vesić", "E / (B·(1 − ν²))", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)})"], f"{SM._k(t['methodes'][3]['k'])} MN/m³"),
+          _fx(["k_v4", "E / (2B)", f"{SM._v(E)} / (2 × {SM._v(B)})"], f"{SM._k(t['methodes'][4]['k'])} MN/m³")]
+    return [("Module oedométrique", g), ("Tassement calculé (retenu)", g2), ("Formules élastiques (massif homogène semi-infini)", g3)]
 
 
 def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
@@ -488,22 +533,11 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                         f"semelle {C.saisie(B, 1)}×{C.saisie(L, 1)} m, "
                         f"q = {C.fr(t['q'], 0)} kPa. La dernière ligne est la formule de la version 4 : elle donne exactement E/(2B), donc un "
                         "résultat piloté par la règle des 2B et non par le sol — d'où le facteur 2 à 2,5 d'écart."))
-    a = 1 - nu * nu
-    g = [_fx(["M", "E·(1 − ν) / ((1 + ν)·(1 − 2ν))", f"{SM._v(E)} × (1 − {SM._v(nu)}) / ((1 + {SM._v(nu)}) × (1 − 2 × {SM._v(nu)}))"], f"{C.fr(M, 2)} MPa")]
-    g2 = [_fx(["w", "Σ Δσ_i·h_i / M", f"sol homogène de 60 m, q = 150 kPa brute, {len(tas['tranches'])} tranches"], f"{C.fr(tas['w_mm'], 2)} mm")]
-    if tas["w_m"] > 1e-12:
-        g2.append(_fx(["k", "q / w", f"150 / {C.fr(tas['w_m'], 5)}"], f"{SM._k(tas['k_MNm3'])} MN/m³"))
-    g3 = [_fx(["k_rigide", "E / (B·(1 − ν²)·0,88)", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)} × 0,88)"], f"{SM._k(t['methodes'][1]['k'])} MN/m³"),
-          _fx(["k_souple", "E / (B·(1 − ν²)·1,12)", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)} × 1,12)"], f"{SM._k(t['methodes'][2]['k'])} MN/m³"),
-          _fx(["k_Vesić", "E / (B·(1 − ν²))", f"{SM._v(E)} / ({SM._v(B)} × {SM._v(a, 4)})"], f"{SM._k(t['methodes'][3]['k'])} MN/m³"),
-          _fx(["k_v4", "E / (2B)", f"{SM._v(E)} / (2 × {SM._v(B)})"], f"{SM._k(t['methodes'][4]['k'])} MN/m³")]
-    detail = (_groupe("Module oedométrique", g) + _groupe("Tassement calculé (retenu)", g2)
-              + _groupe("Formules élastiques (massif homogène semi-infini)", g3))
     table = _vtab([("Méthode", False), ("Domaine", False), ("k [MN/m³]", True)],
                   [[C.esc(m["nom"]), C.esc(m["domaine"]), SM._k(m["k"])] for m in t["methodes"]], gov=0)
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · théories comparées", "un ordre de grandeur, jamais la valeur retenue",
                      [f"E = {C.nb(E)} MPa", f"ν = {C.nb(nu)}", f"B × L = {C.nb(B)} × {C.nb(L)} m", "q = 150 kPa (brute)",
-                      "critère 20 %, assise au TN"], table, detail)
+                      "critère 20 %, assise au TN"], table, _detail(groupes_theories(t)))
     vues = [{"cle": "theories", "titre": "Théories comparées", "court": "Comparaison", "svg": DS.ecran(DS.theories, "sol_th", t),
              "legende": "k en MN/m³"}]
     d = R.donnees_diffusion({"detail": dict(tas, critere_pct=20), "couches": [{"h": 60.0, "gamma": 19.0, "M": M, "nom": "sol homogène"}]},
@@ -512,6 +546,15 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                  "svg": DS.ecran(DS.diffusion, "sol_th_dif", d, "sol homogène — centre"),
                  "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère"})
     return html, volet, vues, f"E = {C.nb(E)} MPa · {C.nb(B)} × {C.nb(L)} m · ν = {C.nb(nu)}"
+
+
+def groupes_abaque(a: Dict) -> List[tuple]:
+    B, w = a["B"], a["w_ref"]
+    fs, fa = ((B + 0.30) / (2.0 * B)) ** 2, 0.30 / B
+    return [("Correction de taille (Terzaghi 1955)",
+             [_fx(["k_sable", "k_plaque·((B + 0,30) / (2B))²", f"k_plaque × (({SM._v(B)} + 0,30) / (2 × {SM._v(B)}))²"], f"k_plaque × {C.fr(fs, 4)}"),
+              _fx(["k_argile", "k_plaque·0,30 / B", f"k_plaque × 0,30 / {SM._v(B)}"], f"k_plaque × {C.fr(fa, 4)}")]),
+            ("Pression pour le tassement de référence", [_fx(["q", "k·w_réf", f"k × 1 000 × {SM._v(w)} / 1 000"], "kPa")])]
 
 
 def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
@@ -534,16 +577,11 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                                 "choisie. Utiliser la valeur de plaque pour une fondation réelle surestime k d'un facteur 3 à 30.")
             + f'<div class="et-blocs">{bloc}</div>'
             + C.message("Un abaque reste un ordre de grandeur : la méthode « Sondage CPT » calcule la valeur pour le sol et la fondation."))
-    fs, fa = ((B + 0.30) / (2.0 * B)) ** 2, 0.30 / B
-    detail = (_groupe("Correction de taille (Terzaghi 1955)",
-                      [_fx(["k_sable", "k_plaque·((B + 0,30) / (2B))²", f"k_plaque × (({SM._v(B)} + 0,30) / (2 × {SM._v(B)}))²"], f"k_plaque × {C.fr(fs, 4)}"),
-                       _fx(["k_argile", "k_plaque·0,30 / B", f"k_plaque × 0,30 / {SM._v(B)}"], f"k_plaque × {C.fr(fa, 4)}")])
-              + _groupe("Pression pour le tassement de référence", [_fx(["q", "k·w_réf", f"k × 1 000 × {SM._v(w)} / 1 000"], "kPa")]))
     lignes = [[C.esc(x["type"]), C.esc(x["nature"]), f"{DS.nombre(x['kp_min'], 0)} – {DS.nombre(x['kp_max'], 0)}", f"{C.fr(x['k_bas'], 1)} – {C.fr(x['k_haut'], 1)}",
                f"{C.fr(x['q_bas'], 0)} – {C.fr(x['q_haut'], 0)}"] for x in a["lignes"]]
     table = _vtab([("Type de sol", False), ("Nature", False), ("k plaque", True), (f"k pour B = {C.fr(B, 1)} m", True), ("q pour w réf [kPa]", True)], lignes)
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · abaque des sols", "correction de taille sans correction de forme (L "
-                     "n'entre pas dans la correction)", [f"B = {C.nb(B)} m", f"w<sub>réf</sub> = {C.nb(w)} mm"], table, detail)
+                     "n'entre pas dans la correction)", [f"B = {C.nb(B)} m", f"w<sub>réf</sub> = {C.nb(w)} mm"], table, _detail(groupes_abaque(a)))
     rows_t = [[C.esc(x["categorie"]), C.esc(x["type"]), C.fr(x["gamma"], 1), f"{C.fr(x['M_min'], 0)} – {C.fr(x['M_max'], 0)}" if x["M_min"] else "—",
                f"{DS.nombre(x['kp_min'], 0)} – {DS.nombre(x['kp_max'], 0)}", f"{C.fr(x['k_bas'], 1)} – {C.fr(x['k_haut'], 1)}",
                f"{C.fr(x['q_bas'], 0)} – {C.fr(x['q_haut'], 0)}"] for x in a["lignes"]]
@@ -556,6 +594,16 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                                                "ggddddd")),
              "legende": "les catégories de sol, leur M et le k de plaque, corrigé pour la largeur B"}]
     return html, volet, vues, f"B = {C.nb(B)} m · w<sub>réf</sub> = {C.nb(w)} mm"
+
+
+def groupes_plat(p: Dict) -> List[tuple]:
+    g = [_fx(["h_c", "α·min(B ; L)", f"{SM._v(p['alpha'])} × min({SM._v(p['B'])} ; {SM._v(p['L'])})"], f"{C.fr(p['hc_m'] * 1000, 1)} mm"),
+         _fx(["k_c", "E_c / h_c", f"{SM._v(p['E'])} × 10⁶ / {SM._v(p['hc_m'], 5)}"], f"{C.fr(p['kc'] / 1000.0, 0)} MN/m³")]
+    if p["mortier"]:
+        g.append(_fx(["k_g", "E_g / t_g", f"{SM._v(p['Eg'])} × 10⁶ / {SM._v(p['tg_m'], DS.SAISIE + 3)}"], f"{C.fr(p['kg'] / 1000.0, 0)} MN/m³"))
+        g.append(_fx(["k_eq", "1 / (1/k_c + 1/k_g)", f"1 / (1/{C.fr(p['kc'] / 1000.0, 0)} + 1/{C.fr(p['kg'] / 1000.0, 0)})"],
+                     f"{C.fr(p['keq'] / 1000.0, 0)} MN/m³"))
+    return [("Compression 1D du contact", g)]
 
 
 def _resultat_plat(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
@@ -574,13 +622,6 @@ def _resultat_plat(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     rows += _ligne("Contact", "béton et mortier en série" if p["mortier"] else "béton seul", f"{C.fr(keq / 1000.0, 0)} MN/m³", "s0", True)
     bloc = SM.BLOC(0, "Raideur du contact", "inc", "k = E / h", "compression 1D du contact", rows, theme=True)
     html = verdict + f'<div class="et-blocs">{bloc}</div>'
-    g = [_fx(["h_c", "α·min(B ; L)", f"{SM._v(p['alpha'])} × min({SM._v(p['B'])} ; {SM._v(p['L'])})"], f"{C.fr(p['hc_m'] * 1000, 1)} mm"),
-         _fx(["k_c", "E_c / h_c", f"{SM._v(p['E'])} × 10⁶ / {SM._v(p['hc_m'], 5)}"], f"{C.fr(p['kc'] / 1000.0, 0)} MN/m³")]
-    if p["mortier"]:
-        g.append(_fx(["k_g", "E_g / t_g", f"{SM._v(p['Eg'])} × 10⁶ / {SM._v(p['tg_m'], DS.SAISIE + 3)}"], f"{C.fr(p['kg'] / 1000.0, 0)} MN/m³"))
-        g.append(_fx(["k_eq", "1 / (1/k_c + 1/k_g)", f"1 / (1/{C.fr(p['kc'] / 1000.0, 0)} + 1/{C.fr(p['kg'] / 1000.0, 0)})"],
-                     f"{C.fr(keq / 1000.0, 0)} MN/m³"))
-    detail = _groupe("Compression 1D du contact", g)
     lignes = [["k<sub>c</sub>", "E<sub>c</sub> / h<sub>c</sub>", f"{C.fr(p['kc'] / 1000.0, 0)}"]]
     if p["mortier"]:
         lignes += [["k<sub>g</sub>", "E<sub>g</sub> / t<sub>g</sub>", f"{C.fr(p['kg'] / 1000.0, 0)}"],
@@ -590,7 +631,7 @@ def _resultat_plat(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     if p["mortier"]:
         hyps.append(f"mortier t<sub>g</sub> = {C.nb(p['tg'])} mm · E<sub>g</sub> = {C.nb(p['Eg'])} GPa")
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · plat en béton", "contact assimilé à une compression 1D : k = E / h<sub>c</sub>",
-                     hyps, table, detail)
+                     hyps, table, _detail(groupes_plat(p)))
     vues = [{"cle": "plat", "titre": "Plat en béton", "court": "Coupe", "svg": DS.ecran(DS.plat, "sol_plat", p), "legende": "à l'échelle · mm"}]
     return html, volet, vues, f"plat {C.nb(p['B'])} × {C.nb(p['L'])} mm · α = {C.nb(p['alpha'])} · E<sub>c</sub> = {C.nb(p['E'])} GPa"
 

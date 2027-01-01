@@ -93,8 +93,11 @@ EFFORTS_PLANCHER = r"charges/#/(?:P(?:/#)?|p|q)|plancher/q_presentes"
 # que la garde ne sonde pas. L'écran écrit, lui, la saisie telle que saisie jusque dans ses substitutions (``_v``,
 # api_web/corniere.py) ; la saisie RELUE (tableaux, en-têtes, dessins, hypothèses) s'écrit telle que saisie partout.
 EFFORTS_CORNIERE = r"R|R_ELU"
+# les CHARGES saisies du garde-corps (01/01/2027, sa note en A3) : la substitution de ses chapitres (« = 0,5 × 900/10³ ») est celle de la
+# charge qui GOUVERNE — q_h au départ, q_r ou q_v sous leurs sondes ; la saisie RELUE est au tableau des charges (« 0,625 kN/m² »)
+EFFORTS_GARDE_CORPS = r"charges/q[hvr]"
 EFFORTS_SUBSTITUES = (("profil", EFFORTS_PROFIL), ("assemblages", EFFORTS_ASSEMBLAGES), ("plancher", EFFORTS_PLANCHER),
-                      ("soudures", EFFORTS_SOUDURES), ("corniere", EFFORTS_CORNIERE))
+                      ("soudures", EFFORTS_SOUDURES), ("corniere", EFFORTS_CORNIERE), ("garde_corps", EFFORTS_GARDE_CORPS))
 # le voisinage d'une substitution : le nombre PRIS DANS UNE FORMULE NUMÉRIQUE, lié par un opérateur (/ × + −, ou le « · »
 # collé) à un AUTRE NOMBRE. Resserrée le 19/12/2026 (lot DH, étape 4, P8 — reliquat 44) : l'ancienne règle (un opérateur,
 # « ( » ou « ; » d'un côté, un opérateur de l'autre) excusait aussi « efforts (⟦⟧) », le dernier terme d'un couple
@@ -264,10 +267,6 @@ JUSTIFIES = [
 
 # (lot DH, étape 5, S3 point 4 ; reliquat 54) les trois derniers lieux du registre qui ne sont PAS des relectures, chacun par son NOM
 JUSTIFIES += [
-    ("garde_corps", "methode/fleche_val", r"^$",
-     "un TAUX, seul dans la case η d'un tableau de la note (« CHS 48,3×2,5 · 2,82 · 100 % ») : η = w·x/(H + d_h) est proportionnel à "
-     "x, il en suit les sondes ; écrit en % entier comme tout taux, ce n'est pas la limite (H + d_h)/x relue — elle s'écrit « /100,125 »",
-     r"^⟦⟧ ?%$"),
     ("saf", "dalle/Ly", r"^$",
      "la cote de l'AUTRE côté de la dalle (L_x = 10,00 m) sur les cartes des moments de la note : chaque cote de L_y s'écrit "
      "exactement, à une autre place du même dessin (``nommer_les_seuls`` le compte)", r"^⟦⟧ \(la saisie, exacte, à une autre place\)$"),

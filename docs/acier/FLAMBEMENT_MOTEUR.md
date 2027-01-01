@@ -141,7 +141,7 @@ courbe et le même f_y. Saisies absurdes refusées proprement ; dessins lisibles
   les barres à inertie variable ;
 - l'option du §6.3.1.2(4) qui permet de **négliger** le flambement si N_Ed/N_cr ≤ 0,04 : non employée (côté sûr ; χ
   vaut de toute façon 1 pour λ̄ ≤ 0,2, ce que le résultat signale) ;
-- la note PDF (hors périmètre du site, bouton grisé).
+- ~~la note PDF~~ : faite le 31/12/2026 (§ 12).
 
 ## 5. Points à trancher par le bureau
 
@@ -360,3 +360,12 @@ dont chaque ligne se refait, le sélecteur, les dessins).
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 12. La note PDF (31/12/2026, `api_web/note_flambement.py`)
+
+Après la garde — le sommaire, le verdict et le taux de chaque barre —, une planche A4 paysage par barre. À gauche : la
+section cotée et les deux plans de flambement, puis les données. À droite : la section — sa classe, sa résistance —, le
+flambement autour de chaque axe, celui par torsion d'un I ou d'un H, chacun avec ses formules, leurs valeurs, puis ce
+qu'il compare (« N_Ed = 900 kN ≤ N_b,z,Rd = 1 231,1 kN ») et son taux ; les hypothèses à la fin. Une barre que le calcul
+refuse s'imprime avec le motif, à sa place. Preuves : `tests/test_notes_planches.py`, et les gardes des notes
+(`docs/TESTS.md`).

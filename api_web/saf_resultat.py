@@ -55,6 +55,12 @@ def reactions_manquantes(m: Dict) -> str:
     return "réactions toutes nulles" if m["jeux"] else "réactions à saisir"
 
 
+def resultats_lus(el: Dict, par_k: List[Dict]) -> List[Dict]:
+    """Les résultats des k que σ, les efforts et la carte LISENT : ceux cochés « SCIA », tous si aucun n'est coché."""
+    scia = set(PR.k_scia(el))
+    return [r for r in par_k if r["k"] in scia] or list(par_k)
+
+
 def synthese(el: Dict, calc: Dict) -> Dict:
     """Ce que le calcul dit d'une fondation :
     {"niveau" (p, f, r ; n : pas de réactions ; x : pas de calcul), "taux" (σ max / limite, ou None), "phrase" (texte),
@@ -66,8 +72,7 @@ def synthese(el: Dict, calc: Dict) -> Dict:
     par_k = calc["par_k"]
     if par_k is None:
         return {"niveau": "x", "taux": None, "phrase": calc["refus"] or "Calcul impossible", "limite": limite, "r_vue": None}
-    scia = set(PR.k_scia(el))
-    retenus = [r for r in par_k if r["k"] in scia] or par_k
+    retenus = resultats_lus(el, par_k)
     gov = retenus[V.premier_max([r["sigma_max"] for r in retenus])]          # (à égalité, le premier : le même partout)
     pp = not calc["modele"]["cas"]
     taux = gov["sigma_max"] / limite
@@ -100,8 +105,7 @@ def selection(el: Dict, calc: Dict) -> Tuple[List[Dict], Optional[str]]:
     if vue["k"] is not None:
         ks = [r for r in par_k if abs(r["k"] - vue["k"]) < 1e-9]
     else:
-        scia = set(PR.k_scia(el))
-        ks = [r for r in par_k if r["k"] in scia] or list(par_k)
+        ks = resultats_lus(el, par_k)
     noms = [c["nom"] for c in (ks[0]["cas"] if ks else [])]
     return ks, (vue["cas"] if vue["cas"] in noms else None)
 
@@ -495,7 +499,7 @@ def hypotheses(el: Dict, calc: Dict, s: Dict) -> List[str]:
 
 def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
     lignes = []
-    scia = set(PR.k_scia(el))
+    scia, lus = set(PR.k_scia(el)), {r["k"] for r in resultats_lus(el, calc["par_k"])}
     for r in calc["par_k"]:
         pire = r["cas"][V.premier_max([c["sigma_max"] for c in r["cas"]])]
         t = r["sigma_max"] / s["limite"]
@@ -507,7 +511,7 @@ def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
                 + C.ligne_fx(["surface décollée sans C2"], f'{C.fr(z["decolle"], 1)}{N}%', classe="")) if z else ""
     detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div>'
                      + C.ligne_fx(["tassement max"], f'{C.fr(r["w_max"], 2)}{N}mm', classe="") + C.ligne_fx(["surface décollée"], f'{C.fr(r["decolle"], 1)}{N}%', classe="")
-                     + leve(s["sans_c2"] and r["sans_c2"])
+                     + leve(s["sans_c2"] and r["k"] in lus and r["sans_c2"])      # (le calcul gardé peut en porter d'un k décoché depuis)
                      + C.ligne_fx(["itérations"], str(max(c["iterations"] for c in r["cas"])), classe="")
                      + C.ligne_fx(["écart d'équilibre"], f'{C.fr(r["ecart_equilibre"] * 100, 4)}{N}%', classe="") + "</div>" for r in calc["par_k"])
     return C.fenetre_calcul("s0", "Vérification rapide", "la contrainte de contact maximale de chaque raideur de sol", hypotheses(el, calc, s), lignes, detail,

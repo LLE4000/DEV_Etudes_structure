@@ -82,10 +82,17 @@ l'accueil. Le cahier des charges (15/11/2026) est hors du dépôt, avec ses fich
   questions, réglages, historique ; la case choisie (revenir au prix du loueur, marquer à vérifier, motif).
 - Page Fondations : grille (sans / avec démolition), détail d'une case (bande min–max, chantiers, valider, écarter,
   corriger, revenir au calcul automatique).
-- Rapport PDF d'une grue et du projet ; présentation « ? » ; liste « À faire ».
+- Rapport PDF d'une grue et du projet ; présentation « ? » ; liste « À faire ». *(Révision du 31/12/2026)* le total se lit
+  sur la première page : l'encadré « Ce qui est calculé » est passé au pied, en petit, sur deux colonnes ; les prix
+  forcés et les points d'attention se rangent côte à côte quand ils sont courts ; l'unité et la source d'une ligne ne
+  touchent plus le nombre qui les précède. Le rapport d'une grue courante passe de deux pages à une.
 
 ## 6. L'échange annuel avec les loueurs (§ 7, lot du 15/11/2026)
 
+- *(01/01/2027)* Les deux rapports commencent par la page de garde des notes du site : le projet, la date, l'indice, puis une
+  ligne par grue avec l'état de ses prix et sa page (et « Synthèse du projet » pour le rapport du projet). Un titre de bloc
+  (« Hypothèses », « Détail du prix »…) est plus près de ce qu'il annonce que du bloc du dessus : 19 pt et 12 pt, au lieu
+  de 14 et 16 ; aucun des 17 rapports d'essai ne gagne une page.
 - **Préparer** (dossier du loueur, page « Base des prix ») : l'année (l'année suivante à partir du mois du rappel annuel —
   le réglage « Rappel annuel des loueurs », novembre par défaut, le même que la liste « À faire »), « Demandé
   par », « Retour souhaité avant le » → `DEMANDE_PRIX_{ANNÉE}_{LOUEUR}.xlsx`. Le CONTENU est celui des modèles du cahier :

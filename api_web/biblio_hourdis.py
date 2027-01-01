@@ -13,6 +13,7 @@ marque, c'est un fichier et une ligne de ``CATALOGUES``). Deux vues qui partagen
 « Par élément / par mètre » (demande de l'ingénieur du 11/11/2026 : « il faut diviser par 1,2 pour avoir des kN par
 mètre, on utilise souvent ça ») : les valeurs du fabricant sont PAR ÉLÉMENT (module de 1,20 m) ; « par mètre » les
 divise par la largeur du module, arrondies par défaut (``catalogue.par_metre``), et lit M_Ed et V_Ed par mètre aussi.
+La fiche donne les deux d'un coup, chacune d'un clic (31/12/2026 : le choix était au-dessus du tableau).
 
 Les valeurs sont celles du catalogue (R3 : rien n'est recopié ici) ; « ce qui suffit » est jugé par
 ``catalogue.verifier`` et ``catalogue.gamme`` — l'écran choisit, compose et formate. Un paramètre illisible reprend
@@ -20,7 +21,7 @@ son défaut et ``message`` le dit ; une variante d'un autre profil (le profil vi
 première du profil choisi.
 """
 import json
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from api_web import biblio_beton as B
 from api_web import commun as C
@@ -94,41 +95,40 @@ def lire(params: Optional[Dict]):
 
 # ================================================================================================ la barre
 def _barre(L, cat: Dict, p: Dict) -> str:
-    """La barre (refonte du 01/12/2026) : un SEUL fabricant se nomme avec son édition, sans menu à choix unique (le menu
-    revient quand un second catalogue est transcrit) ; en vue « Profil », les profils en pastilles — un clic change de
-    profil, le tableau ne listant que les variantes du profil ouvert ; en vue « Gamme », plus de menu : le profil se
-    choisit sur sa ligne du tableau. Les efforts (critères de recherche), la base (par élément, par mètre) et la couche
-    collaborante restent."""
+    """La barre : en vue « Profil », les profils — chacun ouvre SON tableau ; en vue « Gamme », rien : le profil se choisit sur sa
+    ligne. Puis la recherche : les efforts et la couche collaborante. (31/12/2026) Par élément ou par mètre se choisit dans la
+    fiche, qui donne les deux ; le fabricant, tant qu'il n'y en a qu'un, est dans le titre et les sources (le menu revient avec
+    un second catalogue)."""
     o = L.out
-    onglets = B._champ("vue", "", B._segments("vue", o["vue"], VUES)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
     cats = K.catalogues()
-    if len(cats) > 1:
-        fab = B._champ("fabricant", "Fabricant", B._select("fabricant", o["fabricant"], [(k, K.titre(c)) for k, c in cats]),
-                       "Catalogues transcrits ; d'autres marques s'ajouteront")
-    else:
-        fab = B._champ("fabricant", "Fabricant", f'<span class="bib-fab" title="{C.esc(cat["meta"]["document"])}"><b>{C.esc(cat["meta"]["fabricant"])}</b> '
-                                                 f'<span>édition {C.esc(cat["meta"]["edition"])}</span></span>',
-                       "le seul catalogue transcrit aujourd'hui ; d'autres marques s'ajouteront")
-    profils = ""
-    if o["vue"] == "profil":
-        profils = B._champ("profil", "Profil", B._segments("profil", o["profil"], [(q["nom"], q["nom"]) for q in cat["profils"]]),
-                           "le tableau ne liste que les variantes du profil ouvert : un clic sur un autre profil l'ouvre")
+    profils = B._choix("profil", o["profil"], [(q["nom"], q["nom"]) for q in cat["profils"]]) if o["vue"] == "profil" else ""
+    fab = B._champ("fabricant", "Fabricant", B._select("fabricant", o["fabricant"], [(k, K.titre(c)) for k, c in cats])) if len(cats) > 1 else ""
     pm = o["base"] == "metre"
-    b_txt = C.nb(K.largeur_element(cat))
-    par = "PAR MÈTRE de largeur de plancher" if pm else f"PAR ÉLÉMENT ({b_txt} m)"
-    valeurs = B._champ("base", "Valeurs", B._segments("base", o["base"], BASES),
-                       f"les tableaux du fabricant sont par élément (module de {b_txt} m, joint compris) ; « par mètre » : "
-                       f"÷ {b_txt}, arrondi par défaut au dixième — M_Ed et V_Ed se lisent alors par mètre aussi")
+    par = "PAR MÈTRE de largeur de plancher" if pm else f"PAR ÉLÉMENT ({C.nb(K.largeur_element(cat))} m)"
     efforts = (B._champ("M_Ed", "M<sub>Ed</sub>", B._num("M_Ed", o["M_Ed"], "kN·m/m" if pm else "kN·m", "—"),
                         f"facultatif · moment de calcul {par}, poids propre du hourdis compris (ELU) : les variantes qui "
                         "suffisent s'allument en vert, la première est marquée ★")
                + B._champ("V_Ed", "V<sub>Ed</sub>", B._num("V_Ed", o["V_Ed"], "kN/m" if pm else "kN", "—"),
                           f"facultatif · effort tranchant de calcul {par.lower() if not pm else par}, à l'appui (ELU), poids propre compris")
-               + B._champ("chape", "", B._case("chape", o["chape"], "Avec couche collaborante",
+               + B._champ("chape", "", B._case("chape", o["chape"], "avec couche collaborante",
                                                 f"M_Rd avec {cat['meta']['chape']['epaisseur_min']} mm de couche collaborante "
                                                 f"{cat['meta']['chape']['classe']} (p. {cat['meta']['chape']['page']}) ; V_Rd,c reste "
                                                 "la valeur nue : la valeur avec couche n'est pas publiée")))
-    return B._barre(f'<div class="bib-onglets-l">{onglets}</div>' + B._groupe_lie("Catalogue", fab, profils) + B._groupe_lie("Efforts", valeurs, efforts))
+    return B._barre(B._onglets("vue", o["vue"], VUES, profils) + fab + f'<div class="bib-ens">{efforts}</div>')
+
+
+def _cas_base(cat: Dict, o: Dict, titre: str, colonnes: Sequence, valeurs) -> str:
+    """Les cas de la case choisie, PAR ÉLÉMENT (les tableaux du fabricant) et PAR MÈTRE de largeur (÷ la largeur du module, arrondi
+    par défaut au dixième). ``colonnes`` : (paramètres réglés, en-tête, aide) ; ``valeurs(par_metre)`` : leurs textes."""
+    b_txt = C.nb(K.largeur_element(cat))
+    lignes = []
+    for k, _ in BASES:
+        pm = k == "metre"
+        tete = "par mètre <small>kN·m/m · kN/m</small>" if pm else "par élément <small>kN·m · kN</small>"
+        aide = f"÷ {b_txt} m, arrondi par défaut au dixième" if pm else f"les tableaux du fabricant : module de {b_txt} m, joint compris"
+        lignes.append((tete, aide, [(t, {**sel, "base": k} if t != "—" else None, o["base"] == k and all(o[c] == v for c, v in sel.items()))
+                                    for t, (sel, _, _) in zip(valeurs(pm), colonnes)]))
+    return B._cas(titre, "", [(tete, aide) for _, tete, aide in colonnes], lignes)
 
 
 # ================================================================================================ la vue « Profil »
@@ -217,11 +217,6 @@ def _profil(L, cat: Dict, p: Dict, hote: str) -> Dict:
     phrase = f"{C.esc(nom_v)} · {_torons(cat, nom_v)} · {C.esc(K.titre(cat))}, p.{NBSP}{p['page']}"
     if grandeur == "M_Rd_chape":
         phrase += f" · avec {m['chape']['epaisseur_min']}{NBSP}mm de couche collaborante {m['chape']['classe']}"
-    # l'autre lecture de la même valeur : par élément ↔ par mètre (÷ la largeur du module, arrondi par défaut)
-    if pm:
-        phrase += f" · soit {_n(v[grandeur])}{NBSP}{g[2]} par élément de {b_txt}{NBSP}m"
-    else:
-        phrase += f" · soit {_val(K.par_metre(cat, v[grandeur]), True)}{NBSP}{g[2]}/m (÷{NBSP}{b_txt}{NBSP}m)"
     if ver["demande"]:
         effort = " · ".join(t for t in ((f"M<sub>Ed</sub>{NBSP}={NBSP}{C.saisie(o['M_Ed'])}{NBSP}{um}" if o["M_Ed"] is not None else ""),
                                         (f"V<sub>Ed</sub>{NBSP}={NBSP}{C.saisie(o['V_Ed'])}{NBSP}{uv}" if o["V_Ed"] is not None else "")) if t)
@@ -240,21 +235,18 @@ def _profil(L, cat: Dict, p: Dict, hote: str) -> Dict:
                          lignes_extrait, case_extrait, f"{p['nom']} — {K.titre(cat)}, valeurs de calcul {par} (p. {p['page']})"
                          + (f" ÷ {b_txt} m, arrondies par défaut" if pm else ""), sources[0])
     texte = _val(val, pm)
-    # à côté du résultat : l'autre lecture (par mètre ↔ par élément), les autres valeurs de la VARIANTE — sans couche ou
-    # avec couche, nommées —, puis la PLAGE du profil (de la moins armée à la plus armée), qui n'est pas une résistance
-    cles = [("", _val(K.par_metre(cat, v[grandeur]), True) if not pm else _n(v[grandeur]), g[2] if pm else g[2] + "/m",
-             f"par élément de {b_txt}{NBSP}m" if pm else f"par mètre (÷{NBSP}{b_txt}{NBSP}m)")]
-    for cle_g, sym_g, u_g, _ in GRANDEURS:
-        if cle_g != grandeur and li_v[cle_g] is not None:
-            cles.append((sym_g, _val(li_v[cle_g], pm), (u_g + "/m") if pm else u_g,
-                         "avec couche collaborante" if cle_g == "M_Rd_chape" else "de la variante, sans couche"))
+    # à côté du résultat : les trois valeurs de la VARIANTE, par élément et par mètre ; puis la PLAGE du profil (de la moins
+    # armée à la plus armée), qui n'est pas une résistance
+    cas = _cas_base(cat, o, f"{nom_v}, toutes ses valeurs",
+                    [({"grandeur": k}, C.symb_math(s) + ("<small>avec couche</small>" if k == "M_Rd_chape" else "<small>sans couche</small>"), n_) for k, s, _, n_ in GRANDEURS],
+                    lambda pm_: ["—" if v.get(k) is None else _val(K.par_metre(cat, v[k]) if pm_ else v[k], pm_) for k, *_ in GRANDEURS])
     gl = next(x for x in K.gamme(cat, None, None, grandeur == "M_Rd_chape", pm)["lignes"] if x["nom"] == p["nom"])
     bk = "V" if grandeur == "V_Rd" else "M"
-    cles.append(("", f"{_val(gl[bk + '_min'], pm)}–{_val(gl[bk + '_max'], pm)}", unite,
-                 f"plage du {C.esc(p['nom'])} ({gl['variantes']} variantes" + (", avec couche)" if grandeur == "M_Rd_chape" else ")")))
-    nom_b = nom + (" — avec couche collaborante" if grandeur == "M_Rd_chape" else " — résistance de la variante, sans couche")
+    cles = [("", f"{_val(gl[bk + '_min'], pm)}–{_val(gl[bk + '_max'], pm)}", unite,
+             f"plage du {C.esc(p['nom'])} ({gl['variantes']} variantes" + (", avec couche)" if grandeur == "M_Rd_chape" else ")"))]
+    nom_b = nom + ("" if grandeur == "M_Rd_chape" else ", sans couche")
     return {"titre": f"Hourdis {K.titre(cat)}", "barre": _barre(L, cat, p), "tableau": tableau,
-            "bande": B._bande_plus(B._bande(texte, unite, sym, nom_b, phrase, hote, avert), B._cles(cles)),
+            "bande": B._bande_plus(B._bande(texte, unite, sym, nom_b, phrase, hote, avert), cas + B._cles(cles)),
             "pourquoi": B._pourquoi(f"{C.esc(nom_v)} · {C.esc(K.titre(cat))}", f"guide technique du fabricant, p.{NBSP}{p['page']}",
                                     termes, sources, avert),
             "sources": B._sources(*sources),
@@ -390,12 +382,12 @@ def _gamme(L, cat: Dict, p: Dict, hote: str) -> Dict:
     sources = _sources(cat, p)
     extrait = B._extrait(["Profil"] + [f"{s} ({u})" for _, s, u, _, _, _ in CARACS], lignes_extrait, case_extrait,
                          f"Gamme {K.titre(cat)} — caractéristiques (p. {cat['meta']['pages']['caracteristiques']})", sources[0])
-    # à côté du résultat : les caractéristiques clés du profil choisi et ses deux plages ; « Variantes du SP 200 » ouvre la
-    # vue « Profil » sur ce profil (le passage garde la base et les efforts) ; avec des efforts, « Ouvrir » la première
+    # à côté du résultat : les deux plages du profil choisi (sa hauteur et son poids sont sur sa ligne) ; « Variantes du SP 200 »
+    # ouvre la vue « Profil » sur ce profil (le passage garde la base et les efforts) ; avec des efforts, « Ouvrir » la première
     # variante du plus léger qui suffit
-    cles = [(s, C.fr(p[k] * fa, nd2), u, n) for k, s, u, n, fa, nd2 in CARACS if k in ("h", "poids_kN_m2") and k != carac]
-    cles += [(s, f"{_val(li_p[bk + '_min'], pm)}–{_val(li_p[bk + '_max'], pm)}", (u + "/m") if pm else u, "plage" + (avec if bk == "M" else ""))
-             for k, bk, s, u, _ in PLAGES if k != carac]
+    par_base = {pm_: next(x for x in K.gamme(cat, None, None, o["chape"], pm_)["lignes"] if x["nom"] == p["nom"]) for pm_ in (False, True)}
+    cas = _cas_base(cat, o, f"{p['nom']}, plages de la gamme", [({"carac": k}, f"{C.symb_math(s)}<small>plage{avec if bk == 'M' else ''}</small>", n) for k, bk, s, _, n in PLAGES],
+                    lambda pm_: [f"{_val(par_base[pm_][bk + '_min'], pm_)}–{_val(par_base[pm_][bk + '_max'], pm_)}" for _, bk, *_ in PLAGES])
     sel_v = {"vue": "profil", "profil": p["nom"], **({"base": "metre"} if pm else {})}
     boutons = (f'<button type="button" class="btn" data-sel="{C.esc(json.dumps(sel_v, ensure_ascii=False))}">{C.icon("layers")}'
                f'<span>Variantes du {C.esc(p["nom"])}</span></button>')
@@ -405,7 +397,7 @@ def _gamme(L, cat: Dict, p: Dict, hote: str) -> Dict:
         boutons += (f'<button type="button" class="btn" data-sel="{C.esc(json.dumps(sel_l, ensure_ascii=False))}">'
                     f'<i class="mk">★</i><span>Ouvrir {C.esc(prem)}</span></button>')
     return {"titre": f"Hourdis {K.titre(cat)}", "barre": _barre(L, cat, p), "tableau": tableau,
-            "bande": B._bande_plus(B._bande(texte, unite, sym, nom, phrase, hote, avert), B._cles(cles), boutons,
+            "bande": B._bande_plus(B._bande(texte, unite, sym, nom, phrase, hote, avert), cas, boutons,
                                    base="plage, pas une résistance" if plage else ""),
             "pourquoi": B._pourquoi(f"{C.esc(p['nom'])} · {C.esc(K.titre(cat))}", "caractéristiques du fabricant", termes, sources, avert),
             "sources": B._sources(*sources),

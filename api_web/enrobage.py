@@ -17,7 +17,7 @@ dans l'enrobage retenu.
 import html
 import math
 import re
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from beton import refus as RF
 from beton.enrobage import donnees as D
@@ -315,45 +315,46 @@ def _lignes_feu(res: Dict) -> List[Dict]:
              "niveau": "c", "gov": cle == "c_nom_feu" and res["gouvernant"] == "feu"} for cle, sym, sous, fo, v, ref in rows]
 
 
-def _fx_dur(res: Dict) -> str:
+def calcul_dur(res: Dict) -> Tuple[str, List[Dict], List[str]]:
+    """Un calcul de l'élément — son titre, ses formules, ses remarques : la fenêtre de calcul (``_fx``) et la note PDF l'écrivent."""
     d = res["durabilite"]
-    lignes = [{"parts": ["c_min,dur", f"tab. 4.4N [{d['classe_structurale']} ; {d['classe_exposition']}]"], "res": f"{_mm(d['c_min_dur'])} mm"},
-              {"parts": ["c_min,b", "Ø" if _qui_b(res) == "barre" else "Ø_étrier"], "res": f"{_mm(d['c_min_b'])} mm"},
-              {"parts": ["c_min", "max(c_min,b ; c_min,dur + Δc_dur ; 10)",
-                         f"max({_mm(d['c_min_b'])} ; {_mm(d['c_min_dur'])} + 0 ; 10)"], "res": f"{_mm(d['c_min'])} mm"},
-              {"parts": ["c_nom,dur", "c_min + Δc_dev", f"{_mm(d['c_min'])} + {_mm(d['delta_dev'])}"], "res": f"{_mm(d['c_nom'])} mm"}]
-    return f'<div class="ck-g"><div class="ck-t">Durabilité · EN 1992-1-1 §4.4.1</div>{C.lignes_fx(lignes)}</div>'
+    return "Durabilité · EN 1992-1-1 §4.4.1", [
+        {"parts": ["c_min,dur", f"tab. 4.4N [{d['classe_structurale']} ; {d['classe_exposition']}]"], "res": f"{_mm(d['c_min_dur'])} mm", "dit": True},
+        {"parts": ["c_min,b", "Ø" if _qui_b(res) == "barre" else "Ø_étrier"], "res": f"{_mm(d['c_min_b'])} mm"},
+        {"parts": ["c_min", "max(c_min,b ; c_min,dur + Δc_dur ; 10)", f"max({_mm(d['c_min_b'])} ; {_mm(d['c_min_dur'])} + 0 ; 10)"],
+         "res": f"{_mm(d['c_min'])} mm"},
+        {"parts": ["c_nom,dur", "c_min + Δc_dev", f"{_mm(d['c_min'])} + {_mm(d['delta_dev'])}"], "res": f"{_mm(d['c_nom'])} mm"}], []
 
 
-def _fx_feu(res: Dict) -> str:
+def calcul_feu(res: Dict) -> Tuple[str, List[Dict], List[str]]:
     f = res["feu"]
-    var = f" ; b ≥ {f['b_min']}" if f["b_min"] else ""
-    tete = f'<div class="ck-t">Feu · EN 1992-1-2 {f["section"]}, méthode tabulée</div>'
-    source = f'<div class="hint">{_s(f["source"])}</div>' if f["source"] else ""
+    titre, notes = f"Feu · EN 1992-1-2 {f['section']}, méthode tabulée", [_note(f)] + ([f["source"]] if f["source"] else [])
     if f["sans_valeur"]:
-        lignes = [{"parts": ["a", f"tab. {f['tableau']} [{f['r']} ; μ_fi = 0,7]"], "res": "aucune valeur"}]
-        return f'<div class="ck-g">{tete}{C.lignes_fx(lignes)}<div class="hint">{_s(_note(f))}</div>{source}</div>'
+        return titre, [{"parts": ["a", f"tab. {f['tableau']} [{f['r']} ; μ_fi = 0,7]"], "res": "aucune valeur", "dit": True}], notes
     if _etrier(res):
         expr, vals = "max(a − Ø/2 − Ø étrier ; 0)", f"max({_mm(f['a'])} − {_mm(f['demi_barre'])} − {_mm(f['diam_etrier'])} ; 0)"
     else:   # une dalle, un voile : aucun étrier à retirer (écart voulu avec l'écran Streamlit depuis le 10/11/2026)
         expr, vals = "max(a − Ø/2 ; 0)", f"max({_mm(f['a'])} − {_mm(f['demi_barre'])} ; 0)"
-    lignes = [{"parts": ["a", f"tab. {f['tableau']} [{f['r']}{var}]"], "res": f"{_mm(f['a'])} mm"},
-              {"parts": ["c_feu,min", expr, vals], "res": f"{_mm(f['c_min'])} mm"},
-              {"parts": ["c_nom,feu", "c_feu,min + Δc_dev", f"{_mm(f['c_min'])} + {_mm(f['delta_dev'])}"], "res": f"{_mm(f['c_nom'])} mm"}]
-    return f'<div class="ck-g">{tete}{C.lignes_fx(lignes)}<div class="hint">{_s(_note(f))}</div>{source}</div>'
+    var = f" ; b ≥ {f['b_min']}" if f["b_min"] else ""
+    return titre, [{"parts": ["a", f"tab. {f['tableau']} [{f['r']}{var}]"], "res": f"{_mm(f['a'])} mm", "dit": True},
+                   {"parts": ["c_feu,min", expr, vals], "res": f"{_mm(f['c_min'])} mm"},
+                   {"parts": ["c_nom,feu", "c_feu,min + Δc_dev", f"{_mm(f['c_min'])} + {_mm(f['delta_dev'])}"], "res": f"{_mm(f['c_nom'])} mm"}], notes
 
 
-def _fx_retenu(res: Dict) -> str:
-    f = res["feu"]
+def calcul_retenu(res: Dict) -> Tuple[str, List[Dict], List[str]]:
+    f, c = res["feu"], f"{_mm(res['c_nom'])} mm"
     if f is None or f["sans_valeur"]:
-        lignes = [{"parts": ["c_nom", "c_nom,dur"], "res": f"{_mm(res['c_nom'])} mm"}]
-        pied = ('<div class="hint">Feu non vérifié : l\'enrobage retenu est celui de la durabilité.</div>' if f is None else
-                f'<div class="hint">Feu {f["r"]} : {NON_COUVERT} {f["tableau"]} — l\'enrobage retenu est celui de la durabilité seule.</div>')
-    else:
-        lignes = [{"parts": ["c_nom", "max(c_nom,dur ; c_nom,feu)", f"max({_mm(res['c_nom_dur'])} ; {_mm(res['c_nom_feu'])})"],
-                   "res": f"{_mm(res['c_nom'])} mm"}]
-        pied = f'<div class="hint">Gouverné par {GOUV[res["gouvernant"]]} (à égalité, la durabilité).</div>'
-    return f'<div class="ck-g"><div class="ck-t">Enrobage nominal retenu</div>{C.lignes_fx(lignes)}{pied}</div>'
+        note = ("Feu non vérifié : l'enrobage retenu est celui de la durabilité." if f is None else
+                f"Feu {f['r']} : {NON_COUVERT} {f['tableau']} — l'enrobage retenu est celui de la durabilité seule.")
+        return "Enrobage nominal retenu", [{"parts": ["c_nom", "c_nom,dur"], "res": c}], [note]
+    parts = ["c_nom", "max(c_nom,dur ; c_nom,feu)", f"max({_mm(res['c_nom_dur'])} ; {_mm(res['c_nom_feu'])})"]
+    return "Enrobage nominal retenu", [{"parts": parts, "res": c}], [f"Gouverné par {GOUV[res['gouvernant']]} (à égalité, la durabilité)."]
+
+
+def _fx(calcul: Tuple[str, List[Dict], List[str]]) -> str:
+    titre, lignes, notes = calcul
+    return (f'<div class="ck-g"><div class="ck-t">{titre}</div>{C.lignes_fx(lignes)}'
+            + "".join(f'<div class="hint">{_s(x)}</div>' for x in notes) + "</div>")
 
 
 def _regles(res: Dict, cles: Sequence[str]) -> str:
@@ -385,10 +386,10 @@ def _fenetres(res: Dict, nom: str) -> str:
     hyps = _hyps(res)
     n = C.esc(nom)
     out = C.fenetre_calcul("dur", f"{n} · durabilité", "EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu", hyps, _lignes_dur(res),
-                           _fx_dur(res), _regles(res, ("c_min_b", "c_min_dur", "plancher", "c_min", "delta_dev", "c_nom_dur")))
+                           _fx(calcul_dur(res)), _regles(res, ("c_min_b", "c_min_dur", "plancher", "c_min", "delta_dev", "c_nom_dur")))
     if res["feu"]:
         out += C.fenetre_calcul("feu", f"{n} · feu {res['feu']['r']}", f"EN 1992-1-2 {res['feu']['section']} · méthode tabulée", hyps,
-                                _lignes_feu(res), _fx_feu(res), _regles(res, ("a", "c_feu_min", "c_nom_feu")))
+                                _lignes_feu(res), _fx(calcul_feu(res)), _regles(res, ("a", "c_feu_min", "c_nom_feu")))
     lignes = [li for li in _lignes_dur(res) if li["nom"] == "c<sub>nom,dur</sub>"]
     if res["feu"]:
         lignes += [li for li in _lignes_feu(res) if li["nom"] == "c<sub>nom,feu</sub>"]
@@ -396,7 +397,7 @@ def _fenetres(res: Dict, nom: str) -> str:
     lignes.append({"nom": "c<sub>nom</sub>", "sous": f"retenu · {GOUV[res['gouvernant']]}",
                    "formule": f"c<sub>nom,dur</sub> · feu {NON_COUVERT}" if sans_valeur else "max(c<sub>nom,dur</sub> ; c<sub>nom,feu</sub>)",
                    "valeur": f"{_mm(res['c_nom'])} mm", "limite": "le plus grand", "taux": 100 if res["c_nom"] else 0, "niveau": "c", "gov": True})
-    detail = _fx_retenu(res) + _fx_dur(res) + (_fx_feu(res) if res["feu"] else "")
+    detail = _fx(calcul_retenu(res)) + _fx(calcul_dur(res)) + (_fx(calcul_feu(res)) if res["feu"] else "")
     out += C.fenetre_calcul("retenu", f"{n} · enrobage nominal retenu", "max(durabilité EN 1992-1-1 ; feu EN 1992-1-2)",
                             hyps, lignes,
                             detail, _regles(res, ("c_nom",)))
@@ -555,6 +556,9 @@ def resultat(etat: Dict) -> Dict:
              "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée"}]
     return {"resultat": corps, "volets": _fenetres(res, nom), "vues": vues, "phrase": phrase, "statut_html": C.statut("i"),
             "resume": resume_note(etat, resultats), "donnees": formulaire(etat, res), "elements": elements(etat, resultats)}
+
+
+telecharger = C.telecharger_note("note_enrobage")
 
 
 # ------------------------------------------------------------------ le sélecteur de la largeur au feu

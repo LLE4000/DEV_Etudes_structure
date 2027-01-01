@@ -2,8 +2,10 @@
 """Les outils communs des suites de la NOTE PDF des modules à cas du site (garde-corps, soudures, charges sur
 plancher : api_web/note_cas.py) — tests/test_note_garde_corps.py, test_note_soudures.py, test_note_plancher.py.
 
-- ``pages`` : le texte de chaque page d'un PDF (pdftotext -layout), pour comparer la note de toute la note à celle de
-  chaque cas faite seule par le générateur ;
+- ``controles`` : TOUT ce que les trois notes ont en commun — un PDF A3 (la garde, le récapitulatif à plusieurs cas, les pages
+  de chaque cas, celles du cas fait seul par le générateur), l'identification, le routeur et ses refus, les mutations, le
+  navigateur ; une suite n'écrit que ses états et sa parité avec l'écran ;
+- ``pages`` : le texte de chaque page d'un PDF (pdftotext -layout) ; ``texte_du_cas`` : ce qu'une note d'un seul cas écrit après sa garde ;
 - ``polices`` : les polices que le PDF porte (pdffonts) ;
 - ``ecran`` : le texte que l'écran du site montre (le cadre Résultat, sans balises ni dessins) ;
 - ``sonde`` : la note faite COMME DANS LE NAVIGATEUR, dans un sous-processus calqué sur la sonde du paquet de la note
@@ -11,12 +13,13 @@ plancher : api_web/note_cas.py) — tests/test_note_garde_corps.py, test_note_so
   refusés, le Pillow factice du site (site/note_pdf), les seules polices du paquet de la note (``NOTE_POLICES``) ;
   numpy est permis (le moteur de ces modules le charge déjà : ``avec_numpy`` du manifeste) et son chargement est dit.
   Elle rend les fichiers du dépôt que la NOTE charge en plus de ce que l'écran a chargé, les polices lues, et les PDF ;
-- les contrôles communs : la note demandée au routeur (``note_et_tailles``), son identité page à page avec la note de
-  chaque cas faite seule par le générateur (``controle_identite``), l'identification (``controle_infos``), le relevé
-  des fichiers du paquet (``releve_paquet``, ``paquet_integre``).
+- le relevé des fichiers du paquet (``releve_paquet``, ``paquet_integre``).
 """
 import base64
+import contextlib
+import copy
 import html
+import importlib
 import json
 import os
 import re
@@ -36,6 +39,14 @@ def pages(octets: bytes, brut: bool = False):
     (-raw : l'ordre du dessin, où une ligne coupée en deux reste d'un tenant, pour y lire une phrase)."""
     p = subprocess.run(["pdftotext", "-raw" if brut else "-layout", "-", "-"], input=octets, capture_output=True, check=True)
     return p.stdout.decode("utf-8").split("\f")[:-1]
+
+
+def texte_du_cas(octets: bytes) -> str:
+    """Ce qu'une note d'un seul cas écrit après sa garde, d'un seul tenant, dans l'ordre du dessin (pymupdf ; les espaces fines et insécables
+    lues comme des espaces) : les suites des MOTEURS y cherchent les phrases et les nombres de leur cas."""
+    import pymupdf
+    with pymupdf.open(stream=octets, filetype="pdf") as d:
+        return norm(" ".join(p.get_text() for p in list(d)[1:])).strip()
 
 
 def polices(octets: bytes):
@@ -63,10 +74,15 @@ def ecran(fragment: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"(\s*\|\s*)+", " | ", html.unescape(h))).replace(" ", " ")
 
 
-def pct_note(t) -> str:
-    """Le taux comme la NOTE l'écrit (les générateurs : ``f"{t * 100:.0f} %"``, arrondi ordinaire, sans tenir la bande
-    de couleur) — à comparer à l'écran, qui l'arrondit DANS sa bande (commun.pct)."""
-    return f"{t * 100:.0f} %"
+@contextlib.contextmanager
+def mutant(obj, nom, valeur):
+    """Une mutation : ``obj.nom`` remplacé le temps d'un contrôle, puis remis."""
+    ancien = getattr(obj, nom)
+    setattr(obj, nom, valeur)
+    try:
+        yield
+    finally:
+        setattr(obj, nom, ancien)
 
 
 SONDE = r"""
@@ -238,67 +254,127 @@ def resultats_fenetres(volets: str):
     return out
 
 
-def note_et_tailles(mod, etat: dict, infos: dict):
-    """(fichier, octets, [k posé pour chaque cas]) : la note demandée au ROUTEUR du site (comme la page), un espion sur
-    ``note_cas.pages`` relève la taille de chaque cas (rien n'est relevé pour un cas seul : c'est ``generer_note``)."""
-    import copy
-    from api_web import note_cas as NC
+def note_du_site(mod, etat: dict, infos=None, quoi: str = "note_pdf"):
+    """La note demandée au ROUTEUR du site, comme la page : (sa réponse, les octets — None s'il refuse)."""
     from api_web import routeur as R
-    vrai, ks = NC.pages, []
-
-    def espion(NT, gen, d, calc, doc_meta, k, reports=()):
-        ks.append(k)
-        return vrai(NT, gen, d, calc, doc_meta, k, reports)
-    NC.pages = espion
-    try:
-        r = json.loads(R.traiter(json.dumps({"module": mod.MODULE, "action": "telecharger", "etat": copy.deepcopy(etat),
-                                             "quoi": "note_pdf", "infos": infos})))
-    finally:
-        NC.pages = vrai
-    if not r.get("ok"):
-        raise AssertionError(r.get("erreur"))
-    return r["fichier"], base64.b64decode(r["fichier"]["base64"]), ks
+    r = json.loads(R.traiter(json.dumps({"module": mod.MODULE, "action": "telecharger", "etat": copy.deepcopy(etat), "quoi": quoi, "infos": infos or {}})))
+    return r, base64.b64decode(r["fichier"]["base64"]) if r.get("ok") else None
 
 
-def controle_identite(mod, etat: dict, infos: dict, octets: bytes, ks=None) -> list:
-    """Les écarts entre la note de TOUTE la note et la note de chaque cas faite SEULE par le générateur : les pages de
-    chaque cas (deux, trois avec une page de suite du garde-corps), le texte de chaque page, la taille retenue (``ks`` :
-    relevée par ``note_et_tailles``)."""
-    import importlib
+def par_cas(mod, etat: dict, octets: bytes, infos):
+    """Les pages de chaque cas dans la note entière : la garde d'abord (et, à plusieurs cas, le récapitulatif), puis, cas par cas, les pages
+    de la note du cas faite SEULE par le générateur (sans sa garde) — [(début, n)] ; et les écarts de texte entre les deux."""
+    from acier.note_a3 import recapitulatif as RC
     from api_web import note_cas as NC
     NT = importlib.import_module(mod.NOTE.module)
     tx = pages(octets)
-    ecarts = []
-    n = len(etat["cas"])
-    p = 0
+    ecarts, p, debuts = [], 1 + RC.pages(len(etat["cas"])), []
     for i, c in enumerate(etat["cas"]):
-        seul = pages(NT.generer_note(etat, c, NC.infos_du_cas(mod.NOTE, etat, c, infos)))
-        k_seul = dict((nom, k) for k, nom in NT.VARIANTES)[NT.derniere_variante]
-        for j in range(len(seul)):
-            if p + j >= len(tx) or tx[p + j] != seul[j]:
+        seul = pages(NT.generer_note(etat, c, NC.infos_du_document(mod.NOTE, etat, infos)))[1:]
+        debuts.append((p, len(seul)))
+        for j, t in enumerate(seul):
+            if p + j >= len(tx) or tx[p + j] != t:
                 ecarts.append(f"cas {i + 1} « {c.get('nom')} », page {j + 1} : le texte n'est pas celui du cas seul")
         p += len(seul)
-        if ks is not None and n > 1 and (i >= len(ks) or ks[i] != k_seul):
-            ecarts.append(f"cas {i + 1} : taille {ks[i] if i < len(ks) else None} au lieu de {k_seul} (le générateur, cas seul)")
-    if len(tx) != p:
-        ecarts.append(f"{len(tx)} pages pour {n} cas ({p} attendues : celles de chaque cas fait seul)")
-    return ecarts
+    if p != len(tx):
+        ecarts.append(f"{len(tx)} pages pour {p} attendues (la garde, le récapitulatif à plusieurs cas, les pages de chaque cas)")
+    return debuts, ecarts
 
 
-def controle_infos(octets: bytes, etat: dict, attendu, nb_pages=None) -> list:
-    """Les écarts d'identification : ``attendu(i, cas)`` → les textes que les pages du cas i doivent porter (deux pages
-    par cas, ou ``nb_pages[i]``)."""
-    tx = pages(octets)
-    ecarts = []
-    p = 0
-    for i, c in enumerate(etat["cas"]):
-        n = nb_pages[i] if nb_pages else 2
-        t = norm(" ".join(tx[p:p + n]))
-        p += n
-        for x in attendu(i, c):
-            if norm(x) not in t:
-                ecarts.append(f"cas {i + 1} : « {x} » absent")
-    return ecarts
+def ecarts_infos(octets: bytes, etat: dict, debuts, projet: str, partie: str, date: str, indice: str) -> list:
+    """Les écarts d'identification : la garde porte le projet, la partie, la date et l'indice ; chaque page de calcul, la date et l'indice ;
+    la première de chaque cas, « projet · partie » et le nom du cas."""
+    tx, colle = [norm(t) for t in pages(octets)], lambda t: norm(t).replace(" ", "")
+    out = [f"garde : {lab} {val} absent" for lab, val in (("PROJET", projet), ("PARTIE", partie), ("DATE", date), ("INDICE", indice))
+           if colle(lab + val) not in colle(tx[0])]
+    for c, (d0, n) in zip(etat["cas"], debuts):
+        out += [f"{c['nom']}, page {j - d0 + 1} : « {date} · indice {indice} » absent" for j in range(d0, d0 + n) if f"{date} · indice {indice}" not in tx[j]]
+        out += [f"{c['nom']} : « {x} » absent" for x in (f"{projet} · {partie}", f"{c['nom']} — ") if norm(x) not in tx[d0]]
+    return out
+
+
+def controles(chk, mod, etats: dict, multi: str, infos: dict, titre_du_cas, pages_max: int = 2):
+    """Les contrôles communs (voir l'en-tête) ; rend ({nom: les octets de la note}, {nom: [(début, n) de chaque cas]}). ``multi`` : l'état
+    d'au moins trois cas, celui des refus et des mutations ; ``titre_du_cas(etat, cas)`` : sa phrase au sommaire de la garde."""
+    from acier.note_a3 import document as DOC
+    from api_web import note_cas as NC
+    NT = importlib.import_module(mod.NOTE.module)
+    notes, debuts = {}, {}
+    # 1. un PDF A3 : la garde, puis les pages de chaque cas, chacune celle du cas fait seul
+    for nom, e in etats.items():
+        r, octets = note_du_site(mod, e, infos)
+        if octets is None:
+            chk(f"{nom} : la note sort", False, r.get("erreur"))
+            continue
+        notes[nom] = octets
+        debuts[nom], ecarts = par_cas(mod, e, octets, infos)
+        garde = norm(pages(octets, brut=True)[0])
+        manque = [x for c, (d, _n) in zip(e["cas"], debuts[nom]) for x in titre_du_cas(e, c).split(" · ") + [f"page {d + 1}"] if norm(x) not in garde]
+        chk(f"{nom} : un PDF de {len(pages(octets))} pages (la garde, puis {' + '.join(str(n) for _d, n in debuts[nom])}), nommé d'après la note ; le sommaire "
+            "nomme chaque cas par sa phrase et sa page ; chaque page est celle du cas fait seul par le générateur",
+            octets[:5] == b"%PDF-" and r["fichier"]["nom"] == f"Note de calcul - {infos['nom']}.pdf" and r["fichier"]["type"] == "application/pdf"
+            and all(1 <= n <= pages_max for _d, n in debuts[nom]) and not manque and not ecarts, (r["fichier"]["nom"], debuts[nom], manque[:3], ecarts[:3]))
+    e, n_cas = etats[multi], len(etats[multi]["cas"])
+    # 2. l'identification : celle de la note du site, jamais celle que porte l'état (un fichier ancien)
+    ident = (infos["chantier"], infos["nom"], infos["date"], infos["indice"])
+    ecarts = [(nom, x) for nom in notes for x in ecarts_infos(notes[nom], etats[nom], debuts[nom], *ident)]
+    chk("le chantier, le nom, la date et l'indice de la note du site : sur la garde et sur les pages de chaque cas", not ecarts, ecarts[:4])
+    _r, sans = note_du_site(mod, e, {"nom": infos["nom"], "indice": "C", "date": "03/03/2026"})
+    ecarts = ecarts_infos(sans, e, debuts[multi], infos["nom"], mod.NOTE.titre, "03/03/2026", "C")
+    chk(f"sans chantier : projet = le nom de la note, partie = « {mod.NOTE.titre} »", not ecarts, ecarts[:4])
+    vieux = copy.deepcopy(etats[next(iter(etats))])
+    for porteur in [vieux] + vieux["cas"]:
+        porteur["identification"] = {"projet": "Projet du fichier", "partie": "Partie cachée", "indice": "Z"}
+    r, octets = note_du_site(mod, vieux)
+    t = norm(" ".join(pages(octets or sans)))
+    chk("sans infos, le cas nomme la note, à l'indice A ; l'identification que porte l'état (un fichier ancien) ne s'imprime pas",
+        r.get("ok") and r["fichier"]["nom"] == f"Note de calcul - {vieux['cas'][0]['nom']}.pdf" and "indice A" in t
+        and not any(x in t for x in ("Projet du fichier", "Partie cachée", "indice Z")), r.get("erreur") or r["fichier"]["nom"])
+    # 3. le routeur et ses refus
+    longs = copy.deepcopy(e)
+    longs["cas"][0]["nom"] = "Zone de stockage du bâtiment B, niveau +2, côté escalier"
+    r, octets = note_du_site(mod, longs, {"nom": "Note <b> : P1/P2", "chantier": "C"})
+    chk("le routeur rend la note en base 64 sous un nom de fichier sûr",
+        r.get("ok") and not re.search(r'[<>:/\\|?*"]', r["fichier"]["nom"]) and octets[:5] == b"%PDF-", r.get("erreur") or r["fichier"]["nom"])
+    recap = norm(pages(octets)[1])
+    chk("le récapitulatif écrit le nom entier de chaque cas, même long", "…" not in recap and all(norm(c["nom"]) in recap for c in longs["cas"]), recap[:300])
+    r, _o = note_du_site(mod, e, quoi="autre")
+    chk("un autre fichier que la note est refusé avec un message", not r["ok"] and "inconnu" in r["erreur"], r)
+    vrai = DOC.ranger
+
+    def deborde(page, ouvrir, style=None):
+        d, n = vrai(page, ouvrir, style)
+        n.warnings.append("cadre 2, page 1 : 4 pt")
+        return d, n
+    with mutant(DOC, "ranger", deborde):
+        refus = [note_du_site(mod, x, infos)[0] for x in (vieux, e)]
+    chk(f"une note qui déborde de sa mise en page est refusée, jamais tronquée (un cas, puis {n_cas}) : le message nomme chaque cas",
+        all(not r["ok"] and "ne tient pas" in r["erreur"] and "4 pt" in r["erreur"] for r in refus) and all(c["nom"] in refus[1]["erreur"] for c in e["cas"]),
+        [r.get("erreur") for r in refus])
+    # 4. les mutations
+    vrai_doc = NT._document
+    with mutant(NT, "_document", lambda etat, liste, infos_: vrai_doc(etat, liste[:-1], infos_)):
+        mut = NC.pdf(mod.NOTE, copy.deepcopy(e), infos)
+    chk("mutation « un cas oublié » : le contrôle des pages rougit", par_cas(mod, e, mut, infos)[1] != [])
+    with mutant(NC, "infos_du_document", lambda gen, etat, infos_: {"indice": (infos_ or {}).get("indice")}):
+        mut = NC.pdf(mod.NOTE, copy.deepcopy(e), infos)
+    chk("mutation « infos mal transmises » : le contrôle de l'identification rougit", ecarts_infos(mut, e, debuts[multi], *ident) != [])
+    # 5. comme dans le navigateur, et le paquet de la note
+    s = sonde(mod.MODULE, list(etats.values()), infos)
+    chk("navigateur : sans fontTools ni accélérateurs C, avec le Pillow factice et les polices du paquet, la note se fait",
+        "erreur" not in s and s["fonttools"] is False and s["rl_accel"] is False and s["pil"].startswith(STUB), s.get("erreur") or s)
+    if "erreur" not in s:
+        chk("navigateur : le texte de chaque page est celui de la note faite en CPython", [pages(o) for o in s["sorties"]] == [pages(o) for o in notes.values()])
+        pol = sorted({p for o in s["sorties"] for p in polices(o)})
+        chk(f"navigateur : les polices de la note sont celles du paquet (et Helvetica, police standard non embarquée) : {pol}",
+            set(pol) <= {f[:-4] for f in s["polices_paquet"]} | {"Helvetica"} and set(s["polices"]) <= set(s["polices_paquet"]), (pol, s["polices"]))
+        chk("navigateur : numpy est déjà chargé par l'écran du module (avec_numpy) — la note ne l'ajoute pas", s["numpy_ecran"] is True or s["numpy"] is False)
+        rel = releve_paquet(mod, s)
+        chk(f"navigateur : les {len(rel['hors'])} fichiers que la note charge en plus sont ceux que le module déclare (``NOTE.fichiers``)",
+            set(rel["hors"]) <= set(rel["declares"]) and not rel["non_charges"], rel)
+    manque = paquet_integre(mod)
+    chk("paquet de la note (note.zip) : il porte les fichiers que la note déclare", manque == [], manque)
+    return notes, debuts
 
 
 def fichiers_du_paquet_moteur() -> set:
@@ -325,7 +401,6 @@ def paquet_integre(mod):
     """Après l'intégration (le module dans ``construire.NOTE_PDF``) : les fichiers déclarés absents du paquet de la note
     (note.zip) ; None tant que le module n'y est pas."""
     import io
-    import zipfile
     sys.path.insert(0, os.path.join(RACINE, "site", "web"))
     try:
         import construire as K

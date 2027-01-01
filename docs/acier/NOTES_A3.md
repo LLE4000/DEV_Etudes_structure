@@ -47,7 +47,7 @@ ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a3
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
 | `cartouche.py`, `document.py` | le cartouche des planches (chaque case déclarée au relevé des gardes, étape 5) et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
-| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les quatre modules ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments |
+| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour toutes les notes A3 ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments ; (01/01/2027) un nom plus long que sa colonne pousse les suivantes, il n'est plus coupé |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
 « un terme négatif élevé à une puissance s'écrit entre parenthèses » y a UNE écriture, `substitution.parentheses` : la
@@ -867,7 +867,8 @@ Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son
 
 ## Points propres au lot suivant
 
-Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
+Toutes les notes acier sont au gabarit, sauf le flambement et le catalogue, qui tiennent sur une planche A4 (31/12/2026). Le
+plancher, dont les répartiteurs sont en acier, y est aussi (01/01/2027).
 
 - **Cornières** (convertie, NA4 2/7 : `docs/acier/CORNIERE_MOTEUR.md` § 16) : sa garde A3 est celle du kit,
   `document.garde(S, d, meta, lignes, avant)` — la garde des notes (`ndc_pdf.styles.Style.garde_lignes`) sans la
@@ -884,6 +885,10 @@ Toutes les notes acier sont au gabarit (le flambement n'a pas de note).
   finit par « η = Σ » (la somme est le taux) ; une ligne identique déjà développée plus haut est reprise par son
   résultat et son renvoi. L'évaluateur indépendant lit 10⁵, 10⁷, 10⁸ et 10⁹ comme des constantes, comme 10³ et
   10⁶ (10² et 10⁴ restent le nombre 10 élevé à une puissance, comme avant).
+- **Garde-corps et charges sur plancher** (convertis le 01/01/2027 : `GARDE_CORPS.md` § 18,
+  `docs/plancher/CHARGES_PLANCHER.md` § 9) : leur document est celui des soudures (`document.des_cas` : la garde, le
+  récapitulatif de plusieurs cas, la note de chacun) et leur bandeau celui de toutes (`cartouche.bandeau`) : les
+  cornières, les profils et les soudures en avaient chacun une copie.
 - **Soudures** (converties, NA4 4/7 : `docs/acier/SOUDURES.md` § 7) : `acier/soudures/developpement.py` écrit le
   développement (le groupe, le transport en G, la force par mm, les contraintes dans le plan de gorge, chaque
   vérification) ; la colonne grise est le croquis de l'écran (la scène commune, `croquis.peindre` à l'échelle libre),

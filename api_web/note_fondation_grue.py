@@ -563,7 +563,7 @@ class Note:
 
     def bloc_infos(self, b, d, fr):
         """Ce que le classeur calcule sans le comparer, ou prescrit : le cisaillement et sa zone, les valeurs de passage,
-        les prescriptions ; et les écarts relevés dans ce bloc (leur détail est au bloc « Écarts »)."""
+        les prescriptions ; et les codes des écarts relevés dans ce bloc."""
         S = self.S
         for info in b["informations"]:
             if info.get("formule"):
@@ -589,15 +589,14 @@ class Note:
         if b.get("ecarts"):
             codes = ", ".join(dict.fromkeys(e["code"] for e in b["ecarts"]))
             fr.down(self.s_txt * 0.3)
-            self.rp(d, fr, f"Écart{'s' if len(b['ecarts']) > 1 else ''} relevé{'s' if len(b['ecarts']) > 1 else ''} dans ce bloc : {codes} — détail au bloc « Écarts ».",
+            self.rp(d, fr, f"Écart{'s' if len(b['ecarts']) > 1 else ''} relevé{'s' if len(b['ecarts']) > 1 else ''} dans ce bloc : {codes}.",
                     size=self.s_txt * 0.96, col=S.att, indent=4)
         fr.down(2)
 
     def controles(self, d, fr):
         S, r = self.S, self.C.res
         ko = sum(1 for c in r["controles"] if not c["ok"])
-        self.titre(d, fr, "CONTRÔLES DE GÉOMÉTRIE — les conditions que le classeur vérifie sur les dimensions",
-                   f"{ko} NON RESPECTÉ{'S' if ko > 1 else ''}" if ko else "RESPECTÉS", S.ko if ko else S.ok)
+        self.titre(d, fr, "CONTRÔLES DE GÉOMÉTRIE", f"{ko} NON RESPECTÉ{'S' if ko > 1 else ''}" if ko else "RESPECTÉS", S.ko if ko else S.ok)
         w = fr.w
         cols = [("CONDITION", w - 96 - 34 - 40, "left"), ("VALEURS", 96, "right"), ("CELLULE", 34, "right"), ("ÉTAT", 40, "right")]
         lignes = []
@@ -610,11 +609,13 @@ class Note:
 
     def ecarts_tete(self, d, fr):
         S, r = self.S, self.C.res
+        sauf = ", sauf le moment maximal, publié exact" if r["fondation"]["type"] == FG.S8 else ""
         self.titre(d, fr, "ÉCARTS RELEVÉS DANS LE CLASSEUR", f"{len(r['ecarts'])} À CONNAÎTRE", S.att)
         fr.down(0.5)
-        self.rp(d, fr, FG.texte_ecarts(r), size=self.s_txt * 0.96, col=S.mut)
+        self.rp(d, fr, f"Signalés, non corrigés{sauf}. Redémontré : la même vérification, refaite par la statique.", size=self.s_txt * 0.96, col=S.mut)
 
     def ecart(self, e, d, fr):
+        """Un écart : son titre, les deux valeurs et ce qu'elles changent ; l'explication entière se lit à l'écran."""
         S, r = self.S, self.C.res
         grave = e["change_verdict"] or FG.NIVEAUX_GRAVITE.get(e["gravite"], "c") == "v"
         col = S.ko if e["change_verdict"] else (S.att if grave else S.mut)
@@ -633,7 +634,8 @@ class Note:
                              f"redémontré {_clair(FG._val_ecart(e['redemontre'], e.get('saisie') == 'redemontre'))}{u}"
                              if e.get("redemontre") is not None else "") if x]
         self.rp(d, fr, " · ".join(faits), size=self.s_txt * 0.96, col=S.ink, indent=4)
-        self.rp(d, fr, RI.auto(e["message"]), size=self.s_txt * 0.96, col=S.mut, indent=4, lead=1.26)
+        if e["effet"]:
+            self.rp(d, fr, RI.auto(e["effet"]), size=self.s_txt * 0.96, col=col, indent=4, lead=1.26)
         fr.down(1.5)
 
     def recapitulatif(self, d, fr):
@@ -642,8 +644,7 @@ class Note:
         # (décision du bureau du 16/12/2026 : quand le moment maximal publié, exact, donne à une vérification un autre état
         #  que le classeur, la colonne dit l'état publié et celui du classeur — elle n'est plus « l'état du classeur »)
         autre = any(FG.etat_publie(v)[1] for v in r["verifications"])
-        self.titre(d, fr, "RÉCAPITULATIF — chaque vérification, son état, son taux" if autre else
-                   "RÉCAPITULATIF — chaque vérification, l'état que le classeur lui donne, son taux")
+        self.titre(d, fr, "RÉCAPITULATIF")
         w = fr.w
         cols = [("VÉRIFICATION", w - 150 - 62 - 36, "left"), ("COMPARAISON", 150, "left"),
                 ("ÉTAT" if autre else "ÉTAT DU CLASSEUR", 62, "right"), ("TAUX", 36, "right")]
@@ -700,7 +701,7 @@ class Note:
                                                                       else "c'est le seul. "))
             else:
                 txt += f"{n} écart{s} relevé{s} dans le classeur ({codes_ecarts(r['ecarts'])}) : signalé{s}, non corrigé{s}. "
-        return txt + f"Méthode aux contraintes admissibles ; formules, unités et arrondis : ceux des {r['reference']}."
+        return txt.rstrip()          # (la méthode et les classeurs : en tête de la note et au pied de ses pages)
 
     def conclusion(self, d, fr):
         S, r = self.S, self.C.res
@@ -711,8 +712,8 @@ class Note:
         fr.down(8)
         fr.down(h)
         d.box(fr.x, fr.y, fr.w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
-        d.t(fr.x + 8, fr.y + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
-        yy = fr.y + h - 11 - 9
+        d.t(fr.x + 8, fr.y + h - 13, "CONCLUSION", S.f_v, 6.2, col, track=1.3)
+        yy = fr.y + h - 17 - size
         for l in lignes:
             RI.dessiner(d, fr.x + 8, yy, l, S.f_b, size, S.ink, self.ms(S.ink))
             yy -= size * 1.3

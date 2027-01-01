@@ -6,19 +6,20 @@ bibliothèque (acier/donnees/bibliotheques.json) : ce fichier CHOISIT parmi ce q
 FORMATE les nombres ; les dessins sont dans api_web/dessin_biblio_boulon.py.
 
 L'écran :
-- la barre : « Classiques | Précontraints » (Classiques au départ), le plan de cisaillement (dans le filetage ou dans
-  la tige : il change F_v,Rd), le tableau montré (« Résistances » : la matrice ; « Dimensions » ; « Classes ») ;
+- la barre (simplifiée le 31/12/2026) : « Classiques | Précontraints » (Classiques au départ), le tableau montré
+  (« Résistances » : la matrice ; « Dimensions ») ;
 - le cadre : la MATRICE diamètre × classe (le diamètre en ligne, la classe 4.6 · 5.6 · 8.8 · 10.9 en colonne ; en
   précontraint, celles du système : 8.8 et 10.9 en HR, 10.9 en HV) — un clic sur une case choisit le boulon ET la
   classe, js/biblio.js surligne la ligne, la colonne et la case (``axes="lc"``) ; à côté, la FICHE de la case : la vue de
-  côté cotée et la vue de tête, les deux résistances et leurs hypothèses, A, A_s, f_yb, f_ub, la référence produit, puis
+  côté cotée et la vue de tête, les résistances et leurs hypothèses — F_v,Rd pour LES DEUX plans de cisaillement, dans
+  le filetage et dans la tige : un clic choisit celui que lisent la matrice et l'outil —, A, A_s, f_yb, f_ub, la référence produit, puis
   l'outil « Vérifier un boulon » (classiques : les trois contrôles du tableau 3.4) ou « Résistance au glissement » (précontraints : §3.9) ;
 - « Agrandir la fiche » (le volet) : les deux vues en grand, TOUTES les cotes avec leur source ou la raison d'un
   « non renseignée », les résistances et leurs formules, les contrôles, les sources.
 
-Les adresses d'avant (``?rubrique=boulons&boulon=M20&classe=10.9&vue=classes``) se relisent telles quelles : ``boulon``,
-``classe`` et ``vue`` gardent leurs noms et leurs valeurs (« boulons » est la matrice, « classes » le tableau des
-classes).
+Les adresses d'avant (``?rubrique=boulons&boulon=M20&classe=10.9&vue=classes``) se relisent : ``boulon``, ``classe`` et
+``vue`` gardent leurs noms ; « classes », le tableau retiré le 31/12/2026 (f_ub est en tête de la matrice, f_yb et α_v dans
+la fiche), ouvre la matrice.
 """
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -34,7 +35,7 @@ from . import dessin_biblio_boulon as DBB
 
 NBSP = C.NBSP
 MODES = (("classiques", "Classiques"), ("precontraints", "Précontraints"))
-VUES = (("boulons", "Résistances"), ("dimensions", "Dimensions"), ("classes", "Classes"))
+VUES = (("boulons", "Résistances"), ("dimensions", "Dimensions"))
 PLANS = (("filet", "dans le filetage"), ("tige", "dans la tige"))
 BOULON_DEFAUT, CLASSE_DEFAUT = "M16", "8.8"
 LONGUEUR_DEFAUT = 80.0
@@ -152,6 +153,8 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
                           else f"{brut} n'est pas précontraignable (8.8 ou 10.9, EN 1993-1-8 §3.1.2)") + f" : {defaut} retenue")
         L.brut = dict(L.brut, classe=defaut)
     classe = L.choix("classe", permises, defaut)
+    if L.brut.get("vue") == "classes":
+        L.brut = dict(L.brut, vue="boulons")
     vue = L.choix("vue", tuple(k for k, _ in VUES), "boulons")
     plan = L.choix("plan", tuple(k for k, _ in PLANS), "filet")
     vis = L.choix("vis", tuple(BO.VIS), BO.VIS_DEFAUT)
@@ -267,40 +270,24 @@ def _dimensions(r: Dict) -> str:
     return BB._tableau(th, corps, "bib-boulons bbl-dim", axes="l")
 
 
-def _classes(r: Dict) -> str:
-    """Le tableau des classes : f_yb, f_ub, α_v dans le filetage et dans la tige ; un clic choisit la classe (le boulon
-    reste). En précontraint, seules celles du système choisi se choisissent (HR : 8.8 et 10.9 ; HV : 10.9)."""
-    th = ('<tr><th class="nm">Classe</th>' + BB._th("f_yb", "MPa", "limite d'élasticité du boulon") + BB._th("f_ub", "MPa", "résistance ultime du boulon")
-          + BB._th("α_v", "filetage", "coefficient du cisaillement, plan dans le filetage (tableau 3.4)")
-          + BB._th("α_v", "tige", "coefficient du cisaillement, plan dans la tige lisse (tableau 3.4) : 0,6 pour toute classe") + "</tr>")
-    corps = ""
-    for x in BQ.DB["classes"]:
-        n = x["n"]
-        if r["pre"] and n not in BO.CLASSES_PRECONTRAINTES[r["systeme"]]:
-            pourquoi = f"pas en {BO.SYSTEMES_PRECONTRAINTS[r['systeme']][1]}" if n in BO.CLASSES_PRECONTRAINTES[BO.SYSTEME_DEFAUT] else "non précontraignable"
-            corps += (f'<tr class="hors"><th class="nm">{C.esc(n)}<small>{pourquoi}</small></th>'
-                      + "".join(f'<td class="vide">{v}</td>' for v in (C.fr(x["fyb"], 0), C.fr(x["fub"], 0), C.nb(x["av"], 2), C.nb(BO.ALPHA_V_TIGE, 2))) + "</tr>")
-            continue
-        on = ' class="on"' if n == r["classe"] else ""
-        sel = {"classe": n}
-        corps += (f'<tr{on}><th class="nm">{C.esc(n)}</th>{BB._td(C.fr(x["fyb"], 0), sel)}{BB._td(C.fr(x["fub"], 0), sel, "cur" if n == r["classe"] else "")}'
-                  f'{BB._td(C.nb(x["av"], 2), sel)}{BB._td(C.nb(BO.ALPHA_V_TIGE, 2), sel)}</tr>')
-    return BB._tableau(th, corps, "bib-classes bbl-cla", axes="l")
-
-
 # ================================================================================================ la fiche
 def _valeurs(r: Dict, x: Dict, fp: Optional[float]) -> str:
-    """Les valeurs clés de la fiche : A, A_s, f_yb, f_ub, les deux résistances et leurs hypothèses (ou F_p,C)."""
-    plan = dict(PLANS)[r["plan"]]
+    """Les valeurs clés de la fiche : A, A_s, f_yb, f_ub, F_t,Rd (et F_p,C), puis F_v,Rd pour chaque plan de cisaillement
+    — un clic choisit celui que lisent la matrice et l'outil ; les hypothèses de chacune."""
     petites = [("A", f"{C.fr(x['A'], 1)}{NBSP}mm²", "section de la tige lisse"), ("A_s", f"{C.fr(x['As'], 1)}{NBSP}mm²", "section résistante dans le filetage"),
                ("f_yb", f"{C.fr(x['fyb'], 0)}{NBSP}MPa", "limite d'élasticité du boulon"), ("f_ub", f"{C.fr(x['fub'], 0)}{NBSP}MPa", "résistance ultime du boulon")]
-    res = [("F_t,Rd", f"{kn(x['Ft_Rd'])}{NBSP}kN", f"traction : 0,9 · f<sub>ub</sub> · A<sub>s</sub> / γ<sub>M2</sub>, γ<sub>M2</sub> = {C.fr(x['gamma_M2'], 2)}"),
-           ("F_v,Rd", f"{kn(x['Fv_Rd'])}{NBSP}kN", f"cisaillement, 1 plan {plan} : α<sub>v</sub> = {C.nb(x['alpha_v'], 2)}, "
-                                                    f"{C.symb_math(x['aire_nom'])} = {C.fr(x['aire'], 1)}{NBSP}mm²")]
+    res = [("F_t,Rd", f"{kn(x['Ft_Rd'])}{NBSP}kN", f"traction : 0,9 · f<sub>ub</sub> · A<sub>s</sub> / γ<sub>M2</sub>, γ<sub>M2</sub> = {C.fr(x['gamma_M2'], 2)}")]
     if r["pre"]:
         res.insert(0, ("F_p,C", f"{kn(fp)}{NBSP}kN", "précontrainte : 0,7 · f<sub>ub</sub> · A<sub>s</sub>"))
+    plans = ""
+    for cle, plan in PLANS:
+        y = BO.resistances(r["boulon"], r["classe"], CR.GAMMA_M2, cle)
+        plans += (f'<button type="button" class="res"{BB._sel({"plan": cle})} aria-pressed="{"true" if cle == r["plan"] else "false"}">'
+                  f'<span class="s">F<sub>v,Rd</sub></span><span><b>{kn(y["Fv_Rd"])}{NBSP}kN</b><small>cisaillement, 1 plan {plan} : '
+                  f'α<sub>v</sub> = {C.nb(y["alpha_v"], 2)}, {C.symb_math(y["aire_nom"])} = {C.fr(y["aire"], 1)}{NBSP}mm²</small></span></button>')
     return ('<dl class="bbl-v">' + "".join(f'<div title="{C.esc(t)}"><dt>{C.symb_math(s)}</dt><dd>{v}</dd></div>' for s, v, t in petites)
-            + "".join(f'<div class="res"><dt>{C.symb_math(s)}</dt><dd><b>{v}</b><small>{h}</small></dd></div>' for s, v, h in res) + "</dl>")
+            + "".join(f'<div class="res"><dt>{C.symb_math(s)}</dt><dd><b>{v}</b><small>{h}</small></dd></div>' for s, v, h in res)
+            + f'</dl><div class="bbl-plans" role="group" aria-label="Plan de cisaillement">{plans}</div>')
 
 
 def _serie(r: Dict) -> str:
@@ -531,17 +518,9 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     x = _resistances(r, nom, classe)
     cotes = BO.cotes(nom, r["vis"], r["pre"])
     fp = BO.precontrainte(nom, classe, r["systeme"]) if r["pre"] else None
-    # la barre : le mode, le plan de cisaillement (classiques : il change F_v,Rd), le tableau montré
-    barre = BB._barre(BA._bloc("Boulons", BB._segments("mode", r["mode"], MODES))
-                      + ("" if r["pre"] else BA._bloc("Plan de cisaillement", BB._segments("plan", r["plan"], PLANS),
-                                                      "un plan : dans le filetage (A_s, α_v de la classe) ou dans la tige lisse (A, α_v = 0,6) — tableau 3.4"))
-                      + BA._bloc("Tableau", BB._segments("vue", r["vue"], VUES)))
-    if r["vue"] == "dimensions":
-        table = _dimensions(r)
-    elif r["vue"] == "classes":
-        table = _classes(r)
-    else:
-        table = _matrice(r, classes)
+    # la barre : le mode, le tableau montré (le plan de cisaillement se choisit dans la fiche, sur sa valeur)
+    barre = BB._barre(BB._onglets("mode", r["mode"], MODES, BB._choix("vue", r["vue"], VUES)))
+    table = _dimensions(r) if r["vue"] == "dimensions" else _matrice(r, classes)
     if r["pre"]:
         outil, res = _glissement(r, x, fp)
     else:
@@ -550,8 +529,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                if r["pre"] else
                f"Une case : F<sub>v,Rd</sub> (en gras, 1 plan {dict(PLANS)[r['plan']]}) et F<sub>t,Rd</sub>, γ<sub>M2</sub> = {C.nb(CR.GAMMA_M2, 2)}. "
                "Un clic choisit le boulon et la classe.") if r["vue"] == "boulons" else (
-        "Une ligne choisit le boulon ; « n.r. » : cote non renseignée pour ce système (le détail au survol)." if r["vue"] == "dimensions"
-        else "Une ligne choisit la classe.")
+        "Une ligne choisit le boulon ; « n.r. » : cote non renseignée pour ce système (le détail au survol).")
     tableau = (f'<div class="bbl"><div class="bbl-g"><div class="bbl-t">{table}<p class="bbl-leg">{legende}</p></div>'
                f'{_fiche_html(r, x, cotes, outil, fp)}</div></div>')
     # la justification (« Agrandir la fiche ») et la fiche figée
@@ -589,32 +567,25 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     # les contrôles et le verdict tels que la fiche les montre (sans les champs), repris dans « Agrandir la fiche »
     controles = (f'<h4 class="bbl-h">{"Glissement" if r["pre"] else "Vérification du boulon"}</h4>'
                  f'<div class="bbl-pq-ctl">{res["html_controles"]}</div>')
-    # la bande : F_v,Rd (classiques) ; F_s,Rd ou F_p,C (précontraints)
+    # ce que la fiche figée garde : F_v,Rd (classiques) ; F_s,Rd (précontraints). Pas de bande sous le tableau (31/12/2026) :
+    # la fiche, à côté, donne déjà ces valeurs et « Agrandir la fiche »
     if r["pre"]:
-        if res["Fs_Rd"] is not None:
-            val, unite, sym, nomv = kn(res["Fs_Rd"]), "kN", f"F<sub>s,Rd{',ser' if r['categorie'] == 'B' else ''}</sub>", "résistance au glissement"
-        else:
-            val, unite, sym, nomv = "—", "kN", f"F<sub>s,Rd{',ser' if r['categorie'] == 'B' else ''}</sub>", "résistance au glissement : à compléter (" + ", ".join(res["manques"]) + ")"
+        ser = ",ser" if r["categorie"] == "B" else ""
+        fiche_sym, fiche_val = "F_s,Rd", res["Fs_Rd"]
+        val = "—" if fiche_val is None else kn(fiche_val)
         phrase = (f"{C.esc(nom)} classe {C.esc(classe)} · F<sub>p,C</sub> = {kn(fp)}{NBSP}kN · catégorie {r['categorie']} "
-                  f"({BO.CATEGORIES[r['categorie']]}), γ<sub>M3{',ser' if r['categorie'] == 'B' else ''}</sub> = {coef(res['gamma'])}"
+                  f"({BO.CATEGORIES[r['categorie']]}), γ<sub>M3{ser}</sub> = {coef(res['gamma'])}"
                   + (f" · μ = {coef(r['mu'])}" if r["mu"] is not None else "") + f" · {saisi(r['nf'])} plan{'s' if (r['nf'] or 0) > 1 else ''} de frottement")
-        fiche_val = res["Fs_Rd"]
-        fiche_sym = "F_s,Rd"
     else:
-        val, unite, sym, nomv = kn(x["Fv_Rd"]), "kN", "F<sub>v,Rd</sub>", f"résistance au cisaillement, 1 plan {dict(PLANS)[r['plan']]}"
+        fiche_sym, fiche_val, val = "F_v,Rd", x["Fv_Rd"], kn(x["Fv_Rd"])
         phrase = (f"{C.esc(nom)} classe {C.esc(classe)} · F<sub>t,Rd</sub> = {kn(x['Ft_Rd'])}{NBSP}kN · F<sub>v,Rd</sub> = {kn(x['Fv_Rd'])}{NBSP}kN "
                   f"(α<sub>v</sub> = {C.nb(x['alpha_v'], 2)}, {C.symb_math(x['aire_nom'])} = {C.fr(x['aire'], 1)}{NBSP}mm²) · "
                   f"d<sub>0</sub> = {C.fr(BO.boulon(nom)['d0'], 0)}{NBSP}mm · γ<sub>M2</sub> = {C.nb(CR.GAMMA_M2, 2)}")
-        fiche_val = x["Fv_Rd"]
-        fiche_sym = "F_v,Rd"
-    # le verdict de l'outil, quand il est rendu, aussi dans la bande (elle reste à l'écran quand la fiche défile)
     if res["etat"] in ("ok", "nok"):
-        quoi = "glissement" if r["pre"] else "boulon"
-        phrase += (f" · <b>{'vérifié' if res['etat'] == 'ok' else 'non vérifié'} ({quoi})</b> : η = {eta_txt(res['eta'])}"
+        phrase += (f" · <b>{'vérifié' if res['etat'] == 'ok' else 'non vérifié'} ({'glissement' if r['pre'] else 'boulon'})</b> : η = {eta_txt(res['eta'])}"
                    + ("" if r["pre"] else f", {res['gouvernant']}"))
-    bande = BA._bande(val, unite, sym, nomv, phrase, bouton=("maximize-2", "Agrandir la fiche"))
     pourquoi = _pourquoi(r, x, cotes, termes, controles, sources)
     fiche = BA._fiche(f"Boulon {nom} {classe}" + (" précontraint" if r["pre"] else ""), fiche_sym, fiche_val, "kN", p, termes,
                       [BB._texte_brut(s) for s in BA._symboles(sources)], texte=val, phrase=phrase)
-    return {"titre": "Boulons", "barre": barre, "tableau": tableau, "bande": bande, "pourquoi": pourquoi,
+    return {"titre": "Boulons", "barre": barre, "tableau": tableau, "bande": "", "pourquoi": pourquoi,
             "sources": BB._sources(*BA._symboles(sources)), "fiche": fiche, "params": p, "message": L.message()}

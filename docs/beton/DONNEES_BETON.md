@@ -187,3 +187,10 @@ NIT 260 plus courtes, de 10 à 50 mm).
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 13 · La note PDF (31/12/2026, `api_web/note_donnees_beton.py`)
+
+Une planche par consultation : le tableau de sa rubrique, la ligne ouverte marquée, puis d'où viennent ses valeurs. Celui
+des armatures et ceux des enrobages sont écrits par leurs propres notes (`note_armatures`, `note_enrobage`). Aucun
+verdict. Une consultation des ancrages attend les tableaux du bureau (§ 6) : elle ne s'imprime pas, et le dit. Preuves :
+`tests/test_notes_planches.py`, et les gardes des notes.

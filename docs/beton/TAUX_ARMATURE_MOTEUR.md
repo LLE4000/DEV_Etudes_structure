@@ -208,7 +208,8 @@ Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat
 La garde du site ; dès deux poutres, le récapitulatif (la longueur, le béton, la masse et le taux de chacune, le total) ;
 puis une planche A4 paysage par poutre, composée par `ndc_pdf/figures.py` : à gauche les coupes et les données ; à
 droite, sur toute la largeur, l'élévation et le bordereau des aciers ; dessous les masses par diamètre, le taux, les
-étriers par zone et les longueurs, avec leurs formules.
+étriers par zone et les longueurs, avec leurs formules. Les coupes s'impriment une fois : une page de suite prend toute la
+largeur (01/01/2027).
 
 - **Elle ne calcule rien** : les nombres et les formules sont ceux du moteur, écrits comme à l'écran. Les repères dont
   la longueur se calcule de la même façon ne l'impriment qu'une fois (« 1, 3, 5 à 9 »).

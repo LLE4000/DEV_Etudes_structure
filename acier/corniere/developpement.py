@@ -60,7 +60,6 @@ QUOI = {"S1": "Section 1, aile horizontale", "S2": "Section 2, aile horizontale"
         "max_v": "Maximum du congé, aile verticale", "nette": "Section nette, aile verticale"}
 TITRE_INFORMATION = "En information, sans limite :"
 INFOS_ANCRAGES = ("p_diam", "arrachement", "pression_support")    # les formules d'information du bloc des ancrages
-TAUX_PARTIELS = ("σ/σ_adm", "τ/τ_adm")          # les taux partiels du classeur (I31, I34), bornés par η : non imprimés
 
 
 @dataclass

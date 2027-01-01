@@ -789,7 +789,3 @@ def toutes(res: Dict) -> Dict:
     """Tous les blocs : montant (ou console), lisse, barre, platine, soudure."""
     return {"montant": montant(res), "console": console(res), "lisse": lisse(res), "barre": barre(res), "platine": platine(res),
             "soudure": soudure(res)}
-
-
-def cle_methode(res: Dict) -> str:
-    return "eurocode" if res["methode"].get("mode") == ME.EUROCODE else "els"

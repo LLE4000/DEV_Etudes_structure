@@ -33,14 +33,10 @@ MOTIF_MILLIERS = "valeur d'au moins quatre chiffres sans l'espace de ses millier
 MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP, MOTIF_MILLIERS)
 
 # les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
-# (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts
-A3 = ("assemblages", "corniere", "profil", "soudures", "bois")
-# … et les genres dont les lignes de FORMULE sont écrites par le même kit (``acier.substitution.imprime`` : trois chiffres utiles,
-# zéros ôtés) au milieu d'une note qui écrit le reste autrement : le garde-corps, seul ou dans une note à plusieurs cas. Le
-# résultat d'une FORMULE y est exact (« M_p = Z·m = 3,42 × 20,47/10³ = 0,07 kN·m » pour 0,0700074 — 27/12/2026, réunion de l'étape
-# 5 : le juge se trompait) ; ses phrases et ses tableaux restent jugés (« V = 0,675 kN, M = 0,07 kN·m » pour 0,0675).
-FORMULES_DU_KIT = ("garde_corps", "cas")
-FORMULE = "formule"                # (la sorte que ``texte_entier`` donne à une ligne posée par ``riche.formule_calee``)
+# (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts ; leurs phrases restent
+# jugées. Le garde-corps, en A3 depuis le 01/01/2027, y est entré le jour même (« Mp = Z·m = 3,42 × 20,47/10³ = 0,07 kNm » : 0,07000),
+# avec ses notes à plusieurs cas de charge (genre « cas », le plancher aussi) ; le plancher seul n'y entre pas tant que rien ne le demande
+A3 = ("assemblages", "corniere", "profil", "soudures", "garde_corps", "cas", "bois")
 UNITE = r"(?:kN[·.]m/m|kNm/m|kN[·.]m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|MPa|mm²|mm³|mm⁴|mm|cm²|cm³|cm⁴|cm|m)(?![\w²³⁴/·])"
 _ESP = "[\u202f\u00a0 ]"
 _ENTIER = rf"(?:\d{{1,3}}(?:{_ESP}\d{{3}})+|\d+)"
@@ -70,7 +66,13 @@ VOULUES = [
     ("age", re.compile(r"= "), "un terme de formule de la maturité garde cinq chiffres significatifs, comme à l'écran"),
     ("taux", re.compile(r"= "), "la masse d'acier majorée, terme du taux et de la masse par mètre, s'écrit comme à l'écran"),
     ("taux", re.compile(r"^\d+,\d{3}(?:[\u202f\u00a0 ]m³)?$"), "le volume de béton s'écrit au litre, comme à l'écran"),
+    ("flambement", re.compile(r"^χ\w* = 1 / "), "φ garde trois décimales dans la formule de χ, comme à l'écran"),
+    ("sol", re.compile(r"/ 0,\d{5} = "), "le tassement, terme de k = q / w, s'écrit au centième de millimètre, en mètres, comme à l'écran"),
+    ("sol", re.compile(r"^\d+,\d{3}$"), "le tassement d'une tranche s'écrit au millième de millimètre, comme à l'écran"),
+    ("catalogue", re.compile(r"[/×]"), "un terme d'une formule du catalogue garde ses décimales, comme dans la fenêtre du profilé"),
 ]
+# … et les petites valeurs VOULUES : une donnée exacte, d'un seul chiffre, qui n'est pas une saisie de la note
+PETITES_VOULUES = [("catalogue", re.compile(r"différences finies, pas "), "le pas de la grille de Saint-Venant, écrit avec la méthode de I_t")]
 
 # CE QUI ATTEND UNE AUTRE PART de l'étape 5 (part E2 : les dessins des notes, la note du garde-corps) : {« genre · motif » : raison}.
 # LE CLIQUET (tests/test_point_decimal_notes.py) : cette liste ne fait que RÉTRÉCIR ; la fusion la VIDE (ses clés en toutes
@@ -212,8 +214,8 @@ def _puissance(ent, dec, connues):
     return len(dec) == 3 or len((ent + dec[:-1]).lstrip("0")) <= 4 or f"{float(ent + '.' + dec[:-1]):.7g}" in connues
 
 
-def _voulue(genre, t, page):
-    for g, ctx, _raison in VOULUES:
+def _voulue(genre, t, page, liste=VOULUES):
+    for g, ctx, _raison in liste:
         if g != genre:
             continue
         if ctx is None or (hasattr(ctx, "search") and ctx.search(t)):
@@ -224,15 +226,13 @@ def _voulue(genre, t, page):
     return False
 
 
-def lieux(doc, zone=None, sorte=None):
+def lieux(doc, zone=None):
     """{id(ligne lue): [(début, fin, motif)]} des nombres fautifs de ``doc``. ``zone(page, ligne, i)`` : la zone du caractère
-    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``) ; ``sorte(page, ligne, i)`` : d'où vient
-    son texte entier (``texte_entier.SORTES``), pour les formules du kit (``FORMULES_DU_KIT``)."""
+    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``)."""
     genre = (doc.meta or {}).get("genre") or ""
     connues = saisies(doc)
     out, grandeurs = {}, {}
     zone = zone or (lambda page, ln, i: None)
-    sorte = sorte or (lambda page, ln, i: None)
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
@@ -243,12 +243,10 @@ def lieux(doc, zone=None, sorte=None):
                 continue
             for m in _AVEC_UNITE.finditer(t):
                 s = m.group(1)
-                if "," not in s or utiles(s) != 1 or _saisi(s, connues):
+                if "," not in s or utiles(s) != 1 or _saisi(s, connues) or _voulue(genre, t, p, PETITES_VOULUES):
                     continue
                 if genre in A3 and re.search(r"[=≤≥<>]\s*[−-]?$", t[:m.start(1)]) and zone(p, ln, m.start(1)) != "dessin":
                     continue                                   # une ligne de calcul A3 : quatre chiffres, exacts
-                if genre in FORMULES_DU_KIT and re.search(r"=\s*[−-]?$", t[:m.start(1)]) and sorte(p, ln, m.start(1)) == FORMULE:
-                    continue                                   # le résultat d'une formule du kit : trois chiffres, zéros ôtés
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))
             for m in _NUL_MAIS_RAPPORTE.finditer(t):
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))
@@ -287,8 +285,9 @@ def pas_encore(doc, motif):
 
 # les cas de la règle : (genre, saisies, lignes d'une page, [(nombre, motif)] attendus)
 CAS = [
-    ("garde_corps", [0.675, 1100], ["V = 0,675 kN, M = 0,07 kN·m (efforts de calcul)"], [("0,07", MOTIF_PETITE)]),
-    ("garde_corps", [0.675, 1100], ["V = 0,675 kN, M = 0,0675 kN·m (efforts de calcul)"], []),
+    # (01/01/2027 — le juge SUIT : l'exemple venait de la note A4 du garde-corps, qui n'existe plus ; la même phrase, à la poutre)
+    ("poutre", [0.675, 1100], ["V = 0,675 kN, M = 0,07 kN·m (efforts de calcul)"], [("0,07", MOTIF_PETITE)]),
+    ("poutre", [0.675, 1100], ["V = 0,675 kN, M = 0,0675 kN·m (efforts de calcul)"], []),
     ("garde_corps", [0.05], ["g = 0,05 kN/m"], []),                                     # une saisie
     ("garde_corps", [], ["V = 0,51 kN, M = 0,57 kN·m", "V = 0,514 kN"], [("0,51", MOTIF_DEUX_PRECISIONS)]),
     ("garde_corps", [], ["largeur d'influence 1 028,571 mm"], [("1 028,571", MOTIF_TROP)]),
@@ -296,7 +295,10 @@ CAS = [
     ("profil", [], ["Flèche de service, en information : 0,8 mm (L/3 714) sous G"], [("0,8", MOTIF_PETITE)]),
     ("profil", [], ["Flèche de service, en information : 0,808 mm (L/3 714) sous G"], []),
     ("profil", [], ["Flèche de service, en information : 0,0 mm (L/> 100 000) sous G"], [("0,0", MOTIF_PETITE)]),
+    ("cas", [], ["= 0,07 kNm"], []),                                                     # la même, dans une note à plusieurs cas
     ("corniere", [], ["= 0,8 kNm"], []),                                                 # une ligne de calcul A3 : exacte
+    ("garde_corps", [], ["= 0,07 kNm"], []),
+    ("garde_corps", [], ["Masse indicative de l'acier : 23,597 kg."], [("23,597", MOTIF_TROP)]),
     ("bois", [1.5], ["G = gs · e = 1,5 · 0,6 = 0,9 kN/m"], []),
     ("dalle", [], ["Contrainte tangentielle : 0,07 N/mm² ≤"], [("0,07", MOTIF_PETITE)]),
     ("saf", [], ["95,0018 limite"], [("95,0018", MOTIF_TROP)]),
@@ -313,6 +315,14 @@ CAS = [
     ("age", [], ["Décoffrage 10,729 j"], [("10,729", MOTIF_TROP)]),
     ("taux", [], ["T = Ms,maj / Vc = 227,937 / 2,52 = 90,5 kg/m³", "14,940", "32,760 m³"], []),
     ("taux", [], ["Total majoré 227,937 kg"], [("227,937", MOTIF_TROP)]),
+    ("flambement", [], ["χz = 1 / φ + φ2 − λ̄2 = 1 / 13,972 + 13,9722 − 5,1292"], []),
+    ("flambement", [], ["φz = 13,9722"], [("13,9722", MOTIF_TROP)]),
+    ("sol", [], ["k = qnet / w = 112,0 / 0,10015 = 1 118 kN/m³", "31,074"], []),
+    ("sol", [], ["Tassement 31,074 mm"], [("31,074", MOTIF_TROP)]),
+    ("catalogue", [], ["1,703/1,3451", "π × (11,434 − (11,43 − 2 × 0,63)4)/32"], []),
+    ("catalogue", [], ["1,3451 cm³"], [("1,3451", MOTIF_TROP)]),
+    ("catalogue", [], ["Saint-Venant, différences finies, pas 0,3 mm"], []),
+    ("catalogue", [], ["t = 0,3 mm"], [("0,3", MOTIF_PETITE)]),
     ("poutre", [], ["M = 12,3456 kNm"], [("12,3456", MOTIF_TROP)]),
     ("fondation_grue", [], ["RA,max = 1057,8 kN"], [("1057,8", MOTIF_MILLIERS)]),
     ("fondation_grue", [], ["RA,max = 1 057,8 kN"], []),

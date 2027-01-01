@@ -49,6 +49,7 @@ def nombre(t):
 
 
 def valeur(o):
+    """La valeur de la bande du calculateur (une fiche n'en a plus depuis le 31/12/2026 : ``lig`` la lit dans son exemple)."""
     m_ = re.search(r'<b class="bib-val">(.*?)<small>(.*?)</small></b>', o["bande"], re.S)
     return (texte(m_.group(1)), texte(m_.group(2))) if m_ else (None, None)
 
@@ -187,18 +188,17 @@ chk("la formule SYMBOLIQUE précède l'exemple numérique (les blocs de formules
     t.index("Valeurs immédiates") < t.index("Par tronçon") < t.index("Exemple numérique"))
 L_ = {c: v for c, _f, _va, v, _u in lignes(ofp)}
 chk("recette · fiche « deux appuis, 6 m, 20 kN au milieu, IPE 300 » : R_A = R_B = 10,00 kN, M_max = 30,00 kN·m, w_max = 5,13 mm, avec I_y = 8 356,5 cm⁴ "
-    "et E = 210 000 MPa écrits dans les données de l'exemple ; la bande dit 30,00 kN·m",
-    [L_.get(f"ex_{i}") for i in range(4)] == ["10,00", "10,00", "30,00", "5,13"] and "I_y = 8356,5 cm⁴" in t and "E = 210000 MPa" in t
-    and valeur(ofp) == ("30,00", "kN·m"), (L_, valeur(ofp)))
+    "et E = 210 000 MPa écrits dans les données de l'exemple",
+    [L_.get(f"ex_{i}") for i in range(4)] == ["10,00", "10,00", "30,00", "5,13"] and "I_y = 8356,5 cm⁴" in t and "E = 210000 MPa" in t, L_)
 ofa = A.consulter("poutres", {"fiche": "appuis_P", "var": "a"})
 La = {f: v for _c, f, _va, v, _u in lignes(ofa)}
 chk("recette · charge excentrée (a = 2 m) : R_A = P·b/L = 13,33 kN, R_B = P·a/L = 6,67 kN, M_max = P·a·b/L = 26,67 kN·m",
     La.get("P·b/L") == "13,33" and La.get("P·a/L") == "6,67" and La.get("P·a·b/L") == "26,67", La)
 o2 = A.consulter("poutres", {"fiche": "continue_2_q"})
 t2 = texte(o2["tableau"])
-chk("recette · fiche « 3 appuis / 2 travées », 2 × 6 m sous 10 kN/m : réactions 22,50 / 75,00 / 22,50 kN, moment sur l'appui central −45,00 kN·m (la bande), "
+chk("recette · fiche « 3 appuis / 2 travées », 2 × 6 m sous 10 kN/m : réactions 22,50 / 75,00 / 22,50 kN, moment sur l'appui central −45,00 kN·m, "
     "moments de travée POSITIFS 25,31 kN·m ; les coefficients exacts 3/8, 5/4, −1/8",
-    [lig(o2, k)[3] for k in ("R_A", "R_B", "R_C")] == ["22,50", "75,00", "22,50"] and lig(o2, "M_B")[3] == "−45,00" and valeur(o2) == ("−45,00", "kN·m")
+    [lig(o2, k)[3] for k in ("R_A", "R_B", "R_C")] == ["22,50", "75,00", "22,50"] and lig(o2, "M_B")[3:] == ("−45,00", "kN·m")
     and lig(o2, "Mt1")[3] == "25,31" and all(x in t2 for x in ("3/8", "5/4", "−1/8")), [lig(o2, k) for k in ("R_A", "R_B", "M_B", "Mt1")])
 o4 = A.consulter("poutres", {"fiche": "continue_4_q"})
 t4 = texte(o4["tableau"])
@@ -213,7 +213,7 @@ og = A.consulter("poutres", {"fiche": "generale"})
 tg = texte(og["tableau"])
 chk("méthode générale : superposition, travée isostatique (table), paramètres initiaux ⟨x − a⟩, équations de compatibilité ; l'exemple de deux travées "
     "inégales (M_B = −48,75 kN·m) ; le calculateur s'y ouvre", all(k in tg for k in ("Superposition", "⟨x − a⟩", "trois moments", "compatibilité", "P·a·b·(L + b)/(6·L)"))
-    and valeur(og)[0] == "−48,75" and any(d.get("vue") == "calculer" and d.get("L2") == 7.0 for d in sels(og)), valeur(og))
+    and lig(og, "g0")[3:] == ("−48,75", "kN·m") and any(d.get("vue") == "calculer" and d.get("L2") == 7.0 for d in sels(og)), lig(og, "g0"))
 # le choix visuel : trois étapes ; chaque bouton mène à une fiche connue
 ch = [d for d in sels(ofp) if "fiche" in d and "vue" not in d]
 chk("le choix visuel : schéma d'appuis (7, dont 3 appuis / 2 travées et 5 appuis / 4 travées), chargement, variante (centrée, à la distance a) ; chaque "
@@ -256,7 +256,7 @@ chk(f"« Formules de ce cas », dans l'en-tête des résultats du calculateur : 
 pl = [(code, valeur(A.consulter("plaques", suivre(A.consulter("plaques", {"fiche": code}), next(d for d in sels(A.consulter("plaques", {"fiche": code}))
                                                                                                 if d.get("vue") == "calculer"))))) for code in FPL.CODES]
 chk("plaques : « Ouvrir ce cas dans le calculateur » règle la plaque de l'exemple et ses bords — 8,73 mm (4 appuis), 2,59 mm (4 encastrés), …, comme la fiche",
-    dict(pl)["AAAA"] == ("8,73", "mm") and dict(pl)["EEEE"] == ("2,59", "mm") and all(v == valeur(A.consulter("plaques", {"fiche": c})) for c, v in pl), pl)
+    dict(pl)["AAAA"] == ("8,73", "mm") and dict(pl)["EEEE"] == ("2,59", "mm") and all(v == lig(A.consulter("plaques", {"fiche": c}), "w_max")[3:] for c, v in pl), pl)
 fc = [(b, next((d.get("fiche") for d in sels(A.consulter("plaques", dict(b, vue="calculer"))) if d.get("vue") == "formulaire"), None))
       for b in ({"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"}, {"byb": "L"}, {"bx0": "E", "by0": "E"}, {"bx0": "E", "byb": "L"}, {"bx0": "L"})]
 chk("plaques : « Formules de ce cas » → la fiche du préréglage (4 encastrés, 3 appuis + 1 libre, 2 encastrés adjacents) ; un cas refusé, ou d'autres bords "
@@ -287,9 +287,9 @@ chk("fiche 4 appuis : a, b, t, E, ν, q, axes, hypothèses (plaque mince, petite
     "leur référence, le point de lecture, la table des coefficients (6 rapports, ν = 0,3), le domaine 0,1 ≤ a/b ≤ 10",
     all(k in ta for k in ("épaisseur constante", "coefficient de Poisson", "Petites flèches", "α·q·L⁴/D", "β·q·L²", "min(a ; b)", "Navier", "Lévy", "tableau 8",
                          "Point de lecture", "0,1 ≤ a/b ≤ 10")) and oa["tableau"].count("<tr", oa["tableau"].index("fo-tab-p")) >= 7)
-chk("recette · plaque 2,00 × 1,50 m, 10 mm, acier, 5 kN/m² : 8,73 mm sur quatre appuis, AVEC l'alerte de domaine (au-delà de t/2) dans la fiche et la bande ; "
-    "2,59 mm sur quatre encastrés", valeur(oa) == ("8,73", "mm") and "dépasse t/2" in ta and "dépasse t/2" in texte(oa["bande"])
-    and valeur(A.consulter("plaques", {"fiche": "EEEE"})) == ("2,59", "mm"), valeur(oa))
+chk("recette · plaque 2,00 × 1,50 m, 10 mm, acier, 5 kN/m² : 8,73 mm sur quatre appuis, AVEC l'alerte de domaine (au-delà de t/2) dans la fiche ; "
+    "2,59 mm sur quatre encastrés", lig(oa, "w_max")[3:] == ("8,73", "mm") and "dépasse t/2" in ta
+    and lig(A.consulter("plaques", {"fiche": "EEEE"}), "w_max")[3:] == ("2,59", "mm"), lig(oa, "w_max"))
 te = texte(A.consulter("plaques", {"fiche": "EAEA"})["tableau"])
 tl = texte(A.consulter("plaques", {"fiche": "AAAL"})["tableau"])
 chk("le point de lecture quand le maximum n'est pas au centre : deux encastrés adjacents (position par rapport, colonne x/a ; y/b), trois appuis + un libre "
@@ -302,8 +302,7 @@ chk("fiche « Formules de section » : Green, aire et centre de gravité, Huygen
     "la torsion dite (méthode ou « non calculé » et sa raison) ; l'exemple HEA 200 + plat 220 × 12 en document v2, au moteur exact — A = 80,23 cm², "
     "I_y = 5 502,24 cm⁴ (5 502,47 avant : congés en segments)",
     all(k in osf_t for k in ("Green", "Σ A_i·y_i / Σ A_i", "I_y,i + A_i·(z_i − z_G)²", "√(((I_y − I_z)/2)² + I_yz²)", "b·h³/12", "centre de cisaillement",
-                             "non calculé", "Saint-Venant")) and lig(osf, "A")[3] == "80,23" and lig(osf, "Iy")[3] == "5502,24"
-    and valeur(osf) == ("5502,24", "cm⁴"), (lig(osf, "A"), lig(osf, "Iy")))
+                             "non calculé", "Saint-Venant")) and lig(osf, "A")[3] == "80,23" and lig(osf, "Iy")[3:] == ("5502,24", "cm⁴"), (lig(osf, "A"), lig(osf, "Iy")))
 chk("les intégrales de Green écrivent l'indice composé en indice — z<sub>k+1</sub> —, jamais « z_{k+1} » brut (vu sur une capture, 01/12/2026)",
     "z<sub>k+1</sub>" in osf["tableau"] and "y<sub>k+1</sub>" in osf["tableau"] and "_{" not in osf["tableau"],
     re.findall(r".{20}_\{.{8}", osf["tableau"])[:2])
@@ -354,10 +353,11 @@ for rub, p in TOUTES:
             mal.append((rub, p, zone, pi.fautes[:1], pi.pile[:3]))
     for x in re.findall(r'data-sel="([^"]+)"', o_["tableau"] + o_["bande"]):
         n_sel += isinstance(json.loads(html.unescape(x)), dict)
-    if 'class="cur' in o_["tableau"] or "rdm-imp" not in o_["tableau"] or "data-imprimer" not in o_["tableau"] or "data-copier" not in o_["tableau"]:
-        mal.append((rub, p, "imprimer / lien / cur"))
+    if 'class="cur' in o_["tableau"] or "rdm-imp" not in o_["tableau"] or "data-imprimer" not in o_["tableau"] or "data-copier" not in o_["tableau"] \
+            or o_["bande"]:
+        mal.append((rub, p, "imprimer / lien / cur / bande"))
 chk(f"{len(TOUTES)} fiches : HTML bien formé, les {n_sel} data-sel en JSON, l'en-tête d'impression, « Imprimer la fiche » et « Lien direct » (data-copier) ; "
-    "aucune classe « cur » dans le cadre", not mal and n_sel > 200, (mal[:3], n_sel))
+    "aucune classe « cur » dans le cadre, aucune bande dessous", not mal and n_sel > 200, (mal[:3], n_sel))
 
 
 def ordre(tab):
@@ -398,8 +398,8 @@ memo = FP.FICHES["appuis_P"]["particulier"]["milieu"]
 try:
     FP.FICHES["appuis_P"]["particulier"]["milieu"] = (memo[0], tuple(dict(q, f="P·L/5") if q["sym"] == "M_max" else q for q in memo[1]))
     om = A.consulter("poutres", {"fiche": "appuis_P"})
-    chk("mutation « M_max = P·L/5 » dans le moteur des fiches : la fiche est REFUSÉE (« Fiche refusée », la bande « — »), aucune valeur fausse affichée",
-        "Fiche refusée" in texte(om["tableau"]) and valeur(om)[0] == "—" and "30,00" not in om["tableau"] and "24,00" not in om["tableau"], valeur(om))
+    chk("mutation « M_max = P·L/5 » dans le moteur des fiches : la fiche est REFUSÉE (« Fiche refusée »), aucune valeur fausse affichée",
+        "Fiche refusée" in texte(om["tableau"]) and om["bande"] == "" and "30,00" not in om["tableau"] and "24,00" not in om["tableau"], texte(om["tableau"])[:200])
 finally:
     FP.FICHES["appuis_P"]["particulier"]["milieu"] = memo
 memo_v = FO.vue_lue
@@ -440,7 +440,7 @@ try:
     chk("mutation « le schéma sans ses formules » : le contrôle de l'ordre la voit", ordre(A.consulter("poutres", {"fiche": "bi_enc_q"})["tableau"]) is not None)
 finally:
     FO.flux = memo_x
-chk("après les mutations, tout est revenu (30,00 kN·m ; une ancienne adresse ouvre Calculer ; l'ordre des fiches)", valeur(A.consulter("poutres", {}))[0] == "30,00"
+chk("après les mutations, tout est revenu (30,00 kN·m ; une ancienne adresse ouvre Calculer ; l'ordre des fiches)", lig(A.consulter("poutres", {}), "ex_2")[3] == "30,00"
     and A.consulter("poutres", {"modele": "continue"})["params"]["vue"] == "calculer" and ordre(A.consulter("poutres", {"fiche": "console_q"})["tableau"]) is None)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

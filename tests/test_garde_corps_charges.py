@@ -140,7 +140,10 @@ from itertools import product  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MB  # noqa: E402
 from acier.garde_corps import membres as ME  # noqa: E402
+from acier.garde_corps import fixation as FX  # noqa: E402
+from acier.garde_corps import formules as FO  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
+from acier.garde_corps import note_a3_textes as TX  # noqa: E402
 
 
 def resoudre(a, d):
@@ -262,7 +265,7 @@ chk("sur des montants souples, quatre états (4 × 900, 3 × 1 500, 2 × 2 000, 
     not faux and pres(vus2[-1][1], 1.167) and vus2[-1][2] > 1.0 and vus2[-1][3] < 1.0, (faux, vus2))
 chk("… au mur, consoles raides : k_f d'appuis rigides (0,00992), écrit dans la fenêtre ; sur des montants, la flèche s'écrit 5·q_h·L⁴/(384·E·I_z)",
     rM["lisse"]["verif"]["kf"] == 0.00992 and r3["lisse"]["verif"]["kf"] is None
-    and "f = 5·q_h·L⁴/(384·E·I_z)" in "\n".join(NT.FO.rendre(s) for s in NT.FO.lisse(r3)["subs"]) and "f = k_f·q_h·L⁴/(E·I_z)" in "\n".join(NT.FO.rendre(s) for s in NT.FO.lisse(rM)["subs"]))
+    and "f = 5·q_h·L⁴/(384·E·I_z)" in "\n".join(FO.rendre(s) for s in FO.lisse(r3)["subs"]) and "f = k_f·q_h·L⁴/(E·I_z)" in "\n".join(FO.rendre(s) for s in FO.lisse(rM)["subs"]))
 rB = ET.candidats(eM["cas"][0], "lisse", ["creux"])
 chk("le tableau des profilés suit : le RHS 60x40x4 y est au même taux (105,9 %), et le plus léger proposé tient sous la pire disposition",
     any(c["section"]["nom"] == "RHS 60x40x4" and pres(c["taux"], 1.0589) for c in rB) and ET.plus_leger(rB)["taux"] <= 1.0)
@@ -291,15 +294,15 @@ for L in inegales + [[1200.0, 1185.0, 1215.0], [1800.0, 1600.0], [900.0, 1200.0,
         r, n2 = calcul(e), n2 + 1
         R = [L[0] / 2] + pires(L, pas=2)[3][1:-1] + [L[-1] / 2] + ([1.25 * 900, 450] if len(pas) == 2 else [])
         recus = [m["trib1"] for m in r["montants"] or r["consoles"]]
-        lignes = (NT.FO.montant(r) if r["montants"] else NT.FO.console(r))["subs"]
-        if not (len(recus) == len(R) and all(pres(a, b, 1e-9) for a, b in zip(recus, R)) and all(NT.FO.verifier(s)[0] for s in lignes)
+        lignes = (FO.montant(r) if r["montants"] else FO.console(r))["subs"]
+        if not (len(recus) == len(R) and all(pres(a, b, 1e-9) for a, b in zip(recus, R)) and all(FO.verifier(s)[0] for s in lignes)
                 and any("sont pas égales" in m and "reçoivent la réaction de la poutre continue" in m for m in r["messages"]) and not any("côté sûr" in m for m in r["messages"])):
             faux.append((L, pas, recus, R, [m for m in r["messages"] if "égales" in m]))
 chk(f"{n2} mains courantes « Continue » à travées inégales (droites, au mur, en L) : chaque appui intérieur reçoit la plus grande réaction de la poutre continue (trois moments écrits ici), "
     "les bouts leur demi-travée ; la fenêtre l'écrit k_R·q_h·s_trib et se refait ; le message ne dit plus « côté sûr »", n2 == 18 and not faux
     # (26/12/2026, réunion de l'étape 5 — la suite SUIT : une formule sépare ses milliers, « 1 200/10³ », part E3b)
-    and NT.FO.rendre(NT.FO.montant(r2i)["subs"][0]).startswith("P₁ = k_R·q_h·s_trib = 1,203 × 0,5 × 1\u202f200/10³")
-    and NT.FO.rendre(NT.FO.montant(r3)["subs"][0]).startswith("P₁ = k_R·q_h·L = 1,2 × 0,5 × 1\u202f200/10³"),
+    and FO.rendre(FO.montant(r2i)["subs"][0]).startswith("P₁ = k_R·q_h·s_trib = 1,203 × 0,5 × 1\u202f200/10³")
+    and FO.rendre(FO.montant(r3)["subs"][0]).startswith("P₁ = k_R·q_h·L = 1,2 × 0,5 × 1\u202f200/10³"),
     faux[:1])
 
 # ======================================================================
@@ -361,40 +364,33 @@ chk(f"{n3} garde-corps en L ou en U tirés (montants et mur, tubes et plats, pla
     n3 >= 60 and not faux3, faux3[:3])
 droit = calcul(saisir(("charges/categorie", "D")))
 chk("sans angle, rien ne change : un garde-corps droit ne vérifie qu'une orientation", len(droit["montants"][1]["efforts_pied"]) == 3 and taux(droit) == taux(rD))
-fo = NT.FO.console(mur[1])
-txt3 = "\n".join(NT.FO.rendre(s) for s in fo["subs"])
+fo = FO.console(mur[1])
+txt3 = "\n".join(FO.rendre(s) for s in fo["subs"])
 chk("les lignes de la console d'angle se refont à la main : R_h = q_h·s_trib,1 (300 mm), R_h,2 = q_h·s_trib,2 (600 mm), M₂, V₂, τ = V₂/A_v,y et f = R_h,2·e³/(3·E·I_z)",
-    all(NT.FO.verifier(s)[0] for s in fo["subs"]) and all(x in txt3 for x in ("R_h = q_h·s_trib,1 = 3 × 300/10³ = 0,9 kN", "R_h,2 = q_h·s_trib,2 = 3 × 600/10³ = 1,8 kN", "M₂ = R_h,2·e", "V₂ = 1,8 kN",
+    all(FO.verifier(s)[0] for s in fo["subs"]) and all(x in txt3 for x in ("R_h = q_h·s_trib,1 = 3 × 300/10³ = 0,9 kN", "R_h,2 = q_h·s_trib,2 = 3 × 600/10³ = 1,8 kN", "M₂ = R_h,2·e", "V₂ = 1,8 kN",
                                                                                               "τ = V₂/A_v,y", "f = R_h,2·e³/(3·E·I_z)")), txt3)
 import pymupdf  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 
 def note(e):
-    """Le texte de la note PDF, les blancs regroupés."""
-    pdf = NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"})
-    return " ".join(" ".join(p.get_text() for p in pymupdf.open(stream=pdf, filetype="pdf")).replace("\u202f", " ").split())
+    """Ce que la note PDF du garde-corps écrit, les blancs regroupés."""
+    return texte_du_cas(NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"}))
 
 
 t3 = note(en_L(1200, 600, ("type", "murale"), ("charges/categorie", "C5"), console="Plat 50x10", lisse="RHS 60x40x4"))
 t3m = note(en_L(1550, 600, ("charges/categorie", "D"), montant="RHS 60x40x4", lisse="RHS 60x40x4"))
-chk("la note le dit : « console d'angle : vérifiée dans les deux orientations », « montant d'angle : vérifié dans les deux orientations »",
-    "console d'angle : vérifiée dans les deux orientations" in t3 and "strib,1 = 300 mm · strib,2 = 600 mm" in t3 and "montant d'angle : vérifié dans les deux orientations" in t3m)
+chk("la note le dit : « à l'angle, vérifiée dans les deux orientations » (une console), « à l'angle, vérifié dans les deux orientations » (un montant)",
+    "à l'angle, vérifiée dans les deux orientations" in t3 and "strib,1 = 300 mm, strib,2 = 600 mm" in t3 and "à l'angle, vérifié dans les deux orientations" in t3m)
 
 # ======================================================================
 print("\n=== 4. « Soudé sur un plat existant » : le plat et ses ancrages restent à vérifier, l'écran et la note le disent (majeur) ===")
 # À LA MAIN — neuf : V = 0,5 × 0,90 = 0,45 kN, M = 0,45 × 1,10 = 0,495 kN·m sous q_h ; N = 0,45 kN sous q_v. Au mur (console e = 100 mm, 0,90 m) :
 # q_h la tire de 0,45 kN, q_v donne V = 0,45 kN et M = 0,45 × 0,10 = 0,045 kN·m. C'est ce que le plat existant et ses ancrages reçoivent.
-import io  # noqa: E402
-
-
 def conclusion(e):
-    """Le texte de la CONCLUSION de la note, dessinée seule."""
-    f, meta = io.BytesIO(), NT.ndc_data.construire_doc({"nom_projet": "Essai"}, date_defaut="24/12/2026")
-    d = NT.Doc(f, NT.A4L)
-    d.new_page(NT.A4L)
-    NT.Note(NT.Calcul(e, ET.cas_actif(e)), meta).conclusion(d, 30, 380)
-    d.save()
-    return " ".join(pymupdf.open(stream=f.getvalue(), filetype="pdf")[0].get_text().replace("\u202f", " ").split())
+    """Le texte de la conclusion de la note : le verdict, puis ses réserves."""
+    c = TX.conclusion(TX.Calcul(e, ET.cas_actif(e)))
+    return " ".join([c.verdict] + [t for t, _bloquante in c.reserves])
 
 
 def efforts_dits(r):
@@ -408,24 +404,24 @@ def efforts_dits(r):
 e4 = saisir(("fixation/type", "soudee"))
 r4, c4 = calcul(e4), conclusion(e4)
 chk("neuf, « Soudé » : 78 % « Conforme » sans un mot, la note concluait « montant, main courante, barreaux et ancrage vérifiés » → l'écran dit le plat et ses ancrages à vérifier, avec "
-    "N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant ; la note conclut « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) »",
+    "N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant ; la note conclut « … et soudure sous 100 % » et porte le plat et ses ancrages en réserve",
     efforts_dits(r4) == (0.45, "compression", 0.45, 0.495, "service") and any("reçoivent au plus, par montant," in m for m in r4["messages"]) and "Plat existant et ses ancrages à vérifier" in G.resultat(e4, False)["resultat"]
     and all(f"{x}\u00a0=\u00a0{v}\u00a0kN" in G.resultat(e4, False)["resultat"] for x, v in (("N", "0,45"), ("V", "0,45"), ("M", "0,495")))      # (à l'écran, jamais « V » au bout d'une ligne)
-    and "montant, main courante, barreaux et soudure du pied vérifiés (plat existant et ses ancrages à vérifier)." in c4, (r4["messages"], c4))
+    and "montants, main courante, barreaux et soudure sous 100 %" in c4 and "Plat existant et ses ancrages à vérifier séparément" in c4, (r4["messages"], c4))
 fautes4 = []
 for typ in ("barreaudage", "murale"):
-    for fix in NT.FX.TYPES:
+    for fix in FX.TYPES:
         e = saisir(("type", typ), ("fixation/type", fix))
         r, c = calcul(e), conclusion(e)
-        dits = re.search(r"charges retenues : (.*?) vérifié(\w*)( \((.*?)\))?\.", c)
+        dits = re.search(r"— (.*?) sous 100 %", c)
         cles = {x["cle"] for x in r["elements"]}
         toutes = {"soudure", "ancrage", "platine"} <= cles
-        # « ancrage » dit vérifié : la soudure, les ancrages ET la platine le sont ; sinon une mention nomme la pièce qui reste
-        if not dits or ("ancrage" in dits.group(1)) != toutes or (not toutes and not re.search(r"(scellement|plat existant).* à (vérifier|justifier)", dits.group(4) or "")):
+        # « ancrages » dits sous 100 % : la soudure, les ancrages ET la platine le sont ; sinon une réserve nomme la pièce qui reste
+        if not dits or ("ancrages" in dits.group(1)) != toutes or (not toutes and not re.search(r"(scellement|Plat existant).* à (vérifier|justifier)", c)):
             fautes4.append((typ, fix, c))
-        if typ == "murale" and re.search(r"[Mm]ontant (soudé|scellé)", " ".join(r["messages"]) + r["fixation"]["libelle"] + G.formulaire(e) + NT.Calcul(e, ET.cas_actif(e)).hyp_fixation()):
+        if typ == "murale" and re.search(r"[Mm]ontant (soudé|scellé)", " ".join(r["messages"]) + r["fixation"]["libelle"] + G.formulaire(e) + " ".join(TX.hypotheses(TX.Calcul(e, ET.cas_actif(e))))):
             fautes4.append((typ, fix, "« montant » dit d'une console"))
-chk("les quatre fixations, sur montants et au mur : « ancrage » n'est dit vérifié que si la soudure, les ancrages et la platine le sont ; sinon la conclusion nomme ce qui reste (avant : "
+chk("les quatre fixations, sur montants et au mur : les ancrages ne sont dits sous 100 % que si la soudure, les ancrages et la platine le sont ; sinon la conclusion nomme ce qui reste (avant : "
     "« ancrage vérifié » pour « soudé », et rien pour une console scellée) ; au mur, la pièce fixée est une console", not fautes4, fautes4)
 faux4 = []
 for typ, qh, s, H, mode, cumul in product(("main_courante", "murale"), ("0,5", "3"), (900.0, 1500.0), (900.0, 1100.0), ("els", "eurocode"), (False, True)):
@@ -447,8 +443,6 @@ chk("une soudure refusée reste un refus, son motif en tête ; un garde-corps de
     ref4["statut"] == ET.REFUS and ref4["messages"][0].startswith("Refus : soudure") and
     not any(re.search(r"scellé|Plat existant", m) for f in ("soudee", "scellee") for m in calcul(saisir(
         ("geometrie/troncons/0/L", "1500"), ("geometrie/troncons/0/s_max", "1500"), ("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("fixation/type", f)))["messages"]), ref4["messages"])
-chk("la page Méthode les cite « Hors périmètre » : scellement, plat existant sous une soudure et ses ancrages",
-    all(x in " ".join(p for s in NT.MT.sections("els") if s["titre"] == "Hors périmètre" for p in s["paragraphes"]) for x in ("scellement", "plat existant sous une soudure et ses ancrages")))
 
 # ======================================================================
 print("\n=== 5. Des câbles tendus : un calcul à part, aucun type ne les annonce (majeur) ===")
@@ -522,9 +516,8 @@ chk("neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %, une lig
     and o6["resultat"].count('<span class="aide" title="1 kN (0,5 kN en logement), NBN B 03-004">Charge en tête de 0,50\u00a0kN non prise</span>') == 1
     and x6.count("À vérifier") == 1 and '<span class="vd v" title="78\u00a0%">' in o6["resultat"] and "chip xl" not in o6["resultat"]
     and (o6["resume"]["niveau"], o6["resume"]["statut"]) == ("v", "À vérifier"), (r6["a_verifier"], x6[:400]))
-chk("la note : « CONFORME » → « À VÉRIFIER », la ligne avec les charges, et la conclusion « … vérifiés. À vérifier — charge ponctuelle en tête non prise. » ; elle tient toujours en deux pages",
-    n6.count(f"À vérifier — {NON_PRISE}.") == 1 and "ancrage vérifiés. À vérifier — charge ponctuelle en tête non prise." in n6 and "À VÉRIFIER" in n6 and "CONFORME" not in n6
-    and not NT.derniers_reports and not NT.derniers_avertissements, (n6[:200], NT.derniers_reports))
+chk("la note : « CONFORME » → « À VÉRIFIER », et la charge en tête non prise en réserve, une fois",
+    n6.count(f"À vérifier : {NON_PRISE}.") == 1 and "À VÉRIFIER" in n6 and "CONFORME" not in n6 and not NT.derniers_avertissements, (n6[:200], NT.derniers_avertissements))
 poses = {}
 for cat in [c[0] for c in CH.CATEGORIES]:
     e = saisir(("charges/categorie", cat))
@@ -553,7 +546,7 @@ vB, lB = rB6["montant"]["verif"], rB6["lisse"]["verif"]
 chk("les cas portent leur nom : « cas 1 · Q seule » gouverne le montant M1 (avant : « q_h seule »), « cas 1 · q_h seule » reste dans ses autres cas (31,9 % : une demi-travée) ; la main "
     "courante, « cas 1 · q_h ou Q » (chaque effet, le plus grand des deux)",
     CH.CAS_LIBELLES[vB["cas_charge"]] == "cas 1 · Q seule" and pres(vB["cas_taux"]["1"], 0.6373 / 2) and CH.CAS_LIBELLES[lB["cas_charge"]] == "cas 1 · q_h ou Q"
-    and "Taux maximal 142 % sur Montant principal M1 · RHS 50×30×3 (flèche, cas 1 · Q seule)" in conclusion(eB)
+    and TX.Calcul(eB, ET.cas_actif(eB)).gouvernant() == "Montant principal M1 · RHS 50×30×3 · flèche · cas 1 · Q seule"
     and "cas 1 · Q seule" in sans_balises(G.resultat(eB, False)["volets"]), (vB["cas_charge"], vB["cas_taux"], conclusion(eB)))
 muets6, tires6 = [], 0
 for typ, cat, mode, P, cumul, app in product(TY.TYPES, ("A", "D", "ind"), ("els", "eurocode"), (False, True), (False, True), ("deux", "continue")):
@@ -589,11 +582,11 @@ sources6 = {f: open(os.path.join(RACINE, f), encoding="utf-8").read() for f in [
 chk("le nom juste de chaque charge : q_h → q_k,h (avant « Q_kh,1 », le nom de la ponctuelle) ; Q → Q_k,h1 ; Q_r → Q_k,h2 ; q_v, répartie, « usage du bureau » (avant « Q_kv », une ponctuelle) — "
     "l'écran, le tableau de la note, les références de la méthode",
     CH.CHARGES[0]["norme"].endswith("(NBN B 03-004 : q_k,h)") and tab6["Q_r"]["norme"] == "NBN B 03-004 : Q_k,h2" and tab6["q_v"]["norme"] == "usage du bureau"
-    and tab6["Q"]["norme"] == "NBN B 03-004 : Q_k,h1 — à part, sans q_h" and "NBN B 03-004 : garde-corps de bâtiments (q_k,h, Q_k,h1, Q_k,h2)" in NT.MT.REFERENCES
+    and tab6["Q"]["norme"] == "NBN B 03-004 : Q_k,h1 — à part, sans q_h" and "NBN B 03-004 (garde-corps de bâtiments)" in TX.REFERENCES
     and "Q_k,h1 : 1 kN (0,5 kN en logement), NBN B 03-004" in html.unescape(G.formulaire(G.nouvel_etat()))
     and not [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)], [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)])
 nB = note(eB)
-chk("la charge posée se lit partout où les autres se lisent : la liste du résultat, le tableau de la note (« Q 1,00 kN … NBN B 03-004 : Qk,h1 — à part, sans qh »), le dessin",
+chk("la charge posée se lit partout où les autres se lisent : la liste du résultat, le tableau de la note (« Q … 1,00 kN, NBN B 03-004 : Qk,h1 — à part, sans qh »), le dessin",
     # (25/12/2026 — la suite SUIT : à l'écran, les charges se lisent à DEUX endroits — la rubrique « Charges » (le champ Q, et « Q et q_h : Séparées »)
     #  et le dessin « Charges » (la pastille « Q 1 kN ») ; la phrase de la règle des cas reste sur le dessin du moteur, celui de la note)
     # (26/12/2026, réunion de l'étape 5 — la suite SUIT : le champ et la pastille du dessin écrivent « 1,00 », la charge telle qu'elle se tape ;
@@ -601,8 +594,8 @@ chk("la charge posée se lit partout où les autres se lisent : la liste du rés
     'data-chemin="charges/Q" data-sorte="nombre" inputmode="decimal" value="1,00"' in G.resultat(eB, False)["donnees"]
     and '<button type="button" class="on" data-chemin="methode/comb" data-sorte="choix" data-valeur="max">Séparées</button>' in G.resultat(eB, False)["donnees"]
     and "Q 1,00 kN" in sans_balises(re.sub(r"<title>.*?</title>", " ", next(v["svg"] for v in G.resultat(eB, False)["vues"] if v["cle"] == "coupe"))).replace("\u00a0", " ")
-    and "Q 1,00 kN charge ponctuelle horizontale en tête NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
-    and "chaque charge agit seule, sans cumul ; Q à part, sans qh" in re.sub(r"<[^>]+>", "", "".join(SC.svg(d, f"gc_{k}") for k, _, d in SC.vues(rB6))), nB[nB.find("CHARGES"):][:900])
+    and "Q — charge ponctuelle horizontale en tête 1,00 kN NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
+    and "chaque charge agit seule, sans cumul ; Q à part, sans qh" in re.sub(r"<[^>]+>", "", "".join(SC.svg(d, f"gc_{k}") for k, _, d in SC.vues(rB6))), nB[nB.find("Charge Valeur"):][:900])
 faux6 = []
 for n, L, q, Q, app in product((1, 2, 3, 5), (700.0, 1500.0), (0.5, 3.0), (500.0, 1000.0), ("deux", "continue")):
     ens, sep, q_, Q_ = (ET._flexion(a, b, L, n, app, 210000.0, 170340.0, c) for a, b, c in ((q, Q, "somme"), (q, Q, "max"), (q, 0.0, "somme"), (0.0, Q, "somme")))
@@ -716,8 +709,6 @@ import math  # noqa: E402
 
 from acier.substitution import terme  # noqa: E402
 
-FO = NT.FO
-
 
 def refaite(s):
     """La valeur de la ligne, calculée avec ses nombres TELS QU'IMPRIMÉS."""
@@ -761,8 +752,7 @@ pages8 = {}
 for nom, pas in {"au mur": [("type", "murale")], "lisses": [("type", "lisses")], "latérale": [("type", "main_courante"), ("fixation/type", "laterale")]}.items():
     e = saisir(*pas, ("charges/cumul", True), ("methode/mode", "eurocode"))
     pages8[nom] = len(pymupdf.open(stream=NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"}), filetype="pdf"))
-chk("ces deux lignes de plus tiennent dans la page : en Eurocode, la note d'un cumul reste sur deux pages (le récapitulatif partait seul en page 3 : « cumulées » y repliait chaque case)",
-    set(pages8.values()) == {2}, pages8)
+chk("ces deux lignes de plus tiennent dans la page : en Eurocode, la note d'un cumul tient sur une page A3, après sa couverture", set(pages8.values()) == {2}, pages8)
 rng8, faux8, lues8, etats8 = random.Random(24122026), [], 0, 0
 for i in range(140):
     typ, forme = rng8.choice(list(TY.TYPES)), rng8.choice(["droit", "L", "U"])
@@ -793,7 +783,7 @@ print("\n=== 9. De mur à mur, la lisse basse porte comme la main courante, et n
 # À LA MAIN — 3,60 m, RHS 50x25x2.5 posé h vertical, sous sa moitié de q_r : q = 0,5 × 0,925/2 = 0,231 kN/m, σ = 143 N/mm² (91 %), f = 73,5 mm pour 36 : 204 %.
 # Choix du bureau : elle n'est pas calculée. Avec des montants, elle ne porte que d'un entraxe (6 % à 0,90 m).
 MURS = [("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "3600"), ("geometrie/troncons/0/s_max", "4000")]
-DIT9 = "lisse basse non calculée, elle porte de mur à mur"
+DIT9 = "isse basse non calculée, elle porte de mur à mur"
 e9 = {k: saisir(("type", k), *MURS) for k in ("barreaudage", "panneau", "lisses", "main_courante", "murale")}
 for e in e9.values():
     G.choisir_section(e, "lisse", "RHS 100x60x4")
@@ -801,12 +791,12 @@ r9 = {k: calcul(e) for k, e in e9.items()}
 c9 = {k: conclusion(e) for k, e in e9.items()}
 chk("loggia de 3,60 m, RHS 100x60x4 : 75 % sans un mot de la lisse basse → le message de l'écran et la conclusion de la note la nomment ; le calcul ne change pas (main courante 22 %)",
     pres(r9["barreaudage"]["taux_max"], 0.7548) and pres(taux(r9["barreaudage"])["lisse"], 0.2210) and DIT9 in sans_balises(G.resultat(e9["barreaudage"], False)["resultat"])
-    and f"main courante et barreaux vérifiés (ancrages aux murs à justifier ; {DIT9})." in c9["barreaudage"], (taux(r9["barreaudage"]), r9["barreaudage"]["messages"], c9["barreaudage"]))
+    and "main courante et barreaux sous 100 %" in c9["barreaudage"] and "dans le mur (fin) : il reprend" in c9["barreaudage"] and DIT9 in c9["barreaudage"], (taux(r9["barreaudage"]), r9["barreaudage"]["messages"], c9["barreaudage"]))
 chk("… partout où il y a une lisse basse (barreaux, panneau), et seulement de mur à mur : rien sans lisse basse (lisses, main courante seule, murale), rien avec des montants ; "
-    "« main courante vérifiée » s'accorde",
+    "« main courante » seule s'accorde",
     {k: (any(DIT9 in m for m in r["messages"]), DIT9 in c9[k]) for k, r in r9.items()} == {k: (k in ("barreaudage", "panneau"),) * 2 for k in r9}
     and not any(DIT9 in m for k in ("barreaudage", "panneau") for m in calcul(saisir(("type", k)))["messages"])
-    and "main courante vérifiée (ancrages aux murs à justifier)." in c9["main_courante"], c9)
+    and "— main courante sous 100 %" in c9["main_courante"] and "dans le mur (fin) : il reprend" in c9["main_courante"], c9)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -123,8 +123,6 @@ export function ouvrirEtabli(hote, ctx) {
     // (colonne de gauche compacte, construire.ARBRE_COMPACT) l'emplacement de la ligne de l'élément ouvert, dans l'en-tête
     // du panneau des données
     const ELT = $(".panel.left .phead .et-elt");
-    // le module fait sa note PDF dans le navigateur (construire.NOTE_PDF) ; sinon « Note PDF » dit qu'il n'en a pas encore
-    const NOTE_PDF = hote.dataset.notePdf === "1";
     // le module a un CARNET (api_web/registre.carnets : ce qui sert d'une note à l'autre — les grues enregistrées du
     // « Générateur SAF ») : il part avec chaque requête et la réponse le rend (js/carnet.js le garde, dans ce navigateur)
     const CARNET = hote.dataset.carnet === "1";
@@ -1403,10 +1401,7 @@ export function ouvrirEtabli(hote, ctx) {
       if (a.dataset.action === "exporter") N.exporter(note);
       else if (a.dataset.action === "imprimer") window.print();
       else if (a.dataset.action === "bibliotheque") bibliotheque.ouvrir(a);
-      else if (a.dataset.action === "pdf") {
-        if (NOTE_PDF) telechargerFichier("note_pdf");
-        else toast("Ce module n'a pas encore de note PDF.");
-      }
+      else if (a.dataset.action === "pdf") telechargerFichier("note_pdf");
     }, { signal });
     $("#ouvrir").addEventListener("change", async (ev) => {
       const f = ev.target.files[0];

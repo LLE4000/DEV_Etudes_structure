@@ -40,6 +40,9 @@ la disposition change d'un format à l'autre.*
 | E27 | **Les hypothèses et les limites se REPLIENT sous UNE ligne, au pied du résultat** (« Hypothèses et limites · 8 ») : fermée à l'ouverture, un appui l'ouvre, et son état tient d'un calcul à l'autre. Reste LU ce qui parle de CE calcul (un avertissement que ses données déclenchent) et la mise en garde qui change l'usage du résultat (une estimation à confirmer, des valeurs de pré-dimensionnement — E21) ; se replie ce qui vaut pour TOUS les calculs du module et qui explique : la méthode, ses sources, ses limites permanentes, ce qui n'est pas couvert, pourquoi zoner. | 25/12/2026 (« qu'il n'y ait pas trop de texte, d'explications à certains endroits ») | `commun.hypotheses` : bois, cornière, maturité, taux d'armature, rigidité du sol | — (les autres modules n'écrivent pas d'hypothèses sous leurs blocs) |
 | E28 | **Un bloc ne touche pas le filet ou le bandeau qui le précède** : 10 px entre la tête (ou l'avis, le message, la ligne de ce qui gouverne) et le premier bloc, comme entre deux blocs. | 25/12/2026 (« que tout soit bien aligné ») — mesuré : 0 px, la carte collée au filet de la tête | `css/etabli.css` (`… + .et-blocs`) : tous les modules de l'établi dont le résultat est une pile de blocs | dalle, prédalle, poutre : leur tête n'a pas de filet, le bloc la suit |
 | E29 | **Un nombre et ce qu'il compte s'accordent** : « 1 objet », « 3 objets », « aucune charge posée » — jamais « 0 objet(s) », que le lecteur doit accorder lui-même. Un titre ne se répète pas à la ligne suivante : la légende le continue. | 30/12/2026 | **tout le site** (`commun.compte` ; `tests/test_api_web_modules.py` le tient) | les mots des moteurs des assemblages (« 2 boulon(s) tendu(s) »), que leur parité avec l'outil d'origine garde |
+| E30 | **Au-dessus d'un tableau, seulement ce qui en ouvre un AUTRE et ce qui cherche dedans.** Un appui sur une case ouvre sa fiche : les autres cas de cette case s'y lisent, à un appui chacun. Une courte légende au bout de la barre dit quel cas le tableau lit ; une aide se met SOUS le tableau ; un groupe ne porte pas de nom quand ses champs le disent. | 31/12/2026 (« plein d'options qui ne servent pas à grand-chose, parce que quand on clique sur une case, on a déjà toutes les valeurs ») | les trois bibliothèques (`BIBLIOTHEQUES.md` § 11) | — |
+| E31 | **Dans une note PDF, un verdict suit la ligne qu'il juge** (jamais seul en haut d'une colonne), **un texte ne touche pas le nombre d'à côté**, et une page qui a de la place prend de l'air, sans jamais en ajouter une ; une dernière page de trois lignes remonte sur la précédente quand l'air le permet. | 31/12/2026 (« comment est-ce que tout est disposé, parce que parfois, c'est pas bien fait ») | toutes les notes du kit A4, les tableaux des notes A3, du plancher et du garde-corps (`CHARTE_GRAPHIQUE.md` § 8) | — |
+| E32 | **Une note PDF a toujours sa page de garde ; un dessin s'y imprime une fois ; la méthode se lit à l'écran.** Une différence se dit par ses deux valeurs, avec une phrase seulement quand elle change quelque chose. | 01/01/2027 (« Page de garde, je la mettrai à chaque fois », « oui, une seule fois », « oui, raccourcir les longs textes ») | les vingt modules ; la méthode : le garde-corps et le plancher ; les différences : les fondations de grue | — |
 
 ### Décidé le 25/12/2026 — l'écran refait du garde-corps (E16 à E25)
 
@@ -186,6 +189,8 @@ le voit ».
   collé à sa valeur, « = » d'une accolade à côté de leur calcul — `DALLES_FUSION.md` § 8.8.
 - À l'écran, une somme se DÉTAILLE dans la colonne des résultats : « h_min = 12,6 + 3,5 = 16,1 cm ≤ h » (la part
   calculée + l'enrobage) — dalle et prédalle ; la poutre, si le propriétaire le veut.
+- La note PDF des poutres a les deux mêmes retouches depuis le 31/12/2026 (E15) : elle les LIT dans celle de la dalle
+  (`api_web/note_poutre.py`), elle ne les recopie pas.
 
 ### Décidé le 13/11/2026 — les mots des armatures (DAL9)
 
@@ -266,7 +271,8 @@ harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures
    figée. Au téléphone, une colonne d'INFORMATION (le cas, la cellule, la référence : ni la formule, ni un nombre) passe
    sous sa ligne, avec son titre (`commun.colonne_texte`) ; elle y était cachée.
 2. **S'il doit quand même défiler, l'écran le montre** : sa première et sa dernière colonne restent en place, leur bord intérieur
-   ombré ; une bande (onglets, pastilles) s'estompe du côté où elle continue, et son choix allumé s'y voit entier
+   ombré (un tableau de BIBLIOTHÈQUE ne garde que la première depuis le 31/12/2026 : sa dernière est une valeur comme
+   les autres) ; une bande (onglets, pastilles) s'estompe du côté où elle continue, et son choix allumé s'y voit entier
    (`montrerChoisi`). Un seul code le pose, pour toutes les pages (`js/commun.js`, `veillerBoites` ; `css/site.css`,
    « data-bords »). Entre ces deux colonnes, la plus large des autres se lit entière : c'est le nom de la première colonne qui se
    replie, pas une colonne qu'on ne voit jamais. Rien d'autre qu'un tableau ou une bande ne défile de côté : un texte ou une

@@ -163,6 +163,18 @@ chk("la poutre très chargée : ses quatre coupes sont imprimées, celles qui ne
 chk("une poutre courante tient sur UNE planche, trois poutres : la garde, le récapitulatif, puis les planches",
     PAGES["la poutre neuve"].page_count == 2 and "Récapitulatif — 3 poutres" in PAGES["trois poutres"][1].get_text(), PAGES["la poutre neuve"].page_count)
 
+# (01/01/2027, relecture des dernières pages : une page entière pour une formule — le propriétaire, « le petit bout sur une deuxième page »)
+talons = T.nouvel_etat()
+T.modifier(talons, ["forme"], "deux_talons")
+seule = lambda: pymupdf.open(stream=NT.pdf(copy.deepcopy(talons), INFOS)).page_count      # noqa: E731
+mots = lambda o: [p.get_text("words") for p in pymupdf.open(stream=o)]      # noqa: E731
+chk("la poutre neuve passée à deux talons : ses titres se resserrent, sa dernière formule ne prend pas une page de plus ; la note suivante "
+    "reprend son air", seule() == 2 and len(NT.S._airs) == 1 and mots(NT.pdf(copy.deepcopy(ETATS["la poutre neuve"]), INFOS)) == mots(PDFS["la poutre neuve"]),
+    (seule(), len(NT.S._airs)))
+NT.S.aerations = NT.S.aerations[:1]                      # (l'erreur volontaire : un air qui ne se resserre plus)
+chk("erreur volontaire : sans ce resserrement, la dernière formule est seule sur sa page", seule() == 3)
+del NT.S.aerations
+
 # ---------------------------------------------------------------- 2. le routeur, les refus
 q = {"module": "taux", "action": "telecharger", "etat": TROIS, "quoi": "note_pdf", "infos": INFOS}
 rep = json.loads(R.traiter(json.dumps(q)))

@@ -285,6 +285,12 @@ Le cahier des charges version 4 est le seul du lot 5 (il remplace les versions 1
   moteur Dalles, « Principe d'armatures, pas un plan d'exécution. »), Comparaison avec SCIA, l'annexe sol. Le texte des
   dessins fait 7 pt au moins imprimé (le dessin est grossi jusqu'à ce que ce soit vrai). Les notes SCIA jointes vont à la
   fin du PDF (`pdf_reunion.reunir`) ; un PDF illisible n'empêche pas la note, l'écran le dit.
+  *(Révision du 31/12/2026)* le volume de béton se lit dans « Dalle et sol », avec son calcul (celui des plots coulés en
+  place à part, puis le total) : seul dans son bloc, il ouvrait une page de suite presque vide.
+  *(Révision du 01/01/2027)* sur la page Données, les entraxes, la position du centre et l'angle se lisent une seule fois,
+  sous le plan coté (la colonne des données les répétait) ; l'identifiant interne du châssis n'est plus imprimé. La place
+  rendue va aux titres, qui étaient collés au bloc du dessus (14,5 pt ; 19 désormais). Les bandes et leur tableau ne se
+  coupent plus entre deux pages ; une phrase ne touche plus l'en-tête du tableau qu'elle annonce.
 
 **Points signalés (choix faits seul, cahier « prends la solution la plus simple qui respecte le document »)**
 
@@ -707,7 +713,8 @@ une encoche, le plus grand M (là où la bande est entière) était écrit à c�
   refait avec C2 = 0 pour chacun de ces k, ceux que σ lit ; sa plus grande contrainte s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
   le modèle du bureau et de SCIA, et le choix reste ouvert (§ 12, choix 3). Quand σ tient la limite et que σ sans C2 la dépasse, la
   fondation est « À vérifier » (carte SOL, résumé, garde) — jamais « Conforme ». M, V, le tassement et la surface décollée restent ceux du
-  calcul avec C2 ; la fenêtre de calcul donne, par k, la surface décollée sans C2.
+  calcul avec C2 ; la fenêtre de calcul donne, pour chacun de ces k et pour eux seuls, σ et la surface décollée sans C2
+  (jusqu'au 01/01/2027, un k décoché y gardait sa ligne si elle avait été calculée avant).
 - *À la main*, 5 × 5 × 1,00 m, pieds à 3,8 m, 0 / 0 / 700 / 700 kN : N = 2 025 kN, e = 1,314 m, contact 3,559 m, σ = 2N ÷ (3·(L/2 − e)·L) = 2,32 kg/cm².
 - *Effet* : cet état, limite 2,30 : « Conforme, attention » 95 % → « À vérifier », σ sans C2 = 2,32 ; 5 × 5 × 0,80 m, 0 / 0 / 800 / 0, limite 2,60 : 96 %
   → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève : un calcul de plus par

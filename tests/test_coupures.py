@@ -22,6 +22,7 @@ RÈGLE elle-même, une paire à la fois — y compris les formes qu'aucune note 
    jamais dans un mot), le texte riche (jamais entre deux jetons collés).
 4. Mutations : la règle sans « nombre + mot », sans les désignations, sans « relation + valeur », sans les milliers,
    sans la convention de chaque fonction → la table rougit.
+5. L'écart entre un nombre et le texte de la colonne suivante (``kit.ecart_col``) ne coupe jamais une ligne de plus.
 
     /usr/bin/python3.12 tests/test_coupures.py
 """
@@ -506,6 +507,35 @@ for nom, m in MUTATIONS.items():
 for k_, v_ in rouges.items():
     print(f"        mutation « {k_} » → {v_} paire(s) jugée(s) autrement")
 chk(f"mutations : chacune des {len(MUTATIONS)} fait rougir la table", all(rouges.values()), rouges)
+
+# --------------------------------------------------------------------- 5. l'écart d'une colonne ne coupe rien de plus
+# (31/12/2026, TROUVÉ en comparant les notes à celles du site en ligne : l'écart entre un nombre et le texte de la colonne
+#  suivante coupait « NON OK » en deux lignes, et cinq notes d'assemblage gagnaient une page)
+from types import SimpleNamespace  # noqa: E402
+from ndc_pdf import charte as CHARTE  # noqa: E402
+
+LARGE = string_width("sans donnée", CHARTE.TEXTE, 7.0) + 4.0     # (la marge du kit) la colonne où ces mots tiennent tout juste
+
+
+def poses(largeur):
+    """[(texte, écart au bord de sa colonne)] des textes à gauche d'un tableau « nombre | texte » du kit."""
+    vus, vrai = [], RI.dessiner
+    RI.dessiner = lambda d_, x, y, ligne, *a_, **k_: (vus.append((RI.texte_jetons(ligne), round(x - 100.0, 1))), vrai(d_, x, y, ligne, *a_, **k_))[1]
+    encres = dict.fromkeys(("ink", "mut", "acc", "rule", "ok", "ko"), "#000000")
+    try:
+        K.table(K.Doc(None, (300, 200)), K.Frame(50.0, 190.0, 50.0 + largeur, 10.0), [("T", 50.0, "right"), ("Source", largeur, "left")],
+                [(("num", "7,6"), ("lab", "sans donnée"))], SimpleNamespace(f_b=CHARTE.TEXTE, **encres), 7.0, 9.0, ms=lambda col: MS)
+    finally:
+        RI.dessiner = vrai
+    return [v for v in vus if v[0] not in ("T", "Source")]
+
+
+vus = {e: poses(LARGE + e) for e in (0.1, 3.0, 5.0, 20.0)}
+chk("l'écart d'une colonne de tableau (kit.ECART_COL) : 7 pt quand la place y est, moins sinon — « sans donnée » reste sur une ligne",
+    vus == {0.1: [("sans donnée", 0.0)], 3.0: [("sans donnée", 2.8)], 5.0: [("sans donnée", 4.9)], 20.0: [("sans donnée", K.ECART_COL)]}, vus)
+vraie_regle, K.ecart_col = K.ecart_col, lambda plis: K.ECART_COL
+chk("mutation — l'écart pris sans regarder : « sans » et « donnée » se lisent sur deux lignes", len(poses(LARGE + 3.0)) == 2)
+K.ecart_col = vraie_regle
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

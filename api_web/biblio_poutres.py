@@ -179,8 +179,7 @@ def _barre(o: Dict) -> str:
         portees += "".join(B._champ(f"L{i + 1}", f"L<sub>{i + 1}</sub>", B._num(f"L{i + 1}", x, "m", nd=2)) for i, x in enumerate(o["Ls"]))
     else:
         portees = B._champ("L1", "Portée L", B._num("L1", o["Ls"][0], "m", nd=2))
-    l1 = B._groupe("Modèle", modele) + B._groupe("Portées", portees)
-    rig = B._champ("rig", "Pour la flèche", B._segments("rig", o["rig"], RIGIDITES),
+    rig = B._champ("rig", "Rigidité, pour la flèche", B._segments("rig", o["rig"], RIGIDITES),
                    "Les efforts d'une poutre de rigidité constante ne dépendent pas de E·I : la rigidité ne sert qu'à la flèche (et à la contrainte).")
     if o["rig"] == "acier":
         rig += (B._champ("fam", "Famille", B._select("fam", o["fam"], [(f, f) for f in FAMILLES_ACIER]))
@@ -198,7 +197,7 @@ def _barre(o: Dict) -> str:
         rig += B._champ("pose", "Pose", B._segments("pose", o["pose"], (("chant", "sur chant"), ("plat", "à plat"))))
     elif o["rig"] == "libre":
         rig += B._champ("E", "E", B._num("E", o["E"], "MPa")) + B._champ("I", "I", B._num("I", o["I"], "cm⁴"))
-    return B._barre(l1, B._groupe("Rigidité", rig))
+    return B._barre(modele + portees, rig)
 
 
 # ================================================================================================ les charges (cadre)

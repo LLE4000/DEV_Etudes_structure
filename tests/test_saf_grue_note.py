@@ -175,6 +175,15 @@ def droite_donnees(note):
     return max(xs) / p.rect.width if xs else 0.0
 
 
+def air_des_titres(page):
+    """L'air au-dessus des titres de bloc de la page Données, le premier excepté (pt) : de la ligne de base d'un titre à celle du texte
+    qui le précède dans la colonne des données."""
+    lus = sorted((s["origin"][1], s["size"]) for b in page.get_text("dict")["blocks"] for ln in b.get("lines", ()) for s in ln["spans"]
+                 if s["bbox"][0] > 360 and s["bbox"][1] > 70 and s["text"].strip())
+    titres = sorted({y for y, t in lus if t > 9.0})
+    return [round(y - max(v for v, _t in lus if v < y - 2.5), 1) for y in titres[1:]]
+
+
 class _Flux:
     """Une planche d'essai en flux de chapitres (sans calcul) : ``n`` lignes de remplissage, un chapitre, puis un tableau."""
 
@@ -190,6 +199,22 @@ class _Flux:
         d = NS.Planche().build(b, sections=[sec], doc={"titre": "Essai", "bureau": "Essai", "date": "", "indice": "A"}, garde=False)
         d.save()
         self.doc = fitz.open(stream=b.getvalue(), filetype="pdf")
+
+
+def sommaire_faux(tailles):
+    """Une planche d'essai, ``tailles`` = les lignes de chaque bloc, par chapitre : les pages des chapitres ANNONCÉES (le
+    tracé à blanc que lit la garde) et TRACÉES, si elles diffèrent."""
+    from api_web import note_saf as NS
+    vs = []
+    for j, blocs in enumerate(tailles):
+        vs += [{"chapitre": f"Chapitre {j + 1}"}] + [{"titre": f"Bloc {i + 1}", "verdicts": [], "items": [("v", f"Ligne {k}", "", "1,0", "m") for k in range(n)]}
+                                                     for i, n in enumerate(blocs)]
+    sec = NS._numeroter({"poutre": "Essai", "section": "Flux", "beton": "", "acier": "", "etat": "", "couleur": "ok", "bande": False, "n_cols": 2, "verifs": vs})
+    style, doc = NS.Planche(), {"titre": "Essai", "bureau": "Essai", "date": "", "indice": "A"}
+    style.pages_planche(doc, sec)
+    annonce = list(sec["_chapitres"])
+    style.build(io.BytesIO(), sections=[sec], doc=doc, garde=False)
+    return [] if annonce == sec["_chapitres"] else [(tailles, annonce, sec["_chapitres"])]
 
 
 def pdf_essai(lignes, pages=2):
@@ -225,6 +250,9 @@ def rapides():
     seuls = [(n_, t_) for n_ in range(22, 40) for t_ in titres_seuls(_Flux(n_), garde=False)]
     chk("NC2 un titre de chapitre ne reste jamais seul en bas d'une colonne : une planche d'essai, le chapitre posé à chaque hauteur de "
         "la colonne (18 remplissages) — il part avec son premier titre et le début de son tableau", not seuls, seuls[:3])
+    faux = [x for b, r in ((6, 35), (6, 40), (9, 17), (9, 19)) for x in sommaire_faux([[4] * b + [r], [2]])]
+    chk("NC2 le sommaire annonce la page où chaque chapitre commence, quel que soit l'air que la planche prend : quatre planches d'essai "
+        "où un réglage plus aéré l'enverrait à la page suivante (31/12/2026)", not faux, faux[:2])
     chk("NC2 aucun titre seul en bas d'une colonne ; aucune colonne vide au milieu de la note (un chapitre court partage la page avec le "
         "suivant) ; plus de pages Coupes ni Bordereau ; plus « une estimation… », « Torsion : oui »",
         not titres_seuls(n) and not colonnes_vides(n) and all(x not in n.texte for x in ("Coupes", "Bordereau", "estimation", "Torsion : oui", "COUPE"))
@@ -347,10 +375,19 @@ def revue_15_11(type_, n, npf, n7, ef, mo):
         "« ○ σ max » sur la carte de contrainte, « ○ m bas max » et « ○ m haut min » sur la page des moments",
         all(len(p_) == 1 for p_ in marges.values()) and marges["m bas max"] == marges["m haut min"] != marges["σ max"], marges)
     chk("revue N2 · le titre « BX1 — M(s) et V(s) » part avec son diagramme (dalle type, 10,70) ; la page Données tient en une colonne large "
-        "(son texte va au bord droit) ; le carré de diffusion d'un châssis tourné : 1,20 × 1,20 m (ses côtés, pas sa boîte)",
-        not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9
+        "(son texte va au bord droit), ses titres décollés du bloc du dessus, une donnée une fois ; le carré de diffusion d'un châssis tourné : 1,20 × 1,20 m (ses côtés, pas sa boîte)",
+        not titres_sans_dessin(n) and not titres_sans_dessin(n7) and droite_donnees(n7) > 0.9 and min(air_des_titres(n.doc[1])) > 17.0
+        and n.pages[1].count("Position du centre") == n.pages[1].count("Entraxes") == 1
         and "carré de diffusion 1,20 × 1,20 m = 1,440 m²" in n30.texte,
-        (titres_sans_dessin(n), titres_sans_dessin(n7), round(droite_donnees(n7), 3), n30.texte[n30.texte.find("Surface de charge"):][:120]))
+        (titres_sans_dessin(n), titres_sans_dessin(n7), round(droite_donnees(n7), 3), air_des_titres(n.doc[1]), n30.texte[n30.texte.find("Surface de charge"):][:120]))
+    # (01/01/2027, la suite SUIT : les diagrammes d'une bande restent entiers avec leur titre — la règle « un titre, sa légende ET son premier
+    #  diagramme » ne se lit plus sur eux ; le calcul des bandes et les titres de chapitre s'en servent encore : elle se lit directement)
+    from api_web.note_saf import Planche
+    from ndc_pdf.kit import Frame
+    st, cadre = Planche(), Frame(0.0, 500.0, 380.0, 0.0)
+    dessin = lambda h, leg: ("fig", f'<svg viewBox="0 0 380 {h}" width="380" height="{h}"></svg>', leg)  # noqa: E731
+    seule, avec = (st.hauteur_premier(cadre, {"titre": "Bande", "items": i_}) for i_ in ([dessin(20, None)], [dessin(20, None), dessin(150, "M(s)")]))
+    chk("revue N2 bis · la place qu'un titre demande compte la légende des diagrammes ET le premier diagramme", avec > seule + 150.0, (seule, avec))
     c45 = Note(mod(type_, ["dalle", "beton"], "C45/55"))
     chk("revue N3 · béton C45/55 (hors du moteur Dalles) : le chapitre Efforts reste (diagrammes, tableau des bandes, cartes), sans trait "
         "m_Rd, et le dit ; les armatures « non vérifiées »",
@@ -450,13 +487,14 @@ def complets():
     n = Note(etat)
     el = PR.lire(etat["fondations"][0])
     t = n.texte
-    chk("la note dit LES DONNÉES : le projet et la grue (« grue 132 HC » dans l'objet), le châssis par son nom ET son id, les appuis réels "
+    # (01/01/2027 — SUIT : le châssis se dit par son nom ; son identifiant dans la bibliothèque ne s'imprime plus)
+    chk("la note dit LES DONNÉES : le projet et la grue (« grue 132 HC » dans l'objet), le châssis par son nom SEUL, les appuis réels "
         "0,58 × 0,40 m à 45° et leur aire, les plots coulés 2,00 × 2,00 × 0,35 m, les jeux, E, k, la limite, le volume de béton ; aucun libellé "
         "coupé (« … ») ; plots coulés : « Non vérifiés » nomme leur ferraillage",
-        all(x in t for x in ("Essai 2026", "— grue 132 HC", "Liebherr", "liebherr-132hc-chassis-4600", "réels (la bibliothèque)", "rectangle 0,58 × 0,40 m à 45°",
+        all(x in t for x in ("Essai 2026", "— grue 132 HC", "Liebherr", "Châssis 132 HC – 4,6 m × 4,6 m", "réels (la bibliothèque)", "rectangle 0,58 × 0,40 m à 45°",
                              "0,2320 m²", "coulés en place", "2,00 × 2,00 × 0,35 m", "32 800", "Contrainte de contact admise", "0,50 kg/cm²",
                              "Plots coulés en place 4 × 2,00 × 2,00 × 0,35 = 5,60 m³", "le ferraillage des plots coulés en place"))
-        and "…" not in t, t[:400])
+        and "…" not in t and "liebherr-132hc-chassis-4600" not in t, t[:400])
     chk("l'annexe sol : la page de résultats du module « Rigidité du sol » — la note reprise, sa méthode, « À encoder dans SCIA », « Zonage de "
         "la dalle » — en chapitre « Annexe sol », au sommaire",
         all(x in t for x in ("ANNEXE SOL", "Sol essai", "Sondage CPT", "À encoder dans SCIA", "Zonage de la dalle",
@@ -509,6 +547,8 @@ MUTATIONS = [
      '''            x, y = v.X((x0 + x1) / 2), v.Y((y0 + y1) / 2) + t * 0.25''', "les repères x et y d'un même pied l'un sur l'autre"),
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
+    ("note_saf.py", '''    items.append(_v("Distance mini plaque–bord", _s(g["dmin"]), "m"))''',
+     '''    items += [_v("Position du centre", "répétée")] * 12''', "la page Données trop pleine : ses titres collés, une donnée répétée"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),
     ("../ndc_pdf/figures.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
      "un titre gardé avec la seule légende (son diagramme sur la page suivante)"),

@@ -69,29 +69,37 @@ def colonnes(largeur: float, *cols) -> List[tuple]:
     return [(t, largeur * p / total, al) for t, p, al in cols]
 
 
+def unites(t: str) -> str:
+    """Les unités écrites dans des valeurs (« 0,18 m² × 6 », « 7 850 kg/m³ ») : droites, comme celle du résultat."""
+    return t.replace(" m^{2} ", r" \u{m²} ").replace("kg/m^{3}", r"\u{kg/m³}")
+
+
 def _tex(s: str) -> str:
-    t = RI.tex(s.replace(" × ", "·").replace("·", r" \cdot "))
-    return t.replace(" m^{2} ", r" \u{m²} ")           # (la seule unité écrite dans des valeurs : 0,18 m² × 6)
+    return unites(RI.tex(s.replace(" × ", "·").replace("·", r" \cdot ")))
 
 
-def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None) -> tuple:
-    """Une formule telle que l'écran l'écrit — ses membres « l », « l_d + r·l_r », « 5,94 + 2·0,54 » ; son résultat « 7,02 m » — en
-    substitution de la planche."""
+def substitution(parts: Sequence[str], res: str, libelle: Optional[str] = None, suite: str = "") -> tuple:
+    """Une formule telle que l'écran l'écrit — ses membres « l », « l_d + r·l_r », « 5,94 + 2·0,54 » ; son résultat « 7,02 m » ;
+    ``suite`` : ce à quoi il se compare, « ≤ 33·ε = 33,00 » — en substitution de la planche."""
     nombre, _, unite = res.partition("\u00a0")
-    return ("e", libelle, [_tex(p) for p in parts], nombre + (r" \u{" + unite + "}" if unite else ""))
+    nombre = _tex(nombre) if "_" in nombre else nombre                 # (« k_plaque × 0,3306 »)
+    return ("e", libelle, [_tex(p) for p in parts], nombre + (r" \u{" + unite + "}" if unite else "")) + ((" " + _tex(suite),) if suite else ())
 
 
 class PlancheAFigures(Encre):
-    planche_suite = True
+    planche_suite = suite_pleine = True
     S_ENT = 5.6                    # pt : l'en-tête des tableaux (celui de ``kit.table``)
     TITRE_ESPACE = 0.6             # pt entre les lettres du titre d'une figure
     TITRE_MINI = 9.0               # pt : le titre d'une page n'est pas réduit plus bas
     MARGE_DESSIN = 0.0
     TITRE_AERE = 19.0              # pt au-dessus d'un titre, pour une note sans bandeau entre ses blocs (``title_gap``)
+    aerations = tuple((float(g), 0.0, True) for g in range(19, 10, -1))      # de TITRE_AERE à 11 pt : une page pour trois lignes se rattrape
+    serrage = 90.0
     FILET_AERE = 0.3               # pt : le filet d'un tableau sous les indices de sa ligne (``filet_tab`` ; à 1,5, il les coupait)
 
     def note(self, sections, doc) -> bytes:
         """La note entière ; ValueError si une planche ne tient pas : jamais une note tronquée."""
+        self._airs = {}            # (``_respirer`` : une même planche fait toutes les notes d'un module, chacune prend son air)
         d = self.build(None, sections=sections, doc=doc)
         if d.warnings:
             raise ValueError("La note ne tient pas sur sa planche (" + " ; ".join(d.warnings) + ") : elle ne sort pas tronquée.")
@@ -109,13 +117,14 @@ class PlancheAFigures(Encre):
         larges = () if suite else sec.get("larges", ())
         if not larges:
             return super()._page_planche(d, doc, sec, ms, suite)
-        une = dict(sec, n_cols=1)
+        une, reste = dict(sec, n_cols=1), sec
         C, cadre = super()._page_planche(d, doc, une, ms)
 
         def suivante():
-            nonlocal C
+            nonlocal C, reste
             d.new_page(self.page)
             C, cadre[:] = super(PlancheAFigures, self)._page_planche(d, doc, une, ms, True)
+            reste = self._de_suite(sec)
             return cadre[0]
         for v in larges:
             if not cadre[0].fits(self._besoin(cadre[0], v)):
@@ -124,7 +133,7 @@ class PlancheAFigures(Encre):
             self._items(d, cadre[0], v, ms, cadre, suivante)
         haut = cadre[0]
         self._debord(d, sec, [haut])
-        n, y = sec.get("n_cols", self.n_cols), haut.y - 6.0
+        n, y = reste.get("n_cols", self.n_cols), haut.y - 6.0
         w = (haut.w - self.col_gap * (n - 1)) / n
         cols = [Frame(haut.x + i * (w + self.col_gap), y, w, haut.bottom) for i in range(n)]
         for fr in cols[1:] if sec.get("verifs") and cols[0].fits(58) else ():
@@ -173,8 +182,10 @@ class PlancheAFigures(Encre):
     def _besoin(self, fr, v) -> float:
         """Un titre ne reste jamais seul en bas d'une colonne : il lui faut son premier élément — tous, s'ils tiennent dans la part
         de colonne que ``v["entier"]`` demande (0,5 : une demi-colonne ; 1 : une colonne)."""
-        titre, part = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne()
-        h = self._hauteur_texte(fr, v, v["items"]) if part else math.inf
+        titre, part, h = self.title_gap + self.s_tit, v.get("entier", 0) * self.hauteur_colonne(), math.inf
+        if part:
+            h = self._hauteur_texte(fr, v, [it for it in v["items"] if it[0] not in ("saut", "fig")])
+            h += sum(self._hauteur_fig(fr, it) for it in v["items"] if it[0] == "fig")
         if titre + h > part:
             h = self.hauteur_premier(fr, v)
         return min(max(58.0, titre + h), self.hauteur_colonne())
@@ -241,11 +252,19 @@ class PlancheAFigures(Encre):
         fr.down(2.0)
         return fr
 
+    def _a_la_colonne(self, fr, cols_):
+        """Les colonnes d'un tableau composé pour une colonne de calcul, à la largeur de celle où il se pose : plus large sur une page de
+        suite sans panneau (``suite_pleine``)."""
+        une = self.largeur_colonne()
+        k = fr.w / une if fr.w > une + 0.5 and abs(sum(w for _t, w, _al in cols_) - une) < 0.5 else 1.0
+        return [(t, w * k, al) for t, w, al in cols_]
+
     def _tableau(self, d, fr, v, it, cols, suivante):
         """Un tableau ; trop long pour la place qui reste, il se poursuit dans la colonne suivante, son en-tête redit."""
-        cols_, lignes = it[1], list(it[2])
+        lignes = list(it[2])
         note = it[3] if len(it) > 3 else None
         while True:
+            cols_ = self._a_la_colonne(fr, it[1])
             h_tout = self._hauteur_tab(fr, cols_, lignes, note)
             if fr.fits(h_tout) or self._hauteur_tab(fr, cols_, lignes[:1]) > self.hauteur_colonne():
                 fr.down(8.0)

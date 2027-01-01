@@ -80,7 +80,7 @@ def visible(s):
     if "$" not in s and "\\" not in s and "_{" not in s and "^{" not in s:
         return s
     s = s.replace("$", "")
-    s = s.replace("\\sqrt{", "√{")
+    s = s.replace("\\sqrt{", "√{").replace("\\cdot", "⋅")          # (31/12/2026) le produit d'une formule composée : un opérateur
     s = _CMD.sub("{", s)
     s = re.sub(r"\\[A-Za-z]+", "", s)
     s = s.replace("_{", "").replace("^{", "").replace("_", "").replace("^", "")
@@ -112,10 +112,10 @@ def est_valeur(toks, k=0):
     if any(c in _OPS_DANS for c in coeur[1:]) or not est_nombre(coeur):
         return False
     # (« · » posé entre deux espaces est un SÉPARATEUR, comme une virgule : « wz = 1,31 · npl = 0,4041 · Cyy »)
-    return not (k + 1 < len(toks) and toks[k + 1] in ("×", "/", "+", "−", "-", "*", "^"))
+    return not (k + 1 < len(toks) and toks[k + 1] in _OPERATEURS)
 
 
-_OPERATEURS = ("×", "/", "+", "−", "-", "*", "^")
+_OPERATEURS = ("×", "⋅", "/", "+", "−", "-", "*", "^")
 
 
 def _sans_lettre(t):
@@ -157,7 +157,7 @@ def est_symbole(toks):
         return False
     if t.lower() in MOTS_OUTILS:
         return False
-    return not (len(toks) >= 2 and toks[-2] in ("×", "/", "+", "−", "-", "*"))
+    return not (len(toks) >= 2 and toks[-2] in _OPERATEURS[:-1])
 
 
 # ------------------------------------------------------------------ une coupure
@@ -235,6 +235,8 @@ CAS = [
     ("wrap", "c = 225 mm <", "1,5·hef = 450 mm", ["relation en fin de ligne"]),
     ("wrap", "assemblage", "→ pied SEMI-RIGIDE", []),
     ("riche", "effort tranchant (Fz", "= 25,00 kN) repris", ["symbole séparé de « = valeur »"]),
+    ("formule", "$\\sigma_{v0}$ = Σ γ \\cdot h", "= 19 \\cdot 1,31 + 19 \\cdot 0,69 = 38 kPa", []),      # (31/12/2026) une substitution
+    ("formule", "$\\sigma_{v0}$", "= 38 kPa", ["symbole séparé de « = valeur »"]),
     ("wrap", "N = 2", "560,0 kN au total", ["nombre coupé dans ses milliers"]),
     ("wrap", "soit 1", "234,5 kN", ["nombre coupé dans ses milliers"]),
     ("wrap", "de la figure C.1 de l'EN", "1168 pour chaque type", ["désignation séparée de son numéro"]),

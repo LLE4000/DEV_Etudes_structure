@@ -2,25 +2,22 @@
 """Les SOURCES du corpus des notes (lot DH, G1) : quelles suites, quels cas de référence, quels générateurs — ce qui
 DÉFINIT le corpus (dans la clé des rendus : un changement ici refait le corpus). L'orchestration est dans
 ``corpus.py``."""
-import collections
 import hashlib
-import importlib
-import sys
 
 DATE_FIXE = (2026, 12, 16)      # la date des notes du corpus (une note ne change pas d'un jour à l'autre)
 
 # les suites des notes A3 (la sonde NA7 du 14/12/2026 les jouait déjà) et les suites des autres notes (les douze de
-# l'inventaire du 15/12/2026, la grille du garde-corps, la note de la Bibliothèque).
+# l'inventaire du 15/12/2026, la note de la Bibliothèque).
 # (28/12/2026, migration vers le seul site, étape 3 — la sonde SUIT : ``test_assemblages_note`` n'est plus une source. Ses
 #  seules notes du corpus venaient de sa partie « Depuis l'application » — le bouton « Générer PDF » de l'écran Streamlit et
 #  ``note_a3.note_seule`` —, partie avec l'écran ; ce qu'elle contrôle encore, la note A4 des doubles cornières, n'est pas
 #  une note que le site imprime. La garde du corpus l'a vu : « chaque source en donne » rougissait.)
 SUITES_A3 = ("test_note_a3", "test_note_a3_substitutions", "test_note_corniere", "test_note_a3_relecture",
              "test_note_profil", "test_note_soudures", "test_note_assemblages", "test_soudures_note")
-SUITES_AUTRES = ("test_note_garde_corps", "test_garde_corps_note", "test_note_garde_corps_grille",
-                 "test_note_fondation_grue", "test_api_web_prix_grues", "test_note_identification", "test_note_plancher",
+SUITES_AUTRES = ("test_note_garde_corps", "test_garde_corps_note", "test_note_fondation_grue", "test_api_web_prix_grues", "test_note_identification", "test_note_plancher",
                  "test_charges_plancher_note", "test_note_dalle", "test_note_bois", "test_note_poutre",
-                 "test_export_pdf_ndc", "test_api_web_biblio_sections_note", "test_note_taux", "test_note_age")
+                 "test_export_pdf_ndc", "test_api_web_biblio_sections_note", "test_note_taux", "test_note_age",
+                 "test_notes_planches")
 # les modules dont les CAS DE RÉFÉRENCE (tests/reference_refonte/cas.py) sont joués, puis leur note demandée : TOUS
 # (lot DH, étape 5 ; avant : la SAF et le Prix des grues, dont les suites ne font pas ou peu de notes). Un module sans
 # note n'en donne aucune (une à trois secondes) ; la garde du corpus vérifie que la liste est celle des modules de
@@ -57,6 +54,12 @@ ENTREES = (
     ("saf", "api_web.note_saf", "pdf", False),
     ("taux", "api_web.note_taux", "pdf", False),
     ("age", "api_web.note_age", "pdf", False),
+    ("flambement", "api_web.note_flambement", "pdf", False),
+    ("sol", "api_web.note_sol", "pdf", False),
+    ("enrobage", "api_web.note_enrobage", "pdf", False),
+    ("armatures", "api_web.note_armatures", "pdf", False),
+    ("catalogue", "api_web.note_catalogue", "pdf", False),
+    ("donnees_beton", "api_web.note_donnees_beton", "pdf", False),
     ("sections", "api_web.biblio_sections_note", "pdf", False),
     ("sections", "api_web.biblio_sections_note", "rendre", False),
     ("prix_grues", "api_web.prix_grues_rapport", "pdf", False),
@@ -76,28 +79,6 @@ ENTREES = (
 # classe locale — et 52 états de dalle et de poutre que leurs suites essaient n'étaient dans aucun document.)
 EQUIVALENTS = {"api_web.note_dalle:document": "pdf", "api_web.note_poutre:document": "pdf",
                "api_web.biblio_sections_note:rendre": "pdf"}
-# un GÉNÉRATEUR passé en argument (``note_cas.pdf(plancher.NOTE, etat)``) et qui ne se copie pas — il porte une fonction
-# locale — se donne par son NOM : « l'attribut NOTE de api_web.plancher », retrouvé au rendu. (Seulement quand aucun appel du
-# dedans ne porte la note : la note de PLUSIEURS cas du plancher, que ``note_cas`` compose lui-même.)
-Nomme = collections.namedtuple("Nomme", "module attribut")
-
-
-def nom_de(x):
-    """Le ``Nomme`` d'un générateur de note (``api_web.note_cas.Generateur``) posé dans un module du site, ou None."""
-    if type(x).__name__ != "Generateur":
-        return None
-    for nom, mod in list(sys.modules.items()):
-        if nom.startswith("api_web."):
-            for attr, v in list(vars(mod).items()):
-                if v is x:
-                    return Nomme(nom, attr)
-    return None
-
-
-def objet(x):
-    """L'objet que ``x`` nomme (``Nomme``), ou ``x`` lui-même."""
-    return getattr(importlib.import_module(x.module), x.attribut) if isinstance(x, Nomme) else x
-
 
 # une note qu'aucune entrée ne porte est PERDUE pour les gardes (la sonde le relève, la garde du corpus rougit), SAUF ces
 # appels-là, nommés — (source, générateur) : pourquoi ce n'est pas une note du site

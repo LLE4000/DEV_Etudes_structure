@@ -873,7 +873,9 @@ for racine in ("acier", "api_web", "modules", "site"):
                 continue
             # la note A3 du choix de profilé (NA4 3/7) : sa page, et ses vues (13/12/2026 : elles écrivent leurs dessins avec
             # la règle des unités du kit, ``acier/note_a3/developpement.unites``)
-            if os.path.join(d, f) in (os.path.join("api_web", "note_profil_page.py"), os.path.join("api_web", "note_profil_vues.py")):
+            # … et le peintre des scènes (01/01/2027) : il ne dessine plus que des notes A3, et y écrit « kNm » par la même règle
+            if os.path.join(d, f) in (os.path.join("api_web", "note_profil_page.py"), os.path.join("api_web", "note_profil_vues.py"),
+                                      os.path.join("acier", "assemblages", "schemas_peintre.py")):
                 continue
             p = os.path.join(d, f)
             with open(p, encoding="utf-8") as fh:

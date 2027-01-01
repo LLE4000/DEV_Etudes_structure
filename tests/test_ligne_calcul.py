@@ -194,7 +194,6 @@ chk("un seul module n'a pas de ligne de calcul, le prix des grues (il n'en écri
 # Ce qui PEUT se couper n'importe où : un texte que l'utilisateur a tapé ou qui n'est pas une phrase
 COUPENT = {("bureau.css", ".feed > div"): "un nom de note ou de chantier, tapé",
            ("armatures.css", ".arm-entete .gov > b"): "le nom d'un repère, tapé",
-           ("bibliotheque-autres.css", ".fo-t .fo-url"): "une adresse",
            ("prix_grues.css", ".pg-fic"): "un nom de fichier",
            ("assemblages.css", ".flyout.calcul .vtab td.fo"): "une formule en symboles, sans espace : l'observateur la coupe après un « · »"}
 

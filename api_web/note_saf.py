@@ -42,6 +42,7 @@ from typing import Dict, List, Optional, Tuple
 from ndc_pdf import data as ndc_data
 from ndc_pdf import figures as FI
 from ndc_pdf.kit import Frame, chip, mix
+from ndc_pdf.styles import AERATIONS
 from ndc_pdf.svg import peindre_svg
 from saf.fondation_grue import armatures as AR
 from saf.fondation_grue import ecriture as EC
@@ -140,10 +141,12 @@ K_PAR_TABLEAU = 3               # le tableau « Tous les cas » : trois k au plu
 class Planche(FI.PlancheAFigures):
     """La planche à figures, pour cette note : ses chapitres se suivent sans bande grise, d'une page à l'autre ; la garde en
     deux parties (§ 10.4). Le texte des tableaux et des paragraphes : 7 pt."""
+    aerations, serrage = AERATIONS, math.inf
     LEGENDE_GARDE = LEGENDE
     s_tab, lead_tab = 7.0, 9.2
     s_lab = 7.0
     S_ENT = 6.4                    # l'en-tête des tableaux
+    apres_pr = 2.5                 # pt : une phrase ne touche pas l'en-tête du tableau qu'elle annonce
 
     def coul_etat(self, sec):
         return {"ok": self.ok, "att": self.att, "ko": self.ko}[sec.get("couleur", "ok")]
@@ -170,7 +173,7 @@ class Planche(FI.PlancheAFigures):
         d.line(fr.x, fr.y, fr.x1, fr.y, self.acc, 0.9)
         fr.down(2.0)
 
-    def planche(self, d, doc, sec):
+    def _planche(self, d, doc, sec):
         """La planche ; sans bande grise, un FLUX DE CHAPITRES (§ 10.2 : un chapitre trop long continue sur la page suivante,
         un chapitre court partage la page avec le suivant) — ``sec["_chapitres"]`` : [(chapitre, page de la planche)]."""
         S = self
@@ -195,7 +198,7 @@ class Planche(FI.PlancheAFigures):
         for i, v in enumerate(vs):
             if v.get("chapitre"):
                 suivant = next((x for x in vs[i + 1:] if not x.get("chapitre")), None)
-                besoin = self.CHAPITRE + 12.0 + (S.title_gap + S.s_tit + self.hauteur_premier(fr, suivant) if suivant else 0.0)
+                besoin = self.CHAPITRE + 12.0 + (self._besoin(fr, suivant) if suivant else 0.0)
                 besoin = min(max(besoin, 80.0), self.hauteur_colonne())
                 if not fr.fits(besoin):
                     if cols.index(fr) + 1 < len(cols):
@@ -332,14 +335,19 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
              _v("Raideurs de sol", " ; ".join(C.nb(x["k"]) for x in el["sol"]["k"]), "MN/m³", "k"),
              _v("Cochées « SCIA » (l'enveloppe)", " ; ".join(C.nb(k) for k in PR.k_scia(el)) or "aucune", "MN/m³" if PR.k_scia(el) else ""),
              _v("Contrainte de contact admise", _sol_saisie(el, False), SS.unite(el)[0])]
+    vol = G.aire(m["contour"]) * d["h"]
+    items.append(_v("Volume de béton", f"{_n(G.aire(m['contour']), 2)} × {_s(d['h'])} = {_n(vol, 2)}", "m³"))
+    if g["plots"]["type"] == "coule" and m["plots"]:
+        pl, polys = g["plots"], m["plots"]["polys"]
+        vp = sum(G.aire(q) for q in polys) * m["plots"]["hauteur"]
+        items += [_v("Plots coulés en place", f"{len(polys)} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])} = {_n(vp, 2)}", "m³"),
+                  _v("Volume total", _n(vol + vp, 2), "m³")]
     if d["forme"] == "contour":
         items.append(("pr", "Sommets (x ; y) en m : " + " · ".join(f"({C.nb(round(x, 3))} ; {C.nb(round(y, 3))})" for x, y in m["contour"]) + "."))
     verifs.append({"titre": "Dalle et sol", "items": items, "verdicts": []})
     items = [_v("Châssis", ch["nom"] if ch["id"] else "saisie")]
     if ch["id"]:
-        items += [_v("Constructeur", ch["constructeur"]), _v("Id dans la bibliothèque", ch["id"])]
-    # (reliquat 15 : l'unité DANS la dimension, après une insécable — la colonne des unités la séparait d'une espace)
-    items.append(_v("Entraxes des appuis", SS.dimension((ch['a'], ch['b'])), "", "a × b"))
+        items.append(_v("Constructeur", ch["constructeur"]))
     items += [_v(lab, val) for lab, val in appuis_texte(ch)]
     if ch["impose"]:
         items.append(("pr", "Platine non indiquée dans la bibliothèque : les dimensions de la surface d'appui sont saisies."))
@@ -349,8 +357,7 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     items.append(_v("Plots sous les pieds", PLOTS[pl["type"]]))
     if pl["type"] != "aucun":
         items.append(_v("Plots : a × b × hauteur", SS.dimension((pl['a'], pl['b'], pl['h'])), ""))
-    items += [_v("Position du centre", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m", "e_x ; e_y"), _v("Angle", _s(g["beta"], 0), "°", "β"),
-              _v("Distance mini plaque–bord", _s(g["dmin"]), "m")]
+    items.append(_v("Distance mini plaque–bord", _s(g["dmin"]), "m"))
     verifs.append({"titre": "Grue : châssis, appuis, plots", "items": items, "verdicts": []})
     largeur = style.largeur_colonne(sec)
     wp = 36.0
@@ -371,18 +378,13 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
         ("pr", "Par les centres des surfaces d'appui, le long des axes du châssis : BX1 par P1 et P2, BX2 par P4 et P3, BY1 par P1 et P4, "
                "BY2 par P2 et P3. Dans SCIA : dalle D1, « Constant symmetric »."
          + (f" {SA.bandes_coupees(m['bandes'])}." if SA.bandes_coupees(m["bandes"]) else "")), ("tab", cols, lignes)], "verdicts": []})
-    vol = G.aire(m["contour"]) * d["h"]
-    items = [_v("Dalle", f"{_n(G.aire(m['contour']), 2)} m² × {_s(d['h'])} m = {_n(vol, 2)}", "m³")]
-    if pl["type"] == "coule" and m["plots"]:
-        vp = sum(G.aire(q) for q in m["plots"]["polys"]) * m["plots"]["hauteur"]
-        items.append(_v("Plots coulés en place", f"{len(m['plots']['polys'])} × {_s(pl['a'])} × {_s(pl['b'])} × {_s(pl['h'])} = {_n(vp, 2)}", "m³"))
-        items.append(_v("Total", _n(vol + vp, 2), "m³"))
-    verifs.append({"titre": "Volume de béton", "items": items, "verdicts": []})
     w_fig = sec["coupe_w"]
     svg = lisible(lambda f: DS.plan(el, m, None, interactif=False, ident="note_plan", texte=f), w_fig, 300.0, "Données : plan coté")
+    # (01/01/2027 : les entraxes, la position et l'angle se lisent ICI, près du plan — une seule fois dans la page : la colonne des
+    #  données les répétait, et ses titres manquaient d'air)
     blocs = [("DALLE", [("Dalle", "", _dims(el), ""), ("Béton", "", d["beton"], "")]),
-             ("CHÂSSIS", [("Entraxes", "", SS.dimension((ch['a'], ch['b'])), ""), ("Appuis", "", _texte(ch["dims"]), ""),
-                          ("Position", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
+             ("CHÂSSIS", [("Entraxes (a × b)", "", SS.dimension((ch['a'], ch['b'])), ""),
+                          ("Position du centre", "", f"{_n(g['ex'])} ; {_n(g['ey'])}", "m"), ("Angle", "β", _s(g["beta"], 0), "°")])]
     w, h = FI.taille(svg, w_fig, 300.0)
 
     def dessin(d_, x, y, ww, hh, S):
@@ -647,10 +649,10 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
                     + (f" Treillis non vérifié ({fer['hors_domaine']}) : pas de trait $m_{{Rd}}$." if fer.get("hors_domaine") else "")), ("fig", leg, None)]
     for i, b in enumerate(ef["bandes"]):
         s_, ax = ("x" if b["nom"].startswith("BX") else "y"), AR.axe_bande(b)
-        svg_m = _figure_en_pt(DE.moments(b, mrd_b.get(f"inf_{ax}"), mrd_b.get(f"sup_{ax}"), ech.get(f"inf_{s_}", 1.0), ech.get(f"sup_{ax}", 1.0), largeur, 150.0),
+        svg_m = _figure_en_pt(DE.moments(b, mrd_b.get(f"inf_{ax}"), mrd_b.get(f"sup_{ax}"), ech.get(f"inf_{s_}", 1.0), ech.get(f"sup_{ax}", 1.0), largeur, 138.0),
                               f"Efforts : M(s) {b['nom']}", largeur)
-        svg_v = _figure_en_pt(DE.tranchant(b, largeur, 130.0), f"Efforts : V(s) {b['nom']}", largeur)
-        verifs.append({"titre": f"{b['nom']} — M(s) et V(s)", "items": (intro if i == 0 else [])
+        svg_v = _figure_en_pt(DE.tranchant(b, largeur, 118.0), f"Efforts : V(s) {b['nom']}", largeur)
+        verifs.append({"titre": f"{b['nom']} — M(s) et V(s)", "entier": 1, "items": (intro if i == 0 else [])
                        + [("fig", svg_m, f"M(s) [kN·m] · BANDE {b['nom']} DE {_n(b['largeur'])} m"),
                           ("fig", svg_v, f"V(s) [kN] · BANDE {b['nom']}")], "verdicts": []})
     w = (34.0, 40.0, 52.0, 52.0)

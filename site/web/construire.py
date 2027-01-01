@@ -276,7 +276,7 @@ def paquet(fichiers: list) -> bytes:
 
 
 # ------------------------------------------------------------------ le paquet de la NOTE PDF (chargé à la demande)
-# La note de calcul PDF des modules qui en font une (NOTE_PDF) est faite dans le navigateur par les générateurs des
+# La note de calcul PDF de chaque module (NOTE_PDF) est faite dans le navigateur par les générateurs des
 # notes (api_web/note_*.py, acier/**/note.py, plancher/charges/note.py, ndc_pdf/) et reportlab, en
 # Python pur. Ce paquet pèse trop pour le démarrage : le travailleur ne le charge qu'à la première demande de note
 # (moteur/note.zip, empreinte dans le manifeste) et le déballe À CÔTÉ du moteur (/moteur, js/travailleur.js) — un fichier
@@ -737,25 +737,6 @@ def _bouton(icone: str, libelle: str, attrs: str, cls: str = "btn") -> str:
     return f'<button type="button" class="{cls}"{attrs}>{MS.icon(icone)}<span class="lbl">{libelle}</span></button>'
 
 
-PDF_BIENTOT = "Ce module n'a pas encore de note PDF"
-
-
-def boutons_note_pdf(actif: bool) -> dict:
-    """Le bouton « Note PDF » à ses TROIS emplacements (R1 : un composant, trois formats) — la barre du haut (PC,
-    tablette), le menu ⋯ et la barre du bas du téléphone : ``actif`` (le module est dans NOTE_PDF) → ``data-action="pdf"``,
-    que js/etabli.js envoie au moteur (« telecharger », quoi = « note_pdf ») ; sinon grisé, « bientôt » (le clic le dit).
-    La page le dit aussi : body ``data-note-pdf="1"`` (que js/etabli.js lit). Toute page d'établi, compacte ou non, les
-    prend ici (``page_module``)."""
-    if actif:
-        return {"top": _bouton("file-down", "Note PDF", ' data-action="pdf" title="Préparer la note de calcul PDF"', "btn primary"),
-                "menu": f'<button type="button" class="mi" data-action="pdf">{MS.icon("file-down")}Note PDF</button>',
-                "bas": _bouton("file-down", "Note PDF", ' data-action="pdf"', "btn primary")}
-    return {"top": _bouton("file-down", "Note PDF", f' disabled title="{PDF_BIENTOT}"', "btn primary"),
-            "menu": (f'<button type="button" class="mi" data-action="pdf" aria-disabled="true">{MS.icon("file-down")}Note PDF'
-                     '<span class="tag draft">bientôt</span></button>'),
-            "bas": _bouton("file-down", "Note PDF", ' data-action="pdf" aria-disabled="true"', "btn primary")}
-
-
 def enregistrement() -> str:
     """L'indicateur d'enregistrement de la note (.et-enr) : le MÊME composant dans la barre du haut (PC, tablette) et sur
     la 2ᵉ ligne de l'en-tête du téléphone ; js/etabli.js y écrit l'état de la dernière écriture (neuf, enregistré,
@@ -844,7 +825,6 @@ def page_module(cle: str, titre: str) -> str:
     - téléphone (700 px et moins) : l'en-tête compact (.mtop, les actions secondaires dans un menu), les onglets
       Données · Dessin · Résultat (.mtabs) et la barre du bas (.mbar), le dessin des maquettes."""
     fam, nom = _module(cle)
-    pdf = boutons_note_pdf(cle in NOTE_PDF)
     top = (f'<header class="top"><div class="crumbs"><a href="{ACCUEIL}" title="Accueil">{MS.icon("house")}</a>{MS.icon("chevron-right")}'
            f'<span id="fil-chantier" class="muted"></span><span id="fil-sep">{MS.icon("chevron-right")}</span>'
            f'<input id="nom-note" class="nomnote" data-nom-note="1" value="" aria-label="Nom de la note" spellcheck="false"></div>'
@@ -852,7 +832,8 @@ def page_module(cle: str, titre: str) -> str:
            f'<label class="btn ghost" for="ouvrir" title="Ouvrir un fichier .stab">{MS.icon("upload")}<span class="lbl">Ouvrir</span></label>'
            + _bouton("download", ".stab", ' data-action="exporter" title="Exporter la note en fichier .stab"')
            + _bouton("printer", "Imprimer", ' data-action="imprimer" title="Imprimer l\'écran"')
-           + pdf["top"] + '</header>')
+           # (« Note PDF » : trois emplacements, le même geste — js/etabli.js l'envoie au moteur, « telecharger » de quoi = « note_pdf »)
+           + _bouton("file-down", "Note PDF", ' data-action="pdf" title="Préparer la note de calcul PDF"', "btn primary") + '</header>')
     # le téléphone : l'en-tête compact (retour, nom de la note, taux, menu), son menu, les onglets, la barre du bas
     mtop = (f'<header class="mtop"><a class="btn icon ghost" href="{ACCUEIL}" title="Accueil" aria-label="Accueil">{MS.icon("arrow-left")}</a>'
             f'<div class="t"><input id="nom-note-m" class="nomnote" data-nom-note="1" value="" aria-label="Nom de la note" spellcheck="false">'
@@ -864,7 +845,7 @@ def page_module(cle: str, titre: str) -> str:
     mmenu = (f'<div class="mmenu" id="mmenu" hidden>{menu_enregistrement()}{entree_ranger()}<label class="mi" for="ouvrir">{MS.icon("upload")}Ouvrir un fichier .stab</label>'
              f'<button type="button" class="mi" data-action="exporter">{MS.icon("download")}Exporter la note en .stab</button>'
              f'<button type="button" class="mi" data-action="imprimer">{MS.icon("printer")}Imprimer</button>'
-             + pdf["menu"] +
+             f'<button type="button" class="mi" data-action="pdf">{MS.icon("file-down")}Note PDF</button>'
              f'<button type="button" class="mi" data-theme-toggle="1">{MS.icon("sun-moon")}Thème clair ou sombre</button>'
              f'<button type="button" class="mi" data-modules="1">{MS.icon("layout-grid")}Tous les modules</button></div>')
     mtabs = ('<nav class="mtabs" aria-label="Données, dessin, résultat"><div class="seg full">'
@@ -873,7 +854,7 @@ def page_module(cle: str, titre: str) -> str:
                        for k, t in (("donnees", "Données"), ("dessin", "Dessin"), ("resultat", "Résultat")))
              + '</div></nav>')
     mbar = (f'<div class="mbar">{_bouton("download", "Exporter .stab", " data-action=\"exporter\"")}'
-            f'{pdf["bas"]}</div>')
+            f'{_bouton("file-down", "Note PDF", " data-action=\"pdf\"", "btn primary")}</div>')
     gauche = (f'<div class="phead"><span class="h3">Données</span><span class="calcule" id="calcule"></span>'
               f'<button class="pcoll" data-coll="g" title="Replier les données">{MS.icon("panel-left")}</button></div>'
               f'<div class="pbody" id="donnees"><div class="attente">Chargement…</div></div>')
@@ -888,7 +869,7 @@ def page_module(cle: str, titre: str) -> str:
     toile = (f'<section class="canvas"><div class="ctool"><div class="seg" id="vues"></div>{zoom}</div>'
              f'<div class="stage" id="stage"></div></section>')
     # (plus de voile #demarrage, S4-D7 : l'écran est visible tout de suite ; le bandeau du démarrage est posé par l'écran)
-    corps = (f'<body data-page="module" data-module="{cle}" data-titre="{MS.esc(nom)}"{' data-note-pdf="1"' if cle in NOTE_PDF else ''}><div class="app rail">{rail("modules")}<main class="main">{top}'
+    corps = (f'<body data-page="module" data-module="{cle}" data-titre="{MS.esc(nom)}"><div class="app rail">{rail("modules")}<main class="main">{top}'
              f'{mtop}{mmenu}{mtabs}'
              f'<div class="bench" data-tab="donnees">{toile}<section class="panel left">{gauche}</section>'
              f'<section class="panel right">{droite}</section><div id="volets"></div></div>{mbar}</main></div>'
@@ -989,8 +970,6 @@ def compact(corps: str, bibliotheque=None, arbre_compact: bool = False, outils_a
     - les deux colonnes se replient et se REDIMENSIONNENT (une poignée sur leur bord intérieur) ;
     - (« Enregistrer comme note… » n'est plus son affaire depuis le 10/11/2026 : ``page_module`` le pose sur toute page
       d'établi, ``bouton_ranger``) ;
-    - (la note PDF n'est plus son affaire : ``page_module`` allume le bouton de tout module de NOTE_PDF, compact ou non,
-      par ``boutons_note_pdf``) ;
     - ``outils_au_dessin`` (OUTILS_AU_DESSIN) : « Annuler », « Rétablir » et « Replier les données » AUSSI en haut à gauche
       du dessin (``.et-outils``, au début de la barre de la toile) ; la page le dit (body data-outils-dessin) et
       css/etabli.css montre l'un ou l'autre selon le format — le dessin au PC et à la tablette, l'en-tête des données au

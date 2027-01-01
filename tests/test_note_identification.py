@@ -21,11 +21,11 @@ aussi (« Projet du fichier », indice « Z »). pdftotext doit retrouver, EXACT
   de chaque planche ou note (« 03/04/2026 · indice C ») ; pour les assemblages, l'en-tête de chaque note d'assemblage
   porte « chantier · nom · repère » ; le plan de principe d'une cornière (A3, NA4) les porte dans la case « DATE ·
   INDICE » de son cartouche ; le récapitulatif des barres suit la garde, comme celui des assemblages ;
-- garde-corps, plancher : la première page de chaque cas — « Note de calcul · 03/04/2026 · indice C » et
-  « chantier · nom · cas … » — puis le cartouche (« indice C », la date) ; les soudures (NA4 4/7) : la garde, puis le
-  bandeau de chaque page (« 03/04/2026 · indice C ») ;
-- prix des grues (le rapport d'une grue) : l'en-tête de CHAQUE page — « chantier · nom · 03/04/2026 · indice C » ; sa base
-  des prix est son CARNET (la recette de NOTES_RELEVE le déclare ; il est joint à la requête, comme l'écran le fait) ;
+- soudures, garde-corps, plancher (les notes faites de cas, au gabarit A3) : la garde, puis le bandeau de chaque page
+  (« 03/04/2026 · indice C ») ; leur récapitulatif, comme celui des assemblages, n'en a pas : la garde le précède ;
+- prix des grues (le rapport d'une grue) : la garde, puis l'en-tête de CHAQUE page — « chantier · nom · 03/04/2026 · indice C » ;
+  sa base des prix est son CARNET (la recette de NOTES_RELEVE le déclare ; il est joint à la requête, comme l'écran le fait) ;
+  (01/01/2027 : ces trois modules-là ont reçu la page de garde ; les vingt l'ont)
 - nulle part « indice 0 », « indice A », « indice Z », ni l'identification de l'état.
 
 MUTATIONS (chacune doit faire rougir le module visé) : l'ancienne traduction des modules à cas (la saisie de l'écran
@@ -124,65 +124,47 @@ def ecarts(module: str, octets: bytes, etat: dict) -> list:
     tout = norm(" ".join(tx))
     out += [f"« {x} » imprimé" for x in INTERDITS if x in tout]
     tete = "Note de calcul · 03/04/2026 · indice C"
-    if module == "prix_grues":       # le rapport d'une grue : l'identification dans l'en-tête de chaque page
-        for i, t in enumerate(tx):
-            if f"{CHANTIER} · {NOM} · 03/04/2026 · indice C" not in norm(t):
-                out.append(f"page {i + 1} : « chantier · nom · 03/04/2026 · indice C » absent de l'en-tête")
-        return out
-    # la même garde (ndc_pdf : garde_lignes) — les poutres bois aussi (leur note date du 24/11/2026 ; ce contrôle ne la
-    # connaissait pas et s'arrêtait sur « etat["cas"] » : le harnais SUIT, corrigé le 26/11/2026)
-    # (NA4 4/7, 13/12/2026, le harnais SUIT : la note des soudures au gabarit A3 des notes acier a sa garde, puis la page de
-    # chaque cas — son bandeau « Note de calcul · date · indice »)
-    if module in ("poutre", "dalle", "assemblages", "corniere", "fondation_grue", "profil", "saf", "bois", "soudures", "taux", "age"):
-        g = plat(tx[0])
-        for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
-            if plat(lab + val) not in g:
-                out.append(f"garde : {lab} {val} absent")
-        suivantes = tx[1:] if module != "assemblages" else [t for t in tx[1:] if "Bureau" in t]
-        for i, t in enumerate(suivantes):
-            n_ = norm(t)
-            # (NA4 5/7, 13/12/2026, le harnais SUIT les notes A3 des cornières et des barres) le PLAN DE PRINCIPE d'une
-            # cornière porte la date et l'indice dans la case « DATE · INDICE » de son cartouche, comme celui d'un
-            # assemblage — pas dans un en-tête ; le RÉCAPITULATIF des barres suit la garde, comme celui des assemblages
-            # (même page : ni date ni indice, la garde qui le précède les porte — ce contrôle ne regarde pas non plus celui
-            # des assemblages)
-            if module == "corniere" and "PLAN DE PRINCIPE" in n_:
-                if plat("DATE·INDICE") not in plat(t) or "03/04/2026 indice C" not in n_:
-                    out.append(f"page {i + 2} (plan de principe) : « 03/04/2026 », « indice C » absents du cartouche")
-                continue
-            # (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les cornières et les soudures ont, à plusieurs
-            #  éléments, la page de récapitulatif du kit — la même : ni date ni indice, la garde les porte)
-            if module in ("profil", "corniere", "soudures") and "Récapitulatif des " in n_ and "Note de calcul ·" not in n_:
-                continue
-            if "03/04/2026 · indice C" not in n_:
-                out.append(f"page {i + 2} : « 03/04/2026 · indice C » absent de l'en-tête")
-        if module == "assemblages":
-            # (12/12/2026, lot NA3, le harnais SUIT) toute note d'assemblage est en A3 : une page de SUITE de son calcul
-            # porte aussi « Note de calcul · date · indice », sous le titre suivi de « — suite » — ce n'est pas un début
-            debuts = [i for i in premieres(tx, tete) if " — suite" not in norm(tx[i])]
-            if len(debuts) != len(etat["assemblages"]):
-                out.append(f"{len(debuts)} notes d'assemblage pour {len(etat['assemblages'])} assemblages")
-            for n, i in enumerate(debuts):
-                # (03/12/2026, le harnais SUIT) le cartouche est sur la DERNIÈRE page de la note de l'assemblage — son plan
-                # de principe : la deuxième pour sept configurations, la troisième ou la quatrième pour le joint par
-                # éclisses, dont les pages de suite (efforts dans les boulons, formules) disent la date et l'indice
-                fin = (debuts[n + 1] if n + 1 < len(debuts) else len(tx)) - 1
-                if f"{CHANTIER} · {NOM} · " not in norm(tx[i]) or fin <= i or "indice C" not in norm(tx[fin]):
-                    out.append(f"assemblage {n + 1} : « chantier · nom · repère » ou le cartouche absent")
-                for j in range(i + 1, fin):
-                    if "03/04/2026 · indice C" not in norm(tx[j]):
-                        out.append(f"assemblage {n + 1}, page {j - i + 1} de sa note : « 03/04/2026 · indice C » absent de l'en-tête")
-            if not any(debuts[n + 1] - i > 2 for n, i in enumerate(debuts[:-1])):
-                out.append("aucune note de plus de deux pages : le joint par éclisses n'est plus dans la note d'essai")
-    else:
-        debuts = premieres(tx, tete)
-        if len(debuts) != len(etat["cas"]):
-            out.append(f"{len(debuts)} premières pages pour {len(etat['cas'])} cas")
+    # la même garde (ndc_pdf : garde_lignes) pour les vingt modules
+    g = plat(tx[0])
+    for lab, val in (("PROJET", CHANTIER), ("PARTIE", NOM), ("DATE", "03/04/2026"), ("INDICE", "C")):
+        if plat(lab + val) not in g:
+            out.append(f"garde : {lab} {val} absent")
+    suivantes = tx[1:] if module != "assemblages" else [t for t in tx[1:] if "Bureau" in t]
+    for i, t in enumerate(suivantes):
+        n_ = norm(t)
+        # (NA4 5/7, 13/12/2026, le harnais SUIT les notes A3 des cornières et des barres) le PLAN DE PRINCIPE d'une
+        # cornière porte la date et l'indice dans la case « DATE · INDICE » de son cartouche, comme celui d'un
+        # assemblage — pas dans un en-tête ; le RÉCAPITULATIF des barres suit la garde, comme celui des assemblages
+        # (même page : ni date ni indice, la garde qui le précède les porte — ce contrôle ne regarde pas non plus celui
+        # des assemblages)
+        if module == "corniere" and "PLAN DE PRINCIPE" in n_:
+            if plat("DATE·INDICE") not in plat(t) or "03/04/2026 indice C" not in n_:
+                out.append(f"page {i + 2} (plan de principe) : « 03/04/2026 », « indice C » absents du cartouche")
+            continue
+        # (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les cornières et les modules à cas ont, à plusieurs
+        #  éléments, la page de récapitulatif du kit — la même : ni date ni indice, la garde les porte)
+        if module in ("profil", "corniere", "soudures", "garde_corps", "plancher") and "Récapitulatif des " in n_ and "Note de calcul ·" not in n_:
+            continue
+        if "03/04/2026 · indice C" not in n_ or (module == "prix_grues" and f"{CHANTIER} · {NOM} · " not in n_):
+            out.append(f"page {i + 2} : « 03/04/2026 · indice C » absent de l'en-tête")
+    if module == "assemblages":
+        # (12/12/2026, lot NA3, le harnais SUIT) toute note d'assemblage est en A3 : une page de SUITE de son calcul
+        # porte aussi « Note de calcul · date · indice », sous le titre suivi de « — suite » — ce n'est pas un début
+        debuts = [i for i in premieres(tx, tete) if " — suite" not in norm(tx[i])]
+        if len(debuts) != len(etat["assemblages"]):
+            out.append(f"{len(debuts)} notes d'assemblage pour {len(etat['assemblages'])} assemblages")
         for n, i in enumerate(debuts):
-            if f"{CHANTIER} · {NOM} · cas " not in norm(tx[i]):
-                out.append(f"cas {n + 1} : « chantier · nom · cas » absent de la première page")
-            if "indice C" not in norm(tx[i + 1]) or "03/04/2026" not in tx[i + 1]:
-                out.append(f"cas {n + 1} : le cartouche ne dit pas « indice C » et la date")
+            # (03/12/2026, le harnais SUIT) le cartouche est sur la DERNIÈRE page de la note de l'assemblage — son plan
+            # de principe : la deuxième pour sept configurations, la troisième ou la quatrième pour le joint par
+            # éclisses, dont les pages de suite (efforts dans les boulons, formules) disent la date et l'indice
+            fin = (debuts[n + 1] if n + 1 < len(debuts) else len(tx)) - 1
+            if f"{CHANTIER} · {NOM} · " not in norm(tx[i]) or fin <= i or "indice C" not in norm(tx[fin]):
+                out.append(f"assemblage {n + 1} : « chantier · nom · repère » ou le cartouche absent")
+            for j in range(i + 1, fin):
+                if "03/04/2026 · indice C" not in norm(tx[j]):
+                    out.append(f"assemblage {n + 1}, page {j - i + 1} de sa note : « 03/04/2026 · indice C » absent de l'en-tête")
+        if not any(debuts[n + 1] - i > 2 for n, i in enumerate(debuts[:-1])):
+            out.append("aucune note de plus de deux pages : le joint par éclisses n'est plus dans la note d'essai")
     return out
 
 
@@ -196,25 +178,25 @@ for mod, e in ETATS.items():
 chk("les modules qui font leur note sur le site sont tous contrôlés", set(NOTES) == set(K.NOTE_PDF), sorted(NOTES))
 
 # ---------------------------------------------------------------- MUTATIONS : chacune doit faire rougir son module
-vrai_infos = NC.infos_du_cas
+vrai_infos = NC.infos_du_document
 
 
-def ancienne_traduction(gen, etat, cas, infos):
+def ancienne_traduction(gen, etat, infos):
     """La traduction d'avant le 09/11/2026 : l'identification saisie à l'écran (l'état) passait devant la note."""
-    out = vrai_infos(gen, etat, cas, infos)
-    saisi = (cas.get("identification") or etat.get("identification") or {})
+    out = vrai_infos(gen, etat, infos)
+    saisi = (etat["cas"][0].get("identification") or etat.get("identification") or {})
     for cle, k in (("nom_projet", "projet"), ("partie", "partie"), ("indice", "indice")):
         if str(saisi.get(k) or "").strip():
             out[cle] = str(saisi[k]).strip()
     return out
 
 
-NC.infos_du_cas = ancienne_traduction
+NC.infos_du_document = ancienne_traduction
 try:
     for mod in ("soudures", "plancher"):
         chk(f"mutation « la saisie de l'écran d'abord » : {mod} rougit", ecarts(mod, note(mod, ETATS[mod]), ETATS[mod]) != [])
 finally:
-    NC.infos_du_cas = vrai_infos
+    NC.infos_du_document = vrai_infos
 
 for mod, M, nom_f in (("poutre", NP, "pdf"), ("dalle", ND, "pdf")):
     vrai = getattr(M, nom_f)
@@ -244,13 +226,12 @@ try:
         ecarts("corniere", note("corniere", ETATS["corniere"]), ETATS["corniere"]) != [])
 finally:
     CPL.Plan.cases = vrai_cases
-vrai_g = NC.infos_du_cas
-NC.infos_du_cas = lambda gen, etat, cas, infos: {**vrai_g(gen, etat, cas, infos), "indice": "A"}
+NC.infos_du_document = lambda gen, etat, infos: {**vrai_infos(gen, etat, infos), "indice": "A"}
 try:
     chk("mutation « indice A » (l'indice de la note ignoré) : garde-corps rougit",
         ecarts("garde_corps", note("garde_corps", ETATS["garde_corps"]), ETATS["garde_corps"]) != [])
 finally:
-    NC.infos_du_cas = vrai_g
+    NC.infos_du_document = vrai_infos
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

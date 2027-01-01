@@ -337,7 +337,11 @@ def fautes(e, octets) -> list:
                 a(calc, f"classeur {val_ecart(x['classeur'])}{u}", f"écart {x['code']} (valeur du classeur)")
             if x.get("redemontre") is not None:
                 a(calc, f"redémontré {val_ecart(x['redemontre'])}{u}", f"écart {x['code']} (valeur redémontrée)")
-            a(calc, x["message"], f"écart {x['code']} (message)")
+            # (01/01/2027, la suite SUIT le propriétaire : « raccourcir les longs textes ») l'explication entière se lit à l'écran ; la
+            #  note garde le titre, les deux valeurs et ce qu'elles changent
+            a(calc, x["effet"], f"écart {x['code']} (ce qui change)")
+            if plat(x["message"]) in calc:
+                out.append(f"{nom} · écart {x['code']} : l'explication de l'écran est encore écrite")
         if r["ecarts"]:
             a(calc, f"{len(r['ecarts'])} À CONNAÎTRE", "pastille des écarts")
         noms = {b["cle"]: FG._nom_bloc(b) for b in r["blocs"]}
@@ -447,12 +451,10 @@ REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, vari
 PIED_ = {"S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
                 "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur."),
          "variantes": f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur."}
-ECARTS_ = {"S8": ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
-                  "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
-                  "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
-                  "valeur publiée."),
-           "variantes": ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
-                         "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")}
+# (01/01/2027, la suite SUIT le propriétaire : « raccourcir les longs textes ») la note dit la même chose en une ligne ; la phrase
+# entière reste à l'écran (tests/test_api_web_fondation_grue.py)
+ECARTS_ = {"S8": "Signalés, non corrigés, sauf le moment maximal, publié exact. Redémontré : la même vérification, refaite par la statique.",
+           "variantes": "Signalés, non corrigés. Redémontré : la même vérification, refaite par la statique."}
 fx_ = {}
 for cas_, quoi_ in (("classeur Greenwood", "S8"), ("variante 4 pieux", "variantes"), ("variante 8 pieux", "variantes")):
     g_ = decouper(pages_de(NOTES[cas_]), ETATS[cas_]["fondations"])
@@ -838,9 +840,10 @@ E_MUT = ETATS["la note riche du relevé (trois fondations)"]
 
 
 E_BASE = ETATS["classeur BASE"]              # trois contrôles de géométrie non tenus, l'écart E7 relevé deux fois
+E_EFFET = ETATS["cisaillement au-delà de la zone 3"]       # l'écart E3 y change l'état du pieu
 
 
-def rouge(nom_objet, objet, attribut, remplacement, etats=(E_MUT, E_BASE)) -> bool:
+def rouge(nom_objet, objet, attribut, remplacement, etats=(E_MUT, E_BASE, E_EFFET)) -> bool:
     """Le contrôle de parité (ou la génération) rougit-il quand ``objet.attribut`` est remplacé ?"""
     vrai = getattr(objet, attribut)
     setattr(objet, attribut, remplacement(vrai))
@@ -924,6 +927,7 @@ MUTATIONS = (
     ("η max imprimé n'est pas celui du moteur (taux de tête × 0,9)", NF.Calcul, "__init__", taux_fausse),
     ("ce qui gouverne est mal nommé (la première vérification)", NF.Calcul, "gouvernant", premiere_verification),
     ("les écarts relevés ne sont plus imprimés", NF.Note, "ecart", lambda vrai: (lambda self, e, d, fr: None)),
+    ("ce qu'un écart change n'est plus dit", NF.Note, "ecart", lambda vrai: (lambda self, e, d, fr: vrai(self, dict(e, effet=""), d, fr))),
     ("les contrôles de géométrie ne sont plus imprimés", NF.Note, "controles", lambda vrai: (lambda self, d, fr: None)),
     ("le récapitulatif n'est plus imprimé", NF.Note, "recapitulatif", lambda vrai: (lambda self, d, fr: None)),
     ("ce que la note ne couvre pas n'est plus dit", NF.Note, "limites", lambda vrai: (lambda self, d, fr: None)),

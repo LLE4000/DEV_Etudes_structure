@@ -186,6 +186,16 @@ def gabarit(chemin: str) -> str:
 
 
 # ====================================================================== la note PDF
+_EXPOSANTS = str.maketrans("0123456789-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻")
+
+
+def _ecrit(s: dict, corps: dict) -> str:
+    """Le texte d'un morceau de ligne ; un EXPOSANT (un entier plus petit que le corps de la ligne, posé plus haut) reste un
+    exposant : collé, « 4 000² » se lisait « 4 » puis « 0002 » (31/12/2026, la note du flambement)."""
+    haut = s["size"] < 0.9 * corps["size"] and s["origin"][1] < corps["origin"][1] - 0.1 * corps["size"]
+    return s["text"].translate(_EXPOSANTS) if haut and re.fullmatch(r"\s*[−-]?\d+\s*", s["text"]) else s["text"]
+
+
 def note(cle: str, etat) -> list:
     """[(« p.N », texte)] des lignes de la note PDF du module (pymupdf), ou [] ; une note refusée : [(« erreur », texte)]."""
     import pymupdf  # noqa: E402 — la lecture du PDF par une suite (permis : pymupdf)
@@ -197,7 +207,7 @@ def note(cle: str, etat) -> list:
         for i, p in enumerate(doc):
             for b in p.get_text("dict")["blocks"]:
                 for ln in b.get("lines", []):
-                    t = "".join(s["text"] for s in ln["spans"])
+                    t = "".join(_ecrit(s, max(ln["spans"], key=lambda x: x["size"])) for s in ln["spans"])
                     if t.strip():
                         out.append((f"p.{i + 1}", _ESPACES.sub(" ", t).strip()))
     return out

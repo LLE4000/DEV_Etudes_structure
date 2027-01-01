@@ -243,10 +243,12 @@ def _nappe(x, y, couleur=BLEU, taille=11.0) -> str:
 class Feuille:
     """(étape 5, E2b) La feuille d'une COMPOSITION : sa largeur, sa hauteur (celle qu'une vue vise) ; ``etroite`` : le
     téléphone — la légende sous le graphique en une colonne, un titre ou une valeur longue sur deux lignes, la hauteur
-    libre. Le plus petit texte d'une vue (11 unités sur la large, 10,5 sur l'étroite) fait 9 px au moins à l'écran."""
+    libre. Le plus petit texte d'une vue (11 unités sur la large, 10,5 sur l'étroite) fait 9 px au moins à l'écran.
+    ``nue`` : sans titre — la page de la note PDF qui porte le dessin le dit déjà."""
     l: float
     h: float
     etroite: bool = False
+    nue: bool = False
 
 
 LARGE, DEBOUT, ETROITE = Feuille(700.0, 650.0), Feuille(700.0, 510.0), Feuille(400.0, 640.0, True)
@@ -262,6 +264,8 @@ def ecran(dessin: Callable, ident: str, *args, **mots) -> str:
 
 def _titre(F: Feuille, y: float, texte: str, taille: float = 13.5) -> Tuple[str, float]:
     """Le titre du dessin (texte brut, échappé ici) au milieu de la feuille, replié à sa largeur : (svg, y de sa dernière ligne)."""
+    if F.nue:
+        return "", y - 16.0
     out = ""
     for i, li in enumerate(C.replier(texte, F.l - 12, taille * 0.92, True)):
         y += taille * 1.25 if i else 0.0
@@ -289,7 +293,10 @@ def _encre_sur(couleur: str) -> str:
 
 
 def _nom_replie(nom: str, large: float, taille: float, n: int) -> List[str]:
-    """Le nom d'une couche ou d'un sondage sur ``n`` lignes au plus, chacune dans ``large`` ; ce qui n'y tient pas : « … »."""
+    """Le nom d'une couche ou d'un sondage sur ``n`` lignes au plus, chacune dans ``large`` ; ce qui n'y tient pas : « … » —
+    sauf un nom à deux mots (« Argile ferme / raide »), dont le premier se lit seul (31/12/2026 : « Argile ferme / r… »)."""
+    if n == 1 and " / " in (nom or "") and C.largeur_ecran(nom, taille * 0.94, True) > large:
+        nom = nom.split(" / ")[0]
     lignes = C.replier(nom or "—", large, taille * 0.94, True)
     if len(lignes) > n:
         lignes = lignes[:n - 1] + [" ".join(lignes[n - 1:])]
@@ -482,11 +489,12 @@ def k_largeur(ident: str, d: Dict, k_projet: Optional[Tuple[float, float]] = Non
 
 # ------------------------------------------------------------------ 3 · les courbes CPT et la classification
 def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = None, F: Feuille = LARGE) -> str:
-    """_fig_cpt : qc, fs (s'il y en a) et Ic par couche en fonction de la profondeur, les bornes des zones de Robertson
+    """_fig_cpt : qc, fs et Ic par couche (sans frottement, qc seul) en fonction de la profondeur, les bornes des zones de Robertson
     en pointillé, la nappe ; ``d`` = rigidite.donnees_cpt. ``decoupage`` (aperçu d'un import) : les limites des couches
     découpées, tracées en traits fins sur les trois panneaux."""
     a_fs = bool(d["fs"])
-    n, e = 3 if a_fs else 2, F.etroite
+    a_ic, e = bool(d["ic"] or d.get("erreur")), F.etroite
+    n = 1 + a_fs + a_ic
     zmax = max(d["z_max"], 0.5)
     gy = [v for v in graduations(0.0, zmax, 8) if v <= zmax + 1e-9]
     x0, larg_tot, ecart = (54.0, 338.0, 14.0) if e else (64.0, 620.0, 22.0)
@@ -497,21 +505,20 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
         t, yt = _titre(F, 18, titre)
         out.append(t)
     y0 = yt + 24                                                  # (au-dessus des panneaux, les numéros des zones)
-    zones = ("zones de Robertson (Ic) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"
-             + (" · tirets gris : limites des couches découpées" if decoupage else ""))
-    pied = C.replier(zones, F.l - 16, 11 * 0.92)
+    zones = ["zones de Robertson (I_c) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"] * a_ic
+    pied = C.replier(" · ".join(zones + ["tirets gris : limites des couches découpées"] * bool(decoupage)), F.l - 16, 11 * 0.92)
     hh = 470.0 if e else F.h - y0 - 46 - 15.5 * len(pied) - 4
     panneaux = []
     ng = 3 if e and a_fs else 4
     qmax = max(d["qc"] + [1e-6])
     gq = graduations(0.0, qmax * 1.02, ng)
-    panneaux.append(("qc [MPa]", Cadre(x0, y0, lp, hh, 0.0, gq[-1], 0.0, zmax, y_bas=True), gq, [(d["qc"], d["z"], BLEU_QC)]))
+    panneaux.append((_m("q_c [MPa]"), Cadre(x0, y0, lp, hh, 0.0, gq[-1], 0.0, zmax, y_bas=True), gq, [(d["qc"], d["z"], BLEU_QC)]))
     if a_fs:
         fmax = max(d["fs"] + [1e-6])
         gf = graduations(0.0, fmax * 1.02, ng)
-        panneaux.append(("fs [kPa]", Cadre(x0 + lp + ecart, y0, lp, hh, 0.0, gf[-1], 0.0, zmax, y_bas=True), gf, [(d["fs"], d["z_fs"], AMBRE)]))
+        panneaux.append((_m("f_s [kPa]"), Cadre(x0 + lp + ecart, y0, lp, hh, 0.0, gf[-1], 0.0, zmax, y_bas=True), gf, [(d["fs"], d["z_fs"], AMBRE)]))
     ci = Cadre(x0 + (n - 1) * (lp + ecart), y0, lp, hh, 1.0, 4.0, 0.0, zmax, y_bas=True)
-    panneaux.append(("Ic (Robertson)", ci, [1.0, 2.0, 3.0, 4.0], []))
+    panneaux += [(_m("I_c (Robertson)"), ci, [1.0, 2.0, 3.0, 4.0], [])] * a_ic
     for k, (titre_x, cad, gx, series) in enumerate(panneaux):
         clip = f"{ident}_c{k}"
         defs.append(cad.clip(clip))
@@ -542,10 +549,10 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
                    + _nappe(x0 + 12, yn - 2))
     y = y0 + hh + 58
     for li in pied:
-        out.append(_txt(F.l / 2, y, li, 11, couleur=DOUX))
+        out.append(_txt(F.l / 2, y, _m(li), 11, couleur=DOUX))
         y += 15.5
     if d.get("erreur"):
-        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, "Ic non tracé :", 12, couleur=AMBRE, gras=True))
+        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, _m("I_c non tracé :"), 12, couleur=AMBRE, gras=True))
         for i, li in enumerate(C.replier("découpage impossible", ci.l - 4, 12 * 0.92)):
             out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2 + 16 * (i + 1), li, 12, couleur=AMBRE))
     return _svg(ident, F.l, y - 15.5 + 8, "".join(out), "Courbes CPT et classification", "".join(defs))
@@ -932,7 +939,7 @@ def droite_qw(ident: str, x: Dict, F: Feuille = LARGE) -> str:
     gx = graduations(0.0, w * 1.6 if w > 0 else 1.0, 4 if e else 6)
     gy = graduations(0.0, max(q * 1.6, 1.0), 6)
     cad = Cadre(66, 36, 318, 336, 0.0, gx[-1], 0.0, gy[-1]) if e else Cadre(80, 36, 592, HW - 86, 0.0, gx[-1], 0.0, gy[-1])
-    out = [_txt(LW / 2, 20, "Loi de Winkler : q = k · w", 13.5, gras=True), cad.axes(gx, gy, "Tassement w [mm]", "Pression q [kPa]")]
+    out = [_titre(F, 20, "Loi de Winkler : q = k · w")[0], cad.axes(gx, gy, "Tassement w [mm]", "Pression q [kPa]")]
     clip = f"{ident}_clip"
     corps = []
     if k > 0:
@@ -998,7 +1005,8 @@ def abaque(ident: str, a: Dict, F: Feuille = LARGE) -> str:
     lo = 10 ** math.floor(math.log10(min(vals))) if vals else 0.1
     hi = 10 ** math.ceil(math.log10(max(vals))) if vals else 1000.0
     t, y = _titre(F, 18, f"k de plaque 0,30 m et k corrigé pour B = {nombre(a['B'], SAISIE)} m (Terzaghi)")
-    out = [t, _txt(LW / 2, y + 17, "échelle logarithmique · k en MN/m³", 11, couleur=DOUX)]
+    out = [t] + ([] if F.nue else [_txt(LW / 2, y + 17, "échelle logarithmique · k en MN/m³", 11, couleur=DOUX)])
+    y -= 17 * F.nue                                               # (la note : l'axe et ses graduations le disent)
     leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
     y0 = y + 28
     hl = 32.0 if e else min(23.0, (F.h - y0 - 74) / max(n, 1))

@@ -118,7 +118,7 @@ def _avertissements(res: Dict, o: Dict) -> List[str]:
     return av
 
 
-def fiche_preset(code: str) -> Tuple[str, Dict]:
+def fiche_preset(code: str) -> str:
     pr = FPL.PRESETS[code]
     o, res = _exemple(code)
     corps = _tete(code, f"Plaque rectangulaire · {pr['titre'].lower()}", "charge uniforme q · plaque mince de Kirchhoff-Love, petites flèches", code)
@@ -153,15 +153,11 @@ def fiche_preset(code: str) -> Tuple[str, Dict]:
     corps += FO.section("Exemple numérique", f'<p class="fo-exd">Acier : E = {C.fr(o["E"], 0)} MPa, ν = {C.nb(o["nu"])} · a = {r(o["a"])} m, b = {r(o["b"])} m, '
                         f't = {r(o["t"], 0)} mm, q = {r(o["q"])} kN/m² · {C.esc(BPL.METHODES[res["methode"]][0])}</p>{alertes}'
                         f'{A.feuille(BPL._feuille(res, o))}', "fo-ex")
-    wm = res["w_max"]
-    bande = {"valeur": r(wm["valeur"] * 1000), "unite": "mm", "sym": "w_max", "nom": "flèche maximale de l'exemple — α·q·L⁴/D",
-             "phrase": f"a = {r(o['a'])} m, b = {r(o['b'])} m, t = {r(o['t'], 0)} mm, acier, q = {r(o['q'])} kN/m² · en x = {r(wm['x'])} m, "
-                       f"y = {r(wm['y'])} m · α = {r(wm['alpha'], 5)}", "avert": av}
     hyp = [pr["titre"], f"Exemple : {r(o['a'])} × {r(o['b'])} m, t = {r(o['t'], 0)} mm, acier, q = {r(o['q'])} kN/m²."]
-    return _cadre(code, pr["titre"], corps, hyp), bande
+    return _cadre(code, pr["titre"], corps, hyp)
 
 
-def fiche_generale() -> Tuple[str, Dict]:
+def fiche_generale() -> str:
     corps = _tete("generale", "Plaques rectangulaires · méthode générale et cas non calculables",
                   "toute combinaison de bords appuyés, encastrés ou libres · charge uniforme", "AAAA")
     o, res = _exemple("AAAA")
@@ -196,9 +192,7 @@ def fiche_generale() -> Tuple[str, Dict]:
     corps += FO.flux(figure, sections)
     corps += FO.repli("Domaine et alertes du calculateur, légende",
                       f'<div class="fo-cols">{FO.puces("Domaine et alertes du calculateur", FPL.LIMITES)}{FO.legende(_donnees(o))}</div>')
-    bande = {"valeur": str(nb["refus"]), "unite": "sur 81", "sym": "refus", "nom": "combinaisons de bords non calculables (un bord libre mal tenu)",
-             "phrase": f"Lévy : {nb['levy']} · superposition : {nb['superposition']} · refusées : {nb['refus']}", "avert": []}
-    return _cadre("generale", "Méthode générale", corps, ["Plaques rectangulaires minces sous charge uniforme : méthodes et limites."]), bande
+    return _cadre("generale", "Méthode générale", corps, ["Plaques rectangulaires minces sous charge uniforme : méthodes et limites."])
 
 
 def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
@@ -209,12 +203,9 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     elif fiche not in FICHES:
         msg = f"« fiche » ignorée : « {str(fiche)[:40]} » n'est pas une fiche des plaques"
         fiche = FPL.FICHE_DEFAUT
-    tableau, bd = fiche_generale() if fiche == "generale" else fiche_preset(fiche)
-    code = fiche if fiche != "generale" else "AAAA"
-    autres = f'<button type="button" class="btn"{A.sel(sel_calcul(code))}>{C.icon("calculator")}<span>Ouvrir dans le calculateur</span></button>'
-    bande = A.bande(bd["valeur"], bd["unite"], bd["sym"], m(bd["nom"]), bd["phrase"], bd["avert"], autres, "Imprimer la fiche")
+    tableau = fiche_generale() if fiche == "generale" else fiche_preset(fiche)
     titre = "Plaques rectangulaires"
     nom = FPL.PRESETS[fiche]["titre"] if fiche != "generale" else "Méthode générale"
-    return {"titre": f"{titre} · {nom}", "barre": "", "tableau": tableau, "bande": bande,
+    return {"titre": f"{titre} · {nom}", "barre": "", "tableau": tableau, "bande": "",
             "pourquoi": A.volet(titre, "charge uniforme, théorie de Kirchhoff", BPL.VOLET, BPL.SOURCES), "sources": A.sources(*BPL.SOURCES),
             "params": {"fiche": fiche}, "message": msg}

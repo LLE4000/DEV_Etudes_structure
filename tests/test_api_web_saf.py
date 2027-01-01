@@ -783,14 +783,15 @@ def complets():
 
 
 MUTATIONS = [
-    ("saf_resultat.py", '''    retenus = [r for r in par_k if r["k"] in scia] or par_k''', '''    retenus = par_k''', "le maximum pris sur tous les k, cochés ou non"),
+    # (01/01/2027 — la suite SUIT : « les k que l'écran lit » s'écrit une fois, dans resultats_lus ; l'erreur se fait où elle sert)
+    ("saf_resultat.py", '''    retenus = resultats_lus(el, par_k)''', '''    retenus = par_k''', "le maximum pris sur tous les k, cochés ou non"),
     ("saf_resultat.py", '''    taux = gov["sigma_max"] / limite''', '''    taux = gov["sigma_max"] / (limite * 2)''', "le taux face à une limite doublée"),
     ("saf_resultat.py", '''        niv = C.niveau(r["sigma_max"] / s["limite"])
         vu = s["r_vue"] is r''', '''        niv = "p"
         vu = s["r_vue"] is r''', "le tableau par k toujours vert"),
     ("saf_resultat.py", '''            sig = s_.copy() if sig is None else np.maximum(sig, s_)''', '''            sig = s_.copy() if sig is None else sig''',
      "la carte d'un seul cas au lieu de l'enveloppe"),
-    ("saf_resultat.py", '''        ks = [r for r in par_k if r["k"] in scia] or list(par_k)''', '''        ks = list(par_k)''',
+    ("saf_resultat.py", '''        ks = resultats_lus(el, par_k)''', '''        ks = list(par_k)''',
      "l'enveloppe qui prend aussi les k non cochés « SCIA »"),
     # (réunion de l'étape 5 — la suite a TROUVÉ : la cible de cette mutation ne se lisait plus dans la source depuis que la ligne noire
     #  rend aussi ses étiquettes (« et ») — « texte absent ou répété », une garde qui dormait)

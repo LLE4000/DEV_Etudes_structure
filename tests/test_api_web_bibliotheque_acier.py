@@ -8,12 +8,12 @@ tests/test_api_web_bibliotheque.py (la béton armé).
    relu, la fiche figée en JSON pur ; aucun <label> de la barre ne contient de bouton.
 2. Profilés = le catalogue (R2) : pour plusieurs réglages, les lignes du tableau (noms, ordre, cellules) sont celles
    que le module « Catalogue des profilés » écrit ; les nombres sont ceux du fichier acier/donnees/profiles.json, relu
-   ici à part ; la fiche porte la section, chaque propriété de la fiche du catalogue et ses formules ; le plus léger
-   qui satisfait les filtres est celui qu'on trouve en lisant le fichier.
-3. Les gestes : chaque ligne porte le profilé qu'un clic ouvre ; chaque en-tête le tri ; chaque pastille de famille et
-   de colonne la liste qu'un clic donne — les régler donne bien cela.
-4. Les paramètres : refus doux (familles, profil, colonnes, filtres en double, bornes illisibles), « aucune » famille,
-   min > max, la recherche (texte LIBRE) échappée partout et bornée, les lignes, le profilé ouvert hors des lignes.
+   ici à part ; la fiche porte la section, chaque propriété de la fiche du catalogue et ses formules.
+3. Les gestes : chaque ligne porte le profilé qu'un clic ouvre ; chaque en-tête le tri ; chaque pastille de famille la
+   liste qu'un clic donne — les régler donne bien cela.
+4. Les paramètres : refus doux (familles, profil), les réglages retirés le 31/12/2026 (filtres dits, colonnes et séries
+   courantes tues), « aucune » famille, la recherche (texte LIBRE) échappée partout et bornée, les lignes, le profilé
+   ouvert hors des lignes.
 5. Nuances (lot A, 16/11/2026) : LA table du site, acier/materiaux.py (NBN EN 1993-1-1 ANB:2018, 3.2.1(1) : option a ;
    tableaux 3.3 à 3.12 ANB) — le tableau est la table ATTENDUE écrite ici à part (désignation, f_y par palier jusqu'à
    80 mm, f_u sous 3 mm et de 3 à 100 mm, β_w, ε du palier retenu) ET rend exactement MA.fy / MA.fu (R2) ; f_vw,d dans la
@@ -26,8 +26,7 @@ tests/test_api_web_bibliotheque.py (la béton armé).
    recalculés ici (le détail de la rubrique : tests/test_api_web_bibliotheque_boulons.py). Chaque case règle des
    paramètres qui allument une case qui les porte.
 6. Le routeur et la page : « consulter » sert l'acier, la page porte le menu des trois rubriques, les identifiants
-   que les scripts cherchent, la feuille ; js/biblio.js porte les gestes de l'acier (lignes, en-têtes, pastilles,
-   menu « Colonnes » gardé ouvert).
+   que les scripts cherchent, la feuille ; js/biblio.js porte les gestes de l'acier (lignes, en-têtes, pastilles).
 7. Mutations : la page ne garde aucune copie (catalogue, table du site, resistances) ; le défaut A1 remis (f_y nominal,
    f_u de l'ancienne bibliothèque) fait rougir la table écrite et le lien R2 ; les trois copies de la table retirées en
    reprise (référence de f_u sous 3 mm écrite à la main, bornes lues dans MA.TABLEAUX, palier décidé sur un texte)
@@ -56,6 +55,7 @@ from acier.profiles import consultation as CO  # noqa: E402
 from acier.profiles import designation as DSG  # noqa: E402
 from api_web import biblio_acier as B  # noqa: E402
 from api_web import biblio_beton as BB  # noqa: E402
+from api_web import biblio_profils as BP  # noqa: E402
 from api_web import catalogue as CW  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 
@@ -118,6 +118,19 @@ def sel(attr: str) -> dict:
     return json.loads(html.unescape(attr))
 
 
+def resistances(o) -> dict:
+    """Les résistances de la fiche d'un boulon : F_t,Rd, puis F_v,Rd pour chaque plan de cisaillement (« retenu » : celui du
+    tableau, enfoncé). Depuis le 31/12/2026 la rubrique n'a plus de bande au bas de la page : sa fiche les porte."""
+    t = o["tableau"]
+    ft = re.search(r"<dt>F<sub>t,Rd</sub></dt><dd><b>([^<]*?)\s*kN</b>", t)
+    out = {"ft": sans_espaces(ft.group(1)) if ft else None}
+    for plan, on, v in re.findall(r'data-sel="{&quot;plan&quot;: &quot;(\w+)&quot;}" aria-pressed="(true|false)">.*?<b>([^<]*?)\s*kN</b>', t, re.S):
+        out[plan] = sans_espaces(v)
+        if on == "true":
+            out["retenu"] = out[plan]
+    return out
+
+
 def req(**k):
     return json.loads(R.traiter(json.dumps(k)))
 
@@ -142,19 +155,17 @@ for r in B.CLES:
         out = B.consulter(r, {}, hote=hote)
         tag = f"{r} ({hote})"
         chk(f"{tag} : la réponse porte tout ce que la page pose", tuple(sorted(out)) == tuple(sorted(CLES_REPONSE)) and out["bibliotheque"] == "acier", sorted(out))
-        # (02/12/2026) « Résistance des barres » n'a ni bande ni sources au bas de la page — la demande du propriétaire :
-        # la fiche porte la valeur et ses documents (« Références et hypothèses »), et sa seule commande d'agrandissement
-        # est sur le croquis (docs/site/BIBLIOTHEQUES.md § 2.3, révision du 02/12/2026) ; les autres rubriques gardent les leurs
-        sans_bande = r == "barres"
-        chk(f"{tag} : barre, tableau, bande, fiche et sources sont des fragments non vides"
-            + (" — « Barres » : ni bande ni sources (vides), la fiche les porte" if sans_bande else ""),
-            all(isinstance(out[k], str) and len(out[k]) > 40 for k in (("barre", "tableau", "pourquoi") if sans_bande else ("barre", "tableau", "bande", "pourquoi", "sources")))
-            and (not sans_bande or (out["bande"] == "" and out["sources"] == "")))
+        # ce qu'une rubrique n'a PAS, elle ne l'a pas du tout : « Barres » ni bande ni sources au bas de la page (demande du
+        # propriétaire, 02/12/2026 : sa fiche porte la valeur et ses documents) ; (31/12/2026) « Boulons » plus de bande, sa
+        # fiche disait déjà tout ; « Nuances » plus de barre, l'aide est sous le tableau
+        vides = {"barres": ("bande", "sources"), "boulons": ("bande",), "nuances": ("barre",)}.get(r, ())
+        chk(f"{tag} : barre, tableau, bande, fiche et sources sont des fragments non vides" + (f" — sauf {', '.join(vides)} : cette rubrique n'en a pas" if vides else ""),
+            all((out[k] == "") if k in vides else (isinstance(out[k], str) and len(out[k]) > 40) for k in ("barre", "tableau", "bande", "pourquoi", "sources")))
         chk(f"{tag} : une seule case allumée", len(CUR.findall(out["tableau"])) == 1, len(CUR.findall(out["tableau"])))
+        zone = (re.search(r'<figure class="brs-fig brs-croquis">.*?</figure>', out["tableau"], re.S) or [""])[0] if r == "barres" else out["tableau"] if r == "boulons" else out["bande"]
         chk(f"{tag} : la bande ouvre la fiche (data-pourquoi), sans « Inclure » ni « Utiliser » (rien n'est écrit dans une note)"
-            + (" — « Barres » : « Agrandir », sur le croquis de la fiche" if sans_bande else ""),
-            ('data-pourquoi="1"' in (re.search(r'<figure class="brs-fig brs-croquis">.*?</figure>', out["tableau"], re.S) or [""])[0] if sans_bande
-             else 'data-pourquoi="1"' in out["bande"]) and "data-inclure" not in out["bande"] + out["tableau"] and "data-utiliser" not in out["bande"] + out["tableau"])
+            + {"barres": " — « Barres » : « Agrandir », sur le croquis de la fiche", "boulons": " — « Boulons » : « Agrandir la fiche », en tête de la fiche"}.get(r, ""),
+            'data-pourquoi="1"' in zone and "data-inclure" not in out["bande"] + out["tableau"] and "data-utiliser" not in out["bande"] + out["tableau"])
         chk(f"{tag} : aucun script ni gestionnaire en ligne", not EN_LIGNE.search(fragments(out)))
         chk(f"{tag} : chaque paramètre de la barre est relu (data-param ↔ params)",
             set(re.findall(r'data-param="([^"]+)"', out["barre"])) <= set(out["params"]), set(re.findall(r'data-param="([^"]+)"', out["barre"])) - set(out["params"]))
@@ -180,37 +191,38 @@ except ValueError as e:
 print("\n=== 2 · Profilés : le tableau du catalogue, ses nombres, sa fiche")
 REGLAGES = [
     {},
-    {"familles": "IPE,HEA,HEB", "f1": "Iy", "min1": "8000", "tri": "masse"},
-    {"familles": "CHS,SHS,RHS", "recherche": "100", "courants": "1", "tri": "iz", "ordre": "decroissant", "colonnes": "masse,A,Iy,iz,Wt"},
-    {"familles": "L,LI", "f1": "A", "min1": "10", "max1": "12", "f2": "Iv", "min2": "20", "lignes": "100"},
-    {"familles": "HD,HL,HP", "recherche": "HD 400", "colonnes": "h,b,tw,tf,masse,It,Iw"},
-    {"familles": "HD,HL,HP", "recherche": "HD 400", "colonnes": "famille,h,b,tw,tf,masse,It,Iw"},
+    {"familles": "IPE,HEA,HEB", "tri": "masse"},
+    {"familles": "CHS,SHS,RHS", "recherche": "100", "tri": "Iy", "ordre": "decroissant"},
+    {"familles": "L,LI", "lignes": "100"},
+    {"familles": "HD,HL,HP", "recherche": "HD 400"},
 ]
 for p in REGLAGES:
     out = B.consulter("profils", p)
     L, rech = B._lire_profils(p)
     v = CW._vue(rech)
     lb = lignes_tableau(out["tableau"])
-    lc = lignes_tableau(CW.tableau(rech, v))
-    if not rech["col_famille"]:       # (la colonne « Famille » du catalogue : masquée dans la bibliothèque, sauf demandée — 01/12/2026)
-        lc = [(n_, cs[1:]) for n_, cs in lc]
-    noms_attendus = [q["nom"] for q in CO.liste(rech["familles"], rech["recherche"], rech["filtres"], rech["courants"], [], rech["tri"], rech["decroissant"])]
+    # (la bibliothèque garde ses colonnes dans LEUR ordre et n'écrit pas la famille, que le nom dit ; le module « Catalogue des
+    #  profilés » met la famille devant et la colonne de tri en tête : on compare colonne par colonne)
+    cw = CW.colonnes_affichees(rech, v)
+    lc = [(n_, [dict(zip(cw, cs[1:]))[c] for c in v["cols"]]) for n_, cs in lignes_tableau(CW.tableau(rech, v))]
+    noms_attendus = [q["nom"] for q in CO.liste(rech["familles"], rech["recherche"], [], False, [], rech["tri"], rech["decroissant"])]
     n = min(rech["lignes"] or len(noms_attendus), len(noms_attendus))
     chk(f"profilés {p} : {len(lb)} lignes, les mêmes que le module « Catalogue des profilés » (noms, ordre, CHAQUE cellule)", lb and lb == lc, (lb[:2], lc[:2]))
     # (lot DH, étape 4, P11, K4.7 — le contrôle suit) la case du nom ÉCRIT la désignation (« CHS 33,7×3 ») ; la clé reste la liste
     chk(f"profilés {p} : l'ordre et le nombre de lignes sont ceux de la liste du catalogue (acier/profiles/consultation), chaque nom "
         f"écrit à la française", [x[0] for x in lb][:n] == [DSG.ecrite(x) for x in noms_attendus[:n]])
-    # les en-têtes : les colonnes du catalogue (cochées et non vides), la colonne de tri en tête
+    # les en-têtes : « Profilé » (l'ordre du catalogue), puis les colonnes de la rubrique dans leur ordre, chacune son tri
     th = re.findall(r'data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
-    chk(f"profilés {p} : les en-têtes sont les colonnes du catalogue (tri en tête) et chacun porte son tri",
-        [sel(x)["tri"] for x in th][1:] == CW.colonnes_affichees(rech, v))
+    chk(f"profilés {p} : les en-têtes sont les colonnes de la rubrique, dans leur ordre, et chacun porte son tri",
+        [sel(x)["tri"] for x in th] == [""] + list(v["cols"]) and list(v["cols"]) == [c for c in BP.COLONNES if c in v["cols"]])
 # les nombres : relus dans le FICHIER, écrits ici à part
-out = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300", "colonnes": "famille,h,masse,A,Iy,Wpl_y,iz,It"})
+out = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300"})
 li = dict(lignes_tableau(out["tableau"]))["IPE 300"]
 f300 = FICHIER["IPE 300"]
-attendu = ["IPE", nombre_fr(f300["h"], 1), nombre_fr(f300["masse"], 1), nombre_fr(f300["A"], 2), nombre_fr(f300["Iy"], 1), nombre_fr(f300["Wpl_y"], 1),
-           nombre_fr(f300["iz"], 2), nombre_fr(f300["It"], 2)]
+attendu = [nombre_fr(f300[c], n) for c, n in (("h", 1), ("b", 1), ("tw", 1), ("tf", 1), ("masse", 1), ("A", 2), ("Avz", 2), ("Iy", 1), ("Wel_y", 1), ("Wpl_y", 1))]
 chk("IPE 300 : chaque cellule est le nombre du fichier profiles.json (relu à part), aux décimales du catalogue", li == attendu, (li, attendu))
+chk("IPE 300 : ce que le tableau ne montre pas est dans l'aperçu — I_z, i_z et I_t du fichier",
+    all(nombre_fr(f300[c], n) in sans_espaces(texte(out["bande"])) for c, n in (("Iz", 1), ("iz", 2), ("It", 2))))
 chk("IPE 300 : la bande donne le nom, la masse du fichier, la norme (pas « Poutrelles IPE » : le nom dit la famille — 01/12/2026), la vignette",
     valeur(out) == ("IPE300", f"{nombre_fr(f300['masse'], 1)} kg/m")
     and "Poutrelles IPE" not in out["bande"] and "EN 10365" in out["bande"] and 'class="bib-vig"' in out["bande"] and "<svg" in out["bande"], valeur(out))
@@ -311,19 +323,9 @@ try:
     chk("mutation « la ligne A_v,y sans sa précision » (la ligne d'avant : une seconde vérité muette) : le contrôle A_v,y rougit", len(ecarts_avy()) == 4)
 finally:
     CW._note_avy = vrai_note
-# le plus léger qui satisfait les filtres : lu dans le FICHIER
-cand = [q for q in FICHIER.values() if q["famille"] in ("IPE", "HEA", "HEB") and q.get("Iy") is not None and q["Iy"] >= 8000]
-leger = min(cand, key=lambda q: q["masse"])["nom"]
-o1 = B.consulter("profils", {"familles": "IPE,HEA,HEB", "f1": "Iy", "min1": "8000"})
-o2 = B.consulter("profils", {"familles": "IPE,HEA,HEB", "f1": "Iy", "min1": "8000", "profil": "HEB 300"})
-chk(f"I_y ≥ 8 000 cm⁴ (IPE, HEA, HEB) : le plus léger est {leger} (lu dans le fichier) ; il porte ★ dans le tableau",
-    f'{leger}<i class="mk"' in o1["tableau"] and o1["tableau"].count('class="mk"') == 1)
-chk(f"… HEB 300 ouvert : la bande nomme {leger} et offre de l'ouvrir (data-sel)", f"<b>{leger}</b>" in o2["bande"]
-    and sel(re.search(r'<button[^>]*data-sel="([^"]*)"', o2["bande"]).group(1)) == {"profil": leger} and valeur(o2)[0] == "HEB300")
-chk("… sans filtre, aucune étoile (le plus léger de tout n'a pas de sens)", 'class="mk"' not in B.consulter("profils", {})["tableau"])
 
 # ============================================================================================ 3. les gestes
-print("\n=== 3 · Les gestes : ce que porte chaque ligne, chaque en-tête, chaque pastille")
+print("\n=== 3 · Les gestes : ce que porte chaque ligne, chaque en-tête, chaque pastille de famille")
 base = {"familles": "IPE,HEA,UPN,CHS", "lignes": "500"}
 out = B.consulter("profils", base)
 rangs = re.findall(r'<tr[^>]*data-sel="([^"]*)"', out["tableau"].split("<tbody>")[1])
@@ -335,16 +337,18 @@ for s in rangs[:: max(1, len(rangs) // 40)]:
     if allumee != [html.escape(DSG.ecrite(d["profil"]))] or valeur(o2)[0] != DSG.ecrite(d["profil"]).replace(" ", ""):
         rates.append((d, allumee))
 chk(f"profilés : {len(rangs)} lignes cliquables ; ouvrir le profilé d'une ligne allume CETTE ligne et la bande le nomme (quarante essayées)", rangs and not rates, rates[:3])
-ths = re.findall(r'<th class="n(?: on)?"[^>]*data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
+EN_TETE = re.compile(r'<th class="n c-\w+( on)?"[^>]*data-sel="([^"]*)"')
+ths = [x for _on, x in EN_TETE.findall(out["tableau"].split("<tbody>")[0])]
 rates = []
 for s in ths:
     d = sel(s)
     o2 = B.consulter("profils", {**out["params"], **d})
-    on = re.findall(r'<th class="n on"[^>]*data-sel="([^"]*)"', o2["tableau"].split("<tbody>")[0])
+    on = [x for on_, x in EN_TETE.findall(o2["tableau"].split("<tbody>")[0]) if on_]
     if [sel(x)["tri"] for x in on] != [d["tri"]] or o2["params"]["tri"] != d["tri"]:
         rates.append(d)
 chk(f"profilés : chacun des {len(ths)} en-têtes trie par sa colonne (marquée) ; un second clic renverse l'ordre",
-    ths and not rates and sel(re.findall(r'<th class="n on"[^>]*data-sel="([^"]*)"', B.consulter("profils", {**base, "tri": "Iy"})["tableau"])[0])["ordre"] == "decroissant", rates[:3])
+    len(ths) == len(BP.COLONNES) and not rates
+    and [sel(x)["ordre"] for on_, x in EN_TETE.findall(B.consulter("profils", {**base, "tri": "Iy"})["tableau"]) if on_] == ["decroissant"], rates[:3])
 puces = re.findall(r'data-valeur="([^"]*)" aria-pressed="(true|false)"[^>]*title="([^"]*)"><span class="bib-pt">([^<]*)</span>',
                    out["barre"].split('data-param="familles"')[1].split("</div>")[0])
 rates = []
@@ -355,30 +359,27 @@ for v_, on, _t, f in puces:
     if apres != (avant ^ {f}) - {B.AUCUNE}:
         rates.append((f, on, sorted(apres)))
 chk(f"profilés : chacune des {len(puces)} pastilles de famille ajoute ou retire SA famille, rien d'autre", len(puces) == len(CO.toutes_familles()) and not rates, rates[:3])
-cols = re.findall(r'data-valeur="([^"]*)" aria-pressed="(true|false)"', out["barre"].split('data-param="colonnes"')[1])
-rates = []
-for v_, on in cols[:len(CO.cles_colonnes())]:
-    o2 = B.consulter("profils", {**out["params"], "colonnes": html.unescape(v_)})
-    diff = set(out["params"]["colonnes"].split(",")) ^ set(o2["params"]["colonnes"].split(","))
-    if len(diff - {B.AUCUNE}) != 1:
-        rates.append((v_, on))
-# (refonte du 01/12/2026, le test SUIT : « Colonnes » est dans le menu « Affichage », avec les lignes et le tri — la barre
-#  compacte ; tests/test_api_web_bibliotheque_profils.py contrôle le reste de la barre)
-chk(f"profilés : chacune des {len(CO.cles_colonnes())} pastilles de « Colonnes » (menu « Affichage ») ajoute ou retire UNE colonne ; le menu reste ouvert d'une réponse à l'autre (data-garde)",
-    len(cols) >= len(CO.cles_colonnes()) and not rates and 'details class="bib-plus" data-garde="affichage"' in out["barre"], rates[:3])
+# (31/12/2026) la barre n'a plus ni filtres, ni choix des colonnes, ni séries courantes : la liste, son tri et sa recherche
+chk("profilés : la barre ne porte que la recherche et les familles", re.findall(r'data-param="([^"]+)"', out["barre"]) == ["recherche", "familles"], re.findall(r'data-param="([^"]+)"', out["barre"]))
 
 # ============================================================================================ 4. les paramètres
 print("\n=== 4 · Les paramètres : refus doux, texte libre échappé, cas limites")
-m = B.consulter("profils", {"familles": "IPE,ZZZ", "profil": "IPE 9999", "colonnes": "h,zz", "f1": "Iy", "f2": "Iy", "min1": "abc"})
-chk("famille, profilé et colonne inconnus, deux filtres sur I_y, borne illisible : chacun ignoré et dit, le reste tient",
-    m["params"]["familles"] == "IPE" and m["params"]["colonnes"] == "h" and m["params"]["profil"] == "IPE 80" and m["params"]["f2"] == "" and m["params"]["min1"] is None
-    and all(x in m["message"] for x in ("familles", "profil", "colonnes", "« filtre 2 »", "« filtre 1, min »")), m["message"])   # (étape 5 : le nom du champ)
+m = B.consulter("profils", {"familles": "IPE,ZZZ", "profil": "IPE 9999", "tri": "iz"})
+chk("famille, profilé et colonne de tri inconnus : chacun ignoré et dit, le reste tient",
+    m["params"]["familles"] == "IPE" and m["params"]["profil"] == "IPE 80" and m["params"]["tri"] == ""
+    and all(x in m["message"] for x in ("familles", "profil", "tri")), m["message"])
+# une adresse d'avant le 31/12/2026 : ses filtres bornaient la liste — le message dit qu'elle est entière ; ses colonnes et ses
+# séries courantes ne faisaient que l'affichage — rien à dire
+pl = B.consulter("profils", {"familles": "IPE"})
+mf = B.consulter("profils", {"familles": "IPE", "f1": "Iy", "min1": "8000", "max1": "9000"})
+mc = B.consulter("profils", {"familles": "IPE", "colonnes": "h,iz", "courants": "1", "f1": "Iy"})
+chk("une adresse d'avant : ses filtres sont ignorés ET dits (« la liste est entière ») ; ses colonnes et ses séries courantes, ignorées sans bruit ; le "
+    "tableau est celui de la rubrique", mf["tableau"] == pl["tableau"] == mc["tableau"] and "filtres" in (mf["message"] or "") and "la liste est entière" in mf["message"]
+    and mc["message"] is None and set(mf["params"]) == {"familles", "recherche", "tri", "ordre", "lignes", "profil"}, (mf["message"], mc["message"], mf["params"]))
 v0 = B.consulter("profils", {"familles": "aucune"})
 chk("« aucune » famille : le tableau le dit avec sa raison, la bande « Aucun profilé », la fiche grisée, pas de case allumée",
     "bib-vide" in v0["tableau"] and "aucune famille cochée" in v0["tableau"] and "Aucun profilé" in v0["bande"] and "disabled" in v0["bande"]
     and not CUR.search(v0["tableau"]) and v0["params"]["familles"] == "aucune")
-v1 = B.consulter("profils", {"f1": "Iy", "min1": "5000", "max1": "100"})
-chk("min > max : le tableau vide dit « Iy (cm⁴) : min > max »", "min &gt; max" in v1["tableau"] or "min > max" in texte(v1["tableau"]))
 p1 = B.consulter("profils", {"recherche": PIEGE})
 chk("la recherche (texte libre) piégée : jamais brute dans un fragment, écrite échappée dans son champ",
     PIEGE not in fragments(p1) and html.escape(PIEGE) in p1["barre"] and p1["params"]["recherche"] == PIEGE)
@@ -389,12 +390,13 @@ chk("« hea 3 » trouve les HEA 3xx (casse et espaces ignorés, la règle du cat
     {x[0] for x in lignes_tableau(p3["tableau"])} == {n for n in FICHIER if n.startswith("HEA 3")})
 p4 = B.consulter("profils", {"lignes": "100", "profil": "RHS 300x200x10"})
 lb = lignes_tableau(p4["tableau"])
-chk("100 lignes, le profilé ouvert plus loin : « … n lignes … » puis sa ligne, allumée", len(lb) == 101 and lb[-1][0] == "RHS 300×200×10"
-    and 'class="saut"' in p4["tableau"] and "Lignes · 100 sur" in p4["barre"])
+saut = re.search(r'<tr class="saut" data-sel="([^"]*)"><td[^>]*>(.*?)</td>', p4["tableau"])
+tout = lignes_tableau(B.consulter("profils", {**p4["params"], **sel(saut.group(1))})["tableau"]) if saut else []
+chk("100 lignes, le profilé ouvert plus loin : sa ligne à la suite, allumée, puis « N autres profilés — les montrer » ; ce clic les montre tous",
+    len(lb) == 101 and lb[-1][0] == "RHS 300×200×10" and saut and f"{len(tout) - 101} autres profilés — les montrer" == ESPACES.sub(" ", texte(saut.group(2)))
+    and len(tout) > 101, (len(lb), saut and saut.group(2), len(tout)))
 chk("les paramètres s'écrivent comme l'adresse les donne (chaînes) : même réponse qu'avec des nombres et des listes",
-    B.consulter("profils", {"lignes": "500", "courants": "1", "min1": "1500", "f1": "Iy"})["tableau"]
-    == B.consulter("profils", {"lignes": 500, "courants": True, "min1": 1500, "f1": "Iy"})["tableau"])
-chk("« filtres = effacer » vide les trois filtres", all(not B.consulter("profils", {"f1": "Iy", "min1": "10", "filtres": "effacer"})["params"][f"f{i}"] for i in (1, 2, 3)))
+    B.consulter("profils", {"lignes": "500", "familles": "IPE,HEA"})["tableau"] == B.consulter("profils", {"lignes": 500, "familles": ["IPE", "HEA"]})["tableau"])
 
 # ============================================================================================ 5. nuances, boulons
 print("\n=== 5 · Nuances : LA table du site (acier/materiaux.py) ; boulons : la bibliothèque des moteurs, relue à part")
@@ -481,10 +483,10 @@ n40b = B.consulter("nuances", {"nuance": "S460 N/NL", "epaisseur": "40"})
 cur40 = [sel(s) for a_, s in CASES.findall(n40b["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)]
 on_fu = [html.unescape(t_) for t_ in re.findall(r'<th class="k on" title="([^"]*)"', n40b["tableau"])]
 ph40 = texte(n40b["bande"])
-chk("nuances : la barre n'a plus ni menu « Nuance » ni boutons d'épaisseur (aucun paramètre), seulement une aide ; le tableau est à double entrée "
+chk("nuances : rien au-dessus du tableau (ni menu « Nuance », ni boutons d'épaisseur), l'aide est dessous ; le tableau est à double entrée "
     "(axes « lc ») ; la case S460 N/NL × 16–40 est la seule allumée et porte les deux choix ; la ligne S460 N/NL est la ligne allumée ; la bande "
     "d'épaisseur de f_u allumée par le moteur est 3 ≤ t ≤ 100 mm",
-    "data-param" not in n0["barre"] and "<select" not in n0["barre"] and "case f" in texte(n0["barre"]) and 'data-axes="lc"' in n40b["tableau"]
+    n0["barre"] == "" and "case f" in texte(n0["tableau"].split("</table>")[1]) and 'data-axes="lc"' in n40b["tableau"]
     and cur40 == [{"nuance": "S460 N/NL", "epaisseur": "40"}] and on_fu == ["3 ≤ t ≤ 100 mm"]
     and re.search(r'<tr class="on"><th class="nm"[^>]*>S460 N/NL<br>', n40b["tableau"]), (cur40, on_fu))
 chk("nuances : la bande dit quelle tranche a servi à chaque valeur — f_y : tranche 16 < t ≤ 40 mm ; f_u = 540 MPa, tranche t ≤ 100 mm (le palier unique de f_u du tableau 3.4 ANB)",
@@ -590,8 +592,8 @@ chk("nuances : « epaisseur=80 » (adresse d'avant) → 63 < t ≤ 80 mm, S275 �
 # un « < » de texte (« 16 < t ≤ 40 mm ») entre ÉCHAPPÉ dans le HTML : un « < » nu n'ouvre pas de balise dans le
 # navigateur, mais casse toute relecture du fragment (un texte « 16 < t … > » s'y perdrait)
 NU = re.compile(r"<(?![A-Za-z/!])")
-nus = [(r, k, f[max(0, m.start() - 20):m.start() + 20]) for r, p_ in (("nuances", {"epaisseur": "80"}), ("nuances", {}), ("boulons", {}), ("boulons", {"vue": "classes"}),
-                                                                     ("profils", {}), ("profils", {"f1": "Iy", "min1": "5", "max1": "1"}))
+nus = [(r, k, f[max(0, m.start() - 20):m.start() + 20]) for r, p_ in (("nuances", {"epaisseur": "80"}), ("nuances", {}), ("boulons", {}), ("boulons", {"mode": "precontraints"}),
+                                                                     ("profils", {}), ("profils", {"recherche": "1 < 2"}))
        for k, f in ((k, B.consulter(r, p_)[k]) for k in ("barre", "tableau", "bande", "pourquoi", "sources")) for m in NU.finditer(f)]
 chk("aucun « < » nu dans les fragments des trois rubriques (« 16 < t ≤ 40 mm » est échappé : barre, bande, tableau)", not nus, nus[:4])
 chk("nuances : la justification de S355 (t ≤ 16 mm) donne f_vw,d = 241,2 MPa et ε = 0,814", "241,2" in n0["pourquoi"] and "0,814" in n0["pourquoi"])
@@ -668,14 +670,16 @@ m16 = next(x for x in BIBLIO["boulons"] if x["n"] == "M16")
 c88 = next(x for x in BIBLIO["classes"] if x["n"] == "8.8")
 fv = c88["av"] * c88["fub"] * m16["As"] / 1.25 / 1000
 ft = 0.9 * c88["fub"] * m16["As"] / 1.25 / 1000
-# (révision du 01/12/2026, le test SUIT : la bande écrit les résistances au centième — 94,08 kN, la recette du propriétaire
-#  — ; elle dit F_v,Rd quel que soit le tableau montré ; le tableau des boulons est la vue « Dimensions »)
-chk(f"boulons : M16 8.8 → F_v,Rd = {fv:.2f} kN (α_v · f_ub · A_s / γ_M2, recalculé ici) ; F_t,Rd = {ft:.2f} kN dans la phrase",
-    valeur(b0) == (f"{fv:.2f}".replace(".", ","), "kN") and f"{ft:.2f}".replace(".", ",") in texte(b0["bande"]))
+# (révision du 01/12/2026, le test SUIT : les résistances au centième — 94,08 kN, la recette du propriétaire ; 31/12/2026 : dans la
+#  fiche, plus de bande)
+chk(f"boulons : M16 8.8 → F_v,Rd = {fv:.2f} kN (α_v · f_ub · A_s / γ_M2, recalculé ici) ; F_t,Rd = {ft:.2f} kN, dans la fiche",
+    resistances(b0)["retenu"] == f"{fv:.2f}".replace(".", ",") and resistances(b0)["ft"] == f"{ft:.2f}".replace(".", ","), resistances(b0))
 b1 = B.consulter("boulons", {"boulon": "M24", "classe": "10.9", "vue": "classes"})
 fv24 = 0.5 * 1000 * next(x for x in BIBLIO["boulons"] if x["n"] == "M24")["As"] / 1.25 / 1000
-chk("boulons : vue « classes » → la case f_ub de la classe allumée (1 000 MPa pour 10.9), α_v = 0,5 dans le tableau ; la bande, F_v,Rd du M24 10.9",
-    re.search(r'class="cur"[^>]*>1 000</td>', b1["tableau"]) and "0,5" in b1["tableau"] and valeur(b1) == (f"{fv24:.2f}".replace(".", ","), "kN"), valeur(b1))
+chk("boulons : une adresse d'avant (« vue=classes », le tableau des classes retiré le 31/12/2026) ouvre la matrice, sans message : la colonne 10.9 y donne "
+    "f_ub = 1 000, la case M24 × 10.9 est allumée ; la fiche, F_v,Rd du M24 10.9 (α_v = 0,5)",
+    b1["message"] is None and b1["params"]["vue"] == "boulons" and [sel(x) for a_, x in CASES.findall(b1["tableau"]) if re.search(r'class="[^"]*\bcur\b', a_)] == [{"boulon": "M24", "classe": "10.9"}]
+    and "1000" in sans_espaces(texte(b1["tableau"].split("<tbody>")[0])) and resistances(b1)["retenu"] == f"{fv24:.2f}".replace(".", ","), (b1["params"], b1["message"], resistances(b1)))
 bd = B.consulter("boulons", {"vue": "dimensions"})
 lig_d = [(li[0], li[1]) for li in lignes_tableau(bd["tableau"].split("</table>", 1)[0])]     # (le premier tableau du cadre ; la fiche suit)
 chk("boulons : chaque boulon du fichier est une ligne de la vue « Dimensions », avec d_0, A et A_s du fichier",
@@ -683,7 +687,7 @@ chk("boulons : chaque boulon du fichier est une ligne de la vue « Dimensions »
     and all(c[2] == str(x["d0"]) and c[3] == f"{x['A']:.1f}".replace(".", ",") and c[4] == f"{x['As']:.1f}".replace(".", ",")
             for (_, c), x in zip(lig_d, BIBLIO["boulons"])), lig_d[:2])
 for r in ("nuances", "boulons"):
-    for vue in ({}, {"vue": "classes"}, {"vue": "dimensions"}, {"mode": "precontraints"}) if r == "boulons" else ({}, {"epaisseur": "80"}):
+    for vue in ({}, {"vue": "dimensions"}, {"mode": "precontraints"}) if r == "boulons" else ({}, {"epaisseur": "80"}):
         out = B.consulter(r, vue)
         cases = CASES.findall(out["tableau"])
         rates = []
@@ -735,9 +739,9 @@ try:
     autre = [dict(q) for q in garde()]
     next(q for q in autre if q["nom"] == "IPE 300")["Iy"] = 9999.0
     CAT.profils = lambda: autre
-    o = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300", "colonnes": "Iy"})
+    o = B.consulter("profils", {"familles": "IPE", "profil": "IPE 300"})
     chk("mutation « I_y de l'IPE 300 = 9 999 dans le catalogue chargé » : le tableau ET la bande suivent (la page ne garde aucune copie) — "
-        "et la comparaison au fichier, plus haut, rougirait", dict(lignes_tableau(o["tableau"]))["IPE 300"][-1] == "9999,0" and "9999,0" in sans_espaces(texte(o["bande"])))
+        "et la comparaison au fichier, plus haut, rougirait", dict(lignes_tableau(o["tableau"]))["IPE 300"][BP.COLONNES.index("Iy")] == "9999,0" and "9999,0" in sans_espaces(texte(o["bande"])))
 finally:
     CAT.profils = garde
 garde = CO.liste
@@ -852,7 +856,7 @@ for nom_mut, attr, mutant in (("la référence de f_u sous 3 mm composée à la 
 garde = RS.Fv_Rd
 try:
     RS.Fv_Rd = lambda a_v, f_ub, A, g: 2 * garde(a_v, f_ub, A, g)
-    chk("mutation « F_v,Rd doublé dans acier/resistances.py » : la bande suit (la bibliothèque appelle le moteur)", valeur(B.consulter("boulons", {}))[0] == "120,58")
+    chk("mutation « F_v,Rd doublé dans acier/resistances.py » : la fiche suit (la bibliothèque appelle le moteur)", resistances(B.consulter("boulons", {}))["retenu"] == "120,58")
 finally:
     RS.Fv_Rd = garde
 garde = B.C.esc
@@ -862,14 +866,14 @@ try:
         PIEGE in B.consulter("profils", {"recherche": PIEGE})["barre"])
 finally:
     B.C.esc = garde
-garde = B._bloc
+garde = BB._onglets
 try:
-    B._bloc = lambda libelle, controle, aide="": BB._champ("", libelle, controle, aide)
-    o = B.consulter("profils", {"tri": "Iy"})
-    chk("mutation « les pastilles et les segments dans un <label> » : le contrôle des <label> le voit",
+    BB._onglets = lambda cle, v_, options, suite="": BB._champ("", "", BB._segments(cle, v_, options)) + suite
+    o = B.consulter("boulons", {})
+    chk("mutation « les onglets dans un <label> » : le contrôle des <label> le voit",
         any("<button" in x for x in re.findall(r"<label\b.*?</label>", o["barre"], re.S)))
 finally:
-    B._bloc = garde
+    BB._onglets = garde
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

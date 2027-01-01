@@ -184,8 +184,8 @@ en XC2/XC3) ; surfaces irrégulières ; précontrainte ; Δc_dev autre que 10, 5
 des poutres à un lit (+10 mm), épaisseurs et largeurs minimales (b_min, h_s de la dalle, épaisseur du voile — non
 vérifiées : la largeur n'est qu'un choix de ligne du tableau), poutres continues (tab. 5.6), dalles portant dans deux
 directions ou continues, conditions de la méthode A des poteaux (l₀,fi ≤ 3 m, e ≤ 0,15 b, A_s < 4 % A_c), μ_fi autre
-que 0,7. Pas de vérification d'un enrobage prévu : le module est une **consultation** (niveau « i » sur le site). La
-note PDF est hors périmètre (l'écran n'en a pas).
+que 0,7. Pas de vérification d'un enrobage prévu : le module est une **consultation** (niveau « i » sur le site).
+*(L'écran d'origine n'avait pas de note PDF ; le site en a une depuis le 31/12/2026, § 16.)*
 
 ## 8 · La preuve de parité (`tests/test_enrobage_moteur.py`, 87 contrôles ; bout à bout : `tests/test_api_web_enrobage.py` § 8)
 
@@ -338,3 +338,10 @@ D9 qui est du côté sûr reste donc comme elle est écrite au § 6.
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+
+## 16 · La note PDF (31/12/2026, `api_web/note_enrobage.py`)
+
+Dès deux éléments, le tableau des enrobages ouvre la note : la page à garder sur le chantier. Puis une planche par
+élément : à gauche son dessin coté et ses données ; à droite la durabilité, le feu et l'enrobage retenu — le tableau de la
+norme avec la case lue, puis les formules et leurs valeurs. Une consultation : aucun verdict, aucun pourcentage. Preuves :
+`tests/test_notes_planches.py`, et les gardes des notes.

@@ -24,12 +24,11 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
 from acier.garde_corps import schemas as SC  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 OK, KO = [], []
 INFOS = {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "19/12/2026"}
@@ -71,9 +70,8 @@ def dessins_note(e) -> str:
 
 
 def note(e) -> list:
-    """Le texte de chaque page de la note PDF, les blancs regroupés (une espace fine se lit comme une espace)."""
-    pdf = NT.generer_note(e, ET.cas_actif(e), INFOS)
-    return [" ".join(p.get_text().split()) for p in pymupdf.open(stream=pdf, filetype="pdf")]
+    """[ce que la note PDF du garde-corps écrit, les blancs regroupés]. (01/01/2027 — la suite SUIT la note A3 : une page, sans la méthode.)"""
+    return [texte_du_cas(NT.generer_note(e, ET.cas_actif(e), INFOS))]
 
 
 def tout(e) -> str:
@@ -87,8 +85,7 @@ ec, nt, dn = ecran(e), note(e), dessins_note(e)
 # (la suite suit, audit du 23/12/2026, CORN-01) la torsion des ailes gouverne la platine par défaut : « · torsion » au récapitulatif
 chk("t_p = 10,5 : « Platine 150 × 150 × 10.5 » (écran, dessin, note) et « t p = 11 mm » → « 10,5 », partout",
     "Platine 150 × 150 × 10,5" in ec["resultat"] and re.search(r"\bt ?p ?10,5\b", ec["vues"]) and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in dn
-    and "t p = 10,5 mm" in ec["volets"] and "Platine 150 × 150 × 10,5 · torsion" in nt[0] and "tp = 10,5 mm" in nt[0]
-    and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in nt[1] and "10.5" not in " ".join(list(ec.values()) + nt + [dn])
+    and "t p = 10,5 mm" in ec["volets"] and nt[0].count("Platine 150 × 150 × 10,5") >= 3 and "tp = 10,5 mm" in nt[0] and "10.5" not in " ".join(list(ec.values()) + nt + [dn])
     and not re.search(r"\bt ?p ?1[01]\b(?!,)", ec["vues"])
     and "t p = 11 mm" not in ec["volets"] and "tp = 11 mm" not in nt[0], (ec["resultat"][:300], nt[0][:200]))
 e = etat(("geometrie/pente", "30,5"))
@@ -101,7 +98,7 @@ ec, nt, dn = ecran(e), note(e), dessins_note(e)
 chk("e_b = 110,125 : la cote « e_b 110,1 » (élévation) et « e = 110.125 mm » (bandeau, conclusion) → « 110,125 » ; la pastille de l'écran aussi (« e 110,125 », pas « e 110 »)",
     "e b 110,125" in dn and re.search(r"\be 110,125\b", ec["vues"]) and not re.search(r"\be 110\b(?!,)", ec["vues"])
     and not re.search(r"110,1(?!25)", " ".join(list(ec.values()) + nt + [dn])) and "110.125" not in " ".join(nt)
-    and "e = 110,125 mm" in nt[0])
+    and "tous les 110,125 mm" in nt[0] and "eb = 110,125 mm" in nt[0])
 e = etat(("fixation/soudure/a", "4,125"))
 ec, nt = ecran(e), note(e)
 chk("a = 4,125 : « a 4,1 » (coupe sur la fixation, écran et note p. 2, à côté de « a 4,125 » de la vue des soudures) et "
@@ -178,7 +175,7 @@ ec, nt, dn = ecran(e), note(e), dessins_note(e)
 chk("entraxes de 905 mm : « 3,62 m en 4 travées de 0,91 m » à côté de « portée 905 mm » → « de 0,905 m » (écran, note)",
     "3,62 m · 4 travées" in ec["resultat"] and 'title="droit : 3,62 m en 4 travées de 0,905 m' in G.resultat(e)["resultat"] and "4 × 905" in ec["vues"]
     and "3,62 m en 4 travées de 0,905 m" in nt[0] and "0,91" not in " ".join(list(ec.values()) + nt + [dn])
-    and "portée 905 mm" in nt[0], nt[0][:300])
+    and "L = 905 mm (l'entraxe le plus grand)" in nt[0], nt[0][:300])
 
 # ================================================================
 print("\n=== 3. Reliquat 30 · une grandeur, une écriture (les efforts calculés) ===")
@@ -193,7 +190,7 @@ chk("Eurocode : « V = 0,68 kN » (ligne d'efforts, coupe sur la fixation) à c�
 e = etat()
 nt = note(e)
 chk("le tableau des montants : « 0,23 » (P du montant d'extrémité, .2f au pair) → « 0,225 », la charge écrite comme dans la formule",
-    " 0,225 " in f" {nt[1]} " and " 0,23 " not in f" {nt[1]} ", nt[1][:200])
+    " 450 0,225 " in nt[0] and " 0,23 " not in nt[0], re.findall(r".{20} 0,2[23]\d? .{20}", nt[0]))
 
 # ================================================================
 print("\n=== 4. Les messages : la pince départagée, jamais « −0 », la saisie telle que tapée ===")

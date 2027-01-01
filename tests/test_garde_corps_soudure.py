@@ -17,13 +17,12 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
-import pymupdf  # noqa: E402
-
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
 from acier.garde_corps import schemas as SC  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
 from api_web import routeur as RO  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 OK, KO = [], []
 
@@ -56,9 +55,8 @@ def texte(x):
 
 
 def note(e):
-    """Le texte de la note PDF, les blancs regroupés."""
-    pdf = NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"})
-    return " ".join(" ".join(p.get_text() for p in pymupdf.open(stream=pdf, filetype="pdf")).replace("\u202f", " ").split())
+    """Ce que la note PDF du garde-corps écrit, les blancs regroupés."""
+    return texte_du_cas(NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"}))
 
 
 # ======================================================================
@@ -167,11 +165,11 @@ chk("sans soudure (montant scellé), et pour la main courante, rien n'est écart
 for nom in ("RHS 50x30x3 (froid)", "RHS 50x30x2 (froid)"):
     e = saisir(montant=nom)
     t3 = note(e)
-    table = t3[t3.index("SECTION kg/m η"):t3.index("la section retenue est en gras")]
-    propose = re.search(r"le plus léger qui tient : (.+?) \(η", table)
+    # (01/01/2027 — la suite SUIT la note A3 : la table des sections essayées est devenue une phrase, la plus légère qui tient)
+    propose = re.search(r"la section la plus légère qui tient, comme montant principal : (.+?) \([\d,]+ kg/m, [\d,]+ %\)", t3)
     minces = {ET.ecrite(c["section"]["nom"]) for c in ET.candidats(e["cas"][0], "montant", ["froid"], 15.0) if not c["soudable"]}
-    dites = {x for x in minces if x in table}
-    chk(f"la note d'un {nom} : sa bibliothèque ne montre, hors la section retenue, et ne propose que ce que la soudure accepte (avant : RHS 50×30×2 (froid), 91 %)",
+    dites = {x for x in minces if x in t3}
+    chk(f"la note d'un {nom} ne nomme, hors la section retenue, et ne propose que ce que la soudure accepte (avant : RHS 50×30×2 (froid), 91 %)",
         propose and propose[1] == "RHS 50×25×2,5 (froid)" and len(minces) == 5 and dites == minces & {ET.ecrite(nom)}, (propose and propose[1], minces, dites))
 
 # ======================================================================

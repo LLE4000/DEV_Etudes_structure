@@ -29,6 +29,7 @@ from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 from outils_gardes import lu_ecran as LU  # noqa: E402
+from note_cas_outils import texte_du_cas  # noqa: E402
 
 OK, KO = [], []
 
@@ -76,11 +77,10 @@ def nu(h) -> str:
 
 
 def pages(e) -> list:
-    """Le texte de chaque page de la note PDF du cas ouvert (pymupdf), à l'espace ordinaire."""
-    import pymupdf  # noqa: E402 — la lecture du PDF par une suite
-    pdf = NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})
-    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
-        return [" ".join(pg.get_text().split()) for pg in doc]
+    """[ce que la note PDF du cas ouvert écrit après sa couverture, la vue « Méthode » de l'écran], à l'espace ordinaire. (01/01/2027 — la suite
+    SUIT la note A3 : une page, qui tait la méthode ; une phrase de méthode se lit à l'écran.)"""
+    return [texte_du_cas(NT.generer_note(e, W.PS._cas(e), {"nom_projet": "Essai", "date": "24/12/2026", "indice": "A"})),
+            next(nu(v["svg"]) for v in W.resultat(e)["vues"] if v["cle"] == "methode")]
 
 
 def ecrit(phrase: str, page: str) -> bool:
@@ -130,7 +130,7 @@ def b01_message():
     h = nu(W.resultat(e)["resultat"])
     p1, p2 = pages(e)
     return ("tables d'étaiement du fabricant" in h and "ne garder que des stocks" not in h and "HORS PÉRIMÈTRE" in p1 and "CONFORME" not in p1
-            and "avant durcissement de la chape, pas de calcul" in p2 and "charges surfaciques de bétonnage" not in p2, (h[:400], p1[:200]))
+            and "tables d'étaiement du fabricant" in p1 and "avant durcissement de la chape, pas de calcul" in p2 and "charges surfaciques de bétonnage" not in p2, (h[:400], p1[:200]))
 
 
 essai("BOIS-01 · l'écran renvoie aux tables d'étaiement sans conseiller de ne garder que des stocks ; la note : avant « CONFORME · η max "
@@ -354,10 +354,11 @@ def b20_melange():
     seule, ensemble = (portee(V.verifier(M.Hourdis(**h), ch, {"E1": f}))[0] for ch in ([e1], [e1, e2]))
     e = note(*hourdis("7,2", "SP 200-6X"), *PARTS, (["params", "part_tranchant_element"], "0,7"), *etancon("30", "3,6", "4,2", "300"),
              *filiere("HEB 140", "3,6", "3,6", "4,2"))
-    v, p2 = nu(W.resultat(e)["volets"]), pages(e)[1]
+    v, (p1, p2) = nu(W.resultat(e)["volets"]), pages(e)
     dit = "sans voisin ou charge sur filière en travers) : la réaction d'appui de chaque charge concentrée reste entière (100 %)"
     return (pres(ensemble - seule, 15.0, 1e-9) and dit in v and "restants passent aux voisins" not in v
-            and "Ces parts ne s'appliquent qu'aux charges posées sans filière en travers" in p2), (seule, ensemble, dit in v)
+            and "Ces parts ne s'appliquent qu'aux charges posées sans filière en travers" in p2
+            and "Les parts C.1 ne s'appliquent pas aux charges posées sur une filière en travers, qui les a déjà partagées." in p1), (seule, ensemble, dit in v, p1[:1500])
 
 
 essai("BOIS-20 · une charge sur filière et une charge directe se superposent (réaction entière + moitié) ; la fenêtre et la méthode le disent",
@@ -860,7 +861,7 @@ def b07_anciennes():
     sans = portee(calc(ancienne("Bois C24", None)))[0]
     osb = nu(W.resultat(ancienne("OSB", None))["resultat"])
     dit = "« Ancienne » : E = 210 000 MPa enregistré, 11 000 MPa pour ce matériau (Bois C24) : à vérifier."
-    return (pres(portee(calc(e))[0], 13.84, 1e-3) and dit in r_ and "Où compléter" in r_ and dit in p1.replace("\u202f", " ")
+    return (pres(portee(calc(e))[0], 13.84, 1e-3) and dit in r_ and "Où compléter" in r_ and dit.replace("MPa", "N/mm²") in p1
             and list(avis.values()) == [1, 0, 0, 1, 1, 0, 0, 1, 0, 0] and pres(sans, 20.58, 1e-3) and "module E absent" in osb), (r_[:500], avis, sans, osb[:200])
 
 
@@ -1082,7 +1083,7 @@ def b22_absente():
     bois = note(*fiche("Bois C24", "14,8", "150", "300"), *hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("Poutre bois", "3,6", "3,6", "4,2"))
     nue = calc(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2")))
     r, dit = calc(bois), "poids de « F1 · Poutre bois » non compté : sa fiche ne donne pas de masse"
-    return (dit in nu(W.resultat(bois)["resultat"]) and dit in pages(bois)[0] and "poids" not in r and pres(r["taux_max"], sans_poids(bois)["taux_max"], 1e-12)
+    return (dit in nu(W.resultat(bois)["resultat"]) and "P" + dit[1:] in pages(bois)[0] and "poids" not in r and pres(r["taux_max"], sans_poids(bois)["taux_max"], 1e-12)
             and "poids" not in nue and not any("non compté" in v["methode"] for v in nue["verifications"])), (r.get("poids"), nu(W.resultat(bois)["resultat"])[-300:])
 
 
@@ -1108,13 +1109,13 @@ def b22_ecran():
     """La fenêtre de H4, refaite à la main : M_G = 29,78 + 4,19 = 33,97 ; M_Ed = 1,35 × 33,97 + 1,5 × 43,86 = 111,65 kN·m ; Σ G_A = 1,16 kN ;
     V_A = 1,35 × (16,55 + 1,16) + 1,5 × (4,32 + 10,02) = 45,42 kN. La méthode compte les répartiteurs dans G."""
     e = note(*FILIERE_LOURDE, *filiere("IPE 750x196", "2,4", "3,6", "4,2"))
-    v, p = nu(W.resultat(e)["volets"]), " ".join(pages(e))
+    v, (p1, p2) = nu(W.resultat(e)["volets"]), pages(e)
     dits = {"table": "Poids des répartiteurs posés sur l'élément répartiteur x G M G en x = 3,6 m F1 · IPE 750x196 3,60 m 2,33 kN 4,19 kN·m" in v,
             "M_G": "M G = w G ·x·(L − x)/2 + Σ M G,rép = 29,78 + 4,19 = 33,97 kN·m" in v,
             "M_Ed": "M Ed = γ G ·M G + γ Q ·M Q = 1,35 × 33,97 + 1,5 × 43,86 = 111,65 kN·m" in v,
             "V_A": "V A = γ G ·(V G + Σ G A ) + γ Q ·(V Q + Σ R A ) = 1,35 × (16,55 + 1,16) + 1,5 × (4,32 + 10,02) = 45,42 kN" in v,
-            "méthode": "de la couche de compression et des répartiteurs (la masse de leur fiche, sur les éléments qu'ils touchent)" in p,
-            "hypothèse": "sur les poids propres (hourdis, chape, répartiteurs)" in p}
+            "méthode": "de la couche de compression et des répartiteurs (la masse de leur fiche, sur les éléments qu'ils touchent)" in p2,
+            "hypothèse": "les poids propres (élément, chape, répartiteurs) entrent dans les efforts sollicitants" in p1}
     return all(dits.values()), (dits, v[v.find("Poids des répartiteurs"):][:700])
 
 
@@ -1317,7 +1318,7 @@ def b23_ecran():
             "u1": "u 1 = 2·(a + b) + 2π·2d = 2 × (350 + 350) + 4π × 170 = 3 536 mm" in v, "η": "η p = 0,599 N/mm² / 0,602 N/mm² = 99 %" in v,
             "hypothèse": "semelles à moins de 4d = 680 mm l'une de l'autre : jugées aussi ensemble" in v,
             "biais": "u 0 = le plus court tour des semelles = 1 731 mm u 1 = u 0 + 2π·2d = 1 731 + 4π × 170 = 3 868 mm" in biais,
-            "note": "poinçonnement sous T1 + T2 + T3 + T4" in p1 and "Σ P sur le contour de leur enveloppe (§6.4.2(1))" in p2,
+            "note": "Poinçonnement sous T1 + T2 + T3 + T4 0,60 N/mm² 0,60 N/mm² 99,5 %" in p1 and ecrit("Σ P sur le contour de leur enveloppe (§6.4.2(1))", p2),
             "sélecteur": pres(seul, 0.995, 1e-3)}
     return all(dits.values()), (dits, seul, biais[biais.find("Sous T1 + T2"):][:700], p1[:200])
 
@@ -1469,7 +1470,7 @@ def c12_gamma_s():
     for t in ("dalle", "predalle"):
         for v, fyd in (("1", "500,0"), ("1,15", "434,8"), ("1,5", "333,3"), ("1,35", "370,4")):
             p1, p2 = pages(note(*dalle_neuve(t), *gamma(v, t)))
-            vus[(t, v)] = f"fyk 500 MPa, γs {v} (fyd {fyd} MPa)" in p1 and "fyd = fyk/γs" in p2
+            vus[(t, v)] = f"fyk = 500 N/mm², γs = {v} (fyd = {fyd} N/mm²)" in p1 and ecrit("fyd = fyk/γs", p2)
     return all(vus.values()), vus
 
 
@@ -1477,13 +1478,14 @@ essai("CROI-12 · dalle et prédalle : la note écrit γs et fyd (avant : ni l'u
 
 
 def c12_gammas():
-    """Un cas à γG = 1,2 et γQ = 1,3 : ces valeurs partout, dans l'hypothèse, dans la règle de la page 2 et dans la vue « Méthode » ; plus jamais
+    """Un cas à γG = 1,2 et γQ = 1,3 : ces valeurs partout, dans la règle de la note et dans la vue « Méthode » ; plus jamais
     1,35 et 1,5. Au cas par défaut, la règle reste celle de l'ancien écran, mot pour mot."""
     e = note(*hourdis("7,2", "SP 200-6X"), (["params", "gamma_G"], "1,2"), (["params", "gamma_Q"], "1,3"))
-    textes = {"note": " ".join(pages(e)), "écran": next(nu(v["svg"]) for v in W.resultat(e)["vues"] if v["cle"] == "methode").replace("γ G", "γG").replace("γ Q", "γQ")}
+    p1, p2 = pages(e)
+    textes = {"note": p1, "écran": p2.replace("γ G", "γG").replace("γ Q", "γQ")}
     regles = {k: re.findall(r"γG = ([\d,]+)|γQ = ([\d,]+)", t) for k, t in textes.items()}
     valeurs = {k: {a or b for a, b in v} for k, v in regles.items()}
-    return (all("avec γG = 1,2 et γQ = 1,3" in t for t in textes.values()) and valeurs == {"note": {"1,2", "1,3"}, "écran": {"1,2", "1,3"}}
+    return ("avec γG = 1,2 et γQ = 1,3" in textes["écran"] and "γG = 1,2 sur les poids propres, γQ = 1,3 sur les charges de chantier (ELU)" in p1 and valeurs == {"note": {"1,2", "1,3"}, "écran": {"1,2", "1,3"}}
             and ME.sections(Parametres()) == ME.SECTIONS), (valeurs, len(regles["note"]))
 
 
@@ -1504,16 +1506,16 @@ def c12_poids_et_torsion():
     def fiche(m):
         return note(*hourdis("7,2", "SP 265-6X"), *[(["note", "fiche_rep", k], v) for k, v in (("nom", "Ma plaque"), ("A", "1000"), ("B", "1000"), ("t", "50"),
                     ("masse", m), ("enregistrer", "1"))], *etancon("30", "3,6", "4,2"), (["appuis", 0, "repartiteur"], "plateau:Ma plaque"))
-    vus = {m: (f"masse {ecrit} kg" in pages(fiche(m))[1], calc(fiche(m))["taux_max"]) for m, ecrit in (("393", "393"), ("1500", "1 500"))}
-    fil = pages(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("HEB 140", "3,6", "3,6", "4,2")))[1]
+    vus = {m: (f", {ecrit} kg." in pages(fiche(m))[0], calc(fiche(m))["taux_max"]) for m, ecrit in (("393", "393"), ("1500", "1 500"))}
+    fil = pages(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("HEB 140", "3,6", "3,6", "4,2")))[0]
     e = note(*hourdis("10", "SP 400-5"), *POSES, *etancon("58", "2,3", "4,5", "300"), *TOLE)
     t, p1 = lignes(calc(e), "torsion")[0], pages(e)[0]
     a = W._calculer(e, W.PS._cas(e))["plancher"].ames
     fr = lambda x, n: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
     dits = [f"b = {fr(a['b'] * 1e3, 1)} mm", f"b_w = {fr(a['b_w'] * 1e3, 1)} mm", f"Σb_w = {fr(a['somme'] * 1e3, 1)} mm",
-            f"torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kN·m, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
+            f"Torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kNm, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
     cles = pages(note(*hourdis("10", "SP 400-5"), *etancon("58", "2,3", "4,5", "300"), *TOLE))[0]
-    return (all(v[0] for v in vus.values()) and vus["393"][1] < vus["1500"][1] and "3,60 m, masse 33,722 kg/m" in fil and "masse 84,8 kg" in pages(e)[1]
+    return (all(v[0] for v in vus.values()) and vus["393"][1] < vus["1500"][1] and "F1 : HEB 140 3,60 m, S235, f = 235 N/mm², E = 210 000 N/mm², 33,7 kg/m." in fil and "f = 225 N/mm², 84,8 kg." in p1
             and all(ecrit(x.replace(",0 mm", " mm"), p1) for x in dits) and not ecrit("Σb_w", cles)), \
         (vus, [x for x in dits if not ecrit(x.replace(",0 mm", " mm"), p1)], p1[-900:])
 
@@ -1542,7 +1544,7 @@ def c12_saisies():
         if cle[0] == cle[1]:
             continue
         influents += 1
-        ecrits = nombres(" ".join(pages(b)))
+        ecrits = nombres(pages(b)[0])                              # (la note seule : la méthode de l'écran n'y est plus)
         for x in re.findall(r"(?<!\d)\d+(?:,\d+)?", v) if ":" not in v else re.findall(r":(\d+,\d+)", v):
             x = float(x.replace(",", "."))
             if not any(abs(y - z) < 1e-6 for y in ecrits for z in (x, 1000 * x, 100 * x)):
@@ -1672,7 +1674,7 @@ def r_balayage():
     #  26 positions se lisent dans CHAQUE composition, et non une fois dans tout le fragment, qui en porte maintenant trois)
     t = nu(svg)
     peint = {k: re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', c) for k, c in CD.compositions(CD.dessin(svg)).items()}
-    return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t.replace("&#x27;", "'") and dit in pages(e)[1] and "ocre : à vérifier" in t
+    return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t.replace("&#x27;", "'") and dit in pages(e)[0] and "ocre : à vérifier" in t
             and peint and all(p == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 for p in peint.values())
             and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
 

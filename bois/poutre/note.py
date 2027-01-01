@@ -21,7 +21,7 @@ from acier.garde_corps import membres as ME   # les seuils du code couleur des t
 from acier.js import to_fixed
 from ndc_pdf import data as ndc_data
 from ndc_pdf import riche as RI
-from ndc_pdf.styles import Encre
+from ndc_pdf.styles import AERATIONS, Encre
 
 from . import donnees as D
 from . import moteur as MO
@@ -357,7 +357,7 @@ def section(poutre: Dict) -> Dict:
     # à droite du titre, et sur la ligne du sommaire : le type de bois, sa norme, le taux de travail le plus fort (le « η » du
     # verdict de l'écran, au dixième ; le chip de l'écran l'arrondit à l'unité)
     return {"poutre": poutre.get("nom") or "Poutre", "section": f"{geo['designation']} mm · {qualite} · L = {_saisie(geo['L'], 2)} m",
-            "beton": mat["libelle_type"], "acier": f"{mat['norme']} · η max {_pct(r['taux_max'])}", "etat": _etat(r), "titre_coupe": "SECTION ET SCHÉMA",
+            "sous": f"{mat['libelle_type']} / {mat['norme']} · η max {_pct(r['taux_max'])}", "acier": f"η max {_pct(r['taux_max'])}", "etat": _etat(r), "titre_coupe": "SECTION ET SCHÉMA",
             "dessin": _dessin(r), "coupe_h": 150, "reserve": reserve, "blocs": blocs, "verifs": _verifs(r), "taux_max": r["taux_max"],
             "statut": r["statut"]}
 
@@ -386,7 +386,7 @@ def sections(etat_ou_poutres) -> List[Dict]:
 class Planche(Encre):
     """Le style des notes du site (palette Encre), la planche poursuivie sur une page suivante quand ses colonnes
     débordent — jamais une troisième colonne (le propriétaire, 14/11/2026)."""
-    planche_suite = True
+    planche_suite, aerations, donnees_libres = True, AERATIONS, True
 
 
 def generer_note(etat_ou_poutres, infos: Optional[Dict] = None) -> bytes:

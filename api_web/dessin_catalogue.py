@@ -305,7 +305,7 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0, borner: 
         g.append(pl.cote_ext_h(X(b / 2 - t), X(b / 2), Y(0.22 * h), "t = " + _n(t)))
     elif forme == "creux_rond":
         D, t = d["d"], d["t"]
-        g.append(pl.cote_ext_h(X(D / 2 - t), X(D / 2), Y(0.36 * D), "t = " + _n(t)))
+        g.append(pl.cote_ext_h(X(D / 2 - t), X(D / 2), Y(0.08 * D), "t = " + _n(t)))            # (près de l'axe, où la paroi est d'aplomb)
     elif forme == "plein_rect":
         g.append(pl.attache_h(Y(z1), X(y0) - 8 * u, xg - 6 * u))
     if complet:
