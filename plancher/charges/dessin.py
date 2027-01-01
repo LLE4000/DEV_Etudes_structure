@@ -659,7 +659,7 @@ def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float
         titre = titre[0].split(" — ")
     y0 = 12 + 18 * f + 14 * f * (len(titre) - 1)
     y1 = y0 + 70
-    W, H = 900, y1 + 50 * f
+    W, H = 900, y1 + 26 + 24 * f
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H:.4g}" width="100%" style="display:block">']
     a = s.append
     x0, x1 = 60, W - 40

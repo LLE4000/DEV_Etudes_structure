@@ -812,7 +812,7 @@ def gorge_optimale(cas: Dict, info: Dict) -> Optional[Dict]:
 # fait lui-même le document entier (``generer_document`` : api_web/note_cas.py). Avant : la note « à la main » du
 # 07/12/2026, une feuille A4 et ses annexes par cas. L'identification imprimée est celle de la note du site (celle de
 # l'état, « identification », venue de Streamlit, ne s'imprime pas et ne se montre plus)
-NOTE = NC.Generateur("acier.soudures.note", "Soudures", None,
+NOTE = NC.Generateur("acier.soudures.note", "Soudures",
                      ("acier/soudures/note.py", "acier/soudures/note_a3_textes.py", "acier/soudures/note_a3_vues.py",
                       "acier/soudures/developpement.py", "acier/soudures/note_calcul.py", "acier/soudures/croquis.py")
                      + NC.KIT_A3)

@@ -586,7 +586,7 @@ def contexte_coupe(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> D
     chape = 0.0
     if pl["type"] == "hourdis" and pl["hourdis"].get("chape", {}).get("oui"):
         chape = float(pl["hourdis"]["chape"]["epaisseur"])
-    return {"type": "hourdis" if pl["type"] == "hourdis" else "dalle", "h": float(pl[pl["type"]]["h"]), "chape": chape,
+    return {"ref": ref, "type": "hourdis" if pl["type"] == "hourdis" else "dalle", "h": float(pl[pl["type"]]["h"]), "chape": chape,
             "b_element": els[0].largeur if els else 1.2, "voisins": voisins, "nom_element": voisins[1],
             "plateau": {"A": plat.A, "t": plat.t} if plat else None, "semelle": e.a if e else 0.15,
             "P": (e.P * e.phi) if e else 0.0, "P_saisi": e.P if e else 0.0, "phi": e.phi if e else 1.0,

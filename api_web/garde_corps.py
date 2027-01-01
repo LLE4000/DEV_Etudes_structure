@@ -1034,7 +1034,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
 # (01/01/2027) la note au gabarit A3 des notes acier (acier/garde_corps/note.py) : la garde, puis la note de chaque garde-corps, en un
 # document que le générateur fait lui-même ; ses dessins sont les scènes de l'écran. Avant : deux pages A4, des caractères de 5 à 6 pt.
 # L'identification imprimée est celle de la note du site
-NOTE = NC.Generateur("acier.garde_corps.note", "Garde-corps", None,
+NOTE = NC.Generateur("acier.garde_corps.note", "Garde-corps",
                      ("acier/garde_corps/note.py", "acier/garde_corps/note_a3_textes.py", "acier/garde_corps/note_a3_vues.py")
                      + NC.KIT_A3 + NC.PEINTRE_SCENES)
 
