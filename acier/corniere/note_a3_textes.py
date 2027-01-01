@@ -28,17 +28,13 @@ from types import SimpleNamespace
 
 from acier.formats import F, f0
 from acier.assemblages import ed_saisi as ES
+from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
-from acier.note_a3.feuille import M
 from acier.note_a3.page import Bloc, Groupe, Page
 from acier.note_a3.taux import pct_vu
-from ndc_pdf import gabarit as GAB
-from ndc_pdf.kit import chip, mix
-from ndc_pdf.styles import Encre
-from ndc_pdf import charte as CHARTE
 from . import developpement as DV
 from . import entree as E
 from . import moteur as MO
@@ -65,7 +61,6 @@ NOTATIONS = ("Notations : s : distance au dos de l'autre aile ; t, b : épaisseu
              "bnet) ; X, Y : charge et axe d'ancrage, Δx, Δy les jeux de la combinaison (± dx, ± dy), X′, Y′ leurs positions ; "
              "H : traction totale des ancrages = C, compression du mur ; M > 0 : face du congé tendue ; coupe : sections "
              "1 à 4 en orange, R la réaction (X ± dx en tirets).")
-BOLD = CHARTE.GRAS
 
 
 def titre(v):
@@ -127,38 +122,12 @@ def donnees(res):
 
 def bandeau(res, doc, sans):
     """Le bandeau de la page 1 (le contrat de ``page.Page.bandeau`` : ``(d) → y``)."""
-    S = Encre()
     gv = res["gouvernant"]
     v_gov = next(v for v in res["verifications"] if v["cle"] == gv["cle"])
-
-    def dessiner(d):
-        W = d.W
-        y = GAB.en_tete(d, S, doc, M) - 15
-        d.t(M, y, d.fit(f"{TITRE} — {res['corniere'].get('nom') or 'Cornière'}", S.f_h, 12.5, W - 2 * M - 320), S.f_h, 12.5, S.ink)
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
-        y -= 8
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        y -= 15
-        libelle, cle = STATUTS[res["statut"]]
-        col = S.ok if cle == "ok" else S.ko
-        x = M + chip(d, M, y - 3.2, libelle, S.f_v, 6.6, "#FFFFFF", col) + 8
-        if not sans:
-            t1 = "η max " + pct_vu(res["taux_max"], v_gov["ok"])
-            d.t(x, y, t1, BOLD, 8.6, col)
-            x += d.w(t1, BOLD, 8.6) + 5
-        t3 = f"Configuration {res['configuration']} · {E.LIBELLES_MODE[res['mode']]} · {res['materiau']['etat_limite']}"
-        xr = W - M - d.w(t3, BOLD, 7.6)
-        d.t(x, y, d.fit(f"— dimensionnant : {gv['nom']} · {gv['combinaison']['libelle']}", S.f_b, 8, xr - x - 8), S.f_b, 8, S.ink)
-        d.t(xr, y, t3, BOLD, 7.6, S.acc)
-        y -= 12
-        for ligne in donnees(res):
-            d.t(M, y, d.fit(ligne, S.f_b, 7.2, W - 2 * M), S.f_b, 7.2, S.ink)
-            y -= 9.4
-        y += 3
-        d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
-        return y - 4
-    return dessiner
+    libelle, cle = STATUTS[res["statut"]]
+    return CAR.bandeau(doc, f"{TITRE} — {res['corniere'].get('nom') or 'Cornière'}", libelle, "ok" if cle == "ok" else "ko",
+                       "" if sans else pct_vu(res["taux_max"], v_gov["ok"]), f"{gv['nom']} · {gv['combinaison']['libelle']}",
+                       f"Configuration {res['configuration']} · {E.LIBELLES_MODE[res['mode']]} · {res['materiau']['etat_limite']}", donnees(res))
 
 
 # ------------------------------------------------------------------ les hypothèses

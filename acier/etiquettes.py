@@ -513,19 +513,6 @@ def legender(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls
                    cotes=list(dessin.cotes) + [_group(["lgd"] if texte else ["lgd", cls], prims)])
 
 
-def intituler(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls: str = "tx"):
-    """Le dessin et, À SA GAUCHE, en haut, son titre (une ligne par texte) : la place d'une vue haute dans une zone large, où
-    un titre au-dessus d'elle lui prendrait de la hauteur."""
-    textes = [str(t) for t in textes if str(t).strip()]
-    if not textes:
-        return dessin
-    vx, vy, vw, vh = dessin.viewbox
-    w = max(largeur(t, taille, True) for t in textes) + 0.8 * taille
-    prims = [_text([cls], vx - w + 0.1 * taille, vy + (0.98 + LIGNE_LEGENDE * i) * taille, t, taille, "start") for i, t in enumerate(textes)]
-    return replace(dessin, viewbox=(vx - w, vy, vw + w, max(vh, (0.35 + LIGNE_LEGENDE * len(textes)) * taille)),
-                   cotes=list(dessin.cotes) + [_group(["lgd"], prims)])
-
-
 # ====================================================================== la mesure
 def chevauchements(dessin, largeur: Largeur, pt: float) -> List[Tuple[str, str]]:
     """Les paires d'étiquettes du dessin qui se touchent encore, par la règle : ce que les suites exigent vide."""

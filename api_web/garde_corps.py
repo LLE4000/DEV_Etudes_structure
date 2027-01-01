@@ -1031,17 +1031,17 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
 
 
 # ------------------------------------------------------------------ la note PDF
-# le générateur VALIDÉ de l'écran Streamlit (acier/garde_corps/note.py), deux pages par garde-corps de la note — trois
-# quand une colonne ne tient pas (sa page de suite) — qu'il pose lui-même dans la note (``poser``, api_web/note_cas.py) ;
-# l'identification imprimée est celle de la note du site
+# (01/01/2027) la note au gabarit A3 des notes acier (acier/garde_corps/note.py) : la garde, puis la note de chaque garde-corps, en un
+# document que le générateur fait lui-même ; ses dessins sont les scènes de l'écran. Avant : deux pages A4, des caractères de 5 à 6 pt.
+# L'identification imprimée est celle de la note du site
 NOTE = NC.Generateur("acier.garde_corps.note", "Garde-corps", None,
-                     ("acier/garde_corps/note.py", "acier/garde_corps/methode.py") + NC.PEINTRE_SCENES)
+                     ("acier/garde_corps/note.py", "acier/garde_corps/note_a3_textes.py", "acier/garde_corps/note_a3_vues.py")
+                     + NC.KIT_A3 + NC.PEINTRE_SCENES)
 
 
 def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional[Dict]:
-    """« note_pdf » : la note de calcul PDF de TOUTE la note (chaque garde-corps, deux pages, trois avec une page de
-    suite), faite par le générateur validé de l'écran Streamlit ; ``infos`` : le nom, le chantier, l'indice et la date
-    de la note du site."""
+    """« note_pdf » : la note de calcul PDF de TOUTE la note (la garde, puis chaque garde-corps) ; ``infos`` : le nom, le chantier,
+    l'indice et la date de la note du site."""
     if quoi != "note_pdf":
         return None
     return NC.fichier(NOTE, etat, infos)

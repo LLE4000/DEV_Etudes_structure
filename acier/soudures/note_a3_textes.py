@@ -19,16 +19,12 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Dict, List
 
-from ndc_pdf import gabarit as GAB
-from ndc_pdf.kit import chip, mix
-from ndc_pdf.styles import Encre
-from ndc_pdf import charte as CHARTE
+from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
 from acier.note_a3 import recapitulatif as RC
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.developpement import Texte, fmt
-from acier.note_a3.feuille import M
 from acier.note_a3.page import Bloc, Groupe, Page, Tableau
 
 from . import controles as CT
@@ -41,7 +37,6 @@ from . import note_a3_vues as VU
 from .affichage import taux_texte
 
 TITRE = "Soudures"
-BOLD = CHARTE.GRAS
 REFERENCES = "Références : " + " · ".join(ME.REFERENCES)
 NOTATIONS = ("Notations : x, y : coordonnées dans le plan du joint, z sa normale ; G : centre des gorges ; X, Y : coordonnées "
              "depuis G ; q : force par mm de cordon ; n, t, e : la normale au plan de gorge, la perpendiculaire au cordon dans "
@@ -86,50 +81,11 @@ def dimensionnant(R: DV.Resultat) -> str:
 
 def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
     """Le bandeau de la page 1 (le contrat de ``page.Page.bandeau`` : ``(d) → y``)."""
-    S = Encre()
     cas, res = R.cas, R.res
     mot, _taux, coul = NC.statut(cas, res)
-    titre = NC.titre(cas, res)
-
-    def dessiner(d):
-        W = d.W
-        y = GAB.en_tete(d, S, doc, M) - 15
-        ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
-        d.t(W - M, y, d.fit(ident, S.f_b, 8, 300), S.f_b, 8, S.ink, "right")
-        larg = W - 2 * M - min(d.w(ident, S.f_b, 8), 300) - 24
-        taille = 12.5
-        lignes = d.wrap(titre, S.f_h, taille, larg)
-        while len(lignes) > 2 and taille > 9.5:
-            taille -= 0.5
-            lignes = d.wrap(titre, S.f_h, taille, larg)
-        for i, ln in enumerate(lignes[:2]):
-            d.t(M, y, d.fit(ln, S.f_h, taille, larg) if i == 1 and len(lignes) > 2 else ln, S.f_h, taille, S.ink)
-            y -= taille * 1.22
-        y += taille * 1.22 - 8
-        d.line(M, y, W - M, y, S.ink, 1.0)
-        y -= 15
-        col = {"ok": S.ok, "att": S.att, "ko": S.ko}.get(coul, S.mut)
-        x = M + chip(d, M, y - 3.2, mot, S.f_v, 6.6, "#FFFFFF", col) + 8
-        if R.checks and not sans:
-            c = max(R.checks, key=lambda v: v.eta)
-            t1 = "η max " + taux_texte(c.eta)
-            d.t(x, y, t1, BOLD, 8.6, col)
-            x += d.w(t1, BOLD, 8.6) + 5
-        t3 = methode_texte(cas) + (" · ELS" if res.get("methode") is not None and R.cle in ("els", "pleine_els") else " · ELU") \
-            if res.get("methode") is not None else ""
-        xr = W - M - d.w(t3, BOLD, 7.6)
-        if R.checks:
-            d.t(x, y, d.fit("— dimensionnant : " + dimensionnant(R), S.f_b, 8, xr - x - 8), S.f_b, 8, S.ink)
-        d.t(xr, y, t3, BOLD, 7.6, S.acc)
-        y -= 12
-        for ligne in (referentiel(res), NC.actions(cas, res)):
-            if ligne:
-                d.t(M, y, d.fit(ligne, S.f_b, 7.2, W - 2 * M), S.f_b, 7.2, S.ink)
-                y -= 9.4
-        y += 3
-        d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
-        return y - 4
-    return dessiner
+    droite = methode_texte(cas) + (" · ELS" if R.cle in ("els", "pleine_els") else " · ELU") if res.get("methode") is not None else ""
+    return CAR.bandeau(doc, NC.titre(cas, res), mot, coul, taux_texte(max(v.eta for v in R.checks)) if R.checks and not sans else "",
+                       dimensionnant(R), droite, [x for x in (referentiel(res), NC.actions(cas, res)) if x])
 
 
 # ------------------------------------------------------------------ le récapitulatif d'un document de plusieurs cas

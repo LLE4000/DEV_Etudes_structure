@@ -534,11 +534,13 @@ class NoteA3:
         n = len(tab.lignes)
         b = n if b is None else b
         y0 = fr.y
-        self._titre_numerote(d, fr, self._num_recap, TITRE_RECAP + (" (suite)" if a else ""), dessiner)
-        if dessiner and not a:
-            self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
-        self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
-                                     tab.etat[a:b] if tab.etat else None), dessiner)
+        if n or self.P.recap_fin:                # (01/01/2027) rien de vérifié (un calcul refusé) : la conclusion, sans tableau vide
+            self._titre_numerote(d, fr, self._num_recap, TITRE_RECAP + (" (suite)" if a else ""), dessiner)
+            if dessiner and not a:
+                self.chapitres_imprimes.append((self._num_recap, "recapitulatif", self.pages, self._colonne))
+        if n:
+            self._tableau(d, fr, Tableau(tab.entetes, tab.lignes[a:b], tab.droite, tab.largeurs,
+                                         tab.etat[a:b] if tab.etat else None), dessiner)
         if b < n:
             fr.down(ESPACE_BLOC * self.air)
             return y0 - fr.y

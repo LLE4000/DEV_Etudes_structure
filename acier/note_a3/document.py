@@ -10,11 +10,14 @@ notes, à une décimale (``taux_recap``).
 sa planche (``apres(d, note)`` : le plan de production d'un assemblage), TOUJOURS sur sa propre page, après le calcul —
 aucun calcul n'est rangé sur la page de la planche (décision du propriétaire du 12/12/2026 : « il y a évidemment une
 deuxième page avec le plan de production. Il ne faut pas tout contracter en un. »). ``reunir`` fait le document de
-plusieurs notes (les cornières d'appui, les soudures, les barres) : la garde, le récapitulatif, puis chaque note."""
+plusieurs notes (les cornières d'appui, les barres) : la garde, le récapitulatif, puis chaque note ; ``des_cas``, celui d'une
+note faite de CAS (les soudures, les garde-corps, les charges sur plancher)."""
 import copy
+from dataclasses import dataclass
 from datetime import datetime
 
 from ndc_pdf import data as ndc_data
+from ndc_pdf.fonts import string_width
 from ndc_pdf.kit import Doc
 from ndc_pdf.styles import Encre
 from acier.note_a3 import recapitulatif as RC
@@ -95,6 +98,53 @@ def reunir(meta, titre, sommaire, notes, titre_recap, colonnes, recap, planche=N
         posees.append((note, debut, warn))
         debut += note.pages + (1 if planche else 0)
     return d.octets(), posees
+
+
+@dataclass
+class Rendu:
+    """Ce que la note d'un cas a imprimé : son nom, son calcul, la ``Page`` composée, sa mise en page (``note`` : blocs, lignes, pages,
+    dessins posés) et sa première page dans le document."""
+    nom: str
+    calc: object
+    page: object
+    note: NoteA3
+    debut: int
+
+
+PLACE_SOMMAIRE = A3L[0] - 2 * 52 - 26            # pt : du titre d'une ligne du sommaire à la marge droite (``ndc_pdf.styles.garde_lignes``)
+
+
+def au_sommaire(titre):
+    """Le titre d'un cas sur sa ligne du sommaire ; la fin d'une phrase plus longue que la ligne passe dessous, coupée entre deux mots de la
+    phrase (24/12/2026 : une platine d'about soudée par tronçons sortait de la page)."""
+    mots = titre.split(" · ")
+    n = len(mots)
+    while n > 1 and string_width(" · ".join(mots[:n]), Encre.f_h, 11) > PLACE_SOMMAIRE:
+        n -= 1
+    return {"titre": " · ".join(mots[:n]), "sous": " · ".join(mots[n:])}
+
+
+def des_cas(meta, titre, calculs, formes, titre_du_cas, titre_recap, colonnes, ligne_recap):
+    """Le document d'une note faite de CAS : la garde (son sommaire : la phrase et la page de chaque cas), le récapitulatif quand elle en a
+    plusieurs, puis la note de chacun. ``calculs`` : un calcul par cas (``calc.cas`` : ce qu'il a de saisi) ; ``formes(calc)`` : ses
+    fabriques de ``Page``, de la plus développée à la plus courte — la première qui tient dans la mise en page est gardée
+    (24/12/2026 : un groupe de beaucoup de lignes de gorge dépassait sa colonne, et la note ne sortait pas). Rend (octets,
+    [``Rendu``], débordements)."""
+    notes = []
+    for calc in calculs:
+        for composer in formes(calc):
+            page = composer()
+            _d, n = ranger(page, brouillon)
+            if not n.warnings:
+                break
+        notes.append((page, n))
+    sommaire = [dict(au_sommaire(titre_du_cas(calc)), pages=n.pages) for calc, (_p, n) in zip(calculs, notes)]
+    octets, posees = reunir(meta, titre, sommaire, notes, titre_recap, colonnes, [ligne_recap(calc) for calc in calculs])
+    noms = [str(calc.cas.get("nom") or "") for calc in calculs]
+    rendus = [Rendu(nom, calc, page, note, debut) for nom, calc, (page, _n), (note, debut, _w) in zip(noms, calculs, notes, posees)]
+    warn = [f"{nom or 'cas'} : {w}" for nom, (_p, n) in zip(noms, notes) for w in n.warnings]
+    warn += [f"{nom or 'cas'} : {w}" for nom, (_p, n), (_note, _debut, ws) in zip(noms, notes, posees) for w in ws if w not in n.warnings]
+    return octets, rendus, warn
 
 
 def refus(quoi, nom, warn):
