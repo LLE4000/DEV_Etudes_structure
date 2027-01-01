@@ -331,9 +331,13 @@ def controles(chk, mod, etats: dict, multi: str, infos: dict, titre_du_cas, page
         r.get("ok") and r["fichier"]["nom"] == f"Note de calcul - {vieux['cas'][0]['nom']}.pdf" and "indice A" in t
         and not any(x in t for x in ("Projet du fichier", "Partie cachée", "indice Z")), r.get("erreur") or r["fichier"]["nom"])
     # 3. le routeur et ses refus
-    r, octets = note_du_site(mod, e, {"nom": "Note <b> : P1/P2", "chantier": "C"})
+    longs = copy.deepcopy(e)
+    longs["cas"][0]["nom"] = "Zone de stockage du bâtiment B, niveau +2, côté escalier"
+    r, octets = note_du_site(mod, longs, {"nom": "Note <b> : P1/P2", "chantier": "C"})
     chk("le routeur rend la note en base 64 sous un nom de fichier sûr",
         r.get("ok") and not re.search(r'[<>:/\\|?*"]', r["fichier"]["nom"]) and octets[:5] == b"%PDF-", r.get("erreur") or r["fichier"]["nom"])
+    recap = norm(pages(octets)[1])
+    chk("le récapitulatif écrit le nom entier de chaque cas, même long", "…" not in recap and all(norm(c["nom"]) in recap for c in longs["cas"]), recap[:300])
     r, _o = note_du_site(mod, e, quoi="autre")
     chk("un autre fichier que la note est refusé avec un message", not r["ok"] and "inconnu" in r["erreur"], r)
     vrai = DOC.ranger

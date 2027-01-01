@@ -437,7 +437,7 @@ def conclusion(C: Calcul) -> Conclusion:
 
 
 # ------------------------------------------------------------------ le récapitulatif d'un document de plusieurs planchers
-COLONNES_RECAP = (RC.Colonne("REPÈRE", 60), RC.Colonne("PLANCHER", 120, gras=False))
+COLONNES_RECAP = (RC.Colonne("REPÈRE", 30), RC.Colonne("PLANCHER", 120, gras=False))
 
 
 def ligne_recap(C: Calcul) -> RC.Element:

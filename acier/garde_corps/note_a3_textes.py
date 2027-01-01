@@ -334,17 +334,12 @@ def _ou_section(C: Calcul, e: Dict, bloc: Dict) -> str:
         donnees = f"L = {EC.saisie(v['L'])} mm" + (" de mur à mur" if C.sans_montant else " (le tronçon qui gouverne)" if cont else " (l'entraxe le plus grand)")
         donnees += f", {ME.APPUIS['continue' if cont else 'deux']}"
         if cont and v.get("kM"):
-            donnees += f" : {li['n_travees']} travées, les plus défavorables chargées, kM = {_coef(v['kM'])}, kV = {_coef(v['kV'])}"
-            donnees += f", kf = {_coef(v['kf'])}" if v.get("kf") is not None else " ; flèche comme sur deux appuis (montants souples)"
+            donnees += f" : {li['n_travees']} travées, les plus défavorables chargées, kM = {EC.saisie(v['kM'], 0, 6)}, kV = {EC.saisie(v['kV'], 0, 6)}"
+            donnees += f", kf = {EC.saisie(v['kf'], 0, 6)}" if v.get("kf") is not None else " ; flèche comme sur deux appuis (montants souples)"
     else:
         rp = res["remplissage"]
         donnees = f"L = {EC.saisie(e['detail']['L'])} mm, {'eb' if cle == 'barreau' else 'el'} = {EC.saisie(rp['entraxe'])} mm, sur deux appuis ; Qr à mi-portée, ou qr × entraxe"
     return f"{tete} ; {donnees}." if tete else donnees[:1].upper() + donnees[1:] + "."
-
-
-def _coef(v) -> str:
-    """Un coefficient des tables (kM, kV, kf, kR), six chiffres significatifs."""
-    return f"{float(v):g}".replace(".", ",")
 
 
 def tributaires(v: Dict) -> str:
@@ -355,7 +350,7 @@ def tributaires(v: Dict) -> str:
         return f"strib,1 = {_trib(s1)} mm, strib,2 = {_trib(s2)} mm"
     t = f"strib = {_trib(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
     if v.get("kR"):
-        t += f" (main courante continue : réaction kR·{ecrit(v['kR_sym']) if v['kR_sym'] == 'L' else 'strib'} = {_coef(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)"
+        t += f" (main courante continue : réaction kR·{ecrit(v['kR_sym']) if v['kR_sym'] == 'L' else 'strib'} = {EC.saisie(v['kR'])} × {EC.saisie(v['L_cont'])} mm)"
     return t
 
 

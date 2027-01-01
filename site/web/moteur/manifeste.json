@@ -527,8 +527,8 @@
   "soudures"
  ],
  "note": {
-  "sha256": "9040af2054085cad3ee6e54941f69ab6d7d189440df836145f5784651e60e1a1",
-  "octets": 2241744,
+  "sha256": "ee74e7f52f715cba3d75faeb0b831edbf386d69e10f04a7d3900c053ba19058c",
+  "octets": 2241984,
   "reportlab": "5.1.0",
   "fichiers": 144,
   "modules": [
@@ -584,5 +584,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "e2df69572934ea70"
+ "version": "bd03d85ba66e331f"
 }

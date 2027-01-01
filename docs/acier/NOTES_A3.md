@@ -47,7 +47,7 @@ ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a3
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
 | `cartouche.py`, `document.py` | le cartouche des planches (chaque case déclarée au relevé des gardes, étape 5) et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
-| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les quatre modules ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments |
+| `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour toutes les notes A3 ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments ; (01/01/2027) un nom plus long que sa colonne pousse les suivantes, il n'est plus coupé |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
 « un terme négatif élevé à une puissance s'écrit entre parenthèses » y a UNE écriture, `substitution.parentheses` : la

@@ -33,14 +33,9 @@ MOTIF_MILLIERS = "valeur d'au moins quatre chiffres sans l'espace de ses millier
 MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP, MOTIF_MILLIERS)
 
 # les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
-# (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts
+# (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts. Le garde-corps et le
+# plancher, en A3 depuis le 01/01/2027, n'y entrent pas tant qu'aucun cas ne le demande : leurs phrases restent jugées
 A3 = ("assemblages", "corniere", "profil", "soudures", "bois")
-# … et les genres dont les lignes de FORMULE sont écrites par le même kit (``acier.substitution.imprime`` : trois chiffres utiles,
-# zéros ôtés) au milieu d'une note qui écrit le reste autrement : le garde-corps, seul ou dans une note à plusieurs cas. Le
-# résultat d'une FORMULE y est exact (« M_p = Z·m = 3,42 × 20,47/10³ = 0,07 kN·m » pour 0,0700074 — 27/12/2026, réunion de l'étape
-# 5 : le juge se trompait) ; ses phrases et ses tableaux restent jugés (« V = 0,675 kN, M = 0,07 kN·m » pour 0,0675).
-FORMULES_DU_KIT = ("garde_corps", "cas")
-FORMULE = "formule"                # (la sorte que ``texte_entier`` donne à une ligne posée par ``riche.formule_calee``)
 UNITE = r"(?:kN[·.]m/m|kNm/m|kN[·.]m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|MPa|mm²|mm³|mm⁴|mm|cm²|cm³|cm⁴|cm|m)(?![\w²³⁴/·])"
 _ESP = "[\u202f\u00a0 ]"
 _ENTIER = rf"(?:\d{{1,3}}(?:{_ESP}\d{{3}})+|\d+)"
@@ -230,15 +225,13 @@ def _voulue(genre, t, page, liste=VOULUES):
     return False
 
 
-def lieux(doc, zone=None, sorte=None):
+def lieux(doc, zone=None):
     """{id(ligne lue): [(début, fin, motif)]} des nombres fautifs de ``doc``. ``zone(page, ligne, i)`` : la zone du caractère
-    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``) ; ``sorte(page, ligne, i)`` : d'où vient
-    son texte entier (``texte_entier.SORTES``), pour les formules du kit (``FORMULES_DU_KIT``)."""
+    (« dessin », « cartouche »…), pour les notes A3 (``texte_entier.Textes.zone``)."""
     genre = (doc.meta or {}).get("genre") or ""
     connues = saisies(doc)
     out, grandeurs = {}, {}
     zone = zone or (lambda page, ln, i: None)
-    sorte = sorte or (lambda page, ln, i: None)
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
@@ -253,8 +246,6 @@ def lieux(doc, zone=None, sorte=None):
                     continue
                 if genre in A3 and re.search(r"[=≤≥<>]\s*[−-]?$", t[:m.start(1)]) and zone(p, ln, m.start(1)) != "dessin":
                     continue                                   # une ligne de calcul A3 : quatre chiffres, exacts
-                if genre in FORMULES_DU_KIT and re.search(r"=\s*[−-]?$", t[:m.start(1)]) and sorte(p, ln, m.start(1)) == FORMULE:
-                    continue                                   # le résultat d'une formule du kit : trois chiffres, zéros ôtés
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))
             for m in _NUL_MAIS_RAPPORTE.finditer(t):
                 out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_PETITE))
