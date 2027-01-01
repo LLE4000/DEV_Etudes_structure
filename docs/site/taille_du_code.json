@@ -3278,9 +3278,9 @@
    }
   },
   {
-   "date": "2026-12-31",
-   "commit": "a4c35145",
-   "etiquette": "six notes PDF, des bibliothèques plus simples, la mise en page des notes relue",
+   "date": "2027-01-01",
+   "commit": "786c61b5",
+   "etiquette": "six notes PDF, des bibliothèques plus simples, des notes plus lisibles",
    "regle": 2,
    "groupes": {
     "poutre": [
@@ -3294,13 +3294,13 @@
      17
     ],
     "plancher": [
-     6773,
-     9491,
-     28
+     6467,
+     9189,
+     30
     ],
     "fondation_grue": [
-     5768,
-     7972,
+     5771,
+     7978,
      21
     ],
     "taux": [
@@ -3329,8 +3329,8 @@
      13
     ],
     "profil": [
-     11417,
-     17183,
+     11382,
+     17147,
      41
     ],
     "catalogue": [
@@ -3339,8 +3339,8 @@
      11
     ],
     "corniere": [
-     4052,
-     6196,
+     4021,
+     6164,
      16
     ],
     "flambement": [
@@ -3349,19 +3349,19 @@
      9
     ],
     "assemblages": [
-     23961,
-     35329,
+     23964,
+     35335,
      152
     ],
     "soudures": [
-     13929,
-     19111,
+     13855,
+     19024,
      42
     ],
     "garde_corps": [
-     6352,
-     8846,
-     15
+     5603,
+     7891,
+     16
     ],
     "bois": [
      2348,
@@ -3379,8 +3379,8 @@
      28
     ],
     "prix_grues": [
-     5711,
-     7155,
+     5730,
+     7181,
      22
     ],
     "bibliotheques": [
@@ -3389,8 +3389,8 @@
      44
     ],
     "commun": [
-     28322,
-     40415,
+     28353,
+     40430,
      142
     ],
     "streamlit": [
@@ -3409,9 +3409,9 @@
      101
     ],
     "tests": [
-     152533,
-     195814,
-     387
+     151278,
+     194057,
+     386
     ]
    }
   }
