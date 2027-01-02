@@ -5,12 +5,11 @@ la fin du récapitulatif et la conclusion).
 Relecture NA3 du 13/12/2026 :
 
 - le TAUX d'un assemblage est celui de l'écran du site (``acier/assemblages/taux_assemblage.eta_assemblage`` : l'η
-  max, porté au rapport d'une pince non conforme), écrit à une décimale (``taux_max``) — le même dans le bandeau, la
-  dernière ligne du récapitulatif de la note, le récapitulatif du document du site et celui du rapport de Streamlit
-  (``note_a3.ligne_recap``) ; sa DIMENSIONNANTE (``dimensionnant``) : la pince qui gouverne, la géométrie non valide,
-  ou la vérification qui gouverne ;
-- le récapitulatif finit par « Taux maximal … — dimensionnant : … » (le style validé le 10/12/2026, celui de la note
-  du bureau) ;
+  max, porté au rapport d'une pince non conforme), écrit à une décimale (``taux_max``) — le même dans le bandeau et le
+  récapitulatif du document (``note_a3.ligne_recap``) ; sa DIMENSIONNANTE (``dimensionnant``) : la pince qui gouverne, la
+  géométrie non valide, ou la vérification qui gouverne ;
+- le tableau des vérifications finit par les pinces et la géométrie (02/01/2027 : « Taux maximal … — dimensionnant : … »
+  n'y est plus, le bandeau et la ligne de tête le disent) ;
 - la CONCLUSION est le verdict et les réserves ouvertes, rien d'autre (décision du 12/12/2026) : la phrase du statut et
   la norme, la justification de l'articulation que l'arbitrage A1 y met, puis CHAQUE alerte du moteur et chaque point
   « à vérifier », nommés — plus de « + n autre(s) point(s) signalé(s) » que le PDF ne nommait nulle part, plus de
@@ -73,19 +72,14 @@ def bandeau_libre(T, R, texte, sans):
     return masquer(vocabulaire(texte), sans)
 
 
-def recap_fin(T, R, sans, num_pinces=None):
-    """Les lignes qui ferment le récapitulatif : les pinces (leur numéro de chapitre), la géométrie quand elle ne va
-    pas, puis le taux maximal (aucun sans les taux) et la dimensionnante, avec le verdict de l'assemblage — la ligne
-    du style validé le 10/12/2026."""
+def recap_fin(R, num_pinces=None):
+    """Les lignes qui ferment le tableau des vérifications : les pinces (leur numéro de chapitre), la géométrie quand elle ne va
+    pas."""
     out = []
     if R.dist:
         out.append((TITRE_PINCES + " (EN 1993-1-8 Tab. 3.3)", bool(R.dist_ok), num_pinces or ""))
     if not R.geo_ok:
         out.append(("Géométrie de l'assemblage", False))
-    gov = dimensionnant(T, R)
-    if gov:
-        out.append((("Dimensionnant : " if sans else "Taux maximal " + taux_max(R) + " — dimensionnant : ") + gov,
-                    bool(R.verified)))
     return out
 
 

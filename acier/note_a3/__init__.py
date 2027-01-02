@@ -26,6 +26,9 @@ chacun :
 - ``page.py`` : la description d'une page (``Page``, ``Bloc`` — un chapitre —, ``Ligne``, ``Sens``, ``Tableau``,
   ``Limites``, ``Groupe``, ``Vue``) ;
 - ``mise_en_page.py`` : ``NoteA3``, qui range et dessine une ``Page`` ;
+- ``synthese.py`` : la PREMIÈRE PAGE QUI SUFFIT (02/01/2027 ; ``Page.synthese`` : le choix de profilé, les assemblages et les
+  soudures la demandent) — les données sous le dessin, ce qui décide en grand, le tableau de toutes les vérifications, la
+  conclusion ; le détail à part, sur les pages de suite ; ``images.py`` : la petite image de ce qu'une vérification vérifie ;
 - ``dessins.py`` : la colonne du dessin (la taille des vues et de leur texte) et le contrat ``Dessinateur`` ;
 - ``composer.py`` : du développement écrit par le moteur aux chapitres (lignes, dernière ligne, limites, tableau
   qui vérifie, numérotation, récapitulatif) ;
@@ -62,7 +65,8 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
    - ``chapitres`` : ``composer.chapitre_limites(limites)`` puis, s'il en a, ses tableaux qui vérifient
      (``composer.chapitre_tableau`` : les pinces et entraxes) ;
    - ``groupes`` : ses vérifications par élément (``page.Groupe``), chacune ``composer.bloc(dev, clé, titre, réf,
-     eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif ;
+     eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif (``synthese=True``, à lui et
+     à ``recap``, avec ``Page.synthese`` et ``Page.donnees`` : la première page qui suffit) ;
    - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : les verdicts que le tableau ne porte pas,
      puis « Taux maximal … — dimensionnant : … », « Dimensionnant : … » sans les taux — le style du 10/12/2026, celui
      des notes du bureau), ``pied`` (deux lignes : références, notations), ``doc`` (``document.doc_meta(infos)``) ;

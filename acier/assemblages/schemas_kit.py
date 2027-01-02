@@ -22,7 +22,7 @@ avec les vues des doubles cornières — le premier assemblage écrit. Il a son 
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Tuple
 
 from acier.js import mn, mx, js_str
 from acier.formats import f0
@@ -322,12 +322,75 @@ def _boulon_travers(cls_t, axe, c_ecrou, c_tete, t, d, dw):
 def _renvoi(S, s, x0, y0, x1, y1, txt):
     """Renvoi d'annotation (plan de principe) : ligne de rappel oblique
     depuis la pièce, étiquette à halo au bout — « 3×Ø22 », « r 10 »."""
-    fs = S.fs; w = S.tw(txt)
+    fs = S.fs
     s.append(_path(["ext"], [[(x0, y0), (x1, y1)]]))
+    _label(s, x1 + (S.tw(txt) / 2 + 0.45 * fs) * (1 if x1 >= x0 else -1), y1 + 0.34 * fs, txt, fs, cls=("dl",))
+
+
+def _tw(txt, fs) -> float:
+    return len(str(txt)) * fs * 0.56
+
+
+def _label(s, x, y, txt, fs, cls=("fzl",), anchor="middle", nom=False):
+    """Étiquette à halo blanc (groupe transformé, comme les étiquettes de cote du kit), centrée en (x, y) ; ``nom`` : celui d'une pièce, gras."""
+    w = _tw(txt, fs)
     hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
     hit["rx"] = 0.2 * fs
-    dx = (w / 2 + 0.45 * fs) * (1 if x1 >= x0 else -1)
-    s.append(_group(["dl"], [hit, _text([], None, None, txt, fs)], x=x1 + dx, y=y1 + 0.34 * fs, rot=0))
+    s.append(_group(list(cls), [hit, _text(["tx"] if nom else [], None, None, txt, fs, anchor)], x=x, y=y, rot=0))
+
+
+def _extent(prims, fs) -> Optional[Tuple[float, float, float, float]]:
+    """L'étendue (x1, y1, x2, y2) d'une liste de primitives (textes estimés)."""
+    xs, ys = [], []
+    for p in prims:
+        t = p["t"]
+        if t == "rect":
+            xs += [p["x"], p["x"] + p["w"]]; ys += [p["y"], p["y"] + p["h"]]
+        elif t == "poly":
+            xs += [q[0] for q in p["pts"]]; ys += [q[1] for q in p["pts"]]
+        elif t == "path":
+            for l in p["lignes"]:
+                xs += [q[0] for q in l]; ys += [q[1] for q in l]
+        elif t == "circle":
+            xs += [p["cx"] - p["r"], p["cx"] + p["r"]]; ys += [p["cy"] - p["r"], p["cy"] + p["r"]]
+        elif t == "text" and p.get("x") is not None:
+            w = _tw(p["txt"], p["size"])
+            a = p.get("anchor") or "middle"
+            x0, x1 = (p["x"] - w / 2, p["x"] + w / 2) if a == "middle" else ((p["x"], p["x"] + w) if a == "start" else (p["x"] - w, p["x"]))
+            xs += [x0, x1]; ys += [p["y"] - p["size"], p["y"] + 0.3 * p["size"]]
+        elif t == "g":
+            sub = _extent(p["enfants"], fs)
+            if sub is None:
+                continue
+            if "x" in p:
+                if p.get("rot"):
+                    xs += [p["x"] + sub[1], p["x"] + sub[3]]; ys += [p["y"] - sub[2], p["y"] - sub[0]]
+                else:
+                    xs += [p["x"] + sub[0], p["x"] + sub[2]]; ys += [p["y"] + sub[1], p["y"] + sub[3]]
+            else:
+                xs += [sub[0], sub[2]]; ys += [sub[1], sub[3]]
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _fleche(s, p, q, txt, fs, etiq=None, cote=+1):
+    """Flèche d'effort de p vers q (pointe en q) ; étiquette : au-dessus/au-dessous du fût
+    (horizontale, ``cote`` −1 = dessous), à côté du fût (verticale, ``cote`` +1 = à droite), ou en ``etiq``."""
+    (x0, y0), (x1, y1) = p, q
+    L = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    nx, ny = -uy, ux
+    hl, hw = 1.0 * fs, 0.38 * fs
+    s.append(_path(["fz"], [[(x0, y0), (x1 - ux * hl * 0.6, y1 - uy * hl * 0.6)]]))
+    s.append(_poly(["fzh"], [(x1, y1), (x1 - ux * hl + nx * hw, y1 - uy * hl + ny * hw), (x1 - ux * hl - nx * hw, y1 - uy * hl - ny * hw)]))
+    if txt:
+        if etiq is None:
+            if abs(ux) > 0.7:
+                etiq = ((x0 + x1) / 2, (y0 + y1) / 2 + (0.95 * fs + 0.34 * fs if cote < 0 else -0.75 * fs))
+            else:
+                etiq = ((x0 + x1) / 2 + cote * (_tw(txt, fs) / 2 + 0.7 * fs), (y0 + y1) / 2 + 0.34 * fs)
+        _label(s, etiq[0], etiq[1], txt, fs)
 
 
 # -------------------------------------------------------------------- Feuille

@@ -52,6 +52,7 @@ from acier.note_a3.dessins import T_MIN, tailler
 from acier.note_a3.feuille import A3L, BAS, M, L_GAUCHE, PAD, colonnes_calcul, colonnes_suite, ecriture
 from acier.note_a3.page import Figure, FinSansTaux, Limites, Sens, Tableau, TableauCalcul
 from acier.note_a3.sans_taux import verdict
+from acier.note_a3 import synthese as SY
 from acier.note_a3 import tableau_calcul as TC
 
 S_CORPS, LEAD = CHARTE.A3_CORPS, 9.4         # les lignes de calcul (l'interligne des notes du bureau : une page quand c'est possible)
@@ -97,14 +98,27 @@ def ranger(page, ouvrir, style=None):
        (0,9 … 0,2) qui la retire encore (``_resserrer``) ; sinon, la mise en page ordinaire reste ;
     3. si, dans la mise en page retenue, le récapitulatif passerait d'une page à la suivante (la dernière page n'en
        porterait que la fin et la conclusion), il ne se coupe pas : il passe ENTIER sur la dernière page, avec la
-       conclusion.
+       conclusion ;
+    4. (``Page.synthese``, 02/01/2027) une note de plusieurs pages met TOUT le détail de ses vérifications à part, sur les pages
+       de suite (``NoteA3.a_part``) : la page 1 reste la synthèse, toujours la même — sauf si cela ajoutait une page, même resserré
+       (le plus grand air de ``AIRS`` qui n'en ajoute pas). Sa dernière page est légère dès qu'elle porte moins d'une colonne.
 
     Le coût : une construction (règle 1), deux quand la règle 2 essaie ``AIR_SERRE`` sans retirer la page (comme avant
-    le 14/12/2026), cinq quand elle resserre (trois de plus qu'avant), une de plus pour la règle 3."""
+    le 14/12/2026), cinq quand elle resserre (trois de plus qu'avant), une de plus pour la règle 3, une à six pour la règle 4 (à la
+    place de la règle 2) ; les textes ne se replient qu'à la première (``Page.plis``)."""
     d = ouvrir()
     n = NoteA3(page, style)
     n.construire(d)
-    if n.pages > 1 and n.derniere_page() < LEGERE:
+    legere = n.pages > 1 and n.derniere_page() < (1.0 if page.synthese else LEGERE)
+    if page.synthese and n.pages > 1:            # (règle 4)
+        pages = _essai(page, ouvrir, style, AIR_SERRE)[1].pages if legere else n.pages
+        if pages > 1:
+            d_, n_ = _essai(page, ouvrir, style, AIR, True)
+            if n_.pages > pages:
+                d_, n_ = _resserrer(page, ouvrir, style, d_, n_, pages)
+            if n_.pages <= pages:
+                return d_, n_
+    if legere:
         d, n = _resserrer(page, ouvrir, style, d, n)
     if n.recap_entre_pages():                    # (la règle 3 vaut aussi pour la mise en page resserrée retenue)
         d = ouvrir()
@@ -113,27 +127,31 @@ def ranger(page, ouvrir, style=None):
     return d, n
 
 
-def _resserrer(page, ouvrir, style, d, n):
+def _essai(page, ouvrir, style, air, a_part=False):
+    """La note de ``page`` construite à ``air``, sur un document neuf : (d, note)."""
+    d = ouvrir()
+    n = NoteA3(page, style, air=air, a_part=a_part)
+    n.construire(d)
+    return d, n
+
+
+def _resserrer(page, ouvrir, style, d, n, au_plus=None):
     """La règle 2 de ``ranger`` (14/12/2026). ``(d, n)`` : la mise en page ordinaire, dont la dernière page de calcul est
     légère. Si même ``AIR_SERRE`` ne retire pas cette page, elle reste telle quelle ; sinon, la mise en page au PLUS
     GRAND air de ``AIRS`` qui donne les pages d'``AIR_SERRE`` (le compte des pages de la règle d'avant le 14/12/2026 ne
     change pas), cherché par DICHOTOMIE : ``AIR_SERRE``, le dernier terme, les donne, ``AIR`` non ; trois essais
     départagent les huit termes. Moins d'air ne donne jamais plus de pages (NA7 : mesuré au centième, de 0,20 à 1,00, sur
     les 152 notes des suites où la règle s'applique) ; si cela arrivait, l'air retenu donnerait toujours ces pages — il
-    pourrait seulement ne pas être le plus grand."""
-    def essai(air):
-        d_ = ouvrir()
-        n_ = NoteA3(page, style, air=air)
-        n_.construire(d_)
-        return d_, n_
-    retenue = essai(AIR_SERRE)
-    pages = retenue[1].pages
-    if pages >= n.pages:
+    pourrait seulement ne pas être le plus grand. ``au_plus`` (règle 4) : les pages à ne pas dépasser, à la place de celles
+    d'``AIR_SERRE``."""
+    retenue = _essai(page, ouvrir, style, AIR_SERRE, n.a_part)
+    pages = au_plus or min(retenue[1].pages, n.pages - 1)
+    if retenue[1].pages > pages:
         return d, n
     donne, garde = len(AIRS) - 1, -1             # AIRS[donne] donne ces pages ; AIRS[garde] (−1 : AIR) ne les donne pas
     while donne - garde > 1:
         k = (donne + garde) // 2
-        x = essai(AIRS[k])
+        x = _essai(page, ouvrir, style, AIRS[k], n.a_part)
         if x[1].pages <= pages:
             donne, retenue = k, x
         else:
@@ -148,8 +166,9 @@ class NoteA3:
     espaces (``AIR`` ; resserrée, un terme de ``AIRS``) ; ``recap_entier`` : le récapitulatif ne passe pas d'une page à
     la suivante (il peut toujours continuer dans la colonne suivante de la même page) — voir ``ranger``."""
 
-    def __init__(self, page, style=None, air=None, recap_entier=False):
+    def __init__(self, page, style=None, air=None, recap_entier=False, a_part=False):
         self.P = page
+        self.a_part = a_part                           # (``synthese``) le détail des vérifications à part, sur les pages de suite
         self.S = style or Encre()
         self.air = AIR if air is None else air
         self.recap_entier = recap_entier
@@ -170,10 +189,12 @@ class NoteA3:
     def _replier(self, d, txt, police, taille, largeur, ou):
         """Les lignes de ``txt`` repliées dans ``largeur`` ; un mot plus large que la colonne est relevé (il
         déborderait sur sa voisine)."""
-        lignes = d.wrap(txt, police, taille, largeur) or [""]
-        for ln in lignes:
-            if d.w(ln, police, taille) > largeur + 0.5:
-                self.warnings.append(f"{ou} : « {ln} » dépasse sa colonne de {d.w(ln, police, taille) - largeur:.0f} pt")
+        cle = (txt, police, taille, largeur)
+        if cle not in self.P.plis:
+            lignes = d.wrap(txt, police, taille, largeur) or [""]
+            self.P.plis[cle] = lignes, [(ln, x - largeur) for ln in lignes for x in (d.w(ln, police, taille),) if x > largeur + 0.5]
+        lignes, trop = self.P.plis[cle]
+        self.warnings += [f"{ou} : « {ln} » dépasse sa colonne de {x:.0f} pt" for ln, x in trop]
         return lignes
 
     def _titre_section(self, d, fr, txt, dessiner=True):
@@ -432,6 +453,14 @@ class NoteA3:
         fr.down(1.2 * self.air)
         if b.ou:
             self._texte(d, fr, b.ou, S.f_b, S_CORPS - 0.3, S.mut, dessiner, lead=LEAD - 0.6, ou="où / quoi")
+        self._corps(d, fr, b, dessiner)
+        fr.down(ESPACE_BLOC * self.air)
+        self._cle = None
+        return y0 - fr.y
+
+    def _corps(self, d, fr, b, dessiner=True):
+        """Les lignes de calcul du chapitre ``b``, ses tableaux, ses dessins, puis sa dernière ligne."""
+        S = self.S
         for x in b.lignes:
             if isinstance(x, Sens):
                 self._sens(d, fr, x, dessiner)
@@ -454,9 +483,6 @@ class NoteA3:
                 self._fin_sans_taux(d, fr, b.fin, dessiner)
             else:
                 self._ligne(d, fr, b.fin, dessiner)
-        fr.down(ESPACE_BLOC * self.air)
-        self._cle = None
-        return y0 - fr.y
 
     def _figure(self, d, fr, f, dessiner=True):
         """Un dessin dans une colonne de calcul (``page.Figure``) : à la largeur de la colonne, sa hauteur suivant ses
@@ -511,6 +537,10 @@ class NoteA3:
             h = self._hypotheses(muet, essai, dessiner=False) + ESPACE_BLOC * self.air
         elif quoi[0] == "figure":
             h = self._figure_suite(muet, essai, quoi[1], quoi[3], dessiner=False)
+        elif quoi[0] == "verifications":
+            h = SY.verifications(self, muet, essai, *quoi[1:], dessiner=False)
+        elif quoi[0] == "gouvernante":
+            h = SY.gouvernante(self, muet, essai, *quoi[1:], dessiner=False)
         else:
             h = self._recap(muet, essai, False, *quoi[1:])
         del self.warnings[avant:]                        # (une mesure ne relève rien : le dessin relèvera)
@@ -576,13 +606,13 @@ class NoteA3:
         fr.down(ESPACE_BLOC * self.air)
         return y0 - fr.y
 
-    def _recap_coupe(self, d, fr, a):
-        """Le dernier ``b`` tel que les lignes ``a`` à ``b`` du récapitulatif tiennent dans ce qui reste de la colonne
-        ``fr`` (au moins ``RECAP_MIN`` lignes, et au moins autant après) — None : le récapitulatif passe entier à la
-        colonne suivante."""
+    def _coupe(self, d, fr, nom, a):
+        """Le dernier ``b`` tel que les lignes ``a`` à ``b`` du récapitulatif (ou du tableau des vérifications : ``nom``) tiennent
+        dans ce qui reste de la colonne ``fr`` (au moins ``RECAP_MIN`` lignes, et au moins autant après) — None : il passe entier à
+        la colonne suivante."""
         n = len(self.P.recap.lignes)
         for b in range(n - RECAP_MIN, a + RECAP_MIN - 1, -1):
-            if fr.fits(self._hauteur(d, fr, ("recap", a, b))):
+            if fr.fits(self._hauteur(d, fr, (nom, a, b))):
                 return b
         return None
 
@@ -596,6 +626,8 @@ class NoteA3:
         fr = Frame(x + PAD, top - 2, w - 2 * PAD, BAS + 4)
         h_hyp = self._hauteur_hypotheses(d, fr) if P.hypotheses else 0.0
         h_titres = len(P.vues) * (S_SECTION + 9)
+        if P.donnees:                                    # (02/01/2027) le tableau des données, sous le dessin
+            h_titres += SY.donnees(self, _Muet(d), Frame(fr.x, 0, fr.w, -10000), dessiner=False)
         h_vues = fr.room() - h_titres
         t = tailler(P.vues, P.dessinateur, fr.w, h_vues)
         self.hypotheses_en_colonne = bool(P.hypotheses) and h_vues - sum(t.hauteurs) >= h_hyp
@@ -608,6 +640,8 @@ class NoteA3:
                                            hauteur=h - 2 * P.dessinateur.marge, texte=txt))
             if txt < T_MIN - 0.02:
                 self.warnings.append(f"colonne grise : « {v.titre} », texte du dessin à {txt:.1f} pt")
+        if P.donnees:
+            SY.donnees(self, d, fr)
         if self.hypotheses_en_colonne:
             fr.y = BAS + 4 + h_hyp                       # au bas de la colonne
             self._hypotheses(d, fr)
@@ -617,6 +651,16 @@ class NoteA3:
     def _hauteur_hypotheses(self, d, fr):
         essai = Frame(fr.x, 0, fr.w, -10000)
         return self._hypotheses(_Muet(d), essai, dessiner=False)
+
+    def _conclure(self, d, fr):
+        """(``Page.synthese``) La conclusion du client, sous son titre, au bas de la colonne ``fr`` — la dernière de la page 1 : sa place
+        est prise avant que la colonne se remplisse."""
+        self._tracer(d, fr)
+        h = self.P.conclusion(_Muet(d), fr.x, fr.w)
+        self.P.conclusion(_Decale(d, fr.bottom - BAS), fr.x, fr.w)
+        fr.bottom += h + S_SECTION + 13
+        self._titre_section(d, Frame(fr.x, fr.bottom, fr.w, BAS), SY.TITRE_CONCLUSION)
+        self.conclusion_posee = (self.pages, self._colonne)
 
     # ------------------------------------------------------------ pages
     def _pied(self, d):
@@ -650,7 +694,7 @@ class NoteA3:
         """Ce que porte la dernière page de calcul, en colonnes (la hauteur remplie de ses cadres, rapportée à celle
         d'un cadre) — après ``construire``."""
         cadres = self.disposition[-1]["cadres"]
-        return sum(fr.top - fr.y for fr in cadres) / (cadres[0].top - cadres[0].bottom)
+        return sum(fr.top - fr.y for fr in cadres) / (cadres[0].top - BAS - 4)
 
     def recap_entre_pages(self):
         """Le récapitulatif commence-t-il avant la dernière page de calcul ? (alors celle-ci n'en porte que la fin et
@@ -676,12 +720,41 @@ class NoteA3:
             flux.append(("groupe", g.titre))
             flux += [("bloc", b, g.titre) for b in g.blocs]
         flux.append(("recap", 0))
+        if P.synthese:                   # (02/01/2027) la première page qui suffit : ``acier/note_a3/synthese.py``
+            flux = SY.flux(self)
+            self._colonne = len(frames)
+            self._conclure(d, frames[-1])
         i = 0
         fr = frames[0]
         self._colonne = 1
         k = 0
+
+        def suivante():
+            """La colonne suivante, ou la première d'une page de SUITE : sans colonne grise, trois colonnes de calcul sur toute la
+            largeur."""
+            nonlocal i, fr, frames
+            i += 1
+            if i >= len(frames):
+                d.new_page(A3L)
+                self.pages += 1
+                xs3, w3 = colonnes_suite(W)
+                frames = self._cadres(bandeau_suite(d, self.S, P.doc, P.titre) - 4, xs3, w3)
+                self._pied(d)
+                if P.synthese:
+                    SY.equilibrer(self, d, frames, flux[k:])
+                i = 0
+            fr = frames[i]
+            self._colonne = i + (1 if self.pages == 1 else 0)
+
         while k < len(flux):
             quoi = flux[k]
+            if quoi[0] in ("colonne", "page"):               # (``synthese.flux``) le détail à part
+                k += 1
+                if quoi[0] == "page":
+                    i = len(frames) - 1
+                if quoi[0] == "page" or i == 0 and frames[-1].fits(self._hauteur(d, frames[-1], flux[k])):
+                    suivante()
+                continue
             h = self._hauteur(d, fr, quoi)
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
@@ -691,25 +764,20 @@ class NoteA3:
                 fig = next(x for x in quoi[1].lignes if isinstance(x, Figure) and x.flottante)
                 flux[k:k + 1] = [("bloc", seul, quoi[2]), ("figure", fig, quoi[2], quoi[1])]
                 continue
-            if not fr.fits(h) and fr.y < fr.top - 8:
-                coupable = quoi[0] == "recap" and not (self.recap_entier and i + 1 >= len(frames))
-                b = self._recap_coupe(d, fr, quoi[1]) if coupable else None
-                if b is not None:                            # le récapitulatif continue dans la colonne suivante
+            if not fr.fits(h) and (fr.y < fr.top - 8 or quoi[0] == "verifications"):
+                if quoi[0] == "verifications":               # (coupé seulement quand aucune colonne ne le porte entier)
+                    coupable = not frames[-1].fits(h)
+                else:
+                    coupable = quoi[0] == "recap" and not (self.recap_entier and i + 1 >= len(frames))
+                b = self._coupe(d, fr, *quoi) if coupable else None
+                if b is not None:                            # le tableau continue dans la colonne suivante
                     self._tracer(d, fr)
-                    self._recap(d, fr, True, quoi[1], b)
-                    flux[k] = ("recap", b)
-                i += 1
-                if i >= len(frames):
-                    # une page de SUITE : sans colonne grise, trois colonnes de calcul sur toute la largeur
-                    d.new_page(A3L)
-                    self.pages += 1
-                    xs3, w3 = colonnes_suite(W)
-                    top = bandeau_suite(d, self.S, P.doc, P.titre) - 4
-                    frames = self._cadres(top, xs3, w3)
-                    self._pied(d)
-                    i = 0
-                fr = frames[i]
-                self._colonne = i + (1 if self.pages == 1 else 0)
+                    if quoi[0] == "recap":
+                        self._recap(d, fr, True, quoi[1], b)
+                    else:
+                        SY.verifications(self, d, fr, quoi[1], b)
+                    flux[k] = (quoi[0], b)
+                suivante()
                 if quoi[0] in ("bloc", "figure") and quoi[2]:
                     self._tracer(d, fr)
                     self._groupe(d, fr, quoi[2] + " (suite)")
@@ -717,10 +785,15 @@ class NoteA3:
             self._tracer(d, fr)
             if quoi[0] == "groupe":
                 self._groupe(d, fr, quoi[1])
-            elif quoi[0] == "bloc":
-                self._bloc(d, fr, quoi[1])
+            elif quoi[0] in ("bloc", "gouvernante"):
+                if quoi[0] == "bloc":
+                    self._bloc(d, fr, quoi[1])
+                else:
+                    SY.gouvernante(self, d, fr, *quoi[1:])
                 if quoi[2] is not None:
-                    self.blocs_imprimes.append(quoi[1].cle)
+                    self.blocs_imprimes += [quoi[1].cle, *quoi[1].avec]
+            elif quoi[0] == "verifications":
+                SY.verifications(self, d, fr, quoi[1])
             elif quoi[0] == "hypotheses":
                 self._hypotheses(d, fr)
                 fr.down(ESPACE_BLOC * self.air)

@@ -131,7 +131,7 @@ def renvoyer(chapitres, groupes):
     chaque chapitre — une ligne de texte, ou la formule d'une substitution qui reprend une grandeur d'un autre
     chapitre (« Vpl,N,Rd = VRd,g (§ 9) », NA4) — par le numéro du chapitre visé."""
     blocs = list(chapitres) + [b for g in groupes for b in g.blocs]
-    numeros = {b.cle: b.numero for b in blocs}
+    numeros = {k: b.numero for b in blocs for k in (b.cle, *b.avec)}
     for b in blocs:
         b.ou = resoudre(b.ou, numeros)
         for L in b.lignes:
@@ -205,20 +205,82 @@ def chapitre_tableau(cle, titre, ref, tableau, ok):
     return Bloc(cle=cle, titre=titre, ref=ref, eta=None, ok=bool(ok), lignes=[tableau])
 
 
-def numeroter(chapitres, groupes):
+def numeroter(chapitres, groupes, synthese=False):
     """Numérote les chapitres dans l'ordre d'impression — les premiers (``chapitres`` : limites, pinces), puis les
-    vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste."""
+    vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste. ``synthese`` (02/01/2027 : la
+    première page qui suffit) : après les premiers chapitres, la vérification qui décide, puis le tableau de toutes, qui tient lieu
+    de récapitulatif, puis le détail des autres."""
     n = 1
-    for b in list(chapitres) + [b for g in groupes for b in g.blocs]:
-        b.numero = n
-        n += 1
-    return n
-
-
-def recap(groupes, sans):
-    """Le récapitulatif : une ligne par vérification — N°, vérification, Ed, Rd, le taux (une décimale ; aucun sans
-    les taux), le verdict."""
     blocs = [b for g in groupes for b in g.blocs]
+    if synthese:
+        blocs = [b for b in blocs if b.gouverne] + [None] + [b for b in blocs if not b.gouverne]
+    for b in [*chapitres, *blocs]:
+        if b is None:
+            num = n
+        else:
+            b.numero = n
+        n += 1
+    return num if synthese else n
+
+
+_LETTRES = re.compile(r"\b(Aile|Appui)s? ([A-Z](?:(?:, [A-Z])* et [A-Z])?)\b")
+
+
+def _ensemble(a, b):
+    """« Aile B – cisaillement brut » et « Aile A – … » → « Ailes A et B – cisaillement brut » (« Appuis A et B », « Appui C » →
+    « Appuis A, B et C ») ; None quand les deux textes diffèrent par autre chose que leur lettre."""
+    la, lb = _LETTRES.search(a), _LETTRES.search(b)
+    if not (la and lb and _LETTRES.sub(r"\1", a) == _LETTRES.sub(r"\1", b)):
+        return None
+    *debut, fin_ = sorted(set(re.findall("[A-Z]", la.group(2) + lb.group(2))))
+    return _LETTRES.sub(lambda m: f"{m.group(1)}s {', '.join(debut)} et {fin_}", a) if debut else None
+
+
+def _lieux(a, b, deja):
+    """Les « où » de deux vérifications réunies : leur lettre, ou la seule partie qui change (« … · x = 0,00 m », « … · x = 6,00 m »),
+    des deux — d'un troisième appui (``deja``) : « x = 0,00 m, x = 6,00 m et x = 12,00 m ». None s'ils disent autre chose."""
+    pa, pb = a.split(" · "), b.split(" · ")
+    if a == b or _ensemble(a, b):
+        return _ensemble(a, b) or a
+    if len(pa) != len(pb) or sum(x != y for x, y in zip(pa, pb)) > 1:
+        return None
+    return " · ".join(x if x == y else f"{x.replace(' et ', ', ') if deja else x} et {y}" for x, y in zip(pa, pb))
+
+
+def _references(a, b):
+    """Les références de deux vérifications réunies : celles de ``a``, puis de ``b`` ce qui n'en est pas un paragraphe."""
+    (ta, na), (tb, nb) = ((t, n) for t, _s, n in (a.partition("  ["), b.partition("  [")))
+    pa = ta.split(" · ")
+    if na != nb:
+        return f"{a} ; {b}"
+    return " · ".join(pa + [q for q in tb.split(" · ") if not any(q.startswith(p) for p in pa)]) + (f"  [{na}" if na else "")
+
+
+def reunir(groupes):
+    """Deux vérifications IDENTIQUES d'un même groupe (02/01/2027 : « aile A, aile B : quatre fois le même calcul ») — mêmes lignes, ou
+    l'une qui renvoie à l'autre pour ses valeurs, et mêmes Ed, Rd, taux et verdict — n'ont qu'un chapitre, qui les nomme toutes les
+    deux (``Bloc.avec`` : la clé de celle qu'il dit aussi)."""
+    def memes(a, b):
+        return ((a.ed, a.rd, a.eta, a.ok, a.verdict, a.fin) == (b.ed, b.rd, b.eta, b.ok, b.verdict, b.fin) and b.ok is not None
+                and not b.gouverne and all(L in a.lignes or (isinstance(L, Ligne) and f"§⟨{a.cle}⟩" in L.gauche) for L in b.lignes))
+    for g in groupes:
+        for a in list(g.blocs):
+            for b in [b for b in g.blocs if b is not a]:
+                titre, ou = _ensemble(a.titre, b.titre), _lieux(a.ou, b.ou, bool(a.avec))
+                if a in g.blocs and titre and ou is not None and memes(a, b):
+                    a.titre, a.ou, a.ref, a.avec = titre, ou, _references(a.ref, b.ref), (*a.avec, b.cle)
+                    g.blocs.remove(b)
+    return groupes
+
+
+def recap(groupes, sans, synthese=False):
+    """Le récapitulatif : une ligne par vérification — N°, vérification, Ed, Rd, le taux (une décimale ; aucun sans
+    les taux), le verdict. ``synthese`` : dans l'ordre des numéros, celle qui décide en tête avec le nom de son groupe (les autres
+    sont sous le leur : ``synthese.verifications``) ; un chapitre de données n'y est pas."""
+    blocs = [b for g in groupes for b in g.blocs]
+    if synthese:
+        blocs = sorted((b for b in blocs if b.ok is not None), key=lambda b: b.numero)
+    noms = {b.cle: f"{g.titre.split(' (')[0]} · {b.titre}" for g in groupes for b in g.blocs if synthese and b.gouverne and len(groupes) > 1}
     # une vérification en information : « hors verdict », sans couleur (``etat`` None), calé à droite comme OK /
     # NON OK ; sa colonne s'élargit (un récapitulatif sans elle est inchangé)
     etat = [b.ok if b.verdict else None for b in blocs]
@@ -226,10 +288,10 @@ def recap(groupes, sans):
     k = 0.06 if info else 0.0
     if sans:
         return Tableau(["N°", "Vérification", "Ed", "Rd", ""],
-                       [[str(b.numero), b.titre, b.ed, b.rd, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
+                       [[str(b.numero), noms.get(b.cle, b.titre), b.ed, b.rd, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
                        droite=(0, 2, 3) + ((4,) if info else ()), largeurs=[0.07, 0.49 - k, 0.16, 0.18, 0.10 + k],
                        etat=etat)
     return Tableau(["N°", "Vérification", "Ed", "Rd", "taux", ""],
-                   [[str(b.numero), b.titre, b.ed, b.rd, b.taux, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
+                   [[str(b.numero), noms.get(b.cle, b.titre), b.ed, b.rd, b.taux, verdict(b.ok, b.verdict, b.mot)] for b in blocs],
                    droite=(0, 2, 3, 4) + ((5,) if info else ()), largeurs=[0.07, 0.42 - k, 0.14, 0.16, 0.11, 0.10 + k],
                    etat=etat)

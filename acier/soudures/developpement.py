@@ -27,7 +27,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from acier.note_a3.developpement import Developpement, Fin, Limite, SubFixe, SubLit, Taux, Texte, fmt, renvoi, valeur
+from acier.note_a3.developpement import Developpement, Fin, Limite, SubFixe, SubLit, Taux, Texte, fmt, renvoi, resultat_a3, valeur
 from acier.substitution import terme
 
 from . import criteres as K
@@ -182,6 +182,15 @@ def sub(nom: str, lit: str, template: str, vals: Dict, res: float, unit: str = "
     return SubLit(nom, t, v, float(res), unit, nd, lit)
 
 
+def nuls_reunis(lignes: List) -> List:
+    """(02/01/2027, l'avis du même jour : « des lignes qui valent zéro, six sur quatorze ») Les grandeurs NULLES d'un chapitre sur une
+    ligne, en tête (« Nuls : b · qx,F · qz,F »), au lieu d'un calcul chacune ; les autres lignes, telles quelles."""
+    nuls = [s for s in lignes if isinstance(s, SubLit) and resultat_a3(s).split(" ")[0] == "0"]
+    if not nuls:
+        return lignes
+    return [Texte("Nuls : " + " · ".join(s.nom for s in nuls) + ".")] + [s for s in lignes if not any(s is x for x in nuls)]
+
+
 def _somme(prefixe: str, termes: List[Tuple[str, Dict]]) -> Tuple[str, Dict]:
     """Les termes ``(gabarit, valeurs)`` réunis en une somme, chaque identifiant suffixé de son rang."""
     parties, vals = [], {}
@@ -297,6 +306,7 @@ def lignes_groupe(R: Resultat) -> List:
                                      "U2": ("X2", x2 - xG), "V2": ("Y2", y2 - yG)}))
             t, v = _somme("I", termes)
             out.append(sub(sym, lit, "(" + t + ")/1e4", v, val, "cm⁴"))
+    out = nuls_reunis(out)
     out.append(sub("J", "Ix + Iy", "Ix + Iy", {"Ix": ("Ix", Ix), "Iy": ("Iy", Iy)}, J, "cm⁴"))
     return out
 
@@ -441,7 +451,7 @@ def lignes_flux(R: Resultat) -> List:
         for i in comps:                                      # (les composantes que la gorge projette : ``lignes_gorge``)
             out.append(sub(f"f{ax[i]}", f"q{ax[i]}/βLw", "q/b", {"q": (f"q{ax[i]}", float(g["q"][i])), "b": ("βLw", blw)}, float(g["f_vec"][i]), "N/mm"))
         out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw)}, float(g["f"]), "N/mm"))
-    return out
+    return nuls_reunis(out)
 
 
 def _flexion(R: Resultat, b: float, c: float) -> List:

@@ -32,8 +32,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Tuple
 
-from acier.assemblages.schemas_kit import (Dessin, Feuille, Options, PALETTE, _arc, _circle, _group,  # kit partagé
-    _hachures, _path, _poly, _rect, _rect_rompu, _section_I, _text, vers_svg)
+from acier.assemblages.schemas_kit import (Dessin, Feuille, Options, PALETTE, _arc, _circle, _extent, _fleche, _group,  # kit partagé
+    _hachures, _label, _path, _poly, _rect, _rect_rompu, _section_I, _text, _tw, vers_svg)
 
 from acier.profiles.designation import ecrite
 from rdm import placement as PL
@@ -115,53 +115,6 @@ def _knm(v: float) -> str:
     return (saisie(x) if est_saisie(x) else effort(x, 2)) + " kN·m"
 
 
-def _tw(txt, fs) -> float:
-    return len(str(txt)) * fs * 0.56
-
-
-def _label(s, x, y, txt, fs, cls=("fzl",), anchor="middle"):
-    """Étiquette à halo blanc (groupe transformé, comme les étiquettes de cote du kit), centrée en (x, y)."""
-    w = _tw(txt, fs)
-    hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
-    hit["rx"] = 0.2 * fs
-    s.append(_group(list(cls), [hit, _text([], None, None, txt, fs, anchor)], x=x, y=y, rot=0))
-
-
-def _extent(prims, fs) -> Optional[Tuple[float, float, float, float]]:
-    """L'étendue (x1, y1, x2, y2) d'une liste de primitives (textes estimés)."""
-    xs, ys = [], []
-    for p in prims:
-        t = p["t"]
-        if t == "rect":
-            xs += [p["x"], p["x"] + p["w"]]; ys += [p["y"], p["y"] + p["h"]]
-        elif t == "poly":
-            xs += [q[0] for q in p["pts"]]; ys += [q[1] for q in p["pts"]]
-        elif t == "path":
-            for l in p["lignes"]:
-                xs += [q[0] for q in l]; ys += [q[1] for q in l]
-        elif t == "circle":
-            xs += [p["cx"] - p["r"], p["cx"] + p["r"]]; ys += [p["cy"] - p["r"], p["cy"] + p["r"]]
-        elif t == "text" and p.get("x") is not None:
-            w = _tw(p["txt"], p["size"])
-            a = p.get("anchor") or "middle"
-            x0, x1 = (p["x"] - w / 2, p["x"] + w / 2) if a == "middle" else ((p["x"], p["x"] + w) if a == "start" else (p["x"] - w, p["x"]))
-            xs += [x0, x1]; ys += [p["y"] - p["size"], p["y"] + 0.3 * p["size"]]
-        elif t == "g":
-            sub = _extent(p["enfants"], fs)
-            if sub is None:
-                continue
-            if "x" in p:
-                if p.get("rot"):
-                    xs += [p["x"] + sub[1], p["x"] + sub[3]]; ys += [p["y"] - sub[2], p["y"] - sub[0]]
-                else:
-                    xs += [p["x"] + sub[0], p["x"] + sub[2]]; ys += [p["y"] + sub[1], p["y"] + sub[3]]
-            else:
-                xs += [sub[0], sub[2]]; ys += [sub[1], sub[3]]
-    if not xs:
-        return None
-    return min(xs), min(ys), max(xs), max(ys)
-
-
 # ce qu'une étiquette ne recouvre pas : les efforts, les marques, les symboles de soudure, les noms (une pièce, un cordon passent sous
 # son fond blanc)
 OCCUPENT = {"fz", "fzh", "fzl", "gv", "gvd", "mkg", "dl", "dm", "tx", "tx2", "txw", "fl2", "wsy", "wst"}
@@ -212,25 +165,6 @@ def _etendre(S, prims, fs):
         return
     S.ex["x1"] = min(S.ex["x1"], ex[0]); S.ex["x2"] = max(S.ex["x2"], ex[2])
     S.ex["y1"] = min(S.ex["y1"], ex[1]); S.ex["y2"] = max(S.ex["y2"], ex[3])
-
-
-def _fleche(s, p, q, txt, fs, etiq=None, cote=+1):
-    """Flèche d'effort de p vers q (pointe en q) ; étiquette : au-dessus/au-dessous du fût
-    (horizontale, ``cote`` −1 = dessous), à côté du fût (verticale, ``cote`` +1 = à droite), ou en ``etiq``."""
-    (x0, y0), (x1, y1) = p, q
-    L = math.hypot(x1 - x0, y1 - y0) or 1.0
-    ux, uy = (x1 - x0) / L, (y1 - y0) / L
-    nx, ny = -uy, ux
-    hl, hw = 1.0 * fs, 0.38 * fs
-    s.append(_path(["fz"], [[(x0, y0), (x1 - ux * hl * 0.6, y1 - uy * hl * 0.6)]]))
-    s.append(_poly(["fzh"], [(x1, y1), (x1 - ux * hl + nx * hw, y1 - uy * hl + ny * hw), (x1 - ux * hl - nx * hw, y1 - uy * hl - ny * hw)]))
-    if txt:
-        if etiq is None:
-            if abs(ux) > 0.7:
-                etiq = ((x0 + x1) / 2, (y0 + y1) / 2 + (0.95 * fs + 0.34 * fs if cote < 0 else -0.75 * fs))
-            else:
-                etiq = ((x0 + x1) / 2 + cote * (_tw(txt, fs) / 2 + 0.7 * fs), (y0 + y1) / 2 + 0.34 * fs)
-        _label(s, etiq[0], etiq[1], txt, fs)
 
 
 def _fleche_axe(s, p, d, tire, txt, fs, cote=-1, long=4.5, bout=False):
@@ -1239,14 +1173,18 @@ def vue_principale(res: Dict, texte: float = 1.0) -> Optional[Tuple[str, str, De
     None pour un refus."""
     if "efforts" not in res or "pieces" not in res:
         return None
+    return VUES[res["config"]][0][:2] + (vue(res, 0, texte),)
+
+
+def vue(res: Dict, rang: int = 0, texte: float = 1.0) -> Dessin:
+    """La vue ``rang`` d'un résultat, ses textes multipliés par ``texte`` (l'écran : la principale ; la note : ``note_a3_vues.piece``)."""
     o = options_schemas()
-    cle, titre, fn = VUES[res["config"]][0]
-    d = fn(res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
+    d = VUES[res["config"]][rang][2](res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
     # (l'écran) les étiquettes — un texte, son fond — après tous les traits, ceux des cotes compris : la ligne d'attache d'une cote passait
     # sur « N = 40 kN », l'axe A–A sur « pleine pénétration »
     etiquettes = [p for p in d.corps + d.cotes if _etiquette_seule(p)]
     d.corps, d.cotes = [p for p in d.corps if not _etiquette_seule(p)], [p for p in d.cotes if not _etiquette_seule(p)] + etiquettes
-    return cle, titre, d
+    return d
 
 
 def svg(dessin: Dessin, identifiant: str = "sdr") -> str:

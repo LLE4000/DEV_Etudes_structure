@@ -3,10 +3,12 @@
 et comment le kit le lit).
 
 Décisions du propriétaire du 12/12/2026 (pour toutes les notes du module acier) : à gauche, la colonne grise du DESSIN,
-les vues aussi grandes que la colonne le permet, cotées, leur plus petit texte imprimé à 7 pt (jamais sous 6). La vue
-est le CROQUIS de l'écran : la scène commune à l'écran et à la note (``scene.py``) peinte par ``croquis.py`` — les
+les vues aussi grandes que la colonne le permet, cotées, leur plus petit texte imprimé à 7 pt (jamais sous 6). (02/01/2027 :
+« on ne voit pas la console ») La première est la PIÈCE de l'écran, sa force et son bras de levier (``schemas.py`` : ``piece``) ;
+puis le CROQUIS : la scène commune à l'écran et à la note (``scene.py``) peinte par ``croquis.py`` — les
 cordons et leurs cotes, la charge, G, le moment en G, les flux, les points critiques —, à l'échelle qui remplit la
-colonne, sa légende dessous ; l'élévation d'une pièce posée ou la coupe de deux plats la suit (``encarts``).
+colonne, sa légende dessous ; l'élévation d'une pièce posée ou la coupe de deux plats la suit (``encarts``). Le plan de gorge est au
+chapitre de la vérification qui décide (``figure_gorge``).
 
 Le kit (``acier/note_a3/dessins.tailler``) refait une vue à la taille de texte qu'il demande (``Vue.fabrique(fs)``) et
 la pose à l'échelle ``e`` : un dessin d'ici est décrit à la largeur de la colonne (``LARGEUR``) pour un facteur de
@@ -16,13 +18,16 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, List, Optional
 
+from acier.assemblages import schemas_peintre as SP_
+from acier.assemblages.note_a3_plan import plus_petit_texte, sur_gris
 from acier.note_a3.dessins import Dessinateur
 from acier.note_a3.feuille import L_GAUCHE, PAD
-from acier.note_a3.page import Vue
+from acier.note_a3.page import Figure, Vue
 from ndc_pdf.fonts import string_width
 
 from . import croquis as CQ
 from . import scene as SCN
+from . import schemas as SC
 
 PT_PAR_MM = 72.0 / 25.4                         # une longueur de la légende, du dessin (pt) au papier (mm)
 MARGE = 2.0                                     # ce que le peintre laisse autour d'un dessin (pt)
@@ -136,6 +141,36 @@ def croquis(sc: Dict, fs: float = 0.0, taux: bool = True) -> DessinCroquis:
 
 
 @dataclass
+class DessinPiece:
+    """La pièce de l'écran (``schemas.vue_principale`` et ses autres vues), ses cordons, sa charge et son bras de levier ; le taux et le
+    point qui gouverne sont au croquis."""
+    dessin: object
+    kt: float
+
+    @property
+    def largeur(self):
+        return self.dessin.viewbox[2]
+
+    @property
+    def hauteur(self):
+        return self.dessin.viewbox[3]
+
+    def peindre(self, d, x: float, y: float, w: float, h: float, e: float) -> None:
+        SP_.peindre(d, self.dessin, x, y, w, h, marge=0)
+
+
+PIECE = {"C5": 1, "C6": 1}                       # (la vue où la charge et sa hauteur se lisent ; les autres : la première)
+
+
+def piece(res: Dict, fs: float = 0.0) -> DessinPiece:
+    """La vue de la pièce dont le plus petit texte vaut ``fs`` (unités du dessin ; 0 : celui de l'écran)."""
+    nu, rang = dict(res, gouvernant=None), PIECE.get(res["config"], 0)
+    dz = SC.vue(nu, rang)
+    petit = plus_petit_texte(dz)
+    return DessinPiece(sur_gris(SC.vue(nu, rang, fs / petit) if fs else dz), (fs or petit) / CQ.PETIT)
+
+
+@dataclass
 class DessinEncart:
     """L'élévation d'une pièce posée ou la coupe de deux plats (``croquis.peindre_elevation``, ``peindre_coupe``)."""
     sorte: str
@@ -159,6 +194,7 @@ def encart(sorte: str, enc: Dict, sc: Dict, fs: float = 0.0) -> DessinEncart:
 
 # (NA4 7/7) le PLAN DE GORGE au point qui gouverne : la fig. 4.5 et les trois contraintes du chapitre des contraintes
 H_GORGE = 0.74                                   # la hauteur de la vue, en fraction de sa largeur
+H_FIGURE = 190.0                                 # … et sur le papier, au plus (pt)
 TITRE_GORGE = "Plan de gorge au point qui gouverne"
 _R2 = 0.7071067811865476
 
@@ -244,19 +280,24 @@ class DessinateurSoudure(Dessinateur):
         dz.peindre(d, x + self.marge, y + self.marge, w - 2 * self.marge, h - 2 * self.marge, e)
 
 
+def figure_gorge(R) -> Figure:
+    """Le plan de gorge au point qui gouverne (NA4 7/7), au chapitre de la vérification qui décide (02/01/2027)."""
+    return Figure(Vue(TITRE_GORGE, lambda fs, r=R: gorge(r, fs)), dessinateur(), H_FIGURE)
+
+
 def vues(sc: Dict, taux: bool = True, R=None) -> List[Vue]:
-    """Les vues de la colonne grise : le croquis, puis l'élévation d'une pièce posée ou la coupe de deux plats, puis —
-    un cordon d'angle qui gouverne (``R`` : le ``Resultat`` du développement) — le plan de gorge au point qui gouverne
-    (NA4 7/7 : le croquis, limité par la largeur, laissait vide la moitié de la colonne) ; ``taux`` faux : la note sans
-    les taux."""
-    out = [Vue(titre_croquis(sc), lru_cache(maxsize=None)(lambda fs, s=sc: croquis(s, fs, taux)))]        # (le brouillon et la note : un seul)
+    """Les vues de la colonne grise : la pièce et sa charge (un gabarit : ``piece``), le croquis, puis l'élévation d'une pièce posée ou
+    la coupe de deux plats ; ``taux`` faux : la note sans les taux ; ``R`` : le ``Resultat`` du développement."""
+    out = []
+    cfg = R.res.get("config") if R is not None else None
+    if cfg in SC.VUES and cfg != "C8" and "efforts" in R.res and "pieces" in R.res:
+        out.append(Vue(SC.VUES[cfg][PIECE.get(cfg, 0)][1], lru_cache(maxsize=None)(lambda fs, r=R.res: piece(r, fs))))
+    out.append(Vue(titre_croquis(sc), lru_cache(maxsize=None)(lambda fs, s=sc: croquis(s, fs, taux))))        # (le brouillon et la note : un seul)
     enc = sc.get("encarts") or {}
     if "elevation" in enc:
         out.append(Vue("Élévation", lambda fs, s=sc, e=enc["elevation"]: encart("elevation", e, s, fs)))
     elif "coupe" in enc:
         out.append(Vue("Coupe, vue de dessus", lambda fs, s=sc, e=enc["coupe"]: encart("coupe", e, s, fs)))
-    if a_une_gorge(R):
-        out.append(Vue(TITRE_GORGE, lambda fs, r=R: gorge(r, fs)))
     return out
 
 

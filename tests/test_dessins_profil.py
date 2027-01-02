@@ -156,8 +156,9 @@ try:
             if 'id="note_barre"' not in dz.svg:
                 continue
             n_barres += 1
+            # (02/01/2027, la suite SUIT : la note demande le moment de service avec celui de calcul, ``service``)
             if not any(dz.svg == DB.barre("note_barre", el, res, largeur=NV.LARGEUR_BARRE, legende=False,
-                                          ecriture=NV.ecriture_barre(dz.k, p0)) for el, res, p0 in attendus.values()):
+                                          ecriture=NV.ecriture_barre(dz.k, p0), service=True) for el, res, p0 in attendus.values()):
                 ecarts.append((nom, "barre", round(dz.k, 4)))
             if unites(dz.svg) != dz.svg:
                 ecarts.append((nom, "barre : une unité à convertir"))
@@ -196,7 +197,8 @@ el_court = {"cas": [{"nom": "G", "nature": "permanent"}, {"nom": "Q", "nature": 
 el_long = {"cas": [{"nom": "Permanentes", "nature": "permanent"}, {"nom": "Q", "nature": "exploitation_A"}]}
 E_note = NV.ecriture_barre(1.3, 9.0)
 m_court, m_long, m_note = DB.marge_gauche(el_court), DB.marge_gauche(el_long), DB.marge_gauche(el_long, E_note)
-attendu_note = DB.X_NOM + NV.largeur_note("Permanentes", 11.5 * 1.3, True) + DB.PL.COTE_A_COTE * 11.5 * 1.3
+# (02/01/2027, la suite SUIT : dans la note, la demi-pointe de la première flèche s'y ajoute)
+attendu_note = DB.X_NOM + NV.largeur_note("Permanentes", 11.5 * 1.3, True) + DB.PL.COTE_A_COTE * 11.5 * 1.3 + DB.POINTE
 chk(f"des noms courts gardent la marge de l'écran ({DB.ML:g}) ; « Permanentes » l'élargit à l'écran ({m_long:.1f}) et dans la "
     f"note, mesuré dans SA police à sa taille finale ({m_note:.1f})",
     m_court == DB.ML and m_long > DB.ML and abs(m_note - attendu_note) < 1e-9, (m_court, m_long, m_note, attendu_note))

@@ -2,19 +2,17 @@
 """La note de calcul A3 des soudures — la PAGE d'un cas (une responsabilité : ce que la note dit d'un cas, composé pour
 le gabarit partagé des notes acier, ``acier/note_a3``).
 
-Décisions du propriétaire du 12/12/2026, les mêmes que pour toutes les notes du module acier : le bandeau (la PHRASE de
-l'écran pour titre, R2 ; le statut et le taux du moteur ; le référentiel et la provenance des efforts) ; à gauche, la
-colonne grise du croquis et de l'élévation ou de la coupe (``note_a3_vues``), puis les hypothèses courtes ; « 1 Limites
-» en tête de la deuxième colonne ; les cordons, le groupe, le transport en G, le flux et les contraintes au point qui
-gouverne (des chapitres sans verdict) ; puis les vérifications numérotées de la méthode de ce point ; le récapitulatif,
-fermé par « Taux maximal … — dimensionnant : … » ; la conclusion : le verdict et toutes les réserves ouvertes. Les
-lignes de calcul sont celles du moteur (``developpement.py``) ; les mots sont ceux de l'écran (``note_calcul.py`` :
-la phrase, le statut, la provenance des efforts, les réserves).
+Décisions du propriétaire du 12/12/2026, les mêmes que pour toutes les notes du module acier, et du 02/01/2027 (« améliore un peu les
+3 moins bonnes notes » : la première page qui suffit, ``acier/note_a3/synthese.py``) : le bandeau (un titre court ; le statut et le
+taux du moteur) ; à gauche, la colonne grise de la pièce, du croquis et de la coupe (``note_a3_vues``), les DONNÉES en tableau — les
+mots de la phrase de l'écran, la provenance des efforts, la norme —, puis les hypothèses courtes ; « 1 Limites » en tête de la
+deuxième colonne ; les cordons, le groupe, le transport en G, le flux et les contraintes au point qui gouverne (des chapitres sans
+verdict) ; le tableau des vérifications, fermé par les dispositions ; celle qui décide en grand, avec le plan de gorge ; la conclusion :
+le verdict et toutes les réserves ouvertes. Les lignes de calcul sont celles du moteur (``developpement.py``) ; les mots sont ceux de
+l'écran (``note_calcul.py`` : la phrase, le statut, la provenance des efforts, les réserves).
 
-La note A4 « à la main » du 07/12/2026 (une feuille et ses annexes) devient : A1 (tous les points) — le taux de chaque
-cordon reste au tableau des cordons, le point qui gouverne est développé ; A2 (méthode, clauses, sources) — les
-hypothèses et le pied ; A3 (les quatre lectures) — une ligne « en information » du récapitulatif ; A4 (les autres cas)
-— le sommaire de la garde (``note.py``)."""
+Les autres LECTURES de la même soudure (EC3 simplifiée, règle du bureau, ``fvw,d/γF``) restent à l'écran : leurs 155,8 % et 110,3 %
+« en information » faisaient douter d'une note conforme à 60,7 % (02/01/2027)."""
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Dict, List
@@ -48,7 +46,8 @@ TITRES_CHAPITRES = {"cordons": ("Cordons", "EN 1993-1-8 §4.5.1"), DV.CLE_GROUPE
 GROUPES = {"directionnelle": "Gorge — EC3 directionnelle", "simplifiee": "Gorge — EC3 simplifiée",
            "els": "Gorge — règle du bureau, efforts de service", "pleine": "Pièce à pleine pénétration",
            "pleine_els": "Pièce à pleine pénétration, efforts de service"}
-LECTURES = NC.LECTURES
+# les données (``donnees``) : le mot de la phrase de l'écran → son libellé
+LIBELLES = {"pose": "Pose", "forme": "Cordons", "dims": "Dimensions", "passes": "Passes", "gorge": "Gorge", "charge": "Charge"}
 
 
 # ------------------------------------------------------------------ le bandeau
@@ -68,6 +67,30 @@ def referentiel(res: Dict) -> str:
     return " · ".join(morceaux)
 
 
+def _mots(cas: Dict, res: Dict) -> Dict[str, str]:
+    """Les mots de la phrase de l'écran (``soudures_phrase.mots``), dans son ordre : {mot: son texte}."""
+    SP, _ = NC.site()
+    return {w["mot"]: w["texte"] + (f" {w['sous']}" if w.get("sous") else "") for w in SP.mots(cas, res, "")[0][1:]}
+
+
+def titre_note(cas: Dict, res: Dict) -> str:
+    """« Soudure — S1 · Console fléchie » (02/01/2027 : « les données sont dans le titre » ; la phrase entière reste au sommaire)."""
+    SP, _ = NC.site()
+    quoi = "" if SP.sorte(cas) == "neuf" else _mots(cas, res)["piece"].removesuffix(f" {cas.get('config')}")
+    return "Soudure" + "".join(f" {sep} {t}" for sep, t in zip("—·", [t for t in (str(cas.get("nom") or ""), quoi) if t]))
+
+
+def donnees(cas: Dict, res: Dict) -> List[tuple]:
+    """Les données du cas, en tableau sous le dessin : les mots de la phrase de l'écran, d'où viennent les efforts, la méthode et sa
+    norme, l'acier."""
+    m = _mots(cas, res)
+    if "position" in m and "charge" in m:
+        m["charge"] += " " + m["position"]
+    return [(LIBELLES[k], v) for k, v in m.items() if k in LIBELLES] + [(lib, v) for lib, v in (
+        ("Efforts", NC.actions(cas, res) if "charge" in m else ""), ("Méthode", m.get("methode", "")), ("Norme", referentiel(res)),
+        ("Acier", m.get("acier", ""))) if v]
+
+
 def dimensionnant(R: DV.Resultat) -> str:
     """La vérification qui gouverne et son point, écrits comme les autres notes acier (NA4 7/7 : la capitale, puis « · »
     devant le lieu — « Contrainte de comparaison · haut, gauche, bout libre », comme « Section 3 · aile verticale, pied
@@ -84,8 +107,8 @@ def bandeau(R: DV.Resultat, doc: Dict, sans: bool):
     cas, res = R.cas, R.res
     mot, _taux, coul = NC.statut(cas, res)
     droite = methode_texte(cas) + (" · ELS" if R.cle in ("els", "pleine_els") else " · ELU") if res.get("methode") is not None else ""
-    return CAR.bandeau(doc, NC.titre(cas, res), mot, coul, taux_texte(max(v.eta for v in R.checks)) if R.checks and not sans else "",
-                       dimensionnant(R), droite, [x for x in (referentiel(res), NC.actions(cas, res)) if x])
+    return CAR.bandeau(doc, titre_note(cas, res), mot, coul, taux_texte(max(v.eta for v in R.checks)) if R.checks and not sans else "",
+                       dimensionnant(R), droite)
 
 
 # ------------------------------------------------------------------ le récapitulatif d'un document de plusieurs cas
@@ -106,15 +129,11 @@ def ligne_recap(cas: Dict, res: Dict, sans: bool) -> RC.Element:
 
 
 # ------------------------------------------------------------------ les hypothèses
-INDICATIF = dict(NC.LECTURES)["bureau_equiv"]  # la lecture du récapitulatif qui nomme γF : « fvw,d/γF (indicatif) »
-
-
 def hypotheses(R: DV.Resultat) -> List[str]:
     """Les hypothèses INDISPENSABLES (réponse du propriétaire du 13/12/2026 : « juste les hypothèses indispensables ») :
     ce que la note couvre (la portée, le hors domaine), la pièce dont l'acier fait la limite et ce qui n'en est pas
-    saisi, une note d'avant recalculée, la valeur de γF quand le récapitulatif imprime la lecture indicative de service
-    (« fvw,d/γF ») ; le reste s'en va, l'écran le garde : la répartition élastique (les références et les chapitres du
-    groupe ; « pièces rigides » : le hors domaine), le commentaire de la lecture indicative."""
+    saisi, une note d'avant recalculée ; le reste s'en va, l'écran le garde : la répartition élastique (les références et les
+    chapitres du groupe ; « pièces rigides » : le hors domaine), la lecture indicative de service."""
     res, cas = R.res, R.cas
     out = []
     if res.get("portee"):
@@ -126,14 +145,8 @@ def hypotheses(R: DV.Resultat) -> List[str]:
     rf = res.get("referentiel") or {}
     # (NA4 7/7) les points « à confirmer » du référentiel sont du MODULE, pas du cas : le plafond de σ⊥ ne borne que la
     # traction — la ligne « où » de son chapitre le dit (« la traction seule »), sans ce chapitre il ne s'applique pas ;
-    # l'édition 2024 — le bandeau nomme l'édition du calcul, et choisie, la réserve du moteur va à la conclusion
-    # (``referentiel.controles``). (13/12/2026) La lecture indicative de service n'est plus une hypothèse : le
-    # récapitulatif l'imprime en information, marquée « (indicatif) ». (NA5 4/4, la batterie : « fvw,d/γF (indicatif) »
-    # y nomme γF sans sa valeur, que rien d'autre n'écrit — la source d'un coefficient imprimé sans elle reste : la
-    # première phrase de la lecture du moteur, « … : fvw,d/γF (γF = 1,5) », quand le récapitulatif l'imprime)
-    if rf.get("lecture_indicative") and INDICATIF in lectures(R):
-        li = NC._INDICE.sub("", str(rf["lecture_indicative"])).split(" — ")[0]
-        out.append(li[:1].upper() + li[1:] + ".")
+    # l'édition 2024 — les données nomment l'édition du calcul, et choisie, la réserve du moteur va à la conclusion
+    # (``referentiel.controles``)
     if rf.get("hors_domaine"):
         out.append("Hors domaine : " + " ; ".join(rf["hors_domaine"]) + ".")
     o = res.get("origine") or cas.get("origine")
@@ -212,20 +225,13 @@ def groupes(R: DV.Resultat, sans: bool) -> List[Groupe]:
         b = CO.bloc(DV.developpement(R, c), c.key, c.titre, c.ref, c.eta, c.ok, sans, gouverne=c.key == gov)
         if not sans:
             b.taux = taux_texte(c.eta)          # (la règle de l'écran des soudures, comme la dernière ligne : ``TauxLit``)
+        if c.key == gov and VU.a_une_gorge(R):
+            b.lignes.insert(0, VU.figure_gorge(R))
         blocs.append(b)
     return [Groupe(GROUPES[R.cle], blocs)]
 
 
 # ------------------------------------------------------------------ le récapitulatif et la conclusion
-def lectures(R: DV.Resultat) -> str:
-    """Les autres lectures de la même soudure sous les mêmes efforts, chacune à son point (``note_calcul.a3_lectures``) :
-    une ligne en information (aucune sans les taux)."""
-    lect = [x for x in NC.a3_lectures(R.cas, R.res) if not x[3]]
-    if not lect:
-        return ""
-    return "En information, les autres lectures : " + " · ".join(f"{lib} {taux_texte(t)} ({ou})" for lib, t, ou, _ch in lect)
-
-
 def au_recap(c: Dict) -> bool:
     """Un contrôle du moteur que le récapitulatif porte, avec son verdict (OK, NON OK) : une disposition vérifiée. La
     résistance et la pièce ont leurs chapitres ; une donnée qui interrompt le verdict, le verdict la dit ; une réserve
@@ -235,25 +241,9 @@ def au_recap(c: Dict) -> bool:
 
 
 def recap_fin(R: DV.Resultat, sans: bool) -> List[tuple]:
-    """Les dispositions vérifiées (les contrôles du moteur, chacun avec son verdict), les autres lectures (en information),
-    puis « Taux maximal … — dimensionnant : … »."""
-    out = []
-    for c in R.res.get("controles") or []:
-        if au_recap(c):
-            t = NC.ecrire(NC.avec_ref(c))
-            out.append((ST.masquer(t[:1].upper() + t[1:], sans), c["etat"] == CT.OK))
-    if not R.checks:
-        return out
-    if not sans:
-        li = lectures(R)
-        if li:
-            out.append((li, None))
-    c = max(R.checks, key=lambda v: v.eta)
-    # (le verdict des cordons : OK, NON OK — et rien pour « à vérifier », que la conclusion dit avec sa réserve : un
-    # « NON OK » à côté d'un taux de 46,5 % dirait faux)
-    out.append((("Dimensionnant : " if sans else "Taux maximal " + taux_texte(c.eta) + " — dimensionnant : ") + dimensionnant(R),
-                {CT.CONFORME: True, CT.NON_CONFORME: False}.get(R.res.get("statut"))))
-    return out
+    """Les dispositions vérifiées (les contrôles du moteur, chacun avec son verdict), sous les vérifications."""
+    textes = [(NC.ecrire(NC.avec_ref(c)), c["etat"] == CT.OK) for c in R.res.get("controles") or [] if au_recap(c)]
+    return [(ST.masquer(t[:1].upper() + t[1:], sans), ok) for t, ok in textes]
 
 
 def conclusion(R: DV.Resultat, sans: bool):
@@ -329,11 +319,11 @@ def page(cas: Dict, res: Dict, sc: Dict, doc_meta: Dict, forme: int = 0) -> Page
     R = replace(DV.resultat(cas, res, NC.charge_posee(cas)), forme=forme)
     gr = groupes(R, sans)
     ch = [x for b in chapitres(R, sans) for x in (_couper(b) if forme >= 2 else [b])]
-    n_recap = CO.numeroter(ch, gr)
+    n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
     nom = str(cas.get("nom") or "")
     return Page(
         titre=f"{TITRE} — {nom}" if nom else TITRE, bandeau=bandeau(R, doc_meta, sans), conclusion=conclusion(R, sans),
         vues=VU.vues(sc, not sans, R), dessinateur=VU.dessinateur(), hypotheses=[ST.masquer(h, sans) for h in hypotheses(R)], chapitres=ch,
-        groupes=gr, recap=CO.recap(gr, sans), recap_fin=recap_fin(R, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
-        doc=doc_meta)
+        groupes=gr, recap=CO.recap(gr, sans, synthese=True), recap_fin=recap_fin(R, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
+        doc=doc_meta, synthese=True, donnees=[(lib, ST.masquer(v, sans)) for lib, v in donnees(cas, res)])

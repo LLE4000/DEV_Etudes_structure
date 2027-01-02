@@ -19,6 +19,7 @@ from acier.note_a3.dessins import Dessinateur
 from acier.assemblages.note_a3_mots import vocabulaire
 from acier.assemblages.schemas_peintre import largeur_note
 from acier.etiquettes import ranger
+from ndc_pdf.styles import Encre
 
 PAPIER = "A3 paysage"
 # les symboles des dessins et des notations écrits comme les formules de la note (indice en ligne, comme hT ou zp)
@@ -74,6 +75,18 @@ def dessin_note(dessin):
     la note (le nom d'un profilé personnalisé : « Poutre portée », pas « Poutre secondaire »)."""
     return replace(dessin, corps=[_renommer(el) for el in dessin.corps],
                    cotes=[_renommer(el) for el in dessin.cotes if not _valeur_nulle(el)])
+
+
+def sur_gris(dessin):
+    """Le dessin posé sur la colonne GRISE de la note (02/01/2027) : le fond de ses étiquettes en prend la couleur — blanc, il faisait
+    un rectangle autour de chaque cote."""
+    gris = Encre().panel
+
+    def fond(el):
+        if el.get("enfants"):
+            return dict(el, enfants=[fond(e) for e in el["enfants"]])
+        return dict(el, fill=gris) if "hit" in (el.get("cls") or ()) else el
+    return replace(dessin, corps=[fond(e) for e in dessin.corps], cotes=[fond(e) for e in dessin.cotes])
 
 
 # le plus petit texte IMPRIMÉ d'une vue du plan (pt) : les cotes s'impriment à TEXTE_MM (2,4 mm, 6,8 pt) ; les

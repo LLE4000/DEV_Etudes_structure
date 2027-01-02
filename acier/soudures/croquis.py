@@ -35,6 +35,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from ndc_pdf import charte as CHARTE
 from ndc_pdf import fonts as FT
 from ndc_pdf.kit import hx
+from ndc_pdf.styles import Encre
 from ndc_pdf.svg import largeur_texte
 from rdm import placement as PL
 
@@ -50,6 +51,7 @@ INK, MUT, GRIS_F = "#15181F", "#6E7480", "#EEF0F4"
 CORDON, CORDON_C = "#B07A1E", "#FBF3E2"     # ocre : le cordon efficace (plein) ; ses bouts non efficaces (hachés)
 ROUGE, TEAL, VIOLET, DOUBLON = "#9C3341", "#1D6F66", "#5B4A8A", "#B4293A"
 POLICE, POLICE_G = CHARTE.TEXTE, CHARTE.GRAS
+FOND = Encre().panel                  # le fond d'une étiquette : celui de la colonne grise (02/01/2027 ; blanc, il y faisait un rectangle)
 
 
 class Toile:
@@ -162,8 +164,8 @@ class Toile:
     def _texte(self, x: float, y: float, txt: str, taille: float, col: str, gras: bool, align: str) -> None:
         self.d.t(x, y - taille * 0.34, txt, POLICE_G if gras else POLICE, taille, col, align)
 
-    def etiquette(self, lab: Dict, col: str = INK, gras: bool = False, fond: Optional[str] = "#FFFFFF", bord: Optional[str] = None) -> None:
-        """Une étiquette placée par la scène : son fond (blanc, sous le texte : lisible sur une hachure), son texte — un
+    def etiquette(self, lab: Dict, col: str = INK, gras: bool = False, fond: Optional[str] = FOND, bord: Optional[str] = None) -> None:
+        """Une étiquette placée par la scène : son fond (sous le texte : lisible sur une hachure), son texte — un
         indice de la scène écrit en ligne (« M_z » → « Mz », comme les formules de la note ; l'écran le met en indice)."""
         taille = lab["corps"] * F_ETIQ * self.kt
         x, y = self.P((lab["x"], lab["y"]))
@@ -309,7 +311,7 @@ def peindre(d, sc: Dict, x: float, y: float, w: float, h: float, kt: float = 1.0
         if lab["cle"] == "profil":
             # (07/12/2026) sur le fond de la platine, la couleur de la platine sous le nom : l'axe neutre ne le barre plus
             # (« CHS 8|8,9×4 » sur la première épreuve du montant)
-            T.etiquette(lab, MUT, fond=GRIS_F if _sur_support(sc, lab) else "#FFFFFF")
+            T.etiquette(lab, MUT, fond=GRIS_F if _sur_support(sc, lab) else FOND)
         elif lab["cle"].startswith("doublon:"):
             T.etiquette(lab, DOUBLON, True)
         elif lab["cle"].startswith("morceau:"):
@@ -649,7 +651,7 @@ def _charge(T: Toile, sc: Dict, par: Dict) -> None:
     T.cercle(R, 1.9, fond="#FFFFFF", col=ROUGE, lw=0.9)
     for cle, lab in par.items():
         if cle.startswith("charge:"):
-            T.etiquette(lab, ROUGE, cle != "charge:R", fond=None if cle == "charge:R" else "#FFFFFF")
+            T.etiquette(lab, ROUGE, cle != "charge:R", fond=None if cle == "charge:R" else FOND)
 
 
 def _charge_tube(T: Toile, sc: Dict, par: Dict) -> None:

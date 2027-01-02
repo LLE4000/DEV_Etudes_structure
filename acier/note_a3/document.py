@@ -90,7 +90,7 @@ def reunir(meta, titre, sommaire, notes, titre_recap, colonnes, recap, planche=N
     posees = []
     for i, (page, n) in enumerate(notes):
         d.new_page(A3L)
-        note = NoteA3(page, air=n.air, recap_entier=n.recap_entier)
+        note = NoteA3(page, air=n.air, recap_entier=n.recap_entier, a_part=n.a_part)
         warn = list(note.construire(d))
         if planche:
             d.new_page(A3L)

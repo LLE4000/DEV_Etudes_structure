@@ -9,18 +9,21 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
 
 - le dessin : la colonne de gauche montre deux vues de l'écran (``T.vues`` : l'élévation et la vue en plan ; le pied
   de poteau, sa vue en plan et sa coupe A-A), COTÉES (« cotations principales », ``lvl`` 1), refaites à la taille de
-  texte que le gabarit demande (``fs_force`` : 7 pt imprimés) — la troisième vue reste au plan de principe, où les
-  trois vues sont cotées pour la fabrication ;
+  texte que le gabarit demande (``fs_force`` : 7 pt imprimés), l'effort à transmettre dessus — la troisième vue reste au
+  plan de principe, où les trois vues sont cotées pour la fabrication ; dessous, les DONNÉES en tableau
+  (``note_a3_donnees``, 02/01/2027) ;
 - les chapitres : « 1 Limites » (``developpement.limites``), « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3,
   ``R.dist``, avec son verdict), les DONNÉES propres au type quand il en a (``T.donnees`` : les combinaisons du joint
   par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
   ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
-- le récapitulatif : une ligne par vérification, puis les pinces (avec leur numéro de chapitre), la géométrie quand
-  elle ne va pas, et « Taux maximal … — dimensionnant : … » (``note_a3_verdict.recap_fin``) ;
+- la première page qui suffit (``Page.synthese``, 02/01/2027) : la vérification qui décide en grand, puis le tableau de
+  toutes — une ligne chacune, les pinces (avec leur numéro de chapitre), la géométrie quand elle ne va pas
+  (``note_a3_verdict.recap_fin``) — et la conclusion ; deux vérifications identiques n'ont qu'un chapitre
+  (``composer.reunir`` : les ailes A et B d'une cornière) ;
 - le bandeau du type (la ``Note`` de son ``note.py``), réemployé : son taux et sa dimensionnante sont ceux de l'ASSEMBLAGE
   (``note_a3_verdict`` : la règle de l'écran du site), ses alertes passent dans la conclusion ;
 - les hypothèses sobres (``note_a3_mots.hypotheses``, nommées par chaque type) et la CONCLUSION — le verdict et les
-  réserves ouvertes (``note_a3_verdict.conclusion``), posée par le kit sous le récapitulatif ;
+  réserves ouvertes (``note_a3_verdict.conclusion``), posée par le kit au bas de la page 1 ;
 - le vocabulaire de la note : la poutre portée et la poutre porteuse (``note_a3_mots.vocabulaire``) ; un renvoi à un
   autre chapitre se lit par son numéro (« § 4 », ``composer.renvoyer``).
 
@@ -33,10 +36,12 @@ from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.page import Groupe, Page, Tableau, Vue
 from acier.note_a3.taux import DECIMALES, pct_vu
+from acier.assemblages import note_a3_donnees as DO
 from acier.assemblages import note_a3_plan as PL
 from acier.assemblages import note_a3_verdict as VD
 from acier.assemblages.note_a3_mots import groupe, vocabulaire
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import taux_assemblage as TA
 from acier.note_a3 import developpement as D_A3
 from acier.note_a3.developpement import Sub, SubSaisie
 
@@ -142,10 +147,14 @@ def marquer(dev, c):
 
 def bloc(T, R, c, sans):
     """Le chapitre d'une vérification active ``c`` : titre court (``synthese.court``), référence (« [EC + COMP] »
-    quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur."""
+    quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur. Quand une pince ou la
+    géométrie gouverne (le bandeau la nomme), aucune vérification ne « décide »."""
     dev = developpement(T, R, c)
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
-    return CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans, gouverne=c is R.gov)
+    b = CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans,
+                gouverne=c is R.gov and not TA.pince_gouverne(R) and not TA.alerte_gouverne(R))
+    b.detail = c.key in getattr(T.synthese, "DETAIL_SEUL", ())
+    return b
 
 
 def groupes(T, R, sans):
@@ -182,15 +191,16 @@ def chapitres(T, R, sans=False):
     return out
 
 
-# le taux de l'assemblage et la fin du récapitulatif : ``note_a3_verdict`` (noms gardés pour les lecteurs)
+# le taux de l'assemblage : ``note_a3_verdict`` (nom gardé pour les lecteurs)
 taux_max = VD.taux_max
-recap_fin = VD.recap_fin
 
 
-def _vue(fabrique, R, opt):
-    """Une vue de la colonne du dessin : COTÉE (``lvl`` 1, les cotations principales de l'écran), à la taille de
-    texte ``fs`` (mm de la scène ; 0 : celle de l'écran) que le gabarit choisit pour l'imprimer à 7 pt."""
-    return lambda fs: PL.dessin_note(fabrique(R, replace(opt, lvl=1, fs_force=fs)))
+def _vue(T, nom, R):
+    """La vue ``nom`` des schémas de ``T``, pour la colonne du dessin : COTÉE (``lvl`` 1, les cotations principales de l'écran), à la
+    taille de texte ``fs`` (mm de la scène ; 0 : celle de l'écran) que le gabarit choisit pour l'imprimer à 7 pt ; l'effort et les
+    lettres dessus (``note_a3_donnees.vue``)."""
+    opt = T.schemas.options_rapport()
+    return lambda fs: PL.sur_gris(DO.vue(nom, PL.dessin_note(getattr(T.schemas, nom)(R, replace(opt, lvl=1, fs_force=fs))), R))
 
 
 def page(T, R, doc_meta):
@@ -208,16 +218,16 @@ def page(T, R, doc_meta):
     entete = note_type.entete
     note_type.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
     note_type.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
-    gr = groupes(T, R, sans)
+    gr = CO.reunir(groupes(T, R, sans))
     ch = chapitres(T, R, sans)
-    n_recap = CO.numeroter(ch, gr)
+    n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
-    opt = T.schemas.options_rapport()
     return Page(
         titre=T.titre, bandeau=note_type.bandeau, conclusion=conclusion,
-        vues=[Vue(titre, _vue(getattr(T.schemas, f), R, opt)) for titre, f in (T.vues or VUES)],
+        vues=[Vue(titre, _vue(T, f, R)) for titre, f in (T.vues or VUES)],
         dessinateur=PL.DessinateurSchemas(T.peindre),
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
-        chapitres=ch, groupes=gr, recap=CO.recap(gr, sans),
-        recap_fin=VD.recap_fin(T, R, sans, next((b.numero for b in ch if b.cle == "pinces"), None)),
-        pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta)
+        chapitres=ch, groupes=gr, recap=CO.recap(gr, sans, synthese=True),
+        recap_fin=VD.recap_fin(R, next((b.numero for b in ch if b.cle == "pinces"), None)),
+        pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta,
+        synthese=True, donnees=DO.tableau(note_type.entete(R)))

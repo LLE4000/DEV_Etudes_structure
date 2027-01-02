@@ -103,15 +103,18 @@ class Cadre:
 # taille FINALE : un nom peint avant les fonds des charges ne passe plus dessous (« Permanentes », « Exploitation »,
 # « NeigeToiture », « ABCDEFGHIJK0 » de la note : cachés de 18 à 26 %) ; la poutre raccourcit d'autant
 X_NOM = 8.0                      # l'abscisse des noms de la marge gauche
+POINTE = 3.2                     # (02/01/2027) la demi-pointe d'une flèche : la première dépasse d'autant le fond de sa charge
 
 
 def marge_gauche(el: Dict, E: "Ecriture" = None) -> float:
     """La marge gauche de la scène : ``ML``, ou plus quand le nom d'un cas ou sa nature n'y tient pas à sa taille finale
     (``E``), suivi de l'écart lisible de la règle de place libre (``rdm.placement.COTE_A_COTE`` de sa taille : le nom et le
-    bord du fond de la charge sont côte à côte) — ce sont eux que les fonds des charges, peints après, cachaient."""
+    bord du fond de la charge sont côte à côte ; aux textes grossis de la note, la pointe de sa première flèche) — ce sont eux
+    que les fonds des charges, peints après, cachaient."""
     E = E or ECRAN
     noms = [(c["nom"], 11.5, True) for c in el["cas"]] + [(_nature(c), 9.0, False) for c in el["cas"]]
-    return max([ML] + [X_NOM + E.largeur(t, f * E.k, g) + PL.COTE_A_COTE * f * E.k for t, f, g in noms])
+    pointe = POINTE if E.k > 1 and not E.aere else 0.0
+    return max([ML] + [X_NOM + E.largeur(t, f * E.k, g) + PL.COTE_A_COTE * f * E.k + pointe for t, f, g in noms])
 
 
 def _nature(c: Dict) -> str:
@@ -276,7 +279,8 @@ def _bande_cas(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[st
     dessine par tronçon quand il en a."""
     X, Lt, W = K.X, K.Lt, K.w
     signe = SIGNE if niv_defaut else 0.0
-    out = [_t(X_NOM, y - 16, c["nom"], K.fs(11.5), "start", gras=True), _t(X_NOM, y - 3, _nature(c), K.fs(9.0), "start", DP.MUET),
+    nom = y - 3 - max(13.0, PL.DESCENDANTE * K.fs(11.5) + PL.ASCENDANTE * K.fs(9.0) + 1)      # (au-dessus de sa nature, jamais dessus)
+    out = [_t(X_NOM, nom, c["nom"], K.fs(11.5), "start", gras=True), _t(X_NOM, y - 3, _nature(c), K.fs(9.0), "start", DP.MUET),
            _trait(f"M{X(0):.1f} {y:.1f}H{X(Lt):.1f}", DP.GRIS, 1.0)]
     fonds: List[str] = []                                         # les charges réparties (dessous)
     dessus: List[str] = []                                        # les charges ponctuelles, les couples, toutes les valeurs
@@ -462,9 +466,10 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
 
 # ------------------------------------------------------------------ les enveloppes
 def _diagramme(titre: str, unite: str, xs: Sequence[float], hauts: Sequence[float], bas: Sequence[float], y_haut: float, positif_bas: bool,
-               couleur: str, K: Cadre, hd: float = H_DIAG) -> str:
+               couleur: str, K: Cadre, hd: float = H_DIAG, service: Optional[Tuple] = None) -> str:
     """Une enveloppe : l'axe, l'aire entre les deux courbes (max et min sur les combinaisons), ses deux extrêmes cotés ;
-    ``hd`` : la hauteur du diagramme."""
+    ``hd`` : la hauteur du diagramme ; ``service`` (la note, 02/01/2027 : « le moment qui décide n'est pas dessiné ») : l'enveloppe
+    de service (x, max, min), en tirets dans la même échelle, ses extrêmes écrits dedans quand ils y tiennent."""
     X, Lt = K.X, K.Lt
     lo, hi = min(min(bas), 0.0), max(max(hauts), 0.0)
     k = hd / ((hi - lo) or 1.0)
@@ -483,6 +488,16 @@ def _diagramme(titre: str, unite: str, xs: Sequence[float], hauts: Sequence[floa
         out.append(_trait(f"M{X(xs[0]):.1f} {y0:.1f} L" + " L".join(f"{X(x):.1f} {Y(v):.1f}" for x, v in zip(xs, vals))
                           + f" L{X(xs[-1]):.1f} {y0:.1f}", couleur, 1.5))
     out.append(_trait(f"M{X(0):.1f} {y0:.1f}H{X(Lt):.1f}", DP.ENCRE, 0.9))
+    if service:
+        out.append(_t(X_NOM, y_haut + hd / 2 - 2 + 27 * K.pas, "- - service", K.fs(9.0), "start", couleur))
+        for vals, v in ((service[1], max(service[1])), (service[2], min(service[2]))):
+            if v * (1 if vals is service[1] else -1) < 1e-9:
+                continue                                                 # (une travée : rien sous l'axe, la courbe de G seul ne dit rien)
+            out.append(_trait("M" + " L".join(f"{X(x):.1f} {Y(m):.1f}" for x, m in zip(service[0], vals)), couleur, 1.0,
+                              ' stroke-dasharray="5 3.5"'))
+            x, y = X(service[0][list(vals).index(v)]), Y(v)
+            if abs(y - y0) > 1.9 * K.fs(10.5):
+                out.append(_t(x, y - 6 if y > y0 else y + 4 + K.fs(10.5) * 0.75, _nb(v, 1), K.fs(10.5), K.ancre(x, 50), couleur))
     for vals, choisir in ((hauts, max), (bas, min)):
         v = choisir(vals)
         if abs(v) < 1e-9 * max(abs(lo), abs(hi), 1e-300):
@@ -531,11 +546,12 @@ def _signe(quoi: str, x: float, y: float) -> str:
 
 
 def barre(ident: str, el: Dict, r: Dict, largeur: float = W, legende: bool = True, ecriture: Optional[Ecriture] = None,
-          hd: float = H_DIAG) -> str:
+          hd: float = H_DIAG, service: bool = False) -> str:
     """Le dessin de la barre chargée : les cas de charge, la poutre, puis les enveloppes de M et de V. ``largeur`` : celle
     de la scène (plus étroite, les textes y sont plus grands) ; ``legende`` : la ligne qui dit ce qu'est un maintien ;
     ``ecriture`` (lot DH, K1.1) : la taille FINALE de ses textes et la mesure de leur largeur, données avant qu'ils soient
-    posés (l'écran par défaut ; la note donne la sienne, ``note_profil_vues``) ; ``hd`` : la hauteur d'un diagramme.
+    posés (l'écran par défaut ; la note donne la sienne, ``note_profil_vues``) ; ``hd`` : la hauteur d'un diagramme ; ``service`` (la
+    note) : le moment de service dessiné avec celui de calcul, quand les deux méthodes sont rendues.
     L'écran dessine ses deux compositions par ``barre_ecran``."""
     E = ecriture or ECRAN
     K = Cadre(largeur, ST.longueur(el), marge_gauche(el, E), E)      # (lot C, C4 : débords compris)
@@ -568,7 +584,9 @@ def barre(ident: str, el: Dict, r: Dict, largeur: float = W, legende: bool = Tru
         quoi = "ELU" if k == "ec3" else "service"
         xs = e["x"]
         yM = y + (26 if not E.aere else 8 + 10 * K.pas)
-        corps.append(_diagramme(f"M ({quoi})", K.E.unites("kN·m"), xs, e["M_max"], e["M_min"], yM, True, DIAG_M, K, hd))
+        s = (r["statique"]["enveloppes"].get("historique") if service and k == "ec3" else None) or None
+        corps.append(_diagramme(f"M ({quoi})", K.E.unites("kN·m"), xs, e["M_max"], e["M_min"], yM, True, DIAG_M, K, hd,
+                                s and (s["x"], s["M_max"], s["M_min"])))
         yV = yM + hd + (34 if not E.aere else 12 + 24 * K.pas)
         corps.append(_diagramme(f"V ({quoi})", "kN", xs, e["V_max"], e["V_min"], yV, False, DIAG_V, K, hd))
         y = yV + hd + 4 + 10 * K.pas

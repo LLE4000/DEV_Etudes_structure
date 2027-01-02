@@ -123,7 +123,7 @@ def vue_barre(el, r) -> Vue:
 
     def fabrique(fs: float) -> DessinSVG:
         k = fs / p0 if fs else 1.0
-        svg = DB.barre("note_barre", el, r, largeur=LARGEUR_BARRE, legende=False, ecriture=ecriture_barre(k, p0))
+        svg = DB.barre("note_barre", el, r, largeur=LARGEUR_BARRE, legende=False, ecriture=ecriture_barre(k, p0), service=True)
         w, h = _boite(svg)
         return DessinSVG(svg, w, h, min(float(t) for t in _TAILLE.findall(svg)), k)
     return Vue(TITRE_BARRE, fabrique)

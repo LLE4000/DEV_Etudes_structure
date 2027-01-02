@@ -132,7 +132,8 @@ class Bloc:
     lignes de calcul, tableau des deux directions, ou un ``Tableau`` / des ``Limites`` ; ``verdict`` faux : une
     vérification que le moteur donne EN INFORMATION — son taux s'écrit en gris, « hors verdict » à la place de OK /
     NON OK (titre et récapitulatif) ; ``mot`` : le mot de l'écran qui dit pourquoi, à la place de « hors verdict »
-    (« bloqué », « non couvert », « hors domaine » du choix de profilé, NA4 3/7)."""
+    (« bloqué », « non couvert », « hors domaine » du choix de profilé, NA4 3/7) ; ``detail`` : un minimum de détail que le
+    moteur ne compte pas parmi les taux (la gorge ≥ 3 mm) — le tableau de ``synthese`` n'en dit que le verdict."""
     cle: str
     titre: str
     ref: str
@@ -148,6 +149,9 @@ class Bloc:
     numero: int = 0
     verdict: bool = True
     mot: str = ""
+    detail: bool = False
+    avec: Tuple[str, ...] = ()                           # les clés des vérifications IDENTIQUES que ce chapitre dit aussi
+                                                         # (« Ailes A et B » : ``composer.reunir``)
 
 
 @dataclass
@@ -183,3 +187,7 @@ class Page:
     pied: Sequence[str]
     num_recap: int = 0                                   # le numéro du récapitulatif (le dernier chapitre)
     doc: dict = field(default_factory=dict)              # bureau, date, indice, projet, partie (page de suite)
+    synthese: bool = False                               # la première page qui suffit (``synthese``, 02/01/2027)
+    donnees: Sequence[Tuple[str, str]] = ()              # son tableau des données, sous le dessin : (libellé, valeur)
+    plis: dict = field(default_factory=dict, repr=False, compare=False)      # ses textes déjà repliés (``NoteA3._replier``) :
+                                                         # une note se construit plusieurs fois avant d'être retenue

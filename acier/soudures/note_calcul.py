@@ -2,7 +2,7 @@
 """LES MOTS de la note A3 des soudures que l'écran partage (spécification de l'écran § 17 ; cahier § 5) — depuis le cas et
 son résultat (``etat.verifier``) : le titre (LA PHRASE de l'écran, ``api_web/soudures_phrase.texte``), le statut de la
 pastille, les actions, les cordons tels que l'utilisateur les nomme, la raison d'un verdict interrompu, une réserve
-ouverte en une ligne (sa référence une fois), les quatre lectures. Il n'y a rien à calculer ici (R3) : chaque nombre est
+ouverte en une ligne (sa référence une fois). Il n'y a rien à calculer ici (R3) : chaque nombre est
 celui du moteur ; le développement des formules est écrit par le moteur (``developpement.py``), la page est composée par
 ``note_a3_textes.py``.
 
@@ -35,8 +35,6 @@ STATUTS = {CT.CONFORME: ("CONFORME", "ok"), CT.NON_CONFORME: ("NON CONFORME", "k
            CT.A_CORRIGER: ("À CORRIGER", "att"), CT.IMPOSSIBLE: ("CALCUL IMPOSSIBLE", "mut")}
 SANS_CHARGE = ("CHARGE À POSER", "mut")
 PIECE_A_CHOISIR = ("PIÈCE À CHOISIR", "mut")
-LECTURES = (("directionnelle", "EC3 directionnelle"), ("simplifiee", "EC3 simplifiée"), ("bureau", "Bureau k {k} (service)"),
-            ("bureau_equiv", "fvw,d/γF (indicatif)"))
 
 
 _BALISE = re.compile(r"</?[a-zA-Z][^>]*>")
@@ -232,23 +230,3 @@ def ligne_reserve(c: Dict) -> str:
     pre = "Non conforme" if c["etat"] == CT.DEPASSE else "À vérifier"
     ligne = txt[:1].upper() + txt[1:] if pre.lower() in txt.lower() else f"{pre} : {txt}"
     return ligne + (f" ({c['ref']})" if c.get("ref") else "")
-
-
-# ------------------------------------------------------------------ annexes
-def a3_lectures(cas: Dict, res: Dict) -> List[Tuple[str, Optional[float], str, bool]]:
-    """A3 · les quatre lectures de la même soudure sous les mêmes efforts, chacune à SON point (le plus grand des points
-    que le moteur a vérifiés) ; la méthode choisie marquée."""
-    SP, _ = site()
-    pts = res.get("points") or []
-    comp = res.get("comparaison") or {}
-    if not pts or not comp or res.get("pleine"):
-        return []
-    m = res["methode"]
-    choisie = "bureau" if m.mode == K.ELS else ("simplifiee" if m.ec == K.SIMPLIFIEE else "directionnelle")
-    out = []
-    for cle, lib in LECTURES:
-        if comp.get(cle) is None:
-            continue
-        p = max(pts, key=lambda q: q.get(f"taux_{cle}", -1.0))
-        out.append((lib.format(k=SP.nb(m.k)), comp[cle], f"{p['cordon']}, {p['position']}", cle == choisie))
-    return out

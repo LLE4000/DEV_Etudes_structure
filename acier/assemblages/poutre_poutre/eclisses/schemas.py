@@ -16,8 +16,8 @@ import math
 from acier import ecriture as EC
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
-from acier.assemblages.schemas_kit import (Options, Feuille, _rect, _poly, _path, _circle, _text, _group,  # kit partagé
-    _pieces, _hachures, _rect_rompu, _section_I, _boulon_travers)
+from acier.assemblages.schemas_kit import (Options, Feuille, _rect, _poly, _path, _circle,  # kit partagé
+    _label, _pieces, _hachures, _rect_rompu, _section_I, _boulon_travers)
 
 # Plan de principe : grandeurs calculées admises (une seule fois chacune)
 FABRICATION_CALC = frozenset({"Lp_s", "Lp_i", "Lp_w", "e1_w", "e2e_s", "e2e_i"})
@@ -48,13 +48,6 @@ def _poseur(opt, s):
     """``piece(groupe, primitives)`` : un groupe cliquable (il ouvre le champ ou le sélecteur de la pièce) à l'écran."""
     piece = _pieces(s, opt)
     return piece
-
-
-def _etiquette(s, x, y, txt, fs):
-    w = len(str(txt)) * fs * 0.56
-    hit = _rect(["hit"], -w / 2 - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
-    hit["rx"] = 0.2 * fs
-    s.append(_group(["fzl"], [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0))
 
 
 def _fleche(s, p, q, fs):
@@ -218,7 +211,7 @@ def efforts(R, opt, cas=None):
                 s.append(_circle(["gvd"], x, y, 2.2))
                 txt = EC.milliers(F(b["f"], 1)) + " kN"
                 s.append(_path(["ax"], [[(x + R.d_0 / 2 + 3, y), (X + 0.9 * fs, y)]]))
-                _etiquette(s, X + 1.4 * fs + S.tw(txt) / 2, y + 0.35 * fs, txt, fs)
+                _label(s, X + 1.4 * fs + S.tw(txt) / 2, y + 0.35 * fs, txt, fs)
                 S.ex["x2"] = max(S.ex["x2"], X + 1.8 * fs + S.tw(txt))
     # les semelles : l'effort passe par le couvre-joint (traction : il est tiré vers ses bouts ; compression : poussé)
     for X_, _nom in SEMELLES:
@@ -238,7 +231,7 @@ def efforts(R, opt, cas=None):
                + " kN par boulon")
         cote, demi = ("T" if X_ == "s" else "B"), S.tw(txt) * 0.54
         p = S.pos(cote, S.slot(cote, -demi, demi))
-        _etiquette(s, 0, p + (0.3 if cote == "B" else -0.1) * fs, txt, fs)
+        _label(s, 0, p + (0.3 if cote == "B" else -0.1) * fs, txt, fs)
         S.ex["x1"] = min(S.ex["x1"], -L - 3.8 * fs, -demi)
         S.ex["x2"] = max(S.ex["x2"], L + 3.8 * fs, demi)
     S.name("T", 0, c.nom + " · M = " + ES.saisie(c.M, 2) + " kN·m · V = " + ES.saisie(c.V, 1) + " kN · N = "

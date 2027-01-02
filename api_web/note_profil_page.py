@@ -87,11 +87,15 @@ def mot_etat(rv: Dict, sans: bool = False) -> str:
 
 
 def dimensionnante(rv: Dict):
-    """(la clé de la méthode, la vérification) qui porte le taux de la barre (``profil_resultat.pire``) ; (None, None)."""
+    """(la clé de la méthode, la vérification) qui porte le taux de la barre (``profil_resultat.pire``) ; (None, None). (02/01/2027)
+    La note nomme celle dont elle écrit le taux : elle écrivait « 85,2 % — flexion composée » d'une flexion composée à 84,1 %. Le
+    contrôle hérité du classeur reste derrière une autre vérification (``tete``, la ligne que l'écran marque) au même taux écrit."""
     k, x = R.pire(rv)
     if x is None:
         return None, None
-    return k, (R.tete(k, x) if k != M.AME else R.gouvernante(x))
+    t = R.tete(k, x)
+    return k, (t if t is not None and k != M.AME and t["taux"] is not None and pct_vu(t["taux"], False) == pct_vu(x["taux_max"], False)
+               else R.gouvernante(x))
 
 
 def taux_barre(rv: Dict) -> Optional[str]:
@@ -138,10 +142,7 @@ def _maintiens(el: Dict) -> str:
     genres: Dict[str, List[str]] = {}
     for mt in el.get("maintiens") or []:
         genres.setdefault(mt["genre"], []).append(M.m(mt["x"]))
-    if not genres:
-        return "aucun maintien latéral entre les appuis"
-    return " ; ".join(f"{'maintiens' if len(xs) > 1 else 'maintien'} {M.NOM_GENRE[g].lower()} à x = {' · '.join(xs)} m"
-                      for g, xs in genres.items())
+    return " ; ".join(f"{M.NOM_GENRE[g].lower()} à x = {' · '.join(xs)} m" for g, xs in genres.items()) or "aucun entre les appuis"
 
 
 def _longueurs(r: Dict) -> str:
@@ -153,20 +154,24 @@ def _longueurs(r: Dict) -> str:
                       for a in ("y", "z"))
 
 
-def donnees(el: Dict, rv: Dict) -> List[str]:
-    """Les lignes de données du bandeau : le profilé, son acier et le modèle ; les appuis, les maintiens et les longueurs
-    de flambement (efforts imposés : les longueurs seules)."""
-    l1 = [f"Profilé {ecrite(rv['profil'])} {el['nuance']}, {F(rv['masse'], 1)} kg/m"]
+def donnees(el: Dict, rv: Dict) -> List[tuple]:
+    """Les données de la barre, en tableau sous le dessin (02/01/2027 ; avant, deux lignes serrées dans le bandeau) : le profilé, son
+    acier, le modèle, les appuis, les maintiens, le niveau des charges et les longueurs de flambement (efforts imposés : les
+    longueurs seules), puis les grandeurs de la section que les formules reprennent."""
+    out = [("Profilé", f"{ecrite(rv['profil'])}, {F(rv['masse'], 1)} kg/m"), ("Acier", el["nuance"])]
     if el["mode"] == "chargee":
-        l1.append(_modele(el))
         ap = el.get("appuis") or {}
-        appui = "appuis par l'âme" if ap.get("mode") == "ame" else "barre posée sur ses appuis"
-        saisis = [f"{s_} = {C.saisie(ap[k], 0, 3)} mm" for k, s_ in (("ss", "ss"), ("c", "c")) if ap.get("mode") != "ame" and ap.get(k) is not None]
-        l1.append(", ".join([appui] + saisis))
-        l2 = [_maintiens(el), f"charges sur la {M.NOM_NIVEAU.get(el.get('niveau'), 'semelle haute')}", _longueurs(rv)]
-    else:
-        l2 = [_longueurs(rv)]
-    return ["   |   ".join(x) for x in (l1, l2)]
+        saisis = [f"{s_} = {C.saisie(ap[s_], 0, 3)} mm" for s_ in ("ss", "c") if ap.get("mode") != "ame" and ap.get(s_) is not None]
+        out += [("Barre", _modele(el)), ("Appuis", ", ".join(["par l'âme" if ap.get("mode") == "ame" else "barre posée"] + saisis)),
+                ("Maintiens", _maintiens(el)), ("Charges", f"sur la {M.NOM_NIVEAU.get(el.get('niveau'), 'semelle haute')}")]
+    out.append(("Flambement", _longueurs(rv)))
+    s = MO.section_de(el)
+    return out + [("Section", " · ".join(f"{sym} = {EC.milliers(F(s[k] / 10 ** p, n))} {u}" for k, sym, p, n, u in GRANDEURS if s.get(k)))]
+
+
+# (la clé du catalogue, son symbole, la puissance de dix de son unité écrite, ses décimales, cette unité)
+GRANDEURS = (("A", "A", 2, 1, "cm²"), ("Iy", "Iy", 4, 0, "cm⁴"), ("Iz", "Iz", 4, 0, "cm⁴"), ("Wel_y", "Wel,y", 3, 1, "cm³"),
+             ("Wpl_y", "Wpl,y", 3, 1, "cm³"), ("Avz", "Av,z", 2, 1, "cm²"))
 
 
 def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
@@ -174,7 +179,7 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
     methodes = " · ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
                           for k in rv["methodes"])
     return CAR.bandeau(doc, f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", mot_etat(rv, sans).upper(),
-                       COULEURS.get(niveau(rv, sans), "att"), "" if sans else taux_barre(rv), nom_dimensionnant(rv), methodes, donnees(el, rv))
+                       COULEURS.get(niveau(rv, sans), "att"), "" if sans else taux_barre(rv), nom_dimensionnant(rv), methodes)
 
 
 # ------------------------------------------------------------------ les hypothèses
@@ -404,12 +409,37 @@ def chapitre_efforts(el: Dict, rv: Dict) -> Bloc:
                 lignes=[tab] + CO.lignes(SimpleNamespace(lignes=[Texte(diag.capitalize() + ".")]), False))
 
 
+CLE_MAX, TITRE_MAX, REF_MAX = "sollicitations", "Efforts et flèche", "les plus forts de la barre"
+
+
+def chapitre_max(el: Dict, rv: Dict) -> Optional[Bloc]:
+    """(02/01/2027) Ce que les charges donnent : le moment et l'effort tranchant les plus forts, en service et en calcul, et la flèche de
+    service — les enveloppes du moteur, celles du dessin ; None en efforts imposés."""
+    env = (rv.get("statique") or {}).get("enveloppes") or {}
+    jeux = [(nom, env[k]) for k, nom in (("historique", "service (ELS)"), ("ec3", "calcul (ELU)")) if k in env]
+    if el["mode"] != "chargee" or not jeux:
+        return None
+
+    def extreme(e, cle, choisir):
+        v = choisir(e[cle])
+        return f"{fmt(v)} à x = {M.m(e['x'][list(e[cle]).index(v)])} m" if abs(v) > 1e-9 else "0"
+    lignes = [[nom] + [extreme(e, cle, choisir) for _n, e in jeux] for nom, cle, choisir in (
+        ("Moment, fibre basse tendue (kN·m)", "M_max", max), ("Moment, fibre haute tendue (kN·m)", "M_min", min))
+              if any(abs(choisir(e[cle])) > 1e-9 for _n, e in jeux)]
+    lignes.append(["Effort tranchant (kN)"] + [fmt(max(max(map(abs, e["V_max"])), max(map(abs, e["V_min"])))) for _n, e in jeux])
+    fl = fleche(rv)
+    if fl:
+        lignes.append(["Flèche de service"] + [fl] + [""] * (len(jeux) - 1))
+    return Bloc(cle=CLE_MAX, titre=TITRE_MAX, ref=REF_MAX, eta=None, ok=None, lignes=[
+        Tableau(["Effort"] + [nom for nom, _e in jeux], lignes, largeurs=[0.34] + [0.66 / len(jeux)] * len(jeux))])
+
+
 def chapitres(R_: DV.Resultat, sans: bool) -> List[Bloc]:
-    """« 1 Limites », puis les charges (ou les efforts imposés)."""
+    """Dans l'ordre où on les lit (02/01/2027 : la note commençait par « Limites ») : les charges, ce qu'elles donnent (ou les efforts
+    imposés), puis les limites de l'acier."""
     el, rv = R_.el, R_.r
-    out = [CO.chapitre_limites(DV.limites(R_))]
-    out.append(chapitre_charges(el, rv) if el["mode"] == "chargee" else chapitre_efforts(el, rv))
-    return out
+    return [b for b in (chapitre_charges(el, rv) if el["mode"] == "chargee" else chapitre_efforts(el, rv), chapitre_max(el, rv),
+                        CO.chapitre_limites(DV.limites(R_))) if b]
 
 
 # ------------------------------------------------------------------ les vérifications
@@ -456,11 +486,27 @@ def bloc(R_: DV.Resultat, c: DV.Verification, sans: bool, gouverne: bool) -> Blo
     if fig is not None:                              # (13/12/2026) sous les formules, avant les remarques et le verdict
         der = max((i for i, L in enumerate(b.lignes) if isinstance(L, Ligne) and not L.pleine), default=len(b.lignes) - 1)
         b.lignes.insert(der + 1, fig)
+    b.lignes = [L for L in (remarque(L) if isinstance(L, Ligne) and L.pleine else L for L in b.lignes) if L is not None]
     if sans:                                         # un écart relatif dit dans un message (« (+16 %) ») : sans les taux, retiré
         for L in b.lignes:
             if isinstance(L, Ligne) and L.pleine:
                 L.gauche = sans_pourcentage(L.gauche)
     return b
+
+
+# (02/01/2027, l'avis du même jour : « des remarques écrites pour nous, pas pour le lecteur ») ce que l'écran dit au bureau et que la
+# note n'imprime plus : une correction des classeurs, l'autre variante d'un coefficient et le seuil « pour information » ; d'un contact
+# non établi, la prémisse reste (« ss = 0 dans (6.10) »), la résistance qu'il donnerait s'en va
+POUR_LE_BUREAU = ("Correction du classeur : ", "η1 plastique (", "η1 élastique (", "η1 élastique seul (", "Seuil de résistance locale ")
+_AVEC_CONTACT = re.compile(r" \(verdict\) ; (?:avec|sans) contact, FRd = [^;]*?, pour information")
+
+
+def remarque(L: Ligne) -> Optional[Ligne]:
+    """La remarque ``L`` d'un chapitre telle que la note l'imprime ; None : l'écran seul la dit (``POUR_LE_BUREAU``)."""
+    if L.gauche.startswith(POUR_LE_BUREAU):
+        return None
+    L.gauche = CO.majuscule(_AVEC_CONTACT.sub("", L.gauche))
+    return L
 
 
 # sans les taux, les pourcentages que ``sans_taux.masquer`` (des taux) ne retire pas des textes du moteur : un écart
@@ -544,60 +590,17 @@ def groupes(R_: DV.Resultat, sans: bool) -> List[Groupe]:
     return out
 
 
-# ------------------------------------------------------------------ le récapitulatif et la conclusion
-def recap(gr: List[Groupe], R_: DV.Resultat, sans: bool) -> Tableau:
-    """Le récapitulatif : chaque vérification (pas les chapitres de données), la méthode devant son titre
-    (« ELS · déversement ») ; une vérification de l'âme porte déjà son lieu."""
-    blocs = [b for g in gr for b in g.blocs if b.ok is not None]
-    tab = CO.recap([Groupe("", blocs)], sans)
-    par = {c.key: c for c in R_.checks}
-    for ligne, b in zip(tab.lignes, blocs):
-        c = par.get(b.cle)
-        if c is not None and (c.methode != DV.AME or c.key == M.TORSION_EC3):
-            ligne[1] = f"{COURT['ec3' if c.key == M.TORSION_EC3 else c.methode]} · {M.minuscule(b.titre)}"
-    return tab
-
-
-def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
-    """Ce que les décisions du bureau donnent pour l'AUTRE variante, quand le moteur le calcule (n° 1 η1 plastique,
-    n° 3 Av,y, n° 4 et n° 10 le déversement) — en information, sans le numéro de la décision (NA4 7/7 : un renvoi
-    interne) ; sans les taux, la seule résistance Mb,Rd."""
-    out = []
-    jeu = PA.jeu(el.get("parametres"))
-    a = rv["ame"]
-    lieux = [L for L in a.get("lieux") or [] if (L.get("sans") or {}).get("interaction_plastique") is not None]
-    if lieux and jeu["eta1_ame"] != "plastique" and not sans:
-        L = max(lieux, key=lambda L: L["sans"]["interaction_plastique"])
-        out.append(f"η1 de (7.2) plastique (EN 1993-1-5), en information : {pct_vu(L['sans']['interaction_plastique'], True)} "
-                   f"({M.minuscule(L['nom'])})")
-    e = rv["methodes"].get("ec3")
-    if e:
-        G = e.get("grandeurs") or {}
-        av = G.get("A_v_variante")
-        if av and not sans:
-            out.append(f"Av,y = A − hw·tw, en information : {pct_vu(av['taux'], av['taux'] <= 1)}")
-        D_ = G.get("deversement") or {}
-        info = D_.get("information")
-        if D_.get("cas") == "calcule" and info:
-            taux = "" if sans else f", {pct_vu(info.get('taux'), (info.get('taux') or 0) <= 1)}"
-            out.append(f"Déversement {propre(info['methode'], NORMES['ec3'])}, en information : "
-                       f"Mb,Rd = {EC.milliers(F(info['M_b_Rd'] / 1e6, 1))} kN·m{taux}")
-    return out
-
-
-# (14/12/2026) la FLÈCHE de service, en information, au récapitulatif (réponse du propriétaire : « Oui, au
-# récapitulatif », une ligne sans limite, comme avant le tri) : la flèche que le moteur NOMME (``statique["fleche"]`` :
+# ------------------------------------------------------------------ la flèche et la conclusion
+# (14/12/2026) la FLÈCHE de service, sans limite ni verdict (réponse du propriétaire : « Oui, au récapitulatif ») — depuis le
+# 02/01/2027, une ligne du tableau « Efforts et flèche » de la première page, où elle se voit : la flèche que le moteur NOMME (``statique["fleche"]`` :
 # valeur, L/…, combinaison, x, et la zone — décisions des 14/12 et 15/12/2026 : chaque zone à sa longueur, console et
 # débord à 2 × leur longueur, le plus petit L/…) ; ni limite ni verdict, la même sans les taux ; rien sans flèche du
 # moteur (efforts imposés, flèche nulle). « L/… » et sa base sont le texte de l'ÉCRAN (``profil_mots.rapport_fleche``) ;
 # la valeur aussi (``profil_mots.fleche_mm``, la source unique depuis l'étape 5 du lot DH — avant, une décimale recopiée
 # ici) ; l'abscisse, ``profil_mots.m``.
-FLECHE = "Flèche de service, en information : "
-
-
 def fleche(rv: Dict) -> Optional[str]:
-    """« Flèche de service, en information : 10,0 mm (L/599) sous G + Q, x = 3,00 m » ; « … 10,5 mm (L/383, L = 2 ×
-    2,00 m) sous G + Q, x = 8,00 m » ; None sans flèche du moteur."""
+    """« 10,0 mm (L/599) sous G + Q, x = 3,00 m » ; « 10,5 mm (L/383, L = 2 × 2,00 m) sous G + Q, x = 8,00 m » ; None sans flèche du
+    moteur."""
     fl = (rv.get("statique") or {}).get("fleche")
     if not (fl and fl.get("valeur")):
         return None
@@ -607,34 +610,7 @@ def fleche(rv: Dict) -> Optional[str]:
     # (relecture NA7, 15/12/2026) l'abscisse d'un tenant, comme le nom de la combinaison : « x = 3,00 m » ne se coupe plus
     # en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » ; la ligne ne peut plus se replier qu'après la virgule
     x = f", x{C.NBSP}={C.NBSP}{M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
-    return (f"{FLECHE}{M.fleche_mm(fl)}{C.NBSP}mm{rapport} sous "
-            f"{tenant(fl['combinaison'])}{x}")
-
-
-def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
-    """Les lignes qui ferment le récapitulatif : le taux maximal de chaque méthode quand la note en imprime deux, ce que
-    les décisions du bureau donnent pour l'autre variante, la flèche de service en information (``fleche``), puis
-    « Taux maximal … — dimensionnant : … » ; dans ces deux dernières, le nom de la combinaison d'un tenant (``tenant``,
-    14/12/2026)."""
-    out = []
-    if len(rv["methodes"]) == 2 and not sans:
-        for k, x in rv["methodes"].items():
-            g = R.tete(k, x)
-            if x.get("taux_max") is None or g is None:
-                continue
-            out.append((f"{M.METHODES[k] if k == 'historique' else M.METHODES[k]} : taux maximal "
-                        f"{pct_vu(x['taux_max'], x['statut'] == RE.OK)} — {M.minuscule(titre(g))}", None))
-    out += [(t, None) for t in _decisions(el, rv, sans)]
-    fl = fleche(rv)
-    if fl:
-        out.append((fl, None))
-    dim = nom_dimensionnant(rv, insecable=True)
-    t = taux_barre(rv)
-    niv = niveau(rv)
-    conforme = False if niv == "r" else (True if niv in ("p", "f") else None)
-    if dim:
-        out.append((("Dimensionnant : " if sans or t is None else f"Taux maximal {t} — dimensionnant : ") + dim, conforme))
-    return out
+    return f"{M.fleche_mm(fl)}{C.NBSP}mm{rapport} sous {tenant(fl['combinaison'])}{x}"
 
 
 # (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) une alerte du moteur qui DIT un rapport (le moteur la nomme :
@@ -746,13 +722,13 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     sans = SX.sans_taux(doc_meta)
     R_ = resultat_note(el, r, impression)
     rv = R_.r
-    gr = groupes(R_, sans)
+    gr = CO.reunir(groupes(R_, sans))
     ch = chapitres(R_, sans)
-    n_recap = CO.numeroter(ch, gr)
+    n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
     return Page(
         titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", bandeau=bandeau(el, rv, doc_meta, sans),
         conclusion=conclusion(el, r, rv, sans), vues=VU.vues(el, rv), dessinateur=VU.dessinateur(),
         hypotheses=[sans_pourcentage(SX.masquer(h, True)) if sans else h for h in hypotheses(el, rv)], chapitres=ch, groupes=gr,
-        recap=recap(gr, R_, sans), recap_fin=recap_fin(el, rv, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
-        doc=doc_meta)
+        recap=CO.recap(gr, sans, synthese=True), recap_fin=(), pied=[REFERENCES, NOTATIONS], num_recap=n_recap, doc=doc_meta,
+        synthese=True, donnees=donnees(el, rv))

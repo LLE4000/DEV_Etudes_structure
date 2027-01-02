@@ -32,7 +32,6 @@ from acier.assemblages import une_rangee as UR
 from acier.profiles.designation import ecrite
 
 M = 22                     # marge
-S_DATA = CHARTE.ASM_DONNEES
 
 TITRE = "Assemblage poutre–poutre — doubles cornières d'âme"
 PINCES_COURT = {"S_e1c": "S – e1 cornière (mini)", "S_e2c": "S – e2 cornière, aile B", "S_e1b": "S – e1,b âme portée",
@@ -211,15 +210,7 @@ class Note:
         if len(al) > 3:
             y -= 9
             d.t(M + 9, y, "+ " + str(len(al) - 3) + " autre(s) point(s) signalé(s) — voir le rapport détaillé.", S.f_b, 6.4, S.mut)
-        # en-tête compact : deux lignes d'objets, puis la ligne des efforts
-        y -= 12
-        l1, l2, l3 = self.entete(R)
-        d.t(M, y, d.fit(l1, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= S_DATA * 1.35
-        d.t(M, y, d.fit(l2, S.f_b, S_DATA, W - 2 * M), S.f_b, S_DATA, S.ink)
-        y -= S_DATA * 1.45
-        d.t(M, y, l3, CHARTE.GRAS, S_DATA, S.ink)
-        y -= 6
+        y -= 8                          # (02/01/2027) les données (``entete``) sont au tableau de la colonne grise
         d.line(M, y, W - M, y, mix(S.rule, S.ink, 0.3), 0.6)
         return y - 4
 
