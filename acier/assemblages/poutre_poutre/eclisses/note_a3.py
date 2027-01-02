@@ -7,9 +7,9 @@ Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développem
 que le moteur écrit), sa synthèse, ses schémas (élévation et vue en plan d'une semelle dans la colonne du dessin ; la
 coupe reste au plan de principe), sa notation, de son ``note.py`` le bandeau, la conclusion (avec la résistance du joint
 en flexion), les hypothèses et le plan de principe — la part de l'âme dans les efforts (02/01/2027), et ses COMBINAISONS,
-un chapitre de données quand il y en a plusieurs : les efforts de chacune à l'axe du joint, celui des couvre-joints de chaque semelle et son taux (que la note
-sans les taux tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque vérification nomme la combinaison
-qui la gouverne."""
+un chapitre de données quand il y en a plusieurs : les efforts de chacune à l'axe du joint, celui des couvre-joints de chaque
+semelle et son taux (que la note sans les taux tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque
+vérification nomme la combinaison qui la gouverne."""
 from acier.formats import F
 from acier.assemblages import note_a3 as A3
 from acier.assemblages import ed_saisi as ES

@@ -429,7 +429,8 @@ def chapitre_classe(R_: DV.Resultat) -> Optional[Bloc]:
     if not parois:
         return None
     G = R_.r["methodes"]["ec3"]["grandeurs"]
-    sous = ", ".join(f"{n} = {fmt(G[k] / q)} {u}" for n, k, q, u in (("NEd", "NEd", 1e3, "kN"), ("My,Ed", "MyEd", 1e6, "kNm"), ("Mz,Ed", "MzEd", 1e6, "kNm")) if G.get(k))
+    dits = (("NEd", "NEd", 1e3, "kN"), ("My,Ed", "MyEd", 1e6, "kNm"), ("Mz,Ed", "MzEd", 1e6, "kNm"))
+    sous = ", ".join(f"{n} = {fmt(G[k] / q)} {u}" for n, k, q, u in dits if G.get(k))
     avant = {f["symbole"]: DV.sub(f) for p in parois for f in p[2]}
     rangs = []
     for nom, etat, _avant, ct, lim, classe in parois:

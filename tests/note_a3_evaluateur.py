@@ -208,7 +208,7 @@ def verifier_developpements(nom, developper, cas, chk, sans_formule=frozenset(),
                     # (l'unité telle que l'A3 l'écrit : D.unite — « MPa » du moteur s'imprime « N/mm² », 13/12/2026)
                     un = D.unite(autre.unit)
                     imprime = D.resultat_a3(autre)[:-len(un) - 1] if un else D.resultat_a3(autre)
-                    if terme(val) != imprime:
+                    if terme(val).lstrip("−") != imprime.lstrip("−"):  # (son signe peut être passé dans la formule : D.signee)
                         incoherents.append(f"{nc}/{c.key} : {val[0]} = {terme(val)} dans « {s.nom} », {imprime} sur sa ligne")
             n_subs += prouvees
             # au moins une substitution HORS la ligne du taux — qui n'en est une que si la résistance est positive (une

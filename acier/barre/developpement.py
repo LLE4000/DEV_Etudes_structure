@@ -168,9 +168,7 @@ def sub(f: Dict, nom: Optional[str] = None) -> Sub:
     for k, t in zip(noms, f["termes"]):
         nd = W.decimales_terme(t)
         vals[k] = (notation(t["symbole"]), t["valeur"]) if nd is None else (notation(t["symbole"]), t["valeur"], nd)
-    s = Sub(nom or notation(f["symbole"]), expression, vals, f["resultat"], D.unite(f.get("unite") or ""))
-    t, v = D.signes(expression, vals)                            # (« × (−139,3) », « 0 − 106,6 » ; la forme littérale reste la formule)
-    return s if t == expression else D.SubLit(s.nom, t, v, s.res, s.unit, s.nd, D._litteral(s))
+    return D.signee(Sub(nom or notation(f["symbole"]), expression, vals, f["resultat"], D.unite(f.get("unite") or "")))
 
 
 def _cle(s: Sub) -> tuple:

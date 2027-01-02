@@ -5,108 +5,188 @@ d'un boulon, les épaisseurs requises, l'appui, les limites — sont celles de `
 des boulons (en information) : ``developpement_tiges.py``.
 
 Les grandeurs sont celles du moteur (``R.pire_tige``, ``R.pire_section``, ``R.console``, ``R.pire_appui``,
-``R.plaque``…). Par leur valeur, avec ce qui les a produites : l'effort de chaque boulon (la répartition élastique), le
-bras m jusqu'à l'appui le plus proche, le moment de la bande comprimée en console (la pression de la répartition, chaque
-paroi reprenant celle qui lui est la plus proche), l'effort tranchant d'un boulon et ses pinces dans sa direction, les
-épaisseurs requises (balayage de tp).
+``R.plaque``…), chacune avec sa ligne de calcul, imprimée avant celle qui la reprend (02/01/2027) ; l'appui et la traction des
+boulons : ``developpement_appui.py``. Par leur valeur, avec ce qui les a produites : la longueur d'une console (le partage de la
+pression entre les parois), les arcs entre boulons d'une couronne, les épaisseurs requises (balayage de tp).
 
-COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur, tenues par la ligne qui les emploie) : la
-largeur de plaque L de la face d'une section (bp ou lp selon son orientation) — tenue par b ; le moment ΣT·m de la
-section (les boulons qui tirent devant la face) — tenu par M et σ ; la contrainte σ et τ d'une section (``_sigma_vm``)
-— tenues par σVM."""
+COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur, tenues par la ligne qui les emploie) : les distances d'un
+boulon à son appui, au bord de la platine et à ses voisins, et la direction qui les porte — tenues par m, ex, elat, s, e1, e2,
+p1 et p2 ; la largeur de plaque de la face d'une section (bp ou lp selon son orientation) — tenue par b ; le moment ΣT·m d'une
+section ou d'une bande — tenu par σ ; la contrainte σ et τ d'une section (``_sigma_vm``) — tenues par σVM."""
+import math
+
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Limite, Sub, SubFixe, valeur
+from acier.note_a3.developpement import Limite, SubFixe
 from acier.assemblages import developpement_briques as B
 from .. import developpement as PC
+from .. import developpement_appui as AP
 from .. import developpement_tiges as TG
 from .. import composants as CP
+from .. import geometrie as GE
+from . import console as CS
 
-kn = TG.kn
+
+def _termes(R, *ts):
+    """Les termes communs des distances : la platine, le cordon, et les coordonnées des boulons ``ts``, à leur numéro."""
+    v = dict(bp=("bp", R.u.bp_u), lp=("lp", R.u.lp_u), a=("a", R.u.a_w), d0=("d0", R.d0))
+    for k, t in enumerate(ts):
+        v.update({a + str(k): (a + str(t["i"] + 1), t[a]) for a in "xy"})
+    return v
 
 
-def _rangee(t):
-    """Le tronçon en T d'un boulon (``moteur.etat`` : ``tstub_rangee`` sur une rangée d'un boulon), au format d'une
-    rangée de la vérification complète (``PC.longueurs``, ``PC.troncon``)."""
-    return dict(t["ts"], liste=[dict(e_lat=t["e_lat"], s_min=t["s_min"], s_deux=t["s_deux"])], cap=t["cap"],
-                dit_s="Σs : les arcs jusqu'aux deux boulons voisins, au bord de la platine (cône autour du rond)" if t["cercle"]
-                else "Σs : les entraxes de part et d'autre, boulon du milieu")
+def _geo(R, t):
+    """Les distances d'un boulon à son appui le plus proche, au bord de la platine et à son voisin (``moteur.compute``), ce que
+    ``PC.longueurs`` en lit, et ce que la ligne « où » dit de l'appui."""
+    a, lignes = t["appui"], []
+    (nx, ny), L = (a["nx"], a["ny"]), a["L"]
+    proche = min((o for o in R.tiges if o is not t), key=lambda o: math.hypot(t["x"] - o["x"], t["y"] - o["y"]), default=t)
+    v = _termes(R, t, proche)
+    v.update(x=v["x0"], y=v["y0"], L=("L", L), ux=("ux", nx), uy=("uy", ny))
+
+    def pose(nom, i, gabarit, res, unit="mm"):
+        lignes.append(AP.ecrit(nom, gabarit, v, res, unit))
+        v[i] = (nom, res)
+    dit = a["face"]
+    if t["coin"] or t["cercle"]:                   # jusqu'à l'angle d'un rectangle, ou jusqu'au cercle d'un rond
+        cx, cy = (a["px"] - L / 2 * nx, a["py"] - L / 2 * ny) if t["cercle"] else (a["px"], a["py"])
+        q = "c" if t["cercle"] else "a"
+        v.update(cx=("x" + q, cx), cy=("y" + q, cy))
+        pose("d", "d", "sqrt((x - cx)**2 + (y - cy)**2)" + (" - L/2" if t["cercle"] else ""), a["d"])
+        pose("m", "m", "d" + AP.CORDON, t["m"])
+        dit += " (" + ("centre" if t["cercle"] else "angle") + " en " + AP.point(cx, cy) + (", L = D = " + D.fmt(L) + " mm" if t["cercle"] else "") + ")"
+        if min(abs(nx), abs(ny)) > 1e-12:
+            rayon = "d + L/2" if t["cercle"] else "d"
+            for k, n in (("x", nx), ("y", ny)):
+                pose("u" + k, "u" + k, "(" + k + " - c" + k + ")/" + ("(" + rayon + ")" if t["cercle"] else rayon), n, "")
+    else:
+        k = "x" if abs(nx) > 0.5 else "y"
+        v["f"] = (k + "f", a["p" + k])
+        pose("m", "m", "abs(" + k + " - f)" + AP.CORDON, t["m"])
+        dit += " (" + k + "f = " + D.fmt(a["p" + k]) + " mm, L = " + D.fmt(L) + " mm)"
+    pose("ex", "ex", AP.sortie(R.u, v, nx, ny)[1], t["e_perp"])
+    pose("elat", "el", min(AP.sortie(R.u, v, -ny, nx, "uy", "ux"), AP.sortie(R.u, v, ny, -nx, "uy", "ux"))[1], max(t["e_lat"], 0.0))
+    if proche is not t:
+        droit = next((k for k, o in (("x", "y"), ("y", "x")) if abs(t[o] - proche[o]) < 1e-9), None)
+        pose("s", "s", "abs(" + droit + "0 - " + droit + "1)" if droit else "sqrt((x0 - x1)**2 + (y0 - y1)**2)", t["s_min"])
+    if t["s_deux"] != CP.INF and t["cercle"]:
+        lignes.append(D.Texte("Σs = " + D.fmt(t["s_deux"]) + " mm : les arcs jusqu'aux deux boulons voisins, au bord de la platine (cône autour du rond)"))
+        v["d2"] = ("Σs", t["s_deux"])
+    elif t["s_deux"] != CP.INF:                    # le voisin de part et d'autre, le long de la face
+        k = "y" if abs(nx) > 0.5 else "x"
+        rangee = sorted((o for o in R.tiges if not o["coin"] and o["appui"]["face"] == a["face"]
+                         and abs(nx * (o["x"] - t["x"]) + ny * (o["y"] - t["y"])) < R.d0), key=lambda o: o[k])
+        i = next(i for i, o in enumerate(rangee) if o is t)
+        v.update(g0=(k + str(rangee[i - 1]["i"] + 1), rangee[i - 1][k]), g1=(k + str(rangee[i + 1]["i"] + 1), rangee[i + 1][k]))
+        pose("Σs", "d2", "abs(g0 - g1)", t["s_deux"])
+    groupes = [(1, "el", "s" if proche is not t else "", "d2" if t["s_deux"] != CP.INF else "")]
+    return (lignes, v, groupes, "m" if t["coin"] else "L/2 + m", ""), dit
+
+
+def _von_mises(v, b, sig, tau, svm):
+    """σ, τ et σVM d'une bande de largeur ``b`` (un gabarit) sous l'effort T et le moment M de ``v``."""
+    v = dict(v, s=("σ", sig), t=("τ", tau))
+    return [AP.ecrit("σ", "6*M*1e6/(" + b + "*tp**2)", v, sig, "N/mm²"), AP.ecrit("τ", "T*1000/(" + b + "*tp)", v, tau, "N/mm²"),
+            AP.ecrit("σVM", "sqrt(s**2 + 3*t**2)", v, svm, "N/mm²")]
 
 
 def _ptl(R, c):
     u, t = R.u, R.pire_tige
-    rg = _rangee(t)
-    q = ""
+    (geo, dit), rg = _geo(R, t), t["ts"]
+    ou = "Boulon " + str(t["i"] + 1) + ", sa traction T (" + D.renvoi(AP.CLE) + "), contre son appui le plus proche : " + dit
     if R.elastique:
-        lignes = PC.longueurs(rg, q)
-        b, tp, T = 2.0 * t["leff1"], u.tp_u, t["T"]
-        lignes += [Sub("σ", "6*T*1000*m/(b*tp**2)", dict(T=("T", T), m=("m", t["m"]), b=("2·Σleff,1", b), tp=("tp", tp)),
-                       t["sig"], "N/mm²"),
-                   Sub("τ", "T*1000/(b*tp)", dict(T=("T", T), b=("2·Σleff,1", b), tp=("tp", tp)), t["tau"], "N/mm²"),
-                   Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", t["sig"]), t=("τ", t["tau"])), t["svm"], "N/mm²")]
-        ou = "Boulon " + str(t["i"] + 1) + " : bande 2·Σleff,1 (charnière du tronçon en T) fléchie sur le bras m"
-        return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "σVM", "(fy/γM0)"))
-    lignes, sym = PC.troncon(rg, u.tp_u, R.fy_p, u.gamma_M0, R.Ft_anc, R.As, R.d_a, u.t_g, q)
-    ou = "Boulon " + str(t["i"] + 1) + " contre son appui le plus proche"
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "T", sym))
+        lignes, v = PC.longueurs(geo, rg)
+        v.update(T=("T", t["T"]), tp=("tp", u.tp_u), M=("M", t["T"] * t["m"] / 1e3))
+        lignes += [AP.ecrit("M", "T*m/1000", v, v["M"][1], "kNm"), *_von_mises(v, "2*l1", t["sig"], t["tau"], t["svm"])]
+        return D.Developpement(c.key, ou + " ; bande de 2·Σleff,1 (charnière du tronçon en T)", lignes,
+                               D.fin(c, "Boulon le plus sollicité", "σVM", "(fy/γM0)"))
+    lignes, sym = PC.troncon(R, geo, rg)
+    return D.Developpement(c.key, ou, PC.ancrage(R) + lignes, D.fin(c, "Boulon le plus sollicité", "T", sym))
 
 
 def _pts(R, c):
     u, s = R.u, R.pire_section
-    tp = u.tp_u
-    lignes = []
-    idx = list(s["idx"])
-    T = [R.tiges[i]["T"] for i in idx]
-    vals, termes = {}, []
-    for k, (Ti, mi) in enumerate(zip(T, s["m"])):
-        vals["T" + str(k)] = ("T" + str(idx[k] + 1), Ti)
-        vals["m" + str(k)] = ("m" + str(idx[k] + 1), mi)
-        termes.append("T" + str(k) + "*m" + str(k))
-    lignes.append(Sub("M", "(" + " + ".join(termes) + ")/1000", vals, s["M"], "kNm"))
-    if s.get("n") is not None:
-        lignes.append(PC.largeur_section(s, u))
-    else:
-        lignes.append(Sub("b", "min(bp, lp, L + 2*m)", dict(bp=("bp", u.bp_u), lp=("lp", u.lp_u), L=("2·R", s["L"]),
-                                                            m=("m", s["m_max"])), s["b"], "mm"))
-    if R.elastique:
-        sig = 6.0 * s["M"] * 1e6 / (s["b"] * tp ** 2)
-        tau = s["V"] * 1e3 / (s["b"] * tp)
-        lignes += [Sub("σ", "6*M*1e6/(b*tp**2)", dict(M=("M", s["M"]), b=("b", s["b"]), tp=("tp", tp)), sig, "N/mm²"),
-                   Sub("τ", "V*1000/(b*tp)", dict(V=("ΣT", s["V"]), b=("b", s["b"]), tp=("tp", tp)), tau, "N/mm²"),
-                   Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", sig), t=("τ", tau)), s["svm"], "N/mm²")]
-        fin = D.fin(c, "Section au nu", "σVM", "(fy/γM0)")
-    else:
-        lignes.append(PC.mpl_section(s, tp, R.fy_p, u.gamma_M0))
-        fin = D.fin(c, "Section au nu", "M", "Mpl")
-    ou = ("« " + s["nom"] + " » : boulon" + ("s " if len(idx) > 1 else " ") + ", ".join(str(i + 1) for i in idx)
-          + " devant elle (diffusion à 45°)")
-    return D.Developpement(c.key, ou, lignes, fin)
+    ts, bras, lignes, noms = [R.tiges[i] for i in s["idx"]], [], [], {}
+    if s.get("n") is not None:                     # une face : bras perpendiculaire
+        k = "x" if abs(s["n"][0]) > 0.5 else "y"
+        f = s["p0"][0 if k == "x" else 1]
+        dit = " (" + k + "f = " + D.fmt(f) + " mm), L = " + D.fmt(s["L"]) + " mm"
+    else:                                          # la tangente d'un rond, devant un seul boulon
+        (geo, _v, _g, _p, _d), dit = _geo(R, ts[0])
+        lignes, dit = geo[:2], " : " + dit
+    for t, m in zip(ts, s["m"]):
+        i, cle = str(t["i"] + 1), round(m, 6)
+        if cle not in noms:
+            noms[cle] = ("m" + (i if len({round(x, 6) for x in s["m"]}) > 1 else ""), m)
+            if not lignes or s.get("n") is not None:
+                lignes.append(AP.ecrit(noms[cle][0], "abs(p - f)" + AP.CORDON, dict(_termes(R), p=(k + i, t[k]), f=(k + "f", f)), m))
+        bras.append((1, ("T" + i, t["T"]), noms[cle]))
+    lignes += PC.section(R, s, bras, None if s.get("n") is not None else "bp, lp")
+    ou = ("« " + s["nom"] + " »" + dit + " ; boulon" + ("s " if len(ts) > 1 else " ") + AP.noms(R, ts) + " devant elle, "
+          + ("leurs tractions" if len(ts) > 1 else "sa traction")
+          + " T (" + D.renvoi(AP.CLE) + "), diffusion à 45°")
+    if not R.elastique:
+        return D.Developpement(c.key, ou, lignes, D.fin(c, "Section au nu", "M", "Mpl"))
+    sig, tau = 6.0 * s["M"] * 1e6 / (s["b"] * u.tp_u ** 2), s["V"] * 1e3 / (s["b"] * u.tp_u)
+    v = {f"T{j}": T for j, (_n, T, _m) in enumerate(bras)}
+    if len(bras) > 1:
+        lignes.append(AP.ecrit("ΣT", " + ".join(v), v, s["V"], "kN"))
+    v = dict(M=("M", s["M"]), b=("b", s["b"]), tp=("tp", u.tp_u), T=("ΣT", s["V"]) if len(bras) > 1 else bras[0][1])
+    return D.Developpement(c.key, ou, lignes + _von_mises(v, "b", sig, tau, s["svm"]), D.fin(c, "Section au nu", "σVM", "(fy/γM0)"))
 
 
 def _pc(R, c):
     k = R.console
-    ou = ("mEd = ∫p·t dt sur la console au nu de « " + k["nom"] + " » : p au nu " + D.fmt(k["p0"]) + " N/mm², L = "
-          + D.fmt(k["L"]) + " mm ; chaque paroi reprend la pression la plus proche")
-    return D.Developpement(c.key, ou, [PC._mrd_console(R, c)], D.fin(c, "Platine comprimée", "mEd", "mRd"))
+    e = k["L"] if R.plein else 0.0                 # la longueur portée par l'aire d'appui, depuis la face
+    for a, b in sorted(x for r in R.A_bandes_rects for x in [CS._segment_rayon(k["ox"], k["oy"], k["nx"], k["ny"], GE.rect(*r))] if x):
+        e = max(e, min(b, k["L"])) if a <= e + 1e-6 else e
+    rond = next((r["R"] for r in R.sources if r["nom"] == k["nom"] and r["kind"] == "cercle"), 0.0)
+    ou = ("Console au nu de « " + k["nom"] + " » " + AP.point(k["ox"], k["oy"]) + ", L = " + D.fmt(k["L"]) + " mm jusqu'au bord de la "
+          "platine ou au partage avec la paroi voisine"
+          + (", rayon R = " + D.fmt(rond) + " mm, direction n = " + AP.point(k["nx"], k["ny"]) if rond else "") + " : mEd = ∫p·s ds, pression de la "
+          "répartition élastique (" + D.renvoi(AP.CLE) + ")")
+    lignes = [] if R.plein else [AP.ecrit("e", "min(L, c)", dict(L=("L", k["L"]), c=("c", R.c)), e)] if abs(e - min(k["L"], R.c)) < 1e-6 else \
+        [D.Texte("e = " + D.fmt(e) + " mm, largeur de l'aire d'appui le long de cette bande")]
+    return D.Developpement(c.key, ou, lignes + AP.console(R, e, k["ox"], k["oy"], k["nx"], k["ny"], c.Ed, rond, nom="L" if R.plein else "e")
+                           + [PC._mrd_console(R, c)], D.fin(c, "Platine comprimée", "mEd", "mRd"))
 
 
 def _pb(R, c):
     u, a = R.u, R.pire_appui
-    d0 = ("d0", R.d0)
-    ab_t, ab_v = ["e1/(3*d0)"], dict(e1=("e1", a["e1"]), d0=d0, fub=("fub", R.f_ub), fu=("fu", R.fu_p))
-    if a["p1"] != CP.INF:
-        ab_t.append("p1/(3*d0) - 0.25")
-        ab_v["p1"] = ("p1", a["p1"])
-    k1_t, k1_v = ["2.8*e2/d0 - 1.7"], dict(e2=("e2", a["e2"]), d0=d0)
-    if a["p2"] != CP.INF:
-        k1_t.append("1.4*p2/d0 - 1.7")
-        k1_v["p2"] = ("p2", a["p2"])
-    lignes = [Sub("αb", "max(0, min(" + ", ".join(ab_t + ["fub/fu", "1"]) + "))", ab_v, a["ab"], ""),
-              Sub("k1", "max(0, min(" + ", ".join(k1_t + ["2.5"]) + "))", k1_v, a["k1"], ""),
-              Sub("Fb,Rd", "k1*ab*fu*d*tp/g/1000", dict(k1=("k1", a["k1"]), ab=("αb", a["ab"]), fu=("fu", R.fu_p),
-                                                         d=("d", R.d_a), tp=("tp", u.tp_u), g=("γM2", u.gamma_M2)), c.Rd, "kN")]
-    ou = ("Boulon " + str(a["i"] + 1) + ", le plus cisaillé : pinces et entraxes pris dans la direction de son effort "
-          "(V partagé, torsion autour du centre du groupe, frottement déduit)")
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus cisaillé", "Fv,Ed", "Fb,Rd"))
+    t, d0 = R.tiges[a["i"]], R.d0
+    F = math.hypot(t["vx"], t["vy"])
+    ux, uy = t["vx"] / F, t["vy"] / F
+    lignes, memes = TG.v_boulon(R, t, "Fv,Ed")
+
+    def devant(o):                                 # (le long de l'effort, en travers)
+        dx, dy = o["x"] - t["x"], o["y"] - t["y"]
+        return dx * ux + dy * uy, -dx * uy + dy * ux
+    autres = [(o, *devant(o)) for o in R.tiges if o is not t]
+    p1 = min((x for x in autres if x[1] > 1e-9 and abs(x[2]) < d0), key=lambda x: x[1], default=None)
+    p2 = min((x for x in autres if abs(x[1]) < d0 and abs(x[2]) > 1e-9), key=lambda x: abs(x[2]), default=None)
+    v = dict(_termes(R, t, *(x[0] for x in (p1, p2) if x)), fub=("fub", R.f_ub), fu=("fu", R.fu_p), ux=("ux", ux), uy=("uy", uy), d=("d", R.d_a),
+             tp=("tp", u.tp_u), g=("γM2", u.gamma_M2), **memes)
+    v.update(x=v["x0"], y=v["y0"])
+
+    def pose(nom, i, gabarit, res, unit="mm"):
+        lignes.append(AP.ecrit(nom, gabarit, v, res, unit))
+        v[i] = (nom, res)
+    if min(abs(ux), abs(uy)) > 1e-12:              # un effort oblique : sa direction
+        pose("ux", "ux", "Vx/F", ux, "")
+        pose("uy", "uy", "Vy/F", uy, "")
+    droit = "x" if abs(uy) < 1e-12 else "y" if abs(ux) < 1e-12 else ""
+    pose("e1", "e1", AP.sortie(u, v, ux, uy)[1], a["e1"])
+    if p1:
+        pose("p1", "p1", f"abs({droit}1 - {droit}0)" if droit else "(x1 - x0)*ux + (y1 - y0)*uy", a["p1"])
+    pose("e2", "e2", min(AP.sortie(u, v, -uy, ux, "uy", "ux"), AP.sortie(u, v, uy, -ux, "uy", "ux"))[1], a["e2"])
+    if p2:
+        k, o = "2" if p1 else "1", "y" if droit == "x" else "x"
+        travers = f"(y{k} - y0)*ux - (x{k} - x0)*uy" if p2[2] > 0 else f"(x{k} - x0)*uy - (y{k} - y0)*ux"
+        pose("p2", "p2", f"abs({o}{k} - {o}0)" if droit else travers, a["p2"])
+    pose("αb", "ab", "max(0, min(e1/(3*d0), " + ("p1/(3*d0) - 0.25, " if p1 else "") + "fub/fu, 1))", a["ab"], "")
+    pose("k1", "k1", "max(0, min(2.8*e2/d0 - 1.7, " + ("1.4*p2/d0 - 1.7, " if p2 else "") + "2.5))", a["k1"], "")
+    pose("Fb,Rd", "Fb", "k1*ab*fu*d*tp/g/1000", c.Rd, "kN")
+    return D.Developpement(c.key, "Boulon " + str(a["i"] + 1) + " : pinces et entraxes pris dans la direction de son effort", lignes,
+                           D.fin(c, "Boulon le plus cisaillé", "Fv,Ed", "Fb,Rd"))
 
 
 def _tpq(R, c):
@@ -128,15 +208,7 @@ def _tvn(R, c):
     return TG.tvn(R, c, complet=False)
 
 
-def _ncp(R, c):
-    """N ≤ fjd·Aeff, l'aire de la bande c (``R.A_bandes``) : celle de la vérification complète, sauf avec « Toute la platine »."""
-    lignes = [PC._c(R), valeur("Aeff", R.A_bandes, "mm²"),
-              Sub("NRd", "f*A/1000", dict(f=("fjd", R.fjd), A=("Aeff", R.A_bandes)), c.Rd, "kN")]
-    return D.Developpement(c.key, "Compression centrée ; Aeff : parois élargies de c, découpées par la platine", lignes,
-                           D.fin(c, "Béton d'appui", "NEd", "NRd"))
-
-
-DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=_ncp)
+DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=PC._ncp)
 
 
 def developpement(R, c):

@@ -93,8 +93,8 @@ def ranger(page, ouvrir, style=None):
     14/12/2026 : les espaces ne se resserrent que de ce qu'il faut. La même règle pour toutes les notes :
 
     1. la mise en page ordinaire (``AIR``) ;
-    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne ; ``Page.synthese`` : moins d'une colonne) et que la mise en page la plus serrée
-       (``AIR_SERRE`` : les espaces seulement) retire cette page à la note, le PLUS GRAND air de la suite ``AIRS``
+    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne ; ``Page.synthese`` : moins d'une colonne) et que la mise en
+       page la plus serrée (``AIR_SERRE`` : les espaces seulement) retire cette page à la note, le PLUS GRAND air de la suite ``AIRS``
        (0,9 … 0,2) qui la retire encore (``_resserrer``) ; sinon, la mise en page ordinaire reste ;
     3. si, dans la mise en page retenue, le récapitulatif passerait d'une page à la suivante (la dernière page n'en
        porterait que la fin et la conclusion), il ne se coupe pas : il passe ENTIER sur la dernière page, avec la

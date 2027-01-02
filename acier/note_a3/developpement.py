@@ -58,7 +58,7 @@ from acier.note_a3.taux import pct_vu
 
 __all__ = ["Sub", "SubFixe", "SubSaisie", "SubEcart", "SubHorsEchelle", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
            "Directions", "Fin", "Developpement", "Limite", "valeur", "saisie", "decimales_saisie", "fin", "renvoi", "colonnes", "resultat_a3",
-           "unite", "substitutions", "developpements", "fmt"]
+           "signee", "evaluer", "juste", "unite", "substitutions", "developpements", "fmt"]
 
 
 @dataclass
@@ -229,6 +229,25 @@ def signes(template: str, vals: dict) -> tuple:
         t = re.sub(r"(?<=[*/])" + k + r"(?![A-Za-z0-9_])", "(" + k + ")", t)
     v = {k: x for k, x in v.items() if re.search(r"(?<![A-Za-z0-9_])" + k + r"(?![A-Za-z0-9_])", t)}
     return t, v
+
+
+def signee(s):
+    """La ligne ``s``, ses termes négatifs écrits par ``signes`` ; sa forme littérale reste celle de la formule."""
+    t, v = signes(s.template, s.vals)
+    return replace(s, vals=v) if t == s.template else SubLit(s.nom, t, v, s.res, s.unit, s.nd, getattr(s, "lit", "") or _litteral(s))
+
+
+def evaluer(template, valeurs) -> float:
+    """La valeur d'un gabarit du code, ses identifiants pris dans ``valeurs``."""
+    return eval(template, {"__builtins__": {}}, dict(valeurs, sqrt=math.sqrt, pi=math.pi, min=min, max=max, abs=abs))  # noqa: S307
+
+
+def juste(s) -> bool:
+    """La formule de la ligne ``s``, sur ses valeurs exactes, redonne son résultat."""
+    try:
+        return abs(evaluer(s.template, {k: x[1] for k, x in s.vals.items()}) - s.res) <= 1e-7 * max(1.0, abs(s.res))
+    except (NameError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+        return False
 
 
 def valeur(nom, res, unit="", nd=None):

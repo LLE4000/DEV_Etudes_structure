@@ -17,6 +17,8 @@ import math
 from itertools import product
 from typing import Callable, Dict, Iterator, List, Optional
 
+from acier.note_a3 import developpement as D
+
 from . import ec3_ame as EA
 from . import ec3_classe as CL
 from . import ec3_section as SEC
@@ -47,7 +49,8 @@ SIGMA_M = {}
 for _c, _p, _e in product((False, True), repeat=3):
     SIGMA_M[_c, _p, _e] = f"n_sigma_M{'C' * _c}{'f' * _p}{'P' * _e}"
     _bas = "phi*" * _p + "W" + "*PE" * _e
-    GABARITS[SIGMA_M[_c, _p, _e]] = (("C",) * _c + ("M",) + ("phi",) * _p + ("W",) + ("PE",) * _e, "C*" * _c + "M*1e3/" + (f"({_bas})" if _p or _e else _bas), 1)
+    GABARITS[SIGMA_M[_c, _p, _e]] = (("C",) * _c + ("M",) + ("phi",) * _p + ("W",) + ("PE",) * _e,
+                                     "C*" * _c + "M*1e3/" + (f"({_bas})" if _p or _e else _bas), 1)
 TEXTE = "texte"                   # un « bloc » qui n'est qu'une phrase (``termes`` vide) : elle dit la valeur d'un terme
 # un terme que la formule nomme autrement que la ligne qui le calcule : la formule prend ce nom-là
 AUTRES_NOMS = {"a_615": {"σ_z": "σ_z,Ed", "τ": "τ_Ed"}, "e_N_cr_T": {"I_w": "I_ω"}}
@@ -75,11 +78,7 @@ def _juste(f: Dict) -> bool:
     if f["gabarit"] == TEXTE:
         return True
     noms, expression, _nd = GABARITS.get(f["gabarit"]) or FO.GABARITS[f["gabarit"]]
-    v = dict(zip(noms, (t["valeur"] for t in f["termes"])), sqrt=math.sqrt, pi=math.pi, min=min, max=max)
-    try:
-        return abs(eval(expression, {"__builtins__": {}}, v) - f["resultat"]) <= 1e-7 * max(1.0, abs(f["resultat"]))  # noqa: S307 — gabarits du module
-    except (TypeError, ZeroDivisionError, ValueError):            # (une donnée qui manque : pas de ligne)
-        return False
+    return D.juste(D.Sub("", expression, {n: ("", t["valeur"]) for n, t in zip(noms, f["termes"])}, f["resultat"]))
 
 
 def _sigma_M(a: str, s: Dict, M: float, val: float, C: float, phi: float, PE: float = 1.0) -> Dict:
@@ -193,7 +192,8 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
         yield _phrase(sym, val, f"z_j = {EC.nombre(val)} mm : z_s − 0,5·∫z·(y² + z²)dA/I_y, du centre de gravité vers la semelle comprimée.")
     elif sym in ("M_cr,0", "M_cr,c"):
         if sym == "M_cr,0":
-            yield _f(sym, "n_M_cr0", [ligne("N_cr,z", "kN"), de("Iw", 6, "I_ω", "cm⁶"), de("Iz", 4, "I_z", "cm⁴"), _t("G", 81000.0), de("It", 4, "I_t", "cm⁴")],
+            yield _f(sym, "n_M_cr0", [ligne("N_cr,z", "kN"), de("Iw", 6, "I_ω", "cm⁶"), de("Iz", 4, "I_z", "cm⁴"), _t("G", 81000.0),
+                                      de("It", 4, "I_t", "cm⁴")],
                      val, "kN·m")
         yield _phrase(sym, val, "M_cr,0 : moment constant ; M_cr,c : charges au centre de cisaillement (solveur de déversement).", "M_cr,0", "M_cr,c")
     # ---- une section de classe 4
@@ -213,7 +213,8 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
             yield _phrase(sym, val, f"Paroi entièrement efficace : {sym} = 1.")
         yield _f(sym, "n_egal", [_t("ρ", val)], val)
     elif f["symbole"] == "A_eff" and sym[:2] in ("n_", "c_"):
-        yield _phrase(sym, val, "n : le nombre de parois ; c : leur largeur droite (c/t de la classe).", *(t["symbole"] for t in f["termes"] if t["symbole"][:2] in ("n_", "c_")))
+        yield _phrase(sym, val, "n : le nombre de parois ; c : leur largeur droite (c/t de la classe).",
+                      *(t["symbole"] for t in f["termes"] if t["symbole"][:2] in ("n_", "c_")))
     # ---- un raidisseur : l'âme participante de chaque côté
     elif sym in ("l_g", "l_d"):
         e = math.sqrt(235.0 / (lus.get("f_y,w") or lus.get("f_y,d") or math.inf))
@@ -241,11 +242,13 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
         yield _f(sym, "n_moins", [_t("h", s["h"], "mm"), de("z_g", 0, "z_g", "mm")], val, "mm")
     elif sym in ("z", "S_f"):
         h, tf = _t("h", s.get("h"), "mm"), _t("t_f", s.get("tf"), "mm")
-        yield _f(sym, "n_S", [_t("b_f", s.get("b"), "mm"), tf, h], val, "cm³") if sym == "S_f" else _f(sym, "n_z" if val > 0 else "n_z_moins", [h, tf], val, "mm")
+        yield (_f(sym, "n_S", [_t("b_f", s.get("b"), "mm"), tf, h], val, "cm³") if sym == "S_f"
+               else _f(sym, "n_z" if val > 0 else "n_z_moins", [h, tf], val, "mm"))
         for cote in ("haut", "bas"):
             n = EA.niveaux_semelle(s, cote)
             v, tf = _t("v", abs(n["z_moyen"]) + n["tf"] / 2.0, "mm"), _t("t_f", n["tf"], "mm")
-            yield _f(sym, "n_S_v", [_t("b_f", n["bf"], "mm"), tf, v], val, "cm³") if sym == "S_f" else _f(sym, "n_v" if val > 0 else "n_v_moins", [v, tf], val, "mm")
+            yield (_f(sym, "n_S_v", [_t("b_f", n["bf"], "mm"), tf, v], val, "cm³") if sym == "S_f"
+                   else _f(sym, "n_v" if val > 0 else "n_v_moins", [v, tf], val, "mm"))
 
 
 def classement(R) -> List[tuple]:
@@ -263,7 +266,8 @@ def classement(R) -> List[tuple]:
     for p in cl["parois"]:
         lim = blocs.get((p.get("limite") or {}).get("formule"))
         if lim:                                                   # (« 9·ε », jamais « k·ε »)
-            lim = dict(lim, termes=[dict(t, symbole=EC.nombre(t["valeur"])) if t["symbole"] == "k" else t for t in lim["termes"]], tient=p["classe"] <= p["limite"]["classe"])
+            lim = dict(lim, termes=[dict(t, symbole=EC.nombre(t["valeur"])) if t["symbole"] == "k" else t for t in lim["termes"]],
+                       tient=p["classe"] <= p["limite"]["classe"])
         lus = {t["symbole"] for t in lim["termes"]} if lim else set()
         avant = [blocs[k] for k in ("eps", "eps_f", "eps_w", f"alpha_{p['role']}", f"psi_{p['role']}") if k in blocs and blocs[k]["symbole"] in lus]
         out.append((p["nom"], p["etat"], avant, _f("c/t", "n_quotient", [_t("c", p["c"], "mm"), _t("t", p["t"], "mm")], p["c_t"]), lim, p["classe"]))
@@ -307,7 +311,8 @@ def completer(R) -> None:
             seules = [n for n in ("τ_z", "τ_y") if par(n)]
             if f["gabarit"] == "sigma_eq" and len(seules) == 1:   # (un seul effort tranchant : τ est le sien)
                 noms["τ"] = seules[0]
-            f = dict(f, termes=[dict(t, symbole=EC.nombre(t["valeur"]) if t["symbole"] == "k" else noms.get(t["symbole"], t["symbole"])) for t in f["termes"]])
+            f = dict(f, termes=[dict(t, symbole=EC.nombre(t["valeur"]) if t["symbole"] == "k" else noms.get(t["symbole"], t["symbole"]))
+                                for t in f["termes"]])
             for t in f["termes"]:
                 cle = t["symbole"], t["valeur"]
                 if cle in ici or t["symbole"] in ici or f["gabarit"] == "n_egal" and cle in ecrites:     # (l'égalité reprise la nomme)

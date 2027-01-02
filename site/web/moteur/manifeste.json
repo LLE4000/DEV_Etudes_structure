@@ -1,6 +1,6 @@
 {
  "pyodide": "vendor/pyodide-0.29.5",
- "sha256": "23dcc18a336a98170557dcd1f4cd86717eb097a2d4fac5033f71a1bf7f7b3ce2",
+ "sha256": "e1b9123764845c9b3e81a92b7808a98c3a4631054b3a508209abc464c8040075",
  "fichiers": [
   "acier/__init__.py",
   "acier/assemblages/__init__.py",
@@ -527,10 +527,10 @@
   "soudures"
  ],
  "note": {
-  "sha256": "7f2c8f94cd007a621af814c28bc2dd1ef171cf8e1ef56c6e86936bfef0399784",
-  "octets": 2284219,
+  "sha256": "1cdb00a918615c20a2a6e942ecdd823c98f902c9d74fe2454b229bc56294eb27",
+  "octets": 2298819,
   "reportlab": "5.1.0",
-  "fichiers": 149,
+  "fichiers": 150,
   "modules": [
    "age",
    "armatures",
@@ -584,5 +584,5 @@
   "soudures": "525de68bd1eaaac7",
   "taux": "a2f0d0b7f9a81c34"
  },
- "version": "3f21017bf03ee1da"
+ "version": "fbbafb951944dbf5"
 }

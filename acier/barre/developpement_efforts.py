@@ -76,6 +76,11 @@ class Somme:
         self.gabarit += ((" + " if signe > 0 else " - ") if self.gabarit else ("" if signe > 0 else "-")) + gabarit
         return self
 
+    @property
+    def seule(self) -> bool:
+        """Une valeur seule, sans opération : rien à calculer."""
+        return self.gabarit.lstrip("-").isidentifier()
+
     def sub(self, res, unite, autour="{}") -> Sub:
         return Sub("", autour.format(self.gabarit) if self.gabarit else None, self.vals, res, unite)
 
@@ -158,7 +163,8 @@ class Statique:
             return None
         x0, tr = v.get("x"), v.get("troncon") or [0.0, self.L]
         if genre == "N":
-            return next((("N", x, c) for x, c in (*((x, "d") for x in [0.0] + C.bornes_N), (x0 or 0.0, "d"), (x0 or 0.0, "g")) if egal(C.N_en(x, c == "d"))), None)
+            lieux = (*((x, "d") for x in [0.0] + C.bornes_N), (x0 or 0.0, "d"), (x0 or 0.0, "g"))
+            return next((("N", x, c) for x, c in lieux if egal(C.N_en(x, c == "d"))), None)
         if genre == "f":
             bornes = [0.0] + [a["x"] for a in self.appuis] + [self.L]
             lus = [C.recherche().max_abs("f", a, b, self.pts) for a, b in zip(bornes, bornes[1:]) if b - a > EPS]
@@ -170,7 +176,8 @@ class Statique:
         if genre == "F":
             xs = {ch["a"] if ch["type"] == "P" else (ch["a"] + ch["b"]) / 2 for c in self.cas for ch in c.get("charges") or [] if ch["type"] != "C"}
             return next((("F", x, "d") for x in sorted(xs, key=lambda x: abs(x - (x0 or 0.0))) if egal(self._comb("F", x, "d", C))), None)
-        xs = sorted({*ST.sections(self.b, C, self.pts), *tr, *([] if x0 is None else [x0])}, key=lambda x: (abs(x - x0) if x0 is not None else not tr[0] <= x <= tr[1], x))
+        xs = sorted({*ST.sections(self.b, C, self.pts), *tr, *([] if x0 is None else [x0])},
+                    key=lambda x: (abs(x - x0) if x0 is not None else not tr[0] <= x <= tr[1], x))
         return next(((genre, x, c) for x in xs for c in "dg" if egal(C.lire(x)[f"{genre}_{c}"])), None)
 
     def _comb(self, genre: str, ou, cote: str, C) -> float:
@@ -221,6 +228,8 @@ class Statique:
                 S.plus(*fs, *([("d", abs(ou - xq))] if genre == "M" else []), suffixe=suf, signe=-1 if genre == "M" or sens > 0 else 1)
             if genre == "M" and ch["type"] == "C" and ch["v"] and (ch["a"] < ou - EPS or cote == "d" and ch["a"] <= ou + EPS) == (sens > 0):
                 S.plus(_donnee("C", ch["v"]), signe=sens)
+        if S.seule:                                           # (aucune charge avant la section)
+            S.plus(("ΣQ", 0.0), signe=-1)
         return S.sub(val, UNITES.get(genre, "kN")) if S.gabarit else None
 
     def _ecole(self, ch: Dict) -> Optional[Dict]:
@@ -232,14 +241,16 @@ class Statique:
         S = Somme()
         for ch in charges:
             ec = self._ecole(ch)
-            if not ec or ec["cle"] not in FLECHES or abs(ec["valeurs"].get("x_f", -1.0) - x) > 1e-6 or ec["cle"] == "console_P" and abs(ch["a"] - self.L) > EPS:
+            if (not ec or ec["cle"] not in FLECHES or abs(ec["valeurs"].get("x_f", -1.0) - x) > 1e-6
+                    or ec["cle"] == "console_P" and abs(ch["a"] - self.L) > EPS):
                 return None
             q = ("q", abs(ch["v"])) if ch.get("niveau") == ST.GRAVITE else _donnee("q", abs(ch["v"]))
             S.terme(ch["v"], FLECHES[ec["cle"]][1].format(q=S.nom(q), L=S.nom(("L", self.L)), EI=S.nom(("E·I", self.EI))))
         return S.sub(val, "mm") if S.gabarit else None
 
     def combinaison(self, C, genre: str, ou, cote: str) -> Sub:
-        """« 1,35 × (2,573 + 22,5) + 1,5 × 37,5 » : les cas de même coefficient ensemble, un cas nul n'y est pas écrit."""
+        """« 1,35 × (2,573 + 22,5) + 1,5 × 37,5 » : les cas de même coefficient ensemble ; un cas nul n'y est écrit qu'auprès d'une valeur
+        seule (« 0 + 0 − 5 »)."""
         S, par = Somme(), {}
         vals = {i: self.valeur(i, genre, ou, cote) for i, f in enumerate(C.facteurs) if f}
         reste = sum(C.facteurs[i] * v for i, v in vals.items() if not self.cas[i].get("suit_le_sens"))
@@ -259,6 +270,11 @@ class Statique:
                 for v in vs:
                     dedans.plus(v)
                 S.plus(("γ", f, EC.decimales(f, 0)), dedans)
+        if S.seule and len(vals) > 1:
+            S = Somme()
+            for i, v in vals.items():
+                f = C.facteurs[i]
+                S.plus(*([] if abs(f - 1.0) < 1e-12 else [("γ", f, EC.decimales(f, 0))]), (genre, v if abs(v) > EPS else 0.0))
         tot = C.N_en(ou or 0.0, cote == "d") if genre == "N" else self._comb(genre, ou, cote, C)
         return S.sub(tot, UNITES.get(genre, "kN"))
 
@@ -287,7 +303,8 @@ def _demandes(R) -> List[tuple]:
     for c in R.checks:
         if c.active:
             ed = (c.v.get("critere") or "").partition(" ≤ ")[0]
-            out += [(c, t["symbole"], t["valeur"]) for f in c.blocs for t in f["termes"] if t["symbole"] in GENRES] + ([(c, ed, c.Ed)] if ed in GENRES else [])
+            out += [(c, t["symbole"], t["valeur"]) for f in c.blocs for t in f["termes"] if t["symbole"] in GENRES]
+            out += [(c, ed, c.Ed)] if ed in GENRES else []
     return out
 
 

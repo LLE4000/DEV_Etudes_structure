@@ -5,7 +5,8 @@ manuel de la platine (``manuel/moteur.py``), choisi par ``R.mode`` (``type_de``)
 (``acier/assemblages/note_a3.py`` : ``generateur``).
 
 Ce fichier ne fait que NOMMER ce que la note A3 lit de chaque mode : son développement (``developpement.py``,
-``manuel/developpement.py``, écrits par le moteur), sa synthèse, ses schémas (la colonne du dessin montre la vue en plan
+``manuel/developpement.py``, écrits par le moteur), son chapitre de données (``developpement_appui.py``), sa synthèse, ses schémas (la colonne du
+dessin montre la vue en plan
 — la répartition — et la coupe A-A ; la coupe B-B reste au plan de principe), sa notation, de son ``note.py`` le bandeau, les
 segments des hypothèses et le plan de principe ; sa conclusion (``verdict``, ``verdict_manuel``) : le verdict et les
 réserves ouvertes (``note_a3_verdict``)."""
@@ -14,6 +15,7 @@ from acier.assemblages import note_a3 as A3
 from acier.assemblages import note_a3_mots as MOTS
 from acier.assemblages.schemas_peintre import peindre
 from . import developpement, schemas, synthese
+from .developpement_appui import chapitre
 from .note import Note, PlanPrincipePB, TITRE, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS, NOTATIONS_MANUEL
 from .manuel import developpement as developpement_manuel
@@ -62,13 +64,13 @@ def verdict_manuel(R):
 
 TYPE = A3.Type(cle="platine_beton", titre=TITRE, note=Note, plan=PlanPrincipePB, developpement=developpement,
                synthese=synthese, schemas=schemas, ref=ref_courte, hypotheses=MOTS.hypotheses(segments_hypotheses),
-               legende=LEGENDE_REFERENCES, notations=NOTATIONS, peindre=peindre, vues=VUES, titre_groupe=titre_groupe,
+               legende=LEGENDE_REFERENCES, notations=NOTATIONS, peindre=peindre, vues=VUES, donnees=chapitre, titre_groupe=titre_groupe,
                verdict=verdict)
 
 TYPE_MANUEL = A3.Type(cle="platine_beton", titre=note_manuel.TITRE, note=note_manuel.Note,
                       plan=note_manuel.PlanPrincipeMan, developpement=developpement_manuel, synthese=synthese_manuel,
                       schemas=schemas_manuel, ref=ref_courte, hypotheses=MOTS.hypotheses(note_manuel.segments_hypotheses),
-                      legende=LEGENDE_REFERENCES, notations=NOTATIONS_MANUEL, peindre=peindre, vues=VUES,
+                      legende=LEGENDE_REFERENCES, notations=NOTATIONS_MANUEL, peindre=peindre, vues=VUES, donnees=chapitre,
                       verdict=verdict_manuel)
 
 
