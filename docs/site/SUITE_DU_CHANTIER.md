@@ -1109,7 +1109,9 @@ tombées avec la migration.
    (`DESSIN_CLIQUABLE_ETUDE.md`).
 7. **Les hourdis** : les autres marques, les découpes, un module « choix de hourdis », les torons sur la coupe (§ 2).
 8. **Le feu des poteaux et des voiles** (question 5).
-9. **Le démarrage plus rapide** (§ 3 ; A5 ci-dessus en est un premier pas).
+9. **Le démarrage plus rapide** (§ 3 ; A5 ci-dessus en est un premier pas). Mesuré module par module le 02/01/2027
+   (`mesures/2027-01-02_audit_performance.md`) : une copie d'essai ouvre un module en 0,5 s au lieu de 1,7 s, sans toucher
+   à une règle de calcul. Six propositions classées ; aucune n'est commencée, elles attendent l'accord du propriétaire.
 10. **Les améliorations par module** : 33 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
