@@ -54,6 +54,11 @@ def rang(v: Dict) -> Tuple[int, float]:
     return (0, 0.0)
 
 
+def _plus_fort(a: Dict) -> float:
+    """Le plus grand des rapports qu'une alerte nomme (``resultat.Journal.alerte``) ; 0 quand elle n'en dit aucun."""
+    return max((v for v in (a.get("rapport") or {}).values() if isinstance(v, float)), default=0.0)
+
+
 class Enveloppe:
     """Par vérification, l'occurrence la plus défavorable rencontrée, et le bilan de chaque combinaison."""
 
@@ -93,7 +98,9 @@ class Enveloppe:
                 b["non_couvert"] = b["non_couvert"] or v["statut"] == RE.NON_COUVERT
                 b["hors_domaine"] = b["hors_domaine"] or v["statut"] == RE.HORS_DOMAINE
         for a in r["alertes"]:
-            self.alertes.setdefault(a["code"], a)
+            # (02/01/2027) un message qui DIT un rapport : celui de la combinaison la plus défavorable (il restait celui de la première)
+            if a["code"] not in self.alertes or _plus_fort(a) > _plus_fort(self.alertes[a["code"]]):
+                self.alertes[a["code"]] = a
         for p in r["grandeurs"].get("a_confirmer") or []:
             self.a_confirmer.setdefault(p["cle"], p)
         for c in r.get("corrections") or []:

@@ -31,10 +31,11 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
 ``T`` est la description d'un type (``note_a3.Type``) : sa ``Note``, son plan de principe, son développement, sa
 synthèse, ses schémas, sa notation."""
 from dataclasses import replace
+from types import SimpleNamespace
 
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as ST
-from acier.note_a3.page import Groupe, Page, Tableau, Vue
+from acier.note_a3.page import Bloc, Groupe, Page, Tableau, Vue
 from acier.note_a3.taux import DECIMALES, pct_vu
 from acier.assemblages import note_a3_donnees as DO
 from acier.assemblages import note_a3_plan as PL
@@ -202,7 +203,7 @@ def pinces(R, libelles=None):
     lib = libelles or {}
     return Tableau(["Distance", "valeur", "min = k·d0", "max", ""],
                    [[vocabulaire(lib.get(x.id, x.lab)), ES.nombre(x.val, 1), *bornes(x), ST.verdict(x.ok)] for x in R.dist],
-                   droite=(1, 2, 3, 4), largeurs=[0.43, 0.09, 0.17, 0.22, 0.09], etat=[x.ok for x in R.dist])
+                   droite=(1, 2, 3, 4), largeurs=[0.45, 0.08, 0.145, 0.245, 0.08], etat=[x.ok for x in R.dist])
 
 
 def chapitres(T, R, sans=False, distances=()):
@@ -217,6 +218,13 @@ def chapitres(T, R, sans=False, distances=()):
     return out
 
 
+def informations(T, R, sans):
+    """Les derniers chapitres, sans verdict : ce que la conclusion ou les hypothèses citent (``developpement.informations`` du type)."""
+    return CO.informations([Bloc(cle=cle, titre=titre, ref=ref, eta=None, ok=None, ou=vocabulaire(ou),
+                                 lignes=CO.lignes(SimpleNamespace(lignes=lignes), sans))
+                            for cle, titre, ref, ou, lignes in getattr(T.developpement, "informations", lambda R: [])(R)])
+
+
 def composition(T, R, sans=False):
     """Ce que la note calcule, dans l'ordre où elle l'imprime : (premiers chapitres, groupes des vérifications, numéro du tableau de
     toutes) — numérotés, renvois écrits, chaque calcul avant celui qui le reprend (``composer.ranger``)."""
@@ -225,6 +233,7 @@ def composition(T, R, sans=False):
     distances = geometrie(T, R, devs.values())
     ch = chapitres(T, R, sans, distances)
     CO.ranger(gr, devs, distances + [L.sub for L in T.developpement.limites(R)])
+    gr += informations(T, R, sans)
     n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
     return ch, gr, n_recap

@@ -379,6 +379,11 @@ def geometrie(R):
             *B.geometrie_ame(R, R.e_1, R.e2b, R.n_1, R.n_2, R.p_1, u.p2_u, R.z_p)]
 
 
+def informations(R):
+    """« Articulation – détail éprouvé » : la gorge que la conclusion compare à a (``moteur`` : a_plein)."""
+    return [("articulation", "Articulation – détail éprouvé", "SCI P358 §5.3", "", [B.gorge_pleine(R, ("tp", R.t_p), R.fy_L)])]
+
+
 def limites(R):
     """« Limites » : chaque pièce (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons (αv·fub/γM2), les cordons (fvw,d)."""
     u = R.u

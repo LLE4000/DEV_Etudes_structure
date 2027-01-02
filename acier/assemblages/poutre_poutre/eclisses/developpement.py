@@ -370,6 +370,74 @@ def developpement(R, c):
     return D.Developpement(c.key, ou, lignes, D.fin(c, quoi, ed, rd))
 
 
+# ce qui limite Mj,Rd (``verifs.moment_semelle`` le nomme) : la vérification qui écrit cette résistance, son symbole
+LIMITES_MJ = {"cisaillement des boulons": ("bv", "Fv,Rd"), "pression diamétrale dans la semelle": ("pdf", "Fb,Rd"),
+              "glissement à l'ELU": ("gl", "Fs,Rd"), "pression diamétrale – couvre-joint extérieur": ("pde", "Fb,Rd"),
+              "pression diamétrale – demi-plats intérieurs": ("pdi", "Fb,Rd"), "traction – couvre-joint extérieur": ("cte", "Nt,Rd"),
+              "traction – demi-plats intérieurs": ("cti", "Nt,Rd"), "compression – couvre-joint extérieur": ("cce", "Nc,Rd"),
+              "compression – demi-plats intérieurs": ("cci", "Nc,Rd"), "rupture de bloc – couvre-joint extérieur": ("cbe", "Veff,Rd"),
+              "rupture de bloc – demi-plats intérieurs": ("cbi", "Veff,Rd"), "rupture de bloc de la semelle": ("sbl", "Veff,Rd"),
+              "section nette de la semelle": ("stn", "Nt,Rd")}
+
+
+def _traction(R, g, base):
+    """Nt,Rd de la semelle ou d'un jeu de couvre-joints, quand aucune combinaison ne le tend : les lignes de ``verifs.semelle``."""
+    u, p = R.u, base[-1]
+    if base == "stn":
+        b, t, n, fy, fu, k, (Npl, Nu, Nnet) = ("b", R.b_P), ("tf", R.tf_P), g.nf, R.fy_P, R.fu_P, "", (g.Npl_f, g.Nu_f, g.Nnet_f)
+    else:
+        r = g["res_" + p]
+        b, n, k = (("bp", g.be), g.nf, "") if p == "e" else (("bp,i", g.bi), g.m, "2*")
+        t, fy, fu, (Npl, Nu, Nnet) = ("tp", g["t" + p]), g["fy_" + p], g["fu_" + p], (r["Npl"], r["Nu"], r["Nnet"])
+    v = dict(b=b, t=t, n=("n2", n), d0=("d0", R.d_0), fy=("fy", fy), fu=("fu", fu), gM0=("γM0", u.gamma_M0), gM2=B.gamma_net(u))
+
+    def ligne(nom, gabarit, res):
+        return Sub(nom, gabarit, D.lus(gabarit, v), res, "kN")
+    return [ligne("Npl,Rd", k + "b*t*fy/gM0/1000", Npl), ligne("Nu,Rd", "0.9*" + k + "(b - n*d0)*t*fu/gM2/1000", Nu)] + (
+        [ligne("Nnet,Rd", k + "(b - n*d0)*t*fy/gM0/1000", Nnet)] if str(u.cat) == "C" else [])
+
+
+def informations(R):
+    """« Résistance du joint en flexion » : Mpl,Rd et Mj,Rd, que la conclusion compare (``moteur._classement``, ``verifs.moment_semelle``) ;
+    la résistance qui limite le joint, reprise de sa vérification, écrite ici quand aucune combinaison ne l'emploie."""
+    cl = R.get("classe")
+    if not (cl and cl.defini):
+        return []
+    u, X = R.u, {"supérieure": "s", "inférieure": "i"}[cl.pire.semelle]
+    g, (base, nom), q = R.grp[X], LIMITES_MJ[cl.pire.limite], "_f" if R.sym else "_" + X
+    plats = g.get("res_" + base[-1]) if base in ("pde", "pdi", "cte", "cti", "cce", "cci", "cbe", "cbi") else None
+    bloc = min((b for b in (g.blocs_f if base == "sbl" else plats["blocs"])), key=lambda b: b["Veff"] / b["part"]) if "b" in base[:2] and (
+        base != "bv") else None
+    v = bloc["Veff"] if bloc else {"bv": g.Fv_b, "pdf": g.pf["Fb"], "gl": g.Fs_b, "stn": g.Nt_f}.get(base) or (
+        plats["pd"]["Fb"] if base[:2] == "pd" else plats["Nt"] if base[:2] == "ct" else plats["Nc"])
+
+    def active(cle):
+        return cle in R.ck and R.ck[cle].active
+    if active(base + q) and abs(R.ck[base + q].Rd - v) < 1e-9 * abs(v):
+        lignes = [B.reprise(nom, v, "kN", base + q)]
+    elif base in ("cte", "cti", "stn"):
+        lignes = _traction(R, g, base)
+        lignes.append(_min_traction(lignes, AttrDict(Rd=v)))
+    else:
+        lignes = [Texte(nom + " = " + D.fmt(v) + " kN (" + cl.pire.limite + ")")]
+    # l'effort de la semelle : n boulons, les deux jeux de plats (dehors et dedans), les deux demi-plats, la part des boulons du bloc
+    k = (1 if plats is None or g.part == 1 else 2) * (2 if base == "cbi" else 1)
+    gabarit, t = (f"{k}*" if k > 1 else "") + ("n*" if base in ("bv", "pdf", "gl", "pde", "pdi") else "") + "F", dict(F=(nom, v), n=("n", g.nb))
+    if bloc and bloc["part"] != 1:
+        gabarit, t["part"] = gabarit + "/part", ("part des boulons du bloc", bloc["part"])
+    if base != "stn" and R.bras.court:
+        gabarit, t["z"] = gabarit + "*z/1000", ("z", R.bras.z)
+        lignes.append(B.reprise("z", R.bras.z, "mm", "bv" + q) if active("bv" + q) else Texte("z = " + D.fmt(R.bras.z) + " mm"))
+    else:
+        gabarit, t["h"], t["tf"] = gabarit + "*(h - tf)/1000", ("h", R.h_P), ("tf", R.tf_P)
+    section = {f: (f, x) for f, x in (("h", R.h_P), ("b", R.b_P), ("tw", R.tw_P), ("tf", R.tf_P), ("r", R.r_P), ("hw", R.hw_P))}
+    return [("flexion", "Résistance du joint en flexion", "EC3 §5.2.3", "Limitée par : " + cl.pire.limite + ", semelle " + cl.pire.semelle, [
+        SubLit("Wpl", "(tw*h**2/4 + (b - tw)*(h - tf)*tf + (4 - pi)/2*r**2*hw + (3*pi - 10)/3*r**3)/1e3", section, R.Wpl_P / 1e3, "cm³", None,
+               "tw·h²/4 + (b − tw)·(h − tf)·tf + (4 − π)/2·r²·hw + (3·π − 10)/3·r³"),
+        Sub("Mpl,Rd", "W*fy/gM0/1e3", dict(W=("Wpl", R.Wpl_P / 1e3), fy=("fy", R.fy_P), gM0=("γM0", u.gamma_M0)), cl.Mpl, "kNm"), *lignes,
+        Sub("Mj,Rd", gabarit, D.lus(gabarit, t), cl.Mj, "kNm")])]
+
+
 def limites(R):
     """« Limites » : les poutres, les couvre-joints de chaque semelle, les éclisses d'âme (fy/γM0, fy/(√3·γM0),
     fu/γM2,net), les boulons (αv·fub/γM2, par plan)."""

@@ -114,6 +114,11 @@ def developpement(R, c):
 geometrie = FAMILLE.geometrie
 
 
+def informations(R):
+    """L'articulation de la famille, puis le moment apporté au poteau."""
+    return FAMILLE.informations(R) + B.moment_au_poteau(R, ("zp", R.z_p))
+
+
 def limites(R):
     """« Limites » : celles de la famille (plat, poutre portée, poteau, boulons, cordons)."""
     return FAMILLE.limites(R)

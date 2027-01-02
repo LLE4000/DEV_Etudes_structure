@@ -344,6 +344,24 @@ def reduction(V, vpl_sym, vpl, rho, nom="ρ", saisie=None):
 DOMAINE_VALIDE = "Valide"
 
 
+# --- ce que la conclusion ou les hypothèses citent sans qu'une vérification le calcule (``informations`` de chaque type : (clé, titre,
+# référence, « où », lignes) ; ``note_a3_textes.informations``) ---------------------------------------------------------------------------
+def gorge_pleine(R, t, fy):
+    """La gorge des deux cordons aussi résistants que le plat qu'ils attachent, d'épaisseur ``t`` (symbole, valeur)
+    (``mecanique.coef_pleine_resistance``, ``a_pleine_resistance_plat``)."""
+    return Sub("a (pleine résistance)", "bw*gM2*fy*t/(sqrt(2)*fu*gM0)", dict(bw=("βw", R.bww), gM2=("γM2", R.u.gamma_M2), fy=("fy", fy), t=t,
+                                                                            fu=("fu", R.fuw), gM0=("γM0", R.u.gamma_M0)), R.a_plein, "mm")
+
+
+def moment_au_poteau(R, attache, avant=()):
+    """« Attache sur le poteau » : ``avant``, puis le moment que l'attache, à la distance ``attache`` (symbole, valeur) de sa face, apporte
+    au poteau (``moteur`` : e_col, M_col)."""
+    face = ("hP", R.h_P) if R.aile else ("tw,P", R.tw_P)
+    return [("poteau", "Attache sur le poteau", "", "", [
+        *avant, Sub("ecol", "h/2 + x", dict(h=face, x=attache), R.e_col, "mm"),
+        Sub("M (au poteau)", "V*e/1000", dict(V=("VEd", R.u.V_Ed), e=("ecol", R.e_col)), R.M_col, "kNm")])]
+
+
 def reprise(nom, v, unit, cle):
     """Une grandeur REPRISE du chapitre ``cle`` qui la calcule : sa valeur et le numéro de ce chapitre,
     « Fb,hor,Rd (plat) = 124,2 kN (§ 4) » — une valeur n'est jamais imprimée seule, sans formule ni source (NA4)."""

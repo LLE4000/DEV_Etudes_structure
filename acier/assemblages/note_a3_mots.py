@@ -50,7 +50,8 @@ def groupe(g):
 _GAMMA_DES_LIMITES = re.compile(r"γM(?:0|2|2,net) [\d,]+(?: \([^)]*\))?")
 # les valeurs que les chapitres calculent : le segment garde son modèle, sans le chiffre
 _VALEURS_DU_CALCUL = ((re.compile(r"(MS = VEd·z \+ \|MEd\|) = [\d  ,]+ kNm"), r"\1"),
-                      (re.compile(r" \(Iw/I = [\d,]+\)"), ""),
+                      (re.compile(r" \(Iw/I = [\d,]+\)"), ""), (re.compile(r"(pleine résistance) [\d,]+·tw ="), r"\1"),
+                      (re.compile(r"(au poteau(?: :)? VEd·e)\b"), r"\1col"),
                       (re.compile(r" : c = [\d  ,]+ mm, Aeff = [\d  ,]+ cm², fjd = [\d,]+ MPa"), ""),
                       (re.compile(r", ΣT = [\d  ,]+ kN"), ""))
 

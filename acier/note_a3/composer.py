@@ -19,11 +19,12 @@ chapitres de la page). Il CHOISIT, COMPOSE et FORMATE ; il ne recalcule rien :
 - les chapitres sont NUMÉROTÉS dans l'ordre : les premiers (les limites, les pinces), puis les vérifications ; le
   récapitulatif ferme la liste (``numeroter``)."""
 import re
+from dataclasses import replace
 
 from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.developpement import Directions, Sub, SubRapport, SubSomme, Texte
-from acier.note_a3.page import Bloc, FinSansTaux, Ligne, Limites, Sens, Tableau
+from acier.note_a3.page import Bloc, FinSansTaux, Groupe, Ligne, Limites, Sens, Tableau
 from acier.note_a3.sans_taux import masquer, verdict
 from acier.note_a3.taux import DECIMALES, pct_vu
 
@@ -211,38 +212,36 @@ def chapitre_tableau(cle, titre, ref, tableau, ok):
 def numeroter(chapitres, groupes, synthese=False):
     """Numérote les chapitres dans l'ordre d'impression — les premiers (``chapitres`` : limites, pinces), puis les
     vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste. ``synthese`` (02/01/2027 : la
-    première page qui suffit) : après les premiers chapitres, la vérification qui décide, puis le tableau de toutes, qui tient lieu
-    de récapitulatif, puis le détail des autres (``ordre``)."""
+    première page qui suffit) : dans l'ordre d'``ordre`` ; le tableau de toutes n'y a pas de numéro."""
     n = 1
     for b in [*chapitres, *(ordre(groupes) if synthese else [b for g in groupes for b in g.blocs])]:
-        if b is None:
-            num = n
-        else:
-            b.numero = n
+        b.numero = n
         n += 1
-    return num if synthese else n
+    return n
 
 
 def suites(groupes, avant=False):
     """(À la synthèse) Les chapitres des vérifications, sauf celle qui décide, dans l'ordre d'impression : [(titre du groupe, [blocs])] —
-    ``avant`` : ceux dont elle reprend une valeur (``Bloc.rang`` < 0) ; sinon les autres, un rang après l'autre (``ranger``)."""
+    ``avant`` : ceux dont elle reprend une valeur (``Bloc.rang`` < 0) ; sinon les autres, une suite après l'autre (``ranger``)."""
     pris = [b for g in groupes for b in g.blocs if not b.gouverne and (b.rang < 0) == avant]
     return [(g.titre, bs) for r in sorted({b.rang for b in pris}) for g in groupes
             if (bs := [b for b in g.blocs if b.rang == r and not b.gouverne])]
 
 
 def ordre(groupes):
-    """Les chapitres des vérifications dans l'ordre d'impression d'une note à la synthèse ; None : le tableau de toutes."""
+    """Les chapitres des vérifications dans l'ordre d'impression d'une note à la synthèse."""
     debut, fin_ = ([b for _t, bs in suites(groupes, avant) for b in bs] for avant in (True, False))
-    return debut + [b for g in groupes for b in g.blocs if b.gouverne] + [None] + fin_
+    return debut + [b for g in groupes for b in g.blocs if b.gouverne] + fin_
 
 
 def ranger(groupes, devs, faits=()):
     """Chaque calcul AVANT celui qui le reprend (le propriétaire, 02/01/2027 : « les données puis les résolutions dans l'ordre et que tout
-    soit logique ») : le ``rang`` de chaque chapitre, lu de ce qu'il reprend d'un autre — un renvoi du moteur à une valeur (« (§ n) »), ou un terme que
-    ni ses lignes d'avant, ni ``faits`` (les limites, les distances) ne calculent, et qu'une autre vérification calcule. Ce que reprend
-    celle qui décide passe avant elle, de proche en proche ; un chapitre qui reprend une valeur d'un chapitre placé après lui recule d'un
-    rang, jusqu'à le suivre. ``devs`` : le développement de chaque vérification, par clé."""
+    soit logique »), et chaque groupe d'une traite : les groupes et leurs chapitres, remis dans leur ordre d'impression, avec leur ``rang``.
+    Ce qu'un chapitre reprend se lit de ses lignes — un renvoi du moteur à une valeur (« (§ n) »), ou un terme que ni ses lignes d'avant, ni
+    ``faits`` (les limites, les distances) ne calculent, et qu'une autre vérification calcule. D'abord ce que reprend celle qui décide, de
+    proche en proche, puis elle ; ensuite les groupes déjà entamés, puis les autres dans l'ordre du moteur, chacun après ceux dont il reprend
+    une valeur (deux groupes qui se reprennent l'un l'autre : le seul chapitre qu'il faut passe devant). ``devs`` : le développement de
+    chaque vérification, par clé."""
     def mot(nom, valeur, *_):
         return nom.split(" (")[0], valeur
     blocs = {b.cle: b for g in groupes for b in g.blocs}
@@ -259,19 +258,39 @@ def ranger(groupes, devs, faits=()):
     for k, b in blocs.items():
         renvois = [[dit[c]] for t in (b.ou, *(L.gauche for L in b.lignes if isinstance(L, Ligne))) for c in _REPRISE.findall(t) if c in dit]
         sources[k] = [ks for ks in renvois + [calcule.get(t) for t in libres[k]] if ks and k not in ks]
-    decide = [k for k, b in blocs.items() if b.gouverne]
-    avant, pile = [], list(decide)
-    while pile:
-        for ks in sources[pile.pop()]:
-            if not any(k in avant or k in decide for k in ks):
-                avant.append(ks[0])
-                pile.append(ks[0])
-    for k, b in blocs.items():
-        b.rang = -len(avant) if k in avant else 0
-    for _ in blocs:                                      # (une chaîne de reprises a au plus autant de pas que de chapitres)
-        place = {b.cle: i for i, b in enumerate(ordre(groupes)) if b}
-        for k, b in blocs.items():
-            b.rang += not b.gouverne and any(min(place[x] for x in ks) > place[k] for ks in sources[k])
+    groupe = {b.cle: i for i, g in enumerate(groupes) for b in g.blocs}
+    suite, finis = [], []                                # les chapitres dans leur ordre, les groupes déroulés
+
+    def manquent(k):
+        return [ks[0] for ks in sources[k] if not any(x in suite for x in ks)]
+
+    def poser(k, pile=()):
+        if k not in suite and k not in pile:
+            for x in manquent(k):
+                poser(x, (*pile, k))
+            suite.append(k)
+
+    def derouler(i, pile=()):
+        if i not in finis and i not in pile:
+            for b in groupes[i].blocs:
+                for x in manquent(b.cle) if b.cle not in suite else ():
+                    if groupe[x] != i:
+                        derouler(groupe[x], (*pile, i))
+                        poser(x)                         # (deux groupes qui se reprennent : ce chapitre seul)
+            for b in groupes[i].blocs:
+                poser(b.cle)
+            finis.append(i)
+    for k in [k for k, b in blocs.items() if b.gouverne]:
+        poser(k)
+    decide = len(suite)
+    for i in [*dict.fromkeys(groupe[k] for k in suite), *range(len(groupes))]:
+        derouler(i)
+    for n, k in enumerate(suite):                        # (un rang par suite de chapitres d'un même groupe ; négatif : avant celle qui décide)
+        meme = n and n != decide and groupe[suite[n - 1]] == groupe[k]
+        blocs[k].rang = blocs[suite[n - 1]].rang if meme else n - decide
+    for g in groupes:
+        g.blocs.sort(key=lambda b: suite.index(b.cle))
+    groupes.sort(key=lambda g: suite.index(g.blocs[0].cle))
 
 
 _LETTRES = re.compile(r"\b(Aile|Appui)s? ([A-Z](?:(?:, [A-Z])* et [A-Z])?)\b")
@@ -324,10 +343,21 @@ def reunir(groupes):
     return groupes
 
 
+EN_FIN = 10 ** 6              # le rang d'un chapitre qui s'imprime après toutes les vérifications
+
+
+def informations(blocs):
+    """[le groupe « Pour information »] : les ``blocs`` sans verdict qui calculent ce que la conclusion ou les hypothèses citent sans qu'une
+    vérification l'écrive — en fin de note, où ils reprennent les résultats des vérifications ; [] sans aucun."""
+    return [Groupe("Pour information", [replace(b, rang=EN_FIN) for b in blocs])] if blocs else []
+
+
 def recap(groupes, sans, synthese=False):
     """Le récapitulatif : une ligne par vérification — N°, vérification, Ed, Rd, le taux (une décimale ; aucun sans
     les taux), le verdict. ``synthese`` : celle qui décide en tête, avec le nom de son groupe, puis les autres sous le leur
     (``synthese.verifications``) ; un chapitre de données n'y est pas."""
+    if synthese:
+        groupes = [g for g in groupes if any(b.ok is not None for b in g.blocs)]
     blocs = [b for g in groupes for b in g.blocs]
     if synthese:
         blocs = sorted((b for b in blocs if b.ok is not None), key=lambda b: not b.gouverne)

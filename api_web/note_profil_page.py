@@ -31,6 +31,7 @@ from types import SimpleNamespace
 from typing import Dict, List, Optional
 
 from acier.barre import ame as AM
+from acier.barre import ec3_ame as EA
 from acier.barre import combinaisons as CO_
 from acier.barre import dispositions as DI
 from acier.barre import developpement as DV
@@ -229,6 +230,17 @@ def _prefixe(nom: str, h: str) -> str:
     return h if h.startswith(nom + " ") or h.startswith(nom + ":") else f"{nom} — {h}"
 
 
+def _elancement(el: Dict, h: str) -> str:
+    """L'hypothèse ``h`` de l'âme (« hw/tw = 38,5 ≤ 72·ε/η = 58,6 »), ses deux rapports calculés (``ec3_ame.elancement``)."""
+    s, P_ = MO.section_de(el), PA.jeu(el["parametres"])
+    fy, fyw, _source = AM._fy(el, s)
+    e = EA.elancement(s, fy, P_, fy_ame=fyw)
+    for nom, calcul, v in (("h_w/t_w", f"{fmt(e['hw'])}/{fmt(e['tw'])}", "rapport"),
+                           ("72·ε/η", f"72·√(235/{fmt(fyw)})/{fmt(e['eta'])}", "limite")) if e else ():
+        h = h.replace(f"{nom} = {RE.fr(e[v], 1)}", f"{nom} = {calcul} = {RE.fr(e[v], 1)}")
+    return h
+
+
 def _blocage_dit(rv: Dict) -> bool:
     """Un lieu de l'âme est bloqué faute d'une donnée : ses chapitres et la conclusion disent ce qui manque et la borne."""
     return any(L.get("manque") for L in rv["ame"].get("lieux") or ())
@@ -327,7 +339,7 @@ def tri(el: Dict, rv: Dict) -> tuple:
     if a["lieux"] or len(a["verifications"]) > (1 if t else 0):
         borne = _blocage_dit(rv)
         fourche = any(FOURCHE in h.lower() for h, garde in out if garde)
-        out += [(_prefixe(COURT[DV.AME], propre(h, NORMES[DV.AME])), indispensable(DV.AME, h) and not (fourche and FOURCHE in h.lower()))
+        out += [(_prefixe(COURT[DV.AME], propre(_elancement(el, h), NORMES[DV.AME])), indispensable(DV.AME, h) and not (fourche and FOURCHE in h.lower()))
                 for h in a["hypotheses"] if not _ailleurs(h) and not (borne and h == AM.BORNE_HYPOTHESE)]
     out.append((non_verifies(el), True))
     hyp, a_verifier = [], []
@@ -443,6 +455,13 @@ def chapitre_classe(R_: DV.Resultat) -> Optional[Bloc]:
     return Bloc(cle=CLE_CLASSE, titre="Classe de la section", ref="EN 1993-1-1, tableau 5.2", eta=None, ok=None, ou=f"Sous {sous}" if sous else "",
                 lignes=CO.lignes(SimpleNamespace(lignes=list(avant.values())), False)
                 + [Tableau(["Paroi", "c/t", "Limite", "Classe"], rangs, droite=(3,), largeurs=[0.27, 0.25, 0.38, 0.1])])
+
+
+def informations(R_: DV.Resultat, sans: bool) -> List[Groupe]:
+    """Le contrôle élastique que la conclusion cite, calcul compris ; sans les taux, elle le tait."""
+    x = None if sans else DG.elastique(R_)
+    return CO.informations([Bloc(cle="elastique", titre="Contrôle élastique", ref="EN 1993-1-1 § 6.2.1(5)", eta=None, ok=None,
+                                 ou=CO.majuscule(x[0]), lignes=CO.lignes(SimpleNamespace(lignes=[DV.sub(f) for f in x[1]]), False))] if x else [])
 
 
 def chapitres(R_: DV.Resultat, sans: bool) -> List[Bloc]:
@@ -667,7 +686,8 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
             out.append((t, rouge))
     for k, x in list(rv["methodes"].items()) + [(DV.AME, rv["ame"])]:
         for a in x.get("alertes") or ():
-            t = reserve_sans_valeurs(a) if (sans and "rapport" in a) else a["message"]
+            # (02/01/2027) une variante dont la note n'écrit pas le calcul : sa relation seule, avec les taux aussi
+            t = reserve_sans_valeurs(a) if "rapport" in a and (sans or a["code"] in RESERVES_SANS_VALEURS) else a["message"]
             if t is not None:
                 ajouter(t, a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
         for p in x.get("a_confirmer") or ():
@@ -734,7 +754,7 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     sans = SX.sans_taux(doc_meta)
     R_ = resultat_note(el, r, impression)
     rv = R_.r
-    gr = CO.reunir(groupes(R_, sans))
+    gr = CO.reunir(groupes(R_, sans)) + informations(R_, sans)
     ch = chapitres(R_, sans)
     n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)

@@ -274,6 +274,19 @@ def classement(R) -> List[tuple]:
     return out
 
 
+def elastique(R) -> Optional[tuple]:
+    """Le contrôle élastique (6.1) que le moteur cite « pour information » quand il dépasse 1 (``ec3_section.controle_elastique``, rejoué sur
+    les efforts que son message nomme) : (le point, ses formules) ; None sinon."""
+    x = R.r["methodes"].get("ec3") or {}
+    a = next((a for a in x.get("alertes") or () if a["code"] == "elastique"), None)
+    if a is None:
+        return None
+    J = Journal("", "")
+    SEC.controle_elastique(J, {"section": MO.section_de(R.el), "fy": x["grandeurs"]["fy"], "parametres": PA.jeu(R.el.get("parametres")),
+                               **a["rapport"]["efforts"]})
+    return J.G["controle_elastique"]["point"], J.calcul
+
+
 def _efficaces(R, c) -> List[Dict]:
     """Les lignes de la section de classe 4 que (7.2) reprend (A_eff, W_eff,y) : ``ame`` classe la section sous les efforts du lieu et n'en
     garde que les valeurs ; rejouées sous ces efforts."""

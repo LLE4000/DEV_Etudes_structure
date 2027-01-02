@@ -140,6 +140,11 @@ def geometrie(R):
     return FAMILLE.geometrie(R, POTEAU)
 
 
+def informations(R):
+    """L'articulation de la famille, puis le moment apporté au poteau."""
+    return FAMILLE.informations(R) + B.moment_au_poteau(R, ("tp", R.t_p))
+
+
 def limites(R):
     """« Limites » : celles de la famille (platine, poutre portée, poteau, boulons, cordons)."""
     return FAMILLE.limites(R, portee="Poutre portée", porteur="Poteau")

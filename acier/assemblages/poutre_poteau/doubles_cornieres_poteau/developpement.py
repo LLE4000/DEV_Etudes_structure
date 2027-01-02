@@ -262,6 +262,12 @@ def developpement(R, c):
 geometrie = FAMILLE.geometrie
 
 
+def informations(R):
+    """Le moment apporté au poteau ; sur son aile, l'entraxe des files qui laisse l'écrou hors du congé (``mecanique.geometrie_poteau``)."""
+    entraxe = [Sub("p3,min", "tw + 2*r + dw", dict(tw=("tw,P", R.tw_P), r=("rP", R.r_P), dw=("dw", R.d_w)), R.p3_congeP, "mm")]
+    return B.moment_au_poteau(R, ("z", R.zeff), entraxe if R.aile and R.bolt_P else ())
+
+
 def limites(R):
     """« Limites » : celles de la famille, le poteau à la place de la poutre principale."""
     return FAMILLE.limites(R, sup="Poteau")

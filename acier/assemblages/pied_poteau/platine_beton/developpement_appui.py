@@ -11,8 +11,6 @@ La traction vient d'un ALGORITHME (``equilibre.elastique``) : la platine rigide 
 COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur) : les côtés des bandes (``geometrie.bande``,
 ``geometrie.tronçon_comprime``) — tenus par At, FC,Rd, zC et Aeff ; les pressions au nu et au bout d'une bande en console —
 tenues par mEd. Une formule s'imprime si, sur ses valeurs exactes, elle redonne le résultat du moteur (``ecrit``)."""
-import re
-
 from acier.assemblages import ed_saisi as ES
 from acier.note_a3 import composer as CO
 from acier.note_a3 import developpement as D
@@ -41,7 +39,7 @@ def noms(R, ts):
 def ecrit(nom, gabarit, termes, res, unit="mm", lit=""):
     """Une ligne de calcul, des ``termes`` que le ``gabarit`` nomme. Une géométrie que la formule ne dit pas (elle ne redonne pas
     le résultat du moteur) s'écrit par sa valeur : jamais une ligne fausse."""
-    v = {k: termes[k] for k in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", gabarit)) if k in termes}
+    v = D.lus(gabarit, termes)
     s = SubLit(nom, gabarit, v, res, unit, None, lit) if lit else Sub(nom, gabarit, v, res, unit)
     return D.signee(s) if D.juste(s) else D.valeur(nom, res, unit)
 

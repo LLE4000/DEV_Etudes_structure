@@ -158,6 +158,7 @@ class Bloc:
                                                          # (« Ailes A et B » : ``composer.reunir``)
     rang: int = 0                                        # sa place à la synthèse : négatif, avant celle qui décide, qui en
                                                          # reprend une valeur (``composer.ranger``)
+    suite: bool = False                                  # la fin d'un chapitre coupé, dans la colonne d'après (``synthese.couler``)
 
 
 @dataclass

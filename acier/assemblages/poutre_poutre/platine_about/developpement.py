@@ -576,6 +576,14 @@ def geometrie(R, P=POUTRE):
     return out
 
 
+def informations(R):
+    """« Articulation – détail éprouvé » : les bornes que la conclusion compare à tp et à a (``moteur`` : tp_max, a_plein, a_detail)."""
+    pleine = B.gorge_pleine(R, ("tw", R.tw_S), R.fy_wS)
+    return [("articulation", "Articulation – détail éprouvé", "EC3 §6.4.2(2), SCI P358", "", [
+        Sub("tp,max", "0.36*d*sqrt(fub/fy)", dict(d=("d", R.d_b), fub=("fub", R.f_ub), fy=("fy", R.fy_L)), R.tp_max, "mm"), pleine,
+        Sub("a (détail éprouvé)", str(SCI.K_CORDON_PLATINE) + "*a", dict(a=(pleine.nom, pleine.res)), R.a_detail, "mm")])]
+
+
 def limites(R, portee="Poutre portée", porteur="Poutre porteuse"):
     """« Limites » : la platine, la poutre portée, l'élément porteur (fy/γM0, fy/(√3·γM0), fu/γM2), les boulons
     (αv·fub/γM2 et, sous une traction ELU, 0,9·fub/γM2), les cordons (fvw,d)."""

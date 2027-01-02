@@ -434,8 +434,8 @@ def blocage(R: Resultat, c: Verification) -> Optional[str]:
 
 def lignes(R: Resultat, c: Verification) -> list:
     """Les lignes du chapitre de ``c`` : une vérification bloquée faute d'une donnée dit d'abord laquelle et la borne du
-    calcul (``blocage``) ; ses formules ; une formule déjà écrite par un chapitre précédent (ou une limite du
-    chapitre 1) remplacée par la ligne de ses reprises, en tête — sauf la dernière, la résistance ; puis ses messages
+    calcul (``blocage``) ; ses formules ; une formule déjà écrite par un chapitre précédent (ou une limite) remplacée par
+    la ligne de ses reprises, en tête, quand ce chapitre l'emploie — sauf la dernière, la résistance ; puis ses messages
     qu'aucun chapitre précédent n'a écrits. « Formule hors domaine : solveur. » devient la ligne qui dit, sous Mcr,
     d'où vient λcr (``LIGNE_SOLVEUR``)."""
     vues, lims, msgs = _vues(R, c.key)
@@ -448,6 +448,8 @@ def lignes(R: Resultat, c: Verification) -> list:
             reprises.append((src, s))
         else:
             out.append(s)
+    lus = {t[0] for s in [*out, fin(c, subs).eta] if isinstance(s, Sub) for t in s.vals.values()}
+    reprises = [(src, s) for src, s in reprises if {s.nom, _egal(s)} & lus]           # (les autres n'ont servi qu'à leur propre chapitre)
     bl = blocage(R, c)
     textes, dits = [], [s.texte for s in out if isinstance(s, Texte)]     # (un message déjà dit avant la formule qui le reprend)
     for m in c.v.get("messages") or ():

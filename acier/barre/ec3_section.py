@@ -692,7 +692,7 @@ def controle_elastique(J: Journal, d: Dict) -> Dict:
         # (lot DH, étape 3, K2.5) une information qui DIT un rapport (le critère, une somme sans unité) : la note sans les taux
         # la tait
         J.alerte("elastique", "info", f"Contrôle élastique (6.1) : {_fr(q['critere'], 2)} à la {q['point']}, pour information.",
-                 rapport={"critere": q["critere"]})
+                 rapport={"critere": q["critere"], "efforts": {k: d[k] for k in ("NEd", "MyEd", "MzEd", "VzEd")}})
     return out
 
 

@@ -537,6 +537,11 @@ def colonnes(s):
     return gauche, milieu, res
 
 
+def lus(gabarit, termes):
+    """Ceux des ``termes`` que le ``gabarit`` emploie."""
+    return {k: termes[k] for k in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", gabarit)) if k in termes}
+
+
 def substitutions(dev):
     """Toutes les substitutions d'un développement : ses lignes — et, d'une ligne marquée (K2.5), celle que la note SANS
     les taux écrit (le rapport repris en quotient) : l'évaluateur des tests les prouve toutes —, les cases de ses

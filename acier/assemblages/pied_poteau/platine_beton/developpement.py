@@ -27,6 +27,7 @@ from . import composants as CP
 from . import developpement_appui as AP
 from . import developpement_tiges as TG
 from . import equilibre as EQ
+from .entrees import OUI
 from .moteur import TP_MIN, TP_MAX
 from acier.assemblages import ed_saisi as ES
 
@@ -562,6 +563,32 @@ def limites_tiges(R, piece, complet=True):
         out.append(Limite(piece, "adhérence (ETA)", SubFixe("τRk/γMc", "t/g", dict(t=("τRk", u.eta_tau), g=_g("γMc", u.gamma_Mc)),
                                                             u.eta_tau / u.gamma_Mc, "N/mm²", 2)))
     return out
+
+
+def informations(R):
+    """« Rigidité du pied » : Sj,ini et le seuil que la conclusion compare (``composants.rigidite`` ; ``moteur`` : la rangée du côté −y)."""
+    u, rig = R.u, R.get("rig")
+    if not rig:
+        return []
+    rg = next((r for r in R.rangees if r["cle"].startswith("y-")), R.rangees[0])
+    pire, lev, profil = _pire_tige(R) if R.ck["pt"].active else None, rg["levier"], R.forme == "I"
+    if pire and pire["rangee"] == rg["cle"]:
+        lignes = [Texte("m = " + D.fmt(rg["m"]) + " mm et Σleff,1 = " + D.fmt(rg["leff1"]) + " mm (" + D.renvoi("pt") + ")")]
+    else:
+        lignes = longueurs(_geo(R, rg), rg)[0]
+    bande = AP.bandes(R)
+    zC = next((s for s in bande[0] if s.nom == "zC,x"), None)
+    v = dict(bande[1], At=("At", R.A_tstub), Ecm=("Ecm", R.E_cm), E=("E", CP.E_ACIER), l=("Σleff,1", rg["leff1"]), tp=("tp", u.tp_u), m=("m", rg["m"]),
+             As=("As", R.As), Lb=("Lb", R.Lb), zC=("zC,x", R.zC["x+"]), y=("|y|", rig["z"] - R.zC["x+"]), z=("z", rig["z"]), k13=("k13", rig["k13"]),
+             k15=("k15", rig["k15"]), k16=("k16", rig["k16"]), I=("Ic", R.I_c / 1e4), Lc=("Lc", u.L_c))
+    return [("rigidite", "Rigidité du pied", "EC3 §5.2.2.5, §6.3.4", _dite(R, rg), lignes + [
+        B.reprise("zC,x", R.zC["x+"], "mm", AP.CLE) if zC else AP.ecrit("zC,x", "min(lp/2, h/2 + c) - hC/2", v, R.zC["x+"]),
+        AP.ecrit("z", "zC + y", v, rig["z"]), AP.ecrit("k13", "Ecm*sqrt(At)/(1.275*E)", v, rig["k13"]),
+        AP.ecrit("k15", ("0.85" if lev else "0.425") + "*l*tp**3/m**3", v, rig["k15"]),
+        AP.ecrit("k16", ("0.8*" if lev else "") + str(rg["n"]) + "*As/Lb", v, rig["k16"]),
+        AP.ecrit("Sj,ini", "E*z**2/(1/k13 + 1/k15 + 1/k16)/1e9", v, rig["Sj"] / 1e9, "MNm/rad"),
+        AP.ecrit("Ic", "(b*h**3 - (b - tw)*(h - 2*t)**3)/12/1e4" if profil else "(b*h**3 - (b - 2*t)*(h - 2*t)**3)/12/1e4", v, R.I_c / 1e4, "cm⁴"),
+        AP.ecrit("Seuil rigide", ("48" if u.contrev == OUI else "30") + "*E*I/Lc/1e5", v, rig["seuil"] / 1e9, "MNm/rad")])]
 
 
 def limites(R):
