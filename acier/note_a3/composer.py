@@ -117,6 +117,7 @@ def majuscule(t):
 # composition le remplace par son numéro, « § 4 » (relecture NA3 du 13/12/2026 : « chapitre « Cisaillement » »
 # désignait plusieurs chapitres)
 _RENVOI = re.compile(r"§⟨([^⟩]+)⟩")
+_REPRISE = re.compile(r"\(§⟨([^⟩]+)⟩\)")     # seul entre ses parenthèses, il dit d'où vient la valeur écrite devant lui (« FEd (§ 4) »)
 
 
 def resoudre(texte, numeros):
@@ -167,11 +168,13 @@ def bloc(dev, cle, titre, ref, eta, ok, sans, gouverne=False, en_verdict=True, m
 SEP_PIECES = " · "            # deux pièces aux mêmes limites partagent leurs lignes : « Cornières … · Poutre portée … »
 
 
-def limites(lims):
+def limites(lims, formules=True, **mise):
     """« Limites » : les limites que le moteur calcule et nomme, rangées par pièce — (usage, « fy/γM0 = 355/1,00 »,
     « 355,0 ») ; l'unité dans l'en-tête quand toutes la partagent. Deux pièces dont les lignes sont IDENTIQUES
     (même usage, même calcul, même valeur : deux pièces de la même nuance et de la même classe d'épaisseur) n'en
-    impriment qu'une fois, sous leurs deux noms (``SEP_PIECES``) — une information à un seul endroit."""
+    impriment qu'une fois, sous leurs deux noms (``SEP_PIECES``) — une information à un seul endroit. ``formules`` faux : la formule
+    est dans le nom de la pièce, le calcul n'écrit que ses valeurs (les efforts d'une barre). ``mise`` : la mise en forme du tableau
+    (``page.Limites`` : « tete », « colonnes »)."""
     pieces, unites = [], set()
     for L in lims:
         g, m, r = D.colonnes(L.sub)
@@ -179,7 +182,7 @@ def limites(lims):
         unites.add(un)
         if not pieces or pieces[-1][0] != L.piece:
             pieces.append((L.piece, []))
-        pieces[-1][1].append((L.usage, g + (" " + m if m else ""), num, un))
+        pieces[-1][1].append((L.usage, ((g + " " + m) if formules else m).strip().removeprefix("= "), num, un))
     commune = unites.pop() if len(unites) == 1 else ""
     reunies = []
     for p, us in pieces:
@@ -190,7 +193,7 @@ def limites(lims):
             reunies.append(([p], us))
     return Limites([(SEP_PIECES.join(ps), [(u, cal, (num[2:] if num.startswith("= ") else num)
                                             + ("" if commune else " " + un)) for u, cal, num, un in us])
-                    for ps, us in reunies], commune)
+                    for ps, us in reunies], commune, **mise)
 
 
 def chapitre_limites(lims):
@@ -209,18 +212,66 @@ def numeroter(chapitres, groupes, synthese=False):
     """Numérote les chapitres dans l'ordre d'impression — les premiers (``chapitres`` : limites, pinces), puis les
     vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste. ``synthese`` (02/01/2027 : la
     première page qui suffit) : après les premiers chapitres, la vérification qui décide, puis le tableau de toutes, qui tient lieu
-    de récapitulatif, puis le détail des autres."""
+    de récapitulatif, puis le détail des autres (``ordre``)."""
     n = 1
-    blocs = [b for g in groupes for b in g.blocs]
-    if synthese:
-        blocs = [b for b in blocs if b.gouverne] + [None] + [b for b in blocs if not b.gouverne]
-    for b in [*chapitres, *blocs]:
+    for b in [*chapitres, *(ordre(groupes) if synthese else [b for g in groupes for b in g.blocs])]:
         if b is None:
             num = n
         else:
             b.numero = n
         n += 1
     return num if synthese else n
+
+
+def suites(groupes, avant=False):
+    """(À la synthèse) Les chapitres des vérifications, sauf celle qui décide, dans l'ordre d'impression : [(titre du groupe, [blocs])] —
+    ``avant`` : ceux dont elle reprend une valeur (``Bloc.rang`` < 0) ; sinon les autres, un rang après l'autre (``ranger``)."""
+    pris = [b for g in groupes for b in g.blocs if not b.gouverne and (b.rang < 0) == avant]
+    return [(g.titre, bs) for r in sorted({b.rang for b in pris}) for g in groupes
+            if (bs := [b for b in g.blocs if b.rang == r and not b.gouverne])]
+
+
+def ordre(groupes):
+    """Les chapitres des vérifications dans l'ordre d'impression d'une note à la synthèse ; None : le tableau de toutes."""
+    debut, fin_ = ([b for _t, bs in suites(groupes, avant) for b in bs] for avant in (True, False))
+    return debut + [b for g in groupes for b in g.blocs if b.gouverne] + [None] + fin_
+
+
+def ranger(groupes, devs, faits=()):
+    """Chaque calcul AVANT celui qui le reprend (le propriétaire, 02/01/2027 : « les données puis les résolutions dans l'ordre et que tout
+    soit logique ») : le ``rang`` de chaque chapitre, lu de ce qu'il reprend d'un autre — un renvoi du moteur à une valeur (« (§ n) »), ou un terme que
+    ni ses lignes d'avant, ni ``faits`` (les limites, les distances) ne calculent, et qu'une autre vérification calcule. Ce que reprend
+    celle qui décide passe avant elle, de proche en proche ; un chapitre qui reprend une valeur d'un chapitre placé après lui recule d'un
+    rang, jusqu'à le suivre. ``devs`` : le développement de chaque vérification, par clé."""
+    def mot(nom, valeur, *_):
+        return nom.split(" (")[0], valeur
+    blocs = {b.cle: b for g in groupes for b in g.blocs}
+    dit = {k: b.cle for b in blocs.values() for k in (b.cle, *b.avec)}
+    calcule, libres = {}, {}
+    for k in blocs:
+        vus, libres[k] = {mot(s.nom, s.res) for s in faits}, []
+        for s in D.substitutions(devs[k]):
+            libres[k] += [t for t in (mot(*v) for v in s.vals.values()) if t not in vus]
+            if s.template:
+                vus.add(mot(s.nom, s.res))
+                calcule.setdefault(mot(s.nom, s.res), []).append(k)
+    sources = {}                                         # de chaque valeur reprise, les chapitres qui la calculent
+    for k, b in blocs.items():
+        renvois = [[dit[c]] for t in (b.ou, *(L.gauche for L in b.lignes if isinstance(L, Ligne))) for c in _REPRISE.findall(t) if c in dit]
+        sources[k] = [ks for ks in renvois + [calcule.get(t) for t in libres[k]] if ks and k not in ks]
+    decide = [k for k, b in blocs.items() if b.gouverne]
+    avant, pile = [], list(decide)
+    while pile:
+        for ks in sources[pile.pop()]:
+            if not any(k in avant or k in decide for k in ks):
+                avant.append(ks[0])
+                pile.append(ks[0])
+    for k, b in blocs.items():
+        b.rang = -len(avant) if k in avant else 0
+    for _ in blocs:                                      # (une chaîne de reprises a au plus autant de pas que de chapitres)
+        place = {b.cle: i for i, b in enumerate(ordre(groupes)) if b}
+        for k, b in blocs.items():
+            b.rang += not b.gouverne and any(min(place[x] for x in ks) > place[k] for ks in sources[k])
 
 
 _LETTRES = re.compile(r"\b(Aile|Appui)s? ([A-Z](?:(?:, [A-Z])* et [A-Z])?)\b")
@@ -275,11 +326,11 @@ def reunir(groupes):
 
 def recap(groupes, sans, synthese=False):
     """Le récapitulatif : une ligne par vérification — N°, vérification, Ed, Rd, le taux (une décimale ; aucun sans
-    les taux), le verdict. ``synthese`` : dans l'ordre des numéros, celle qui décide en tête avec le nom de son groupe (les autres
-    sont sous le leur : ``synthese.verifications``) ; un chapitre de données n'y est pas."""
+    les taux), le verdict. ``synthese`` : celle qui décide en tête, avec le nom de son groupe, puis les autres sous le leur
+    (``synthese.verifications``) ; un chapitre de données n'y est pas."""
     blocs = [b for g in groupes for b in g.blocs]
     if synthese:
-        blocs = sorted((b for b in blocs if b.ok is not None), key=lambda b: b.numero)
+        blocs = sorted((b for b in blocs if b.ok is not None), key=lambda b: not b.gouverne)
     noms = {b.cle: f"{g.titre.split(' (')[0]} · {b.titre}" for g in groupes for b in g.blocs if synthese and b.gouverne and len(groupes) > 1}
     # une vérification en information : « hors verdict », sans couleur (``etat`` None), calé à droite comme OK /
     # NON OK ; sa colonne s'élargit (un récapitulatif sans elle est inchangé)

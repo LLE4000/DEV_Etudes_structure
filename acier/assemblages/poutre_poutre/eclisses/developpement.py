@@ -22,19 +22,23 @@ pour l'écran et la note A4). Ce fichier les porte au contrat du gabarit A3, san
   boulons de la même semelle — l'effort F des couvre-joints, Fv,Ed = |F|/n — ou celui du groupe d'âme — Mw, e, Mg, J, Fz,
   Fx, Fv,Ed —, toujours actif et imprimé avant) n'est pas réécrite : la même combinaison, la même pièce, les mêmes
   nombres ; une ligne de texte en donne les valeurs reprises et le NUMÉRO du chapitre qui les calcule (« (§ 4) »,
-  ``developpement.renvoi`` : par son titre, « chapitre « Cisaillement » » en désignait plusieurs) (``_reprises``).
+  ``developpement.renvoi`` : par son titre, « chapitre « Cisaillement » » en désignait plusieurs) (``_reprises``) ;
+- (le propriétaire, 02/01/2027 : « il n'y a pas le détail de toutes les lignes de calcul ») chaque terme que le moteur prend tout calculé a
+  SA ligne avant celle qui l'emploie (``_detail``), sinon au chapitre des pinces (``geometrie`` : nombres de boulons, distances) ou
+  de la part de l'âme (``partage`` : hw, Iw/I, Aw/A).
 
-Aucune COPIE NOMMÉE : chaque résultat imprimé est une grandeur que le moteur a écrite dans ``R.subs`` ou porte sur sa
-vérification (``c.Ed``, ``c.Rd``, ``c.eta``)."""
+COPIES NOMMÉES (les formules du moteur que ``R.subs`` n'écrit pas, tenues par la ligne qui emploie leur résultat, lui, du moteur) :
+``geometrie`` (``moteur._groupe_semelle``, ``_groupe_ame``), ``partage`` (``modele.section``), ``_detail`` (βp, βLf, ρ, aires nettes)."""
+from acier.js import AttrDict
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Sub, Texte
+from acier.note_a3.developpement import Sub, SubLit, Texte
 from acier.assemblages import developpement_briques as B
 from . import pieces, synthese
 
 # la ligne « où / quoi » de chaque vérification (clé sans le suffixe de la semelle)
 OU = {
     "bv": "effort F des couvre-joints partagé entre les n boulons d'un côté du joint",
-    "gl": "par boulon, ses plans de frottement",
+    "gl": "par boulon, ns plans de frottement",
     "pdf": "trou de la semelle de la poutre",
     "pde": "trou du couvre-joint extérieur",
     "pdi": "trou d'un demi-plat intérieur",
@@ -49,7 +53,7 @@ OU = {
     "els_cj": "couvre-joints sous les efforts de service (ELU/kELS)",
     "els_se": "semelle sous les efforts de service (ELU/kELS)",
     "bv_w": "boulon d'âme le plus chargé : V, Mw = M·Iw/I et V·e sur le groupe",
-    "gl_w": "boulon d'âme le plus chargé",
+    "gl_w": "boulon d'âme le plus chargé, ns plans de frottement",
     "pd_a": "trou de l'âme, boulon le plus chargé",
     "pd_e": "trou d'une éclisse, boulon le plus chargé (deux éclisses)",
     "ecg": "les deux éclisses, section brute",
@@ -103,20 +107,48 @@ def _base(cle):
     return cle
 
 
-def _sub(d, u):
+def _groupe(R, c):
+    """Le groupe de boulons de la semelle de ``c`` (« _f » : les deux semelles ont le même)."""
+    return R.grp["i" if c.key.endswith("_i") else "s"]
+
+
+def _sub(R, c, d):
     """Une substitution du moteur (``R.subs`` : données simples) au contrat du gabarit : ses termes à quatre chiffres
-    significatifs (les décimales fixes de la note A4 tombent), γM2 des sections nettes nommé γM2,net quand il diffère."""
+    significatifs (les décimales fixes de la note A4 tombent), γM2 des sections nettes nommé γM2,net quand il diffère.
+    (02/01/2027) Son « n », qui compte quatre choses, s'écrit selon ce qu'il compte — « n » les boulons d'un côté du joint, « n1 » les
+    rangées, « n2 » les files ou les colonnes, « ns » les plans de frottement ; la part d'une semelle dans N et celle des boulons d'un
+    bloc s'écrivent en entier."""
+    u, b, nom, t, vals = R.u, R.bras, d["nom"], d["template"], {}
     net = abs(u.gamma_M2n - u.gamma_M2) > 1e-12
-    vals = {}
     for k, v in d["vals"].items():
         # (étape 5, S3 point 5) « n_trous » du moteur, que l'écran compose, s'écrit en ligne, « ntrous », comme « γM2,net »
         sym, x = v[0].replace("_", ""), v[1]
         if net and sym == "γM2" and x == u.gamma_M2n:
             sym = "γM2,net"
+        elif sym == "nc":
+            sym = "n2"
+        elif sym == "n" and k in ("n", "k"):
+            sym = "ns" if nom == "Fs,Rd" else "n" if "/n" in t else "n2" if nom in ("Nu,Rd", "Nnet,Rd") else "n1"
         vals[k] = (sym, x)
+    if "n" in vals and vals.get("b", "")[0:1] == ("bp,i",):             # un demi-plat intérieur : la moitié des files
+        t, vals["n"] = t.replace("n*d0", "n/2*d0"), ("n2", 2 * vals["n"][1])
+    if "kf" in vals:
+        part, zs, zi = vals.pop("kf")[0], ("zsup", b.s), ("zinf", b.i)
+        vals["kw"] = ("Aw/A", R.kN_w)
+        if part.endswith("/2"):
+            t = t.replace("kf", "(1 - kw)/2")
+        else:
+            t = t.replace("kf", "(1 - kw)*za/(zs + zi)")
+            vals.update(za=zi if "·zinf" in part else zs, zs=zs, zi=zi)
+    if nom == "FEd":
+        g, x = _groupe(R, c), vals.pop("k")[1]
+        ame, demi = vals["F"][0] == "Nw", vals["F"][0] == "Fi"
+        n = R.ame.nr if ame else g.nf
+        t = "a/(n/2)*F" if demi else "a/n*F"
+        vals.update(a=("rangées du bloc" if ame else "files du bloc", round(x * (n / 2 if demi else n))), n=("n1" if ame else "n2", n))
     if d.get("lit"):                    # une somme terme à terme : la forme littérale du moteur (« Σx² + Σy² »)
-        return D.SubLit(d["nom"], d["template"], vals, d["res"], d["unit"], lit=d["lit"])
-    return Sub(d["nom"], d["template"], vals, d["res"], d["unit"])
+        return D.SubLit(nom, t, vals, d["res"], d["unit"], lit=d["lit"].replace("n·d0³", "n1·d0³"))
+    return Sub(nom, t, vals, d["res"], d["unit"])
 
 
 def _par_nom(lignes, nom):
@@ -126,7 +158,7 @@ def _par_nom(lignes, nom):
 def _interaction(R, c, d, lignes):
     """La ligne du taux d'une interaction (``nd`` = −1 dans ``verifs.py``), sans le pourcentage : « Σ = … » d'une
     vérification sans unité ; la résistance équivalente d'une pression diamétrale d'âme."""
-    s = _sub(d, R.u)
+    s = _sub(R, c, d)
     if c.unit == "-":
         return Sub("Σ", s.template, s.vals, s.res, "")
     fz, fx = _par_nom(lignes, "Fz"), _par_nom(lignes, "Fx")
@@ -165,8 +197,110 @@ def _lignes(R, c):
             if d["nd"] == -1:
                 lignes.append(_interaction(R, c, d, lignes))
             else:
-                lignes.append(_sub(d, R.u))
+                lignes.append(_sub(R, c, d))
     return lignes
+
+
+def _portance_ame(R, K):
+    """αb, k1 et Fb,Rd du boulon d'âme, verticalement et horizontalement (``mecanique.bearing``) : le tableau des deux directions des
+    autres attaches (``developpement_briques.portance``), dans l'âme de la poutre (``K`` = « a ») ou dans une éclisse (« e »)."""
+    w, ame = R.ame, K == "a"
+    lu = AttrDict(R, k_trou=1, **{f"{k}_{K}": v for k, v in w["p" + K].items()})
+    return B.portance(lu, K, "tw" if ame else "tp", R.tw_P if ame else w.tp, R.fu_P if ame else w.fu, None if ame else w.e1, w.p1, w.nr,
+                      w.e2b if ame else w.e2, w.p2, w.nc, e2_sym="e2,b" if ame else "e2")
+
+
+def _aire(R, c, sym, aire):
+    """L'aire d'une contrainte de service : la semelle de la poutre, ou le jeu de plats qui a cette aire ; nette (« Anet ») en traction."""
+    g, net = _groupe(R, c), sym == "Anet"
+    plats = ([("b", R.b_P, "tf", R.tf_P, 1)] if _base(c.key) == "els_se" else
+             [x for a, x in ((g.a_e, ("bp", g.be, "tp", g.te, 1)), (g.a_i, ("bp,i", g.bi, "tp", g.ti, 2))) if a])
+    b, L, t, e, k = next((x for x in plats if abs(x[4] * (x[1] - net * g.nf / x[4] * R.d_0) * x[3] - aire) < 1e-6), plats[0])
+    gab = ("2*" if k == 2 else "") + (("(b - n/2*d0)*t" if k == 2 else "(b - n*d0)*t") if net else "b*t")
+    return Sub(sym, gab, dict(b=(b, L), t=(t, e), **(dict(n=("n2", g.nf), d0=("d0", R.d_0)) if net else {})), aire, "mm²")
+
+
+def _detail(R, c, lignes):
+    """Chaque ligne du moteur, précédée de celles des termes qu'il y prend tout calculés."""
+    u, g, w, out = R.u, _groupe(R, c), R.ame, []
+    for s in lignes:
+        nom, lus = getattr(s, "nom", ""), {v[0]: v[1] for v in s.vals.values()} if isinstance(s, Sub) else {}
+        if nom == "Fv,Rd" and c.key == "bv_w":
+            i = 1 if (w.nr - 1) * w.p1 >= (w.nc - 1) * w.p2 else 2       # la longueur du groupe : ses rangées ou ses colonnes
+            out += B.beta_lf(*((w.nr, w.p1) if i == 1 else (w.nc, w.p2)), w.Lj, w.bLf, R.d_b, i)
+        elif nom == "Fv,Rd":
+            out += B.beta_lf(g.nr, g.p1, g.Lj, g.bLf, R.d_b)
+            if "βp" in lus:
+                out.append(Sub("βp", "9*d/(8*d + 3*t)", dict(d=("d", R.d_b), t=("tfo", u.t_fo)), g.bp, ""))
+        elif nom == "σser":
+            out.append(_aire(R, c, *s.vals["A"][:2]))
+        elif nom == "Φ":
+            out.append(Texte("α = " + D.fmt(lus["α"]) + " (courbe c)"))
+        elif "ρ" in lus:
+            out.append(SubLit("ρ", "(2*V/Vg - 1)**2", dict(V=("|VEd|", abs(R.cas[R.cas_de[c.key]].V)), Vg=("VRd,g", w.Vg)), lus["ρ"], "",
+                              lit="(2·|VEd|/VRd,g (" + D.renvoi("ecg") + ") − 1)²"))
+        elif nom == "Fb,ver,Rd":
+            out.append(_portance_ame(R, c.key[-1]))
+        if nom not in ("Fb,ver,Rd", "Fb,hor,Rd"):
+            out.append(s)
+    return out
+
+
+def _distances_semelle(R, g):
+    """(nom, de quoi, gabarit, valeurs, résultat, unité) de chaque nombre et distance du groupe de la semelle ``g``."""
+    files = dict(w=("w", g.w), **(dict(p2=("p2", g.p2)) if g.m == 2 else {}))
+    n1, n2, p1, e1b, jeu = ("n1", g.nr), ("n2", g.nf), ("p1", g.p1), ("e1,b", g.e1b), ("g", R.u.g_j)
+    b, pas, y = dict(b=("b", R.b_P)), " - p2" if g.m == 2 else "", ["w/2", "w/2 + p2"][:g.m]
+    out = [("n", "semelle", "n1*n2", dict(n1=n1, n2=n2), g.nb, ""),
+           ("x", "semelle", "g/2 + e1b + (n1 - 1)*p1", dict(g=jeu, e1b=e1b, n1=n1, p1=p1), g.x_fin, "mm")]
+    out += [("y", "semelle" + (f", file {j + 1}" if g.m == 2 else ""), f, files if j else dict(w=files["w"]), g.ys[j], "mm")
+            for j, f in enumerate(y)]
+    out.append(("e2", "semelle", "b/2 - w/2" + pas, dict(b, **files), g.e2f, "mm"))
+    if g.a_e:
+        out.append(("e2", "couvre-joint", "bp/2 - w/2" + pas, dict(files, bp=("bp", g.be)), g.e2e, "mm"))
+    if g.a_i:
+        bi = dict(b, bi=("bp,i", g.bi))
+        out.append(("e2", "demi-plat", "min(b/2 - w/2" + pas + ", bi - b/2 + w/2)", dict(bi, **files), min(g.e2i_ext, g.e2i_int), "mm"))
+        if g.m == 2:
+            out.append(("e2", "demi-plat, file 1 au bord", "b/2 - w/2", dict(b, w=files["w"]), g.yb - g.ys[0], "mm"))
+        out += [("e2'", "demi-plat, " + (f"file {j + 1} " if g.m == 2 else "") + "vers l'âme", f + " - b/2 + bi",
+                 dict(bi, **(files if j else dict(w=files["w"]))), g.ys[j] - g.ya, "mm") for j, f in enumerate(y)]
+    bout = dict(e1b=e1b, g=jeu)
+    out.append(("p", "couvre-joint", *(("max(p1, 2*e1b + g)", dict(bout, p1=p1)) if g.nr > 1 else ("2*e1b + g", bout)), g.p_max, "mm"))
+    return out
+
+
+def geometrie(R):
+    """Les nombres de boulons et les distances que le moteur calcule, semelle par semelle (une fois quand les deux sont les mêmes) puis dans
+    l'âme ; la note garde ceux qu'elle lit (``note_a3_textes.geometrie``)."""
+    w, sup, inf = R.ame, *(_distances_semelle(R, g) for g in (R.grp.s, R.grp.i))
+    out = [Sub(f"{x[0]} ({x[1]}{'' if x in autre else qui})", *x[2:]) for qui, liste, autre in ((" sup.", sup, inf), (" inf.", inf, sup))
+           for x in liste if liste is sup or x not in sup]
+    n1, n2, p1, p2, bout = ("n1", w.nr), ("n2", w.nc), ("p1", w.p1), ("p2", w.p2), dict(g=("g", R.u.g_j), e2b=("e2,b", w.e2b))
+    return out + [Sub("n (âme)", "n1*n2", dict(n1=n1, n2=n2), w.n, ""),
+                  Sub("e1 (éclisse)", "(hp - (n1 - 1)*p1)/2", dict(hp=("hp", w.hp), n1=n1, p1=p1), w.e1, "mm"),
+                  Sub("x1", "g/2 + e2b", bout, w.x1, "mm"),
+                  Sub("x (âme)", "g/2 + e2b + (n2 - 1)*p2", dict(bout, n2=n2, p2=p2), w.x_fin, "mm"),
+                  Sub("xmax", "(n2 - 1)*p2/2", dict(n2=n2, p2=p2), (w.nc - 1) * w.p2 / 2, "mm"),
+                  Sub("ymax", "(n1 - 1)*p1/2", dict(n1=n1, p1=p1), (w.nr - 1) * w.p1 / 2, "mm")]
+
+
+def partage(R):
+    """La part de l'âme dans les efforts (SCI P398 §4.3 ; ``modele.section``) : Iw/I de M et, quand une combinaison porte un effort
+    normal, Aw/A de N."""
+    v = dict(h=("h", R.h_P), b=("b", R.b_P), tw=("tw", R.tw_P), tf=("tf", R.tf_P), r=("r", R.r_P), hw=("hw", R.hw_P))
+
+    def grandeur(nom, gabarit, res, unite, *noms):
+        return Sub(nom, gabarit, {k: v[k] for k in noms}, res, unite)
+    out = [grandeur("hw", "h - 2*tf", R.hw_P, "mm", "h", "tf"),
+           grandeur("Iw", "tw*hw**3/12", R.Iw_P, "mm⁴", "tw", "hw"),
+           grandeur("I", "(b*h**3 - (b - tw)*hw**3)/12 + 0.03*r**4 + 0.2146*r**2*(hw - 0.4468*r)**2", R.I_P, "mm⁴", "b", "h", "tw", "hw", "r"),
+           Sub("Iw/I", "a/b", dict(a=("Iw", R.Iw_P), b=("I", R.I_P)), R.kM_w, "")]
+    if any(c.N for c in R.cas):
+        out += [grandeur("Aw", "hw*tw", R.Aw_P, "mm²", "hw", "tw"),
+                grandeur("A", "2*b*tf + hw*tw + (4 - pi)*r**2", R.A_P, "mm²", "b", "tf", "hw", "tw", "r"),
+                Sub("Aw/A", "a/b", dict(a=("Aw", R.Aw_P), b=("A", R.A_P)), R.kN_w, "")]
+    return out
 
 
 def _signature(s):
@@ -204,7 +338,7 @@ def developpement(R, c):
     """Le développement de la vérification ``c`` (active) : les lignes que le moteur a écrites pour la combinaison qui
     la gouverne, au contrat du gabarit, sans celles que son chapitre de référence a déjà écrites."""
     base = _base(c.key)
-    lignes = _reprises(R, c, _lignes(R, c))
+    lignes = _detail(R, c, _reprises(R, c, _lignes(R, c)))
     quoi, ed, rd = FIN.get(base, (c.grp, "Ed", "Rd"))
     if base in ("cte", "cti", "stn"):
         lignes.append(_min_traction(lignes, c))
@@ -221,7 +355,7 @@ def developpement(R, c):
         lignes = [s for s in lignes if not (isinstance(s, Sub) and s.nom == "fy/γM0")]
     ou = OU.get(base, c.label)
     if base in ("pde", "pdi"):                        # (le plafond d'une seule rangée : la clause demande deux rondelles)
-        g = R.grp["i" if c.key.endswith("_i") else "s"]
+        g = _groupe(R, c)
         if pieces.une_rangee(g.nr, g.plans):
             ou += " ; " + pieces.MOT_UNE_RANGEE
     if c.vals:

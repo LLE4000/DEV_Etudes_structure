@@ -8,21 +8,21 @@ imprimée) et le DÉVELOPPEMENT qu'écrit son côté moteur (``acier/barre/devel
 ``Page`` du gabarit ; il CHOISIT, COMPOSE et FORMATE — il ne calcule rien :
 
 - le BANDEAU : l'état de la barre (les mots de l'écran : ``profil_resultat.mot_niveau``), η max par la règle de l'écran
-  du site (une décimale ; aucun sans les taux), la vérification dimensionnante (``profil_resultat.pire``), les méthodes
-  imprimées ; puis deux lignes de données : le profilé, son acier et le modèle ; les appuis, les maintiens et les
-  longueurs de flambement ;
-- la colonne grise : la barre chargée et la section cotée de l'écran (``note_profil_vues``), puis les hypothèses
-  courtes — celles que le moteur écrit, sans ce que les limites, les chapitres ou le bandeau disent déjà ;
-- les chapitres : « 1 Limites » (``developpement.limites``), puis les DONNÉES — les charges, une ligne par cas de
-  charge (ou les efforts imposés) ; les vérifications de chaque méthode imprimée (groupes « Méthode ELS », « Eurocode
-  3 »), puis celles de l'âme (EN 1993-1-5), ses lieux et leur décision en tête ; une vérification que le moteur montre
-  pour information (bloquée, non couverte, hors domaine) porte le mot de l'écran à la place de OK / NON OK ;
-- le récapitulatif (chaque vérification, la méthode devant son titre), le taux maximal de chaque méthode quand la note
-  en imprime deux, ce que les décisions du bureau donnent pour l'autre variante, la flèche de service en information
-  (14/12/2026 : ``fleche``), puis « Taux maximal … — dimensionnant : … » — dans ces deux lignes, le nom de la
-  combinaison d'un tenant (14/12/2026 : ``tenant``, il ne se coupe plus en fin de ligne), comme l'abscisse de la flèche
-  (« x = 3,00 m »), son « L/… » et sa base (15/12/2026 : « L/383, L = 2 × 2,00 m ») ; la CONCLUSION : le verdict et TOUTES les réserves ouvertes — chaque alerte du moteur, chaque
-  paramètre à confirmer, la méthode non imprimée quand elle est plus défavorable (``acier/note_a3/conclusion.py``) ;
+  du site (une décimale ; aucun sans les taux), la vérification dimensionnante (``dimensionnante`` : celle qui porte ce
+  taux), les méthodes imprimées ;
+- la colonne grise : la barre chargée et la section cotée de l'écran (``note_profil_vues``), les DONNÉES en tableau
+  (02/01/2027 : deux lignes du bandeau avant), puis les hypothèses courtes — celles que le moteur écrit, sans ce que les
+  limites, les chapitres ou le bandeau disent déjà ;
+- les chapitres, dans l'ordre où on les lit (02/01/2027) : les charges, une ligne par cas ; ce qu'elles donnent (le
+  moment, l'effort tranchant, la flèche de service : ``chapitre_max``) — ou les efforts imposés ; les limites
+  (``developpement.limites``) ; la vérification qui DÉCIDE, en grand, puis le tableau de toutes ; le détail de chaque
+  méthode imprimée (groupes « Méthode ELS », « Eurocode 3 »), puis de l'âme (EN 1993-1-5), ses lieux et leur décision en
+  tête ; deux vérifications au même calcul n'ont qu'un chapitre (``composer.reunir`` : « Appuis A et B ») ; celle que le
+  moteur montre pour information (bloquée, non couverte, hors domaine) porte le mot de l'écran à la place de OK / NON OK ;
+- la ligne de la flèche (14/12/2026 : ``fleche``) : le nom de la combinaison d'un tenant (``tenant``), comme l'abscisse
+  (« x = 3,00 m »), son « L/… » et sa base (15/12/2026 : « L/383, L = 2 × 2,00 m ») ; la CONCLUSION : le verdict et TOUTES
+  les réserves ouvertes — chaque alerte du moteur, chaque paramètre à confirmer, la méthode non imprimée quand elle est
+  plus défavorable (``acier/note_a3/conclusion.py``) ;
 - le pied : les références, les notations.
 
 Sans les taux (``infos["sans_taux"]``) : aucun pourcentage (``sans_taux.masquer``)."""
@@ -34,6 +34,8 @@ from acier.barre import ame as AM
 from acier.barre import combinaisons as CO_
 from acier.barre import dispositions as DI
 from acier.barre import developpement as DV
+from acier.barre import developpement_efforts as DE
+from acier.barre import developpement_grandeurs as DG
 from acier.barre import moteur as MO
 from acier.barre import parametres as PA
 from acier.barre import resultat as RE
@@ -42,6 +44,7 @@ from acier import ecriture as EC
 from acier.formats import F
 from acier.note_a3 import cartouche as CAR
 from acier.note_a3 import composer as CO
+from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.conclusion import Conclusion, dessin as dessin_conclusion
 from acier.note_a3.developpement import Texte, fmt
@@ -64,9 +67,9 @@ CLE_LIEUX, TITRE_LIEUX, REF_LIEUX = "lieux", "Lieux sous force concentrée", "d�
 TITRE_AVANT_APRES = "Sans et avec le raidisseur proposé"
 REFERENCES = ("Références : NBN B 51-001 et NBN B 51-002 (méthode ELS, classeurs du bureau) · NBN EN 1993-1-1 ANB:2018 · "
               "NBN EN 1993-1-5 (âme et raidisseurs) · NBN EN 1990 ANB:2021 (combinaisons, classe CC2) · EN 10365 (profilés).")
-NOTATIONS = ("Notations : x : abscisse depuis le bout gauche de la barre ; Ed, Rd : sollicitation et résistance (le "
-             "récapitulatif) ; Σ : somme d'une interaction, comparée à sa limite ; un indice s'écrit en ligne (fy, γM0, "
-             "Nb,z,Rd, λ̄LT) ; (§ n) : la valeur reprise du chapitre n ; doc p. n : la page de la documentation des classeurs.")
+NOTATIONS = ("Notations : x : abscisse depuis le bout gauche de la barre ; Ed, Rd : sollicitation et résistance ; Σ : somme d'une "
+             "interaction, comparée à sa limite ; un indice s'écrit en ligne (fy, γM0, Nb,z,Rd, λ̄LT) ; (§ n) : la valeur reprise du "
+             "chapitre n ; doc p. n : la page de la documentation des classeurs.")
 
 
 def notation(t: str) -> str:
@@ -107,15 +110,10 @@ def taux_barre(rv: Dict) -> Optional[str]:
     return pct_vu(t, (v or {}).get("statut") == RE.OK)
 
 
-def nom_dimensionnant(rv: Dict, insecable: bool = False) -> str:
-    """« Méthode ELS · déversement · G + Q » ; ``insecable`` : le nom de la combinaison d'un tenant (``tenant``), pour
-    la ligne finale du récapitulatif."""
+def nom_dimensionnant(rv: Dict) -> str:
+    """« Méthode ELS · déversement · G + Q »."""
     k, v = dimensionnante(rv)
-    if v is None:
-        return ""
-    quoi = M.nom_methode(k, v)
-    comb = v.get("combinaison") or ""
-    return " · ".join(t for t in (quoi, M.minuscule(titre(v)), tenant(comb) if insecable else comb) if t)
+    return "" if v is None else " · ".join(t for t in (M.nom_methode(k, v), M.minuscule(titre(v)), v.get("combinaison") or "") if t)
 
 
 def tenant(combinaison: str) -> str:
@@ -154,10 +152,11 @@ def _longueurs(r: Dict) -> str:
                       for a in ("y", "z"))
 
 
-def donnees(el: Dict, rv: Dict) -> List[tuple]:
+def donnees(R_: DV.Resultat) -> List[tuple]:
     """Les données de la barre, en tableau sous le dessin (02/01/2027 ; avant, deux lignes serrées dans le bandeau) : le profilé, son
     acier, le modèle, les appuis, les maintiens, le niveau des charges et les longueurs de flambement (efforts imposés : les
-    longueurs seules), puis les grandeurs de la section que les formules reprennent."""
+    longueurs seules), puis les grandeurs de la section que les formules reprennent, chacune telle qu'elles l'écrivent."""
+    el, rv = R_.el, R_.r
     out = [("Profilé", f"{ecrite(rv['profil'])}, {F(rv['masse'], 1)} kg/m"), ("Acier", el["nuance"])]
     if el["mode"] == "chargee":
         ap = el.get("appuis") or {}
@@ -166,12 +165,15 @@ def donnees(el: Dict, rv: Dict) -> List[tuple]:
                 ("Maintiens", _maintiens(el)), ("Charges", f"sur la {M.NOM_NIVEAU.get(el.get('niveau'), 'semelle haute')}")]
     out.append(("Flambement", _longueurs(rv)))
     s = MO.section_de(el)
-    return out + [("Section", " · ".join(f"{sym} = {EC.milliers(F(s[k] / 10 ** p, n))} {u}" for k, sym, p, n, u in GRANDEURS if s.get(k)))]
+    lus = {t["valeur"] for c in R_.checks for f in c.blocs for t in f["termes"]}
+    section = ((sym, s[k] / 10 ** p, u) for k, sym, p, u in GRANDEURS if s.get(k) and s[k] / 10 ** p in lus)
+    return out + [("Section", " · ".join(f"{sym} = {fmt(v)} {u}" for sym, v, u in section))]
 
 
-# (la clé du catalogue, son symbole, la puissance de dix de son unité écrite, ses décimales, cette unité)
-GRANDEURS = (("A", "A", 2, 1, "cm²"), ("Iy", "Iy", 4, 0, "cm⁴"), ("Iz", "Iz", 4, 0, "cm⁴"), ("Wel_y", "Wel,y", 3, 1, "cm³"),
-             ("Wpl_y", "Wpl,y", 3, 1, "cm³"), ("Avz", "Av,z", 2, 1, "cm²"))
+# (la clé du catalogue, son symbole, la puissance de dix de son unité dans les formules, cette unité)
+GRANDEURS = (("A", "A", 0, "mm²"), ("z_g", "zg", 0, "mm"), ("Iy", "Iy", 4, "cm⁴"), ("Iz", "Iz", 4, "cm⁴"), ("iy", "iy", 0, "mm"), ("iy", "iy", 1, "cm"),
+             ("iz", "iz", 0, "mm"), ("iz", "iz", 1, "cm"), ("Wel_y", "Wel,y", 3, "cm³"), ("Wel_z", "Wel,z", 3, "cm³"), ("Wpl_y", "Wpl,y", 3, "cm³"),
+             ("Wpl_z", "Wpl,z", 3, "cm³"), ("Avz", "Av,z", 0, "mm²"), ("Avy", "Av,y", 0, "mm²"), ("It", "It", 4, "cm⁴"), ("Iw", "Iω", 6, "cm⁶"))
 
 
 def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
@@ -241,7 +243,7 @@ def _blocage_dit(rv: Dict) -> bool:
 # concentrée, « Non vérifiés »). Le reste s'en va — l'écran le garde : ce que les limites, les chapitres, le bandeau ou
 # les références disent (les combinaisons et leurs γ, fy et sa source, la classe de section que trahissent Wpl ou Wel,
 # la méthode de l'interaction, la source de Mcr, le type d'ouvrage), la mécanique du module (« 3,9 = … », kc, C1, It
-# et Iw, une condition satisfaite de l'âme) ; la flèche en information est au récapitulatif (14/12/2026 : ``fleche``).
+# et Iw, une condition satisfaite de l'âme) ; la flèche est avec les efforts (02/01/2027 : ``chapitre_max``).
 # Le début de chaque hypothèse du moteur gardée :
 GARDEES = {
     "historique": ("Déversement (classeurs", "Déversement : variante", "Déversement (doc p. 18", "Déversement empêché",
@@ -249,17 +251,15 @@ GARDEES = {
                    "Tolérance de 5 % retirée"),
     "ec3": ("Déversement : tronçon", "Déversement empêché", "Moment critique donné", "Variante du couple", "M_y,Ed < 0",
             "PRS bisymétrique déclaré", "Âme de classe 3", "Charges appliquées", "Appui", "L_cr,", "Flambement par torsion",
-            "Effort tranchant élevé : limite", "Section de classe"),
+            "Effort tranchant élevé : limite"),
     DV.AME: ("Efforts imposés : les appuis", "Encastrement : un assemblage", "Appuis par l'âme", "Semelle chargée tenue",
              "Voilement par cisaillement : sans raidisseur", "Le déversement suppose des appuis en fourche",
              "Âme : h_w/t_w"),
 }
-# (NA5 4/4, relecture) deux prémisses de l'Eurocode 3 que plus rien n'imprimait reviennent, chacune sur sa ligne courte :
-# la CLASSE de la section (« Section de classe 1 (semelle 1, âme 1) » : Wpl n'en laisse deviner qu'une classe 1 ou 2) et
-# la DISPENSE du voilement par cisaillement (« Âme : hw/tw = 39,2 ≤ 72·ε/η = 72,0 — pas de voilement par cisaillement à
-# vérifier ») ; « Charges appliquées sur la semelle haute » ne redit plus le bandeau (« charges sur la semelle haute »)
+# (NA5 4/4, relecture) la DISPENSE du voilement par cisaillement reste (« Âme : hw/tw = 39,2 ≤ 72·ε/η = 72,0 — pas de voilement par
+# cisaillement à vérifier ») ; la CLASSE de la section a son chapitre (02/01/2027 : ``chapitre_classe``) ; « Charges appliquées sur la
+# semelle haute » ne redit plus les données (« sur la semelle haute »)
 CHARGES_AU_BANDEAU = "Charges appliquées "
-CLASSE = "Section de classe"
 PLUSIEURS_HAUTEURS = "Charges appliquées à plusieurs hauteurs"
 
 
@@ -319,11 +319,7 @@ def tri(el: Dict, rv: Dict) -> tuple:
         propres = [h for h in x["hypotheses"] if not _ailleurs(h)]
         if k == "historique" and (el.get("historique") or {}).get("tolerance_retiree"):
             propres.append("Tolérance de 5 % retirée (13.2 point 5).")
-        # (la classe de la section ne se redit pas quand l'âme de classe 3 d'un PRS la dit : « classe 2 efficace »)
-        classe_dite = any(h.startswith(DETAIL_AU_CHAPITRE) and indispensable(k, h, x) for h in propres)
-        out += [(_prefixe(COURT[k], propre(sans_bandeau(el, sans_detail(h)), NORMES.get(k, ""))),
-                 indispensable(k, h, x) and not (classe_dite and h.startswith(CLASSE)))
-                for h in propres]
+        out += [(_prefixe(COURT[k], propre(sans_bandeau(el, sans_detail(h)), NORMES.get(k, ""))), indispensable(k, h, x)) for h in propres]
     a = rv["ame"]
     t = a.get("torsion")                             # (24/12/2026) la torsion de l'Eurocode 3 (la méthode ELS seule) : ses hypothèses
     for h in ([rv["torsion_tenue"]] if rv.get("torsion_tenue") else []) + (t["hypotheses"] if t else []):
@@ -409,37 +405,51 @@ def chapitre_efforts(el: Dict, rv: Dict) -> Bloc:
                 lignes=[tab] + CO.lignes(SimpleNamespace(lignes=[Texte(diag.capitalize() + ".")]), False))
 
 
-CLE_MAX, TITRE_MAX, REF_MAX = "sollicitations", "Efforts et flèche", "les plus forts de la barre"
+CLE_MAX, TITRE_MAX, REF_MAX = "sollicitations", "Efforts et flèche", "ceux que les vérifications reprennent"
+CLE_CLASSE = "classe"
 
 
-def chapitre_max(el: Dict, rv: Dict) -> Optional[Bloc]:
-    """(02/01/2027) Ce que les charges donnent : le moment et l'effort tranchant les plus forts, en service et en calcul, et la flèche de
-    service — les enveloppes du moteur, celles du dessin ; None en efforts imposés."""
-    env = (rv.get("statique") or {}).get("enveloppes") or {}
-    jeux = [(nom, env[k]) for k, nom in (("historique", "service (ELS)"), ("ec3", "calcul (ELU)")) if k in env]
-    if el["mode"] != "chargee" or not jeux:
+def chapitre_max(R_: DV.Resultat) -> Optional[Bloc]:
+    """(02/01/2027) Ce que les charges donnent, calcul compris : chaque réaction, moment, effort tranchant, force et effort normal qu'une
+    vérification reprend, puis la flèche de service (``acier/barre/developpement_efforts.py``) ; None en efforts imposés."""
+    lims, legende = DE.limites(R_, (R_.r.get("statique") or {}).get("fleche"))
+    if not lims:
         return None
+    return Bloc(cle=CLE_MAX, titre=TITRE_MAX if fleche(R_.r) else "Efforts", ref=REF_MAX, eta=None, ok=None, ou=legende,
+                lignes=[CO.limites(lims, formules=False, tete="Effort", colonnes=(0.28, 60))])
 
-    def extreme(e, cle, choisir):
-        v = choisir(e[cle])
-        return f"{fmt(v)} à x = {M.m(e['x'][list(e[cle]).index(v)])} m" if abs(v) > 1e-9 else "0"
-    lignes = [[nom] + [extreme(e, cle, choisir) for _n, e in jeux] for nom, cle, choisir in (
-        ("Moment, fibre basse tendue (kN·m)", "M_max", max), ("Moment, fibre haute tendue (kN·m)", "M_min", min))
-              if any(abs(choisir(e[cle])) > 1e-9 for _n, e in jeux)]
-    lignes.append(["Effort tranchant (kN)"] + [fmt(max(max(map(abs, e["V_max"])), max(map(abs, e["V_min"])))) for _n, e in jeux])
-    fl = fleche(rv)
-    if fl:
-        lignes.append(["Flèche de service"] + [fl] + [""] * (len(jeux) - 1))
-    return Bloc(cle=CLE_MAX, titre=TITRE_MAX, ref=REF_MAX, eta=None, ok=None, lignes=[
-        Tableau(["Effort"] + [nom for nom, _e in jeux], lignes, largeurs=[0.34] + [0.66 / len(jeux)] * len(jeux))])
+
+ETATS = {"compression": "comprimée", "flexion": "fléchie", "flexion_composee": "fléchie et comprimée", "tendue": "tendue"}
+
+
+def chapitre_classe(R_: DV.Resultat) -> Optional[Bloc]:
+    """(02/01/2027) La classe de la section, calcul compris : ε (α et ψ d'une âme fléchie et comprimée), puis c/t de chaque paroi et sa
+    limite (``developpement_grandeurs.classement``) ; None sans l'Eurocode 3."""
+    parois = DG.classement(R_)
+    if not parois:
+        return None
+    G = R_.r["methodes"]["ec3"]["grandeurs"]
+    sous = ", ".join(f"{n} = {fmt(G[k] / q)} {u}" for n, k, q, u in (("NEd", "NEd", 1e3, "kN"), ("My,Ed", "MyEd", 1e6, "kNm"), ("Mz,Ed", "MzEd", 1e6, "kNm")) if G.get(k))
+    avant = {f["symbole"]: DV.sub(f) for p in parois for f in p[2]}
+    rangs = []
+    for nom, etat, _avant, ct, lim, classe in parois:
+        _g, m, res = D.colonnes(DV.sub(ct))
+        limite = "—"
+        if lim is not None:
+            g, n, v = D.colonnes(DV.sub(lim))
+            limite = ("≤ " if lim["tient"] else "> ") + " ".join(t for t in (g.partition(" = ")[2], n, v) if t)
+        rangs.append([f"{CO.majuscule(nom)}, {ETATS[etat]}", f"{m[2:]} {res}", limite, str(classe)])
+    return Bloc(cle=CLE_CLASSE, titre="Classe de la section", ref="EN 1993-1-1, tableau 5.2", eta=None, ok=None, ou=f"Sous {sous}" if sous else "",
+                lignes=CO.lignes(SimpleNamespace(lignes=list(avant.values())), False)
+                + [Tableau(["Paroi", "c/t", "Limite", "Classe"], rangs, droite=(3,), largeurs=[0.27, 0.25, 0.38, 0.1])])
 
 
 def chapitres(R_: DV.Resultat, sans: bool) -> List[Bloc]:
     """Dans l'ordre où on les lit (02/01/2027 : la note commençait par « Limites ») : les charges, ce qu'elles donnent (ou les efforts
-    imposés), puis les limites de l'acier."""
+    imposés), les limites de l'acier, puis la classe de la section."""
     el, rv = R_.el, R_.r
-    return [b for b in (chapitre_charges(el, rv) if el["mode"] == "chargee" else chapitre_efforts(el, rv), chapitre_max(el, rv),
-                        CO.chapitre_limites(DV.limites(R_))) if b]
+    return [b for b in (chapitre_charges(el, rv) if el["mode"] == "chargee" else chapitre_efforts(el, rv), chapitre_max(R_),
+                        CO.chapitre_limites(DV.limites(R_)), chapitre_classe(R_)) if b]
 
 
 # ------------------------------------------------------------------ les vérifications
@@ -714,7 +724,8 @@ def resultat_note(el: Dict, r: Dict, impression: str) -> DV.Resultat:
     """Le ``Resultat`` d'une barre pour la note : la vue de la méthode imprimée (``profil.vue``), les formules de chaque
     vérification choisies comme l'écran les écrit (``profil_resultat.formules_de``, sans la ligne du taux)."""
     rv = P.vue(r, impression)
-    return DV.resultat(el, rv, r, lambda x, v: [f for f, _s in R.formules_de(x, v, taux=False)])
+    _k, decide = dimensionnante(rv)
+    return DV.resultat(el, rv, r, lambda x, v: [f for f, _s in R.formules_de(x, v, taux=False)], premiere=decide and decide["id"])
 
 
 def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
@@ -726,9 +737,12 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     ch = chapitres(R_, sans)
     n_recap = CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
+    # (14/12/2026 : la flèche de service « au récapitulatif ») sans limite, donc sans verdict ; son chapitre la calcule
+    fl = fleche(rv)
+    fin = ((f"Flèche : {fl}", None, next((b.numero for b in ch if b.cle == CLE_MAX), None)),) if fl else ()
     return Page(
         titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", bandeau=bandeau(el, rv, doc_meta, sans),
         conclusion=conclusion(el, r, rv, sans), vues=VU.vues(el, rv), dessinateur=VU.dessinateur(),
         hypotheses=[sans_pourcentage(SX.masquer(h, True)) if sans else h for h in hypotheses(el, rv)], chapitres=ch, groupes=gr,
-        recap=CO.recap(gr, sans, synthese=True), recap_fin=(), pied=[REFERENCES, NOTATIONS], num_recap=n_recap, doc=doc_meta,
-        synthese=True, donnees=donnees(el, rv))
+        recap=CO.recap(gr, sans, synthese=True), recap_fin=fin, pied=[REFERENCES, NOTATIONS], num_recap=n_recap, doc=doc_meta,
+        synthese=True, donnees=donnees(R_))

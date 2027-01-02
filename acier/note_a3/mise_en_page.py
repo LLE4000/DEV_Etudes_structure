@@ -93,32 +93,19 @@ def ranger(page, ouvrir, style=None):
     14/12/2026 : les espaces ne se resserrent que de ce qu'il faut. La même règle pour toutes les notes :
 
     1. la mise en page ordinaire (``AIR``) ;
-    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne) et que la mise en page la plus serrée
+    2. si sa dernière page de calcul est LÉGÈRE (moins d'une demi-colonne ; ``Page.synthese`` : moins d'une colonne) et que la mise en page la plus serrée
        (``AIR_SERRE`` : les espaces seulement) retire cette page à la note, le PLUS GRAND air de la suite ``AIRS``
        (0,9 … 0,2) qui la retire encore (``_resserrer``) ; sinon, la mise en page ordinaire reste ;
     3. si, dans la mise en page retenue, le récapitulatif passerait d'une page à la suivante (la dernière page n'en
        porterait que la fin et la conclusion), il ne se coupe pas : il passe ENTIER sur la dernière page, avec la
-       conclusion ;
-    4. (``Page.synthese``, 02/01/2027) une note de plusieurs pages met TOUT le détail de ses vérifications à part, sur les pages
-       de suite (``NoteA3.a_part``) : la page 1 reste la synthèse, toujours la même — sauf si cela ajoutait une page, même resserré
-       (le plus grand air de ``AIRS`` qui n'en ajoute pas). Sa dernière page est légère dès qu'elle porte moins d'une colonne.
+       conclusion.
 
     Le coût : une construction (règle 1), deux quand la règle 2 essaie ``AIR_SERRE`` sans retirer la page (comme avant
-    le 14/12/2026), cinq quand elle resserre (trois de plus qu'avant), une de plus pour la règle 3, une à six pour la règle 4 (à la
-    place de la règle 2) ; les textes ne se replient qu'à la première (``Page.plis``)."""
+    le 14/12/2026), cinq quand elle resserre (trois de plus qu'avant), une de plus pour la règle 3."""
     d = ouvrir()
     n = NoteA3(page, style)
     n.construire(d)
-    legere = n.pages > 1 and n.derniere_page() < (1.0 if page.synthese else LEGERE)
-    if page.synthese and n.pages > 1:            # (règle 4)
-        pages = _essai(page, ouvrir, style, AIR_SERRE)[1].pages if legere else n.pages
-        if pages > 1:
-            d_, n_ = _essai(page, ouvrir, style, AIR, True)
-            if n_.pages > pages:
-                d_, n_ = _resserrer(page, ouvrir, style, d_, n_, pages)
-            if n_.pages <= pages:
-                return d_, n_
-    if legere:
+    if n.pages > 1 and n.derniere_page() < (1.0 if page.synthese else LEGERE):
         d, n = _resserrer(page, ouvrir, style, d, n)
     if n.recap_entre_pages():                    # (la règle 3 vaut aussi pour la mise en page resserrée retenue)
         d = ouvrir()
@@ -127,31 +114,27 @@ def ranger(page, ouvrir, style=None):
     return d, n
 
 
-def _essai(page, ouvrir, style, air, a_part=False):
-    """La note de ``page`` construite à ``air``, sur un document neuf : (d, note)."""
-    d = ouvrir()
-    n = NoteA3(page, style, air=air, a_part=a_part)
-    n.construire(d)
-    return d, n
-
-
-def _resserrer(page, ouvrir, style, d, n, au_plus=None):
+def _resserrer(page, ouvrir, style, d, n):
     """La règle 2 de ``ranger`` (14/12/2026). ``(d, n)`` : la mise en page ordinaire, dont la dernière page de calcul est
     légère. Si même ``AIR_SERRE`` ne retire pas cette page, elle reste telle quelle ; sinon, la mise en page au PLUS
     GRAND air de ``AIRS`` qui donne les pages d'``AIR_SERRE`` (le compte des pages de la règle d'avant le 14/12/2026 ne
     change pas), cherché par DICHOTOMIE : ``AIR_SERRE``, le dernier terme, les donne, ``AIR`` non ; trois essais
     départagent les huit termes. Moins d'air ne donne jamais plus de pages (NA7 : mesuré au centième, de 0,20 à 1,00, sur
     les 152 notes des suites où la règle s'applique) ; si cela arrivait, l'air retenu donnerait toujours ces pages — il
-    pourrait seulement ne pas être le plus grand. ``au_plus`` (règle 4) : les pages à ne pas dépasser, à la place de celles
-    d'``AIR_SERRE``."""
-    retenue = _essai(page, ouvrir, style, AIR_SERRE, n.a_part)
-    pages = au_plus or min(retenue[1].pages, n.pages - 1)
-    if retenue[1].pages > pages:
+    pourrait seulement ne pas être le plus grand."""
+    def essai(air):
+        d_ = ouvrir()
+        n_ = NoteA3(page, style, air=air)
+        n_.construire(d_)
+        return d_, n_
+    retenue = essai(AIR_SERRE)
+    pages = retenue[1].pages
+    if pages >= n.pages:
         return d, n
     donne, garde = len(AIRS) - 1, -1             # AIRS[donne] donne ces pages ; AIRS[garde] (−1 : AIR) ne les donne pas
     while donne - garde > 1:
         k = (donne + garde) // 2
-        x = _essai(page, ouvrir, style, AIRS[k], n.a_part)
+        x = essai(AIRS[k])
         if x[1].pages <= pages:
             donne, retenue = k, x
         else:
@@ -166,9 +149,8 @@ class NoteA3:
     espaces (``AIR`` ; resserrée, un terme de ``AIRS``) ; ``recap_entier`` : le récapitulatif ne passe pas d'une page à
     la suivante (il peut toujours continuer dans la colonne suivante de la même page) — voir ``ranger``."""
 
-    def __init__(self, page, style=None, air=None, recap_entier=False, a_part=False):
+    def __init__(self, page, style=None, air=None, recap_entier=False):
         self.P = page
-        self.a_part = a_part                           # (``synthese``) le détail des vérifications à part, sur les pages de suite
         self.S = style or Encre()
         self.air = AIR if air is None else air
         self.recap_entier = recap_entier
@@ -244,8 +226,10 @@ class NoteA3:
         if dessiner:
             d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.45)
         for k, cells in enumerate(tab.lignes):
+            # (02/01/2027, ``Page.synthese``) une case que rien ne suit va jusqu'au bord : le nom d'une combinaison y reste entier
+            ls = [sum(ws[i:]) if i and self.P.synthese and i not in tab.droite and not any(cells[i + 1:]) else w for i, w in enumerate(ws)]
             rendus = [(self._replier(d, str(c), S.f_b, S_TAB, w - 5, "tableau") if dessiner
-                       else d.wrap(str(c), S.f_b, S_TAB, w - 5)) or [""] for c, w in zip(cells, ws)]
+                       else d.wrap(str(c), S.f_b, S_TAB, w - 5)) or [""] for c, w in zip(cells, ls)]
             h = max(len(r) for r in rendus) * LEAD_TAB
             fr.down(LEAD_TAB)
             if dessiner:
@@ -266,11 +250,10 @@ class NoteA3:
     def _limites(self, d, fr, lim, dessiner=True):
         """« Limite | calcul | valeur » : une ligne par pièce (en gras), puis ses usages, en retrait."""
         S = self.S
-        x_c = fr.x + fr.w * 0.42                     # la colonne « calcul »
-        w_v = 34                                     # la colonne des valeurs (alignées à droite)
+        x_c, w_v = fr.x + fr.w * lim.colonnes[0], lim.colonnes[1]      # où commence la colonne « calcul », la largeur de celle des valeurs
         fr.down(LEAD_TAB)
         if dessiner:
-            d.t(fr.x, fr.y, "Limite", BOLD, S_TAB - 0.6, S.mut)
+            d.t(fr.x, fr.y, lim.tete, BOLD, S_TAB - 0.6, S.mut)
             d.t(x_c, fr.y, "calcul", BOLD, S_TAB - 0.6, S.mut)
             if lim.unite:
                 d.t(fr.x1 - 3, fr.y, lim.unite, BOLD, S_TAB - 0.6, S.mut, "right")
@@ -748,13 +731,6 @@ class NoteA3:
 
         while k < len(flux):
             quoi = flux[k]
-            if quoi[0] in ("colonne", "page"):               # (``synthese.flux``) le détail à part
-                k += 1
-                if quoi[0] == "page":
-                    i = len(frames) - 1
-                if quoi[0] == "page" or i == 0 and frames[-1].fits(self._hauteur(d, frames[-1], flux[k])):
-                    suivante()
-                continue
             h = self._hauteur(d, fr, quoi)
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre

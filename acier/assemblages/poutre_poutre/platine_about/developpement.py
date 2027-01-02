@@ -418,11 +418,11 @@ def _mN(R, c):
     V = u.V_Ed
     deja = {"hT", "AT"} if actif(R, "vgS") else set()       # écrits par le cisaillement de la section grugée
     lignes = [x for x in B.module_te(R) if not (isinstance(x, Sub) and x.nom in deja)]
-    lignes += [*B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=R.u.V_Ed),
+    lignes += [B.reprise_vrdg(R.VRd_gS), *B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=R.u.V_Ed),
                Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.gamma_M0),
                                                          rho=("ρ", R.rho_N)), c.Rd, "kNm"),
                Sub("MEd", "V*(tp + cn)/1000", dict(V=("VEd", V), tp=("tp", R.t_p), cn=("c", u.l_n)), c.Ed, "kNm")]
-    ou = "Extrémité du grugeage, bras tp + c depuis la face d'appui ; Vpl,N,Rd = VRd,g (" + D.renvoi("vgS") + ")"
+    ou = "Extrémité du grugeage, bras tp + c depuis la face d'appui"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Section grugée", "MEd", "Mv,N,Rd"))
 
 
@@ -561,6 +561,19 @@ DEVELOPPEMENTS = developpements(POUTRE, lambda R: ("γM2", R.u.gamma_M2))
 def developpement(R, c):
     """Le développement de la vérification ``c`` (active)."""
     return DEVELOPPEMENTS[c.key](R, c)
+
+
+def geometrie(R, P=POUTRE):
+    """Les distances que le tableau des pinces et les vérifications lisent (``moteur`` : « géométrie »), calculées avant eux."""
+    t1, v1 = B.pas("-", 1, R.n_1, R.p_1)
+    e1, p3 = ("e1", R.e_1), ("p3", R.p_3)
+    out = [Sub("n", "2*n1", dict(n1=("n1", R.n_1)), R.n_b, ""),
+           Sub("e1'", "hp - e1" + t1, dict(v1, hp=("hp", R.h_p), e1=e1), R.e1bot, "mm"),
+           Sub("e1,min", "min(e1, e1b)", dict(e1=e1, e1b=("e1'", R.e1bot)), R.e1_min, "mm"),
+           Sub("e2", "(bp - p3)/2", dict(bp=("bp", R.b_p), p3=p3), R.e_2, "mm")]
+    if P.pince(R):
+        out.append(Sub("e", "(bP - p3)/2", dict(bP=("bP", R.b_P), p3=p3), R.e_P, "mm"))
+    return out
 
 
 def limites(R, portee="Poutre portée", porteur="Poutre porteuse"):

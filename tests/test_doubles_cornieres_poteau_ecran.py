@@ -115,8 +115,8 @@ chk("A3 paysage : deux pages de calcul puis le plan de principe, sans débordeme
 t1 = L.pages[0]; s1 = t1.replace(" ", "").replace("\n", "")
 n1 = " ".join(t1.split())
 # (lot DH, étape 4, P8 — K4.7 et K2.6, le contrôle SUIT) la désignation écrite « L100×100×10 », « la méthode »
-chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses ; la conclusion au pied du calcul",
-    "VÉRIFIÉ" in s1 and "Cornières 2 × L100×100×10 S355" in t1 and "VEd 200,0 kN" in t1
+chk("page 1 : bandeau, tableau des données, hypothèses ; la conclusion au pied du calcul",
+    "VÉRIFIÉ" in s1 and "Cornières 2 × L100×100×10 S355" in n1 and "VEd 200,0 kN" in n1
     and "DOUBLES CORNIÈRES" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in L.calc)
 chk("page 1 : le cas d'appui est dans l'en-tête ET dans les hypothèses",
     "appui : aile du poteau" in n1

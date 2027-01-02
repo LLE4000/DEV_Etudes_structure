@@ -109,6 +109,8 @@ chk("bandeau : VÉRIFIÉ, η max, dimensionnante, taux par élément",
     and all(x in t for x in ("Boulons", "Cornières", "Portée", "Porteuse")))
 actives = [c for c in R.checks if c.active]
 imprimes = {x[1] for x in rendu.note.chapitres_imprimes}        # (numéro, clé, …) de chaque chapitre imprimé
+# (02/01/2027, la suite SUIT) deux vérifications identiques n'ont qu'un chapitre, qui les nomme toutes les deux (« Ailes A et B »)
+imprimes |= {k for g in rendu.note.P.groupes for b in g.blocs if b.cle in imprimes for k in b.avec}
 manq = [c.key for c in actives if c.key not in imprimes or pct(c.eta, 1) not in tt]
 chk(f"un chapitre et son taux, tel que le moteur le donne, pour chacune des {len(actives)} vérifications actives",
     not manq and len(actives) == 22, str(manq))
@@ -129,15 +131,17 @@ chk("légendes de la page 1 : références (MSB P5) et notations abrégées",
     "EC3 = EN 1993-1-8 sauf indication" in t and "MSB P5" in t
     and "hc, zc : hauteur et position des cornières" in t)
 chk("conclusion, au pied du calcul", "ASSEMBLAGE VÉRIFIÉ à l'ELU" in tt and "ASSEMBLAGE VÉRIFIÉ" not in PAGES[-1])
-# --- en-tête compact (finalisation du 21/09/2026) ; (29/12/2026) la note A3 y écrit « Porteuse » et « Portée », ses mots
-chk("en-tête ligne 1 : Porteuse | Portée · grugée | Cornières",
-    "Porteuse HEA 400 S355" in t and "Portée HEA 300 S355 · grugée" in t
+# --- en-tête compact (finalisation du 21/09/2026) ; (29/12/2026) la note A3 y écrit « Porteuse » et « Portée », ses mots ; (02/01/2027,
+# la suite SUIT : « les données, puis les résolutions ») ses trois lignes sont le tableau « Données », une donnée par ligne
+t1_ = " ".join(t.split())
+chk("données : Poutre porteuse, Poutre portée · grugée, Cornières",
+    "Poutre porteuse HEA 400 S355" in t1_ and "Poutre portée HEA 300 S355 · grugée" in t1_
     # (lot DH, étape 4, K4.7 — le contrôle SUIT) la désignation écrite : « L100×100×10 » (``designation.ecrite``)
-    and "Cornières 2 × L100×100×10 S355" in t)
-chk("en-tête ligne 2 : Boulons | Groupe S | Groupe P",
-    "Boulons M20 8.8 cat. A · trous Ø22" in t and "Groupe S 3 × 1" in t and "Groupe P 2 × (3 × 1)" in t)
-chk("en-tête ligne 3 : les efforts seuls",
-    "VEd 125,0 kN" in t and "NEd 0,0 kN" in t and "HEd 0,0 kN" in t and "MEd 0,00 kNm" in t)
+    and "Cornières 2 × L100×100×10 S355" in t1_)
+chk("données : Boulons, Groupe S, Groupe P",
+    "Boulons M20 8.8 cat. A · trous Ø22" in t1_ and "Groupe S 3 × 1" in t1_ and "Groupe P 2 × (3 × 1)" in t1_)
+chk("données : les efforts — celui qui agit, et les nuls nommés ensemble ; le dessin le porte",
+    "Efforts VEd 125,0 kN · NEd, HEd, MEd nuls" in t1_ and "VEd = 125,0 kN" in t1_)
 # --- HYPOTHÈSES de la note A3 : les segments de la note (``note.segments_hypotheses``) rendus SOBRES — sans ce que les
 # chapitres écrivent (z, MS, la flexion de la section grugée) ni les coefficients du chapitre « Limites » —, en ≤ 3
 # lignes ≤ 110 (``note_a3_mots.hypotheses``).

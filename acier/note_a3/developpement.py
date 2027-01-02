@@ -53,7 +53,7 @@ from typing import Optional
 
 from acier import ecriture as EC
 from acier.formats import F
-from acier.substitution import Sub, decimales as _decimales4, fmt, litteral, numerique
+from acier.substitution import Sub, decimales as _decimales4, fmt, litteral, numerique, terme
 from acier.note_a3.taux import pct_vu
 
 __all__ = ["Sub", "SubFixe", "SubSaisie", "SubEcart", "SubHorsEchelle", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
@@ -202,6 +202,33 @@ def renvoi(cle):
     """Un RENVOI au chapitre de la vérification ``cle`` (« … (§ 4) ») : la composition le numérote
     (``composer.renvoyer``) ; écrit par titre, il désignait plusieurs chapitres (relecture NA3 du 13/12/2026)."""
     return "§⟨" + cle + "⟩"
+
+
+def _negatif(x) -> bool:
+    """Le terme s'imprime-t-il négatif ? (un « −0 » s'imprime « 0 » : il ne l'est pas)"""
+    t = terme(x)
+    return t.startswith("−") and any(ch not in "−0,  " for ch in t)
+
+
+def signes(template: str, vals: dict) -> tuple:
+    """Un terme NÉGATIF s'écrit par le signe de son opération (« 0 + −293,4 » → « 0 − 293,4 ») ; un FACTEUR négatif entre
+    parenthèses (« 90 × (−90) ») ; élevé à une puissance, la règle des parenthèses (``substitution.parentheses``) le
+    prend. Un terme qui s'imprime « −0 » vaut 0. La forme numérique s'évalue au même résultat ; la forme littérale reste
+    celle de la formule."""
+    vals = {k: (x if _negatif(x) or not terme(x).startswith("−") else (x[0], 0.0) + tuple(x[2:])) for k, x in vals.items()}
+    t, v = template, dict(vals)
+    for k, x in vals.items():
+        if not _negatif(x):
+            continue
+        for op, inverse in ((" + ", " - "), (" - ", " + ")):
+            # (pas un terme élevé à une puissance : « + (−90)² » n'est pas « − 90² »)
+            motif = re.compile(re.escape(op) + k + r"(?![A-Za-z0-9_])(?!\*\*)")
+            if motif.search(t):
+                t = motif.sub(inverse + k + "_o", t)
+                v[k + "_o"] = (x[0], -x[1]) + tuple(x[2:])
+        t = re.sub(r"(?<=[*/])" + k + r"(?![A-Za-z0-9_])", "(" + k + ")", t)
+    v = {k: x for k, x in v.items() if re.search(r"(?<![A-Za-z0-9_])" + k + r"(?![A-Za-z0-9_])", t)}
+    return t, v
 
 
 def valeur(nom, res, unit="", nd=None):

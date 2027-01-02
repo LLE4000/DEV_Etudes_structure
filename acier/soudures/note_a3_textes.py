@@ -76,8 +76,8 @@ def _mots(cas: Dict, res: Dict) -> Dict[str, str]:
 def titre_note(cas: Dict, res: Dict) -> str:
     """« Soudure — S1 · Console fléchie » (02/01/2027 : « les données sont dans le titre » ; la phrase entière reste au sommaire)."""
     SP, _ = NC.site()
-    quoi = "" if SP.sorte(cas) == "neuf" else _mots(cas, res)["piece"].removesuffix(f" {cas.get('config')}")
-    return "Soudure" + "".join(f" {sep} {t}" for sep, t in zip("—·", [t for t in (str(cas.get("nom") or ""), quoi) if t]))
+    nom, quoi = str(cas.get("nom") or ""), "" if SP.sorte(cas) == "neuf" else _mots(cas, res)["piece"].removesuffix(f" {cas.get('config')}")
+    return "Soudure" + "".join(f" {sep} {t}" for sep, t in zip("—·", [t for t in (nom, "" if quoi in nom else quoi) if t]))
 
 
 def donnees(cas: Dict, res: Dict) -> List[tuple]:
@@ -167,15 +167,24 @@ def _sans_verdict(cle: str, ou: str, lignes: List, sans: bool) -> Bloc:
                 lignes=CO.lignes(SimpleNamespace(lignes=lignes), sans))
 
 
+def longueur_utile(l, leff, a) -> str:
+    """« 150 − 2 × 5 = 140 » : la longueur utile d'un cordon écrite avec son calcul — une gorge de moins par bout libre (§4.5.1) ; sa
+    valeur seule quand rien n'est retiré (un pourtour, un retour d'angle) ou que son calcul est ailleurs (un arc compté en partie)."""
+    if leff is None:
+        return "—"
+    n = (l - leff) / a if l and a else 0.0
+    return fmt(leff) if round(n) < 1 or abs(n - round(n)) > 1e-6 else f"{fmt(l)} − {round(n)} × {fmt(a)} = {fmt(leff)}"
+
+
 def tableau_cordons(R: DV.Resultat, sans: bool) -> Tableau:
-    """Les cordons tels que l'utilisateur les nomme (``note_calcul.cordons``) : L déposée, Leff, a, passe, et le taux de
+    """Les cordons tels que l'utilisateur les nomme (``note_calcul.cordons``) : L déposée, Leff et son calcul, a, passe, et le taux de
     chaque cordon à son point le plus chargé (aucun sans les taux) ; la ligne Σ. Trop de tronçons pour une colonne
     (``Resultat.forme``) : ceux d'un cordon sur une ligne."""
     rows, tot = NC.cordons(R.cas, R.res)
     rows = NC.par_cordon(rows) if R.forme >= 2 else rows
     lignes = []
     for nom, l, leff, a, passe, taux, mot in rows:
-        ligne = [nom, fmt(l) if l else "—", fmt(leff) if leff is not None else "—", fmt(a) if a is not None else "—",
+        ligne = [nom, fmt(l) if l else "—", longueur_utile(l, leff, a), fmt(a) if a is not None else "—",
                  str(passe) if passe else "—"]
         if not sans:
             ligne.append(taux_texte(taux) if taux is not None else (mot or "—"))
@@ -185,7 +194,7 @@ def tableau_cordons(R: DV.Resultat, sans: bool) -> Tableau:
     if tot and len(rows) > 1:
         lignes.append(["Σ", fmt(tot[1]), fmt(tot[2]), "", ""] + ([] if sans else [""]))
     entetes = ["Cordon", "L (mm)", "Leff (mm)", "a (mm)", "passe"] + ([] if sans else ["η"])
-    larg = [0.36, 0.14, 0.15, 0.11, 0.10] + ([] if sans else [0.14])
+    larg = [0.28, 0.12, 0.27, 0.11, 0.09] + ([] if sans else [0.13])
     return Tableau(entetes, lignes, droite=tuple(range(1, len(entetes))), largeurs=larg)
 
 

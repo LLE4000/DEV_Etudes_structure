@@ -7,7 +7,8 @@ from acier.assemblages import frottement as FR
 from acier.assemblages.notation_commune import alertes
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
-             "files voisines de l'âme ; tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
+             "files voisines de l'âme ; n1 : rangées, n2 : files ou colonnes, n = n1·n2, ns : plans de frottement ; "
+             "tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
              "semelle (traction +) ; Mw, Mg : moments de l'âme et du groupe ; e : axe du joint → centre du groupe ; ntrous : trous sur "
              "le plan de traction (0,5 : un demi-trou).")
 

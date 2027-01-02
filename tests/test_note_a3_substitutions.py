@@ -710,7 +710,7 @@ ATTENDUS_PR = {"H-DEV", "H-EQ", "H-N-y", "H-N-z", "H-SIGMA", "E-My", "E-Vz", "E-
 chk(f"choix de profilé : chaque genre de vérification des chemins nommés est développé ({len(genres_pr)} genres)",
     ATTENDUS_PR <= genres_pr, sorted(ATTENDUS_PR - genres_pr))
 gab_pr = {f["gabarit"] for _n, R in CAS_PR for c in R.checks if c.active for f in c.blocs}
-facteurs = sorted({m_ for g_ in gab_pr for m_ in re.findall(r"1e\d", FO_PR.GABARITS[g_][1])})
+facteurs = sorted({m_ for g_ in gab_pr & set(FO_PR.GABARITS) for m_ in re.findall(r"1e\d", FO_PR.GABARITS[g_][1])})
 chk(f"choix de profilé : {len(gab_pr)} gabarits du moteur imprimés et prouvés, dont des facteurs d'unités {', '.join(facteurs)} "
     "(le kit les écrit 10, 10², 10³, 10⁴, 10⁵, 10⁶, 10⁸)", len(gab_pr) >= 80 and {"1e1", "1e2", "1e3", "1e4", "1e5"} <= set(facteurs),
     (len(gab_pr), facteurs))

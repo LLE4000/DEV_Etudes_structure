@@ -119,9 +119,13 @@ class Figure:
 @dataclass
 class Limites:
     """Le tableau « Limites » : ``pieces`` = ``[(pièce, [(usage, calcul, valeur), …]), …]`` ; ``unite`` : celle de
-    la colonne des valeurs (son en-tête) quand toutes la partagent, sinon "" (chaque valeur porte alors la sienne)."""
+    la colonne des valeurs (son en-tête) quand toutes la partagent, sinon "" (chaque valeur porte alors la sienne) ; ``tete`` : le
+    nom de la première colonne (« Effort » : le calcul des efforts d'une barre, 02/01/2027) ; ``colonnes`` : où commence le calcul, en
+    fraction de la largeur, et la largeur des valeurs (pt)."""
     pieces: Sequence[Tuple[str, Sequence[Tuple[str, str, str]]]]
     unite: str = ""
+    tete: str = "Limite"
+    colonnes: Tuple[float, float] = (0.42, 34)
 
 
 @dataclass
@@ -152,6 +156,8 @@ class Bloc:
     detail: bool = False
     avec: Tuple[str, ...] = ()                           # les clés des vérifications IDENTIQUES que ce chapitre dit aussi
                                                          # (« Ailes A et B » : ``composer.reunir``)
+    rang: int = 0                                        # sa place à la synthèse : négatif, avant celle qui décide, qui en
+                                                         # reprend une valeur (``composer.ranger``)
 
 
 @dataclass

@@ -27,8 +27,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from acier.note_a3.developpement import Developpement, Fin, Limite, SubFixe, SubLit, Taux, Texte, fmt, renvoi, resultat_a3, valeur
-from acier.substitution import terme
+from acier.note_a3.developpement import Developpement, Fin, Limite, SubFixe, SubLit, Taux, Texte, fmt, renvoi, signes, valeur
 
 from . import criteres as K
 from . import groupe as GR
@@ -148,47 +147,11 @@ def _depasse(t: float) -> bool:
 
 
 # ------------------------------------------------------------------ l'écriture d'une substitution
-def _negatif(x: Tuple) -> bool:
-    """Le terme s'imprime-t-il négatif ? (un « −0 » s'imprime « 0 » : il ne l'est pas)"""
-    t = terme(x)
-    return t.startswith("−") and any(ch not in "−0,  " for ch in t)
-
-
-def _signes(template: str, vals: Dict) -> Tuple[str, Dict]:
-    """Un terme NÉGATIF s'écrit par le signe de son opération (« 0 + −293,4 » → « 0 − 293,4 ») ; un FACTEUR négatif entre
-    parenthèses (« 90 × (−90) ») ; élevé à une puissance, la règle des parenthèses (``substitution.parentheses``) le
-    prend. Un terme qui s'imprime « −0 » vaut 0. La forme numérique s'évalue au même résultat ; la forme littérale reste
-    celle de la formule."""
-    vals = {k: (x if _negatif(x) or not terme(x).startswith("−") else (x[0], 0.0) + tuple(x[2:])) for k, x in vals.items()}
-    t, v = template, dict(vals)
-    for k, x in vals.items():
-        if not _negatif(x):
-            continue
-        for op, inverse in ((" + ", " - "), (" - ", " + ")):
-            # (pas un terme élevé à une puissance : « + (−90)² » n'est pas « − 90² »)
-            motif = re.compile(re.escape(op) + k + r"(?![A-Za-z0-9_])(?!\*\*)")
-            if motif.search(t):
-                t = motif.sub(inverse + k + "_o", t)
-                v[k + "_o"] = (x[0], -x[1]) + tuple(x[2:])
-        t = re.sub(r"(?<=[*/])" + k + r"(?![A-Za-z0-9_])", "(" + k + ")", t)
-    v = {k: x for k, x in v.items() if re.search(r"(?<![A-Za-z0-9_])" + k + r"(?![A-Za-z0-9_])", t)}
-    return t, v
-
-
 def sub(nom: str, lit: str, template: str, vals: Dict, res: float, unit: str = "", nd: Optional[int] = None) -> SubLit:
     """La ligne « nom = lit | = valeurs remplacées | = résultat unité » : ``lit`` la formule écrite, ``template`` le
-    gabarit que l'évaluateur relit (les signes : ``_signes``)."""
-    t, v = _signes(template, vals)
+    gabarit que l'évaluateur relit (les signes : ``signes``)."""
+    t, v = signes(template, vals)
     return SubLit(nom, t, v, float(res), unit, nd, lit)
-
-
-def nuls_reunis(lignes: List) -> List:
-    """(02/01/2027, l'avis du même jour : « des lignes qui valent zéro, six sur quatorze ») Les grandeurs NULLES d'un chapitre sur une
-    ligne, en tête (« Nuls : b · qx,F · qz,F »), au lieu d'un calcul chacune ; les autres lignes, telles quelles."""
-    nuls = [s for s in lignes if isinstance(s, SubLit) and resultat_a3(s).split(" ")[0] == "0"]
-    if not nuls:
-        return lignes
-    return [Texte("Nuls : " + " · ".join(s.nom for s in nuls) + ".")] + [s for s in lignes if not any(s is x for x in nuls)]
 
 
 def _somme(prefixe: str, termes: List[Tuple[str, Dict]]) -> Tuple[str, Dict]:
@@ -306,7 +269,6 @@ def lignes_groupe(R: Resultat) -> List:
                                      "U2": ("X2", x2 - xG), "V2": ("Y2", y2 - yG)}))
             t, v = _somme("I", termes)
             out.append(sub(sym, lit, "(" + t + ")/1e4", v, val, "cm⁴"))
-    out = nuls_reunis(out)
     out.append(sub("J", "Ix + Iy", "Ix + Iy", {"Ix": ("Ix", Ix), "Iy": ("Iy", Iy)}, J, "cm⁴"))
     return out
 
@@ -360,8 +322,9 @@ def correspondance(R: Resultat) -> Optional[str]:
 
 
 def lignes_transport(R: Resultat) -> List:
-    """MG = MR + (R − G) × F, une ligne par composante non nulle (|M| > 1 N·mm, en kN·m) ; en tête, la correspondance
-    des efforts d'un profilé avec le repère du joint (``correspondance``)."""
+    """MG = MR + (R − G) × F, une ligne par composante (en kN·m) que le flux reprend — même nulle ; celle des deux autres qu'un effort
+    dans le plan du joint laisse à zéro n'y est pas (``_hors_plan``) ; en tête, la correspondance des efforts d'un profilé avec
+    le repère du joint (``correspondance``)."""
     t = R.res.get("torseur")
     if not t:
         return []
@@ -375,7 +338,7 @@ def lignes_transport(R: Resultat) -> List:
     # (R − G) × F = (dy·Fz − dz·Fy ; dz·Fx − dx·Fz ; dx·Fy − dy·Fx)
     paires = ((1, 2, 2, 1), (2, 0, 0, 2), (0, 1, 1, 0))
     for i, (p, q, r_, s_) in enumerate(paires):
-        if abs(MG[i]) * 1e6 <= 1.0 and abs(MR[i]) * 1e6 <= 1.0:
+        if i < 2 and not _hors_plan(R) and abs(MG[i]) * 1e6 <= 1.0 and abs(MR[i]) * 1e6 <= 1.0:
             continue
         n = ax[i]
         if t.get("en_G"):
@@ -398,6 +361,12 @@ def _axes(res: Dict) -> List[str]:
 
 
 # ------------------------------------------------------------------ le flux au point qui gouverne
+def _hors_plan(R: Resultat) -> bool:
+    """Le flux a-t-il, au point qui gouverne, une composante hors du plan du joint (≥ 0,005 N/mm) ?"""
+    g = R.g or {}
+    return any(abs(g[k][2]) >= 0.005 for k in ("q", "q_direct", "q_moment") if k in g)
+
+
 def lignes_flux(R: Resultat) -> List:
     """X, Y ; q = q,F + q,M composante par composante ; |q| ; f = q/βLw d'un joint long (§4.11), ses composantes et |f|."""
     g, res = R.g, R.res
@@ -416,10 +385,12 @@ def lignes_flux(R: Resultat) -> List:
     MGz = float(t["M_G"][2])
     hp = res.get("hors_plan") or {}
     b, c = float(hp.get("b") or 0.0), float(hp.get("c") or 0.0)
-    z = any(abs(v) >= 0.005 for v in (g["q"][2], g["q_direct"][2], g["q_moment"][2]))
+    z = _hors_plan(R)
     comps = (0, 1, 2) if z else (0, 1)
     if z and (abs(b) > 0.0 or abs(c) > 0.0):
         out += _flexion(R, b, c)
+    if not z:
+        out.append(Texte(f"Aucun effort hors du plan du joint : q{ax[2]} = 0."))
     for i in comps:
         n = ax[i]
         out.append(sub(f"q{n},F", f"a·F{n}/A", "a*F/A*1000", {"a": ("a", a), "F": (f"F{n}", F[i] / 1e3), "A": ("A", A)},
@@ -451,7 +422,7 @@ def lignes_flux(R: Resultat) -> List:
         for i in comps:                                      # (les composantes que la gorge projette : ``lignes_gorge``)
             out.append(sub(f"f{ax[i]}", f"q{ax[i]}/βLw", "q/b", {"q": (f"q{ax[i]}", float(g["q"][i])), "b": ("βLw", blw)}, float(g["f_vec"][i]), "N/mm"))
         out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw)}, float(g["f"]), "N/mm"))
-    return nuls_reunis(out)
+    return out
 
 
 def _flexion(R: Resultat, b: float, c: float) -> List:
@@ -471,8 +442,8 @@ def _flexion(R: Resultat, b: float, c: float) -> List:
     d, I0 = lig
     k = (-my * d[0] + mx * d[1]) / I0 if I0 > 0 else 0.0
     vk = {"Mx": vals["Mx"], "My": vals["My"], "dx": ("dx", d[0]), "dy": ("dy", d[1]), "I0": ("I0", I0 / 1e4)}
-    return [Texte(f"Groupe en ligne, direction d = ({_nb(d[0])} ; {_nb(d[1])}), I0 = {_nb(I0 / 1e4)} cm⁴ : seul le moment "
-                  "perpendiculaire à la ligne a une inertie (groupe.flexion)"),
+    return [Texte(f"Groupe en ligne, direction d = ({_nb(d[0])} ; {_nb(d[1])}) : seul le moment perpendiculaire à la ligne a une inertie."),
+            sub("I0", "Ix + Iy", "Ix + Iy", {"Ix": vals["Ix"], "Iy": vals["Iy"]}, I0 / 1e4, "cm⁴"),
             sub("k", f"(−M{ax[1]},G·dx + M{ax[0]},G·dy)/I0", "(-My*dx + Mx*dy)/I0*1e2", vk, k, "N/mm³"),
             sub("b", "k·dx", "k*dx", {"k": ("k", k), "dx": ("dx", d[0])}, b, "N/mm³"),
             sub("c", "k·dy", "k*dy", {"k": ("k", k), "dy": ("dy", d[1])}, c, "N/mm³")]
@@ -517,7 +488,7 @@ def repere(R: Resultat) -> Optional[Tuple[tuple, tuple, tuple]]:
     τ⊥, τ∥ du moteur (la note écrit alors la projection par sa valeur, ``lignes_gorge``)."""
     from . import configurations as CF
     g = R.g
-    if g is None or g.get("pleine") or "f_vec" not in g:
+    if g is None or "f_vec" not in g:
         return None
     try:
         built = CF.construire(R.cas["config"], R.cas["params"], R.cas["efforts"])

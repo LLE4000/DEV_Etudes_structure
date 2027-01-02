@@ -196,11 +196,15 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
                "fu/(βw·γM2) = 360/(0,80 × 1,25) 360,0", "0,9·fu/γM2 = 0,9 × 360/1,25 259,2",
                "η = σc/(fu/(βw·γM2)) = 71,4/360 = 19,8 %", "η = max(σ⊥ ; 0)/(0,9·fu/γM2) = 25,07/259,2 = 9,7 %"]
     titres = ["1Limites", "2Cordons", "3Groupedecordons", "4TransportenG", "5Forceparmmaupointquigouverne",
-              "6Contraintesdansleplandegorge", "7Contraintedecomparaison", "8Contraintenormaleσ⊥", "9Récapitulatif"]
+              "6Contraintesdansleplandegorge", "7Contraintedecomparaison", "8Vérifications", "9Contraintenormaleσ⊥"]
+    # (02/01/2027 — la suite SUIT : « les données, puis les résolutions dans l'ordre » — la phrase de l'écran n'est plus le titre, chacun de
+    #  ses mots est une donnée du tableau sous le dessin ; celle qui décide, puis le tableau de toutes, puis le détail des autres ; les
+    #  lectures des autres méthodes restent à l'écran seul)
     return {
-        "titre = la phrase (R2)": f"S1 — {phrase}" in p1,
-        "bandeau, récapitulatif et conclusion : le même statut, le même taux": "CONFORME η max 19,8 %" in p1 and "Taux maximal 19,8 %" in p1
-                                                                             and "CORDONS CONFORMES — EC3 directionnelle." in p1,
+        "la phrase de l'écran, un mot par donnée (R2)": f"Soudure — S1 · {phrase.split(' · ')[0]}" in p1
+                                                        and [m for m in phrase.split(" · ") if serre(m.replace("kN·m", "kNm")) not in serre(p1)] == [],
+        "bandeau, tableau et conclusion : le même statut, le même taux": "CONFORME η max 19,8 %" in p1 and "CORDONS CONFORMES — EC3 directionnelle." in p1
+                                                                       and "7Contraintedecomparaison71,4N/mm²≤360N/mm²19,8%OK" in serre(p1),
         "référentiel, groupe entier": "NBN EN 1993-1-8:2005 + AC:2009, ANB" in p1 and "actions de calcul du groupe entier" in p1,
         "les chapitres 1 à 9, dans l'ordre": [serre(p1).find(t) for t in titres] == sorted(serre(p1).find(t) for t in titres)
                                              and all(t in serre(p1) for t in titres),
@@ -210,8 +214,7 @@ def ctl_c_du_bureau(pdf: bytes) -> dict:
         "le cordon et ses longueurs": "haut 150 130 10 1 19,8 %" in p1 and "verticale 200 180 10 2 10,7 %" in p1 and "Σ 500 440" in p1,
         "le croquis, ses cotes et ses textes": all(x in p1 for x in ("150", "200", "260", "Vy −32,5 kN", "bras 365,68", "Mz,G +11,885 kNm",
                                                                     "G (365,68 ; 0,00)", "cotes en mm")),
-        "les autres lectures, chacune à son point": all(x in p1 for x in ("EC3 simplifiée 22,1 %", "Bureau k 100 (service) 46,9 %",
-                                                                          "fvw,d/γF (indicatif) 33,2 %")),
+        "les autres lectures restent à l'écran": not any(x in p1 for x in ("22,1 %", "46,9 %", "33,2 %", "en information")),
         "les dispositions et leurs références": "Gorges ≥ 3 mm (EN 1993-1-8 §4.5.2(2))" in p1,
         # (NA4 7/7, suit la relecture : les points « à confirmer » du référentiel sont du module — le plafond de σ⊥ est dit par
         # la ligne « où » de son chapitre, l'édition par le bandeau — ; la note n'en fait plus des hypothèses « À confirmer »)
@@ -253,7 +256,7 @@ chk("montant CHS 88,9×4 : 15,6 %, ±X, MY,G transporté depuis la hauteur, l'é
     and "ÉLÉVATION" in serre(t[1]) and "z 1 000" in t[1] and "CHARGESENAXESX,Y,Z" in serre(t[1]) and "axe neutre" in t[1], t[1][:300])
 t = pages(PDFS["règle du bureau"])
 chk("méthode du bureau : efforts de service (bandeau, vérification), 46,9 % (NA4 7/7 : sans les « À confirmer » du module)",
-    "efforts de service du groupe entier" in t[1] and "GORGE—RÈGLEDUBUREAU,EFFORTSDESERVICE" in serre(t[1])
+    "efforts de service du groupe entier" in t[1] and "Cequidécide·Gorge—règledubureau,effortsdeservice" in serre(t[1])
     and "Bureau k 100 (service)" in t[1] and "46,9 %" in t[1] and "À confirmer" not in t[1] and "Fadm = τadm·a" in t[1], t[1][:300])
 t = pages(PDFS["doublon (Personnaliser, haut dupliqué)"])
 chk("doublon : À CORRIGER, la raison (150 mm en commun), les propositions calculées, « doublon » aux deux cordons — jamais « aucun cordon utile »",
@@ -331,9 +334,10 @@ chk("une note de deux cas : la garde (son sommaire nomme le récapitulatif, puis
 print("\n=== 5. Mutations : chaque garantie rougit ===")
 from acier.soudures import note_a3_textes as TX_  # noqa: E402
 from acier import substitution as SUB_  # noqa: E402
-with mutant(NC, "titre", lambda cas, res: "S1 — Soudure en C"):
+vraies_ = TX_.donnees
+with mutant(TX_, "donnees", lambda cas, res: [x for x in vraies_(cas, res) if x[0] != "Cordons"]):
     g = ctl_c_du_bureau(note(EB))
-chk("mutation « un titre qui n'est pas la phrase » : le contrôle R2 rougit", not g["titre = la phrase (R2)"])
+chk("mutation « un mot de la phrase perdu » (les cordons) : le contrôle R2 rougit", not g["la phrase de l'écran, un mot par donnée (R2)"])
 with mutant(TX_, "taux_texte", lambda t, nbsp=False: f"{t * 100:.0f} %"):
     tc, tp = ctl_site(ETATS["C du bureau"])
 chk("mutation « la note arrondit le taux à l'entier » : le contrôle « η du PDF = η de la carte » rougit", tc != tp, (tc, tp))

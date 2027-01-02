@@ -74,11 +74,12 @@ def _gl_P(R, c):
     catB = u.cat == "B"
     g3 = ("γM3,ser", u.gamma_M3s) if catB else ("γM3", u.gamma_M3)
     ks = u.k_ser if catB else 1
-    lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN"),
+    lignes = [*FAMILLE.sans_traction(R.Ft_elu),
+              Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN"),
               Sub("Fs,Rd", "ks*mu*(FpC - 0.8*FtEd*kser)/gM3",
                   dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), FtEd=("Ft,Ed", R.Ft_elu), kser=("kser", ks),
                        gM3=g3), c.Rd, "kN"),
-              Sub("Fs,Ed", "FEd*kser", dict(FEd=("FEd", R.F_P), kser=("kser", ks)), c.Ed, "kN")]
+              B.effort_glissement(R.F_P, c, "bv_P", ks if catB else None)]
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if catB else " : glissement à l'ELU")
           + " · groupe P, 1 surface de frottement, traction Ft,Ed de l'ELU")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Glissement", "Fs,Ed", "Fs,Rd"))
@@ -131,7 +132,7 @@ def _tb(R, c):
     d0 = R.d_0
     if aileB:
         t_sym, t, fu, fy, k = "tc", R.t_C, R.fu_C, R.fy_C, 2
-        e2_sym, e2, e1_sym, e1 = "e2", R.e2a_S, "e1", mn(R.e1_S, R.e1bot_S)
+        e2_sym, e2, e1_sym, e1 = "e2", R.e2a_S, "e1,min", mn(R.e1_S, R.e1bot_S)
         N1, N2, cas2 = R.Vt1_B, R.Vt2_B, True
     else:
         t_sym, t, fu, fy, k = "tw", R.tw_S, R.fu_S, R.fy_S, 1
@@ -185,10 +186,6 @@ def _tfP(R, c):
     g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
     m, e, n = R.m_P, R.e_P_fl, R.n_Pf
     mpl2 = 0.25 * R.leff2_P * R.tf_P * R.tf_P * (f[1] / g[1]) / 1e6        # Mpl,2 de ``mecanique.troncon_T`` (kNm)
-    if R.n2_P > 1:
-        se = Sub("e", "(bP - p3)/2 - p2", dict(bP=("bP", R.b_P), p3=("p3", R.p_3), p2=("p2", u.p2_P)), e, "mm")
-    else:
-        se = Sub("e", "(bP - p3)/2", dict(bP=("bP", R.b_P), p3=("p3", R.p_3)), e, "mm")
     vl = dict(n1=("n1", R.n1_P), m=("m", m), e=("e", e), p1=("p1", R.p1_P))
     if R.n1_P < 2:
         l1 = Sub("Σleff,1", "min(n1*2*pi*m, n1*(4*m + 1.25*e))", vl, R.leff1_P, "mm")
@@ -202,8 +199,8 @@ def _tfP(R, c):
                   dict(n=("n", n), ew=("ew", R.ew_T), Mpl=("Mpl,1", R.Mpl_P), m=("m", m)), R.FTP_1, "kN")
     else:
         ft1 = Sub("FT,1", "4*Mpl*1000/m", dict(Mpl=("Mpl,1", R.Mpl_P), m=("m", m)), R.FTP_1, "kN")
-    lignes = [Sub("m", "(p3 - tw)/2 - 0.8*r", dict(p3=("p3", R.p_3), tw=("tw,P", R.tw_P), r=("rP", R.r_P)), m, "mm"), se,
-              Sub("n", "min(e, e2, 1.25*m)", dict(e=("e", e), e2=("e2,A", R.e2a_P), m=("m", m)), n, "mm"),
+    lignes = [Sub("m", "(p3 - tw)/2 - 0.8*r", dict(p3=("p3", R.p_3), tw=("tw,P", R.tw_P), r=("rP", R.r_P)), m, "mm"),
+              Sub("n", "min(e, e2, 1.25*m)", dict(e=("e", e), e2=("e2 (aile A)", R.e2a_P), m=("m", m)), n, "mm"),
               Sub("ew", "dw/4", dict(dw=("dw", R.d_w)), R.ew_T, "mm"), l1, l2,
               Sub("Mpl,1", "0.25*leff*tf**2*f/g/1e6", dict(tm, leff=("Σleff,1", R.leff1_P)), R.Mpl_P, "kNm"),
               Sub("Mpl,2", "0.25*leff*tf**2*f/g/1e6", dict(tm, leff=("Σleff,2", R.leff2_P)), mpl2, "kNm"),
@@ -213,7 +210,7 @@ def _tfP(R, c):
               Sub("FT,3", "SFt", dict(SFt=("ΣFt,Rd", R.SFt_T)), R.FTP_3, "kN"),
               Sub("FT,Rd", "min(FT1, FT2, FT3)", dict(FT1=("FT,1", R.FTP_1), FT2=("FT,2", R.FTP_2), FT3=("FT,3", R.FTP_3)),
                   c.Rd, "kN"),
-              Sub("NT", "2*nP*Ft", dict(nP=("nP", R.n_P), Ft=("Ft,Ed", R.Ft_P)), c.Ed, "kN")]
+              FAMILLE.effort_T(R, c)]
     ou = ("Aile du poteau non raidie (tf,P = " + fmt(R.tf_P) + " mm) fléchie par les boulons P tendus : tronçon en T "
           "équivalent, toutes les rangées intérieures (Tableau 6.4)" + (" — chaînage : fu/γMu" if R.tying else ""))
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Aile du poteau", "NT", "FT,Rd"))
@@ -223,11 +220,11 @@ def _twtP(R, c):
     u = R.u
     f = ("fu,P", R.fu_P) if R.tying else ("fy,P", R.fy_P)
     g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
-    lignes = [Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", 1), beff=("beff,t,wc", R.leff1_P), tw=("tw,P", R.tw_P), f=f,
+    lignes = [B.reprise_beff(R.leff1_P),
+              Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", 1), beff=("beff,t,wc", R.leff1_P), tw=("tw,P", R.tw_P), f=f,
                                                          g=g), c.Rd, "kN"),
-              Sub("NT", "2*nP*Ft", dict(nP=("nP", R.n_P), Ft=("Ft,Ed", R.Ft_P)), c.Ed, "kN")]
-    ou = ("Âme du poteau en traction transversale sous les boulons P : beff,t,wc = Σleff,1 de l'aile, ω = 1 "
-          "(interprétation de la méthode)")
+              FAMILLE.effort_T(R, c)]
+    ou = "Âme du poteau en traction transversale sous les boulons P ; ω = 1 (interprétation de la méthode)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme du poteau", "NT", "Ft,wc,Rd"))
 
 
@@ -260,6 +257,9 @@ def developpement(R, c):
     """Le développement de la vérification ``c`` (active)."""
     f = PROPRES.get(c.key)
     return f(R, c) if f else FAMILLE.developpement(vue(R), c)
+
+
+geometrie = FAMILLE.geometrie
 
 
 def limites(R):

@@ -583,12 +583,12 @@ def controles():
       len(t) == 3 and "joint de continuité par éclisses boulonnées" in t[0] and "PLAN DE PRINCIPE" in t[2]
       and bilan[("défaut", False)]["echelle"] == 5 and "1:5" in t[2], [x[:80] for x in t])
     p1, calc = plat(t[:1]), plat(t[:-1])
-    c("9 · page 1 : le bandeau (VÉRIFIÉ, η max 50,3 %, dimensionnant, un taux par pièce), l'en-tête (poutres, couvre-joints, éclisses, 28 boulons, efforts), "
+    c("9 · page 1 : le bandeau (VÉRIFIÉ, η max 50,3 %, dimensionnant, un taux par pièce), les données (poutres, couvre-joints, éclisses, 28 boulons, efforts), "
       "les hypothèses ; la conclusion, au pied du calcul, donne la résistance du joint",
       all(x in p1 for x in ("VÉRIFIÉ", "η max 50,3 %", "dimensionnant : Pression diamétrale – âme", "Boul. semelle 23,7 %", "Poutres HEA 280 S235 · jeu 10 mm",
-                            "Éclisses 2 × 290 × 190 × 8 S235", "28 boulons M20 8.8 cat. A · trous Ø22", "NEd 0,0 kN", "MEd 22,88 kNm", "Modèle prudent"))
+                            "Éclisses 2 × 290 × 190 × 8 S235", "Boulons 28 × M20 8.8 cat. A · trous Ø22", "NEd 0,0 kN", "MEd 22,88 kNm", "Modèle prudent"))
       and all(x in calc for x in ("Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm", "résistance partielle (§5.2.3)")),
-      [x for x in ("VÉRIFIÉ", "η max 50,3 %", "Boul. semelle 23,7 %", "28 boulons M20 8.8 cat. A · trous Ø22", "Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm") if x not in calc])
+      [x for x in ("VÉRIFIÉ", "η max 50,3 %", "Boul. semelle 23,7 %", "Boulons 28 × M20 8.8 cat. A · trous Ø22", "Mj,Rd = 96,7 kNm < Mpl,Rd = 261,4 kNm") if x not in calc])
     c("9 · les chapitres : les formules et leurs substitutions, la combinaison nommée, le taux de la vérification dimensionnante — celui du bandeau",
       all(x in calc for x in ("Fv,Rd = αv·fub·A/γM2 = 0,6 × 800 × 245/1,25/10³ = 94,08 kN", "ELU 1 · gravitaire", "Mw = |MEd|·Iw/I = 22,88 × 0,0708 = 1,621 kNm",
                               "η = Fv,Ed/Fb,Rd = 35,16/69,94 = 50,3 %")),

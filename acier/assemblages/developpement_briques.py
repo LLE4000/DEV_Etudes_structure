@@ -25,6 +25,7 @@ Le jour où l'empreinte de calcul peut bouger, elles se versent dans ``R`` :
 import math
 
 from acier import ecriture as EC
+from acier.formats import F
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
@@ -94,6 +95,46 @@ def limite_cordons(piece, fu, bw, g, fvw):
                                                     fvw, "N/mm²", 1))
 
 
+# --- distances (02/01/2027, « il n'y a pas le détail de toutes les lignes de calcul » : le tableau des pinces et les vérifications
+# lisent des distances que le moteur calcule — « géométrie » de chaque ``moteur.py`` — ; la note les écrit avant eux) ----------------
+def pas(signe, i, n, p, fin=""):
+    """« ± (n1 − 1)·p1 » : le terme d'une distance qui court sur plusieurs rangées (``i`` = 1) ou plusieurs files (2), (gabarit,
+    valeurs) ; rien quand il n'y en a qu'une."""
+    if n <= 1:
+        return "", {}
+    return f" {signe} (n{i} - 1)*p{i}{fin}", {f"n{i}": (f"n{i}", n), f"p{i}": (f"p{i}", p)}
+
+
+def nombre_boulons(nom, n1, n2, n):
+    """n = n1·n2, les boulons d'un groupe."""
+    return Sub(nom, "n1*n2", dict(n1=("n1", n1), n2=("n2", n2)), n, "")
+
+
+def e1_mini(nom, L, e1, n1, p1, res):
+    """La plus petite pince verticale d'une pièce de hauteur ``L`` (symbole, valeur) : e1 en haut, ce qui reste en bas."""
+    t, v = pas("-", 1, n1, p1)
+    return Sub(nom, "min(e1, L - e1" + t + ")", dict(v, e1=("e1", e1), L=L), res, "mm")
+
+
+def geometrie_ame(R, e1, e2b, n1, n2, p1, p2, z):
+    """Les distances des boulons dans l'âme de la poutre portée : e1,b vers le dessus (ou le grugeage), he vers le grugeage du bas,
+    et z, de la face d'appui au centre du groupe."""
+    u = R.u
+    (t1, v1), (tz, vz) = pas("-", 1, n1, p1), pas("+", 2, n2, p2, "/2")
+    haut = dict(zc=("zc", u.z_C), e1=("e1", e1))
+    out = [Sub("e1,b", "zc + e1" + (" - dnt" if u.d_nt else ""), dict(haut, **(dict(dnt=("dc,sup", u.d_nt)) if u.d_nt else {})),
+               R.e1b_S, "mm")]
+    if u.d_nb > 0:
+        out.append(Sub("he", "h - dnb - zc - e1" + t1, dict(haut, h=("h", R.h_S), dnb=("dc,inf", u.d_nb), **v1), R.h_e, "mm"))
+    return out + [Sub("z", "gh + e2b" + tz, dict(vz, gh=("gh", u.g_h), e2b=("e2,b", e2b)), z, "mm")]
+
+
+def pince_ame(R):
+    """La pince verticale que la pression diamétrale lit dans l'âme de la poutre portée, (symbole, valeur) : e1,b, ou he quand le
+    grugeage du bas est plus près."""
+    return ("he", R.h_e) if R.u.d_nb > 0 and R.h_e < R.e1b_S else ("e1,b", R.e1b_S)
+
+
 # --- boulons ------------------------------------------------------------------------------------------------------
 def boulon_le_plus_sollicite(tab):
     """« rangée 1, file 1 » : le boulon que la table du moteur charge le plus (CHOISI, pas recalculé)."""
@@ -111,13 +152,13 @@ def fv_rd(R, g=None, g_sym="γM2", nom="Fv,Rd", res=None):
                R.Fv_Rd if res is None else res, "kN")
 
 
-def beta_lf(n1, p1, Lj, bLf, d):
+def beta_lf(n1, p1, Lj, bLf, d, i=1):
     """Lj et βLf (§3.8) : la réduction n'est écrite que si le moteur l'applique ; sinon βLf = 1 est joint à la
     condition qui le donne (``acier.resistances.beta_Lf`` : une rangée, Lj ≤ 15·d, ou l'option « βLf » sur Non) —
-    jamais une valeur seule sur sa ligne (NA4)."""
+    jamais une valeur seule sur sa ligne (NA4). ``i`` = 2 : la longueur court sur les files."""
     if n1 <= 1:
         return [Texte("Une rangée (Lj = 0) : βLf = 1")]
-    lj = Sub("Lj", "(n1 - 1)*p1", dict(n1=("n1", n1), p1=("p1", p1)), Lj, "mm")
+    lj = Sub("Lj", "(n1 - 1)*p1", dict(n1=(f"n{i}", n1), p1=(f"p{i}", p1)), Lj, "mm")
     if bLf < 1:
         return [lj, Sub("βLf", "max(0.75, 1 - (Lj - 15*d)/(200*d))", dict(Lj=("Lj", Lj), d=("d", d)), bLf, "", 3)]
     # une ligne, comme celle qu'elle remplace : Lj écrit par ses colonnes (formule, valeurs, résultat), la condition et
@@ -313,6 +354,26 @@ def reprise_vrdg(vrdg, cle="vgS"):
     """Vpl,N,Rd = VRd,g : la section brute de l'âme de la poutre portée, REPRISE de son chapitre, qui la nomme
     (« VRd,g (§ 9) » : la pièce d'attache a souvent son propre VRd,g, NA4)."""
     return SubLit("Vpl,N,Rd", "VRdg", dict(VRdg=("VRd,g", vrdg)), vrdg, "kN", lit="VRd,g (" + renvoi(cle) + ")")
+
+
+def effort_repris(tab, Fz, Fx, cle):
+    """« où » d'une pression diamétrale : Fz et Fx du boulon le plus sollicité, REPRIS de la vérification ``cle`` des boulons."""
+    b = boulon_le_plus_sollicite(tab)
+    return ("boulon le plus sollicité" + (" (" + b + ")" if b else "") + " : Fz = " + F(Fz, 2) + " kN, Fx = " + F(Fx, 2)
+            + " kN (" + renvoi(cle) + ")")
+
+
+def effort_glissement(fed, c, cle, kser=None):
+    """Fs,Ed d'un glissement : FEd du boulon le plus sollicité, REPRIS de la vérification ``cle`` ; à l'ELS, son coefficient ``kser``."""
+    lit, v = "FEd (" + renvoi(cle) + ")", dict(FEd=("FEd", fed))
+    if kser is None:
+        return SubLit("Fs,Ed", "FEd", v, c.Ed, "kN", lit=lit)
+    return SubLit("Fs,Ed", "FEd*kser", dict(v, kser=("kser", kser)), c.Ed, "kN", lit=lit + "·kser")
+
+
+def reprise_beff(leff, cle="tfP"):
+    """beff,t,wc = Σleff,1 : la largeur de l'âme du poteau tendue, REPRISE du tronçon en T de son aile."""
+    return SubLit("beff,t,wc", "l", dict(l=("Σleff,1", leff)), leff, "mm", lit="Σleff,1 (" + renvoi(cle) + ")")
 
 
 def stabilite_longueur(R, c, fyn):

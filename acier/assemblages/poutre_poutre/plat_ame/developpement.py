@@ -14,7 +14,7 @@ from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
 from acier.assemblages import une_rangee as UR
 from acier.assemblages import sci as SCI
-from acier.note_a3.developpement import Sub, SubLit, Texte, fmt, renvoi
+from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
 from acier.js import mn, mx
 from acier.assemblages import ed_saisi as ES
@@ -30,12 +30,6 @@ def _gamma_t(R):
     if R.get("tying"):
         return ("γMu", R.g_T)
     return (gamma_net(R.u)[0], R.get("g_T", R.u.gamma_M2n))
-
-
-def _charge_boulon(R):
-    b = B.boulon_le_plus_sollicite(R.get("tab"))
-    return ("boulon le plus sollicité" + (" (" + b + ")" if b else "") + " : Fz = " + F(R.Fz_b, 2) + " kN, Fx = "
-            + F(R.Fx_b, 2) + " kN")
 
 
 def _soutien(R):
@@ -67,10 +61,7 @@ def _gl(R, c):
     g3 = ("γM3,ser", u.gamma_M3s) if catB else ("γM3", u.gamma_M3)
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN"),
               Sub("Fs,Rd", "ks*mu*FpC/gM3", dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), gM3=g3), c.Rd, "kN")]
-    if catB:
-        lignes.append(Sub("Fs,Ed", "FEd*kser", dict(FEd=("FEd", R.F_b), kser=("kser", u.k_ser)), c.Ed, "kN"))
-    else:
-        lignes.append(SubLit("Fs,Ed", "FEd", dict(FEd=("FEd", R.F_b)), c.Ed, "kN", lit="FEd (" + renvoi("bv") + ")"))
+    lignes.append(B.effort_glissement(R.F_b, c, "bv", u.k_ser if catB else None))
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if catB else " : glissement à l'ELU")
           + " · 1 surface de frottement, n = 1")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Boulon le plus sollicité", "Fs,Ed", "Fs,Rd"))
@@ -82,17 +73,17 @@ def _pd(R, c, K, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym):
     tab = B.portance(R, K, t_sym, t, fu, e1, R.p_1, R.n_1, e2, u.p2_u, R.n_2, e1_sym=e1_sym, e2_sym=e2_sym)
     lignes = [Sub("FEd", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", R.Fz_b), Fx=("Fx", R.Fx_b)), R.F_b, "kN"), tab,
               B.portance_equivalente(c, "FEd", R.Fz_b, R.Fx_b, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K])]
-    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge_boulon(R) + UR.ou(R, K)
+    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + B.effort_repris(R.get("tab"), R.Fz_b, R.Fx_b, "bv") + UR.ou(R, K)
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Pression diamétrale", "FEd", "Fb,Rd"))
 
 
 def _pdL(R, c):
-    return _pd(R, c, "L", "Plat d'âme", "tp", R.t_p, R.fu_L, mn(R.e_1, R.e1bot), R.e2_p, "e1", "e2")
+    return _pd(R, c, "L", "Plat d'âme", "tp", R.t_p, R.fu_L, mn(R.e_1, R.e1bot), R.e2_p, "e1,min", "e2")
 
 
 def _pdS(R, c):
-    e1 = mn(R.e1b_S, R.h_e) if R.u.d_nb > 0 else R.e1b_S
-    return _pd(R, c, "S", "Âme de la poutre portée", "tw", R.tw_S, R.fu_S, e1, R.e2b, "e1,b", "e2,b")
+    e1_sym, e1 = B.pince_ame(R)
+    return _pd(R, c, "S", "Âme de la poutre portée", "tw", R.tw_S, R.fu_S, e1, R.e2b, e1_sym, "e2,b")
 
 
 # --- plat d'âme -------------------------------------------------------------------------------------------------------
@@ -143,12 +134,18 @@ def _pfl(R, c):
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Flexion du plat", "MEd", "MRd"))
 
 
+def _zp(R):
+    """zp, de la face d'appui à la première file (le bras du plat long, SCI P358)."""
+    return Sub("zp", "gh + e2b", dict(gh=("gh", R.u.g_h), e2b=("e2,b", R.e2b)), R.g_B, "mm")
+
+
 def _plt(R, c):
     u = R.u
     lb = R.lamb_LT
     phi = 0.5 * (1 + SCI.ALPHA_LT_PLAT * (lb - 0.2) + lb * lb)          # Φ de l'expression (6.56), αLT = 0,76
     mel = R.Wel_p * R.fy_L / u.gamma_M0 / 1e6
-    lignes = [Sub("λLT", "2.8*sqrt(zp*hp/(1.5*tp**2))", dict(zp=("zp", R.g_B), hp=("hp", R.h_p), tp=("tp", R.t_p)),
+    lignes = [_zp(R),
+              Sub("λLT", "2.8*sqrt(zp*hp/(1.5*tp**2))", dict(zp=("zp", R.g_B), hp=("hp", R.h_p), tp=("tp", R.t_p)),
                   R.lam_LT, ""),
               Sub("λ̄LT", "lam/(pi*sqrt(E/fy))", dict(lam=("λLT", R.lam_LT), E=("E", SCI.E_ACIER), fy=("fy", R.fy_L)), lb, ""),
               Sub("Φ", "0.5*(1 + a*(lb - 0.2) + lb**2)", dict(a=("αLT", SCI.ALPHA_LT_PLAT), lb=("λ̄LT", lb)), phi, ""),
@@ -159,8 +156,8 @@ def _plt(R, c):
               Sub("Mc,Rd", "Wel*fy/gM0/1e6", dict(Wel=("Wel", R.Wel_p), fy=("fy", R.fy_L), gM0=("γM0", u.gamma_M0)), mel, "kNm"),
               Sub("Mb,Rd", "min(MbLT, Mc)", dict(MbLT=("Mb,LT", R.Mb_LT), Mc=("Mc,Rd", mel)), c.Rd, "kNm"),
               B.moment_groupe(u.V_Ed, R.z_p, abs(u.M_Ed), c.Ed, nom="MEd")]
-    ou = ("Plat long : zp = gh + e2,b = " + fmt(R.g_B) + " mm > tp/0,15 = " + F(R.t_p / SCI.SEUIL_PLAT_LONG, 1)
-          + " mm · k = " + F(R.k_tri, 1) + (" (diagramme triangulaire du moment)" if R.k_tri != 1 else " (MEd ≠ 0)"))
+    ou = ("Plat long : zp > tp/0,15 = " + F(R.t_p / SCI.SEUIL_PLAT_LONG, 1) + " mm · αLT = " + fmt(SCI.ALPHA_LT_PLAT)
+          + " (courbe d) · k = " + F(R.k_tri, 1) + (" (diagramme triangulaire du moment)" if R.k_tri != 1 else " (MEd ≠ 0)"))
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Déversement du plat", "MEd", "Mb,Rd"))
 
 
@@ -288,7 +285,9 @@ def _abS(R, c):
     else:
         bras = Sub("bras", "zp + p2", dict(zp=("zp", R.g_B), p2=("p2", u.p2_u)), a.bras, "mm")
         vab = Sub("Vpl,AB,Rd", "tw*(e2b + p2)*fy/(sqrt(3)*gM0)/1000", dict(v, e2b=("e2,b", R.e2b), p2=("p2", u.p2_u)), a.V_AB, "kN")
-    lignes = [bras, _moment_grugeage(R, c, "bras", dict(bras=("bras", a.bras))),
+    hb = Sub("hb", "h - dnt - dnb" if R.cas_g else "h", dict(h=("h", R.h_S), **(dict(
+        dnt=("dc,sup", u.d_nt), dnb=("dc,inf", u.d_nb)) if R.cas_g else {})), R.h_T, "mm")
+    lignes = [_zp(R), bras, _moment_grugeage(R, c, "bras", dict(bras=("bras", a.bras))), hb,
               Sub("hBC", "(n1 - 1)*p1", dict(n1=("n1", R.n_1), p1=("p1", R.p_1)), hbc, "mm"), vab,
               Sub("Vpl,BC,Rd", "tw*hBC*fy/(sqrt(3)*gM0)/1000", dict(v, hBC=("hBC", hbc)), a.Vpl_BC, "kN"),
               Sub("VBC,Ed", "V*hBC/hb", dict(V=("VEd", u.V_Ed), hBC=("hBC", hbc), hb=("hb", R.h_T)), a.VBC, "kN")]
@@ -368,6 +367,16 @@ def developpement(R, c, propres=None):
     famille (plat sur poteau), qui passent avant."""
     f = (propres or {}).get(c.key) or DEVELOPPEMENTS[c.key]
     return f(R, c)
+
+
+def geometrie(R):
+    """Les distances que le tableau des pinces et les vérifications lisent (``moteur`` : « géométrie »), calculées avant eux."""
+    u = R.u
+    t2, v2 = B.pas("-", 2, R.n_2, u.p2_u)
+    return [B.nombre_boulons("n", R.n_1, R.n_2, R.n_b),
+            B.e1_mini("e1,min", ("hp", R.h_p), R.e_1, R.n_1, R.p_1, mn(R.e_1, R.e1bot)),
+            Sub("e2", "bp - gh - e2b" + t2, dict(v2, bp=("bp", R.b_p), gh=("gh", u.g_h), e2b=("e2,b", R.e2b)), R.e2_p, "mm"),
+            *B.geometrie_ame(R, R.e_1, R.e2b, R.n_1, R.n_2, R.p_1, u.p2_u, R.z_p)]
 
 
 def limites(R):

@@ -26,12 +26,12 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
+from acier.note_a3.page import Figure  # noqa: E402
 from acier.soudures import croquis as CQ  # noqa: E402
 from acier.soudures import developpement as DV  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
 from acier.soudures import note_a3_textes as TX  # noqa: E402
-from acier.soudures import note_a3_vues as VU  # noqa: E402
 from acier.soudures import note_calcul as NC  # noqa: E402
 from acier.soudures import personnaliser as PZ  # noqa: E402
 from api_web import soudures as S  # noqa: E402
@@ -103,7 +103,8 @@ def juger(c, sans, nom):
     g = res.get("gouvernant") or {}
     c_ = next((x for x in res.get("cordons") or [] if x["nom"] == g.get("cordon")), {})
     angle = bool(c_) and not c_["pleine"] and not c_["bout_a_bout"]
-    if (VU.TITRE_GORGE in [v.titre for v in rendu.page.vues]) != angle:
+    # (02/01/2027, la suite SUIT : il est dans le chapitre de la vérification qui décide, plus dans la colonne du dessin)
+    if any(isinstance(L, Figure) for g_ in rendu.page.groupes for b_ in g_.blocs for L in b_.lignes) != (angle and bool(rendu.page.groupes)):
         f.append(("plan de gorge", angle))
     return f, res, rendu
 

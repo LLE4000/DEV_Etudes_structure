@@ -103,7 +103,7 @@ from acier import registre as RG, rapport_projet as RP  # noqa: E402
 from parite_gelee import Gel, conclure  # noqa: E402
 
 GEL = Gel("note_a3")
-from acier.assemblages import note_a3 as A3, note_a3_mots as MOTS, note_a3_textes as TX  # noqa: E402
+from acier.assemblages import note_a3 as A3, note_a3_mots as MOTS, note_a3_textes as TX, taux_assemblage as TASS  # noqa: E402
 from acier.note_a3 import composer as CO, developpement as D, sans_taux as ST, taux as TA  # noqa: E402
 from acier.note_a3.developpement import Directions, Sub, Texte  # noqa: E402
 from api_web import registre as REG_SITE  # noqa: E402
@@ -189,6 +189,74 @@ chk("le site tire le générateur de la règle du document (module_note) — une
 print("— 2. Aucune vérification, aucune formule retirée (défaut et chaque exemple publié, avec et sans les taux)")
 
 
+# (02/01/2027 — la suite SUIT la décision du propriétaire : « améliore un peu les 3 moins bonnes notes ») les assemblages, le choix de
+# profilé et les soudures demandent la PREMIÈRE PAGE QUI SUFFIT (``Page.synthese``) : celle qui décide d'abord, puis le tableau
+# « Vérifications », puis le détail des autres ; deux vérifications identiques (« Ailes A et B ») n'ont qu'un chapitre
+def porteurs(n3):
+    """{clé d'une vérification : le chapitre qui la dit} — le sien, ou celui de la jumelle à laquelle elle est réunie."""
+    return {k_: b_ for g_ in n3.P.groupes for b_ in g_.blocs for k_ in (b_.cle, *b_.avec)}
+
+
+def numeros_de(n3):
+    """{clé : le numéro imprimé du chapitre qui la dit} — ce que lit un renvoi « § n »."""
+    return {**{cle_: num_ for num_, cle_, *_x in n3.chapitres_imprimes}, **{k_: b_.numero for k_, b_ in porteurs(n3).items()}}
+
+
+def lignes_tues(attendues, imprimees, b, cle):
+    """Ce que le chapitre ``b`` ne dit pas des lignes attendues de la vérification ``cle`` : la sienne, TOUTES, dans l'ordre ; une jumelle
+    réunie, chacune des siennes s'y lit ou y renvoyait (« kF = 4,69 · Fcr = … (§ 12) »), et sa dernière ligne est la même."""
+    if b is None or cle == b.cle:
+        return [] if attendues == imprimees else [x for x in attendues if x not in imprimees] or ["l'ordre"]
+    return [x for x in attendues[:-1] if x not in imprimees and f"(§ {b.numero})" not in x[0]] + [
+        x for x in attendues[-1:] if x != imprimees[-1]]
+
+
+_LETTRE = re.compile(r"\b(Aile|Appui)s? ((?:[A-Z](?:, | et )?)+)(?![a-zà-ÿ])")
+
+
+def titre_dit(titre, b):
+    """Le titre du chapitre ``b`` dit-il ``titre`` ? Le même — ou, de vérifications réunies, le même sans les lettres, la sienne parmi
+    elles (« Ailes A et B – cisaillement brut » dit « Aile A – cisaillement brut »)."""
+    if b is None or not b.avec:
+        return b is not None and b.titre == titre
+    m_, n_ = _LETTRE.search(titre), _LETTRE.search(b.titre)
+    return bool(m_ and n_) and _LETTRE.sub(r"\1", titre) == _LETTRE.sub(r"\1", b.titre) and m_.group(2).strip() in re.findall("[A-Z]", n_.group(2))
+
+
+def rangees_vues(pdf, n3):
+    """Les rangées du tableau « Vérifications », lues dans le PDF : ce qui est écrit entre deux filets de sa colonne (et des suivantes,
+    quand il y continue), sans les blancs."""
+    _n, _c, page_, col_ = next(c for c in n3.chapitres_imprimes if c[1] == "verifications")
+    out = set()
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        for dp in n3.disposition:
+            pg, debut_ = dd[dp["page"] - 1], dp["page"] == page_
+            mots_ = [(pymupdf.Rect(x["bbox"]), x["text"]) for b in pg.get_text("dict")["blocks"] for ln in b.get("lines", []) for x in ln["spans"]
+                     if x["text"].strip() and x["size"] > 7.0]           # (sans les en-têtes « Ed », « Rd », « taux », en plus petit)
+            traits_ = [dr["rect"] for dr in pg.get_drawings() if dr["rect"].height < 0.3 and dr["rect"].width > 200]
+            for i_, fr in enumerate(dp["cadres"]):
+                if dp["page"] < page_ or (debut_ and i_ + (1 if page_ == 1 else 0) < col_):
+                    continue
+                ys = sorted({round(t_.y0, 1) for t_ in traits_ if abs(t_.x0 - fr.x) < 0.6 and abs(t_.x1 - fr.x1) < 0.6})
+                for y1_, y2_ in zip(ys, ys[1:]):
+                    dedans_ = [(round(r_.x0), r_.y0, t_) for r_, t_ in mots_ if y1_ < (r_.y0 + r_.y1) / 2 < y2_ and fr.x - 1 <= r_.x0 <= fr.x1]
+                    out.add(re.sub(r"\s", "", "".join(t_ for _x, _y, t_ in sorted(dedans_))))
+    return out
+
+
+def tableau_tait(pdf, n3, verifs):
+    """Les vérifications (clé, taux écrit, mot du verdict, tient) que le tableau ne dit pas : chacune y a sa rangée — le numéro du chapitre
+    qui la dit, son titre, ce qui agit « ≤ » ce qui résiste, son taux (aucun d'un minimum de détail qui passe) et son verdict."""
+    vues_, P_, dits_ = rangees_vues(pdf, n3), porteurs(n3), {int(c[0]): c for c in n3.P.recap.lignes}
+    out = []
+    for cle_, taux_, mot_, ok_ in verifs:
+        c_ = dits_.get(P_[cle_].numero) if cle_ in P_ else None
+        taux_ = "" if c_ and P_[cle_].detail and ok_ else taux_
+        if c_ is None or re.sub(r"\s", "", c_[0] + c_[1] + c_[2] + (("≤" if ok_ else ">") if c_[2] and c_[3] else "") + c_[3] + taux_ + mot_) not in vues_:
+            out.append((cle_, c_, taux_, mot_))
+    return out
+
+
 def attendu(T, R, c, sans, numeros=None):
     """Les lignes que le moteur écrit pour ``c``, dans l'ordre d'impression : (gauche, milieu, résultat et unité). Un
     renvoi à un chapitre (« §⟨clé⟩ ») se lit par le numéro imprimé de ce chapitre (``numeros`` ; 13/12/2026 : le
@@ -236,12 +304,16 @@ def imprime(L):
     return (L.gauche, L.milieu, (L.resultat + (" " + L.unite if L.unite else "")) if L.resultat else "")
 
 
-def ordre_attendu(T, R):
-    """Les vérifications actives, groupées par élément (l'ordre de la synthèse), dans l'ordre du moteur."""
+def ordre_attendu(T, R, n3):
+    """Les vérifications actives, groupées par élément (l'ordre de la synthèse), dans l'ordre du moteur — celle qui décide d'abord (celle
+    du moteur, sauf quand une pince ou la géométrie décide), une jumelle juste après celle qui la dit."""
     noms = [g for g, _c in T.synthese.ELEMENTS]
     act = [c for c in R.checks if c.active]
     grp = [g for g in noms if any(c.grp == g for c in act)] + list(dict.fromkeys(c.grp for c in act if c.grp not in noms))
-    return [c.key for g in grp for c in act if c.grp == g]
+    decide = [] if TASS.pince_gouverne(R) is not None or TASS.alerte_gouverne(R) is not None or R.gov is None else [R.gov.key]
+    P = porteurs(n3)
+    return list(dict.fromkeys(j for k_ in decide + [c.key for g in grp for c in act if c.grp == g]
+                              for j in ((P[k_].cle, *P[k_].avec) if k_ in P else (k_,))))
 
 
 CAS = []
@@ -250,10 +322,10 @@ for k in CONVERTIS:
     for i, _lab, _d in A.exemples(A.CONFIGS[k]):
         CAS.append((k, i, asm(k, "A1", i)))
 fautes = {"interaction": [], "blocs": [], "lignes": [], "avert": [], "format": [], "titres": [], "taux": [], "pourcent": [], "sans_objet": [],
-          "bandeau": [], "limites": []}
+          "bandeau": [], "limites": [], "tableau": []}
 PDFS = []                    # (tag, pdf, rendu, R, T) : le § 7 les relit
 RANGEES = []                 # (tag, NoteA3) : les notes des cornières, des barres et des soudures (§ 10 à 12), relues au § 15
-n_blocs = n_lignes = n_inter = 0
+n_blocs = n_lignes = n_inter = n_rangees = 0
 tmp = tempfile.mkdtemp(prefix="note_a3_")
 for k, nom, el in CAS:
     R = A._bilan(A._cfg(el), el)["R"]
@@ -269,19 +341,19 @@ for k, nom, el in CAS:
         lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(T.developpement.limites(R)).pieces for u_, cal_, v_ in us_]
         if n3.limites_imprimees != lim_att:
             fautes["limites"].append((tag, "imprimées", [x for x in lim_att if x not in n3.limites_imprimees][:2]))
-        if n3.blocs_imprimes != ordre_attendu(T, R):
-            fautes["blocs"].append((tag, n3.blocs_imprimes, ordre_attendu(T, R)))
+        if n3.blocs_imprimes != ordre_attendu(T, R, n3):
+            fautes["blocs"].append((tag, n3.blocs_imprimes, ordre_attendu(T, R, n3)))
         par = {}
         for cle, L in n3.lignes_imprimees:
             par.setdefault(cle, []).append(imprime(L))
-        numeros = {num_: cle_ for num_, cle_, *_x in n3.chapitres_imprimes}
-        numeros = {cle_: num_ for num_, cle_ in numeros.items()}
+        numeros, dit_ = numeros_de(n3), porteurs(n3)
         for c in R.checks:
             if c.active:
-                a, p = attendu(T, R, c, sans, numeros), par.get(c.key, [])
+                b_ = dit_.get(c.key)
+                a, p = attendu(T, R, c, sans, numeros), par.get(b_.cle if b_ else c.key, [])
                 n_lignes += len(a)
-                if a != p:
-                    fautes["lignes"].append((tag, c.key, [x for x in a if x not in p][:2], [x for x in p if x not in a][:2]))
+                if lignes_tues(a, p, b_, c.key):
+                    fautes["lignes"].append((tag, c.key, lignes_tues(a, p, b_, c.key)[:2], [x for x in p if x not in a][:2]))
             elif c.key in par:
                 fautes["blocs"].append((tag, "inactive imprimée", c.key))
         n_blocs += len(n3.blocs_imprimes)
@@ -305,9 +377,13 @@ for k, nom, el in CAS:
             fautes["format"].append((tag, formats(pdf)))
         t = plat(textes(pdf))
         manque = [MOTS.vocabulaire(T.synthese.court(c)) for c in R.checks
-                  if c.active and MOTS.vocabulaire(T.synthese.court(c)) not in t]
+                  if c.active and not (titre_dit(MOTS.vocabulaire(T.synthese.court(c)), dit_.get(c.key)) and dit_[c.key].titre in t)]
         if manque:
             fautes["titres"].append((tag, manque))
+        tait_ = tableau_tait(pdf, n3, [(c.key, "" if sans else TA.pct_vu(c.eta, c.ok, 1), ST.verdict(bool(c.ok)), c.ok) for c in R.checks if c.active])
+        n_rangees += len(n3.P.recap.lignes)
+        if tait_:
+            fautes["tableau"].append((tag, tait_[:2]))
         if "Sans objet" in t or "sans objet dans ce cas" in t.lower():
             fautes["sans_objet"].append(tag)
         for L in T.developpement.limites(R):
@@ -329,8 +405,10 @@ for k, nom, el in CAS:
             if not el_taux or not all(f"{n_e} {x}" in t for n_e, x in el_taux):
                 fautes["bandeau"].append((tag, el_taux, re.findall(r"[A-ZÉ][\wéèàç']+ \d+(?:,\d)? %", t)[:6]))
 
-chk(f"{len(CAS)} cas × 2 : chaque vérification ACTIVE a son bloc, groupé par élément, dans l'ordre du moteur, aucune "
-    f"inactive ({n_blocs} blocs)", not fautes["blocs"], fautes["blocs"][:2])
+chk(f"{len(CAS)} cas × 2 : chaque vérification ACTIVE a son bloc (ou celui de la jumelle qui la dit), celle qui décide d'abord, puis "
+    f"groupées par élément, dans l'ordre du moteur, aucune inactive ({n_blocs} blocs)", not fautes["blocs"], fautes["blocs"][:2])
+chk(f"… le tableau « Vérifications » les dit TOUTES, une rangée chacune ({n_rangees} rangées lues dans le PDF) : le numéro de son "
+    f"chapitre, son titre, ce qui agit ≤ ce qui résiste, son taux, son verdict", not fautes["tableau"], fautes["tableau"][:2])
 chk(f"(K2.5) sans les taux, chaque interaction ({n_inter}) finit par « Σ ≤ 1 : OK » (la relation du moteur) et sa "
     f"somme s'écrit « ≤ 1 » : aucune valeur d'un rapport", n_inter > 0 and not fautes["interaction"],
     (n_inter, fautes["interaction"][:2]))
@@ -606,9 +684,10 @@ chk("C7 · sans les taux, plus un seul « % » même quand HEd ≠ 0 (gelé aile
 T_pap = NA.module_note("plat_ame_poteau").TYPE
 R_pap = M_PAP.compute()
 pg_ = TX.page(T_pap, R_pap, ndc_data.construire_doc({"nom_projet": "Essai"}, date_defaut="10/12/2026"))
-blocs = [b for g in pg_.groupes for b in g.blocs]
+blocs = {b.numero: b for g in pg_.groupes for b in g.blocs}         # (le tableau est dans l'ordre des numéros : celle qui décide d'abord)
 c8 = []
-for b, ligne_ in zip(blocs, pg_.recap.lignes):
+for ligne_ in pg_.recap.lignes:
+    b = blocs[int(ligne_[0])]
     dev = T_pap.developpement.developpement(R_pap, R_pap.ck[b.cle])
     if (ligne_[2], ligne_[3]) != (D.colonnes(dev.fin.ed)[2][2:], D.colonnes(dev.fin.rd)[2][2:]):
         c8.append((b.cle, ligne_[2], ligne_[3], D.colonnes(dev.fin.ed)[2]))
@@ -662,6 +741,9 @@ PART_DESSIN = 0.55           # la part de la colonne grise que les vues occupent
 COTES_MIN = 3                # les cotes (textes chiffrés) d'une vue, au moins
 
 
+from acier.assemblages import schemas_peintre as PEINTRE_  # noqa: E402
+
+
 def spans(page, rect=None):
     return [(pymupdf.Rect(x["bbox"]), x["text"].strip(), x["size"]) for b in page.get_text("dict", clip=rect)["blocks"]
             for ln in b.get("lines", []) for x in ln["spans"] if x["text"].strip()]
@@ -673,10 +755,11 @@ def haut_bas(rect_bas, H):
     return pymupdf.Rect(x, H - (y + h), x + w, H - y)
 
 
-def disposition(pdf, rendu, R, T=None):
+def disposition(pdf, rendu, R, T=None, premiers=None):
     """Les fautes de disposition (lues dans le PDF, ce que l'œil voit, et dans le relevé de la mise en page) ; rend
     aussi les mesures de la colonne grise : (part des vues, plus petite cote, cotes par vue). ``T`` : le type (ses
-    vues : l'élévation et la vue en plan par défaut ; le pied de poteau, sa vue en plan et sa coupe A-A)."""
+    vues : l'élévation et la vue en plan par défaut ; le pied de poteau, sa vue en plan et sa coupe A-A). ``premiers`` : les
+    premiers chapitres, dans l'ordre (par défaut, les limites puis les pinces)."""
     n3 = rendu.note
     f = []
     with pymupdf.open(stream=pdf, filetype="pdf") as dd:
@@ -709,22 +792,34 @@ def disposition(pdf, rendu, R, T=None):
         for v in n3.dessins_poses:
             r = haut_bas((v["x"], v["y"], v["w"], v["h"]), H)
             sp = [x for x in spans(pg, r) if r.contains(x[0])]
-            tailles += [x[2] for x in sp]
+            # (02/01/2027, la suite SUIT : l'élévation d'une soudure écrit « Vz = 60 kN » avec son indice — la taille que le peintre lui garde)
+            tailles += [x[2] for x in sp if not (re.fullmatch(r"[a-zA-Z,]{1,4}", x[1]) and x[2] >= PEINTRE_.T_MIN_INDICE - 0.01 and any(
+                y[2] > 1.3 * x[2] and abs(y[0].x1 - x[0].x0) < 1 and y[0].y0 < x[0].y0 < y[0].y1 for y in sp))]
             cotes.append(sum(1 for x in sp if re.search(r"\d", x[1])))
-        if part < PART_DESSIN:
+        # (limitées par la LARGEUR de la colonne — une section seule, un cordon couché, un long joint —, elles sont aussi grandes qu'elle
+        # le permet sans en remplir la hauteur)
+        large = all(v["largeur"] >= 0.97 * (v["w"] - 2 * n3.P.dessinateur.marge) for v in n3.dessins_poses)
+        if part < PART_DESSIN and not large:
             f.append(("vues trop petites", round(part, 2)))
         if not tailles or min(tailles) < 5.95:
             f.append(("texte de dessin sous 6 pt", min(tailles) if tailles else None))
         if not cotes or min(cotes) < COTES_MIN:
             f.append(("vue sans cotes", cotes))
-    # l'ordre des chapitres : 1 Limites (2e colonne de la page 1), 2 Pinces, puis les vérifications, le récapitulatif
+    # l'ordre des chapitres : 1 Limites (2e colonne de la page 1), 2 Pinces, puis les vérifications, le récapitulatif — de la première
+    # page qui suffit (``Page.synthese``) : les premiers chapitres, celle qui décide, le tableau de toutes, puis le détail des autres
     ch = n3.chapitres_imprimes
-    if not ch or ch[0] != (1, "limites", 1, 1):
+    premiers = premiers or (["limites"] + (["pinces"] if R.dist else []))
+    if not ch or ch[0] != (1, premiers[0], 1, 1):
         f.append(("chapitre 1", ch[:1]))
-    if R.dist and (len(ch) < 2 or ch[1][:2] != (2, "pinces")):
-        f.append(("chapitre 2", ch[1:2]))
-    if [c[0] for c in ch] != list(range(1, len(ch) + 1)) or ch[-1][1] != "recapitulatif":
+    if [c[1] for c in ch[1:len(premiers)]] != premiers[1:]:
+        f.append(("chapitre 2", ch[1:len(premiers)]))
+    if [c[0] for c in ch] != list(range(1, len(ch) + 1)) or (ch[-1][1] != "recapitulatif" and not n3.P.synthese):
         f.append(("numérotation", [c[:2] for c in ch]))
+    if n3.P.synthese and n3.P.recap.lignes:
+        decide = [b.cle for g in n3.P.groupes for b in g.blocs if b.gouverne]
+        rang = len(n3.P.chapitres)
+        if [c[1:3] for c in ch[rang:rang + len(decide) + 1]] != [(k_, 1) for k_ in decide + ["verifications"]]:
+            f.append(("celle qui décide, puis le tableau, en page 1", ch[rang:rang + 2]))
     return f, (part, min(tailles) if tailles else 0.0, cotes)
 
 
@@ -767,8 +862,8 @@ print(f"     colonne grise : les vues y occupent {min(parts):.0%} à {max(parts)
       f"{min(tailles7):.2f} pt ; cotes par vue {min(min(m[1][2]) for m in mesures)} au moins")
 chk(f"{len(PDFS)} notes : la colonne grise est celle du DESSIN — ses vues en prennent plus de {PART_DESSIN:.0%}, cotées "
     f"({COTES_MIN} cotes par vue au moins), la plus petite imprimée à 6 pt au moins ; aucune limite ni pince n'y est ; "
-    "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, les vérifications "
-    "numérotées ensuite, le récapitulatif en dernier", not f7, f7[:3])
+    "« 1 Limites » est le chapitre 1 en tête de la 2e colonne, « 2 Pinces et entraxes » le suivant, celle qui décide et le tableau "
+    "de toutes ensuite, en page 1, puis le détail des autres, numérotés dans l'ordre", not f7, f7[:3])
 chk(f"{len(PDFS)} notes : aucun texte ne passe le trait de son cadre (une unité plus large que sa colonne pousse le résultat "
     "à gauche)", not f7h, f7h[:3])
 hyp = [(tag, rendu.note.hypotheses_en_colonne) for tag, _p, rendu, _R, _T in PDFS]
@@ -818,7 +913,7 @@ def _remettre():
 
 def _sans_cotes():
     """Les vues du 10/12 : sans cotes (``lvl`` 0)."""
-    TX._vue = lambda fabrique, R, opt: (lambda fs: PL_.dessin_note(fabrique(R, replace_(opt, lvl=0, fs_force=fs))))
+    TX._vue = lambda T, nom, R: (lambda fs: PL_.dessin_note(getattr(T.schemas, nom)(R, replace_(T.schemas.options_rapport(), lvl=0, fs_force=fs))))
 
 
 _vue = TX._vue
@@ -884,9 +979,10 @@ PANNEAU = tuple(int(Encre_().panel[i:i + 2], 16) / 255 for i in (1, 3, 5))
 # limiter une note de calcul à une page quand c'est possible, ou alors à deux pages » ; aucune des quatre premières ne
 # tient sur une page sans retirer de formule (voir le rapport de la partie NA3 2/7) ; la platine d'about sur poteau
 # (huit vérifications) tient sur une (NA3 3/7) ; le joint par éclisses (dix-huit vérifications, deux combinaisons) sur
-# deux, le pied de poteau — son cas neuf est le calcul manuel de la platine — sur une (NA3 4/7)
+# deux, le pied de poteau — son cas neuf est le calcul manuel de la platine — sur une (NA3 4/7) ; 02/01/2027, la première page qui
+# suffit : sur deux (celle qui décide y est en grand, avec son image, et le tableau de toutes)
 PAGES_DEFAUT = {"doubles_cornieres": 2, "plat_ame": 2, "plat_ame_poteau": 2, "doubles_cornieres_poteau": 2,
-                "platine_about": 2, "platine_about_poteau": 1, "eclisses": 2, "platine_beton": 1}
+                "platine_about": 2, "platine_about_poteau": 1, "eclisses": 2, "platine_beton": 2}
 
 
 def fonds_gris(page):
@@ -933,10 +1029,12 @@ def pages_fautes(pdf, rendu):
     ch = n3.chapitres_imprimes
     if not ch or max(c[2] for c in ch) > n3.pages:
         f.append(("chapitre hors des pages de calcul", ch[-1:] if ch else None))
-    # le récapitulatif ferme le calcul, la conclusion le suit (dernière page de calcul)
-    if rendu.note.P.conclusion and (n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages):
+    # le récapitulatif ferme le calcul, la conclusion le suit (dernière page de calcul) ; de la première page qui suffit, la
+    # conclusion est au bas de la dernière colonne de la page 1
+    if n3.P.conclusion and (n3.conclusion_posee != (1, 2) if n3.P.synthese
+                            else n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages):
         f.append(("conclusion", n3.conclusion_posee, n3.pages))
-    if ch and ch[-1][1] != "recapitulatif":
+    if ch and ch[-1][1] != "recapitulatif" and not n3.P.synthese:
         f.append(("le récapitulatif n'est pas le dernier", ch[-1]))
     return f
 
@@ -951,16 +1049,11 @@ print("     pages de calcul : " + " ; ".join(f"{t.split(' · ')[0]}/{t.split(' �
                                            if t.endswith("avec taux")))
 chk(f"{len(PDFS)} notes : la colonne grise n'est que sur la PAGE 1 (aucun fond gris ensuite, lu dans le PDF) ; une page "
     "de suite a trois colonnes de calcul sur toute la largeur ; le plan de principe a sa propre page, la dernière, sans "
-    "aucun calcul ; le récapitulatif ferme le calcul et la conclusion le suit, sur la dernière page de calcul",
-    not f8, f8[:3])
+    "aucun calcul ; la conclusion au bas de la dernière colonne de la page 1", not f8, f8[:3])
 fig = {t: n for t, n in pages_.items() if t.split(" · ")[1] == "défaut"}
 chk("le nombre de pages de CALCUL des cas par défaut est figé (" + ", ".join(f"{k} {v}" for k, v in PAGES_DEFAUT.items())
     + " ; avec et sans les taux)", all(n == PAGES_DEFAUT[t.split(" · ")[0]] for t, n in fig.items())
     and len(fig) == 2 * len(PAGES_DEFAUT), fig)
-coupes = [t for t, _p, rendu, _R, _T in PDFS if any(c[1] == "recapitulatif" for c in rendu.note.chapitres_imprimes)
-          and "Récapitulatif (suite)" in plat(textes(_p))]
-chk("… un récapitulatif qui ne tient plus dans sa colonne CONTINUE dans la suivante (« Récapitulatif (suite) ») au lieu "
-    "de laisser un blanc — au moins un cas lourd le montre", bool(coupes), coupes[:2])
 # deux pièces aux mêmes limites (même nuance, même classe d'épaisseur) : une seule fois, sous leurs deux noms
 lims_ = CO_.limites([D.Limite("Cornières S355", "flexion", Sub("fy/γM0", "fy/gM0", dict(fy=("fy", 355), gM0=("γM0", 1.0)),
                                                                  355.0, "N/mm²", 1)),
@@ -1126,7 +1219,7 @@ def pages_maigres(rendu):
     n3, out = rendu.note, []
     for dp in n3.disposition[1:]:
         cad = dp["cadres"]
-        rempli = sum(fr.top - fr.y for fr in cad) / (cad[0].top - cad[0].bottom)
+        rempli = sum(fr.top - fr.y for fr in cad) / (cad[0].top - MP.BAS - 4)          # (la colonne ENTIÈRE : une page équilibrée la raccourcit)
         commence = [c[1] for c in n3.chapitres_imprimes if c[2] == dp["page"]]
         if not commence or rempli < QUELQUES:
             out.append((dp["page"], round(rempli, 2), commence[:3]))
@@ -1136,22 +1229,20 @@ def pages_maigres(rendu):
 fm = [(tag, pages_maigres(rendu)) for tag, _p, rendu, _R, _T in PDFS]
 fm = [x for x in fm if x[1]]
 pages_bm = {tag: rendu.note.pages for tag, _p, rendu, _R, _T in PDFS
-            if tag.startswith(("doubles_cornieres · BM2 ·", "platine_about_poteau · BM4 ·"))}
+            if tag.startswith(("doubles_cornieres · BM2 ·", "platine_beton · VAL-A ·"))}
 chk(f"aucune page de calcul réduite à quelques lignes ({len(PDFS)} notes : chaque page de suite porte un chapitre qui y "
-    f"commence et au moins {QUELQUES:.0%} d'une colonne) ; les deux cas vus le 12/12 tiennent sur une page de moins — "
-    "BM2 des doubles cornières sur 2 pages de calcul, BM4 de la platine sur poteau sur 1 (avec et sans les taux)",
-    not fm and len(pages_bm) == 4 and all(n == (2 if t.startswith("doubles") else 1) for t, n in pages_bm.items()),
-    (fm[:2], pages_bm))
-EL_BM2 = asm("doubles_cornieres", "A1", "BM2")
-R_BM2 = A._bilan(A._cfg(EL_BM2), EL_BM2)["R"]
+    f"commence et au moins {QUELQUES:.0%} d'une colonne) ; deux cas dont la mise en page ordinaire finirait par quelques lignes "
+    "seules tiennent sur une page de moins — BM2 des doubles cornières et VAL-A du pied de poteau, 2 pages de calcul (avec et "
+    "sans les taux)", not fm and len(pages_bm) == 4 and all(n == 2 for n in pages_bm.values()), (fm[:2], pages_bm))
 
 
-def bm2_sous(mutation):
-    """La note BM2 des doubles cornières sous ``mutation`` (défaite ensuite) : (pages maigres, pages de calcul)."""
+def defaut_sous(mutation):
+    """La note des doubles cornières par défaut sous ``mutation`` (défaite ensuite) : (pages maigres, pages de calcul). (02/01/2027 :
+    la note BM2, avant la première page qui suffit.)"""
     gardes = (DOC_.ranger, MP.AIR_SERRE)
     try:
         mutation()
-        m_dc_.generer_note(R_BM2, {"nom_projet": "Essai"})
+        m_dc_.generer_note(R_DC_, {"nom_projet": "Essai"})
         return pages_maigres(m_dc_.dernier_rendu), m_dc_.dernier_rendu.note.pages
     finally:
         DOC_.ranger, MP.AIR_SERRE = gardes
@@ -1165,13 +1256,12 @@ def _ordinaire(page, ouvrir, style=None):
     return d, n
 
 
-maigres_, n_ = bm2_sous(lambda: setattr(DOC_, "ranger", _ordinaire))
-chk(f"version cassée exprès — la mise en page ordinaire seule : BM2 prend {n_} pages de calcul, la dernière réduite à "
-    "quelques lignes — le contrôle rougit", bool(maigres_) and n_ == 3, (maigres_, n_))
-maigres_, n_ = bm2_sous(lambda: setattr(MP, "AIR_SERRE", MP.AIR))
-chk(f"… et quand resserrer ne retire pas la page (resserrement neutralisé), le récapitulatif passe ENTIER sur la "
-    f"dernière page : BM2 garde {n_} pages de calcul, aucune réduite à quelques lignes", not maigres_ and n_ == 3,
-    (maigres_, n_))
+maigres_, n_ = defaut_sous(lambda: setattr(DOC_, "ranger", _ordinaire))
+chk(f"version cassée exprès — la mise en page ordinaire seule : les doubles cornières par défaut prennent {n_} pages de calcul, la "
+    "dernière réduite à quelques lignes — le contrôle rougit", bool(maigres_) and n_ == 3, (maigres_, n_))
+maigres_, n_ = defaut_sous(lambda: setattr(MP, "AIR_SERRE", MP.AIR))
+chk(f"… et quand resserrer ne retire pas la page (resserrement neutralisé), le détail des vérifications passe à part, sur les pages de "
+    f"suite : {n_} pages de calcul, aucune réduite à quelques lignes", not maigres_ and n_ == 3, (maigres_, n_))
 
 # ===================================================================== 10. les cornières d'appui (NA4 2/7)
 print("— 10. Les cornières d'appui au gabarit A3 : le dessin coté en colonne grise, « 1 Limites » au chapitre 1, chaque "
@@ -1376,8 +1466,8 @@ chk(f"colonne grise : la coupe par défaut garde son plus grand dessin lisible �
     t_co >= DS_.T_LISIBLE - 0.01 and e_co >= 0.75 and e_co > 1.5 * e_mut, (fs_, t_co, e_co, fs_mut, t_mut, e_mut))
 
 # ===================================================================== 11. le choix de profilé (NA4 3/7)
-print("— 11. Le choix de profilé au gabarit A3 : la barre et la section cotées en colonne grise, « 1 Limites » au chapitre "
-      "1, les charges, chaque ligne du moteur imprimée, une ou deux pages de calcul, pas de page de plan")
+print("— 11. Le choix de profilé au gabarit A3 : la barre et la section cotées en colonne grise, les charges d'abord, les "
+      "limites, chaque ligne du moteur imprimée, une ou deux pages de calcul, pas de page de plan")
 from api_web import note_profil_a3 as N3_PR, note_profil_page as PG_PR, profil as P_PR  # noqa: E402
 from acier.barre import developpement as DV_PR  # noqa: E402
 
@@ -1426,13 +1516,13 @@ def fautes_pages_pr(pdf, n3):
             f.append(("disposition", dp["page"], dp["grise"], len(dp["cadres"])))
     if not 1 <= n3.pages <= 2:
         f.append(("pages de calcul", n3.pages))
-    if n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages:
+    if n3.conclusion_posee != (1, 2):
         f.append(("conclusion", n3.conclusion_posee))
     return f
 
 
 f11 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "limites": [], "chapitres": []}
+       "limites": [], "tableau": []}
 pages11, n11 = {}, 0
 for nom_b, e_b in CAS_PR:
     for sans in (False, True):
@@ -1442,11 +1532,9 @@ for nom_b, e_b in CAS_PR:
             RANGEES.append((f"{tag} · {r.nom}", r.note))                  # (le § 15 relit chaque note rangée)
             pdf_ = pages_de(doc_, r.debut, r.note.pages)
             rendu_ = SimpleNamespace(note=r.note)
-            fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]))
-            # (la section seule — en efforts imposés — est limitée par la LARGEUR de la colonne : aussi grande que la colonne
-            # le permet, elle n'en remplit pas la hauteur ; la part des vues ne se juge pas)
-            if all(v["largeur"] >= 0.97 * (v["w"] - 2 * r.page.dessinateur.marge) for v in r.note.dessins_poses):
-                fd_ = [x for x in fd_ if x[0] != "vues trop petites"]
+            # (02/01/2027 : les charges et les efforts d'abord, puis les limites — « d'abord les données »)
+            premiers_ = [PG_PR.CLE_CHARGES, PG_PR.CLE_MAX, "limites"] if r.el["mode"] != "efforts" else [PG_PR.CLE_EFFORTS, "limites"]
+            fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]), premiers_)
             if fd_:
                 f11["disposition"].append((tag, fd_[:3]))
             fp_ = fautes_pages_pr(pdf_, r.note)
@@ -1458,17 +1546,18 @@ for nom_b, e_b in CAS_PR:
             if pages_maigres(rendu_):
                 f11["maigres"].append((tag, pages_maigres(rendu_)))
             pages11[tag] = r.note.pages
-            # les chapitres : 1 Limites, 2 les charges (ou les efforts imposés), puis les vérifications ; le récapitulatif
-            ch_ = [c_[1] for c_ in r.note.chapitres_imprimes]
-            if ch_[:2] not in (["limites", PG_PR.CLE_CHARGES], ["limites", PG_PR.CLE_EFFORTS]) or ch_[-1] != "recapitulatif":
-                f11["chapitres"].append((tag, ch_[:3], ch_[-1:]))
+            # le tableau des vérifications : chacune y a sa rangée
+            R_ = PG_PR.resultat_note(r.el, r.res, e_b.get("impression", "deux"))
+            juge_ = {c.key: c.v["statut"] in ("ok", "nok") for c in R_.checks}
+            tait_ = tableau_tait(pdf_, r.note, [(c.key, "" if sans or not c.active else TA.pct_vu(c.eta, c.ok if juge_[c.key] else False, 1),
+                                                 ST.verdict(c.ok) if juge_[c.key] else PG_PR._mot(c.v), c.ok and c.active) for c in R_.checks])
+            if tait_:
+                f11["tableau"].append((tag, tait_[:2]))
             # chaque ligne écrite par le moteur (le développement), imprimée TELLE QUELLE, dans l'ordre ; chaque limite
             par = {}
             for cle_, L_ in r.note.lignes_imprimees:
                 par.setdefault(cle_, []).append(imprime(L_))
-            numeros = {cle_: num_ for num_, cle_, *_x in r.note.chapitres_imprimes}
-            R_ = PG_PR.resultat_note(r.el, r.res, e_b.get("impression", "deux"))
-            blocs_ = {b_.cle: b_ for g_ in r.page.groupes for b_ in g_.blocs}
+            numeros, blocs_ = numeros_de(r.note), porteurs(r.note)
             for c in R_.checks:
                 if not c.active:
                     continue
@@ -1476,16 +1565,22 @@ for nom_b, e_b in CAS_PR:
                 b_ = blocs_.get(c.key)
                 mot_ = ST.verdict(b_.ok, b_.verdict, b_.mot) if b_ is not None else ""
                 a_ = attendu_co(R_, c.key, dv_.lignes, dv_.fin, sans, numeros, dv_.interaction, mot_)
-                p_ = [x for x in par.get(c.key, []) if x in a_ or x[0] == "fin" or not x[1]]
+                lues_ = par.get(b_.cle if b_ else c.key, [])
+                p_ = [x for x in lues_ if x in a_ or x[0] == "fin" or not x[1]]
                 n11 += len(a_)
-                if [x for x in a_ if x[0] != "fin" and x[1]] != [x for x in p_ if x[0] != "fin" and x[1]] or a_[-1] not in par.get(c.key, []):
-                    f11["lignes"].append((tag, c.key, [x for x in a_ if x not in par.get(c.key, [])][:2]))
+                if b_ is not None and b_.cle != c.key:                    # (une jumelle : « Appuis A et B »)
+                    tues_ = lignes_tues([x for x in a_[:-1] if x[1]] + a_[-1:], lues_, b_, c.key)
+                    if tues_:
+                        f11["lignes"].append((tag, c.key, tues_[:2]))
+                elif [x for x in a_ if x[0] != "fin" and x[1]] != [x for x in p_ if x[0] != "fin" and x[1]] or a_[-1] not in lues_:
+                    f11["lignes"].append((tag, c.key, [x for x in a_ if x not in lues_][:2]))
             lim_att = [(p_, u_, cal_, v_) for p_, us_ in CO.limites(DV_PR.limites(R_)).pieces for u_, cal_, v_ in us_]
             if r.note.limites_imprimees != lim_att:
                 f11["limites"].append((tag, r.note.limites_imprimees[:2], lim_att[:2]))
             t_ = plat(textes(pdf_))
             # (NA4 7/7, suit la note : le titre de l'écran sans l'article que sa référence donne — note_profil_page.titre)
-            manque = [PG_PR.titre(c.v) for c in R_.checks if plat(PG_PR.titre(c.v)) not in t_]
+            manque = [PG_PR.titre(c.v) for c in R_.checks
+                      if not (titre_dit(PG_PR.titre(c.v), blocs_.get(c.key)) and plat(blocs_[c.key].titre) in t_)]
             if manque:
                 f11["titres"].append((tag, manque))
             if sans and "%" in t_:
@@ -1494,11 +1589,11 @@ for nom_b, e_b in CAS_PR:
                                     for c in R_.checks if c.active):
                 f11["taux"].append(tag)
 chk(f"{len(CAS_PR)} notes de barres × 2 : la colonne grise est le DESSIN — la barre chargée et la section cotées (la section "
-    "seule en efforts imposés), imprimées à 6 pt au moins ; « 1 Limites » au chapitre 1 de la 2e colonne, les charges (ou les "
-    "efforts imposés) au chapitre 2, les vérifications numérotées ensuite, le récapitulatif en dernier",
-    not f11["disposition"] and not f11["chapitres"], (f11["disposition"][:2], f11["chapitres"][:2]))
+    "seule en efforts imposés), imprimées à 6 pt au moins ; les charges puis les efforts et la flèche (ou les efforts imposés) "
+    "d'abord, les limites ensuite, puis celle qui décide et le tableau de toutes, en page 1 ; chaque vérification y a sa rangée",
+    not f11["disposition"] and not f11["tableau"], (f11["disposition"][:2], f11["tableau"][:2]))
 chk("… la colonne grise en page 1 seulement, les pages de suite en pleine largeur ; une ou deux pages de calcul, aucune page "
-    "de plan (pas de planche à l'échelle) ; la conclusion sur la dernière page ; aucune page réduite à quelques lignes",
+    "de plan (pas de planche à l'échelle) ; la conclusion au bas de la page 1 ; aucune page réduite à quelques lignes",
     not f11["pages"] and not f11["maigres"], (f11["pages"][:2], f11["maigres"][:2]))
 chk("… le texte de calcul à la taille du kit (lu dans le PDF)", not f11["tailles"], f11["tailles"][:2])
 chk(f"… chaque ligne que le moteur écrit (acier/barre/developpement.py) est imprimée TELLE QUELLE, dans l'ordre — et la "
@@ -1577,13 +1672,13 @@ def fautes_pages_so(pdf, n3):
             f.append(("disposition", dp["page"], dp["grise"], len(dp["cadres"])))
     if not 1 <= n3.pages <= 2:
         f.append(("pages de calcul", n3.pages))
-    if n3.conclusion_posee is None or n3.conclusion_posee[0] != n3.pages:
+    if n3.conclusion_posee != (1, 2):
         f.append(("conclusion", n3.conclusion_posee))
     return f
 
 
 f12 = {"disposition": [], "pages": [], "tailles": [], "maigres": [], "lignes": [], "titres": [], "taux": [], "pourcent": [],
-       "limites": [], "chapitres": [], "garde": [], "cadre": []}
+       "limites": [], "tableau": [], "garde": [], "cadre": []}
 pages12, n12 = {}, 0
 for nom_s, e_s in CAS_SO:
     for sans in (False, True):
@@ -1599,17 +1694,14 @@ for nom_s, e_s in CAS_SO:
         pdf_ = pages_de(doc_, r.debut, r.note.pages)
         rendu_ = SimpleNamespace(note=r.note)
         R_ = DV_SO.resultat(r.calc.cas, r.calc.res, LN_SO.charge_posee(r.calc.cas))
-        fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]))
-        # (un croquis limité par la LARGEUR de la colonne — une étendue couchée — en remplit la largeur, pas la hauteur : la part
-        # des vues ne se juge pas ; l'élévation d'une pièce posée et la coupe de deux plats sont des schémas (une cote de
-        # hauteur, aucune) sous le croquis coté ; une note sans limite — un verdict interrompu, une note sans charge — commence
-        # par les cordons)
-        if all(v["largeur"] >= 0.97 * (v["w"] - 2 * r.page.dessinateur.marge) for v in r.note.dessins_poses):
-            fd_ = [x for x in fd_ if x[0] != "vues trop petites"]
+        premiers_ = ["limites", "cordons", DV_SO.CLE_GROUPE] if R_.checks else ["cordons"]
+        fd_, _m = disposition(pdf_, rendu_, SimpleNamespace(dist=None), SimpleNamespace(vues=[(v.titre, None) for v in r.page.vues]), premiers_)
+        # (l'élévation d'une pièce posée et la coupe de deux plats sont des schémas (une cote de hauteur, aucune) à côté du croquis
+        # coté ; une note sans limite — un verdict interrompu, une note sans charge — commence par les cordons)
         if len(r.page.vues) > 1 and _m[2] and _m[2][0] >= COTES_MIN:     # (le croquis coté ; l'encart : un schéma)
             fd_ = [x for x in fd_ if x[0] != "vue sans cotes"]
         if not R_.checks:
-            fd_ = [x for x in fd_ if x[0] not in ("chapitre 1", "« Limites » hors de la 2e colonne")]
+            fd_ = [x for x in fd_ if x[0] != "« Limites » hors de la 2e colonne"]
         if fd_:
             f12["disposition"].append((tag, fd_[:3]))
         fp_ = fautes_pages_so(pdf_, r.note)
@@ -1621,10 +1713,9 @@ for nom_s, e_s in CAS_SO:
         if pages_maigres(rendu_):
             f12["maigres"].append((tag, pages_maigres(rendu_)))
         pages12[tag] = r.note.pages
-        ch_ = [c_[1] for c_ in r.note.chapitres_imprimes]
-        attendu_ch = (["limites", "cordons", DV_SO.CLE_GROUPE] if R_.checks else ["cordons"])
-        if ch_[:len(attendu_ch)] != attendu_ch or ch_[-1] != "recapitulatif":
-            f12["chapitres"].append((tag, ch_[:4], ch_[-1:]))
+        tait_ = tableau_tait(pdf_, r.note, [(c.key, "" if sans else TX_SO(c.eta), ST.verdict(c.ok), c.ok) for c in R_.checks]) if R_.checks else []
+        if tait_:
+            f12["tableau"].append((tag, tait_[:2]))
         # chaque ligne écrite par le moteur (acier/soudures/developpement.py), imprimée TELLE QUELLE, dans l'ordre : les
         # vérifications (et leur dernière ligne), le groupe, le transport en G, la force par mm, les contraintes ; chaque limite
         par = {}
@@ -1653,10 +1744,10 @@ for nom_s, e_s in CAS_SO:
             f12["taux"].append(tag)
 chk(f"{len(CAS_SO)} notes de soudures × 2 : la colonne grise est le DESSIN — le croquis de l'écran, coté, imprimé à 6 pt au "
     "moins (et l'élévation d'une pièce posée ou la coupe de deux plats) ; « 1 Limites » au chapitre 1 de la 2e colonne, les "
-    "cordons et leur groupe ensuite, les vérifications numérotées, le récapitulatif en dernier ; la garde sans légende",
-    not f12["disposition"] and not f12["chapitres"] and not f12["garde"], (f12["disposition"][:2], f12["chapitres"][:2], f12["garde"][:2]))
+    "cordons et leur groupe ensuite, puis celle qui décide et le tableau de toutes ; la garde sans légende",
+    not f12["disposition"] and not f12["tableau"] and not f12["garde"], (f12["disposition"][:2], f12["tableau"][:2], f12["garde"][:2]))
 chk("… la colonne grise en page 1 seulement, les pages de suite en pleine largeur ; une ou deux pages de calcul, aucune page "
-    "de plan (pas de planche à l'échelle) ; la conclusion sur la dernière page ; aucune page réduite à quelques lignes",
+    "de plan (pas de planche à l'échelle) ; la conclusion au bas de la page 1 ; aucune page réduite à quelques lignes",
     not f12["pages"] and not f12["maigres"], (f12["pages"][:2], f12["maigres"][:2]))
 chk("… le texte de calcul à la taille du kit (lu dans le PDF)", not f12["tailles"], f12["tailles"][:2])
 chk(f"… chaque ligne que le moteur écrit (acier/soudures/developpement.py : les vérifications, le groupe, le transport, la force "
@@ -1973,14 +2064,27 @@ def brouillon15():
     return d_
 
 
-def pages15(P, air, cache):
+def pages15(P, air, cache, a_part=False):
     """(pages de calcul, fraction de la dernière page) de la page ``P`` rangée à ``air`` — la mise en page ordinaire, que
-    la règle 2 compare."""
-    if air not in cache:
-        n_ = MP.NoteA3(P, air=air)
+    la règle 2 compare ; ``a_part`` : le détail des vérifications à part, que compare la règle 4."""
+    if (air, a_part) not in cache:
+        n_ = MP.NoteA3(P, air=air, a_part=a_part)
         n_.construire(brouillon15())
-        cache[air] = (n_.pages, n_.derniere_page())
-    return cache[air]
+        cache[air, a_part] = (n_.pages, n_.derniere_page())
+    return cache[air, a_part]
+
+
+def fautes_a_part15(n3, cible, cache):
+    """La règle 4 (02/01/2027, la première page qui suffit) d'une note de plusieurs pages : le détail des vérifications est à part, sur les
+    pages de suite, dès que cela n'ajoute pas de page à ``cible`` — au plus grand air de la suite (AIR compris) qui n'en ajoute pas."""
+    P, airs = n3.P, (MP.AIR, *SUITE15)
+    donne = next((a_ for a_ in airs if pages15(P, a_, cache, True)[0] <= cible), None) if (
+        pages15(P, MP.AIR_SERRE, cache, True)[0] <= cible) else None
+    if (donne is not None) != n3.a_part:
+        return [("le détail à part sans ajouter de page, et pas retenu" if donne is not None else "le détail à part au prix d'une page", donne)]
+    if donne is not None and (n3.air != donne or n3.pages > cible):
+        return [("le détail à part, pas au plus grand air", n3.air, donne, n3.pages, cible)]
+    return []
 
 
 def fautes15(n3):
@@ -1991,8 +2095,12 @@ def fautes15(n3):
     ne retirait rien."""
     P, cache, f = n3.P, {}, []
     p_air, der = pages15(P, MP.AIR, cache)
-    legere = p_air > 1 and der < MP.LEGERE
+    legere = p_air > 1 and der < (1.0 if P.synthese else MP.LEGERE)
     p_serre = pages15(P, MP.AIR_SERRE, cache)[0] if legere else p_air
+    if P.synthese and p_serre > 1:
+        f = fautes_a_part15(n3, p_serre, cache)
+        if f or n3.a_part:
+            return f
     resserre = legere and p_serre < p_air
     if n3.air == MP.AIR:
         if resserre:
@@ -2033,49 +2141,45 @@ airs15 = Counter15(n3.air for _t, n3 in serrees15)
 print("     resserrées : " + " ; ".join(f"{t_.split(' · ')[0]}/{t_.split(' · ')[1]}/{t_.split(' · ')[2][:4]} {n3.air}"
                                          for t_, n3 in serrees15))
 chk(f"{len(NOTES15)} notes rangées, {len(serrees15)} resserrées (airs : "
-    + ", ".join(f"{str(a_).replace('.', ',')} × {k_}" for a_, k_ in sorted(airs15.items(), reverse=True)) + ") : chaque note "
+    + ", ".join(f"{str(a_).replace('.', ',')} × {k_}" for a_, k_ in sorted(airs15.items(), reverse=True))
+    + f"), {sum(n3.a_part for _t, n3 in NOTES15)} au détail à part (la règle 4, dès que cela n'ajoute pas de page) : chaque note "
     "resserrée l'est au PLUS GRAND air de la suite qui retire sa dernière page légère (l'air au-dessus ne la retire pas), "
     "sur les pages qu'AIR_SERRE lui donnait ; chaque note non resserrée garde AIR (la règle 2 ne s'applique pas, ou même "
     "AIR_SERRE ne retire rien)", not f15 and serrees15 and any(n3.air > MP.AIR_SERRE for _t, n3 in serrees15), f15[:3])
 trois15 = [(t_, n3.air, n3.pages) for t_, n3 in NOTES15 if t_.startswith("barre ELS seule") and "avec" in t_]
 trois15.append(next((t_, n3.air, n3.pages) for t_, n3 in NOTES15 if t_.startswith("barre · ELS seule · avec")))
-chk("les trois barres « méthode ELS seule » d'une page (avec les taux) gardent leur page, au-dessus de 0,2 : "
+chk("les trois barres « méthode ELS seule » d'une page (avec les taux) gardent leur page, à 0,2 au moins : "
     + " ; ".join(f"{t_.split(' · ')[1]} air {str(a_).replace('.', ',')}" for t_, a_, _p in trois15),
-    len(trois15) == 3 and all(a_ > MP.AIR_SERRE and p_ == 1 for _t, a_, p_ in trois15), trois15)
+    len(trois15) == 3 and all(a_ >= MP.AIR_SERRE and p_ == 1 for _t, a_, p_ in trois15), trois15)
 
 
 # les MUTATIONS, rejouées sur les notes resserrées (les six premières dont l'air dépasse AIR_SERRE, puis les autres)
-def _tout_ou_rien(page, ouvrir, style, d, n):
+def _tout_ou_rien(page, ouvrir, style, d, n, au_plus=None):
     """La règle 2 d'avant le 14/12/2026 : AIR_SERRE d'emblée, gardé s'il retire la page."""
-    d2 = ouvrir()
-    n2 = MP.NoteA3(page, style, air=MP.AIR_SERRE)
-    n2.construire(d2)
-    return (d2, n2) if n2.pages < n.pages else (d, n)
+    d2, n2 = MP._essai(page, ouvrir, style, MP.AIR_SERRE, n.a_part)
+    return (d2, n2) if n2.pages <= (au_plus or n.pages - 1) else (d, n)
 
 
-def _au_centieme(page, ouvrir, style, d, n):
+def _au_centieme(page, ouvrir, style, d, n, au_plus=None):
     """Un air cherché au centième, hors de la suite : le plus grand qui retire la page."""
     def essai(a_):
-        d_ = ouvrir()
-        n_ = MP.NoteA3(page, style, air=a_)
-        n_.construire(d_)
-        return d_, n_
-    x_ = essai(MP.AIR_SERRE)
-    if x_[1].pages >= n.pages:
+        return MP._essai(page, ouvrir, style, a_, n.a_part)
+    x_, au_ = essai(MP.AIR_SERRE), au_plus or n.pages - 1
+    if x_[1].pages > au_:
         return d, n
     bas_, haut_ = 20, 100
     while haut_ - bas_ > 1:
         mi_ = (bas_ + haut_) // 2
         y_ = essai(mi_ / 100)
-        if y_[1].pages < n.pages:
+        if y_[1].pages <= au_:
             bas_, x_ = mi_, y_
         else:
             haut_ = mi_
     return x_
 
 
-ECHANTILLON15 = sorted(serrees15, key=lambda x: x[1].air <= MP.AIR_SERRE)[:6]
-vrais15 = (MP._resserrer, MP.AIRS)
+ECHANTILLON15 = [x for a_ in (False, True) for x in sorted((y for y in serrees15 if y[1].a_part == a_), key=lambda x: x[1].air <= MP.AIR_SERRE)[:4]]
+vrais15 = (MP._resserrer, MP.AIRS, MP._essai)
 
 
 def fautes15_sous(mutation):
@@ -2088,12 +2192,14 @@ def fautes15_sous(mutation):
             out += [(tag, x) for x in fautes15(n_)]
         return out
     finally:
-        MP._resserrer, MP.AIRS = vrais15
+        MP._resserrer, MP.AIRS, MP._essai = vrais15
 
 
 m15 = {"la règle en tout ou rien rétablie (AIR_SERRE d'emblée)": fautes15_sous(lambda: setattr(MP, "_resserrer", _tout_ou_rien)),
        "la suite ignorée (le kit n'essaie qu'AIR_SERRE : sa suite vidée)": fautes15_sous(lambda: setattr(MP, "AIRS", ())),
-       "un air hors de la suite (cherché au centième)": fautes15_sous(lambda: setattr(MP, "_resserrer", _au_centieme))}
+       "un air hors de la suite (cherché au centième)": fautes15_sous(lambda: setattr(MP, "_resserrer", _au_centieme)),
+       "le détail jamais à part (la règle 4 oubliée)": fautes15_sous(
+           lambda: setattr(MP, "_essai", lambda page, ouvrir, style, air, a_part=False: vrais15[2](page, ouvrir, style, air)))}
 for k_, v_ in m15.items():
     print(f"      {k_} → {v_[0] if v_ else 'rien'}")
 temoin15 = fautes15_sous(lambda: None)
@@ -2110,14 +2216,16 @@ chk(f"mutations : chacune des {len(m15)} rougit le contrôle du resserrement ({'
 COMB15 = " + ".join(["G"] + ["WWWWWWWWWWW" + c_ for c_ in "BCDEF"])
 LIGNE15 = (f"Flèche de service, en information : 29,3{MP.INSECABLE}mm (L/205) sous {COMB15.replace(' ', MP.INSECABLE)}, "
            f"x = 3,00{MP.INSECABLE}m")
-P15 = next(n3.P for tag, n3 in RANGEES if tag.startswith("barre · défaut · avec"))
+# (02/01/2027 : les deux récapitulatifs du kit — celui de la cornière, et le tableau « Vérifications » du choix de profilé, qui n'écrit
+# plus lui-même de ligne de fin)
+P15 = [next(n3.P for tag, n3 in RANGEES if tag.startswith(f"{q_} · défaut · avec")) for q_ in ("cornière", "barre")]
 
 
-def fin15():
-    """La note de la barre par défaut, la ligne insécable trop large juste avant sa ligne finale : (les lignes lues sur
+def fin15(P):
+    """La note ``P`` d'un élément par défaut, la ligne insécable trop large juste avant sa ligne finale : (les lignes lues sur
     le PDF qui portent les cas de la combinaison, le plus grand débord de l'une d'elles hors du cadre de sa colonne en pt
     — 999 : hors de tout cadre de calcul)."""
-    P2 = DC15.replace(P15, recap_fin=list(P15.recap_fin[:-1]) + [(LIGNE15, None)] + list(P15.recap_fin[-1:]))
+    P2 = DC15.replace(P, plis={}, recap_fin=list(P.recap_fin[:-1]) + [(LIGNE15, None)] + list(P.recap_fin[-1:]))
     t_ = IO15.BytesIO()
     d_ = Doc15(t_, FE.A3L, title="")
     d_.new_page(FE.A3L)
@@ -2136,16 +2244,18 @@ def fin15():
     return vus_, deborde
 
 
-vus15, deb15 = fin15()
-chk(f"une combinaison insécable plus large que sa ligne de fin ({COMB15[:22]}… : six cas aux noms de douze capitales) se "
-    f"replie dans sa colonne, à ses insécables ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses "
-    "cas est lu", len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"),
-    (deb15, vus15[:4]))
-LIGNES15 = [(t_, MP.BOLD, MP.S_TAB, w_) for t_ in [x[0] for x in P15.recap_fin] for w_ in (120.0, 200.0, 300.0)]
+for P_, nom_ in zip(P15, ("la cornière", "la barre")):
+    vus15, deb15 = fin15(P_)
+    chk(f"{nom_} : une combinaison insécable plus large que sa ligne de fin ({COMB15[:22]}… : six cas aux noms de douze capitales) se "
+        f"replie dans sa colonne, à ses insécables ({len(vus15)} lignes lues, débord {max(deb15, 0):.1f} pt) ; chacun de ses "
+        "cas est lu", len(vus15) >= 2 and deb15 <= 0.5 and all(("WWWWWWWWWWW" + c_) in " ".join(vus15) for c_ in "BCDEF"),
+        (deb15, vus15[:4]))
+LIGNES15 = [(LIGNE15.replace(COMB15.replace(" ", MP.INSECABLE), t_), MP.BOLD, MP.S_TAB, w_)
+            for t_ in (f"G{MP.INSECABLE}+{MP.INSECABLE}Q", f"1,35·G{MP.INSECABLE}+{MP.INSECABLE}1,5·Q") for w_ in (120.0, 200.0, 300.0)]
 
 
 def insecables_gardes15():
-    """Les lignes de fin de la barre par défaut (leurs groupes insécables : « G + Q », « 10,0 mm »), repliées à trois
+    """Une ligne de fin sous deux combinaisons (ses groupes insécables : « G + Q », « 29,3 mm »), repliée à trois
     largeurs par le kit : [(texte, largeur, groupe coupé)] — un groupe insécable qui tient dans sa ligne n'est jamais
     coupé."""
     out = []
@@ -2164,18 +2274,159 @@ try:
     coupes15_m = insecables_gardes15()
 finally:
     CP15.lignes_texte = vrai_lt15
-chk(f"une ligne de fin sans groupe insécable trop large ne coupe aucune de ses insécables : {len(LIGNES15)} essais (les "
-    f"lignes de fin de la barre par défaut, à trois largeurs) ; mutation — la règle qui ignore les insécables (« G + Q » "
+chk(f"une ligne de fin sans groupe insécable trop large ne coupe aucune de ses insécables : {len(LIGNES15)} essais (deux "
+    f"combinaisons, à trois largeurs) ; mutation — la règle qui ignore les insécables (« G + Q » "
     f"redevient sécable) : le contrôle rougit ({len(coupes15_m)} groupe(s) coupé(s))", not coupes15 and coupes15_m,
     (coupes15[:3], coupes15_m[:3]))
 vrai_secours15 = CP15.secours
 CP15.secours = lambda groupe, *a_, **k_: [groupe]
 try:
-    _v, deb15_m = fin15()
+    deb15_m = min(fin15(P_)[1] for P_ in P15)
 finally:
     CP15.secours = vrai_secours15
 chk(f"mutation — la règle des coupures sans son repli de secours (un groupe trop large reste entier) : la ligne sort de sa "
     f"colonne de {deb15_m:.0f} pt, le contrôle rougit", deb15_m > 0.5, deb15_m)
+
+# ===================================================================== 16. la première page qui suffit (02/01/2027)
+print("— 16. La première page qui suffit (02/01/2027) : les données en tableau, l'effort et les lettres sur le dessin, celle qui décide en "
+      "grand, toutes les vérifications d'un coup d'œil, le détail à part")
+from acier.assemblages import note_a3_donnees as DO16  # noqa: E402
+from acier.js import N as N_JS  # noqa: E402
+from acier.note_a3 import images as IM16, synthese as SY16  # noqa: E402
+GRISE16 = FE.M + FE.L_GAUCHE
+
+
+def efforts_lus(donnees):
+    """{symbole : valeur} des efforts du tableau des données ; nommé « nul », il vaut 0."""
+    txt = dict(donnees)["Efforts"]
+    nuls = re.search(r"([^·]*?) nuls?$", txt)
+    return {**{m[1]: float(re.sub(r"\s", "", m[2]).replace("−", "-").replace(",", "."))
+               for m in re.finditer(r"([NVHMT][xy]?,?Ed) ([−-]?\d[\d\s]*(?:,\d+)?) kN", txt)},
+            **({k_.strip(): 0.0 for k_ in nuls[1].split(", ")} if nuls else {})}
+
+
+def efforts_moteur(R):
+    """Les mêmes, lus chez le moteur : les saisies, ou — d'un joint par éclisses — la combinaison la plus chargée."""
+    if R.get("cas"):
+        c = R.cas[R.cas_gouv]
+        return {"NEd": c.N, "VEd": c.V, "MEd": c.M}
+    return {re.sub("_", "," if k_[1] != "_" else "", k_): float(v_) for k_, v_ in R.u.items() if re.fullmatch("[NVHMT][xy]?_Ed", k_) and v_ not in (None, "")}
+
+
+def gris16(pdf):
+    """Le texte de la colonne du dessin (page 1)."""
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        return " ".join(t_ for r_, t_, _z in spans(dd[0]) if r_.x1 <= GRISE16)
+
+
+f16 = {"efforts": [], "dessin": [], "lettres": [], "image": [], "decide": [], "suite": [], "detail": []}
+for tag, pdf, rendu, R, T in PDFS:
+    n3 = rendu.note
+    lus_, vrais_, g_ = efforts_lus(n3.P.donnees), efforts_moteur(R), gris16(pdf)
+    faux_ = {k_: (lus_.get(k_), v_) for k_, v_ in vrais_.items() if (k_ in lus_ or v_) and abs(lus_.get(k_, 1e9) - v_) > 0.0501}
+    if faux_ or not any(k_ in lus_ for k_ in vrais_):
+        f16["efforts"].append((tag, faux_, n3.P.donnees[-1]))
+    dessines_ = [k_ for k_ in ("NEd", "VEd", "MEd") if vrais_.get(k_) and (k_ == "NEd" if tag.startswith("platine_beton") else k_ != "MEd" or R.get("cas"))]
+    if [k_ for k_ in dessines_ if f"{k_} = " not in g_]:
+        f16["dessin"].append((tag, dessines_))
+    if tag.startswith("doubles_cornieres") and [x for x in ["aile A", "aile B"] + ["groupe S"] * bool(R.bolt_S) + ["groupe P"] * bool(R.bolt_P) if x not in g_]:
+        f16["lettres"].append(tag)
+for tag, n3 in NOTES15:
+    if not n3.P.synthese:
+        continue
+    f16["image"] += [(tag, g_.titre, b_.titre) for g_ in n3.P.groupes for b_ in g_.blocs if b_.ok is not None and not IM16.nature(b_.titre, g_.titre)]
+    f16["detail"] += [(tag, b_.cle) for g_ in n3.P.groupes for b_ in g_.blocs if b_.detail and b_.cle != "wa"]
+chk(f"{len(PDFS)} notes d'assemblages : le tableau des données dit chaque effort du moteur, tel que saisi — un effort nul est nommé nul, aucun autre ne l'est",
+    not f16["efforts"], f16["efforts"][:2])
+chk("… le dessin porte l'effort à transmettre (VEd, NEd et, d'un joint, MEd ; NEd en tête du poteau) et, des doubles cornières, les lettres "
+    "que les chapitres nomment (groupe S, groupe P, aile A, aile B)", not f16["dessin"] and not f16["lettres"], (f16["dessin"][:2], f16["lettres"][:2]))
+chk("… chaque vérification des trois notes a sa petite image ; seule la gorge minimale est un minimum de détail (sans taux au tableau)",
+    not f16["image"] and not f16["detail"], (f16["image"][:3], f16["detail"][:2]))
+LIGNES16 = ("NEd −1\u202f767,0 kN    |    VEd 1\u202f250,5 kN    |    Mx,Ed 0,0 kNm    |    My,Ed 0,00 kNm",)
+chk("un effort de 1 000 kN et plus n'est pas « nul » (« −1 767,0 », « 1 250,5 ») ; deux efforts nuls se nomment ensemble",
+    DO16.tableau(LIGNES16) == [("Efforts", "NEd −1\u202f767,0 kN · VEd 1\u202f250,5 kN · Mx,Ed, My,Ed nuls")], DO16.tableau(LIGNES16))
+try:
+    DO16.re = SimpleNamespace(search=lambda m_, t_: N_JS(t_), sub=re.sub, compile=re.compile)
+    muet16 = DO16.tableau(LIGNES16)
+finally:
+    DO16.re = re
+chk("mutation — la valeur lue par un nombre JavaScript (« 1 250,5 » : 0) : deux efforts réels deviennent nuls, le contrôle rougit",
+    "VEd, Mx,Ed" in str(muet16), muet16)
+
+
+def pince16(mutation=False):
+    """(une distance gouverne, le chapitre qui « décide », « Ce qui décide » et « la première décide » dans le PDF) des doubles cornières dont une
+    pince est trop courte."""
+    el_ = asm("doubles_cornieres", "A1")
+    e_ = {"version": 1, "assemblages": [el_], "actif": 0}
+    A.modifier(e_, ["v", "e1"], "20")
+    R_ = A._bilan(A._cfg(el_), el_)["R"]
+    vraies_ = TASS.pince_gouverne
+    try:
+        if mutation:
+            TASS.pince_gouverne = lambda R: None
+        pdf_ = m_dc_.generer_note(R_, {"nom_projet": "Essai"})
+    finally:
+        TASS.pince_gouverne = vraies_
+    t_ = textes(pdf_)
+    return vraies_(R_) is not None, SY16.qui_decide(m_dc_.dernier_rendu.note.P)[0], SY16.DECIDE in t_ or "la première décide" in t_
+
+
+p16, p16m = pince16(), pince16(True)
+chk("une distance hors du Tableau 3.3 gouverne : aucune vérification n'est dite « ce qui décide », ni encadrée, ni en tête du tableau ; "
+    "mutation — la pince ignorée : le contrôle rougit", p16 == (True, None, False) and p16m[1] is not None and p16m[2], (p16, p16m))
+
+
+def barres16(pdf):
+    """Les barres de taux dessinées : (celles du tableau, celle de la vérification qui décide)."""
+    with pymupdf.open(stream=pdf, filetype="pdf") as dd:
+        rs_ = [dr["rect"] for pg in dd for dr in pg.get_drawings() if dr["fill"]]
+    return (sum(abs(r_.width - SY16.W_BARRE) < 0.2 and abs(r_.height - 4) < 0.2 for r_ in rs_), sum(r_.width > 200 and abs(r_.height - 5) < 0.2 for r_ in rs_))
+
+
+b16 = {tag: (barres16(pdf), sum(bool(c_[4]) and not next(b_ for b_ in porteurs(rendu.note).values() if b_.numero == int(c_[0])).detail
+                                for c_ in rendu.note.P.recap.lignes) if "avec" in tag else 0) for tag, pdf, rendu, _R, _T in PDFS if " · défaut · " in tag}
+chk("avec les taux, une barre par vérification et celle, en grand, de la vérification qui décide ; sans les taux, aucune barre",
+    len(b16) == 16 and all(x_ == ((n_, 1) if n_ else (0, 0)) for x_, n_ in b16.values()), b16)
+
+# un joint lourd (quarante-quatre vérifications, six réserves) : le tableau, plus long que la colonne même serré, continue dans la suivante
+from acier.assemblages.poutre_poutre.eclisses import entrees as EE16, moteur as ME16, note_a3 as NE16  # noqa: E402
+R_LOURD = ME16.compute(dict(EE16.defaults(), sym="Non", dis_s=EE16.DEUX, dis_i=EE16.DEUX, nf_s="4", nf_i="4", nr_s=4, nr_i=4, w_s=130, w_i=130,
+                            p2_s=55, p2_i=55, bpi_s=110, bpi_i=110, nr_w=3, nc_w=4, els="Oui", cat="C", classe_boulon="10.9",
+                            combis=[dict(nom=f"ELU {i + 1} · combinaison au nom assez long", N=10.0 * i, V=88.0 - 20 * i, M=22.88 * (1 - i / 3))
+                                    for i in range(8)]))
+pdf16 = NE16.generer_note(R_LOURD, {"nom_projet": "Essai"})
+n16 = NE16.dernier_rendu.note
+t16 = tableau_tait(pdf16, n16, [(c.key, TA.pct_vu(c.eta, c.ok, 1), ST.verdict(bool(c.ok)), c.ok) for c in R_LOURD.checks if c.active])
+chk(f"un joint de {len(n16.P.recap.lignes)} vérifications : le tableau continue dans la colonne suivante (« Vérifications (suite) »), toutes "
+    "lues, rien ne déborde, la conclusion au bas de la page 1 ; aucune des autres notes n'en a besoin",
+    "Vérifications (suite)" in plat(textes(pdf16)) and not t16 and not n16.warnings and n16.conclusion_posee == (1, 2)
+    and not [tag for tag, pdf, *_x in PDFS if "Vérifications (suite)" in plat(textes(pdf))], (t16[:2], n16.warnings[:2], n16.conclusion_posee))
+
+# deux vérifications ne se réunissent que si elles disent le même calcul
+bl16 = next(rendu.note.P for tag, _p, rendu, _R, _T in PDFS if tag.startswith("doubles_cornieres · défaut · avec"))
+reunis16 = [b_ for g_ in bl16.groupes for b_ in g_.blocs if b_.avec]
+g16 = copy.deepcopy([g_ for g_ in TX.groupes(m_dc_.TYPE, R_DC_, False) if any(b_.cle == reunis16[0].cle for b_ in g_.blocs)])
+next(b_ for b_ in g16[0].blocs if b_.cle == reunis16[0].avec[0]).eta += 0.001
+chk(f"« {reunis16[0].titre} » est un seul chapitre ; un taux différent d'un millième, et chacune garde le sien",
+    len(reunis16) >= 2 and not any(reunis16[0].avec[0] in b_.avec for g_ in CO.reunir(g16) for b_ in g_.blocs), [b_.titre for b_ in reunis16])
+
+# le document de plusieurs notes redessine chacune telle qu'elle a été rangée, le détail à part compris (§ 3 : « page à page »)
+def redessinee16():
+    """La note A1 d'un document de deux assemblages est-elle, page à page, celle de son générateur seul ?"""
+    doc_ = note_site(DC, PA)
+    seule_ = NA.module_note(DC["type"]).generer_note(A._bilan(A._cfg(DC), DC)["R"], dict(RP.infos_note(NA.infos_projet(INFOS), DC), sans_taux=False))
+    return m_dc_.dernier_rendu.note.a_part, textes(doc_, 3, 2 + PR.nombre_de_pages(seule_)) == textes(seule_)
+
+
+r16, vraie16 = redessinee16(), DOC_.NoteA3
+DOC_.NoteA3 = lambda page, air, recap_entier, a_part: vraie16(page, air=air, recap_entier=recap_entier)
+try:
+    r16m = redessinee16()
+finally:
+    DOC_.NoteA3 = vraie16
+chk("mutation — le document redessine une note sans dire son détail à part : sa page 1 n'est plus celle de la note seule, le contrôle du § 3 rougit",
+    r16 == (True, True) and not r16m[1], (r16, r16m))
 
 conclure(chk, GEL, 2)
 

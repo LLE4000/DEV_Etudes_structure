@@ -43,8 +43,9 @@ LA NOTE SANS LES TAUX (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2
 - un message du moteur qui DIT un rapport, pour information (``messages_rapport``), n'est pas écrit.
 
 COPIES NOMMÉES : fy/γM0 et fy/γM1 du chapitre des limites (la forme des notes A3 : fy et γ du moteur, la division
-écrite et prouvée par l'évaluateur indépendant des tests) ; aucune autre — chaque résultat imprimé est un résultat que
-le moteur écrit (``resultat`` d'un bloc ; ``valeur``, ``limite`` et ``taux`` d'une vérification)."""
+écrite et prouvée par l'évaluateur indépendant des tests) ; les grandeurs que le moteur calcule sans les écrire
+(``developpement_grandeurs``) et les efforts (``developpement_efforts``), prouvés de même. Chaque autre résultat imprimé est un
+résultat que le moteur écrit (``resultat`` d'un bloc ; ``valeur``, ``limite`` et ``taux`` d'une vérification)."""
 import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
@@ -55,6 +56,7 @@ from acier.note_a3 import sans_taux as SX
 from acier.note_a3.developpement import (Developpement, Fin, Interaction, Limite, Sub, SubFixe, SubRapport, SubReprise,
                                          SubSomme, Taux, Texte, renvoi)
 from acier.profiles.designation import ecrite
+from . import developpement_grandeurs as DG
 from . import ecriture as W
 from . import formules as FO
 from . import parametres as PA
@@ -117,19 +119,25 @@ class Verification:
 class Resultat:
     """Une barre telle que la note l'imprime : ``el`` (la barre), ``r`` (le résultat du moteur, vu par la méthode que la
     note imprime), ``complet`` (le résultat entier : les deux méthodes) et ses vérifications dans l'ordre
-    d'impression (les méthodes, puis l'âme)."""
+    d'impression (celle qui décide, puis les méthodes et l'âme) ; ``vues`` : ce que les chapitres avant chacune ont imprimé
+    (``_vues``, calculé une fois)."""
     el: dict
     r: dict
     complet: dict
     checks: List[Verification]
+    vues: dict = field(default_factory=dict)
 
 
-def resultat(el: Dict, r: Dict, complet: Dict, choisir: Callable[[Dict, Dict], List[Dict]]) -> Resultat:
+def resultat(el: Dict, r: Dict, complet: Dict, choisir: Callable[[Dict, Dict], List[Dict]], premiere: Optional[str] = None) -> Resultat:
     """Le ``Resultat`` d'une barre : ``r`` la vue imprimée (``api_web.profil.vue``), ``complet`` le résultat entier,
-    ``choisir(x, v)`` les formules de la vérification ``v`` de la méthode ``x`` à écrire (celles de l'écran)."""
+    ``choisir(x, v)`` les formules de la vérification ``v`` de la méthode ``x`` à écrire (celles de l'écran), complétées par celles de
+    leurs termes (``developpement_grandeurs.completer``) ; ``premiere`` : celle que la note imprime en tête, qui décide — un renvoi
+    « (§ n) » vise toujours un chapitre déjà lu."""
     checks = [Verification(v, k, list(choisir(x, v)))
               for k, x in list(r["methodes"].items()) + [(AME, r["ame"])] for v in x["verifications"]]
-    return Resultat(el, r, complet, checks)
+    R = Resultat(el, r, complet, sorted(checks, key=lambda c: c.key != premiere))
+    DG.completer(R)
+    return R
 
 
 # ------------------------------------------------------------------ l'écriture d'un bloc du moteur
@@ -144,10 +152,15 @@ def notation(texte: str) -> str:
     return _SOULIGNE.sub("", str(texte)).translate(_INDICES)
 
 
+def _gabarit(cle: str) -> tuple:
+    """(identifiants, expression, décimales) d'un gabarit du moteur, ou d'une copie nommée de la note (``developpement_grandeurs``)."""
+    return DG.GABARITS.get(cle) or FO.GABARITS[cle]
+
+
 def sub(f: Dict, nom: Optional[str] = None) -> Sub:
     """La substitution d'un bloc du moteur : l'expression de son gabarit, ses termes (symbole, valeur), son résultat et
     son unité — tels que le moteur les écrit (``nom`` : un autre nom pour la ligne)."""
-    noms, expression, _nd = FO.GABARITS[f["gabarit"]]
+    noms, expression, _nd = _gabarit(f["gabarit"])
     # (lot DH, étape 4, P11 — constat C1) un terme que le moteur NOMME saisi (un plat, la gorge, la hauteur d'un PRS) porte
     # les décimales de la saisie (``ecriture.decimales_terme``, la règle de la fenêtre de l'écran) : « = 1,2 × 278,725 ×
     # 7,1 », jamais « 278,7 » (quatre chiffres significatifs)
@@ -155,7 +168,9 @@ def sub(f: Dict, nom: Optional[str] = None) -> Sub:
     for k, t in zip(noms, f["termes"]):
         nd = W.decimales_terme(t)
         vals[k] = (notation(t["symbole"]), t["valeur"]) if nd is None else (notation(t["symbole"]), t["valeur"], nd)
-    return Sub(nom or notation(f["symbole"]), expression, vals, f["resultat"], D.unite(f.get("unite") or ""))
+    s = Sub(nom or notation(f["symbole"]), expression, vals, f["resultat"], D.unite(f.get("unite") or ""))
+    t, v = D.signes(expression, vals)                            # (« × (−139,3) », « 0 − 106,6 » ; la forme littérale reste la formule)
+    return s if t == expression else D.SubLit(s.nom, t, v, s.res, s.unit, s.nd, D._litteral(s))
 
 
 def _cle(s: Sub) -> tuple:
@@ -220,7 +235,7 @@ def _rapports(R: "Resultat", c: Verification) -> Dict:
 
 def _quotients(R: "Resultat", c: Verification, f: Dict, gabarit: Optional[str] = None) -> Dict:
     """(K2.5) {identifiant du gabarit : la ``Sub`` du rapport} — les termes du bloc ``f`` qui reprennent un rapport."""
-    noms = FO.GABARITS[gabarit or f["gabarit"]][0]
+    noms = _gabarit(gabarit or f["gabarit"])[0]
     src = _rapports(R, c)
     out = {}
     for ident, t in zip(noms, f["termes"]):
@@ -234,7 +249,7 @@ def _marquer(R: "Resultat", c: Verification, f: Dict, s: Sub, somme: bool) -> Su
     """(K2.5) La ligne ``s`` du bloc ``f``, marquée pour la note SANS les taux : un rapport (``SubRapport``), une somme
     d'interaction (``SubSomme``), une formule qui reprend un rapport (``SubReprise``) ; sinon telle quelle. Ses trois
     colonnes, avec les taux, sont celles de ``s``."""
-    champs = (s.nom, s.template, s.vals, s.res, s.unit, s.nd)
+    champs = (s.nom, s.template, s.vals, s.res, s.unit, s.nd, getattr(s, "lit", ""))
     if f["gabarit"] in RAPPORTS:
         return SubRapport(*champs)
     q = _quotients(R, c, f)
@@ -248,9 +263,12 @@ def _marquer(R: "Resultat", c: Verification, f: Dict, s: Sub, somme: bool) -> Su
 def _subs(R: "Resultat", c: Verification) -> List[Sub]:
     """Les lignes de calcul d'une vérification, dans l'ordre du moteur : la somme d'une interaction nommée Σ ; le
     taux écrit par sa propre formule n'y est pas (il fait la dernière ligne). Chacune marquée pour la note sans les taux
-    (``_marquer``)."""
+    (``_marquer``). Une phrase de ``developpement_grandeurs`` (la valeur d'un terme que rien ne calcule) : un ``Texte``."""
     out = []
     for i, f in enumerate(c.blocs):
+        if f["gabarit"] == DG.TEXTE:
+            out.append(Texte(notation(f["texte"])))
+            continue
         if c.active and _taux_propre(c, f):
             continue
         dernier = i == len(c.blocs) - 1
@@ -312,6 +330,7 @@ def fin(c: Verification, subs: List[Sub]) -> Fin:
         return Fin(quoi, D.valeur(SOMME, c.Ed, "", 3), D.valeur(LIMITE, c.Rd, "", 3),
                    Taux("η = " + SOMME, None, {}, c.eta, "", -1, c.ok))
     g, d = _membres(c.v)
+    subs = [s for s in subs if isinstance(s, Sub)]
     noms = {s.nom for s in subs}
 
     def precis(sym, val):
@@ -352,27 +371,33 @@ def limites(R: Resultat) -> List[Limite]:
 
 
 def _vues(R: Resultat, jusqua: str) -> tuple:
-    """Ce que les chapitres AVANT la vérification ``jusqua`` ont imprimé : (ligne → clé du chapitre qui la calcule,
-    (nom, résultat) d'une limite → « limites », les messages écrits)."""
-    lignes, lims, msgs = {}, {}, set()
-    for L in limites(R):
-        lims[(L.sub.nom, D.resultat_a3(L.sub))] = CLE_LIMITES
-    for c in R.checks:
-        if c.key == jusqua:
-            break
-        for s in _subs(R, c):
-            lignes.setdefault(_cle(s), c.key)
-        msgs.update(c.v.get("messages") or ())
-    return lignes, lims, msgs
+    """Ce que les chapitres AVANT la vérification ``jusqua`` ont imprimé : (une ligne, et son (nom, résultat) → la clé du
+    chapitre qui la calcule, (nom, résultat) d'une limite → « limites », les messages écrits)."""
+    if jusqua not in R.vues:
+        lignes, msgs = {}, set()
+        lims = {(L.sub.nom, D.resultat_a3(L.sub)): CLE_LIMITES for L in limites(R)}
+        for c in R.checks:
+            R.vues[c.key] = dict(lignes), lims, set(msgs)
+            for s in _subs(R, c):
+                if isinstance(s, Sub):
+                    lignes.setdefault(_cle(s), c.key)
+                    lignes.setdefault((s.nom, D.resultat_a3(s)), c.key)
+            msgs.update(c.v.get("messages") or ())
+    return R.vues[jusqua]
+
+
+def _egal(s: Sub) -> Optional[str]:
+    """L'autre nom de la même grandeur : « Nc,Rd » pour « Npl,Rd = Nc,Rd » ; None pour un calcul."""
+    return next(iter(s.vals.values()))[0] if s.template == DG.GABARITS["n_egal"][1] else None
 
 
 def _repris(s: Sub, sans: bool) -> str:
-    """Une grandeur reprise : « Ncr,y = 1 234 kN » ; sans les taux (K2.5), un rapport l'est en quotient (« npl =
+    """Une grandeur reprise : « Ncr,y = 1 234 kN », « Npl,Rd = Nc,Rd = 1 835 kN » ; sans les taux (K2.5), un rapport l'est en quotient (« npl =
     400/(1835/1) »)."""
     if sans and isinstance(s, SubRapport):
         m = D.colonnes(s)[1]
         return f"{s.nom} {m}" if m else s.nom
-    return f"{s.nom} = {D.resultat_a3(s)}"
+    return " = ".join([s.nom, *filter(None, [_egal(s)]), D.resultat_a3(s)])
 
 
 def _reprise(reprises: List) -> Texte:
@@ -419,23 +444,24 @@ def lignes(R: Resultat, c: Verification) -> list:
     subs = _subs(R, c)
     out, reprises = [], []
     for i, s in enumerate(subs):
-        src = lims.get((s.nom, D.resultat_a3(s))) or vues.get(_cle(s))
+        src = (lims.get((s.nom, D.resultat_a3(s))) or vues.get(_cle(s))
+               or _egal(s) and vues.get((_egal(s), D.resultat_a3(s)))) if isinstance(s, Sub) else None
         if src is not None and i < len(subs) - 1:
             reprises.append((src, s))
         else:
             out.append(s)
     bl = blocage(R, c)
-    textes = []
+    textes, dits = [], [s.texte for s in out if isinstance(s, Texte)]     # (un message déjà dit avant la formule qui le reprend)
     for m in c.v.get("messages") or ():
         if m == MOT_HORS_DOMAINE:
             if m not in msgs:
-                k = next((i for i, s in enumerate(out) if s.nom == "Mcr"), None)
+                k = next((i for i, s in enumerate(out) if isinstance(s, Sub) and s.nom == "Mcr"), None)
                 if k is None:
                     textes.append(LIGNE_SOLVEUR)
                 else:
                     out.insert(k + 1, Texte(LIGNE_SOLVEUR))
             continue
-        if m not in msgs and m not in textes and not (bl and m in bl):
+        if m not in msgs and m not in textes and not (bl and m in bl) and not any(notation(m).rstrip(".") in t for t in dits):
             textes.append(m)
     s72 = somme_72(R, c)
     if s72 is not None:                          # (K2.5) la somme de (7.2), sous ses formules (la note sans les taux)

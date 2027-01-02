@@ -499,7 +499,7 @@ chk("« dessus et dessous » : Mz,G +10,888 kN·m (10,8875 arrondi vers le haut 
 c_b, r_b = calc(CAS["C du bureau"])
 R_b = DV.resultat(c_b, r_b)
 proj = [DA.colonnes(x) for x in DV.lignes_gorge(R_b) if hasattr(x, "template")]     # (NA4 7/7 : la ligne du repère est un texte)
-flux = [DA.colonnes(x) for x in DV.lignes_flux(R_b)]
+flux = [DA.colonnes(x) for x in DV.lignes_flux(R_b) if hasattr(x, "template")]       # (02/01/2027 : « Nuls : … » est un texte)
 c_av, r_av = calc(mod(S.etat_montant(soudure="deux"), "arcs/0/centre", "0"))
 R_av = DV.resultat(c_av, r_av, NC.charge_posee(c_av))
 concl = [t for t, _r in TXA.conclusion_donnees(R_av, False).reserves]

@@ -39,7 +39,8 @@ A3_TABLEAU = 7.3               # les petits tableaux
 A3_SECTION = 7.0               # les titres de section de la colonne grise (ÉLÉVATION…)
 A3_HYPOTHESES = 6.9            # les hypothèses
 
-# --- LA TAILLE DES DONNÉES DU BANDEAU DES NOTES D'ASSEMBLAGES (doubles cornières, plat d'âme : les trois lignes de leur
-#     en-tête). (29/12/2026, migration, étape 5 : le corps, l'en-tête, la référence et la formule de leurs tableaux A4
+# --- LA TAILLE DU TABLEAU DES DONNÉES, dans la colonne grise (02/01/2027 : soudures, choix de profilé, assemblages ; avant,
+#     les trois lignes du bandeau des notes d'assemblages).
+#     (29/12/2026, migration, étape 5 : le corps, l'en-tête, la référence et la formule de leurs tableaux A4
 #     — 6,5, 5,6, 5,6 et 6 pt — sont partis avec cette mise en page, que le site n'imprime plus)
 ASM_DONNEES = 7.0

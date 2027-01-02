@@ -99,6 +99,8 @@ chk(f"les états d'essai comptent des cas NON CONFORMES ({len(nok)}) et huit con
 #  statut, le point et TOUS ses ex æquo) est celui du bandeau ; chaque cordon y a la gorge et le taux de l'écran ; les nombres
 #  du point qui gouverne — |q|, σ⊥, τ⊥, τ∥ — sont ceux du moteur de l'écran, écrits comme toute valeur remplacée des notes A3
 #  (quatre chiffres significatifs ; la carte en écrit deux décimales) ; chaque ligne du transport en G est imprimée)
+# (02/01/2027 — le test SUIT « les données, puis les résolutions dans l'ordre » : la phrase de l'écran n'est plus le titre, chacun de ses
+#  MOTS est une donnée du tableau sous le dessin, le premier au titre ; les lectures des autres méthodes restent à l'écran seul)
 ecarts, comparaisons, n_cas, n_tr, n_pt = [], 0, 0, 0, 0
 for nom, e in ETATS.items():
     tx, brut = O.pages(NOTES[nom]), O.pages(NOTES[nom], brut=True)
@@ -118,8 +120,10 @@ for nom, e in ETATS.items():
         p1 = O.norm(" ".join(tx[d0:d0 + k0]))
         b1 = O.norm(" ".join(brut[d0:d0 + k0]))
         # (13/12/2026 : la phrase de l'écran, écrite avec les unités de l'A3 — les moments en « kNm »)
-        if O.norm(D.unites(SP.texte(cas_i, site, cas_i.get("nom") or ""))) not in b1:
-            ecarts.append((nom, i, "phrase", SP.texte(cas_i, site, cas_i.get("nom") or "")[:80]))
+        tus = [m_ for m_ in SP.texte(cas_i, site, cas_i.get("nom") or "").removeprefix(f"{cas_i.get('nom')} — ").split(" · ")
+               if O.norm(D.unites(m_)).removesuffix(f" {cas_i['config']}") not in b1]
+        if tus:
+            ecarts.append((nom, i, "phrase", tus))
         m_ = re.search(r'<article class="sdr-carte" data-statut="[^"]*" data-niveau="(\w+)">.*?<span class="sdr-taux"[^>]*>([^<]+)</span>', r["resultat"], re.S)
         v = (m_.group(1), O.norm(html.unescape(m_.group(2)))) if m_ else None
         if site.get("taux_max") is not None:
@@ -165,8 +169,10 @@ for nom, e in ETATS.items():
 chk(f"parité : {n_cas} cas, {n_tr} lignes du transport, {n_pt} nombres du point qui gouverne — la page écrit la phrase, le verdict, "
     "le point et ses ex æquo, les gorges et les taux des cordons, le transport et les nombres du moteur de l'écran",
     not ecarts and n_cas >= 8 and n_pt >= 20, ecarts[:4])
-chk(f"ce que la carte montre en plus : les lectures des autres méthodes ({comparaisons}) — la note les donne en information, au "
-    "récapitulatif", comparaisons >= 3 * n_cas - 3, comparaisons)
+autres = [(nom, i, x["libelle"]) for nom, e in ETATS.items() for i, c in enumerate(e["cas"]) for x in S.SM.comparaison(ET.verifier(c))
+          if O.norm(x["libelle"]) + " " + O.norm(TX(x["taux"])) in O.norm(" ".join(O.pages(NOTES[nom])[DEBUTS[nom][i][0]:sum(DEBUTS[nom][i])]))]
+chk(f"ce que la carte montre en plus : les lectures des autres méthodes ({comparaisons}) — la note ne les redit pas (02/01/2027 : un taux "
+    "« en information » plus haut que celui qui décide se lisait comme un échec)", comparaisons >= 3 * n_cas - 3 and not autres, (comparaisons, autres[:3]))
 
 # 3. l'identification : l'écran n'a plus ses champs
 e = ETATS[MULTI]

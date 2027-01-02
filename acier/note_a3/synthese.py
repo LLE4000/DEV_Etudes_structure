@@ -6,18 +6,19 @@ Décision du propriétaire du 02/01/2027 (« améliore un peu les 3 moins bonnes
 sur l'avis du même jour et son plan commun) : on lit la note dans l'ordre, et la première page suffit —
 
 1. les DONNÉES en tableau (``donnees`` : libellé, valeur), sous le dessin, dans la colonne grise ;
-2. les premiers chapitres du client (les charges, les limites) ;
+2. les premiers chapitres du client (les charges, les limites), puis ceux dont la vérification qui décide reprend une valeur ;
 3. CELLE QUI DÉCIDE en grand, encadrée (``gouvernante``) : son image, ce qui casse, ses formules ;
 4. « Vérifications » (``verifications``) : toutes les vérifications d'un coup d'œil, une ligne chacune — sa petite image
    (``images``), ce qui agit ≤ ce qui résiste, sa barre et son taux, le numéro du chapitre qui la détaille —, celle qui décide en
    tête ;
 5. la CONCLUSION, au bas de la dernière colonne de la page 1 (``mise_en_page.NoteA3._conclure``).
 
-Le détail des autres vérifications suit, dans l'ordre du tableau : sur la page 1 quand tout y tient, sinon à part, sur les pages de suite
-(``NoteA3.a_part``) — ou à la suite du tableau quand ces pages n'y suffiraient pas (``mise_en_page.ranger``, règle 4). Rien n'est
+Le détail des autres vérifications suit aussitôt, chaque calcul avant celui qui le reprend (``composer.ranger``), et continue dans la
+colonne et sur la page suivantes (le propriétaire, le même jour : « il n'y a pas le détail de toutes les lignes de calcul »). Rien n'est
 recalculé ni retiré ; sans les taux, ni barre ni pourcentage. Une note qui ne demande pas ``synthese`` est inchangée."""
 from ndc_pdf.kit import mix
 from ndc_pdf import charte as CHARTE
+from acier.note_a3 import composer as CO
 from acier.note_a3 import images as IM
 from acier.note_a3.page import Figure
 from acier.note_a3.sans_taux import verdict
@@ -32,7 +33,6 @@ DECIDE = "Ce qui décide"
 X_VALEUR = 88                        # la colonne des valeurs du tableau des données
 W_IMAGE, H_IMAGE, W_BARRE = 17.0, 11.4, 44.0      # une ligne du tableau : son image, sa barre
 AERE, SERRE = 5.0, 2.6               # ce que chaque ligne du tableau gagne au plus quand la colonne garde de la place, ou rend au plus
-AERE_A_PART = 8.0                    # (le détail à part : toute la colonne est au tableau et à la conclusion)
 GRANDE = (78.0, 52.0)                # l'image de la vérification qui décide (plus petite quand la page se resserre)
 
 
@@ -42,21 +42,21 @@ def qui_decide(P):
 
 
 def flux(n):
-    """Ce que la page range, dans l'ordre : les premiers chapitres, les hypothèses que la colonne grise n'a pas gardées, la vérification
-    qui décide, le tableau de toutes, puis le détail des autres par groupe ; ``NoteA3.a_part`` : le tableau en tête de la colonne
-    suivante (« colonne »), le détail sur la page suivante (« page »)."""
+    """Ce que la page range, dans l'ordre (celui de ``composer.ordre``) : les premiers chapitres, les hypothèses que la colonne grise n'a
+    pas gardées, ce dont la vérification qui décide reprend une valeur, elle, le tableau de toutes, puis le détail des autres par groupe."""
     P, (b_, g_) = n.P, qui_decide(n.P)
+
+    def suite(avant):
+        return [x for titre, bs in CO.suites(P.groupes, avant) for x in (("groupe", titre), *(("bloc", b, titre) for b in bs))]
     F = [("bloc", b, None) for b in P.chapitres]
     if P.hypotheses and not n.hypotheses_en_colonne:
         F.append(("hypotheses",))
+    F += suite(True)
     if b_ is not None:
         F.append(("gouvernante", b_, g_))
     if P.recap.lignes:
-        F += [("colonne",), ("verifications", 0), ("page",)] if n.a_part else [("verifications", 0)]
-    for g in P.groupes:
-        reste = [b for b in g.blocs if b is not b_]
-        F += ([("groupe", g.titre)] if reste else []) + [("bloc", b, g.titre) for b in reste]
-    return F
+        F.append(("verifications", 0))
+    return F + suite(False)
 
 
 def donnees(n, d, fr, dessiner=True):
@@ -109,9 +109,9 @@ def verifications(n, d, fr, a=0, b=None, serre=None, dessiner=True):
         reste = fr.room() - n._hauteur(d, fr, ("verifications", a))
         F = flux(n)
         suite = F[F.index(("verifications", 0)) + 1:][:2]           # (un titre et son chapitre)
-        if n.a_part or sum(n._hauteur(d, fr, q) for q in suite) > reste:
-            air += max(0.0, min(AERE_A_PART if n.a_part else AERE, (reste - 1) / (len(tab.lignes) - a + len(n.P.recap_fin))))
-    w_image, h_image = (x * (1 + (min(0.0, air) + max(0.0, air - AERE)) / H_IMAGE) for x in (W_IMAGE, H_IMAGE))
+        if sum(n._hauteur(d, fr, q) for q in suite) > reste:
+            air += max(0.0, min(AERE, (reste - 1) / (len(tab.lignes) - a + len(n.P.recap_fin))))
+    w_image, h_image = (x * (1 + min(0.0, air) / H_IMAGE) for x in (W_IMAGE, H_IMAGE))
     ou = {b.numero: (b, g.titre) for g in n.P.groupes for b in g.blocs}
     taux = len(tab.entetes) == 6                                     # (sans les taux : ni barre ni colonne du taux)
     num = n.P.num_recap

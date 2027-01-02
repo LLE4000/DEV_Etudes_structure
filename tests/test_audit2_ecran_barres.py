@@ -171,7 +171,8 @@ def torsion_els():
       bandeau == ("150,4 %", "Eurocode 3 · flambement par torsion", "Non conforme") and ccl.verdict.startswith("BARRE NON CONFORME")
       and "flambement par torsion selon NBN EN 1993-1-1" in ccl.verdict and "âme" not in ccl.verdict
       and p.groupes[-1].titre == "Contrôles complémentaires (Eurocode 3)" and [b.titre for b in p.groupes[-1].blocs] == ["Flambement par torsion"]
-      and p.recap.lignes[-1][1:] == ["Eurocode 3 · flambement par torsion", "849 kN", "564,4 kN", "150,4 %", "NON OK"]
+      # (02/01/2027, la suite SUIT : celle qui décide est en tête du tableau, avec le nom de son groupe)
+      and p.recap.lignes[0][1:] == ["Contrôles complémentaires · Flambement par torsion", "849 kN", "564,4 kN", "150,4 %", "NON OK"]
       and any("Flambement par torsion : LT = 8,00 m" in h for h in p.hypotheses)
       and not any("non imprimé" in str(x) for x in ccl.reserves), (bandeau, ccl, p.recap.lignes))
     posee = chargee((8.0,), [[{"type": "q", "v": 0.3, "a": 0.0, "b": 8.0}]], profil="IPE A 300", appuis={"mode": "poses", "ss": 100.0, "c": 0.0},
@@ -180,7 +181,7 @@ def torsion_els():
     p, ccl, _ = note(P._completer(posee), "historique")
     c("une barre chargée, posée (G : 450 kN et 0,3 kN/m ; 1,35 × 450 / 564,4 = 107,6 %) : la torsion ouvre le groupe, les lieux de l'âme et leurs "
       "vérifications la suivent ; la conclusion nomme les deux normes",
-      [b.titre for b in p.groupes[-1].blocs][:3] == ["Flambement par torsion", "Lieux sous force concentrée", "Appui A : âme sous la réaction"]
+      [b.titre for b in p.groupes[-1].blocs][:3] == ["Flambement par torsion", "Lieux sous force concentrée", "Appuis A et B : âme sous la réaction"]
       and round(100 * p.groupes[-1].blocs[0].eta, 1) == 107.6 and "flambement par torsion selon NBN EN 1993-1-1, âme selon NBN EN 1993-1-5" in ccl.verdict,
       ([b.titre for b in p.groupes[-1].blocs], ccl.verdict))
     c("les deux méthodes, ou l'Eurocode 3 seul : rien ne change, le bloc de l'âme est celui du moteur",

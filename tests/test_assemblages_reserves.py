@@ -259,7 +259,8 @@ for cle in CORNIERES:
     except ValueError as err:
         fautes.append((cle, "note refusée", str(err)[:160]))
         continue
-    if colle("Cornières soudées") not in t or colle("trous Ø") in t or colle("par boulon") in t or colle("μ au-dessus") in t:
+    # (02/01/2027, la suite SUIT le tableau des données : les deux groupes se disent soudés, avec leur gorge)
+    if any(colle(f"Groupe {g} soudé, a 5") not in t for g in "SP") or colle("trous Ø") in t or colle("par boulon") in t or colle("μ au-dessus") in t:
         fautes.append((cle, "note", colle("trous Ø") in t))
 chk(f"aucune saisie de boulon n'y change rien : ni statut, ni taux, ni avis, ni refus, et l'écran n'en montre aucune ({essais} valeurs, deux "
     f"attaches) ; la note se fait et ne décrit aucun boulon", not fautes and essais >= 80, (essais, fautes[:3]))

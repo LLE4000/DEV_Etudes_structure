@@ -14,6 +14,7 @@ import math
 
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte, valeur
+from acier.assemblages import developpement_briques as B
 from acier.assemblages.poutre_poutre.platine_about import developpement as FAMILLE
 
 
@@ -90,10 +91,10 @@ def _tfP(R, c):
 
 def _twtP(R, c):
     f, g = _f_g(R)
-    lignes = [Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", R.omega_P), beff=("beff,t,wc", R.beff_P),
+    lignes = [B.reprise_beff(R.beff_P),
+              Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", R.omega_P), beff=("beff,t,wc", R.beff_P),
                                                          tw=("tw,P", R.tw_P), f=f, g=g), c.Rd, "kN")]
-    ou = ("Âme du poteau sous les boulons tendus : beff,t,wc = Σleff,1 de l'aile ; ω = 1, sans moment d'étage "
-          "(interprétation de la méthode)")
+    ou = "Âme du poteau sous les boulons tendus ; ω = 1, sans moment d'étage (interprétation de la méthode)"
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme du poteau", "NEd", "Ft,wc,Rd"))
 
 
@@ -132,6 +133,11 @@ DEVELOPPEMENTS = dict(FAMILLE.developpements(POTEAU, lambda R: ("γM2", R.u.gamm
 def developpement(R, c):
     """Le développement de la vérification ``c`` (active)."""
     return DEVELOPPEMENTS[c.key](R, c)
+
+
+def geometrie(R):
+    """Les distances de la famille, et la pince e au bout de l'aile du poteau."""
+    return FAMILLE.geometrie(R, POTEAU)
 
 
 def limites(R):

@@ -277,6 +277,8 @@ print("\n=== SDR-12 — l'écriture de la note PDF : carrés de négatifs, déci
 #  ligne écrites à quatre chiffres significatifs, une grandeur reprise comme sa ligne l'imprime ; deux vérifications pour la
 #  méthode directionnelle (la comparaison et le plafond de σ⊥), chacune son taux, au lieu de « η = max(ηc ; η⊥) » ; les titres
 #  des chapitres ; l'acier de référence dans les hypothèses ; la page du cas suit la garde)
+# (02/01/2027, le test SUIT « les données, puis les résolutions dans l'ordre » : celle qui décide, le tableau de toutes, le détail des
+#  autres ; les mots de la phrase de l'écran sont les données, sous le dessin ; les lectures des autres méthodes à l'écran seul)
 p3 = note_de(cas("C3"))
 t1 = " ".join(texte_pdf(p3, 1).replace("\u202f", " ").split())
 chk("SDR-12 · note C3 : « |q| = √(qx² + qy² + qz²) = √(0² + (−157,9)² + 747,9²) » — avant : « −157,9² » (se lit −(157,9²)), comme l'écran du site",
@@ -294,25 +296,27 @@ chk("SDR-12 · deux vérifications, chacune son taux — « η = σc/(fu/(βw·�
     "105,8/259,2 = 40,8 % » ; aucune fraction pour un taux (avant : « max(0,6069, 0,4081) »)",
     "η = σc/(fu/(βw·γM2)) = 218,5/360 = 60,7 %" in t1 and "η = max(σ⊥ ; 0)/(0,9·fu/γM2) = 105,8/259,2 = 40,8 %" in t1 and "0,6069" not in t1)
 titres = ("1Limites", "2Cordons", "3Groupedecordons", "4TransportenG", "5Forceparmmaupointquigouverne", "6Contraintesdansleplandegorge",
-          "7Contraintedecomparaison", "8Contraintenormaleσ⊥", "9Récapitulatif")
+          "7Contraintedecomparaison", "8Vérifications", "9Contraintenormaleσ⊥")
 chk("SDR-12 · titres entiers (avant : « CORDONS — gorge, longueur efficace, forc… », « … — Eurocod… »)",
     all(x in serre(t1) for x in titres) and "…" not in t1, [x for x in titres if x not in serre(t1)])
-t_s = " ".join(texte_pdf(note_de(cas("C3", None, None, {"ec": "simplifiee"})), 1).split())
+t_s, t_e = (" ".join(texte_pdf(note_de(cas("C3", None, None, m_)), 1).split()) for m_ in ({"ec": "simplifiee"}, {"mode": "els"}))
 chk("SDR-12 · le texte écrit « fvw,d », « γF », « Fw,Rd » sans souligné — avant : « f_vw,d », « γ_F »",
-    "fvw,d/γF (γF = 1,5)" in t1 and "Fw,Rd = fvw,d·a" in t_s and "f_vw" not in t1 + t_s and "γ_F" not in t1 + t_s)
+    "fu/(√3·βw·γM2)/γF" in t_e and "Fw,Rd = fvw,d·a" in t_s and "f_vw" not in t1 + t_s + t_e and "γ_F" not in t1 + t_s + t_e)
 p5, p7 = note_de(cas("C5")), note_de(cas("C7"))
 c5, a7 = " ".join(texte_pdf(p5, 1).split()), " ".join(texte_pdf(p7, 1).split())
 # (NA5 4/4, le test SUIT la décision du 13/12/2026 : les moments de toutes les notes acier en « kNm », la règle du kit
 #  ``developpement.unites`` ; l'écran garde « kN·m »)
 from acier.note_a3.developpement import unites as _unites_a3  # noqa: E402
-chk("SDR-12 · bandeau C5 : la phrase entière (« … · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kNm · … ») — avant, le cartouche : « â… »",
-    _unites_a3("Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235") in c5
+chk("SDR-12 · note C5 : la phrase entière, une donnée par ligne (« semelles a 5 · âme a 4 », « Vz +60 kN · My +30 kNm »…) ; le titre ne redit pas "
+    "la pièce que le nom du cas dit déjà — avant, le cartouche : « â… »",
+    all(_unites_a3(x) in c5 for x in ("Dimensions IPE 200 · platine 15", "Cordons semelles a 5 · âme a 4", "Charge Vz +60 kN · My +30 kN·m",
+                                      "Méthode EC3 directionnelle", "Acier S235")) and c5.count("Platine d'about de profilé") == 1
     and "…" not in c5 and "kN·m" not in c5, c5[:300])
 chk("SDR-12 · hypothèses C7 : l'acier de référence entier (nuance, pièce, épaisseur, tableau) — avant, le cartouche : « acier A S235 / B S2… »",
     "Acier de référence S235, la pièce la plus faible (pièce B, S235 de 12 mm : 3 ≤ t ≤ 100 mm, tableau 3.3 ANB)" in a7
     and "S2…" not in a7, a7[:300])
 chk("SDR-12 · note C7 : la pièce à pleine pénétration, « Pièce soudée EN 1993-1-8 §4.7.1 », titres entiers — avant : « … — Pleine pénétra… » coupé",
-    "PIÈCEÀPLEINEPÉNÉTRATION" in serre(a7).upper() and "PièceSoudéeEN1993-1-8§4.7.1" in serre(a7).replace("soudée", "Soudée") and "…" not in a7)
+    "Cequidécide·Pièceàpleinepénétration6Piècesoudée" in serre(a7) and "EN 1993-1-8 §4.7.1" in a7 and "…" not in a7)
 
 # ====================================================================== SDR-14 — messages et aides
 print("\n=== SDR-14 — messages et aides : le cordon nommé, l'excentricité dite, βLw écrit, le sens de V ===")

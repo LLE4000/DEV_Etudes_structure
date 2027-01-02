@@ -13,9 +13,10 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
   plan de principe, où les trois vues sont cotées pour la fabrication ; dessous, les DONNÉES en tableau
   (``note_a3_donnees``, 02/01/2027) ;
 - les chapitres : « 1 Limites » (``developpement.limites``), « 2 Pinces et entraxes » (EN 1993-1-8 Tab. 3.3,
-  ``R.dist``, avec son verdict), les DONNÉES propres au type quand il en a (``T.donnees`` : les combinaisons du joint
-  par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``, dans l'ordre de
-  ``synthese.ELEMENTS``), dans l'ordre du moteur ; titres courts : ceux de la synthèse de l'écran (``synthese.court``) ;
+  ``R.dist``, avec son verdict et les distances que le moteur calcule, ``geometrie``), les DONNÉES propres au type quand il en a
+  (``T.donnees`` : les combinaisons du joint par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``,
+  dans l'ordre de ``synthese.ELEMENTS``), dans l'ordre du moteur, chaque calcul avant celui qui le reprend (``composition``) ; titres
+  courts : ceux de la synthèse de l'écran (``synthese.court``) ;
 - la première page qui suffit (``Page.synthese``, 02/01/2027) : la vérification qui décide en grand, puis le tableau de
   toutes — une ligne chacune, les pinces (avec leur numéro de chapitre), la géométrie quand elle ne va pas
   (``note_a3_verdict.recap_fin``) — et la conclusion ; deux vérifications identiques n'ont qu'un chapitre
@@ -31,7 +32,6 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
 synthèse, ses schémas, sa notation."""
 from dataclasses import replace
 
-from acier.formats import F
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.page import Groupe, Page, Tableau, Vue
@@ -145,11 +145,10 @@ def marquer(dev, c):
     return interaction_sans(ed_saisi_ecrit(dev, c), c)
 
 
-def bloc(T, R, c, sans):
+def bloc(T, R, c, sans, dev):
     """Le chapitre d'une vérification active ``c`` : titre court (``synthese.court``), référence (« [EC + COMP] »
     quand la règle n'est pas de l'EN seule), taux par la règle de l'écran du site, développement du moteur. Quand une pince ou la
     géométrie gouverne (le bandeau la nomme), aucune vérification ne « décide »."""
-    dev = developpement(T, R, c)
     ref = T.ref(c.ref) + ("" if getattr(c, "nat", "EC") == "EC" else "  [" + c.nat + "]")
     b = CO.bloc(dev, c.key, vocabulaire(T.synthese.court(c)), ref, c.eta, c.ok, sans,
                 gouverne=c is R.gov and not TA.pince_gouverne(R) and not TA.alerte_gouverne(R))
@@ -157,16 +156,43 @@ def bloc(T, R, c, sans):
     return b
 
 
-def groupes(T, R, sans):
+def groupes(T, R, sans, devs=None):
     """Les chapitres des vérifications ACTIVES, groupés par élément physique (``c.grp``) dans l'ordre de
-    ``synthese.ELEMENTS`` — un élément qu'elle ne nomme pas vient ensuite, dans l'ordre du moteur."""
+    ``synthese.ELEMENTS`` — un élément qu'elle ne nomme pas vient ensuite, dans l'ordre du moteur. ``devs`` : leurs développements."""
     ordre = [g for g, _court in T.synthese.ELEMENTS]
     par = {}
     for c in R.checks:
         if c.active:
-            par.setdefault(c.grp, []).append(bloc(T, R, c, sans))
+            par.setdefault(c.grp, []).append(bloc(T, R, c, sans, devs[c.key] if devs else developpement(T, R, c)))
     noms = [g for g in ordre if g in par] + [g for g in par if g not in ordre]
     return [Groupe(groupe(T.titre_groupe(R, g) if T.titre_groupe else g), par[g]) for g in noms]
+
+
+def geometrie(T, R, devs):
+    """Les distances que le moteur calcule (``developpement.geometrie`` du type) et que la note LIT : dans une formule, dans une autre
+    distance gardée, ou au tableau des pinces."""
+    def terme(nom, valeur, *_):
+        return nom.split(" (")[0], valeur
+    lus = {terme(*v) for dev in devs for s in D_A3.substitutions(dev) for v in s.vals.values()}
+    gardees = []
+    for s in reversed(getattr(T.developpement, "geometrie", lambda R: [])(R)):
+        nom = terme(s.nom, s.res)
+        if nom in lus or any(nom[0].removesuffix(",min") in x.lab and x.val == s.res for x in R.dist):
+            lus |= {terme(*v) for v in s.vals.values()}
+            gardees.insert(0, s)
+    return gardees
+
+
+def bornes(x):
+    """(02/01/2027) Le minimum et le maximum d'une distance, calcul compris (les règles de ``moteur_commun.pinces``, d0 et t relus de
+    leurs résultats) : « 1,2 × 22 = 26,4 » ; « min(14 × 8,5 ; 200) = 119 » d'un entraxe, « 4 × 10 + 40 = 80 » d'une pince exposée."""
+    n = lambda v: ES.nombre(v, 1)
+    mini = f"{n(x.kmin)} × {n(x.min / x.kmin)} = {n(x.min)}"
+    if x.max is None:
+        return mini, "—"
+    if x.rule.startswith("e"):
+        return mini, f"4 × {n((x.max - 40) / 4)} + 40 = {n(x.max)}"
+    return mini, f"min(14 × {n(x.max / 14) if x.max < 200 else 't'} ; 200) = {n(x.max)}"
 
 
 def pinces(R, libelles=None):
@@ -174,21 +200,34 @@ def pinces(R, libelles=None):
     if not R.dist:
         return None
     lib = libelles or {}
-    return Tableau(["Distance", "valeur", "min", "max", ""],
-                   [[vocabulaire(lib.get(x.id, x.lab)), ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0),
-                     ST.verdict(x.ok)] for x in R.dist],
-                   droite=(1, 2, 3, 4), largeurs=[0.52, 0.12, 0.12, 0.12, 0.12], etat=[x.ok for x in R.dist])
+    return Tableau(["Distance", "valeur", "min = k·d0", "max", ""],
+                   [[vocabulaire(lib.get(x.id, x.lab)), ES.nombre(x.val, 1), *bornes(x), ST.verdict(x.ok)] for x in R.dist],
+                   droite=(1, 2, 3, 4), largeurs=[0.43, 0.09, 0.17, 0.22, 0.09], etat=[x.ok for x in R.dist])
 
 
-def chapitres(T, R, sans=False):
-    """Les premiers chapitres : « Limites » (chapitre 1), « Pinces et entraxes », la vérification géométrique du
-    Tableau 3.3, quand le moteur en contrôle, puis les données propres au type (``T.donnees``)."""
+def chapitres(T, R, sans=False, distances=()):
+    """Les premiers chapitres : « Limites » (chapitre 1), « Pinces et entraxes », la vérification géométrique du Tableau 3.3, quand le
+    moteur en contrôle — les ``distances`` qu'il calcule, puis le tableau —, puis les données propres au type (``T.donnees``)."""
     out = [CO.chapitre_limites(T.developpement.limites(R))]
     if R.dist:
         out.append(CO.chapitre_tableau("pinces", TITRE_PINCES, REF_PINCES, pinces(R, T.pinces), R.dist_ok))
+        out[-1].lignes[:0] = [CO.ligne(s) for s in distances]
     if T.donnees:
         out += T.donnees(R, sans)
     return out
+
+
+def composition(T, R, sans=False):
+    """Ce que la note calcule, dans l'ordre où elle l'imprime : (premiers chapitres, groupes des vérifications, numéro du tableau de
+    toutes) — numérotés, renvois écrits, chaque calcul avant celui qui le reprend (``composer.ranger``)."""
+    devs = {c.key: developpement(T, R, c) for c in R.checks if c.active}
+    gr = CO.reunir(groupes(T, R, sans, devs))
+    distances = geometrie(T, R, devs.values())
+    ch = chapitres(T, R, sans, distances)
+    CO.ranger(gr, devs, distances + [L.sub for L in T.developpement.limites(R)])
+    n_recap = CO.numeroter(ch, gr, synthese=True)
+    CO.renvoyer(ch, gr)
+    return ch, gr, n_recap
 
 
 # le taux de l'assemblage : ``note_a3_verdict`` (nom gardé pour les lecteurs)
@@ -218,10 +257,7 @@ def page(T, R, doc_meta):
     entete = note_type.entete
     note_type.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
     note_type.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
-    gr = CO.reunir(groupes(T, R, sans))
-    ch = chapitres(T, R, sans)
-    n_recap = CO.numeroter(ch, gr, synthese=True)
-    CO.renvoyer(ch, gr)
+    ch, gr, n_recap = composition(T, R, sans)
     return Page(
         titre=T.titre, bandeau=note_type.bandeau, conclusion=conclusion,
         vues=[Vue(titre, _vue(T, f, R)) for titre, f in (T.vues or VUES)],

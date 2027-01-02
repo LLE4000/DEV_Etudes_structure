@@ -9,6 +9,7 @@ Les substitutions sont CELLES DE L'ÉCRAN : ``formules.lignes`` (« Fv,Rd = αv�
 range en lignes, les complète là où l'écran donnait une valeur sans formule (Wel,N, Mc,2,Rd : la section en Té ;
 la pression diamétrale : le tableau des deux directions, αb et k1 compris), et écrit la ligne « où / quoi » et la
 dernière ligne. Le coefficient des sections nettes y prend son nom (« γM2,net ») quand il diffère de γM2."""
+import re
 from dataclasses import replace
 
 from acier.formats import F
@@ -17,7 +18,7 @@ from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import une_rangee as UR
 from acier.assemblages import materiau as MT
-from acier.note_a3.developpement import Sub, Texte, fmt
+from acier.note_a3.developpement import Sub, SubLit, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
 from . import formules as FO
 from acier.assemblages import ed_saisi as ES
@@ -52,14 +53,23 @@ def _cornieres(R):
     return "deux cornières"
 
 
-def _charge(tab, Fz, Fx, div=1):
-    b = B.boulon_le_plus_sollicite(tab)
-    return ("boulon le plus sollicité" + (" (" + b + ")" if b else "") + " : Fz = " + F(Fz / div, 2) + " kN, Fx = "
-            + F(Fx / div, 2) + " kN" + (" par cornière" if div == 2 else ""))
-
-
 def _dev(c, ou, lignes, quoi, ed, rd):
     return D.Developpement(c.key, ou, lignes, D.fin(c, quoi, ed, rd))
+
+
+def _z(R):
+    """z, de la face d'appui au centre du groupe S : au chapitre des distances quand il est boulonné (``geometrie``) ; soudé, le centre
+    de ses cordons, calculé ici."""
+    if R.bolt_S:
+        return []
+    return [Sub("z", "bB - lh**2/(hc + 2*lh)", dict(bB=("bB", R.b_B), lh=("ℓh", R.u.lh_S), hc=("hc", R.L_C)), R.zeff, "mm")]
+
+
+def effort_T(R, c):
+    """NT = 2·n1·n2·Ft,Ed : la traction des boulons P des deux cornières, chacun au plus tendu."""
+    files = R.n2_P > 1
+    return Sub("NT", "2*n1*" + ("n2*" if files else "") + "Ft",
+               dict(n1=("n1", R.n1_P), Ft=("Ft,Ed", R.Ft_P), **(dict(n2=("n2", R.n2_P)) if files else {})), c.Ed, "kN")
 
 
 def moment_P(R):
@@ -119,21 +129,30 @@ def _bt_P(R, c):
     ft, bp, fted = subs_ecran(R, c)
     frd = Sub("FRd", "min(FtRd, BpRd)", dict(FtRd=(ft.nom, ft.res), BpRd=(bp.nom, bp.res)), c.Rd, "kN")
     ou = "Boulon le plus tendu sous NEd, MEd et HEd·z · poinçonnement sous la tête ou l'écrou"
-    return _dev(c, ou, [fted, ft, bp, frd], "Boulon le plus tendu", "Ft,Ed", "FRd")
+    return _dev(c, ou, [*_z(R), fted, ft, bp, frd], "Boulon le plus tendu", "Ft,Ed", "FRd")
 
 
 def _bi_P(R, c):
     eta = FO.lignes(R, c)[-1][-1]
     s = Sub("Σ", eta.template, eta.vals, c.Ed, "", 3)
+    fv = SubLit("Fv,Ed", "FEd", dict(FEd=("FEd", R.F_P)), R.F_P, "kN", lit="FEd (" + D.renvoi("bv_P") + ")")
     ou = "Boulon le plus sollicité, cisaillement et traction"
-    return _dev(c, ou, [s], "Interaction cisaillement + traction", "Σ", "limite")
+    return _dev(c, ou, [fv, s], "Interaction cisaillement + traction", "Σ", "limite")
+
+
+def sans_traction(ft):
+    """Ft,Ed du glissement du groupe P quand rien ne tend ses boulons (``bt_P``, qui l'écrit, n'est alors pas posée)."""
+    return [] if ft else [Texte("Aucune traction dans les boulons P : Ft,Ed = 0")]
 
 
 def _gl(R, c):
     u = R.u
     ou = ("Catégorie " + str(u.cat) + (" : glissement à l'ELS (effort ELU × kser)" if u.cat == "B" else " : glissement à l'ELU")
           + (" · groupe S, 2 surfaces de frottement" if c.key == "gl_S" else " · groupe P, 1 surface de frottement"))
-    return _dev(c, ou, subs_ecran(R, c), "Glissement", "Fs,Ed", "Fs,Rd")
+    X = c.key[-1]
+    lignes = [B.effort_glissement(R["F_" + X], c, "bv_" + X, u.k_ser if u.cat == "B" else None) if s.nom == "Fs,Ed" else s
+              for s in subs_ecran(R, c)]
+    return _dev(c, ou, (sans_traction(R.Ft_P) if X == "P" else []) + lignes, "Glissement", "Fs,Ed", "Fs,Rd")
 
 
 # --- pression diamétrale ----------------------------------------------------------------------------------------------
@@ -150,23 +169,23 @@ def portance(R, c, K, X, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym, p3=None, d
     else:
         lignes.append(Sub("FEd", "F", dict(F=("F", Fb)), c.Ed, "kN"))
     lignes += [tab, B.portance_equivalente(c, "FEd", Fz, Fx, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K], div)]
-    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge(R.get("tab" + X), Fz, Fx, div) + UR.ou(R, K)
+    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + B.effort_repris(R.get("tab" + X), Fz, Fx, "bv_" + X) + UR.ou(R, K)
     return _dev(c, ou, lignes, "Pression diamétrale", "FEd", "Fb,Rd")
 
 
 def _pdB(R, c):
     return portance(R, c, "B", "S", "Ailes B des " + _cornieres(R), "tc", R.t_C, R.fu_C, mn(R.e1_S, R.e1bot_S), R.e2a_S,
-                    "e1", "e2", div=2)
+                    "e1,min", "e2", div=2)
 
 
 def _pdA(R, c):
     return portance(R, c, "A", "P", "Ailes A des " + _cornieres(R), "tc", R.t_C, R.fu_C, mn(R.e1_P, R.e1bot_P), R.e2a_P,
-                    "e1", "e2")
+                    "e1,min", "e2")
 
 
 def _pdS(R, c):
-    e1 = mn(R.e1b_S, R.h_e) if R.u.d_nb > 0 else R.e1b_S
-    return portance(R, c, "S", "S", "Âme de la poutre portée", "tw", R.tw_S, R.fu_S, e1, R.e2b_S, "e1,b", "e2,b")
+    e1_sym, e1 = B.pince_ame(R)
+    return portance(R, c, "S", "S", "Âme de la poutre portée", "tw", R.tw_S, R.fu_S, e1, R.e2b_S, e1_sym, "e2,b")
 
 
 def _pdP(R, c):
@@ -198,7 +217,7 @@ def _cb(R, c):
 def _fl(R, c):
     s = subs_ecran(R, c)
     if c.key == "flB":
-        ou = "Ailes B des " + _cornieres(R) + ", flexion dans leur plan à la face d'appui (z = " + fmt(R.zeff) + " mm)"
+        ou, s = "Ailes B des " + _cornieres(R) + ", flexion dans leur plan à la face d'appui, au bras z", _z(R) + s
     else:
         ou = ("Ailes A des " + _cornieres(R) + ", flexion dans leur plan entre le talon et la file de boulons (ou le "
               "cordon) — bras : hypothèse de la méthode")
@@ -213,8 +232,8 @@ def _tsA(R, c):
                                                              rc=("rc", R.r_C)), R.m_T, "mm"),
                Sub("n", "min(e2, 1.25*m)", dict(e2=("e2", R.e2a_P), m=("m", R.m_T)), R.n_T, "mm"),
                Sub("ew", "dw/4", dict(dw=("dw", R.d_w)), R.ew_T, "mm"),
-               Sub("e1,T", "min(e1, e1b, 0.5*(p3 - tw - 2*rc) + d0/2)",
-                   dict(e1=("e1", R.e1_P), e1b=("e1,bas", R.e1bot_P), p3=("p3", R.p_3), tw=("tw", R.tw_S), rc=("rc", R.r_C),
+               Sub("e1,T", "min(e1, 0.5*(p3 - tw - 2*rc) + d0/2)",
+                   dict(e1=("e1,min", mn(R.e1_P, R.e1bot_P)), p3=("p3", R.p_3), tw=("tw", R.tw_S), rc=("rc", R.r_C),
                         d0=("d0", R.d_0)), R.e1A_T, "mm"),
                Sub("p1,T", "min(p1, p3 - tw - 2*rc + d0)", dict(p1=("p1", R.p1_P), p3=("p3", R.p_3), tw=("tw", R.tw_S),
                                                                 rc=("rc", R.r_C), d0=("d0", R.d_0)), R.p1A_T, "mm"),
@@ -224,6 +243,7 @@ def _tsA(R, c):
         ft = [Sub("FT,Rd", "min(FT1, FT2, FT3)", dict(FT1=("FT,1", R.FT_1), FT2=("FT,2", R.FT_2), FT3=("FT,3", R.FT_3)),
                   c.Rd, "kN")]
         ed = "NT" if "NT" in noms else "NEd"
+        s = [effort_T(R, c) if x.nom == "NT" else x for x in s]
         ou = ("Ailes A des " + _cornieres(R) + " fléchies par les boulons P tendus : tronçon en T équivalent "
               "(Tableau 6.2, méthode 2)")
         return _dev(c, ou, geo + s + ft, "Tronçon en T", ed, "FT,Rd")
@@ -241,10 +261,14 @@ def _tn(R, c):
 
 def _tb(R, c):
     s = subs_ecran(R, c)
-    if len(s) == 2:
-        rd = Sub("Veff,1,Rd", "min(V1, V2)", dict(V1=("cas 1", s[0].res), V2=("cas 2", s[1].res)), c.Rd, "kN")
+    nom, ah = s[0].vals["Ah"]                                     # l'aire horizontale par unité d'épaisseur : « Ant/tc », « Ant/tw »
+    e2 = ("e2", R.e2a_S) if c.key == "tbB" else ("e2,b", R.e2b_S)
+    t2, v2 = B.pas("+", 2, R.n2_S, R.u.p2_S)
+    s.insert(0, Sub(nom, "e2" + t2 + (" - (n2 - 0.5)*d0" if t2 else " - 0.5*d0"), dict(v2, e2=e2, d0=("d0", R.d_0)), ah, "mm"))
+    if len(s) == 3:
+        rd = Sub("Veff,1,Rd", "min(V1, V2)", dict(V1=("cas 1", s[1].res), V2=("cas 2", s[2].res)), c.Rd, "kN")
     else:
-        rd = Sub("Veff,1,Rd", "V1", dict(V1=("cas 1", s[0].res)), c.Rd, "kN")
+        rd = Sub("Veff,1,Rd", "V1", dict(V1=("cas 1", s[1].res)), c.Rd, "kN")
     piece = ("Ailes B des " + _cornieres(R)) if c.key == "tbB" else "Âme de la poutre portée"
     ou = piece + " : bloc arraché par la traction — cas 1 entre les rangées, cas 2 vers le bord libre"
     return _dev(c, ou, s + [rd], "Rupture de bloc en traction", "NEd", "Veff,1,Rd")
@@ -331,6 +355,12 @@ def _vP(R, c):
 
 
 # --- soudures -----------------------------------------------------------------------------------------------------------
+def _ecrire(s, terme, gabarit, **vals):
+    """La substitution ``s``, le terme ``terme`` écrit par son calcul : « |NEd|/2 » = 50/2, non 25."""
+    return replace(s, template=re.sub(r"\b" + terme + r"\b", gabarit, s.template),
+                   vals=dict({k: v for k, v in s.vals.items() if k != terme}, **vals))
+
+
 def _w(R, c):
     X = c.key[-1]
     u = R.u
@@ -340,9 +370,19 @@ def _w(R, c):
         mom = [Sub("zw", "bB - xg", dict(bB=("bB", R.b_B), xg=("xg", R.xg_S)), R.zw_S, "mm"),
                B.moment_groupe(u.V_Ed, R.zeff, abs(u.M_Ed), R.M_S, z_sym="zw"),
                Sub("M", "MS/2", dict(MS=("MS", R.M_S)), R.M_S / 2, "kNm")]
+        qx = _ecrire(qx, "w1", "N/2", N=("|NEd|", abs(u.N_Ed)))
+        hors_plan = [Texte("Aucun effort hors du plan des cordons S : qn = 0")]
     else:
         mom = moment_P(R) + [Sub("M", "MP", dict(MP=("MP", R.M_P)), R.M_P, "kNm")]
-    lignes = groupe_cordons(R, X) + mom + [qz, qx, qn, qw, fv, fw]
+        H = abs(u.H_Ed)
+        qx, hors_plan = _ecrire(qx, "w1", "H/2", H=("|HEd|", H)), [_ecrire(qn, "w2", "N/2", N=("NEd", max(u.N_Ed, 0)))]
+        if "qnM" in qn.vals:                                       # (C3 : MEd et le couple HEd·z tendent aussi les cordons P)
+            hors_plan = [Sub("qn(MEd)", "M/2*1e6*(hc/2)/(hc**3/12 + 2*lh*(hc/2)**2)",
+                             dict(M=("|MEd|", abs(u.M_Ed)), hc=("hc", R.L_C), lh=("ℓh", u.lh_P)), R.qnM_P, "N/mm"), *_z(R),
+                         Sub("qn(HEd·z)", "H*z*1000/((tw + 2*ew)*Lw)",
+                             dict(H=("|HEd|", H), z=("z", R.zeff), tw=("tw", R.tw_S), ew=("ew", R.ew_P), Lw=("ΣL", R.Lw_P)),
+                             R.qnH_P, "N/mm")] + hors_plan
+    lignes = groupe_cordons(R, X) + mom + [qz, qx, *hors_plan, qw, fv, fw]
     ou = ("Cordons " + ("ailes B / âme de la poutre portée" if X == "S" else "ailes A / " + support(R)[2:])
           + " : gorge a = " + fmt(R.u["a_" + X]) + " mm, groupe de cordons en répartition élastique (point critique)")
     return _dev(c, ou, lignes, "Cordons", "Fw,Ed", "Fw,Rd")
@@ -370,6 +410,34 @@ def developpement(R, c, propres=None):
     passent avant."""
     f = (propres or {}).get(c.key) or DEVELOPPEMENTS[c.key]
     return f(R, c)
+
+
+def geometrie(R):
+    """Les distances que le tableau des pinces et les vérifications lisent (``moteur`` : « géométrie »), calculées avant eux : celles du
+    groupe S (l'aile B, l'âme de la poutre portée), puis celles du groupe P (l'aile A, l'âme porteuse ou l'aile du poteau)."""
+    u, out = R.u, []
+    gh, p3 = ("gh", u.g_h), ("p3", R.p_3)
+    if R.bolt_S:
+        t2, v2 = B.pas("-", 2, R.n2_S, u.p2_S)
+        out += [B.nombre_boulons("n (groupe S)", R.n1_S, R.n2_S, R.n_S),
+                B.e1_mini("e1,min (aile B)", ("hc", R.L_C), R.e1_S, R.n1_S, R.p1_S, mn(R.e1_S, R.e1bot_S)),
+                Sub("e2 (aile B)", "bB - gh - e2b" + t2, dict(v2, bB=("bB", R.b_B), gh=gh, e2b=("e2,b", R.e2b_S)), R.e2a_S, "mm"),
+                *B.geometrie_ame(R, R.e1_S, R.e2b_S, R.n1_S, R.n2_S, R.p1_S, u.p2_S, R.z_S)]
+    if R.bolt_P:
+        (t1, v1), (t2, v2) = B.pas("-", 1, R.n1_P, R.p1_P), B.pas("-", 2, R.n2_P, u.p2_P)
+        out += [B.nombre_boulons("n (groupe P)", R.n1_P, R.n2_P, R.n_P),
+                Sub("p3", "tw + 2*gA", dict(tw=("tw", R.tw_S), gA=("gA", R.g_A)), R.p_3, "mm"),
+                B.e1_mini("e1,min (aile A)", ("hc", R.L_C), R.e1_P, R.n1_P, R.p1_P, mn(R.e1_P, R.e1bot_P)),
+                Sub("e2 (aile A)", "bA - gA" + t2, dict(v2, bA=("bA", R.b_A), gA=("gA", R.g_A)), R.e2a_P, "mm")]
+        if "zt_P" in R:
+            out += [Sub("zt", ("dz + " if u.d_top else "") + "zc + e1", dict(zc=("zc", u.z_C), e1=("e1", R.e1_P), **(
+                        dict(dz=("Δz", u.d_top)) if u.d_top else {})), R.zt_P, "mm"),
+                    Sub("zb", "hP - zt" + t1, dict(v1, hP=("hP", R.h_P), zt=("zt", R.zt_P)), R.zb_P, "mm")]
+        if R.get("aile"):
+            files = R.n2_P > 1
+            out.append(Sub("e (aile du poteau)", "(bP - p3)/2" + (" - p2" if files else ""), dict(
+                bP=("bP", R.b_P), p3=p3, **(dict(p2=("p2", u.p2_P)) if files else {})), R.e_P_fl, "mm"))
+    return out
 
 
 def limites(R, sup="Poutre porteuse"):

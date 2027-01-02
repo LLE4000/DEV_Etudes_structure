@@ -73,13 +73,15 @@ IMAGES = {
 }
 
 MOTS = tuple((re.compile(m, re.I), n) for m, n in (
-    (r"pinces", "pinces"), (r"interaction|niveau \d|flexion (?:composée|\+ N)|6\.6[12]", "interaction"), (r"cordon|gorge|longueurs? efficace|soudure|comparaison|σ⊥|point critique", "soudure"),
-    (r"bloc", "bloc"), (r"pression diam", "trou"), (r"poinçon", "poincon"), (r"cône|arrachement|pry|bord en cisaillement", "ancrage"), (r"fjd|béton", "beton"),
-    (r"^comprimée|hors plan|épaisseur requise", "flexion"), (r"glissement", "glissement"), (r"tronçon en T|aile en flexion|au nu", "te"), (r"grugeage", "grugeage"), (r"traction nette|traction – section nette", "tiree"),
-    (r"déversement|stabilité", "deversement"), (r"torsion", "torsion"), (r"flambement", "flambement"),
-    (r"appui|charge à|force|jonction|écrasement|voilement|raidisseur", "ame"),
-    (r"traction – groupe|tying|^traction$", "traction"), (r"contrainte", "contrainte"), (r"net", "nette"), (r"cisaillement (?:– groupe|du groupe)|^cisaillement$|groupe", "boulon"),
-    (r"cisaillement|tranchant|section", "section"), (r"flexion|moment", "flexion"), (r"traction|compr|normal", "normal")))
+    (r"pinces", "pinces"), (r"interaction|niveau \d|flexion (?:composée|\+ N)|6\.6[12]", "interaction"),
+    (r"cordon|gorge|longueurs? efficace|soudure|comparaison|σ⊥|point critique", "soudure"), (r"bloc", "bloc"), (r"pression diam", "trou"),
+    (r"poinçon", "poincon"), (r"cône|arrachement|pry|bord en cisaillement", "ancrage"), (r"fjd|béton", "beton"),
+    (r"^comprimée|hors plan|épaisseur requise", "flexion"), (r"glissement", "glissement"), (r"tronçon en T|aile en flexion|au nu", "te"),
+    (r"grugeage", "grugeage"), (r"traction nette|traction – section nette", "tiree"), (r"déversement|stabilité", "deversement"),
+    (r"torsion", "torsion"), (r"flambement", "flambement"), (r"appui|charge à|force|jonction|écrasement|voilement|raidisseur", "ame"),
+    (r"traction – groupe|tying|^traction$", "traction"), (r"contrainte|pièce soudée", "contrainte"), (r"net", "nette"),
+    (r"cisaillement (?:– groupe|du groupe)|^cisaillement$|groupe", "boulon"), (r"cisaillement|tranchant|section", "section"),
+    (r"flexion|moment", "flexion"), (r"traction|compr|normal", "normal")))
 
 
 def nature(titre, groupe=""):

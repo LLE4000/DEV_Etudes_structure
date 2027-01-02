@@ -4,8 +4,8 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
 
     /usr/bin/python3.12 tests/test_note_a3_relecture.py
 
- 1. Le TAUX d'un assemblage est le même partout — l'écran du site (``eta_R``), le bandeau de sa note, la dernière ligne
-    du récapitulatif, le récapitulatif du document du site (``info_recap``) et celui du rapport de Streamlit
+ 1. Le TAUX d'un assemblage est le même partout — l'écran du site (``eta_R``), le bandeau de sa note, la vérification qui
+    décide (02/01/2027 : en grand, page 1), le récapitulatif du document du site (``info_recap``) et celui du rapport de Streamlit
     (``note_a3.ligne_recap``) —, même quand une pince du Tableau 3.3 le gouverne (p1 = 150 mm > 14·t ; éclisses BM1).
  2. Toute ligne dont la formule porte un opérateur a ses valeurs remplacées (J = Σx² + Σy², Wnet = Inet/(hp/2) des
     éclisses), sauf une liste NOMMÉE et justifiée.
@@ -17,8 +17,8 @@ ROUGIT quand on lui remet le défaut (une mutation, défaite ensuite).
     de géométries valides.
  6. Le plan de principe n'imprime aucun texte de dessin sous 6 pt (les numéros des tiges du pied de poteau).
  7. Aucune « MPa » dans une note A3 : N/mm² partout.
- 8. Le récapitulatif finit par « Taux maximal … — dimensionnant : … » (style du 10/12/2026), « Dimensionnant : … »
-    sans les taux.
+ 8. La page 1 dit ce qui décide : le bandeau (« η max … — dimensionnant : … ») puis la vérification, en grand (02/01/2027 : la
+    dernière ligne du récapitulatif, « Taux maximal … — dimensionnant : … », la redisait).
  9. Rien de répété ni d'inutile : hypothèses sans les γ des limites ni les valeurs du calcul ; éclisses sans « Σ/limite »
     ni « fy/γM0 = 235/1 » ; aucune ligne « sans objet » ; un renvoi par numéro (« § 4 ») ; le signe moins ; pas de
     « −0 ».
@@ -144,7 +144,9 @@ PINCE_KO = [("doubles_cornieres · p1 = 150 mm", asm("doubles_cornieres", None, 
 
 
 def taux_partout(el):
-    """(écran, bandeau, fin du récapitulatif, site, Streamlit) — les taux, en nombres ; et les dimensionnantes."""
+    """(écran, bandeau, « Ce qui décide », site, Streamlit) — les taux, en nombres ; et les dimensionnantes. (02/01/2027, la suite SUIT :
+    la vérification qui décide ouvre la note, à la place de la dernière ligne du récapitulatif ; une pince qui gouverne, le bandeau seul
+    la nomme — None ici.)"""
     cle = el["type"]
     R = R_de(el)
     T = module(cle).TYPE
@@ -152,29 +154,29 @@ def taux_partout(el):
     d, _r = note(cle, R)
     t = texte_calcul(d)
     nombre = lambda s: float(s.replace(",", "."))  # noqa: E731
-    bandeau = nombre(re.search(r"η max (\d+,\d) %", t).group(1))
-    fin = nombre(re.search(r"Taux maximal (\d+,\d) %", t).group(1))
+    m = re.search(r"η max (\d+,\d) % — dimensionnant : (.+?) \((?:Tab|§|MSB|EC3|EN)", t)
+    tete = re.search(r"Ce qui décide · .+? \d+ (.+?) (?:NON )?OK (\d+,\d) %", t)
     site, st_ = NA.info_recap(R, T), A3.ligne_recap(T, R)
-    return ((ecran, bandeau, fin, nombre(site["taux"][:-2]), nombre(st_["taux"][:-2])),
-            (re.search(r"Taux maximal \d+,\d % — dimensionnant : (.+?) (?:NON )?OK", t).group(1), site["gov"], st_["gov"]))
+    return ((ecran, nombre(m.group(1)), nombre(tete.group(2)) if tete else None, nombre(site["taux"][:-2]), nombre(st_["taux"][:-2])),
+            (m.group(2), tete.group(1) if tete else None, site["gov"], st_["gov"]))
 
 
 for nom_, el in PINCE_KO:
     R = R_de(el)
-    (ecran, bandeau, fin, site, st_), (gov_n, gov_s, gov_st) = taux_partout(el)
+    (ecran, bandeau, tete, site, st_), (gov_n, gov_t, gov_s, gov_st) = taux_partout(el)
     chk(f"{nom_} : une pince NON conforme gouverne ({TAS.pince_gouverne(R).lab}) — le taux est le même à l'écran "
-        f"({ecran} %), dans le bandeau, à la fin du récapitulatif, au récapitulatif du site et à celui de Streamlit",
-        TAS.pince_gouverne(R) is not None and ecran == bandeau == fin == site == st_ > round(R.eta_max * 100, 1),
-        (ecran, bandeau, fin, site, st_, round(R.eta_max * 100, 1)))
+        f"({ecran} %), dans le bandeau, au récapitulatif du site et à celui de Streamlit ; aucune vérification ne « décide »",
+        TAS.pince_gouverne(R) is not None and tete is gov_t is None and ecran == bandeau == site == st_ > round(R.eta_max * 100, 1),
+        (ecran, bandeau, tete, site, st_, round(R.eta_max * 100, 1)))
     chk(f"{nom_} : … et la dimensionnante aussi (« {gov_n} »)", gov_n == gov_s == gov_st and gov_n.startswith("Géométrie"),
         (gov_n, gov_s, gov_st))
 # sans pince en cause : le taux de toujours (les huit défauts)
 ecarts = []
 for k, _ex in DEFAUTS:
     el = asm(k)
-    (ecran, bandeau, fin, site, st_), gov = taux_partout(el)
-    if not (ecran == bandeau == fin == site == st_) or len(set(gov)) != 1:
-        ecarts.append((k, ecran, bandeau, fin, site, st_, gov))
+    (ecran, bandeau, tete, site, st_), gov = taux_partout(el)
+    if not (ecran == bandeau == tete == site == st_) or len(set(gov)) != 1:
+        ecarts.append((k, ecran, bandeau, tete, site, st_, gov))
 chk("les huit types par défaut : un seul taux et une seule dimensionnante, partout", not ecarts, ecarts[:2])
 # mutation : l'ancienne règle de la note (l'η max des seules vérifications)
 with Muter(VD, "taux_max", lambda R: KT.pct_vu(R.eta_max, bool(R.gov.ok) if R.gov else bool(R.verified), 1)):
@@ -270,8 +272,8 @@ chk("… la conclusion ne porte plus d'hypothèse (« γM1 : ANB belge », « α
 R_BM2, d_bm2, rendu_bm2 = NOTES[("platine_beton", "BM2", False)]
 t_bm2 = texte_calcul(d_bm2)
 chk("pied de poteau BM2 : le fendage (EN 1992-4 §7.2.1.7) et la rigidité Sj,ini sont nommés — le bandeau les taisait "
-    "(« + 3 autre(s) ») ; la conclusion est posée sous le récapitulatif",
-    "fendage" in t_bm2 and "Sj,ini" in t_bm2 and rendu_bm2.note.conclusion_posee is not None, t_bm2[-400:])
+    "(« + 3 autre(s) ») ; la conclusion est posée au pied de la page 1",
+    "fendage" in t_bm2 and "Sj,ini" in t_bm2 and rendu_bm2.note.conclusion_posee == (1, 2), t_bm2[-400:])
 with Muter(VD, "reserves", lambda a4, R: []):
     el = asm("platine_beton", "BM2")
     R = R_de(el)
@@ -428,19 +430,30 @@ with Muter(D, "UNITES_A3", {}):
     d_m, _r = note("eclisses", NOTES[("eclisses", None, False)][0])
 chk("mutation — l'unité du moteur imprimée telle quelle : « MPa » revient, le contrôle rougit", "MPa" in texte_calcul(d_m))
 
-# ===================================================================== 8. la dernière ligne du récapitulatif
-print("— 8. « Taux maximal … — dimensionnant : … » ferme le récapitulatif")
-sans_ligne = []
-for (k, ex, sans), (R, d, _r) in NOTES.items():
-    t = texte_calcul(d)
-    attendu = "Dimensionnant : " if sans else "Taux maximal "
-    if attendu not in t or (sans and re.search(r"Dimensionnant : [^%]*%", t)):
-        sans_ligne.append((k, ex, sans))
-chk(f"{len(NOTES)} notes : la ligne « Taux maximal … — dimensionnant : … » (« Dimensionnant : … » sans les taux, sans "
-    "pourcentage) ferme le récapitulatif", not sans_ligne, sans_ligne[:3])
-with Muter(VD, "recap_fin", lambda T, R, sans, num=None: [("Pinces et entraxes (EN 1993-1-8 Tab. 3.3)", True, num or "")]):
-    d_m, _r = note("doubles_cornieres", NOTES[("doubles_cornieres", None, False)][0])
-chk("mutation — le récapitulatif de la partie 2 (sans la ligne) : le contrôle rougit", "Taux maximal" not in texte_calcul(d_m))
+# ===================================================================== 8. ce qui décide, page 1
+print("— 8. « η max … — dimensionnant : … », puis la vérification qui décide, en grand, page 1")
+
+
+def sans_decision(notes):
+    """Les notes dont la page 1 ne dit pas ce qui décide : le bandeau (sans pourcentage, sans les taux), puis la vérification en grand —
+    sauf une pince ou une géométrie qui gouverne, que le bandeau seul nomme."""
+    out = []
+    for (k, ex, sans), (R, d, _r) in notes.items():
+        t = re.sub(r"\s+", " ", d[0].get_text())
+        if "dimensionnant : " not in t or ("η max " in t) == sans or (sans and "%" in t) or "Taux maximal" in texte_calcul(d) or \
+                ("Ce qui décide · " in t) != (not TAS.pince_gouverne(R) and not TAS.alerte_gouverne(R)):
+            out.append((k, ex, sans))
+    return out
+
+
+sans_ligne = sans_decision(NOTES)
+chk(f"{len(NOTES)} notes : la page 1 dit ce qui décide — le bandeau, puis la vérification en grand (sans pourcentage, sans les taux) ; la "
+    "ligne « Taux maximal … », qui le redisait, n'est plus", not sans_ligne, sans_ligne[:3])
+_vrai_bloc = CO.bloc
+with Muter(CO, "bloc", lambda *a, **k: _vrai_bloc(*a, **dict(k, gouverne=False))):
+    _R8 = NOTES[("doubles_cornieres", None, False)][0]
+    m_ = sans_decision({("doubles_cornieres", None, False): (_R8,) + note("doubles_cornieres", _R8)})
+chk("mutation — aucune vérification en grand (la note d'avant) : le contrôle rougit", len(m_) == 1)
 
 # ===================================================================== 9. rien de répété, rien d'inutile
 print("— 9. Rien de répété ni d'inutile")
@@ -955,7 +968,10 @@ EXCEPTIONS_SO = {DV_SO.PHRASE_ARCS: ("cercle et segment", "les inerties d'un gro
                  # (NA4 7/7) le repère du cordon au point qui gouverne : les vecteurs unitaires du moteur (cordon.Cordon) que la
                  # projection sur le plan de gorge emploie ; la correspondance des efforts d'un profilé avec le repère du joint
                  "Repère du cordon": ("C du bureau", "le repère (n, t, e) du cordon au point : les vecteurs du moteur"),
-                 "Repère du joint": ("profilé, six efforts", "les efforts saisis d'un profilé dans le repère du joint")}
+                 "Repère du joint": ("profilé, six efforts", "les efforts saisis d'un profilé dans le repère du joint"),
+                 # (02/01/2027, la suite SUIT) les grandeurs nulles d'un chapitre, sur une ligne au lieu d'un calcul chacune ; que chacune
+                 # est bien nulle : ``nuls_so``
+                 "Nuls : ": ("C du bureau", "les grandeurs nulles d'un chapitre, réunies")}
 
 
 def _so_resultat(e_):
@@ -988,8 +1004,8 @@ def fautes_so(cas):
                 n_ += 1
                 if isinstance(x, SubD) and not x.template and not SOURCE.search(x.nom):
                     nues_.append((nom_, cle_, D.colonnes(x)[0]))
-                elif isinstance(x, TexteD) and (STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte) or (
-                        re.search(r" = [−\d]", x.texte) and not any(p_ in x.texte for p_ in EXCEPTIONS_SO))):
+                elif isinstance(x, TexteD) and not any(p_ in x.texte for p_ in EXCEPTIONS_SO) and (
+                        STATUT.match(x.texte) or VALEUR_SEULE.match(x.texte) or re.search(r" = [−\d]", x.texte)):
                     nues_.append((nom_, cle_, x.texte[:60]))
     return vides_, nues_, n_
 
@@ -998,6 +1014,29 @@ vides_so, nues_so, n16 = fautes_so(CAS_SO)
 chk(f"soudures ({len(CAS_SO)} cas, {n16} lignes) : aucune ligne à opérateur sans valeurs remplacées ; aucune valeur nue — "
     "exceptions nommées (une grandeur d'algorithme, sa valeur et sa phrase) : " + " ; ".join(v[1] for v in EXCEPTIONS_SO.values()),
     not vides_so and not nues_so, (vides_so[:3], nues_so[:3]))
+
+
+def nuls_so(cas):
+    """(les écarts entre les grandeurs que la note dit nulles et celles que le moteur rend nulles — ses lignes, avant la réunion —, leur
+    nombre)."""
+    f_, n_ = [], 0
+    for nom_, e_ in cas:
+        R = _so_resultat(e_)
+        dits_ = {(c_, m_) for c_, L_, _d in chapitres_so(R) for x in L_ if isinstance(x, TexteD) and x.texte.startswith("Nuls : ")
+                 for m_ in x.texte[7:-1].split(" · ")}
+        with Muter(DV_SO, "nuls_reunis", lambda L_: L_):
+            vrais_ = {(c_, x.nom) for c_, L_, _d in chapitres_so(R) for x in L_ if isinstance(x, SubD) and abs(x.res) < 1e-9}
+        f_ += [(nom_, sorted(dits_ ^ vrais_))] if dits_ != vrais_ else []
+        n_ += len(dits_)
+    return f_, n_
+
+
+f16z, n16z = nuls_so(CAS_SO)
+chk(f"soudures : les {n16z} grandeurs écrites « Nuls : … » sont celles que le moteur rend nulles, toutes et aucune autre", not f16z and n16z >= 10,
+    f16z[:2])
+with Muter(DV_SO, "resultat_a3", lambda x: "0 mm" if x.nom.startswith("xG") else D.resultat_a3(x)):
+    f16zm, _n = nuls_so(CAS_SO)
+chk("mutation — une abscisse xG non nulle rangée parmi les nulles : le contrôle rougit", bool(f16zm), f16zm[:1])
 _vrai_sub_so = DV_SO.sub
 DV_SO.sub = lambda nom, lit, t, v, res, unit="", nd=None: (DV_SO.SubLit(nom, None, {}, float(res), unit, nd, "") if nom == "J"
                                                           else _vrai_sub_so(nom, lit, t, v, res, unit, nd))
@@ -1013,22 +1052,27 @@ chk(f"mutation — les inerties d'un groupe à arcs sans leur phrase : {len(nues
     len(nues_m2) == 1 and nues_m2[0][2].startswith("Ix = "), nues_m2)
 
 
-def pdf_so(e_, sans=False):
+def lire_so(e_, sans=False):
+    """(le texte de la note, celui de sa CONCLUSION : sous son titre, au pied de la dernière colonne)."""
     pdf_ = N3_SO.generer_note(copy.deepcopy(e_), None, {"nom_projet": "Essai", "sans_taux": sans})
     with pymupdf.open(stream=pdf_, filetype="pdf") as dd:
-        return re.sub(r"\s+", " ", " ".join(pg.get_text() for pg in dd))
+        titre_ = [(pg, x_["bbox"]) for pg in dd for b_ in pg.get_text("dict")["blocks"] for x_ in b_.get("lines", [])
+                  if sans_espaces("".join(s_["text"] for s_ in x_["spans"])) == "CONCLUSION"]
+        concl_ = " ".join(pg.get_text(clip=pymupdf.Rect(x_[0] - 4, x_[1], pg.rect.width, pg.rect.height - 40)) for pg, x_ in titre_)
+        return re.sub(r"\s+", " ", " ".join(pg.get_text() for pg in dd)), re.sub(r"\s+", " ", concl_)
+
+
+def pdf_so(e_, sans=False):
+    return lire_so(e_, sans)[0]
 
 
 def fautes_pdf_so(cas, sans=False):
     """Les fautes des PDF : MPa, le tiret pour un moins, « −0 », un renvoi sans numéro, un « % » sans les taux, une réserve
-    ouverte du moteur (un contrôle qui n'est pas « ok », hors résistance) absente de la CONCLUSION (ce qui suit la dernière
-    ligne du récapitulatif), une exception nommée sans sa phrase, une hypothèse qui redit une limite (sa valeur, ou un γ ou
+    ouverte du moteur (un contrôle qui n'est pas « ok », hors résistance) absente de la CONCLUSION, une exception nommée sans sa phrase, une hypothèse qui redit une limite (sa valeur, ou un γ ou
     un β que la limite écrit déjà)."""
     f_, n_res = [], 0
     for nom_, e_ in cas:
-        t_ = pdf_so(e_, sans)
-        i_ = max(t_.rfind("Taux maximal"), t_.rfind("Dimensionnant :"))
-        concl_ = t_[i_:] if i_ >= 0 else t_
+        t_, concl_ = lire_so(e_, sans)
         if "MPa" in t_ or re.search(r"(?<![\w,])-\d", t_) or re.search(r"−0(?![\d,])|−0,0+(?!\d)", t_) or "§?" in t_ or "§⟨" in t_:
             f_.append((nom_, re.findall(r".{20}(?:MPa|§\?|§⟨|−0(?![\d,])|(?<![\w,])-\d).{10}", t_)[:3]))
         if sans and "%" in t_:
@@ -1054,8 +1098,8 @@ def fautes_pdf_so(cas, sans=False):
                 f_.append((nom_, "réserve non nommée", dits_[0][:60]))
             elif not sans and max(vus_) > 1:
                 f_.append((nom_, "réserve écrite deux fois", dits_[0][:60], vus_))
-        if not sans and res_.get("statut") != CT_SO.NON_CONFORME and "NON OK" in concl_:
-            f_.append((nom_, "« NON OK » au taux maximal de cordons qui ne sont pas non conformes", res_.get("statut")))
+        if not sans and res_.get("statut") != CT_SO.NON_CONFORME and "NON OK" in t_:
+            f_.append((nom_, "« NON OK » dans la note de cordons qui ne sont pas non conformes", res_.get("statut")))
         for phrase_, (cas_, _p) in EXCEPTIONS_SO.items():
             if cas_ == nom_ and sans_espaces(phrase_) not in sans_espaces(t_):
                 f_.append((nom_, "exception sans sa phrase", phrase_))
@@ -1089,10 +1133,9 @@ with Muter(TX_SO, "recap_fin", lambda R_, sans_: [(NC_SO.avec_ref(c_), None) for
     f16m4, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
 chk("mutation — la réserve ouverte aussi au récapitulatif (le récapitulatif d'avant) : écrite deux fois, le contrôle rougit",
     any(x[1] == "réserve écrite deux fois" for x in f16m4), f16m4[:2])
-with Muter(TX_SO, "recap_fin", lambda R_, sans_: (lambda l_: l_[:-1] + [(l_[-1][0], R_.res.get("statut") == CT_SO.CONFORME)])(
-        _vrai_recap_so(R_, sans_))):
+with Muter(TX_SO, "recap_fin", lambda R_, sans_: [(x_[0], R_.res.get("statut") == CT_SO.CONFORME) for x_ in _vrai_recap_so(R_, sans_)]):
     f16m5, _n = fautes_pdf_so([c_ for c_ in CAS_SO if c_[0] == "cercle et segment"])
-chk("mutation — le taux maximal d'une soudure « à vérifier » marqué NON OK (le récapitulatif d'avant) : le contrôle rougit",
+chk("mutation — les dispositions d'une soudure « à vérifier » marquées NON OK : le contrôle rougit",
     any(x[1].startswith("« NON OK »") for x in f16m5), f16m5[:2])
 _vraies_vues_so = TX_SO.VU.vues
 with Muter(TX_SO.VU, "vues", lambda sc, taux=True, R=None: _vraies_vues_so(sc, True, R)):   # (NA4 7/7 : le plan de gorge)
@@ -1239,15 +1282,15 @@ _bl17 = "Décision impossible : ss à saisir. Non saisis : ss = 0, c = 0 (borne 
 _rv17 = P_PR.vue(P_PR.calculer(P_PR.normaliser(copy.deepcopy(CAS_PR[0][1]))["elements"][0]), "deux")
 chk("barre par défaut : sous Mcr, la ligne qui dit d'où vient λcr (le solveur, la formule (E.1) hors domaine) au lieu de "
     "« Formule hors domaine : solveur. » ; le message du moteur est celui que la copie nomme ; chaque chapitre bloqué de l'âme "
-    "(4) dit ce qui manque et la borne ; la conclusion le nomme avec les mêmes mots",
+    "(2, chacun pour les deux appuis) dit ce qui manque et la borne ; la conclusion le nomme avec les mêmes mots",
     re.sub(r"\s+", " ", _mcr17) in _t17 and "Formule hors domaine" not in _t17
     and any(DV_PR.MOT_HORS_DOMAINE in (v_.get("messages") or ()) for v_ in _rv17["methodes"]["ec3"]["verifications"])
-    and _t17.count(_bl17) == 4 and "décision impossible : ss à saisir" in _t17[_t17.rfind("Réserves"):],
+    and _t17.count(_bl17) == 2 and "décision impossible : ss à saisir" in _t17[_t17.rfind("Réserves"):],
     (_t17.count(_bl17), _mcr17 in _t17))
 with Muter(DV_PR, "blocage", lambda R_, c_: None, DV_PR, "MOT_HORS_DOMAINE", "§§§"):
     _t17m = textes_pr(CAS_PR[0][1])
 chk("mutation — les chapitres bloqués d'avant (le seul chapitre « âme sous la réaction » dit ce qui manque) et le message "
-    "« Formule hors domaine : solveur. » : le contrôle rougit", _t17m.count(_bl17) < 4 and "Formule hors domaine" in _t17m,
+    "« Formule hors domaine : solveur. » : le contrôle rougit", _t17m.count(_bl17) < 2 and "Formule hors domaine" in _t17m,
     _t17m.count(_bl17))
 
 # la cornière : le taux de l'AUTRE mode n'est plus au récapitulatif ; le jeu a un seul symbole ; |M| sans signe ; (auto)
@@ -1308,11 +1351,16 @@ with Muter(NCO, "infos_doc", lambda e_, i_: {k_: v_ for k_, v_ in _vraie_infos(e
 chk("mutation — le routeur d'avant, qui perdait l'option : des « % » dans la note « sans les taux », le contrôle rougit", "%" in _t17s)
 
 # « dimensionnant » : la capitale, puis « · » devant le lieu, dans les quatre modules
-_dim17 = TX_SO.recap_fin(_so_resultat(CAS_SO[0][1]), False)[-1][0]
-chk("soudures : « Taux maximal … — dimensionnant : Contrainte de comparaison · haut, gauche, bout libre » (la capitale et « · », "
+def _lu17():
+    """La dimensionnante que le bandeau imprime."""
+    return re.search(r"dimensionnant : .{1,90}", pdf_so(CAS_SO[0][1])).group(0)
+
+
+_dim17 = _lu17()
+chk("soudures : « η max … — dimensionnant : Contrainte de comparaison · haut, gauche, bout libre » (la capitale et « · », "
     "comme les cornières et les barres)", re.search(r"dimensionnant : [A-ZÉ][^,·]+ · ", _dim17) is not None, _dim17)
 with Muter(TX_SO, "dimensionnant", lambda R_: "contrainte de comparaison, haut, gauche, bout libre"):
-    _dim17m = TX_SO.recap_fin(_so_resultat(CAS_SO[0][1]), False)[-1][0]
+    _dim17m = _lu17()
 chk("mutation — l'écriture d'avant (minuscule, virgules) : le contrôle rougit", re.search(r"dimensionnant : [A-ZÉ][^,·]+ · ", _dim17m) is None)
 
 # le tableau des lieux de l'âme écrit FEd comme les chapitres (quatre chiffres significatifs)
@@ -1322,43 +1370,40 @@ chk("barre par défaut : le tableau des lieux écrit FEd = 44,46 kN, comme les c
     [l_[1] for l_ in _lieux17])
 
 
-# la colonne grise : le plan de gorge sous le croquis des soudures ; la barre et ses efforts au-dessus de la section d'une
-# barre en efforts imposés — la part de la colonne que les dessins occupent
+# la colonne grise : le croquis des soudures sur toute sa largeur, l'élévation de la pièce soudée ; la barre et ses efforts au-dessus de
+# la section d'une barre en efforts imposés. (02/01/2027, la suite SUIT : le plan de gorge au point qui gouverne, sous le croquis depuis le
+# 13/12/2026, est dans la vérification qui décide, avec les formules qui le lisent ; les données en tableau ont pris sa place.)
 from acier.note_a3 import recapitulatif as RC_  # noqa: E402
 from acier.soudures import note_a3_vues as VU_SO  # noqa: E402
 from api_web import note_profil_vues as VU_PR  # noqa: E402
 
 
-def part_grise(rendus):
-    """[(titres des vues, part de la colonne grise que les dessins occupent)] des notes d'un document."""
-    out = []
-    for rd in rendus:
-        n_ = rd.note
-        out.append(([p_["titre"] for p_ in n_.dessins_poses], sum(p_["h"] for p_ in n_.dessins_poses) / n_.colonne_grise[3]))
-    return out
-
-
 def parts17():
+    """({soudure: (titres des vues de la colonne grise, la plus étroite en part de la colonne, chapitres qui portent un dessin)},
+    (titres, part de la hauteur de la colonne que les dessins occupent) de la barre en efforts imposés)."""
     so_ = {}
     for nom_ in ("C du bureau", "profilé, six efforts", "montant CHS", "cercle et segment"):
         N3_SO.generer_note(copy.deepcopy(dict(CAS_SO)[nom_]), None, {"nom_projet": "Essai"})
-        so_[nom_] = part_grise(N3_SO.derniers_rendus)[0]
+        n_ = N3_SO.derniers_rendus[0].note
+        so_[nom_] = ([p_["titre"] for p_ in n_.dessins_poses], round(min(p_["w"] for p_ in n_.dessins_poses) / n_.colonne_grise[2], 2),
+                     [f_["cle"] for f_ in n_.figures_posees if f_["h"] > 120])
     N3_PR.generer_note(copy.deepcopy(dict(CAS_PR)["poteau"]), {"nom_projet": "Essai"})
-    return so_, part_grise(N3_PR.derniers_rendus)[0]
+    n_ = N3_PR.derniers_rendus[0].note
+    return so_, ([p_["titre"] for p_ in n_.dessins_poses], sum(p_["h"] for p_ in n_.dessins_poses) / n_.colonne_grise[3])
 
 
 so17, pr17 = parts17()
-chk("colonne grise des soudures : le plan de gorge au point qui gouverne sous le croquis (σ⊥, τ⊥, τ∥ et la gorge a), les "
-    f"dessins à 60 % de la colonne au moins ({', '.join(f'{k} {v[1]:.2f}' for k, v in so17.items())}) ; la barre en efforts "
-    f"imposés : la barre et ses efforts au-dessus de la section ({pr17[1]:.2f}) — avant, le croquis seul, la section seule "
-    "(la mutation ci-dessous)",
-    all(VU_SO.TITRE_GORGE in v[0] and v[1] >= 0.6 for v in so17.values())
+chk("les dessins d'une soudure : le croquis (et l'élévation de la pièce : " + ", ".join(k for k, v in so17.items() if len(v[0]) > 1)
+    + ") sur toute la largeur de la colonne grise ; le plan de gorge au point qui gouverne (σ⊥, τ⊥, τ∥ et la gorge a) dans la vérification "
+    f"qui décide ; la barre en efforts imposés : la barre et ses efforts au-dessus de la section ({pr17[1]:.2f} de la colonne)",
+    all(v[0][0].startswith("Croquis") or "Élévation" in v[0] for v in so17.values()) and [len(v[0]) for v in so17.values()] == [1, 2, 2, 1]
+    and all(v[1] >= 0.94 and v[2] == ["comparaison"] for v in so17.values())
     and pr17[0] == [VU_PR.TITRE_EFFORTS, VU_PR.TITRE_SECTION] and pr17[1] >= 0.75, (so17, pr17))
 _vraies_vues_pr = VU_PR.vues
 with Muter(VU_SO, "a_une_gorge", lambda R_: False, VU_PR, "vues", lambda el, r: _vraies_vues_pr(el, r)[-1:]):
     so17m, pr17m = parts17()
-chk(f"mutation — la colonne grise d'avant (le croquis seul, la section seule) : {so17m['C du bureau'][1]:.2f} et "
-    f"{pr17m[1]:.2f} de la colonne, le contrôle rougit", so17m["C du bureau"][1] < 0.6 and pr17m[1] < 0.75, (so17m, pr17m))
+chk(f"mutation — la note d'avant (aucun plan de gorge, la section seule : {pr17m[1]:.2f} de la colonne) : le contrôle rougit",
+    not so17m["C du bureau"][2] and pr17m[1] < 0.75, (so17m, pr17m))
 
 # le récapitulatif d'un document : UN dessin (le kit), les mêmes mots pour les assemblages et les barres — et (13/12/2026)
 # pour les cornières et les soudures, qui en ont un à plusieurs éléments ; un document d'un élément n'en a plus (le

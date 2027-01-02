@@ -57,8 +57,8 @@ APPELS = {
     # (29/12/2026, étape 5 de la migration, première livraison : la page A4 des notes d'assemblages est retirée — le site
     #  n'imprime que la note A3 ; 9 appels partent avec elle : doubles cornières 8 → 4, plat d'âme 9 → 6, et les 2 de
     #  « acier/assemblages/poutre_poutre/eclisses/note.py », qui sort de la liste. Trouvé par la porte de la livraison.)
-    "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 4,
-    "acier/assemblages/poutre_poutre/plat_ame/note.py": 6,
+    "acier/assemblages/poutre_poutre/doubles_cornieres/note.py": 2,
+    "acier/assemblages/poutre_poutre/plat_ame/note.py": 4,
     # (30/12/2026 : l'en-tête et le cartouche des notes sont écrits UNE fois, dans ndc_pdf/gabarit.py — 59 appels → 52 ; le
     #  garde-corps 8 → 5, les fondations de grue 8 → 6, le plancher et acier/note_a3/cartouche.py 2 → 0)
     # (01/01/2027 : le bandeau des notes A3 est écrit UNE fois, dans acier/note_a3/cartouche.py — ses 4 appels, le projet, un titre de plus de

@@ -289,7 +289,7 @@ def ecarts_infos(octets: bytes, etat: dict, debuts, projet: str, partie: str, da
            if colle(lab + val) not in colle(tx[0])]
     for c, (d0, n) in zip(etat["cas"], debuts):
         out += [f"{c['nom']}, page {j - d0 + 1} : « {date} · indice {indice} » absent" for j in range(d0, d0 + n) if f"{date} · indice {indice}" not in tx[j]]
-        out += [f"{c['nom']} : « {x} » absent" for x in (f"{projet} · {partie}", f"{c['nom']} — ") if norm(x) not in tx[d0]]
+        out += [f"{c['nom']} : « {x} » absent" for x in (f"{projet} · {partie}", f"{c['nom']} ·" if f"— {norm(c['nom'])} ·" in tx[d0] else f"{c['nom']} — ") if norm(x) not in tx[d0]]
     return out
 
 

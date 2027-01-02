@@ -60,7 +60,7 @@ def _bloc_traction(R, c, piece, t_sym, t, fu, fy, Ah_sym, Ah, e2_sym, e2, e1_sym
 
 
 def _pbt(R, c):
-    return _bloc_traction(R, c, "Plat d'âme", "tp", R.t_p, R.fu_L, R.fy_L, "Ah", R.Ah_p, "e2", R.e2_p, "e1",
+    return _bloc_traction(R, c, "Plat d'âme", "tp", R.t_p, R.fu_L, R.fy_L, "Ah", R.Ah_p, "e2", R.e2_p, "e1,min",
                           mn(R.e_1, R.e1bot), R.Nt1_p, R.Nt2_p, True)
 
 
@@ -109,6 +109,9 @@ PROPRES = dict(bvT=_bvT, pbt=_pbt, tbS=_tbS, ahP=_ahP, wT=_wT)
 def developpement(R, c):
     """Le développement de la vérification ``c`` (active)."""
     return FAMILLE.developpement(R, c, PROPRES)
+
+
+geometrie = FAMILLE.geometrie
 
 
 def limites(R):
