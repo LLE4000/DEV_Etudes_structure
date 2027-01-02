@@ -389,11 +389,6 @@ def effort_glissement(fed, c, cle, kser=None):
     return SubLit("Fs,Ed", "FEd*kser", dict(v, kser=("kser", kser)), c.Ed, "kN", lit=lit + "·kser")
 
 
-def reprise_beff(leff, cle="tfP"):
-    """beff,t,wc = Σleff,1 : la largeur de l'âme du poteau tendue, REPRISE du tronçon en T de son aile."""
-    return SubLit("beff,t,wc", "l", dict(l=("Σleff,1", leff)), leff, "mm", lit="Σleff,1 (" + renvoi(cle) + ")")
-
-
 def stabilite_longueur(R, c, fyn):
     """La stabilité locale du grugeage en longueur (MSB P5 §4.2.5) : h/tw, la limite de la nuance avec sa source
     (« h/tw,lim (P358, S355) = 48 » : SCI P358 Check 6, 54,3 jusqu'à S275, 48 au-delà), c,max ; le domaine de la

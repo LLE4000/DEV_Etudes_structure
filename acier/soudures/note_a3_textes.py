@@ -36,8 +36,8 @@ from .affichage import taux_texte
 
 TITRE = "Soudures"
 REFERENCES = "Références : " + " · ".join(ME.REFERENCES)
-NOTATIONS = ("Notations : x, y : coordonnées dans le plan du joint, z sa normale ; G : centre des gorges ; X, Y : coordonnées "
-             "depuis G ; q : force par mm de cordon ; n, t, e : la normale au plan de gorge, la perpendiculaire au cordon dans "
+NOTATIONS = ("Notations : x, y : coordonnées dans le plan du joint, z sa normale ; G : centre des gorges ; xm, ym : milieu "
+             "d'un cordon ; X, Y : coordonnées depuis G (X1, Y1, X2, Y2 : ses deux bouts) ; q : force par mm de cordon ; n, t, e : la normale au plan de gorge, la perpendiculaire au cordon dans "
              "ce plan, la direction du cordon (EN 1993-1-8 fig. 4.5) ; Ed, Rd : sollicitation et résistance.")
 COULEURS = {"ok": "ok", "att": "att", "ko": "ko", "mut": "mut"}
 TITRES_CHAPITRES = {"cordons": ("Cordons", "EN 1993-1-8 §4.5.1"), DV.CLE_GROUPE: ("Groupe de cordons", ""),

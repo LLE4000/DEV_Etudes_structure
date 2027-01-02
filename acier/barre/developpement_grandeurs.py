@@ -43,6 +43,12 @@ GABARITS = {
     "n_le": (("k", "E", "tw", "fy", "hw", "ss", "c"), "min(k*E*tw**2/(2*fy*hw), ss + c)", 1),
     "n_z": (("h", "tf"), "h/2 - tf", 1), "n_z_moins": (("h", "tf"), "tf - h/2", 1), "n_S": (("b", "tf", "h"), "b*tf*(h - tf)/2/1e3", 1),
     "n_lw": (("e", "tw"), "15*e*tw", 1), "n_ks_moins": (("psi",), "7.81 - 6.29*psi + 9.78*psi**2", 2), "n_ks_plus": (("psi",), "8.2/(1.05 + psi)", 2),
+    "n_c_I": (("b", "tw", "r"), "(b - tw)/2 - r", 1), "n_c_I_ame": (("h", "tf", "r"), "h - 2*tf - 2*r", 1), "n_c_tube": (("b", "t"), "b - 3*t", 1),
+    "n_c_prs": (("b", "tw", "a"), "(b - tw)/2 - sqrt(2)*a", 1), "n_c_prs_ame": (("hw", "a"), "hw - 2*sqrt(2)*a", 1),
+    "n_A_semelle": (("b", "t", "a", "tw"), "b*t + sqrt(2)*a*tw", 0), "n_v_haut": (("h", "t", "a", "z"), "h - t - sqrt(2)*a - z", 1),
+    "n_v_bas": (("z", "t", "a"), "z - t - sqrt(2)*a", 1),
+    "n_alpha": (("N", "c", "t", "fy"), "min(0.5 + N*1e3/(2*c*t*fy), 1)", 3), "n_psi": (("N", "A", "fy"), "min(2*N*1e3/(A*fy) - 1, 1)", 3),
+    "n_alpha_prs": (("N", "fy", "Afc", "Aft", "c", "t"), "min(0.5 + (N*1e3/fy - Afc + Aft)/(2*c*t), 1)", 3),
     "n_v": (("v", "tf"), "v - tf", 1), "n_v_moins": (("v", "tf"), "tf - v", 1), "n_S_v": (("b", "tf", "v"), "b*tf*(v - tf/2)/1e3", 1)}
 # la contrainte de flexion de la méthode ELS, C·M/(φed·W·PE) : un facteur égal à 1 ne s'écrit pas (``_sigma_M``)
 SIGMA_M = {}
@@ -56,9 +62,10 @@ TEXTE = "texte"                   # un « bloc » qui n'est qu'une phrase (``ter
 AUTRES_NOMS = {"a_615": {"σ_z": "σ_z,Ed", "τ": "τ_Ed"}, "e_N_cr_T": {"I_w": "I_ω"}}
 # la même grandeur sous deux noms de la norme (6.2.9.1 reprend la résistance de 6.2.4, 6.2.5) : une ligne dit leur égalité
 MEMES = {"N_pl,Rd": "N_c,Rd", "M_pl,y,Rd": "M_c,y,Rd", "M_pl,z,Rd": "M_c,z,Rd", "M_N,z,Rd": "M_c,z,Rd", "M_pl,Rd": "M_c,Rd", "φ_ed": "φ_d",
-         "C_my": "C_my,0", "C_mz": "C_mz,0", "N_Ed/N_cr,TF": "N_Ed/N_cr,T"}
+         "C_my": "C_my,0", "C_mz": "C_mz,0"}
 # un terme que dit un MESSAGE de la vérification (son début) : il vient avant la formule, complété de sa valeur s'il ne l'écrit pas
 DITS_PAR = {"χ_LT": "Déversement négligeable", "χ": "λ̄ ≤ 0,2", "k_F": "Type ("}
+M2_NUL = "m₂ = 0"                 # (chaque lieu dit pourquoi le sien est nul : « λ̄_F ≤ 0,5 », ou la borne des deux branches)
 CAS_LT = {"neglige": "négligeable", "empeche": "empêché", "sans_objet": "sans objet"}            # (``ec3_deversement`` : χ_LT = 1)
 # les termes de l'annexe A que le flambement ne change pas, sans effort normal ou sans longueur de flambement
 SANS_FLAMBEMENT = ("N_Ed/N_cr,y", "N_Ed/N_cr,z", "λ̄_max", "χ_y", "χ_z", "μ_y", "μ_z", "C_my", "C_mz")
@@ -110,7 +117,7 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
         yield _f(sym, "n_egal", [_t(autre["symbole"], autre["resultat"])], val, autre.get("unite") or "")
     m = next((m for m in c.v.get("messages") or () if sym in DITS_PAR and m.startswith(DITS_PAR[sym])), None)
     if m is not None and (f"{sym} = " in m if sym == "k_F" else val == 1):
-        yield _phrase(sym, val, m if f"{sym} = " in m else f"{m.rstrip('.')} : {sym} = {EC.nombre(val)}.")
+        yield _phrase(sym, val, m if f"{sym} = " in m else f"{m.rstrip('.')} : {sym} = {EC.nombre(val)}.", *["m₂"] * (M2_NUL in m))
     cas = (G.get("deversement") or {}).get("cas")
     if sym == "χ_LT" and val == 1 and cas in CAS_LT:
         yield _phrase(sym, val, f"Déversement {CAS_LT[cas]} : χ_LT = 1.")
@@ -158,8 +165,12 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
                                    _t("L_T", (T.get("Lcr") or 0.0) / 1e3, "m"), _t("i₀", T.get("i0"), "mm")], val, "kN")
     elif sym == "i₀":
         yield _f(sym, "e_i0", [de("iy", 0, "i_y", "mm"), de("iz", 0, "i_z", "mm")], val, "mm")
-    elif sym == "N_Ed/N_cr,TF" and val == 0:
-        yield _phrase(sym, val, "Sans flambement par torsion : N_Ed/N_cr,TF = 0.")
+    elif sym == "N_Ed/N_cr,TF":
+        if val == 0:
+            yield _phrase(sym, val, "Sans flambement par torsion : N_Ed/N_cr,TF = 0.")
+        T = par("N_Ed/N_cr,T")
+        if T and T["resultat"] == val:                            # (la ligne de N_Ed/N_cr,T d'abord)
+            yield dict(_phrase(sym, val, f"Deux axes de symétrie : N_Ed/N_cr,TF = N_Ed/N_cr,T = {D.fmt(val)}."), termes=[_t(T["symbole"], val)])
     elif sym == "k_c" and not ((R.el.get("ec3") or {}).get("deversement") or {}).get("kc"):
         yield _phrase(sym, val, f"k_c = {EC.nombre(val)} (EN 1993-1-1, tableau 6.6).")
     elif sym == "N_Rk":
@@ -229,7 +240,9 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
     k = {t["symbole"]: t["valeur"] for t in (par("k_F") or {"termes": ()})["termes"]}
     ss = k.get("s_s", L.get("ss") or 0.0)                         # (k_F plafonné : le moteur ne l'écrit pas ; c, du bord de la charge au bout de la barre)
     ss_c = [_t("s_s", ss, "mm"), _t("c", k.get("c", max(min(L["x"], sum(R.el["travees"]) - L["x"]) * 1e3 - ss / 2.0, 0.0)), "mm")]
-    if sym == "l_y":
+    if sym == "m₂" and val == 0:
+        yield from (_phrase(sym, val, m) for m in c.v.get("messages") or () if M2_NUL in m)
+    elif sym == "l_y":
         yield _f(sym, "n_min3", [ligne(f"l_y,{i}", "mm") for i in (1, 2, 3)], val, "mm")
     elif sym == "k_F" and L.get("type") == "c":
         yield _f(sym, "n_k_F", [*ss_c, _t("h_w", lus.get("h_w"), "mm")], val)
@@ -251,15 +264,50 @@ def _copies(R, x: Dict, c, f: Dict, sym: str, val: float, par: Callable[[str], O
                    else _f(sym, "n_v" if val > 0 else "n_v_moins", [v, tf], val, "mm"))
 
 
+# la largeur droite c d'une paroi, par son rôle : le gabarit et ses cotes (un profil reconstitué : a, la gorge des cordons)
+LARGEURS = {"semelle": ("n_c_I", "b", "t_w", "r"), "ame": ("n_c_I_ame", "h", "t_f", "r"), "b": ("n_c_tube", "b", "t"), "h": ("n_c_tube", "h", "t"),
+            "semelle_haut": ("n_c_prs", "b_1", "t_w", "a"), "semelle_bas": ("n_c_prs", "b_2", "t_w", "a"), "ame_prs": ("n_c_prs_ame", "h_w", "a")}
+
+
+def _paroi(s: Dict, p: Dict, N: float, fy: float, lus: set) -> Iterator[Dict]:
+    """Ce que le moteur n'écrit pas d'une paroi ``p`` : sa largeur droite c, depuis les cotes (le catalogue donne c/t) ; ce que lisent α et ψ
+    d'un profil reconstitué (les aires des semelles, les bords de l'âme) ; α ou ψ plafonné à 1. ``lus`` : les termes de sa limite."""
+    q, mono = s.get("prs") or {}, p.get("prs_mono")
+
+    def cote(n):
+        k = n.replace("_", "")
+        return _t(n, s["s"] / math.sqrt(2.0) if q and n == "a" else q.get(k, s.get(k, s.get(n))), "mm")
+    gabarit, *cotes = LARGEURS.get("ame_prs" if q and p["role"] == "ame" else p["role"], ("",))
+    f = _f(f"c ({p['nom']})", gabarit, [cote(n) for n in cotes], p["c"], "mm")
+    if cotes and None not in [t["valeur"] for t in f["termes"]]:
+        noms, expression, _nd = GABARITS[gabarit]
+        if math.isclose(D.evaluer(expression, {n: t["valeur"] for n, t in zip(noms, f["termes"])}), p["c"], rel_tol=1e-5):
+            yield f
+    rangs = "12" if mono and math.isclose(p["v_c"] + s["z_g"], p["z_haut"]) else "21"           # (la semelle comprimée, puis l'autre)
+    for A, v, i in zip(("A_fc", "A_ft"), ("v_c", "v_t"), rangs if mono else ""):
+        if "α" in lus:
+            yield _f(A, "n_A_semelle", [cote("b_" + i), cote("t_" + i), cote("a"), cote("t_w")], p[A], "mm²")
+        if "ψ" in lus:
+            yield (_f(v, "n_v_haut", [cote("h"), cote("t_1"), cote("a"), cote("z_g")], p[v], "mm") if i == "1"
+                   else _f(v, "n_v_bas", [cote("z_g"), cote("t_2"), cote("a")], p[v], "mm"))
+    NEd, fyd, c = _t("N_Ed", N / 1e3, "kN"), _t("f_y", fy, "N/mm²"), _t("c", p["c"], "mm")
+    t = _t("t_w" if p["n"] == 1 else "2·t", p["n"] * p["t"], "mm")
+    if "α" in lus and p["alpha"] == 1:
+        yield (_f("α", "n_alpha_prs", [NEd, fyd, _t("A_fc", p["A_fc"], "mm²"), _t("A_ft", p["A_ft"], "mm²"), c, t], 1.0) if mono
+               else _f("α", "n_alpha", [NEd, c, t, fyd], 1.0))
+    if "ψ" in lus and p["psi"] == 1 and not mono:
+        yield _f("ψ", "n_psi", [NEd, _t("A", s["A"], "mm²"), fyd], 1.0)
+
+
 def classement(R) -> List[tuple]:
     """La classe de la section, paroi par paroi — les blocs que le moteur écrit en classant (``ec3_section._classification``, rejouée sur les
-    grandeurs qu'il rend ; il n'en garde que les noms) : [(la paroi, son état, ses formules de ε, α et ψ, celle de c/t, celle de sa limite, sa
-    classe)] ; une paroi tendue n'a pas de limite (None)."""
+    grandeurs qu'il rend ; il n'en garde que les noms) et ceux de ``_paroi`` : [(la paroi, son état, ses formules de c, ε, α et ψ, celle de
+    c/t, celle de sa limite, sa classe)] ; une paroi tendue n'a pas de limite (None)."""
     G = (R.r["methodes"].get("ec3") or {}).get("grandeurs") or {}
     if not G.get("classification"):
         return []
-    J = Journal("", "")
-    cl = SEC._classification(J, {"section": MO.section_de(R.el), "fy": G["fy"], "fy_parois": G.get("fy_parois"),
+    J, s = Journal("", ""), MO.section_de(R.el)
+    cl = SEC._classification(J, {"section": s, "fy": G["fy"], "fy_parois": G.get("fy_parois"),
                                  "semelle_comprimee": PR.BAS if G["MyEd"] < 0 else PR.HAUT}, G["NEd"], G["My_calcul"], G["Mz_calcul"])
     blocs = {"eps": _f("ε", "e_eps", [_t("f_y", G["fy"], "N/mm²")], cl["epsilon"])} | {b["cle"]: b for b in J.calcul}
     out = []
@@ -269,7 +317,9 @@ def classement(R) -> List[tuple]:
             lim = dict(lim, termes=[dict(t, symbole=EC.nombre(t["valeur"])) if t["symbole"] == "k" else t for t in lim["termes"]],
                        tient=p["classe"] <= p["limite"]["classe"])
         lus = {t["symbole"] for t in lim["termes"]} if lim else set()
-        avant = [blocs[k] for k in ("eps", "eps_f", "eps_w", f"alpha_{p['role']}", f"psi_{p['role']}") if k in blocs and blocs[k]["symbole"] in lus]
+        avant = [*_paroi(s, p, G["NEd"], G["fy"], lus)]
+        avant += [blocs[k] for k in ("eps", f"eps_{SEC.INDICE_EPS.get(p['role'])}", f"alpha_{p['role']}", f"psi_{p['role']}")
+                  if k in blocs and blocs[k]["symbole"] in lus]
         out.append((p["nom"], p["etat"], avant, _f("c/t", "n_quotient", [_t("c", p["c"], "mm"), _t("t", p["t"], "mm")], p["c_t"]), lim, p["classe"]))
     return out
 
@@ -284,7 +334,8 @@ def elastique(R) -> Optional[tuple]:
     J = Journal("", "")
     SEC.controle_elastique(J, {"section": MO.section_de(R.el), "fy": x["grandeurs"]["fy"], "parametres": PA.jeu(R.el.get("parametres")),
                                **a["rapport"]["efforts"]})
-    return J.G["controle_elastique"]["point"], J.calcul
+    point = J.G["controle_elastique"]["point"]
+    return point if any(f["symbole"] == "τ_Ed" for f in J.calcul) else f"{point} : τEd = 0", J.calcul
 
 
 def _efficaces(R, c) -> List[Dict]:
@@ -336,7 +387,7 @@ def completer(R) -> None:
                 ici.add(cle)
                 if cle in ecrites and g["gabarit"] != TEXTE:
                     blocs.append(g)
-                elif cle not in ecrites:
+                elif cle not in ecrites or t["symbole"] == "m₂":
                     poser(g)
             blocs.append(f)
             ici.add((f["symbole"], f["resultat"]))

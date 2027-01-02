@@ -39,6 +39,12 @@ Chaque garantie rougit si on la retire :
   6. NE RIEN CHANGER : les fichiers du développement ne sont lus ni par l'écran ni par la note A4 (l'empreinte de
      calcul des modules du site et la référence gelée n'en dépendent pas) — le gabarit partagé (``acier/note_a3``),
      qui ne sert que les notes, les lit.
+  7. CHAQUE CALCUL A SA LIGNE, IMPRIMÉE AVANT LUI (02/01/2027 — le propriétaire : « il n'y a pas le détail de toutes les
+     lignes de calcul ») : des assemblages, du choix de profilé et des soudures, chaque valeur qu'un calcul reprend est
+     écrite plus haut dans la note — la ligne qui la calcule, une phrase ou un tableau qui la donne. Les DONNÉES (la
+     saisie, le catalogue, les tables) sont nommées une à une (``DONNEES``) : un nom de plus rougit, un nom de trop aussi.
+     Une ligne ôtée, l'ordre des vérifications renversé rougissent. Et les lignes hors d'une vérification (efforts,
+     distances, classe, groupe de cordons, flexion d'un joint…) s'évaluent comme les autres.
 
 Lancement : /usr/bin/python3.12 tests/test_note_a3_substitutions.py (depuis la racine).
 """
@@ -812,28 +818,12 @@ _hors = [x for x in ECHANTILLON[_n_ech:] if (x[3].nd == -1 and abs(x[3].res) < 0
 ECHANTILLON[_n_ech:] = [x for x in ECHANTILLON[_n_ech:] if not ((x[3].nd == -1 and abs(x[3].res) < 0.01) or x[3].res == 0)]
 print(f"     soudures : {len(_hors)} taux sous 1 % ou résultats nuls prouvés, hors de l'échantillon des mutations")
 EV.verifier_limites("soudures", DV_SO.limites, CAS_SO, chk)
+LIGNES_SO = (DV_SO.lignes_groupe, DV_SO.lignes_transport, DV_SO.lignes_flux, DV_SO.lignes_gorge)     # (les chapitres sans verdict)
 cles_so = {c.key for _n, R in CAS_SO for c in R.checks}
 chk("soudures : chaque vérification est développée au moins une fois (comparaison, σ⊥, simplifiée, bureau, pièce)",
     cles_so == {"comparaison", "normale", "simplifiee", "els", "piece"}, sorted(cles_so))
-faux_so, n_so, chemins_so = [], 0, set()
-for nc, R in CAS_SO:
-    if not R.checks:
-        continue
-    for nom_f, f_ in (("groupe", DV_SO.lignes_groupe), ("transport", DV_SO.lignes_transport), ("flux", DV_SO.lignes_flux),
-                      ("gorge", DV_SO.lignes_gorge)):
-        for s_ in f_(R):
-            if not isinstance(s_, D.Sub) or not s_.template:
-                continue
-            chemins_so.add(s_.nom.split(",")[0] if nom_f != "groupe" else s_.nom)
-            g_, m_, r_ = D.colonnes(s_)
-            e_ = EV.Expression(m_)
-            n_so += 1
-            if abs(e_.valeur() - s_.res) > EV.tolerance(s_, e_):
-                faux_so.append(f"{nc} : {g_} {m_} {r_}")
-            elif s_.res != 0:                       # (un résultat nul de symétrie : voir plus haut)
-                ECHANTILLON.append(("soudures", nc, nom_f, s_, e_, EV.tolerance(s_, e_)))
-chk(f"soudures : chaque valeur remplacée des chapitres sans verdict (le groupe, le transport en G, la force par mm, les contraintes "
-    f"dans la gorge), évaluée, redonne le résultat du moteur ({n_so} substitutions)", not faux_so and n_so > 1500, faux_so[:4])
+chemins_so = {s_.nom.split(",")[0] if f_ is not DV_SO.lignes_groupe else s_.nom for _n, R in CAS_SO if R.checks
+              for f_ in LIGNES_SO for s_ in f_(R) if isinstance(s_, D.Sub) and s_.template}
 attendus_so = {"A", "xG", "yG", "Ix", "Iy", "Ixy", "J", "X", "Y", "b", "c", "k", "|q|", "|f|", "σ⊥", "τ⊥", "τ∥", "σ"}
 chk("soudures : chaque écriture est imprimée par au moins un cas — A, G, Ix, Iy, Ixy, J ; X, Y ; b et c du hors-plan (et k d'un "
     "groupe en ligne) ; |q|, |f| d'un joint long ; σ⊥ (σ de la pièce), τ⊥, τ∥", attendus_so <= chemins_so, sorted(attendus_so - chemins_so))
@@ -841,6 +831,127 @@ negatifs_so = [nc for nc, R in CAS_SO for c in R.checks for s_ in D.substitution
                if s_.template and re.search(r"[+−] −\d|× −\d", D.colonnes(s_)[1])]
 chk("soudures : un terme négatif s'écrit par le signe de son opération (« 0 − 293,4 », jamais « 0 + −293,4 »), un facteur négatif "
     "entre parenthèses (« 90 × (−90) »)", not negatifs_so, negatifs_so[:3])
+
+print("\n=== 7. Chaque calcul a sa ligne, imprimée avant lui ===")
+import importlib  # noqa: E402
+from dataclasses import replace as remplacer  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton import developpement_appui as AP_PB  # noqa: E402
+from acier.barre import developpement_efforts as DE_PR, developpement_grandeurs as DG_PR  # noqa: E402
+from acier.note_a3 import composer as CO  # noqa: E402
+from acier.soudures import note_a3_textes as TX_SO  # noqa: E402
+
+
+def chapitres_as(DV, R):
+    """Une note d'assemblage : (ses premiers chapitres, ses groupes dans l'ordre d'impression, ses développements, ses informations)."""
+    m = importlib.import_module(DV.__name__.replace(".manuel", "").rsplit(".", 1)[0] + ".note_a3")
+    T = m.type_de(R) if hasattr(m, "type_de") else m.TYPE
+    devs = {c.key: TX_A.developpement(T, R, c) for c in R.checks if c.active}
+    avant = [L.sub for L in DV.limites(R)] + (TX_A.geometrie(T, R, devs.values()) if R.dist else [])
+    avant += AP_PB.lignes(R) if ".platine_beton" in DV.__name__ else getattr(DV, "partage", lambda R: [])(R)
+    return avant, TX_A.composition(T, R)[1], devs, [x for i in getattr(DV, "informations", lambda R: [])(R) for x in (i[3], *i[4])]
+
+
+NOMS_EFFORTS = {"Réaction": "R", "Moment": "M", "Effort t": "V", "Force": "F", "Effort n": "N", "Flèche": "f", "E·I": "E·I"}
+
+
+def chapitres_pr(R):
+    """La note d'une barre, de même : chaque effort sous les noms que lui donnent la suite de son calcul (« R », « RA ») et les
+    vérifications (« My,Ed »), la classe paroi par paroi, le contrôle élastique cité en fin de note."""
+    efforts, ecrits, st = DE_PR.efforts(R, (R.r.get("statique") or {}).get("fleche"))
+    zeros = DE_PR.nuls(R, st) if st else ""
+    avant = []
+    for e in efforts:
+        for cas_, s_ in e.lignes:
+            n_ = next(v for k, v in NOMS_EFFORTS.items() if (cas_ if cas_.startswith("E·I") else e.titre).startswith(k))
+            avant += [remplacer(s_, nom=n_), *((n, s_.res) for n in e.formule.split(" = ")[:-1])]
+    avant += [(s_, v) for _k, s_, v in ecrits] + [(n, 0) for nom, _r, noms in DE_PR.NULS if f"{nom} = 0" in zeros for n in noms]
+    avant += [L.sub for L in DV_PR.limites(R)]
+    avant += [DV_PR.sub(f) for _n, _e, fs, ct, lim, _c in DG_PR.classement(R) for f in (*fs, ct, *([lim] if lim else []))]
+    ou, fs = DG_PR.elastique(R) or ("", [])
+    return (avant, CO.reunir(PG_PR.groupes(R, False)), {c.key: DV_PR.developpement(R, c) for c in R.checks if c.active},
+            [ou, *map(DV_PR.sub, fs)])
+
+
+def chapitres_so(R):
+    """La note d'un cas de soudure, de même : le groupe, le transport en G, la force par mm, les contraintes de la gorge."""
+    return ([L.sub for L in DV_SO.limites(R)] + [x for f in LIGNES_SO for x in f(R)], TX_SO.groupes(R, False),
+            {c.key: DV_SO.developpement(R, c) for c in R.checks}, [])
+
+
+def imprime(avant, groupes, devs, apres, sens=1):
+    """Ce que la note imprime, dans l'ordre : ses premiers chapitres, chaque vérification (son « où », ses lignes, son taux), la fin."""
+    verifs = [b for b in CO.ordre(groupes)[::sens] if b.cle in devs]
+    return [*avant, *(x for b in verifs for x in (b.ou, *EV.en_ordre(devs[b.cle]))), *apres]
+
+
+# les données, qui n'ont pas de ligne : ce que l'utilisateur saisit, le catalogue, les tables, les coefficients et les nombres de la norme
+POUTRES = ("A ; As ; NEd ; VEd ; b ; d ; d0 ; e1 ; fu ; fub ; fy ; h ; ks ; n1 ; p1 ; r ; tf ; αv ; γM0 ; γM2 ; γM2,net ; γM3 ; μ")
+PIEDS = ("As ; Cf,d ; E ; Mx,Ed ; My,Ed ; NEd ; TEd ; Vx,Ed ; Vy,Ed ; a ; b0 ; b1 ; bc ; bp ; d ; fck ; fu ; fub ; fuk ; fy ; fyb ; fyk ; h0 ; "
+         "h1 ; hc ; lc ; lp ; t ; tg ; tp ; x ; y ; αcc ; βj ; γM0 ; γM2 ; γc")
+DONNEES = {
+    "plat d'âme poutre–poutre": POUTRES + " ; "
+        "0,8 ; 0,9 ; E ; MEd ; bp ; c ; dc,inf ; dc,sup ; e2,b ; fu,P ; fy,P ; fy,p ; gh ; hp ; n2 ; p2 ; tp ; tw ; twP ; zc ; βw ; γM1",
+    "plat d'âme sur poteau": POUTRES + " ; "
+        "0,8 ; 0,9 ; E ; MEd ; a ; bp ; c ; cas 1 ; cas 2 ; dc,inf ; dc,sup ; e2,b ; fu,P ; fy,P ; fy,p ; gh ; hP ; hp ; kser ; n2 ; p2 ; rP ; "
+        "tf,P ; tp ; tw,P ; twP ; zc ; zp ; βw ; γM1 ; γM3,ser ; γMu",
+    "doubles cornières poutre–poutre": POUTRES + " ; "
+        "0,8 ; HEd ; MEd ; MEd,parasite ; bA ; bB ; c ; cas 1 ; cas 2 ; dc,inf ; dc,sup ; dm ; dw ; e2,b ; fu,P ; fu,c ; gA ; gh ; hP ; hc ; kser ; "
+        "n2 ; p2 ; rc ; tc ; tw ; tw,P ; zc ; Δz ; βw ; γM3,ser ; ℓh",
+    "doubles cornières sur poteau": POUTRES + " ; "
+        "0,8 ; HEd ; MEd ; MEd,parasite ; bA ; bB ; bP ; c ; cas 1 ; cas 2 ; dc,inf ; dc,sup ; dm ; dw ; e2,b ; fu,P ; fu,c ; fy,P ; gA ; gh ; hP ; "
+        "hc ; kser ; n2 ; p2 ; rP ; rc ; tc ; tw ; tw,P ; zc ; βw ; γM3,ser ; γMu ; ℓh",
+    "platine d'about poutre–poutre": POUTRES + " ; "
+        "0,9 ; a ; bp ; c ; dc,inf ; dc,sup ; dm ; dw ; fu,P ; fy,P ; hP ; hp ; kser ; p3 ; tp ; tw ; tw,P ; zp ; Δz ; βw ; γM3,ser ; γMu",
+    "platine d'about sur poteau": POUTRES + " ; "
+        "0,9 ; a ; bP ; bp ; c ; dc,inf ; dc,sup ; dm ; dw ; fu,P ; fy,P ; hP ; hp ; kser ; p3 ; rP ; tf,P ; tp ; tw ; tw,P ; βw ; γM3,ser ; γMu",
+    "joint par éclisses": POUTRES + " ; "
+        "E ; MEd ; bp ; bp,i ; e1,b ; e2 ; e2,b ; fy,nom ; g ; hp ; kELS ; n ; n2 ; ns ; ntrous ; p2 ; rangées du bloc ; tfo ; tp ; tp,i ; tw ; w ; "
+        "x ; y ; γM1 ; γM3,ser",
+    "pied de poteau (vérification complète)": PIEDS + " ; "
+        "Lc ; NRk,s ; VRk,s ; b ; dh ; h ; hef ; tf ; tw ; wx ; wy ; x1 ; x2 ; xmax ; y1 ; y2 ; ymax ; ymin ; βw ; γMc ; η1 ; η2 ; τRk ; τRk,ucr",
+    "pied de poteau (calcul manuel)": PIEDS + " ; "
+        "L ; b2 ; b3 ; d0 ; h2 ; h3 ; ny ; x3 ; x4 ; xN ; xa ; xc ; y3 ; yN ; ya ; yc",
+    "choix de profilé": "14 ; 2·t ; 33 ; 396 ; 42 ; 456 ; 50 ; 72 ; 9 ; A ; Av ; Av,z ; C1 ; C2 ; C3 ; Cd ; Cy ; E ; F ; G ; It ; Iw ; Iy ; Iz ; "
+                        "Iω ; L ; LT ; Lcr,y ; Lcr,z ; Ld ; M ; Mcr,0 ; Mcr,c ; My ; My,Ed ; My|max ; Mz ; N ; NEd ; P ; R ; V ; Vz ; Wel,y ; "
+                        "Wel,z ; Wpl ; Wpl,y ; Wpl,z ; Wy ; Wz ; a ; b ; b1 ; b2 ; bf ; bs ; c ; cf ; chanfrein ; cw ; d ; f ; fy ; fy,d ; "
+                        "fy,f1 ; fy,p ; fy,w ; h ; hw ; iy ; iz ; kz ; kω ; l ; n ; nf ; nw ; q ; r ; s ; ss ; t ; t1 ; t2 ; tc ; tf ; ts ; tt ; "
+                        "tw ; u ; x′ ; y ; z ; zg ; zj ; α ; αLT ; β ; γ ; γM0 ; γM1 ; η ; λcr ; λ̄LT,0 ; ψy",
+    "soudures": "FX ; FY ; FZ ; Fn ; Fu ; Fx ; Fy ; Fz ; Leff ; Lj ; MX,R ; MY,R ; MZ,R ; Mn,R ; Mu,R ; Mx,R ; My,R ; Mz,R ; X1 ; X2 ; Y1 ; Y2 ; "
+                "a ; dx ; dy ; eX ; eY ; eZ ; en ; eu ; ex ; ey ; ez ; fu ; fy ; fz ; g ; k ; n ; nX ; nY ; nZ ; nn ; nu ; nx ; ny ; nz ; tX ; "
+                "tY ; tZ ; tn ; tu ; tx ; ty ; tz ; x ; xR − xG ; xm ; y ; yR − yG ; ym ; zR − zG ; βw ; γF ; γM0 ; γM2",
+}
+# … parmi elles, les efforts d'une barre : saisis s'ils sont imposés ; sinon calculés, chacun à sa ligne, sauf les valeurs par cas d'une barre
+# hyperstatique (la légende du chapitre dit l'équation qui les donne)
+EFFORTS = {"imposés": "My ; My,Ed ; Mz ; NEd ; P ; Vz", "isostatique": "F ; N ; P", "hyperstatique": "F ; M ; N ; R ; V ; f"}
+NOTES_7 = {}
+for nom, f_ in [*((n_, lambda R, DV=DV: chapitres_as(DV, R)) for n_, DV, _c in VARIANTES), ("choix de profilé", chapitres_pr),
+                ("soudures", chapitres_so)]:
+    notes = NOTES_7[nom] = [(nc, f_(R)) for nc, R in TOUS[nom] if R.checks]
+    EV.verifier_lignes(nom, [(nc, "sans verdict", s_) for nc, x in notes for s_ in x[0] + x[3]], chk, ECHANTILLON)
+    manques = [(nc, *m) for nc, x in notes for m in EV.sans_ligne(imprime(*x))]
+    donnees = set(DONNEES[nom].split(" ; "))
+    sans = sorted({m[2] for m in manques} ^ donnees)
+    chk(f"{nom} : chaque valeur qu'un calcul reprend a sa ligne, imprimée avant lui ({len(notes)} notes) ; seules les données nommées n'en "
+        f"ont pas ({len(donnees)})", not sans, [next((m for m in manques if m[2] == n_), (n_, "donnée qu'aucun calcul ne lit")) for n_ in sans][:6])
+
+natures = {n_: set() for n_ in EFFORTS}
+for (nc, x), R in zip(NOTES_7["choix de profilé"], [R for _n, R in TOUS["choix de profilé"] if R.checks]):
+    st_ = DE_PR.efforts(R)[2]
+    natures["imposés" if st_ is None else "isostatique" if st_.isostatique else "hyperstatique"] |= {m[1] for m in EV.sans_ligne(imprime(*x))}
+efforts_ = set(" ; ".join(EFFORTS.values()).split(" ; "))
+chk("choix de profilé : chaque réaction, moment, effort tranchant et flèche d'une barre isostatique a sa ligne ; un effort nul est dit, avec sa raison",
+    {n_: natures[n_] & efforts_ for n_ in EFFORTS} == {n_: set(t.split(" ; ")) for n_, t in EFFORTS.items()},
+    {n_: sorted((natures[n_] & efforts_) ^ set(t.split(" ; "))) for n_, t in EFFORTS.items()})
+# une ligne oubliée, une vérification imprimée avant celle qu'elle reprend : le contrôle les voit
+vues_, envers_ = {}, set()
+for nom, notes in NOTES_7.items():
+    donnees = set(DONNEES[nom].split(" ; "))
+    page = imprime(*notes[0][1])
+    vues_[nom] = sum(bool({m[1] for m in EV.sans_ligne(page[:k] + page[k + 1:])} - donnees) for k, s_ in enumerate(page) if isinstance(s_, D.Sub))
+    envers_ |= {nom for _nc, x in notes if {m[1] for m in EV.sans_ligne(imprime(*x, sens=-1))} - donnees}
+chk("… une seule ligne de calcul retirée d'une note : le contrôle la voit manquer (au moins quinze lignes de chaque note) ; les vérifications "
+    "imprimées dans l'ordre inverse : il le voit aussi, sauf aux soudures (aucune n'y reprend une autre)",
+    min(vues_.values()) >= 15 and set(NOTES_7) - envers_ == {"soudures"}, (vues_, sorted(set(NOTES_7) - envers_)))
 
 print("\n=== 4. Évaluateur : il lit ce que le lecteur lit ===")
 EV.lire(chk)

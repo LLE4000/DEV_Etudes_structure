@@ -231,7 +231,8 @@ def _prefixe(nom: str, h: str) -> str:
 
 
 def _elancement(el: Dict, h: str) -> str:
-    """L'hypothèse ``h`` de l'âme (« hw/tw = 38,5 ≤ 72·ε/η = 58,6 »), ses deux rapports calculés (``ec3_ame.elancement``)."""
+    """L'hypothèse ``h`` de l'âme (« hw/tw = 38,5 ≤ 72·ε/η = 58,6 »), ses deux rapports calculés (``ec3_ame.elancement``) ; sur une ligne."""
+    h = h.replace("pas de voilement par cisaillement à vérifier", "pas de voilement par cisaillement")
     s, P_ = MO.section_de(el), PA.jeu(el["parametres"])
     fy, fyw, _source = AM._fy(el, s)
     e = EA.elancement(s, fy, P_, fy_ame=fyw)

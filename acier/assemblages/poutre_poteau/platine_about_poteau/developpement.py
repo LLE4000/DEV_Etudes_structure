@@ -91,7 +91,7 @@ def _tfP(R, c):
 
 def _twtP(R, c):
     f, g = _f_g(R)
-    lignes = [B.reprise_beff(R.beff_P),
+    lignes = [B.reprise("beff,t,wc = Σleff,1", R.beff_P, "mm", "tfP"),
               Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", R.omega_P), beff=("beff,t,wc", R.beff_P),
                                                          tw=("tw,P", R.tw_P), f=f, g=g), c.Rd, "kN")]
     ou = "Âme du poteau sous les boulons tendus ; ω = 1, sans moment d'étage (interprétation de la méthode)"

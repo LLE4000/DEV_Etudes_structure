@@ -129,13 +129,13 @@ def tranchant(R, t, nom, en=False, part=True):
     T·r/Σr² autour du centre du groupe. ``part`` : la part de V à écrire (sinon celle du chapitre « Cisaillement »)."""
     u, (T, gx, gy), (_l, VEd), q, n = R.u, _torsion(R), _v_ed(R), ",EN" if en else "", R.n_t
     frotte = not en and R.Ff_Rd > 0
-    v1 = (max(0.0, VEd[1] - kn(R.Ff_Rd)) if frotte else VEd[1]) / n
+    v1, q1 = (max(0.0, VEd[1] - kn(R.Ff_Rd)) if frotte else VEd[1]) / n, q if R.Ff_Rd > 0 else ""      # (sans frottement : la même part)
     g1 = ("max(0, V - Ff)" if frotte else "V") + (f"/{n}" if n > 1 else "")
-    v = dict(V=VEd, Ff=("Ff,Rd", kn(R.Ff_Rd)), V1=("V1" + q, v1), Vx=("Vx,Ed", u.Vx_Ed), Vy=("Vy,Ed", u.Vy_Ed), T=T, S=("Σr²", _sr2(R)),
+    v = dict(V=VEd, Ff=("Ff,Rd", kn(R.Ff_Rd)), V1=("V1" + q1, v1), Vx=("Vx,Ed", u.Vx_Ed), Vy=("Vy,Ed", u.Vy_Ed), T=T, S=("Σr²", _sr2(R)),
              x=("x", t["x"]), y=("y", t["y"]), gx=("xG", gx), gy=("yG", gy))
     if abs(T[1]) <= 1e-12:
         return [AP.ecrit(nom, g1, v, v1, "kN")]
-    lignes, carres = [AP.ecrit("V1" + q, g1, v, v1, "kN")] if part and VEd[1] else [], []
+    lignes, carres = [AP.ecrit("V1" + q1, g1, v, v1, "kN")] if part and VEd[1] else [], []
     for a, b, signe, V, c in (("x", "y", -1, u.Vx_Ed, gy), ("y", "x", 1, u.Vy_Ed, gx)):
         g = ("V1*V" + a + "/V" if u.Vx_Ed and u.Vy_Ed else "V1" if V > 0 else "-V1") if V and v1 else ""
         r = t[b] - c

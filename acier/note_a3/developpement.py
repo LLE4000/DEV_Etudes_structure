@@ -401,7 +401,7 @@ def _sep(t):
 # joint par éclisses et le pied de poteau écrivaient « MPa » sous un chapitre des limites en N/mm²) — 1 MPa = 1 N/mm²,
 # seul le mot change ; les moments en « kNm », comme les notes du bureau (décision du propriétaire du 13/12/2026, pour
 # toutes les notes acier ; les écrans gardent « kN·m »)
-UNITES_A3 = {"MPa": "N/mm²", "kN·m": "kNm"}
+UNITES_A3 = {"MPa": "N/mm²", "kN·m": "kNm", "kN·m²": "kNm²"}
 # une unité de ``UNITES_A3`` dans une phrase : le mot entier (« kN·m/m » oui, « kN·mm » non)
 _MOT_UNITE = r"(?<![\w·/]){}(?![\w²³])"
 

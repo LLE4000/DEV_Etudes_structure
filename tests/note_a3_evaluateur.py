@@ -18,6 +18,9 @@ soudures au lot suivant) :
   épaisseur ne satisfait n'a pas de nombre à remplacer), chaque valeur remplacée évaluée redonne le résultat, un
   symbole repris porte la valeur imprimée par sa propre ligne ;
 - ``verifier_limites(nom, limites, cas, chk)`` : chaque limite évaluée redonne la sienne ;
+- ``verifier_lignes(nom, lignes, chk)`` : de même, les lignes hors d'une vérification (un effort, une distance, un groupe) ;
+- ``sans_ligne(imprime, donnees)`` : ce qu'un calcul reprend sans que la note l'ait écrit AVANT lui (``en_ordre(dev)`` : ce
+  qu'un développement imprime, dans l'ordre) — « chaque calcul a sa ligne » (02/01/2027) ;
 - ``lire(chk)`` : l'évaluateur lit ce que le lecteur lit (quelques écritures connues) ;
 - ``mutations(echantillon, chk)`` : une substitution faussée d'un chiffre — le premier du nombre le plus influent —
   et un résultat faussé de son premier chiffre rougissent ; ``rougit(s)`` : la preuve d'une substitution donnée
@@ -326,6 +329,77 @@ def verifier_tableaux(nom, tableaux, chk, moteur=None, echantillon=None):
     if moteur is not None:
         chk(f"{nom} : chaque case qui est une grandeur du moteur la porte à l'identique", not fautes["moteur"],
             fautes["moteur"][:3])
+    return n
+
+
+# ------------------------------------------------------------ chaque calcul a sa ligne, imprimée avant lui (02/01/2027)
+def en_ordre(dev):
+    """Ce qu'un développement imprime, dans l'ordre : ses lignes de calcul (les cases d'un tableau de directions comprises),
+    ses phrases, sa dernière ligne."""
+    for x in dev.lignes:
+        yield from ([c for _sym, *cases in x.lignes for c in cases if c is not None] if isinstance(x, D.Directions) else [x])
+    yield from (dev.fin.ed, dev.fin.rd, dev.fin.eta)
+
+
+def _nu(sym):
+    """Le nom seul : « |My| », « −kb », « Fb,hor,Rd (plat) »."""
+    return sym.strip("|−").replace("_", "").split(" (")[0]
+
+
+def _tableau_dit(t):
+    """Ce qu'un tableau dit : ses titres (« x = −200 »), « T = 26,73 » (le nom de la colonne, ou du coin d'une matrice), « T1 = 26,73 »
+    à la ligne 1, « ΣT = 28,88 » au bout de la sienne."""
+    noms = [_nu(e) for e in t.entetes]
+    return [*t.entetes] + [q for L in t.lignes for q in (L[0], f"{L[0]} = {L[-1]}", *(f"{noms[0]} = {c}" for c in L[1:]), *(
+        f"{n}{k} = {c}" for n, c in zip(noms, L) for k in ("", L[0])))]
+
+
+def _dit(nom, v, textes):
+    """Un texte dit-il « nom = v », à sa dernière décimale et au signe près, même au bout d'une égalité (« Npl,Rd = Nc,Rd = 1 835 kN ») ?"""
+    lu = re.compile(rf"(?<![\w,·]){re.escape(nom)}(?: = [^ ;·]+)* = ([−-]?)(\d[\d\u202f]*(?:,\d+)?|∞)")
+    return any(arrondi_de(m.group(2), abs(v)) if isinstance(v, (int, float)) and math.isfinite(v) else m.group(2) == terme(("", v))
+               for t in textes for m in lu.finditer(t))
+
+
+def sans_ligne(imprime, donnees=()):
+    """Les valeurs qu'un calcul reprend sans que rien, AVANT lui, ne les écrive : ``imprime``, ce que la note imprime dans l'ordre (une
+    ligne de calcul, une phrase, un tableau, un couple (nom, valeur) déjà écrit) ; ``donnees``, les noms des données. Une valeur est
+    écrite par la ligne qui porte son nom, par le taux d'une vérification (« ηM ») ou par une phrase qui la nomme. Rend
+    [(la ligne, le nom, la valeur)]."""
+    ecrits, textes, out = {}, [], []
+    for x in imprime:
+        if isinstance(x, D.Sub):
+            for sym, v, *_ in x.vals.values() if x.template else ():
+                n = _nu(sym)
+                if n not in donnees and not any(a == v or isinstance(v, (int, float)) and isinstance(a, (int, float)) and math.isclose(
+                        abs(a), abs(v), rel_tol=1e-9, abs_tol=1e-9) for k in {n, "η" if n[:1] == "η" else n} for a in ecrits.get(k, ())) \
+                        and not _dit(n, v, textes):
+                    out.append((x.nom, n, v))
+            x = x.nom, x.res
+        if isinstance(x, tuple):
+            ecrits.setdefault(_nu(x[0]), []).append(x[1])
+        else:
+            textes += _tableau_dit(x) if hasattr(x, "entetes") else [x if isinstance(x, str) else getattr(x, "texte", "")]
+    return out
+
+
+def verifier_lignes(nom, lignes, chk, echantillon=None):
+    """Des lignes de calcul hors d'une vérification (un effort, une distance, un groupe, la flexion d'un joint) : ``lignes``, [(cas, lieu,
+    ligne)] ; chaque valeur remplacée, évaluée, redonne le résultat. Les lignes prouvées vont dans ``echantillon`` (pour ``mutations`` ; un
+    résultat nul n'y montrerait pas un premier chiffre faussé)."""
+    n, faux = 0, []
+    for nc, lieu, s in lignes:
+        g, m, r = D.colonnes(s) if isinstance(s, D.Sub) and s.template and mesurable(s) else ("", "", "")
+        if not m:
+            continue
+        e = Expression(m)
+        tol = tolerance(s, e)
+        n += 1
+        if abs(e.valeur() - s.res) > tol:
+            faux.append(f"{nc}/{lieu} : {g} {m} {r}")
+        elif s.res != 0 and echantillon is not None:
+            echantillon.append((nom, nc, lieu, s, e, tol))
+    chk(f"{nom} : chaque valeur remplacée des chapitres sans verdict, évaluée, redonne le résultat du moteur ({n} substitutions)", not faux, faux[:4])
     return n
 
 

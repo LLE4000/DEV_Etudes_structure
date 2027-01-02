@@ -174,7 +174,8 @@ def limites(lims, formules=True, **mise):
     « 355,0 ») ; l'unité dans l'en-tête quand toutes la partagent. Deux pièces dont les lignes sont IDENTIQUES
     (même usage, même calcul, même valeur : deux pièces de la même nuance et de la même classe d'épaisseur) n'en
     impriment qu'une fois, sous leurs deux noms (``SEP_PIECES``) — une information à un seul endroit. ``formules`` faux : la formule
-    est dans le nom de la pièce, le calcul n'écrit que ses valeurs (les efforts d'une barre). ``mise`` : la mise en forme du tableau
+    est dans le nom de la pièce, le calcul n'écrit que ses valeurs (les efforts d'une barre ; sans calcul, le nom de la ligne dit d'où vient
+    la sienne). ``mise`` : la mise en forme du tableau
     (``page.Limites`` : « tete », « colonnes »)."""
     pieces, unites = [], set()
     for L in lims:
@@ -183,7 +184,7 @@ def limites(lims, formules=True, **mise):
         unites.add(un)
         if not pieces or pieces[-1][0] != L.piece:
             pieces.append((L.piece, []))
-        pieces[-1][1].append((L.usage, ((g + " " + m) if formules else m).strip().removeprefix("= "), num, un))
+        pieces[-1][1].append((L.usage, ((g + " " + m) if formules or not m else m).strip().removeprefix("= "), num, un))
     commune = unites.pop() if len(unites) == 1 else ""
     reunies = []
     for p, us in pieces:

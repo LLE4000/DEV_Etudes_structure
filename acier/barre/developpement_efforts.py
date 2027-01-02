@@ -11,31 +11,44 @@ relit (tests/test_note_a3_substitutions.py).
 - une barre HYPERSTATIQUE (travées continues, encastrements) : la valeur de chaque cas vient du calcul de poutre (``rdm/poutres.py`` :
   l'équation des trois moments), la combinaison est écrite ;
 - la flèche : celle de chaque cas — sa formule quand c'est un cas d'école lu à son maximum —, puis leur somme."""
+import re
 from dataclasses import dataclass, field
 from itertools import count
 from typing import Dict, List, Optional, Tuple
 
 from acier import ecriture as EC
-from acier.note_a3.developpement import Limite, Sub, colonnes
+from acier.note_a3.developpement import Limite, Sub, colonnes, juste
 from rdm import poutres as PO
 from . import combinaisons as CO
+from . import developpement_grandeurs as DG
 from . import dispositions as DI
 from . import moteur as MO
 from . import parametres as PA
 from . import statique as ST
+from .resultat import fr
 
 EPS = 1e-9
 # le symbole du moteur → la grandeur à écrire : un moment, un effort tranchant, une force sur l'âme, un effort normal, une flèche
 GENRES = {"M_y": "M", "M_Ed": "M", "|M_y|max": "M", "M_y,Ed": "M", "V_z": "V", "V_Ed": "V", "V_z,Ed": "V", "F_Ed": "F", "N_Ed": "N",
           "P": "N", "δ": "f"}
-TITRES = {"R": "Réaction en {}", "M": "Moment à x = {} m", "V": "Effort tranchant à x = {} m", "F": "Force à x = {} m",
-          "N": "Effort normal", "f": "Flèche à x = {} m"}
+TITRES = {"R": "Réaction en", "M": "Moment à x =", "V": "Effort tranchant à x =", "F": "Force à x =", "N": "Effort normal", "f": "Flèche à x ="}
+# … et ce qu'on dit d'un effort nul dans toute la barre
+NULS = (("N", "sans charge axiale", ("P", "N_Ed")), ("Mz", "sans charge latérale", ("M_z", "M_z,Ed")), ("My", "", ("M_y", "M_Ed", "M_y,Ed")))
 UNITES = {"M": "kN·m", "f": "mm"}
 METHODE_SERVICE = "historique"
-# les cas d'école dont la flèche se lit à son maximum (``rdm.poutres.cas_ecole``) : (la formule écrite, son gabarit)
-FLECHES = {"appuis_q": ("5·q·L⁴/(384·E·I)", "5*{q}*{L}**4*1e3/(384*{EI})"), "appuis_P_milieu": ("P·L³/(48·E·I)", "{q}*{L}**3*1e3/(48*{EI})"),
-           "console_q": ("q·L⁴/(8·E·I)", "{q}*{L}**4*1e3/(8*{EI})"), "console_P": ("P·L³/(3·E·I)", "{q}*{L}**3*1e3/(3*{EI})"),
-           "bi_enc_q": ("q·L⁴/(384·E·I)", "{q}*{L}**4*1e3/(384*{EI})"), "bi_enc_P_milieu": ("P·L³/(192·E·I)", "{q}*{L}**3*1e3/(192*{EI})")}
+# la flèche d'une charge, (la formule écrite, son gabarit) : celle d'un cas d'école à son maximum (``rdm.poutres.cas_ecole``) ; sinon, d'une barre
+# sur deux appuis, celle d'une charge quelconque à l'abscisse x, et d'une console, celle de son bout libre
+FLECHES = {"appuis_q": ("5·q·L⁴/(384·E·I)", "5*Q*L**4*1e3/(384*EI)"), "appuis_P_milieu": ("P·L³/(48·E·I)", "Q*L**3*1e3/(48*EI)"),
+           "console_q": ("q·L⁴/(8·E·I)", "Q*L**4*1e3/(8*EI)"), "console_P": ("P·L³/(3·E·I)", "Q*L**3*1e3/(3*EI)"),
+           "bi_enc_q": ("q·L⁴/(384·E·I)", "Q*L**4*1e3/(384*EI)"), "bi_enc_P_milieu": ("P·L³/(192·E·I)", "Q*L**3*1e3/(192*EI)"),
+           "q_x": ("q·x·(L³ − 2·L·x² + x³)/(24·E·I)", "Q*X*(L**3 - 2*L*X**2 + X**3)*1e3/(24*EI)"),
+           "P_x": ("P·a·x′·(L² − a² − x′²)/(6·L·E·I)", "Q*A*X*(L**2 - A**2 - X**2)*1e3/(6*L*EI)"),
+           "q_b": ("q·b²·x′·(2·(L² − x′²) − b²)/(24·L·E·I)", "Q*B**2*X*(2*(L**2 - X**2) - B**2)*1e3/(24*L*EI)"),
+           "q_ab": ("q·x′·(2·(b² − a²)·(L² − x′²) − b⁴ + a⁴)/(24·L·E·I)", "Q*X*(2*(B**2 - A**2)*(L**2 - X**2) - B**4 + A**4)*1e3/(24*L*EI)"),
+           "console_P_a": ("P·a²·(3·L − a)/(6·E·I)", "Q*A**2*(3*L - A)*1e3/(6*EI)"),
+           "console_q_ab": ("q·(4·L·(b³ − a³) − b⁴ + a⁴)/(24·E·I)", "Q*(4*L*(B**3 - A**3) - B**4 + A**4)*1e3/(24*EI)")}
+LEGENDE_FLECHE = "Flèche : a et b, de la charge à l'appui de son côté ; x′, de la section à l'autre appui."
+INTEGREE = "double intégration de M/(E·I)"
 
 
 @dataclass
@@ -81,8 +94,8 @@ class Somme:
         """Une valeur seule, sans opération : rien à calculer."""
         return self.gabarit.lstrip("-").isidentifier()
 
-    def sub(self, res, unite, autour="{}") -> Sub:
-        return Sub("", autour.format(self.gabarit) if self.gabarit else None, self.vals, res, unite)
+    def sub(self, res, unite, avant="", apres="") -> Sub:
+        return Sub("", avant + self.gabarit + apres if self.gabarit else None, self.vals, res, unite)
 
 
 def _donnee(sym: str, v: float) -> tuple:
@@ -206,7 +219,7 @@ class Statique:
             if not S.gabarit:
                 return None
             L = S.nom(("L", self.b["travees"][0]))
-            return S.sub(val, "kN", ("({})/" if " " in S.gabarit else "{}/") + L)
+            return S.sub(val, "kN", *(("(", ")/" + L) if " " in S.gabarit else ("", "/" + L)))
         if genre == "N":
             if not self.cas[i].get("suit_le_sens") or not val:
                 return None
@@ -236,17 +249,37 @@ class Statique:
         """Le cas d'école d'UNE charge de la barre (``rdm.poutres.cas_ecole``), ou None."""
         return PO.cas_ecole(PO.resoudre(self.b["modele"], self.b["travees"], [dict(ch)], self.EI, debords=tuple((self.b.get("debords") or (0.0, 0.0))[:2])))
 
+    def _formules(self, ch: Dict, x: float) -> List[tuple]:
+        """Les formules de la flèche en ``x`` sous la charge ``ch`` : [(la clé de ``FLECHES``, ses distances)] ; une charge répartie que la
+        section coupe en a deux ; aucune : un couple, une charge triangulaire, un débord, une barre hyperstatique hors de son cas d'école."""
+        ec, L, console = self._ecole(ch), self.L, self.b["modele"] == "console"
+        if ec and ec["cle"] in FLECHES and abs(ec["valeurs"].get("x_f", -1.0) - x) <= 1e-6 and (ec["cle"] != "console_P" or abs(ch["a"] - L) <= EPS):
+            return [(ec["cle"], {})]
+        if not self.isostatique or ch["type"] not in ("P", "q") or any(self.b.get("debords") or ()) or console and abs(x - L) > EPS:
+            return []
+        a, b = ch["a"], ch.get("b")
+        if console:
+            return [("console_P_a", {"A": a}) if ch["type"] == "P" else ("console_q_ab", {"A": a, "B": b})]
+        if ch["type"] == "P":
+            return [("P_x", {"A": a, "X": L - x} if a <= x else {"A": L - a, "X": x})]
+        if a <= EPS and b >= L - EPS:
+            return [("q_x", {"X": x})]
+        cotes = ((a, min(b, x), L - x), (L - b, min(L - a, L - x), x))             # (la part à gauche de la section, vue de A ; à droite, de B)
+        return [("q_b", {"B": v, "X": X}) if u <= EPS else ("q_ab", {"A": u, "B": v, "X": X}) for u, v, X in cotes if v - u > EPS]
+
     def _fleche(self, charges: List[Dict], x: float, val: float) -> Optional[Sub]:
-        """La flèche d'un cas dont chaque charge est un cas d'école lu à son maximum ; None sinon."""
-        S = Somme()
-        for ch in charges:
-            ec = self._ecole(ch)
-            if (not ec or ec["cle"] not in FLECHES or abs(ec["valeurs"].get("x_f", -1.0) - x) > 1e-6
-                    or ec["cle"] == "console_P" and abs(ch["a"] - self.L) > EPS):
-                return None
+        """La flèche d'un cas, charge par charge ; une barre isostatique dont une charge n'a pas de formule : sa valeur, et d'où elle vient."""
+        S, lus = Somme(), [(ch, self._formules(ch, x)) for ch in charges if ch["v"]]
+        for ch, formules in lus:
             q = ("q", abs(ch["v"])) if ch.get("niveau") == ST.GRAVITE else _donnee("q", abs(ch["v"]))
-            S.terme(ch["v"], FLECHES[ec["cle"]][1].format(q=S.nom(q), L=S.nom(("L", self.L)), EI=S.nom(("E·I", self.EI))))
-        return S.sub(val, "mm") if S.gabarit else None
+            for cle, distances in formules:
+                noms = {"Q": S.nom(q), "L": S.nom(("L", self.L)), "EI": S.nom(("E·I", self.EI)),
+                        **{n: S.nom(({"A": "a", "B": "b", "X": "x" if cle == "q_x" else "x′"}[n], d)) for n, d in distances.items()}}
+                S.terme(ch["v"], re.sub(r"\b(Q|L|EI|A|B|X)\b", lambda m: noms[m.group()], FLECHES[cle][1]))
+        s = S.sub(val, "mm")
+        if s.template and all(f for _ch, f in lus) and juste(s):
+            return s
+        return Sub(INTEGREE, None, {}, val, "mm") if self.isostatique and abs(val) > EPS else None
 
     def combinaison(self, C, genre: str, ou, cote: str) -> Sub:
         """« 1,35 × (2,573 + 22,5) + 1,5 × 37,5 » : les cas de même coefficient ensemble ; un cas nul n'y est écrit qu'auprès d'une valeur
@@ -283,7 +316,7 @@ class Statique:
         if genre in "FN":
             return ""
         if genre == "f":
-            lus = {e["cle"] for i in rangs for ch in self.cas[i].get("charges") or [] for e in [self._ecole(ch)] if e and e["cle"] in FLECHES}
+            lus = {cle for i in rangs for ch in self.cas[i].get("charges") or [] for cle, _d in self._formules(ch, ou)}
             return "f = " + " + ".join(formule for cle, (formule, _g) in FLECHES.items() if cle in lus) if lus else "ligne élastique de chaque cas"
         if not self.isostatique:
             return ""
@@ -349,7 +382,7 @@ def efforts(R, fl: Optional[Dict] = None) -> Tuple[List[Effort], Dict, Optional[
         rangs = sorted({i for C in [*cs.values(), *pour] for i, f in enumerate(C.facteurs) if f})
         # (deux sections voisines que l'écriture des abscisses confondrait : leurs abscisses au millimètre)
         pareils = [o for g, o, _c in besoins if g == genre and genre not in "RN" and m(o) == m(ou)]
-        titre = TITRES[genre].format(st.appuis[ou]["nom"] if genre == "R" else m(ou) if len(set(pareils)) < 2 else EC.signe(f"{ou:.3f}".replace(".", ",")))
+        titre = TITRES[genre] + (f" {st.appuis[ou]['nom']}" if genre == "R" else "" if genre == "N" else f" {m(ou) if len(set(pareils)) < 2 else fr(ou, 3)} m")
         if genre == "N" and len({o for g, o, _c in besoins if g == "N"}) > 1:
             titre += f" à x = {m(ou)} m"
         e = Effort(titre + (", effort tranchant à l'appui" if au_v else ""), st.formule(genre, ou, cote, rangs))
@@ -386,9 +419,26 @@ def _reunir(out: List[Effort]) -> List[Effort]:
     return vues
 
 
+def nuls(R, st: Statique) -> str:
+    """Les efforts nuls qu'un calcul de la note reprend, et pourquoi : « N = 0, sans charge axiale ; My = 0 à x = 0,00 m. » ; « » : aucun."""
+    from api_web.profil_mots import m
+    lus = [(t["symbole"], c.v.get("x")) for c in R.checks if c.active for f in c.blocs for t in f["termes"] if t["valeur"] == 0]
+    lus += [(t["symbole"], None) for f in (DG.elastique(R) or ("", []))[1] for t in f["termes"] if t["valeur"] == 0]
+    axial = any(abs(C.N_en(x)) > EPS for cs in st.combs.values() for C in cs.values() for x in [0.0, *C.bornes_N])
+    out = []
+    for nom, raison, symboles in NULS:
+        lieux = [x for s, x in lus if s in symboles]
+        raison = "" if nom == "N" and axial else raison
+        ou = " et ".join(m(x) + " m" for x in sorted({x for x in lieux if x is not None}))
+        if lieux and (raison or ou):
+            out.append(f"{nom} = 0" + (f", {raison}" if raison else f" à x = {ou}"))
+    return " ; ".join(out) + "." if out else ""
+
+
 def limites(R, fl: Optional[Dict] = None) -> Tuple[List[Limite], str]:
     """(les lignes du tableau « Efforts et flèche » : une ``Limite`` par ligne de calcul, sous le nom et la formule de sa grandeur ; la phrase
-    qui dit d'où viennent les valeurs)."""
+    qui dit d'où viennent les valeurs, et les efforts nuls)."""
     es, _ecrits, st = efforts(R, fl)
     return ([Limite(e.titre + (" : " + e.formule if e.formule else ""), n, s) for e in es for n, s in e.lignes],
-            next((t for k, t in LEGENDES if st and k == st.b["modele"]), ""))
+            " ".join(t for t in (next((t for k, t in LEGENDES if st and k == st.b["modele"]), ""),
+                                 LEGENDE_FLECHE if any("x′" in e.formule for e in es) else "", nuls(R, st) if st else "") if t))

@@ -220,7 +220,7 @@ def _twtP(R, c):
     u = R.u
     f = ("fu,P", R.fu_P) if R.tying else ("fy,P", R.fy_P)
     g = _gB(R) if R.tying else ("γM0", u.gamma_M0)
-    lignes = [B.reprise_beff(R.leff1_P),
+    lignes = [B.reprise("beff,t,wc = Σleff,1", R.leff1_P, "mm", "tfP"),
               Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", 1), beff=("beff,t,wc", R.leff1_P), tw=("tw,P", R.tw_P), f=f,
                                                          g=g), c.Rd, "kN"),
               FAMILLE.effort_T(R, c)]
