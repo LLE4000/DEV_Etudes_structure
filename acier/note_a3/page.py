@@ -192,7 +192,7 @@ class Page:
     recap: Tableau                                       # le récapitulatif (une ligne par vérification, dans l'ordre)
     recap_fin: Sequence[Tuple]                           # lignes de fin : (texte, verdict ou None[, numéro])
     pied: Sequence[str]
-    num_recap: int = 0                                   # le numéro du récapitulatif (le dernier chapitre)
+    num_recap: int = 0                                   # le numéro du récapitulatif (le dernier chapitre ; à la synthèse, aucun)
     doc: dict = field(default_factory=dict)              # bureau, date, indice, projet, partie (page de suite)
     synthese: bool = False                               # la première page qui suffit (``synthese``, 02/01/2027)
     donnees: Sequence[Tuple[str, str]] = ()              # son tableau des données, sous le dessin : (libellé, valeur)

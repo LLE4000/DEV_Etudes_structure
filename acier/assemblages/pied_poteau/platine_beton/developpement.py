@@ -17,7 +17,8 @@ COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur, tenues pa
   d'une section au nu — tenus par m, ex, elat, s et Σleff ;
 - les cordons (``composants.cordons``) : les coordonnées du point retenu, l'aire des cordons parallèles à l'effort — tenues
   par σn et τ∥ ; leurs aires et leurs inerties en formules fermées — tenues par Aw, Iw,x et Iw,y ;
-- Wpl du poteau (``composants.inertie_wpl``) — tenu par Fc,fc,Rd."""
+- Wpl du poteau (``composants.inertie_wpl``) — tenu par Fc,fc,Rd ;
+- la rigidité du pied (``composants.rigidite``) : zC,x et Ic — tenus par z, Sj,ini et le seuil."""
 import math
 
 from acier.note_a3 import developpement as D

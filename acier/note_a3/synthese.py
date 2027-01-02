@@ -15,8 +15,9 @@ sur l'avis du même jour et son plan commun) : on lit la note dans l'ordre, et l
 
 Le détail des autres vérifications suit aussitôt, chaque calcul avant celui qui le reprend (``composer.ranger``), et continue dans la
 colonne et sur la page suivantes (le propriétaire, le même jour : « il n'y a pas le détail de toutes les lignes de calcul ») : un
-chapitre qui n'y tient plus se coupe entre deux lignes plutôt que de laisser un grand blanc (``couler``). Rien n'est recalculé ni
-retiré ; sans les taux, ni barre ni pourcentage. Une note qui ne demande pas ``synthese`` est inchangée."""
+chapitre qui n'y tient plus se coupe entre deux lignes plutôt que de laisser un grand blanc (``couler``). « Pour information », en
+fin de note, porte le calcul des valeurs que la conclusion cite sans vérification (``composer.informations``). Rien n'est recalculé
+ni retiré ; sans les taux, ni barre ni pourcentage. Une note qui ne demande pas ``synthese`` est inchangée."""
 from dataclasses import replace
 
 from ndc_pdf.kit import mix

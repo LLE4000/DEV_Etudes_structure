@@ -328,11 +328,11 @@ def page(cas: Dict, res: Dict, sc: Dict, doc_meta: Dict, forme: int = 0) -> Page
     R = replace(DV.resultat(cas, res, NC.charge_posee(cas)), forme=forme)
     gr = groupes(R, sans)
     ch = [x for b in chapitres(R, sans) for x in (_couper(b) if forme >= 2 else [b])]
-    n_recap = CO.numeroter(ch, gr, synthese=True)
+    CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
     nom = str(cas.get("nom") or "")
     return Page(
         titre=f"{TITRE} — {nom}" if nom else TITRE, bandeau=bandeau(R, doc_meta, sans), conclusion=conclusion(R, sans),
         vues=VU.vues(sc, not sans, R), dessinateur=VU.dessinateur(), hypotheses=[ST.masquer(h, sans) for h in hypotheses(R)], chapitres=ch,
-        groupes=gr, recap=CO.recap(gr, sans, synthese=True), recap_fin=recap_fin(R, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,
-        doc=doc_meta, synthese=True, donnees=[(lib, ST.masquer(v, sans)) for lib, v in donnees(cas, res)])
+        groupes=gr, recap=CO.recap(gr, sans, synthese=True), recap_fin=recap_fin(R, sans), pied=[REFERENCES, NOTATIONS], doc=doc_meta,
+        synthese=True, donnees=[(lib, ST.masquer(v, sans)) for lib, v in donnees(cas, res)])

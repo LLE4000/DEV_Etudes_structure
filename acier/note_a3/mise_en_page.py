@@ -24,7 +24,8 @@ La page 1 (décisions du propriétaire du 10/12/2026 et du 12/12/2026) :
 AUCUNE vérification n'est retirée faute de place : un chapitre qui ne tient plus passe à la colonne suivante, puis à
 une page de SUITE — SANS colonne grise (décision du 12/12/2026 : « sur la première page il y a toujours le cadre gris,
 mais on n'est pas obligé de l'avoir sur les pages 2, 3, 4 »), trois colonnes de calcul encadrées sur toute la largeur,
-la numérotation continue. Un chapitre n'est jamais coupé ; le récapitulatif, un tableau, CONTINUE dans la colonne
+la numérotation continue. Un chapitre n'est jamais coupé (sauf à la synthèse, entre deux lignes, plutôt que de laisser un
+grand blanc : ``synthese.couler``) ; le récapitulatif, un tableau, CONTINUE dans la colonne
 suivante (« Récapitulatif (suite) ») plutôt que de laisser un blanc. Aucune page de calcul n'est réduite à quelques
 lignes (``ranger`` : la mise en page se resserre — les espaces seulement, et depuis le 14/12/2026 juste de ce qu'il
 faut — quand cela retire une dernière page presque vide, sinon le récapitulatif passe entier sur la dernière page). La
@@ -41,7 +42,6 @@ Ce qui a été imprimé est relevé, pour les tests : ``blocs_imprimes`` (les v�
 ``limites_imprimees``, ``dessins_poses``, ``colonne_grise``, ``disposition`` (par page : la colonne grise, les cadres
 de calcul) et ``conclusion_posee`` (page, colonne).
 """
-import dataclasses
 
 from ndc_pdf.kit import Frame, ecart_col, mix
 from ndc_pdf import releve_textes as RT
@@ -710,6 +710,11 @@ class NoteA3:
         xs, w_c = colonnes_calcul(W)
         frames = self._cadres(top, xs, w_c)
         self._pied(d)
+        if P.synthese:                   # (02/01/2027) la première page qui suffit : ``acier/note_a3/synthese.py``
+            self._colonne = len(frames)
+            self._conclure(d, frames[-1])
+            SY.couler(self, d)
+            return self.warnings
         # le flux : les premiers chapitres (limites, pinces), les hypothèses que la colonne grise n'a pas gardées,
         # puis les groupes et leurs vérifications, le récapitulatif — un chapitre n'est jamais coupé, jamais retiré
         flux = [("bloc", b, None) for b in P.chapitres]
@@ -719,11 +724,6 @@ class NoteA3:
             flux.append(("groupe", g.titre))
             flux += [("bloc", b, g.titre) for b in g.blocs]
         flux.append(("recap", 0))
-        if P.synthese:                   # (02/01/2027) la première page qui suffit : ``acier/note_a3/synthese.py``
-            self._colonne = len(frames)
-            self._conclure(d, frames[-1])
-            SY.couler(self, d)
-            return self.warnings
         i = 0
         fr = frames[0]
         self._colonne = 1
@@ -733,12 +733,6 @@ class NoteA3:
             h = self._hauteur(d, fr, quoi)
             if quoi[0] == "groupe" and k + 1 < len(flux):
                 h += self._hauteur(d, fr, flux[k + 1])      # un titre de groupe reste avec son premier chapitre
-            seul = _sans_dessin(quoi[1]) if quoi[0] == "bloc" and not fr.fits(h) and fr.y < fr.top - 8 else None
-            if seul is not None and fr.fits(self._hauteur(d, fr, ("bloc", seul, quoi[2]))):
-                # (NA5 4/4) le chapitre tient sans son dessin « flottant » : posé ici, le dessin le suit (page.Figure)
-                fig = next(x for x in quoi[1].lignes if isinstance(x, Figure) and x.flottante)
-                flux[k:k + 1] = [("bloc", seul, quoi[2]), ("figure", fig, quoi[2], quoi[1])]
-                continue
             if not fr.fits(h) and fr.y < fr.top - 8:
                 coupable = quoi[0] == "recap" and not (self.recap_entier and i + 1 >= len(frames))
                 b = self._recap_coupe(d, fr, quoi[1]) if coupable else None
@@ -751,7 +745,7 @@ class NoteA3:
                     frames, i = self._page_de_suite(d), 0
                 fr = frames[i]
                 self._colonne = i + (1 if self.pages == 1 else 0)
-                if quoi[0] in ("bloc", "figure") and quoi[2]:
+                if quoi[0] == "bloc" and quoi[2]:
                     self._tracer(d, fr)
                     self._groupe(d, fr, quoi[2] + " (suite)")
                 continue
@@ -765,21 +759,12 @@ class NoteA3:
             elif quoi[0] == "hypotheses":
                 self._hypotheses(d, fr)
                 fr.down(ESPACE_BLOC * self.air)
-            elif quoi[0] == "figure":
-                self._figure_suite(d, fr, quoi[1], quoi[3])
             else:
                 self._recap(d, fr, True, quoi[1])
             if fr.overflow() > 1.0:
                 self.warnings.append(f"cadre {i + 1}, page {self.pages} : {fr.overflow():.0f} pt")
             k += 1
         return self.warnings
-
-
-def _sans_dessin(b):
-    """(NA5 4/4) Le chapitre ``b`` sans son dessin flottant (``page.Figure.flottante``) ; None s'il n'en a pas."""
-    if not any(isinstance(x, Figure) and x.flottante for x in b.lignes):
-        return None
-    return dataclasses.replace(b, lignes=[x for x in b.lignes if not (isinstance(x, Figure) and x.flottante)])
 
 
 class _Decale:

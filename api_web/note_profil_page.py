@@ -756,7 +756,7 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     rv = R_.r
     gr = CO.reunir(groupes(R_, sans)) + informations(R_, sans)
     ch = chapitres(R_, sans)
-    n_recap = CO.numeroter(ch, gr, synthese=True)
+    CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
     # (14/12/2026 : la flèche de service « au récapitulatif ») sans limite, donc sans verdict ; son chapitre la calcule
     fl = fleche(rv)
@@ -765,5 +765,5 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
         titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", bandeau=bandeau(el, rv, doc_meta, sans),
         conclusion=conclusion(el, r, rv, sans), vues=VU.vues(el, rv), dessinateur=VU.dessinateur(),
         hypotheses=[sans_pourcentage(SX.masquer(h, True)) if sans else h for h in hypotheses(el, rv)], chapitres=ch, groupes=gr,
-        recap=CO.recap(gr, sans, synthese=True), recap_fin=fin, pied=[REFERENCES, NOTATIONS], num_recap=n_recap, doc=doc_meta,
+        recap=CO.recap(gr, sans, synthese=True), recap_fin=fin, pied=[REFERENCES, NOTATIONS], doc=doc_meta,
         synthese=True, donnees=donnees(R_))

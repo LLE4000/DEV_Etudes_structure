@@ -28,7 +28,8 @@ pour l'écran et la note A4). Ce fichier les porte au contrat du gabarit A3, san
   de la part de l'âme (``partage`` : hw, Iw/I, Aw/A).
 
 COPIES NOMMÉES (les formules du moteur que ``R.subs`` n'écrit pas, tenues par la ligne qui emploie leur résultat, lui, du moteur) :
-``geometrie`` (``moteur._groupe_semelle``, ``_groupe_ame``), ``partage`` (``modele.section``), ``_detail`` (βp, βLf, ρ, aires nettes)."""
+``geometrie`` (``moteur._groupe_semelle``, ``_groupe_ame``), ``partage`` (``modele.section``), ``_detail`` (βp, βLf, ρ, aires nettes),
+``informations`` (Wpl, et Mj,Rd depuis la résistance qui le limite : ``moteur._classement``, ``verifs.moment_semelle``)."""
 from acier.js import AttrDict
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, SubLit, Texte

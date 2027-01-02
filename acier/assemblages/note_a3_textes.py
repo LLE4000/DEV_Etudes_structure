@@ -16,7 +16,8 @@ l'assemblage montre ; la forme est celle du kit (``composer``) :
   ``R.dist``, avec son verdict et les distances que le moteur calcule, ``geometrie``), les DONNÉES propres au type quand il en a
   (``T.donnees`` : les combinaisons du joint par éclisses), puis les vérifications ACTIVES groupées par élément physique (``c.grp``,
   dans l'ordre de ``synthese.ELEMENTS``), dans l'ordre du moteur, chaque calcul avant celui qui le reprend (``composition``) ; titres
-  courts : ceux de la synthèse de l'écran (``synthese.court``) ;
+  courts : ceux de la synthèse de l'écran (``synthese.court``) ; en fin de note, sans verdict, ce que la conclusion ou les hypothèses
+  citent et qu'aucune vérification ne calcule (``developpement.informations``) ;
 - la première page qui suffit (``Page.synthese``, 02/01/2027) : la vérification qui décide en grand, puis le tableau de
   toutes — une ligne chacune, les pinces (avec leur numéro de chapitre), la géométrie quand elle ne va pas
   (``note_a3_verdict.recap_fin``) — et la conclusion ; deux vérifications identiques n'ont qu'un chapitre
@@ -226,17 +227,17 @@ def informations(T, R, sans):
 
 
 def composition(T, R, sans=False):
-    """Ce que la note calcule, dans l'ordre où elle l'imprime : (premiers chapitres, groupes des vérifications, numéro du tableau de
-    toutes) — numérotés, renvois écrits, chaque calcul avant celui qui le reprend (``composer.ranger``)."""
+    """Ce que la note calcule, dans l'ordre où elle l'imprime : (premiers chapitres, groupes des vérifications) — numérotés, renvois écrits,
+    chaque calcul avant celui qui le reprend (``composer.ranger``)."""
     devs = {c.key: developpement(T, R, c) for c in R.checks if c.active}
     gr = CO.reunir(groupes(T, R, sans, devs))
     distances = geometrie(T, R, devs.values())
     ch = chapitres(T, R, sans, distances)
     CO.ranger(gr, devs, distances + [L.sub for L in T.developpement.limites(R)])
     gr += informations(T, R, sans)
-    n_recap = CO.numeroter(ch, gr, synthese=True)
+    CO.numeroter(ch, gr, synthese=True)
     CO.renvoyer(ch, gr)
-    return ch, gr, n_recap
+    return ch, gr
 
 
 # le taux de l'assemblage : ``note_a3_verdict`` (nom gardé pour les lecteurs)
@@ -266,7 +267,7 @@ def page(T, R, doc_meta):
     entete = note_type.entete
     note_type.entete = lambda R_: tuple(vocabulaire(x) for x in entete(R_))
     note_type.texte_libre = lambda txt: VD.bandeau_libre(T, R, txt, sans)   # … et, sans les taux, ses seuils en fraction
-    ch, gr, n_recap = composition(T, R, sans)
+    ch, gr = composition(T, R, sans)
     return Page(
         titre=T.titre, bandeau=note_type.bandeau, conclusion=conclusion,
         vues=[Vue(titre, _vue(T, f, R)) for titre, f in (T.vues or VUES)],
@@ -274,5 +275,5 @@ def page(T, R, doc_meta):
         hypotheses=[ST.masquer(h, sans) for h in T.hypotheses(R)],
         chapitres=ch, groupes=gr, recap=CO.recap(gr, sans, synthese=True),
         recap_fin=VD.recap_fin(R, next((b.numero for b in ch if b.cle == "pinces"), None)),
-        pied=[T.legende, PL.notations(T.notations)], num_recap=n_recap, doc=doc_meta,
+        pied=[T.legende, PL.notations(T.notations)], doc=doc_meta,
         synthese=True, donnees=DO.tableau(note_type.entete(R)))

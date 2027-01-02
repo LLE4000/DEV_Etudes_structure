@@ -211,8 +211,8 @@ def chapitre_tableau(cle, titre, ref, tableau, ok):
 
 def numeroter(chapitres, groupes, synthese=False):
     """Numérote les chapitres dans l'ordre d'impression — les premiers (``chapitres`` : limites, pinces), puis les
-    vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste. ``synthese`` (02/01/2027 : la
-    première page qui suffit) : dans l'ordre d'``ordre`` ; le tableau de toutes n'y a pas de numéro."""
+    vérifications de chaque groupe — et rend le numéro du récapitulatif, qui ferme la liste. ``synthese`` (02/01/2027) : dans
+    l'ordre d'``ordre`` ; son tableau des vérifications n'a pas de numéro."""
     n = 1
     for b in [*chapitres, *(ordre(groupes) if synthese else [b for g in groupes for b in g.blocs])]:
         b.numero = n

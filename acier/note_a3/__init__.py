@@ -65,8 +65,11 @@ MODE D'EMPLOI — ce qu'un module client fournit (les assemblages le font : ``ac
    - ``chapitres`` : ``composer.chapitre_limites(limites)`` puis, s'il en a, ses tableaux qui vérifient
      (``composer.chapitre_tableau`` : les pinces et entraxes) ;
    - ``groupes`` : ses vérifications par élément (``page.Groupe``), chacune ``composer.bloc(dev, clé, titre, réf,
-     eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif (``synthese=True``, à lui et
-     à ``recap``, avec ``Page.synthese`` et ``Page.donnees`` : la première page qui suffit) ;
+     eta, ok, sans)`` ; ``composer.numeroter(chapitres, groupes)`` donne le numéro du récapitulatif ;
+   - À LA SYNTHÈSE (02/01/2027 : ``Page.synthese`` et ``Page.donnees``, ``synthese=True`` à ``numeroter`` et à ``recap``) : les
+     données en tableau, la vérification qui décide en grand, le tableau de toutes, puis le détail ; ``composer.ranger`` met
+     chaque calcul avant celui qui le reprend, ``composer.informations`` pose en fin de note, sans verdict, le calcul d'une
+     valeur que la conclusion ou une hypothèse cite ;
    - ``recap`` (``composer.recap``) et ``recap_fin`` (ses lignes de fin : les verdicts que le tableau ne porte pas,
      puis « Taux maximal … — dimensionnant : … », « Dimensionnant : … » sans les taux — le style du 10/12/2026, celui
      des notes du bureau), ``pied`` (deux lignes : références, notations), ``doc`` (``document.doc_meta(infos)``) ;
