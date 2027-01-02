@@ -1113,6 +1113,9 @@ tombées avec la migration.
    (`mesures/2027-01-02_audit_performance.md`) : une copie d'essai ouvre un module en 0,5 s au lieu de 1,7 s, sans toucher
    à une règle de calcul. Six propositions classées ; aucune n'est commencée, elles attendent l'accord du propriétaire.
 10. **Les améliorations par module** : 33 à trancher, 1 à faire (`AMELIORATIONS_PAR_MODULE.md`).
+11. **La mise en page des notes de calcul** : chaque note est cotée sur 10, point par point, le 02/01/2027
+    (`mesures/2027-01-02_presentation_des_notes.md`). Une note modèle d'abord (Choix de profilé), en photo ; rien n'est
+    commencé.
 
 ## 0. « L'audit » : ce que c'est, ce qui en reste
 
